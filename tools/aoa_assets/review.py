@@ -102,11 +102,15 @@ def card_stage(folder: Path) -> str:
     return stage if stage in STAGES else STAGES[0]
 
 
+def variant_names(folder: Path) -> list:
+    """The variants the card lists, in its order."""
+    variants = read_card(folder).get("variants")
+    return [v for v in (variants if isinstance(variants, dict) else {}) if VARIANT.match(v)]
+
+
 def model_files(folder: Path) -> list:
     """The mob's own models that exist: <id>.bbmodel and <id>_<variant>.bbmodel per variant in the card."""
-    variants = read_card(folder).get("variants")
-    names = [f"{folder.name}.bbmodel"] + [f"{folder.name}_{v}.bbmodel" for v in
-                                          (variants if isinstance(variants, dict) else {}) if VARIANT.match(v)]
+    names = [f"{folder.name}.bbmodel"] + [f"{folder.name}_{v}.bbmodel" for v in variant_names(folder)]
     return [name for name in names if (folder / name).is_file()]
 
 
@@ -450,6 +454,10 @@ def choice_text(choice: dict) -> list:
 
 def note_text(note: dict, mob_id: str, card_stage: str | None = None) -> list:
     lines = [f"#{note['number']}  [{note['stage']}] {note['created']}  {note.get('model') or ''}".rstrip()]
+    model = note.get("model") or ""
+    if model.startswith(f"{mob_id}_"):
+        variant = model.removeprefix(f"{mob_id}_").removesuffix(".bbmodel")
+        lines.append(f"    on the variant '{variant}' ({model}): change that variant, not the main model")
     if card_stage is not None and note["stage"] != card_stage:
         lines.append(f"    written on the {note['stage']} tab: redo that stage's work (the card is in {card_stage})")
     lines += [f"    {line}" for line in note["text"].splitlines() or ([] if note.get("choice") else [""])]
@@ -658,6 +666,8 @@ class App:
             "mob": self.mob_id, "model": name, "stage": card_stage(self.folder), "stages": list(STAGES),
             "models": models, "stamps": {m: (self.folder / m).stat().st_mtime_ns for m in models},
             "animations": animations, "choice": self.choice_info(),
+            "variants": [{"name": v, "file": f"{self.mob_id}_{v}.bbmodel", "built": f"{self.mob_id}_{v}.bbmodel" in models}
+                         for v in variant_names(self.folder)],
             "views": {view: list(angles) for view, angles in render.VIEWS.items()},
             "size": list(render.CAMERA_SIZE),
         })
@@ -916,6 +926,14 @@ class App:
                 stage = done["detour"]["stage"]
             if kind in ("stage_ok", "ship") and done["detour"] is not None:
                 raise ValueError(f"stage {done['detour']['stage']!r} is reopened; confirm it first")
+            variants = variant_names(self.folder)
+            if kind == "ship" and variants and not done["shipped"]:
+                # with variants, the animated stage is approved first; Ship then approves the variants with it
+                if STAGES[-1] not in done["approved"]:
+                    raise ValueError(f"approve the {STAGES[-1]} stage first; the variants come after it")
+                missing = [v for v in variants if f"{self.mob_id}_{v}.bbmodel" not in model_files(self.folder)]
+                if missing:
+                    raise ValueError(f"the variants {', '.join(missing)} are not built yet")
             event = {"kind": kind, "stage": stage, "at": now(),
                      "open_notes": [n["number"] for n in open_notes(data)]}
             if kind == "reopen":

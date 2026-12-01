@@ -4,7 +4,7 @@ What lives where, and the formats the tools and the reviewers rely on.
 Change a format here first, then the tools.
 
 ```
-README.md  CONTRIBUTING.md  LICENSE  LICENSE-TOOLS
+README.md  CONTRIBUTING.md  LICENSE
 AGENTS.md  CLAUDE.md          guide for coding agents (CLAUDE.md imports AGENTS.md)
 .agents/skills/               one skill per stage: mob-concept, mob-model, mob-texture, mob-animation
 .claude/skills/               the same skills, copied for Claude Code (setup.md)
@@ -108,9 +108,16 @@ the first few). `check` validates the names and that none is also in
 
 **Variants.** A variant (more tufted fur, a paler coat for cold places) is
 its own model, `<id>_<variant>.bbmodel`, built by the same `build.py` with
-a parameter ([building](building.md#variants)); its texture is named
-`<id>_<variant>`. `check` today checks the card's `[variants]` table and
-the main `<id>.bbmodel` only; variant files are not checked yet.
+a parameter ([building](building.md#variants)) after the main mob is
+approved ([the variants step](workflow.md#the-variants-step)); its
+texture is named `<id>_<variant>`, its animations keep the main model's
+names. `check` checks each variant of the card that exists by the same
+model rules as the main model, against `build(variant=...)` for a scripted
+mob, with the rig's parts and exactly the main model's animations. A rig
+part whose own boxes or pivot differ from the main model's is a warning:
+a variant changes the texture and small parts of their own (tufts); a
+different body is a separate mob idea. `ship` refuses while a variant of
+the card is not built.
 
 ## Stages
 

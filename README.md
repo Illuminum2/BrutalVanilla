@@ -48,6 +48,6 @@ The steps and commands: [the workflow](docs/workflow.md).
 
 ## Licence
 
-Assets: [CC BY-NC-SA 4.0](LICENSE). Tools: [MIT](LICENSE-TOOLS).
-Contributors also grant the project the right to ship their work in the
-pack ([details](CONTRIBUTING.md#licence-and-your-grant)).
+Everything here is under [MIT No Attribution](LICENSE): use it for
+anything, without credit and without having to keep the licence
+([details](CONTRIBUTING.md#licence-and-your-grant)).

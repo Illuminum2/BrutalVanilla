@@ -26,19 +26,15 @@ they are not that approval. What the owner looks at: [review](docs/review.md).
 
 ## Licence and your grant
 
-- **Assets** (models, textures, animations, palettes, structures, guides)
-  are licensed under
-  [CC BY-NC-SA 4.0](LICENSE): anyone may share and adapt them for
-  non-commercial use, with credit, under the same licence.
-- **Tools** (`tools/` and their configuration) are under the
-  [MIT licence](LICENSE-TOOLS).
+- **Everything here** (models, textures, animations, palettes, structures,
+  guides and tools) is under [MIT No Attribution](LICENSE): anyone may
+  use, change, share and sell it, for any purpose, without credit and
+  without having to use the same licence.
 - **Your grant.** By submitting a contribution you confirm that you have the
-  right to submit it, you license it under the licence above that covers
-  it, and you also grant the project a permanent, worldwide, free,
-  non-exclusive right to include it, changed or unchanged, in the All Over
-  Again modpack and the mods it ships, and to distribute it there under the
-  terms the pack is released under. You keep your copyright, and you are
-  credited in the mob card's `authors`. `claim` writes your Git user name
+  right to submit it and you license it under that licence. So the All
+  Over Again modpack and its mods, like anyone else, may include it,
+  changed or unchanged, under their own terms. You keep your copyright.
+  The mob card's `authors` names you as a courtesy, not a condition. `claim` writes your Git user name
   there; change it in the card if you want another name shown.
 
 ## Using AI

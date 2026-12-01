@@ -168,6 +168,10 @@ def ship_refusals(root: Path, mob_id: str) -> list:
     folder = root / "mobs" / mob_id
     if not folder.is_dir():
         return refusals
+    for name in review.variant_names(folder) if review.card_stage(folder) == "animated" else []:
+        if not (folder / f"{mob_id}_{name}.bbmodel").is_file():
+            refusals.append(f"the variant '{name}' in the card is not built; run: python tools/assets.py build "
+                            f"{mob_id} --variant {name}, or remove it from [variants]")
     data = review.load_notes(folder)
     for note in review.open_notes(data):
         refusals.append(f"note #{note['number']} is open; answer it with: python tools/assets.py notes {mob_id} "

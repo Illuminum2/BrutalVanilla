@@ -17,8 +17,9 @@
     <button type="button" data-tab="model"><span data-i18n="tab_model">Model</span></button>
     <button type="button" data-tab="texture"><span data-i18n="tab_texture">Texture</span></button>
     <button type="button" data-tab="animated"><span data-i18n="tab_animated">Animation</span></button>
+    <button type="button" data-tab="variants" hidden><span data-i18n="tab_variants">Variants</span></button>
   </nav>
-  <label id="modelpick" class="field" hidden><span data-i18n="model">Model</span> <select id="model"></select></label>
+  <nav id="variantpick" class="seg small" aria-label="Variants" hidden></nav>
   <label id="comparepick" class="field" hidden><span data-i18n="beside">Beside it</span> <select id="compare"><option value="" data-i18n="nothing">(nothing)</option></select></label>
   <span class="spacer"></span>
   <span id="updated" class="updated" hidden></span>
@@ -97,6 +98,15 @@
               <svg class="gizmo" id="gizmo1" viewBox="-60 -60 120 120" aria-hidden="true"></svg>
               <span class="frontlabel" id="front1" data-i18n="front_mark">front</span>
               <span class="caption" id="cap1" hidden></span>
+              <div class="inset" id="inset" hidden>
+                <div class="insetview" id="insetview"></div>
+                <div class="insethead">
+                  <span class="insetlabel" id="insetlabel"></span>
+                  <button type="button" id="insetswap" data-i18n="inset_swap">Swap</button>
+                  <button type="button" id="insethide" data-i18n="inset_hide">Hide</button>
+                </div>
+              </div>
+              <button type="button" class="insetshow" id="insetshow" hidden></button>
             </div>
           </div>
           <div class="pane" id="pane2" hidden>

@@ -77,6 +77,8 @@ const TEXT = {
     reopen_note: "What should change? (optional)", reopen_yes: "Reopen",
     confirm_back: "Looks good, back to {0}", where_shipped: "shipped", detour: "The {0} stage is reopened. When it looks right:",
     ask_confirm_open: "{0} note(s) are still open. Go back anyway?",
+    tab_variants: "Variants", main_model: "main", inset_swap: "Swap", inset_hide: "Hide", inset_show: "Show {0}",
+    variant_tag: "variant {0}", variants_building: "Animation approved. Waiting for the agent to make the variants…",
   },
   de: {
     tab_concept: "Konzept", tab_model: "Modell", tab_texture: "Textur", tab_animated: "Animation", model: "Modell", beside: "Daneben", nothing: "(nichts)",
@@ -135,6 +137,8 @@ const TEXT = {
     reopen_note: "Was soll sich ändern? (freiwillig)", reopen_yes: "Wieder öffnen",
     confirm_back: "Passt, zurück zu {0}", where_shipped: "abgeschlossen", detour: "Die Stufe {0} ist wieder offen. Wenn es passt:",
     ask_confirm_open: "{0} Notiz(en) sind noch offen. Trotzdem zurück?",
+    tab_variants: "Varianten", main_model: "Haupt", inset_swap: "Tauschen", inset_hide: "Ausblenden", inset_show: "{0} zeigen",
+    variant_tag: "Variante {0}", variants_building: "Animation freigegeben. Warte, bis der Agent die Varianten baut…",
   },
 };
 
@@ -149,6 +153,9 @@ const state = {
   tab: "concept",
   model: new URLSearchParams(location.search).get("model") || "",
   compare: "",
+  variant: "",                  // the variant chosen on the variants tab
+  swapped: false,               // the variants tab shows the main model large and the variant in the inset
+  inset: true,                  // the inset is shown (the reviewer may hide it)
   yaw: 45, pitch: 30, zoom: 1, grid: false, flat: false,
   animation: "", time: 0,
   playing: false,
@@ -319,6 +326,11 @@ function flash(e) {
 // (the model tab also as soon as a model exists); notes written on a tab belong to its stage.
 function reached(stage) {
   if (!state.info) return stage === "concept";
+  if (stage === "variants") {
+    const done = progress();
+    return hasVariants() && state.info.stage === LAST_STAGE && Boolean(state.info.model)
+      && (done.approved.includes(LAST_STAGE) || done.shipped);
+  }
   if (stage === "model" && state.info.model) return true;
   return STAGES.indexOf(stage) <= STAGES.indexOf(state.info.stage) && (stage === "concept" || Boolean(state.info.model));
 }
@@ -331,6 +343,7 @@ function renderTabs() {
   const detour = progress().detour;
   for (const b of $("tabs").children) {
     const stage = b.dataset.tab;
+    if (stage === "variants") b.hidden = !hasVariants();
     b.disabled = !reached(stage);
     b.classList.toggle("active", stage === state.tab);
     b.classList.toggle("current", Boolean(state.info) && stage === state.info.stage);
@@ -350,13 +363,33 @@ function showTab(tab) {
   renderTabs();
   const hasModel = Boolean(state.info && state.info.model);
   $("refsection").hidden = !modelTab;
-  if (tab !== "animated") { stop(); if (state.animation && was === "animated") setAnimation("").catch(() => {}); }
+  if (!PLAY_TABS.includes(tab)) {
+    stop();
+    if (state.animation && PLAY_TABS.includes(was)) setAnimation("").catch(() => {});
+  }
   if (tab !== "texture") state.sheet = false;
   fillModels();
   showSheet();
   renderChoice();
   renderSign();
-  if (modelTab && hasModel) loadScenes().catch((err) => setStatus(err.message));
+  if (!modelTab || !hasModel) return Promise.resolve();
+  // the variants tab shows the chosen variant (or the main model, swapped); the stage tabs the main model
+  if (tab === "variants" && !state.info.models.includes(state.variant)) {
+    state.variant = (state.info.variants.find((v) => v.built) || { file: "" }).file;
+  }
+  if (tab !== "variants") state.swapped = false;
+  const want = tab === "variants" && state.variant && !state.swapped ? state.variant : mainFile();
+  return (want !== state.model ? selectModel(want) : loadScenes()).catch((err) => setStatus(err.message));
+}
+
+// The tabs with playback: the animation and the variants, which keep the animation and its time between them.
+const PLAY_TABS = ["animated", "variants"];
+
+function mainFile() { return `${state.info.mob}.bbmodel`; }
+function hasVariants() { return Boolean(state.info && state.info.variants && state.info.variants.length); }
+function variantLabel(file) {
+  const v = file !== mainFile() && state.info.variants.find((x) => x.file === file);
+  return v ? v.name : t("main_model");
 }
 
 // What a tab shows: Model is flat grey, the others textured unless Flat grey is on.
@@ -398,6 +431,59 @@ for (const slot of slots) {
   slot.viewer.onresize = requestDraw;
 }
 
+// The reference inset on the variants tab: the main model, small, in a corner of the first viewer, at the same
+// camera, animation and time (or the variant, swapped). Clicks in it write no note.
+const inset = { n: 0, stage: $("insetview"), model: insetModel, viewer: null, scene: null, frames: null, framesKey: "" };
+if (WEBGL) {
+  inset.viewer = new Viewer.GLViewer(inset.stage);
+  inset.viewer.onresize = requestDraw;
+}
+for (const box of [$("inset"), $("insetshow")]) {
+  for (const kind of ["pointerdown", "pointerup", "click"]) box.addEventListener(kind, (e) => e.stopPropagation());
+}
+
+// The model the inset shows, or "" when it is not shown: hidden, a choice open, or that model already beside.
+function insetModel() {
+  if (!state.info || state.tab !== "variants" || !WEBGL || !state.inset || choiceShown()) return "";
+  const other = state.swapped ? state.variant : mainFile();
+  return other && other !== state.model && other !== state.compare ? other : "";
+}
+
+function renderInset() {
+  const name = insetModel();
+  const could = !state.inset && state.tab === "variants" && WEBGL && !choiceShown() && state.model !== mainFile()
+    && state.compare !== mainFile();
+  $("inset").hidden = !name;
+  $("insetshow").hidden = !could;
+  $("insetshow").textContent = t("inset_show", t("main_model"));
+  $("insetlabel").textContent = name ? variantLabel(name) : "";
+}
+
+$("insethide").addEventListener("click", () => { state.inset = false; renderInset(); });
+$("insetshow").addEventListener("click", () => {
+  state.inset = true;
+  renderInset();
+  loadScenes().catch((err) => setStatus(err.message));
+});
+$("insetswap").addEventListener("click", () => {
+  state.swapped = !state.swapped;
+  selectModel(state.swapped ? mainFile() : state.variant).catch((err) => setStatus(err.message));
+});
+
+function shownSlots() { return WEBGL ? [...slots, inset] : slots; }
+
+// Scenes, textures and frames are kept per model file and its time, so switching between the main model and
+// its variants is instant once each was shown.
+const cache = new Map();
+function cached(key, load) {
+  if (!cache.has(key)) {
+    const promise = load();
+    promise.catch(() => cache.delete(key));
+    cache.set(key, promise);
+  }
+  return cache.get(key);
+}
+
 let colors = null;
 function readColors() {
   const s = slots[0].stage;
@@ -414,12 +500,15 @@ async function loadScene(slot) {
   if (!name) { slot.scene = null; return; }
   const stamp = stampOf(name);
   if (slot.scene && slot.scene.model === name && slot.scene.stamp === stamp) return;
-  const scene = await api("GET", "/api/scene?" + query({}, name));
-  let image = null;
-  if (scene.texture && WEBGL) {
-    const r = await fetch("/api/texture?" + query({}, name));
-    if (r.ok) image = await createImageBitmap(await r.blob(), { premultiplyAlpha: "none", colorSpaceConversion: "none" });
-  }
+  const { scene, image } = await cached(`scene|${name}|${stamp}`, async () => {
+    const scene = await api("GET", "/api/scene?" + query({}, name));
+    let image = null;
+    if (scene.texture && WEBGL) {
+      const r = await fetch("/api/texture?" + query({}, name));
+      if (r.ok) image = await createImageBitmap(await r.blob(), { premultiplyAlpha: "none", colorSpaceConversion: "none" });
+    }
+    return { scene, image };
+  });
   if (slot.model() !== name) return;               // another model was picked meanwhile
   slot.scene = scene;
   slot.viewer.setScene(scene, image);
@@ -435,9 +524,12 @@ async function loadFrames(slot) {
   slot.frames = null;
   if (slot.scene && state.animation) {
     try {
-      const f = await api("GET", "/api/frames?" + query({ animation: state.animation, fps: FPS }, slot.scene.model));
+      const f = await cached(`frames|${key}`, async () => {
+        const f = await api("GET", "/api/frames?" + query({ animation: state.animation, fps: FPS }, slot.scene.model));
+        return { ...f, matrices: f.matrices.map((m) => new Float32Array(m)) };
+      });
       if (slot.framesKey !== key) return;
-      slot.frames = { ...f, matrices: f.matrices.map((m) => new Float32Array(m)) };
+      slot.frames = f;
     } catch {
       slot.frames = null;                          // a variant without this animation stays at rest
     }
@@ -452,7 +544,7 @@ function stampOf(name) {
 }
 
 async function loadScenes() {
-  await Promise.all(slots.map(loadScene));
+  await Promise.all(shownSlots().map(loadScene));
   requestDraw();
 }
 
@@ -495,6 +587,11 @@ function drawNow() {
     slot.viewer.setPose(slot.frames ? slot.frames.matrices[frameIndex(slot.frames)] : null);
     slot.fr = slot.viewer.draw(camera, { grid: state.grid, flat: flatShown(), colors });
     drawOverlays(slot);
+  }
+  renderInset();
+  if (inset.model() && inset.scene && inset.scene.model === inset.model()) {
+    inset.viewer.setPose(inset.frames ? inset.frames.matrices[frameIndex(inset.frames)] : null);
+    inset.viewer.draw(camera, { grid: false, flat: flatShown(), colors, tight: true });
   }
   showControls();
 }
@@ -562,7 +659,7 @@ function drawOverlays(slot) {
   slot.front.hidden = fx < 40 || fy < 60 || fx > fr.width - 40 || fy > fr.height - 30;
   Object.assign(slot.front.style, { left: fx + "px", top: fy + "px" });
   const choice = choiceShown();
-  slot.cap.hidden = !state.compare && !choice;
+  slot.cap.hidden = !state.compare && !choice && state.tab !== "variants";
   slot.cap.classList.toggle("option", choice);
   slot.cap.textContent = choice ? optionCaption(slot.n - 1) : slot.model();
   slot.pins.textContent = "";
@@ -701,7 +798,7 @@ async function setAnimation(name, time = 0) {
   state.time = time;
   stop();
   fillAnimations();
-  await Promise.all(slots.map(loadFrames));
+  await Promise.all(shownSlots().map(loadFrames));
   requestDraw();
 }
 
@@ -854,7 +951,7 @@ $("notebox").addEventListener("submit", async (e) => {
   const p = state.pending;
   if (!text || !p) return;
   // a note on the model belongs to the stage of the tab it was written on; one on the concept to the concept
-  const body = { text, stage: p.kind === "model" ? state.tab : "concept" };
+  const body = { text, stage: p.kind !== "model" ? "concept" : state.tab === "variants" ? LAST_STAGE : state.tab };
   if (p.kind === "model") Object.assign(body, { model: p.model, camera: p.camera, pixel: p.pixel });
   if (p.kind === "ref") body.target = { kind: "ref", file: p.file, pixel: p.pixel };
   if (p.kind === "heading") body.target = { kind: "heading", file: p.file, heading: p.heading };
@@ -915,7 +1012,9 @@ function noteCard(note, inDialog) {
   li.append(el("div", { class: "nhead" },
     el("span", { class: "pill " + note.status, textContent: t("pill_" + note.status) }),
     el("b", { textContent: "#" + note.number }), el("span", { textContent: describe(note) }),
-    el("span", { class: "stagetag", textContent: t("stage_tag", stageName(note.stage)) })));
+    el("span", { class: "stagetag", textContent: t("stage_tag", stageName(note.stage)) }),
+    ...(state.info && note.model && note.model !== mainFile()
+      ? [el("span", { class: "stagetag", textContent: t("variant_tag", variantLabel(note.model)) })] : [])));
   if (note.choice) li.append(choiceSummary(note.choice));
   if (note.original || note.text) {
     li.append(el("div", { class: "text", textContent: note.original || note.text }));   // the reviewer's own words
@@ -1004,12 +1103,19 @@ function restore(note) {
   }
   const c = note.camera;
   if (!c || !state.info.model || choiceShown()) return;
-  if (note.model && note.model !== state.model && state.info.models.includes(note.model)) {
-    selectModel(note.model).then(() => restore(note));
+  // a note on a variant is seen on the variants tab, or beside the main model before that tab is reached
+  const onVariant = note.model && note.model !== mainFile() && state.info.models.includes(note.model);
+  const want = onVariant && reached("variants") ? note.model : mainFile();
+  if (onVariant && want === mainFile() && state.compare !== note.model) {
+    state.compare = note.model;
+    fillModels();
+  }
+  const tab = want !== mainFile() ? "variants" : note.stage === "concept" || !reached(note.stage) ? "model" : note.stage;
+  if (tab === "variants") { state.variant = want; state.swapped = false; }
+  if (state.tab !== tab || state.model !== want) {
+    showTab(tab).then(() => { if (state.tab === tab && state.model === want) restore(note); });
     return;
   }
-  const tab = note.stage === "concept" || !reached(note.stage) ? "model" : note.stage;   // its stage's own view
-  if (state.tab !== tab) showTab(tab);
   Object.assign(state, { grid: c.grid, flat: c.flat });
   setCamera(c.yaw, c.pitch, c.zoom);
   const marked = note.point ? note : null;
@@ -1036,8 +1142,16 @@ function signState() {
   if (done.detour) return "detour";
   if (done.shipped) return "shipped";
   if (state.info.stage !== "concept" && !state.info.model) return "building";
+  if (hasVariants() && state.info.stage === LAST_STAGE && done.approved.includes(LAST_STAGE)) {
+    return state.info.variants.every((v) => v.built) ? "ship" : "variants_building";
+  }
   if (done.approved.includes(state.info.stage)) return "waiting";
-  return state.info.stage === LAST_STAGE ? "ship" : "approve";
+  return shipNext() ? "ship" : "approve";
+}
+
+// Whether the primary button is Ship: in the last stage, and with variants after its approval (variants step).
+function shipNext() {
+  return state.info.stage === LAST_STAGE && (!hasVariants() || progress().approved.includes(LAST_STAGE));
 }
 
 // Where a detour returns to: the card's stage, or shipped.
@@ -1050,6 +1164,7 @@ function reopenable() {
   const done = progress();
   if (!state.info || done.detour || state.saving) return null;
   const tab = state.tab;
+  if (tab === "variants") return done.shipped ? LAST_STAGE : null;
   const finished = (stage) => done.shipped || done.approved.includes(stage)
     || STAGES.indexOf(stage) < STAGES.indexOf(state.info.stage);
   if (finished(tab)) return tab;
@@ -1060,14 +1175,14 @@ function renderSign() {
   const s = signState();
   $("signbar").hidden = s === null;
   if (s === null) return;
-  const waiting = ["waiting", "building", "shipped"].includes(s);
+  const waiting = ["waiting", "building", "shipped", "variants_building"].includes(s);
   $("signbar").classList.toggle("waiting", waiting);
   $("signbar").classList.toggle("detour", s === "detour");
-  $("signspin").hidden = !(s === "waiting" || s === "building");
+  $("signspin").hidden = !["waiting", "building", "variants_building"].includes(s);
   $("approve").hidden = waiting;
   $("approve").disabled = s === "saving";
   $("approvespin").hidden = s !== "saving";
-  const shipping = state.info.stage === LAST_STAGE;
+  const shipping = shipNext();
   const detour = progress().detour;
   $("approvelabel").textContent = detour ? t("confirm_back", whereBack(detour.back))
     : shipping ? t("ship") : t("approve", stageName(state.info.stage));
@@ -1113,9 +1228,10 @@ $("approve").addEventListener("click", async () => {
     await sendEvent({ kind: "confirm" });
     return;
   }
-  const kind = state.info.stage === LAST_STAGE ? "ship" : "stage_ok";
+  const kind = shipNext() ? "ship" : "stage_ok";
   if (open.length && !await ask(t("ask_open", open.length))) return;
   await sendEvent({ kind });
+  if (kind === "stage_ok" && reached("variants")) showTab("variants");     // the variants step comes next
 });
 
 // Reopen a finished stage: a detour. The approvals stay; one confirm later returns to where the mob is now.
@@ -1515,12 +1631,9 @@ async function loadGerman() {
 // --- models, stage and watching for changes ----------------------------------------------------
 
 function fillModels() {
-  const models = $("model");
   const compare = $("compare");
-  models.textContent = "";
   compare.length = 1;
   for (const m of state.info.models) {
-    models.append(new Option(m, m, false, m === state.model));
     if (m !== state.model) compare.append(new Option(m, m, false, m === state.compare));
   }
   if (!state.info.models.includes(state.compare) || state.compare === state.model) state.compare = "";
@@ -1528,12 +1641,26 @@ function fillModels() {
   const choice = choiceShown();
   const modelTab = state.tab !== "concept";
   $("comparepick").hidden = !modelTab || choice || state.info.models.length < 2;
-  $("modelpick").hidden = !modelTab || choice || !state.info.model;
+  const pick = $("variantpick");
+  pick.hidden = state.tab !== "variants" || choice || !state.info.model;
+  if (!pick.hidden) {
+    const active = state.swapped ? state.variant : state.model;
+    pick.replaceChildren(...state.info.models.map((m) => {
+      const b = el("button", { type: "button", textContent: variantLabel(m), title: m });
+      b.classList.toggle("active", m === active);
+      b.addEventListener("click", () => {
+        state.swapped = false;
+        if (m !== mainFile()) state.variant = m;
+        selectModel(m).catch((err) => setStatus(err.message));
+      });
+      return b;
+    }));
+  }
   const shown = Boolean(state.info.model) || choice;
   $("nomodel").hidden = shown;
   $("nomodelfile").textContent = `mobs/${state.info.mob}/${state.info.mob}.bbmodel`;
   $("viewerarea").hidden = !shown;
-  $("animrow").hidden = !shown || state.tab !== "animated";      // playback is the animation tab's
+  $("animrow").hidden = !shown || !PLAY_TABS.includes(state.tab);      // playback is the animation and variants tabs
   $("pane2").hidden = !state.compare && !choice;
 }
 
@@ -1564,14 +1691,13 @@ async function loadInfo() {
   renderSign();
 }
 
+// Show another of the mob's models, keeping the camera, the animation and its time.
 async function selectModel(name) {
   state.model = name;
   history.replaceState(null, "", "?" + query({}, name));
-  await loadInfo();
+  await Promise.all([loadScenes(), loadInfo()]);
   await loadScenes();
 }
-
-$("model").addEventListener("change", (e) => selectModel(e.target.value).catch((err) => setStatus(err.message)));
 $("compare").addEventListener("change", (e) => {
   state.compare = e.target.value;
   fillModels();
@@ -1623,7 +1749,7 @@ async function watch() {
     await loadInfo();
     await Promise.all([loadNotes(), loadRefs(), loadConcept(), loadGerman(), loadAgent()]);
     applyLanguage();
-    const stage = state.info.stage;
+    const stage = reached("variants") && !progress().shipped ? "variants" : state.info.stage;
     showTab(state.info.choice ? (reached(state.info.choice.stage) && state.info.choice.stage !== "concept" ? state.info.choice.stage : "model")
       : stage === "concept" && state.info.model ? "model" : stage);
     setInterval(watch, 2000);

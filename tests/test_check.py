@@ -81,7 +81,8 @@ class Rules(unittest.TestCase):
 
     def test_variants(self):
         self.bear.edit_card("[animations]", '[variants]\nshaggy = "Long fur tufts on the shoulders"\n\n[animations]')
-        (self.bear.folder / "bear_shaggy.bbmodel").write_bytes((self.bear.folder / "bear.bbmodel").read_bytes())
+        (self.bear.folder / "bear_shaggy.bbmodel").write_bytes(
+            (self.bear.folder / "bear.bbmodel").read_bytes().replace(b'"textures":[{"name":"bear"', b'"textures":[{"name":"bear_shaggy"'))
         self.assertEqual(self.problems(), [])
         self.bear.edit_card('shaggy = "Long fur tufts on the shoulders"', 'Shaggy = ""')
         self.assertOnly("[variants] name 'Shaggy' is not snake_case", "[variants] 'Shaggy' has no description")

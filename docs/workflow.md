@@ -58,9 +58,9 @@ starts. Each has a skill with the procedure an agent follows
 | Stage | Skill | Adds to `mobs/<id>/` |
 |---|---|---|
 | `concept` | `mob-concept` | `behaviour.md`; `[animations]` and `[variants]` in the card; reference images in `refs/` (never committed) |
-| `model` | `mob-model` | `build.py`, `<id>.bbmodel`, `<id>_<variant>.bbmodel` per variant, `preview/turnaround.png` |
+| `model` | `mob-model` | `build.py`, `<id>.bbmodel`, `preview/turnaround.png` |
 | `texture` | `mob-texture` | `texture.py` (called by `build.py`), `palettes` in the card, a new ramp in `style/palettes/` if needed |
-| `animated` | `mob-animation` | the animations in `build.py`, written into the `.bbmodel` |
+| `animated` | `mob-animation` | the animations in `build.py`, written into the `.bbmodel`; then the variants, `<id>_<variant>.bbmodel` each |
 
 The files and the card are described in [the layout](layout.md); the
 builder in [building](building.md). Blockbench is optional: for looking at
@@ -184,6 +184,29 @@ Every stage then runs the same loop:
    Then set `stage` in the card to the next stage; the page, which waits
    after the approval, switches to it by itself.
 
+### The variants step
+
+Variants come after the main mob is finished, all in one step. With
+`[variants]` in the card, the animation stage ends with **Approve
+animated** instead of Ship. The card stays at `stage = "animated"`; the
+agent then makes every variant at once with the same `build.py`
+(`build(variant=...)`, written by `build <id> --variant <name>`):
+
+- mostly the texture: other ramps, markings, how much variation;
+- small geometry only: fur planes or tufts more or fewer, a hump a
+  texel higher, in parts of their own; the rig's parts keep their boxes
+  and pivots (`check` warns otherwise);
+- the main model's animations unchanged, except the motion of added or
+  removed planes.
+
+A variant that needs a different body is a separate mob idea, not a
+variant. The agent hands all variants over once and waits; the page's
+**Variants** tab switches between them and shows the main model in a
+corner for reference. Notes on a variant are answered as any note.
+**Ship** then approves the variants and covers the main model and the
+variants together; `check` checks each variant like the main model, and
+`ship` refuses while a variant of the card is not built.
+
 Approving a stage on the page is the contributor saying they are happy to
 go on. It does not approve the mob: only the project owner's approval in
 the pull request does ([review](review.md#approval)).
@@ -218,7 +241,8 @@ on as above.
 
 ## 4. Ship
 
-When the contributor presses **Ship** on the page after the last stage:
+When the contributor presses **Ship** on the page after the last stage
+(with variants, after the variants step):
 
 ```sh
 python tools/assets.py preview <id>

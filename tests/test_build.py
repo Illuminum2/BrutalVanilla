@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from helpers import BEAR, ROOT, BearCopy
+from helpers import BEAR, ROOT, BearCopy, animation
 
 from aoa_assets import bbmodel, check, geometry
 from aoa_assets.build import BuildError, Box, Model, Part, mirror, run_script
@@ -193,7 +193,7 @@ class Bear(unittest.TestCase):
 
     def test_reproduces_the_committed_bear(self):
         """Same parts, cubes, UV, texture pixels and keyframes as the bear made in Blockbench."""
-        self.assertEqual(check.model_content(bbmodel.load(BEAR)), check.model_content(self.model.read()))
+        self.assertEqual(check.content_differences(bbmodel.load(BEAR), self.model.read()), [])
 
     def test_fields_as_blockbench_writes_them(self):
         ours, theirs = json.loads(self.path.read_text("utf-8")), json.loads(BEAR.read_text("utf-8"))
@@ -214,6 +214,24 @@ class Bear(unittest.TestCase):
             self.assertIn("differs from what build.py builds (parts and cubes)", lines[0])
         finally:
             bear.close()
+
+    def test_animations_compared_by_how_they_play(self):
+        """Key fitting differs in the last digit between systems, so a key moved a hair is the same
+        animation and one moved visibly is not."""
+        def nudged(by):
+            bear = BearCopy()
+            self.addCleanup(bear.close)
+            shutil.copy(BEAR_SCRIPT, bear.folder / "build.py")
+            shutil.copy(BEAR_SCRIPT.with_name("texture.py"), bear.folder / "texture.py")
+            def move(d):
+                keys = next(iter(animation(d, "walk")["animators"].values()))["keyframes"]
+                point = keys[len(keys) // 2]["data_points"][0]
+                axis = next(a for a in ("x", "y", "z") if float(point[a]) != 0 or a == "z")
+                point[axis] = float(point[axis]) + by
+            bear.edit_model(move)
+            return [l for l in check.check_mob(bear.root, "bear") if "build.py" in l]
+        self.assertEqual(nudged(0.01), [])
+        self.assertIn("(animations)", nudged(8.0)[0])
 
 
 class Planes(unittest.TestCase):

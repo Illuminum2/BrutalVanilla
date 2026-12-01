@@ -440,7 +440,61 @@ def check_mob(root: Path, mob_id: str, warnings: list = None) -> list:
                       "Add it and make it in the model")
     if model is not None and (folder / "preview").is_dir():
         check_previews(r, folder / "preview", model, mob_id)
+    if model is not None:
+        check_variants(r, folder, card, rig, ramps, model, warnings)
     return r.lines
+
+
+def _own_boxes(group) -> list:
+    """A part's own cubes (not those of its child parts) as sorted (from, to) pairs."""
+    return sorted((tuple(c.from_), tuple(c.to)) for c in group.children if not isinstance(c, bbmodel.Group))
+
+
+def check_variants(r: Report, folder: Path, card: dict, rig, ramps: set, main, warnings) -> None:
+    """Each variant of the card that exists, <id>_<variant>.bbmodel, by the main model's rules, with the rig's
+    parts and the main model's animations. A variant changes the texture and small parts (tufts): a rig part
+    whose own boxes or pivot differ from the main model's is a warning (docs/layout.md, Variants)."""
+    mob_id = folder.name
+    main_animations = {a.name for a in main.animations}
+    main_parts = {g.name: g for g in main.groups()}
+    for name in [v for v in card.get("variants", {}) if SNAKE.match(v)]:
+        path = folder / f"{mob_id}_{name}.bbmodel"
+        if not path.exists():
+            continue
+        try:
+            model = bbmodel.load(path)
+        except bbmodel.ModelError as e:
+            r.add(path, f"cannot be read ({e})", "Build it again")
+            continue
+        if card_source(card, folder) == "script" and (folder / "build.py").exists():
+            check_built(r, folder / "build.py", path, model, variant=name)
+        check_geometry(r, path, model)
+        if all(c.type == "cube" for c in model.cubes):
+            check_flush(r, path, model, modelspace.texel_field(model))
+        parts = check_parts(r, path, model, rig)
+        check_textures(r, path, model, mob_id, None, ramps, card.get("palettes") or [])
+        if card.get("stage") in ("texture", "animated") and f"{mob_id}_{name}" not in [
+                t.name.removesuffix(".png") for t in model.textures]:
+            r.add(path, f"no texture named '{mob_id}_{name}'", f"Name the variant's texture '{mob_id}_{name}'")
+        check_animations(r, path, model, mob_id, parts)
+        have = {a.name for a in model.animations}
+        for animation in sorted(main_animations - have):
+            r.add(path, f"the main model's animation '{animation}' is missing",
+                  "A variant has the main model's animations; build it from the same build.py")
+        for animation in sorted(have - main_animations):
+            r.add(path, f"animation '{animation}' is not in the main model",
+                  "A variant has the main model's animations only")
+        if warnings is None:
+            continue
+        for part in rig["parts"] if rig else []:
+            mine = next((g for g in model.groups() if g.name == part), None)
+            theirs = main_parts.get(part)
+            if mine is None or theirs is None:
+                continue
+            if _own_boxes(mine) != _own_boxes(theirs) or tuple(mine.origin) != tuple(theirs.origin):
+                warnings.append(f"{path.relative_to(r.root).as_posix()}: the rig's part '{part}' has other boxes or "
+                                "another pivot than in the main model. A variant changes the texture and adds or "
+                                "removes small parts of their own (tufts); a different body is a separate mob idea")
 
 
 def check_previews(r: Report, folder: Path, model, mob_id: str) -> None:
@@ -486,16 +540,60 @@ def model_content(model) -> dict:
             "textures": textures, "animations": animations}
 
 
-def check_built(r: Report, script: Path, model_path: Path, model) -> None:
-    """A mob with a build script: the committed model must be what the script builds
-    (compared as content, so PNG encoders and uuids do not matter)."""
+PLAYS_ALIKE = {"rotation": 1.5, "position": 0.15, "scale": 0.01}     # degrees, texels, factor
+
+
+def _animations_alike(have, want) -> bool:
+    """Whether two models' animations play the same: the same animations, parts and channels, and at
+    64 moments of each the same values within PLAYS_ALIKE. Keys are fitted to a tolerance and the fit
+    chooses its key times from floating-point results that differ in the last digit between systems,
+    so the keyframes themselves are not compared."""
+    if [(a.name, a.loop, a.length) for a in have.animations] != [(a.name, a.loop, a.length) for a in want.animations]:
+        return False
+    for a, b in zip(have.animations, want.animations):
+        def channels(animation):
+            out = {}
+            for animator in animation.animators:
+                for k in animator.keyframes:
+                    if k.points:
+                        out.setdefault((animator.name, animator.type, k.channel), []).append(k)
+            return out
+        ca, cb = channels(a), channels(b)
+        if set(ca) != set(cb):
+            return False
+        for key, keys in ca.items():
+            if {k.interpolation for k in keys} - {"linear", "catmullrom"} or \
+                    {k.interpolation for k in cb[key]} - {"linear", "catmullrom"}:
+                if [(k.time, k.interpolation, tuple(k.points)) for k in keys] != \
+                        [(k.time, k.interpolation, tuple(k.points)) for k in cb[key]]:
+                    return False
+                continue
+            limit = PLAYS_ALIKE.get(key[2], 0.0)
+            for n in range(65):
+                t = a.length * n / 64
+                if np.abs(geometry._channel_value(keys, t) - geometry._channel_value(cb[key], t)).max() > limit:
+                    return False
+    return True
+
+
+def content_differences(have, want) -> list:
+    """Which parts of model_content differ between two models; animations count as the same when they
+    play the same (_animations_alike)."""
+    a, b = model_content(have), model_content(want)
+    differ = [key for key in b if key != "animations" and a[key] != b[key]]
+    return differ if _animations_alike(have, want) else differ + ["animations"]
+
+
+def check_built(r: Report, script: Path, model_path: Path, model, **params) -> None:
+    """A mob with a build script: the committed model must be what the script builds (compared as
+    content, so PNG encoders and uuids do not matter; animations by how they play)."""
     try:
-        built = build.run_script(script).read()
+        built = build.run_script(script, **params).read()
     except Exception as e:   # the script is the contributor's code: any error is a finding
         r.add(script, f"fails: {type(e).__name__}: {e}", "Fix the script so it builds")
         return
-    have, want = model_content(model), model_content(built)
-    differ = [key for key in want if have[key] != want[key]]
+    differ = content_differences(model, built)
     if differ:
         r.add(model_path, f"differs from what build.py builds ({', '.join(differ)})",
-              f"Run: python tools/assets.py build {script.parent.name}, or change build.py to match")
+              f"Run: python tools/assets.py build {script.parent.name}"
+              + "".join(f" --{k} {v}" for k, v in params.items()) + ", or change build.py to match")

@@ -266,7 +266,9 @@ class GLViewer {
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     if (!this.scene) return null;
-    const fr = framing(this.scene, camera, w, h);
+    // tight: a small view (the reference inset) without the room the full view keeps for its header and label
+    const scene = options.tight ? { ...this.scene, frame: { ...this.scene.frame, header: 0, label: 0, margin: 4 } } : this.scene;
+    const fr = framing(scene, camera, w, h);
     const { right, up, toward } = fr.basis;
     const c = dot(this.scene.frame.centre, toward);
     const sx = 2 * fr.ppu / w, sy = 2 * fr.ppu / h;

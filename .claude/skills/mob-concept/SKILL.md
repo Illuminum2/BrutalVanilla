@@ -62,8 +62,12 @@ this order:
   form; `check` does not ask for them in the model.
 - `[variants]`: from the idea's suggestions and the animal's range,
   `name = "what differs"`, in plain words with the habitat ("pale =
-  paler fur, for snowy mountains"). Variants may differ in geometry. Ask
-  the contributor which to make; leave the table out if none.
+  paler fur, for snowy mountains"). A variant differs mostly in its
+  texture, with small geometry changes at most (tufts, a hump a texel
+  higher); one that needs a different body is a separate mob idea. They
+  are made after the main model is approved
+  ([variants step](../../../docs/workflow.md#the-variants-step)). Ask the
+  contributor which to make; leave the table out if none.
 
 ## Reference images
 

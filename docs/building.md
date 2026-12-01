@@ -59,13 +59,13 @@ def leg(name, size, hip, end):
     return part
 
 
-def build(tufted=False):
-    mob = Model("badger_tufted" if tufted else "badger")
+def build(variant=None):
+    mob = Model("badger")
     body = mob.add(Part("body", pivot=(0, 6, 0)))
     torso = body.add(Box("torso", (8, 6, 14))).at((-4, 4, -7))
     head = body.add(Part("head", pivot=(0, 8, -7)))
     skull = head.add(Box("skull", (6, 5, 5))).attach(torso, "front", align=["top"], inset=1)
-    if tufted:
+    if variant == "tufted":
         tuft = head.add(Part("tuft", rotation=(-30, 0, 0)))
         plane = tuft.add(Box("tuft", (4, 2, 0))).attach(skull, "top", align=["front"])
         tuft.pivot = plane.point("bottom")
@@ -117,15 +117,14 @@ hand edit is meant to stay, set `source = "blockbench"` in the card
 
 ## Variants
 
-Variants are parameters of `build()` with defaults, the default being the
-main model, as `tufted` in the example above. `build` writes only the
-default; write a variant with one line (here a variant `pale` of a mob
-whose `build()` takes `variant="pale"`):
+A variant is the parameter `variant` of `build()`, `None` (the main model)
+by default; they are made after the main mob is approved
+([the variants step](workflow.md#the-variants-step)). `build <id>`
+writes the main model; `build <id> --variant pale` calls
+`build(variant="pale")` and writes `<id>_pale.bbmodel`.
 
-```sh
-python -c "import sys, runpy; sys.path.insert(0, 'tools'); runpy.run_path('mobs/<id>/build.py')['build'](variant='pale').save('mobs/<id>/<id>_pale.bbmodel')"
-```
-
-Give the variant's `Model` the name `<id>_<variant>` and its texture the
-same name. Preview and measure it with `--model <id>_pale.bbmodel` on
-`preview --camera`, `measure` and `review`.
+Keep the variant's `Model` named `<id>`, so its animations keep the main
+model's names, and name its texture `<id>_<variant>`. Change mostly the
+texture; add or remove tufts as small parts of their own, outside the
+rig's parts, and key only their motion. Preview and measure it with
+`--model <id>_pale.bbmodel` on `preview --camera` and `measure`.

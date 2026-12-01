@@ -75,10 +75,11 @@ part at rest only where the anatomy rests at an angle.
 
 ## 4. Variants
 
-Make each agreed variant a parameter of `build()` with the main model as
-default, and write it as `<id>_<variant>.bbmodel`
-([variants](../../../docs/building.md#variants)). Measure each with
-`--model`.
+Not in this stage: the variants are made after the animation stage is
+approved, all in one step
+([variants step](../../../docs/workflow.md#the-variants-step),
+`mob-animation`). Model only the main mob now; where a variant will add
+tufts, keep them in small parts of their own, outside the rig's parts.
 
 ## 5. Notes from the contributor
 
@@ -129,6 +130,6 @@ style; the style guide wins.
   grid; the model matches them within a texel, per `measure`;
 - the rig's parts are present under its names, pivots at the joints, and
   every part `behaviour.md` says moves is its own group;
-- variants build, `check` is clean and the turnaround is fresh;
+- `check` is clean and the turnaround is fresh;
 - every note is answered with numbers and the contributor signed off the
   stage; the stage is pushed and `stage = "texture"` is set.

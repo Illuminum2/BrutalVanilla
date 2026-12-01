@@ -29,15 +29,23 @@ can always go back and look:
   rectangles (**UV layout**) over it.
 - **Animation** shows the textured model with the row that picks an
   animation to play or scrub.
+- **Variants**, only when the card has `[variants]`, opens after the
+  animation stage is approved ([the variants step](workflow.md#the-variants-step)).
+  A switch in the header (**main | forest | ...**) changes the shown model
+  at once, keeping the camera, the animation and its time. While a
+  variant is shown, the main model follows it in a small view in the
+  corner (same camera, animation and time); **Swap** shows the main model
+  large and the variant small, **Hide** hides it. It is hidden while the
+  main model is shown beside. A click in it writes no note. A note on a
+  variant names the variant, on the page and in `notes`.
 
 The model fills the window beside the notes; the page reloads it whenever
 the agent rebuilds it and keeps your camera. Drag to turn, scroll to
 zoom, and use the buttons on the viewer for the named views, **Texel
 grid** and **Flat grey**. The gizmo in the corner names the mob's front,
 its own left and up, and the ground plate has a block grid (16 texels;
-texels too when close) and an arrow where the mob faces. **Model**
-switches between `<id>.bbmodel` and its variants; **Beside it** shows a
-second one at the same camera; a reference thumbnail opens beside the
+texels too when close) and an arrow where the mob faces. **Beside it**
+shows a second model (a variant) at the same camera; a reference thumbnail opens beside the
 model and splits the viewer in two. Pins mark the points of open notes.
 
 The browser draws the model itself (WebGL), sharp at any size, from what
@@ -77,7 +85,8 @@ agent's messages are under it.
 
 The bar at the bottom has **Approve <stage>** for the card's stage, or
 **Ship** in the last stage (animation), which says you are happy with
-the whole mob. With notes still open it asks first. After the approval
+the whole mob. With variants, the animation stage is approved first;
+**Ship** comes once the variants are built and covers them too. With notes still open it asks first. After the approval
 the bar waits for the agent and the page goes to the next stage's tab by
 itself.
 

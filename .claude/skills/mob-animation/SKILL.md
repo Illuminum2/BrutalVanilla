@@ -130,6 +130,26 @@ Offer two options side by side (`notes <id> --options A B --ask "..."`,
 genuinely different routes and the choice is a matter of taste for the
 contributor (two ways the animal could move); not for small things, at most about once per stage.
 
+## 6. Variants, after the approval
+
+If the card has `[variants]`, the contributor approves the animation
+stage first (the bar offers **Approve animated**, not Ship). Then make
+all variants in one go, without changing the card's `stage`
+([variants step](../../../docs/workflow.md#the-variants-step)):
+
+- `build()` takes `variant=None` (the main model); each variant changes
+  mostly the texture (other ramps, markings, how much variation), small geometry (fur planes or tufts more or fewer, a hump a texel higher) and the main model's animations unchanged except for the motion of added or removed planes. Keep the
+  rig's parts' own boxes and pivots as they are; put tufts in small
+  parts of their own. A variant that needs a different body is a
+  separate mob idea: say so, do not build it.
+- `python tools/assets.py build <id> --variant <name>` for each, then
+  `check <id>` (it checks every variant like the main model, and warns
+  when a rig part's boxes differ).
+- Hand all variants over once (`notes <id> --ask "..."`) and wait. The
+  page's **Variants** tab switches between them, with the main model in
+  a corner for reference. Notes on a variant say so in `notes`. Ship
+  approves the variants and the main model together.
+
 ## Done when
 
 - the walk is keyed by `gait.walk` with the animal's real gait, has no
@@ -137,6 +157,7 @@ contributor (two ways the animal could move); not for small things, at most abou
   slide and sink under their aims;
 - every animation in `[animations]` and the rig exists, loops seamlessly,
   and passive parts follow late and smaller;
-- `check` is clean, the previews are fresh, every note is answered, and
+- the variants of the card are built (after the animation's approval),
+  `check` is clean, the previews are fresh, every note is answered, and
   the contributor pressed Ship; then ship
   ([workflow](../../../docs/workflow.md#4-ship)).
