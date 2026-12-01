@@ -1,0 +1,5 @@
+name = "fish"
+description = "Body, tail fin and two side fins; lives in water"
+parts = ["body", "tail_fin", "fin_right", "fin_left"]
+optional_parts = ["head", "fin_top", "fin_bottom"]
+animations = ["swim", "idle"]

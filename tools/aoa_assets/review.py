@@ -1,0 +1,1059 @@
+"""The local review page and the reviewer's notes.
+
+`python tools/assets.py review <id>` serves tools/review/ on 127.0.0.1 for any claimed mob
+(mobs/<id>/mob.toml exists). Before there is a model the page shows the concept: a summary of
+the card and behaviour.md, the reference images, and behaviour.md and idea.md in full on request.
+Once the model exists, the page draws it in the browser with WebGL from the scene this server
+computes (/api/scene: every cube's faces and world matrix, the texture, the framing of
+`render.camera_view`; /api/frames: the cubes' matrices per frame of an animation), so the browser
+does no model maths and its camera matches `preview --camera`. The server's own renderer stays the
+agent's tool: it looks up clicked points (/api/pick) and draws the views kept with notes; the page
+shows its images only where WebGL is missing. Notes, stage approvals and Ship are kept in
+mobs/<id>/review/notes.json; `python tools/assets.py notes <id>` reads them. The optional,
+uncommitted review/de.json maps English texts the page shows to German. The agent's messages to the
+reviewer (`notes --ask`) are in the uncommitted review/messages.json, in the reviewer's language,
+and `notes --wait` touches the uncommitted review/waiting while it runs, so the page can say whether
+the agent is waiting for the reviewer; what the last wait handed the agent is in the uncommitted
+review/handling.json, so the page can say what the agent works on.
+
+The agent may offer two options (`notes --options A B --ask "..."`): two models in the mob's folder,
+shown side by side for the reviewer to take one or neither. The open choice is the uncommitted
+review/choice.json; the answer becomes a note in notes.json like any other.
+
+A note on a point of the model keeps the reviewer's view as an image (review/shots/, not
+committed). Resolving it renders the same view from the current model and records how many
+pixels changed, so an answer is checked against the picture it was asked on.
+
+The server reads and writes only inside mobs/<id>/ (the models, the card, the concept texts,
+review/ and refs/) and tools/review/ (the page), and runs nothing.
+"""
+import datetime
+import io
+import json
+import os
+import re
+import threading
+import time
+import tomllib
+from http import HTTPStatus
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+import urllib.error
+import urllib.request
+from urllib.parse import parse_qs, urlsplit
+
+import numpy as np
+from PIL import Image
+
+from . import bbmodel, camera, geometry, preview, render
+
+MOB_ID = re.compile(r"^[a-z][a-z0-9]*(_[a-z0-9]+)*$")
+MODEL_FILE = re.compile(r"^[a-z0-9_]+\.bbmodel$")
+VARIANT = re.compile(r"^[a-z0-9]+(_[a-z0-9]+)*$")
+REF_FILE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]*\.(png|jpg|jpeg|gif|webp)$")
+SHOT_FILE = re.compile(r"^note_\d+_(before|after)\.png$")
+STAGES = ("concept", "model", "texture", "animated")
+ANSWERS = {"A": 0, "B": 1, "none": None}      # the answers to a choice: which option, or neither
+EVENTS = ("stage_ok", "ship", "reopen", "confirm")
+CONCEPT_FILES = ("behaviour.md", "idea.md")
+CARD_TABLES = ("animations", "variants")      # card tables the concept page shows, each takes a note
+SUMMARY = "Summary"                           # the heading of behaviour.md whose bullets the page shows
+REGION = 64                   # side in pixels of the square around a clicked point that must change
+HEARTBEAT = 5                 # seconds: review/waiting touched this recently means the agent is waiting
+FPS = (30, 60)                # frame rates /api/frames samples an animation at
+PAGE = Path(__file__).resolve().parents[1] / "review"
+STATIC = {"/": ("index.html", "text/html; charset=utf-8"),
+          "/review.js": ("review.js", "text/javascript; charset=utf-8"),
+          "/viewer.js": ("viewer.js", "text/javascript; charset=utf-8"),
+          "/review.css": ("review.css", "text/css; charset=utf-8")}
+IMAGE_TYPES = {"png": "image/png", "jpg": "image/jpeg", "jpeg": "image/jpeg", "gif": "image/gif",
+               "webp": "image/webp"}
+MAX_BODY = 64 * 1024
+
+
+class Unverified(Exception):
+    """A resolve refused: the reviewer's view did not change around the clicked point, or cannot be compared."""
+
+
+def now() -> str:
+    return datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def mob_folder(root: Path, mob_id: str) -> Path:
+    """The mob's folder; ValueError if the id is not a mob id or there is no such mob."""
+    if not isinstance(mob_id, str) or not MOB_ID.match(mob_id):
+        raise ValueError(f"'{mob_id}' is not a mob id (snake_case)")
+    folder = Path(root) / "mobs" / mob_id
+    if not folder.is_dir():
+        raise ValueError(f"there is no mob '{mob_id}'")
+    return folder
+
+
+def read_card(folder: Path) -> dict:
+    """The card, or {} if it is missing or cannot be read."""
+    try:
+        return tomllib.loads((folder / "mob.toml").read_text(encoding="utf-8"))
+    except (OSError, tomllib.TOMLDecodeError):
+        return {}
+
+
+def card_stage(folder: Path) -> str:
+    stage = read_card(folder).get("stage")
+    return stage if stage in STAGES else STAGES[0]
+
+
+def model_files(folder: Path) -> list:
+    """The mob's own models that exist: <id>.bbmodel and <id>_<variant>.bbmodel per variant in the card."""
+    variants = read_card(folder).get("variants")
+    names = [f"{folder.name}.bbmodel"] + [f"{folder.name}_{v}.bbmodel" for v in
+                                          (variants if isinstance(variants, dict) else {}) if VARIANT.match(v)]
+    return [name for name in names if (folder / name).is_file()]
+
+
+def model_path(folder: Path, name: str) -> Path:
+    """ValueError unless the name is one of the mob's own existing models or an option of the open choice."""
+    choice = load_choice(folder)
+    if choice and isinstance(name, str) and name in [o["file"] for o in choice["options"]]:
+        return option_path(folder, name)
+    if not isinstance(name, str) or not MODEL_FILE.match(name):
+        raise ValueError(f"'{name}' is not a model file name")
+    if name not in model_files(folder):
+        raise ValueError(f"{name} is not a model of mobs/{folder.name}/ (the main model or a variant in the card)")
+    return folder / name
+
+
+# --- the notes file ----------------------------------------------------------------------------
+
+def notes_path(folder: Path) -> Path:
+    return folder / "review" / "notes.json"
+
+
+def shot_path(folder: Path, number: int, which: str) -> Path:
+    return folder / "review" / "shots" / f"note_{number}_{which}.png"
+
+
+def load_notes(folder: Path) -> dict:
+    path = notes_path(folder)
+    if not path.exists():
+        return {"events": [], "mob": folder.name, "next": 1, "notes": []}
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def save_notes(folder: Path, data: dict) -> None:
+    """Readable, stable JSON: sorted keys, two-space indent, UTF-8, '\\n'; replaced in one step."""
+    path = notes_path(folder)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(".json.tmp")
+    tmp.write_text(json.dumps(data, indent=2, sort_keys=True, ensure_ascii=False) + "\n",
+                   encoding="utf-8", newline="\n")
+    os.replace(tmp, path)
+
+
+def save_image(path: Path, image: Image.Image) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(".png.tmp")
+    image.save(tmp, format="PNG")
+    os.replace(tmp, path)
+
+
+def find_note(data: dict, number: int) -> dict:
+    for note in data["notes"]:
+        if note["number"] == number:
+            return note
+    raise KeyError(f"no note #{number}")
+
+
+def open_notes(data: dict) -> list:
+    return [n for n in data["notes"] if n["status"] == "open"]
+
+
+def progress(events: list) -> dict:
+    """What the events say in order: the stages approved, whether the mob was shipped, and the open detour.
+
+    A reopen is a detour, not a reset: the stage goes back into work while the approvals and Ship stand. The
+    detour remembers where the mob was (the card's stage, shipped or not) and ends with the reviewer's one
+    confirm, which returns there. While it is open, Ship is suspended (`ship` refuses)."""
+    approved, shipped, detour = [], False, None
+    for event in events:
+        if event["kind"] == "stage_ok" and event["stage"] not in approved:
+            approved.append(event["stage"])
+        elif event["kind"] == "ship":
+            shipped = True
+        elif event["kind"] == "reopen":
+            if detour is None:
+                detour = {"stage": event["stage"], "at": event["at"], "back": event.get("back") or {},
+                          "notes": []}
+            elif STAGES.index(event["stage"]) < STAGES.index(detour["stage"]):
+                detour["stage"] = event["stage"]              # a second reopen, further back, in the same detour
+            if event.get("note"):
+                detour["notes"].append(event["note"])
+        elif event["kind"] == "confirm":
+            detour = None
+    return {"approved": [s for s in STAGES if s in approved], "shipped": shipped, "detour": detour}
+
+
+def set_english(folder: Path, number: int, english: str) -> dict:
+    """The English text of a note written in another language; the reviewer's words stay in 'original'."""
+    english = english.strip()
+    if not english:
+        raise ValueError("the English text is empty")
+    data = load_notes(folder)
+    note = find_note(data, number)
+    note.setdefault("original", note["text"])
+    note["text"] = english
+    save_notes(folder, data)
+    return note
+
+
+# --- the agent's messages and whether it waits -------------------------------------------------
+
+def messages_path(folder: Path) -> Path:
+    return folder / "review" / "messages.json"
+
+
+def heartbeat_path(folder: Path) -> Path:
+    return folder / "review" / "waiting"
+
+
+def load_messages(folder: Path) -> list:
+    """The agent's messages to the reviewer, oldest first; [] if there are none or the file is unreadable."""
+    try:
+        data = json.loads(messages_path(folder).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    return data if isinstance(data, list) else []
+
+
+def add_message(folder: Path, text: str) -> dict:
+    """A message from the agent for the page, kept with the card's stage at the time."""
+    text = text.strip()
+    if not text:
+        raise ValueError("the message is empty")
+    message = {"at": now(), "stage": card_stage(folder), "text": text}
+    _write_json(messages_path(folder), load_messages(folder) + [message])
+    return message
+
+
+# --- a choice between two options ----------------------------------------------------------------
+
+def choice_path(folder: Path) -> Path:
+    return folder / "review" / "choice.json"
+
+
+def load_choice(folder: Path):
+    """The open choice: {at, stage, question, options: [{file, label}, {file, label}]}, or None."""
+    try:
+        data = json.loads(choice_path(folder).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    if not isinstance(data, dict) or not isinstance(data.get("options"), list) or len(data["options"]) != 2:
+        return None
+    return data
+
+
+def option_path(folder: Path, name: str) -> Path:
+    """An option's model: a .bbmodel inside the mob's folder (name relative to it); ValueError otherwise."""
+    path = (folder / name).resolve()
+    if path.suffix != ".bbmodel" or not path.is_relative_to(folder.resolve()) or not path.is_file():
+        raise ValueError(f"{name}: not a .bbmodel file inside mobs/{folder.name}/")
+    return path
+
+
+def offer_choice(folder: Path, files: list, question: str, labels=None) -> dict:
+    """Two options for the reviewer to choose from; files are paths inside the mob's folder. One choice at a time."""
+    question = question.strip()
+    if not question:
+        raise ValueError("a choice needs a question (--ask)")
+    if len(files) != 2:
+        raise ValueError("a choice has exactly two options")
+    labels = list(labels or [])
+    if len(labels) > 2:
+        raise ValueError("at most two labels, one per option")
+    if load_choice(folder):
+        raise ValueError("a choice is already open; wait for the reviewer's answer (notes --wait)")
+    options, inside = [], folder.resolve()
+    for i, file in enumerate(files):
+        # relative to the repository root (mobs/<id>/options/a.bbmodel) or to the mob's folder (options/a.bbmodel)
+        found = [p.resolve() for p in (folder.parents[1] / file, folder / file) if p.resolve().is_relative_to(inside)]
+        if not found:
+            raise ValueError(f"{file}: not inside mobs/{folder.name}/")
+        name = found[0].relative_to(inside).as_posix()
+        bbmodel.load(option_path(folder, name))       # ModelError if it cannot be read
+        options.append({"file": name, "label": labels[i].strip() if i < len(labels) else ""})
+    if options[0]["file"] == options[1]["file"]:
+        raise ValueError("the two options are the same file")
+    choice = {"at": now(), "stage": card_stage(folder), "question": question, "options": options}
+    _write_json(choice_path(folder), choice)
+    return choice
+
+
+def answer_choice(folder: Path, answer: str, text: str = "") -> dict:
+    """The reviewer's answer (A, B or none, with an optional note): a note in notes.json; the choice closes."""
+    if answer not in ANSWERS:
+        raise ValueError("answer must be A, B or none")
+    choice = load_choice(folder)
+    if choice is None:
+        raise ValueError("there is no open choice")
+    text = text.strip()
+    data = load_notes(folder)
+    note = {"number": data["next"], "text": text, "stage": choice["stage"], "created": now(), "model": None,
+            "camera": None, "point": None, "status": "open", "reply": None,
+            "choice": {"asked": choice["at"], "question": choice["question"], "options": choice["options"],
+                       "answer": answer}}
+    data["next"] += 1
+    data["notes"].append(note)
+    save_notes(folder, data)
+    choice_path(folder).unlink(missing_ok=True)
+    return note
+
+
+def handling_path(folder: Path) -> Path:
+    return folder / "review" / "handling.json"
+
+
+def load_handling(folder: Path):
+    """What the last `notes --wait` handed the agent: {at, notes: [numbers], events: [{kind, stage}]}, or None."""
+    try:
+        data = json.loads(handling_path(folder).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    return data if isinstance(data, dict) else None
+
+
+def _write_json(path: Path, data) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(".json.tmp")
+    tmp.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
+    os.replace(tmp, path)
+
+
+def agent_waiting(folder: Path) -> bool:
+    """Whether `notes --wait` runs: it touches review/waiting while it waits and removes it at the end."""
+    try:
+        return time.time() - heartbeat_path(folder).stat().st_mtime < HEARTBEAT
+    except OSError:
+        return False
+
+
+# --- evidence ----------------------------------------------------------------------------------
+
+def render_note(note: dict, mob_id: str, model) -> Image.Image:
+    """The reviewer's view of a note, the clicked point marked."""
+    shot = camera.Shot.from_dict(note["camera"])
+    image = Image.fromarray(shot.render(model, mob_id).rgb)
+    if note.get("point"):
+        image = render.mark_point(image, *note["point"]["pixel"])
+    return image
+
+
+def compare(before: Image.Image, after: Image.Image, pixel) -> dict:
+    """Pixels that differ in the whole view and in the REGION square centred on the pixel.
+
+    Both images carry the same mark, so its pixels never count as changed.
+    """
+    a, b = np.asarray(before.convert("RGB")), np.asarray(after.convert("RGB"))
+    h, w = b.shape[:2]
+    changed = np.ones((h, w), bool) if a.shape != b.shape else (a != b).any(axis=2)
+    x, y = pixel
+    x0, y0 = max(0, x - REGION // 2), max(0, y - REGION // 2)
+    x1, y1 = min(w, x + REGION // 2), min(h, y + REGION // 2)
+    return {"view_changed": int(changed.sum()), "view_pixels": w * h, "region": [x0, y0, x1, y1],
+            "region_changed": int(changed[y0:y1, x0:x1].sum()), "region_pixels": (x1 - x0) * (y1 - y0)}
+
+
+def evidence_text(evidence: dict) -> str:
+    x0, y0, x1, y1 = evidence["region"]
+    return (f"{evidence['region_changed']}/{evidence['region_pixels']} px changed in the {x1 - x0}x{y1 - y0} "
+            f"region ({x0}, {y0})-({x1}, {y1}) around the clicked point, "
+            f"{evidence['view_changed']}/{evidence['view_pixels']} px in the whole view")
+
+
+def verify(folder: Path, note: dict):
+    """Render a point note's view from the current model and compare it with its before image.
+
+    Returns (evidence or None, after image or None, why it is not verified or None)."""
+    before = shot_path(folder, note["number"], "before")
+    if not before.is_file():
+        return None, None, (f"there is no before image {before.relative_to(folder).as_posix()} (the images "
+                            "are not committed: was the note written on another computer?)")
+    try:
+        image = render_note(note, folder.name, bbmodel.load(model_path(folder, note["model"])))
+    except (ValueError, KeyError, bbmodel.ModelError) as e:
+        return None, None, f"the view cannot be rendered: {e.args[0] if e.args else e}"
+    with Image.open(before) as old:
+        evidence = compare(old, image, note["point"]["pixel"])
+    if evidence["region_changed"] == 0:
+        return evidence, image, "the view did not change around the clicked point: " + evidence_text(evidence)
+    return evidence, image, None
+
+
+def resolve(folder: Path, number: int, reply: str, force: bool = False) -> dict:
+    """The agent's answer. A note on a point renders its view again ("after") and compares it with the
+    view the note was written on ("before"); Unverified if nothing changed around the point, unless forced,
+    which records the answer marked as unverified. Other notes resolve with the text alone."""
+    data = load_notes(folder)
+    note = find_note(data, number)
+    answer = {"at": now(), "text": reply}
+    if note.get("point"):
+        evidence, image, problem = verify(folder, note)
+        if problem and not force:
+            raise Unverified(problem)
+        if image is not None:
+            save_image(shot_path(folder, number, "after"), image)
+        if evidence:
+            answer["evidence"] = evidence
+        if problem:
+            answer["unverified"] = problem
+    note["status"] = "resolved"
+    note["reply"] = answer
+    save_notes(folder, data)
+    return note
+
+
+def reopen(folder: Path, note: dict) -> None:
+    """Back to open; the last answer is kept in 'earlier' and its after image is the next before image."""
+    if note.get("reply"):
+        note.setdefault("earlier", []).append(note["reply"])
+        note["reply"] = None
+    after = shot_path(folder, note["number"], "after")
+    if after.is_file():
+        os.replace(after, shot_path(folder, note["number"], "before"))
+    note["status"] = "open"
+
+
+# --- text for agents ---------------------------------------------------------------------------
+
+def _point_text(note: dict) -> str:
+    target, point = note.get("target"), note.get("point")
+    if target and target["kind"] == "ref":
+        return f"reference image refs/{target['file']}, pixel ({target['pixel'][0]}, {target['pixel'][1]})"
+    if target and target["kind"] == "heading":
+        return f"{target['file']}, heading \"{target['heading']}\""
+    if target and target["kind"] == "card":
+        return f"mob.toml, [{target['table']}]"
+    if not point:
+        return "general note (no point)"
+    u, v = point["texel"]
+    return (f"part {point['part'] or '(no group)'}, cube {point['cube']}, face {point['face']} ({point['side']}), "
+            f"texel ({u}, {v}), point ({', '.join(f'{c:g}' for c in point['position'])})")
+
+
+def choice_text(choice: dict) -> list:
+    index = ANSWERS[choice["answer"]]
+    lines = [f"    choice: {choice['question']}"]
+    for letter, option in zip("AB", choice["options"]):
+        lines.append(f"      {letter}: {option['file']}" + (f"  ({option['label']})" if option["label"] else ""))
+    lines.append("    answer: neither option" if index is None else f"    answer: took {'AB'[index]} "
+                 f"({choice['options'][index]['file']})")
+    return lines
+
+
+def note_text(note: dict, mob_id: str, card_stage: str | None = None) -> list:
+    lines = [f"#{note['number']}  [{note['stage']}] {note['created']}  {note.get('model') or ''}".rstrip()]
+    if card_stage is not None and note["stage"] != card_stage:
+        lines.append(f"    written on the {note['stage']} tab: redo that stage's work (the card is in {card_stage})")
+    lines += [f"    {line}" for line in note["text"].splitlines() or ([] if note.get("choice") else [""])]
+    if note.get("original"):
+        lines.append(f"    original: {' / '.join(note['original'].splitlines())}")
+    if note.get("choice"):
+        lines += choice_text(note["choice"])
+    else:
+        lines.append(f"    at: {_point_text(note)}")
+    if note.get("camera"):
+        shot = camera.Shot.from_dict(note["camera"])
+        where = f"yaw {shot.yaw:g} pitch {shot.pitch:g} zoom {shot.zoom:g}, {shot.width}x{shot.height}"
+        if shot.animation:
+            where += f", {shot.animation} at {shot.time:g} s"
+        if note.get("point"):
+            where += f", clicked pixel ({note['point']['pixel'][0]}, {note['point']['pixel'][1]})"
+        lines.append(f"    camera: {where}")
+        lines.append(f"    re-render: {shot.command(mob_id, note['model'])}")
+    for earlier in note.get("earlier") or []:
+        lines.append(f"    earlier reply ({earlier['at']}), reopened: {earlier['text']}")
+    if note.get("reply"):
+        lines += reply_text(note["reply"])
+    return lines
+
+
+def reply_text(reply: dict) -> list:
+    lines = [f"    reply ({reply['at']}): {reply['text']}"]
+    if reply.get("evidence"):
+        lines.append(f"    evidence: {evidence_text(reply['evidence'])}")
+    if reply.get("unverified"):
+        lines.append(f"    NOT VERIFIED (--force): {reply['unverified']}")
+    return lines
+
+
+def event_text(event: dict) -> str:
+    if event["kind"] in ("reopen", "confirm"):
+        back = event.get("back") or {}
+        where = f"stage '{back.get('stage')}'" + (", shipped" if back.get("shipped") else "")
+        if event["kind"] == "confirm":
+            return f"{event['at']}  confirmed: stage '{event['stage']}' is right again; back to {where}"
+        note = f" with note #{event['note']}" if event.get("note") else ""
+        return (f"{event['at']}  reopened: stage '{event['stage']}'{note}, a detour from {where}: change that "
+                "stage, rebuild the later ones, answer the notes and wait for the reviewer's confirm; the card's "
+                "stage and the approvals stay")
+    what = "Ship" if event["kind"] == "ship" else f"approved: stage '{event['stage']}'"
+    opened = event.get("open_notes") or []
+    tail = "no open notes" if not opened else "WARNING: open notes " + ", ".join(f"#{n}" for n in opened)
+    return f"{event['at']}  {what} ({tail})"
+
+
+def wait(folder: Path, timeout_minutes: float, poll: float = 0.25):
+    """Block until there is something for the agent; returns (open notes, new events, numbers of notes the
+    reviewer accepted since the last wait), or None on timeout.
+
+    Something is there when a note is open (new, reopened, or one the agent has not answered yet) or the
+    reviewer approved, shipped, reopened or confirmed since the last wait returned (review/handling.json
+    counts the events handed over); then it returns at once, with all open notes. While it waits it touches
+    review/waiting, so the page shows that the agent waits for the reviewer."""
+    def snapshot():
+        try:
+            return load_notes(folder)
+        except (OSError, ValueError):
+            return None
+    handled = load_handling(folder) or {}
+    seen_events = handled.get("events_seen", 0) if isinstance(handled.get("events_seen"), int) else 0
+    seen_accepted = handled.get("accepted_seen") if isinstance(handled.get("accepted_seen"), list) else []
+    deadline = time.monotonic() + timeout_minutes * 60
+    beat = heartbeat_path(folder)
+    beat.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        while True:
+            beat.touch()
+            data = snapshot()
+            if data is not None:
+                notes, events = open_notes(data), data["events"][seen_events:]
+                accepted = [n["number"] for n in data["notes"] if n["status"] == "accepted"]
+                newly = [n for n in accepted if n not in seen_accepted]
+                if notes or events or newly:
+                    _write_json(handling_path(folder), {
+                        "at": now(), "notes": [n["number"] for n in notes], "events_seen": len(data["events"]),
+                        "accepted_seen": accepted,
+                        "events": [{k: e[k] for k in ("kind", "stage", "back") if k in e} for e in events]})
+                    return notes, events, newly
+            if time.monotonic() >= deadline:
+                return None
+            time.sleep(poll)
+    finally:
+        beat.unlink(missing_ok=True)
+
+
+# --- the server --------------------------------------------------------------------------------
+
+class Reply:
+    def __init__(self, status: int, content_type: str, body: bytes):
+        self.status, self.content_type, self.body = status, content_type, body
+
+
+def _json(data, status=HTTPStatus.OK, sort=True) -> Reply:
+    return Reply(status, "application/json; charset=utf-8",
+                 json.dumps(data, sort_keys=sort, ensure_ascii=False, default=str).encode("utf-8"))
+
+
+def _error(status, message) -> Reply:
+    return _json({"error": message}, status)
+
+
+def _heading_lines(text: str):
+    """(line, heading or None) for each line of a Markdown text; headings inside code fences do not count."""
+    fenced = False
+    for line in text.splitlines():
+        if line.lstrip().startswith("```"):
+            fenced = not fenced
+        m = None if fenced else re.match(r"^#{1,6}\s+(.*?)\s*#*\s*$", line)
+        yield line, m.group(1) if m else None
+
+
+def headings(text: str) -> list:
+    """The Markdown headings of a text, outside code fences."""
+    return [heading for _, heading in _heading_lines(text) if heading is not None]
+
+
+def summary(text: str) -> list:
+    """The bullet lines under the heading 'Summary' (without the bullet), up to the next heading."""
+    found, inside = [], False
+    for line, heading in _heading_lines(text):
+        if heading is not None:
+            if inside:
+                break
+            inside = heading == SUMMARY
+        elif inside and re.match(r"^\s*[-*+]\s+", line):
+            found.append(re.sub(r"^\s*[-*+]\s+", "", line).strip())
+        elif inside and found and line.startswith((" ", "\t")) and line.strip():
+            found[-1] += " " + line.strip()                 # a bullet continued on the next line
+    return found
+
+
+class App:
+    """The page's endpoints, callable without a socket: handle(method, path, query, body) -> Reply."""
+
+    def __init__(self, root: Path, mob_id: str, model_file: str | None = None):
+        self.root = Path(root)
+        self.mob_id = mob_id
+        self.folder = mob_folder(self.root, mob_id)
+        if not (self.folder / "mob.toml").is_file():
+            raise ValueError(f"mobs/{mob_id}/ has no mob.toml; claim the mob first")
+        if model_file:
+            model_path(self.folder, model_file)
+        self.default_model = model_file or f"{mob_id}.bbmodel"
+        self.lock = threading.Lock()
+        self._models = {}
+        self._frames = {}
+        self.stopper = None               # set by serve(): stops the server
+
+    def model(self, name: str):
+        """The model, read again when the file changed (the agent may be editing it)."""
+        path = model_path(self.folder, name)
+        stamp = path.stat().st_mtime_ns
+        with self.lock:
+            cached = self._models.get(name)
+            if cached is None or cached[0] != stamp:
+                cached = (stamp, bbmodel.load(path))
+                self._models[name] = cached
+            return cached[1]
+
+    def handle(self, method: str, path: str, query: dict, body: bytes = b"") -> Reply:
+        try:
+            if method == "GET" and path in STATIC:
+                name, ctype = STATIC[path]
+                return Reply(HTTPStatus.OK, ctype, (PAGE / name).read_bytes())
+            if method == "GET" and path.startswith("/refs/"):
+                return self.ref_image(path[len("/refs/"):])
+            if method == "GET" and path.startswith("/shots/"):
+                return self.shot_image(path[len("/shots/"):])
+            route = {("GET", "/api/info"): self.info, ("GET", "/api/render"): self.render,
+                     ("GET", "/api/scene"): self.scene, ("GET", "/api/texture"): self.texture,
+                     ("GET", "/api/frames"): self.frames, ("GET", "/api/agent"): self.agent,
+                     ("GET", "/api/pick"): self.pick, ("GET", "/api/notes"): self.notes,
+                     ("POST", "/api/notes"): self.add_note, ("POST", "/api/events"): self.add_event,
+                     ("POST", "/api/choice"): self.answer, ("POST", "/api/stop"): self.stop,
+                     ("GET", "/api/refs"): self.refs, ("GET", "/api/concept"): self.concept,
+                     ("GET", "/api/de"): self.german}.get((method, path))
+            if route is not None:
+                return route(query, body)
+            m = re.match(r"^/api/notes/(\d+)$", path)
+            if m and method in ("POST", "DELETE"):
+                return self.change_note(method, int(m.group(1)), body)
+            return _error(HTTPStatus.NOT_FOUND, "no such page")
+        except (ValueError, KeyError) as e:
+            return _error(HTTPStatus.BAD_REQUEST, str(e.args[0]) if e.args else "bad request")
+        except bbmodel.ModelError as e:
+            return _error(HTTPStatus.CONFLICT, f"the model cannot be read: {e}")
+
+    def _model_name(self, query) -> str:
+        return query.get("model") or self.default_model
+
+    def info(self, query, body) -> Reply:
+        """The stage, the models with their file times, and the requested model's animations (null: no model yet)."""
+        models = model_files(self.folder)
+        name = self._model_name(query)
+        if "model" in query or name in models:
+            animations = [{"name": a.name.rsplit(".", 1)[-1], "length": a.length, "loop": a.loop}
+                          for a in self.model(name).animations]
+        else:
+            name, animations = None, []
+        return _json({
+            "mob": self.mob_id, "model": name, "stage": card_stage(self.folder), "stages": list(STAGES),
+            "models": models, "stamps": {m: (self.folder / m).stat().st_mtime_ns for m in models},
+            "animations": animations, "choice": self.choice_info(),
+            "views": {view: list(angles) for view, angles in render.VIEWS.items()},
+            "size": list(render.CAMERA_SIZE),
+        })
+
+    def stop(self, query, body) -> Reply:
+        """Stop the server (`review <id> --stop`); the body names the mob, so a page of another mob is not stopped."""
+        if _body(body).get("mob") != self.mob_id or self.stopper is None:
+            raise ValueError(f"this is the review page of {self.mob_id}")
+        self.stopper()
+        return _json({"stopped": self.mob_id})
+
+    def choice_info(self):
+        """The open choice with each option's file time and animations, or None."""
+        choice = load_choice(self.folder)
+        if choice is None:
+            return None
+        options = []
+        for option in choice["options"]:
+            try:
+                stamp = option_path(self.folder, option["file"]).stat().st_mtime_ns
+                animations = [{"name": a.name.rsplit(".", 1)[-1], "length": a.length, "loop": a.loop}
+                              for a in self.model(option["file"]).animations]
+            except (ValueError, OSError, bbmodel.ModelError):
+                stamp, animations = None, []                 # rebuilt just now, or removed: shown as missing
+            options.append({**option, "stamp": stamp, "animations": animations})
+        return {**choice, "options": options}
+
+    def answer(self, query, body) -> Reply:
+        """The reviewer's answer to the open choice: answer A, B or none, and an optional text."""
+        req = _body(body)
+        with self.lock:
+            note = answer_choice(self.folder, req.get("answer"), str(req.get("text") or ""))
+        return _json(note, HTTPStatus.CREATED)
+
+    def concept(self, query, body) -> Reply:
+        """The card, the concept texts (null where a file does not exist yet) and behaviour.md's summary lines."""
+        docs = {}
+        for name in CONCEPT_FILES:
+            path = self.folder / name
+            docs[name] = path.read_text(encoding="utf-8", errors="replace") if path.is_file() else None
+        return _json({"card": read_card(self.folder), "docs": docs,             # the card in its own order
+                      "summary": summary(docs["behaviour.md"] or "")}, sort=False)
+
+    def german(self, query, body) -> Reply:
+        """review/de.json: English text -> German, for the page's German mode; {} if missing or unreadable."""
+        try:
+            data = json.loads((self.folder / "review" / "de.json").read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            data = {}
+        if not isinstance(data, dict):
+            data = {}
+        return _json({k: v for k, v in data.items() if isinstance(k, str) and isinstance(v, str)})
+
+    def scene(self, query, body) -> Reply:
+        """What the page's WebGL viewer draws, at rest: every cube's faces in its own rest coordinates
+        (corners, texel coordinates, the face's texture rectangle, outward normal) and its world matrix
+        (column-major, as WebGL takes it); the framing of render.camera_view and the face brightnesses
+        of render.shade. Animations come from /api/frames in the same cube order."""
+        name = self._model_name(query)
+        model = self.model(name)
+        rest = geometry.posed_quads(model)
+        centre, radius = render.framing(rest)
+        cubes = []
+        for cube, matrix in geometry.cube_matrices(model):
+            faces = [{"face": q.face, "corners": _rounded(q.points), "uvs": _rounded(q.uvs),
+                      "rect": [float(v) for v in q.rect], "normal": _rounded(q.normal)}
+                     for q in geometry.cube_quads(cube)
+                     if q.rect[2] > q.rect[0] and q.rect[3] > q.rect[1]]      # as render.draw_quads skips them
+            cubes.append({"name": cube.name, "part": render.part_path(cube), "faces": faces,
+                          "matrix": _rounded(matrix.T.ravel())})
+        texture = render.texture_array(model, self.mob_id)
+        lo, hi = (np.concatenate([q.points for q in rest]).min(axis=0), np.concatenate([q.points for q in rest])
+                  .max(axis=0)) if rest else (np.zeros(3), np.zeros(3))
+        return _json({
+            "model": name, "stamp": model_path(self.folder, name).stat().st_mtime_ns,
+            "texture": None if texture is None else {"width": texture.shape[1], "height": texture.shape[0]},
+            "frame": {"centre": _rounded(centre), "radius": radius, "margin": render.MARGIN,
+                      "header": render.HEADER_HEIGHT, "label": render.LABEL_HEIGHT},
+            "bounds": {"min": _rounded(lo), "max": _rounded(hi)},
+            "shade": {"top": render.TOP, "front_back": render.FRONT_BACK, "left_right": render.LEFT_RIGHT,
+                      "bottom": render.BOTTOM, "untextured": list(render.UNTEXTURED), "cutout": 26,
+                      "edge": render.EDGE_DARKEN},
+            "cubes": cubes,
+        })
+
+    def texture(self, query, body) -> Reply:
+        """The texture the renderer uses (the one named after the mob, else the first) as a PNG."""
+        texture = render.texture_array(self.model(self._model_name(query)), self.mob_id)
+        if texture is None:
+            return _error(HTTPStatus.NOT_FOUND, "the model has no texture")
+        buffer = io.BytesIO()
+        Image.fromarray(texture).save(buffer, format="PNG")
+        return Reply(HTTPStatus.OK, "image/png", buffer.getvalue())
+
+    def frames(self, query, body) -> Reply:
+        """An animation's cube matrices (the scene's cube order, column-major), sampled at fps frames per
+        second from 0 to its length with geometry.pose_offsets, the sampler of the renderer."""
+        name = self._model_name(query)
+        fps = int(query.get("fps", FPS[0]))
+        if fps not in FPS:
+            raise ValueError(f"fps must be one of {', '.join(map(str, FPS))}")
+        model = self.model(name)
+        animation = preview.find_animation(model, self.mob_id, query.get("animation") or "")
+        if animation is None:
+            raise KeyError(f"no animation {query.get('animation')!r}")
+        key = (name, model_path(self.folder, name).stat().st_mtime_ns, animation.name, fps)
+        with self.lock:
+            cached = self._frames.get(key)
+        if cached is None:
+            count = max(1, int(round(animation.length * fps)))
+            times = [min(animation.length, i / fps) for i in range(count + (animation.loop != "loop"))]
+            matrices = [[v for _, m in geometry.cube_matrices(model, geometry.pose_offsets(animation, t))
+                         for v in _rounded(m.T.ravel())] for t in times]
+            cached = {"animation": preview.short_name(animation), "fps": fps, "length": animation.length,
+                      "loop": animation.loop, "times": times, "matrices": matrices}
+            with self.lock:
+                if len(self._frames) >= 8:           # a few animations of the shown models are enough
+                    self._frames.clear()
+                self._frames[key] = cached
+        return _json(cached)
+
+    def agent(self, query, body) -> Reply:
+        """Whether the agent waits for the reviewer (`notes --wait` runs), its messages, newest first, and what the
+        last wait handed it."""
+        return _json({"waiting": agent_waiting(self.folder), "messages": load_messages(self.folder)[::-1],
+                      "handling": load_handling(self.folder)})
+
+    def _canvas(self, query):
+        shot = camera.Shot.from_dict(query)
+        name = self._model_name(query)
+        return shot.render(self.model(name), self.mob_id)
+
+    def render(self, query, body) -> Reply:
+        buffer = io.BytesIO()
+        Image.fromarray(self._canvas(query).rgb).save(buffer, format="PNG", compress_level=1)
+        return Reply(HTTPStatus.OK, "image/png", buffer.getvalue())
+
+    def pick(self, query, body) -> Reply:
+        x, y = int(query["x"]), int(query["y"])
+        return _json(self._canvas(query).pick(x, y))
+
+    def notes(self, query, body) -> Reply:
+        """notes.json, with what its events still say (progress)."""
+        with self.lock:
+            data = load_notes(self.folder)
+            return _json({**data, "progress": progress(data["events"])})
+
+    def _target(self, target) -> dict:
+        """A note on a reference image (file, pixel), a heading of a concept text (file, heading) or a table of
+        the card (table)."""
+        if not isinstance(target, dict) or target.get("kind") not in ("ref", "heading", "card"):
+            raise ValueError("target must have kind ref, heading or card")
+        if target["kind"] == "card":
+            table = target.get("table")
+            if table not in CARD_TABLES or not isinstance(read_card(self.folder).get(table), dict):
+                raise ValueError(f"the card has no table {table!r}")
+            return {"kind": "card", "table": table}
+        name = target.get("file")
+        if target["kind"] == "ref":
+            if not isinstance(name, str) or not REF_FILE.match(name) or not (self.folder / "refs" / name).is_file():
+                raise ValueError(f"there is no reference image {name!r}")
+            x, y = (int(v) for v in target.get("pixel") or ())
+            with Image.open(self.folder / "refs" / name) as image:
+                w, h = image.size
+            if not (0 <= x < w and 0 <= y < h):
+                raise ValueError(f"pixel ({x}, {y}) is outside the {w}x{h} image")
+            return {"kind": "ref", "file": name, "pixel": [x, y]}
+        if name not in CONCEPT_FILES or not (self.folder / name).is_file():
+            raise ValueError(f"there is no concept text {name!r}")
+        heading = target.get("heading")
+        if heading not in headings((self.folder / name).read_text(encoding="utf-8", errors="replace")):
+            raise ValueError(f"{name} has no heading {heading!r}")
+        return {"kind": "heading", "file": name, "heading": heading}
+
+    def add_note(self, query, body) -> Reply:
+        """Body: text, stage (the tab it was written on), and either target (a reference image, a heading or a
+        card table) or model, camera (a shot) and pixel [x, y] or null. The server looks up the point and keeps
+        the view as an image. Notes may be in any language; the agent stores an English text (set_english)."""
+        req = _body(body)
+        text = str(req.get("text", "")).strip()
+        if not text:
+            raise ValueError("a note needs text")
+        stage = req.get("stage") or card_stage(self.folder)
+        if stage not in STAGES:
+            raise ValueError(f"stage must be one of {', '.join(STAGES)}")
+        target, name, shot, point, image = None, None, None, None, None
+        if req.get("target") is not None:
+            target = self._target(req["target"])
+        elif req.get("model") or self.default_model in model_files(self.folder):
+            name = req.get("model") or self.default_model
+            shot = camera.Shot.from_dict(req.get("camera") or {})
+            if req.get("pixel") is not None:
+                x, y = (int(v) for v in req["pixel"])
+                canvas = shot.render(self.model(name), self.mob_id)
+                point = canvas.pick(x, y)
+                if point:
+                    image = render.mark_point(Image.fromarray(canvas.rgb), x, y)
+        with self.lock:
+            data = load_notes(self.folder)
+            note = {"number": data["next"], "text": text, "stage": stage, "created": now(), "model": name,
+                    "camera": shot.to_dict() if shot else None, "point": point, "status": "open", "reply": None}
+            if target:
+                note["target"] = target
+            data["next"] += 1
+            data["notes"].append(note)
+            if image is not None:
+                save_image(shot_path(self.folder, note["number"], "before"), image)
+            save_notes(self.folder, data)
+        return _json(note, HTTPStatus.CREATED)
+
+    def change_note(self, method, number, body) -> Reply:
+        """The reviewer's actions on a note: delete it, accept an answered one, or reopen an answered or accepted
+        one. Only the agent answers a note (resolve), so no request here makes a note answered."""
+        with self.lock:
+            data = load_notes(self.folder)
+            note = find_note(data, number)
+            if method == "DELETE":
+                data["notes"].remove(note)
+                for which in ("before", "after"):
+                    shot_path(self.folder, number, which).unlink(missing_ok=True)
+            else:
+                status = _body(body).get("status")
+                if status == "accepted" and note["status"] == "resolved":
+                    note["status"] = "accepted"
+                elif status == "open" and note["status"] in ("resolved", "accepted"):
+                    reopen(self.folder, note)
+                elif status not in ("accepted", "open"):
+                    raise ValueError("status must be accepted or open (only the agent answers a note)")
+                else:
+                    raise ValueError(f"note #{number} is {note['status']}; it cannot become {status}")
+            save_notes(self.folder, data)
+        return _json(None if method == "DELETE" else note)
+
+    def add_event(self, query, body) -> Reply:
+        """A stage approved (kind stage_ok, the card's stage by default) or Ship; or a detour: a finished stage
+        reopened (kind reopen, with an optional text that becomes a note on that stage; it keeps where the mob
+        was) and the reviewer's confirm that ends it (kind confirm). Each with the time and the notes still open."""
+        req = _body(body)
+        kind = req.get("kind")
+        if kind not in EVENTS:
+            raise ValueError(f"kind must be one of {', '.join(EVENTS)}")
+        stage = req.get("stage") or card_stage(self.folder)
+        if stage not in STAGES:
+            raise ValueError(f"stage must be one of {', '.join(STAGES)}")
+        text = str(req.get("text") or "").strip()
+        with self.lock:
+            data = load_notes(self.folder)
+            done = progress(data["events"])
+            current = card_stage(self.folder)
+            if kind == "reopen" and stage not in done["approved"] and not done["shipped"] \
+                    and STAGES.index(stage) >= STAGES.index(current):
+                raise ValueError(f"stage {stage!r} is not finished; only an approved or earlier stage can be reopened")
+            if kind == "confirm":
+                if done["detour"] is None:
+                    raise ValueError("no stage is reopened")
+                stage = done["detour"]["stage"]
+            if kind in ("stage_ok", "ship") and done["detour"] is not None:
+                raise ValueError(f"stage {done['detour']['stage']!r} is reopened; confirm it first")
+            event = {"kind": kind, "stage": stage, "at": now(),
+                     "open_notes": [n["number"] for n in open_notes(data)]}
+            if kind == "reopen":
+                event["back"] = (done["detour"]["back"] if done["detour"]
+                                 else {"stage": current, "shipped": done["shipped"]})
+            if kind == "confirm":
+                event["back"] = done["detour"]["back"]
+            if kind == "reopen" and text:
+                note = {"number": data["next"], "text": text, "stage": stage, "created": event["at"], "model": None,
+                        "camera": None, "point": None, "status": "open", "reply": None}
+                data["next"] += 1
+                data["notes"].append(note)
+                event["note"] = note["number"]
+            data["events"].append(event)
+            save_notes(self.folder, data)
+        return _json(event, HTTPStatus.CREATED)
+
+    def refs(self, query, body) -> Reply:
+        """The images in mobs/<id>/refs/ with their captions from refs/sources.json."""
+        folder = self.folder / "refs"
+        sources = {}
+        try:
+            sources = json.loads((folder / "sources.json").read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            pass
+        found = []
+        for path in sorted(folder.iterdir()) if folder.is_dir() else []:
+            if path.is_file() and REF_FILE.match(path.name):
+                info = sources.get(path.name) if isinstance(sources, dict) else None
+                info = info if isinstance(info, dict) else {}
+                found.append({"file": path.name, **{k: str(info[k]) for k in ("source", "licence", "note")
+                                                    if k in info}})
+        return _json(found)
+
+    def ref_image(self, name: str) -> Reply:
+        if not REF_FILE.match(name):
+            return _error(HTTPStatus.NOT_FOUND, "no such image")
+        path = self.folder / "refs" / name
+        if not path.is_file():
+            return _error(HTTPStatus.NOT_FOUND, "no such image")
+        return Reply(HTTPStatus.OK, IMAGE_TYPES[name.rsplit(".", 1)[1].lower()], path.read_bytes())
+
+    def shot_image(self, name: str) -> Reply:
+        path = self.folder / "review" / "shots" / name
+        if not SHOT_FILE.match(name) or not path.is_file():
+            return _error(HTTPStatus.NOT_FOUND, "no such image")
+        return Reply(HTTPStatus.OK, "image/png", path.read_bytes())
+
+
+def _rounded(values) -> list:
+    """Numbers for JSON, without float noise (-0.0 becomes 0.0)."""
+    return [round(float(v), 6) + 0.0 for v in np.asarray(values, dtype=np.float64).ravel()]
+
+
+def _body(body: bytes) -> dict:
+    try:
+        data = json.loads(body.decode("utf-8") or "{}")
+    except (UnicodeDecodeError, ValueError) as e:
+        raise ValueError(f"the request is not JSON: {e}") from e
+    if not isinstance(data, dict):
+        raise ValueError("the request must be a JSON object")
+    return data
+
+
+class Handler(BaseHTTPRequestHandler):
+    app: App = None
+
+    def log_message(self, format, *args):
+        pass
+
+    def _allowed(self) -> bool:
+        """Only this machine's own names (no DNS rebinding); a POST only as JSON (no cross-site forms; a form
+        cannot send DELETE, and another site's script cannot without a CORS answer this server never gives)."""
+        host = (self.headers.get("Host") or "").rsplit(":", 1)[0]
+        if host not in ("127.0.0.1", "localhost"):
+            return False
+        if self.command == "POST":
+            return (self.headers.get("Content-Type") or "").startswith("application/json")
+        return True
+
+    def _serve(self):
+        if not self._allowed():
+            reply = _error(HTTPStatus.FORBIDDEN, "forbidden")
+        else:
+            url = urlsplit(self.path)
+            query = {k: v[-1] for k, v in parse_qs(url.query).items()}
+            length = int(self.headers.get("Content-Length") or 0)
+            if length > MAX_BODY:
+                reply = _error(HTTPStatus.REQUEST_ENTITY_TOO_LARGE, "too large")
+            else:
+                reply = self.app.handle(self.command, url.path, query, self.rfile.read(length) if length else b"")
+        self.send_response(reply.status)
+        self.send_header("Content-Type", reply.content_type)
+        self.send_header("Content-Length", str(len(reply.body)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(reply.body)
+
+    do_GET = do_POST = do_DELETE = _serve
+
+
+def server_path(folder: Path) -> Path:
+    return folder / "review" / "server.json"
+
+
+def serve(app: App, port: int) -> ThreadingHTTPServer:
+    """A server on 127.0.0.1 (port 0: any free one); call serve_forever on it. Its port is kept in the
+    uncommitted review/server.json, so `review <id> --stop` can ask it to stop (POST /api/stop)."""
+    handler = type("BoundHandler", (Handler,), {"app": app})
+    server = ThreadingHTTPServer(("127.0.0.1", port), handler)
+    app.stopper = lambda: threading.Thread(target=server.shutdown, daemon=True).start()
+    _write_json(server_path(app.folder), {"port": server.server_address[1], "mob": app.mob_id})
+    return server
+
+
+def forget_server(folder: Path, port: int) -> None:
+    """Remove review/server.json if it still names this server's port."""
+    try:
+        if json.loads(server_path(folder).read_text(encoding="utf-8")).get("port") == port:
+            server_path(folder).unlink()
+    except (OSError, ValueError, AttributeError):
+        pass
+
+
+def stop_server(folder: Path, timeout: float = 5) -> str:
+    """Ask the mob's running review page to stop; what happened, as a sentence. Works the same on every system:
+    an HTTP request to 127.0.0.1, no signals."""
+    try:
+        port = int(json.loads(server_path(folder).read_text(encoding="utf-8"))["port"])
+    except (OSError, ValueError, KeyError, TypeError):
+        return f"no review page of {folder.name} is running (no review/server.json)"
+    request = urllib.request.Request(f"http://127.0.0.1:{port}/api/stop", method="POST",
+                                     data=json.dumps({"mob": folder.name}).encode(),
+                                     headers={"Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as reply:
+            reply.read()
+    except (OSError, urllib.error.URLError):
+        server_path(folder).unlink(missing_ok=True)       # nothing answers there: a stale file
+        return f"no review page of {folder.name} answered on port {port}; it is not running"
+    return f"stopped the review page of {folder.name} on port {port}"

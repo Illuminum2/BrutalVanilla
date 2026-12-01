@@ -1,0 +1,1633 @@
+// The review page. The model is drawn in the browser by viewer.js from the scene the server computes,
+// with the camera of `python tools/assets.py preview <id> --camera ...`, so a note's camera shows the
+// agent the same view; the server looks up clicked points. Before there is a model, the page shows the
+// concept: a summary of the card and behaviour.md, the references, and the full texts behind
+// "Details". The page is in English or German; German content comes from the mob's review/de.json
+// (English text -> German) where it has an entry. The agent's messages (`notes --ask`) show at the top
+// of the sidebar, under a status card that says whether the agent works or waits for the reviewer
+// (`notes --wait`) and on what; the bottom bar says it too. The stages are tabs: each shows its own view
+// of the current model, and a note written on a tab belongs to that stage. A finished stage can be
+// reopened (a detour: one confirm returns to where the mob was), and the agent can offer two options
+// side by side for the reviewer to take one or neither.
+"use strict";
+
+const BUSY_MS = 200;            // a request slower than this shows the busy indicator
+const STAGES = ["concept", "model", "texture", "animated"];
+const LAST_STAGE = "animated";  // in this stage the primary button is Ship
+const $ = (id) => document.getElementById(id);
+const round2 = (v) => Math.round(v * 100) / 100;
+
+// --- languages ---------------------------------------------------------------------------------
+
+const TEXT = {
+  en: {
+    tab_concept: "Concept", tab_model: "Model", tab_texture: "Texture", tab_animated: "Animation", model: "Model", beside: "Beside it", nothing: "(nothing)",
+    working: "Loading…", habitat: "Habitat", size: "Size", tier: "Tier", summary: "Summary",
+    animations: "Animations", variants: "Variants", references: "References", add_note: "Note",
+    details: "Details: behaviour.md and idea.md in full",
+    no_model: "No model yet. This page shows it as soon as the agent builds",
+    enlarge: "Enlarge", close: "Close", grid: "Texel grid", flat: "Flat grey",
+    model_hint: "Drag to turn · scroll to zoom · click the model to write a note",
+    front_mark: "front", axis_front: "FRONT", axis_left: "LEFT", axis_up: "UP", axis_toward: "(at you)",
+    axis_away: "(away)", from_agent: "From the agent", agent_waiting: "The agent is waiting for you",
+    agent_working: "The agent is working", open_short: "{0} open",
+    animation: "Animation", rest_pose: "(rest pose)", play: "Play", pause: "Pause", notes: "Notes",
+    general_note: "General note", no_notes: "No notes yet.",
+    refs_none: "None yet.", refs_beside: "Click one to see it beside the model.",
+    save_note: "Save note", cancel: "Cancel", yes: "Yes", note_placeholder: "What should change?",
+    stage_concept: "concept", stage_model: "model", stage_texture: "texture", stage_animated: "animated",
+    tier_ambient: "ambient", tier_common: "common", tier_signature: "signature",
+    stage_badge: "Stage: {0}", approve: "Approve {0}", ship: "Ship",
+    sign_hint: "To ask for changes, leave notes.", open_count: "Open notes: {0}.",
+    ask_open: "{0} note(s) are still open. Continue anyway?",
+    waiting: "Approved. Waiting for the agent to continue…",
+    building: "Waiting for the agent to build the model…",
+    shipped: "Shipped. The agent finishes the pull request.",
+    now_stage: "Now: {0}", model_built: "Model built", model_updated: "Model updated", showing: "Showing {0}",
+    not_written: "Not written yet.", none: "None.", no_summary: "No summary yet.",
+    gallery_hint: "Click an image to enlarge it; in the large image, click a point to write a note on it.",
+    size_value: "{0} × {1} × {2} blocks (length × height × width)",
+    rig: "rig", neighbours: "next to",
+    pill_open: "Open", pill_resolved: "Answered", pill_accepted: "Accepted",
+    agent: "Agent:", earlier: "Earlier answer, reopened:", not_verified: "Not verified:",
+    before: "before", after: "after", no_image: "no {0} image",
+    accept: "Accept", reopen: "Reopen", delete: "Delete", ask_delete: "Delete note #{0}?",
+    where_general: "General note", where_ref: "Reference {0}, pixel {1}", where_heading: "{0}: “{1}”",
+    where_point: "{0} › {1} › {2} face › texel {3}", looking_up: "Looking up the point…",
+    nothing_here: "Nothing of the model here: a general note", lookup_failed: "Could not look up the point: {0}",
+    evidence: "Changed: {0} of {1} px ({2}) around the point, {3} of the whole view",
+    err_save: "The note was not saved: {0}", err_notes: "The notes could not be read: {0}",
+    err_server: "The review server does not answer: {0}", err_start: "Could not start: {0}",
+    err_render: "The server could not render this view",
+    view_front: "front", view_back: "back", view_left: "left", view_right: "right", view_top: "top",
+    view_three_quarter: "three-quarter",
+    sheet: "Texture sheet", uv_layout: "UV layout", sheet_cap: "{0} × {1} texels",
+    tab_current: "the card's stage", tab_later: "not reached yet", tab_detour: "reopened, in work",
+    accepted_title: "Accepted notes", show_accepted: "Accepted ({0})", stage_tag: "{0} stage",
+    status_working: "The agent is working", status_waiting: "The agent is waiting for you",
+    status_choice: "The agent asks you to choose", show_choice: "Show the choice",
+    doing_notes: "On note {0}.", doing_stage_ok: "Going on after your approval of the {0} stage.",
+    doing_ship: "Finishing the pull request.", doing_reopen: "Redoing the {0} stage.",
+    doing_confirm: "Going back to {0}.", doing_none: "Stage: {0}.", doing_since: "since {0}",
+    your_turn: "Your turn: write notes, or approve when it is right.", detour_now: "The {0} stage is reopened; back to {1} with one confirm.",
+    choice_title: "Choose one", take_a: "Take A", take_b: "Take B", take_none: "Neither",
+    choice_note: "A note to go with your answer (optional)", choice_sent: "Answer sent.",
+    reopen_stage: "Reopen {0}", back_to_animation: "Back to animation",
+    reopen_ask: "Reopen the {0} stage? The agent changes it and rebuilds what comes after; your approvals stay. When it looks right, one confirm brings you back to {1}.",
+    reopen_note: "What should change? (optional)", reopen_yes: "Reopen",
+    confirm_back: "Looks good, back to {0}", where_shipped: "shipped", detour: "The {0} stage is reopened. When it looks right:",
+    ask_confirm_open: "{0} note(s) are still open. Go back anyway?",
+  },
+  de: {
+    tab_concept: "Konzept", tab_model: "Modell", tab_texture: "Textur", tab_animated: "Animation", model: "Modell", beside: "Daneben", nothing: "(nichts)",
+    working: "Lädt…", habitat: "Lebensraum", size: "Größe", tier: "Stufe", summary: "Zusammenfassung",
+    animations: "Animationen", variants: "Varianten", references: "Referenzen", add_note: "Notiz",
+    details: "Details: behaviour.md und idea.md vollständig",
+    no_model: "Noch kein Modell. Die Seite zeigt es, sobald der Agent es baut:",
+    enlarge: "Vergrößern", close: "Schließen", grid: "Texel-Raster", flat: "Flach grau",
+    model_hint: "Ziehen zum Drehen · Scrollen zum Zoomen · aufs Modell klicken für eine Notiz",
+    front_mark: "vorne", axis_front: "VORNE", axis_left: "LINKS", axis_up: "OBEN", axis_toward: "(zu dir)",
+    axis_away: "(weg)", from_agent: "Vom Agenten", agent_waiting: "Der Agent wartet auf dich",
+    agent_working: "Der Agent arbeitet", open_short: "{0} offen",
+    animation: "Animation", rest_pose: "(Ruhepose)", play: "Abspielen", pause: "Pause", notes: "Notizen",
+    general_note: "Allgemeine Notiz", no_notes: "Noch keine Notizen.",
+    refs_none: "Noch keine.", refs_beside: "Anklicken, um sie neben dem Modell zu sehen.",
+    save_note: "Notiz speichern", cancel: "Abbrechen", yes: "Ja", note_placeholder: "Was soll sich ändern?",
+    stage_concept: "Konzept", stage_model: "Modell", stage_texture: "Textur", stage_animated: "Animation",
+    tier_ambient: "Umgebung", tier_common: "gewöhnlich", tier_signature: "besonders",
+    stage_badge: "Stufe: {0}", approve: "{0} freigeben", ship: "Abschließen",
+    sign_hint: "Änderungswünsche als Notizen hinterlassen.", open_count: "Offene Notizen: {0}.",
+    ask_open: "{0} Notiz(en) sind noch offen. Trotzdem weiter?",
+    waiting: "Freigegeben. Warte auf den Agenten…",
+    building: "Warte, bis der Agent das Modell baut…",
+    shipped: "Abgeschlossen. Der Agent stellt den Pull Request fertig.",
+    now_stage: "Jetzt: {0}", model_built: "Modell gebaut", model_updated: "Modell aktualisiert", showing: "Zeige {0}",
+    not_written: "Noch nicht geschrieben.", none: "Keine.", no_summary: "Noch keine Zusammenfassung.",
+    gallery_hint: "Bild anklicken zum Vergrößern; im großen Bild auf einen Punkt klicken für eine Notiz.",
+    size_value: "{0} × {1} × {2} Blöcke (Länge × Höhe × Breite)",
+    rig: "Rig", neighbours: "neben",
+    pill_open: "Offen", pill_resolved: "Beantwortet", pill_accepted: "Angenommen",
+    agent: "Agent:", earlier: "Frühere Antwort, wieder geöffnet:", not_verified: "Nicht geprüft:",
+    before: "vorher", after: "nachher", no_image: "kein Bild ({0})",
+    accept: "Annehmen", reopen: "Wieder öffnen", delete: "Löschen", ask_delete: "Notiz #{0} löschen?",
+    where_general: "Allgemeine Notiz", where_ref: "Referenz {0}, Pixel {1}", where_heading: "{0}: „{1}“",
+    where_point: "{0} › {1} › Seite {2} › Texel {3}", looking_up: "Suche den Punkt…",
+    nothing_here: "Hier ist nichts vom Modell: eine allgemeine Notiz", lookup_failed: "Punkt nicht gefunden: {0}",
+    evidence: "Geändert: {0} von {1} px ({2}) um den Punkt, {3} der ganzen Ansicht",
+    err_save: "Die Notiz wurde nicht gespeichert: {0}", err_notes: "Die Notizen konnten nicht gelesen werden: {0}",
+    err_server: "Der Review-Server antwortet nicht: {0}", err_start: "Start fehlgeschlagen: {0}",
+    err_render: "Der Server konnte diese Ansicht nicht zeichnen",
+    view_front: "vorne", view_back: "hinten", view_left: "links", view_right: "rechts", view_top: "oben",
+    view_three_quarter: "schräg",
+    sheet: "Texturbild", uv_layout: "UV-Aufteilung", sheet_cap: "{0} × {1} Texel",
+    tab_current: "Stufe der Karte", tab_later: "noch nicht erreicht", tab_detour: "wieder geöffnet, in Arbeit",
+    accepted_title: "Angenommene Notizen", show_accepted: "Angenommen ({0})", stage_tag: "Stufe {0}",
+    status_working: "Der Agent arbeitet", status_waiting: "Der Agent wartet auf dich",
+    status_choice: "Der Agent bittet dich um eine Wahl", show_choice: "Zur Auswahl",
+    doing_notes: "An Notiz {0}.", doing_stage_ok: "Macht nach deiner Freigabe der Stufe {0} weiter.",
+    doing_ship: "Stellt den Pull Request fertig.", doing_reopen: "Überarbeitet die Stufe {0}.",
+    doing_confirm: "Geht zurück zu {0}.", doing_none: "Stufe: {0}.", doing_since: "seit {0}",
+    your_turn: "Du bist dran: Notizen schreiben oder freigeben, wenn es passt.", detour_now: "Die Stufe {0} ist wieder offen; mit einer Bestätigung zurück zu {1}.",
+    choice_title: "Wähle eins", take_a: "A nehmen", take_b: "B nehmen", take_none: "Keins",
+    choice_note: "Eine Notiz zu deiner Antwort (freiwillig)", choice_sent: "Antwort gesendet.",
+    reopen_stage: "{0} wieder öffnen", back_to_animation: "Zurück zur Animation",
+    reopen_ask: "Die Stufe {0} wieder öffnen? Der Agent ändert sie und baut alles Spätere neu; deine Freigaben bleiben. Wenn es passt, bringt dich eine Bestätigung zurück zu {1}.",
+    reopen_note: "Was soll sich ändern? (freiwillig)", reopen_yes: "Wieder öffnen",
+    confirm_back: "Passt, zurück zu {0}", where_shipped: "abgeschlossen", detour: "Die Stufe {0} ist wieder offen. Wenn es passt:",
+    ask_confirm_open: "{0} Notiz(en) sind noch offen. Trotzdem zurück?",
+  },
+};
+
+function storedLanguage() {
+  try { return localStorage.getItem("review-lang"); } catch { return null; }
+}
+
+const state = {
+  lang: storedLanguage() || ((navigator.language || "en").toLowerCase().startsWith("de") ? "de" : "en"),
+  de: {},                       // the mob's review/de.json
+  info: null,
+  tab: "concept",
+  model: new URLSearchParams(location.search).get("model") || "",
+  compare: "",
+  yaw: 45, pitch: 30, zoom: 1, grid: false, flat: false,
+  animation: "", time: 0,
+  playing: false,
+  notes: null,
+  refs: [],
+  concept: null,
+  shownRef: null,               // the reference beside the model
+  sheet: false,                 // the texture sheet beside the model (texture tab)
+  pending: null,                // what the open note box is about: {kind: model|ref|heading|card|general, ...}
+  markNote: null,               // the note on the model whose point the marker shows
+  agent: { waiting: false, messages: [] },
+  saving: false,                // an approval or Ship is being sent
+};
+
+// A text of the page in the chosen language, with {0}, {1}... filled in.
+function t(key, ...args) {
+  const text = TEXT[state.lang][key] ?? TEXT.en[key] ?? key;
+  return text.replace(/\{(\d)\}/g, (_, i) => String(args[Number(i)]));
+}
+
+// A text of the mob (card, behaviour.md, the agent's answers) in German where review/de.json has it.
+function tr(text) {
+  return state.lang === "de" && typeof state.de[text] === "string" ? state.de[text] : text;
+}
+
+function setLanguage(lang) {
+  state.lang = lang;
+  try { localStorage.setItem("review-lang", lang); } catch { /* the choice is just not remembered */ }
+  applyLanguage();
+}
+
+// Every text on the page again, after the language or the German texts changed.
+function applyLanguage() {
+  document.documentElement.lang = state.lang;
+  for (const e of document.querySelectorAll("[data-i18n]")) e.textContent = t(e.dataset.i18n);
+  $("notetext").placeholder = t("note_placeholder");
+  $("choicetext").placeholder = t("choice_note");
+  $("reopennote").placeholder = t("reopen_note");
+  $("lang-en").classList.toggle("active", state.lang === "en");
+  $("lang-de").classList.toggle("active", state.lang === "de");
+  setPlayButton();
+  if (state.info) { showStage(); buildViewButtons(); renderTabs(); renderChoice(); requestDraw(); }
+  if (state.concept) renderConcept();
+  if (state.notes) renderNotes();
+  renderRefs();
+  renderSign();
+  renderAgent();
+}
+
+$("lang-en").addEventListener("click", () => setLanguage("en"));
+$("lang-de").addEventListener("click", () => setLanguage("de"));
+
+// --- small helpers -----------------------------------------------------------------------------
+
+// The busy indicator shows while a request or a render has taken longer than BUSY_MS.
+let busyCount = 0;
+let busyTimer = null;
+function busyStart() {
+  busyCount++;
+  if (!busyTimer) busyTimer = setTimeout(() => { $("busy").hidden = busyCount === 0; }, BUSY_MS);
+}
+function busyEnd() {
+  busyCount = Math.max(0, busyCount - 1);
+  if (busyCount > 0) return;
+  clearTimeout(busyTimer);
+  busyTimer = null;
+  $("busy").hidden = true;
+}
+
+async function api(method, path, body) {
+  const options = { method, headers: {} };
+  if (body !== undefined || method !== "GET") {
+    options.headers["Content-Type"] = "application/json";
+    options.body = JSON.stringify(body ?? {});
+  }
+  busyStart();
+  try {
+    const r = await fetch(path, options);
+    const data = await r.json();
+    if (!r.ok) throw new Error(data.error || r.statusText);
+    return data;
+  } finally {
+    busyEnd();
+  }
+}
+
+function el(tag, props = {}, ...children) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (k === "class") e.className = v; else e[k] = v;
+  }
+  e.append(...children);
+  return e;
+}
+
+function button(label, onClick) {
+  const b = el("button", { type: "button", textContent: label });
+  b.addEventListener("click", (e) => { e.stopPropagation(); onClick().catch((err) => setStatus(err.message)); });
+  return b;
+}
+
+function setStatus(text) { $("status").textContent = text || ""; }
+
+// A yes/no question in the page (a <dialog>, not window.confirm).
+function ask(text) {
+  return new Promise((resolve) => {
+    const d = $("ask");
+    $("asktext").textContent = text;
+    d.returnValue = "";
+    d.addEventListener("close", () => resolve(d.returnValue === "yes"), { once: true });
+    d.showModal();
+  });
+}
+
+function query(params, model) {
+  const q = new URLSearchParams();
+  for (const [k, v] of Object.entries(params)) {
+    if (v === null || v === undefined || v === "") continue;
+    q.set(k, typeof v === "boolean" ? (v ? "1" : "0") : String(v));
+  }
+  if (model) q.set("model", model);
+  return q.toString();
+}
+
+function refUrl(file) { return "/refs/" + encodeURIComponent(file); }
+
+// The marker of a clicked point, kept inside the box that holds the image so it scrolls with it.
+function placeMarker(box, x, y, w, h) {
+  const m = $("marker");
+  box.append(m);
+  m.style.left = ((x + 0.5) * 100 / w) + "%";
+  m.style.top = ((y + 0.5) * 100 / h) + "%";
+  m.hidden = false;
+}
+
+// The marker at a point given in CSS pixels of the box.
+function placeMarkerAt(box, x, y) {
+  const m = $("marker");
+  box.append(m);
+  m.style.left = x + "px";
+  m.style.top = y + "px";
+  m.hidden = false;
+}
+
+// Hidden and parked in the body, so rebuilding a list that held it does not throw it away.
+function hideMarker() {
+  const m = $("marker");
+  m.hidden = true;
+  document.body.append(m);
+}
+
+// Image pixel under a click, for an <img> drawn at any size.
+function imagePixel(img, e, w, h) {
+  const r = img.getBoundingClientRect();
+  return [Math.floor((e.clientX - r.left) * w / r.width), Math.floor((e.clientY - r.top) * h / r.height)];
+}
+
+function flash(e) {
+  e.scrollIntoView({ block: "center" });
+  e.classList.add("flash");
+  setTimeout(() => e.classList.remove("flash"), 1200);
+}
+
+// --- the stage tabs ------------------------------------------------------------------------------
+
+// Each stage is a tab with its own view of the current model: Model flat grey at rest, Texture textured
+// (with the texture sheet), Animation textured with playback. A tab opens once its stage is reached
+// (the model tab also as soon as a model exists); notes written on a tab belong to its stage.
+function reached(stage) {
+  if (!state.info) return stage === "concept";
+  if (stage === "model" && state.info.model) return true;
+  return STAGES.indexOf(stage) <= STAGES.indexOf(state.info.stage) && (stage === "concept" || Boolean(state.info.model));
+}
+
+function progress() {
+  return (state.notes && state.notes.progress) || { approved: [], shipped: false, detour: null };
+}
+
+function renderTabs() {
+  const detour = progress().detour;
+  for (const b of $("tabs").children) {
+    const stage = b.dataset.tab;
+    b.disabled = !reached(stage);
+    b.classList.toggle("active", stage === state.tab);
+    b.classList.toggle("current", Boolean(state.info) && stage === state.info.stage);
+    b.classList.toggle("detour", Boolean(detour) && stage === detour.stage);
+    b.title = b.disabled ? t("tab_later") : detour && stage === detour.stage ? t("tab_detour")
+      : state.info && stage === state.info.stage ? t("tab_current") : "";
+  }
+}
+
+function showTab(tab) {
+  if (!reached(tab)) tab = "concept";
+  const was = state.tab;
+  state.tab = tab;
+  const modelTab = tab !== "concept";
+  $("conceptpane").hidden = modelTab;
+  $("modelpane").hidden = !modelTab;
+  renderTabs();
+  const hasModel = Boolean(state.info && state.info.model);
+  $("refsection").hidden = !modelTab;
+  if (tab !== "animated") { stop(); if (state.animation && was === "animated") setAnimation("").catch(() => {}); }
+  if (tab !== "texture") state.sheet = false;
+  fillModels();
+  showSheet();
+  renderChoice();
+  renderSign();
+  if (modelTab && hasModel) loadScenes().catch((err) => setStatus(err.message));
+}
+
+// What a tab shows: Model is flat grey, the others textured unless Flat grey is on.
+function flatShown() { return state.tab === "model" || state.flat; }
+
+// The tab a stage is seen on: the concept, or the stage's own tab.
+function tabOfStage(stage) { return stage; }
+
+for (const b of $("tabs").children) b.addEventListener("click", () => showTab(b.dataset.tab));
+
+function stageName(stage) { return t("stage_" + stage); }
+
+function showStage() {
+  $("stagelabel").textContent = t("stage_badge", stageName(state.info.stage));
+}
+
+// --- the model viewers ---------------------------------------------------------------------------
+
+// One viewer per shown model: the main model and the one beside it, at the same camera.
+const slots = [1, 2].map((n) => ({
+  n,
+  pane: $("pane" + n), stage: $("stage" + n), pins: $("pins" + n), gizmo: $("gizmo" + n), front: $("front" + n),
+  cap: $("cap" + n),
+  model: () => (choiceShown() ? state.info.choice.options[n - 1].file : n === 1 ? state.model : state.compare),
+  viewer: null, scene: null, frames: null, framesKey: "", fr: null,
+}));
+
+const WEBGL = Viewer.GLViewer.supported();
+
+function renderUrl(model) {
+  return (camera, options, width, height) => "/api/render?" + query({
+    yaw: camera.yaw, pitch: camera.pitch, zoom: camera.zoom, width, height,
+    animation: state.animation || null, time: state.animation ? frameTime() : 0, grid: options.grid, flat: options.flat,
+  }, model());
+}
+
+for (const slot of slots) {
+  slot.viewer = WEBGL ? new Viewer.GLViewer(slot.stage) : new Viewer.ImageViewer(slot.stage, renderUrl(slot.model));
+  slot.viewer.onresize = requestDraw;
+}
+
+let colors = null;
+function readColors() {
+  const s = slots[0].stage;
+  colors = { plate: Viewer.cssColor(s, "--plate"), line: Viewer.cssColor(s, "--plate-line"),
+    arrow: Viewer.cssColor(s, "--plate-arrow") };
+}
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { readColors(); requestDraw(); });
+
+function activeSlots() { return slots.filter((s) => s.model() && s.scene); }
+
+// The scene of a slot's model, read again when the model file changed.
+async function loadScene(slot) {
+  const name = slot.model();
+  if (!name) { slot.scene = null; return; }
+  const stamp = stampOf(name);
+  if (slot.scene && slot.scene.model === name && slot.scene.stamp === stamp) return;
+  const scene = await api("GET", "/api/scene?" + query({}, name));
+  let image = null;
+  if (scene.texture && WEBGL) {
+    const r = await fetch("/api/texture?" + query({}, name));
+    if (r.ok) image = await createImageBitmap(await r.blob(), { premultiplyAlpha: "none", colorSpaceConversion: "none" });
+  }
+  if (slot.model() !== name) return;               // another model was picked meanwhile
+  slot.scene = scene;
+  slot.viewer.setScene(scene, image);
+  slot.framesKey = "";
+  await loadFrames(slot);
+}
+
+// The cubes' matrices per frame of the chosen animation, or none (the rest pose).
+async function loadFrames(slot) {
+  const key = slot.scene ? `${slot.scene.model}|${slot.scene.stamp}|${state.animation}` : "";
+  if (key === slot.framesKey) return;
+  slot.framesKey = key;
+  slot.frames = null;
+  if (slot.scene && state.animation) {
+    try {
+      const f = await api("GET", "/api/frames?" + query({ animation: state.animation, fps: FPS }, slot.scene.model));
+      if (slot.framesKey !== key) return;
+      slot.frames = { ...f, matrices: f.matrices.map((m) => new Float32Array(m)) };
+    } catch {
+      slot.frames = null;                          // a variant without this animation stays at rest
+    }
+  }
+  requestDraw();
+}
+
+// A model file's time: the mob's own models, or an option of the open choice.
+function stampOf(name) {
+  const option = state.info.choice && state.info.choice.options.find((o) => o.file === name);
+  return option ? option.stamp : state.info.stamps[name];
+}
+
+async function loadScenes() {
+  await Promise.all(slots.map(loadScene));
+  requestDraw();
+}
+
+// The frame of the shown time: its index into the frames, and its time, which notes and picks use.
+function frameIndex(frames) {
+  const count = frames.matrices.length;
+  const i = Math.round(state.time * frames.fps);
+  return i < count ? i : (frames.loop === "loop" ? i % count : count - 1);
+}
+
+function frameTime() {
+  const f = slots[0].frames;
+  return f ? Math.round(f.times[frameIndex(f)] * 10000) / 10000 : round2(state.time);
+}
+
+// The next screen refresh, or after FALLBACK_MS where an embedded or hidden browser slows down
+// requestAnimationFrame; whichever comes first.
+const FALLBACK_MS = 40;
+function nextFrame(then) {
+  let done = false;
+  const go = () => { if (!done) { done = true; then(performance.now()); } };
+  requestAnimationFrame(go);
+  setTimeout(go, FALLBACK_MS);
+}
+
+let drawQueued = false;
+function requestDraw() {
+  if (drawQueued) return;
+  drawQueued = true;
+  nextFrame(drawNow);
+}
+
+function drawNow() {
+  drawQueued = false;
+  if (!state.info || !(state.info.model || choiceShown()) || state.tab === "concept") return;
+  if (!colors) readColors();
+  const camera = { yaw: state.yaw, pitch: state.pitch, zoom: state.zoom };
+  for (const slot of slots) {
+    if (!slot.model() || !slot.scene) continue;
+    slot.viewer.setPose(slot.frames ? slot.frames.matrices[frameIndex(slot.frames)] : null);
+    slot.fr = slot.viewer.draw(camera, { grid: state.grid, flat: flatShown(), colors });
+    drawOverlays(slot);
+  }
+  showControls();
+}
+
+// The camera of a slot as a note keeps it: its size in CSS pixels (at most 2000, as the server allows).
+function shotOf(slot) {
+  const [w, h] = slot.viewer.size;
+  const s = Math.min(1, 2000 / w, 2000 / h);
+  return {
+    scale: s,
+    camera: {
+      yaw: state.yaw, pitch: state.pitch, zoom: state.zoom,
+      width: Math.max(64, Math.round(w * s)), height: Math.max(64, Math.round(h * s)),
+      animation: state.animation || null, time: state.animation ? frameTime() : 0,
+      part: null, grid: state.grid, flat: flatShown(),
+    },
+  };
+}
+
+// --- overlays: the axis gizmo, the front mark, the notes' pins ------------------------------------
+
+const AXES = [["axis_up", [0, 1, 0], "--axis-up"], ["axis_left", [-1, 0, 0], "--axis-left"],
+  ["axis_front", [0, 0, -1], "--axis-front"]];
+const SIDE_DIRECTIONS = { north: [0, 0, -1], south: [0, 0, 1], east: [1, 0, 0], west: [-1, 0, 0], up: [0, 1, 0], down: [0, -1, 0] };
+
+function drawGizmo(svg, basis) {
+  const L = 36;
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const parts = AXES.map(([key, d, color]) => {
+    const dx = dot(d, basis.right) * L, dy = -dot(d, basis.up) * L, at = dot(d, basis.toward);
+    return { key, color: `var(${color})`, dx, dy, at };
+  }).sort((a, b) => a.at - b.at);                   // axes pointing at the viewer on top
+  let out = "";
+  for (const p of parts) {
+    const len = Math.hypot(p.dx, p.dy);
+    const fade = p.at < -0.2 ? ' opacity=".5"' : "";
+    if (len < 0.35 * L) {
+      const label = `${t(p.key)} ${t(p.at > 0 ? "axis_toward" : "axis_away")}`;
+      out += `<g${fade}><circle r="7" fill="none" stroke="${p.color}" stroke-width="2.5"/>`
+        + `<circle r="2.5" fill="${p.color}"/>`
+        + `<text class="label" y="22" text-anchor="middle" fill="${p.color}" stroke="var(--surface)" stroke-width="3" paint-order="stroke">${label}</text></g>`;
+      continue;
+    }
+    const ux = p.dx / len, uy = p.dy / len;
+    const hx = p.dx - ux * 7, hy = p.dy - uy * 7;
+    const head = `${p.dx},${p.dy} ${hx - uy * 4.5},${hy + ux * 4.5} ${hx + uy * 4.5},${hy - ux * 4.5}`;
+    const lx = p.dx + ux * 14, ly = p.dy + uy * 14 + 4;
+    out += `<g${fade}><line x1="0" y1="0" x2="${hx}" y2="${hy}" stroke="${p.color}" stroke-width="3" stroke-linecap="round"/>`
+      + `<polygon points="${head}" fill="${p.color}"/>`
+      + `<text class="label" x="${lx}" y="${ly}" text-anchor="middle" fill="${p.color}" stroke="var(--surface)" stroke-width="3" paint-order="stroke">${t(p.key)}</text></g>`;
+  }
+  svg.innerHTML = out + '<circle class="hub" r="4"/>';
+}
+
+function poseMatches(camera) {
+  if ((camera.animation || "") !== state.animation) return false;
+  return !state.animation || Math.abs((camera.time || 0) - frameTime()) < 0.02;
+}
+
+function drawOverlays(slot) {
+  const fr = slot.fr;
+  if (!fr) return;
+  drawGizmo(slot.gizmo, fr.basis);
+  const [fx, fy] = Viewer.project(fr, slot.viewer.frontPoint());
+  slot.front.hidden = fx < 40 || fy < 60 || fx > fr.width - 40 || fy > fr.height - 30;
+  Object.assign(slot.front.style, { left: fx + "px", top: fy + "px" });
+  const choice = choiceShown();
+  slot.cap.hidden = !state.compare && !choice;
+  slot.cap.classList.toggle("option", choice);
+  slot.cap.textContent = choice ? optionCaption(slot.n - 1) : slot.model();
+  slot.pins.textContent = "";
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  for (const note of state.notes && !choice ? state.notes.notes : []) {
+    if (note.status === "accepted" || !note.point || note.model !== slot.model() || !poseMatches(note.camera)) continue;
+    const [x, y] = Viewer.project(fr, note.point.position);
+    const pin = el("button", { type: "button", class: `pin ${note.status}`, title: `#${note.number} ${note.original || note.text}` },
+      el("span", { textContent: String(note.number) }));
+    if (dot(SIDE_DIRECTIONS[note.point.face] || [0, 0, 0], fr.basis.toward) < -0.1) pin.classList.add("behind");
+    Object.assign(pin.style, { left: x + "px", top: y + "px" });
+    pin.addEventListener("pointerdown", (e) => e.stopPropagation());
+    pin.addEventListener("click", (e) => { e.stopPropagation(); restore(note); flashNote(note.number); });
+    slot.pins.append(pin);
+  }
+  // the point of the open note box, else the point of the note last clicked; it follows the camera
+  const p = state.pending;
+  const marked = p && p.kind === "model" ? (p.point ? { model: p.model, camera: p.camera, point: p.point } : null)
+    : state.markNote;
+  if (marked && marked.model === slot.model() && poseMatches(marked.camera)) {
+    const [x, y] = Viewer.project(fr, marked.point.position);
+    placeMarkerAt(slot.stage, x, y);
+  } else if (marked && slot.n === 1 && $("marker").parentElement === slot.stage) {
+    hideMarker();
+  }
+}
+
+function showControls() {
+  for (const b of $("viewbuttons").children) {
+    const [yaw, pitch] = state.info.views[b.dataset.view];
+    b.classList.toggle("active", yaw === state.yaw && pitch === state.pitch);
+  }
+  $("grid").setAttribute("aria-pressed", String(state.grid));
+  $("flat").setAttribute("aria-pressed", String(state.flat));
+  $("flat").hidden = state.tab === "model";
+  $("sheet").hidden = state.tab !== "texture" || !slots[0].scene || !slots[0].scene.texture;
+  $("sheet").setAttribute("aria-pressed", String(state.sheet));
+  const a = currentAnimation();
+  const time = $("time");
+  if (a && document.activeElement !== time) time.value = state.time;
+  time.style.setProperty("--fill", a ? (100 * state.time / a.length) + "%" : "0%");
+  $("timelabel").textContent = a ? `${state.time.toFixed(2)} / ${a.length.toFixed(2)} s` : "";
+}
+
+// --- orbit, zoom, views ------------------------------------------------------------------------
+
+let drag = null;
+let zoomRaw = 1;
+
+for (const slot of slots) {
+  const stage = slot.stage;
+  stage.addEventListener("pointerdown", (e) => {
+    if (e.button !== 0) return;
+    drag = { x: e.clientX, y: e.clientY, yaw: state.yaw, pitch: state.pitch, moved: false };
+    stage.setPointerCapture(e.pointerId);
+  });
+  stage.addEventListener("pointermove", (e) => {
+    if (!drag) return;
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (!drag.moved && Math.hypot(dx, dy) < 4) return;
+    if (!drag.moved) { drag.moved = true; stage.classList.add("dragging"); }
+    state.yaw = ((Math.round(drag.yaw - dx / 2) % 360) + 360) % 360;
+    state.pitch = Math.max(-90, Math.min(90, Math.round(drag.pitch + dy / 2)));
+    requestDraw();
+  });
+  stage.addEventListener("pointerup", (e) => {
+    if (!drag) return;
+    const wasDrag = drag.moved;
+    drag = null;
+    stage.classList.remove("dragging");
+    if (wasDrag || !slot.scene || choiceShown()) return;     // the options take their note with the answer
+    const r = stage.getBoundingClientRect();
+    openModelNote(slot, e.clientX - r.left, e.clientY - r.top, e);
+  });
+  stage.addEventListener("pointercancel", () => { drag = null; stage.classList.remove("dragging"); });
+  stage.addEventListener("wheel", (e) => {
+    e.preventDefault();
+    const pixels = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1);
+    zoomRaw = Math.max(0.1, Math.min(20, zoomRaw * Math.exp(-pixels * 0.0015)));
+    state.zoom = round2(zoomRaw);
+    requestDraw();
+  }, { passive: false });
+}
+
+function setCamera(yaw, pitch, zoom) {
+  Object.assign(state, { yaw, pitch, zoom });
+  zoomRaw = zoom;
+  requestDraw();
+}
+
+$("grid").addEventListener("click", () => { state.grid = !state.grid; requestDraw(); });
+$("flat").addEventListener("click", () => { state.flat = !state.flat; requestDraw(); });
+$("sheet").addEventListener("click", () => { state.sheet = !state.sheet; showSheet(); });
+$("sheetclose").addEventListener("click", () => { state.sheet = false; showSheet(); });
+$("uvlines").addEventListener("change", () => showSheet());
+
+function buildViewButtons() {
+  const box = $("viewbuttons");
+  box.textContent = "";
+  for (const [name, [yaw, pitch]] of Object.entries(state.info.views)) {
+    const b = el("button", { type: "button", textContent: t("view_" + name) });
+    b.dataset.view = name;
+    b.addEventListener("click", () => setCamera(yaw, pitch, 1));
+    box.append(b);
+  }
+  if (state.tab !== "concept") showControls();
+}
+
+// --- animations --------------------------------------------------------------------------------
+
+const FPS = 60;
+const PLAY_PATH = "M4 2.5v11l9-5.5z", PAUSE_PATH = "M3.5 2.5h3.2v11H3.5zM9.3 2.5h3.2v11H9.3z";
+
+// The animations of the shown model, or of option A while a choice is open.
+function animations() { return choiceShown() ? state.info.choice.options[0].animations : state.info.animations; }
+
+function currentAnimation() {
+  return animations().find((a) => a.name === state.animation) || null;
+}
+
+function fillAnimations() {
+  const anims = $("animation");
+  anims.length = 1;
+  for (const a of animations()) anims.append(new Option(`${a.name} · ${a.length} s${a.loop === "loop" ? " · loop" : ""}`, a.name));
+  if (!currentAnimation()) { state.animation = ""; state.time = 0; stop(); }
+  anims.value = state.animation;
+  const a = currentAnimation();
+  $("time").disabled = $("play").disabled = !a;
+  $("time").max = a ? a.length : 1;
+  $("time").step = 1 / FPS;
+  $("time").value = state.time;
+}
+
+async function setAnimation(name, time = 0) {
+  state.animation = name;
+  state.time = time;
+  stop();
+  fillAnimations();
+  await Promise.all(slots.map(loadFrames));
+  requestDraw();
+}
+
+$("animation").addEventListener("change", (e) => setAnimation(e.target.value).catch((err) => setStatus(err.message)));
+
+$("time").addEventListener("input", (e) => {
+  stop();
+  state.time = Number(e.target.value);
+  requestDraw();
+});
+
+$("play").addEventListener("click", () => (state.playing ? stop() : play()));
+
+function setPlayButton() {
+  $("playicon").setAttribute("d", state.playing ? PAUSE_PATH : PLAY_PATH);
+  $("play").setAttribute("aria-label", t(state.playing ? "pause" : "play"));
+  $("play").title = t(state.playing ? "pause" : "play");
+}
+
+// Plays in real time, one drawn frame per screen refresh; the frames come from the server already.
+function play() {
+  const a = currentAnimation();
+  if (!a) return;
+  if (a.loop !== "loop" && state.time >= a.length) state.time = 0;
+  state.playing = true;
+  setPlayButton();
+  let last = performance.now();
+  const tick = (now) => {
+    if (!state.playing) return;
+    state.time += (now - last) / 1000;
+    last = now;
+    if (state.time >= a.length) {
+      if (a.loop === "loop") state.time %= a.length;
+      else { state.time = a.length; stop(); }
+    }
+    drawNow();
+    if (state.playing) nextFrame(tick);
+  };
+  nextFrame(tick);
+}
+
+// Stops on the frame shown, so a note written now is on exactly that frame.
+function stop() {
+  state.playing = false;
+  setPlayButton();
+  const f = slots[0].frames;
+  if (f) state.time = f.times[frameIndex(f)];
+  requestDraw();
+}
+
+// --- the note box ------------------------------------------------------------------------------
+
+function describe(note) {
+  const target = note.target;
+  if (target && target.kind === "ref") return t("where_ref", target.file, target.pixel.join(", "));
+  if (target && target.kind === "heading") {
+    return target.heading === "Summary" && target.file === "behaviour.md" ? t("summary")
+      : t("where_heading", target.file, tr(target.heading));
+  }
+  if (target && target.kind === "card") return t(target.table);
+  if (note.choice) return t("choice_title");
+  const p = note.point;
+  if (!p) return t("where_general");
+  return t("where_point", p.part || "(no group)", p.cube, p.face, p.texel.join(", "));
+}
+
+// The note box stays open, with its text, through turning, zooming, other views and tabs, playing and
+// rebuilds, until it is saved or cancelled. Opened again while open (a click on the model, say), it keeps
+// its text and place and only changes what the note is on.
+function openNoteBox(pending, where, e) {
+  const box = $("notebox");
+  const wasOpen = !box.hidden;
+  hideMarker();
+  state.markNote = null;
+  state.pending = pending;
+  $("notewhere").textContent = where;
+  if (!wasOpen) {
+    const x = e ? e.clientX + 12 : 24, y = e ? e.clientY + 12 : 72;
+    box.style.left = Math.max(8, Math.min(x, window.innerWidth - 360)) + "px";
+    box.style.top = Math.max(8, Math.min(y, window.innerHeight - 260)) + "px";
+  }
+  box.hidden = false;
+  $("notetext").focus();
+}
+
+// Closes the box (saved or cancelled); its text goes with it.
+function hideNoteBox() {
+  $("notebox").hidden = true;
+  $("notetext").value = "";
+  hideMarker();
+  state.pending = null;
+  state.markNote = null;
+  requestDraw();
+}
+
+// A click on the model at (x, y) CSS pixels of its viewer: the server's renderer looks up the point
+// for the same camera at the same size.
+async function openModelNote(slot, x, y, e) {
+  stop();
+  const model = slot.model();
+  const { scale, camera } = shotOf(slot);
+  const pixel = [Math.floor(x * scale), Math.floor(y * scale)];
+  openNoteBox({ kind: "model", model, pixel, camera }, t("looking_up"), e);
+  placeMarkerAt(slot.stage, x, y);
+  const pending = state.pending;
+  try {
+    const point = await api("GET", "/api/pick?" + query({ ...camera, x: pixel[0], y: pixel[1] }, model));
+    if (state.pending !== pending) return;
+    if (!point) pending.pixel = null;
+    pending.point = point;
+    $("notewhere").textContent = point ? `${model} › ${describe({ point })}` : t("nothing_here");
+    if (!point) hideMarker();
+    requestDraw();
+  } catch (err) {
+    $("notewhere").textContent = t("lookup_failed", err.message);
+  }
+}
+
+function openRefNote(ref, img, box, e) {
+  const pixel = imagePixel(img, e, img.naturalWidth, img.naturalHeight);
+  openNoteBox({ kind: "ref", file: ref.file, pixel }, describe({ target: { kind: "ref", file: ref.file, pixel } }), e);
+  placeMarker(box, pixel[0], pixel[1], img.naturalWidth, img.naturalHeight);
+}
+
+// The note button of a concept block: the summary is a heading of behaviour.md, the others card tables.
+function blockNote(target, e) {
+  openNoteBox(target, describe({ target }), e);
+}
+$("note-summary").addEventListener("click", (e) =>
+  blockNote({ kind: "heading", file: "behaviour.md", heading: "Summary" }, e));
+for (const table of ["animations", "variants"]) {
+  $("note-" + table).addEventListener("click", (e) => blockNote({ kind: "card", table }, e));
+}
+
+$("general").addEventListener("click", () => {
+  const general = state.info && state.info.model && state.tab !== "concept"
+    ? { kind: "model", model: state.model, pixel: null, camera: shotOf(slots[0]).camera } : { kind: "general" };
+  openNoteBox(general, t("where_general"), null);
+});
+$("notecancel").addEventListener("click", hideNoteBox);
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "Escape" || document.querySelector("dialog[open]")) return;
+  if (!$("notebox").hidden) hideNoteBox();
+  else if (!$("lightbox").hidden) closeLightbox();
+});
+
+$("notebox").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const text = $("notetext").value.trim();
+  const p = state.pending;
+  if (!text || !p) return;
+  // a note on the model belongs to the stage of the tab it was written on; one on the concept to the concept
+  const body = { text, stage: p.kind === "model" ? state.tab : "concept" };
+  if (p.kind === "model") Object.assign(body, { model: p.model, camera: p.camera, pixel: p.pixel });
+  if (p.kind === "ref") body.target = { kind: "ref", file: p.file, pixel: p.pixel };
+  if (p.kind === "heading") body.target = { kind: "heading", file: p.file, heading: p.heading };
+  if (p.kind === "card") body.target = { kind: "card", table: p.table };
+  try {
+    await api("POST", "/api/notes", body);
+    hideNoteBox();
+    await loadNotes();
+    setTimeout(loadAgent, 800);                     // the agent stops waiting when it gets the note
+  } catch (err) {
+    setStatus(t("err_save", err.message));
+  }
+});
+
+// --- the notes list ----------------------------------------------------------------------------
+
+$("showaccepted").addEventListener("click", () => { renderAccepted(); $("accepted").showModal(); });
+$("acceptedclose").addEventListener("click", () => $("accepted").close());
+
+async function loadNotes() {
+  try {
+    const notes = await api("GET", "/api/notes");
+    const changed = JSON.stringify(notes) !== JSON.stringify(state.notes);
+    state.notes = notes;
+    if (changed) { renderNotes(); renderSign(); renderTabs(); renderStatus(); requestDraw(); }
+    setStatus("");
+  } catch (err) {
+    setStatus(t("err_notes", err.message));
+  }
+}
+
+function openNotes() { return state.notes ? state.notes.notes.filter((n) => n.status === "open") : []; }
+
+function evidenceText(ev) {
+  const pct = (a, b) => (100 * a / b).toFixed(1) + "%";
+  return t("evidence", ev.region_changed, ev.region_pixels, pct(ev.region_changed, ev.region_pixels),
+    pct(ev.view_changed, ev.view_pixels));
+}
+
+// Before and after, side by side, for a note on a point that the agent answered.
+function beforeAfter(note) {
+  const stamp = "?v=" + encodeURIComponent(note.reply.at);
+  const pair = el("div", { class: "pair" });
+  for (const which of ["before", "after"]) {
+    const img = el("img", { src: `/shots/note_${note.number}_${which}.png${stamp}`, alt: t(which), loading: "lazy" });
+    const fig = el("figure", {}, img, el("figcaption", { textContent: t(which) }));
+    img.addEventListener("error", () => { fig.replaceChildren(el("figcaption", { textContent: t("no_image", t(which)) })); });
+    img.addEventListener("click", (e) => { e.stopPropagation(); showLightbox(img.src, `#${note.number} ${t(which)}`); });
+    pair.append(fig);
+  }
+  return pair;
+}
+
+// One note as a card: what it is on, its stage, the text, the answers, before and after, and its buttons.
+function noteCard(note, inDialog) {
+  const li = el("li", { class: note.status });
+  li.dataset.number = note.number;
+  li.append(el("div", { class: "nhead" },
+    el("span", { class: "pill " + note.status, textContent: t("pill_" + note.status) }),
+    el("b", { textContent: "#" + note.number }), el("span", { textContent: describe(note) }),
+    el("span", { class: "stagetag", textContent: t("stage_tag", stageName(note.stage)) })));
+  if (note.choice) li.append(choiceSummary(note.choice));
+  if (note.original || note.text) {
+    li.append(el("div", { class: "text", textContent: note.original || note.text }));   // the reviewer's own words
+  }
+    for (const earlier of note.earlier || []) {
+      li.append(el("div", { class: "earlier", textContent: `${t("earlier")} ${tr(earlier.text)}` }));
+    }
+    if (note.reply) {
+      li.append(el("div", { class: "reply" }, el("b", { textContent: t("agent") }), " " + tr(note.reply.text)));
+      if (note.reply.evidence) li.append(el("div", { class: "evidence", textContent: evidenceText(note.reply.evidence) }));
+      if (note.reply.unverified) li.append(el("div", { class: "unverified", textContent: `${t("not_verified")} ${note.reply.unverified}` }));
+      if (note.point) li.append(beforeAfter(note));
+    }
+    const row = el("div", { class: "row" });
+    const setStatusTo = (status) => async () => {
+      await api("POST", `/api/notes/${note.number}`, { status });
+      await loadNotes();
+      if (inDialog) renderAccepted();
+    };
+    if (note.status === "resolved") row.append(button(t("accept"), setStatusTo("accepted")));
+    if (note.status !== "open") row.append(button(t("reopen"), setStatusTo("open")));
+    if (!inDialog) {
+      row.append(button(t("delete"), async () => {
+        if (!await ask(t("ask_delete", note.number))) return;
+        await api("DELETE", `/api/notes/${note.number}`);
+        await loadNotes();
+      }));
+    }
+    li.append(row);
+    li.addEventListener("click", (e) => {
+      if (e.target.closest("button, img")) return;
+      if (inDialog) $("accepted").close();
+      restore(note);
+    });
+    return li;
+}
+
+// The sidebar lists the open and answered notes; accepted ones are in their own dialog.
+function renderNotes() {
+  const shown = state.notes.notes.filter((n) => n.status !== "accepted");
+  $("notes").replaceChildren(...shown.map((n) => noteCard(n, false)));
+  $("nonotes").hidden = shown.length > 0;
+  const open = openNotes().length;
+  $("notecount").textContent = open ? t("open_short", open) : "";
+  const accepted = state.notes.notes.length - shown.length;
+  $("showaccepted").textContent = t("show_accepted", accepted);
+  $("showaccepted").disabled = accepted === 0;
+  if ($("accepted").open) renderAccepted();
+}
+
+function renderAccepted() {
+  const accepted = state.notes.notes.filter((n) => n.status === "accepted");
+  $("acceptedlist").replaceChildren(...accepted.map((n) => noteCard(n, true)));
+  if (!accepted.length) $("accepted").close();
+}
+
+function flashNote(number) {
+  const li = $("notes").querySelector(`[data-number="${number}"]`);
+  if (li) flash(li);
+}
+
+// Show what a note was written on: the model view, the reference image, the heading or the card block.
+function restore(note) {
+  stop();
+  const target = note.target;
+  if (target && target.kind === "card") {
+    showTab("concept");
+    flash($("block-" + target.table));
+    return;
+  }
+  if (target && target.kind === "heading") {
+    showTab("concept");
+    if (target.file === "behaviour.md" && target.heading === "Summary") { flash($("block-summary")); return; }
+    $("details").open = true;
+    const h = [...document.querySelectorAll("#docs [data-heading]")]
+      .find((e) => e.dataset.file === target.file && e.dataset.heading === target.heading);
+    if (h) flash(h);
+    return;
+  }
+  if (target && target.kind === "ref") {
+    const ref = state.refs.find((r) => r.file === target.file) || { file: target.file };
+    const [box, img] = state.tab !== "concept" ? (showRefBeside(ref), [$("refwrap"), $("refimg")])
+      : (showLightbox(refUrl(ref.file), caption(ref), ref), [$("lightwrap"), $("lightimg")]);
+    whenLoaded(img, () => placeMarker(box, target.pixel[0], target.pixel[1], img.naturalWidth, img.naturalHeight));
+    return;
+  }
+  const c = note.camera;
+  if (!c || !state.info.model || choiceShown()) return;
+  if (note.model && note.model !== state.model && state.info.models.includes(note.model)) {
+    selectModel(note.model).then(() => restore(note));
+    return;
+  }
+  const tab = note.stage === "concept" || !reached(note.stage) ? "model" : note.stage;   // its stage's own view
+  if (state.tab !== tab) showTab(tab);
+  Object.assign(state, { grid: c.grid, flat: c.flat });
+  setCamera(c.yaw, c.pitch, c.zoom);
+  const marked = note.point ? note : null;
+  const show = () => { if (!state.pending) state.markNote = marked; requestDraw(); };
+  if ((c.animation || "") !== state.animation || (c.animation && Math.abs((c.time || 0) - state.time) > 1e-6)) {
+    setAnimation(c.animation || "", c.time || 0).then(show).catch((err) => setStatus(err.message));
+  } else {
+    show();
+  }
+}
+
+function whenLoaded(img, then) {
+  if (img.complete && img.naturalWidth) then(img);
+  else img.addEventListener("load", () => then(img), { once: true });
+}
+
+// --- the sign-off bar --------------------------------------------------------------------------
+
+// What the bar shows, from the card's stage, the model and what the events say (progress on the server).
+function signState() {
+  if (!state.info || !state.notes) return null;
+  if (state.saving) return "saving";
+  const done = progress();
+  if (done.detour) return "detour";
+  if (done.shipped) return "shipped";
+  if (state.info.stage !== "concept" && !state.info.model) return "building";
+  if (done.approved.includes(state.info.stage)) return "waiting";
+  return state.info.stage === LAST_STAGE ? "ship" : "approve";
+}
+
+// Where a detour returns to: the card's stage, or shipped.
+function whereBack(back) {
+  return back && back.shipped ? t("where_shipped") : stageName((back && back.stage) || state.info.stage);
+}
+
+// The stage the bar offers to reopen: the shown tab's, once that stage is finished; after Ship the animation.
+function reopenable() {
+  const done = progress();
+  if (!state.info || done.detour || state.saving) return null;
+  const tab = state.tab;
+  const finished = (stage) => done.shipped || done.approved.includes(stage)
+    || STAGES.indexOf(stage) < STAGES.indexOf(state.info.stage);
+  if (finished(tab)) return tab;
+  return done.shipped ? LAST_STAGE : null;
+}
+
+function renderSign() {
+  const s = signState();
+  $("signbar").hidden = s === null;
+  if (s === null) return;
+  const waiting = ["waiting", "building", "shipped"].includes(s);
+  $("signbar").classList.toggle("waiting", waiting);
+  $("signbar").classList.toggle("detour", s === "detour");
+  $("signspin").hidden = !(s === "waiting" || s === "building");
+  $("approve").hidden = waiting;
+  $("approve").disabled = s === "saving";
+  $("approvespin").hidden = s !== "saving";
+  const shipping = state.info.stage === LAST_STAGE;
+  const detour = progress().detour;
+  $("approvelabel").textContent = detour ? t("confirm_back", whereBack(detour.back))
+    : shipping ? t("ship") : t("approve", stageName(state.info.stage));
+  const again = reopenable();
+  $("reopen").hidden = !again;
+  if (again) {
+    $("reopen").textContent = progress().shipped && again === LAST_STAGE
+      ? t("back_to_animation") : t("reopen_stage", stageName(again));
+    $("reopen").dataset.stage = again;
+  }
+  const text = $("signtext");
+  if (s === "detour") {
+    text.replaceChildren(el("b", { textContent: t("detour", stageName(detour.stage)) }));
+  } else if (waiting) {
+    text.textContent = t(s);
+  } else {
+    const open = openNotes().length;
+    text.replaceChildren(t("sign_hint") + " ", open ? el("b", { textContent: t("open_count", open) }) : t("open_count", 0));
+  }
+}
+
+async function sendEvent(body) {
+  state.saving = true;
+  renderSign();
+  try {
+    await api("POST", "/api/events", body);
+    await loadNotes();
+    setTimeout(loadAgent, 800);
+  } catch (err) {
+    setStatus(err.message);
+  } finally {
+    state.saving = false;
+    renderSign();
+    renderTabs();
+    renderStatus();
+  }
+}
+
+$("approve").addEventListener("click", async () => {
+  const open = openNotes();
+  if (progress().detour) {
+    if (open.length && !await ask(t("ask_confirm_open", open.length))) return;
+    await sendEvent({ kind: "confirm" });
+    return;
+  }
+  const kind = state.info.stage === LAST_STAGE ? "ship" : "stage_ok";
+  if (open.length && !await ask(t("ask_open", open.length))) return;
+  await sendEvent({ kind });
+});
+
+// Reopen a finished stage: a detour. The approvals stay; one confirm later returns to where the mob is now.
+$("reopen").addEventListener("click", () => {
+  const stage = $("reopen").dataset.stage;
+  const d = $("reopendialog");
+  $("reopentext").textContent = t("reopen_ask", stageName(stage), whereBack({ stage: state.info.stage, shipped: progress().shipped }));
+  $("reopenyes").textContent = t("reopen_yes");
+  $("reopennote").value = "";
+  d.returnValue = "";
+  d.addEventListener("close", async () => {
+    if (d.returnValue !== "yes") return;
+    await sendEvent({ kind: "reopen", stage, text: $("reopennote").value.trim() });
+    if (reached(state.info.stage)) showTab(state.info.stage);     // the result with every later stage applied
+  }, { once: true });
+  d.showModal();
+});
+
+// --- the agent: its messages, whether it waits for the reviewer and on what it works --------------
+
+let agentSeen = null;
+async function loadAgent() {
+  try {
+    const agent = await api("GET", "/api/agent");
+    const seen = JSON.stringify(agent);
+    if (seen === agentSeen) return;
+    const newer = agentSeen !== null && agent.messages.length > state.agent.messages.length;
+    agentSeen = seen;
+    state.agent = agent;
+    renderAgent();
+    if (newer) {
+      const box = $("agentbox");
+      box.classList.remove("fresh");
+      void box.offsetWidth;                        // restart the highlight
+      box.classList.add("fresh");
+      box.scrollIntoView({ block: "nearest" });
+    }
+  } catch (err) {
+    setStatus(t("err_server", err.message));
+  }
+}
+
+// The messages of the current stage, newest first, the status card above them and the state in the bar.
+function renderAgent() {
+  const chip = $("agentstate");
+  const waiting = state.agent.waiting;
+  chip.classList.toggle("waiting", waiting);
+  chip.classList.toggle("working", !waiting);
+  $("agentstatetext").textContent = t(waiting ? "agent_waiting" : "agent_working");
+  const stage = state.info ? state.info.stage : null;
+  const messages = state.agent.messages.filter((m) => m.stage === stage);
+  $("agentbox").hidden = messages.length === 0;
+  $("messages").replaceChildren(...messages.map((m) => {
+    return el("li", {}, el("time", { dateTime: m.at, textContent: clock(m.at, true) }), m.text);
+  }));
+  renderStatus();
+}
+
+function clock(at, withDay) {
+  const when = new Date(at);
+  if (isNaN(when)) return at;
+  return when.toLocaleString(state.lang, withDay ? { hour: "2-digit", minute: "2-digit", day: "numeric", month: "short" }
+    : { hour: "2-digit", minute: "2-digit" });
+}
+
+// What the agent is doing, as far as the page knows: what the last `notes --wait` handed it.
+function doing() {
+  const h = state.agent.handling;
+  const stage = state.info ? stageName(state.info.stage) : "";
+  if (!h) return t("doing_none", stage);
+  const parts = [];
+  const notes = (h.notes || []).filter((n) => openNotes().some((o) => o.number === n));
+  if (notes.length) parts.push(t("doing_notes", notes.map((n) => "#" + n).join(", ")));
+  for (const e of (h.events || []).slice(-1)) {                // the latest decides what comes next
+    if (e.kind === "stage_ok") parts.push(t("doing_stage_ok", stageName(e.stage)));
+    if (e.kind === "ship") parts.push(t("doing_ship"));
+    if (e.kind === "reopen") parts.push(t("doing_reopen", stageName(e.stage)));
+    if (e.kind === "confirm") parts.push(t("doing_confirm", whereBack(e.back)));
+  }
+  if (!parts.length) parts.push(t("doing_none", stage));
+  return `${parts.join(" ")} (${t("doing_since", clock(h.at, false))})`;
+}
+
+// The live status card at the top of the sidebar: a choice to make, the agent waiting, or working on what.
+function renderStatus() {
+  if (!state.info) return;
+  const card = $("statuscard");
+  const choice = state.info.choice;
+  const waiting = state.agent.waiting;
+  const kind = choice ? "choice" : waiting ? "waiting" : "working";
+  card.className = "statuscard " + kind;
+  $("statustitle").textContent = t("status_" + kind);
+  const detour = progress().detour;
+  const lines = [];
+  if (choice) lines.push(tr(choice.question));
+  else if (waiting) lines.push(t("your_turn"));
+  else lines.push(doing());
+  if (detour) lines.push(t("detour_now", stageName(detour.stage), whereBack(detour.back)));
+  $("statusdetail").replaceChildren(...lines.map((line) => el("span", { textContent: line })));
+  $("showchoice").hidden = !choice || choiceShown();
+}
+
+$("showchoice").addEventListener("click", () => {
+  const tab = reached(state.info.choice.stage) && state.info.choice.stage !== "concept" ? state.info.choice.stage : "model";
+  showTab(tab);
+});
+
+// --- two options side by side --------------------------------------------------------------------
+
+// The open choice shows on the stage tabs of the model, instead of the model and anything beside it.
+function choiceShown() {
+  return Boolean(state.info && state.info.choice && state.tab !== "concept");
+}
+
+function optionCaption(i) {
+  const option = state.info.choice.options[i];
+  return "AB"[i] + (option.label ? " · " + tr(option.label) : "");
+}
+
+function renderChoice() {
+  const shown = choiceShown();
+  $("choicebar").hidden = !shown;
+  document.querySelector(".hint").hidden = shown;                // a click on an option writes no note
+  if (shown) {
+    $("choicequestion").textContent = tr(state.info.choice.question);
+    $("takea").textContent = t("take_a") + (state.info.choice.options[0].label ? ` · ${tr(state.info.choice.options[0].label)}` : "");
+    $("takeb").textContent = t("take_b") + (state.info.choice.options[1].label ? ` · ${tr(state.info.choice.options[1].label)}` : "");
+  }
+  renderStatus();
+}
+
+function choiceSummary(choice) {
+  const i = { A: 0, B: 1 }[choice.answer];
+  const taken = i === undefined ? t("take_none") : `${"AB"[i]}${choice.options[i].label ? " · " + tr(choice.options[i].label) : ""}`;
+  return el("div", { class: "choicesum" }, el("span", { textContent: tr(choice.question) }), el("b", { textContent: " → " + taken }));
+}
+
+async function answerChoice(answer) {
+  for (const b of ["takea", "takeb", "takenone"]) $(b).disabled = true;
+  try {
+    await api("POST", "/api/choice", { answer, text: $("choicetext").value.trim() });
+    $("choicetext").value = "";
+    setStatus(t("choice_sent"));
+    await loadInfo();
+    await Promise.all([loadNotes(), loadScenes()]);
+    setTimeout(loadAgent, 800);
+  } catch (err) {
+    setStatus(err.message);
+  } finally {
+    for (const b of ["takea", "takeb", "takenone"]) $(b).disabled = false;
+  }
+}
+$("takea").addEventListener("click", () => answerChoice("A"));
+$("takeb").addEventListener("click", () => answerChoice("B"));
+$("takenone").addEventListener("click", () => answerChoice("none"));
+
+// --- the texture sheet ---------------------------------------------------------------------------
+
+// The texture of the shown model, enlarged with whole pixels, and the faces' rectangles over it.
+function showSheet() {
+  const scene = slots[0].scene;
+  const show = state.sheet && state.tab === "texture" && scene && scene.texture;
+  $("sheetpane").hidden = !show;
+  $("sheet").setAttribute("aria-pressed", String(Boolean(show)));
+  if (!show) return;
+  const img = new Image();
+  img.onload = () => {
+    const canvas = $("sheetcanvas");
+    const box = canvas.parentElement.getBoundingClientRect();
+    const scale = Math.max(4, Math.floor(Math.min((box.width - 24) / img.width, (box.height - 24) / img.height)));   // CSS fits it
+    canvas.width = img.width * scale;
+    canvas.height = img.height * scale;
+    const g = canvas.getContext("2d");
+    g.imageSmoothingEnabled = false;
+    g.drawImage(img, 0, 0, canvas.width, canvas.height);
+    if ($("uvlines").checked) {
+      g.strokeStyle = getComputedStyle(document.body).getPropertyValue("--mark").trim() || "#d1237c";
+      g.lineWidth = 1;
+      for (const cube of scene.cubes) {
+        for (const f of cube.faces) {
+          const [u0, v0, u1, v1] = f.rect;
+          g.strokeRect(u0 * scale + 0.5, v0 * scale + 0.5, (u1 - u0) * scale - 1, (v1 - v0) * scale - 1);
+        }
+      }
+    }
+    $("sheetcap").textContent = `${scene.model} · ${t("sheet_cap", img.width, img.height)}`;
+  };
+  img.src = "/api/texture?" + query({ v: scene.stamp }, scene.model);
+}
+
+// --- references --------------------------------------------------------------------------------
+
+function caption(ref) {
+  const cap = el("span", { textContent: ref.file });
+  if (ref.source) {
+    cap.append(" · ");
+    if (/^https?:\/\//.test(ref.source)) {
+      const a = el("a", { href: ref.source, textContent: ref.source, target: "_blank", rel: "noopener noreferrer" });
+      a.addEventListener("click", (e) => e.stopPropagation());
+      cap.append(a);
+    } else {
+      cap.append(ref.source);
+    }
+  }
+  if (ref.licence) cap.append(" · " + ref.licence);
+  if (ref.note) cap.append(" · " + tr(ref.note));
+  return cap;
+}
+
+async function loadRefs() {
+  const refs = await api("GET", "/api/refs");
+  if (JSON.stringify(refs) === JSON.stringify(state.refs)) return;
+  state.refs = refs;
+  hideMarker();
+  renderRefs();
+}
+
+// The thumbnails of the concept and of the model view.
+function renderRefs() {
+  const refs = state.refs;
+  $("refsnone").hidden = refs.length > 0;
+  $("refshint").hidden = refs.length === 0;
+  $("galleryhint").textContent = refs.length ? t("gallery_hint") : t("refs_none");
+  const thumbs = $("refs");
+  const gallery = $("gallery");
+  thumbs.textContent = gallery.textContent = "";
+  for (const ref of refs) {
+    const thumb = el("img", { src: refUrl(ref.file), alt: ref.file, title: ref.file });
+    thumb.addEventListener("click", () => showRefBeside(ref));
+    thumbs.append(thumb);
+    const img = el("img", { src: refUrl(ref.file), alt: ref.file, loading: "lazy" });
+    img.addEventListener("click", () => showLightbox(refUrl(ref.file), caption(ref), ref));
+    gallery.append(el("figure", {}, img, el("figcaption", { textContent: ref.note ? tr(ref.note) : ref.file })));
+  }
+}
+
+function showRefBeside(ref) {
+  state.shownRef = ref;
+  hideMarker();
+  $("refimg").src = refUrl(ref.file);
+  $("refpanecap").replaceChildren(caption(ref));
+  $("refpane").hidden = false;
+}
+
+$("refimg").addEventListener("click", (e) => openRefNote(state.shownRef, $("refimg"), $("refwrap"), e));
+$("refclose").addEventListener("click", () => { $("refpane").hidden = true; hideMarker(); state.shownRef = null; });
+$("refenlarge").addEventListener("click", () => showLightbox(refUrl(state.shownRef.file), caption(state.shownRef)));
+
+// A large image; with a reference, a click on a point of it writes a note there.
+let lightRef = null;
+function showLightbox(src, text, ref = null) {
+  lightRef = ref;
+  hideMarker();
+  $("lightimg").src = src;
+  $("lightcap").replaceChildren(text);
+  $("lightwrap").classList.toggle("pointable", Boolean(ref));
+  $("lightbox").hidden = false;
+}
+
+function closeLightbox() {
+  $("lightbox").hidden = true;
+  hideMarker();
+}
+
+$("lightbox").addEventListener("click", (e) => {
+  if (lightRef && e.target === $("lightimg")) openRefNote(lightRef, $("lightimg"), $("lightwrap"), e);
+  else if (!e.target.closest("a")) closeLightbox();
+});
+
+// --- the concept: summary blocks and the full texts --------------------------------------------
+
+function fillLines(list, items, empty) {
+  list.textContent = "";
+  for (const item of items) list.append(el("li", {}, ...item));
+  if (!items.length) list.append(el("li", { class: "empty", textContent: empty }));
+}
+
+function tableLines(table) {
+  return Object.entries(table || {}).map(([k, v]) => [el("strong", { textContent: k }), " – " + tr(String(v))]);
+}
+
+function renderConcept() {
+  const { card, docs, summary } = state.concept;
+  $("cname").textContent = tr(card.name || card.id || "");
+  $("canimal").textContent = tr(card.real_animal || "");
+  $("chabitat").textContent = tr(card.habitat || "");
+  const size = card.size && typeof card.size === "object" ? card.size : null;
+  $("csize").textContent = size ? t("size_value", size.length, size.height, size.width) : "";
+  $("ctier").textContent = card.tier ? t("tier_" + card.tier) : "";
+  const meta = [card.id, card.rig && `${t("rig")} ${card.rig}`,
+    Array.isArray(card.neighbours) && card.neighbours.length && `${t("neighbours")} ${card.neighbours.join(", ")}`];
+  $("cmeta").textContent = meta.filter(Boolean).join(" · ");
+  fillLines($("summary"), summary.map((line) => inline(tr(line))), t("no_summary"));
+  $("note-summary").hidden = !summary.length;
+  for (const table of ["animations", "variants"]) {
+    const has = card[table] && typeof card[table] === "object";
+    fillLines($(table), tableLines(card[table]), table === "variants" ? t("none") : t("not_written"));
+    $("note-" + table).hidden = !has;
+  }
+  const box = $("docs");
+  box.textContent = "";
+  for (const [file, text] of Object.entries(docs)) {
+    box.append(el("h2", { class: "file", textContent: file }));
+    box.append(text === null ? el("p", { class: "muted", textContent: t("not_written") }) : renderMarkdown(text, file));
+  }
+}
+
+// Inline Markdown: `code`, **bold**, *emphasis* and [text](link) as text with the address.
+function inline(text) {
+  const out = [];
+  const re = /`([^`]+)`|\*\*([^*]+)\*\*|\*([^*]+)\*|\[([^\]]+)\]\(([^)\s]+)\)/g;
+  let at = 0, m;
+  while ((m = re.exec(text))) {
+    out.push(text.slice(at, m.index));
+    if (m[1] !== undefined) out.push(el("code", { textContent: m[1] }));
+    else if (m[2] !== undefined) out.push(el("strong", { textContent: m[2] }));
+    else if (m[3] !== undefined) out.push(el("em", { textContent: m[3] }));
+    else out.push(`${m[4]} (${m[5]})`);
+    at = re.lastIndex;
+  }
+  out.push(text.slice(at));
+  return out;
+}
+
+// A small Markdown reader: headings, paragraphs, lists, code fences; tables stay preformatted.
+// Every heading takes a note. Headings, paragraphs and list items are shown in German where de.json has them.
+function renderMarkdown(text, file) {
+  const box = el("div", { class: "md" });
+  const lines = text.replace(/\r\n?/g, "\n").split("\n");
+  let i = 0;
+  while (i < lines.length) {
+    const line = lines[i];
+    if (!line.trim()) { i++; continue; }
+    if (line.trimStart().startsWith("```")) {
+      const code = [];
+      for (i++; i < lines.length && !lines[i].trimStart().startsWith("```"); i++) code.push(lines[i]);
+      i++;
+      box.append(el("pre", { textContent: code.join("\n") }));
+      continue;
+    }
+    const h = line.match(/^(#{1,6})\s+(.*?)\s*#*\s*$/);
+    if (h) {
+      const heading = el(`h${Math.min(6, h[1].length + 2)}`, {}, ...inline(tr(h[2])));
+      Object.assign(heading.dataset, { file, heading: h[2] });
+      heading.addEventListener("click", (e) => openNoteBox({ kind: "heading", file, heading: h[2] },
+        describe({ target: { kind: "heading", file, heading: h[2] } }), e));
+      box.append(heading);
+      i++;
+      continue;
+    }
+    if (/^\s*\|/.test(line)) {
+      const rows = [];
+      for (; i < lines.length && /^\s*\|/.test(lines[i]); i++) rows.push(lines[i]);
+      box.append(el("pre", { textContent: rows.join("\n") }));
+      continue;
+    }
+    const item = /^\s*([-*+]|\d+[.)])\s+/;
+    if (item.test(line)) {
+      const ordered = /^\s*\d/.test(line);
+      const items = [];
+      for (; i < lines.length && lines[i].trim(); i++) {
+        if (item.test(lines[i])) items.push(lines[i].replace(item, "").trim());
+        else items[items.length - 1] += " " + lines[i].trim();
+      }
+      box.append(el(ordered ? "ol" : "ul", {}, ...items.map((x) => el("li", {}, ...inline(tr(x))))));
+      continue;
+    }
+    const para = [];
+    for (; i < lines.length && lines[i].trim() && !/^(#{1,6}\s|\s*```|\s*\||\s*([-*+]|\d+[.)])\s)/.test(lines[i]); i++) {
+      para.push(lines[i].trim());
+    }
+    box.append(el("p", {}, ...inline(tr(para.join(" ")))));
+  }
+  return box;
+}
+
+let conceptSeen = null;
+async function loadConcept() {
+  const concept = await api("GET", "/api/concept");
+  const seen = JSON.stringify(concept);
+  if (seen === conceptSeen) return;
+  conceptSeen = seen;
+  state.concept = concept;
+  renderConcept();
+}
+
+let germanSeen = null;
+async function loadGerman() {
+  const de = await api("GET", "/api/de");
+  const seen = JSON.stringify(de);
+  if (seen === germanSeen) return;
+  germanSeen = seen;
+  state.de = de;
+  if (state.lang === "de") applyLanguage();
+}
+
+// --- models, stage and watching for changes ----------------------------------------------------
+
+function fillModels() {
+  const models = $("model");
+  const compare = $("compare");
+  models.textContent = "";
+  compare.length = 1;
+  for (const m of state.info.models) {
+    models.append(new Option(m, m, false, m === state.model));
+    if (m !== state.model) compare.append(new Option(m, m, false, m === state.compare));
+  }
+  if (!state.info.models.includes(state.compare) || state.compare === state.model) state.compare = "";
+  compare.value = state.compare;
+  const choice = choiceShown();
+  const modelTab = state.tab !== "concept";
+  $("comparepick").hidden = !modelTab || choice || state.info.models.length < 2;
+  $("modelpick").hidden = !modelTab || choice || !state.info.model;
+  const shown = Boolean(state.info.model) || choice;
+  $("nomodel").hidden = shown;
+  $("nomodelfile").textContent = `mobs/${state.info.mob}/${state.info.mob}.bbmodel`;
+  $("viewerarea").hidden = !shown;
+  $("animrow").hidden = !shown || state.tab !== "animated";      // playback is the animation tab's
+  $("pane2").hidden = !state.compare && !choice;
+}
+
+// The server's view of the mob; if the chosen model is gone (a variant removed), the main one.
+async function fetchInfo() {
+  try {
+    return await api("GET", "/api/info" + (state.model ? "?" + query({}, state.model) : ""));
+  } catch (err) {
+    if (!state.model) throw err;
+    state.model = "";
+    return api("GET", "/api/info");
+  }
+}
+
+async function loadInfo() {
+  const info = await fetchInfo();
+  state.info = info;
+  state.model = info.model || "";
+  document.title = `${info.mob} - review`;
+  $("title").textContent = info.mob;
+  showStage();
+  renderTabs();
+  renderAgent();
+  fillModels();
+  fillAnimations();
+  buildViewButtons();
+  renderChoice();
+  renderSign();
+}
+
+async function selectModel(name) {
+  state.model = name;
+  history.replaceState(null, "", "?" + query({}, name));
+  await loadInfo();
+  await loadScenes();
+}
+
+$("model").addEventListener("change", (e) => selectModel(e.target.value).catch((err) => setStatus(err.message)));
+$("compare").addEventListener("change", (e) => {
+  state.compare = e.target.value;
+  fillModels();
+  loadScenes().catch((err) => setStatus(err.message));
+});
+
+function markUpdated(text) {
+  const mark = $("updated");
+  mark.textContent = `${text} ${new Date().toLocaleTimeString()}`;
+  mark.hidden = false;
+}
+
+// The agent may build the model, change the card or answer notes while the page is open. When the
+// card's stage changes or the first model appears, the page goes to that stage's view by itself.
+async function watch() {
+  try {
+    const before = state.info;
+    const info = await fetchInfo();
+    const changed = (name) => name && before.stamps[name] !== info.stamps[name];
+    const choiceKey = (i) => JSON.stringify(i.choice);
+    if (info.stage !== before.stage || (!before.model && info.model)) {
+      await loadInfo();
+      markUpdated(info.stage !== before.stage ? t("now_stage", stageName(info.stage)) : t("model_built"));
+      showTab(tabOfStage(info.stage));
+    } else if (choiceKey(info) !== choiceKey(before)) {
+      await loadInfo();                              // a choice offered, rebuilt or answered
+      if (info.choice && !before.choice && state.tab === "concept") $("showchoice").click();
+      fillModels();
+      await loadScenes();
+      requestDraw();
+    } else if (info.model !== before.model || changed(state.model) || changed(state.compare)
+               || JSON.stringify(info.models) !== JSON.stringify(before.models)) {
+      const updated = changed(state.model) || changed(state.compare) || info.model !== before.model;
+      await loadInfo();
+      if (updated) {
+        markUpdated(info.model !== before.model ? t("showing", info.model) : t("model_updated"));
+        await loadScenes();
+      }
+    }
+    await Promise.all([loadNotes(), loadRefs(), loadConcept(), loadGerman(), loadAgent()]);
+  } catch (err) {
+    setStatus(t("err_server", err.message));
+  }
+}
+
+(async () => {
+  applyLanguage();
+  try {
+    await loadInfo();
+    await Promise.all([loadNotes(), loadRefs(), loadConcept(), loadGerman(), loadAgent()]);
+    applyLanguage();
+    const stage = state.info.stage;
+    showTab(state.info.choice ? (reached(state.info.choice.stage) && state.info.choice.stage !== "concept" ? state.info.choice.stage : "model")
+      : stage === "concept" && state.info.model ? "model" : stage);
+    setInterval(watch, 2000);
+  } catch (err) {
+    setStatus(t("err_start", err.message));
+  }
+})();

@@ -1,0 +1,5 @@
+name = "biped"
+description = "Two legs, two arms, body, head; stands upright"
+parts = ["body", "head", "arm_right", "arm_left", "leg_right", "leg_left"]
+optional_parts = ["tail", "ear_right", "ear_left"]
+animations = ["walk", "idle"]

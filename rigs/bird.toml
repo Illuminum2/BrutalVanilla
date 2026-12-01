@@ -1,0 +1,5 @@
+name = "bird"
+description = "Two legs, two wings, body, head"
+parts = ["body", "head", "wing_right", "wing_left", "leg_right", "leg_left"]
+optional_parts = ["tail"]
+animations = ["walk", "idle", "fly"]   # fly: flying, or flapping while falling for birds that cannot fly

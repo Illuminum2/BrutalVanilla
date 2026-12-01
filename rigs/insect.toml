@@ -1,0 +1,5 @@
+name = "insect"
+description = "Six legs, body, head; small crawling critters such as beetles and ants"
+parts = ["body", "head", "front_leg_right", "front_leg_left", "middle_leg_right", "middle_leg_left", "hind_leg_right", "hind_leg_left"]
+optional_parts = ["wing_right", "wing_left", "antenna_right", "antenna_left"]
+animations = ["walk", "idle"]

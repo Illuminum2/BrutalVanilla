@@ -1,0 +1,202 @@
+"""next, claim and ship against temporary git repositories: a bare repository is the remote.
+No network and no GitHub; the gh calls are replaced by a recorder (they are not tested)."""
+import json
+import shutil
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+from helpers import ROOT
+
+from aoa_assets import check, workflow
+
+IDEA = """# {name}
+
+```toml
+# Copy these into mobs/<id>/mob.toml when you claim the idea.
+id = "{id}"
+name = "{name}"
+rig = "quadruped"
+tier = "common"
+real_animal = "Red fox (Vulpes vulpes)"
+habitat = "Woods and field edges"
+size = {{ length = 1.0, height = 0.7, width = 0.4 }}
+neighbours = ["fox"]
+
+[variants]
+pale = "Paler fur, for cold places"
+```
+
+## What it does
+
+Trots along hedges.
+"""
+
+
+def run(cwd, *args):
+    subprocess.run(["git", *args], cwd=cwd, check=True, capture_output=True, text=True)
+
+
+class Repos(unittest.TestCase):
+    """A remote with two ideas, and two contributors' clones of it."""
+
+    def setUp(self):
+        self._dir = tempfile.TemporaryDirectory()
+        self.addCleanup(self._dir.cleanup)
+        top = Path(self._dir.name)
+        self.remote = top / "remote.git"
+        run(top, "init", "--bare", "-b", "main", str(self.remote))
+        seed = top / "seed"
+        seed.mkdir()
+        run(seed, "init", "-b", "main")
+        shutil.copytree(ROOT / "rigs", seed / "rigs")
+        shutil.copytree(ROOT / "style" / "palettes", seed / "style" / "palettes")
+        (seed / "backlog").mkdir()
+        shutil.copy(ROOT / "backlog" / "TEMPLATE.md", seed / "backlog" / "TEMPLATE.md")
+        for mob_id, name in (("red_fox", "Red fox"), ("badger", "Badger")):
+            (seed / "backlog" / f"{mob_id}.md").write_text(IDEA.format(id=mob_id, name=name), encoding="utf-8")
+        self.configure(seed)
+        run(seed, "add", ".")
+        run(seed, "commit", "-m", "seed")
+        run(seed, "push", str(self.remote), "main")
+        self.a, self.b = top / "a", top / "b"
+        for clone in (self.a, self.b):
+            run(top, "clone", str(self.remote), str(clone))
+            self.configure(clone)
+        self.gh = []
+        patcher = mock.patch.object(workflow, "run_gh", lambda root, *args: self.gh.append(args) and False)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    @staticmethod
+    def configure(repo):
+        run(repo, "config", "user.name", "Tester")
+        run(repo, "config", "user.email", "tester@example.invalid")
+
+    def branch(self, repo):
+        return workflow.git(repo, "rev-parse", "--abbrev-ref", "HEAD").stdout.strip()
+
+    def remote_branches(self):
+        out = workflow.git(self.remote, "for-each-ref", "--format=%(refname)", "refs/heads/").stdout
+        return sorted(out.split())
+
+
+class Next(Repos):
+    def test_lists_ideas_not_templates(self):
+        self.assertEqual(workflow.free_ideas(self.a), ["badger", "red_fox"])
+
+    def test_hides_claimed_ideas(self):
+        workflow.claim(self.a, "red_fox")
+        self.assertEqual(workflow.free_ideas(self.b), ["badger"])
+
+    def test_no_remote(self):
+        run(self.a, "remote", "remove", "origin")
+        with self.assertRaisesRegex(workflow.WorkflowError, "there is no remote 'origin'"):
+            workflow.free_ideas(self.a)
+
+
+class Claim(Repos):
+    def test_claim_makes_the_card_and_pushes_the_branch(self):
+        self.assertEqual(workflow.claim(self.a, "red_fox"), "mob/red_fox")
+        self.assertEqual(self.branch(self.a), "mob/red_fox")
+        self.assertIn("refs/heads/mob/red_fox", self.remote_branches())
+        self.assertFalse((self.a / "backlog" / "red_fox.md").exists())
+        self.assertTrue((self.a / "mobs" / "red_fox" / "idea.md").exists())
+        card = (self.a / "mobs" / "red_fox" / "mob.toml").read_text(encoding="utf-8")
+        self.assertIn('stage = "concept"', card)
+        self.assertIn('authors = ["Tester"]', card)
+        self.assertEqual(check.check_mob(self.a, "red_fox"), [])
+        self.assertEqual(self.gh[0][:2], ("pr", "create"))
+        self.assertIn("--draft", self.gh[0])
+
+    def test_second_claim_after_fetch_is_refused(self):
+        workflow.claim(self.a, "red_fox")
+        with self.assertRaisesRegex(workflow.WorkflowError, "already claimed"):
+            workflow.claim(self.b, "red_fox")
+        self.assertEqual(self.branch(self.b), "main")
+
+    def test_race_the_second_push_fails(self):
+        """B looked before A pushed: its own push is the lock, and B is left as it was. (B is another
+        person: two claims by one author in the same second would be the same commit, and git
+        would take the second push as already done.)"""
+        run(self.b, "config", "user.name", "Other")
+        workflow.claim(self.a, "red_fox")
+        with mock.patch.object(workflow, "claimed", lambda root, remote: set()):
+            with self.assertRaisesRegex(workflow.WorkflowError, "push of mob/red_fox was refused"):
+                workflow.claim(self.b, "red_fox")
+        self.assertEqual(self.branch(self.b), "main")
+        self.assertTrue((self.b / "backlog" / "red_fox.md").exists())
+        self.assertEqual(workflow.git(self.b, "branch", "--list", "mob/red_fox").stdout.strip(), "")
+
+    def test_unknown_idea(self):
+        with self.assertRaisesRegex(workflow.WorkflowError, "no idea backlog/otter.md"):
+            workflow.claim(self.a, "otter")
+        self.assertEqual(self.branch(self.a), "main")
+
+    def test_uncommitted_changes(self):
+        (self.a / "backlog" / "badger.md").write_text("changed", encoding="utf-8")
+        with self.assertRaisesRegex(workflow.WorkflowError, "uncommitted changes"):
+            workflow.claim(self.a, "red_fox")
+
+
+class Ship(Repos):
+    def setUp(self):
+        super().setUp()
+        workflow.claim(self.a, "red_fox")
+        self.folder = self.a / "mobs" / "red_fox"
+
+    def notes(self, notes=(), ship=True):
+        events = [{"at": "2026-12-01T10:00:00Z", "kind": "ship", "open_notes": [], "stage": "animated"}] if ship else []
+        data = {"events": events, "mob": "red_fox", "next": len(notes) + 1,
+                "notes": [{"number": i + 1, "status": status} for i, status in enumerate(notes)]}
+        (self.folder / "review").mkdir(exist_ok=True)
+        (self.folder / "review" / "notes.json").write_text(json.dumps(data), encoding="utf-8")
+
+    def test_refused_without_ship(self):
+        self.notes(ship=False)
+        with self.assertRaisesRegex(workflow.WorkflowError, "has not pressed Ship"):
+            workflow.ship(self.a, "red_fox")
+
+    def test_refused_with_open_notes(self):
+        self.notes(["resolved", "open"])
+        with self.assertRaisesRegex(workflow.WorkflowError, "note #2 is open"):
+            workflow.ship(self.a, "red_fox")
+
+    def test_refused_during_a_detour_and_shipped_again_after_the_confirm(self):
+        self.notes(["resolved"])
+        path = self.folder / "review" / "notes.json"
+        data = json.loads(path.read_text(encoding="utf-8"))
+        back = {"stage": "animated", "shipped": True}
+        data["events"].append({"at": "2026-12-01T11:00:00Z", "kind": "reopen", "stage": "texture", "back": back})
+        path.write_text(json.dumps(data), encoding="utf-8")
+        with self.assertRaisesRegex(workflow.WorkflowError, "reopened stage 'texture'"):
+            workflow.ship(self.a, "red_fox")
+        data["events"].append({"at": "2026-12-01T12:00:00Z", "kind": "confirm", "stage": "texture", "back": back})
+        path.write_text(json.dumps(data), encoding="utf-8")
+        workflow.ship(self.a, "red_fox")                    # shipped again, without a second Ship
+
+    def test_refused_when_check_fails(self):
+        self.notes()
+        card = self.folder / "mob.toml"
+        card.write_text(card.read_text(encoding="utf-8").replace('tier = "common"', 'tier = "rare"'), encoding="utf-8")
+        with self.assertRaisesRegex(workflow.WorkflowError, "field 'tier' is 'rare'"):
+            workflow.ship(self.a, "red_fox")
+
+    def test_refused_on_another_branch(self):
+        self.notes()
+        run(self.a, "switch", "main")
+        with self.assertRaisesRegex(workflow.WorkflowError, "switch to mob/red_fox"):
+            workflow.ship(self.a, "red_fox")
+
+    def test_ships(self):
+        self.notes(["resolved"])
+        workflow.ship(self.a, "red_fox")
+        log = workflow.git(self.remote, "log", "--format=%s", "mob/red_fox").stdout.split("\n")
+        self.assertEqual(log[:2], ["Ship red_fox", "Claim red_fox"])
+        self.assertEqual(self.gh[-1], ("pr", "ready", "mob/red_fox"))
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,142 @@
+---
+name: mob-animation
+description: The animation stage of a mob in this repository - key the walk with the gait tool from the real gait and a chosen swing angle, check its feet in numbers, then build the other animations from behaviour.md as poses on timelines and formulas, and fine-tune them by changing poses, eases, lags and formulas. Use when a mob's card says stage = "animated", or when changing a mob's animations.
+---
+
+# Mob animation
+
+Animations are written by `build.py` with the gait, pose and formula
+tools ([animating](../../../docs/animating.md), the one page on it), not
+typed as keyframes. Vision models
+cannot judge motion from frames, so motion is worked out from numbers and
+checked with numbers; pictures only confirm a pose. The rules of
+believable motion are in the
+[style guide](../../../style/style-guide.md#animation); the gait and the
+animation list come from `behaviour.md`, written in the concept stage.
+
+## 1. The walk from the gait tool
+
+From `behaviour.md` take the gait (`gait.WALK`, `TROT`, `PACE`, or a table
+of your own). Choose the swing for the look: heavy, thick-legged mobs
+about 14 to 20 degrees each way, light long-legged ones up to about 30
+(starting points from one test mob); lift 1 texel.
+
+```python
+from aoa_assets import gait
+
+walk = mob.animation("walk", 1.0, "loop")
+result = gait.walk(mob, walk, gait.WALK, swing=18)
+gait.follow(walk, "head", "body", lag=0.06, scale=(-4, 0, 0), source_channel="position", source_axis="y")
+gait.follow(walk, "tail", "hind_leg_left", lag=0.1, scale=(0, 0.3, 0), source_axis="x")
+print("\n".join(result.lines()))      # while working only
+```
+
+The tool derives the stride from the swing and the legs, keys the legs and
+the body bob, and checks the feet as the game plays them. Copy the stride
+and length from its first lines into the card's `[walk]` table. Fix every
+`warning:` line (legs overlapping, a leg leaving its socket).
+
+For a body that moves with its weight (rolls, pitches, dips onto each
+footfall), give it to the walk, never as keys on the body afterwards:
+`gait.walk(..., body=gait.body_motion(roll=2, pitch=1.5, heave=0.4,
+surge=0.4))` solves the legs under it ([animating](../../../docs/animating.md#the-body-in-the-walk)).
+In poses, turn the body about the point that must stay (`rot(55,
+about=...)`) and plant the feet (`Timeline(..., planted=(...))`).
+
+## 2. Check the walk in numbers
+
+```sh
+python tools/assets.py measure <id> --animation walk
+```
+
+With the card's `[walk]` table it prints, per leg, when the foot is down
+and its slide (aim below 0.3 texel), sink (below 0.15) and hover. Check
+the touchdowns against the gait table. Quote these figures to the
+contributor rather than describing a strip of images.
+
+Vanilla quadrupeds trot with a sine swing that matches the ground at one
+speed only; real gaits differ by animal (a bear walks lateral-sequence and
+paces when faster, a camel paces). Keep the real gait.
+
+## 3. The other animations
+
+Make each animation in the card's `[animations]` from `behaviour.md`:
+idle first, then the one-shots. For every motion ask whether the real
+animal does it; idles above all. Name what drives each part (a muscle,
+gravity, another part pulling on it) and which parts move together.
+
+- One-shots and gestures are poses on a `Timeline` (crouch, reared,
+  look left); put the poses in `POSES` and check each with
+  `preview <id> --pose <name>` and `measure <id> --pose <name>` (feet on
+  the ground, nothing through anything) before timing them.
+- Idles and sways are formulas: `curve(...)` with `wave`, `twitch`,
+  `between`.
+- Passive parts (ears, tail, belly, fur tufts) follow the body late and
+  smaller: a `lag` on the timeline, a smaller amplitude and a later phase
+  in a formula.
+- No part appears out of a surface during an animation; use a texture swap
+  (the blink) instead.
+- Read the fits `write()` and `curve()` return: each says how close the
+  game plays the keys to what you described.
+
+After each animation, `python tools/assets.py joints <id> --animation <name>`
+prints, per joint, the worst crack, box pushing through another and face
+coming into view, with the time and point; look at a `CHECK` line with
+`preview --camera ... --animation <name> --time <t>` and fix what is real
+([checking](../../../docs/checking.md)).
+
+## 4. Fine-tune for feel
+
+With the motion right in numbers, tune for feel: a little anticipation
+before a one-shot (a crouch pose), an `overshoot` or `settle` ease after
+it, a head that leads a turn (a negative lag on the others), uneven
+periods in idles so they do not tick like a clock. Tune by changing the
+description (poses, times, eases, lags, formulas, the swing), never the
+generated keys. Keep each change small and measure again after it; the
+walk's foot figures must stay as they were.
+
+## 5. Show and refine
+
+```sh
+python tools/assets.py build <id>
+python tools/assets.py preview <id> --animation walk
+python tools/assets.py preview <id>
+python tools/assets.py check <id>
+```
+
+The contributor plays the animations on the review page. Follow the
+review loop ([workflow](../../../docs/workflow.md#3-show-it-ask-change-answer)):
+a critique list per round, each item confirmed by `measure` that it
+changed, each note answered in numbers ("tail lag 0.1 -> 0.2 s;
+swing 18 -> 22 degrees, slide still under 0.1 texel"). Read notes such
+as "heavier", "floaty" or "stiff" with the
+[vocabulary](../../../docs/vocabulary.md). A note on an earlier stage's tab, or a reopened stage, is handled at
+that stage and the later ones rebuilt, without approving everything again
+([back to an earlier stage](../../../docs/workflow.md#back-to-an-earlier-stage)). After a geometry
+change, measure the walk's feet again. After about
+three rounds on one point without converging, ask plainly, with options.
+
+Hand the stage over on the page: `python tools/assets.py notes <id>
+--ask "..."` in the contributor's language (what is ready, what to look
+at, your questions). Then run `notes <id> --wait` right away and keep
+doing so: act on each note the moment it arrives, resolve it, and wait
+again, until the approval comes; then go straight on to the next stage.
+A wait that prints `NOTHING YET` is simply run again; end your turn to
+ask in the conversation only when the contributor has not answered for
+about half an hour or a question cannot be put on the page.
+
+Offer two options side by side (`notes <id> --options A B --ask "..."`,
+[review](../../../docs/review.md#two-options)) only when there are two
+genuinely different routes and the choice is a matter of taste for the
+contributor (two ways the animal could move); not for small things, at most about once per stage.
+
+## Done when
+
+- the walk is keyed by `gait.walk` with the animal's real gait, has no
+  warnings, the card's `[walk]` table matches it, and `measure` shows
+  slide and sink under their aims;
+- every animation in `[animations]` and the rig exists, loops seamlessly,
+  and passive parts follow late and smaller;
+- `check` is clean, the previews are fresh, every note is answered, and
+  the contributor pressed Ship; then ship
+  ([workflow](../../../docs/workflow.md#4-ship)).

@@ -1,0 +1,277 @@
+"""The commands for measuring and reviewing: preview --camera, measure, review and notes."""
+import sys
+import tomllib
+
+from PIL import Image
+
+from . import animate, bbmodel, camera, measure, preview, review
+from .build import BuildError
+
+SERVER_PORT = 8765
+WAIT_MINUTES = 2
+NOTHING_YET = 3               # the exit code of a wait that timed out: nothing arrived, run it again
+
+
+def add_camera_arguments(p) -> None:
+    """The preview options of a free camera shot."""
+    p.add_argument("--camera", metavar="YAW,PITCH",
+                   help="one free orthographic view into preview/work/: degrees; yaw 0 is the front, 90 the "
+                        "mob's left side; pitch 90 looks down")
+    p.add_argument("--zoom", type=float, default=1.0, help="with --camera: 1 fits the whole model (default 1)")
+    p.add_argument("--size", default="640x480", help="with --camera: image size WxH (default 640x480)")
+    p.add_argument("--time", type=float, help="with --camera and --animation: seconds into the animation")
+    p.add_argument("--flat", action="store_true", help="with --camera: untextured grey")
+    p.add_argument("--model", help="with --camera: another .bbmodel in the mob's folder (default <id>.bbmodel)")
+
+
+def add_parsers(sub) -> None:
+    p = sub.add_parser("measure", help="print the model's sizes and ratios (with --animation: rotations and feet)")
+    p.add_argument("mob")
+    p.add_argument("--animation", help="an animation's short name, e.g. walk")
+    p.add_argument("--frames", type=int, default=8, help="frames sampled from the animation (default 8)")
+    p.add_argument("--pose", help="a pose from POSES in build.py: its offsets, legs on the ground, parts sunk in")
+    p.add_argument("--model", help="another .bbmodel in the mob's folder (default <id>.bbmodel)")
+    p.set_defaults(run=cmd_measure)
+    p = sub.add_parser("review", help="start the local review page for a claimed mob (127.0.0.1 only)")
+    p.add_argument("mob")
+    p.add_argument("--port", type=int, default=SERVER_PORT, help=f"port (default {SERVER_PORT}; 0 for any free)")
+    p.add_argument("--model", help="another .bbmodel in the mob's folder (default <id>.bbmodel)")
+    p.add_argument("--stop", action="store_true", help="stop the mob's running review page")
+    p.set_defaults(run=cmd_review)
+    p = sub.add_parser("notes", help="print the reviewer's open notes; answer one; wait for the reviewer")
+    p.add_argument("mob")
+    p.add_argument("--render", action="store_true", help="write each open note's view to preview/work/note_<n>.png")
+    p.add_argument("--resolve", type=int, metavar="N", help="mark note N resolved, with --reply")
+    p.add_argument("--reply", help="with --resolve: what was changed, with numbers")
+    p.add_argument("--force", action="store_true",
+                   help="with --resolve: record the answer although the note's view did not change at its point")
+    p.add_argument("--english", type=int, metavar="N",
+                   help="with --text: note N's English text; the reviewer's words are kept as its original")
+    p.add_argument("--text", help="with --english: the note in English")
+    p.add_argument("--ask", metavar="TEXT",
+                   help="show a message from you at the top of the review page (in the reviewer's language; "
+                        "kept in review/messages.json, not committed); with --options: the question, in English")
+    p.add_argument("--options", nargs=2, metavar=("A", "B"),
+                   help="with --ask: offer two .bbmodel files inside the mob's folder (e.g. "
+                        "mobs/<id>/options/a.bbmodel) side by side; the reviewer takes A, B or neither")
+    p.add_argument("--labels", nargs="+", metavar="LABEL", help="with --options: a short label per option")
+    p.add_argument("--wait", action="store_true",
+                   help="return at once if a note is open or the reviewer approved, shipped, reopened or confirmed "
+                        "since the last wait, else block until that happens; exit code 3: nothing yet, run it again")
+    p.add_argument("--timeout", type=float, default=WAIT_MINUTES,
+                   help=f"with --wait: minutes (default {WAIT_MINUTES:g}, short enough for any agent shell)")
+    p.set_defaults(run=cmd_notes)
+
+
+def _folder(root, mob_id):
+    try:
+        return review.mob_folder(root, mob_id)
+    except ValueError as e:
+        sys.exit(str(e))
+
+
+def _model(root, mob_id, model_file=None):
+    name = model_file or f"{mob_id}.bbmodel"
+    if not review.MODEL_FILE.match(name):
+        sys.exit(f"'{name}' is not a model file name")
+    path = _folder(root, mob_id) / name
+    if not path.exists():
+        sys.exit(f"{path.relative_to(root).as_posix()}: missing")
+    try:
+        return bbmodel.load(path)
+    except bbmodel.ModelError as e:
+        sys.exit(str(e))
+
+
+def cmd_camera(args) -> int:
+    try:
+        yaw, pitch = (float(v) for v in args.camera.split(","))
+        width, height = (int(v) for v in args.size.lower().split("x"))
+        shot = camera.Shot(yaw, pitch, args.zoom, width, height, args.animation, args.time or 0.0, args.part,
+                           args.grid, args.flat)
+        canvas = shot.render(_model(args.root, args.mob, args.model), args.mob)
+    except ValueError as e:
+        sys.exit(f"bad camera: {e}")
+    except KeyError as e:
+        sys.exit(str(e.args[0]))
+    path = args.root / "mobs" / args.mob / "preview" / preview.WORK / shot.filename()
+    written = preview.write(path, Image.fromarray(canvas.rgb))
+    print(f"{'wrote' if written else 'unchanged'} {path.relative_to(args.root).as_posix()}")
+    return 0
+
+
+def cmd_measure(args) -> int:
+    model = _model(args.root, args.mob, args.model)
+    try:
+        card = tomllib.loads((_folder(args.root, args.mob) / "mob.toml").read_text(encoding="utf-8"))
+    except (OSError, tomllib.TOMLDecodeError):
+        card = {}
+    size = card.get("size") if isinstance(card.get("size"), dict) else None
+    lines = measure.model_report(model, args.model or f"{args.mob}.bbmodel", size)
+    if args.pose:
+        lines = animate.pose_report(model, args.pose, _pose(args))
+    elif args.animation:
+        animation = preview.find_animation(model, args.mob, args.animation)
+        if animation is None:
+            sys.exit(f"no animation '{args.animation}'; the model has: "
+                     + ", ".join(a.name for a in model.animations))
+        if args.frames < 1:
+            sys.exit("--frames must be at least 1")
+        walk = card.get("walk") if isinstance(card.get("walk"), dict) and "stride" in card["walk"] else None
+        lines = measure.animation_report(model, animation, args.frames, walk)
+    print("\n".join(lines))
+    return 0
+
+
+def _pose(args):
+    """The pose named args.pose from POSES in the mob's build.py."""
+    script = _folder(args.root, args.mob) / "build.py"
+    try:
+        poses = animate.load_poses(script) if script.exists() else {}
+    except BuildError as e:
+        sys.exit(str(e))
+    if args.pose not in poses:
+        sys.exit(f"no pose '{args.pose}' in POSES of build.py; it has: {', '.join(poses) or 'none'}")
+    return poses[args.pose]
+
+
+def pose_still(args, model):
+    """preview --pose: the pose's still, all six views or the one in --view."""
+    return animate.render_pose(model, args.mob, args.pose, _pose(args), args.view)
+
+
+def cmd_review(args) -> int:
+    if args.stop:
+        try:
+            print(review.stop_server(_folder(args.root, args.mob)))
+        except ValueError as e:
+            sys.exit(str(e))
+        return 0
+    try:
+        app = review.App(args.root, args.mob, args.model)
+    except ValueError as e:
+        sys.exit(str(e))
+    try:
+        server = review.serve(app, args.port)
+    except OSError:
+        server = review.serve(app, 0)          # the port is taken: any free one
+    print(f"review page for {args.mob}: http://127.0.0.1:{server.server_address[1]}/  (stop it with: python "
+          f"tools/assets.py review {args.mob} --stop, or Ctrl+C)", flush=True)
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        server.server_close()
+        review.forget_server(app.folder, server.server_address[1])
+    return 0
+
+
+def cmd_notes(args) -> int:
+    folder = _folder(args.root, args.mob)
+    if args.english is not None:
+        if not args.text:
+            sys.exit("--english needs --text \"<the note in English>\"")
+        try:
+            note = review.set_english(folder, args.english, args.text)
+        except (KeyError, ValueError) as e:
+            sys.exit(str(e.args[0]))
+        print(f"#{note['number']} in English: {note['text']}")
+        return 0
+    if args.options:
+        if not args.ask:
+            sys.exit("--options needs --ask \"<the question, in English>\"")
+        try:
+            choice = review.offer_choice(folder, args.options, args.ask, args.labels)
+        except (ValueError, bbmodel.ModelError) as e:
+            sys.exit(str(e))
+        names = ", ".join(f"{letter}: {o['file']}" for letter, o in zip("AB", choice["options"]))
+        print(f"the review page shows the choice ({names}); now wait: python tools/assets.py notes {args.mob} --wait")
+        return 0
+    if args.ask is not None:
+        try:
+            message = review.add_message(folder, args.ask)
+        except ValueError as e:
+            sys.exit(str(e))
+        print(f"the review page shows your message ({message['stage']} stage, {message['at']}); "
+              f"now wait: python tools/assets.py notes {args.mob} --wait")
+        return 0
+    if args.resolve is not None:
+        if not args.reply:
+            sys.exit("--resolve needs --reply \"<what was changed, with numbers>\"")
+        try:
+            note = review.resolve(folder, args.resolve, args.reply, args.force)
+        except KeyError as e:
+            sys.exit(str(e.args[0]))
+        except review.Unverified as e:
+            sys.exit(f"not resolved #{args.resolve}: {e}\nChange the model and build it first; if the note needs "
+                     "no visible change at that point, answer again with --force.")
+        lines = review.reply_text(note["reply"])[1:]
+        print("\n".join([f"resolved #{note['number']}: {note['reply']['text']}"] + lines))
+        return 0
+    if args.wait:
+        print(f"waiting for the reviewer (up to {args.timeout:g} minutes)...", flush=True)
+        found = review.wait(folder, args.timeout)
+        if found is None:
+            print(f"NOTHING YET in {args.timeout:g} minutes: run the same command again "
+                  f"(python tools/assets.py notes {args.mob} --wait)")
+            return NOTHING_YET
+        notes, events, accepted = found
+        stage = review.card_stage(folder)
+        print(f"ARRIVED: {len(notes)} open note(s), {len(events)} new approval/Ship/reopen/confirm event(s)"
+              + (f", accepted by the reviewer: {', '.join(f'#{n}' for n in accepted)}" if accepted else ""))
+        for note in notes:
+            print()
+            print("\n".join(review.note_text(note, args.mob, stage)))
+        if events:
+            print()
+        for event in events:
+            print(review.event_text(event))
+        _print_state(folder)
+        return 0
+    data = review.load_notes(folder)
+    notes = review.open_notes(data)
+    stage = review.card_stage(folder)
+    print(f"{args.mob}: {len(notes)} open note(s) in "
+          f"{review.notes_path(folder).relative_to(args.root).as_posix()}")
+    for note in notes:
+        print()
+        print("\n".join(review.note_text(note, args.mob, stage)))
+        if args.render and note.get("camera"):
+            model = _model(args.root, args.mob, note["model"])
+            path = folder / "preview" / preview.WORK / f"note_{note['number']}.png"
+            written = preview.write(path, review.render_note(note, args.mob, model))
+            print(f"    {'wrote' if written else 'unchanged'} {path.relative_to(args.root).as_posix()}")
+    answered = [n for n in data["notes"] if n["status"] != "open"]
+    if answered:
+        print()
+        print("answered:")
+        for note in answered:
+            print(f"  #{note['number']} {note['status']}: {note['text'].splitlines()[0] if note['text'] else ''}")
+            if note.get("reply"):
+                print("\n".join("  " + line for line in review.reply_text(note["reply"])))
+    if data["events"]:
+        print()
+        print("approvals, Ship and reopened stages:")
+        for event in data["events"]:
+            print("  " + review.event_text(event))
+    _print_state(folder)
+    return 0
+
+
+def _print_state(folder) -> None:
+    """Where the mob stands: the approvals, Ship, an open detour, and a choice the reviewer has not answered."""
+    data = review.load_notes(folder)
+    done = review.progress(data["events"])
+    print()
+    print(f"now: approved {', '.join(done['approved']) or 'nothing'}; {'shipped' if done['shipped'] else 'not shipped'}"
+          + (f"; stage '{done['detour']['stage']}' reopened (a detour), waiting for the reviewer's confirm"
+             if done["detour"] else ""))
+    pending = [n["number"] for n in data["notes"] if n["status"] in ("open", "resolved")]
+    if done["shipped"] and not done["detour"] and not pending:
+        print("shipped, and every note is accepted: if you changed anything since Ship, commit and push the update "
+              "now (workflow step 4); no second Ship is needed")
+    choice = review.load_choice(folder)
+    if choice:
+        print(f"open choice ({choice['at']}), not answered yet: {choice['question']}  "
+              f"A: {choice['options'][0]['file']}  B: {choice['options'][1]['file']}")

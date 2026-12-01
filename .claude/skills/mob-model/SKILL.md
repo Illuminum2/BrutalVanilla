@@ -1,0 +1,134 @@
+---
+name: mob-model
+description: The model stage of a mob in this repository - plan a part list and proportion sheet from vanilla mobs, build the model in mobs/<id>/build.py with the builder library, measure it, and refine it with the contributor on the review page. Use when a mob's card says stage = "model", or when changing a mob's geometry.
+---
+
+# Mob model
+
+Build the model as code in `mobs/<id>/build.py` with the library in
+[building](../../../docs/building.md); never write the `.bbmodel` JSON
+yourself. Agents judge proportions and sides badly from pictures and well
+from numbers, so this stage plans in numbers, checks in numbers, and uses
+images only for what numbers cannot say. The loop with the contributor is
+in [the workflow](../../../docs/workflow.md#3-show-it-ask-change-answer);
+the image budget in [AGENTS.md](../../../AGENTS.md#looking-at-images).
+
+## 1. Part list and proportion sheet, before any box
+
+Write both at the top of `build.py` as a comment or constants:
+
+- **The part list:** every group with its boxes and sizes in texels, from
+  the moving parts in `behaviour.md` and the rig's required names. Legs are
+  one box each, as vanilla's; bulk is a second stacked body box, not many
+  small ones.
+- **The proportion sheet:** head, body and leg as ratios of the body
+  length, taken from the nearest vanilla mob and adjusted for the animal.
+  Vanilla references: cow 10 boxes, head 8×8×6 on a 12×18×10 body, legs
+  4×12×4; pig head 8×8×8, body 10×16×8, legs 4×6×4; fox 10 boxes, head
+  8×6×6, body 6×11×6, legs 2×6×2; polar bear 10 boxes, head 7×7×7 with a
+  5×3×3 mouth, two body boxes, legs 4×10×8 and 4×10×6. Vanilla heads are
+  large against the body; keep that.
+- **The size:** the card's size in blocks times 16 gives the overall
+  texels to aim for.
+
+Aim for about 6 to 12 boxes for a common mob, fewer for a small critter.
+
+## 2. Signature features and the face
+
+Name the two or three features that make the animal read at a distance
+(a bear: muzzle, round ears, shoulder hump, heavy forelegs) and spend boxes
+there and nowhere else. Draw the face as an ASCII grid of the front of the
+head, one character per texel, before modelling it: where the eyes sit,
+how far apart, the snout's width. State those positions in texels in the
+script.
+
+## 3. Blockout, then details
+
+Build the main boxes first: body, head, legs, tail, placed relative to one
+another with `attach` and `mirror`, pivots at the real joints. Then:
+
+```sh
+python tools/assets.py build <id>
+python tools/assets.py preview <id>
+python tools/assets.py check <id>
+python tools/assets.py measure <id>
+```
+
+Compare `measure`'s overall size, head/body ratios and leg lengths with the
+sheet; fix the numbers, not the look. Faces of two cubes in one plane
+looking the same way (a leg flush with the body's side and sunk into it)
+flicker in the game unless painted alike; the texture stage handles it.
+Once the pivots are set, run
+`python tools/assets.py joints <id> --sweep`: a part that floats, or a
+gap or large exposed area at small angles, means a pivot or overlap to
+fix before anything is animated ([checking](../../../docs/checking.md)).
+`preview <id> --distance` is the cheapest image: open it to see whether
+the silhouette and head read at 16 and 32 blocks. The review page, running
+since the concept stage, switches to the model by itself. Look at the
+turnaround once for the silhouette and against the vanilla neighbour.
+
+Then add details where they earn their place: flat planes for thin parts
+(ears, antlers as angled planes, an overhanging fur tuft, fins), each in a
+small part of its own whose pivot is the edge it hangs from
+([flat parts](../../../docs/building.md#flat-parts-at-an-angle)). Rotate a
+part at rest only where the anatomy rests at an angle.
+
+## 4. Variants
+
+Make each agreed variant a parameter of `build()` with the main model as
+default, and write it as `<id>_<variant>.bbmodel`
+([variants](../../../docs/building.md#variants)). Measure each with
+`--model`.
+
+## 5. Notes from the contributor
+
+Hand the stage over on the page: `python tools/assets.py notes <id>
+--ask "..."` in the contributor's language (what is ready, what to look
+at, your questions). Then run `notes <id> --wait` right away and keep
+doing so: act on each note the moment it arrives, resolve it, and wait
+again, until the approval comes; then go straight on to the next stage.
+A wait that prints `NOTHING YET` is simply run again; end your turn to
+ask in the conversation only when the contributor has not answered for
+about half an hour or a question cannot be put on the page.
+
+Offer two options side by side (`notes <id> --options A B --ask "..."`,
+[review](../../../docs/review.md#two-options)) only when there are two
+genuinely different routes and the choice is a matter of taste for the
+contributor (a silhouette decision); not for small things, at most about once per stage.
+
+For each round of notes:
+
+1. Read every note (`notes <id>`), and write a critique list: one line per
+   item, what will change and to which number.
+2. Change the script, build, check, measure.
+3. Confirm each item on the list by measurement that it changed as
+   intended, then answer each note with the numbers
+   (`--resolve <n> --reply "ear 3x3 -> 2x3; ear gap 2 -> 4 texels"`).
+
+Read notes such as "chunky", "cuter" or "more fluffy" with the
+[vocabulary](../../../docs/vocabulary.md). A note on an earlier stage's tab, or a reopened stage, is handled at
+that stage and the later ones rebuilt, without approving everything again
+([back to an earlier stage](../../../docs/workflow.md#back-to-an-earlier-stage)).
+
+A vision model's "looks good" is not a check on proportions or placement;
+quote `measure`. Placement notes often take several rounds; after about
+three rounds on the same point without converging, stop and ask the
+contributor plainly, with the numbers you tried and two or three options.
+
+## Blockbench
+
+Blockbench is optional, for looking and for edits by hand. If the model is
+edited by hand there, it no longer matches `build.py`: set
+`source = "blockbench"` in the card and keep the `.bbmodel` as the source.
+If you use the Blockbench MCP, its advice aims at a much more detailed
+style; the style guide wins.
+
+## Done when
+
+- `build.py` starts with the part list and proportion sheet, and the face
+  grid; the model matches them within a texel, per `measure`;
+- the rig's parts are present under its names, pivots at the joints, and
+  every part `behaviour.md` says moves is its own group;
+- variants build, `check` is clean and the turnaround is fresh;
+- every note is answered with numbers and the contributor signed off the
+  stage; the stage is pushed and `stage = "texture"` is set.

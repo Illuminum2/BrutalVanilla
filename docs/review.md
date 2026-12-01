@@ -1,0 +1,272 @@
+# Review
+
+Two kinds of review shape a mob. While it is made, the contributor looks
+at it on the local review page and leaves notes for the agent, stage by
+stage ([workflow](workflow.md#3-show-it-ask-change-answer)). In the pull
+request, the project owner approves the look; a maintainer may check the
+rest first. This page describes the review page and what each stage is
+judged on.
+
+## The review page
+
+**Reviewer.** The agent runs `python tools/assets.py review <id>` as soon as
+the mob is claimed and gives you the address it prints
+(`http://127.0.0.1:...`; only this computer can open it). The header shows
+the stages as tabs, **Concept | Model | Texture | Animation**, and an
+EN/DE switch. The card's current stage has a dot; stages not reached yet
+are greyed out. Each tab shows its own view of the current model, so you
+can always go back and look:
+
+- **Concept** is one screen: the name, real animal, habitat, size and
+  tier; the summary lines of `behaviour.md`; the animations and variants
+  from the card; the reference images as thumbnails (click one to
+  enlarge it). `behaviour.md` and `idea.md` in full are under
+  **Details**.
+- **Model** shows the geometry in flat grey at rest, each box with a thin
+  darker outline so boxes of the same grey still read.
+- **Texture** shows the textured model; **Texture sheet** opens the
+  texture beside it, enlarged with whole pixels, with the faces'
+  rectangles (**UV layout**) over it.
+- **Animation** shows the textured model with the row that picks an
+  animation to play or scrub.
+
+The model fills the window beside the notes; the page reloads it whenever
+the agent rebuilds it and keeps your camera. Drag to turn, scroll to
+zoom, and use the buttons on the viewer for the named views, **Texel
+grid** and **Flat grey**. The gizmo in the corner names the mob's front,
+its own left and up, and the ground plate has a block grid (16 texels;
+texels too when close) and an arrow where the mob faces. **Model**
+switches between `<id>.bbmodel` and its variants; **Beside it** shows a
+second one at the same camera; a reference thumbnail opens beside the
+model and splits the viewer in two. Pins mark the points of open notes.
+
+The browser draws the model itself (WebGL), sharp at any size, from what
+the server computes: each cube's faces and its place, and per frame of an
+animation (60 a second) where every cube is, with the same sampler as
+`preview`. Its camera is `preview --camera`'s: the same yaw, pitch, zoom
+and framing for the same size, so the view kept with a note is the one
+the agent renders. A click is looked up by the server's renderer, which
+also draws the before and after pictures. Where two boxes have faces in
+one plane that overlap, the game shows them flickering where they are painted differently;
+`check` reports that, and the page draws them steadily, the box earlier in the model in
+front, as the server's renderer does. Without WebGL the page shows the
+server's image at full size instead.
+
+Notes are how you ask for changes:
+
+- Click a point of the model or of an enlarged reference image, or
+  **Note** on a concept block, type what should change and save.
+  **General note** has no point. The box stays open, with your text,
+  while you turn, zoom, switch views or tabs and while the model is
+  rebuilt; clicking the model again moves the note to that point. It
+  closes only with **Save note** or **Cancel**. Click a note to see what
+  it was written on again.
+- A note belongs to the stage of the tab it was written on: a note on
+  the **Model** tab while the mob is in the texture stage asks for a
+  model change. That is the light way back to an earlier stage.
+- An answered note shows the agent's answer and, for a point of the
+  model, your view **before** and **after** the change. **Accept** it, or
+  **Reopen** it if the change is not right. Accepted notes leave the
+  list; **Accepted (n)** opens them in a window, where each can be
+  reopened. Only the agent answers a note.
+
+At the top of the sidebar a card says what the agent does: **The agent
+is working** (on which notes, or going on after your approval) or **The
+agent is waiting for you**, and whether it asks you to choose. The
+agent's messages are under it.
+
+The bar at the bottom has **Approve <stage>** for the card's stage, or
+**Ship** in the last stage (animation), which says you are happy with
+the whole mob. With notes still open it asks first. After the approval
+the bar waits for the agent and the page goes to the next stage's tab by
+itself.
+
+**Reopen <stage>** on the tab of a finished stage (after Ship also **Back
+to animation**) takes that stage back into work, with an optional note
+on what should change. It is a detour, not a reset: your approvals and
+Ship stand. The agent changes that stage and rebuilds what comes after,
+and the page shows the result with the later stages applied. When it
+looks right, one button, **Looks good, back to <stage>** (or **back to
+shipped**), returns the mob to where it was. If the page is no longer
+running (the agent stops it after Ship), ask the agent to continue the
+mob: it starts the page again and you reopen there, or just tell it what
+to change.
+
+### Two options
+
+Now and then the agent offers two options side by side, when there are
+two genuinely different routes and the choice is yours to make (a
+silhouette, two texture treatments). The page then shows both, **A** and
+**B**, at the same camera on any of the stage tabs (an animation plays in
+both), with the agent's question and **Take A**, **Take B** and
+**Neither**. A note to go with the answer is optional. The answer reaches
+the agent like a note, and the choice view closes.
+
+Reference images live in `mobs/<id>/refs/` with their source, licence
+and a short note in `refs/sources.json` (`{"side.png": {"source": "...",
+"licence": "...", "note": "..."}}`). These files are never committed.
+
+### German
+
+The page's own texts are in English and German. The mob's texts are
+English (everything committed is English); for a German-speaking
+reviewer the agent writes `mobs/<id>/review/de.json` (never committed),
+mapping the exact English text the page shows to German:
+
+```json
+{"Ambles, head low, stopping to sniff.": "Trottet mit gesenktem Kopf, bleibt zum Schnuppern stehen."}
+```
+
+Keys are a card value (name, real animal, habitat, an `[animations]` or
+`[variants]` line), a summary bullet without its `- `, a heading without
+its `#`, a paragraph or list item of the full texts, an answer to a note,
+or a choice's question or label. Without an entry the English shows.
+
+Notes may be written in any language, whatever language the page shows.
+For each note that is not in English the agent stores an English text
+before it commits, with `python tools/assets.py notes <id> --english <n>
+--text "..."`; the note keeps your words as `original` and the page keeps
+showing them.
+
+**Agent.** `python tools/assets.py notes <id>` prints the open notes with
+what they are on (part, cube, face and texel; a reference image and its
+pixel; a card table or a heading; a choice and its answer), the stage
+they belong to (and, for a note on an earlier stage's tab, that this
+stage's work is to be redone), the camera and the `preview --camera ...`
+command that renders the reviewer's exact view; then the answered notes,
+the approvals, Ship and reopened stages, and where the mob stands now.
+`--render` writes the open notes' views to `preview/work/note_<n>.png`
+with the clicked point marked. After a change, build the model and
+answer with numbers: `notes <id> --resolve <n> --reply "snout 4 -> 3
+texels long"`.
+
+For a note on a point, `--resolve` renders the note's view again from the
+current model and compares it with the view the reviewer saw. It records
+how many pixels changed in the whole view and in the 64 x 64 pixel square
+centred on the clicked point, and refuses when nothing in that square
+changed. A note answered without a visible change at its point (a walk
+speed, a remark about something elsewhere) takes `--force`; the answer is
+then marked as not verified. A change is not proof the note is answered
+well: a change elsewhere that moves the framing changes the square too.
+The reviewer judges the before and after. Other notes resolve with the
+answer alone.
+
+Only the reviewer deletes, reopens or accepts notes. `notes <id> --wait`
+returns at once while a note is open (new, reopened or not answered
+yet), and otherwise within a second of a new note, an approval, Ship, a
+reopened stage or its confirm. It prints `ARRIVED:` with every open note,
+what happened since the last wait, and where the mob stands. After two
+minutes (`--timeout <minutes>`) it prints `NOTHING YET` and exits with
+code 3: run the same command again. While it waits, the page says **The
+agent is waiting for you**; otherwise **The agent is working**, with what
+the last wait handed over (`--wait` touches `review/waiting` while it
+runs and writes `review/handling.json`, both never committed).
+
+A reopened stage ("reopened: stage 'texture' with note #7, a detour from
+stage 'animated', shipped") keeps the card's `stage` and the approvals:
+change that stage, rebuild the later ones, answer the notes and wait for
+the reviewer's confirm ("confirmed: ... back to stage 'animated',
+shipped"); [the workflow](workflow.md#back-to-an-earlier-stage) has the
+steps. `ship` refuses while a detour is open.
+
+`notes <id> --ask "..."` puts a message from the agent at the top of the
+page's sidebar, under **From the agent**, newest first with its time, for
+the stage the card is in: the hand-over of a stage ("the model is ready;
+look at the hump; three questions ...") and any question for the
+reviewer. Write it in the contributor's language; the messages are kept
+in `review/messages.json`, which is never committed. The reviewer answers
+with a note or the approval.
+
+`notes <id> --options A B [--labels "..." "..."] --ask "..."` offers two
+options: two `.bbmodel` files inside the mob's folder, given from the
+repository root or the mob's folder, usually built into the git-ignored
+`mobs/<id>/options/`. The question and labels are English (German in
+`de.json`). One choice is open at a time, kept in `review/choice.json`
+(never committed) until the reviewer answers; the answer is a note in
+`notes.json` with the question, both options and which was taken, which
+you carry out and resolve. Offer two options only when the routes really
+differ and the choice is a matter of taste (a silhouette decision, two
+texture treatments), not for small things, and at most about once per
+stage.
+
+`python tools/assets.py review <id> --stop` stops the mob's running page
+(it asks the server through 127.0.0.1, so it works the same on every
+system; the port is in `review/server.json`, never committed).
+`python tools/assets.py measure <id> [--animation <name>]` prints sizes,
+ratios, rotations, foot heights and (for the walk) foot contacts to quote
+instead of judging them from images; `--pose <name>` prints a pose's numbers.
+
+The notes, answers, approvals and evidence numbers live in
+`mobs/<id>/review/notes.json` and are committed with the mob. The before
+and after pictures are in `mobs/<id>/review/shots/` and are not
+committed; a note whose before picture is missing (written on another
+computer) can only be answered with `--force`.
+
+## In the pull request
+
+The pull request touches one mob's folder (plus a new ramp in
+`style/palettes/`, and the backlog file the claim moved), and:
+
+- `python tools/assets.py check <id>` is clean (the pull request's checks
+  run it too);
+- the preview images in `mobs/<id>/preview/` were made by
+  `python tools/assets.py preview <id>` from the committed model;
+- the [style checklist](../style/style-guide.md#checklist) holds;
+- anything not the author's own work has its origin recorded
+  ([CONTRIBUTING](../CONTRIBUTING.md#recording-origin)).
+
+The draft pull request gets a push after every stage, so the owner may
+look early and comment. The reviewer looks at the preview images first,
+and may open the `.bbmodel` in Blockbench or run the review page on the
+branch for a closer look.
+
+## What each stage is judged on
+
+**Concept**
+
+- **Behaviour:** `behaviour.md` says what the mob does in plain words, and
+  every animation in the card follows from it; the set matches the tier.
+- **Gait:** the walk's gait is the real animal's, with its speeds.
+
+**Model**
+
+- **Silhouette:** the animal is recognisable from far away, from the side
+  and from the front.
+- **Proportions and size:** right next to the vanilla neighbours on the
+  card, and matching the card's size.
+- **Detail:** as few boxes as the mob needs, no more detailed than its
+  neighbours; whole texels; rotations only where the anatomy rests at an
+  angle.
+- **Rig:** every part the [rig](../rigs/README.md) requires, under its
+  names; pivots at the real joints, so the parts will turn naturally.
+
+**Texture**
+
+- **Palette:** every colour from the ramps on the card; a new ramp follows
+  the [palette rule](../style/style-guide.md#textures).
+- **Shading:** like vanilla: low noise, soft contrast, light from the top
+  left, no outlines, no pure black.
+- **From far away:** the markings and the face still read at a distance.
+- **Blink:** `<id>_blink` differs only in the eye texels, where the mob
+  blinks.
+
+**Animated**
+
+- **Motion:** against footage of the real animal, following the
+  [believable motion](../style/style-guide.md#animation) rules: linked
+  parts, passive parts late and smaller, nothing popping out of a surface.
+- **Loops:** loops run without a jump at the seam.
+- **The walk:** leg swing and stride fit the mob's speed; no sliding feet.
+
+## Approval
+
+Only the owner's approval of the pull request counts; an approval or
+Ship on the review page does not. When the owner approves, the stages they
+approved get their date under `[approved]` in `mob.toml` (set by the
+owner, or by the agent on the owner's word in the pull request), for
+example `model = 2026-12-01`, and the pull request is merged. Changes the
+owner asks for are made on the same branch.
+
+Changing an approved stage later (a new model under an approved texture,
+say) needs a new review of that stage and every stage after it; the old
+dates are removed in the same pull request.

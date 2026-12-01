@@ -1,0 +1,490 @@
+{
+  "events": [
+    {
+      "at": "2026-12-01T21:04:39Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "stage": "concept"
+    },
+    {
+      "at": "2026-12-01T22:00:07Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "stage": "model"
+    },
+    {
+      "at": "2026-12-01T22:06:22Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "stage": "texture"
+    },
+    {
+      "at": "2026-12-01T22:25:36Z",
+      "kind": "ship",
+      "open_notes": [
+        16,
+        17
+      ],
+      "stage": "animated"
+    }
+  ],
+  "mob": "bear",
+  "next": 18,
+  "notes": [
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 480,
+        "part": null,
+        "pitch": 14.0,
+        "time": 0.0,
+        "width": 640,
+        "yaw": 17.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-01T21:27:34Z",
+      "model": "bear.bbmodel",
+      "number": 1,
+      "point": null,
+      "reply": {
+        "at": "2026-12-01T21:53:42Z",
+        "text": "Added a slight straight flank fringe: one flat plane per side, 2 texels tall and 10 long, hanging straight down from the belly's side edge between the front and hind legs (z -5..5, y 7..9). Cubes 13 -> 15. If it reads too much, I can shorten it to 1 texel or remove it again."
+      },
+      "stage": "model",
+      "status": "accepted",
+      "text": "Maybe some slight straight tufts on the sides? Idk, probably not for this type though."
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": true,
+        "height": 1004,
+        "part": null,
+        "pitch": 14.0,
+        "time": 0.0,
+        "width": 1599,
+        "yaw": 35.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-01T21:53:50Z",
+      "model": "bear.bbmodel",
+      "number": 2,
+      "point": null,
+      "reply": {
+        "at": "2026-12-01T21:54:03Z",
+        "text": "Agreed. I'll keep the shape as a plane (ruff 8x3, flank fringes 10x2) and give all three a ragged lower edge in the texture stage: clumps of transparent texels 1-2 deep along the bottom row(s), not a straight line, so none reads as a perfect rectangle. No geometry change now."
+      },
+      "stage": "model",
+      "status": "accepted",
+      "text": "The tufty bit at the front is also just too uniform. Why is it a perfect rectangle? Fine if you fix it in texture with some transparent bits"
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": true,
+        "height": 1004,
+        "part": null,
+        "pitch": 0.0,
+        "time": 0.0,
+        "width": 1599,
+        "yaw": 90.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-01T21:56:09Z",
+      "lang": "de",
+      "model": "bear.bbmodel",
+      "number": 3,
+      "original": "Can you remove one layer of the model above the head? It's just a bit much. Only affecting the main body. Don't shorten the ears or tail (move the tail down one block.",
+      "point": null,
+      "reply": {
+        "at": "2026-12-01T21:56:29Z",
+        "text": "Took one layer off the body only: chest 13 -> 12 high (top 22 -> 21), rump 11 -> 10 (top 20 -> 19), hump moved down with it (top 24 -> 23). Head, ears (top still 19) and tail size unchanged; tail moved down 1 (y 16..19 -> 15..18). Overall height 24 -> 23 texels (1.44 blocks)."
+      },
+      "stage": "model",
+      "status": "accepted",
+      "text": "Can you remove one layer of the model above the head? It's just a bit much. Only affecting the main body. Don't shorten the ears or tail (move the tail down one block)."
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": true,
+        "height": 1004,
+        "part": null,
+        "pitch": 3.0,
+        "time": 0.0,
+        "width": 1599,
+        "yaw": 7.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-01T21:58:09Z",
+      "lang": "de",
+      "model": "bear.bbmodel",
+      "number": 4,
+      "original": "Shrink the top part of the bear by one block on either side from the front. Just the top chunk. Effectively remove two columns from the middle (from the front) and move the two sides together.",
+      "point": null,
+      "reply": {
+        "at": "2026-12-01T21:58:20Z",
+        "text": "Hump (the top chunk on the shoulders) 10 -> 8 texels wide, one off each side: x -5..5 -> -4..4. Height 2 and length 8 unchanged; chest and rump unchanged."
+      },
+      "stage": "model",
+      "status": "accepted",
+      "text": "Shrink the top part of the bear by one block on either side from the front. Just the top chunk. Effectively remove two columns from the middle (from the front) and move the two sides together."
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": true,
+        "height": 1004,
+        "part": null,
+        "pitch": 47.0,
+        "time": 0.0,
+        "width": 1599,
+        "yaw": 311.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-01T21:59:19Z",
+      "lang": "de",
+      "model": "bear.bbmodel",
+      "number": 5,
+      "original": "Kinda, but do the exact same step to the two layers part of the same chunk that you just edited. Leave the top layer like they are now.",
+      "point": null,
+      "reply": {
+        "at": "2026-12-01T21:59:53Z",
+        "text": "I read 'the two layers' as the part of the chest that stands above the rump (y 19..21). Those two layers are now their own box, 'shoulders', narrowed the same way: 14 -> 12 wide (x -7..7 -> -6..6), 13 long. The chest below is 14 x 10 x 13 (y 9..19), level with the rump top. The top layer (hump) stays 8 wide. So from the front it now steps 14 -> 12 -> 8. If you meant the hump's own two layers, reopen and say so."
+      },
+      "stage": "model",
+      "status": "accepted",
+      "text": "Kinda, but do the exact same step to the two-layer part of the same chunk that you just edited. Leave the top layer as it is now."
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": true,
+        "height": 1004,
+        "part": null,
+        "pitch": 0.0,
+        "time": 0.0,
+        "width": 1599,
+        "yaw": 21.0,
+        "zoom": 0.66
+      },
+      "created": "2026-12-01T22:01:47Z",
+      "lang": "de",
+      "model": "bear.bbmodel",
+      "number": 6,
+      "original": "The left and right tufts are symmetrical. Looks weird. The front tuft is too consistent as well and has a uniform color",
+      "point": null,
+      "reply": {
+        "at": "2026-12-01T22:02:25Z",
+        "text": "Each plane now has its own notch pattern: right fringe notched at 4 columns of its lowest row and 2 two-deep, left fringe at 4 different columns and 2 different two-deep, so the sides no longer mirror. The ruff's notches are off-centre now too (4 in the lowest row, 2 two-deep, not symmetric). Colour: the planes have vertical streaks (shade 1 to 4 of bear_fur by column, not one flat shade 2), lighter tips on the lowest row and a darker top row in the body's shadow."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "The left and right tufts are symmetrical. Looks weird. The front tuft is too consistent as well and has a uniform colour."
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": true,
+        "height": 1004,
+        "part": null,
+        "pitch": 34.0,
+        "time": 0.0,
+        "width": 1599,
+        "yaw": 266.0,
+        "zoom": 0.66
+      },
+      "created": "2026-12-01T22:03:40Z",
+      "lang": "de",
+      "model": "bear.bbmodel",
+      "number": 7,
+      "original": "Actually why is the entire left/right side texture symmetrical? Looks odd for fur. The brighter patch on the bottom of the side close to the tufts is now also not continuous, as you gave the lower tufts a different color. Change that sliightly.",
+      "point": null,
+      "reply": {
+        "at": "2026-12-01T22:04:05Z",
+        "text": "The fur clumps are no longer mirrored: both noise patterns are now sampled at the real x, so the left and right flanks have different light and dark clumps. The fringes now take the flank's own shade at that place (mostly 2-3 of bear_fur, as the chest's lower rows) and vary only half a shade per column, with tips a half step lighter, so they continue the side instead of standing out. The ruff follows the same rule."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "Actually, why is the entire left/right side texture symmetrical? Looks odd for fur. The brighter patch on the bottom of the side close to the tufts is now also not continuous, as you gave the lower tufts a different colour. Change that slightly."
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": true,
+        "height": 1004,
+        "part": null,
+        "pitch": -4.0,
+        "time": 0.0,
+        "width": 1599,
+        "yaw": 64.0,
+        "zoom": 0.66
+      },
+      "created": "2026-12-01T22:04:32Z",
+      "lang": "de",
+      "model": "bear.bbmodel",
+      "number": 8,
+      "original": "Legs might be a bit too uniformly dark. I mean nothing against the dark color, but it seems to have a weird blockiness to it, I'd prefer if it also got a tiny bit lighter at the very top of the legs.",
+      "point": null,
+      "reply": {
+        "at": "2026-12-01T22:05:00Z",
+        "text": "Legs now darken gradually from the top down instead of one flat step: the visible top row went from shade 1 to 2 (the belly's shade), rows 2-5 are shade 1 (was 0 from row 3 down), and shade 0 starts about 4 texels above the ground (paws). The occlusion stripe no longer darkens the legs' top rows, so the leg meets the body without a hard dark band."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "Legs might be a bit too uniformly dark. Nothing against the dark colour, but it has a weird blockiness to it; I'd prefer the very top of the legs a tiny bit lighter."
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": true,
+        "height": 1004,
+        "part": null,
+        "pitch": -4.0,
+        "time": 0.0,
+        "width": 1599,
+        "yaw": 64.0,
+        "zoom": 0.66
+      },
+      "created": "2026-12-01T22:05:47Z",
+      "lang": "de",
+      "model": "bear.bbmodel",
+      "number": 9,
+      "original": "Too little dithering, just give it a tiny bit more (don't overdo it), otherwise it looks like dirty legs.",
+      "point": null,
+      "reply": {
+        "at": "2026-12-01T22:06:10Z",
+        "text": "Added a little dithering on the legs only: a fine noise (1-texel clumps, up to +-0.7 of a shade) that breaks the straight band edges between shades 2/1 and 1/0 into ragged steps, about 1-2 texels deep on each face. The body's coat is unchanged."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "Too little dithering; just give it a tiny bit more (don't overdo it), otherwise it looks like dirty legs."
+    },
+    {
+      "camera": {
+        "animation": "walk",
+        "flat": false,
+        "grid": true,
+        "height": 1004,
+        "part": null,
+        "pitch": 8.0,
+        "time": 0.0,
+        "width": 1599,
+        "yaw": 341.0,
+        "zoom": 0.66
+      },
+      "created": "2026-12-01T22:10:37Z",
+      "lang": "de",
+      "model": "bear.bbmodel",
+      "number": 10,
+      "original": "The walk looks odd, it's just statically bobbing it's body up and down at the end. Note this when you wrap up the design as a limit of physics sim btw.",
+      "point": null,
+      "reply": {
+        "at": "2026-12-01T22:11:26Z",
+        "text": "The body has to stay nearly still in the walk: it carries the legs, so any roll or sway of it slides the planted feet. Its only motion is the 0.2-0.33 texel bob the gait tool computes from the legs. I've put the weight in the parts that carry no leg instead: the head now nods 3 degrees after each front footfall (twice a cycle) and swings 6 degrees side to side once a cycle (with a 2 degree tilt). The tail swings 8 degrees, the ears bounce 8 degrees and the fur planes 6 degrees, each after the head. The feet are unchanged (slide 0.05-0.06 texel, sink 0.01). I'll record the static body as a limit of the current rig and gait tool in the wrap-up."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "The walk looks odd; it is just statically bobbing its body up and down at the end. Note this as a limit of the physics simulation when you wrap up the design."
+    },
+    {
+      "camera": {
+        "animation": "idle",
+        "flat": false,
+        "grid": true,
+        "height": 1004,
+        "part": null,
+        "pitch": 14.0,
+        "time": 6.3167,
+        "width": 1599,
+        "yaw": 4.0,
+        "zoom": 0.66
+      },
+      "created": "2026-12-01T22:11:17Z",
+      "lang": "de",
+      "model": "bear.bbmodel",
+      "number": 11,
+      "original": "It's entire body is breathing in idle, the legs should probably be excluded?",
+      "point": null,
+      "reply": {
+        "at": "2026-12-01T22:13:02Z",
+        "text": "The breathing still scales the body (x 1.000-1.024, y 1.000-1.012 every 2 s), but the four legs and the head now get the inverse scale on the same curve, so they keep their size. Only the torso, hump and fur swell. The feet stay at -0.03 texel through the idle (within the 0.15 aim)."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "Its entire body is breathing in idle; the legs should probably be excluded?"
+    },
+    {
+      "camera": {
+        "animation": "rear",
+        "flat": false,
+        "grid": true,
+        "height": 1004,
+        "part": null,
+        "pitch": 10.0,
+        "time": 3.2,
+        "width": 1599,
+        "yaw": 322.0,
+        "zoom": 0.66
+      },
+      "created": "2026-12-01T22:12:12Z",
+      "lang": "de",
+      "model": "bear.bbmodel",
+      "number": 12,
+      "original": "Rear might be a bit too short, just 1s longer maybe. Possibly some sniffing or sth if this is supposed to a looking around thing. Or head turning up, if it's sniffing sth above, but I don't think that's this animation.",
+      "point": null,
+      "reply": {
+        "at": "2026-12-01T22:13:02Z",
+        "text": "Rear is 1 s longer: 3.2 -> 4.2 s, with the hold on the hind legs 1.3 -> 2.3 s (up at 1.0 s, drops at 3.3, down at 3.75). While up it looks slowly side to side (12 degrees, one look every 2.2 s) and sniffs in two short bursts (2.5 degree nods every 0.25 s, at 1.3-1.9 s and 2.5-3.1 s), with the nose kept level-to-up. I didn't add a separate head-up scenting; that stays for the later sniff animation."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "Rear might be a bit too short, maybe just 1 s longer. Possibly some sniffing if it is meant as a looking-around thing. Or the head turning up, if it is sniffing something above, but I don't think that's this animation."
+    },
+    {
+      "camera": {
+        "animation": "attack",
+        "flat": false,
+        "grid": true,
+        "height": 1004,
+        "part": null,
+        "pitch": 10.0,
+        "time": 1.0,
+        "width": 1599,
+        "yaw": 322.0,
+        "zoom": 0.66
+      },
+      "created": "2026-12-01T22:13:04Z",
+      "lang": "de",
+      "model": "bear.bbmodel",
+      "number": 13,
+      "original": "Attach looks odd, only one leg and head are moving, no charge which is what I expected, might not be this animation though. But at least make it similar to rear where it's a mix of rear +  a bit of a charge, which seems more realistic to me. Not sure though",
+      "point": null,
+      "reply": {
+        "at": "2026-12-01T22:14:10Z",
+        "text": "Attack is now a lunge with a half-rear, 1.0 -> 1.4 s. It gathers (head down, ears back, 0.2 s), rises 28 degrees onto the hind legs with both forepaws up (right paw 10 texels off the ground and swung out, left 7) by 0.5 s, then comes down hard and 3 texels forward onto the forepaws at 0.68 s, the right paw swatting across and the head turning into it. It holds to 0.85 s, then steps back to the stance by 1.25 s. Hind feet stay on the ground throughout (they dip up to 0.29 texel at the slam). The whole-mob charge itself is movement the game does; this is the strike at its end. Small leftover: the upper edge of the right foreleg grazes the ruff's corner by 1.3 texels for about 0.1 s around 0.5 s."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "Attack looks odd: only one leg and the head move, no charge, which is what I expected (maybe that is not this animation). But at least make it like rear, a mix of a rear and a bit of a charge, which seems more realistic to me. Not sure though."
+    },
+    {
+      "camera": {
+        "animation": "walk",
+        "flat": false,
+        "grid": true,
+        "height": 1004,
+        "part": null,
+        "pitch": -2.0,
+        "time": 0.1667,
+        "width": 1599,
+        "yaw": 349.0,
+        "zoom": 0.66
+      },
+      "created": "2026-12-01T22:14:35Z",
+      "lang": "de",
+      "model": "bear.bbmodel",
+      "number": 14,
+      "original": "The tufts look odd as they are moving disjointly from the body. They can sway inwards/outwards a bit, but not left/right. The main body could move in a more wavy pattern, less just up down, a bit of tilting as well in there probably.",
+      "point": null,
+      "reply": {
+        "at": "2026-12-01T22:15:36Z",
+        "text": "Fur: the side fringes now only swing in and out (about their top edge, 6 degrees, after the body), and the ruff only forward and back (5 degrees). No more sliding along their own surface, in the walk and in the idle. Body: added a roll of 1 degree each way once per cycle on top of the bob, so it rocks from side to side as it steps. That is as far as the feet allow: with it, feet sink up to 0.12 texel (was 0.01; aim 0.15) and slide is unchanged at 0.05-0.06. At 1.5 degrees the sink went to 0.18. A pitch tilt would slide the feet, so I left that out."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "The tufts look odd as they move disjointly from the body. They can sway inwards/outwards a bit, but not left/right. The main body could move in a more wavy pattern, less just up and down, with a bit of tilting in there probably."
+    },
+    {
+      "camera": {
+        "animation": "attack",
+        "flat": false,
+        "grid": true,
+        "height": 1004,
+        "part": null,
+        "pitch": 21.0,
+        "time": 1.4,
+        "width": 1599,
+        "yaw": 318.0,
+        "zoom": 0.66
+      },
+      "created": "2026-12-01T22:16:04Z",
+      "lang": "de",
+      "model": "bear.bbmodel",
+      "number": 15,
+      "original": "Is attach supposed to be more static and not moving? If yes, then this is good. I could raise itself just a biiit higher though.",
+      "point": null,
+      "reply": {
+        "at": "2026-12-01T22:17:59Z",
+        "text": "Yes: the game moves the bear for a charge, and the animation is the strike at the end of it. It now rises higher: the half-rear goes 28 -> 35 degrees (top 31 texels, right paw 13 texels off the ground, left 9.7). I also fixed the hind feet sinking while the body tilts, which the higher rise made worse, by passing through in-between poses: in rear the worst dip went 0.92 -> 0.17 texel, and in attack it is 0.31 for 0.1 s during the slam."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "Is attack supposed to be more static and not moving? If yes, this is good. It could raise itself just a bit higher though."
+    },
+    {
+      "camera": {
+        "animation": "walk",
+        "flat": false,
+        "grid": true,
+        "height": 1004,
+        "part": null,
+        "pitch": -1.0,
+        "time": 0.1,
+        "width": 1599,
+        "yaw": 35.0,
+        "zoom": 0.66
+      },
+      "created": "2026-12-01T22:17:22Z",
+      "lang": "de",
+      "model": "bear.bbmodel",
+      "number": 16,
+      "original": "The bears main body can actually sway forwards backwards too, just a bit.",
+      "point": null,
+      "reply": {
+        "at": "2026-12-01T22:25:38Z",
+        "text": "I tried it, and a forward-backward sway makes the planted feet slide, because the body carries the legs: 0.5 degrees each way gave a slide of 0.6-0.8 texel per step, 0.7 degrees gave 0.9 (aim 0.3; now 0.05). So I left it out; the walk keeps the 1 degree side roll, which doesn't slide the feet. Your options: (a) leave it as is; (b) accept 0.5 degrees of sway with the feet visibly skating about half a texel; (c) treat it as the same rig limit as note 10 and solve it later in the tools. I'd pick (a) or (c). Reopen with your choice if you want (b)."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "The bear's main body can actually sway forwards and backwards too, just a bit."
+    },
+    {
+      "camera": {
+        "animation": "walk",
+        "flat": false,
+        "grid": true,
+        "height": 1004,
+        "part": null,
+        "pitch": -1.0,
+        "time": 0.1,
+        "width": 1599,
+        "yaw": 35.0,
+        "zoom": 0.66
+      },
+      "created": "2026-12-01T22:22:39Z",
+      "lang": "de",
+      "model": "bear.bbmodel",
+      "number": 17,
+      "original": "Can you possibly go back to the texture and just give everything a bit more? It's feeling a bit flat otherwise. No huge patterns, just slight color shifts that are consistent with the palette, some single dots/tiny patterns to break up larger bleak areas.",
+      "point": null,
+      "reply": {
+        "at": "2026-12-01T22:25:38Z",
+        "text": "Texture livened up without big patterns: a broad, slight shift across the coat (up to +-0.45 of a shade, in clumps about 6 texels across, different on each side) and scattered single hairs, one shade lighter (5% of texels) or darker (4%). All within bear_fur, so check stays clean. The muzzle, eyes and nose are unchanged."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "Can you go back to the texture and give everything a bit more? It feels a bit flat otherwise. No huge patterns, just slight colour shifts consistent with the palette, and some single dots or tiny patterns to break up larger bleak areas."
+    }
+  ]
+}

@@ -1,0 +1,298 @@
+# Animating
+
+Animations are written by `build.py`, never typed as keyframe tables. Three
+tools, each checked against what the game plays:
+
+- **the walk** from the legs' own geometry (`aoa_assets.gait`),
+- **poses** on a timeline for one-shots and gestures (`aoa_assets.animate`),
+- **formulas** of time for breathing, sways and twitches (`aoa_assets.animate`).
+
+The game plays only linear and catmull-rom keys. The tools sample what you
+describe into such keys, check them with the renderer's own sampler (the
+game's), and report how far the result is from what you asked for. You
+change the description; you never hand-edit the generated keys.
+
+## The walk
+
+A leg is one box turning about its hip pivot. While a foot is down, the
+edge it stands on must stay where it landed while the body moves forward;
+that fixes the hip angle at every moment. A box leg rolls over its sole
+(heel when reaching forward, toe when reaching back), so its hip must be at
+`h(theta) = L cos(theta) + c |sin(theta)|` (L: pivot height above the sole,
+c: pivot to the edge it stands on). `gait.walk` keeps the hip there by
+moving each leg's pivot a fraction of a texel (position y); the part
+common to all legs goes to the body as a bob. Geometry, not physics: a leg
+of two parts (a knee) is not covered; keep one box per leg as vanilla does.
+
+**The swing angle is the input.** The game plays a keyframed walk by
+distance walked, not by time, so the feet stay planted for any stride:
+the stride is a matter of look, and the look is the legs' swing. You give
+the swing in degrees each way; the tool derives the stride from it, the
+legs' geometry and the duty factor.
+
+| Mob | Swing each way |
+|---|---|
+| Heavy, thick-legged (bear, cow) | about 14 to 20 degrees |
+| Light, long-legged (deer, fox) | up to about 30 degrees |
+
+Starting points from one test mob (a bear: ±30 degrees read as scissoring
+wedges, ±16 to 21 calm and vanilla-like); correct them by experience. Lift:
+1 texel by default.
+
+```python
+from aoa_assets import gait
+
+walk = mob.animation("walk", 1.0, "loop")
+result = gait.walk(mob, walk, gait.WALK, swing=18)
+gait.follow(walk, "head", "body", lag=0.06, scale=(-4, 0, 0), source_channel="position", source_axis="y")
+print("\n".join(result.lines()))        # while working; leave it out of the final script
+```
+
+| Call | Does |
+|---|---|
+| `gait.walk(model, animation, gait=WALK, swing=None, stride=None, legs=None, lift=1, bob="body", tolerance=0.05, body=None)` | Keys rotation x and position y of every leg (and position y of `bob`), linear, looping. Give exactly one of `swing` (degrees each way at touchdown and lift-off, on the longest leg; shorter legs swing more) and `stride` (blocks per cycle). With `body` (below) it keys all three axes of the legs and of `bob` |
+| `gait.body_motion(roll=0, pitch=0, yaw=0, heave=0, surge=0, sway=0)` | The body's motion in the walk, on top of the bob (below) |
+| `gait.WALK`, `TROT`, `PACE`, `BIPED_WALK` | Gait tables `{role: (touchdown, duty)}`; give your own for other legs (six legs, a limp) |
+| `legs={role: part}` | Which part plays which role; by default from the names: `front_leg_left` is `fore_left`, `hind_leg_right` is `hind_right`, `leg_left` is `left` |
+| `gait.follow(animation, part, source, lag, scale, ...)` | A passive part repeats another's motion later and smaller (head, tail, ears) |
+| `gait.contacts(model, name, {part: (touchdown, duty)}, stride)` | The foot check for any walk, a hand-keyed one too |
+| `gait.measured_gait(model, name, parts)` | The gait table read back from a keyed walk |
+
+### The body in the walk
+
+The legs hang from the body, so a tilt keyed on the body afterwards moves
+the feet (on the test bear half a degree of pitch slid them 0.6 to 0.8
+texel). Give the body's motion to `walk` instead, which solves the legs
+under it:
+
+```python
+result = gait.walk(mob, walk, gait.WALK, swing=16,
+                   body=gait.body_motion(roll=2, pitch=1.5, heave=0.4, surge=0.4, sway=0.3))
+```
+
+While a foot is down its sole stays on its spot on the ground, rolling over
+its edges (fore and aft, and sideways); the leg tilts on all three axes so
+its pivot stays where the body carries it, and what a rigid leg cannot
+reach (mostly height) is taken up by moving its pivot in the socket.
+Between steps the leg goes over smoothly. Legs may hang from the body or
+from the root. Each amount is optional and 0 by default (0 gives exactly
+the keys of a walk without `body`); a number is the amplitude each way, in
+degrees (roll, pitch, yaw) or texels (heave, surge, sway), phased from the
+gait's footfalls:
+
+- **roll** and **sway**, once per cycle: the side with more feet down is up
+  (the body vaults over its planted legs and drops towards the swinging
+  ones) and the mass moves towards it;
+- **yaw**, once per cycle: the nose turns towards the side whose fore foot
+  is down (the other shoulder reaches forward);
+- **heave**, **pitch** and **surge**, twice per cycle: just after each fore
+  footfall (0.05 cycle, the leg taking the weight) the body is lowest and
+  the nose lowest, and an eighth of a cycle later the body is furthest back
+  (it brakes on landing and pushes off after). Legs without fore and hind
+  use every footfall.
+
+A negative amount turns its phase over. For your own shape give any
+function of time instead of a number: `roll=wave(2, 1.0, 0.1)`, or any
+`f(t)`; it must repeat over the animation. These are on top of the bob,
+which the legs' geometry already gives.
+
+| Mob | roll | pitch | heave | surge | sway | yaw |
+|---|---|---|---|---|---|---|
+| Heavy (bear, cow) | 2 | 1 to 1.5 | 0.3 to 0.4 | 0.3 to 0.5 | 0.2 to 0.3 | 0 to 1 |
+| Light (deer, fox) | 1 | 0.5 to 1 | 0.2 | 0.2 | 0.1 | 0 to 1 |
+
+The heavy row was tried on one bear (all feet slide under 0.05 texel, sink
+under 0.05); the light row is a guess. Correct them by experience.
+
+With `body`, the result adds per leg its **compensation**: the largest extra
+pitch, yaw and splay (degrees) and the extra travel of its pivot in the
+socket (texels). Warnings appear above 4 degrees of yaw or splay (a box leg
+visibly leans or twists under the body), above 0.75 texel of travel, and
+when the leg leaves its socket downward by more than its inset: give less
+of what the warning names. The body's keys sit on `bob` (default `body`);
+key nothing else on its rotation or position. Head, tail, ears and fur
+follow the body as before: `gait.follow(walk, "tail", "body", lag=0.1,
+scale=(0, 0, 0.5))` repeats the roll late and smaller, and `curve` adds
+their own swings.
+
+**What the body can do in a walk, and what not.** It can roll, pitch, yaw,
+heave, surge and sway, by any curve, as long as the legs can follow: about
+2 degrees of roll and pitch and half a texel of heave and surge on a bear's
+10-texel legs; more makes the legs lean visibly or slide in their sockets
+(the warnings). It cannot bend the legs (one box per leg, no knee), turn
+the walk into a curve (the game turns the whole mob; a walk is straight),
+or change the stride within the cycle. When a contributor asks for more
+than that, say so with those limits, offer the largest amounts without
+warnings plus more motion on head, tail and fur, and record the request.
+
+Choose the gait from the animal: `WALK` (lateral sequence) for most
+four-legged animals walking slowly, bears included; `TROT` for dogs,
+horses and deer at medium speed, never bears; `PACE` for camels and
+giraffes. The legs must hang straight down at rest and stand on y = 0.
+`walk` refuses an animation that already has keys on those parts.
+
+**What the result says.** The first line gives the stride and "the game
+must play N seconds of this animation per block walked"; copy stride and
+length into the card's `[walk]` table ([layout](layout.md#the-mob-card-mobtoml)),
+which the game side needs and `check` compares with the animation. Per
+leg: **slide**, how far the edge a foot stands on moves over the ground
+per stance (aim below 0.3 texel); **sink**, the deepest below the ground
+(aim below 0.15); **hover**; **swing**, the hip angle range; **socket**, how
+far the leg's pivot moves in its parent; **down at** and **duty**, when the
+foot lands and its share of the cycle, as `measure` reads them from the
+keys (a foot is down while it moves backwards under the body). **Warnings** appear when the fore
+and hind leg of one side overlap at the ends of their swing (each at its
+extreme angle, so it may warn where the two extremes never coincide), or
+when a leg leaves its socket downward by more than its inset into the body
+(a gap shows): give a smaller swing, set the legs apart or deeper, or
+`bob=None`.
+
+**In the game** the animation advances `0.05 * k * speedFactor` seconds per
+block walked (`k` is 4 for most mobs), so the model class must set that to
+the result's seconds per block. Above `20 / k` blocks per second the walk
+falls behind the ground; below `20 / (k * scaleFactor)` the game multiplies
+every key by `speed * scaleFactor` (`KeyframeAnimation.applyWalk`), so the
+legs swing less than the ground moves and the feet slide; the body's
+motion shrinks by the same factor with them and adds no sinking (the test
+bear at half: slide as without body motion, sink 0.13 texel). Starting and
+stopping slide a little; that is the game's.
+
+## Poses and timelines
+
+A pose gives parts an offset from rest; parts it does not name stay at rest.
+
+```python
+from aoa_assets.animate import REST, Pose, Timeline, between, curve, pos, rot, scale, twitch, wave
+
+CROUCH = Pose(body=rot(-4), head=rot(3))
+_RIGHT = Pose(front_leg_right=rot(-36, 0, 8), ear_right=rot(-12, 0, -6))
+REARED = Pose(body=rot(60), head=rot(-42), tail=rot(20)) | _RIGHT | _RIGHT.mirrored()
+POSES = {"crouch": CROUCH, "reared": REARED}          # module level: preview and measure find them
+
+def rear(animation):
+    t = Timeline(animation)
+    t.at(0, REST).at(0.15, CROUCH)
+    t.at(0.8, REARED, ease="overshoot", amount=0.05, lag={"ear_right": 0.1, "ear_left": 0.1, "tail": 0.15})
+    t.hold(until=2.3, lag={})
+    t.at(3, REST)
+    t.add("body", "rotation", z=between(wave(1, 1), 0.9, 2.3))     # a sway on top of the poses
+    for fit in t.write():
+        print(fit)                                                 # while working
+```
+
+| Call | Does |
+|---|---|
+| `rot(x, y, z)`, `pos(x, y, z)`, `scale(s)` or `scale(x, y, z)` | A part's offset: degrees, texels, factors; `+` combines them |
+| `Pose(part=..., ...)` | The pose; a plain `(x, y, z)` is a rotation |
+| `pose.mirrored()` | Left and right swapped: `_left` and `_right` parts trade, rotation y and z and position x change sign |
+| `pose.blend(other, amount)`, `pose \| other` | In between (0 is this pose, 1 the other); both poses' parts, the right one's where both name a part |
+| `rot(x, y, z, about=(x, y, z))` | A rotation about that point of the model (at rest) instead of the part's pivot: `body=rot(55, about=(0, 10, 8))` rears about the hind hips. Blends keep the point in place all the way; a pose without a point turns about its neighbour pose's point |
+| `REST` | Every part at rest |
+| `Timeline(animation, planted=())` | A one-shot (or a loop) as poses at times; `planted=("hind_leg_right", "hind_leg_left")` keeps those legs' soles on their spot at rest through every pose and blend, solved like the walk against the body as keyed (their own poses only matter for stills) |
+| `.at(time, pose, ease="in_out", amount=0.1, lag={part: seconds})` | Reach the pose at `time` from the previous one; a lag makes that part arrive later |
+| `.hold(until)` | Stay in the last pose (each part's lag kept unless `lag=` is given) |
+| `.add(part, channel, x=, y=, z=)` | Layer formulas of time on top of a part's channel |
+| `.write()` | Key everything; returns one fit per channel (below) |
+
+Eases (the game has no easing curves, so each is realised with extra
+keys; counts are the keys a 40-degree move over 1 second costs at the
+default tolerance, and 3 to 5 for a 10-degree move over 0.5 seconds):
+
+| Ease | Shape | Keys |
+|---|---|---|
+| `linear` | constant speed | 1 |
+| `in` | starts slow: `1 - cos(pi s / 2)` | 6 |
+| `out` | ends slow: `sin(pi s / 2)` | 6 |
+| `in_out` (default) | slow at both ends: `(1 - cos(pi s)) / 2` | 7 |
+| `overshoot` | passes the pose by `amount` of the move and comes back (back-out) | 7 |
+| `settle` | arrives fast, then wobbles: past by `amount`, short by `amount²`, still | 10 |
+
+## Formulas
+
+```python
+curve(idle, "body", "scale", x=1.015 + wave(0.015, 2), y=1.005 + wave(0.005, 2))   # breathing
+curve(idle, "head", "rotation", x=wave(2, 2), y=wave(5, 4))
+curve(idle, "ear_right", "rotation", x=twitch(1.6, 25), z=twitch(1.6, -12))
+```
+
+| Call | Does |
+|---|---|
+| `curve(animation, part, channel, x=, y=, z=, tolerance=None)` | Key one channel from a formula per axis: a number, `wave`, `twitch`, or any function of time in seconds; axes left out stay at rest |
+| `own_scale(animation, part, x=, y=, z=)` | The part's scale from formulas, its boxes only: the parts hanging from it keep their size and place |
+| `wave(amplitude, period, phase=0)` | `amplitude * sin(2 pi (t / period + phase))`; phase in periods |
+| `twitch(at, amount, length=0.3)` | A flick from `at`: out to `amount`, a small rebound, still again after `length` |
+| `between(f, start, end, fade=0.15)` | `f` faded in after `start` and out before `end` |
+
+Formulas add and scale: `1.015 + wave(0.015, 2)`, `wave(2, 2) + wave(1, 0.5)`.
+In a loop every period must divide the length; `curve` refuses a formula
+that does not end where it starts.
+
+## How it is checked
+
+Every channel is sampled densely and keyed twice, with linear keys (the
+worst sample added until all are within tolerance) and with catmull-rom keys
+(equal pieces between the poses, split further where needed); the one with
+fewer keys is written. The keys are then played with the renderer's
+sampler, which is the game's, four times as densely as they were fitted,
+and tightened until they are within the tolerance: 0.5 degree, 0.05 texel,
+0.002 of scale (`Timeline(..., tolerance={"rotation": 0.25})` to change).
+Each fit says what was written and how close it plays:
+
+    head rotation: 43 linear keys, plays within 0.49 deg of the intended curve
+    tail rotation: 7 catmullrom keys, plays within 0.27 deg of the intended curve, seam kink 0 deg/s
+
+**Loops.** The first and last key are equal. The game's catmull-rom
+clamps its neighbours at the first and last key, which would halve the
+slope at the seam and kink it; so the two segments at the seam are always
+linear, and kept short until the slope across the seam differs by less
+than ten times the tolerance per second (the "seam kink").
+
+**The body carries its children.** A part's rotation, position and scale
+pass to every part hanging from it: tilt the body and the legs and their
+feet go with it. So turn the body about the point that must stay (`about`,
+the hips for a rear) and plant the feet that must stay on the ground
+(`planted`); on the test bear this kept the hind feet within 0.05 texel of
+the ground through a 55-degree rear and a lunge, with no hand-made
+in-between poses. To scale a part's own boxes only (breathing), use
+`own_scale(animation, "body", x=1.012 + wave(0.012, 2))`: it writes the
+inverse scale, and the position that keeps each pivot in place, on the
+parts hanging from it (exact for parts without a rest rotation).
+
+Timelines come out with many keys (a few dozen per channel); that is the
+price of exact eases, and nobody edits them.
+
+## Look before timing: poses
+
+```sh
+python tools/assets.py preview <id> --pose reared            # six views, preview/work/pose_reared.png
+python tools/assets.py preview <id> --pose reared --view left
+python tools/assets.py measure <id> --pose reared
+```
+
+`POSES` at module level in `build.py` is how the tools find poses (they are
+not written into the `.bbmodel`). `measure --pose` prints the pose's
+offsets, each leg's lowest point (on the ground, below it or lifted) and
+boxes of different parts that sink into each other (for a flat plane,
+how deep its deepest point is in the other box): those apart at rest
+(through each other: fix) and those touching at rest (a turning joint
+sinks; look when it is large). Show the reviewer a pose before its timing.
+
+## Checking an animation
+
+- `python tools/assets.py measure <id> --animation <name>` prints rotations
+  and foot heights per frame. For the animation named `walk`, with the
+  card's `[walk]` table, it adds the foot contacts as `gait.contacts`
+  measures them (a foot counts as down while its lowest corner moves
+  backwards under the body); without the table it measures no slide.
+- `python tools/assets.py preview <id> --animation <name>` renders the strip.
+
+## Fine-tuning for feel
+
+Fine-tuning means changing the description and building again: the swing,
+lift, gait table and body motion of the walk; a pose's angles; a time; an ease and its
+amount; a lag; a formula's amplitude or period. Measure after each change
+and answer the reviewer in those terms ("tail lag 0.1 -> 0.2 s; reared body
+60 -> 55 degrees"). Do not edit generated keys and do not add `.key()`
+calls to a channel a tool keyed (the tools refuse a channel that already
+has keys). On a walk, keep the stance as the tool made it: the planted feet
+depend on it.

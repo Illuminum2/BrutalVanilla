@@ -1,0 +1,78 @@
+# Contributing
+
+Thank you for helping. This page is the workflow and the rules every
+contribution follows; the look is in the [style guide](style/style-guide.md),
+the file formats in [the layout](docs/layout.md).
+
+## Workflow
+
+Ask your coding agent in this repository to "continue with the next mob",
+or follow the same steps by hand: [the workflow](docs/workflow.md). In
+short: claim an idea from the [backlog](backlog/README.md) by pushing a
+branch `mob/<id>` with a draft pull request, work through the stages
+`concept`, `model`, `texture` and `animated` on the local review page,
+and ship when you are happy.
+
+One pull request holds one mob, from the claim to the end, and touches
+only that mob's folder, plus the backlog file the claim moves and a new
+ramp in `style/palettes/` if it needs one. Changes to the guides, rigs or
+tools go in pull requests of their own.
+
+## The review gate
+
+Nothing counts as done until the project owner has approved it in the
+pull request. Your approvals on the review page tell your agent to go on;
+they are not that approval. What the owner looks at: [review](docs/review.md).
+
+## Licence and your grant
+
+- **Assets** (models, textures, animations, palettes, structures, guides)
+  are licensed under
+  [CC BY-NC-SA 4.0](LICENSE): anyone may share and adapt them for
+  non-commercial use, with credit, under the same licence.
+- **Tools** (`tools/` and their configuration) are under the
+  [MIT licence](LICENSE-TOOLS).
+- **Your grant.** By submitting a contribution you confirm that you have the
+  right to submit it, you license it under the licence above that covers
+  it, and you also grant the project a permanent, worldwide, free,
+  non-exclusive right to include it, changed or unchanged, in the All Over
+  Again modpack and the mods it ships, and to distribute it there under the
+  terms the pack is released under. You keep your copyright, and you are
+  credited in the mob card's `authors`. `claim` writes your Git user name
+  there; change it in the card if you want another name shown.
+
+## Using AI
+
+- **Coding agents are welcome** for models, animations and scripted
+  textures (a `build.py` that builds the model, a `texture.py` that paints
+  it). You check the agent's work on the review page before you ship, and
+  the owner approves the look as for any other mob. Name the tools in the
+  card's `tools` field.
+- **Image generators are for drafts only**: sketches and ideas, never a
+  texture or anything else that ends up in the repository.
+- **No AI-generated audio.**
+
+## Where assets may come from
+
+Your own work is the normal case. Never copy vanilla Minecraft's assets or
+another mod's, and never trace them; looking at them for reference is fine.
+Reference photos and footage are looked at, never committed: link them.
+
+Anything that is not your own work (a model or texture by someone else, a
+sound from a library) needs a licence that passes the
+[borrowed-asset gate](style/style-guide.md#borrowed-assets) and a record of
+its origin.
+
+## Recording origin
+
+Write a small `ORIGIN.md` in the mob's folder, one entry per borrowed item:
+
+```markdown
+## bear.bbmodel: the paw shape
+- Source: <link>
+- Author: <name as the source gives it>
+- Licence: <name and link>; permission: <link to the author's written permission, if needed>
+- Changes: <what you changed>
+```
+
+A mob without `ORIGIN.md` is the authors' own work.

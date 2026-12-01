@@ -1,0 +1,14 @@
+.cache/
+.venv/
+__pycache__/
+mobs/*/preview/work/
+mobs/*/refs/
+mobs/*/review/*.tmp
+mobs/*/review/de.json
+mobs/*/review/messages.json
+mobs/*/review/waiting
+mobs/*/review/shots/
+mobs/*/review/handling.json
+mobs/*/review/choice.json
+mobs/*/review/server.json
+mobs/*/options/

@@ -1,0 +1,43 @@
+name: check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: python -m pip install -r requirements.txt
+      - run: python -m unittest discover -s tests
+      - run: python tools/assets.py check --all
+
+      # Fresh previews of the mobs a pull request changes, for the reviewer.
+      - name: Render previews of changed mobs
+        if: github.event_name == 'pull_request' && matrix.os == 'ubuntu-latest'
+        shell: bash
+        run: |
+          mkdir -p previews
+          for id in $(git diff --name-only "origin/${{ github.base_ref }}...HEAD" -- mobs/ | cut -d/ -f2 | sort -u); do
+            if [ -f "mobs/$id/$id.bbmodel" ]; then
+              python tools/assets.py preview "$id"
+              cp -r "mobs/$id/preview" "previews/$id"
+            fi
+          done
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'pull_request' && matrix.os == 'ubuntu-latest'
+        with:
+          name: previews
+          path: previews/
+          if-no-files-found: ignore

@@ -1,0 +1,501 @@
+"""Check a mob folder against docs/layout.md.
+
+Every problem is one line: the file, what is wrong, how to fix it. The model
+rules are the subset of Blockbench's Modded Entity format the game code is
+made from; a model outside it cannot be taken into the game.
+"""
+import datetime
+import re
+import tomllib
+from collections import Counter
+from pathlib import Path
+
+import numpy as np
+
+from . import bbmodel, build, geometry, modelspace, preview, texture
+from .texture import read_ramp
+
+SNAKE = re.compile(r"^[a-z][a-z0-9]*(_[a-z0-9]+)*$")
+TIERS = ("ambient", "common", "signature")
+STAGES = ("concept", "model", "texture", "animated")
+SOURCES = ("script", "blockbench")
+CHANNELS = ("rotation", "position", "scale")
+INTERPOLATIONS = ("linear", "catmullrom")
+CARD_FIELDS = {   # field -> (type check, description)
+    "id": (lambda v: isinstance(v, str), "a string"),
+    "name": (lambda v: isinstance(v, str) and v.strip() != "", "a non-empty string"),
+    "rig": (lambda v: isinstance(v, str), "a string"),
+    "tier": (lambda v: v in TIERS, "one of " + ", ".join(TIERS)),
+    "real_animal": (lambda v: isinstance(v, str) and v.strip() != "", "a non-empty string"),
+    "habitat": (lambda v: isinstance(v, str) and v.strip() != "", "a non-empty string"),
+    "size": (lambda v: isinstance(v, dict) and set(v) == {"length", "height", "width"}
+             and all(isinstance(x, (int, float)) and not isinstance(x, bool) and x > 0 for x in v.values()),
+             "{ length = .., height = .., width = .. } in blocks, all above 0"),
+    "neighbours": (lambda v: isinstance(v, list) and all(isinstance(x, str) for x in v), "a list of vanilla mob ids"),
+    "palettes": (lambda v: isinstance(v, list) and all(isinstance(x, str) for x in v),
+                 "a list of ramp names from style/palettes/"),
+    "stage": (lambda v: v in STAGES, "one of " + ", ".join(STAGES)),
+    "authors": (lambda v: isinstance(v, list) and v != [] and all(isinstance(x, str) for x in v),
+                "a non-empty list of names"),
+    "tools": (lambda v: isinstance(v, str) and v.strip() != "", "a non-empty string saying how the mob was made"),
+}
+OPTIONAL_FIELDS = {
+    "source": (lambda v: v in SOURCES, "one of " + ", ".join(SOURCES)),
+}
+OPTIONAL_TABLES = ("approved", "animations", "planned", "variants", "walk")
+# Texture warnings, set on the bear before and after the owner asked for more variation
+# (docs/checking.md): a one-colour square this wide, more colours on one face, in all.
+FLAT_SQUARE = 6
+FACE_COLOURS = 7
+TEXTURE_COLOURS = 16
+
+
+def card_source(card: dict, folder: Path) -> str:
+    """Where the model comes from: the card's 'source', else 'script' when there is a build.py."""
+    return card.get("source") or ("script" if (folder / "build.py").exists() else "blockbench")
+
+
+def _is_whole(values) -> bool:
+    return all(abs(v - round(v)) < 1e-6 for v in values)
+
+
+def _fmt(values) -> str:
+    return ", ".join(f"{v:g}" for v in values)
+
+
+class Report:
+    def __init__(self, root: Path):
+        self.root = root
+        self.lines = []
+
+    def add(self, path: Path, what: str, fix: str) -> None:
+        self.lines.append(f"{path.relative_to(self.root).as_posix()}: {what}. {fix}")
+
+
+def check_card(r: Report, card_path: Path, mob_id: str):
+    """The mob card; returns it as a dict (fields may be missing) or None if it cannot be read."""
+    if not card_path.exists():
+        r.add(card_path, "missing", "Add the mob card as docs/layout.md shows")
+        return None
+    try:
+        card = tomllib.loads(card_path.read_text(encoding="utf-8"))
+    except (tomllib.TOMLDecodeError, UnicodeDecodeError) as e:
+        r.add(card_path, f"is not valid TOML ({e})", "Fix the syntax")
+        return None
+    for key in card:
+        if key not in CARD_FIELDS and key not in OPTIONAL_FIELDS and key not in OPTIONAL_TABLES:
+            r.add(card_path, f"unknown field '{key}'", "Remove it; docs/layout.md lists the fields")
+    for key, (ok, description) in CARD_FIELDS.items():
+        if key not in card:
+            r.add(card_path, f"field '{key}' is missing", f"Add it: {description}")
+        elif not ok(card[key]):
+            r.add(card_path, f"field '{key}' is {card[key]!r}", f"It must be {description}")
+    for key, (ok, description) in OPTIONAL_FIELDS.items():
+        if key in card and not ok(card[key]):
+            r.add(card_path, f"field '{key}' is {card[key]!r}", f"It must be {description}")
+    if card.get("id") != mob_id:
+        r.add(card_path, f"id is {card.get('id')!r} but the folder is '{mob_id}'", "Make them the same")
+    if not SNAKE.match(mob_id):
+        r.add(card_path.parent, f"mob id '{mob_id}' is not snake_case", "Rename the folder and the files")
+    rig = card.get("rig")
+    if isinstance(rig, str) and not (r.root / "rigs" / f"{rig}.toml").exists():
+        r.add(card_path, f"rig '{rig}' has no file rigs/{rig}.toml", "Use a rig from rigs/")
+    for name in card.get("palettes", []) if isinstance(card.get("palettes"), list) else []:
+        if isinstance(name, str) and not (r.root / "style" / "palettes" / f"{name}.hex").exists():
+            r.add(card_path, f"palette '{name}' has no file style/palettes/{name}.hex", "Use an existing ramp or add it")
+
+    approved = card.get("approved", {})
+    if not isinstance(approved, dict):
+        r.add(card_path, "[approved] is not a table", "Make it a table of stage = date")
+        approved = {}
+    for stage, date in approved.items():
+        if stage not in STAGES:
+            r.add(card_path, f"[approved] has '{stage}'", "Only " + ", ".join(STAGES) + " are approved")
+        elif not isinstance(date, datetime.date) or isinstance(date, datetime.datetime):
+            r.add(card_path, f"[approved] {stage} is {date!r}, not a date", "Write it as YYYY-MM-DD, unquoted")
+    if card.get("stage") in ("texture", "animated") and card.get("palettes") == []:
+        r.add(card_path, "palettes is empty", "List the ramps the texture uses")
+
+    for table, what in (("animations", "what it is for"), ("planned", "what it is for"), ("variants", "what differs")):
+        entries = card.get(table, {})
+        if not isinstance(entries, dict):
+            r.add(card_path, f"[{table}] is not a table", f"Make it a table of name = \"{what}\"")
+            card[table] = {}
+            continue
+        for name, text in entries.items():
+            if not SNAKE.match(name):
+                r.add(card_path, f"[{table}] name '{name}' is not snake_case", "Rename it")
+            if not isinstance(text, str) or not text.strip():
+                r.add(card_path, f"[{table}] '{name}' has no description", f"Say {what}")
+    for name in sorted(set(card.get("planned", {})) & set(card.get("animations", {}))):
+        r.add(card_path, f"'{name}' is in both [animations] and [planned]", "Keep it in [animations] once it is made")
+    walk = card.get("walk")
+    if walk is not None and not (isinstance(walk, dict) and set(walk) == {"stride", "length"} and all(
+            isinstance(v, (int, float)) and not isinstance(v, bool) and v > 0 for v in walk.values())):
+        r.add(card_path, f"[walk] is {walk!r}", "It must be { stride = <blocks per cycle>, length = <seconds> }, "
+              "both above 0, from the walk tool's result")
+        card.pop("walk")
+    return card
+
+
+def load_rig(r: Report, card: dict):
+    rig = card.get("rig")
+    path = r.root / "rigs" / f"{rig}.toml"
+    if not isinstance(rig, str) or not path.exists():
+        return None
+    try:
+        data = tomllib.loads(path.read_text(encoding="utf-8"))
+    except tomllib.TOMLDecodeError as e:
+        r.add(path, f"is not valid TOML ({e})", "Fix the syntax")
+        return None
+    for key in ("parts", "animations"):
+        if not isinstance(data.get(key), list):
+            r.add(path, f"'{key}' is missing or not a list", "Add it as docs/layout.md shows")
+            return None
+    return data
+
+
+def load_ramps(r: Report, card: dict) -> set:
+    colours = set()
+    for name in card.get("palettes", []) if isinstance(card.get("palettes"), list) else []:
+        path = r.root / "style" / "palettes" / f"{name}.hex"
+        if isinstance(name, str) and path.exists():
+            try:
+                colours.update(read_ramp(path))
+            except ValueError as e:
+                r.add(path, str(e), "Write one RRGGBB per line")
+    return colours
+
+
+def check_geometry(r: Report, path: Path, model) -> None:
+    if model.model_format != "modded_entity":
+        r.add(path, f"format is '{model.model_format}', not Modded Entity",
+              "Make a new Modded Entity project in Blockbench and copy the model into it")
+    for cube in model.cubes:
+        label = f"cube '{cube.name}'"
+        if cube.type != "cube":
+            r.add(path, f"{label} is a {cube.type}", "Build it from cubes; meshes and other elements cannot be used")
+            continue
+        if not cube.box_uv:
+            r.add(path, f"{label} uses per-face UV", "Switch the cube to box UV")
+        if not _is_whole(cube.uv_offset):
+            r.add(path, f"{label} has UV offset {_fmt(cube.uv_offset)}", "Use a whole-number UV offset")
+        if not _is_whole(cube.from_ + cube.to):
+            r.add(path, f"{label} spans {_fmt(cube.from_)} to {_fmt(cube.to)}", "Put its corners on whole texels")
+        if any(s < 0 for s in cube.size):
+            r.add(path, f"{label} has a negative size", "Swap its from and to")
+        if any(cube.rotation) and not _is_whole(cube.origin):
+            r.add(path, f"{label} is rotated about {_fmt(cube.origin)}", "Put its pivot on whole texels")
+        if cube.parent is None:
+            r.add(path, f"{label} is not in a group", "Move it into the group of the part it belongs to")
+        for face, index in cube.faces.items():
+            if index is not None and not (isinstance(index, int) and 0 <= index < len(model.textures)):
+                r.add(path, f"{label} face {face} uses texture {index!r}, which does not exist",
+                      "Apply one of the model's textures to the cube")
+    for group in model.groups():
+        if not _is_whole(group.origin):
+            r.add(path, f"group '{group.name}' has its pivot at {_fmt(group.origin)}", "Put the pivot on whole texels")
+    quads = geometry.posed_quads(model)
+    if quads:
+        low = float(np.concatenate([q.points for q in quads])[:, 1].min())
+        if abs(low) > 1e-6:
+            r.add(path, f"the lowest point is at y = {low:g}", "Move the model so its feet stand on y = 0")
+
+
+def check_parts(r: Report, path: Path, model, rig) -> set:
+    names = Counter(g.name for g in model.groups())
+    for name, count in sorted(names.items()):
+        if count > 1:
+            r.add(path, f"{count} groups are named '{name}'", "Give each part its own name")
+        if name == "root":
+            r.add(path, "a group is named 'root'", "Rename it; 'root' is taken by the game")
+        elif not SNAKE.match(name):
+            r.add(path, f"group '{name}' is not snake_case", "Rename it, e.g. front_leg_left")
+    if rig:
+        for part in rig["parts"]:
+            if part not in names:
+                r.add(path, f"the rig's part '{part}' is missing", f"Add a group named '{part}'")
+    return set(names)
+
+
+def check_textures(r: Report, path: Path, model, mob_id: str, stage, ramps: set, palettes: list) -> None:
+    names = [t.name.removesuffix(".png") for t in model.textures]
+    if stage in ("texture", "animated") and mob_id not in names:
+        r.add(path, f"no texture named '{mob_id}'", f"Name the main texture '{mob_id}'")
+    for texture, name in zip(model.textures, names):
+        label = f"texture '{texture.name}'"
+        if name != mob_id and not re.match(rf"^{re.escape(mob_id)}_[a-z0-9]+(_[a-z0-9]+)*$", name):
+            r.add(path, f"{label} is not named '{mob_id}' or '{mob_id}_<variant>'", f"Rename it, e.g. '{mob_id}_blink'")
+        try:
+            image = texture.image()
+        except bbmodel.ModelError:
+            r.add(path, f"{label} is not an embedded PNG",
+                  "Embed it (Blockbench: Settings > Export > Embed Textures) and save as PNG")
+            continue
+        if image.size != model.resolution or (texture.uv_width, texture.uv_height) != model.resolution:
+            r.add(path, f"{label} is {image.size[0]}x{image.size[1]} (UV size {texture.uv_width}x{texture.uv_height}) "
+                        f"but the model's texture size is {model.resolution[0]}x{model.resolution[1]}",
+                  "Use one texel per model unit: the same size everywhere")
+        if ramps:
+            check_colours(r, path, model, label, np.array(image), ramps, palettes)
+
+
+def _first_texture(model):
+    """The pixels of the texture the cubes use (RGBA array), or None if there is none to read."""
+    try:
+        return np.array(model.textures[0].image().convert("RGBA")) if model.textures else None
+    except bbmodel.ModelError:
+        return None
+
+
+def check_flush(r: Report, path: Path, model, p) -> None:
+    """Faces of two cubes in one plane, looking the same way and overlapping, painted differently where
+    both are drawn. Legs flush with the body's sides are the usual build and fine while the two faces
+    carry the same colours there; an unpainted model is not judged."""
+    pixels = _first_texture(model)
+    if pixels is None or pixels.shape[:2] != (model.resolution[1], model.resolution[0]):
+        return
+    found = {}
+    for i, j in modelspace.flush_pairs(model, p):
+        a, b = pixels[p.v[i], p.u[i]], pixels[p.v[j], p.u[j]]
+        if p.hidden[i] or p.hidden[j] or a[3] == 0 or b[3] == 0 or (a[:3] == b[:3]).all():
+            continue
+        found.setdefault(tuple(sorted((str(p.cube[i]), str(p.cube[j])))), []).append(i)
+    for (a, b), hits in sorted(found.items()):
+        i = hits[0]
+        r.add(path, f"cubes '{a}' and '{b}' have faces in one plane looking the same way, painted differently on "
+                    f"{len(hits)} texels (first: {p.cube[i]} {p.face[i]} {p.fx[i]},{p.fy[i]}); they flicker in "
+                    f"the game (z-fighting)",
+              "Paint them alike there (sheet.match_flush() at the end of texture.py), or move one a texel so "
+              "they no longer overlap")
+
+
+def texture_warnings(model, label: str, p) -> list:
+    """Lines (not problems) for a texture that reads flat or uses too many colours; see docs/checking.md."""
+    pixels = _first_texture(model)
+    if pixels is None or pixels.shape[:2] != (model.resolution[1], model.resolution[0]):
+        return []
+    sheet = texture.Sheet(model)
+    sheet.pixels = pixels
+    stats = texture.face_stats(sheet, p)
+    label = f"{label}: texture '{model.textures[0].name}'"
+    lines = []
+    flat = sorted((s for s in stats if s.square >= FLAT_SQUARE), key=lambda s: -s.square)
+    if flat:
+        lines.append(f"{label}: {len(flat)} face(s) have a one-colour block of {FLAT_SQUARE}x{FLAT_SQUARE} texels "
+                     f"or more: " + ", ".join(f"{s.cube} {s.face} {s.square}x{s.square}" for s in flat)
+                     + ". Break them up (texture.break_up), or say in texture.py why the area is uniform")
+    busy = [s for s in stats if s.colours > FACE_COLOURS]
+    if busy:
+        lines.append(f"{label}: {len(busy)} face(s) use more than {FACE_COLOURS} colours: "
+                     + ", ".join(f"{s.cube} {s.face} {s.colours}" for s in busy)
+                     + ". Keep a surface to 3 to 5 steps of one ramp, plus a feature's colours")
+    total = texture.colour_count(pixels)
+    if total > TEXTURE_COLOURS:
+        lines.append(f"{label}: {total} colours in all, more than {TEXTURE_COLOURS}. Use fewer steps per material")
+    return lines
+
+
+def _face_owners(model, shape) -> tuple:
+    """An array giving each texel's face (index into the list), -1 where no face uses it."""
+    owners = np.full(shape, -1)
+    names = []
+    for cube in model.cubes:
+        if cube.type != "cube":
+            continue
+        for face, rect in geometry.face_rects(cube).items():
+            u0, v0, u1, v1 = (max(0, int(x)) for x in rect)
+            names.append((cube.name, face, u0, v0))
+            owners[v0:v1, u0:u1] = len(names) - 1
+    return owners, names
+
+
+def check_colours(r: Report, path: Path, model, label: str, pixels, ramps: set, palettes: list) -> None:
+    visible = pixels[..., 3] > 0          # fully transparent texels do not count
+    rgb = pixels[..., :3].astype(np.int64)
+    packed = (rgb[..., 0] << 16) | (rgb[..., 1] << 8) | rgb[..., 2]
+    allowed = np.array(sorted((a << 16) | (b << 8) | c for a, b, c in ramps), dtype=np.int64)
+    bad = visible & ~np.isin(packed, allowed)
+    if not bad.any():
+        return
+    colours, counts = np.unique(packed[bad], return_counts=True)
+    owners, names = _face_owners(model, packed.shape)
+    parts = []
+    for colour, count in sorted(zip(colours.tolist(), counts.tolist()), key=lambda c: (-c[1], c[0]))[:6]:
+        here = bad & (packed == colour)
+        on_face = here & (owners >= 0)
+        ys, xs = np.nonzero(on_face if on_face.any() else here)
+        y, x = int(ys[0]), int(xs[0])
+        if owners[y, x] >= 0:
+            cube, face, u0, v0 = names[owners[y, x]]
+            where = f"{cube} {face} {x - u0},{y - v0}"
+        else:
+            where = f"texel {x},{y}, on no face"
+        parts.append(f"#{colour:06x} ({count} texels, e.g. {where})")
+    more = f" and {len(colours) - 6} more" if len(colours) > 6 else ""
+    r.add(path, f"{label} has {len(colours)} colours not in the card's ramps ({', '.join(palettes)}): "
+                f"{', '.join(parts)}{more}",
+          "Repaint those texels with ramp colours, or add the ramp they come from to 'palettes'")
+
+
+def check_animations(r: Report, path: Path, model, mob_id: str, parts: set) -> set:
+    """Returns the short names of the model's animations."""
+    found = set()
+    for animation in model.animations:
+        m = re.match(rf"^animation\.{re.escape(mob_id)}\.([a-z][a-z0-9_]*)$", animation.name)
+        if not m:
+            r.add(path, f"animation '{animation.name}' is not named animation.{mob_id}.<name>",
+                  f"Rename it, e.g. animation.{mob_id}.walk")
+        else:
+            found.add(m.group(1))
+        label = f"animation '{animation.name}'"
+        for animator in animation.animators:
+            if animator.type != "bone":
+                if animator.keyframes:
+                    r.add(path, f"{label} has {animator.type} keyframes ({animator.name or 'effects'})",
+                          "Remove sound, particle and timeline keyframes; the game code plays effects")
+                continue
+            if animator.name not in parts and animator.keyframes:
+                r.add(path, f"{label} moves '{animator.name}', which is not a part of the model",
+                      "Delete those keyframes or rename the part back")
+            channels, interpolations, molang = set(), set(), False
+            for k in animator.keyframes:
+                if k.channel not in CHANNELS:
+                    channels.add(k.channel)
+                if k.interpolation not in INTERPOLATIONS:
+                    interpolations.add(k.interpolation)
+                molang |= any(not isinstance(v, float) for p in k.points for v in p)
+            for channel in sorted(channels):
+                r.add(path, f"{label} has {channel} keyframes on '{animator.name}'",
+                      "Use rotation, position and scale only")
+            for interpolation in sorted(interpolations):
+                r.add(path, f"{label} uses {interpolation} keyframes on '{animator.name}'",
+                      "Set them to linear or catmull-rom")
+            if molang:
+                r.add(path, f"{label} has Molang on '{animator.name}'", "Use plain numbers")
+    return found
+
+
+def check_mob(root: Path, mob_id: str, warnings: list = None) -> list:
+    """The problems, one line each. Given a list, `warnings` gets the lines that do not fail
+    the check (a texture that reads flat or uses many colours)."""
+    root = Path(root)
+    folder = root / "mobs" / mob_id
+    r = Report(root)
+    if not folder.is_dir():
+        r.add(root / "mobs", f"there is no mob '{mob_id}'", "Check the id")
+        return r.lines
+    card = check_card(r, folder / "mob.toml", mob_id)
+    if card is None:
+        return r.lines
+    stage = card.get("stage")
+    rig = load_rig(r, card)
+    ramps = load_ramps(r, card)
+    card_animations = card.get("animations", {})
+
+    model_path = folder / f"{mob_id}.bbmodel"
+    model = None
+    if not model_path.exists():
+        if stage in STAGES[1:]:
+            r.add(model_path, "missing", f"Save the Blockbench model as mobs/{mob_id}/{mob_id}.bbmodel")
+    else:
+        try:
+            model = bbmodel.load(model_path)
+        except bbmodel.ModelError as e:
+            r.add(model_path, f"cannot be read ({e})", "Open and save it again in Blockbench")
+    # A model hand-edited in Blockbench no longer matches its script: only a scripted one is compared.
+    if model is not None and card_source(card, folder) == "script":
+        if (folder / "build.py").exists():
+            check_built(r, folder / "build.py", model_path, model)
+        else:
+            r.add(folder / "build.py", "missing, but the card says source = \"script\"",
+                  "Add the build script, or set source = \"blockbench\" if the model is edited by hand")
+    if model is not None:
+        check_geometry(r, model_path, model)
+        if all(c.type == "cube" for c in model.cubes):
+            p = modelspace.texel_field(model)
+            check_flush(r, model_path, model, p)
+            if warnings is not None and stage in ("texture", "animated"):
+                warnings += texture_warnings(model, model_path.relative_to(root).as_posix(), p)
+        parts = check_parts(r, model_path, model, rig)
+        check_textures(r, model_path, model, mob_id, stage, ramps, card.get("palettes") or [])
+        animations = check_animations(r, model_path, model, mob_id, parts)
+        for name in sorted(animations - set(card_animations)):
+            r.add(folder / "mob.toml", f"the model's animation '{name}' is not in [animations]",
+                  "Add it with what it is for")
+        walk = next((a for a in model.animations if a.name == f"animation.{mob_id}.walk"), None)
+        if walk is not None and "walk" in card and abs(walk.length - card["walk"]["length"]) > 1e-6:
+            r.add(folder / "mob.toml", f"[walk] length is {card['walk']['length']:g} s but the walk animation is "
+                  f"{walk.length:g} s", "Copy stride and length from the walk tool's result")
+        if stage == "animated":
+            for name in sorted(set(card_animations) - animations):
+                r.add(model_path, f"animation '{name}' from the card is missing",
+                      f"Add animation.{mob_id}.{name} or remove it from the card")
+    if stage in STAGES[1:] and not (folder / "behaviour.md").exists():
+        r.add(folder / "behaviour.md", "missing", "Write what the mob does in the concept stage, before modelling")
+    if stage == "animated":
+        for name in rig["animations"] if rig else []:
+            if name not in card_animations:
+                r.add(folder / "mob.toml", f"the rig's animation '{name}' is not in [animations]",
+                      "Add it and make it in the model")
+    if model is not None and (folder / "preview").is_dir():
+        check_previews(r, folder / "preview", model, mob_id)
+    return r.lines
+
+
+def check_previews(r: Report, folder: Path, model, mob_id: str) -> None:
+    """The committed sheets; preview/work/ is not committed and not checked."""
+    if not (folder / "turnaround.png").exists():
+        r.add(folder / "turnaround.png", "missing", f"Run: python tools/assets.py preview {mob_id}")
+    for path in sorted(p for p in folder.iterdir() if p.is_file()):
+        image = preview.make(model, mob_id, path.name, preview.recorded_scale(path))
+        if image is None:
+            r.add(path, "is not an image the preview tool makes",
+                  f"Remove it; single views and close-ups belong in preview/{preview.WORK}/")
+        elif not preview.same_pixels(path, image):
+            r.add(path, "is out of date", f"Run: python tools/assets.py preview {mob_id}")
+
+
+def mob_ids(root: Path) -> list:
+    mobs = Path(root) / "mobs"
+    return sorted(p.name for p in mobs.iterdir() if p.is_dir()) if mobs.is_dir() else []
+
+
+def model_content(model) -> dict:
+    """What the game is made from, without Blockbench's uuids, colours and UI state: the
+    outliner tree with pivots, rotations and cubes, the texture pixels, the keyframes."""
+    def tree(items):
+        out = []
+        for item in items:
+            if isinstance(item, bbmodel.Group):
+                out.append(("part", item.name, item.origin, item.rotation, tree(item.children)))
+            else:
+                out.append(("cube", item.name, item.type, item.from_, item.to, item.inflate, item.origin,
+                            item.rotation, item.uv_offset, item.mirror, item.box_uv))
+        return out
+    textures = []
+    for t in model.textures:
+        try:
+            textures.append((t.name, t.image().size, t.image().tobytes()))
+        except bbmodel.ModelError:
+            textures.append((t.name, t.source))
+    animations = [(a.name, a.loop, a.length, sorted(
+        ((an.name, an.type, k.channel, k.time, k.interpolation, tuple(k.points))
+         for an in a.animators for k in an.keyframes), key=repr)) for a in model.animations]
+    return {"model format": model.model_format, "texture size": model.resolution, "parts and cubes": tree(model.roots),
+            "textures": textures, "animations": animations}
+
+
+def check_built(r: Report, script: Path, model_path: Path, model) -> None:
+    """A mob with a build script: the committed model must be what the script builds
+    (compared as content, so PNG encoders and uuids do not matter)."""
+    try:
+        built = build.run_script(script).read()
+    except Exception as e:   # the script is the contributor's code: any error is a finding
+        r.add(script, f"fails: {type(e).__name__}: {e}", "Fix the script so it builds")
+        return
+    have, want = model_content(model), model_content(built)
+    differ = [key for key in want if have[key] != want[key]]
+    if differ:
+        r.add(model_path, f"differs from what build.py builds ({', '.join(differ)})",
+              f"Run: python tools/assets.py build {script.parent.name}, or change build.py to match")

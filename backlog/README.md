@@ -1,0 +1,30 @@
+# Backlog
+
+Mob ideas waiting to be made, one file per idea: `backlog/<id>.md`. The
+project supplies them; if you have an idea of your own, open an issue
+instead of adding a file.
+
+## An idea's format
+
+Each idea follows [TEMPLATE.md](TEMPLATE.md):
+
+- **The card fields** in a TOML block, which `claim` copies into the mob
+  card ([format](../docs/layout.md#the-mob-card-mobtoml)): the animal, its
+  habitat in plain words, its size in blocks, its tier
+  ([tiers](../style/style-guide.md#animation)), its [rig](../rigs/README.md)
+  and the vanilla mobs it must look right next to.
+- **Suggested variants** in a `[variants]` table, if any: one line each on
+  what differs and where that variant lives, in plain words ("paler fur,
+  for snowy mountains"). The contributor decides which to make.
+- **What it does:** a few sentences on how it moves and behaves, from which
+  the agent writes `behaviour.md`.
+- **References:** links to footage, photos and encyclopaedia pages, which
+  the agent gathers reference images from. Never images in the repository.
+
+## Claiming an idea
+
+`python tools/assets.py next` lists the ideas nobody has claimed, and
+`python tools/assets.py claim <id>` claims one: it pushes a branch
+`mob/<id>`, moves the idea to `mobs/<id>/` and opens a draft pull request
+([workflow](../docs/workflow.md#1-claim-the-next-idea)). If you stop, close
+the pull request and delete the branch, and the idea is free again.

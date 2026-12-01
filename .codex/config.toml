@@ -1,0 +1,5 @@
+# Codex loads this file only when the project is trusted. Start Codex from the repository root.
+
+[mcp_servers.blockbench]
+command = "python"
+args = ["tools/blockbench_mcp.py"]

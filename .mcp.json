@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "blockbench": {
+      "command": "python",
+      "args": ["tools/blockbench_mcp.py"]
+    }
+  }
+}

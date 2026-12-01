@@ -1,0 +1,28 @@
+id = "bear"
+name = "Bear"
+rig = "quadruped"
+tier = "common"
+real_animal = "Brown bear (Ursus arctos)"
+habitat = "Cool forests and mountain slopes"
+size = { length = 2.1, height = 1.5, width = 0.9 }   # blocks, standing on four legs
+neighbours = ["polar_bear", "cow"]
+stage = "animated"
+source = "script"
+palettes = ["bear_fur", "bear_muzzle"]
+authors = ["AOA team"]
+tools = "build.py with a coding agent"
+
+[animations]
+walk = "Ambling four-beat walk; played faster when hurrying"
+idle = "Standing: breathing, a head turn, an ear flick"
+rear = "Rising on the hind legs as a warning, hold, drop heavily; shorter to look around"
+attack = "A swipe of the right front paw from four legs"
+
+[variants]
+forest = "The main one: dark brown, a modest ruff of fur under the neck; cool forests"
+mountain = "Paler, grizzled tips on the back and shoulders, a pronounced shoulder hump and long overhanging fur on the neck and belly; high slopes and cold places"
+coastal = "The largest and sleekest: short fur, no overhanging tufts, a heavier belly; river mouths and shores with fish"
+
+[walk]
+stride = 0.517
+length = 1.0

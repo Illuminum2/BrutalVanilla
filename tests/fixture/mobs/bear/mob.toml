@@ -1,0 +1,24 @@
+id = "bear"
+name = "Bear"
+rig = "quadruped"
+tier = "common"
+real_animal = "Brown bear (Ursus arctos)"
+habitat = "Cool forests and mountain slopes"
+size = { length = 2.1, height = 1.5, width = 0.9 }
+neighbours = ["polar_bear", "cow"]
+palettes = ["bear_fur", "bear_muzzle", "panda_brown"]
+stage = "animated"
+authors = ["AOA team"]
+tools = "Blockbench MCP with a coding agent; texture scripted"
+
+[approved]
+# The first test mob: looked at by the project owner, kept as a worked example, not as final art.
+
+[animations]
+walk = "Walking and running"
+idle = "Standing still"
+rear = "Rising on the hind legs before an attack"
+
+[walk]
+stride = 0.613
+length = 1.2
