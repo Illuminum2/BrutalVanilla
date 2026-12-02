@@ -136,6 +136,8 @@ def claim(root: Path, mob_id: str, remote: str = REMOTE, base: str = BASE) -> st
     folder = root / "mobs" / mob_id
     folder.mkdir(parents=True, exist_ok=True)
     git(root, "mv", f"backlog/{mob_id}.md", f"mobs/{mob_id}/idea.md")
+    if (root / "backlog" / "concepts" / f"{mob_id}.png").exists():
+        git(root, "mv", f"backlog/concepts/{mob_id}.png", f"mobs/{mob_id}/concept.png")
     (folder / "mob.toml").write_text(card_text(block, author), encoding="utf-8", newline="\n")
     git(root, "add", f"mobs/{mob_id}")
     git(root, "commit", "-m", f"Claim {mob_id}")

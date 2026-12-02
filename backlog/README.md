@@ -21,6 +21,15 @@ Each idea follows [TEMPLATE.md](TEMPLATE.md):
 - **References:** links to footage, photos and encyclopaedia pages, which
   the agent gathers reference images from. Never images in the repository.
 
+## Concept images
+
+Most ideas have a concept image, `concepts/<id>.png`: a draft of the look
+the owner has in mind (proportions, colouring, what makes the animal
+readable). It is a target to aim at, not a reference to copy: never trace
+it, sample its colours or use it as a texture
+([AI rule](../CONTRIBUTING.md#using-ai)). The photos and footage in the
+idea's references decide how the real animal looks and moves.
+
 ## Claiming an idea
 
 `python tools/assets.py next` lists the ideas nobody has claimed, and

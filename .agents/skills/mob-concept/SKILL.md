@@ -18,6 +18,9 @@ reviews a one-screen summary on the review page, so keep everything short.
 ## Read first
 
 - `mobs/<id>/idea.md` and `mobs/<id>/mob.toml`.
+- `mobs/<id>/concept.png`, if there is one: the owner's draft of the
+  look, a target for proportions and colouring. Never trace it or sample
+  its colours; the references decide the real animal.
 - The mob's rig in `rigs/<rig>.toml`: the part and animation names you
   must use.
 - The [style guide](../../../style/style-guide.md), section Animation: the

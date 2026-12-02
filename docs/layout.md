@@ -13,6 +13,7 @@ style/style-guide.md          the look every asset must match
 style/palettes/<material>.hex colour ramps, one RRGGBB per line, dark to light
 rigs/<rig>.toml               rig types: required part and animation names
 backlog/<id>.md               mob ideas nobody has started
+backlog/concepts/<id>.png     the owner's concept image of an idea, if there is one
 mobs/<id>/                    one folder per mob
 structures/<id>/              one folder per structure
 tools/                        Python tools (python tools/assets.py --help), the review page, Blockbench launcher
@@ -24,6 +25,7 @@ tools/                        Python tools (python tools/assets.py --help), the 
 mobs/<id>/
   mob.toml            the mob card (below)
   idea.md             the backlog entry the mob was claimed from
+  concept.png         the owner's concept image, moved from backlog/concepts/ by claim, if there was one
   behaviour.md        what the mob does and the animations it needs; written in the concept stage
   build.py            the script that builds the model ([building](building.md)); absent for a hand-made model
   texture.py          the script that paints the texture, called by build.py

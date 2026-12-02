@@ -111,6 +111,17 @@ class Claim(Repos):
         self.assertEqual(self.gh[0][:2], ("pr", "create"))
         self.assertIn("--draft", self.gh[0])
 
+    def test_claim_takes_the_concept_image_along(self):
+        concepts = self.a / "backlog" / "concepts"
+        concepts.mkdir()
+        (concepts / "red_fox.png").write_bytes(b"png")
+        run(self.a, "add", ".")
+        run(self.a, "commit", "-m", "concept")
+        run(self.a, "push", "origin", "main")
+        workflow.claim(self.a, "red_fox")
+        self.assertFalse((concepts / "red_fox.png").exists())
+        self.assertEqual((self.a / "mobs" / "red_fox" / "concept.png").read_bytes(), b"png")
+
     def test_second_claim_after_fetch_is_refused(self):
         workflow.claim(self.a, "red_fox")
         with self.assertRaisesRegex(workflow.WorkflowError, "already claimed"):

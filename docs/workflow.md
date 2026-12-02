@@ -32,7 +32,9 @@ python tools/assets.py claim <id>
 
 `next` fetches the remote and lists the ideas in [backlog/](../backlog/README.md)
 that have no branch `mob/<id>` there. `claim` makes the branch `mob/<id>`
-from the remote's `main`, moves `backlog/<id>.md` to `mobs/<id>/idea.md`,
+from the remote's `main`, moves `backlog/<id>.md` to `mobs/<id>/idea.md`
+(and the concept image `backlog/concepts/<id>.png`, if there is one, to
+`mobs/<id>/concept.png`),
 writes the mob card `mobs/<id>/mob.toml` from the idea with
 `stage = "concept"`, commits and pushes the branch. The push is the lock:
 the remote refuses a second branch of the same name, so if someone claimed

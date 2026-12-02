@@ -45,7 +45,11 @@ they are not that approval. What the owner looks at: [review](docs/review.md).
   the owner approves the look as for any other mob. Name the tools in the
   card's `tools` field.
 - **Image generators are for drafts only**: sketches and ideas, never a
-  texture or anything else that ends up in the repository.
+  texture or anything else that ends up in the repository. The one
+  exception is the owner's concept images (`backlog/concepts/<id>.png`,
+  which `claim` moves to `mobs/<id>/concept.png`): drafts of the look the
+  owner has in mind, committed so every contributor sees the same target.
+  They are never traced, sampled for colours or used as a texture.
 - **No AI-generated audio.**
 
 ## Where assets may come from
