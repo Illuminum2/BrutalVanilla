@@ -157,7 +157,10 @@
     <section class="sidesec">
       <div class="sidehead">
         <h2><span data-i18n="notes">Notes</span> <span id="notecount" class="count"></span></h2>
-        <button type="button" id="showaccepted" class="toggle small"></button>
+        <span class="row">
+          <button type="button" id="acceptall" class="toggle small" hidden></button>
+          <button type="button" id="showaccepted" class="toggle small"></button>
+        </span>
       </div>
       <button type="button" id="general" class="wide" data-i18n="general_note">General note</button>
       <p class="muted" id="nonotes" data-i18n="no_notes">No notes yet.</p>
@@ -189,7 +192,7 @@
   </div>
 </form>
 <dialog id="accepted" class="wide">
-  <div class="dialoghead"><h2 data-i18n="accepted_title">Accepted notes</h2>
+  <div class="dialoghead"><h2 data-i18n="accepted_title">Closed notes: accepted or reverted</h2>
     <button type="button" id="acceptedclose" class="quiet" data-i18n="close">Close</button></div>
   <ol id="acceptedlist" class="notes"></ol>
 </dialog>
@@ -202,6 +205,31 @@
       <button value="no" autofocus data-i18n="cancel">Cancel</button>
     </div>
   </form>
+</dialog>
+<dialog id="revertdialog">
+  <form method="dialog">
+    <p id="reverttext"></p>
+    <textarea id="revertreason" rows="3"></textarea>
+    <div class="row">
+      <button value="yes" class="primary" id="revertyes" data-i18n="revert_yes">Revert</button>
+      <button value="no" autofocus data-i18n="cancel">Cancel</button>
+    </div>
+  </form>
+</dialog>
+<dialog id="compareview" class="compare" aria-labelledby="comparetitle">
+  <div class="dialoghead"><h2 id="comparetitle"></h2>
+    <button type="button" id="compareclose" class="quiet" data-i18n="close">Close</button></div>
+  <div class="comparenav">
+    <button type="button" id="compareprev" data-i18n="earlier_round">Earlier round</button>
+    <span id="compareround"></span>
+    <button type="button" id="comparenext" data-i18n="later_round">Later round</button>
+  </div>
+  <div class="comparepair">
+    <figure><figcaption data-i18n="before">before</figcaption><img id="comparebefore" alt=""><p id="comparebeforemissing" class="missing" hidden></p></figure>
+    <figure><figcaption data-i18n="after">after</figcaption><img id="compareafter" alt=""><p id="compareaftermissing" class="missing" hidden></p></figure>
+  </div>
+  <p id="comparetext" class="comparetext"></p>
+  <div class="row"><button type="button" id="compareshow" data-i18n="show_on_model">Show on the model</button></div>
 </dialog>
 <dialog id="ask">
   <form method="dialog">
