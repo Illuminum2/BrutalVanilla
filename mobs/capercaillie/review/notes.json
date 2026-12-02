@@ -25,9 +25,481 @@
       "kind": "confirm",
       "open_notes": [],
       "stage": "concept"
+    },
+    {
+      "at": "2026-12-02T08:22:30Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "stage": "model"
     }
   ],
   "mob": "capercaillie",
-  "next": 1,
-  "notes": []
+  "next": 10,
+  "notes": [
+    {
+      "camera": {
+        "animation": null,
+        "flat": true,
+        "grid": false,
+        "height": 699,
+        "part": null,
+        "pitch": -4.0,
+        "time": 0.0,
+        "width": 1176,
+        "yaw": 15.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T08:11:26Z",
+      "model": "capercaillie.bbmodel",
+      "number": 1,
+      "point": {
+        "cube": "breast",
+        "face": "north",
+        "part": "body",
+        "pixel": [
+          572,
+          469
+        ],
+        "position": [
+          -0.15,
+          1.95,
+          -4.0
+        ],
+        "side": "front",
+        "texel": [
+          27,
+          17
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T08:14:12Z",
+        "evidence": {
+          "region": [
+            540,
+            437,
+            604,
+            501
+          ],
+          "region_changed": 2451,
+          "region_pixels": 4096,
+          "view_changed": 32915,
+          "view_pixels": 822024
+        },
+        "text": "breast 6x3x4 at y1..4 -> 4x2x3 at y2..4, 1 texel in from each side, no longer hanging below the body; legs 4 -> 3 high and the body down 1 (y3..9 -> 2..8), visible leg 3 -> 2 texels"
+      },
+      "stage": "model",
+      "status": "accepted",
+      "text": "This block makes no sense, make it thinner from the front and move it up  bit. Shorten it's legs. It has no 2D planes for the feather tail"
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": true,
+        "grid": false,
+        "height": 699,
+        "part": null,
+        "pitch": 78.0,
+        "time": 0.0,
+        "width": 1176,
+        "yaw": 109.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T08:11:50Z",
+      "model": "capercaillie.bbmodel",
+      "number": 2,
+      "point": {
+        "cube": "tail",
+        "face": "up",
+        "part": "body/tail",
+        "pixel": [
+          775,
+          394
+        ],
+        "position": [
+          0.53,
+          8.0,
+          4.69
+        ],
+        "side": "top",
+        "texel": [
+          44,
+          11
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T08:14:13Z",
+        "evidence": {
+          "region": [
+            743,
+            362,
+            807,
+            426
+          ],
+          "region_changed": 3070,
+          "region_pixels": 4096,
+          "view_changed": 46606,
+          "view_pixels": 822024
+        },
+        "text": "tail: one solid 4x2x3 box -> three flat planes 0x2x5, the outer two turned 30 degrees up and down; the fan stands about 7 high and 5 long. Overall length 13 -> 15 texels (0.81 -> 0.94 blocks)"
+      },
+      "stage": "model",
+      "status": "accepted",
+      "text": "the tail is way to small, look at the pictures, its humongus"
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": true,
+        "grid": false,
+        "height": 699,
+        "part": null,
+        "pitch": 0.0,
+        "time": 0.0,
+        "width": 1176,
+        "yaw": 29.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T08:14:49Z",
+      "model": "capercaillie.bbmodel",
+      "number": 3,
+      "point": {
+        "cube": "breast",
+        "face": "north",
+        "part": "body",
+        "pixel": [
+          571,
+          422
+        ],
+        "position": [
+          -1.28,
+          3.48,
+          -4.0
+        ],
+        "side": "front",
+        "texel": [
+          56,
+          14
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T08:15:19Z",
+        "evidence": {
+          "region": [
+            539,
+            390,
+            603,
+            454
+          ],
+          "region_changed": 624,
+          "region_pixels": 4096,
+          "view_changed": 3070,
+          "view_pixels": 822024
+        },
+        "text": "breast 4x2x3 at y2..4 -> 4x3x4 at y3..6 (a texel bigger each way, 2 higher); a belly 2x1x4 added under the body between the legs at y1..2, so the chest bulges above it"
+      },
+      "stage": "model",
+      "status": "accepted",
+      "text": "a bit bigger und put it up a little bit mor, s that he has a big chest and a little big belly"
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": true,
+        "grid": false,
+        "height": 699,
+        "part": null,
+        "pitch": 83.0,
+        "time": 0.0,
+        "width": 1176,
+        "yaw": 87.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T08:15:23Z",
+      "model": "capercaillie.bbmodel",
+      "number": 4,
+      "point": null,
+      "reply": {
+        "at": "2026-12-02T08:15:58Z",
+        "text": "tail fan turned: the three feather planes now lie horizontal (2 x 6 each) and fan 25 degrees left and right about the rump, a texel apart in height so no two lie in one plane; the fan is 6 long and about 6 wide, overall length 15 -> 16 texels"
+      },
+      "stage": "model",
+      "status": "resolved",
+      "text": "wrong direction, make it horizontal and a bit bigger"
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": true,
+        "grid": false,
+        "height": 699,
+        "part": null,
+        "pitch": 29.0,
+        "time": 0.0,
+        "width": 1176,
+        "yaw": 125.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T08:17:01Z",
+      "model": "capercaillie.bbmodel",
+      "number": 5,
+      "point": {
+        "cube": "tail",
+        "face": "up",
+        "part": "body/tail",
+        "pixel": [
+          704,
+          374
+        ],
+        "position": [
+          -0.41,
+          7.0,
+          5.43
+        ],
+        "side": "top",
+        "texel": [
+          55,
+          13
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T08:18:13Z",
+        "evidence": {
+          "region": [
+            672,
+            342,
+            736,
+            406
+          ],
+          "region_changed": 3644,
+          "region_pixels": 4096,
+          "view_changed": 25225,
+          "view_pixels": 822024
+        },
+        "text": "tail rebuilt: no longer three layers, but four plates 2 x 0 x 6 side by side (x -4..-2, -2..0, 0..2, 2..4), the whole fan tilted 12 degrees up; 8 wide instead of 3, 6 long"
+      },
+      "stage": "model",
+      "status": "accepted",
+      "text": "mach nicht 3 unterreinander, mach 4 plates nebeneinander die leicht nach oben stehen"
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": true,
+        "grid": false,
+        "height": 699,
+        "part": null,
+        "pitch": 45.0,
+        "time": 0.0,
+        "width": 1176,
+        "yaw": 95.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T08:18:51Z",
+      "model": "capercaillie.bbmodel",
+      "number": 6,
+      "point": {
+        "cube": "tail_right",
+        "face": "up",
+        "part": "body/tail/tail_right",
+        "pixel": [
+          757,
+          295
+        ],
+        "position": [
+          1.74,
+          7.84,
+          5.97
+        ],
+        "side": "top",
+        "texel": [
+          54,
+          12
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T08:19:18Z",
+        "evidence": {
+          "region": [
+            725,
+            263,
+            789,
+            327
+          ],
+          "region_changed": 474,
+          "region_pixels": 4096,
+          "view_changed": 15421,
+          "view_pixels": 822024
+        },
+        "text": "the four plates now radiate from the tail base instead of lying side by side: -30, -10, +10 and +30 degrees about the vertical axis from one pivot at the rump, each 2 x 0 x 6, the whole fan still tilted 12 degrees up. They cross near the base like feathers; no two lie in one plane, so nothing flickers"
+      },
+      "stage": "model",
+      "status": "accepted",
+      "text": "sie sollen wie ein fecher zentral auseinander gehen."
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": true,
+        "grid": false,
+        "height": 699,
+        "part": null,
+        "pitch": 37.0,
+        "time": 0.0,
+        "width": 1176,
+        "yaw": 144.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T08:19:48Z",
+      "model": "capercaillie.bbmodel",
+      "number": 7,
+      "point": {
+        "cube": "tail_left",
+        "face": "up",
+        "part": "body/tail/tail_left",
+        "pixel": [
+          673,
+          381
+        ],
+        "position": [
+          0.25,
+          7.61,
+          4.88
+        ],
+        "side": "top",
+        "texel": [
+          38,
+          14
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T08:20:13Z",
+        "evidence": {
+          "region": [
+            641,
+            349,
+            705,
+            413
+          ],
+          "region_changed": 575,
+          "region_pixels": 4096,
+          "view_changed": 27823,
+          "view_pixels": 822024
+        },
+        "text": "the fan is much bigger: the four plates 2 x 0 x 6 -> 4 x 0 x 7, the outer angle 30 -> 32 degrees. The fan alone is now 11 wide and 7 long; the model measures 11 x 11 x 17 texels = 0.69 x 0.69 x 1.06 blocks, so the tail sets the size and the card's 0.8 x 0.45 no longer fits. Say if the card should grow to 1.06 x 0.69, or if the fan should stop at a size that keeps 0.8"
+      },
+      "stage": "model",
+      "status": "accepted",
+      "text": "nun nur noch viel größer"
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": true,
+        "grid": false,
+        "height": 699,
+        "part": null,
+        "pitch": 19.0,
+        "time": 0.0,
+        "width": 1176,
+        "yaw": 302.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T08:20:50Z",
+      "model": "capercaillie.bbmodel",
+      "number": 8,
+      "point": {
+        "cube": "leg_right",
+        "face": "north",
+        "part": "body/leg_right",
+        "pixel": [
+          607,
+          509
+        ],
+        "position": [
+          2.68,
+          0.96,
+          -2.0
+        ],
+        "side": "front",
+        "texel": [
+          3,
+          30
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T08:21:09Z",
+        "evidence": {
+          "region": [
+            575,
+            477,
+            639,
+            541
+          ],
+          "region_changed": 2223,
+          "region_pixels": 4096,
+          "view_changed": 3426,
+          "view_pixels": 822024
+        },
+        "text": "legs 2 x 3 x 3 -> 1 x 3 x 2: half as wide and 1 shorter front to back, so 2 x 3 texels of leg show below the body instead of 3 x 3"
+      },
+      "stage": "model",
+      "status": "accepted",
+      "text": "smaller legs like a little bird"
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": true,
+        "grid": false,
+        "height": 699,
+        "part": null,
+        "pitch": 35.0,
+        "time": 0.0,
+        "width": 1176,
+        "yaw": 84.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T08:21:01Z",
+      "model": "capercaillie.bbmodel",
+      "number": 9,
+      "point": {
+        "cube": "tail_outer_left",
+        "face": "up",
+        "part": "body/tail/tail_outer_left",
+        "pixel": [
+          736,
+          312
+        ],
+        "position": [
+          -0.56,
+          7.87,
+          6.11
+        ],
+        "side": "top",
+        "texel": [
+          7,
+          14
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T08:21:38Z",
+        "evidence": {
+          "region": [
+            704,
+            280,
+            768,
+            344
+          ],
+          "region_changed": 121,
+          "region_pixels": 4096,
+          "view_changed": 37540,
+          "view_pixels": 822024
+        },
+        "text": "plates 4 x 7 -> 6 x 9, angles 32 -> 34 degrees: the fan is now 16 wide and 9 long, the model 1.0 x 0.69 x 1.19 blocks (card 0.45 x 0.7 x 0.8). This is the third size step (fan 3 -> 7 -> 11 -> 16 wide). Two options: A keep it and raise the card to 1.0 x 0.7 x 1.19, B step back to 11 wide (0.68 x 0.69 x 1.07) which still reads as a big fan"
+      },
+      "stage": "model",
+      "status": "accepted",
+      "text": "even bigger"
+    }
+  ]
 }

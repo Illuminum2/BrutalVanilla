@@ -6,7 +6,7 @@ real_animal = "Western capercaillie (Tetrao urogallus)"
 habitat = "Old conifer forests, on the ground"
 size = { length = 0.8, height = 0.7, width = 0.45 }   # blocks, standing
 neighbours = ["chicken", "parrot"]
-stage = "concept"
+stage = "model"
 source = "script"
 palettes = []
 authors = ["BenjaminGru"]
