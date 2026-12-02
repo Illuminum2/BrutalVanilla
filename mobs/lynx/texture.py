@@ -2,7 +2,8 @@
 
 Ramps: lynx_fur (7 shades, 0 dark .. 6 light) for the tawny coat, lynx_cream (5) for the
 belly, throat, muzzle, chin, cheek ruffs and inner ears, lynx_dark (4) for the spots, ear
-backs, tufts and the tail tip, goblin_eye (3, amber) for the eyes. Light from the top left;
+backs, tufts and the tail tip, goblin_eye (3, amber) for the eyes. Variants: snow paints the
+coat from lynx_fur_grey with a few faint spots, spotted from lynx_fur_red with larger, darker spots. Light from the top left;
 tops lighter, bottoms and backs darker, lighter along the back; one shade darker where boxes
 meet; clumped noise everywhere, different on the two flanks. Soft dark spots on the flanks,
 the legs and the top of the head, none on the cream.
@@ -16,6 +17,10 @@ FUR = ramp("lynx_fur")
 CREAM = ramp("lynx_cream")
 DARK = ramp("lynx_dark")
 EYE_RAMP = ramp("goblin_eye")
+COATS = {None: FUR, "snow": ramp("lynx_fur_grey"), "spotted": ramp("lynx_fur_red")}
+# Spots per variant: noise scale, threshold (higher: fewer) and the shade of lynx_dark (or of the coat
+# for the snow variant's faint spots). snow: almost none; spotted: larger, more and darker.
+SPOTS = {None: (2.2, 0.7, 2), "snow": (2.2, 0.86, None), "spotted": (1.6, 0.66, 1)}
 
 BODY = ["chest", "shoulders", "waist", "rump", "hips"]
 
@@ -91,32 +96,38 @@ def ruff_bars(p):
     return is_(p, "ruff") & bars & (p.ny < 0.5)
 
 
-def spots(p):
-    """Soft dark spots on the flanks, legs and the top of the head; none on the cream or the face."""
+def spots(p, scale=2.2, threshold=0.7):
+    """Dark spots on the flanks, legs and the top of the head; none on the cream or the face."""
     where = (np.isin(p.cube, BODY) | is_(p, "leg") | is_(p, "shank") | is_(p, "hock")
              | ((p.cube == "skull") & (p.nz > -0.5)))
     where &= ~cream_area(p) & ~is_(p, "paw") & (p.ny > -0.5)
-    return where & (p.noise(2.2, seed=9) > 0.7)
+    return where & (p.noise(scale, seed=9) > threshold)
 
 
 def paint(model, blink=False, variant=None):
-    """Paint the main texture; with blink=True the same with the eyes shut."""
+    """Paint the main texture or a variant's; with blink=True the same with the eyes shut."""
     sheet = Sheet(model.read())
-    sheet.shade(FUR, break_up(coat))
+    coat_ramp = COATS[variant]
+    scale, threshold, shade = SPOTS[variant]
+    sheet.shade(coat_ramp, break_up(coat))
     # The face carries the features' colours: its fur varies less, so it stays within 7 colours.
-    sheet.shade(FUR, break_up(coat, shift=1.0, speckle=0.0), cubes="skull", faces="north")
+    sheet.shade(coat_ramp, break_up(coat, shift=1.0, speckle=0.0), cubes="skull", faces="north")
     sheet.shade(CREAM, break_up(cream, shift=0.6, speckle=0.0), where=cream_area)
-    sheet.shade(DARK, 2, where=spots)   # one flat step: the spots are small clumps, the coat around them varies
+    in_spot = lambda p: spots(p, scale, threshold)
+    if shade is None:   # snow: faint spots, two steps darker than the pale coat
+        sheet.shade(coat_ramp, break_up(lambda p: coat(p) - 2, shift=0.5, speckle=0.0), where=in_spot)
+    else:               # one flat step: the spots are clumps, the coat around them varies
+        sheet.shade(DARK, shade, where=in_spot)
     sheet.shade(DARK, break_up(1.8, shift=0.6, speckle=0.0), where=ruff_bars)
     sheet.shade(DARK, break_up(1.5, shift=0.5, speckle=0.0), cubes="tail_tip")
     sheet.shade(DARK, break_up(lambda p: 1.5 + (p.ny > 0.5) * 0.5, shift=0.5, speckle=0.0),
                 cubes=["tuft_right", "tuft_left"])
     sheet.shade(DARK, break_up(1.6, shift=0.6, speckle=0.0), cubes=["ear_right", "ear_left"], faces=["up", "east", "west"])
-    sheet.feature("ear_right", "north", EAR_INNER, {"c": CREAM, "d": DARK, "f": FUR}, mirror=True)
-    sheet.feature("ear_right", "south", EAR_BACK, {"c": CREAM, "d": DARK, "f": FUR}, mirror=True)
-    sheet.feature("skull", "north", LID if blink else EYE, {"e": EYE_RAMP, "d": DARK, "c": CREAM, "f": FUR},
+    sheet.feature("ear_right", "north", EAR_INNER, {"c": CREAM, "d": DARK, "f": coat_ramp}, mirror=True)
+    sheet.feature("ear_right", "south", EAR_BACK, {"c": CREAM, "d": DARK, "f": coat_ramp}, mirror=True)
+    sheet.feature("skull", "north", LID if blink else EYE, {"e": EYE_RAMP, "d": DARK, "c": CREAM, "f": coat_ramp},
                   at=(1, 2), mirror=True)
-    sheet.feature("muzzle", "north", NOSE, {"c": CREAM, "d": DARK, "f": FUR})
+    sheet.feature("muzzle", "north", NOSE, {"c": CREAM, "d": DARK, "f": coat_ramp})
     sheet.match_flush()                 # legs' top rows lie in the body's sides: same colours, no flicker
     if sheet.warnings:
         raise ValueError("\n".join(sheet.warnings))

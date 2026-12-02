@@ -59,3 +59,4 @@ slightly and the ears stay still.
 
 - Note 2: about twice the idea's size (card 1.2 x 0.75 x 0.4 -> 2.4 x 1.2 x 0.6 blocks), larger than a real lynx and the vanilla wolf; concern: it no longer reads as a mid-sized cat next to the fox and ocelot.
 - Note 22: the idle lies down (sphinx) instead of sitting; the long body on rigid 10-texel forelegs cannot sit upright.
+- Note 23: the snow variant's cheek ruffs are a texel longer (2x5x4 instead of 2x4x4) inside the head part; concern: check warns that a variant changes a rig part's boxes.

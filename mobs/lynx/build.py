@@ -95,8 +95,9 @@ def build(variant=None):
     muzzle = head.add(Box("muzzle", (6, 3, 3))).attach(skull, "front", align=["bottom"])
     head.add(Box("chin", (4, 1, 2))).attach(muzzle, "bottom", align=["front"])
     for side, inner in (("right", "left"), ("left", "right")):
-        ruff = head.add(Box(f"ruff_{side}", (2, 4, 4))).attach(skull, side, align=["bottom", "back"], inset=1,
-                                                               offset={"bottom": 1})
+        longer = variant == "snow"   # the winter coat's ruffs reach a texel lower (variants note 23)
+        ruff = head.add(Box(f"ruff_{side}", (2, 5 if longer else 4, 4))).attach(
+            skull, side, align=["bottom", "back"], inset=1, offset={"bottom": 2 if longer else 1})
         # The bottom row only on the inner texel and a texel shorter: the ruff's lower outer corner rounded (note 9).
         head.add(Box(f"ruff_tip_{side}", (1, 1, 3))).attach(ruff, "bottom", align=[inner, "back"])
     ear = head.add(Part("ear_right"))

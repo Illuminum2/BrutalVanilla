@@ -23,10 +23,16 @@
       "kind": "stage_ok",
       "open_notes": [],
       "stage": "animated"
+    },
+    {
+      "at": "2026-12-02T09:41:53Z",
+      "kind": "ship",
+      "open_notes": [],
+      "stage": "animated"
     }
   ],
   "mob": "lynx",
-  "next": 23,
+  "next": 24,
   "notes": [
     {
       "camera": null,
@@ -1320,7 +1326,95 @@
         "text": "Idle is now lying down, head up: body 8 texels lower (belly on the ground), forelegs 90 deg forward, hind legs folded forward 90 deg, all feet at y 0. 9 s loop: breathing (3 s), head turns 14 deg over 9 s, ears turn on their own at 1.3, 2.9, 4.4, 6.1, 7.3 s, tail tip flicks at 2.2, 5.0, 7.9 s. Card and behaviour.md updated."
       },
       "stage": "animated",
-      "status": "resolved",
+      "status": "accepted",
+      "text": ""
+    },
+    {
+      "camera": null,
+      "created": "2026-12-02T09:37:08Z",
+      "model": null,
+      "number": 23,
+      "point": null,
+      "questions": {
+        "asked": "2026-12-02T09:36:16Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Yes, add it"
+              ],
+              "text": ""
+            },
+            "header": "Spotted ramp",
+            "kind": "single",
+            "options": [
+              {
+                "description": "A new reddish ramp for the spotted variant",
+                "label": "Yes, add it",
+                "recommended": false
+              },
+              {
+                "description": "The spotted variant keeps the main coat colour, only the spots get bigger and clearer",
+                "label": "No, reuse lynx_fur",
+                "recommended": false
+              }
+            ],
+            "question": "The spotted variant should be reddish, which no existing ramp gives. May I add style/palettes/lynx_fur_red.hex (7 shades, hue 10 to 34 deg): #3d241f #5d3428 #7f462e #a35c33 #c67639 #cc945c #d2ae7f? Its spots use lynx_dark, larger and clearer than the main model's."
+          },
+          {
+            "answer": {
+              "picked": [
+                "Make a grey ramp"
+              ],
+              "text": ""
+            },
+            "header": "Snow coat",
+            "kind": "single",
+            "options": [
+              {
+                "description": "Coat from lynx_cream, few faint spots",
+                "label": "Yes",
+                "recommended": false
+              },
+              {
+                "description": "A new cooler grey ramp instead",
+                "label": "Make a grey ramp",
+                "recommended": false
+              }
+            ],
+            "question": "The snow variant: pale grey, almost no spots. I would paint its coat from the lower lynx_cream shades (#837467 #a79681 #c5b7a0, a pale grey-beige) with a few faint spots, and keep the black tufts and tail tip. No new ramp needed. OK?"
+          },
+          {
+            "answer": {
+              "picked": [
+                "Longer ruffs too"
+              ],
+              "text": ""
+            },
+            "header": "Thick fur",
+            "kind": "single",
+            "options": [
+              {
+                "description": "Same boxes as the main model",
+                "label": "Texture only",
+                "recommended": false
+              },
+              {
+                "description": "Ruffs 1 texel longer at the bottom",
+                "label": "Longer ruffs too",
+                "recommended": false
+              }
+            ],
+            "question": "The snow variant's 'thick fur': texture only, or also geometry (cheek ruffs 1 texel longer at the bottom)? Geometry would change boxes inside the head, which check warns about for variants."
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T09:41:13Z",
+        "text": "Added style/palettes/lynx_fur_red.hex and lynx_fur_grey.hex (7 shades each). snow: coat from lynx_fur_grey, faint spots (noise threshold 0.86, two coat steps darker), ruffs 2x4x4 -> 2x5x4 (reach y 12); spotted: coat from lynx_fur_red, spots lynx_dark step 1, smaller and more (scale 1.6, threshold 0.66). Animations unchanged."
+      },
+      "stage": "animated",
+      "status": "accepted",
       "text": ""
     }
   ]
