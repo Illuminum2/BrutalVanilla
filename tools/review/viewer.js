@@ -11,10 +11,17 @@
 // too, and `check` reports them; the viewer only keeps the picture stable. Each cube is pushed back by
 // a few steps of the depth buffer per place in the model's order, so of two faces in one plane the
 // cube earlier in the model wins, as in the server's renderer, which keeps the face drawn first on a tie.
+//
+// The ground plate is drawn after the model, translucent, tested against the model's depth but not writing
+// it: seen from above it is behind what of the model stands on it, seen from below in front, fragment by
+// fragment (a leg reaching below y = 0 in a step goes behind the plate). Its triangles are clipped with
+// GROUND_DEPTH so the wide plate is not cut off, but each fragment writes the depth MODEL_DEPTH gives it,
+// clamped to the depth range, so both are compared on one scale. Where the plate and a face lie in one
+// plane (the soles), the plate is moved a few tie steps behind from above and in front from below.
 "use strict";
 
 const MODEL_DEPTH = 3;          // the model's clip depth: this many framing radii in front of and behind the centre
-const GROUND_DEPTH = 16;        // the ground plate's (drawn without a depth test, only clipped)
+const GROUND_DEPTH = 16;        // the ground plate's clipping (its depth is compared on MODEL_DEPTH's scale)
 const TIE_STEPS = 16;           // depth buffer steps between one cube and the next, beyond float rounding
 const GROUND_PAD = 16;          // units of ground plate beyond the model at rest on each side
 const GRID_DARKEN = 0.6;        // as render._draw_grid
@@ -54,6 +61,87 @@ function framing(scene, camera, width, height) {
 
 function project(fr, p) {
   return [fr.ox + dot(p, fr.basis.right) * fr.ppu, fr.oy - dot(p, fr.basis.up) * fr.ppu];
+}
+
+// Where the ground's front arrow is (its tip's far side), for its label.
+function frontPoint(scene) {
+  const { min, max } = scene.bounds;
+  return [(min[0] + max[0]) / 2, 0, min[2] - 3 - 6];
+}
+
+// A cube's matrix in the shown frame: the pose's, else its rest matrix (column-major, 16 numbers).
+function cubeMatrix(scene, pose, i) {
+  return pose ? pose.subarray(16 * i, 16 * i + 16) : scene.cubes[i].matrix;
+}
+
+// Each cube's box in its own rest coordinates, from its faces' corners; kept per scene.
+const boxes = new WeakMap();
+function cubeBoxes(scene) {
+  if (!boxes.has(scene)) {
+    boxes.set(scene, scene.cubes.map((cube) => {
+      const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+      for (const f of cube.faces) {
+        for (let k = 0; k < 12; k++) {
+          lo[k % 3] = Math.min(lo[k % 3], f.corners[k]);
+          hi[k % 3] = Math.max(hi[k % 3], f.corners[k]);
+        }
+      }
+      return [lo, hi];
+    }));
+  }
+  return boxes.get(scene);
+}
+
+// Whether a ray from point towards the camera (along toward) passes through a cube of the shown frame: the
+// model covers the point. Each cube is a box in its own coordinates, the ray taken into them by the inverse
+// of the cube's matrix; transparent texels count as covering.
+function covers(scene, pose, point, toward) {
+  if (!scene) return false;
+  const all = cubeBoxes(scene);
+  for (let i = 0; i < all.length; i++) {
+    const [lo, hi] = all[i];
+    if (!(lo[0] <= hi[0])) continue;                        // no faces
+    const m = cubeMatrix(scene, pose, i);
+    const inv = invert3([m[0], m[1], m[2], m[4], m[5], m[6], m[8], m[9], m[10]]);
+    if (!inv) continue;
+    const rel = [point[0] - m[12], point[1] - m[13], point[2] - m[14]];
+    const o = mul3(inv, rel), d = mul3(inv, toward);
+    let near = 1e-3, far = Infinity;                       // past the point itself
+    for (let a = 0; a < 3 && near <= far; a++) {
+      if (Math.abs(d[a]) < 1e-12) {
+        if (o[a] < lo[a] || o[a] > hi[a]) far = -Infinity;
+        continue;
+      }
+      const t0 = (lo[a] - o[a]) / d[a], t1 = (hi[a] - o[a]) / d[a];
+      near = Math.max(near, Math.min(t0, t1));
+      far = Math.min(far, Math.max(t0, t1));
+    }
+    if (near <= far) return true;
+  }
+  return false;
+}
+
+// The inverse of a 3 x 3 matrix given by its columns (flat, column-major), or null when singular.
+function invert3(m) {
+  const [a, b, c, d, e, f, g, h, k] = m;             // columns (a, b, c), (d, e, f), (g, h, k)
+  const A = e * k - f * h, B = f * g - d * k, C = d * h - e * g;
+  const det = a * A + b * B + c * C;
+  if (Math.abs(det) < 1e-12) return null;
+  return [A / det, (c * h - b * k) / det, (b * f - c * e) / det,
+    B / det, (a * k - c * g) / det, (c * d - a * f) / det,
+    C / det, (b * g - a * h) / det, (a * e - b * d) / det];
+}
+
+const mul3 = (m, v) => [m[0] * v[0] + m[3] * v[1] + m[6] * v[2], m[1] * v[0] + m[4] * v[1] + m[7] * v[2],
+  m[2] * v[0] + m[5] * v[1] + m[8] * v[2]];
+
+// Where cube i's part turns about in the shown frame: the scene's pivot through the cube's matrix, or null for a
+// cube outside every group.
+function pivotOf(scene, pose, i) {
+  const p = scene && scene.cubes[i] && scene.cubes[i].pivot;
+  if (!p) return null;
+  const m = cubeMatrix(scene, pose, i);
+  return [0, 1, 2].map((a) => m[a] * p[0] + m[4 + a] * p[1] + m[8 + a] * p[2] + m[12 + a]);
 }
 
 const VERTEX = `#version 300 es
@@ -118,6 +206,7 @@ const GROUND_FRAGMENT = `#version 300 es
 precision highp float;
 in vec2 vXz;
 uniform vec4 uPlate; uniform vec4 uLine; uniform vec4 uArrow; uniform vec4 uBox; uniform vec3 uFront;
+uniform vec3 uToward; uniform vec3 uDepth;   // the model's depth scale: centre, half depth, this plate's tie offset
 out vec4 color;
 float lineAt(float v, float step, float w) {
   float d = abs(fract(v / step + 0.5) - 0.5) * step;
@@ -141,6 +230,8 @@ void main() {
   float aa = arrow * uArrow.a;
   c = vec4(uArrow.rgb * aa, aa) + c * (1.0 - aa);
   color = c * fade;
+  float z = (uDepth.x - (vXz.x * uToward.x + vXz.y * uToward.z)) / uDepth.y + uDepth.z;   // as the model's clip z
+  gl_FragDepth = clamp(z * 0.5 + 0.5, 0.0, 1.0);
 }`;
 
 function compile(gl, vertex, fragment) {
@@ -254,10 +345,13 @@ class GLViewer {
   setPose(matrices) { this.pose = matrices; }
 
   // Where the ground's front arrow is, for its label.
-  frontPoint() {
-    const { min, max } = this.scene.bounds;
-    return [(min[0] + max[0]) / 2, 0, min[2] - 3 - 6];
-  }
+  frontPoint() { return frontPoint(this.scene); }
+
+  // Whether the model, as shown, covers a point from the camera looking along -toward.
+  covers(point, toward) { return covers(this.scene, this.pose, point, toward); }
+
+  // Where a cube's part turns about in the shown frame (pivotOf).
+  pivotOf(index) { return pivotOf(this.scene, this.pose, index); }
 
   draw(camera, options) {
     const gl = this.gl;
@@ -280,31 +374,11 @@ class GLViewer {
       2 * fr.ox / w - 1, 1 - 2 * fr.oy / h, c / depth, 1]);
     const view = viewMatrix(this.scene.frame.radius * MODEL_DEPTH);
 
-    // the ground first, without writing depth, so the model always shows over it
-    const g = this.ground;
-    gl.useProgram(g.program);
-    gl.disable(gl.DEPTH_TEST);
-    gl.enable(gl.BLEND);
-    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-    gl.uniformMatrix4fv(g.at.uView, false, viewMatrix(this.scene.frame.radius * GROUND_DEPTH));
-    const colors = options.colors;
-    gl.uniform4fv(g.at.uPlate, colors.plate);
-    gl.uniform4fv(g.at.uLine, colors.line);
-    gl.uniform4fv(g.at.uArrow, colors.arrow);
-    gl.uniform4fv(g.at.uBox, this.box2d);
-    const { min, max } = this.scene.bounds;
-    gl.uniform3fv(g.at.uFront, [(min[0] + max[0]) / 2, 4, min[2] - 3]);
-    gl.bindBuffer(gl.ARRAY_BUFFER, this.groundBuffer);
-    const xz = gl.getAttribLocation(g.program, "aXz");
-    gl.enableVertexAttribArray(xz);
-    gl.vertexAttribPointer(xz, 2, gl.FLOAT, false, 0, 0);
-    gl.drawArrays(gl.TRIANGLES, 0, 6);
-    gl.disableVertexAttribArray(xz);
-
     const m = this.model;
     gl.useProgram(m.program);
     gl.disable(gl.BLEND);
     gl.enable(gl.DEPTH_TEST);
+    gl.depthMask(true);
     gl.depthFunc(gl.LESS);
     gl.uniformMatrix4fv(m.at.uView, false, view);
     gl.uniform3fv(m.at.uToward, toward);
@@ -333,6 +407,35 @@ class GLViewer {
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, cube.indices);
       gl.drawElements(gl.TRIANGLES, cube.count, gl.UNSIGNED_SHORT, 0);
     });
+    for (const [loc] of attrs) gl.disableVertexAttribArray(loc);
+
+    // the ground after the model, translucent: tested against the model's depth, writing none (see the top)
+    const g = this.ground;
+    gl.useProgram(g.program);
+    gl.depthFunc(gl.LEQUAL);
+    gl.depthMask(false);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    gl.uniformMatrix4fv(g.at.uView, false, viewMatrix(this.scene.frame.radius * GROUND_DEPTH));
+    const colors = options.colors;
+    gl.uniform4fv(g.at.uPlate, colors.plate);
+    gl.uniform4fv(g.at.uLine, colors.line);
+    gl.uniform4fv(g.at.uArrow, colors.arrow);
+    gl.uniform4fv(g.at.uBox, this.box2d);
+    const { min, max } = this.scene.bounds;
+    gl.uniform3fv(g.at.uFront, [(min[0] + max[0]) / 2, 4, min[2] - 3]);
+    gl.uniform3fv(g.at.uToward, toward);
+    const ties = (this.cubes.length + 2) * this.tieStep;              // past every cube's own tie offset
+    gl.uniform3fv(g.at.uDepth, [c, this.scene.frame.radius * MODEL_DEPTH, toward[1] >= 0 ? ties : -ties]);
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.groundBuffer);
+    const xz = gl.getAttribLocation(g.program, "aXz");
+    gl.enableVertexAttribArray(xz);
+    gl.vertexAttribPointer(xz, 2, gl.FLOAT, false, 0, 0);
+    gl.drawArrays(gl.TRIANGLES, 0, 6);
+    gl.disableVertexAttribArray(xz);
+
+    gl.depthMask(true);
+    gl.disable(gl.BLEND);
     return fr;
   }
 }
@@ -363,10 +466,9 @@ class ImageViewer {
 
   setScene(scene) { this.scene = scene; }
   setPose(matrices) { this.pose = matrices; }
-  frontPoint() {
-    const { min, max } = this.scene.bounds;
-    return [(min[0] + max[0]) / 2, 0, min[2] - 3 - 6];
-  }
+  frontPoint() { return frontPoint(this.scene); }
+  covers(point, toward) { return covers(this.scene, this.pose, point, toward); }
+  pivotOf(index) { return pivotOf(this.scene, this.pose, index); }
 
   draw(camera, options) {
     if (!this.scene) return null;

@@ -89,11 +89,17 @@
             <div class="toggles">
               <button type="button" id="grid" class="toggle" aria-pressed="false" data-i18n="grid">Texel grid</button>
               <button type="button" id="flat" class="toggle" aria-pressed="false" data-i18n="flat">Flat grey</button>
+              <button type="button" id="rotation" class="toggle" aria-pressed="false" data-i18n="rotation">Rotation</button>
               <button type="button" id="sheet" class="toggle" aria-pressed="false" data-i18n="sheet">Texture sheet</button>
+            </div>
+            <div class="rotlegend" id="rotlegend" hidden>
+              <p data-i18n="rot_legend">Turns about the part's pivot.</p>
+              <p data-i18n="rot_legend2">Positive is counter-clockwise.</p>
             </div>
           </div>
           <div class="pane" id="pane1">
             <div class="stage" id="stage1">
+              <svg class="rings" id="rings1" aria-hidden="true" hidden></svg>
               <div class="pins" id="pins1"></div>
               <svg class="gizmo" id="gizmo1" viewBox="-60 -60 120 120" aria-hidden="true"></svg>
               <span class="frontlabel" id="front1" data-i18n="front_mark">front</span>
@@ -111,6 +117,7 @@
           </div>
           <div class="pane" id="pane2" hidden>
             <div class="stage" id="stage2">
+              <svg class="rings" id="rings2" aria-hidden="true" hidden></svg>
               <div class="pins" id="pins2"></div>
               <svg class="gizmo" id="gizmo2" viewBox="-60 -60 120 120" aria-hidden="true"></svg>
               <span class="frontlabel" id="front2" data-i18n="front_mark">front</span>

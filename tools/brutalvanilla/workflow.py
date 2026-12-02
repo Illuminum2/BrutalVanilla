@@ -19,6 +19,8 @@ BASE = "main"
 NOT_IDEAS = ("README.md", "TEMPLATE.md")
 TOML_BLOCK = re.compile(r"```toml\n(.*?)```", re.S)
 ISSUE_LINE = re.compile(r"^Issue: \S*/issues/(\d+)\s*$", re.M)
+# The mob's feedback note, feedback/<id>.md, written last before ship: these headings, each with text under it.
+FEEDBACK_HEADINGS = ("What worked well", "What did not work", "Tips and tricks", "Problems found")
 
 
 class WorkflowError(Exception):
@@ -173,6 +175,31 @@ def compare_url(url: str, base: str, branch: str) -> str:
     return f"https://github.com/{m.group(1)}/compare/{base}...{branch}?expand=1"
 
 
+def feedback_refusal(root: Path, mob_id: str) -> str | None:
+    """Why feedback/<id>.md is not the mob's feedback note yet: missing, a heading missing or one without text."""
+    name = f"feedback/{mob_id}.md"
+    path = root / name
+    if not path.is_file():
+        problem = f"{name} is missing"
+    else:
+        sections, current = {}, None
+        for line in path.read_text(encoding="utf-8").splitlines():
+            if line.startswith(("# ", "## ")):
+                current = line[3:].strip() if line.startswith("## ") else None
+                sections.setdefault(current, False)
+            elif current is not None and line.strip():
+                sections[current] = True
+        missing = [f"'## {h}'" for h in FEEDBACK_HEADINGS if h not in sections]
+        empty = [f"'## {h}'" for h in FEEDBACK_HEADINGS if sections.get(h) is False]
+        if not missing and not empty:
+            return None
+        problem = " and ".join(([f"{name} has no heading {', '.join(missing)}"] if missing else [])
+                               + ([f"{name} has nothing under {', '.join(empty)}"] if empty else []))
+    return (f"{problem}; write the mob's feedback note with the headings "
+            + ", ".join(f"'## {h}'" for h in FEEDBACK_HEADINGS)
+            + ", each with at least one line (a line such as 'Nothing.' is fine), as feedback/README.md describes")
+
+
 def ship_refusals(root: Path, mob_id: str) -> list:
     """Why the mob cannot ship yet; empty when it can."""
     refusals = check.check_mob(root, mob_id)
@@ -194,6 +221,9 @@ def ship_refusals(root: Path, mob_id: str) -> list:
     elif done["detour"]:
         refusals.append(f"the contributor reopened stage '{done['detour']['stage']}'; change it, answer the notes and "
                         f"wait for their confirm with: python tools/assets.py notes {mob_id} --wait")
+    feedback = feedback_refusal(root, mob_id)
+    if feedback:
+        refusals.append(feedback)
     return refusals
 
 
@@ -209,6 +239,7 @@ def ship(root: Path, mob_id: str, remote: str = REMOTE) -> None:
     remote_url(root, remote)
     review.mark_shipped(root / "mobs" / mob_id)          # from now on the agent cannot take the Ship back
     paths = [f"mobs/{mob_id}"] + (["style/palettes"] if (root / "style" / "palettes").is_dir() else [])
+    paths += [f"feedback/{mob_id}.md"]
     paths += sorted(p.relative_to(root).as_posix() for p in (root / "feedback").glob(f"{mob_id}-*.md"))
     git(root, "add", "--", *paths)
     if git(root, "diff", "--cached", "--quiet", check_ok=False).returncode != 0:
