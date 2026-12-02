@@ -10,6 +10,10 @@ uses ([palette rule](../style-guide.md#textures)).
 |---|---|---|
 | `bear_fur.hex` | New | Brown bear fur, 7 shades: hue 12° to 35°, saturation 0.24 to 0.40, lightness 0.15 to 0.54 (HSL), calibrated against vanilla's brown panda and chestnut wolf |
 | `bear_muzzle.hex` | New | Brown bear muzzle, 5 shades: hue 24° to 38°, saturation 0.28 to 0.44, lightness 0.36 to 0.68 |
+| `capercaillie_dark.hex` | New | Capercaillie plumage, 5 shades: hue 216° to 220°, saturation 0.10 to 0.19, lightness 0.09 to 0.28. Blue-black, the cool shadows of the neck and back |
+| `capercaillie_red.hex` | New | Capercaillie brow, 4 shades: hue 1° to 3°, saturation 0.65 to 0.71, lightness 0.22 to 0.44 |
+| `capercaillie_horn.hex` | New | Capercaillie beak, 4 shades: hue 42° to 45°, saturation 0.09 to 0.17, lightness 0.36 to 0.64 |
+| `capercaillie_white.hex` | New | Capercaillie shoulder patch and fan tips, 4 shades: hue 60° to 75°, saturation 0.02 to 0.04, lightness 0.44 to 0.86 |
 
 ## Adding a ramp
 

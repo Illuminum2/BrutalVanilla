@@ -31,10 +31,16 @@
       "kind": "stage_ok",
       "open_notes": [],
       "stage": "model"
+    },
+    {
+      "at": "2026-12-02T08:35:12Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "stage": "texture"
     }
   ],
   "mob": "capercaillie",
-  "next": 10,
+  "next": 13,
   "notes": [
     {
       "camera": {
@@ -223,7 +229,7 @@
         "text": "tail fan turned: the three feather planes now lie horizontal (2 x 6 each) and fan 25 degrees left and right about the rump, a texel apart in height so no two lie in one plane; the fan is 6 long and about 6 wide, overall length 15 -> 16 texels"
       },
       "stage": "model",
-      "status": "resolved",
+      "status": "accepted",
       "text": "wrong direction, make it horizontal and a bit bigger"
     },
     {
@@ -500,6 +506,86 @@
       "stage": "model",
       "status": "accepted",
       "text": "even bigger"
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 699,
+        "part": null,
+        "pitch": 30.0,
+        "time": 0.0,
+        "width": 1176,
+        "yaw": 45.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T08:27:34Z",
+      "model": "capercaillie.bbmodel",
+      "number": 10,
+      "point": null,
+      "reply": {
+        "at": "2026-12-02T08:33:17Z",
+        "text": "the four ramps are in style/palettes/ (capercaillie_dark 5, _red 4, _horn 4, _white 4) and in README; the wings take bear_fur"
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "Ok"
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 699,
+        "part": null,
+        "pitch": 9.0,
+        "time": 0.0,
+        "width": 1176,
+        "yaw": 54.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T08:34:12Z",
+      "model": "capercaillie.bbmodel",
+      "number": 12,
+      "point": {
+        "cube": "wing_left",
+        "face": "west",
+        "part": "body/wing_left",
+        "pixel": [
+          599,
+          349
+        ],
+        "position": [
+          -4.0,
+          6.85,
+          -0.73
+        ],
+        "side": "mob's left",
+        "texel": [
+          44,
+          7
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T08:34:50Z",
+        "evidence": {
+          "region": [
+            567,
+            317,
+            631,
+            381
+          ],
+          "region_changed": 2661,
+          "region_pixels": 4096,
+          "view_changed": 4772,
+          "view_pixels": 822024
+        },
+        "text": "the white dot is now one texel in the top front corner of each wing's outer face (y 7.5, z -1.5), moved up and forward from y 5.5, z -0.5"
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "mach einen kleinen weißen punkt direkt in der ecke"
     }
   ]
 }

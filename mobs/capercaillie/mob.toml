@@ -6,9 +6,9 @@ real_animal = "Western capercaillie (Tetrao urogallus)"
 habitat = "Old conifer forests, on the ground"
 size = { length = 0.8, height = 0.7, width = 0.45 }   # blocks, standing
 neighbours = ["chicken", "parrot"]
-stage = "model"
+stage = "texture"
 source = "script"
-palettes = []
+palettes = ["capercaillie_dark", "capercaillie_red", "capercaillie_horn", "capercaillie_white", "bear_fur"]
 authors = ["BenjaminGru"]
 tools = "build.py with a coding agent"
 

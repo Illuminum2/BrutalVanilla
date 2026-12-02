@@ -42,6 +42,8 @@ K beak; the eyes sit on the side faces, 1 texel behind the front edge):
 """
 from brutalvanilla.build import Box, Model, Part, mirror
 
+import texture
+
 TILT = 12   # degrees the whole tail fan stands up from the horizontal
 
 
@@ -73,4 +75,6 @@ def build(variant=None):
     body.add(leg)
     body.add(mirror(leg))
 
+    mob.add_texture(mob.name, texture.paint(mob))
+    mob.add_texture(f"{mob.name}_blink", texture.paint(mob, blink=True))
     return mob
