@@ -1,0 +1,107 @@
+{
+  "events": [
+    {
+      "at": "2026-12-02T09:48:49Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "stage": "concept"
+    }
+  ],
+  "mob": "moose",
+  "next": 2,
+  "notes": [
+    {
+      "camera": null,
+      "created": "2026-12-02T09:48:06Z",
+      "model": null,
+      "number": 1,
+      "point": null,
+      "questions": {
+        "asked": "2026-12-02T09:46:54Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Bull"
+              ],
+              "text": ""
+            },
+            "header": "Main model",
+            "kind": "single",
+            "options": [
+              {
+                "description": "Broad antlers, as in the concept image",
+                "label": "Bull",
+                "recommended": true
+              },
+              {
+                "description": "No antlers; the bull becomes a variant",
+                "label": "Cow",
+                "recommended": false
+              }
+            ],
+            "question": "Which moose should be the main model? The idea lists bull and cow as variants, but one of them has to be the main model."
+          },
+          {
+            "answer": {
+              "picked": [
+                "The other sex",
+                "Winter coat",
+                "Dark"
+              ],
+              "text": ""
+            },
+            "header": "Variants",
+            "kind": "multiple",
+            "options": [
+              {
+                "description": "Cow if the bull is the main model, bull otherwise",
+                "label": "The other sex",
+                "recommended": true
+              },
+              {
+                "description": "Paler grey-brown, thicker fur",
+                "label": "Winter coat",
+                "recommended": true
+              },
+              {
+                "description": "Almost black-brown coat",
+                "label": "Dark",
+                "recommended": false
+              }
+            ],
+            "question": "Which variants should be made besides the main model?"
+          },
+          {
+            "answer": {
+              "picked": [],
+              "text": "hoof stike, there should also be an antler thrust animation if thats accuraste at all"
+            },
+            "header": "Attack",
+            "kind": "single",
+            "options": [
+              {
+                "description": "A front hoof strikes, as real moose fight",
+                "label": "Hoof strike",
+                "recommended": true
+              },
+              {
+                "description": "Head low, the antlers swing up",
+                "label": "Antler thrust",
+                "recommended": false
+              }
+            ],
+            "question": "How should the charge end?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T09:48:26Z",
+        "text": "Bull is the main model. Variants: 2 -> 3 (cow, winter, dark). Animations: 6 -> 7. The charge ends in a hoof strike. The antler thrust is accurate: bulls push with their antlers in the autumn mating season, mostly against other bulls. So it is a new animation, thrust. The cow has no antlers, so the game should not play it there."
+      },
+      "stage": "concept",
+      "status": "resolved",
+      "text": ""
+    }
+  ]
+}

@@ -12,6 +12,19 @@ palettes = []
 authors = ["AntonGschwendtner"]
 tools = "build.py with a coding agent"
 
+[animations]
+walk = "Slow four-beat walk with high, deliberate steps"
+idle = "Standing: breathing, chewing, a slow head turn, an ear turn"
+shake = "Shakes its head; ears and throat flap follow"
+feed = "Front legs apart, head down into water or a shrub, chewing"
+warn = "Ears back, head low, one front hoof stamps"
+charge = "A short rush that ends in a strike with a front hoof"
+thrust = "Bull only: head low, then a push forward and up with the antlers"
+
+[planned]
+trot = "Hurrying or fleeing"
+
 [variants]
-bull = "Shovel antlers, heavier neck"
 cow = "No antlers, lighter build"
+winter = "Paler grey-brown, thicker coat; snowy forests"
+dark = "Almost black-brown coat; deep, shady forests"
