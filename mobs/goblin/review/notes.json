@@ -5,10 +5,16 @@
       "kind": "stage_ok",
       "open_notes": [],
       "stage": "concept"
+    },
+    {
+      "at": "2026-12-02T08:00:43Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "stage": "model"
     }
   ],
   "mob": "goblin",
-  "next": 3,
+  "next": 12,
   "notes": [
     {
       "camera": null,
@@ -21,8 +27,271 @@
         "text": "Added a Look section to behaviour.md, inspired by the Gothic goblins (gothic.fandom.com, ref not committed): wiry limbs, small pot belly, big bald head, large swept-back ears, big yellow eyes, wide mouth, leather loincloth, rough wooden club; skin dull olive green-grey, belly lighter; black variant near-black grey. Own shapes and colours from our ramps."
       },
       "stage": "concept",
-      "status": "resolved",
+      "status": "accepted",
       "text": "make the design and color scheme more like gothic 2 goblins, but dont rip it 1 to 1 because thats not allowed, just get some images and make it inspired by them"
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": true,
+        "grid": false,
+        "height": 860,
+        "part": null,
+        "pitch": -9.0,
+        "time": 0.0,
+        "width": 1560,
+        "yaw": 46.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T07:52:24Z",
+      "model": "goblin.bbmodel",
+      "number": 6,
+      "point": {
+        "cube": "club_shaft",
+        "face": "west",
+        "part": "body/arm_right/club",
+        "pixel": [
+          736,
+          563
+        ],
+        "position": [
+          3.0,
+          5.01,
+          -3.4
+        ],
+        "side": "mob's left",
+        "texel": [
+          40,
+          18
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T07:52:32Z",
+        "evidence": {
+          "region": [
+            704,
+            531,
+            768,
+            595
+          ],
+          "region_changed": 1685,
+          "region_pixels": 4096,
+          "view_changed": 46657,
+          "view_pixels": 1341600
+        },
+        "text": "reverted note 5: shaft z -5..0 -> -4..1 again (back end flush with the hand's back). If note 5 meant something else (e.g. the club lower in the hand, or on the hand's outer side), say which and by how much."
+      },
+      "stage": "model",
+      "status": "accepted",
+      "text": "revert"
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": true,
+        "grid": false,
+        "height": 860,
+        "part": null,
+        "pitch": 25.0,
+        "time": 0.0,
+        "width": 1560,
+        "yaw": 38.0,
+        "zoom": 1.22
+      },
+      "created": "2026-12-02T07:54:48Z",
+      "model": "goblin.bbmodel",
+      "number": 7,
+      "point": null,
+      "reply": {
+        "at": "2026-12-02T07:55:19Z",
+        "text": "Not sure which way you mean, so two options on the page: A = club 1 texel lower, gripped in the fist (shaft y 3..4); B = the same and 1 texel forward (shaft z -5..0). Pick one or neither with a note."
+      },
+      "stage": "model",
+      "status": "accepted",
+      "text": "move the whole weapon back forward into the hand"
+    },
+    {
+      "camera": null,
+      "choice": {
+        "answer": "B",
+        "asked": "2026-12-02T07:55:19Z",
+        "options": [
+          {
+            "file": "options/a.bbmodel",
+            "label": "lower in the fist"
+          },
+          {
+            "file": "options/b.bbmodel",
+            "label": "lower and 1 forward"
+          }
+        ],
+        "question": "Which club placement?"
+      },
+      "created": "2026-12-02T07:55:46Z",
+      "model": null,
+      "number": 8,
+      "point": null,
+      "reply": {
+        "at": "2026-12-02T07:55:52Z",
+        "text": "took B: club shaft y 4..5 -> 3..4, z -4..1 -> -5..0; club end now z -9..-4"
+      },
+      "stage": "model",
+      "status": "accepted",
+      "text": ""
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": true,
+        "grid": false,
+        "height": 860,
+        "part": null,
+        "pitch": -46.0,
+        "time": 0.0,
+        "width": 1560,
+        "yaw": 10.0,
+        "zoom": 1.22
+      },
+      "created": "2026-12-02T07:56:19Z",
+      "model": "goblin.bbmodel",
+      "number": 9,
+      "point": null,
+      "reply": {
+        "at": "2026-12-02T07:56:40Z",
+        "text": "A quarter of the hand is half a texel; the model only takes whole texels, so I left it. Now: hand x 3..5, club end x 2..5 (1 texel past the hand on the body side). Say which you want: (1) 1 texel to the mob's right: club end x 3..6, flush with the hand on the body side; (2) 1 texel to the mob's left: x 1..4; (3) club end 2 wide, centred exactly on the hand (x 3..5)."
+      },
+      "stage": "model",
+      "status": "accepted",
+      "text": "move the whole weapon a quarter of the hands width to the right"
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": true,
+        "grid": false,
+        "height": 860,
+        "part": null,
+        "pitch": -45.0,
+        "time": 0.0,
+        "width": 780,
+        "yaw": 3.0,
+        "zoom": 1.22
+      },
+      "created": "2026-12-02T07:57:55Z",
+      "earlier": [
+        {
+          "at": "2026-12-02T07:58:13Z",
+          "evidence": {
+            "region": [
+              243,
+              524,
+              307,
+              588
+            ],
+            "region_changed": 794,
+            "region_pixels": 4096,
+            "view_changed": 8813,
+            "view_pixels": 670800
+          },
+          "text": "centred on the hand (x 3..5, centre x 4): a 1-wide shaft can't sit centred in a 2-wide hand, so shaft 1x1 -> 2x1 (x 3..5, flush with the hand, no longer sticks out), club end 3x3 -> 4x3 wide x high (x 2..6, 1 out on each side evenly). Say if the end should be 2 wide instead."
+        }
+      ],
+      "model": "goblin.bbmodel",
+      "number": 10,
+      "point": {
+        "cube": "club_shaft",
+        "face": "down",
+        "part": "body/arm_right/club",
+        "pixel": [
+          275,
+          556
+        ],
+        "position": [
+          3.44,
+          3.88,
+          -4.73
+        ],
+        "side": "underside",
+        "texel": [
+          38,
+          15
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T08:00:26Z",
+        "evidence": {
+          "region": [
+            243,
+            524,
+            307,
+            588
+          ],
+          "region_changed": 2005,
+          "region_pixels": 4096,
+          "view_changed": 23363,
+          "view_pixels": 670800
+        },
+        "text": "as chosen in chat: both arms 2x9x2 -> 3x9x2 (right hand x 3..6); club shaft 2x1 -> 1x1, exactly centred (x 4..5); club end 4x3 -> 3x3 (x 3..6), flush with the hand on both sides"
+      },
+      "stage": "model",
+      "status": "resolved",
+      "text": "center this in the hand so it does not stick out on the left side"
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": true,
+        "grid": false,
+        "height": 860,
+        "part": null,
+        "pitch": -49.0,
+        "time": 0.0,
+        "width": 1560,
+        "yaw": 1.0,
+        "zoom": 1.22
+      },
+      "created": "2026-12-02T07:59:06Z",
+      "model": "goblin.bbmodel",
+      "number": 11,
+      "point": {
+        "cube": "club_shaft",
+        "face": "down",
+        "part": "body/arm_right/club",
+        "pixel": [
+          645,
+          567
+        ],
+        "position": [
+          3.9,
+          3.64,
+          -4.23
+        ],
+        "side": "underside",
+        "texel": [
+          42,
+          15
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T07:59:15Z",
+        "evidence": {
+          "region": [
+            613,
+            535,
+            677,
+            599
+          ],
+          "region_changed": 0,
+          "region_pixels": 4096,
+          "view_changed": 0,
+          "view_pixels": 1341600
+        },
+        "text": "Half of 2 texels thinner on both sides is half a texel each side; boxes can only be whole texels, so a 1-wide shaft can't sit centred in the 2-wide hand. Unchanged for now; see the question at the top.",
+        "unverified": "the view did not change around the clicked point: 0/4096 px changed in the 64x64 region (613, 535)-(677, 599) around the clicked point, 0/1341600 px in the whole view"
+      },
+      "stage": "model",
+      "status": "resolved",
+      "text": "make it thinner on both left and right side by the same amount, so its half as thick as now"
     }
   ]
 }

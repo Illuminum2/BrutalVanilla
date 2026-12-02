@@ -6,7 +6,7 @@ real_animal = "None: a creature of the modpack, no real animal"
 habitat = "Goblin villages in forests and hills"
 size = { length = 0.5, height = 1.1, width = 0.6 }   # blocks, standing
 neighbours = ["zombie", "piglin", "villager"]
-stage = "concept"
+stage = "model"
 source = "script"
 palettes = []
 authors = ["MaxLettner"]
