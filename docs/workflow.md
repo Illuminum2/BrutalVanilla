@@ -153,9 +153,12 @@ Every stage then runs the same loop:
    returns at once while a note is open, and otherwise within a second of
    a note, an approval, Ship, a reopened stage or its confirm; it prints
    `ARRIVED:` with every open note and what happened since the last wait.
-   After two minutes it prints `NOTHING YET` (exit code 3): run the same
-   command again. While it runs, the page says the agent is waiting for
-   the reviewer.
+   After 90 seconds it prints `NOTHING YET` (exit code 3): run the same
+   command again at once. Only while it blocks does the page say the
+   agent is waiting and let the reviewer approve, ship or reopen; at every
+   other moment it says the agent is working. So run it in the foreground
+   and only when nothing is left to do: never in the background, and
+   never as a quick check while working (`notes <id>` reads the notes).
 
    **Keep waiting on the page; do not end your turn to wait.** Act on
    each note or set of answers (step 3), resolve it, then run
@@ -172,6 +175,10 @@ Every stage then runs the same loop:
    python tools/assets.py notes <id>             # each open note, with a preview --camera command for its view
    python tools/assets.py notes <id> --render    # those views with the clicked point, in preview/work/
    ```
+
+   A note may carry images from the reviewer (`attached image:` lines,
+   in the git-ignored `review/attachments/`): open the ones it needs,
+   one at a time ([looking at images](../AGENTS.md#looking-at-images)).
 
    Change what each note asks, build, measure it, and answer each note
    with what changed, in numbers:

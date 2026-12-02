@@ -69,6 +69,15 @@ Notes are how you ask for changes:
   rebuilt; clicking the model again moves the note to that point. It
   closes only with **Save note** or **Cancel**. Click a note to see what
   it was written on again.
+- **Attach image** in the note box adds pictures to the note (a sketch, a
+  photo, a screenshot of a game); dragging image files onto the box or
+  pasting one into the text does too. PNG, JPEG, GIF or WebP, up to
+  10 MB each and 8 per note; the box shows them small, and **×** removes
+  one before you save. The saved note shows them as thumbnails; click
+  one to see it large. They are kept in `mobs/<id>/review/attachments/`
+  and never committed, since they may be other people's work.
+  **Ctrl+Enter** (**⌘+Enter** on a Mac) saves the note; Enter alone
+  starts a new line.
 - A note belongs to the stage of the tab it was written on: a note on
   the **Model** tab while the mob is in the texture stage asks for a
   model change. That is the light way back to an earlier stage.
@@ -80,8 +89,10 @@ Notes are how you ask for changes:
 
 At the top of the sidebar a card says what the agent does: **The agent
 is working** (on which notes, or going on after your approval) or **The
-agent is waiting for you**, and whether it asks you to choose. The
-agent's messages are under it.
+agent is waiting for you**, and whether it asks you to choose. It says
+waiting only while the agent listens for you (`notes --wait` runs and has
+nothing to hand over); at every other moment, also when the agent has
+stopped, it says working. The agent's messages are under it.
 
 The bar at the bottom has **Approve <stage>** for the card's stage, or
 **Ship** in the last stage (animation), which says you are happy with
@@ -89,6 +100,13 @@ the whole mob. With variants, the animation stage is approved first;
 **Ship** comes once the variants are built and covers them too. With notes still open it asks first. After the approval
 the bar waits for the agent and the page goes to the next stage's tab by
 itself.
+
+The approval, **Ship**, **Reopen** and the confirm below show only while
+the agent waits for you: while it works, what you see may still change.
+The bar then says the agent is working, and the server refuses a sign-off
+sent from a page that has not caught up. Notes can be written at any
+time; they wait for the agent. Anything you send (a note, an answer, an
+approval) ends its wait, so the buttons go until it waits again.
 
 **Reopen <stage>** on the tab of a finished stage (after Ship also **Back
 to animation**) takes that stage back into work, with an optional note
@@ -166,6 +184,16 @@ they belong to (and, for a note on an earlier stage's tab, that this
 stage's work is to be redone), the camera and the `preview --camera ...`
 command that renders the reviewer's exact view; then the answered notes,
 the approvals, Ship and reopened stages, and where the mob stands now.
+Each note also says where the reviewer was (`where:` the tab, a
+reference image enlarged or beside the model, flat grey or the texel
+grid where they are not the tab's default, the texture sheet or a model
+beside), which model and build it was written on (`model:` the main
+model, a variant or an option file, with a short hash and the file's
+time, and "the model has been rebuilt since this note" when the file has
+changed since: the note may describe an older state), and for a note on
+the model the animation (`animation: walk at 0.17 s of 1.00 s (frame 5
+of 30 at 30 fps, paused)`, or `rest pose`). Notes written before these
+were kept show what they have.
 `--render` writes the open notes' views to `preview/work/note_<n>.png`
 with the clicked point marked. After a change, build the model and
 answer with numbers: `notes <id> --resolve <n> --reply "snout 4 -> 3
@@ -186,12 +214,26 @@ Only the reviewer deletes, reopens or accepts notes. `notes <id> --wait`
 returns at once while a note is open (new, reopened or not answered
 yet), and otherwise within a second of a new note, an approval, Ship, a
 reopened stage or its confirm. It prints `ARRIVED:` with every open note,
-what happened since the last wait, and where the mob stands. After two
-minutes (`--timeout <minutes>`) it prints `NOTHING YET` and exits with
-code 3: run the same command again. While it waits, the page says **The
-agent is waiting for you**; otherwise **The agent is working**, with what
-the last wait handed over (`--wait` touches `review/waiting` while it
-runs and writes `review/handling.json`, both never committed).
+what happened since the last wait, and where the mob stands. After 90
+seconds (`--timeout <minutes>`; agent shells stop a command after two
+minutes) it prints `NOTHING YET` and exits with code 3: run the same
+command again at once. Only while it blocks with nothing to hand over
+does the page say **The agent is waiting for you** and offer the
+approval, Ship, Reopen and the confirm; otherwise it says **The agent is
+working**, with what the last wait handed over. So run it in the
+foreground and only when nothing is left to do, never in the background
+or as a check while working (`notes <id>` reads the notes). `--wait`
+touches `review/waiting` while it listens and writes
+`review/handling.json`, both never committed. A wait that ran its full
+time leaves `review/waiting` counting for 15 seconds, the time to run it
+again; one stopped by the shell removes it, and one killed outright stops
+counting after 3 seconds.
+
+A note's attached images are printed as `attached image:
+mobs/<id>/review/attachments/<file>` lines. Look at them as at any image
+([looking at images](../AGENTS.md#looking-at-images)): the ones the note
+needs, one at a time. They are never committed; a note written on
+another computer names images that are not there.
 
 A reopened stage ("reopened: stage 'texture' with note #7, a detour from
 stage 'animated', shipped") keeps the card's `stage` and the approvals:

@@ -53,6 +53,12 @@ class BearCopy:
         change(data)
         path.write_text(json.dumps(data), encoding="utf-8", newline="\n")
 
+    def listen(self) -> None:
+        """As a running `notes --wait` with nothing to hand over: the agent listens, so the page may sign off."""
+        path = self.folder / "review" / "waiting"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("", encoding="utf-8")
+
     def close(self) -> None:
         self._dir.cleanup()
 

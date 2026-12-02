@@ -114,6 +114,9 @@ so look as little as answers the question:
 - Never open the largest image when a smaller one answers the question.
 - Prefer `measure`'s numbers to looking at all: sizes, ratios, rotations,
   foot heights and the walk's foot contacts are printed.
+- Images the reviewer attached to a note (`attached image:` lines of
+  `notes`) are part of the note: open the ones it needs, one at a time,
+  and never more than answers it.
 
 ## Never
 

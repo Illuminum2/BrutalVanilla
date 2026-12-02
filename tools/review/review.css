@@ -413,3 +413,18 @@ dialog.questions::backdrop { background: rgba(0,0,0,.45); }
   .gizmo { width: 88px; height: 88px; }
   .viewtools .seg button { padding: 5px 8px; font-size: 14px; }
 }
+
+/* images attached to a note */
+.attachrow { display: flex; gap: var(--s2); align-items: center; flex-wrap: wrap; }
+.attachbtn { font-size: 14px; padding: 4px 12px; }
+.attachhint, .sendhint { font-size: 13px; color: var(--muted); }
+.sendhint { margin-left: auto; }
+.attachthumbs { display: flex; gap: var(--s2); flex-wrap: wrap; }
+.attachthumbs:empty { display: none; }
+.attachthumb { position: relative; margin: 0; width: 64px; height: 64px; }
+.attachthumb img { width: 100%; height: 100%; object-fit: cover; border: 1px solid var(--line); border-radius: 4px;
+                   display: block; cursor: zoom-in; }
+.attachremove { position: absolute; top: -8px; right: -8px; width: 22px; height: 22px; padding: 0; border-radius: 50%;
+                font-size: 14px; line-height: 1; display: grid; place-items: center; }
+.attachproblem { margin: 0; font-size: 14px; color: var(--open); }
+.dropping { outline: 2px dashed var(--accent); outline-offset: 2px; }
