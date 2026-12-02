@@ -382,7 +382,7 @@ dialog.questions::backdrop { background: rgba(0,0,0,.45); }
 .qfoot { display: flex; gap: var(--s3); align-items: center; justify-content: flex-end; flex-wrap: wrap; position: sticky; bottom: 0;
          background: var(--surface); padding-top: var(--s2); }
 .qkeys { margin-right: auto; font-size: 13px; color: var(--muted); }
-.qpill { position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%); z-index: 40; display: inline-flex; align-items: center;
+.qpill { position: fixed; left: 50%; bottom: 132px; transform: translateX(-50%); z-index: 40; display: inline-flex; align-items: center;
          gap: var(--s2); padding: 10px 20px; border-radius: 999px; font-size: 16px; font-weight: 650; color: var(--surface);
          background: var(--open); border-color: var(--open); box-shadow: 0 6px 24px rgba(0,0,0,.3); }
 .qpill:hover:not(:disabled) { color: var(--surface); border-color: var(--open); filter: brightness(1.08); }

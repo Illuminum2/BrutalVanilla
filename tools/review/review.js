@@ -1505,6 +1505,7 @@ function restoreQuestionsDraft(draft) {
 
 // The answers as the server takes them ({picked: [labels], text}), or null while one is missing.
 function collectAnswers() {
+  if (!questions.open) return null;
   const answers = [];
   for (const [n, kept] of questionsDraft().entries()) {
     const item = questions.open.items[n];
