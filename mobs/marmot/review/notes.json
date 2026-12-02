@@ -1,0 +1,68 @@
+{
+  "events": [
+    {
+      "at": "2026-12-02T09:06:56Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "stage": "concept"
+    }
+  ],
+  "mob": "marmot",
+  "next": 2,
+  "notes": [
+    {
+      "camera": null,
+      "created": "2026-12-02T09:05:17Z",
+      "model": null,
+      "number": 1,
+      "point": null,
+      "questions": {
+        "asked": "2026-12-02T09:04:05Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "pale",
+                "dark",
+                "autumn_fat"
+              ],
+              "text": ""
+            },
+            "header": "Variants",
+            "kind": "multiple",
+            "options": [
+              {
+                "description": "Paler, greyer-blond fur; high rocky slopes near the snow",
+                "label": "pale",
+                "recommended": true
+              },
+              {
+                "description": "Dark chocolate-brown fur; Alpine marmots vary a lot",
+                "label": "dark",
+                "recommended": false
+              },
+              {
+                "description": "Rounder, a texel wider belly; fat before hibernation",
+                "label": "autumn_fat",
+                "recommended": false
+              },
+              {
+                "description": "No variants",
+                "label": "None",
+                "recommended": false
+              }
+            ],
+            "question": "Which variants should the marmot get? They are made after the main mob is approved, mostly as other textures."
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T09:05:21Z",
+        "text": "Added [variants] to the card: pale, dark, autumn_fat. They are made after the animation stage."
+      },
+      "stage": "concept",
+      "status": "resolved",
+      "text": ""
+    }
+  ]
+}
