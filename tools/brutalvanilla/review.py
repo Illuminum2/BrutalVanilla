@@ -719,8 +719,9 @@ def _point_text(note: dict) -> str:
     if not point:
         return "general note (no point)"
     u, v = point["texel"]
+    pivot = f", pivot ({', '.join(f'{c:g}' for c in point['pivot'])})" if point.get("pivot") else ""
     return (f"part {point['part'] or '(no group)'}, cube {point['cube']}, face {point['face']} ({point['side']}), "
-            f"texel ({u}, {v}), point ({', '.join(f'{c:g}' for c in point['position'])})")
+            f"texel ({u}, {v}), point ({', '.join(f'{c:g}' for c in point['position'])}){pivot}")
 
 
 def choice_text(choice: dict) -> list:
@@ -1172,7 +1173,7 @@ class App:
                      for q in geometry.cube_quads(cube)
                      if q.rect[2] > q.rect[0] and q.rect[3] > q.rect[1]]      # as render.draw_quads skips them
             cubes.append({"name": cube.name, "part": render.part_path(cube), "faces": faces,
-                          "matrix": _rounded(matrix.T.ravel())})
+                          "matrix": _rounded(matrix.T.ravel()), "pivot": _pivot(cube)})
         texture = render.texture_array(model, self.mob_id)
         lo, hi = (np.concatenate([q.points for q in rest]).min(axis=0), np.concatenate([q.points for q in rest])
                   .max(axis=0)) if rest else (np.zeros(3), np.zeros(3))
@@ -1484,6 +1485,19 @@ class App:
         if not ATTACHMENT_FILE.match(name) or not path.is_file():
             return _error(HTTPStatus.NOT_FOUND, "no such image")
         return Reply(HTTPStatus.OK, IMAGE_TYPES[name.rsplit(".", 1)[1]], path.read_bytes())
+
+
+def _pivot(cube):
+    """The pivot of the cube's part in the cube's own rest coordinates, so that the cube's matrix (at rest or
+    in any frame) takes it to where the part turns about; None for a cube outside every group."""
+    if cube.parent is None:
+        return None
+    pivot = np.r_[cube.parent.origin, 1.0]
+    if any(cube.rotation):          # undo the cube's own rotation, which its matrix applies after the part's
+        o = np.array(cube.origin)
+        own = geometry.translation(o) @ geometry.rotation(*cube.rotation) @ geometry.translation(-o)
+        pivot = np.linalg.solve(own, pivot)
+    return _rounded(pivot[:3])
 
 
 def _rounded(values) -> list:

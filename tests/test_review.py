@@ -185,6 +185,11 @@ class Server(unittest.TestCase):
         first, second = data["notes"]
         self.assertEqual((first["number"], first["stage"], first["model"]), (1, "animated", "bear.bbmodel"))
         self.assertEqual(first["point"]["side"], "front")
+        part = first["point"]["part"].split("/")[-1]                 # what it turns about, for "pitch +10" and the like
+        pivot = next(c.parent.origin for c in bbmodel.load(self.bear.folder / "bear.bbmodel").cubes
+                     if c.parent is not None and c.parent.name == part)
+        self.assertEqual(first["point"]["pivot"], list(pivot))
+        self.assertIn(f"pivot ({', '.join(f'{c:g}' for c in pivot)})", "\n".join(review.note_text(first, "bear")))
         self.assertIsNone(second["point"])
         self.assertEqual(self.post("/api/notes/1", {"status": "resolved"}).status, 400)   # only the agent answers
         self.assertEqual(self.post("/api/notes/1", {"status": "accepted"}).status, 400)   # nothing to accept yet
@@ -463,6 +468,26 @@ class Scene(unittest.TestCase):
         self.assertEqual(rear["times"][-1], rear["length"])                 # a once animation keeps its end
         for bad in ({"animation": "walk", "fps": "24"}, {"animation": "fly"}):
             self.assertEqual(self.app.handle("GET", "/api/frames", bad).status, 400)
+
+    def test_cubes_carry_their_parts_pivot(self):
+        # The rotation overlay sits at a part's pivot in the shown frame: each cube's matrix takes its pivot there,
+        # also for a cube with a rotation of its own.
+        def turn_snout(data):
+            snout = next(e for e in data["elements"] if e["name"] == "snout")
+            snout["rotation"], snout["origin"] = [0, 0, 22.5], [0, 15, -18]
+        self.bear.edit_model(turn_snout)
+        scene = json.loads(self.get("/api/scene").body)
+        frames = json.loads(self.get("/api/frames", {"animation": "walk", "fps": "30"}).body)
+        cubes = {c["name"]: (i, c) for i, c in enumerate(scene["cubes"])}
+
+        def placed(name, frame=None):
+            i, cube = cubes[name]
+            flat = cube["matrix"] if frame is None else frames["matrices"][frame][16 * i:16 * i + 16]
+            return (np.array(flat).reshape(4, 4).T @ np.r_[cube["pivot"], 1.0])[:3]
+
+        np.testing.assert_allclose(placed("snout"), [0, 18, -10], atol=1e-4)
+        np.testing.assert_allclose(placed("skull"), [0, 18, -10], atol=1e-4)
+        np.testing.assert_allclose(placed("snout", 7), placed("skull", 7), atol=1e-4)
 
     def test_page_files_are_served(self):
         for path in ("/", "/review.js", "/viewer.js", "/review.css"):
