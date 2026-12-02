@@ -208,6 +208,7 @@ def ship(root: Path, mob_id: str, remote: str = REMOTE) -> None:
         raise WorkflowError("not shipped:\n  " + "\n  ".join(refusals))
     remote_url(root, remote)
     paths = [f"mobs/{mob_id}"] + (["style/palettes"] if (root / "style" / "palettes").is_dir() else [])
+    paths += sorted(p.relative_to(root).as_posix() for p in (root / "feedback").glob(f"{mob_id}-*.md"))
     git(root, "add", "--", *paths)
     if git(root, "diff", "--cached", "--quiet", check_ok=False).returncode != 0:
         git(root, "commit", "-m", f"Ship {mob_id}")

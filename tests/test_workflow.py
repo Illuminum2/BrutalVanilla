@@ -219,6 +219,16 @@ class Ship(Repos):
         self.assertEqual(log[:2], ["Ship red_fox", "Claim red_fox"])
         self.assertEqual(self.gh[-1], ("pr", "ready", "mob/red_fox"))
 
+    def test_ships_the_mobs_feedback(self):
+        self.notes(["resolved"])
+        (self.a / "feedback").mkdir()
+        (self.a / "feedback" / "red_fox-slow-preview.md").write_text("# Slow\n", encoding="utf-8")
+        (self.a / "feedback" / "badger-other.md").write_text("# Other\n", encoding="utf-8")
+        workflow.ship(self.a, "red_fox")
+        shipped = workflow.git(self.remote, "show", "--name-only", "--format=", "mob/red_fox").stdout.split()
+        self.assertIn("feedback/red_fox-slow-preview.md", shipped)
+        self.assertNotIn("feedback/badger-other.md", shipped)
+
 
 if __name__ == "__main__":
     unittest.main()

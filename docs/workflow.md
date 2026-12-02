@@ -210,13 +210,14 @@ Every stage then runs the same loop:
    draft pull request, then start the next stage:
 
    ```sh
-   git add mobs/<id>
+   git add mobs/<id> feedback
    git commit -m "<id>: model"
    git push
    ```
 
-   Then set `stage` in the card to the next stage; the page, which waits
-   after the approval, switches to it by itself.
+   `feedback` holds what got in your way during the stage
+   ([agent feedback](../feedback/README.md)). Then set `stage` in the card to the next stage; the
+   page, which waits after the approval, switches to it by itself.
 
 ### The variants step
 
@@ -287,7 +288,7 @@ python tools/assets.py ship <id>
 `ship` refuses while `check` reports a problem, while a note is open,
 when the notes file has no Ship from the page, or while a reopened stage
 waits for the contributor's confirm. Otherwise it commits the
-mob's folder (and new ramps), pushes the branch and marks the pull request
+mob's folder (and new ramps and the mob's `feedback/<id>-*.md`), pushes the branch and marks the pull request
 ready with `gh`, or tells you to mark it ready on GitHub. Set the mob's
 issue to `status: shipped` ([the mob's issue](#the-mobs-issue)). If
 `behaviour.md` has a `## Contributor decisions` section, add a line to the

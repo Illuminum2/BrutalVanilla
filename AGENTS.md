@@ -52,6 +52,16 @@ stage and ends with when the stage is done.
   `stage`, then `status: shipped` after `ship`
   ([the mob's issue](docs/workflow.md#the-mobs-issue)).
 
+## Feedback on the repository
+
+When the workflow, a tool, the review page or a definition you work from
+(a stage's skill or guide, the rig, the style guide, the idea) gets in
+your way, write it down at once in `feedback/<id>-<slug>.md`: what
+happened and what would help, one file per problem
+([format](feedback/README.md)). Commit it with the mob's stage commits.
+It is for what would make the next mob go better, not for the mob's
+design.
+
 ## Notes and objections
 
 Answer every note with numbers from `measure`, `joints` or `ascii`, not
@@ -100,8 +110,8 @@ so look as little as answers the question:
 ## Never
 
 - Write files outside the mob's own folder (`mobs/<id>/`), except a new
-  ramp in `style/palettes/` that the contributor agreed to, and the
-  backlog file `claim` moves. A throwaway script goes in your system's
+  ramp in `style/palettes/` that the contributor agreed to, the
+  backlog file `claim` moves, and your feedback files in `feedback/`. A throwaway script goes in your system's
   temporary folder.
 - Use a colour that is not in one of the card's ramps.
 - Copy, trace or derive from vanilla Minecraft's assets or another mod's,
