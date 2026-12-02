@@ -1,0 +1,13 @@
+id = "beaver"
+name = "Beaver"
+rig = "quadruped"
+tier = "common"
+real_animal = "Eurasian beaver (Castor fiber)"
+habitat = "Slow rivers, ponds and wet woods"
+size = { length = 1.0, height = 0.45, width = 0.45 }   # blocks, standing
+neighbours = ["fox", "axolotl"]
+stage = "concept"
+source = "script"
+palettes = []
+authors = ["AntonGschwendtner"]
+tools = "build.py with a coding agent"
