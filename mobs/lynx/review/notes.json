@@ -1,0 +1,57 @@
+{
+  "events": [
+    {
+      "at": "2026-12-02T09:03:54Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "stage": "concept"
+    }
+  ],
+  "mob": "lynx",
+  "next": 2,
+  "notes": [
+    {
+      "camera": null,
+      "created": "2026-12-02T09:03:40Z",
+      "model": null,
+      "number": 1,
+      "point": null,
+      "questions": {
+        "asked": "2026-12-02T09:03:10Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "snow: pale grey, thick fur, few spots",
+                "spotted: reddish with clear dark spots"
+              ],
+              "text": ""
+            },
+            "header": "Variants",
+            "kind": "multiple",
+            "options": [
+              {
+                "description": "",
+                "label": "snow: pale grey, thick fur, few spots",
+                "recommended": false
+              },
+              {
+                "description": "",
+                "label": "spotted: reddish with clear dark spots",
+                "recommended": false
+              }
+            ],
+            "question": "Which variants should the lynx get after the main model?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T09:03:46Z",
+        "text": "Both kept: [variants] has snow and spotted, made after the main model is approved."
+      },
+      "stage": "concept",
+      "status": "accepted",
+      "text": ""
+    }
+  ]
+}

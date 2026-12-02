@@ -12,6 +12,12 @@ palettes = []
 authors = ["MaxLettner"]
 tools = "build.py with a coding agent"
 
+[animations]
+walk = "Slow four-beat cat walk, head level, tail swinging a little"
+idle = "Sits and watches: head turns, ears turn one at a time, tail tip flicks"
+stalk = "Low and slow: bent legs, body and head low, placed steps with pauses"
+pounce = "Crouch and wiggle, leap with the front paws reaching, land"
+
 [variants]
 snow = "Pale grey, thick fur, almost no spots; snowy woods"
 spotted = "Reddish with clear dark spots; warmer forests"
