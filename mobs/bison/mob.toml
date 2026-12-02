@@ -12,6 +12,16 @@ palettes = []
 authors = ["raphael"]
 tools = "build.py with a coding agent"
 
+[animations]
+walk = "Heavy four-beat walk with a deep head nod; played faster when hurrying"
+idle = "Standing: breathing, a head turn, an ear flick, a tail swish"
+graze = "Head down to the grass, chewing nods, a step now and then"
+wallow = "Lies down, rolls onto its side and rubs its hump in the dust, gets up"
+charge = "Warning (head low, tail up, pawing), then a lunge with a hook of the horns"
+
+[planned]
+gallop = "The run for the charge and for fleeing"
+
 [variants]
 winter = "Thicker, longer mane and beard, frost-pale tips"
 calf = "Reddish, no hump yet, no mane"
