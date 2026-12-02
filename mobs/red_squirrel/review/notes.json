@@ -5,10 +5,16 @@
       "kind": "stage_ok",
       "open_notes": [],
       "stage": "concept"
+    },
+    {
+      "at": "2026-12-02T11:01:31Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "stage": "model"
     }
   ],
   "mob": "red_squirrel",
-  "next": 2,
+  "next": 8,
   "notes": [
     {
       "camera": null,
@@ -107,6 +113,248 @@
       },
       "stage": "concept",
       "status": "accepted",
+      "text": ""
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": true,
+        "grid": false,
+        "height": 1060,
+        "part": null,
+        "pitch": 20.0,
+        "time": 0.0,
+        "width": 800,
+        "yaw": 285.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T10:56:07Z",
+      "model": "red_squirrel.bbmodel",
+      "number": 2,
+      "point": {
+        "cube": "ear_right",
+        "face": "east",
+        "part": "body/head/ear_right",
+        "pixel": [
+          496,
+          497
+        ],
+        "position": [
+          2.0,
+          7.47,
+          -2.85
+        ],
+        "side": "mob's right",
+        "texel": [
+          8,
+          29
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T10:56:25Z",
+        "evidence": {
+          "region": [
+            464,
+            465,
+            528,
+            529
+          ],
+          "region_changed": 2011,
+          "region_pixels": 4096,
+          "view_changed": 6147,
+          "view_pixels": 848000
+        },
+        "text": "ear voxels 1x1x1 removed; each ear is now a plane 1x2x0 in their place (right x 1..2, left x -2..-1, y 7..9, z -3), the tuft parts gone (the tuft will be painted on the top texel); ear top 10 -> 9; 13 -> 11 boxes; check clean"
+      },
+      "stage": "model",
+      "status": "accepted",
+      "text": "Remove the ear voxels and put the ear planes in it's place instead, 2 high",
+      "version": {
+        "built": "2026-12-02T10:55:07Z",
+        "hash": "8916496d9475"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "model"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": true,
+        "grid": false,
+        "height": 1060,
+        "part": null,
+        "pitch": 23.0,
+        "time": 0.0,
+        "width": 800,
+        "yaw": 311.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T10:57:08Z",
+      "model": "red_squirrel.bbmodel",
+      "number": 3,
+      "point": null,
+      "reply": {
+        "at": "2026-12-02T10:57:44Z",
+        "text": "tail 2 -> 4 sections: tail 4x3x3, tail_mid 4x3x3, tail_upper 4x3x3, tail_tip 4x3x2 (were 4x3x4 and 4x3x3), each its own part a texel inside the one before, bent -60/-25/-25/-25 degrees (sum -135: up from the rump, curling forward over the back). Tail top 10.6 -> 11.9 texels, back end z 6.1 -> 6.0; joints: no gap at rest, at most 0.13 when a section bends 20 degrees; 11 -> 13 boxes; check clean"
+      },
+      "stage": "model",
+      "status": "accepted",
+      "text": "Add 2 more sections in the tail between the two we already have, and make the existing ones smaller so the tail is more detailed.",
+      "version": {
+        "built": "2026-12-02T10:56:20Z",
+        "hash": "4d1f1e669c1c"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "model"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": true,
+        "grid": false,
+        "height": 1073,
+        "part": null,
+        "pitch": 36.0,
+        "time": 0.0,
+        "width": 800,
+        "yaw": 291.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T10:58:07Z",
+      "model": "red_squirrel.bbmodel",
+      "number": 4,
+      "point": null,
+      "reply": {
+        "at": "2026-12-02T10:58:27Z",
+        "text": "Not changed yet: widths must step by 2 texels to stay centred, so the taper depends on the question open on the page (Tail taper); I will do it as soon as it is answered."
+      },
+      "stage": "model",
+      "status": "resolved",
+      "text": "The tail blocks should probably get a bit smaller at the top, so that each is a bit thinner than the last one viewed from the front",
+      "version": {
+        "built": "2026-12-02T10:57:28Z",
+        "hash": "5b9daf15e436"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "model"
+      }
+    },
+    {
+      "camera": null,
+      "created": "2026-12-02T10:58:32Z",
+      "model": null,
+      "number": 5,
+      "point": null,
+      "questions": {
+        "asked": "2026-12-02T10:58:19Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "6-4-4-2"
+              ],
+              "text": ""
+            },
+            "header": "Tail taper",
+            "kind": "single",
+            "options": [
+              {
+                "description": "base 2 wider than the body, then narrowing; middle two alike",
+                "label": "6-4-4-2",
+                "recommended": true
+              },
+              {
+                "description": "each strictly thinner; the base twice the body's width",
+                "label": "8-6-4-2",
+                "recommended": false
+              },
+              {
+                "description": "no wider than the body; narrows in two steps",
+                "label": "4-4-2-2",
+                "recommended": false
+              }
+            ],
+            "question": "Boxes take whole texels and the tail is centred on the 4-wide body, so each section's width (seen from the front) can only step by 2. Which taper, from the rump to the tip?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T10:58:46Z",
+        "text": "Tail taper 6-4-4-2 (was 4-4-4-4, notes 4 and 5): tail 6x3x3 (x -3..3), tail_mid 4x3x3, tail_upper 4x3x3, tail_tip 2x3x2 (x -1..1); model width 4 -> 6 texels at the tail's base, height 11.9 unchanged; all joints touch, no floating parts; check clean"
+      },
+      "stage": "model",
+      "status": "resolved",
+      "text": ""
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": true,
+        "grid": false,
+        "height": 1060,
+        "part": null,
+        "pitch": 27.0,
+        "time": 0.0,
+        "width": 800,
+        "yaw": 317.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T10:59:11Z",
+      "model": "red_squirrel.bbmodel",
+      "number": 6,
+      "point": null,
+      "reply": {
+        "at": "2026-12-02T11:00:20Z",
+        "text": "Two other tails are up side by side (Two options). Both drop the taper (it made steps of 2 texels per side) and use 3 sections, all 4 wide (the body's width) and 3 thick, overlapping a texel: A plume: 3/5/3 long, bent -35/-60/-60, low out of the rump, a 5-long upright plume, the tip curling forward over the back; top 11.5. B S-curve: 3/4/3 long, bent -70/-25/+45, straight up close behind the back, the tip flipping backwards as in the side reference; top 12.6."
+      },
+      "stage": "model",
+      "status": "resolved",
+      "text": "That looks really bad, do you have any other ideas on how to manage a better tail?",
+      "version": {
+        "built": "2026-12-02T10:58:41Z",
+        "hash": "be9b4f70a073"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "model"
+      }
+    },
+    {
+      "camera": null,
+      "choice": {
+        "answer": "B",
+        "asked": "2026-12-02T11:00:20Z",
+        "options": [
+          {
+            "file": "options/a.bbmodel",
+            "label": "plume, tip forward"
+          },
+          {
+            "file": "options/b.bbmodel",
+            "label": "S-curve, tip back"
+          }
+        ],
+        "question": "Which tail? Both have 3 sections, 4 wide, no taper."
+      },
+      "created": "2026-12-02T11:00:50Z",
+      "model": null,
+      "number": 7,
+      "point": null,
+      "reply": {
+        "at": "2026-12-02T11:01:14Z",
+        "text": "Took B: tail is now 3 sections tail 4x3x3, tail_mid 4x3x4, tail_tip 4x3x3, bent -70/-25/+45 (straight up behind the back, tip flipping back); top 11.9 -> 12.6 texels, width 6 -> 4 (as the body); joints: all touch at rest, no gap when a section turns 20 degrees; 13 -> 12 boxes; behaviour.md names tail_mid in the walk and idle rows; check clean"
+      },
+      "stage": "model",
+      "status": "resolved",
       "text": ""
     }
   ]

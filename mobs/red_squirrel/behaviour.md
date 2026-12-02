@@ -4,7 +4,7 @@
 
 - A small, quick tree squirrel that hops about the forest floor, sits up to look around and nibbles food held in its front paws.
 - First version: walk, idle, eat, run, bury and climb; the idea's four plus burying food and climbing.
-- Reads from far by the big bushy tail curled up over its back, the tufted ears and the upright sitting pose.
+- Reads from far by the big bushy tail standing up behind in an S, the tufted ears and the upright sitting pose.
 - The tail flicks in waves and lags the body in every hop; the ears twitch.
 - Walk: slow half-bound hops (both hind feet together, the front feet just apart); the run is a long full bound.
 
@@ -35,8 +35,8 @@ What the idea leaves open, or the real animal does differently:
 
 | animation | trigger | parts that move |
 |---|---|---|
-| `walk` | moving | four legs; `body` arcs and pitches with each hop; `head` steadies; `tail`, `tail_tip`, ears follow late |
-| `idle` | standing | `body` sits up and down; `head` looks around; ear twitches; `tail`, `tail_tip` flick; `front_leg_right` stamps |
+| `walk` | moving | four legs; `body` arcs and pitches with each hop; `head` steadies; `tail`, `tail_mid`, `tail_tip`, ears follow late |
+| `idle` | standing | `body` sits up and down; `head` looks around; ear twitches; `tail`, `tail_mid`, `tail_tip` flick; `front_leg_right` stamps |
 | `eat` | foraging | `body` sitting; front legs at the mouth, turning; `head` quick bites; `tail` still |
 | `run` | fleeing a player | full bound on the legs; `body` stretches and bunches; `tail` streams out behind |
 | `bury` | burying food | front legs scrape in turn; `head` down, pushes and nods; `body` pitched forward; `tail` up |

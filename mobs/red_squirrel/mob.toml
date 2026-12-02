@@ -6,7 +6,7 @@ real_animal = "Red squirrel (Sciurus vulgaris)"
 habitat = "Conifer and mixed woods, especially pine and spruce forests"
 size = { length = 0.5, height = 0.35, width = 0.25 }   # blocks, standing
 neighbours = ["rabbit", "fox"]
-stage = "concept"
+stage = "model"
 source = "script"
 palettes = []
 authors = ["Illuminum2"]
