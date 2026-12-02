@@ -6,7 +6,8 @@ Change a format here first, then the tools.
 ```
 README.md  CONTRIBUTING.md  LICENSE
 AGENTS.md  CLAUDE.md          guide for coding agents (CLAUDE.md imports AGENTS.md)
-.agents/skills/               one skill per stage: mob-concept, mob-model, mob-texture, mob-animation
+.agents/skills/               one skill per stage: mob-concept, mob-model, mob-texture, mob-animation;
+                              mob-continue and mob-update
 .claude/skills/               the same skills, copied for Claude Code (setup.md)
 .github/                      CI (workflows/) and the issue forms (ISSUE_TEMPLATE/)
 docs/                         this file, setup, the workflow, building, review

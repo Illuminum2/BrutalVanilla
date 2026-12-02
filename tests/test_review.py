@@ -249,6 +249,31 @@ class Server(unittest.TestCase):
         out = run(["--root", str(self.bear.root), "check", "bear"])
         self.assertNotIn("review", out)
 
+    def test_a_note_on_several_points(self):
+        """Shift-clicks: the pixels of one view; one with nothing of the model is left out, as is a repeat."""
+        reply = self.post("/api/notes", {"text": "These two", "camera": {"yaw": 0, "pitch": 0},
+                                         "pixels": [[320, 260], [1, 1], [350, 300], [320, 260]]})
+        note = json.loads(reply.body)
+        self.assertEqual([p["pixel"] for p in note["points"]], [[320, 260], [350, 300]])
+        self.assertEqual(note["point"], note["points"][0])
+        self.assertEqual(note["points"][1]["cube"], "front_leg_left")
+        text = "\n".join(review.note_text(note, "bear"))
+        self.assertIn("at: 2 points, all meant together: 1. part ", text)
+        self.assertIn("2. part body/front_leg_left, cube front_leg_left", text)
+        self.assertIn("clicked pixels (320, 260), (350, 300)", text)
+        with self.assertRaisesRegex(review.Unverified, "did not change around any of the clicked points"):
+            review.resolve(self.bear.folder, 1, "done")
+        self.bear.edit_model(shorten_snout)
+        evidence = review.resolve(self.bear.folder, 1, "snout 4 -> 3 texels")["reply"]["evidence"]
+        self.assertEqual([r["region"] for r in evidence["regions"]], [[288, 228, 352, 292], [318, 268, 382, 332]])
+        self.assertGreater(evidence["regions"][0]["region_changed"], 0)
+        self.assertIn("around the clicked points: 1. ", review.evidence_text(evidence))
+        one = json.loads(self.post("/api/notes", {"text": "One", "camera": {"yaw": 0, "pitch": 0},
+                                                  "pixels": [[320, 260], [1, 1]]}).body)
+        self.assertNotIn("points", one)                         # a single point is kept as before
+        self.assertEqual(self.post("/api/notes", {"text": "x", "camera": {"yaw": 0, "pitch": 0},
+                                                  "pixels": [[1, 1]] * 21}).status, 400)
+
     def test_evidence_before_after_reopen_accept(self):
         self.post("/api/notes", {"text": "Snout shorter", "camera": {"yaw": 0, "pitch": 0}, "pixel": [320, 260]})
         before = self.bear.folder / "review" / "shots" / "note_1_before.png"
@@ -1216,6 +1241,69 @@ class Sketch(unittest.TestCase):
                 "      paint 1 texel(s) ff0000 (custom, NOT IN THE CARD'S RAMPS) on body/head/skull, face north, at "
                 "(1, 2) (u, v on the face; the face starts at (71, 31) on the texture sheet)"]:
             self.assertIn(line + "\n", out)
+
+    def test_a_selection_goes_with_the_note(self):
+        """What the reviewer selected (parts, a cube without some cells, single cells) is kept and printed."""
+        selection = [{"kind": "group", "part": "body/head"},
+                     {"kind": "cube", "part": "body", "cube": "chest", "except": [[0, 15, -5], [0, 15, -5]]},
+                     {"kind": "voxel", "part": "body/head", "cube": "snout", "cell": [0, 15, -18]},
+                     {"kind": "voxel", "part": "body/head", "cube": "snout", "cell": [1, 15, -18]}]
+        reply = self.post({"camera": CAMERA, "pixel": None, "selection": selection})
+        self.assertEqual(reply.status, 201)
+        kept = json.loads(reply.body)["selection"]
+        self.assertEqual(kept[1]["except"], [[0, 15, -5]])                   # each cell once
+        self.assertEqual(kept[2]["model"], [0.5, 15.5, -17.5])
+        text = "\n".join(review.note_text(json.loads(reply.body), "bear"))
+        self.assertIn("    selected: (the reviewer selected these; the note is about them)", text)
+        self.assertIn("      part body/head, everything in it", text)
+        self.assertIn("      cube body/chest, all but 1 cell(s): (0, 15, -5)", text)
+        self.assertIn("      2 cell(s) of cube body/head/snout: (0, 15, -18) [model (0.5, 15.5, -17.5)] (1, 15, -18)", text)
+        self.assertNotIn("selection", json.loads(self.post({"camera": CAMERA, "selection": []}).body))
+        for bad in ([{"kind": "group", "part": "body/wing"}],
+                    [{"kind": "voxel", "part": "body/head", "cube": "snout", "cell": [0, 15, -16]}],   # outside
+                    [{"kind": "cube", "part": "body", "cube": "wing"}],
+                    [{"kind": "part", "part": "body"}], "body"):
+            self.assertEqual(self.post({"camera": CAMERA, "selection": bad}).status, 400, bad)
+
+    def test_paint_on_a_sketched_voxel(self):
+        """A face of a solid sketched voxel may be painted; not one of an outline or of no voxel."""
+        fur = json.loads(self.app.handle("GET", "/api/palettes", {}).body)[0]["colours"]
+        on = lambda cell, face="up": {**self.SKULL, "face": face, "voxel": cell, "colour": fur[2],
+                                      "ramp": "bear_fur", "step": 2}
+        voxels = [self.voxel([0, 22, -12]), self.voxel([1, 22, -12]), self.voxel([-1, 18, -17], "outline", "north")]
+        note = json.loads(self.post({"camera": CAMERA, "sketch": {"voxels": voxels,
+                                     "texels": [on([1, 22, -12]), on([1, 22, -12], "east")]}}).body)
+        painted = note["sketch"]["texels"]
+        self.assertEqual(painted[0], {**self.SKULL, "face": "up", "voxel": [1, 22, -12], "model": [1.5, 22.5, -11.5],
+                                      "colour": fur[2], "ramp": "bear_fur", "step": 2})
+        self.assertEqual(painted[1]["face"], "east")
+        text = "\n".join(review.note_text(note, "bear"))
+        self.assertIn(f"      paint 2 face(s) of the sketched voxels {fur[2]} (bear_fur step 2) on body/head/skull: "
+                      "up of (1, 22, -12), east of (1, 22, -12) (the voxel's cell in the cube's coordinates)", text)
+        for bad in (on([-1, 18, -17]), on([5, 5, 5])):                     # an outline's cell, no voxel
+            self.assertEqual(self.post({"camera": CAMERA, "sketch": {"voxels": voxels, "texels": [bad]}}).status,
+                             400, bad)
+
+    def test_a_note_on_the_texture_sheet(self):
+        """Texels clicked on the texture sheet are kept with the faces they lie on and printed as the note's place."""
+        reply = self.post({"camera": CAMERA, "pixel": None, "texels": [[72, 32], [72, 32], [73, 32]],
+                           "view": {"tab": "texture", "sheet": True}})
+        self.assertEqual(reply.status, 201, reply.body)
+        note = json.loads(reply.body)
+        self.assertEqual(note["sheet"][0], {"sheet": [72, 32], "faces": [{**self.SKULL, "face": "north",
+                                                                          "texel": [1, 1]}]})
+        self.assertEqual(len(note["sheet"]), 2)                               # each texel once
+        text = "\n".join(review.note_text(note, "bear"))
+        self.assertIn("    at: 2 texels of the texture sheet, all meant together: 1. texel (72, 32) of the texture "
+                      "sheet: body/head/skull face north texel (1, 1); 2. texel (73, 32)", text)
+        self.assertIn("    where: the Texture tab, on the texture sheet", text)
+        self.assertNotIn("texture sheet open beside it", text)
+        one = json.loads(self.post({"camera": CAMERA, "texels": [[0, 0]]}).body)
+        self.assertEqual(review._point_text(one), "texel (0, 0) of the texture sheet: no face uses it")
+        for bad in ({"camera": CAMERA, "texels": [[9999, 0]]}, {"camera": CAMERA, "texels": []},
+                    {"camera": CAMERA, "pixel": [320, 260], "texels": [[72, 32]]},
+                    {"target": {"kind": "card", "table": "animations"}, "texels": [[72, 32]]}):
+            self.assertEqual(self.post(bad).status, 400, bad)
 
     def test_notes_without_a_sketch_load_unchanged(self):
         old = {"number": 1, "text": "Shorter", "stage": "model", "created": "2026-11-01T10:00:00Z",

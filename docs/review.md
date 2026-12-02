@@ -26,7 +26,24 @@ can always go back and look:
   darker outline so boxes of the same grey still read.
 - **Texture** shows the textured model; **Texture sheet** opens the
   texture beside it, enlarged with whole pixels, with the faces'
-  rectangles (**UV layout**) over it.
+  rectangles (**UV layout**) over it. The sheet shows the selection
+  (selected boxes' faces tinted, selected cells' texels filled) and the
+  painted texels of the sketch, and the **Note**, **Select**, **Paint**
+  and **Erase** tools work on it as on the model: a click on a texel
+  writes a note there (on the faces that texel lies on; **Shift+click**
+  adds more texels, the box counts them), selects the cell of the box
+  under it, paints it or takes the paint back.
+
+The texture sheet and a reference image, beside the model or enlarged,
+zoom and pan: scrolling (or a pinch) zooms at the pointer, and dragging
+pans. **Reset view** at
+the top right puts the image back.
+
+The bars between the panes (the model, a model beside it, the texture
+sheet, a reference) and the bar before the notes can be dragged to
+resize them, down to a minimum size; in a narrow window, where
+everything is stacked, the bar under the work area sets its height. The
+notes' width and that height are kept in the browser.
 - **Animation** shows the textured model with the row that picks an
   animation to play or scrub.
 - **Variants**, only when the card has `[variants]`, opens after the
@@ -49,17 +66,31 @@ its arrow are where they are: behind the model from above, over it
 (see-through) from below, and the arrow's label hides where the model
 covers it. **Rotation** draws three rings, pitch, yaw and roll, each with
 an arrowhead in its positive direction, at the pivot of the part your
-note's point is on (the model's centre without one), with the directions
-in words under the buttons: use them to say which way a part should turn
+note's point is on (the model's centre without one); the button's tooltip
+says the directions in words. Use them to say which way a part should turn
 ("head pitch -10"; [turns](vocabulary.md#turns-pitch-yaw-roll)). **Beside it**
 shows a second model (a variant) at the same camera; a reference thumbnail opens beside the
 model and splits the viewer in two. Pins mark the points of open notes.
 
 **Parts**, on the right of the viewer, lists the model's parts as a
-tree with the boxes under them. A row's checkbox shows or hides that part
-with everything under it, **Show all** and **Hide all** do all at once,
-and a click on a name selects the part (again to unselect). Hidden parts
-are not drawn; a reload shows everything again.
+tree with the boxes under them. A row's checkbox adds that part, with
+everything under it, to the selection or takes it out (a dash means part
+of it is selected); a click on a name selects only that part (again to
+unselect). The eye on the right of a row shows or hides the part with
+everything under it, and **Show all** and **Hide all** do all at once.
+Hidden parts are not drawn; a reload shows everything again.
+
+**Selecting.** With the **Select** tool a click takes the smallest thing
+under it, one voxel of a box (one texel of a flat plane); clicking the
+same spot again takes its box, then its part, then the parts above it,
+and after the top the voxel again. **Shift+click** adds to the selection,
+and on something already selected takes it out: a selected part then
+stays selected as its other parts and boxes, and a box as its other
+voxels (outlined in grey). A click on empty space clears the selection.
+The selection goes with every note on the model you save while it lasts
+(the note box says so, and the note shows "selected: ..."), so a general
+note can say "these three: thinner" without pointing; the sketch tools
+act only inside it.
 
 **Sketching.** The tools on the left of the viewer draw on the model what
 words say badly. A sketch never changes the model: it goes to the agent
@@ -69,11 +100,24 @@ scripts.
 | Tool | Tab | Does |
 |---|---|---|
 | **Note** | all | As always: a click writes a note. The default |
-| **Select part** | all | A click on the model, or on a name in **Parts**, selects a part; the other tools then act on that part only |
-| **Add voxel** | Model | A click on a face adds one solid texel of geometry out of that face, in the part's own direction; a click on a sketched voxel stacks the next on it. Means: exactly this |
-| **Outline block** | Model | The same, drawn as an outline. Means: something about here, roughly this shape |
-| **Paint texel** | Texture | Colours the clicked texel: with a colour of the mob's ramps (with **Vary shade**, on by default, each texel takes that step or a neighbour's, so an area is not flat) or with a **Custom colour**, which is marked "not in the palette" |
-| **Erase**, **Undo**, **Clear** | | Remove what is under the click, the last step (Ctrl+Z, ⌘Z), or everything |
+| **Select** | all | Selects voxels, boxes and parts (above); the other tools then act inside the selection only |
+| **Add voxel** | Model and later | A click on a face adds one solid texel of geometry out of that face, in the part's own direction; a click on a sketched voxel stacks the next on it. Means: exactly this |
+| **Outline block** | Model and later | The same, drawn as an outline. Means: something about here, roughly this shape |
+| **Paint texel** | Texture and later | Colours the clicked texel, of the model or of a face of a solid sketched voxel: with a colour of the mob's ramps (with **Vary shade**, on by default, each texel takes that step or a neighbour's, so an area is not flat) or with a **Custom colour**, which is marked "not in the palette" |
+| **Erase** | all | Removes the painted texel, sketched voxel or outline under the click; on a painted voxel the paint goes first |
+
+Each tool says its name and what it does as soon as the pointer rests on
+it.
+
+Beside the toolbar a box each shows the **Selection**, the **Model
+changes** (voxels and outlines) and the **Texture changes** (painted
+texels, with the colours while painting). Each box has its own undo and
+clear; Ctrl+Z (⌘Z) undoes the latest model or texture change. When the
+viewer is narrow, the buttons over it wrap onto more rows and the
+toolbar, its boxes and **Parts** move down below them. A model shown
+beside the main one follows its camera and settings and shows the
+selection only where its parts have the same names (and the selected
+cells exist); a sketch is drawn on its own model only.
 
 While a sketch exists, the note box says what it holds ("2 voxels, 1
 outline, 4 texels") and **Save note** sends it with the note, a general
@@ -99,8 +143,15 @@ Notes are how you ask for changes:
   **General note** has no point. The box stays open, with your text,
   while you turn, zoom, switch views or tabs and while the model is
   rebuilt; clicking the model again moves the note to that point. It
-  closes only with **Save note** or **Cancel**. Click a note to see what
-  it was written on again.
+  closes only with **Save note** or **Cancel**; drag it by its edge or
+  its top line to move it out of the way. Click a note to see what it
+  was written on again.
+- **Shift+click** adds another point to the open note on the model, in
+  the same view, for a note about several places at once (both ears,
+  every leg); the box counts them (**3 points**), each gets a mark and
+  the saved note a pin per point. To add a point after turning the
+  model, turn back to the note's view first. A plain click starts again
+  with one point.
 - **Attach image** in the note box adds pictures to the note (a sketch, a
   photo, a screenshot of a game); dragging image files onto the box or
   pasting one into the text does too. PNG, JPEG, GIF or WebP, up to
@@ -108,8 +159,7 @@ Notes are how you ask for changes:
   one before you save. The saved note shows them as thumbnails; click
   one to see it large. They are kept in `mobs/<id>/review/attachments/`
   and never committed, since they may be other people's work.
-  **Ctrl+Enter** (**⌘+Enter** on a Mac) saves the note; Enter alone
-  starts a new line.
+  **Shift+Enter** saves the note; Enter alone starts a new line.
 - A note belongs to the stage of the tab it was written on: a note on
   the **Model** tab while the mob is in the texture stage asks for a
   model change. That is the light way back to an earlier stage.
@@ -172,7 +222,10 @@ looks right, one button, **Looks good, back to <stage>** (or **back to
 shipped**), returns the mob to where it was. If the page is no longer
 running (the agent stops it after Ship), ask the agent to continue the
 mob: it starts the page again and you reopen there, or just tell it what
-to change.
+to change. Once the mob is merged, ask for an update: the page opens it
+as it was just before **Ship**, every stage approved, and you write
+notes or reopen a stage, then press **Ship** again
+([updating a merged mob](workflow.md#updating-a-merged-mob)).
 
 ### Two options
 
@@ -194,8 +247,7 @@ one), checkboxes (take any) or a text box. A choice always has
 agent recommends is marked. To look at the model first, **Minimise**
 the card (or press Escape): it becomes a button floating over the page,
 which brings it back with what you already chose; it stays until you
-answer. **Send answers** (or Ctrl+Enter, Cmd+Enter on a Mac, anywhere
-in the card, once every question has an answer; Enter alone starts a new
+answer. **Send answers** (or Shift+Enter, anywhere in the card, once every question has an answer; Enter alone starts a new
 line in a text field) sends them all together. **Attach image** under
 the questions (or dropping or pasting images on the card) sends pictures
 with the answers, as for a note. They reach the
@@ -250,6 +302,12 @@ they belong to (and, for a note on an earlier stage's tab, that this
 stage's work is to be redone), the camera and the `preview --camera ...`
 command that renders the reviewer's exact view; then the answered notes,
 the approvals, Ship and reopened stages, and where the mob stands now.
+A note may carry the reviewer's **selection** (`selected:` lines): parts
+with everything in them, boxes (all, or all but some cells) and single
+cells in the box's own coordinates with each cell's middle in model
+coordinates. The note is about exactly these: change those, and say in
+the answer which.
+
 A note may carry a **sketch** (`sketch:` lines): what the reviewer drew
 on the model, in numbers. Positions are whole texels in the clicked
 cube's own coordinates, the numbers of `box.at` in `build.py`, and again
@@ -263,6 +321,9 @@ in model coordinates; the face is the side it grows out of.
   `texture.py`, as a rule, not texel by texel: with **Vary shade** the
   steps are random neighbours, so read an area as "this ramp around this
   step, broken up".
+- `paint ... face(s) of the sketched voxels`: the colours of the new
+  geometry's faces, by the voxel's cell in the cube's coordinates and the
+  side: paint the texels of the box you build there accordingly.
 - `paint` marked `custom, NOT IN THE CARD'S RAMPS`: never paint the raw
   colour. Take the nearest colour of the card's ramps and say so in your
   answer, or, when nothing is near, ask on the page whether a new ramp is
@@ -284,7 +345,13 @@ the model the animation (`animation: walk at 0.17 s of 1.00 s (frame 5
 of 30 at 30 fps, paused)`, or `rest pose`). Notes written before these
 were kept show what they have.
 `--render` writes the open notes' views to `preview/work/note_<n>.png`
-with the clicked point marked. After a change, build the model and
+with the clicked point marked. A note on several points (`at: 3 points,
+all meant together: ...`) lists each and marks them all: the note asks
+for the same change at every one. A note written on the texture sheet
+(`at: texel (12, 4) of the texture sheet: body/torso face north texel
+(3, 2)`, or several texels "all meant together") is about those texels
+of the texture and the faces that use them; it has no before picture.
+After a change, build the model and
 answer with numbers: `notes <id> --resolve <n> --reply "snout 4 -> 3
 texels long"`.
 
@@ -292,7 +359,9 @@ For a note on a point, `--resolve` renders the note's view again from the
 current model and compares it with the view the reviewer saw. It records
 how many pixels changed in the whole view and in the 64 x 64 pixel square
 centred on the clicked point, and refuses when nothing in that square
-changed. A note answered without a visible change at its point (a walk
+changed. For a note on several points it records a square per point and
+refuses only when none of them changed; check the others yourself in
+the numbers it prints. A note answered without a visible change at its point (a walk
 speed, a remark about something elsewhere) takes `--force`; the answer is
 then marked as not verified. A change is not proof the note is answered
 well: a change elsewhere that moves the framing changes the square too.
@@ -511,8 +580,11 @@ Only the owner's approval of the pull request counts; an approval or
 Ship on the review page does not. When the owner approves, the stages they
 approved get their date under `[approved]` in `mob.toml` (set by the
 owner, or by the agent on the owner's word in the pull request), for
-example `model = 2026-12-01`, and the pull request is merged. Changes the
-owner asks for are made on the same branch.
+example `model = 2026-12-01`, and the owner merges the pull request on
+GitHub. A new mob's pull request is merged only by the owner, and only
+after reviewing it: neither a contributor nor an agent merges, approves
+or auto-merges it. Changes the owner asks for are made on the same
+branch.
 
 Changing an approved stage later (a new model under an approved texture,
 say) needs a new review of that stage and every stage after it; the old

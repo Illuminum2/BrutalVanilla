@@ -74,7 +74,8 @@ const TEXT = {
     err_render: "The server could not render this view",
     view_front: "front", view_back: "back", view_left: "left", view_right: "right", view_top: "top",
     view_three_quarter: "three-quarter",
-    sheet: "Texture sheet", uv_layout: "UV layout", sheet_cap: "{0} × {1} texels",
+    sheet: "Texture sheet", uv_layout: "UV layout", sheet_cap: "{0} × {1} texels", reset_view: "Reset view",
+    reset_view_hint: "Scroll to zoom, drag to pan; this puts the image back",
     tab_current: "the card's stage", tab_later: "not reached yet", tab_detour: "reopened, in work",
     accepted_title: "Closed notes: accepted or reverted", show_accepted: "Closed ({0})", stage_tag: "{0} stage",
     status_working: "The agent is working", status_waiting: "The agent is waiting for you",
@@ -93,7 +94,7 @@ const TEXT = {
     tab_variants: "Variants", main_model: "main", inset_swap: "Swap", inset_hide: "Hide", inset_show: "Show {0}",
     variant_tag: "variant {0}", variants_building: "Animation approved. Waiting for the agent to make the variants…",
     q_title: "The agent asks you", q_hint: "Answer here. Minimise to look at the model; the questions wait for you.",
-    q_minimise: "Minimise", q_send: "Send answers", q_keys: "Ctrl+Enter or ⌘+Enter sends · Esc minimises",
+    q_minimise: "Minimise", q_send: "Send answers", q_keys: "Shift+Enter sends · Esc minimises",
     q_one: "Choose one", q_many: "Choose any", q_free: "Write your answer", q_other: "Other",
     q_other_ph: "Your own answer", q_text_ph: "Your answer", q_recommended: "Recommended",
     q_pill: "{0} question(s) from the agent: answer", q_sent: "Answers sent.", q_note: "Questions",
@@ -102,7 +103,9 @@ const TEXT = {
     attach_type: "{0}: only PNG, JPEG, GIF and WebP images can be attached.",
     attach_size: "{0} has {1} MB; at most {2} MB per image.", attach_count: "At most {0} images per note.",
     attach_failed: "The image {0} was not uploaded: {1}", attached: "attached image {0}",
-    send_hint: "Ctrl+Enter sends", send_hint_mac: "⌘+Enter sends",
+    send_hint: "Shift+Enter sends · Shift+click adds a point",
+    n_points: "{0} points", n_texels: "{0} texels", where_sheet: "Texture sheet ({0}): {1}", sheet_no_face: "no face uses it",
+    selected_with: "selected: {0}", points_one_view: "Several points go in one view: turn back to the note's view to add more, or click once to start a new note",
     withdrawn: "The agent took back your approval of the {0} stage: {1}",
     withdrawn_ship: "The agent took back your Ship: {0}",
   },
@@ -158,7 +161,8 @@ const TEXT = {
     err_render: "Der Server konnte diese Ansicht nicht zeichnen",
     view_front: "vorne", view_back: "hinten", view_left: "links", view_right: "rechts", view_top: "oben",
     view_three_quarter: "schräg",
-    sheet: "Texturbild", uv_layout: "UV-Aufteilung", sheet_cap: "{0} × {1} Texel",
+    sheet: "Texturbild", uv_layout: "UV-Aufteilung", sheet_cap: "{0} × {1} Texel", reset_view: "Ansicht zurücksetzen",
+    reset_view_hint: "Scrollen zoomt, Ziehen verschiebt; dies setzt das Bild zurück",
     tab_current: "Stufe der Karte", tab_later: "noch nicht erreicht", tab_detour: "wieder geöffnet, in Arbeit",
     accepted_title: "Erledigte Notizen: angenommen oder rückgängig gemacht", show_accepted: "Erledigt ({0})", stage_tag: "Stufe {0}",
     status_working: "Der Agent arbeitet", status_waiting: "Der Agent wartet auf dich",
@@ -177,7 +181,7 @@ const TEXT = {
     tab_variants: "Varianten", main_model: "Haupt", inset_swap: "Tauschen", inset_hide: "Ausblenden", inset_show: "{0} zeigen",
     variant_tag: "Variante {0}", variants_building: "Animation freigegeben. Warte, bis der Agent die Varianten baut…",
     q_title: "Der Agent fragt dich", q_hint: "Antworte hier. Minimieren, um das Modell anzusehen; die Fragen warten auf dich.",
-    q_minimise: "Minimieren", q_send: "Antworten senden", q_keys: "Strg+Enter oder ⌘+Enter sendet · Esc minimiert",
+    q_minimise: "Minimieren", q_send: "Antworten senden", q_keys: "Umschalt+Enter sendet · Esc minimiert",
     q_one: "Eins wählen", q_many: "Beliebig viele wählen", q_free: "Deine Antwort schreiben", q_other: "Anderes",
     q_other_ph: "Eigene Antwort", q_text_ph: "Deine Antwort", q_recommended: "Empfohlen",
     q_pill: "{0} Frage(n) vom Agenten: antworten", q_sent: "Antworten gesendet.", q_note: "Fragen",
@@ -186,7 +190,9 @@ const TEXT = {
     attach_type: "{0}: nur PNG-, JPEG-, GIF- und WebP-Bilder können angehängt werden.",
     attach_size: "{0} hat {1} MB; höchstens {2} MB pro Bild.", attach_count: "Höchstens {0} Bilder pro Notiz.",
     attach_failed: "Das Bild {0} wurde nicht hochgeladen: {1}", attached: "angehängtes Bild {0}",
-    send_hint: "Strg+Enter sendet", send_hint_mac: "⌘+Enter sendet",
+    send_hint: "Umschalt+Enter sendet · Umschalt+Klick fügt einen Punkt hinzu",
+    n_points: "{0} Punkte", n_texels: "{0} Texel", where_sheet: "Texturbild ({0}): {1}", sheet_no_face: "keine Fläche nutzt es",
+    selected_with: "ausgewählt: {0}", points_one_view: "Mehrere Punkte gehören in eine Ansicht: zurück zur Ansicht der Notiz drehen, oder einmal klicken für eine neue Notiz",
     withdrawn: "Der Agent hat deine Freigabe der Stufe {0} zurückgenommen: {1}",
     withdrawn_ship: "Der Agent hat dein Abschließen zurückgenommen: {0}",
   },
@@ -217,6 +223,7 @@ const state = {
   sheet: false,                 // the texture sheet beside the model (texture tab)
   pending: null,                // what the open note box is about: {kind: model|ref|heading|card|general, ...}
   markNote: null,               // the note on the model whose point the marker shows
+  sheetNote: null,              // the note on the texture sheet whose texels are marked on it
   agent: { waiting: false, messages: [] },
   saving: false,                // an approval or Ship is being sent
 };
@@ -250,6 +257,7 @@ window.addEventListener("focus", tellLanguage);
 function applyLanguage() {
   document.documentElement.lang = state.lang;
   for (const e of document.querySelectorAll("[data-i18n]")) e.textContent = t(e.dataset.i18n);
+  for (const e of document.querySelectorAll("[data-i18n-title]")) e.title = t(e.dataset.i18nTitle);
   $("notetext").placeholder = t("note_placeholder");
   $("choicetext").placeholder = t("choice_note");
   $("reopennote").placeholder = t("reopen_note");
@@ -369,6 +377,7 @@ function hideMarker() {
   const m = $("marker");
   m.hidden = true;
   document.body.append(m);
+  for (const extra of document.querySelectorAll(".marker.extra")) extra.remove();
 }
 
 // Image pixel under a click, for an <img> drawn at any size.
@@ -493,7 +502,7 @@ function renderUrl(model) {
 
 for (const slot of slots) {
   slot.viewer = WEBGL ? new Viewer.GLViewer(slot.stage) : new Viewer.ImageViewer(slot.stage, renderUrl(slot.model));
-  slot.viewer.onresize = requestDraw;
+  slot.viewer.onresize = WEBGL ? drawNow : requestDraw;       // a resized canvas is empty until drawn
 }
 
 // The reference inset on the variants tab: the main model, small, in a corner of the first viewer, at the same
@@ -501,7 +510,7 @@ for (const slot of slots) {
 const inset = { n: 0, stage: $("insetview"), model: insetModel, viewer: null, scene: null, frames: null, framesKey: "" };
 if (WEBGL) {
   inset.viewer = new Viewer.GLViewer(inset.stage);
-  inset.viewer.onresize = requestDraw;
+  inset.viewer.onresize = drawNow;
 }
 for (const box of [$("inset"), $("insetshow")]) {
   for (const kind of ["pointerdown", "pointerup", "click"]) box.addEventListener(kind, (e) => e.stopPropagation());
@@ -810,24 +819,33 @@ function drawOverlays(slot) {
   const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
   for (const note of state.notes && !choice ? state.notes.notes : []) {
     if (note.status === "accepted" || !note.point || note.model !== slot.model() || !poseMatches(note.camera)) continue;
-    const [x, y] = Viewer.project(fr, note.point.position);
-    const pin = el("button", { type: "button", class: `pin ${note.status}`, title: `#${note.number} ${note.original || note.text}` },
-      el("span", { textContent: String(note.number) }));
-    if (dot(SIDE_DIRECTIONS[note.point.face] || [0, 0, 0], fr.basis.toward) < -0.1) pin.classList.add("behind");
-    Object.assign(pin.style, { left: x + "px", top: y + "px" });
-    pin.addEventListener("pointerdown", (e) => e.stopPropagation());
-    pin.addEventListener("click", (e) => { e.stopPropagation(); restore(note); flashNote(note.number); });
-    slot.pins.append(pin);
+    for (const point of notePoints(note)) {
+      const [x, y] = Viewer.project(fr, point.position);
+      const pin = el("button", { type: "button", class: `pin ${note.status}`, title: `#${note.number} ${note.original || note.text}` },
+        el("span", { textContent: String(note.number) }));
+      if (dot(SIDE_DIRECTIONS[point.face] || [0, 0, 0], fr.basis.toward) < -0.1) pin.classList.add("behind");
+      Object.assign(pin.style, { left: x + "px", top: y + "px" });
+      pin.addEventListener("pointerdown", (e) => e.stopPropagation());
+      pin.addEventListener("click", (e) => { e.stopPropagation(); restore(note); flashNote(note.number); });
+      slot.pins.append(pin);
+    }
   }
   // the point of the open note box, else the point of the note last clicked; it follows the camera
   const p = state.pending;
-  const marked = p && p.kind === "model" ? (p.point ? { model: p.model, camera: p.camera, point: p.point } : null)
+  const marked = p && p.kind === "model"
+    ? (p.point ? { model: p.model, camera: p.camera, point: p.point, points: (p.points || []).filter((q) => q.point).map((q) => q.point) } : null)
     : state.markNote;
   slot.rings.toggleAttribute("hidden", !state.rotation || choice);       // an SVG element has no hidden property
   if (state.rotation && !choice) drawRings(slot.rings, fr, ringCentre(slot, marked));
+  for (const extra of slot.stage.querySelectorAll(".marker.extra")) extra.remove();
   if (marked && marked.model === slot.model() && poseMatches(marked.camera)) {
-    const [x, y] = Viewer.project(fr, marked.point.position);
+    const [first, ...others] = notePoints(marked);
+    const [x, y] = Viewer.project(fr, first.position);
     placeMarkerAt(slot.stage, x, y);
+    for (const point of others) {
+      const [ox, oy] = Viewer.project(fr, point.position);
+      slot.stage.append(el("div", { class: "marker extra", style: `left: ${ox}px; top: ${oy}px` }));
+    }
   } else if (marked && slot.n === 1 && $("marker").parentElement === slot.stage) {
     hideMarker();
   }
@@ -843,7 +861,6 @@ function showControls() {
   $("flat").hidden = state.tab === "model";
   $("rotation").setAttribute("aria-pressed", String(state.rotation));
   $("rotation").title = t("rot_legend") + "\n" + t("rot_legend2");
-  $("rotlegend").hidden = !state.rotation;
   $("sheet").hidden = state.tab !== "texture" || !slots[0].scene || !slots[0].scene.texture;
   $("sheet").setAttribute("aria-pressed", String(state.sheet));
   const a = currentAnimation();
@@ -851,6 +868,15 @@ function showControls() {
   if (a && document.activeElement !== time) time.value = state.time;
   time.style.setProperty("--fill", a ? (100 * state.time / a.length) + "%" : "0%");
   $("timelabel").textContent = a ? `${state.time.toFixed(2)} / ${a.length.toFixed(2)} s` : "";
+}
+
+// The floating toolbars wrap onto more rows when the viewer is narrow; the sketch toolbar, its boxes and the
+// part list sit below however many rows there are (--tools-bottom on the viewer panes).
+{
+  const tools = document.querySelector(".viewtools");
+  new ResizeObserver(() => {
+    tools.parentElement.style.setProperty("--tools-bottom", (tools.offsetTop + tools.offsetHeight + 8) + "px");
+  }).observe(tools);
 }
 
 // --- orbit, zoom, views ------------------------------------------------------------------------
@@ -881,7 +907,7 @@ for (const slot of slots) {
     stage.classList.remove("dragging");
     if (wasDrag || !slot.scene || choiceShown()) return;     // the options take their note with the answer
     const r = stage.getBoundingClientRect();
-    if (window.Editor && Editor.click(slot, e.clientX - r.left, e.clientY - r.top)) return;   // a sketch tool took it
+    if (window.Editor && Editor.click(slot, e.clientX - r.left, e.clientY - r.top, e)) return;   // a sketch tool took it
     openModelNote(slot, e.clientX - r.left, e.clientY - r.top, e);
   });
   stage.addEventListener("pointercancel", () => { drag = null; stage.classList.remove("dragging"); });
@@ -1012,9 +1038,44 @@ function describe(note) {
   if (target && target.kind === "card") return t(target.table);
   if (note.choice) return t("choice_title");
   if (note.questions) return t("q_note");
+  if (note.sheet && note.sheet.length) {
+    const first = note.sheet[0];
+    const where = sheetWhere(first.sheet, first.faces);
+    return (note.sheet.length > 1 ? `${where} · ${t("n_texels", note.sheet.length)}` : where) + selectedText(note);
+  }
   const p = note.point;
-  if (!p) return t("where_general");
-  return t("where_point", p.part || "(no group)", p.cube, p.face, p.texel.join(", "));
+  if (!p) return t("where_general") + selectedText(note);
+  const where = t("where_point", p.part || "(no group)", p.cube, p.face, p.texel.join(", "));
+  const n = notePoints(note).length;
+  return (n > 1 ? `${where} · ${t("n_points", n)}` : where) + selectedText(note);
+}
+
+// The selection kept with a note, as a short tail of its description.
+function selectedText(note) {
+  return note.selection && note.selection.length && window.Parts ? ` · ${t("selected_with", Parts.summary(note.selection))}` : "";
+}
+
+// The points of the model a note is on: several when the reviewer shift-clicked, else its one point.
+function notePoints(note) {
+  return note.points && note.points.length ? note.points : note.point ? [note.point] : [];
+}
+
+// Whether two cameras show the model the same way, whatever the size of the viewer.
+function samePose(a, b) {
+  return Object.keys({ ...a, ...b }).every((k) => k === "width" || k === "height" || a[k] === b[k]);
+}
+
+// A texel of the texture sheet and the faces it lies on, in words.
+function sheetWhere(texel, faces) {
+  const names = faces.map((f) => `${f.part || "(no group)"}/${f.cube} ${f.face}`).join(", ");
+  return t("where_sheet", texel.join(", "), names || t("sheet_no_face"));
+}
+
+// The note box's line saying what the note is on, with a counter when it is on several points or texels.
+function showWhere(text, count, unit = "n_points") {
+  const where = $("notewhere");
+  where.replaceChildren(text);
+  if (count > 1) where.append(" ", el("span", { class: "count", textContent: t(unit, count) }));
 }
 
 // The note box stays open, with its text, through turning, zooming, other views and tabs, playing and
@@ -1027,6 +1088,7 @@ function openNoteBox(pending, where, e) {
   const wasOpen = !box.hidden;
   hideMarker();
   state.markNote = null;
+  state.sheetNote = null;
   state.pending = pending;
   pending.view = noteView(pending);
   $("notewhere").textContent = where;
@@ -1037,6 +1099,30 @@ function openNoteBox(pending, where, e) {
   }
   box.hidden = false;
   $("notetext").focus();
+}
+
+// The box can be dragged by anything in it that is not a field, a button or a link (its line saying where the
+// note is, its edges); it stays inside the window.
+{
+  const box = $("notebox");
+  let drag = null;
+  box.addEventListener("pointerdown", (e) => {
+    if (e.button !== 0 || e.target.closest("textarea, input, button, a, select, label, img")) return;
+    e.preventDefault();
+    const r = box.getBoundingClientRect();
+    drag = { dx: e.clientX - r.left, dy: e.clientY - r.top };
+    box.setPointerCapture(e.pointerId);
+    box.classList.add("moving");
+  });
+  box.addEventListener("pointermove", (e) => {
+    if (!drag) return;
+    const w = box.offsetWidth, h = box.offsetHeight;
+    box.style.left = Math.max(0, Math.min(e.clientX - drag.dx, window.innerWidth - w)) + "px";
+    box.style.top = Math.max(0, Math.min(e.clientY - drag.dy, window.innerHeight - h)) + "px";
+  });
+  const end = () => { drag = null; box.classList.remove("moving"); };
+  box.addEventListener("pointerup", end);
+  box.addEventListener("pointercancel", end);
 }
 
 function instructing() { return !$("notebox").hidden && Boolean(state.pending) && state.pending.kind === "instruct"; }
@@ -1050,10 +1136,12 @@ function hideNoteBox() {
   state.pending = null;
   state.markNote = null;
   requestDraw();
+  drawSheet();
 }
 
 // A click on the model at (x, y) CSS pixels of its viewer: the server's renderer looks up the point
-// for the same camera at the same size.
+// for the same camera at the same size. A shift-click adds a point to the open note on the model, in the
+// same view; a plain click starts again with one point.
 async function openModelNote(slot, x, y, e) {
   if (instructing()) return;
   const playing = state.playing;                  // as it was when clicked; the click stops it
@@ -1061,20 +1149,78 @@ async function openModelNote(slot, x, y, e) {
   const model = slot.model();
   const { scale, camera } = shotOf(slot);
   const pixel = [Math.floor(x * scale), Math.floor(y * scale)];
-  openNoteBox({ kind: "model", model, pixel, camera, playing }, t("looking_up"), e);
-  placeMarkerAt(slot.stage, x, y);
+  const open = !$("notebox").hidden && state.pending;
+  const adding = e && e.shiftKey && open && state.pending.kind === "model" && state.pending.model === model
+    && (state.pending.points || []).length > 0;
+  if (adding && !samePose(state.pending.camera, camera)) {
+    showWhere(t("points_one_view"), 0);
+    return;
+  }
+  if (adding && (state.pending.camera.width !== camera.width || state.pending.camera.height !== camera.height)) {
+    // the same view at another size (the window changed): the earlier points' pixels at this size
+    for (const q of state.pending.points) {
+      if (!q.point) continue;
+      const [px, py] = Viewer.project(slot.fr, q.point.position);
+      q.pixel = [Math.floor(px * scale), Math.floor(py * scale)];
+    }
+    state.pending.camera = camera;
+  }
+  if (adding && state.pending.points.some((q) => q.pixel[0] === pixel[0] && q.pixel[1] === pixel[1])) return;
+  if (!adding) {
+    openNoteBox({ kind: "model", model, pixel, camera, playing, points: [] }, t("looking_up"), e);
+    placeMarkerAt(slot.stage, x, y);
+  }
   const pending = state.pending;
+  const entry = { pixel, point: null };
+  pending.points.push(entry);
+  $("notetext").focus();
   try {
     const point = await api("GET", "/api/pick?" + query({ ...camera, x: pixel[0], y: pixel[1] }, model));
     if (state.pending !== pending) return;
-    if (!point) pending.pixel = null;
-    pending.point = point;
-    $("notewhere").textContent = point ? `${model} › ${describe({ point })}` : t("nothing_here");
-    if (!point) hideMarker();
+    entry.point = point;
+    if (!point) pending.points.splice(pending.points.indexOf(entry), 1);
+    const found = pending.points.filter((q) => q.point);
+    pending.pixel = found.length ? found[0].pixel : null;
+    pending.point = found.length ? found[0].point : null;
+    showWhere(found.length ? `${model} › ${describe({ point: pending.point })}` : t("nothing_here"), found.length);
+    if (!found.length) hideMarker();
     requestDraw();
   } catch (err) {
-    $("notewhere").textContent = t("lookup_failed", err.message);
+    pending.points.splice(pending.points.indexOf(entry), 1);
+    showWhere(t("lookup_failed", err.message), 0);
   }
+}
+
+// A click with the Note tool on texel (u, v) of the texture sheet: a note on the model at that texel, with the
+// faces it lies on. A shift-click adds a texel to the open note on the sheet; a plain click starts again.
+function openSheetNote(u, v, e) {
+  if (instructing()) return;
+  const scene = slots[0].scene;
+  const p = state.pending;
+  const adding = e && e.shiftKey && !$("notebox").hidden && p && p.kind === "model" && p.texels && p.model === scene.model;
+  if (adding && p.texels.length >= MAX_TEXELS) return;
+  if (adding && p.texels.some(([a, b]) => a === u && b === v)) return;
+  const pending = adding ? p : { kind: "model", model: scene.model, pixel: null, camera: shotOf(slots[0]).camera, texels: [] };
+  pending.texels.push([u, v]);
+  const [first] = pending.texels;
+  const where = `${scene.model} › ${sheetWhere(first, sheetFaces(scene, first[0], first[1]))}`;
+  if (adding) showWhere(where, pending.texels.length, "n_texels");
+  else openNoteBox(pending, where, e);
+  $("notetext").focus();
+  drawSheet();
+}
+const MAX_TEXELS = 20;                 // as sketch.MAX_SHEET
+
+// The faces whose rectangle on the sheet holds texel (u, v).
+function sheetFaces(scene, u, v) {
+  const found = [];
+  for (const cube of scene.cubes) {
+    for (const f of cube.faces) {
+      const [u0, v0, u1, v1] = f.rect;
+      if (u >= u0 && u < u1 && v >= v0 && v < v1) found.push({ part: cube.part, cube: cube.name, face: f.face });
+    }
+  }
+  return found;
 }
 
 function openRefNote(ref, img, box, e) {
@@ -1126,6 +1272,9 @@ $("notebox").addEventListener("submit", async (e) => {
   // a note on the model belongs to the stage of the tab it was written on; one on the concept to the concept
   const body = { text, stage: p.kind !== "model" ? "concept" : state.tab === "variants" ? LAST_STAGE : state.tab };
   if (p.kind === "model") Object.assign(body, { model: p.model, camera: p.camera, pixel: p.pixel });
+  const picked = p.kind === "model" ? (p.points || []).filter((q) => q.point) : [];
+  if (picked.length > 1) body.pixels = picked.map((q) => q.pixel);
+  if (p.texels) body.texels = p.texels;
   if (p.kind === "ref") body.target = { kind: "ref", file: p.file, pixel: p.pixel };
   if (p.kind === "heading") body.target = { kind: "heading", file: p.file, heading: p.heading };
   if (p.kind === "card") body.target = { kind: "card", table: p.table };
@@ -1269,11 +1418,9 @@ function attachedImages(note, names = note.attachments) {
 
 const noteImages = attachImages($("notetext"), $("notebox"));
 
-// Ctrl+Enter (Cmd+Enter on macOS) sends the note; Enter alone starts a new line.
-const MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
-$("sendhint").dataset.i18n = MAC ? "send_hint_mac" : "send_hint";
+// Shift+Enter sends the note; Enter alone starts a new line.
 $("notetext").addEventListener("keydown", (e) => {
-  if (e.key !== "Enter" || !(MAC ? e.metaKey : e.ctrlKey) || e.isComposing) return;
+  if (e.key !== "Enter" || !e.shiftKey || e.isComposing) return;
   e.preventDefault();
   $("notebox").requestSubmit();
 });
@@ -1548,6 +1695,7 @@ function flashNote(number) {
 // Show what a note was written on: the model view, the reference image, the heading or the card block.
 function restore(note) {
   stop();
+  state.sheetNote = null;
   if (window.Editor) Editor.showNote(note);         // the note's sketch on the model, if it has one
   const target = note.target;
   if (target && target.kind === "card") {
@@ -1589,7 +1737,12 @@ function restore(note) {
   Object.assign(state, { grid: c.grid, flat: c.flat });
   setCamera(c.yaw, c.pitch, c.zoom);
   const marked = note.point ? note : null;
-  const show = () => { if (!state.pending) state.markNote = marked; requestDraw(); };
+  if (note.sheet && state.tab === "texture") {
+    state.sheet = true;
+    state.sheetNote = note;
+    showSheet();
+  }
+  const show = () => { if (!state.pending) state.markNote = marked; requestDraw(); drawSheet(); };
   if ((c.animation || "") !== state.animation || (c.animation && Math.abs((c.time || 0) - state.time) > 1e-6)) {
     setAnimation(c.animation || "", c.time || 0).then(show).catch((err) => setStatus(err.message));
   } else {
@@ -2070,11 +2223,11 @@ function questionsSummary(asked) {
 $("qform").addEventListener("input", checkAnswers);
 $("qform").addEventListener("change", checkAnswers);
 $("qform").addEventListener("submit", (e) => { e.preventDefault(); sendAnswers(); });
-// Ctrl+Enter (Cmd+Enter on macOS) sends from anywhere in the card, once every question has an answer. A plain
-// Enter is a new line in a text box and does nothing on an option (no implicit submit).
+// Shift+Enter sends from anywhere in the card, once every question has an answer. A plain Enter is a new line
+// in a text box and does nothing on an option (no implicit submit).
 $("qform").addEventListener("keydown", (e) => {
   if (e.key !== "Enter" || e.isComposing) return;
-  if (e.ctrlKey || e.metaKey) {
+  if (e.shiftKey) {
     e.preventDefault();
     sendAnswers();
   } else if (e.target.matches("input")) {
@@ -2094,39 +2247,244 @@ for (const lang of ["lang-en", "lang-de"]) $(lang).addEventListener("click", () 
 loadQuestions();
 setInterval(loadQuestions, 2000);
 
+// --- dividers: drag to resize ---------------------------------------------------------------------
+
+// A bar between the shown panes (the model, a model beside it, the texture sheet, a reference) drags their
+// sizes; so does the bar between the work area and the sidebar: its width, or in a narrow window, where
+// everything is stacked, the height of the work area. Each keeps a minimum size. The sidebar's width and
+// the work area's height are remembered in this browser; the panes share the space equally again when
+// one opens or closes.
+const MIN_PANE = 200, MIN_SIDE = 260, MIN_WORK = 320;
+const stacked = (box) => getComputedStyle(box).flexDirection.startsWith("column");
+
+function keptSize(key) {
+  try { return Number(localStorage.getItem("review." + key)) || 0; } catch { return 0; }
+}
+function keepSize(key, value) {
+  try { localStorage.setItem("review." + key, String(Math.round(value))); } catch { /* not kept */ }
+}
+
+// Calls move(dx, dy) while the divider is dragged, after start(); the bar shows it is held.
+function dragDivider(bar, start, move, end = () => {}) {
+  bar.addEventListener("pointerdown", (e) => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    bar.setPointerCapture(e.pointerId);
+    bar.classList.add("held");
+    document.body.classList.add("resizing");
+    const x0 = e.clientX, y0 = e.clientY;
+    start();
+    const onMove = (m) => move(m.clientX - x0, m.clientY - y0);
+    const onUp = () => {
+      bar.removeEventListener("pointermove", onMove);
+      bar.classList.remove("held");
+      document.body.classList.remove("resizing");
+      end();
+    };
+    bar.addEventListener("pointermove", onMove);
+    bar.addEventListener("pointerup", onUp, { once: true });
+    bar.addEventListener("pointercancel", onUp, { once: true });
+  });
+}
+
+function paneDividers(box, selector) {
+  const panes = [...box.children].filter((c) => c.matches(selector));
+  const place = () => {
+    for (const d of box.querySelectorAll(":scope > .divider")) d.remove();
+    const shown = panes.filter((c) => !c.hidden);
+    for (const c of shown) c.style.flex = "";
+    shown.slice(1).forEach((pane, i) => {
+      const bar = el("div", { class: "divider", role: "separator" });
+      const before = shown[i];
+      let sizes = null, a0 = 0, b0 = 0;
+      dragDivider(bar, () => {
+        const column = stacked(box);
+        bar.setAttribute("aria-orientation", column ? "horizontal" : "vertical");
+        sizes = shown.map((c) => { const r = c.getBoundingClientRect(); return column ? r.height : r.width; });
+        shown.forEach((c, k) => { c.style.flex = `${sizes[k]} 1 0px`; });       // the sizes as they are, as weights
+        [a0, b0] = [sizes[i], sizes[i + 1]];
+      }, (dx, dy) => {
+        if (a0 + b0 < 2 * MIN_PANE) return;
+        const a = Math.min(Math.max(a0 + (stacked(box) ? dy : dx), MIN_PANE), a0 + b0 - MIN_PANE);
+        before.style.flex = `${a} 1 0px`;
+        pane.style.flex = `${a0 + b0 - a} 1 0px`;
+      });
+      pane.before(bar);
+    });
+  };
+  const watch = new MutationObserver(place);
+  for (const c of panes) watch.observe(c, { attributes: true, attributeFilter: ["hidden"] });
+  place();
+}
+paneDividers(document.querySelector(".panes"), ".modelpanes, .pane");
+paneDividers(document.querySelector(".modelpanes"), ".pane");
+
+{
+  const shell = document.querySelector(".shell"), work = $("modelpane");
+  const bar = el("div", { class: "divider shelldivider", role: "separator" });
+  document.querySelector(".side").before(bar);
+  const setSide = (w) => document.documentElement.style.setProperty("--side",
+    Math.min(Math.max(w, MIN_SIDE), Math.max(MIN_SIDE, window.innerWidth * 0.6)) + "px");
+  const setWork = (h) => shell.style.setProperty("--work-height", Math.max(h, MIN_WORK) + "px");
+  if (keptSize("side")) setSide(keptSize("side"));
+  if (keptSize("work")) setWork(keptSize("work"));
+  let side0 = 0, work0 = 0;
+  dragDivider(bar, () => {
+    side0 = document.querySelector(".side").getBoundingClientRect().width;
+    work0 = work.getBoundingClientRect().height;
+    bar.setAttribute("aria-orientation", stacked(shell) ? "horizontal" : "vertical");
+  }, (dx, dy) => {
+    if (stacked(shell)) setWork(work0 + dy); else setSide(side0 - dx);
+  }, () => {
+    if (stacked(shell)) keepSize("work", work.getBoundingClientRect().height);
+    else keepSize("side", document.querySelector(".side").getBoundingClientRect().width);
+  });
+}
+
+// --- hover tips ---------------------------------------------------------------------------------
+
+// An element with data-tip (a sketch tool, a box's buttons) shows its text beside it soon after the pointer
+// rests on it, sooner than a browser's title; also on a disabled tool, which says on which tabs it works.
+const hoverTip = el("div", { class: "tip", role: "tooltip", hidden: true });
+document.body.append(hoverTip);
+let tipFor = null, tipTimer = 0;
+document.addEventListener("pointerover", (e) => {
+  const target = e.target instanceof Element ? e.target.closest("[data-tip]") : null;
+  if (target === tipFor) return;
+  clearTimeout(tipTimer);
+  hoverTip.hidden = true;
+  tipFor = target;
+  if (!target || !target.dataset.tip) return;
+  tipTimer = setTimeout(() => {
+    hoverTip.textContent = target.dataset.tip;
+    hoverTip.hidden = false;
+    const r = target.getBoundingClientRect(), w = hoverTip.offsetWidth, h = hoverTip.offsetHeight;
+    const x = r.right + 8 + w <= window.innerWidth - 8 ? r.right + 8 : Math.max(8, r.left - 8 - w);
+    hoverTip.style.left = x + "px";
+    hoverTip.style.top = Math.max(8, Math.min(r.top + r.height / 2 - h / 2, window.innerHeight - h - 8)) + "px";
+  }, 200);
+});
+document.addEventListener("pointerdown", () => { clearTimeout(tipTimer); hoverTip.hidden = true; });
+
+// --- pan and zoom of an image (the texture sheet, a reference beside the model or enlarged) -----------------
+
+// Scrolling (or a pinch) zooms at the pointer and dragging pans. A click that was not a drag still reaches the
+// image (a note, a painted texel); reset() puts it back.
+function panZoom(area, content) {
+  const v = { x: 0, y: 0, s: 1 };
+  let drag = null, dragged = false;
+  const apply = () => { content.style.transform = `translate(${v.x}px, ${v.y}px) scale(${v.s})`; };
+  content.style.transformOrigin = "0 0";
+  area.classList.add("panzoom");
+  area.addEventListener("wheel", (e) => {
+    e.preventDefault();
+    const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1;
+    const r = content.getBoundingClientRect();
+    const lx = (e.clientX - r.left) / v.s, ly = (e.clientY - r.top) / v.s;
+    const left = r.left - v.x, top = r.top - v.y;
+    const step = Math.max(-30, Math.min(30, e.deltaY * unit * (e.ctrlKey ? 3 : 1)));    // a pinch sends small steps
+    const s = Math.min(40, Math.max(0.25, v.s * Math.exp(-step * 0.005)));
+    Object.assign(v, { x: e.clientX - lx * s - left, y: e.clientY - ly * s - top, s });
+    apply();
+  }, { passive: false });
+  area.addEventListener("pointerdown", (e) => {
+    if (e.button !== 0 || e.target.closest("button, a, input")) return;
+    drag = { x: e.clientX, y: e.clientY, vx: v.x, vy: v.y, moved: false };
+    dragged = false;
+  });
+  window.addEventListener("pointermove", (e) => {
+    if (!drag) return;
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (!drag.moved && Math.hypot(dx, dy) < 4) return;
+    drag.moved = true;
+    area.classList.add("panning");
+    Object.assign(v, { x: drag.vx + dx, y: drag.vy + dy });
+    apply();
+  });
+  window.addEventListener("pointerup", () => {
+    if (!drag) return;
+    dragged = drag.moved;
+    drag = null;
+    area.classList.remove("panning");
+  });
+  area.addEventListener("click", (e) => {                 // the click that ends a drag is not a click on the image
+    if (dragged) { e.stopPropagation(); e.preventDefault(); dragged = false; }
+  }, true);
+  return { reset() { Object.assign(v, { x: 0, y: 0, s: 1 }); apply(); } };
+}
+
 // --- the texture sheet ---------------------------------------------------------------------------
 
-// The texture of the shown model, enlarged with whole pixels, and the faces' rectangles over it.
+// The texture of the shown model, enlarged with whole pixels, and the faces' rectangles over it; the sketch's
+// painted texels and the selection are drawn on it too (Editor.drawSheet), and the sketch tools work on it.
+let sheetImage = null;                // {key, img}: the texture last loaded for the sheet
+const sheetView = panZoom($("sheetpane").querySelector(".refbody"), $("sheetcanvas"));
+
 function showSheet() {
   const scene = slots[0].scene;
   const show = state.sheet && state.tab === "texture" && scene && scene.texture;
+  const opening = show && $("sheetpane").hidden;
   $("sheetpane").hidden = !show;
   $("sheet").setAttribute("aria-pressed", String(Boolean(show)));
   if (!show) return;
+  if (opening) sheetView.reset();
+  const key = `${scene.model}@${scene.stamp}`;
+  if (sheetImage && sheetImage.key === key) { drawSheet(); return; }
   const img = new Image();
-  img.onload = () => {
-    const canvas = $("sheetcanvas");
-    const box = canvas.parentElement.getBoundingClientRect();
-    const scale = Math.max(4, Math.floor(Math.min((box.width - 24) / img.width, (box.height - 24) / img.height)));   // CSS fits it
-    canvas.width = img.width * scale;
-    canvas.height = img.height * scale;
-    const g = canvas.getContext("2d");
-    g.imageSmoothingEnabled = false;
-    g.drawImage(img, 0, 0, canvas.width, canvas.height);
-    if ($("uvlines").checked) {
-      g.strokeStyle = getComputedStyle(document.body).getPropertyValue("--mark").trim() || "#d1237c";
-      g.lineWidth = 1;
-      for (const cube of scene.cubes) {
-        for (const f of cube.faces) {
-          const [u0, v0, u1, v1] = f.rect;
-          g.strokeRect(u0 * scale + 0.5, v0 * scale + 0.5, (u1 - u0) * scale - 1, (v1 - v0) * scale - 1);
-        }
-      }
-    }
-    $("sheetcap").textContent = `${scene.model} · ${t("sheet_cap", img.width, img.height)}`;
-  };
+  img.onload = () => { sheetImage = { key, img }; drawSheet(); };
   img.src = "/api/texture?" + query({ v: scene.stamp }, scene.model);
 }
+
+function drawSheet() {
+  const scene = slots[0].scene;
+  if ($("sheetpane").hidden || !sheetImage || !scene) return;
+  const img = sheetImage.img;
+  const canvas = $("sheetcanvas");
+  const box = canvas.parentElement.getBoundingClientRect();
+  const scale = Math.max(4, Math.floor(Math.min((box.width - 24) / img.width, (box.height - 24) / img.height)));   // CSS fits it
+  canvas.width = img.width * scale;
+  canvas.height = img.height * scale;
+  const g = canvas.getContext("2d");
+  g.imageSmoothingEnabled = false;
+  g.drawImage(img, 0, 0, canvas.width, canvas.height);
+  if ($("uvlines").checked) {
+    g.strokeStyle = getComputedStyle(document.body).getPropertyValue("--mark").trim() || "#d1237c";
+    g.lineWidth = 1;
+    for (const cube of scene.cubes) {
+      for (const f of cube.faces) {
+        const [u0, v0, u1, v1] = f.rect;
+        g.strokeRect(u0 * scale + 0.5, v0 * scale + 0.5, (u1 - u0) * scale - 1, (v1 - v0) * scale - 1);
+      }
+    }
+  }
+  if (window.Editor) Editor.drawSheet(g, scene, scale);
+  // the texels of the note being written on the sheet, or of the note shown: a ring round each
+  const p = state.pending;
+  const marks = p && p.texels && p.model === scene.model ? p.texels
+    : state.sheetNote && state.sheetNote.model === scene.model ? state.sheetNote.sheet.map((q) => q.sheet) : [];
+  const r = Math.max(scale * 0.9, 7);
+  for (const [u, v] of marks) {
+    const x = (u + 0.5) * scale, y = (v + 0.5) * scale;
+    for (const [colour, width] of [["rgba(255,255,255,.85)", 5], [getComputedStyle(document.body).getPropertyValue("--mark").trim() || "#d1237c", 3]]) {
+      g.strokeStyle = colour;
+      g.lineWidth = width;
+      g.beginPath();
+      g.arc(x, y, r, 0, 2 * Math.PI);
+      g.stroke();
+    }
+  }
+  $("sheetcap").textContent = `${scene.model} · ${t("sheet_cap", img.width, img.height)}`;
+}
+
+// A click on the sheet: the texel under it, for the sketch tools (select, paint, erase) or a note.
+$("sheetcanvas").addEventListener("click", (e) => {
+  if (!sheetImage) return;
+  const canvas = $("sheetcanvas"), r = canvas.getBoundingClientRect();
+  const u = Math.floor((e.clientX - r.left) / r.width * sheetImage.img.width);
+  const v = Math.floor((e.clientY - r.top) / r.height * sheetImage.img.height);
+  if (!window.Editor || !Editor.sheetClick(slots[0], u, v, e)) openSheetNote(u, v, e);
+});
+$("sheetreset").addEventListener("click", () => sheetView.reset());
 
 // --- references --------------------------------------------------------------------------------
 
@@ -2174,8 +2532,14 @@ function renderRefs() {
   }
 }
 
+const refView = panZoom($("refpane").querySelector(".refbody"), $("refwrap"));
+const lightView = panZoom($("lightbox"), $("lightwrap"));
+$("refreset").addEventListener("click", () => refView.reset());
+$("lightreset").addEventListener("click", () => lightView.reset());
+
 function showRefBeside(ref) {
   state.shownRef = ref;
+  refView.reset();
   hideMarker();
   $("refimg").src = refUrl(ref.file);
   $("refpanecap").replaceChildren(caption(ref));
@@ -2190,6 +2554,7 @@ $("refenlarge").addEventListener("click", () => showLightbox(refUrl(state.shownR
 let lightRef = null;
 function showLightbox(src, text, ref = null) {
   lightRef = ref;
+  lightView.reset();
   hideMarker();
   $("lightimg").src = src;
   $("lightcap").replaceChildren(text);
@@ -2204,7 +2569,7 @@ function closeLightbox() {
 
 $("lightbox").addEventListener("click", (e) => {
   if (lightRef && e.target === $("lightimg")) openRefNote(lightRef, $("lightimg"), $("lightwrap"), e);
-  else if (!e.target.closest("a")) closeLightbox();
+  else if (!e.target.closest("a, button")) closeLightbox();
 });
 
 // --- the concept: summary blocks and the full texts --------------------------------------------

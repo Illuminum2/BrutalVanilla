@@ -93,10 +93,6 @@
               <button type="button" id="rotation" class="toggle" aria-pressed="false" data-i18n="rotation">Rotation</button>
               <button type="button" id="sheet" class="toggle" aria-pressed="false" data-i18n="sheet">Texture sheet</button>
             </div>
-            <div class="rotlegend" id="rotlegend" hidden>
-              <p data-i18n="rot_legend">Turns about the part's pivot.</p>
-              <p data-i18n="rot_legend2">Positive is counter-clockwise.</p>
-            </div>
           </div>
           <div class="pane" id="pane1">
             <div class="stage" id="stage1">
@@ -131,6 +127,7 @@
           <div class="refhead">
             <span class="refcap" id="sheetcap"></span>
             <label class="field small"><input type="checkbox" id="uvlines" checked> <span data-i18n="uv_layout">UV layout</span></label>
+            <button type="button" id="sheetreset" class="quiet resetview" data-i18n="reset_view" data-i18n-title="reset_view_hint">Reset view</button>
             <button type="button" id="sheetclose" class="quiet" data-i18n="close">Close</button>
           </div>
           <div class="refbody"><canvas id="sheetcanvas" class="sheet"></canvas></div>
@@ -139,6 +136,7 @@
           <div class="refhead">
             <span id="refpanecap" class="refcap"></span>
             <button type="button" id="refenlarge" class="quiet" data-i18n="enlarge">Enlarge</button>
+            <button type="button" id="refreset" class="quiet resetview" data-i18n="reset_view" data-i18n-title="reset_view_hint">Reset view</button>
             <button type="button" id="refclose" class="quiet" data-i18n="close">Close</button>
           </div>
           <div class="refbody"><div id="refwrap" class="refwrap"><img id="refimg" alt="" draggable="false"></div></div>
@@ -191,12 +189,13 @@
 </footer>
 <div id="marker" class="marker" hidden></div>
 <form id="notebox" class="notebox" hidden>
+  <div class="notegrip" aria-hidden="true"></div>
   <div id="notewhere" class="where"></div>
   <textarea id="notetext" rows="4" required></textarea>
   <div class="row">
     <button type="submit" class="primary" data-i18n="save_note">Save note</button>
     <button type="button" id="notecancel" data-i18n="cancel">Cancel</button>
-    <span id="sendhint" class="sendhint" data-i18n="send_hint">Ctrl+Enter sends</span>
+    <span id="sendhint" class="sendhint" data-i18n="send_hint">Shift+Enter sends · Shift+click adds a point</span>
   </div>
 </form>
 <dialog id="accepted" class="wide">
@@ -249,6 +248,7 @@
   </form>
 </dialog>
 <div id="lightbox" class="lightbox" hidden>
+  <button type="button" id="lightreset" class="lightreset" data-i18n="reset_view" data-i18n-title="reset_view_hint">Reset view</button>
   <figure>
     <div id="lightwrap" class="refwrap"><img id="lightimg" alt="" draggable="false"></div>
     <figcaption id="lightcap"></figcaption>
@@ -263,7 +263,7 @@
     <p class="muted" data-i18n="q_hint">Answer here. Minimise to look at the model; the questions wait for you.</p>
     <div id="qattach"><div id="qlist" class="qlist"></div></div>
     <div class="qfoot">
-      <span class="qkeys" data-i18n="q_keys">Ctrl+Enter or ⌘+Enter sends · Esc minimises</span>
+      <span class="qkeys" data-i18n="q_keys">Shift+Enter sends · Esc minimises</span>
       <button type="submit" id="qsend" class="primary" data-i18n="q_send">Send answers</button>
     </div>
   </form>

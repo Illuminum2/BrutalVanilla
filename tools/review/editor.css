@@ -1,16 +1,26 @@
 /* The sketch toolbar on the left of the viewer and its panel (editor.js), and the part tree on the right
    (parts.js). Both float over the model viewer, below the view buttons. */
-.sketchbar { position: absolute; left: var(--s3); top: 64px; z-index: 4; display: flex; flex-direction: column; gap: 2px;
+.sketchbar { position: absolute; left: var(--s3); top: var(--tools-bottom, 64px); z-index: 4; display: flex; flex-direction: column; gap: 2px;
              padding: 3px; background: var(--surface); border-radius: calc(var(--radius) + 2px); box-shadow: var(--shadow); }
 .sketchbar hr { width: 100%; margin: 2px 0; border: 0; border-top: 1px solid var(--line); }
 .sketchtool { width: 34px; height: 34px; padding: 0; display: grid; place-items: center; border-color: transparent; }
 .sketchtool svg { width: 16px; height: 16px; fill: currentColor; }
 .sketchtool[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
 .sketchtool:disabled { opacity: .35; cursor: default; }
-.sketchpanel { position: absolute; left: calc(var(--s3) + 52px); top: 64px; z-index: 4; width: 250px; max-height: calc(100% - 96px);
-               overflow-y: auto; display: flex; flex-direction: column; gap: var(--s2); padding: var(--s2) var(--s3);
-               background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); font-size: 13px; }
-.sketchsel { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); }
+/* the boxes beside the toolbar: the selection, the model changes, the texture changes, a note's sketch */
+.sketchboxes { position: absolute; left: calc(var(--s3) + 52px); top: var(--tools-bottom, 64px); z-index: 4; width: 260px;
+               max-height: calc(100% - var(--tools-bottom, 64px) - 32px); overflow-y: auto; display: flex;
+               flex-direction: column; gap: var(--s2); pointer-events: none; }
+.sketchbox { pointer-events: auto; display: flex; flex-direction: column; gap: var(--s1); padding: var(--s2) var(--s3);
+             background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); font-size: 13px; }
+.boxhead { display: flex; align-items: center; gap: 2px; }
+.boxhead b { margin-right: 6px; white-space: nowrap; }
+.boxinfo { flex: 1; min-width: 0; color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.boxbutton { width: 26px; height: 26px; padding: 0; display: grid; place-items: center; border-color: transparent; background: none; }
+.boxbutton svg { width: 14px; height: 14px; fill: currentColor; }
+.boxbutton:disabled { opacity: .35; cursor: default; }
+.boxtext { overflow-wrap: anywhere; }
+.boxtext.muted { color: var(--muted); }
 .sketchpalette { display: flex; flex-direction: column; gap: 4px; }
 .sketchpalette .ramp { display: flex; align-items: center; gap: 2px; flex-wrap: wrap; }
 .sketchpalette .rampname { width: 100%; font: 12px var(--mono); color: var(--muted); }
@@ -24,7 +34,8 @@
 .notesketch { font-size: 13px; color: var(--accent); }
 .notesketch.off { color: var(--open); }
 
-.partspanel { position: absolute; right: var(--s3); top: 64px; z-index: 4; width: 250px; max-height: calc(100% - 128px);
+.partspanel { position: absolute; right: var(--s3); top: var(--tools-bottom, 64px); z-index: 4; width: 250px;
+              max-height: calc(100% - var(--tools-bottom, 64px) - 64px);
               display: flex; flex-direction: column; background: var(--surface); border-radius: var(--radius);
               box-shadow: var(--shadow); font-size: 13px; }
 .partspanel.closed { width: auto; }
@@ -40,3 +51,7 @@
 .partrow.group .partname { font-weight: 700; }
 .partrow.off .partname { color: var(--muted); text-decoration: line-through; }
 .partrow.selected .partname { background: var(--accent-soft); color: var(--accent); }
+.partrow .parteye { display: flex; align-items: center; border: 0; background: none; padding: 2px; color: var(--muted); cursor: pointer; }
+.partrow .parteye svg { width: 14px; height: 14px; fill: currentColor; }
+.partrow .parteye:hover:not(:disabled) { color: var(--accent); }
+.partrow .parteye.off, .partrow .parteye:disabled { color: var(--line-strong); }
