@@ -1,0 +1,105 @@
+{
+  "events": [
+    {
+      "at": "2026-12-02T08:59:40Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "stage": "concept"
+    }
+  ],
+  "mob": "golden_eagle",
+  "next": 2,
+  "notes": [
+    {
+      "camera": null,
+      "created": "2026-12-02T08:57:43Z",
+      "model": null,
+      "number": 1,
+      "point": null,
+      "questions": {
+        "asked": "2026-12-02T08:53:24Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Stride, hops when fast"
+              ],
+              "text": ""
+            },
+            "header": "Walk",
+            "kind": "single",
+            "options": [
+              {
+                "description": "real eagles walk on alternating feet and hop only to hurry",
+                "label": "Stride, hops when fast",
+                "recommended": true
+              },
+              {
+                "description": "as the idea says: two-footed hops every time",
+                "label": "Always hop",
+                "recommended": false
+              }
+            ],
+            "question": "How should it move on the ground?"
+          },
+          {
+            "answer": {
+              "picked": [
+                "young"
+              ],
+              "text": ""
+            },
+            "header": "Variants",
+            "kind": "multiple",
+            "options": [
+              {
+                "description": "white patches under the wings and at the tail base",
+                "label": "young",
+                "recommended": true
+              },
+              {
+                "description": "only the adult",
+                "label": "None",
+                "recommended": false
+              }
+            ],
+            "question": "Which variants should it get?"
+          },
+          {
+            "answer": {
+              "picked": [],
+              "text": "Preen, Take-off, Mantle"
+            },
+            "header": "Extra animations",
+            "kind": "single",
+            "options": [
+              {
+                "description": "beak through the feathers, then a shake",
+                "label": "Preen",
+                "recommended": true
+              },
+              {
+                "description": "crouch and heavy first wing beats",
+                "label": "Take-off",
+                "recommended": false
+              },
+              {
+                "description": "wings spread low over prey",
+                "label": "Mantle",
+                "recommended": false
+              }
+            ],
+            "question": "Besides walk, idle, fly and stoop: which extra animation should the first version have?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T08:57:55Z",
+        "text": "Take-off, mantle and preen are in the first version; walk is the stride with hops when hurrying; young stays the one variant."
+      },
+      "stage": "concept",
+      "status": "resolved",
+      "text": ""
+    }
+  ]
+}
