@@ -1,0 +1,17 @@
+id = "bison"
+name = "Bison"
+rig = "quadruped"
+tier = "signature"
+real_animal = "European bison (Bison bonasus)"
+habitat = "Open grassland and the edges of old forests"
+size = { length = 2.6, height = 1.8, width = 1.0 }   # blocks, standing
+neighbours = ["cow", "ravager"]
+stage = "concept"
+source = "script"
+palettes = []
+authors = ["raphael"]
+tools = "build.py with a coding agent"
+
+[variants]
+winter = "Thicker, longer mane and beard, frost-pale tips"
+calf = "Reddish, no hump yet, no mane"
