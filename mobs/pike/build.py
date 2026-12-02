@@ -33,6 +33,8 @@ Face (front of the head, 4 wide; B bill, J jaw, S skull behind, E eye on the sku
 
 from brutalvanilla.build import Box, Model, Part, mirror
 
+import texture
+
 BELLY = 1   # y of the belly
 
 
@@ -63,4 +65,5 @@ def build(variant=None):
     bottom.add(Box("fin_bottom", (0, 2, 3))).at((0, BELLY - 1, 6))
     tail_fin = tail.add(Part("tail_fin", pivot=(0, BELLY + 2, 10)))
     tail_fin.add(Box("tail_fin", (0, 7, 4))).at((0, BELLY - 1, 10))
+    mob.add_texture("pike", texture.paint(mob))
     return mob

@@ -16,6 +16,9 @@ uses ([palette rule](../style-guide.md#textures)).
 | `goblin_skin.hex` | New | Goblin skin, dull olive green-grey, 7 shades: hue 105° to 63°, saturation 0.11 to 0.22, lightness 0.15 to 0.63 |
 | `goblin_eye.hex` | New | Goblin eyes and teeth, 3 shades amber to pale yellow: hue 38° to 56°, saturation 0.75 to 0.85, lightness 0.32 to 0.68 |
 | `goblin_skin_black.hex` | New | Black goblin skin, near-black olive grey, 6 shades: hue 110° to 70°, saturation 0.06 to 0.12, lightness 0.09 to 0.37 |
+| `pike_scale.hex` | New | Pike back and flanks, 7 shades dark cool green to warm olive: hue 150° to 68°, saturation 0.30 to 0.38, lightness 0.10 to 0.53 |
+| `pike_belly.hex` | New | Pike belly and pale spots, 4 shades of cream: hue 60° to 48°, saturation 0.18 to 0.45, lightness 0.55 to 0.88 |
+| `pike_fin.hex` | New | Pike fins, 5 shades dark red-brown to orange: hue 355° to 30°, saturation 0.30 to 0.50, lightness 0.14 to 0.54 |
 
 ## Adding a ramp
 
