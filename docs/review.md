@@ -44,9 +44,41 @@ the agent rebuilds it and keeps your camera. Drag to turn, scroll to
 zoom, and use the buttons on the viewer for the named views, **Texel
 grid** and **Flat grey**. The gizmo in the corner names the mob's front,
 its own left and up, and the ground plate has a block grid (16 texels;
-texels too when close) and an arrow where the mob faces. **Beside it**
+texels too when close) and an arrow where the mob faces. The plate and
+its arrow are where they are: behind the model from above, over it
+(see-through) from below, and the arrow's label hides where the model
+covers it. **Rotation** draws three rings, pitch, yaw and roll, each with
+an arrowhead in its positive direction, at the pivot of the part your
+note's point is on (the model's centre without one), with the directions
+in words under the buttons: use them to say which way a part should turn
+("head pitch -10"; [turns](vocabulary.md#turns-pitch-yaw-roll)). **Beside it**
 shows a second model (a variant) at the same camera; a reference thumbnail opens beside the
 model and splits the viewer in two. Pins mark the points of open notes.
+
+**Parts**, on the right of the viewer, lists the model's parts as a
+tree with the boxes under them. A row's checkbox shows or hides that part
+with everything under it, **Show all** and **Hide all** do all at once,
+and a click on a name selects the part (again to unselect). Hidden parts
+are not drawn; a reload shows everything again.
+
+**Sketching.** The tools on the left of the viewer draw on the model what
+words say badly. A sketch never changes the model: it goes to the agent
+with your note, as exact numbers, and the agent carries it out in its
+scripts.
+
+| Tool | Tab | Does |
+|---|---|---|
+| **Note** | all | As always: a click writes a note. The default |
+| **Select part** | all | A click on the model, or on a name in **Parts**, selects a part; the other tools then act on that part only |
+| **Add voxel** | Model | A click on a face adds one solid texel of geometry out of that face, in the part's own direction; a click on a sketched voxel stacks the next on it. Means: exactly this |
+| **Outline block** | Model | The same, drawn as an outline. Means: something about here, roughly this shape |
+| **Paint texel** | Texture | Colours the clicked texel: with a colour of the mob's ramps (with **Vary shade**, on by default, each texel takes that step or a neighbour's, so an area is not flat) or with a **Custom colour**, which is marked "not in the palette" |
+| **Erase**, **Undo**, **Clear** | | Remove what is under the click, the last step (Ctrl+Z, ⌘Z), or everything |
+
+While a sketch exists, the note box says what it holds ("2 voxels, 1
+outline, 4 texels") and **Save note** sends it with the note, a general
+note too; the sketch is then cleared. Opening the note shows its sketch
+on the model again.
 
 The browser draws the model itself (WebGL), sharp at any size, from what
 the server computes: each cube's faces and its place, and per frame of an
@@ -82,10 +114,25 @@ Notes are how you ask for changes:
   the **Model** tab while the mob is in the texture stage asks for a
   model change. That is the light way back to an earlier stage.
 - An answered note shows the agent's answer and, for a point of the
-  model, your view **before** and **after** the change. **Accept** it, or
-  **Reopen** it if the change is not right. Accepted notes leave the
-  list; **Accepted (n)** opens them in a window, where each can be
-  reopened. Only the agent answers a note.
+  model, your view before and after the change: click the note for both
+  **side by side** at the same size (with **Earlier round** and **Later
+  round** when the note has several; **Show on the model** takes the
+  viewer to the note's view). Then one of three:
+  - **Accept** it.
+  - **Add instructions**: say what is still wrong or what more you want.
+    It goes to the same note, which is in work again and keeps its
+    number; the note shows the whole exchange in order. Text is needed;
+    images attach as for a note.
+  - **Revert**: the agent undoes what it changed for its latest answer to
+    this note, with your reason if you give one, rebuilds and answers
+    again; what later notes changed stays. The note then closes as
+    **Reverted**.
+- **Accept all (n)** accepts every answered note at once, after a
+  confirmation (**Cancel** is the default, so a slip does nothing). Notes
+  in work and revert requests are not touched.
+- Accepted and reverted notes leave the list; **Closed (n)** opens them
+  in a window, where each can still get **Add instructions** (an accepted
+  one also **Revert**). Only the agent answers a note.
 
 At the top of the sidebar a card says what the agent does: **The agent
 is working** (on which notes, or going on after your approval) or **The
@@ -162,6 +209,15 @@ and a short note in `refs/sources.json` (`{"side.png": {"source": "...",
 
 ### German
 
+**The selected language.** The EN/DE switch is the reviewer's language,
+and the tools tell the agent: every `notes` command and `review <id>`
+starts with a line `REVIEWER'S LANGUAGE: German (de), selected on the
+review page. ...`, a change is announced (`LANGUAGE CHANGED since your
+last wait: ...`) and by itself ends a `--wait`, and each note, round and
+approval says which language the page was in when it was sent. The agent
+writes everything the reviewer reads in that language only, whatever
+language the conversation or an older note is in.
+
 The page's own texts are in English and German. The mob's texts are
 English (everything committed is English); for a German-speaking
 reviewer the agent writes `mobs/<id>/review/de.json` (never committed),
@@ -187,13 +243,36 @@ text answer) the agent adds which answer it is: `notes <id> --english <n>
 note (1 to 4).
 
 **Agent.** `python tools/assets.py notes <id>` prints the open notes with
-what they are on (part, cube, face and texel; a reference image and its
+what they are on (part, cube, face, texel and the part's pivot; a reference image and its
 pixel; a card table or a heading; a choice and its answer; questions and
 their answers), the stage
 they belong to (and, for a note on an earlier stage's tab, that this
 stage's work is to be redone), the camera and the `preview --camera ...`
 command that renders the reviewer's exact view; then the answered notes,
 the approvals, Ship and reopened stages, and where the mob stands now.
+A note may carry a **sketch** (`sketch:` lines): what the reviewer drew
+on the model, in numbers. Positions are whole texels in the clicked
+cube's own coordinates, the numbers of `box.at` in `build.py`, and again
+in model coordinates; the face is the side it grows out of.
+
+- `solid`: add exactly these texels of geometry, in that part so they
+  turn with it: extend the box on that face, or add a box there.
+- `outline`: a schematic. Something of about that shape and size belongs
+  there; you choose the boxes, and say in your answer what you built.
+- `paint` with a ramp and step: paint those texels of that face in
+  `texture.py`, as a rule, not texel by texel: with **Vary shade** the
+  steps are random neighbours, so read an area as "this ramp around this
+  step, broken up".
+- `paint` marked `custom, NOT IN THE CARD'S RAMPS`: never paint the raw
+  colour. Take the nearest colour of the card's ramps and say so in your
+  answer, or, when nothing is near, ask on the page whether a new ramp is
+  wanted.
+
+The sketch is the reviewer's drawing, not a measurement: where it would
+break the animal, the style guide or the rig, object as for any note
+([objections](../AGENTS.md#notes-and-objections)). `--render` does not
+draw the sketch.
+
 Each note also says where the reviewer was (`where:` the tab, a
 reference image enlarged or beside the model, flat grey or the texel
 grid where they are not the tab's default, the texture sheet or a model
@@ -220,7 +299,39 @@ well: a change elsewhere that moves the framing changes the square too.
 The reviewer judges the before and after. Other notes resolve with the
 answer alone.
 
-Only the reviewer deletes, reopens or accepts notes. `notes <id> --wait`
+**Further instructions and reverts.** A note is a thread of rounds:
+the note, your answer, then perhaps further instructions and your next
+answer, in the same note. `notes` prints it oldest first and marks the
+one to act on:
+
+- `round K, further instructions` with `>>> the current instruction, not
+  answered yet`: read the whole thread, since it says what was tried, and
+  carry out the latest instruction. Change, build, measure, then
+  `--resolve <n> --reply "..."` as for any note; for a note on a point
+  the before picture is the previous round's after. A text not in English
+  gets its English with `--english <n> --text "..."` (the latest round by
+  default, `--round <k>` for another).
+- `round K, REVERT REQUESTED: undo what you changed for round J`, with
+  the reviewer's reason: undo that change in the scripts. `your change
+  then: diff: mobs/<id>/review/changes/<hash>.diff` is what you changed
+  in the mob's source files for that answer, recorded when you resolved
+  it (never committed). Read it and take out this note's part by hand;
+  do not apply it backwards blindly. "changed together with #4" means one
+  build answered several notes and the diff holds them all, and whatever
+  later notes changed on top stays. Without a diff (an older answer,
+  another computer, a hand-made model) the reply of that round says what
+  was changed. Build, check that the numbers are back where they were
+  (`measure`), then `--resolve <n> --reply "..."` with them ("tail 8 ->
+  10 texels, as before note 2"): the note closes as reverted. A revert
+  request is an open note: `--wait` returns for it and `ship` refuses
+  while one is open.
+
+Resolve one note, or the notes of one build, and then wait again: the
+recorded diffs are cut at each wait, so answering across several builds
+without waiting blurs which change belongs to which note.
+
+Only the reviewer deletes or accepts notes, adds instructions and asks
+for a revert. `notes <id> --wait`
 returns at once while a note is open (new, reopened or not answered
 yet), and otherwise within a second of a new note, an approval, Ship, a
 reopened stage or its confirm. It prints `ARRIVED:` with every open note,
@@ -339,7 +450,9 @@ computer) can only be answered with `--force`.
 ## In the pull request
 
 The pull request touches one mob's folder (plus a new ramp in
-`style/palettes/`, and the backlog file the claim moved), and:
+`style/palettes/`, the backlog file the claim moved, and the agent's
+[feedback](../feedback/README.md): its note `feedback/<id>.md` and any
+problem files), and:
 
 - `python tools/assets.py check <id>` is clean (the pull request's checks
   run it too);

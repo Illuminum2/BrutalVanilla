@@ -192,6 +192,12 @@ details[open] summary { margin-bottom: var(--s2); }
 .gizmo { position: absolute; left: var(--s3); bottom: var(--s3); width: 128px; height: 128px; pointer-events: none; overflow: visible; }
 .gizmo .label { font: 700 12px/1 var(--font); letter-spacing: .06em; }
 .gizmo .hub { fill: var(--surface); stroke: var(--line-strong); }
+.rings { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; z-index: 1; }
+.rings .label { font: 700 13px/1 var(--font); letter-spacing: .04em; }
+.rings .part { font: 600 12px/1 var(--mono); }
+.rotlegend { flex-basis: 100%; max-width: 44em; margin-left: auto; padding: 4px 10px; font-size: 12px; color: var(--muted);
+             background: color-mix(in srgb, var(--surface) 88%, transparent); border-radius: var(--radius); pointer-events: none; }
+.rotlegend p { margin: 0; }
 .frontlabel { position: absolute; transform: translate(-50%, 4px); font-size: 12px; font-weight: 700; letter-spacing: .08em;
               text-transform: uppercase; color: var(--accent); pointer-events: none; white-space: nowrap; }
 .caption { position: absolute; left: 50%; top: 64px; transform: translateX(-50%); font: 13px var(--mono); color: var(--muted);
@@ -247,6 +253,7 @@ details[open] summary { margin-bottom: var(--s2); }
 .notes li:hover { border-color: var(--line-strong); border-left-color: var(--open); }
 .notes li.resolved { border-left-color: var(--accent); }
 .notes li.accepted { border-left-color: var(--done); opacity: .75; }
+.notes li.reverted { border-left-color: var(--muted); opacity: .75; }
 .notes li.flash { background: color-mix(in srgb, var(--mark) 10%, var(--surface)); }
 .nhead { display: flex; gap: var(--s2); align-items: baseline; flex-wrap: wrap; font-size: 14px; color: var(--muted); }
 .nhead b { color: var(--text); }
@@ -254,10 +261,16 @@ details[open] summary { margin-bottom: var(--s2); }
         color: var(--open); background: var(--open-soft); }
 .pill.resolved { color: var(--accent); background: var(--accent-soft); }
 .pill.accepted { color: var(--done); background: var(--done-soft); }
+.pill.reverted { color: var(--muted); background: var(--surface-2); }
 .notes .text { white-space: pre-wrap; }
 .notes .reply { font-size: 16px; padding: var(--s2) var(--s3); background: var(--surface-2); border-radius: 6px; }
 .notes .earlier, .notes .evidence, .notes .unverified { font-size: 14px; color: var(--muted); }
 .notes .unverified { color: var(--open); }
+/* a note's further rounds: the reviewer's instructions or revert request, then the agent's answer */
+.notes .round { display: flex; flex-direction: column; gap: var(--s2); }
+.notes .round + .round { border-top: 1px dashed var(--line-strong); padding-top: var(--s2); }
+.notes .roundhead { font-size: 14px; font-weight: 600; color: var(--muted); }
+.notes .round.current .roundhead { color: var(--open); }
 .notes .row button { font-size: 14px; padding: 4px 12px; }
 .pair { display: flex; gap: var(--s2); }
 .pair figure { margin: 0; flex: 1; font-size: 13px; color: var(--muted); text-align: center; }
@@ -348,8 +361,21 @@ dialog::backdrop { background: rgba(0,0,0,.35); }
 .signbar.detour #signtext b { color: var(--open); }
 dialog.wide { max-width: 640px; width: 92vw; max-height: 86vh; }
 .dialoghead { display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--s3); }
-#reopendialog textarea { width: 100%; font: inherit; font-size: 15px; padding: var(--s2); border-radius: 6px; margin-bottom: var(--s3);
+#reopendialog textarea, #revertdialog textarea { width: 100%; font: inherit; font-size: 15px; padding: var(--s2); border-radius: 6px; margin-bottom: var(--s3);
                          border: 1px solid var(--line-strong); background: var(--surface); color: var(--text); }
+
+/* a note's before and after, side by side at the same size, one round at a time */
+dialog.compare { max-width: 1400px; width: 96vw; max-height: 94vh; }
+.comparenav { display: flex; gap: var(--s3); align-items: center; margin-bottom: var(--s3); }
+.comparenav span { font-variant-numeric: tabular-nums; color: var(--muted); }
+.comparepair { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s3); }
+.comparepair figure { margin: 0; display: flex; flex-direction: column; gap: var(--s1); min-width: 0; }
+.comparepair figcaption { font-weight: 700; text-transform: uppercase; letter-spacing: .05em; font-size: 14px; color: var(--muted); }
+.comparepair img { width: 100%; max-height: 68vh; object-fit: contain; image-rendering: pixelated; border: 1px solid var(--line);
+                   border-radius: 6px; background: var(--surface-2); }
+.comparepair .missing { color: var(--muted); font-size: 15px; }
+.comparetext { white-space: pre-wrap; margin: var(--s3) 0; }
+@media (max-width: 760px) { .comparepair { grid-template-columns: 1fr; } .comparepair img { max-height: 44vh; } }
 
 /* the agent's questions: a modal card over the page, minimised to a floating pill */
 dialog.questions { max-width: 620px; width: 92vw; max-height: 88vh; padding: 0; box-shadow: 0 12px 40px rgba(0,0,0,.3); }

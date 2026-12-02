@@ -16,7 +16,7 @@ import numpy as np
 from helpers import BEAR, BearCopy, element
 from PIL import Image
 
-from brutalvanilla import bbmodel, camera, cli, geometry, measure, preview, render, review
+from brutalvanilla import bbmodel, camera, cli, geometry, measure, preview, render, review, sketch
 
 
 def run(args) -> str:
@@ -185,6 +185,11 @@ class Server(unittest.TestCase):
         first, second = data["notes"]
         self.assertEqual((first["number"], first["stage"], first["model"]), (1, "animated", "bear.bbmodel"))
         self.assertEqual(first["point"]["side"], "front")
+        part = first["point"]["part"].split("/")[-1]                 # what it turns about, for "pitch +10" and the like
+        pivot = next(c.parent.origin for c in bbmodel.load(self.bear.folder / "bear.bbmodel").cubes
+                     if c.parent is not None and c.parent.name == part)
+        self.assertEqual(first["point"]["pivot"], list(pivot))
+        self.assertIn(f"pivot ({', '.join(f'{c:g}' for c in pivot)})", "\n".join(review.note_text(first, "bear")))
         self.assertIsNone(second["point"])
         self.assertEqual(self.post("/api/notes/1", {"status": "resolved"}).status, 400)   # only the agent answers
         self.assertEqual(self.post("/api/notes/1", {"status": "accepted"}).status, 400)   # nothing to accept yet
@@ -263,18 +268,22 @@ class Server(unittest.TestCase):
         after = self.bear.folder / "review" / "shots" / "note_1_after.png"
         self.assertTrue(after.is_file())
         after_bytes = after.read_bytes()
-        note = json.loads(self.post("/api/notes/1", {"status": "open"}).body)      # the reviewer reopens it
-        self.assertEqual((note["status"], note["reply"], note["earlier"][0]["text"]),
-                         ("open", None, "snout 4 -> 3 texels"))
-        self.assertEqual(before.read_bytes(), after_bytes)                       # the after view is the new before
-        self.assertFalse(after.exists())
+        self.assertEqual(self.post("/api/notes/1", {"status": "open"}).status, 400)    # no reopen without words
+        note = json.loads(self.post("/api/notes/1", {"status": "open", "text": "a texel more"}).body)
+        self.assertEqual((note["status"], note["reply"]["text"], note["rounds"][0]["text"]),
+                         ("open", "snout 4 -> 3 texels", "a texel more"))
+        before2 = self.bear.folder / "review" / "shots" / "note_1_r2_before.png"
+        self.assertEqual(before2.read_bytes(), after_bytes)                  # the answer's after is the round's before
+        self.assertTrue(after.exists())                                          # round 1 keeps its pictures
         note = review.resolve(self.bear.folder, 1, "walk speed, no visible change", force=True)
-        self.assertIn("did not change", note["reply"]["unverified"])
-        self.assertEqual(note["reply"]["evidence"]["region_changed"], 0)
+        reply = note["rounds"][0]["reply"]
+        self.assertIn("did not change", reply["unverified"])
+        self.assertEqual(reply["evidence"]["region_changed"], 0)
+        self.assertEqual(self.app.handle("GET", "/shots/note_1_r2_after.png", {}).content_type, "image/png")
         self.assertEqual(json.loads(self.post("/api/notes/1", {"status": "accepted"}).body)["status"], "accepted")
         self.assertEqual(self.post("/api/notes/1", {"status": "done"}).status, 400)
         self.app.handle("DELETE", "/api/notes/1", {})
-        self.assertFalse(before.exists() or after.exists())
+        self.assertFalse(list((self.bear.folder / "review" / "shots").iterdir()))
 
     def test_general_notes_resolve_without_evidence(self):
         self.post("/api/notes", {"text": "Walk a bit slower", "camera": {"yaw": 0, "pitch": 0}})
@@ -282,10 +291,10 @@ class Server(unittest.TestCase):
         self.assertEqual(set(note["reply"]), {"at", "text"})
         self.assertFalse((self.bear.folder / "review" / "shots").exists())
 
-    def test_wait_wakes_on_a_reopened_note(self):
+    def test_wait_wakes_on_further_instructions(self):
         self.post("/api/notes", {"text": "x", "camera": {"yaw": 0, "pitch": 0}})
         review.resolve(self.bear.folder, 1, "done")
-        timer = threading.Timer(0.1, lambda: self.post("/api/notes/1", {"status": "open"}))
+        timer = threading.Timer(0.1, lambda: self.post("/api/notes/1", {"status": "open", "text": "more"}))
         timer.start()
         self.addCleanup(timer.cancel)
         notes, events, _ = review.wait(self.bear.folder, 0.1, poll=0.02)
@@ -464,8 +473,28 @@ class Scene(unittest.TestCase):
         for bad in ({"animation": "walk", "fps": "24"}, {"animation": "fly"}):
             self.assertEqual(self.app.handle("GET", "/api/frames", bad).status, 400)
 
+    def test_cubes_carry_their_parts_pivot(self):
+        # The rotation overlay sits at a part's pivot in the shown frame: each cube's matrix takes its pivot there,
+        # also for a cube with a rotation of its own.
+        def turn_snout(data):
+            snout = next(e for e in data["elements"] if e["name"] == "snout")
+            snout["rotation"], snout["origin"] = [0, 0, 22.5], [0, 15, -18]
+        self.bear.edit_model(turn_snout)
+        scene = json.loads(self.get("/api/scene").body)
+        frames = json.loads(self.get("/api/frames", {"animation": "walk", "fps": "30"}).body)
+        cubes = {c["name"]: (i, c) for i, c in enumerate(scene["cubes"])}
+
+        def placed(name, frame=None):
+            i, cube = cubes[name]
+            flat = cube["matrix"] if frame is None else frames["matrices"][frame][16 * i:16 * i + 16]
+            return (np.array(flat).reshape(4, 4).T @ np.r_[cube["pivot"], 1.0])[:3]
+
+        np.testing.assert_allclose(placed("snout"), [0, 18, -10], atol=1e-4)
+        np.testing.assert_allclose(placed("skull"), [0, 18, -10], atol=1e-4)
+        np.testing.assert_allclose(placed("snout", 7), placed("skull", 7), atol=1e-4)
+
     def test_page_files_are_served(self):
-        for path in ("/", "/review.js", "/viewer.js", "/review.css"):
+        for path in ("/", "/review.js", "/viewer.js", "/review.css", "/parts.js", "/editor.js", "/editor.css"):
             self.assertGreater(len(self.get(path).body), 100, path)
 
 
@@ -1098,6 +1127,107 @@ class Context(unittest.TestCase):
 
 
 
+class Sketch(unittest.TestCase):
+    """A sketch on the model (voxels, outlines, painted texels) goes with a note and is printed for the agent."""
+
+    SKULL = {"part": "body/head", "cube": "skull"}
+
+    def setUp(self):
+        self.bear = BearCopy()
+        self.addCleanup(self.bear.close)
+        self.app = review.App(self.bear.root, "bear")
+
+    def post(self, data):
+        return self.app.handle("POST", "/api/notes", {}, json.dumps({"text": "x", **data}).encode())
+
+    def voxel(self, at, kind="solid", face="up"):
+        return {"kind": kind, **self.SKULL, "face": face, "from": at, "size": [1, 1, 1]}
+
+    def texel(self, sheet, colour, ramp=None, step=None):
+        return {**self.SKULL, "face": "north", "sheet": sheet, "colour": colour, "ramp": ramp, "step": step}
+
+    def sketch(self):
+        fur = json.loads(self.app.handle("GET", "/api/palettes", {}).body)[0]["colours"]
+        return {"voxels": [self.voxel([0, 22, -12]), self.voxel([1, 22, -12]), self.voxel([1, 23, -12]),
+                           self.voxel([-1, 18, -17], "outline", "north")],
+                "texels": [self.texel([72, 32], fur[3], "bear_fur", 3), self.texel([73, 32], fur[3], "bear_fur", 3),
+                           self.texel([75, 32], fur[3], "bear_fur", 3), self.texel([72, 33], "ff0000")]}
+
+    def test_the_card_ramps_for_the_colour_picker(self):
+        ramps = json.loads(self.app.handle("GET", "/api/palettes", {}).body)
+        self.assertEqual([r["name"] for r in ramps], ["bear_fur", "bear_muzzle", "panda_brown", "bear_dark"])
+        self.assertEqual(ramps[-1]["colours"], ["3f342a", "29231c"])
+
+    def test_kept_with_the_note_merged_and_exact(self):
+        reply = self.post({"camera": CAMERA, "pixel": [320, 260], "sketch": self.sketch()})
+        self.assertEqual(reply.status, 201, reply.body)
+        kept = review.load_notes(self.bear.folder)["notes"][0]["sketch"]
+        solid, column, outline = kept["voxels"]
+        self.assertEqual((solid["from"], solid["size"]), ([0, 22, -12], [2, 1, 1]))        # two cells side by side
+        self.assertEqual((column["from"], column["size"]), ([1, 23, -12], [1, 1, 1]))
+        self.assertEqual(solid["model"], {"from": [0.0, 22.0, -12.0], "to": [2.0, 23.0, -11.0]})
+        self.assertEqual((outline["kind"], outline["face"]), ("outline", "north"))
+        painted = kept["texels"]
+        self.assertEqual(painted[0], {**self.SKULL, "face": "north", "texel": [1, 1], "sheet": [72, 32],
+                                      "colour": painted[0]["colour"], "ramp": "bear_fur", "step": 3})
+        self.assertEqual((painted[3]["colour"], painted[3]["ramp"], painted[3]["step"]), ("ff0000", None, None))
+
+    def test_a_rotated_part_keeps_its_own_grid(self):
+        def turn_skull(data):
+            skull = next(e for e in data["elements"] if e["name"] == "skull")
+            skull["rotation"], skull["origin"] = [0, 90, 0], [0, 18, -12]
+        self.bear.edit_model(turn_skull)
+        note = json.loads(self.post({"camera": CAMERA, "sketch": {"voxels": [self.voxel([4, 14, -16], face="east")]}})
+                          .body)
+        voxel = note["sketch"]["voxels"][0]
+        self.assertEqual(voxel["from"], [4, 14, -16])                       # the cube's own coordinates
+        self.assertIn(tuple(voxel["model"]["from"]), {(-4.0, 14.0, -16.0), (4.0, 14.0, -8.0)})   # turned 90 degrees
+
+    def test_refused_when_it_does_not_fit(self):
+        bad = [{"voxels": [{**self.voxel([0, 0, 0]), "cube": "nose"}]},
+               {"voxels": [{**self.voxel([0, 0, 0]), "face": "front"}]},
+               {"voxels": [{**self.voxel([0, 0, 0]), "kind": "dotted"}]},
+               {"voxels": [{**self.voxel([0.5, 0, 0])}]},
+               {"texels": [self.texel([0, 0], "ff0000")]},                             # not on that face
+               {"texels": [self.texel([72, 32], "ff0000", "bear_fur", 3)]},             # not that ramp's colour
+               {"texels": [self.texel([72, 32], "red")]}]
+        for sketch in bad:
+            self.assertEqual(self.post({"camera": CAMERA, "sketch": sketch}).status, 400, sketch)
+        self.assertEqual(self.post({"target": {"kind": "card", "table": "animations"}, "sketch": self.sketch()})
+                         .status, 400)
+        general = json.loads(self.post({"camera": CAMERA, "pixel": None, "sketch": self.sketch()}).body)
+        self.assertIsNone(general["point"])                                  # a general note carries one too
+        self.assertEqual(len(general["sketch"]["texels"]), 4)
+        self.assertNotIn("sketch", json.loads(self.post({"camera": CAMERA, "sketch": {}}).body))
+
+    def test_notes_prints_it(self):
+        self.post({"camera": CAMERA, "pixel": [320, 260], "sketch": self.sketch()})
+        out = run(["--root", str(self.bear.root), "notes", "bear"])
+        fur = self.sketch()["texels"][0]["colour"]
+        for line in [
+                "    sketch: 3 solid voxel(s), 1 outline voxel(s), 4 painted texel(s)",
+                f"      ({sketch.MEANING})",
+                "      solid 2 x 1 x 1 texels on body/head/skull, face up, from (0, 22, -12) to (2, 23, -11) in the "
+                "cube's coordinates; model (0, 22, -12) to (2, 23, -11)",
+                "      outline 1 x 1 x 1 texels on body/head/skull, face north, from (-1, 18, -17) to (0, 19, -16) in "
+                "the cube's coordinates; model (-1, 18, -17) to (0, 19, -16)",
+                f"      paint 3 texel(s) {fur} (bear_fur step 3) on body/head/skull, face north, at (1..2, 1) (4, 1) "
+                "(u, v on the face; the face starts at (71, 31) on the texture sheet)",
+                "      paint 1 texel(s) ff0000 (custom, NOT IN THE CARD'S RAMPS) on body/head/skull, face north, at "
+                "(1, 2) (u, v on the face; the face starts at (71, 31) on the texture sheet)"]:
+            self.assertIn(line + "\n", out)
+
+    def test_notes_without_a_sketch_load_unchanged(self):
+        old = {"number": 1, "text": "Shorter", "stage": "model", "created": "2026-11-01T10:00:00Z",
+               "model": "bear.bbmodel", "camera": CAMERA, "point": None, "status": "open", "reply": None}
+        data = review.load_notes(self.bear.folder)
+        data["notes"], data["next"] = [old], 2
+        review.save_notes(self.bear.folder, data)
+        self.assertEqual(json.loads(self.app.handle("GET", "/api/notes", {}).body)["notes"], [old])
+        self.assertNotIn("sketch", "\n".join(review.note_text(old, "bear")))
+        self.assertNotIn("sketch", json.loads(self.post({"camera": CAMERA}).body))
+
+
 class Withdraw(unittest.TestCase):
     """The agent takes back the reviewer's latest approval or Ship, only before it moved on."""
 
@@ -1162,6 +1292,326 @@ class Withdraw(unittest.TestCase):
         self.assertIn("you took back the approval of stage 'texture'", out)
         with self.assertRaises(SystemExit):
             run(["--root", str(self.bear.root), "notes", "bear", "--withdraw", "Again"])
+
+
+
+def lengthen_snout(data):
+    element(data, "snout")["from"][2] -= 1
+
+
+CAM = {"yaw": 0, "pitch": 0}
+
+
+class Threads(unittest.TestCase):
+    """A note is a thread: further instructions and revert requests are rounds of the same note."""
+
+    def setUp(self):
+        self.bear = BearCopy()
+        self.addCleanup(self.bear.close)
+        self.app = review.App(self.bear.root, "bear")
+        self.root = ["--root", str(self.bear.root)]
+        self.shots = self.bear.folder / "review" / "shots"
+
+    def post(self, path, data):
+        return self.app.handle("POST", path, {}, json.dumps(data).encode())
+
+    def note_on_the_snout(self):
+        self.post("/api/notes", {"text": "Snout shorter", "camera": {"yaw": 0, "pitch": 0}, "pixel": [320, 260]})
+
+    def test_further_instructions_on_the_same_note(self):
+        self.note_on_the_snout()
+        self.assertEqual(self.post("/api/notes/1", {"status": "open", "text": "more"}).status, 400)   # not answered
+        self.bear.edit_model(shorten_snout)
+        review.resolve(self.bear.folder, 1, "snout 4 -> 3 texels")
+        self.assertEqual(self.post("/api/notes/1", {"status": "open", "text": "  "}).status, 400)     # words needed
+        self.assertEqual(self.post(review.UPLOAD, {}).status, 400)
+        image = json.loads(self.app.handle("POST", review.UPLOAD, {}, png()).body)["file"]
+        note = json.loads(self.post("/api/notes/1", {"status": "open", "text": "one texel more",
+                                                     "attachments": [image]}).body)
+        self.assertEqual((note["number"], note["status"], note["reply"]["text"]), (1, "open", "snout 4 -> 3 texels"))
+        self.assertEqual(review.load_notes(self.bear.folder)["next"], 2)          # no new note number
+        self.assertEqual([r["kind"] for r in review.note_rounds(note)], ["note", "instruction"])
+        self.assertEqual((self.shots / "note_1_r2_before.png").read_bytes(),
+                         (self.shots / "note_1_after.png").read_bytes())
+        notes, _, _ = review.wait(self.bear.folder, 0.001, poll=0.01)
+        self.assertEqual([n["number"] for n in notes], [1])
+        out = run(self.root + ["notes", "bear"])
+        self.assertIn("1 open note(s)", out)
+        thread = out[out.index("#1  [animated]"):]
+        for line in ("    a thread of 2 rounds, oldest first; round 2 is the latest, open: answer it",
+                     "    Snout shorter", "    reply (", "    round 2, further instructions (",
+                     "      one texel more", f"      attached image: mobs/bear/review/attachments/{image}",
+                     "      >>> the current instruction, not answered yet: python tools/assets.py notes bear "
+                     "--resolve 1 --reply \"...\""):
+            self.assertIn(line, thread)
+        self.assertLess(thread.index("Snout shorter"), thread.index("    round 2, further"))
+        with self.assertRaises(review.Unverified):                    # compared with round 1's after: no change
+            review.resolve(self.bear.folder, 1, "done")
+        self.bear.edit_model(shorten_snout)
+        out = run(self.root + ["notes", "bear", "--resolve", "1", "--reply", "snout 3 -> 2 texels"])
+        self.assertIn("resolved #1 round 2: snout 3 -> 2 texels", out)
+        note = review.load_notes(self.bear.folder)["notes"][0]
+        self.assertEqual((note["status"], note["reply"]["text"], note["rounds"][0]["reply"]["text"]),
+                         ("resolved", "snout 4 -> 3 texels", "snout 3 -> 2 texels"))
+        self.assertTrue((self.shots / "note_1_r2_after.png").is_file())
+        self.assertNotIn(">>>", run(self.root + ["notes", "bear"]))
+        self.assertEqual(self.post("/api/notes/1", {"status": "accepted"}).status, 200)
+        self.assertEqual(self.post("/api/notes/1", {"status": "open", "text": "and rounder"}).status, 200)
+        self.assertEqual(len(review.load_notes(self.bear.folder)["notes"][0]["rounds"]), 2)
+        self.app.handle("DELETE", "/api/notes/1", {})
+        self.assertEqual(list(self.shots.iterdir()), [])
+        self.assertEqual(list(review.attachments_path(self.bear.folder).iterdir()), [])
+
+    def test_english_for_a_further_instruction(self):
+        self.post("/api/notes", {"text": "Schwanz kürzer", "camera": CAM})
+        review.resolve(self.bear.folder, 1, "tail 10 -> 8 texels")
+        self.post("/api/notes/1", {"status": "open", "text": "noch etwas kürzer"})
+        out = run(self.root + ["notes", "bear", "--english", "1", "--text", "a bit shorter still"])
+        self.assertIn("#1 round 2 in English: a bit shorter still", out)
+        run(self.root + ["notes", "bear", "--english", "1", "--round", "1", "--text", "Tail shorter"])
+        note = review.load_notes(self.bear.folder)["notes"][0]
+        self.assertEqual((note["text"], note["original"]), ("Tail shorter", "Schwanz kürzer"))
+        self.assertEqual((note["rounds"][0]["text"], note["rounds"][0]["original"]),
+                         ("a bit shorter still", "noch etwas kürzer"))
+        self.assertIn("      original: noch etwas kürzer", run(self.root + ["notes", "bear"]))
+        for bad in (["--round", "3"], ["--round", "0"]):
+            with self.assertRaises(SystemExit):
+                run(self.root + ["notes", "bear", "--english", "1", "--text", "x"] + bad)
+        with self.assertRaises(SystemExit):
+            run(self.root + ["notes", "bear", "--round", "2"])                # --round goes with --english
+
+    def test_old_notes_load_and_print_unchanged(self):
+        repository = BEAR.parents[4]
+        for path in sorted(repository.glob("mobs/*/review/notes.json")):
+            raw = path.read_bytes()
+            data = json.loads(raw)
+            for note in data["notes"]:
+                self.assertEqual(review.note_rounds(note)[0]["text"], note["text"])
+                lines = review.note_text(note, path.parts[-3], "animated", path.parents[1], data)
+                self.assertFalse(any("round 2" in line for line in lines))
+                if note.get("earlier"):
+                    self.assertTrue(any(line.startswith("    earlier reply") for line in lines))
+            run(["--root", str(repository), "notes", path.parts[-3]])
+            self.assertEqual(path.read_bytes(), raw)
+
+
+class Revert(unittest.TestCase):
+    """The reviewer asks the agent to undo what it changed for a note; each answer records its diff."""
+
+    def setUp(self):
+        self.bear = BearCopy()
+        self.addCleanup(self.bear.close)
+        self.app = review.App(self.bear.root, "bear")
+        self.root = ["--root", str(self.bear.root)]
+        self.bear.write("build.py", "SNOUT = 4\nTAIL = 10\n")
+
+    def post(self, path, data):
+        return self.app.handle("POST", path, {}, json.dumps(data).encode())
+
+    def test_diffs_are_recorded_and_shared(self):
+        self.post("/api/notes", {"text": "Snout shorter", "camera": CAM})
+        self.post("/api/notes", {"text": "Tail shorter", "camera": CAM})
+        review.wait(self.bear.folder, 0.001, poll=0.01)                    # a fresh batch: the sources are copied
+        self.assertEqual((review.source_path(self.bear.folder) / "build.py").read_text(), "SNOUT = 4\nTAIL = 10\n")
+        self.bear.write("build.py", "SNOUT = 3\nTAIL = 8\n")
+        review.wait(self.bear.folder, 0.001, poll=0.01)                    # still unanswered: the copy stays
+        out = run(self.root + ["notes", "bear", "--resolve", "1", "--reply", "snout 4 -> 3"])
+        change = review.load_notes(self.bear.folder)["notes"][0]["reply"]["change"]
+        diff = (review.changes_path(self.bear.folder) / f"{change}.diff").read_text()
+        self.assertIn("--- a/mobs/bear/build.py\n+++ b/mobs/bear/build.py\n", diff)
+        self.assertIn("-SNOUT = 4\n-TAIL = 10\n+SNOUT = 3\n+TAIL = 8\n", diff)
+        self.assertIn(f"change recorded: diff: mobs/bear/review/changes/{change}.diff", out)
+        review.resolve(self.bear.folder, 2, "tail 10 -> 8")                  # the same build: the same diff
+        data = review.load_notes(self.bear.folder)
+        self.assertEqual(data["notes"][1]["reply"]["change"], change)
+        self.assertIn("changed together with #2", review.change_text(self.bear.folder, data, data["notes"][0]["reply"], 1))
+        self.post("/api/notes", {"text": "Ears rounder", "camera": CAM})
+        review.wait(self.bear.folder, 0.001, poll=0.01)                    # a new batch shares no earlier diff
+        self.assertIsNone(review.resolve(self.bear.folder, 3, "no source change, --force")["reply"]["change"])
+
+    def test_revert_request_and_answer(self):
+        self.post("/api/notes", {"text": "Snout shorter", "camera": CAM})
+        self.post("/api/notes", {"text": "Tail shorter", "camera": CAM})
+        review.wait(self.bear.folder, 0.001, poll=0.01)
+        self.bear.write("build.py", "SNOUT = 3\nTAIL = 8\n")
+        review.resolve(self.bear.folder, 1, "snout 4 -> 3")
+        review.resolve(self.bear.folder, 2, "tail 10 -> 8")
+        self.assertEqual(self.post("/api/notes/1", {"status": "accepted"}).status, 200)
+        note = json.loads(self.post("/api/notes/1", {"status": "revert", "text": "it looked better before"}).body)
+        self.assertEqual((note["status"], note["rounds"][0]["kind"], note["rounds"][0]["reverts"]), ("revert", "revert", 1))
+        self.assertEqual([n["number"] for n in review.open_notes(review.load_notes(self.bear.folder))], [1])
+        notes, _, _ = review.wait(self.bear.folder, 0.001, poll=0.01)
+        self.assertEqual([n["number"] for n in notes], [1])
+        out = run(self.root + ["notes", "bear"])
+        change = review.load_notes(self.bear.folder)["notes"][0]["reply"]["change"]
+        self.assertIn("1 open note(s) (1 revert request(s))", out)
+        for line in ("    round 2, REVERT REQUESTED (", "): undo what you changed for round 1",
+                     "      reason: it looked better before",
+                     f"      your change then: diff: mobs/bear/review/changes/{change}.diff, changed together with #2",
+                     "      keep what later notes changed on top of it; undo only this note's change, build, then "
+                     "answer: python tools/assets.py notes bear --resolve 1 --reply \"...\""):
+            self.assertIn(line, out)
+        self.bear.write("build.py", "SNOUT = 4\nTAIL = 8\n")
+        out = run(self.root + ["notes", "bear", "--resolve", "1", "--reply", "snout 3 -> 4 again"])
+        self.assertIn("reverted #1 round 2: snout 3 -> 4 again", out)
+        note = review.load_notes(self.bear.folder)["notes"][0]
+        self.assertEqual(note["status"], "reverted")
+        self.assertEqual(review.open_notes(review.load_notes(self.bear.folder)), [])
+        self.assertIn("#1 reverted: Snout shorter (a thread of 2 rounds; the latest answer:)", run(self.root + ["notes", "bear"]))
+        self.assertEqual(self.post("/api/notes/1", {"status": "revert"}).status, 400)       # not twice
+        self.assertEqual(self.post("/api/notes/1", {"status": "accepted"}).status, 400)
+        self.assertEqual(self.post("/api/notes/1", {"status": "open", "text": "a texel shorter"}).status, 200)
+
+    def test_a_revert_on_a_point_compares_with_the_reverted_answer(self):
+        self.post("/api/notes", {"text": "Snout shorter", "camera": {"yaw": 0, "pitch": 0}, "pixel": [320, 260]})
+        self.bear.edit_model(shorten_snout)
+        review.resolve(self.bear.folder, 1, "snout 4 -> 3")
+        self.post("/api/notes/1", {"status": "revert"})
+        shots = self.bear.folder / "review" / "shots"
+        self.assertEqual((shots / "note_1_r2_before.png").read_bytes(), (shots / "note_1_after.png").read_bytes())
+        self.assertIn("      round 2, REVERT REQUESTED"[2:], run(self.root + ["notes", "bear"]))
+        with self.assertRaises(review.Unverified):
+            review.resolve(self.bear.folder, 1, "undone")
+        self.bear.edit_model(lengthen_snout)
+        note = review.resolve(self.bear.folder, 1, "snout 3 -> 4")
+        self.assertGreater(note["rounds"][0]["reply"]["evidence"]["region_changed"], 0)
+        self.assertEqual(note["status"], "reverted")
+
+    def test_answers_without_a_diff_say_so(self):
+        self.post("/api/notes", {"text": "Snout shorter", "camera": CAM})
+        review.resolve(self.bear.folder, 1, "snout 4 -> 3")             # no copy of the sources yet: none recorded
+        data = review.load_notes(self.bear.folder)
+        self.assertNotIn("change", data["notes"][0]["reply"])
+        self.assertIn("no diff was recorded for that answer", review.change_text(self.bear.folder, data,
+                                                                                  data["notes"][0]["reply"], 1))
+        self.assertIn("is not on this computer", review.change_text(self.bear.folder, data, {"change": "abc"}, 1))
+        self.post("/api/notes/1", {"status": "revert"})
+        self.assertIn("      your change then: no diff was recorded for that answer", run(self.root + ["notes", "bear"]))
+
+    def test_the_review_files_are_not_committed(self):
+        ignored = (BEAR.parents[4] / ".gitignore").read_text(encoding="utf-8").splitlines()
+        for path in ("mobs/*/review/source/", "mobs/*/review/changes/", "mobs/*/review/language.json"):
+            self.assertIn(path, ignored)
+
+
+class AcceptAll(unittest.TestCase):
+    def setUp(self):
+        self.bear = BearCopy()
+        self.addCleanup(self.bear.close)
+        self.app = review.App(self.bear.root, "bear")
+
+    def post(self, path, data):
+        return self.app.handle("POST", path, {}, json.dumps(data).encode())
+
+    def statuses(self):
+        return [n["status"] for n in review.load_notes(self.bear.folder)["notes"]]
+
+    def test_all_or_nothing(self):
+        for text in ("a", "b", "c", "d"):
+            self.post("/api/notes", {"text": text, "camera": CAM})
+        for number in (1, 2, 4):
+            review.resolve(self.bear.folder, number, "done")
+        self.post("/api/notes/4", {"status": "revert"})
+        reply = self.post("/api/notes/accept", {"numbers": [1, 2, 3]})
+        self.assertEqual(reply.status, 409)
+        self.assertIn("#3 is open", json.loads(reply.body)["error"])
+        self.assertEqual(self.statuses(), ["resolved", "resolved", "open", "revert"])
+        self.assertEqual(json.loads(self.post("/api/notes/accept", {"numbers": [1, 2]}).body), [1, 2])
+        self.assertEqual(self.statuses(), ["accepted", "accepted", "open", "revert"])
+        for bad in ({}, {"numbers": []}, {"numbers": ["1"]}, {"numbers": [9]}):
+            self.assertEqual(self.post("/api/notes/accept", bad).status, 400)
+        _, _, accepted = review.wait(self.bear.folder, 0.001, poll=0.01)
+        self.assertEqual(accepted, [1, 2])
+
+
+class Language(unittest.TestCase):
+    """The language selected on the page reaches the agent."""
+
+    def setUp(self):
+        self.bear = BearCopy()
+        self.addCleanup(self.bear.close)
+        self.app = review.App(self.bear.root, "bear")
+        self.root = ["--root", str(self.bear.root)]
+
+    def post(self, path, data):
+        return self.app.handle("POST", path, {}, json.dumps(data).encode())
+
+    def test_stored_outside_the_notes(self):
+        self.assertIsNone(review.load_language(self.bear.folder))
+        self.assertTrue(review.language_line(self.bear.folder).startswith(
+            "REVIEWER'S LANGUAGE: none selected yet: the review page has not been opened."))
+        self.assertEqual(self.post("/api/language", {"lang": "fr"}).status, 400)
+        self.assertEqual(self.post("/api/language", {"lang": "de"}).status, 200)
+        self.assertEqual(review.load_language(self.bear.folder), "de")
+        self.assertFalse(review.notes_path(self.bear.folder).exists())
+        self.assertEqual(review.language_line(self.bear.folder),
+                         "REVIEWER'S LANGUAGE: German (de), selected on the review page. Write everything the reviewer "
+                         "reads in German: your --ask messages in German; answers, questions and option labels in "
+                         "English with their German in mobs/bear/review/de.json.")
+        self.post("/api/language", {"lang": "en"})
+        self.assertEqual(review.language_line(self.bear.folder), "REVIEWER'S LANGUAGE: English (en), selected on the "
+                         "review page. Write everything the reviewer reads in English.")
+
+    def test_what_is_sent_records_the_pages_language(self):
+        self.post("/api/language", {"lang": "en"})
+        note = json.loads(self.post("/api/notes", {"text": "Schnauze kürzer", "lang": "de", "camera": CAM}).body)
+        self.assertEqual(note["page_lang"], "de")
+        self.assertEqual(json.loads(self.post("/api/notes", {"text": "x", "camera": CAM}).body)["page_lang"], "en")   # the stored one
+        review.resolve(self.bear.folder, 1, "done")
+        self.post("/api/notes/1", {"status": "open", "text": "mehr", "lang": "de"})
+        self.bear.listen()
+        event = json.loads(self.post("/api/events", {"kind": "stage_ok", "lang": "de"}).body)
+        self.assertEqual(event["page_lang"], "de")
+        out = run(self.root + ["notes", "bear"])
+        self.assertIn("    written with the page in German", out)
+        self.assertIn("    round 2, further instructions (", out)
+        self.assertIn(", page in German):", out)
+        self.assertIn("(WARNING: open notes #1, #2; page in German)", out)
+
+    def test_every_command_says_it_first(self):
+        self.post("/api/language", {"lang": "de"})
+        self.post("/api/notes", {"text": "x", "camera": CAM})
+        first = "REVIEWER'S LANGUAGE: German (de)"
+        for args in (["notes", "bear"], ["notes", "bear", "--ask", "Fertig"],
+                     ["notes", "bear", "--resolve", "1", "--reply", "done"],
+                     ["notes", "bear", "--question", "Wie lang?", "--header", "Schwanz"],
+                     ["notes", "bear", "--english", "1", "--text", "x"]):
+            self.assertTrue(run(self.root + args).startswith(first), args)
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            cli.main(self.root + ["notes", "bear", "--wait", "--timeout", "0.001"])
+        self.assertTrue(out.getvalue().startswith(first))
+
+    def test_a_change_ends_the_wait_and_is_named(self):
+        self.assertIsNone(review.wait(self.bear.folder, 0.001, poll=0.01))     # no page yet: nothing to say
+        self.post("/api/language", {"lang": "de"})
+        self.assertIn("LANGUAGE CHANGED since your last wait: from no language (the page was not open) to German",
+                      run(self.root + ["notes", "bear"]))
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            self.assertEqual(cli.main(self.root + ["notes", "bear", "--wait", "--timeout", "0.001"]), 0)
+        self.assertIn("ARRIVED: 0 open note(s), 0 new approval/Ship/reopen/confirm event(s), the reviewer's language "
+                      "changed", out.getvalue())
+        self.assertIsNone(review.wait(self.bear.folder, 0.001, poll=0.01))     # handed over once
+        self.assertNotIn("LANGUAGE CHANGED", run(self.root + ["notes", "bear"]))
+        timer = threading.Timer(0.1, lambda: self.post("/api/language", {"lang": "en"}))
+        timer.start()
+        self.addCleanup(timer.cancel)
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            self.assertEqual(cli.main(self.root + ["notes", "bear", "--wait", "--timeout", "0.1"]), 0)
+        text = out.getvalue()
+        self.assertIn("LANGUAGE CHANGED since your last wait: from German to English; write from now on in English.",
+                      text)
+        self.assertIn("REVIEWER'S LANGUAGE: English (en)", text[text.index("LANGUAGE CHANGED"):])
+
+    def test_ask_warns_about_german_missing(self):
+        self.assertNotIn("WARNING", run(self.root + ["notes", "bear", "--ask", "ready"]))
+        self.post("/api/language", {"lang": "de"})
+        (self.bear.folder / "review" / "de.json").write_text(json.dumps({"Bear": "Bär"}), encoding="utf-8")
+        self.post("/api/notes", {"text": "x", "camera": CAM})
+        review.resolve(self.bear.folder, 1, "snout 4 -> 3")
+        out = run(self.root + ["notes", "bear", "--ask", "Fertig"])
+        self.assertIn("WARNING: German is selected, but mobs/bear/review/de.json has no German for", out)
+        self.assertIn('"snout 4 -> 3"', out)
+        self.assertNotIn('"Bear"', out)
 
 
 if __name__ == "__main__":

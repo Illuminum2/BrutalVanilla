@@ -9,6 +9,8 @@
 // of the current model, and a note written on a tab belongs to that stage. A finished stage can be
 // reopened (a detour: one confirm returns to where the mob was), and the agent can offer two options
 // side by side for the reviewer to take one or neither. The agent's questions pop up over the page.
+// An answered note takes further instructions or a revert request as further rounds of the same note, and
+// shows each answered round's before and after side by side. The page tells the server its language.
 "use strict";
 
 const BUSY_MS = 200;            // a request slower than this shows the busy indicator
@@ -26,7 +28,10 @@ const TEXT = {
     animations: "Animations", variants: "Variants", references: "References", add_note: "Note",
     details: "Details: behaviour.md and idea.md in full",
     no_model: "No model yet. This page shows it as soon as the agent builds",
-    enlarge: "Enlarge", close: "Close", grid: "Texel grid", flat: "Flat grey",
+    enlarge: "Enlarge", close: "Close", grid: "Texel grid", flat: "Flat grey", rotation: "Rotation",
+    rot_pitch: "pitch +", rot_yaw: "yaw +", rot_roll: "roll +",
+    rot_legend: "Turns about the part's pivot, in degrees as rot(x, y, z): pitch + nose up, yaw + nose to the mob's left, roll + right side up.",
+    rot_legend2: "Positive is counter-clockwise seen from the mob's right (pitch), from above (yaw) and from behind (roll). A click on the model (a note's point) puts the rings on that part's pivot.",
     model_hint: "Drag to turn · scroll to zoom · click the model to write a note",
     front_mark: "front", axis_front: "FRONT", axis_left: "LEFT", axis_up: "UP", axis_toward: "(at you)",
     axis_away: "(away)", from_agent: "From the agent", agent_waiting: "The agent is waiting for you",
@@ -49,9 +54,17 @@ const TEXT = {
     size_value: "{0} × {1} × {2} blocks (length × height × width)",
     rig: "rig", neighbours: "next to",
     pill_open: "Open", pill_resolved: "Answered", pill_accepted: "Accepted",
+    pill_revert: "Revert requested", pill_reverted: "Reverted",
     agent: "Agent:", earlier: "Earlier answer, reopened:", not_verified: "Not verified:",
     before: "before", after: "after", no_image: "no {0} image",
-    accept: "Accept", reopen: "Reopen", delete: "Delete", ask_delete: "Delete note #{0}?",
+    accept: "Accept", delete: "Delete", ask_delete: "Delete note #{0}?",
+    add_instructions: "Add instructions", instruct_where: "Further instructions for note #{0}",
+    round_instruction: "Further instructions:", round_revert: "Revert requested:", round_revert_plain: "Revert requested.",
+    revert: "Revert", revert_yes: "Revert", revert_reason: "Why? (optional)",
+    revert_ask: "Revert note #{0}? The agent undoes what it changed for its latest answer to this note, rebuilds and answers again; what later notes changed stays.",
+    accept_all: "Accept all ({0})", accept_all_ask: "Accept all {0} answered notes?", accept_all_yes: "Accept all",
+    compare_title: "Note #{0}: before and after", compare_round: "Round {0} of {1}",
+    earlier_round: "Earlier round", later_round: "Later round", show_on_model: "Show on the model",
     where_general: "General note", where_ref: "Reference {0}, pixel {1}", where_heading: "{0}: “{1}”",
     where_point: "{0} › {1} › {2} face › texel {3}", looking_up: "Looking up the point…",
     nothing_here: "Nothing of the model here: a general note", lookup_failed: "Could not look up the point: {0}",
@@ -63,7 +76,7 @@ const TEXT = {
     view_three_quarter: "three-quarter",
     sheet: "Texture sheet", uv_layout: "UV layout", sheet_cap: "{0} × {1} texels",
     tab_current: "the card's stage", tab_later: "not reached yet", tab_detour: "reopened, in work",
-    accepted_title: "Accepted notes", show_accepted: "Accepted ({0})", stage_tag: "{0} stage",
+    accepted_title: "Closed notes: accepted or reverted", show_accepted: "Closed ({0})", stage_tag: "{0} stage",
     status_working: "The agent is working", status_waiting: "The agent is waiting for you",
     status_choice: "The agent asks you to choose", show_choice: "Show the choice",
     doing_notes: "On note {0}.", doing_stage_ok: "Going on after your approval of the {0} stage.",
@@ -99,7 +112,10 @@ const TEXT = {
     animations: "Animationen", variants: "Varianten", references: "Referenzen", add_note: "Notiz",
     details: "Details: behaviour.md und idea.md vollständig",
     no_model: "Noch kein Modell. Die Seite zeigt es, sobald der Agent es baut:",
-    enlarge: "Vergrößern", close: "Schließen", grid: "Texel-Raster", flat: "Flach grau",
+    enlarge: "Vergrößern", close: "Schließen", grid: "Texel-Raster", flat: "Flach grau", rotation: "Drehung",
+    rot_pitch: "pitch +", rot_yaw: "yaw +", rot_roll: "roll +",
+    rot_legend: "Dreht um den Drehpunkt des Teils, in Grad wie rot(x, y, z): pitch + (Nicken) Nase hoch, yaw + (Gieren) Nase zur linken Seite des Tiers, roll + (Rollen) rechte Seite hoch.",
+    rot_legend2: "Positiv ist gegen den Uhrzeigersinn, gesehen von der rechten Seite des Tiers (pitch), von oben (yaw) und von hinten (roll). Ein Klick aufs Modell (der Punkt einer Notiz) setzt die Ringe an den Drehpunkt dieses Teils.",
     model_hint: "Ziehen zum Drehen · Scrollen zum Zoomen · aufs Modell klicken für eine Notiz",
     front_mark: "vorne", axis_front: "VORNE", axis_left: "LINKS", axis_up: "OBEN", axis_toward: "(zu dir)",
     axis_away: "(weg)", from_agent: "Vom Agenten", agent_waiting: "Der Agent wartet auf dich",
@@ -122,9 +138,17 @@ const TEXT = {
     size_value: "{0} × {1} × {2} Blöcke (Länge × Höhe × Breite)",
     rig: "Rig", neighbours: "neben",
     pill_open: "Offen", pill_resolved: "Beantwortet", pill_accepted: "Angenommen",
+    pill_revert: "Rückgängig verlangt", pill_reverted: "Rückgängig gemacht",
     agent: "Agent:", earlier: "Frühere Antwort, wieder geöffnet:", not_verified: "Nicht geprüft:",
     before: "vorher", after: "nachher", no_image: "kein Bild ({0})",
-    accept: "Annehmen", reopen: "Wieder öffnen", delete: "Löschen", ask_delete: "Notiz #{0} löschen?",
+    accept: "Annehmen", delete: "Löschen", ask_delete: "Notiz #{0} löschen?",
+    add_instructions: "Weitere Anweisungen", instruct_where: "Weitere Anweisungen zu Notiz #{0}",
+    round_instruction: "Weitere Anweisungen:", round_revert: "Rückgängig verlangt:", round_revert_plain: "Rückgängig verlangt.",
+    revert: "Rückgängig machen", revert_yes: "Rückgängig machen", revert_reason: "Warum? (freiwillig)",
+    revert_ask: "Notiz #{0} rückgängig machen? Der Agent nimmt zurück, was er für seine letzte Antwort auf diese Notiz geändert hat, baut neu und antwortet wieder; was spätere Notizen geändert haben, bleibt.",
+    accept_all: "Alle annehmen ({0})", accept_all_ask: "Alle {0} beantworteten Notizen annehmen?", accept_all_yes: "Alle annehmen",
+    compare_title: "Notiz #{0}: vorher und nachher", compare_round: "Runde {0} von {1}",
+    earlier_round: "Frühere Runde", later_round: "Spätere Runde", show_on_model: "Am Modell zeigen",
     where_general: "Allgemeine Notiz", where_ref: "Referenz {0}, Pixel {1}", where_heading: "{0}: „{1}“",
     where_point: "{0} › {1} › Seite {2} › Texel {3}", looking_up: "Suche den Punkt…",
     nothing_here: "Hier ist nichts vom Modell: eine allgemeine Notiz", lookup_failed: "Punkt nicht gefunden: {0}",
@@ -136,7 +160,7 @@ const TEXT = {
     view_three_quarter: "schräg",
     sheet: "Texturbild", uv_layout: "UV-Aufteilung", sheet_cap: "{0} × {1} Texel",
     tab_current: "Stufe der Karte", tab_later: "noch nicht erreicht", tab_detour: "wieder geöffnet, in Arbeit",
-    accepted_title: "Angenommene Notizen", show_accepted: "Angenommen ({0})", stage_tag: "Stufe {0}",
+    accepted_title: "Erledigte Notizen: angenommen oder rückgängig gemacht", show_accepted: "Erledigt ({0})", stage_tag: "Stufe {0}",
     status_working: "Der Agent arbeitet", status_waiting: "Der Agent wartet auf dich",
     status_choice: "Der Agent bittet dich um eine Wahl", show_choice: "Zur Auswahl",
     doing_notes: "An Notiz {0}.", doing_stage_ok: "Macht nach deiner Freigabe der Stufe {0} weiter.",
@@ -183,6 +207,7 @@ const state = {
   swapped: false,               // the variants tab shows the main model large and the variant in the inset
   inset: true,                  // the inset is shown (the reviewer may hide it)
   yaw: 45, pitch: 30, zoom: 1, grid: false, flat: false,
+  rotation: false,              // the rotation notation's rings at the model's centre or the marked part's pivot
   animation: "", time: 0,
   playing: false,
   notes: null,
@@ -211,7 +236,15 @@ function setLanguage(lang) {
   state.lang = lang;
   try { localStorage.setItem("review-lang", lang); } catch { /* the choice is just not remembered */ }
   applyLanguage();
+  tellLanguage();
 }
+
+// The agent must know the language the reviewer reads: the page tells the server when it loads, when the switch
+// changes and when its window gets the focus (of two windows in different languages, the one in use wins).
+function tellLanguage() {
+  api("POST", "/api/language", {}).catch((err) => setStatus(t("err_server", err.message)));
+}
+window.addEventListener("focus", tellLanguage);
 
 // Every text on the page again, after the language or the German texts changed.
 function applyLanguage() {
@@ -220,12 +253,14 @@ function applyLanguage() {
   $("notetext").placeholder = t("note_placeholder");
   $("choicetext").placeholder = t("choice_note");
   $("reopennote").placeholder = t("reopen_note");
+  $("revertreason").placeholder = t("revert_reason");
   $("lang-en").classList.toggle("active", state.lang === "en");
   $("lang-de").classList.toggle("active", state.lang === "de");
   setPlayButton();
   if (state.info) { showStage(); buildViewButtons(); renderTabs(); renderChoice(); requestDraw(); }
   if (state.concept) renderConcept();
   if (state.notes) renderNotes();
+  renderCompare();
   renderRefs();
   renderSign();
   renderAgent();
@@ -251,11 +286,13 @@ function busyEnd() {
   $("busy").hidden = true;
 }
 
+// A request to the server; every POST says the page's language, so what it sends records the language it was
+// sent in (and /api/language keeps it for the agent).
 async function api(method, path, body) {
   const options = { method, headers: {} };
   if (body !== undefined || method !== "GET") {
     options.headers["Content-Type"] = "application/json";
-    options.body = JSON.stringify(body ?? {});
+    options.body = JSON.stringify(method === "POST" ? { ...body, lang: state.lang } : body ?? {});
   }
   busyStart();
   try {
@@ -285,11 +322,12 @@ function button(label, onClick) {
 
 function setStatus(text) { $("status").textContent = text || ""; }
 
-// A yes/no question in the page (a <dialog>, not window.confirm).
-function ask(text) {
+// A yes/no question in the page (a <dialog>, not window.confirm); Cancel has the focus, Escape cancels.
+function ask(text, yes = t("yes")) {
   return new Promise((resolve) => {
     const d = $("ask");
     $("asktext").textContent = text;
+    $("askyes").textContent = yes;
     d.returnValue = "";
     d.addEventListener("close", () => resolve(d.returnValue === "yes"), { once: true });
     d.showModal();
@@ -438,6 +476,7 @@ function showStage() {
 const slots = [1, 2].map((n) => ({
   n,
   pane: $("pane" + n), stage: $("stage" + n), pins: $("pins" + n), gizmo: $("gizmo" + n), front: $("front" + n),
+  rings: $("rings" + n),
   cap: $("cap" + n),
   model: () => (choiceShown() ? state.info.choice.options[n - 1].file : n === 1 ? state.model : state.compare),
   viewer: null, scene: null, frames: null, framesKey: "", fr: null,
@@ -637,7 +676,7 @@ function shotOf(slot) {
   };
 }
 
-// --- overlays: the axis gizmo, the front mark, the notes' pins ------------------------------------
+// --- overlays: the axis gizmo, the front mark, the rotation rings, the notes' pins -------------------
 
 const AXES = [["axis_up", [0, 1, 0], "--axis-up"], ["axis_left", [-1, 0, 0], "--axis-left"],
   ["axis_front", [0, 0, -1], "--axis-front"]];
@@ -672,6 +711,82 @@ function drawGizmo(svg, basis) {
   svg.innerHTML = out + '<circle class="hub" r="4"/>';
 }
 
+// The rotation notation (geometry.NOTATION): per ring its text, colour (the axis it turns about, as the
+// gizmo colours it) and plane (u, v), a positive turn taking u towards v, right-handed, as rot(x, y, z) in
+// build.py; each arc ends at its own side so the arrows stay apart: pitch in front pointing up (nose up), yaw
+// at the mob's right pointing forwards (nose to its left), roll on top pointing to its left (right side up).
+const RINGS = [["rot_pitch", "--axis-left", [0, 1, 0], [0, 0, 1], 270],
+  ["rot_yaw", "--axis-up", [0, 0, 1], [1, 0, 0], 90],
+  ["rot_roll", "--axis-front", [1, 0, 0], [0, 1, 0], 90]];
+const RING_PX = 72;             // the rings' radius on screen, whatever the zoom
+const RING_SWEEP = 270;         // degrees of each ring drawn, up to its arrow
+
+// Where the rings sit: the pivot of the marked point's part in the shown frame, else the model's centre.
+function ringCentre(slot, marked) {
+  const point = marked && marked.model === slot.model() ? marked.point : null;
+  if (point && point.part) {
+    const i = slot.scene.cubes.findIndex((c) => c.name === point.cube && c.part === point.part);
+    const at = i >= 0 && slot.viewer.pivotOf(i);
+    if (at) return { at, part: point.part.split("/").pop() };
+  }
+  return { at: slot.scene.frame.centre, part: "" };
+}
+
+function drawRings(svg, fr, centre) {
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const { toward } = fr.basis;
+  const r = RING_PX / fr.ppu;
+  const [cx, cy] = Viewer.project(fr, centre.at);
+  const halo = 'stroke="var(--surface)" stroke-width="3" paint-order="stroke"';
+  let back = "", front = "";
+  for (const [key, color, u, v, end] of RINGS) {
+    const at = (deg) => {
+      const a = deg * Math.PI / 180, c = Math.cos(a) * r, s = Math.sin(a) * r;
+      const d = [0, 1, 2].map((k) => u[k] * c + v[k] * s);
+      return { xy: Viewer.project(fr, d.map((x, k) => x + centre.at[k])), near: dot(d, toward) >= -1e-9 };
+    };
+    // the arc in runs on the near and the far side of the pivot; the far side fainter
+    const runs = [];
+    for (let deg = end - RING_SWEEP; deg <= end + 1e-9; deg += 6) {
+      const p = at(deg);
+      const last = runs[runs.length - 1];
+      if (!last || last.near !== p.near) runs.push({ near: p.near, points: last ? [last.points[last.points.length - 1]] : [] });
+      runs[runs.length - 1].points.push(p.xy);
+    }
+    for (const run of runs) {
+      const d = "M" + run.points.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join("L");
+      const path = `<path d="${d}" fill="none" stroke="var(--surface)" stroke-width="6" stroke-linecap="round"/>`
+        + `<path d="${d}" fill="none" stroke="var(${color})" stroke-width="2.5" stroke-linecap="round"/>`;
+      if (run.near) front += path; else back += `<g opacity=".45">${path}</g>`;
+    }
+    // the arrowhead at the end, along the arc's direction on screen; a dot where that points at or away from you
+    const tip = at(end);
+    const tangent = [0, 1, 2].map((k) => v[k] * Math.cos(end * Math.PI / 180) - u[k] * Math.sin(end * Math.PI / 180));
+    let tx = dot(tangent, fr.basis.right), ty = -dot(tangent, fr.basis.up);
+    const len = Math.hypot(tx, ty);
+    const [x, y] = tip.xy;
+    let mark;
+    if (len < 0.25) {
+      mark = `<circle cx="${x}" cy="${y}" r="4.5" fill="var(${color})" stroke="var(--surface)" stroke-width="1.5"/>`;
+    } else {
+      tx /= len; ty /= len;
+      const bx = x - tx * 11, by = y - ty * 11;
+      mark = `<polygon points="${x + tx * 2},${y + ty * 2} ${bx - ty * 6},${by + tx * 6} ${bx + ty * 6},${by - tx * 6}" `
+        + `fill="var(${color})" stroke="var(--surface)" stroke-width="1.5" stroke-linejoin="round"/>`;
+    }
+    // the label beyond the tip, away from the pivot on screen
+    let ox = x - cx, oy = y - cy;
+    const away = Math.hypot(ox, oy);
+    if (away < 8) { ox = len < 0.25 ? 0 : tx; oy = len < 0.25 ? -1 : ty; } else { ox /= away; oy /= away; }
+    const label = `<text class="label" x="${x + ox * 22}" y="${y + oy * 22 + 4}" text-anchor="middle" fill="var(${color})" ${halo}>${t(key)}</text>`;
+    const group = mark + label;
+    if (tip.near) front += group; else back += `<g opacity=".6">${group}</g>`;
+  }
+  const hub = `<circle cx="${cx}" cy="${cy}" r="3.5" fill="var(--text)" stroke="var(--surface)" stroke-width="1.5"/>`
+    + (centre.part ? `<text class="part" x="${cx}" y="${cy - 9}" text-anchor="middle" fill="var(--text)" ${halo}>${centre.part.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c])}</text>` : "");
+  svg.innerHTML = back + front + hub;
+}
+
 function poseMatches(camera) {
   if ((camera.animation || "") !== state.animation) return false;
   return !state.animation || Math.abs((camera.time || 0) - frameTime()) < 0.02;
@@ -681,8 +796,11 @@ function drawOverlays(slot) {
   const fr = slot.fr;
   if (!fr) return;
   drawGizmo(slot.gizmo, fr.basis);
-  const [fx, fy] = Viewer.project(fr, slot.viewer.frontPoint());
-  slot.front.hidden = fx < 40 || fy < 60 || fx > fr.width - 40 || fy > fr.height - 30;
+  // the arrow's label, where the arrow is: not over the model where the model covers that point
+  const frontAt = slot.viewer.frontPoint();
+  const [fx, fy] = Viewer.project(fr, frontAt);
+  slot.front.hidden = fx < 40 || fy < 60 || fx > fr.width - 40 || fy > fr.height - 30
+    || slot.viewer.covers(frontAt, fr.basis.toward);
   Object.assign(slot.front.style, { left: fx + "px", top: fy + "px" });
   const choice = choiceShown();
   slot.cap.hidden = !state.compare && !choice && state.tab !== "variants";
@@ -705,6 +823,8 @@ function drawOverlays(slot) {
   const p = state.pending;
   const marked = p && p.kind === "model" ? (p.point ? { model: p.model, camera: p.camera, point: p.point } : null)
     : state.markNote;
+  slot.rings.toggleAttribute("hidden", !state.rotation || choice);       // an SVG element has no hidden property
+  if (state.rotation && !choice) drawRings(slot.rings, fr, ringCentre(slot, marked));
   if (marked && marked.model === slot.model() && poseMatches(marked.camera)) {
     const [x, y] = Viewer.project(fr, marked.point.position);
     placeMarkerAt(slot.stage, x, y);
@@ -721,6 +841,9 @@ function showControls() {
   $("grid").setAttribute("aria-pressed", String(state.grid));
   $("flat").setAttribute("aria-pressed", String(state.flat));
   $("flat").hidden = state.tab === "model";
+  $("rotation").setAttribute("aria-pressed", String(state.rotation));
+  $("rotation").title = t("rot_legend") + "\n" + t("rot_legend2");
+  $("rotlegend").hidden = !state.rotation;
   $("sheet").hidden = state.tab !== "texture" || !slots[0].scene || !slots[0].scene.texture;
   $("sheet").setAttribute("aria-pressed", String(state.sheet));
   const a = currentAnimation();
@@ -758,6 +881,7 @@ for (const slot of slots) {
     stage.classList.remove("dragging");
     if (wasDrag || !slot.scene || choiceShown()) return;     // the options take their note with the answer
     const r = stage.getBoundingClientRect();
+    if (window.Editor && Editor.click(slot, e.clientX - r.left, e.clientY - r.top)) return;   // a sketch tool took it
     openModelNote(slot, e.clientX - r.left, e.clientY - r.top, e);
   });
   stage.addEventListener("pointercancel", () => { drag = null; stage.classList.remove("dragging"); });
@@ -778,6 +902,7 @@ function setCamera(yaw, pitch, zoom) {
 
 $("grid").addEventListener("click", () => { state.grid = !state.grid; requestDraw(); });
 $("flat").addEventListener("click", () => { state.flat = !state.flat; requestDraw(); });
+$("rotation").addEventListener("click", () => { state.rotation = !state.rotation; requestDraw(); });
 $("sheet").addEventListener("click", () => { state.sheet = !state.sheet; showSheet(); });
 $("sheetclose").addEventListener("click", () => { state.sheet = false; showSheet(); });
 $("uvlines").addEventListener("change", () => showSheet());
@@ -894,8 +1019,10 @@ function describe(note) {
 
 // The note box stays open, with its text, through turning, zooming, other views and tabs, playing and
 // rebuilds, until it is saved or cancelled. Opened again while open (a click on the model, say), it keeps
-// its text and place and only changes what the note is on.
+// its text and place and only changes what the note is on. The same box takes further instructions for an
+// answered note (kind instruct); while it does, a click elsewhere does not turn them into a new note.
 function openNoteBox(pending, where, e) {
+  if (instructing() && pending.kind !== "instruct") return;
   const box = $("notebox");
   const wasOpen = !box.hidden;
   hideMarker();
@@ -912,6 +1039,8 @@ function openNoteBox(pending, where, e) {
   $("notetext").focus();
 }
 
+function instructing() { return !$("notebox").hidden && Boolean(state.pending) && state.pending.kind === "instruct"; }
+
 // Closes the box (saved or cancelled); its text goes with it.
 function hideNoteBox() {
   $("notebox").hidden = true;
@@ -926,6 +1055,7 @@ function hideNoteBox() {
 // A click on the model at (x, y) CSS pixels of its viewer: the server's renderer looks up the point
 // for the same camera at the same size.
 async function openModelNote(slot, x, y, e) {
+  if (instructing()) return;
   const playing = state.playing;                  // as it was when clicked; the click stops it
   stop();
   const model = slot.model();
@@ -980,6 +1110,19 @@ $("notebox").addEventListener("submit", async (e) => {
   const text = $("notetext").value.trim();
   const p = state.pending;
   if (!text || !p) return;
+  if (p.kind === "instruct") {
+    try {
+      const attachments = await noteImages.upload();
+      await api("POST", `/api/notes/${p.number}`, { status: "open", text, attachments });
+      hideNoteBox();
+      agentWoken();
+      await loadNotes();
+      setTimeout(loadAgent, 800);
+    } catch (err) {
+      setStatus(t("err_save", err.message));
+    }
+    return;
+  }
   // a note on the model belongs to the stage of the tab it was written on; one on the concept to the concept
   const body = { text, stage: p.kind !== "model" ? "concept" : state.tab === "variants" ? LAST_STAGE : state.tab };
   if (p.kind === "model") Object.assign(body, { model: p.model, camera: p.camera, pixel: p.pixel });
@@ -987,9 +1130,11 @@ $("notebox").addEventListener("submit", async (e) => {
   if (p.kind === "heading") body.target = { kind: "heading", file: p.file, heading: p.heading };
   if (p.kind === "card") body.target = { kind: "card", table: p.table };
   if (p.view) body.view = p.view;
+  if (window.Editor) Object.assign(body, Editor.noteFields(p));    // the sketch, if one goes with this note
   try {
     body.attachments = await noteImages.upload();
     await api("POST", "/api/notes", body);
+    if (window.Editor) Editor.saved(body);
     hideNoteBox();
     agentWoken();
     await loadNotes();
@@ -1111,9 +1256,9 @@ document.addEventListener("dragover", (e) => {
 });
 document.addEventListener("drop", (e) => { if (hasFiles(e)) e.preventDefault(); });
 
-// The images attached to a note, as thumbnails; a click shows one large.
-function attachedImages(note) {
-  return el("div", { class: "attachthumbs" }, ...note.attachments.map((name, i) => {
+// The images attached to a note (or to one of its rounds), as thumbnails; a click shows one large.
+function attachedImages(note, names = note.attachments) {
+  return el("div", { class: "attachthumbs" }, ...names.map((name, i) => {
     const img = el("img", { src: "/attachments/" + encodeURIComponent(name), alt: t("attached", i + 1), loading: "lazy" });
     const fig = el("figure", { class: "attachthumb" }, img);
     img.addEventListener("error", () => { fig.hidden = true; });      // written on another computer
@@ -1150,7 +1295,10 @@ async function loadNotes() {
   }
 }
 
-function openNotes() { return state.notes ? state.notes.notes.filter((n) => n.status === "open") : []; }
+// Notes in work: new or with further instructions (open), or with a revert requested (revert).
+function openNotes() { return state.notes ? state.notes.notes.filter((n) => n.status === "open" || n.status === "revert") : []; }
+function answeredNotes() { return state.notes ? state.notes.notes.filter((n) => n.status === "resolved") : []; }
+const CLOSED = ["accepted", "reverted"];
 
 function evidenceText(ev) {
   const pct = (a, b) => (100 * a / b).toFixed(1) + "%";
@@ -1158,21 +1306,62 @@ function evidenceText(ev) {
     pct(ev.view_changed, ev.view_pixels));
 }
 
-// Before and after, side by side, for a note on a point that the agent answered.
-function beforeAfter(note) {
-  const stamp = "?v=" + encodeURIComponent(note.reply.at);
+// A note as a thread, as review.py keeps it: the note itself (round 1), then each further instruction or revert
+// request with the agent's answer to it.
+function noteRounds(note) {
+  const first = { kind: "note", text: note.text, original: note.original, attachments: note.attachments, reply: note.reply };
+  return [first, ...(note.rounds || [])];
+}
+
+// A round's before or after view; round 1's are the note's own.
+function shotUrl(note, round, which) {
+  return `/shots/note_${note.number}${round === 1 ? "" : "_r" + round}_${which}.png`;
+}
+
+// The rounds that have before and after views: the answered rounds of a note on a point of the model.
+function pictureRounds(note) {
+  return note.point ? noteRounds(note).flatMap((r, i) => (r.reply ? [i + 1] : [])) : [];
+}
+
+// Before and after of a round, small, in the note's card; a click opens them side by side.
+function beforeAfter(note, round) {
+  const reply = noteRounds(note)[round - 1].reply;
   const pair = el("div", { class: "pair" });
   for (const which of ["before", "after"]) {
-    const img = el("img", { src: `/shots/note_${note.number}_${which}.png${stamp}`, alt: t(which), loading: "lazy" });
+    const img = el("img", { src: `${shotUrl(note, round, which)}?v=${encodeURIComponent(reply.at)}`, alt: t(which), loading: "lazy" });
     const fig = el("figure", {}, img, el("figcaption", { textContent: t(which) }));
     img.addEventListener("error", () => { fig.replaceChildren(el("figcaption", { textContent: t("no_image", t(which)) })); });
-    img.addEventListener("click", (e) => { e.stopPropagation(); showLightbox(img.src, `#${note.number} ${t(which)}`); });
+    img.addEventListener("click", (e) => { e.stopPropagation(); openCompare(note, round); });
     pair.append(fig);
   }
   return pair;
 }
 
-// One note as a card: what it is on, its stage, the text, the answers, before and after, and its buttons.
+// One round of a note: what the reviewer asked (the note, further instructions or a revert), then the answer.
+function roundBlock(note, round, n, count) {
+  const box = el("div", { class: "round" + (n === count && n > 1 && !round.reply ? " current" : "") });
+  if (round.kind !== "note") {
+    const head = round.kind === "instruction" ? "round_instruction" : round.text ? "round_revert" : "round_revert_plain";
+    box.append(el("div", { class: "roundhead", textContent: t(head) }));
+  }
+  if (round.original || round.text) {
+    box.append(el("div", { class: "text", textContent: round.original || round.text }));   // the reviewer's own words
+  }
+  if (round.attachments && round.attachments.length) box.append(attachedImages(note, round.attachments));
+  for (const earlier of n === 1 ? note.earlier || [] : []) {         // answers of a note reopened without words (old)
+    box.append(el("div", { class: "earlier", textContent: `${t("earlier")} ${tr(earlier.text)}` }));
+  }
+  if (round.reply) {
+    box.append(el("div", { class: "reply" }, el("b", { textContent: t("agent") }), " " + tr(round.reply.text)));
+    if (round.reply.evidence) box.append(el("div", { class: "evidence", textContent: evidenceText(round.reply.evidence) }));
+    if (round.reply.unverified) box.append(el("div", { class: "unverified", textContent: `${t("not_verified")} ${round.reply.unverified}` }));
+  }
+  return box;
+}
+
+// One note as a card: what it is on, its stage, its rounds, before and after of the latest answer, and its
+// buttons. An answered note is accepted, takes further instructions or is reverted; a closed one (in the
+// dialog) takes further instructions, and an accepted one can still be reverted.
 function noteCard(note, inDialog) {
   const li = el("li", { class: note.status });
   li.dataset.number = note.number;
@@ -1184,62 +1373,172 @@ function noteCard(note, inDialog) {
       ? [el("span", { class: "stagetag", textContent: t("variant_tag", variantLabel(note.model)) })] : [])));
   if (note.choice) li.append(choiceSummary(note.choice));
   if (note.questions) li.append(questionsSummary(note.questions));
-  if (note.original || note.text) {
-    li.append(el("div", { class: "text", textContent: note.original || note.text }));   // the reviewer's own words
-  }
-  if (note.attachments && note.attachments.length) li.append(attachedImages(note));
-    for (const earlier of note.earlier || []) {
-      li.append(el("div", { class: "earlier", textContent: `${t("earlier")} ${tr(earlier.text)}` }));
-    }
-    if (note.reply) {
-      li.append(el("div", { class: "reply" }, el("b", { textContent: t("agent") }), " " + tr(note.reply.text)));
-      if (note.reply.evidence) li.append(el("div", { class: "evidence", textContent: evidenceText(note.reply.evidence) }));
-      if (note.reply.unverified) li.append(el("div", { class: "unverified", textContent: `${t("not_verified")} ${note.reply.unverified}` }));
-      if (note.point) li.append(beforeAfter(note));
-    }
-    const row = el("div", { class: "row" });
-    const setStatusTo = (status) => async () => {
-      await api("POST", `/api/notes/${note.number}`, { status });
-      agentWoken();                                 // an accepted answer or a reopened note ends the agent's wait
-      await loadNotes();
-      if (inDialog) renderAccepted();
-    };
-    if (note.status === "resolved") row.append(button(t("accept"), setStatusTo("accepted")));
-    if (note.status !== "open") row.append(button(t("reopen"), setStatusTo("open")));
-    if (!inDialog) {
-      row.append(button(t("delete"), async () => {
-        if (!await ask(t("ask_delete", note.number))) return;
-        await api("DELETE", `/api/notes/${note.number}`);
-        await loadNotes();
-      }));
-    }
-    li.append(row);
-    li.addEventListener("click", (e) => {
-      if (e.target.closest("button, img")) return;
+  const rounds = noteRounds(note);
+  rounds.forEach((round, i) => li.append(roundBlock(note, round, i + 1, rounds.length)));
+  const pictured = pictureRounds(note);
+  if (pictured.length) li.append(beforeAfter(note, pictured[pictured.length - 1]));
+  const row = el("div", { class: "row" });
+  const change = (body) => async () => {
+    await api("POST", `/api/notes/${note.number}`, body);
+    agentWoken();                                   // an accepted answer or a note back in work ends the agent's wait
+    await loadNotes();
+    if (inDialog) renderAccepted();
+  };
+  if (note.status === "resolved") row.append(button(t("accept"), change({ status: "accepted" })));
+  if (["resolved", ...CLOSED].includes(note.status)) {
+    row.append(button(t("add_instructions"), async () => {
       if (inDialog) $("accepted").close();
-      restore(note);
-    });
-    return li;
+      openNoteBox({ kind: "instruct", number: note.number }, t("instruct_where", note.number), null);
+    }));
+  }
+  if (["resolved", "accepted"].includes(note.status)) {
+    row.append(button(t("revert"), async () => {
+      const reason = await askRevert(note);
+      if (reason !== null) await change({ status: "revert", text: reason })();
+    }));
+  }
+  if (!inDialog) {
+    row.append(button(t("delete"), async () => {
+      if (!await ask(t("ask_delete", note.number))) return;
+      await api("DELETE", `/api/notes/${note.number}`);
+      await loadNotes();
+    }));
+  }
+  li.append(row);
+  li.addEventListener("click", (e) => {
+    if (e.target.closest("button, img")) return;
+    if (pictured.length) { openCompare(note); return; }
+    if (inDialog) $("accepted").close();
+    restore(note);
+  });
+  return li;
 }
 
-// The sidebar lists the open and answered notes; accepted ones are in their own dialog.
+// The reason for a revert, or null when cancelled; an empty reason is fine.
+function askRevert(note) {
+  return new Promise((resolve) => {
+    const d = $("revertdialog");
+    $("reverttext").textContent = t("revert_ask", note.number);
+    $("revertreason").value = "";
+    d.returnValue = "";
+    d.addEventListener("close", () => resolve(d.returnValue === "yes" ? $("revertreason").value.trim() : null), { once: true });
+    d.showModal();
+  });
+}
+
+// The sidebar lists the notes in work and the answered ones; closed ones (accepted or reverted) are in their own
+// dialog. Accept all accepts the answered ones, after asking.
 function renderNotes() {
-  const shown = state.notes.notes.filter((n) => n.status !== "accepted");
+  const shown = state.notes.notes.filter((n) => !CLOSED.includes(n.status));
   $("notes").replaceChildren(...shown.map((n) => noteCard(n, false)));
   $("nonotes").hidden = shown.length > 0;
   const open = openNotes().length;
   $("notecount").textContent = open ? t("open_short", open) : "";
-  const accepted = state.notes.notes.length - shown.length;
-  $("showaccepted").textContent = t("show_accepted", accepted);
-  $("showaccepted").disabled = accepted === 0;
+  const closed = state.notes.notes.length - shown.length;
+  $("showaccepted").textContent = t("show_accepted", closed);
+  $("showaccepted").disabled = closed === 0;
+  const answered = answeredNotes().length;
+  $("acceptall").hidden = answered === 0;
+  $("acceptall").textContent = t("accept_all", answered);
   if ($("accepted").open) renderAccepted();
+  if ($("compareview").open && comparing.note) {
+    comparing.note = state.notes.notes.find((n) => n.number === comparing.note.number) || null;
+    if (comparing.note) renderCompare(); else $("compareview").close();
+  }
 }
 
 function renderAccepted() {
-  const accepted = state.notes.notes.filter((n) => n.status === "accepted");
-  $("acceptedlist").replaceChildren(...accepted.map((n) => noteCard(n, true)));
-  if (!accepted.length) $("accepted").close();
+  const closed = state.notes.notes.filter((n) => CLOSED.includes(n.status));
+  $("acceptedlist").replaceChildren(...closed.map((n) => noteCard(n, true)));
+  if (!closed.length) $("accepted").close();
 }
+
+// Accept all answered notes in one request, all or none: the ones answered when the reviewer asked to; if one
+// of them changed meanwhile (the agent, another window), the server accepts none and the list is read again.
+$("acceptall").addEventListener("click", async () => {
+  const numbers = answeredNotes().map((n) => n.number);
+  if (!numbers.length || !await ask(t("accept_all_ask", numbers.length), t("accept_all_yes"))) return;
+  try {
+    await api("POST", "/api/notes/accept", { numbers });
+    agentWoken();
+  } catch (err) {
+    setStatus(err.message);
+  }
+  await loadNotes();
+});
+
+// --- before and after side by side ---------------------------------------------------------------
+
+// One view with a round's before and after next to each other at the same size (stacked on a narrow window),
+// the latest answered round first; a thread's earlier rounds are a step back.
+const comparing = { note: null, round: 0 };
+
+function openCompare(note, round) {
+  const rounds = pictureRounds(note);
+  comparing.note = note;
+  comparing.round = round || rounds[rounds.length - 1];
+  renderCompare();
+  if (!$("compareview").open) $("compareview").showModal();
+}
+
+function renderCompare() {
+  const { note } = comparing;
+  if (!note) return;
+  const rounds = pictureRounds(note), all = noteRounds(note);
+  if (!rounds.length) { $("compareview").close(); return; }
+  if (!rounds.includes(comparing.round)) comparing.round = rounds[rounds.length - 1];
+  const round = all[comparing.round - 1], at = rounds.indexOf(comparing.round);
+  $("comparetitle").textContent = t("compare_title", note.number);
+  $("compareround").textContent = t("compare_round", comparing.round, all.length);
+  $("compareprev").hidden = $("comparenext").hidden = $("compareround").hidden = rounds.length < 2;
+  $("compareprev").disabled = at <= 0;
+  $("comparenext").disabled = at >= rounds.length - 1;
+  for (const which of ["before", "after"]) {
+    const img = $("compare" + which), missing = $(`compare${which}missing`);
+    const src = `${shotUrl(note, comparing.round, which)}?v=${encodeURIComponent(round.reply.at)}`;
+    missing.textContent = t("no_image", t(which));
+    img.alt = `#${note.number} ${t(which)}`;
+    if (!img.src.endsWith(src)) {
+      img.hidden = false;
+      missing.hidden = true;
+      img.src = src;
+    }
+  }
+  const head = round.kind === "note" ? [] : [el("b", { textContent: t(round.kind === "instruction" ? "round_instruction"
+    : round.text ? "round_revert" : "round_revert_plain") }), " "];
+  const words = round.original || round.text;
+  $("comparetext").replaceChildren(...head, words || "", ...(words || head.length ? [el("br")] : []),
+    el("b", { textContent: t("agent") }), " " + tr(round.reply.text));
+}
+
+function stepCompare(by) {
+  const rounds = pictureRounds(comparing.note);
+  const at = rounds.indexOf(comparing.round) + by;
+  if (at < 0 || at >= rounds.length) return;
+  comparing.round = rounds[at];
+  renderCompare();
+}
+
+for (const which of ["before", "after"]) {
+  $("compare" + which).addEventListener("error", () => {         // written on another computer
+    $("compare" + which).hidden = true;
+    $(`compare${which}missing`).hidden = false;
+  });
+}
+$("compareprev").addEventListener("click", () => stepCompare(-1));
+$("comparenext").addEventListener("click", () => stepCompare(1));
+$("compareview").addEventListener("keydown", (e) => {
+  if (e.key === "ArrowLeft") stepCompare(-1);
+  if (e.key === "ArrowRight") stepCompare(1);
+});
+$("compareclose").addEventListener("click", () => $("compareview").close());
+$("compareview").addEventListener("close", () => { comparing.note = null; });
+$("compareshow").addEventListener("click", () => {
+  const note = comparing.note;
+  $("compareview").close();
+  if ($("accepted").open) $("accepted").close();
+  restore(note);
+});
 
 function flashNote(number) {
   const li = $("notes").querySelector(`[data-number="${number}"]`);
@@ -1249,6 +1548,7 @@ function flashNote(number) {
 // Show what a note was written on: the model view, the reference image, the heading or the card block.
 function restore(note) {
   stop();
+  if (window.Editor) Editor.showNote(note);         // the note's sketch on the model, if it has one
   const target = note.target;
   if (target && target.kind === "card") {
     showTab("concept");
@@ -2151,6 +2451,7 @@ async function watch() {
 
 (async () => {
   applyLanguage();
+  tellLanguage();
   try {
     await loadInfo();
     await Promise.all([loadNotes(), loadRefs(), loadConcept(), loadGerman(), loadAgent()]);

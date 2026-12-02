@@ -85,6 +85,17 @@ coming into view, with the time and point; look at a `CHECK` line with
 `preview --camera ... --animation <name> --time <t>` and fix what is real
 ([checking](../../../docs/checking.md)).
 
+A part that turns far (a head down to graze, a rear, a strike) clips into
+its neighbour on one side and opens a gap on the other. Find both in
+`joints` before the contributor does and fix them as
+[clips and gaps](../../../docs/animating.md#clips-and-gaps) says: a clip
+by repositioning, usually one part in that one pose (a position offset
+with the rotation, or `about=`); a gap with a hidden filler, a box buried
+in the model at rest (a neck block in the chest) that is what shows when
+the head moves away; on a large animal with a long reach, the filler as a
+part of its own that turns by about half the head's angle at a slightly
+different time, so the bend is spread and the gap closes naturally.
+
 ## 4. Fine-tune for feel
 
 With the motion right in numbers, tune for feel: a little anticipation
@@ -118,7 +129,7 @@ three rounds on one point without converging, ask plainly: a question
 on the page with two or three options.
 
 Hand the stage over on the page: `python tools/assets.py notes <id>
---ask "..."` in the contributor's language (what is ready, what to look
+--ask "..."` in the language selected on the page (the `REVIEWER'S LANGUAGE:` line) (what is ready, what to look
 at). Ask on the page too, never in the conversation: every question is a
 `notes <id> --question "..." --header "..." [--option "..." ...]`, or up
 to four at once with `--questions-file`
@@ -171,8 +182,12 @@ all variants in one go, without changing the card's `stage`
   slide and sink under their aims;
 - every animation in `[animations]` and the rig exists, loops seamlessly,
   and passive parts follow late and smaller;
+- `joints <id> --animation <name>` shows no gap over half a texel and no
+  new penetration over one texel at a joint the animation moves, or the
+  contributor accepted the one that remains;
 - the variants of the card are built (after the animation's approval),
   `check` is clean, the previews are fresh, every note is answered, and
-  the contributor pressed Ship; then ship
+  the contributor pressed Ship; then write the feedback note
+  `feedback/<id>.md`, ship
   ([workflow](../../../docs/workflow.md#4-ship)) and set the mob's issue
   to `status: shipped`.

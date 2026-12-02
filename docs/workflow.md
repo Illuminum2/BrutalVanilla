@@ -50,11 +50,36 @@ it follows the card's `stage`. Comment on the issue only for what others
 should know (a question for the owner, a reason to give up); the work
 itself is discussed in the pull request.
 
+## 0. Pull first
+
+Every session starts by pulling, before anything is read or changed: the
+guides, skills and tools on `main` change often.
+
+```sh
+git status --short                     # must be empty, or only the mob you are continuing
+git fetch origin
+```
+
+- **A new mob:** `git switch main` and `git pull`, then claim (step 1).
+- **Continuing a claimed mob:** `git switch mob/<id>` and `git pull`, so
+  you have what was pushed from another computer or session. Then take in
+  the current tools and guides: `git merge origin/main`. If it says
+  "Already up to date", go on. If it merged, read what changed in the
+  guides and skills you use (`git diff HEAD@{1} --stat -- docs .agents
+  AGENTS.md`) before you go on, run `build <id>` and `check <id>` once,
+  and push. If it stops with a conflict, or `git pull` refuses because of
+  uncommitted changes, do not resolve it by guessing and never discard
+  work: `git merge --abort`, tell the contributor what conflicts, and
+  wait for their word.
+
+Pull again before `ship`, and whenever the contributor says something
+changed on GitHub.
+
 ## 1. Claim the next idea
 
 ```sh
 git switch main
-git pull
+git pull                               # step 0, if not done in this session yet
 python tools/assets.py next            # the ideas nobody has claimed
 python tools/assets.py claim <id>
 ```
@@ -121,8 +146,11 @@ the page works for the reviewer: [review](review.md#the-review-page).
 
 **Language.** Everything committed is English: the card,
 `behaviour.md`, scripts, notes and answers in `review/notes.json`, commit
-messages and pull request text. Talk to the contributor in their
-language. If they use German, keep `mobs/<id>/review/de.json` (never
+messages and pull request text. The contributor's language is the one
+selected on the page: every `notes` command and `review` starts with
+`REVIEWER'S LANGUAGE: ...`; write everything they read in that language
+only, and switch when it changes
+([language](../AGENTS.md#language)). While it is German, keep `mobs/<id>/review/de.json` (never
 committed) current with German for the texts the page shows, including
 your answers. Notes may be written in any language: for each note that
 is not in English, store an English text with `python tools/assets.py
@@ -193,12 +221,19 @@ Every stage then runs the same loop:
    again and refuses if nothing changed around the point; `--force` answers
    a note that needs no visible change there
    ([review](review.md#the-review-page)). The reviewer sees before and
-   after and accepts or reopens the note.
+   after side by side and accepts the note, adds further instructions to
+   it, or asks you to revert it. Further instructions come back in the
+   same note with its whole history: carry out the latest and resolve
+   again. A revert request names the diff of what you changed for that
+   answer: undo that part, keep what later notes built on it, build, and
+   resolve with the numbers back where they were.
 
    A note in words without art vocabulary ("flat", "heavier") is read
-   with [the vocabulary](vocabulary.md). A change that would clearly
-   break the style guide, the animal's recognisability or the rig gets
-   one objection, then is done and recorded
+   with [the vocabulary](vocabulary.md). A change that is unrealistic
+   for the animal, or would clearly break the style guide, the animal's
+   recognisability or the rig, gets one objection before it is built,
+   with the reason and an alternative; if the contributor still wants
+   it, it is done and recorded
    ([objections](../AGENTS.md#notes-and-objections)).
 
    Then go back to step 1 (or, if nothing needs building, straight to
@@ -231,8 +266,9 @@ Every stage then runs the same loop:
    git push
    ```
 
-   `feedback` holds what got in your way during the stage
-   ([agent feedback](../feedback/README.md)). Then set `stage` in the card to the next stage; the
+   `feedback` holds the problems you wrote down during the stage
+   ([agent feedback](../feedback/README.md)); the feedback note about the
+   whole mob comes later, right before `ship`. Then set `stage` in the card to the next stage; the
    page, which waits after the approval, switches to it by itself.
 
 ### The variants step
@@ -318,18 +354,26 @@ When the contributor presses **Ship** on the page after the last stage
 ```sh
 python tools/assets.py preview <id>
 python tools/assets.py check <id>
+# now write the feedback note, feedback/<id>.md
 python tools/assets.py ship <id>
 ```
 
-`ship` refuses while `check` reports a problem, while a note is open,
-when the notes file has no Ship from the page, or while a reopened stage
-waits for the contributor's confirm. Otherwise it commits the
-mob's folder (and new ramps and the mob's `feedback/<id>-*.md`), pushes the branch and marks the pull request
+**The feedback note.** Right before `ship`, and not earlier, write
+`feedback/<id>.md` ([format](../feedback/README.md#the-feedback-note)):
+what worked well in the workflow, what did not, the tips and tricks you
+worked out, and the problems you found, from the whole mob. It goes into
+the pull request with the mob, where the owner reads it.
+
+`ship` refuses while `check` reports a problem, while a note or a revert request is open,
+when the notes file has no Ship from the page, while a reopened stage
+waits for the contributor's confirm, or while the feedback note is
+missing or has an empty section. Otherwise it commits the
+mob's folder (and new ramps, the feedback note and the mob's `feedback/<id>-*.md`), pushes the branch and marks the pull request
 ready with `gh`, or tells you to mark it ready on GitHub. Set the mob's
 issue to `status: shipped` ([the mob's issue](#the-mobs-issue)). If
 `behaviour.md` has a `## Contributor decisions` section, add a line to the
 pull request description that points the owner to it (`gh pr edit
---body`, or on GitHub). Then stop the review page with
+--body`, or on GitHub); add a line that links the feedback note too. Then stop the review page with
 `python tools/assets.py review <id> --stop`.
 
 If notes were still open when the contributor pressed Ship, or they add

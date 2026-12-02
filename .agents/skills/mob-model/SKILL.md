@@ -62,6 +62,12 @@ Once the pivots are set, run
 `python tools/assets.py joints <id> --sweep`: a part that floats, or a
 gap or large exposed area at small angles, means a pivot or overlap to
 fix before anything is animated ([checking](../../../docs/checking.md)).
+Where `behaviour.md` has a part reach far (a head that goes down to graze
+or drink, a neck that strikes), plan the joint for it now: enough overlap,
+and room in the neighbour for a hidden filler block that closes the gap
+when the part moves away
+([clips and gaps](../../../docs/animating.md#clips-and-gaps)); the
+animation stage adds it when `joints` shows the gap.
 `preview <id> --distance` is the cheapest image: open it to see whether
 the silhouette and head read at 16 and 32 blocks. The review page, running
 since the concept stage, switches to the model by itself. Look at the
@@ -84,7 +90,7 @@ tufts, keep them in small parts of their own, outside the rig's parts.
 ## 5. Notes from the contributor
 
 Hand the stage over on the page: `python tools/assets.py notes <id>
---ask "..."` in the contributor's language (what is ready, what to look
+--ask "..."` in the language selected on the page (the `REVIEWER'S LANGUAGE:` line) (what is ready, what to look
 at). Ask on the page too, never in the conversation: every question is a
 `notes <id> --question "..." --header "..." [--option "..." ...]`, or up
 to four at once with `--questions-file`
