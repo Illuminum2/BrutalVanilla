@@ -77,6 +77,10 @@ def build(variant=None):
         body.add(leg)
         body.add(mirror(leg))
 
+    if variant == "autumn_fat":   # a texel wider on each side, in a part of its own: the rig's boxes stay
+        fat = body.add(Part("fat", pivot=(0, 3, 1)))
+        fat.add(Box("fat", (8, 4, 5))).at((-4, 1, -1))
+
     tail = body.add(Part("tail", rotation=(15, 0, 0)))   # trails low behind, not flat
     tail_box = tail.add(Box("tail", (2, 2, 3))).attach(rump, "back", align=["bottom"], offset={"top": 1})
     tail.pivot = tail_box.point("front", "top")
