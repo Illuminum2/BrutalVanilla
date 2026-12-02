@@ -5,9 +5,152 @@
       "kind": "stage_ok",
       "open_notes": [],
       "stage": "concept"
+    },
+    {
+      "at": "2026-12-02T07:42:00Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "stage": "model"
     }
   ],
   "mob": "bison",
-  "next": 1,
-  "notes": []
+  "next": 5,
+  "notes": [
+    {
+      "camera": {
+        "animation": null,
+        "flat": true,
+        "grid": false,
+        "height": 939,
+        "part": null,
+        "pitch": 3.0,
+        "time": 0.0,
+        "width": 745,
+        "yaw": 270.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T07:38:04Z",
+      "model": "bison.bbmodel",
+      "number": 1,
+      "point": {
+        "cube": "saddle",
+        "face": "east",
+        "part": "body",
+        "pixel": [
+          287,
+          332
+        ],
+        "position": [
+          6.0,
+          25.8,
+          1.14
+        ],
+        "side": "mob's right",
+        "texel": [
+          81,
+          56
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T07:38:25Z",
+        "evidence": {
+          "region": [
+            255,
+            300,
+            319,
+            364
+          ],
+          "region_changed": 2052,
+          "region_pixels": 4096,
+          "view_changed": 3213,
+          "view_pixels": 699555
+        },
+        "text": "saddle box 12x2x6 removed; new plane 'shag' 14x6, hanging from the hump's top back edge (y 29, z -3) and tilted 40 degrees back, so it drapes down to y 24.4 over the back; its own part for tufts in the texture and a late swing in the walk"
+      },
+      "stage": "model",
+      "status": "accepted",
+      "text": "This overhanging part looks weird, should be a 2D plane that you later texture with hair tufts"
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": true,
+        "grid": false,
+        "height": 939,
+        "part": null,
+        "pitch": 15.0,
+        "time": 0.0,
+        "width": 745,
+        "yaw": 241.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T07:39:08Z",
+      "earlier": [
+        {
+          "at": "2026-12-02T07:39:24Z",
+          "text": "tail tuft box 2x3x2 removed; now two crossed planes through the tail's end, 4 wide x 5 high each (one across, one along), y 6..11; tail 2x10x1 -> 2x10x2 so the planes cross at its middle; tail with tuft 14 long"
+        }
+      ],
+      "model": "bison.bbmodel",
+      "number": 2,
+      "point": null,
+      "reply": {
+        "at": "2026-12-02T07:41:55Z",
+        "text": "the block end is gone: the tail is a 2x10x2 box ending at y 10, and the tuft below it is one hair plane 4x5 (see note 4)"
+      },
+      "stage": "model",
+      "status": "resolved",
+      "text": "Add 2D planes to the tail instead of a block end like that"
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": true,
+        "grid": false,
+        "height": 939,
+        "part": null,
+        "pitch": -7.0,
+        "time": 0.0,
+        "width": 745,
+        "yaw": 277.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T07:40:27Z",
+      "model": "bison.bbmodel",
+      "number": 3,
+      "point": null,
+      "reply": {
+        "at": "2026-12-02T07:40:53Z",
+        "text": "head raised 4 texels: skull y 9..19 -> 13..23, bottom now 2 above the chest's underside (11), top 6 below the hump (29); horns, ears and beard moved with it; neck pivot y 18 -> 20. The front legs, no longer in the head's way, are back at 1 texel from the chest's front"
+      },
+      "stage": "model",
+      "status": "resolved",
+      "text": "The head should be higher, like in the reference images"
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": true,
+        "grid": false,
+        "height": 939,
+        "part": null,
+        "pitch": -7.0,
+        "time": 0.0,
+        "width": 745,
+        "yaw": 277.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T07:41:39Z",
+      "model": "bison.bbmodel",
+      "number": 4,
+      "point": null,
+      "reply": {
+        "at": "2026-12-02T07:41:55Z",
+        "text": "the plane along the tail (0x5x4) removed; the tuft is now one plane 4 wide x 5 high across the tail's end, y 6..11, at z 15 (the tail's middle)"
+      },
+      "stage": "model",
+      "status": "resolved",
+      "text": "Remove the second plane of the tail that goes in the front/back direction"
+    }
+  ]
 }

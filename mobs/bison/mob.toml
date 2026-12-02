@@ -6,7 +6,7 @@ real_animal = "European bison (Bison bonasus)"
 habitat = "Open grassland and the edges of old forests"
 size = { length = 2.6, height = 1.8, width = 1.0 }   # blocks, standing
 neighbours = ["cow", "ravager"]
-stage = "concept"
+stage = "model"
 source = "script"
 palettes = []
 authors = ["raphael"]
