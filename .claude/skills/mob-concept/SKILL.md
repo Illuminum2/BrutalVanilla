@@ -22,7 +22,9 @@ reviews a one-screen summary on the review page, so keep everything short.
   look, a target for proportions and colouring. Never trace it or sample
   its colours; the references decide the real animal.
 - The mob's rig in `rigs/<rig>.toml`: the part and animation names you
-  must use.
+  must use, and the animations it wants (a run, a way to eat, sleep).
+- The [animation vocabulary](../../../style/animations.toml): every
+  animation's name comes from it ([animating](../../../docs/animating.md#the-vocabulary)).
 - The [style guide](../../../style/style-guide.md), section Animation: the
   tier is the least the mob gets; the idea's animations come on top, in
   its order.
@@ -57,9 +59,10 @@ this order:
 
 ## The card
 
-- `[animations]`: `name = "what it is for"`, one short line each, using
-  the rig's names where the rig has them: the animations made in this
-  pull request (the rig's and the idea's first few). The page shows
+- `[animations]`: `name = "what it is for"`, one short line each, with
+  names from the vocabulary: the animations made in this pull request
+  (the rig's, the ones it wants, one or two of the mob's own, and the
+  idea's first few). The page shows
   these lines.
 - `[planned]`: the idea's other animations, wanted later, in the same
   form; `check` does not ask for them in the model.

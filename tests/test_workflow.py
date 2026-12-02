@@ -53,6 +53,7 @@ class Repos(unittest.TestCase):
         run(seed, "init", "-b", "main")
         shutil.copytree(ROOT / "rigs", seed / "rigs")
         shutil.copytree(ROOT / "style" / "palettes", seed / "style" / "palettes")
+        shutil.copy(ROOT / "style" / "animations.toml", seed / "style" / "animations.toml")
         (seed / "backlog").mkdir()
         shutil.copy(ROOT / "backlog" / "TEMPLATE.md", seed / "backlog" / "TEMPLATE.md")
         for mob_id, name in (("red_fox", "Red fox"), ("badger", "Badger")):

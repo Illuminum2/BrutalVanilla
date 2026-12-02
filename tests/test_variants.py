@@ -34,7 +34,7 @@ class Check(VariantBear):
     def test_clean_variant(self):
         warnings = []
         self.assertEqual(self.problems(warnings), [])
-        self.assertEqual(warnings, [])
+        self.assertEqual([w for w in warnings if VARIANT in w], [])
 
     def test_variant_files_are_checked_by_the_model_rules(self):
         self.edit_variant(lambda data: element(data, "chest").update({"box_uv": False}))
@@ -59,6 +59,7 @@ class Check(VariantBear):
         self.edit_variant(taller_chest)
         warnings = []
         self.assertEqual(self.problems(warnings), [])
+        warnings = [w for w in warnings if VARIANT in w]
         self.assertEqual(len(warnings), 1)
         self.assertIn("the rig's part 'body' has other boxes", warnings[0])
 

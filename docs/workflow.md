@@ -52,6 +52,14 @@ it follows the card's `stage`. Comment on the issue only for what others
 should know (a question for the owner, a reason to give up); the work
 itself is discussed in the pull request.
 
+Work on a mob that is already merged, such as the animations it still
+needs, has issues of its own, labelled `animations` and titled
+`<Name> (<id>): animations`; the owner opens them with the
+**Animations (owner)** form. Their `status:` label goes from
+`status: free` to `status: animated` when picked (`update --issue` sets
+it) and to `status: shipped` after `ship`; the update's pull request
+closes it ([picking an open issue](#picking-an-open-issue)).
+
 ## 0. Pull first
 
 Every session starts by pulling, before anything is read or changed: the
@@ -85,9 +93,14 @@ changed on GitHub.
 ```sh
 git switch main
 git pull                               # step 0, if not done in this session yet
-python tools/assets.py next            # the ideas nobody has claimed
+python tools/assets.py next            # the ideas nobody has claimed, and the free open issues
 python tools/assets.py claim <id>
 ```
+
+`next` lists two kinds of work: free open issues on merged mobs first
+(work such as missing animations, picked as in
+[picking an open issue](#picking-an-open-issue)), then the backlog's
+ideas. Either may be taken; an issue is a smaller piece of work.
 
 `next` fetches the remote and lists the ideas in [backlog/](../backlog/README.md)
 that have no branch `mob/<id>` there. `claim` makes the branch `mob/<id>`
@@ -498,3 +511,35 @@ the stages after it ([approval](review.md#approval)), and add to the
 mob's feedback note `feedback/<id>.md` a line under each heading that
 starts with `Update <n>:`. Then it is reviewed like a mob's pull
 request.
+
+## Picking an open issue
+
+An open issue labelled `animations` (and later other work) asks for a
+change to a merged mob, most often the animations its rig wants and one
+or two of its own. Anyone may pick a free one. It is done as an update:
+it continues from the mob as it is on `main`, with every earlier approval
+standing, so read the card, `behaviour.md` and `check <id>` before
+changing anything. It starts in a new session, like any update.
+
+```sh
+git switch main
+git pull
+python tools/assets.py next                                   # free issues first
+python tools/assets.py update <id> --issue <n> --reason "Animations from #<n>"
+python tools/assets.py review <id>
+```
+
+`update --issue` does what `update` does
+([updating a merged mob](#updating-a-merged-mob)), puts `Closes #<n>` in
+the pull request and assigns the issue to you with `status: animated`.
+Then follow the skill `mob-update` with `mob-animation`: the issue says
+what to add, rename or split, and `check <id>` warns about everything the
+rig wants and every old name, so its warnings are the checklist. Names
+come from the [vocabulary](animating.md#the-vocabulary). A later session
+continues it like any open update ([continuing a mob](#continuing-a-mob)).
+When it is shipped, set the issue to `status: shipped`. To give it up,
+close the pull request, delete the branch, and set the issue back to
+`status: free` with no assignee.
+
+A mob that is not merged yet gets no such issue: the owner asks for the
+same in its pull request ([the owner's change requests](#the-owners-change-requests)).

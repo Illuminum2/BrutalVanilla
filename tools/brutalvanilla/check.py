@@ -42,7 +42,9 @@ CARD_FIELDS = {   # field -> (type check, description)
 OPTIONAL_FIELDS = {
     "source": (lambda v: v in SOURCES, "one of " + ", ".join(SOURCES)),
 }
-OPTIONAL_TABLES = ("approved", "animations", "planned", "variants", "walk")
+DISTANCE_TABLES = ("walk", "trot", "run")   # animations played by distance walked: stride and length in the card
+OPTIONAL_TABLES = ("approved", "animations", "planned", "variants") + DISTANCE_TABLES
+VOCABULARY = Path("style") / "animations.toml"
 # Texture warnings, set on the bear before and after the owner asked for more variation
 # (docs/checking.md): a one-colour square this wide, more colours on one face, in all.
 FLAT_SQUARE = 6
@@ -129,12 +131,13 @@ def check_card(r: Report, card_path: Path, mob_id: str):
                 r.add(card_path, f"[{table}] '{name}' has no description", f"Say {what}")
     for name in sorted(set(card.get("planned", {})) & set(card.get("animations", {}))):
         r.add(card_path, f"'{name}' is in both [animations] and [planned]", "Keep it in [animations] once it is made")
-    walk = card.get("walk")
-    if walk is not None and not (isinstance(walk, dict) and set(walk) == {"stride", "length"} and all(
-            isinstance(v, (int, float)) and not isinstance(v, bool) and v > 0 for v in walk.values())):
-        r.add(card_path, f"[walk] is {walk!r}", "It must be { stride = <blocks per cycle>, length = <seconds> }, "
-              "both above 0, from the walk tool's result")
-        card.pop("walk")
+    for table in DISTANCE_TABLES:
+        cycle = card.get(table)
+        if cycle is not None and not (isinstance(cycle, dict) and set(cycle) == {"stride", "length"} and all(
+                isinstance(v, (int, float)) and not isinstance(v, bool) and v > 0 for v in cycle.values())):
+            r.add(card_path, f"[{table}] is {cycle!r}", "It must be { stride = <blocks per cycle>, "
+                  "length = <seconds> }, both above 0, from the walk tool's result")
+            card.pop(table)
     return card
 
 
@@ -152,7 +155,56 @@ def load_rig(r: Report, card: dict):
         if not isinstance(data.get(key), list):
             r.add(path, f"'{key}' is missing or not a list", "Add it as docs/layout.md shows")
             return None
+    if not isinstance(data.get("wanted", []), list) or not all(
+            isinstance(names, list) for names in data.get("wanted_one_of", [])):
+        r.add(path, "'wanted' or 'wanted_one_of' is not a list (of lists)", "Write them as docs/layout.md shows")
+        return None
     return data
+
+
+def load_vocabulary(r: Report):
+    """The animation names of style/animations.toml as {name: table}, or None if it cannot be read."""
+    path = r.root / VOCABULARY
+    if not path.exists():
+        r.add(path, "missing", "Restore the animation vocabulary from main")
+        return None
+    try:
+        return tomllib.loads(path.read_text(encoding="utf-8"))
+    except tomllib.TOMLDecodeError as e:
+        r.add(path, f"is not valid TOML ({e})", "Fix the syntax")
+        return None
+
+
+def check_vocabulary(r: Report, card_path: Path, card: dict, vocabulary: dict, warnings) -> None:
+    """Every animation name in the card is in the vocabulary; an old name is a warning that names the new one."""
+    renamed = {old: name for name, entry in vocabulary.items() for old in entry.get("replaces", [])}
+    for table in ("animations", "planned"):
+        for name in card.get(table, {}):
+            if name in vocabulary:
+                continue
+            if name in renamed:
+                if warnings is not None:
+                    warnings.append(f"{card_path.relative_to(r.root).as_posix()}: [{table}] '{name}' is called "
+                                    f"'{renamed[name]}' in the vocabulary ({VOCABULARY.as_posix()}). Rename it "
+                                    "in the card and in build.py")
+            else:
+                r.add(card_path, f"[{table}] '{name}' is not in the animation vocabulary",
+                      f"Use a name from {VOCABULARY.as_posix()}, or add it there with what it means "
+                      "(docs/animating.md#the-vocabulary)")
+
+
+def wanted_warnings(card_path: Path, rig: dict, card_animations, vocabulary) -> list:
+    """The rig's wanted animations the card does not list, under their name or an old one (which check_vocabulary
+    warns about): warnings now, required later."""
+    label = card_path.as_posix()
+    renamed = {old: name for name, entry in (vocabulary or {}).items() for old in entry.get("replaces", [])}
+    card_animations = {renamed.get(name, name) for name in card_animations}
+    lines = [f"{label}: the rig wants '{name}' in [animations]. Add it and make it; it will be required"
+             for name in rig.get("wanted", []) if name not in card_animations]
+    lines += [f"{label}: the rig wants one of {', '.join(names)} in [animations]. Add the one this mob eats "
+              "with and make it; it will be required"
+              for names in rig.get("wanted_one_of", []) if not set(names) & set(card_animations)]
+    return lines
 
 
 def load_ramps(r: Report, card: dict) -> set:
@@ -392,6 +444,11 @@ def check_mob(root: Path, mob_id: str, warnings: list = None) -> list:
     rig = load_rig(r, card)
     ramps = load_ramps(r, card)
     card_animations = card.get("animations", {})
+    vocabulary = load_vocabulary(r)
+    if vocabulary is not None:
+        check_vocabulary(r, folder / "mob.toml", card, vocabulary, warnings)
+    if rig is not None and warnings is not None:
+        warnings += wanted_warnings((folder / "mob.toml").relative_to(root), rig, card_animations, vocabulary)
 
     model_path = folder / f"{mob_id}.bbmodel"
     model = None
@@ -423,10 +480,18 @@ def check_mob(root: Path, mob_id: str, warnings: list = None) -> list:
         for name in sorted(animations - set(card_animations)):
             r.add(folder / "mob.toml", f"the model's animation '{name}' is not in [animations]",
                   "Add it with what it is for")
-        walk = next((a for a in model.animations if a.name == f"animation.{mob_id}.walk"), None)
-        if walk is not None and "walk" in card and abs(walk.length - card["walk"]["length"]) > 1e-6:
-            r.add(folder / "mob.toml", f"[walk] length is {card['walk']['length']:g} s but the walk animation is "
-                  f"{walk.length:g} s", "Copy stride and length from the walk tool's result")
+        for animation in model.animations:
+            name = animation.name.rsplit(".", 1)[-1]
+            if name in DISTANCE_TABLES and name in card and abs(animation.length - card[name]["length"]) > 1e-6:
+                r.add(folder / "mob.toml", f"[{name}] length is {card[name]['length']:g} s but the {name} "
+                      f"animation is {animation.length:g} s", "Copy stride and length from the walk tool's result")
+            elif name in DISTANCE_TABLES and name not in card and warnings is not None:
+                warnings.append(f"mobs/{mob_id}/mob.toml: the {name} animation is played by distance but the card "
+                                f"has no [{name}]. Add [{name}] with stride and length from the walk tool's result")
+            expected = (vocabulary or {}).get(name, {}).get("loop")
+            if expected and animation.loop != expected and warnings is not None:
+                warnings.append(f"{model_path.relative_to(root).as_posix()}: animation '{name}' is "
+                                f"'{animation.loop}', the vocabulary says '{expected}'. Make it {expected}")
         if stage == "animated":
             for name in sorted(set(card_animations) - animations):
                 r.add(model_path, f"animation '{name}' from the card is missing",

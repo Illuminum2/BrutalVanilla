@@ -21,6 +21,9 @@ NOT_IDEAS = ("README.md", "TEMPLATE.md")
 TOML_BLOCK = re.compile(r"```toml\n(.*?)```", re.S)
 ISSUE_LINE = re.compile(r"^Issue: \S*/issues/(\d+)\s*$", re.M)
 UPDATE_BRANCH = re.compile(r"^update/([a-z0-9_]+)-(\d+)$")
+ISSUE_MOB = re.compile(r"\(([a-z0-9_]+)\)")    # the mob id in an issue title "<Name> (<id>): ..."
+WORK_LABEL = "animations"
+STATUS_TEXT = 3000                               # characters of a pull request review or comment that status prints                       # issues of work on a merged mob that anyone may pick
 SKILLS = {"concept": "mob-concept", "model": "mob-model", "texture": "mob-texture", "animated": "mob-animation"}
 # The mob's feedback note, feedback/<id>.md, written last before ship: these headings, each with text under it.
 FEEDBACK_HEADINGS = ("What worked well", "What did not work", "Tips and tricks", "Problems found")
@@ -208,9 +211,22 @@ def claim(root: Path, mob_id: str, remote: str = REMOTE, base: str = BASE) -> st
     return branch
 
 
-def update(root: Path, mob_id: str, reason: str, remote: str = REMOTE, base: str = BASE) -> str:
+def free_work(root: Path) -> list | None:
+    """The open issues labelled WORK_LABEL and 'status: free' as (number, mob id, title), or None without gh.
+    Not covered by the tests."""
+    found = gh_json(root, "issue", "list", "--state", "open", "--label", WORK_LABEL, "--label", "status: free",
+                    "--json", "number,title", "--limit", "100")
+    if found is None:
+        return None
+    work = [(i["number"], m.group(1) if (m := ISSUE_MOB.search(i["title"])) else None, i["title"]) for i in found]
+    return sorted(work)
+
+
+def update(root: Path, mob_id: str, reason: str, remote: str = REMOTE, base: str = BASE,
+           work_issue: int | None = None) -> str:
     """Start an update of a merged mob: branch update/<id>-<n> from <remote>/<base>, the mob taken back to just
-    before Ship (its approvals stand), push (the lock), draft pull request. Returns the branch name."""
+    before Ship (its approvals stand), push (the lock), draft pull request. With an issue (one of free_work), the
+    pull request closes it and the issue is assigned to you with 'status: animated'. Returns the branch name."""
     reason = " ".join(reason.split())
     if not reason:
         raise WorkflowError("say what the update is for, in English: --reason \"...\"")
@@ -256,10 +272,17 @@ def update(root: Path, mob_id: str, reason: str, remote: str = REMOTE, base: str
     issue = ISSUE_LINE.search(idea.read_text(encoding="utf-8")) if idea.is_file() else None
     if issue:
         body += f"\n\nThe mob's issue: #{issue.group(1)}."
+    if work_issue:
+        body += f"\n\nCloses #{work_issue}."
     if not run_gh(root, "pr", "create", "--draft", "--base", base, "--head", branch,
                   "--title", f"{name} ({mob_id}): update", "--body", body):
         print("Open the draft pull request yourself: " + compare_url(remote_url(root, remote), base, branch)
-              + "  (choose 'Create draft pull request')")
+              + "  (choose 'Create draft pull request'" + (f"; add 'Closes #{work_issue}' to its description"
+                                                           if work_issue else "") + ")")
+    if work_issue and not run_gh(root, "issue", "edit", str(work_issue), "--remove-label", "status: free",
+                                 "--add-label", "status: animated", "--add-assignee", "@me"):
+        print(f"Set issue #{work_issue} to 'status: animated' and assign yourself on GitHub "
+              "(docs/workflow.md#picking-an-open-issue)")
     return branch
 
 
@@ -449,7 +472,7 @@ def status(root: Path, mob_id: str, remote: str = REMOTE, base: str = BASE) -> l
                  for c in pr.get("comments") or []]
         for at, who, kind, body in sorted(said)[-5:]:
             text = " ".join(body.split())
-            lines.append(f"  {at} {who} ({kind}): {text[:300]}{'...' if len(text) > 300 else ''}")
+            lines.append(f"  {at} {who} ({kind}): {text[:STATUS_TEXT]}{'...' if len(text) > STATUS_TEXT else ''}")
     else:
         lines.append("pull request: not found with gh (look on GitHub)")
     if behind not in ("", "0"):
@@ -460,7 +483,8 @@ def status(root: Path, mob_id: str, remote: str = REMOTE, base: str = BASE) -> l
 
 
 def add_parsers(sub) -> None:
-    p = sub.add_parser("next", help="list the backlog ideas nobody has claimed (fetches the remote)")
+    p = sub.add_parser("next", help="list the backlog ideas nobody has claimed and the free open issues of work on "
+                                    "merged mobs (fetches the remote)")
     p.add_argument("--remote", default=REMOTE)
     p.set_defaults(run=cmd_next)
     p = sub.add_parser("claim", help="claim an idea: push branch mob/<id>, make its card, open a draft pull request")
@@ -472,6 +496,8 @@ def add_parsers(sub) -> None:
                                       "just before Ship, a draft pull request")
     p.add_argument("mob")
     p.add_argument("--reason", required=True, help="what the update is for, in English")
+    p.add_argument("--issue", type=int, help="the open issue this update does (from next): the pull request closes "
+                                             "it, and it is assigned to you")
     p.add_argument("--remote", default=REMOTE)
     p.add_argument("--base", default=BASE, help=f"the branch the pull request goes into (default {BASE})")
     p.set_defaults(run=cmd_update)
@@ -492,6 +518,15 @@ def cmd_next(args) -> int:
         free = free_ideas(args.root, args.remote)
     except WorkflowError as e:
         sys.exit(str(e))
+    work = free_work(args.root)
+    if work is None:
+        print(f"(open issues labelled '{WORK_LABEL}' not listed: gh is not installed or failed; see them on GitHub)")
+    for number, mob_id, title in work or []:
+        print(f"#{number}  {title}")
+    if work:
+        number, mob_id, _ = work[0]
+        print(f"pick one: python tools/assets.py update {mob_id or '<id>'} --issue {number} --reason "
+              f"\"... (#{number})\"  (docs/workflow.md#picking-an-open-issue)")
     if not free:
         print("no unclaimed ideas in backlog/")
         return 0
@@ -520,7 +555,7 @@ def cmd_claim(args) -> int:
 
 def cmd_update(args) -> int:
     try:
-        branch = update(args.root, args.mob, args.reason, args.remote, args.base)
+        branch = update(args.root, args.mob, args.reason, args.remote, args.base, args.issue)
     except WorkflowError as e:
         sys.exit(str(e))
     print(f"update of {args.mob} started: pushed {branch}; the mob is as just before Ship, its approvals stand")
