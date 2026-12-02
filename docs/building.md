@@ -49,7 +49,7 @@ every time.
 ## Example
 
 ```python
-from aoa_assets.build import Box, Model, Part, mirror
+from brutalvanilla.build import Box, Model, Part, mirror
 
 
 def leg(name, size, hip, end):

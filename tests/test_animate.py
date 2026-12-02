@@ -6,9 +6,9 @@ import unittest
 import numpy as np
 from helpers import BearCopy
 
-from aoa_assets import animate, cli, geometry
-from aoa_assets.animate import REST, Pose, Timeline, curve, own_scale, pos, rot, scale, twitch, wave
-from aoa_assets.build import Box, BuildError, Model, Part, mirror
+from brutalvanilla import animate, cli, geometry
+from brutalvanilla.animate import REST, Pose, Timeline, curve, own_scale, pos, rot, scale, twitch, wave
+from brutalvanilla.build import Box, BuildError, Model, Part, mirror
 
 
 def critter() -> Model:
@@ -294,7 +294,7 @@ class BodyOverFeet(unittest.TestCase):
         self.assertGreater(posed["torso"][0, 0], 1.15)
 
 
-SCRIPT = '''from aoa_assets.animate import Pose, rot
+SCRIPT = '''from brutalvanilla.animate import Pose, rot
 
 POSES = {"up": Pose(body=rot(30), head=rot(-20)), "kneel": Pose(front_leg_right=rot(-90))}
 '''

@@ -18,7 +18,7 @@ from pathlib import Path
 
 API = "https://commons.wikimedia.org/w/api.php"
 THUMB = 1000
-USER_AGENT = "aoa-assets-refs/1.0 (reference images for a Minecraft modpack's asset repository; Python urllib)"
+USER_AGENT = "brutalvanilla-refs/1.0 (reference images for a Minecraft modpack's asset repository; Python urllib)"
 HOSTS = ("commons.wikimedia.org", "upload.wikimedia.org", "thumb.wikimedia.org")   # and *.wikipedia.org
 
 

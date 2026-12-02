@@ -4,9 +4,9 @@ import unittest
 import numpy as np
 from helpers import ROOT  # noqa: F401  (puts tools/ on sys.path)
 
-from aoa_assets import gait, geometry
-from aoa_assets.animate import wave
-from aoa_assets.build import Box, Model, Part, mirror
+from brutalvanilla import gait, geometry
+from brutalvanilla.animate import wave
+from brutalvanilla.build import Box, Model, Part, mirror
 
 
 def two_box_leg(name="leg_right", height=8):

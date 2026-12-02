@@ -7,7 +7,7 @@ from helpers import APPROVED, BearCopy, animation, element
 import numpy as np
 from PIL import Image
 
-from aoa_assets import bbmodel, check, texture
+from brutalvanilla import bbmodel, check, texture
 
 
 def png_data_url(width, height, colour=(0x88, 0x61, 0x3f, 255)):
@@ -339,7 +339,7 @@ class Rules(unittest.TestCase):
     # Previews
 
     def test_previews(self):
-        from aoa_assets import cli
+        from brutalvanilla import cli
         self.assertEqual(cli.main(["--root", str(self.bear.root), "preview", "bear"]), 0)
         self.assertEqual(self.problems(), [])
         self.bear.edit_model(lambda d: element(d, "tail").update(to=[1, 19, 15]))
@@ -348,7 +348,7 @@ class Rules(unittest.TestCase):
                         "turnaround.png: is out of date")
 
     def test_previews_keep_their_scale_and_work_is_ignored(self):
-        from aoa_assets import cli
+        from brutalvanilla import cli
         root = str(self.bear.root)
         cli.main(["--root", root, "preview", "bear", "--sheet-scale", "2", "--scale", "3"])
         cli.main(["--root", root, "preview", "bear", "--animation", "walk", "--frames", "2", "--scale", "3"])
@@ -358,7 +358,7 @@ class Rules(unittest.TestCase):
         self.assertEqual(self.problems(), [])
 
 
-SMALL_SCRIPT = """from aoa_assets.build import Box, Model, Part
+SMALL_SCRIPT = """from brutalvanilla.build import Box, Model, Part
 
 
 def build():
@@ -403,7 +403,7 @@ class Source(unittest.TestCase):
 
 class AllMobs(unittest.TestCase):
     def test_check_all_exit_code(self):
-        from aoa_assets import cli
+        from brutalvanilla import cli
         bear = BearCopy()
         self.addCleanup(bear.close)
         self.assertEqual(cli.main(["--root", str(bear.root), "check", "--all"]), 0)

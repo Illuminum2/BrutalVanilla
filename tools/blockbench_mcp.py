@@ -19,7 +19,7 @@ from pathlib import Path
 REPOSITORY = "https://github.com/sosadly/blockbench-mcp.git"
 COMMIT = "b024728b396691772d273b1d6b12960ce3d30c02"  # main on 2026-11-07, version 0.4.0; bump deliberately
 ROOT = Path(__file__).resolve().parents[1]
-STAMP = ".aoa-built"  # holds the commit the current dist/ was built from
+STAMP = ".brutalvanilla-built"  # holds the commit the current dist/ was built from
 GIT_QUERY_TIMEOUT_S = 30  # a local `git rev-parse`; only stops a hung git
 
 

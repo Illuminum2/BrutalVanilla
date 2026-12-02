@@ -8,7 +8,7 @@ size = { length = 2.1, height = 1.5, width = 0.9 }
 neighbours = ["polar_bear", "cow"]
 palettes = ["bear_fur", "bear_muzzle", "panda_brown"]
 stage = "animated"
-authors = ["AOA team"]
+authors = ["BrutalVanilla team"]
 tools = "Blockbench MCP with a coding agent; texture scripted"
 
 [approved]

@@ -4,7 +4,7 @@ import unittest
 import numpy as np
 from helpers import BEAR
 
-from aoa_assets import bbmodel, geometry
+from brutalvanilla import bbmodel, geometry
 
 
 def quad(cube, face):

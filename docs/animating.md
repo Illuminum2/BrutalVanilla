@@ -3,9 +3,9 @@
 Animations are written by `build.py`, never typed as keyframe tables. Three
 tools, each checked against what the game plays:
 
-- **the walk** from the legs' own geometry (`aoa_assets.gait`),
-- **poses** on a timeline for one-shots and gestures (`aoa_assets.animate`),
-- **formulas** of time for breathing, sways and twitches (`aoa_assets.animate`).
+- **the walk** from the legs' own geometry (`brutalvanilla.gait`),
+- **poses** on a timeline for one-shots and gestures (`brutalvanilla.animate`),
+- **formulas** of time for breathing, sways and twitches (`brutalvanilla.animate`).
 
 The game plays only linear and catmull-rom keys. The tools sample what you
 describe into such keys, check them with the renderer's own sampler (the
@@ -40,7 +40,7 @@ wedges, ±16 to 21 calm and vanilla-like); correct them by experience. Lift:
 1 texel by default.
 
 ```python
-from aoa_assets import gait
+from brutalvanilla import gait
 
 walk = mob.animation("walk", 1.0, "loop")
 result = gait.walk(mob, walk, gait.WALK, swing=18)
@@ -162,7 +162,7 @@ stopping slide a little; that is the game's.
 A pose gives parts an offset from rest; parts it does not name stay at rest.
 
 ```python
-from aoa_assets.animate import REST, Pose, Timeline, between, curve, pos, rot, scale, twitch, wave
+from brutalvanilla.animate import REST, Pose, Timeline, between, curve, pos, rot, scale, twitch, wave
 
 CROUCH = Pose(body=rot(-4), head=rot(3))
 _RIGHT = Pose(front_leg_right=rot(-36, 0, 8), ear_right=rot(-12, 0, -6))

@@ -47,7 +47,7 @@ class Blockbench:
         self._proc = subprocess.Popen([sys.executable, str(LAUNCHER)], stdin=subprocess.PIPE,
                                       stdout=subprocess.PIPE, text=True, encoding="utf-8")
         self._request("initialize", {"protocolVersion": PROTOCOL, "capabilities": {},
-                                     "clientInfo": {"name": "aoa-assets-blockbench-client", "version": "1"}})
+                                     "clientInfo": {"name": "brutalvanilla-blockbench-client", "version": "1"}})
         self._send({"jsonrpc": "2.0", "method": "notifications/initialized"})
         return self
 

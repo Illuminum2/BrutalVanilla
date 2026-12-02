@@ -9,7 +9,7 @@ neighbours = ["polar_bear", "cow"]
 stage = "animated"
 source = "script"
 palettes = ["bear_fur", "bear_muzzle"]
-authors = ["AOA team"]
+authors = ["BrutalVanilla team"]
 tools = "build.py with a coding agent"
 
 [animations]

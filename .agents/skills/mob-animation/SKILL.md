@@ -22,7 +22,7 @@ about 14 to 20 degrees each way, light long-legged ones up to about 30
 (starting points from one test mob); lift 1 texel.
 
 ```python
-from aoa_assets import gait
+from brutalvanilla import gait
 
 walk = mob.animation("walk", 1.0, "loop")
 result = gait.walk(mob, walk, gait.WALK, swing=18)

@@ -11,7 +11,7 @@ import numpy as np
 from helpers import BEAR, BearCopy, element
 from PIL import Image
 
-from aoa_assets import bbmodel, camera, cli, geometry, measure, preview, render, review
+from brutalvanilla import bbmodel, camera, cli, geometry, measure, preview, render, review
 
 
 def run(args) -> str:

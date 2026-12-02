@@ -5,7 +5,7 @@ from pathlib import Path
 import numpy as np
 from helpers import BEAR
 
-from aoa_assets import bbmodel, geometry, joints, render
+from brutalvanilla import bbmodel, geometry, joints, render
 
 ERROR = joints.SPACING / math.sqrt(2)          # the stated sampling error of gap and penetration
 

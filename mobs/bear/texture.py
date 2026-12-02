@@ -9,7 +9,7 @@ fringes) get a ragged lower edge of transparent texels (note 2).
 
 import numpy as np
 
-from aoa_assets.texture import Sheet, ramp
+from brutalvanilla.texture import Sheet, ramp
 
 FUR = ramp("bear_fur")
 MUZZLE = ramp("bear_muzzle")

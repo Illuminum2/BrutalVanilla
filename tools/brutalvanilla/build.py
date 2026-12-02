@@ -1,6 +1,6 @@
 """Build a mob's .bbmodel from a Python script (docs/building.md).
 
-    from aoa_assets.build import Model, Part, Box, mirror
+    from brutalvanilla.build import Model, Part, Box, mirror
 
     bear = Model("bear")
     body = bear.add(Part("body", pivot=(0, 11, 7)))

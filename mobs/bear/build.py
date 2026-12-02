@@ -34,9 +34,9 @@ Face (front of the skull, 8 wide x 7 high, top row first; S snout, E eye):
 
 import math
 
-from aoa_assets import gait
-from aoa_assets.animate import own_scale, REST, Pose, Timeline, between, curve, pos, rot, scale, twitch, wave
-from aoa_assets.build import Box, Model, Part, mirror
+from brutalvanilla import gait
+from brutalvanilla.animate import own_scale, REST, Pose, Timeline, between, curve, pos, rot, scale, twitch, wave
+from brutalvanilla.build import Box, Model, Part, mirror
 
 import texture
 

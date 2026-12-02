@@ -9,7 +9,7 @@ face, ears, claws and tail tip are placed by hand. The noise is seeded: reruns a
 """
 import numpy as np
 
-from aoa_assets.texture import Sheet, ramp, strokes, texel_noise
+from brutalvanilla.texture import Sheet, ramp, strokes, texel_noise
 
 FUR, MUZZLE, DARK = ramp("bear_fur"), ramp("bear_muzzle"), ramp("panda_brown")
 FACES = ("north", "east", "south", "west", "up", "down")   # a face's number in the noise keys

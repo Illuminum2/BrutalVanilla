@@ -7,8 +7,8 @@ from pathlib import Path
 import numpy as np
 from helpers import FIXTURE, ROOT, BearCopy
 
-from aoa_assets import cli, modelspace, texture
-from aoa_assets.build import Box, Model, Part, mirror
+from brutalvanilla import cli, modelspace, texture
+from brutalvanilla.build import Box, Model, Part, mirror
 
 
 class Ramps(unittest.TestCase):

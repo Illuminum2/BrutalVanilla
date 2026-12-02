@@ -1,6 +1,6 @@
-# All Over Again: assets
+# BrutalVanilla: assets
 
-Models, textures and animations for **All Over Again** (working title), a
+Models, textures and animations for **BrutalVanilla**, a
 Fabric modpack for Minecraft that should still feel like Minecraft:
 vanilla+, applied to everything. This repository holds the assets only; the
 game code lives elsewhere. Mobs are built by Python scripts into

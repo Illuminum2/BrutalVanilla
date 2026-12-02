@@ -1,6 +1,6 @@
 """The bear, built from code: python tools/assets.py build bear (docs/building.md)."""
-from aoa_assets import gait
-from aoa_assets.build import Box, Model, Part, mirror
+from brutalvanilla import gait
+from brutalvanilla.build import Box, Model, Part, mirror
 
 import texture                              # texture.py next to this script
 

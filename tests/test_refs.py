@@ -7,7 +7,7 @@ from pathlib import Path
 
 import helpers  # noqa: F401  (puts tools/ on sys.path)
 
-from aoa_assets import refs
+from brutalvanilla import refs
 
 INFO = {"url": "https://upload.wikimedia.org/wikipedia/commons/a/ab/Bear.jpg",
         "thumburl": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/Bear.jpg/1000px-Bear.jpg",

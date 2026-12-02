@@ -5,7 +5,7 @@ import unittest
 import numpy as np
 from helpers import BEAR, BearCopy
 
-from aoa_assets import bbmodel, cli, render
+from brutalvanilla import bbmodel, cli, render
 
 
 def png_bytes(image):

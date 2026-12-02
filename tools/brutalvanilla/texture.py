@@ -2,7 +2,7 @@
 
 A mob's texture.py uses it like this:
 
-    from aoa_assets.texture import Sheet, ramp
+    from brutalvanilla.texture import Sheet, ramp
     fur = ramp("bear_fur")                       # colours, dark to light
     sheet = Sheet.for_mob("bear")
     for cube in ("chest", "rump", "skull"):
@@ -16,7 +16,7 @@ seen from outside, row 0 at the top. The PNG is not put into the .bbmodel;
 import it in Blockbench. A model built from a script paints on the model in
 memory and embeds the sheet itself:
 
-    sheet = Sheet(model.read())                  # model: an aoa_assets.build.Model
+    sheet = Sheet(model.read())                  # model: an brutalvanilla.build.Model
     ...
     model.add_texture("bear", sheet.image)
 

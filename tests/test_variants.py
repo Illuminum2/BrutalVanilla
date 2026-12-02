@@ -6,7 +6,7 @@ from pathlib import Path
 
 from helpers import BearCopy, element
 
-from aoa_assets import build, check, review, workflow
+from brutalvanilla import build, check, review, workflow
 
 VARIANT = "bear_shaggy.bbmodel"
 

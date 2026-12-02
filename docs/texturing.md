@@ -8,10 +8,10 @@ every texel's place on the model, and the sheet follows.
 
 ```python
 import numpy as np
-from aoa_assets.texture import Sheet, break_up, ramp
+from brutalvanilla.texture import Sheet, break_up, ramp
 
 FUR = ramp("bear_fur")                          # dark to light, 0 .. 6
-sheet = Sheet(model.read())                     # model: the built aoa_assets.build.Model
+sheet = Sheet(model.read())                     # model: the built brutalvanilla.build.Model
 sheet.shade(FUR, break_up(lambda p: 1 + p.y / 5))   # lighter with height, never flat
 model.add_texture("bear", sheet.image)
 ```

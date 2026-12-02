@@ -3,7 +3,7 @@ import unittest
 
 from helpers import BEAR, BearCopy
 
-from aoa_assets import bbmodel
+from brutalvanilla import bbmodel
 
 
 class ReadBear(unittest.TestCase):

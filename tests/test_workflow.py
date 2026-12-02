@@ -10,7 +10,7 @@ from unittest import mock
 
 from helpers import ROOT
 
-from aoa_assets import check, workflow
+from brutalvanilla import check, workflow
 
 IDEA = """# {name}
 

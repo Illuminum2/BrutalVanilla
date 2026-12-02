@@ -1,6 +1,6 @@
 """Animations as poses and formulas, keyed to what the game plays (docs/animating.md).
 
-    from aoa_assets.animate import Pose, REST, Timeline, curve, rot, wave
+    from brutalvanilla.animate import Pose, REST, Timeline, curve, rot, wave
 
     crouch = Pose(body=rot(-4), head=rot(3))
     reared = Pose(body=rot(62), head=rot(-42))

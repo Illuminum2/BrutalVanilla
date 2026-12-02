@@ -7,8 +7,8 @@ from pathlib import Path
 
 from helpers import BEAR, ROOT, BearCopy, animation
 
-from aoa_assets import bbmodel, check, geometry
-from aoa_assets.build import BuildError, Box, Model, Part, mirror, run_script
+from brutalvanilla import bbmodel, check, geometry
+from brutalvanilla.build import BuildError, Box, Model, Part, mirror, run_script
 
 BEAR_SCRIPT = BEAR.parent / "build.py"
 
@@ -269,7 +269,7 @@ class Variants(unittest.TestCase):
 
 class SiblingModules(unittest.TestCase):
     SCRIPT = (
-        "from aoa_assets.build import Box, Model, Part\n"
+        "from brutalvanilla.build import Box, Model, Part\n"
         "import texture\n\n"
         "def build():\n"
         "    m = Model(texture.NAME)\n"
