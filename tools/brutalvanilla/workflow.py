@@ -1,7 +1,8 @@
-"""The commands that move a mob through docs/workflow.md: next, claim and ship.
+"""The commands that move a mob through docs/workflow.md: next, claim, update, status and ship.
 
 A claim is a branch `mob/<id>` pushed to the remote: a second push of the same
-name is refused by the remote, which is the lock. Git and gh run as argument
+name is refused by the remote, which is the lock. An update of a merged mob is
+a branch `update/<id>-<n>`, locked the same way. Git and gh run as argument
 lists, never through a shell.
 """
 import json
@@ -19,6 +20,8 @@ BASE = "main"
 NOT_IDEAS = ("README.md", "TEMPLATE.md")
 TOML_BLOCK = re.compile(r"```toml\n(.*?)```", re.S)
 ISSUE_LINE = re.compile(r"^Issue: \S*/issues/(\d+)\s*$", re.M)
+UPDATE_BRANCH = re.compile(r"^update/([a-z0-9_]+)-(\d+)$")
+SKILLS = {"concept": "mob-concept", "model": "mob-model", "texture": "mob-texture", "animated": "mob-animation"}
 # The mob's feedback note, feedback/<id>.md, written last before ship: these headings, each with text under it.
 FEEDBACK_HEADINGS = ("What worked well", "What did not work", "Tips and tricks", "Problems found")
 
@@ -35,6 +38,18 @@ def git(root: Path, *args: str, check_ok: bool = True) -> subprocess.CompletedPr
     if check_ok and done.returncode != 0:
         raise WorkflowError(f"git {' '.join(args)} failed: {(done.stderr or done.stdout).strip()}")
     return done
+
+
+def gh_json(root: Path, *args: str):
+    """The JSON a gh command prints, or None if gh is not installed or fails. Not covered by the tests."""
+    exe = shutil.which("gh")
+    if exe is None:
+        return None
+    done = subprocess.run([exe, *args], cwd=root, capture_output=True, text=True)
+    try:
+        return json.loads(done.stdout) if done.returncode == 0 else None
+    except ValueError:
+        return None
 
 
 def run_gh(root: Path, *args: str) -> bool:
@@ -68,6 +83,32 @@ def claimed(root: Path, remote: str) -> set:
     """The ids with a branch mob/<id> on the remote, as of the last fetch."""
     refs = git(root, "for-each-ref", "--format=%(refname)", f"refs/remotes/{remote}/mob/").stdout.split()
     return {ref.rsplit("/", 1)[-1] for ref in refs}
+
+
+def mob_of_branch(branch: str) -> str | None:
+    """The mob a branch works on: mob/<id> (a claim) or update/<id>-<n> (an update); None for other branches."""
+    if branch.startswith("mob/"):
+        return branch[4:]
+    m = UPDATE_BRANCH.match(branch)
+    return m.group(1) if m else None
+
+
+def update_branches(root: Path, remote: str, mob_id: str) -> list:
+    """The branches update/<id>-<n> on the remote as of the last fetch, oldest first."""
+    refs = git(root, "for-each-ref", "--format=%(refname)", f"refs/remotes/{remote}/update/").stdout.split()
+    found = [ref.split("/", 3)[3] for ref in refs]
+    found = [b for b in found if (m := UPDATE_BRANCH.match(b)) and m.group(1) == mob_id]
+    return sorted(found, key=lambda b: int(UPDATE_BRANCH.match(b).group(2)))
+
+
+def unmerged(root: Path, remote: str, base: str, branch: str) -> bool:
+    """Whether the remote's branch has commits its base does not (its pull request is not merged)."""
+    return bool(git(root, "rev-list", "--max-count=1", f"{remote}/{base}..{remote}/{branch}").stdout.strip())
+
+
+def merged_mob(root: Path, remote: str, base: str, mob_id: str) -> bool:
+    """Whether the mob is on the remote's base branch, as of the last fetch."""
+    return git(root, "cat-file", "-e", f"{remote}/{base}:mobs/{mob_id}/mob.toml", check_ok=False).returncode == 0
 
 
 def read_idea(path: Path) -> tuple:
@@ -167,6 +208,61 @@ def claim(root: Path, mob_id: str, remote: str = REMOTE, base: str = BASE) -> st
     return branch
 
 
+def update(root: Path, mob_id: str, reason: str, remote: str = REMOTE, base: str = BASE) -> str:
+    """Start an update of a merged mob: branch update/<id>-<n> from <remote>/<base>, the mob taken back to just
+    before Ship (its approvals stand), push (the lock), draft pull request. Returns the branch name."""
+    reason = " ".join(reason.split())
+    if not reason:
+        raise WorkflowError("say what the update is for, in English: --reason \"...\"")
+    if git(root, "status", "--porcelain", "--untracked-files=no").stdout.strip():
+        raise WorkflowError("there are uncommitted changes; commit or stash them first")
+    fetch(root, remote)
+    upstream = f"{remote}/{base}"
+    if not merged_mob(root, remote, base, mob_id):
+        if mob_id in claimed(root, remote):
+            raise WorkflowError(f"'{mob_id}' is not merged yet; it is in work on mob/{mob_id}: continue it there "
+                                "(docs/workflow.md#continuing-a-mob)")
+        raise WorkflowError(f"there is no mob '{mob_id}' on {upstream}")
+    earlier = update_branches(root, remote, mob_id)
+    still_open = [b for b in earlier if unmerged(root, remote, base, b)]
+    if still_open:
+        raise WorkflowError(f"an update of '{mob_id}' is open on {still_open[-1]}; continue it: git switch "
+                            f"{still_open[-1]} (docs/workflow.md#continuing-a-mob). If its pull request was closed "
+                            "without merging, the owner deletes that branch first")
+    number = int(UPDATE_BRANCH.match(earlier[-1]).group(2)) + 1 if earlier else 1
+    branch = f"update/{mob_id}-{number}"
+    start = git(root, "rev-parse", "--abbrev-ref", "HEAD").stdout.strip()
+    git(root, "switch", "-c", branch, upstream)
+
+    def abandon(message):
+        git(root, "switch", "--force", start)
+        git(root, "branch", "-D", branch)
+        return WorkflowError(message)
+
+    folder = root / "mobs" / mob_id
+    review.start_update(folder, reason)
+    git(root, "add", f"mobs/{mob_id}")
+    git(root, "commit", "-m", f"Start an update of {mob_id}")
+    pushed = git(root, "push", f"--force-with-lease=refs/heads/{branch}:", "--set-upstream", remote,
+                 f"{branch}:refs/heads/{branch}", check_ok=False)
+    if pushed.returncode != 0:
+        raise abandon(f"the push of {branch} was refused, so someone else started this update of '{mob_id}' "
+                      f"first (or the remote cannot be written): {pushed.stderr.strip()}")
+    review.mark_events_seen(folder)
+    name = review.read_card(folder).get("name", mob_id)
+    body = (f"Updates `{mob_id}`: {reason}\n\nMade by following docs/workflow.md (updating a merged mob); "
+            "ready for review when marked ready.")
+    idea = folder / "idea.md"
+    issue = ISSUE_LINE.search(idea.read_text(encoding="utf-8")) if idea.is_file() else None
+    if issue:
+        body += f"\n\nThe mob's issue: #{issue.group(1)}."
+    if not run_gh(root, "pr", "create", "--draft", "--base", base, "--head", branch,
+                  "--title", f"{name} ({mob_id}): update", "--body", body):
+        print("Open the draft pull request yourself: " + compare_url(remote_url(root, remote), base, branch)
+              + "  (choose 'Create draft pull request')")
+    return branch
+
+
 def compare_url(url: str, base: str, branch: str) -> str:
     """The GitHub page that opens a pull request, from an https or ssh remote URL."""
     m = re.match(r"^(?:https://github\.com/|git@github\.com:|ssh://git@github\.com/)([^/]+/[^/]+?)(?:\.git)?/?$", url)
@@ -229,11 +325,12 @@ def ship_refusals(root: Path, mob_id: str) -> list:
 
 
 def ship(root: Path, mob_id: str, remote: str = REMOTE) -> None:
-    """Commit the mob, push it and mark the pull request ready, once ship_refusals() is empty."""
-    branch = f"mob/{mob_id}"
-    here = git(root, "rev-parse", "--abbrev-ref", "HEAD").stdout.strip()
-    if here != branch:
-        raise WorkflowError(f"you are on '{here}'; switch to {branch} first: git switch {branch}")
+    """Commit the mob, push it and mark the pull request ready, once ship_refusals() is empty. On the claim's
+    branch mob/<id>, or on an update's update/<id>-<n>."""
+    branch = git(root, "rev-parse", "--abbrev-ref", "HEAD").stdout.strip()
+    if mob_of_branch(branch) != mob_id:
+        raise WorkflowError(f"you are on '{branch}'; switch to mob/{mob_id} (or the open update/{mob_id}-<n>) first: "
+                            f"git switch mob/{mob_id}")
     refusals = ship_refusals(root, mob_id)
     if refusals:
         raise WorkflowError("not shipped:\n  " + "\n  ".join(refusals))
@@ -244,10 +341,122 @@ def ship(root: Path, mob_id: str, remote: str = REMOTE) -> None:
     paths += sorted(p.relative_to(root).as_posix() for p in (root / "feedback").glob(f"{mob_id}-*.md"))
     git(root, "add", "--", *paths)
     if git(root, "diff", "--cached", "--quiet", check_ok=False).returncode != 0:
-        git(root, "commit", "-m", f"Ship {mob_id}")
+        git(root, "commit", "-m", f"Ship {mob_id}" if branch.startswith("mob/") else f"Ship the update of {mob_id}")
     git(root, "push", remote, f"{branch}:refs/heads/{branch}")
     if not run_gh(root, "pr", "ready", branch):
         print(f"Pushed {branch}. Mark its pull request 'Ready for review' on GitHub.")
+
+
+def where_in_work(root: Path, mob_id: str, remote: str = REMOTE, base: str = BASE) -> tuple:
+    """(the branch the mob is in work on, or None; a sentence saying where it is), as of the last fetch: an
+    open update, else its claim's branch while unmerged, else nowhere (merged, or neither claimed nor merged)."""
+    still_open = [b for b in update_branches(root, remote, mob_id) if unmerged(root, remote, base, b)]
+    if still_open:
+        return still_open[-1], f"an update is open on {still_open[-1]}"
+    claim_branch = f"mob/{mob_id}"
+    has_claim = mob_id in claimed(root, remote)
+    if merged_mob(root, remote, base, mob_id):
+        if has_claim and unmerged(root, remote, base, claim_branch):
+            return claim_branch, f"merged into {base}, with later commits on {claim_branch} not merged yet"
+        return None, f"merged into {base}; nothing is in work (an update starts with: python tools/assets.py " \
+                     f"update {mob_id} --reason \"...\")"
+    if has_claim:
+        return claim_branch, f"claimed, in work on {claim_branch}"
+    if mob_id in ideas(root):
+        return None, "a free idea in backlog/, not claimed yet"
+    raise WorkflowError(f"there is no mob or idea '{mob_id}' (on {remote}/{base} or a branch of {remote})")
+
+
+def next_step(root: Path, mob_id: str, pr: dict | None = None) -> str:
+    """What to do next on the mob's branch, from its card and review/notes.json (and its pull request)."""
+    folder = root / "mobs" / mob_id
+    stage = review.card_stage(folder)
+    data = review.load_notes(folder)
+    done = review.progress(data["events"])
+    notes = review.open_notes(data)
+    skill = SKILLS.get(stage, "mob-concept")
+    if done["detour"]:
+        stage_back = done["detour"]["stage"]
+        return (f"stage '{stage_back}' is reopened (a detour): change it with the {SKILLS[stage_back]} skill, rebuild, "
+                f"answer the notes, hand it over and wait for the reviewer's confirm (docs/workflow.md#back-to-an-earlier-stage)")
+    if notes:
+        return (f"answer the open notes {', '.join('#' + str(n['number']) for n in notes)} with the skill of each "
+                f"note's stage, then wait: python tools/assets.py notes {mob_id} --wait")
+    ships = [e for e in data["events"] if e["kind"] == "ship"]
+    if done["shipped"] and ships and not ships[-1].get("committed"):
+        return ("the reviewer pressed Ship and it is not shipped yet: preview, check and ship "
+                "(docs/workflow.md#4-ship)")
+    if done["shipped"]:
+        if pr and (pr.get("reviewDecision") == "CHANGES_REQUESTED" or pr.get("comments") or pr.get("reviews")):
+            return ("shipped; read the owner's review and comments on the pull request and make what they ask "
+                    "for on this branch (docs/workflow.md#the-owners-change-requests)")
+        return "shipped: the owner reviews and merges the pull request; nothing to do until they ask for changes"
+    kinds = [e["kind"] for e in data["events"]]
+    if review.UPDATE in kinds and "ship" not in kinds[len(kinds) - kinds[::-1].index(review.UPDATE):]:
+        return ("an update: change what it is for, rebuild, hand it over on the page and wait for notes and Ship "
+                "(the mob-update skill)")
+    if stage in done["approved"] and stage != review.STAGES[-1]:
+        following = review.STAGES[review.STAGES.index(stage) + 1]
+        return (f"stage '{stage}' is approved: commit and push it, then set the card's stage to '{following}' and "
+                f"go on with the {SKILLS[following]} skill (docs/workflow.md#3-show-it-ask-change-answer)")
+    if stage == review.STAGES[-1] and stage in done["approved"]:
+        return "the animated stage is approved: build the variants (docs/workflow.md#the-variants-step), then wait"
+    return (f"stage '{stage}' is in work: go on with the {skill} skill, hand it over on the page and wait "
+            f"(docs/workflow.md#3-show-it-ask-change-answer)")
+
+
+def status(root: Path, mob_id: str, remote: str = REMOTE, base: str = BASE) -> list:
+    """Where the mob is and what to do next, as lines: its branch, card stage, approvals, notes and pull request.
+    Reads only; it fetches the remote."""
+    fetch(root, remote)
+    branch, where = where_in_work(root, mob_id, remote, base)
+    here = git(root, "rev-parse", "--abbrev-ref", "HEAD").stdout.strip()
+    lines = [f"{mob_id}: {where}", f"you are on: {here}"]
+    if branch is None:
+        return lines
+    if here != branch:
+        lines.append(f"next: git switch {branch}, git pull, git merge {remote}/{base}, then run status again "
+                     "(docs/workflow.md#0-pull-first)")
+        return lines
+    behind = git(root, "rev-list", "--count", f"HEAD..{remote}/{branch}").stdout.strip()
+    folder = root / "mobs" / mob_id
+    data = review.load_notes(folder)
+    done = review.progress(data["events"])
+    variants = review.variant_names(folder)
+    lines.append(f"card: stage = \"{review.card_stage(folder)}\"; approved on the page: "
+                 f"{', '.join(done['approved']) or 'nothing'}; {'shipped' if done['shipped'] else 'not shipped'}"
+                 + (f"; variants: {', '.join(variants)}" if variants else ""))
+    if done["detour"]:
+        lines.append(f"reopened: stage '{done['detour']['stage']}'")
+    notes = review.open_notes(data)
+    lines.append("open notes: " + (", ".join(f"#{n['number']} ({n.get('stage', '?')})" for n in notes) or "none"))
+    for event in data["events"][-3:]:
+        lines.append("event: " + review.event_text(event))
+    try:
+        port = json.loads(review.server_path(folder).read_text(encoding="utf-8"))["port"]
+        lines.append(f"review page: http://127.0.0.1:{port}/ (if it does not open: python tools/assets.py review {mob_id})")
+    except (OSError, ValueError, KeyError, TypeError):
+        lines.append(f"review page: not running; start it: python tools/assets.py review {mob_id}")
+    pr = gh_json(root, "pr", "view", branch, "--json",
+                 "number,url,state,isDraft,reviewDecision,reviews,comments")
+    if pr:
+        state = "draft" if pr.get("isDraft") else pr.get("state", "?").lower()
+        lines.append(f"pull request: #{pr.get('number')} {pr.get('url')} ({state}"
+                     + (f", {pr['reviewDecision'].lower().replace('_', ' ')}" if pr.get("reviewDecision") else "") + ")")
+        said = [(r.get("submittedAt") or "", r.get("author", {}).get("login", "?"), r.get("state", "").lower(),
+                 r.get("body") or "") for r in pr.get("reviews") or []]
+        said += [(c.get("createdAt") or "", c.get("author", {}).get("login", "?"), "comment", c.get("body") or "")
+                 for c in pr.get("comments") or []]
+        for at, who, kind, body in sorted(said)[-5:]:
+            text = " ".join(body.split())
+            lines.append(f"  {at} {who} ({kind}): {text[:300]}{'...' if len(text) > 300 else ''}")
+    else:
+        lines.append("pull request: not found with gh (look on GitHub)")
+    if behind not in ("", "0"):
+        lines.append(f"next: git pull ({behind} commits on {remote}/{branch} are not here yet), then status again")
+    else:
+        lines.append("next: " + next_step(root, mob_id, pr))
+    return lines
 
 
 def add_parsers(sub) -> None:
@@ -259,6 +468,19 @@ def add_parsers(sub) -> None:
     p.add_argument("--remote", default=REMOTE)
     p.add_argument("--base", default=BASE, help=f"the branch the pull request goes into (default {BASE})")
     p.set_defaults(run=cmd_claim)
+    p = sub.add_parser("update", help="start an update of a merged mob: push branch update/<id>-<n>, the mob as "
+                                      "just before Ship, a draft pull request")
+    p.add_argument("mob")
+    p.add_argument("--reason", required=True, help="what the update is for, in English")
+    p.add_argument("--remote", default=REMOTE)
+    p.add_argument("--base", default=BASE, help=f"the branch the pull request goes into (default {BASE})")
+    p.set_defaults(run=cmd_update)
+    p = sub.add_parser("status", help="where a mob is and what to do next: branch, stage, approvals, notes, pull "
+                                      "request (fetches the remote, changes nothing)")
+    p.add_argument("mob")
+    p.add_argument("--remote", default=REMOTE)
+    p.add_argument("--base", default=BASE)
+    p.set_defaults(run=cmd_status)
     p = sub.add_parser("ship", help="after Ship on the review page: check, commit, push, mark the pull request ready")
     p.add_argument("mob")
     p.add_argument("--remote", default=REMOTE)
@@ -293,6 +515,24 @@ def cmd_claim(args) -> int:
     print(f"claimed {args.mob}: pushed {branch}; the card is mobs/{args.mob}/mob.toml (stage = \"concept\")")
     print("Reminder: a new mob is made in a new agent session; if this session worked on anything else, "
           "start a new one now (docs/workflow.md).")
+    return 0
+
+
+def cmd_update(args) -> int:
+    try:
+        branch = update(args.root, args.mob, args.reason, args.remote, args.base)
+    except WorkflowError as e:
+        sys.exit(str(e))
+    print(f"update of {args.mob} started: pushed {branch}; the mob is as just before Ship, its approvals stand")
+    print("Reminder: an update is made in a new agent session, like a new mob (docs/workflow.md).")
+    return 0
+
+
+def cmd_status(args) -> int:
+    try:
+        print("\n".join(status(args.root, args.mob, args.remote, args.base)))
+    except WorkflowError as e:
+        sys.exit(str(e))
     return 0
 
 

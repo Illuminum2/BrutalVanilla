@@ -93,7 +93,7 @@ const TEXT = {
     tab_variants: "Variants", main_model: "main", inset_swap: "Swap", inset_hide: "Hide", inset_show: "Show {0}",
     variant_tag: "variant {0}", variants_building: "Animation approved. Waiting for the agent to make the variants…",
     q_title: "The agent asks you", q_hint: "Answer here. Minimise to look at the model; the questions wait for you.",
-    q_minimise: "Minimise", q_send: "Send answers", q_keys: "Ctrl+Enter or ⌘+Enter sends · Esc minimises",
+    q_minimise: "Minimise", q_send: "Send answers", q_keys: "Shift+Enter sends · Esc minimises",
     q_one: "Choose one", q_many: "Choose any", q_free: "Write your answer", q_other: "Other",
     q_other_ph: "Your own answer", q_text_ph: "Your answer", q_recommended: "Recommended",
     q_pill: "{0} question(s) from the agent: answer", q_sent: "Answers sent.", q_note: "Questions",
@@ -102,7 +102,8 @@ const TEXT = {
     attach_type: "{0}: only PNG, JPEG, GIF and WebP images can be attached.",
     attach_size: "{0} has {1} MB; at most {2} MB per image.", attach_count: "At most {0} images per note.",
     attach_failed: "The image {0} was not uploaded: {1}", attached: "attached image {0}",
-    send_hint: "Ctrl+Enter sends", send_hint_mac: "⌘+Enter sends",
+    send_hint: "Shift+Enter sends · Shift+click adds a point",
+    n_points: "{0} points", points_one_view: "Several points go in one view: turn back to the note's view to add more, or click once to start a new note",
     withdrawn: "The agent took back your approval of the {0} stage: {1}",
     withdrawn_ship: "The agent took back your Ship: {0}",
   },
@@ -177,7 +178,7 @@ const TEXT = {
     tab_variants: "Varianten", main_model: "Haupt", inset_swap: "Tauschen", inset_hide: "Ausblenden", inset_show: "{0} zeigen",
     variant_tag: "Variante {0}", variants_building: "Animation freigegeben. Warte, bis der Agent die Varianten baut…",
     q_title: "Der Agent fragt dich", q_hint: "Antworte hier. Minimieren, um das Modell anzusehen; die Fragen warten auf dich.",
-    q_minimise: "Minimieren", q_send: "Antworten senden", q_keys: "Strg+Enter oder ⌘+Enter sendet · Esc minimiert",
+    q_minimise: "Minimieren", q_send: "Antworten senden", q_keys: "Umschalt+Enter sendet · Esc minimiert",
     q_one: "Eins wählen", q_many: "Beliebig viele wählen", q_free: "Deine Antwort schreiben", q_other: "Anderes",
     q_other_ph: "Eigene Antwort", q_text_ph: "Deine Antwort", q_recommended: "Empfohlen",
     q_pill: "{0} Frage(n) vom Agenten: antworten", q_sent: "Antworten gesendet.", q_note: "Fragen",
@@ -186,7 +187,8 @@ const TEXT = {
     attach_type: "{0}: nur PNG-, JPEG-, GIF- und WebP-Bilder können angehängt werden.",
     attach_size: "{0} hat {1} MB; höchstens {2} MB pro Bild.", attach_count: "Höchstens {0} Bilder pro Notiz.",
     attach_failed: "Das Bild {0} wurde nicht hochgeladen: {1}", attached: "angehängtes Bild {0}",
-    send_hint: "Strg+Enter sendet", send_hint_mac: "⌘+Enter sendet",
+    send_hint: "Umschalt+Enter sendet · Umschalt+Klick fügt einen Punkt hinzu",
+    n_points: "{0} Punkte", points_one_view: "Mehrere Punkte gehören in eine Ansicht: zurück zur Ansicht der Notiz drehen, oder einmal klicken für eine neue Notiz",
     withdrawn: "Der Agent hat deine Freigabe der Stufe {0} zurückgenommen: {1}",
     withdrawn_ship: "Der Agent hat dein Abschließen zurückgenommen: {0}",
   },
@@ -369,6 +371,7 @@ function hideMarker() {
   const m = $("marker");
   m.hidden = true;
   document.body.append(m);
+  for (const extra of document.querySelectorAll(".marker.extra")) extra.remove();
 }
 
 // Image pixel under a click, for an <img> drawn at any size.
@@ -810,24 +813,33 @@ function drawOverlays(slot) {
   const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
   for (const note of state.notes && !choice ? state.notes.notes : []) {
     if (note.status === "accepted" || !note.point || note.model !== slot.model() || !poseMatches(note.camera)) continue;
-    const [x, y] = Viewer.project(fr, note.point.position);
-    const pin = el("button", { type: "button", class: `pin ${note.status}`, title: `#${note.number} ${note.original || note.text}` },
-      el("span", { textContent: String(note.number) }));
-    if (dot(SIDE_DIRECTIONS[note.point.face] || [0, 0, 0], fr.basis.toward) < -0.1) pin.classList.add("behind");
-    Object.assign(pin.style, { left: x + "px", top: y + "px" });
-    pin.addEventListener("pointerdown", (e) => e.stopPropagation());
-    pin.addEventListener("click", (e) => { e.stopPropagation(); restore(note); flashNote(note.number); });
-    slot.pins.append(pin);
+    for (const point of notePoints(note)) {
+      const [x, y] = Viewer.project(fr, point.position);
+      const pin = el("button", { type: "button", class: `pin ${note.status}`, title: `#${note.number} ${note.original || note.text}` },
+        el("span", { textContent: String(note.number) }));
+      if (dot(SIDE_DIRECTIONS[point.face] || [0, 0, 0], fr.basis.toward) < -0.1) pin.classList.add("behind");
+      Object.assign(pin.style, { left: x + "px", top: y + "px" });
+      pin.addEventListener("pointerdown", (e) => e.stopPropagation());
+      pin.addEventListener("click", (e) => { e.stopPropagation(); restore(note); flashNote(note.number); });
+      slot.pins.append(pin);
+    }
   }
   // the point of the open note box, else the point of the note last clicked; it follows the camera
   const p = state.pending;
-  const marked = p && p.kind === "model" ? (p.point ? { model: p.model, camera: p.camera, point: p.point } : null)
+  const marked = p && p.kind === "model"
+    ? (p.point ? { model: p.model, camera: p.camera, point: p.point, points: (p.points || []).filter((q) => q.point).map((q) => q.point) } : null)
     : state.markNote;
   slot.rings.toggleAttribute("hidden", !state.rotation || choice);       // an SVG element has no hidden property
   if (state.rotation && !choice) drawRings(slot.rings, fr, ringCentre(slot, marked));
+  for (const extra of slot.stage.querySelectorAll(".marker.extra")) extra.remove();
   if (marked && marked.model === slot.model() && poseMatches(marked.camera)) {
-    const [x, y] = Viewer.project(fr, marked.point.position);
+    const [first, ...others] = notePoints(marked);
+    const [x, y] = Viewer.project(fr, first.position);
     placeMarkerAt(slot.stage, x, y);
+    for (const point of others) {
+      const [ox, oy] = Viewer.project(fr, point.position);
+      slot.stage.append(el("div", { class: "marker extra", style: `left: ${ox}px; top: ${oy}px` }));
+    }
   } else if (marked && slot.n === 1 && $("marker").parentElement === slot.stage) {
     hideMarker();
   }
@@ -1014,7 +1026,26 @@ function describe(note) {
   if (note.questions) return t("q_note");
   const p = note.point;
   if (!p) return t("where_general");
-  return t("where_point", p.part || "(no group)", p.cube, p.face, p.texel.join(", "));
+  const where = t("where_point", p.part || "(no group)", p.cube, p.face, p.texel.join(", "));
+  const n = notePoints(note).length;
+  return n > 1 ? `${where} · ${t("n_points", n)}` : where;
+}
+
+// The points of the model a note is on: several when the reviewer shift-clicked, else its one point.
+function notePoints(note) {
+  return note.points && note.points.length ? note.points : note.point ? [note.point] : [];
+}
+
+// Whether two cameras show the model the same way, whatever the size of the viewer.
+function samePose(a, b) {
+  return Object.keys({ ...a, ...b }).every((k) => k === "width" || k === "height" || a[k] === b[k]);
+}
+
+// The note box's line saying what the note is on, with a counter when it is on several points.
+function showWhere(text, count) {
+  const where = $("notewhere");
+  where.replaceChildren(text);
+  if (count > 1) where.append(" ", el("span", { class: "count", textContent: t("n_points", count) }));
 }
 
 // The note box stays open, with its text, through turning, zooming, other views and tabs, playing and
@@ -1053,7 +1084,8 @@ function hideNoteBox() {
 }
 
 // A click on the model at (x, y) CSS pixels of its viewer: the server's renderer looks up the point
-// for the same camera at the same size.
+// for the same camera at the same size. A shift-click adds a point to the open note on the model, in the
+// same view; a plain click starts again with one point.
 async function openModelNote(slot, x, y, e) {
   if (instructing()) return;
   const playing = state.playing;                  // as it was when clicked; the click stops it
@@ -1061,19 +1093,45 @@ async function openModelNote(slot, x, y, e) {
   const model = slot.model();
   const { scale, camera } = shotOf(slot);
   const pixel = [Math.floor(x * scale), Math.floor(y * scale)];
-  openNoteBox({ kind: "model", model, pixel, camera, playing }, t("looking_up"), e);
-  placeMarkerAt(slot.stage, x, y);
+  const open = !$("notebox").hidden && state.pending;
+  const adding = e && e.shiftKey && open && state.pending.kind === "model" && state.pending.model === model
+    && (state.pending.points || []).length > 0;
+  if (adding && !samePose(state.pending.camera, camera)) {
+    showWhere(t("points_one_view"), 0);
+    return;
+  }
+  if (adding && (state.pending.camera.width !== camera.width || state.pending.camera.height !== camera.height)) {
+    // the same view at another size (the window changed): the earlier points' pixels at this size
+    for (const q of state.pending.points) {
+      if (!q.point) continue;
+      const [px, py] = Viewer.project(slot.fr, q.point.position);
+      q.pixel = [Math.floor(px * scale), Math.floor(py * scale)];
+    }
+    state.pending.camera = camera;
+  }
+  if (adding && state.pending.points.some((q) => q.pixel[0] === pixel[0] && q.pixel[1] === pixel[1])) return;
+  if (!adding) {
+    openNoteBox({ kind: "model", model, pixel, camera, playing, points: [] }, t("looking_up"), e);
+    placeMarkerAt(slot.stage, x, y);
+  }
   const pending = state.pending;
+  const entry = { pixel, point: null };
+  pending.points.push(entry);
+  $("notetext").focus();
   try {
     const point = await api("GET", "/api/pick?" + query({ ...camera, x: pixel[0], y: pixel[1] }, model));
     if (state.pending !== pending) return;
-    if (!point) pending.pixel = null;
-    pending.point = point;
-    $("notewhere").textContent = point ? `${model} › ${describe({ point })}` : t("nothing_here");
-    if (!point) hideMarker();
+    entry.point = point;
+    if (!point) pending.points.splice(pending.points.indexOf(entry), 1);
+    const found = pending.points.filter((q) => q.point);
+    pending.pixel = found.length ? found[0].pixel : null;
+    pending.point = found.length ? found[0].point : null;
+    showWhere(found.length ? `${model} › ${describe({ point: pending.point })}` : t("nothing_here"), found.length);
+    if (!found.length) hideMarker();
     requestDraw();
   } catch (err) {
-    $("notewhere").textContent = t("lookup_failed", err.message);
+    pending.points.splice(pending.points.indexOf(entry), 1);
+    showWhere(t("lookup_failed", err.message), 0);
   }
 }
 
@@ -1126,6 +1184,8 @@ $("notebox").addEventListener("submit", async (e) => {
   // a note on the model belongs to the stage of the tab it was written on; one on the concept to the concept
   const body = { text, stage: p.kind !== "model" ? "concept" : state.tab === "variants" ? LAST_STAGE : state.tab };
   if (p.kind === "model") Object.assign(body, { model: p.model, camera: p.camera, pixel: p.pixel });
+  const picked = p.kind === "model" ? (p.points || []).filter((q) => q.point) : [];
+  if (picked.length > 1) body.pixels = picked.map((q) => q.pixel);
   if (p.kind === "ref") body.target = { kind: "ref", file: p.file, pixel: p.pixel };
   if (p.kind === "heading") body.target = { kind: "heading", file: p.file, heading: p.heading };
   if (p.kind === "card") body.target = { kind: "card", table: p.table };
@@ -1269,11 +1329,9 @@ function attachedImages(note, names = note.attachments) {
 
 const noteImages = attachImages($("notetext"), $("notebox"));
 
-// Ctrl+Enter (Cmd+Enter on macOS) sends the note; Enter alone starts a new line.
-const MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
-$("sendhint").dataset.i18n = MAC ? "send_hint_mac" : "send_hint";
+// Shift+Enter sends the note; Enter alone starts a new line.
 $("notetext").addEventListener("keydown", (e) => {
-  if (e.key !== "Enter" || !(MAC ? e.metaKey : e.ctrlKey) || e.isComposing) return;
+  if (e.key !== "Enter" || !e.shiftKey || e.isComposing) return;
   e.preventDefault();
   $("notebox").requestSubmit();
 });
@@ -2070,11 +2128,11 @@ function questionsSummary(asked) {
 $("qform").addEventListener("input", checkAnswers);
 $("qform").addEventListener("change", checkAnswers);
 $("qform").addEventListener("submit", (e) => { e.preventDefault(); sendAnswers(); });
-// Ctrl+Enter (Cmd+Enter on macOS) sends from anywhere in the card, once every question has an answer. A plain
-// Enter is a new line in a text box and does nothing on an option (no implicit submit).
+// Shift+Enter sends from anywhere in the card, once every question has an answer. A plain Enter is a new line
+// in a text box and does nothing on an option (no implicit submit).
 $("qform").addEventListener("keydown", (e) => {
   if (e.key !== "Enter" || e.isComposing) return;
-  if (e.ctrlKey || e.metaKey) {
+  if (e.shiftKey) {
     e.preventDefault();
     sendAnswers();
   } else if (e.target.matches("input")) {

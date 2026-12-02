@@ -249,6 +249,31 @@ class Server(unittest.TestCase):
         out = run(["--root", str(self.bear.root), "check", "bear"])
         self.assertNotIn("review", out)
 
+    def test_a_note_on_several_points(self):
+        """Shift-clicks: the pixels of one view; one with nothing of the model is left out, as is a repeat."""
+        reply = self.post("/api/notes", {"text": "These two", "camera": {"yaw": 0, "pitch": 0},
+                                         "pixels": [[320, 260], [1, 1], [350, 300], [320, 260]]})
+        note = json.loads(reply.body)
+        self.assertEqual([p["pixel"] for p in note["points"]], [[320, 260], [350, 300]])
+        self.assertEqual(note["point"], note["points"][0])
+        self.assertEqual(note["points"][1]["cube"], "front_leg_left")
+        text = "\n".join(review.note_text(note, "bear"))
+        self.assertIn("at: 2 points, all meant together: 1. part ", text)
+        self.assertIn("2. part body/front_leg_left, cube front_leg_left", text)
+        self.assertIn("clicked pixels (320, 260), (350, 300)", text)
+        with self.assertRaisesRegex(review.Unverified, "did not change around any of the clicked points"):
+            review.resolve(self.bear.folder, 1, "done")
+        self.bear.edit_model(shorten_snout)
+        evidence = review.resolve(self.bear.folder, 1, "snout 4 -> 3 texels")["reply"]["evidence"]
+        self.assertEqual([r["region"] for r in evidence["regions"]], [[288, 228, 352, 292], [318, 268, 382, 332]])
+        self.assertGreater(evidence["regions"][0]["region_changed"], 0)
+        self.assertIn("around the clicked points: 1. ", review.evidence_text(evidence))
+        one = json.loads(self.post("/api/notes", {"text": "One", "camera": {"yaw": 0, "pitch": 0},
+                                                  "pixels": [[320, 260], [1, 1]]}).body)
+        self.assertNotIn("points", one)                         # a single point is kept as before
+        self.assertEqual(self.post("/api/notes", {"text": "x", "camera": {"yaw": 0, "pitch": 0},
+                                                  "pixels": [[1, 1]] * 21}).status, 400)
+
     def test_evidence_before_after_reopen_accept(self):
         self.post("/api/notes", {"text": "Snout shorter", "camera": {"yaw": 0, "pitch": 0}, "pixel": [320, 260]})
         before = self.bear.folder / "review" / "shots" / "note_1_before.png"

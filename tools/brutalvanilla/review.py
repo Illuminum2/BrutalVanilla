@@ -79,10 +79,12 @@ SOURCE_SUFFIXES = (".py", ".toml", ".md")     # the mob's hand-written sources: 
 ANSWERS = {"A": 0, "B": 1, "none": None}      # the answers to a choice: which option, or neither
 EVENTS = ("stage_ok", "ship", "reopen", "confirm")
 WITHDRAW = "withdraw"         # the agent took back the reviewer's latest approval or Ship (withdraw_approval)
+UPDATE = "update"             # `update` began a change of a merged mob: as before Ship, the approvals stand
 CONCEPT_FILES = ("behaviour.md", "idea.md")
 CARD_TABLES = ("animations", "variants")      # card tables the concept page shows, each takes a note
 SUMMARY = "Summary"                           # the heading of behaviour.md whose bullets the page shows
 REGION = 64                   # side in pixels of the square around a clicked point that must change
+MAX_POINTS = 20               # points one note may be on (shift-clicks in one view)
 HEARTBEAT = 3                 # seconds: review/waiting touched this recently means the agent is waiting
 RERUN = 15                    # seconds: a wait that ran out still counts as listening while it is run again
 MIN_LISTEN = 60               # seconds: a shorter wait is a check, not listening, and leaves no RERUN
@@ -260,7 +262,8 @@ def progress(events: list) -> dict:
 
     A reopen is a detour, not a reset: the stage goes back into work while the approvals and Ship stand. The
     detour remembers where the mob was (the card's stage, shipped or not) and ends with the reviewer's one
-    confirm, which returns there. While it is open, Ship is suspended (`ship` refuses)."""
+    confirm, which returns there. While it is open, Ship is suspended (`ship` refuses). An update (of a merged
+    mob, by `update`) takes the mob back to just before Ship: the approvals stand, Ship is to be pressed again."""
     approved, shipped, detour = [], False, None
     for event in events:
         if event["kind"] == "stage_ok" and event["stage"] not in approved:
@@ -277,6 +280,8 @@ def progress(events: list) -> dict:
                 detour["notes"].append(event["note"])
         elif event["kind"] == "confirm":
             detour = None
+        elif event["kind"] == UPDATE:
+            shipped, detour = False, None
         elif event["kind"] == WITHDRAW:
             if event.get("of") == "ship":
                 shipped = False
@@ -320,6 +325,25 @@ def withdraw_approval(folder: Path, reason: str) -> dict:
     data["events"].append(event)
     save_notes(folder, data)
     return event
+
+
+def start_update(folder: Path, reason: str) -> dict:
+    """Take a merged mob back to just before Ship (`update`): the approvals stand and the reviewer presses Ship
+    again when the update is done."""
+    reason = reason.strip()
+    if not reason:
+        raise ValueError("say what the update is for (in English): the review page and the pull request show it")
+    data = load_notes(folder)
+    event = {"kind": UPDATE, "stage": card_stage(folder), "at": now(), "text": reason}
+    data["events"].append(event)
+    save_notes(folder, data)
+    return event
+
+
+def mark_events_seen(folder: Path) -> None:
+    """The events so far are history (an update starts): the next `notes --wait` does not hand them over."""
+    handled = load_handling(folder) or {}
+    _write_json(handling_path(folder), {**handled, "events_seen": len(load_notes(folder)["events"])})
 
 
 def mark_shipped(folder: Path) -> None:
@@ -881,35 +905,49 @@ def change_text(folder: Path, data: dict, reply: dict, number: int) -> str:
 
 # --- evidence ----------------------------------------------------------------------------------
 
+def note_points(note: dict) -> list:
+    """The points of the model a note is on: several when the reviewer shift-clicked, else its one point."""
+    return note.get("points") or ([note["point"]] if note.get("point") else [])
+
+
 def render_note(note: dict, mob_id: str, model) -> Image.Image:
-    """The reviewer's view of a note, the clicked point marked."""
+    """The reviewer's view of a note, every clicked point marked."""
     shot = camera.Shot.from_dict(note["camera"])
     image = Image.fromarray(shot.render(model, mob_id).rgb)
-    if note.get("point"):
-        image = render.mark_point(image, *note["point"]["pixel"])
+    for point in note_points(note):
+        image = render.mark_point(image, *point["pixel"])
     return image
 
 
-def compare(before: Image.Image, after: Image.Image, pixel) -> dict:
-    """Pixels that differ in the whole view and in the REGION square centred on the pixel.
+def compare(before: Image.Image, after: Image.Image, pixels) -> dict:
+    """Pixels that differ in the whole view and in the REGION square centred on each clicked pixel. The
+    region fields are those of the first pixel; with several, 'regions' has one entry per pixel.
 
-    Both images carry the same mark, so its pixels never count as changed.
+    Both images carry the same marks, so their pixels never count as changed.
     """
     a, b = np.asarray(before.convert("RGB")), np.asarray(after.convert("RGB"))
     h, w = b.shape[:2]
     changed = np.ones((h, w), bool) if a.shape != b.shape else (a != b).any(axis=2)
-    x, y = pixel
-    x0, y0 = max(0, x - REGION // 2), max(0, y - REGION // 2)
-    x1, y1 = min(w, x + REGION // 2), min(h, y + REGION // 2)
-    return {"view_changed": int(changed.sum()), "view_pixels": w * h, "region": [x0, y0, x1, y1],
-            "region_changed": int(changed[y0:y1, x0:x1].sum()), "region_pixels": (x1 - x0) * (y1 - y0)}
+    regions = []
+    for x, y in pixels:
+        x0, y0 = max(0, x - REGION // 2), max(0, y - REGION // 2)
+        x1, y1 = min(w, x + REGION // 2), min(h, y + REGION // 2)
+        regions.append({"region": [x0, y0, x1, y1], "region_changed": int(changed[y0:y1, x0:x1].sum()),
+                        "region_pixels": (x1 - x0) * (y1 - y0)})
+    evidence = {"view_changed": int(changed.sum()), "view_pixels": w * h, **regions[0]}
+    if len(regions) > 1:
+        evidence["regions"] = regions
+    return evidence
 
 
 def evidence_text(evidence: dict) -> str:
-    x0, y0, x1, y1 = evidence["region"]
-    return (f"{evidence['region_changed']}/{evidence['region_pixels']} px changed in the {x1 - x0}x{y1 - y0} "
-            f"region ({x0}, {y0})-({x1}, {y1}) around the clicked point, "
-            f"{evidence['view_changed']}/{evidence['view_pixels']} px in the whole view")
+    def region(r):
+        x0, y0, x1, y1 = r["region"]
+        return f"{r['region_changed']}/{r['region_pixels']} px changed in the {x1 - x0}x{y1 - y0} region ({x0}, {y0})-({x1}, {y1})"
+    regions = evidence.get("regions")
+    around = (f"{region(evidence)} around the clicked point" if not regions else
+              "around the clicked points: " + "; ".join(f"{i}. {region(r)}" for i, r in enumerate(regions, 1)))
+    return f"{around}, {evidence['view_changed']}/{evidence['view_pixels']} px in the whole view"
 
 
 def verify(folder: Path, note: dict, round_number: int = 1):
@@ -926,9 +964,10 @@ def verify(folder: Path, note: dict, round_number: int = 1):
     except (ValueError, KeyError, bbmodel.ModelError) as e:
         return None, None, f"the view cannot be rendered: {e.args[0] if e.args else e}"
     with Image.open(before) as old:
-        evidence = compare(old, image, note["point"]["pixel"])
-    if evidence["region_changed"] == 0:
-        return evidence, image, "the view did not change around the clicked point: " + evidence_text(evidence)
+        evidence = compare(old, image, [p["pixel"] for p in note_points(note)])
+    if not any(r["region_changed"] for r in evidence.get("regions") or [evidence]):
+        what = "any of the clicked points" if evidence.get("regions") else "the clicked point"
+        return evidence, image, f"the view did not change around {what}: " + evidence_text(evidence)
     return evidence, image, None
 
 
@@ -973,6 +1012,14 @@ def _point_text(note: dict) -> str:
         return f"mob.toml, [{target['table']}]"
     if not point:
         return "general note (no point)"
+    points = note_points(note)
+    if len(points) > 1:
+        return f"{len(points)} points, all meant together: " + "; ".join(
+            f"{i}. {_one_point(p)}" for i, p in enumerate(points, 1))
+    return _one_point(point)
+
+
+def _one_point(point: dict) -> str:
     u, v = point["texel"]
     pivot = f", pivot ({', '.join(f'{c:g}' for c in point['pivot'])})" if point.get("pivot") else ""
     return (f"part {point['part'] or '(no group)'}, cube {point['cube']}, face {point['face']} ({point['side']}), "
@@ -1103,8 +1150,9 @@ def note_text(note: dict, mob_id: str, card_stage: str | None = None, folder: Pa
     if note.get("camera"):
         shot = camera.Shot.from_dict(note["camera"])
         where = f"yaw {shot.yaw:g} pitch {shot.pitch:g} zoom {shot.zoom:g}, {shot.width}x{shot.height}"
-        if note.get("point"):
-            where += f", clicked pixel ({note['point']['pixel'][0]}, {note['point']['pixel'][1]})"
+        clicked = [f"({p['pixel'][0]}, {p['pixel'][1]})" for p in note_points(note)]
+        if clicked:
+            where += f", clicked pixel{'s' if len(clicked) > 1 else ''} {', '.join(clicked)}"
         lines.append(f"    camera: {where}")
         lines.append(f"    re-render: {shot.command(mob_id, note['model'])}")
     for earlier in note.get("earlier") or []:
@@ -1165,6 +1213,9 @@ def event_text(event: dict) -> str:
         return (f"{event['at']}  reopened: stage '{event['stage']}'{note}, a detour from {where}: change that "
                 "stage, rebuild the later ones, answer the notes and wait for the reviewer's confirm; the card's "
                 f"stage and the approvals stay{page}")
+    if event["kind"] == UPDATE:
+        return (f"{event['at']}  update started: {event.get('text', '')}; the mob is as just before Ship, its "
+                "approvals stand; the reviewer writes notes on any tab or reopens a stage, then presses Ship")
     if event["kind"] == WITHDRAW:
         what = "Ship" if event.get("of") == "ship" else f"the approval of stage '{event['stage']}'"
         return f"{event['at']}  you took back {what}: {event.get('text', '')}"
@@ -1598,8 +1649,9 @@ class App:
 
     def add_note(self, query, body) -> Reply:
         """Body: text, stage (the tab it was written on), and either target (a reference image, a heading or a
-        card table) or model, camera (a shot) and pixel [x, y] or null. The server looks up the point and keeps
-        the view as an image. Notes may be in any language; the agent stores an English text (set_english).
+        card table) or model, camera (a shot) and pixel [x, y] or null, or pixels [[x, y], ...] for several
+        points in that view (shift-clicks). The server looks up the points and keeps the view, each point
+        marked, as an image; a pixel with nothing drawn there is left out. Notes may be in any language; the agent stores an English text (set_english).
         A note on the model may carry the reviewer's sketch (sketch.clean), kept as the note's sketch."""
         req = _body(body)
         text = str(req.get("text", "")).strip()
@@ -1609,18 +1661,28 @@ class App:
         if stage not in STAGES:
             raise ValueError(f"stage must be one of {', '.join(STAGES)}")
         attachments = self._attachments(req.get("attachments"))
-        target, name, shot, point, image = None, None, None, None, None
+        target, name, shot, points, image = None, None, None, [], None
         if req.get("target") is not None:
             target = self._target(req["target"])
         elif req.get("model") or self.default_model in model_files(self.folder):
             name = req.get("model") or self.default_model
             shot = camera.Shot.from_dict(req.get("camera") or {})
-            if req.get("pixel") is not None:
-                x, y = (int(v) for v in req["pixel"])
+            pixels = req.get("pixels") if req.get("pixels") is not None else (
+                [req["pixel"]] if req.get("pixel") is not None else [])
+            if not isinstance(pixels, list) or len(pixels) > MAX_POINTS:
+                raise ValueError(f"pixels must be a list of at most {MAX_POINTS} [x, y]")
+            if pixels:
                 canvas = shot.render(self.model(name), self.mob_id)
-                point = canvas.pick(x, y)
-                if point:
-                    image = render.mark_point(Image.fromarray(canvas.rgb), x, y)
+                image = Image.fromarray(canvas.rgb)
+                for pixel in pixels:
+                    x, y = (int(v) for v in pixel)
+                    point = canvas.pick(x, y)
+                    if point and point["pixel"] not in [p["pixel"] for p in points]:
+                        points.append(point)
+                        image = render.mark_point(image, x, y)
+                if not points:
+                    image = None
+        point = points[0] if points else None
         drawn = None
         if req.get("sketch") is not None:
             if not name:
@@ -1633,6 +1695,8 @@ class App:
             data = load_notes(self.folder)
             note = {"number": data["next"], "text": text, "stage": stage, "created": now(), "model": name,
                     "camera": shot.to_dict() if shot else None, "point": point, "status": "open", "reply": None}
+            if len(points) > 1:
+                note["points"] = points
             if target:
                 note["target"] = target
             if attachments:

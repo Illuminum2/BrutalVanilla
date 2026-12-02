@@ -10,7 +10,7 @@ from unittest import mock
 
 from helpers import FEEDBACK, ROOT
 
-from brutalvanilla import check, workflow
+from brutalvanilla import check, review, workflow
 
 IDEA = """# {name}
 
@@ -278,6 +278,132 @@ class Ship(Repos):
         changed = workflow.git(self.remote, "show", "--name-only", "--format=", "mob/red_fox").stdout.split()
         self.assertIn("feedback/red_fox.md", changed)
         self.assertIn("mobs/red_fox/behaviour.md", changed)
+
+
+class Update(Repos):
+    """A mob shipped and merged into main, then updated on a branch update/<id>-<n>."""
+
+    def setUp(self):
+        super().setUp()
+        patcher = mock.patch.object(workflow, "gh_json", lambda root, *args: None)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        workflow.claim(self.a, "red_fox")
+        self.folder = self.a / "mobs" / "red_fox"
+        (self.a / "feedback").mkdir(exist_ok=True)
+        (self.a / "feedback" / "red_fox.md").write_text(FEEDBACK, encoding="utf-8")
+        stages = ("concept", "model", "texture")
+        events = [{"at": "2026-12-01T10:00:00Z", "kind": "stage_ok", "open_notes": [], "stage": s} for s in stages]
+        events.append({"at": "2026-12-01T11:00:00Z", "kind": "ship", "open_notes": [], "stage": "animated"})
+        data = {"events": events, "mob": "red_fox", "next": 1, "notes": []}
+        (self.folder / "review").mkdir(exist_ok=True)
+        (self.folder / "review" / "notes.json").write_text(json.dumps(data), encoding="utf-8")
+        workflow.ship(self.a, "red_fox")
+        self.merge("mob/red_fox")
+
+    def merge(self, branch):
+        """What the owner does on GitHub."""
+        run(self.a, "switch", "main")
+        run(self.a, "pull", "origin", "main")
+        run(self.a, "merge", "--no-ff", "-m", f"Merge {branch}", f"origin/{branch}")
+        run(self.a, "push", "origin", "main")
+
+    def events(self):
+        return json.loads((self.folder / "review" / "notes.json").read_text(encoding="utf-8"))["events"]
+
+    def press_ship(self):
+        path = self.folder / "review" / "notes.json"
+        data = json.loads(path.read_text(encoding="utf-8"))
+        data["events"].append({"at": "2026-12-03T10:00:00Z", "kind": "ship", "open_notes": [], "stage": "animated"})
+        path.write_text(json.dumps(data), encoding="utf-8")
+
+    def test_update_takes_the_mob_back_to_just_before_ship(self):
+        self.assertEqual(workflow.update(self.a, "red_fox", "A longer tail"), "update/red_fox-1")
+        self.assertEqual(self.branch(self.a), "update/red_fox-1")
+        self.assertIn("refs/heads/update/red_fox-1", self.remote_branches())
+        last = self.events()[-1]
+        self.assertEqual((last["kind"], last["text"]), ("update", "A longer tail"))
+        done = review.progress(self.events())
+        self.assertEqual(done["approved"], ["concept", "model", "texture"])          # the approvals stand
+        self.assertFalse(done["shipped"])                                            # Ship is to be pressed again
+        self.assertEqual(review.load_handling(self.folder)["events_seen"], len(self.events()))   # history
+        create = self.gh[-1]
+        self.assertEqual(create[:3], ("pr", "create", "--draft"))
+        self.assertIn("Red fox (red_fox): update", create)
+        log = workflow.git(self.remote, "log", "--format=%s", "update/red_fox-1").stdout.split("\n")
+        self.assertEqual(log[0], "Start an update of red_fox")
+
+    def test_ship_on_the_update_branch(self):
+        workflow.update(self.a, "red_fox", "A longer tail")
+        with self.assertRaisesRegex(workflow.WorkflowError, "has not pressed Ship"):
+            workflow.ship(self.a, "red_fox")
+        self.press_ship()
+        workflow.ship(self.a, "red_fox")
+        log = workflow.git(self.remote, "log", "--format=%s", "update/red_fox-1").stdout.split("\n")
+        self.assertEqual(log[0], "Ship the update of red_fox")
+        self.assertEqual(self.gh[-1], ("pr", "ready", "update/red_fox-1"))
+
+    def test_one_open_update_at_a_time_then_the_next_number(self):
+        workflow.update(self.a, "red_fox", "A longer tail")
+        run(self.b, "switch", "main")
+        run(self.b, "pull", "origin", "main")
+        with self.assertRaisesRegex(workflow.WorkflowError, "open on update/red_fox-1; continue it"):
+            workflow.update(self.b, "red_fox", "Darker fur")
+        self.assertEqual(self.branch(self.b), "main")
+        self.press_ship()
+        workflow.ship(self.a, "red_fox")
+        self.merge("update/red_fox-1")
+        self.assertEqual(workflow.update(self.b, "red_fox", "Darker fur"), "update/red_fox-2")
+
+    def test_refused_before_the_mob_is_merged(self):
+        workflow.claim(self.a, "badger")
+        with self.assertRaisesRegex(workflow.WorkflowError, "'badger' is not merged yet; it is in work on mob/badger"):
+            workflow.update(self.a, "badger", "Anything")
+        with self.assertRaisesRegex(workflow.WorkflowError, "there is no mob 'otter'"):
+            workflow.update(self.a, "otter", "Anything")
+
+    def test_refused_without_a_reason(self):
+        with self.assertRaisesRegex(workflow.WorkflowError, "say what the update is for"):
+            workflow.update(self.a, "red_fox", "  ")
+        self.assertEqual(self.branch(self.a), "main")
+
+
+class Status(Update):
+    def text(self, repo, mob_id="red_fox"):
+        return "\n".join(workflow.status(repo, mob_id))
+
+    def test_merged(self):
+        self.assertIn("red_fox: merged into main; nothing is in work", self.text(self.a))
+
+    def test_an_open_update_elsewhere(self):
+        workflow.update(self.a, "red_fox", "A longer tail")
+        text = self.text(self.b)
+        self.assertIn("an update is open on update/red_fox-1", text)
+        self.assertIn("next: git switch update/red_fox-1", text)
+
+    def test_on_the_update_branch(self):
+        workflow.update(self.a, "red_fox", "A longer tail")
+        text = self.text(self.a)
+        self.assertIn("approved on the page: concept, model, texture; not shipped", text)
+        self.assertIn("update started: A longer tail", text)
+        self.assertIn("next: an update", text)
+
+    def test_a_free_idea_then_a_fresh_claim(self):
+        self.assertIn("badger: a free idea in backlog/", self.text(self.a, "badger"))
+        workflow.claim(self.a, "badger")
+        text = self.text(self.a, "badger")
+        self.assertIn("claimed, in work on mob/badger", text)
+        self.assertIn("next: stage 'concept' is in work: go on with the mob-concept skill", text)
+        with self.assertRaisesRegex(workflow.WorkflowError, "no mob or idea 'otter'"):
+            workflow.status(self.a, "otter")
+
+    def test_open_notes_come_first(self):
+        workflow.update(self.a, "red_fox", "A longer tail")
+        path = self.folder / "review" / "notes.json"
+        data = json.loads(path.read_text(encoding="utf-8"))
+        data["notes"].append({"number": 1, "status": "open", "stage": "model", "text": "Tail"})
+        path.write_text(json.dumps(data), encoding="utf-8")
+        self.assertIn("next: answer the open notes #1", self.text(self.a))
 
 
 if __name__ == "__main__":

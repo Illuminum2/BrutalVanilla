@@ -12,7 +12,9 @@ another mob or on anything else, so the agent has no leftovers from other
 work and its full context budget for this mob. Asked to start a new mob
 in a used session, the agent says so and asks the contributor to start a
 new session. Continuing a mob the contributor already claimed, in a later
-new session, is fine and expected.
+new session, is fine and expected ([continuing a mob](#continuing-a-mob)).
+An update of a merged mob starts in a new session too
+([updating a merged mob](#updating-a-merged-mob)).
 
 The ground rule: trust code, the command line, what you know of the animal
 and arithmetic over judging pictures. Sizes, ratios, angles and foot
@@ -60,8 +62,11 @@ git status --short                     # must be empty, or only the mob you are 
 git fetch origin
 ```
 
-- **A new mob:** `git switch main` and `git pull`, then claim (step 1).
-- **Continuing a claimed mob:** `git switch mob/<id>` and `git pull`, so
+- **A new mob, or an update of a merged one:** `git switch main` and
+  `git pull`, then claim (step 1) or start the update
+  ([updating a merged mob](#updating-a-merged-mob)).
+- **Continuing a claimed mob or an open update:** `git switch` to its
+  branch (`mob/<id>`, or `update/<id>-<n>`; `status <id>` names it) and `git pull`, so
   you have what was pushed from another computer or session. Then take in
   the current tools and guides: `git merge origin/main`. If it says
   "Already up to date", go on. If it merged, read what changed in the
@@ -343,8 +348,9 @@ per cube the share of texels left as they were and the cubes whose size
 changed, and look at those cubes only.
 
 If the mob was shipped and the page stopped, and the contributor asks to
-change it: switch to its branch `mob/<id>`, start the page again and go
-on as above.
+change it: continue it ([continuing a mob](#continuing-a-mob)), start the
+page again and go on as above. Once it is merged, a change is an update
+([updating a merged mob](#updating-a-merged-mob)).
 
 ## 4. Ship
 
@@ -383,6 +389,112 @@ every note is accepted. Then run the three commands above (again, if you
 already shipped: `ship` then only commits and pushes the update). The
 contributor never has to press Ship twice.
 
+Marking the pull request ready starts CI (`.github/workflows/check.yml`):
+the tests, `check` of the changed mobs and fresh previews for the
+reviewer. It does not run while the pull request is a draft, so during
+the stages the local `check` is the only check; after `ship`, every push
+runs it again, and a newer push cancels the older run.
+
 The owner reviews the pull request ([review](review.md)). Changes they
 ask for are made on the same branch, with the same loop; their approval
-is recorded and the pull request merged.
+is recorded, and the owner merges the pull request on GitHub. Nobody
+else merges a new mob's pull request: an agent never merges, approves or
+auto-merges it, even when asked to ([never](../AGENTS.md#never)). After
+`ship` the agent's part is done.
+
+## Continuing a mob
+
+Work on a mob that is not finished is continued in a new session: the
+contributor's own claimed mob on another day or computer, a draft pull
+request someone else left, a shipped one the owner asked changes on, or
+an open update. The skill `mob-continue` is the procedure. It starts with:
+
+```sh
+python tools/assets.py status <id>
+```
+
+`status` fetches and says where the mob is, and changes nothing: the
+branch it is in work on (`mob/<id>`, or `update/<id>-<n>`), the card's
+stage, what the page approved, Ship, a reopened stage, the open notes,
+the last events, the review page's address if it runs, the pull
+request with its latest reviews and comments (with `gh`), and the next
+step. On another branch it says only where to switch. Then pull as in
+[step 0](#0-pull-first) on that branch, run `status` again, start the
+review page and give the contributor its address and the mob's basics,
+and go on at the step `status` names, with the skill of that stage.
+
+In a checkout where the review page never ran (a new clone, another
+computer), the first `notes --wait` hands over every past event once,
+since `review/handling.json` is not committed: they are history. Act on
+the open notes and what `status` says, not on old approvals.
+
+**Someone else's pull request.** A mob claimed by someone else is taken
+over only with their word, or the owner's if they left it: the
+contributor gets it in the mob's issue. Then assign the issue to the
+contributor, add their name to the card's `authors` (keeping the
+earlier names) and push on the same branch, so the pull request stays
+one. The earlier approvals stand; show the contributor the mob on the
+page first, and a stage they disagree with is reopened
+([back to an earlier stage](#back-to-an-earlier-stage)). The reference
+images were never committed: gather them again (`mob-concept`) when the
+stage needs them.
+
+## The owner's change requests
+
+After `ship`, the owner reviews the pull request on GitHub: a review
+with **Request changes**, or comments. `status <id>` lists the latest.
+Act on the owner's and maintainers' requests; anything else said there
+is for the contributor to decide, so tell them on the page. Then:
+
+1. Make each change on the same branch with the skill of its stage,
+   rebuild, and measure it as for a note.
+2. Hand it over on the page (`notes <id> --ask "The owner asked for ...;
+   changed: ..."`, in the contributor's language) and wait. The
+   contributor writes notes if it is not right; answer them as always.
+3. Once every note is accepted, run `preview`, `check` and `ship` as in
+   [step 4](#4-ship): `ship` commits and pushes the change.
+4. Answer each request in the pull request with what changed, in numbers
+   (`gh pr comment`). Resolving the conversations and approving are the
+   owner's.
+
+## Updating a merged mob
+
+A merged mob is changed by an update: its own branch and pull request,
+with the mob opened on the review page as it was just before Ship. It
+starts in a new session, on a current `main`; the skill `mob-update` is
+the procedure.
+
+```sh
+git switch main
+git pull
+python tools/assets.py update <id> --reason "A longer tail, as asked in #57"
+python tools/assets.py review <id>
+```
+
+`update` refuses while the mob is not merged (continue it on
+`mob/<id>`) or while an earlier update of it is open (continue that).
+Otherwise it makes the branch `update/<id>-<n>` from `main` (the first
+update is `-1`, the next `-2`), adds an `update` event to the mob's
+notes with the reason, commits, pushes (the push is the lock, as for a
+claim) and opens a draft pull request titled `<Name> (<id>): update`.
+The event takes the mob back to just before Ship: every approval
+stands, and the page shows all tabs and the **Ship** bar. The mob's
+issue stays closed, and its label stays `status: shipped`.
+
+Then it is the loop of a finished mob. The contributor writes notes on
+any tab (a small change of that stage), or reopens a stage for a bigger
+one (a detour, [back to an earlier stage](#back-to-an-earlier-stage)).
+Change `build.py` or `texture.py` with the stage's skill, rebuild so the
+later stages are regenerated, measure, and answer each note in numbers.
+When the reason says what to change, make that first and hand it over
+with `--ask`. Keep to what the update is for: the rest of the mob was
+approved.
+
+When the contributor presses Ship, run `preview`, `check` and `ship` as
+in [step 4](#4-ship). On the update's branch, `ship` commits "Ship the
+update of <id>", pushes and marks the pull request ready. In the same
+pull request, remove the `[approved]` dates of every changed stage and
+the stages after it ([approval](review.md#approval)), and add to the
+mob's feedback note `feedback/<id>.md` a line under each heading that
+starts with `Update <n>:`. Then it is reviewed like a mob's pull
+request.

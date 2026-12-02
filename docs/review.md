@@ -101,6 +101,12 @@ Notes are how you ask for changes:
   rebuilt; clicking the model again moves the note to that point. It
   closes only with **Save note** or **Cancel**. Click a note to see what
   it was written on again.
+- **Shift+click** adds another point to the open note on the model, in
+  the same view, for a note about several places at once (both ears,
+  every leg); the box counts them (**3 points**), each gets a mark and
+  the saved note a pin per point. To add a point after turning the
+  model, turn back to the note's view first. A plain click starts again
+  with one point.
 - **Attach image** in the note box adds pictures to the note (a sketch, a
   photo, a screenshot of a game); dragging image files onto the box or
   pasting one into the text does too. PNG, JPEG, GIF or WebP, up to
@@ -108,8 +114,7 @@ Notes are how you ask for changes:
   one before you save. The saved note shows them as thumbnails; click
   one to see it large. They are kept in `mobs/<id>/review/attachments/`
   and never committed, since they may be other people's work.
-  **Ctrl+Enter** (**⌘+Enter** on a Mac) saves the note; Enter alone
-  starts a new line.
+  **Shift+Enter** saves the note; Enter alone starts a new line.
 - A note belongs to the stage of the tab it was written on: a note on
   the **Model** tab while the mob is in the texture stage asks for a
   model change. That is the light way back to an earlier stage.
@@ -172,7 +177,10 @@ looks right, one button, **Looks good, back to <stage>** (or **back to
 shipped**), returns the mob to where it was. If the page is no longer
 running (the agent stops it after Ship), ask the agent to continue the
 mob: it starts the page again and you reopen there, or just tell it what
-to change.
+to change. Once the mob is merged, ask for an update: the page opens it
+as it was just before **Ship**, every stage approved, and you write
+notes or reopen a stage, then press **Ship** again
+([updating a merged mob](workflow.md#updating-a-merged-mob)).
 
 ### Two options
 
@@ -194,8 +202,7 @@ one), checkboxes (take any) or a text box. A choice always has
 agent recommends is marked. To look at the model first, **Minimise**
 the card (or press Escape): it becomes a button floating over the page,
 which brings it back with what you already chose; it stays until you
-answer. **Send answers** (or Ctrl+Enter, Cmd+Enter on a Mac, anywhere
-in the card, once every question has an answer; Enter alone starts a new
+answer. **Send answers** (or Shift+Enter, anywhere in the card, once every question has an answer; Enter alone starts a new
 line in a text field) sends them all together. **Attach image** under
 the questions (or dropping or pasting images on the card) sends pictures
 with the answers, as for a note. They reach the
@@ -284,7 +291,9 @@ the model the animation (`animation: walk at 0.17 s of 1.00 s (frame 5
 of 30 at 30 fps, paused)`, or `rest pose`). Notes written before these
 were kept show what they have.
 `--render` writes the open notes' views to `preview/work/note_<n>.png`
-with the clicked point marked. After a change, build the model and
+with the clicked point marked. A note on several points (`at: 3 points,
+all meant together: ...`) lists each and marks them all: the note asks
+for the same change at every one. After a change, build the model and
 answer with numbers: `notes <id> --resolve <n> --reply "snout 4 -> 3
 texels long"`.
 
@@ -292,7 +301,9 @@ For a note on a point, `--resolve` renders the note's view again from the
 current model and compares it with the view the reviewer saw. It records
 how many pixels changed in the whole view and in the 64 x 64 pixel square
 centred on the clicked point, and refuses when nothing in that square
-changed. A note answered without a visible change at its point (a walk
+changed. For a note on several points it records a square per point and
+refuses only when none of them changed; check the others yourself in
+the numbers it prints. A note answered without a visible change at its point (a walk
 speed, a remark about something elsewhere) takes `--force`; the answer is
 then marked as not verified. A change is not proof the note is answered
 well: a change elsewhere that moves the framing changes the square too.
@@ -511,8 +522,11 @@ Only the owner's approval of the pull request counts; an approval or
 Ship on the review page does not. When the owner approves, the stages they
 approved get their date under `[approved]` in `mob.toml` (set by the
 owner, or by the agent on the owner's word in the pull request), for
-example `model = 2026-12-01`, and the pull request is merged. Changes the
-owner asks for are made on the same branch.
+example `model = 2026-12-01`, and the owner merges the pull request on
+GitHub. A new mob's pull request is merged only by the owner, and only
+after reviewing it: neither a contributor nor an agent merges, approves
+or auto-merges it. Changes the owner asks for are made on the same
+branch.
 
 Changing an approved stage later (a new model under an approved texture,
 say) needs a new review of that stage and every stage after it; the old
