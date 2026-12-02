@@ -11,3 +11,13 @@ source = "script"
 palettes = []
 authors = ["Daniel Sonnleitner"]
 tools = "build.py with a coding agent"
+
+[animations]
+walk = "Slow walk with high-lifted feet and a head bob"
+idle = "Stands still: breathing, a slow neck shift, a look along the water"
+strike = "Slow lean, a flash strike down and forward, a head toss to swallow"
+fly = "Slow deep wingbeats, neck folded back, legs trailing"
+
+[planned]
+rest = "Stands on one leg with the neck sunk into the shoulders"
+preen = "Combs its back and wing feathers with the beak"

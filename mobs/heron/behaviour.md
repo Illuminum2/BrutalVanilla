@@ -1,0 +1,54 @@
+# Grey heron: behaviour
+
+## Summary
+
+- A tall, thin wader that stands still in shallow water for long stretches, then spears a fish with one lightning strike of its S-shaped neck.
+- First version: walk, idle (still, a slow neck shift, the plume stirs), strike (a slow lean, the flash strike, a head toss to swallow) and fly.
+- Reads from far by the long legs, the folded S neck, the dagger beak and the black plume at the back of the head.
+- In flight the neck folds back onto the shoulders and the legs trail straight behind, with slow, deep wingbeats.
+- Walk: a slow two-beat walk with high-lifted feet and a head bob (the head waits, then shoots forward), played faster when wading quickly.
+
+## Behaviour
+
+What the idea leaves open, or what the real animal does differently:
+
+- The strike has a lead-in, as in the real bird: the neck stretches
+  forward and the body leans in slowly, a pause, then the strike down
+  and forward in two or three ticks. After it, a head toss swallows the
+  fish; the fish itself is not part of the model.
+- The neck is two parts (`neck`, `neck_upper`) so the S can unfold in
+  the strike and fold tight in flight; the head and beak are one part.
+- The plume is a flat plane on the back of the head; it only follows the
+  head, late and small.
+- Legs are one part each (the gait tool turns a leg at the hip only), so
+  the "high step" is a larger lift and a slow swing, not a bending knee.
+- Idle: breathing, a slow neck shift, a head turn to look along the
+  water, blinking by texture swap (`heron_blink`).
+- Real herons often rest on one leg with the neck sunk into the
+  shoulders; that is planned as `rest`.
+
+## Animations
+
+| animation | trigger | parts that move |
+|---|---|---|
+| `walk` | moving | `leg_right`, `leg_left`; `body` bob; `neck`, `neck_upper`, `head` bob; `plume`, `tail` follow |
+| `idle` | standing | `body` breathing; `neck`, `neck_upper` slow shift; `head` turn; `plume` follows |
+| `strike` | standing in water, at random, or attacking a fish | `body` leans; `neck`, `neck_upper` stretch, then shoot down; `head` tosses; `plume` follows |
+| `fly` | in the air | `wing_right`, `wing_left` (with `wing_tip_right`, `wing_tip_left`) beat; `neck`, `neck_upper` folded; legs trail back; `body` heaves with the beat |
+
+## Gait
+
+- Walking: a bipedal walk, left and right half a cycle apart, both feet
+  down briefly at each step. Herons do not run; they take off instead.
+- Speeds (general knowledge, not measured): stalking about 0.2 to 0.4
+  blocks/s, a brisk wade up to about 1 block/s; flight about 10 blocks/s
+  at about two wingbeats a second. The game sets its own speeds.
+
+| leg | touch-down (0-1) | duty factor |
+|---|---|---|
+| `leg_left` | 0.00 | 0.65 |
+| `leg_right` | 0.50 | 0.65 |
+
+With the step: the head holds still while the body walks under it, then
+shoots forward (a head bob, as in most walking birds); the body rocks
+slightly over the planted foot; plume and tail follow late and small.

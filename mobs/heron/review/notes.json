@@ -1,0 +1,13 @@
+{
+  "events": [
+    {
+      "at": "2026-12-02T08:59:42Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "stage": "concept"
+    }
+  ],
+  "mob": "heron",
+  "next": 1,
+  "notes": []
+}
