@@ -101,17 +101,20 @@ critique list per round, each item confirmed changed (read back with
 ("eye 1 texel lower, at y 3; brow shade 2 -> 1"). Read notes such as
 "flat", "softer" or "dirty" with the
 [vocabulary](../../../docs/vocabulary.md). After about three rounds
-on one point without converging, ask the contributor plainly with
-options.
+on one point without converging, ask the contributor plainly: a
+question on the page with options.
 
 Hand the stage over on the page: `python tools/assets.py notes <id>
 --ask "..."` in the contributor's language (what is ready, what to look
-at, your questions). Then run `notes <id> --wait` right away and keep
-doing so: act on each note the moment it arrives, resolve it, and wait
-again, until the approval comes; then go straight on to the next stage.
-A wait that prints `NOTHING YET` is simply run again; end your turn to
-ask in the conversation only when the contributor has not answered for
-about half an hour or a question cannot be put on the page.
+at). Ask on the page too, never in the conversation: every question is a
+`notes <id> --question "..." --header "..." [--option "..." ...]`, or up
+to four at once with `--questions-file`
+([questions](../../../docs/review.md#questions)). Then run `notes <id>
+--wait` right away and keep doing so: act on each note or set of answers
+the moment it arrives, resolve it, and wait again, until the approval
+comes; then go straight on to the next stage. A wait that prints
+`NOTHING YET` is simply run again, however long the contributor takes;
+never end your turn to ask in the conversation.
 
 Offer two options side by side (`notes <id> --options A B --ask "..."`,
 [review](../../../docs/review.md#two-options)) only when there are two

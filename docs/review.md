@@ -111,6 +111,23 @@ both), with the agent's question and **Take A**, **Take B** and
 **Neither**. A note to go with the answer is optional. The answer reaches
 the agent like a note, and the choice view closes.
 
+### Questions
+
+The agent asks its questions here, never in the conversation. Its open
+questions (one to four at once) pop up as a card over the page, on any
+tab: for each a short header and the question, with radio buttons (take
+one), checkboxes (take any) or a text box. A choice always has
+**Other** with a text field besides the agent's options; an option the
+agent recommends is marked. To look at the model first, **Minimise**
+the card (or press Escape): it becomes a button floating over the page,
+which brings it back with what you already chose; it stays until you
+answer. **Send answers** (or Ctrl+Enter, Cmd+Enter on a Mac, anywhere
+in the card, once every question has an answer; Enter alone starts a new
+line in a text field) sends them all together. They reach the
+agent like a note, which lists the questions and your answers; the agent
+answers it as any note. If questions arrive while you write a note, they
+wait as the floating button.
+
 Reference images live in `mobs/<id>/refs/` with their source, licence
 and a short note in `refs/sources.json` (`{"side.png": {"source": "...",
 "licence": "...", "note": "..."}}`). These files are never committed.
@@ -129,17 +146,22 @@ mapping the exact English text the page shows to German:
 Keys are a card value (name, real animal, habitat, an `[animations]` or
 `[variants]` line), a summary bullet without its `- `, a heading without
 its `#`, a paragraph or list item of the full texts, an answer to a note,
-or a choice's question or label. Without an entry the English shows.
+a choice's question or label, or a question's header, text, option
+label or option description. Without an entry the English shows.
 
 Notes may be written in any language, whatever language the page shows.
 For each note that is not in English the agent stores an English text
 before it commits, with `python tools/assets.py notes <id> --english <n>
 --text "..."`; the note keeps your words as `original` and the page keeps
-showing them.
+showing them. For a written answer to a question (an **Other** text or a
+text answer) the agent adds which answer it is: `notes <id> --english <n>
+--answer <k> --text "..."`, where `<k>` is the question's number in the
+note (1 to 4).
 
 **Agent.** `python tools/assets.py notes <id>` prints the open notes with
 what they are on (part, cube, face and texel; a reference image and its
-pixel; a card table or a heading; a choice and its answer), the stage
+pixel; a card table or a heading; a choice and its answer; questions and
+their answers), the stage
 they belong to (and, for a note on an earlier stage's tab, that this
 stage's work is to be redone), the camera and the `preview --camera ...`
 command that renders the reviewer's exact view; then the answered notes,
@@ -181,10 +203,61 @@ steps. `ship` refuses while a detour is open.
 `notes <id> --ask "..."` puts a message from the agent at the top of the
 page's sidebar, under **From the agent**, newest first with its time, for
 the stage the card is in: the hand-over of a stage ("the model is ready;
-look at the hump; three questions ...") and any question for the
-reviewer. Write it in the contributor's language; the messages are kept
-in `review/messages.json`, which is never committed. The reviewer answers
-with a note or the approval.
+look at the hump from the side"), what you did and why, an objection's
+reason. It is one way: it asks nothing. Write it in the contributor's
+language; the messages are kept in `review/messages.json`, which is
+never committed. The reviewer goes on with notes or the approval.
+
+**Questions.** Everything you need the reviewer to answer is a question
+on the page, never a question in the conversation or in a `--ask`
+message. One question:
+
+```sh
+python tools/assets.py notes <id> --question "How long should the tail be?" --header "Tail" --option "Short" "a stub, as a bear's" --option "Long" --recommend 1
+```
+
+`--header` is a short label (up to 24 characters) shown over the
+question. Each `--option` is a label and an optional one-line
+description; give 2 to 4. `--recommend <n>` marks option `n` (1 for the
+first); `--multiple` lets the reviewer take several (checkboxes instead
+of radio buttons). Without `--option` the question takes a free text.
+A choice always offers **Other** with a text field as well, so do not add
+an "other" option yourself. With `--ask "..."` in the same command, the
+hand-over message goes up with the questions.
+
+Several questions at once (up to four) go in a JSON file, written with
+your own file tool into your system's temporary folder (no JSON on the
+command line, so the same works in PowerShell, cmd, bash and zsh), and
+`notes <id> --questions-file <path>`:
+
+```json
+{"questions": [
+  {"header": "Ears", "question": "Which ear shapes?", "kind": "multiple",
+   "options": [{"label": "Round", "description": "like a brown bear's"},
+               {"label": "Pointed", "recommended": true}, "Tufted"]},
+  {"header": "Fur", "question": "How shaggy?", "options": ["Short", "Shaggy"]},
+  {"header": "Sound", "question": "What should it sound like when it idles?"}
+]}
+```
+
+`kind` is `single` (one option; the default with options), `multiple`
+(any) or `text` (the default without options); an option is a label or
+`{"label", "description", "recommended"}`. The file may be UTF-8 or the
+UTF-16 Windows PowerShell writes by default. Questions, headers and
+options are English, as everything committed (German in `de.json`). One
+set of questions is open at a time, kept in `review/questions.json`
+(never committed) until the reviewer answers; ask everything you have at
+that moment in one set. The answers arrive with `notes <id> --wait` as a
+note in `notes.json` that holds the questions and, per question, the
+options taken and the written text (`ANSWER:` lines); carry them out and
+resolve the note like any other.
+
+What to use when: `--ask` tells, a question asks, and `--options` asks
+about two built models that are seen side by side (a question cannot
+show a model). Ask a question as soon as you need an answer rather than
+guessing, and keep it to what only the reviewer can decide: a taste, a
+fact about the animal they know, which of two routes; the numbers you
+can measure yourself.
 
 `notes <id> --options A B [--labels "..." "..."] --ask "..."` offers two
 options: two `.bbmodel` files inside the mob's folder, given from the

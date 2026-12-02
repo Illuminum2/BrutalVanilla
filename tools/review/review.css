@@ -351,6 +351,46 @@ dialog.wide { max-width: 640px; width: 92vw; max-height: 86vh; }
 #reopendialog textarea { width: 100%; font: inherit; font-size: 15px; padding: var(--s2); border-radius: 6px; margin-bottom: var(--s3);
                          border: 1px solid var(--line-strong); background: var(--surface); color: var(--text); }
 
+/* the agent's questions: a modal card over the page, minimised to a floating pill */
+dialog.questions { max-width: 620px; width: 92vw; max-height: 88vh; padding: 0; box-shadow: 0 12px 40px rgba(0,0,0,.3); }
+dialog.questions::backdrop { background: rgba(0,0,0,.45); }
+#qform { display: flex; flex-direction: column; gap: var(--s3); padding: var(--s4) var(--s5); }
+.qhead { display: flex; justify-content: space-between; align-items: center; gap: var(--s3); }
+.qhead h2 { color: var(--open); }
+.qlist { display: flex; flex-direction: column; gap: var(--s4); }
+.q { border: 1px solid var(--line); border-radius: 10px; margin: 0; padding: var(--s3) var(--s4); display: flex;
+     flex-direction: column; gap: var(--s2); min-width: 0; }
+.q legend { padding: 0 var(--s1); display: flex; gap: var(--s2); align-items: baseline; flex-wrap: wrap; }
+.qchip { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; padding: 1px 8px;
+         border-radius: 999px; color: var(--open); background: var(--open-soft); }
+.qtext { font-size: 18px; font-weight: 600; }
+.qkind { margin: 0; font-size: 14px; color: var(--muted); }
+.qopt { display: flex; gap: var(--s3); align-items: flex-start; padding: var(--s2) var(--s3); border: 1px solid var(--line);
+        border-radius: var(--radius); cursor: pointer; }
+.qopt:hover { border-color: var(--accent); }
+.qopt:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
+.qopt > input { margin: 4px 0 0; accent-color: var(--accent); flex: none; width: 16px; height: 16px; }
+.qoptbody { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.qlabel { font-weight: 600; }
+.qrec { font-style: normal; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; padding: 1px 8px;
+        border-radius: 999px; color: var(--done); background: var(--done-soft); }
+.qdesc { font-size: 15px; color: var(--muted); }
+.qothertext, .qanswer { width: 100%; font: inherit; font-size: 15px; padding: 6px var(--s2); border-radius: 6px;
+                         border: 1px solid var(--line-strong); background: var(--surface); color: var(--text); }
+.qothertext, .qanswer { resize: vertical; }
+.qanswer { font-size: 16px; }
+.qothertext:focus, .qanswer:focus { outline: 2px solid var(--accent); outline-offset: -1px; border-color: var(--accent); }
+.qfoot { display: flex; gap: var(--s3); align-items: center; justify-content: flex-end; flex-wrap: wrap; position: sticky; bottom: 0;
+         background: var(--surface); padding-top: var(--s2); }
+.qkeys { margin-right: auto; font-size: 13px; color: var(--muted); }
+.qpill { position: fixed; left: 50%; bottom: 132px; transform: translateX(-50%); z-index: 40; display: inline-flex; align-items: center;
+         gap: var(--s2); padding: 10px 20px; border-radius: 999px; font-size: 16px; font-weight: 650; color: var(--surface);
+         background: var(--open); border-color: var(--open); box-shadow: 0 6px 24px rgba(0,0,0,.3); }
+.qpill:hover:not(:disabled) { color: var(--surface); border-color: var(--open); filter: brightness(1.08); }
+.qpill i { width: 10px; height: 10px; border-radius: 50%; background: var(--surface); animation: pulse 1.2s ease-in-out infinite; }
+.qpill.fresh { animation: fresh 1.6s ease-out 2; }
+.qsum { display: flex; flex-direction: column; gap: var(--s1); font-size: 15px; }
+
 /* narrow windows: one column, the page scrolls, the sidebar below the work area */
 @media (max-width: 900px) {
   body { overflow: auto; display: block; height: auto; }

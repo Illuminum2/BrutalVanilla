@@ -1,6 +1,7 @@
 """The commands for measuring and reviewing: preview --camera, measure, review and notes."""
 import sys
 import tomllib
+from pathlib import Path
 
 from PIL import Image
 
@@ -55,6 +56,7 @@ def add_parsers(sub) -> None:
                    help="with --ask: offer two .bbmodel files inside the mob's folder (e.g. "
                         "mobs/<id>/options/a.bbmodel) side by side; the reviewer takes A, B or neither")
     p.add_argument("--labels", nargs="+", metavar="LABEL", help="with --options: a short label per option")
+    add_question_arguments(p)
     p.add_argument("--wait", action="store_true",
                    help="return at once if a note is open or the reviewer approved, shipped, reopened or confirmed "
                         "since the last wait, else block until that happens; exit code 3: nothing yet, run it again")
@@ -169,6 +171,8 @@ def cmd_review(args) -> int:
 
 def cmd_notes(args) -> int:
     folder = _folder(args.root, args.mob)
+    if args.answer is not None or args.question or args.questions_file or _question_flags(args):
+        return questions_command(args, folder)
     if args.english is not None:
         if not args.text:
             sys.exit("--english needs --text \"<the note in English>\"")
@@ -275,3 +279,88 @@ def _print_state(folder) -> None:
     if choice:
         print(f"open choice ({choice['at']}), not answered yet: {choice['question']}  "
               f"A: {choice['options'][0]['file']}  B: {choice['options'][1]['file']}")
+    questions = review.load_questions(folder)
+    if questions:
+        print("\n".join(line[4:] for line in review.questions_text(questions, answered=False)))
+
+
+# --- the agent's questions on the page -----------------------------------------------------------
+
+def add_question_arguments(p) -> None:
+    """notes: ask the reviewer questions that pop up over the review page (never in the conversation)."""
+    p.add_argument("--question", metavar="TEXT",
+                   help="ask the reviewer one question on the page, in English (German in review/de.json), with "
+                        "--header and, for a choice, 2 to 4 --option; without --option it takes free text")
+    p.add_argument("--header", metavar="TEXT",
+                   help=f"with --question: a short header, up to {review.MAX_HEADER} characters (e.g. \"Tail\")")
+    p.add_argument("--option", nargs="+", action="append", metavar=("LABEL", "DESCRIPTION"),
+                   help="with --question, repeated 2 to 4 times: an option's label and an optional one-line "
+                        "description; the page always offers an 'Other' text besides")
+    p.add_argument("--recommend", type=int, action="append", metavar="N",
+                   help="with --question: mark option N (1 for the first) as the one you recommend")
+    p.add_argument("--multiple", action="store_true",
+                   help="with --question: the reviewer may take several options (checkboxes, not radio buttons)")
+    p.add_argument("--questions-file", metavar="PATH",
+                   help='ask 1 to 4 questions at once from a JSON file {"questions": [{"header": ..., '
+                        '"question": ..., "kind": "single"|"multiple"|"text", "options": [{"label": ..., '
+                        '"description": ..., "recommended": true}]}]} (docs/review.md#questions)')
+    p.add_argument("--answer", type=int, metavar="K",
+                   help="with --english N and --text: the English text of answer K of note N's answered questions")
+
+
+def _question_flags(args) -> bool:
+    """Whether a flag that belongs to --question was given."""
+    return bool(args.header or args.option or args.recommend or args.multiple)
+
+
+def _one_question(args) -> dict:
+    """The question of --question, --header, --option, --recommend and --multiple, as question_item takes it."""
+    if not args.header:
+        sys.exit(f"--question needs --header \"<a short header, up to {review.MAX_HEADER} characters>\"")
+    options = []
+    for values in args.option or []:
+        if len(values) > 2:
+            sys.exit('--option takes a label and at most one description: --option "Short" "a stub, as a bear\'s"')
+        options.append({"label": values[0], "description": values[1] if len(values) > 1 else ""})
+    for n in args.recommend or []:
+        if not 1 <= n <= len(options):
+            sys.exit(f"--recommend {n}: there are options 1 to {len(options)}")
+        options[n - 1]["recommended"] = True
+    if args.multiple and not options:
+        sys.exit("--multiple needs 2 to 4 --option")
+    return {"header": args.header, "question": args.question, "kind": "multiple" if args.multiple else None,
+            "options": options}
+
+
+def questions_command(args, folder) -> int:
+    """notes --question / --questions-file: open questions on the page; notes --english N --answer K: an
+    answer's English text."""
+    if args.answer is not None:
+        if args.english is None or not args.text:
+            sys.exit("--answer goes with --english <note> and --text \"<the answer in English>\"")
+        try:
+            note = review.set_answer_english(folder, args.english, args.answer, args.text)
+        except (KeyError, ValueError) as e:
+            sys.exit(str(e.args[0]))
+        print(f"#{note['number']}, answer {args.answer} in English: "
+              f"{note['questions']['items'][args.answer - 1]['answer']['text']}")
+        return 0
+    if args.options:
+        sys.exit("--options offers two models; ask questions without it")
+    if args.questions_file and (args.question or _question_flags(args)):
+        sys.exit("give one question with --question, or several in --questions-file, not both")
+    if not args.questions_file and not args.question:
+        sys.exit("--header, --option, --recommend and --multiple go with --question \"<the question, in English>\"")
+    try:
+        items = review.read_questions_file(Path(args.questions_file)) if args.questions_file else [_one_question(args)]
+        questions = review.ask_questions(folder, items)
+        if args.ask:
+            review.add_message(folder, args.ask)
+    except OSError as e:
+        sys.exit(f"{args.questions_file}: {e.strerror}")
+    except ValueError as e:
+        sys.exit(str(e))
+    print(f"the review page shows {len(questions['items'])} question(s) over the model"
+          + (" and your message" if args.ask else "") + f"; now wait: python tools/assets.py notes {args.mob} --wait")
+    print("\n".join(review.questions_text(questions, answered=False)))
+    return 0

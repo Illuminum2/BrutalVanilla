@@ -217,6 +217,21 @@
     <figcaption id="lightcap"></figcaption>
   </figure>
 </div>
+<dialog id="questions" class="questions" aria-labelledby="qtitle">
+  <form id="qform" novalidate>
+    <div class="qhead">
+      <h2 id="qtitle" data-i18n="q_title">The agent asks you</h2>
+      <button type="button" id="qminimise" class="quiet" data-i18n="q_minimise">Minimise</button>
+    </div>
+    <p class="muted" data-i18n="q_hint">Answer here. Minimise to look at the model; the questions wait for you.</p>
+    <div id="qlist" class="qlist"></div>
+    <div class="qfoot">
+      <span class="qkeys" data-i18n="q_keys">Ctrl+Enter or ⌘+Enter sends · Esc minimises</span>
+      <button type="submit" id="qsend" class="primary" data-i18n="q_send">Send answers</button>
+    </div>
+  </form>
+</dialog>
+<button type="button" id="qpill" class="qpill" hidden><i></i><span id="qpilltext"></span></button>
 <script src="/viewer.js"></script>
 <script src="/review.js"></script>
 </body>
