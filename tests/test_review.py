@@ -16,7 +16,7 @@ import numpy as np
 from helpers import BEAR, BearCopy, element
 from PIL import Image
 
-from brutalvanilla import bbmodel, camera, cli, geometry, measure, preview, render, review
+from brutalvanilla import bbmodel, camera, cli, geometry, measure, preview, render, review, sketch
 
 
 def run(args) -> str:
@@ -465,7 +465,7 @@ class Scene(unittest.TestCase):
             self.assertEqual(self.app.handle("GET", "/api/frames", bad).status, 400)
 
     def test_page_files_are_served(self):
-        for path in ("/", "/review.js", "/viewer.js", "/review.css"):
+        for path in ("/", "/review.js", "/viewer.js", "/review.css", "/parts.js", "/editor.js", "/editor.css"):
             self.assertGreater(len(self.get(path).body), 100, path)
 
 
@@ -1096,6 +1096,107 @@ class Context(unittest.TestCase):
         self.assertNotIn("where:", text)
 
 
+
+
+class Sketch(unittest.TestCase):
+    """A sketch on the model (voxels, outlines, painted texels) goes with a note and is printed for the agent."""
+
+    SKULL = {"part": "body/head", "cube": "skull"}
+
+    def setUp(self):
+        self.bear = BearCopy()
+        self.addCleanup(self.bear.close)
+        self.app = review.App(self.bear.root, "bear")
+
+    def post(self, data):
+        return self.app.handle("POST", "/api/notes", {}, json.dumps({"text": "x", **data}).encode())
+
+    def voxel(self, at, kind="solid", face="up"):
+        return {"kind": kind, **self.SKULL, "face": face, "from": at, "size": [1, 1, 1]}
+
+    def texel(self, sheet, colour, ramp=None, step=None):
+        return {**self.SKULL, "face": "north", "sheet": sheet, "colour": colour, "ramp": ramp, "step": step}
+
+    def sketch(self):
+        fur = json.loads(self.app.handle("GET", "/api/palettes", {}).body)[0]["colours"]
+        return {"voxels": [self.voxel([0, 22, -12]), self.voxel([1, 22, -12]), self.voxel([1, 23, -12]),
+                           self.voxel([-1, 18, -17], "outline", "north")],
+                "texels": [self.texel([72, 32], fur[3], "bear_fur", 3), self.texel([73, 32], fur[3], "bear_fur", 3),
+                           self.texel([75, 32], fur[3], "bear_fur", 3), self.texel([72, 33], "ff0000")]}
+
+    def test_the_card_ramps_for_the_colour_picker(self):
+        ramps = json.loads(self.app.handle("GET", "/api/palettes", {}).body)
+        self.assertEqual([r["name"] for r in ramps], ["bear_fur", "bear_muzzle", "panda_brown", "bear_dark"])
+        self.assertEqual(ramps[-1]["colours"], ["3f342a", "29231c"])
+
+    def test_kept_with_the_note_merged_and_exact(self):
+        reply = self.post({"camera": CAMERA, "pixel": [320, 260], "sketch": self.sketch()})
+        self.assertEqual(reply.status, 201, reply.body)
+        kept = review.load_notes(self.bear.folder)["notes"][0]["sketch"]
+        solid, column, outline = kept["voxels"]
+        self.assertEqual((solid["from"], solid["size"]), ([0, 22, -12], [2, 1, 1]))        # two cells side by side
+        self.assertEqual((column["from"], column["size"]), ([1, 23, -12], [1, 1, 1]))
+        self.assertEqual(solid["model"], {"from": [0.0, 22.0, -12.0], "to": [2.0, 23.0, -11.0]})
+        self.assertEqual((outline["kind"], outline["face"]), ("outline", "north"))
+        painted = kept["texels"]
+        self.assertEqual(painted[0], {**self.SKULL, "face": "north", "texel": [1, 1], "sheet": [72, 32],
+                                      "colour": painted[0]["colour"], "ramp": "bear_fur", "step": 3})
+        self.assertEqual((painted[3]["colour"], painted[3]["ramp"], painted[3]["step"]), ("ff0000", None, None))
+
+    def test_a_rotated_part_keeps_its_own_grid(self):
+        def turn_skull(data):
+            skull = next(e for e in data["elements"] if e["name"] == "skull")
+            skull["rotation"], skull["origin"] = [0, 90, 0], [0, 18, -12]
+        self.bear.edit_model(turn_skull)
+        note = json.loads(self.post({"camera": CAMERA, "sketch": {"voxels": [self.voxel([4, 14, -16], face="east")]}})
+                          .body)
+        voxel = note["sketch"]["voxels"][0]
+        self.assertEqual(voxel["from"], [4, 14, -16])                       # the cube's own coordinates
+        self.assertIn(tuple(voxel["model"]["from"]), {(-4.0, 14.0, -16.0), (4.0, 14.0, -8.0)})   # turned 90 degrees
+
+    def test_refused_when_it_does_not_fit(self):
+        bad = [{"voxels": [{**self.voxel([0, 0, 0]), "cube": "nose"}]},
+               {"voxels": [{**self.voxel([0, 0, 0]), "face": "front"}]},
+               {"voxels": [{**self.voxel([0, 0, 0]), "kind": "dotted"}]},
+               {"voxels": [{**self.voxel([0.5, 0, 0])}]},
+               {"texels": [self.texel([0, 0], "ff0000")]},                             # not on that face
+               {"texels": [self.texel([72, 32], "ff0000", "bear_fur", 3)]},             # not that ramp's colour
+               {"texels": [self.texel([72, 32], "red")]}]
+        for sketch in bad:
+            self.assertEqual(self.post({"camera": CAMERA, "sketch": sketch}).status, 400, sketch)
+        self.assertEqual(self.post({"target": {"kind": "card", "table": "animations"}, "sketch": self.sketch()})
+                         .status, 400)
+        general = json.loads(self.post({"camera": CAMERA, "pixel": None, "sketch": self.sketch()}).body)
+        self.assertIsNone(general["point"])                                  # a general note carries one too
+        self.assertEqual(len(general["sketch"]["texels"]), 4)
+        self.assertNotIn("sketch", json.loads(self.post({"camera": CAMERA, "sketch": {}}).body))
+
+    def test_notes_prints_it(self):
+        self.post({"camera": CAMERA, "pixel": [320, 260], "sketch": self.sketch()})
+        out = run(["--root", str(self.bear.root), "notes", "bear"])
+        fur = self.sketch()["texels"][0]["colour"]
+        for line in [
+                "    sketch: 3 solid voxel(s), 1 outline voxel(s), 4 painted texel(s)",
+                f"      ({sketch.MEANING})",
+                "      solid 2 x 1 x 1 texels on body/head/skull, face up, from (0, 22, -12) to (2, 23, -11) in the "
+                "cube's coordinates; model (0, 22, -12) to (2, 23, -11)",
+                "      outline 1 x 1 x 1 texels on body/head/skull, face north, from (-1, 18, -17) to (0, 19, -16) in "
+                "the cube's coordinates; model (-1, 18, -17) to (0, 19, -16)",
+                f"      paint 3 texel(s) {fur} (bear_fur step 3) on body/head/skull, face north, at (1..2, 1) (4, 1) "
+                "(u, v on the face; the face starts at (71, 31) on the texture sheet)",
+                "      paint 1 texel(s) ff0000 (custom, NOT IN THE CARD'S RAMPS) on body/head/skull, face north, at "
+                "(1, 2) (u, v on the face; the face starts at (71, 31) on the texture sheet)"]:
+            self.assertIn(line + "\n", out)
+
+    def test_notes_without_a_sketch_load_unchanged(self):
+        old = {"number": 1, "text": "Shorter", "stage": "model", "created": "2026-11-01T10:00:00Z",
+               "model": "bear.bbmodel", "camera": CAMERA, "point": None, "status": "open", "reply": None}
+        data = review.load_notes(self.bear.folder)
+        data["notes"], data["next"] = [old], 2
+        review.save_notes(self.bear.folder, data)
+        self.assertEqual(json.loads(self.app.handle("GET", "/api/notes", {}).body)["notes"], [old])
+        self.assertNotIn("sketch", "\n".join(review.note_text(old, "bear")))
+        self.assertNotIn("sketch", json.loads(self.post({"camera": CAMERA}).body))
 
 
 class Withdraw(unittest.TestCase):
