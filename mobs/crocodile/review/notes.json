@@ -11,9 +11,43 @@
       "kind": "stage_ok",
       "open_notes": [],
       "stage": "model"
+    },
+    {
+      "at": "2026-12-02T08:34:11Z",
+      "kind": "stage_ok",
+      "open_notes": [
+        1
+      ],
+      "stage": "texture"
     }
   ],
   "mob": "crocodile",
-  "next": 1,
-  "notes": []
+  "next": 2,
+  "notes": [
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 684,
+        "part": null,
+        "pitch": 16.0,
+        "time": 0.0,
+        "width": 1347,
+        "yaw": 42.0,
+        "zoom": 1.48
+      },
+      "created": "2026-12-02T08:33:11Z",
+      "model": "crocodile.bbmodel",
+      "number": 1,
+      "point": null,
+      "reply": {
+        "at": "2026-12-02T08:35:04Z",
+        "text": "Both ramps added: crocodile_scales (7 shades), crocodile_tooth (4 shades)."
+      },
+      "stage": "texture",
+      "status": "resolved",
+      "text": "ok"
+    }
+  ]
 }

@@ -6,9 +6,9 @@ real_animal = "Nile crocodile (Crocodylus niloticus)"
 habitat = "Warm, slow rivers, swamps and lake shores"
 size = { length = 3.0, height = 0.6, width = 0.9 }   # blocks, standing
 neighbours = ["turtle", "sniffer"]
-stage = "model"
+stage = "texture"
 source = "script"
-palettes = []
+palettes = ["crocodile_scales", "bear_muzzle", "crocodile_tooth"]
 authors = ["AntonGschwendtner"]
 tools = "build.py with a coding agent"
 

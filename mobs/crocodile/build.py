@@ -35,6 +35,8 @@ Face (front, 8 wide, top row first; E eye bump, N nostrils, S snout, T teeth, J 
 
 from brutalvanilla.build import Box, Model, Part, mirror
 
+import texture
+
 
 def build(variant=None):
     mob = Model("crocodile")
@@ -81,4 +83,7 @@ def build(variant=None):
     tip = mid.add(Part("tail_tip", pivot=(0, 4, 20)))
     tip.add(Box("tail_tip", (2, 3, 9))).at((-1, 2, 19))
     tip.add(Box("tail_tip_crest", (0, 2, 8))).at((0, 5, 20))
+
+    mob.add_texture("crocodile", texture.paint(mob))
+    mob.add_texture("crocodile_blink", texture.paint(mob, blink=True))
     return mob
