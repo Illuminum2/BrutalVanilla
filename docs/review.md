@@ -69,6 +69,15 @@ Notes are how you ask for changes:
   rebuilt; clicking the model again moves the note to that point. It
   closes only with **Save note** or **Cancel**. Click a note to see what
   it was written on again.
+- **Attach image** in the note box adds pictures to the note (a sketch, a
+  photo, a screenshot of a game); dragging image files onto the box or
+  pasting one into the text does too. PNG, JPEG, GIF or WebP, up to
+  10 MB each and 8 per note; the box shows them small, and **×** removes
+  one before you save. The saved note shows them as thumbnails; click
+  one to see it large. They are kept in `mobs/<id>/review/attachments/`
+  and never committed, since they may be other people's work.
+  **Ctrl+Enter** (**⌘+Enter** on a Mac) saves the note; Enter alone
+  starts a new line.
 - A note belongs to the stage of the tab it was written on: a note on
   the **Model** tab while the mob is in the texture stage asks for a
   model change. That is the light way back to an earlier stage.
@@ -80,8 +89,10 @@ Notes are how you ask for changes:
 
 At the top of the sidebar a card says what the agent does: **The agent
 is working** (on which notes, or going on after your approval) or **The
-agent is waiting for you**, and whether it asks you to choose. The
-agent's messages are under it.
+agent is waiting for you**, and whether it asks you to choose. It says
+waiting only while the agent listens for you (`notes --wait` runs and has
+nothing to hand over); at every other moment, also when the agent has
+stopped, it says working. The agent's messages are under it.
 
 The bar at the bottom has **Approve <stage>** for the card's stage, or
 **Ship** in the last stage (animation), which says you are happy with
@@ -89,6 +100,13 @@ the whole mob. With variants, the animation stage is approved first;
 **Ship** comes once the variants are built and covers them too. With notes still open it asks first. After the approval
 the bar waits for the agent and the page goes to the next stage's tab by
 itself.
+
+The approval, **Ship**, **Reopen** and the confirm below show only while
+the agent waits for you: while it works, what you see may still change.
+The bar then says the agent is working, and the server refuses a sign-off
+sent from a page that has not caught up. Notes can be written at any
+time; they wait for the agent. Anything you send (a note, an answer, an
+approval) ends its wait, so the buttons go until it waits again.
 
 **Reopen <stage>** on the tab of a finished stage (after Ship also **Back
 to animation**) takes that stage back into work, with an optional note
@@ -111,6 +129,25 @@ both), with the agent's question and **Take A**, **Take B** and
 **Neither**. A note to go with the answer is optional. The answer reaches
 the agent like a note, and the choice view closes.
 
+### Questions
+
+The agent asks its questions here, never in the conversation. Its open
+questions (one to four at once) pop up as a card over the page, on any
+tab: for each a short header and the question, with radio buttons (take
+one), checkboxes (take any) or a text box. A choice always has
+**Other** with a text field besides the agent's options; an option the
+agent recommends is marked. To look at the model first, **Minimise**
+the card (or press Escape): it becomes a button floating over the page,
+which brings it back with what you already chose; it stays until you
+answer. **Send answers** (or Ctrl+Enter, Cmd+Enter on a Mac, anywhere
+in the card, once every question has an answer; Enter alone starts a new
+line in a text field) sends them all together. **Attach image** under
+the questions (or dropping or pasting images on the card) sends pictures
+with the answers, as for a note. They reach the
+agent like a note, which lists the questions and your answers; the agent
+answers it as any note. If questions arrive while you write a note, they
+wait as the floating button.
+
 Reference images live in `mobs/<id>/refs/` with their source, licence
 and a short note in `refs/sources.json` (`{"side.png": {"source": "...",
 "licence": "...", "note": "..."}}`). These files are never committed.
@@ -129,21 +166,36 @@ mapping the exact English text the page shows to German:
 Keys are a card value (name, real animal, habitat, an `[animations]` or
 `[variants]` line), a summary bullet without its `- `, a heading without
 its `#`, a paragraph or list item of the full texts, an answer to a note,
-or a choice's question or label. Without an entry the English shows.
+a choice's question or label, or a question's header, text, option
+label or option description. Without an entry the English shows.
 
 Notes may be written in any language, whatever language the page shows.
 For each note that is not in English the agent stores an English text
 before it commits, with `python tools/assets.py notes <id> --english <n>
 --text "..."`; the note keeps your words as `original` and the page keeps
-showing them.
+showing them. For a written answer to a question (an **Other** text or a
+text answer) the agent adds which answer it is: `notes <id> --english <n>
+--answer <k> --text "..."`, where `<k>` is the question's number in the
+note (1 to 4).
 
 **Agent.** `python tools/assets.py notes <id>` prints the open notes with
 what they are on (part, cube, face and texel; a reference image and its
-pixel; a card table or a heading; a choice and its answer), the stage
+pixel; a card table or a heading; a choice and its answer; questions and
+their answers), the stage
 they belong to (and, for a note on an earlier stage's tab, that this
 stage's work is to be redone), the camera and the `preview --camera ...`
 command that renders the reviewer's exact view; then the answered notes,
 the approvals, Ship and reopened stages, and where the mob stands now.
+Each note also says where the reviewer was (`where:` the tab, a
+reference image enlarged or beside the model, flat grey or the texel
+grid where they are not the tab's default, the texture sheet or a model
+beside), which model and build it was written on (`model:` the main
+model, a variant or an option file, with a short hash and the file's
+time, and "the model has been rebuilt since this note" when the file has
+changed since: the note may describe an older state), and for a note on
+the model the animation (`animation: walk at 0.17 s of 1.00 s (frame 5
+of 30 at 30 fps, paused)`, or `rest pose`). Notes written before these
+were kept show what they have.
 `--render` writes the open notes' views to `preview/work/note_<n>.png`
 with the clicked point marked. After a change, build the model and
 answer with numbers: `notes <id> --resolve <n> --reply "snout 4 -> 3
@@ -164,12 +216,26 @@ Only the reviewer deletes, reopens or accepts notes. `notes <id> --wait`
 returns at once while a note is open (new, reopened or not answered
 yet), and otherwise within a second of a new note, an approval, Ship, a
 reopened stage or its confirm. It prints `ARRIVED:` with every open note,
-what happened since the last wait, and where the mob stands. After two
-minutes (`--timeout <minutes>`) it prints `NOTHING YET` and exits with
-code 3: run the same command again. While it waits, the page says **The
-agent is waiting for you**; otherwise **The agent is working**, with what
-the last wait handed over (`--wait` touches `review/waiting` while it
-runs and writes `review/handling.json`, both never committed).
+what happened since the last wait, and where the mob stands. After 90
+seconds (`--timeout <minutes>`; agent shells stop a command after two
+minutes) it prints `NOTHING YET` and exits with code 3: run the same
+command again at once. Only while it blocks with nothing to hand over
+does the page say **The agent is waiting for you** and offer the
+approval, Ship, Reopen and the confirm; otherwise it says **The agent is
+working**, with what the last wait handed over. So run it in the
+foreground and only when nothing is left to do, never in the background
+or as a check while working (`notes <id>` reads the notes). `--wait`
+touches `review/waiting` while it listens and writes
+`review/handling.json`, both never committed. A wait that ran its full
+time leaves `review/waiting` counting for 15 seconds, the time to run it
+again; one stopped by the shell removes it, and one killed outright stops
+counting after 3 seconds.
+
+A note's attached images are printed as `attached image:
+mobs/<id>/review/attachments/<file>` lines. Look at them as at any image
+([looking at images](../AGENTS.md#looking-at-images)): the ones the note
+needs, one at a time. They are never committed; a note written on
+another computer names images that are not there.
 
 A reopened stage ("reopened: stage 'texture' with note #7, a detour from
 stage 'animated', shipped") keeps the card's `stage` and the approvals:
@@ -181,10 +247,61 @@ steps. `ship` refuses while a detour is open.
 `notes <id> --ask "..."` puts a message from the agent at the top of the
 page's sidebar, under **From the agent**, newest first with its time, for
 the stage the card is in: the hand-over of a stage ("the model is ready;
-look at the hump; three questions ...") and any question for the
-reviewer. Write it in the contributor's language; the messages are kept
-in `review/messages.json`, which is never committed. The reviewer answers
-with a note or the approval.
+look at the hump from the side"), what you did and why, an objection's
+reason. It is one way: it asks nothing. Write it in the contributor's
+language; the messages are kept in `review/messages.json`, which is
+never committed. The reviewer goes on with notes or the approval.
+
+**Questions.** Everything you need the reviewer to answer is a question
+on the page, never a question in the conversation or in a `--ask`
+message. One question:
+
+```sh
+python tools/assets.py notes <id> --question "How long should the tail be?" --header "Tail" --option "Short" "a stub, as a bear's" --option "Long" --recommend 1
+```
+
+`--header` is a short label (up to 24 characters) shown over the
+question. Each `--option` is a label and an optional one-line
+description; give 2 to 4. `--recommend <n>` marks option `n` (1 for the
+first); `--multiple` lets the reviewer take several (checkboxes instead
+of radio buttons). Without `--option` the question takes a free text.
+A choice always offers **Other** with a text field as well, so do not add
+an "other" option yourself. With `--ask "..."` in the same command, the
+hand-over message goes up with the questions.
+
+Several questions at once (up to four) go in a JSON file, written with
+your own file tool into your system's temporary folder (no JSON on the
+command line, so the same works in PowerShell, cmd, bash and zsh), and
+`notes <id> --questions-file <path>`:
+
+```json
+{"questions": [
+  {"header": "Ears", "question": "Which ear shapes?", "kind": "multiple",
+   "options": [{"label": "Round", "description": "like a brown bear's"},
+               {"label": "Pointed", "recommended": true}, "Tufted"]},
+  {"header": "Fur", "question": "How shaggy?", "options": ["Short", "Shaggy"]},
+  {"header": "Sound", "question": "What should it sound like when it idles?"}
+]}
+```
+
+`kind` is `single` (one option; the default with options), `multiple`
+(any) or `text` (the default without options); an option is a label or
+`{"label", "description", "recommended"}`. The file may be UTF-8 or the
+UTF-16 Windows PowerShell writes by default. Questions, headers and
+options are English, as everything committed (German in `de.json`). One
+set of questions is open at a time, kept in `review/questions.json`
+(never committed) until the reviewer answers; ask everything you have at
+that moment in one set. The answers arrive with `notes <id> --wait` as a
+note in `notes.json` that holds the questions and, per question, the
+options taken and the written text (`ANSWER:` lines); carry them out and
+resolve the note like any other.
+
+What to use when: `--ask` tells, a question asks, and `--options` asks
+about two built models that are seen side by side (a question cannot
+show a model). Ask a question as soon as you need an answer rather than
+guessing, and keep it to what only the reviewer can decide: a taste, a
+fact about the animal they know, which of two routes; the numbers you
+can measure yourself.
 
 `notes <id> --options A B [--labels "..." "..."] --ask "..."` offers two
 options: two `.bbmodel` files inside the mob's folder, given from the

@@ -12,22 +12,30 @@ shows its images only where WebGL is missing. Notes, stage approvals and Ship ar
 mobs/<id>/review/notes.json; `python tools/assets.py notes <id>` reads them. The optional,
 uncommitted review/de.json maps English texts the page shows to German. The agent's messages to the
 reviewer (`notes --ask`) are in the uncommitted review/messages.json, in the reviewer's language,
-and `notes --wait` touches the uncommitted review/waiting while it runs, so the page can say whether
-the agent is waiting for the reviewer; what the last wait handed the agent is in the uncommitted
-review/handling.json, so the page can say what the agent works on.
+and `notes --wait` touches the uncommitted review/waiting while it runs with nothing to hand over, so the
+page can say whether the agent is waiting for the reviewer (listening) or working; approvals, Ship,
+reopening and its confirm are taken only while it listens. What the last wait handed the agent is in the
+uncommitted review/handling.json, so the page can say what the agent works on.
 
 The agent may offer two options (`notes --options A B --ask "..."`): two models in the mob's folder,
 shown side by side for the reviewer to take one or neither. The open choice is the uncommitted
 review/choice.json; the answer becomes a note in notes.json like any other.
 
+The agent asks the reviewer questions on the page, never in the conversation (`notes --question ...` or
+`--questions-file`): 1 to 4 at once, each single choice, multiple choice or free text. The open set is the
+uncommitted review/questions.json and pops up over the page; the answers become a note in notes.json.
+
 A note on a point of the model keeps the reviewer's view as an image (review/shots/, not
-committed). Resolving it renders the same view from the current model and records how many
+committed). A note also keeps where the reviewer was (the tab, the reference image enlarged or beside
+the model, the texture sheet or a model beside), the animation's frame and whether it played, and which
+build of the model it was written on, so `notes` can say when the model has been rebuilt since. Images the reviewer attaches to a note are kept in review/attachments/, never committed. Resolving it renders the same view from the current model and records how many
 pixels changed, so an answer is checked against the picture it was asked on.
 
 The server reads and writes only inside mobs/<id>/ (the models, the card, the concept texts,
 review/ and refs/) and tools/review/ (the page), and runs nothing.
 """
 import datetime
+import hashlib
 import io
 import json
 import os
@@ -59,8 +67,14 @@ CONCEPT_FILES = ("behaviour.md", "idea.md")
 CARD_TABLES = ("animations", "variants")      # card tables the concept page shows, each takes a note
 SUMMARY = "Summary"                           # the heading of behaviour.md whose bullets the page shows
 REGION = 64                   # side in pixels of the square around a clicked point that must change
-HEARTBEAT = 5                 # seconds: review/waiting touched this recently means the agent is waiting
+HEARTBEAT = 3                 # seconds: review/waiting touched this recently means the agent is waiting
+RERUN = 15                    # seconds: a wait that ran out still counts as listening while it is run again
+MIN_LISTEN = 60               # seconds: a shorter wait is a check, not listening, and leaves no RERUN
+AGAIN = "again"               # review/waiting says this after a wait that ran out
 FPS = (30, 60)                # frame rates /api/frames samples an animation at
+TABS = STAGES + ("variants",)                 # the page's tabs; a note on the variants tab is an animated-stage note
+TAB_NAMES = {"concept": "Concept", "model": "Model", "texture": "Texture", "animated": "Animation",
+             "variants": "Variants"}
 PAGE = Path(__file__).resolve().parents[1] / "review"
 STATIC = {"/": ("index.html", "text/html; charset=utf-8"),
           "/review.js": ("review.js", "text/javascript; charset=utf-8"),
@@ -69,6 +83,11 @@ STATIC = {"/": ("index.html", "text/html; charset=utf-8"),
 IMAGE_TYPES = {"png": "image/png", "jpg": "image/jpeg", "jpeg": "image/jpeg", "gif": "image/gif",
                "webp": "image/webp"}
 MAX_BODY = 64 * 1024
+UPLOAD = "/api/attachments"   # the one request whose body is an image, not JSON, up to MAX_ATTACHMENT bytes
+MAX_ATTACHMENT = 10 * 1024 * 1024             # bytes per image attached to a note
+MAX_ATTACHMENTS = 8                           # images per note
+ATTACHMENT_FORMATS = {"PNG": "png", "JPEG": "jpg", "GIF": "gif", "WEBP": "webp"}    # what Pillow reads -> extension
+ATTACHMENT_FILE = re.compile(r"^[0-9a-f]{16}\.(png|jpg|gif|webp)$")
 
 
 class Unverified(Exception):
@@ -203,6 +222,8 @@ def set_english(folder: Path, number: int, english: str) -> dict:
         raise ValueError("the English text is empty")
     data = load_notes(folder)
     note = find_note(data, number)
+    if note.get("questions"):
+        raise ValueError(f"note #{number} holds answers to questions: give the answer's number with --answer K")
     note.setdefault("original", note["text"])
     note["text"] = english
     save_notes(folder, data)
@@ -311,6 +332,207 @@ def answer_choice(folder: Path, answer: str, text: str = "") -> dict:
     return note
 
 
+# --- the agent's questions -----------------------------------------------------------------------
+#
+# The agent asks the reviewer 1 to 4 questions at once (`notes --question ...` or `--questions-file`), the way
+# Claude Code's AskUserQuestion does: each has a short header, the question and a kind, single (one option),
+# multiple (any of the options) or text (free text). A choice question has 2 to 4 options, each a label and
+# an optional one-line description, maybe marked recommended, and always also takes an "Other" text. The open
+# set is the uncommitted review/questions.json and pops up over the page; the reviewer's answers become a note
+# in notes.json with the questions, like a choice's answer.
+
+QUESTION_KINDS = ("single", "multiple", "text")
+MAX_QUESTIONS = 4
+OPTION_COUNT = (2, 4)
+MAX_HEADER = 24               # characters: the header is a small chip over the question
+
+
+def questions_path(folder: Path) -> Path:
+    return folder / "review" / "questions.json"
+
+
+def load_questions(folder: Path):
+    """The open questions: {at, stage, items: [{header, question, kind, options: [{label, description,
+    recommended}]}]}, or None."""
+    try:
+        data = json.loads(questions_path(folder).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    if not isinstance(data, dict) or not isinstance(data.get("items"), list) or not data["items"]:
+        return None
+    return data
+
+
+def _text_field(value, what: str, limit: int | None = None) -> str:
+    """A non-empty one-line text; ValueError naming the field otherwise."""
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError(f"{what} is missing")
+    value = value.strip()
+    if "\n" in value:
+        raise ValueError(f"{what} must be one line")
+    if limit and len(value) > limit:
+        raise ValueError(f"{what} is longer than {limit} characters: {value!r}")
+    return value
+
+
+def question_item(raw, n: int) -> dict:
+    """One question as stored, from the CLI's flags or the agent's JSON file; ValueError says what is wrong.
+
+    raw: {header, question, kind (optional: single with options, text without), options: [label or
+    {label, description, recommended}]}."""
+    if not isinstance(raw, dict):
+        raise ValueError(f"question {n} must be an object with header, question and options")
+    unknown = set(raw) - {"header", "question", "kind", "options"}
+    if unknown:
+        raise ValueError(f"question {n}: unknown key(s) {', '.join(sorted(unknown))}")
+    header = _text_field(raw.get("header"), f"question {n}: the header", MAX_HEADER)
+    question = _text_field(raw.get("question"), f"question {n}: the question")
+    options = raw.get("options") or []
+    kind = raw.get("kind") or ("single" if options else "text")
+    if kind not in QUESTION_KINDS:
+        raise ValueError(f"question {n}: kind must be one of {', '.join(QUESTION_KINDS)}")
+    if not isinstance(options, list):
+        raise ValueError(f"question {n}: options must be a list")
+    if kind == "text":
+        if options:
+            raise ValueError(f"question {n}: a text question has no options")
+        return {"header": header, "question": question, "kind": kind, "options": []}
+    if not OPTION_COUNT[0] <= len(options) <= OPTION_COUNT[1]:
+        raise ValueError(f"question {n}: a {kind} choice has {OPTION_COUNT[0]} to {OPTION_COUNT[1]} options "
+                         f"(an 'Other' text is always offered besides), not {len(options)}")
+    stored = []
+    for i, option in enumerate(options, 1):
+        option = {"label": option} if isinstance(option, str) else option
+        if not isinstance(option, dict) or set(option) - {"label", "description", "recommended"}:
+            raise ValueError(f"question {n}, option {i}: give a label, and optionally description and recommended")
+        description = option.get("description") or ""
+        stored.append({"label": _text_field(option.get("label"), f"question {n}, option {i}: the label"),
+                       "description": _text_field(description, f"question {n}, option {i}: the description")
+                       if description else "",
+                       "recommended": option.get("recommended") is True})
+    labels = [o["label"] for o in stored]
+    if len(set(labels)) != len(labels):
+        raise ValueError(f"question {n}: two options have the same label")
+    if kind == "single" and sum(o["recommended"] for o in stored) > 1:
+        raise ValueError(f"question {n}: recommend at most one option of a single choice")
+    return {"header": header, "question": question, "kind": kind, "options": stored}
+
+
+def ask_questions(folder: Path, items: list) -> dict:
+    """Open a set of 1 to 4 questions for the page; one set at a time, until the reviewer answers."""
+    if not isinstance(items, list) or not 1 <= len(items) <= MAX_QUESTIONS:
+        raise ValueError(f"ask 1 to {MAX_QUESTIONS} questions at once")
+    if load_questions(folder):
+        raise ValueError("questions are already open; wait for the reviewer's answers (notes --wait)")
+    questions = {"at": now(), "stage": card_stage(folder),
+                 "items": [question_item(raw, n) for n, raw in enumerate(items, 1)]}
+    _write_json(questions_path(folder), questions)
+    return questions
+
+
+def read_questions_file(path: Path) -> list:
+    """The questions of the agent's JSON file {"questions": [...]}: UTF-8, with or without a byte order mark,
+    or UTF-16 as Windows PowerShell 5 writes it by default."""
+    raw = Path(path).read_bytes()
+    text = raw.decode("utf-16") if raw[:2] in (b"\xff\xfe", b"\xfe\xff") else raw.decode("utf-8-sig")
+    try:
+        data = json.loads(text)
+    except ValueError as e:
+        raise ValueError(f"{path}: not JSON: {e}") from e
+    if not isinstance(data, dict) or not isinstance(data.get("questions"), list):
+        raise ValueError(f'{path}: write {{"questions": [{{"header": ..., "question": ..., "options": [...]}}]}}')
+    return data["questions"]
+
+
+def _answer(item: dict, raw, n: int) -> dict:
+    """The reviewer's answer to one question: {picked: [labels], text}; text is the "Other" text of a choice."""
+    if not isinstance(raw, dict):
+        raise ValueError(f"answer {n} is missing")
+    text = str(raw.get("text") or "").strip()
+    picked = raw.get("picked") or []
+    labels = [o["label"] for o in item["options"]]
+    if not isinstance(picked, list) or any(p not in labels for p in picked) or len(set(picked)) != len(picked):
+        raise ValueError(f"answer {n}: pick among the question's options")
+    if item["kind"] == "text" and (picked or not text):
+        raise ValueError(f"answer {n}: write an answer")
+    if item["kind"] == "single" and len(picked) + bool(text) != 1:
+        raise ValueError(f"answer {n}: take one option, or write another answer")
+    if item["kind"] == "multiple" and not picked and not text:
+        raise ValueError(f"answer {n}: take at least one option, or write another answer")
+    return {"picked": [label for label in labels if label in picked], "text": text}
+
+
+def answer_questions(folder: Path, answers: list, asked: str | None = None, attachments: list = ()) -> dict:
+    """The reviewer's answers, one per question, as a note in notes.json; the questions close. asked is the
+    time of the set the page answered, so answers to an older set are refused. attachments: names of images
+    already uploaded to review/attachments/ that go with the answers."""
+    questions = load_questions(folder)
+    if questions is None:
+        raise ValueError("there are no open questions")
+    if asked is not None and asked != questions["at"]:
+        raise ValueError("the agent asked new questions; read them first")
+    if not isinstance(answers, list) or len(answers) != len(questions["items"]):
+        raise ValueError(f"give one answer per question ({len(questions['items'])})")
+    items = [{**item, "answer": _answer(item, raw, n)}
+             for n, (item, raw) in enumerate(zip(questions["items"], answers), 1)]
+    data = load_notes(folder)
+    note = {"number": data["next"], "text": "", "stage": questions["stage"], "created": now(), "model": None,
+            "camera": None, "point": None, "status": "open", "reply": None,
+            "questions": {"asked": questions["at"], "items": items}}
+    if attachments:
+        note["attachments"] = list(attachments)
+    data["next"] += 1
+    data["notes"].append(note)
+    save_notes(folder, data)
+    questions_path(folder).unlink(missing_ok=True)
+    return note
+
+
+def set_answer_english(folder: Path, number: int, answer: int, english: str) -> dict:
+    """The English text of a free-text answer (answer 1 to 4 of the note's questions) written in another
+    language; the reviewer's words stay in the answer's 'original'."""
+    english = english.strip()
+    if not english:
+        raise ValueError("the English text is empty")
+    data = load_notes(folder)
+    note = find_note(data, number)
+    if not note.get("questions"):
+        raise ValueError(f"note #{number} holds no answers to questions; leave out --answer")
+    items = note["questions"]["items"]
+    if not 1 <= answer <= len(items):
+        raise ValueError(f"note #{number} has answers 1 to {len(items)}")
+    reply = items[answer - 1]["answer"]
+    if not reply["text"]:
+        raise ValueError(f"answer {answer} of note #{number} has no text of the reviewer's own")
+    reply.setdefault("original", reply["text"])
+    reply["text"] = english
+    save_notes(folder, data)
+    return note
+
+
+def questions_text(questions: dict, answered: bool = True) -> list:
+    """The questions for the agent, numbered, with the options and, once answered, the answers."""
+    kinds = {"single": "one option", "multiple": "any of the options", "text": "free text"}
+    lines = [f"    questions (asked {questions.get('asked') or questions.get('at')})"
+             + (", answered:" if answered else ", not answered yet:")]
+    for n, item in enumerate(questions["items"], 1):
+        lines.append(f"    {n}. [{item['header']}] {item['question']}  ({kinds[item['kind']]})")
+        if item["options"]:
+            lines.append("       options: " + " | ".join(
+                o["label"] + (" (recommended)" if o["recommended"] else "")
+                + (f" - {o['description']}" if o["description"] else "") for o in item["options"]))
+        reply = item.get("answer")
+        if reply is None:
+            continue
+        said = [", ".join(reply["picked"])] if reply["picked"] else []
+        if reply["text"]:
+            said.append(("other: " if item["kind"] != "text" else "") + json.dumps(reply["text"], ensure_ascii=False))
+        lines.append(f"       ANSWER: {'; '.join(said)}")
+        if reply.get("original"):
+            lines.append(f"       original: {json.dumps(reply['original'], ensure_ascii=False)}")
+    return lines
+
+
 def handling_path(folder: Path) -> Path:
     return folder / "review" / "handling.json"
 
@@ -332,11 +554,17 @@ def _write_json(path: Path, data) -> None:
 
 
 def agent_waiting(folder: Path) -> bool:
-    """Whether `notes --wait` runs: it touches review/waiting while it waits and removes it at the end."""
+    """Whether the agent listens for the reviewer: `notes --wait` runs and has nothing to hand over (it touches
+    review/waiting every poll and removes it when it hands something over), or a wait ran out moments ago and
+    is being run again (review/waiting says AGAIN, for RERUN seconds). A wait killed before it could remove
+    the file stops counting after HEARTBEAT seconds."""
+    path = heartbeat_path(folder)
     try:
-        return time.time() - heartbeat_path(folder).stat().st_mtime < HEARTBEAT
-    except OSError:
+        age = time.time() - path.stat().st_mtime
+        again = path.read_text(encoding="utf-8").strip() == AGAIN
+    except (OSError, ValueError):
         return False
+    return age < (RERUN if again else HEARTBEAT)
 
 
 # --- evidence ----------------------------------------------------------------------------------
@@ -452,7 +680,88 @@ def choice_text(choice: dict) -> list:
     return lines
 
 
-def note_text(note: dict, mob_id: str, card_stage: str | None = None) -> list:
+# --- where a note was written ------------------------------------------------------------------
+
+def model_version(path: Path) -> dict:
+    """Which build of a model file this is: a short hash of its content and its modified time."""
+    built = datetime.datetime.fromtimestamp(path.stat().st_mtime, datetime.timezone.utc)
+    return {"hash": hashlib.sha256(path.read_bytes()).hexdigest()[:12], "built": built.strftime("%Y-%m-%dT%H:%M:%SZ")}
+
+
+def model_kind(name: str, mob_id: str) -> str:
+    """The main model, a variant or an option file, in words."""
+    if name == f"{mob_id}.bbmodel":
+        return f"the main model ({name})"
+    if MODEL_FILE.match(name) and name.startswith(f"{mob_id}_"):
+        return f"variant '{name.removeprefix(f'{mob_id}_').removesuffix('.bbmodel')}' ({name})"
+    return f"the option file {name}"
+
+
+def frame_count(animation, fps: int) -> int:
+    """The frames /api/frames samples: one per 1/fps second, plus the last pose of an animation that does not loop."""
+    return max(1, int(round(animation.length * fps))) + (animation.loop != "loop")
+
+
+def where_text(note: dict) -> str | None:
+    """The tab or view a note was written on, in plain words; None for notes written before it was kept."""
+    view, target = note.get("view"), note.get("target")
+    if not view:
+        return None
+    tab = f"the {TAB_NAMES[view['tab']]} tab"
+    if target and target["kind"] == "ref":
+        return (f"reference image refs/{target['file']}, "
+                + ("enlarged" if view.get("ref") == "enlarged" else "beside the model") + f", on {tab}")
+    if not note.get("camera"):
+        return tab
+    shot, parts = note["camera"], [f"{tab}, on the model"]
+    if shot.get("flat") and view["tab"] != "model":
+        parts.append("in flat grey")
+    if shot.get("grid"):
+        parts.append("texel grid on")
+    if view.get("sheet"):
+        parts.append("texture sheet open beside it")
+    if view.get("compare"):
+        parts.append(f"{view['compare']} beside it")
+    return ", ".join(parts)
+
+
+def animation_text(note: dict) -> str:
+    """The animation a note on the model was written at: its time, length and frame, playing or paused."""
+    shot, playback = note["camera"], note.get("playback")
+    if not shot.get("animation"):
+        return "rest pose"
+    text = f"{shot['animation']} at {shot.get('time') or 0:.2f} s"
+    if playback:
+        text += (f" of {playback['length']:.2f} s (frame {playback['frame']} of {playback['frames']} at "
+                 f"{playback['fps']} fps, {'playing' if playback['playing'] else 'paused'})")
+    return text
+
+
+def context_text(note: dict, mob_id: str, folder: Path | None) -> list:
+    """The lines on where a note was written: the view, the model and its build, the animation."""
+    lines = []
+    where = where_text(note)
+    if where:
+        lines.append(f"    where: {where}")
+    if note.get("model"):
+        line = f"    model: {model_kind(note['model'], mob_id)}"
+        version = note.get("version")
+        if version:
+            line += f", build {version['hash']} of {version['built']}"
+            if folder is not None:
+                path = folder / note["model"]
+                if not path.is_file():
+                    line += "; the file is gone"
+                elif model_version(path)["hash"] != version["hash"]:
+                    line += "; the model has been rebuilt since this note: it may describe an older state"
+        lines.append(line)
+    if note.get("camera"):
+        lines.append(f"    animation: {animation_text(note)}")
+    return lines
+
+
+def note_text(note: dict, mob_id: str, card_stage: str | None = None, folder: Path | None = None) -> list:
+    """A note for the agent. With the mob's folder it also says whether the model was rebuilt since."""
     lines = [f"#{note['number']}  [{note['stage']}] {note['created']}  {note.get('model') or ''}".rstrip()]
     model = note.get("model") or ""
     if model.startswith(f"{mob_id}_"):
@@ -460,18 +769,21 @@ def note_text(note: dict, mob_id: str, card_stage: str | None = None) -> list:
         lines.append(f"    on the variant '{variant}' ({model}): change that variant, not the main model")
     if card_stage is not None and note["stage"] != card_stage:
         lines.append(f"    written on the {note['stage']} tab: redo that stage's work (the card is in {card_stage})")
-    lines += [f"    {line}" for line in note["text"].splitlines() or ([] if note.get("choice") else [""])]
+    lines += [f"    {line}" for line in note["text"].splitlines()
+              or ([] if note.get("choice") or note.get("questions") else [""])]
     if note.get("original"):
         lines.append(f"    original: {' / '.join(note['original'].splitlines())}")
+    lines += [f"    attached image: mobs/{mob_id}/review/attachments/{name}" for name in note.get("attachments") or []]
     if note.get("choice"):
         lines += choice_text(note["choice"])
+    elif note.get("questions"):
+        lines += questions_text(note["questions"])
     else:
         lines.append(f"    at: {_point_text(note)}")
+    lines += context_text(note, mob_id, folder)
     if note.get("camera"):
         shot = camera.Shot.from_dict(note["camera"])
         where = f"yaw {shot.yaw:g} pitch {shot.pitch:g} zoom {shot.zoom:g}, {shot.width}x{shot.height}"
-        if shot.animation:
-            where += f", {shot.animation} at {shot.time:g} s"
         if note.get("point"):
             where += f", clicked pixel ({note['point']['pixel'][0]}, {note['point']['pixel'][1]})"
         lines.append(f"    camera: {where}")
@@ -514,8 +826,10 @@ def wait(folder: Path, timeout_minutes: float, poll: float = 0.25):
 
     Something is there when a note is open (new, reopened, or one the agent has not answered yet) or the
     reviewer approved, shipped, reopened or confirmed since the last wait returned (review/handling.json
-    counts the events handed over); then it returns at once, with all open notes. While it waits it touches
-    review/waiting, so the page shows that the agent waits for the reviewer."""
+    counts the events handed over); then it returns at once, with all open notes, and review/waiting is
+    removed: the agent works. Only while there is nothing to hand over does it touch review/waiting, so the
+    page shows the agent listening. A wait of at least MIN_LISTEN that runs out leaves review/waiting saying
+    AGAIN: the agent runs it again at once, and the page keeps showing it listening for RERUN seconds."""
     def snapshot():
         try:
             return load_notes(folder)
@@ -527,9 +841,9 @@ def wait(folder: Path, timeout_minutes: float, poll: float = 0.25):
     deadline = time.monotonic() + timeout_minutes * 60
     beat = heartbeat_path(folder)
     beat.parent.mkdir(parents=True, exist_ok=True)
+    listening = again = False
     try:
         while True:
-            beat.touch()
             data = snapshot()
             if data is not None:
                 notes, events = open_notes(data), data["events"][seen_events:]
@@ -541,14 +855,63 @@ def wait(folder: Path, timeout_minutes: float, poll: float = 0.25):
                         "accepted_seen": accepted,
                         "events": [{k: e[k] for k in ("kind", "stage", "back") if k in e} for e in events]})
                     return notes, events, newly
+            if listening:
+                beat.touch()
+            else:
+                beat.write_text("", encoding="utf-8")         # listening now; not AGAIN from an earlier wait
+                listening = True
             if time.monotonic() >= deadline:
+                again = timeout_minutes * 60 >= MIN_LISTEN
                 return None
             time.sleep(poll)
     finally:
-        beat.unlink(missing_ok=True)
+        if again:
+            beat.write_text(AGAIN, encoding="utf-8")
+        else:
+            beat.unlink(missing_ok=True)
+
+
+# --- images attached to notes ------------------------------------------------------------------
+
+def attachments_path(folder: Path) -> Path:
+    return folder / "review" / "attachments"
+
+
+def save_attachment(folder: Path, data: bytes) -> str:
+    """Keep an image the reviewer attached (PNG, JPEG, GIF or WebP, at most MAX_ATTACHMENT bytes) in
+    review/attachments/, named after its content, so the same image is kept once; its file name."""
+    if len(data) > MAX_ATTACHMENT:
+        raise ValueError(f"the image is larger than {MAX_ATTACHMENT // 2**20} MB")
+    try:
+        with Image.open(io.BytesIO(data)) as image:
+            kind = image.format
+            image.verify()
+    except (OSError, SyntaxError, ValueError, Image.DecompressionBombError) as e:
+        raise ValueError(f"the file is not an image that can be read: {e}") from e
+    if kind not in ATTACHMENT_FORMATS:
+        raise ValueError(f"only PNG, JPEG, GIF and WebP images can be attached, not {kind}")
+    name = f"{hashlib.sha256(data).hexdigest()[:16]}.{ATTACHMENT_FORMATS[kind]}"
+    path = attachments_path(folder) / name
+    if not path.is_file():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_suffix(".tmp")
+        tmp.write_bytes(data)
+        os.replace(tmp, path)
+    return name
+
+
+def forget_attachments(folder: Path, data: dict, names: list) -> None:
+    """Remove the images of a deleted note that no other note names."""
+    kept = {name for note in data["notes"] for name in note.get("attachments") or []}
+    for name in names:
+        if name not in kept and ATTACHMENT_FILE.match(name):
+            (attachments_path(folder) / name).unlink(missing_ok=True)
 
 
 # --- the server --------------------------------------------------------------------------------
+
+NOT_LISTENING = ("the agent is working: approve, Ship, reopen and confirm once the page says it waits for you; "
+                 "notes can be written any time")
 
 class Reply:
     def __init__(self, status: int, content_type: str, body: bytes):
@@ -624,6 +987,8 @@ class App:
 
     def handle(self, method: str, path: str, query: dict, body: bytes = b"") -> Reply:
         try:
+            if path == "/api/questions" and method in ("GET", "POST"):
+                return self.questions(method, body)
             if method == "GET" and path in STATIC:
                 name, ctype = STATIC[path]
                 return Reply(HTTPStatus.OK, ctype, (PAGE / name).read_bytes())
@@ -631,6 +996,8 @@ class App:
                 return self.ref_image(path[len("/refs/"):])
             if method == "GET" and path.startswith("/shots/"):
                 return self.shot_image(path[len("/shots/"):])
+            if method == "GET" and path.startswith("/attachments/"):
+                return self.attachment_image(path[len("/attachments/"):])
             route = {("GET", "/api/info"): self.info, ("GET", "/api/render"): self.render,
                      ("GET", "/api/scene"): self.scene, ("GET", "/api/texture"): self.texture,
                      ("GET", "/api/frames"): self.frames, ("GET", "/api/agent"): self.agent,
@@ -638,7 +1005,7 @@ class App:
                      ("POST", "/api/notes"): self.add_note, ("POST", "/api/events"): self.add_event,
                      ("POST", "/api/choice"): self.answer, ("POST", "/api/stop"): self.stop,
                      ("GET", "/api/refs"): self.refs, ("GET", "/api/concept"): self.concept,
-                     ("GET", "/api/de"): self.german}.get((method, path))
+                     ("GET", "/api/de"): self.german, ("POST", UPLOAD): self.add_attachment}.get((method, path))
             if route is not None:
                 return route(query, body)
             m = re.match(r"^/api/notes/(\d+)$", path)
@@ -700,6 +1067,17 @@ class App:
         req = _body(body)
         with self.lock:
             note = answer_choice(self.folder, req.get("answer"), str(req.get("text") or ""))
+        return _json(note, HTTPStatus.CREATED)
+
+    def questions(self, method, body) -> Reply:
+        """GET: the open questions, or null. POST: the reviewer's answers {asked, answers: [{picked, text}],
+        attachments: [uploaded image names]}, one answer per question; they become a note."""
+        if method == "GET":
+            return _json({"questions": load_questions(self.folder)}, sort=False)
+        req = _body(body)
+        attachments = self._attachments(req.get("attachments"))
+        with self.lock:
+            note = answer_questions(self.folder, req.get("answers"), req.get("asked"), attachments)
         return _json(note, HTTPStatus.CREATED)
 
     def concept(self, query, body) -> Reply:
@@ -777,8 +1155,7 @@ class App:
         with self.lock:
             cached = self._frames.get(key)
         if cached is None:
-            count = max(1, int(round(animation.length * fps)))
-            times = [min(animation.length, i / fps) for i in range(count + (animation.loop != "loop"))]
+            times = [min(animation.length, i / fps) for i in range(frame_count(animation, fps))]
             matrices = [[v for _, m in geometry.cube_matrices(model, geometry.pose_offsets(animation, t))
                          for v in _rounded(m.T.ravel())] for t in times]
             cached = {"animation": preview.short_name(animation), "fps": fps, "length": animation.length,
@@ -853,6 +1230,7 @@ class App:
         stage = req.get("stage") or card_stage(self.folder)
         if stage not in STAGES:
             raise ValueError(f"stage must be one of {', '.join(STAGES)}")
+        attachments = self._attachments(req.get("attachments"))
         target, name, shot, point, image = None, None, None, None, None
         if req.get("target") is not None:
             target = self._target(req["target"])
@@ -865,18 +1243,58 @@ class App:
                 point = canvas.pick(x, y)
                 if point:
                     image = render.mark_point(Image.fromarray(canvas.rgb), x, y)
+        view = self._view(req.get("view"), target)
+        context = self._model_context(name, shot, view) if name else {}
         with self.lock:
             data = load_notes(self.folder)
             note = {"number": data["next"], "text": text, "stage": stage, "created": now(), "model": name,
                     "camera": shot.to_dict() if shot else None, "point": point, "status": "open", "reply": None}
             if target:
                 note["target"] = target
+            if attachments:
+                note["attachments"] = attachments
+            if view:
+                note["view"] = view
+            note.update(context)
             data["next"] += 1
             data["notes"].append(note)
             if image is not None:
                 save_image(shot_path(self.folder, note["number"], "before"), image)
             save_notes(self.folder, data)
         return _json(note, HTTPStatus.CREATED)
+
+    def _view(self, view, target):
+        """Where the reviewer was, as the page sends it: the tab, the animation playing or paused and the frame
+        it showed, the texture sheet or a model beside, a reference enlarged or beside. What does not fit is
+        left out rather than refusing the note."""
+        if not isinstance(view, dict) or view.get("tab") not in TABS:
+            return None
+        kept = {"tab": view["tab"], "playing": view.get("playing") is True, "sheet": view.get("sheet") is True}
+        if view.get("compare") in model_files(self.folder):
+            kept["compare"] = view["compare"]
+        if target and target["kind"] == "ref" and view.get("ref") in ("enlarged", "beside"):
+            kept["ref"] = view["ref"]
+        if view.get("fps") in FPS and isinstance(view.get("frame"), int) and view["frame"] >= 0:
+            kept.update(fps=view["fps"], frame=view["frame"])
+        return kept
+
+    def _model_context(self, name, shot, view) -> dict:
+        """A note's model build (version) and, at an animation, its length and the frame shown (playback),
+        with the length from the model, not from the page."""
+        context = {"version": model_version(model_path(self.folder, name))}
+        if shot.animation:
+            animation = preview.find_animation(self.model(name), self.mob_id, shot.animation)
+            if animation is None:
+                raise KeyError(f"no animation {shot.animation!r}")
+            view = view or {}
+            fps = view.get("fps", FPS[0])
+            frames = frame_count(animation, fps)
+            frame = view.get("frame")
+            if frame is None or frame >= frames:
+                frame = min(frames - 1, int(round(shot.time * fps)))
+            context["playback"] = {"length": animation.length, "fps": fps, "frame": frame, "frames": frames,
+                                   "playing": view.get("playing", False)}
+        return context
 
     def change_note(self, method, number, body) -> Reply:
         """The reviewer's actions on a note: delete it, accept an answered one, or reopen an answered or accepted
@@ -888,6 +1306,7 @@ class App:
                 data["notes"].remove(note)
                 for which in ("before", "after"):
                     shot_path(self.folder, number, which).unlink(missing_ok=True)
+                forget_attachments(self.folder, data, note.get("attachments") or [])
             else:
                 status = _body(body).get("status")
                 if status == "accepted" and note["status"] == "resolved":
@@ -912,6 +1331,8 @@ class App:
         stage = req.get("stage") or card_stage(self.folder)
         if stage not in STAGES:
             raise ValueError(f"stage must be one of {', '.join(STAGES)}")
+        if not agent_waiting(self.folder):
+            return _error(HTTPStatus.CONFLICT, NOT_LISTENING)
         text = str(req.get("text") or "").strip()
         with self.lock:
             data = load_notes(self.folder)
@@ -982,6 +1403,31 @@ class App:
             return _error(HTTPStatus.NOT_FOUND, "no such image")
         return Reply(HTTPStatus.OK, "image/png", path.read_bytes())
 
+    # --- images attached to notes ------------------------------------------------------------------
+
+    def add_attachment(self, query, body) -> Reply:
+        """An image the reviewer attaches to a note, the file itself as the body; a note then names it
+        (add_note's attachments). Uploaded when the note is sent, so a cancelled note leaves nothing behind."""
+        return _json({"file": save_attachment(self.folder, body)}, HTTPStatus.CREATED)
+
+    def _attachments(self, names) -> list:
+        """A note's attachments: names of images uploaded to review/attachments/, at most MAX_ATTACHMENTS."""
+        if names is None:
+            return []
+        if not isinstance(names, list) or len(names) > MAX_ATTACHMENTS:
+            raise ValueError(f"attachments must be a list of at most {MAX_ATTACHMENTS} images")
+        for name in names:
+            if not isinstance(name, str) or not ATTACHMENT_FILE.match(name) \
+                    or not (attachments_path(self.folder) / name).is_file():
+                raise ValueError(f"there is no attached image {name!r}; upload it first")
+        return list(dict.fromkeys(names))
+
+    def attachment_image(self, name: str) -> Reply:
+        path = attachments_path(self.folder) / name
+        if not ATTACHMENT_FILE.match(name) or not path.is_file():
+            return _error(HTTPStatus.NOT_FOUND, "no such image")
+        return Reply(HTTPStatus.OK, IMAGE_TYPES[name.rsplit(".", 1)[1]], path.read_bytes())
+
 
 def _rounded(values) -> list:
     """Numbers for JSON, without float noise (-0.0 becomes 0.0)."""
@@ -1005,13 +1451,17 @@ class Handler(BaseHTTPRequestHandler):
         pass
 
     def _allowed(self) -> bool:
-        """Only this machine's own names (no DNS rebinding); a POST only as JSON (no cross-site forms; a form
-        cannot send DELETE, and another site's script cannot without a CORS answer this server never gives)."""
+        """Only this machine's own names (no DNS rebinding); a POST only as JSON, or an image to UPLOAD (no
+        cross-site forms: a form sends neither type, cannot send DELETE, and another site's script cannot
+        without a CORS answer this server never gives)."""
         host = (self.headers.get("Host") or "").rsplit(":", 1)[0]
         if host not in ("127.0.0.1", "localhost"):
             return False
         if self.command == "POST":
-            return (self.headers.get("Content-Type") or "").startswith("application/json")
+            ctype = self.headers.get("Content-Type") or ""
+            if urlsplit(self.path).path == UPLOAD:
+                return ctype.split(";")[0].strip() in IMAGE_TYPES.values()
+            return ctype.startswith("application/json")
         return True
 
     def _serve(self):
@@ -1021,7 +1471,10 @@ class Handler(BaseHTTPRequestHandler):
             url = urlsplit(self.path)
             query = {k: v[-1] for k, v in parse_qs(url.query).items()}
             length = int(self.headers.get("Content-Length") or 0)
-            if length > MAX_BODY:
+            if url.path == UPLOAD and length > MAX_ATTACHMENT:
+                reply = _error(HTTPStatus.REQUEST_ENTITY_TOO_LARGE,
+                               f"the image is larger than {MAX_ATTACHMENT // 2**20} MB")
+            elif url.path != UPLOAD and length > MAX_BODY:
                 reply = _error(HTTPStatus.REQUEST_ENTITY_TOO_LARGE, "too large")
             else:
                 reply = self.app.handle(self.command, url.path, query, self.rfile.read(length) if length else b"")

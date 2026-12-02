@@ -1,0 +1,26 @@
+id = "goblin"
+name = "Goblin"
+rig = "biped"
+tier = "common"
+real_animal = "None: a creature of the modpack, no real animal"
+habitat = "Goblin villages in forests and hills"
+size = { length = 0.5, height = 1.1, width = 0.6 }   # blocks, standing
+neighbours = ["zombie", "piglin", "villager"]
+stage = "animated"
+source = "script"
+palettes = ["goblin_skin", "goblin_eye", "bear_fur", "goblin_skin_black"]
+authors = ["MaxLettner"]
+tools = "build.py with a coding agent"
+
+[variants]
+black = "Black skin, same model; in game it deals more damage and has more health. Lives in the same villages"
+
+[animations]
+walk = "crouched bent-knee walk, arms swinging, ears flapping after the step"
+idle = "hunched, breathing, looking around with an ear twitch"
+attack = "overhead club swing with the right arm"
+run = "charge or flee: wider steps, deeper lean, pumping arms"
+
+[walk]
+stride = 0.548
+length = 1.0

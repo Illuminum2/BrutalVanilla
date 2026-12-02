@@ -8,7 +8,7 @@
 // (`notes --wait`) and on what; the bottom bar says it too. The stages are tabs: each shows its own view
 // of the current model, and a note written on a tab belongs to that stage. A finished stage can be
 // reopened (a detour: one confirm returns to where the mob was), and the agent can offer two options
-// side by side for the reviewer to take one or neither.
+// side by side for the reviewer to take one or neither. The agent's questions pop up over the page.
 "use strict";
 
 const BUSY_MS = 200;            // a request slower than this shows the busy indicator
@@ -79,6 +79,17 @@ const TEXT = {
     ask_confirm_open: "{0} note(s) are still open. Go back anyway?",
     tab_variants: "Variants", main_model: "main", inset_swap: "Swap", inset_hide: "Hide", inset_show: "Show {0}",
     variant_tag: "variant {0}", variants_building: "Animation approved. Waiting for the agent to make the variants…",
+    q_title: "The agent asks you", q_hint: "Answer here. Minimise to look at the model; the questions wait for you.",
+    q_minimise: "Minimise", q_send: "Send answers", q_keys: "Ctrl+Enter or ⌘+Enter sends · Esc minimises",
+    q_one: "Choose one", q_many: "Choose any", q_free: "Write your answer", q_other: "Other",
+    q_other_ph: "Your own answer", q_text_ph: "Your answer", q_recommended: "Recommended",
+    q_pill: "{0} question(s) from the agent: answer", q_sent: "Answers sent.", q_note: "Questions",
+    busy: "The agent is working. Approve and reopen come back when it waits for you; notes are welcome any time.",
+    attach_image: "Attach image", attach_hint: "or drop or paste images here", attach_remove: "Remove",
+    attach_type: "{0}: only PNG, JPEG, GIF and WebP images can be attached.",
+    attach_size: "{0} has {1} MB; at most {2} MB per image.", attach_count: "At most {0} images per note.",
+    attach_failed: "The image {0} was not uploaded: {1}", attached: "attached image {0}",
+    send_hint: "Ctrl+Enter sends", send_hint_mac: "⌘+Enter sends",
   },
   de: {
     tab_concept: "Konzept", tab_model: "Modell", tab_texture: "Textur", tab_animated: "Animation", model: "Modell", beside: "Daneben", nothing: "(nichts)",
@@ -139,6 +150,17 @@ const TEXT = {
     ask_confirm_open: "{0} Notiz(en) sind noch offen. Trotzdem zurück?",
     tab_variants: "Varianten", main_model: "Haupt", inset_swap: "Tauschen", inset_hide: "Ausblenden", inset_show: "{0} zeigen",
     variant_tag: "Variante {0}", variants_building: "Animation freigegeben. Warte, bis der Agent die Varianten baut…",
+    q_title: "Der Agent fragt dich", q_hint: "Antworte hier. Minimieren, um das Modell anzusehen; die Fragen warten auf dich.",
+    q_minimise: "Minimieren", q_send: "Antworten senden", q_keys: "Strg+Enter oder ⌘+Enter sendet · Esc minimiert",
+    q_one: "Eins wählen", q_many: "Beliebig viele wählen", q_free: "Deine Antwort schreiben", q_other: "Anderes",
+    q_other_ph: "Eigene Antwort", q_text_ph: "Deine Antwort", q_recommended: "Empfohlen",
+    q_pill: "{0} Frage(n) vom Agenten: antworten", q_sent: "Antworten gesendet.", q_note: "Fragen",
+    busy: "Der Agent arbeitet. Freigeben und wieder öffnen geht wieder, sobald er auf dich wartet; Notizen gehen jederzeit.",
+    attach_image: "Bild anhängen", attach_hint: "oder Bilder hierher ziehen oder einfügen", attach_remove: "Entfernen",
+    attach_type: "{0}: nur PNG-, JPEG-, GIF- und WebP-Bilder können angehängt werden.",
+    attach_size: "{0} hat {1} MB; höchstens {2} MB pro Bild.", attach_count: "Höchstens {0} Bilder pro Notiz.",
+    attach_failed: "Das Bild {0} wurde nicht hochgeladen: {1}", attached: "angehängtes Bild {0}",
+    send_hint: "Strg+Enter sendet", send_hint_mac: "⌘+Enter sendet",
   },
 };
 
@@ -860,6 +882,7 @@ function describe(note) {
   }
   if (target && target.kind === "card") return t(target.table);
   if (note.choice) return t("choice_title");
+  if (note.questions) return t("q_note");
   const p = note.point;
   if (!p) return t("where_general");
   return t("where_point", p.part || "(no group)", p.cube, p.face, p.texel.join(", "));
@@ -874,6 +897,7 @@ function openNoteBox(pending, where, e) {
   hideMarker();
   state.markNote = null;
   state.pending = pending;
+  pending.view = noteView(pending);
   $("notewhere").textContent = where;
   if (!wasOpen) {
     const x = e ? e.clientX + 12 : 24, y = e ? e.clientY + 12 : 72;
@@ -888,6 +912,7 @@ function openNoteBox(pending, where, e) {
 function hideNoteBox() {
   $("notebox").hidden = true;
   $("notetext").value = "";
+  noteImages.clear();
   hideMarker();
   state.pending = null;
   state.markNote = null;
@@ -897,11 +922,12 @@ function hideNoteBox() {
 // A click on the model at (x, y) CSS pixels of its viewer: the server's renderer looks up the point
 // for the same camera at the same size.
 async function openModelNote(slot, x, y, e) {
+  const playing = state.playing;                  // as it was when clicked; the click stops it
   stop();
   const model = slot.model();
   const { scale, camera } = shotOf(slot);
   const pixel = [Math.floor(x * scale), Math.floor(y * scale)];
-  openNoteBox({ kind: "model", model, pixel, camera }, t("looking_up"), e);
+  openNoteBox({ kind: "model", model, pixel, camera, playing }, t("looking_up"), e);
   placeMarkerAt(slot.stage, x, y);
   const pending = state.pending;
   try {
@@ -956,14 +982,151 @@ $("notebox").addEventListener("submit", async (e) => {
   if (p.kind === "ref") body.target = { kind: "ref", file: p.file, pixel: p.pixel };
   if (p.kind === "heading") body.target = { kind: "heading", file: p.file, heading: p.heading };
   if (p.kind === "card") body.target = { kind: "card", table: p.table };
+  if (p.view) body.view = p.view;
   try {
+    body.attachments = await noteImages.upload();
     await api("POST", "/api/notes", body);
     hideNoteBox();
+    agentWoken();
     await loadNotes();
     setTimeout(loadAgent, 800);                     // the agent stops waiting when it gets the note
   } catch (err) {
     setStatus(t("err_save", err.message));
   }
+});
+
+// --- where a note was written ---------------------------------------------------------------------
+
+// Where the reviewer was when the note box opened, kept with the note: the tab, whether the animation played
+// and the frame shown, the texture sheet or a model beside, and whether a reference image was enlarged.
+function noteView(pending) {
+  const view = { tab: state.tab, playing: Boolean(pending.playing ?? state.playing),
+    sheet: Boolean(state.sheet && state.tab === "texture"), compare: state.tab !== "concept" && state.compare || null };
+  if (pending.kind === "ref") view.ref = $("lightbox").hidden ? "beside" : "enlarged";
+  const frames = slots[0] && slots[0].frames;
+  if (pending.kind === "model" && state.animation && frames) Object.assign(view, { frame: frameIndex(frames), fps: frames.fps });
+  return view;
+}
+
+// --- images attached to a note ------------------------------------------------------------------
+
+const ATTACH_TYPES = ["image/png", "image/jpeg", "image/gif", "image/webp"];
+const ATTACH_MAX_MB = 10;                // as MAX_ATTACHMENT in review.py
+const ATTACH_MAX_COUNT = 8;              // as MAX_ATTACHMENTS in review.py
+
+function hasFiles(e) { return Boolean(e.dataTransfer && [...e.dataTransfer.types].includes("Files")); }
+
+// Gives a text box an "Attach image" button, a drop zone (the box, or `zone` around it) and removable
+// thumbnails of the chosen images; an image pasted into the box is attached too. The images reach the server
+// only when the form is sent: upload() sends them and returns their names for the request's `attachments`,
+// clear() empties the list.
+function attachImages(textarea, zone = textarea) {
+  const files = [];                      // {file, url}: the chosen images and their preview URLs
+  const input = el("input", { type: "file", accept: ATTACH_TYPES.join(","), multiple: true, hidden: true });
+  const pick = el("button", { type: "button", class: "attachbtn", textContent: t("attach_image") });
+  const hint = el("span", { class: "attachhint", textContent: t("attach_hint") });
+  pick.dataset.i18n = "attach_image";
+  hint.dataset.i18n = "attach_hint";
+  const thumbs = el("div", { class: "attachthumbs" });
+  const problem = el("p", { class: "attachproblem", hidden: true });
+  textarea.after(el("div", { class: "attachrow" }, pick, hint, input), thumbs, problem);
+
+  function show(problems = []) {
+    problem.hidden = problems.length === 0;
+    problem.textContent = problems.join(" ");
+    thumbs.replaceChildren(...files.map((f, i) => {
+      const remove = el("button", { type: "button", class: "attachremove", textContent: "×", title: t("attach_remove") });
+      remove.setAttribute("aria-label", t("attach_remove"));
+      remove.addEventListener("click", () => { URL.revokeObjectURL(f.url); files.splice(i, 1); show(); });
+      return el("figure", { class: "attachthumb" }, el("img", { src: f.url, alt: f.file.name }), remove);
+    }));
+  }
+  function add(list) {
+    const problems = [];
+    for (const file of list) {
+      if (files.length >= ATTACH_MAX_COUNT) { problems.push(t("attach_count", ATTACH_MAX_COUNT)); break; }
+      if (!ATTACH_TYPES.includes(file.type)) problems.push(t("attach_type", file.name || file.type));
+      else if (file.size > ATTACH_MAX_MB * 1024 * 1024) {
+        problems.push(t("attach_size", file.name, (file.size / 1048576).toFixed(1), ATTACH_MAX_MB));
+      } else files.push({ file, url: URL.createObjectURL(file) });
+    }
+    show(problems);
+  }
+
+  pick.addEventListener("click", () => input.click());
+  input.addEventListener("change", () => { add([...input.files]); input.value = ""; });
+  zone.addEventListener("dragover", (e) => {
+    if (!hasFiles(e)) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = "copy";
+    zone.classList.add("dropping");
+  });
+  zone.addEventListener("dragleave", (e) => { if (!zone.contains(e.relatedTarget)) zone.classList.remove("dropping"); });
+  zone.addEventListener("drop", (e) => {
+    zone.classList.remove("dropping");
+    if (!hasFiles(e)) return;
+    e.preventDefault();
+    add([...e.dataTransfer.files]);
+  });
+  textarea.addEventListener("paste", (e) => {
+    const pasted = e.clipboardData ? [...e.clipboardData.files] : [];
+    if (!pasted.length) return;
+    if (!e.clipboardData.types.includes("text/plain")) e.preventDefault();    // an image alone: no text to paste
+    add(pasted);
+  });
+
+  return {
+    async upload() {
+      const names = [];
+      for (const { file } of files) {
+        busyStart();
+        try {
+          const r = await fetch("/api/attachments", { method: "POST", headers: { "Content-Type": file.type }, body: file });
+          const data = await r.json().catch(() => ({}));
+          if (!r.ok) throw new Error(t("attach_failed", file.name, data.error || r.statusText));
+          names.push(data.file);
+        } finally {
+          busyEnd();
+        }
+      }
+      return names;
+    },
+    clear() {
+      for (const f of files) URL.revokeObjectURL(f.url);
+      files.length = 0;
+      show();
+    },
+  };
+}
+
+// A file dropped beside a drop zone would make the browser leave the page, and the note with it.
+document.addEventListener("dragover", (e) => {
+  if (!hasFiles(e) || e.defaultPrevented) return;
+  e.preventDefault();
+  e.dataTransfer.dropEffect = "none";
+});
+document.addEventListener("drop", (e) => { if (hasFiles(e)) e.preventDefault(); });
+
+// The images attached to a note, as thumbnails; a click shows one large.
+function attachedImages(note) {
+  return el("div", { class: "attachthumbs" }, ...note.attachments.map((name, i) => {
+    const img = el("img", { src: "/attachments/" + encodeURIComponent(name), alt: t("attached", i + 1), loading: "lazy" });
+    const fig = el("figure", { class: "attachthumb" }, img);
+    img.addEventListener("error", () => { fig.hidden = true; });      // written on another computer
+    img.addEventListener("click", (e) => { e.stopPropagation(); showLightbox(img.src, `#${note.number} ${t("attached", i + 1)}`); });
+    return fig;
+  }));
+}
+
+const noteImages = attachImages($("notetext"), $("notebox"));
+
+// Ctrl+Enter (Cmd+Enter on macOS) sends the note; Enter alone starts a new line.
+const MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+$("sendhint").dataset.i18n = MAC ? "send_hint_mac" : "send_hint";
+$("notetext").addEventListener("keydown", (e) => {
+  if (e.key !== "Enter" || !(MAC ? e.metaKey : e.ctrlKey) || e.isComposing) return;
+  e.preventDefault();
+  $("notebox").requestSubmit();
 });
 
 // --- the notes list ----------------------------------------------------------------------------
@@ -1016,9 +1179,11 @@ function noteCard(note, inDialog) {
     ...(state.info && note.model && note.model !== mainFile()
       ? [el("span", { class: "stagetag", textContent: t("variant_tag", variantLabel(note.model)) })] : [])));
   if (note.choice) li.append(choiceSummary(note.choice));
+  if (note.questions) li.append(questionsSummary(note.questions));
   if (note.original || note.text) {
     li.append(el("div", { class: "text", textContent: note.original || note.text }));   // the reviewer's own words
   }
+  if (note.attachments && note.attachments.length) li.append(attachedImages(note));
     for (const earlier of note.earlier || []) {
       li.append(el("div", { class: "earlier", textContent: `${t("earlier")} ${tr(earlier.text)}` }));
     }
@@ -1031,6 +1196,7 @@ function noteCard(note, inDialog) {
     const row = el("div", { class: "row" });
     const setStatusTo = (status) => async () => {
       await api("POST", `/api/notes/${note.number}`, { status });
+      agentWoken();                                 // an accepted answer or a reopened note ends the agent's wait
       await loadNotes();
       if (inDialog) renderAccepted();
     };
@@ -1162,7 +1328,7 @@ function whereBack(back) {
 // The stage the bar offers to reopen: the shown tab's, once that stage is finished; after Ship the animation.
 function reopenable() {
   const done = progress();
-  if (!state.info || done.detour || state.saving) return null;
+  if (!state.info || done.detour || state.saving || !listening()) return null;
   const tab = state.tab;
   if (tab === "variants") return done.shipped ? LAST_STAGE : null;
   const finished = (stage) => done.shipped || done.approved.includes(stage)
@@ -1172,10 +1338,10 @@ function reopenable() {
 }
 
 function renderSign() {
-  const s = signState();
+  const s = gated(signState());
   $("signbar").hidden = s === null;
   if (s === null) return;
-  const waiting = ["waiting", "building", "shipped", "variants_building"].includes(s);
+  const waiting = ["waiting", "building", "shipped", "variants_building", "busy"].includes(s);
   $("signbar").classList.toggle("waiting", waiting);
   $("signbar").classList.toggle("detour", s === "detour");
   $("signspin").hidden = !["waiting", "building", "variants_building"].includes(s);
@@ -1209,10 +1375,12 @@ async function sendEvent(body) {
   renderSign();
   try {
     await api("POST", "/api/events", body);
+    agentWoken();
     await loadNotes();
     setTimeout(loadAgent, 800);
   } catch (err) {
     setStatus(err.message);
+    loadAgent();                                    // refused (409): the agent works; the bar follows
   } finally {
     state.saving = false;
     renderSign();
@@ -1250,6 +1418,27 @@ $("reopen").addEventListener("click", () => {
   d.showModal();
 });
 
+// --- sign-off only while the agent listens ------------------------------------------------------
+
+// Approve, Ship, the confirm that ends a reopened stage and Reopen are offered only while the agent listens:
+// `notes --wait` blocks with nothing to hand over. While it works, what it shows may still change, so the
+// bar says so instead, and the server refuses them (409). Notes can be written any time; they wait for it.
+function listening() { return Boolean(state.agent.waiting); }
+
+// The bar's state with the agent's: a sign-off the bar would offer waits while the agent works.
+function gated(s) {
+  return ["approve", "ship", "detour"].includes(s) && !listening() ? "busy" : s;
+}
+
+// Something the reviewer sent (a note, an answer, an approval) ends the agent's wait at once: from now on it
+// works, until the server says it listens again.
+function agentWoken() {
+  state.agent = { ...state.agent, waiting: false };
+  agentSeen = null;
+  renderAgent();
+  renderSign();
+}
+
 // --- the agent: its messages, whether it waits for the reviewer and on what it works --------------
 
 let agentSeen = null;
@@ -1262,6 +1451,7 @@ async function loadAgent() {
     agentSeen = seen;
     state.agent = agent;
     renderAgent();
+    renderSign();
     if (newer) {
       const box = $("agentbox");
       box.classList.remove("fresh");
@@ -1373,6 +1563,7 @@ async function answerChoice(answer) {
   for (const b of ["takea", "takeb", "takenone"]) $(b).disabled = true;
   try {
     await api("POST", "/api/choice", { answer, text: $("choicetext").value.trim() });
+    agentWoken();
     $("choicetext").value = "";
     setStatus(t("choice_sent"));
     await loadInfo();
@@ -1387,6 +1578,211 @@ async function answerChoice(answer) {
 $("takea").addEventListener("click", () => answerChoice("A"));
 $("takeb").addEventListener("click", () => answerChoice("B"));
 $("takenone").addEventListener("click", () => answerChoice("none"));
+
+// --- the agent's questions -----------------------------------------------------------------------
+
+// The agent asks 1 to 4 questions at once (`notes --question` or `--questions-file`): single choice (radio
+// buttons), multiple choice (checkboxes), each with an "Other" text, or free text. They pop up as a modal card
+// over the page. The reviewer can minimise it to a floating pill to look at the model; it never goes away
+// unanswered. Send posts all answers together; they reach the agent as a note. The page asks the server for
+// them every two seconds, as it watches the model and the agent.
+const questions = {
+  open: null,                   // the open set from review/questions.json, or null
+  seen: "",                     // the last answer of /api/questions, to render only on a change
+  minimised: "",                // the set (its time) the reviewer minimised
+  sending: false,
+};
+
+async function loadQuestions() {
+  try {
+    const { questions: open } = await api("GET", "/api/questions");
+    const seen = JSON.stringify(open);
+    if (seen === questions.seen) return;
+    const fresh = open && (!questions.open || questions.open.at !== open.at);
+    questions.seen = seen;
+    questions.open = open;
+    // a new set pops up, unless the reviewer is writing a note or answering another question of the page
+    if (fresh && (!$("notebox").hidden || document.querySelector("dialog[open]"))) questions.minimised = open.at;
+    renderQuestions(fresh);
+  } catch (err) {
+    setStatus(t("err_server", err.message));
+  }
+}
+
+// The card (or the pill) for the open set; the reviewer's answers so far are kept when it is drawn again.
+// Images that go with the answers: one set for all questions, kept while the list redraws.
+const questionImages = attachImages($("qattach"), $("qform"));
+
+function renderQuestions(fresh = false) {
+  const open = questions.open;
+  const d = $("questions");
+  if (!open) {
+    if (d.open) d.close();
+    $("qpill").hidden = true;
+    return;
+  }
+  if (fresh) questionImages.clear();                // images chosen for an earlier set do not carry over
+  const draft = fresh ? null : questionsDraft();
+  $("qlist").replaceChildren(...open.items.map(questionBlock));
+  if (draft) restoreQuestionsDraft(draft);
+  checkAnswers();
+  const minimised = questions.minimised === open.at;
+  $("qpilltext").textContent = t("q_pill", open.items.length);
+  $("qpill").hidden = !minimised;
+  $("qpill").classList.toggle("fresh", fresh);
+  if (!minimised && !d.open) {
+    d.showModal();
+    const first = $("qlist").querySelector("input, textarea");
+    if (first) first.focus();
+  }
+}
+
+// One question: its header, its text and, as its kind asks, options with an "Other" text, or a text box.
+function questionBlock(item, n) {
+  const name = "q" + n;
+  const box = el("fieldset", { class: "q" });
+  box.dataset.kind = item.kind;
+  box.append(el("legend", {}, el("span", { class: "qchip", textContent: tr(item.header) }),
+    el("span", { class: "qtext", textContent: tr(item.question) })));
+  box.append(el("p", { class: "qkind", textContent: t({ single: "q_one", multiple: "q_many", text: "q_free" }[item.kind]) }));
+  if (item.kind === "text") {
+    box.append(el("textarea", { class: "qanswer", rows: 3, placeholder: t("q_text_ph") }));
+    return box;
+  }
+  const type = item.kind === "single" ? "radio" : "checkbox";
+  item.options.forEach((option, i) => {
+    const label = el("span", { class: "qlabel", textContent: tr(option.label) });
+    if (option.recommended) label.append(" ", el("em", { class: "qrec", textContent: t("q_recommended") }));
+    const text = el("span", { class: "qoptbody" }, label);
+    if (option.description) text.append(el("span", { class: "qdesc", textContent: tr(option.description) }));
+    box.append(el("label", { class: "qopt" }, el("input", { type, name, value: String(i) }), text));
+  });
+  const other = el("textarea", { class: "qothertext", rows: 1, placeholder: t("q_other_ph") });
+  const pick = el("input", { type, name, value: "other" });
+  other.addEventListener("input", () => {
+    if (other.value.trim()) pick.checked = true;
+    other.style.height = "auto";                       // one line high, growing with the text
+    other.style.height = other.scrollHeight + 2 + "px";
+  });
+  box.append(el("label", { class: "qopt qother" }, pick,
+    el("span", { class: "qoptbody" }, el("span", { class: "qlabel", textContent: t("q_other") }), other)));
+  return box;
+}
+
+// What the form holds now: per question the checked inputs' values and the texts.
+function questionsDraft() {
+  return [...$("qlist").querySelectorAll("fieldset.q")].map((box) => ({
+    checked: [...box.querySelectorAll("input:checked")].map((e) => e.value),
+    other: box.querySelector(".qothertext")?.value ?? "",
+    text: box.querySelector(".qanswer")?.value ?? "",
+  }));
+}
+
+function restoreQuestionsDraft(draft) {
+  [...$("qlist").querySelectorAll("fieldset.q")].forEach((box, n) => {
+    const kept = draft[n];
+    if (!kept) return;
+    for (const input of box.querySelectorAll("input[type=radio], input[type=checkbox]")) {
+      input.checked = kept.checked.includes(input.value);
+    }
+    if (box.querySelector(".qothertext")) box.querySelector(".qothertext").value = kept.other;
+    if (box.querySelector(".qanswer")) box.querySelector(".qanswer").value = kept.text;
+  });
+}
+
+// The answers as the server takes them ({picked: [labels], text}), or null while one is missing.
+function collectAnswers() {
+  if (!questions.open) return null;
+  const answers = [];
+  for (const [n, kept] of questionsDraft().entries()) {
+    const item = questions.open.items[n];
+    if (item.kind === "text") {
+      if (!kept.text.trim()) return null;
+      answers.push({ picked: [], text: kept.text.trim() });
+      continue;
+    }
+    const other = kept.checked.includes("other");
+    const picked = kept.checked.filter((v) => v !== "other").map((v) => item.options[Number(v)].label);
+    if (other && !kept.other.trim()) return null;
+    if (!picked.length && !other) return null;
+    answers.push({ picked, text: other ? kept.other.trim() : "" });
+  }
+  return answers;
+}
+
+function checkAnswers() {
+  $("qsend").disabled = questions.sending || collectAnswers() === null;
+}
+
+function minimiseQuestions() {
+  if (!questions.open) return;
+  questions.minimised = questions.open.at;
+  if ($("questions").open) $("questions").close();
+  renderQuestions();
+}
+
+async function sendAnswers() {
+  const answers = collectAnswers();
+  if (!answers || questions.sending) return;
+  questions.sending = true;
+  checkAnswers();
+  try {
+    const attachments = await questionImages.upload();
+    await api("POST", "/api/questions", { asked: questions.open.at, answers, attachments });
+    questionImages.clear();
+    agentWoken();
+    setStatus(t("q_sent"));
+    questions.open = null;
+    questions.seen = "null";
+    renderQuestions();
+    await loadNotes();
+    setTimeout(loadAgent, 800);                     // the agent stops waiting when it gets the answers
+  } catch (err) {
+    setStatus(err.message);
+    questions.seen = "";                            // perhaps the agent asked anew: read the questions again
+    await loadQuestions();
+  } finally {
+    questions.sending = false;
+    checkAnswers();
+  }
+}
+
+// The answered questions in a note's card: per question its header, the question and what was answered.
+function questionsSummary(asked) {
+  return el("div", { class: "qsum" }, ...asked.items.map((item) => {
+    const said = item.answer.picked.map(tr);
+    if (item.answer.text) said.push(`“${item.answer.original || item.answer.text}”`);   // the reviewer's own words
+    return el("div", {}, el("span", { class: "qchip", textContent: tr(item.header) }), " ",
+      el("span", { textContent: tr(item.question) }), el("b", { textContent: " → " + said.join(", ") }));
+  }));
+}
+
+$("qform").addEventListener("input", checkAnswers);
+$("qform").addEventListener("change", checkAnswers);
+$("qform").addEventListener("submit", (e) => { e.preventDefault(); sendAnswers(); });
+// Ctrl+Enter (Cmd+Enter on macOS) sends from anywhere in the card, once every question has an answer. A plain
+// Enter is a new line in a text box and does nothing on an option (no implicit submit).
+$("qform").addEventListener("keydown", (e) => {
+  if (e.key !== "Enter" || e.isComposing) return;
+  if (e.ctrlKey || e.metaKey) {
+    e.preventDefault();
+    sendAnswers();
+  } else if (e.target.matches("input")) {
+    e.preventDefault();
+  }
+});
+$("qminimise").addEventListener("click", minimiseQuestions);
+// Escape minimises; however else the card closes, it stays as the pill while the questions are open.
+$("questions").addEventListener("cancel", (e) => { e.preventDefault(); minimiseQuestions(); });
+$("questions").addEventListener("close", () => { if (questions.open) minimiseQuestions(); });
+$("qpill").addEventListener("click", () => {
+  questions.minimised = "";
+  renderQuestions();
+});
+// The language buttons redraw the page (applyLanguage); the questions follow, keeping the answers so far.
+for (const lang of ["lang-en", "lang-de"]) $(lang).addEventListener("click", () => renderQuestions());
+loadQuestions();
+setInterval(loadQuestions, 2000);
 
 // --- the texture sheet ---------------------------------------------------------------------------
 

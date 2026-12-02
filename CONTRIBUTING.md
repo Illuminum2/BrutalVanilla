@@ -14,8 +14,9 @@ branch `mob/<id>` with a draft pull request, work through the stages
 and ship when you are happy.
 
 One pull request holds one mob, from the claim to the end, and touches
-only that mob's folder, plus the backlog file the claim moves and a new
-ramp in `style/palettes/` if it needs one. Changes to the guides, rigs or
+only that mob's folder, plus the backlog file the claim moves, a new
+ramp in `style/palettes/` if it needs one, and the agent's
+[feedback](feedback/README.md) files for that mob. Changes to the guides, rigs or
 tools go in pull requests of their own.
 
 Issues use forms: **Mob idea** for an animal not in the backlog, **New
