@@ -17,10 +17,16 @@
       "kind": "stage_ok",
       "open_notes": [],
       "stage": "texture"
+    },
+    {
+      "at": "2026-12-02T08:23:04Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "stage": "animated"
     }
   ],
   "mob": "bison",
-  "next": 16,
+  "next": 21,
   "notes": [
     {
       "camera": {
@@ -732,6 +738,281 @@
       "stage": "texture",
       "status": "accepted",
       "text": "Remove the more frightening change you did to the horns"
+    },
+    {
+      "camera": {
+        "animation": "walk",
+        "flat": false,
+        "grid": false,
+        "height": 883,
+        "part": null,
+        "pitch": 9.0,
+        "time": 0.0,
+        "width": 1491,
+        "yaw": 8.0,
+        "zoom": 1.16
+      },
+      "created": "2026-12-02T08:08:35Z",
+      "model": "bison.bbmodel",
+      "number": 16,
+      "point": {
+        "cube": "mane",
+        "face": "north",
+        "part": "body/mane",
+        "pixel": [
+          710,
+          566
+        ],
+        "position": [
+          0.44,
+          10.01,
+          -15.82
+        ],
+        "side": "front",
+        "texel": [
+          56,
+          67
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T08:11:24Z",
+        "evidence": {
+          "region": [
+            678,
+            534,
+            742,
+            598
+          ],
+          "region_changed": 2108,
+          "region_pixels": 4096,
+          "view_changed": 15588,
+          "view_pixels": 1316553
+        },
+        "text": "mane now hangs 15 degrees forward at rest (its lower edge 1.3 texels further ahead), and its swing in the walk 5 -> 3 degrees; joints over the whole walk: mane and forelegs no longer touch (was up to 1.7 texels into them); feet unchanged (slide 0.02, sink 0.01)"
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "This hair tuft is sometimes clipping into the legs"
+    },
+    {
+      "camera": {
+        "animation": "graze",
+        "flat": false,
+        "grid": false,
+        "height": 883,
+        "part": null,
+        "pitch": 14.0,
+        "time": 1.7333,
+        "width": 1491,
+        "yaw": 81.0,
+        "zoom": 1.16
+      },
+      "created": "2026-12-02T08:09:18Z",
+      "model": "bison.bbmodel",
+      "number": 17,
+      "point": {
+        "cube": "skull",
+        "face": "south",
+        "part": "body/head",
+        "pixel": [
+          514,
+          479
+        ],
+        "position": [
+          -0.1,
+          13.72,
+          -17.98
+        ],
+        "side": "back",
+        "texel": [
+          70,
+          42
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T08:12:26Z",
+        "evidence": {
+          "region": [
+            482,
+            447,
+            546,
+            511
+          ],
+          "region_changed": 2549,
+          "region_pixels": 4096,
+          "view_changed": 12004,
+          "view_pixels": 1316553
+        },
+        "text": "new neck box 8 wide x 8 high x 7 long in the head part, from the skull's back (z -16) into the chest; at rest it is entirely inside the chest (0 texels seen, check clean); when the head goes down to graze it moves with the head and fills the gap between skull and chest; 21 -> 23 cubes"
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "The graze looks slightly odd as it has no neck, maybe add a neck which is usually hidden within the mob, but only shown during grazing."
+    },
+    {
+      "camera": {
+        "animation": "graze",
+        "flat": false,
+        "grid": false,
+        "height": 883,
+        "part": null,
+        "pitch": 9.0,
+        "time": 1.5333,
+        "width": 1491,
+        "yaw": 74.0,
+        "zoom": 1.16
+      },
+      "created": "2026-12-02T08:13:45Z",
+      "model": "bison.bbmodel",
+      "number": 18,
+      "point": {
+        "cube": "neck",
+        "face": "west",
+        "part": "body/head",
+        "pixel": [
+          526,
+          396
+        ],
+        "position": [
+          -4.0,
+          19.08,
+          -18.78
+        ],
+        "side": "mob's left",
+        "texel": [
+          20,
+          73
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T08:17:44Z",
+        "evidence": {
+          "region": [
+            494,
+            364,
+            558,
+            428
+          ],
+          "region_changed": 3148,
+          "region_pixels": 4096,
+          "view_changed": 10242,
+          "view_pixels": 1316553
+        },
+        "text": "neck is now its own part (pivot inside the chest at y 14, z -9) instead of a box of the head: while grazing it tilts 25 degrees, the head 55; its back end stays inside the chest at z -12.4 (the chest's front is at -16), its front end reaches 2.7 texels out to the back of the head; tried 28 and 32 degrees with the neck lowered: those pushed it 1.7-1.8 texels into the forelegs, 25 without lowering touches nothing"
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": "The neck shouldn't tilt as hard, so it's end never clips out of the model"
+    },
+    {
+      "camera": {
+        "animation": "graze",
+        "flat": false,
+        "grid": false,
+        "height": 883,
+        "part": null,
+        "pitch": 21.0,
+        "time": 1.2333,
+        "width": 1491,
+        "yaw": 70.0,
+        "zoom": 1.16
+      },
+      "created": "2026-12-02T08:15:16Z",
+      "model": "bison.bbmodel",
+      "number": 19,
+      "point": {
+        "cube": "neck",
+        "face": "up",
+        "part": "body/neck",
+        "pixel": [
+          528,
+          477
+        ],
+        "position": [
+          -0.74,
+          15.24,
+          -18.07
+        ],
+        "side": "top",
+        "texel": [
+          11,
+          72
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T08:19:06Z",
+        "evidence": {
+          "region": [
+            496,
+            445,
+            560,
+            509
+          ],
+          "region_changed": 3179,
+          "region_pixels": 4096,
+          "view_changed": 12397,
+          "view_pixels": 1316553
+        },
+        "text": "neck moved 2 texels forward while grazing (position z 0 -> -2, tilt still 25 degrees): its front end now sits up to 1 texel inside the back of the skull instead of standing above it, its back end still inside the chest (z -14.4, chest front -16); forelegs no longer touched"
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": "Now it's clipping at the head, it should be moved to the front just a bit."
+    },
+    {
+      "camera": {
+        "animation": "graze",
+        "flat": false,
+        "grid": false,
+        "height": 883,
+        "part": null,
+        "pitch": 21.0,
+        "time": 1.4,
+        "width": 1491,
+        "yaw": 70.0,
+        "zoom": 1.16
+      },
+      "created": "2026-12-02T08:20:43Z",
+      "model": "bison.bbmodel",
+      "number": 20,
+      "point": {
+        "cube": "neck",
+        "face": "west",
+        "part": "body/neck",
+        "pixel": [
+          516,
+          460
+        ],
+        "position": [
+          -4.0,
+          17.67,
+          -19.96
+        ],
+        "side": "mob's left",
+        "texel": [
+          15,
+          73
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T08:22:08Z",
+        "evidence": {
+          "region": [
+            484,
+            428,
+            548,
+            492
+          ],
+          "region_changed": 2543,
+          "region_pixels": 4096,
+          "view_changed": 11156,
+          "view_pixels": 1316553
+        },
+        "text": "neck tilt while grazing 25 -> 33 degrees (still 2 texels forward): it now follows the head further down; the head's back face left uncovered went from 83 to 54 square texels at its worst moment; the neck's back end stays inside the chest (z -15.4, chest front -16), forelegs touched by 0.5 texel at most"
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": "The neck should tilt a bit more to avoid the gap that is created between the head and neck"
     }
   ]
 }

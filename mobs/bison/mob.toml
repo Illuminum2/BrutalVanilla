@@ -6,7 +6,7 @@ real_animal = "European bison (Bison bonasus)"
 habitat = "Open grassland and the edges of old forests"
 size = { length = 2.6, height = 1.8, width = 1.0 }   # blocks, standing
 neighbours = ["cow", "ravager"]
-stage = "texture"
+stage = "animated"
 source = "script"
 palettes = ["bear_fur", "panda_brown", "bear_muzzle"]
 authors = ["raphael"]
@@ -25,3 +25,7 @@ gallop = "The run for the charge and for fleeing"
 [variants]
 winter = "Thicker, longer mane and beard, frost-pale tips"
 calf = "Reddish, no hump yet, no mane"
+
+[walk]
+stride = 0.667
+length = 1.0
