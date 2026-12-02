@@ -11,3 +11,15 @@ source = "script"
 palettes = []
 authors = ["Illuminum2"]
 tools = "build.py with a coding agent"
+
+[animations]
+walk = "Slow half-bound hops, tail rolling through each hop"
+idle = "Sits up and looks around, ear twitches, ends in a tail flick and a foot stamp"
+eat = "Sitting up, front paws at the mouth turning food, quick nibbling bites"
+run = "Fast full bound, body stretching and bunching, tail streaming behind"
+bury = "Digs a small hole with the front paws, pushes food in and pats it down"
+climb = "Clinging to a tree trunk head up, body flat to the bark"
+
+[variants]
+dark = "Dark brown to near-black coat, for dense spruce forests and mountains"
+winter = "Greyer, thicker winter coat with longer ear tufts, for snowy taiga"

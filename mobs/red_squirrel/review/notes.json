@@ -1,0 +1,113 @@
+{
+  "events": [
+    {
+      "at": "2026-12-02T10:52:56Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "stage": "concept"
+    }
+  ],
+  "mob": "red_squirrel",
+  "next": 2,
+  "notes": [
+    {
+      "camera": null,
+      "created": "2026-12-02T10:50:42Z",
+      "model": null,
+      "number": 1,
+      "point": null,
+      "questions": {
+        "asked": "2026-12-02T10:47:44Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "dark",
+                "winter"
+              ],
+              "text": ""
+            },
+            "header": "Variants",
+            "kind": "multiple",
+            "options": [
+              {
+                "description": "dark brown to near-black coat, for dense spruce forests and mountains",
+                "label": "dark",
+                "recommended": true
+              },
+              {
+                "description": "greyer, thicker winter coat with longer ear tufts, for snowy taiga",
+                "label": "winter",
+                "recommended": false
+              },
+              {
+                "description": "only the main red squirrel",
+                "label": "none",
+                "recommended": false
+              }
+            ],
+            "question": "Which variants should the red squirrel get (made after the main mob is finished)?"
+          },
+          {
+            "answer": {
+              "picked": [
+                "Empty paws"
+              ],
+              "text": ""
+            },
+            "header": "Cone",
+            "kind": "single",
+            "options": [
+              {
+                "description": "a small cone part, picked up from the ground with the head down so it never pops into view, dropped at the end",
+                "label": "Cone in the model",
+                "recommended": true
+              },
+              {
+                "description": "paws to the mouth with nothing in them; the game may draw a held item later",
+                "label": "Empty paws",
+                "recommended": false
+              }
+            ],
+            "question": "How should the cone in the eat animation be shown?"
+          },
+          {
+            "answer": {
+              "picked": [
+                "all six"
+              ],
+              "text": ""
+            },
+            "header": "First version",
+            "kind": "single",
+            "options": [
+              {
+                "description": "the idea's four; bury and climb planned",
+                "label": "walk, idle, eat, run",
+                "recommended": true
+              },
+              {
+                "description": "run planned with bury and climb",
+                "label": "walk, idle, eat",
+                "recommended": false
+              },
+              {
+                "description": "also bury and climb now",
+                "label": "all six",
+                "recommended": false
+              }
+            ],
+            "question": "Which animations go into this pull request? The rest stay planned for later."
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T10:50:57Z",
+        "text": "Variants: [variants] dark and winter in the card, made after the main mob. Eat: no cone part; the paws are empty, eat row and behaviour updated. First version: all six animations in [animations] (walk, idle, eat, run, bury, climb), [planned] removed; bury and climb added to behaviour and the animation table. check clean."
+      },
+      "stage": "concept",
+      "status": "accepted",
+      "text": ""
+    }
+  ]
+}
