@@ -1,0 +1,13 @@
+id = "pike"
+name = "Pike"
+rig = "fish"
+tier = "common"
+real_animal = "Northern pike (Esox lucius)"
+habitat = "Still and slow fresh water with weeds"
+size = { length = 1.0, height = 0.25, width = 0.2 }   # blocks, standing
+neighbours = ["salmon", "cod"]
+stage = "concept"
+source = "script"
+palettes = []
+authors = ["MaxLettner"]
+tools = "build.py with a coding agent"
