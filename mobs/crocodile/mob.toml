@@ -6,9 +6,9 @@ real_animal = "Nile crocodile (Crocodylus niloticus)"
 habitat = "Warm, slow rivers, swamps and lake shores"
 size = { length = 3.0, height = 0.6, width = 0.9 }   # blocks, standing
 neighbours = ["turtle", "sniffer"]
-stage = "texture"
+stage = "animated"
 source = "script"
-palettes = ["crocodile_scales", "bear_muzzle", "crocodile_tooth"]
+palettes = ["crocodile_scales", "bear_muzzle", "crocodile_tooth", "crocodile_tongue"]
 authors = ["AntonGschwendtner"]
 tools = "build.py with a coding agent"
 
@@ -21,3 +21,7 @@ hiss = "Warning: head raised, mouth wide open, body swollen"
 
 [planned]
 death_roll = "Spinning along its length in the water with prey held"
+
+[walk]
+stride = 0.399
+length = 1.2

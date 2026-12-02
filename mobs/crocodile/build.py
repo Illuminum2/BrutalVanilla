@@ -8,12 +8,13 @@ Part list (texels, w x h x l):
     head            skull 8x3x7 (5 in front of the torso), snout 6x2x7, nostrils 4x1x2,
                     eye_right/left 2x1x3, upper teeth: two side planes 0x1x7, front plane 6x1
       jaw           jaw_back 8x2x6 (1 inside the torso), jaw_front 4x2x6, lower teeth: two side planes 0x1x6, front plane 4x1
+        tongue      plane 2x0x7, resting 4 degrees up
     front_leg_right/left  4x5x4 each
     hind_leg_right/left   4x6x4 each
     tail            6x5x7, crest planes 0x1x7 right and left
       tail_mid      4x4x7, crest plane 0x2x6
         tail_tip    2x3x9, crest plane 0x2x8
-  17 boxes and 11 planes. A signature mob: the jaws and the tail take most of them.
+  17 boxes and 12 planes. A signature mob: the jaws and the tail take most of them.
 
 Proportion sheet (against the body length 16):
   head 12 long in front of the torso = 0.75; long for a vanilla head, as the wedge is the signature
@@ -33,9 +34,30 @@ Face (front, 8 wide, top row first; E eye bump, N nostrils, S snout, T teeth, J 
   # # J J J J # #   y 2   jaw 4 wide in front, 8 at the cheeks
 """
 
+import math
+
+from brutalvanilla import gait
+from brutalvanilla.animate import REST, Pose, Timeline, between, curve, pos, rot, wave
 from brutalvanilla.build import Box, Model, Part, mirror
 
 import texture
+
+# Offsets from rest. +x raises the front of a part and swings a leg's foot forward; -x opens
+# the jaw; on a right leg +z spreads the foot outward.
+HIPS = (0, 6, 5)      # the hind legs' pivots
+LEGS = ("front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left")
+DROP = 3              # from the high walk down to the belly on the ground
+GAIT = {"hind_left": (0.0, 0.68), "fore_left": (0.25, 0.68), "hind_right": (0.5, 0.68), "fore_right": (0.75, 0.68)}
+
+GATHER = Pose(body=pos(0, -0.8, 1.5), head=rot(-3), tail=rot(0, 4),
+              front_leg_right=pos(0, 0.8, 0), front_leg_left=pos(0, 0.8, 0))
+STRIKE = Pose(body=rot(5, about=HIPS) + pos(0, 0, -3.5), head=rot(12), jaw=rot(-34),
+              front_leg_right=rot(18), front_leg_left=rot(14), tail=rot(0, -6), tail_mid=rot(0, -8), tail_tip=rot(0, -10))
+SNAP = Pose(body=pos(0, -0.5, -3.5), head=rot(3), front_leg_right=pos(0, 0.5, 0), front_leg_left=pos(0, 0.5, 0),
+            tail=rot(0, 5), tail_mid=rot(0, 8), tail_tip=rot(0, 10))
+STEP_BACK = Pose(body=pos(0, 0, -1.5), front_leg_right=rot(6) + pos(0, 1, 0), front_leg_left=rot(-4) + pos(0, 1, 0))
+HISS = Pose(body=rot(5, about=HIPS), head=rot(16), jaw=rot(-30), tail=rot(-4, 5), tail_mid=rot(0, 8), tail_tip=rot(0, 10))
+POSES = {"gather": GATHER, "strike": STRIKE, "snap": SNAP, "hiss": HISS}
 
 
 def build(variant=None):
@@ -60,6 +82,9 @@ def build(variant=None):
     jaw = head.add(Part("jaw", pivot=(0, 4, -8)))     # the jaw joint, at the back of the skull
     jaw.add(Box("jaw_back", (8, 2, 6))).at((-4, 2, -13))
     jaw.add(Box("jaw_front", (4, 2, 6))).at((-2, 2, -19))
+    # A thin plane on the jaw, its tip raised a little, hidden while the mouth is shut (notes 2 and 3).
+    tongue = jaw.add(Part("tongue", pivot=(0, 4, -8), rotation=(4, 0, 0)))
+    tongue.add(Box("tongue", (2, 0, 7))).at((-1, 4, -15))
     # Inside the snout while the mouth is shut, as the real lower teeth sit in the upper jaw.
     jaw.add(Box("lower_teeth_right", (0, 1, 6))).at((2, 4, -19))
     jaw.add(Box("lower_teeth_left", (0, 1, 6))).at((-2, 4, -19))
@@ -84,6 +109,83 @@ def build(variant=None):
     tip.add(Box("tail_tip", (2, 3, 9))).at((-1, 2, 19))
     tip.add(Box("tail_tip_crest", (0, 2, 8))).at((0, 5, 20))
 
+    walk(mob)
+    idle(mob)
+    swim(mob)
+    lunge(mob)
+    hiss(mob)
+
     mob.add_texture("crocodile", texture.paint(mob))
     mob.add_texture("crocodile_blink", texture.paint(mob, blink=True))
     return mob
+
+
+def walk(mob):
+    """The high walk: hind foot, then the fore foot of the same side; the tail is a late wave."""
+    anim = mob.animation("walk", 1.2, "loop")
+    result = gait.walk(mob, anim, GAIT, swing=20, body=gait.body_motion(roll=1.2, yaw=1.5, heave=0.15, sway=0.1))
+    curve(anim, "head", "rotation", y=wave(2, 1.2, 0.45), z=wave(1, 1.2, 0.5))
+    curve(anim, "tail", "rotation", y=wave(5, 1.2, -0.1))
+    curve(anim, "tail_mid", "rotation", y=wave(7, 1.2, -0.25))
+    curve(anim, "tail_tip", "rotation", y=wave(9, 1.2, -0.4))
+    return result
+
+
+def idle(mob):
+    """Basking: belly down, legs spread; the upper head lifts while the lower jaw stays on the ground."""
+    anim = mob.animation("idle", 10.0, "loop")
+    gape = lambda t: 10 - 9 * math.cos(2 * math.pi * t / 10)     # 1 to 19 degrees and back
+    curve(anim, "body", "position", y=-DROP)
+    curve(anim, "body", "scale", x=1.008 + wave(0.008, 2.5))     # the flanks breathe
+    curve(anim, "head", "position", y=1.05)                      # the jaw lies on the ground, not in it
+    curve(anim, "head", "rotation", x=gape, y=wave(1, 5))
+    curve(anim, "jaw", "rotation", x=lambda t: -gape(t))
+    curve(anim, "tail_tip", "position", y=1.05)
+    curve(anim, "tail", "rotation", y=2 + wave(1, 10))
+    curve(anim, "tail_mid", "rotation", y=5 + wave(2, 10, -0.15))
+    curve(anim, "tail_tip", "rotation", y=8 + wave(4, 5, -0.3))
+    for side, sign in (("right", 1), ("left", -1)):
+        curve(anim, f"front_leg_{side}", "rotation", z=75 * sign)
+        curve(anim, f"front_leg_{side}", "position", y=1.25)
+        curve(anim, f"hind_leg_{side}", "rotation", z=78 * sign)
+        curve(anim, f"hind_leg_{side}", "position", y=0.25)
+
+
+def swim(mob):
+    """The tail sweeps as a wave that grows to its tip; the legs lie back against the body."""
+    anim = mob.animation("swim", 1.6, "loop")
+    curve(anim, "body", "rotation", y=wave(3, 1.6, 0.5))
+    curve(anim, "head", "rotation", x=2, y=wave(3, 1.6, 0))      # steady: against the body's sway
+    curve(anim, "tail", "rotation", y=wave(10, 1.6, 0))
+    curve(anim, "tail_mid", "rotation", y=wave(16, 1.6, -0.15))
+    curve(anim, "tail_tip", "rotation", y=wave(20, 1.6, -0.3))
+    for i, leg in enumerate(LEGS):
+        curve(anim, leg, "rotation", x=-78 + wave(3, 1.6, 0.25 * i))
+
+
+def lunge(mob):
+    """A short pull back, a burst forward with the mouth wide, a snap, a step back."""
+    anim = mob.animation("lunge", 1.6, "once")
+    late = {"tail": 0.06, "tail_mid": 0.1, "tail_tip": 0.14}
+    t = Timeline(anim, planted=("hind_leg_right", "hind_leg_left"))
+    t.at(0, REST).at(0.3, GATHER)
+    t.at(0.46, STRIKE, ease="out", lag=late)
+    t.at(0.58, SNAP, ease="in", lag=late)
+    t.hold(until=0.95)
+    t.at(1.2, STEP_BACK)
+    t.at(1.5, REST, lag={"tail_tip": 0.05})
+    return t.write()
+
+
+def hiss(mob):
+    """Front raised on all four feet, mouth wide and trembling, the tail tip flicking."""
+    anim = mob.animation("hiss", 3.0, "once")
+    t = Timeline(anim, planted=LEGS)
+    t.at(0, REST)
+    t.at(0.5, HISS, ease="overshoot", amount=0.06, lag={"tail": 0.08, "tail_mid": 0.14, "tail_tip": 0.2})
+    t.hold(until=2.4, lag={})
+    t.at(2.95, REST)
+    t.add("jaw", "rotation", x=between(wave(1.5, 0.25), 0.7, 2.3))
+    t.add("head", "rotation", y=between(wave(3, 1.6), 0.7, 2.3))
+    t.add("tail_tip", "rotation", y=between(wave(9, 0.8), 0.8, 2.3))
+    return t.write()

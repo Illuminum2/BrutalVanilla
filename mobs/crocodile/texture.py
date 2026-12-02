@@ -1,7 +1,7 @@
 """Paints the crocodile: olive scales on top, a pale belly and jaw, dark tail bands.
 
-Every colour is a step of crocodile_scales, bear_muzzle (belly, mouth, eye) or
-crocodile_tooth (teeth, claws). Run by build.py.
+Every colour is a step of crocodile_scales, bear_muzzle (belly, mouth, eye),
+crocodile_tooth (teeth, claws) or crocodile_tongue. Run by build.py.
 """
 
 import numpy as np
@@ -11,6 +11,7 @@ from brutalvanilla.texture import Sheet, break_up, ramp
 SCALES = ramp("crocodile_scales")   # 0 .. 6, dark to light
 PALE = ramp("bear_muzzle")          # 0 .. 4
 TOOTH = ramp("crocodile_tooth")     # 0 .. 3
+TONGUE = ramp("crocodile_tongue")   # 0 .. 3
 RAMPS = {"s": SCALES, "p": PALE, "t": TOOTH}
 
 TEETH = ["upper_teeth_right", "upper_teeth_left", "upper_teeth_front",
@@ -64,6 +65,9 @@ def paint(model, blink=False):
     notch = lambda p: np.floor(p.z) % 2 == 0
     sheet.clear(cubes=SCUTES, where=notch)
     sheet.clear(cubes=CRESTS, where=lambda p: notch(p) & (p.fy == 0))
+
+    # The tongue: pink, darker towards the throat.
+    sheet.shade(TONGUE, break_up(lambda p: 1.9 - 0.15 * (p.z + 15), shift=0.8, speckle=0), cubes=["tongue"])
 
     # Teeth are one texel each, so they stay plain.
     sheet.shade(TOOTH, lambda p: 2 + (p.grain(4) > 0.6), cubes=TEETH)
