@@ -11,10 +11,58 @@
       "kind": "stage_ok",
       "open_notes": [],
       "stage": "model"
+    },
+    {
+      "at": "2026-12-02T07:53:29Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "stage": "texture"
+    },
+    {
+      "at": "2026-12-02T08:01:48Z",
+      "back": {
+        "shipped": false,
+        "stage": "texture"
+      },
+      "kind": "reopen",
+      "note": 7,
+      "open_notes": [],
+      "stage": "model"
+    },
+    {
+      "at": "2026-12-02T08:13:07Z",
+      "back": {
+        "shipped": false,
+        "stage": "texture"
+      },
+      "kind": "confirm",
+      "open_notes": [],
+      "stage": "model"
+    },
+    {
+      "at": "2026-12-02T08:17:05Z",
+      "back": {
+        "shipped": false,
+        "stage": "texture"
+      },
+      "kind": "reopen",
+      "note": 14,
+      "open_notes": [],
+      "stage": "texture"
+    },
+    {
+      "at": "2026-12-02T08:17:58Z",
+      "back": {
+        "shipped": false,
+        "stage": "texture"
+      },
+      "kind": "confirm",
+      "open_notes": [],
+      "stage": "texture"
     }
   ],
   "mob": "badger",
-  "next": 5,
+  "next": 15,
   "notes": [
     {
       "camera": {
@@ -38,7 +86,7 @@
         "text": "Head: blunt skull 6x4 + muzzle 4x2 (bear) -> a tapering cone, skull 6x4x4, muzzle 4x3x2, nose 2x2x2; head length 7 -> 8, nose 6 -> 7 texels in front of the body; top line nose 4, muzzle 5, skull 6. Ears: 2x1x1 on top (bear) -> 1x1x1 on the skull's sides. Back: flat at 7 -> rising to the hips, hips box 6x1x5 at 8. Overall 17x7x8 -> 18x8x8 texels. Stripes and the white face come with the texture; tell me what else reads wrong (legs, body, tail)."
       },
       "stage": "model",
-      "status": "resolved",
+      "status": "accepted",
       "text": "it looks more like a bear than a badge,  long nose and most other features arent correct"
     },
     {
@@ -63,7 +111,7 @@
         "text": "I read 'smooth it out' as 1-texel steps along the outline instead of one box per part, with the outline taken from the side photo on a grid: back nearly level, a steep rounded rump, belly fur hanging low between the legs, a long low head whose nose overhangs the chin, long front claws. The body is now 4 boxes plus 2 fur planes (torso, a rounded back the whole length, belly, rump), the head 6 plus 2 ears. At the card's size (7 high) one step is a seventh of the height and the face is only 6x4, so I built two sizes; see the A/B choice."
       },
       "stage": "model",
-      "status": "resolved",
+      "status": "accepted",
       "text": "Add way more detail, take long to make it correct. Smooth it out, dont just use one big block for the body"
     },
     {
@@ -92,8 +140,477 @@
         "text": "Took B: build.py is B (10x10x25 texels, 21 boxes). The card's size is now 1.55 x 0.62 x 0.62 blocks; the decision and the concern (larger than a real badger next to the fox) are recorded in behaviour.md under Contributor decisions for the owner."
       },
       "stage": "model",
-      "status": "resolved",
+      "status": "accepted",
       "text": ""
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 959,
+        "part": null,
+        "pitch": 4.0,
+        "time": 0.0,
+        "width": 1560,
+        "yaw": 299.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T07:59:18Z",
+      "model": "badger.bbmodel",
+      "number": 5,
+      "point": {
+        "cube": "skull",
+        "face": "east",
+        "part": "body/head",
+        "pixel": [
+          905,
+          438
+        ],
+        "position": [
+          4.0,
+          7.33,
+          -9.53
+        ],
+        "side": "mob's right",
+        "texel": [
+          4,
+          38
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T07:59:52Z",
+        "evidence": {
+          "region": [
+            873,
+            406,
+            937,
+            470
+          ],
+          "region_changed": 736,
+          "region_pixels": 4096,
+          "view_changed": 736,
+          "view_pixels": 1496040
+        },
+        "text": "Side eyes removed: skull east/west top front texel b0 (darkest) -> b3, the stripe's shade; the eyes are now only on the skull's front, top row, columns 1 and 6 (b0)."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "The eyes shouldnt be in the sides"
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 959,
+        "part": null,
+        "pitch": 9.0,
+        "time": 0.0,
+        "width": 1560,
+        "yaw": 51.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T07:59:40Z",
+      "model": "badger.bbmodel",
+      "number": 6,
+      "point": {
+        "cube": "skull",
+        "face": "west",
+        "part": "body/head",
+        "pixel": [
+          698,
+          459
+        ],
+        "position": [
+          -4.0,
+          7.33,
+          -9.28
+        ],
+        "side": "mob's left",
+        "texel": [
+          13,
+          38
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T08:00:13Z",
+        "evidence": {
+          "region": [
+            666,
+            427,
+            730,
+            491
+          ],
+          "region_changed": 0,
+          "region_pixels": 4096,
+          "view_changed": 0,
+          "view_pixels": 1496040
+        },
+        "text": "Same fix as note 5, already built before this note was answered: skull west (left) top front texel b0 -> b3, the stripe's shade; the eyes are only on the skull's front now.",
+        "unverified": "the view did not change around the clicked point: 0/4096 px changed in the 64x64 region (666, 427)-(730, 491) around the clicked point, 0/1496040 px in the whole view"
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "the eyes shouldnt be in the sides"
+    },
+    {
+      "camera": null,
+      "created": "2026-12-02T08:01:48Z",
+      "model": null,
+      "number": 7,
+      "point": null,
+      "reply": {
+        "at": "2026-12-02T08:03:03Z",
+        "text": "Body a texel lower: torso 10x6x13 -> 10x5x13, back top y 10 -> 9, rump 8x5x1 -> 8x4x1, tail a texel lower (pivot y 7 -> 6); body depth y 2..10 -> 2..9 (8 -> 7, depth/length 0.62 -> 0.54). The head (top 8) stays below the back. The ears (top 10) now stand a texel above the back line. Texture repainted by position: back 58% and tail 66% of texels unchanged, the rest the same; still 16 colours, check clean."
+      },
+      "stage": "model",
+      "status": "accepted",
+      "text": "Make the main body less tall, it should be thinner on the up axis"
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": true,
+        "height": 953,
+        "part": null,
+        "pitch": -9.0,
+        "time": 0.0,
+        "width": 1560,
+        "yaw": 41.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T08:04:28Z",
+      "model": "badger.bbmodel",
+      "number": 8,
+      "point": {
+        "cube": "throat",
+        "face": "west",
+        "part": "body/head",
+        "pixel": [
+          690,
+          532
+        ],
+        "position": [
+          -3.0,
+          2.36,
+          -10.56
+        ],
+        "side": "mob's left",
+        "texel": [
+          11,
+          55
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T08:05:20Z",
+        "evidence": {
+          "region": [
+            658,
+            500,
+            722,
+            564
+          ],
+          "region_changed": 3114,
+          "region_pixels": 4096,
+          "view_changed": 11314,
+          "view_pixels": 1486680
+        },
+        "text": "Removed the throat box (6x1x5 under the skull): the head's underside is now the skull's bottom at y 3, painted black with its lowest side row as the throat; the chin 4x1x2 under the snout stays. 21 -> 20 boxes. Bonus: the head's nod at 10 degrees now leaves a 0.03 gap at the neck instead of 0.51. Texture: skull 69% of texels unchanged, the rest the same; check clean."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "Remove this, or make it a 2d plane so its smaller"
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 953,
+        "part": null,
+        "pitch": -3.0,
+        "time": 0.0,
+        "width": 1560,
+        "yaw": 86.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T08:07:16Z",
+      "model": "badger.bbmodel",
+      "number": 9,
+      "point": {
+        "cube": "chin",
+        "face": "west",
+        "part": "body/head",
+        "pixel": [
+          499,
+          562
+        ],
+        "position": [
+          -2.0,
+          2.51,
+          -12.04
+        ],
+        "side": "mob's left",
+        "texel": [
+          42,
+          58
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T08:07:49Z",
+        "evidence": {
+          "region": [
+            467,
+            530,
+            531,
+            594
+          ],
+          "region_changed": 2241,
+          "region_pixels": 4096,
+          "view_changed": 2810,
+          "view_pixels": 1486680
+        },
+        "text": "Removed the chin box (4x1x2 under the snout): the head's underside is flat at y 3 from the nose to the neck; the snout's lowest row (y 3..4) stays black as the lip under the nose pad. 20 -> 19 boxes, head 5 high (y 3..8). Texture: muzzle 89%, snout 85% of texels unchanged; no joint warnings at 10 degrees; check clean."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "Remove these as well, or thinner on the up axis (2d)"
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 953,
+        "part": null,
+        "pitch": -2.0,
+        "time": 0.0,
+        "width": 1560,
+        "yaw": 24.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T08:09:41Z",
+      "model": "badger.bbmodel",
+      "number": 10,
+      "point": {
+        "cube": "ear_left",
+        "face": "north",
+        "part": "body/head/ear_left",
+        "pixel": [
+          803,
+          360
+        ],
+        "position": [
+          -3.26,
+          9.12,
+          -8.0
+        ],
+        "side": "front",
+        "texel": [
+          26,
+          57
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T08:10:27Z",
+        "evidence": {
+          "region": [
+            771,
+            328,
+            835,
+            392
+          ],
+          "region_changed": 3616,
+          "region_pixels": 4096,
+          "view_changed": 67705,
+          "view_pixels": 1486680
+        },
+        "text": "Ears a texel out and a texel down: right ear x 2..4 -> 3..5, y 8..10 -> 7..9 (left mirrored), so they sit on the skull's top outer edges and overhang its sides by a texel; pivot (3, 8, -7) -> (4, 8, -7). Their tops are now level with the back (y 9), overall height 10 -> 9 texels (card size 0.56 high). Texture follows: ears 56% of texels unchanged, still black with white tips; check clean."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "Can you move the ears one to the outside and one down"
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 953,
+        "part": null,
+        "pitch": 10.0,
+        "time": 0.0,
+        "width": 1560,
+        "yaw": 37.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T08:10:37Z",
+      "model": "badger.bbmodel",
+      "number": 11,
+      "point": {
+        "cube": "skull",
+        "face": "up",
+        "part": "body/head",
+        "pixel": [
+          766,
+          421
+        ],
+        "position": [
+          -3.53,
+          8.0,
+          -8.02
+        ],
+        "side": "top",
+        "texel": [
+          12,
+          35
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T08:11:05Z",
+        "evidence": {
+          "region": [
+            734,
+            389,
+            798,
+            453
+          ],
+          "region_changed": 3774,
+          "region_pixels": 4096,
+          "view_changed": 92184,
+          "view_pixels": 1486680
+        },
+        "text": "Ears back where they were: right ear x 3..5 -> 2..4, y 7..9 -> 8..10 (left mirrored), pivot (4, 8, -7) -> (3, 8, -7); on the skull's top corners again, a texel above the back line. Overall height 9 -> 10 texels, card size 0.62 high again; check clean."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "Revert the changes on the ears"
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 953,
+        "part": null,
+        "pitch": 8.0,
+        "time": 0.0,
+        "width": 1560,
+        "yaw": 94.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T08:10:58Z",
+      "model": "badger.bbmodel",
+      "number": 12,
+      "point": {
+        "cube": "back",
+        "face": "west",
+        "part": "body",
+        "pixel": [
+          1031,
+          407
+        ],
+        "position": [
+          -4.0,
+          8.45,
+          6.03
+        ],
+        "side": "mob's left",
+        "texel": [
+          33,
+          31
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T08:11:56Z",
+        "evidence": {
+          "region": [
+            999,
+            375,
+            1063,
+            439
+          ],
+          "region_changed": 2935,
+          "region_pixels": 4096,
+          "view_changed": 13895,
+          "view_pixels": 1486680
+        },
+        "text": "I read 'rounder and thinner' as the back box being too wide and running square to the end. Back 8x1x13 -> 6x1x11: a texel narrower each side (the top steps torso 10 -> back 6 wide) and it ends 2 texels before the torso's end (z 7 -> 5), so the side outline steps down over the rump 9 -> 8 -> 7 instead of a square corner. Texture follows (torso 93% of texels unchanged); check clean."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "Make tha back a bit rounder and thinner"
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 953,
+        "part": null,
+        "pitch": 4.0,
+        "time": 0.0,
+        "width": 1560,
+        "yaw": 123.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T08:12:09Z",
+      "model": "badger.bbmodel",
+      "number": 13,
+      "point": {
+        "cube": "tail",
+        "face": "south",
+        "part": "body/tail",
+        "pixel": [
+          1070,
+          521
+        ],
+        "position": [
+          -0.99,
+          4.52,
+          9.52
+        ],
+        "side": "back",
+        "texel": [
+          32,
+          51
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T08:12:45Z",
+        "evidence": {
+          "region": [
+            1038,
+            489,
+            1102,
+            553
+          ],
+          "region_changed": 3319,
+          "region_pixels": 4096,
+          "view_changed": 71171,
+          "view_pixels": 1486680
+        },
+        "text": "Tail a texel longer: 2x2x3 -> 2x2x4, still hanging 25 degrees from the rump; it reaches 0.9 texel further back (overall length 24.8 -> 25.7 texels, card size 1.61 blocks long). Texture follows; check clean."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "Make the tail one texel longer"
+    },
+    {
+      "camera": null,
+      "created": "2026-12-02T08:17:05Z",
+      "model": null,
+      "number": 14,
+      "point": null,
+      "reply": {
+        "at": "2026-12-02T08:17:47Z",
+        "text": "Checked against the changed model (lower torso, no throat or chin, narrower and shorter back, longer tail): the texture is painted by position, so it repainted itself. 16 colours; largest one-colour square 3x3 (back top; warning at 6x6); eyes on visible skull-front texels (row 1, columns 2 and 7); the torso's top strips beside the narrower back shade as tops (a4-a5), the back lighter (a4-a6); rump grey above, black below; tail lighter (a3-a5); no texture warnings, check clean. Nothing needed changing."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "see if the textures still fit the model"
     }
   ]
 }

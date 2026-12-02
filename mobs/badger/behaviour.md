@@ -55,4 +55,4 @@ the roll and stays low, and the tail and ears follow late and small.
 
 ## Contributor decisions
 
-- Model size 1.55 x 0.62 x 0.62 blocks (option B), not the idea's 0.9 x 0.4 x 0.4, for a smoother outline and a larger striped face; concern: pig-sized, larger than a real badger next to the fox.
+- Model size 1.61 x 0.62 x 0.62 blocks (option B; note 7 lowered the body, the ears stand to 0.62, note 13 lengthened the tail), not the idea's 0.9 x 0.4 x 0.4, for a smoother outline and a larger striped face; concern: pig-sized, larger than a real badger next to the fox.

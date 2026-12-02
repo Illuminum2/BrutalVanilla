@@ -4,11 +4,11 @@ rig = "quadruped"
 tier = "common"
 real_animal = "European badger (Meles meles)"
 habitat = "Woodland edges and hedged fields, in burrows"
-size = { length = 1.55, height = 0.62, width = 0.62 }   # blocks, standing; the idea had 0.9 x 0.4 x 0.4 (see behaviour.md, Contributor decisions)
+size = { length = 1.61, height = 0.62, width = 0.62 }   # blocks, standing; the idea had 0.9 x 0.4 x 0.4 (see behaviour.md, Contributor decisions)
 neighbours = ["fox", "rabbit"]
-stage = "model"
+stage = "texture"
 source = "script"
-palettes = []
+palettes = ["badger_grey", "badger_dark", "badger_white"]
 authors = ["Daniel Sonnleitner"]
 tools = "build.py with a coding agent"
 
