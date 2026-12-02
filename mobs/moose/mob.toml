@@ -6,7 +6,7 @@ real_animal = "Moose (Alces alces)"
 habitat = "Cold wet forests, lake shores and bogs"
 size = { length = 2.7, height = 2.1, width = 0.9 }   # blocks, standing
 neighbours = ["horse", "camel"]
-stage = "texture"
+stage = "animated"
 source = "script"
 palettes = ["bear_fur", "panda_brown", "bear_muzzle"]
 authors = ["AntonGschwendtner"]
@@ -28,3 +28,7 @@ trot = "Hurrying or fleeing"
 cow = "No antlers, lighter build"
 winter = "Paler grey-brown, thicker coat; snowy forests"
 dark = "Almost black-brown coat; deep, shady forests"
+
+[walk]
+stride = 1.22
+length = 1.2

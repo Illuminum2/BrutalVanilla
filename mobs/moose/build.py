@@ -36,9 +36,37 @@ Face (front of the skull, 8 wide x 7 high, top row first; E eye, M muzzle, J jaw
   (jaw 4 wide, y 24)
 """
 
+from brutalvanilla import gait
+from brutalvanilla.animate import REST, Pose, Timeline, between, curve, own_scale, pos, rot, twitch, wave
 from brutalvanilla.build import Box, Model, Part, mirror
 
 import texture
+
+# Lateral-sequence walk (behaviour.md, Gait): touchdown and duty factor per leg.
+GAIT = {"hind_left": (0.0, 0.64), "fore_left": (0.25, 0.64), "hind_right": (0.5, 0.64), "fore_right": (0.75, 0.64)}
+ALL_LEGS = ("front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left")
+HIND_HIPS = (0, 21, 10)
+
+# Poses (offsets from rest). On head, neck and body +x lifts the nose; on a leg +x swings the foot forward.
+EARS_BACK = Pose(ear_right=rot(0, -35, -10), ear_left=rot(0, 35, 10))
+FEED = Pose(body=rot(-5.5, about=HIND_HIPS), neck=rot(-48), head=rot(-12), bell=rot(45),
+            front_leg_right=rot(30.5) + pos(0, 0.9, 0), front_leg_left=rot(-19.5) + pos(0, 1.3, 0), hind_leg_right=rot(5.5), hind_leg_left=rot(5.5))
+WARN = Pose(neck=rot(-22), head=rot(-4), bell=rot(22), tail=rot(-15)) | EARS_BACK
+STAMP_UP = WARN | Pose(front_leg_right=rot(22) + pos(0, 2, 0))
+COIL = Pose(body=pos(0, -1.5, 2), front_leg_right=rot(6) + pos(0, 1.5, 0), front_leg_left=rot(6) + pos(0, 1.5, 0),
+            neck=rot(-18), head=rot(-4), bell=rot(18)) | EARS_BACK
+RUSH = Pose(body=pos(0, 0, -5), front_leg_right=rot(24), front_leg_left=rot(-8) + pos(0, 1, 0), neck=rot(-10), head=rot(0), bell=rot(-10), tail=rot(-25)) | EARS_BACK
+RAISE = Pose(body=rot(12, about=HIND_HIPS) + pos(0, 0, -5), neck=rot(-6), head=rot(-6), front_leg_right=rot(55),
+             front_leg_left=rot(-18), hind_leg_right=rot(-12), hind_leg_left=rot(-12), tail=rot(-25)) | EARS_BACK
+HIT = Pose(body=pos(0, 0, -6), neck=rot(-14), head=rot(-6), front_leg_right=rot(8), tail=rot(-10)) | EARS_BACK
+# Two steps back to the stance after the strike, so the fore feet do not slide home.
+BACK_1 = Pose(body=pos(0, 0, -4), neck=rot(-10), front_leg_left=rot(-3) + pos(0, 2, 0), front_leg_right=rot(14)) | EARS_BACK
+BACK_2 = Pose(body=pos(0, 0, -2), neck=rot(-6), front_leg_left=rot(-6) + pos(0, 0.2, 0), front_leg_right=rot(6) + pos(0, 2, 0))
+THRUST_LOW = Pose(body=pos(0, -1, 1), neck=rot(-38), head=rot(-18), bell=rot(45)) | EARS_BACK
+THRUST_UP = Pose(body=pos(0, 0, -5), neck=rot(2), head=rot(-8), bell=rot(-10), tail=rot(-20)) | EARS_BACK
+POSES = {"back_1": BACK_1, "back_2": BACK_2, "feed": FEED, "warn": WARN, "stamp_up": STAMP_UP, "coil": COIL, "rush": RUSH, "raise": RAISE, "hit": HIT,
+         "thrust_low": THRUST_LOW, "thrust_up": THRUST_UP}
+LATE = {"bell": 0.1, "ear_right": 0.06, "ear_left": 0.06, "tail": 0.1}
 
 
 def build(variant=None):
@@ -93,6 +121,14 @@ def build(variant=None):
     tail = body.add(Part("tail", pivot=(0, 30, 14)))
     tail.add(Box("tail", (2, 4, 1))).at((-1, 26, 14))
 
+    walk(mob)
+    idle(mob)
+    shake(mob)
+    feed(mob)
+    warn(mob)
+    charge(mob)
+    thrust(mob)
+
     name = mob.name if variant is None else f"{mob.name}_{variant}"
     mob.add_texture(name, texture.paint(mob, variant=variant))
     mob.add_texture(f"{name}_blink", texture.paint(mob, blink=True, variant=variant))
@@ -128,3 +164,83 @@ def antler():
     ):
         brow.add(Box(f"{name}_right", size)).at(corner)
     return part
+
+
+def walk(mob):
+    """Slow four-beat walk with high steps; the head nods after each front footfall, loose parts late."""
+    anim = mob.animation("walk", 1.2, "loop")
+    result = gait.walk(mob, anim, GAIT, swing=17, lift=3, body=gait.body_motion(roll=1, pitch=0.6, heave=0.2, surge=0.2))
+    curve(anim, "neck", "rotation", x=wave(2, 0.6, -0.1))
+    curve(anim, "head", "rotation", x=wave(1.5, 0.6, -0.2), y=wave(1.5, 1.2, -0.05))
+    curve(anim, "bell", "rotation", x=wave(6, 0.6, -0.3), z=wave(6, 1.2, -0.25))
+    curve(anim, "tail", "rotation", z=wave(6, 1.2, -0.2))
+    for ear in ("ear_right", "ear_left"):
+        curve(anim, ear, "rotation", x=wave(4, 0.6, -0.3))
+    return result
+
+
+def idle(mob):
+    """Standing: breathing, chewing in two bursts, a slow head turn, an ear turn, a tail flick."""
+    anim = mob.animation("idle", 8.0, "loop")
+    own_scale(anim, "body", x=1.01 + wave(0.01, 4.0), y=1.004 + wave(0.004, 4.0))
+    chew = lambda f: lambda s: between(f, 0.4, 3.2)(s) + between(f, 4.6, 7.2)(s)
+    curve(anim, "jaw", "position", x=chew(wave(0.4, 0.8)))
+    curve(anim, "jaw", "rotation", x=chew(lambda s: -3 + wave(3, 0.8, 0.25)(s)))
+    curve(anim, "neck", "rotation", y=wave(3, 8.0, 0.05))
+    curve(anim, "head", "rotation", x=wave(1, 4.0), y=wave(7, 8.0))
+    curve(anim, "bell", "rotation", z=wave(4, 4.0, -0.15))
+    curve(anim, "ear_right", "rotation", y=twitch(2.7, 25, length=0.5))
+    curve(anim, "ear_left", "rotation", y=twitch(5.9, -20, length=0.5))
+    curve(anim, "tail", "rotation", z=twitch(4.1, 22, length=0.5))
+
+
+def shake(mob):
+    """Shakes its head dry; the neck twists a little, throat flap and ears swing late."""
+    anim = mob.animation("shake", 1.6, "once")
+    for part, size, late in (("neck", 4, 0.0), ("head", 14, 0.06), ("bell", 30, 0.2), ("ear_right", 18, 0.14), ("ear_left", 18, 0.14)):
+        curve(anim, part, "rotation", z=between(wave(size, 0.32, -late), 0.15, 1.4, fade=0.2))
+
+
+def feed(mob):
+    """Front legs apart, head down to water or a shrub, chewing, then up again."""
+    anim = mob.animation("feed", 6.0, "once")
+    t = Timeline(anim, planted=("hind_leg_right", "hind_leg_left"))
+    t.at(0, REST).at(1.2, FEED, ease="in_out", lag={"bell": 0.12, "ear_right": 0.1, "ear_left": 0.1})
+    t.hold(until=4.7, lag={})
+    t.at(5.8, REST, ease="in_out", lag={"bell": 0.12})
+    t.add("jaw", "rotation", x=between(lambda s: -5 + wave(5, 0.7)(s), 1.5, 4.5))
+    t.add("head", "rotation", x=between(wave(2.5, 1.4), 1.5, 4.5))
+    t.write()
+
+
+def warn(mob):
+    """Ears back, head low, the right front hoof stamps twice."""
+    anim = mob.animation("warn", 2.8, "once")
+    t = Timeline(anim, planted=("front_leg_left", "hind_leg_right", "hind_leg_left"))
+    t.at(0, REST).at(0.5, WARN, ease="in_out", lag=LATE)
+    t.at(0.95, STAMP_UP, ease="out").at(1.1, WARN, ease="in").at(1.5, STAMP_UP, ease="out").at(1.65, WARN, ease="in")
+    t.hold(until=2.2, lag={})
+    t.at(2.6, REST, lag=LATE)
+    t.write()
+
+
+def charge(mob):
+    """Coils back, rushes forward, rises and strikes down with the right front hoof."""
+    anim = mob.animation("charge", 2.4, "once")
+    t = Timeline(anim, planted=("hind_leg_right", "hind_leg_left"))
+    t.at(0, REST).at(0.4, COIL, ease="out", lag=LATE)
+    t.at(0.7, RUSH, ease="in", lag=LATE).at(0.95, RAISE, ease="out", lag=LATE).at(1.15, HIT, ease="in", lag=LATE)
+    t.hold(until=1.5, lag={})
+    t.at(1.8, BACK_1).at(2.05, BACK_2).at(2.3, REST)
+    t.write()
+
+
+def thrust(mob):
+    """Bull: head low, then a push forward and up with the antlers."""
+    anim = mob.animation("thrust", 2.2, "once")
+    t = Timeline(anim, planted=ALL_LEGS)
+    t.at(0, REST).at(0.6, THRUST_LOW, ease="in_out", lag=LATE)
+    t.at(0.9, THRUST_UP, ease="in", lag=LATE)
+    t.hold(until=1.3, lag={})
+    t.at(2.1, REST, lag=LATE)
+    t.write()
