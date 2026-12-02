@@ -5,6 +5,12 @@
       "kind": "stage_ok",
       "open_notes": [],
       "stage": "concept"
+    },
+    {
+      "at": "2026-12-02T09:16:17Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "stage": "model"
     }
   ],
   "mob": "marmot",
@@ -61,7 +67,7 @@
         "text": "Added [variants] to the card: pale, dark, autumn_fat. They are made after the animation stage."
       },
       "stage": "concept",
-      "status": "resolved",
+      "status": "accepted",
       "text": ""
     }
   ]
