@@ -3,7 +3,7 @@
 ## Summary
 
 - A shy, long-legged wild cat that sits still and watches, stalks low and pounces on small animals.
-- First version: walk, idle (sitting), stalk and pounce; all four from the idea.
+- First version: walk, idle (lying, head up), stalk and pounce; all four from the idea.
 - Reads from far by the tall legs and big paws, the short black-tipped tail, the black ear tufts and the cheek ruffs.
 - Ears turn on their own and the tail tip flicks; blinking is a texture swap.
 - Walk: a slow lateral four-beat walk, hind feet stepping into the front prints, about 25 degrees of leg swing.
@@ -31,7 +31,7 @@ What the idea leaves open:
 | animation | trigger | parts that move |
 |---|---|---|
 | `walk` | moving | four legs; `body` shoulder roll; `head` steady; `ear_left`, `ear_right`, `tail` follow |
-| `idle` | standing still | sits: `body` tilts up, hind legs fold, front legs plant; `head` looks around; ears turn one at a time; `tail` tip flicks; breathing |
+| `idle` | standing still | lies down: `body` drops onto the belly, forelegs forward, hind legs folded; `head` looks around; ears turn one at a time; `tail` tip flicks; breathing |
 | `stalk` | approaching prey | slow walk with the legs angled under the body so it sits lower (one box per leg, no knee); `head` low and forward; `tail` low |
 | `pounce` | attacking prey | crouch, hind-end wiggle, leap: hind legs push, front legs reach; land; `tail` swings for balance; ears forward |
 
@@ -58,3 +58,4 @@ slightly and the ears stay still.
 ## Contributor decisions
 
 - Note 2: about twice the idea's size (card 1.2 x 0.75 x 0.4 -> 2.4 x 1.2 x 0.6 blocks), larger than a real lynx and the vanilla wolf; concern: it no longer reads as a mid-sized cat next to the fox and ocelot.
+- Note 22: the idle lies down (sphinx) instead of sitting; the long body on rigid 10-texel forelegs cannot sit upright.
