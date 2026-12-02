@@ -6,9 +6,9 @@ real_animal = "Alpine ibex (Capra ibex)"
 habitat = "Steep rock faces and high mountain meadows"
 size = { length = 1.4, height = 1.0, width = 0.5 }   # blocks, standing
 neighbours = ["goat", "sheep"]
-stage = "model"
+stage = "texture"
 source = "script"
-palettes = []
+palettes = ["bear_fur", "panda_brown", "bear_muzzle"]
 authors = ["AntonGschwendtner"]
 tools = "build.py with a coding agent"
 

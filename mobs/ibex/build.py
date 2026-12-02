@@ -35,6 +35,8 @@ Face (front of the skull, 6 wide x 6 high, top row first; H horn base behind, E 
 
 from brutalvanilla.build import Box, Model, Part, mirror
 
+import texture
+
 
 def build(variant=None):
     mob = Model("ibex")
@@ -82,4 +84,7 @@ def build(variant=None):
 
     tail = body.add(Part("tail", pivot=(0, 16, 8)))
     tail.add(Box("tail", (2, 3, 1))).at((-1, 13, 8))
+
+    mob.add_texture("ibex", texture.paint(mob))
+    mob.add_texture("ibex_blink", texture.paint(mob, blink=True))
     return mob
