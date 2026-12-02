@@ -98,11 +98,13 @@ class ShipAndPage(VariantBear):
         self.assertIn("shaggy are not built", json.loads(self.event("ship").body)["error"])
         self.edit_variant(lambda data: None)
         self.assertEqual(self.event("ship").status, 201)
+        self.bear.write_feedback()
         self.assertEqual(workflow.ship_refusals(self.bear.root, "bear"), [])
 
     def test_ship_refused_while_a_variant_is_missing(self):
         self.event("stage_ok")
         self.event("ship")
+        self.bear.write_feedback()
         (self.bear.folder / VARIANT).unlink()
         refusals = workflow.ship_refusals(self.bear.root, "bear")
         self.assertEqual(len(refusals), 1)

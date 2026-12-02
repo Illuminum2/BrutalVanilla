@@ -13,4 +13,7 @@ mobs/*/review/handling.json
 mobs/*/review/choice.json
 mobs/*/review/questions.json
 mobs/*/review/server.json
+mobs/*/review/language.json
+mobs/*/review/source/
+mobs/*/review/changes/
 mobs/*/options/

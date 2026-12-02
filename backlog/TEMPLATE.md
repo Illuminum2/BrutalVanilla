@@ -1,6 +1,6 @@
 # <Name>
 
-Issue: <the idea's issue on GitHub; the owner opens one with every idea>
+Issue: <the idea's issue on GitHub; the Mob (owner) form writes this file and this line>
 
 ```toml
 # Copy these into mobs/<id>/mob.toml when you claim the idea.

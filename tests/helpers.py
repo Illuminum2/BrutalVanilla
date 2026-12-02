@@ -15,6 +15,9 @@ BEAR = FIXTURE / "mobs" / "bear" / "bear.bbmodel"
 # approvals and no behaviour.md. A clean copy fixes those, so each test breaks one rule.
 EXTRA_RAMP = "3f342a\n29231c\n"
 APPROVED = "[approved]\nmodel = 2026-11-08\ntexture = 2026-11-08\nanimated = 2026-11-14\n"
+# The mob's feedback note that ship requires (feedback/<id>.md).
+FEEDBACK = ("# Feedback\n\n## What worked well\n\nThe gait tools.\n\n## What did not work\n\nNothing.\n\n"
+            "## Tips and tricks\n\n- Measure before looking.\n\n## Problems found\n\nNone.\n")
 
 
 class BearCopy:
@@ -52,6 +55,10 @@ class BearCopy:
         data = json.loads(path.read_text(encoding="utf-8"))
         change(data)
         path.write_text(json.dumps(data), encoding="utf-8", newline="\n")
+
+    def write_feedback(self, text: str = FEEDBACK) -> None:
+        (self.root / "feedback").mkdir(exist_ok=True)
+        (self.root / "feedback" / "bear.md").write_text(text, encoding="utf-8", newline="\n")
 
     def listen(self) -> None:
         """As a running `notes --wait` with nothing to hand over: the agent listens, so the page may sign off."""
