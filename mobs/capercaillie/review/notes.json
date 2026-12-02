@@ -37,10 +37,16 @@
       "kind": "stage_ok",
       "open_notes": [],
       "stage": "texture"
+    },
+    {
+      "at": "2026-12-02T08:43:30Z",
+      "kind": "ship",
+      "open_notes": [],
+      "stage": "animated"
     }
   ],
   "mob": "capercaillie",
-  "next": 13,
+  "next": 14,
   "notes": [
     {
       "camera": {
@@ -586,6 +592,61 @@
       "stage": "texture",
       "status": "accepted",
       "text": "mach einen kleinen weißen punkt direkt in der ecke"
+    },
+    {
+      "camera": {
+        "animation": "idle",
+        "flat": false,
+        "grid": false,
+        "height": 643,
+        "part": null,
+        "pitch": -5.0,
+        "time": 0.7833,
+        "width": 1176,
+        "yaw": 297.0,
+        "zoom": 0.66
+      },
+      "created": "2026-12-02T08:42:09Z",
+      "model": "capercaillie.bbmodel",
+      "number": 13,
+      "point": {
+        "cube": "body",
+        "face": "north",
+        "part": "body",
+        "pixel": [
+          644,
+          313
+        ],
+        "position": [
+          0.59,
+          6.84,
+          -3.0
+        ],
+        "side": "front",
+        "texel": [
+          7,
+          6
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T08:43:14Z",
+        "evidence": {
+          "region": [
+            612,
+            281,
+            676,
+            345
+          ],
+          "region_changed": 783,
+          "region_pixels": 4096,
+          "view_changed": 1220,
+          "view_pixels": 756168
+        },
+        "text": "the slit between chest and head is closed: the head is 4 x 5 x 3 now (was 4 x 4 x 3) and reaches down to y 6, the breast's top, so nothing shows between them; the neck joint is 2 texels deep instead of 1"
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "close the gap"
     }
   ]
 }

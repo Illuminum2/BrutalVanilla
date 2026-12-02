@@ -6,7 +6,7 @@ real_animal = "Western capercaillie (Tetrao urogallus)"
 habitat = "Old conifer forests, on the ground"
 size = { length = 0.8, height = 0.7, width = 0.45 }   # blocks, standing
 neighbours = ["chicken", "parrot"]
-stage = "texture"
+stage = "animated"
 source = "script"
 palettes = ["capercaillie_dark", "capercaillie_red", "capercaillie_horn", "capercaillie_white", "bear_fur"]
 authors = ["BenjaminGru"]
@@ -17,3 +17,7 @@ walk = "Strutting on the forest floor, head bobbing once per step"
 idle = "Standing, pecking pine shoots and looking up between pecks"
 display = "Cock: tail fanned vertical, neck up, wings drooping, a slow turn"
 fly = "A short, heavy whirring flight, up to a low branch"
+
+[walk]
+stride = 0.249
+length = 1.0
