@@ -54,3 +54,7 @@ What the idea leaves open:
 With the step: the shoulders roll a little with each front foot, the
 head stays level (a cat's head moves least of all), the tail swings
 slightly and the ears stay still.
+
+## Contributor decisions
+
+- Note 2: about twice the idea's size (card 1.2 x 0.75 x 0.4 -> 2.4 x 1.2 x 0.6 blocks), larger than a real lynx and the vanilla wolf; concern: it no longer reads as a mid-sized cat next to the fox and ocelot.
