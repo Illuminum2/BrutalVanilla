@@ -5,7 +5,7 @@ Size: card 2.0 x 1.4 x 0.7 blocks -> about 32 long (nose to tail), 22 high at th
 
 Part list (texels, w x h x l):
   body              chest 8x9x11, rump 8x8x10, withers 4x1x6
-    neck            4x12x5, rests leaning forward 25 degrees, 3 texels out of the chest; mane 6x5x4 at the throat
+    neck            4x12x5, rests leaning forward 25 degrees, 3 texels out of the chest; mane 6x8x4 at the throat, its own part tilted 10 degrees further
       head          skull 6x5x6, muzzle 4x4x4; rests 15 degrees back, so the face is 10 degrees nose-down
         jaw         4x1x4 under the muzzle
         ear_right/left      plane 3x4x0 each, behind the antlers, splayed out
@@ -37,7 +37,10 @@ Face (front of the skull, 6 wide x 5 high, top row first; E eye on the side, M m
 
 from brutalvanilla.build import Box, Model, Part, mirror
 
+import texture
+
 NECK_LEAN = -25   # the neck's top forward
+MANE_TILT = -10   # the mane leans 10 degrees further forward than the neck (note 5)
 HEAD_TILT = 15    # the head back against the neck: net 10 degrees nose-down
 
 
@@ -51,7 +54,8 @@ def build(variant=None):
 
     neck = body.add(Part("neck", pivot=(0, 18, -9), rotation=(NECK_LEAN, 0, 0)))
     neck.add(Box("neck", (4, 12, 5))).at((-2, 16, -13))
-    neck.add(Box("mane", (6, 5, 4))).at((-3, 16, -14))
+    mane = neck.add(Part("mane", pivot=(0, 16, -10), rotation=(MANE_TILT, 0, 0)))
+    mane.add(Box("mane", (6, 8, 4))).at((-3, 15, -13))
 
     head = neck.add(Part("head", pivot=(0, 28, -10), rotation=(HEAD_TILT, 0, 0)))
     head.add(Box("skull", (6, 5, 6))).at((-3, 27, -14))
@@ -78,6 +82,10 @@ def build(variant=None):
 
     tail = body.add(Part("tail", pivot=(0, 20, 11)))
     tail.add(Box("tail", (2, 4, 1))).at((-1, 16, 11))
+
+    name = mob.name if variant is None else f"{mob.name}_{variant}"
+    mob.add_texture(name, texture.paint(mob, variant=variant))
+    mob.add_texture(f"{name}_blink", texture.paint(mob, blink=True, variant=variant))
     return mob
 
 

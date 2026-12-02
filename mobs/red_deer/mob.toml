@@ -6,9 +6,9 @@ real_animal = "Red deer (Cervus elaphus)"
 habitat = "Open woods, clearings and hill pastures"
 size = { length = 2.0, height = 1.4, width = 0.7 }   # blocks, standing
 neighbours = ["horse", "cow"]
-stage = "model"
+stage = "texture"
 source = "script"
-palettes = []
+palettes = ["red_deer_coat", "boar_bristle", "bear_muzzle", "boar_tusk"]
 authors = ["BenjaminGru"]
 tools = "build.py with a coding agent"
 

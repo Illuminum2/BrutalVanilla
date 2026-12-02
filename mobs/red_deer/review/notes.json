@@ -25,10 +25,16 @@
       "kind": "stage_ok",
       "open_notes": [],
       "stage": "model"
+    },
+    {
+      "at": "2026-12-02T15:56:32Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "stage": "texture"
     }
   ],
   "mob": "red_deer",
-  "next": 4,
+  "next": 8,
   "notes": [
     {
       "camera": null,
@@ -130,6 +136,240 @@
       "stage": "concept",
       "status": "accepted",
       "text": ""
+    },
+    {
+      "camera": null,
+      "created": "2026-12-02T15:49:02Z",
+      "model": null,
+      "number": 4,
+      "point": null,
+      "questions": {
+        "asked": "2026-12-02T15:48:23Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Add red_deer_coat"
+              ],
+              "text": ""
+            },
+            "header": "Coat ramp",
+            "kind": "single",
+            "options": [
+              {
+                "description": "",
+                "label": "Add red_deer_coat",
+                "recommended": true
+              },
+              {
+                "description": "",
+                "label": "Reuse bear_fur",
+                "recommended": false
+              }
+            ],
+            "question": "The coat needs a red-brown. The existing bear_fur ramp is duller (saturation at most 0.40). May I add a new ramp style/palettes/red_deer_coat.hex, 7 shades, hue 8 to 30 degrees, saturation 0.30 to 0.48, lightness 0.14 to 0.55: 2e1c19 452821 5e3526 7b462d 975935 b07040 c08c59? The other parts reuse ramps: bear_muzzle (rump patch, inner ears), boar_tusk (antlers), boar_bristle (mane, hooves, nose, eyes)."
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T15:50:57Z",
+        "text": "Added style/palettes/red_deer_coat.hex (7 shades, hue 8-30, saturation 0.30-0.48, lightness 0.14-0.55) and listed it in the palette table; the coat uses steps 0-5."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": ""
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 1060,
+        "part": null,
+        "pitch": 3.0,
+        "time": 0.0,
+        "width": 801,
+        "yaw": 269.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T15:52:36Z",
+      "model": "red_deer.bbmodel",
+      "number": 5,
+      "point": {
+        "cube": "mane",
+        "face": "east",
+        "part": "body/neck",
+        "pixel": [
+          495,
+          617
+        ],
+        "position": [
+          3.0,
+          16.77,
+          -12.38
+        ],
+        "side": "mob's right",
+        "texel": [
+          90,
+          26
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T15:52:59Z",
+        "evidence": {
+          "region": [
+            463,
+            585,
+            527,
+            649
+          ],
+          "region_changed": 1532,
+          "region_pixels": 4096,
+          "view_changed": 4053,
+          "view_pixels": 849060
+        },
+        "text": "Mane 6x5x4 -> 6x8x4 (3 texels longer down the neck), 1 texel further back (front z -14 -> -13), and in its own part tilted 10 degrees further forward than the neck (35 degrees in all). It now spans y 13.2..22.1, z -15.5..-7.7."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "Make this part longer and move it backwards a little bit. Tilt it a bit harder as well.",
+      "version": {
+        "built": "2026-12-02T15:50:43Z",
+        "hash": "0d72eb296914"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 1060,
+        "part": null,
+        "pitch": 21.0,
+        "time": 0.0,
+        "width": 801,
+        "yaw": 228.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T15:53:37Z",
+      "model": "red_deer.bbmodel",
+      "number": 6,
+      "point": {
+        "cube": "tail",
+        "face": "east",
+        "part": "body/tail",
+        "pixel": [
+          245,
+          644
+        ],
+        "position": [
+          1.0,
+          18.62,
+          11.37
+        ],
+        "side": "mob's right",
+        "texel": [
+          80,
+          36
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T15:54:08Z",
+        "evidence": {
+          "region": [
+            213,
+            612,
+            277,
+            676
+          ],
+          "region_changed": 795,
+          "region_pixels": 4096,
+          "view_changed": 4315,
+          "view_pixels": 849060
+        },
+        "text": "Rump patch moved up: on the rump's back it now covers y 15..21 (the upper 6 of 8 rows, was y 13..20 under a dark top row); it wraps over the top of the rump for the last 3 texels (z 8..11), with a dark border row in front of it on the back and the lower 2 rows behind now dark coat. Thighs' patch also from y 15."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "Move the brighter spots higher up so it's halfway on top of it's back and at it's end",
+      "version": {
+        "built": "2026-12-02T15:52:51Z",
+        "hash": "5957f94fff66"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 1060,
+        "part": null,
+        "pitch": 28.0,
+        "time": 0.0,
+        "width": 801,
+        "yaw": 173.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T15:55:12Z",
+      "model": "red_deer.bbmodel",
+      "number": 7,
+      "point": {
+        "cube": "rump",
+        "face": "up",
+        "part": "body",
+        "pixel": [
+          408,
+          654
+        ],
+        "position": [
+          -1.29,
+          21.0,
+          10.22
+        ],
+        "side": "top",
+        "texel": [
+          53,
+          0
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T15:55:27Z",
+        "evidence": {
+          "region": [
+            376,
+            622,
+            440,
+            686
+          ],
+          "region_changed": 42,
+          "region_pixels": 4096,
+          "view_changed": 1640,
+          "view_pixels": 849060
+        },
+        "text": "Patch 2 rows shorter: on the rump's back it now covers y 17..21 (4 of 8 rows, was 6), the lower 4 rows dark coat; on the thighs from y 17 too. The 3 rows on top of the rump stay. One more row off is a one-line change if it is still too large."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "The bright part is still too large, shorten it by removing it's lowest 2-3 rows.",
+      "version": {
+        "built": "2026-12-02T15:53:59Z",
+        "hash": "ef76be5dd74c"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
     }
   ]
 }
