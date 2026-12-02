@@ -1,0 +1,17 @@
+id = "lynx"
+name = "Lynx"
+rig = "quadruped"
+tier = "common"
+real_animal = "Eurasian lynx (Lynx lynx)"
+habitat = "Rocky forests and snowy woods"
+size = { length = 1.2, height = 0.75, width = 0.4 }   # blocks, standing
+neighbours = ["ocelot", "cat", "fox"]
+stage = "concept"
+source = "script"
+palettes = []
+authors = ["MaxLettner"]
+tools = "build.py with a coding agent"
+
+[variants]
+snow = "Pale grey, thick fur, almost no spots; snowy woods"
+spotted = "Reddish with clear dark spots; warmer forests"
