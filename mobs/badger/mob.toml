@@ -1,0 +1,13 @@
+id = "badger"
+name = "Badger"
+rig = "quadruped"
+tier = "common"
+real_animal = "European badger (Meles meles)"
+habitat = "Woodland edges and hedged fields, in burrows"
+size = { length = 0.9, height = 0.4, width = 0.4 }   # blocks, standing
+neighbours = ["fox", "rabbit"]
+stage = "concept"
+source = "script"
+palettes = []
+authors = ["Daniel Sonnleitner"]
+tools = "build.py with a coding agent"
