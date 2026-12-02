@@ -80,7 +80,7 @@ const TEXT = {
     tab_variants: "Variants", main_model: "main", inset_swap: "Swap", inset_hide: "Hide", inset_show: "Show {0}",
     variant_tag: "variant {0}", variants_building: "Animation approved. Waiting for the agent to make the variants…",
     q_title: "The agent asks you", q_hint: "Answer here. Minimise to look at the model; the questions wait for you.",
-    q_minimise: "Minimise", q_send: "Send answers", q_keys: "Enter sends · Shift+Enter new line · Esc minimises",
+    q_minimise: "Minimise", q_send: "Send answers", q_keys: "Ctrl+Enter or ⌘+Enter sends · Esc minimises",
     q_one: "Choose one", q_many: "Choose any", q_free: "Write your answer", q_other: "Other",
     q_other_ph: "Your own answer", q_text_ph: "Your answer", q_recommended: "Recommended",
     q_pill: "{0} question(s) from the agent: answer", q_sent: "Answers sent.", q_note: "Questions",
@@ -145,7 +145,7 @@ const TEXT = {
     tab_variants: "Varianten", main_model: "Haupt", inset_swap: "Tauschen", inset_hide: "Ausblenden", inset_show: "{0} zeigen",
     variant_tag: "Variante {0}", variants_building: "Animation freigegeben. Warte, bis der Agent die Varianten baut…",
     q_title: "Der Agent fragt dich", q_hint: "Antworte hier. Minimieren, um das Modell anzusehen; die Fragen warten auf dich.",
-    q_minimise: "Minimieren", q_send: "Antworten senden", q_keys: "Enter sendet · Umschalt+Enter neue Zeile · Esc minimiert",
+    q_minimise: "Minimieren", q_send: "Antworten senden", q_keys: "Strg+Enter oder ⌘+Enter sendet · Esc minimiert",
     q_one: "Eins wählen", q_many: "Beliebig viele wählen", q_free: "Deine Antwort schreiben", q_other: "Anderes",
     q_other_ph: "Eigene Antwort", q_text_ph: "Deine Antwort", q_recommended: "Empfohlen",
     q_pill: "{0} Frage(n) vom Agenten: antworten", q_sent: "Antworten gesendet.", q_note: "Fragen",
@@ -1474,9 +1474,13 @@ function questionBlock(item, n) {
     if (option.description) text.append(el("span", { class: "qdesc", textContent: tr(option.description) }));
     box.append(el("label", { class: "qopt" }, el("input", { type, name, value: String(i) }), text));
   });
-  const other = el("input", { type: "text", class: "qothertext", placeholder: t("q_other_ph") });
+  const other = el("textarea", { class: "qothertext", rows: 1, placeholder: t("q_other_ph") });
   const pick = el("input", { type, name, value: "other" });
-  other.addEventListener("input", () => { if (other.value.trim()) pick.checked = true; });
+  other.addEventListener("input", () => {
+    if (other.value.trim()) pick.checked = true;
+    other.style.height = "auto";                       // one line high, growing with the text
+    other.style.height = other.scrollHeight + 2 + "px";
+  });
   box.append(el("label", { class: "qopt qother" }, pick,
     el("span", { class: "qoptbody" }, el("span", { class: "qlabel", textContent: t("q_other") }), other)));
   return box;
@@ -1570,11 +1574,16 @@ function questionsSummary(asked) {
 $("qform").addEventListener("input", checkAnswers);
 $("qform").addEventListener("change", checkAnswers);
 $("qform").addEventListener("submit", (e) => { e.preventDefault(); sendAnswers(); });
-// Enter sends when every question is answered; Shift+Enter is a new line in a text box.
+// Ctrl+Enter (Cmd+Enter on macOS) sends from anywhere in the card, once every question has an answer. A plain
+// Enter is a new line in a text box and does nothing on an option (no implicit submit).
 $("qform").addEventListener("keydown", (e) => {
-  if (e.key !== "Enter" || e.shiftKey || e.isComposing || e.target.closest("button")) return;
-  e.preventDefault();
-  sendAnswers();
+  if (e.key !== "Enter" || e.isComposing) return;
+  if (e.ctrlKey || e.metaKey) {
+    e.preventDefault();
+    sendAnswers();
+  } else if (e.target.matches("input")) {
+    e.preventDefault();
+  }
 });
 $("qminimise").addEventListener("click", minimiseQuestions);
 // Escape minimises; however else the card closes, it stays as the pill while the questions are open.

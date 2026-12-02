@@ -377,7 +377,8 @@ dialog.questions::backdrop { background: rgba(0,0,0,.45); }
 .qdesc { font-size: 15px; color: var(--muted); }
 .qothertext, .qanswer { width: 100%; font: inherit; font-size: 15px; padding: 6px var(--s2); border-radius: 6px;
                          border: 1px solid var(--line-strong); background: var(--surface); color: var(--text); }
-.qanswer { resize: vertical; font-size: 16px; }
+.qothertext, .qanswer { resize: vertical; }
+.qanswer { font-size: 16px; }
 .qothertext:focus, .qanswer:focus { outline: 2px solid var(--accent); outline-offset: -1px; border-color: var(--accent); }
 .qfoot { display: flex; gap: var(--s3); align-items: center; justify-content: flex-end; flex-wrap: wrap; position: sticky; bottom: 0;
          background: var(--surface); padding-top: var(--s2); }
