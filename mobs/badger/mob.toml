@@ -11,3 +11,12 @@ source = "script"
 palettes = []
 authors = ["Daniel Sonnleitner"]
 tools = "build.py with a coding agent"
+
+[animations]
+walk = "Rolling four-beat waddle, nose low; played faster when hurrying"
+idle = "Standing: breathing, sniffing the ground in nods, a look up and around"
+dig = "Scraping with the front paws in turn, nose down, hind legs braced"
+threat = "Fur up, rising on stiff legs, head low and forward, tail raised"
+
+[planned]
+attack = "A short lunge and bite of the head when cornered"
