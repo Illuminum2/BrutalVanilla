@@ -1,0 +1,66 @@
+{
+  "events": [
+    {
+      "at": "2026-12-02T10:06:06Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "stage": "concept"
+    }
+  ],
+  "mob": "pike",
+  "next": 2,
+  "notes": [
+    {
+      "camera": null,
+      "created": "2026-12-02T10:05:34Z",
+      "model": null,
+      "number": 1,
+      "point": null,
+      "questions": {
+        "asked": "2026-12-02T09:46:43Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "None"
+              ],
+              "text": ""
+            },
+            "header": "Variants",
+            "kind": "multiple",
+            "options": [
+              {
+                "description": "",
+                "label": "None",
+                "recommended": false
+              },
+              {
+                "description": "",
+                "label": "barred = young pike with light vertical bars instead of spots; weedy shallows",
+                "recommended": false
+              },
+              {
+                "description": "",
+                "label": "silver = rare pale silver-grey pike with few markings; clear lakes",
+                "recommended": false
+              },
+              {
+                "description": "",
+                "label": "dark = darker olive-brown with faint spots; tea-coloured bog water",
+                "recommended": false
+              }
+            ],
+            "question": "Which variants should the pike get (made after the main model)?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T10:05:38Z",
+        "text": "No variants: the card gets no [variants] table."
+      },
+      "stage": "concept",
+      "status": "accepted",
+      "text": ""
+    }
+  ]
+}
