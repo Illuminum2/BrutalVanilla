@@ -6,7 +6,7 @@ real_animal = "Alpine ibex (Capra ibex)"
 habitat = "Steep rock faces and high mountain meadows"
 size = { length = 1.4, height = 1.0, width = 0.5 }   # blocks, standing
 neighbours = ["goat", "sheep"]
-stage = "texture"
+stage = "animated"
 source = "script"
 palettes = ["bear_fur", "panda_brown", "bear_muzzle"]
 authors = ["AntonGschwendtner"]
@@ -24,3 +24,7 @@ gallop = "Fleeing uphill at full speed"
 [variants]
 female = "Short thin horns, no beard, lighter coat"
 winter = "Darker brown, thicker coat; snowy peaks"
+
+[walk]
+stride = 0.639
+length = 1.0

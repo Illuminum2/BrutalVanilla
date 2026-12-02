@@ -33,9 +33,38 @@ Face (front of the skull, 6 wide x 6 high, top row first; H horn base behind, E 
   . J J J J .   y 18
 """
 
+from brutalvanilla import gait
+from brutalvanilla.animate import REST, Pose, Timeline, between, curve, own_scale, pos, rot, twitch, wave
 from brutalvanilla.build import Box, Model, Part, mirror
 
 import texture
+
+# Lateral-sequence walk (behaviour.md, Gait): touchdown and duty factor per leg.
+GAIT = {"hind_left": (0.0, 0.62), "fore_left": (0.25, 0.62), "hind_right": (0.5, 0.62), "fore_right": (0.75, 0.62)}
+
+# Poses (offsets from rest). On head, neck and body +x lifts the nose; on a leg +x swings the foot
+# forward. Turning the body about a hip and the legs there back by the same angle keeps those feet put.
+HIND_HIPS, FRONT_HIPS = (0, 9, 5), (0, 9, -4)
+
+
+def legs(front=None, hind=None):
+    out = {}
+    for side in ("right", "left"):
+        if front is not None:
+            out[f"front_leg_{side}"] = front
+        if hind is not None:
+            out[f"hind_leg_{side}"] = hind
+    return Pose(**out)
+
+
+CROUCH = Pose(body=pos(0, -2, 0), neck=rot(-10), head=rot(8)) | legs(pos(0, 2, 0), pos(0, 2, 0))
+LAUNCH = Pose(body=rot(20, about=HIND_HIPS), neck=rot(-6), head=rot(-10), tail=rot(-20)) | legs(rot(35), rot(-40))
+AIR = Pose(neck=rot(-4), head=rot(4), tail=rot(-25)) | legs(rot(30), rot(-35))
+LAND = Pose(body=rot(-12, about=FRONT_HIPS), neck=rot(8), head=rot(4), tail=rot(-10)) | legs(rot(12), rot(-20))
+REARED = Pose(body=rot(45, about=HIND_HIPS), neck=rot(-18), head=rot(-18, 0, 10), tail=rot(-15)) | legs(rot(-35), rot(-45))
+# The beard hangs straight down while the head points down, so it stays clear of the neck.
+STRIKE = Pose(neck=rot(-28), head=rot(-20, 0, 6), beard=rot(40), tail=rot(-10))
+POSES = {"crouch": CROUCH, "launch": LAUNCH, "air": AIR, "land": LAND, "reared": REARED, "strike": STRIKE}
 
 
 def build(variant=None):
@@ -85,6 +114,66 @@ def build(variant=None):
     tail = body.add(Part("tail", pivot=(0, 16, 8)))
     tail.add(Box("tail", (2, 3, 1))).at((-1, 13, 8))
 
+    walk(mob)
+    idle(mob)
+    leap(mob)
+    clash(mob)
+
     mob.add_texture("ibex", texture.paint(mob))
     mob.add_texture("ibex_blink", texture.paint(mob, blink=True))
     return mob
+
+
+def walk(mob):
+    """A calm four-beat walk; the head nods after each front footfall, beard, ears and tail late."""
+    anim = mob.animation("walk", 1.0, "loop")
+    result = gait.walk(mob, anim, GAIT, swing=20, body=gait.body_motion(roll=1, pitch=0.6, heave=0.2, surge=0.2))
+    curve(anim, "neck", "rotation", x=wave(2, 0.5, -0.1))
+    curve(anim, "head", "rotation", x=wave(1.5, 0.5, -0.2), y=wave(2, 1.0, -0.05))
+    curve(anim, "beard", "rotation", z=wave(6, 1.0, -0.25))
+    curve(anim, "tail", "rotation", z=wave(6, 1.0, -0.2))
+    for ear in ("ear_right", "ear_left"):
+        curve(anim, ear, "rotation", x=wave(4, 0.5, -0.3))
+    return result
+
+
+def idle(mob):
+    """Standing: breathing, chewing in two bursts, a slow head turn, ear and tail flicks."""
+    anim = mob.animation("idle", 8.0, "loop")
+    own_scale(anim, "body", x=1.01 + wave(0.01, 2.0), y=1.004 + wave(0.004, 2.0))
+    chew = lambda f: lambda s: between(f, 0.4, 3.2)(s) + between(f, 4.6, 7.2)(s)
+    curve(anim, "jaw", "position", x=chew(wave(0.4, 0.5)))
+    curve(anim, "jaw", "rotation", x=chew(lambda s: -3 + wave(3, 0.5, 0.25)(s)))
+    curve(anim, "beard", "rotation", z=chew(wave(5, 0.5, -0.2)))
+    curve(anim, "head", "rotation", x=wave(1, 4.0), y=wave(8, 8.0) + wave(2, 2.0, 0.3))
+    curve(anim, "neck", "rotation", y=wave(4, 8.0, 0.05))
+    curve(anim, "ear_right", "rotation", x=twitch(2.7, -18), z=twitch(2.7, -12))
+    curve(anim, "ear_left", "rotation", x=twitch(5.9, -15), z=twitch(5.9, 10))
+    curve(anim, "tail", "rotation", z=twitch(4.1, 22, length=0.5))
+
+
+LATE = {"beard": 0.06, "ear_right": 0.06, "ear_left": 0.06, "tail": 0.08}
+
+
+def leap(mob):
+    """One short hop: crouch, push off with the hind legs, land on the front legs."""
+    anim = mob.animation("leap", 1.3, "once")
+    t = Timeline(anim)
+    t.at(0, REST).at(0.25, CROUCH, ease="out")
+    t.at(0.4, LAUNCH, ease="in", lag=LATE)
+    t.at(0.62, AIR, lag=LATE).at(0.8, LAND, lag=LATE)
+    t.at(0.95, CROUCH, ease="out").at(1.25, REST)
+    t.write()
+
+
+def clash(mob):
+    """Rises on the hind legs, holds with the head tilted, then drops onto its horns."""
+    anim = mob.animation("clash", 2.4, "once")
+    t = Timeline(anim)
+    t.at(0, REST).at(0.25, CROUCH)
+    t.at(0.85, REARED, ease="out", lag=LATE)
+    t.hold(until=1.2, lag={})
+    t.at(1.45, STRIKE, ease="in", lag=LATE)
+    t.hold(until=1.75, lag={})
+    t.at(2.3, REST, lag=LATE)
+    t.write()

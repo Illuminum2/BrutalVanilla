@@ -17,6 +17,12 @@
       "kind": "stage_ok",
       "open_notes": [],
       "stage": "texture"
+    },
+    {
+      "at": "2026-12-02T09:11:55Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "stage": "animated"
     }
   ],
   "mob": "ibex",
