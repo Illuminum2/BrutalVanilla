@@ -5,6 +5,10 @@ Ramps: squirrel_fur (7 shades, 0 dark .. 6 light) for the coat, eyes and nose; s
 backs darker; darker towards the paws; one shade darker where boxes meet; clumped noise for the
 fur, different on the two sides. The tail is a shade browner than the back with lighter tips in
 clumps, the ear tufts dark.
+
+Variants (after the animation stage): dark paints the coat from squirrel_dark (6 shades, the
+coat's values shifted down to fit), winter from squirrel_grey (7 shades, as the main coat) with
+the winter tufts dark; both keep the cream belly and the dark eyes and nose from squirrel_fur.
 """
 
 import numpy as np
@@ -13,6 +17,8 @@ from brutalvanilla.texture import Sheet, break_up, ramp
 
 FUR = ramp("squirrel_fur")
 CREAM = ramp("squirrel_cream")
+# The coat's ramp per variant, and the shift of the coat's values onto it.
+COATS = {None: (FUR, 0.0), "dark": (ramp("squirrel_dark"), -0.9), "winter": (ramp("squirrel_grey"), 0.0)}
 
 # Skull front, 4 x 3, from the model stage's face grid: eyes in row 0 (y 6), columns 0 and 3,
 # wrapping round to the sides (EYE_SIDE, the front column of each side face).
@@ -22,10 +28,11 @@ EYE = """
 LID = """
     a2
 """
-# Muzzle front, 2 x 2: the dark nose across its top row, red below (notes 28, 30: no cream on the face).
+# Muzzle front, 2 x 2: the dark nose across its top row, the coat below (notes 28, 30: no cream on
+# the face).
 NOSE = """
     a1 a1
-    a3 a3
+    b3 b3
 """
 
 
@@ -74,17 +81,24 @@ def belly(p):
 def paint(model, blink=False, variant=None):
     """Paint the main texture; with blink=True the same with the eyes shut."""
     sheet = Sheet(model.read())
-    sheet.shade(FUR, break_up(coat))
-    sheet.shade(FUR, break_up(tail, shift=1.2), cubes=["tail", "tail_mid", "tail_tip"])
-    sheet.shade(FUR, ear, cubes=["ear_right", "ear_left"])   # two texels each: no room for noise
+    COAT, shift = COATS[variant]
+    sheet.shade(COAT, break_up(lambda p: coat(p) + shift))
+    sheet.shade(COAT, break_up(lambda p: tail(p) + shift, shift=1.2), cubes=["tail", "tail_mid", "tail_tip"])
+    sheet.shade(COAT, lambda p: ear(p) + shift, cubes=["ear_right", "ear_left"])   # two texels each: no room for noise
+    if variant == "winter":
+        sheet.shade(COAT, 0.8, cubes=["tuft_right", "tuft_left"])
     sheet.shade(CREAM, break_up(lambda p: 2.4 - (p.ny < -0.5) * 0.6 - (p.joint < 1), shift=1.0),
                 where=belly)
-    sheet.feature("muzzle", "north", NOSE, {"a": FUR})
+    sheet.feature("muzzle", "north", NOSE, {"a": FUR, "b": COAT})
     # note 26: the muzzle's lower side texels red, not dark (cream only on the lip's front)
-    sheet.shade(FUR, 3.5, where=lambda p: is_(p, "muzzle") & (np.abs(p.nx) > 0.5) & (p.y < 5))
-    sheet.feature("skull", "north", LID if blink else EYE, {"a": FUR}, at=(0, 0), mirror=True)
-    sheet.shade(FUR, 0 if not blink else 2,
-                where=lambda p: is_(p, "skull") & (np.abs(p.nx) > 0.5) & (p.y > 6) & (p.z < -4))
+    sheet.shade(COAT, 3.5 + shift, where=lambda p: is_(p, "muzzle") & (np.abs(p.nx) > 0.5) & (p.y < 5))
+    eye_side = lambda p: is_(p, "skull") & (np.abs(p.nx) > 0.5) & (p.y > 6) & (p.z < -4)
+    if blink:
+        sheet.feature("skull", "north", LID, {"a": COAT}, at=(0, 0), mirror=True)
+        sheet.shade(COAT, 2 + shift, where=eye_side)
+    else:
+        sheet.feature("skull", "north", EYE, {"a": FUR}, at=(0, 0), mirror=True)
+        sheet.shade(FUR, 0, where=eye_side)
     sheet.match_flush()                 # legs' top rows lie in the torso's sides: same colours, no flicker
     if sheet.warnings:
         raise ValueError("\n".join(sheet.warnings))

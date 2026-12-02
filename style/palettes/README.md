@@ -21,6 +21,8 @@ uses ([palette rule](../style-guide.md#textures)).
 | `heron_bill.hex` | New | Grey heron bill, legs and eye, olive-ochre to yellow, 5 shades: hue 52° to 42°, saturation 0.30 to 0.72, lightness 0.24 to 0.64 |
 | `squirrel_fur.hex` | New | Red squirrel fur, rusty red, 7 shades: hue 4° to 32°, saturation 0.32 to 0.68, lightness 0.12 to 0.64; the darkest for eyes and nose |
 | `squirrel_cream.hex` | New | Red squirrel belly, chest and throat, 4 shades: hue 30° to 45°, saturation 0.28 to 0.58, lightness 0.58 to 0.88 |
+| `squirrel_dark.hex` | New | Dark red squirrel coat (dark variant), near-black brown with a red cast, 6 shades: hue 8° to 28°, saturation 0.22 to 0.34, lightness 0.08 to 0.41 |
+| `squirrel_grey.hex` | New | Red squirrel winter coat (winter variant), warm grey-brown, 7 shades: hue 12° to 30°, saturation 0.10 to 0.22, lightness 0.15 to 0.64 |
 
 ## Adding a ramp
 

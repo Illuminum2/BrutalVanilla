@@ -110,6 +110,9 @@ def build(variant=None):
         x = 1 if side == "right" else -2
         ear.add(Box(f"ear_{side}", (1, 2, 0))).at((x, 7, -3))   # note 2: a plane, the tuft painted on its tip
         ear.pivot = (x + (0 if side == "right" else 1), 7, -3)   # its inner bottom edge
+        if variant == "winter":   # the winter coat's long tuft: a texel on the ear's top, its own part
+            tuft = ear.add(Part(f"tuft_{side}", pivot=(ear.pivot[0], 9, -3)))
+            tuft.add(Box(f"tuft_{side}", (1, 1, 0))).at((x, 9, -3))
 
     for name, size, z in (("front_leg", (2, 3, 2), -3), ("hind_leg", (2, 2, 2), 1)):
         leg = Part(f"{name}_right")

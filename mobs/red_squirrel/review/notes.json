@@ -23,10 +23,17 @@
       "kind": "stage_ok",
       "open_notes": [],
       "stage": "animated"
+    },
+    {
+      "at": "2026-12-02T12:52:55Z",
+      "committed": "2026-12-02T12:54:26Z",
+      "kind": "ship",
+      "open_notes": [],
+      "stage": "animated"
     }
   ],
   "mob": "red_squirrel",
-  "next": 31,
+  "next": 32,
   "notes": [
     {
       "camera": null,
@@ -1549,6 +1556,76 @@
       "reply": {
         "at": "2026-12-02T12:48:49Z",
         "text": "Took A: the two texels under the nose stay red step 3; the trial switch is removed from texture.py. check clean"
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": ""
+    },
+    {
+      "camera": null,
+      "created": "2026-12-02T12:50:25Z",
+      "model": null,
+      "number": 31,
+      "point": null,
+      "questions": {
+        "asked": "2026-12-02T12:49:49Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Add both"
+              ],
+              "text": ""
+            },
+            "header": "Variant ramps",
+            "kind": "single",
+            "options": [
+              {
+                "description": "colours can still change in variant notes",
+                "label": "Add both",
+                "recommended": true
+              },
+              {
+                "description": "keep more of the red under the grey",
+                "label": "Winter redder",
+                "recommended": false
+              },
+              {
+                "description": "less red, closer to black-brown",
+                "label": "Dark blacker",
+                "recommended": false
+              }
+            ],
+            "question": "The two variants need two new ramps in style/palettes/. squirrel_dark (dark variant, 6 shades, dark to light, a near-black brown with a red cast): 191110 2a1c18 402921 593b2c 714e38 8a6647 (hue 8 to 28 degrees, saturation 0.22 to 0.34, lightness 0.08 to 0.41). squirrel_grey (winter variant, 7 shades, grey-brown with a warm cast): 2a2422 453935 624f47 7f6457 9a7865 a98e79 b7a38f (hue 12 to 30, saturation 0.10 to 0.22, lightness 0.15 to 0.64). Both keep squirrel_cream for the belly and squirrel_fur's darkest shade for eyes and nose. May I add them?"
+          },
+          {
+            "answer": {
+              "picked": [
+                "1 texel"
+              ],
+              "text": ""
+            },
+            "header": "Winter tufts",
+            "kind": "single",
+            "options": [
+              {
+                "description": "ear and tuft 4 high together",
+                "label": "2 texels",
+                "recommended": true
+              },
+              {
+                "description": "ear and tuft 3 high",
+                "label": "1 texel",
+                "recommended": false
+              }
+            ],
+            "question": "The winter variant gets longer ear tufts: a 1x2 plane on top of each 1x2 ear, in a small part of its own, dark like the tuft tip. How long?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T12:52:26Z",
+        "text": "Added squirrel_dark (6 shades) and squirrel_grey (7 shades) to style/palettes/ with their README rows; the card lists them. Winter tufts: 1 texel, a 1x1 plane on each ear's top in parts tuft_right/tuft_left (ear and tuft 3 high)."
       },
       "stage": "animated",
       "status": "accepted",
