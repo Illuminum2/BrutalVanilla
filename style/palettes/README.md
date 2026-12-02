@@ -19,6 +19,8 @@ uses ([palette rule](../style-guide.md#textures)).
 | `heron_plumage.hex` | New | Grey heron plumage, slate blue-grey to cream white, 8 shades: hue 222° to 205° (greys), 48° to 45° (the two whites), saturation 0.07 to 0.14, lightness 0.23 to 0.90 |
 | `heron_black.hex` | New | Grey heron black (plume, eye stripe, wing tips), 3 shades: hue 230° to 225°, saturation 0.10 to 0.12, lightness 0.10 to 0.21 |
 | `heron_bill.hex` | New | Grey heron bill, legs and eye, olive-ochre to yellow, 5 shades: hue 52° to 42°, saturation 0.30 to 0.72, lightness 0.24 to 0.64 |
+| `squirrel_fur.hex` | New | Red squirrel fur, rusty red, 7 shades: hue 4° to 32°, saturation 0.32 to 0.68, lightness 0.12 to 0.64; the darkest for eyes and nose |
+| `squirrel_cream.hex` | New | Red squirrel belly, chest and throat, 4 shades: hue 30° to 45°, saturation 0.28 to 0.58, lightness 0.58 to 0.88 |
 
 ## Adding a ramp
 

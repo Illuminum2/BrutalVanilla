@@ -11,10 +11,16 @@
       "kind": "stage_ok",
       "open_notes": [],
       "stage": "model"
+    },
+    {
+      "at": "2026-12-02T11:07:36Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "stage": "texture"
     }
   ],
   "mob": "red_squirrel",
-  "next": 8,
+  "next": 9,
   "notes": [
     {
       "camera": null,
@@ -235,7 +241,7 @@
         "text": "Not changed yet: widths must step by 2 texels to stay centred, so the taper depends on the question open on the page (Tail taper); I will do it as soon as it is answered."
       },
       "stage": "model",
-      "status": "resolved",
+      "status": "accepted",
       "text": "The tail blocks should probably get a bit smaller at the top, so that each is a bit thinner than the last one viewed from the front",
       "version": {
         "built": "2026-12-02T10:57:28Z",
@@ -291,7 +297,7 @@
         "text": "Tail taper 6-4-4-2 (was 4-4-4-4, notes 4 and 5): tail 6x3x3 (x -3..3), tail_mid 4x3x3, tail_upper 4x3x3, tail_tip 2x3x2 (x -1..1); model width 4 -> 6 texels at the tail's base, height 11.9 unchanged; all joints touch, no floating parts; check clean"
       },
       "stage": "model",
-      "status": "resolved",
+      "status": "accepted",
       "text": ""
     },
     {
@@ -316,7 +322,7 @@
         "text": "Two other tails are up side by side (Two options). Both drop the taper (it made steps of 2 texels per side) and use 3 sections, all 4 wide (the body's width) and 3 thick, overlapping a texel: A plume: 3/5/3 long, bent -35/-60/-60, low out of the rump, a 5-long upright plume, the tip curling forward over the back; top 11.5. B S-curve: 3/4/3 long, bent -70/-25/+45, straight up close behind the back, the tip flipping backwards as in the side reference; top 12.6."
       },
       "stage": "model",
-      "status": "resolved",
+      "status": "accepted",
       "text": "That looks really bad, do you have any other ideas on how to manage a better tail?",
       "version": {
         "built": "2026-12-02T10:58:41Z",
@@ -354,7 +360,54 @@
         "text": "Took B: tail is now 3 sections tail 4x3x3, tail_mid 4x3x4, tail_tip 4x3x3, bent -70/-25/+45 (straight up behind the back, tip flipping back); top 11.9 -> 12.6 texels, width 6 -> 4 (as the body); joints: all touch at rest, no gap when a section turns 20 degrees; 13 -> 12 boxes; behaviour.md names tail_mid in the walk and idle rows; check clean"
       },
       "stage": "model",
-      "status": "resolved",
+      "status": "accepted",
+      "text": ""
+    },
+    {
+      "camera": null,
+      "created": "2026-12-02T11:05:14Z",
+      "model": null,
+      "number": 8,
+      "point": null,
+      "questions": {
+        "asked": "2026-12-02T11:04:04Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Add both"
+              ],
+              "text": ""
+            },
+            "header": "New ramps",
+            "kind": "single",
+            "options": [
+              {
+                "description": "you can still change the colours in texture notes",
+                "label": "Add both",
+                "recommended": true
+              },
+              {
+                "description": "a browner, duller red",
+                "label": "Fur less saturated",
+                "recommended": false
+              },
+              {
+                "description": "a lighter, more orange red",
+                "label": "Fur brighter orange",
+                "recommended": false
+              }
+            ],
+            "question": "No existing ramp fits a red squirrel, so the texture needs two new ramps in style/palettes/. squirrel_fur, 7 shades, dark to light (rusty red, the darkest also for the eyes and nose): 281615 4e241d 773422 a14926 c76029 da823e e0a767 (hue 4 to 32 degrees, saturation 0.32 to 0.68, lightness 0.12 to 0.64). squirrel_cream, 4 shades for the belly, chest and throat: b29476 d0b895 e4d5b4 f2e9cf (hue 30 to 45, lightness 0.58 to 0.88). May I add them?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T11:06:26Z",
+        "text": "Added squirrel_fur (7 shades) and squirrel_cream (4 shades) to style/palettes/ with their rows in its README; the card's palettes list both."
+      },
+      "stage": "texture",
+      "status": "accepted",
       "text": ""
     }
   ]
