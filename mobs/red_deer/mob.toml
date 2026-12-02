@@ -12,6 +12,14 @@ palettes = []
 authors = ["BenjaminGru"]
 tools = "build.py with a coding agent"
 
+[animations]
+walk = "Light four-beat walk, head high, tail and ears following"
+idle = "Standing: breathing, head turns, an ear flick, tail sway, blink"
+graze = "Head down, short pulls at the grass, a step between bouts"
+alert = "Neck up and still, ears turned, holds, then relaxes"
+roar = "Stag in autumn: neck stretched forward, two or three bellows"
+bolt = "Long bounding gallop away when a player comes near without sneaking"
+
 [variants]
 stag = "Antlers of flat planes, a darker neck mane"
 hind = "No antlers, slimmer neck, slightly smaller"

@@ -1,0 +1,117 @@
+{
+  "events": [
+    {
+      "at": "2026-12-02T10:03:15Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "stage": "concept"
+    }
+  ],
+  "mob": "red_deer",
+  "next": 3,
+  "notes": [
+    {
+      "camera": null,
+      "created": "2026-12-02T09:56:13Z",
+      "model": null,
+      "number": 1,
+      "point": null,
+      "questions": {
+        "asked": "2026-12-02T09:21:28Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "All three as the idea lists"
+              ],
+              "text": ""
+            },
+            "header": "Variants",
+            "kind": "single",
+            "options": [
+              {
+                "description": "Hind: no antlers, slimmer neck, a little smaller. Highland: greyer and shaggier, longer mane",
+                "label": "Hind and highland",
+                "recommended": true
+              },
+              {
+                "description": "The herd animal; highland left out",
+                "label": "Hind only",
+                "recommended": false
+              },
+              {
+                "description": "A second stag on top of the base stag, with heavier antlers and a darker mane",
+                "label": "All three as the idea lists",
+                "recommended": false
+              },
+              {
+                "description": "One model only",
+                "label": "No variants",
+                "recommended": false
+              }
+            ],
+            "question": "The base model is a stag with antlers (it is the one that roars). Which variants should it get after the main model?"
+          },
+          {
+            "answer": {
+              "picked": [
+                "Add the bolt now"
+              ],
+              "text": ""
+            },
+            "header": "Animations",
+            "kind": "single",
+            "options": [
+              {
+                "description": "Walk, idle, graze, alert, roar; the bounding bolt later",
+                "label": "Yes, these five",
+                "recommended": true
+              },
+              {
+                "description": "Bounding gallop when a player comes close, on top of the five",
+                "label": "Add the bolt now",
+                "recommended": false
+              },
+              {
+                "description": "Walk, idle, graze and alert only; the roar in a later version",
+                "label": "Not the roar yet",
+                "recommended": false
+              }
+            ],
+            "question": "First version: walk, idle, graze, alert and roar, with the bolt planned for later. Is that the right set?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T10:02:19Z",
+        "text": "All three variants stay: stag, hind and highland, as the idea lists them. The base model is the stag, so the stag variant is the heavier-antlered, darker-maned one of the idea's line."
+      },
+      "stage": "concept",
+      "status": "resolved",
+      "text": ""
+    },
+    {
+      "camera": null,
+      "created": "2026-12-02T09:58:07Z",
+      "model": null,
+      "number": 2,
+      "point": null,
+      "reply": {
+        "at": "2026-12-02T10:02:20Z",
+        "text": "Added to the first version: bolt, a long bounding gallop away. Trigger: a player within about 10 blocks who is not sneaking, or any hit; a sneaking player may come closer. It is now in [animations], not [planned]."
+      },
+      "stage": "concept",
+      "status": "resolved",
+      "target": {
+        "kind": "card",
+        "table": "animations"
+      },
+      "text": "add one animation, when an player comes near them without sneaking, they should sprint away",
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "concept"
+      }
+    }
+  ]
+}
