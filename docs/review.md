@@ -49,8 +49,8 @@ its arrow are where they are: behind the model from above, over it
 (see-through) from below, and the arrow's label hides where the model
 covers it. **Rotation** draws three rings, pitch, yaw and roll, each with
 an arrowhead in its positive direction, at the pivot of the part your
-note's point is on (the model's centre without one), with the directions
-in words under the buttons: use them to say which way a part should turn
+note's point is on (the model's centre without one); the button's tooltip
+says the directions in words. Use them to say which way a part should turn
 ("head pitch -10"; [turns](vocabulary.md#turns-pitch-yaw-roll)). **Beside it**
 shows a second model (a variant) at the same camera; a reference thumbnail opens beside the
 model and splits the viewer in two. Pins mark the points of open notes.
@@ -87,7 +87,17 @@ scripts.
 | **Add voxel** | Model and later | A click on a face adds one solid texel of geometry out of that face, in the part's own direction; a click on a sketched voxel stacks the next on it. Means: exactly this |
 | **Outline block** | Model and later | The same, drawn as an outline. Means: something about here, roughly this shape |
 | **Paint texel** | Texture and later | Colours the clicked texel: with a colour of the mob's ramps (with **Vary shade**, on by default, each texel takes that step or a neighbour's, so an area is not flat) or with a **Custom colour**, which is marked "not in the palette" |
-| **Erase**, **Undo**, **Clear** | | Remove what is under the click, the last step (Ctrl+Z, ⌘Z), or everything |
+| **Erase** | all | Removes the sketched voxel, outline or painted texel under the click |
+
+Beside the toolbar a box each shows the **Selection**, the **Model
+changes** (voxels and outlines) and the **Texture changes** (painted
+texels, with the colours while painting). Each box has its own undo and
+clear; Ctrl+Z (⌘Z) undoes the latest model or texture change. When the
+viewer is narrow, the buttons over it wrap onto more rows and the
+toolbar, its boxes and **Parts** move down below them. A model shown
+beside the main one follows its camera and settings and shows the
+selection only where its parts have the same names (and the selected
+cells exist); a sketch is drawn on its own model only.
 
 While a sketch exists, the note box says what it holds ("2 voxels, 1
 outline, 4 texels") and **Save note** sends it with the note, a general

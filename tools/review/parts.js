@@ -35,8 +35,11 @@ const Parts = (() => {
   let items = [];                    // the selection
   let scene = null;                  // the scene the tree was built from
   let open = true;                   // the list unfolded
+  let foldedByHand = null;           // the reviewer's own fold or unfold, which a narrow viewer does not undo
+  const NARROW = 600;                // px: a viewer this narrow folds the list away by itself
   let lastPlain = null;              // {at, item}: the spot of the last plain click and what it selected
   let lastShift = null;              // {at, item}: the spot of the last shift-click that added, and the item
+  const history = [];                // earlier selections, for undo
 
   const cubeKey = (cube) => `${cube.part}::${cube.name}`;
   const keyOf = (item) => `${item.part}::${item.cube}`;
@@ -149,10 +152,30 @@ const Parts = (() => {
     requestDraw();
   }
 
+  // A change of the selection, kept for undo when it changed anything.
+  function change(fn) {
+    const before = JSON.stringify(items);
+    fn();
+    if (JSON.stringify(items) !== before) {
+      history.push(JSON.parse(before));
+      if (history.length > 100) history.shift();
+    }
+    changed();
+  }
+
+  function undo() {
+    if (!history.length) return;
+    items = history.pop();
+    lastPlain = lastShift = null;
+    changed();
+  }
+
   // --- what the editor and the page ask ------------------------------------------------------------------
 
   // A click on the model with the select tool, at a cell of a cube: {cube (scene cube), cell}.
-  function clickAt(hit, shift) {
+  function clickAt(hit, shift) { change(() => pickAt(hit, shift)); }
+
+  function pickAt(hit, shift) {
     const at = `${cubeKey(hit.cube)}@${cellKey(hit.cell)}`;
     const voxel = { kind: "voxel", part: hit.cube.part, cube: hit.cube.name, cell: hit.cell };
     if (!shift) {
@@ -175,18 +198,15 @@ const Parts = (() => {
         lastShift = { at, item: voxel };
       }
     }
-    changed();
   }
 
   // A click on nothing: the selection is cleared (shift keeps it).
   function clickNothing(shift) {
     if (shift) return;
-    items = [];
-    lastPlain = lastShift = null;
-    changed();
+    change(() => { items = []; lastPlain = lastShift = null; });
   }
 
-  function clear() { items = []; lastPlain = lastShift = null; changed(); }
+  function clear() { change(() => { items = []; lastPlain = lastShift = null; }); }
 
   // Whether a cube is in the selection at all (the sketch tools act only there).
   function inSelection(cube) {
@@ -258,7 +278,13 @@ const Parts = (() => {
   document.querySelector(".modelpanes").append(panel);
   for (const kind of ["pointerdown", "pointerup", "click", "wheel"]) panel.addEventListener(kind, (e) => e.stopPropagation());
 
-  fold.addEventListener("click", () => { open = !open; render(); });
+  fold.addEventListener("click", () => { open = !open; foldedByHand = open; render(); });
+  // a narrow viewer folds the list away (it would cover the sketch boxes), until the reviewer opens it
+  new ResizeObserver(() => {
+    const narrow = panel.parentElement.clientWidth < NARROW;
+    const want = foldedByHand === null ? !narrow : foldedByHand;
+    if (want !== open) { open = want; render(); }
+  }).observe(document.querySelector(".modelpanes"));
   showAll.addEventListener("click", () => { hidden.clear(); changed(); });
   hideAll.addEventListener("click", () => {
     if (!scene) return;
@@ -291,18 +317,16 @@ const Parts = (() => {
     const sel = rowState(item);
     const box = el("input", { type: "checkbox", checked: sel === "all", indeterminate: sel === "some",
       title: t("parts_select", label) });
-    box.addEventListener("change", () => {
+    box.addEventListener("change", () => change(() => {
       if (sel === "all") remove(item); else add(item);
       lastPlain = lastShift = null;
-      changed();
-    });
+    }));
     const name = el("button", { type: "button", class: "partname", textContent: label, title: t("parts_select", label) });
-    name.addEventListener("click", () => {
+    name.addEventListener("click", () => change(() => {
       const only = items.length === 1 && same(items[0], item) && !(items[0].except || []).length;
       items = only ? [] : [item];
       lastPlain = lastShift = null;
-      changed();
-    });
+    }));
     const off = hidden.has(key);
     const eye = el("button", { type: "button", class: "parteye" + (off ? " off" : ""), title: t("parts_toggle", label),
       disabled: hiddenAbove }, eyeIcon(off || hiddenAbove));
@@ -353,7 +377,8 @@ const Parts = (() => {
   render();
 
   return {
-    isHidden, inSelection, ofCube, clickAt, clickNothing, clear, summary, noteSelection, follow,
+    isHidden, inSelection, ofCube, clickAt, clickNothing, clear, undo, summary, noteSelection, follow,
+    canUndo: () => history.length > 0,
     anyHidden: () => hidden.size > 0,
     any: () => items.length > 0,
   };

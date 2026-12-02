@@ -855,7 +855,6 @@ function showControls() {
   $("flat").hidden = state.tab === "model";
   $("rotation").setAttribute("aria-pressed", String(state.rotation));
   $("rotation").title = t("rot_legend") + "\n" + t("rot_legend2");
-  $("rotlegend").hidden = !state.rotation;
   $("sheet").hidden = state.tab !== "texture" || !slots[0].scene || !slots[0].scene.texture;
   $("sheet").setAttribute("aria-pressed", String(state.sheet));
   const a = currentAnimation();
@@ -863,6 +862,15 @@ function showControls() {
   if (a && document.activeElement !== time) time.value = state.time;
   time.style.setProperty("--fill", a ? (100 * state.time / a.length) + "%" : "0%");
   $("timelabel").textContent = a ? `${state.time.toFixed(2)} / ${a.length.toFixed(2)} s` : "";
+}
+
+// The floating toolbars wrap onto more rows when the viewer is narrow; the sketch toolbar, its boxes and the
+// part list sit below however many rows there are (--tools-bottom on the viewer panes).
+{
+  const tools = document.querySelector(".viewtools");
+  new ResizeObserver(() => {
+    tools.parentElement.style.setProperty("--tools-bottom", (tools.offsetTop + tools.offsetHeight + 8) + "px");
+  }).observe(tools);
 }
 
 // --- orbit, zoom, views ------------------------------------------------------------------------

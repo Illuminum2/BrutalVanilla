@@ -176,9 +176,10 @@ details[open] summary { margin-bottom: var(--s2); }
 .viewtools { position: absolute; top: var(--s3); left: var(--s3); right: var(--s3); z-index: 4; display: flex; gap: var(--s2);
              justify-content: space-between; align-items: flex-start; flex-wrap: wrap; pointer-events: none; }
 .viewtools > * { pointer-events: auto; box-shadow: var(--shadow); }
-.viewtools .seg { background: var(--surface); }
+.viewtools .seg { background: var(--surface); flex-wrap: wrap; }
+.viewtools button { white-space: nowrap; }
 .viewtools .seg button.active { background: var(--accent-soft); color: var(--accent); box-shadow: none; }
-.toggles { display: flex; gap: var(--s1); padding: 3px; background: var(--surface); border-radius: calc(var(--radius) + 2px); }
+.toggles { display: flex; flex-wrap: wrap; gap: var(--s1); padding: 3px; background: var(--surface); border-radius: calc(var(--radius) + 2px); }
 .toggles .toggle { border-color: transparent; padding: 5px 12px; }
 .panes { flex: 1; min-height: 0; display: flex; }
 .modelpanes { flex: 1 1 0; min-width: 0; position: relative; display: flex; }
@@ -195,9 +196,6 @@ details[open] summary { margin-bottom: var(--s2); }
 .rings { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; z-index: 1; }
 .rings .label { font: 700 13px/1 var(--font); letter-spacing: .04em; }
 .rings .part { font: 600 12px/1 var(--mono); }
-.rotlegend { flex-basis: 100%; max-width: 44em; margin-left: auto; padding: 4px 10px; font-size: 12px; color: var(--muted);
-             background: color-mix(in srgb, var(--surface) 88%, transparent); border-radius: var(--radius); pointer-events: none; }
-.rotlegend p { margin: 0; }
 .frontlabel { position: absolute; transform: translate(-50%, 4px); font-size: 12px; font-weight: 700; letter-spacing: .08em;
               text-transform: uppercase; color: var(--accent); pointer-events: none; white-space: nowrap; }
 .caption { position: absolute; left: 50%; top: 64px; transform: translateX(-50%); font: 13px var(--mono); color: var(--muted);

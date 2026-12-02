@@ -18,7 +18,12 @@ Object.assign(TEXT.en, {
   tool_outline: "Outline block: something about here, roughly this shape (Model tab and later)",
   tool_paint: "Paint texel: colour the clicked texel (Texture tab and later)",
   tool_erase: "Erase: remove a sketched voxel, outline or painted texel",
-  sk_undo: "Undo the last sketch step ({0})", sk_clear: "Clear sketch",
+  sk_box_sel: "Selection", sk_box_model: "Model changes", sk_box_texture: "Texture changes",
+  sk_undo_sel: "Undo the last selection step", sk_undo_model: "Undo the last model change ({0} undoes the latest of either)",
+  sk_undo_texture: "Undo the last texture change ({0} undoes the latest of either)",
+  sk_clear_model: "Clear the model changes", sk_clear_texture: "Clear the texture changes",
+  sk_model_counts: "{0} voxels, {1} outline", sk_texture_counts: "{0} texels",
+  sk_model_hint: "Click a face to add a voxel there.", sk_nothing_selected: "Nothing selected.",
   sk_selected: "Selected: {0}", sk_unselect: "Unselect",
   sk_custom: "Custom colour", sk_vary: "Vary shade", sk_not_palette: "not in the palette",
   sk_counts: "{0} voxels, {1} outline, {2} texels", sk_title: "Sketch", sk_of_note: "Sketch of note #{0}",
@@ -37,7 +42,12 @@ Object.assign(TEXT.de, {
   tool_outline: "Umriss-Block: ungefähr hier, ungefähr diese Form (ab Tab Modell)",
   tool_paint: "Texel malen: das angeklickte Texel einfärben (ab Tab Textur)",
   tool_erase: "Radieren: einen skizzierten Voxel, Umriss oder gemalten Texel entfernen",
-  sk_undo: "Letzten Skizzenschritt zurücknehmen ({0})", sk_clear: "Skizze löschen",
+  sk_box_sel: "Auswahl", sk_box_model: "Modelländerungen", sk_box_texture: "Texturänderungen",
+  sk_undo_sel: "Letzten Auswahlschritt zurücknehmen", sk_undo_model: "Letzte Modelländerung zurücknehmen ({0} nimmt die jüngste von beiden zurück)",
+  sk_undo_texture: "Letzte Texturänderung zurücknehmen ({0} nimmt die jüngste von beiden zurück)",
+  sk_clear_model: "Modelländerungen löschen", sk_clear_texture: "Texturänderungen löschen",
+  sk_model_counts: "{0} Voxel, {1} Umriss", sk_texture_counts: "{0} Texel",
+  sk_model_hint: "Klicke eine Fläche an, um dort einen Voxel hinzuzufügen.", sk_nothing_selected: "Nichts ausgewählt.",
   sk_selected: "Gewählt: {0}", sk_unselect: "Abwählen",
   sk_custom: "Eigene Farbe", sk_vary: "Schattierung variieren", sk_not_palette: "nicht in der Palette",
   sk_counts: "{0} Voxel, {1} Umriss, {2} Texel", sk_title: "Skizze", sk_of_note: "Skizze der Notiz #{0}",
@@ -221,20 +231,27 @@ window.Editor = (() => {
   const sameTexel = (a, b) => a.part === b.part && a.cube === b.cube && a.face === b.face
     && a.sheet[0] === b.sheet[0] && a.sheet[1] === b.sheet[1];
 
-  function remember() {
-    sk.history.push(JSON.stringify({ model: sk.model, voxels: sk.voxels, texels: sk.texels }));
+  // The history holds a step of each kind apart: model changes (voxels and outlines) and texture changes
+  // (painted texels), so each box undoes its own; Ctrl+Z undoes the latest step of either.
+  const LIST = { model: "voxels", texture: "texels" };
+  function remember(kind) {
+    sk.history.push({ kind, model: sk.model, items: JSON.stringify(sk[LIST[kind]]) });
     if (sk.history.length > UNDO_STEPS) sk.history.shift();
   }
-  function undo() {
-    const last = sk.history.pop();
-    if (!last) return;
-    Object.assign(sk, JSON.parse(last));
+  const canUndo = (kind) => sk.history.some((h) => !kind || h.kind === kind);
+  function undo(kind) {
+    let i = sk.history.length - 1;
+    while (i >= 0 && kind && sk.history[i].kind !== kind) i--;
+    if (i < 0) return;
+    const [step] = sk.history.splice(i, 1);
+    sk[LIST[step.kind]] = JSON.parse(step.items);
+    if (!sk.model) sk.model = step.model;
     changed();
   }
-  function clear() {
-    if (empty()) return;
-    remember();
-    Object.assign(sk, { model: "", voxels: [], texels: [] });
+  function clear(kind) {
+    if (!sk[LIST[kind]].length) return;
+    remember(kind);
+    sk[LIST[kind]] = [];
     changed();
   }
   function changed() {
@@ -274,7 +291,7 @@ window.Editor = (() => {
       const texel = !v && hit.face && sk.texels.find((p) => sameTexel(p, { part: hit.cube.part, cube: hit.cube.name,
         face: hit.face.face, sheet: hit.sheet }));
       if (!v && !texel) return true;
-      remember();
+      remember(v ? "model" : "texture");
       if (v) sk.voxels = sk.voxels.filter((w) => w !== v);
       else sk.texels = sk.texels.filter((p) => p !== texel);
       changed();
@@ -286,14 +303,14 @@ window.Editor = (() => {
     if (sk.tool === "paint") {
       if (hit.voxel || !hit.face) { setStatus(t("sk_on_voxel")); return true; }
       if (!sk.colour) { setStatus(t("sk_pick_colour")); return true; }
-      remember();
+      remember("texture");
       const texel = { ...where, face: hit.face.face, sheet: hit.sheet, ...nextColour() };
       sk.texels = sk.texels.filter((p) => !sameTexel(p, texel)).concat([texel]);
     } else {
       const voxel = { kind: sk.tool === "voxel" ? "solid" : "outline", ...where,
         face: FACE_OF[`${hit.axis},${hit.sign}`], from: cellBeside(hit), size: [1, 1, 1] };
       if (sk.voxels.some((v) => sameCell(v, voxel))) return true;
-      remember();
+      remember("model");
       sk.voxels.push(voxel);
     }
     sk.model = model;
@@ -386,9 +403,12 @@ void main() { color = vec4(vColor.rgb * vColor.a, vColor.a); }`;
     }
     // a selected cell: the accent, see-through; a cell taken out of a selected cube: outlined in grey
     const flat = (a) => box.max[a] - box.min[a] < 1e-6;
+    // only cells this cube has: a model beside it may have a cube of the same name in another size
+    const inside = (cell) => [0, 1, 2].every((a) => flat(a)
+      || (cell[a] >= Math.floor(box.min[a] + 1e-6) && cell[a] < Math.ceil(box.max[a] - 1e-6)));
     const cellBox = (cell) => [[0, 1, 2].map((a) => (flat(a) ? box.min[a] : cell[a])),
       [0, 1, 2].map((a) => (flat(a) ? box.min[a] : cell[a] + 1))];
-    for (const cell of chosen ? chosen.cells : []) {
+    for (const cell of chosen ? chosen.cells.filter(inside) : []) {
       const [min, max] = cellBox(cell);
       for (const [axis, sign] of BOX_FACES) {
         const q = boxFace(min, max, axis, sign);
@@ -396,7 +416,7 @@ void main() { color = vec4(vColor.rgb * vColor.a, vColor.a); }`;
       }
       for (const p of boxEdges(min, max)) { push(lines, p, colors.accent); push(faint, p, [...colors.accent.slice(0, 3), 0.4]); }
     }
-    for (const cell of chosen ? chosen.except : []) {
+    for (const cell of chosen ? chosen.except.filter(inside) : []) {
       const [min, max] = cellBox(cell);
       for (const p of boxEdges(min, max)) push(lines, p, [...colors.muted.slice(0, 3), 1]);
     }
@@ -509,19 +529,33 @@ void main() { color = vec4(vColor.rgb * vColor.a, vColor.a); }`;
     b.addEventListener("click", () => { sk.tool = id; render(); });
     return [b, tabs];
   });
-  const undoButton = el("button", { type: "button", class: "sketchtool" }, icon("undo"));
-  const clearButton = el("button", { type: "button", class: "sketchtool" }, icon("clear"));
-  undoButton.addEventListener("click", undo);
-  clearButton.addEventListener("click", clear);
-  bar.append(...toolButtons.map(([b]) => b), el("hr"), undoButton, clearButton);
+  bar.append(...toolButtons.map(([b]) => b));
 
-  const panel = el("div", { class: "sketchpanel" });
-  const selection = el("div", { class: "sketchsel" });
+  // Beside the bar, one box each: the selection, the model changes (voxels and outlines), the texture changes
+  // (painted texels, with the palette), and a saved note's sketch when one is shown. Each undoes its own steps.
+  const panel = el("div", { class: "sketchboxes" });
+  const small = (name, onClick) => {
+    const b = el("button", { type: "button", class: "boxbutton" }, icon(name));
+    b.addEventListener("click", onClick);
+    return b;
+  };
+  function box(titleKey, undoKey, onUndo, clearKey, onClear) {
+    const title = el("b");
+    const info = el("span", { class: "boxinfo" });
+    const undoB = small("undo", onUndo), clearB = small("clear", onClear);
+    const body = el("div", { class: "boxbody" });
+    const node = el("div", { class: "sketchbox", hidden: true }, el("div", { class: "boxhead" }, title, info, undoB, clearB), body);
+    panel.append(node);
+    return { node, title, info, body, undoB, clearB, titleKey, undoKey, clearKey };
+  }
+  const selBox = box("sk_box_sel", "sk_undo_sel", () => Parts.undo(), "sk_unselect", () => Parts.clear());
+  const modelBox = box("sk_box_model", "sk_undo_model", () => undo("model"), "sk_clear_model", () => clear("model"));
+  const textureBox = box("sk_box_texture", "sk_undo_texture", () => undo("texture"), "sk_clear_texture", () => clear("texture"));
+  const shownBox = box("sk_of_note", null, null, "sk_hide", () => { sk.shown = null; render(); requestDraw(); });
+  shownBox.undoB.hidden = true;
   const palette = el("div", { class: "sketchpalette" });
-  const summary = el("div", { class: "sketchsummary" });
-  panel.append(selection, palette, summary);
-  for (const box of [bar, panel]) {
-    for (const kind of ["pointerdown", "pointerup", "click", "wheel"]) box.addEventListener(kind, (e) => e.stopPropagation());
+  for (const node of [bar, panel]) {
+    for (const kind of ["pointerdown", "pointerup", "click", "wheel"]) node.addEventListener(kind, (e) => e.stopPropagation());
   }
   document.querySelector(".modelpanes").append(bar, panel);
 
@@ -567,32 +601,42 @@ void main() { color = vec4(vColor.rgb * vColor.a, vColor.a); }`;
     const n = (kind) => voxels.filter((v) => v.kind === kind).reduce((a, v) => a + v.size[0] * v.size[1] * v.size[2], 0);
     return t("sk_counts", n("solid"), n("outline"), texels.length);
   }
-
-  function renderSummary() {
-    const parts = [];
-    if (!empty()) {
-      parts.push(el("div", { class: "sketchhead" }, el("b", { textContent: t("sk_title") }), ` ${sk.model} · ${countsText(sk.voxels, sk.texels)}`),
-        el("ul", { class: "sketchlist" }, ...sk.voxels.map(itemLine), ...sk.texels.map(itemLine)));
-    }
-    if (sk.shown) {
-      const hide = el("button", { type: "button", class: "quiet small", textContent: t("sk_hide") });
-      hide.addEventListener("click", () => { sk.shown = null; render(); requestDraw(); });
-      const s = sk.shown.sketch;
-      parts.push(el("div", { class: "sketchhead" }, el("b", { textContent: t("sk_of_note", sk.shown.number) }),
-        ` ${countsText(s.voxels, s.texels)} `, hide),
-      el("ul", { class: "sketchlist" }, ...s.voxels.map(itemLine), ...s.texels.map(itemLine)));
-    }
-    summary.replaceChildren(...parts);
-    summary.hidden = !parts.length;
+  function modelCounts(voxels) {
+    const n = (kind) => voxels.filter((v) => v.kind === kind).reduce((a, v) => a + v.size[0] * v.size[1] * v.size[2], 0);
+    return t("sk_model_counts", n("solid"), n("outline"));
   }
 
-  function renderSelection() {
+  // A box's head and buttons; shown says whether the box is there at all.
+  function fill(b, shown, info, canUndo, canClear, ...body) {
+    b.node.hidden = !shown;
+    if (!shown) return;
+    b.title.textContent = b.titleKey === "sk_of_note" ? t("sk_of_note", sk.shown.number) : t(b.titleKey);
+    b.info.textContent = info;
+    if (b.undoKey) b.undoB.title = t(b.undoKey, MAC ? "⌘Z" : "Ctrl+Z");
+    b.clearB.title = t(b.clearKey);
+    b.undoB.disabled = !canUndo;
+    b.clearB.disabled = !canClear;
+    for (const x of [b.undoB, b.clearB]) x.setAttribute("aria-label", x.title);
+    b.body.replaceChildren(...body);
+  }
+
+  function renderBoxes() {
     const name = Parts.summary();
-    selection.hidden = !name;
-    if (!name) return;
-    const off = el("button", { type: "button", class: "quiet small", textContent: t("sk_unselect") });
-    off.addEventListener("click", () => Parts.clear());
-    selection.replaceChildren(el("span", { textContent: t("sk_selected", name) }), off);
+    fill(selBox, Boolean(name) || (sk.tool === "select" && Parts.canUndo()), "", Parts.canUndo(), Boolean(name),
+      el("div", { class: "boxtext", textContent: name || t("sk_nothing_selected") }));
+    const geometry = sk.tool === "voxel" || sk.tool === "outline";
+    fill(modelBox, sk.voxels.length > 0 || geometry || canUndo("model"), sk.voxels.length ? modelCounts(sk.voxels) : "",
+      canUndo("model"), sk.voxels.length > 0,
+      ...(sk.voxels.length ? [el("ul", { class: "sketchlist" }, ...sk.voxels.map(itemLine))] : [el("div", { class: "boxtext muted", textContent: t("sk_model_hint") })]));
+    renderPalette();
+    fill(textureBox, sk.texels.length > 0 || sk.tool === "paint" || canUndo("texture"),
+      sk.texels.length ? t("sk_texture_counts", sk.texels.length) : "", canUndo("texture"), sk.texels.length > 0,
+      ...(palette.hidden ? [] : [palette]),
+      ...(sk.texels.length ? [el("ul", { class: "sketchlist" }, ...sk.texels.map(itemLine))] : []));
+    const s = sk.shown && sk.shown.sketch;
+    fill(shownBox, Boolean(s), s ? countsText(s.voxels, s.texels) : "", false, true,
+      ...(s ? [el("ul", { class: "sketchlist" }, ...s.voxels.map(itemLine), ...s.texels.map(itemLine))] : []));
+    panel.hidden = [selBox, modelBox, textureBox, shownBox].every((b) => b.node.hidden);
   }
 
   function render() {
@@ -602,15 +646,7 @@ void main() { color = vec4(vColor.rgb * vColor.a, vColor.a); }`;
       b.title = t("tool_" + b.dataset.tool);
       b.setAttribute("aria-label", b.title);
     }
-    undoButton.title = t("sk_undo", MAC ? "⌘Z" : "Ctrl+Z");
-    clearButton.title = t("sk_clear");
-    undoButton.disabled = !sk.history.length;
-    clearButton.disabled = empty();
-    for (const b of [undoButton, clearButton]) b.setAttribute("aria-label", b.title);
-    renderSelection();
-    renderPalette();
-    renderSummary();
-    panel.hidden = selection.hidden && palette.hidden && summary.hidden;
+    renderBoxes();
   }
 
   // A tool of another tab falls back to the note tool when the tab changes.
