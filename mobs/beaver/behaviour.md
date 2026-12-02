@@ -1,0 +1,53 @@
+# Beaver: behaviour
+
+## Summary
+
+- A round, low, brown beaver that waddles on land, sits up to gnaw wood and is at home in the water.
+- First version: walk, idle, gnaw, swim and tail_slap, all five the idea asks for.
+- Reads from far by the broad flat dark tail, the round hunched back and the orange front teeth.
+- The tail trails behind the body, late and small, and only moves strongly to swim, prop the sitting body or slap.
+- Walk: a slow four-beat waddle with about 18 degrees of leg swing and a clear side-to-side roll, about 0.6 blocks per second.
+
+## Behaviour
+
+What the idea leaves open, or the real animal does differently:
+
+- Sitting, it rests on the hind feet with the tail flat on the ground
+  behind it, and holds a twig in both front paws at the mouth. The wood is
+  not part of the model.
+- Gnawing is quick, small head nods in bursts with pauses; no jaw part.
+- Swimming, only the hind feet paddle, in turn; the front paws are tucked
+  against the chest. The tail steers.
+- The slap is a surface alarm: the tail rises, strikes flat, and the body
+  tips nose-down into the dive. The game moves the mob under water.
+- Ears are small: one rare flick, no more. Blinking is a texture swap
+  (`beaver_blink`).
+- The real animal's gallop is left out: hurrying is the same walk, faster.
+
+## Animations
+
+| animation | trigger | parts that move |
+|---|---|---|
+| `walk` | moving on land | four legs; `body` roll and bob; `head` nod; `tail` follows late, swaying |
+| `idle` | standing on land | `body` breathing; `head` sniffs and turns; `ear_left`, `ear_right` flick; `tail` barely shifts |
+| `gnaw` | near wood, undisturbed | `body` sits up about the hind hips; hind legs planted; front legs to the mouth; `head` nods in bursts; `tail` flat on the ground |
+| `swim` | in water | hind legs paddle in turn; front legs tucked; `body` sways; `head` up and level; `tail` waves slowly |
+| `tail_slap` | threat near, at the surface | `tail` up, then down hard; `body` tips nose-down; `head` follows; hind legs kick |
+
+## Gait
+
+- Walking speed: lateral-sequence walk (hind foot, then the fore foot of
+  the same side). Hurrying: the same walk faster, to about 1.2 blocks per
+  second; real beavers then gallop.
+- Speeds are general knowledge and estimated, not measured.
+
+| leg | touch-down (0-1) | duty factor |
+|---|---|---|
+| `hind_leg_left` | 0.00 | 0.65 |
+| `front_leg_left` | 0.25 | 0.65 |
+| `hind_leg_right` | 0.50 | 0.65 |
+| `front_leg_right` | 0.75 | 0.65 |
+
+With the step: the body rolls once per cycle over the planted legs (the
+waddle), the head nods after each front footfall, and the tail swings
+sideways once per cycle, late.

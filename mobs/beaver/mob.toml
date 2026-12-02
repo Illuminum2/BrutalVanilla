@@ -11,3 +11,13 @@ source = "script"
 palettes = []
 authors = ["AntonGschwendtner"]
 tools = "build.py with a coding agent"
+
+[animations]
+walk = "Slow four-beat waddle on land; played faster when hurrying"
+idle = "Standing: breathing, sniffing, a rare ear flick"
+gnaw = "Sitting up on the hind feet and gnawing in bursts, front paws at the mouth"
+swim = "Swimming low: hind feet paddle in turn, the tail steers"
+tail_slap = "Alarm: the tail rises, slaps the water flat, the body tips into a dive"
+
+[variants]
+dark = "Very dark, almost black fur; shady, cool forest waters"
