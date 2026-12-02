@@ -28,8 +28,8 @@ Signature features: long legs, shoulder hump, drooping nose with throat flap, br
 
 Face (front of the skull, 8 wide x 7 high, top row first; E eye, M muzzle, J jaw):
   . . . . . . . .   y 32   antler beams beside, y 31..33
-  . . . . . . . .   y 31
-  E . . . . . . E   y 30   eyes at x 3 and -4 (columns 7 and 0)
+  E E . . . . E E   y 31   eyes 2 x 2 at x 2..4 and -4..-2 (note 3)
+  E E . . . . E E   y 30
   . M M M M M M .   y 29   muzzle 6 wide, y 25..30, 5 long
   . M M M M M M .   ...
   . M M M M M M .   y 26   the nose hangs down to y 23, nostrils on its front at y 26
@@ -37,6 +37,8 @@ Face (front of the skull, 8 wide x 7 high, top row first; E eye, M muzzle, J jaw
 """
 
 from brutalvanilla.build import Box, Model, Part, mirror
+
+import texture
 
 
 def build(variant=None):
@@ -90,6 +92,10 @@ def build(variant=None):
 
     tail = body.add(Part("tail", pivot=(0, 30, 14)))
     tail.add(Box("tail", (2, 4, 1))).at((-1, 26, 14))
+
+    name = mob.name if variant is None else f"{mob.name}_{variant}"
+    mob.add_texture(name, texture.paint(mob, variant=variant))
+    mob.add_texture(f"{name}_blink", texture.paint(mob, blink=True, variant=variant))
     return mob
 
 

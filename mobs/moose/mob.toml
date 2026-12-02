@@ -6,11 +6,11 @@ real_animal = "Moose (Alces alces)"
 habitat = "Cold wet forests, lake shores and bogs"
 size = { length = 2.7, height = 2.1, width = 0.9 }   # blocks, standing
 neighbours = ["horse", "camel"]
-stage = "model"
+stage = "texture"
 source = "script"
-palettes = []
+palettes = ["bear_fur", "panda_brown", "bear_muzzle"]
 authors = ["AntonGschwendtner"]
-tools = "build.py with a coding agent"
+tools = "build.py with a coding agent; texture scripted"
 
 [animations]
 walk = "Slow four-beat walk with high, deliberate steps"

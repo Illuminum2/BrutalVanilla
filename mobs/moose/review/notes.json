@@ -11,10 +11,16 @@
       "kind": "stage_ok",
       "open_notes": [],
       "stage": "model"
+    },
+    {
+      "at": "2026-12-02T09:57:42Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "stage": "texture"
     }
   ],
   "mob": "moose",
-  "next": 3,
+  "next": 4,
   "notes": [
     {
       "camera": null,
@@ -132,7 +138,7 @@
         "text": "Boxes 30 -> 64. Each antler 7 -> 16 boxes: a stepped palm with 6 tines 3 to 4 long and a small brow palm in front with 3 tines. Antler width 28 -> 31 texels. New on the head: nose bridge, 2 nostrils, lower lip; ears 3x2 -> 4x3. New on the body: stepped hump and rump, belly step, shoulders, thighs, hooves, a knot on the throat flap."
       },
       "stage": "model",
-      "status": "resolved",
+      "status": "accepted",
       "text": "More details, and the antlers in more detail, not just a block",
       "version": {
         "built": "2026-12-02T09:50:57Z",
@@ -142,6 +148,71 @@
         "playing": false,
         "sheet": false,
         "tab": "model"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 697,
+        "part": null,
+        "pitch": 8.0,
+        "time": 0.0,
+        "width": 1347,
+        "yaw": 2.0,
+        "zoom": 1.14
+      },
+      "created": "2026-12-02T09:55:06Z",
+      "model": "moose.bbmodel",
+      "number": 3,
+      "original": "man sieht die augen nur sehr schlecht sonst gut",
+      "point": {
+        "cube": "skull",
+        "face": "north",
+        "part": "body/neck/head",
+        "pixel": [
+          625,
+          277
+        ],
+        "position": [
+          3.65,
+          30.56,
+          -22.0
+        ],
+        "side": "front",
+        "texel": [
+          50,
+          74
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T09:56:40Z",
+        "evidence": {
+          "region": [
+            593,
+            245,
+            657,
+            309
+          ],
+          "region_changed": 695,
+          "region_pixels": 4096,
+          "view_changed": 3139,
+          "view_pixels": 938859
+        },
+        "text": "Each eye 1x1 -> 2x2 texels (y 30 and 31): 3 dark texels and 1 light texel on the inner side. The fur above the eye and at its lower outer corner is now light (shade 4). On the sides of the head the eye is 1 -> 2 texels high, with light fur around it."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "The eyes are very hard to see, otherwise good",
+      "version": {
+        "built": "2026-12-02T09:55:02Z",
+        "hash": "61f2a8635188"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
       }
     }
   ]
