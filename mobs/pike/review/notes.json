@@ -5,10 +5,16 @@
       "kind": "stage_ok",
       "open_notes": [],
       "stage": "concept"
+    },
+    {
+      "at": "2026-12-02T10:08:24Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "stage": "model"
     }
   ],
   "mob": "pike",
-  "next": 2,
+  "next": 3,
   "notes": [
     {
       "camera": null,
@@ -59,6 +65,53 @@
         "text": "No variants: the card gets no [variants] table."
       },
       "stage": "concept",
+      "status": "accepted",
+      "text": ""
+    },
+    {
+      "camera": null,
+      "created": "2026-12-02T10:06:50Z",
+      "model": null,
+      "number": 2,
+      "point": null,
+      "questions": {
+        "asked": "2026-12-02T10:06:34Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "28 long, 5 high, 4 wide texels (about 1.75 blocks; longer than the salmon)"
+              ],
+              "text": ""
+            },
+            "header": "Size",
+            "kind": "single",
+            "options": [
+              {
+                "description": "",
+                "label": "28 long, 5 high, 4 wide texels (about 1.75 blocks; longer than the salmon)",
+                "recommended": false
+              },
+              {
+                "description": "",
+                "label": "16 long, 4 high, 3 wide texels (the card; shorter than the salmon)",
+                "recommended": false
+              },
+              {
+                "description": "",
+                "label": "22 long, 4 high, 3 wide texels (between)",
+                "recommended": false
+              }
+            ],
+            "question": "The card says 1.0 block long (16 texels), but vanilla's medium salmon model is about 25 texels long (8+8 body, 3 head, 6 tail fin), and the idea wants the pike clearly longer than the salmon. Which size?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T10:08:11Z",
+        "text": "Built at 28 long, 5 high (body), 4 wide texels; card size set to 1.75 x 0.3 x 0.25 blocks."
+      },
+      "stage": "model",
       "status": "accepted",
       "text": ""
     }
