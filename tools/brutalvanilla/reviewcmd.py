@@ -1,4 +1,5 @@
 """The commands for measuring and reviewing: preview --camera, measure, review and notes."""
+import signal
 import sys
 import tomllib
 
@@ -8,7 +9,7 @@ from . import animate, bbmodel, camera, measure, preview, review
 from .build import BuildError
 
 SERVER_PORT = 8765
-WAIT_MINUTES = 2
+WAIT_MINUTES = 1.5            # under the two minutes after which agent shells (Claude Code's) stop a command
 NOTHING_YET = 3               # the exit code of a wait that timed out: nothing arrived, run it again
 
 
@@ -57,7 +58,9 @@ def add_parsers(sub) -> None:
     p.add_argument("--labels", nargs="+", metavar="LABEL", help="with --options: a short label per option")
     p.add_argument("--wait", action="store_true",
                    help="return at once if a note is open or the reviewer approved, shipped, reopened or confirmed "
-                        "since the last wait, else block until that happens; exit code 3: nothing yet, run it again")
+                        "since the last wait, else block until that happens; exit code 3: nothing yet, run it again. "
+                        "Run it in the foreground once nothing is left to do: only while it blocks does the page "
+                        "show you waiting and offer approval. To read the notes while working, leave out --wait")
     p.add_argument("--timeout", type=float, default=WAIT_MINUTES,
                    help=f"with --wait: minutes (default {WAIT_MINUTES:g}, short enough for any agent shell)")
     p.set_defaults(run=cmd_notes)
@@ -211,7 +214,7 @@ def cmd_notes(args) -> int:
         return 0
     if args.wait:
         print(f"waiting for the reviewer (up to {args.timeout:g} minutes)...", flush=True)
-        found = review.wait(folder, args.timeout)
+        found = _wait(folder, args.timeout)
         if found is None:
             print(f"NOTHING YET in {args.timeout:g} minutes: run the same command again "
                   f"(python tools/assets.py notes {args.mob} --wait)")
@@ -257,6 +260,18 @@ def cmd_notes(args) -> int:
             print("  " + review.event_text(event))
     _print_state(folder)
     return 0
+
+
+def _wait(folder, timeout):
+    """review.wait, stopped cleanly when the agent's shell ends the command (SIGTERM): it then removes
+    review/waiting at once, so the page does not show the agent waiting after it has gone."""
+    def stop(signum, frame):
+        raise SystemExit(128 + signum)
+    previous = signal.signal(signal.SIGTERM, stop)
+    try:
+        return review.wait(folder, timeout)
+    finally:
+        signal.signal(signal.SIGTERM, previous)
 
 
 def _print_state(folder) -> None:

@@ -79,6 +79,12 @@ const TEXT = {
     ask_confirm_open: "{0} note(s) are still open. Go back anyway?",
     tab_variants: "Variants", main_model: "main", inset_swap: "Swap", inset_hide: "Hide", inset_show: "Show {0}",
     variant_tag: "variant {0}", variants_building: "Animation approved. Waiting for the agent to make the variants…",
+    busy: "The agent is working. Approve and reopen come back when it waits for you; notes are welcome any time.",
+    attach_image: "Attach image", attach_hint: "or drop or paste images here", attach_remove: "Remove",
+    attach_type: "{0}: only PNG, JPEG, GIF and WebP images can be attached.",
+    attach_size: "{0} has {1} MB; at most {2} MB per image.", attach_count: "At most {0} images per note.",
+    attach_failed: "The image {0} was not uploaded: {1}", attached: "attached image {0}",
+    send_hint: "Ctrl+Enter sends", send_hint_mac: "⌘+Enter sends",
   },
   de: {
     tab_concept: "Konzept", tab_model: "Modell", tab_texture: "Textur", tab_animated: "Animation", model: "Modell", beside: "Daneben", nothing: "(nichts)",
@@ -139,6 +145,12 @@ const TEXT = {
     ask_confirm_open: "{0} Notiz(en) sind noch offen. Trotzdem zurück?",
     tab_variants: "Varianten", main_model: "Haupt", inset_swap: "Tauschen", inset_hide: "Ausblenden", inset_show: "{0} zeigen",
     variant_tag: "Variante {0}", variants_building: "Animation freigegeben. Warte, bis der Agent die Varianten baut…",
+    busy: "Der Agent arbeitet. Freigeben und wieder öffnen geht wieder, sobald er auf dich wartet; Notizen gehen jederzeit.",
+    attach_image: "Bild anhängen", attach_hint: "oder Bilder hierher ziehen oder einfügen", attach_remove: "Entfernen",
+    attach_type: "{0}: nur PNG-, JPEG-, GIF- und WebP-Bilder können angehängt werden.",
+    attach_size: "{0} hat {1} MB; höchstens {2} MB pro Bild.", attach_count: "Höchstens {0} Bilder pro Notiz.",
+    attach_failed: "Das Bild {0} wurde nicht hochgeladen: {1}", attached: "angehängtes Bild {0}",
+    send_hint: "Strg+Enter sendet", send_hint_mac: "⌘+Enter sendet",
   },
 };
 
@@ -888,6 +900,7 @@ function openNoteBox(pending, where, e) {
 function hideNoteBox() {
   $("notebox").hidden = true;
   $("notetext").value = "";
+  noteImages.clear();
   hideMarker();
   state.pending = null;
   state.markNote = null;
@@ -957,13 +970,136 @@ $("notebox").addEventListener("submit", async (e) => {
   if (p.kind === "heading") body.target = { kind: "heading", file: p.file, heading: p.heading };
   if (p.kind === "card") body.target = { kind: "card", table: p.table };
   try {
+    body.attachments = await noteImages.upload();
     await api("POST", "/api/notes", body);
     hideNoteBox();
+    agentWoken();
     await loadNotes();
     setTimeout(loadAgent, 800);                     // the agent stops waiting when it gets the note
   } catch (err) {
     setStatus(t("err_save", err.message));
   }
+});
+
+// --- images attached to a note ------------------------------------------------------------------
+
+const ATTACH_TYPES = ["image/png", "image/jpeg", "image/gif", "image/webp"];
+const ATTACH_MAX_MB = 10;                // as MAX_ATTACHMENT in review.py
+const ATTACH_MAX_COUNT = 8;              // as MAX_ATTACHMENTS in review.py
+
+function hasFiles(e) { return Boolean(e.dataTransfer && [...e.dataTransfer.types].includes("Files")); }
+
+// Gives a text box an "Attach image" button, a drop zone (the box, or `zone` around it) and removable
+// thumbnails of the chosen images; an image pasted into the box is attached too. The images reach the server
+// only when the form is sent: upload() sends them and returns their names for the request's `attachments`,
+// clear() empties the list.
+function attachImages(textarea, zone = textarea) {
+  const files = [];                      // {file, url}: the chosen images and their preview URLs
+  const input = el("input", { type: "file", accept: ATTACH_TYPES.join(","), multiple: true, hidden: true });
+  const pick = el("button", { type: "button", class: "attachbtn", textContent: t("attach_image") });
+  const hint = el("span", { class: "attachhint", textContent: t("attach_hint") });
+  pick.dataset.i18n = "attach_image";
+  hint.dataset.i18n = "attach_hint";
+  const thumbs = el("div", { class: "attachthumbs" });
+  const problem = el("p", { class: "attachproblem", hidden: true });
+  textarea.after(el("div", { class: "attachrow" }, pick, hint, input), thumbs, problem);
+
+  function show(problems = []) {
+    problem.hidden = problems.length === 0;
+    problem.textContent = problems.join(" ");
+    thumbs.replaceChildren(...files.map((f, i) => {
+      const remove = el("button", { type: "button", class: "attachremove", textContent: "×", title: t("attach_remove") });
+      remove.setAttribute("aria-label", t("attach_remove"));
+      remove.addEventListener("click", () => { URL.revokeObjectURL(f.url); files.splice(i, 1); show(); });
+      return el("figure", { class: "attachthumb" }, el("img", { src: f.url, alt: f.file.name }), remove);
+    }));
+  }
+  function add(list) {
+    const problems = [];
+    for (const file of list) {
+      if (files.length >= ATTACH_MAX_COUNT) { problems.push(t("attach_count", ATTACH_MAX_COUNT)); break; }
+      if (!ATTACH_TYPES.includes(file.type)) problems.push(t("attach_type", file.name || file.type));
+      else if (file.size > ATTACH_MAX_MB * 1024 * 1024) {
+        problems.push(t("attach_size", file.name, (file.size / 1048576).toFixed(1), ATTACH_MAX_MB));
+      } else files.push({ file, url: URL.createObjectURL(file) });
+    }
+    show(problems);
+  }
+
+  pick.addEventListener("click", () => input.click());
+  input.addEventListener("change", () => { add([...input.files]); input.value = ""; });
+  zone.addEventListener("dragover", (e) => {
+    if (!hasFiles(e)) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = "copy";
+    zone.classList.add("dropping");
+  });
+  zone.addEventListener("dragleave", (e) => { if (!zone.contains(e.relatedTarget)) zone.classList.remove("dropping"); });
+  zone.addEventListener("drop", (e) => {
+    zone.classList.remove("dropping");
+    if (!hasFiles(e)) return;
+    e.preventDefault();
+    add([...e.dataTransfer.files]);
+  });
+  textarea.addEventListener("paste", (e) => {
+    const pasted = e.clipboardData ? [...e.clipboardData.files] : [];
+    if (!pasted.length) return;
+    if (!e.clipboardData.types.includes("text/plain")) e.preventDefault();    // an image alone: no text to paste
+    add(pasted);
+  });
+
+  return {
+    async upload() {
+      const names = [];
+      for (const { file } of files) {
+        busyStart();
+        try {
+          const r = await fetch("/api/attachments", { method: "POST", headers: { "Content-Type": file.type }, body: file });
+          const data = await r.json().catch(() => ({}));
+          if (!r.ok) throw new Error(t("attach_failed", file.name, data.error || r.statusText));
+          names.push(data.file);
+        } finally {
+          busyEnd();
+        }
+      }
+      return names;
+    },
+    clear() {
+      for (const f of files) URL.revokeObjectURL(f.url);
+      files.length = 0;
+      show();
+    },
+  };
+}
+
+// A file dropped beside a drop zone would make the browser leave the page, and the note with it.
+document.addEventListener("dragover", (e) => {
+  if (!hasFiles(e) || e.defaultPrevented) return;
+  e.preventDefault();
+  e.dataTransfer.dropEffect = "none";
+});
+document.addEventListener("drop", (e) => { if (hasFiles(e)) e.preventDefault(); });
+
+// The images attached to a note, as thumbnails; a click shows one large.
+function attachedImages(note) {
+  return el("div", { class: "attachthumbs" }, ...note.attachments.map((name, i) => {
+    const img = el("img", { src: "/attachments/" + encodeURIComponent(name), alt: t("attached", i + 1), loading: "lazy" });
+    const fig = el("figure", { class: "attachthumb" }, img);
+    img.addEventListener("error", () => { fig.hidden = true; });      // written on another computer
+    img.addEventListener("click", (e) => { e.stopPropagation(); showLightbox(img.src, `#${note.number} ${t("attached", i + 1)}`); });
+    return fig;
+  }));
+}
+
+const noteImages = attachImages($("notetext"), $("notebox"));
+
+// Ctrl+Enter (Cmd+Enter on macOS) sends the note; Enter alone starts a new line.
+const MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+$("sendhint").dataset.i18n = MAC ? "send_hint_mac" : "send_hint";
+$("notetext").addEventListener("keydown", (e) => {
+  if (e.key !== "Enter" || !(MAC ? e.metaKey : e.ctrlKey) || e.isComposing) return;
+  e.preventDefault();
+  $("notebox").requestSubmit();
 });
 
 // --- the notes list ----------------------------------------------------------------------------
@@ -1019,6 +1155,7 @@ function noteCard(note, inDialog) {
   if (note.original || note.text) {
     li.append(el("div", { class: "text", textContent: note.original || note.text }));   // the reviewer's own words
   }
+  if (note.attachments && note.attachments.length) li.append(attachedImages(note));
     for (const earlier of note.earlier || []) {
       li.append(el("div", { class: "earlier", textContent: `${t("earlier")} ${tr(earlier.text)}` }));
     }
@@ -1031,6 +1168,7 @@ function noteCard(note, inDialog) {
     const row = el("div", { class: "row" });
     const setStatusTo = (status) => async () => {
       await api("POST", `/api/notes/${note.number}`, { status });
+      agentWoken();                                 // an accepted answer or a reopened note ends the agent's wait
       await loadNotes();
       if (inDialog) renderAccepted();
     };
@@ -1162,7 +1300,7 @@ function whereBack(back) {
 // The stage the bar offers to reopen: the shown tab's, once that stage is finished; after Ship the animation.
 function reopenable() {
   const done = progress();
-  if (!state.info || done.detour || state.saving) return null;
+  if (!state.info || done.detour || state.saving || !listening()) return null;
   const tab = state.tab;
   if (tab === "variants") return done.shipped ? LAST_STAGE : null;
   const finished = (stage) => done.shipped || done.approved.includes(stage)
@@ -1172,10 +1310,10 @@ function reopenable() {
 }
 
 function renderSign() {
-  const s = signState();
+  const s = gated(signState());
   $("signbar").hidden = s === null;
   if (s === null) return;
-  const waiting = ["waiting", "building", "shipped", "variants_building"].includes(s);
+  const waiting = ["waiting", "building", "shipped", "variants_building", "busy"].includes(s);
   $("signbar").classList.toggle("waiting", waiting);
   $("signbar").classList.toggle("detour", s === "detour");
   $("signspin").hidden = !["waiting", "building", "variants_building"].includes(s);
@@ -1209,10 +1347,12 @@ async function sendEvent(body) {
   renderSign();
   try {
     await api("POST", "/api/events", body);
+    agentWoken();
     await loadNotes();
     setTimeout(loadAgent, 800);
   } catch (err) {
     setStatus(err.message);
+    loadAgent();                                    // refused (409): the agent works; the bar follows
   } finally {
     state.saving = false;
     renderSign();
@@ -1250,6 +1390,27 @@ $("reopen").addEventListener("click", () => {
   d.showModal();
 });
 
+// --- sign-off only while the agent listens ------------------------------------------------------
+
+// Approve, Ship, the confirm that ends a reopened stage and Reopen are offered only while the agent listens:
+// `notes --wait` blocks with nothing to hand over. While it works, what it shows may still change, so the
+// bar says so instead, and the server refuses them (409). Notes can be written any time; they wait for it.
+function listening() { return Boolean(state.agent.waiting); }
+
+// The bar's state with the agent's: a sign-off the bar would offer waits while the agent works.
+function gated(s) {
+  return ["approve", "ship", "detour"].includes(s) && !listening() ? "busy" : s;
+}
+
+// Something the reviewer sent (a note, an answer, an approval) ends the agent's wait at once: from now on it
+// works, until the server says it listens again.
+function agentWoken() {
+  state.agent = { ...state.agent, waiting: false };
+  agentSeen = null;
+  renderAgent();
+  renderSign();
+}
+
 // --- the agent: its messages, whether it waits for the reviewer and on what it works --------------
 
 let agentSeen = null;
@@ -1262,6 +1423,7 @@ async function loadAgent() {
     agentSeen = seen;
     state.agent = agent;
     renderAgent();
+    renderSign();
     if (newer) {
       const box = $("agentbox");
       box.classList.remove("fresh");
@@ -1373,6 +1535,7 @@ async function answerChoice(answer) {
   for (const b of ["takea", "takeb", "takenone"]) $(b).disabled = true;
   try {
     await api("POST", "/api/choice", { answer, text: $("choicetext").value.trim() });
+    agentWoken();
     $("choicetext").value = "";
     setStatus(t("choice_sent"));
     await loadInfo();
