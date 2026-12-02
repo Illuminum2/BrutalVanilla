@@ -1132,7 +1132,8 @@ class Context(unittest.TestCase):
         self.bear.edit_model(shorten_snout)
         self.assertIn("the model has been rebuilt since this note", self.text(note))
         self.assertIn("rebuilt since this note", run(["--root", str(self.bear.root), "notes", "bear"]))
-        self.assertEqual(review.model_kind("bear_shaggy.bbmodel", "bear"), "variant 'shaggy' (bear_shaggy.bbmodel)")
+        self.assertEqual(review.model_kind("bear_shaggy.bbmodel", "bear"), "the form 'shaggy' (bear_shaggy.bbmodel)")
+        self.assertEqual(review.model_kind("bear.bbmodel:dark", "bear"), "the coat 'dark' of the main model (bear.bbmodel)")
         self.assertEqual(review.model_kind("options/a.bbmodel", "bear"), "the option file options/a.bbmodel")
 
     def test_where_names_the_view(self):

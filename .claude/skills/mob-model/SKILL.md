@@ -79,13 +79,15 @@ small part of its own whose pivot is the edge it hangs from
 ([flat parts](../../../docs/building.md#flat-parts-at-an-angle)). Rotate a
 part at rest only where the anatomy rests at an angle.
 
-## 4. Variants
+## 4. Forms and coats
 
-Not in this stage: the variants are made after the animation stage is
+Not in this stage: forms and coats are made after the animation stage is
 approved, all in one step
 ([variants step](../../../docs/workflow.md#the-variants-step),
-`mob-animation`). Model only the main mob now; where a variant will add
-tufts, keep them in small parts of their own, outside the rig's parts.
+`mob-animation`). Model only the main mob now, but build it so a form
+can change it: measures as names (an antler's length, a horn's curve)
+rather than numbers spread through the script, and parts a form leaves
+out (antlers) in parts of their own.
 
 ## 5. Notes from the contributor
 

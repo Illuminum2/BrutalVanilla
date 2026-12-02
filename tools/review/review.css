@@ -93,6 +93,7 @@ button.wide { width: 100%; }
 .toggle[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
 .toggle.small, .seg.small button { font-size: 14px; padding: 4px 10px; }
 
+.variantpick { display: inline-flex; gap: 10px; }
 .seg { display: inline-flex; padding: 3px; gap: 2px; background: var(--surface-2); border-radius: calc(var(--radius) + 2px); }
 .seg button { border: 0; background: transparent; color: var(--muted); padding: 5px 12px; border-radius: 6px; }
 .seg button:hover:not(:disabled) { color: var(--text); background: color-mix(in srgb, var(--surface) 60%, transparent); }

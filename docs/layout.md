@@ -34,7 +34,7 @@ mobs/<id>/
   build.py            the script that builds the model ([building](building.md)); absent for a hand-made model
   texture.py          the script that paints the texture, called by build.py
   <id>.bbmodel        the model: geometry, embedded textures, animations
-  <id>_<variant>.bbmodel   one per variant in the card's [variants]
+  <id>_<form>.bbmodel  one per form in the card's [forms] (coats are textures in every model)
   ORIGIN.md           only if something in the folder is not your own work: source, author, licence
   preview/            turnaround images made by `python tools/assets.py preview` (committed)
   review/notes.json   the reviewer's notes, approvals and Ship from the review page (committed)
@@ -69,6 +69,7 @@ stage = "animated"           # the stage being worked on: concept | model | text
 source = "script"            # optional: script (build.py makes the model) | blockbench (edited by hand)
 authors = ["..."]
 tools = "build.py with a coding agent; texture scripted"   # how it was made
+ecotype_of = "..."           # optional, for an ecotype only: the id of the mob it comes from
 
 [approved]                   # optional: the owner's approval, one date per stage
 model = 2026-11-08
@@ -84,8 +85,12 @@ rear = "Rising on the hind legs before an attack"
 [planned]                    # optional: animations wanted later, name = what it is for; not needed in the model
 dig = "Digging for roots with the front paws"
 
-[variants]                   # optional: name = what differs
-grizzly = "Paler, grizzled tips on the back; mountain slopes"
+[forms]                      # optional: sex and age where they show, names from style/variants.toml
+old = "Grey muzzle, scarred, a patchier coat"
+
+[coats]                      # optional: colours, names from style/variants.toml; what differs, where or when
+dark = "Near-black brown; dense spruce forests"
+winter = "Thicker and greyer; winter"
 
 [walk]                       # optional: what the game side needs to play the walk
 stride = 0.62                # blocks walked per cycle, from the walk tool's result
@@ -129,18 +134,58 @@ pull request (the tier is the least a mob gets; a first version may ship
 the first few). `check` validates the names and that none is also in
 `[animations]`; when one is made, move it to `[animations]`.
 
-**Variants.** A variant (more tufted fur, a paler coat for cold places) is
-its own model, `<id>_<variant>.bbmodel`, built by the same `build.py` with
-a parameter ([building](building.md#variants)) after the main mob is
-approved ([the variants step](workflow.md#the-variants-step)); its
-texture is named `<id>_<variant>`, its animations keep the main model's
-names. `check` checks each variant of the card that exists by the same
-model rules as the main model, against `build(variant=...)` for a scripted
-mob, with the rig's parts and exactly the main model's animations. A rig
-part whose own boxes or pivot differ from the main model's is a warning:
-a variant changes the texture and small parts of their own (tufts); a
-different body is a separate mob idea. `ship` refuses while a variant of
-the card is not built.
+### Forms and coats
+
+A mob looks different in two ways, each a table of the card with names
+from the [variant vocabulary](../style/variants.toml) and, per line, how
+this mob looks with it:
+
+- **`[forms]`: sex and age, where they show.** `female` (no antlers, a
+  smaller body, another plumage), `old` (longer or worn horns, a grey
+  face), `old_female`; `male` and `old_male` for a mob whose main model is
+  the female. The main model is the adult of the main sex. A form is a
+  model of its own, `<id>_<form>.bbmodel`, built by the same `build.py`
+  with `build(form=...)` ([building](building.md#forms)); its texture is
+  named `<id>_<form>`. It has the rig's parts and exactly the main
+  model's animations, but its own boxes and pivots: a body of its own.
+- **`[coats]`: colour.** Colour morphs (`dark`, `pale`), seasons
+  (`winter`, `autumn`), the colour of a place (`snow`, `highland`), a
+  young bird's plumage at full size (`juvenile`). A coat is not a model
+  but a texture in every model, the main one and each form's:
+  `<id>_<coat>` and `<id>_<form>_<coat>`, with `_blink` beside each
+  where the model blinks ([building](building.md#coats)). A coat that
+  adds small parts (ear tufts for winter) has them in every model as
+  groups named `coat_<coat>_<part>`; the game and the review page show
+  them only with that coat. The card's line says where or when the coat
+  is seen.
+
+Forms and coats are made after the main mob is approved
+([the variants step](workflow.md#the-variants-step)). `check` checks each
+form that exists by the same model rules as the main model, against
+`build(form=...)` for a scripted mob; once one model has a coat's
+texture, every model must have every coat. A name not in the vocabulary
+is refused: a form is one of its closed list, a coat no mob had yet is
+added to the vocabulary in the mob's pull request. `ship` refuses while a
+form is not built or a model lacks a coat.
+
+**Ecotypes.** Where the mob lives somewhere else with another body (a
+coastal bear, the woolly rhino), that is not a form or a coat but a mob of
+its own: its own idea, card and pull request, its card naming the mob it
+comes from in `ecotype_of`. It makes its own forms and coats; its
+`build.py` may start from a copy of the first one's. Most mobs have no
+ecotype for now, a few one, at most two.
+
+**Not for now.** Young animals of their own proportions (the game scales
+the adult) and conditions such as mud or wet fur; the vocabulary keeps
+them under `[later]`.
+
+**The old `[variants]`.** Cards from before forms and coats have
+`[variants]`, one model `<id>_<variant>.bbmodel` each, checked like a
+form, with a warning where a rig part's boxes or pivot differ. `check`
+warns about each line with where it goes now (`cow` is the form
+`female`, `autumn_fat` the coat `autumn`, `calf` is not made for now:
+the line leaves the card, the built file may stay). Build an old variant
+with `build <id> --variant <name>` until the card is changed.
 
 ## Stages
 
@@ -192,5 +237,6 @@ A model that breaks one of these cannot be taken into the game:
   catmull-rom interpolation only; no Molang, no effect keyframes; an
   animation only moves parts that exist.
 - Textures are embedded PNGs, one texel per model unit, named `<id>` and
-  `<id>_<variant>` (`<id>_blink`).
+  `<id>_<suffix>`: `<id>_blink`, a form's `<id>_<form>`, a coat's
+  `<id>_<coat>` ([forms and coats](#forms-and-coats)).
 - Every texture colour comes from the ramps the card lists.

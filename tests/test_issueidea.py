@@ -16,7 +16,8 @@ def form(**changes) -> str:
     answers = {"Name": "Rhinoceros", "Id": "rhinoceros", "Real animal": "White rhinoceros (Ceratotherium simum)",
                "Where it lives": "Dry savanna and open grassland", "Rig": "quadruped", "Tier": "signature",
                "Size in blocks": "length 3.2, height 1.7, width 1.2", "Vanilla neighbours": "ravager, cow",
-               "Variants": "woolly: shaggy brown fur, a longer front horn; cold steppes",
+               "Forms": "old: a long worn front horn, greyer skin",
+               "Coats": "muddy_red: dried red mud; near waterholes",
                "What it does": "Grazes in small groups and charges when\ncornered.",
                "Animations wanted": "walk, idle (grazing), charge.",
                "References": "https://en.wikipedia.org/wiki/White_rhinoceros"}
@@ -42,16 +43,32 @@ class IssueIdea(unittest.TestCase):
         self.assertEqual((fields["id"], fields["rig"], fields["tier"]), ("rhinoceros", "quadruped", "signature"))
         self.assertEqual(fields["size"], {"length": 3.2, "height": 1.7, "width": 1.2})
         self.assertEqual(fields["neighbours"], ["ravager", "cow"])
-        self.assertEqual(fields["variants"], {"woolly": "shaggy brown fur, a longer front horn; cold steppes"})
+        self.assertEqual(fields["forms"], {"old": "a long worn front horn, greyer skin"})
+        self.assertEqual(fields["coats"], {"muddy_red": "dried red mud; near waterholes"})
+        self.assertNotIn("variants", fields)
         self.assertIn("Grazes in small groups and charges when\ncornered.", text)
         self.assertIn("Animations wanted, in order of importance: walk, idle (grazing), charge.\n", text)
         self.assertIn("- <https://en.wikipedia.org/wiki/White_rhinoceros>\n", text)
         self.assertEqual(issueidea.run(self.root, form(), "Rhinoceros (rhinoceros)", URL), "")    # an edit: done
 
     def test_optional_fields_left_empty(self):
-        issueidea.run(self.root, form(Variants="_No response_", References="_No response_"), "", URL)
+        issueidea.run(self.root, form(Forms="_No response_", Coats="_No response_", References="_No response_"),
+                      "", URL)
         _, fields = workflow.read_idea(self.root / "backlog" / "rhinoceros.md")
-        self.assertNotIn("variants", fields)
+        self.assertNotIn("forms", fields)
+        self.assertNotIn("coats", fields)
+
+    def test_an_ecotype(self):
+        issueidea.run(self.root, form(**{"Ecotype of": "rhinoceros", "Id": "woolly_rhinoceros"}), "", URL)
+        _, fields = workflow.read_idea(self.root / "backlog" / "woolly_rhinoceros.md")
+        self.assertEqual(fields["ecotype_of"], "rhinoceros")
+
+    def test_an_older_form_with_variants(self):
+        body = form(Forms="_No response_", Coats="_No response_").replace(
+            "### Vanilla neighbours", "### Variants\n\nwoolly: shaggy brown fur; cold steppes\n\n### Vanilla neighbours")
+        issueidea.run(self.root, body, "", URL)
+        _, fields = workflow.read_idea(self.root / "backlog" / "rhinoceros.md")
+        self.assertEqual(fields["variants"], {"woolly": "shaggy brown fur; cold steppes"})
 
     def test_problems_are_listed_and_nothing_written(self):
         comment = issueidea.run(self.root, form(**{"Tier": "rare", "Size in blocks": "big", "Rig": "snake",

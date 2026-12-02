@@ -23,7 +23,7 @@ def add_camera_arguments(p) -> None:
     p.add_argument("--size", default="640x480", help="with --camera: image size WxH (default 640x480)")
     p.add_argument("--time", type=float, help="with --camera and --animation: seconds into the animation")
     p.add_argument("--flat", action="store_true", help="with --camera: untextured grey")
-    p.add_argument("--model", help="with --camera: another .bbmodel in the mob's folder (default <id>.bbmodel)")
+    p.add_argument("--model", help="with --camera: another .bbmodel in the mob's folder, :<coat> for a coat (default <id>.bbmodel)")
 
 
 def add_parsers(sub) -> None:
@@ -32,12 +32,12 @@ def add_parsers(sub) -> None:
     p.add_argument("--animation", help="an animation's short name, e.g. walk")
     p.add_argument("--frames", type=int, default=8, help="frames sampled from the animation (default 8)")
     p.add_argument("--pose", help="a pose from POSES in build.py: its offsets, legs on the ground, parts sunk in")
-    p.add_argument("--model", help="another .bbmodel in the mob's folder (default <id>.bbmodel)")
+    p.add_argument("--model", help="another .bbmodel in the mob's folder, :<coat> for a coat (default <id>.bbmodel)")
     p.set_defaults(run=cmd_measure)
     p = sub.add_parser("review", help="start the local review page for a claimed mob (127.0.0.1 only)")
     p.add_argument("mob")
     p.add_argument("--port", type=int, default=SERVER_PORT, help=f"port (default {SERVER_PORT}; 0 for any free)")
-    p.add_argument("--model", help="another .bbmodel in the mob's folder (default <id>.bbmodel)")
+    p.add_argument("--model", help="another .bbmodel in the mob's folder, :<coat> for a coat (default <id>.bbmodel)")
     p.add_argument("--stop", action="store_true", help="stop the mob's running review page")
     p.set_defaults(run=cmd_review)
     p = sub.add_parser("notes", help="print the reviewer's open notes; answer one; wait for the reviewer")
@@ -86,15 +86,18 @@ def _folder(root, mob_id):
 
 
 def _model(root, mob_id, model_file=None):
+    """A model of the mob as the game shows it: <id>.bbmodel or a form's file, with :<coat> for a coat."""
     name = model_file or f"{mob_id}.bbmodel"
-    if not review.MODEL_FILE.match(name):
-        sys.exit(f"'{name}' is not a model file name")
-    path = _folder(root, mob_id) / name
+    try:
+        file, _ = review.split_look(name)
+    except ValueError as e:
+        sys.exit(str(e))
+    path = _folder(root, mob_id) / file
     if not path.exists():
         sys.exit(f"{path.relative_to(root).as_posix()}: missing")
     try:
-        return bbmodel.load(path)
-    except bbmodel.ModelError as e:
+        return review.load_look(path.parent, name)
+    except (ValueError, bbmodel.ModelError) as e:
         sys.exit(str(e))
 
 

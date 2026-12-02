@@ -53,9 +53,10 @@ should know (a question for the owner, a reason to give up); the work
 itself is discussed in the pull request.
 
 Work on a mob that is already merged, such as the animations it still
-needs, has issues of its own, labelled `animations` and titled
-`<Name> (<id>): animations`; the owner opens them with the
-**Animations (owner)** form. Their `status:` label goes from
+needs or its forms and coats, has issues of its own: labelled
+`animations` and titled `<Name> (<id>): animations` (the owner's
+**Animations (owner)** form), or labelled `variants` and titled
+`<Name> (<id>): forms and coats` (**Forms and coats (owner)**). Their `status:` label goes from
 `status: free` to `status: animated` when picked (`update --issue` sets
 it) and to `status: shipped` after `ship`; the update's pull request
 closes it ([picking an open issue](#picking-an-open-issue)).
@@ -131,10 +132,10 @@ starts. Each has a skill with the procedure an agent follows
 
 | Stage | Skill | Adds to `mobs/<id>/` |
 |---|---|---|
-| `concept` | `mob-concept` | `behaviour.md`; `[animations]` and `[variants]` in the card; reference images in `refs/` (never committed) |
+| `concept` | `mob-concept` | `behaviour.md`; `[animations]`, `[forms]` and `[coats]` in the card; reference images in `refs/` (never committed) |
 | `model` | `mob-model` | `build.py`, `<id>.bbmodel`, `preview/turnaround.png` |
 | `texture` | `mob-texture` | `texture.py` (called by `build.py`), `palettes` in the card, a new ramp in `style/palettes/` if needed |
-| `animated` | `mob-animation` | the animations in `build.py`, written into the `.bbmodel`; then the variants, `<id>_<variant>.bbmodel` each |
+| `animated` | `mob-animation` | the animations in `build.py`, written into the `.bbmodel`; then the forms, `<id>_<form>.bbmodel` each, and the coats, textures in every model |
 
 The files and the card are described in [the layout](layout.md); the
 builder in [building](building.md). Blockbench is optional: for looking at
@@ -291,26 +292,28 @@ Every stage then runs the same loop:
 
 ### The variants step
 
-Variants come after the main mob is finished, all in one step. With
-`[variants]` in the card, the animation stage ends with **Approve
-animated** instead of Ship. The card stays at `stage = "animated"`; the
-agent then makes every variant at once with the same `build.py`
-(`build(variant=...)`, written by `build <id> --variant <name>`):
+Forms and coats ([forms and coats](layout.md#forms-and-coats)) come after
+the main mob is finished, all in one step. With `[forms]` or `[coats]`
+in the card, the animation stage ends with **Approve animated** instead
+of Ship. The card stays at `stage = "animated"`; the agent then makes
+them all at once with the same `build.py`:
 
-- mostly the texture: other ramps, markings, how much variation;
-- small geometry only: fur planes or tufts more or fewer, a hump a
-  texel higher, in parts of their own; the rig's parts keep their boxes
-  and pivots (`check` warns otherwise);
-- the main model's animations unchanged, except the motion of added or
-  removed planes.
+- each form with `build(form=...)`, written by `build <id> --form <name>`:
+  a body of its own where sex or age shows (no antlers, longer horns),
+  the rig's parts and the main model's animations;
+- each coat as a texture in every model ([building](building.md#coats)):
+  mostly other ramps and markings, and the parts only that coat shows;
+  then `build <id>` and each form are built again.
 
-A variant that needs a different body is a separate mob idea, not a
-variant. The agent hands all variants over once and waits; the page's
-**Variants** tab switches between them and shows the main model in a
-corner for reference. Notes on a variant are answered as any note.
-**Ship** then approves the variants and covers the main model and the
-variants together; `check` checks each variant like the main model, and
-`ship` refuses while a variant of the card is not built.
+A place where the body differs is an ecotype, a mob of its own, not a
+form or a coat. The agent hands all forms and coats over once and waits;
+the page's **Variants** tab picks a form and a coat in two dropdowns and
+shows the main model in a corner for reference. Notes on a form or coat
+are answered as any note. **Ship** then approves them and covers the
+main model and the forms and coats together; `check` checks each form
+like the main model and every model for every coat, and `ship` refuses
+while one is missing. A card with the old `[variants]` does the same
+with `build <id> --variant <name>`.
 
 Approving a stage on the page is the contributor saying they are happy to
 go on. It does not approve the mob: only the project owner's approval in
@@ -332,7 +335,7 @@ The reason is in English and is shown on the page (add its German to
 fix it, hand it over and wait for the approval as before. Only the
 latest decision can be taken back, and only before you moved on: an
 approval until you set the card's next `stage` (in the animation stage
-with variants, until you build a variant), Ship until `ship` committed
+with forms or coats, until you build one), Ship until `ship` committed
 it. After that the approval stands; to change that stage, ask the
 contributor on the page (`--question`) to reopen it.
 
@@ -368,7 +371,7 @@ page again and go on as above. Once it is merged, a change is an update
 ## 4. Ship
 
 When the contributor presses **Ship** on the page after the last stage
-(with variants, after the variants step):
+(with forms or coats, after the variants step):
 
 ```sh
 python tools/assets.py preview <id>
@@ -514,9 +517,9 @@ request.
 
 ## Picking an open issue
 
-An open issue labelled `animations` (and later other work) asks for a
-change to a merged mob, most often the animations its rig wants and one
-or two of its own. Anyone may pick a free one. It is done as an update:
+An open issue labelled `animations` or `variants` asks for a change to a
+merged mob: the animations its rig wants and one or two of its own, or
+its forms and coats ([forms and coats](layout.md#forms-and-coats)). Anyone may pick a free one. It is done as an update:
 it continues from the mob as it is on `main`, with every earlier approval
 standing, so read the card, `behaviour.md` and `check <id>` before
 changing anything. It starts in a new session, like any update.
@@ -534,8 +537,12 @@ python tools/assets.py review <id>
 the pull request and assigns the issue to you with `status: animated`.
 Then follow the skill `mob-update` with `mob-animation`: the issue says
 what to add, rename or split, and `check <id>` warns about everything the
-rig wants and every old name, so its warnings are the checklist. Names
-come from the [vocabulary](animating.md#the-vocabulary). A later session
+rig wants, every old name and every line of an old `[variants]`, so its
+warnings are the checklist. Names come from the
+[animation vocabulary](animating.md#the-vocabulary) and the
+[variant vocabulary](../style/variants.toml). One mob has one open update
+at a time, so with both kinds of issue open one update may take both:
+pick one with `--issue` and add `Closes #<other>` to the pull request. A later session
 continues it like any open update ([continuing a mob](#continuing-a-mob)).
 When it is shipped, set the issue to `status: shipped`. To give it up,
 close the pull request, delete the branch, and set the issue back to
