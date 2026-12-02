@@ -11,10 +11,16 @@
       "kind": "stage_ok",
       "open_notes": [],
       "stage": "model"
+    },
+    {
+      "at": "2026-12-02T08:40:47Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "stage": "texture"
     }
   ],
   "mob": "wild_boar",
-  "next": 2,
+  "next": 4,
   "notes": [
     {
       "camera": {
@@ -70,6 +76,86 @@
       "stage": "model",
       "status": "accepted",
       "text": "make the teeth one pixel higher"
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": true,
+        "grid": false,
+        "height": 860,
+        "part": null,
+        "pitch": 14.0,
+        "time": 0.0,
+        "width": 1560,
+        "yaw": 355.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T08:38:17Z",
+      "model": "wild_boar.bbmodel",
+      "number": 2,
+      "point": null,
+      "reply": {
+        "at": "2026-12-02T08:38:55Z",
+        "text": "Added boar_bristle, boar_snout and boar_tusk to style/palettes/ with their rows in the README."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "yes"
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 860,
+        "part": null,
+        "pitch": 22.0,
+        "time": 0.0,
+        "width": 1560,
+        "yaw": 329.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T08:40:15Z",
+      "model": "wild_boar.bbmodel",
+      "number": 3,
+      "point": {
+        "cube": "skull",
+        "face": "north",
+        "part": "body/head",
+        "pixel": [
+          842,
+          500
+        ],
+        "position": [
+          2.65,
+          8.84,
+          -12.0
+        ],
+        "side": "front",
+        "texel": [
+          38,
+          25
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T08:40:25Z",
+        "evidence": {
+          "region": [
+            810,
+            468,
+            874,
+            532
+          ],
+          "region_changed": 769,
+          "region_pixels": 4096,
+          "view_changed": 1618,
+          "view_pixels": 1341600
+        },
+        "text": "eyes row 2 -> 1 on the skull front (y 8 -> 9), columns 1 and 6 unchanged"
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "move the eyes up one texel"
     }
   ]
 }

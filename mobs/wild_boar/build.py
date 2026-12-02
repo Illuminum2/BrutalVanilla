@@ -25,7 +25,7 @@ bristle ridge over the shoulders, the small low rump on thin hind legs.
 Face (front of the skull, 8 wide x 7 high, top row first; S snout, E eye, T tusk beside the snout):
   . . . . . . . .   y 10
   . . . . . . . .   y 9
-  . E . . . . E .   y 8    eyes at x -3 and +2 (columns 1 and 6), above the snout's corners
+  . E . . . . E .   y 9    eyes at x -3 and +2 (columns 1 and 6), above the snout's corners (note 3)
   . T S S S S T .   y 7    snout 4 wide, centred, rows y 4..7, 3 long; tusks y 7..8 beside it, 1 above the snout
   . T S S S S T .   y 6
   . . S S S S . .   y 5
@@ -33,6 +33,8 @@ Face (front of the skull, 8 wide x 7 high, top row first; S snout, E eye, T tusk
 """
 
 from brutalvanilla.build import Box, Model, Part, mirror
+
+import texture
 
 
 def build(variant=None):
@@ -68,4 +70,6 @@ def build(variant=None):
     tail_plane = tail.add(Box("tail", (2, 4, 0))).attach(rump, "back", align=["top"], offset={"bottom": 1})
     tail.pivot = tail_plane.point("top")
 
+    mob.add_texture(mob.name, texture.paint(mob))
+    mob.add_texture(f"{mob.name}_blink", texture.paint(mob, blink=True))
     return mob

@@ -6,9 +6,9 @@ real_animal = "Wild boar (Sus scrofa)"
 habitat = "Dense woods and reed beds"
 size = { length = 1.5, height = 0.95, width = 0.6 }   # blocks, standing
 neighbours = ["pig", "hoglin"]
-stage = "model"
+stage = "texture"
 source = "script"
-palettes = []
+palettes = ["boar_bristle", "boar_snout", "boar_tusk"]
 authors = ["MaxLettner"]
 tools = "build.py with a coding agent"
 
