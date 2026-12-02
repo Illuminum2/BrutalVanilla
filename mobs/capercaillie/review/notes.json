@@ -1,0 +1,33 @@
+{
+  "events": [
+    {
+      "at": "2026-12-02T08:04:33Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "stage": "concept"
+    },
+    {
+      "at": "2026-12-02T08:05:42Z",
+      "back": {
+        "shipped": false,
+        "stage": "concept"
+      },
+      "kind": "reopen",
+      "open_notes": [],
+      "stage": "concept"
+    },
+    {
+      "at": "2026-12-02T08:06:00Z",
+      "back": {
+        "shipped": false,
+        "stage": "concept"
+      },
+      "kind": "confirm",
+      "open_notes": [],
+      "stage": "concept"
+    }
+  ],
+  "mob": "capercaillie",
+  "next": 1,
+  "notes": []
+}

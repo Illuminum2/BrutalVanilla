@@ -12,6 +12,8 @@ palettes = []
 authors = ["BenjaminGru"]
 tools = "build.py with a coding agent"
 
-[variants]
-cock = "Dark, fan tail of flat planes, red brow"
-hen = "Smaller, brown and barred, no fan"
+[animations]
+walk = "Strutting on the forest floor, head bobbing once per step"
+idle = "Standing, pecking pine shoots and looking up between pecks"
+display = "Cock: tail fanned vertical, neck up, wings drooping, a slow turn"
+fly = "A short, heavy whirring flight, up to a low branch"
