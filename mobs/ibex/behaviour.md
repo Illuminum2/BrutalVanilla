@@ -1,0 +1,53 @@
+# Ibex: behaviour
+
+## Summary
+
+- A sturdy mountain goat that stands on ledges for a long time, chewing, and hops between rocks in short, sure jumps.
+- First version: walk, idle, leap and clash, all four the idea asks for.
+- It reads from far by the two huge ridged horns that curve back, the thick neck and the plain brown coat.
+- In the clash it rises on its hind legs, tilts its head and drops forward onto its horns.
+- Walk: a calm four-beat walk, about 1 block per second; the same walk plays faster when it hurries.
+
+## Behaviour
+
+What the idea leaves open, or the real animal does differently:
+
+- The main model is the male. Its horns are boxes in steps and reach back
+  to about the middle of the body.
+- Chewing: the lower jaw moves sideways in a small circle, in bursts with
+  pauses, so `jaw` is a part of its own.
+- Leap: it crouches, pushes off with the hind legs, tucks the front legs
+  and lands on them first. The game moves the mob; the animation shows
+  one short hop.
+- Clash: the real male rises, holds for a moment, turns its head a
+  little to one side and strikes down. The horns meet below head height.
+- The horns are bone, so they never bend. Beard, ears and tail follow the
+  body late and a little.
+- Fleeing uphill is the mod's AI, not an animation. Blinking is a texture
+  swap (`ibex_blink`).
+
+## Animations
+
+| animation | trigger | parts that move |
+|---|---|---|
+| `walk` | moving | four legs; `body` bob and slight roll; `neck` and `head` nod; `ear_left`, `ear_right`, `beard`, `tail` follow |
+| `idle` | standing | `body` breathing; `jaw` chews; `head` turns slowly; one ear flicks; `tail` flicks |
+| `leap` | jumping between ledges | `body` tips up, then down; front legs tuck; hind legs push, then stretch back; `neck` and `head` stay level; `beard`, `ear_left`, `ear_right` and `tail` late |
+| `clash` | two males meet | `body` rears about the hips; front legs fold; `neck` and `head` tilt, then strike down; `beard` and `ear_left`, `ear_right` late |
+
+## Gait
+
+- Walk: hind foot, then the front foot of the same side (a
+  lateral-sequence walk), up to about 1.5 blocks per second.
+- The real animal gallops when fleeing; that is planned for later.
+- Speeds and duty factors are estimates, not measurements.
+
+| leg | touch-down (0-1) | duty factor |
+|---|---|---|
+| `hind_leg_left` | 0.00 | 0.62 |
+| `front_leg_left` | 0.25 | 0.62 |
+| `hind_leg_right` | 0.50 | 0.62 |
+| `front_leg_right` | 0.75 | 0.62 |
+
+With the step: the head nods a little after each front footfall, the body
+rolls slightly, and the tail and beard swing late.

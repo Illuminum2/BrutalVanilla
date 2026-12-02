@@ -1,0 +1,103 @@
+{
+  "events": [
+    {
+      "at": "2026-12-02T09:02:12Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "stage": "concept"
+    }
+  ],
+  "mob": "ibex",
+  "next": 2,
+  "notes": [
+    {
+      "camera": null,
+      "created": "2026-12-02T09:01:16Z",
+      "model": null,
+      "number": 1,
+      "point": null,
+      "questions": {
+        "asked": "2026-12-02T09:00:40Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Boxes in steps"
+              ],
+              "text": ""
+            },
+            "header": "Horns",
+            "kind": "single",
+            "options": [
+              {
+                "description": "Like the concept image: thick, seen well from every side",
+                "label": "Boxes in steps",
+                "recommended": true
+              },
+              {
+                "description": "As the idea says: a finer curve, but thin from the front",
+                "label": "Flat planes",
+                "recommended": false
+              }
+            ],
+            "question": "How should the long curved horns be built?"
+          },
+          {
+            "answer": {
+              "picked": [
+                "Very long"
+              ],
+              "text": ""
+            },
+            "header": "Horn length",
+            "kind": "single",
+            "options": [
+              {
+                "description": "Back to about the middle of the body; heaviest look",
+                "label": "Very long",
+                "recommended": true
+              },
+              {
+                "description": "Back to about the shoulder",
+                "label": "Medium",
+                "recommended": false
+              }
+            ],
+            "question": "How long should the male's horns be?"
+          },
+          {
+            "answer": {
+              "picked": [
+                "Female",
+                "Winter"
+              ],
+              "text": ""
+            },
+            "header": "Variants",
+            "kind": "multiple",
+            "options": [
+              {
+                "description": "Short thin horns, no beard, lighter coat (from the idea)",
+                "label": "Female",
+                "recommended": true
+              },
+              {
+                "description": "Darker brown, thicker coat for snowy peaks",
+                "label": "Winter",
+                "recommended": false
+              }
+            ],
+            "question": "Which variants should be made besides the male?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T09:01:24Z",
+        "text": "Horns: boxes in steps, reaching back to about the middle of the body (written in behaviour.md). Variants on the card: 2, female and winter; both are built after the main model is approved."
+      },
+      "stage": "concept",
+      "status": "resolved",
+      "text": ""
+    }
+  ]
+}

@@ -12,6 +12,15 @@ palettes = []
 authors = ["AntonGschwendtner"]
 tools = "build.py with a coding agent"
 
+[animations]
+walk = "Calm four-beat walk; played faster when hurrying"
+idle = "Standing: breathing, chewing, a slow head turn, an ear flick"
+leap = "One short hop between ledges: crouch, push off, land"
+clash = "Rears up on the hind legs and strikes down with the horns"
+
+[planned]
+gallop = "Fleeing uphill at full speed"
+
 [variants]
-male = "Long horns, a short beard"
-female = "Short thin horns, lighter coat"
+female = "Short thin horns, no beard, lighter coat"
+winter = "Darker brown, thicker coat; snowy peaks"
