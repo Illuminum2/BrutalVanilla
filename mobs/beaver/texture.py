@@ -61,14 +61,23 @@ def scales(p):
     return 1.2 + ((row + col) % 2) * 0.9 - (p.ny < -0.5) * 0.6
 
 
-def paint(model, blink=False):
-    """Paint the main texture; with blink=True the same with the eyes shut."""
+def dark_coat(p):
+    """The dark variant: the same shading, squeezed into the darkest shades of panda_brown."""
+    return 0.5 + (coat(p) - 1.2) / 3.4 * 1.4
+
+
+def paint(model, blink=False, variant=None):
+    """Paint the texture; with blink=True the same with the eyes shut."""
+    dark = variant == "dark"
     sheet = Sheet(model.read())
-    sheet.shade(FUR, break_up(coat))
+    if dark:
+        sheet.shade(DARK, break_up(dark_coat, shift=1.6, speckle=0.12))
+    else:
+        sheet.shade(FUR, break_up(coat))
     sheet.shade(MUZZLE, break_up(snout, shift=0.8), cubes="snout")
     sheet.shade(DARK, feet, cubes=[f"{end}_leg_{side}" for end in ("front", "hind") for side in ("right", "left")])
     sheet.shade(DARK, break_up(scales, shift=0.8), cubes="tail")
-    ramps = {"a": FUR, "b": DARK, "c": MUZZLE}
+    ramps = {"a": DARK if dark else FUR, "b": DARK, "c": MUZZLE}
     sheet.feature("snout", "north", NOSE, ramps)
     sheet.feature("skull", "north", EYE_SHUT if blink else EYE, ramps, at=(0, 1), mirror=True)
     sheet.feature("ear_right", "north", EAR, ramps, mirror=True)

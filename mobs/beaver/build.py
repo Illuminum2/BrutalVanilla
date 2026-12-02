@@ -85,8 +85,9 @@ def build(variant=None):
     swim(mob)
     tail_slap(mob)
 
-    mob.add_texture("beaver", texture.paint(mob))
-    mob.add_texture("beaver_blink", texture.paint(mob, blink=True))
+    name = f"beaver_{variant}" if variant else "beaver"
+    mob.add_texture(name, texture.paint(mob, variant=variant))
+    mob.add_texture(f"{name}_blink", texture.paint(mob, blink=True, variant=variant))
     return mob
 
 
