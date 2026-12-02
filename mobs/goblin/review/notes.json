@@ -23,10 +23,16 @@
       "kind": "stage_ok",
       "open_notes": [],
       "stage": "animated"
+    },
+    {
+      "at": "2026-12-02T08:28:42Z",
+      "kind": "ship",
+      "open_notes": [],
+      "stage": "animated"
     }
   ],
   "mob": "goblin",
-  "next": 17,
+  "next": 19,
   "notes": [
     {
       "camera": null,
@@ -409,6 +415,56 @@
       "stage": "animated",
       "status": "accepted",
       "text": "add the bottom 2 pixels you removed again"
+    },
+    {
+      "camera": {
+        "animation": "walk",
+        "flat": false,
+        "grid": false,
+        "height": 817,
+        "part": null,
+        "pitch": -25.0,
+        "time": 0.7,
+        "width": 1560,
+        "yaw": 12.0,
+        "zoom": 0.67
+      },
+      "created": "2026-12-02T08:25:45Z",
+      "model": "goblin.bbmodel",
+      "number": 17,
+      "point": null,
+      "reply": {
+        "at": "2026-12-02T08:26:51Z",
+        "text": "added style/palettes/goblin_skin_black.hex (6 shades), listed in the README and the card; goblin_black.bbmodel built with it"
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "ok"
+    },
+    {
+      "camera": {
+        "animation": "run",
+        "flat": false,
+        "grid": false,
+        "height": 804,
+        "part": null,
+        "pitch": 17.0,
+        "time": 0.45,
+        "width": 1560,
+        "yaw": 190.0,
+        "zoom": 0.67
+      },
+      "created": "2026-12-02T08:27:28Z",
+      "model": "goblin_black.bbmodel",
+      "number": 18,
+      "point": null,
+      "reply": {
+        "at": "2026-12-02T08:28:23Z",
+        "text": "black variant skin 0.8 of a ramp step darker (rule - 0.8 on goblin_skin_black): mean texel lightness 53.8 -> 44.4 of 255; main model unchanged"
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "make the black goblin a tad bit darker"
     }
   ]
 }

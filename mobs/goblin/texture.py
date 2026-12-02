@@ -13,6 +13,7 @@ import numpy as np
 from brutalvanilla.texture import Sheet, break_up, ramp
 
 SKIN = ramp("goblin_skin")
+SKIN_BLACK = ramp("goblin_skin_black")   # the black variant: same rules, 6 shades
 EYE = ramp("goblin_eye")
 BROWN = ramp("bear_fur")
 
@@ -70,13 +71,16 @@ def wood(p):
     return 3.0 + end * 0.5 + (p.ny > 0.5) - (p.ny < -0.5) - (np.abs(p.nz) > 0.5) * 0.5
 
 
-def paint(model, blink=False):
-    """Paint the main texture; with blink=True the same with the eyes shut."""
+def paint(model, blink=False, variant=None):
+    """Paint the main texture (variant "black": the black skin); with blink=True the same with the eyes shut."""
     sheet = Sheet(model.read())
-    sheet.shade(SKIN, break_up(skin, shift=1.0, speckle=0.05))
+    skin_ramp = SKIN_BLACK if variant == "black" else SKIN
+    fit = (len(skin_ramp) - 1) / (len(SKIN) - 1)     # the rules are written for the 7-shade ramp
+    darker = 0.8 if variant == "black" else 0       # the black goblin a step darker still (note 18)
+    sheet.shade(skin_ramp, break_up(lambda p: skin(p) * fit - darker, shift=1.0, speckle=0.05))
     sheet.shade(BROWN, break_up(cloth, shift=1.0, speckle=0.04), cubes=list(CLOTHED))
     sheet.shade(BROWN, break_up(wood, shift=1.0, speckle=0.06), cubes=list(WOODEN))
-    ramps = {"s": SKIN, "e": EYE}
+    ramps = {"s": skin_ramp, "e": EYE}
     sheet.feature("skull", "north", FACE_BLINK if blink else FACE, ramps, at=(0, 0), mirror=True)
     sheet.feature("skull", "north", MOUTH, ramps, at=(0, 5), mirror=True)
     sheet.feature("ear_right", "north", EAR, ramps, mirror=True)
