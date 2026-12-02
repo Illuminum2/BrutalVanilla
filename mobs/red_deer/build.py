@@ -75,8 +75,13 @@ def build(variant=None):
 
     neck = body.add(Part("neck", pivot=(0, 18, -9), rotation=(NECK_LEAN, 0, 0)))
     neck.add(Box("neck", (4, 12, 5))).at((-2, 16, -13))
+    # Variants: the hind has no mane (a slimmer neck; the empty group keeps the animations' keys),
+    # the highland deer and the old stag a mane 2 texels longer.
     mane = neck.add(Part("mane", pivot=(0, 16, -10), rotation=(MANE_TILT, 0, 0)))
-    mane.add(Box("mane", (6, 5, 4))).at((-3, 14, -13))
+    if variant in ("highland", "old_stag"):
+        mane.add(Box("mane", (6, 7, 4))).at((-3, 12, -13))
+    elif variant != "hind":
+        mane.add(Box("mane", (6, 5, 4))).at((-3, 14, -13))
 
     head = neck.add(Part("head", pivot=(0, 28, -10), rotation=(HEAD_TILT, 0, 0)))
     head.add(Box("skull", (6, 5, 6))).at((-3, 27, -14))
@@ -93,7 +98,8 @@ def build(variant=None):
     ear.add(Box("ear_right", (3, 5, 0))).at((2, 31, -9))
     ear.pivot = (2, 32, -9)
     head.add(mirror(ear))
-    head.add(mirror(head.add(antler())))
+    if variant != "hind":     # the hind has no antlers
+        head.add(mirror(head.add(antler(old=variant == "old_stag"))))
 
     for name, front, height in (("front_leg", -9, 13), ("hind_leg", 8, 14)):
         leg = Part(f"{name}_right")
@@ -124,11 +130,13 @@ def build(variant=None):
     return mob
 
 
-def antler():
+def antler(old=False):
     """The right antler, 1 texel thick: the beam rising in three steps that lean back, the brow,
-    bez and trez tines pointing forward, and a crown of three tines on top; tipped back and out."""
-    part = Part("antler_right", pivot=(2, 32, -11), rotation=(15, 0, -30))
-    for name, size, corner in (
+    bez and trez tines pointing forward, and a crown of three tines on top; tipped back and out.
+    The old stag's spread wider, with a fourth crown tine and a second tine on the brow."""
+    part = Part("antler_right", pivot=(2, 32, -11), rotation=(15, 0, -38 if old else -30))
+    extra = (("crown_4", (1, 3, 1), (2, 43, -12)), ("brow_2", (1, 2, 1), (2, 34, -13))) if old else ()
+    for name, size, corner in extra + (
         ("beam_1", (1, 5, 1), (2, 32, -11)),
         ("beam_2", (1, 4, 1), (2, 37, -10)),
         ("beam_3", (1, 4, 1), (2, 41, -9)),

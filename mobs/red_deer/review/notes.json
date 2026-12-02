@@ -37,6 +37,13 @@
       "kind": "stage_ok",
       "open_notes": [],
       "stage": "animated"
+    },
+    {
+      "at": "2026-12-02T17:04:49Z",
+      "committed": "2026-12-02T17:06:47Z",
+      "kind": "ship",
+      "open_notes": [],
+      "stage": "animated"
     }
   ],
   "mob": "red_deer",

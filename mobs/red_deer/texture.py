@@ -5,6 +5,9 @@ nose, bear_muzzle (5) for the rump patch, inner ears and chin, boar_tusk (4) for
 Red-brown body, darker towards the belly and on the lower legs, a greyer face, a dark neck mane and
 a pale buff rump patch edged in dark, as on the real animal. Tops lighter, bottoms and backs darker,
 one shade darker where boxes meet.
+
+Variants: the hind's coat a little paler; the highland deer's greyer (bear_fur) and shaggier, with
+more variation; the old stag's coat and mane darker.
 """
 
 import numpy as np
@@ -16,6 +19,15 @@ COAT = ramp("red_deer_coat")[:6]
 DARK = ramp("boar_bristle")[:4]
 PALE = ramp("bear_muzzle")[2:4]
 BONE = ramp("boar_tusk")[1:]
+GREY = ramp("bear_fur")[:6]     # the highland deer's greyer coat
+
+# Per variant: coat ramp, coat shift (steps), mane shift, break_up shift and speckle.
+LOOK = {
+    None: (COAT, 0.0, 0.0, 0.9, 0.04),
+    "hind": (COAT, 0.3, 0.0, 0.9, 0.04),
+    "highland": (GREY, 0.2, 0.0, 1.3, 0.07),
+    "old_stag": (COAT, -0.4, -0.6, 0.9, 0.04),
+}
 
 HOOF_TOP = 1.6
 
@@ -49,9 +61,9 @@ def light(p):
             - (p.nz > 0.5) * 0.5 - (p.joint < 1) * 0.7)
 
 
-def coat(p):
+def coat(p, lift=0.0):
     """Fur: darker towards the belly and down the legs, a greyer, darker face and neck."""
-    base = 3.0 + light(p) + np.clip((p.y - 16) / 8, -0.8, 0.8)
+    base = 3.0 + lift + light(p) + np.clip((p.y - 16) / 8, -0.8, 0.8)
     leg = starts(p, "front_leg", "hind_leg")
     base -= leg * np.clip((10 - p.y) / 8, 0, 1) * 1.2              # dark stockings
     base -= starts(p, "skull", "muzzle", "jaw", "throat") * 0.6
@@ -59,9 +71,9 @@ def coat(p):
     return np.clip(base, 0.6, 5.0)
 
 
-def mane(p):
+def mane(p, lift=0.0):
     """The stag's neck mane: dark grey-brown, lighter on top."""
-    return np.clip(2.4 + light(p) * 0.8, 0.8, 3.0)
+    return np.clip(2.4 + lift + light(p) * 0.8, 0.4, 3.0)
 
 
 def rump_patch(p):
@@ -110,9 +122,12 @@ def paint(model, blink=False, variant=None):
     sheet = Sheet(model.read())
     cubes = sorted(set(sheet.texels.cube.tolist()))
     pick = lambda *n: [c for c in cubes if c.startswith(n)]
-    sheet.shade(COAT, break_up(coat, shift=0.9, scale=3, speckle=0.04))
-    sheet.shade(DARK, break_up(mane, shift=1.0, scale=2, speckle=0.05), cubes="mane")
-    sheet.shade(COAT, break_up(patch_border, shift=0.4, speckle=0.0),
+    fur, lift, mane_lift, shift, speckle = LOOK[variant]
+    sheet.shade(fur, break_up(lambda p: coat(p, lift), shift=shift, scale=3, speckle=speckle))
+    if pick("mane"):
+        sheet.shade(DARK, break_up(lambda p: mane(p, mane_lift), shift=shift + 0.1, scale=2, speckle=speckle + 0.01),
+                    cubes="mane")
+    sheet.shade(fur, break_up(patch_border, shift=0.4, speckle=0.0),
                 cubes=["rump", "thigh_right", "thigh_left"])
     sheet.shade(PALE, break_up(rump_patch, shift=0.6, speckle=0.03), cubes=["rump", "thigh_right", "thigh_left"])
     sheet.shade(PALE, break_up(tail, shift=0.5, speckle=0.0), cubes="tail")
@@ -121,7 +136,7 @@ def paint(model, blink=False, variant=None):
     sheet.shade(DARK, ear_rim, cubes=pick("ear"))
     sheet.shade(PALE, inner_ear, cubes=pick("ear"))
     sheet.feature("muzzle", "north", NOSE, {"d": DARK, "p": PALE})
-    sheet.feature("skull", "east", SHUT if blink else EYE, {"d": DARK, "c": COAT}, at=(3, 1), mirror=True)
+    sheet.feature("skull", "east", SHUT if blink else EYE, {"d": DARK, "c": fur}, at=(3, 1), mirror=True)
     sheet.match_flush()
     if sheet.warnings:
         raise ValueError("\n".join(sheet.warnings))
