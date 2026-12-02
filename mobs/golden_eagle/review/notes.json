@@ -23,10 +23,16 @@
       "kind": "stage_ok",
       "open_notes": [],
       "stage": "animated"
+    },
+    {
+      "at": "2026-12-02T16:08:10Z",
+      "kind": "ship",
+      "open_notes": [],
+      "stage": "animated"
     }
   ],
   "mob": "golden_eagle",
-  "next": 20,
+  "next": 21,
   "notes": [
     {
       "camera": null,
@@ -1250,6 +1256,94 @@
         "sheet": false,
         "tab": "animated"
       }
+    },
+    {
+      "camera": null,
+      "created": "2026-12-02T15:46:22Z",
+      "model": null,
+      "number": 20,
+      "point": null,
+      "questions": {
+        "asked": "2026-12-02T15:41:48Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Only in flight"
+              ],
+              "text": ""
+            },
+            "header": "Young: wing patches",
+            "kind": "single",
+            "options": [
+              {
+                "description": "on the wing's upper side at the base of the flight feathers: hidden when perched, seen from above when soaring",
+                "label": "Only in flight",
+                "recommended": true
+              },
+              {
+                "description": "on the underside, so they show on the folded wing too",
+                "label": "Also when perched",
+                "recommended": false
+              }
+            ],
+            "question": "Where should the young eagle's white wing patches show? The perched eagle's folded wing shows the wing's underside on the outside."
+          },
+          {
+            "answer": {
+              "picked": [
+                "White base, dark end"
+              ],
+              "text": ""
+            },
+            "header": "Young: tail",
+            "kind": "single",
+            "options": [
+              {
+                "description": "as the real juvenile: the front half of the tail white, the feather plane dark",
+                "label": "White base, dark end",
+                "recommended": true
+              },
+              {
+                "description": "a narrow white band at the tail's base",
+                "label": "Only a little white",
+                "recommended": false
+              }
+            ],
+            "question": "The young eagle's tail: white base with a broad dark band at the end?"
+          },
+          {
+            "answer": {
+              "picked": [
+                "Yes, add it"
+              ],
+              "text": ""
+            },
+            "header": "White ramp",
+            "kind": "single",
+            "options": [
+              {
+                "description": "",
+                "label": "Yes, add it",
+                "recommended": true
+              },
+              {
+                "description": "the palest existing shade is a tan cream (d1b789), not white",
+                "label": "No, use bear_muzzle",
+                "recommended": false
+              }
+            ],
+            "question": "There is no white ramp yet. May I add a new ramp 'eagle_white' (4 shades from cool grey 7d808a to warm cream e9e3d3) in style/palettes/ for the white patches?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T15:48:13Z",
+        "text": "Young variant built (golden_eagle_young.bbmodel): new ramp eagle_white (4 shades, added to style/palettes with its row in the table); white patches at the base of the flight feathers near the wrist, on the wings' upper side only (hidden when perched); tail box white with a darker last row, the feather plane dark as the end band. Geometry and animations as the main model; the main model builds unchanged."
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": ""
     }
   ]
 }
