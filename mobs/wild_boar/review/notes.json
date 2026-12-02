@@ -5,9 +5,71 @@
       "kind": "stage_ok",
       "open_notes": [],
       "stage": "concept"
+    },
+    {
+      "at": "2026-12-02T08:36:43Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "stage": "model"
     }
   ],
   "mob": "wild_boar",
-  "next": 1,
-  "notes": []
+  "next": 2,
+  "notes": [
+    {
+      "camera": {
+        "animation": null,
+        "flat": true,
+        "grid": false,
+        "height": 860,
+        "part": null,
+        "pitch": 15.0,
+        "time": 0.0,
+        "width": 1560,
+        "yaw": 15.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T08:36:29Z",
+      "model": "wild_boar.bbmodel",
+      "number": 1,
+      "point": {
+        "cube": "tusk_left",
+        "face": "north",
+        "part": "body/head",
+        "pixel": [
+          765,
+          530
+        ],
+        "position": [
+          -2.44,
+          6.97,
+          -14.0
+        ],
+        "side": "front",
+        "texel": [
+          43,
+          47
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T08:36:35Z",
+        "evidence": {
+          "region": [
+            733,
+            498,
+            797,
+            562
+          ],
+          "region_changed": 713,
+          "region_pixels": 4096,
+          "view_changed": 1669,
+          "view_pixels": 1341600
+        },
+        "text": "tusks y 6..8 -> 7..9: they now stand 1 texel above the snout's top (8)"
+      },
+      "stage": "model",
+      "status": "accepted",
+      "text": "make the teeth one pixel higher"
+    }
+  ]
 }
