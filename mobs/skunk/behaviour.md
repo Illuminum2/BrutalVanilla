@@ -33,13 +33,13 @@ What the idea leaves open, or the real animal does differently:
 |---|---|---|
 | `walk` | moving | four legs; `body` rolls and the rump bobs; `chest` and `head` follow, the head nods a little; `tail`, `tail_mid`, `tail_tip` sway late |
 | `idle` | standing | `head` sniffs low and looks round; `front_leg_right` and `front_leg_left` scratch the ground; `body` breathes; `tail` sways; ears twitch |
-| `warn` | a player comes close | front legs stamp in turn; `body` hops forward a little; `head` up at the threat; `tail`, `tail_mid`, `tail_tip` rise and fan out (scale) |
-| `spray` | the warning is ignored | `waist` and `chest` bend into a U; `tail`, `tail_mid`, `tail_tip` straight up; `head` looks back at the threat |
+| `warn` | a player comes close | front legs stamp in turn; `body` hops once, in place; `head` up at the threat; `tail`, `tail_mid`, `tail_tip` rise and fan out (scale) |
+| `spray` | the warning is ignored | `waist` and `chest` bend towards a U (30 and 35 degrees, the front legs turning with the chest); `tail`, `tail_mid`, `tail_tip` straight up; `head` looks back at the threat |
 
 The U bend needs the body in three parts, like a neck between head and
 body in other mobs: `body` (rump, carrying the hind legs and tail), a
 short `waist` hinged on it, and `chest` hinged on the waist (shoulders,
-carrying the head and front legs). Each joint bends about half the U.
+carrying the head and front legs). A full U would push the chest into the rump on this short body, so the body bends 65 degrees and the head looks back another 35.
 
 ## Gait
 

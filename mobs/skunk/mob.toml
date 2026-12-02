@@ -6,7 +6,7 @@ real_animal = "Striped skunk (Mephitis mephitis)"
 habitat = "Woodland edges, fields and farmland, in dens"
 size = { length = 0.7, height = 0.35, width = 0.3 }   # blocks, standing
 neighbours = ["fox", "rabbit"]
-stage = "texture"
+stage = "animated"
 source = "script"
 palettes = ["skunk_black", "heron_plumage"]
 authors = ["Illuminum2"]
@@ -20,3 +20,7 @@ spray = "Bends into a U, tail straight up, head looking back at the threat"
 
 [planned]
 run = "Clumsy gallop when it hurries, tail streaming behind"
+
+[walk]
+stride = 0.281
+length = 1.0

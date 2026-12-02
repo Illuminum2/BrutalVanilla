@@ -77,7 +77,13 @@ def white(p):
     # notes 5, 8: the first two sections' streaks mirror across the middle; the tip is free
     streak = np.where(np.isin(p.cube, ["tail", "tail_mid"]), p.noise(1.6, seed=5, mirror=True), p.noise(1.6, seed=5))
     side_less = (np.abs(p.nx) > 0.5) * 0.14                  # notes 7, 8: fewer streaks on the sides
-    streaks = tail & ~(p.ny < -0.5) & (streak + top * 0.15 + tip - side_less > 0.62)
+    # note 9: none inside the overlap with the section before (hidden at rest, it shows and hides as
+    # the tail sways) or on the face turned towards it: those stay dark
+    # The sections' first texel along the tail is the overlap: tail_mid starts at z 5.7, tail_tip
+    # at 8.9 at rest (measure).
+    first = (p.cube == "tail_mid") & (p.z < 7) | (p.cube == "tail_tip") & (p.z < 10)
+    tucked = p.hidden | (p.face == "north") | first
+    streaks = tail & ~tucked & ~(p.ny < -0.5) & (streak + top * 0.15 + tip - side_less > 0.62)
     return blaze | cap | nose_ridge | nape | stripes | streaks
 
 

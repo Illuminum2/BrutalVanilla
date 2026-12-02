@@ -17,10 +17,17 @@
       "kind": "stage_ok",
       "open_notes": [],
       "stage": "texture"
+    },
+    {
+      "at": "2026-12-02T16:28:20Z",
+      "committed": "2026-12-02T16:28:55Z",
+      "kind": "ship",
+      "open_notes": [],
+      "stage": "animated"
     }
   ],
   "mob": "skunk",
-  "next": 9,
+  "next": 17,
   "notes": [
     {
       "camera": null,
@@ -313,7 +320,7 @@
         "text": "Stripe edges on waist and rump and the tail base's streaks now sampled at |x|, the white's shading mirrored too: left and right match texel for texel on waist up (stripes 2 wide each side, black gap 2), rump up (1 to 2 each side, gap 2 to 4), chest up and tail up. tail_mid and tail_tip stay free. Still 10 colours, largest square 3x3."
       },
       "stage": "texture",
-      "status": "resolved",
+      "status": "accepted",
       "text": "The stripes would look better if more symmetrical on at least the body and the first part of the tail.",
       "version": {
         "built": "2026-12-02T15:57:29Z",
@@ -377,7 +384,7 @@
         "text": "Pale claws removed: the front feet's bottom row heron_plumage 4 -> skunk_black 1, so the paws are black, darker to the ground (front face rows a3 a2 / a1 a1 / a1 a1)."
       },
       "stage": "texture",
-      "status": "resolved",
+      "status": "accepted",
       "text": "I don't see these white bits on their feet anywhere",
       "version": {
         "built": "2026-12-02T16:01:21Z",
@@ -441,7 +448,7 @@
         "text": "Fewer white streaks on the tail's sides (streak threshold +0.1 on side faces): tail_mid east 10 -> 4 white of 16 texels, west 11 -> 7; tail_tip east 4, west 1 of 12. Tops unchanged."
       },
       "stage": "texture",
-      "status": "resolved",
+      "status": "accepted",
       "text": "Less white on the side of this tail part",
       "version": {
         "built": "2026-12-02T16:01:36Z",
@@ -505,7 +512,7 @@
         "text": "tail_mid's streaks now mirror across the middle as the base's do, and the side threshold +0.14: tail_mid west 7 -> 2 white of 16 texels, the same 2 as the east side (row 2, the middle two). Top 8 of 12 white."
       },
       "stage": "texture",
-      "status": "resolved",
+      "status": "accepted",
       "text": "Less white on this side as well",
       "version": {
         "built": "2026-12-02T16:02:07Z",
@@ -515,6 +522,443 @@
         "playing": false,
         "sheet": false,
         "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": "walk",
+        "flat": false,
+        "grid": false,
+        "height": 1004,
+        "part": null,
+        "pitch": 27.0,
+        "time": 0.0667,
+        "width": 1602,
+        "yaw": 270.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T16:11:36Z",
+      "model": "skunk.bbmodel",
+      "number": 9,
+      "playback": {
+        "fps": 60,
+        "frame": 4,
+        "frames": 60,
+        "length": 1.0,
+        "playing": false
+      },
+      "point": {
+        "cube": "tail_tip",
+        "face": "east",
+        "part": "body/tail/tail_mid/tail_tip",
+        "pixel": [
+          524,
+          549
+        ],
+        "position": [
+          1.98,
+          3.44,
+          9.73
+        ],
+        "side": "mob's right",
+        "texel": [
+          38,
+          6
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T16:13:45Z",
+        "evidence": {
+          "region": [
+            492,
+            517,
+            556,
+            581
+          ],
+          "region_changed": 1124,
+          "region_pixels": 4096,
+          "view_changed": 3467,
+          "view_pixels": 1608408
+        },
+        "text": "No white on the tail sections' overlap any more: the first texel along tail_mid (z < 7) and tail_tip (z < 10), their faces turned to the section before, and texels hidden at rest stay black. tail_tip east front column b5/a3/a3/b6 -> a2/a3/a3/a3; tail_tip up front row now a3 a4 a3 a4; tail_mid up front row a2 x4."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "This pixel is always clipping (which is unavoidable), so it alternates between white and black. A similar thing happens with the side of that piece that faces the other tail pice, that should have no white parts either. Just make these pixels dark and not white",
+      "version": {
+        "built": "2026-12-02T16:09:33Z",
+        "hash": "4d94d7a3b027"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 4,
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": "warn",
+        "flat": false,
+        "grid": false,
+        "height": 1004,
+        "part": null,
+        "pitch": 34.0,
+        "time": 3.0,
+        "width": 1602,
+        "yaw": 337.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T16:16:02Z",
+      "model": "skunk.bbmodel",
+      "number": 10,
+      "playback": {
+        "fps": 60,
+        "frame": 180,
+        "frames": 181,
+        "length": 3.0,
+        "playing": false
+      },
+      "point": null,
+      "reply": {
+        "at": "2026-12-02T16:16:48Z",
+        "text": "The hop now only moves forward in the air: body z 0 -> -0.71 at the top (y 0.98, 1.73 s) -> lands at z -1.2, y 0 at 1.88 s; it stays there until 2.4 s and moves back to 0 only during the return to rest (2.4 to 2.85 s). Feet no lower than -0.07 texel."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "Warn looks good, besides the little jump forward, as it diagonally moves back in the air instead of just making a straight jump or landing a bit forwards and moving back again",
+      "version": {
+        "built": "2026-12-02T16:13:29Z",
+        "hash": "82b0d2a98123"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 180,
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": "warn",
+        "flat": false,
+        "grid": false,
+        "height": 1004,
+        "part": null,
+        "pitch": 11.0,
+        "time": 3.0,
+        "width": 1602,
+        "yaw": 291.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T16:17:18Z",
+      "model": "skunk.bbmodel",
+      "number": 11,
+      "playback": {
+        "fps": 60,
+        "frame": 180,
+        "frames": 181,
+        "length": 3.0,
+        "playing": false
+      },
+      "point": null,
+      "reply": {
+        "at": "2026-12-02T16:17:47Z",
+        "text": "Hop now in place: body only rises, y 0 -> 0.99 at 1.73 s (ease out) -> 0 at 1.88 s (ease in), z stays 0 throughout; no forward or back movement anywhere in warn."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "The jump is not smooth. Why not just have it jump in place?",
+      "version": {
+        "built": "2026-12-02T16:16:34Z",
+        "hash": "34f15356de34"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 180,
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "attachments": [
+        "5d1f3d7d5fcdba9a.png"
+      ],
+      "camera": {
+        "animation": "spray",
+        "flat": false,
+        "grid": false,
+        "height": 1004,
+        "part": null,
+        "pitch": 57.0,
+        "time": 1.3333,
+        "width": 1602,
+        "yaw": 14.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T16:19:26Z",
+      "model": "skunk.bbmodel",
+      "number": 12,
+      "playback": {
+        "fps": 60,
+        "frame": 80,
+        "frames": 205,
+        "length": 3.4,
+        "playing": false
+      },
+      "point": null,
+      "reply": {
+        "at": "2026-12-02T16:20:04Z",
+        "text": "U bend smaller and without the sideways shift: waist yaw 40 -> 25 degrees and its x offset -2 -> 0 (it now turns about its joint with the rump, no longer slides to the edge), chest 45 -> 30 and x offset -1 -> 0, head 30 -> 35 so it still looks back over the shoulder (body 55 + head 35 = 90 degrees in all, was 115). Chest into rump 0.64 texel, front feet no lower than -0.06."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "When it turns, the front three pieces of the body turn too far. Specifically the largest piece, the second one from behind, looks like it's attached on the edge of the skunks back",
+      "version": {
+        "built": "2026-12-02T16:17:34Z",
+        "hash": "f2265fbaa7de"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 80,
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": "spray",
+        "flat": false,
+        "grid": false,
+        "height": 1004,
+        "part": null,
+        "pitch": 90.0,
+        "time": 3.4,
+        "width": 1602,
+        "yaw": 114.0,
+        "zoom": 0.52
+      },
+      "created": "2026-12-02T16:20:34Z",
+      "model": "skunk.bbmodel",
+      "number": 13,
+      "playback": {
+        "fps": 60,
+        "frame": 204,
+        "frames": 205,
+        "length": 3.4,
+        "playing": false
+      },
+      "point": null,
+      "reply": {
+        "at": "2026-12-02T16:21:01Z",
+        "text": "A bit more: waist yaw 25 -> 30, chest 30 -> 35 degrees (head 35 unchanged): 100 degrees in all, was 90. Chest into rump 0.64 -> 0.99 texel; front feet no lower than -0.06."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "The skunk should turn juuust a bit more",
+      "version": {
+        "built": "2026-12-02T16:19:46Z",
+        "hash": "f8f1eb8d0607"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 204,
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": "spray",
+        "flat": false,
+        "grid": false,
+        "height": 1004,
+        "part": null,
+        "pitch": 48.0,
+        "time": 1.3167,
+        "width": 1602,
+        "yaw": 10.0,
+        "zoom": 0.52
+      },
+      "created": "2026-12-02T16:22:38Z",
+      "model": "skunk.bbmodel",
+      "number": 14,
+      "playback": {
+        "fps": 60,
+        "frame": 79,
+        "frames": 205,
+        "length": 3.4,
+        "playing": false
+      },
+      "point": {
+        "cube": "skull",
+        "face": "up",
+        "part": "body/waist/chest/head",
+        "pixel": [
+          842,
+          589
+        ],
+        "position": [
+          -3.3,
+          4.93,
+          -3.94
+        ],
+        "side": "top",
+        "texel": [
+          37,
+          8
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T16:24:11Z",
+        "evidence": {
+          "region": [
+            810,
+            557,
+            874,
+            621
+          ],
+          "region_changed": 810,
+          "region_pixels": 4096,
+          "view_changed": 969,
+          "view_pixels": 1608408
+        },
+        "text": "Skull 4x3x3 -> 4x3x2 (z -6..-3 -> -6..-4): the slice behind the ears is gone, the skull now meets the chest face to face (overlap 1 -> 0, contact 12), ears on its back edge. The texture repainted itself (12 other cubes unchanged). Head-chest joint: no gap in any animation. Also the idle scratch now pulls back more (+12..-24 degrees, was +-22) so the paw stays clear of the lowered head."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "The skunks head is weirdly one block inside it's back. Just remove the last slice of voxels there that are behind the ears.",
+      "version": {
+        "built": "2026-12-02T16:20:48Z",
+        "hash": "ac2d439be53d"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 79,
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": "spray",
+        "flat": false,
+        "grid": false,
+        "height": 1004,
+        "part": null,
+        "pitch": 41.0,
+        "time": 1.2333,
+        "width": 1602,
+        "yaw": 348.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T16:25:38Z",
+      "model": "skunk.bbmodel",
+      "number": 15,
+      "playback": {
+        "fps": 60,
+        "frame": 74,
+        "frames": 205,
+        "length": 3.4,
+        "playing": false
+      },
+      "point": {
+        "cube": "skull",
+        "face": "south",
+        "part": "body/waist/chest/head",
+        "pixel": [
+          966,
+          609
+        ],
+        "position": [
+          -3.81,
+          2.79,
+          -1.93
+        ],
+        "side": "back",
+        "texel": [
+          17,
+          19
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T16:26:33Z",
+        "evidence": {
+          "region": [
+            934,
+            577,
+            998,
+            641
+          ],
+          "region_changed": 1379,
+          "region_pixels": 4096,
+          "view_changed": 1647,
+          "view_pixels": 1608408
+        },
+        "text": "Added a neck 2x2x4 in the head part (x -1..1, y 3..5, z -5..-1): at rest it is entirely inside the skull and chest (and a texel into the waist); when the head turns its side shows between them (up to 4.3 square texels in spray at 1.39 s), black with a white top that runs the cap on to the nape. No gaps, no CHECK in any animation; the other 14 cubes' texture unchanged."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "Good, now add a tiny separate 2x2x4 or sth neck piece that is usually entirely within the model so it doesn't look as disconnected.",
+      "version": {
+        "built": "2026-12-02T16:23:52Z",
+        "hash": "1391eeca8310"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 74,
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": "spray",
+        "flat": false,
+        "grid": false,
+        "height": 1004,
+        "part": null,
+        "pitch": 23.0,
+        "time": 2.4667,
+        "width": 1602,
+        "yaw": 137.0,
+        "zoom": 1.98
+      },
+      "created": "2026-12-02T16:27:27Z",
+      "model": "skunk.bbmodel",
+      "number": 16,
+      "playback": {
+        "fps": 60,
+        "frame": 148,
+        "frames": 205,
+        "length": 3.4,
+        "playing": false
+      },
+      "point": null,
+      "reply": {
+        "at": "2026-12-02T16:28:05Z",
+        "text": "Neck removed again (14 cubes, texture of the others unchanged). In the U bend the front legs no longer counter-turn: their yaw -20 -> 0, so they turn with the chest (35 degrees on top of the waist's 30). Front feet stay on the ground (lowest -0.06 texel during the steps)."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "Remove the neck piece, instead turn the forward feet equally as much as their body part in the spray",
+      "version": {
+        "built": "2026-12-02T16:25:59Z",
+        "hash": "45b302c836ff"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 148,
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
       }
     }
   ]
