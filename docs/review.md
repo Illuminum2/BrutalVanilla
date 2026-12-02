@@ -25,13 +25,13 @@ can always go back and look:
 - **Model** shows the geometry in flat grey at rest, each box with a thin
   darker outline so boxes of the same grey still read.
 - **Texture** shows the textured model; **Texture sheet** opens the
-  texture beside it, enlarged with whole pixels, with the faces'
+  texture beside it (on the Animation and Variants tabs too), enlarged with whole pixels, with the faces'
   rectangles (**UV layout**) over it. The sheet shows the selection
   (selected boxes' faces tinted, selected cells' texels filled) and the
   painted texels of the sketch, and the **Note**, **Select**, **Paint**
   and **Erase** tools work on it as on the model: a click on a texel
   writes a note there (on the faces that texel lies on; **Shift+click**
-  adds more texels, the box counts them), selects the cell of the box
+  adds more points), selects the cell of the box
   under it, paints it or takes the paint back.
 - **Animation** shows the textured model with the row that picks an
   animation to play or scrub.
@@ -61,8 +61,8 @@ the caption, **UV layout**, **Enlarge**, **Reset view**.
   While dragging, the place it would take is shown.
 - **The bars** between tiles, between the model and a model beside it,
   and before the notes drag their sizes, down to a minimum.
-- A closed window keeps its place: the texture sheet (closed off the
-  Texture tab) comes back where it was; a tile with no open window folds
+- A closed window keeps its place: the texture sheet (closed on the
+  Model tab) comes back where it was; a tile with no open window folds
   away and the others take its space.
 - The layout, the notes' width and the work area's height are kept in
   this browser; the button at the right of every row of tabs (**Reset
@@ -121,15 +121,15 @@ scripts.
 | **Note** | all | As always: a click writes a note. The default |
 | **Select** | all | Selects voxels, boxes and parts (above); the other tools then act inside the selection only |
 | **Add voxel** | Model and later | A click on a face adds one solid texel of geometry out of that face, in the part's own direction; a click on a sketched voxel stacks the next on it. Means: exactly this |
-| **Outline block** | Model and later | The same, drawn as an outline. Means: something about here, roughly this shape |
+| **Sketch block** | Model and later | The same, drawn as an outline. Means: something about here, roughly this shape |
 | **Paint texel** | Texture and later | Colours the clicked texel, of the model or of a face of a solid sketched voxel: with a colour of the mob's ramps (with **Vary shade**, on by default, each texel takes that step or a neighbour's, so an area is not flat) or with a **Custom colour**, which is marked "not in the palette" |
-| **Erase** | all | Removes the painted texel, sketched voxel or outline under the click; on a painted voxel the paint goes first |
+| **Erase** | all | Removes the painted texel, sketched voxel or sketch block under the click; on a painted voxel the paint goes first |
 
 Each tool says its name and what it does as soon as the pointer rests on
 it.
 
 Beside the toolbar a box each shows the **Selection**, the **Model
-changes** (voxels and outlines) and the **Texture changes** (painted
+changes** (voxels and sketch blocks) and the **Texture changes** (painted
 texels, with the colours while painting). Each box has its own undo and
 clear; Ctrl+Z (⌘Z) undoes the latest model or texture change. When the
 viewer is narrow, the buttons over it wrap onto more rows and the
@@ -138,8 +138,8 @@ beside the main one follows its camera and settings and shows the
 selection only where its parts have the same names (and the selected
 cells exist); a sketch is drawn on its own model only.
 
-While a sketch exists, the note box says what it holds ("2 voxels, 1
-outline, 4 texels") and **Save note** sends it with the note, a general
+While a sketch exists, the note box says what it holds ("2 voxels, 3
+sketch blocks, 4 texels") and **Save note** sends it with the note, a general
 note too; the sketch is then cleared. Opening the note shows its sketch
 on the model again.
 
@@ -157,7 +157,7 @@ server's image at full size instead.
 
 Notes are how you ask for changes:
 
-- Click a point of the model or of an enlarged reference image, or
+- Click a point of the model, of the texture sheet (Note tool) or of a reference image, or
   **Note** on a concept block, type what should change and save.
   **General note** has no point. The box stays open, with your text,
   while you turn, zoom, switch views or tabs and while the model is
@@ -165,10 +165,15 @@ Notes are how you ask for changes:
   closes only with **Save note** or **Cancel**; drag it by its edge or
   its top line to move it out of the way. Click a note to see what it
   was written on again.
-- **Shift+click** adds another point to the open note on the model, in
-  the same view, for a note about several places at once (both ears,
-  every leg); the box counts them (**3 points**), each gets a mark and
-  the saved note a pin per point. To add a point after turning the
+- **Shift+click** adds another point to the open note, for a note about
+  several places at once (both ears, every leg, this spot of the photo
+  and that texel): on the model, on the texture sheet and on any
+  reference image, beside the model or enlarged, in any mix. Bring up
+  another window's tab between the clicks as you like: only clicks into
+  a picture count, tabs, bars and buttons change nothing. The box counts
+  the points (**3 points**), each gets a mark that keeps its size at
+  every zoom, and the saved note a pin per point on the model. The
+  points on the model go in one view: to add one after turning the
   model, turn back to the note's view first. A plain click starts again
   with one point.
 - **Attach image** in the note box adds pictures to the note (a sketch, a
@@ -370,6 +375,9 @@ for the same change at every one. A note written on the texture sheet
 (`at: texel (12, 4) of the texture sheet: body/torso face north texel
 (3, 2)`, or several texels "all meant together") is about those texels
 of the texture and the faces that use them; it has no before picture.
+A note may also be on points of several kinds at once, listed in one
+`at: N points, all meant together` line: points of the model, texels of
+the texture sheet and `reference image refs/<file>, pixel (x, y)`.
 After a change, build the model and
 answer with numbers: `notes <id> --resolve <n> --reply "snout 4 -> 3
 texels long"`.

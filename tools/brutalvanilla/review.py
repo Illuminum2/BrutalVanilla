@@ -1003,23 +1003,29 @@ def resolve(folder: Path, number: int, reply: str, force: bool = False) -> dict:
 
 # --- text for agents ---------------------------------------------------------------------------
 
+def ref_points(note: dict) -> list:
+    """The points of reference images a note is on: its target's, then the further ones (shift-clicks)."""
+    target = note.get("target")
+    return ([target] if target and target["kind"] == "ref" else []) + (note.get("refs") or [])
+
+
 def _point_text(note: dict) -> str:
-    target, point = note.get("target"), note.get("point")
-    if target and target["kind"] == "ref":
-        return f"reference image refs/{target['file']}, pixel ({target['pixel'][0]}, {target['pixel'][1]})"
+    """Where a note is: a heading or card table, or every point it is on (the model's, the texture sheet's and
+    the reference images'), all meant together."""
+    target = note.get("target")
     if target and target["kind"] == "heading":
         return f"{target['file']}, heading \"{target['heading']}\""
     if target and target["kind"] == "card":
         return f"mob.toml, [{target['table']}]"
-    if note.get("sheet"):
-        return sketch.sheet_text(note["sheet"])
-    if not point:
+    places = [_one_point(p) for p in note_points(note)] + [sketch.sheet_place(p) for p in note.get("sheet") or []]
+    places += [f"reference image refs/{r['file']}, pixel ({r['pixel'][0]}, {r['pixel'][1]})" for r in ref_points(note)]
+    if not places:
         return "general note (no point)"
-    points = note_points(note)
-    if len(points) > 1:
-        return f"{len(points)} points, all meant together: " + "; ".join(
-            f"{i}. {_one_point(p)}" for i, p in enumerate(points, 1))
-    return _one_point(point)
+    if len(places) == 1:
+        return places[0]
+    if len(places) == len(note.get("sheet") or []):
+        return sketch.sheet_text(note["sheet"])
+    return f"{len(places)} points, all meant together: " + "; ".join(f"{i}. {p}" for i, p in enumerate(places, 1))
 
 
 def _one_point(point: dict) -> str:
@@ -1067,12 +1073,15 @@ def where_text(note: dict) -> str | None:
     if not view:
         return None
     tab = f"the {TAB_NAMES[view['tab']]} tab"
+    files = list(dict.fromkeys(f"refs/{r['file']}" for r in ref_points(note)))
+    images = f"reference image{'s' if len(files) > 1 else ''} {', '.join(files)}"
     if target and target["kind"] == "ref":
-        return (f"reference image refs/{target['file']}, "
-                + ("enlarged" if view.get("ref") == "enlarged" else "beside the model") + f", on {tab}")
+        return f"{images}, " + ("enlarged" if view.get("ref") == "enlarged" else "beside the model") + f", on {tab}"
     if not note.get("camera"):
         return tab
-    shot, parts = note["camera"], [f"{tab}, on the texture sheet" if note.get("sheet") else f"{tab}, on the model"]
+    on = (["the model"] if note.get("point") or not (note.get("sheet") or files) else []) + (
+        ["the texture sheet"] if note.get("sheet") else []) + ([images] if files else [])
+    shot, parts = note["camera"], [f"{tab}, on " + " and ".join(filter(None, [", ".join(on[:-1]), on[-1]]))]
     if shot.get("flat") and view["tab"] != "model":
         parts.append("in flat grey")
     if shot.get("grid"):
@@ -1654,8 +1663,9 @@ class App:
     def add_note(self, query, body) -> Reply:
         """Body: text, stage (the tab it was written on), and either target (a reference image, a heading or a
         card table) or model, camera (a shot) and pixel [x, y] or null, or pixels [[x, y], ...] for several
-        points in that view (shift-clicks), or texels [[u, v], ...] clicked on the model's texture sheet
-        (sketch.clean_sheet, kept as the note's sheet). The server looks up the points and keeps the view, each point
+        points in that view (shift-clicks), and texels [[u, v], ...] clicked on the model's texture sheet
+        (sketch.clean_sheet, kept as the note's sheet). Either may carry refs [{file, pixel}, ...]: further points
+        on reference images (shift-clicks), kept as the note's refs. The server looks up the points and keeps the view, each point
         marked, as an image; a pixel with nothing drawn there is left out. Notes may be in any language; the agent stores an English text (set_english).
         A note on the model may carry the reviewer's sketch (sketch.clean), kept as the note's sketch, and what
         they selected (sketch.clean_selection), kept as the note's selection."""
@@ -1691,12 +1701,24 @@ class App:
         point = points[0] if points else None
         sheet = None
         if req.get("texels") is not None:
-            if not name or points:
-                raise ValueError("texels of the texture sheet go with a note on the model, without pixels")
+            if not name:
+                raise ValueError("texels of the texture sheet go with a note on the model")
             texture_image = render.texture_array(self.model(name), self.mob_id)
             if texture_image is None:
                 raise ValueError("the model has no texture")
             sheet = sketch.clean_sheet(req["texels"], self.model(name), texture_image.shape[1::-1])
+        refs = []
+        if req.get("refs") is not None:
+            if not (name or target and target["kind"] == "ref"):
+                raise ValueError("further reference points go with a note on the model or on a reference image")
+            if not isinstance(req["refs"], list) or len(req["refs"]) > MAX_POINTS:
+                raise ValueError(f"refs must be a list of at most {MAX_POINTS} {{file, pixel}}")
+            for raw in req["refs"]:
+                ref = self._target({**raw, "kind": "ref"} if isinstance(raw, dict) else raw)
+                spot = {"file": ref["file"], "pixel": ref["pixel"]}
+                same_as_target = target and target["kind"] == "ref" and [target["file"], target["pixel"]] == [*spot.values()]
+                if spot not in refs and not same_as_target:
+                    refs.append(spot)
         picked = None
         if req.get("selection") is not None:
             if not name:
@@ -1720,6 +1742,8 @@ class App:
                 note["target"] = target
             if sheet:
                 note["sheet"] = sheet
+            if refs:
+                note["refs"] = refs
             if attachments:
                 note["attachments"] = attachments
             if view:

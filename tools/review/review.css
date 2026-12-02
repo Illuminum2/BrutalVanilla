@@ -189,7 +189,7 @@ details[open] summary { margin-bottom: var(--s2); }
 .split-row { flex-direction: row; }
 .split-column { flex-direction: column; }
 .tile { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; background: var(--surface); }
-.tabbar { display: flex; align-items: center; gap: 4px; padding: 6px; background: var(--surface-2);
+.tabbar { user-select: none; display: flex; align-items: center; gap: 4px; padding: 6px; background: var(--surface-2);
           border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; flex: none; }
 .tabspace { flex: 1; }
 .wintab { display: inline-flex; align-items: center; gap: 6px; flex: 0 1 auto; min-width: 76px; padding: 3px 4px 3px 10px; border-radius: 999px;
@@ -277,6 +277,9 @@ body.resizing-rows, body.resizing-rows * { cursor: row-resize !important; user-s
 .timelabel { font: 14px var(--mono); color: var(--muted); font-variant-numeric: tabular-nums; min-width: 9ch; text-align: right; }
 .marker { position: absolute; width: 18px; height: 18px; margin: -9px 0 0 -9px; border: 3px solid var(--mark); border-radius: 50%;
           box-shadow: 0 0 0 2px rgba(255,255,255,.8); pointer-events: none; z-index: 3; }
+/* the points on a picture that zooms: the same size on screen at every zoom */
+.marks { position: absolute; inset: 0; pointer-events: none; }
+.marks .marker { transform: scale(calc(1 / var(--zoom, 1))); }
 
 /* notes */
 .notebox { position: fixed; z-index: 30; width: 340px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
@@ -400,7 +403,7 @@ dialog::backdrop { background: rgba(0,0,0,.35); }
 .stagetag { margin-left: auto; font-size: 12px; color: var(--muted); }
 
 /* the texture sheet */
-.sheet { max-width: 100%; max-height: 100%; image-rendering: pixelated; cursor: crosshair; border: 1px solid var(--line); background:
+.sheet { display: block; image-rendering: pixelated; cursor: crosshair; border: 1px solid var(--line); background:
          repeating-conic-gradient(var(--surface-2) 0 25%, var(--surface) 0 50%) 0 0 / 16px 16px; }
 .field.small { font-size: 14px; }
 

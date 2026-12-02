@@ -342,14 +342,17 @@ def clean_sheet(raw, model, size) -> list:
     return out
 
 
+def sheet_place(p: dict) -> str:
+    """One clicked texel of the texture sheet and the faces it lies on, in words."""
+    u, v = p["sheet"]
+    faces = " and ".join(f"{f['part'] or '(no group)'}/{f['cube']} face {f['face']} texel "
+                         f"({f['texel'][0]}, {f['texel'][1]})" for f in p["faces"]) or "no face uses it"
+    return f"texel ({u}, {v}) of the texture sheet: {faces}"
+
+
 def sheet_text(sheet: list) -> str:
     """Where a note on the texture sheet is, for the note's `at:` line."""
-    def one(p):
-        u, v = p["sheet"]
-        faces = " and ".join(f"{f['part'] or '(no group)'}/{f['cube']} face {f['face']} texel "
-                             f"({f['texel'][0]}, {f['texel'][1]})" for f in p["faces"]) or "no face uses it"
-        return f"texel ({u}, {v}) of the texture sheet: {faces}"
     if len(sheet) == 1:
-        return one(sheet[0])
+        return sheet_place(sheet[0])
     return f"{len(sheet)} texels of the texture sheet, all meant together: " + "; ".join(
-        f"{i}. {one(p)}" for i, p in enumerate(sheet, 1))
+        f"{i}. {sheet_place(p)}" for i, p in enumerate(sheet, 1))
