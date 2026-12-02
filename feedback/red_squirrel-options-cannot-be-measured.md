@@ -30,3 +30,17 @@
 2. A way to mark a note as waiting on the open questions (or have
    `--question` take `--for-note <n>`), so `--wait` blocks until the
    answers come.
+
+## Later, in the animation stage
+
+3. `ascii` has no `--model` at all, so an option's faces could not be
+   read back; I checked option B by building it as the main model and
+   building A again afterwards.
+4. `measure --pose` shows planted legs below the ground (-0.25 texel)
+   that the animation keeps at 0, since only timelines solve planting.
+   A note in its output ("planted legs are solved in animations, not
+   here") would save a round of doubt.
+5. Leg twist and splay signs: the convention in `building.md` ("+y turns
+   its right side forwards") led me to twist the legs the wrong way
+   twice; a line per leg side ("toes out: +y on a right leg, -y on a
+   left one") in `animating.md` would help.

@@ -54,8 +54,8 @@ What the idea leaves open, or the real animal does differently:
 |---|---|---|
 | `front_leg_left` | 0.00 | 0.45 |
 | `front_leg_right` | 0.08 | 0.45 |
-| `hind_leg_left` | 0.50 | 0.40 |
-| `hind_leg_right` | 0.50 | 0.40 |
+| `hind_leg_left` | 0.55 | 0.40 |
+| `hind_leg_right` | 0.55 | 0.40 |
 
 The duty factors are a guess for slow hops (below 0.5: a hop has a
 moment with few feet down). With the step: the back arches as the hind

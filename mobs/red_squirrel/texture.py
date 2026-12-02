@@ -22,10 +22,10 @@ EYE = """
 LID = """
     a2
 """
-# Muzzle front, 2 x 2: the dark nose across its top row, cream lip below.
+# Muzzle front, 2 x 2: the dark nose across its top row, red below (notes 28, 30: no cream on the face).
 NOSE = """
     a1 a1
-    c1 c1
+    a3 a3
 """
 
 
@@ -64,11 +64,11 @@ def ear(p):
 
 
 def belly(p):
-    """Cream on the underside, the chest's front, the throat and the muzzle's underside."""
+    """Cream on the underside, the chest's front, the throat and the muzzle's underside; none on the
+    face's front and sides (note 28)."""
     under = (p.ny < -0.5) & (is_(p, "torso") | is_(p, "skull") | is_(p, "muzzle"))
     chest = is_(p, "torso") & (p.nz < -0.5)
-    cheek = is_(p, "skull") & ((np.abs(p.nx) > 0.5) & (p.z < -3) | (p.nz < -0.5)) & (p.y < 5)
-    return under | chest | cheek
+    return under | chest
 
 
 def paint(model, blink=False, variant=None):
@@ -79,7 +79,9 @@ def paint(model, blink=False, variant=None):
     sheet.shade(FUR, ear, cubes=["ear_right", "ear_left"])   # two texels each: no room for noise
     sheet.shade(CREAM, break_up(lambda p: 2.4 - (p.ny < -0.5) * 0.6 - (p.joint < 1), shift=1.0),
                 where=belly)
-    sheet.feature("muzzle", "north", NOSE, {"a": FUR, "c": CREAM})
+    sheet.feature("muzzle", "north", NOSE, {"a": FUR})
+    # note 26: the muzzle's lower side texels red, not dark (cream only on the lip's front)
+    sheet.shade(FUR, 3.5, where=lambda p: is_(p, "muzzle") & (np.abs(p.nx) > 0.5) & (p.y < 5))
     sheet.feature("skull", "north", LID if blink else EYE, {"a": FUR}, at=(0, 0), mirror=True)
     sheet.shade(FUR, 0 if not blink else 2,
                 where=lambda p: is_(p, "skull") & (np.abs(p.nx) > 0.5) & (p.y > 6) & (p.z < -4))

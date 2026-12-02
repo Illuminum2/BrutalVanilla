@@ -17,10 +17,16 @@
       "kind": "stage_ok",
       "open_notes": [],
       "stage": "texture"
+    },
+    {
+      "at": "2026-12-02T12:49:24Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "stage": "animated"
     }
   ],
   "mob": "red_squirrel",
-  "next": 9,
+  "next": 31,
   "notes": [
     {
       "camera": null,
@@ -407,6 +413,1144 @@
         "text": "Added squirrel_fur (7 shades) and squirrel_cream (4 shades) to style/palettes/ with their rows in its README; the card's palettes list both."
       },
       "stage": "texture",
+      "status": "accepted",
+      "text": ""
+    },
+    {
+      "camera": {
+        "animation": "climb",
+        "flat": false,
+        "grid": false,
+        "height": 1004,
+        "part": null,
+        "pitch": 12.0,
+        "time": 0.35,
+        "width": 800,
+        "yaw": 90.0,
+        "zoom": 0.94
+      },
+      "created": "2026-12-02T12:09:28Z",
+      "model": "red_squirrel.bbmodel",
+      "number": 9,
+      "playback": {
+        "fps": 60,
+        "frame": 21,
+        "frames": 72,
+        "length": 1.2,
+        "playing": true
+      },
+      "point": {
+        "cube": "torso",
+        "face": "west",
+        "part": "body",
+        "pixel": [
+          468,
+          255
+        ],
+        "position": [
+          -2.19,
+          13.87,
+          1.73
+        ],
+        "side": "mob's left",
+        "texel": [
+          10,
+          7
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T12:11:26Z",
+        "evidence": {
+          "region": [
+            436,
+            223,
+            500,
+            287
+          ],
+          "region_changed": 1651,
+          "region_pixels": 4096,
+          "view_changed": 26059,
+          "view_pixels": 803200
+        },
+        "text": "No blocks removed: the skull sits a texel inside the torso, and in the climb pose the head was pitched -60 degrees, which turned that buried back corner out through the torso's top. The climb head is now in line with the body (pitch -60 -> 0: looking straight up the trunk; the side-to-side look of 15 degrees stays). joints --animation climb: skull into torso 0.45 -> 0 texels new penetration, skull into the front legs 0.65 -> none over the 0.5 limit; other animations unchanged; check clean"
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "The head is clipping here in the climb animation. What could we do? Remove those blocks? But then it looks odd in other animations",
+      "version": {
+        "built": "2026-12-02T11:13:07Z",
+        "hash": "95cffce57ed7"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 21,
+        "playing": true,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 1004,
+        "part": null,
+        "pitch": 9.0,
+        "time": 0.0,
+        "width": 800,
+        "yaw": 90.0,
+        "zoom": 0.94
+      },
+      "created": "2026-12-02T12:14:12Z",
+      "model": "red_squirrel.bbmodel",
+      "number": 10,
+      "point": {
+        "cube": "hind_leg_left",
+        "face": "west",
+        "part": "body/hind_leg_left",
+        "pixel": [
+          418,
+          707
+        ],
+        "position": [
+          -2.0,
+          1.51,
+          0.4
+        ],
+        "side": "mob's left",
+        "texel": [
+          5,
+          13
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T12:15:41Z",
+        "evidence": {
+          "region": [
+            386,
+            675,
+            450,
+            739
+          ],
+          "region_changed": 1912,
+          "region_pixels": 4096,
+          "view_changed": 4160,
+          "view_pixels": 803200
+        },
+        "text": "Removed the 4 voxels (2 per hind leg, the thigh's front-low row): each hind leg is now a thigh 2x2x2 (y 1..3, z 1..3) over a foot 2x1x3 (y 0..1, z 0..3), so the foot reaches a texel forward under a notch; the gap between front and hind leg grew from 1 to 2 texels above the foot. Walk unchanged: stride 0.302, feet slide 0.02-0.04 texel, sink 0.01; sitting still on the heels (lowest y 0); texture repainted by the same rules on the new cubes; check clean"
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "Try removing the 4 voxels in this line (left/right direction)",
+      "version": {
+        "built": "2026-12-02T12:10:58Z",
+        "hash": "90bf44f1d725"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": "eat",
+        "flat": false,
+        "grid": false,
+        "height": 1004,
+        "part": null,
+        "pitch": 2.0,
+        "time": 1.6333,
+        "width": 800,
+        "yaw": 272.0,
+        "zoom": 0.94
+      },
+      "created": "2026-12-02T12:16:30Z",
+      "model": "red_squirrel.bbmodel",
+      "number": 11,
+      "playback": {
+        "fps": 60,
+        "frame": 98,
+        "frames": 120,
+        "length": 2.0,
+        "playing": true
+      },
+      "point": {
+        "cube": "hind_foot_right",
+        "face": "east",
+        "part": "body/hind_leg_right",
+        "pixel": [
+          275,
+          712
+        ],
+        "position": [
+          2.0,
+          1.19,
+          3.14
+        ],
+        "side": "mob's right",
+        "texel": [
+          38,
+          12
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T12:19:41Z",
+        "evidence": {
+          "region": [
+            243,
+            680,
+            307,
+            744
+          ],
+          "region_changed": 2115,
+          "region_pixels": 4096,
+          "view_changed": 118154,
+          "view_pixels": 803200
+        },
+        "text": "Sitting (eat and the idle's sit-up): the body now rears 55 degrees about the hind hips (was about the heels) and the hind legs turn back by the same -55, so thigh and foot stay level on the ground (lowest y 0, the soles flat throughout eat); only the body is upright. The tail starts out low behind (tail 0, tail_mid -35 from rest) so it clears the thighs (overlap 0.78 -> none over 0.5). check clean"
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "Could it's legs be more straight on the gound and only it's main body upright when eating?",
+      "version": {
+        "built": "2026-12-02T12:14:44Z",
+        "hash": "44f4b8bb7207"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 98,
+        "playing": true,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": "eat",
+        "flat": false,
+        "grid": false,
+        "height": 1017,
+        "part": null,
+        "pitch": 3.0,
+        "time": 1.6667,
+        "width": 800,
+        "yaw": 276.0,
+        "zoom": 0.94
+      },
+      "created": "2026-12-02T12:17:28Z",
+      "model": "red_squirrel.bbmodel",
+      "number": 12,
+      "playback": {
+        "fps": 60,
+        "frame": 100,
+        "frames": 120,
+        "length": 2.0,
+        "playing": true
+      },
+      "point": {
+        "cube": "hind_foot_right",
+        "face": "east",
+        "part": "body/hind_leg_right",
+        "pixel": [
+          355,
+          744
+        ],
+        "position": [
+          2.0,
+          0.54,
+          0.88
+        ],
+        "side": "mob's right",
+        "texel": [
+          40,
+          12
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T12:20:32Z",
+        "evidence": {
+          "region": [
+            323,
+            712,
+            387,
+            776
+          ],
+          "region_changed": 0,
+          "region_pixels": 4096,
+          "view_changed": 46797,
+          "view_pixels": 813600
+        },
+        "text": "Hind legs now tilt slightly with the body: counter-turn -55 -> -47 degrees, so thigh and foot lean 8 degrees with the upright body (a small change, so little moves around the clicked point); the feet stay on the ground (foot height 0 in every eat frame; planted). Same in the idle's sit-up. No CHECK in joints for idle and eat; check clean",
+        "unverified": "the view did not change around the clicked point: 0/4096 px changed in the 64x64 region (323, 712)-(387, 776) around the clicked point, 46797/813600 px in the whole view"
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "Maybe still turn it's legs, but only veeery slightly.",
+      "version": {
+        "built": "2026-12-02T12:17:16Z",
+        "hash": "afb6c25d9139"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 100,
+        "playing": true,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": "eat",
+        "flat": false,
+        "grid": false,
+        "height": 1004,
+        "part": null,
+        "pitch": 25.0,
+        "time": 1.25,
+        "width": 800,
+        "yaw": 34.0,
+        "zoom": 0.94
+      },
+      "created": "2026-12-02T12:21:30Z",
+      "model": "red_squirrel.bbmodel",
+      "number": 13,
+      "playback": {
+        "fps": 60,
+        "frame": 75,
+        "frames": 120,
+        "length": 2.0,
+        "playing": true
+      },
+      "point": {
+        "cube": "hind_foot_left",
+        "face": "north",
+        "part": "body/hind_leg_left",
+        "pixel": [
+          410,
+          707
+        ],
+        "position": [
+          -0.27,
+          0.77,
+          0.0
+        ],
+        "side": "front",
+        "texel": [
+          3,
+          18
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T12:23:31Z",
+        "evidence": {
+          "region": [
+            378,
+            675,
+            442,
+            739
+          ],
+          "region_changed": 2736,
+          "region_pixels": 4096,
+          "view_changed": 9848,
+          "view_pixels": 803200
+        },
+        "text": "Eat: hind legs splayed 4 degrees and set 0.2 texel further out each side, so the feet stand 0.39 texel apart (were touching) and the thighs 0.2 apart; their inner faces now show. Eat no longer pins the feet (it holds still), so they are lifted 0.45 to stand on the ground: foot height -0.03 (sink aim 0.15). The idle's sit-up keeps its feet pinned where they stand. check clean"
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "Maybe spread the legs just a tiny bit here, so it's more clear that they are separate. Not much though, just a tiny bit",
+      "version": {
+        "built": "2026-12-02T12:19:10Z",
+        "hash": "f0a533c47609"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 75,
+        "playing": true,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": "bury",
+        "flat": false,
+        "grid": false,
+        "height": 1017,
+        "part": null,
+        "pitch": 1.0,
+        "time": 1.0667,
+        "width": 800,
+        "yaw": 314.0,
+        "zoom": 0.94
+      },
+      "created": "2026-12-02T12:22:19Z",
+      "model": "red_squirrel.bbmodel",
+      "number": 14,
+      "playback": {
+        "fps": 60,
+        "frame": 64,
+        "frames": 217,
+        "length": 3.6,
+        "playing": true
+      },
+      "point": null,
+      "reply": {
+        "at": "2026-12-02T12:24:21Z",
+        "text": "Bury: the dig pose (reached at 0.35 s, held to 2.9 s) spreads the legs like eat: front legs splayed 4 degrees and 0.2 texel out each side, standing up to 0.4 texel apart (were touching); hind thighs the same, 0.17 apart. The hind feet stay pinned on their spot at rest through the dig (the rump rises about the front toes), so they stay side by side. Foot heights within -0.1..0 (sink aim 0.15). check clean"
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "Add the same spread to the bury animation rough when it moves down to start digging.",
+      "version": {
+        "built": "2026-12-02T12:22:13Z",
+        "hash": "81f91659e0f3"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 64,
+        "playing": true,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": "bury",
+        "flat": false,
+        "grid": false,
+        "height": 1004,
+        "part": null,
+        "pitch": -6.0,
+        "time": 3.6,
+        "width": 800,
+        "yaw": 0.0,
+        "zoom": 0.94
+      },
+      "created": "2026-12-02T12:24:42Z",
+      "model": "red_squirrel.bbmodel",
+      "number": 15,
+      "playback": {
+        "fps": 60,
+        "frame": 216,
+        "frames": 217,
+        "length": 3.6,
+        "playing": false
+      },
+      "point": null,
+      "reply": {
+        "at": "2026-12-02T12:25:42Z",
+        "text": "Dig: the front legs now twist 12 degrees toes-out (rotation y -12 right, +12 left) on top of the 4-degree spread, while scraping and patting. The hind feet are pinned on their rest spot while the rump rises, and the pinning sets their turn, so a twist there is overridden (it measured 0.8 degrees); they stay straight, the thighs 0.17 apart. Front feet: height -0.11..0 (sink aim 0.15), the two front legs never push into each other (0.05 texel). check clean"
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "For the dig I wanted them to twist slightly outward",
+      "version": {
+        "built": "2026-12-02T12:23:58Z",
+        "hash": "98e833a45e72"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 216,
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": "climb",
+        "flat": false,
+        "grid": false,
+        "height": 1017,
+        "part": null,
+        "pitch": 1.0,
+        "time": 0.0,
+        "width": 800,
+        "yaw": 271.0,
+        "zoom": 0.94
+      },
+      "created": "2026-12-02T12:26:40Z",
+      "model": "red_squirrel.bbmodel",
+      "number": 16,
+      "playback": {
+        "fps": 60,
+        "frame": 0,
+        "frames": 72,
+        "length": 1.2,
+        "playing": false
+      },
+      "point": null,
+      "reply": {
+        "at": "2026-12-02T12:27:56Z",
+        "text": "Not changed yet: in the climb the tail's first section already hangs straight down, so 'one voxel lower' along it needs no turn at all; the direction with a turn is towards the trunk. Which you mean is the question open on the page (Tail root); I will do it as soon as it is answered."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "In climb the tail should be attached roughly one voxel lower, to achieve this also turn the tail part that is closets to the squirrel slightly toward that point, so that the other points can remain exactly at the same position as they are right now",
+      "version": {
+        "built": "2026-12-02T12:25:04Z",
+        "hash": "296e5ff4f97f"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 0,
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": "bury",
+        "flat": false,
+        "grid": false,
+        "height": 1017,
+        "part": null,
+        "pitch": 6.0,
+        "time": 3.4,
+        "width": 800,
+        "yaw": 200.0,
+        "zoom": 0.94
+      },
+      "created": "2026-12-02T12:27:15Z",
+      "model": "red_squirrel.bbmodel",
+      "number": 17,
+      "playback": {
+        "fps": 60,
+        "frame": 204,
+        "frames": 217,
+        "length": 3.6,
+        "playing": true
+      },
+      "point": null,
+      "reply": {
+        "at": "2026-12-02T12:28:40Z",
+        "text": "Twist turned the other way: front legs rotation y -12/+12 -> +12/-12 (right/left), so the toes point out and the heels in; the front legs no longer close at the back (0.08 -> 0.25 texel apart at the top). check clean"
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "The front parts of their legs should twist outward, not their back part",
+      "version": {
+        "built": "2026-12-02T12:25:04Z",
+        "hash": "296e5ff4f97f"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 204,
+        "playing": true,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": null,
+      "created": "2026-12-02T12:29:04Z",
+      "model": null,
+      "number": 18,
+      "point": null,
+      "questions": {
+        "asked": "2026-12-02T12:27:56Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [],
+              "text": "It's root should move in the direction that is closer to the squirrels belly"
+            },
+            "header": "Tail root",
+            "kind": "single",
+            "options": [
+              {
+                "description": "root 1 texel in, onto the rump's end; the first section turns about 19 degrees to keep its far end in place",
+                "label": "Towards the trunk",
+                "recommended": true
+              },
+              {
+                "description": "root 1 texel further down along the tail; no turn; leaves a 1-texel gap under the rump unless the section is made longer",
+                "label": "Straight down",
+                "recommended": false
+              }
+            ],
+            "question": "In the climb, the tail's first section already hangs straight down from the rump's back corner (its root sits 1 texel proud of the back). Where should its root move? Either way tail_mid and tail_tip stay exactly where they are."
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T12:29:55Z",
+        "text": "Climb, notes 16 and 18: the tail's root moved 1 texel towards the belly (pos y -1 in the body), the first section turned from +75 to +56.1 degrees so its far end stays on tail_mid's joint (3.08 texels away instead of 3), tail_mid turned +15 -> +33.9 and nudged 0.08 back so tail_mid and tail_tip keep their exact place and angle. Rendered in your view: the lower tail changed on 15 px (edge noise), the rump area on 1529 px. Joints: tail to torso and tail to tail_mid still touch (gap 0). check clean"
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": ""
+    },
+    {
+      "camera": {
+        "animation": "climb",
+        "flat": false,
+        "grid": false,
+        "height": 1004,
+        "part": null,
+        "pitch": -4.0,
+        "time": 0.3833,
+        "width": 800,
+        "yaw": 264.0,
+        "zoom": 0.94
+      },
+      "created": "2026-12-02T12:30:24Z",
+      "model": "red_squirrel.bbmodel",
+      "number": 19,
+      "playback": {
+        "fps": 60,
+        "frame": 23,
+        "frames": 72,
+        "length": 1.2,
+        "playing": true
+      },
+      "point": null,
+      "reply": {
+        "at": "2026-12-02T12:31:47Z",
+        "text": "Read as 0.5 texel (0.5 blocks would be 8 texels): the climb tail root is now half a texel towards the belly (pos y -1 -> -0.5), the first section +56.1 -> +65.4 degrees, tail_mid +33.9 -> +24.6 with no nudge needed. Against the climb before notes 16 to 19, measured on the posed boxes: tail_mid and tail_tip moved 0.003 texel, the first section's centre 0.26. All tail joints still touch (gap 0); check clean"
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "Actually move the tail in climb 0.5 blocks back to the direction you moved it down from",
+      "version": {
+        "built": "2026-12-02T12:29:32Z",
+        "hash": "eba7c98573b1"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 23,
+        "playing": true,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": "climb",
+        "flat": false,
+        "grid": false,
+        "height": 1017,
+        "part": null,
+        "pitch": 17.0,
+        "time": 1.1333,
+        "width": 800,
+        "yaw": 250.0,
+        "zoom": 0.94
+      },
+      "created": "2026-12-02T12:32:13Z",
+      "model": "red_squirrel.bbmodel",
+      "number": 20,
+      "playback": {
+        "fps": 60,
+        "frame": 68,
+        "frames": 72,
+        "length": 1.2,
+        "playing": true
+      },
+      "point": null,
+      "reply": {
+        "at": "2026-12-02T12:32:55Z",
+        "text": "Climb tail back on its original anchor (no offset); the first section turned 6 degrees towards the belly (+75 -> +81), tail_mid back by as much (+15 -> +9) so it and tail_tip keep their angle; they shift 0.31 texel towards the trunk with it. All tail joints touch (gap 0); check clean"
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "Ok move the tail in climb back to it's Og anchor, but maybe twist the closest to the squirrel part just sliightly toward it's belly",
+      "version": {
+        "built": "2026-12-02T12:30:47Z",
+        "hash": "ceb16463a595"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 68,
+        "playing": true,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": "climb",
+        "flat": false,
+        "grid": false,
+        "height": 1017,
+        "part": null,
+        "pitch": -3.0,
+        "time": 0.1833,
+        "width": 800,
+        "yaw": 273.0,
+        "zoom": 0.94
+      },
+      "created": "2026-12-02T12:33:22Z",
+      "model": "red_squirrel.bbmodel",
+      "number": 21,
+      "playback": {
+        "fps": 60,
+        "frame": 11,
+        "frames": 72,
+        "length": 1.2,
+        "playing": true
+      },
+      "point": null,
+      "reply": {
+        "at": "2026-12-02T12:33:57Z",
+        "text": "Turned the other way: first section +81 -> +69 degrees (6 degrees the other side of the original +75), tail_mid +9 -> +21 so it and tail_tip keep their angle; they now shift 0.31 texel away from the trunk instead of towards it. Original anchor, all tail joints touch; check clean"
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "Tilted in the wrong direction",
+      "version": {
+        "built": "2026-12-02T12:32:35Z",
+        "hash": "f9ec54e14806"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 11,
+        "playing": true,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": "climb",
+        "flat": false,
+        "grid": false,
+        "height": 1004,
+        "part": null,
+        "pitch": 12.0,
+        "time": 0.35,
+        "width": 800,
+        "yaw": 270.0,
+        "zoom": 0.94
+      },
+      "created": "2026-12-02T12:34:39Z",
+      "model": "red_squirrel.bbmodel",
+      "number": 22,
+      "playback": {
+        "fps": 60,
+        "frame": 21,
+        "frames": 72,
+        "length": 1.2,
+        "playing": true
+      },
+      "point": {
+        "cube": "tail",
+        "face": "east",
+        "part": "body/tail",
+        "pixel": [
+          286,
+          488
+        ],
+        "position": [
+          2.13,
+          7.54,
+          2.92
+        ],
+        "side": "mob's right",
+        "texel": [
+          2,
+          13
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T12:35:28Z",
+        "evidence": {
+          "region": [
+            254,
+            456,
+            318,
+            520
+          ],
+          "region_changed": 290,
+          "region_pixels": 4096,
+          "view_changed": 2925,
+          "view_pixels": 803200
+        },
+        "text": "Climb: only the first tail section tilts 5 degrees forward (+69 -> +74; its centre 0.13 texel towards the front); tail_mid is turned back (+21 -> +16) and moved 0.26 onto its old joint, so tail_mid and tail_tip stay put (moved 0.002 texel, measured on the posed boxes). All tail joints touch; check clean"
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "Tilt just this part slightly forwards (in the forward direction)",
+      "version": {
+        "built": "2026-12-02T12:33:42Z",
+        "hash": "697703671009"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 21,
+        "playing": true,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": "climb",
+        "flat": false,
+        "grid": false,
+        "height": 1004,
+        "part": null,
+        "pitch": 3.0,
+        "time": 1.0833,
+        "width": 800,
+        "yaw": 270.0,
+        "zoom": 0.94
+      },
+      "created": "2026-12-02T12:36:58Z",
+      "model": "red_squirrel.bbmodel",
+      "number": 23,
+      "playback": {
+        "fps": 60,
+        "frame": 65,
+        "frames": 72,
+        "length": 1.2,
+        "playing": true
+      },
+      "point": null,
+      "reply": {
+        "at": "2026-12-02T12:37:38Z",
+        "text": "Same axis, turned the other way: the first tail section is now 5 degrees clockwise from where it was before note 22 (+69 -> +64; its centre 0.12 texel towards the back); tail_mid turned +26 and moved -0.26 onto its old joint, so tail_mid and tail_tip stay put (0.002 texel). All tail joints touch; check clean"
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "You got the right axis, but you tilted annticlockwise, I want clockwise",
+      "version": {
+        "built": "2026-12-02T12:35:08Z",
+        "hash": "f8fbe8e4f894"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 65,
+        "playing": true,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": "climb",
+        "flat": false,
+        "grid": false,
+        "height": 1004,
+        "part": null,
+        "pitch": 1.0,
+        "time": 1.1667,
+        "width": 800,
+        "yaw": 94.0,
+        "zoom": 0.94
+      },
+      "created": "2026-12-02T12:38:18Z",
+      "model": "red_squirrel.bbmodel",
+      "number": 24,
+      "playback": {
+        "fps": 60,
+        "frame": 70,
+        "frames": 72,
+        "length": 1.2,
+        "playing": true
+      },
+      "point": null,
+      "reply": {
+        "at": "2026-12-02T12:38:57Z",
+        "text": "First tail section 3 degrees further clockwise (+64 -> +61, 8 in all from the original +69); tail_mid turned back by as much (+26 -> +29), so tail_mid and tail_tip keep their angle and move 0.41 texel backwards (away from the trunk) with the section's end, against 0 before. All tail joints touch; check clean"
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "Good, a tiny bit more in that direction, this time also slightly move the other tail parts accordingly (no tilt, only move them in the backwards direction slightly)",
+      "version": {
+        "built": "2026-12-02T12:37:19Z",
+        "hash": "96e9637648f4"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 70,
+        "playing": true,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 1004,
+        "part": null,
+        "pitch": 9.0,
+        "time": 0.0,
+        "width": 800,
+        "yaw": 40.0,
+        "zoom": 0.94
+      },
+      "created": "2026-12-02T12:41:01Z",
+      "model": "red_squirrel.bbmodel",
+      "number": 25,
+      "point": {
+        "cube": "muzzle",
+        "face": "west",
+        "part": "body/head",
+        "pixel": [
+          295,
+          608
+        ],
+        "position": [
+          -1.0,
+          4.62,
+          -5.6
+        ],
+        "side": "mob's left",
+        "texel": [
+          13,
+          17
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T12:42:40Z",
+        "evidence": {
+          "region": [
+            263,
+            576,
+            327,
+            640
+          ],
+          "region_changed": 809,
+          "region_pixels": 4096,
+          "view_changed": 809,
+          "view_pixels": 803200
+        },
+        "text": "The texel was dark red (step 2) between the cream lip in front and the cream cheek behind. Two options are up side by side (Two options): A cream: the muzzle's lower side texel on both sides cream step 1, the lip wrapping round to the cheek; B fur: the same texels red step 3, the cream only on the lip's front. Everything else the same."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "This and the pixel on the other side look weird. Making it white could work, but it could also look odd and very fox-like. Present me with two options",
+      "version": {
+        "built": "2026-12-02T12:38:38Z",
+        "hash": "ad126cdb74bd"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": null,
+      "choice": {
+        "answer": "B",
+        "asked": "2026-12-02T12:42:40Z",
+        "options": [
+          {
+            "file": "options/a.bbmodel",
+            "label": "cream lip wraps round"
+          },
+          {
+            "file": "options/b.bbmodel",
+            "label": "red fur on the sides"
+          }
+        ],
+        "question": "Which muzzle side?"
+      },
+      "created": "2026-12-02T12:43:49Z",
+      "model": null,
+      "number": 26,
+      "point": null,
+      "reply": {
+        "at": "2026-12-02T12:44:22Z",
+        "text": "Took B: the muzzle's lower side texel on both sides is now red step 3 (was dark red step 2 on the left, step 2 on the right), matching the step-2/3 texel above it; cream stays on the lip's front only. check clean"
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": ""
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 1017,
+        "part": null,
+        "pitch": 10.0,
+        "time": 0.0,
+        "width": 1600,
+        "yaw": 69.0,
+        "zoom": 0.94
+      },
+      "created": "2026-12-02T12:44:26Z",
+      "model": "red_squirrel.bbmodel",
+      "number": 27,
+      "point": {
+        "cube": "skull",
+        "face": "west",
+        "part": "body/head",
+        "pixel": [
+          642,
+          626
+        ],
+        "position": [
+          -2.0,
+          4.64,
+          -4.54
+        ],
+        "side": "mob's left",
+        "texel": [
+          43,
+          5
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T12:45:47Z",
+        "evidence": {
+          "region": [
+            610,
+            594,
+            674,
+            658
+          ],
+          "region_changed": 0,
+          "region_pixels": 4096,
+          "view_changed": 0,
+          "view_pixels": 1627200
+        },
+        "text": "Two textures side by side (Two options): A as now, cream at y 4..5 on the head (cheek texels on both sides, the skull's front lower row, the lip on the muzzle's front); B with all of those red (cheeks step 3-4, lip step 3, like the fur around). The throat and the underside stay cream in both.",
+        "unverified": "the view did not change around the clicked point: 0/4096 px changed in the 64x64 region (610, 594)-(674, 658) around the clicked point, 0/1627200 px in the whole view"
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "I don't think this is ideal, could you maybe remove all white bits at this height so I can check that out side by side?",
+      "version": {
+        "built": "2026-12-02T12:44:09Z",
+        "hash": "e8ae0016e404"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": null,
+      "choice": {
+        "answer": "B",
+        "asked": "2026-12-02T12:45:48Z",
+        "options": [
+          {
+            "file": "options/a.bbmodel",
+            "label": "cream cheeks and lip"
+          },
+          {
+            "file": "options/b.bbmodel",
+            "label": "no cream on the face"
+          }
+        ],
+        "question": "Cream on the face at cheek height, or none?"
+      },
+      "created": "2026-12-02T12:46:16Z",
+      "model": null,
+      "number": 28,
+      "point": null,
+      "reply": {
+        "at": "2026-12-02T12:46:52Z",
+        "text": "Took B: no cream on the face at y 4..5: cheeks red (step 3-4), the skull's front lower row and the lip red step 3; cream stays on the throat, chest and belly. 11 -> 10 colours in the texture; check clean"
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": ""
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 1004,
+        "part": null,
+        "pitch": -6.0,
+        "time": 0.0,
+        "width": 1600,
+        "yaw": 358.0,
+        "zoom": 0.94
+      },
+      "created": "2026-12-02T12:47:25Z",
+      "model": "red_squirrel.bbmodel",
+      "number": 29,
+      "point": {
+        "cube": "muzzle",
+        "face": "north",
+        "part": "body/head",
+        "pixel": [
+          786,
+          569
+        ],
+        "position": [
+          0.51,
+          4.52,
+          -6.0
+        ],
+        "side": "front",
+        "texel": [
+          11,
+          17
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T12:48:01Z",
+        "evidence": {
+          "region": [
+            754,
+            537,
+            818,
+            601
+          ],
+          "region_changed": 0,
+          "region_pixels": 4096,
+          "view_changed": 0,
+          "view_pixels": 1606400
+        },
+        "text": "Side by side (Two options): A as now, the muzzle front's lower row red step 3; B those two texels cream step 1, the rest of the face red. The muzzle's underside is cream in both.",
+        "unverified": "the view did not change around the clicked point: 0/4096 px changed in the 64x64 region (754, 537)-(818, 601) around the clicked point, 0/1606400 px in the whole view"
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "Maybe color just the two pixels under the snout white as well and side by side with the current one",
+      "version": {
+        "built": "2026-12-02T12:46:38Z",
+        "hash": "4603bec84607"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": null,
+      "choice": {
+        "answer": "A",
+        "asked": "2026-12-02T12:48:01Z",
+        "options": [
+          {
+            "file": "options/a.bbmodel",
+            "label": "red under the nose"
+          },
+          {
+            "file": "options/b.bbmodel",
+            "label": "cream under the nose"
+          }
+        ],
+        "question": "The two texels under the nose: red or cream?"
+      },
+      "created": "2026-12-02T12:48:17Z",
+      "model": null,
+      "number": 30,
+      "point": null,
+      "reply": {
+        "at": "2026-12-02T12:48:49Z",
+        "text": "Took A: the two texels under the nose stay red step 3; the trial switch is removed from texture.py. check clean"
+      },
+      "stage": "animated",
       "status": "accepted",
       "text": ""
     }
