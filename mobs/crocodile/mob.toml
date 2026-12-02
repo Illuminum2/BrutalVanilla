@@ -6,7 +6,7 @@ real_animal = "Nile crocodile (Crocodylus niloticus)"
 habitat = "Warm, slow rivers, swamps and lake shores"
 size = { length = 3.0, height = 0.6, width = 0.9 }   # blocks, standing
 neighbours = ["turtle", "sniffer"]
-stage = "concept"
+stage = "model"
 source = "script"
 palettes = []
 authors = ["AntonGschwendtner"]
