@@ -1,12 +1,43 @@
 # Reading a reviewer's words
 
-Reviewers describe what they see in their own words. This table turns
-common ones into what they mean in this style and what to change. In this
+Reviewers describe what they see in their own words. The table under
+[Words](#words) turns common ones into what they mean in this style and
+what to change; [Turns](#turns-pitch-yaw-roll) is the notation for
+rotations. In this
 pixel style a gradient is never a smooth blend: it is ramp steps with
 dithered, broken borders. When a note is ambiguous, restate it in one line
 in your answer ("I read 'softer' as less contrast between the leg bands")
 and go ahead on the most likely reading; the reviewer reopens the note if
 you read it wrong.
+
+## Turns: pitch, yaw, roll
+
+One notation for which way a part turns, shared by the reviewer, the page
+and the scripts. A part turns about its pivot; a signed number of degrees
+means exactly what it means in `rot(x, y, z)` in `build.py`.
+
+| Word | Is | Positive turns | Positive is counter-clockwise seen from |
+|---|---|---|---|
+| pitch | rotation x, about the left-right axis | the nose up, the top of the part back | the mob's right |
+| yaw | rotation y, about the up axis | the nose to the mob's left, its right side forward | above |
+| roll | rotation z, about the front-back axis | the right side up, the left side down | behind |
+
+So "head pitch -10" is `rot(-10, 0, 0)` on the head: nose 10 degrees
+down. "Clockwise" always needs its side: a reviewer who says only
+"clockwise" means it as they saw it, so take the side from the note's
+camera (`notes` prints it), and when that leaves it open, restate it in
+your answer in the mob's words ("I read it as nose down, pitch -10").
+Left and right are the mob's own. `gait.body_motion`'s roll, pitch and
+yaw turn the same way, but there the number is an amplitude and a
+negative one turns the phase over.
+
+The page shows it: **Rotation** on the viewer draws the three rings with
+an arrowhead in the positive direction, at the pivot of the part the
+note's point is on ([review](review.md#the-review-page)). For a note on a
+point, `notes` prints that part's pivot. Answer a note about a turn in
+this notation, with the part and the numbers ("head pitch -55 -> -45").
+
+## Words
 
 | They say | It means here | Do |
 |---|---|---|

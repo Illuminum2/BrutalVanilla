@@ -11,6 +11,11 @@ work on a mob, follow [the workflow](docs/workflow.md): claim, concept,
 model, texture, animation, ship. If a mob of theirs is already claimed
 (a branch `mob/<id>` of theirs), continue it at the stage its card names.
 
+**Pull first.** Before anything else in a session, before you read a
+guide or touch a file, get the current state from GitHub
+([workflow](docs/workflow.md#0-pull-first)): the guides, skills and tools
+change often, and work on an old copy is work to redo.
+
 A new mob must start in a new agent session, never in one that already
 worked on another mob or on anything else: a fresh context has no
 leftovers from other work and the full budget for this mob. If you are
@@ -32,7 +37,8 @@ in a later new session is fine and expected.
 5. The skill of the stage you are in (below), and the mob's card, its
    [rig](rigs/README.md) and its vanilla neighbours.
 6. [Reading a reviewer's words](docs/vocabulary.md) when a note uses
-   words like "flat", "softer" or "heavier".
+   words like "flat", "softer" or "heavier", and for which way a part
+   turns (pitch, yaw, roll and their signs).
 
 ## Skills
 
@@ -61,23 +67,47 @@ stage and ends with when the stage is done.
 
 ## Feedback on the repository
 
-When the workflow, a tool, the review page or a definition you work from
-(a stage's skill or guide, the rig, the style guide, the idea) gets in
-your way, write it down at once in `feedback/<id>-<slug>.md`: what
-happened and what would help, one file per problem
-([format](feedback/README.md)). Commit it with the mob's stage commits.
-It is for what would make the next mob go better, not for the mob's
-design.
+Two things, both for what would make the next mob go better, not for the
+mob's design ([format](feedback/README.md)):
+
+- **A problem, at once.** When the workflow, a tool, the review page or a
+  definition you work from (a stage's skill or guide, the rig, the style
+  guide, the idea) gets in your way, write it down at that moment in
+  `feedback/<id>-<slug>.md`: what happened and what would help, one file
+  per problem. Commit it with the mob's stage commits.
+- **The feedback note, right before the pull request is made ready.**
+  After the contributor pressed Ship and before you run `ship`, write
+  `feedback/<id>.md` about the whole mob: what worked well in the
+  workflow, what did not, the tips and tricks you worked out, and the
+  problems you found. Write it then, from the whole session, never
+  earlier and never from a template filled in ahead. `ship` refuses
+  without it and puts it into the pull request. Be specific and honest:
+  a note that only praises tells the owner nothing.
 
 ## Notes and objections
 
 Answer every note with numbers from `measure`, `joints` or `ascii`, not
-with a description of a picture. If a requested change would clearly
-break the style guide, the animal's recognisability or the rig, say so
-once, briefly, on the page: the reason and an alternative. If the
-contributor still wants it, do it and record it in `behaviour.md` under
-`## Contributor decisions`, one line each: what was asked, your concern.
-Never object twice, and never argue taste.
+with a description of a picture. A note may carry a sketch the
+contributor drew on the model (voxels to add, outlined blocks, painted
+texels): carry it out in the scripts as [review](docs/review.md) says
+for each kind.
+
+**Push back when something is unrealistic.** You are expected to object,
+not to carry out whatever is asked: when a request, an idea, or something
+already in the mob is unrealistic for the real animal (a gait it does not
+use, a joint that bends the wrong way, a pose its anatomy cannot reach, a
+speed or size far off, a behaviour it does not have), or would clearly
+break the style guide, the animal's recognisability or the rig, or asks
+for more than box parts can do. Say so before you build it, once,
+briefly, on the page (a `--question`, so the contributor decides): what
+is unrealistic, the fact or number behind it (the real animal's, or
+`measure`'s), and the nearest alternative that is realistic. Raise it
+yourself too when you notice it without a note; do not wait to be asked.
+If the contributor still wants it, do it and record it in `behaviour.md`
+under `## Contributor decisions`, one line each: what was asked, your
+concern. Never object twice to the same thing, and never argue taste: a
+stylised or exaggerated look the contributor wants is their call, a
+claim about the animal that is wrong is yours to correct.
 
 ## Language
 
@@ -122,7 +152,7 @@ so look as little as answers the question:
 
 - Write files outside the mob's own folder (`mobs/<id>/`), except a new
   ramp in `style/palettes/` that the contributor agreed to, the
-  backlog file `claim` moves, and your feedback files in `feedback/`. A throwaway script goes in your system's
+  backlog file `claim` moves, and your feedback files and feedback note in `feedback/`. A throwaway script goes in your system's
   temporary folder.
 - Use a colour that is not in one of the card's ramps.
 - Copy, trace or derive from vanilla Minecraft's assets or another mod's,

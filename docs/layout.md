@@ -15,7 +15,8 @@ style/palettes/<material>.hex colour ramps, one RRGGBB per line, dark to light
 rigs/<rig>.toml               rig types: required part and animation names
 backlog/<id>.md               mob ideas nobody has started; written from a Mob (owner) issue
 backlog/concepts/<id>.png     the owner's concept image of an idea, if there is one
-feedback/<id>-<slug>.md       agents' feedback on the workflow, tools and definitions (feedback/README.md)
+feedback/<id>.md              the agent's feedback note on the whole mob, written right before ship (feedback/README.md)
+feedback/<id>-<slug>.md       an agent's problem with the workflow, tools or definitions, written when it happens
 mobs/<id>/                    one folder per mob
 structures/<id>/              one folder per structure
 tools/                        Python tools (python tools/assets.py --help), the review page, Blockbench launcher
