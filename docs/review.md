@@ -162,6 +162,16 @@ they belong to (and, for a note on an earlier stage's tab, that this
 stage's work is to be redone), the camera and the `preview --camera ...`
 command that renders the reviewer's exact view; then the answered notes,
 the approvals, Ship and reopened stages, and where the mob stands now.
+Each note also says where the reviewer was (`where:` the tab, a
+reference image enlarged or beside the model, flat grey or the texel
+grid where they are not the tab's default, the texture sheet or a model
+beside), which model and build it was written on (`model:` the main
+model, a variant or an option file, with a short hash and the file's
+time, and "the model has been rebuilt since this note" when the file has
+changed since: the note may describe an older state), and for a note on
+the model the animation (`animation: walk at 0.17 s of 1.00 s (frame 5
+of 30 at 30 fps, paused)`, or `rest pose`). Notes written before these
+were kept show what they have.
 `--render` writes the open notes' views to `preview/work/note_<n>.png`
 with the clicked point marked. After a change, build the model and
 answer with numbers: `notes <id> --resolve <n> --reply "snout 4 -> 3

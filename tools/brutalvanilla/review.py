@@ -22,7 +22,9 @@ shown side by side for the reviewer to take one or neither. The open choice is t
 review/choice.json; the answer becomes a note in notes.json like any other.
 
 A note on a point of the model keeps the reviewer's view as an image (review/shots/, not
-committed). Images the reviewer attaches to a note are kept in review/attachments/, never committed. Resolving it renders the same view from the current model and records how many
+committed). A note also keeps where the reviewer was (the tab, the reference image enlarged or beside
+the model, the texture sheet or a model beside), the animation's frame and whether it played, and which
+build of the model it was written on, so `notes` can say when the model has been rebuilt since. Images the reviewer attaches to a note are kept in review/attachments/, never committed. Resolving it renders the same view from the current model and records how many
 pixels changed, so an answer is checked against the picture it was asked on.
 
 The server reads and writes only inside mobs/<id>/ (the models, the card, the concept texts,
@@ -66,6 +68,9 @@ RERUN = 15                    # seconds: a wait that ran out still counts as lis
 MIN_LISTEN = 60               # seconds: a shorter wait is a check, not listening, and leaves no RERUN
 AGAIN = "again"               # review/waiting says this after a wait that ran out
 FPS = (30, 60)                # frame rates /api/frames samples an animation at
+TABS = STAGES + ("variants",)                 # the page's tabs; a note on the variants tab is an animated-stage note
+TAB_NAMES = {"concept": "Concept", "model": "Model", "texture": "Texture", "animated": "Animation",
+             "variants": "Variants"}
 PAGE = Path(__file__).resolve().parents[1] / "review"
 STATIC = {"/": ("index.html", "text/html; charset=utf-8"),
           "/review.js": ("review.js", "text/javascript; charset=utf-8"),
@@ -468,7 +473,88 @@ def choice_text(choice: dict) -> list:
     return lines
 
 
-def note_text(note: dict, mob_id: str, card_stage: str | None = None) -> list:
+# --- where a note was written ------------------------------------------------------------------
+
+def model_version(path: Path) -> dict:
+    """Which build of a model file this is: a short hash of its content and its modified time."""
+    built = datetime.datetime.fromtimestamp(path.stat().st_mtime, datetime.timezone.utc)
+    return {"hash": hashlib.sha256(path.read_bytes()).hexdigest()[:12], "built": built.strftime("%Y-%m-%dT%H:%M:%SZ")}
+
+
+def model_kind(name: str, mob_id: str) -> str:
+    """The main model, a variant or an option file, in words."""
+    if name == f"{mob_id}.bbmodel":
+        return f"the main model ({name})"
+    if MODEL_FILE.match(name) and name.startswith(f"{mob_id}_"):
+        return f"variant '{name.removeprefix(f'{mob_id}_').removesuffix('.bbmodel')}' ({name})"
+    return f"the option file {name}"
+
+
+def frame_count(animation, fps: int) -> int:
+    """The frames /api/frames samples: one per 1/fps second, plus the last pose of an animation that does not loop."""
+    return max(1, int(round(animation.length * fps))) + (animation.loop != "loop")
+
+
+def where_text(note: dict) -> str | None:
+    """The tab or view a note was written on, in plain words; None for notes written before it was kept."""
+    view, target = note.get("view"), note.get("target")
+    if not view:
+        return None
+    tab = f"the {TAB_NAMES[view['tab']]} tab"
+    if target and target["kind"] == "ref":
+        return (f"reference image refs/{target['file']}, "
+                + ("enlarged" if view.get("ref") == "enlarged" else "beside the model") + f", on {tab}")
+    if not note.get("camera"):
+        return tab
+    shot, parts = note["camera"], [f"{tab}, on the model"]
+    if shot.get("flat") and view["tab"] != "model":
+        parts.append("in flat grey")
+    if shot.get("grid"):
+        parts.append("texel grid on")
+    if view.get("sheet"):
+        parts.append("texture sheet open beside it")
+    if view.get("compare"):
+        parts.append(f"{view['compare']} beside it")
+    return ", ".join(parts)
+
+
+def animation_text(note: dict) -> str:
+    """The animation a note on the model was written at: its time, length and frame, playing or paused."""
+    shot, playback = note["camera"], note.get("playback")
+    if not shot.get("animation"):
+        return "rest pose"
+    text = f"{shot['animation']} at {shot.get('time') or 0:.2f} s"
+    if playback:
+        text += (f" of {playback['length']:.2f} s (frame {playback['frame']} of {playback['frames']} at "
+                 f"{playback['fps']} fps, {'playing' if playback['playing'] else 'paused'})")
+    return text
+
+
+def context_text(note: dict, mob_id: str, folder: Path | None) -> list:
+    """The lines on where a note was written: the view, the model and its build, the animation."""
+    lines = []
+    where = where_text(note)
+    if where:
+        lines.append(f"    where: {where}")
+    if note.get("model"):
+        line = f"    model: {model_kind(note['model'], mob_id)}"
+        version = note.get("version")
+        if version:
+            line += f", build {version['hash']} of {version['built']}"
+            if folder is not None:
+                path = folder / note["model"]
+                if not path.is_file():
+                    line += "; the file is gone"
+                elif model_version(path)["hash"] != version["hash"]:
+                    line += "; the model has been rebuilt since this note: it may describe an older state"
+        lines.append(line)
+    if note.get("camera"):
+        lines.append(f"    animation: {animation_text(note)}")
+    return lines
+
+
+def note_text(note: dict, mob_id: str, card_stage: str | None = None, folder: Path | None = None) -> list:
+    """A note for the agent. With the mob's folder it also says whether the model was rebuilt since."""
     lines = [f"#{note['number']}  [{note['stage']}] {note['created']}  {note.get('model') or ''}".rstrip()]
     model = note.get("model") or ""
     if model.startswith(f"{mob_id}_"):
@@ -484,11 +570,10 @@ def note_text(note: dict, mob_id: str, card_stage: str | None = None) -> list:
         lines += choice_text(note["choice"])
     else:
         lines.append(f"    at: {_point_text(note)}")
+    lines += context_text(note, mob_id, folder)
     if note.get("camera"):
         shot = camera.Shot.from_dict(note["camera"])
         where = f"yaw {shot.yaw:g} pitch {shot.pitch:g} zoom {shot.zoom:g}, {shot.width}x{shot.height}"
-        if shot.animation:
-            where += f", {shot.animation} at {shot.time:g} s"
         if note.get("point"):
             where += f", clicked pixel ({note['point']['pixel'][0]}, {note['point']['pixel'][1]})"
         lines.append(f"    camera: {where}")
@@ -847,8 +932,7 @@ class App:
         with self.lock:
             cached = self._frames.get(key)
         if cached is None:
-            count = max(1, int(round(animation.length * fps)))
-            times = [min(animation.length, i / fps) for i in range(count + (animation.loop != "loop"))]
+            times = [min(animation.length, i / fps) for i in range(frame_count(animation, fps))]
             matrices = [[v for _, m in geometry.cube_matrices(model, geometry.pose_offsets(animation, t))
                          for v in _rounded(m.T.ravel())] for t in times]
             cached = {"animation": preview.short_name(animation), "fps": fps, "length": animation.length,
@@ -936,6 +1020,8 @@ class App:
                 point = canvas.pick(x, y)
                 if point:
                     image = render.mark_point(Image.fromarray(canvas.rgb), x, y)
+        view = self._view(req.get("view"), target)
+        context = self._model_context(name, shot, view) if name else {}
         with self.lock:
             data = load_notes(self.folder)
             note = {"number": data["next"], "text": text, "stage": stage, "created": now(), "model": name,
@@ -944,12 +1030,48 @@ class App:
                 note["target"] = target
             if attachments:
                 note["attachments"] = attachments
+            if view:
+                note["view"] = view
+            note.update(context)
             data["next"] += 1
             data["notes"].append(note)
             if image is not None:
                 save_image(shot_path(self.folder, note["number"], "before"), image)
             save_notes(self.folder, data)
         return _json(note, HTTPStatus.CREATED)
+
+    def _view(self, view, target):
+        """Where the reviewer was, as the page sends it: the tab, the animation playing or paused and the frame
+        it showed, the texture sheet or a model beside, a reference enlarged or beside. What does not fit is
+        left out rather than refusing the note."""
+        if not isinstance(view, dict) or view.get("tab") not in TABS:
+            return None
+        kept = {"tab": view["tab"], "playing": view.get("playing") is True, "sheet": view.get("sheet") is True}
+        if view.get("compare") in model_files(self.folder):
+            kept["compare"] = view["compare"]
+        if target and target["kind"] == "ref" and view.get("ref") in ("enlarged", "beside"):
+            kept["ref"] = view["ref"]
+        if view.get("fps") in FPS and isinstance(view.get("frame"), int) and view["frame"] >= 0:
+            kept.update(fps=view["fps"], frame=view["frame"])
+        return kept
+
+    def _model_context(self, name, shot, view) -> dict:
+        """A note's model build (version) and, at an animation, its length and the frame shown (playback),
+        with the length from the model, not from the page."""
+        context = {"version": model_version(model_path(self.folder, name))}
+        if shot.animation:
+            animation = preview.find_animation(self.model(name), self.mob_id, shot.animation)
+            if animation is None:
+                raise KeyError(f"no animation {shot.animation!r}")
+            view = view or {}
+            fps = view.get("fps", FPS[0])
+            frames = frame_count(animation, fps)
+            frame = view.get("frame")
+            if frame is None or frame >= frames:
+                frame = min(frames - 1, int(round(shot.time * fps)))
+            context["playback"] = {"length": animation.length, "fps": fps, "frame": frame, "frames": frames,
+                                   "playing": view.get("playing", False)}
+        return context
 
     def change_note(self, method, number, body) -> Reply:
         """The reviewer's actions on a note: delete it, accept an answered one, or reopen an answered or accepted

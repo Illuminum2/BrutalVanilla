@@ -912,5 +912,72 @@ class Upload(unittest.TestCase):
         self.assertIn("larger than", reply["error"])
 
 
+class Context(unittest.TestCase):
+    """A note keeps where the reviewer was: the view, the animation's frame and the model's build."""
+
+    def setUp(self):
+        self.bear = BearCopy()
+        self.addCleanup(self.bear.close)
+        self.app = review.App(self.bear.root, "bear")
+
+    def note(self, data):
+        reply = self.app.handle("POST", "/api/notes", {}, json.dumps({"text": "x", **data}).encode())
+        self.assertEqual(reply.status, 201, reply.body)
+        return json.loads(reply.body)
+
+    def text(self, note):
+        return "\n".join(review.note_text(note, "bear", "animated", self.bear.folder))
+
+    def test_animation_frame_and_playing(self):
+        note = self.note({"camera": {**CAMERA, "animation": "walk", "time": 0.1667}, "stage": "animated",
+                          "view": {"tab": "animated", "playing": True, "frame": 5, "fps": 30}})
+        self.assertEqual(note["playback"], {"length": 1.2, "fps": 30, "frame": 5, "frames": 36, "playing": True})
+        text = self.text(note)
+        self.assertIn("    animation: walk at 0.17 s of 1.20 s (frame 5 of 36 at 30 fps, playing)", text)
+        self.assertIn("    where: the Animation tab, on the model", text)
+        self.assertNotIn("walk at 0.1667", text.split("camera:")[1])          # no longer on the camera line
+        rest = self.note({"camera": CAMERA, "view": {"tab": "model"}})
+        self.assertIn("    animation: rest pose", self.text(rest))
+        odd = self.note({"camera": {**CAMERA, "animation": "walk", "time": 0.5},
+                         "view": {"tab": "animated", "frame": 99, "fps": 60}})
+        self.assertEqual((odd["playback"]["frame"], odd["playback"]["frames"]), (30, 72))   # from the time instead
+
+    def test_the_model_build_and_a_rebuild(self):
+        note = self.note({"camera": CAMERA, "view": {"tab": "texture"}})
+        self.assertEqual(note["version"], review.model_version(self.bear.folder / "bear.bbmodel"))
+        self.assertIn(f"    model: the main model (bear.bbmodel), build {note['version']['hash']} of", self.text(note))
+        self.assertNotIn("rebuilt", self.text(note))
+        self.bear.edit_model(shorten_snout)
+        self.assertIn("the model has been rebuilt since this note", self.text(note))
+        self.assertIn("rebuilt since this note", run(["--root", str(self.bear.root), "notes", "bear"]))
+        self.assertEqual(review.model_kind("bear_shaggy.bbmodel", "bear"), "variant 'shaggy' (bear_shaggy.bbmodel)")
+        self.assertEqual(review.model_kind("options/a.bbmodel", "bear"), "the option file options/a.bbmodel")
+
+    def test_where_names_the_view(self):
+        flat = self.note({"camera": {**CAMERA, "flat": True, "grid": True}, "stage": "texture",
+                          "view": {"tab": "texture", "sheet": True, "compare": "nothing.bbmodel"}})
+        self.assertIn("    where: the Texture tab, on the model, in flat grey, texel grid on, texture sheet open beside it",
+                      self.text(flat))
+        model_tab = self.note({"camera": {**CAMERA, "flat": True}, "stage": "model", "view": {"tab": "model"}})
+        self.assertIn("    where: the Model tab, on the model\n", self.text(model_tab) + "\n")     # flat is its default
+        refs = self.bear.folder / "refs"
+        refs.mkdir()
+        Image.new("RGB", (8, 8)).save(refs / "side.png")
+        ref = self.note({"target": {"kind": "ref", "file": "side.png", "pixel": [1, 2]}, "stage": "concept",
+                         "view": {"tab": "concept", "ref": "enlarged"}})
+        self.assertIn("    where: reference image refs/side.png, enlarged, on the Concept tab", self.text(ref))
+        self.assertNotIn("model:", self.text(ref))
+        self.assertNotIn("view", self.note({"camera": CAMERA, "view": {"tab": "elsewhere"}}))
+
+    def test_notes_written_before_stay_readable(self):
+        old = {"number": 3, "text": "Faster", "stage": "animated", "created": "2026-11-01T10:00:00Z",
+               "model": "bear.bbmodel", "camera": {**CAMERA, "animation": "walk", "time": 0.1},
+               "point": None, "status": "open", "reply": None}
+        text = self.text(old)
+        self.assertIn("    animation: walk at 0.10 s\n", text + "\n")
+        self.assertIn("    model: the main model (bear.bbmodel)\n", text + "\n")
+        self.assertNotIn("where:", text)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -886,6 +886,7 @@ function openNoteBox(pending, where, e) {
   hideMarker();
   state.markNote = null;
   state.pending = pending;
+  pending.view = noteView(pending);
   $("notewhere").textContent = where;
   if (!wasOpen) {
     const x = e ? e.clientX + 12 : 24, y = e ? e.clientY + 12 : 72;
@@ -910,11 +911,12 @@ function hideNoteBox() {
 // A click on the model at (x, y) CSS pixels of its viewer: the server's renderer looks up the point
 // for the same camera at the same size.
 async function openModelNote(slot, x, y, e) {
+  const playing = state.playing;                  // as it was when clicked; the click stops it
   stop();
   const model = slot.model();
   const { scale, camera } = shotOf(slot);
   const pixel = [Math.floor(x * scale), Math.floor(y * scale)];
-  openNoteBox({ kind: "model", model, pixel, camera }, t("looking_up"), e);
+  openNoteBox({ kind: "model", model, pixel, camera, playing }, t("looking_up"), e);
   placeMarkerAt(slot.stage, x, y);
   const pending = state.pending;
   try {
@@ -969,6 +971,7 @@ $("notebox").addEventListener("submit", async (e) => {
   if (p.kind === "ref") body.target = { kind: "ref", file: p.file, pixel: p.pixel };
   if (p.kind === "heading") body.target = { kind: "heading", file: p.file, heading: p.heading };
   if (p.kind === "card") body.target = { kind: "card", table: p.table };
+  if (p.view) body.view = p.view;
   try {
     body.attachments = await noteImages.upload();
     await api("POST", "/api/notes", body);
@@ -980,6 +983,19 @@ $("notebox").addEventListener("submit", async (e) => {
     setStatus(t("err_save", err.message));
   }
 });
+
+// --- where a note was written ---------------------------------------------------------------------
+
+// Where the reviewer was when the note box opened, kept with the note: the tab, whether the animation played
+// and the frame shown, the texture sheet or a model beside, and whether a reference image was enlarged.
+function noteView(pending) {
+  const view = { tab: state.tab, playing: Boolean(pending.playing ?? state.playing),
+    sheet: Boolean(state.sheet && state.tab === "texture"), compare: state.tab !== "concept" && state.compare || null };
+  if (pending.kind === "ref") view.ref = $("lightbox").hidden ? "beside" : "enlarged";
+  const frames = slots[0] && slots[0].frames;
+  if (pending.kind === "model" && state.animation && frames) Object.assign(view, { frame: frameIndex(frames), fps: frames.fps });
+  return view;
+}
 
 // --- images attached to a note ------------------------------------------------------------------
 

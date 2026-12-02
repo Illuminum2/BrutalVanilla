@@ -225,7 +225,7 @@ def cmd_notes(args) -> int:
               + (f", accepted by the reviewer: {', '.join(f'#{n}' for n in accepted)}" if accepted else ""))
         for note in notes:
             print()
-            print("\n".join(review.note_text(note, args.mob, stage)))
+            print("\n".join(review.note_text(note, args.mob, stage, folder)))
         if events:
             print()
         for event in events:
@@ -239,7 +239,7 @@ def cmd_notes(args) -> int:
           f"{review.notes_path(folder).relative_to(args.root).as_posix()}")
     for note in notes:
         print()
-        print("\n".join(review.note_text(note, args.mob, stage)))
+        print("\n".join(review.note_text(note, args.mob, stage, folder)))
         if args.render and note.get("camera"):
             model = _model(args.root, args.mob, note["model"])
             path = folder / "preview" / preview.WORK / f"note_{note['number']}.png"
