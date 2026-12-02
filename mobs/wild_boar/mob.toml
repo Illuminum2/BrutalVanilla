@@ -6,7 +6,7 @@ real_animal = "Wild boar (Sus scrofa)"
 habitat = "Dense woods and reed beds"
 size = { length = 1.5, height = 0.95, width = 0.6 }   # blocks, standing
 neighbours = ["pig", "hoglin"]
-stage = "texture"
+stage = "animated"
 source = "script"
 palettes = ["boar_bristle", "boar_snout", "boar_tusk"]
 authors = ["MaxLettner"]
@@ -15,9 +15,13 @@ tools = "build.py with a coding agent"
 [animations]
 walk = "Quick four-beat walk, head low, tail and ears following"
 idle = "Standing: breathing, sniffing and head turns, ear twitches, tail flicks"
-root = "Snout in the ground, pushing forward in short shoves, front legs braced"
+rooting = "Snout in the ground, pushing forward in short shoves, front legs braced"
 charge = "Head low, bristles up, tail up, a fast trot; the game moves it"
 
 [variants]
 winter = "Longer, darker coat with a thicker back ridge; cold woods in winter"
 piglet_stripes = "Young: pale brown with cream stripes along the body; with the herd"
+
+[walk]
+stride = 0.453
+length = 1.0

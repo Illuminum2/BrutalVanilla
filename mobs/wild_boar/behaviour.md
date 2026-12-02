@@ -3,7 +3,7 @@
 ## Summary
 
 - A stocky, front-heavy wild boar that forages busily, roots with its snout and charges when crowded.
-- First version: walk, idle, root and charge; all four from the idea.
+- First version: walk, idle, rooting and charge; all four from the idea.
 - Reads from far by the big wedge head carried low, the high bristle ridge over the shoulders and the small rump on thin legs.
 - Tail flicks, ears twitch and the bristle ridge rises in the charge; the rest follows the body.
 - Walk: a quick lateral four-beat walk, short steps, about 20 degrees of leg swing; the charge is a fast trot.
@@ -28,7 +28,7 @@ What the idea leaves open:
 |---|---|---|
 | `walk` | moving | four legs; `body` bob; `head` nod; `ear_left`, `ear_right`, `tail` follow |
 | `idle` | standing | `body` breathing; `head` sniff and turn; ear twitches; `tail` flicks |
-| `root` | foraging | `head` down, snout pushes; front legs braced; `body` rocks with each push; `tail` flicks |
+| `rooting` | foraging | `head` down, snout pushes; front legs braced; `body` rocks with each push; `tail` flicks |
 | `charge` | crowded by a player | trot on the legs; `head` low; `ridge` up; `tail` up; ears back |
 
 ## Gait
