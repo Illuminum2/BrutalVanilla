@@ -6,9 +6,9 @@ real_animal = "Alpine marmot (Marmota marmota)"
 habitat = "High mountain meadows among boulders"
 size = { length = 0.6, height = 0.3, width = 0.3 }   # blocks, standing
 neighbours = ["rabbit", "armadillo"]
-stage = "model"
+stage = "texture"
 source = "script"
-palettes = []
+palettes = ["marmot_fur", "bear_muzzle"]
 authors = ["Illuminum2"]
 tools = "build.py with a coding agent"
 

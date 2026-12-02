@@ -11,10 +11,16 @@
       "kind": "stage_ok",
       "open_notes": [],
       "stage": "model"
+    },
+    {
+      "at": "2026-12-02T09:29:40Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "stage": "texture"
     }
   ],
   "mob": "marmot",
-  "next": 2,
+  "next": 6,
   "notes": [
     {
       "camera": null,
@@ -69,6 +75,210 @@
       "stage": "concept",
       "status": "accepted",
       "text": ""
+    },
+    {
+      "camera": null,
+      "created": "2026-12-02T09:21:02Z",
+      "model": null,
+      "number": 2,
+      "point": null,
+      "questions": {
+        "asked": "2026-12-02T09:17:15Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Add marmot_fur"
+              ],
+              "text": ""
+            },
+            "header": "New ramp",
+            "kind": "single",
+            "options": [
+              {
+                "description": "A new 8-shade ramp; you review it with the texture",
+                "label": "Add marmot_fur",
+                "recommended": true
+              },
+              {
+                "description": "No new ramp; warmer, more reddish brown",
+                "label": "Reuse bear_fur",
+                "recommended": false
+              }
+            ],
+            "question": "The marmot's grizzled grey-brown fur sits between the existing ramps boar_bristle (too grey and dark) and bear_fur (too warm). May I add a new ramp style/palettes/marmot_fur.hex, 8 shades dark to light: 261f1d 392d28 503f35 685141 81644b 9b7955 b09169 c0a882 (hue 16-37, saturation 0.14-0.33, lightness 0.13-0.63)? The muzzle and belly reuse bear_muzzle."
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T09:21:35Z",
+        "text": "Added style/palettes/marmot_fur.hex (8 shades) and listed it in the palettes table; the card's palettes are marmot_fur and bear_muzzle."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": ""
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 1060,
+        "part": null,
+        "pitch": 25.0,
+        "time": 0.0,
+        "width": 1600,
+        "yaw": 74.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T09:24:09Z",
+      "model": "marmot.bbmodel",
+      "number": 3,
+      "point": {
+        "cube": "chest",
+        "face": "up",
+        "part": "body",
+        "pixel": [
+          698,
+          496
+        ],
+        "position": [
+          -0.51,
+          5.0,
+          -1.17
+        ],
+        "side": "top",
+        "texel": [
+          6,
+          12
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T09:24:25Z",
+        "evidence": {
+          "region": [
+            666,
+            464,
+            730,
+            528
+          ],
+          "region_changed": 2793,
+          "region_pixels": 4096,
+          "view_changed": 5265,
+          "view_pixels": 1696000
+        },
+        "text": "Added a withers row 4x1x1 at x -2..2, y 5..6, z -2..-1: the rump's top layer extended one texel forward over the chest, without its outer left and right texels. The step chest top (y 5) to rump top (y 6) is now two steps in length: 6 wide at z -3..-2, 4 wide at z -2..-1. 12 boxes; texture painted by the same rules."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "This gap looks a bit odd, extend the top layer on it's back but cut off just the left and right voxel of that new line of voxels",
+      "version": {
+        "built": "2026-12-02T09:21:28Z",
+        "hash": "15dbd2bbf270"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 1060,
+        "part": null,
+        "pitch": 0.0,
+        "time": 0.0,
+        "width": 800,
+        "yaw": 280.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T09:25:49Z",
+      "model": "marmot.bbmodel",
+      "number": 4,
+      "point": null,
+      "reply": {
+        "at": "2026-12-02T09:26:04Z",
+        "text": "Head 1 texel up: skull y 3..6 -> 4..7, muzzle y 3..5 -> 4..6, ears to y 8, neck pivot y 4 -> 5. Overall height 7 -> 8 texels (0.5 blocks). Skull still overlaps the chest by 1 and rests on the withers; texture rules unchanged, the crown follows."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "Now move it's head up by one",
+      "version": {
+        "built": "2026-12-02T09:24:20Z",
+        "hash": "67f619eb8f25"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 1060,
+        "part": null,
+        "pitch": 10.0,
+        "time": 0.0,
+        "width": 800,
+        "yaw": 206.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T09:29:03Z",
+      "model": "marmot.bbmodel",
+      "number": 5,
+      "point": {
+        "cube": "skull",
+        "face": "south",
+        "part": "body/head",
+        "pixel": [
+          474,
+          418
+        ],
+        "position": [
+          0.56,
+          6.67,
+          -2.0
+        ],
+        "side": "back",
+        "texel": [
+          30,
+          14
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T09:29:17Z",
+        "evidence": {
+          "region": [
+            442,
+            386,
+            506,
+            450
+          ],
+          "region_changed": 2521,
+          "region_pixels": 4096,
+          "view_changed": 5995,
+          "view_pixels": 848000
+        },
+        "text": "Back of the head (skull back, the visible row above the withers): marmot_fur a1 a0 a0 a0 -> a3 a3 a3 a3, the crown's middle shade (crown a2-a4)."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "The texture on the back of it's head could be a bit lighter, Not totally light, but roughly the top of the head fur color",
+      "version": {
+        "built": "2026-12-02T09:25:59Z",
+        "hash": "e752e98150c2"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
     }
   ]
 }

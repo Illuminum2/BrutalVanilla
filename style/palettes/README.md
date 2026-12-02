@@ -16,6 +16,7 @@ uses ([palette rule](../style-guide.md#textures)).
 | `goblin_skin.hex` | New | Goblin skin, dull olive green-grey, 7 shades: hue 105° to 63°, saturation 0.11 to 0.22, lightness 0.15 to 0.63 |
 | `goblin_eye.hex` | New | Goblin eyes and teeth, 3 shades amber to pale yellow: hue 38° to 56°, saturation 0.75 to 0.85, lightness 0.32 to 0.68 |
 | `goblin_skin_black.hex` | New | Black goblin skin, near-black olive grey, 6 shades: hue 110° to 70°, saturation 0.06 to 0.12, lightness 0.09 to 0.37 |
+| `marmot_fur.hex` | New | Alpine marmot fur, grizzled grey-brown, 8 shades: hue 16° to 37°, saturation 0.14 to 0.33, lightness 0.13 to 0.63; between `boar_bristle` and `bear_fur` |
 
 ## Adding a ramp
 
