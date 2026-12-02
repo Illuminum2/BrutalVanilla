@@ -13,8 +13,9 @@ from brutalvanilla.texture import Sheet, break_up, ramp
 FUR = ramp("bear_fur")
 DARK = ramp("panda_brown")
 PALE = ramp("bear_muzzle")
+GREY = ramp("ibex_grey")   # only the old variant: muzzle, face, beard and eye ring instead of PALE
 
-HORNS = [f"horn_{i}_{side}" for i in range(1, 6) for side in ("right", "left")]
+HORNS = [f"horn_{i}_{side}" for i in range(1, 7) for side in ("right", "left")]
 LEGS = ("front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left")
 HOOF_TOP = 2   # the lowest 2 rows of each leg are hoof
 
@@ -59,6 +60,34 @@ def coat(p):
     return np.clip(base, 0.9, 5.3)                   # inside the ramp, so break_up still varies
 
 
+def female_coat(p):
+    """Lighter: most of a step up the ramp."""
+    return np.clip(coat(p) + 0.7, 1.2, 5.6)
+
+
+def winter_coat(p):
+    """Darker: a step down the ramp; the ruff's tips a little lighter than its roots."""
+    ruff = np.char.startswith(p.cube.astype(str), "ruff")
+    return np.clip(coat(p) - 1.0 + ruff * (p.fy * 0.5 - 0.3), 0.6, 4.4)
+
+
+def old_coat(p):
+    """Worn and patchy: broad lighter and darker patches over the body."""
+    return np.clip(coat(p) + (p.noise(3.5, 41) - 0.5) * 2.2, 0.8, 5.4)
+
+
+def old_face(p):
+    """Pale hair on the lower half of the skull, with a ragged border."""
+    return np.where(p.y + p.noise(1.5, 43) * 2 < 21.5, 1.7 + p.noise(1.5, 47) * 1.2 - (p.joint < 1) * 0.3, np.nan)
+
+
+def old_beard(p):
+    return np.clip(2.0 + p.fy * 0.3, 0, 3)
+
+
+COATS = {None: coat, "female": female_coat, "winter": winter_coat, "old": old_coat}
+
+
 def muzzle(p):
     return np.clip(2.2 + (p.ny > 0.5) * 0.7 - (p.ny < -0.5) * 1.0 - (p.joint < 1) * 0.5
                    - (p.cube == "jaw") * 0.7, 0.6, 3.6)
@@ -66,10 +95,10 @@ def muzzle(p):
 
 def horn(p):
     """Ridges across the horn: rows on the upright boxes, rows or columns along the lying ones."""
-    lying = np.isin(p.cube, [f"horn_{i}_{s}" for i in (3, 4) for s in ("right", "left")])
+    lying = np.isin(p.cube, [f"horn_{i}_{s}" for i in ((3, 4, 5) if "horn_6_right" in p.cube else (3, 4)) for s in ("right", "left")])
     sides = np.isin(p.face, ["east", "west"])
     step = np.where(lying & sides, p.fx, p.fy)
-    tip = np.char.startswith(p.cube.astype(str), "horn_5")
+    tip = np.char.startswith(p.cube.astype(str), "horn_6" if "horn_6_right" in p.cube else "horn_5")
     # Whole steps: a fraction would be dithered and break the bands into spots.
     return np.clip(1.0 + (step % 2 == 0) * 1.0 + (p.ny > 0.5) * 1.0 - (p.ny < -0.5) * 1.0 - tip * 1.0, 0, 3)
 
@@ -81,11 +110,16 @@ def hoof(p):
 def paint(model, blink=False, variant=None):
     """Paint the main texture; with blink=True the same with the eyes shut."""
     sheet = Sheet(model.read())
-    sheet.shade(FUR, break_up(coat, shift=0.9, scale=4, speckle=0.03))
-    sheet.shade(PALE, break_up(muzzle, shift=0.6, speckle=0.02), cubes=["muzzle", "jaw"])
-    sheet.shade(DARK, break_up(horn, shift=0.2, speckle=0.02), cubes=HORNS)
+    have = set(sheet.texels.cube.tolist())       # a variant may lack some cubes or have more
+    sheet.shade(FUR, break_up(COATS[variant], shift=0.9, scale=4, speckle=0.03))
+    light = GREY if variant == "old" else PALE
+    sheet.shade(light, break_up(muzzle, shift=0.6, speckle=0.02), cubes=["muzzle", "jaw"])
+    sheet.shade(DARK, break_up(horn, shift=0.2, speckle=0.02), cubes=[c for c in HORNS if c in have])
     sheet.shade(DARK, break_up(hoof, shift=0.6, speckle=0.02), cubes=list(LEGS))
-    ramps = {"d": DARK, "f": FUR, "p": PALE}
+    if variant == "old":
+        sheet.shade(GREY, old_face, cubes="skull")
+        sheet.shade(GREY, break_up(old_beard, shift=0.4, speckle=0.0), cubes="beard")
+    ramps = {"d": DARK, "f": FUR, "p": light}
     sheet.feature("muzzle", "north", NOSE, ramps)
     sheet.feature("skull", "north", SHUT if blink else EYE, ramps, at=(0, 1), mirror=True)
     # The mob's right side is the east face; seen from outside its front edge is on the left or
@@ -98,7 +132,13 @@ def paint(model, blink=False, variant=None):
         grid = "\n".join(" ".join(reversed(line.split())) for line in grid.strip().splitlines())
     sheet.feature("skull", "east", grid, ramps, at=(0 if first else 3, 1), mirror=True)
     # A ragged lower end on the beard.
-    sheet.clear(cubes="beard", where=lambda p: (p.fh - 1 - p.fy == 0) & (p.z > -12))
+    if "beard" in have:
+        sheet.clear(cubes="beard", where=lambda p: (p.fh - 1 - p.fy == 0) & (p.z > -12))
+    # The ruff ends in tufts: gaps in its lowest two rows.
+    planes = [c for c in ("ruff", "ruff_right", "ruff_left") if c in have]
+    if planes:
+        up = lambda p: p.fh - 1 - p.fy
+        sheet.clear(cubes=planes, where=lambda p: (up(p) == 0) & (p.noise(0.7, 7) < 0.5) | (up(p) == 1) & (p.noise(0.7, 8) < 0.2))
     sheet.match_flush()
     if sheet.warnings:
         raise ValueError("\n".join(sheet.warnings))

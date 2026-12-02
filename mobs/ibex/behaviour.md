@@ -16,9 +16,9 @@ What the idea leaves open, or the real animal does differently:
   to about the middle of the body.
 - Chewing: the lower jaw moves sideways in a small circle, in bursts with
   pauses, so `jaw` is a part of its own.
-- Leap: it crouches, pushes off with the hind legs, tucks the front legs
-  and lands on them first. The game moves the mob; the animation shows
-  one short hop.
+- Leap: it crouches, pushes off stretched, gathers its legs at the top and
+  lands on the front legs. The animation itself lifts the body 12 texels
+  (0.75 block); the game must not add that height again.
 - Clash: the real male rises, holds for a moment, turns its head a
   little to one side and strikes down. The horns meet below head height.
 - The horns are bone, so they never bend. Beard, ears and tail follow the

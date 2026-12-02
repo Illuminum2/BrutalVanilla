@@ -33,6 +33,8 @@ Face (front of the skull, 6 wide x 6 high, top row first; H horn base behind, E 
   . J J J J .   y 18
 """
 
+import numpy as np
+
 from brutalvanilla import gait
 from brutalvanilla.animate import REST, Pose, Timeline, between, curve, own_scale, pos, rot, twitch, wave
 from brutalvanilla.build import Box, Model, Part, mirror
@@ -58,16 +60,47 @@ def legs(front=None, hind=None):
 
 
 CROUCH = Pose(body=pos(0, -2, 0), neck=rot(-10), head=rot(8)) | legs(pos(0, 2, 0), pos(0, 2, 0))
-LAUNCH = Pose(body=rot(20, about=HIND_HIPS), neck=rot(-6), head=rot(-10), tail=rot(-20)) | legs(rot(35), rot(-40))
-AIR = Pose(neck=rot(-4), head=rot(4), tail=rot(-25)) | legs(rot(30), rot(-35))
+LAUNCH = Pose(body=rot(24, about=HIND_HIPS), neck=rot(-6), head=rot(-12), tail=rot(-20)) | legs(rot(40), rot(-44))
+AIR = Pose(body=rot(3, about=(0, 12, 1)), neck=rot(-2), head=rot(0), tail=rot(-30)) | legs(rot(-25), rot(20))
+REACH = Pose(body=rot(-14, about=(0, 12, 1)), neck=rot(8), head=rot(6), tail=rot(-25)) | legs(rot(30), rot(-25))
 LAND = Pose(body=rot(-12, about=FRONT_HIPS), neck=rot(8), head=rot(4), tail=rot(-10)) | legs(rot(12), rot(-20))
 REARED = Pose(body=rot(45, about=HIND_HIPS), neck=rot(-18), head=rot(-18, 0, 10), tail=rot(-15)) | legs(rot(-35), rot(-45))
 # The beard hangs straight down while the head points down, so it stays clear of the neck.
-STRIKE = Pose(neck=rot(-28), head=rot(-20, 0, 6), beard=rot(40), tail=rot(-10))
-POSES = {"crouch": CROUCH, "launch": LAUNCH, "air": AIR, "land": LAND, "reared": REARED, "strike": STRIKE}
+STRIKE = Pose(neck=rot(-28), head=rot(-20, 0, 6), beard=rot(40), tail=rot(-10),
+              ruff=rot(28), ruff_right=rot(28), ruff_left=rot(28))   # the winter ruff hangs down too
+POSES = {"crouch": CROUCH, "launch": LAUNCH, "air": AIR, "reach": REACH, "land": LAND, "reared": REARED, "strike": STRIKE}
+
+
+# The parts the model being built has (the female has no beard); the animations skip the others.
+PRESENT = set()
+
+
+def C(anim, part, channel, **axes):
+    if part in PRESENT:
+        curve(anim, part, channel, **axes)
+
+
+def P(pose):
+    return Pose(**{k: v for k, v in pose.parts.items() if k in PRESENT})
+
+
+def L(lag):
+    return {k: v for k, v in lag.items() if k in PRESENT}
+
+
+# The horns' steps from the skull up and back (size, corner of the right one); they touch without overlapping.
+MALE_HORN = (((2, 4, 3), (1, 23, -11)), ((2, 3, 3), (1, 27, -10)), ((2, 2, 4), (1, 29, -7)),
+             ((2, 2, 3), (1, 28, -3)), ((1, 2, 2), (2, 26, -1)))
+OLD_HORN = (((2, 4, 3), (1, 23, -11)), ((2, 4, 3), (1, 27, -10)), ((2, 2, 4), (1, 30, -7)),
+            ((2, 2, 4), (1, 29, -3)), ((2, 2, 3), (1, 28, 1)), ((1, 3, 2), (2, 25, 2)))
+FEMALE_HORN = (((1, 4, 3), (1, 23, -11)), ((1, 2, 3), (1, 27, -10)))
+HORN_STEPS = {"female": FEMALE_HORN, "old": OLD_HORN}
 
 
 def build(variant=None):
+    """The main model (the male), or a variant: "female" (short thin horns, no beard, lighter coat)
+    "winter" (darker coat, a ruff of fur planes under the neck) or "old" (longer horns, a longer pale
+    beard, a pale face and a patchy coat; note 3)."""
     mob = Model("ibex")
 
     body = mob.add(Part("body", pivot=(0, 12, 1)))
@@ -83,18 +116,15 @@ def build(variant=None):
     head.add(Box("muzzle", (4, 3, 3))).at((-2, 19, -14))
     jaw = head.add(Part("jaw", pivot=(0, 19, -11)))
     jaw.add(Box("jaw", (4, 1, 3))).at((-2, 18, -14))
-    beard = jaw.add(Part("beard", pivot=(0, 18, -12)))
-    beard.add(Box("beard", (0, 3, 2))).at((0, 15, -13))
+    if variant != "female":
+        beard = jaw.add(Part("beard", pivot=(0, 18, -12)))
+        size = (0, 5, 3) if variant == "old" else (0, 3, 2)
+        beard.add(Box("beard", size)).at((0, 18 - size[1], -11 - size[2]))
+    if variant == "winter":
+        ruff(neck)
 
     horn = head.add(Part("horn_right", pivot=(2, 24, -9), rotation=(0, 0, -12)))
-    # Steps of the curve, from the skull up and back; they touch without overlapping.
-    for i, (size, corner) in enumerate((
-        ((2, 4, 3), (1, 23, -11)),
-        ((2, 3, 3), (1, 27, -10)),
-        ((2, 2, 4), (1, 29, -7)),
-        ((2, 2, 3), (1, 28, -3)),
-        ((1, 2, 2), (2, 26, -1)),
-    ), 1):
+    for i, (size, corner) in enumerate(HORN_STEPS.get(variant, MALE_HORN), 1):
         horn.add(Box(f"horn_{i}_right", size)).at(corner)
     head.add(mirror(horn))
 
@@ -114,26 +144,42 @@ def build(variant=None):
     tail = body.add(Part("tail", pivot=(0, 16, 8)))
     tail.add(Box("tail", (2, 3, 1))).at((-1, 13, 8))
 
+    PRESENT.clear()
+    PRESENT.update(part.name for top in mob.parts for part in top.parts())
     walk(mob)
     idle(mob)
     leap(mob)
     clash(mob)
 
-    mob.add_texture("ibex", texture.paint(mob))
-    mob.add_texture("ibex_blink", texture.paint(mob, blink=True))
+    name = "ibex" if variant is None else f"ibex_{variant}"
+    mob.add_texture(name, texture.paint(mob, variant=variant))
+    mob.add_texture(f"{name}_blink", texture.paint(mob, blink=True, variant=variant))
     return mob
+
+
+def ruff(neck):
+    """The winter coat's fur planes hanging under the neck, front and sides."""
+    front = neck.add(Part("ruff", pivot=(0, 12, -9)))
+    front.add(Box("ruff", (6, 3, 0))).at((-3, 9, -9))
+    side = Part("ruff_right", pivot=(3, 12, -8))
+    side.add(Box("ruff_right", (0, 3, 3))).at((3, 9, -9))
+    neck.add(side)
+    neck.add(mirror(side))
 
 
 def walk(mob):
     """A calm four-beat walk; the head nods after each front footfall, beard, ears and tail late."""
     anim = mob.animation("walk", 1.0, "loop")
     result = gait.walk(mob, anim, GAIT, swing=20, body=gait.body_motion(roll=1, pitch=0.6, heave=0.2, surge=0.2))
-    curve(anim, "neck", "rotation", x=wave(2, 0.5, -0.1))
-    curve(anim, "head", "rotation", x=wave(1.5, 0.5, -0.2), y=wave(2, 1.0, -0.05))
-    curve(anim, "beard", "rotation", z=wave(6, 1.0, -0.25))
-    curve(anim, "tail", "rotation", z=wave(6, 1.0, -0.2))
+    C(anim, "neck", "rotation", x=wave(2, 0.5, -0.1))
+    C(anim, "head", "rotation", x=wave(1.5, 0.5, -0.2), y=wave(2, 1.0, -0.05))
+    C(anim, "beard", "rotation", z=wave(6, 1.0, -0.25))
+    C(anim, "tail", "rotation", z=wave(6, 1.0, -0.2))
     for ear in ("ear_right", "ear_left"):
-        curve(anim, ear, "rotation", x=wave(4, 0.5, -0.3))
+        C(anim, ear, "rotation", x=wave(4, 0.5, -0.3))
+    C(anim, "ruff", "rotation", x=wave(4, 0.5, -0.3))
+    for side in ("ruff_right", "ruff_left"):
+        C(anim, side, "rotation", z=wave(4, 1.0, -0.3))
     return result
 
 
@@ -142,38 +188,48 @@ def idle(mob):
     anim = mob.animation("idle", 8.0, "loop")
     own_scale(anim, "body", x=1.01 + wave(0.01, 2.0), y=1.004 + wave(0.004, 2.0))
     chew = lambda f: lambda s: between(f, 0.4, 3.2)(s) + between(f, 4.6, 7.2)(s)
-    curve(anim, "jaw", "position", x=chew(wave(0.4, 0.5)))
-    curve(anim, "jaw", "rotation", x=chew(lambda s: -3 + wave(3, 0.5, 0.25)(s)))
-    curve(anim, "beard", "rotation", z=chew(wave(5, 0.5, -0.2)))
-    curve(anim, "head", "rotation", x=wave(1, 4.0), y=wave(8, 8.0) + wave(2, 2.0, 0.3))
-    curve(anim, "neck", "rotation", y=wave(4, 8.0, 0.05))
-    curve(anim, "ear_right", "rotation", x=twitch(2.7, -18), z=twitch(2.7, -12))
-    curve(anim, "ear_left", "rotation", x=twitch(5.9, -15), z=twitch(5.9, 10))
-    curve(anim, "tail", "rotation", z=twitch(4.1, 22, length=0.5))
+    C(anim, "jaw", "position", x=chew(wave(0.4, 0.5)))
+    C(anim, "jaw", "rotation", x=chew(lambda s: -3 + wave(3, 0.5, 0.25)(s)))
+    C(anim, "beard", "rotation", z=chew(wave(5, 0.5, -0.2)))
+    C(anim, "head", "rotation", x=wave(1, 4.0), y=wave(8, 8.0) + wave(2, 2.0, 0.3))
+    C(anim, "neck", "rotation", y=wave(4, 8.0, 0.05))
+    C(anim, "ear_right", "rotation", x=twitch(2.7, -18), z=twitch(2.7, -12))
+    C(anim, "ear_left", "rotation", x=twitch(5.9, -15), z=twitch(5.9, 10))
+    C(anim, "tail", "rotation", z=twitch(4.1, 22, length=0.5))
 
 
-LATE = {"beard": 0.06, "ear_right": 0.06, "ear_left": 0.06, "tail": 0.08}
+LATE = {"beard": 0.06, "ruff": 0.06, "ruff_right": 0.06, "ruff_left": 0.06, "ear_right": 0.06, "ear_left": 0.06, "tail": 0.08}
+
+
+LEAP_HEIGHT, TAKEOFF, TOUCHDOWN = 12, 0.46, 1.14   # texels, seconds
+
+
+def arc(s):
+    """The body's height in the leap: a thrown body's curve between take-off and touchdown."""
+    half = (TOUCHDOWN - TAKEOFF) / 2
+    return np.maximum(0.0, LEAP_HEIGHT * (1 - ((s - TAKEOFF - half) / half) ** 2))
 
 
 def leap(mob):
-    """One short hop: crouch, push off with the hind legs, land on the front legs."""
-    anim = mob.animation("leap", 1.3, "once")
+    """A high hop: crouch, push off stretched, legs gathered at the top, reach, land on the front legs."""
+    anim = mob.animation("leap", 1.7, "once")
     t = Timeline(anim)
-    t.at(0, REST).at(0.25, CROUCH, ease="out")
-    t.at(0.4, LAUNCH, ease="in", lag=LATE)
-    t.at(0.62, AIR, lag=LATE).at(0.8, LAND, lag=LATE)
-    t.at(0.95, CROUCH, ease="out").at(1.25, REST)
-    t.write()
+    t.at(0, REST).at(0.3, P(CROUCH), ease="out")
+    t.at(TAKEOFF, P(LAUNCH), ease="in", lag=L(LATE))
+    t.at(0.8, P(AIR), lag=L(LATE)).at(1.02, P(REACH), lag=L(LATE)).at(TOUCHDOWN, P(LAND), lag=L(LATE))
+    t.at(1.32, P(CROUCH), ease="out").at(1.65, REST)
+    t.add("body", "position", y=arc)
+    return t.write()
 
 
 def clash(mob):
     """Rises on the hind legs, holds with the head tilted, then drops onto its horns."""
     anim = mob.animation("clash", 2.4, "once")
     t = Timeline(anim)
-    t.at(0, REST).at(0.25, CROUCH)
-    t.at(0.85, REARED, ease="out", lag=LATE)
+    t.at(0, REST).at(0.25, P(CROUCH))
+    t.at(0.85, P(REARED), ease="out", lag=L(LATE))
     t.hold(until=1.2, lag={})
-    t.at(1.45, STRIKE, ease="in", lag=LATE)
+    t.at(1.45, P(STRIKE), ease="in", lag=L(LATE))
     t.hold(until=1.75, lag={})
-    t.at(2.3, REST, lag=LATE)
+    t.at(2.3, REST, lag=L(LATE))
     t.write()

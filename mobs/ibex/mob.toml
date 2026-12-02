@@ -8,7 +8,7 @@ size = { length = 1.4, height = 1.0, width = 0.5 }   # blocks, standing
 neighbours = ["goat", "sheep"]
 stage = "animated"
 source = "script"
-palettes = ["bear_fur", "panda_brown", "bear_muzzle"]
+palettes = ["bear_fur", "panda_brown", "bear_muzzle", "ibex_grey"]
 authors = ["AntonGschwendtner"]
 tools = "build.py with a coding agent"
 
@@ -24,6 +24,7 @@ gallop = "Fleeing uphill at full speed"
 [variants]
 female = "Short thin horns, no beard, lighter coat"
 winter = "Darker brown, thicker coat; snowy peaks"
+old = "Longer horns, a longer grey-white beard, a grey face and a patchy coat"
 
 [walk]
 stride = 0.639
