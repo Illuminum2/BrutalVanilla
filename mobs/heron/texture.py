@@ -87,7 +87,7 @@ def thigh(p):
 def paint(model, blink=False, variant=None):
     """Paint the main texture; with blink=True the same with the eyes shut."""
     sheet = Sheet(model.read())
-    sheet.shade(PLUMAGE, break_up(lambda p: np.where(has(p, "covert"), wing(p), body(p)), shift=1.2, speckle=0.05))
+    sheet.shade(PLUMAGE, break_up(lambda p: np.where(has(p, "covert") | has(p, "arm"), wing(p), body(p)), shift=1.2, speckle=0.05))
     sheet.shade(PLUMAGE, break_up(lambda p: 2.4 + orient(p) - (p.joint < 1) * 0.6, shift=1.0),
                 cubes=["tail"])
     sheet.shade(PLUMAGE, break_up(neck, shift=0.4, speckle=0.01),   # soft: little contrast between neighbours (note 2)
@@ -110,8 +110,9 @@ def paint(model, blink=False, variant=None):
                                shift=0.6, speckle=0.06), where=lambda p: has(p, "toe"))
 
     # Black: the plume and the stripe from above the eye to the nape.
-    sheet.shade(BLACK, break_up(lambda p: 1.0 + (p.ny > 0.5) * 0.6, shift=0.6),
-                cubes=["plume", "plume_tip"])
+    # The plume one even black (note 11): a thin plane of a single black feather, too
+    # small to shade.
+    sheet.shade(BLACK, 1, cubes=["plume", "plume_tip"])
     stripe = lambda p: (((np.abs(p.nx) > 0.5) & (p.y > 20)) | ((p.ny > 0.5) & (np.abs(p.x) > 1))) & (p.z > -8)
     sheet.shade(BLACK, lambda p: 1.0 + (p.ny > 0.5) * 0.8, cubes=["skull", "cheeks"], where=stripe)
 

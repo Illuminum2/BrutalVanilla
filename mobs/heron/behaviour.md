@@ -3,7 +3,7 @@
 ## Summary
 
 - A tall, thin wader that stands still in shallow water for long stretches, then spears a fish with one lightning strike of its S-shaped neck.
-- First version: walk, idle (still, a slow neck shift, the plume stirs), strike (a slow lean, the flash strike, a head toss to swallow) and fly.
+- First version: walk, idle (still, a slow neck shift, the plume stirs), strike (a slow lean, the flash strike, a head toss to swallow), fly and take-off.
 - Reads from far by the long legs, the folded S neck, the dagger beak and the black plume at the back of the head.
 - In flight the neck folds back onto the shoulders and the legs trail straight behind, with slow, deep wingbeats.
 - Walk: a slow two-beat walk with high-lifted feet and a head bob (the head waits, then shoots forward), played faster when wading quickly.
@@ -21,6 +21,10 @@ What the idea leaves open, or what the real animal does differently:
 - The plume is a flat plane in the middle of the back of the head, a
   base and a drooping tip (`plume`, `plume_tip`); it only follows the
   head, late and small, the tip later still.
+- The wings unfold to a real heron's span: each wing's inner third (the
+  arm) lies hidden inside the body while folded, and the folded wing
+  (`wing_mid_*`) slides out along it when spread, 17 texels a side
+  instead of 11 (note 10).
 - Legs are one part each (the gait tool turns a leg at the hip only), so
   the "high step" is a larger lift and a slow swing, not a bending knee.
 - Idle: breathing, a slow neck shift, a head turn to look along the
@@ -35,7 +39,8 @@ What the idea leaves open, or what the real animal does differently:
 | `walk` | moving | `leg_right`, `leg_left`; `body` bob; `neck`, `neck_upper`, `head` bob; `plume`, `tail` follow |
 | `idle` | standing | `body` breathing; `neck`, `neck_upper` slow shift; `head` turn; `plume` follows |
 | `strike` | standing in water, at random, or attacking a fish | `body` leans; `neck`, `neck_upper` stretch, then shoot down; `head` tosses; `plume` follows |
-| `fly` | in the air | `wing_right`, `wing_left` (with `wing_tip_right`, `wing_tip_left`) beat; `neck`, `neck_upper` folded; legs trail back; `body` heaves with the beat |
+| `fly` | in the air | `wing_right`, `wing_left` (with `wing_mid_right`, `wing_mid_left` slid out, `wing_tip_right`, `wing_tip_left`) beat; `neck`, `neck_upper` folded; legs trail back; `body` heaves with the beat |
+| `takeoff` | leaving the ground, then `fly` | `body` crouches and rises; wings unfold (`wing_mid_*` slide out along the arm) and raise, two downstrokes; neck folds back; legs swing back |
 
 ## Gait
 

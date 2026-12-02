@@ -6,7 +6,7 @@ real_animal = "Grey heron (Ardea cinerea)"
 habitat = "Shallow water: river banks, reed beds, ponds"
 size = { length = 0.9, height = 1.3, width = 0.4 }   # blocks, standing
 neighbours = ["parrot", "chicken"]
-stage = "texture"
+stage = "animated"
 source = "script"
 palettes = ["heron_plumage", "heron_black", "heron_bill"]
 authors = ["Daniel Sonnleitner"]
@@ -17,7 +17,12 @@ walk = "Slow walk with high-lifted feet and a head bob"
 idle = "Stands still: breathing, a slow neck shift, a look along the water"
 strike = "Slow lean, a flash strike down and forward, a head toss to swallow"
 fly = "Slow deep wingbeats, neck folded back, legs trailing"
+takeoff = "Crouch, the wings unfold and raise, two deep strokes up into flight"
 
 [planned]
 rest = "Stands on one leg with the neck sunk into the shoulders"
 preen = "Combs its back and wing feathers with the beak"
+
+[walk]
+stride = 0.611
+length = 1.0

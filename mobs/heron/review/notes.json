@@ -17,10 +17,16 @@
       "kind": "stage_ok",
       "open_notes": [],
       "stage": "texture"
+    },
+    {
+      "at": "2026-12-02T09:54:06Z",
+      "kind": "ship",
+      "open_notes": [],
+      "stage": "animated"
     }
   ],
   "mob": "heron",
-  "next": 10,
+  "next": 16,
   "notes": [
     {
       "camera": {
@@ -462,6 +468,441 @@
       "version": {
         "built": "2026-12-02T09:22:28Z",
         "hash": "038d8150dc98"
+      }
+    },
+    {
+      "camera": {
+        "animation": "strike",
+        "flat": false,
+        "grid": false,
+        "height": 881,
+        "part": null,
+        "pitch": 10.0,
+        "time": 0.0,
+        "width": 1358,
+        "yaw": 98.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T09:35:06Z",
+      "model": "heron.bbmodel",
+      "number": 10,
+      "playback": {
+        "fps": 30,
+        "frame": 0,
+        "frames": 85,
+        "length": 2.8,
+        "playing": false
+      },
+      "point": {
+        "cube": "covert2_left",
+        "face": "west",
+        "part": "body/wing_left",
+        "pixel": [
+          726,
+          490
+        ],
+        "position": [
+          -3.0,
+          9.67,
+          -0.67
+        ],
+        "side": "mob's left",
+        "texel": [
+          29,
+          6
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T09:42:01Z",
+        "evidence": {
+          "region": [
+            694,
+            458,
+            758,
+            522
+          ],
+          "region_changed": 0,
+          "region_pixels": 4096,
+          "view_changed": 843,
+          "view_pixels": 1196398
+        },
+        "text": "Wings unfold now: each wing has an arm 1x4x6 hidden inside the body while folded; when spread, the folded wing (coverts + primaries, now wing_mid) slides 6 texels out along it. Spread wing 11 -> 17 texels a side; span x -19..19 = 38 texels (2.4 blocks), was 26; folded look at rest unchanged. New 'takeoff' (1.6 s, once): crouch 0.3 s, wings unfold and raise to y 29 at 0.55 s, downstroke at 0.8 s, up again at 1.05 s, second stroke into the fly loop's first pose at 1.6 s; the body rises up to 2 texels on the strokes, the legs swing back to trail (-80 degrees), the neck folds back. In the card and behaviour.md.",
+        "unverified": "the view did not change around the clicked point: 0/4096 px changed in the 64x64 region (694, 458)-(758, 522) around the clicked point, 843/1196398 px in the whole view"
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "The wings during flight should be way longer, as they unfold, when flying, add a take off animation",
+      "version": {
+        "built": "2026-12-02T09:32:09Z",
+        "hash": "bc5b809f963c"
+      }
+    },
+    {
+      "camera": {
+        "animation": "strike",
+        "flat": false,
+        "grid": false,
+        "height": 894,
+        "part": null,
+        "pitch": 27.0,
+        "time": 2.8,
+        "width": 1358,
+        "yaw": 134.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T09:40:26Z",
+      "model": "heron.bbmodel",
+      "number": 11,
+      "playback": {
+        "fps": 60,
+        "frame": 168,
+        "frames": 169,
+        "length": 2.8,
+        "playing": false
+      },
+      "point": {
+        "cube": "plume_tip",
+        "face": "west",
+        "part": "body/neck/neck_upper/head/plume/plume_tip",
+        "pixel": [
+          680,
+          277
+        ],
+        "position": [
+          0.0,
+          18.62,
+          -2.92
+        ],
+        "side": "mob's left",
+        "texel": [
+          34,
+          30
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T09:44:07Z",
+        "evidence": {
+          "region": [
+            648,
+            245,
+            712,
+            309
+          ],
+          "region_changed": 346,
+          "region_pixels": 4096,
+          "view_changed": 346,
+          "view_pixels": 1214052
+        },
+        "text": "The plume is one even black now (heron_black 1 on every texel of plume and plume_tip, both sides); the tip's left face had a heron_black 2 texel (the lightest, greyish)."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "this texel should also be black",
+      "version": {
+        "built": "2026-12-02T09:40:23Z",
+        "hash": "1ea1ae7e404b"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 168,
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "attachments": [
+        "ed135cd25cf7acef.png"
+      ],
+      "camera": {
+        "animation": "fly",
+        "flat": false,
+        "grid": false,
+        "height": 894,
+        "part": null,
+        "pitch": 7.0,
+        "time": 0.0,
+        "width": 1358,
+        "yaw": 44.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T09:43:59Z",
+      "model": "heron.bbmodel",
+      "number": 12,
+      "playback": {
+        "fps": 60,
+        "frame": 0,
+        "frames": 48,
+        "length": 0.8,
+        "playing": false
+      },
+      "point": {
+        "cube": "torso3",
+        "face": "west",
+        "part": "body",
+        "pixel": [
+          756,
+          389
+        ],
+        "position": [
+          -2.0,
+          13.32,
+          -0.71
+        ],
+        "side": "mob's left",
+        "texel": [
+          10,
+          4
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T09:46:01Z",
+        "evidence": {
+          "region": [
+            724,
+            357,
+            788,
+            421
+          ],
+          "region_changed": 2041,
+          "region_pixels": 4096,
+          "view_changed": 39943,
+          "view_pixels": 1214052
+        },
+        "text": "Spread wings a texel lower in fly and takeoff: the wing's position offset (1, 1, 0) -> (1, 0, 0). In flight the arm and coverts now lie at y 13..14, their top level with the back's top (torso y 7..14), was 14..15; they leave the flank at x 2 with no overlap."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "the wings should be one lower during flight and takeoff, so we dont get this gap",
+      "version": {
+        "built": "2026-12-02T09:43:07Z",
+        "hash": "cea4413a498e"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 0,
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": "fly",
+        "flat": false,
+        "grid": false,
+        "height": 894,
+        "part": null,
+        "pitch": 13.0,
+        "time": 0.6,
+        "width": 1358,
+        "yaw": 143.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T09:44:46Z",
+      "model": "heron.bbmodel",
+      "number": 13,
+      "playback": {
+        "fps": 60,
+        "frame": 36,
+        "frames": 48,
+        "length": 0.8,
+        "playing": false
+      },
+      "point": {
+        "cube": "torso4",
+        "face": "up",
+        "part": "body",
+        "pixel": [
+          734,
+          410
+        ],
+        "position": [
+          -0.42,
+          13.39,
+          1.16
+        ],
+        "side": "top",
+        "texel": [
+          4,
+          12
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T09:48:05Z",
+        "evidence": {
+          "region": [
+            702,
+            378,
+            766,
+            442
+          ],
+          "region_changed": 3857,
+          "region_pixels": 4096,
+          "view_changed": 55490,
+          "view_pixels": 1214052
+        },
+        "text": "Torso a texel lower (whole texels only, so a full one): the back 14 -> 13 at the shoulders (z -3..0), 13 -> 12 behind them; body 7 -> 6 deep (y 7..13), 0.64 -> 0.55 of its length. The folded wings follow (coverts' tops 13 -> 12, still a texel under the back), and the spread wing stays level with the new back (y 12..13). Legs, belly and neck unchanged; walk feet still slide 0.03, sink 0.02."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "Can you make the torso one less tall or big, so it doesnt look as a fat, or maybe one half or just a little",
+      "version": {
+        "built": "2026-12-02T09:44:33Z",
+        "hash": "9885c1f3462d"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 36,
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": "walk",
+        "flat": false,
+        "grid": false,
+        "height": 894,
+        "part": null,
+        "pitch": -4.0,
+        "time": 0.1833,
+        "width": 1358,
+        "yaw": 58.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T09:47:46Z",
+      "model": "heron.bbmodel",
+      "number": 14,
+      "playback": {
+        "fps": 60,
+        "frame": 11,
+        "frames": 60,
+        "length": 1.0,
+        "playing": false
+      },
+      "point": {
+        "cube": "shank_right",
+        "face": "west",
+        "part": "body/leg_right",
+        "pixel": [
+          737,
+          591
+        ],
+        "position": [
+          2.01,
+          5.69,
+          0.95
+        ],
+        "side": "mob's left",
+        "texel": [
+          22,
+          12
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T09:51:36Z",
+        "evidence": {
+          "region": [
+            705,
+            559,
+            769,
+            623
+          ],
+          "region_changed": 200,
+          "region_pixels": 4096,
+          "view_changed": 3929,
+          "view_pixels": 1214052
+        },
+        "text": "Walk: foot lift 2 -> 1 texel, so the hip rises at most 1.14 texels in its socket (was 2.08); a waddle instead: body roll 1 -> 2.5 degrees each way with 0.1 texel sway (the most before the legs would splay over 4 degrees; splay 3.2), the neck rolling 1.5 degrees against it so the head stays upright, the tail following 1.5 degrees late. Feet: slide 0.03, sink 0.02, touchdowns 0.0 / 0.5 unchanged."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "make him waddle a bit during walk so the upper leg joint doenst get elevated as high",
+      "version": {
+        "built": "2026-12-02T09:46:43Z",
+        "hash": "bd676432f846"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 11,
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": "fly",
+        "flat": false,
+        "grid": false,
+        "height": 894,
+        "part": null,
+        "pitch": 6.0,
+        "time": 0.0,
+        "width": 1358,
+        "yaw": 53.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T09:49:34Z",
+      "model": "heron.bbmodel",
+      "number": 15,
+      "playback": {
+        "fps": 60,
+        "frame": 0,
+        "frames": 48,
+        "length": 0.8,
+        "playing": false
+      },
+      "point": {
+        "cube": "arm_left",
+        "face": "up",
+        "part": "body/wing_left",
+        "pixel": [
+          746,
+          401
+        ],
+        "position": [
+          -3.05,
+          13.07,
+          -2.0
+        ],
+        "side": "top",
+        "texel": [
+          20,
+          4
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T09:53:17Z",
+        "evidence": {
+          "region": [
+            714,
+            369,
+            778,
+            433
+          ],
+          "region_changed": 870,
+          "region_pixels": 4096,
+          "view_changed": 13356,
+          "view_pixels": 1214052
+        },
+        "text": "Spread wings a texel closer in fly and takeoff: the wing's offset (1, 0, 0) -> (0, 0, 0). The arm now starts at x 1, a texel inside the flank (torso x -2..2), so its root stays covered through the beat; span x -18..18 = 36 texels."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "during flight and takeoff put the wings just a bit closer to the body so they dont create a gap",
+      "version": {
+        "built": "2026-12-02T09:46:43Z",
+        "hash": "bd676432f846"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 0,
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
       }
     }
   ]
