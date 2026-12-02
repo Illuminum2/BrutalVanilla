@@ -19,7 +19,7 @@ Proportion sheet (against the body length 8):
   back top 8, head top 7: the head is carried below the back, as in the photos
   tail 6 wide = 0.75 of the body's width, 5 of its 6 texels free
 
-Signature features: broad flat tail, rounded back, orange front teeth.
+Signature features: broad flat tail, rounded back, light front teeth.
 
 Face (front of the skull, 6 wide x 4 high, top row first; S snout, E eye):
   . . . . . .   y 6
@@ -30,6 +30,8 @@ Face (front of the skull, 6 wide x 4 high, top row first; S snout, E eye):
 """
 
 from brutalvanilla.build import Box, Model, Part, mirror
+
+import texture
 
 
 def build(variant=None):
@@ -59,4 +61,6 @@ def build(variant=None):
 
     tail = body.add(Part("tail", pivot=(0, 4, 4), rotation=(15, 0, 0)))   # hangs towards the ground
     tail.add(Box("tail", (6, 1, 6))).at((-3, 3, 3))
+    mob.add_texture("beaver", texture.paint(mob))
+    mob.add_texture("beaver_blink", texture.paint(mob, blink=True))
     return mob

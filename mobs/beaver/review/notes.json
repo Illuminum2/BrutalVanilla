@@ -13,6 +13,12 @@
         3
       ],
       "stage": "model"
+    },
+    {
+      "at": "2026-12-02T07:45:24Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "stage": "texture"
     }
   ],
   "mob": "beaver",
@@ -40,7 +46,7 @@
         "text": "Rounder and more detailed: 12 -> 18 boxes. Back: 1 step of 2 texels -> 2 steps of 1. New: belly, rounded rump, narrower top of the head (6 -> 4 texels). Tail: 1 box -> base, paddle and round tip. The overall size is unchanged: 8 x 8 x 16.83 texels. 18 boxes is more than the usual 6 to 12, so I would stop adding boxes here and put further detail into the texture."
       },
       "stage": "model",
-      "status": "resolved",
+      "status": "accepted",
       "text": "Smooth it out and add more detail, the general shape looks correct"
     },
     {
@@ -65,7 +71,7 @@
         "text": "Taken back: 18 -> 12 boxes. The boxes and their positions are the same as before note 1. The size is still 8 x 8 x 16.83 texels."
       },
       "stage": "model",
-      "status": "resolved",
+      "status": "accepted",
       "text": "Revert the changes"
     },
     {
@@ -120,7 +126,7 @@
         "text": "The teeth are flat now: 2x1x1 -> 2x1x0 texels. They hang from the front edge of the snout. Nothing else changed."
       },
       "stage": "model",
-      "status": "resolved",
+      "status": "accepted",
       "text": "Make this 2D"
     }
   ]

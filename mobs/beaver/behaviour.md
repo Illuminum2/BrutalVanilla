@@ -4,7 +4,7 @@
 
 - A round, low, brown beaver that waddles on land, sits up to gnaw wood and is at home in the water.
 - First version: walk, idle, gnaw, swim and tail_slap, all five the idea asks for.
-- Reads from far by the broad flat dark tail, the round hunched back and the orange front teeth.
+- Reads from far by the broad flat dark tail, the round hunched back and the light front teeth.
 - The tail trails behind the body, late and small, and only moves strongly to swim, prop the sitting body or slap.
 - Walk: a slow four-beat waddle with about 18 degrees of leg swing and a clear side-to-side roll, about 0.6 blocks per second.
 
@@ -51,3 +51,8 @@ What the idea leaves open, or the real animal does differently:
 With the step: the body rolls once per cycle over the planted legs (the
 waddle), the head nods after each front footfall, and the tail swings
 sideways once per cycle, late.
+
+## Contributor decisions
+
+- Teeth: kept light brown. Concern: the idea asks for orange teeth. A new
+  orange ramp was offered; the contributor approved the texture without it.
