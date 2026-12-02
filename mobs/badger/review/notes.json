@@ -5,9 +5,95 @@
       "kind": "stage_ok",
       "open_notes": [],
       "stage": "concept"
+    },
+    {
+      "at": "2026-12-02T07:51:12Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "stage": "model"
     }
   ],
   "mob": "badger",
-  "next": 1,
-  "notes": []
+  "next": 5,
+  "notes": [
+    {
+      "camera": {
+        "animation": null,
+        "flat": true,
+        "grid": false,
+        "height": 953,
+        "part": null,
+        "pitch": 3.0,
+        "time": 0.0,
+        "width": 1560,
+        "yaw": 254.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T07:31:53Z",
+      "model": "badger.bbmodel",
+      "number": 1,
+      "point": null,
+      "reply": {
+        "at": "2026-12-02T07:33:17Z",
+        "text": "Head: blunt skull 6x4 + muzzle 4x2 (bear) -> a tapering cone, skull 6x4x4, muzzle 4x3x2, nose 2x2x2; head length 7 -> 8, nose 6 -> 7 texels in front of the body; top line nose 4, muzzle 5, skull 6. Ears: 2x1x1 on top (bear) -> 1x1x1 on the skull's sides. Back: flat at 7 -> rising to the hips, hips box 6x1x5 at 8. Overall 17x7x8 -> 18x8x8 texels. Stripes and the white face come with the texture; tell me what else reads wrong (legs, body, tail)."
+      },
+      "stage": "model",
+      "status": "resolved",
+      "text": "it looks more like a bear than a badge,  long nose and most other features arent correct"
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": true,
+        "grid": false,
+        "height": 873,
+        "part": null,
+        "pitch": 11.0,
+        "time": 0.0,
+        "width": 1431,
+        "yaw": 48.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T07:40:13Z",
+      "model": "badger.bbmodel",
+      "number": 3,
+      "point": null,
+      "reply": {
+        "at": "2026-12-02T07:49:48Z",
+        "text": "I read 'smooth it out' as 1-texel steps along the outline instead of one box per part, with the outline taken from the side photo on a grid: back nearly level, a steep rounded rump, belly fur hanging low between the legs, a long low head whose nose overhangs the chin, long front claws. The body is now 4 boxes plus 2 fur planes (torso, a rounded back the whole length, belly, rump), the head 6 plus 2 ears. At the card's size (7 high) one step is a seventh of the height and the face is only 6x4, so I built two sizes; see the A/B choice."
+      },
+      "stage": "model",
+      "status": "resolved",
+      "text": "Add way more detail, take long to make it correct. Smooth it out, dont just use one big block for the body"
+    },
+    {
+      "camera": null,
+      "choice": {
+        "answer": "B",
+        "asked": "2026-12-02T07:49:49Z",
+        "options": [
+          {
+            "file": "options/a.bbmodel",
+            "label": "card size 8x7x19"
+          },
+          {
+            "file": "options/b.bbmodel",
+            "label": "larger 10x10x25"
+          }
+        ],
+        "question": "Same smooth outline, two sizes. A: near the card (0.5 x 0.44 x 1.18 blocks), 19 boxes; face 6x4, legs 3x3x3 with 2 showing. B: 0.62 x 0.62 x 1.55 blocks (pig-sized, beyond the owner's card size 0.9 x 0.4 x 0.4), 21 boxes; face 8x5 with room for 2-wide stripes, head steps nose 2 -> snout 4 -> muzzle 6 -> skull 8 wide, legs 4x4x4 with 3 showing, claws. Which size? Add a note on what still looks wrong."
+      },
+      "created": "2026-12-02T07:50:30Z",
+      "model": null,
+      "number": 4,
+      "point": null,
+      "reply": {
+        "at": "2026-12-02T07:50:49Z",
+        "text": "Took B: build.py is B (10x10x25 texels, 21 boxes). The card's size is now 1.55 x 0.62 x 0.62 blocks; the decision and the concern (larger than a real badger next to the fox) are recorded in behaviour.md under Contributor decisions for the owner."
+      },
+      "stage": "model",
+      "status": "resolved",
+      "text": ""
+    }
+  ]
 }

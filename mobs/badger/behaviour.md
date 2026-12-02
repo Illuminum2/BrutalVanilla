@@ -52,3 +52,7 @@ What the idea leaves open, or the real animal does differently:
 With the step: the wide, short-legged body rolls a few degrees towards
 each planted front foot (the waddle), the head swings a little against
 the roll and stays low, and the tail and ears follow late and small.
+
+## Contributor decisions
+
+- Model size 1.55 x 0.62 x 0.62 blocks (option B), not the idea's 0.9 x 0.4 x 0.4, for a smoother outline and a larger striped face; concern: pig-sized, larger than a real badger next to the fox.
