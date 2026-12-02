@@ -1,9 +1,11 @@
 import json
+import os
 import shutil
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from helpers import BEAR, ROOT, BearCopy, animation
 
@@ -288,6 +290,20 @@ class SiblingModules(unittest.TestCase):
             self.assertEqual(names, ["fox", "owl", "fox"])
             self.assertEqual(sys.path, path)
             self.assertNotIn("texture", sys.modules)
+
+    def test_an_edit_of_the_same_size_in_the_same_second_is_seen(self):
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(sys, "dont_write_bytecode", False):
+            folder = Path(d) / "fox"
+            folder.mkdir()
+            (folder / "build.py").write_text(self.SCRIPT, encoding="utf-8")
+            texture = folder / "texture.py"
+            texture.write_text("NAME = 'fox'\n", encoding="utf-8")
+            stamp = texture.stat()
+            self.assertEqual(run_script(folder / "build.py").name, "fox")
+            texture.write_text("NAME = 'owl'\n", encoding="utf-8")                 # the same size
+            os.utime(texture, ns=(stamp.st_atime_ns, stamp.st_mtime_ns))         # and the same time
+            self.assertEqual(run_script(folder / "build.py").name, "owl")
+            self.assertFalse((folder / "__pycache__").exists())
 
 
 if __name__ == "__main__":

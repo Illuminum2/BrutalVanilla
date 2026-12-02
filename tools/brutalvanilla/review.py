@@ -86,6 +86,7 @@ MAX_BODY = 64 * 1024
 UPLOAD = "/api/attachments"   # the one request whose body is an image, not JSON, up to MAX_ATTACHMENT bytes
 MAX_ATTACHMENT = 10 * 1024 * 1024             # bytes per image attached to a note
 MAX_ATTACHMENTS = 8                           # images per note
+DISCARD_LIMIT = 64 * 1024 * 1024              # bytes of a refused body read and dropped before answering
 ATTACHMENT_FORMATS = {"PNG": "png", "JPEG": "jpg", "GIF": "gif", "WEBP": "webp"}    # what Pillow reads -> extension
 ATTACHMENT_FILE = re.compile(r"^[0-9a-f]{16}\.(png|jpg|gif|webp)$")
 
@@ -1464,17 +1465,32 @@ class Handler(BaseHTTPRequestHandler):
             return ctype.startswith("application/json")
         return True
 
+    def _discard(self, length: int) -> None:
+        """Read and drop a refused request's body before answering, then close the connection: closed with
+        unread data, a connection is reset (macOS), and the client gets the reset instead of the answer. A body
+        beyond DISCARD_LIMIT is left unread."""
+        self.close_connection = True
+        left = length if length <= DISCARD_LIMIT else 0
+        while left > 0:
+            chunk = self.rfile.read(min(left, 1 << 16))
+            if not chunk:
+                break
+            left -= len(chunk)
+
     def _serve(self):
+        length = int(self.headers.get("Content-Length") or 0)
         if not self._allowed():
+            self._discard(length)
             reply = _error(HTTPStatus.FORBIDDEN, "forbidden")
         else:
             url = urlsplit(self.path)
             query = {k: v[-1] for k, v in parse_qs(url.query).items()}
-            length = int(self.headers.get("Content-Length") or 0)
             if url.path == UPLOAD and length > MAX_ATTACHMENT:
+                self._discard(length)
                 reply = _error(HTTPStatus.REQUEST_ENTITY_TOO_LARGE,
                                f"the image is larger than {MAX_ATTACHMENT // 2**20} MB")
             elif url.path != UPLOAD and length > MAX_BODY:
+                self._discard(length)
                 reply = _error(HTTPStatus.REQUEST_ENTITY_TOO_LARGE, "too large")
             else:
                 reply = self.app.handle(self.command, url.path, query, self.rfile.read(length) if length else b"")
