@@ -55,11 +55,34 @@ the stripe, . covered by the box in front):
 Stripes: x -3..-1 and 1..3 on the skull's top, over the eyes to the ears.
 """
 
+from brutalvanilla import gait
+from brutalvanilla.animate import REST, Pose, Timeline, between, curve, own_scale, rot, twitch, wave
 from brutalvanilla.build import Box, Model, Part, mirror
 
 import texture
 
 TAIL_DROOP = 25   # degrees the tail hangs at rest (+x lowers a part reaching backwards)
+
+# Poses (offsets from rest). +x rotation tips a part's top backwards: on the body or head it
+# lifts the nose, on a part hanging below its pivot it swings the lower end forward, on the
+# tail (reaching back) it lowers the tip. +z lifts a part's right side: on fringe_right,
+# hanging below its pivot, it swings the lower edge out.
+HIND_HIPS = (0, 3, 5)   # the hind legs' pivots: the body tips about them when digging
+DIG_PITCH = -3          # body nose-down while digging; front hips drop about 0.35 texel
+DIGGING = Pose(
+    body=rot(DIG_PITCH, about=HIND_HIPS),
+    head=rot(-6),                                      # nose down to the hole, clear of the paws
+    tail=rot(-10),                                     # the tail lifts a little against the tip
+    ear_right=rot(12), ear_left=rot(12),               # ears folded back
+)
+CROUCH = Pose(head=rot(-5), ear_right=rot(10), ear_left=rot(10), tail=rot(-8))
+BRISTLED = Pose(
+    head=rot(-10, 0, 0),                               # low and forward, the teeth towards the threat
+    tail=rot(-45),                                     # raised
+    ear_right=rot(25), ear_left=rot(25),               # flat back
+    fringe_right=rot(0, 0, 25), fringe_left=rot(0, 0, -25),   # the flank fur stands out
+)
+POSES = {"digging": DIGGING, "crouch": CROUCH, "bristled": BRISTLED}
 
 
 def leg(name, front):
@@ -103,6 +126,80 @@ def build(variant=None):
     tail = body.add(Part("tail", pivot=(0, 6, 8), rotation=(TAIL_DROOP, 0, 0)))
     tail.add(Box("tail", (2, 2, 4))).at((-1, 4, 7))   # 4 long (note 13)
 
+    walk(mob)
+    idle(mob)
+    dig(mob)
+    threat(mob)
+
     mob.add_texture(mob.name, texture.paint(mob))
     mob.add_texture(f"{mob.name}_blink", texture.paint(mob, blink=True))
     return mob
+
+
+
+def walk(mob):
+    """Slow lateral-sequence walk (behaviour.md, Gait), the rolling waddle as body roll the
+    legs are solved under (more roll makes the short legs splay over 4 degrees)."""
+    anim = mob.animation("walk", 1.0, "loop")
+    gait.walk(mob, anim, gait.WALK, swing=16,
+              body=gait.body_motion(roll=1.5, pitch=0.3, heave=0.15, surge=0.2))
+    # The head stays low and swings a little against the roll, nods after each front
+    # footfall (0.25, 0.75); ears, tail and flank fur follow later and smaller.
+    curve(anim, "head", "rotation", x=wave(1.5, 0.5, -0.1), y=wave(4, 1.0, 0.5), z=wave(2, 1.0, 0.45))
+    curve(anim, "tail", "rotation", x=wave(3, 0.5, -0.3), y=wave(9, 1.0, -0.2))
+    for ear in ("ear_right", "ear_left"):
+        curve(anim, ear, "rotation", x=wave(4, 0.5, -0.35))
+    curve(anim, "fringe_right", "rotation", z=wave(6, 1.0, -0.2))
+    curve(anim, "fringe_left", "rotation", z=wave(6, 1.0, -0.25))
+
+
+def idle(mob):
+    """Standing: breathing; the nose down sniffing in short quick nods, then a slow look
+    up and around; a small ear flick and the tail at ease."""
+    anim = mob.animation("idle", 8.0, "loop")
+    own_scale(anim, "body", x=1.012 + wave(0.012, 2), y=1.006 + wave(0.006, 2))
+    sniff = between(-9 + wave(2.5, 0.2), 0.4, 3.4, fade=0.4) + between(-7 + wave(2, 0.25), 6.9, 7.8, fade=0.3)
+    look = between(5, 4.2, 6.6, fade=0.5)
+    curve(anim, "head", "rotation", x=sniff + look,
+          y=between(wave(14, 2.4, 0.1), 4.2, 6.6, fade=0.5) + between(wave(4, 3.0), 0.4, 3.4, fade=0.4))
+    curve(anim, "ear_right", "rotation", x=twitch(5.1, 10))
+    curve(anim, "ear_left", "rotation", x=twitch(5.2, 4))
+    curve(anim, "tail", "rotation", y=wave(3, 4, 0.2))
+    for plane, phase in (("fringe_right", -0.15), ("fringe_left", -0.2)):
+        curve(anim, plane, "rotation", z=wave(1.5, 2, phase))
+
+
+def dig(mob):
+    """Digging, looped while it digs: tipped nose-down about the planted hind feet, the front
+    paws scraping in turn: reach forward and down, rake back under the chest."""
+    anim = mob.animation("dig", 1.2, "loop")
+    t = Timeline(anim, planted=("hind_leg_right", "hind_leg_left"))
+    t.at(0, DIGGING).hold(until=1.2)
+    for leg, phase in (("front_leg_right", 0.0), ("front_leg_left", 0.5)):
+        # forward (lower end out) to 30 degrees, back to -10: the paw rakes the earth back;
+        # lifted in its socket most at both ends of the swing (0.7 to 1.3 texel, twice per
+        # scrape): the heel dips when the paw reaches forward, the claws when it rakes back
+        t.add(leg, "rotation", x=10 + wave(20, 0.6, phase))
+        t.add(leg, "position", y=1.0 + wave(0.3, 0.3, 2 * phase - 0.25))
+    t.add("head", "rotation", x=wave(2, 0.6, 0.1))     # the head bobs with the scraping
+    t.add("body", "rotation", z=wave(1.5, 1.2))        # rocks onto each working paw
+    t.write()
+
+
+def threat(mob):
+    """The threat display: gather, then the fur stands up (the body swells), head low and
+    forward, tail up, ears flat; holds with a growling tremor, then settles back."""
+    anim = mob.animation("threat", 3.2, "once")
+    t = Timeline(anim)
+    late = {"tail": 0.12, "ear_right": 0.05, "ear_left": 0.05, "fringe_right": 0.1, "fringe_left": 0.12}
+    t.at(0, REST).at(0.25, CROUCH)
+    t.at(0.6, BRISTLED, ease="overshoot", amount=0.08, lag=late)
+    t.hold(until=2.5, lag={})
+    t.at(3.0, REST, ease="in_out", lag=late)
+    t.add("head", "rotation", x=between(wave(1.2, 0.11), 0.8, 2.4, fade=0.2))   # the growl
+    t.write()
+    # Fur up: the body's own boxes swell 7% across and 5% up while bristled; the legs, head
+    # and tail keep their size and place.
+    swell = between(1, 0.3, 3.0, fade=0.4)
+    own_scale(anim, "body", x=1 + 0.07 * swell, y=1 + 0.05 * swell)
+

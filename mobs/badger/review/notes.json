@@ -59,10 +59,16 @@
       "kind": "confirm",
       "open_notes": [],
       "stage": "texture"
+    },
+    {
+      "at": "2026-12-02T08:52:24Z",
+      "kind": "ship",
+      "open_notes": [],
+      "stage": "animated"
     }
   ],
   "mob": "badger",
-  "next": 15,
+  "next": 16,
   "notes": [
     {
       "camera": {

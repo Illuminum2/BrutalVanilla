@@ -6,7 +6,7 @@ real_animal = "European badger (Meles meles)"
 habitat = "Woodland edges and hedged fields, in burrows"
 size = { length = 1.61, height = 0.62, width = 0.62 }   # blocks, standing; the idea had 0.9 x 0.4 x 0.4 (see behaviour.md, Contributor decisions)
 neighbours = ["fox", "rabbit"]
-stage = "texture"
+stage = "animated"
 source = "script"
 palettes = ["badger_grey", "badger_dark", "badger_white"]
 authors = ["Daniel Sonnleitner"]
@@ -20,3 +20,7 @@ threat = "Fur up, rising on stiff legs, head low and forward, tail raised"
 
 [planned]
 attack = "A short lunge and bite of the head when cornered"
+
+[walk]
+stride = 0.174
+length = 1.0
