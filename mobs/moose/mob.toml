@@ -1,0 +1,17 @@
+id = "moose"
+name = "Moose"
+rig = "quadruped"
+tier = "signature"
+real_animal = "Moose (Alces alces)"
+habitat = "Cold wet forests, lake shores and bogs"
+size = { length = 2.7, height = 2.1, width = 0.9 }   # blocks, standing
+neighbours = ["horse", "camel"]
+stage = "concept"
+source = "script"
+palettes = []
+authors = ["AntonGschwendtner"]
+tools = "build.py with a coding agent"
+
+[variants]
+bull = "Shovel antlers, heavier neck"
+cow = "No antlers, lighter build"
