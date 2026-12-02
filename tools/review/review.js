@@ -502,7 +502,7 @@ function renderUrl(model) {
 
 for (const slot of slots) {
   slot.viewer = WEBGL ? new Viewer.GLViewer(slot.stage) : new Viewer.ImageViewer(slot.stage, renderUrl(slot.model));
-  slot.viewer.onresize = requestDraw;
+  slot.viewer.onresize = WEBGL ? drawNow : requestDraw;       // a resized canvas is empty until drawn
 }
 
 // The reference inset on the variants tab: the main model, small, in a corner of the first viewer, at the same
@@ -510,7 +510,7 @@ for (const slot of slots) {
 const inset = { n: 0, stage: $("insetview"), model: insetModel, viewer: null, scene: null, frames: null, framesKey: "" };
 if (WEBGL) {
   inset.viewer = new Viewer.GLViewer(inset.stage);
-  inset.viewer.onresize = requestDraw;
+  inset.viewer.onresize = drawNow;
 }
 for (const box of [$("inset"), $("insetshow")]) {
   for (const kind of ["pointerdown", "pointerup", "click"]) box.addEventListener(kind, (e) => e.stopPropagation());

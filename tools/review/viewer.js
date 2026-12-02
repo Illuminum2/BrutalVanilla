@@ -289,12 +289,16 @@ class GLViewer {
     this.onResize();
   }
 
+  // A new size clears the canvas, so onresize should draw at once (a ResizeObserver runs before the paint):
+  // waiting for the next frame shows the empty canvas for one frame, a flicker while the pane is dragged.
   onResize() {
     const r = this.box.getBoundingClientRect();
     const dpr = window.devicePixelRatio || 1;
     this.size = [Math.max(1, Math.round(r.width)), Math.max(1, Math.round(r.height))];
-    this.canvas.width = Math.round(this.size[0] * dpr);
-    this.canvas.height = Math.round(this.size[1] * dpr);
+    const width = Math.round(this.size[0] * dpr), height = Math.round(this.size[1] * dpr);
+    if (width === this.canvas.width && height === this.canvas.height) return;
+    this.canvas.width = width;
+    this.canvas.height = height;
     if (this.onresize) this.onresize();
   }
 
