@@ -57,6 +57,25 @@ def fan(p):
     return base
 
 
+# The rare white flecks: one or two per feather, a little short of its tip, as (column, row)
+# on the plates' faces (row 0 is the tip); both faces of a plate carry the same ones.
+FLECKS = {
+    "tail_outer_left": [(2, 2)],
+    "tail_left": [(3, 1), (2, 3)],
+    "tail_right": [(1, 2)],
+    "tail_outer_right": [(1, 1), (0, 3)],
+}
+
+
+def fleck_texels(p):
+    """The texels FLECKS names."""
+    out = np.zeros(len(p), dtype=bool)
+    for cube, spots in FLECKS.items():
+        for column, row in spots:
+            out |= (p.cube == cube) & (p.fx == column) & (p.fy == row)
+    return out
+
+
 def beak(p):
     """Horn: smooth, two steps of the ramp only (a beak is one material, not a coat)."""
     return 1.8 + (p.ny > 0.5) * 0.5 - (p.ny < -0.5) * 0.3 + (p.nz > 0.5) * 0.2
@@ -92,11 +111,12 @@ def paint(model, blink=False):
     sheet.shade(WHITE, lambda p: 1.2 + (p.ny > 0.5) * 0.4, cubes=WINGS, where=bar_texels)
     sheet.shade(WHITE, lambda p: 2.2 + (p.noise(1.2, seed=2) - 0.5) * 0.8, cubes=WINGS, where=patch_texels)
     sheet.shade(WHITE, lambda p: 1.6 + (p.ny > 0.5) * 0.5,
-                cubes=TAIL, where=lambda p: (p.z > 6.5) & (p.noise(1.3, seed=5) > 0.35))
+                cubes=TAIL, where=fleck_texels)
     sheet.shade(RED, lambda p: 2.0 + (p.noise(1, seed=7) > 0.6), cubes="head", where=brow_texels)
     sheet.shade(DARK, lambda p: 2.0 if blink else 0.0, cubes="head", where=eye_texels)
-    # The fan's rear edge is feathered: some texels of the last column are see-through.
-    sheet.clear(cubes=TAIL, where=lambda p: (p.z > 8.0) & (p.noise(0.9, seed=12) > 0.45))
+    # The fan is solid to its tip; the tip row (row 0 of the plates' faces) loses its two
+    # corner texels, so each feather ends rounded.
+    sheet.clear(cubes=TAIL, where=lambda p: (p.fy == 0) & ((p.fx == 0) | (p.fx == p.fw - 1)))
     sheet.match_flush()                 # wings and legs lie in the body's sides: same colours, no flicker
     if sheet.warnings:
         raise ValueError("\n".join(sheet.warnings))

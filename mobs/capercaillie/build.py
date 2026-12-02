@@ -9,16 +9,21 @@ Part list (texels, w x h x l):
     breast          4 x 3 x 4 on its front, up to y 6, 1 texel in from each side
                     and 1 forward: the big chest
     belly           2 x 1 x 4 under the body, between the legs: the little big belly
+    neck            2 x 2 x 1 on the breast's top, inside the head's back at rest, so
+                    no gap opens there when the head moves forward or pecks
   head              4 x 5 x 3 at the body's front top, reaching down to the breast so
                     no slit shows between chest and head
     beak            2 x 2 x 2 on its front
-  tail              base 2 x 1 x 1 at the rump, and four plates 2 x 0 x 6
-                    radiating from it: tail_outer_left -34, tail_left -11,
-                    tail_right +11, tail_outer_right +34 degrees, each in its
-                    own part so a display can close or spread them
+  tail              base 4 x 1 x 1 at the rump, and four plates 4 x 0 x 9
+                    radiating from its rear end, bunched at rest: tail_outer_left -28,
+                    tail_left -9, tail_right +9, tail_outer_right +28 degrees
+                    (twice that in the display), each in its
+                    own part so a display can close or spread them; stacked
+                    by pitch, 1.5 degrees apart (middle ones on top), so where
+                    they overlap they cannot flicker
   wing_right/left   1 x 4 x 6 along the flanks, flush with the body's sides
   leg_right/left    1 x 3 x 2 under the breast, flush with the body's sides
-  11 boxes in 9 parts.
+  12 boxes in 9 parts.
 
 Proportion sheet (against the body length 6, breast front to rump):
   head 3 long + beak 2 = 5, 0.83 of the body; vanilla parrots and chickens
@@ -26,8 +31,8 @@ Proportion sheet (against the body length 6, breast front to rump):
   3 long and the heavy beak adds 2.
   leg 3 high, 2 texels of it below the body: the bird sits low, as a grouse does.
   body 6 high + the knees inside it: the back stands at 8, the head 3 above it.
-  tail: four flat feather plates 6 x 9 radiating from the rump (-34, -11, +11,
-  +34 degrees), the whole fan tilted 12 degrees up; the fan is longer and wider
+  tail: four flat feather plates 4 x 9 radiating from the rump, bunched at rest (-28, -9, +9,
+  +28 degrees) and spread to twice that in the display, the whole fan tilted 24 degrees up from the rear end of the tail base (y 8, z 3); the fan is longer and wider
   than the body, as the photographs of the displaying cock show, and it sets
   the model's size.
 
@@ -51,7 +56,12 @@ from brutalvanilla.build import Box, Model, Part, mirror
 
 import texture
 
-TILT = 12   # degrees the whole tail fan stands up from the horizontal
+TILT = 24   # degrees the whole tail fan stands up from the horizontal
+# The fan's plates: name, yaw, and extra pitch up in degrees. The plates overlap from the root
+# to near the tip; each stands a little steeper than the one below, so they stack (the middle
+# ones on top) and cannot flicker. Boxes take whole texels only, so pitch, not a lift, parts them.
+FAN = (("tail_outer_left", -28, 0.0), ("tail_outer_right", 28, 1.5),
+       ("tail_left", -9, 3.0), ("tail_right", 9, 4.5))
 
 
 def build(variant=None):
@@ -61,16 +71,17 @@ def build(variant=None):
     body.add(Box("body", (6, 6, 5))).at((-3, 2, -3))
     body.add(Box("breast", (4, 3, 4))).at((-2, 3, -4))
     body.add(Box("belly", (2, 1, 4))).at((-1, 1, -2))
+    body.add(Box("neck", (2, 2, 1))).at((-1, 6, -4))   # inside the head at rest; fills the gap when it moves
 
     head = body.add(Part("head", pivot=(0, 7, -3)))
     head.add(Box("head", (4, 5, 3))).at((-2, 6, -6))
     head.add(Box("beak", (2, 2, 2))).at((-1, 8, -8))
 
-    body.add(Box("tail_base", (2, 1, 1))).at((-1, 7, 2))   # stays on the rump while the fan turns
-    tail = body.add(Part("tail", pivot=(0, 7, 2), rotation=(-TILT, 0, 0)))
-    for name, angle in (("tail_outer_left", -34), ("tail_left", -11), ("tail_right", 11), ("tail_outer_right", 34)):
-        plate = tail.add(Part(name, pivot=(0, 7, 2), rotation=(0, angle, 0)))
-        plate.add(Box(name, (6, 0, 9))).at((-3, 7, 2))
+    body.add(Box("tail_base", (4, 1, 1))).at((-2, 7, 2))   # stays on the rump while the fan turns
+    tail = body.add(Part("tail", pivot=(0, 8, 3), rotation=(-TILT, 0, 0)))
+    for name, angle, pitch in FAN:
+        plate = tail.add(Part(name, pivot=(0, 8, 3), rotation=(-pitch, angle, 0)))
+        plate.add(Box(name, (4, 0, 9))).at((-2, 8, 3))
 
     wing = Part("wing_right", pivot=(3, 8, -2))
     wing.add(Box("wing_right", (1, 4, 6))).at((3, 4, -2))
@@ -97,9 +108,10 @@ CROUCH = Pose(body=rot(3), head=rot(8), tail=rot(6), wing_right=rot(6), wing_lef
 DISPLAY = Pose(
     body=rot(-4),
     head=rot(-34),
-    tail=rot(-78),
-    tail_outer_left=rot(0, -8, 0), tail_left=rot(0, -4, 0),
-    tail_right=rot(0, 4, 0), tail_outer_right=rot(0, 8, 0),
+    tail=rot(-66),   # with the rest tilt of 24: the fan stands at 90 degrees
+    # spread from the bunched rest (-28/-9/+9/+28) to a wide wheel (-56/-18/+18/+56)
+    tail_outer_left=rot(0, -28, 0), tail_left=rot(0, -9, 0),
+    tail_right=rot(0, 9, 0), tail_outer_right=rot(0, 28, 0),
     wing_right=rot(-12, 0, 8), wing_left=rot(-12, 0, -8),
 )
 POSES = {"crouch": CROUCH, "display": DISPLAY}
@@ -113,7 +125,8 @@ def walk_anim(mob):
     nod = wave(1.5, 0.5, 0.1)
     curve(anim, "head", "rotation", x=nod, y=wave(3, 1.0, -0.1))
     curve(anim, "head", "position", z=wave(0.6, 0.5, 0.0))
-    gait.follow(anim, "tail", "body", lag=0.08, scale=(-3, 0, 0), source_channel="position",
+    # The fan bobs up and down with each step, a little after the body: about 7 degrees in all.
+    gait.follow(anim, "tail", "body", lag=0.08, scale=(-30, 0, 0), source_channel="position",
                 source_axis="y")
     for wing in ("wing_right", "wing_left"):
         gait.follow(anim, wing, "body", lag=0.1, scale=(0, 0, 3), source_channel="position",

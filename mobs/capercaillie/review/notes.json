@@ -46,7 +46,7 @@
     }
   ],
   "mob": "capercaillie",
-  "next": 14,
+  "next": 23,
   "notes": [
     {
       "camera": {
@@ -647,6 +647,507 @@
       "stage": "animated",
       "status": "accepted",
       "text": "close the gap"
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 1017,
+        "part": null,
+        "pitch": 33.0,
+        "time": 0.0,
+        "width": 1600,
+        "yaw": 279.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T09:51:38Z",
+      "model": "capercaillie.bbmodel",
+      "number": 14,
+      "point": {
+        "cube": "tail_right",
+        "face": "up",
+        "part": "body/tail/tail_right",
+        "pixel": [
+          741,
+          451
+        ],
+        "position": [
+          0.39,
+          8.39,
+          2.89
+        ],
+        "side": "top",
+        "texel": [
+          11,
+          27
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T09:55:07Z",
+        "evidence": {
+          "region": [
+            709,
+            419,
+            773,
+            483
+          ],
+          "region_changed": 604,
+          "region_pixels": 4096,
+          "view_changed": 84127,
+          "view_pixels": 1627200
+        },
+        "text": "fan pivot z 2 -> 3: all four plates now start at the rear end of the tail base (base z 2..3, plates z 3..; tips at z 11.6, was 10.6); height unchanged (root y 8, tips y 11.8, tilt 24 degrees); model length 18.6 -> 19.6 texels; check clean"
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": "Move all feathers backwards by one voxel so they attach at the end.",
+      "version": {
+        "built": "2026-12-02T09:49:47Z",
+        "hash": "92bdd1ed4f1e"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 1010,
+        "part": null,
+        "pitch": 36.0,
+        "time": 0.0,
+        "width": 1600,
+        "yaw": 7.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T09:56:07Z",
+      "model": "capercaillie.bbmodel",
+      "number": 15,
+      "point": null,
+      "reply": {
+        "at": "2026-12-02T09:56:58Z",
+        "text": "tail white inverted: on the fan's rear part (z > 6.5) the white and dark noise mask is swapped, so the dark specks become the single white flecks and the rest is the dark plumage ramp; white tail texels 90 -> 20 of 358 drawn (both sides of the plates); check clean"
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": "Tail has far too much white, essentially turn all white into the other color with just the current singular dark dots being white",
+      "version": {
+        "built": "2026-12-02T09:54:58Z",
+        "hash": "e94051c9e3c0"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 1017,
+        "part": null,
+        "pitch": 41.0,
+        "time": 0.0,
+        "width": 1600,
+        "yaw": 248.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T10:01:51Z",
+      "model": "capercaillie.bbmodel",
+      "number": 16,
+      "point": null,
+      "reply": {
+        "at": "2026-12-02T10:03:14Z",
+        "text": "Not changed yet; cause found: the four plates lie in one plane and overlap (inner plates covered on 54/54 texels, outer on 37/54), so one plate hides the others' flecks and cut corners. Six flecks exist (outer_left 1, left 2, right 1, outer_right 2) but most sit under a neighbour. The fix depends on the two questions open on the page (Overlap, Cut); I will do it as soon as they are answered."
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": "All dots are on the last feather. They should be distributed. Actually cut away the two right and leftmost pixels of each feather",
+      "version": {
+        "built": "2026-12-02T10:01:08Z",
+        "hash": "cd814662bff4"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": null,
+      "created": "2026-12-02T10:03:26Z",
+      "model": null,
+      "number": 17,
+      "point": null,
+      "questions": {
+        "asked": "2026-12-02T10:02:49Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Narrow and spread"
+              ],
+              "text": ""
+            },
+            "header": "Overlap",
+            "kind": "single",
+            "options": [
+              {
+                "description": "plates 6 -> 4 wide (the left and right column cut away along the whole feather), fan spread to -39/-13/+13/+39 so the tips stand apart, and the plates stacked 0.1 texel apart (middle ones on top) so the root overlap cannot flicker",
+                "label": "Narrow and spread",
+                "recommended": true
+              },
+              {
+                "description": "keep 6 wide and the angles; stack the plates 0.1 texel apart, middle on top: no flicker, but the lower plates stay mostly hidden",
+                "label": "Only stack them",
+                "recommended": false
+              },
+              {
+                "description": "keep 6 wide; spread to -45/-15/+15/+45 and stack them, so the tips overlap less",
+                "label": "Only spread",
+                "recommended": false
+              }
+            ],
+            "question": "Why the dots and cut corners look wrong: the four tail plates (6 wide, 9 long, at -34/-11/+11/+34 degrees) lie in ONE plane and overlap. The two inner plates are covered by a neighbour on all 54 of their texels, the outer ones on 37 of 54, so whichever plate draws on top hides the others' flecks and cut corners (and in the game the overlap flickers). How should I fix it?"
+          },
+          {
+            "answer": {
+              "picked": [],
+              "text": "Actually don't, leave as is"
+            },
+            "header": "Cut",
+            "kind": "single",
+            "options": [
+              {
+                "description": "every feather loses its left and right column along its whole length (6 -> 4 wide)",
+                "label": "Whole outer columns",
+                "recommended": false
+              },
+              {
+                "description": "only the left and right texel of the tip row, as now (rounded tips)",
+                "label": "Tip corners only",
+                "recommended": false
+              },
+              {
+                "description": "the tip row keeps only its middle 2 texels, the row before loses its corners",
+                "label": "Two at each tip corner",
+                "recommended": false
+              }
+            ],
+            "question": "'Cut away the two right and leftmost pixels of each feather': which pixels?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T10:04:55Z",
+        "text": "Narrow and spread: plates 6 -> 4 wide (9 long), yaw -34/-11/+11/+34 -> -39/-13/+13/+39 (26 degrees apart, neighbouring tips just clear of each other). Stacking: boxes take whole texels only, so instead of a 0.1 texel lift each plate stands 1.5 degrees steeper than the one below (outer_left 0, outer_right 1.5, left 3, right 4.5): middle ones on top, no shared plane, check clean. Seen from above: tail_right 36/36 texels visible, the other three 18/36 each (their outer halves). Flecks: 1-2 per feather in rows 1-3, all on the visible halves (outer_left 1, left 2, right 1, outer_right 2). Cut: left as is, only the tip row's left and right texel are cut (rounded tips, 2 of 4 texels left in the tip row). Model now 14.4 x 12.4 x 19.2 texels (was 15.0 x 11.8 x 19.6)."
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": ""
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 1010,
+        "part": null,
+        "pitch": 42.0,
+        "time": 0.0,
+        "width": 1600,
+        "yaw": 241.0,
+        "zoom": 7.15
+      },
+      "created": "2026-12-02T10:06:15Z",
+      "model": "capercaillie.bbmodel",
+      "number": 18,
+      "point": {
+        "cube": "tail_base",
+        "face": "east",
+        "part": "body",
+        "pixel": [
+          780,
+          428
+        ],
+        "position": [
+          1.0,
+          7.75,
+          2.25
+        ],
+        "side": "mob's right",
+        "texel": [
+          0,
+          38
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T10:06:38Z",
+        "evidence": {
+          "region": [
+            748,
+            396,
+            812,
+            460
+          ],
+          "region_changed": 4000,
+          "region_pixels": 4096,
+          "view_changed": 102059,
+          "view_pixels": 1616000
+        },
+        "text": "tail_base 2 x 1 x 1 -> 4 x 1 x 1: one voxel added on each side (x -1..1 -> -2..2, y 7..8, z 2..3), as wide as a feather now; check clean"
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": "Add a voxel here and on the other side as well",
+      "version": {
+        "built": "2026-12-02T10:04:25Z",
+        "hash": "5c66d4c3e17d"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": "walk",
+        "flat": false,
+        "grid": false,
+        "height": 1010,
+        "part": null,
+        "pitch": 10.0,
+        "time": 0.7167,
+        "width": 1600,
+        "yaw": 273.0,
+        "zoom": 1.28
+      },
+      "created": "2026-12-02T10:07:25Z",
+      "model": "capercaillie.bbmodel",
+      "number": 19,
+      "playback": {
+        "fps": 60,
+        "frame": 43,
+        "frames": 60,
+        "length": 1.0,
+        "playing": true
+      },
+      "point": null,
+      "reply": {
+        "at": "2026-12-02T10:07:56Z",
+        "text": "walk: the fan's follow of the body's bob raised from -3 to -30 degrees per texel; tail pitch now swings -20.2..-27.1 degrees (6.9 degrees, was 0.7: -23.6..-24.3), twice per walk cycle (once per step), 0.08 s after the body; the feather tips move about 1 texel up and down (y 3.1..4.1 above the root); check clean"
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": "It's feathers are not moving up/down at all while walking",
+      "version": {
+        "built": "2026-12-02T10:06:29Z",
+        "hash": "61b3f53940ad"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 43,
+        "playing": true,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": "walk",
+        "flat": false,
+        "grid": false,
+        "height": 1010,
+        "part": null,
+        "pitch": 69.0,
+        "time": 0.3833,
+        "width": 1600,
+        "yaw": 274.0,
+        "zoom": 1.28
+      },
+      "created": "2026-12-02T10:11:13Z",
+      "model": "capercaillie.bbmodel",
+      "number": 20,
+      "playback": {
+        "fps": 60,
+        "frame": 23,
+        "frames": 60,
+        "length": 1.0,
+        "playing": false
+      },
+      "point": {
+        "cube": "breast",
+        "face": "up",
+        "part": "body",
+        "pixel": [
+          1020,
+          521
+        ],
+        "position": [
+          -0.3,
+          6.21,
+          -3.31
+        ],
+        "side": "top",
+        "texel": [
+          20,
+          32
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T10:12:00Z",
+        "evidence": {
+          "region": [
+            988,
+            489,
+            1052,
+            553
+          ],
+          "region_changed": 718,
+          "region_pixels": 4096,
+          "view_changed": 3969,
+          "view_pixels": 1616000
+        },
+        "text": "new neck box 4 x 2 x 1 on the breast's top (x -2..2, y 6..8, z -4..-3), on the body, inside the head at rest (buried, nothing changes there). joints --sweep: head to neck gap 0 in every animation; where the head moves forward in the walk (0.37 s) the neck now shows 9.2 texels of dark plumage instead of the breast's top; check clean; 12 boxes"
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": "Fill this with voxels so there is no gap when the head moves forward",
+      "version": {
+        "built": "2026-12-02T10:07:43Z",
+        "hash": "d302cfde5d43"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 23,
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": "walk",
+        "flat": false,
+        "grid": false,
+        "height": 1010,
+        "part": null,
+        "pitch": 36.0,
+        "time": 0.3667,
+        "width": 1600,
+        "yaw": 301.0,
+        "zoom": 1.28
+      },
+      "created": "2026-12-02T10:15:49Z",
+      "model": "capercaillie.bbmodel",
+      "number": 21,
+      "playback": {
+        "fps": 60,
+        "frame": 22,
+        "frames": 60,
+        "length": 1.0,
+        "playing": false
+      },
+      "point": {
+        "cube": "neck",
+        "face": "east",
+        "part": "body",
+        "pixel": [
+          948,
+          585
+        ],
+        "position": [
+          2.09,
+          7.6,
+          -3.52
+        ],
+        "side": "mob's right",
+        "texel": [
+          0,
+          38
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T10:16:16Z",
+        "evidence": {
+          "region": [
+            916,
+            553,
+            980,
+            617
+          ],
+          "region_changed": 1642,
+          "region_pixels": 4096,
+          "view_changed": 2355,
+          "view_pixels": 1616000
+        },
+        "text": "neck 4 x 2 x 1 -> 2 x 2 x 1 (x -2..2 -> -1..1, y 6..8, z -4..-3); the middle stays filled (head to neck gap 0). One thing to know: at the head's sides (x 1..2) the walk again opens a gap of up to 0.48 texel at 0.37 s (point -1.94, 6.27, -3.59), as before the neck; check clean"
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": "Remove just the left and rightmost of the pixel line you just added",
+      "version": {
+        "built": "2026-12-02T10:11:39Z",
+        "hash": "ed9bb50c808c"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 22,
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": "display",
+        "flat": false,
+        "grid": false,
+        "height": 1010,
+        "part": null,
+        "pitch": 49.0,
+        "time": 4.0,
+        "width": 1600,
+        "yaw": 285.0,
+        "zoom": 1.28
+      },
+      "created": "2026-12-02T10:18:47Z",
+      "model": "capercaillie.bbmodel",
+      "number": 22,
+      "playback": {
+        "fps": 60,
+        "frame": 240,
+        "frames": 241,
+        "length": 4.0,
+        "playing": false
+      },
+      "point": null,
+      "reply": {
+        "at": "2026-12-02T10:19:39Z",
+        "text": "fan bunched at rest: yaw -39/-13/+13/+39 -> -28/-9/+9/+28 (fan width 14.4 -> 12.0 texels); this holds in walk, idle and fly, which do not turn the plates. display: plates now open to -56/-18/+18/+56 (was -47/-17/+17/+47), offsets -28/-9/+9/+28 from rest; no boxes through each other in the display pose. The plates still stack by pitch (no flicker). Two flecks moved onto the plates' visible halves; still 1-2 per feather (6 in all). check clean"
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": "It's feathered should be a bit more bunched up and less angled in all normal cases, and a bit more spread in display",
+      "version": {
+        "built": "2026-12-02T10:15:59Z",
+        "hash": "6826f5b66a37"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 240,
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
     }
   ]
 }
