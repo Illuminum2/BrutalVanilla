@@ -11,10 +11,16 @@
       "kind": "stage_ok",
       "open_notes": [],
       "stage": "model"
+    },
+    {
+      "at": "2026-12-02T08:07:55Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "stage": "texture"
     }
   ],
   "mob": "goblin",
-  "next": 12,
+  "next": 13,
   "notes": [
     {
       "camera": null,
@@ -234,7 +240,7 @@
         "text": "as chosen in chat: both arms 2x9x2 -> 3x9x2 (right hand x 3..6); club shaft 2x1 -> 1x1, exactly centred (x 4..5); club end 4x3 -> 3x3 (x 3..6), flush with the hand on both sides"
       },
       "stage": "model",
-      "status": "resolved",
+      "status": "accepted",
       "text": "center this in the hand so it does not stick out on the left side"
     },
     {
@@ -290,8 +296,33 @@
         "unverified": "the view did not change around the clicked point: 0/4096 px changed in the 64x64 region (613, 535)-(677, 599) around the clicked point, 0/1341600 px in the whole view"
       },
       "stage": "model",
-      "status": "resolved",
+      "status": "accepted",
       "text": "make it thinner on both left and right side by the same amount, so its half as thick as now"
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 860,
+        "part": null,
+        "pitch": 6.0,
+        "time": 0.0,
+        "width": 1560,
+        "yaw": 216.0,
+        "zoom": 0.82
+      },
+      "created": "2026-12-02T08:06:51Z",
+      "model": "goblin.bbmodel",
+      "number": 12,
+      "point": null,
+      "reply": {
+        "at": "2026-12-02T08:07:18Z",
+        "text": "added style/palettes/goblin_skin.hex (7 shades) and goblin_eye.hex (3), listed in the palettes README and the card"
+      },
+      "stage": "texture",
+      "status": "resolved",
+      "text": "yes its ok"
     }
   ]
 }

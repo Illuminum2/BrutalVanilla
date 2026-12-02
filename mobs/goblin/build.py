@@ -33,6 +33,8 @@ Face (front of the skull, 8 wide x 7 high, top row first; B brow, E eye, N nose,
 
 from brutalvanilla.build import Box, Model, Part, mirror
 
+import texture
+
 LEAN = 20   # the hunch: degrees the body tips forward about the hips
 
 
@@ -75,4 +77,6 @@ def build(variant=None):
     body.add(arm)
     body.add(left_arm)
 
+    mob.add_texture(mob.name, texture.paint(mob))
+    mob.add_texture(f"{mob.name}_blink", texture.paint(mob, blink=True))
     return mob
