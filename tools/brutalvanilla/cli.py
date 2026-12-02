@@ -8,17 +8,18 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-from . import bbmodel, bbwrite, build, check, geometry, joints, preview, refs, render, reviewcmd, texture, workflow
+from . import bbmodel, bbwrite, build, check, geometry, joints, preview, refs, render, review, reviewcmd, texture, workflow
 
 ROOT = Path(__file__).resolve().parents[2]
 
 
 def _load(root: Path, mob_id: str):
+    """The main model as the game shows it without a coat (no coat's parts)."""
     path = root / "mobs" / mob_id / f"{mob_id}.bbmodel"
     if not path.exists():
         sys.exit(f"{path.relative_to(root).as_posix()}: missing")
     try:
-        return bbmodel.load(path)
+        return review.load_look(path.parent, path.name)
     except bbmodel.ModelError as e:
         sys.exit(str(e))
 
@@ -136,11 +137,16 @@ def cmd_build(args) -> int:
     if not script.exists():
         sys.exit(f"{script.relative_to(args.root).as_posix()}: missing")
     params = {}
-    if args.variant:
-        if not check.SNAKE.match(args.variant):
-            sys.exit(f"'{args.variant}' is not a variant name (snake_case, as in the card's [variants])")
-        params["variant"] = args.variant
-    out = args.out or folder / (f"{args.mob}_{args.variant}.bbmodel" if args.variant else f"{args.mob}.bbmodel")
+    if args.form and args.variant:
+        sys.exit("give --form or --variant, not both")
+    for kind in ("form", "variant"):
+        name = getattr(args, kind)
+        if name:
+            if not check.SNAKE.match(name):
+                sys.exit(f"'{name}' is not a {kind} name (snake_case, as in the card's [{kind}s])")
+            params[kind] = name
+    suffix = args.form or args.variant
+    out = args.out or folder / (f"{args.mob}_{suffix}.bbmodel" if suffix else f"{args.mob}.bbmodel")
     try:
         data = bbwrite.dumps(build.run_script(script, **params).data())
     except build.BuildError as e:
@@ -188,7 +194,9 @@ def main(argv=None) -> int:
     p = sub.add_parser("build", help="run mobs/<id>/build.py and write the .bbmodel it builds")
     p.add_argument("mob")
     p.add_argument("--out", type=Path, help="write here instead of mobs/<id>/<id>.bbmodel")
-    p.add_argument("--variant", help="call build(variant=VARIANT) and write mobs/<id>/<id>_<variant>.bbmodel")
+    p.add_argument("--form", help="call build(form=FORM) and write mobs/<id>/<id>_<form>.bbmodel")
+    p.add_argument("--variant", help="for the old [variants]: call build(variant=VARIANT) and write "
+                                     "mobs/<id>/<id>_<variant>.bbmodel")
     p.add_argument("--compare", action="store_true",
                    help="print how the texture changed against the previous build, per cube")
     p.set_defaults(run=cmd_build)

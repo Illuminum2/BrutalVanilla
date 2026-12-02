@@ -429,7 +429,7 @@ class Model:
 
     def add_texture(self, name: str, image) -> None:
         """Embed a texture: a Pillow image or PNG bytes, the size of layout()'s sheet.
-        The first one is the one the cubes use; name the others <model>_<variant>."""
+        The first one is the one the cubes use; name the others <model>_blink, <model>_<coat> (docs/building.md#coats)."""
         call = f"model '{self.name}'.add_texture({name!r})"
         png = image if isinstance(image, bytes) else _png(image)
         size = Image.open(io.BytesIO(png)).size
@@ -543,7 +543,7 @@ def run_script(path, **params) -> Model:
         except TypeError as e:
             if params and not _takes(module.build, params):
                 raise BuildError(f"{path.name}: build() takes no parameter {', '.join(params)}. Give it one with "
-                                 "the main model as default (docs/building.md#variants)") from e
+                                 "the main model as default (docs/building.md#forms)") from e
             raise
     finally:
         shutil.rmtree(sys.pycache_prefix, ignore_errors=True)

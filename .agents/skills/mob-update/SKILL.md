@@ -73,8 +73,11 @@ touches. Then:
 - Keep to what the update is for. The rest was approved; a wish beyond
   it gets one line on the page suggesting a separate update.
 
-Variants are part of the mob: rebuild every variant the change reaches
-(`build <id> --variant <name>`), and `check` checks them all.
+Forms and coats are part of the mob: rebuild every form the change
+reaches (`build <id> --form <name>`, or `--variant <name>` for a card
+with the old `[variants]`), and `check` checks them all with every coat.
+An issue that asks to change `[variants]` into `[forms]` and `[coats]`
+follows `check`'s warnings: each says where a variant goes now.
 
 ## 4. Ship it
 

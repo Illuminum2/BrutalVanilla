@@ -9,7 +9,7 @@ The [README](README.md) says more.
 When the contributor says **"continue with the next mob"**, or asks you to
 work on a mob, follow [the workflow](docs/workflow.md): claim, concept,
 model, texture, animation, ship. `next` also lists free open issues on
-merged mobs (missing animations): those may be picked instead and are
+merged mobs (missing animations, forms and coats): those may be picked instead and are
 done as an update that continues from the mob's state on `main`
 ([picking an open issue](docs/workflow.md#picking-an-open-issue)). If a mob of theirs is already claimed
 (a branch `mob/<id>` of theirs), continue it at the stage its card names:

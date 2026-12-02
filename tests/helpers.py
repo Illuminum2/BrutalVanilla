@@ -28,7 +28,8 @@ class BearCopy:
         self.root = Path(self._dir.name)
         shutil.copytree(ROOT / "rigs", self.root / "rigs")
         shutil.copytree(ROOT / "style" / "palettes", self.root / "style" / "palettes")
-        shutil.copy(ROOT / "style" / "animations.toml", self.root / "style" / "animations.toml")
+        for name in ("animations.toml", "variants.toml"):
+            shutil.copy(ROOT / "style" / name, self.root / "style" / name)
         self.folder = self.root / "mobs" / "bear"
         self.folder.mkdir(parents=True)
         shutil.copy(BEAR, self.folder / "bear.bbmodel")

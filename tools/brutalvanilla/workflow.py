@@ -22,8 +22,8 @@ TOML_BLOCK = re.compile(r"```toml\n(.*?)```", re.S)
 ISSUE_LINE = re.compile(r"^Issue: \S*/issues/(\d+)\s*$", re.M)
 UPDATE_BRANCH = re.compile(r"^update/([a-z0-9_]+)-(\d+)$")
 ISSUE_MOB = re.compile(r"\(([a-z0-9_]+)\)")    # the mob id in an issue title "<Name> (<id>): ..."
-WORK_LABEL = "animations"
-STATUS_TEXT = 3000                               # characters of a pull request review or comment that status prints                       # issues of work on a merged mob that anyone may pick
+WORK_LABELS = ("animations", "variants")         # issues of work on a merged mob that anyone may pick
+STATUS_TEXT = 3000                               # characters of a pull request review or comment that status prints
 SKILLS = {"concept": "mob-concept", "model": "mob-model", "texture": "mob-texture", "animated": "mob-animation"}
 # The mob's feedback note, feedback/<id>.md, written last before ship: these headings, each with text under it.
 FEEDBACK_HEADINGS = ("What worked well", "What did not work", "Tips and tricks", "Problems found")
@@ -212,13 +212,15 @@ def claim(root: Path, mob_id: str, remote: str = REMOTE, base: str = BASE) -> st
 
 
 def free_work(root: Path) -> list | None:
-    """The open issues labelled WORK_LABEL and 'status: free' as (number, mob id, title), or None without gh.
-    Not covered by the tests."""
-    found = gh_json(root, "issue", "list", "--state", "open", "--label", WORK_LABEL, "--label", "status: free",
-                    "--json", "number,title", "--limit", "100")
-    if found is None:
-        return None
-    work = [(i["number"], m.group(1) if (m := ISSUE_MOB.search(i["title"])) else None, i["title"]) for i in found]
+    """The open issues labelled one of WORK_LABELS and 'status: free' as (number, mob id, title), or None without
+    gh. Not covered by the tests."""
+    work = set()
+    for label in WORK_LABELS:
+        found = gh_json(root, "issue", "list", "--state", "open", "--label", label, "--label", "status: free",
+                        "--json", "number,title", "--limit", "100")
+        if found is None:
+            return None
+        work |= {(i["number"], m.group(1) if (m := ISSUE_MOB.search(i["title"])) else None, i["title"]) for i in found}
     return sorted(work)
 
 
@@ -325,10 +327,19 @@ def ship_refusals(root: Path, mob_id: str) -> list:
     folder = root / "mobs" / mob_id
     if not folder.is_dir():
         return refusals
-    for name in review.variant_names(folder) if review.card_stage(folder) == "animated" else []:
-        if not (folder / f"{mob_id}_{name}.bbmodel").is_file():
-            refusals.append(f"the variant '{name}' in the card is not built; run: python tools/assets.py build "
-                            f"{mob_id} --variant {name}, or remove it from [variants]")
+    if review.card_stage(folder) == "animated":
+        for kind, names in (("form", review.form_names(folder)), ("variant", review.variant_names(folder))):
+            for name in names:
+                if not (folder / f"{mob_id}_{name}.bbmodel").is_file():
+                    refusals.append(f"the {kind} '{name}' in the card is not built; run: python tools/assets.py "
+                                    f"build {mob_id} --{kind} {name}, or remove it from the card")
+        files = review.model_files(folder)
+        for name in review.wanted_looks(folder):
+            file, coat = review.split_look(name)
+            if coat and file in files and f"{file.removesuffix('.bbmodel')}_{coat}" not in review.texture_names(
+                    folder / file):
+                refusals.append(f"{file} has no texture of the coat '{coat}'; add the coats in build.py "
+                                "(docs/building.md#coats) and build again")
     data = review.load_notes(folder)
     for note in review.open_notes(data):
         what = "has a revert request; undo that change and answer" if note["status"] == "revert" else "is open; answer"
@@ -423,7 +434,7 @@ def next_step(root: Path, mob_id: str, pr: dict | None = None) -> str:
         return (f"stage '{stage}' is approved: commit and push it, then set the card's stage to '{following}' and "
                 f"go on with the {SKILLS[following]} skill (docs/workflow.md#3-show-it-ask-change-answer)")
     if stage == review.STAGES[-1] and stage in done["approved"]:
-        return "the animated stage is approved: build the variants (docs/workflow.md#the-variants-step), then wait"
+        return "the animated stage is approved: build the forms and coats (docs/workflow.md#the-variants-step), then wait"
     return (f"stage '{stage}' is in work: go on with the {skill} skill, hand it over on the page and wait "
             f"(docs/workflow.md#3-show-it-ask-change-answer)")
 
@@ -445,10 +456,10 @@ def status(root: Path, mob_id: str, remote: str = REMOTE, base: str = BASE) -> l
     folder = root / "mobs" / mob_id
     data = review.load_notes(folder)
     done = review.progress(data["events"])
-    variants = review.variant_names(folder)
+    variants = review.form_names(folder) + review.coat_names(folder) + review.variant_names(folder)
     lines.append(f"card: stage = \"{review.card_stage(folder)}\"; approved on the page: "
                  f"{', '.join(done['approved']) or 'nothing'}; {'shipped' if done['shipped'] else 'not shipped'}"
-                 + (f"; variants: {', '.join(variants)}" if variants else ""))
+                 + (f"; forms and coats: {', '.join(variants)}" if variants else ""))
     if done["detour"]:
         lines.append(f"reopened: stage '{done['detour']['stage']}'")
     notes = review.open_notes(data)
@@ -520,7 +531,8 @@ def cmd_next(args) -> int:
         sys.exit(str(e))
     work = free_work(args.root)
     if work is None:
-        print(f"(open issues labelled '{WORK_LABEL}' not listed: gh is not installed or failed; see them on GitHub)")
+        print(f"(open issues labelled {' or '.join(WORK_LABELS)} not listed: gh is not installed or failed; see "
+              "them on GitHub)")
     for number, mob_id, title in work or []:
         print(f"#{number}  {title}")
     if work:

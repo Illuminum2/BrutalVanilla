@@ -66,14 +66,22 @@ this order:
   these lines.
 - `[planned]`: the idea's other animations, wanted later, in the same
   form; `check` does not ask for them in the model.
-- `[variants]`: from the idea's suggestions and the animal's range,
-  `name = "what differs"`, in plain words with the habitat ("pale =
-  paler fur, for snowy mountains"). A variant differs mostly in its
-  texture, with small geometry changes at most (tufts, a hump a texel
-  higher); one that needs a different body is a separate mob idea. They
-  are made after the main model is approved
+- `[forms]` and `[coats]`, with names from the
+  [variant vocabulary](../../../style/variants.toml)
+  ([forms and coats](../../../docs/layout.md#forms-and-coats)),
+  `name = "what differs"` in plain words:
+  - `[forms]`: sex and age where they show on the real animal (`female`
+    for a hind without antlers or a capercaillie hen, `old` for an ibex
+    with long horns); none where the sexes and ages look alike.
+  - `[coats]`: colours, with where or when each is seen ("dark =
+    near-black, for dense spruce forests", "winter = thicker and
+    greyer"); a coat no mob had yet is added to the vocabulary.
+  - A place where the body differs is an ecotype, a mob idea of its own
+    (`ecotype_of`): suggest it, do not put it in the card. Young animals
+    and conditions (mud) are not made for now.
+  They are made after the main model is approved
   ([variants step](../../../docs/workflow.md#the-variants-step)). Ask the
-  contributor which to make; leave the table out if none.
+  contributor which to make; leave a table out if none.
 
 ## Reference images
 
@@ -148,7 +156,7 @@ set the mob's issue to `status: model`
   `Walk:`), the behaviour the idea lacks, the animation table and the
   gait with its phase table and speeds, in about 250 words plus tables;
 - `[animations]` names every animation made now, including the rig's,
-  `[planned]` the later ones; `[variants]`
-  holds the agreed variants or is absent;
+  `[planned]` the later ones; `[forms]` and `[coats]`
+  hold the agreed ones or are absent;
 - `refs/` has side and front references with `sources.json`;
 - the contributor approved, and `python tools/assets.py check <id>` is clean.

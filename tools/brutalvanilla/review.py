@@ -68,6 +68,7 @@ from . import bbmodel, camera, geometry, preview, render, sketch
 
 MOB_ID = re.compile(r"^[a-z][a-z0-9]*(_[a-z0-9]+)*$")
 MODEL_FILE = re.compile(r"^[a-z0-9_]+\.bbmodel$")
+LOOK = re.compile(r"^([a-z0-9_]+\.bbmodel)(?::([a-z0-9]+(?:_[a-z0-9]+)*))?$")   # a model file, :coat for a coat
 VARIANT = re.compile(r"^[a-z0-9]+(_[a-z0-9]+)*$")
 REF_FILE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]*\.(png|jpg|jpeg|gif|webp)$")
 SHOT_FILE = re.compile(r"^note_\d+(_r\d+)?_(before|after)\.png$")
@@ -81,7 +82,7 @@ EVENTS = ("stage_ok", "ship", "reopen", "confirm")
 WITHDRAW = "withdraw"         # the agent took back the reviewer's latest approval or Ship (withdraw_approval)
 UPDATE = "update"             # `update` began a change of a merged mob: as before Ship, the approvals stand
 CONCEPT_FILES = ("behaviour.md", "idea.md")
-CARD_TABLES = ("animations", "variants")      # card tables the concept page shows, each takes a note
+CARD_TABLES = ("animations", "forms", "coats", "variants")   # card tables the concept page shows, each takes a note
 SUMMARY = "Summary"                           # the heading of behaviour.md whose bullets the page shows
 REGION = 64                   # side in pixels of the square around a clicked point that must change
 MAX_POINTS = 20               # points one note may be on (shift-clicks in one view)
@@ -144,28 +145,89 @@ def card_stage(folder: Path) -> str:
     return stage if stage in STAGES else STAGES[0]
 
 
+def _card_names(folder: Path, table: str) -> list:
+    entries = read_card(folder).get(table)
+    return [v for v in (entries if isinstance(entries, dict) else {}) if VARIANT.match(v)]
+
+
 def variant_names(folder: Path) -> list:
-    """The variants the card lists, in its order."""
-    variants = read_card(folder).get("variants")
-    return [v for v in (variants if isinstance(variants, dict) else {}) if VARIANT.match(v)]
+    """The old [variants] of the card, in its order (docs/layout.md#forms-and-coats)."""
+    return _card_names(folder, "variants")
+
+
+def form_names(folder: Path) -> list:
+    """The card's forms, in its order."""
+    return _card_names(folder, "forms")
+
+
+def coat_names(folder: Path) -> list:
+    """The card's coats, in its order."""
+    return _card_names(folder, "coats")
+
+
+def model_names(folder: Path) -> list:
+    """Every model file the card asks for: <id>.bbmodel, then <id>_<form>.bbmodel per form and
+    <id>_<variant>.bbmodel per old variant."""
+    return [f"{folder.name}.bbmodel"] + [f"{folder.name}_{v}.bbmodel" for v in form_names(folder) + variant_names(folder)]
 
 
 def model_files(folder: Path) -> list:
-    """The mob's own models that exist: <id>.bbmodel and <id>_<variant>.bbmodel per variant in the card."""
-    names = [f"{folder.name}.bbmodel"] + [f"{folder.name}_{v}.bbmodel" for v in variant_names(folder)]
-    return [name for name in names if (folder / name).is_file()]
+    """The mob's own models that exist (model_names)."""
+    return [name for name in model_names(folder) if (folder / name).is_file()]
+
+
+def split_look(name: str) -> tuple:
+    """A look, 'file.bbmodel' or 'file.bbmodel:coat', as (file, coat or None); ValueError if it is not one."""
+    m = LOOK.match(name) if isinstance(name, str) else None
+    if not m:
+        raise ValueError(f"'{name}' is not a model file name")
+    return m.group(1), m.group(2)
+
+
+def look_names(folder: Path, textures) -> list:
+    """The looks that exist: each model file (model_files), and file:coat for each coat of the card whose texture
+    <stem>_<coat> the file has. textures(file) gives a file's texture names."""
+    out = []
+    for name in model_files(folder):
+        out.append(name)
+        have = textures(name)
+        out += [f"{name}:{c}" for c in coat_names(folder) if f"{name.removesuffix('.bbmodel')}_{c}" in have]
+    return out
+
+
+def wanted_looks(folder: Path) -> list:
+    """Every look the card asks for: each model name with no coat and with each coat."""
+    return [name + (f":{c}" if c else "") for name in model_names(folder) for c in [None] + coat_names(folder)]
+
+
+def texture_names(path: Path) -> set:
+    return {t.name.removesuffix(".png") for t in bbmodel.load(path).textures}
 
 
 def model_path(folder: Path, name: str) -> Path:
-    """ValueError unless the name is one of the mob's own existing models or an option of the open choice."""
+    """The file of a look; ValueError unless it is one of the mob's own existing models (with a coat of the card)
+    or an option of the open choice."""
     choice = load_choice(folder)
     if choice and isinstance(name, str) and name in [o["file"] for o in choice["options"]]:
         return option_path(folder, name)
-    if not isinstance(name, str) or not MODEL_FILE.match(name):
-        raise ValueError(f"'{name}' is not a model file name")
-    if name not in model_files(folder):
-        raise ValueError(f"{name} is not a model of mobs/{folder.name}/ (the main model or a variant in the card)")
-    return folder / name
+    file, coat = split_look(name)
+    if file not in model_files(folder):
+        raise ValueError(f"{file} is not a model of mobs/{folder.name}/ (the main model or a form in the card)")
+    if coat is not None and coat not in coat_names(folder):
+        raise ValueError(f"'{coat}' is not a coat in the card")
+    return folder / file
+
+
+def load_look(folder: Path, name: str, model=None):
+    """The model of a look as the game shows it (bbmodel.look): with its coat, or with none and no coat's parts.
+    model: the file's model if already read."""
+    path = model_path(folder, name)
+    if model is None:
+        model = bbmodel.load(path)
+    if path.parent != folder:                       # an option of the open choice: as it is
+        return model
+    _, coat = split_look(name)
+    return bbmodel.look(model, path.stem, coat, coat_names(folder))
 
 
 # --- the notes file ----------------------------------------------------------------------------
@@ -316,8 +378,12 @@ def withdraw_approval(folder: Path, reason: str) -> dict:
         raise ValueError(f"the card is already in stage '{current}', so the approval of '{stage}' stands; to "
                          f"change '{stage}', ask the reviewer on the page (--question) to reopen it")
     if last["kind"] == "stage_ok" and stage == STAGES[-1]:
-        variants = [folder / f"{folder.name}_{v}.bbmodel" for v in variant_names(folder)]
+        variants = [folder / name for name in model_names(folder)[1:]]
         built = [p.name for p in variants if p.is_file() and p.stat().st_mtime > _seconds(last["at"])]
+        main = folder / f"{folder.name}.bbmodel"
+        if coat_names(folder) and main.is_file() and any(f"{folder.name}_{c}" in texture_names(main)
+                                                         for c in coat_names(folder)):
+            built.append(f"the coats in {main.name}")
         if built:
             raise ValueError(f"the variants step has begun ({', '.join(built)} built after the approval), so the "
                              f"approval of '{stage}' stands; ask the reviewer on the page (--question) to reopen it")
@@ -961,7 +1027,7 @@ def verify(folder: Path, note: dict, round_number: int = 1):
         return None, None, (f"there is no before image {before.relative_to(folder).as_posix()} (the images "
                             "are not committed: was the note written on another computer?)")
     try:
-        image = render_note(note, folder.name, bbmodel.load(model_path(folder, note["model"])))
+        image = render_note(note, folder.name, load_look(folder, note["model"]))
     except (ValueError, KeyError, bbmodel.ModelError) as e:
         return None, None, f"the view cannot be rendered: {e.args[0] if e.args else e}"
     with Image.open(before) as old:
@@ -1054,12 +1120,25 @@ def model_version(path: Path) -> dict:
 
 
 def model_kind(name: str, mob_id: str) -> str:
-    """The main model, a variant or an option file, in words."""
-    if name == f"{mob_id}.bbmodel":
-        return f"the main model ({name})"
-    if MODEL_FILE.match(name) and name.startswith(f"{mob_id}_"):
-        return f"variant '{name.removeprefix(f'{mob_id}_').removesuffix('.bbmodel')}' ({name})"
-    return f"the option file {name}"
+    """The main model, a form (or old variant), a coat of one, or an option file, in words."""
+    try:
+        file, coat = split_look(name)
+    except ValueError:
+        return f"the option file {name}"
+    if file == f"{mob_id}.bbmodel":
+        what = f"the main model ({file})"
+    elif file.startswith(f"{mob_id}_"):
+        what = f"the form '{file.removeprefix(f'{mob_id}_').removesuffix('.bbmodel')}' ({file})"
+    else:
+        return f"the option file {name}"
+    return f"the coat '{coat}' of {what}" if coat else what
+
+
+def look_label(name: str, mob_id: str) -> str:
+    """A look in a few words for the page: 'female', 'dark', 'female, dark', 'main'."""
+    file, coat = split_look(name)
+    form = file.removesuffix(".bbmodel").removeprefix(mob_id).removeprefix("_")
+    return ", ".join(x for x in (form, coat) if x) or "main"
 
 
 def frame_count(animation, fps: int) -> int:
@@ -1139,9 +1218,8 @@ def note_text(note: dict, mob_id: str, card_stage: str | None = None, folder: Pa
         state = {"open": "open: answer it", "revert": "a REVERT REQUEST: answer it"}.get(note["status"], "answered")
         lines.append(f"    a thread of {len(rounds)} rounds, oldest first; round {len(rounds)} is the latest, {state}")
     model = note.get("model") or ""
-    if model.startswith(f"{mob_id}_"):
-        variant = model.removeprefix(f"{mob_id}_").removesuffix(".bbmodel")
-        lines.append(f"    on the variant '{variant}' ({model}): change that variant, not the main model")
+    if model.startswith(f"{mob_id}_") or ":" in model:
+        lines.append(f"    on {model_kind(model, mob_id)}: change that, not the main model")
     if card_stage is not None and note["stage"] != card_stage:
         lines.append(f"    written on the {note['stage']} tab: redo that stage's work (the card is in {card_stage})")
     lines += [f"    {line}" for line in note["text"].splitlines()
@@ -1403,21 +1481,35 @@ class App:
         if model_file:
             model_path(self.folder, model_file)
         self.default_model = model_file or f"{mob_id}.bbmodel"
-        self.lock = threading.Lock()
-        self._models = {}
+        self.lock = threading.RLock()                 # model() is called while the lock is held (add_event)
+        self._models = {}                 # look -> (file time, the look's model)
+        self._files = {}                  # path -> (file time, the file's model as read)
         self._frames = {}
         self.stopper = None               # set by serve(): stops the server
 
     def model(self, name: str):
-        """The model, read again when the file changed (the agent may be editing it)."""
+        """The model of a look as the game shows it (load_look), read again when the file changed (the agent may be
+        editing it)."""
         path = model_path(self.folder, name)
         stamp = path.stat().st_mtime_ns
         with self.lock:
             cached = self._models.get(name)
             if cached is None or cached[0] != stamp:
-                cached = (stamp, bbmodel.load(path))
+                file = self._files.get(path)
+                if file is None or file[0] != stamp:
+                    file = (stamp, bbmodel.load(path))
+                    self._files[path] = file
+                cached = (stamp, load_look(self.folder, name, file[1]))
                 self._models[name] = cached
             return cached[1]
+
+    def textures_of(self, file: str) -> set:
+        """The texture names of one of the mob's model files."""
+        self.model(file)
+        return {t.name.removesuffix(".png") for t in self._files[self.folder / file][1].textures}
+
+    def looks(self) -> list:
+        return look_names(self.folder, self.textures_of)
 
     def handle(self, method: str, path: str, query: dict, body: bytes = b"") -> Reply:
         try:
@@ -1459,7 +1551,7 @@ class App:
 
     def info(self, query, body) -> Reply:
         """The stage, the models with their file times, and the requested model's animations (null: no model yet)."""
-        models = model_files(self.folder)
+        models = self.looks()
         name = self._model_name(query)
         if "model" in query or name in models:
             animations = [{"name": a.name.rsplit(".", 1)[-1], "length": a.length, "loop": a.loop}
@@ -1468,10 +1560,12 @@ class App:
             name, animations = None, []
         return _json({
             "mob": self.mob_id, "model": name, "stage": card_stage(self.folder), "stages": list(STAGES),
-            "models": models, "stamps": {m: (self.folder / m).stat().st_mtime_ns for m in models},
+            "models": models, "stamps": {m: (self.folder / split_look(m)[0]).stat().st_mtime_ns for m in models},
             "animations": animations, "choice": self.choice_info(),
-            "variants": [{"name": v, "file": f"{self.mob_id}_{v}.bbmodel", "built": f"{self.mob_id}_{v}.bbmodel" in models}
-                         for v in variant_names(self.folder)],
+            "variants": [{"name": look_label(v, self.mob_id), "file": v, "built": v in models}
+                         for v in wanted_looks(self.folder)[1:]],
+            "forms": [{"name": f, "file": f"{self.mob_id}_{f}.bbmodel"} for f in form_names(self.folder) + variant_names(self.folder)],
+            "coats": coat_names(self.folder),
             "views": {view: list(angles) for view, angles in render.VIEWS.items()},
             "size": list(render.CAMERA_SIZE),
         })
@@ -1680,7 +1774,7 @@ class App:
         target, name, shot, points, image = None, None, None, [], None
         if req.get("target") is not None:
             target = self._target(req["target"])
-        elif req.get("model") or self.default_model in model_files(self.folder):
+        elif req.get("model") or self.default_model in self.looks():
             name = req.get("model") or self.default_model
             shot = camera.Shot.from_dict(req.get("camera") or {})
             pixels = req.get("pixels") if req.get("pixels") is not None else (
@@ -1769,7 +1863,7 @@ class App:
         if not isinstance(view, dict) or view.get("tab") not in TABS:
             return None
         kept = {"tab": view["tab"], "playing": view.get("playing") is True, "sheet": view.get("sheet") is True}
-        if view.get("compare") in model_files(self.folder):
+        if view.get("compare") in self.looks():
             kept["compare"] = view["compare"]
         if target and target["kind"] == "ref" and view.get("ref") in ("enlarged", "beside"):
             kept["ref"] = view["ref"]
@@ -1879,14 +1973,14 @@ class App:
                 stage = done["detour"]["stage"]
             if kind in ("stage_ok", "ship") and done["detour"] is not None:
                 raise ValueError(f"stage {done['detour']['stage']!r} is reopened; confirm it first")
-            variants = variant_names(self.folder)
+            variants = wanted_looks(self.folder)[1:]
             if kind == "ship" and variants and not done["shipped"]:
-                # with variants, the animated stage is approved first; Ship then approves the variants with it
+                # with forms or coats, the animated stage is approved first; Ship then approves them with it
                 if STAGES[-1] not in done["approved"]:
-                    raise ValueError(f"approve the {STAGES[-1]} stage first; the variants come after it")
-                missing = [v for v in variants if f"{self.mob_id}_{v}.bbmodel" not in model_files(self.folder)]
+                    raise ValueError(f"approve the {STAGES[-1]} stage first; the forms and coats come after it")
+                missing = [look_label(v, self.mob_id) for v in variants if v not in self.looks()]
                 if missing:
-                    raise ValueError(f"the variants {', '.join(missing)} are not built yet")
+                    raise ValueError(f"{', '.join(missing)} not built yet")
             event = {"kind": kind, "stage": stage, "at": now(),
                      "open_notes": [n["number"] for n in open_notes(data)]}
             if self._lang(req):

@@ -25,7 +25,7 @@ const TEXT = {
   en: {
     tab_concept: "Concept", tab_model: "Model", tab_texture: "Texture", tab_animated: "Animation", model: "Model", beside: "Beside it", nothing: "(nothing)",
     working: "Loading…", habitat: "Habitat", size: "Size", tier: "Tier", summary: "Summary",
-    animations: "Animations", variants: "Variants", references: "References", add_note: "Note",
+    animations: "Animations", variants: "Variants", forms: "Forms", coats: "Coats", references: "References", add_note: "Note",
     details: "Details: behaviour.md and idea.md in full",
     no_model: "No model yet. This page shows it as soon as the agent builds",
     enlarge: "Enlarge", close: "Close", grid: "Texel grid", flat: "Flat grey", rotation: "Rotation",
@@ -93,7 +93,8 @@ const TEXT = {
     confirm_back: "Looks good, back to {0}", where_shipped: "shipped", detour: "The {0} stage is reopened. When it looks right:",
     ask_confirm_open: "{0} note(s) are still open. Go back anyway?",
     tab_variants: "Variants", main_model: "main", inset_swap: "Swap", inset_hide: "Hide", inset_show: "Show {0}",
-    variant_tag: "variant {0}", variants_building: "Animation approved. Waiting for the agent to make the variants…",
+    variant_tag: "variant {0}", variants_building: "Animation approved. Waiting for the agent to make the forms and coats…",
+    form: "Form", coat: "Coat", main_coat: "main coat",
     q_title: "The agent asks you", q_hint: "Answer here. Minimise to look at the model; the questions wait for you.",
     q_minimise: "Minimise", q_send: "Send answers", q_keys: "Shift+Enter sends · Esc minimises",
     q_one: "Choose one", q_many: "Choose any", q_free: "Write your answer", q_other: "Other",
@@ -113,7 +114,7 @@ const TEXT = {
   de: {
     tab_concept: "Konzept", tab_model: "Modell", tab_texture: "Textur", tab_animated: "Animation", model: "Modell", beside: "Daneben", nothing: "(nichts)",
     working: "Lädt…", habitat: "Lebensraum", size: "Größe", tier: "Stufe", summary: "Zusammenfassung",
-    animations: "Animationen", variants: "Varianten", references: "Referenzen", add_note: "Notiz",
+    animations: "Animationen", variants: "Varianten", forms: "Formen", coats: "Färbungen", references: "Referenzen", add_note: "Notiz",
     details: "Details: behaviour.md und idea.md vollständig",
     no_model: "Noch kein Modell. Die Seite zeigt es, sobald der Agent es baut:",
     enlarge: "Vergrößern", close: "Schließen", grid: "Texel-Raster", flat: "Flach grau", rotation: "Drehung",
@@ -181,7 +182,8 @@ const TEXT = {
     confirm_back: "Passt, zurück zu {0}", where_shipped: "abgeschlossen", detour: "Die Stufe {0} ist wieder offen. Wenn es passt:",
     ask_confirm_open: "{0} Notiz(en) sind noch offen. Trotzdem zurück?",
     tab_variants: "Varianten", main_model: "Haupt", inset_swap: "Tauschen", inset_hide: "Ausblenden", inset_show: "{0} zeigen",
-    variant_tag: "Variante {0}", variants_building: "Animation freigegeben. Warte, bis der Agent die Varianten baut…",
+    variant_tag: "Variante {0}", variants_building: "Animation freigegeben. Warte, bis der Agent Formen und Färbungen baut…",
+    form: "Form", coat: "Färbung", main_coat: "Grundfärbung",
     q_title: "Der Agent fragt dich", q_hint: "Antworte hier. Minimieren, um das Modell anzusehen; die Fragen warten auf dich.",
     q_minimise: "Minimieren", q_send: "Antworten senden", q_keys: "Umschalt+Enter sendet · Esc minimiert",
     q_one: "Eins wählen", q_many: "Beliebig viele wählen", q_free: "Deine Antwort schreiben", q_other: "Anderes",
@@ -458,6 +460,8 @@ function variantLabel(file) {
   const v = file !== mainFile() && state.info.variants.find((x) => x.file === file);
   return v ? v.name : t("main_model");
 }
+// A look is a model file, with ":coat" for one of the card's coats.
+function splitLook(look) { const i = look.indexOf(":"); return i < 0 ? [look, ""] : [look.slice(0, i), look.slice(i + 1)]; }
 
 // What a tab shows: Model is flat grey, the others textured unless Flat grey is on.
 function flatShown() { return state.tab === "model" || state.flat; }
@@ -1271,7 +1275,7 @@ function blockNote(target, e) {
 }
 $("note-summary").addEventListener("click", (e) =>
   blockNote({ kind: "heading", file: "behaviour.md", heading: "Summary" }, e));
-for (const table of ["animations", "variants"]) {
+for (const table of ["animations", "forms", "coats", "variants"]) {
   $("note-" + table).addEventListener("click", (e) => blockNote({ kind: "card", table }, e));
 }
 
@@ -2676,9 +2680,10 @@ function renderConcept() {
   $("cmeta").textContent = meta.filter(Boolean).join(" · ");
   fillLines($("summary"), summary.map((line) => inline(tr(line))), t("no_summary"));
   $("note-summary").hidden = !summary.length;
-  for (const table of ["animations", "variants"]) {
+  for (const table of ["animations", "forms", "coats", "variants"]) {
     const has = card[table] && typeof card[table] === "object";
-    fillLines($(table), tableLines(card[table]), table === "variants" ? t("none") : t("not_written"));
+    fillLines($(table), tableLines(card[table]), table === "animations" ? t("not_written") : t("none"));
+    if (table === "variants") $("block-variants").hidden = !has;           // the old [variants], until changed
     $("note-" + table).hidden = !has;
   }
   const box = $("docs");
@@ -2794,17 +2799,36 @@ function fillModels() {
   const pick = $("variantpick");
   pick.hidden = state.tab !== "variants" || choice || !state.info.model;
   if (!pick.hidden) {
-    const active = state.swapped ? state.variant : state.model;
-    pick.replaceChildren(...state.info.models.map((m) => {
-      const b = el("button", { type: "button", textContent: variantLabel(m), title: m });
-      b.classList.toggle("active", m === active);
-      b.addEventListener("click", () => {
-        state.swapped = false;
-        if (m !== mainFile()) state.variant = m;
-        selectModel(m).catch((err) => setStatus(err.message));
-      });
-      return b;
-    }));
+    // two dropdowns: the form (the main model, a form or an old variant) and the coat; a look not built yet is
+    // greyed out
+    const [file, coat] = splitLook(state.swapped ? state.variant : state.model);
+    const built = (look) => state.info.models.includes(look);
+    const forms = el("select", { title: t("form") });
+    for (const f of [{ name: t("main_model"), file: mainFile() }, ...state.info.forms]) {
+      const o = new Option(f.name, f.file, false, f.file === file);
+      o.disabled = !built(f.file);
+      forms.append(o);
+    }
+    const coats = el("select", { title: t("coat") });
+    coats.append(new Option(t("main_coat"), "", false, !coat));
+    for (const c of state.info.coats) {
+      const o = new Option(c, c, false, c === coat);
+      o.disabled = !built(`${file}:${c}`);
+      coats.append(o);
+    }
+    const choose = () => {
+      let look = forms.value + (coats.value ? `:${coats.value}` : "");
+      if (!built(look)) look = forms.value;              // that form has no such coat yet
+      state.swapped = false;
+      if (look !== mainFile()) state.variant = look;
+      selectModel(look).catch((err) => setStatus(err.message));
+    };
+    forms.addEventListener("change", choose);
+    coats.addEventListener("change", choose);
+    const fields = [];
+    if (state.info.forms.length) fields.push(el("label", { class: "field" }, el("span", { textContent: t("form") }), " ", forms));
+    if (state.info.coats.length) fields.push(el("label", { class: "field" }, el("span", { textContent: t("coat") }), " ", coats));
+    pick.replaceChildren(...fields);
   }
   const shown = Boolean(state.info.model) || choice;
   $("nomodel").hidden = shown;

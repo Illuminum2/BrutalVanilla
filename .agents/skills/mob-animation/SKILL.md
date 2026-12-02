@@ -158,25 +158,32 @@ Offer two options side by side (`notes <id> --options A B --ask "..."`,
 genuinely different routes and the choice is a matter of taste for the
 contributor (two ways the animal could move); not for small things, at most about once per stage.
 
-## 6. Variants, after the approval
+## 6. Forms and coats, after the approval
 
-If the card has `[variants]`, the contributor approves the animation
-stage first (the bar offers **Approve animated**, not Ship). Then make
-all variants in one go, without changing the card's `stage`
-([variants step](../../../docs/workflow.md#the-variants-step)):
+If the card has `[forms]` or `[coats]`, the contributor approves the
+animation stage first (the bar offers **Approve animated**, not Ship).
+Then make them all in one go, without changing the card's `stage`
+([variants step](../../../docs/workflow.md#the-variants-step),
+[building](../../../docs/building.md#forms)):
 
-- `build()` takes `variant=None` (the main model); each variant changes
-  mostly the texture (other ramps, markings, how much variation), small geometry (fur planes or tufts more or fewer, a hump a texel higher) and the main model's animations unchanged except for the motion of added or removed planes. Keep the
-  rig's parts' own boxes and pivots as they are; put tufts in small
-  parts of their own. A variant that needs a different body is a
-  separate mob idea: say so, do not build it.
-- `python tools/assets.py build <id> --variant <name>` for each, then
-  `check <id>` (it checks every variant like the main model, and warns
-  when a rig part's boxes differ).
-- Hand all variants over once (`notes <id> --ask "..."`) and wait. The
-  page's **Variants** tab switches between them, with the main model in
-  a corner for reference. Notes on a variant say so in `notes`. Ship
-  approves the variants and the main model together.
+- Forms: `build()` takes `form=None` (the main model); each form has a
+  body of its own where sex or age shows (antlers left out, longer
+  horns, a slimmer head), the rig's parts and the same animations, keyed
+  from the parts' own measures so they fit every form.
+  `python tools/assets.py build <id> --form <name>` for each.
+- Coats: every model `build()` makes gets a texture per coat,
+  `<model>_<coat>` (and `_blink`), mostly other ramps and markings; a
+  coat's own parts (tufts) go in groups `coat_<coat>_<part>`. Then build
+  the main model and every form again.
+- `check <id>`: it checks every form like the main model and every model
+  for every coat.
+- Hand them all over once (`notes <id> --ask "..."`) and wait. The
+  page's **Variants** tab picks a form and a coat, with the main model in
+  a corner for reference. Notes on a form or coat say so in `notes`. Ship
+  approves them and the main model together.
+- A card with the old `[variants]`: build each with `--variant <name>`
+  as before; `check`'s warnings say where each goes when the card is
+  changed.
 
 ## Done when
 
@@ -188,7 +195,7 @@ all variants in one go, without changing the card's `stage`
 - `joints <id> --animation <name>` shows no gap over half a texel and no
   new penetration over one texel at a joint the animation moves, or the
   contributor accepted the one that remains;
-- the variants of the card are built (after the animation's approval),
+- the forms and coats of the card are built (after the animation's approval),
   `check` is clean, the previews are fresh, every note is answered, and
   the contributor pressed Ship; then write the feedback note
   `feedback/<id>.md`, ship

@@ -20,7 +20,7 @@
     <button type="button" data-tab="animated"><span data-i18n="tab_animated">Animation</span></button>
     <button type="button" data-tab="variants" hidden><span data-i18n="tab_variants">Variants</span></button>
   </nav>
-  <nav id="variantpick" class="seg small" aria-label="Variants" hidden></nav>
+  <span id="variantpick" class="variantpick" aria-label="Variants" hidden></span>
   <label id="comparepick" class="field" hidden><span data-i18n="beside">Beside it</span> <select id="compare"><option value="" data-i18n="nothing">(nothing)</option></select></label>
   <span class="spacer"></span>
   <span id="updated" class="updated" hidden></span>
@@ -50,6 +50,14 @@
       <div class="paper block" id="block-animations">
         <div class="blockhead"><h3 data-i18n="animations">Animations</h3><button type="button" class="notebtn" id="note-animations" data-i18n="add_note">Note</button></div>
         <ul id="animations" class="lines"></ul>
+      </div>
+      <div class="paper block" id="block-forms">
+        <div class="blockhead"><h3 data-i18n="forms">Forms</h3><button type="button" class="notebtn" id="note-forms" data-i18n="add_note">Note</button></div>
+        <ul id="forms" class="lines"></ul>
+      </div>
+      <div class="paper block" id="block-coats">
+        <div class="blockhead"><h3 data-i18n="coats">Coats</h3><button type="button" class="notebtn" id="note-coats" data-i18n="add_note">Note</button></div>
+        <ul id="coats" class="lines"></ul>
       </div>
       <div class="paper block" id="block-variants">
         <div class="blockhead"><h3 data-i18n="variants">Variants</h3><button type="button" class="notebtn" id="note-variants" data-i18n="add_note">Note</button></div>

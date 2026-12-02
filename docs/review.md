@@ -18,8 +18,8 @@ are greyed out. Each tab shows its own view of the current model, so you
 can always go back and look:
 
 - **Concept** is one screen: the name, real animal, habitat, size and
-  tier; the summary lines of `behaviour.md`; the animations and variants
-  from the card; the reference images as thumbnails (click one to
+  tier; the summary lines of `behaviour.md`; the animations, forms and
+  coats from the card; the reference images as thumbnails (click one to
   enlarge it). `behaviour.md` and `idea.md` in full are under
   **Details**.
 - **Model** shows the geometry in flat grey at rest, each box with a thin
@@ -35,15 +35,17 @@ can always go back and look:
   under it, paints it or takes the paint back.
 - **Animation** shows the textured model with the row that picks an
   animation to play or scrub.
-- **Variants**, only when the card has `[variants]`, opens after the
-  animation stage is approved ([the variants step](workflow.md#the-variants-step)).
-  A switch in the header (**main | forest | ...**) changes the shown model
-  at once, keeping the camera, the animation and its time. While a
-  variant is shown, the main model follows it in a small view in the
-  corner (same camera, animation and time); **Swap** shows the main model
-  large and the variant small, **Hide** hides it. It is hidden while the
-  main model is shown beside. A click in it writes no note. A note on a
-  variant names the variant, on the page and in `notes`.
+- **Variants**, only when the card has `[forms]` or `[coats]` (or the
+  old `[variants]`), opens after the animation stage is approved
+  ([the variants step](workflow.md#the-variants-step)). Two dropdowns in
+  the header, **Form** (main, female, old, ...) and **Coat** (main coat,
+  dark, winter, ...), change the shown model at once, keeping the camera,
+  the animation and its time; a form or coat not built yet is greyed out.
+  While a form or coat is shown, the main model follows it in a small
+  view in the corner (same camera, animation and time); **Swap** shows
+  the main model large and the other small, **Hide** hides it. It is
+  hidden while the main model is shown beside. A click in it writes no
+  note. A note on a form or coat names it, on the page and in `notes`.
 
 **Windows beside the model.** The texture sheet and each reference
 opened from a thumbnail are windows, tiled around the model like a
@@ -88,7 +90,7 @@ an arrowhead in its positive direction, at the pivot of the part your
 note's point is on (the model's centre without one); the button's tooltip
 says the directions in words. Use them to say which way a part should turn
 ("head pitch -10"; [turns](vocabulary.md#turns-pitch-yaw-roll)). **Beside it**
-shows a second model (a variant) at the same camera; a reference thumbnail opens the
+shows a second model (a form or coat) at the same camera; a reference thumbnail opens the
 reference as a window beside the model. Pins mark the points of open notes.
 
 **Parts**, on the right of the viewer, lists the model's parts as a
@@ -217,8 +219,8 @@ stopped, it says working. The agent's messages are under it.
 
 The bar at the bottom has **Approve <stage>** for the card's stage, or
 **Ship** in the last stage (animation), which says you are happy with
-the whole mob. With variants, the animation stage is approved first;
-**Ship** comes once the variants are built and covers them too. With notes still open it asks first. After the approval
+the whole mob. With forms or coats, the animation stage is approved first;
+**Ship** comes once they are built and covers them too. With notes still open it asks first. After the approval
 the bar waits for the agent and the page goes to the next stage's tab by
 itself.
 
@@ -234,7 +236,7 @@ problem with that stage before it has moved on, or must work on it again.
 The status card then says so and why, and the approval comes back once
 the stage is ready again. It can only take back your latest decision, and
 only while it is still in that stage: once it has started the next stage
-(or the variants), or `ship` has committed the Ship, the approval stands,
+(or the forms and coats), or `ship` has committed the Ship, the approval stands,
 and a change goes through **Reopen**.
 
 **Reopen <stage>** on the tab of a finished stage (after Ship also **Back
@@ -303,8 +305,8 @@ mapping the exact English text the page shows to German:
 {"Ambles, head low, stopping to sniff.": "Trottet mit gesenktem Kopf, bleibt zum Schnuppern stehen."}
 ```
 
-Keys are a card value (name, real animal, habitat, an `[animations]` or
-`[variants]` line), a summary bullet without its `- `, a heading without
+Keys are a card value (name, real animal, habitat, an `[animations]`,
+`[forms]` or `[coats]` line), a summary bullet without its `- `, a heading without
 its `#`, a paragraph or list item of the full texts, an answer to a note,
 a choice's question or label, or a question's header, text, option
 label or option description. Without an entry the English shows.
@@ -362,7 +364,7 @@ Each note also says where the reviewer was (`where:` the tab, a
 reference image enlarged or beside the model, flat grey or the texel
 grid where they are not the tab's default, the texture sheet or a model
 beside), which model and build it was written on (`model:` the main
-model, a variant or an option file, with a short hash and the file's
+model, a form, a coat of one or an option file, with a short hash and the file's
 time, and "the model has been rebuilt since this note" when the file has
 changed since: the note may describe an older state), and for a note on
 the model the animation (`animation: walk at 0.17 s of 1.00 s (frame 5
