@@ -12,6 +12,10 @@ Part list (texels, w x h x l):
     tail            plane 2x4 hanging from the rump's back
   12 boxes.
 
+Variants (after the animation stage): winter = the coat 0.7 of a shade darker with fewer
+grizzled tips and the ridge 3 texels high instead of 2; piglet_stripes = the coat from the
+lighter half of boar_bristle with cream stripes (boar_tusk) along the flanks and back, no tusks.
+
 Proportion sheet (against the body length 17 = chest 10 + rump 8 - 1 overlap):
   head 7 long out of the chest (skull 5 - 1 + snout 3) = 0.41; vanilla pig 8/16 = 0.5,
     longer here for the wedge, but lower and narrower so the body stays heavier
@@ -64,15 +68,17 @@ def build(variant=None):
     head = body.add(Part("head", pivot=(0, 7, -8)))    # low in the neck, inside the chest's front: the head dips without swinging into the front legs
     skull = head.add(Box("skull", (8, 7, 5))).attach(chest, "front", align=["bottom"], inset=1, offset={"bottom": 1})
     snout = head.add(Box("snout", (4, 4, 3))).attach(skull, "front", align=["bottom"])
-    head.add(Box("tusk_right", (1, 2, 1))).attach(snout, "right", align=["top", "front"], offset={"back": 1, "top": 1})
-    head.add(Box("tusk_left", (1, 2, 1))).attach(snout, "left", align=["top", "front"], offset={"back": 1, "top": 1})
+    if variant != "piglet_stripes":   # a piglet has no tusks yet; a small part of their own, so the head keeps its boxes
+        tusks = head.add(Part("tusks", pivot=(0, 7, -13)))
+        tusks.add(Box("tusk_right", (1, 2, 1))).attach(snout, "right", align=["top", "front"], offset={"back": 1, "top": 1})
+        tusks.add(Box("tusk_left", (1, 2, 1))).attach(snout, "left", align=["top", "front"], offset={"back": 1, "top": 1})
     ear = head.add(Part("ear_right"))
     ear_plane = ear.add(Box("ear_right", (2, 3, 0))).attach(skull, "top", align=["right", "back"], offset={"front": 2})   # note 5
     ear.pivot = ear_plane.point("bottom")
     head.add(mirror(ear))
 
     ridge = body.add(Part("ridge"))
-    ridge_plane = ridge.add(Box("ridge", (0, 2, 10))).attach(chest, "top", align=["front"])
+    ridge_plane = ridge.add(Box("ridge", (0, 3 if variant == "winter" else 2, 10))).attach(chest, "top", align=["front"])
     ridge.pivot = ridge_plane.point("bottom")
 
     for name, hip, size, end, inward in (("front_leg", chest, (3, 6, 4), "front", {"back": 1, "left": 1}),
@@ -95,8 +101,9 @@ def build(variant=None):
     root(mob)
     charge(mob)
 
-    mob.add_texture(mob.name, texture.paint(mob))
-    mob.add_texture(f"{mob.name}_blink", texture.paint(mob, blink=True))
+    name = mob.name if variant is None else f"{mob.name}_{variant}"
+    mob.add_texture(name, texture.paint(mob, variant=variant))
+    mob.add_texture(f"{name}_blink", texture.paint(mob, blink=True, variant=variant))
     return mob
 
 
