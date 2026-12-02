@@ -23,10 +23,16 @@
       "kind": "stage_ok",
       "open_notes": [],
       "stage": "animated"
+    },
+    {
+      "at": "2026-12-02T08:43:51Z",
+      "kind": "ship",
+      "open_notes": [],
+      "stage": "animated"
     }
   ],
   "mob": "bison",
-  "next": 21,
+  "next": 25,
   "notes": [
     {
       "camera": {
@@ -1013,6 +1019,112 @@
       "stage": "animated",
       "status": "resolved",
       "text": "The neck should tilt a bit more to avoid the gap that is created between the head and neck"
+    },
+    {
+      "camera": {
+        "animation": "graze",
+        "flat": false,
+        "grid": false,
+        "height": 883,
+        "part": null,
+        "pitch": -5.0,
+        "time": 6.0,
+        "width": 1491,
+        "yaw": 358.0,
+        "zoom": 1.16
+      },
+      "created": "2026-12-02T08:30:11Z",
+      "model": "bison_calf.bbmodel",
+      "number": 21,
+      "point": null,
+      "reply": {
+        "at": "2026-12-02T08:31:54Z",
+        "text": "calf slimmer from the front: chest 16 -> 12 wide, rump 14 -> 12, skull 10 -> 8, muzzle 8 -> 6 (its nose pad redrawn 6 wide), neck 8 -> 6, forelegs 6 -> 4; horns and ears moved in with the skull; overall width 16 -> 14 texels (12 without the ears); the walk's feet unchanged (slide 0.02, sink 0.01); main model and winter untouched"
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": "The calf bison is way too thick from the front, not thin like expected"
+    },
+    {
+      "camera": {
+        "animation": "graze",
+        "flat": false,
+        "grid": false,
+        "height": 883,
+        "part": null,
+        "pitch": 0.0,
+        "time": 6.0,
+        "width": 1491,
+        "yaw": 84.0,
+        "zoom": 1.16
+      },
+      "created": "2026-12-02T08:36:13Z",
+      "model": "bison_calf.bbmodel",
+      "number": 23,
+      "point": null,
+      "reply": {
+        "at": "2026-12-02T08:39:22Z",
+        "text": "calf shorter and shallower from the side, shortened at the back so head and neck stay put: chest 16 -> 14 long and 14 -> 11 high, rump 15 -> 13 long and 11 -> 9 high; length 42 -> 38 texels, height 25 -> 23 (back at y 22 instead of 25); legs unchanged, walk feet unchanged (slide 0.02, sink 0.01)"
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": "Should be a tiny bit shorter and also thinner viewed from the left/right side"
+    },
+    {
+      "camera": {
+        "animation": "charge",
+        "flat": false,
+        "grid": false,
+        "height": 883,
+        "part": null,
+        "pitch": 3.0,
+        "time": 3.2,
+        "width": 1491,
+        "yaw": 270.0,
+        "zoom": 1.16
+      },
+      "created": "2026-12-02T08:40:45Z",
+      "model": "bison_calf.bbmodel",
+      "number": 24,
+      "point": {
+        "cube": "hind_leg_right",
+        "face": "east",
+        "part": "body/hind_leg_right",
+        "pixel": [
+          475,
+          595
+        ],
+        "position": [
+          5.0,
+          4.95,
+          6.21
+        ],
+        "side": "mob's right",
+        "texel": [
+          104,
+          14
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T08:43:41Z",
+        "evidence": {
+          "region": [
+            443,
+            563,
+            507,
+            627
+          ],
+          "region_changed": 0,
+          "region_pixels": 4096,
+          "view_changed": 9584,
+          "view_pixels": 1316553
+        },
+        "text": "calf legs 1 texel slimmer from the side: depth 6 -> 5 on all four (front 4x12x5, hind 4x13x5); with the odd depth the hip pivot sits half a texel ahead of the leg's middle, so it stays on whole texels; walk feet: slide 0.02 -> 0.04, sink 0.01, all within the aims",
+        "unverified": "the view did not change around the clicked point: 0/4096 px changed in the 64x64 region (443, 563)-(507, 627) around the clicked point, 9584/1316553 px in the whole view"
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": "make the legs 1 ixel thinner"
     }
   ]
 }

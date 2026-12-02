@@ -44,6 +44,17 @@ NOSE = """
 """
 
 
+# The calf's muzzle front, 6 x 6 (note 21): the same nose pad, two columns narrower.
+NOSE_CALF = """
+    .. .. .. .. .. ..
+    d2 d2 d2 d2 d2 d2
+    d0 d1 d2 d2 d1 d0
+    d1 d2 d2 d2 d2 d1
+    .. .. .. .. .. ..
+    .. d1 d1 d1 d1 ..
+"""
+
+
 def coat(p):
     """The fur everywhere: orientation, height, the darker front, joints."""
     base = 3.0
@@ -103,6 +114,17 @@ def hair(p):
     return np.clip(base - 0.8 + down * 1.6 + shade, 0.6, 5.6)   # inside the ramp, so it still varies
 
 
+def frost(p):
+    """Winter: the lowest 2 rows of every hair tuft frost-pale, the top of the coat a little paler."""
+    up = p.fh - 1 - p.fy
+    return np.clip(hair(p) + (up <= 1) * 1.6, 0.6, 6.0)
+
+
+def calf_coat(p):
+    """Calf: the coat's rule on the 5-step reddish ramp (bear_muzzle), a little darker overall."""
+    return coat(p) * 4 / 6 - 0.3
+
+
 def cut(p):
     """The texels below each strand's end: transparent."""
     drop, _ = strand_of(p)
@@ -124,18 +146,24 @@ def EYE_SIDE(p):
     return np.where((np.abs(p.nx) > 0.5) & (p.z < -22) & np.isin(np.floor(p.y), (19, 20)), 0.0, np.nan)
 
 
-def paint(model, blink=False):
+def paint(model, blink=False, variant=None):
     """Paint the main texture; with blink=True the same with the eyes shut."""
     sheet = Sheet(model.read())
-    sheet.shade(FUR, break_up(coat, shift=0.7, scale=5, speckle=0.015))   # calm: broad clumps, few single texels (note 6)
-    sheet.shade(FUR, break_up(hair, shift=0.4, scale=5, speckle=0.0), cubes=list(PLANES))
-    sheet.shade(HORN, break_up(horn, shift=0.6, speckle=0.02), cubes=list(HORNS))
+    if variant == "calf":   # reddish, no hair planes
+        sheet.shade(HORN, break_up(calf_coat, shift=0.6, scale=5, speckle=0.015))
+    else:
+        sheet.shade(FUR, break_up(coat, shift=0.7, scale=5, speckle=0.015))   # calm: broad clumps, few single texels (note 6)
+        hair_rule = frost if variant == "winter" else hair
+        sheet.shade(FUR, break_up(hair_rule, shift=0.4, scale=5, speckle=0.0), cubes=list(PLANES))
+    have = set(sheet.texels.cube.tolist())       # a variant may lack some cubes (the calf: horn tips, hair)
+    sheet.shade(HORN, break_up(horn, shift=0.6, speckle=0.02), cubes=[c for c in HORNS if c in have])
     sheet.shade(DARK, break_up(hoof, shift=0.6, speckle=0.02), cubes=list(LEGS))
-    sheet.feature("muzzle", "north", NOSE, {"d": DARK})
-    sheet.feature("skull", "north", SHUT if blink else EYE, {"d": DARK, "f": FUR}, at=(0, 1), mirror=True)
+    sheet.feature("muzzle", "north", NOSE_CALF if variant == "calf" else NOSE, {"d": DARK})
+    sheet.feature("skull", "north", SHUT if blink else EYE, {"d": DARK, "f": HORN if variant == "calf" else FUR}, at=(0, 1), mirror=True)
     if not blink:
         sheet.shade(DARK, EYE_SIDE, cubes="skull")
-    sheet.clear(cubes=list(PLANES), where=cut)
+    if have & set(PLANES):
+        sheet.clear(cubes=[c for c in PLANES if c in have], where=cut)
     sheet.match_flush()                 # legs' top rows lie in the body's sides: same colours, no flicker
     if sheet.warnings:
         raise ValueError("\n".join(sheet.warnings))
