@@ -1,0 +1,16 @@
+id = "golden_eagle"
+name = "Golden eagle"
+rig = "bird"
+tier = "signature"
+real_animal = "Golden eagle (Aquila chrysaetos)"
+habitat = "Mountains and open high country"
+size = { length = 0.9, height = 0.8, width = 0.5 }   # blocks, standing
+neighbours = ["parrot", "phantom"]
+stage = "concept"
+source = "script"
+palettes = []
+authors = ["raphael"]
+tools = "build.py with a coding agent"
+
+[variants]
+young = "White patches under the wings and at the tail base"
