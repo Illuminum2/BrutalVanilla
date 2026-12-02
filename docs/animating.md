@@ -12,6 +12,51 @@ describe into such keys, check them with the renderer's own sampler (the
 game's), and report how far the result is from what you asked for. You
 change the description; you never hand-edit the generated keys.
 
+## The vocabulary
+
+Every animation's name comes from [style/animations.toml](../style/animations.toml),
+which says what each name means. The game code plays the **core** names
+(walk, run, sleep, attack, ...) the same way for every mob, so a name means
+exactly one thing: chasing and fleeing are both `run`, rooting and pecking
+are both `graze`, and the hit of a lunge is `attack`. The card's line says
+how this mob does it. **Motions** are a mob's own (`rear`, `whistle`,
+`preen`); a mob that does the same uses the same name.
+
+What a mob gets, from its rig's `animations` and `wanted`
+([layout](layout.md#rig-types-rigsrigtoml)):
+
+| Mob | Gets |
+|---|---|
+| Walking (quadruped, biped, insect) | `idle`, `walk`, `run`; one of `graze`, `eat_held`, `eat_ground`; `fall_asleep`, `sleep`, `wake_up` |
+| Bird | `idle`, `walk`, `take_off`, `fly`, `land`; one way to eat; the three of sleep. `glide` and `run` where the bird soars or runs |
+| Fish | `idle`, `swim` |
+| Every mob that hurts something | `attack`, the hit itself |
+| Every mob | one or two motions of its own that make it this animal |
+
+`trot`, the gait between walk and run, is optional (long-legged hoofed
+animals mostly). Water-living mobs add `swim`.
+
+- **Eating** is chosen by how the animal eats: `graze` for plants on the
+  ground (head down, no item), `eat_held` for food held in the forepaws
+  (a squirrel), `eat_ground` for food lying on the ground (meat-eaters
+  and omnivores). No animation holds an item: the game draws the food,
+  the animation moves only the mob.
+- **Sleep** is three animations, because the game does not blend between
+  them: `fall_asleep` ends in the pose `sleep` starts from, and `wake_up`
+  starts from it. `wake_up` is an animal getting up after a night's rest:
+  slower than `fall_asleep`, with the stretch, yawn or shake the real
+  animal does.
+- **`walk`, `trot` and `run`** are played by distance: each has its card
+  table with stride and length ([layout](layout.md#the-mob-card-mobtoml)).
+- **A new motion.** Look for an existing name first; reuse beats a
+  near-duplicate. Then add a table to the vocabulary in the mob's pull
+  request: `kind = "motion"` and what it `means`, in words that fit any
+  animal.
+
+`check` refuses a name not in the vocabulary, and warns about an old name
+(`takeoff`, `eat`, `rooting`: it names the new one), a core animation in
+the wrong loop mode, and what the rig wants but the card lacks.
+
 ## The walk
 
 A leg is one box turning about its hip pivot. While a foot is down, the

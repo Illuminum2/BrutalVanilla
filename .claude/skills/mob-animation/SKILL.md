@@ -9,7 +9,10 @@ Animations are written by `build.py` with the gait, pose and formula
 tools ([animating](../../../docs/animating.md), the one page on it), not
 typed as keyframes. Vision models
 cannot judge motion from frames, so motion is worked out from numbers and
-checked with numbers; pictures only confirm a pose. The rules of
+checked with numbers; pictures only confirm a pose. Every animation's name
+and meaning come from the
+[vocabulary](../../../docs/animating.md#the-vocabulary); `run` and `trot`
+are keyed like the walk and get a card table like `[walk]`. The rules of
 believable motion are in the
 [style guide](../../../style/style-guide.md#animation); the gait and the
 animation list come from `behaviour.md`, written in the concept stage.

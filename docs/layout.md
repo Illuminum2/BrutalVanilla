@@ -75,13 +75,14 @@ model = 2026-11-08
 texture = 2026-11-08
 animated = 2026-11-14
 
-[animations]                 # name = what it is for; names beyond the rig's are the mob's own
-walk = "Walking and running"
+[animations]                 # name = what it is for, names from style/animations.toml
+walk = "Ambling four-beat walk"
 idle = "Standing still"
+run = "Heavy gallop, head low"
 rear = "Rising on the hind legs before an attack"
 
 [planned]                    # optional: animations wanted later, name = what it is for; not needed in the model
-fish = "Catching a fish at a river"
+dig = "Digging for roots with the front paws"
 
 [variants]                   # optional: name = what differs
 grizzly = "Paler, grizzled tips on the back; mountain slopes"
@@ -89,6 +90,10 @@ grizzly = "Paler, grizzled tips on the back; mountain slopes"
 [walk]                       # optional: what the game side needs to play the walk
 stride = 0.62                # blocks walked per cycle, from the walk tool's result
 length = 1.0                 # seconds: the walk animation's length
+
+[run]                        # the same for trot and run, when the mob has them
+stride = 1.1
+length = 0.6
 ```
 
 `claim` writes the first card from the backlog entry
@@ -107,7 +112,17 @@ result ([animating](animating.md#the-walk)). The game plays
 `length / stride` seconds of the walk per block walked, so the mob's model
 class needs both. `check` reports a `length` that differs from the walk
 animation's, and `measure --animation walk` uses `stride` for the foot
-contacts.
+contacts. `[trot]` and `[run]` are the same for those gaits, which the
+game plays by distance too; `check` warns when the mob has the animation
+but not its table.
+
+**Animation names.** Every name in `[animations]` and `[planned]` comes
+from the [animation vocabulary](../style/animations.toml), with what it
+means there; the card's line says how this mob does it. `check` refuses a
+name that is not in it, and warns about an old name the vocabulary lists
+under another one's `replaces` (`takeoff` is `take_off`). A motion no mob
+had yet is added to the vocabulary in the mob's pull request
+([animating](animating.md#the-vocabulary)).
 
 **`[planned]`.** Animations the idea wants that are not made in this
 pull request (the tier is the least a mob gets; a first version may ship
@@ -153,8 +168,14 @@ description = "Four legs, body, head"
 parts = ["body", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left"]
 optional_parts = ["tail", "ear_right", "ear_left"]
 animations = ["walk", "idle"]
+wanted = ["run", "fall_asleep", "sleep", "wake_up"]
+wanted_one_of = [["graze", "eat_held", "eat_ground"]]
 ```
 
+`animations` are required: `check` fails without them. `wanted` are the
+animations every mob of the rig should have, and `wanted_one_of` lists of
+which it should have at least one (a way to eat); `check` warns about
+them until the merged mobs have them, then they move into `animations`.
 Left and right are the mob's own left and right.
 
 ## Model rules the checker enforces

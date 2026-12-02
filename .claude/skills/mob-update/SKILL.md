@@ -1,6 +1,6 @@
 ---
 name: mob-update
-description: Change a mob that is already merged - start an update branch with `update`, which opens the mob on the review page as it was just before Ship with every approval standing, make the change the update is for, answer the contributor's notes and ship the update as its own pull request. Use when asked to change, fix, improve or update a merged mob.
+description: Change a mob that is already merged - start an update branch with `update`, which opens the mob on the review page as it was just before Ship with every approval standing, make the change the update is for, answer the contributor's notes and ship the update as its own pull request. Use when asked to change, fix, improve or update a merged mob, or when picking an open issue (such as missing animations) from `next`.
 ---
 
 # Update a merged mob
@@ -36,8 +36,16 @@ python tools/assets.py update <id> --reason "A longer tail, as asked in #57"
 python tools/assets.py review <id>       # in the background
 ```
 
+For an open issue picked from `next` (labelled `animations`), add
+`--issue <n>` and take the reason from the issue:
+
+```sh
+python tools/assets.py update <id> --issue <n> --reason "Animations from #<n>"
+```
+
 `update` makes `update/<id>-<n>`, takes the mob back to just before
-Ship, pushes and opens the draft pull request. Give the contributor the
+Ship, pushes and opens the draft pull request; with `--issue` the pull
+request closes the issue, which is assigned to you with `status: animated`. Give the contributor the
 page's address and the mob's basics, saying it is an update and what
 for.
 
@@ -46,6 +54,11 @@ for.
 Read the card, `behaviour.md`, and the skill of every stage the change
 touches. Then:
 
+- For an issue's animations, use the skill `mob-animation` and the
+  [vocabulary](../../../docs/animating.md#the-vocabulary): make what the
+  issue lists and every warning `check <id>` gives about the rig's wanted
+  animations and old names, write each into the card's `[animations]`
+  (and `behaviour.md`'s table), and hand them over one or a few at a time.
 - When the reason says what to change, make that first: change
   `build.py` or `texture.py` with that stage's skill, `build`, `preview`,
   `check`, measure, and hand it over with `notes <id> --ask "..."` and
@@ -71,7 +84,9 @@ When the contributor presses Ship: in `mob.toml`, remove the
 `Update <n>:` under each heading of `feedback/<id>.md`; then `preview`,
 `check` and `ship` as in [step 4](../../../docs/workflow.md#4-ship).
 `ship` commits "Ship the update of <id>", pushes and marks the pull
-request ready. Stop the review page.
+request ready. For an issue, set it to `status: shipped`
+(`gh issue edit <n> --remove-label "status: animated" --add-label "status: shipped"`).
+Stop the review page.
 
 ## Done when
 
