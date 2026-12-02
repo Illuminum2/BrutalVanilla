@@ -6,7 +6,7 @@ real_animal = "Red deer (Cervus elaphus)"
 habitat = "Open woods, clearings and hill pastures"
 size = { length = 2.0, height = 1.4, width = 0.7 }   # blocks, standing
 neighbours = ["horse", "cow"]
-stage = "texture"
+stage = "animated"
 source = "script"
 palettes = ["red_deer_coat", "boar_bristle", "bear_muzzle", "boar_tusk"]
 authors = ["BenjaminGru"]
@@ -28,3 +28,7 @@ lie_down = "Lies down with legs folded and chews the cud"
 hind = "No antlers, slimmer neck, slightly smaller"
 highland = "Greyer and shaggier with a longer neck mane; cold open hills"
 old_stag = "Heavier, wider antlers with more tines, a darker and longer neck mane"
+
+[walk]
+stride = 1.14
+length = 1.0

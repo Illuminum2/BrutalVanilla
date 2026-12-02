@@ -54,7 +54,7 @@ def coat(p):
     base = 3.0 + light(p) + np.clip((p.y - 16) / 8, -0.8, 0.8)
     leg = starts(p, "front_leg", "hind_leg")
     base -= leg * np.clip((10 - p.y) / 8, 0, 1) * 1.2              # dark stockings
-    base -= starts(p, "skull", "muzzle", "jaw") * 0.6
+    base -= starts(p, "skull", "muzzle", "jaw", "throat") * 0.6
     base -= starts(p, "neck") * 0.4
     return np.clip(base, 0.6, 5.0)
 

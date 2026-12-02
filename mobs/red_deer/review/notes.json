@@ -31,10 +31,16 @@
       "kind": "stage_ok",
       "open_notes": [],
       "stage": "texture"
+    },
+    {
+      "at": "2026-12-02T17:00:36Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "stage": "animated"
     }
   ],
   "mob": "red_deer",
-  "next": 8,
+  "next": 21,
   "notes": [
     {
       "camera": null,
@@ -369,6 +375,831 @@
         "playing": false,
         "sheet": false,
         "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": "walk",
+        "flat": false,
+        "grid": false,
+        "height": 1004,
+        "part": null,
+        "pitch": 19.0,
+        "time": 0.4667,
+        "width": 801,
+        "yaw": 129.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T16:04:06Z",
+      "model": "red_deer.bbmodel",
+      "number": 8,
+      "playback": {
+        "fps": 60,
+        "frame": 28,
+        "frames": 60,
+        "length": 1.0,
+        "playing": false
+      },
+      "point": {
+        "cube": "thigh_right",
+        "face": "up",
+        "part": "body/hind_leg_right",
+        "pixel": [
+          604,
+          613
+        ],
+        "position": [
+          2.64,
+          17.52,
+          12.4
+        ],
+        "side": "top",
+        "texel": [
+          8,
+          20
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T16:07:26Z",
+        "evidence": {
+          "region": [
+            572,
+            581,
+            636,
+            645
+          ],
+          "region_changed": 1424,
+          "region_pixels": 4096,
+          "view_changed": 14468,
+          "view_pixels": 804204
+        },
+        "text": "Leg pivots moved to the real joints: hind leg y 14 -> 18 (hip, near the thigh's top), front leg y 13 -> 15 (shoulder). The thigh's top now turns 2.2 texels from the pivot instead of 5.4, so at most 0.2 texel passes the rump's end (was about 2). Swing 24 -> 19 degrees keeps the stride at 1.14 blocks (was 1.11); feet slide at most 0.04 texel, sink 0.03. Run swing 34 -> 26 degrees, stride unchanged at 3.33. The legs no longer push into the body (walk joint CHECKs gone)."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "Their legs heavily go beyond their back while they walk",
+      "version": {
+        "built": "2026-12-02T16:02:03Z",
+        "hash": "52e07c76b1de"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 28,
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "attachments": [
+        "c64bfc5291df7fca.png"
+      ],
+      "camera": {
+        "animation": "graze",
+        "flat": false,
+        "grid": false,
+        "height": 1004,
+        "part": null,
+        "pitch": 17.0,
+        "time": 1.6333,
+        "width": 801,
+        "yaw": 255.0,
+        "zoom": 0.87
+      },
+      "created": "2026-12-02T16:10:02Z",
+      "model": "red_deer.bbmodel",
+      "number": 9,
+      "playback": {
+        "fps": 60,
+        "frame": 98,
+        "frames": 421,
+        "length": 7.0,
+        "playing": false
+      },
+      "point": {
+        "cube": "jaw",
+        "face": "south",
+        "part": "body/neck/head/jaw",
+        "pixel": [
+          502,
+          687
+        ],
+        "position": [
+          -0.41,
+          5.79,
+          -14.53
+        ],
+        "side": "back",
+        "texel": [
+          41,
+          38
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T16:11:19Z",
+        "evidence": {
+          "region": [
+            470,
+            655,
+            534,
+            719
+          ],
+          "region_changed": 515,
+          "region_pixels": 4096,
+          "view_changed": 519,
+          "view_pixels": 804204
+        },
+        "text": "Jaw 4x1x4 -> 4x1x8: the underside now runs 4 texels further back under the skull (z -18..-10) and reaches into the neck (overlap 1.93 at rest), so the throat stays closed while grazing. Its hinge moved to the back end (z -14 -> -10); roar opening 25 -> 18 degrees and its pumping 8 -> 5, so the mouth opens about as wide as before."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "There is a wide gap in it's neck while it grazes, I would recommend 3-4 more rows of pixel back from it's snout on the underside, so that it's not just 4 pixels long there and then randomly stops but goes further",
+      "version": {
+        "built": "2026-12-02T16:05:44Z",
+        "hash": "cb07f159e72a"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 98,
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": "graze",
+        "flat": false,
+        "grid": false,
+        "height": 1004,
+        "part": null,
+        "pitch": -12.0,
+        "time": 7.0,
+        "width": 801,
+        "yaw": 311.0,
+        "zoom": 0.87
+      },
+      "created": "2026-12-02T16:13:02Z",
+      "model": "red_deer.bbmodel",
+      "number": 10,
+      "playback": {
+        "fps": 60,
+        "frame": 420,
+        "frames": 421,
+        "length": 7.0,
+        "playing": false
+      },
+      "point": {
+        "cube": "jaw",
+        "face": "east",
+        "part": "body/neck/head/jaw",
+        "pixel": [
+          525,
+          468
+        ],
+        "position": [
+          2.0,
+          23.83,
+          -21.37
+        ],
+        "side": "mob's right",
+        "texel": [
+          7,
+          42
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T16:14:36Z",
+        "evidence": {
+          "region": [
+            493,
+            436,
+            557,
+            500
+          ],
+          "region_changed": 0,
+          "region_pixels": 4096,
+          "view_changed": 27,
+          "view_pixels": 804204
+        },
+        "text": "Split again: the jaw that opens is 4x1x4 under the muzzle only (z -18..-14, hinged at the skull's front, z -14); a fixed throat box 4x1x4 (z -14..-10) under the skull stays with the head and keeps the graze gap closed. At rest it looks the same; play roar or idle to see only the front open. Roar opening back to 25 degrees with 8 degrees of pumping.",
+        "unverified": "the view did not change around the clicked point: 0/4096 px changed in the 64x64 region (493, 436)-(557, 500) around the clicked point, 27/804204 px in the whole view"
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "Still make sure that when the mount opens, only the front 3-4 pixels move, not the entire underside",
+      "version": {
+        "built": "2026-12-02T16:10:37Z",
+        "hash": "245ca3488e46"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 420,
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": "graze",
+        "flat": false,
+        "grid": false,
+        "height": 1004,
+        "part": null,
+        "pitch": 11.0,
+        "time": 1.35,
+        "width": 801,
+        "yaw": 56.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T16:16:51Z",
+      "model": "red_deer.bbmodel",
+      "number": 11,
+      "playback": {
+        "fps": 60,
+        "frame": 81,
+        "frames": 421,
+        "length": 7.0,
+        "playing": false
+      },
+      "point": {
+        "cube": "mane",
+        "face": "west",
+        "part": "body/neck/mane",
+        "pixel": [
+          351,
+          607
+        ],
+        "position": [
+          -3.0,
+          16.33,
+          -11.75
+        ],
+        "side": "mob's left",
+        "texel": [
+          49,
+          25
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T16:19:19Z",
+        "evidence": {
+          "region": [
+            319,
+            575,
+            383,
+            639
+          ],
+          "region_changed": 2341,
+          "region_pixels": 4096,
+          "view_changed": 6121,
+          "view_pixels": 804204
+        },
+        "text": "In the graze pose the mane no longer swings back (+25 degrees, which put it on top); it now follows the neck and slides 5 texels along it towards the head and 1 out to the throat side, so it hangs under the neck down to about y 6 (it sat at the neck's root, inside the chest, before). Its edges touch the front legs by 1 texel."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "In grazing this part is no longer below on the underside of the neck, but just on top. It needs to go down way further",
+      "version": {
+        "built": "2026-12-02T16:14:15Z",
+        "hash": "13c1a7b1c855"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 81,
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": "graze",
+        "flat": false,
+        "grid": false,
+        "height": 1004,
+        "part": null,
+        "pitch": -3.0,
+        "time": 7.0,
+        "width": 801,
+        "yaw": 86.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T16:20:01Z",
+      "model": "red_deer.bbmodel",
+      "number": 12,
+      "playback": {
+        "fps": 60,
+        "frame": 420,
+        "frames": 421,
+        "length": 7.0,
+        "playing": false
+      },
+      "point": {
+        "cube": "mane",
+        "face": "west",
+        "part": "body/neck/mane",
+        "pixel": [
+          307,
+          589
+        ],
+        "position": [
+          -3.0,
+          16.44,
+          -12.51
+        ],
+        "side": "mob's left",
+        "texel": [
+          46,
+          28
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T16:22:04Z",
+        "evidence": {
+          "region": [
+            275,
+            557,
+            339,
+            621
+          ],
+          "region_changed": 2059,
+          "region_pixels": 4096,
+          "view_changed": 4844,
+          "view_pixels": 804204
+        },
+        "text": "Mane 6x8x4 -> 6x5x4 (63% of its length), moved 1 texel down and 1 back: at rest it now spans y 13..19.4 (was 13.2..22.1) and stands 2.4 texels in front of the chest (front at z -12.4, was -15.5). In the graze it still slides along the neck and hangs below it."
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": "Shorten it (maybe half or 60%) and then move it down and back a bit.",
+      "version": {
+        "built": "2026-12-02T16:18:44Z",
+        "hash": "aa59374c087d"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 420,
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": "graze",
+        "flat": false,
+        "grid": false,
+        "height": 1004,
+        "part": null,
+        "pitch": -4.0,
+        "time": 7.0,
+        "width": 801,
+        "yaw": 293.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T16:23:14Z",
+      "model": "red_deer.bbmodel",
+      "number": 14,
+      "playback": {
+        "fps": 60,
+        "frame": 420,
+        "frames": 421,
+        "length": 7.0,
+        "playing": false
+      },
+      "point": {
+        "cube": "mane",
+        "face": "east",
+        "part": "body/neck/mane",
+        "pixel": [
+          458,
+          578
+        ],
+        "position": [
+          3.0,
+          17.09,
+          -11.29
+        ],
+        "side": "mob's right",
+        "texel": [
+          91,
+          24
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T16:23:50Z",
+        "evidence": {
+          "region": [
+            426,
+            546,
+            490,
+            610
+          ],
+          "region_changed": 886,
+          "region_pixels": 4096,
+          "view_changed": 3335,
+          "view_pixels": 804204
+        },
+        "text": "Mane 1 texel forward: at rest its front is at z -13.4 (was -12.4), 3.4 texels in front of the chest; size 6x5x4 and height y 13..19.4 unchanged."
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": "Move it forwards by one voxel or sth like that.",
+      "version": {
+        "built": "2026-12-02T16:20:22Z",
+        "hash": "ded81de730d7"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 420,
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": "graze",
+        "flat": false,
+        "grid": false,
+        "height": 1004,
+        "part": null,
+        "pitch": -3.0,
+        "time": 7.0,
+        "width": 801,
+        "yaw": 305.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T16:24:44Z",
+      "model": "red_deer.bbmodel",
+      "number": 15,
+      "playback": {
+        "fps": 60,
+        "frame": 420,
+        "frames": 421,
+        "length": 7.0,
+        "playing": false
+      },
+      "point": {
+        "cube": "mane",
+        "face": "north",
+        "part": "body/neck/mane",
+        "pixel": [
+          465,
+          609
+        ],
+        "position": [
+          1.19,
+          14.86,
+          -12.09
+        ],
+        "side": "front",
+        "texel": [
+          93,
+          26
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T16:26:07Z",
+        "evidence": {
+          "region": [
+            433,
+            577,
+            497,
+            641
+          ],
+          "region_changed": 0,
+          "region_pixels": 4096,
+          "view_changed": 0,
+          "view_pixels": 804204
+        },
+        "text": "The mane's slide along the neck while grazing 5 -> 3 texels and its outward shift 1 -> 0, so it keeps nearly its place on the neck: it stays at the neck's root under the throat, between the shoulders (behind the front leg from the side, seen from the front and three-quarter). It touches the left front leg by 0.52 texel at most. The change shows with the head down (graze 1.2 to 5.6 s), not at 7 s.",
+        "unverified": "the view did not change around the clicked point: 0/4096 px changed in the 64x64 region (433, 577)-(497, 641) around the clicked point, 0/804204 px in the whole view"
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": "It still moves a bit too much when the head is down grazing, it should be in a more similar position relative to the neck when the head is down",
+      "version": {
+        "built": "2026-12-02T16:23:34Z",
+        "hash": "b45c3376b6a4"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 420,
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": "graze",
+        "flat": false,
+        "grid": false,
+        "height": 1004,
+        "part": null,
+        "pitch": 8.0,
+        "time": 7.0,
+        "width": 801,
+        "yaw": 277.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T16:28:04Z",
+      "model": "red_deer.bbmodel",
+      "number": 16,
+      "playback": {
+        "fps": 60,
+        "frame": 420,
+        "frames": 421,
+        "length": 7.0,
+        "playing": false
+      },
+      "point": null,
+      "reply": {
+        "at": "2026-12-02T16:28:40Z",
+        "text": "Middle ground: while grazing the mane now slides 4 texels along the neck (was 3, before that 5) and 0.5 out to the throat side (was 0, before that 1). It clips slightly into the chest (1.09 deeper than at rest) and touches the front legs by up to 1 texel."
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": "Actually revert that a bit, and find a middle ground between this and the previous version, where it slightly clips into the body, but also slightly moves forwards on the neck",
+      "version": {
+        "built": "2026-12-02T16:25:26Z",
+        "hash": "36bd0e175b45"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 420,
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": "graze",
+        "flat": false,
+        "grid": false,
+        "height": 1004,
+        "part": null,
+        "pitch": -21.0,
+        "time": 7.0,
+        "width": 801,
+        "yaw": 54.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T16:30:04Z",
+      "model": "red_deer.bbmodel",
+      "number": 17,
+      "playback": {
+        "fps": 60,
+        "frame": 420,
+        "frames": 421,
+        "length": 7.0,
+        "playing": false
+      },
+      "point": {
+        "cube": "mane",
+        "face": "north",
+        "part": "body/neck/mane",
+        "pixel": [
+          356,
+          599
+        ],
+        "position": [
+          -2.34,
+          13.4,
+          -11.07
+        ],
+        "side": "front",
+        "texel": [
+          97,
+          27
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T16:30:48Z",
+        "evidence": {
+          "region": [
+            324,
+            567,
+            388,
+            631
+          ],
+          "region_changed": 0,
+          "region_pixels": 4096,
+          "view_changed": 0,
+          "view_pixels": 804204
+        },
+        "text": "While grazing the mane now turns back 10 degrees against the neck, cancelling its own rest lean of 10 degrees, so it lies parallel to the neck instead of tilting further; and it slides 5 texels along the neck towards the head (was 4), 0.5 out to the throat. It sinks 0.9 texel into the chest and touches the front legs by 1.",
+        "unverified": "the view did not change around the clicked point: 0/4096 px changed in the 64x64 region (324, 567)-(388, 631) around the clicked point, 0/804204 px in the whole view"
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": "It still tilts too much, more than the neck even. Also move it forwards a bit when the neck is in the down position",
+      "version": {
+        "built": "2026-12-02T16:28:24Z",
+        "hash": "46def15d5651"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 420,
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": "run",
+        "flat": false,
+        "grid": false,
+        "height": 1004,
+        "part": null,
+        "pitch": 45.0,
+        "time": 0.4167,
+        "width": 801,
+        "yaw": 118.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T16:31:38Z",
+      "model": "red_deer.bbmodel",
+      "number": 18,
+      "playback": {
+        "fps": 60,
+        "frame": 25,
+        "frames": 36,
+        "length": 0.6,
+        "playing": false
+      },
+      "point": {
+        "cube": "thigh_right",
+        "face": "up",
+        "part": "body/hind_leg_right",
+        "pixel": [
+          571,
+          559
+        ],
+        "position": [
+          2.28,
+          21.84,
+          8.13
+        ],
+        "side": "top",
+        "texel": [
+          8,
+          22
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T16:33:06Z",
+        "evidence": {
+          "region": [
+            539,
+            527,
+            603,
+            591
+          ],
+          "region_changed": 2181,
+          "region_pixels": 4096,
+          "view_changed": 12834,
+          "view_pixels": 804204
+        },
+        "text": "Run lift 3 -> 1.5 texels, so the hind legs' pivots rise at most 1.5 texels in their sockets (was 3); thigh 3x8x6 -> 3x7x6, its top now at the hip pivot (y 18, was 19). The thigh's highest corner reaches about y 20.4 in the body, under the rump's top at 21 (was about 22). Run stride unchanged at 3.33 blocks, feet slide at most 0.15 texel."
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": "The legs clip out of the top of the model when it's running",
+      "version": {
+        "built": "2026-12-02T16:30:26Z",
+        "hash": "d8f49167d08f"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 25,
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": "run",
+        "flat": false,
+        "grid": false,
+        "height": 1004,
+        "part": null,
+        "pitch": 39.0,
+        "time": 0.1667,
+        "width": 801,
+        "yaw": 186.0,
+        "zoom": 2.58
+      },
+      "created": "2026-12-02T16:47:33Z",
+      "model": "red_deer.bbmodel",
+      "number": 19,
+      "playback": {
+        "fps": 60,
+        "frame": 10,
+        "frames": 36,
+        "length": 0.6,
+        "playing": false
+      },
+      "point": {
+        "cube": "ear_left",
+        "face": "south",
+        "part": "body/neck/head/ear_left",
+        "pixel": [
+          306,
+          134
+        ],
+        "position": [
+          -3.85,
+          27.82,
+          -15.62
+        ],
+        "side": "back",
+        "texel": [
+          111,
+          36
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T16:48:25Z",
+        "evidence": {
+          "region": [
+            274,
+            102,
+            338,
+            166
+          ],
+          "region_changed": 525,
+          "region_pixels": 4096,
+          "view_changed": 2591,
+          "view_pixels": 804204
+        },
+        "text": "Ears 3x4 -> 3x5: one row more below, with the pivot unchanged (2, 32, -9), so the extra row sits 1 texel deep in the skull at rest (was 0.43) and fills the gap when the ears turn back. The row is painted as the rest of the ear (dark rim, buff inside)."
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": "The only thing that's still annoying is that these ears have a gap below them. Maybe extend their texture one pixel row below so that doesn't happen as much, or reposition them (hard to do while remaining accurate so I'd go with the first probably)",
+      "version": {
+        "built": "2026-12-02T16:32:41Z",
+        "hash": "b61c2d43711f"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 10,
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "attachments": [
+        "7e4817037fe4e025.png"
+      ],
+      "camera": {
+        "animation": "run",
+        "flat": false,
+        "grid": false,
+        "height": 1004,
+        "part": null,
+        "pitch": 5.0,
+        "time": 0.1667,
+        "width": 801,
+        "yaw": 272.0,
+        "zoom": 2.58
+      },
+      "created": "2026-12-02T16:49:49Z",
+      "model": "red_deer.bbmodel",
+      "number": 20,
+      "playback": {
+        "fps": 60,
+        "frame": 10,
+        "frames": 36,
+        "length": 0.6,
+        "playing": false
+      },
+      "point": null,
+      "reply": {
+        "at": "2026-12-02T16:50:52Z",
+        "text": "Ears tipped back 20 degrees about their base (rotation x 0 -> 20) wherever they are laid back: in the run and in the ears-back pose of the roar. Through the run each ear now stays on the skull: gap 0, at most 0.03 texel deeper than at rest. Tell me if a gap still shows and I tip them further."
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": "Still need to rotate them backwards a bit. To get rid of this gap",
+      "version": {
+        "built": "2026-12-02T16:47:56Z",
+        "hash": "e56a2627c958"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 10,
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
       }
     }
   ]

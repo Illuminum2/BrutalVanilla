@@ -24,7 +24,7 @@ What the idea leaves open, or the real animal does differently:
   (a player near and not sneaking, a hit, a herd mate running); a
   sneaking player gets closer before the deer runs.
 - Roar is the rutting call: neck stretched forward and up, jaw open,
-  throat swelling, two or three bellows. The mod will have seasons and
+  neck and head pumping, two or three bellows. The mod will have seasons and
   plays it in autumn; until then at random, mostly at dusk and night.
 - Variants: the hind, the highland deer and an old stag; the old stag is
   heavier, with wider antlers of more tines and a darker, longer mane.
@@ -41,7 +41,7 @@ What the idea leaves open, or the real animal does differently:
 | `idle` | standing | `body` breathes; `jaw` chews; `neck` and `head` turn slowly; one ear flicks or turns; `tail` flicks |
 | `graze` | standing on grass, at random | `neck` and `head` down to the grass; `jaw` pulls and chews; `ear_left`, `ear_right` turn; one step between bouts |
 | `alert` | a player near, while standing | `neck` and `head` up and still; `ear_left`, `ear_right` forward; `tail` up; `front_leg_right` may stamp; holds, then relaxes |
-| `roar` | stag, in autumn; for now at random, mostly at dusk and night | `neck` and `head` forward and up; `jaw` open; `body` swells and pumps; ears back |
+| `roar` | stag, in autumn; for now at random, mostly at dusk and night | `neck` and `head` forward and up; `jaw` open; neck, head and jaw pump with each bellow; ears back |
 | `run` | fleeing | four legs in a gallop; `body` stretches and gathers; `neck` and `head` low and forward; `tail` up; ears back |
 
 ## Gait
