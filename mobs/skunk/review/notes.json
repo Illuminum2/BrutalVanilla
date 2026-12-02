@@ -1,0 +1,108 @@
+{
+  "events": [
+    {
+      "at": "2026-12-02T15:48:04Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "stage": "concept"
+    }
+  ],
+  "mob": "skunk",
+  "next": 2,
+  "notes": [
+    {
+      "camera": null,
+      "created": "2026-12-02T15:46:39Z",
+      "model": null,
+      "number": 1,
+      "point": null,
+      "questions": {
+        "asked": "2026-12-02T15:44:39Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "None"
+              ],
+              "text": ""
+            },
+            "header": "Variants",
+            "kind": "multiple",
+            "options": [
+              {
+                "description": "wide stripes merging into a mostly white back",
+                "label": "Broad",
+                "recommended": false
+              },
+              {
+                "description": "thin stripes that stop at the shoulders, mostly black",
+                "label": "Narrow",
+                "recommended": false
+              },
+              {
+                "description": "only the main model, with two medium stripes",
+                "label": "None",
+                "recommended": false
+              }
+            ],
+            "question": "Which colour variants should the skunk get after the main model? Striped skunks vary a lot in how much white they have."
+          },
+          {
+            "answer": {
+              "picked": [],
+              "text": "Low behind (real), for the tail model you can take inspo from the red squirrel"
+            },
+            "header": "Tail",
+            "kind": "single",
+            "options": [
+              {
+                "description": "it goes up only in warn and spray, which then reads as a change",
+                "label": "Low behind (real)",
+                "recommended": false
+              },
+              {
+                "description": "angled up behind, between the two",
+                "label": "Half up",
+                "recommended": false
+              },
+              {
+                "description": "as in the concept image",
+                "label": "Arched over the back (concept)",
+                "recommended": false
+              }
+            ],
+            "question": "How should the tail sit at rest and in the walk? The concept image curls it high over the back; real striped skunks carry it low behind when walking (refs side, side_left) and raise it only to warn or spray."
+          },
+          {
+            "answer": {
+              "picked": [],
+              "text": "Two parts, but a connecting one is probably needed in the middle, similar to the neck we have in other mobs"
+            },
+            "header": "Spray",
+            "kind": "single",
+            "options": [
+              {
+                "description": "as the real animal does",
+                "label": "Two-part body, U bend",
+                "recommended": false
+              },
+              {
+                "description": "as the idea says: turns round and looks back over the shoulder",
+                "label": "One body, turns its back",
+                "recommended": false
+              }
+            ],
+            "question": "For the spray the striped skunk bends into a U so head and rear both face the threat. That needs the body in two parts (rear body, and a chest carrying head and front legs). OK?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T15:46:55Z",
+        "text": "Variants: none, so no [variants] table. Tail: low out behind at rest and in the walk, raised only in warn and spray; a chain of three sections (tail, tail_mid, tail_tip) as in the red squirrel. Spray: three body parts, body (rump) -> waist -> chest, each joint bending about half the U; see Animations in behaviour.md."
+      },
+      "stage": "concept",
+      "status": "resolved",
+      "text": ""
+    }
+  ]
+}

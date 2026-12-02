@@ -11,3 +11,12 @@ source = "script"
 palettes = []
 authors = ["Illuminum2"]
 tools = "build.py with a coding agent"
+
+[animations]
+walk = "Slow shuffling walk, rump bobbing, tail swaying out behind"
+idle = "Sniffs the ground and looks round, scratches with the front paws, nose twitching"
+warn = "Faces the threat, stamps the front feet, short hop forward, tail up and fanned"
+spray = "Bends into a U, tail straight up, head looking back at the threat"
+
+[planned]
+run = "Clumsy gallop when it hurries, tail streaming behind"
