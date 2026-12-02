@@ -5,6 +5,12 @@
       "kind": "stage_ok",
       "open_notes": [],
       "stage": "concept"
+    },
+    {
+      "at": "2026-12-02T09:04:06Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "stage": "model"
     }
   ],
   "mob": "ibex",
@@ -96,7 +102,7 @@
         "text": "Horns: boxes in steps, reaching back to about the middle of the body (written in behaviour.md). Variants on the card: 2, female and winter; both are built after the main model is approved."
       },
       "stage": "concept",
-      "status": "resolved",
+      "status": "accepted",
       "text": ""
     }
   ]
