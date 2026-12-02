@@ -33,6 +33,8 @@ Face (front of the skull, 8 wide x 7 high, top row first; E eye, M muzzle; R ruf
 
 from brutalvanilla.build import Box, Model, Part, mirror
 
+import texture
+
 
 def _hip(box):
     """The top middle of a 3-wide leg box has no whole-texel x (nor z when 3 long): the pivot sits half
@@ -69,7 +71,7 @@ def build(variant=None):
     # Legs 3 wide (note 12), flush with the body's sides; paws as wide, 1 longer forwards (note 11).
     front = Part("front_leg_right")
     column = front.add(Box("front_leg_right", (3, 8, 3))).attach(chest, "bottom", align=["right", "front"], inset=1,
-                                                                 offset={"back": 3})   # front row off (note 13)
+                                                                 offset={"back": 3, "left": 1})   # front row off (note 13), 1 in (note 18)
     front.add(Box("front_paw_right", (3, 2, 5))).attach(column, "bottom", align=["back"])
     front.pivot = _hip(column)
 
@@ -92,4 +94,7 @@ def build(variant=None):
     tail.add(Box("tail_tip", (2, 2, 3))).attach(tail_base, "back")
     tail.pivot = tail_base.point("top", "front")
 
+    name = mob.name if variant is None else f"{mob.name}_{variant}"
+    mob.add_texture(name, texture.paint(mob, variant=variant))
+    mob.add_texture(f"{name}_blink", texture.paint(mob, blink=True, variant=variant))
     return mob

@@ -11,10 +11,16 @@
       "kind": "stage_ok",
       "open_notes": [],
       "stage": "model"
+    },
+    {
+      "at": "2026-12-02T09:26:11Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "stage": "texture"
     }
   ],
   "mob": "lynx",
-  "next": 15,
+  "next": 22,
   "notes": [
     {
       "camera": null,
@@ -832,6 +838,437 @@
       "stage": "model",
       "status": "accepted",
       "text": ""
+    },
+    {
+      "camera": null,
+      "created": "2026-12-02T09:19:21Z",
+      "model": null,
+      "number": 15,
+      "point": null,
+      "questions": {
+        "asked": "2026-12-02T09:18:44Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Yes, add all three"
+              ],
+              "text": ""
+            },
+            "header": "New ramps",
+            "kind": "single",
+            "options": [
+              {
+                "description": "",
+                "label": "Yes, add all three",
+                "recommended": false
+              },
+              {
+                "description": "",
+                "label": "Yes, but warmer/redder fur",
+                "recommended": false
+              },
+              {
+                "description": "",
+                "label": "Yes, but greyer fur",
+                "recommended": false
+              }
+            ],
+            "question": "The texture needs three new colour ramps in style/palettes/ (no existing ramp fits a lynx); eyes reuse goblin_eye (amber). lynx_fur, tawny grey-brown: #342723 #513b2f #705038 #946a42 #b48550 #c2a070 #ceb892. lynx_cream, belly/chin/inner ears: #837467 #a79681 #c5b7a0 #dad2be #eae5d7. lynx_dark, tufts/tail tip/spots (no pure black): #161312 #251f1d #382f29 #4e4137. May I add them?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T09:19:29Z",
+        "text": "Added style/palettes/lynx_fur.hex (7), lynx_cream.hex (5), lynx_dark.hex (4) and their rows in the palettes README; card palettes = lynx_fur, lynx_cream, lynx_dark, goblin_eye."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": ""
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 873,
+        "part": null,
+        "pitch": -15.0,
+        "time": 0.0,
+        "width": 1560,
+        "yaw": 148.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T09:22:06Z",
+      "model": "lynx.bbmodel",
+      "number": 16,
+      "point": {
+        "cube": "chest",
+        "face": "south",
+        "part": "body",
+        "pixel": [
+          749,
+          529
+        ],
+        "position": [
+          -1.59,
+          9.53,
+          -2.0
+        ],
+        "side": "back",
+        "texel": [
+          37,
+          20
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T09:22:44Z",
+        "evidence": {
+          "region": [
+            717,
+            497,
+            781,
+            561
+          ],
+          "region_changed": 1131,
+          "region_pixels": 4096,
+          "view_changed": 5731,
+          "view_pixels": 1361880
+        },
+        "text": "Chest back face below the waist (row y 9..10) now cream like the belly (b2/b3); the rule covers every body front/back face below y 10.5."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "make these also white",
+      "version": {
+        "built": "2026-12-02T09:21:54Z",
+        "hash": "63f370470b44"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 873,
+        "part": null,
+        "pitch": -13.0,
+        "time": 0.0,
+        "width": 1560,
+        "yaw": 134.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T09:22:21Z",
+      "model": "lynx.bbmodel",
+      "number": 17,
+      "point": {
+        "cube": "front_leg_right",
+        "face": "west",
+        "part": "body/front_leg_right",
+        "pixel": [
+          692,
+          626
+        ],
+        "position": [
+          2.0,
+          5.28,
+          -10.42
+        ],
+        "side": "mob's left",
+        "texel": [
+          36,
+          28
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T09:22:45Z",
+        "evidence": {
+          "region": [
+            660,
+            594,
+            724,
+            658
+          ],
+          "region_changed": 2117,
+          "region_pixels": 4096,
+          "view_changed": 5704,
+          "view_pixels": 1361880
+        },
+        "text": "Inner leg sides cream -> brown: the legs are now lynx_fur all round (front_leg_right west: a1..a3 with spots), on all four legs."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "make these brown",
+      "version": {
+        "built": "2026-12-02T09:22:09Z",
+        "hash": "c1eeb91492cf"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 873,
+        "part": null,
+        "pitch": -1.0,
+        "time": 0.0,
+        "width": 1560,
+        "yaw": 64.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T09:22:39Z",
+      "model": "lynx.bbmodel",
+      "number": 18,
+      "point": {
+        "cube": "front_leg_left",
+        "face": "west",
+        "part": "body/front_leg_left",
+        "pixel": [
+          690,
+          592
+        ],
+        "position": [
+          -5.0,
+          5.67,
+          -9.57
+        ],
+        "side": "mob's left",
+        "texel": [
+          49,
+          28
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T09:23:03Z",
+        "evidence": {
+          "region": [
+            658,
+            560,
+            722,
+            624
+          ],
+          "region_changed": 2052,
+          "region_pixels": 4096,
+          "view_changed": 10972,
+          "view_pixels": 1361880
+        },
+        "text": "Front legs 1 texel inward: x 2..5 -> 1..4 (left -4..-1), pivots x +-3 -> +-2; gap between them 4 -> 2. Legs and paws repainted by the same rules (about 55% of their texels kept)."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "move the front legs one texel inward",
+      "version": {
+        "built": "2026-12-02T09:22:33Z",
+        "hash": "e4dfa8cc060c"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 860,
+        "part": null,
+        "pitch": -7.0,
+        "time": 0.0,
+        "width": 1560,
+        "yaw": 359.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T09:23:22Z",
+      "model": "lynx.bbmodel",
+      "number": 19,
+      "point": {
+        "cube": "muzzle",
+        "face": "north",
+        "part": "body/head",
+        "pixel": [
+          820,
+          364
+        ],
+        "position": [
+          -2.15,
+          16.88,
+          -23.0
+        ],
+        "side": "front",
+        "texel": [
+          80,
+          47
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T09:24:21Z",
+        "evidence": {
+          "region": [
+            788,
+            332,
+            852,
+            396
+          ],
+          "region_changed": 1391,
+          "region_pixels": 4096,
+          "view_changed": 8792,
+          "view_pixels": 1341600
+        },
+        "text": "Face reworked: muzzle top row cream -> tawny bridge (a3/a4) with the brick nose (a1) in the middle; dark philtrum (c1) under the nose; whisker pads cream with a dark dot each (c2). Dark tear line (c2) under each pupil. Cheek ruffs: one dark bar -> two (y 14.5 and 17.5). Throat cream y < 15 -> y < 13, so the bib no longer merges with the ruffs. Skull front 7 colours."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "make the face look better",
+      "version": {
+        "built": "2026-12-02T09:22:51Z",
+        "hash": "f0fce8d6a4cf"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 873,
+        "part": null,
+        "pitch": -15.0,
+        "time": 0.0,
+        "width": 1560,
+        "yaw": 112.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T09:23:55Z",
+      "model": "lynx.bbmodel",
+      "number": 20,
+      "point": {
+        "cube": "rump",
+        "face": "west",
+        "part": "body",
+        "pixel": [
+          971,
+          470
+        ],
+        "position": [
+          -5.0,
+          10.57,
+          13.75
+        ],
+        "side": "mob's left",
+        "texel": [
+          73,
+          16
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T09:25:03Z",
+        "evidence": {
+          "region": [
+            939,
+            438,
+            1003,
+            502
+          ],
+          "region_changed": 194,
+          "region_pixels": 4096,
+          "view_changed": 3897,
+          "view_pixels": 1361880
+        },
+        "text": "Removed: the belly line no longer reaches the rump's sides and back, where the hind thighs cover that row, so the lone cream texel at z 13..14 is fur now (a2/a3). Rump west bottom row: no cream left."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "remove this random white pixel",
+      "version": {
+        "built": "2026-12-02T09:22:51Z",
+        "hash": "f0fce8d6a4cf"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 873,
+        "part": null,
+        "pitch": -3.0,
+        "time": 0.0,
+        "width": 1560,
+        "yaw": 141.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T09:24:07Z",
+      "model": "lynx.bbmodel",
+      "number": 21,
+      "point": {
+        "cube": "chest",
+        "face": "south",
+        "part": "body",
+        "pixel": [
+          713,
+          513
+        ],
+        "position": [
+          -4.46,
+          10.57,
+          -2.0
+        ],
+        "side": "back",
+        "texel": [
+          34,
+          19
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T09:25:04Z",
+        "evidence": {
+          "region": [
+            681,
+            481,
+            745,
+            545
+          ],
+          "region_changed": 161,
+          "region_pixels": 4096,
+          "view_changed": 825,
+          "view_pixels": 1361880
+        },
+        "text": "The belly line is now a clean row: every chest and waist face below y 11 is cream, so the chest back face rows y 9..11 are cream on both sides of the waist (b2/b3)."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "make this texel white on both sides",
+      "version": {
+        "built": "2026-12-02T09:23:58Z",
+        "hash": "015194383377"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
     }
   ]
 }

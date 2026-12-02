@@ -6,9 +6,9 @@ real_animal = "Eurasian lynx (Lynx lynx)"
 habitat = "Rocky forests and snowy woods"
 size = { length = 2.4, height = 1.2, width = 0.6 }   # blocks, standing (note 2: about twice the idea's size)
 neighbours = ["ocelot", "cat", "fox"]
-stage = "model"
+stage = "texture"
 source = "script"
-palettes = []
+palettes = ["lynx_fur", "lynx_cream", "lynx_dark", "goblin_eye"]
 authors = ["MaxLettner"]
 tools = "build.py with a coding agent"
 
