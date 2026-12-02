@@ -1,0 +1,16 @@
+id = "rhinoceros"
+name = "Rhinoceros"
+rig = "quadruped"
+tier = "signature"
+real_animal = "White rhinoceros (Ceratotherium simum)"
+habitat = "Dry savanna and open grassland with scattered trees and waterholes"
+size = { length = 3.2, height = 1.7, width = 1.2 }   # blocks, standing
+neighbours = ["ravager", "cow", "camel"]
+stage = "concept"
+source = "script"
+palettes = []
+authors = ["Daniel Sonnleitner"]
+tools = "build.py with a coding agent"
+
+[variants]
+woolly = "thick shaggy brown fur over the shoulders and back, a longer front horn; cold steppes and tundra edges"
