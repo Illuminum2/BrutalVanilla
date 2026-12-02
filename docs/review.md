@@ -114,10 +114,25 @@ Notes are how you ask for changes:
   the **Model** tab while the mob is in the texture stage asks for a
   model change. That is the light way back to an earlier stage.
 - An answered note shows the agent's answer and, for a point of the
-  model, your view **before** and **after** the change. **Accept** it, or
-  **Reopen** it if the change is not right. Accepted notes leave the
-  list; **Accepted (n)** opens them in a window, where each can be
-  reopened. Only the agent answers a note.
+  model, your view before and after the change: click the note for both
+  **side by side** at the same size (with **Earlier round** and **Later
+  round** when the note has several; **Show on the model** takes the
+  viewer to the note's view). Then one of three:
+  - **Accept** it.
+  - **Add instructions**: say what is still wrong or what more you want.
+    It goes to the same note, which is in work again and keeps its
+    number; the note shows the whole exchange in order. Text is needed;
+    images attach as for a note.
+  - **Revert**: the agent undoes what it changed for its latest answer to
+    this note, with your reason if you give one, rebuilds and answers
+    again; what later notes changed stays. The note then closes as
+    **Reverted**.
+- **Accept all (n)** accepts every answered note at once, after a
+  confirmation (**Cancel** is the default, so a slip does nothing). Notes
+  in work and revert requests are not touched.
+- Accepted and reverted notes leave the list; **Closed (n)** opens them
+  in a window, where each can still get **Add instructions** (an accepted
+  one also **Revert**). Only the agent answers a note.
 
 At the top of the sidebar a card says what the agent does: **The agent
 is working** (on which notes, or going on after your approval) or **The
@@ -193,6 +208,15 @@ and a short note in `refs/sources.json` (`{"side.png": {"source": "...",
 "licence": "...", "note": "..."}}`). These files are never committed.
 
 ### German
+
+**The selected language.** The EN/DE switch is the reviewer's language,
+and the tools tell the agent: every `notes` command and `review <id>`
+starts with a line `REVIEWER'S LANGUAGE: German (de), selected on the
+review page. ...`, a change is announced (`LANGUAGE CHANGED since your
+last wait: ...`) and by itself ends a `--wait`, and each note, round and
+approval says which language the page was in when it was sent. The agent
+writes everything the reviewer reads in that language only, whatever
+language the conversation or an older note is in.
 
 The page's own texts are in English and German. The mob's texts are
 English (everything committed is English); for a German-speaking
@@ -275,7 +299,39 @@ well: a change elsewhere that moves the framing changes the square too.
 The reviewer judges the before and after. Other notes resolve with the
 answer alone.
 
-Only the reviewer deletes, reopens or accepts notes. `notes <id> --wait`
+**Further instructions and reverts.** A note is a thread of rounds:
+the note, your answer, then perhaps further instructions and your next
+answer, in the same note. `notes` prints it oldest first and marks the
+one to act on:
+
+- `round K, further instructions` with `>>> the current instruction, not
+  answered yet`: read the whole thread, since it says what was tried, and
+  carry out the latest instruction. Change, build, measure, then
+  `--resolve <n> --reply "..."` as for any note; for a note on a point
+  the before picture is the previous round's after. A text not in English
+  gets its English with `--english <n> --text "..."` (the latest round by
+  default, `--round <k>` for another).
+- `round K, REVERT REQUESTED: undo what you changed for round J`, with
+  the reviewer's reason: undo that change in the scripts. `your change
+  then: diff: mobs/<id>/review/changes/<hash>.diff` is what you changed
+  in the mob's source files for that answer, recorded when you resolved
+  it (never committed). Read it and take out this note's part by hand;
+  do not apply it backwards blindly. "changed together with #4" means one
+  build answered several notes and the diff holds them all, and whatever
+  later notes changed on top stays. Without a diff (an older answer,
+  another computer, a hand-made model) the reply of that round says what
+  was changed. Build, check that the numbers are back where they were
+  (`measure`), then `--resolve <n> --reply "..."` with them ("tail 8 ->
+  10 texels, as before note 2"): the note closes as reverted. A revert
+  request is an open note: `--wait` returns for it and `ship` refuses
+  while one is open.
+
+Resolve one note, or the notes of one build, and then wait again: the
+recorded diffs are cut at each wait, so answering across several builds
+without waiting blurs which change belongs to which note.
+
+Only the reviewer deletes or accepts notes, adds instructions and asks
+for a revert. `notes <id> --wait`
 returns at once while a note is open (new, reopened or not answered
 yet), and otherwise within a second of a new note, an approval, Ship, a
 reopened stage or its confirm. It prints `ARRIVED:` with every open note,

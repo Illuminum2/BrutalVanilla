@@ -92,6 +92,13 @@ contributor drew on the model (voxels to add, outlined blocks, painted
 texels): carry it out in the scripts as [review](docs/review.md) says
 for each kind.
 
+The contributor answers your answer in the same note: they accept it,
+add further instructions (the note is in work again, with its whole
+history: carry out the latest instruction), or ask you to revert it
+(undo what you changed for that answer, using the diff `notes` names,
+and keep what later notes built on top)
+([further instructions and reverts](docs/review.md#the-review-page)).
+
 **Push back when something is unrealistic.** You are expected to object,
 not to carry out whatever is asked: when a request, an idea, or something
 already in the mob is unrealistic for the real animal (a gait it does not
@@ -113,12 +120,26 @@ claim about the animal that is wrong is yours to correct.
 
 Everything committed is English: the card, `behaviour.md`, scripts,
 `review/notes.json` (note texts and your answers), commit messages and
-pull request text. Talk to the contributor in their language. If they
-use German, write `mobs/<id>/review/de.json` (not committed) with German
-for what the review page shows, and give each note they wrote in German
-its English text with `notes <id> --english <n> --text "..."` (for a
-written answer to a question, add `--answer <k>`)
-([review](docs/review.md#german)).
+pull request text.
+
+The contributor's language is the one selected on the review page, and
+you are told it: every `notes` command, `notes <id> --wait` included,
+and `review <id>` begins with `REVIEWER'S LANGUAGE: ...`. Read that line
+every time and write everything the contributor reads in that language
+only: your `--ask` messages, the German of your answers, questions and
+options, and what you say in the conversation. It may change at any
+moment (`LANGUAGE CHANGED since your last wait`); switch at once, and do
+not go by the language of an earlier note or of the conversation. Before
+the page was first opened no language is selected: use the one the
+contributor writes to you in.
+
+While German is selected, keep `mobs/<id>/review/de.json` (not
+committed) current with German for everything the review page shows
+(`--ask` warns about texts that have none), and give each note or
+further instruction written in German its English text with
+`notes <id> --english <n> --text "..."` (for a written answer to a
+question, add `--answer <k>`; for an earlier round of a note,
+`--round <k>`) ([review](docs/review.md#german)).
 
 ## Reference images and web pages
 

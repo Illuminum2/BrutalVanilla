@@ -129,7 +129,7 @@ three rounds on one point without converging, ask plainly: a question
 on the page with two or three options.
 
 Hand the stage over on the page: `python tools/assets.py notes <id>
---ask "..."` in the contributor's language (what is ready, what to look
+--ask "..."` in the language selected on the page (the `REVIEWER'S LANGUAGE:` line) (what is ready, what to look
 at). Ask on the page too, never in the conversation: every question is a
 `notes <id> --question "..." --header "..." [--option "..." ...]`, or up
 to four at once with `--questions-file`

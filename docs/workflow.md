@@ -146,8 +146,11 @@ the page works for the reviewer: [review](review.md#the-review-page).
 
 **Language.** Everything committed is English: the card,
 `behaviour.md`, scripts, notes and answers in `review/notes.json`, commit
-messages and pull request text. Talk to the contributor in their
-language. If they use German, keep `mobs/<id>/review/de.json` (never
+messages and pull request text. The contributor's language is the one
+selected on the page: every `notes` command and `review` starts with
+`REVIEWER'S LANGUAGE: ...`; write everything they read in that language
+only, and switch when it changes
+([language](../AGENTS.md#language)). While it is German, keep `mobs/<id>/review/de.json` (never
 committed) current with German for the texts the page shows, including
 your answers. Notes may be written in any language: for each note that
 is not in English, store an English text with `python tools/assets.py
@@ -218,7 +221,12 @@ Every stage then runs the same loop:
    again and refuses if nothing changed around the point; `--force` answers
    a note that needs no visible change there
    ([review](review.md#the-review-page)). The reviewer sees before and
-   after and accepts or reopens the note.
+   after side by side and accepts the note, adds further instructions to
+   it, or asks you to revert it. Further instructions come back in the
+   same note with its whole history: carry out the latest and resolve
+   again. A revert request names the diff of what you changed for that
+   answer: undo that part, keep what later notes built on it, build, and
+   resolve with the numbers back where they were.
 
    A note in words without art vocabulary ("flat", "heavier") is read
    with [the vocabulary](vocabulary.md). A change that is unrealistic
@@ -356,7 +364,7 @@ what worked well in the workflow, what did not, the tips and tricks you
 worked out, and the problems you found, from the whole mob. It goes into
 the pull request with the mob, where the owner reads it.
 
-`ship` refuses while `check` reports a problem, while a note is open,
+`ship` refuses while `check` reports a problem, while a note or a revert request is open,
 when the notes file has no Ship from the page, while a reopened stage
 waits for the contributor's confirm, or while the feedback note is
 missing or has an empty section. Otherwise it commits the
