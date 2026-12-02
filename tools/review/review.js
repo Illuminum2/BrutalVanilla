@@ -75,7 +75,7 @@ const TEXT = {
     view_front: "front", view_back: "back", view_left: "left", view_right: "right", view_top: "top",
     view_three_quarter: "three-quarter",
     sheet: "Texture sheet", uv_layout: "UV layout", sheet_cap: "{0} × {1} texels", reset_view: "Reset view",
-    reset_view_hint: "Scroll to pan, pinch or Ctrl/⌘+scroll to zoom, drag to pan; this puts the image back",
+    reset_view_hint: "Scroll to zoom, drag to pan; this puts the image back",
     tab_current: "the card's stage", tab_later: "not reached yet", tab_detour: "reopened, in work",
     accepted_title: "Closed notes: accepted or reverted", show_accepted: "Closed ({0})", stage_tag: "{0} stage",
     status_working: "The agent is working", status_waiting: "The agent is waiting for you",
@@ -161,7 +161,7 @@ const TEXT = {
     view_front: "vorne", view_back: "hinten", view_left: "links", view_right: "rechts", view_top: "oben",
     view_three_quarter: "schräg",
     sheet: "Texturbild", uv_layout: "UV-Aufteilung", sheet_cap: "{0} × {1} Texel", reset_view: "Ansicht zurücksetzen",
-    reset_view_hint: "Scrollen verschiebt, Zwei-Finger-Zoom oder Strg/⌘+Scrollen zoomt, Ziehen verschiebt; dies setzt das Bild zurück",
+    reset_view_hint: "Scrollen zoomt, Ziehen verschiebt; dies setzt das Bild zurück",
     tab_current: "Stufe der Karte", tab_later: "noch nicht erreicht", tab_detour: "wieder geöffnet, in Arbeit",
     accepted_title: "Erledigte Notizen: angenommen oder rückgängig gemacht", show_accepted: "Erledigt ({0})", stage_tag: "Stufe {0}",
     status_working: "Der Agent arbeitet", status_waiting: "Der Agent wartet auf dich",
@@ -2170,8 +2170,8 @@ setInterval(loadQuestions, 2000);
 
 // --- pan and zoom of an image (the texture sheet, a reference beside the model or enlarged) -----------------
 
-// Scrolling pans (two fingers on a trackpad too), a pinch or Ctrl/⌘+scroll zooms at the pointer, and dragging
-// pans. A click that was not a drag still reaches the image (a note, a painted texel); reset() puts it back.
+// Scrolling (or a pinch) zooms at the pointer and dragging pans. A click that was not a drag still reaches the
+// image (a note, a painted texel); reset() puts it back.
 function panZoom(area, content) {
   const v = { x: 0, y: 0, s: 1 };
   let drag = null, dragged = false;
@@ -2181,17 +2181,12 @@ function panZoom(area, content) {
   area.addEventListener("wheel", (e) => {
     e.preventDefault();
     const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1;
-    if (e.ctrlKey || e.metaKey) {
-      const r = content.getBoundingClientRect();
-      const lx = (e.clientX - r.left) / v.s, ly = (e.clientY - r.top) / v.s;
-      const left = r.left - v.x, top = r.top - v.y;
-      const step = Math.max(-30, Math.min(30, e.deltaY * unit));
-      const s = Math.min(40, Math.max(0.25, v.s * Math.exp(-step * 0.01)));
-      Object.assign(v, { x: e.clientX - lx * s - left, y: e.clientY - ly * s - top, s });
-    } else {
-      v.x -= (e.shiftKey && !e.deltaX ? e.deltaY : e.deltaX) * unit;
-      v.y -= (e.shiftKey && !e.deltaX ? 0 : e.deltaY) * unit;
-    }
+    const r = content.getBoundingClientRect();
+    const lx = (e.clientX - r.left) / v.s, ly = (e.clientY - r.top) / v.s;
+    const left = r.left - v.x, top = r.top - v.y;
+    const step = Math.max(-30, Math.min(30, e.deltaY * unit * (e.ctrlKey ? 3 : 1)));    // a pinch sends small steps
+    const s = Math.min(40, Math.max(0.25, v.s * Math.exp(-step * 0.005)));
+    Object.assign(v, { x: e.clientX - lx * s - left, y: e.clientY - ly * s - top, s });
     apply();
   }, { passive: false });
   area.addEventListener("pointerdown", (e) => {

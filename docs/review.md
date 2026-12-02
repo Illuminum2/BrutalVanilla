@@ -33,8 +33,8 @@ can always go back and look:
   the cell of the box under it, paints it or takes the paint back.
 
 The texture sheet and a reference image, beside the model or enlarged,
-pan and zoom: scrolling (two fingers on a trackpad) pans, a pinch or
-Ctrl/⌘+scroll zooms at the pointer, and dragging pans. **Reset view** at
+zoom and pan: scrolling (or a pinch) zooms at the pointer, and dragging
+pans. **Reset view** at
 the top right puts the image back.
 - **Animation** shows the textured model with the row that picks an
   animation to play or scrub.
