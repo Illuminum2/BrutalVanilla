@@ -11,9 +11,458 @@
       "kind": "stage_ok",
       "open_notes": [],
       "stage": "model"
+    },
+    {
+      "at": "2026-12-02T09:26:17Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "stage": "texture"
     }
   ],
   "mob": "heron",
-  "next": 1,
-  "notes": []
+  "next": 10,
+  "notes": [
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 953,
+        "part": null,
+        "pitch": 24.0,
+        "time": 0.0,
+        "width": 1560,
+        "yaw": 45.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T09:10:58Z",
+      "model": "heron.bbmodel",
+      "number": 1,
+      "point": null,
+      "reply": {
+        "at": "2026-12-02T09:13:22Z",
+        "text": "Added the three ramps to style/palettes/ (heron_plumage 8, heron_black 3, heron_bill 5 shades) and listed them in the card; the texture uses all 16 colours."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "ok",
+      "version": {
+        "built": "2026-12-02T09:06:04Z",
+        "hash": "23c8286c86f4"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 953,
+        "part": null,
+        "pitch": -9.0,
+        "time": 0.0,
+        "width": 1560,
+        "yaw": 336.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T09:13:25Z",
+      "model": "heron.bbmodel",
+      "number": 2,
+      "point": {
+        "cube": "neck_upper",
+        "face": "north",
+        "part": "body/neck/neck_upper",
+        "pixel": [
+          813,
+          324
+        ],
+        "position": [
+          0.0,
+          16.23,
+          -6.0
+        ],
+        "side": "front",
+        "texel": [
+          35,
+          14
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T09:15:51Z",
+        "evidence": {
+          "region": [
+            781,
+            292,
+            845,
+            356
+          ],
+          "region_changed": 2099,
+          "region_pixels": 4096,
+          "view_changed": 5523,
+          "view_pixels": 1486680
+        },
+        "text": "Neck: the black streak removed (black texels on the neck 6 -> 0); the neck's noise softened (shift 0.8 -> 0.4 steps, speckle 4% -> 1%): mean step between neighbouring texels on the neck 0.52 -> 0.44. Neck front now steps 6/7 of heron_plumage only. The texture has 16 colours."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "Remove the black spots, there should be less contrast betwwen the neighboring pixels",
+      "version": {
+        "built": "2026-12-02T09:12:47Z",
+        "hash": "81bf148671bc"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 937,
+        "part": null,
+        "pitch": 9.0,
+        "time": 0.0,
+        "width": 1358,
+        "yaw": 72.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T09:17:02Z",
+      "model": "heron.bbmodel",
+      "number": 4,
+      "point": {
+        "cube": "breast_plumes",
+        "face": "north",
+        "part": "body/neck",
+        "pixel": [
+          605,
+          498
+        ],
+        "position": [
+          -0.41,
+          10.14,
+          -6.0
+        ],
+        "side": "front",
+        "texel": [
+          35,
+          26
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T09:18:43Z",
+        "evidence": {
+          "region": [
+            573,
+            466,
+            637,
+            530
+          ],
+          "region_changed": 782,
+          "region_pixels": 4096,
+          "view_changed": 2569,
+          "view_pixels": 1272446
+        },
+        "text": "breast_plumes plane removed (2x3x0 in front of the breast at z -6, y 9..12); 39 cubes now."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "Remove this plane that stick out from the bottom",
+      "version": {
+        "built": "2026-12-02T09:16:42Z",
+        "hash": "f6b2c618e355"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 937,
+        "part": null,
+        "pitch": 22.0,
+        "time": 0.0,
+        "width": 1358,
+        "yaw": 148.0,
+        "zoom": 1.27
+      },
+      "created": "2026-12-02T09:17:33Z",
+      "model": "heron.bbmodel",
+      "number": 5,
+      "point": {
+        "cube": "plume_tip_right",
+        "face": "west",
+        "part": "body/neck/neck_upper/head/plume_right/plume_tip_right",
+        "pixel": [
+          732,
+          286
+        ],
+        "position": [
+          1.0,
+          16.96,
+          -1.65
+        ],
+        "side": "mob's left",
+        "texel": [
+          5,
+          20
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T09:18:45Z",
+        "evidence": {
+          "region": [
+            700,
+            254,
+            764,
+            318
+          ],
+          "region_changed": 710,
+          "region_pixels": 4096,
+          "view_changed": 5411,
+          "view_pixels": 1272446
+        },
+        "text": "Plumes the same length now, 4 each (base 2 + tip 2; the right one was 5); a texel apart (x 1 and 0, was +1 and -1). Lowest point y 17.2 and 17.4 (the right tip was at 16.5). Droop 20+22 and 16+22 degrees."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "this pixel sticks out too much, make them the same length and move them closer",
+      "version": {
+        "built": "2026-12-02T09:16:42Z",
+        "hash": "f6b2c618e355"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 937,
+        "part": null,
+        "pitch": 18.0,
+        "time": 0.0,
+        "width": 679,
+        "yaw": 55.0,
+        "zoom": 1.27
+      },
+      "created": "2026-12-02T09:19:37Z",
+      "model": "heron.bbmodel",
+      "number": 6,
+      "point": {
+        "cube": "cheeks",
+        "face": "west",
+        "part": "body/neck/neck_upper/head",
+        "pixel": [
+          249,
+          302
+        ],
+        "position": [
+          -2.0,
+          19.42,
+          -8.64
+        ],
+        "side": "mob's left",
+        "texel": [
+          7,
+          20
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T09:20:18Z",
+        "evidence": {
+          "region": [
+            217,
+            270,
+            281,
+            334
+          ],
+          "region_changed": 888,
+          "region_pixels": 4096,
+          "view_changed": 963,
+          "view_pixels": 636223
+        },
+        "text": "Swapped on both sides: the cheek's side, back to front, is now white, yellow (heron_bill 3), black (heron_black 0) - the black at the front texel z -9..-8, the yellow behind it at z -8..-7. The blink texture shuts both texels white (heron_plumage 6)."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "swap these colors, the yellow on the back of the eye and the black in the front",
+      "version": {
+        "built": "2026-12-02T09:18:20Z",
+        "hash": "dd00bd747554"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 937,
+        "part": null,
+        "pitch": 32.0,
+        "time": 0.0,
+        "width": 679,
+        "yaw": 223.0,
+        "zoom": 1.27
+      },
+      "created": "2026-12-02T09:20:00Z",
+      "model": "heron.bbmodel",
+      "number": 7,
+      "point": {
+        "cube": "plume_tip_right",
+        "face": "east",
+        "part": "body/neck/neck_upper/head/plume_right/plume_tip_right",
+        "pixel": [
+          365,
+          317
+        ],
+        "position": [
+          1.0,
+          18.29,
+          -3.4
+        ],
+        "side": "mob's right",
+        "texel": [
+          13,
+          27
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T09:20:59Z",
+        "evidence": {
+          "region": [
+            333,
+            285,
+            397,
+            349
+          ],
+          "region_changed": 1137,
+          "region_pixels": 4096,
+          "view_changed": 1380,
+          "view_pixels": 636223
+        },
+        "text": "One plume now, in the middle (x 0): base 0x1x2 at 16 degrees, tip 0x1x2 22 degrees further, 4 long, lowest point y 17.4; the right plume (x 1) removed. 37 cubes."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "remove the right one, just one in the middle",
+      "version": {
+        "built": "2026-12-02T09:19:54Z",
+        "hash": "48445d882037"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 937,
+        "part": null,
+        "pitch": 34.0,
+        "time": 0.0,
+        "width": 1358,
+        "yaw": 33.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T09:21:50Z",
+      "model": "heron.bbmodel",
+      "number": 8,
+      "point": {
+        "cube": "toes_left",
+        "face": "up",
+        "part": "body/leg_left",
+        "pixel": [
+          757,
+          713
+        ],
+        "position": [
+          -3.08,
+          1.0,
+          -2.4
+        ],
+        "side": "top",
+        "texel": [
+          33,
+          22
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T09:23:16Z",
+        "evidence": {
+          "region": [
+            725,
+            681,
+            789,
+            745
+          ],
+          "region_changed": 3197,
+          "region_pixels": 4096,
+          "view_changed": 15807,
+          "view_pixels": 1272446
+        },
+        "text": "Legs without noise now, shaded by rule (heron_bill steps, top to bottom): shank front 2 3 2 2 1, lit left side 3 3 3 3 2, right side 1 2 2 1 1, back 2 1 1 1 0 - a step darker under the thigh and where shank meets toes; toes' top 3 with the back row 2 at the shank. Was random 1/2 (front 1 1 2 2 1)."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "Make the leg texture less random so it looks more like realistic shading",
+      "version": {
+        "built": "2026-12-02T09:20:41Z",
+        "hash": "28bd8bf7efaa"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 953,
+        "part": null,
+        "pitch": 20.0,
+        "time": 0.0,
+        "width": 1560,
+        "yaw": 30.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T09:24:06Z",
+      "model": "heron.bbmodel",
+      "number": 9,
+      "point": {
+        "cube": "toes_left",
+        "face": "north",
+        "part": "body/leg_left",
+        "pixel": [
+          842,
+          762
+        ],
+        "position": [
+          -3.21,
+          0.89,
+          -4.0
+        ],
+        "side": "front",
+        "texel": [
+          33,
+          24
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T09:25:28Z",
+        "evidence": {
+          "region": [
+            810,
+            730,
+            874,
+            794
+          ],
+          "region_changed": 2149,
+          "region_pixels": 4096,
+          "view_changed": 7669,
+          "view_pixels": 1486680
+        },
+        "text": "Foot split into three toes (was one 3x1x3 box): middle toe 1x1x3 under the shank, inner and outer toes 1x1x2 a texel shorter (front at z -3, the middle at z -4). Shading per toe with a little noise: middle toe top 2 3 3 (heron_bill), front 3; side toes top 3 3, fronts 1 - so the three tips read apart. 41 cubes."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "the leg looks fine, now, but change the foot, there shouldnt be just one line, make the texture a bit random and so it looks more like 3 individual parts of the foot",
+      "version": {
+        "built": "2026-12-02T09:22:28Z",
+        "hash": "038d8150dc98"
+      }
+    }
+  ]
 }

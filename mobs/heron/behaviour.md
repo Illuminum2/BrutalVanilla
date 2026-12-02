@@ -18,8 +18,9 @@ What the idea leaves open, or what the real animal does differently:
   fish; the fish itself is not part of the model.
 - The neck is two parts (`neck`, `neck_upper`) so the S can unfold in
   the strike and fold tight in flight; the head and beak are one part.
-- The plume is a flat plane on the back of the head; it only follows the
-  head, late and small.
+- The plume is a flat plane in the middle of the back of the head, a
+  base and a drooping tip (`plume`, `plume_tip`); it only follows the
+  head, late and small, the tip later still.
 - Legs are one part each (the gait tool turns a leg at the hip only), so
   the "high step" is a larger lift and a slow swing, not a bending knee.
 - Idle: breathing, a slow neck shift, a head turn to look along the

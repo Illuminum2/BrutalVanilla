@@ -24,19 +24,21 @@ Part list (texels, w x h x l; at() corners are the left, bottom, front corner):
   body                torso: 4 wide, stacked from BODY (below), 6 boxes rounding the
                       breast, shoulders and rear
     tail              4x1x2 under the wing tips
-    neck              lower 2x2x2, bulge 2x2x2 (a texel forward); plumes 2x3x0 hanging
-                      in front of the breast
+    neck              lower 2x2x2, bulge 2x2x2 (a texel forward); no breast plumes (note 4)
       neck_upper      2x3x2, a texel back again (the S)
         head          skull 2x3x4, cheeks 4x1x3 (the eyes on their sides), beak base 2x2x2,
                       beak tip 2x1x3 (its lower half: the dagger points a little down)
-          plume       plane 0x1x4 from the back of the crown, hanging 15 degrees
+          plume       a plane 0x1x2 from the back of the crown in the middle, hanging
+                      16 degrees, with
+            plume_tip a plane 0x1x2 hanging 22 degrees more: the plume curving down
+                      (notes 3, 5, 7)
     wing_right/left   coverts 1 wide on the body's side (x 2..3), from COVERT: a texel
                       lower than the back, which rounds over them
       wing_tip_right/left  primaries from PRIMARIES, stepping down over the tail; in
                       flight they continue the wing outward from the wrist
-    leg_right/left    thigh 2x2x2 (y 6..8, under the belly), shank 1x5x1, toes 3x1x3,
+    leg_right/left    thigh 2x2x2 (y 6..8, under the belly), shank 1x5x1, toes 1x1x3 and 2 x 1x1x2,
                       hind toe 1x1x2
-  37 boxes.
+  41 boxes.
 
 Proportion sheet (against the body length 11, breast to rear):
   legs 7 bare + 1 thigh of 21 high = 0.38 (photo 0.35); hips at y 8
@@ -58,16 +60,23 @@ eye back to the plume at y 20..21 (texture stage).
 
 from brutalvanilla.build import Box, Model, Part, mirror
 
-PLUME_DROOP = 15   # degrees the plume hangs at rest (+x lowers a part reaching backwards)
+import texture
+
+# The plume at rest, one plane in the middle (note 7) of a base and a tip that hangs
+# further: a curve (note 3). +x lowers a part reaching backwards.
+PLUME_DROOP = 16
+PLUME_TIP_DROOP = 22
 
 
 def leg():
     """The right leg: the feathered thigh half inside the belly, the bare shank, the
-    three forward toes as one 3x1x3 box and the hind toe."""
+    three forward toes (the middle one longest) and the hind toe."""
     part = Part("leg_right", pivot=(2, 8, -1))   # the hip, the thigh's top middle
     part.add(Box("thigh_right", (2, 2, 2))).at((1, 6, -2))
     part.add(Box("shank_right", (1, 5, 1))).at((2, 1, -1))
-    part.add(Box("toes_right", (3, 1, 3))).at((1, 0, -4))
+    part.add(Box("toe_mid_right", (1, 1, 3))).at((2, 0, -4))     # three toes (note 9): the middle
+    part.add(Box("toe_in_right", (1, 1, 2))).at((1, 0, -3))      # one longest, the inner and
+    part.add(Box("toe_out_right", (1, 1, 2))).at((3, 0, -3))     # outer a texel shorter
     part.add(Box("hind_toe_right", (1, 1, 2))).at((2, 0, -1))
     return part
 
@@ -117,7 +126,6 @@ def build(variant=None):
     neck = body.add(Part("neck", pivot=(0, 11, -4)))   # the neck's base in the shoulders
     neck.add(Box("neck_lower", (2, 2, 2))).at((-1, 11, -6))
     neck.add(Box("neck_bulge", (2, 2, 2))).at((-1, 13, -7))
-    neck.add(Box("plumes", (2, 3, 0))).at((-1, 9, -6))   # hang in front of the breast
 
     upper = neck.add(Part("neck_upper", pivot=(0, 15, -5)))
     upper.add(Box("neck_upper", (2, 3, 2))).at((-1, 15, -6))
@@ -129,10 +137,15 @@ def build(variant=None):
     head.add(Box("beak_tip", (2, 1, 3))).at((-1, 18, -14))
 
     plume = head.add(Part("plume", pivot=(0, 20, -5), rotation=(PLUME_DROOP, 0, 0)))
-    plume.add(Box("plume", (0, 1, 4))).at((0, 19, -5))
+    plume.add(Box("plume", (0, 1, 2))).at((0, 19, -5))
+    tip = plume.add(Part("plume_tip", pivot=(0, 20, -3), rotation=(PLUME_TIP_DROOP, 0, 0)))
+    tip.add(Box("plume_tip", (0, 1, 2))).at((0, 19, -3))
 
     right_wing = body.add(wing())
     body.add(mirror(right_wing))
     right_leg = body.add(leg())
     body.add(mirror(right_leg))
+
+    mob.add_texture(mob.name, texture.paint(mob))
+    mob.add_texture(f"{mob.name}_blink", texture.paint(mob, blink=True))
     return mob
