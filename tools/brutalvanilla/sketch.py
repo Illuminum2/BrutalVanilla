@@ -13,6 +13,9 @@ clicked point, so a rotated part's voxel can be found either way.
   colour: RRGGBB, ramp, step} with ramp and step null for a custom colour (not in the card's ramps).
 
 The page sends single voxels; they are merged here into boxes per kind, cube and face.
+
+A note on the model may also carry the reviewer's selection (clean_selection): what they picked with the
+Select tool or in the part list, the parts, cubes and single cells the note is about.
 """
 import re
 
@@ -25,6 +28,8 @@ KINDS = ("solid", "outline")
 COLOUR = re.compile(r"^[0-9a-f]{6}$")
 MAX_ITEMS = 2000              # voxels plus texels in one sketch
 MAX_SIZE = 64                 # texels along one side of one voxel box
+MAX_SELECTED = 500            # items in one selection
+MAX_EXCEPT = 4096             # cells taken out of one selected cube
 MEANING = ("solid = add exactly these texels of geometry; outline = something about here, roughly this "
            "shape (a schematic); painted = these texels of the texture in these colours")
 
@@ -202,4 +207,87 @@ def text(sketch: dict | None) -> list:
         lines.append(f"      paint {len(items)} texel(s) {colour} ({source}) on {part or '(no group)'}/{cube}, "
                      f"face {face}, at {_runs([p['texel'] for p in items])} (u, v on the face; the face starts "
                      f"at ({origin[0]}, {origin[1]}) on the texture sheet)")
+    return lines
+
+
+def _cell_range(cube, axis: int) -> tuple:
+    """The whole cells of a cube along an axis, lo <= c < hi; a flat cube's thin axis has just lo."""
+    lo = int(np.floor(cube.from_[axis] - cube.inflate + 1e-6))
+    hi = int(np.ceil(cube.to[axis] + cube.inflate - 1e-6))
+    return lo, max(hi, lo + 1)
+
+
+def _cell(value, cube, what: str) -> list:
+    cell = _ints(value, 3, what)
+    for a in range(3):
+        lo, hi = _cell_range(cube, a)
+        if not lo <= cell[a] < hi:
+            raise ValueError(f"{what} {tuple(cell)} is not inside the cube {cube.name}")
+    return cell
+
+
+def _centre(cube, matrix, cell) -> list:
+    """The middle of a cell in model coordinates at rest (a flat cube's cell sits in its plane)."""
+    flat = [cube.to[a] - cube.from_[a] == 0 for a in range(3)]
+    middle = [cube.from_[a] if flat[a] else cell[a] + 0.5 for a in range(3)]
+    return _rounded((np.array(middle + [1.0]) @ matrix.T)[:3])
+
+
+def clean_selection(raw, model) -> list | None:
+    """The reviewer's selection as the page sent it, checked against the model: groups {kind: group, part},
+    cubes {kind: cube, part, cube, except: [cells]} and cells {kind: voxel, part, cube, cell, model}.
+    None when nothing is selected; ValueError for anything that does not fit."""
+    if raw is None or raw == []:
+        return None
+    if not isinstance(raw, list) or len(raw) > MAX_SELECTED:
+        raise ValueError(f"a selection is a list of at most {MAX_SELECTED} items")
+    cubes = _cubes(model)
+    groups = {"/".join(part.split("/")[:i + 1]) for part, _ in cubes if part for i in range(part.count("/") + 1)}
+    out = []
+    for item in raw:
+        if not isinstance(item, dict) or item.get("kind") not in ("group", "cube", "voxel"):
+            raise ValueError("a selected item is a group, a cube or a voxel")
+        part = str(item.get("part") or "")
+        if item["kind"] == "group":
+            if part not in groups:
+                raise ValueError(f"the model has no part {part!r}")
+            out.append({"kind": "group", "part": part})
+            continue
+        key = (part, str(item.get("cube") or ""))
+        if key not in cubes:
+            raise ValueError(f"the model has no cube {key[1]!r} in part {key[0]!r}")
+        cube, matrix = cubes[key]
+        if item["kind"] == "cube":
+            taken = item.get("except") or []
+            if not isinstance(taken, list) or len(taken) > MAX_EXCEPT:
+                raise ValueError(f"a selected cube leaves out at most {MAX_EXCEPT} cells")
+            cells = sorted({tuple(_cell(c, cube, "a cell left out")) for c in taken})
+            out.append({"kind": "cube", "part": part, "cube": key[1], "except": [list(c) for c in cells]})
+        else:
+            cell = _cell(item.get("cell"), cube, "a selected cell")
+            out.append({"kind": "voxel", "part": part, "cube": key[1], "cell": cell,
+                        "model": _centre(cube, matrix, cell)})
+    return out or None
+
+
+def selection_text(selection: list | None) -> list:
+    """The lines `notes` prints for a note's selection, indented as a note's lines."""
+    if not selection:
+        return []
+    lines = ["    selected: (the reviewer selected these; the note is about them)"]
+    cells = {}
+    for item in selection:
+        name = f"{item['part'] or '(no group)'}/{item.get('cube', '')}".rstrip("/")
+        if item["kind"] == "group":
+            lines.append(f"      part {item['part']}, everything in it")
+        elif item["kind"] == "cube":
+            taken = item.get("except") or []
+            lines.append(f"      cube {name}" + (f", all but {len(taken)} cell(s): " + " ".join(_xyz(c) for c in taken)
+                                                   if taken else ", all of it"))
+        else:
+            cells.setdefault(name, []).append(item)
+    for name, items in cells.items():
+        lines.append(f"      {len(items)} cell(s) of cube {name}: " + " ".join(
+            f"{_xyz(c['cell'])} [model {_xyz(c['model'])}]" for c in items)
+            + " (cells in the cube's coordinates, each 1 texel; [model] its middle at rest)")
     return lines

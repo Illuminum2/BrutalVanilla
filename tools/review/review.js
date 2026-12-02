@@ -103,7 +103,7 @@ const TEXT = {
     attach_size: "{0} has {1} MB; at most {2} MB per image.", attach_count: "At most {0} images per note.",
     attach_failed: "The image {0} was not uploaded: {1}", attached: "attached image {0}",
     send_hint: "Shift+Enter sends · Shift+click adds a point",
-    n_points: "{0} points", points_one_view: "Several points go in one view: turn back to the note's view to add more, or click once to start a new note",
+    n_points: "{0} points", selected_with: "selected: {0}", points_one_view: "Several points go in one view: turn back to the note's view to add more, or click once to start a new note",
     withdrawn: "The agent took back your approval of the {0} stage: {1}",
     withdrawn_ship: "The agent took back your Ship: {0}",
   },
@@ -188,7 +188,7 @@ const TEXT = {
     attach_size: "{0} hat {1} MB; höchstens {2} MB pro Bild.", attach_count: "Höchstens {0} Bilder pro Notiz.",
     attach_failed: "Das Bild {0} wurde nicht hochgeladen: {1}", attached: "angehängtes Bild {0}",
     send_hint: "Umschalt+Enter sendet · Umschalt+Klick fügt einen Punkt hinzu",
-    n_points: "{0} Punkte", points_one_view: "Mehrere Punkte gehören in eine Ansicht: zurück zur Ansicht der Notiz drehen, oder einmal klicken für eine neue Notiz",
+    n_points: "{0} Punkte", selected_with: "ausgewählt: {0}", points_one_view: "Mehrere Punkte gehören in eine Ansicht: zurück zur Ansicht der Notiz drehen, oder einmal klicken für eine neue Notiz",
     withdrawn: "Der Agent hat deine Freigabe der Stufe {0} zurückgenommen: {1}",
     withdrawn_ship: "Der Agent hat dein Abschließen zurückgenommen: {0}",
   },
@@ -893,7 +893,7 @@ for (const slot of slots) {
     stage.classList.remove("dragging");
     if (wasDrag || !slot.scene || choiceShown()) return;     // the options take their note with the answer
     const r = stage.getBoundingClientRect();
-    if (window.Editor && Editor.click(slot, e.clientX - r.left, e.clientY - r.top)) return;   // a sketch tool took it
+    if (window.Editor && Editor.click(slot, e.clientX - r.left, e.clientY - r.top, e)) return;   // a sketch tool took it
     openModelNote(slot, e.clientX - r.left, e.clientY - r.top, e);
   });
   stage.addEventListener("pointercancel", () => { drag = null; stage.classList.remove("dragging"); });
@@ -1025,10 +1025,15 @@ function describe(note) {
   if (note.choice) return t("choice_title");
   if (note.questions) return t("q_note");
   const p = note.point;
-  if (!p) return t("where_general");
+  if (!p) return t("where_general") + selectedText(note);
   const where = t("where_point", p.part || "(no group)", p.cube, p.face, p.texel.join(", "));
   const n = notePoints(note).length;
-  return n > 1 ? `${where} · ${t("n_points", n)}` : where;
+  return (n > 1 ? `${where} · ${t("n_points", n)}` : where) + selectedText(note);
+}
+
+// The selection kept with a note, as a short tail of its description.
+function selectedText(note) {
+  return note.selection && note.selection.length && window.Parts ? ` · ${t("selected_with", Parts.summary(note.selection))}` : "";
 }
 
 // The points of the model a note is on: several when the reviewer shift-clicked, else its one point.

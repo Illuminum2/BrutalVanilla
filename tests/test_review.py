@@ -1242,6 +1242,29 @@ class Sketch(unittest.TestCase):
                 "(1, 2) (u, v on the face; the face starts at (71, 31) on the texture sheet)"]:
             self.assertIn(line + "\n", out)
 
+    def test_a_selection_goes_with_the_note(self):
+        """What the reviewer selected (parts, a cube without some cells, single cells) is kept and printed."""
+        selection = [{"kind": "group", "part": "body/head"},
+                     {"kind": "cube", "part": "body", "cube": "chest", "except": [[0, 15, -5], [0, 15, -5]]},
+                     {"kind": "voxel", "part": "body/head", "cube": "snout", "cell": [0, 15, -18]},
+                     {"kind": "voxel", "part": "body/head", "cube": "snout", "cell": [1, 15, -18]}]
+        reply = self.post({"camera": CAMERA, "pixel": None, "selection": selection})
+        self.assertEqual(reply.status, 201)
+        kept = json.loads(reply.body)["selection"]
+        self.assertEqual(kept[1]["except"], [[0, 15, -5]])                   # each cell once
+        self.assertEqual(kept[2]["model"], [0.5, 15.5, -17.5])
+        text = "\n".join(review.note_text(json.loads(reply.body), "bear"))
+        self.assertIn("    selected: (the reviewer selected these; the note is about them)", text)
+        self.assertIn("      part body/head, everything in it", text)
+        self.assertIn("      cube body/chest, all but 1 cell(s): (0, 15, -5)", text)
+        self.assertIn("      2 cell(s) of cube body/head/snout: (0, 15, -18) [model (0.5, 15.5, -17.5)] (1, 15, -18)", text)
+        self.assertNotIn("selection", json.loads(self.post({"camera": CAMERA, "selection": []}).body))
+        for bad in ([{"kind": "group", "part": "body/wing"}],
+                    [{"kind": "voxel", "part": "body/head", "cube": "snout", "cell": [0, 15, -16]}],   # outside
+                    [{"kind": "cube", "part": "body", "cube": "wing"}],
+                    [{"kind": "part", "part": "body"}], "body"):
+            self.assertEqual(self.post({"camera": CAMERA, "selection": bad}).status, 400, bad)
+
     def test_notes_without_a_sketch_load_unchanged(self):
         old = {"number": 1, "text": "Shorter", "stage": "model", "created": "2026-11-01T10:00:00Z",
                "model": "bear.bbmodel", "camera": CAMERA, "point": None, "status": "open", "reply": None}

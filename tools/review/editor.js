@@ -12,16 +12,17 @@
 "use strict";
 
 Object.assign(TEXT.en, {
-  tool_note: "Note: click the model to write a note", tool_select: "Select part: click a part on the model or in the list",
-  tool_voxel: "Add voxel: one texel of geometry out of the clicked face (Model tab)",
-  tool_outline: "Outline block: something about here, roughly this shape (Model tab)",
-  tool_paint: "Paint texel: colour the clicked texel (Texture tab)",
+  tool_note: "Note: click the model to write a note",
+  tool_select: "Select: a click takes the voxel, clicking the same spot again its cube, then its part and the parts above; Shift+click adds or takes out",
+  tool_voxel: "Add voxel: one texel of geometry out of the clicked face (Model tab and later)",
+  tool_outline: "Outline block: something about here, roughly this shape (Model tab and later)",
+  tool_paint: "Paint texel: colour the clicked texel (Texture tab and later)",
   tool_erase: "Erase: remove a sketched voxel, outline or painted texel",
   sk_undo: "Undo the last sketch step ({0})", sk_clear: "Clear sketch",
   sk_selected: "Selected: {0}", sk_unselect: "Unselect",
   sk_custom: "Custom colour", sk_vary: "Vary shade", sk_not_palette: "not in the palette",
   sk_counts: "{0} voxels, {1} outline, {2} texels", sk_title: "Sketch", sk_of_note: "Sketch of note #{0}",
-  sk_hide: "Hide", sk_with_note: "Sketch: {0}. Saved with this note.",
+  sk_hide: "Hide", sk_with_note: "Sketch: {0}. Saved with this note.", sk_sel_with_note: "Selected: {0}. Saved with this note.",
   sk_other_model: "The sketch is on {0}, not on this note's model: it is not sent.",
   sk_not_here: "A sketch goes only with a note on the model: it is not sent.",
   sk_other_slot: "The sketch is on {0}; clear it to sketch on {1}.",
@@ -31,16 +32,17 @@ Object.assign(TEXT.en, {
 });
 Object.assign(TEXT.de, {
   tool_note: "Notiz: aufs Modell klicken, um eine Notiz zu schreiben",
-  tool_select: "Teil wählen: ein Teil am Modell oder in der Liste anklicken",
-  tool_voxel: "Voxel hinzufügen: ein Texel Geometrie aus der angeklickten Fläche (Tab Modell)",
-  tool_outline: "Umriss-Block: ungefähr hier, ungefähr diese Form (Tab Modell)",
-  tool_paint: "Texel malen: das angeklickte Texel einfärben (Tab Textur)",
+  tool_select: "Auswählen: ein Klick nimmt den Voxel, ein weiterer an derselben Stelle seinen Quader, dann sein Teil und die Teile darüber; Umschalt+Klick fügt hinzu oder nimmt heraus",
+  tool_voxel: "Voxel hinzufügen: ein Texel Geometrie aus der angeklickten Fläche (ab Tab Modell)",
+  tool_outline: "Umriss-Block: ungefähr hier, ungefähr diese Form (ab Tab Modell)",
+  tool_paint: "Texel malen: das angeklickte Texel einfärben (ab Tab Textur)",
   tool_erase: "Radieren: einen skizzierten Voxel, Umriss oder gemalten Texel entfernen",
   sk_undo: "Letzten Skizzenschritt zurücknehmen ({0})", sk_clear: "Skizze löschen",
   sk_selected: "Gewählt: {0}", sk_unselect: "Abwählen",
   sk_custom: "Eigene Farbe", sk_vary: "Schattierung variieren", sk_not_palette: "nicht in der Palette",
   sk_counts: "{0} Voxel, {1} Umriss, {2} Texel", sk_title: "Skizze", sk_of_note: "Skizze der Notiz #{0}",
   sk_hide: "Ausblenden", sk_with_note: "Skizze: {0}. Wird mit dieser Notiz gespeichert.",
+  sk_sel_with_note: "Ausgewählt: {0}. Wird mit dieser Notiz gespeichert.",
   sk_other_model: "Die Skizze ist auf {0}, nicht auf dem Modell dieser Notiz: sie wird nicht mitgeschickt.",
   sk_not_here: "Eine Skizze geht nur mit einer Notiz am Modell: sie wird nicht mitgeschickt.",
   sk_other_slot: "Die Skizze ist auf {0}; lösche sie, um auf {1} zu skizzieren.",
@@ -63,8 +65,10 @@ window.Editor = (() => {
     undo: "M5.5 2.5L1.5 6.5l4 4V8H10a2.75 2.75 0 010 5.5H7.5V15H10a4.25 4.25 0 000-8.5H5.5z",
     clear: "M5.5 1h5v1.5H14V4H2V2.5h3.5zM3.2 5h9.6l-.8 10H4z",
   };
-  const TOOLS = [["note", null], ["select", null], ["voxel", ["model"]], ["outline", ["model"]],
-    ["paint", ["texture"]], ["erase", null]];
+  // The tools of a stage stay on the later tabs: geometry from the Model tab on, paint from the Texture tab on.
+  const LATER = { model: ["model", "texture", "animated", "variants"], texture: ["texture", "animated", "variants"] };
+  const TOOLS = [["note", null], ["select", null], ["voxel", LATER.model], ["outline", LATER.model],
+    ["paint", LATER.texture], ["erase", null]];
   const UNDO_STEPS = 100;
 
   const sk = {
@@ -158,8 +162,8 @@ window.Editor = (() => {
     return add3(c0, add3(scale3(sub(face.corners.slice(3, 6), c0), s), scale3(sub(face.corners.slice(9, 12), c0), r)));
   }
 
-  // What the ray through pixel (x, y) of a slot meets first: a visible cube or a voxel of the sketch.
-  function pick(slot, x, y) {
+  // What the ray through pixel (x, y) of a slot meets first: a visible cube or (withSketch) a voxel of the sketch.
+  function pick(slot, x, y, withSketch = true) {
     const fr = slot.fr, scene = slot.scene, viewer = slot.viewer;
     if (!fr || !scene) return null;
     const { right, up, toward } = fr.basis;
@@ -174,7 +178,7 @@ window.Editor = (() => {
       if (hit && (!best || hit.t < best.t)) best = { ...hit, i, voxel, min, max, p: add3(lo, scale3(ld, hit.t)) };
     };
     scene.cubes.forEach((cube, i) => { if (!Parts.isHidden(cube) && cube.faces.length) consider(i, boxes[i].min, boxes[i].max, null); });
-    if (sk.model === scene.model) {
+    if (withSketch && sk.model === scene.model) {
       for (const v of sk.voxels) {
         const i = cubeIndex(scene, v);
         if (i !== undefined && !Parts.isHidden(scene.cubes[i])) consider(i, v.from, add3(v.from, v.size), v);
@@ -197,6 +201,17 @@ window.Editor = (() => {
     const cell = [0, 1, 2].map((a) => Math.min(Math.max(Math.floor(hit.p[a]), Math.floor(min[a])), Math.ceil(max[a]) - 1));
     cell[hit.axis] = hit.sign > 0 ? Math.round(max[hit.axis]) : Math.round(min[hit.axis]) - 1;
     return cell;
+  }
+
+  // The cell of the cube under the clicked point, in its own texel grid; along a flat plane's thin axis the
+  // plane's own whole texel (the cell is 0 thick there).
+  function cellAt(hit) {
+    return [0, 1, 2].map((a) => {
+      const lo = Math.floor(hit.min[a] + 1e-6), hi = Math.ceil(hit.max[a] - 1e-6);
+      if (hi <= lo) return lo;
+      const inward = a === hit.axis ? hit.sign * 1e-6 : 0;
+      return Math.min(Math.max(Math.floor(hit.p[a] - inward), lo), hi - 1);
+    });
   }
 
   // --- the sketch ----------------------------------------------------------------------------------------
@@ -238,14 +253,19 @@ window.Editor = (() => {
     return { colour: colours[step], ramp: c.ramp, step };
   }
 
-  function click(slot, x, y) {
+  function click(slot, x, y, e) {
+    const shift = Boolean(e && e.shiftKey);
     if (sk.tool === "note") {
       if (Parts.anyHidden() && !pick(slot, x, y)) { setStatus(t("sk_nothing")); return true; }
       return false;
     }
-    const hit = pick(slot, x, y);
     setStatus("");
-    if (sk.tool === "select") { if (hit) Parts.selectCube(hit.cube); else Parts.select(null); return true; }
+    if (sk.tool === "select") {
+      const on = pick(slot, x, y, false);
+      if (on) Parts.clickAt({ cube: on.cube, cell: cellAt(on) }, shift); else Parts.clickNothing(shift);
+      return true;
+    }
+    const hit = pick(slot, x, y);
     if (!hit) return true;
     const model = slot.model();
     if (sk.tool === "erase") {
@@ -261,7 +281,7 @@ window.Editor = (() => {
       return true;
     }
     if (!empty() && sk.model !== model) { setStatus(t("sk_other_slot", sk.model, model)); return true; }
-    if (Parts.selected() && !Parts.inSelection(hit.cube)) { setStatus(t("sk_outside", Parts.selectedName())); return true; }
+    if (Parts.any() && !Parts.inSelection(hit.cube)) { setStatus(t("sk_outside", Parts.summary())); return true; }
     const where = { part: hit.cube.part, cube: hit.cube.name };
     if (sk.tool === "paint") {
       if (hit.voxel || !hit.face) { setStatus(t("sk_on_voxel")); return true; }
@@ -329,7 +349,7 @@ void main() { color = vec4(vColor.rgb * vColor.a, vColor.a); }`;
   }
 
   // Everything to draw over one cube: triangles and lines in its own frame, [x, y, z, r, g, b, a] per vertex.
-  function geometryOf(scene, i, matrix, layer, selectedCube) {
+  function geometryOf(scene, i, matrix, layer, chosen) {
     const tris = [], lines = [], faint = [];
     const push = (out, p, c) => out.push(p[0], p[1], p[2], c[0], c[1], c[2], c[3]);
     const cube = scene.cubes[i];
@@ -359,10 +379,26 @@ void main() { color = vec4(vColor.rgb * vColor.a, vColor.a); }`;
       const c = hex(p.colour);
       for (const k of [0, 1, 2, 0, 2, 3]) push(tris, q[k], [c[0] * s, c[1] * s, c[2] * s, 1]);
     }
-    if (selectedCube) {
+    if (chosen && chosen.whole) {
       const grow = 0.03;
       const edges = boxEdges(sub(box.min, [grow, grow, grow]), add3(box.max, [grow, grow, grow]));
       for (const p of edges) { push(lines, p, colors.accent); push(faint, p, [...colors.accent.slice(0, 3), 0.4]); }
+    }
+    // a selected cell: the accent, see-through; a cell taken out of a selected cube: outlined in grey
+    const flat = (a) => box.max[a] - box.min[a] < 1e-6;
+    const cellBox = (cell) => [[0, 1, 2].map((a) => (flat(a) ? box.min[a] : cell[a])),
+      [0, 1, 2].map((a) => (flat(a) ? box.min[a] : cell[a] + 1))];
+    for (const cell of chosen ? chosen.cells : []) {
+      const [min, max] = cellBox(cell);
+      for (const [axis, sign] of BOX_FACES) {
+        const q = boxFace(min, max, axis, sign);
+        for (const k of [0, 1, 2, 0, 2, 3]) push(tris, q[k], [...colors.accent.slice(0, 3), 0.35]);
+      }
+      for (const p of boxEdges(min, max)) { push(lines, p, colors.accent); push(faint, p, [...colors.accent.slice(0, 3), 0.4]); }
+    }
+    for (const cell of chosen ? chosen.except : []) {
+      const [min, max] = cellBox(cell);
+      for (const p of boxEdges(min, max)) push(lines, p, [...colors.muted.slice(0, 3), 1]);
     }
     return { tris, lines, faint };
   }
@@ -410,12 +446,13 @@ void main() { color = vec4(vColor.rgb * vColor.a, vColor.a); }`;
     const scene = viewer.scene;
     if (viewer === slots[0].viewer) { Parts.follow(scene); syncTab(); }
     const per = layersOn(scene);
-    const selected = new Set();
-    scene.cubes.forEach((c, i) => { if (Parts.inSelection(c)) selected.add(i); });
+    const selected = new Map();
+    scene.cubes.forEach((c, i) => { if (Parts.inSelection(c)) selected.set(i, Parts.ofCube(c)); });
     if (!per.size && !selected.size) return;
     if (!colors) {
       const stage = slots[0].stage;
-      colors = { mark: Viewer.cssColor(stage, "--mark"), accent: Viewer.cssColor(stage, "--accent") };
+      colors = { mark: Viewer.cssColor(stage, "--mark"), accent: Viewer.cssColor(stage, "--accent"),
+        muted: Viewer.cssColor(stage, "--muted") };
     }
     const gl = viewer.gl, p = program(viewer);
     gl.useProgram(p.program);
@@ -432,10 +469,10 @@ void main() { color = vec4(vColor.rgb * vColor.a, vColor.a); }`;
       gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.STREAM_DRAW);
       gl.drawArrays(mode, 0, data.length / 7);
     };
-    for (const i of new Set([...per.keys(), ...selected])) {
+    for (const i of new Set([...per.keys(), ...selected.keys()])) {
       if (Parts.isHidden(scene.cubes[i])) continue;
       const matrix = cubeMatrix(viewer, i);
-      const g = geometryOf(scene, i, matrix, per.get(i) || { voxels: [], texels: [] }, selected.has(i));
+      const g = geometryOf(scene, i, matrix, per.get(i) || { voxels: [], texels: [] }, selected.get(i));
       gl.uniformMatrix4fv(p.at.uModel, false, matrix);
       gl.uniform1f(p.at.uBias, (i - 2) * viewer.tieStep);   // just in front of the cube's own faces
       gl.enable(gl.DEPTH_TEST);
@@ -550,11 +587,11 @@ void main() { color = vec4(vColor.rgb * vColor.a, vColor.a); }`;
   }
 
   function renderSelection() {
-    const name = Parts.selectedName();
+    const name = Parts.summary();
     selection.hidden = !name;
     if (!name) return;
     const off = el("button", { type: "button", class: "quiet small", textContent: t("sk_unselect") });
-    off.addEventListener("click", () => Parts.select(null));
+    off.addEventListener("click", () => Parts.clear());
     selection.replaceChildren(el("span", { textContent: t("sk_selected", name) }), off);
   }
 
@@ -589,8 +626,12 @@ void main() { color = vec4(vColor.rgb * vColor.a, vColor.a); }`;
 
   const line = el("div", { class: "notesketch", hidden: true });
   $("notebox").querySelector(".row").before(line);
+  const selLine = el("div", { class: "notesketch", hidden: true });
+  line.after(selLine);
   function noteLine() {
     const p = state.pending;
+    selLine.hidden = !p || p.kind !== "model" || !Parts.any();
+    if (!selLine.hidden) selLine.textContent = t("sk_sel_with_note", Parts.summary());
     line.hidden = empty() || !p;
     if (line.hidden) return;
     line.textContent = p.kind !== "model" ? t("sk_not_here") : p.model !== sk.model ? t("sk_other_model", sk.model)
@@ -600,10 +641,12 @@ void main() { color = vec4(vColor.rgb * vColor.a, vColor.a); }`;
   new MutationObserver(noteLine).observe($("notebox"), { attributes: true, attributeFilter: ["hidden"] });
   new MutationObserver(noteLine).observe($("notewhere"), { childList: true, characterData: true, subtree: true });
 
-  // The sketch as the note sends it, when it is on the note's model.
+  // The sketch as the note sends it, when it is on the note's model, and the selection with a note on the model.
   function noteFields(p) {
-    if (empty() || p.kind !== "model" || p.model !== sk.model) return {};
-    return { sketch: { voxels: sk.voxels, texels: sk.texels } };
+    if (p.kind !== "model") return {};
+    const fields = Parts.any() ? { selection: Parts.noteSelection() } : {};
+    if (!empty() && p.model === sk.model) fields.sketch = { voxels: sk.voxels, texels: sk.texels };
+    return fields;
   }
 
   function saved(body) {
@@ -629,5 +672,5 @@ void main() { color = vec4(vColor.rgb * vColor.a, vColor.a); }`;
   api("GET", "/api/palettes").then((ramps) => { sk.ramps = ramps; render(); }).catch((err) => setStatus(err.message));
   render();
 
-  return { click, noteFields, saved, showNote, selectionChanged: render };
+  return { click, noteFields, saved, showNote, selectionChanged: () => { render(); noteLine(); } };
 })();

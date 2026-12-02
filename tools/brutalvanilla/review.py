@@ -1146,6 +1146,7 @@ def note_text(note: dict, mob_id: str, card_stage: str | None = None, folder: Pa
     else:
         lines.append(f"    at: {_point_text(note)}")
     lines += sketch.text(note.get("sketch"))
+    lines += sketch.selection_text(note.get("selection"))
     lines += context_text(note, mob_id, folder)
     if note.get("camera"):
         shot = camera.Shot.from_dict(note["camera"])
@@ -1652,7 +1653,8 @@ class App:
         card table) or model, camera (a shot) and pixel [x, y] or null, or pixels [[x, y], ...] for several
         points in that view (shift-clicks). The server looks up the points and keeps the view, each point
         marked, as an image; a pixel with nothing drawn there is left out. Notes may be in any language; the agent stores an English text (set_english).
-        A note on the model may carry the reviewer's sketch (sketch.clean), kept as the note's sketch."""
+        A note on the model may carry the reviewer's sketch (sketch.clean), kept as the note's sketch, and what
+        they selected (sketch.clean_selection), kept as the note's selection."""
         req = _body(body)
         text = str(req.get("text", "")).strip()
         if not text:
@@ -1683,6 +1685,11 @@ class App:
                 if not points:
                     image = None
         point = points[0] if points else None
+        picked = None
+        if req.get("selection") is not None:
+            if not name:
+                raise ValueError("a selection goes with a note on the model")
+            picked = sketch.clean_selection(req["selection"], self.model(name))
         drawn = None
         if req.get("sketch") is not None:
             if not name:
@@ -1705,6 +1712,8 @@ class App:
                 note["view"] = view
             if drawn:
                 note["sketch"] = drawn
+            if picked:
+                note["selection"] = picked
             if self._lang(req):
                 note["page_lang"] = self._lang(req)
             note.update(context)

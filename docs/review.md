@@ -56,10 +56,24 @@ shows a second model (a variant) at the same camera; a reference thumbnail opens
 model and splits the viewer in two. Pins mark the points of open notes.
 
 **Parts**, on the right of the viewer, lists the model's parts as a
-tree with the boxes under them. A row's checkbox shows or hides that part
-with everything under it, **Show all** and **Hide all** do all at once,
-and a click on a name selects the part (again to unselect). Hidden parts
-are not drawn; a reload shows everything again.
+tree with the boxes under them. A row's checkbox adds that part, with
+everything under it, to the selection or takes it out (a dash means part
+of it is selected); a click on a name selects only that part (again to
+unselect). The eye on the right of a row shows or hides the part with
+everything under it, and **Show all** and **Hide all** do all at once.
+Hidden parts are not drawn; a reload shows everything again.
+
+**Selecting.** With the **Select** tool a click takes the smallest thing
+under it, one voxel of a box (one texel of a flat plane); clicking the
+same spot again takes its box, then its part, then the parts above it,
+and after the top the voxel again. **Shift+click** adds to the selection,
+and on something already selected takes it out: a selected part then
+stays selected as its other parts and boxes, and a box as its other
+voxels (outlined in grey). A click on empty space clears the selection.
+The selection goes with every note on the model you save while it lasts
+(the note box says so, and the note shows "selected: ..."), so a general
+note can say "these three: thinner" without pointing; the sketch tools
+act only inside it.
 
 **Sketching.** The tools on the left of the viewer draw on the model what
 words say badly. A sketch never changes the model: it goes to the agent
@@ -69,10 +83,10 @@ scripts.
 | Tool | Tab | Does |
 |---|---|---|
 | **Note** | all | As always: a click writes a note. The default |
-| **Select part** | all | A click on the model, or on a name in **Parts**, selects a part; the other tools then act on that part only |
-| **Add voxel** | Model | A click on a face adds one solid texel of geometry out of that face, in the part's own direction; a click on a sketched voxel stacks the next on it. Means: exactly this |
-| **Outline block** | Model | The same, drawn as an outline. Means: something about here, roughly this shape |
-| **Paint texel** | Texture | Colours the clicked texel: with a colour of the mob's ramps (with **Vary shade**, on by default, each texel takes that step or a neighbour's, so an area is not flat) or with a **Custom colour**, which is marked "not in the palette" |
+| **Select** | all | Selects voxels, boxes and parts (above); the other tools then act inside the selection only |
+| **Add voxel** | Model and later | A click on a face adds one solid texel of geometry out of that face, in the part's own direction; a click on a sketched voxel stacks the next on it. Means: exactly this |
+| **Outline block** | Model and later | The same, drawn as an outline. Means: something about here, roughly this shape |
+| **Paint texel** | Texture and later | Colours the clicked texel: with a colour of the mob's ramps (with **Vary shade**, on by default, each texel takes that step or a neighbour's, so an area is not flat) or with a **Custom colour**, which is marked "not in the palette" |
 | **Erase**, **Undo**, **Clear** | | Remove what is under the click, the last step (Ctrl+Z, ⌘Z), or everything |
 
 While a sketch exists, the note box says what it holds ("2 voxels, 1
@@ -257,6 +271,12 @@ they belong to (and, for a note on an earlier stage's tab, that this
 stage's work is to be redone), the camera and the `preview --camera ...`
 command that renders the reviewer's exact view; then the answered notes,
 the approvals, Ship and reopened stages, and where the mob stands now.
+A note may carry the reviewer's **selection** (`selected:` lines): parts
+with everything in them, boxes (all, or all but some cells) and single
+cells in the box's own coordinates with each cell's middle in model
+coordinates. The note is about exactly these: change those, and say in
+the answer which.
+
 A note may carry a **sketch** (`sketch:` lines): what the reviewer drew
 on the model, in numbers. Positions are whole texels in the clicked
 cube's own coordinates, the numbers of `box.at` in `build.py`, and again
