@@ -17,10 +17,16 @@
       "kind": "stage_ok",
       "open_notes": [],
       "stage": "texture"
+    },
+    {
+      "at": "2026-12-02T15:40:55Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "stage": "animated"
     }
   ],
   "mob": "golden_eagle",
-  "next": 13,
+  "next": 20,
   "notes": [
     {
       "camera": null,
@@ -272,7 +278,7 @@
         "text": "Hook box 2x3x1 -> a 2x2 plane (no cut-outs) on the beak's front, hanging from the middle of the beak's front (1 below its top) and tipped 30 degrees with the lower edge forward: it covers the beak's lower half and ends 0.73 texel below the beak and 1 texel in front of it. Dark horn (goblin_skin_black 1)."
       },
       "stage": "texture",
-      "status": "resolved",
+      "status": "accepted",
       "text": "the front part of the beak should be a 2D plane with the bottom left and right pixels removed (viewed from the front)",
       "version": {
         "built": "2026-12-02T09:10:42Z",
@@ -552,7 +558,7 @@
         "text": "Nape patch 3 -> 4 texels wide, the head's full width, over the lower three rows of the skull's back: 12 gold texels in three shades (bear_muzzle 0, 1, 2), the brown texels inside it removed."
       },
       "stage": "texture",
-      "status": "resolved",
+      "status": "accepted",
       "text": "It's roughly 3x3 but the head is 4 wide, so make the thing on the back of his head 1 wider",
       "version": {
         "built": "2026-12-02T09:17:14Z",
@@ -616,7 +622,7 @@
         "text": "Wings 1 texel wider towards the trailing edge (down when folded): inner wing chord 6 -> 7, hand 5 -> 6, length unchanged. Folded, the wing now reaches 1 lower on the flank (inner wing lowest point 5.30 -> 4.59); spread, 1 deeper. The lowest point of the model stays 0.34 above the ground."
       },
       "stage": "texture",
-      "status": "resolved",
+      "status": "accepted",
       "text": "The wings should extend one pixel down, so make them one pixel larger in that direction. I mean down in relation to the body in the direction where they are 6 pixels large, not longer. Essentially wider",
       "version": {
         "built": "2026-12-02T09:19:31Z",
@@ -680,7 +686,7 @@
         "text": "Hook plane: 2x2 tipped 30 degrees -> 2x3 straight (not angled) on the beak's front, from the beak's top to 1 texel below it; colour dark grey (goblin_skin_black 1) -> the beak's grey (goblin_skin_black 3) on both sides; its upper 2 rows lie in the beak's front and are the same colour there."
       },
       "stage": "texture",
-      "status": "resolved",
+      "status": "accepted",
       "text": "Remove this plane or chage it's color to be the same grey and not be angled and 2x3",
       "version": {
         "built": "2026-12-02T09:20:38Z",
@@ -744,7 +750,7 @@
         "text": "Hook plane -> a 2x3x1 block again, in front of the beak from its top to 1 texel below it; the beak's grey (goblin_skin_black 3) on every face."
       },
       "stage": "texture",
-      "status": "resolved",
+      "status": "accepted",
       "text": "Turn the plane into blocks again",
       "version": {
         "built": "2026-12-02T09:23:26Z",
@@ -754,6 +760,495 @@
         "playing": false,
         "sheet": false,
         "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": "fly",
+        "flat": false,
+        "grid": false,
+        "height": 896,
+        "part": null,
+        "pitch": 44.0,
+        "time": 2.7833,
+        "width": 745,
+        "yaw": 264.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T09:34:56Z",
+      "model": "golden_eagle.bbmodel",
+      "number": 13,
+      "original": "while flying should the wings be longer",
+      "playback": {
+        "fps": 60,
+        "frame": 167,
+        "frames": 240,
+        "length": 4.0,
+        "playing": true
+      },
+      "point": {
+        "cube": "wing_tip_right",
+        "face": "up",
+        "part": "body/wing_right/wing_tip_right",
+        "pixel": [
+          506,
+          589
+        ],
+        "position": [
+          9.68,
+          11.25,
+          -1.24
+        ],
+        "side": "top",
+        "texel": [
+          36,
+          26
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T09:39:37Z",
+        "evidence": {
+          "region": [
+            474,
+            557,
+            538,
+            621
+          ],
+          "region_changed": 1623,
+          "region_pixels": 4096,
+          "view_changed": 74544,
+          "view_pixels": 667520
+        },
+        "text": "Spread wings stretched 1.35 x along the span in every flying pose (fly, take_off, stoop's open phases, mantle; 1.1 when half folded): span 34 -> 44 texels (2.1 -> 2.75 blocks). Folded at rest they keep their length, as a real wing folds at the wrist."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "while flying the wings should be longer",
+      "version": {
+        "built": "2026-12-02T09:34:53Z",
+        "hash": "ac31a14ce1b9"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 167,
+        "playing": true,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": "fly",
+        "flat": false,
+        "grid": false,
+        "height": 896,
+        "part": null,
+        "pitch": -14.0,
+        "time": 2.7833,
+        "width": 745,
+        "yaw": 266.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T09:35:42Z",
+      "model": "golden_eagle.bbmodel",
+      "number": 14,
+      "original": "make the body more angeled and the head mor infront",
+      "playback": {
+        "fps": 60,
+        "frame": 167,
+        "frames": 240,
+        "length": 4.0,
+        "playing": false
+      },
+      "point": {
+        "cube": "torso",
+        "face": "east",
+        "part": "body",
+        "pixel": [
+          455,
+          466
+        ],
+        "position": [
+          3.28,
+          7.99,
+          -0.12
+        ],
+        "side": "mob's right",
+        "texel": [
+          3,
+          11
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T09:40:29Z",
+        "evidence": {
+          "region": [
+            423,
+            434,
+            487,
+            498
+          ],
+          "region_changed": 1030,
+          "region_pixels": 4096,
+          "view_changed": 66532,
+          "view_pixels": 667520
+        },
+        "text": "In flight the body is now 10 degrees nose down (fly, and the glide that take_off ends in and stoop starts from), the head turned back by as much so it stays level, and moved 1 texel forward; the neck joint keeps its overlap (no gap in joints)."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "make the body more angled and the head more in front",
+      "version": {
+        "built": "2026-12-02T09:35:33Z",
+        "hash": "0fcee3a2d732"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 167,
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": "fly",
+        "flat": false,
+        "grid": false,
+        "height": 896,
+        "part": null,
+        "pitch": 55.0,
+        "time": 2.7833,
+        "width": 745,
+        "yaw": 177.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T09:36:11Z",
+      "model": "golden_eagle.bbmodel",
+      "number": 15,
+      "original": "those schould be more feathery",
+      "playback": {
+        "fps": 60,
+        "frame": 167,
+        "frames": 240,
+        "length": 4.0,
+        "playing": false
+      },
+      "point": {
+        "cube": "tail",
+        "face": "up",
+        "part": "body/tail",
+        "pixel": [
+          388,
+          625
+        ],
+        "position": [
+          0.27,
+          7.11,
+          8.88
+        ],
+        "side": "top",
+        "texel": [
+          8,
+          15
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T09:39:37Z",
+        "evidence": {
+          "region": [
+            356,
+            593,
+            420,
+            657
+          ],
+          "region_changed": 2998,
+          "region_pixels": 4096,
+          "view_changed": 55034,
+          "view_pixels": 667520
+        },
+        "text": "Tail end: the last 3 texels of the tail box are now a feather plane 4 x 3, four feathers in alternating shades with a darker tip row; the two outer feathers end a row short, so the end is a ragged, rounded fan. Tail box 7 -> 5 long, total length 7 -> 8."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "those should be more feathery",
+      "version": {
+        "built": "2026-12-02T09:36:01Z",
+        "hash": "880fbafca307"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 167,
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": null,
+      "created": "2026-12-02T09:39:44Z",
+      "model": null,
+      "number": 16,
+      "point": null,
+      "questions": {
+        "asked": "2026-12-02T09:37:14Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Nose down 10 degrees, head 1 forward"
+              ],
+              "text": ""
+            },
+            "header": "Body in flight",
+            "kind": "single",
+            "options": [
+              {
+                "description": "a little diving look, the head reaching out 1 texel",
+                "label": "Nose down 10 degrees, head 1 forward",
+                "recommended": true
+              },
+              {
+                "description": "chest up, as when soaring slowly",
+                "label": "Nose up 10 degrees, head 1 forward",
+                "recommended": false
+              },
+              {
+                "description": "",
+                "label": "Nose down 10 degrees, head 2 forward",
+                "recommended": false
+              }
+            ],
+            "question": "Note 14, flying: the body is level now. Which way should it be more angled, and how far should the head come forward?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T09:40:29Z",
+        "text": "In flight the body is now 10 degrees nose down (fly, and the glide that take_off ends in and stoop starts from), the head turned back by as much so it stays level, and moved 1 texel forward; the neck joint keeps its overlap (no gap in joints)."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": ""
+    },
+    {
+      "camera": {
+        "animation": "fly",
+        "flat": false,
+        "grid": false,
+        "height": 883,
+        "part": null,
+        "pitch": 1.0,
+        "time": 3.6167,
+        "width": 745,
+        "yaw": 259.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T09:57:12Z",
+      "model": "golden_eagle.bbmodel",
+      "number": 17,
+      "original": "make his body mor elegent an thinner he looks realy fat",
+      "playback": {
+        "fps": 60,
+        "frame": 217,
+        "frames": 240,
+        "length": 4.0,
+        "playing": false
+      },
+      "point": {
+        "cube": "torso",
+        "face": "east",
+        "part": "body",
+        "pixel": [
+          486,
+          485
+        ],
+        "position": [
+          3.14,
+          7.85,
+          -0.96
+        ],
+        "side": "mob's right",
+        "texel": [
+          3,
+          11
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T09:59:30Z",
+        "evidence": {
+          "region": [
+            454,
+            453,
+            518,
+            517
+          ],
+          "region_changed": 1,
+          "region_pixels": 4096,
+          "view_changed": 10714,
+          "view_pixels": 657835
+        },
+        "text": "Torso 6 -> 5 texels high (9 long, 6 wide unchanged): the belly is 1 higher, the back stays where it was, the tail moved up with it. In flight the body is 5 high against 9 long (ratio 0.67 -> 0.56). Walk unchanged: feet slide 0.02, sink 0.01 texel."
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": "make his body more elegant and thinner, he looks really fat",
+      "version": {
+        "built": "2026-12-02T09:40:02Z",
+        "hash": "817a1a8893a7"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 217,
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": "fly",
+        "flat": false,
+        "grid": false,
+        "height": 883,
+        "part": null,
+        "pitch": -67.0,
+        "time": 3.6167,
+        "width": 745,
+        "yaw": 0.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T10:03:46Z",
+      "model": "golden_eagle.bbmodel",
+      "number": 18,
+      "playback": {
+        "fps": 60,
+        "frame": 217,
+        "frames": 240,
+        "length": 4.0,
+        "playing": false
+      },
+      "point": {
+        "cube": "foot_left",
+        "face": "north",
+        "part": "leg_left",
+        "pixel": [
+          495,
+          568
+        ],
+        "position": [
+          -4.57,
+          2.87,
+          4.7
+        ],
+        "side": "front",
+        "texel": [
+          19,
+          33
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T10:05:07Z",
+        "evidence": {
+          "region": [
+            463,
+            536,
+            527,
+            600
+          ],
+          "region_changed": 983,
+          "region_pixels": 4096,
+          "view_changed": 84006,
+          "view_pixels": 657835
+        },
+        "text": "Feet 3x1x4 -> 2x1x3 texels, now exactly under the leg (no longer 1 wider on the outside) and 1 shorter in front. Walk retuned: body heave 0.3 -> 0.25 texel so the hip stays closed; stride 0.417 -> 0.412 blocks; feet slide 0.01, sink 0.01 texel."
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": "make the feet smaller",
+      "version": {
+        "built": "2026-12-02T09:58:21Z",
+        "hash": "e363504bdfbe"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 217,
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": "mantle",
+        "flat": false,
+        "grid": false,
+        "height": 883,
+        "part": null,
+        "pitch": 32.0,
+        "time": 0.4167,
+        "width": 1491,
+        "yaw": 168.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T10:10:29Z",
+      "model": "golden_eagle.bbmodel",
+      "number": 19,
+      "playback": {
+        "fps": 60,
+        "frame": 25,
+        "frames": 240,
+        "length": 4.0,
+        "playing": false
+      },
+      "point": {
+        "cube": "torso",
+        "face": "up",
+        "part": "body",
+        "pixel": [
+          831,
+          378
+        ],
+        "position": [
+          2.88,
+          10.94,
+          2.04
+        ],
+        "side": "top",
+        "texel": [
+          9,
+          2
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T10:13:46Z",
+        "evidence": {
+          "region": [
+            799,
+            346,
+            863,
+            410
+          ],
+          "region_changed": 3230,
+          "region_pixels": 4096,
+          "view_changed": 157115,
+          "view_pixels": 1316553
+        },
+        "text": "Shoulder pivot moved from 1 outside the torso onto the torso's top edge (x 4 -> 3), and the wing's top surface now lies level with the torso's top, so the spread wing turns about the edge where it meets the body; the inner wing reaches 1 texel into the shoulder. Wing to torso: gap 0.6 -> 0 in mantle, 0.45 -> 0 in fly, 0.57 -> 0 in take_off. Folded at rest the wing is where it was (model size unchanged)."
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": "fix the gap between the main body and the wings",
+      "version": {
+        "built": "2026-12-02T10:04:39Z",
+        "hash": "9910e1be02ca"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 25,
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
       }
     }
   ]

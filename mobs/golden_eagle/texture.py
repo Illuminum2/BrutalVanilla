@@ -80,10 +80,23 @@ def wing(p):
 
 
 def tail(p):
-    """Dark tail with faint lighter bars across it and a darker tip band (the adult's)."""
+    """Dark tail with faint lighter bars across it."""
     along = p.fy                                    # the up and down faces: rows run along the tail
-    bars = (along % 3 == 1) & (along < p.fh - 2)
-    return 1.7 + bars * 0.8 - (along >= p.fh - 1) * 0.6 + (p.ny > 0.5) * 0.5
+    bars = (along % 3 == 1)
+    return 1.7 + bars * 0.8 + (p.ny > 0.5) * 0.5 - (p.joint < 1) * 0.5
+
+
+def feathers(p):
+    """The tail's feather ends (a plane; row 0 is the tip on both faces): four feathers by column,
+    alternately a little lighter, the tip row darker (the adult's dark terminal band)."""
+    column = np.floor(p.x + 2)
+    return 1.6 + (column % 2) * 0.7 - (p.fy == 0) * 0.8 + (p.ny > 0.5) * 0.4
+
+
+def ragged_tail(p):
+    """The outer two feathers end a row short: a rounded, ragged fan."""
+    column = np.floor(p.x + 2)
+    return (p.fy == 0) & ((column == 0) | (column == 3))
 
 
 def head(p):
@@ -104,6 +117,8 @@ def paint(model, blink=False, variant=None):
     # Fingers: the dark primary tips, one step darker at the very end
     sheet.shade(FUR, break_up(lambda p: 1.2 - (p.fx >= p.fw - 1) * 0.5, shift=0.8), cubes=FINGERS)
     sheet.shade(FUR, break_up(tail), cubes="tail")
+    sheet.shade(FUR, break_up(feathers, shift=0.8), cubes="tail_feathers")
+    sheet.clear(cubes="tail_feathers", where=ragged_tail)
     sheet.shade(FUR, break_up(head), cubes="skull")
     # The head is the body's brown; only a few dark-gold texels on the back of the neck (notes 3, 6, 7)
     sheet.feature("skull", "south", NAPE, {"a": FUR, "b": GOLD})
