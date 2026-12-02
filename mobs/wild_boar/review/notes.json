@@ -1,0 +1,473 @@
+{
+  "events": [
+    {
+      "at": "2026-12-02T08:34:46Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "stage": "concept"
+    },
+    {
+      "at": "2026-12-02T08:36:43Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "stage": "model"
+    },
+    {
+      "at": "2026-12-02T08:40:47Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "stage": "texture"
+    },
+    {
+      "at": "2026-12-02T08:47:17Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "stage": "animated"
+    },
+    {
+      "at": "2026-12-02T08:55:51Z",
+      "kind": "ship",
+      "open_notes": [],
+      "stage": "animated"
+    }
+  ],
+  "mob": "wild_boar",
+  "next": 10,
+  "notes": [
+    {
+      "camera": {
+        "animation": null,
+        "flat": true,
+        "grid": false,
+        "height": 860,
+        "part": null,
+        "pitch": 15.0,
+        "time": 0.0,
+        "width": 1560,
+        "yaw": 15.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T08:36:29Z",
+      "model": "wild_boar.bbmodel",
+      "number": 1,
+      "point": {
+        "cube": "tusk_left",
+        "face": "north",
+        "part": "body/head",
+        "pixel": [
+          765,
+          530
+        ],
+        "position": [
+          -2.44,
+          6.97,
+          -14.0
+        ],
+        "side": "front",
+        "texel": [
+          43,
+          47
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T08:36:35Z",
+        "evidence": {
+          "region": [
+            733,
+            498,
+            797,
+            562
+          ],
+          "region_changed": 713,
+          "region_pixels": 4096,
+          "view_changed": 1669,
+          "view_pixels": 1341600
+        },
+        "text": "tusks y 6..8 -> 7..9: they now stand 1 texel above the snout's top (8)"
+      },
+      "stage": "model",
+      "status": "accepted",
+      "text": "make the teeth one pixel higher"
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": true,
+        "grid": false,
+        "height": 860,
+        "part": null,
+        "pitch": 14.0,
+        "time": 0.0,
+        "width": 1560,
+        "yaw": 355.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T08:38:17Z",
+      "model": "wild_boar.bbmodel",
+      "number": 2,
+      "point": null,
+      "reply": {
+        "at": "2026-12-02T08:38:55Z",
+        "text": "Added boar_bristle, boar_snout and boar_tusk to style/palettes/ with their rows in the README."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "yes"
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 860,
+        "part": null,
+        "pitch": 22.0,
+        "time": 0.0,
+        "width": 1560,
+        "yaw": 329.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T08:40:15Z",
+      "model": "wild_boar.bbmodel",
+      "number": 3,
+      "point": {
+        "cube": "skull",
+        "face": "north",
+        "part": "body/head",
+        "pixel": [
+          842,
+          500
+        ],
+        "position": [
+          2.65,
+          8.84,
+          -12.0
+        ],
+        "side": "front",
+        "texel": [
+          38,
+          25
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T08:40:25Z",
+        "evidence": {
+          "region": [
+            810,
+            468,
+            874,
+            532
+          ],
+          "region_changed": 769,
+          "region_pixels": 4096,
+          "view_changed": 1618,
+          "view_pixels": 1341600
+        },
+        "text": "eyes row 2 -> 1 on the skull front (y 8 -> 9), columns 1 and 6 unchanged"
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "move the eyes up one texel"
+    },
+    {
+      "camera": {
+        "animation": "charge",
+        "flat": false,
+        "grid": false,
+        "height": 804,
+        "part": null,
+        "pitch": -6.0,
+        "time": 0.15,
+        "width": 1560,
+        "yaw": 315.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T08:44:05Z",
+      "model": "wild_boar.bbmodel",
+      "number": 4,
+      "point": {
+        "cube": "front_leg_right",
+        "face": "east",
+        "part": "body/front_leg_right",
+        "pixel": [
+          757,
+          513
+        ],
+        "position": [
+          5.0,
+          2.55,
+          -6.17
+        ],
+        "side": "mob's right",
+        "texel": [
+          23,
+          40
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T08:46:23Z",
+        "evidence": {
+          "region": [
+            725,
+            481,
+            789,
+            545
+          ],
+          "region_changed": 1991,
+          "region_pixels": 4096,
+          "view_changed": 33098,
+          "view_pixels": 1254240
+        },
+        "text": "front legs 4x6x4 -> 3x6x4, x 1..4: one texel in from the chest's side (5) instead of flush; walk feet still slide 0.02, sink 0.01 texel"
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "make the front leg one texel thinner so it does not stick out on the left and right sides"
+    },
+    {
+      "camera": {
+        "animation": "charge",
+        "flat": false,
+        "grid": false,
+        "height": 804,
+        "part": null,
+        "pitch": 29.0,
+        "time": 0.15,
+        "width": 1560,
+        "yaw": 357.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T08:44:20Z",
+      "model": "wild_boar.bbmodel",
+      "number": 5,
+      "point": {
+        "cube": "ear_right",
+        "face": "north",
+        "part": "body/head/ear_right",
+        "pixel": [
+          717,
+          343
+        ],
+        "position": [
+          3.03,
+          14.01,
+          -7.44
+        ],
+        "side": "front",
+        "texel": [
+          30,
+          45
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T08:46:23Z",
+        "evidence": {
+          "region": [
+            685,
+            311,
+            749,
+            375
+          ],
+          "region_changed": 1607,
+          "region_pixels": 4096,
+          "view_changed": 20381,
+          "view_pixels": 1254240
+        },
+        "text": "ears z -8 -> -9, one texel forward on the skull's top"
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "move the ears one texel to the front"
+    },
+    {
+      "camera": {
+        "animation": "charge",
+        "flat": false,
+        "grid": false,
+        "height": 804,
+        "part": null,
+        "pitch": 29.0,
+        "time": 0.0833,
+        "width": 1560,
+        "yaw": 315.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T08:50:33Z",
+      "model": "wild_boar_piglet_stripes.bbmodel",
+      "number": 6,
+      "point": {
+        "cube": "chest",
+        "face": "north",
+        "part": "body",
+        "pixel": [
+          803,
+          396
+        ],
+        "position": [
+          3.94,
+          12.21,
+          -8.0
+        ],
+        "side": "front",
+        "texel": [
+          11,
+          10
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T08:52:21Z",
+        "evidence": {
+          "region": [
+            771,
+            364,
+            835,
+            428
+          ],
+          "region_changed": 640,
+          "region_pixels": 4096,
+          "view_changed": 9249,
+          "view_pixels": 1254240
+        },
+        "text": "piglet_stripes: the stripes now run around the front, sides and back of chest and rump and over the skull (every third row above y 6), plus the two lines along the tops of chest, rump and skull"
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "Continue the stripes on this side and the head. The back of the mob also has no stripes."
+    },
+    {
+      "camera": {
+        "animation": "charge",
+        "flat": false,
+        "grid": false,
+        "height": 804,
+        "part": null,
+        "pitch": 10.0,
+        "time": 0.0833,
+        "width": 1560,
+        "yaw": 204.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T08:50:42Z",
+      "model": "wild_boar_piglet_stripes.bbmodel",
+      "number": 7,
+      "point": null,
+      "reply": {
+        "at": "2026-12-02T08:52:22Z",
+        "text": "Concern: the game already draws a young mob at half size (baby scale), so the piglet comes out at about 0.75 x 0.5 blocks. Shrinking the boxes here would change the rig's parts and the walk's stride, which a variant must keep. Suggest: leave the boxes as they are and let the mod render this variant as the baby. If you still want it smaller in the model, reopen and I will do it."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "It should also be smaller in general"
+    },
+    {
+      "camera": {
+        "animation": "charge",
+        "flat": false,
+        "grid": false,
+        "height": 804,
+        "part": null,
+        "pitch": 6.0,
+        "time": 0.0833,
+        "width": 1560,
+        "yaw": 309.0,
+        "zoom": 1.22
+      },
+      "created": "2026-12-02T08:52:33Z",
+      "model": "wild_boar_piglet_stripes.bbmodel",
+      "number": 8,
+      "point": {
+        "cube": "skull",
+        "face": "east",
+        "part": "body/head",
+        "pixel": [
+          880,
+          398
+        ],
+        "position": [
+          4.0,
+          9.03,
+          -10.53
+        ],
+        "side": "mob's right",
+        "texel": [
+          35,
+          24
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T08:53:37Z",
+        "evidence": {
+          "region": [
+            848,
+            366,
+            912,
+            430
+          ],
+          "region_changed": 1693,
+          "region_pixels": 4096,
+          "view_changed": 9217,
+          "view_pixels": 1254240
+        },
+        "text": "piglet_stripes: no stripes on the skull any more; chest and rump keep theirs"
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "remove stripes from head"
+    },
+    {
+      "camera": {
+        "animation": "charge",
+        "flat": false,
+        "grid": false,
+        "height": 804,
+        "part": null,
+        "pitch": 22.0,
+        "time": 0.0833,
+        "width": 1560,
+        "yaw": 232.0,
+        "zoom": 0.82
+      },
+      "created": "2026-12-02T08:53:53Z",
+      "model": "wild_boar_piglet_stripes.bbmodel",
+      "number": 9,
+      "point": {
+        "cube": "rump",
+        "face": "up",
+        "part": "body",
+        "pixel": [
+          676,
+          387
+        ],
+        "position": [
+          2.19,
+          12.12,
+          6.24
+        ],
+        "side": "top",
+        "texel": [
+          9,
+          20
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T08:55:11Z",
+        "evidence": {
+          "region": [
+            644,
+            355,
+            708,
+            419
+          ],
+          "region_changed": 1973,
+          "region_pixels": 4096,
+          "view_changed": 39351,
+          "view_pixels": 1254240
+        },
+        "text": "piglet_stripes: the cream lines now run only head to tail as on a real piglet (rows on the flanks, lines at |x| 2 and 5 on the back, the spine dark), each with a darker brown band (boar_bristle 3) beside it, broken into dashes on about 1 texel in 5; on the front and back faces only the lines' ends near the sides"
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "make the stripes more realistic"
+    }
+  ]
+}
