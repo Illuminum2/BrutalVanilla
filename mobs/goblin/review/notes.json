@@ -1,0 +1,28 @@
+{
+  "events": [
+    {
+      "at": "2026-12-02T07:47:19Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "stage": "concept"
+    }
+  ],
+  "mob": "goblin",
+  "next": 3,
+  "notes": [
+    {
+      "camera": null,
+      "created": "2026-12-02T07:43:54Z",
+      "model": null,
+      "number": 2,
+      "point": null,
+      "reply": {
+        "at": "2026-12-02T07:46:53Z",
+        "text": "Added a Look section to behaviour.md, inspired by the Gothic goblins (gothic.fandom.com, ref not committed): wiry limbs, small pot belly, big bald head, large swept-back ears, big yellow eyes, wide mouth, leather loincloth, rough wooden club; skin dull olive green-grey, belly lighter; black variant near-black grey. Own shapes and colours from our ramps."
+      },
+      "stage": "concept",
+      "status": "resolved",
+      "text": "make the design and color scheme more like gothic 2 goblins, but dont rip it 1 to 1 because thats not allowed, just get some images and make it inspired by them"
+    }
+  ]
+}

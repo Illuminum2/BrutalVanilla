@@ -14,3 +14,9 @@ tools = "build.py with a coding agent"
 
 [variants]
 black = "Black skin, same model; in game it deals more damage and has more health. Lives in the same villages"
+
+[animations]
+walk = "crouched bent-knee walk, arms swinging, ears flapping after the step"
+idle = "hunched, breathing, looking around with an ear twitch"
+attack = "overhead club swing with the right arm"
+run = "charge or flee: wider steps, deeper lean, pumping arms"
