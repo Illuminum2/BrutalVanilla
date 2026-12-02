@@ -82,6 +82,7 @@ class ShipAndPage(VariantBear):
         self.app = review.App(self.bear.root, "bear")
 
     def event(self, kind):
+        self.bear.listen()
         return self.app.handle("POST", "/api/events", {}, json.dumps({"kind": kind}).encode())
 
     def test_info_lists_the_variants(self):

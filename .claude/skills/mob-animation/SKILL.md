@@ -114,16 +114,26 @@ as "heavier", "floaty" or "stiff" with the
 that stage and the later ones rebuilt, without approving everything again
 ([back to an earlier stage](../../../docs/workflow.md#back-to-an-earlier-stage)). After a geometry
 change, measure the walk's feet again. After about
-three rounds on one point without converging, ask plainly, with options.
+three rounds on one point without converging, ask plainly: a question
+on the page with two or three options.
 
 Hand the stage over on the page: `python tools/assets.py notes <id>
 --ask "..."` in the contributor's language (what is ready, what to look
-at, your questions). Then run `notes <id> --wait` right away and keep
-doing so: act on each note the moment it arrives, resolve it, and wait
-again, until the approval comes; then go straight on to the next stage.
-A wait that prints `NOTHING YET` is simply run again; end your turn to
-ask in the conversation only when the contributor has not answered for
-about half an hour or a question cannot be put on the page.
+at). Ask on the page too, never in the conversation: every question is a
+`notes <id> --question "..." --header "..." [--option "..." ...]`, or up
+to four at once with `--questions-file`
+([questions](../../../docs/review.md#questions)). Then run `notes <id>
+--wait` right away and keep doing so: act on each note or set of answers
+it hands you, resolve it, and wait again, until the approval comes; then
+go straight on to the next stage. Run the wait in the foreground, and
+only when nothing is left to do: only while it blocks does the page show
+you waiting and let the contributor approve; at every other moment it
+shows you working. Never run it in the background or as a quick check
+(`notes <id>` reads the notes). A wait that prints `NOTHING YET` is run
+again at once, however long the contributor takes; never end your turn
+to ask in the conversation. A note's `attached image:` lines are
+pictures from the contributor: open those the note needs, one at a time
+([looking at images](../../../AGENTS.md#looking-at-images)).
 
 Offer two options side by side (`notes <id> --options A B --ask "..."`,
 [review](../../../docs/review.md#two-options)) only when there are two
