@@ -5,10 +5,16 @@
       "kind": "stage_ok",
       "open_notes": [],
       "stage": "concept"
+    },
+    {
+      "at": "2026-12-02T09:07:47Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "stage": "model"
     }
   ],
   "mob": "golden_eagle",
-  "next": 2,
+  "next": 3,
   "notes": [
     {
       "camera": null,
@@ -98,6 +104,48 @@
         "text": "Take-off, mantle and preen are in the first version; walk is the stride with hops when hurrying; young stays the one variant."
       },
       "stage": "concept",
+      "status": "resolved",
+      "text": ""
+    },
+    {
+      "camera": null,
+      "created": "2026-12-02T09:06:31Z",
+      "model": null,
+      "number": 2,
+      "point": null,
+      "questions": {
+        "asked": "2026-12-02T09:05:49Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "45 degrees"
+              ],
+              "text": ""
+            },
+            "header": "Posture",
+            "kind": "single",
+            "options": [
+              {
+                "description": "crouched, lower",
+                "label": "30 degrees, as now",
+                "recommended": false
+              },
+              {
+                "description": "more upright, about 1.05 blocks high; the folded wing tips need to be shorter or bent",
+                "label": "45 degrees",
+                "recommended": true
+              }
+            ],
+            "question": "How upright should it perch? Now the body is tipped up 30 degrees (1.02 blocks high); a real perched eagle sits at about 45-60 degrees."
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T09:07:08Z",
+        "text": "Perch 30 -> 45 degrees; tail raised 20 -> 35 degrees against the body; legs 6 -> 7 texels from hip to ground and 1 texel further forward, so the folded wing tips stay above the ground (lowest 0.34) and the tail clears the legs. Height 16.33 -> 17.78 texels (1.11 blocks), length 18.71 -> 14.9."
+      },
+      "stage": "model",
       "status": "resolved",
       "text": ""
     }

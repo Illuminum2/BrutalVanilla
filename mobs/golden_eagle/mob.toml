@@ -6,7 +6,7 @@ real_animal = "Golden eagle (Aquila chrysaetos)"
 habitat = "Mountains and open high country"
 size = { length = 0.9, height = 0.8, width = 0.5 }   # blocks, standing
 neighbours = ["parrot", "phantom"]
-stage = "concept"
+stage = "model"
 source = "script"
 palettes = []
 authors = ["raphael"]
