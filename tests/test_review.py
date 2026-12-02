@@ -948,6 +948,22 @@ class Attachments(unittest.TestCase):
         self.assertIn(f"attached image: mobs/bear/review/attachments/{first['file']}", out)
         self.assertTrue((self.bear.root / f"mobs/bear/review/attachments/{second['file']}").is_file())
 
+    def test_answers_to_questions_carry_images(self):
+        _, image = self.upload(png())
+        review.ask_questions(self.bear.folder, [{"header": "Tail", "question": "How long?"}])
+
+        def answer(names):
+            asked = review.load_questions(self.bear.folder)["at"]
+            body = {"asked": asked, "answers": [{"picked": [], "text": "Shorter, like this"}], "attachments": names}
+            reply = self.app.handle("POST", "/api/questions", {}, json.dumps(body).encode())
+            return reply.status, json.loads(reply.body)
+        self.assertEqual(answer(["0123456789abcdef.png"])[0], 400)                # not uploaded
+        self.assertIsNotNone(review.load_questions(self.bear.folder))             # still open
+        status, note = answer([image["file"]])
+        self.assertEqual((status, note["attachments"]), (201, [image["file"]]))
+        out = run(["--root", str(self.bear.root), "notes", "bear"])
+        self.assertIn(f"attached image: mobs/bear/review/attachments/{image['file']}", out)
+
     def test_only_readable_images_of_the_four_types(self):
         for data in (b"not an image", png(fmt="BMP"), png()[:20]):
             self.assertEqual(self.upload(data)[0], 400)

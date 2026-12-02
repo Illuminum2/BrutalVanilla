@@ -462,9 +462,10 @@ def _answer(item: dict, raw, n: int) -> dict:
     return {"picked": [label for label in labels if label in picked], "text": text}
 
 
-def answer_questions(folder: Path, answers: list, asked: str | None = None) -> dict:
+def answer_questions(folder: Path, answers: list, asked: str | None = None, attachments: list = ()) -> dict:
     """The reviewer's answers, one per question, as a note in notes.json; the questions close. asked is the
-    time of the set the page answered, so answers to an older set are refused."""
+    time of the set the page answered, so answers to an older set are refused. attachments: names of images
+    already uploaded to review/attachments/ that go with the answers."""
     questions = load_questions(folder)
     if questions is None:
         raise ValueError("there are no open questions")
@@ -478,6 +479,8 @@ def answer_questions(folder: Path, answers: list, asked: str | None = None) -> d
     note = {"number": data["next"], "text": "", "stage": questions["stage"], "created": now(), "model": None,
             "camera": None, "point": None, "status": "open", "reply": None,
             "questions": {"asked": questions["at"], "items": items}}
+    if attachments:
+        note["attachments"] = list(attachments)
     data["next"] += 1
     data["notes"].append(note)
     save_notes(folder, data)
@@ -1067,13 +1070,14 @@ class App:
         return _json(note, HTTPStatus.CREATED)
 
     def questions(self, method, body) -> Reply:
-        """GET: the open questions, or null. POST: the reviewer's answers {asked, answers: [{picked, text}]}, one
-        per question; they become a note."""
+        """GET: the open questions, or null. POST: the reviewer's answers {asked, answers: [{picked, text}],
+        attachments: [uploaded image names]}, one answer per question; they become a note."""
         if method == "GET":
             return _json({"questions": load_questions(self.folder)}, sort=False)
         req = _body(body)
+        attachments = self._attachments(req.get("attachments"))
         with self.lock:
-            note = answer_questions(self.folder, req.get("answers"), req.get("asked"))
+            note = answer_questions(self.folder, req.get("answers"), req.get("asked"), attachments)
         return _json(note, HTTPStatus.CREATED)
 
     def concept(self, query, body) -> Reply:

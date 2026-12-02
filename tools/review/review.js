@@ -1610,6 +1610,9 @@ async function loadQuestions() {
 }
 
 // The card (or the pill) for the open set; the reviewer's answers so far are kept when it is drawn again.
+// Images that go with the answers: one set for all questions, kept while the list redraws.
+const questionImages = attachImages($("qattach"), $("qform"));
+
 function renderQuestions(fresh = false) {
   const open = questions.open;
   const d = $("questions");
@@ -1618,6 +1621,7 @@ function renderQuestions(fresh = false) {
     $("qpill").hidden = true;
     return;
   }
+  if (fresh) questionImages.clear();                // images chosen for an earlier set do not carry over
   const draft = fresh ? null : questionsDraft();
   $("qlist").replaceChildren(...open.items.map(questionBlock));
   if (draft) restoreQuestionsDraft(draft);
@@ -1723,7 +1727,10 @@ async function sendAnswers() {
   questions.sending = true;
   checkAnswers();
   try {
-    await api("POST", "/api/questions", { asked: questions.open.at, answers });
+    const attachments = await questionImages.upload();
+    await api("POST", "/api/questions", { asked: questions.open.at, answers, attachments });
+    questionImages.clear();
+    agentWoken();
     setStatus(t("q_sent"));
     questions.open = null;
     questions.seen = "null";

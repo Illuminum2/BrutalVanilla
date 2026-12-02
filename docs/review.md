@@ -141,7 +141,9 @@ the card (or press Escape): it becomes a button floating over the page,
 which brings it back with what you already chose; it stays until you
 answer. **Send answers** (or Ctrl+Enter, Cmd+Enter on a Mac, anywhere
 in the card, once every question has an answer; Enter alone starts a new
-line in a text field) sends them all together. They reach the
+line in a text field) sends them all together. **Attach image** under
+the questions (or dropping or pasting images on the card) sends pictures
+with the answers, as for a note. They reach the
 agent like a note, which lists the questions and your answers; the agent
 answers it as any note. If questions arrive while you write a note, they
 wait as the floating button.
