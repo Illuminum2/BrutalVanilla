@@ -191,7 +191,7 @@
         "unverified": "the view did not change around the clicked point: 0/4096 px changed in the 64x64 region (787, 377)-(851, 441) around the clicked point, 0/845916 px in the whole view"
       },
       "stage": "animated",
-      "status": "resolved",
+      "status": "accepted",
       "text": "Make it a separate 2D plane."
     }
   ]
