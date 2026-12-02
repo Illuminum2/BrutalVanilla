@@ -13,14 +13,18 @@ authors = ["BenjaminGru"]
 tools = "build.py with a coding agent"
 
 [animations]
-walk = "Light four-beat walk, head high, tail and ears following"
-idle = "Standing: breathing, head turns, an ear flick, tail sway, blink"
-graze = "Head down, short pulls at the grass, a step between bouts"
-alert = "Neck up and still, ears turned, holds, then relaxes"
-roar = "Stag in autumn: neck stretched forward, two or three bellows"
-bolt = "Long bounding gallop away when a player comes near without sneaking"
+walk = "Light four-beat walk, head high; head, ears and tail follow late"
+idle = "Standing: breathing, chewing, slow head turns, an ear flick, tail flick, blink"
+graze = "Neck down to the grass, pulls and chews, a step between bouts"
+alert = "Freezes: neck up, ears forward, tail up, maybe a hoof stamp, then relaxes"
+roar = "Stag, in autumn: neck stretched forward, jaw open, two or three bellows"
+run = "Escape gallop with long leaps, head low, tail up"
+
+[planned]
+trot = "Hurrying, between walk and run"
+lie_down = "Lies down with legs folded and chews the cud"
 
 [variants]
-stag = "Antlers of flat planes, a darker neck mane"
 hind = "No antlers, slimmer neck, slightly smaller"
 highland = "Greyer and shaggier with a longer neck mane; cold open hills"
+old_stag = "Heavier, wider antlers with more tines, a darker and longer neck mane"

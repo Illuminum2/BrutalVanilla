@@ -5,24 +5,38 @@
       "kind": "stage_ok",
       "open_notes": [],
       "stage": "concept"
+    },
+    {
+      "at": "2026-12-02T15:39:48Z",
+      "kind": "withdraw",
+      "of": "stage_ok",
+      "open_notes": [],
+      "stage": "concept",
+      "text": "Concept rewritten from scratch: reference images added, walk phases corrected to a four-beat walk, jaw part, run replaces bolt, roar trigger without seasons, the stag variant dropped as it equals the main model"
+    },
+    {
+      "at": "2026-12-02T15:42:25Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "stage": "concept"
     }
   ],
   "mob": "red_deer",
-  "next": 3,
+  "next": 4,
   "notes": [
     {
       "camera": null,
-      "created": "2026-12-02T09:56:13Z",
+      "created": "2026-12-02T15:41:51Z",
       "model": null,
-      "number": 1,
+      "number": 3,
       "point": null,
       "questions": {
-        "asked": "2026-12-02T09:21:28Z",
+        "asked": "2026-12-02T15:40:09Z",
         "items": [
           {
             "answer": {
               "picked": [
-                "All three as the idea lists"
+                "Hind, highland and an old stag"
               ],
               "text": ""
             },
@@ -30,88 +44,86 @@
             "kind": "single",
             "options": [
               {
-                "description": "Hind: no antlers, slimmer neck, a little smaller. Highland: greyer and shaggier, longer mane",
+                "description": "Drop the stag variant; the main model is the stag",
                 "label": "Hind and highland",
                 "recommended": true
               },
               {
-                "description": "The herd animal; highland left out",
-                "label": "Hind only",
+                "description": "Add a heavier stag with wider antlers and a darker mane",
+                "label": "Hind, highland and an old stag",
                 "recommended": false
               },
               {
-                "description": "A second stag on top of the base stag, with heavier antlers and a darker mane",
-                "label": "All three as the idea lists",
-                "recommended": false
-              },
-              {
-                "description": "One model only",
-                "label": "No variants",
+                "description": "Main model without antlers; stag and highland as variants (roar only in the stag)",
+                "label": "Hind as main model",
                 "recommended": false
               }
             ],
-            "question": "The base model is a stag with antlers (it is the one that roars). Which variants should it get after the main model?"
+            "question": "The main model is the stag, so a 'stag' variant would be the same deer. Which variants should come after the main model?"
+          },
+          {
+            "answer": {
+              "picked": [],
+              "text": "That's not part of animations, texture etc. anyways, but the mob this will be a part of will have seasons. For now just random mostly dusk and night I guess"
+            },
+            "header": "Roar",
+            "kind": "single",
+            "options": [
+              {
+                "description": "And in answer to another stag roaring nearby",
+                "label": "Random, mostly dusk and night",
+                "recommended": true
+              },
+              {
+                "description": "Silent unless another stag roars first; rare",
+                "label": "Only answering a stag",
+                "recommended": false
+              },
+              {
+                "description": "Simplest; as often by day as by night",
+                "label": "Random at any time",
+                "recommended": false
+              }
+            ],
+            "question": "Minecraft has no seasons. When should the stag roar?"
           },
           {
             "answer": {
               "picked": [
-                "Add the bolt now"
+                "Neither, later is fine"
               ],
               "text": ""
             },
-            "header": "Animations",
-            "kind": "single",
+            "header": "Planned",
+            "kind": "multiple",
             "options": [
               {
-                "description": "Walk, idle, graze, alert, roar; the bounding bolt later",
-                "label": "Yes, these five",
+                "description": "Keep trot and lie_down planned",
+                "label": "Neither, later is fine",
                 "recommended": true
               },
               {
-                "description": "Bounding gallop when a player comes close, on top of the five",
-                "label": "Add the bolt now",
+                "description": "A hurried two-beat trot between walk and run",
+                "label": "trot",
                 "recommended": false
               },
               {
-                "description": "Walk, idle, graze and alert only; the roar in a later version",
-                "label": "Not the roar yet",
+                "description": "Lies down with legs folded and chews the cud",
+                "label": "lie_down",
                 "recommended": false
               }
             ],
-            "question": "First version: walk, idle, graze, alert and roar, with the bolt planned for later. Is that the right set?"
+            "question": "Which of these should be made now rather than later?"
           }
         ]
       },
       "reply": {
-        "at": "2026-12-02T10:02:19Z",
-        "text": "All three variants stay: stag, hind and highland, as the idea lists them. The base model is the stag, so the stag variant is the heavier-antlered, darker-maned one of the idea's line."
+        "at": "2026-12-02T15:42:02Z",
+        "text": "Variants: hind, highland and old_stag (heavier, wider antlers with more tines, darker longer mane). Roar: in autumn by the mod's seasons; until then at random, mostly at dusk and night. trot and lie_down stay in [planned]."
       },
       "stage": "concept",
       "status": "resolved",
       "text": ""
-    },
-    {
-      "camera": null,
-      "created": "2026-12-02T09:58:07Z",
-      "model": null,
-      "number": 2,
-      "point": null,
-      "reply": {
-        "at": "2026-12-02T10:02:20Z",
-        "text": "Added to the first version: bolt, a long bounding gallop away. Trigger: a player within about 10 blocks who is not sneaking, or any hit; a sneaking player may come closer. It is now in [animations], not [planned]."
-      },
-      "stage": "concept",
-      "status": "resolved",
-      "target": {
-        "kind": "card",
-        "table": "animations"
-      },
-      "text": "add one animation, when an player comes near them without sneaking, they should sprint away",
-      "view": {
-        "playing": false,
-        "sheet": false,
-        "tab": "concept"
-      }
     }
   ]
 }
