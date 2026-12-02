@@ -182,14 +182,47 @@ details[open] summary { margin-bottom: var(--s2); }
 .toggles { display: flex; flex-wrap: wrap; gap: var(--s1); padding: 3px; background: var(--surface); border-radius: calc(var(--radius) + 2px); }
 .toggles .toggle { border-color: transparent; padding: 5px 12px; }
 .panes { flex: 1; min-height: 0; display: flex; }
-.modelpanes { flex: 1 1 0; min-width: 0; min-height: 0; position: relative; display: flex; }
+.modelpanes { flex: 1 1 0; min-width: 0; min-height: 0; position: relative; display: flex; overflow: hidden; }
 .pane { flex: 1 1 0; min-width: 0; min-height: 0; position: relative; display: flex; flex-direction: column; overflow: hidden; }
+/* tiles beside the viewer (tiles.js): splits of tiles, each a bar of pill tabs over its windows */
+.split { display: flex; min-width: 0; min-height: 0; }
+.split-row { flex-direction: row; }
+.split-column { flex-direction: column; }
+.tile { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; background: var(--surface); }
+.tabbar { display: flex; align-items: center; gap: 4px; padding: 6px; background: var(--surface-2);
+          border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; flex: none; }
+.tabspace { flex: 1; }
+.wintab { display: inline-flex; align-items: center; gap: 6px; flex: 0 1 auto; min-width: 76px; padding: 3px 4px 3px 10px; border-radius: 999px;
+        border: 1px solid var(--line); background: var(--surface); color: var(--muted); font-size: 13px; cursor: grab;
+        user-select: none; touch-action: none; }
+.wintab:hover { color: var(--text); border-color: var(--line-strong); }
+.wintab.active { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
+.wintab:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.wintab svg { width: 14px; height: 14px; fill: currentColor; flex: none; }
+.wintabtext { min-width: 0; max-width: 15ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wintabx { flex: none; visibility: hidden; width: 18px; height: 18px; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center;
+         background: none; color: inherit; font-size: 15px; line-height: 1; cursor: pointer; }
+.wintab:hover .wintabx, .wintab:focus-within .wintabx { visibility: visible; }
+.wintabx:hover { background: color-mix(in srgb, currentColor 18%, transparent); }
+.wintab.ghost { position: fixed; z-index: 70; pointer-events: none; box-shadow: var(--shadow); opacity: .95; }
+.tilereset { flex: none; width: 26px; height: 26px; padding: 0; display: grid; place-items: center; border-color: transparent;
+             background: none; color: var(--muted); }
+.tilereset svg { width: 14px; height: 14px; fill: currentColor; }
+.tilebody { flex: 1; min-height: 0; display: flex; position: relative; overflow: hidden; }
+.win { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; background: var(--surface); }
+.droppreview { position: fixed; z-index: 65; pointer-events: none; border: 2px solid var(--accent); border-radius: 8px;
+               background: color-mix(in srgb, var(--accent) 18%, transparent); transition: left .08s, top .08s, width .08s, height .08s; }
+body.docking, body.docking * { cursor: grabbing !important; user-select: none; }
 /* the bars between panes and before the sidebar (review.js): a line, wider to grab, to drag sizes */
 .divider { flex: 0 0 7px; z-index: 5; cursor: col-resize; touch-action: none; background: linear-gradient(to right,
              transparent 3px, var(--line-strong) 3px 4px, transparent 4px); }
 .divider:hover, .divider.held { background: linear-gradient(to right, transparent 2px, var(--accent) 2px 5px, transparent 5px); }
 .shelldivider { width: 7px; margin: 0 -3px; position: relative; }
 body.resizing, body.resizing * { cursor: col-resize !important; user-select: none; }
+.split-column > .divider { cursor: row-resize; background: linear-gradient(to bottom, transparent 3px, var(--line-strong) 3px 4px, transparent 4px); }
+.split-column > .divider:hover, .split-column > .divider.held {
+  background: linear-gradient(to bottom, transparent 2px, var(--accent) 2px 5px, transparent 5px); }
+body.resizing-rows, body.resizing-rows * { cursor: row-resize !important; user-select: none; }
 .stage { position: relative; flex: 1; min-height: 0; overflow: hidden; cursor: crosshair; user-select: none; touch-action: none;
          background: radial-gradient(ellipse at 50% 35%, var(--stage-top), var(--stage-bottom)); }
 .stage.dragging { cursor: grabbing; }
@@ -223,11 +256,10 @@ body.resizing, body.resizing * { cursor: col-resize !important; user-select: non
 .pin.resolved span { background: var(--accent); color: var(--on-accent); }
 .pin.behind { opacity: .4; }
 .pin:hover span, .pin:focus-visible span { transform: scale(1.12); }
-.refpane { background: var(--surface); }
 .refhead { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s2); padding: var(--s2) var(--s3);
            border-bottom: 1px solid var(--line); min-height: 48px; }
 .refhead button, .refhead .field { white-space: nowrap; }
-.refcap { flex: 1; min-width: 0; font-size: 14px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.refcap { flex: 1 1 8em; min-width: 0; font-size: 14px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .refbody { flex: 1; min-height: 0; overflow: auto; display: flex; align-items: center; justify-content: center; padding: var(--s3); }
 .refwrap { position: relative; display: inline-block; line-height: 0; cursor: crosshair; }
 .refbody.panzoom { overflow: hidden; }
@@ -440,7 +472,8 @@ dialog.questions::backdrop { background: rgba(0,0,0,.45); }
   .modelpane { height: var(--work-height, 78vh); min-height: 320px; }
   .concept { overflow: visible; padding: var(--s4); }
   .side { overflow: visible; }
-  .panes, .modelpanes { flex-direction: column; }
+  .panes, .modelpanes, .split-row { flex-direction: column; }
+  .wintab { cursor: pointer; }
   .divider, .shelldivider { cursor: row-resize; width: auto; height: 7px; margin: 0;
     background: linear-gradient(to bottom, transparent 3px, var(--line-strong) 3px 4px, transparent 4px); }
   .divider:hover, .divider.held { background: linear-gradient(to bottom, transparent 2px, var(--accent) 2px 5px, transparent 5px); }

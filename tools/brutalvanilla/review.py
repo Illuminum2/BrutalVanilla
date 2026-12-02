@@ -100,6 +100,7 @@ STATIC = {"/": ("index.html", "text/html; charset=utf-8"),
           "/review.css": ("review.css", "text/css; charset=utf-8"),
           "/parts.js": ("parts.js", "text/javascript; charset=utf-8"),
           "/editor.js": ("editor.js", "text/javascript; charset=utf-8"),
+          "/tiles.js": ("tiles.js", "text/javascript; charset=utf-8"),
           "/editor.css": ("editor.css", "text/css; charset=utf-8")}
 IMAGE_TYPES = {"png": "image/png", "jpg": "image/jpeg", "jpeg": "image/jpeg", "gif": "image/gif",
                "webp": "image/webp"}

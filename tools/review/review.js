@@ -76,6 +76,7 @@ const TEXT = {
     view_three_quarter: "three-quarter",
     sheet: "Texture sheet", uv_layout: "UV layout", sheet_cap: "{0} × {1} texels", reset_view: "Reset view",
     reset_view_hint: "Scroll to zoom, drag to pan; this puts the image back",
+    tiles_reset: "Reset layout: every window in one tile right of the model", tiles_close: "Close",
     tab_current: "the card's stage", tab_later: "not reached yet", tab_detour: "reopened, in work",
     accepted_title: "Closed notes: accepted or reverted", show_accepted: "Closed ({0})", stage_tag: "{0} stage",
     status_working: "The agent is working", status_waiting: "The agent is waiting for you",
@@ -163,6 +164,7 @@ const TEXT = {
     view_three_quarter: "schräg",
     sheet: "Texturbild", uv_layout: "UV-Aufteilung", sheet_cap: "{0} × {1} Texel", reset_view: "Ansicht zurücksetzen",
     reset_view_hint: "Scrollen zoomt, Ziehen verschiebt; dies setzt das Bild zurück",
+    tiles_reset: "Anordnung zurücksetzen: alle Fenster in einer Kachel rechts vom Modell", tiles_close: "Schließen",
     tab_current: "Stufe der Karte", tab_later: "noch nicht erreicht", tab_detour: "wieder geöffnet, in Arbeit",
     accepted_title: "Erledigte Notizen: angenommen oder rückgängig gemacht", show_accepted: "Erledigt ({0})", stage_tag: "Stufe {0}",
     status_working: "Der Agent arbeitet", status_waiting: "Der Agent wartet auf dich",
@@ -219,7 +221,6 @@ const state = {
   notes: null,
   refs: [],
   concept: null,
-  shownRef: null,               // the reference beside the model
   sheet: false,                 // the texture sheet beside the model (texture tab)
   pending: null,                // what the open note box is about: {kind: model|ref|heading|card|general, ...}
   markNote: null,               // the note on the model whose point the marker shows
@@ -272,6 +273,8 @@ function applyLanguage() {
   renderRefs();
   renderSign();
   renderAgent();
+  Tiles.relabel();
+  if (state.info) drawSheet();                      // its caption
 }
 
 $("lang-en").addEventListener("click", () => setLanguage("en"));
@@ -930,7 +933,6 @@ $("grid").addEventListener("click", () => { state.grid = !state.grid; requestDra
 $("flat").addEventListener("click", () => { state.flat = !state.flat; requestDraw(); });
 $("rotation").addEventListener("click", () => { state.rotation = !state.rotation; requestDraw(); });
 $("sheet").addEventListener("click", () => { state.sheet = !state.sheet; showSheet(); });
-$("sheetclose").addEventListener("click", () => { state.sheet = false; showSheet(); });
 $("uvlines").addEventListener("change", () => showSheet());
 
 function buildViewButtons() {
@@ -1098,6 +1100,10 @@ function openNoteBox(pending, where, e) {
     box.style.top = Math.max(8, Math.min(y, window.innerHeight - 260)) + "px";
   }
   box.hidden = false;
+  if (!wasOpen) {                                    // all of it inside the window, at its real size
+    box.style.left = Math.max(8, Math.min(box.offsetLeft, window.innerWidth - box.offsetWidth - 8)) + "px";
+    box.style.top = Math.max(8, Math.min(box.offsetTop, window.innerHeight - box.offsetHeight - 8)) + "px";
+  }
   $("notetext").focus();
 }
 
@@ -1714,8 +1720,9 @@ function restore(note) {
   }
   if (target && target.kind === "ref") {
     const ref = state.refs.find((r) => r.file === target.file) || { file: target.file };
-    const [box, img] = state.tab !== "concept" ? (showRefBeside(ref), [$("refwrap"), $("refimg")])
-      : (showLightbox(refUrl(ref.file), caption(ref), ref), [$("lightwrap"), $("lightimg")]);
+    const beside = state.tab !== "concept" ? showRefBeside(ref) : null;
+    if (!beside) showLightbox(refUrl(ref.file), caption(ref), ref);
+    const [box, img] = beside ? [beside.wrap, beside.img] : [$("lightwrap"), $("lightimg")];
     whenLoaded(img, () => placeMarker(box, target.pixel[0], target.pixel[1], img.naturalWidth, img.naturalHeight));
     return;
   }
@@ -2247,44 +2254,20 @@ for (const lang of ["lang-en", "lang-de"]) $(lang).addEventListener("click", () 
 loadQuestions();
 setInterval(loadQuestions, 2000);
 
-// --- dividers: drag to resize ---------------------------------------------------------------------
+// --- dividers and tiles --------------------------------------------------------------------------
 
-// A bar between the shown panes (the model, a model beside it, the texture sheet, a reference) drags their
-// sizes; so does the bar between the work area and the sidebar: its width, or in a narrow window, where
-// everything is stacked, the height of the work area. Each keeps a minimum size. The sidebar's width and
-// the work area's height are remembered in this browser; the panes share the space equally again when
-// one opens or closes.
-const MIN_PANE = 200, MIN_SIDE = 260, MIN_WORK = 320;
-const stacked = (box) => getComputedStyle(box).flexDirection.startsWith("column");
+// The windows beside the model (the texture sheet, the references) are tiles (tiles.js), with dividers between
+// them. The model and a model beside it have a divider too, and so has the bar between the work area and the
+// sidebar: its width, or in a narrow window, where everything is stacked, the height of the work area. Each
+// keeps a minimum size. The sidebar's width and the work area's height are remembered in this browser.
+const { dragDivider, stacked, MIN_PANE } = Tiles;
+const MIN_SIDE = 260, MIN_WORK = 320;
 
 function keptSize(key) {
   try { return Number(localStorage.getItem("review." + key)) || 0; } catch { return 0; }
 }
 function keepSize(key, value) {
   try { localStorage.setItem("review." + key, String(Math.round(value))); } catch { /* not kept */ }
-}
-
-// Calls move(dx, dy) while the divider is dragged, after start(); the bar shows it is held.
-function dragDivider(bar, start, move, end = () => {}) {
-  bar.addEventListener("pointerdown", (e) => {
-    if (e.button !== 0) return;
-    e.preventDefault();
-    bar.setPointerCapture(e.pointerId);
-    bar.classList.add("held");
-    document.body.classList.add("resizing");
-    const x0 = e.clientX, y0 = e.clientY;
-    start();
-    const onMove = (m) => move(m.clientX - x0, m.clientY - y0);
-    const onUp = () => {
-      bar.removeEventListener("pointermove", onMove);
-      bar.classList.remove("held");
-      document.body.classList.remove("resizing");
-      end();
-    };
-    bar.addEventListener("pointermove", onMove);
-    bar.addEventListener("pointerup", onUp, { once: true });
-    bar.addEventListener("pointercancel", onUp, { once: true });
-  });
 }
 
 function paneDividers(box, selector) {
@@ -2316,8 +2299,11 @@ function paneDividers(box, selector) {
   for (const c of panes) watch.observe(c, { attributes: true, attributeFilter: ["hidden"] });
   place();
 }
-paneDividers(document.querySelector(".panes"), ".modelpanes, .pane");
 paneDividers(document.querySelector(".modelpanes"), ".pane");
+Tiles.init(document.querySelector(".panes"), document.querySelector(".modelpanes"), {
+  text: t,
+  onLayout: () => { drawNow(); drawSheet(); },        // a moved canvas is drawn again before the paint
+});
 
 {
   const shell = document.querySelector(".shell"), work = $("modelpane");
@@ -2419,15 +2405,23 @@ function panZoom(area, content) {
 // painted texels and the selection are drawn on it too (Editor.drawSheet), and the sketch tools work on it.
 let sheetImage = null;                // {key, img}: the texture last loaded for the sheet
 const sheetView = panZoom($("sheetpane").querySelector(".refbody"), $("sheetcanvas"));
+Tiles.define("sheet", {
+  body: $("sheetpane"), icon: "sheet",
+  label: () => {
+    const scene = slots[0].scene;
+    return scene ? `${t("sheet")} · ${scene.model.replace(/\.bbmodel$/, "")}` : t("sheet");
+  },
+  onClose: () => { state.sheet = false; showSheet(); },
+  onShow: () => drawSheet(),
+});
 
 function showSheet() {
   const scene = slots[0].scene;
   const show = state.sheet && state.tab === "texture" && scene && scene.texture;
-  const opening = show && $("sheetpane").hidden;
-  $("sheetpane").hidden = !show;
+  const opening = show && !Tiles.isOpen("sheet");
   $("sheet").setAttribute("aria-pressed", String(Boolean(show)));
-  if (!show) return;
-  if (opening) sheetView.reset();
+  if (!show) { if (Tiles.isOpen("sheet")) Tiles.close("sheet"); return; }
+  if (opening) { sheetView.reset(); Tiles.open("sheet"); } else Tiles.relabel();
   const key = `${scene.model}@${scene.stamp}`;
   if (sheetImage && sheetImage.key === key) { drawSheet(); return; }
   const img = new Image();
@@ -2437,7 +2431,7 @@ function showSheet() {
 
 function drawSheet() {
   const scene = slots[0].scene;
-  if ($("sheetpane").hidden || !sheetImage || !scene) return;
+  if (!Tiles.isOpen("sheet") || $("sheetpane").hidden || !sheetImage || !scene) return;
   const img = sheetImage.img;
   const canvas = $("sheetcanvas");
   const box = canvas.parentElement.getBoundingClientRect();
@@ -2510,6 +2504,11 @@ async function loadRefs() {
   if (JSON.stringify(refs) === JSON.stringify(state.refs)) return;
   state.refs = refs;
   hideMarker();
+  for (const [file, w] of refWindows) {            // a reference that is gone closes; the others take its news
+    const now = refs.find((r) => r.file === file);
+    if (now) { w.ref = now; w.cap.replaceChildren(caption(now)); } else if (Tiles.isOpen("ref:" + file)) Tiles.close("ref:" + file, true);
+  }
+  Tiles.forget((id) => id === "sheet" || refs.some((r) => "ref:" + r.file === id));
   renderRefs();
 }
 
@@ -2532,23 +2531,45 @@ function renderRefs() {
   }
 }
 
-const refView = panZoom($("refpane").querySelector(".refbody"), $("refwrap"));
 const lightView = panZoom($("lightbox"), $("lightwrap"));
-$("refreset").addEventListener("click", () => refView.reset());
 $("lightreset").addEventListener("click", () => lightView.reset());
 
-function showRefBeside(ref) {
-  state.shownRef = ref;
-  refView.reset();
-  hideMarker();
-  $("refimg").src = refUrl(ref.file);
-  $("refpanecap").replaceChildren(caption(ref));
-  $("refpane").hidden = false;
+// Each reference opened beside the model is a window of its own (a tile's tab, tiles.js), made the first time:
+// its caption, Enlarge and Reset view over the image, which zooms and pans; a click on the image writes a note.
+const refWindows = new Map();         // file -> {ref, body, wrap, img, cap, view}
+function refWindow(ref) {
+  if (refWindows.has(ref.file)) return refWindows.get(ref.file);
+  const img = el("img", { alt: "", draggable: false });
+  const wrap = el("div", { class: "refwrap" }, img);
+  const cap = el("span", { class: "refcap" });
+  const enlarge = el("button", { type: "button", class: "quiet", textContent: t("enlarge") });
+  const reset = el("button", { type: "button", class: "quiet resetview", textContent: t("reset_view"), title: t("reset_view_hint") });
+  for (const [b, key] of [[enlarge, "enlarge"], [reset, "reset_view"]]) b.dataset.i18n = key;
+  reset.dataset.i18nTitle = "reset_view_hint";
+  const body = el("div", {}, el("div", { class: "refhead" }, cap, enlarge, reset), el("div", { class: "refbody" }, wrap));
+  const w = { ref, body, wrap, img, cap, view: panZoom(body.querySelector(".refbody"), wrap) };
+  img.addEventListener("click", (e) => openRefNote(w.ref, img, wrap, e));
+  enlarge.addEventListener("click", () => showLightbox(refUrl(w.ref.file), caption(w.ref)));
+  reset.addEventListener("click", () => w.view.reset());
+  const id = "ref:" + ref.file;
+  Tiles.define(id, { body, icon: "ref", label: () => w.ref.file,
+    onClose: () => { hideMarker(); Tiles.close(id, true); } });
+  refWindows.set(ref.file, w);
+  return w;
 }
 
-$("refimg").addEventListener("click", (e) => openRefNote(state.shownRef, $("refimg"), $("refwrap"), e));
-$("refclose").addEventListener("click", () => { $("refpane").hidden = true; hideMarker(); state.shownRef = null; });
-$("refenlarge").addEventListener("click", () => showLightbox(refUrl(state.shownRef.file), caption(state.shownRef)));
+// Opens a reference beside the model, or brings its tab to the front; its window, for marking a point.
+function showRefBeside(ref) {
+  const w = refWindow(ref);
+  const opening = !Tiles.isOpen("ref:" + ref.file);
+  w.ref = ref;
+  hideMarker();
+  if (opening) w.view.reset();
+  if (!w.img.src.endsWith(refUrl(ref.file))) w.img.src = refUrl(ref.file);
+  w.cap.replaceChildren(caption(ref));
+  Tiles.open("ref:" + ref.file);
+  return w;
+}
 
 // A large image; with a reference, a click on a point of it writes a note there.
 let lightRef = null;

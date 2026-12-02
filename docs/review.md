@@ -33,17 +33,6 @@ can always go back and look:
   writes a note there (on the faces that texel lies on; **Shift+click**
   adds more texels, the box counts them), selects the cell of the box
   under it, paints it or takes the paint back.
-
-The texture sheet and a reference image, beside the model or enlarged,
-zoom and pan: scrolling (or a pinch) zooms at the pointer, and dragging
-pans. **Reset view** at
-the top right puts the image back.
-
-The bars between the panes (the model, a model beside it, the texture
-sheet, a reference) and the bar before the notes can be dragged to
-resize them, down to a minimum size; in a narrow window, where
-everything is stacked, the bar under the work area sets its height. The
-notes' width and that height are kept in the browser.
 - **Animation** shows the textured model with the row that picks an
   animation to play or scrub.
 - **Variants**, only when the card has `[variants]`, opens after the
@@ -55,6 +44,36 @@ notes' width and that height are kept in the browser.
   large and the variant small, **Hide** hides it. It is hidden while the
   main model is shown beside. A click in it writes no note. A note on a
   variant names the variant, on the page and in `notes`.
+
+**Windows beside the model.** The texture sheet and each reference
+opened from a thumbnail are windows, tiled around the model like a
+tiling window manager. The model view (with a model beside it and the
+animation row), the notes on the right and the bar at the bottom stay
+where they are. Each tile has a row of tabs, one per window, with an
+icon (a chessboard for the texture sheet, a picture for a reference)
+and the name, shortened; hovering a tab shows the whole name and an
+**×** that closes it. Under the tabs the window has its own controls:
+the caption, **UV layout**, **Enlarge**, **Reset view**.
+
+- **Drag a tab** to an edge of the model view or of a tile to split
+  there: left, right, above or below. Drag it onto another tile's tabs
+  or its middle to make it a tab there, or along its own row to reorder.
+  While dragging, the place it would take is shown.
+- **The bars** between tiles, between the model and a model beside it,
+  and before the notes drag their sizes, down to a minimum.
+- A closed window keeps its place: the texture sheet (closed off the
+  Texture tab) comes back where it was; a tile with no open window folds
+  away and the others take its space.
+- The layout, the notes' width and the work area's height are kept in
+  this browser; the button at the right of every row of tabs (**Reset
+  layout**) puts all open windows in one tile right of the model.
+- In a narrow window everything is stacked, tiles below the model, and
+  tabs only switch and close; the bar under the work area sets its
+  height.
+
+The texture sheet and the references, in a tile or enlarged, zoom and
+pan: scrolling (or a pinch) zooms at the pointer, and dragging pans.
+**Reset view** puts the image back.
 
 The model fills the window beside the notes; the page reloads it whenever
 the agent rebuilds it and keeps your camera. Drag to turn, scroll to
@@ -69,8 +88,8 @@ an arrowhead in its positive direction, at the pivot of the part your
 note's point is on (the model's centre without one); the button's tooltip
 says the directions in words. Use them to say which way a part should turn
 ("head pitch -10"; [turns](vocabulary.md#turns-pitch-yaw-roll)). **Beside it**
-shows a second model (a variant) at the same camera; a reference thumbnail opens beside the
-model and splits the viewer in two. Pins mark the points of open notes.
+shows a second model (a variant) at the same camera; a reference thumbnail opens the
+reference as a window beside the model. Pins mark the points of open notes.
 
 **Parts**, on the right of the viewer, lists the model's parts as a
 tree with the boxes under them. A row's checkbox adds that part, with

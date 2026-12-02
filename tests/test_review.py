@@ -519,7 +519,7 @@ class Scene(unittest.TestCase):
         np.testing.assert_allclose(placed("snout", 7), placed("skull", 7), atol=1e-4)
 
     def test_page_files_are_served(self):
-        for path in ("/", "/review.js", "/viewer.js", "/review.css", "/parts.js", "/editor.js", "/editor.css"):
+        for path in ("/", "/review.js", "/viewer.js", "/review.css", "/parts.js", "/editor.js", "/editor.css", "/tiles.js"):
             self.assertGreater(len(self.get(path).body), 100, path)
 
 
