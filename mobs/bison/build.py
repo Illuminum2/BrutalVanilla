@@ -7,7 +7,8 @@ Part list (texels, w x h x l):
     head            skull 10x10x8, muzzle 8x6x3, horns 2x2x2 + tip 1x2x1 each side (boxes of the head)
       ear_right/left  3x2x1 each, below the horns
       beard         plane 6x4 hanging under the skull
-    shag            plane 14x6 hanging back from the hump's top back edge at 40 degrees, over the back
+    shag            plane 14x6 hanging back from the hump's top back edge at 45 degrees, over the back
+    shag_right/left planes 0x5x12 hanging from the hump's side top edges, splayed out 20 degrees
     mane            plane 14x5 hanging from the chest's lower front edge, in front of the legs
     front_leg_right/left  6x12x6 each
     hind_leg_right/left   4x13x6 each
@@ -35,6 +36,8 @@ Face (front of the skull, 10 wide x 10 high, top row first; M muzzle, E eye, H h
 
 from brutalvanilla.build import Box, Model, Part, mirror
 
+import texture
+
 
 def build(variant=None):
     mob = Model("bison")
@@ -60,9 +63,14 @@ def build(variant=None):
     beard.pivot = beard_plane.point("top")
 
     # Hair hanging back from the hump's top edge over the back, for tufts in the texture (note 1)
-    shag = body.add(Part("shag", rotation=(-40, 0, 0)))
-    shag_plane = shag.add(Box("shag", (14, 6, 0))).at((-7, 23, -3))
+    shag = body.add(Part("shag", rotation=(-45, 0, 0)))
+    shag_plane = shag.add(Box("shag", (14, 6, 0))).at((-7, 23, -3))   # 6 -> 8 long (note 10), 8 -> 6 (notes 12, 13)
     shag.pivot = shag_plane.point("top")
+    # Fluffier (note 10): hair hanging from the hump's side top edges, splayed out a little
+    side = body.add(Part("shag_right", rotation=(0, 0, 20)))
+    side_plane = side.add(Box("shag_right", (0, 5, 12))).at((7, 24, -15))
+    side.pivot = side_plane.point("top")
+    body.add(mirror(side))
 
     mane = body.add(Part("mane"))
     mane_plane = mane.add(Box("mane", (14, 5, 0))).at((-7, 6, -16))
@@ -83,4 +91,6 @@ def build(variant=None):
     tail.add(Box("tail_tuft", (4, 5, 0))).at((-2, 6, 15))
     tail.pivot = tail_box.point("top", "front")
 
+    mob.add_texture(mob.name, texture.paint(mob))
+    mob.add_texture(f"{mob.name}_blink", texture.paint(mob, blink=True))
     return mob

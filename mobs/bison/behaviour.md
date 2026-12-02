@@ -30,7 +30,7 @@ What the idea leaves open, or what the real animal does differently:
 
 | animation | trigger | parts that move |
 |---|---|---|
-| `walk` | moving | four legs; `body` bob and slight roll; `head` nod; `tail`, `ear_left`, `ear_right`, `mane`, `beard`, `shag` follow |
+| `walk` | moving | four legs; `body` bob and slight roll; `head` nod; `tail`, `ear_left`, `ear_right`, `mane`, `beard`, `shag`, `shag_right`, `shag_left` follow |
 | `idle` | standing | `body` breathing; `head` turn; one ear flick; `tail` swish |
 | `graze` | standing on grass, at random | `head` down to the ground, chewing nods; `beard` and `mane` follow |
 | `wallow` | standing on dirt, sand or gravel, at random | `body` lowers onto the chest, rolls onto its left side and rubs; legs fold, then kick; `head` low; back up |

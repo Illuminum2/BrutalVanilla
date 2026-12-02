@@ -6,9 +6,9 @@ real_animal = "European bison (Bison bonasus)"
 habitat = "Open grassland and the edges of old forests"
 size = { length = 2.6, height = 1.8, width = 1.0 }   # blocks, standing
 neighbours = ["cow", "ravager"]
-stage = "model"
+stage = "texture"
 source = "script"
-palettes = []
+palettes = ["bear_fur", "panda_brown", "bear_muzzle"]
 authors = ["raphael"]
 tools = "build.py with a coding agent"
 
