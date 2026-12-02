@@ -1,0 +1,13 @@
+id = "marmot"
+name = "Marmot"
+rig = "quadruped"
+tier = "ambient"
+real_animal = "Alpine marmot (Marmota marmota)"
+habitat = "High mountain meadows among boulders"
+size = { length = 0.6, height = 0.3, width = 0.3 }   # blocks, standing
+neighbours = ["rabbit", "armadillo"]
+stage = "concept"
+source = "script"
+palettes = []
+authors = ["Illuminum2"]
+tools = "build.py with a coding agent"
