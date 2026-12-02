@@ -12,5 +12,12 @@ palettes = []
 authors = ["AntonGschwendtner"]
 tools = "build.py with a coding agent"
 
+[animations]
+walk = "High walk: belly off the ground, four slow beats, the tail swinging late"
+idle = "Basking: belly down, legs spread, the mouth slowly opening and closing"
+swim = "Swimming: legs tucked back, the tail sweeping from side to side"
+lunge = "Attack: a short pull back, a burst forward and a snap of the jaws"
+hiss = "Warning: head raised, mouth wide open, body swollen"
+
 [planned]
 death_roll = "Spinning along its length in the water with prey held"
