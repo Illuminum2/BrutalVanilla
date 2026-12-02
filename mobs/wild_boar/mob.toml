@@ -12,6 +12,12 @@ palettes = []
 authors = ["MaxLettner"]
 tools = "build.py with a coding agent"
 
+[animations]
+walk = "Quick four-beat walk, head low, tail and ears following"
+idle = "Standing: breathing, sniffing and head turns, ear twitches, tail flicks"
+root = "Snout in the ground, pushing forward in short shoves, front legs braced"
+charge = "Head low, bristles up, tail up, a fast trot; the game moves it"
+
 [variants]
-winter = "Longer, darker coat with a thicker back ridge"
-piglet_stripes = "Young: pale brown with cream stripes along the body"
+winter = "Longer, darker coat with a thicker back ridge; cold woods in winter"
+piglet_stripes = "Young: pale brown with cream stripes along the body; with the herd"
