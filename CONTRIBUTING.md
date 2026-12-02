@@ -18,6 +18,11 @@ only that mob's folder, plus the backlog file the claim moves and a new
 ramp in `style/palettes/` if it needs one. Changes to the guides, rigs or
 tools go in pull requests of their own.
 
+Issues use forms: **Mob idea** for an animal not in the backlog, **New
+rig** for a body plan no rig fits, **Tool or docs problem** for a command,
+page or guide that goes wrong. Every backlog mob already has its own issue
+([the mob's issue](docs/workflow.md#the-mobs-issue)).
+
 ## The review gate
 
 Nothing counts as done until the project owner has approved it in the

@@ -1,0 +1,58 @@
+name: Mob idea
+description: Suggest a real animal as a new mob. The owner decides and, if it fits, adds it to the backlog.
+title: "Idea: <animal>"
+labels: ["idea"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Mobs are real animals made to feel like Minecraft ([style guide](https://github.com/Illuminum2/BrutalVanilla/blob/main/style/style-guide.md)).
+        Describe the animal in plain words; the owner turns an accepted idea into `backlog/<id>.md` and its issue.
+        Link references, never upload or paste images of other people's work.
+  - type: input
+    id: animal
+    attributes:
+      label: Animal
+      description: Common name and Latin name.
+      placeholder: Eurasian otter (Lutra lutra)
+    validations:
+      required: true
+  - type: input
+    id: habitat
+    attributes:
+      label: Where it lives
+      description: In plain words.
+      placeholder: Clean rivers and lake shores with thick bank cover
+    validations:
+      required: true
+  - type: dropdown
+    id: rig
+    attributes:
+      label: Body plan
+      description: The closest rig in rigs/. If none fits, say so; a new rig needs a **New rig** issue too.
+      options:
+        - quadruped
+        - bird
+        - fish
+        - insect
+        - biped
+        - none fits
+    validations:
+      required: true
+  - type: textarea
+    id: behaviour
+    attributes:
+      label: What it does
+      description: How it moves, what it does when left alone, how it reacts to a player, anything special.
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why it fits
+      description: What it adds that vanilla's mobs do not, and which vanilla mobs it would stand next to.
+  - type: textarea
+    id: references
+    attributes:
+      label: References
+      description: Links to footage of the animal moving and to photos (Wikipedia, Wikimedia Commons).

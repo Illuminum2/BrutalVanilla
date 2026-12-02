@@ -1,0 +1,39 @@
+name: New rig
+description: A body plan no rig in rigs/ fits (a snake, a crab). A maintainer adds the rig before the mob's model is reviewed.
+title: "Rig: <body plan>"
+labels: ["rig"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Do not bend an existing rig to fit ([rig types](https://github.com/Illuminum2/BrutalVanilla/blob/main/rigs/README.md)).
+        Describe the body plan so the part and animation names suit every mob of that kind, not only yours.
+  - type: textarea
+    id: body_plan
+    attributes:
+      label: Body plan
+      description: What the animals of this kind have in common, and which existing rig comes closest and why it does not fit.
+    validations:
+      required: true
+  - type: textarea
+    id: parts
+    attributes:
+      label: Parts every mob of this kind has
+      description: snake_case names; left and right are the mob's own. Mark the optional ones.
+      placeholder: |
+        body, head, tail_1, tail_2, tail_3 (required)
+        tongue (optional)
+    validations:
+      required: true
+  - type: textarea
+    id: animations
+    attributes:
+      label: Animations they all need
+      placeholder: walk, idle
+    validations:
+      required: true
+  - type: input
+    id: mobs
+    attributes:
+      label: Mobs that would use it
+      description: Your mob's issue, and other animals of the same kind.

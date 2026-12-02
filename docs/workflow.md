@@ -24,8 +24,9 @@ Commands run at the repository root with the virtual environment active
 ## The mob's issue
 
 Every mob has a GitHub issue labelled `mob` and titled `<Name> (<id>)`;
-its idea links it (`Issue:` under the title of `idea.md`). One `status:`
-label on it says where the mob is, so anyone can see on GitHub what is
+the owner opens it with the **Mob (owner)** issue form when adding the
+idea, and the idea links it (`Issue:` under the title of `idea.md`). One
+`status:` label on it says where the mob is, so anyone can see on GitHub what is
 free and what is in work. Keep it current as the work goes: the agent
 with `gh`, or the contributor on the issue's page (contributors have
 write access). Exactly one `status:` label at a time.

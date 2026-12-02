@@ -1,0 +1,32 @@
+name: Tool or docs problem
+description: A command in tools/assets.py, the review page, a skill or a guide does something wrong or is unclear.
+title: "<command or page>: <what goes wrong>"
+labels: ["bug"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: The command you ran (or the page and what you clicked) and its output or error, in full.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: input
+    id: mob
+    attributes:
+      label: Mob
+      description: The mob you were working on, if any (its issue or id).
+  - type: input
+    id: system
+    attributes:
+      label: System
+      description: Operating system, `python --version`, and the coding agent if one ran the command.
+      placeholder: Windows 11, Python 3.12.4, Claude Code
+    validations:
+      required: true

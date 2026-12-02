@@ -1,8 +1,8 @@
 # Backlog
 
 Mob ideas waiting to be made, one file per idea: `backlog/<id>.md`. The
-project supplies them; if you have an idea of your own, open an issue
-instead of adding a file.
+project supplies them; if you have an idea of your own, open a **Mob
+idea** issue instead of adding a file.
 
 ## An idea's format
 

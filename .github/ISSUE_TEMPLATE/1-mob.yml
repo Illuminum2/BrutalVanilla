@@ -1,0 +1,42 @@
+name: Mob (owner)
+description: The issue of a new backlog idea, one per mob. Opened by the owner together with backlog/<id>.md.
+title: "<Name> (<id>)"
+labels: ["mob", "status: free"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        One issue per mob. Add a line `Issue: <this issue's link>` under the title of `backlog/<id>.md`,
+        so `claim` can link the pull request and set the status. The `status:` label follows the work
+        ([the mob's issue](https://github.com/Illuminum2/BrutalVanilla/blob/main/docs/workflow.md#the-mobs-issue)).
+        Want a mob that is not in the backlog? Use **Mob idea** instead.
+  - type: input
+    id: id
+    attributes:
+      label: Id
+      description: snake_case, the same as the backlog file's name.
+      placeholder: red_deer
+    validations:
+      required: true
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary
+      description: The real animal and its habitat; rig, tier and size from the idea's card.
+      placeholder: |
+        **Red deer** (`red_deer`): Red deer (Cervus elaphus). Open woods, clearings and hill pastures.
+        Rig `quadruped`, tier `common`, about 2.0 × 1.4 blocks.
+    validations:
+      required: true
+  - type: input
+    id: idea
+    attributes:
+      label: The idea
+      description: Link to backlog/<id>.md on main.
+    validations:
+      required: true
+  - type: textarea
+    id: concept
+    attributes:
+      label: Concept image
+      description: "Optional: the owner's concept image (backlog/concepts/<id>.png), embedded from a commit link. A target, never traced or used as a texture."
