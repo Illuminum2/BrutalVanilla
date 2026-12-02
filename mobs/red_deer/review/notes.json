@@ -19,6 +19,12 @@
       "kind": "stage_ok",
       "open_notes": [],
       "stage": "concept"
+    },
+    {
+      "at": "2026-12-02T15:47:29Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "stage": "model"
     }
   ],
   "mob": "red_deer",
@@ -122,7 +128,7 @@
         "text": "Variants: hind, highland and old_stag (heavier, wider antlers with more tines, darker longer mane). Roar: in autumn by the mod's seasons; until then at random, mostly at dusk and night. trot and lie_down stay in [planned]."
       },
       "stage": "concept",
-      "status": "resolved",
+      "status": "accepted",
       "text": ""
     }
   ]
