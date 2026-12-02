@@ -4,6 +4,15 @@ Mob ideas waiting to be made, one file per idea: `backlog/<id>.md`. The
 project supplies them; if you have an idea of your own, open a **Mob
 idea** issue instead of adding a file.
 
+Every mob issue has its idea file, and every idea its issue. A new mob
+starts as a **Mob (owner)** issue: when it is opened, a GitHub Action
+(`.github/workflows/idea-from-issue.yml`) writes `backlog/<id>.md` from
+the form's fields, links it to the issue and commits it to `main`; it
+comments on the issue with the file, or with the fields still missing
+(edit the issue and it tries again). An idea written by hand gets its
+issue in the same change: open the issue with the title `<Name> (<id>)`
+and the label `mob`, and the Action adds the `Issue:` line to the file.
+
 ## An idea's format
 
 Each idea follows [TEMPLATE.md](TEMPLATE.md):

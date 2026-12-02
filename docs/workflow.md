@@ -23,9 +23,11 @@ Commands run at the repository root with the virtual environment active
 
 ## The mob's issue
 
-Every mob has a GitHub issue labelled `mob` and titled `<Name> (<id>)`;
-the owner opens it with the **Mob (owner)** issue form when adding the
-idea, and the idea links it (`Issue:` under the title of `idea.md`). One
+Every mob has a GitHub issue labelled `mob` and titled `<Name> (<id>)`,
+and every mob issue has its idea file: the owner adds a mob with the
+**Mob (owner)** issue form, and an Action writes `backlog/<id>.md` from
+it ([backlog](../backlog/README.md)). The idea links the issue (`Issue:`
+under the title of `idea.md`). One
 `status:` label on it says where the mob is, so anyone can see on GitHub what is
 free and what is in work. Keep it current as the work goes: the agent
 with `gh`, or the contributor on the issue's page (contributors have

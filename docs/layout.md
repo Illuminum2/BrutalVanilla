@@ -13,7 +13,7 @@ docs/                         this file, setup, the workflow, building, review
 style/style-guide.md          the look every asset must match
 style/palettes/<material>.hex colour ramps, one RRGGBB per line, dark to light
 rigs/<rig>.toml               rig types: required part and animation names
-backlog/<id>.md               mob ideas nobody has started
+backlog/<id>.md               mob ideas nobody has started; written from a Mob (owner) issue
 backlog/concepts/<id>.png     the owner's concept image of an idea, if there is one
 feedback/<id>-<slug>.md       agents' feedback on the workflow, tools and definitions (feedback/README.md)
 mobs/<id>/                    one folder per mob
