@@ -26,7 +26,16 @@ can always go back and look:
   darker outline so boxes of the same grey still read.
 - **Texture** shows the textured model; **Texture sheet** opens the
   texture beside it, enlarged with whole pixels, with the faces'
-  rectangles (**UV layout**) over it.
+  rectangles (**UV layout**) over it. The sheet shows the selection
+  (selected boxes' faces tinted, selected cells' texels filled) and the
+  painted texels of the sketch, and the **Select**, **Paint** and
+  **Erase** tools work on it as on the model: a click on a texel selects
+  the cell of the box under it, paints it or takes the paint back.
+
+The texture sheet and a reference image, beside the model or enlarged,
+pan and zoom: scrolling (two fingers on a trackpad) pans, a pinch or
+Ctrl/⌘+scroll zooms at the pointer, and dragging pans. **Reset view** at
+the top right puts the image back.
 - **Animation** shows the textured model with the row that picks an
   animation to play or scrub.
 - **Variants**, only when the card has `[variants]`, opens after the

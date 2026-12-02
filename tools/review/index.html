@@ -127,6 +127,7 @@
           <div class="refhead">
             <span class="refcap" id="sheetcap"></span>
             <label class="field small"><input type="checkbox" id="uvlines" checked> <span data-i18n="uv_layout">UV layout</span></label>
+            <button type="button" id="sheetreset" class="quiet resetview" data-i18n="reset_view" data-i18n-title="reset_view_hint">Reset view</button>
             <button type="button" id="sheetclose" class="quiet" data-i18n="close">Close</button>
           </div>
           <div class="refbody"><canvas id="sheetcanvas" class="sheet"></canvas></div>
@@ -135,6 +136,7 @@
           <div class="refhead">
             <span id="refpanecap" class="refcap"></span>
             <button type="button" id="refenlarge" class="quiet" data-i18n="enlarge">Enlarge</button>
+            <button type="button" id="refreset" class="quiet resetview" data-i18n="reset_view" data-i18n-title="reset_view_hint">Reset view</button>
             <button type="button" id="refclose" class="quiet" data-i18n="close">Close</button>
           </div>
           <div class="refbody"><div id="refwrap" class="refwrap"><img id="refimg" alt="" draggable="false"></div></div>
@@ -245,6 +247,7 @@
   </form>
 </dialog>
 <div id="lightbox" class="lightbox" hidden>
+  <button type="button" id="lightreset" class="lightreset" data-i18n="reset_view" data-i18n-title="reset_view_hint">Reset view</button>
   <figure>
     <div id="lightwrap" class="refwrap"><img id="lightimg" alt="" draggable="false"></div>
     <figcaption id="lightcap"></figcaption>

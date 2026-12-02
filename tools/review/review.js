@@ -74,7 +74,8 @@ const TEXT = {
     err_render: "The server could not render this view",
     view_front: "front", view_back: "back", view_left: "left", view_right: "right", view_top: "top",
     view_three_quarter: "three-quarter",
-    sheet: "Texture sheet", uv_layout: "UV layout", sheet_cap: "{0} × {1} texels",
+    sheet: "Texture sheet", uv_layout: "UV layout", sheet_cap: "{0} × {1} texels", reset_view: "Reset view",
+    reset_view_hint: "Scroll to pan, pinch or Ctrl/⌘+scroll to zoom, drag to pan; this puts the image back",
     tab_current: "the card's stage", tab_later: "not reached yet", tab_detour: "reopened, in work",
     accepted_title: "Closed notes: accepted or reverted", show_accepted: "Closed ({0})", stage_tag: "{0} stage",
     status_working: "The agent is working", status_waiting: "The agent is waiting for you",
@@ -159,7 +160,8 @@ const TEXT = {
     err_render: "Der Server konnte diese Ansicht nicht zeichnen",
     view_front: "vorne", view_back: "hinten", view_left: "links", view_right: "rechts", view_top: "oben",
     view_three_quarter: "schräg",
-    sheet: "Texturbild", uv_layout: "UV-Aufteilung", sheet_cap: "{0} × {1} Texel",
+    sheet: "Texturbild", uv_layout: "UV-Aufteilung", sheet_cap: "{0} × {1} Texel", reset_view: "Ansicht zurücksetzen",
+    reset_view_hint: "Scrollen verschiebt, Zwei-Finger-Zoom oder Strg/⌘+Scrollen zoomt, Ziehen verschiebt; dies setzt das Bild zurück",
     tab_current: "Stufe der Karte", tab_later: "noch nicht erreicht", tab_detour: "wieder geöffnet, in Arbeit",
     accepted_title: "Erledigte Notizen: angenommen oder rückgängig gemacht", show_accepted: "Erledigt ({0})", stage_tag: "Stufe {0}",
     status_working: "Der Agent arbeitet", status_waiting: "Der Agent wartet auf dich",
@@ -252,6 +254,7 @@ window.addEventListener("focus", tellLanguage);
 function applyLanguage() {
   document.documentElement.lang = state.lang;
   for (const e of document.querySelectorAll("[data-i18n]")) e.textContent = t(e.dataset.i18n);
+  for (const e of document.querySelectorAll("[data-i18n-title]")) e.title = t(e.dataset.i18nTitle);
   $("notetext").placeholder = t("note_placeholder");
   $("choicetext").placeholder = t("choice_note");
   $("reopennote").placeholder = t("reopen_note");
@@ -2165,39 +2168,115 @@ for (const lang of ["lang-en", "lang-de"]) $(lang).addEventListener("click", () 
 loadQuestions();
 setInterval(loadQuestions, 2000);
 
+// --- pan and zoom of an image (the texture sheet, a reference beside the model or enlarged) -----------------
+
+// Scrolling pans (two fingers on a trackpad too), a pinch or Ctrl/⌘+scroll zooms at the pointer, and dragging
+// pans. A click that was not a drag still reaches the image (a note, a painted texel); reset() puts it back.
+function panZoom(area, content) {
+  const v = { x: 0, y: 0, s: 1 };
+  let drag = null, dragged = false;
+  const apply = () => { content.style.transform = `translate(${v.x}px, ${v.y}px) scale(${v.s})`; };
+  content.style.transformOrigin = "0 0";
+  area.classList.add("panzoom");
+  area.addEventListener("wheel", (e) => {
+    e.preventDefault();
+    const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1;
+    if (e.ctrlKey || e.metaKey) {
+      const r = content.getBoundingClientRect();
+      const lx = (e.clientX - r.left) / v.s, ly = (e.clientY - r.top) / v.s;
+      const left = r.left - v.x, top = r.top - v.y;
+      const step = Math.max(-30, Math.min(30, e.deltaY * unit));
+      const s = Math.min(40, Math.max(0.25, v.s * Math.exp(-step * 0.01)));
+      Object.assign(v, { x: e.clientX - lx * s - left, y: e.clientY - ly * s - top, s });
+    } else {
+      v.x -= (e.shiftKey && !e.deltaX ? e.deltaY : e.deltaX) * unit;
+      v.y -= (e.shiftKey && !e.deltaX ? 0 : e.deltaY) * unit;
+    }
+    apply();
+  }, { passive: false });
+  area.addEventListener("pointerdown", (e) => {
+    if (e.button !== 0 || e.target.closest("button, a, input")) return;
+    drag = { x: e.clientX, y: e.clientY, vx: v.x, vy: v.y, moved: false };
+    dragged = false;
+  });
+  window.addEventListener("pointermove", (e) => {
+    if (!drag) return;
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (!drag.moved && Math.hypot(dx, dy) < 4) return;
+    drag.moved = true;
+    area.classList.add("panning");
+    Object.assign(v, { x: drag.vx + dx, y: drag.vy + dy });
+    apply();
+  });
+  window.addEventListener("pointerup", () => {
+    if (!drag) return;
+    dragged = drag.moved;
+    drag = null;
+    area.classList.remove("panning");
+  });
+  area.addEventListener("click", (e) => {                 // the click that ends a drag is not a click on the image
+    if (dragged) { e.stopPropagation(); e.preventDefault(); dragged = false; }
+  }, true);
+  return { reset() { Object.assign(v, { x: 0, y: 0, s: 1 }); apply(); } };
+}
+
 // --- the texture sheet ---------------------------------------------------------------------------
 
-// The texture of the shown model, enlarged with whole pixels, and the faces' rectangles over it.
+// The texture of the shown model, enlarged with whole pixels, and the faces' rectangles over it; the sketch's
+// painted texels and the selection are drawn on it too (Editor.drawSheet), and the sketch tools work on it.
+let sheetImage = null;                // {key, img}: the texture last loaded for the sheet
+const sheetView = panZoom($("sheetpane").querySelector(".refbody"), $("sheetcanvas"));
+
 function showSheet() {
   const scene = slots[0].scene;
   const show = state.sheet && state.tab === "texture" && scene && scene.texture;
+  const opening = show && $("sheetpane").hidden;
   $("sheetpane").hidden = !show;
   $("sheet").setAttribute("aria-pressed", String(Boolean(show)));
   if (!show) return;
+  if (opening) sheetView.reset();
+  const key = `${scene.model}@${scene.stamp}`;
+  if (sheetImage && sheetImage.key === key) { drawSheet(); return; }
   const img = new Image();
-  img.onload = () => {
-    const canvas = $("sheetcanvas");
-    const box = canvas.parentElement.getBoundingClientRect();
-    const scale = Math.max(4, Math.floor(Math.min((box.width - 24) / img.width, (box.height - 24) / img.height)));   // CSS fits it
-    canvas.width = img.width * scale;
-    canvas.height = img.height * scale;
-    const g = canvas.getContext("2d");
-    g.imageSmoothingEnabled = false;
-    g.drawImage(img, 0, 0, canvas.width, canvas.height);
-    if ($("uvlines").checked) {
-      g.strokeStyle = getComputedStyle(document.body).getPropertyValue("--mark").trim() || "#d1237c";
-      g.lineWidth = 1;
-      for (const cube of scene.cubes) {
-        for (const f of cube.faces) {
-          const [u0, v0, u1, v1] = f.rect;
-          g.strokeRect(u0 * scale + 0.5, v0 * scale + 0.5, (u1 - u0) * scale - 1, (v1 - v0) * scale - 1);
-        }
-      }
-    }
-    $("sheetcap").textContent = `${scene.model} · ${t("sheet_cap", img.width, img.height)}`;
-  };
+  img.onload = () => { sheetImage = { key, img }; drawSheet(); };
   img.src = "/api/texture?" + query({ v: scene.stamp }, scene.model);
 }
+
+function drawSheet() {
+  const scene = slots[0].scene;
+  if ($("sheetpane").hidden || !sheetImage || !scene) return;
+  const img = sheetImage.img;
+  const canvas = $("sheetcanvas");
+  const box = canvas.parentElement.getBoundingClientRect();
+  const scale = Math.max(4, Math.floor(Math.min((box.width - 24) / img.width, (box.height - 24) / img.height)));   // CSS fits it
+  canvas.width = img.width * scale;
+  canvas.height = img.height * scale;
+  const g = canvas.getContext("2d");
+  g.imageSmoothingEnabled = false;
+  g.drawImage(img, 0, 0, canvas.width, canvas.height);
+  if ($("uvlines").checked) {
+    g.strokeStyle = getComputedStyle(document.body).getPropertyValue("--mark").trim() || "#d1237c";
+    g.lineWidth = 1;
+    for (const cube of scene.cubes) {
+      for (const f of cube.faces) {
+        const [u0, v0, u1, v1] = f.rect;
+        g.strokeRect(u0 * scale + 0.5, v0 * scale + 0.5, (u1 - u0) * scale - 1, (v1 - v0) * scale - 1);
+      }
+    }
+  }
+  if (window.Editor) Editor.drawSheet(g, scene, scale);
+  $("sheetcap").textContent = `${scene.model} · ${t("sheet_cap", img.width, img.height)}`;
+}
+
+// A click on the sheet: the texel under it, for the sketch tools (select, paint, erase).
+$("sheetcanvas").addEventListener("click", (e) => {
+  if (!window.Editor || !sheetImage) return;
+  const canvas = $("sheetcanvas"), r = canvas.getBoundingClientRect();
+  const u = Math.floor((e.clientX - r.left) / r.width * sheetImage.img.width);
+  const v = Math.floor((e.clientY - r.top) / r.height * sheetImage.img.height);
+  Editor.sheetClick(slots[0], u, v, e);
+});
+$("sheetreset").addEventListener("click", () => sheetView.reset());
 
 // --- references --------------------------------------------------------------------------------
 
@@ -2245,8 +2324,14 @@ function renderRefs() {
   }
 }
 
+const refView = panZoom($("refpane").querySelector(".refbody"), $("refwrap"));
+const lightView = panZoom($("lightbox"), $("lightwrap"));
+$("refreset").addEventListener("click", () => refView.reset());
+$("lightreset").addEventListener("click", () => lightView.reset());
+
 function showRefBeside(ref) {
   state.shownRef = ref;
+  refView.reset();
   hideMarker();
   $("refimg").src = refUrl(ref.file);
   $("refpanecap").replaceChildren(caption(ref));
@@ -2261,6 +2346,7 @@ $("refenlarge").addEventListener("click", () => showLightbox(refUrl(state.shownR
 let lightRef = null;
 function showLightbox(src, text, ref = null) {
   lightRef = ref;
+  lightView.reset();
   hideMarker();
   $("lightimg").src = src;
   $("lightcap").replaceChildren(text);
@@ -2275,7 +2361,7 @@ function closeLightbox() {
 
 $("lightbox").addEventListener("click", (e) => {
   if (lightRef && e.target === $("lightimg")) openRefNote(lightRef, $("lightimg"), $("lightwrap"), e);
-  else if (!e.target.closest("a")) closeLightbox();
+  else if (!e.target.closest("a, button")) closeLightbox();
 });
 
 // --- the concept: summary blocks and the full texts --------------------------------------------

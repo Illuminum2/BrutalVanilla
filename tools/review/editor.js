@@ -34,6 +34,7 @@ Object.assign(TEXT.en, {
   sk_outside: "Click the selected part ({0}), or select another.", sk_nothing: "No visible part there.",
   sk_on_voxel: "Paint on the model's faces, not on a sketched voxel.", sk_pick_colour: "Pick a colour first.",
   sk_solid: "solid", sk_outline_kind: "outline",
+  sk_sheet_tools: "On the texture sheet: Select, Paint and Erase.", sk_sheet_nothing: "No face of a shown part there.",
 });
 Object.assign(TEXT.de, {
   tool_note: "Notiz: aufs Modell klicken, um eine Notiz zu schreiben",
@@ -60,6 +61,7 @@ Object.assign(TEXT.de, {
   sk_on_voxel: "Male auf die Flächen des Modells, nicht auf einen skizzierten Voxel.",
   sk_pick_colour: "Wähle zuerst eine Farbe.",
   sk_solid: "fest", sk_outline_kind: "Umriss",
+  sk_sheet_tools: "Auf dem Texturbild: Auswählen, Malen und Radieren.", sk_sheet_nothing: "Dort ist keine Fläche eines sichtbaren Teils.",
 });
 
 window.Editor = (() => {
@@ -93,7 +95,7 @@ window.Editor = (() => {
     ramps: [],
     tab: "",
   };
-  if (!WEBGL) return { click: () => false, noteFields: () => ({}), saved() {}, showNote() {}, selectionChanged() {} };
+  if (!WEBGL) return { click: () => false, sheetClick() {}, drawSheet() {}, noteFields: () => ({}), saved() {}, showNote() {}, selectionChanged() {} };
 
   // --- maths in a cube's own frame -------------------------------------------------------------------------
 
@@ -259,6 +261,7 @@ window.Editor = (() => {
     render();
     noteLine();
     requestDraw();
+    drawSheet();
   }
 
   // The colour of the next painted texel: the chosen ramp step, or with "vary" a neighbouring step at random.
@@ -316,6 +319,115 @@ window.Editor = (() => {
     sk.model = model;
     changed();
     return true;
+  }
+
+  // --- the texture sheet -----------------------------------------------------------------------------------
+
+  // The faces whose rectangle on the sheet holds texel (u, v), of the cubes not hidden; a cube in the
+  // selection first (two faces may share texels).
+  function facesAt(scene, u, v) {
+    const found = [];
+    scene.cubes.forEach((cube, i) => {
+      if (Parts.isHidden(cube)) return;
+      for (const face of cube.faces) {
+        const [u0, v0, u1, v1] = face.rect;
+        if (u >= u0 && u < u1 && v >= v0 && v < v1) found.push({ cube, i, face });
+      }
+    });
+    return found.sort((a, b) => Number(Parts.inSelection(b.cube)) - Number(Parts.inSelection(a.cube)));
+  }
+
+  // A click on texel (u, v) of the sheet: Select takes the cell of the box under that texel (again: up a level),
+  // Paint colours it, Erase takes a painted texel back. The other tools work on the model only.
+  function sheetClick(slot, u, v, e) {
+    const scene = slot.scene;
+    if (!scene) return;
+    setStatus("");
+    if (!["select", "paint", "erase"].includes(sk.tool)) { setStatus(t("sk_sheet_tools")); return; }
+    const model = slot.model();
+    if (sk.tool === "erase") {
+      if (sk.model !== model) return;
+      const texel = sk.texels.find((p) => p.sheet[0] === u && p.sheet[1] === v);
+      if (!texel) return;
+      remember("texture");
+      sk.texels = sk.texels.filter((p) => p !== texel);
+      changed();
+      return;
+    }
+    const [hit] = facesAt(scene, u, v);
+    if (!hit) { if (sk.tool === "select") Parts.clickNothing(e && e.shiftKey); else setStatus(t("sk_sheet_nothing")); return; }
+    if (sk.tool === "select") {
+      const box = info(scene).boxes[hit.i];
+      const axis = hit.face.normal.findIndex((n) => Math.abs(n) > 0.5);
+      const p = pointOf(hit.face, [u + 0.5, v + 0.5]);
+      Parts.clickAt({ cube: hit.cube, cell: cellAt({ min: box.min, max: box.max, p, axis, sign: Math.sign(hit.face.normal[axis]) }) },
+        Boolean(e && e.shiftKey));
+      return;
+    }
+    if (!empty() && sk.model !== model) { setStatus(t("sk_other_slot", sk.model, model)); return; }
+    if (Parts.any() && !Parts.inSelection(hit.cube)) { setStatus(t("sk_outside", Parts.summary())); return; }
+    if (!sk.colour) { setStatus(t("sk_pick_colour")); return; }
+    remember("texture");
+    const texel = { part: hit.cube.part, cube: hit.cube.name, face: hit.face.face, sheet: [u, v], ...nextColour() };
+    sk.texels = sk.texels.filter((p) => !sameTexel(p, texel)).concat([texel]);
+    sk.model = model;
+    changed();
+  }
+
+  // The texels on a face that a cell of its cube touches: the cell must lie at that face's side of the box.
+  function texelsOfCell(face, box, cell) {
+    const axis = face.normal.findIndex((n) => Math.abs(n) > 0.5), sign = Math.sign(face.normal[axis]);
+    const lo = Math.floor(box.min[axis] + 1e-6), hi = Math.ceil(box.max[axis] - 1e-6);
+    const flat = hi <= lo;
+    if (!flat && cell[axis] !== (sign > 0 ? hi - 1 : lo)) return null;
+    const p = [0, 1, 2].map((a) => (a === axis ? (sign > 0 ? box.max[a] : box.min[a])
+      : box.max[a] - box.min[a] < 1e-6 ? box.min[a] : cell[a] + 0.5));
+    const [fu, fv] = uvOf(face, p);
+    const r = face.rect;
+    return [Math.min(Math.max(Math.floor(fu), r[0]), r[2] - 1), Math.min(Math.max(Math.floor(fv), r[1]), r[3] - 1)];
+  }
+
+  // Over the drawn sheet: the sketch's painted texels (and a shown note's), then the selection: whole boxes'
+  // faces tinted and outlined, single cells' texels filled, cells taken out darkened.
+  function drawSheetOverlay(g, scene, scale) {
+    const css = (name) => getComputedStyle(document.body).getPropertyValue(name).trim();
+    const mark = css("--mark") || "#d1237c", accent = css("--accent") || "#4f6bed";
+    const texels = [...(sk.model === scene.model ? sk.texels : []),
+      ...(sk.shown && sk.shown.model === scene.model ? sk.shown.sketch.texels : [])];
+    for (const p of texels) {
+      g.fillStyle = "#" + p.colour;
+      g.fillRect(p.sheet[0] * scale, p.sheet[1] * scale, scale, scale);
+      g.strokeStyle = mark;
+      g.lineWidth = 1;
+      g.strokeRect(p.sheet[0] * scale + 0.5, p.sheet[1] * scale + 0.5, scale - 1, scale - 1);
+    }
+    const { boxes } = info(scene);
+    scene.cubes.forEach((cube, i) => {
+      if (!Parts.inSelection(cube)) return;
+      const chosen = Parts.ofCube(cube);
+      for (const face of cube.faces) {
+        const [u0, v0, u1, v1] = face.rect;
+        if (chosen.whole) {
+          g.globalAlpha = 0.25;
+          g.fillStyle = accent;
+          g.fillRect(u0 * scale, v0 * scale, (u1 - u0) * scale, (v1 - v0) * scale);
+          g.globalAlpha = 1;
+          g.strokeStyle = accent;
+          g.lineWidth = 2;
+          g.strokeRect(u0 * scale + 1, v0 * scale + 1, (u1 - u0) * scale - 2, (v1 - v0) * scale - 2);
+        }
+        for (const [cells, colour, alpha] of [[chosen.cells, accent, 0.6], [chosen.except, "#000", 0.5]]) {
+          for (const cell of cells) {
+            const at = texelsOfCell(face, boxes[i], cell);
+            if (!at) continue;
+            g.globalAlpha = alpha;
+            g.fillStyle = colour;
+            g.fillRect(at[0] * scale, at[1] * scale, scale, scale);
+            g.globalAlpha = 1;
+          }
+        }
+      }
+    });
   }
 
   // --- drawing over the model ----------------------------------------------------------------------------
@@ -551,7 +663,7 @@ void main() { color = vec4(vColor.rgb * vColor.a, vColor.a); }`;
   const selBox = box("sk_box_sel", "sk_undo_sel", () => Parts.undo(), "sk_unselect", () => Parts.clear());
   const modelBox = box("sk_box_model", "sk_undo_model", () => undo("model"), "sk_clear_model", () => clear("model"));
   const textureBox = box("sk_box_texture", "sk_undo_texture", () => undo("texture"), "sk_clear_texture", () => clear("texture"));
-  const shownBox = box("sk_of_note", null, null, "sk_hide", () => { sk.shown = null; render(); requestDraw(); });
+  const shownBox = box("sk_of_note", null, null, "sk_hide", () => { sk.shown = null; render(); requestDraw(); drawSheet(); });
   shownBox.undoB.hidden = true;
   const palette = el("div", { class: "sketchpalette" });
   for (const node of [bar, panel]) {
@@ -695,6 +807,7 @@ void main() { color = vec4(vColor.rgb * vColor.a, vColor.a); }`;
     sk.shown = note.sketch && note.model ? { number: note.number, model: note.model, sketch: note.sketch } : null;
     render();
     requestDraw();
+    drawSheet();
   }
 
   document.addEventListener("keydown", (e) => {
@@ -708,5 +821,6 @@ void main() { color = vec4(vColor.rgb * vColor.a, vColor.a); }`;
   api("GET", "/api/palettes").then((ramps) => { sk.ramps = ramps; render(); }).catch((err) => setStatus(err.message));
   render();
 
-  return { click, noteFields, saved, showNote, selectionChanged: () => { render(); noteLine(); } };
+  return { click, sheetClick, drawSheet: drawSheetOverlay, noteFields, saved, showNote,
+    selectionChanged: () => { render(); noteLine(); drawSheet(); } };
 })();
