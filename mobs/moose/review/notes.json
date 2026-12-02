@@ -5,10 +5,16 @@
       "kind": "stage_ok",
       "open_notes": [],
       "stage": "concept"
+    },
+    {
+      "at": "2026-12-02T09:53:34Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "stage": "model"
     }
   ],
   "mob": "moose",
-  "next": 2,
+  "next": 3,
   "notes": [
     {
       "camera": null,
@@ -100,8 +106,43 @@
         "text": "Bull is the main model. Variants: 2 -> 3 (cow, winter, dark). Animations: 6 -> 7. The charge ends in a hoof strike. The antler thrust is accurate: bulls push with their antlers in the autumn mating season, mostly against other bulls. So it is a new animation, thrust. The cow has no antlers, so the game should not play it there."
       },
       "stage": "concept",
-      "status": "resolved",
+      "status": "accepted",
       "text": ""
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": true,
+        "grid": false,
+        "height": 697,
+        "part": null,
+        "pitch": 13.0,
+        "time": 0.0,
+        "width": 1347,
+        "yaw": 351.0,
+        "zoom": 1.21
+      },
+      "created": "2026-12-02T09:51:25Z",
+      "model": "moose.bbmodel",
+      "number": 2,
+      "original": "more details und das geweih in mehr details nicht nur ein block",
+      "point": null,
+      "reply": {
+        "at": "2026-12-02T09:52:52Z",
+        "text": "Boxes 30 -> 64. Each antler 7 -> 16 boxes: a stepped palm with 6 tines 3 to 4 long and a small brow palm in front with 3 tines. Antler width 28 -> 31 texels. New on the head: nose bridge, 2 nostrils, lower lip; ears 3x2 -> 4x3. New on the body: stepped hump and rump, belly step, shoulders, thighs, hooves, a knot on the throat flap."
+      },
+      "stage": "model",
+      "status": "resolved",
+      "text": "More details, and the antlers in more detail, not just a block",
+      "version": {
+        "built": "2026-12-02T09:50:57Z",
+        "hash": "9922c639f6b8"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "model"
+      }
     }
   ]
 }
