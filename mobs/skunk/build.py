@@ -41,6 +41,8 @@ Face (front of the skull, 4 wide x 3 high, top row first; E eye, S snout in fron
 
 from brutalvanilla.build import Box, Model, Part, mirror
 
+import texture
+
 # The tail's sections from the rump out: name, (width, height, length), bend from the one before
 # (degrees, -x lifts the far end). Each overlaps the one before by a texel, the first the rump; each
 # turns about the end of that overlap. Note 2: all 4 wide. Note 3: the first tilted -15 -> -5 so no
@@ -85,4 +87,7 @@ def build(variant=None):
         section.add(Box(name, (w, h, length))).at((-w // 2, y, z))
         parent, z = section, z + length - 1
 
+    name = mob.name if variant is None else f"{mob.name}_{variant}"
+    mob.add_texture(name, texture.paint(mob, variant=variant))
+    mob.add_texture(f"{name}_blink", texture.paint(mob, blink=True, variant=variant))
     return mob

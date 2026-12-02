@@ -6,9 +6,9 @@ real_animal = "Striped skunk (Mephitis mephitis)"
 habitat = "Woodland edges, fields and farmland, in dens"
 size = { length = 0.7, height = 0.35, width = 0.3 }   # blocks, standing
 neighbours = ["fox", "rabbit"]
-stage = "model"
+stage = "texture"
 source = "script"
-palettes = []
+palettes = ["skunk_black", "heron_plumage"]
 authors = ["Illuminum2"]
 tools = "build.py with a coding agent"
 

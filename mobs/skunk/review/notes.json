@@ -11,10 +11,16 @@
       "kind": "stage_ok",
       "open_notes": [],
       "stage": "model"
+    },
+    {
+      "at": "2026-12-02T16:04:11Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "stage": "texture"
     }
   ],
   "mob": "skunk",
-  "next": 4,
+  "next": 9,
   "notes": [
     {
       "camera": null,
@@ -236,6 +242,279 @@
         "playing": false,
         "sheet": false,
         "tab": "model"
+      }
+    },
+    {
+      "camera": null,
+      "created": "2026-12-02T15:58:02Z",
+      "model": null,
+      "number": 4,
+      "point": null,
+      "questions": {
+        "asked": "2026-12-02T15:57:38Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Keep skunk_black"
+              ],
+              "text": ""
+            },
+            "header": "New ramp",
+            "kind": "single",
+            "options": [
+              {
+                "description": "",
+                "label": "Keep skunk_black",
+                "recommended": false
+              },
+              {
+                "description": "",
+                "label": "Warmer, browner black",
+                "recommended": false
+              },
+              {
+                "description": "",
+                "label": "Cooler, bluer black",
+                "recommended": false
+              }
+            ],
+            "question": "The black fur uses a new ramp, skunk_black: 6 shades of brown-black, cool in the shadows (hue 260) to warm in the highlights (hue 5), lightness 0.09 to 0.28, no pure black. The only existing black ramp (heron_black) has 3 shades and is bluish. The white is heron_plumage's light end. Keep the new ramp?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T15:58:09Z",
+        "text": "Kept skunk_black as it is (6 shades, 17151b .. 4e4443), with its row in style/palettes/README.md."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": ""
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 1060,
+        "part": null,
+        "pitch": 10.0,
+        "time": 0.0,
+        "width": 801,
+        "yaw": 315.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T16:01:04Z",
+      "model": "skunk.bbmodel",
+      "number": 5,
+      "point": null,
+      "reply": {
+        "at": "2026-12-02T16:01:28Z",
+        "text": "Stripe edges on waist and rump and the tail base's streaks now sampled at |x|, the white's shading mirrored too: left and right match texel for texel on waist up (stripes 2 wide each side, black gap 2), rump up (1 to 2 each side, gap 2 to 4), chest up and tail up. tail_mid and tail_tip stay free. Still 10 colours, largest square 3x3."
+      },
+      "stage": "texture",
+      "status": "resolved",
+      "text": "The stripes would look better if more symmetrical on at least the body and the first part of the tail.",
+      "version": {
+        "built": "2026-12-02T15:57:29Z",
+        "hash": "1811d4a1f76e"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 1073,
+        "part": null,
+        "pitch": -16.0,
+        "time": 0.0,
+        "width": 801,
+        "yaw": 343.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T16:01:30Z",
+      "model": "skunk.bbmodel",
+      "number": 6,
+      "point": {
+        "cube": "front_leg_right",
+        "face": "north",
+        "part": "body/waist/chest/front_leg_right",
+        "pixel": [
+          396,
+          580
+        ],
+        "position": [
+          2.0,
+          0.6,
+          -4.0
+        ],
+        "side": "front",
+        "texel": [
+          36,
+          19
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T16:01:40Z",
+        "evidence": {
+          "region": [
+            364,
+            548,
+            428,
+            612
+          ],
+          "region_changed": 1597,
+          "region_pixels": 4096,
+          "view_changed": 3284,
+          "view_pixels": 859473
+        },
+        "text": "Pale claws removed: the front feet's bottom row heron_plumage 4 -> skunk_black 1, so the paws are black, darker to the ground (front face rows a3 a2 / a1 a1 / a1 a1)."
+      },
+      "stage": "texture",
+      "status": "resolved",
+      "text": "I don't see these white bits on their feet anywhere",
+      "version": {
+        "built": "2026-12-02T16:01:21Z",
+        "hash": "c11cc955f182"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 1073,
+        "part": null,
+        "pitch": 15.0,
+        "time": 0.0,
+        "width": 1602,
+        "yaw": 255.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T16:01:50Z",
+      "model": "skunk.bbmodel",
+      "number": 7,
+      "point": {
+        "cube": "tail_mid",
+        "face": "east",
+        "part": "body/tail/tail_mid",
+        "pixel": [
+          592,
+          550
+        ],
+        "position": [
+          2.0,
+          4.4,
+          8.18
+        ],
+        "side": "mob's right",
+        "texel": [
+          21,
+          6
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T16:02:13Z",
+        "evidence": {
+          "region": [
+            560,
+            518,
+            624,
+            582
+          ],
+          "region_changed": 2150,
+          "region_pixels": 4096,
+          "view_changed": 8056,
+          "view_pixels": 1718946
+        },
+        "text": "Fewer white streaks on the tail's sides (streak threshold +0.1 on side faces): tail_mid east 10 -> 4 white of 16 texels, west 11 -> 7; tail_tip east 4, west 1 of 12. Tops unchanged."
+      },
+      "stage": "texture",
+      "status": "resolved",
+      "text": "Less white on the side of this tail part",
+      "version": {
+        "built": "2026-12-02T16:01:36Z",
+        "hash": "6dc666d6416c"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 1060,
+        "part": null,
+        "pitch": 36.0,
+        "time": 0.0,
+        "width": 1602,
+        "yaw": 86.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T16:03:05Z",
+      "model": "skunk.bbmodel",
+      "number": 8,
+      "point": {
+        "cube": "tail_mid",
+        "face": "west",
+        "part": "body/tail/tail_mid",
+        "pixel": [
+          998,
+          552
+        ],
+        "position": [
+          -2.0,
+          4.39,
+          7.11
+        ],
+        "side": "mob's left",
+        "texel": [
+          29,
+          5
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T16:03:25Z",
+        "evidence": {
+          "region": [
+            966,
+            520,
+            1030,
+            584
+          ],
+          "region_changed": 941,
+          "region_pixels": 4096,
+          "view_changed": 7146,
+          "view_pixels": 1698120
+        },
+        "text": "tail_mid's streaks now mirror across the middle as the base's do, and the side threshold +0.14: tail_mid west 7 -> 2 white of 16 texels, the same 2 as the east side (row 2, the middle two). Top 8 of 12 white."
+      },
+      "stage": "texture",
+      "status": "resolved",
+      "text": "Less white on this side as well",
+      "version": {
+        "built": "2026-12-02T16:02:07Z",
+        "hash": "0dbc942de5c9"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
       }
     }
   ]
