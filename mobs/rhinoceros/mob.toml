@@ -12,5 +12,18 @@ palettes = []
 authors = ["Daniel Sonnleitner"]
 tools = "build.py with a coding agent"
 
+[animations]
+walk = "Slow four-beat walk with a heavy head nod; ears and tail swing late"
+idle = "Standing: breathing, each ear turning on its own, a tail swish"
+graze = "Head on the ground, sideways sweeps and chewing nods, a step now and then"
+alert = "Head up towards the noise, both ears forward, a snort, tail curls up"
+charge = "Warning stamp and snort, then a heavy gallop with the head down and a horn toss"
+wallow = "Kneels, lies on its side in the mud and rubs, gets up front first"
+
+[planned]
+trot = "The run for hurrying and fleeing, tail curled up"
+doze = "Standing asleep in the heat: head sinks, ears still"
+
 [variants]
-woolly = "thick shaggy brown fur over the shoulders and back, a longer front horn; cold steppes and tundra edges"
+woolly = "Thick shaggy brown fur over the shoulders and back, a longer front horn; cold steppes and tundra edges"
+muddy = "Coated in dried reddish-grey mud from wallowing, texture only; near waterholes"

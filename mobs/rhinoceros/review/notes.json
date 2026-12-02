@@ -1,0 +1,90 @@
+{
+  "events": [
+    {
+      "at": "2026-12-02T10:13:02Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "stage": "concept"
+    }
+  ],
+  "mob": "rhinoceros",
+  "next": 2,
+  "notes": [
+    {
+      "camera": null,
+      "created": "2026-12-02T10:11:35Z",
+      "model": null,
+      "number": 1,
+      "point": null,
+      "questions": {
+        "asked": "2026-12-02T10:05:15Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "woolly",
+                "muddy"
+              ],
+              "text": ""
+            },
+            "header": "Variants",
+            "kind": "multiple",
+            "options": [
+              {
+                "description": "From the idea: thick shaggy brown fur over shoulders and back, a longer front horn; cold steppes",
+                "label": "woolly",
+                "recommended": true
+              },
+              {
+                "description": "Texture only: coated in dried reddish-grey mud from wallowing; near waterholes",
+                "label": "muddy",
+                "recommended": false
+              },
+              {
+                "description": "Only the main mob",
+                "label": "None",
+                "recommended": false
+              }
+            ],
+            "question": "Which variants should the rhinoceros get (made after the main mob is finished)?"
+          },
+          {
+            "answer": {
+              "picked": [
+                "All six now"
+              ],
+              "text": ""
+            },
+            "header": "Animations",
+            "kind": "single",
+            "options": [
+              {
+                "description": "As in the card",
+                "label": "All six now",
+                "recommended": true
+              },
+              {
+                "description": "walk, idle, graze, alert, charge now; wallow moves to planned",
+                "label": "Wallow later",
+                "recommended": false
+              },
+              {
+                "description": "Also the trot for hurrying and fleeing in this pull request",
+                "label": "Add trot now",
+                "recommended": false
+              }
+            ],
+            "question": "Six animations are planned for this pull request: walk, idle, graze, alert, charge, wallow. Trot and doze come later. Keep it so?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T10:11:40Z",
+        "text": "Card [variants]: woolly and muddy (muddy is texture only). [animations] keeps all six: walk, idle, graze, alert, charge, wallow; trot and doze stay in [planned]."
+      },
+      "stage": "concept",
+      "status": "resolved",
+      "text": ""
+    }
+  ]
+}
