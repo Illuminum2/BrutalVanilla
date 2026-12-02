@@ -57,6 +57,10 @@ def add_parsers(sub) -> None:
                    help="with --ask: offer two .bbmodel files inside the mob's folder (e.g. "
                         "mobs/<id>/options/a.bbmodel) side by side; the reviewer takes A, B or neither")
     p.add_argument("--labels", nargs="+", metavar="LABEL", help="with --options: a short label per option")
+    p.add_argument("--withdraw", metavar="REASON",
+                   help="take back the reviewer's latest approval or Ship (in English: why) when you found a "
+                        "problem or must work on the stage again; only before you set the next stage, and before "
+                        "`ship` ran")
     add_question_arguments(p)
     p.add_argument("--wait", action="store_true",
                    help="return at once if a note is open or the reviewer approved, shipped, reopened or confirmed "
@@ -202,6 +206,15 @@ def cmd_notes(args) -> int:
             sys.exit(str(e))
         print(f"the review page shows your message ({message['stage']} stage, {message['at']}); "
               f"now wait: python tools/assets.py notes {args.mob} --wait")
+        return 0
+    if args.withdraw is not None:
+        try:
+            event = review.withdraw_approval(folder, args.withdraw)
+        except ValueError as e:
+            sys.exit(f"not taken back: {e}")
+        print(review.event_text(event))
+        print("the review page shows it and offers the approval again; work on the stage, then hand it over and "
+              f"wait: python tools/assets.py notes {args.mob} --wait")
         return 0
     if args.resolve is not None:
         if not args.reply:

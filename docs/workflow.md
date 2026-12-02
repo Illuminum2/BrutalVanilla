@@ -260,6 +260,26 @@ Approving a stage on the page is the contributor saying they are happy to
 go on. It does not approve the mob: only the project owner's approval in
 the pull request does ([review](review.md#approval)).
 
+### Taking an approval back
+
+An approval or Ship is the contributor's decision that a stage is done.
+If, before you move on, you find a problem with that stage or must work
+on it again (a check that fails, a joint you notice while committing, an
+approval pressed before the last change was looked at), take it back:
+
+```sh
+python tools/assets.py notes <id> --withdraw "The legs float a texel above the ground"
+```
+
+The reason is in English and is shown on the page (add its German to
+`de.json` if the contributor reads German). The stage is in work again:
+fix it, hand it over and wait for the approval as before. Only the
+latest decision can be taken back, and only before you moved on: an
+approval until you set the card's next `stage` (in the animation stage
+with variants, until you build a variant), Ship until `ship` committed
+it. After that the approval stands; to change that stage, ask the
+contributor on the page (`--question`) to reopen it.
+
 ### Back to an earlier stage
 
 Two ways lead back, at any time:

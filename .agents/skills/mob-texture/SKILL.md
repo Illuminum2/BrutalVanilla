@@ -112,7 +112,11 @@ to four at once with `--questions-file`
 ([questions](../../../docs/review.md#questions)). Then run `notes <id>
 --wait` right away and keep doing so: act on each note or set of answers
 it hands you, resolve it, and wait again, until the approval comes; then
-go straight on to the next stage. Run the wait in the foreground, and
+go straight on to the next stage. If you find a problem with the stage
+after its approval and before you set the next one, take the approval
+back with `notes <id> --withdraw "<why>"`
+([taking an approval back](../../../docs/workflow.md#taking-an-approval-back)).
+Run the wait in the foreground, and
 only when nothing is left to do: only while it blocks does the page show
 you waiting and let the contributor approve; at every other moment it
 shows you working. Never run it in the background or as a quick check

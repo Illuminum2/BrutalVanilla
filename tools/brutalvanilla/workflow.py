@@ -207,6 +207,7 @@ def ship(root: Path, mob_id: str, remote: str = REMOTE) -> None:
     if refusals:
         raise WorkflowError("not shipped:\n  " + "\n  ".join(refusals))
     remote_url(root, remote)
+    review.mark_shipped(root / "mobs" / mob_id)          # from now on the agent cannot take the Ship back
     paths = [f"mobs/{mob_id}"] + (["style/palettes"] if (root / "style" / "palettes").is_dir() else [])
     paths += sorted(p.relative_to(root).as_posix() for p in (root / "feedback").glob(f"{mob_id}-*.md"))
     git(root, "add", "--", *paths)

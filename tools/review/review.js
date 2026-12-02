@@ -90,6 +90,8 @@ const TEXT = {
     attach_size: "{0} has {1} MB; at most {2} MB per image.", attach_count: "At most {0} images per note.",
     attach_failed: "The image {0} was not uploaded: {1}", attached: "attached image {0}",
     send_hint: "Ctrl+Enter sends", send_hint_mac: "⌘+Enter sends",
+    withdrawn: "The agent took back your approval of the {0} stage: {1}",
+    withdrawn_ship: "The agent took back your Ship: {0}",
   },
   de: {
     tab_concept: "Konzept", tab_model: "Modell", tab_texture: "Textur", tab_animated: "Animation", model: "Modell", beside: "Daneben", nothing: "(nichts)",
@@ -161,6 +163,8 @@ const TEXT = {
     attach_size: "{0} hat {1} MB; höchstens {2} MB pro Bild.", attach_count: "Höchstens {0} Bilder pro Notiz.",
     attach_failed: "Das Bild {0} wurde nicht hochgeladen: {1}", attached: "angehängtes Bild {0}",
     send_hint: "Strg+Enter sendet", send_hint_mac: "⌘+Enter sendet",
+    withdrawn: "Der Agent hat deine Freigabe der Stufe {0} zurückgenommen: {1}",
+    withdrawn_ship: "Der Agent hat dein Abschließen zurückgenommen: {0}",
   },
 };
 
@@ -1495,7 +1499,9 @@ function doing() {
   const parts = [];
   const notes = (h.notes || []).filter((n) => openNotes().some((o) => o.number === n));
   if (notes.length) parts.push(t("doing_notes", notes.map((n) => "#" + n).join(", ")));
-  for (const e of (h.events || []).slice(-1)) {                // the latest decides what comes next
+  const events = state.notes ? state.notes.events : [];
+  const withdrawn = events.length && events[events.length - 1].kind === "withdraw";   // the status card says why
+  for (const e of withdrawn ? [] : (h.events || []).slice(-1)) {        // the latest decides what comes next
     if (e.kind === "stage_ok") parts.push(t("doing_stage_ok", stageName(e.stage)));
     if (e.kind === "ship") parts.push(t("doing_ship"));
     if (e.kind === "reopen") parts.push(t("doing_reopen", stageName(e.stage)));
@@ -1520,6 +1526,10 @@ function renderStatus() {
   else if (waiting) lines.push(t("your_turn"));
   else lines.push(doing());
   if (detour) lines.push(t("detour_now", stageName(detour.stage), whereBack(detour.back)));
+  const last = state.notes && state.notes.events.length ? state.notes.events[state.notes.events.length - 1] : null;
+  if (last && last.kind === "withdraw") {
+    lines.push(last.of === "ship" ? t("withdrawn_ship", tr(last.text)) : t("withdrawn", stageName(last.stage), tr(last.text)));
+  }
   $("statusdetail").replaceChildren(...lines.map((line) => el("span", { textContent: line })));
   $("showchoice").hidden = !choice || choiceShown();
 }

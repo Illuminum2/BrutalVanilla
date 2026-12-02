@@ -218,6 +218,8 @@ class Ship(Repos):
         log = workflow.git(self.remote, "log", "--format=%s", "mob/red_fox").stdout.split("\n")
         self.assertEqual(log[:2], ["Ship red_fox", "Claim red_fox"])
         self.assertEqual(self.gh[-1], ("pr", "ready", "mob/red_fox"))
+        shipped = json.loads(workflow.git(self.remote, "show", "mob/red_fox:mobs/red_fox/review/notes.json").stdout)
+        self.assertIn("committed", shipped["events"][-1])                     # the agent cannot take it back now
 
     def test_ships_the_mobs_feedback(self):
         self.notes(["resolved"])

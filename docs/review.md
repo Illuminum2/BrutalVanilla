@@ -108,6 +108,14 @@ sent from a page that has not caught up. Notes can be written at any
 time; they wait for the agent. Anything you send (a note, an answer, an
 approval) ends its wait, so the buttons go until it waits again.
 
+The agent may take your latest approval or Ship back when it finds a
+problem with that stage before it has moved on, or must work on it again.
+The status card then says so and why, and the approval comes back once
+the stage is ready again. It can only take back your latest decision, and
+only while it is still in that stage: once it has started the next stage
+(or the variants), or `ship` has committed the Ship, the approval stands,
+and a change goes through **Reopen**.
+
 **Reopen <stage>** on the tab of a finished stage (after Ship also **Back
 to animation**) takes that stage back into work, with an optional note
 on what should change. It is a detour, not a reset: your approvals and

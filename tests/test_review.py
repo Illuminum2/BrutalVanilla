@@ -1097,5 +1097,72 @@ class Context(unittest.TestCase):
 
 
 
+
+class Withdraw(unittest.TestCase):
+    """The agent takes back the reviewer's latest approval or Ship, only before it moved on."""
+
+    def setUp(self):
+        self.bear = BearCopy()
+        self.addCleanup(self.bear.close)
+        self.folder = self.bear.folder
+
+    def events(self, *kinds, stage="animated", at="2026-12-01T10:00:00Z"):
+        data = review.load_notes(self.folder)
+        data["events"] = [{"kind": k, "stage": s, "at": at, "open_notes": []} for k, s in kinds]
+        review.save_notes(self.folder, data)
+
+    def progress(self):
+        return review.progress(review.load_notes(self.folder)["events"])
+
+    def test_a_stage_approval_until_the_card_moves_on(self):
+        self.bear.edit_card('stage = "animated"', 'stage = "model"')
+        self.events(("stage_ok", "concept"), ("stage_ok", "model"))
+        self.assertEqual(len(review.wait(self.folder, 0.01, poll=0.01)[1]), 2)    # the agent got the approvals
+        event = review.withdraw_approval(self.folder, "The legs float a texel above the ground")
+        self.assertEqual((event["kind"], event["of"], event["stage"]), ("withdraw", "stage_ok", "model"))
+        self.assertEqual(self.progress()["approved"], ["concept"])
+        self.assertIn("you took back the approval of stage 'model': The legs float", review.event_text(event))
+        with self.assertRaisesRegex(ValueError, "no approval to take back"):     # not twice in a row
+            review.withdraw_approval(self.folder, "Again")
+        self.assertIsNone(review.wait(self.folder, 0.01, poll=0.01))            # the agent's own act wakes nothing
+        with self.assertRaisesRegex(ValueError, "say why"):
+            review.withdraw_approval(self.folder, " ")
+
+    def test_refused_once_in_the_next_stage(self):
+        self.bear.edit_card('stage = "animated"', 'stage = "texture"')
+        self.events(("stage_ok", "concept"), ("stage_ok", "model"))
+        with self.assertRaisesRegex(ValueError, "already in stage 'texture'"):
+            review.withdraw_approval(self.folder, "Too late")
+        self.assertEqual(self.progress()["approved"], ["concept", "model"])
+
+    def test_ship_until_ship_committed_it(self):
+        self.events(("stage_ok", "animated"), ("ship", "animated"))
+        review.withdraw_approval(self.folder, "The idle loop jumps at the end")
+        self.assertFalse(self.progress()["shipped"])
+        self.assertEqual(self.progress()["approved"], ["animated"])
+        self.events(("stage_ok", "animated"), ("ship", "animated"))
+        review.mark_shipped(self.folder)
+        with self.assertRaisesRegex(ValueError, "already committed the Ship"):
+            review.withdraw_approval(self.folder, "Too late")
+        self.assertTrue(self.progress()["shipped"])
+
+    def test_refused_once_a_variant_is_built_after_the_approval(self):
+        self.bear.edit_card("[animations]", '[variants]\nshaggy = "Long fur"\n\n[animations]')
+        self.events(("stage_ok", "animated"), at="2020-01-01T00:00:00Z")
+        shutil.copy(self.folder / "bear.bbmodel", self.folder / "bear_shaggy.bbmodel")
+        with self.assertRaisesRegex(ValueError, "variants step has begun"):
+            review.withdraw_approval(self.folder, "Too late")
+        os.utime(self.folder / "bear_shaggy.bbmodel", (0, 0))                   # built before the approval
+        review.withdraw_approval(self.folder, "The walk needs another pass")
+
+    def test_the_command(self):
+        self.bear.edit_card('stage = "animated"', 'stage = "texture"')
+        self.events(("stage_ok", "texture"))
+        out = run(["--root", str(self.bear.root), "notes", "bear", "--withdraw", "The belly is too flat"])
+        self.assertIn("you took back the approval of stage 'texture'", out)
+        with self.assertRaises(SystemExit):
+            run(["--root", str(self.bear.root), "notes", "bear", "--withdraw", "Again"])
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -63,6 +63,7 @@ SHOT_FILE = re.compile(r"^note_\d+_(before|after)\.png$")
 STAGES = ("concept", "model", "texture", "animated")
 ANSWERS = {"A": 0, "B": 1, "none": None}      # the answers to a choice: which option, or neither
 EVENTS = ("stage_ok", "ship", "reopen", "confirm")
+WITHDRAW = "withdraw"         # the agent took back the reviewer's latest approval or Ship (withdraw_approval)
 CONCEPT_FILES = ("behaviour.md", "idea.md")
 CARD_TABLES = ("animations", "variants")      # card tables the concept page shows, each takes a note
 SUMMARY = "Summary"                           # the heading of behaviour.md whose bullets the page shows
@@ -213,7 +214,58 @@ def progress(events: list) -> dict:
                 detour["notes"].append(event["note"])
         elif event["kind"] == "confirm":
             detour = None
+        elif event["kind"] == WITHDRAW:
+            if event.get("of") == "ship":
+                shipped = False
+            elif event["stage"] in approved:
+                approved.remove(event["stage"])
     return {"approved": [s for s in STAGES if s in approved], "shipped": shipped, "detour": detour}
+
+
+def _seconds(at: str) -> float:
+    return datetime.datetime.strptime(at, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=datetime.timezone.utc).timestamp()
+
+
+def withdraw_approval(folder: Path, reason: str) -> dict:
+    """The agent takes back the reviewer's latest decision to finish a stage (its approval, or Ship), because it
+    found a problem or must work on the stage again. Only that decision, while it is the latest event, and only
+    before the agent moved on: a stage's approval until the card is set to the next stage (with variants: until
+    a variant is built after it), Ship until `ship` committed it. The reason is shown on the page."""
+    reason = reason.strip()
+    if not reason:
+        raise ValueError("say why (in English): the review page shows it to the reviewer")
+    data = load_notes(folder)
+    last = data["events"][-1] if data["events"] else None
+    if last is None or last["kind"] not in ("stage_ok", "ship"):
+        raise ValueError("there is no approval to take back: the reviewer's latest decision is not an approval or "
+                         "Ship (an approval is taken back only while nothing happened after it)")
+    stage, current = last["stage"], card_stage(folder)
+    if last["kind"] == "ship" and last.get("committed"):
+        raise ValueError("`ship` has already committed the Ship; to change the mob now, ask the reviewer on the "
+                         "page (--question) whether to reopen a stage")
+    if last["kind"] == "stage_ok" and current != stage:
+        raise ValueError(f"the card is already in stage '{current}', so the approval of '{stage}' stands; to "
+                         f"change '{stage}', ask the reviewer on the page (--question) to reopen it")
+    if last["kind"] == "stage_ok" and stage == STAGES[-1]:
+        variants = [folder / f"{folder.name}_{v}.bbmodel" for v in variant_names(folder)]
+        built = [p.name for p in variants if p.is_file() and p.stat().st_mtime > _seconds(last["at"])]
+        if built:
+            raise ValueError(f"the variants step has begun ({', '.join(built)} built after the approval), so the "
+                             f"approval of '{stage}' stands; ask the reviewer on the page (--question) to reopen it")
+    event = {"kind": WITHDRAW, "of": last["kind"], "stage": stage, "at": now(), "text": reason,
+             "open_notes": [n["number"] for n in open_notes(data)]}
+    data["events"].append(event)
+    save_notes(folder, data)
+    return event
+
+
+def mark_shipped(folder: Path) -> None:
+    """`ship` commits the latest Ship: from then on the agent cannot take it back (withdraw_approval)."""
+    data = load_notes(folder)
+    ships = [e for e in data["events"] if e["kind"] == "ship"]
+    if ships and not ships[-1].get("committed"):
+        ships[-1]["committed"] = now()
+        save_notes(folder, data)
 
 
 def set_english(folder: Path, number: int, english: str) -> dict:
@@ -815,6 +867,9 @@ def event_text(event: dict) -> str:
         return (f"{event['at']}  reopened: stage '{event['stage']}'{note}, a detour from {where}: change that "
                 "stage, rebuild the later ones, answer the notes and wait for the reviewer's confirm; the card's "
                 "stage and the approvals stay")
+    if event["kind"] == WITHDRAW:
+        what = "Ship" if event.get("of") == "ship" else f"the approval of stage '{event['stage']}'"
+        return f"{event['at']}  you took back {what}: {event.get('text', '')}"
     what = "Ship" if event["kind"] == "ship" else f"approved: stage '{event['stage']}'"
     opened = event.get("open_notes") or []
     tail = "no open notes" if not opened else "WARNING: open notes " + ", ".join(f"#{n}" for n in opened)
@@ -847,7 +902,8 @@ def wait(folder: Path, timeout_minutes: float, poll: float = 0.25):
         while True:
             data = snapshot()
             if data is not None:
-                notes, events = open_notes(data), data["events"][seen_events:]
+                notes = open_notes(data)
+                events = [e for e in data["events"][seen_events:] if e["kind"] != WITHDRAW]     # the agent's own
                 accepted = [n["number"] for n in data["notes"] if n["status"] == "accepted"]
                 newly = [n for n in accepted if n not in seen_accepted]
                 if notes or events or newly:
