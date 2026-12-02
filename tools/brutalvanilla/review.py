@@ -1010,6 +1010,8 @@ def _point_text(note: dict) -> str:
         return f"{target['file']}, heading \"{target['heading']}\""
     if target and target["kind"] == "card":
         return f"mob.toml, [{target['table']}]"
+    if note.get("sheet"):
+        return sketch.sheet_text(note["sheet"])
     if not point:
         return "general note (no point)"
     points = note_points(note)
@@ -1069,12 +1071,12 @@ def where_text(note: dict) -> str | None:
                 + ("enlarged" if view.get("ref") == "enlarged" else "beside the model") + f", on {tab}")
     if not note.get("camera"):
         return tab
-    shot, parts = note["camera"], [f"{tab}, on the model"]
+    shot, parts = note["camera"], [f"{tab}, on the texture sheet" if note.get("sheet") else f"{tab}, on the model"]
     if shot.get("flat") and view["tab"] != "model":
         parts.append("in flat grey")
     if shot.get("grid"):
         parts.append("texel grid on")
-    if view.get("sheet"):
+    if view.get("sheet") and not note.get("sheet"):
         parts.append("texture sheet open beside it")
     if view.get("compare"):
         parts.append(f"{view['compare']} beside it")
@@ -1651,7 +1653,8 @@ class App:
     def add_note(self, query, body) -> Reply:
         """Body: text, stage (the tab it was written on), and either target (a reference image, a heading or a
         card table) or model, camera (a shot) and pixel [x, y] or null, or pixels [[x, y], ...] for several
-        points in that view (shift-clicks). The server looks up the points and keeps the view, each point
+        points in that view (shift-clicks), or texels [[u, v], ...] clicked on the model's texture sheet
+        (sketch.clean_sheet, kept as the note's sheet). The server looks up the points and keeps the view, each point
         marked, as an image; a pixel with nothing drawn there is left out. Notes may be in any language; the agent stores an English text (set_english).
         A note on the model may carry the reviewer's sketch (sketch.clean), kept as the note's sketch, and what
         they selected (sketch.clean_selection), kept as the note's selection."""
@@ -1685,6 +1688,14 @@ class App:
                 if not points:
                     image = None
         point = points[0] if points else None
+        sheet = None
+        if req.get("texels") is not None:
+            if not name or points:
+                raise ValueError("texels of the texture sheet go with a note on the model, without pixels")
+            texture_image = render.texture_array(self.model(name), self.mob_id)
+            if texture_image is None:
+                raise ValueError("the model has no texture")
+            sheet = sketch.clean_sheet(req["texels"], self.model(name), texture_image.shape[1::-1])
         picked = None
         if req.get("selection") is not None:
             if not name:
@@ -1706,6 +1717,8 @@ class App:
                 note["points"] = points
             if target:
                 note["target"] = target
+            if sheet:
+                note["sheet"] = sheet
             if attachments:
                 note["attachments"] = attachments
             if view:

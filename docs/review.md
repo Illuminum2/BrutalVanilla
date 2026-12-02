@@ -28,14 +28,22 @@ can always go back and look:
   texture beside it, enlarged with whole pixels, with the faces'
   rectangles (**UV layout**) over it. The sheet shows the selection
   (selected boxes' faces tinted, selected cells' texels filled) and the
-  painted texels of the sketch, and the **Select**, **Paint** and
-  **Erase** tools work on it as on the model: a click on a texel selects
-  the cell of the box under it, paints it or takes the paint back.
+  painted texels of the sketch, and the **Note**, **Select**, **Paint**
+  and **Erase** tools work on it as on the model: a click on a texel
+  writes a note there (on the faces that texel lies on; **Shift+click**
+  adds more texels, the box counts them), selects the cell of the box
+  under it, paints it or takes the paint back.
 
 The texture sheet and a reference image, beside the model or enlarged,
 zoom and pan: scrolling (or a pinch) zooms at the pointer, and dragging
 pans. **Reset view** at
 the top right puts the image back.
+
+The bars between the panes (the model, a model beside it, the texture
+sheet, a reference) and the bar before the notes can be dragged to
+resize them, down to a minimum size; in a narrow window, where
+everything is stacked, the bar under the work area sets its height. The
+notes' width and that height are kept in the browser.
 - **Animation** shows the textured model with the row that picks an
   animation to play or scrub.
 - **Variants**, only when the card has `[variants]`, opens after the
@@ -95,8 +103,11 @@ scripts.
 | **Select** | all | Selects voxels, boxes and parts (above); the other tools then act inside the selection only |
 | **Add voxel** | Model and later | A click on a face adds one solid texel of geometry out of that face, in the part's own direction; a click on a sketched voxel stacks the next on it. Means: exactly this |
 | **Outline block** | Model and later | The same, drawn as an outline. Means: something about here, roughly this shape |
-| **Paint texel** | Texture and later | Colours the clicked texel: with a colour of the mob's ramps (with **Vary shade**, on by default, each texel takes that step or a neighbour's, so an area is not flat) or with a **Custom colour**, which is marked "not in the palette" |
-| **Erase** | all | Removes the sketched voxel, outline or painted texel under the click |
+| **Paint texel** | Texture and later | Colours the clicked texel, of the model or of a face of a solid sketched voxel: with a colour of the mob's ramps (with **Vary shade**, on by default, each texel takes that step or a neighbour's, so an area is not flat) or with a **Custom colour**, which is marked "not in the palette" |
+| **Erase** | all | Removes the painted texel, sketched voxel or outline under the click; on a painted voxel the paint goes first |
+
+Each tool says its name and what it does as soon as the pointer rests on
+it.
 
 Beside the toolbar a box each shows the **Selection**, the **Model
 changes** (voxels and outlines) and the **Texture changes** (painted
@@ -132,8 +143,9 @@ Notes are how you ask for changes:
   **General note** has no point. The box stays open, with your text,
   while you turn, zoom, switch views or tabs and while the model is
   rebuilt; clicking the model again moves the note to that point. It
-  closes only with **Save note** or **Cancel**. Click a note to see what
-  it was written on again.
+  closes only with **Save note** or **Cancel**; drag it by its edge or
+  its top line to move it out of the way. Click a note to see what it
+  was written on again.
 - **Shift+click** adds another point to the open note on the model, in
   the same view, for a note about several places at once (both ears,
   every leg); the box counts them (**3 points**), each gets a mark and
@@ -309,6 +321,9 @@ in model coordinates; the face is the side it grows out of.
   `texture.py`, as a rule, not texel by texel: with **Vary shade** the
   steps are random neighbours, so read an area as "this ramp around this
   step, broken up".
+- `paint ... face(s) of the sketched voxels`: the colours of the new
+  geometry's faces, by the voxel's cell in the cube's coordinates and the
+  side: paint the texels of the box you build there accordingly.
 - `paint` marked `custom, NOT IN THE CARD'S RAMPS`: never paint the raw
   colour. Take the nearest colour of the card's ramps and say so in your
   answer, or, when nothing is near, ask on the page whether a new ramp is
@@ -332,7 +347,11 @@ were kept show what they have.
 `--render` writes the open notes' views to `preview/work/note_<n>.png`
 with the clicked point marked. A note on several points (`at: 3 points,
 all meant together: ...`) lists each and marks them all: the note asks
-for the same change at every one. After a change, build the model and
+for the same change at every one. A note written on the texture sheet
+(`at: texel (12, 4) of the texture sheet: body/torso face north texel
+(3, 2)`, or several texels "all meant together") is about those texels
+of the texture and the faces that use them; it has no before picture.
+After a change, build the model and
 answer with numbers: `notes <id> --resolve <n> --reply "snout 4 -> 3
 texels long"`.
 

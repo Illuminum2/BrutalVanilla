@@ -16,8 +16,8 @@ Object.assign(TEXT.en, {
   tool_select: "Select: a click takes the voxel, clicking the same spot again its cube, then its part and the parts above; Shift+click adds or takes out",
   tool_voxel: "Add voxel: one texel of geometry out of the clicked face (Model tab and later)",
   tool_outline: "Outline block: something about here, roughly this shape (Model tab and later)",
-  tool_paint: "Paint texel: colour the clicked texel (Texture tab and later)",
-  tool_erase: "Erase: remove a sketched voxel, outline or painted texel",
+  tool_paint: "Paint texel: colour the clicked texel, of the model or of a solid sketched voxel (Texture tab and later)",
+  tool_erase: "Erase: remove a painted texel, a sketched voxel or an outline (a voxel's paint first)",
   sk_box_sel: "Selection", sk_box_model: "Model changes", sk_box_texture: "Texture changes",
   sk_undo_sel: "Undo the last selection step", sk_undo_model: "Undo the last model change ({0} undoes the latest of either)",
   sk_undo_texture: "Undo the last texture change ({0} undoes the latest of either)",
@@ -32,17 +32,17 @@ Object.assign(TEXT.en, {
   sk_not_here: "A sketch goes only with a note on the model: it is not sent.",
   sk_other_slot: "The sketch is on {0}; clear it to sketch on {1}.",
   sk_outside: "Click the selected part ({0}), or select another.", sk_nothing: "No visible part there.",
-  sk_on_voxel: "Paint on the model's faces, not on a sketched voxel.", sk_pick_colour: "Pick a colour first.",
+  sk_on_voxel: "Paint goes on the model's faces and on solid sketched voxels, not on an outline.", sk_voxel_face: "voxel", sk_pick_colour: "Pick a colour first.",
   sk_solid: "solid", sk_outline_kind: "outline",
-  sk_sheet_tools: "On the texture sheet: Select, Paint and Erase.", sk_sheet_nothing: "No face of a shown part there.",
+  sk_sheet_tools: "On the texture sheet: Note, Select, Paint and Erase.", sk_sheet_nothing: "No face of a shown part there.",
 });
 Object.assign(TEXT.de, {
   tool_note: "Notiz: aufs Modell klicken, um eine Notiz zu schreiben",
   tool_select: "Auswählen: ein Klick nimmt den Voxel, ein weiterer an derselben Stelle seinen Quader, dann sein Teil und die Teile darüber; Umschalt+Klick fügt hinzu oder nimmt heraus",
   tool_voxel: "Voxel hinzufügen: ein Texel Geometrie aus der angeklickten Fläche (ab Tab Modell)",
   tool_outline: "Umriss-Block: ungefähr hier, ungefähr diese Form (ab Tab Modell)",
-  tool_paint: "Texel malen: das angeklickte Texel einfärben (ab Tab Textur)",
-  tool_erase: "Radieren: einen skizzierten Voxel, Umriss oder gemalten Texel entfernen",
+  tool_paint: "Texel malen: das angeklickte Texel einfärben, am Modell oder an einem festen skizzierten Voxel (ab Tab Textur)",
+  tool_erase: "Radieren: ein gemaltes Texel, einen skizzierten Voxel oder Umriss entfernen (beim Voxel zuerst die Farbe)",
   sk_box_sel: "Auswahl", sk_box_model: "Modelländerungen", sk_box_texture: "Texturänderungen",
   sk_undo_sel: "Letzten Auswahlschritt zurücknehmen", sk_undo_model: "Letzte Modelländerung zurücknehmen ({0} nimmt die jüngste von beiden zurück)",
   sk_undo_texture: "Letzte Texturänderung zurücknehmen ({0} nimmt die jüngste von beiden zurück)",
@@ -58,15 +58,16 @@ Object.assign(TEXT.de, {
   sk_not_here: "Eine Skizze geht nur mit einer Notiz am Modell: sie wird nicht mitgeschickt.",
   sk_other_slot: "Die Skizze ist auf {0}; lösche sie, um auf {1} zu skizzieren.",
   sk_outside: "Klicke das gewählte Teil ({0}) an oder wähle ein anderes.", sk_nothing: "Dort ist kein sichtbares Teil.",
-  sk_on_voxel: "Male auf die Flächen des Modells, nicht auf einen skizzierten Voxel.",
+  sk_on_voxel: "Malen geht auf die Flächen des Modells und auf feste skizzierte Voxel, nicht auf einen Umriss.", sk_voxel_face: "Voxel",
   sk_pick_colour: "Wähle zuerst eine Farbe.",
   sk_solid: "fest", sk_outline_kind: "Umriss",
-  sk_sheet_tools: "Auf dem Texturbild: Auswählen, Malen und Radieren.", sk_sheet_nothing: "Dort ist keine Fläche eines sichtbaren Teils.",
+  sk_sheet_tools: "Auf dem Texturbild: Notiz, Auswählen, Malen und Radieren.", sk_sheet_nothing: "Dort ist keine Fläche eines sichtbaren Teils.",
 });
 
 window.Editor = (() => {
   // the face a voxel grows out of, by the axis (0 x, 1 y, 2 z) and sign of its outward normal in the cube's frame
   const FACE_OF = { "0,1": "east", "0,-1": "west", "1,1": "up", "1,-1": "down", "2,1": "south", "2,-1": "north" };
+  const AXIS_OF = Object.fromEntries(Object.entries(FACE_OF).map(([k, face]) => [face, k.split(",").map(Number)]));
   const ICONS = {
     note: "M2 2h12v9H7l-3.5 3v-3H2z",
     select: "M3 1.5l10 6.5-4.6 1 2.4 4.6-1.8.9-2.4-4.6L3 13z",
@@ -87,7 +88,8 @@ window.Editor = (() => {
     tool: "note",
     model: "",                       // the model file the sketch is on
     voxels: [],                      // {kind: solid|outline, part, cube, face, from: [x, y, z], size: [1, 1, 1]}
-    texels: [],                      // {part, cube, face, sheet: [u, v], colour: RRGGBB, ramp, step}
+    texels: [],                      // {part, cube, face, sheet: [u, v], colour: RRGGBB, ramp, step}; on a face of
+                                     // a sketched solid voxel voxel: [x, y, z] in place of sheet
     history: [],                     // earlier sketches, for undo
     colour: null,                    // {colour, ramp, step}, ramp null for a custom colour
     vary: true,
@@ -95,7 +97,7 @@ window.Editor = (() => {
     ramps: [],
     tab: "",
   };
-  if (!WEBGL) return { click: () => false, sheetClick() {}, drawSheet() {}, noteFields: () => ({}), saved() {}, showNote() {}, selectionChanged() {} };
+  if (!WEBGL) return { click: () => false, sheetClick: () => false, drawSheet() {}, noteFields: () => ({}), saved() {}, showNote() {}, selectionChanged() {} };
 
   // --- maths in a cube's own frame -------------------------------------------------------------------------
 
@@ -228,10 +230,16 @@ window.Editor = (() => {
 
   // --- the sketch ----------------------------------------------------------------------------------------
 
-  const empty = () => !sk.voxels.length && !sk.texels.length;
+  const empty = () => !sk.voxels.length && !painted().length;
   const sameCell = (a, b) => a.part === b.part && a.cube === b.cube && a.from.every((v, k) => v === b.from[k]);
   const sameTexel = (a, b) => a.part === b.part && a.cube === b.cube && a.face === b.face
-    && a.sheet[0] === b.sheet[0] && a.sheet[1] === b.sheet[1];
+    && (a.voxel ? Boolean(b.voxel) && a.voxel.every((x, k) => x === b.voxel[k])
+      : !b.voxel && a.sheet[0] === b.sheet[0] && a.sheet[1] === b.sheet[1]);
+  // The painted texels that still have something under them: paint on a voxel that was erased stays in the
+  // history (undoing the erase brings it back) but is neither drawn nor sent.
+  const onSolid = (p, voxels) => voxels.some((v) => v.kind === "solid" && v.part === p.part && v.cube === p.cube
+    && p.voxel.every((x, k) => x >= v.from[k] && x < v.from[k] + v.size[k]));
+  const painted = (texels = sk.texels, voxels = sk.voxels) => texels.filter((p) => !p.voxel || onSolid(p, voxels));
 
   // The history holds a step of each kind apart: model changes (voxels and outlines) and texture changes
   // (painted texels), so each box undoes its own; Ctrl+Z undoes the latest step of either.
@@ -288,15 +296,15 @@ window.Editor = (() => {
     const hit = pick(slot, x, y);
     if (!hit) return true;
     const model = slot.model();
-    if (sk.tool === "erase") {
+    if (sk.tool === "erase") {                     // a voxel's paint goes first, then the voxel
       if (sk.model !== model) return true;
       const v = hit.voxel;
-      const texel = !v && hit.face && sk.texels.find((p) => sameTexel(p, { part: hit.cube.part, cube: hit.cube.name,
-        face: hit.face.face, sheet: hit.sheet }));
+      const at = v ? { voxel: cellAt(hit), face: FACE_OF[`${hit.axis},${hit.sign}`] } : hit.face && { sheet: hit.sheet, face: hit.face.face };
+      const texel = at && painted().find((p) => sameTexel(p, { part: hit.cube.part, cube: hit.cube.name, ...at }));
       if (!v && !texel) return true;
-      remember(v ? "model" : "texture");
-      if (v) sk.voxels = sk.voxels.filter((w) => w !== v);
-      else sk.texels = sk.texels.filter((p) => p !== texel);
+      remember(texel ? "texture" : "model");
+      if (texel) sk.texels = sk.texels.filter((p) => p !== texel);
+      else sk.voxels = sk.voxels.filter((w) => w !== v);
       changed();
       return true;
     }
@@ -304,10 +312,11 @@ window.Editor = (() => {
     if (Parts.any() && !Parts.inSelection(hit.cube)) { setStatus(t("sk_outside", Parts.summary())); return true; }
     const where = { part: hit.cube.part, cube: hit.cube.name };
     if (sk.tool === "paint") {
-      if (hit.voxel || !hit.face) { setStatus(t("sk_on_voxel")); return true; }
+      if (hit.voxel ? hit.voxel.kind !== "solid" : !hit.face) { setStatus(t("sk_on_voxel")); return true; }
       if (!sk.colour) { setStatus(t("sk_pick_colour")); return true; }
       remember("texture");
-      const texel = { ...where, face: hit.face.face, sheet: hit.sheet, ...nextColour() };
+      const on = hit.voxel ? { face: FACE_OF[`${hit.axis},${hit.sign}`], voxel: cellAt(hit) } : { face: hit.face.face, sheet: hit.sheet };
+      const texel = { ...where, ...on, ...nextColour() };
       sk.texels = sk.texels.filter((p) => !sameTexel(p, texel)).concat([texel]);
     } else {
       const voxel = { kind: sk.tool === "voxel" ? "solid" : "outline", ...where,
@@ -338,40 +347,46 @@ window.Editor = (() => {
   }
 
   // A click on texel (u, v) of the sheet: Select takes the cell of the box under that texel (again: up a level),
-  // Paint colours it, Erase takes a painted texel back. The other tools work on the model only.
+  // Paint colours it, Erase takes a painted texel back; false for the Note tool (the page writes a note there).
+  // The other tools work on the model only.
   function sheetClick(slot, u, v, e) {
     const scene = slot.scene;
-    if (!scene) return;
+    if (sk.tool === "note") return false;
+    if (!scene) return true;
     setStatus("");
-    if (!["select", "paint", "erase"].includes(sk.tool)) { setStatus(t("sk_sheet_tools")); return; }
+    if (!["select", "paint", "erase"].includes(sk.tool)) { setStatus(t("sk_sheet_tools")); return true; }
     const model = slot.model();
     if (sk.tool === "erase") {
-      if (sk.model !== model) return;
-      const texel = sk.texels.find((p) => p.sheet[0] === u && p.sheet[1] === v);
-      if (!texel) return;
+      if (sk.model !== model) return true;
+      const texel = sk.texels.find((p) => p.sheet && p.sheet[0] === u && p.sheet[1] === v);
+      if (!texel) return true;
       remember("texture");
       sk.texels = sk.texels.filter((p) => p !== texel);
       changed();
-      return;
+      return true;
     }
     const [hit] = facesAt(scene, u, v);
-    if (!hit) { if (sk.tool === "select") Parts.clickNothing(e && e.shiftKey); else setStatus(t("sk_sheet_nothing")); return; }
+    if (!hit) {
+      if (sk.tool === "select") Parts.clickNothing(e && e.shiftKey); else setStatus(t("sk_sheet_nothing"));
+      return true;
+    }
     if (sk.tool === "select") {
       const box = info(scene).boxes[hit.i];
       const axis = hit.face.normal.findIndex((n) => Math.abs(n) > 0.5);
       const p = pointOf(hit.face, [u + 0.5, v + 0.5]);
       Parts.clickAt({ cube: hit.cube, cell: cellAt({ min: box.min, max: box.max, p, axis, sign: Math.sign(hit.face.normal[axis]) }) },
         Boolean(e && e.shiftKey));
-      return;
+      return true;
     }
-    if (!empty() && sk.model !== model) { setStatus(t("sk_other_slot", sk.model, model)); return; }
-    if (Parts.any() && !Parts.inSelection(hit.cube)) { setStatus(t("sk_outside", Parts.summary())); return; }
-    if (!sk.colour) { setStatus(t("sk_pick_colour")); return; }
+    if (!empty() && sk.model !== model) { setStatus(t("sk_other_slot", sk.model, model)); return true; }
+    if (Parts.any() && !Parts.inSelection(hit.cube)) { setStatus(t("sk_outside", Parts.summary())); return true; }
+    if (!sk.colour) { setStatus(t("sk_pick_colour")); return true; }
     remember("texture");
     const texel = { part: hit.cube.part, cube: hit.cube.name, face: hit.face.face, sheet: [u, v], ...nextColour() };
     sk.texels = sk.texels.filter((p) => !sameTexel(p, texel)).concat([texel]);
     sk.model = model;
     changed();
+    return true;
   }
 
   // The texels on a face that a cell of its cube touches: the cell must lie at that face's side of the box.
@@ -393,7 +408,7 @@ window.Editor = (() => {
     const css = (name) => getComputedStyle(document.body).getPropertyValue(name).trim();
     const mark = css("--mark") || "#d1237c", accent = css("--accent") || "#4f6bed";
     const texels = [...(sk.model === scene.model ? sk.texels : []),
-      ...(sk.shown && sk.shown.model === scene.model ? sk.shown.sketch.texels : [])];
+      ...(sk.shown && sk.shown.model === scene.model ? sk.shown.sketch.texels : [])].filter((p) => p.sheet);
     for (const p of texels) {
       g.fillStyle = "#" + p.colour;
       g.fillRect(p.sheet[0] * scale, p.sheet[1] * scale, scale, scale);
@@ -499,12 +514,20 @@ void main() { color = vec4(vColor.rgb * vColor.a, vColor.a); }`;
       }
     }
     for (const p of layer.texels) {
-      const face = cube.faces.find((f) => f.face === p.face);
-      if (!face) continue;
-      const lift = scale3(face.normal, 0.02);
-      const [u, v] = p.sheet;
-      const q = [[u, v], [u + 1, v], [u + 1, v + 1], [u, v + 1]].map((uv) => add3(pointOf(face, uv), lift));
-      const s = shadeOf(scene, matrix, face.normal);
+      let q, normal;
+      if (p.voxel) {                                // a face of a sketched voxel
+        const [axis, sign] = AXIS_OF[p.face];
+        normal = [0, 0, 0];
+        normal[axis] = sign;
+        q = boxFace(p.voxel, add3(p.voxel, [1, 1, 1]), axis, sign).map((c) => add3(c, scale3(normal, 0.02)));
+      } else {
+        const face = cube.faces.find((f) => f.face === p.face);
+        if (!face) continue;
+        normal = face.normal;
+        const [u, v] = p.sheet;
+        q = [[u, v], [u + 1, v], [u + 1, v + 1], [u, v + 1]].map((uv) => add3(pointOf(face, uv), scale3(normal, 0.02)));
+      }
+      const s = shadeOf(scene, matrix, normal);
       const c = hex(p.colour);
       for (const k of [0, 1, 2, 0, 2, 3]) push(tris, q[k], [c[0] * s, c[1] * s, c[2] * s, 1]);
     }
@@ -569,7 +592,7 @@ void main() { color = vec4(vColor.rgb * vColor.a, vColor.a); }`;
         per.get(i)[kind].push(item);
       }
     };
-    if (sk.model === scene.model) { addTo(sk.voxels, "voxels"); addTo(sk.texels, "texels"); }
+    if (sk.model === scene.model) { addTo(sk.voxels, "voxels"); addTo(painted(), "texels"); }
     if (sk.shown && sk.shown.model === scene.model) { addTo(sk.shown.sketch.voxels, "voxels"); addTo(sk.shown.sketch.texels, "texels"); }
     return per;
   }
@@ -705,7 +728,8 @@ void main() { color = vec4(vColor.rgb * vColor.a, vColor.a); }`;
     }
     const sw = el("i", { class: "dot" });
     sw.style.background = "#" + item.colour;
-    return el("li", {}, sw, ` ${item.cube} · ${item.face} · (${item.sheet.join(", ")}) · `,
+    const at = item.voxel ? `${t("sk_voxel_face")} (${item.voxel.join(", ")})` : `(${item.sheet.join(", ")})`;
+    return el("li", {}, sw, ` ${item.cube} · ${item.face} · ${at} · `,
       item.ramp ? `${item.ramp} ${item.step}` : el("span", { class: "notpalette", textContent: t("sk_not_palette") }));
   }
 
@@ -724,11 +748,11 @@ void main() { color = vec4(vColor.rgb * vColor.a, vColor.a); }`;
     if (!shown) return;
     b.title.textContent = b.titleKey === "sk_of_note" ? t("sk_of_note", sk.shown.number) : t(b.titleKey);
     b.info.textContent = info;
-    if (b.undoKey) b.undoB.title = t(b.undoKey, MAC ? "⌘Z" : "Ctrl+Z");
-    b.clearB.title = t(b.clearKey);
+    if (b.undoKey) b.undoB.dataset.tip = t(b.undoKey, MAC ? "⌘Z" : "Ctrl+Z");
+    b.clearB.dataset.tip = t(b.clearKey);
     b.undoB.disabled = !canUndo;
     b.clearB.disabled = !canClear;
-    for (const x of [b.undoB, b.clearB]) x.setAttribute("aria-label", x.title);
+    for (const x of [b.undoB, b.clearB]) x.setAttribute("aria-label", x.dataset.tip || "");
     b.body.replaceChildren(...body);
   }
 
@@ -741,10 +765,11 @@ void main() { color = vec4(vColor.rgb * vColor.a, vColor.a); }`;
       canUndo("model"), sk.voxels.length > 0,
       ...(sk.voxels.length ? [el("ul", { class: "sketchlist" }, ...sk.voxels.map(itemLine))] : [el("div", { class: "boxtext muted", textContent: t("sk_model_hint") })]));
     renderPalette();
-    fill(textureBox, sk.texels.length > 0 || sk.tool === "paint" || canUndo("texture"),
-      sk.texels.length ? t("sk_texture_counts", sk.texels.length) : "", canUndo("texture"), sk.texels.length > 0,
+    const texels = painted();
+    fill(textureBox, texels.length > 0 || sk.tool === "paint" || canUndo("texture"),
+      texels.length ? t("sk_texture_counts", texels.length) : "", canUndo("texture"), texels.length > 0,
       ...(palette.hidden ? [] : [palette]),
-      ...(sk.texels.length ? [el("ul", { class: "sketchlist" }, ...sk.texels.map(itemLine))] : []));
+      ...(texels.length ? [el("ul", { class: "sketchlist" }, ...texels.map(itemLine))] : []));
     const s = sk.shown && sk.shown.sketch;
     fill(shownBox, Boolean(s), s ? countsText(s.voxels, s.texels) : "", false, true,
       ...(s ? [el("ul", { class: "sketchlist" }, ...s.voxels.map(itemLine), ...s.texels.map(itemLine))] : []));
@@ -755,8 +780,8 @@ void main() { color = vec4(vColor.rgb * vColor.a, vColor.a); }`;
     for (const [b, tabs] of toolButtons) {
       b.disabled = Boolean(tabs) && !tabs.includes(state.tab);
       b.setAttribute("aria-pressed", String(sk.tool === b.dataset.tool));
-      b.title = t("tool_" + b.dataset.tool);
-      b.setAttribute("aria-label", b.title);
+      b.dataset.tip = t("tool_" + b.dataset.tool);            // shown at once on hover (review.js)
+      b.setAttribute("aria-label", b.dataset.tip);
     }
     renderBoxes();
   }
@@ -783,7 +808,7 @@ void main() { color = vec4(vColor.rgb * vColor.a, vColor.a); }`;
     line.hidden = empty() || !p;
     if (line.hidden) return;
     line.textContent = p.kind !== "model" ? t("sk_not_here") : p.model !== sk.model ? t("sk_other_model", sk.model)
-      : t("sk_with_note", countsText(sk.voxels, sk.texels));
+      : t("sk_with_note", countsText(sk.voxels, painted()));
     line.classList.toggle("off", p.kind !== "model" || p.model !== sk.model);
   }
   new MutationObserver(noteLine).observe($("notebox"), { attributes: true, attributeFilter: ["hidden"] });
@@ -793,7 +818,7 @@ void main() { color = vec4(vColor.rgb * vColor.a, vColor.a); }`;
   function noteFields(p) {
     if (p.kind !== "model") return {};
     const fields = Parts.any() ? { selection: Parts.noteSelection() } : {};
-    if (!empty() && p.model === sk.model) fields.sketch = { voxels: sk.voxels, texels: sk.texels };
+    if (!empty() && p.model === sk.model) fields.sketch = { voxels: sk.voxels, texels: painted() };
     return fields;
   }
 

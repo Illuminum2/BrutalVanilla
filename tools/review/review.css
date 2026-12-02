@@ -133,8 +133,8 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 14px; border-radius
 .busy { font-size: 14px; color: var(--muted); display: inline-flex; align-items: center; gap: 6px; }
 
 /* --- the work area and the sidebar -------------------------------------------------------------- */
-.shell { display: grid; grid-template-columns: minmax(0, 1fr) var(--side); min-height: 0; }
-.side { border-left: 1px solid var(--line); background: var(--surface); overflow-y: auto; padding: var(--s4);
+.shell { display: grid; grid-template-columns: minmax(0, 1fr) auto var(--side); min-height: 0; }
+.side { background: var(--surface); overflow-y: auto; padding: var(--s4);
         display: flex; flex-direction: column; gap: var(--s5); min-height: 0; }
 .sidesec { display: flex; flex-direction: column; gap: var(--s3); }
 .sidehead { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); }
@@ -182,10 +182,14 @@ details[open] summary { margin-bottom: var(--s2); }
 .toggles { display: flex; flex-wrap: wrap; gap: var(--s1); padding: 3px; background: var(--surface); border-radius: calc(var(--radius) + 2px); }
 .toggles .toggle { border-color: transparent; padding: 5px 12px; }
 .panes { flex: 1; min-height: 0; display: flex; }
-.modelpanes { flex: 1 1 0; min-width: 0; position: relative; display: flex; }
-.refpane { border-left: 1px solid var(--line-strong); }
-.pane { flex: 1 1 0; min-width: 0; position: relative; display: flex; flex-direction: column; }
-.pane + .pane { border-left: 1px solid var(--line-strong); }
+.modelpanes { flex: 1 1 0; min-width: 0; min-height: 0; position: relative; display: flex; }
+.pane { flex: 1 1 0; min-width: 0; min-height: 0; position: relative; display: flex; flex-direction: column; overflow: hidden; }
+/* the bars between panes and before the sidebar (review.js): a line, wider to grab, to drag sizes */
+.divider { flex: 0 0 7px; z-index: 5; cursor: col-resize; touch-action: none; background: linear-gradient(to right,
+             transparent 3px, var(--line-strong) 3px 4px, transparent 4px); }
+.divider:hover, .divider.held { background: linear-gradient(to right, transparent 2px, var(--accent) 2px 5px, transparent 5px); }
+.shelldivider { width: 7px; margin: 0 -3px; position: relative; }
+body.resizing, body.resizing * { cursor: col-resize !important; user-select: none; }
 .stage { position: relative; flex: 1; min-height: 0; overflow: hidden; cursor: crosshair; user-select: none; touch-action: none;
          background: radial-gradient(ellipse at 50% 35%, var(--stage-top), var(--stage-bottom)); }
 .stage.dragging { cursor: grabbing; }
@@ -220,7 +224,8 @@ details[open] summary { margin-bottom: var(--s2); }
 .pin.behind { opacity: .4; }
 .pin:hover span, .pin:focus-visible span { transform: scale(1.12); }
 .refpane { background: var(--surface); }
-.refhead { display: flex; align-items: center; gap: var(--s2); padding: var(--s2) var(--s3); border-bottom: 1px solid var(--line); min-height: 48px; }
+.refhead { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s2); padding: var(--s2) var(--s3);
+           border-bottom: 1px solid var(--line); min-height: 48px; }
 .refhead button, .refhead .field { white-space: nowrap; }
 .refcap { flex: 1; min-width: 0; font-size: 14px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .refbody { flex: 1; min-height: 0; overflow: auto; display: flex; align-items: center; justify-content: center; padding: var(--s3); }
@@ -244,6 +249,12 @@ details[open] summary { margin-bottom: var(--s2); }
 /* notes */
 .notebox { position: fixed; z-index: 30; width: 340px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
            padding: var(--s3); box-shadow: 0 8px 30px rgba(0,0,0,.22); display: flex; flex-direction: column; gap: var(--s2); }
+.notebox { cursor: move; touch-action: none; }
+.notebox textarea, .notebox button, .notebox input, .notebox label { cursor: auto; }
+.notebox button { cursor: pointer; }
+.notebox.moving { user-select: none; box-shadow: 0 12px 40px rgba(0,0,0,.3); }
+.notegrip { align-self: center; width: 36px; height: 4px; margin: -4px 0 -2px; border-radius: 2px; background: var(--line-strong); }
+.notebox .sendhint { flex-basis: 100%; margin-left: 0; text-align: left; }
 .notebox textarea { width: 100%; font: inherit; font-size: 16px; padding: var(--s2); border-radius: 6px; border: 1px solid var(--line-strong);
                     background: var(--surface); color: var(--text); resize: vertical; }
 .notebox textarea:focus { outline: 2px solid var(--accent); outline-offset: -1px; border-color: var(--accent); }
@@ -426,11 +437,15 @@ dialog.questions::backdrop { background: rgba(0,0,0,.45); }
   body { overflow: auto; display: block; height: auto; }
   .top { padding: var(--s2) var(--s4); gap: var(--s3); }
   .shell { display: flex; flex-direction: column; }
-  .modelpane { height: 78vh; min-height: 440px; }
+  .modelpane { height: var(--work-height, 78vh); min-height: 320px; }
   .concept { overflow: visible; padding: var(--s4); }
-  .side { border-left: 0; border-top: 1px solid var(--line); overflow: visible; }
+  .side { overflow: visible; }
   .panes, .modelpanes { flex-direction: column; }
-  .pane + .pane, .refpane { border-left: 0; border-top: 1px solid var(--line-strong); }
+  .divider, .shelldivider { cursor: row-resize; width: auto; height: 7px; margin: 0;
+    background: linear-gradient(to bottom, transparent 3px, var(--line-strong) 3px 4px, transparent 4px); }
+  .divider:hover, .divider.held { background: linear-gradient(to bottom, transparent 2px, var(--accent) 2px 5px, transparent 5px); }
+  .shell > .modelpane[hidden] ~ .shelldivider { display: none; }
+  body.resizing, body.resizing * { cursor: row-resize !important; }
   .signbar { position: sticky; bottom: 0; padding: var(--s2) var(--s4); z-index: 10; gap: var(--s2) var(--s3); }
   #signtext { font-size: 14px; min-width: 0; flex-basis: 100%; order: 3; }
   .agentstate { font-size: 13px; }
@@ -458,3 +473,7 @@ dialog.questions::backdrop { background: rgba(0,0,0,.45); }
                 font-size: 14px; line-height: 1; display: grid; place-items: center; }
 .attachproblem { margin: 0; font-size: 14px; color: var(--open); }
 .dropping { outline: 2px dashed var(--accent); outline-offset: 2px; }
+
+/* a hover tip (data-tip): a sketch tool's name and what it does */
+.tip { position: fixed; z-index: 60; max-width: 300px; padding: 6px 10px; border-radius: 6px; background: var(--text);
+       color: var(--surface); font-size: 13px; line-height: 1.35; pointer-events: none; box-shadow: var(--shadow); }

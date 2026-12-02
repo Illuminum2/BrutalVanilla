@@ -1265,6 +1265,46 @@ class Sketch(unittest.TestCase):
                     [{"kind": "part", "part": "body"}], "body"):
             self.assertEqual(self.post({"camera": CAMERA, "selection": bad}).status, 400, bad)
 
+    def test_paint_on_a_sketched_voxel(self):
+        """A face of a solid sketched voxel may be painted; not one of an outline or of no voxel."""
+        fur = json.loads(self.app.handle("GET", "/api/palettes", {}).body)[0]["colours"]
+        on = lambda cell, face="up": {**self.SKULL, "face": face, "voxel": cell, "colour": fur[2],
+                                      "ramp": "bear_fur", "step": 2}
+        voxels = [self.voxel([0, 22, -12]), self.voxel([1, 22, -12]), self.voxel([-1, 18, -17], "outline", "north")]
+        note = json.loads(self.post({"camera": CAMERA, "sketch": {"voxels": voxels,
+                                     "texels": [on([1, 22, -12]), on([1, 22, -12], "east")]}}).body)
+        painted = note["sketch"]["texels"]
+        self.assertEqual(painted[0], {**self.SKULL, "face": "up", "voxel": [1, 22, -12], "model": [1.5, 22.5, -11.5],
+                                      "colour": fur[2], "ramp": "bear_fur", "step": 2})
+        self.assertEqual(painted[1]["face"], "east")
+        text = "\n".join(review.note_text(note, "bear"))
+        self.assertIn(f"      paint 2 face(s) of the sketched voxels {fur[2]} (bear_fur step 2) on body/head/skull: "
+                      "up of (1, 22, -12), east of (1, 22, -12) (the voxel's cell in the cube's coordinates)", text)
+        for bad in (on([-1, 18, -17]), on([5, 5, 5])):                     # an outline's cell, no voxel
+            self.assertEqual(self.post({"camera": CAMERA, "sketch": {"voxels": voxels, "texels": [bad]}}).status,
+                             400, bad)
+
+    def test_a_note_on_the_texture_sheet(self):
+        """Texels clicked on the texture sheet are kept with the faces they lie on and printed as the note's place."""
+        reply = self.post({"camera": CAMERA, "pixel": None, "texels": [[72, 32], [72, 32], [73, 32]],
+                           "view": {"tab": "texture", "sheet": True}})
+        self.assertEqual(reply.status, 201, reply.body)
+        note = json.loads(reply.body)
+        self.assertEqual(note["sheet"][0], {"sheet": [72, 32], "faces": [{**self.SKULL, "face": "north",
+                                                                          "texel": [1, 1]}]})
+        self.assertEqual(len(note["sheet"]), 2)                               # each texel once
+        text = "\n".join(review.note_text(note, "bear"))
+        self.assertIn("    at: 2 texels of the texture sheet, all meant together: 1. texel (72, 32) of the texture "
+                      "sheet: body/head/skull face north texel (1, 1); 2. texel (73, 32)", text)
+        self.assertIn("    where: the Texture tab, on the texture sheet", text)
+        self.assertNotIn("texture sheet open beside it", text)
+        one = json.loads(self.post({"camera": CAMERA, "texels": [[0, 0]]}).body)
+        self.assertEqual(review._point_text(one), "texel (0, 0) of the texture sheet: no face uses it")
+        for bad in ({"camera": CAMERA, "texels": [[9999, 0]]}, {"camera": CAMERA, "texels": []},
+                    {"camera": CAMERA, "pixel": [320, 260], "texels": [[72, 32]]},
+                    {"target": {"kind": "card", "table": "animations"}, "texels": [[72, 32]]}):
+            self.assertEqual(self.post(bad).status, 400, bad)
+
     def test_notes_without_a_sketch_load_unchanged(self):
         old = {"number": 1, "text": "Shorter", "stage": "model", "created": "2026-11-01T10:00:00Z",
                "model": "bear.bbmodel", "camera": CAMERA, "point": None, "status": "open", "reply": None}
