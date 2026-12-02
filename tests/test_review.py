@@ -373,6 +373,17 @@ class Concept(unittest.TestCase):
                     {"kind": "heading", "file": "behaviour.md", "heading": "not a heading"},
                     {"kind": "heading", "file": "mob.toml", "heading": "Bear"}, {"kind": "model"}):
             self.assertEqual(self.post({"text": "x", "target": bad}).status, 400, bad)
+        Image.new("RGB", (40, 30)).save(self.bear.folder / "refs" / "top.png")
+        both = json.loads(self.post({"text": "Like these", "target": {"kind": "ref", "file": "side.png", "pixel": [12, 7]},
+                                     "refs": [{"file": "top.png", "pixel": [1, 2]}, {"file": "side.png", "pixel": [12, 7]}],
+                                     "view": {"tab": "concept", "ref": "enlarged"}}).body)
+        self.assertEqual(both["refs"], [{"file": "top.png", "pixel": [1, 2]}])        # the target is not repeated
+        text = "\n".join(review.note_text(both, "bear"))
+        self.assertIn("    at: 2 points, all meant together: 1. reference image refs/side.png, pixel (12, 7); "
+                      "2. reference image refs/top.png, pixel (1, 2)\n", text)
+        self.assertIn("    where: reference images refs/side.png, refs/top.png, enlarged, on the Concept tab", text)
+        self.assertEqual(self.post({"text": "x", "target": {"kind": "heading", "file": "behaviour.md", "heading": "Walk"},
+                                    "refs": [{"file": "top.png", "pixel": [1, 2]}]}).status, 400)
         out = run(["--root", str(self.bear.root), "notes", "bear"])
         self.assertIn("at: reference image refs/side.png, pixel (12, 7)", out)
         self.assertIn('at: behaviour.md, heading "Walk"', out)
@@ -519,7 +530,7 @@ class Scene(unittest.TestCase):
         np.testing.assert_allclose(placed("snout", 7), placed("skull", 7), atol=1e-4)
 
     def test_page_files_are_served(self):
-        for path in ("/", "/review.js", "/viewer.js", "/review.css", "/parts.js", "/editor.js", "/editor.css"):
+        for path in ("/", "/review.js", "/viewer.js", "/review.css", "/parts.js", "/editor.js", "/editor.css", "/tiles.js"):
             self.assertGreater(len(self.get(path).body), 100, path)
 
 
@@ -1301,9 +1312,28 @@ class Sketch(unittest.TestCase):
         one = json.loads(self.post({"camera": CAMERA, "texels": [[0, 0]]}).body)
         self.assertEqual(review._point_text(one), "texel (0, 0) of the texture sheet: no face uses it")
         for bad in ({"camera": CAMERA, "texels": [[9999, 0]]}, {"camera": CAMERA, "texels": []},
-                    {"camera": CAMERA, "pixel": [320, 260], "texels": [[72, 32]]},
                     {"target": {"kind": "card", "table": "animations"}, "texels": [[72, 32]]}):
             self.assertEqual(self.post(bad).status, 400, bad)
+
+    def test_points_on_the_model_the_sheet_and_references_together(self):
+        """Shift-clicks across the model, the texture sheet and reference images make one note on all of them."""
+        (self.bear.folder / "refs").mkdir()
+        Image.new("RGB", (40, 30)).save(self.bear.folder / "refs" / "side.png")
+        reply = self.post({"camera": CAMERA, "pixel": [320, 260], "texels": [[72, 32]],
+                           "refs": [{"file": "side.png", "pixel": [12, 7]}, {"file": "side.png", "pixel": [12, 7]}],
+                           "view": {"tab": "texture", "sheet": True}})
+        self.assertEqual(reply.status, 201, reply.body)
+        note = json.loads(reply.body)
+        self.assertEqual((note["point"]["cube"], len(note["sheet"]), note["refs"]),
+                         ("chest", 1, [{"file": "side.png", "pixel": [12, 7]}]))
+        text = "\n".join(review.note_text(note, "bear"))
+        self.assertIn("    at: 3 points, all meant together: 1. part body, cube chest, face", text)
+        self.assertIn("; 2. texel (72, 32) of the texture sheet: body/head/skull face north texel (1, 1); "
+                      "3. reference image refs/side.png, pixel (12, 7)\n", text)
+        self.assertIn("    where: the Texture tab, on the model, the texture sheet and reference image "
+                      "refs/side.png\n", text)
+        for bad in ([{"file": "side.png", "pixel": [40, 0]}], [{"file": "x.png", "pixel": [0, 0]}], {"file": "side.png"}):
+            self.assertEqual(self.post({"camera": CAMERA, "refs": bad}).status, 400, bad)
 
     def test_notes_without_a_sketch_load_unchanged(self):
         old = {"number": 1, "text": "Shorter", "stage": "model", "created": "2026-11-01T10:00:00Z",

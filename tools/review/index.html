@@ -123,23 +123,13 @@
           </div>
           <p class="hint" data-i18n="model_hint">Drag to turn, scroll to zoom, click the model to write a note.</p>
         </div>
-        <div class="pane refpane" id="sheetpane" hidden>
+        <div id="sheetpane">
           <div class="refhead">
             <span class="refcap" id="sheetcap"></span>
             <label class="field small"><input type="checkbox" id="uvlines" checked> <span data-i18n="uv_layout">UV layout</span></label>
             <button type="button" id="sheetreset" class="quiet resetview" data-i18n="reset_view" data-i18n-title="reset_view_hint">Reset view</button>
-            <button type="button" id="sheetclose" class="quiet" data-i18n="close">Close</button>
           </div>
-          <div class="refbody"><canvas id="sheetcanvas" class="sheet"></canvas></div>
-        </div>
-        <div class="pane refpane" id="refpane" hidden>
-          <div class="refhead">
-            <span id="refpanecap" class="refcap"></span>
-            <button type="button" id="refenlarge" class="quiet" data-i18n="enlarge">Enlarge</button>
-            <button type="button" id="refreset" class="quiet resetview" data-i18n="reset_view" data-i18n-title="reset_view_hint">Reset view</button>
-            <button type="button" id="refclose" class="quiet" data-i18n="close">Close</button>
-          </div>
-          <div class="refbody"><div id="refwrap" class="refwrap"><img id="refimg" alt="" draggable="false"></div></div>
+          <div class="refbody"><div id="sheetwrap" class="refwrap"><canvas id="sheetcanvas" class="sheet"></canvas></div></div>
         </div>
       </div>
     </div>
@@ -270,6 +260,7 @@
 </dialog>
 <button type="button" id="qpill" class="qpill" hidden><i></i><span id="qpilltext"></span></button>
 <script src="/viewer.js"></script>
+<script src="/tiles.js"></script>
 <script src="/review.js"></script>
 <script src="/parts.js"></script>
 <script src="/editor.js"></script>
