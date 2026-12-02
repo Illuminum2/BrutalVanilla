@@ -140,26 +140,34 @@ Every stage then runs the same loop:
 2. Hand the stage over on the page, then wait for the page right away:
 
    ```sh
-   python tools/assets.py notes <id> --ask "The model is ready. Look at the hump from the side; three questions: ..."
+   python tools/assets.py notes <id> --ask "The model is ready. Look at the hump from the side."
+   python tools/assets.py notes <id> --question "How high should the hump be?" --header "Hump" --option "As it is" --option "A texel higher"
    python tools/assets.py notes <id> --wait
    ```
 
    `--ask` shows the message at the top of the page, in the
-   contributor's language ([review](review.md#the-review-page)). `--wait`
+   contributor's language; it only tells. Everything you need answered
+   is a question: `--question` pops up over the page for the reviewer to
+   answer with radio buttons, checkboxes or text, or up to four at once
+   with `--questions-file` ([questions](review.md#questions)). `--wait`
    returns at once while a note is open, and otherwise within a second of
    a note, an approval, Ship, a reopened stage or its confirm; it prints
    `ARRIVED:` with every open note and what happened since the last wait.
-   After two minutes it prints `NOTHING YET` (exit code 3): run the same
-   command again. While it runs, the page says the agent is waiting for
-   the reviewer.
+   After 90 seconds it prints `NOTHING YET` (exit code 3): run the same
+   command again at once. Only while it blocks does the page say the
+   agent is waiting and let the reviewer approve, ship or reopen; at every
+   other moment it says the agent is working. So run it in the foreground
+   and only when nothing is left to do: never in the background, and
+   never as a quick check while working (`notes <id>` reads the notes).
 
    **Keep waiting on the page; do not end your turn to wait.** Act on
-   each note (step 3), resolve it, then run `notes <id> --wait` again,
-   until the approval comes; then go straight on to step 5 and the next
-   stage. Put questions on the page with `--ask` and wait again. End
-   your turn to ask in the conversation only when the contributor has not
-   answered for about half an hour, or when the question cannot be put on
-   the page.
+   each note or set of answers (step 3), resolve it, then run
+   `notes <id> --wait` again, until the approval comes; then go straight
+   on to step 5 and the next stage. **Ask only on the page, never in the
+   conversation**: put each question up with `--question` (or
+   `--questions-file`) and wait again, however long the contributor
+   takes. The conversation carries only the page's address and the
+   mob's basics, when the page starts.
 
 3. For notes, read them all and see the reviewer's exact view:
 
@@ -167,6 +175,10 @@ Every stage then runs the same loop:
    python tools/assets.py notes <id>             # each open note, with a preview --camera command for its view
    python tools/assets.py notes <id> --render    # those views with the clicked point, in preview/work/
    ```
+
+   A note may carry images from the reviewer (`attached image:` lines,
+   in the git-ignored `review/attachments/`): open the ones it needs,
+   one at a time ([looking at images](../AGENTS.md#looking-at-images)).
 
    Change what each note asks, build, measure it, and answer each note
    with what changed, in numbers:
@@ -192,7 +204,8 @@ Every stage then runs the same loop:
 
 4. After about three rounds on the same point without getting closer, stop
    changing things and ask plainly: say what you tried, with the numbers,
-   and offer two or three concrete options (with `--ask`, then wait).
+   and offer two or three concrete options (a `--question` with an
+   `--option` each, then wait).
 
    **Two options.** When there are two genuinely different routes and the
    choice is a matter of taste the contributor should make (a silhouette
@@ -204,19 +217,21 @@ Every stage then runs the same loop:
    takes A, B or neither, with an optional note; `--wait` brings the
    answer as a note, which you carry out in `build.py` and resolve. Not
    for small things, and at most about once per stage
-   ([review](review.md#two-options)).
+   ([review](review.md#two-options)). A choice that needs no two built
+   models is a question instead.
 
 5. On the approval, push the stage so the owner can look early in the
    draft pull request, then start the next stage:
 
    ```sh
-   git add mobs/<id>
+   git add mobs/<id> feedback
    git commit -m "<id>: model"
    git push
    ```
 
-   Then set `stage` in the card to the next stage; the page, which waits
-   after the approval, switches to it by itself.
+   `feedback` holds what got in your way during the stage
+   ([agent feedback](../feedback/README.md)). Then set `stage` in the card to the next stage; the
+   page, which waits after the approval, switches to it by itself.
 
 ### The variants step
 
@@ -287,7 +302,7 @@ python tools/assets.py ship <id>
 `ship` refuses while `check` reports a problem, while a note is open,
 when the notes file has no Ship from the page, or while a reopened stage
 waits for the contributor's confirm. Otherwise it commits the
-mob's folder (and new ramps), pushes the branch and marks the pull request
+mob's folder (and new ramps and the mob's `feedback/<id>-*.md`), pushes the branch and marks the pull request
 ready with `gh`, or tells you to mark it ready on GitHub. Set the mob's
 issue to `status: shipped` ([the mob's issue](#the-mobs-issue)). If
 `behaviour.md` has a `## Contributor decisions` section, add a line to the

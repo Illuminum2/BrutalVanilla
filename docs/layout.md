@@ -15,6 +15,7 @@ style/palettes/<material>.hex colour ramps, one RRGGBB per line, dark to light
 rigs/<rig>.toml               rig types: required part and animation names
 backlog/<id>.md               mob ideas nobody has started
 backlog/concepts/<id>.png     the owner's concept image of an idea, if there is one
+feedback/<id>-<slug>.md       agents' feedback on the workflow, tools and definitions (feedback/README.md)
 mobs/<id>/                    one folder per mob
 structures/<id>/              one folder per structure
 tools/                        Python tools (python tools/assets.py --help), the review page, Blockbench launcher
@@ -36,11 +37,13 @@ mobs/<id>/
   preview/            turnaround images made by `python tools/assets.py preview` (committed)
   review/notes.json   the reviewer's notes, approvals and Ship from the review page (committed)
   review/shots/       the views saved with notes, for before and after (never committed)
+  review/attachments/ images the reviewer attached to notes; may be other people's work (never committed)
   review/de.json      German for the texts the review page shows, if the contributor reads German (never committed)
   review/messages.json  the agent's messages shown on the review page (`notes --ask`), in the contributor's language (never committed)
-  review/waiting      touched while `notes --wait` runs, so the page shows the agent is waiting (never committed)
+  review/waiting      touched while `notes --wait` listens, so the page shows the agent is waiting (never committed)
   review/handling.json  what the last `notes --wait` handed the agent, for the page's status card (never committed)
   review/choice.json  the two options the agent offers (`notes --options`) until answered (never committed)
+  review/questions.json  the agent's open questions (`notes --question`, `--questions-file`) until answered (never committed)
   review/server.json  the running review page's port, for `review <id> --stop` (never committed)
   options/            the models of two options for the reviewer to choose from (never committed)
   refs/               reference images for the review page, with refs/sources.json (never committed)

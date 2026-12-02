@@ -1,5 +1,7 @@
 # Goblin
 
+Issue: https://github.com/Illuminum2/BrutalVanilla/issues/18
+
 ```toml
 # Copy these into mobs/<id>/mob.toml when you claim the idea.
 id = "goblin"
