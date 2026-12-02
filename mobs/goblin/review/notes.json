@@ -17,10 +17,16 @@
       "kind": "stage_ok",
       "open_notes": [],
       "stage": "texture"
+    },
+    {
+      "at": "2026-12-02T08:23:31Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "stage": "animated"
     }
   ],
   "mob": "goblin",
-  "next": 13,
+  "next": 17,
   "notes": [
     {
       "camera": null,
@@ -321,8 +327,88 @@
         "text": "added style/palettes/goblin_skin.hex (7 shades) and goblin_eye.hex (3), listed in the palettes README and the card"
       },
       "stage": "texture",
-      "status": "resolved",
+      "status": "accepted",
       "text": "yes its ok"
+    },
+    {
+      "camera": {
+        "animation": "run",
+        "flat": false,
+        "grid": false,
+        "height": 804,
+        "part": null,
+        "pitch": 3.0,
+        "time": 0.15,
+        "width": 1560,
+        "yaw": 15.0,
+        "zoom": 0.67
+      },
+      "created": "2026-12-02T08:12:26Z",
+      "model": "goblin.bbmodel",
+      "number": 13,
+      "point": null,
+      "reply": {
+        "at": "2026-12-02T08:17:07Z",
+        "text": "the loincloth now swings only forward (it hung against the belly and swung back into it): walk 7.5 +-5 deg, run 12 + 15 +-7.6 deg (the 12 offsets the run's lean), furthest out as each knee comes forward. Belly: 0 texel into it in both. Knees: walk 0.17, run 0.57 texel at the cloth's outer corners at the leg's furthest reach (was 0.98). If the run's corner still shows, I can make the cloth 2 wide instead of 4 so the knees pass beside it."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "attack and idle look greate, but the leather bit clips into the belly when running and walking"
+    },
+    {
+      "camera": {
+        "animation": "run",
+        "flat": false,
+        "grid": false,
+        "height": 804,
+        "part": null,
+        "pitch": 6.0,
+        "time": 0.05,
+        "width": 1560,
+        "yaw": 354.0,
+        "zoom": 0.67
+      },
+      "created": "2026-12-02T08:18:52Z",
+      "model": "goblin.bbmodel",
+      "number": 15,
+      "point": {
+        "cube": "loincloth",
+        "face": "north",
+        "part": "body/loincloth",
+        "pixel": [
+          770,
+          523
+        ],
+        "position": [
+          0.4,
+          2.57,
+          -3.03
+        ],
+        "side": "front",
+        "texel": [
+          31,
+          25
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T08:19:31Z",
+        "evidence": {
+          "region": [
+            738,
+            491,
+            802,
+            555
+          ],
+          "region_changed": 386,
+          "region_pixels": 4096,
+          "view_changed": 680,
+          "view_pixels": 1254240
+        },
+        "text": "corners restored (flap full 4x3 again). Instead the flap swings further forward: walk 13.8 +-6.3 deg (knees no longer touch it), run 12 + 20.9 +-9.5 deg; knees into the flap in the run 0.57 -> 0.23 texel, belly 0"
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "add the bottom 2 pixels you removed again"
     }
   ]
 }

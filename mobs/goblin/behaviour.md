@@ -57,4 +57,5 @@ What the idea leaves open:
 
 With the step: the body dips onto each footfall and sways a little to the
 standing leg, the arms swing opposite the legs and late, the head nods
-after each footfall and the ears flap after it.
+after each footfall and the ears flap after it. The run: stride 1.22 blocks
+per 0.6 s cycle, so the game plays 0.49 s of `run` per block.

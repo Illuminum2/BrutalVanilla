@@ -3,7 +3,7 @@
 Size: card 0.6 x 1.1 x 0.5 blocks -> about 10 wide, 18 high, 8 long texels.
 
 Part list (texels, w x h x l):
-  leg_right/left    2x6x2 each, thin, at the root (the body leans, the legs stand)
+  leg_right/left    2x7x2 each (6 below the hip, 1 into the body), thin, at the root (the body leans, the legs stand)
   body              torso 6x6x4, belly 4x3x1 on its front, loincloth plane 4x3 hanging in front
     head            skull 8x7x6, nose 2x2x1
       ear_right/left  planes 5x4, from the skull's sides, swept back and up
@@ -31,19 +31,30 @@ Face (front of the skull, 8 wide x 7 high, top row first; B brow, E eye, N nose,
   . . . . . . . .   row 6
 """
 
+from brutalvanilla import gait
+from brutalvanilla.animate import REST, Pose, Timeline, between, curve, own_scale, rot, twitch, wave
 from brutalvanilla.build import Box, Model, Part, mirror
 
 import texture
 
 LEAN = 20   # the hunch: degrees the body tips forward about the hips
+RUN = {"left": (0.0, 0.4), "right": (0.5, 0.4)}   # a run: each foot down 40 % of the cycle, a short flight
+
+# Poses (offsets from rest). +x tips a part's top backwards, so on a hanging arm it swings the hand forward.
+WINDUP = Pose(body=rot(8), head=rot(-6), arm_right=rot(145, 0, -30), arm_left=rot(25, 0, -10),
+              ear_right=rot(0, -15, 10), ear_left=rot(0, 15, -10))
+STRIKE = Pose(body=rot(-14), head=rot(8), arm_right=rot(45, 0, 5), arm_left=rot(-25, 0, -8),
+              ear_right=rot(0, 0, -8), ear_left=rot(0, 0, 8))
+LIFT = Pose(body=rot(3), arm_right=rot(50, 0, 40), club=rot(-40))   # the arm swings out sideways first, clear of the big head
+POSES = {"lift": LIFT, "windup": WINDUP, "strike": STRIKE}
 
 
 def build(variant=None):
     mob = Model("goblin")
 
     leg = Part("leg_right")
-    leg_box = leg.add(Box("leg_right", (2, 6, 2))).at((1, 0, -1))
-    leg.pivot = leg_box.point("top")
+    leg_box = leg.add(Box("leg_right", (2, 7, 2))).at((1, 0, -1))
+    leg.pivot = (2, 6, 0)   # the hip, 1 texel below the box top: the leg reaches 1 into the body
     mob.add(leg)
     mob.add(mirror(leg))
 
@@ -77,6 +88,64 @@ def build(variant=None):
     body.add(arm)
     body.add(left_arm)
 
+    walk(mob)
+    idle(mob)
+    attack(mob)
+    run(mob)
+
     mob.add_texture(mob.name, texture.paint(mob))
     mob.add_texture(f"{mob.name}_blink", texture.paint(mob, blink=True))
     return mob
+
+
+def strides(mob, name, table, swing, length, lean=0):
+    """A gait on the two legs; arms swing opposite the legs and late, head and ears after the bob.
+    `lean`: degrees the body leans further forward, which swings the loincloth back by as much."""
+    anim = mob.animation(name, length, "loop")
+    result = gait.walk(mob, anim, table, swing=swing)
+    gait.follow(anim, "arm_right", "leg_left", lag=0.04 * length, scale=(0.8, 0, 0), source_axis="x")
+    gait.follow(anim, "arm_left", "leg_right", lag=0.04 * length, scale=(0.8, 0, 0), source_axis="x")
+    gait.follow(anim, "head", "body", lag=0.06 * length, scale=(-4, 0, 0), source_channel="position", source_axis="y")
+    for ear, sign in (("ear_right", 1), ("ear_left", -1)):
+        gait.follow(anim, ear, "body", lag=0.12 * length, scale=(0, 0, 10 * sign), source_channel="position",
+                    source_axis="y")
+    curve(anim, "loincloth", "rotation", x=lean + swing * 0.55 + wave(swing * 0.25, length / 2, 0.32))   # only forward, furthest out as each knee comes forward
+    return anim, result
+
+
+def walk(mob):
+    """Crouched biped walk (behaviour.md, Gait); the body sways to the standing leg."""
+    anim, _ = strides(mob, "walk", gait.BIPED_WALK, swing=25, length=1.0)
+    curve(anim, "body", "rotation", z=wave(3, 1.0, 0.1), y=wave(4, 1.0, 0.05))
+
+
+def run(mob):
+    """Charge or flee: wider steps, a deeper lean, the body swinging harder."""
+    anim, _ = strides(mob, "run", RUN, swing=38, length=0.6, lean=12)
+    curve(anim, "body", "rotation", x=-12 + wave(2, 0.3, 0.1), y=wave(6, 0.6, 0.05))
+
+
+def idle(mob):
+    """Standing hunched: breathing, looking around with a quick double look, an ear twitch."""
+    anim = mob.animation("idle", 8.0, "loop")
+    own_scale(anim, "body", x=1.015 + wave(0.015, 2), y=1.006 + wave(0.006, 2))   # not z: the belly would push into the flap
+    look = wave(25, 8) + between(wave(10, 0.4), 5.6, 6.4, fade=0.1)
+    curve(anim, "head", "rotation", x=wave(2, 4, 0.1), y=look)
+    curve(anim, "arm_right", "rotation", x=wave(2, 2, 0.15))
+    curve(anim, "arm_left", "rotation", x=wave(2, 2, 0.2))
+    curve(anim, "ear_right", "rotation", y=twitch(3.1, -20))
+    curve(anim, "ear_left", "rotation", y=twitch(6.6, 15))
+    curve(anim, "loincloth", "rotation", x=wave(1.5, 4, 0.3))   # a slight sway
+
+
+def attack(mob):
+    """Overhead club swing: wind up leaning back, chop down leaning in, recover."""
+    anim = mob.animation("attack", 1.1, "once")
+    t = Timeline(anim)
+    late = {"ear_right": 0.06, "ear_left": 0.06, "loincloth": 0.08}
+    t.at(0, REST).at(0.15, LIFT, ease="in")
+    t.at(0.32, WINDUP, ease="out", lag=late)
+    t.at(0.47, STRIKE, ease="in", lag=late)
+    t.hold(until=0.62)
+    t.at(1.0, REST, ease="out", lag=late)
+    t.write()
