@@ -20,6 +20,10 @@ The agent may offer two options (`notes --options A B --ask "..."`): two models 
 shown side by side for the reviewer to take one or neither. The open choice is the uncommitted
 review/choice.json; the answer becomes a note in notes.json like any other.
 
+The agent asks the reviewer questions on the page, never in the conversation (`notes --question ...` or
+`--questions-file`): 1 to 4 at once, each single choice, multiple choice or free text. The open set is the
+uncommitted review/questions.json and pops up over the page; the answers become a note in notes.json.
+
 A note on a point of the model keeps the reviewer's view as an image (review/shots/, not
 committed). Resolving it renders the same view from the current model and records how many
 pixels changed, so an answer is checked against the picture it was asked on.
@@ -203,6 +207,8 @@ def set_english(folder: Path, number: int, english: str) -> dict:
         raise ValueError("the English text is empty")
     data = load_notes(folder)
     note = find_note(data, number)
+    if note.get("questions"):
+        raise ValueError(f"note #{number} holds answers to questions: give the answer's number with --answer K")
     note.setdefault("original", note["text"])
     note["text"] = english
     save_notes(folder, data)
@@ -309,6 +315,204 @@ def answer_choice(folder: Path, answer: str, text: str = "") -> dict:
     save_notes(folder, data)
     choice_path(folder).unlink(missing_ok=True)
     return note
+
+
+# --- the agent's questions -----------------------------------------------------------------------
+#
+# The agent asks the reviewer 1 to 4 questions at once (`notes --question ...` or `--questions-file`), the way
+# Claude Code's AskUserQuestion does: each has a short header, the question and a kind, single (one option),
+# multiple (any of the options) or text (free text). A choice question has 2 to 4 options, each a label and
+# an optional one-line description, maybe marked recommended, and always also takes an "Other" text. The open
+# set is the uncommitted review/questions.json and pops up over the page; the reviewer's answers become a note
+# in notes.json with the questions, like a choice's answer.
+
+QUESTION_KINDS = ("single", "multiple", "text")
+MAX_QUESTIONS = 4
+OPTION_COUNT = (2, 4)
+MAX_HEADER = 24               # characters: the header is a small chip over the question
+
+
+def questions_path(folder: Path) -> Path:
+    return folder / "review" / "questions.json"
+
+
+def load_questions(folder: Path):
+    """The open questions: {at, stage, items: [{header, question, kind, options: [{label, description,
+    recommended}]}]}, or None."""
+    try:
+        data = json.loads(questions_path(folder).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    if not isinstance(data, dict) or not isinstance(data.get("items"), list) or not data["items"]:
+        return None
+    return data
+
+
+def _text_field(value, what: str, limit: int | None = None) -> str:
+    """A non-empty one-line text; ValueError naming the field otherwise."""
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError(f"{what} is missing")
+    value = value.strip()
+    if "\n" in value:
+        raise ValueError(f"{what} must be one line")
+    if limit and len(value) > limit:
+        raise ValueError(f"{what} is longer than {limit} characters: {value!r}")
+    return value
+
+
+def question_item(raw, n: int) -> dict:
+    """One question as stored, from the CLI's flags or the agent's JSON file; ValueError says what is wrong.
+
+    raw: {header, question, kind (optional: single with options, text without), options: [label or
+    {label, description, recommended}]}."""
+    if not isinstance(raw, dict):
+        raise ValueError(f"question {n} must be an object with header, question and options")
+    unknown = set(raw) - {"header", "question", "kind", "options"}
+    if unknown:
+        raise ValueError(f"question {n}: unknown key(s) {', '.join(sorted(unknown))}")
+    header = _text_field(raw.get("header"), f"question {n}: the header", MAX_HEADER)
+    question = _text_field(raw.get("question"), f"question {n}: the question")
+    options = raw.get("options") or []
+    kind = raw.get("kind") or ("single" if options else "text")
+    if kind not in QUESTION_KINDS:
+        raise ValueError(f"question {n}: kind must be one of {', '.join(QUESTION_KINDS)}")
+    if not isinstance(options, list):
+        raise ValueError(f"question {n}: options must be a list")
+    if kind == "text":
+        if options:
+            raise ValueError(f"question {n}: a text question has no options")
+        return {"header": header, "question": question, "kind": kind, "options": []}
+    if not OPTION_COUNT[0] <= len(options) <= OPTION_COUNT[1]:
+        raise ValueError(f"question {n}: a {kind} choice has {OPTION_COUNT[0]} to {OPTION_COUNT[1]} options "
+                         f"(an 'Other' text is always offered besides), not {len(options)}")
+    stored = []
+    for i, option in enumerate(options, 1):
+        option = {"label": option} if isinstance(option, str) else option
+        if not isinstance(option, dict) or set(option) - {"label", "description", "recommended"}:
+            raise ValueError(f"question {n}, option {i}: give a label, and optionally description and recommended")
+        description = option.get("description") or ""
+        stored.append({"label": _text_field(option.get("label"), f"question {n}, option {i}: the label"),
+                       "description": _text_field(description, f"question {n}, option {i}: the description")
+                       if description else "",
+                       "recommended": option.get("recommended") is True})
+    labels = [o["label"] for o in stored]
+    if len(set(labels)) != len(labels):
+        raise ValueError(f"question {n}: two options have the same label")
+    if kind == "single" and sum(o["recommended"] for o in stored) > 1:
+        raise ValueError(f"question {n}: recommend at most one option of a single choice")
+    return {"header": header, "question": question, "kind": kind, "options": stored}
+
+
+def ask_questions(folder: Path, items: list) -> dict:
+    """Open a set of 1 to 4 questions for the page; one set at a time, until the reviewer answers."""
+    if not isinstance(items, list) or not 1 <= len(items) <= MAX_QUESTIONS:
+        raise ValueError(f"ask 1 to {MAX_QUESTIONS} questions at once")
+    if load_questions(folder):
+        raise ValueError("questions are already open; wait for the reviewer's answers (notes --wait)")
+    questions = {"at": now(), "stage": card_stage(folder),
+                 "items": [question_item(raw, n) for n, raw in enumerate(items, 1)]}
+    _write_json(questions_path(folder), questions)
+    return questions
+
+
+def read_questions_file(path: Path) -> list:
+    """The questions of the agent's JSON file {"questions": [...]}: UTF-8, with or without a byte order mark,
+    or UTF-16 as Windows PowerShell 5 writes it by default."""
+    raw = Path(path).read_bytes()
+    text = raw.decode("utf-16") if raw[:2] in (b"\xff\xfe", b"\xfe\xff") else raw.decode("utf-8-sig")
+    try:
+        data = json.loads(text)
+    except ValueError as e:
+        raise ValueError(f"{path}: not JSON: {e}") from e
+    if not isinstance(data, dict) or not isinstance(data.get("questions"), list):
+        raise ValueError(f'{path}: write {{"questions": [{{"header": ..., "question": ..., "options": [...]}}]}}')
+    return data["questions"]
+
+
+def _answer(item: dict, raw, n: int) -> dict:
+    """The reviewer's answer to one question: {picked: [labels], text}; text is the "Other" text of a choice."""
+    if not isinstance(raw, dict):
+        raise ValueError(f"answer {n} is missing")
+    text = str(raw.get("text") or "").strip()
+    picked = raw.get("picked") or []
+    labels = [o["label"] for o in item["options"]]
+    if not isinstance(picked, list) or any(p not in labels for p in picked) or len(set(picked)) != len(picked):
+        raise ValueError(f"answer {n}: pick among the question's options")
+    if item["kind"] == "text" and (picked or not text):
+        raise ValueError(f"answer {n}: write an answer")
+    if item["kind"] == "single" and len(picked) + bool(text) != 1:
+        raise ValueError(f"answer {n}: take one option, or write another answer")
+    if item["kind"] == "multiple" and not picked and not text:
+        raise ValueError(f"answer {n}: take at least one option, or write another answer")
+    return {"picked": [label for label in labels if label in picked], "text": text}
+
+
+def answer_questions(folder: Path, answers: list, asked: str | None = None) -> dict:
+    """The reviewer's answers, one per question, as a note in notes.json; the questions close. asked is the
+    time of the set the page answered, so answers to an older set are refused."""
+    questions = load_questions(folder)
+    if questions is None:
+        raise ValueError("there are no open questions")
+    if asked is not None and asked != questions["at"]:
+        raise ValueError("the agent asked new questions; read them first")
+    if not isinstance(answers, list) or len(answers) != len(questions["items"]):
+        raise ValueError(f"give one answer per question ({len(questions['items'])})")
+    items = [{**item, "answer": _answer(item, raw, n)}
+             for n, (item, raw) in enumerate(zip(questions["items"], answers), 1)]
+    data = load_notes(folder)
+    note = {"number": data["next"], "text": "", "stage": questions["stage"], "created": now(), "model": None,
+            "camera": None, "point": None, "status": "open", "reply": None,
+            "questions": {"asked": questions["at"], "items": items}}
+    data["next"] += 1
+    data["notes"].append(note)
+    save_notes(folder, data)
+    questions_path(folder).unlink(missing_ok=True)
+    return note
+
+
+def set_answer_english(folder: Path, number: int, answer: int, english: str) -> dict:
+    """The English text of a free-text answer (answer 1 to 4 of the note's questions) written in another
+    language; the reviewer's words stay in the answer's 'original'."""
+    english = english.strip()
+    if not english:
+        raise ValueError("the English text is empty")
+    data = load_notes(folder)
+    note = find_note(data, number)
+    if not note.get("questions"):
+        raise ValueError(f"note #{number} holds no answers to questions; leave out --answer")
+    items = note["questions"]["items"]
+    if not 1 <= answer <= len(items):
+        raise ValueError(f"note #{number} has answers 1 to {len(items)}")
+    reply = items[answer - 1]["answer"]
+    if not reply["text"]:
+        raise ValueError(f"answer {answer} of note #{number} has no text of the reviewer's own")
+    reply.setdefault("original", reply["text"])
+    reply["text"] = english
+    save_notes(folder, data)
+    return note
+
+
+def questions_text(questions: dict, answered: bool = True) -> list:
+    """The questions for the agent, numbered, with the options and, once answered, the answers."""
+    kinds = {"single": "one option", "multiple": "any of the options", "text": "free text"}
+    lines = [f"    questions (asked {questions.get('asked') or questions.get('at')})"
+             + (", answered:" if answered else ", not answered yet:")]
+    for n, item in enumerate(questions["items"], 1):
+        lines.append(f"    {n}. [{item['header']}] {item['question']}  ({kinds[item['kind']]})")
+        if item["options"]:
+            lines.append("       options: " + " | ".join(
+                o["label"] + (" (recommended)" if o["recommended"] else "")
+                + (f" - {o['description']}" if o["description"] else "") for o in item["options"]))
+        reply = item.get("answer")
+        if reply is None:
+            continue
+        said = [", ".join(reply["picked"])] if reply["picked"] else []
+        if reply["text"]:
+            said.append(("other: " if item["kind"] != "text" else "") + json.dumps(reply["text"], ensure_ascii=False))
+        lines.append(f"       ANSWER: {'; '.join(said)}")
+        if reply.get("original"):
+            lines.append(f"       original: {json.dumps(reply['original'], ensure_ascii=False)}")
+    return lines
 
 
 def handling_path(folder: Path) -> Path:
@@ -460,11 +664,14 @@ def note_text(note: dict, mob_id: str, card_stage: str | None = None) -> list:
         lines.append(f"    on the variant '{variant}' ({model}): change that variant, not the main model")
     if card_stage is not None and note["stage"] != card_stage:
         lines.append(f"    written on the {note['stage']} tab: redo that stage's work (the card is in {card_stage})")
-    lines += [f"    {line}" for line in note["text"].splitlines() or ([] if note.get("choice") else [""])]
+    lines += [f"    {line}" for line in note["text"].splitlines()
+              or ([] if note.get("choice") or note.get("questions") else [""])]
     if note.get("original"):
         lines.append(f"    original: {' / '.join(note['original'].splitlines())}")
     if note.get("choice"):
         lines += choice_text(note["choice"])
+    elif note.get("questions"):
+        lines += questions_text(note["questions"])
     else:
         lines.append(f"    at: {_point_text(note)}")
     if note.get("camera"):
@@ -624,6 +831,8 @@ class App:
 
     def handle(self, method: str, path: str, query: dict, body: bytes = b"") -> Reply:
         try:
+            if path == "/api/questions" and method in ("GET", "POST"):
+                return self.questions(method, body)
             if method == "GET" and path in STATIC:
                 name, ctype = STATIC[path]
                 return Reply(HTTPStatus.OK, ctype, (PAGE / name).read_bytes())
@@ -700,6 +909,16 @@ class App:
         req = _body(body)
         with self.lock:
             note = answer_choice(self.folder, req.get("answer"), str(req.get("text") or ""))
+        return _json(note, HTTPStatus.CREATED)
+
+    def questions(self, method, body) -> Reply:
+        """GET: the open questions, or null. POST: the reviewer's answers {asked, answers: [{picked, text}]}, one
+        per question; they become a note."""
+        if method == "GET":
+            return _json({"questions": load_questions(self.folder)}, sort=False)
+        req = _body(body)
+        with self.lock:
+            note = answer_questions(self.folder, req.get("answers"), req.get("asked"))
         return _json(note, HTTPStatus.CREATED)
 
     def concept(self, query, body) -> Reply:

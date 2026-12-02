@@ -715,5 +715,106 @@ class FlatGrey(unittest.TestCase):
         self.assertLess(darker, 0.3 * len(drawn))
 
 
+
+class Questions(unittest.TestCase):
+    """The agent's questions: asked with notes --question or --questions-file, answered over the page, read with
+    notes --wait."""
+
+    def setUp(self):
+        self.bear = BearCopy()
+        self.addCleanup(self.bear.close)
+        self.app = review.App(self.bear.root, "bear")
+        self.root = ["--root", str(self.bear.root)]
+
+    def shown(self):
+        return json.loads(self.app.handle("GET", "/api/questions", {}).body)["questions"]
+
+    def answer(self, answers, asked=None):
+        asked = asked or self.shown()["at"]
+        return self.app.handle("POST", "/api/questions", {}, json.dumps({"asked": asked, "answers": answers}).encode())
+
+    def test_one_question_from_the_flags(self):
+        self.assertIsNone(self.shown())
+        out = run(self.root + ["notes", "bear", "--question", "How long should the tail be?", "--header", "Tail",
+                               "--option", "Short", "a stub, as a bear's", "--option", "Long", "--recommend", "1"])
+        self.assertIn("1 question(s)", out)
+        self.assertIn("1. [Tail] How long should the tail be?  (one option)", out)
+        self.assertIn("options: Short (recommended) - a stub, as a bear's | Long", out)
+        item = self.shown()["items"][0]
+        self.assertEqual((item["kind"], item["options"][0]),
+                         ("single", {"label": "Short", "description": "a stub, as a bear's", "recommended": True}))
+        self.assertIn("not answered yet", run(self.root + ["notes", "bear"]))
+        with self.assertRaises(SystemExit):                        # one set of questions at a time
+            run(self.root + ["notes", "bear", "--question", "Again?", "--header", "Again"])
+        for bad in ([], [{"picked": ["Short", "Long"]}], [{"picked": ["Medium"]}], [{"picked": ["Short"], "text": "x"}],
+                    [{}]):
+            self.assertEqual(self.answer(bad).status, 400, bad)
+        self.assertEqual(self.answer([{"picked": ["Long"]}], asked="2000-01-01T00:00:00Z").status, 400)
+        note = json.loads(self.answer([{"picked": ["Long"]}]).body)
+        self.assertEqual((note["status"], note["text"], note["questions"]["items"][0]["answer"]),
+                         ("open", "", {"picked": ["Long"], "text": ""}))
+        self.assertIsNone(self.shown())
+        self.assertFalse(review.questions_path(self.bear.folder).exists())
+        self.assertEqual(self.answer([{"picked": ["Long"]}], asked="x").status, 400)      # answered already
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            self.assertEqual(cli.main(self.root + ["notes", "bear", "--wait", "--timeout", "0.001"]), 0)
+        self.assertIn("ARRIVED: 1 open note(s)", out.getvalue())
+        self.assertIn("ANSWER: Long", out.getvalue())
+        self.assertEqual(review.resolve(self.bear.folder, note["number"], "tail 2 -> 6 texels")["status"], "resolved")
+
+    def test_several_questions_from_a_file(self):
+        questions = {"questions": [
+            {"header": "Ears", "question": "Which ear shapes?", "kind": "multiple",
+             "options": ["Round", {"label": "Pointed", "recommended": True}, "Tufted"]},
+            {"header": "Fur", "question": "Which fur?", "options": ["Short", "Shaggy"]},
+            {"header": "Sound", "question": "What does it sound like?"}]}
+        path = self.bear.root / "questions.json"
+        path.write_text(json.dumps(questions), encoding="utf-16")                     # as Windows PowerShell writes
+        out = run(self.root + ["notes", "bear", "--questions-file", str(path), "--ask", "Das Modell ist fertig."])
+        self.assertIn("3 question(s) over the model and your message", out)
+        self.assertEqual([i["kind"] for i in self.shown()["items"]], ["multiple", "single", "text"])
+        self.assertEqual(review.load_messages(self.bear.folder)[0]["text"], "Das Modell ist fertig.")
+        self.assertEqual(self.answer([{"picked": ["Round"]}, {"picked": ["Short"]}, {"text": ""}]).status, 400)
+        note = json.loads(self.answer([{"picked": ["Tufted", "Round"], "text": "wie ein Luchs"},
+                                       {"text": "dicht, aber kurz"}, {"text": "Ein tiefes Brummen"}]).body)
+        answers = [i["answer"] for i in note["questions"]["items"]]
+        self.assertEqual(answers[0], {"picked": ["Round", "Tufted"], "text": "wie ein Luchs"})    # in the options' order
+        with self.assertRaises(SystemExit):                        # a note of answers takes --answer
+            run(self.root + ["notes", "bear", "--english", str(note["number"]), "--text", "like a lynx"])
+        out = run(self.root + ["notes", "bear", "--english", str(note["number"]), "--answer", "1",
+                               "--text", "like a lynx"])
+        self.assertIn("answer 1 in English: like a lynx", out)
+        lines = "\n".join(review.note_text(review.find_note(review.load_notes(self.bear.folder), note["number"]),
+                                            "bear"))
+        self.assertIn('ANSWER: Round, Tufted; other: "like a lynx"', lines)
+        self.assertIn('original: "wie ein Luchs"', lines)
+        self.assertIn('ANSWER: other: "dicht, aber kurz"', lines)
+        self.assertIn('3. [Sound] What does it sound like?  (free text)', lines)
+        self.assertIn('ANSWER: "Ein tiefes Brummen"', lines)
+
+    def test_questions_are_checked(self):
+        options = ["A", "B"]
+        for items in ([], [{"header": "H", "question": "Q?"}] * 5,
+                      [{"header": "H", "question": "Q?", "options": ["A"]}],
+                      [{"header": "H", "question": "Q?", "options": ["A", "B", "C", "D", "E"]}],
+                      [{"header": "A header far too long to be one", "question": "Q?"}],
+                      [{"header": "H", "question": "Q?", "options": ["A", "A"]}],
+                      [{"header": "H", "question": "Q?", "kind": "text", "options": options}],
+                      [{"header": "H", "question": "Q?", "kind": "pick", "options": options}],
+                      [{"header": "H", "question": "Q?",
+                        "options": [{"label": "A", "recommended": True}, {"label": "B", "recommended": True}]}],
+                      [{"header": "H", "question": "Q?", "colour": "red"}],
+                      [{"header": "", "question": "Q?"}], [{"header": "H", "question": "Q?\nAnd?"}]):
+            with self.assertRaises(ValueError, msg=items):
+                review.ask_questions(self.bear.folder, items)
+        self.assertIsNone(review.load_questions(self.bear.folder))
+        for flags in (["--question", "Q?"], ["--header", "H"], ["--question", "Q?", "--header", "H", "--multiple"],
+                      ["--question", "Q?", "--header", "H", "--option", "A", "B", "C", "--option", "D"],
+                      ["--question", "Q?", "--header", "H", "--option", "A", "--option", "B", "--recommend", "3"]):
+            with self.assertRaises(SystemExit, msg=flags):
+                run(self.root + ["notes", "bear"] + flags)
+        self.assertIsNone(review.load_questions(self.bear.folder))
+
+
 if __name__ == "__main__":
     unittest.main()

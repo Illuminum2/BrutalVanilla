@@ -10,5 +10,6 @@ mobs/*/review/waiting
 mobs/*/review/shots/
 mobs/*/review/handling.json
 mobs/*/review/choice.json
+mobs/*/review/questions.json
 mobs/*/review/server.json
 mobs/*/options/
