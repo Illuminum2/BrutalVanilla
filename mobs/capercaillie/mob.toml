@@ -1,0 +1,17 @@
+id = "capercaillie"
+name = "Capercaillie"
+rig = "bird"
+tier = "common"
+real_animal = "Western capercaillie (Tetrao urogallus)"
+habitat = "Old conifer forests, on the ground"
+size = { length = 0.8, height = 0.7, width = 0.45 }   # blocks, standing
+neighbours = ["chicken", "parrot"]
+stage = "concept"
+source = "script"
+palettes = []
+authors = ["BenjaminGru"]
+tools = "build.py with a coding agent"
+
+[variants]
+cock = "Dark, fan tail of flat planes, red brow"
+hen = "Smaller, brown and barred, no fan"
