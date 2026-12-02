@@ -11,10 +11,16 @@
       "kind": "stage_ok",
       "open_notes": [],
       "stage": "model"
+    },
+    {
+      "at": "2026-12-02T09:27:23Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "stage": "texture"
     }
   ],
   "mob": "golden_eagle",
-  "next": 3,
+  "next": 13,
   "notes": [
     {
       "camera": null,
@@ -104,7 +110,7 @@
         "text": "Take-off, mantle and preen are in the first version; walk is the stride with hops when hurrying; young stays the one variant."
       },
       "stage": "concept",
-      "status": "resolved",
+      "status": "accepted",
       "text": ""
     },
     {
@@ -146,8 +152,609 @@
         "text": "Perch 30 -> 45 degrees; tail raised 20 -> 35 degrees against the body; legs 6 -> 7 texels from hip to ground and 1 texel further forward, so the folded wing tips stay above the ground (lowest 0.34) and the tail clears the legs. Height 16.33 -> 17.78 texels (1.11 blocks), length 18.71 -> 14.9."
       },
       "stage": "model",
-      "status": "resolved",
+      "status": "accepted",
       "text": ""
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 939,
+        "part": null,
+        "pitch": 34.0,
+        "time": 0.0,
+        "width": 1491,
+        "yaw": 50.0,
+        "zoom": 0.84
+      },
+      "created": "2026-12-02T09:10:17Z",
+      "model": "golden_eagle.bbmodel",
+      "number": 3,
+      "original": "make him not bald",
+      "point": {
+        "cube": "skull",
+        "face": "up",
+        "part": "body/head",
+        "pixel": [
+          723,
+          312
+        ],
+        "position": [
+          -0.9,
+          17.78,
+          0.93
+        ],
+        "side": "top",
+        "texel": [
+          36,
+          1
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T09:10:54Z",
+        "evidence": {
+          "region": [
+            691,
+            280,
+            755,
+            344
+          ],
+          "region_changed": 3498,
+          "region_pixels": 4096,
+          "view_changed": 10287,
+          "view_pixels": 1400049
+        },
+        "text": "Crown and nape gold darkened: bear_muzzle steps 3-4 -> 0-2 (deep tawny gold instead of pale); the front two rows of the crown (the forehead) are now brown, bear_fur 3-4, so the pale top is gone. Nape and back of the head stay gold."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "make him not bald",
+      "version": {
+        "built": "2026-12-02T09:09:44Z",
+        "hash": "f435b951f731"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 952,
+        "part": null,
+        "pitch": 34.0,
+        "time": 0.0,
+        "width": 745,
+        "yaw": 50.0,
+        "zoom": 0.84
+      },
+      "created": "2026-12-02T09:11:00Z",
+      "model": "golden_eagle.bbmodel",
+      "number": 4,
+      "point": {
+        "cube": "beak",
+        "face": "up",
+        "part": "body/head",
+        "pixel": [
+          270,
+          416
+        ],
+        "position": [
+          -0.41,
+          15.78,
+          -3.49
+        ],
+        "side": "top",
+        "texel": [
+          31,
+          31
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T09:13:48Z",
+        "evidence": {
+          "region": [
+            238,
+            384,
+            302,
+            448
+          ],
+          "region_changed": 1280,
+          "region_pixels": 4096,
+          "view_changed": 3124,
+          "view_pixels": 709240
+        },
+        "text": "Hook box 2x3x1 -> a 2x2 plane (no cut-outs) on the beak's front, hanging from the middle of the beak's front (1 below its top) and tipped 30 degrees with the lower edge forward: it covers the beak's lower half and ends 0.73 texel below the beak and 1 texel in front of it. Dark horn (goblin_skin_black 1)."
+      },
+      "stage": "texture",
+      "status": "resolved",
+      "text": "the front part of the beak should be a 2D plane with the bottom left and right pixels removed (viewed from the front)",
+      "version": {
+        "built": "2026-12-02T09:10:42Z",
+        "hash": "4d541e2aa0f2"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": null,
+      "created": "2026-12-02T09:12:38Z",
+      "model": null,
+      "number": 5,
+      "point": null,
+      "questions": {
+        "asked": "2026-12-02T09:11:17Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [],
+              "text": "create an angled 2x2 plane that is moved down slightly. No cut out."
+            },
+            "header": "Beak plane",
+            "kind": "single",
+            "options": [
+              {
+                "description": "plane 2x3 with the bottom row cut: the hook ends level, 1 below the beak",
+                "label": "2 wide, 2 high",
+                "recommended": false
+              },
+              {
+                "description": "plane 4x3 (as wide as the head), bottom corners cut: the hook narrows to 2 at the tip; the plane sticks out 1 past the beak on each side",
+                "label": "4 wide, pointed",
+                "recommended": false
+              },
+              {
+                "description": "keep 3 high and cut only one bottom texel: a 1-texel point, off centre",
+                "label": "2 wide, 3 high, one corner",
+                "recommended": false
+              }
+            ],
+            "question": "Beak front as a plane: the beak is 2 texels wide, so removing the bottom-left and bottom-right texel of a 2-wide plane removes its whole bottom row. Which do you mean?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T09:13:49Z",
+        "text": "Hook box 2x3x1 -> a 2x2 plane (no cut-outs) on the beak's front, hanging from the middle of the beak's front (1 below its top) and tipped 30 degrees with the lower edge forward: it covers the beak's lower half and ends 0.73 texel below the beak and 1 texel in front of it. Dark horn (goblin_skin_black 1)."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": ""
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 952,
+        "part": null,
+        "pitch": 57.0,
+        "time": 0.0,
+        "width": 745,
+        "yaw": 286.0,
+        "zoom": 0.84
+      },
+      "created": "2026-12-02T09:12:56Z",
+      "model": "golden_eagle.bbmodel",
+      "number": 6,
+      "original": "The eagle should not be bald at all, normal colors on head",
+      "point": {
+        "cube": "skull",
+        "face": "east",
+        "part": "body/head",
+        "pixel": [
+          387,
+          451
+        ],
+        "position": [
+          2.0,
+          15.59,
+          1.48
+        ],
+        "side": "mob's right",
+        "texel": [
+          30,
+          6
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T09:15:45Z",
+        "evidence": {
+          "region": [
+            355,
+            419,
+            419,
+            483
+          ],
+          "region_changed": 2329,
+          "region_pixels": 4096,
+          "view_changed": 8000,
+          "view_pixels": 709240
+        },
+        "text": "Head now the body's brown (bear_fur 0-4, top 3-4) on every face; gold only as a trace on the back of the neck: 7 of the skull's 20 back-face texels in dark gold (bear_muzzle 0), none on the crown or sides."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "The eagle should not be bald at all, normal colors on head",
+      "version": {
+        "built": "2026-12-02T09:10:42Z",
+        "hash": "4d541e2aa0f2"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": null,
+      "created": "2026-12-02T09:15:24Z",
+      "model": null,
+      "number": 7,
+      "point": null,
+      "questions": {
+        "asked": "2026-12-02T09:14:00Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Brown, golden nape only"
+              ],
+              "text": ""
+            },
+            "header": "Head colour",
+            "kind": "single",
+            "options": [
+              {
+                "description": "head the body's brown; a few dark-gold texels only on the back of the neck, none on the crown or sides",
+                "label": "Brown, golden nape only",
+                "recommended": true
+              },
+              {
+                "description": "head exactly like the body, no gold",
+                "label": "All brown",
+                "recommended": false
+              }
+            ],
+            "question": "The golden nape is what gives the golden eagle its name and is in the idea, so I would keep a trace of it. Which head?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T09:15:46Z",
+        "text": "Head now the body's brown (bear_fur 0-4, top 3-4) on every face; gold only as a trace on the back of the neck: 7 of the skull's 20 back-face texels in dark gold (bear_muzzle 0), none on the crown or sides."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": ""
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 939,
+        "part": null,
+        "pitch": 31.0,
+        "time": 0.0,
+        "width": 1491,
+        "yaw": 182.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T09:17:02Z",
+      "model": "golden_eagle.bbmodel",
+      "number": 8,
+      "point": {
+        "cube": "skull",
+        "face": "south",
+        "part": "body/head",
+        "pixel": [
+          742,
+          340
+        ],
+        "position": [
+          -0.11,
+          13.81,
+          2.29
+        ],
+        "side": "back",
+        "texel": [
+          43,
+          7
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T09:17:21Z",
+        "evidence": {
+          "region": [
+            710,
+            308,
+            774,
+            372
+          ],
+          "region_changed": 2794,
+          "region_pixels": 4096,
+          "view_changed": 12571,
+          "view_pixels": 1400049
+        },
+        "text": "Nape now a centred patch from a template on the skull's back: 10 gold texels in three shades (bear_muzzle 0, 1, 2) over the lower three rows, widening towards the neck, with brown texels mixed in; largest one-colour patch on that face 8 -> 5 texels, colours 4 -> 7."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "It looks to uniform and is not centered.",
+      "version": {
+        "built": "2026-12-02T09:15:35Z",
+        "hash": "52dfb8e91ddc"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 939,
+        "part": null,
+        "pitch": -8.0,
+        "time": 0.0,
+        "width": 745,
+        "yaw": 169.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T09:19:21Z",
+      "model": "golden_eagle.bbmodel",
+      "number": 9,
+      "point": {
+        "cube": "skull",
+        "face": "south",
+        "part": "body/head",
+        "pixel": [
+          379,
+          316
+        ],
+        "position": [
+          0.35,
+          15.26,
+          2.29
+        ],
+        "side": "back",
+        "texel": [
+          44,
+          6
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T09:19:33Z",
+        "evidence": {
+          "region": [
+            347,
+            284,
+            411,
+            348
+          ],
+          "region_changed": 376,
+          "region_pixels": 4096,
+          "view_changed": 4959,
+          "view_pixels": 699555
+        },
+        "text": "Nape patch 3 -> 4 texels wide, the head's full width, over the lower three rows of the skull's back: 12 gold texels in three shades (bear_muzzle 0, 1, 2), the brown texels inside it removed."
+      },
+      "stage": "texture",
+      "status": "resolved",
+      "text": "It's roughly 3x3 but the head is 4 wide, so make the thing on the back of his head 1 wider",
+      "version": {
+        "built": "2026-12-02T09:17:14Z",
+        "hash": "6ecde7c6aa67"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 952,
+        "part": null,
+        "pitch": 13.0,
+        "time": 0.0,
+        "width": 745,
+        "yaw": 69.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T09:20:29Z",
+      "model": "golden_eagle.bbmodel",
+      "number": 10,
+      "point": {
+        "cube": "wing_left",
+        "face": "down",
+        "part": "body/wing_left",
+        "pixel": [
+          310,
+          552
+        ],
+        "position": [
+          -4.0,
+          7.74,
+          -1.26
+        ],
+        "side": "underside",
+        "texel": [
+          13,
+          23
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T09:20:46Z",
+        "evidence": {
+          "region": [
+            278,
+            520,
+            342,
+            584
+          ],
+          "region_changed": 1978,
+          "region_pixels": 4096,
+          "view_changed": 13978,
+          "view_pixels": 709240
+        },
+        "text": "Wings 1 texel wider towards the trailing edge (down when folded): inner wing chord 6 -> 7, hand 5 -> 6, length unchanged. Folded, the wing now reaches 1 lower on the flank (inner wing lowest point 5.30 -> 4.59); spread, 1 deeper. The lowest point of the model stays 0.34 above the ground."
+      },
+      "stage": "texture",
+      "status": "resolved",
+      "text": "The wings should extend one pixel down, so make them one pixel larger in that direction. I mean down in relation to the body in the direction where they are 6 pixels large, not longer. Essentially wider",
+      "version": {
+        "built": "2026-12-02T09:19:31Z",
+        "hash": "6dd470bf45b7"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 939,
+        "part": null,
+        "pitch": 13.0,
+        "time": 0.0,
+        "width": 745,
+        "yaw": 322.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T09:23:06Z",
+      "model": "golden_eagle.bbmodel",
+      "number": 11,
+      "point": {
+        "cube": "hook",
+        "face": "north",
+        "part": "body/head/hook",
+        "pixel": [
+          495,
+          404
+        ],
+        "position": [
+          -0.07,
+          13.26,
+          -4.58
+        ],
+        "side": "front",
+        "texel": [
+          59,
+          32
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T09:23:34Z",
+        "evidence": {
+          "region": [
+            463,
+            372,
+            527,
+            436
+          ],
+          "region_changed": 1888,
+          "region_pixels": 4096,
+          "view_changed": 6038,
+          "view_pixels": 699555
+        },
+        "text": "Hook plane: 2x2 tipped 30 degrees -> 2x3 straight (not angled) on the beak's front, from the beak's top to 1 texel below it; colour dark grey (goblin_skin_black 1) -> the beak's grey (goblin_skin_black 3) on both sides; its upper 2 rows lie in the beak's front and are the same colour there."
+      },
+      "stage": "texture",
+      "status": "resolved",
+      "text": "Remove this plane or chage it's color to be the same grey and not be angled and 2x3",
+      "version": {
+        "built": "2026-12-02T09:20:38Z",
+        "hash": "69ff66277e70"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 939,
+        "part": null,
+        "pitch": 50.0,
+        "time": 0.0,
+        "width": 745,
+        "yaw": 49.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T09:25:13Z",
+      "model": "golden_eagle.bbmodel",
+      "number": 12,
+      "point": {
+        "cube": "hook",
+        "face": "north",
+        "part": "body/head",
+        "pixel": [
+          250,
+          494
+        ],
+        "position": [
+          -0.54,
+          13.86,
+          -3.71
+        ],
+        "side": "front",
+        "texel": [
+          59,
+          32
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T09:25:27Z",
+        "evidence": {
+          "region": [
+            218,
+            462,
+            282,
+            526
+          ],
+          "region_changed": 2116,
+          "region_pixels": 4096,
+          "view_changed": 7921,
+          "view_pixels": 699555
+        },
+        "text": "Hook plane -> a 2x3x1 block again, in front of the beak from its top to 1 texel below it; the beak's grey (goblin_skin_black 3) on every face."
+      },
+      "stage": "texture",
+      "status": "resolved",
+      "text": "Turn the plane into blocks again",
+      "version": {
+        "built": "2026-12-02T09:23:26Z",
+        "hash": "233eb2412c91"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
     }
   ]
 }
