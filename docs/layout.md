@@ -41,6 +41,7 @@ mobs/<id>/
   review/waiting      touched while `notes --wait` runs, so the page shows the agent is waiting (never committed)
   review/handling.json  what the last `notes --wait` handed the agent, for the page's status card (never committed)
   review/choice.json  the two options the agent offers (`notes --options`) until answered (never committed)
+  review/questions.json  the agent's open questions (`notes --question`, `--questions-file`) until answered (never committed)
   review/server.json  the running review page's port, for `review <id> --stop` (never committed)
   options/            the models of two options for the reviewer to choose from (never committed)
   refs/               reference images for the review page, with refs/sources.json (never committed)

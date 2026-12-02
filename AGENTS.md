@@ -48,6 +48,13 @@ stage and ends with when the stage is done.
   mob's basics: name and id, the real animal, rig, tier, size, habitat,
   the stage it is at and its issue link. Give the address again whenever
   the page is started anew ([workflow](docs/workflow.md#3-show-it-ask-change-answer)).
+- Ask every question on the review page, never in the conversation:
+  `notes <id> --question ...` (or `--questions-file` for several) pops it
+  up over the page with options or a text box, and `notes <id> --wait`
+  brings the answers ([questions](docs/review.md#questions)). `--ask`
+  messages only tell. The conversation carries nothing but the address
+  and the basics above; before a mob is claimed there is no page, so
+  which idea to claim is settled there.
 - Keep the mob's issue current: its `status:` label follows the card's
   `stage`, then `status: shipped` after `ship`
   ([the mob's issue](docs/workflow.md#the-mobs-issue)).
@@ -69,7 +76,8 @@ Everything committed is English: the card, `behaviour.md`, scripts,
 pull request text. Talk to the contributor in their language. If they
 use German, write `mobs/<id>/review/de.json` (not committed) with German
 for what the review page shows, and give each note they wrote in German
-its English text with `notes <id> --english <n> --text "..."`
+its English text with `notes <id> --english <n> --text "..."` (for a
+written answer to a question, add `--answer <k>`)
 ([review](docs/review.md#german)).
 
 ## Reference images and web pages
