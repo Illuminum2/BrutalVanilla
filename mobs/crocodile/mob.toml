@@ -1,0 +1,16 @@
+id = "crocodile"
+name = "Crocodile"
+rig = "quadruped"
+tier = "signature"
+real_animal = "Nile crocodile (Crocodylus niloticus)"
+habitat = "Warm, slow rivers, swamps and lake shores"
+size = { length = 3.0, height = 0.6, width = 0.9 }   # blocks, standing
+neighbours = ["turtle", "sniffer"]
+stage = "concept"
+source = "script"
+palettes = []
+authors = ["AntonGschwendtner"]
+tools = "build.py with a coding agent"
+
+[planned]
+death_roll = "Spinning along its length in the water with prey held"
