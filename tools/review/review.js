@@ -850,6 +850,7 @@ for (const slot of slots) {
     stage.classList.remove("dragging");
     if (wasDrag || !slot.scene || choiceShown()) return;     // the options take their note with the answer
     const r = stage.getBoundingClientRect();
+    if (window.Editor && Editor.click(slot, e.clientX - r.left, e.clientY - r.top)) return;   // a sketch tool took it
     openModelNote(slot, e.clientX - r.left, e.clientY - r.top, e);
   });
   stage.addEventListener("pointercancel", () => { drag = null; stage.classList.remove("dragging"); });
@@ -1080,9 +1081,11 @@ $("notebox").addEventListener("submit", async (e) => {
   if (p.kind === "heading") body.target = { kind: "heading", file: p.file, heading: p.heading };
   if (p.kind === "card") body.target = { kind: "card", table: p.table };
   if (p.view) body.view = p.view;
+  if (window.Editor) Object.assign(body, Editor.noteFields(p));    // the sketch, if one goes with this note
   try {
     body.attachments = await noteImages.upload();
     await api("POST", "/api/notes", body);
+    if (window.Editor) Editor.saved(body);
     hideNoteBox();
     agentWoken();
     await loadNotes();
@@ -1342,6 +1345,7 @@ function flashNote(number) {
 // Show what a note was written on: the model view, the reference image, the heading or the card block.
 function restore(note) {
   stop();
+  if (window.Editor) Editor.showNote(note);         // the note's sketch on the model, if it has one
   const target = note.target;
   if (target && target.kind === "card") {
     showTab("concept");

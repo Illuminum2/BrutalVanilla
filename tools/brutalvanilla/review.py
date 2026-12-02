@@ -53,7 +53,7 @@ from urllib.parse import parse_qs, urlsplit
 import numpy as np
 from PIL import Image
 
-from . import bbmodel, camera, geometry, preview, render
+from . import bbmodel, camera, geometry, preview, render, sketch
 
 MOB_ID = re.compile(r"^[a-z][a-z0-9]*(_[a-z0-9]+)*$")
 MODEL_FILE = re.compile(r"^[a-z0-9_]+\.bbmodel$")
@@ -80,7 +80,10 @@ PAGE = Path(__file__).resolve().parents[1] / "review"
 STATIC = {"/": ("index.html", "text/html; charset=utf-8"),
           "/review.js": ("review.js", "text/javascript; charset=utf-8"),
           "/viewer.js": ("viewer.js", "text/javascript; charset=utf-8"),
-          "/review.css": ("review.css", "text/css; charset=utf-8")}
+          "/review.css": ("review.css", "text/css; charset=utf-8"),
+          "/parts.js": ("parts.js", "text/javascript; charset=utf-8"),
+          "/editor.js": ("editor.js", "text/javascript; charset=utf-8"),
+          "/editor.css": ("editor.css", "text/css; charset=utf-8")}
 IMAGE_TYPES = {"png": "image/png", "jpg": "image/jpeg", "jpeg": "image/jpeg", "gif": "image/gif",
                "webp": "image/webp"}
 MAX_BODY = 64 * 1024
@@ -834,6 +837,7 @@ def note_text(note: dict, mob_id: str, card_stage: str | None = None, folder: Pa
         lines += questions_text(note["questions"])
     else:
         lines.append(f"    at: {_point_text(note)}")
+    lines += sketch.text(note.get("sketch"))
     lines += context_text(note, mob_id, folder)
     if note.get("camera"):
         shot = camera.Shot.from_dict(note["camera"])
@@ -1063,7 +1067,8 @@ class App:
                      ("POST", "/api/notes"): self.add_note, ("POST", "/api/events"): self.add_event,
                      ("POST", "/api/choice"): self.answer, ("POST", "/api/stop"): self.stop,
                      ("GET", "/api/refs"): self.refs, ("GET", "/api/concept"): self.concept,
-                     ("GET", "/api/de"): self.german, ("POST", UPLOAD): self.add_attachment}.get((method, path))
+                     ("GET", "/api/de"): self.german, ("POST", UPLOAD): self.add_attachment,
+                     ("GET", "/api/palettes"): self.palettes}.get((method, path))
             if route is not None:
                 return route(query, body)
             m = re.match(r"^/api/notes/(\d+)$", path)
@@ -1156,6 +1161,10 @@ class App:
         if not isinstance(data, dict):
             data = {}
         return _json({k: v for k, v in data.items() if isinstance(k, str) and isinstance(v, str)})
+
+    def palettes(self, query, body) -> Reply:
+        """The card's ramps and their colours (RRGGBB, darkest first), for the sketch's colour picker."""
+        return _json(sketch.palettes(self.root, read_card(self.folder)), sort=False)
 
     def scene(self, query, body) -> Reply:
         """What the page's WebGL viewer draws, at rest: every cube's faces in its own rest coordinates
@@ -1280,7 +1289,8 @@ class App:
     def add_note(self, query, body) -> Reply:
         """Body: text, stage (the tab it was written on), and either target (a reference image, a heading or a
         card table) or model, camera (a shot) and pixel [x, y] or null. The server looks up the point and keeps
-        the view as an image. Notes may be in any language; the agent stores an English text (set_english)."""
+        the view as an image. Notes may be in any language; the agent stores an English text (set_english).
+        A note on the model may carry the reviewer's sketch (sketch.clean), kept as the note's sketch."""
         req = _body(body)
         text = str(req.get("text", "")).strip()
         if not text:
@@ -1301,6 +1311,12 @@ class App:
                 point = canvas.pick(x, y)
                 if point:
                     image = render.mark_point(Image.fromarray(canvas.rgb), x, y)
+        drawn = None
+        if req.get("sketch") is not None:
+            if not name:
+                raise ValueError("a sketch goes with a note on the model")
+            ramps = sketch.palettes(self.root, read_card(self.folder))
+            drawn = sketch.clean(req["sketch"], self.model(name), ramps)
         view = self._view(req.get("view"), target)
         context = self._model_context(name, shot, view) if name else {}
         with self.lock:
@@ -1313,6 +1329,8 @@ class App:
                 note["attachments"] = attachments
             if view:
                 note["view"] = view
+            if drawn:
+                note["sketch"] = drawn
             note.update(context)
             data["next"] += 1
             data["notes"].append(note)

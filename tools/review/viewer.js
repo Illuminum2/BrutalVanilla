@@ -281,6 +281,8 @@ class GLViewer {
     this.cubes = [];
     this.pose = null;                 // per cube matrices of the shown frame, or null at rest
     this.texture = null;
+    this.hidden = null;               // (scene cube) -> true for a cube not to draw (the part tree), or null
+    this.overlay = null;              // (viewer, view matrix, framing) -> draws over the model (the sketch), or null
     this.groundBuffer = gl.createBuffer();
     this.size = [1, 1];
     new ResizeObserver(() => this.onResize()).observe(box);
@@ -396,6 +398,7 @@ class GLViewer {
     const attrs = [["aPos", 3, 0], ["aUv", 2, 3], ["aRect", 4, 5], ["aNormal", 3, 9]]
       .map(([name, n, offset]) => [gl.getAttribLocation(m.program, name), n, offset]);
     this.cubes.forEach((cube, i) => {
+      if (this.hidden && this.hidden(this.scene.cubes[i])) return;
       const matrix = this.pose ? this.pose.subarray(16 * i, 16 * i + 16) : cube.matrix;
       gl.uniformMatrix4fv(m.at.uModel, false, matrix);
       gl.uniform1f(m.at.uBias, i * this.tieStep);
@@ -436,6 +439,8 @@ class GLViewer {
 
     gl.depthMask(true);
     gl.disable(gl.BLEND);
+    gl.depthFunc(gl.LESS);
+    if (this.overlay) this.overlay(this, view, fr);        // the sketch and selection, over model and ground
     return fr;
   }
 }
