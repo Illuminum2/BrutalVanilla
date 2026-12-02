@@ -31,11 +31,61 @@ Face (front of the head, 4 wide; B bill, J jaw, S skull behind, E eye on the sku
   J J J J   y 2   jaw, z -14..-10
 """
 
+from brutalvanilla.animate import REST, Pose, Timeline, curve, pos, rot, wave
 from brutalvanilla.build import Box, Model, Part, mirror
 
 import texture
 
 BELLY = 1   # y of the belly
+
+# Rotations: +y turns a part's right side forwards, so -y on fin_right sweeps its tip back;
+# +x tips a part's top backwards, so -x drops the front of the jaw: the mouth opens.
+FOLDED = Pose(fin_right=rot(0, -35, 10), fin_left=rot(0, 35, -10),
+              pelvic_fin_right=rot(0, -20, 10), pelvic_fin_left=rot(0, 20, -10))
+# the lunge: a slow S-bend (head right, tail left), then one hard beat the other way
+COIL = FOLDED | Pose(body=rot(0, 10, 0), head=rot(0, -4, 0), tail=rot(0, -28, 0), tail_fin=rot(0, 18, 0))
+STRIKE = FOLDED | Pose(body=rot(0, -8, 0) + pos(0, 0, -6), tail=rot(0, 26, 0), tail_fin=rot(0, -12, 0), jaw=rot(-28, 0, 0))
+POSES = {"coil": COIL, "strike": STRIKE}
+
+WAVE = {"body": (3, 0.0), "tail": (12, 0.15), "tail_fin": (18, 0.30)}   # amplitude, phase lag (behaviour.md)
+
+
+def swim(mob):
+    """One tail beat per second: a wave from the middle of the body to the tail."""
+    anim = mob.animation("swim", 1.0, "loop")
+    for part, (amount, lag) in WAVE.items():
+        curve(anim, part, "rotation", y=wave(amount, 1.0, -lag))
+    curve(anim, "fin_right", "rotation", y=-25 + wave(4, 1.0, -0.2), z=8)
+    curve(anim, "fin_left", "rotation", y=25 - wave(4, 1.0, -0.2), z=-8)
+    curve(anim, "pelvic_fin_right", "rotation", y=-15)
+    curve(anim, "pelvic_fin_left", "rotation", y=15)
+    curve(anim, "fin_top", "rotation", y=wave(6, 1.0, -0.35))
+    curve(anim, "fin_bottom", "rotation", y=wave(6, 1.0, -0.35))
+
+
+def idle(mob):
+    """Hanging still: the paired fins scull out of phase, the others tremble, the jaw breathes."""
+    anim = mob.animation("idle", 4.0, "loop")
+    curve(anim, "fin_right", "rotation", y=wave(10, 1.0), z=wave(6, 1.0, 0.25))
+    curve(anim, "fin_left", "rotation", y=-wave(10, 1.0, 0.5), z=-wave(6, 1.0, 0.75))
+    curve(anim, "pelvic_fin_right", "rotation", y=wave(8, 1.0, 0.25))
+    curve(anim, "pelvic_fin_left", "rotation", y=-wave(8, 1.0, 0.75))
+    curve(anim, "fin_top", "rotation", y=wave(4, 0.5))
+    curve(anim, "fin_bottom", "rotation", y=wave(4, 0.5, 0.3))
+    curve(anim, "tail_fin", "rotation", y=wave(3, 2.0))
+    curve(anim, "jaw", "rotation", x=-1.5 + wave(1.5, 2.0))
+    curve(anim, "body", "position", y=wave(0.3, 4.0))
+    curve(anim, "body", "rotation", x=wave(1, 4.0, 0.25))
+
+
+def lunge(mob):
+    """The strike: coil slowly, one hard beat forward with the jaw open, snap shut, settle."""
+    t = Timeline(mob.animation("lunge", 1.2, "once"))
+    t.at(0, REST).at(0.45, COIL, lag={"tail_fin": 0.05})
+    t.at(0.6, STRIKE, ease="out", lag={"tail_fin": 0.04})
+    t.at(0.72, STRIKE | Pose(jaw=rot(0, 0, 0)), ease="in")
+    t.at(1.2, REST, ease="settle", amount=0.08, lag={})
+    return t.write()
 
 
 def build(variant=None):
@@ -66,4 +116,7 @@ def build(variant=None):
     tail_fin = tail.add(Part("tail_fin", pivot=(0, BELLY + 2, 10)))
     tail_fin.add(Box("tail_fin", (0, 7, 4))).at((0, BELLY - 1, 10))
     mob.add_texture("pike", texture.paint(mob))
+    swim(mob)
+    idle(mob)
+    lunge(mob)
     return mob
