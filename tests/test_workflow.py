@@ -191,6 +191,12 @@ class Ship(Repos):
         with self.assertRaisesRegex(workflow.WorkflowError, "note #2 is open"):
             workflow.ship(self.a, "red_fox")
 
+    def test_refused_with_a_revert_request(self):
+        self.notes(["resolved", "revert", "reverted"])
+        with self.assertRaisesRegex(workflow.WorkflowError, "note #2 has a revert request") as refused:
+            workflow.ship(self.a, "red_fox")
+        self.assertNotIn("#3", str(refused.exception))                # reverted is closed
+
     def test_refused_during_a_detour_and_shipped_again_after_the_confirm(self):
         self.notes(["resolved"])
         path = self.folder / "review" / "notes.json"

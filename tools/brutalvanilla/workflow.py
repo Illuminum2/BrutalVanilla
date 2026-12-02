@@ -212,7 +212,8 @@ def ship_refusals(root: Path, mob_id: str) -> list:
                             f"{mob_id} --variant {name}, or remove it from [variants]")
     data = review.load_notes(folder)
     for note in review.open_notes(data):
-        refusals.append(f"note #{note['number']} is open; answer it with: python tools/assets.py notes {mob_id} "
+        what = "has a revert request; undo that change and answer" if note["status"] == "revert" else "is open; answer"
+        refusals.append(f"note #{note['number']} {what} it with: python tools/assets.py notes {mob_id} "
                         f"--resolve {note['number']} --reply \"...\"")
     done = review.progress(data["events"])
     if not done["shipped"]:
