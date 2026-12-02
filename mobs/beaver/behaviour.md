@@ -6,7 +6,7 @@
 - First version: walk, idle, gnaw, swim and tail_slap, all five the idea asks for.
 - Reads from far by the broad flat dark tail, the round hunched back and the light front teeth.
 - The tail trails behind the body, late and small, and only moves strongly to swim, prop the sitting body or slap.
-- Walk: a slow four-beat waddle with about 18 degrees of leg swing and a clear side-to-side roll, about 0.6 blocks per second.
+- Walk: a slow waddle in four beats, with short steps (10 degrees of leg swing) and a clear side-to-side roll, about 0.6 blocks per second.
 
 ## Behaviour
 

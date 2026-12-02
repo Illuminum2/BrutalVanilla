@@ -6,7 +6,7 @@ real_animal = "Eurasian beaver (Castor fiber)"
 habitat = "Slow rivers, ponds and wet woods"
 size = { length = 1.0, height = 0.45, width = 0.45 }   # blocks, standing
 neighbours = ["fox", "axolotl"]
-stage = "texture"
+stage = "animated"
 source = "script"
 palettes = ["bear_fur", "panda_brown", "bear_muzzle"]
 authors = ["AntonGschwendtner"]
@@ -21,3 +21,7 @@ tail_slap = "Alarm: the tail rises, slaps the water flat, the body tips into a d
 
 [variants]
 dark = "Very dark, almost black fur; shady, cool forest waters"
+
+[walk]
+stride = 0.106
+length = 0.8
