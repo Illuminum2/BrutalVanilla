@@ -21,6 +21,32 @@ travel come from the tools as numbers.
 Commands run at the repository root with the virtual environment active
 ([setup](setup.md)). `<id>` is the mob's id, `snake_case`.
 
+## The mob's issue
+
+Every mob has a GitHub issue labelled `mob` and titled `<Name> (<id>)`;
+its idea links it (`Issue:` under the title of `idea.md`). One `status:`
+label on it says where the mob is, so anyone can see on GitHub what is
+free and what is in work. Keep it current as the work goes: the agent
+with `gh`, or the contributor on the issue's page (contributors have
+write access). Exactly one `status:` label at a time.
+
+| When | The issue |
+|---|---|
+| Nobody has claimed the idea, or a claim was given up | `status: free`, no assignee |
+| `claim` succeeded | `status: concept`, assigned to the contributor; the pull request description says `Closes #<n>`. `claim` does all three with `gh` and says so if it could not |
+| A stage is approved and the card's `stage` set to the next one | `status: model`, `status: texture` or `status: animated` |
+| `ship` marked the pull request ready | `status: shipped` |
+| The owner merges the pull request | closed by itself, through `Closes #<n>` |
+
+```sh
+gh issue edit <n> --remove-label "status: concept" --add-label "status: model"
+```
+
+A note on an earlier stage or a reopened stage does not change the label:
+it follows the card's `stage`. Comment on the issue only for what others
+should know (a question for the owner, a reason to give up); the work
+itself is discussed in the pull request.
+
 ## 1. Claim the next idea
 
 ```sh
@@ -48,8 +74,8 @@ show them `next`'s list in a line or two and let them pick; if they say
 
 One pull request holds one mob, from the claim to the end. Contributors
 have write access, so the branch lives in this repository, not a fork. To
-give up an idea, close the pull request and delete the branch; it is free
-again.
+give up an idea, close the pull request, delete the branch, and set its
+issue back to `status: free` with no assignee; it is free again.
 
 ## 2. The stages
 
@@ -78,7 +104,12 @@ Start the review page as soon as the mob is claimed:
 python tools/assets.py review <id>       # keep it running; it prints http://127.0.0.1:<port>/
 ```
 
-Run it in the background and give the contributor the address. In the
+Run it in the background, then tell the contributor, in one short
+message: the address it printed (`http://127.0.0.1:<port>/`; the port can
+differ from the default) and the mob's basics: its name and id, the real
+animal, rig, tier, size and habitat from the card, the stage it is at,
+and its issue link. Give the address again whenever the page is started
+anew, since the port may change. In the
 concept stage it shows a summary of the card and `behaviour.md` and the
 reference images; it shows the model by itself once `build` first writes
 `<id>.bbmodel`, and every later build, without a restart. When you set
@@ -256,7 +287,8 @@ python tools/assets.py ship <id>
 when the notes file has no Ship from the page, or while a reopened stage
 waits for the contributor's confirm. Otherwise it commits the
 mob's folder (and new ramps), pushes the branch and marks the pull request
-ready with `gh`, or tells you to mark it ready on GitHub. If
+ready with `gh`, or tells you to mark it ready on GitHub. Set the mob's
+issue to `status: shipped` ([the mob's issue](#the-mobs-issue)). If
 `behaviour.md` has a `## Contributor decisions` section, add a line to the
 pull request description that points the owner to it (`gh pr edit
 --body`, or on GitHub). Then stop the review page with

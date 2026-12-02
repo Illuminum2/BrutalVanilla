@@ -8,6 +8,9 @@ instead of adding a file.
 
 Each idea follows [TEMPLATE.md](TEMPLATE.md):
 
+- **Its issue**: a line `Issue: <link>` under the title. Every idea has a
+  GitHub issue labelled `mob`, whose `status:` label shows whether it is
+  free or how far it is ([the mob's issue](../docs/workflow.md#the-mobs-issue)).
 - **The card fields** in a TOML block, which `claim` copies into the mob
   card ([format](../docs/layout.md#the-mob-card-mobtoml)): the animal, its
   habitat in plain words, its size in blocks, its tier
@@ -36,4 +39,5 @@ idea's references decide how the real animal looks and moves.
 `python tools/assets.py claim <id>` claims one: it pushes a branch
 `mob/<id>`, moves the idea to `mobs/<id>/` and opens a draft pull request
 ([workflow](../docs/workflow.md#1-claim-the-next-idea)). If you stop, close
-the pull request and delete the branch, and the idea is free again.
+the pull request, delete the branch and set its issue back to
+`status: free`, and the idea is free again.

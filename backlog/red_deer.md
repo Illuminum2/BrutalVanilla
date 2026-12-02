@@ -1,5 +1,7 @@
 # Red deer
 
+Issue: https://github.com/Illuminum2/BrutalVanilla/issues/14
+
 ```toml
 # Copy these into mobs/<id>/mob.toml when you claim the idea.
 id = "red_deer"

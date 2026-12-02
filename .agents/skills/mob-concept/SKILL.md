@@ -122,7 +122,8 @@ Change what they ask; after about three rounds on
 one point without agreement, lay out the options and let them choose.
 On the approval, commit and push the concept (workflow step 3.5), set
 `stage = "model"` (the page then switches to the model view by itself),
-and go on with the `mob-model` skill.
+set the mob's issue to `status: model`
+([the mob's issue](../../../docs/workflow.md#the-mobs-issue)), and go on with the `mob-model` skill.
 
 ## Done when
 

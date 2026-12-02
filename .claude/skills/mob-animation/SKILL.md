@@ -160,4 +160,5 @@ all variants in one go, without changing the card's `stage`
 - the variants of the card are built (after the animation's approval),
   `check` is clean, the previews are fresh, every note is answered, and
   the contributor pressed Ship; then ship
-  ([workflow](../../../docs/workflow.md#4-ship)).
+  ([workflow](../../../docs/workflow.md#4-ship)) and set the mob's issue
+  to `status: shipped`.

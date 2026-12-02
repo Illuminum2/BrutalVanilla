@@ -41,6 +41,17 @@ Claude Code, [setup](docs/setup.md#8-the-skills)): `mob-concept`,
 `mob-model`, `mob-texture`, `mob-animation`. Each is the procedure for its
 stage and ends with when the stage is done.
 
+## Telling the contributor
+
+- Once the review page runs, give the contributor its address (the
+  `http://127.0.0.1:<port>/` that `review` prints) together with the
+  mob's basics: name and id, the real animal, rig, tier, size, habitat,
+  the stage it is at and its issue link. Give the address again whenever
+  the page is started anew ([workflow](docs/workflow.md#3-show-it-ask-change-answer)).
+- Keep the mob's issue current: its `status:` label follows the card's
+  `stage`, then `status: shipped` after `ship`
+  ([the mob's issue](docs/workflow.md#the-mobs-issue)).
+
 ## Notes and objections
 
 Answer every note with numbers from `measure`, `joints` or `ascii`, not

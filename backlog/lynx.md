@@ -1,5 +1,7 @@
 # Lynx
 
+Issue: https://github.com/Illuminum2/BrutalVanilla/issues/10
+
 ```toml
 # Copy these into mobs/<id>/mob.toml when you claim the idea.
 id = "lynx"

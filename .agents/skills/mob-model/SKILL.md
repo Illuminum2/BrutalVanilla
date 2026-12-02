@@ -132,4 +132,5 @@ style; the style guide wins.
   every part `behaviour.md` says moves is its own group;
 - `check` is clean and the turnaround is fresh;
 - every note is answered with numbers and the contributor signed off the
-  stage; the stage is pushed and `stage = "texture"` is set.
+  stage; the stage is pushed, `stage = "texture"` is set and the mob's
+  issue says `status: texture`.

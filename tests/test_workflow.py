@@ -111,6 +111,17 @@ class Claim(Repos):
         self.assertEqual(self.gh[0][:2], ("pr", "create"))
         self.assertIn("--draft", self.gh[0])
 
+    def test_claim_links_and_moves_the_issue(self):
+        idea = self.a / "backlog" / "red_fox.md"
+        text = idea.read_text(encoding="utf-8").replace("\n\n", "\n\nIssue: https://github.com/o/r/issues/7\n\n", 1)
+        idea.write_text(text, encoding="utf-8")
+        run(self.a, "commit", "-am", "issue")
+        run(self.a, "push", "origin", "main")
+        workflow.claim(self.a, "red_fox")
+        self.assertTrue(self.gh[0][-1].endswith("Closes #7."))
+        self.assertEqual(self.gh[1][:3], ("issue", "edit", "7"))
+        self.assertIn("status: concept", self.gh[1])
+
     def test_claim_takes_the_concept_image_along(self):
         concepts = self.a / "backlog" / "concepts"
         concepts.mkdir()

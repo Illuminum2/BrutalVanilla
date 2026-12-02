@@ -134,4 +134,5 @@ that stage and the later ones rebuilt, without approving everything again
 - `check` is clean, without warnings or with each one explained in
   `texture.py`, and the previews are fresh;
 - every note is answered and the contributor signed off; the stage is
-  pushed and `stage = "animated"` is set.
+  pushed, `stage = "animated"` is set and the mob's issue says
+  `status: animated`.

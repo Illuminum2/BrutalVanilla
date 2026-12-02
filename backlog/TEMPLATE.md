@@ -1,5 +1,7 @@
 # <Name>
 
+Issue: <the idea's issue on GitHub; the owner opens one with every idea>
+
 ```toml
 # Copy these into mobs/<id>/mob.toml when you claim the idea.
 id = "<id>"                     # snake_case; also the file name: backlog/<id>.md

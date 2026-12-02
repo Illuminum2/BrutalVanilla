@@ -18,6 +18,7 @@ REMOTE = "origin"
 BASE = "main"
 NOT_IDEAS = ("README.md", "TEMPLATE.md")
 TOML_BLOCK = re.compile(r"```toml\n(.*?)```", re.S)
+ISSUE_LINE = re.compile(r"^Issue: \S*/issues/(\d+)\s*$", re.M)
 
 
 class WorkflowError(Exception):
@@ -132,6 +133,7 @@ def claim(root: Path, mob_id: str, remote: str = REMOTE, base: str = BASE) -> st
         raise abandon(str(e))
     if fields.get("id") != mob_id:
         raise abandon(f"backlog/{mob_id}.md says id = {fields.get('id')!r}; make it '{mob_id}'")
+    issue = ISSUE_LINE.search(idea.read_text(encoding="utf-8"))
     author = git(root, "config", "user.name", check_ok=False).stdout.strip() or "unknown"
     folder = root / "mobs" / mob_id
     folder.mkdir(parents=True, exist_ok=True)
@@ -149,10 +151,17 @@ def claim(root: Path, mob_id: str, remote: str = REMOTE, base: str = BASE) -> st
                       f"(or the remote cannot be written): {pushed.stderr.strip()}")
     name = fields.get("name", mob_id)
     body = f"Claims `{mob_id}`. Made by following docs/workflow.md; ready for review when marked ready."
+    if issue:
+        body += f"\n\nCloses #{issue.group(1)}."
     if not run_gh(root, "pr", "create", "--draft", "--base", base, "--head", branch,
                   "--title", f"{name} ({mob_id})", "--body", body):
         print("Open the draft pull request yourself: " + compare_url(remote_url(root, remote), base, branch)
-              + "  (choose 'Create draft pull request')")
+              + "  (choose 'Create draft pull request'" + (f"; add 'Closes #{issue.group(1)}' to its description"
+                                                           if issue else "") + ")")
+    if issue and not run_gh(root, "issue", "edit", issue.group(1), "--remove-label", "status: free",
+                            "--add-label", "status: concept", "--add-assignee", "@me"):
+        print(f"Set issue #{issue.group(1)} to 'status: concept' and assign yourself on GitHub "
+              "(docs/workflow.md#the-mobs-issue)")
     return branch
 
 

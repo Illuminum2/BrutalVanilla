@@ -1,5 +1,7 @@
 # Golden eagle
 
+Issue: https://github.com/Illuminum2/BrutalVanilla/issues/7
+
 ```toml
 # Copy these into mobs/<id>/mob.toml when you claim the idea.
 id = "golden_eagle"
