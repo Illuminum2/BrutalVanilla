@@ -8,7 +8,7 @@ size = { length = 3.2, height = 1.7, width = 1.2 }   # blocks, standing
 neighbours = ["ravager", "cow", "camel"]
 stage = "animated"
 source = "script"
-palettes = ["rhino_hide", "boar_tusk", "boar_bristle"]
+palettes = ["rhino_hide", "boar_tusk", "boar_bristle", "boar_snout"]
 authors = ["Daniel Sonnleitner"]
 tools = "build.py with a coding agent"
 
@@ -25,7 +25,7 @@ trot = "The run for hurrying and fleeing, tail curled up"
 doze = "Standing asleep in the heat: head sinks, ears still"
 
 [variants]
-woolly = "Thick shaggy brown fur over the shoulders and back, a longer front horn; cold steppes and tundra edges"
+woolly = "Shaggy brown fur on the back and upper sides, hairy grey skin below, a longer front horn; cold steppes and tundra edges"
 muddy = "Coated in dried reddish-grey mud from wallowing, texture only; near waterholes"
 
 [walk]

@@ -77,6 +77,7 @@ HEAD = (
 )
 # The front horn, base up: (width, y bottom, y top, z front, z back); forward, then up.
 HORN = ((4, 21, 23, -31, -28), (4, 23, 25, -32, -29), (2, 25, 28, -32, -30), (2, 28, 30, -31, -30))
+WOOLLY_HORN = ((4, 21, 24, -31, -28), (4, 24, 27, -32, -29), (2, 27, 32, -33, -31), (2, 32, 35, -32, -31))
 
 
 # Poses (offsets from rest). +x lifts the nose; on a part hanging below its pivot (legs, tail)
@@ -129,7 +130,7 @@ def build(variant=None):
         head.add(Box(name, (w, y1 - y0, z1 - z0))).at((-w // 2, y0, z0))
 
     horn = head.add(Part("horn", pivot=(0, 21, -30)))
-    for i, (w, y0, y1, z0, z1) in enumerate(HORN):
+    for i, (w, y0, y1, z0, z1) in enumerate(WOOLLY_HORN if variant == "woolly" else HORN):
         horn.add(Box(f"horn_{i + 1}", (w, y1 - y0, z1 - z0))).at((-w // 2, y0, z0))
 
     # +40 undoes the head's tilt and leans the ear back 10.
@@ -146,6 +147,8 @@ def build(variant=None):
     tail.add(Box("tail", (2, 7, 1))).at((-1, 12, 18))
     tail.add(Box("tail_tuft", (0, 3, 2))).at((0, 9, 18))
 
+    if variant == "woolly":
+        fur(body)
     walk(mob)
     idle(mob)
     graze(mob)
@@ -153,9 +156,42 @@ def build(variant=None):
     charge(mob)
     wallow(mob)
 
-    mob.add_texture(mob.name, texture.paint(mob))
-    mob.add_texture(f"{mob.name}_blink", texture.paint(mob, blink=True))
+    if variant == "woolly":
+        sway(mob)
+
+    name = mob.name if variant is None else f"{mob.name}_{variant}"
+    mob.add_texture(name, texture.paint(mob, variant=variant))
+    mob.add_texture(f"{name}_blink", texture.paint(mob, blink=True, variant=variant))
     return mob
+
+
+def fur(body):
+    """The woolly rhinoceros's hanging fur, as planes in parts of their own: a short
+    fringe under both flanks, a mane under the chest, a shag falling from the hump over the dip
+    and a crest standing on the hump (note 10: less fur, the skin shows)."""
+    skirt = body.add(Part("skirt_right", pivot=(8, 9, 1), rotation=(0, 0, 10)))
+    skirt.add(Box("skirt_right", (0, 4, 10))).at((8, 5, -4))
+    body.add(mirror(skirt))
+    mane = body.add(Part("mane", pivot=(0, 12, -15), rotation=(10, 0, 0)))
+    mane.add(Box("mane", (12, 7, 0))).at((-6, 5, -15))
+    crest = body.add(Part("crest", pivot=(0, 27, -7)))
+    crest.add(Box("crest", (0, 2, 8))).at((0, 27, -11))
+    shag = body.add(Part("shag", pivot=(0, 27, -4), rotation=(-55, 0, 0)))
+    shag.add(Box("shag", (8, 5, 0))).at((-4, 22, -4))
+
+
+def sway(mob):
+    """The fur planes' own motion: late and small behind the walk and the breathing."""
+    by_name = {a.name.split(".")[-1]: a for a in mob.animations}
+    walk, idle = by_name["walk"], by_name["idle"]
+    curve(walk, "skirt_right", "rotation", z=wave(4, 1.2, -0.2))
+    curve(walk, "skirt_left", "rotation", z=wave(4, 1.2, -0.25))
+    curve(walk, "mane", "rotation", x=wave(5, 0.6, -0.3))
+    curve(walk, "shag", "rotation", x=wave(3, 0.6, -0.35))
+    curve(idle, "mane", "rotation", x=wave(1.5, 2.5, -0.1))
+    for side in ("right", "left"):           # rolled in the mud, the skirts lie against the body
+        curve(by_name["wallow"], f"skirt_{side}", "position", y=between(3, 1.2, 8.9, fade=0.8))
+    curve(by_name["wallow"], "mane", "rotation", x=between(-70, 0.3, 9.0, fade=0.7))
 
 
 # Lateral sequence, a heavy animal's long stance (behaviour.md, Gait): (touchdown, duty).
