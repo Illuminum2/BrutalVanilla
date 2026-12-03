@@ -16,12 +16,22 @@ tools = "build.py with a coding agent"
 walk = "High walk: belly off the ground, four slow beats, the tail swinging late"
 idle = "Basking: belly down, legs spread, the mouth slowly opening and closing"
 swim = "Swimming: legs tucked back, the tail sweeping from side to side"
-lunge = "Attack: a short pull back, a burst forward and a snap of the jaws"
+attack = "The strike: a short pull back, a burst forward and a snap of the jaws"
 hiss = "Warning: head raised, mouth wide open, body swollen"
+run = "A short dash in the high walk, diagonal legs together, the tail whipping"
+eat_ground = "Bites at food on the ground and swallows with the head tossed back"
+death_roll = "Spinning along its length in the water, legs tucked back"
+fall_asleep = "Sinks onto its belly, the legs slide out, the jaws open a little"
+sleep = "Flat on the bank with the jaws gaping, breathing slowly"
+wake_up = "A wide yawn, a slow look round, then up onto its legs"
 
-[planned]
-death_roll = "Spinning along its length in the water with prey held"
+[forms]
+old = "Darker and scarred, with a broader, heavier head and snout"
 
 [walk]
 stride = 0.399
 length = 1.2
+
+[run]
+stride = 0.516
+length = 0.6

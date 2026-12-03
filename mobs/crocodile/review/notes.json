@@ -28,7 +28,7 @@
     }
   ],
   "mob": "crocodile",
-  "next": 5,
+  "next": 6,
   "notes": [
     {
       "camera": {
@@ -193,6 +193,50 @@
       "stage": "animated",
       "status": "accepted",
       "text": "Make it a separate 2D plane."
+    },
+    {
+      "camera": null,
+      "created": "2026-12-03T12:42:14Z",
+      "model": null,
+      "number": 5,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-03T12:19:45Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Yes, ship it"
+              ],
+              "text": ""
+            },
+            "header": "Ship croc",
+            "kind": "single",
+            "options": [
+              {
+                "description": "",
+                "label": "Yes, ship it",
+                "recommended": false
+              },
+              {
+                "description": "",
+                "label": "No, I will write notes",
+                "recommended": false
+              }
+            ],
+            "question": "Are the new animations and the old form good to ship?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-03T12:42:39Z",
+        "change": null,
+        "text": "Shipping as shown: 11 animations and the form old. Run: stride 0.516 blocks in 0.6 s, slide at most 0.03 texel; the front legs stay 1.03 texels in the jaw."
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": ""
     }
   ]
 }

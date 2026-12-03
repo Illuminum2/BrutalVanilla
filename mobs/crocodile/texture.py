@@ -55,9 +55,16 @@ def pale(p):
     return np.clip(3.1 + 0.3 * (p.y - 3) - 0.5 * (p.ny < -0.5) - 0.5 * (p.joint < 1), 2.6, 4.0)
 
 
-def paint(model, blink=False):
+def old_scales(p):
+    """The old form: the same scales about a shade darker, with a few pale scars on the flanks and back."""
+    value = np.clip(scales(p) - 0.9, 0.6, 4.6)
+    scar = (np.floor(p.z + p.y) % 9 == 0) & (p.noise(5, seed=23) > 0.62) & (p.z > -8) & (p.z < 8)
+    return np.where(scar & ~is_leg(p) & (p.y > 4), 4.6, value)
+
+
+def paint(model, blink=False, old=False):
     sheet = Sheet(model.read())
-    sheet.shade(SCALES, break_up(scales, speckle=0.04))
+    sheet.shade(SCALES, break_up(old_scales if old else scales, speckle=0.04))
     sheet.shade(PALE, break_up(pale, shift=1.0, speckle=0.03), where=is_pale)
 
     # The raised rows catch the light; every second texel of the edge is cut away.

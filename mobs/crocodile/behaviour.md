@@ -3,7 +3,8 @@
 ## Summary
 
 - A long, low, armoured hunter that lies still for a long time and then strikes very fast.
-- First version: walk, idle, swim, lunge and hiss, all five the idea asks for.
+- Animations: walk, run, idle, swim, attack, hiss, eat_ground, death_roll, fall_asleep, sleep and wake_up.
+- The form `old` is darker and scarred, with a head 2 texels broader.
 - It reads from far by the flat wedge head with visible teeth, the rows of back scutes and the long deep tail.
 - The tail has three linked parts, so it bends like a wave when walking and swimming.
 - Walk: the high walk with the belly off the ground, four slow beats, about 0.8 blocks per second.
@@ -19,10 +20,13 @@ What the idea leaves open, or the real animal does differently:
 - The teeth are flat planes on the jaws and show when the mouth is shut.
 - Swimming, the legs lie back against the body. Only the tail pushes; the
   body sways a little against it.
-- The lunge starts with a short pull back, then head and body shoot
+- The attack starts with a short pull back, then head and body shoot
   forward and the jaws snap shut. The game moves the mob.
 - Blinking is a texture swap (`crocodile_blink`).
-- The belly slide and the gallop are left out. The death roll is planned.
+- The belly slide and the gallop are left out; `run` is a short dash in the high walk.
+- It swallows with the head tossed back, as it cannot chew.
+- The death roll is two turns about its length; the game draws the prey.
+- It sleeps flat on the bank with the jaws gaping.
 
 ## Animations
 
@@ -31,14 +35,20 @@ What the idea leaves open, or the real animal does differently:
 | `walk` | moving on land | four legs; `body` roll and slight sideways turn; `head` against it; `tail`, `tail_mid`, `tail_tip` swing late |
 | `idle` | still, on land | `body` down on the belly, slow breathing; legs spread; `jaw` and `head` gape slowly; `tail_tip` shifts |
 | `swim` | in water | `tail`, `tail_mid`, `tail_tip` sweep as a wave; `body` sways; legs back against the body; `head` steady |
-| `lunge` | prey or a player in reach | `body` back, then forward; `head` up; `jaw` wide, then shut; hind legs push; tail parts whip late |
+| `attack` | prey or a player in reach | `body` back, then forward; `head` up; `jaw` wide, then shut; hind legs push; tail parts whip late |
 | `hiss` | a player comes close | `head` raised; `jaw` wide and held; `body` swells; front legs push up; `tail_tip` flicks |
+| `run` | chasing or fleeing on land | four legs, diagonal pairs; `head` steady; tail parts whip late |
+| `eat_ground` | food on the ground | `head` and `jaw` bite, then toss back; feet planted |
+| `death_roll` | holding prey in water | `body` spins twice; legs back; tail parts trail |
+| `fall_asleep` | tired | `body` sinks; legs spread; `head` and `jaw` open a little |
+| `sleep` | asleep | `head` and `jaw` breathe; `tail_tip` flicks |
+| `wake_up` | waking | `head` and `jaw` yawn; `head` looks round; `body` rises |
 
 ## Gait
 
 - Walking speed: a lateral-sequence walk (hind foot, then the fore foot of
-  the same side). Hurrying is the same walk faster, to about 1.5 blocks
-  per second.
+  the same side). Hurrying is a short dash with diagonal legs together
+  (duty factor 0.50).
 - Speeds and duty factors are estimated from general knowledge.
 
 | leg | touch-down (0-1) | duty factor |

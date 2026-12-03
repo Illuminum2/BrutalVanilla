@@ -37,7 +37,7 @@ Face (front, 8 wide, top row first; E eye bump, N nostrils, S snout, T teeth, J 
 import math
 
 from brutalvanilla import gait
-from brutalvanilla.animate import REST, Pose, Timeline, between, curve, pos, rot, wave
+from brutalvanilla.animate import REST, Pose, Timeline, between, curve, pos, rot, twitch, wave
 from brutalvanilla.build import Box, Model, Part, mirror
 
 import texture
@@ -57,11 +57,24 @@ SNAP = Pose(body=pos(0, -0.5, -3.5), head=rot(3), front_leg_right=pos(0, 0.5, 0)
             tail=rot(0, 5), tail_mid=rot(0, 8), tail_tip=rot(0, 10))
 STEP_BACK = Pose(body=pos(0, 0, -1.5), front_leg_right=rot(6) + pos(0, 1, 0), front_leg_left=rot(-4) + pos(0, 1, 0))
 HISS = Pose(body=rot(5, about=HIPS), head=rot(16), jaw=rot(-30), tail=rot(-4, 5), tail_mid=rot(0, 8), tail_tip=rot(0, 10))
-POSES = {"gather": GATHER, "strike": STRIKE, "snap": SNAP, "hiss": HISS}
+# Flat on the bank: the belly down, the legs spread, the jaws a little open (the lower one on the ground).
+_FLAT_RIGHT = Pose(front_leg_right=rot(0, 0, 75) + pos(0, 1.25, 0), hind_leg_right=rot(0, 0, 78) + pos(0, 0.25, 0))
+FLAT = Pose(body=pos(0, -DROP, 0), head=rot(1) + pos(0, 1.05, 0), jaw=rot(-1), tail=rot(0, 2), tail_mid=rot(0, 5),
+            tail_tip=rot(0, 8) + pos(0, 1.05, 0)) | _FLAT_RIGHT | _FLAT_RIGHT.mirrored()
+ASLEEP = FLAT | Pose(head=rot(9) + pos(0, 1.05, 0), jaw=rot(-9))
+YAWN = FLAT | Pose(head=rot(22) + pos(0, 1.05, 0), jaw=rot(-22))
+BITE = Pose(head=rot(7), jaw=rot(-14))
+TOSS = Pose(body=rot(4, about=HIPS), head=rot(24), jaw=rot(-22))
+TUCKED = Pose(**{leg: rot(-78) for leg in LEGS}, jaw=rot(-6))
+POSES = {"gather": GATHER, "strike": STRIKE, "snap": SNAP, "hiss": HISS, "flat": FLAT, "asleep": ASLEEP, "yawn": YAWN,
+         "bite": BITE, "toss": TOSS, "tucked": TUCKED}
+DASH = {"hind_left": (0.0, 0.5), "fore_right": (0.0, 0.5), "hind_right": (0.5, 0.5), "fore_left": (0.5, 0.5)}
 
 
-def build(variant=None):
+def build(form=None):
+    """The main model, or with form="old" the old crocodile: a head 2 texels broader (snout 6 -> 8, skull 8 -> 10)."""
     mob = Model("crocodile")
+    w = 1 if form == "old" else 0                     # texels added on each side of the head
 
     body = mob.add(Part("body", pivot=(0, 6, 0)))
     torso = body.add(Box("torso", (10, 5, 16))).at((-5, 3, -8))
@@ -70,25 +83,25 @@ def build(variant=None):
     body.add(Box("scutes_left", (0, 1, 14))).at((-2, 9, -7))
 
     head = body.add(Part("head", pivot=(0, 6, -7)))   # the neck, a texel inside the torso
-    skull = head.add(Box("skull", (8, 3, 7))).at((-4, 4, -13))
-    snout = head.add(Box("snout", (6, 2, 7))).attach(skull, "front", align=["bottom"])
+    skull = head.add(Box("skull", (8 + 2 * w, 3, 7))).at((-4 - w, 4, -13))
+    snout = head.add(Box("snout", (6 + 2 * w, 2, 7))).attach(skull, "front", align=["bottom"])
     head.add(Box("nostrils", (4, 1, 2))).attach(snout, "top", align=["front"])
     head.add(Box("eye_right", (2, 1, 3))).attach(skull, "top", align=["right", "front"], offset={"back": 1})
     head.add(Box("eye_left", (2, 1, 3))).attach(skull, "top", align=["left", "front"], offset={"back": 1})
-    head.add(Box("upper_teeth_right", (0, 1, 7))).at((3, 3, -20))
-    head.add(Box("upper_teeth_left", (0, 1, 7))).at((-3, 3, -20))
-    head.add(Box("upper_teeth_front", (6, 1, 0))).at((-3, 3, -20))
+    head.add(Box("upper_teeth_right", (0, 1, 7))).at((3 + w, 3, -20))
+    head.add(Box("upper_teeth_left", (0, 1, 7))).at((-3 - w, 3, -20))
+    head.add(Box("upper_teeth_front", (6 + 2 * w, 1, 0))).at((-3 - w, 3, -20))
 
     jaw = head.add(Part("jaw", pivot=(0, 4, -8)))     # the jaw joint, at the back of the skull
-    jaw.add(Box("jaw_back", (8, 2, 6))).at((-4, 2, -13))
-    jaw.add(Box("jaw_front", (4, 2, 6))).at((-2, 2, -19))
+    jaw.add(Box("jaw_back", (8 + 2 * w, 2, 6))).at((-4 - w, 2, -13))
+    jaw.add(Box("jaw_front", (4 + 2 * w, 2, 6))).at((-2 - w, 2, -19))
     # A thin plane on the jaw, its tip raised a little, hidden while the mouth is shut (notes 2 and 3).
     tongue = jaw.add(Part("tongue", pivot=(0, 4, -8), rotation=(4, 0, 0)))
     tongue.add(Box("tongue", (2, 0, 7))).at((-1, 4, -15))
     # Inside the snout while the mouth is shut, as the real lower teeth sit in the upper jaw.
-    jaw.add(Box("lower_teeth_right", (0, 1, 6))).at((2, 4, -19))
-    jaw.add(Box("lower_teeth_left", (0, 1, 6))).at((-2, 4, -19))
-    jaw.add(Box("lower_teeth_front", (4, 1, 0))).at((-2, 4, -19))
+    jaw.add(Box("lower_teeth_right", (0, 1, 6))).at((2 + w, 4, -19))
+    jaw.add(Box("lower_teeth_left", (0, 1, 6))).at((-2 - w, 4, -19))
+    jaw.add(Box("lower_teeth_front", (4 + 2 * w, 1, 0))).at((-2 - w, 4, -19))
 
     for name, height, z in (("front_leg", 5, -7), ("hind_leg", 6, 3)):
         leg = Part(f"{name}_right")
@@ -112,11 +125,18 @@ def build(variant=None):
     walk(mob)
     idle(mob)
     swim(mob)
-    lunge(mob)
+    attack(mob)
     hiss(mob)
+    run(mob)
+    eat_ground(mob)
+    death_roll(mob)
+    fall_asleep(mob)
+    sleep(mob)
+    wake_up(mob)
 
-    mob.add_texture("crocodile", texture.paint(mob))
-    mob.add_texture("crocodile_blink", texture.paint(mob, blink=True))
+    name = f"crocodile_{form}" if form else "crocodile"
+    mob.add_texture(name, texture.paint(mob, old=form == "old"))
+    mob.add_texture(f"{name}_blink", texture.paint(mob, blink=True, old=form == "old"))
     return mob
 
 
@@ -163,9 +183,9 @@ def swim(mob):
         curve(anim, leg, "rotation", x=-78 + wave(3, 1.6, 0.25 * i))
 
 
-def lunge(mob):
+def attack(mob):
     """A short pull back, a burst forward with the mouth wide, a snap, a step back."""
-    anim = mob.animation("lunge", 1.6, "once")
+    anim = mob.animation("attack", 1.6, "once")
     late = {"tail": 0.06, "tail_mid": 0.1, "tail_tip": 0.14}
     t = Timeline(anim, planted=("hind_leg_right", "hind_leg_left"))
     t.at(0, REST).at(0.3, GATHER)
@@ -188,4 +208,73 @@ def hiss(mob):
     t.add("jaw", "rotation", x=between(wave(1.5, 0.25), 0.7, 2.3))
     t.add("head", "rotation", y=between(wave(3, 1.6), 0.7, 2.3))
     t.add("tail_tip", "rotation", y=between(wave(9, 0.8), 0.8, 2.3))
+    return t.write()
+
+
+def run(mob):
+    """A short dash in the high walk: diagonal legs together, the tail whipping behind."""
+    anim = mob.animation("run", 0.6, "loop")
+    result = gait.walk(mob, anim, DASH, swing=19, body=gait.body_motion(yaw=2, heave=0.2))
+    curve(anim, "head", "rotation", x=3, y=wave(2, 0.6, 0.45))
+    curve(anim, "tail", "rotation", y=wave(7, 0.6, -0.1))
+    curve(anim, "tail_mid", "rotation", y=wave(10, 0.6, -0.25))
+    curve(anim, "tail_tip", "rotation", y=wave(12, 0.6, -0.4))
+    return result
+
+
+def eat_ground(mob):
+    """Bites at the ground, then swallows with the head tossed back, twice."""
+    anim = mob.animation("eat_ground", 4.4, "once")
+    t = Timeline(anim, planted=LEGS)
+    t.at(0, REST).at(0.5, BITE)
+    t.at(1.1, TOSS, ease="out").hold(until=1.7)
+    t.at(2.2, BITE)
+    t.at(2.8, TOSS, ease="out").hold(until=3.4)
+    t.at(4.2, REST).hold(until=4.4)
+    snap = lambda s: 5 + 5 * math.sin(2 * math.pi * s / 0.3)
+    t.add("jaw", "rotation", x=between(snap, 1.1, 1.7) + between(snap, 2.8, 3.4))
+    return t.write()
+
+
+def death_roll(mob):
+    """Two turns about its length in the water, the legs tucked back, the tail trailing."""
+    anim = mob.animation("death_roll", 2.4, "once")
+    t = Timeline(anim)
+    t.at(0, REST).at(0.4, TUCKED)
+    t.at(2.0, TUCKED | Pose(body=rot(0, 0, 720)))
+    t.at(2.4, Pose(body=rot(0, 0, 720)))                          # two whole turns: the rest pose again
+    t.add("tail", "rotation", y=between(wave(8, 0.8), 0.4, 2.0))
+    t.add("tail_mid", "rotation", y=between(wave(12, 0.8, -0.15), 0.4, 2.0))
+    t.add("tail_tip", "rotation", y=between(wave(16, 0.8, -0.3), 0.4, 2.0))
+    return t.write()
+
+
+def fall_asleep(mob):
+    """Sinks onto the belly, the legs slide out, the jaws open a little. Ends where sleep starts."""
+    anim = mob.animation("fall_asleep", 3.0, "once")
+    t = Timeline(anim)
+    t.at(0, REST).at(1.6, FLAT)
+    t.at(2.7, ASLEEP).hold(until=3.0)
+    return t.write()
+
+
+def sleep(mob):
+    """Flat on the bank with the jaws gaping: slow breathing, a flick of the tail's tip."""
+    anim = mob.animation("sleep", 8.0, "loop")
+    t = Timeline(anim)
+    t.at(0, ASLEEP).hold(until=8.0)
+    t.add("head", "rotation", x=wave(0.8, 4))
+    t.add("jaw", "rotation", x=wave(-0.8, 4))
+    t.add("tail_tip", "rotation", y=twitch(5.0, 6, length=0.8))
+    return t.write()
+
+
+def wake_up(mob):
+    """A wide yawn flat on the ground, a slow look round, then it lifts itself onto its legs."""
+    anim = mob.animation("wake_up", 6.0, "once")
+    t = Timeline(anim)
+    t.at(0, ASLEEP).at(1.2, YAWN).hold(until=1.8)
+    t.at(2.6, FLAT).hold(until=3.6)
+    t.at(5.4, REST).hold(until=6.0)
+    t.add("head", "rotation", y=between(wave(6, 1.0), 2.6, 3.6))
     return t.write()
