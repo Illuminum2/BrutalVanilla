@@ -58,7 +58,7 @@ ROOT_DOWN = Pose(
     ear_right=rot(10), ear_left=rot(10), tail=rot(-10),
 )
 ROOT_PUSH = ROOT_DOWN | Pose(head=rot(-20), body=rot(-6, about=HIND_HIPS))   # shoves forward and up
-CHARGE = Pose(head=rot(-14), ear_right=rot(25), ear_left=rot(25), tail=rot(-70))   # tusks forward, tail straight up
+CHARGE = Pose(head=rot(-14), ear_right=rot(25), ear_left=rot(25), tail=rot(-140))   # tusks forward, tail straight up
 
 
 def pitch(angle, hip=(6, 7), pivot=(9, 0)):
@@ -76,23 +76,23 @@ TOSS = Pose(body=pitch(7), head=rot(23, 12, 10) + pos(0, 1.2, -1.4), ear_right=r
 # are one box each: folding, they also draw up into the body a little (the bent knee).
 KNEEL = Pose(
     body=pitch(-15), head=rot(8) + pos(0, 0.5, 0), tail=rot(-15),
-    front_leg_right=rot(-75) + pos(0, 1, 0), front_leg_left=rot(-75) + pos(0, 1, 0),   # feet back, under the chest
+    front_leg_right=rot(-75), front_leg_left=rot(-75),   # feet back, under the chest
 )
 BELLY = Pose(
-    body=pos(0, -4, 0), head=rot(2),
-    front_leg_right=rot(-90), front_leg_left=rot(-90),
-    hind_leg_right=rot(90), hind_leg_left=rot(90),                                     # feet forward, under the belly
+    body=pos(0, -3, 0), head=rot(2),
+    front_leg_right=rot(-90) + pos(0, -1, 0), front_leg_left=rot(-90) + pos(0, -1, 0),   # the body rests on the folded legs
+    hind_leg_right=rot(90) + pos(0, -1, 0), hind_leg_left=rot(90) + pos(0, -1, 0),       # feet forward, under the belly
 )
 SIDE = Pose(
     body=rot(0, 3, -90) + pos(3, -4, 0),
-    head=rot(-4, -20, 0), ear_right=rot(15), ear_left=rot(20, 0, 10), tail=rot(0, 0, 12),
-    front_leg_right=rot(14, 0, 9), front_leg_left=rot(-8, 0, 16),
+    head=rot(-4, -20, 0) + pos(0, 0, -0.5), ear_right=rot(15), ear_left=rot(20, 0, 10), tail=rot(0, 0, 12),
+    front_leg_right=rot(-8, 0, 9), front_leg_left=rot(14, 0, 16),   # the lower leg back, out of the head's way
     hind_leg_right=rot(8, 0, 10), hind_leg_left=rot(-16, 0, 18),
 )
-HEAD_UP = SIDE | Pose(head=rot(0, 24, 18), ear_right=rot(-5), ear_left=rot(-5))        # the head off the ground, looking round
-SIT = Pose(body=pitch(17) + pos(0, -4, 0), head=rot(-12), hind_leg_right=rot(75), hind_leg_left=rot(75))   # front up first
+HEAD_UP = SIDE | Pose(head=rot(0, 24, 18) + pos(0, 0, -0.5), front_leg_left=rot(-8, 0, 16), ear_right=rot(-5), ear_left=rot(-5))        # the head off the ground, looking round
+SIT = Pose(body=pitch(17) + pos(0, -3, 0), head=rot(-12), hind_leg_right=rot(75) + pos(0, -1, 0), hind_leg_left=rot(75) + pos(0, -1, 0))   # front up first
 RUB = SIDE | Pose(
-    body=rot(0, 0, -118) + pos(3, -4, 0), head=rot(8, -6, 0),
+    body=rot(0, 0, -118) + pos(3, -4, 0), head=rot(4, -6, 0) + pos(0, 0, -0.7),
     front_leg_right=rot(20, 0, 4), front_leg_left=rot(-15, 0, 14), hind_leg_right=rot(12, 0, 4), hind_leg_left=rot(-20, 0, 14),
 )
 POSES = {"root_down": ROOT_DOWN, "root_push": ROOT_PUSH, "charge": CHARGE, "dip": DIP, "toss": TOSS, "kneel": KNEEL,
@@ -189,7 +189,7 @@ def charge(mob):
     gait.walk(mob, anim, gait.TROT, swing=26, body=gait.body_motion(pitch=1.5, heave=0.4))
     curve(anim, "head", "rotation", x=-14 + wave(3, 0.25, -0.1))
     own_scale(anim, "ridge", y=1.6)
-    curve(anim, "tail", "rotation", x=-70 + wave(5, 0.25, -0.2))
+    curve(anim, "tail", "rotation", x=-140 + wave(5, 0.25, -0.2))
     for ear in EARS:
         curve(anim, ear, "rotation", x=25 + wave(4, 0.25, -0.3))
 
@@ -339,6 +339,6 @@ def wallow(mob):
         {"front_leg_right": [(0, 0.35), (5.9, 8.0)], "front_leg_left": [(0, 0.5), (6.0, 8.0)],
          "hind_leg_right": [(0, 1.3), (6.35, 8.0)], "hind_leg_left": [(0, 1.4), (6.45, 8.0)]},
         [("body", "rotation", {"z": between(wave(12, 0.8), 2.7, 5.0), "y": between(wave(5, 0.8, 0.25), 2.7, 5.0)}),
-         ("head", "rotation", {"x": between(wave(9, 0.8, 0.2), 2.7, 5.0)})]
+         ("head", "rotation", {"x": between(wave(6, 0.8, 0.2), 2.7, 5.0)})]
         + [(leg, "rotation", {"x": between(wave(18, 0.4, phase), 2.8, 4.9)})
            for leg, phase in zip(LEGS, (0.0, 0.3, 0.55, 0.8))] + shake(7.0, 0.9, 0.8))

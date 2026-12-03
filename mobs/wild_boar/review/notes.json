@@ -38,7 +38,7 @@
     }
   ],
   "mob": "wild_boar",
-  "next": 10,
+  "next": 11,
   "notes": [
     {
       "camera": {
@@ -474,6 +474,50 @@
       "stage": "animated",
       "status": "accepted",
       "text": "make the stripes more realistic"
+    },
+    {
+      "camera": null,
+      "created": "2026-12-03T15:22:07Z",
+      "model": null,
+      "number": 10,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-03T15:21:05Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Raise it straight up, as in the run"
+              ],
+              "text": ""
+            },
+            "header": "Charge tail",
+            "kind": "single",
+            "options": [
+              {
+                "description": "",
+                "label": "Keep it as it is",
+                "recommended": false
+              },
+              {
+                "description": "",
+                "label": "Raise it straight up, as in the run",
+                "recommended": false
+              }
+            ],
+            "question": "The charge holds the tail out level behind, but its card says \"tail up\", and a real boar raises it. The motion is approved as it is. Should I change it?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-03T15:45:24Z",
+        "change": "aa6121258828",
+        "text": "Charge: the tail now stands up, 70 -> 140 degrees, as in the run; it stays attached to the rump (gap 0). Nothing else in the charge changed."
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": ""
     }
   ]
 }
