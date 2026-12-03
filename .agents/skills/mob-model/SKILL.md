@@ -62,6 +62,12 @@ Once the pivots are set, run
 `python tools/assets.py joints <id> --sweep`: a part that floats, or a
 gap or large exposed area at small angles, means a pivot or overlap to
 fix before anything is animated ([checking](../../../docs/checking.md)).
+Where `behaviour.md` has a part reach far (a head that goes down to graze
+or drink, a neck that strikes), plan the joint for it now: enough overlap,
+and room in the neighbour for a hidden filler block that closes the gap
+when the part moves away
+([clips and gaps](../../../docs/animating.md#clips-and-gaps)); the
+animation stage adds it when `joints` shows the gap.
 `preview <id> --distance` is the cheapest image: open it to see whether
 the silhouette and head read at 16 and 32 blocks. The review page, running
 since the concept stage, switches to the model by itself. Look at the
@@ -73,18 +79,20 @@ small part of its own whose pivot is the edge it hangs from
 ([flat parts](../../../docs/building.md#flat-parts-at-an-angle)). Rotate a
 part at rest only where the anatomy rests at an angle.
 
-## 4. Variants
+## 4. Forms and coats
 
-Not in this stage: the variants are made after the animation stage is
+Not in this stage: forms and coats are made after the animation stage is
 approved, all in one step
 ([variants step](../../../docs/workflow.md#the-variants-step),
-`mob-animation`). Model only the main mob now; where a variant will add
-tufts, keep them in small parts of their own, outside the rig's parts.
+`mob-animation`). Model only the main mob now, but build it so a form
+can change it: measures as names (an antler's length, a horn's curve)
+rather than numbers spread through the script, and parts a form leaves
+out (antlers) in parts of their own.
 
 ## 5. Notes from the contributor
 
 Hand the stage over on the page: `python tools/assets.py notes <id>
---ask "..."` in the contributor's language (what is ready, what to look
+--ask "..."` in the language selected on the page (the `REVIEWER'S LANGUAGE:` line) (what is ready, what to look
 at). Ask on the page too, never in the conversation: every question is a
 `notes <id> --question "..." --header "..." [--option "..." ...]`, or up
 to four at once with `--questions-file`
