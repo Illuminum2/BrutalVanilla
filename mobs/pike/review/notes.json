@@ -27,7 +27,7 @@
     }
   ],
   "mob": "pike",
-  "next": 7,
+  "next": 9,
   "notes": [
     {
       "camera": null,
@@ -360,6 +360,124 @@
         "playing": false,
         "sheet": false,
         "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": "swim",
+        "flat": false,
+        "grid": false,
+        "height": 1010,
+        "part": null,
+        "pitch": 12.0,
+        "time": 0.2167,
+        "width": 1598,
+        "yaw": 139.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-03T15:03:38Z",
+      "model": "pike.bbmodel",
+      "number": 7,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 13,
+        "frames": 60,
+        "length": 1.0,
+        "playing": false
+      },
+      "point": null,
+      "reply": {
+        "at": "2026-12-03T15:04:34Z",
+        "change": "63a925d907ea",
+        "text": "Back fin (fin_top) and belly fin (fin_bottom) now carry a pattern instead of plain pike_fin 3: a shade from the base on the tail (pike_fin 2) to the free edge (pike_fin 3-4), plus dark pike_fin 1 spots in loose rows, as on a real pike's fins. ascii: fin_top was 1-2 colours per side (largest one-colour patch 8 and 12 of 12 texels), now 4 colours per side, largest patch 3 of 12, 3 dark spots per side; fin_bottom was 1 colour (6 of 6), now 2-3 colours, largest patch 3-4 of 6, 2 dark spots per side. Other fins unchanged. check: 0 problems."
+      },
+      "selection": [
+        {
+          "cube": "fin_top",
+          "except": [],
+          "kind": "cube",
+          "part": "body/tail/fin_top"
+        },
+        {
+          "cube": "fin_bottom",
+          "except": [],
+          "kind": "cube",
+          "part": "body/tail/fin_bottom"
+        }
+      ],
+      "stage": "animated",
+      "status": "accepted",
+      "text": "These two parts need just a bit of texture I think",
+      "version": {
+        "built": "2026-12-03T15:00:27Z",
+        "hash": "e551ee57ec99"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 13,
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": "idle",
+        "flat": false,
+        "grid": false,
+        "height": 1017,
+        "part": null,
+        "pitch": 26.0,
+        "time": 3.8333,
+        "width": 1598,
+        "yaw": 326.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-03T15:05:53Z",
+      "model": "pike.bbmodel",
+      "number": 8,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 230,
+        "frames": 240,
+        "length": 4.0,
+        "playing": true
+      },
+      "point": null,
+      "reply": {
+        "at": "2026-12-03T15:06:05Z",
+        "change": null,
+        "text": "Shipping: preview, check, then ship pushes the attack rename and the fin pattern to pull request #39."
+      },
+      "selection": [
+        {
+          "cube": "fin_top",
+          "except": [],
+          "kind": "cube",
+          "part": "body/tail/fin_top"
+        },
+        {
+          "cube": "fin_bottom",
+          "except": [],
+          "kind": "cube",
+          "part": "body/tail/fin_bottom"
+        }
+      ],
+      "stage": "animated",
+      "status": "resolved",
+      "text": "Ship",
+      "version": {
+        "built": "2026-12-03T15:04:12Z",
+        "hash": "b1f0cd3251d6"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 230,
+        "playing": true,
+        "sheet": false,
+        "tab": "animated"
       }
     }
   ]

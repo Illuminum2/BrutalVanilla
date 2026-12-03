@@ -44,6 +44,17 @@ def is_blotch(p):
     return p.noise(1.1, seed=11) > 0.7
 
 
+def median_fin(p):
+    """Back and belly fins (note 7): darker at the base on the tail, lighter to the free edge."""
+    edge = np.where(p.y > 3, (p.y - 5) / 3, (2 - p.y) / 2)   # 0 at the base, 1 at the edge
+    return 2.2 + 1.8 * edge
+
+
+def is_fin_spot(p):
+    """Dark spots in loose rows on the back and belly fins, as on a real pike's."""
+    return p.noise(0.9, seed=7) > 0.64
+
+
 def paint(model):
     sheet = Sheet(model.read())
     sheet.shade(SCALE, break_up(coat, shift=1.2), cubes=BODY_CUBES)
@@ -53,7 +64,9 @@ def paint(model):
     sheet.shade(FIN, 1, cubes="jaw", faces="up")
     sheet.shade(FIN, 1, cubes="bill", faces="down")
     sheet.shade(FIN, break_up(fins, shift=1.0), cubes=FIN_CUBES)
+    sheet.shade(FIN, break_up(median_fin, shift=0.8, speckle=0.0), cubes=["fin_top", "fin_bottom"])
     sheet.shade(FIN, break_up(0.8, shift=0.6, speckle=0.0), cubes=["fin_top", "fin_bottom", "tail_fin"], where=is_blotch)
+    sheet.shade(FIN, 1, cubes=["fin_top", "fin_bottom"], where=is_fin_spot)
     sheet.shade(SCALE, 0, cubes="skull", where=is_eye)   # black eye, note 6
     sheet.shade(SCALE, 1, cubes="skull", where=is_brow)
     # note 5: a speckle on the forehead read as a hole

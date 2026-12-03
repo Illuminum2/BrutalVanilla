@@ -15,4 +15,4 @@ tools = "build.py with a coding agent"
 [animations]
 swim = "Cruising: a wave from the middle of the body to the tail"
 idle = "Hanging still among weeds: fins sculling and trembling, jaw breathing"
-lunge = "The strike: a slow S-bend, then one burst with the jaw open"
+attack = "The strike: a slow S-bend, then one burst with the jaw open"

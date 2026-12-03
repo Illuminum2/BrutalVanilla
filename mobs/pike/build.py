@@ -42,7 +42,7 @@ BELLY = 1   # y of the belly
 # +x tips a part's top backwards, so -x drops the front of the jaw: the mouth opens.
 FOLDED = Pose(fin_right=rot(0, -35, 10), fin_left=rot(0, 35, -10),
               pelvic_fin_right=rot(0, -20, 10), pelvic_fin_left=rot(0, 20, -10))
-# the lunge: a slow S-bend (head right, tail left), then one hard beat the other way
+# the attack: a slow S-bend (head right, tail left), then one hard beat the other way
 COIL = FOLDED | Pose(body=rot(0, 10, 0), head=rot(0, -4, 0), tail=rot(0, -28, 0), tail_fin=rot(0, 18, 0))
 STRIKE = FOLDED | Pose(body=rot(0, -8, 0) + pos(0, 0, -6), tail=rot(0, 26, 0), tail_fin=rot(0, -12, 0), jaw=rot(-28, 0, 0))
 POSES = {"coil": COIL, "strike": STRIKE}
@@ -78,9 +78,9 @@ def idle(mob):
     curve(anim, "body", "rotation", x=wave(1, 4.0, 0.25))
 
 
-def lunge(mob):
+def attack(mob):
     """The strike: coil slowly, one hard beat forward with the jaw open, snap shut, settle."""
-    t = Timeline(mob.animation("lunge", 1.2, "once"))
+    t = Timeline(mob.animation("attack", 1.2, "once"))
     t.at(0, REST).at(0.45, COIL, lag={"tail_fin": 0.05})
     t.at(0.6, STRIKE, ease="out", lag={"tail_fin": 0.04})
     t.at(0.72, STRIKE | Pose(jaw=rot(0, 0, 0)), ease="in")
@@ -118,5 +118,5 @@ def build(variant=None):
     mob.add_texture("pike", texture.paint(mob))
     swim(mob)
     idle(mob)
-    lunge(mob)
+    attack(mob)
     return mob

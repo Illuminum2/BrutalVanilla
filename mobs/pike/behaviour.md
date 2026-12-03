@@ -3,10 +3,10 @@
 ## Summary
 
 - A long green ambush hunter that hangs still among weeds and strikes at smaller fish in one burst.
-- First version: swim, idle (hanging still, fins trembling) and lunge (an S-bend, then a burst with the jaw open).
+- First version: swim, idle (hanging still, fins trembling) and attack (an S-bend, then a burst with the jaw open).
 - Reads from far by its length, the flat duck-bill snout and the back and belly fins set far back by the tail.
 - Pectoral and pelvic fins scull while it hangs; the jaw pumps gently as it breathes.
-- Walk: a slow body-and-tail wave when cruising; the lunge is one strong beat, not a faster swim.
+- Walk: a slow body-and-tail wave when cruising; the attack is one strong beat, not a faster swim.
 
 ## Behaviour
 
@@ -32,14 +32,14 @@ What the idea leaves open, or the real pike does differently:
 |---|---|---|
 | `swim` | moving | `body` slight yaw; `tail` and `tail_fin` wave, late; `fin_left`, `fin_right` fold back; `fin_top`, `fin_bottom` follow |
 | `idle` | still in water | `fin_left`, `fin_right`, `pelvic_fin_left`, `pelvic_fin_right` scull out of phase; `fin_top`, `fin_bottom` ripple; `jaw` breathing; `body` slow drift |
-| `lunge` | attacking | `body`, `tail` S-bend (anticipation), then one hard beat; `tail_fin` follow-through; `jaw` opens and snaps shut; fins fold flat |
+| `attack` | attacking | `body`, `tail` S-bend (anticipation), then one hard beat; `tail_fin` follow-through; `jaw` opens and snaps shut; fins fold flat |
 
 ## Gait
 
 - Cruising: a sub-carangiform swim, the wave growing from the middle of
   the body to the tail; about one tail beat per second (estimate, real
   pike cruise around 0.3 m/s). The game sets its own speed.
-- Lunge: a fast start, one S-bend and a single beat; real pike reach
+- Attack: a fast start, one S-bend and a single beat; real pike reach
   several metres per second in a fraction of a second (general
   knowledge, not measured).
 - A fish has no legs, so the phase table gives the wave instead:
