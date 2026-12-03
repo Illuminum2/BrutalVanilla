@@ -20,6 +20,13 @@
       "open_notes": [],
       "page_lang": "en",
       "stage": "texture"
+    },
+    {
+      "at": "2026-12-03T14:27:35Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "animated"
     }
   ],
   "mob": "coastal_bear",
@@ -212,7 +219,7 @@
         "text": "Eyes 1x1 -> 2x2 each (columns 1-2 and 7-8, rows y 17-18): a near-black pupil of 3 texels with a pale glint top left (bear_muzzle lightest) on both eyes, towards the light, and a darker brow row above (fur shade 2). The blink texture closes them: lid shade 3 with a dark lash line."
       },
       "stage": "texture",
-      "status": "resolved",
+      "status": "accepted",
       "text": "make the eyes more detailed",
       "version": {
         "built": "2026-12-03T14:18:10Z",
