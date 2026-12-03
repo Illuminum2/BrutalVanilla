@@ -3,23 +3,27 @@
 ## Summary
 
 - A low, wide, wedge-shaped badger that shuffles along nose-down at dusk, sniffing and digging.
-- First version: walk, idle (sniffing), dig (alternating front paws) and threat (fur up, head low); the bite comes later.
+- Walk, run, idle (sniffing), eating off the ground, dig (alternating front paws), warn (fur up, head low), a lunging bite, and curling up to sleep.
 - Reads from far by the black-and-white striped face on a grey wedge body, with short, thick dark legs.
 - The body rolls with each step; the short tail and small ears only follow, late and small.
-- Walk: a slow lateral four-beat walk with a rolling waddle, about 12 degrees of leg swing, the same walk played faster when hurrying.
+- Walk: a slow lateral four-beat walk with a rolling waddle, about 12 degrees of leg swing; a low bounding gallop when fleeing or charging.
 
 ## Behaviour
 
 What the idea leaves open, or the real animal does differently:
 
 - The nose stays low almost all the time; the head rises only to look
-  around or in the threat.
+  around or in the warning.
 - "Backs into its burrow" is the walk played backwards by the game; no
   animation of its own.
-- The threat is the real display: fur bristling (the body's boxes swell
+- The warning (`warn`) is the real display: fur bristling (the body's boxes swell
   a little with `own_scale`, the legs keep their size), tail raised,
   stiff front legs, head low and forward. No extra fur parts.
-- The bite is a head lunge, so no jaw part; planned for later.
+- The bite is a head lunge, so no jaw part; the yawn is the nose lifted,
+  for the same reason.
+- It sleeps curled up. The body is one box and cannot bend, so the head
+  turns 115 degrees across the chest and the tail lies round the rump to
+  the same side.
 - Blinking is a texture swap (`badger_blink`). The eye sits in the black
   stripe, so the swap removes the eye's highlight texel.
 - Ears are small and barely move: real badgers hardly flick them.
@@ -31,13 +35,20 @@ What the idea leaves open, or the real animal does differently:
 | `walk` | moving | four legs; `body` roll and dip; `head` low, small swing; `tail`, `ear_left`, `ear_right` follow |
 | `idle` | standing | `body` breathing; `head` sniffs the ground in short nods, then looks up and turns |
 | `dig` | at a burrow or foraging | `front_leg_left`/`front_leg_right` scrape down and back in turn; `body` pitched nose-down; `head` low, tucked; hind legs braced |
-| `threat` | player close | `body` swells and rises on stiff legs; `head` low and forward; `tail` up; ears back |
+| `warn` | player close | `body` swells and rises on stiff legs; `head` low and forward; `tail` up; ears back |
+| `run` | fleeing, charging | four legs; `body` rocks and leaves the ground; `head` level; `tail`, ears and flank fur follow |
+| `eat_ground` | food on the ground | `head` down: sniffs from side to side, bites and tugs, chews; `body` tipped a little |
+| `attack` | cornered | `body` and `head` gather back, lunge forward, snap down; the head shakes; front paws step back |
+| `fall_asleep` | going to sleep | `body` sinks onto the belly, the rump first; `head` and `tail` curl round to the right |
+| `sleep` | asleep | `body` breathes; an ear and the nose twitch |
+| `wake_up` | waking | uncurls, yawns, gets up front first, stretches forward and back, shakes from head to tail |
 
 ## Gait
 
 - Walking speed: lateral-sequence walk (a hind foot, then the fore foot
   of the same side). Hurrying: the same walk faster; real badgers trot
-  on diagonals there and gallop briefly when fleeing, left out for now.
+  on diagonals there (left out). Fleeing: a short bounding gallop (`run`),
+  hind feet together, then front feet.
 - Speeds: a real badger walks at roughly 0.5 to 1 m/s and trots at about
   1.5 to 2 m/s (general knowledge, not measured), so walk below about
   1 block/s, trot above. The game sets its own speeds.
