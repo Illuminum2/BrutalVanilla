@@ -109,13 +109,13 @@ SHIFT = 1.0                # texels the body moves over the standing leg
 SHIFTED = Pose(body=pos(-SHIFT, 0, 0), leg_right=rot(0, 0, 7.2) + pos(0, 0.05, 0))   # both feet still down
 TUCKED = Pose(leg_right=rot(-62) + pos(-1, 0.3, 0), foot_right=rot(135, about=ANKLE))
 SLEEPING = TUCKED | Pose(body=rot(6) + pos(-SHIFT, 0, 0), neck=rot(20) + pos(0, -3.5, 1),
-                         neck_upper=rot(5) + pos(0, -2, 0), head=rot(-43), plume=rot(12), plume_tip=rot(8))
+                         neck_upper=rot(5) + pos(0, -2, 0), head=rot(-43), plume=rot(4), plume_tip=rot(-14))
 # Waking: the right wing and the right leg stretched back together, as herons do.
 STRETCHED = Pose(body=rot(-8) + pos(-SHIFT, 0, 0), neck=rot(-8), neck_upper=rot(6), head=rot(8),
                  wing_right=rot(-90, 0, -90 - 20), wing_mid_right=pos(-1, 0, ARM), wing_tip_right=rot(0, 12, 0),
                  leg_right=rot(-48))
 # Preening: the beak in the breast feathers, then along the left wing, held a little out.
-CHEST = Pose(neck=rot(15), neck_upper=rot(10), head=rot(-95))
+CHEST = Pose(neck=rot(-45), neck_upper=rot(10), head=rot(-70))     # beak 105 down, at the breast
 FLANK = Pose(neck=rot(10, 40, 0), neck_upper=rot(0, 50, 0), head=rot(-35, 60, 0), wing_left=rot(0, 0, -10))
 POSES = {"stalk": STALK, "strike": STRIKE, "swallow": SWALLOW, "flying": FLYING, "crouch": CROUCH,
          "raised": RAISED, "pick": PICK, "lift": LIFT, "toss": TOSS, "gulp": GULP, "shifted": SHIFTED,
