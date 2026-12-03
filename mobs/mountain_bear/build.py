@@ -13,12 +13,14 @@ Part list (texels, w x h x l):
                           forearm fur 4x4x1 behind the leg, elbow tuft 1x3x2 outside (notes 11, 12, 14)
     hind_leg_right/left   thigh 6x4x8 (1 inside the body), shank 6x4x6 (note 15), paw 6x2x8 (the long plantigrade
                           sole) with three claws 1x1x1, hip tuft 1x3x2 outside at the back of the thigh
+    shoulder_muscle_right/left 1x5x6, haunch_muscle_right/left 1x5x7 on the body's sides (note 18)
+    flank_fur_right/left  planes 0x4x6 between them, lower edge out 20 degrees
     collar_right/left     planes 0x6x3 in front of the chest's sides, front edge turned in 30 degrees
     tail            stub 4x4x3
     ruff            plane 8x4 hanging from the chest's lower front edge (the long neck fur)
     fringe_right/left  planes 0x4x4 and 0x3x4 hanging from the belly's side edges, between the legs
     shoulder_fur    plane 10x2 standing on the withers' back edge, laid back 75 degrees (notes 10, 16)
-  55 boxes (note 3: grizzly face, shaggy shoulders, cheek fur; notes 4, 9: rounder back; note 8: no hump
+  60 boxes (note 18: flank muscles and fur; note 3: grizzly face, shaggy shoulders, cheek fur; notes 4, 9: rounder back; note 8: no hump
   box; notes 11, 12: paws, claws and forearm fur; note 14: jaw, round ears, collar, ragged fringes,
   tufts, thighs, hind claws, a fuller tail).
 
@@ -43,16 +45,22 @@ Face (front of the skull, 8 wide x 7 high, top row first; B brow, S snout, N nos
 
 from brutalvanilla.build import Box, Model, Part, mirror
 
+import texture
+
 LEG = (6, 8, 6)          # the front leg, 1 texel sunk into the body, standing on its paw
 FRONT_PAW = (6, 2, 7)    # 1 texel further forward than the leg
 FRONT_CLAW = (1, 1, 2)   # each front claw; the depth is how far it reaches past the paw
 THIGH = (6, 4, 8)        # the hind leg's top, 1 texel sunk into the body
 SHANK = (6, 4, 6)        # as wide as the thigh and paw (note 15)
-HIND_PAW = (6, 2, 8)     # the long sole, 2 texels further forward than the thigh's back
+HIND_PAW = (6, 2, 8)     # the long sole: flush with the shank's back, 2 texels further forward
 HIND_CLAW = (1, 1, 1)
 TUFT = (1, 3, 2)         # the fur tufts on the outside of the elbows and hips
 TAIL = (4, 4, 3)
 COLLAR = (0, 6, 3)
+SHOULDER_MUSCLE = (1, 5, 6)   # on the chest's side over the front leg (note 18)
+HAUNCH_MUSCLE = (1, 5, 7)     # on the rump's side over the hind leg
+FLANK_FUR = (0, 4, 6)         # between them, hanging from y 15
+FLANK_FLARE = 20              # degrees its lower edge stands out from the side
 COLLAR_TURN = 30         # degrees the collar's front edge turns in towards the head
 CLAW_X = (1, 3, 5)       # the claws' offsets from the paw's inner side
 FOREARM_FUR = (4, 4, 1)  # a fur bulge behind the front leg, below the body
@@ -78,6 +86,18 @@ def build(form=None):
     rump = body.add(Box("rump", (14, 6, 11))).attach(chest, "back", align=["bottom"], inset=1)
     body.add(Box("haunch", (12, 1, 10))).attach(rump, "top", align=["front"])
     body.add(Box("croup", (10, 1, 8))).attach(rump, "top", align=["front"], offset={"back": 1, "top": 1})
+
+    # The flanks (note 18): the shoulder muscle over each front leg and the haunch over each hind
+    # leg stand 1 texel out from the body's side.
+    for side, sign in (("right", 1), ("left", -1)):
+        for name, size, (y, z) in (("shoulder_muscle", SHOULDER_MUSCLE, (10, -10)), ("haunch_muscle", HAUNCH_MUSCLE, (9, 3))):
+            x = 7 if sign > 0 else -7 - size[0]
+            body.add(Box(f"{name}_{side}", size)).at((x, y, z))
+
+    flank = body.add(Part("flank_fur_right", rotation=(0, 0, FLANK_FLARE)))   # the shaggy mid-flank (note 18)
+    flank_plane = flank.add(Box("flank_fur_right", FLANK_FUR)).at((7, 15 - FLANK_FUR[1], -FLANK_FUR[2] // 2))
+    flank.pivot = flank_plane.point("top")
+    body.add(mirror(flank))
 
     furs = [("shoulder_fur", withers, (10, 2, 0))]   # on the withers, lying flatter (note 10)
     if HUMP:
@@ -127,7 +147,7 @@ def build(form=None):
                                                         offset={"front": 1})
     leg.pivot = thigh.point("top")
     shank = leg.add(Box("hind_shank_right", SHANK)).attach(thigh, "bottom")
-    paw = leg.add(Box("hind_paw_right", HIND_PAW)).attach(shank, "bottom")
+    paw = leg.add(Box("hind_paw_right", HIND_PAW)).attach(shank, "bottom", align=["back"])   # heel flush (note 19)
     claws(leg, paw, "hind_claw", HIND_CLAW)
     leg.add(Box("hip_tuft_right", TUFT)).attach(thigh, "right", align=["top", "back"], offset={"bottom": 1})
     body.add(leg)
@@ -153,6 +173,8 @@ def build(form=None):
     ruff_plane = ruff.add(Box("ruff", RUFF)).attach(chest, "bottom", align=["front"])
     ruff.pivot = ruff_plane.point("top")
 
+    mob.add_texture(mob.name, texture.paint(mob))
+    mob.add_texture(f"{mob.name}_blink", texture.paint(mob, blink=True))
     return mob
 
 

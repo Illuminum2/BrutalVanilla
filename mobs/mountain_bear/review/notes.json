@@ -13,10 +13,17 @@
       "open_notes": [],
       "page_lang": "en",
       "stage": "model"
+    },
+    {
+      "at": "2026-12-03T08:51:00Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "texture"
     }
   ],
   "mob": "mountain_bear",
-  "next": 17,
+  "next": 20,
   "notes": [
     {
       "camera": null,
@@ -958,7 +965,7 @@
         "unverified": "the view did not change around the clicked point: 0/4096 px changed in the 64x64 region (187, 549)-(251, 613) around the clicked point, 4022/696738 px in the whole view"
       },
       "stage": "model",
-      "status": "resolved",
+      "status": "accepted",
       "text": "make either the feet smaller ore the leg bigger",
       "version": {
         "built": "2026-12-03T08:36:09Z",
@@ -1029,11 +1036,224 @@
         "text": "Shoulder fur laid down: 55 -> 75 degrees back, so it rises 0.5 texel above the withers instead of 1.15 and lies back over the shoulders (top y 20.15 -> 19.5)."
       },
       "stage": "model",
-      "status": "resolved",
+      "status": "accepted",
       "text": "make the pane down",
       "version": {
         "built": "2026-12-03T08:38:54Z",
         "hash": "a61edd483a7c"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "model"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 939,
+        "part": null,
+        "pitch": 6.0,
+        "time": 0.0,
+        "width": 1490,
+        "yaw": 14.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-03T08:44:57Z",
+      "model": "mountain_bear.bbmodel",
+      "number": 17,
+      "page_lang": "en",
+      "point": {
+        "cube": "shoulders",
+        "face": "north",
+        "part": "body",
+        "pivot": [
+          0.0,
+          14.0,
+          0.0
+        ],
+        "pixel": [
+          698,
+          345
+        ],
+        "position": [
+          0.46,
+          17.14,
+          -10.0
+        ],
+        "side": "front",
+        "texel": [
+          68,
+          30
+        ]
+      },
+      "reply": {
+        "at": "2026-12-03T08:45:25Z",
+        "change": "ee5aa640bdfc",
+        "evidence": {
+          "region": [
+            666,
+            313,
+            730,
+            377
+          ],
+          "region_changed": 1197,
+          "region_pixels": 4096,
+          "view_changed": 18743,
+          "view_pixels": 1399110
+        },
+        "text": "The whitish clumps are gone: the grizzled tips are no longer the eagle_white ramp (grey to cream) in clumps, but single light-brown hairs from the coat's own two lightest shades (bear_fur 5-6), on 30% of the back and shoulders' texels at most (was 55% in clumps), 25% on the collar and cheeks. The shoulders' front now reads a3-a5. 16 -> 13 colours; eagle_white is off the card."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "make the jizz go away",
+      "version": {
+        "built": "2026-12-03T08:43:54Z",
+        "hash": "f10d3b480cc9"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": true,
+        "grid": false,
+        "height": 952,
+        "part": null,
+        "pitch": 5.0,
+        "time": 0.0,
+        "width": 1490,
+        "yaw": 304.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-03T08:45:47Z",
+      "model": "mountain_bear.bbmodel",
+      "number": 18,
+      "page_lang": "en",
+      "point": {
+        "cube": "chest",
+        "face": "east",
+        "part": "body",
+        "pivot": [
+          0.0,
+          14.0,
+          0.0
+        ],
+        "pixel": [
+          609,
+          445
+        ],
+        "position": [
+          7.0,
+          12.45,
+          -0.3
+        ],
+        "side": "mob's right",
+        "texel": [
+          1,
+          15
+        ]
+      },
+      "reply": {
+        "at": "2026-12-03T08:46:49Z",
+        "change": "062277c0211a",
+        "evidence": {
+          "region": [
+            577,
+            413,
+            641,
+            477
+          ],
+          "region_changed": 3882,
+          "region_pixels": 4096,
+          "view_changed": 14820,
+          "view_pixels": 1418480
+        },
+        "text": "Flanks: a shoulder muscle 1x5x6 over each front leg and a haunch muscle 1x5x7 over each hind leg, each 1 texel out from the side; between them, where you clicked, a fur flap 4 high x 6 long hanging from y 15 with its ragged lower edge 20 degrees out (1.4 texels). 54 -> 60 boxes; the texture paints them by the same rules."
+      },
+      "stage": "model",
+      "status": "accepted",
+      "text": "make more details on the left/right side of the bear",
+      "version": {
+        "built": "2026-12-03T08:45:14Z",
+        "hash": "d9c9d3653ad5"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "model"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": true,
+        "grid": false,
+        "height": 939,
+        "part": null,
+        "pitch": 26.0,
+        "time": 0.0,
+        "width": 1490,
+        "yaw": 246.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-03T08:47:33Z",
+      "model": "mountain_bear.bbmodel",
+      "number": 19,
+      "page_lang": "en",
+      "point": {
+        "cube": "hind_paw_right",
+        "face": "south",
+        "part": "body/hind_leg_right",
+        "pivot": [
+          4.0,
+          10.0,
+          6.0
+        ],
+        "pixel": [
+          522,
+          750
+        ],
+        "position": [
+          4.0,
+          0.73,
+          10.0
+        ],
+        "side": "back",
+        "texel": [
+          86,
+          54
+        ]
+      },
+      "reply": {
+        "at": "2026-12-03T08:47:52Z",
+        "change": "1e7d4d953b9f",
+        "evidence": {
+          "region": [
+            490,
+            718,
+            554,
+            782
+          ],
+          "region_changed": 1514,
+          "region_pixels": 4096,
+          "view_changed": 77772,
+          "view_pixels": 1399110
+        },
+        "text": "Hind paws no longer stick out behind: paw 6x2x8 now flush with the shank's back (z 1..9, was 2..10), so the heel ends at z 9 with the leg and the sole reaches 2 texels forward; the hind claws moved 1 forward with it (z 0..1). The front paws were already flush at the back."
+      },
+      "stage": "model",
+      "status": "accepted",
+      "text": "the paws schouldnt be extended to the back",
+      "version": {
+        "built": "2026-12-03T08:46:38Z",
+        "hash": "aeced52c95cc"
       },
       "view": {
         "playing": false,

@@ -7,9 +7,9 @@ habitat = "High mountain slopes, alpine meadows and open country above the trees
 size = { length = 2, height = 1.4, width = 0.9 }   # blocks, standing
 neighbours = ["polar_bear", "goat"]
 ecotype_of = "bear"
-stage = "model"
+stage = "texture"
 source = "script"
-palettes = []
+palettes = ["bear_fur", "bear_muzzle", "boar_tusk"]
 authors = ["raphael"]
 tools = "build.py with a coding agent"
 
