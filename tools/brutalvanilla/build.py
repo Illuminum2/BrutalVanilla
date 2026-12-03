@@ -23,7 +23,9 @@ import inspect
 import io
 import math
 import re
+import shutil
 import sys
+import tempfile
 from pathlib import Path
 
 from PIL import Image
@@ -427,7 +429,7 @@ class Model:
 
     def add_texture(self, name: str, image) -> None:
         """Embed a texture: a Pillow image or PNG bytes, the size of layout()'s sheet.
-        The first one is the one the cubes use; name the others <model>_<variant>."""
+        The first one is the one the cubes use; name the others <model>_blink, <model>_<coat> (docs/building.md#coats)."""
         call = f"model '{self.name}'.add_texture({name!r})"
         png = image if isinstance(image, bytes) else _png(image)
         size = Image.open(io.BytesIO(png)).size
@@ -519,7 +521,9 @@ def run_script(path, **params) -> Model:
 
     The script may `import texture` (any sibling module of its folder). Those modules are
     loaded fresh for this run and dropped afterwards, so one mob's texture.py never
-    stands in for another's.
+    stands in for another's. They are compiled into a cache of this run only: Python's
+    own __pycache__ would take an edit of the same size within the same second for the
+    unchanged file.
     """
     path = Path(path).resolve()
     folder = path.parent
@@ -527,6 +531,7 @@ def run_script(path, **params) -> Model:
     ours = lambda name: name.split(".")[0] in local
     saved = {name: sys.modules.pop(name) for name in list(sys.modules) if ours(name)}
     sys.path.insert(0, str(folder))
+    prefix, sys.pycache_prefix = sys.pycache_prefix, tempfile.mkdtemp(prefix="brutalvanilla-build-")
     try:
         spec = importlib.util.spec_from_file_location(f"_build_{folder.name}", path)
         module = importlib.util.module_from_spec(spec)
@@ -538,9 +543,11 @@ def run_script(path, **params) -> Model:
         except TypeError as e:
             if params and not _takes(module.build, params):
                 raise BuildError(f"{path.name}: build() takes no parameter {', '.join(params)}. Give it one with "
-                                 "the main model as default (docs/building.md#variants)") from e
+                                 "the main model as default (docs/building.md#forms)") from e
             raise
     finally:
+        shutil.rmtree(sys.pycache_prefix, ignore_errors=True)
+        sys.pycache_prefix = prefix
         sys.path.remove(str(folder))
         for name in [n for n in sys.modules if ours(n)]:
             del sys.modules[name]

@@ -1,0 +1,33 @@
+id = "golden_eagle"
+name = "Golden eagle"
+rig = "bird"
+tier = "signature"
+real_animal = "Golden eagle (Aquila chrysaetos)"
+habitat = "Mountains and open high country"
+size = { length = 0.9, height = 0.8, width = 0.5 }   # blocks, standing
+neighbours = ["parrot", "phantom"]
+stage = "animated"
+source = "script"
+palettes = ["bear_fur", "bear_muzzle", "goblin_eye", "goblin_skin_black", "eagle_white"]
+authors = ["raphael"]
+tools = "build.py with a coding agent"
+
+[animations]
+walk = "Slow rolling stride on alternating feet, the body rolling over the planted foot"
+idle = "Perched upright: breathing, sharp head turns with holds, a head tilt"
+preen = "Beak through the chest and wing feathers, then a whole-body rouse shake"
+fly = "Soaring on spread wings with flexing finger feathers, a few slow deep beats, banking"
+stoop = "Dive with wings half folded, legs back; opens and swings the feet forward at the end"
+take_off = "A deep crouch and heavy first wing beats"
+mantle = "Wings spread and lowered over prey"
+
+[planned]
+hop = "Two-footed hops with a half-opened wing flap, the walk's fast form"
+land = "Wings braking, feet swung forward onto the perch"
+
+[variants]
+young = "White patches under the wings and at the tail base, for the first years"
+
+[walk]
+stride = 0.412
+length = 1.0

@@ -1,0 +1,57 @@
+name: idea from issue
+
+# Every mob issue has its idea file: when an issue labelled `mob` is opened, edited or labelled, write
+# backlog/<id>.md from the Mob (owner) form (tools/brutalvanilla/issueidea.py), or link an idea that already
+# exists, commit it to main and comment on the issue. Only for issues by the owner and collaborators.
+
+on:
+  issues:
+    types: [opened, edited, labeled]
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: idea-from-issue
+  cancel-in-progress: false
+
+jobs:
+  idea:
+    if: >-
+      contains(github.event.issue.labels.*.name, 'mob') && github.event.issue.state == 'open' &&
+      contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.issue.author_association)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Write or link the idea
+        env:
+          ISSUE_BODY: ${{ github.event.issue.body }}
+          ISSUE_TITLE: ${{ github.event.issue.title }}
+          ISSUE_URL: ${{ github.event.issue.html_url }}
+        run: python tools/brutalvanilla/issueidea.py > "$RUNNER_TEMP/comment.md"
+      - name: Commit and push
+        env:
+          ISSUE_TITLE: ${{ github.event.issue.title }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+        run: |
+          if [ -n "$(git status --porcelain backlog mobs)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add backlog mobs
+            git commit -m "Backlog: $ISSUE_TITLE, from #$ISSUE_NUMBER"
+            git push origin HEAD:main || { git pull --rebase origin main && git push origin HEAD:main; }
+          fi
+      - name: Comment on the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+        run: |
+          if [ -s "$RUNNER_TEMP/comment.md" ] && [ -n "$(tr -d '[:space:]' < "$RUNNER_TEMP/comment.md")" ]; then
+            gh issue comment "$ISSUE_NUMBER" --repo "$GITHUB_REPOSITORY" --body-file "$RUNNER_TEMP/comment.md"
+          fi
