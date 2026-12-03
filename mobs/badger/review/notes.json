@@ -69,7 +69,7 @@
     }
   ],
   "mob": "badger",
-  "next": 34,
+  "next": 35,
   "notes": [
     {
       "camera": {
@@ -2693,6 +2693,50 @@
         "sheet": false,
         "tab": "animated"
       }
+    },
+    {
+      "camera": null,
+      "created": "2026-12-03T14:46:43Z",
+      "model": null,
+      "number": 34,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-03T14:45:21Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Yes, ship it"
+              ],
+              "text": ""
+            },
+            "header": "Badger feet",
+            "kind": "single",
+            "options": [
+              {
+                "description": "I push it to pull request #17 for the owner's review",
+                "label": "Yes, ship it",
+                "recommended": false
+              },
+              {
+                "description": "Write a note on the page, or use Other to say what to change",
+                "label": "Not yet",
+                "recommended": false
+              }
+            ],
+            "question": "The owner's two fixes are in. wake_up (the stretch, 3.8-5.9 s): the paws sank 0.22 texel and then hopped 0.75; now they stay within 0.1 texel of the ground. attack (the lunge, 0.2-0.46 s): the front paws sank 0.25 texel and now at most 0.06; the hind feet also hopped 0.58 and now stay down. Head, colours and claws are unchanged. Please play both animations. Are you happy, and should I ship the badger?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-03T14:46:57Z",
+        "change": null,
+        "text": "Shipping now: the commit goes to pull request #17 with the numbers for the owner."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": ""
     }
   ]
 }

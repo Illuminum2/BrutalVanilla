@@ -66,3 +66,20 @@ owner's notes 19-33 on the head's shape and colours.
   in model `y`.
 - **Problems found.** `measure --model` refuses files in `options/`. The page offers no Ship button
   after a Ship, so the owner's go-ahead came as a note ("Ship it", note 33).
+
+## Feet pass (2026-12-03)
+
+Written by the contributor's agent (Claude Code, Claude Opus 5.5) about this pass only: the owner's two
+foot fixes in `wake_up` and `attack`.
+
+- **Worked well.** The owner's comment named the times, the numbers, the cause and the check to run, so
+  nothing had to be searched for.
+- **Did not work.** `notes --wait` in a new clone first returned for old accepted notes and said "commit and
+  push the update now; no second Ship is needed" while the question about shipping was still unanswered.
+- **Tips.** Between two `stood()` poses a leg that tips from heel to toe needs a sharp V in its height, which
+  one or two in-between keys cut off (the feet still lifted 0.26 texel with 8 steps). `keep_feet()` in
+  `build.py` adds the missing part to the legs alone in 24 steps, so the body keeps its ease. It is like
+  `planted`, but only for the moment that needs it, and took about a minute to build.
+- **Problems found.** The same `build.py` places 6 keys one or two frames differently on another computer
+  (`warn`, `eat_ground`, `fall_asleep`; at most 0.18 degrees). `check` allows it, but the `.bbmodel` diff
+  shows animations nobody changed.
