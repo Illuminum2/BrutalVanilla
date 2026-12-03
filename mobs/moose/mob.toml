@@ -8,7 +8,7 @@ size = { length = 2.7, height = 2.1, width = 0.9 }   # blocks, standing
 neighbours = ["horse", "camel"]
 stage = "animated"
 source = "script"
-palettes = ["bear_fur", "panda_brown", "bear_muzzle"]
+palettes = ["bear_fur", "panda_brown", "bear_muzzle", "boar_bristle"]
 authors = ["AntonGschwendtner"]
 tools = "build.py with a coding agent; texture scripted"
 
@@ -25,7 +25,7 @@ thrust = "Bull only: head low, then a push forward and up with the antlers"
 trot = "Hurrying or fleeing"
 
 [variants]
-cow = "No antlers, lighter build"
+cow = "No antlers, short throat flap, lighter coat"
 winter = "Paler grey-brown, thicker coat; snowy forests"
 dark = "Almost black-brown coat; deep, shady forests"
 

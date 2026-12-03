@@ -60,3 +60,10 @@ What the idea leaves open, or the real animal does differently:
 
 With the step: the head nods after each front footfall, the body rolls
 slightly, and the throat flap and tail swing late.
+
+The knee (`front_shin_right`, `front_shin_left`) and the hock
+(`hind_shin_right`, `hind_shin_left`) bend only while the foot is in the air.
+
+## Contributor decisions
+
+- Add a knee joint to the legs; concern: the guide asks for one box per leg, and the walk tool cannot plan a knee, so it bends only in the air.

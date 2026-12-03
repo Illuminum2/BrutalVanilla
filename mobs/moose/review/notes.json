@@ -26,7 +26,7 @@
     }
   ],
   "mob": "moose",
-  "next": 4,
+  "next": 6,
   "notes": [
     {
       "camera": null,
@@ -220,6 +220,127 @@
         "sheet": false,
         "tab": "texture"
       }
+    },
+    {
+      "camera": {
+        "animation": "walk",
+        "flat": false,
+        "grid": false,
+        "height": 641,
+        "part": null,
+        "pitch": 5.0,
+        "time": 0.6,
+        "width": 1347,
+        "yaw": 46.0,
+        "zoom": 0.94
+      },
+      "created": "2026-12-02T10:15:22Z",
+      "model": "moose.bbmodel",
+      "number": 4,
+      "original": "füge noch ein kniegelenk hinzu",
+      "playback": {
+        "fps": 60,
+        "frame": 36,
+        "frames": 72,
+        "length": 1.2,
+        "playing": false
+      },
+      "point": {
+        "cube": "front_leg_left",
+        "face": "west",
+        "part": "body/front_leg_left",
+        "pixel": [
+          683,
+          458
+        ],
+        "position": [
+          -6.03,
+          7.23,
+          -11.21
+        ],
+        "side": "mob's left",
+        "texel": [
+          112,
+          16
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T10:25:08Z",
+        "evidence": {
+          "region": [
+            651,
+            426,
+            715,
+            490
+          ],
+          "region_changed": 597,
+          "region_pixels": 4096,
+          "view_changed": 3988,
+          "view_pixels": 863427
+        },
+        "text": "Each leg now has two parts, with a knee in front (9 texels high) and a hock behind (10 texels high). In the walk the knee bends up to 32 degrees and the hock up to 20, only while the foot is in the air. Feet on the ground slide at most 0.03 texel (before: 0.02). The front knees also bend in warn and charge. Boxes 64 -> 72. All three variants are rebuilt with it."
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": "Add a knee joint as well",
+      "version": {
+        "built": "2026-12-02T10:06:42Z",
+        "hash": "15dde3be7c56"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 36,
+        "playing": false,
+        "sheet": false,
+        "tab": "variants"
+      }
+    },
+    {
+      "camera": null,
+      "created": "2026-12-02T10:19:09Z",
+      "model": null,
+      "number": 5,
+      "point": null,
+      "questions": {
+        "asked": "2026-12-02T10:18:34Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Bend in the air"
+              ],
+              "text": ""
+            },
+            "header": "Knee",
+            "kind": "single",
+            "options": [
+              {
+                "description": "All four legs get a knee. It bends only while the foot is lifted, so no foot slides.",
+                "label": "Bend in the air",
+                "recommended": true
+              },
+              {
+                "description": "The knee also bends under the body's weight. Looks softer, but the feet may slide a little.",
+                "label": "Bend always",
+                "recommended": false
+              },
+              {
+                "description": "Only a thicker knee on each leg. The legs stay stiff.",
+                "label": "Knee without bending",
+                "recommended": false
+              }
+            ],
+            "question": "How should the knee work? The guide asks for one box per leg, as in vanilla, and the walk tool cannot plan a knee. If the knee bends while a foot stands on the ground, that foot slides."
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T10:25:09Z",
+        "text": "Done as chosen: the knee bends only while the foot is in the air. Details are in the answer to note 4."
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": ""
     }
   ]
 }

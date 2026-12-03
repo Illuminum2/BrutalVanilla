@@ -13,8 +13,10 @@ Part list (texels, w x h x l):
         antler_right/left  beam 5x2x2
           palm_right/left  10 boxes: root, three steps, 6 uneven tines; tilted 35 degrees out
           brow_right/left  5 boxes: stem, palm, 3 tines; points forward, tilted 15 degrees out
-    front_leg_right/left   4x19x4, shoulder 5x8x6, hoof 4x2x1 each
-    hind_leg_right/left    4x21x4, thigh 5x8x6, hoof 4x2x1 each
+    front_leg_right/left   upper 4x10x4, shoulder 5x8x6
+      front_shin_right/left  4x10x4, knee 4x3x1, hoof 4x2x1 (note 4)
+    hind_leg_right/left    upper 4x11x4, thigh 5x8x6
+      hind_shin_right/left   4x11x4, hock 4x3x1, hoof 4x2x1
     tail            2x4x1
   32 of the boxes are the antlers, the signature feature (note 2).
 
@@ -36,6 +38,8 @@ Face (front of the skull, 8 wide x 7 high, top row first; E eye, M muzzle, J jaw
   (jaw 4 wide, y 24)
 """
 
+import numpy as np
+
 from brutalvanilla import gait
 from brutalvanilla.animate import REST, Pose, Timeline, between, curve, own_scale, pos, rot, twitch, wave
 from brutalvanilla.build import Box, Model, Part, mirror
@@ -52,16 +56,16 @@ EARS_BACK = Pose(ear_right=rot(0, -35, -10), ear_left=rot(0, 35, 10))
 FEED = Pose(body=rot(-5.5, about=HIND_HIPS), neck=rot(-48), head=rot(-12), bell=rot(45),
             front_leg_right=rot(30.5) + pos(0, 0.9, 0), front_leg_left=rot(-19.5) + pos(0, 1.3, 0), hind_leg_right=rot(5.5), hind_leg_left=rot(5.5))
 WARN = Pose(neck=rot(-22), head=rot(-4), bell=rot(22), tail=rot(-15)) | EARS_BACK
-STAMP_UP = WARN | Pose(front_leg_right=rot(22) + pos(0, 2, 0))
+STAMP_UP = WARN | Pose(front_leg_right=rot(22) + pos(0, 2, 0), front_shin_right=rot(-40))
 COIL = Pose(body=pos(0, -1.5, 2), front_leg_right=rot(6) + pos(0, 1.5, 0), front_leg_left=rot(6) + pos(0, 1.5, 0),
             neck=rot(-18), head=rot(-4), bell=rot(18)) | EARS_BACK
-RUSH = Pose(body=pos(0, 0, -5), front_leg_right=rot(24), front_leg_left=rot(-8) + pos(0, 1, 0), neck=rot(-10), head=rot(0), bell=rot(-10), tail=rot(-25)) | EARS_BACK
-RAISE = Pose(body=rot(12, about=HIND_HIPS) + pos(0, 0, -5), neck=rot(-6), head=rot(-6), front_leg_right=rot(55),
+RUSH = Pose(body=pos(0, 0, -5), front_leg_right=rot(24), front_leg_left=rot(-8) + pos(0, 1, 0), front_shin_right=rot(-20), front_shin_left=rot(-20), neck=rot(-10), head=rot(0), bell=rot(-10), tail=rot(-25)) | EARS_BACK
+RAISE = Pose(body=rot(12, about=HIND_HIPS) + pos(0, 0, -5), neck=rot(-6), head=rot(-6), front_leg_right=rot(55), front_shin_right=rot(-45), front_shin_left=rot(-25),
              front_leg_left=rot(-18), hind_leg_right=rot(-12), hind_leg_left=rot(-12), tail=rot(-25)) | EARS_BACK
 HIT = Pose(body=pos(0, 0, -6), neck=rot(-14), head=rot(-6), front_leg_right=rot(8), tail=rot(-10)) | EARS_BACK
 # Two steps back to the stance after the strike, so the fore feet do not slide home.
-BACK_1 = Pose(body=pos(0, 0, -4), neck=rot(-10), front_leg_left=rot(-3) + pos(0, 2, 0), front_leg_right=rot(14)) | EARS_BACK
-BACK_2 = Pose(body=pos(0, 0, -2), neck=rot(-6), front_leg_left=rot(-6) + pos(0, 0.2, 0), front_leg_right=rot(6) + pos(0, 2, 0))
+BACK_1 = Pose(body=pos(0, 0, -4), neck=rot(-10), front_leg_left=rot(-3) + pos(0, 2, 0), front_shin_left=rot(-20), front_leg_right=rot(14)) | EARS_BACK
+BACK_2 = Pose(body=pos(0, 0, -2), neck=rot(-6), front_leg_left=rot(-6) + pos(0, 0.2, 0), front_leg_right=rot(6) + pos(0, 2, 0), front_shin_right=rot(-20))
 THRUST_LOW = Pose(body=pos(0, -1, 1), neck=rot(-38), head=rot(-18), bell=rot(45)) | EARS_BACK
 THRUST_UP = Pose(body=pos(0, 0, -5), neck=rot(2), head=rot(-8), bell=rot(-10), tail=rot(-20)) | EARS_BACK
 POSES = {"back_1": BACK_1, "back_2": BACK_2, "feed": FEED, "warn": WARN, "stamp_up": STAMP_UP, "coil": COIL, "rush": RUSH, "raise": RAISE, "hit": HIT,
@@ -69,7 +73,14 @@ POSES = {"back_1": BACK_1, "back_2": BACK_2, "feed": FEED, "warn": WARN, "stamp_
 LATE = {"bell": 0.1, "ear_right": 0.06, "ear_left": 0.06, "tail": 0.1}
 
 
+# Height of the knee (front) and hock (hind) above the ground (note 4). The leg above it is one part,
+# the shin below it another, which only bends while the foot is off the ground.
+KNEE = {"front_leg": 9, "hind_leg": 10}
+
+
 def build(variant=None):
+    """The main model (the bull), or a variant: "cow" (no antlers, short throat flap, lighter coat),
+    "winter" (paler grey-brown, fur planes under neck and chest) or "dark" (almost black-brown)."""
     mob = Model("moose")
 
     body = mob.add(Part("body", pivot=(0, 24, 0)))
@@ -94,34 +105,50 @@ def build(variant=None):
     jaw.add(Box("jaw", (4, 1, 5))).at((-2, 24, -27))
     jaw.add(Box("lip", (4, 1, 2))).at((-2, 23, -27))
     bell = neck.add(Part("bell", pivot=(0, 21, -18)))
-    bell.add(Box("bell", (0, 7, 3))).at((0, 14, -20))
-    bell.add(Box("bell_knot", (2, 2, 2))).at((-1, 19, -19))
+    if variant == "cow":
+        bell.add(Box("bell", (0, 4, 3))).at((0, 17, -20))
+    else:
+        bell.add(Box("bell", (0, 7, 3))).at((0, 14, -20))
+        bell.add(Box("bell_knot", (2, 2, 2))).at((-1, 19, -19))
+    if variant == "winter":
+        for holder, name, x, top, z, length in ((neck, "ruff", 5, 21, -20, 7), (body, "fringe", 7, 18, -5, 6)):
+            fur = Part(f"{name}_right", pivot=(x, top, z + length // 2))
+            fur.add(Box(f"{name}_right", (0, 3, length))).at((x, top - 3, z))
+            holder.add(fur)
+            holder.add(mirror(fur))
 
     ear = head.add(Part("ear_right"))
     ear_box = ear.add(Box("ear_right", (4, 3, 1))).at((4, 30, -18))
     ear.pivot = ear_box.point("left", "bottom", "back")
     head.add(mirror(ear))
-    head.add(mirror(head.add(antler())))
+    if variant != "cow":
+        head.add(mirror(head.add(antler())))
 
     for name, hip, end, height in (("front_leg", chest, "front", 19), ("hind_leg", rump, "back", 21)):
         leg = Part(f"{name}_right")
         inward = {"back": 2} if end == "front" else {"front": 2}
-        box = leg.add(Box(f"{name}_right", (4, height, 4))).attach(hip, "bottom", align=["right", end], inset=1,
+        box = leg.add(Box(f"{name}_right", (4, height - KNEE[name], 4))).attach(hip, "bottom", align=["right", end], inset=1,
                                                                    offset={**inward, "left": 1})
         leg.pivot = box.point("top")
         if name == "front_leg":
             leg.add(Box("shoulder_right", (5, 8, 6))).at((3, 15, -12))
-            leg.add(Box("front_hoof_right", (4, 2, 1))).at((2, 0, -12))
+            lower = leg.add(Part("front_shin_right", pivot=(4, KNEE[name], -9)))
+            lower.add(Box("front_leg_lower_right", (4, KNEE[name] + 1, 4))).at((2, 0, -11))
+            lower.add(Box("front_leg_knee_right", (4, 3, 1))).at((2, KNEE[name] - 1, -12))
+            lower.add(Box("front_hoof_right", (4, 2, 1))).at((2, 0, -12))
         else:
             leg.add(Box("thigh_right", (5, 8, 6))).at((2, 16, 7))
-            leg.add(Box("hind_hoof_right", (4, 2, 1))).at((1, 0, 7))
+            lower = leg.add(Part("hind_shin_right", pivot=(3, KNEE[name], 10)))
+            lower.add(Box("hind_leg_lower_right", (4, KNEE[name] + 1, 4))).at((1, 0, 8))
+            lower.add(Box("hind_leg_hock_right", (4, 3, 1))).at((1, KNEE[name] - 1, 12))
+            lower.add(Box("hind_hoof_right", (4, 2, 1))).at((1, 0, 7))
         body.add(leg)
         body.add(mirror(leg))
 
     tail = body.add(Part("tail", pivot=(0, 30, 14)))
     tail.add(Box("tail", (2, 4, 1))).at((-1, 26, 14))
 
-    walk(mob)
+    walk(mob, winter=variant == "winter")
     idle(mob)
     shake(mob)
     feed(mob)
@@ -166,16 +193,33 @@ def antler():
     return part
 
 
-def walk(mob):
+def in_air(role, bend, length):
+    """A knee's bend over the walk: zero while the foot is down, so it cannot slide (note 4)."""
+    down_at, duty = GAIT[role]
+
+    def f(t):
+        s = ((np.asarray(t) / length - down_at - duty) % 1.0) / (1 - duty)     # 0..1 while the foot is in the air
+        return np.where(s < 1, bend * np.sin(np.pi * np.minimum(s, 1.0)) ** 2, 0.0)
+    return f
+
+
+def walk(mob, winter=False):
     """Slow four-beat walk with high steps; the head nods after each front footfall, loose parts late."""
     anim = mob.animation("walk", 1.2, "loop")
     result = gait.walk(mob, anim, GAIT, swing=17, lift=3, body=gait.body_motion(roll=1, pitch=0.6, heave=0.2, surge=0.2))
+    for end, role, bend in (("front", "fore", -32), ("hind", "hind", 20)):     # the knee folds back, the hock forward
+        for side in ("right", "left"):
+            curve(anim, f"{end}_shin_{side}", "rotation", x=in_air(f"{role}_{side}", bend, 1.2), tolerance=0.2)
     curve(anim, "neck", "rotation", x=wave(2, 0.6, -0.1))
     curve(anim, "head", "rotation", x=wave(1.5, 0.6, -0.2), y=wave(1.5, 1.2, -0.05))
     curve(anim, "bell", "rotation", x=wave(6, 0.6, -0.3), z=wave(6, 1.2, -0.25))
     curve(anim, "tail", "rotation", z=wave(6, 1.2, -0.2))
     for ear in ("ear_right", "ear_left"):
         curve(anim, ear, "rotation", x=wave(4, 0.6, -0.3))
+    if winter:
+        for side in ("right", "left"):
+            curve(anim, f"ruff_{side}", "rotation", z=wave(5, 1.2, -0.3))
+            curve(anim, f"fringe_{side}", "rotation", z=wave(5, 1.2, -0.35))
     return result
 
 

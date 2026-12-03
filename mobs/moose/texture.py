@@ -12,6 +12,10 @@ from brutalvanilla.texture import Sheet, break_up, ramp
 FUR = ramp("bear_fur")
 DARK = ramp("panda_brown")
 PALE = ramp("bear_muzzle")
+BRISTLE = ramp("boar_bristle")   # greyer and darker: the winter and dark coats
+
+# Per variant: the coat's ramp and how many steps lighter or darker it is.
+COATS = {None: (FUR, 0.0), "cow": (FUR, 0.6), "winter": (BRISTLE, 2.5), "dark": (BRISTLE, -0.4)}
 
 HOOF_TOP = 2
 EYE_Y = (30, 31)  # the eye's rows, from the face grid in build.py
@@ -94,17 +98,23 @@ def paint(model, blink=False, variant=None):
     sheet = Sheet(model.read())
     cubes = sorted(set(sheet.texels.cube.tolist()))
     pick = lambda *n: [c for c in cubes if c.startswith(n)]
-    sheet.shade(FUR, break_up(coat, shift=0.9, scale=4, speckle=0.03))
-    sheet.shade(PALE, break_up(antler, shift=0.8, speckle=0.03), cubes=pick("beam", "palm", "tine", "brow"))
+    fur, step = COATS[variant]
+    sheet.shade(fur, break_up(lambda p: np.clip(coat(p) + step, 0.5, 5.6), shift=0.9, scale=4, speckle=0.03))
+    antlers = pick("beam", "palm", "tine", "brow")       # the cow has none
+    if antlers:
+        sheet.shade(PALE, break_up(antler, shift=0.8, speckle=0.03), cubes=antlers)
     sheet.shade(DARK, break_up(hoof, shift=0.4, speckle=0.0), cubes=pick("front_leg", "hind_leg", "front_hoof", "hind_hoof"))
     sheet.shade(PALE, inner_ear, cubes=pick("ear"))
     sheet.feature("nose", "north", NOSE, {"d": DARK})
-    sheet.feature("skull", "north", SHUT if blink else EYE, {"d": DARK, "f": FUR, "c": PALE}, at=(0, 0), mirror=True)
-    sheet.shade(FUR, eye_ring, cubes="skull")
+    sheet.feature("skull", "north", SHUT if blink else EYE, {"d": DARK, "f": fur, "c": PALE}, at=(0, 0), mirror=True)
+    sheet.shade(fur, eye_ring, cubes="skull")
     if not blink:
         sheet.shade(DARK, eye_side, cubes="skull")
     # Ragged lower edge of the throat flap: noise only, so both sides of the plane match.
     sheet.clear(cubes="bell", where=lambda p: (p.fh - 1 - p.fy == 0) & (p.noise(0.7, 7) < 0.5))
+    planes = pick("ruff", "fringe")                      # the winter fur: ragged lower edge
+    if planes:
+        sheet.clear(cubes=planes, where=lambda p: (p.fh - 1 - p.fy == 0) & (p.noise(0.7, 8) < 0.5))
     sheet.match_flush()
     if sheet.warnings:
         raise ValueError("\n".join(sheet.warnings))
