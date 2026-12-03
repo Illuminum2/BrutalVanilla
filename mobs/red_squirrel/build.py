@@ -70,7 +70,7 @@ SIT = Pose(
 EAT = SIT | Pose(
     head=rot(-32),                      # muzzle a little up, over the paws
     front_leg_right=rot(48, 0, 14), front_leg_left=rot(48, 0, -14),     # paws up under the mouth
-    # Not planted (eat holds still): the feet set apart and lifted onto the ground (note 13)
+    # Not planted (eat_held holds still): the feet set apart and lifted onto the ground (note 13)
     hind_leg_right=rot(-47, 0, 4) + pos(0.2, 0.45, 0), hind_leg_left=rot(-47, 0, -4) + pos(-0.2, 0.45, 0),
 )
 DIG = Pose(
@@ -131,7 +131,7 @@ def build(variant=None):
 
     walk(mob)
     idle(mob)
-    eat(mob)
+    eat_held(mob)
     run(mob)
     bury(mob)
     climb(mob)
@@ -178,9 +178,9 @@ def idle(mob):
     t.write()
 
 
-def eat(mob):
+def eat_held(mob):
     """Sitting up, food in the paws at the mouth: quick nibbles, the paws turning it."""
-    anim = mob.animation("eat", 2.0, "loop")
+    anim = mob.animation("eat_held", 2.0, "loop")
     t = Timeline(anim)
     t.at(0, EAT).hold(until=2.0)
     t.add("head", "rotation", x=wave(3, 0.25))                          # quick bites

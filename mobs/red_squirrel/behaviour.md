@@ -37,7 +37,7 @@ What the idea leaves open, or the real animal does differently:
 |---|---|---|
 | `walk` | moving | four legs; `body` arcs and pitches with each hop; `head` steadies; `tail`, `tail_mid`, `tail_tip`, ears follow late |
 | `idle` | standing | `body` sits up and down; `head` looks around; ear twitches; `tail`, `tail_mid`, `tail_tip` flick; `front_leg_right` stamps |
-| `eat` | foraging | `body` sitting; front legs at the mouth, turning; `head` quick bites; `tail` still |
+| `eat_held` | foraging | `body` sitting; front legs at the mouth, turning; `head` quick bites; `tail` still |
 | `run` | fleeing a player | full bound on the legs; `body` stretches and bunches; `tail` streams out behind |
 | `bury` | burying food | front legs scrape in turn; `head` down, pushes and nods; `body` pitched forward; `tail` up |
 | `climb` | on a tree trunk | `body` pitched head up; legs spread, gripping in bursts; `head` looks round; `tail` hangs down |
