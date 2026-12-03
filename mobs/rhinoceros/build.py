@@ -2,37 +2,39 @@
 
 Size: card 3.2 x 1.7 x 1.2 blocks -> about 51 long, 27 high, 19 wide texels.
 
-Approach: the outline of refs/walk.jpg, read on a texel grid. The body is horizontal bands;
-each band is a row of boxes that only touch, so nothing overlaps inside and the width swells
-and narrows along the animal: neck, shoulders, the hanging barrel (the widest part), haunches,
-rump. The head is built straight and rests tilted nose-down, as the animal carries it.
-Notes 3 and 4: the first blockout was too plain, 129 boxes were too many; this is the middle.
+Approach: blocky, as the style guide asks (owner's 3D review: 62 boxes were a 3D pixel-art
+sculpture; the bison, as large, has 23). The body is a few whole boxes shaped to the animal,
+the head is built straight and rests tilted nose-down as the animal carries it, and the skin
+folds, wrinkles, toenails and ear tips are painted. Only the horns are built in detail.
 
-Part list:
-  body              8 bands (BODY), y 7..27, z -16..18, up to 20 wide
-    head            neck, skin fold, cheeks, forehead, crown, jaw, square lips, rear horn (HEAD)
-      horn          the long front horn, curving up (HORN; OLD_HORN on the old form)
-      ear_right/left  a tube and its tip; the opening is painted
-    front_leg_right/left  upper arm, shank, round foot, toes
-    hind_leg_right/left   thigh, shank, round foot, toes
-    tail            tail and tuft plane
+Part list (texels, w x h x l):
+  body              chest 18x15x16, shoulder hump 12x2x10 on it, rump 18x16x18,
+                    belly 12x3x14 hanging under both (BODY)
+    head            neck 14x11x12, skull 12x12x8, muzzle 10x8x3,
+                    rear horn 4x3x3 + tip 2x2x2 (HEAD)
+      horn          the long front horn, 4 boxes forward, then up (HORN; OLD_HORN on the old form)
+      ear_right/left  a tube 3x4x2; the opening and the dark tip are painted
+    front_leg_right/left  upper arm 7x6x8 (a texel out of the body's side), a column 6x10x6
+    hind_leg_right/left   thigh 7x7x10, a column 7x10x8 (heavier, note 13); foot pad and toenails painted
+    tail            2x7x1 and a tuft plane 0x3x2
+  25 boxes (bison 23).
 
 Proportion sheet (body 34 long, z -16..18):
-  body 20 deep, 20 wide at the barrel, 18 at the shoulders and haunches, 12 at neck and rump
-  hump and rump 27 high, the dip between them 25; legs 7 showing under the belly = 0.26
+  body 15 deep at the chest (y 10..25), 18 with the belly; 18 wide, 20 across the upper legs
+  hump 27 high, the dip behind it 25, the rump 26; legs 7 showing under the belly = 0.26
   head 0.67 of the body's length with the neck; vanilla cow 0.33: the rhino's long head
 
 Signature features: the long low head with two horns, the barrel body with the shoulder hump
 on short pillar legs, the tube ears.
 
-Face (head-local, before the tilt). Front of the lips, x -5..5, top row first (N nostril):
-  . . . H H H H . . .   y 21       the front horn's base
-    . . . . . . . .     y 19..20
-  . . . . . . . . . .   y 18
+Face (head-local, before the tilt). Front of the muzzle, x -5..5, top row first (N nostril):
+  . . . H H H H . . .   y 21..22   the front horn's base, filling the step to the skull's top
+  . . . . . . . . . .   y 18..20
   N N . . . . . . N N   y 16..17   nostrils at the lips' outer corners
-  . . . . . . . . . .   y 14..15
-    . . . . . . . .     y 13       the lower lip, 8 wide
-Side: the eye on the cheek's front part (x 5), z -27, y 18, below the rear horn.
+  . . . . . . . . . .   y 15
+  - - - - - - - - - -   y 14       the mouth line
+  . . . . . . . . . .   y 13       the lower lip
+Side: the eye on the skull's side near its front (z -27..-25, y 19..21), below the rear horn.
 """
 
 import numpy as np
@@ -43,17 +45,12 @@ from brutalvanilla.build import Box, Model, Part, mirror
 
 import texture
 
-# Bands from the belly up: (name, y bottom, y top, ((half-width, z front, z back), ...)).
+# The body: (name, width, y bottom, y top, z front, z back), centred on x = 0.
 BODY = (
-    ("belly", 7, 9, ((6, -4, 8),)),
-    ("underside", 9, 11, ((8, -11, 10), (6, 10, 13))),
-    ("flank", 11, 14, ((6, -15, -12), (9, -12, 0), (10, 0, 9), (8, 9, 15))),
-    ("barrel", 14, 19, ((6, -16, -13), (9, -13, 0), (10, 0, 10), (9, 10, 15), (6, 15, 18))),
-    ("side", 19, 22, ((6, -16, -12), (9, -12, 13), (6, 13, 17))),
-    ("back", 22, 24, ((6, -15, -10), (8, -10, 12), (6, 12, 15))),
-    ("ridge", 24, 26, ((6, -13, -3), (6, 3, 13))),
-    ("dip", 24, 25, ((5, -3, 3),)),
-    ("peak", 26, 27, ((4, -11, -4), (4, 4, 11))),       # the shoulder hump and the rump
+    ("chest", 18, 10, 25, -16, 0),
+    ("hump", 12, 25, 27, -15, -5),        # the shoulder hump
+    ("rump", 18, 10, 26, 0, 18),
+    ("belly", 12, 7, 10, -5, 9),          # the hanging barrel between the legs
 )
 
 # The head, built straight along -z and tilted HEAD_TILT (nose down) about the neck pivot.
@@ -61,24 +58,21 @@ BODY = (
 HEAD_TILT = -30
 NECK = (0, 17, -14)
 HEAD = (
-    ("neck", 14, 12, 21, -20, -10),            # its back inside the chest: the head lifts without a gap
-    ("neck_upper", 10, 21, 23, -20, -7),       # widths the body's bands do not have there: no shared planes
-    ("neck_fold", 16, 11, 24, -18, -17),       # the skin fold behind the head
-    ("cheek", 12, 12, 19, -26, -20),
-    ("forehead", 10, 19, 23, -26, -20),
-    ("crown", 10, 23, 24, -23, -18),           # the ears stand on it
-    ("jaw", 10, 11, 12, -25, -18),
-    ("cheek_front", 10, 13, 21, -28, -26),
-    ("muzzle", 10, 14, 19, -31, -28),          # the broad square upper lip
-    ("muzzle_top", 8, 19, 21, -31, -28),
-    ("lower_lip", 8, 13, 14, -30, -28),
-    ("rear_horn", 4, 21, 24, -28, -25),
-    ("rear_horn_tip", 2, 24, 26, -28, -26),
+    ("neck", 14, 12, 23, -20, -8),             # its back inside the chest: the head lifts without a gap
+    ("skull", 12, 11, 23, -28, -20),
+    ("muzzle", 10, 13, 21, -31, -28),          # the broad square lip
+    ("rear_horn", 4, 23, 26, -27, -24),
+    ("rear_horn_tip", 2, 26, 28, -27, -25),
 )
 # The front horn, base up: (width, y bottom, y top, z front, z back); forward, then up.
 HORN = ((4, 21, 23, -31, -28), (4, 23, 25, -32, -29), (2, 25, 28, -32, -30), (2, 28, 30, -31, -30))
 # The old form's: longer, its tip worn blunt.
 OLD_HORN = ((4, 21, 24, -31, -28), (4, 24, 27, -32, -29), (2, 27, 31, -33, -30), (2, 31, 34, -33, -31))
+# Per leg: the upper arm or thigh and the column below it (w x h x l), both centred on the pivot's z.
+# The hind legs are heavier (note 13).
+LEGS = {"front": ((7, 6, 8), (6, 10, 6)), "hind": ((7, 7, 10), (7, 10, 8))}
+# A leg's column reaches FOOT texels ahead of and behind its pivot (the charge's ground contact).
+FOOT = {end: (-column[2] // 2, column[2] // 2) for end, (_, column) in LEGS.items()}
 
 
 # Poses (offsets from rest). +x lifts the nose; on a part hanging below its pivot (legs, tail)
@@ -92,30 +86,29 @@ SNORT = ALERT | Pose(head=rot(19, 12, 0))
 # Charge: head low with the horn forward, a forefoot stamps, the toss at the end.
 THREAT = Pose(head=rot(-10), tail=rot(-110)) | _EARS_BACK
 STAMP = THREAT | Pose(front_leg_right=rot(22) + pos(0, 2, 0))
-TOSS = Pose(head=rot(32), tail=rot(-110)) | _EARS_BACK
+TOSS = Pose(head=rot(32), tail=rot(-110), ear_right=rot(0), ear_left=rot(0))   # ears up, clear of the chest
 # Wallow: onto the knees, down on the belly, over onto the left side.
 KNEEL = Pose(body=rot(-18, about=HIND_HIPS), hind_leg_right=rot(18), hind_leg_left=rot(18),
-             front_leg_right=rot(-65), front_leg_left=rot(-65), head=rot(38))
-LYING = Pose(body=pos(0, -7, 0), front_leg_right=rot(-82) + pos(0, 1.7, 0), front_leg_left=rot(-82) + pos(0, 1.7, 0),
-             hind_leg_right=rot(82), hind_leg_left=rot(82), head=rot(13), tail=rot(-15))
+             front_leg_right=rot(-65) + pos(0, -1.9, 0), front_leg_left=rot(-65) + pos(0, -1.9, 0), head=rot(38))
+LYING = Pose(body=pos(0, -7, 0), front_leg_right=rot(-82) + pos(0, -0.3, 0), front_leg_left=rot(-82) + pos(0, -0.3, 0),
+             hind_leg_right=rot(82) + pos(0, 1, 0), hind_leg_left=rot(82) + pos(0, 1, 0), head=rot(13), tail=rot(-15))
 ASLEEP = LYING | Pose(head=rot(7))                  # the chin on the ground
 ROLLED = LYING | Pose(body=rot(0, 0, 38, about=(-8, 9, 0)) + pos(0, -8, 0), head=rot(20, 0, -8),
-                      front_leg_left=rot(-82) + pos(0, 4, 0), hind_leg_left=rot(82) + pos(0, 1.3, 0))
+                      front_leg_left=rot(-82) + pos(0, 4, 0), hind_leg_left=rot(82) + pos(0, 3.0, 0))
 SITTING = Pose(body=rot(22, about=HIND_HIPS) + pos(0, -7, 0), front_leg_right=rot(-22) + pos(0, 0.3, 0),
-               front_leg_left=rot(-22) + pos(0, 0.3, 0), hind_leg_right=rot(60), hind_leg_left=rot(60), head=rot(-5), tail=rot(-50))   # up in front first
+               front_leg_left=rot(-22) + pos(0, 0.3, 0), hind_leg_right=rot(60) + pos(0, 0.5, 0), hind_leg_left=rot(60) + pos(0, 0.5, 0), head=rot(-5), tail=rot(-50))   # up in front first
 POSES = {"grazing": GRAZING, "alert": ALERT, "threat": THREAT, "stamp": STAMP, "toss": TOSS,
          "kneel": KNEEL, "lying": LYING, "asleep": ASLEEP, "rolled": ROLLED, "sitting": SITTING}
 
 
 def leg(end, z):
-    """A leg on the right side round the axis x 5, z: the muscle bulging a texel out of the
-    body with its top inside it, the shank, a round foot and its toes."""
+    """A leg on the right side round the axis x 6, z: the upper arm or thigh bulging a texel out
+    of the body with its top inside it, and a plain column to the ground."""
     part = Part(f"{end}_leg_right", pivot=(5, 12, z))
     muscle = "upper_arm" if end == "front" else "thigh"
-    part.add(Box(f"{muscle}_right", (6, 6, 8))).at((3, 8, z - 4))
-    part.add(Box(f"{end}_shank_right", (6, 9, 6))).at((2, 2, z - 3))
-    part.add(Box(f"{end}_foot_right", (8, 2, 7))).at((1, 0, z - 4))
-    part.add(Box(f"{end}_toes_right", (6, 1, 1))).at((2, 0, z - 5))
+    upper, column = LEGS[end]
+    part.add(Box(f"{muscle}_right", upper)).at((3, 14 - upper[1], z - upper[2] // 2))
+    part.add(Box(f"{end}_shank_right", column)).at((3, 0, z - column[2] // 2))
     return part
 
 
@@ -123,9 +116,8 @@ def build(form=None):
     mob = Model("rhinoceros")
 
     body = mob.add(Part("body", pivot=(0, 17, 2)))
-    for band, y0, y1, row in BODY:
-        for i, (hw, z0, z1) in enumerate(row):
-            body.add(Box(f"{band}_{i + 1}", (2 * hw, y1 - y0, z1 - z0))).at((-hw, y0, z0))
+    for name, w, y0, y1, z0, z1 in BODY:
+        body.add(Box(name, (w, y1 - y0, z1 - z0))).at((-w // 2, y0, z0))
 
     head = body.add(Part("head", pivot=NECK, rotation=(HEAD_TILT, 0, 0)))
     for name, w, y0, y1, z0, z1 in HEAD:
@@ -136,9 +128,8 @@ def build(form=None):
         horn.add(Box(f"horn_{i + 1}", (w, y1 - y0, z1 - z0))).at((-w // 2, y0, z0))
 
     # +40 undoes the head's tilt and leans the ear back 10.
-    ear = head.add(Part("ear_right", pivot=(4, 24, -19), rotation=(40, 0, -15)))
-    ear.add(Box("ear_right", (3, 4, 2))).at((3, 24, -20))
-    ear.add(Box("ear_tip_right", (1, 1, 1))).at((4, 28, -19))
+    ear = head.add(Part("ear_right", pivot=(4, 23, -19), rotation=(40, 0, -15)))
+    ear.add(Box("ear_right", (3, 4, 2))).at((3, 23, -20))
     head.add(mirror(ear))
 
     for end, z in (("front", -8), ("hind", 10)):
@@ -278,9 +269,9 @@ def charge(mob):
         def angle(s, turn=turn):
             return galloping(s) * REACH * np.sin(turn(s))
 
-        def height(s, turn=turn, angle=angle):
+        def height(s, turn=turn, angle=angle, foot=FOOT[leg.split("_")[0]]):
             a = np.radians(angle(s))       # the sole's lower corner stays above the ground
-            corner = np.minimum(-12 * np.cos(a) + 5 * np.sin(a), -12 * np.cos(a) - 3 * np.sin(a))
+            corner = np.minimum(-12 * np.cos(a) - foot[0] * np.sin(a), -12 * np.cos(a) - foot[1] * np.sin(a))
             return -12 - corner + galloping(s) * 1.6 * np.maximum(0, np.cos(turn(s)))
         t.add(leg, "rotation", x=angle)
         t.add(leg, "position", y=height)

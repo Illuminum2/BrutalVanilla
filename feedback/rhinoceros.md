@@ -31,3 +31,15 @@
 - `joints` and `build` scale badly with many boxes and long animations (above).
 - `preview --model` renders of two models with the same camera write to the same file name, so the second one silently replaces the first.
 - `measure --animation trot` and `run` do not print the foot contacts although the card has their `[trot]` and `[run]` tables; only `walk` is recognised.
+
+## Owner pass (2026-12-03)
+
+An agent working for the owner simplified the model to the blocky style (62 -> 25 boxes) and made the hind legs heavier on the owner's note.
+
+- Worked well: putting the whole plan (current boxes by part, which ones are stair-steps, the new part list with sizes) on the page as one `--question` before building. The owner answered in one click and the rebuild needed only one further note.
+- Worked well: running `measure --animation` and `joints --animation` for all twelve animations in parallel on a copy of the old model and of the new one, then comparing the foot-height tables. That showed exactly which poses the new leg shapes broke (kneeling forelegs floating 1.95 texels, lying forelegs 2.06, thicker hind legs sinking up to 1.03) and nothing else.
+- Worked well: with 25 boxes `joints --animation` finished for every animation, `sleep`, `wake_up` and `wallow` included, in about two minutes with twelve running at once; with 62 boxes three of them never finished.
+- Did not work: poses with hand-tuned `pos()` offsets on the legs (KNEEL, LYING, ROLLED, SITTING) are tied to the leg's exact shape; every change of a leg box means re-fitting them by measurement. The charge's ground-contact formula had the old foot's corners as literal numbers; it now reads them from the leg table (`FOOT`).
+- Did not work: `check` reported both models as stale (textures) right after the contributor's ship, with no change under `tools/` since the merge: two texels on one body box differed. Rebuilding fixed it and nothing in `build.py` was lost; the cause was not found (perhaps a numeric difference between machines).
+- Tip: a large plain box shows up as a one-colour block in `check`; a faint wrinkle net plus low-frequency mottling (`p.noise`) in the hide rule breaks it up and suits a rhino's skin.
+- Problem (still open): `measure --animation trot` and `run` print no foot contacts or slide, so only the walk's slide is measured.

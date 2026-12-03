@@ -33,7 +33,7 @@
     }
   ],
   "mob": "rhinoceros",
-  "next": 12,
+  "next": 15,
   "notes": [
     {
       "camera": null,
@@ -449,6 +449,194 @@
       "stage": "animated",
       "status": "accepted",
       "text": ""
+    },
+    {
+      "camera": null,
+      "created": "2026-12-03T14:27:17Z",
+      "model": null,
+      "number": 12,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-03T14:18:34Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Build this plan (25 boxes)"
+              ],
+              "text": ""
+            },
+            "header": "Simplification plan",
+            "kind": "single",
+            "options": [
+              {
+                "description": "chest + hump + rump + belly, 5-box head, horns as they are, 2-box legs",
+                "label": "Build this plan (25 boxes)",
+                "recommended": true
+              },
+              {
+                "description": "as the plan, plus a separate 8x2x7 foot pad on each leg (the broad round foot)",
+                "label": "A bit more (about 29)",
+                "recommended": false
+              },
+              {
+                "description": "no hump box (chest top 27 instead), no belly box, legs one 6x14x6 column each",
+                "label": "Even fewer (about 21)",
+                "recommended": false
+              }
+            ],
+            "question": "Plan to go from 62 to 25 boxes (bison 23). NOW: body 23 boxes = 9 stair-stepped bands (belly, underside, flank, barrel, side, back, ridge, dip, peak) that round the back and sides: all sculpting. Head 13: neck + neck_upper + neck_fold, then cheek, forehead, crown, jaw, cheek_front (5 boxes sculpting one skull), muzzle + muzzle_top + lower_lip, rear horn 2. Front horn 4. Ears 4 (tube + a 1x1x1 tip each). Legs 16 = 4 each (muscle 6x6x8, shank 6x9x6, foot 8x2x7, toes 6x1x1). Tail 2. NEW (w x h x l, texels): BODY 4: chest 18x16x16 (y 9..25, z -16..0); shoulder hump 12x2x10 on its top (y 25..27); rump 18x16x18 (y 10..26, z 0..18); belly 16x2x20 hanging under both (y 7..9). Silhouette kept: hump 27, dip 25, rump 26, legs 7 showing under the belly, width 20 with the legs. HEAD 5, still tilted 30 deg nose-down: neck 14x11x12, skull 12x12x8 (eye on it), muzzle 10x8x3 (square lip, nostrils painted), rear horn 4x3x3 + tip 2x2x2. FRONT HORN: the 4 boxes unchanged (old form: its longer 4-box horn). EARS: one tube 3x4x2 each, dark tip painted. LEGS 2 each: upper arm / thigh 7x6x8 (a texel out of the body side) and a plain column 6x10x6 to the ground; foot pad and 3 toenails painted. TAIL: 2x7x1 + tuft plane, unchanged. PAINTED instead: neck folds, the folds behind the shoulder and in front of the thigh, knee and ankle wrinkles, toenails, ear tips. All animations kept and re-checked (feet, joints). Build it like this?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-03T14:39:46Z",
+        "change": "e7a7fcc61f4b",
+        "text": "Built as planned: 62 -> 25 boxes in both models (body 23 -> 4, head 13 -> 5, front horn 4, ears 4 -> 2, legs 16 -> 8, tail 2); size 20 x 27 x 55.2 texels as before. Against the plan: belly 12x3x14 (not 16x2x20) and chest bottom y 10 (not 9), for the joints. Folds, wrinkles, toenails, foot pads and ear tips painted. All 12 animations measured: walk slide 0.08 texel; kneel and lying leg offsets refitted (sleep foreleg float 2.06 -> 0.06); joints CHECK lines fewer than before in every animation."
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": ""
+    },
+    {
+      "camera": {
+        "animation": "walk",
+        "flat": false,
+        "grid": false,
+        "height": 1010,
+        "part": null,
+        "pitch": 20.0,
+        "time": 0.05,
+        "width": 1598,
+        "yaw": 71.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-03T14:42:15Z",
+      "model": "rhinoceros.bbmodel",
+      "number": 13,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 3,
+        "frames": 72,
+        "length": 1.2,
+        "playing": true
+      },
+      "point": {
+        "cube": "thigh_left",
+        "face": "west",
+        "part": "body/hind_leg_left",
+        "pivot": [
+          -5.0,
+          12.0,
+          10.0
+        ],
+        "pixel": [
+          1075,
+          563
+        ],
+        "position": [
+          -9.89,
+          11.77,
+          8.99
+        ],
+        "side": "mob's left",
+        "texel": [
+          18,
+          61
+        ]
+      },
+      "reply": {
+        "at": "2026-12-03T14:47:06Z",
+        "change": "f0addb26d918",
+        "evidence": {
+          "region": [
+            1043,
+            531,
+            1107,
+            595
+          ],
+          "region_changed": 562,
+          "region_pixels": 4096,
+          "view_changed": 33256,
+          "view_pixels": 1613980
+        },
+        "text": "Hind legs heavier: thigh 7x6x8 -> 7x7x10 (1 lower, 2 longer front to back), column 6x10x6 -> 7x10x8; front legs stay 7x6x8 + 6x10x6. Leg thickness in measure: hind 7x8 -> 7x10. Box count stays 25. Walk slide 0.02 texel, sink 0.01; lying, rolled and sitting hind-leg offsets raised 1, 1.2 and 0.5 texels so the thicker legs stay out of the ground (sleep hind feet 0.35 above it, wallow sink 0.06). joints: nothing floats, CHECK counts unchanged."
+      },
+      "selection": [
+        {
+          "cube": "thigh_right",
+          "except": [],
+          "kind": "cube",
+          "part": "body/hind_leg_right"
+        },
+        {
+          "cube": "thigh_left",
+          "except": [],
+          "kind": "cube",
+          "part": "body/hind_leg_left"
+        }
+      ],
+      "stage": "animated",
+      "status": "resolved",
+      "text": "The hind legs could be a bit thicker",
+      "version": {
+        "built": "2026-12-03T14:38:06Z",
+        "hash": "d10ea5ead935"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 3,
+        "playing": true,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": "walk",
+        "flat": false,
+        "grid": false,
+        "height": 1010,
+        "part": null,
+        "pitch": 3.0,
+        "time": 0.85,
+        "width": 1598,
+        "yaw": 10.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-03T14:50:22Z",
+      "model": "rhinoceros.bbmodel",
+      "number": 14,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 51,
+        "frames": 72,
+        "length": 1.2,
+        "playing": true
+      },
+      "point": null,
+      "reply": {
+        "at": "2026-12-03T14:50:28Z",
+        "change": null,
+        "text": "Shipping: preview, check (0 problems) and ship; the changes go to pull request #40."
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": "Ship",
+      "version": {
+        "built": "2026-12-03T14:44:53Z",
+        "hash": "e3ca6e374ef8"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 51,
+        "playing": true,
+        "sheet": false,
+        "tab": "animated"
+      }
     }
   ]
 }
