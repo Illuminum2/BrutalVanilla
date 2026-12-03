@@ -35,7 +35,7 @@ What the idea leaves open:
   same spot in all of them.
 - Keeping its distance while alone uses `walk` backwards; no separate
   animation. Fleeing uses `run`.
-- Blinking is a texture swap (`goblin_blink`).
+- Blinking is a texture swap (`goblin_blink`); the same texture keeps the eyes closed while it sleeps.
 - No tail.
 
 ## Animations
