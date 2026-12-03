@@ -2374,7 +2374,7 @@
         "text": "The skull's sides now have their whole top row black (y 7..8, z -10..-5, 4 more texels on each side: the stripe runs back to the ear), two rows deep at the eye as before; the white cheek row below and the grey under it are unchanged. Texels changed: skull 4% (8 of 210). check: 0 problems."
       },
       "stage": "animated",
-      "status": "resolved",
+      "status": "accepted",
       "text": "These could probably be black as well",
       "version": {
         "built": "2026-12-03T13:35:17Z",
@@ -2427,7 +2427,7 @@
         "text": "Waiting for more notes; note 31 is done."
       },
       "stage": "animated",
-      "status": "resolved",
+      "status": "accepted",
       "text": ""
     },
     {
@@ -2561,7 +2561,7 @@
         "text": "The two top-row texels under each ear (z -8..-6, y 7..8) are white again on both sides, 4 texels in all; the top row stays black in front of them (z -10..-8, the stripe from the eye) and behind them (z -6..-5). check: 0 problems."
       },
       "stage": "animated",
-      "status": "resolved",
+      "status": "accepted",
       "text": "These four white again",
       "version": {
         "built": "2026-12-03T13:37:50Z",
@@ -2680,7 +2680,7 @@
         "text": "Shipping: preview, check, then ship commits and pushes to pull request #17, and the PR comment lists the changes and the contributor's two remaining foot fixes (wake_up, attack)."
       },
       "stage": "animated",
-      "status": "resolved",
+      "status": "accepted",
       "text": "Ship it",
       "version": {
         "built": "2026-12-03T13:43:11Z",

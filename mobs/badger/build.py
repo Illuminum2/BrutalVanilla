@@ -67,7 +67,7 @@ Stripes: |x| 1..4 on the skull's top, over the eyes to the ears; on the sides th
 import numpy as np
 
 from brutalvanilla import gait
-from brutalvanilla.animate import REST, Pose, Timeline, between, curve, own_scale, pos, rot, twitch, wave
+from brutalvanilla.animate import REST, Pose, Timeline, between, curve, easing, own_scale, pos, rot, twitch, wave
 from brutalvanilla.build import Box, Model, Part, mirror
 
 import texture
@@ -105,7 +105,7 @@ EATING = Pose(body=rot(-3) + pos(0, -0.3, 0), head=rot(-13), neck=rot(-6), tail=
 # The bite: gathered back, then head and chest thrown forward over the planted hind feet.
 GATHERED = Pose(body=rot(-2) + pos(0, -0.3, 0.7), head=rot(-6), tail=rot(-15)) | EARS_BACK
 BITING = Pose(body=rot(3) + pos(0, 0, -1.5), head=rot(10) + pos(0, 0, -0.5), tail=rot(-30),
-              front_leg_right=rot(25) + pos(0, 0.3, 0), front_leg_left=rot(20) + pos(0, 0.3, 0)) | EARS_BACK
+              front_leg_right=rot(25) + pos(0, 0.6, 0), front_leg_left=rot(20) + pos(0, 0.5, 0)) | EARS_BACK
 BITTEN = Pose(body=rot(-2) + pos(0, 0, -1.5), head=rot(-12) + pos(0, 0, -0.5), tail=rot(-30),
               front_leg_right=rot(2) + pos(0, 0.1, 0), front_leg_left=rot(2) + pos(0, 0.1, 0)) | EARS_BACK
 
@@ -208,6 +208,22 @@ def stood(mob, pose, legs=LEGS):
         _, turn, move = gait.stand(leg, parent, target)
         feet[name] = rot(*turn) + pos(*move)
     return pose | Pose(**feet)
+
+
+def keep_feet(timeline, mob, start, a, end, b, legs=LEGS, ease="in_out", steps=24):
+    """Between the stood poses a (at start) and b (at end) the legs' blend alone lets the feet sink
+    and lift together: this adds what is missing for them to stand at every step in between."""
+    times = np.linspace(start, end, steps + 1)
+    amounts = easing(ease)(np.linspace(0, 1, steps + 1))
+    ends = stood(mob, a, legs), stood(mob, b, legs)
+    solved = [stood(mob, a.blend(b, s), legs) for s in amounts]
+    for leg in legs:
+        for channel in ("rotation", "position"):
+            missing = np.array([np.subtract(pose.move(leg).channel(channel),
+                                            ends[0].blend(ends[1], s).move(leg).channel(channel))
+                                for pose, s in zip(solved, amounts)])
+            timeline.add(leg, channel, **{axis: lambda t, v=missing[:, i]: np.interp(t, times, v)
+                                          for i, axis in enumerate("xyz")})
 
 
 def bend_neck(timeline, start, end):
@@ -330,6 +346,7 @@ def attack(mob):
     t.hold(until=0.8, lag=quick)
     t.at(1.1, REST, lag=quick)
     t.hold(until=1.2, lag={})
+    keep_feet(t, mob, 0.2, GATHERED, 0.36, BITING, HIND, ease="in")
     t.add("head", "rotation", y=between(wave(9, 0.16), 0.46, 0.8, fade=0.06), z=between(wave(5, 0.16), 0.46, 0.8, fade=0.06))
     for foot, start in (("front_leg_right", 0.82), ("front_leg_left", 0.9)):   # steps back
         t.add(foot, "position", y=between(0.6, start, start + 0.18, fade=0.08))
@@ -380,6 +397,9 @@ def wake_up(mob):
     t.at(5.9, REST, lag=LATE)
     t.hold(until=7.0, lag={})
 
+    keep_feet(t, mob, 3.8, REST, 4.4, STRETCH)
+    keep_feet(t, mob, 5.0, STRETCH, 5.5, STRETCH_BACK)
+    keep_feet(t, mob, 5.5, STRETCH_BACK, 5.9, REST)
     bend_neck(t, 0.0, 1.1)
 
     def shake(amount, delay, scale=1.0):
