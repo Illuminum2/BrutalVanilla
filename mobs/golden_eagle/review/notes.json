@@ -1103,7 +1103,7 @@
         "text": "Torso 6 -> 5 texels high (9 long, 6 wide unchanged): the belly is 1 higher, the back stays where it was, the tail moved up with it. In flight the body is 5 high against 9 long (ratio 0.67 -> 0.56). Walk unchanged: feet slide 0.02, sink 0.01 texel."
       },
       "stage": "animated",
-      "status": "resolved",
+      "status": "accepted",
       "text": "make his body more elegant and thinner, he looks really fat",
       "version": {
         "built": "2026-12-02T09:40:02Z",
@@ -1176,7 +1176,7 @@
         "text": "Feet 3x1x4 -> 2x1x3 texels, now exactly under the leg (no longer 1 wider on the outside) and 1 shorter in front. Walk retuned: body heave 0.3 -> 0.25 texel so the hip stays closed; stride 0.417 -> 0.412 blocks; feet slide 0.01, sink 0.01 texel."
       },
       "stage": "animated",
-      "status": "resolved",
+      "status": "accepted",
       "text": "make the feet smaller",
       "version": {
         "built": "2026-12-02T09:58:21Z",
@@ -1249,7 +1249,7 @@
         "text": "Shoulder pivot moved from 1 outside the torso onto the torso's top edge (x 4 -> 3), and the wing's top surface now lies level with the torso's top, so the spread wing turns about the edge where it meets the body; the inner wing reaches 1 texel into the shoulder. Wing to torso: gap 0.6 -> 0 in mantle, 0.45 -> 0 in fly, 0.57 -> 0 in take_off. Folded at rest the wing is where it was (model size unchanged)."
       },
       "stage": "animated",
-      "status": "resolved",
+      "status": "accepted",
       "text": "fix the gap between the main body and the wings",
       "version": {
         "built": "2026-12-02T10:04:39Z",
@@ -1348,7 +1348,7 @@
         "text": "Young variant built (golden_eagle_young.bbmodel): new ramp eagle_white (4 shades, added to style/palettes with its row in the table); white patches at the base of the flight feathers near the wrist, on the wings' upper side only (hidden when perched); tail box white with a darker last row, the feather plane dark as the end band. Geometry and animations as the main model; the main model builds unchanged."
       },
       "stage": "animated",
-      "status": "resolved",
+      "status": "accepted",
       "text": ""
     }
   ]

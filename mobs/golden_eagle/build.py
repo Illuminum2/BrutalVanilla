@@ -95,7 +95,7 @@ FLANK = Pose(head=rot(10, 100, 0), wing_left=rot(0, -12, 0))   # preen: beak to 
 BACKBEAT = (Pose(body=rot(-PERCH + 48), head=rot(PERCH - 48), tail=rot(TAIL - 35)) | legs(rot(40))
             | wings(rot(0, 115, -105)))                        # the braking stroke: wings forward and down
 TOUCH = (Pose(body=rot(5), head=rot(-5), tail=rot(-5)) | wings(rot(0, 95, -50)))     # feet down, wings held up
-GIVE = (Pose(body=rot(-22) + pos(0, -0.8, 0), head=rot(18), tail=rot(-8)) | wings(rot(0, 80, -35), span=1.25))
+GIVE = (Pose(body=rot(-22) + pos(0, -0.8, 0), head=rot(18), tail=rot(-8)) | wings(rot(0, 88, -35), span=1.25))
 
 # Eating: tipped forward about the hips over the prey under its feet, the beak down to it.
 BITE = (Pose(body=rot(-78) + pos(0, -0.8, 0), head=rot(-22), tail=rot(15)) | wings(rot(0, 8, 0), span=1))
@@ -106,10 +106,10 @@ SWALLOW = Pose(body=rot(-18), head=rot(26), tail=rot(0))
 ASLEEP = Pose(body=rot(-12) + pos(0, -1.4, 0) + scale(1.05, 1, 1), head=rot(4) + pos(0, -1.7, 0.6), tail=rot(2))
 
 # Waking: one wing and the leg of its side stretched out back, then both wings arched over the back.
-SIDE_STRETCH = Pose(body=rot(-12, 0, 4), head=rot(10, 0, -4), tail=rot(8, -14, 0), leg_left=rot(-40),
+SIDE_STRETCH = Pose(body=rot(-12, 0, 4), head=rot(10, 0, -4), tail=rot(8, -14, 0), leg_left=rot(-40) + pos(0, 1, 0),
                     wing_left=rot(90, -40, 84) + scale(1.3, 1, 1))
 ARCH = (Pose(body=rot(-38), head=rot(26) + pos(0, 0, -0.5), tail=rot(10))
-        | wings(rot(0, 50, -45), tip=rot(0, -35, 0), span=1.1))
+        | wings(rot(20, 60, -45), tip=rot(0, -35, 0), span=1.1))
 PUFFED = Pose(body=scale(1.08, 1, 1))                       # the rousing shake: feathers on end
 POSES = {"backbeat": BACKBEAT, "touch": TOUCH, "give": GIVE, "bite": BITE, "pull": PULL, "swallow": SWALLOW,
          "asleep": ASLEEP, "side_stretch": SIDE_STRETCH, "arch": ARCH, "level": LEVEL, "glide": GLIDE, "stoop": STOOP, "tucking": TUCKING, "opening": OPENING, "flare": FLARE, "unfold": UNFOLD, "raised": RAISED, "push": PUSH,
@@ -203,6 +203,8 @@ def fly(mob):
     anim = mob.animation("fly", length, "loop")
     angle = lambda t: 2 * np.pi * np.asarray(t) / beat
     stroke = lambda t: np.sin(angle(t) + 0.2 * np.sin(angle(t)))          # +1 bottom, -1 top; fastest going down
+    reach = lambda t: 6 * stroke(t) * (1 + stroke(t))                     # the wing sweeps 12 degrees forward at the bottom
+    out = lambda t: 0.25 * np.sin(angle(t)) ** 2                          # the shoulder gives, so the wing sinks less into the body
     up = lambda t: (1 - np.cos(angle(t))) / 2                             # 0 mid downstroke, 1 mid upstroke
     rise = lambda t: 0.9 * up(t)                                          # the downstroke lifts the body, the upstroke lets it sink
     bank = wave(1.5, length)
@@ -214,7 +216,8 @@ def fly(mob):
     for side, sign in (("right", 1), ("left", -1)):
         curve(anim, f"wing_{side}", "scale", x=SPAN)
         curve(anim, f"wing_{side}", "rotation", x=lambda t: 12 * up(t),
-              y=lambda t, s=sign: s * (90 + 8 * stroke(t)), z=lambda t, s=sign: s * (-85 - 38 * stroke(t) + 10 * up(t)))
+              y=lambda t, s=sign: s * (90 + reach(t)), z=lambda t, s=sign: s * (-85 - 38 * stroke(t) + 10 * up(t)))
+        curve(anim, f"wing_{side}", "position", x=lambda t, s=sign: s * out(t))
         curve(anim, f"wing_tip_{side}", "rotation", y=lambda t, s=sign: -18 * s * up(t), z=lambda t, s=sign: -26 * s * up(t))
         curve(anim, f"leg_{side}", "rotation", x=TUCK, y=20 * sign, z=8 * sign)
         curve(anim, f"leg_{side}", "position", y=rise)                    # the legs are at the root: they go with the body
@@ -233,6 +236,8 @@ def land(mob):
     t.at(1.5, UNFOLD, ease="in", lag=tips).at(1.85, REST, ease="out", lag={"tail": 0.1})
     t.hold(until=2.2, lag={})
     t.add("tail", "rotation", y=between(wave(8, 0.16), 1.85, 2.15, fade=0.1))      # the feathers settle
+    for part in ("body", "leg_right", "leg_left"):        # it comes down the last 1.5 texels, so the feet swing clear of the ground
+        t.add(part, "position", y=lambda t: 1.5 * np.sin(np.pi * np.clip(t, 0, 1)) ** 2)
     t.write()
 
 
