@@ -19,6 +19,9 @@ eat_held = "Sitting up, front paws at the mouth turning food, quick nibbling bit
 run = "Fast full bound, body stretching and bunching, tail streaming behind"
 bury = "Digs a small hole with the front paws, pushes food in and pats it down"
 climb = "Clinging to a tree trunk head up, body flat to the bark"
+fall_asleep = "Gathers its feet, sinks down and curls into a ball, the tail folding over back and head"
+sleep = "Curled up in a ball, nose to the chest, tail over the head: slow breathing, an ear twitch"
+wake_up = "Unfolds the tail, looks round, stands up, a long stretch, a shake and a tail flick"
 
 [variants]
 dark = "Dark brown to near-black coat, for dense spruce forests and mountains"

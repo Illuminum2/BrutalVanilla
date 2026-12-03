@@ -34,6 +34,10 @@ Face (front of the skull, 4 wide x 3 high, top row first; E eye, M muzzle in fro
   . M M .   y 4
 """
 
+import math
+
+import numpy as np
+
 from brutalvanilla import gait
 from brutalvanilla.animate import REST, Pose, Timeline, between, curve, pos, rot, twitch, wave
 from brutalvanilla.build import Box, Model, Part, mirror
@@ -92,7 +96,37 @@ CLING = Pose(
     # a little with the first section's end
     tail=rot(61), tail_mid=rot(29), tail_tip=rot(-35),
 )
-POSES = {"sit": SIT, "eat": EAT, "dig": DIG, "cling": CLING}
+
+
+def stance(tilt, about, drop=0.0, hind=(0, 0, 0), front=(0, 0, 0), swing=0):
+    """The body turned `tilt` degrees about a point and lowered by `drop`, the legs kept on the ground
+    under it. hind, front: where the hips stand, moved from rest (x outwards); swing: the front legs forward."""
+    c, s = math.cos(math.radians(tilt)), math.sin(math.radians(tilt))
+    legs = {}
+    for name, (y, z), (out, up, back), turn in (("hind_leg", (3, 1), hind, 0), ("front_leg", (3, -2), front, swing)):
+        ry, rz = y - about[1], z - about[2]
+        dy = y + up - (about[1] + ry * c - rz * s - drop)      # from where the body carries the hip
+        dz = z + back - (about[2] + ry * s + rz * c)
+        for side, sign in (("right", 1), ("left", -1)):
+            legs[f"{name}_{side}"] = rot(turn - tilt) + pos(sign * out, dy * c + dz * s, dz * c - dy * s)
+    return Pose(body=rot(tilt, about=about) + pos(0, -drop, 0), **legs)
+
+
+# Asleep: a ball, hunched on the haunches, the nose tucked to the chest, the tail folded up the back and over the head.
+RUMP = (0, 2, 3)          # the torso's lower back edge: it comes down to the ground
+FEET = {"hind": (0.8, 0, -0.5), "front": (0.15, 0, 1.0)}      # drawn together under the ball, the hind feet outside
+CURLED = stance(32, RUMP, 2, **FEET) | Pose(
+    head=rot(-96) + pos(0, 0.35, 0.45), ear_right=rot(35), ear_left=rot(35),
+    tail=rot(-60) + pos(0, 0.5, -0.2), tail_mid=rot(-20), tail_tip=rot(-73),
+)
+HIND_IN = stance(0, RUMP, hind=FEET["hind"])                     # the hind feet step first, then the front ones
+GATHERED = stance(10, RUMP, 0.6, **FEET) | Pose(head=rot(-14))   # the feet already where the ball sits on them
+DROWSY = stance(32, RUMP, 2, **FEET) | Pose(head=rot(-38), tail_mid=rot(-15), tail_tip=rot(-10))   # awake, still sitting in a ball
+STRETCH = stance(-14, (0, 3, 1), front=(0, -0.31, 0), swing=50) | Pose(   # front down, paws far forward, rump up
+    head=rot(16), ear_right=rot(15), ear_left=rot(15), tail=rot(-8), tail_mid=rot(10), tail_tip=rot(20),
+)
+POSES = {"sit": SIT, "eat": EAT, "dig": DIG, "cling": CLING, "curled": CURLED, "gathered": GATHERED,
+         "drowsy": DROWSY, "stretch": STRETCH}
 TAIL_PARTS = ("tail", "tail_mid", "tail_tip")
 
 
@@ -135,6 +169,9 @@ def build(variant=None):
     run(mob)
     bury(mob)
     climb(mob)
+    fall_asleep(mob)
+    sleep(mob)
+    wake_up(mob)
 
     name = mob.name if variant is None else f"{mob.name}_{variant}"
     mob.add_texture(name, texture.paint(mob, variant=variant))
@@ -235,4 +272,66 @@ def climb(mob):
     t.add("body", "rotation", z=wave(3, 1.2))
     t.add("head", "rotation", y=wave(15, 1.2, 0.25))
     t.add("tail_tip", "rotation", x=wave(5, 1.2, -0.1))
+    t.write()
+
+
+def step(t, legs, start, length=0.3, height=0.5):
+    """A leg lifts its foot while it is set down elsewhere."""
+    for leg in legs:
+        t.add(leg, "position", y=lambda x: height * np.sin(np.pi * np.clip((x - start) / length, 0, 1)))
+
+
+FRONT = ("front_leg_right", "front_leg_left")
+TAIL_LATE = {"tail": 0.1, "tail_mid": 0.2, "tail_tip": 0.3}
+
+
+def fall_asleep(mob):
+    """Gathers its feet under it, sinks onto the haunches, tucks the nose to the chest and folds the
+    tail over back and head. Ends in the pose sleep starts from."""
+    anim = mob.animation("fall_asleep", 2.8, "once")
+    t = Timeline(anim)
+    t.at(0, REST).at(0.25, HIND_IN).at(0.55, GATHERED)
+    t.hold(until=0.75)
+    t.at(2.0, CURLED, lag=TAIL_LATE)
+    t.hold(until=2.8, lag={})
+    step(t, HIND, 0, 0.25)
+    step(t, FRONT, 0.25, 0.3)
+    t.write()
+
+
+def sleep(mob):
+    """Asleep in a ball: slow breathing, the tail rising and sinking with it, once an ear twitch."""
+    anim = mob.animation("sleep", 6.0, "loop")
+    t = Timeline(anim)
+    t.at(0, CURLED).hold(until=6.0)
+    t.add("body", "scale", x=wave(0.02, 3), y=wave(0.012, 3))
+    t.add("tail", "rotation", x=wave(1.2, 3))
+    t.add("head", "rotation", x=wave(1, 3))
+    t.add("ear_left", "rotation", x=twitch(4.2, -15, 0.25))
+    t.write()
+
+
+def wake_up(mob):
+    """Unhurried: the tail unfolds, the head comes up and looks round, it stands, a long stretch with
+    the front low, a shake, and the tail flicks."""
+    anim = mob.animation("wake_up", 6.6, "once")
+    t = Timeline(anim)
+    t.at(0, CURLED).hold(until=0.2)
+    t.at(1.2, DROWSY, lag={"head": 0.3, "ear_right": 0.3, "ear_left": 0.35})
+    t.hold(until=2.3, lag={})
+    t.at(3.0, GATHERED, lag={})
+    t.at(3.3, HIND_IN).at(3.55, REST)
+    t.at(4.2, STRETCH, lag=TAIL_LATE)
+    t.hold(until=4.8, lag={})
+    t.at(5.3, REST)
+    t.hold(until=6.6)
+    step(t, FRONT, 3.0, 0.3)
+    step(t, HIND, 3.3, 0.25)
+    step(t, FRONT, 3.55, 0.65, 0.6)
+    step(t, FRONT, 4.8, 0.5, 0.6)
+    t.add("head", "rotation", y=between(wave(16, 0.9), 1.5, 2.4))
+    t.add("head", "rotation", z=between(wave(12, 0.2), 5.35, 5.85))        # the shake, head to tail
+    t.add("tail", "rotation", z=between(wave(9, 0.2, 0.3), 5.45, 5.95))
+    for part, f in flick(5.95).items():
+        t.add(part, "rotation", x=f)
     t.write()
