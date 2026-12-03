@@ -56,7 +56,7 @@ def body(p):
     pale = 6.0 + (p.y - 9) / 8
     side = np.abs(p.nx) > 0.5
     white = (p.nz < -0.5) | (p.ny < -0.5) | (side & ((p.fy >= p.fh - 1) | (along(p) < 1)))
-    return np.where(white, pale, grey) + orient(p, side=-0.6) - (~white & (p.joint < 1)) * 0.6
+    return np.where(white, pale, grey) + orient(p, side=-0.6, bottom=-0.5) - (~white & (p.joint < 1)) * 0.6
 
 
 def wing(p):

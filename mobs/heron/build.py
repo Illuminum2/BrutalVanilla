@@ -17,7 +17,7 @@ Part list (texels, w x h x l; corners in build(), in each part's own straight fr
       wing_right/left 1x4x8 on the flank, a texel lower than the back; spread it is
                       stretched by SPAN, as the eagle's
         wing_tip_...  1x3x5, the black primaries over the tail
-    neck              (neck_low: 2x6x2, leaning LEAN forward)
+    neck              (neck_low: 2x5x2, leaning LEAN forward)
       neck_upper      (neck_high: 2x5x2, leaning LEAN_BACK back)
         head          skull 2x3x5, bill 2x1x5
           plume       a plane 0x1x3, plume_tip a plane 0x1x3 hanging further (notes 3, 5, 7)
@@ -72,7 +72,17 @@ SPAN = 1.3
 
 def spread(up=0, tip=0):
     """The right wing spread out, raised `up` degrees, its tip bent down `tip` degrees."""
-    return Pose(wing_right=rot(-90, 0, -90 + up) + pos(0, 1, 0) + scale(1, 1, SPAN), wing_tip_right=rot(0, tip, 0))
+    return Pose(wing_right=rot(-90, 0, -90 + up) + pos(0, 0.9, 0) + scale(1, 1, SPAN), wing_tip_right=rot(0, tip, 0))
+
+
+# With the wings away the legs' tops show, in one plane with the torso's sides: a trace inwards.
+INWARD = pos(-0.1, 0, 0)
+
+
+def legs(angle):
+    """Both legs turned `angle` degrees, a trace inwards."""
+    right = Pose(leg_right=rot(angle) + INWARD)
+    return right | right.mirrored()
 
 
 def wings(up=0, tip=0):
@@ -80,10 +90,9 @@ def wings(up=0, tip=0):
     return Pose(torso=rot(-TILT)) | spread(up, tip) | spread(up, tip).mirrored()
 
 
-_LEGS_BACK = Pose(leg_right=rot(-80), leg_left=rot(-80))     # the legs trail
-CROUCH = Pose(body=rot(-14), neck=rot(-16), neck_upper=rot(10), head=rot(18))
-RAISED = CROUCH | wings(60, -20)      # opened and raised for the first downstroke
-FLYING = Pose(neck=rot(35), neck_upper=rot(-10), head=rot(-25)) | wings() | _LEGS_BACK
+CROUCH = Pose(body=rot(-14), neck=rot(-16), neck_upper=rot(10), head=rot(18)) | legs(14)   # the soles flat
+RAISED = CROUCH | legs(14) | wings(60, -20)      # opened and raised for the first downstroke
+FLYING = Pose(neck=rot(35), neck_upper=rot(-10), head=rot(-25)) | wings() | legs(-80)     # the legs trail
 ANKLE = (1.5, 3.5, -0.5)   # the middle of the texel the leg's two boxes share (right leg)
 # Eating: the beak's tip at the ground ahead, the legs upright; the fish lifted; a toss that
 # turns it head first; the throat stretched up while it slides down.
@@ -96,18 +105,18 @@ GULP = Pose(neck=rot(2), neck_upper=rot(8), head=rot(16))                      #
 SHIFT = 1.0                # texels the body moves over the standing leg
 SHIFTED = Pose(body=pos(-SHIFT, 0, 0), leg_right=rot(0, 0, 7.2) + pos(0, 0.05, 0))   # both feet still down
 TUCKED = Pose(leg_right=rot(-62) + pos(-1, 0.3, 0), foot_right=rot(135, about=ANKLE))
-SLEEPING = TUCKED | Pose(body=rot(6) + pos(-SHIFT, 0, 0), neck=rot(20) + pos(0, -3.5, 1),
-                         neck_upper=rot(5) + pos(0, -2, 0), head=rot(-43), plume=rot(4), plume_tip=rot(-14))
+SLEEPING = TUCKED | Pose(body=rot(6) + pos(-SHIFT, 0, 0), neck=rot(20) + pos(0, -2.5, 2.2), neck_low=rot(8),
+                         neck_upper=rot(5) + pos(0, -3, -1), head=rot(-43), plume=rot(4), plume_tip=rot(-14))
 # Waking: the right wing and the right leg stretched back together, as herons do.
 STRETCHED = Pose(body=rot(-8) + pos(-SHIFT, 0, 0), neck=rot(-8), neck_upper=rot(6), head=rot(8),
-                 leg_right=rot(-48)) | spread(-20, 12)
+                 leg_right=rot(-48) + INWARD) | spread(-20, 12)
 # Between folded and stretched: the wing opens upwards first, clear of the flank, the leg half unfolded.
 OPENING = STRETCHED | spread(50, 12) | Pose(body=rot(-3) + pos(-SHIFT, 0, 0), leg_right=rot(-50),
                                            foot_right=rot(60, about=ANKLE))
 CLOSING = OPENING | Pose(leg_right=rot(-24, 0, 3), foot_right=rot(40, about=ANKLE))
 # Preening: the beak in the breast feathers, then along the left wing, held a little out.
-CHEST = Pose(neck=rot(-55), neck_upper=rot(-30), head=rot(-60))    # bent double, the tip on the breast
-FLANK = Pose(neck=rot(10, 40, 0), neck_upper=rot(0, 50, 0), head=rot(-35, 60, 0), wing_left=rot(0, 0, -9))
+CHEST = Pose(neck=rot(27), neck_upper=rot(-67), head=rot(-50))    # drawn back and bent, the tip on the breast
+FLANK = Pose(neck=rot(7, 20, 0), neck_upper=rot(-16, 64, 0), head=rot(-43, 58, 0), wing_left=rot(0, 0, -9))
 POSES = {"stalk": STALK, "strike": STRIKE, "swallow": SWALLOW, "flying": FLYING, "crouch": CROUCH,
          "raised": RAISED, "pick": PICK, "lift": LIFT, "toss": TOSS, "gulp": GULP, "shifted": SHIFTED,
          "sleeping": SLEEPING, "stretched": STRETCHED, "chest": CHEST, "flank": FLANK}
@@ -148,7 +157,7 @@ def build(variant=None):
 
     neck = body.add(Part("neck", pivot=(0, 11, -4)))   # the neck's base in the shoulders
     lower = neck.add(Part("neck_low", pivot=(0, 11, -4), rotation=(-LEAN, 0, 0)))
-    lower.add(Box("neck_lower", (2, 6, 2))).at((-1, 10, -5))
+    lower.add(Box("neck_lower", (2, 5, 2))).at((-1, 10, -5))
     upper = neck.add(Part("neck_upper", pivot=(0, 15, -5)))
     high = upper.add(Part("neck_high", pivot=(0, 15, -6), rotation=(LEAN_BACK, 0, 0)))
     high.add(Box("neck_upper", (2, 5, 2))).at((-1, 14, -7))
@@ -292,8 +301,7 @@ def take_off(mob):
     t.at(0, REST).at(0.3, CROUCH, lag=late)
     t.at(0.55, RAISED, ease="out", lag=late)                       # unfold and raise
     t.at(0.8, FLYING | wings(-30), ease="in", lag=late)
-    t.at(1.05, RAISED | Pose(neck=rot(20), neck_upper=rot(-5), head=rot(-15),
-                             leg_right=rot(-60), leg_left=rot(-60)), lag=late)
+    t.at(1.05, RAISED | Pose(neck=rot(20), neck_upper=rot(-5), head=rot(-15)) | legs(-60), lag=late)
     t.at(1.6, FLYING, lag={})                                       # the second stroke into fly
     t.add("body", "position", y=between(lambda tt: 2.0 * np.sin(np.pi * np.clip((tt - 0.55) / 1.05, 0, 1)),
                                         0.5, 1.6, fade=0.05))
@@ -319,9 +327,9 @@ def land(mob):
     anim = mob.animation("land", 2.2, "once")
     sole = gait.leg(mob, "leg_right")
     behind = float(np.interp(REACH, sole.stance_angle(np.linspace(0, -6, 601)), np.linspace(0, 6, 601)))
-    upright = lambda pitch: Pose(body=rot(pitch), leg_right=rot(-pitch), leg_left=rot(-pitch))
+    upright = lambda pitch: Pose(body=rot(pitch)) | legs(-pitch)
     t = Timeline(anim)
-    t.at(0, FLYING | Pose(leg_right=rot(0), leg_left=rot(0)))
+    t.at(0, FLYING | legs(0))
     t.at(0.4, upright(26) | wings(50, -14) | Pose(neck=rot(16), neck_upper=rot(-4), head=rot(-34)))
     t.at(0.65, upright(32) | wings(-18, 10) | Pose(neck=rot(6), head=rot(-34)), ease="in")
     t.at(0.9, upright(28) | wings(52, -14) | Pose(neck=rot(0), head=rot(-28)))
