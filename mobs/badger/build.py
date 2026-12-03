@@ -25,6 +25,7 @@ Part list (texels, w x h x l; at() corners are the left, bottom, front corner):
                     belly 8x1x9 under it (y 2..3); rump 8x4x1 behind it
     head            skull 8x5x5 (1 in the torso), muzzle 6x4x2, snout 4x3x2,
                     nose 2x2x1 (up, at y 4..6, the black lip below it)
+    neck            6x3x4, hidden in the skull at rest; fills the bend when the head curls round (note 16)
       ear_right/left  2x2x1 each, on the skull's top corners, a texel in front of the body
     fringe_right/left  planes 0x2x3 hanging from the torso's lower side edges between the
                        legs: the long flank fur
@@ -32,7 +33,7 @@ Part list (texels, w x h x l; at() corners are the left, bottom, front corner):
                           its foot: the long digging claws
     hind_leg_right/left   leg 4x4x4, flush with the torso's back
     tail            2x2x4 out of the rump, hanging 25 degrees
-  19 boxes.
+  20 boxes.
 
 Proportion sheet (against the torso length 13):
   head 9 out in front of the torso (skull 4 + muzzle 2 + snout 2 + nose 1); 9/13 = 0.69
@@ -90,7 +91,7 @@ LATE = {"tail": 0.12, "ear_right": 0.05, "ear_left": 0.07, "fringe_right": 0.1, 
 EARS_BACK = Pose(ear_right=rot(20), ear_left=rot(20))
 
 # Eating: the nose and lip down to the ground in front of the planted paws.
-EATING = Pose(body=rot(-3) + pos(0, -0.3, 0), head=rot(-13), tail=rot(-6))
+EATING = Pose(body=rot(-3) + pos(0, -0.3, 0), head=rot(-13), neck=rot(-6), tail=rot(-6))
 
 # The bite: gathered back, then head and chest thrown forward over the planted hind feet.
 GATHERED = Pose(body=rot(-2) + pos(0, -0.3, 0.7), head=rot(-6), tail=rot(-15)) | EARS_BACK
@@ -105,18 +106,19 @@ LOW = 2
 TUCKED = Pose(front_leg_right=pos(-0.3, LOW, 0), hind_leg_right=pos(-0.3, LOW, 0),
               fringe_right=rot(0, 0, 14) + pos(0, 1, 0))
 TUCKED = TUCKED | TUCKED.mirrored()
-LYING = Pose(body=pos(0, -LOW, 0), head=pos(0, -1, 0)) | TUCKED
+LYING = Pose(body=pos(0, -LOW, 0), head=pos(0, -1, 0), neck=pos(0, -0.5, 0)) | TUCKED
 CURLED = Pose(
     body=pos(0, -LOW, 0),
     head=rot(0, -115, 0) + pos(-3, -1, -5.5),   # turned right across the chest, the cheek against it
+    neck=pos(-1, -1.2, 0),                      # hidden in the skull again
     tail=rot(5, 75, 0),                         # round the rump to the same side
 ) | TUCKED
 
 # Getting up.
-LOOKING = LYING | Pose(head=rot(8, -20, 0) + pos(0, -0.5, -0.5))
-YAWN = LYING | Pose(head=rot(20) + pos(0, 0, 0)) | EARS_BACK
+LOOKING = LYING | Pose(head=rot(8, -20, 0) + pos(0, -0.5, -0.5), neck=rot(4, -10, 0) + pos(0, -0.3, 0))
+YAWN = LYING | Pose(head=rot(20), neck=rot(10)) | EARS_BACK
 FRONT_UP = Pose(body=rot(10) + pos(0, -1, 0), head=rot(-6))
-STRETCH = Pose(body=rot(-12) + pos(0, -0.5, 1.6), head=rot(22), tail=rot(-25)) | EARS_BACK
+STRETCH = Pose(body=rot(-12) + pos(0, -0.5, 1.6), head=rot(22), neck=rot(11), tail=rot(-25)) | EARS_BACK
 STRETCH_BACK = Pose(body=rot(3) + pos(0, 0, -1.2), head=rot(4), tail=rot(-10))
 POSES = {"digging": DIGGING, "crouch": CROUCH, "bristled": BRISTLED, "eating": EATING, "gathered": GATHERED,
          "biting": BITING, "bitten": BITTEN, "lying": LYING, "curled": CURLED, "looking": LOOKING, "yawn": YAWN,
@@ -144,6 +146,9 @@ def build(variant=None):
     body.add(Box("belly", (8, 1, 9))).at((-4, 2, -4))     # hanging fur between the legs
     body.add(Box("rump", (8, 4, 1))).at((-4, 3, 7))       # rounds the rear off
 
+    # A neck inside the skull at rest (note 16): what shows behind the head while it curls round.
+    neck = body.add(Part("neck", pivot=(0, 6, -5)))
+    neck.add(Box("neck", (6, 3, 4))).at((-3, 4, -8))
     head = body.add(Part("head", pivot=(0, 6, -5)))     # the neck, a texel inside the torso
     head.add(Box("skull", (8, 5, 5))).at((-4, 3, -10))
     head.add(Box("muzzle", (6, 4, 2))).at((-3, 3, -12))
@@ -193,6 +198,15 @@ def stood(mob, pose, legs=LEGS):
         _, turn, move = gait.stand(leg, parent, target)
         feet[name] = rot(*turn) + pos(*move)
     return pose | Pose(**feet)
+
+
+def bend_neck(timeline, start, end):
+    """While the head curls round or back between these times, the neck turns about half as far
+    and leans out to the left, filling the bend; before and after it is hidden in the skull."""
+    def part_way(amount):
+        return lambda t: amount * np.sin(np.pi * np.clip((np.asarray(t) - start) / (end - start), 0, 1))
+    timeline.add("neck", "rotation", y=part_way(-28))
+    timeline.add("neck", "position", x=part_way(-1), z=part_way(-1))
 
 
 def walk(mob):
@@ -322,6 +336,7 @@ def fall_asleep(mob):
     t.hold(until=1.5, lag={})
     t.at(2.7, CURLED, lag=LATE)
     t.hold(until=3.2, lag={})
+    bend_neck(t, 1.5, 2.7)
     t.write()
 
 
@@ -354,6 +369,8 @@ def wake_up(mob):
     t.at(5.5, stood(mob, STRETCH_BACK), lag=LATE)
     t.at(5.9, REST, lag=LATE)
     t.hold(until=7.0, lag={})
+
+    bend_neck(t, 0.0, 1.1)
 
     def shake(amount, delay, scale=1.0):
         swing = wave(amount, 0.22, -delay / 0.22)

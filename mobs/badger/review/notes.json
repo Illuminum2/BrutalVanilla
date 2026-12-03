@@ -68,7 +68,7 @@
     }
   ],
   "mob": "badger",
-  "next": 16,
+  "next": 17,
   "notes": [
     {
       "camera": {
@@ -617,6 +617,55 @@
       "stage": "texture",
       "status": "accepted",
       "text": "see if the textures still fit the model"
+    },
+    {
+      "camera": null,
+      "created": "2026-12-03T11:56:47Z",
+      "model": null,
+      "number": 16,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-03T11:56:36Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Hidden neck box"
+              ],
+              "text": ""
+            },
+            "header": "Curled-up neck",
+            "kind": "single",
+            "options": [
+              {
+                "description": "A small box inside the head at rest fills the wedge; a small model change, nothing changes standing",
+                "label": "Hidden neck box",
+                "recommended": true
+              },
+              {
+                "description": "The head turns less far (about 70 degrees), so the wedge is smaller and the curl looser",
+                "label": "Curl less",
+                "recommended": false
+              },
+              {
+                "description": "Keep it as it is",
+                "label": "Leave it",
+                "recommended": false
+              }
+            ],
+            "question": "When the badger curls up to sleep or uncurls, a wedge opens for a moment at the left of its neck. What should I do about it?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-03T12:05:55Z",
+        "change": "c837699d4761",
+        "text": "Hidden neck box added: 6x3x4, inside the head at rest. It shows only while the head curls round or back: there it turns 28 degrees and leans a texel out to the left, so the wedge is filled. In walk, idle, dig, warn and run none of it shows (0 texels), their movement is unchanged, and no face of the texture changed."
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": ""
     }
   ]
 }
