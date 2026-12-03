@@ -29,6 +29,12 @@
       "kind": "ship",
       "open_notes": [],
       "stage": "animated"
+    },
+    {
+      "at": "2026-12-03T11:12:31Z",
+      "kind": "update",
+      "stage": "animated",
+      "text": "Animations from #50"
     }
   ],
   "mob": "goblin",
