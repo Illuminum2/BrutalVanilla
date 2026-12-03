@@ -6,8 +6,8 @@ and the tawny belly. Light from the top left; tops lighter, bottoms and backs da
 back lighter than the flanks; one shade darker where boxes meet; clumped grizzled tips,
 different on the two sides. The tail darkens to a near-black tip at the back.
 
-Variants: pale and dark shift the coat to the ramp's light or dark half; autumn_fat is painted
-as the main model, its extra fat box by the same rules.
+Coats: pale and dark shift the coat to the ramp's light or dark half; autumn is painted as the
+main coat, its wider belly (coat_autumn_belly) by the same rules.
 """
 
 import numpy as np
@@ -40,7 +40,7 @@ def is_(p, word):
     return np.char.find(p.cube.astype(str), word) >= 0
 
 
-def coat(p):
+def main_coat(p):
     """The grizzled fur everywhere: orientation, height, joints, the dark cap on the head."""
     base = 3.8
     base += (p.ny > 0.5) * 1.0                       # tops
@@ -69,31 +69,31 @@ def muzzle(p):
 
 def pale(p):
     """Paler, greyer-blond coat for high slopes near the snow: the ramp's light half, less contrast."""
-    return coat(p) * 0.6 + 2.6
+    return main_coat(p) * 0.6 + 2.6
 
 
 def dark(p):
     """Dark chocolate-brown coat: the ramp's dark half, the grizzled tips kept."""
-    return coat(p) * 0.8 - 0.9
+    return main_coat(p) * 0.8 - 0.9
 
 
 COATS = {"pale": pale, "dark": dark}
 BELLY_SHIFT = {"pale": 1.5, "dark": -0.5}
 
 
-def paint(model, blink=False, variant=None):
-    """Paint the main texture or a variant's; with blink=True the same with the eyes shut."""
+def paint(model, blink=False, coat=None):
+    """Paint the main texture or a coat's; with blink=True the same with the eyes shut."""
     sheet = Sheet(model.read())
-    fur = COATS.get(variant, coat)
+    fur = COATS.get(coat, main_coat)
     sheet.shade(FUR, break_up(fur))
-    shift = BELLY_SHIFT.get(variant, 0)
-    sheet.shade(PALE, break_up(lambda p: belly(p) + shift, shift=1.0), cubes=["chest", "rump"] + (["fat"] if variant == "autumn_fat" else []), faces="down")
-    sheet.shade(FUR, break_up(lambda p: fur(p) - np.clip(p.z - 6, 0, 2) * 1.2, shift=1.0), cubes="tail")
+    shift = BELLY_SHIFT.get(coat, 0)
+    sheet.shade(PALE, break_up(lambda p: belly(p) + shift, shift=1.0), cubes=["torso", "belly"], faces="down")
+    sheet.shade(FUR, break_up(lambda p: fur(p) - np.clip(p.z - 5, 0, 2) * 1.2, shift=1.0), cubes="tail")
     sheet.shade(PALE, break_up(muzzle, shift=0.8, speckle=0.03), cubes="muzzle")
     sheet.feature("muzzle", "north", NOSE, {"f": FUR, "m": PALE})
     sheet.feature("skull", "north", CHEEK, {"m": PALE}, at=(0, 1), mirror=True)
     sheet.feature("skull", "north", LID if blink else EYE, {"f": FUR}, at=(0, 0), mirror=True)
-    sheet.match_flush()                 # legs' outer sides lie in the body's sides (and the fat's in the rump's): same colours, no flicker
+    sheet.match_flush()                 # legs' outer sides lie in the body's sides, the belly's bottom in the torso's: same colours, no flicker
     if sheet.warnings:
         raise ValueError("\n".join(sheet.warnings))
     return sheet.image

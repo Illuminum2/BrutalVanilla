@@ -18,10 +18,10 @@ idle = "On all fours: nibbling grass, head up to look round, breathing, tail swa
 lookout = "Rears up on the hind legs, forepaws at the chest, head turns in jerks"
 whistle = "From upright: a sharp jerk of head and body, tail flicks, then back down"
 
-[variants]
+[coats]
 pale = "Paler, greyer-blond fur; high rocky slopes near the snow"
 dark = "Dark chocolate-brown fur; Alpine marmots vary a lot in colour"
-autumn_fat = "Rounder, a texel wider belly; fattened up before hibernation"
+autumn = "Rounder, a texel wider belly; fattened up before hibernation, late summer and autumn"
 
 [walk]
 stride = 0.251
