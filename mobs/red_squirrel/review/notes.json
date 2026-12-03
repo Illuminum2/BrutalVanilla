@@ -39,7 +39,7 @@
     }
   ],
   "mob": "red_squirrel",
-  "next": 32,
+  "next": 33,
   "notes": [
     {
       "camera": null,
@@ -1635,6 +1635,49 @@
       },
       "stage": "animated",
       "status": "accepted",
+      "text": ""
+    },
+    {
+      "camera": null,
+      "created": "2026-12-03T15:27:37Z",
+      "model": null,
+      "number": 32,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-03T15:18:30Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Fix it: same run, feet kept on the ground"
+              ],
+              "text": ""
+            },
+            "header": "Run: feet in the ground",
+            "kind": "single",
+            "options": [
+              {
+                "description": "",
+                "label": "Leave the run as it was approved",
+                "recommended": false
+              },
+              {
+                "description": "",
+                "label": "Fix it: same run, feet kept on the ground",
+                "recommended": false
+              }
+            ],
+            "question": "The run you approved earlier puts its left front foot up to 0.65 texel into the ground, and the right front and left hind foot about 0.3 (the owner's limit is 0.15). Should I fix that in this update?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-03T15:32:45Z",
+        "text": "Run: the feet stay on the ground. Deepest point below it 0.65 -> 0.08 texel (front left), 0.29 -> 0.07 (front right), 0.29 -> 0.02 (hind left). The body's extra up and down is 0.3 -> 0.1 texel and the feet lift 1 -> 1.3 texel; stride, swing and tilt are as they were."
+      },
+      "stage": "animated",
+      "status": "resolved",
       "text": ""
     }
   ]

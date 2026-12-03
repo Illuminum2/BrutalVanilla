@@ -236,7 +236,8 @@ def run(mob):
     """The dash: a full bound, the body stretching and bunching, the tail streaming out behind."""
     anim = mob.animation("run", 0.4, "loop")
     bound = {"fore_left": (0.0, 0.3), "fore_right": (0.06, 0.3), "hind_left": (0.5, 0.3), "hind_right": (0.53, 0.3)}
-    gait.walk(mob, anim, bound, swing=SWING + 6, body=gait.body_motion(pitch=3, heave=0.3))
+    # little heave, feet lifted higher: with more heave the swinging front feet dip into the ground
+    gait.walk(mob, anim, bound, swing=SWING + 6, lift=1.3, body=gait.body_motion(pitch=3, heave=0.1))
     curve(anim, "head", "rotation", x=wave(-3, 0.2, -0.05))
     for i, (part, rest) in enumerate(zip(TAIL_PARTS, (35, 20, -25))):   # back, flatter behind
         curve(anim, part, "rotation", x=lambda t, r=rest, i=i: r + wave(5 + 3 * i, 0.2, -0.12 - 0.05 * i)(t))
