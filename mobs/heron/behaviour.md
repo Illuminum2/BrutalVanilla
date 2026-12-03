@@ -70,3 +70,8 @@ What the idea leaves open, or what the real animal does differently:
 With the step: the head holds still while the body walks under it, then
 shoots forward (a head bob, as in most walking birds); the body rocks
 slightly over the planted foot; plume and tail follow late and small.
+
+## Contributor decisions
+
+- In flight the neck stays up in its S, as first approved. Concern: real
+  herons fly with the neck pulled back onto the shoulders.
