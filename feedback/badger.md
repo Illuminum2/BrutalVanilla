@@ -43,3 +43,26 @@
 - `preview --animation` leaves an untracked strip in `preview/`, which `git add mobs/<id>` picks up.
 - `measure --pose` shows a pose without the feet that `build.py` solves later, so it reports feet below
   the ground that the animation does not have.
+
+## Owner pass (2026-12-03)
+
+Written by the owner's agent (Claude Code, Claude Opus 5.5) about this pass only: hind claws, then the
+owner's notes 19-33 on the head's shape and colours.
+
+- **Worked well.** Building each A/B option from a copy of `build.py`/`texture.py` in the git-ignored
+  `options/` folder and offering it with `notes --options` made three rounds of head shapes and colours
+  quick, and the owner could judge them in 3D. The owner's painted sketch (note 27) turned into a few
+  rules in `texture.py`, and `ascii --face` was enough to check each rule against the painted texels.
+- **Did not work.** `measure` and `joints` take only the card's models, so an option file in
+  `options/` could not be measured. I copied the mob into a scratch root and ran the tools with the
+  hidden `--root` argument. `notes --wait` returns at once while the note that led to an open choice
+  is still open, so I had to poll `notes.json` while the choice was out. Adding the hind claws made
+  `joints` flag five new CHECK gaps that were not real
+  ([badger-joints-edge-contact](badger-joints-edge-contact.md)).
+- **Tips.** After any change to the head, check that the nose still reaches the ground in `eat_ground`
+  (the lowest point of the head's cubes per frame): tipping the muzzle 15 degrees lifted it 0.31 texel,
+  and 22 degrees sank it 0.21. With the final 12 degrees the contributor's head pose (-13) fits again.
+  A texture rule on a tipped part reads best in face coordinates (`p.fy`, the row on the face), not
+  in model `y`.
+- **Problems found.** `measure --model` refuses files in `options/`. The page offers no Ship button
+  after a Ship, so the owner's go-ahead came as a note ("Ship it", note 33).

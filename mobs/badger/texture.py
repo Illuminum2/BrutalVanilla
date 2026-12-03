@@ -1,16 +1,18 @@
 """The badger's texture, painted by rules in model space (docs/texturing.md).
 
-Ramps: badger_grey (7 shades, 0 dark .. 6 light) for the grizzled back and flanks,
-badger_dark (5) for the legs, belly, chest, throat (the skull's underside) and the face stripes, badger_white
+Ramps: badger_grey (7 shades, 0 dark .. 6 light) for the grizzled back and flanks and the
+lower head, badger_dark (5) for the legs, belly, chest and the face stripes, badger_white
 (5) for the face, the ear tips and the claws. Light from the top left: tops lighter,
 bottoms and backs darker, a shade darker where boxes meet; every area broken up.
 
-The face (build.py's face grid): two black stripes run from beside the nose over the
-eyes to the ears, white between them (the centre stripe) and below them (the cheeks).
-The stripe's lower edge rises from y 4 at the snout to y 6.5 at the ears:
-lower(z) = 4 + (z + 14) * 2.5 / 7. On the top and front faces a stripe texel lies at
-1 <= |x| < 3 and above that edge; on the side faces, in a band 2.5 texels high above it
-(note 5: the face mostly white, the stripes narrow). Throat and lip are black.
+The face (note 27, from the owner's painted sketch): two black stripes run from beside the
+nose over the eyes to the ears. On the tops they lie from |x| 1 out to the edges, white
+between them (the centre stripe); they turn down the skull's front corners over the eyes
+(its top two rows) and run back along the sides in the top row, white under the ears
+(z -8..-6), two rows deep at the eye (the skull's front column; notes 29, 31). Below them the cheek is white, then light grey down to
+the jaw, as on the body; the undersides are grey. The muzzle's sides are black in their top
+row and white below; the snout's sides grey, white in the middle row. The nose pad and the
+lip under it are black, on the snout's front.
 """
 
 import numpy as np
@@ -21,9 +23,9 @@ GREY = ramp("badger_grey")
 DARK = ramp("badger_dark")
 WHITE = ramp("badger_white")
 
-HEAD = ["skull", "muzzle", "snout", "nose", "ear_right", "ear_left"]
+HEAD = ["skull", "muzzle", "snout", "ear_right", "ear_left"]
 EARS = ["ear_right", "ear_left"]
-CLAWS = ["front_claws_right", "front_claws_left"]
+CLAWS = ["front_claws_right", "front_claws_left", "hind_claws_right", "hind_claws_left"]
 FRINGES = ["fringe_right", "fringe_left"]
 
 # Eyes: the skull front's top row (y 7..8), in the outer column of each stripe (x 2..3),
@@ -34,7 +36,8 @@ EYE = """
 SHUT = """
     d2
 """
-# Nose pad, the nose's front (2 x 2): black, the top edge a step lighter (wet shine).
+# Nose pad, on the snout's front, its top two rows in the middle (2 x 2): black, the top edge a
+# step lighter (wet shine). Painted, not a box (note 21).
 NOSE = """
     d2 d1
     d0 d0
@@ -52,22 +55,39 @@ def light(p):
 
 
 def stripe(p):
-    """The face stripes, from the nose over the eyes to the ears (the docstring's rule)."""
-    lower = 4 + (p.z + 14) * 2.5 / 7
-    side = np.abs(p.nx) > 0.5
-    across = (np.abs(p.x) >= 1) & (np.abs(p.x) < 3) & (p.y >= lower)
-    band = (p.y >= lower) & (p.y < lower + 2.5)
-    return has(p, HEAD) & np.where(side, band, across) & ~has(p, EARS)
+    """The face stripes (notes 27, 29): on the tops from |x| 1 to the edge, down the skull's front
+    corners over the eyes (its top two rows) and along the skull's sides in the top row, white
+    under the ears (z -8..-6), two rows deep at the eye (its front column); on the muzzle its top row; on the snout's
+    front beside the pad."""
+    top = (p.ny > 0.5) & (np.abs(p.x) >= 1)
+    skull_front = (p.cube == "skull") & (p.nz < -0.5) & (np.abs(p.x) >= 1) & (p.y >= 6)
+    skull_side = (p.cube == "skull") & (np.abs(p.nx) > 0.5) & ((p.z < -9) & (p.y >= 6) | (p.y >= 7) & ((p.z < -8) | (p.z >= -6)))   # notes 29, 31: the top row, white under the ear (z -8..-6)
+    muzzle = (p.cube == "muzzle") & (np.abs(p.ny) < 0.5) & (p.fy == 0)
+    snout_front = (p.cube == "snout") & (p.nz < -0.5) & (np.abs(p.x) >= 1)
+    return has(p, HEAD) & ~has(p, EARS) & (top | skull_front | skull_side | muzzle | snout_front)
+
+
+def head_grey(p):
+    """Grey on the head, like the body (note 27): the skull's sides below the white cheek band
+    (y < 6) and its front below the muzzle, the undersides, and the snout's sides above and
+    below their white middle row."""
+    skull = (p.cube == "skull") & (np.abs(p.ny) < 0.5) & (p.y < 5 + (np.abs(p.nx) > 0.5))
+    under = has(p, ["skull", "muzzle", "snout"]) & (p.ny < -0.5)
+    snout_side = (p.cube == "snout") & (np.abs(p.nx) > 0.5) & (p.fy != 1)
+    return skull | under | snout_side
+
+
+def head_grey_shade(p):
+    """Light grey, darker towards the throat; the snout's upper row a mid grey."""
+    snout_top = (p.cube == "snout") & (np.abs(p.nx) > 0.5) & (p.fy == 0)
+    return np.where(snout_top, 2.5, 4.2 + (p.y - 4.5) * 0.6 - (p.ny < -0.5) * 1.0)
 
 
 def head_dark(p):
-    """Black on the head: the stripes, the nose, the throat (the skull's underside and its
-    lowest row), the lip under the
-    nose, and the ears except their tips."""
-    lip = (p.cube == "snout") & (p.y < 4)
+    """Black on the head: the stripes, the lip under the nose, and the ears except their tips."""
+    lip = (p.cube == "snout") & (p.fy == p.fh - 1) & (p.nz < -0.5)   # the front's lowest row
     ear = has(p, EARS) & ~((p.ny > 0.5) | (p.fy == 0))
-    throat = (p.cube == "skull") & ((p.ny < -0.5) | (p.y < 4))
-    return stripe(p) | (p.cube == "nose") | throat | lip | ear
+    return stripe(p) | lip | ear
 
 
 def body_dark(p):
@@ -101,12 +121,15 @@ def paint(model, blink=False):
     sheet.shade(GREY[1:], break_up(lambda p: grey(p) - 1))
     sheet.shade(DARK, break_up(dark, shift=1.0, seed=1), where=body_dark)
     sheet.shade(WHITE, break_up(white, shift=1.0, speckle=0.04, seed=2, mirror=True), cubes=HEAD)
+    sheet.shade(GREY[1:], break_up(head_grey_shade, shift=1.0, seed=4, mirror=True), where=head_grey)
+    # The skull's front below the muzzle: one grey, as the face already carries white, black and the eyes.
+    sheet.shade(GREY[1:], 4, where=lambda p: head_grey(p) & (p.cube == "skull") & (p.nz < -0.5))
     sheet.shade(DARK, break_up(dark, shift=0.8, speckle=0.03, seed=3, mirror=True), where=head_dark)
     # The claws are horn, smooth: one pale shade per claw, the tips a step darker, with
     # black gaps between them (every other column across the paw).
     sheet.shade(WHITE, lambda p: 1 - (p.nz < -0.5) * 1.0, cubes=CLAWS)
     sheet.shade(DARK, 1, cubes=CLAWS, where=lambda p: (np.floor(np.abs(p.x)) % 2 == 0) & (np.abs(p.nx) < 0.5))
-    sheet.feature("nose", "north", NOSE, {"d": DARK})
+    sheet.feature("snout", "north", NOSE, {"d": DARK}, at=(1, 0))
     eye = SHUT if blink else EYE
     sheet.feature("skull", "north", eye, {"d": DARK}, at=(1, 0), mirror=True)
     # The flank fur: a ragged lower edge, different on the two sides.

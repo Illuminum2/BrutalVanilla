@@ -12,48 +12,56 @@ sits a texel up the snout's front; proportions from the owner's concept image (h
 height, legs about 0.3 of it).
 
 Side view (z from the nose tip, -15, to the rump, 8; y up):
-  top line      nose 6, snout 6, muzzle 7, skull 8, torso 8, back 9 (z -6..5), torso 8 to z 7, rump 7..3
+  top line      snout tip about 5.6, sloping up over snout and muzzle to 7 at the skull (notes 19,
+                21), skull 8,
+                torso 8, back 9 (z -6..5), torso 8 to z 7, rump 7..3
                 (note 7: the body a texel lower, 8 -> 7 deep)
-  underside     nose 4, snout, muzzle and skull 3 (no throat or chin box: notes 8, 9), belly 2 between
+  underside     snout tip about 3.1 rising to 4 under the muzzle, skull 3 (no throat or chin box: notes 8,
+                9), belly 2 between
                 the legs, flanks 3
                 (the flank fringe hangs to 1)
-Top view, the width from the nose: nose 2, snout 4, muzzle 6, skull 8, torso 10, rump 8;
+Top view, the width from the nose: nose pad 2 (painted), snout 4, muzzle 6, skull 8, torso 10, rump 8;
   the back's top 6 wide.
 
 Part list (texels, w x h x l; at() corners are the left, bottom, front corner):
   body              torso 10x5x13 (y 3..8), back 6x1x11 on it (y 8..9, z -6..5): a rounded top;
                     belly 8x1x9 under it (y 2..3); rump 8x4x1 behind it
-    head            skull 8x5x5 (1 in the torso), muzzle 6x4x2, snout 4x3x2,
-                    nose 2x2x1 (up, at y 4..6, the black lip below it)
+    head            skull 8x5x5 (1 in the torso)
+      muzzle        muzzle 6x3x3 and snout 4x3x2, tipped 12 degrees nose-down about the skull's
+                    front, their tops in one line (notes 19, 21, 26); the nose pad (2x2) and the
+                    black lip below it painted on the snout's front
     neck            6x3x4, hidden in the skull at rest; fills the bend when the head curls round (note 16)
       ear_right/left  2x2x1 each, on the skull's top corners, a texel in front of the body
     fringe_right/left  planes 0x2x3 hanging from the torso's lower side edges between the
                        legs: the long flank fur
     front_leg_right/left  leg 4x4x4 (1 texel sunk in, 3 showing), claws 4x1x1 in front of
                           its foot: the long digging claws
-    hind_leg_right/left   leg 4x4x4, flush with the torso's back
+    hind_leg_right/left   leg 4x4x4, flush with the torso's back; claws 4x1x1 in front of its
+                          foot: shorter than the front ones in life, but a texel is the least a box has
     tail            2x2x4 out of the rump, hanging 25 degrees
-  20 boxes.
+  21 boxes.
 
 Proportion sheet (against the torso length 13):
-  head 9 out in front of the torso (skull 4 + muzzle 2 + snout 2 + nose 1); 9/13 = 0.69
+  head 8.8 out in front of the torso (skull 4 + tipped muzzle and snout 4.8); 8.8/13 = 0.68
   head height 5 (y 3..8) of 9 = 0.56 (concept about 0.5); width 8/10 = 0.8
   legs 3 showing of 9 = 0.33 (concept about 0.28); 4 thick, centred pivots
   body 7 deep (y 2..9) of 13 = 0.54; width 10
 
 Signature features: the striped face, the long low wedge of a head, the low wide body
-with fur hanging low, the long front claws.
+with fur hanging low, the long front claws (the hind claws, shorter in life, the same box).
 
 Face (fronts from the skull forward, top row first; W white, B black stripe, E eye in
 the stripe, . covered by the box in front):
-  skull 8 x 5, x -4..4, y 3..8   W B E W W E B W   y 7   eyes x -2 and +1, in the stripes
-                                 W . . . . . . W   y 3..6, muzzle in front
-  muzzle 6 x 4, x -3..3, y 3..7  B B W W B B       y 6   the stripes run on, 2 wide
-                                 B . . . . B       y 3..5, snout in front
-  snout 4 x 3, x -2..2, y 3..6   B W W B           y 5   the white centre stripe x -1..1
-                                 B . . B           y 4, nose in front; y 3 the lip, black
-  nose 2 x 2, x -1..1, y 4..6    the black pad
-Stripes: x -3..-1 and 1..3 on the skull's top, over the eyes to the ears.
+  skull 8 x 5, x -4..4, y 3..8   B B E W W E B B   y 7   eyes x -2 and +1, in the stripes
+                                 B . . . . . . B   y 6
+                                 W . . . . . . W   y 5, muzzle in front
+                                 G G G G G G G G   y 3..5, grey below the muzzle (note 27)
+  muzzle 6 x 3 and snout 4 x 3, tipped (notes 19, 21): the stripes run on over both, the white
+  centre stripe x -1..1 between them; on the snout's front the nose pad (2 x 2, x -1..1, top two
+  rows) and the black lip (its lowest row). texture.py paints them from where they lie tipped.
+Stripes: |x| 1..4 on the skull's top, over the eyes to the ears; on the sides the top row
+(white under the ears), two rows at the eye, the white cheek below and grey under that
+(notes 27, 29, 31).
 """
 
 import numpy as np
@@ -64,6 +72,7 @@ from brutalvanilla.build import Box, Model, Part, mirror
 
 import texture
 
+MUZZLE_TIP = -12   # degrees muzzle and snout tip nose-down at rest from the skull's front (notes 19-26)
 TAIL_DROOP = 25   # degrees the tail hangs at rest (+x lowers a part reaching backwards)
 
 # Poses (offsets from rest). +x rotation tips a part's top backwards: on the body or head it
@@ -126,13 +135,12 @@ POSES = {"digging": DIGGING, "crouch": CROUCH, "bristled": BRISTLED, "eating": E
 
 
 def leg(name, front):
-    """A leg on the right side: 4x4x4, its top a texel inside the torso (y 3); the front
-    pair with claws reaching a texel forward along the ground."""
+    """A leg on the right side: 4x4x4, its top a texel inside the torso (y 3), with claws
+    reaching a texel forward along the ground (front and hind)."""
     part = Part(name)
     z = -4 if front else 3
     box = part.add(Box(name, (4, 4, 4))).at((1, 0, z))
-    if front:
-        part.add(Box(name.replace("leg", "claws"), (4, 1, 1))).at((1, 0, z - 1))
+    part.add(Box(name.replace("leg", "claws"), (4, 1, 1))).at((1, 0, z - 1))
     part.pivot = box.point("top", offset={"bottom": 1})   # the hip, at the torso's underside
     return part
 
@@ -151,9 +159,11 @@ def build(variant=None):
     neck.add(Box("neck", (6, 3, 4))).at((-3, 4, -8))
     head = body.add(Part("head", pivot=(0, 6, -5)))     # the neck, a texel inside the torso
     head.add(Box("skull", (8, 5, 5))).at((-4, 3, -10))
-    head.add(Box("muzzle", (6, 4, 2))).at((-3, 3, -12))
-    head.add(Box("snout", (4, 3, 2))).at((-2, 3, -14))
-    head.add(Box("nose", (2, 2, 1))).at((-1, 4, -15))
+    # In front of the skull a smaller muzzle and a still smaller snout, tipped together, their tops
+    # in one line: the bridge of the nose slopes down instead of stepping (notes 19, 21, 26).
+    muzzle = head.add(Part("muzzle", pivot=(0, 7, -10), rotation=(MUZZLE_TIP, 0, 0)))
+    muzzle.add(Box("muzzle", (6, 3, 3))).at((-3, 4, -13))
+    muzzle.add(Box("snout", (4, 3, 2))).at((-2, 4, -15))     # the nose pad painted on its front
     ear = head.add(Part("ear_right", pivot=(3, 8, -7)))
     ear.add(Box("ear_right", (2, 2, 1))).at((2, 8, -8))   # a texel clear of the body: free to nod (note 11: kept here)
     head.add(mirror(ear))
