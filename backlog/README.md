@@ -25,9 +25,12 @@ Each idea follows [TEMPLATE.md](TEMPLATE.md):
   habitat in plain words, its size in blocks, its tier
   ([tiers](../style/style-guide.md#animation)), its [rig](../rigs/README.md)
   and the vanilla mobs it must look right next to.
-- **Suggested variants** in a `[variants]` table, if any: one line each on
-  what differs and where that variant lives, in plain words ("paler fur,
-  for snowy mountains"). The contributor decides which to make.
+- **Suggested forms and coats** in `[forms]` and `[coats]` tables, if any
+  ([forms and coats](../docs/layout.md#forms-and-coats)): sex and age
+  where they show ("female = no antlers"), and colours with where or when
+  they are seen ("winter = paler fur, for snowy mountains"). The
+  contributor decides which to make. Older entries have `[variants]`;
+  the concept stage sorts them into forms and coats.
 - **What it does:** a few sentences on how it moves and behaves, from which
   the agent writes `behaviour.md`.
 - **References:** links to footage, photos and encyclopaedia pages, which

@@ -41,8 +41,12 @@ CARD_FIELDS = {   # field -> (type check, description)
 }
 OPTIONAL_FIELDS = {
     "source": (lambda v: v in SOURCES, "one of " + ", ".join(SOURCES)),
+    "ecotype_of": (lambda v: isinstance(v, str) and SNAKE.match(v) is not None, "the id of the mob it comes from"),
 }
-OPTIONAL_TABLES = ("approved", "animations", "planned", "variants", "walk")
+DISTANCE_TABLES = ("walk", "trot", "run")   # animations played by distance walked: stride and length in the card
+OPTIONAL_TABLES = ("approved", "animations", "planned", "forms", "coats", "variants") + DISTANCE_TABLES
+VOCABULARY = Path("style") / "animations.toml"
+VARIANT_VOCABULARY = Path("style") / "variants.toml"     # the names of [forms] and [coats]
 # Texture warnings, set on the bear before and after the owner asked for more variation
 # (docs/checking.md): a one-colour square this wide, more colours on one face, in all.
 FLAT_SQUARE = 6
@@ -93,6 +97,11 @@ def check_card(r: Report, card_path: Path, mob_id: str):
     for key, (ok, description) in OPTIONAL_FIELDS.items():
         if key in card and not ok(card[key]):
             r.add(card_path, f"field '{key}' is {card[key]!r}", f"It must be {description}")
+    if card.get("ecotype_of") == mob_id:
+        r.add(card_path, "ecotype_of names the mob itself", "Name the mob this ecotype comes from")
+    for name in sorted(set(card.get("forms", {})) & set(card.get("coats", {})) if isinstance(card.get("forms"), dict)
+                       and isinstance(card.get("coats"), dict) else []):
+        r.add(card_path, f"'{name}' is in both [forms] and [coats]", "A form is sex or age, a coat is colour")
     if card.get("id") != mob_id:
         r.add(card_path, f"id is {card.get('id')!r} but the folder is '{mob_id}'", "Make them the same")
     if not SNAKE.match(mob_id):
@@ -116,7 +125,8 @@ def check_card(r: Report, card_path: Path, mob_id: str):
     if card.get("stage") in ("texture", "animated") and card.get("palettes") == []:
         r.add(card_path, "palettes is empty", "List the ramps the texture uses")
 
-    for table, what in (("animations", "what it is for"), ("planned", "what it is for"), ("variants", "what differs")):
+    for table, what in (("animations", "what it is for"), ("planned", "what it is for"), ("forms", "what differs"),
+                        ("coats", "what differs, and where or when it is seen"), ("variants", "what differs")):
         entries = card.get(table, {})
         if not isinstance(entries, dict):
             r.add(card_path, f"[{table}] is not a table", f"Make it a table of name = \"{what}\"")
@@ -129,12 +139,13 @@ def check_card(r: Report, card_path: Path, mob_id: str):
                 r.add(card_path, f"[{table}] '{name}' has no description", f"Say {what}")
     for name in sorted(set(card.get("planned", {})) & set(card.get("animations", {}))):
         r.add(card_path, f"'{name}' is in both [animations] and [planned]", "Keep it in [animations] once it is made")
-    walk = card.get("walk")
-    if walk is not None and not (isinstance(walk, dict) and set(walk) == {"stride", "length"} and all(
-            isinstance(v, (int, float)) and not isinstance(v, bool) and v > 0 for v in walk.values())):
-        r.add(card_path, f"[walk] is {walk!r}", "It must be { stride = <blocks per cycle>, length = <seconds> }, "
-              "both above 0, from the walk tool's result")
-        card.pop("walk")
+    for table in DISTANCE_TABLES:
+        cycle = card.get(table)
+        if cycle is not None and not (isinstance(cycle, dict) and set(cycle) == {"stride", "length"} and all(
+                isinstance(v, (int, float)) and not isinstance(v, bool) and v > 0 for v in cycle.values())):
+            r.add(card_path, f"[{table}] is {cycle!r}", "It must be { stride = <blocks per cycle>, "
+                  "length = <seconds> }, both above 0, from the walk tool's result")
+            card.pop(table)
     return card
 
 
@@ -152,7 +163,115 @@ def load_rig(r: Report, card: dict):
         if not isinstance(data.get(key), list):
             r.add(path, f"'{key}' is missing or not a list", "Add it as docs/layout.md shows")
             return None
+    if not isinstance(data.get("wanted", []), list) or not all(
+            isinstance(names, list) for names in data.get("wanted_one_of", [])):
+        r.add(path, "'wanted' or 'wanted_one_of' is not a list (of lists)", "Write them as docs/layout.md shows")
+        return None
     return data
+
+
+def load_vocabulary(r: Report):
+    """The animation names of style/animations.toml as {name: table}, or None if it cannot be read."""
+    path = r.root / VOCABULARY
+    if not path.exists():
+        r.add(path, "missing", "Restore the animation vocabulary from main")
+        return None
+    try:
+        return tomllib.loads(path.read_text(encoding="utf-8"))
+    except tomllib.TOMLDecodeError as e:
+        r.add(path, f"is not valid TOML ({e})", "Fix the syntax")
+        return None
+
+
+def check_vocabulary(r: Report, card_path: Path, card: dict, vocabulary: dict, warnings) -> None:
+    """Every animation name in the card is in the vocabulary; an old name is a warning that names the new one."""
+    renamed = {old: name for name, entry in vocabulary.items() for old in entry.get("replaces", [])}
+    for table in ("animations", "planned"):
+        for name in card.get(table, {}):
+            if name in vocabulary:
+                continue
+            if name in renamed:
+                if warnings is not None:
+                    warnings.append(f"{card_path.relative_to(r.root).as_posix()}: [{table}] '{name}' is called "
+                                    f"'{renamed[name]}' in the vocabulary ({VOCABULARY.as_posix()}). Rename it "
+                                    "in the card and in build.py")
+            else:
+                r.add(card_path, f"[{table}] '{name}' is not in the animation vocabulary",
+                      f"Use a name from {VOCABULARY.as_posix()}, or add it there with what it means "
+                      "(docs/animating.md#the-vocabulary)")
+
+
+def load_variant_vocabulary(r: Report):
+    """style/variants.toml as {"forms": {...}, "coats": {...}, "later": {...}}, or None if it cannot be read."""
+    path = r.root / VARIANT_VOCABULARY
+    if not path.exists():
+        r.add(path, "missing", "Restore the variant vocabulary from main")
+        return None
+    try:
+        data = tomllib.loads(path.read_text(encoding="utf-8"))
+    except tomllib.TOMLDecodeError as e:
+        r.add(path, f"is not valid TOML ({e})", "Fix the syntax")
+        return None
+    return {key: data.get(key, {}) for key in ("forms", "coats", "later")}
+
+
+def check_variant_names(r: Report, card_path: Path, card: dict, vocabulary: dict, warnings) -> None:
+    """[forms] and [coats] use names of the variant vocabulary (an old name is a warning that names the new one);
+    the old [variants] is a warning per line that says where it goes now."""
+    where = VARIANT_VOCABULARY.as_posix()
+    label = card_path.relative_to(r.root).as_posix()
+    renamed = {kind: {old: name for name, entry in vocabulary[kind].items() for old in entry.get("replaces", [])}
+               for kind in vocabulary}
+    for kind, other in (("forms", "coats"), ("coats", "forms")):
+        for name in card.get(kind, {}):
+            if name in vocabulary[kind]:
+                continue
+            if name in renamed[kind]:
+                if warnings is not None:
+                    warnings.append(f"{label}: [{kind}] '{name}' is called '{renamed[kind][name]}' in the vocabulary "
+                                    f"({where}). Rename it in the card and in build.py")
+            elif name in vocabulary[other] or name in renamed[other]:
+                r.add(card_path, f"[{kind}] '{name}' is one of the {other} in the vocabulary", f"Move it to [{other}]")
+            elif kind == "forms":
+                r.add(card_path, f"[forms] '{name}' is not a form of the vocabulary",
+                      f"Use one of {', '.join(vocabulary['forms'])} ({where}); a colour is a coat, a body that "
+                      "differs by place is an ecotype, a mob of its own (docs/layout.md#forms-and-coats)")
+            else:
+                r.add(card_path, f"[coats] '{name}' is not in the variant vocabulary",
+                      f"Use a coat from {where}, or add it there with what it means (docs/layout.md#forms-and-coats)")
+    if warnings is None:
+        return
+    for name in card.get("variants", {}):
+        if name in vocabulary["forms"] or name in renamed["forms"]:
+            advice = f"make it the form '{renamed['forms'].get(name, name)}' in [forms] and build it with --form"
+        elif name in vocabulary["coats"] or name in renamed["coats"]:
+            advice = f"make it the coat '{renamed['coats'].get(name, name)}' in [coats], a texture in every model"
+        elif name in renamed["later"]:
+            advice = ("it is not made for now (" + renamed["later"][name] + "): take the line out of the card; "
+                      "the built file may stay")
+        else:
+            advice = ("a colour is a coat (add the name to the vocabulary), a body that differs is a form (sex, age) "
+                      "or an ecotype, a mob of its own with ecotype_of")
+        warnings.append(f"{label}: [variants] '{name}' is split into [forms] and [coats] now ({where}, "
+                        f"docs/layout.md#forms-and-coats): {advice}")
+    base = card.get("ecotype_of")
+    if isinstance(base, str) and SNAKE.match(base) and not (r.root / "mobs" / base).is_dir():
+        warnings.append(f"{label}: ecotype_of names '{base}', which is not in mobs/. Fine while that mob is in a "
+                        "pull request; check the id")
+
+
+def wanted_warnings(card_path: Path, rig: dict, card_animations, vocabulary) -> list:
+    """The rig's wanted animations the card does not list, under their name or an old one (which check_vocabulary
+    warns about): warnings now, required later."""
+    label = card_path.as_posix()
+    renamed = {old: name for name, entry in (vocabulary or {}).items() for old in entry.get("replaces", [])}
+    card_animations = {renamed.get(name, name) for name in card_animations}
+    lines = [f"{label}: the rig wants '{name}' in [animations]. Add it and make it; it will be required"
+             for name in rig.get("wanted", []) if name not in card_animations]
+    lines += [f"{label}: the rig wants one of {', '.join(names)} in [animations]. Add the one this mob eats "
+              "with and make it; it will be required"
+              for names in rig.get("wanted_one_of", []) if not set(names) & set(card_animations)]
+    return lines
 
 
 def load_ramps(r: Report, card: dict) -> set:
@@ -392,6 +511,14 @@ def check_mob(root: Path, mob_id: str, warnings: list = None) -> list:
     rig = load_rig(r, card)
     ramps = load_ramps(r, card)
     card_animations = card.get("animations", {})
+    vocabulary = load_vocabulary(r)
+    if vocabulary is not None:
+        check_vocabulary(r, folder / "mob.toml", card, vocabulary, warnings)
+    variant_vocabulary = load_variant_vocabulary(r)
+    if variant_vocabulary is not None:
+        check_variant_names(r, folder / "mob.toml", card, variant_vocabulary, warnings)
+    if rig is not None and warnings is not None:
+        warnings += wanted_warnings((folder / "mob.toml").relative_to(root), rig, card_animations, vocabulary)
 
     model_path = folder / f"{mob_id}.bbmodel"
     model = None
@@ -423,10 +550,18 @@ def check_mob(root: Path, mob_id: str, warnings: list = None) -> list:
         for name in sorted(animations - set(card_animations)):
             r.add(folder / "mob.toml", f"the model's animation '{name}' is not in [animations]",
                   "Add it with what it is for")
-        walk = next((a for a in model.animations if a.name == f"animation.{mob_id}.walk"), None)
-        if walk is not None and "walk" in card and abs(walk.length - card["walk"]["length"]) > 1e-6:
-            r.add(folder / "mob.toml", f"[walk] length is {card['walk']['length']:g} s but the walk animation is "
-                  f"{walk.length:g} s", "Copy stride and length from the walk tool's result")
+        for animation in model.animations:
+            name = animation.name.rsplit(".", 1)[-1]
+            if name in DISTANCE_TABLES and name in card and abs(animation.length - card[name]["length"]) > 1e-6:
+                r.add(folder / "mob.toml", f"[{name}] length is {card[name]['length']:g} s but the {name} "
+                      f"animation is {animation.length:g} s", "Copy stride and length from the walk tool's result")
+            elif name in DISTANCE_TABLES and name not in card and warnings is not None:
+                warnings.append(f"mobs/{mob_id}/mob.toml: the {name} animation is played by distance but the card "
+                                f"has no [{name}]. Add [{name}] with stride and length from the walk tool's result")
+            expected = (vocabulary or {}).get(name, {}).get("loop")
+            if expected and animation.loop != expected and warnings is not None:
+                warnings.append(f"{model_path.relative_to(root).as_posix()}: animation '{name}' is "
+                                f"'{animation.loop}', the vocabulary says '{expected}'. Make it {expected}")
         if stage == "animated":
             for name in sorted(set(card_animations) - animations):
                 r.add(model_path, f"animation '{name}' from the card is missing",
@@ -439,7 +574,7 @@ def check_mob(root: Path, mob_id: str, warnings: list = None) -> list:
                 r.add(folder / "mob.toml", f"the rig's animation '{name}' is not in [animations]",
                       "Add it and make it in the model")
     if model is not None and (folder / "preview").is_dir():
-        check_previews(r, folder / "preview", model, mob_id)
+        check_previews(r, folder / "preview", bbmodel.look(model, mob_id, None, list(card.get("coats", {}))), mob_id)
     if model is not None:
         check_variants(r, folder, card, rig, ramps, model, warnings)
     return r.lines
@@ -451,13 +586,18 @@ def _own_boxes(group) -> list:
 
 
 def check_variants(r: Report, folder: Path, card: dict, rig, ramps: set, main, warnings) -> None:
-    """Each variant of the card that exists, <id>_<variant>.bbmodel, by the main model's rules, with the rig's
-    parts and the main model's animations. A variant changes the texture and small parts (tufts): a rig part
-    whose own boxes or pivot differ from the main model's is a warning (docs/layout.md, Variants)."""
+    """Each form of the card that exists, <id>_<form>.bbmodel, and each variant of the old [variants], by the main
+    model's rules, with the rig's parts and the main model's animations; then the coats in every model. A form has
+    a body of its own (antlers left out, longer horns); an old variant changes the texture and small parts (tufts),
+    so a rig part whose own boxes or pivot differ from the main model's is a warning there (docs/layout.md)."""
     mob_id = folder.name
     main_animations = {a.name for a in main.animations}
     main_parts = {g.name: g for g in main.groups()}
-    for name in [v for v in card.get("variants", {}) if SNAKE.match(v)]:
+    models = [(folder / f"{mob_id}.bbmodel", mob_id, main)]
+    kinds = [("form", name) for name in card.get("forms", {})] + [("variant", name) for name in card.get("variants", {})]
+    for kind, name in kinds:
+        if not SNAKE.match(name):
+            continue
         path = folder / f"{mob_id}_{name}.bbmodel"
         if not path.exists():
             continue
@@ -467,7 +607,7 @@ def check_variants(r: Report, folder: Path, card: dict, rig, ramps: set, main, w
             r.add(path, f"cannot be read ({e})", "Build it again")
             continue
         if card_source(card, folder) == "script" and (folder / "build.py").exists():
-            check_built(r, folder / "build.py", path, model, variant=name)
+            check_built(r, folder / "build.py", path, model, **{kind: name})
         check_geometry(r, path, model)
         if all(c.type == "cube" for c in model.cubes):
             check_flush(r, path, model, modelspace.texel_field(model))
@@ -475,16 +615,18 @@ def check_variants(r: Report, folder: Path, card: dict, rig, ramps: set, main, w
         check_textures(r, path, model, mob_id, None, ramps, card.get("palettes") or [])
         if card.get("stage") in ("texture", "animated") and f"{mob_id}_{name}" not in [
                 t.name.removesuffix(".png") for t in model.textures]:
-            r.add(path, f"no texture named '{mob_id}_{name}'", f"Name the variant's texture '{mob_id}_{name}'")
+            r.add(path, f"no texture named '{mob_id}_{name}'", f"Name the {kind}'s texture '{mob_id}_{name}'")
         check_animations(r, path, model, mob_id, parts)
         have = {a.name for a in model.animations}
         for animation in sorted(main_animations - have):
             r.add(path, f"the main model's animation '{animation}' is missing",
-                  "A variant has the main model's animations; build it from the same build.py")
+                  f"A {kind} has the main model's animations; build it from the same build.py")
         for animation in sorted(have - main_animations):
             r.add(path, f"animation '{animation}' is not in the main model",
-                  "A variant has the main model's animations only")
-        if warnings is None:
+                  f"A {kind} has the main model's animations only")
+        if kind == "form":
+            models.append((path, f"{mob_id}_{name}", model))
+        if warnings is None or kind == "form":
             continue
         for part in rig["parts"] if rig else []:
             mine = next((g for g in model.groups() if g.name == part), None)
@@ -494,7 +636,32 @@ def check_variants(r: Report, folder: Path, card: dict, rig, ramps: set, main, w
             if _own_boxes(mine) != _own_boxes(theirs) or tuple(mine.origin) != tuple(theirs.origin):
                 warnings.append(f"{path.relative_to(r.root).as_posix()}: the rig's part '{part}' has other boxes or "
                                 "another pivot than in the main model. A variant changes the texture and adds or "
-                                "removes small parts of their own (tufts); a different body is a separate mob idea")
+                                "removes small parts of their own (tufts); a different body is a form or an "
+                                "ecotype (docs/layout.md#forms-and-coats)")
+    check_coats(r, card, models)
+
+
+def check_coats(r: Report, card: dict, models: list) -> None:
+    """The coats of the card in the models (path, texture stem, model): a coat's parts are groups named
+    coat_<coat>_<part>; once one model has a coat's texture, every model has every coat, <stem>_<coat>, and
+    <stem>_<coat>_blink beside a <stem>_blink (docs/layout.md#forms-and-coats)."""
+    coats = [c for c in card.get("coats", {}) if SNAKE.match(c)]
+    for path, _, model in models:
+        for group in model.groups():
+            if bbmodel.coat_of(group.name, coats) == "":
+                r.add(path, f"group '{group.name}' belongs to no coat of the card",
+                      "Name a coat's parts coat_<coat>_<part> with a coat from [coats], or rename the group")
+    textures = {path: {t.name.removesuffix(".png") for t in model.textures} for path, _, model in models}
+    if not any(f"{stem}_{coat}" in textures[path] for path, stem, _ in models for coat in coats):
+        return                                       # the coats are not made yet
+    for path, stem, _ in models:
+        for coat in coats:
+            if f"{stem}_{coat}" not in textures[path]:
+                r.add(path, f"no texture '{stem}_{coat}' of the coat '{coat}'",
+                      "Every model has every coat: add it in build.py (docs/building.md#coats) and build again")
+            elif f"{stem}_blink" in textures[path] and f"{stem}_{coat}_blink" not in textures[path]:
+                r.add(path, f"no texture '{stem}_{coat}_blink' beside '{stem}_blink'",
+                      "Give each coat its blink texture as the main one has")
 
 
 def check_previews(r: Report, folder: Path, model, mob_id: str) -> None:

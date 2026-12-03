@@ -88,11 +88,12 @@ class Rules(unittest.TestCase):
         self.assertOnly("[variants] name 'Shaggy' is not snake_case", "[variants] 'Shaggy' has no description")
 
     def test_planned_animations(self):
-        self.bear.edit_card("[animations]", '[planned]\nfish = "Catches a fish at a river"\n\n[animations]')
+        self.bear.edit_card("[animations]", '[planned]\ndig = "Digs for roots"\n\n[animations]')
         self.assertEqual(self.problems(), [])
-        self.bear.edit_card('fish = "Catches a fish at a river"', 'walk = "Again"\nFish = ""')
+        self.bear.edit_card('dig = "Digs for roots"', 'walk = "Again"\nFish = ""')
         self.assertOnly("[planned] name 'Fish' is not snake_case", "[planned] 'Fish' has no description",
-                        "'walk' is in both [animations] and [planned]")
+                        "'walk' is in both [animations] and [planned]",
+                        "[planned] 'Fish' is not in the animation vocabulary")
 
     def test_walk_table(self):
         """[walk] length must be the walk animation's (the bear's is 1.2 s)."""
@@ -235,9 +236,11 @@ class Rules(unittest.TestCase):
         warnings = []
         self.bear.edit_card('stage = "animated"', 'stage = "texture"')
         self.assertEqual(check.check_mob(self.bear.root, "bear", warnings), [])
+        warnings = [w for w in warnings if "texture" in w]
         self.assertEqual(warnings, [])
         self.bear.edit_model(lambda d: d["textures"][0].update(source=png_data_url(128, 64, (0x88, 0x61, 0x3f, 255))))
         self.assertEqual(check.check_mob(self.bear.root, "bear", warnings), [])
+        warnings = [w for w in warnings if "texture" in w]
         self.assertEqual(len(warnings), 1, warnings)
         self.assertIn("texture 'bear': ", warnings[0])
         self.assertIn("one-colour block of 6x6 texels or more: chest", warnings[0])
@@ -290,13 +293,52 @@ class Rules(unittest.TestCase):
         self.assertOnly("the model's animation 'rear' is not in [animations]")
 
     def test_card_animation_missing_from_model(self):
-        self.bear.edit_card('rear = "Rising', 'sniff = "Sniffing the air"\nrear = "Rising')
-        self.assertOnly("animation 'sniff' from the card is missing")
+        self.bear.edit_card('rear = "Rising', 'shake = "Shaking the head"\nrear = "Rising')
+        self.assertOnly("animation 'shake' from the card is missing")
 
     def test_rig_animation_on_card(self):
         self.bear.edit_model(lambda d: d["animations"].remove(animation(d, "idle")))
         self.bear.edit_card('idle = "Standing still"\n', "")
         self.assertOnly("the rig's animation 'idle' is not in [animations]")
+
+    # The animation vocabulary (style/animations.toml) and the rig's wanted animations
+
+    def warnings(self):
+        found = []
+        self.assertEqual(check.check_mob(self.bear.root, "bear", found), [])
+        return found
+
+    def test_name_not_in_vocabulary(self):
+        self.bear.edit_card('[walk]', '[planned]\nsniff = "Sniffing the air"\n\n[walk]')
+        self.assertOnly("[planned] 'sniff' is not in the animation vocabulary")
+
+    def test_old_name_warns_with_the_new_one(self):
+        self.bear.edit_card('[walk]', '[planned]\ntakeoff = "Into the air"\n\n[walk]')
+        self.assertIn("[planned] 'takeoff' is called 'take_off' in the vocabulary", "\n".join(self.warnings()))
+
+    def test_rig_wants_run_sleep_and_one_way_to_eat(self):
+        """The bear has walk, idle and rear: the quadruped rig wants run, the sleep and one way of eating."""
+        wanted = [w for w in self.warnings() if "the rig wants" in w]
+        self.assertEqual(len(wanted), 5, wanted)
+        self.assertIn("one of graze, eat_held, eat_ground", wanted[-1])
+        self.bear.edit_card('[walk]', '[planned]\neat_ground = "Tearing at food"\n\n[walk]')
+        self.assertEqual(len([w for w in self.warnings() if "the rig wants" in w]), 5)
+        self.bear.edit_card('[planned]\neat_ground', 'eat_ground')
+        self.bear.edit_model(lambda d: d["animations"].append(dict(animation(d, "rear"), name="animation.bear.eat_ground")))
+        self.assertEqual(len([w for w in self.warnings() if "the rig wants" in w]), 4)
+
+    def test_run_needs_its_table(self):
+        def add_run(d):
+            d["animations"].append(dict(animation(d, "walk"), name="animation.bear.run", length=0.6))
+        self.bear.edit_model(add_run)
+        self.bear.edit_card('rear = "Rising', 'run = "Running"\nrear = "Rising')
+        self.assertIn("the run animation is played by distance but the card has no [run]", "\n".join(self.warnings()))
+        self.bear.edit_card("[walk]", "[run]\nstride = 1.1\nlength = 0.5\n\n[walk]")
+        self.assertOnly("[run] length is 0.5 s but the run animation is 0.6 s")
+
+    def test_core_loop_mode(self):
+        self.bear.edit_model(lambda d: animation(d, "walk").update(loop="once"))
+        self.assertIn("animation 'walk' is 'once', the vocabulary says 'loop'", "\n".join(self.warnings()))
 
     # Stages
 
