@@ -11,10 +11,16 @@
       "kind": "stage_ok",
       "open_notes": [],
       "stage": "model"
+    },
+    {
+      "at": "2026-12-03T09:00:08Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "stage": "texture"
     }
   ],
   "mob": "rhinoceros",
-  "next": 5,
+  "next": 8,
   "notes": [
     {
       "camera": null,
@@ -172,6 +178,184 @@
       "stage": "model",
       "status": "accepted",
       "text": ""
+    },
+    {
+      "camera": null,
+      "created": "2026-12-03T08:50:33Z",
+      "model": null,
+      "number": 5,
+      "point": null,
+      "questions": {
+        "asked": "2026-12-03T08:50:09Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Warm grey-brown"
+              ],
+              "text": ""
+            },
+            "header": "Hide colour",
+            "kind": "single",
+            "options": [
+              {
+                "description": "Dusty savanna grey, as in the walking reference photo",
+                "label": "Warm grey-brown",
+                "recommended": true
+              },
+              {
+                "description": "Plain stone grey, less brown",
+                "label": "Neutral grey",
+                "recommended": false
+              },
+              {
+                "description": "Darker and cooler, heavier looking",
+                "label": "Dark slate",
+                "recommended": false
+              }
+            ],
+            "question": "The rhinoceros needs a new colour ramp for its hide, since no existing ramp fits. Which colour should it be? The horns reuse the boar's tusk ivory, and the eyes and tail tuft its dark bristles."
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-03T08:53:00Z",
+        "text": "New ramp rhino_hide: 7 warm grey-brown shades (hue 8 to 33 degrees, lightness 0.22 to 0.64). Horns and toenails use boar_tusk; eyes, nostrils, ear openings and tail tuft use boar_bristle."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": ""
+    },
+    {
+      "attachments": [
+        "8a4c01ff09177621.png"
+      ],
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 966,
+        "part": null,
+        "pitch": 13.0,
+        "time": 0.0,
+        "width": 1560,
+        "yaw": 310.0,
+        "zoom": 1.06
+      },
+      "created": "2026-12-03T08:52:37Z",
+      "model": "rhinoceros.bbmodel",
+      "number": 6,
+      "point": {
+        "cube": "cheek_front",
+        "face": "east",
+        "part": "body/head",
+        "pixel": [
+          936,
+          587
+        ],
+        "position": [
+          5.0,
+          11.04,
+          -24.97
+        ],
+        "side": "mob's right",
+        "texel": [
+          76,
+          81
+        ]
+      },
+      "reply": {
+        "at": "2026-12-03T08:54:07Z",
+        "evidence": {
+          "region": [
+            904,
+            555,
+            968,
+            619
+          ],
+          "region_changed": 1457,
+          "region_pixels": 4096,
+          "view_changed": 1706,
+          "view_pixels": 1506960
+        },
+        "text": "Eye 2x1 -> 2x2 texels with a glint, its middle 1.5 texels higher (top edge 2 texels), under a dark heavy lid and above a lighter skin fold, as in your photo."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "Place the eyes a bit higher and make them a bit bigger like in this image",
+      "version": {
+        "built": "2026-12-03T08:52:29Z",
+        "hash": "7203e5fbf80b"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 953,
+        "part": null,
+        "pitch": 2.0,
+        "time": 0.0,
+        "width": 1560,
+        "yaw": 290.0,
+        "zoom": 1.06
+      },
+      "created": "2026-12-03T08:55:06Z",
+      "model": "rhinoceros.bbmodel",
+      "number": 7,
+      "point": {
+        "cube": "forehead",
+        "face": "east",
+        "part": "body/head",
+        "pixel": [
+          1005,
+          496
+        ],
+        "position": [
+          5.0,
+          13.55,
+          -25.13
+        ],
+        "side": "mob's right",
+        "texel": [
+          49,
+          85
+        ]
+      },
+      "reply": {
+        "at": "2026-12-03T08:56:17Z",
+        "evidence": {
+          "region": [
+            973,
+            464,
+            1037,
+            528
+          ],
+          "region_changed": 1792,
+          "region_pixels": 4096,
+          "view_changed": 16736,
+          "view_pixels": 1486680
+        },
+        "text": "Both eyes moved 1 texel back and 1 up along the head: z -28..-26 -> -27..-25, y 18..20 -> 19..21 (before the head's tilt). The lid, crease and fold moved with them."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "Place the eyes more up here, so 1 texel back and up",
+      "version": {
+        "built": "2026-12-03T08:53:40Z",
+        "hash": "323ef835da77"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
     }
   ]
 }

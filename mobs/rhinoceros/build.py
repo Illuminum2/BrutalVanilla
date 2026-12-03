@@ -38,6 +38,8 @@ Side: the eye on the cheek's front part (x 5), z -27, y 18, below the rear horn.
 from brutalvanilla.animate import Pose, rot
 from brutalvanilla.build import Box, Model, Part, mirror
 
+import texture
+
 # Bands from the belly up: (name, y bottom, y top, ((half-width, z front, z back), ...)).
 BODY = (
     ("belly", 7, 9, ((6, -4, 8),)),
@@ -119,4 +121,7 @@ def build(variant=None):
     tail = body.add(Part("tail", pivot=(0, 19, 18)))
     tail.add(Box("tail", (2, 7, 1))).at((-1, 12, 18))
     tail.add(Box("tail_tuft", (0, 3, 2))).at((0, 9, 18))
+
+    mob.add_texture(mob.name, texture.paint(mob))
+    mob.add_texture(f"{mob.name}_blink", texture.paint(mob, blink=True))
     return mob
