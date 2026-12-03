@@ -30,7 +30,7 @@ Face (front of the skull, 6 wide x 4 high, top row first; S snout, E eye):
 """
 
 from brutalvanilla import gait
-from brutalvanilla.animate import REST, Pose, Timeline, between, curve, own_scale, rot, twitch, wave
+from brutalvanilla.animate import REST, Pose, Timeline, between, curve, own_scale, pos, rot, twitch, wave
 from brutalvanilla.build import Box, Model, Part, mirror
 
 import texture
@@ -49,10 +49,31 @@ SIT = Pose(
 TAIL_UP = Pose(body=rot(6, about=HIPS), hind_leg_right=rot(-6), hind_leg_left=rot(-6), head=rot(-4), tail=rot(-50))
 TAIL_DOWN = Pose(body=rot(-18), head=rot(-8), tail=rot(22), hind_leg_right=rot(-25), hind_leg_left=rot(-25),
                  front_leg_right=rot(-20), front_leg_left=rot(-20))
-POSES = {"sit": SIT, "tail_up": TAIL_UP, "tail_down": TAIL_DOWN}
+STAND_ANGLE = 65
+_REACH = Pose(front_leg_right=rot(25, 0, 8))         # front paws forward, against the trunk
+STAND = Pose(
+    body=rot(STAND_ANGLE, about=HIPS),
+    head=rot(-STAND_ANGLE + 30),
+    hind_leg_right=rot(-STAND_ANGLE), hind_leg_left=rot(-STAND_ANGLE),
+    tail=rot(-STAND_ANGLE - 8),                       # a prop, flat on the ground
+) | _REACH | _REACH.mirrored()
+# Lying: the belly on the ground, the legs tucked up into the body, a little inside its sides.
+_TUCK = Pose(front_leg_right=pos(-0.3, 2, 0), hind_leg_right=pos(-0.3, 2, 0))
+LYING = Pose(body=pos(0, -2, 0), tail=rot(-15) + pos(0, -1, 0)) | _TUCK | _TUCK.mirrored()
+CURLED = LYING | Pose(head=rot(0, -38, 0) + pos(0, 0, -1), tail=rot(-15, 30, 0) + pos(0, -1, 0))
+STRETCH = Pose(body=rot(-7, about=HIPS) + pos(0, 0, 0.3), head=rot(16), front_leg_right=rot(22) + pos(0, 0.65, 0),
+               front_leg_left=rot(22) + pos(0, 0.65, 0), hind_leg_right=rot(7), hind_leg_left=rot(7), tail=rot(-8))
+POSES = {"sit": SIT, "tail_up": TAIL_UP, "tail_down": TAIL_DOWN, "stand": STAND, "lying": LYING, "curled": CURLED,
+         "stretch": STRETCH}
+
+# The gallop: the hind feet land just after one another, then the front feet.
+GALLOP = {"hind_left": (0.0, 0.35), "hind_right": (0.1, 0.35), "fore_left": (0.45, 0.35), "fore_right": (0.55, 0.35)}
 
 
-def build(variant=None):
+COATS = (None, "dark")
+
+
+def build(form=None):
     mob = Model("beaver")
 
     body = mob.add(Part("body", pivot=(0, 5, 0)))
@@ -81,13 +102,19 @@ def build(variant=None):
     tail.add(Box("tail", (6, 1, 6))).at((-3, 3, 3))
     walk(mob)
     idle(mob)
-    gnaw(mob)
+    run(mob)
+    eat_held(mob)
+    fell(mob)
     swim(mob)
     tail_slap(mob)
+    fall_asleep(mob)
+    sleep(mob)
+    wake_up(mob)
 
-    name = f"beaver_{variant}" if variant else "beaver"
-    mob.add_texture(name, texture.paint(mob, variant=variant))
-    mob.add_texture(f"{name}_blink", texture.paint(mob, blink=True, variant=variant))
+    for coat in COATS:
+        name = f"beaver_{coat}" if coat else "beaver"
+        mob.add_texture(name, texture.paint(mob, coat_name=coat))
+        mob.add_texture(f"{name}_blink", texture.paint(mob, blink=True, coat_name=coat))
     return mob
 
 
@@ -103,6 +130,16 @@ def walk(mob):
         curve(anim, ear, "rotation", x=wave(4, 0.4, -0.3))
 
 
+def run(mob):
+    """The clumsy gallop to the water: hind feet, then front feet; the tail bounces behind."""
+    anim = mob.animation("run", 0.5, "loop")
+    gait.walk(mob, anim, GALLOP, swing=9.5, body=gait.body_motion(heave=0.25))
+    curve(anim, "head", "rotation", x=4 + wave(4, 0.5, -0.05))
+    curve(anim, "tail", "rotation", x=-8 + wave(8, 0.5, -0.25))
+    for ear in ("ear_right", "ear_left"):
+        curve(anim, ear, "rotation", x=-10 + wave(5, 0.5, -0.2))
+
+
 def idle(mob):
     """Standing: breathing, a slow look around, two short sniffs, a rare ear flick."""
     anim = mob.animation("idle", 8.0, "loop")
@@ -114,9 +151,9 @@ def idle(mob):
     curve(anim, "tail", "rotation", x=wave(1, 4), y=wave(2, 8, 0.2))
 
 
-def gnaw(mob):
+def eat_held(mob):
     """Sits up on the hind feet, gnaws in three bursts, drops back to all fours."""
-    anim = mob.animation("gnaw", 6.0, "once")
+    anim = mob.animation("eat_held", 6.0, "once")
     t = Timeline(anim, planted=("hind_leg_right", "hind_leg_left"))
     late = {"tail": 0.1, "ear_right": 0.1, "ear_left": 0.1}
     t.at(0, REST).at(0.9, SIT, lag=late)
@@ -149,4 +186,54 @@ def tail_slap(mob):
     t.at(0.5, TAIL_DOWN, ease="in", lag={"head": 0.05, "ear_right": 0.05, "ear_left": 0.05})
     t.hold(until=0.75, lag={})
     t.at(1.3, REST)
+    t.write()
+
+
+def fell(mob):
+    """Stands up at a trunk and gnaws it in bursts, the head tilted to one side, then drops back."""
+    anim = mob.animation("fell", 7.0, "once")
+    t = Timeline(anim, planted=("hind_leg_right", "hind_leg_left"))
+    late = {"tail": 0.1, "ear_right": 0.1, "ear_left": 0.1}
+    t.at(0, REST).at(1.0, STAND, lag=late)
+    t.hold(until=5.9, lag={})
+    t.at(6.8, REST, lag=late)
+    nod = wave(5, 0.2)
+    t.add("head", "rotation", x=between(nod, 1.5, 2.7) + between(nod, 3.2, 4.2) + between(nod, 4.6, 5.6),
+          z=between(lambda s: 0 * s + 20, 1.2, 2.9, fade=0.3) + between(lambda s: 0 * s - 20, 3.1, 5.7, fade=0.3))
+    t.write()
+
+
+def fall_asleep(mob):
+    """Sinks onto the belly, then turns the head and tail in to curl up. Ends where sleep starts."""
+    anim = mob.animation("fall_asleep", 2.8, "once")
+    t = Timeline(anim)
+    t.at(0, REST).at(1.2, LYING, ease="in_out")
+    t.at(2.5, CURLED, lag={"tail": 0.2})
+    t.hold(until=2.8, lag={})
+    t.write()
+
+
+def sleep(mob):
+    """Asleep, curled up: slow breathing, an ear twitch."""
+    anim = mob.animation("sleep", 6.0, "loop")
+    t = Timeline(anim)
+    t.at(0, CURLED).hold(until=6.0)
+    t.add("head", "rotation", x=wave(1, 3))
+    t.add("ear_right", "rotation", x=twitch(4.2, -14))
+    t.add("body", "scale", x=0.015 + wave(0.015, 3), y=0.008 + wave(0.008, 3))
+    t.write()
+
+
+def wake_up(mob):
+    """Uncurls, looks round, gets up, stretches the front low, then shakes from head to tail."""
+    anim = mob.animation("wake_up", 6.0, "once")
+    t = Timeline(anim)
+    t.at(0, CURLED).at(1.0, LYING)
+    t.hold(until=1.8, lag={})
+    t.at(3.0, REST)
+    t.at(3.7, STRETCH).hold(until=4.2, lag={})
+    t.at(4.8, REST).hold(until=6.0, lag={})
+    t.add("head", "rotation", y=between(wave(10, 0.8), 1.0, 1.8))
+    for part, amount, delay in (("head", 12, 0.0), ("ear_right", 16, 0.1), ("ear_left", 16, 0.1), ("tail", 8, 0.2)):
+        t.add(part, "rotation", z=between(wave(amount, 0.2, -delay), 4.9 + delay, 5.6 + delay, fade=0.15))
     t.write()

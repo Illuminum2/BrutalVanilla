@@ -62,13 +62,13 @@ def scales(p):
 
 
 def dark_coat(p):
-    """The dark variant: the same shading, squeezed into the darkest shades of panda_brown."""
+    """The dark coat: the same shading, squeezed into the darkest shades of panda_brown."""
     return 0.5 + (coat(p) - 1.2) / 3.4 * 1.4
 
 
-def paint(model, blink=False, variant=None):
+def paint(model, blink=False, coat_name=None):
     """Paint the texture; with blink=True the same with the eyes shut."""
-    dark = variant == "dark"
+    dark = coat_name == "dark"
     sheet = Sheet(model.read())
     if dark:
         sheet.shade(DARK, break_up(dark_coat, shift=1.6, speckle=0.12))

@@ -34,7 +34,7 @@
     }
   ],
   "mob": "beaver",
-  "next": 4,
+  "next": 5,
   "notes": [
     {
       "camera": {
@@ -140,6 +140,50 @@
       "stage": "model",
       "status": "accepted",
       "text": "Make this 2D"
+    },
+    {
+      "camera": null,
+      "created": "2026-12-03T11:53:29Z",
+      "model": null,
+      "number": 4,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-03T11:09:29Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Yes, ship it"
+              ],
+              "text": ""
+            },
+            "header": "Ship beaver",
+            "kind": "single",
+            "options": [
+              {
+                "description": "",
+                "label": "Yes, ship it",
+                "recommended": false
+              },
+              {
+                "description": "",
+                "label": "No, I will write notes",
+                "recommended": false
+              }
+            ],
+            "question": "Are the new animations (run, fell, fall_asleep, sleep, wake_up) and the dark coat good to ship?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-03T11:53:47Z",
+        "change": null,
+        "text": "Shipping as shown: 10 animations, run stride 0.187 blocks in 0.5 s, walk slide at most 0.01 texel, neck gap in fell 0.57 texel kept, dark is a coat in the main model."
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": ""
     }
   ]
 }

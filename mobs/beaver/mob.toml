@@ -15,13 +15,22 @@ tools = "build.py with a coding agent"
 [animations]
 walk = "Slow four-beat waddle on land; played faster when hurrying"
 idle = "Standing: breathing, sniffing, a rare ear flick"
-gnaw = "Sitting up on the hind feet and gnawing in bursts, front paws at the mouth"
+eat_held = "Sitting up on the hind feet and gnawing in bursts, front paws at the mouth"
+run = "Clumsy gallop to the water: hind feet, then front feet, the tail bouncing"
+fell = "Standing on the hind legs at a trunk, gnawing it in bursts with the head tilted"
 swim = "Swimming low: hind feet paddle in turn, the tail steers"
 tail_slap = "Alarm: the tail rises, slaps the water flat, the body tips into a dive"
+fall_asleep = "Sinks onto its belly, then turns the head and tail in"
+sleep = "Curled up on the belly: slow breathing, an ear twitch"
+wake_up = "Uncurls, looks round, gets up, stretches and shakes"
 
-[variants]
+[coats]
 dark = "Very dark, almost black fur; shady, cool forest waters"
 
 [walk]
 stride = 0.106
 length = 0.8
+
+[run]
+stride = 0.187
+length = 0.5

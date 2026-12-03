@@ -209,6 +209,10 @@ means = "Clinging to a tree trunk and moving up it"
 kind = "motion"
 means = "Scraping the ground with the front paws in turn, nose down"
 
+[fell]
+kind = "motion"
+means = "Standing on the hind legs at a trunk and gnawing it in bursts"
+
 [bury]
 kind = "motion"
 means = "Digging a small hole, pushing something in, patting it down"

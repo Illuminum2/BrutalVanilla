@@ -3,7 +3,7 @@
 ## Summary
 
 - A round, low, brown beaver that waddles on land, sits up to gnaw wood and is at home in the water.
-- First version: walk, idle, gnaw, swim and tail_slap, all five the idea asks for.
+- Animations: walk, run, idle, eat_held, fell, swim, tail_slap, fall_asleep, sleep and wake_up.
 - Reads from far by the broad flat dark tail, the round hunched back and the light front teeth.
 - The tail trails behind the body, late and small, and only moves strongly to swim, prop the sitting body or slap.
 - Walk: a slow waddle in four beats, with short steps (10 degrees of leg swing) and a clear side-to-side roll, about 0.6 blocks per second.
@@ -22,7 +22,8 @@ What the idea leaves open, or the real animal does differently:
   tips nose-down into the dive. The game moves the mob under water.
 - Ears are small: one rare flick, no more. Blinking is a texture swap
   (`beaver_blink`).
-- The real animal's gallop is left out: hurrying is the same walk, faster.
+- Hurrying to the water it breaks into a short, clumsy gallop.
+- It sleeps curled up on its belly; it wakes slowly, stretches low in front and shakes.
 
 ## Animations
 
@@ -30,15 +31,19 @@ What the idea leaves open, or the real animal does differently:
 |---|---|---|
 | `walk` | moving on land | four legs; `body` roll and bob; `head` nod; `tail` follows late, swaying |
 | `idle` | standing on land | `body` breathing; `head` sniffs and turns; `ear_left`, `ear_right` flick; `tail` barely shifts |
-| `gnaw` | near wood, undisturbed | `body` sits up about the hind hips; hind legs planted; front legs to the mouth; `head` nods in bursts; `tail` flat on the ground |
+| `run` | fleeing to the water | four legs gallop; `body` bobs; `head` nods; `tail` bounces late |
+| `eat_held` | eating, undisturbed | `body` sits up about the hind hips; hind legs planted; front legs to the mouth; `head` nods in bursts; `tail` flat on the ground |
+| `fell` | at a tree trunk | `body` stands up about the hind hips; hind legs planted; front legs to the trunk; `head` tilts and nods in bursts; `tail` props |
 | `swim` | in water | hind legs paddle in turn; front legs tucked; `body` sways; `head` up and level; `tail` waves slowly |
 | `tail_slap` | threat near, at the surface | `tail` up, then down hard; `body` tips nose-down; `head` follows; hind legs kick |
+| `fall_asleep` | tired | `body` sinks, legs tuck under; `head` and `tail` turn in |
+| `sleep` | asleep | `body` breathes; `ear_right` twitches |
+| `wake_up` | waking | `head` and `tail` uncurl; `body` rises, stretches; `head`, ears and `tail` shake |
 
 ## Gait
 
 - Walking speed: lateral-sequence walk (hind foot, then the fore foot of
-  the same side). Hurrying: the same walk faster, to about 1.2 blocks per
-  second; real beavers then gallop.
+  the same side). Hurrying: a gallop, hind feet, then front feet.
 - Speeds are general knowledge and estimated, not measured.
 
 | leg | touch-down (0-1) | duty factor |
