@@ -35,10 +35,18 @@
       "kind": "update",
       "stage": "animated",
       "text": "Animations from #49"
+    },
+    {
+      "at": "2026-12-03T10:39:01Z",
+      "committed": "2026-12-03T10:41:44Z",
+      "kind": "ship",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "animated"
     }
   ],
   "mob": "bison",
-  "next": 25,
+  "next": 26,
   "notes": [
     {
       "camera": {
@@ -1131,6 +1139,53 @@
       "stage": "animated",
       "status": "resolved",
       "text": "make the legs 1 ixel thinner"
+    },
+    {
+      "camera": null,
+      "created": "2026-12-03T10:24:31Z",
+      "model": null,
+      "number": 25,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-03T10:20:38Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [],
+              "text": "it is there my bad"
+            },
+            "header": "Missing preview",
+            "kind": "single",
+            "options": [
+              {
+                "description": "In the repository or the pull request on GitHub",
+                "label": "On GitHub",
+                "recommended": false
+              },
+              {
+                "description": "A tab or picture on this page",
+                "label": "On the review page",
+                "recommended": false
+              },
+              {
+                "description": "The variants have no preview of their own",
+                "label": "Winter and calf",
+                "recommended": false
+              }
+            ],
+            "question": "You wrote that the bison has no preview. Where is it missing for you? The committed turnaround (mobs/bison/preview/turnaround.png) matches the merged model: 'preview bison' reports it unchanged."
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-03T10:24:35Z",
+        "change": null,
+        "text": "Nothing changed: the preview is there. The turnaround is current ('preview bison' reports it unchanged); the animation sheets are rebuilt at Ship."
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": ""
     }
   ]
 }
