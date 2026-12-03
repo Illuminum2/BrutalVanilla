@@ -26,3 +26,5 @@
 
 - Update 1: the feet swing up to 0.37 texel below y = 0 in the approved `take_off` and `stoop` as the legs swing through; left as approved.
 - Update 1: the card still has the old `[variants]` table; issue #62 asks for that change.
+- Update 1: `ship` can cancel its own CI run ([golden_eagle-ship-cancels-its-own-ci.md](golden_eagle-ship-cancels-its-own-ci.md)).
+- Update 1: `review <id> --stop` stopped the page but ended in a traceback (`http.client.IncompleteRead`): the server closed before its answer was read.
