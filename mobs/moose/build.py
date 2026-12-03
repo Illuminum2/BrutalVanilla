@@ -4,38 +4,41 @@ Size: card 2.7 x 2.1 x 0.9 blocks -> about 43 long, 34 high at the hump, 14 wide
 The antlers stand above the hump and out past the body.
 
 Part list (texels, w x h x l):
-  body              chest 14x13x14, hump 10x2x11 + 6x1x7, rump 12x10x13 + 8x1x9 on it, flank 10x2x6
+  body              chest 14x13x14, rump 12x11x13
+    hump            12x5x12, tilted 14 degrees: its front 3 above the chest, sloping down to the rump
     neck            10x9x10
-      bell          plane 0x7x3 and knot 2x2x2, the throat flap, under the neck
-      head          skull 8x7x6, muzzle 6x5x5, bridge 4x1x5, nose 6x6x2, 2 nostrils 1x3x2
-        jaw         4x1x5 under the muzzle, lip 4x1x2
+      bell          2x6x3, the dewlap, its top row inside the neck
+      head          skull 8x8x7, muzzle 6x7x7; rests 12 degrees nose-down
+        jaw         4x1x5 under the muzzle, behind its overhanging end
         ear_right/left     4x3x1 each, sideways behind the antler beams
-        antler_right/left  beam 5x2x2
+        antler_right/left  beam 5x2x2; turned back 12 degrees, so they stay upright
           palm_right/left  10 boxes: root, three steps, 6 uneven tines; tilted 35 degrees out
           brow_right/left  5 boxes: stem, palm, 3 tines; points forward, tilted 15 degrees out
-    front_leg_right/left   upper 4x10x4, shoulder 5x8x6
-      front_shin_right/left  4x10x4, knee 4x3x1, hoof 4x2x1 (note 4)
-    hind_leg_right/left    upper 4x11x4, thigh 5x8x6
-      hind_shin_right/left   4x11x4, hock 4x3x1, hoof 4x2x1
+    front_leg_right/left   column 3x9x3, shoulder 5x10x6
+      front_shin_right/left  3x10x3 (the knee, note 4)
+    hind_leg_right/left    column 3x8x3, thigh 5x10x8
+      hind_shin_right/left   3x11x3 (the hock)
     tail            2x4x1
-  32 of the boxes are the antlers, the signature feature (note 2).
+  55 boxes, 32 of them the antlers, the signature feature (note 2); 23 without them.
+
+Closest mobs (measure): bison 23 boxes, legs 4 to 6 thick; red deer legs 2x2 at 22 high (about 3x3 at the
+  moose's 34), shoulder 3x6x4, thigh 3x7x6; ibex chest and rump as two body boxes.
 
 Proportion sheet (against the body length 27 = chest 14 + rump 13):
-  head 13 long (skull + muzzle + nose) = 0.48; a moose's head is long
-  leg 18 visible under the chest, 20 under the rump = 0.67 to 0.74; cow 12/18 = 0.67
-  hump top 34, rump top 31: the hump stands 3 higher
+  head 14 long (skull + muzzle) = 0.52; a moose's head is long
+  leg 18 visible under the chest, 19 under the rump = 0.67 to 0.70; cow 12/18 = 0.67
+  hump top 34, rump top 30: the hump stands 4 higher
   antlers about 31 wide = 1.96 blocks
 
-Signature features: long legs, shoulder hump, drooping nose with throat flap, broad antlers.
+Signature features: long legs, shoulder hump, drooping nose with dewlap, broad antlers.
 
-Face (front of the skull, 8 wide x 7 high, top row first; E eye, M muzzle, J jaw):
+Face (front of the skull, 8 wide x 8 high, top row first; E eye, M muzzle):
   . . . . . . . .   y 32   antler beams beside, y 31..33
   E E . . . . E E   y 31   eyes 2 x 2 at x 2..4 and -4..-2 (note 3)
   E E . . . . E E   y 30
-  . M M M M M M .   y 29   muzzle 6 wide, y 25..30, 5 long
+  . M M M M M M .   y 29   muzzle 6 wide, y 23..30, 7 long
   . M M M M M M .   ...
-  . M M M M M M .   y 26   the nose hangs down to y 23, nostrils on its front at y 26
-  (jaw 4 wide, y 24)
+  . M M M M M M .   y 23   nostrils on its front at y 26; the jaw 4 wide, y 22
 """
 
 import numpy as np
@@ -75,6 +78,8 @@ LATE = {"bell": 0.1, "ear_right": 0.06, "ear_left": 0.06, "tail": 0.1}
 
 # Height of the knee (front) and hock (hind) above the ground (note 4). The leg above it is one part,
 # the shin below it another, which only bends while the foot is off the ground.
+HUMP_TILT = 14    # the hump's front up
+HEAD_DROP = 12    # the head's nose down; the antlers are turned back by it
 KNEE = {"front_leg": 9, "hind_leg": 10}
 
 
@@ -84,32 +89,22 @@ def build(variant=None):
     mob = Model("moose")
 
     body = mob.add(Part("body", pivot=(0, 24, 0)))
-    chest = body.add(Box("chest", (14, 13, 14))).at((-7, 18, -13))
-    body.add(Box("hump", (10, 2, 11))).at((-5, 31, -12))
-    body.add(Box("hump_top", (6, 1, 7))).at((-3, 33, -10))
-    rump = body.add(Box("rump", (12, 10, 13))).at((-6, 20, 1))
-    body.add(Box("rump_top", (8, 1, 9))).at((-4, 30, 3))
-    body.add(Box("flank", (10, 2, 6))).at((-5, 18, 1))
+    body.add(Box("chest", (14, 13, 14))).at((-7, 18, -13))
+    body.add(Box("rump", (12, 11, 13))).at((-6, 19, 1))
+    hump = body.add(Part("hump", pivot=(0, 31, 2), rotation=(HUMP_TILT, 0, 0)))
+    hump.add(Box("hump", (12, 5, 12))).at((-6, 26, -10))
 
     neck = body.add(Part("neck", pivot=(0, 26, -12)))
     neck.add(Box("neck", (10, 9, 10))).at((-5, 21, -20))
 
-    head = neck.add(Part("head", pivot=(0, 29, -17)))
-    head.add(Box("skull", (8, 7, 6))).at((-4, 26, -22))
-    head.add(Box("muzzle", (6, 5, 5))).at((-3, 25, -27))
-    head.add(Box("nose", (6, 6, 2))).at((-3, 23, -29))
-    head.add(Box("nose_bridge", (4, 1, 5))).at((-2, 30, -27))
-    head.add(Box("nostril_right", (1, 3, 2))).at((3, 24, -29))
-    head.add(Box("nostril_left", (1, 3, 2))).at((-4, 24, -29))
-    jaw = head.add(Part("jaw", pivot=(0, 25, -22)))
-    jaw.add(Box("jaw", (4, 1, 5))).at((-2, 24, -27))
-    jaw.add(Box("lip", (4, 1, 2))).at((-2, 23, -27))
+    head = neck.add(Part("head", pivot=(0, 29, -17), rotation=(-HEAD_DROP, 0, 0)))
+    head.add(Box("skull", (8, 8, 7))).at((-4, 25, -23))
+    head.add(Box("muzzle", (6, 7, 7))).at((-3, 23, -30))
+    jaw = head.add(Part("jaw", pivot=(0, 23, -23)))
+    jaw.add(Box("jaw", (4, 1, 5))).at((-2, 22, -28))
     bell = neck.add(Part("bell", pivot=(0, 21, -18)))
-    if variant == "cow":
-        bell.add(Box("bell", (0, 4, 3))).at((0, 17, -20))
-    else:
-        bell.add(Box("bell", (0, 7, 3))).at((0, 14, -20))
-        bell.add(Box("bell_knot", (2, 2, 2))).at((-1, 19, -19))
+    drop = 3 if variant == "cow" else 5
+    bell.add(Box("bell", (2, drop + 1, 3))).at((-1, 21 - drop, -20))   # its top row inside the neck
     if variant == "winter":
         for holder, name, x, top, z, length in ((neck, "ruff", 5, 21, -20, 7), (body, "fringe", 7, 18, -5, 6)):
             fur = Part(f"{name}_right", pivot=(x, top, z + length // 2))
@@ -124,24 +119,18 @@ def build(variant=None):
     if variant != "cow":
         head.add(mirror(head.add(antler())))
 
-    for name, hip, end, height in (("front_leg", chest, "front", 19), ("hind_leg", rump, "back", 21)):
-        leg = Part(f"{name}_right")
-        inward = {"back": 2} if end == "front" else {"front": 2}
-        box = leg.add(Box(f"{name}_right", (4, height - KNEE[name], 4))).attach(hip, "bottom", align=["right", end], inset=1,
-                                                                   offset={**inward, "left": 1})
-        leg.pivot = box.point("top")
+    # Plain columns, the shin a box of its own so the knee and the hock can bend (note 4). Pivots at the
+    # joints, inside the shoulder and thigh boxes.
+    for name, x, z, top in (("front_leg", 4, -11, 18), ("hind_leg", 3, 8, 18)):
+        shin = name.replace("leg", "shin")
+        leg = Part(f"{name}_right", pivot=(x + 1, 19, z + 2) if name == "front_leg" else (x + 1, 21, z + 2))
+        leg.add(Box(f"{name}_right", (3, top - KNEE[name], 3))).at((x, KNEE[name], z))
         if name == "front_leg":
-            leg.add(Box("shoulder_right", (5, 8, 6))).at((3, 15, -12))
-            lower = leg.add(Part("front_shin_right", pivot=(4, KNEE[name], -9)))
-            lower.add(Box("front_leg_lower_right", (4, KNEE[name] + 1, 4))).at((2, 0, -11))
-            lower.add(Box("front_leg_knee_right", (4, 3, 1))).at((2, KNEE[name] - 1, -12))
-            lower.add(Box("front_hoof_right", (4, 2, 1))).at((2, 0, -12))
+            leg.add(Box("shoulder_right", (5, 10, 6))).at((3, 14, -12))
         else:
-            leg.add(Box("thigh_right", (5, 8, 6))).at((2, 16, 7))
-            lower = leg.add(Part("hind_shin_right", pivot=(3, KNEE[name], 10)))
-            lower.add(Box("hind_leg_lower_right", (4, KNEE[name] + 1, 4))).at((1, 0, 8))
-            lower.add(Box("hind_leg_hock_right", (4, 3, 1))).at((1, KNEE[name] - 1, 12))
-            lower.add(Box("hind_hoof_right", (4, 2, 1))).at((1, 0, 7))
+            leg.add(Box("thigh_right", (5, 10, 8))).at((2, 14, 5))
+        lower = leg.add(Part(f"{shin}_right", pivot=(x + 1, KNEE[name], z + 2)))
+        lower.add(Box(f"{name}_lower_right", (3, KNEE[name] + 1, 3))).at((x, 0, z))
         body.add(leg)
         body.add(mirror(leg))
 
@@ -165,7 +154,7 @@ def build(variant=None):
 def antler():
     """The right antler: a beam out of the skull, the main palm (stepped outline, uneven tines) and the
     smaller brow palm pointing forward."""
-    part = Part("antler_right", pivot=(4, 32, -19))
+    part = Part("antler_right", pivot=(4, 32, -19), rotation=(HEAD_DROP, 0, 0))
     part.add(Box("beam_right", (5, 2, 2))).at((4, 31, -20))
     palm = part.add(Part("palm_right", pivot=(8, 32, -19), rotation=(0, 0, -35)))
     for name, size, corner in (

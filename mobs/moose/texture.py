@@ -19,7 +19,7 @@ COATS = {None: (FUR, 0.0), "cow": (FUR, 0.6), "winter": (BRISTLE, 2.5), "dark": 
 
 HOOF_TOP = 2
 EYE_Y = (30, 31)  # the eye's rows, from the face grid in build.py
-SKULL_FRONT = -22
+SKULL_FRONT = -23
 
 # Skull front, outer two columns, rows 0 to 3 (y 32 to 29). Note 3: the eye is 2 x 2 with a light
 # inner corner, paler fur above and below it.
@@ -35,8 +35,9 @@ SHUT = """
     f1 f1
     f4 ..
 """
-# Nose front, 6 x 6, y 28 (top) to y 23: dark pad, nostrils at y 26, mouth at the bottom.
+# Muzzle front, 6 x 7, y 29 (top) to y 23: dark pad, nostrils at y 26, mouth at the bottom.
 NOSE = """
+    .. .. .. .. .. ..
     .. .. .. .. .. ..
     .. d3 d2 d2 d3 ..
     d0 d1 d2 d2 d1 d0
@@ -62,8 +63,8 @@ def coat(p):
     base = 1.9 + light(p) + np.clip((p.y - 24) / 10, -0.6, 0.8)
     base += starts(p, "hump") * 0.5
     leg = starts(p, "front_leg", "hind_leg")
-    base += leg * np.clip((13 - p.y) / 8, 0, 1) * 1.2          # paler stockings
-    base += starts(p, "muzzle", "nose", "nostril", "jaw", "lip") * 0.7
+    base += leg * np.clip((12 - p.y) / 5, 0, 1) * 2.6          # paler stockings
+    base += starts(p, "muzzle", "jaw") * 0.7
     base -= starts(p, "bell") * 0.6
     return np.clip(base, 0.5, 5.4)
 
@@ -76,8 +77,7 @@ def antler(p):
 
 
 def hoof(p):
-    box = starts(p, "front_hoof", "hind_hoof")
-    return np.where(box | (starts(p, "front_leg", "hind_leg") & (p.y < HOOF_TOP)), 1.2 + light(p) * 0.6, np.nan)
+    return np.where(starts(p, "front_leg", "hind_leg") & (p.y < HOOF_TOP), 1.2 + light(p) * 0.6, np.nan)
 
 
 def inner_ear(p):
@@ -103,15 +103,13 @@ def paint(model, blink=False, variant=None):
     antlers = pick("beam", "palm", "tine", "brow")       # the cow has none
     if antlers:
         sheet.shade(PALE, break_up(antler, shift=0.8, speckle=0.03), cubes=antlers)
-    sheet.shade(DARK, break_up(hoof, shift=0.4, speckle=0.0), cubes=pick("front_leg", "hind_leg", "front_hoof", "hind_hoof"))
+    sheet.shade(DARK, break_up(hoof, shift=0.4, speckle=0.0), cubes=pick("front_leg", "hind_leg"))
     sheet.shade(PALE, inner_ear, cubes=pick("ear"))
-    sheet.feature("nose", "north", NOSE, {"d": DARK})
+    sheet.feature("muzzle", "north", NOSE, {"d": DARK})
     sheet.feature("skull", "north", SHUT if blink else EYE, {"d": DARK, "f": fur, "c": PALE}, at=(0, 0), mirror=True)
     sheet.shade(fur, eye_ring, cubes="skull")
     if not blink:
         sheet.shade(DARK, eye_side, cubes="skull")
-    # Ragged lower edge of the throat flap: noise only, so both sides of the plane match.
-    sheet.clear(cubes="bell", where=lambda p: (p.fh - 1 - p.fy == 0) & (p.noise(0.7, 7) < 0.5))
     planes = pick("ruff", "fringe")                      # the winter fur: ragged lower edge
     if planes:
         sheet.clear(cubes=planes, where=lambda p: (p.fh - 1 - p.fy == 0) & (p.noise(0.7, 8) < 0.5))

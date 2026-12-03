@@ -26,7 +26,7 @@
     }
   ],
   "mob": "moose",
-  "next": 6,
+  "next": 7,
   "notes": [
     {
       "camera": null,
@@ -281,7 +281,7 @@
         "text": "Each leg now has two parts, with a knee in front (9 texels high) and a hock behind (10 texels high). In the walk the knee bends up to 32 degrees and the hock up to 20, only while the foot is in the air. Feet on the ground slide at most 0.03 texel (before: 0.02). The front knees also bend in warn and charge. Boxes 64 -> 72. All three variants are rebuilt with it."
       },
       "stage": "animated",
-      "status": "resolved",
+      "status": "accepted",
       "text": "Add a knee joint as well",
       "version": {
         "built": "2026-12-02T10:06:42Z",
@@ -337,6 +337,50 @@
       "reply": {
         "at": "2026-12-02T10:25:09Z",
         "text": "Done as chosen: the knee bends only while the foot is in the air. Details are in the answer to note 4."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": ""
+    },
+    {
+      "camera": null,
+      "created": "2026-12-03T14:54:47Z",
+      "model": null,
+      "number": 6,
+      "page_lang": "de",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-03T14:50:33Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Yes, go on"
+              ],
+              "text": ""
+            },
+            "header": "Body",
+            "kind": "single",
+            "options": [
+              {
+                "description": "",
+                "label": "Yes, go on",
+                "recommended": false
+              },
+              {
+                "description": "",
+                "label": "Change something",
+                "recommended": false
+              }
+            ],
+            "question": "Is the new body right?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-03T14:54:56Z",
+        "change": null,
+        "text": "The new body is kept: 72 -> 55 boxes, legs 4x4 -> 3x3 thick. Next come the animations."
       },
       "stage": "animated",
       "status": "resolved",

@@ -67,3 +67,4 @@ The knee (`front_shin_right`, `front_shin_left`) and the hock
 ## Contributor decisions
 
 - Add a knee joint to the legs; concern: the guide asks for one box per leg, and the walk tool cannot plan a knee, so it bends only in the air.
+- More details on the model (note 2): taken back on the body after the owner's review in pull request #38 (fewer boxes, detail painted); the antlers keep theirs. The knee stays, as two boxes of the same thickness.
