@@ -26,13 +26,14 @@
     },
     {
       "at": "2026-12-02T09:41:53Z",
+      "committed": "2026-12-03T15:36:44Z",
       "kind": "ship",
       "open_notes": [],
       "stage": "animated"
     }
   ],
   "mob": "lynx",
-  "next": 24,
+  "next": 30,
   "notes": [
     {
       "camera": null,
@@ -1416,6 +1417,280 @@
       "stage": "animated",
       "status": "accepted",
       "text": ""
+    },
+    {
+      "camera": null,
+      "created": "2026-12-03T15:16:02Z",
+      "model": null,
+      "number": 24,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-03T15:10:48Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "B: wolf size"
+              ],
+              "text": ""
+            },
+            "header": "Size",
+            "kind": "single",
+            "options": [
+              {
+                "description": "about 1.1 long x 1.05 high (tuft tips) x 0.5 wide; back 11 texels (0.69 = the real shoulder), legs 5 tall, nose to rump 0.95: the real lynx's size, 2-3 texels lower than the wolf, taller than the badger",
+                "label": "A: a bit under the wolf",
+                "recommended": false
+              },
+              {
+                "description": "about 1.35 long x 1.25 high (tuft tips) x 0.5 wide; back 13 texels (0.81) like the wolf's, legs 6-7 tall, nose to rump 1.15 (wolf 1.25): a compact, chunky cat as big as the wolf, a little bigger than the real lynx",
+                "label": "B: wolf size",
+                "recommended": true
+              },
+              {
+                "description": "about 1.6 long x 1.45 high x 0.62 wide; back 15 texels (0.94), legs 8 tall: 2 texels above the wolf, still about 40 % smaller than today",
+                "label": "C: a bit over the wolf",
+                "recommended": false
+              }
+            ],
+            "question": "Which size should the reworked lynx have? The real Eurasian lynx is 80-130 cm head and body, 60-75 cm at the shoulder, 15-30 kg. Vanilla wolf: 0.6 x 0.85 hitbox, back about 13-14 texels (0.85 blocks), ear tips 1.0, about 1.25 blocks nose to rump, 0.5 wide. Badger (#17): 1.6 long, back 9 texels (0.56), 0.62 wide. Today's lynx: 2.75 x 1.81 x 0.62, back 19 texels."
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-03T15:16:50Z",
+        "change": "d6ed4038d355",
+        "text": "Size B, wolf size: card size 2.4 x 1.2 x 0.6 -> 1.35 x 1.25 x 0.5 blocks (length x height to the tuft tips x width); back 19 -> 13 texels. The rebuild follows the part plan (questions next). behaviour.md's note-2 decision line now says it was replaced by this."
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": ""
+    },
+    {
+      "camera": null,
+      "created": "2026-12-03T15:19:02Z",
+      "model": null,
+      "number": 25,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-03T15:16:50Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Yes, as listed"
+              ],
+              "text": ""
+            },
+            "header": "Part plan",
+            "kind": "single",
+            "options": [
+              {
+                "description": "13 boxes, one body box, the closest to reference 3",
+                "label": "Yes, as listed",
+                "recommended": true
+              },
+              {
+                "description": "a deep chest 8x8x6 (y 5..13) and a rump 8x7x6 (y 6..13): the deeper ribcage and the tuck-up, 14 boxes",
+                "label": "Two body boxes",
+                "recommended": false
+              }
+            ],
+            "question": "Rebuild with this part list (texels, w x h x l)? NOW 32 boxes: body 5 (chest 10x9x12, waist 8x7x8, rump 10x7x10, hips 8x2x8, shoulders 8x1x6); head 7 (skull 8x7x7, muzzle 6x3x3, chin 4x1x2, ruffs 2x4x4 with 1x1x3 tips); ears 4 (3x4x1 + 1x3 tuft planes); front legs 4 (column 3x8x3 + paw 3x2x5); hind legs 10 (thigh steps 3x2x6, 3x2x5, 3x1x4, hock 3x4x3, paw 3x2x5); tail 2 (2x2x8 + tip 2x2x3). INTO THE TEXTURE: the waist tuck-up, hips and shoulder layers, chin, ruff boxes, paws and thigh steps (black toe marks and big paws painted on plain columns), the black tail tip. NEW, 13 boxes: body one box 8x7x12 (y 6..13); head a cube 6x6x5 (y 9..15), 1 into the body's front; muzzle 4x3x2 at the head's bottom, sticking out 2; ears 2x3x1 on the head's top outer corners (to y 18), each with a thin black tuft plane 1x2 on top (to y 20); four column legs 3x7x3 (6 below the body, 1 inside), flush with the body's sides, 3/8 of the body width (now 3/10); a stub tail 2x2x4 hanging back 30 deg from the body's top back edge. Overall about 21.5 x 20 x 8 texels = 1.34 x 1.25 x 0.5 blocks. Head 6 wide on an 8-wide body, head + muzzle 7 long = 0.58 of the body (wolf head 6 wide on the 8-wide mane)."
+          },
+          {
+            "answer": {
+              "picked": [
+                "Painted + beard plane"
+              ],
+              "text": ""
+            },
+            "header": "Cheek ruff",
+            "kind": "single",
+            "options": [
+              {
+                "description": "one plane 6x2, 0 thick, hanging under the back of the jaw, cream with dark bars; the outline shows the ruff from the side and the front",
+                "label": "Painted + beard plane",
+                "recommended": true
+              },
+              {
+                "description": "no geometry for the ruff; the head's lower sides carry it",
+                "label": "Painted only",
+                "recommended": false
+              }
+            ],
+            "question": "The cheek ruff: painted only, or painted plus one flat plane for the part that hangs below the jaw (the beard shape of reference 3)? Painted on the head's sides either way: pale with two dark bars."
+          },
+          {
+            "answer": {
+              "picked": [
+                "Level"
+              ],
+              "text": ""
+            },
+            "header": "Back line",
+            "kind": "single",
+            "options": [
+              {
+                "description": "all legs 7 tall, back at y 13 from end to end; simplest for the animations",
+                "label": "Level",
+                "recommended": true
+              },
+              {
+                "description": "hind legs 1 longer (8), the body box turned 4 deg nose down so the rump is about 1 texel higher than the shoulders",
+                "label": "Tipped 4 deg",
+                "recommended": false
+              }
+            ],
+            "question": "The back: level on four legs of one length (as reference 3), or tipped down to the shoulders by an angled body (the real lynx's hind legs are longer, so its rump stands a little higher)?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-03T15:22:36Z",
+        "change": "cabdf73973ce",
+        "text": "Rebuilt as planned: 32 -> 13 boxes (3 of them planes), 9 groups. Body 5 boxes -> one 8x7x12 (y 6..13, back 19 -> 13). Head 7 boxes -> cube 6x6x5 (y 9..15) + muzzle 4x3x2 + the ruff's beard plane 6x2 hanging to y 7. Ears 3x4x1 -> 2x3x1 (to y 18), tufts 1x3 -> 1x2 planes (to y 20). Legs 2 + 5 boxes each -> one column 3x7x3 each, all 7 long (front 10, hind 11 before), 3/8 of the body width (3/10 before). Tail 2x2x8 + tip -> stub 2x2x4 at 30 deg. Overall 0.62 x 1.81 x 2.75 -> 0.5 x 1.25 x 1.28 blocks; card set to 1.3 x 1.25 x 0.5. Head/body length 0.36 -> 0.58. The snow coat's longer ruff (note 23) is now a plane 6x1 under the beard, group coat_snow_ruff."
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": ""
+    },
+    {
+      "camera": {
+        "animation": "idle",
+        "flat": false,
+        "grid": false,
+        "height": 1017,
+        "part": null,
+        "pitch": 38.0,
+        "time": 0.5,
+        "width": 1598,
+        "yaw": 14.0,
+        "zoom": 0.64
+      },
+      "created": "2026-12-03T15:23:37Z",
+      "model": "lynx.bbmodel",
+      "number": 27,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 30,
+        "frames": 540,
+        "length": 9.0,
+        "playing": true
+      },
+      "point": null,
+      "reply": {
+        "at": "2026-12-03T15:28:26Z",
+        "change": "498de78d3552",
+        "text": "Idle now standing: the lying pose (body -5 texels, legs turned 90 deg) is gone; all four feet stay on the ground (foot heights within 0.02 texel over the 9 s). Same 9 s loop: breathing; head looks around (yaw 14 + 3 deg), tilts into the look (roll 4 deg) and dips once to listen (pitch -3 at 5.6 s); ears turn one at a time (25, -15, 12 deg) and give a small flick back (6 deg) as they turn; tail sways 5 deg on a 4.5 s wave, rises and falls 2 deg with the breath, tip flicks at 2.2, 5.0, 7.9 s. joints: no gap or penetration over the limits. Card line and behaviour.md updated; the note-22 decision (lying idle) is marked as replaced."
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": "Idle should be standing",
+      "version": {
+        "built": "2026-12-03T15:21:43Z",
+        "hash": "519d695bf3f8"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 30,
+        "playing": true,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": "idle",
+        "flat": false,
+        "grid": false,
+        "height": 1010,
+        "part": null,
+        "pitch": 10.0,
+        "time": 7.05,
+        "width": 1598,
+        "yaw": 49.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-03T15:33:56Z",
+      "model": "lynx.bbmodel",
+      "number": 28,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 423,
+        "frames": 540,
+        "length": 9.0,
+        "playing": true
+      },
+      "point": null,
+      "reply": {
+        "at": "2026-12-03T15:34:40Z",
+        "change": "2993dcca8bfc",
+        "text": "Removed the downward dip (pitch -3 deg at 5.6 s). In its place a sound from the left: the left ear turns 20 deg towards it at 5.4 s, then the head snaps 18 deg that way in 0.15 s (yaw -8 -> +9 deg at 5.75 s), holds while listening and turns back at 6.9 s. Head pitch now only the slow 1.5 deg breathing wave. joints idle: head-body no gap, new penetration 0.73 (under 1)."
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": "Why does the head twitch down in idle? remove it or twitch in a view direction to simulate it hearing a sound",
+      "version": {
+        "built": "2026-12-03T15:27:50Z",
+        "hash": "92b206e3f412"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 423,
+        "playing": true,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": "idle",
+        "flat": false,
+        "grid": false,
+        "height": 1010,
+        "part": null,
+        "pitch": 10.0,
+        "time": 1.6667,
+        "width": 1598,
+        "yaw": 49.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-03T15:36:00Z",
+      "model": "lynx.bbmodel",
+      "number": 29,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 100,
+        "frames": 540,
+        "length": 9.0,
+        "playing": true
+      },
+      "point": null,
+      "reply": {
+        "at": "2026-12-03T15:36:06Z",
+        "change": null,
+        "text": "Shipping: preview, check (0 problems) and ship now; the PR comment lists the changes and the animations still to make."
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": "Ship it",
+      "version": {
+        "built": "2026-12-03T15:34:27Z",
+        "hash": "e22bdcd9ff5f"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 100,
+        "playing": true,
+        "sheet": false,
+        "tab": "animated"
+      }
     }
   ]
 }

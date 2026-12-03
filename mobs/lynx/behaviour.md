@@ -3,8 +3,8 @@
 ## Summary
 
 - A shy, long-legged wild cat that sits still and watches, stalks low and pounces on small animals.
-- First version: walk, idle (lying, head up), stalk and pounce; all four from the idea.
-- Reads from far by the tall legs and big paws, the short black-tipped tail, the black ear tufts and the cheek ruffs.
+- First version: walk, idle (standing, watching), stalk and pounce; all four from the idea.
+- Reads from far by the black ear tufts, the cheek ruff with its beard under the jaw, the stub tail with the black tip and the spotted coat; a compact, blocky cat of wolf size (owner's rework).
 - Ears turn on their own and the tail tip flicks; blinking is a texture swap.
 - Walk: a slow lateral four-beat walk, hind feet stepping into the front prints, about 25 degrees of leg swing.
 
@@ -31,7 +31,7 @@ What the idea leaves open:
 | animation | trigger | parts that move |
 |---|---|---|
 | `walk` | moving | four legs; `body` shoulder roll; `head` steady; `ear_left`, `ear_right`, `tail` follow |
-| `idle` | standing still | lies down: `body` drops onto the belly, forelegs forward, hind legs folded; `head` looks around; ears turn one at a time; `tail` tip flicks; breathing |
+| `idle` | standing still | stands, feet planted; `head` looks around, tilts into the look, snaps towards a sound and listens; ears turn one at a time and settle; `tail` sways, its tip flicks; breathing |
 | `stalk` | approaching prey | slow walk with the legs angled under the body so it sits lower (one box per leg, no knee); `head` low and forward; `tail` low |
 | `pounce` | attacking prey | crouch, hind-end wiggle, leap: hind legs push, front legs reach; land; `tail` swings for balance; ears forward |
 
@@ -57,6 +57,7 @@ slightly and the ears stay still.
 
 ## Contributor decisions
 
-- Note 2: about twice the idea's size (card 1.2 x 0.75 x 0.4 -> 2.4 x 1.2 x 0.6 blocks), larger than a real lynx and the vanilla wolf; concern: it no longer reads as a mid-sized cat next to the fox and ocelot.
-- Note 22: the idle lies down (sphinx) instead of sitting; the long body on rigid 10-texel forelegs cannot sit upright.
-- Note 23: the snow variant's cheek ruffs are a texel longer (2x5x4 instead of 2x4x4) inside the head part; concern: check warns that a variant changes a rig part's boxes.
+- Note 2: about twice the idea's size (card 1.2 x 0.75 x 0.4 -> 2.4 x 1.2 x 0.6 blocks); replaced in the owner's rework (note 24) by wolf size, 1.35 x 1.25 x 0.5 blocks with the back at 13 texels like the wolf's, a little larger than a real lynx (shoulder 60-75 cm).
+- Note 22: the idle lay down (sphinx) instead of sitting; replaced in the owner's rework (note 27) by a standing idle.
+- Note 23: the snow coat's cheek ruff hangs a texel lower; since the rework a plane 6x1 under the beard in the group `coat_snow_ruff`, shown with the snow coat only.
+- Note 25 (owner's rework): the back is level on four legs of one length, as the reference; a real lynx's rump stands a little higher on its longer hind legs.

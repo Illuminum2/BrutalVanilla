@@ -4,7 +4,7 @@ rig = "quadruped"
 tier = "common"
 real_animal = "Eurasian lynx (Lynx lynx)"
 habitat = "Rocky forests and snowy woods"
-size = { length = 2.4, height = 1.2, width = 0.6 }   # blocks, standing (note 2: about twice the idea's size)
+size = { length = 1.3, height = 1.25, width = 0.5 }   # blocks, standing, to the ear-tuft tips (note 24: wolf size)
 neighbours = ["ocelot", "cat", "fox"]
 stage = "animated"
 source = "script"
@@ -14,14 +14,14 @@ tools = "build.py with a coding agent"
 
 [animations]
 walk = "Slow four-beat cat walk, head level, tail swinging a little"
-idle = "Lies down with the head up and watches: head turns, ears turn one at a time, tail tip flicks"
+idle = "Stands and watches: breathing, the head looks around and tilts, ears turn one at a time, the tail sways and its tip flicks"
 stalk = "Low and slow: bent legs, body and head low, placed steps with pauses"
 pounce = "Crouch and wiggle, leap with the front paws reaching, land"
 
-[variants]
+[coats]
 snow = "Pale grey, thick fur, almost no spots; snowy woods"
 spotted = "Reddish with clear dark spots; warmer forests"
 
 [walk]
-stride = 0.902
+stride = 0.478
 length = 1.0
