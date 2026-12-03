@@ -18,7 +18,8 @@ normal Modded Entity project. A leg is a function, the other side is
   grows towards the mob's right, y up, z towards its back.
 - **Rotations** are degrees about those axes: +x tips a part's top
   backwards, +y turns its right side forwards, +z lifts its right side.
-  Keyframe values use the same convention.
+  Keyframe values use the same convention. In words these are pitch, yaw
+  and roll ([turns](vocabulary.md#turns-pitch-yaw-roll)).
 - **Names** are `snake_case`, the side word last (`front_leg_right`,
   `ear_left`), unique, and never `root`. The rig's names are in
   [rigs/](../rigs/README.md).
@@ -59,13 +60,13 @@ def leg(name, size, hip, end):
     return part
 
 
-def build(variant=None):
+def build(form=None):
     mob = Model("badger")
     body = mob.add(Part("body", pivot=(0, 6, 0)))
     torso = body.add(Box("torso", (8, 6, 14))).at((-4, 4, -7))
     head = body.add(Part("head", pivot=(0, 8, -7)))
     skull = head.add(Box("skull", (6, 5, 5))).attach(torso, "front", align=["top"], inset=1)
-    if variant == "tufted":
+    if form == "old":
         tuft = head.add(Part("tuft", rotation=(-30, 0, 0)))
         plane = tuft.add(Box("tuft", (4, 2, 0))).attach(skull, "top", align=["front"])
         tuft.pivot = plane.point("bottom")
@@ -86,7 +87,7 @@ so a part that turns about its middle (`point("top")`) needs an even
 width and depth; `point()` says so when they are odd.
 
 `build()` must return the model. It may take parameters with defaults, so
-one script can make variants, each saved under its own name; the library
+one script can make forms, each saved under its own name; the library
 keeps nothing between calls. [mobs/bear/build.py](../mobs/bear/build.py) is
 a complete mob with its texture and three animations.
 
@@ -115,16 +116,57 @@ Blockbench no longer matches the script, and the check says so; if the
 hand edit is meant to stay, set `source = "blockbench"` in the card
 ([the card](layout.md#the-mob-card-mobtoml)).
 
-## Variants
+## Forms
 
-A variant is the parameter `variant` of `build()`, `None` (the main model)
-by default; they are made after the main mob is approved
-([the variants step](workflow.md#the-variants-step)). `build <id>`
-writes the main model; `build <id> --variant pale` calls
-`build(variant="pale")` and writes `<id>_pale.bbmodel`.
+A form ([forms and coats](layout.md#forms-and-coats)) is the parameter
+`form` of `build()`, `None` (the main model) by default; forms are made
+after the main mob is approved
+([the variants step](workflow.md#the-variants-step)). `build <id>` writes
+the main model; `build <id> --form female` calls `build(form="female")`
+and writes `<id>_female.bbmodel`.
 
-Keep the variant's `Model` named `<id>`, so its animations keep the main
-model's names, and name its texture `<id>_<variant>`. Change mostly the
-texture; add or remove tufts as small parts of their own, outside the
-rig's parts, and key only their motion. Preview and measure it with
-`--model <id>_pale.bbmodel` on `preview --camera` and `measure`.
+Keep the form's `Model` named `<id>`, so its animations keep the main
+model's names, and name its textures `<id>_<form>` (and
+`<id>_<form>_blink`). A form has a body of its own: leave the antlers
+out, make the horns longer, the head slimmer. The rig's parts keep their
+names and the animations stay the same, written once for all forms;
+where a form's pivots differ, key the animations from the parts' own
+measures so they fit every form.
+
+## Coats
+
+A coat is a texture, not a model: every model `build()` makes, the main
+one and each form's, gets one texture per coat of the card, after its own
+ones, named `<model>_<coat>` (`bear_dark`, `bear_female_dark`) with
+`_blink` beside it where the model blinks. Paint them with the same
+painter and another ramp, so a coat is mostly a change of ramps:
+
+```python
+COATS = {None: "bear_fur", "dark": "bear_fur_dark", "winter": "bear_fur_grey"}
+
+
+def build(form=None):
+    mob = Model("bear")
+    ...
+    name = mob.name if form is None else f"{mob.name}_{form}"
+    for coat, ramp in COATS.items():
+        coat_name = name if coat is None else f"{name}_{coat}"
+        mob.add_texture(coat_name, texture.paint(mob, ramp, coat=coat))
+        mob.add_texture(f"{coat_name}_blink", texture.paint(mob, ramp, coat=coat, blink=True))
+    return mob
+```
+
+The first texture is the one the cubes use. Parts a coat adds (a winter
+coat's ear tufts) are in every model, in groups named
+`coat_<coat>_<part>` (`coat_winter_tuft_left`), painted in that coat's
+texture; the game and the review page show them only with that coat,
+and `preview` and `measure` leave them out. Preview and measure a form or
+a coat with `--model <id>_female.bbmodel` or `--model bear.bbmodel:dark`
+on `preview --camera` and `measure`.
+
+## Old variants
+
+A card from before forms and coats may still have `[variants]`: each is
+the parameter `variant` of `build()` and `build <id> --variant <name>`
+writes `<id>_<name>.bbmodel`, as a form. Change the card to forms and
+coats when the mob is next updated (`check` says where each goes).

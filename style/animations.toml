@@ -1,0 +1,226 @@
+# The animation vocabulary: every name a mob's animations may have, and what it means.
+#
+# One table per name. `check` refuses an animation (in the card or the model) whose name is not here,
+# and warns about one listed under another name's `replaces`: rename it to that name.
+#
+#   kind        "core": the game code plays it by this name, so the meaning is fixed and the rigs
+#               require some of them (rigs/<rig>.toml); "motion": a mob's own, reused by name by
+#               any mob that does the same
+#   loop        core only: the loop mode the game code expects ("loop" or "once")
+#   by_distance core only: played by distance walked, not by time; the card needs a table of this
+#               name with stride and length (docs/layout.md), as for the walk
+#   means       what it shows; the card's line for the mob says how this mob does it
+#   replaces    names that mean this one; use this name instead
+#
+# No animation holds an item or object: food, prey and the like are drawn by the game, the
+# animation moves only the mob. To add a name, look for an existing one first (reuse beats a
+# near-duplicate), then add a table in the same pull request as the mob that first uses it.
+
+# Core: standing and moving
+
+[idle]
+kind = "core"
+loop = "loop"
+means = "Standing still: breathing, small head turns, an ear or tail flick"
+
+[walk]
+kind = "core"
+loop = "loop"
+by_distance = true
+means = "The normal gait"
+
+[trot]
+kind = "core"
+loop = "loop"
+by_distance = true
+means = "The gait between walk and run, for hurrying; optional, mostly for long-legged hoofed animals"
+replaces = ["jog", "canter"]
+
+[run]
+kind = "core"
+loop = "loop"
+by_distance = true
+means = "The fastest gait on land: gallop, bound or sprint. Used for chasing and fleeing alike; a posture only some mobs have when charging is a motion of its own (charge)"
+replaces = ["gallop", "sprint", "flee", "chase", "hop", "bound"]
+
+[swim]
+kind = "core"
+loop = "loop"
+means = "Moving through water"
+replaces = ["paddle"]
+
+# Core: flying (birds)
+
+[take_off]
+kind = "core"
+loop = "once"
+means = "From the ground into the air: crouch, the first heavy wing beats"
+replaces = ["takeoff"]
+
+[fly]
+kind = "core"
+loop = "loop"
+means = "Flapping flight"
+
+[glide]
+kind = "core"
+loop = "loop"
+means = "Flight on held wings, soaring or gliding; optional"
+replaces = ["soar"]
+
+[land]
+kind = "core"
+loop = "once"
+means = "From the air onto the ground or a perch: wings braking, feet swung forward"
+
+# Core: eating. Every mob but fish has at least one of the three (rigs/<rig>.toml).
+
+[graze]
+kind = "core"
+means = "Head down to plants on the ground, pulling and chewing; no item. Rooting, browsing and pecking are graze"
+replaces = ["feed", "browse", "rooting", "peck"]
+
+[eat_held]
+kind = "core"
+means = "Sitting or standing up with the food held in the forepaws (or hands) at the mouth, nibbling"
+replaces = ["eat", "gnaw", "nibble"]
+
+[eat_ground]
+kind = "core"
+means = "Biting, tearing at or swallowing food lying on the ground; for meat-eaters and omnivores"
+
+# Core: sleep. Three animations, because the game does not blend between them: fall_asleep ends in
+# the pose sleep starts from, and wake_up starts from it.
+
+[fall_asleep]
+kind = "core"
+loop = "once"
+means = "Settling into the sleep pose: lying down, curling up, a bird tucking its head"
+replaces = ["lie_down", "settle"]
+
+[sleep]
+kind = "core"
+loop = "loop"
+means = "Asleep: slow breathing, now and then a twitch"
+replaces = ["rest", "doze"]
+
+[wake_up]
+kind = "core"
+loop = "once"
+means = "Getting up after a night's rest, unhurried: stretching, a yawn, a shake, as the animal would; noticeably slower than fall_asleep"
+replaces = ["get_up", "stand_up"]
+
+# Core: fighting
+
+[attack]
+kind = "core"
+loop = "once"
+means = "The melee hit itself (bite, swipe, hook, kick, club), for every mob that hurts something; a run-up or leap before it is a motion (charge, pounce, stoop)"
+replaces = ["lunge", "swipe", "bite"]
+
+# Motions: a mob's own animations, reused by name
+
+[alert]
+kind = "motion"
+means = "Freezing at a noise: head up, ears forward, maybe a stamp, then relaxing"
+
+[warn]
+kind = "motion"
+means = "A threat display before an attack: head low, ears back, stamping, fur up"
+replaces = ["threat"]
+
+[rear]
+kind = "motion"
+means = "Rising on the hind legs, to warn or to look around, and dropping back"
+
+[lookout]
+kind = "motion"
+means = "Sitting up on the hind legs as a sentry, forepaws at the chest, head turning in jerks"
+
+[whistle]
+kind = "motion"
+means = "An alarm call with a sharp jerk of head and body"
+
+[hiss]
+kind = "motion"
+means = "Head raised, mouth wide open, body swollen"
+
+[roar]
+kind = "motion"
+means = "Neck stretched forward, jaw open, bellowing"
+
+[display]
+kind = "motion"
+means = "A courtship display: tail fanned, neck up, wings drooping, turning slowly"
+
+[charge]
+kind = "motion"
+means = "A head-low rush at a threat, ending in or leading to the attack"
+
+[clash]
+kind = "motion"
+means = "Rivals rearing and striking down with horns or antlers"
+
+[thrust]
+kind = "motion"
+means = "Head low, then a push forward and up with antlers or horns"
+
+[pounce]
+kind = "motion"
+means = "Crouch, wiggle, a leap with the front paws reaching, landing"
+
+[stalk]
+kind = "motion"
+means = "Low and slow: bent legs, body and head low, placed steps with pauses"
+
+[stoop]
+kind = "motion"
+means = "A dive from the air with wings half folded"
+
+[strike]
+kind = "motion"
+means = "A slow lean, then a flash stab of the bill down and forward (fishing)"
+
+[mantle]
+kind = "motion"
+means = "Wings spread and lowered over prey on the ground"
+
+[spray]
+kind = "motion"
+means = "Bending into a U, tail up, rear end to the threat"
+
+[tail_slap]
+kind = "motion"
+means = "The tail rises and slaps the water flat, the body tips into a dive"
+
+[death_roll]
+kind = "motion"
+means = "Spinning along its length in the water"
+
+[leap]
+kind = "motion"
+means = "One short jump between ledges: crouch, push off, land"
+
+[climb]
+kind = "motion"
+means = "Clinging to a tree trunk and moving up it"
+
+[dig]
+kind = "motion"
+means = "Scraping the ground with the front paws in turn, nose down"
+
+[bury]
+kind = "motion"
+means = "Digging a small hole, pushing something in, patting it down"
+
+[wallow]
+kind = "motion"
+means = "Lying down and rolling in dust or mud, getting up"
+
+[preen]
+kind = "motion"
+means = "Combing feathers with the beak, often ending in a rousing shake"
+
+[shake]
+kind = "motion"
+means = "Shaking the head or the whole body; ears, flaps and fur follow"

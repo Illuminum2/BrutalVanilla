@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mob review</title>
 <link rel="stylesheet" href="/review.css">
+<link rel="stylesheet" href="/editor.css">
 </head>
 <body>
 <header class="top">
@@ -19,7 +20,7 @@
     <button type="button" data-tab="animated"><span data-i18n="tab_animated">Animation</span></button>
     <button type="button" data-tab="variants" hidden><span data-i18n="tab_variants">Variants</span></button>
   </nav>
-  <nav id="variantpick" class="seg small" aria-label="Variants" hidden></nav>
+  <span id="variantpick" class="variantpick" aria-label="Variants" hidden></span>
   <label id="comparepick" class="field" hidden><span data-i18n="beside">Beside it</span> <select id="compare"><option value="" data-i18n="nothing">(nothing)</option></select></label>
   <span class="spacer"></span>
   <span id="updated" class="updated" hidden></span>
@@ -49,6 +50,14 @@
       <div class="paper block" id="block-animations">
         <div class="blockhead"><h3 data-i18n="animations">Animations</h3><button type="button" class="notebtn" id="note-animations" data-i18n="add_note">Note</button></div>
         <ul id="animations" class="lines"></ul>
+      </div>
+      <div class="paper block" id="block-forms">
+        <div class="blockhead"><h3 data-i18n="forms">Forms</h3><button type="button" class="notebtn" id="note-forms" data-i18n="add_note">Note</button></div>
+        <ul id="forms" class="lines"></ul>
+      </div>
+      <div class="paper block" id="block-coats">
+        <div class="blockhead"><h3 data-i18n="coats">Coats</h3><button type="button" class="notebtn" id="note-coats" data-i18n="add_note">Note</button></div>
+        <ul id="coats" class="lines"></ul>
       </div>
       <div class="paper block" id="block-variants">
         <div class="blockhead"><h3 data-i18n="variants">Variants</h3><button type="button" class="notebtn" id="note-variants" data-i18n="add_note">Note</button></div>
@@ -89,11 +98,13 @@
             <div class="toggles">
               <button type="button" id="grid" class="toggle" aria-pressed="false" data-i18n="grid">Texel grid</button>
               <button type="button" id="flat" class="toggle" aria-pressed="false" data-i18n="flat">Flat grey</button>
+              <button type="button" id="rotation" class="toggle" aria-pressed="false" data-i18n="rotation">Rotation</button>
               <button type="button" id="sheet" class="toggle" aria-pressed="false" data-i18n="sheet">Texture sheet</button>
             </div>
           </div>
           <div class="pane" id="pane1">
             <div class="stage" id="stage1">
+              <svg class="rings" id="rings1" aria-hidden="true" hidden></svg>
               <div class="pins" id="pins1"></div>
               <svg class="gizmo" id="gizmo1" viewBox="-60 -60 120 120" aria-hidden="true"></svg>
               <span class="frontlabel" id="front1" data-i18n="front_mark">front</span>
@@ -111,6 +122,7 @@
           </div>
           <div class="pane" id="pane2" hidden>
             <div class="stage" id="stage2">
+              <svg class="rings" id="rings2" aria-hidden="true" hidden></svg>
               <div class="pins" id="pins2"></div>
               <svg class="gizmo" id="gizmo2" viewBox="-60 -60 120 120" aria-hidden="true"></svg>
               <span class="frontlabel" id="front2" data-i18n="front_mark">front</span>
@@ -119,21 +131,13 @@
           </div>
           <p class="hint" data-i18n="model_hint">Drag to turn, scroll to zoom, click the model to write a note.</p>
         </div>
-        <div class="pane refpane" id="sheetpane" hidden>
+        <div id="sheetpane">
           <div class="refhead">
             <span class="refcap" id="sheetcap"></span>
             <label class="field small"><input type="checkbox" id="uvlines" checked> <span data-i18n="uv_layout">UV layout</span></label>
-            <button type="button" id="sheetclose" class="quiet" data-i18n="close">Close</button>
+            <button type="button" id="sheetreset" class="quiet resetview" data-i18n="reset_view" data-i18n-title="reset_view_hint">Reset view</button>
           </div>
-          <div class="refbody"><canvas id="sheetcanvas" class="sheet"></canvas></div>
-        </div>
-        <div class="pane refpane" id="refpane" hidden>
-          <div class="refhead">
-            <span id="refpanecap" class="refcap"></span>
-            <button type="button" id="refenlarge" class="quiet" data-i18n="enlarge">Enlarge</button>
-            <button type="button" id="refclose" class="quiet" data-i18n="close">Close</button>
-          </div>
-          <div class="refbody"><div id="refwrap" class="refwrap"><img id="refimg" alt="" draggable="false"></div></div>
+          <div class="refbody"><div id="sheetwrap" class="refwrap"><canvas id="sheetcanvas" class="sheet"></canvas></div></div>
         </div>
       </div>
     </div>
@@ -157,7 +161,10 @@
     <section class="sidesec">
       <div class="sidehead">
         <h2><span data-i18n="notes">Notes</span> <span id="notecount" class="count"></span></h2>
-        <button type="button" id="showaccepted" class="toggle small"></button>
+        <span class="row">
+          <button type="button" id="acceptall" class="toggle small" hidden></button>
+          <button type="button" id="showaccepted" class="toggle small"></button>
+        </span>
       </div>
       <button type="button" id="general" class="wide" data-i18n="general_note">General note</button>
       <p class="muted" id="nonotes" data-i18n="no_notes">No notes yet.</p>
@@ -180,16 +187,17 @@
 </footer>
 <div id="marker" class="marker" hidden></div>
 <form id="notebox" class="notebox" hidden>
+  <div class="notegrip" aria-hidden="true"></div>
   <div id="notewhere" class="where"></div>
   <textarea id="notetext" rows="4" required></textarea>
   <div class="row">
     <button type="submit" class="primary" data-i18n="save_note">Save note</button>
     <button type="button" id="notecancel" data-i18n="cancel">Cancel</button>
-    <span id="sendhint" class="sendhint" data-i18n="send_hint">Ctrl+Enter sends</span>
+    <span id="sendhint" class="sendhint" data-i18n="send_hint">Shift+Enter sends · Shift+click adds a point</span>
   </div>
 </form>
 <dialog id="accepted" class="wide">
-  <div class="dialoghead"><h2 data-i18n="accepted_title">Accepted notes</h2>
+  <div class="dialoghead"><h2 data-i18n="accepted_title">Closed notes: accepted or reverted</h2>
     <button type="button" id="acceptedclose" class="quiet" data-i18n="close">Close</button></div>
   <ol id="acceptedlist" class="notes"></ol>
 </dialog>
@@ -203,6 +211,31 @@
     </div>
   </form>
 </dialog>
+<dialog id="revertdialog">
+  <form method="dialog">
+    <p id="reverttext"></p>
+    <textarea id="revertreason" rows="3"></textarea>
+    <div class="row">
+      <button value="yes" class="primary" id="revertyes" data-i18n="revert_yes">Revert</button>
+      <button value="no" autofocus data-i18n="cancel">Cancel</button>
+    </div>
+  </form>
+</dialog>
+<dialog id="compareview" class="compare" aria-labelledby="comparetitle">
+  <div class="dialoghead"><h2 id="comparetitle"></h2>
+    <button type="button" id="compareclose" class="quiet" data-i18n="close">Close</button></div>
+  <div class="comparenav">
+    <button type="button" id="compareprev" data-i18n="earlier_round">Earlier round</button>
+    <span id="compareround"></span>
+    <button type="button" id="comparenext" data-i18n="later_round">Later round</button>
+  </div>
+  <div class="comparepair">
+    <figure><figcaption data-i18n="before">before</figcaption><img id="comparebefore" alt=""><p id="comparebeforemissing" class="missing" hidden></p></figure>
+    <figure><figcaption data-i18n="after">after</figcaption><img id="compareafter" alt=""><p id="compareaftermissing" class="missing" hidden></p></figure>
+  </div>
+  <p id="comparetext" class="comparetext"></p>
+  <div class="row"><button type="button" id="compareshow" data-i18n="show_on_model">Show on the model</button></div>
+</dialog>
 <dialog id="ask">
   <form method="dialog">
     <p id="asktext"></p>
@@ -213,6 +246,7 @@
   </form>
 </dialog>
 <div id="lightbox" class="lightbox" hidden>
+  <button type="button" id="lightreset" class="lightreset" data-i18n="reset_view" data-i18n-title="reset_view_hint">Reset view</button>
   <figure>
     <div id="lightwrap" class="refwrap"><img id="lightimg" alt="" draggable="false"></div>
     <figcaption id="lightcap"></figcaption>
@@ -227,13 +261,16 @@
     <p class="muted" data-i18n="q_hint">Answer here. Minimise to look at the model; the questions wait for you.</p>
     <div id="qattach"><div id="qlist" class="qlist"></div></div>
     <div class="qfoot">
-      <span class="qkeys" data-i18n="q_keys">Ctrl+Enter or ⌘+Enter sends · Esc minimises</span>
+      <span class="qkeys" data-i18n="q_keys">Shift+Enter sends · Esc minimises</span>
       <button type="submit" id="qsend" class="primary" data-i18n="q_send">Send answers</button>
     </div>
   </form>
 </dialog>
 <button type="button" id="qpill" class="qpill" hidden><i></i><span id="qpilltext"></span></button>
 <script src="/viewer.js"></script>
+<script src="/tiles.js"></script>
 <script src="/review.js"></script>
+<script src="/parts.js"></script>
+<script src="/editor.js"></script>
 </body>
 </html>
