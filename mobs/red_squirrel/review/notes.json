@@ -36,6 +36,14 @@
       "kind": "update",
       "stage": "animated",
       "text": "Animations from #53"
+    },
+    {
+      "at": "2026-12-03T15:50:05Z",
+      "committed": "2026-12-03T15:56:51Z",
+      "kind": "ship",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "animated"
     }
   ],
   "mob": "red_squirrel",
@@ -1677,7 +1685,7 @@
         "text": "Run: the feet stay on the ground. Deepest point below it 0.65 -> 0.08 texel (front left), 0.29 -> 0.07 (front right), 0.29 -> 0.02 (hind left). The body's extra up and down is 0.3 -> 0.1 texel and the feet lift 1 -> 1.3 texel; stride, swing and tilt are as they were."
       },
       "stage": "animated",
-      "status": "resolved",
+      "status": "accepted",
       "text": ""
     }
   ]
