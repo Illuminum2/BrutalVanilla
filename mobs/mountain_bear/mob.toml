@@ -7,7 +7,7 @@ habitat = "High mountain slopes, alpine meadows and open country above the trees
 size = { length = 2, height = 1.4, width = 0.9 }   # blocks, standing
 neighbours = ["polar_bear", "goat"]
 ecotype_of = "bear"
-stage = "texture"
+stage = "animated"
 source = "script"
 palettes = ["bear_fur", "bear_muzzle", "boar_tusk"]
 authors = ["raphael"]
@@ -33,3 +33,11 @@ old = "a grey muzzle, scars, a patchier coat"
 
 [coats]
 pale = "Blond-tan with cream tips; common on dry open slopes"
+
+[walk]
+stride = 0.455
+length = 1.0
+
+[run]
+stride = 1.18
+length = 0.6

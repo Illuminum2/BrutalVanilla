@@ -20,10 +20,17 @@
       "open_notes": [],
       "page_lang": "en",
       "stage": "texture"
+    },
+    {
+      "at": "2026-12-03T09:35:20Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "animated"
     }
   ],
   "mob": "mountain_bear",
-  "next": 20,
+  "next": 24,
   "notes": [
     {
       "camera": null,
@@ -1259,6 +1266,326 @@
         "playing": false,
         "sheet": false,
         "tab": "model"
+      }
+    },
+    {
+      "camera": {
+        "animation": "run",
+        "flat": false,
+        "grid": false,
+        "height": 896,
+        "part": null,
+        "pitch": 10.0,
+        "time": 0.2667,
+        "width": 1490,
+        "yaw": 327.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-03T08:57:20Z",
+      "model": "mountain_bear.bbmodel",
+      "number": 20,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 16,
+        "frames": 36,
+        "length": 0.6,
+        "playing": false
+      },
+      "point": {
+        "cube": "ruff",
+        "face": "north",
+        "part": "body/ruff",
+        "pivot": [
+          0.0,
+          9.0,
+          -11.0
+        ],
+        "pixel": [
+          790,
+          553
+        ],
+        "position": [
+          3.56,
+          7.43,
+          -12.39
+        ],
+        "side": "front",
+        "texel": [
+          62,
+          77
+        ]
+      },
+      "reply": {
+        "at": "2026-12-03T09:18:51Z",
+        "change": "173c8b860de2",
+        "evidence": {
+          "region": [
+            758,
+            521,
+            822,
+            585
+          ],
+          "region_changed": 4000,
+          "region_pixels": 4096,
+          "view_changed": 112273,
+          "view_pixels": 1335040
+        },
+        "text": "Run: the neck ruff no longer swings into the forelegs: it now streams forward-up at 60 degrees (+-6) instead of hanging at 20 (+-8), so its lower edge stays above y 8, clear of the forelegs reaching 18 degrees forward."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "the fur is clipping while running",
+      "version": {
+        "built": "2026-12-03T08:53:36Z",
+        "hash": "0557aee92409"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 16,
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": "fall_asleep",
+        "flat": false,
+        "grid": false,
+        "height": 896,
+        "part": null,
+        "pitch": 18.0,
+        "time": 3.0,
+        "width": 1490,
+        "yaw": 342.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-03T08:58:47Z",
+      "model": "mountain_bear.bbmodel",
+      "number": 21,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 180,
+        "frames": 181,
+        "length": 3.0,
+        "playing": false
+      },
+      "point": {
+        "cube": "shoulder_muscle_right",
+        "face": "east",
+        "part": "body",
+        "pivot": [
+          0.0,
+          14.0,
+          0.0
+        ],
+        "pixel": [
+          624,
+          601
+        ],
+        "position": [
+          8.0,
+          5.97,
+          -9.39
+        ],
+        "side": "mob's right",
+        "texel": [
+          109,
+          41
+        ]
+      },
+      "reply": {
+        "at": "2026-12-03T09:18:52Z",
+        "change": "173c8b860de2",
+        "evidence": {
+          "region": [
+            592,
+            569,
+            656,
+            633
+          ],
+          "region_changed": 2815,
+          "region_pixels": 4096,
+          "view_changed": 148963,
+          "view_pixels": 1335040
+        },
+        "text": "Lying is no longer splayed like a turtle: forelegs straight forward side by side (6 degrees apart, was 30 out to the sides), hind legs folded forward under the belly (were stretched straight back), body 6 texels down, head resting low on the forepaws; all four paws on the ground (y 0). fall_asleep is now 3.6 s and front first: a sniff at the ground, forelegs reach forward 50 degrees as the chest dips 4 degrees, then the rump sinks and the head settles."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "make the animation more natural and not like ia turtle",
+      "version": {
+        "built": "2026-12-03T08:53:36Z",
+        "hash": "0557aee92409"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 180,
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": "wake_up",
+        "flat": false,
+        "grid": false,
+        "height": 896,
+        "part": null,
+        "pitch": 18.0,
+        "time": 5.95,
+        "width": 1490,
+        "yaw": 342.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-03T08:59:39Z",
+      "model": "mountain_bear.bbmodel",
+      "number": 22,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 357,
+        "frames": 361,
+        "length": 6.0,
+        "playing": true
+      },
+      "point": {
+        "cube": "front_leg_right",
+        "face": "north",
+        "part": "body/front_leg_right",
+        "pivot": [
+          4.0,
+          10.0,
+          -7.0
+        ],
+        "pixel": [
+          660,
+          673
+        ],
+        "position": [
+          6.43,
+          2.46,
+          -10.0
+        ],
+        "side": "front",
+        "texel": [
+          108,
+          13
+        ]
+      },
+      "reply": {
+        "at": "2026-12-03T09:18:52Z",
+        "change": "173c8b860de2",
+        "evidence": {
+          "region": [
+            628,
+            641,
+            692,
+            705
+          ],
+          "region_changed": 2472,
+          "region_pixels": 4096,
+          "view_changed": 97263,
+          "view_pixels": 1335040
+        },
+        "text": "wake_up is now 7 s and goes in order: head up and a look round (1.0-2.6 s), forelegs push the front up 14 degrees with the hind legs still folded (2.8 s), standing (3.8 s), a stretch forward with the rump up (4.6-5.2 s), then a shake that starts at the head and runs back to the body, ears, fur and tail 0.06-0.22 s later, dying away over 1.1 s (was an even 6-degree wobble of the body alone)."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "make this animation also more natural",
+      "version": {
+        "built": "2026-12-03T08:53:36Z",
+        "hash": "0557aee92409"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 357,
+        "playing": true,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": "fall_asleep",
+        "flat": false,
+        "grid": false,
+        "height": 883,
+        "part": null,
+        "pitch": 32.0,
+        "time": 3.6,
+        "width": 1490,
+        "yaw": 31.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-03T09:24:17Z",
+      "model": "mountain_bear.bbmodel",
+      "number": 23,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 216,
+        "frames": 217,
+        "length": 3.6,
+        "playing": false
+      },
+      "point": {
+        "cube": "shoulder_muscle_left",
+        "face": "west",
+        "part": "body",
+        "pivot": [
+          0.0,
+          14.0,
+          0.0
+        ],
+        "pixel": [
+          821,
+          629
+        ],
+        "position": [
+          -8.0,
+          6.24,
+          -9.26
+        ],
+        "side": "mob's left",
+        "texel": [
+          7,
+          53
+        ]
+      },
+      "reply": {
+        "at": "2026-12-03T09:29:14Z",
+        "change": "b6358821bbd5",
+        "evidence": {
+          "region": [
+            789,
+            597,
+            853,
+            661
+          ],
+          "region_changed": 3159,
+          "region_pixels": 4096,
+          "view_changed": 172632,
+          "view_pixels": 1315670
+        },
+        "text": "Reverted note 21: lying and fall_asleep are back as before (lying: forelegs flat forward 30 degrees apart, hind legs stretched back, body 4 down; fall_asleep 3 s through the half-way blend); sleep uses that pose again. wake_up keeps note 22's order, only its getting-up pose now starts from the hind legs stretched back (all paws within 0.3 texel of the ground)."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "revert sleep and fall asleep changes",
+      "version": {
+        "built": "2026-12-03T09:17:33Z",
+        "hash": "e8bac691a5d4"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 216,
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
       }
     }
   ]
