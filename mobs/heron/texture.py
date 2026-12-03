@@ -77,7 +77,8 @@ def leg(p):
     step darker where shank and toes meet. Bare skin: uniform by design."""
     face = ((p.nx < -0.5) * 0.7 + (p.nz < -0.5) * 0.3 - (p.nx > 0.5) * 0.5 - (p.nz > 0.5) * 0.8
             + (p.ny > 0.5) * 0.9 - (p.ny < -0.5) * 1.2)
-    return 2.1 + (p.y - 1) / 5 + face - (p.joint < 1) * 0.7
+    ankle = (p.y > 2) & (p.y < 5) & has(p, "shank")   # the shank's two boxes meet unseen
+    return 2.1 + (p.y - 1) / 5 + face - ((p.joint < 1) & ~ankle) * 0.7
 
 
 def thigh(p):

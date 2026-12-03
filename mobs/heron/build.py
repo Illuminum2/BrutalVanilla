@@ -100,16 +100,23 @@ POSES = {"stalk": STALK, "strike": STRIKE, "swallow": SWALLOW, "flying": FLYING,
          "raised": RAISED}
 
 
+ANKLE = (2.5, 3.5, -0.5)   # the middle of the texel the shank's two boxes share (right leg)
+
+
 def leg():
     """The right leg: the feathered thigh half inside the belly, the bare shank, the
-    three forward toes (the middle one longest) and the hind toe."""
+    three forward toes (the middle one longest) and the hind toe. The shank is two boxes
+    that share the ankle's texel, the lower one with the toes in a part of its own
+    (foot_right): straight at rest and in every walk, folded when a leg is tucked up."""
     part = Part("leg_right", pivot=(2, 8, -1))   # the hip, the thigh's top middle
     part.add(Box("thigh_right", (2, 2, 2))).at((1, 6, -2))
-    part.add(Box("shank_right", (1, 5, 1))).at((2, 1, -1))
-    part.add(Box("toe_mid_right", (1, 1, 3))).at((2, 0, -4))     # three toes (note 9): the middle
-    part.add(Box("toe_in_right", (1, 1, 2))).at((1, 0, -3))      # one longest, the inner and
-    part.add(Box("toe_out_right", (1, 1, 2))).at((3, 0, -3))     # outer a texel shorter
-    part.add(Box("hind_toe_right", (1, 1, 2))).at((2, 0, -1))
+    part.add(Box("shank_right", (1, 3, 1))).at((2, 3, -1))
+    foot = part.add(Part("foot_right", pivot=(2, 4, -1)))   # poses turn it about ANKLE
+    foot.add(Box("shank_low_right", (1, 3, 1))).at((2, 1, -1))
+    foot.add(Box("toe_mid_right", (1, 1, 3))).at((2, 0, -4))     # three toes (note 9): the middle
+    foot.add(Box("toe_in_right", (1, 1, 2))).at((1, 0, -3))      # one longest, the inner and
+    foot.add(Box("toe_out_right", (1, 1, 2))).at((3, 0, -3))     # outer a texel shorter
+    foot.add(Box("hind_toe_right", (1, 1, 2))).at((2, 0, -1))
     return part
 
 
