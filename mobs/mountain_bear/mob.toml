@@ -7,14 +7,14 @@ habitat = "High mountain slopes, alpine meadows and open country above the trees
 size = { length = 2, height = 1.4, width = 0.9 }   # blocks, standing
 neighbours = ["polar_bear", "goat"]
 ecotype_of = "bear"
-stage = "concept"
+stage = "model"
 source = "script"
 palettes = []
 authors = ["raphael"]
 tools = "build.py with a coding agent"
 
 [animations]
-walk = "Slow lateral four-beat walk, head low, the hump rolling over the shoulders"
+walk = "Slow lateral four-beat walk, head low, the shoulders rolling"
 idle = "Standing: breathing, head turns, the nose raised to scent, an ear flick"
 run = "A gallop, the body bunching and stretching; for charging and fleeing"
 dig = "The front paws rake the turf in turn, nose down, now and then a pull with the teeth"

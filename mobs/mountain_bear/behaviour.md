@@ -4,7 +4,7 @@
 
 - A pale, grizzled brown bear of open high slopes that digs up roots and ground squirrels and stands up to look around.
 - First version: all ten wanted animations, from walk, idle and run to dig, rear, attack, eat_ground and the three sleep ones.
-- Reads by the big shoulder hump, the long front claws and the pale-tipped fur on the back and shoulders.
+- Reads by the raised, shaggy shoulders, the long front claws and the pale-tipped fur on the back and shoulders.
 - Ears, tail, the neck ruff and the belly fringe only follow the body, late and small.
 - Walk: a slow lateral four-beat walk up to about 1.5 blocks/s, a gallop when charging or fleeing.
 
@@ -30,7 +30,7 @@ What the idea leaves open, or the real animal does differently:
 
 | animation | trigger | parts that move |
 |---|---|---|
-| `walk` | moving | four legs; `body` bob and hump roll; `head` low nod; `ear_left`, `ear_right`, `tail`, `ruff` follow |
+| `walk` | moving | four legs; `body` bob and roll; `head` low nod; `ear_left`, `ear_right`, `tail`, `ruff` follow |
 | `idle` | standing | `body` breathing; `head` turn and nose up; one ear flick |
 | `run` | charging, fleeing | four legs in a gallop; `body` bunches and stretches; `head` level; `ruff` follows |
 | `dig` | on grass or dirt, now and then | `front_leg_left`, `front_leg_right` rake in turn; `body` low in front; `head` down, a jerk |
@@ -57,6 +57,11 @@ What the idea leaves open, or the real animal does differently:
 | `hind_leg_right` | 0.50 | 0.65 |
 | `front_leg_right` | 0.75 | 0.65 |
 
-With the step: the body dips onto each front foot, the hump rolls from
-side to side over the shoulders, the head nods after each front footfall,
+With the step: the body dips onto each front foot, the shoulders roll from
+side to side, the head nods after each front footfall,
 and the tail, ears and ruff follow late and small.
+
+## Contributor decisions
+
+- No hump box: the shoulders stand only 2 texels above the rump (note 8, option B). Concern: a real grizzly's shoulder hump is clearly visible and the idea asks for a pronounced one; this reads less like a grizzly than the forest bear (4 texels).
+- More detail (notes 2, 3, 11, 12): 35 boxes with a stepped back, a dished face, cheek and shoulder fur, paws with three claws each. Concern: the style guide wants mobs that stand next to vanilla without looking more detailed (vanilla polar bear 10 boxes, forest bear 16).
