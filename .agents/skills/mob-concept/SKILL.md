@@ -22,7 +22,9 @@ reviews a one-screen summary on the review page, so keep everything short.
   look, a target for proportions and colouring. Never trace it or sample
   its colours; the references decide the real animal.
 - The mob's rig in `rigs/<rig>.toml`: the part and animation names you
-  must use.
+  must use, and the animations it wants (a run, a way to eat, sleep).
+- The [animation vocabulary](../../../style/animations.toml): every
+  animation's name comes from it ([animating](../../../docs/animating.md#the-vocabulary)).
 - The [style guide](../../../style/style-guide.md), section Animation: the
   tier is the least the mob gets; the idea's animations come on top, in
   its order.
@@ -57,20 +59,29 @@ this order:
 
 ## The card
 
-- `[animations]`: `name = "what it is for"`, one short line each, using
-  the rig's names where the rig has them: the animations made in this
-  pull request (the rig's and the idea's first few). The page shows
+- `[animations]`: `name = "what it is for"`, one short line each, with
+  names from the vocabulary: the animations made in this pull request
+  (the rig's, the ones it wants, one or two of the mob's own, and the
+  idea's first few). The page shows
   these lines.
 - `[planned]`: the idea's other animations, wanted later, in the same
   form; `check` does not ask for them in the model.
-- `[variants]`: from the idea's suggestions and the animal's range,
-  `name = "what differs"`, in plain words with the habitat ("pale =
-  paler fur, for snowy mountains"). A variant differs mostly in its
-  texture, with small geometry changes at most (tufts, a hump a texel
-  higher); one that needs a different body is a separate mob idea. They
-  are made after the main model is approved
+- `[forms]` and `[coats]`, with names from the
+  [variant vocabulary](../../../style/variants.toml)
+  ([forms and coats](../../../docs/layout.md#forms-and-coats)),
+  `name = "what differs"` in plain words:
+  - `[forms]`: sex and age where they show on the real animal (`female`
+    for a hind without antlers or a capercaillie hen, `old` for an ibex
+    with long horns); none where the sexes and ages look alike.
+  - `[coats]`: colours, with where or when each is seen ("dark =
+    near-black, for dense spruce forests", "winter = thicker and
+    greyer"); a coat no mob had yet is added to the vocabulary.
+  - A place where the body differs is an ecotype, a mob idea of its own
+    (`ecotype_of`): suggest it, do not put it in the card. Young animals
+    and conditions (mud) are not made for now.
+  They are made after the main model is approved
   ([variants step](../../../docs/workflow.md#the-variants-step)). Ask the
-  contributor which to make; leave the table out if none.
+  contributor which to make; leave a table out if none.
 
 ## Reference images
 
@@ -110,16 +121,30 @@ address. They leave notes on a block or an image and press **Approve
 concept** when happy.
 
 Hand the stage over on the page: `python tools/assets.py notes <id>
---ask "..."` in the contributor's language (what is ready, what to look
-at, your questions). Then run `notes <id> --wait` right away and keep
-doing so: act on each note the moment it arrives, resolve it, and wait
-again, until the approval comes; then go straight on to the next stage.
-A wait that prints `NOTHING YET` is simply run again; end your turn to
-ask in the conversation only when the contributor has not answered for
-about half an hour or a question cannot be put on the page.
+--ask "..."` in the language selected on the page (the `REVIEWER'S LANGUAGE:` line) (what is ready, what to look
+at). Ask on the page too, never in the conversation: every question is a
+`notes <id> --question "..." --header "..." [--option "..." ...]`, or up
+to four at once with `--questions-file`
+([questions](../../../docs/review.md#questions)). Then run `notes <id>
+--wait` right away and keep doing so: act on each note or set of answers
+it hands you, resolve it, and wait again, until the approval comes; then
+go straight on to the next stage. If you find a problem with the stage
+after its approval and before you set the next one, take the approval
+back with `notes <id> --withdraw "<why>"`
+([taking an approval back](../../../docs/workflow.md#taking-an-approval-back)).
+Run the wait in the foreground, and
+only when nothing is left to do: only while it blocks does the page show
+you waiting and let the contributor approve; at every other moment it
+shows you working. Never run it in the background or as a quick check
+(`notes <id>` reads the notes). A wait that prints `NOTHING YET` is run
+again at once, however long the contributor takes; never end your turn
+to ask in the conversation. A note's `attached image:` lines are
+pictures from the contributor: open those the note needs, one at a time
+([looking at images](../../../AGENTS.md#looking-at-images)).
 
 Change what they ask; after about three rounds on
-one point without agreement, lay out the options and let them choose.
+one point without agreement, lay out the options in a question on the
+page and let them choose.
 On the approval, commit and push the concept (workflow step 3.5), set
 `stage = "model"` (the page then switches to the model view by itself),
 set the mob's issue to `status: model`
@@ -131,7 +156,7 @@ set the mob's issue to `status: model`
   `Walk:`), the behaviour the idea lacks, the animation table and the
   gait with its phase table and speeds, in about 250 words plus tables;
 - `[animations]` names every animation made now, including the rig's,
-  `[planned]` the later ones; `[variants]`
-  holds the agreed variants or is absent;
+  `[planned]` the later ones; `[forms]` and `[coats]`
+  hold the agreed ones or are absent;
 - `refs/` has side and front references with `sources.json`;
 - the contributor approved, and `python tools/assets.py check <id>` is clean.

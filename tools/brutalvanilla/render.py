@@ -193,7 +193,8 @@ class Canvas:
                 self.rgb[y, x] = color
 
     def pick(self, x: int, y: int):
-        """What is drawn at pixel (x, y): part path, cube, face, texel and the point in model units; or None."""
+        """What is drawn at pixel (x, y): part path, cube, face, texel, the point in model units and the part's
+        pivot at rest (what it turns about); or None."""
         h, w = self.ids.shape
         if not (0 <= x < w and 0 <= y < h) or self.ids[y, x] < 0:
             return None
@@ -210,6 +211,7 @@ class Canvas:
             "side": FACE_SIDES[q.face],
             "texel": [int(t) for t in self.texels[y, x]],
             "position": [round(float(c), 2) + 0.0 for c in point],
+            "pivot": None if q.cube.parent is None else [float(c) + 0.0 for c in q.cube.parent.origin],
         }
 
 

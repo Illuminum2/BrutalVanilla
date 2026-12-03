@@ -9,7 +9,10 @@ Animations are written by `build.py` with the gait, pose and formula
 tools ([animating](../../../docs/animating.md), the one page on it), not
 typed as keyframes. Vision models
 cannot judge motion from frames, so motion is worked out from numbers and
-checked with numbers; pictures only confirm a pose. The rules of
+checked with numbers; pictures only confirm a pose. Every animation's name
+and meaning come from the
+[vocabulary](../../../docs/animating.md#the-vocabulary); `run` and `trot`
+are keyed like the walk and get a card table like `[walk]`. The rules of
 believable motion are in the
 [style guide](../../../style/style-guide.md#animation); the gait and the
 animation list come from `behaviour.md`, written in the concept stage.
@@ -85,6 +88,17 @@ coming into view, with the time and point; look at a `CHECK` line with
 `preview --camera ... --animation <name> --time <t>` and fix what is real
 ([checking](../../../docs/checking.md)).
 
+A part that turns far (a head down to graze, a rear, a strike) clips into
+its neighbour on one side and opens a gap on the other. Find both in
+`joints` before the contributor does and fix them as
+[clips and gaps](../../../docs/animating.md#clips-and-gaps) says: a clip
+by repositioning, usually one part in that one pose (a position offset
+with the rotation, or `about=`); a gap with a hidden filler, a box buried
+in the model at rest (a neck block in the chest) that is what shows when
+the head moves away; on a large animal with a long reach, the filler as a
+part of its own that turns by about half the head's angle at a slightly
+different time, so the bend is spread and the gap closes naturally.
+
 ## 4. Fine-tune for feel
 
 With the motion right in numbers, tune for feel: a little anticipation
@@ -114,41 +128,62 @@ as "heavier", "floaty" or "stiff" with the
 that stage and the later ones rebuilt, without approving everything again
 ([back to an earlier stage](../../../docs/workflow.md#back-to-an-earlier-stage)). After a geometry
 change, measure the walk's feet again. After about
-three rounds on one point without converging, ask plainly, with options.
+three rounds on one point without converging, ask plainly: a question
+on the page with two or three options.
 
 Hand the stage over on the page: `python tools/assets.py notes <id>
---ask "..."` in the contributor's language (what is ready, what to look
-at, your questions). Then run `notes <id> --wait` right away and keep
-doing so: act on each note the moment it arrives, resolve it, and wait
-again, until the approval comes; then go straight on to the next stage.
-A wait that prints `NOTHING YET` is simply run again; end your turn to
-ask in the conversation only when the contributor has not answered for
-about half an hour or a question cannot be put on the page.
+--ask "..."` in the language selected on the page (the `REVIEWER'S LANGUAGE:` line) (what is ready, what to look
+at). Ask on the page too, never in the conversation: every question is a
+`notes <id> --question "..." --header "..." [--option "..." ...]`, or up
+to four at once with `--questions-file`
+([questions](../../../docs/review.md#questions)). Then run `notes <id>
+--wait` right away and keep doing so: act on each note or set of answers
+it hands you, resolve it, and wait again, until the approval comes; then
+go straight on to the next stage. If you find a problem with the stage
+after its approval and before you set the next one, take the approval
+back with `notes <id> --withdraw "<why>"`
+([taking an approval back](../../../docs/workflow.md#taking-an-approval-back)).
+Run the wait in the foreground, and
+only when nothing is left to do: only while it blocks does the page show
+you waiting and let the contributor approve; at every other moment it
+shows you working. Never run it in the background or as a quick check
+(`notes <id>` reads the notes). A wait that prints `NOTHING YET` is run
+again at once, however long the contributor takes; never end your turn
+to ask in the conversation. A note's `attached image:` lines are
+pictures from the contributor: open those the note needs, one at a time
+([looking at images](../../../AGENTS.md#looking-at-images)).
 
 Offer two options side by side (`notes <id> --options A B --ask "..."`,
 [review](../../../docs/review.md#two-options)) only when there are two
 genuinely different routes and the choice is a matter of taste for the
 contributor (two ways the animal could move); not for small things, at most about once per stage.
 
-## 6. Variants, after the approval
+## 6. Forms and coats, after the approval
 
-If the card has `[variants]`, the contributor approves the animation
-stage first (the bar offers **Approve animated**, not Ship). Then make
-all variants in one go, without changing the card's `stage`
-([variants step](../../../docs/workflow.md#the-variants-step)):
+If the card has `[forms]` or `[coats]`, the contributor approves the
+animation stage first (the bar offers **Approve animated**, not Ship).
+Then make them all in one go, without changing the card's `stage`
+([variants step](../../../docs/workflow.md#the-variants-step),
+[building](../../../docs/building.md#forms)):
 
-- `build()` takes `variant=None` (the main model); each variant changes
-  mostly the texture (other ramps, markings, how much variation), small geometry (fur planes or tufts more or fewer, a hump a texel higher) and the main model's animations unchanged except for the motion of added or removed planes. Keep the
-  rig's parts' own boxes and pivots as they are; put tufts in small
-  parts of their own. A variant that needs a different body is a
-  separate mob idea: say so, do not build it.
-- `python tools/assets.py build <id> --variant <name>` for each, then
-  `check <id>` (it checks every variant like the main model, and warns
-  when a rig part's boxes differ).
-- Hand all variants over once (`notes <id> --ask "..."`) and wait. The
-  page's **Variants** tab switches between them, with the main model in
-  a corner for reference. Notes on a variant say so in `notes`. Ship
-  approves the variants and the main model together.
+- Forms: `build()` takes `form=None` (the main model); each form has a
+  body of its own where sex or age shows (antlers left out, longer
+  horns, a slimmer head), the rig's parts and the same animations, keyed
+  from the parts' own measures so they fit every form.
+  `python tools/assets.py build <id> --form <name>` for each.
+- Coats: every model `build()` makes gets a texture per coat,
+  `<model>_<coat>` (and `_blink`), mostly other ramps and markings; a
+  coat's own parts (tufts) go in groups `coat_<coat>_<part>`. Then build
+  the main model and every form again.
+- `check <id>`: it checks every form like the main model and every model
+  for every coat.
+- Hand them all over once (`notes <id> --ask "..."`) and wait. The
+  page's **Variants** tab picks a form and a coat, with the main model in
+  a corner for reference. Notes on a form or coat say so in `notes`. Ship
+  approves them and the main model together.
+- A card with the old `[variants]`: build each with `--variant <name>`
+  as before; `check`'s warnings say where each goes when the card is
+  changed.
 
 ## Done when
 
@@ -157,8 +192,12 @@ all variants in one go, without changing the card's `stage`
   slide and sink under their aims;
 - every animation in `[animations]` and the rig exists, loops seamlessly,
   and passive parts follow late and smaller;
-- the variants of the card are built (after the animation's approval),
+- `joints <id> --animation <name>` shows no gap over half a texel and no
+  new penetration over one texel at a joint the animation moves, or the
+  contributor accepted the one that remains;
+- the forms and coats of the card are built (after the animation's approval),
   `check` is clean, the previews are fresh, every note is answered, and
-  the contributor pressed Ship; then ship
+  the contributor pressed Ship; then write the feedback note
+  `feedback/<id>.md`, ship
   ([workflow](../../../docs/workflow.md#4-ship)) and set the mob's issue
   to `status: shipped`.

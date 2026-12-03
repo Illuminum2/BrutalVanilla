@@ -1,0 +1,1130 @@
+{
+  "events": [
+    {
+      "at": "2026-12-02T07:30:02Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "stage": "concept"
+    },
+    {
+      "at": "2026-12-02T07:42:00Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "stage": "model"
+    },
+    {
+      "at": "2026-12-02T08:00:03Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "stage": "texture"
+    },
+    {
+      "at": "2026-12-02T08:23:04Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "stage": "animated"
+    },
+    {
+      "at": "2026-12-02T08:43:51Z",
+      "kind": "ship",
+      "open_notes": [],
+      "stage": "animated"
+    }
+  ],
+  "mob": "bison",
+  "next": 25,
+  "notes": [
+    {
+      "camera": {
+        "animation": null,
+        "flat": true,
+        "grid": false,
+        "height": 939,
+        "part": null,
+        "pitch": 3.0,
+        "time": 0.0,
+        "width": 745,
+        "yaw": 270.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T07:38:04Z",
+      "model": "bison.bbmodel",
+      "number": 1,
+      "point": {
+        "cube": "saddle",
+        "face": "east",
+        "part": "body",
+        "pixel": [
+          287,
+          332
+        ],
+        "position": [
+          6.0,
+          25.8,
+          1.14
+        ],
+        "side": "mob's right",
+        "texel": [
+          81,
+          56
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T07:38:25Z",
+        "evidence": {
+          "region": [
+            255,
+            300,
+            319,
+            364
+          ],
+          "region_changed": 2052,
+          "region_pixels": 4096,
+          "view_changed": 3213,
+          "view_pixels": 699555
+        },
+        "text": "saddle box 12x2x6 removed; new plane 'shag' 14x6, hanging from the hump's top back edge (y 29, z -3) and tilted 40 degrees back, so it drapes down to y 24.4 over the back; its own part for tufts in the texture and a late swing in the walk"
+      },
+      "stage": "model",
+      "status": "accepted",
+      "text": "This overhanging part looks weird, should be a 2D plane that you later texture with hair tufts"
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": true,
+        "grid": false,
+        "height": 939,
+        "part": null,
+        "pitch": 15.0,
+        "time": 0.0,
+        "width": 745,
+        "yaw": 241.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T07:39:08Z",
+      "earlier": [
+        {
+          "at": "2026-12-02T07:39:24Z",
+          "text": "tail tuft box 2x3x2 removed; now two crossed planes through the tail's end, 4 wide x 5 high each (one across, one along), y 6..11; tail 2x10x1 -> 2x10x2 so the planes cross at its middle; tail with tuft 14 long"
+        }
+      ],
+      "model": "bison.bbmodel",
+      "number": 2,
+      "point": null,
+      "reply": {
+        "at": "2026-12-02T07:41:55Z",
+        "text": "the block end is gone: the tail is a 2x10x2 box ending at y 10, and the tuft below it is one hair plane 4x5 (see note 4)"
+      },
+      "stage": "model",
+      "status": "accepted",
+      "text": "Add 2D planes to the tail instead of a block end like that"
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": true,
+        "grid": false,
+        "height": 939,
+        "part": null,
+        "pitch": -7.0,
+        "time": 0.0,
+        "width": 745,
+        "yaw": 277.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T07:40:27Z",
+      "model": "bison.bbmodel",
+      "number": 3,
+      "point": null,
+      "reply": {
+        "at": "2026-12-02T07:40:53Z",
+        "text": "head raised 4 texels: skull y 9..19 -> 13..23, bottom now 2 above the chest's underside (11), top 6 below the hump (29); horns, ears and beard moved with it; neck pivot y 18 -> 20. The front legs, no longer in the head's way, are back at 1 texel from the chest's front"
+      },
+      "stage": "model",
+      "status": "accepted",
+      "text": "The head should be higher, like in the reference images"
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": true,
+        "grid": false,
+        "height": 939,
+        "part": null,
+        "pitch": -7.0,
+        "time": 0.0,
+        "width": 745,
+        "yaw": 277.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T07:41:39Z",
+      "model": "bison.bbmodel",
+      "number": 4,
+      "point": null,
+      "reply": {
+        "at": "2026-12-02T07:41:55Z",
+        "text": "the plane along the tail (0x5x4) removed; the tuft is now one plane 4 wide x 5 high across the tail's end, y 6..11, at z 15 (the tail's middle)"
+      },
+      "stage": "model",
+      "status": "accepted",
+      "text": "Remove the second plane of the tail that goes in the front/back direction"
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 939,
+        "part": null,
+        "pitch": 33.0,
+        "time": 0.0,
+        "width": 1491,
+        "yaw": 194.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T07:45:20Z",
+      "model": "bison.bbmodel",
+      "number": 5,
+      "point": {
+        "cube": "shag",
+        "face": "south",
+        "part": "body/shag",
+        "pixel": [
+          755,
+          363
+        ],
+        "position": [
+          1.71,
+          26.19,
+          -0.64
+        ],
+        "side": "back",
+        "texel": [
+          104,
+          52
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T07:46:07Z",
+        "evidence": {
+          "region": [
+            723,
+            331,
+            787,
+            395
+          ],
+          "region_changed": 3368,
+          "region_pixels": 4096,
+          "view_changed": 20610,
+          "view_pixels": 1400049
+        },
+        "text": "all four hair planes (shag, mane, beard, tail tuft) are now cut into tufts: shag 14 wide -> 5 tufts 2-3 texels wide, V-notches between them, tuft ends staggered 0-2 rows; edge columns end 2 rows higher (transparent below); per tuft a shade 1 step lighter or darker, roots 1.6 steps darker than the tips; largest one-colour patch on the shag 28 -> 9 texels"
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "Those are NOT tufts"
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 939,
+        "part": null,
+        "pitch": 33.0,
+        "time": 0.0,
+        "width": 1491,
+        "yaw": 194.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T07:46:13Z",
+      "model": "bison.bbmodel",
+      "number": 6,
+      "point": null,
+      "reply": {
+        "at": "2026-12-02T07:46:40Z",
+        "text": "calmer coat: noise shift 1.5 -> 0.7 steps, clumps 3 -> 5 texels across, single off texels 6% -> 1.5% (hair planes 0%); the front-dark step replaced by a gradient over 14 texels from the rump to the head; tops +1 -> +0.5 step; colours per face 3.2 -> 2.9 on average, e.g. rump top 4 colours, largest patch 150 of 196 texels"
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "The texture looks like aids, it's not consistent enough, should look more natural, less dithering and random texture, more consistent gradients"
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 939,
+        "part": null,
+        "pitch": 14.0,
+        "time": 0.0,
+        "width": 1491,
+        "yaw": 104.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T07:46:26Z",
+      "model": "bison.bbmodel",
+      "number": 7,
+      "point": {
+        "cube": "horn_left",
+        "face": "west",
+        "part": "body/head",
+        "pixel": [
+          475,
+          388
+        ],
+        "position": [
+          -7.0,
+          21.24,
+          -19.98
+        ],
+        "side": "mob's left",
+        "texel": [
+          61,
+          67
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T07:56:06Z",
+        "evidence": {
+          "region": [
+            443,
+            356,
+            507,
+            420
+          ],
+          "region_changed": 2370,
+          "region_pixels": 4096,
+          "view_changed": 96686,
+          "view_pixels": 1400049
+        },
+        "text": "horns pale, as in the concept: ramp panda_brown (dark) -> bear_muzzle steps 3-4 (c2a070, d1b789) on the horn bases, step 2 (b18859) on the tips; no new ramp, as you chose; card palettes + bear_muzzle; 13 colours in the texture"
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "The horns are not white"
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 939,
+        "part": null,
+        "pitch": 13.0,
+        "time": 0.0,
+        "width": 1491,
+        "yaw": 347.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T07:46:42Z",
+      "model": "bison.bbmodel",
+      "number": 8,
+      "point": {
+        "cube": "skull",
+        "face": "north",
+        "part": "body/head",
+        "pixel": [
+          744,
+          458
+        ],
+        "position": [
+          4.22,
+          20.37,
+          -23.0
+        ],
+        "side": "front",
+        "texel": [
+          48,
+          40
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T07:52:31Z",
+        "evidence": {
+          "region": [
+            712,
+            426,
+            776,
+            490
+          ],
+          "region_changed": 810,
+          "region_pixels": 4096,
+          "view_changed": 5970,
+          "view_pixels": 1400049
+        },
+        "text": "eye 1 -> 2 texels on the skull's front (dark b0 outside, lighter b2 inner corner) at y 20, under a dark brow row (a1, 2 texels) at y 21, and wrapping round the corner: 1 dark texel in the front column of each side face, so it reads from the side; the blink texture covers all with fur"
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "The eyes look bad"
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 939,
+        "part": null,
+        "pitch": 20.0,
+        "time": 0.0,
+        "width": 1491,
+        "yaw": 187.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T07:51:35Z",
+      "model": "bison.bbmodel",
+      "number": 9,
+      "point": {
+        "cube": "shag",
+        "face": "south",
+        "part": "body/shag",
+        "pixel": [
+          702,
+          306
+        ],
+        "position": [
+          -2.16,
+          27.09,
+          -1.4
+        ],
+        "side": "back",
+        "texel": [
+          100,
+          51
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T07:52:32Z",
+        "evidence": {
+          "region": [
+            670,
+            274,
+            734,
+            338
+          ],
+          "region_changed": 2470,
+          "region_pixels": 4096,
+          "view_changed": 16875,
+          "view_pixels": 1400049
+        },
+        "text": "tufts no longer repeat: per plane a random sequence (fixed seed) of tufts 1-3 texels wide, each ending 0-2 rows short, with its own shade (-1..+1 step) and single strands half a step off; on the shag the 14 columns now end 3,2,3,0,0,1,1,0,1,1,2,1,2,2 rows short instead of a repeated V"
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "make it more furry not the same pattern 3 times"
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 939,
+        "part": null,
+        "pitch": 11.0,
+        "time": 0.0,
+        "width": 1491,
+        "yaw": 166.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T07:54:21Z",
+      "model": "bison.bbmodel",
+      "number": 10,
+      "point": {
+        "cube": "shag",
+        "face": "south",
+        "part": "body/shag",
+        "pixel": [
+          845,
+          278
+        ],
+        "position": [
+          5.38,
+          27.48,
+          -1.72
+        ],
+        "side": "back",
+        "texel": [
+          108,
+          50
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T07:55:06Z",
+        "evidence": {
+          "region": [
+            813,
+            246,
+            877,
+            310
+          ],
+          "region_changed": 3593,
+          "region_pixels": 4096,
+          "view_changed": 25725,
+          "view_pixels": 1400049
+        },
+        "text": "fluffier: the back shag 6 -> 8 texels long, hanging at 45 instead of 40 degrees (reaches y 23.3, over the rump's top); new hair planes shag_right/left 12 long x 5 high on the hump's side top edges, splayed out 20 degrees, so fur stands 0.7 texel out of the chest's outline on each side; both cut into random tufts like the others; width 16 -> 17.4 texels"
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "make it more fluffy"
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": true,
+        "height": 939,
+        "part": null,
+        "pitch": 20.0,
+        "time": 0.0,
+        "width": 745,
+        "yaw": 7.0,
+        "zoom": 2.33
+      },
+      "created": "2026-12-02T07:57:03Z",
+      "model": "bison.bbmodel",
+      "number": 11,
+      "point": {
+        "cube": "skull",
+        "face": "north",
+        "part": "body/head",
+        "pixel": [
+          443,
+          502
+        ],
+        "position": [
+          -4.43,
+          20.61,
+          -23.0
+        ],
+        "side": "front",
+        "texel": [
+          57,
+          40
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T07:57:19Z",
+        "evidence": {
+          "region": [
+            411,
+            470,
+            475,
+            534
+          ],
+          "region_changed": 757,
+          "region_pixels": 4096,
+          "view_changed": 4008,
+          "view_pixels": 699555
+        },
+        "text": "eye 2x1 -> 2x2 texels on the skull's front (y 19..20, columns 0-1 and 8-9: dark outside, lighter inner corner), and 1 -> 2 texels on each side face's front column; brow row above unchanged; blink texture covers the larger eye"
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "make it a bit bigger"
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": true,
+        "height": 939,
+        "part": null,
+        "pitch": 62.0,
+        "time": 0.0,
+        "width": 745,
+        "yaw": 130.0,
+        "zoom": 2.33
+      },
+      "created": "2026-12-02T07:57:12Z",
+      "model": "bison.bbmodel",
+      "number": 12,
+      "point": {
+        "cube": "shag",
+        "face": "south",
+        "part": "body/shag",
+        "pixel": [
+          416,
+          488
+        ],
+        "position": [
+          -3.9,
+          25.95,
+          0.05
+        ],
+        "side": "back",
+        "texel": [
+          39,
+          70
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T07:57:32Z",
+        "evidence": {
+          "region": [
+            384,
+            456,
+            448,
+            520
+          ],
+          "region_changed": 780,
+          "region_pixels": 4096,
+          "view_changed": 21400,
+          "view_pixels": 699555
+        },
+        "text": "back shag 8 -> 7 texels long (14x7 plane, still at 45 degrees): its lowest point y 23.3 -> 24.1, reaching 4.9 texels back from the hump instead of 5.7; tufts as before"
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "make it a bit shorter"
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 939,
+        "part": null,
+        "pitch": 23.0,
+        "time": 0.0,
+        "width": 745,
+        "yaw": 251.0,
+        "zoom": 1.77
+      },
+      "created": "2026-12-02T07:58:15Z",
+      "model": "bison.bbmodel",
+      "number": 13,
+      "point": {
+        "cube": "shag",
+        "face": "south",
+        "part": "body/shag",
+        "pixel": [
+          315,
+          216
+        ],
+        "position": [
+          2.3,
+          27.75,
+          -1.75
+        ],
+        "side": "back",
+        "texel": [
+          45,
+          67
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T07:58:31Z",
+        "evidence": {
+          "region": [
+            283,
+            184,
+            347,
+            248
+          ],
+          "region_changed": 289,
+          "region_pixels": 4096,
+          "view_changed": 5872,
+          "view_pixels": 699555
+        },
+        "text": "back shag 7 -> 6 texels long (14x6, 45 degrees): the tufts below the 2 root rows are now 1-4 texels long instead of 2-5; lowest point y 24.1 -> 24.8"
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "These hair tufts should be a bit shorter"
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 939,
+        "part": null,
+        "pitch": 26.0,
+        "time": 0.0,
+        "width": 745,
+        "yaw": 3.0,
+        "zoom": 1.77
+      },
+      "created": "2026-12-02T07:58:42Z",
+      "model": "bison.bbmodel",
+      "number": 14,
+      "point": {
+        "cube": "horn_right",
+        "face": "north",
+        "part": "body/head",
+        "pixel": [
+          188,
+          506
+        ],
+        "position": [
+          6.68,
+          21.12,
+          -21.0
+        ],
+        "side": "front",
+        "texel": [
+          100,
+          68
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T07:59:08Z",
+        "evidence": {
+          "region": [
+            156,
+            474,
+            220,
+            538
+          ],
+          "region_changed": 860,
+          "region_pixels": 4096,
+          "view_changed": 4850,
+          "view_pixels": 699555
+        },
+        "text": "horns more menacing: tip 1x2 -> 1x3 (top y 24 -> 25), plus a 1x1x1 point hooked forward at the top; colour darkens up the horn: base bear_muzzle 3-4, tip 2 then 1, the point dark (panda_brown 1); horns now stand 4 texels above the skull instead of 3; 14 colours in the texture"
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "make the horns a bit more frightening"
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 939,
+        "part": null,
+        "pitch": 14.0,
+        "time": 0.0,
+        "width": 745,
+        "yaw": 57.0,
+        "zoom": 1.77
+      },
+      "created": "2026-12-02T07:59:36Z",
+      "model": "bison.bbmodel",
+      "number": 15,
+      "point": {
+        "cube": "horn_tip_left",
+        "face": "west",
+        "part": "body/head",
+        "pixel": [
+          139,
+          336
+        ],
+        "position": [
+          -7.0,
+          24.34,
+          -20.88
+        ],
+        "side": "mob's left",
+        "texel": [
+          120,
+          67
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T07:59:50Z",
+        "evidence": {
+          "region": [
+            107,
+            304,
+            171,
+            368
+          ],
+          "region_changed": 2168,
+          "region_pixels": 4096,
+          "view_changed": 2749,
+          "view_pixels": 699555
+        },
+        "text": "horns back to their state after note 7: tip 1x3 -> 1x2 (top y 25 -> 24), the forward point removed, colours bear_muzzle 3-4 on the base and 2 on the tip again; 13 colours in the texture"
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "Remove the more frightening change you did to the horns"
+    },
+    {
+      "camera": {
+        "animation": "walk",
+        "flat": false,
+        "grid": false,
+        "height": 883,
+        "part": null,
+        "pitch": 9.0,
+        "time": 0.0,
+        "width": 1491,
+        "yaw": 8.0,
+        "zoom": 1.16
+      },
+      "created": "2026-12-02T08:08:35Z",
+      "model": "bison.bbmodel",
+      "number": 16,
+      "point": {
+        "cube": "mane",
+        "face": "north",
+        "part": "body/mane",
+        "pixel": [
+          710,
+          566
+        ],
+        "position": [
+          0.44,
+          10.01,
+          -15.82
+        ],
+        "side": "front",
+        "texel": [
+          56,
+          67
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T08:11:24Z",
+        "evidence": {
+          "region": [
+            678,
+            534,
+            742,
+            598
+          ],
+          "region_changed": 2108,
+          "region_pixels": 4096,
+          "view_changed": 15588,
+          "view_pixels": 1316553
+        },
+        "text": "mane now hangs 15 degrees forward at rest (its lower edge 1.3 texels further ahead), and its swing in the walk 5 -> 3 degrees; joints over the whole walk: mane and forelegs no longer touch (was up to 1.7 texels into them); feet unchanged (slide 0.02, sink 0.01)"
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "This hair tuft is sometimes clipping into the legs"
+    },
+    {
+      "camera": {
+        "animation": "graze",
+        "flat": false,
+        "grid": false,
+        "height": 883,
+        "part": null,
+        "pitch": 14.0,
+        "time": 1.7333,
+        "width": 1491,
+        "yaw": 81.0,
+        "zoom": 1.16
+      },
+      "created": "2026-12-02T08:09:18Z",
+      "model": "bison.bbmodel",
+      "number": 17,
+      "point": {
+        "cube": "skull",
+        "face": "south",
+        "part": "body/head",
+        "pixel": [
+          514,
+          479
+        ],
+        "position": [
+          -0.1,
+          13.72,
+          -17.98
+        ],
+        "side": "back",
+        "texel": [
+          70,
+          42
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T08:12:26Z",
+        "evidence": {
+          "region": [
+            482,
+            447,
+            546,
+            511
+          ],
+          "region_changed": 2549,
+          "region_pixels": 4096,
+          "view_changed": 12004,
+          "view_pixels": 1316553
+        },
+        "text": "new neck box 8 wide x 8 high x 7 long in the head part, from the skull's back (z -16) into the chest; at rest it is entirely inside the chest (0 texels seen, check clean); when the head goes down to graze it moves with the head and fills the gap between skull and chest; 21 -> 23 cubes"
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "The graze looks slightly odd as it has no neck, maybe add a neck which is usually hidden within the mob, but only shown during grazing."
+    },
+    {
+      "camera": {
+        "animation": "graze",
+        "flat": false,
+        "grid": false,
+        "height": 883,
+        "part": null,
+        "pitch": 9.0,
+        "time": 1.5333,
+        "width": 1491,
+        "yaw": 74.0,
+        "zoom": 1.16
+      },
+      "created": "2026-12-02T08:13:45Z",
+      "model": "bison.bbmodel",
+      "number": 18,
+      "point": {
+        "cube": "neck",
+        "face": "west",
+        "part": "body/head",
+        "pixel": [
+          526,
+          396
+        ],
+        "position": [
+          -4.0,
+          19.08,
+          -18.78
+        ],
+        "side": "mob's left",
+        "texel": [
+          20,
+          73
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T08:17:44Z",
+        "evidence": {
+          "region": [
+            494,
+            364,
+            558,
+            428
+          ],
+          "region_changed": 3148,
+          "region_pixels": 4096,
+          "view_changed": 10242,
+          "view_pixels": 1316553
+        },
+        "text": "neck is now its own part (pivot inside the chest at y 14, z -9) instead of a box of the head: while grazing it tilts 25 degrees, the head 55; its back end stays inside the chest at z -12.4 (the chest's front is at -16), its front end reaches 2.7 texels out to the back of the head; tried 28 and 32 degrees with the neck lowered: those pushed it 1.7-1.8 texels into the forelegs, 25 without lowering touches nothing"
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": "The neck shouldn't tilt as hard, so it's end never clips out of the model"
+    },
+    {
+      "camera": {
+        "animation": "graze",
+        "flat": false,
+        "grid": false,
+        "height": 883,
+        "part": null,
+        "pitch": 21.0,
+        "time": 1.2333,
+        "width": 1491,
+        "yaw": 70.0,
+        "zoom": 1.16
+      },
+      "created": "2026-12-02T08:15:16Z",
+      "model": "bison.bbmodel",
+      "number": 19,
+      "point": {
+        "cube": "neck",
+        "face": "up",
+        "part": "body/neck",
+        "pixel": [
+          528,
+          477
+        ],
+        "position": [
+          -0.74,
+          15.24,
+          -18.07
+        ],
+        "side": "top",
+        "texel": [
+          11,
+          72
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T08:19:06Z",
+        "evidence": {
+          "region": [
+            496,
+            445,
+            560,
+            509
+          ],
+          "region_changed": 3179,
+          "region_pixels": 4096,
+          "view_changed": 12397,
+          "view_pixels": 1316553
+        },
+        "text": "neck moved 2 texels forward while grazing (position z 0 -> -2, tilt still 25 degrees): its front end now sits up to 1 texel inside the back of the skull instead of standing above it, its back end still inside the chest (z -14.4, chest front -16); forelegs no longer touched"
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": "Now it's clipping at the head, it should be moved to the front just a bit."
+    },
+    {
+      "camera": {
+        "animation": "graze",
+        "flat": false,
+        "grid": false,
+        "height": 883,
+        "part": null,
+        "pitch": 21.0,
+        "time": 1.4,
+        "width": 1491,
+        "yaw": 70.0,
+        "zoom": 1.16
+      },
+      "created": "2026-12-02T08:20:43Z",
+      "model": "bison.bbmodel",
+      "number": 20,
+      "point": {
+        "cube": "neck",
+        "face": "west",
+        "part": "body/neck",
+        "pixel": [
+          516,
+          460
+        ],
+        "position": [
+          -4.0,
+          17.67,
+          -19.96
+        ],
+        "side": "mob's left",
+        "texel": [
+          15,
+          73
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T08:22:08Z",
+        "evidence": {
+          "region": [
+            484,
+            428,
+            548,
+            492
+          ],
+          "region_changed": 2543,
+          "region_pixels": 4096,
+          "view_changed": 11156,
+          "view_pixels": 1316553
+        },
+        "text": "neck tilt while grazing 25 -> 33 degrees (still 2 texels forward): it now follows the head further down; the head's back face left uncovered went from 83 to 54 square texels at its worst moment; the neck's back end stays inside the chest (z -15.4, chest front -16), forelegs touched by 0.5 texel at most"
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": "The neck should tilt a bit more to avoid the gap that is created between the head and neck"
+    },
+    {
+      "camera": {
+        "animation": "graze",
+        "flat": false,
+        "grid": false,
+        "height": 883,
+        "part": null,
+        "pitch": -5.0,
+        "time": 6.0,
+        "width": 1491,
+        "yaw": 358.0,
+        "zoom": 1.16
+      },
+      "created": "2026-12-02T08:30:11Z",
+      "model": "bison_calf.bbmodel",
+      "number": 21,
+      "point": null,
+      "reply": {
+        "at": "2026-12-02T08:31:54Z",
+        "text": "calf slimmer from the front: chest 16 -> 12 wide, rump 14 -> 12, skull 10 -> 8, muzzle 8 -> 6 (its nose pad redrawn 6 wide), neck 8 -> 6, forelegs 6 -> 4; horns and ears moved in with the skull; overall width 16 -> 14 texels (12 without the ears); the walk's feet unchanged (slide 0.02, sink 0.01); main model and winter untouched"
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": "The calf bison is way too thick from the front, not thin like expected"
+    },
+    {
+      "camera": {
+        "animation": "graze",
+        "flat": false,
+        "grid": false,
+        "height": 883,
+        "part": null,
+        "pitch": 0.0,
+        "time": 6.0,
+        "width": 1491,
+        "yaw": 84.0,
+        "zoom": 1.16
+      },
+      "created": "2026-12-02T08:36:13Z",
+      "model": "bison_calf.bbmodel",
+      "number": 23,
+      "point": null,
+      "reply": {
+        "at": "2026-12-02T08:39:22Z",
+        "text": "calf shorter and shallower from the side, shortened at the back so head and neck stay put: chest 16 -> 14 long and 14 -> 11 high, rump 15 -> 13 long and 11 -> 9 high; length 42 -> 38 texels, height 25 -> 23 (back at y 22 instead of 25); legs unchanged, walk feet unchanged (slide 0.02, sink 0.01)"
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": "Should be a tiny bit shorter and also thinner viewed from the left/right side"
+    },
+    {
+      "camera": {
+        "animation": "charge",
+        "flat": false,
+        "grid": false,
+        "height": 883,
+        "part": null,
+        "pitch": 3.0,
+        "time": 3.2,
+        "width": 1491,
+        "yaw": 270.0,
+        "zoom": 1.16
+      },
+      "created": "2026-12-02T08:40:45Z",
+      "model": "bison_calf.bbmodel",
+      "number": 24,
+      "point": {
+        "cube": "hind_leg_right",
+        "face": "east",
+        "part": "body/hind_leg_right",
+        "pixel": [
+          475,
+          595
+        ],
+        "position": [
+          5.0,
+          4.95,
+          6.21
+        ],
+        "side": "mob's right",
+        "texel": [
+          104,
+          14
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T08:43:41Z",
+        "evidence": {
+          "region": [
+            443,
+            563,
+            507,
+            627
+          ],
+          "region_changed": 0,
+          "region_pixels": 4096,
+          "view_changed": 9584,
+          "view_pixels": 1316553
+        },
+        "text": "calf legs 1 texel slimmer from the side: depth 6 -> 5 on all four (front 4x12x5, hind 4x13x5); with the odd depth the hip pivot sits half a texel ahead of the leg's middle, so it stays on whole texels; walk feet: slide 0.02 -> 0.04, sink 0.01, all within the aims",
+        "unverified": "the view did not change around the clicked point: 0/4096 px changed in the 64x64 region (443, 563)-(507, 627) around the clicked point, 9584/1316553 px in the whole view"
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": "make the legs 1 ixel thinner"
+    }
+  ]
+}

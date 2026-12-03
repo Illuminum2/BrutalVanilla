@@ -7,7 +7,7 @@ outliner holds the group data itself.
 import base64
 import io
 import json
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from PIL import Image
@@ -228,3 +228,47 @@ def parse(data, path: Path) -> Model:
     return Model(path=path, format_version=version, model_format=meta.get("model_format", ""),
                  box_uv=box_uv, resolution=(int(res.get("width", 16)), int(res.get("height", 16))),
                  roots=roots, cubes=cubes, textures=textures, animations=animations)
+
+
+# --- coats: one model, a texture and the parts of each coat (docs/layout.md#forms-and-coats) -------
+
+def coat_of(group_name: str, coats) -> str | None:
+    """The coat a group belongs to: 'coat_<coat>' or 'coat_<coat>_<part>' for a coat of the card (the longest that
+    fits), '' for another 'coat_' group, None for a group of every coat."""
+    if not group_name.startswith("coat_"):
+        return None
+    fits = [c for c in coats if group_name == f"coat_{c}" or group_name.startswith(f"coat_{c}_")]
+    return max(fits, key=len) if fits else ""
+
+
+def look(model: Model, stem: str, coat: str | None, coats) -> Model:
+    """The model as the game shows it with a coat, or with none (coat None): the parts of other coats left out,
+    and with a coat its textures <stem>_<coat> (and _blink) only, so the renderer takes the coat's. ValueError
+    if the model has no texture of that coat."""
+    def keep(items):
+        out = []
+        for item in items:
+            if isinstance(item, Group):
+                owner = coat_of(item.name, coats)
+                if owner is None or (coat is not None and owner == coat):
+                    out.append(replace(item, children=keep(item.children)))
+            else:
+                out.append(item)
+        return out
+
+    roots = keep(model.roots)
+    kept = set()
+
+    def collect(items):
+        for item in items:
+            if isinstance(item, Group):
+                collect(item.children)
+            else:
+                kept.add(id(item))
+    collect(roots)
+    textures = model.textures
+    if coat is not None:
+        textures = [t for t in model.textures if t.name.removesuffix(".png") in (f"{stem}_{coat}", f"{stem}_{coat}_blink")]
+        if not textures:
+            raise ValueError(f"{model.path.name} has no texture '{stem}_{coat}'")
+    return replace(model, roots=roots, cubes=[c for c in model.cubes if id(c) in kept], textures=textures)

@@ -8,7 +8,12 @@ mobs/*/review/de.json
 mobs/*/review/messages.json
 mobs/*/review/waiting
 mobs/*/review/shots/
+mobs/*/review/attachments/
 mobs/*/review/handling.json
 mobs/*/review/choice.json
+mobs/*/review/questions.json
 mobs/*/review/server.json
+mobs/*/review/language.json
+mobs/*/review/source/
+mobs/*/review/changes/
 mobs/*/options/
