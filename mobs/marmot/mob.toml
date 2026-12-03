@@ -1,0 +1,28 @@
+id = "marmot"
+name = "Marmot"
+rig = "quadruped"
+tier = "ambient"
+real_animal = "Alpine marmot (Marmota marmota)"
+habitat = "High mountain meadows among boulders"
+size = { length = 0.6, height = 0.3, width = 0.3 }   # blocks, standing
+neighbours = ["rabbit", "armadillo"]
+stage = "animated"
+source = "script"
+palettes = ["marmot_fur", "bear_muzzle"]
+authors = ["Illuminum2"]
+tools = "build.py with a coding agent"
+
+[animations]
+walk = "Short four-beat walk, body low and swaying, tail trailing"
+idle = "On all fours: nibbling grass, head up to look round, breathing, tail sways"
+lookout = "Rears up on the hind legs, forepaws at the chest, head turns in jerks"
+whistle = "From upright: a sharp jerk of head and body, tail flicks, then back down"
+
+[coats]
+pale = "Paler, greyer-blond fur; high rocky slopes near the snow"
+dark = "Dark chocolate-brown fur; Alpine marmots vary a lot in colour"
+autumn = "Rounder, a texel wider belly; fattened up before hibernation, late summer and autumn"
+
+[walk]
+stride = 0.251
+length = 1.0
