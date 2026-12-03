@@ -29,6 +29,14 @@
       "kind": "update",
       "stage": "animated",
       "text": "Animations from #52"
+    },
+    {
+      "at": "2026-12-03T12:34:31Z",
+      "committed": "2026-12-03T12:37:30Z",
+      "kind": "ship",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "animated"
     }
   ],
   "mob": "heron",
