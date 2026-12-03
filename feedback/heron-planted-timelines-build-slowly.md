@@ -12,7 +12,7 @@ change to one animation keys all of them again. Timed one at a time:
 `sleep` (8 s, one planted leg) 16 s, `eat_ground` (two planted legs) 17 s,
 `preen` and `wake_up` with a fast shake 38 s and 51 s. To keep working I
 built single animations in a throwaway script that replaced the other
-animation functions with nothing.
+animation functions with nothing. `check` builds again too, so it takes as long.
 
 ## What would help
 
