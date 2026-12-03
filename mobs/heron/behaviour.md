@@ -25,12 +25,18 @@ What the idea leaves open, or what the real animal does differently:
   arm) lies hidden inside the body while folded, and the folded wing
   (`wing_mid_*`) slides out along it when spread, 17 texels a side
   instead of 11 (note 10).
-- Legs are one part each (the gait tool turns a leg at the hip only), so
-  the "high step" is a larger lift and a slow swing, not a bending knee.
+- Legs turn at the hip only in the walk (the gait tool), so the "high
+  step" is a larger lift and a slow swing. The lower shank and toes are a
+  part of their own (`foot_right`, `foot_left`), straight at rest and in
+  the walk: it folds when a leg is tucked up.
 - Idle: breathing, a slow neck shift, a head turn to look along the
   water, blinking by texture swap (`heron_blink`).
-- Real herons often rest on one leg with the neck sunk into the
-  shoulders; that is planned as `rest`.
+- It sleeps as real herons rest: on one leg, the other folded up to the
+  belly, the neck sunk into the shoulders. Waking, it stretches one wing
+  and the leg of that side back together. The game shows the blink
+  texture while it sleeps.
+- Food on the ground is a fish picked up without haste, turned head first
+  with two tosses and swallowed whole; herons do not tear food apart.
 
 ## Animations
 
@@ -40,7 +46,13 @@ What the idea leaves open, or what the real animal does differently:
 | `idle` | standing | `body` breathing; `neck`, `neck_upper` slow shift; `head` turn; `plume` follows |
 | `strike` | standing in water, at random, or attacking a fish | `body` leans; `neck`, `neck_upper` stretch, then shoot down; `head` tosses; `plume` follows |
 | `fly` | in the air | `wing_right`, `wing_left` (with `wing_mid_right`, `wing_mid_left` slid out, `wing_tip_right`, `wing_tip_left`) beat; `neck`, `neck_upper` folded; legs trail back; `body` heaves with the beat |
-| `takeoff` | leaving the ground, then `fly` | `body` crouches and rises; wings unfold (`wing_mid_*` slide out along the arm) and raise, two downstrokes; neck folds back; legs swing back |
+| `take_off` | leaving the ground, then `fly` | `body` crouches and rises; wings unfold (`wing_mid_*` slide out along the arm) and raise, two downstrokes; neck folds back; legs swing back |
+| `land` | coming down from `fly` | `body` tips up; spread wings brake with two strokes; legs swing forward, touch down ahead; the body comes over them, the wings fold |
+| `eat_ground` | a fish on the ground | `body` and neck down to it, two nips; lifted; two head tosses; the neck gulps |
+| `fall_asleep` | at rest at night, then `sleep` | `body` over the left leg; `leg_right`, `foot_right` fold up; `neck`, `neck_upper` sink, `head` on the breast |
+| `sleep` | asleep | `body` breathes and sways over the foot; `tail`, `foot_right` twitch once |
+| `wake_up` | waking, after `sleep` | neck up, `head` looks round; `wing_right` and `leg_right` stretch back; a shake from head to tail |
+| `preen` | standing, at random | `neck`, `head` to the breast, then to the left wing, held out a little; a shake |
 
 ## Gait
 

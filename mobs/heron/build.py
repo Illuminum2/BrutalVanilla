@@ -96,11 +96,30 @@ _RAISED = Pose(wing_right=rot(-90, 0, -90 + 60), wing_mid_right=pos(-1, 0, ARM),
 CROUCH = Pose(body=rot(-14), neck=rot(-16), neck_upper=rot(10), head=rot(18))
 RAISED = CROUCH | _RAISED | _RAISED.mirrored()
 FLYING = Pose(neck=rot(35), neck_upper=rot(-10), head=rot(-25)) | _WING | _WING.mirrored()
-POSES = {"stalk": STALK, "strike": STRIKE, "swallow": SWALLOW, "flying": FLYING, "crouch": CROUCH,
-         "raised": RAISED}
-
-
 ANKLE = (2.5, 3.5, -0.5)   # the middle of the texel the shank's two boxes share (right leg)
+# Eating: the beak's tip at the ground ahead, the legs upright; the fish lifted; a toss that
+# turns it head first; the throat stretched up while it slides down.
+PICK = Pose(body=rot(-32), neck=rot(-60), neck_upper=rot(8), head=rot(21), leg_right=rot(32), leg_left=rot(32))
+LIFT = Pose(body=rot(-6), neck=rot(-12), neck_upper=rot(6), head=rot(6))       # beak 6 down
+TOSS = Pose(body=rot(-2), neck=rot(8), neck_upper=rot(4), head=rot(32))        # beak 42 up
+GULP = Pose(neck=rot(2), neck_upper=rot(8), head=rot(16))                      # beak 26 up
+# Sleep: on the left leg, the body over it, the right leg folded at the ankle and drawn up to
+# the belly, the neck sunk into the shoulders, the beak on the breast.
+SHIFT = 1.0                # texels the body moves over the standing leg
+SHIFTED = Pose(body=pos(-SHIFT, 0, 0), leg_right=rot(0, 0, 7.2) + pos(0, 0.05, 0))   # both feet still down
+TUCKED = Pose(leg_right=rot(-62) + pos(-1, 0.3, 0), foot_right=rot(135, about=ANKLE))
+SLEEPING = TUCKED | Pose(body=rot(6) + pos(-SHIFT, 0, 0), neck=rot(20) + pos(0, -3.5, 1),
+                         neck_upper=rot(5) + pos(0, -2, 0), head=rot(-43), plume=rot(12), plume_tip=rot(8))
+# Waking: the right wing and the right leg stretched back together, as herons do.
+STRETCHED = Pose(body=rot(-8) + pos(-SHIFT, 0, 0), neck=rot(-8), neck_upper=rot(6), head=rot(8),
+                 wing_right=rot(-90, 0, -90 - 20), wing_mid_right=pos(-1, 0, ARM), wing_tip_right=rot(0, 12, 0),
+                 leg_right=rot(-48))
+# Preening: the beak in the breast feathers, then along the left wing, held a little out.
+CHEST = Pose(neck=rot(15), neck_upper=rot(10), head=rot(-95))
+FLANK = Pose(neck=rot(10, 40, 0), neck_upper=rot(0, 50, 0), head=rot(-35, 60, 0), wing_left=rot(0, 0, -10))
+POSES = {"stalk": STALK, "strike": STRIKE, "swallow": SWALLOW, "flying": FLYING, "crouch": CROUCH,
+         "raised": RAISED, "pick": PICK, "lift": LIFT, "toss": TOSS, "gulp": GULP, "shifted": SHIFTED,
+         "sleeping": SLEEPING, "stretched": STRETCHED, "chest": CHEST, "flank": FLANK}
 
 
 def leg():
@@ -194,7 +213,13 @@ def build(variant=None):
     idle(mob)
     strike(mob)
     fly(mob)
-    takeoff(mob)
+    take_off(mob)
+    land(mob)
+    eat_ground(mob)
+    fall_asleep(mob)
+    sleep(mob)
+    wake_up(mob)
+    preen(mob)
 
     mob.add_texture(mob.name, texture.paint(mob))
     mob.add_texture(f"{mob.name}_blink", texture.paint(mob, blink=True))
@@ -297,12 +322,12 @@ def fly(mob):
     return t.write()
 
 
-def takeoff(mob):
+def take_off(mob):
     """Take-off (note 10): a crouch with the neck forward, the wings open and unfold up,
     two deep downstrokes that push the body up and forward while the legs swing back
     to trail, and the neck folds back; it ends in the flight loop's first pose, so fly
     follows without a jump. The game lifts the mob; the body's own rise is the push."""
-    anim = mob.animation("takeoff", 1.6, "once")
+    anim = mob.animation("take_off", 1.6, "once")
     t = Timeline(anim)
     late = {"plume": 0.06, "plume_tip": 0.1, "tail": 0.06,
             "wing_tip_right": 0.05, "wing_tip_left": 0.05}
@@ -315,4 +340,152 @@ def takeoff(mob):
     t.at(1.6, FLYING, lag={})                                       # the second stroke into fly
     t.add("body", "position", y=between(lambda tt: 2.0 * np.sin(np.pi * np.clip((tt - 0.55) / 1.05, 0, 1)),
                                         0.5, 1.6, fade=0.05))
+    return t.write()
+
+
+def ease(t, start, end):
+    """0 before start, 1 after end, smooth between."""
+    return (1 - np.cos(np.pi * np.clip((np.asarray(t, dtype=float) - start) / (end - start), 0, 1))) / 2
+
+
+TOUCHDOWN = 1.0    # seconds into land
+REACH = 22         # degrees the legs are ahead at touchdown
+SETTLED = 1.45     # the body has come over the feet
+
+
+def land(mob):
+    """Landing, from the flight loop's first pose: the body tips up and the spread wings brake
+    with two strokes while the legs swing from behind to the front; the feet touch down
+    ahead of the body, which comes over them and dips; the wings fold once it stands. The
+    feet stay on their spot from the touchdown on: the hips ride over the soles as in the
+    walk (gait.Leg), the legs turned against the body's tilt (its pivot is at the hips)."""
+    anim = mob.animation("land", 2.2, "once")
+    sole = gait.leg(mob, "leg_right")
+    behind = float(np.interp(REACH, sole.stance_angle(np.linspace(0, -6, 601)), np.linspace(0, 6, 601)))
+    wings = lambda up, tip: (Pose(wing_right=rot(-90, 0, -90 + up), wing_mid_right=pos(-1, 0, ARM),
+                                  wing_tip_right=rot(0, tip, 0)))
+    both = lambda up, tip: wings(up, tip) | wings(up, tip).mirrored()
+    upright = lambda pitch: Pose(body=rot(pitch), leg_right=rot(-pitch), leg_left=rot(-pitch))
+    t = Timeline(anim)
+    t.at(0, FLYING | Pose(leg_right=rot(0), leg_left=rot(0)))
+    t.at(0.4, upright(26) | both(50, -14) | Pose(neck=rot(16), neck_upper=rot(-4), head=rot(-34)))
+    t.at(0.65, upright(32) | both(-18, 10) | Pose(neck=rot(6), head=rot(-34)), ease="in")
+    t.at(0.9, upright(28) | both(52, -14) | Pose(neck=rot(0), head=rot(-28)))
+    t.at(1.2, upright(6) | both(0, 8) | Pose(neck=rot(-10), neck_upper=rot(4), head=rot(2)))
+    t.at(1.45, upright(-6) | both(45, -10) | Pose(neck=rot(-12), neck_upper=rot(6), head=rot(12)))
+    t.at(1.95, REST)
+    t.hold(until=2.2)
+    # How far the hips are behind the feet, and the leg's angle to the ground.
+    lag = lambda tt: behind * (ease(tt, 0.2, TOUCHDOWN) - ease(tt, TOUCHDOWN, SETTLED))
+    def angle(tt):
+        swing = -80 + (80 + REACH) * ease(tt, 0.15, TOUCHDOWN - 0.1)
+        return np.where(np.asarray(tt) < TOUCHDOWN, swing, sole.stance_angle(-lag(tt)))
+    dip = lambda tt: 0.7 * np.sin(np.pi * np.clip((np.asarray(tt) - TOUCHDOWN) / 0.7, 0, 1)) ** 2
+    flare = lambda tt: 3.0 * np.sin(np.pi * np.clip(np.asarray(tt) / TOUCHDOWN, 0, 1))
+    stand = lambda tt: (sole.hip_height(angle(tt)) - sole.length) * ease(tt, 0.4, TOUCHDOWN)
+    t.add("body", "position", y=lambda tt: flare(tt) + stand(tt) - dip(tt), z=lag)
+    for leg in LEGS:
+        t.add(leg, "rotation", x=angle)
+        t.add(leg, "position", y=dip)
+    return t.write()
+
+
+LATE = {"plume": 0.08, "plume_tip": 0.14, "tail": 0.1}
+
+
+def eat_ground(mob):
+    """A fish picked up from the ground and swallowed whole: the beak goes down to it without
+    haste, takes it in two nips, lifts it, two tosses turn it head first, then the throat
+    stretches up and gulps it down. The feet stay planted."""
+    anim = mob.animation("eat_ground", 5.0, "once")
+    t = Timeline(anim, planted=LEGS)
+    t.at(0, REST).at(0.8, PICK, lag=LATE)
+    t.hold(until=1.4, lag={})
+    t.at(2.0, LIFT, lag=LATE)
+    t.hold(until=2.2, lag={})
+    t.at(2.4, TOSS, ease="out", lag=LATE)
+    t.at(2.65, LIFT, lag=LATE)
+    t.at(2.85, TOSS, ease="out", lag=LATE)
+    t.at(3.2, GULP, lag=LATE)
+    t.hold(until=4.1, lag={})
+    t.at(4.7, REST, lag=LATE)
+    t.hold(until=5.0, lag={})
+    t.add("head", "rotation", x=between(wave(5, 0.25), 0.85, 1.35, fade=0.1))            # the nips
+    t.add("neck", "rotation", x=between(wave(-5, 0.4), 3.2, 4.0, fade=0.1))              # two gulps
+    t.add("neck_upper", "rotation", x=between(wave(7, 0.4, -0.1), 3.2, 4.0, fade=0.1))
+    return t.write()
+
+
+def fall_asleep(mob):
+    """The weight goes over the left leg, the right one folds up to the belly, the neck sinks
+    into the shoulders and the beak onto the breast. Ends in the pose sleep starts from."""
+    anim = mob.animation("fall_asleep", 3.4, "once")
+    t = Timeline(anim, planted=("leg_left",))
+    t.at(0, REST).at(0.7, SHIFTED)
+    t.at(1.5, TUCKED | Pose(body=rot(3) + pos(-SHIFT, 0, 0), neck=rot(4) + pos(0, -0.5, 0.2), head=rot(-7)), lag=LATE)
+    t.at(3.0, SLEEPING, lag=LATE)
+    t.hold(until=3.4, lag={})
+    return t.write()
+
+
+def sleep(mob):
+    """Asleep on one leg: slow breathing that lifts the breast and the head on it, a slow sway
+    over the foot; once the folded foot and the tail twitch. Every motion is 0 at the seam."""
+    anim = mob.animation("sleep", 8.0, "loop")
+    t = Timeline(anim, planted=("leg_left",))
+    t.at(0, SLEEPING).hold(until=8.0)
+    t.add("body", "rotation", x=wave(0.9, 4.0), z=wave(0.6, 8.0))
+    t.add("neck", "position", y=wave(0.15, 4.0))
+    t.add("head", "rotation", x=wave(-1.2, 4.0))
+    t.add("tail", "rotation", x=twitch(5.1, 8, 0.5), y=twitch(5.1, 6, 0.6))
+    t.add("foot_right", "rotation", x=twitch(5.0, -8, 0.6))
+    return t.write()
+
+
+def wake_up(mob):
+    """Unhurried: the neck comes up and the head looks round; the right wing and the right leg
+    stretch back together, long, and fold again; the foot comes down, and a shake runs from
+    the head to the tail. Starts from sleep's pose."""
+    anim = mob.animation("wake_up", 7.6, "once")
+    t = Timeline(anim, planted=("leg_left",))
+    awake = TUCKED | Pose(body=rot(2) + pos(-SHIFT, 0, 0), neck=rot(0), head=rot(-2))
+    t.at(0, SLEEPING).at(1.4, awake, lag=LATE)
+    t.hold(until=2.2, lag={})
+    t.at(3.1, STRETCHED, lag=LATE | {"wing_tip_right": 0.1})
+    t.hold(until=4.3, lag={})
+    t.at(5.1, SHIFTED, lag=LATE)
+    t.at(5.7, REST, lag=LATE)
+    t.hold(until=7.6, lag={})
+    t.add("head", "rotation", y=between(wave(16, 1.6), 0.9, 2.5, fade=0.3))
+    t.add("wing_right", "rotation", z=between(wave(2, 0.35), 3.3, 4.2, fade=0.2))        # the stretch trembles
+    t.add("foot_right", "rotation", x=lambda tt: 45 * np.sin(np.pi * np.clip((tt - 4.3) / 0.8, 0, 1)) ** 2)   # clears the ground
+    shake(t, 5.8)
+    return t.write()
+
+
+def shake(t, start, length=1.0):
+    """A rousing shake from the head back to the tail, dying away."""
+    fade = lambda delay: (lambda tt: ease(tt, start + delay, start + delay + 0.1)
+                          * np.clip(1 - (np.asarray(tt) - start - delay) / length, 0, 1))
+    for part, amount, delay in (("head", 14, 0.0), ("neck", 4, 0.04), ("tail", 12, 0.16)):
+        t.add(part, "rotation", **{"y" if part == "tail" else "z": wave(amount, 0.2, -delay / 0.2) * fade(delay)})
+    for part, sign in (("wing_right", 1), ("wing_left", -1)):     # the wings loosen and close
+        t.add(part, "rotation", z=lambda tt, s=sign: s * 6 * np.abs(np.sin(np.pi * (np.asarray(tt) - start) / 0.2))
+              * fade(0.1)(tt))
+
+
+def preen(mob):
+    """The beak combs the breast feathers in short nibbles, then runs along the left wing, held a
+    little out, from the shoulder back; a rousing shake settles the feathers."""
+    anim = mob.animation("preen", 7.0, "once")
+    t = Timeline(anim, planted=LEGS)
+    t.at(0, REST).at(0.8, CHEST, lag=LATE)
+    t.hold(until=2.1, lag={})
+    t.at(3.0, FLANK, lag=LATE)
+    t.hold(until=4.6, lag={})
+    t.at(5.4, REST, lag=LATE)
+    t.hold(until=7.0, lag={})
+    t.add("head", "rotation", x=between(wave(5, 0.26), 0.8, 2.1, fade=0.15) + between(wave(4, 0.2), 3.0, 4.6, fade=0.15))
+    t.add("neck", "rotation", x=between(wave(4, 1.3), 0.8, 2.1, fade=0.2), y=between(wave(7, 0.8), 3.0, 4.6, fade=0.2))
+    shake(t, 5.5)
     return t.write()
