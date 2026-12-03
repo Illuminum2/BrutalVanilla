@@ -1,0 +1,143 @@
+{
+  "events": [
+    {
+      "at": "2026-12-03T14:09:25Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "concept"
+    }
+  ],
+  "mob": "coastal_bear",
+  "next": 2,
+  "notes": [
+    {
+      "camera": null,
+      "created": "2026-12-03T14:00:34Z",
+      "model": null,
+      "number": 1,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-03T13:50:50Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Plunge (pounce)"
+              ],
+              "text": ""
+            },
+            "header": "Fishing",
+            "kind": "single",
+            "options": [
+              {
+                "description": "Waits low, a short leap forward, front paws pin the fish, head plunges to bite; the way most coastal bears fish",
+                "label": "Plunge (pounce)",
+                "recommended": true
+              },
+              {
+                "description": "Stands still in the water, head low, then a quick bite down into the water, no leap",
+                "label": "Snap while standing",
+                "recommended": false
+              },
+              {
+                "description": "Plunge as the main one, the standing snap as a second, shorter animation",
+                "label": "Both",
+                "recommended": false
+              }
+            ],
+            "question": "How should it catch fish in the current?"
+          },
+          {
+            "answer": {
+              "picked": [
+                "old"
+              ],
+              "text": ""
+            },
+            "header": "Forms",
+            "kind": "multiple",
+            "options": [
+              {
+                "description": "From the idea: a grey muzzle, scars, a patchier coat",
+                "label": "old",
+                "recommended": true
+              },
+              {
+                "description": "Kodiak females are about a quarter smaller and lighter-built, otherwise alike",
+                "label": "female",
+                "recommended": false
+              }
+            ],
+            "question": "Which forms besides the adult male?"
+          },
+          {
+            "answer": {
+              "picked": [
+                "dark"
+              ],
+              "text": ""
+            },
+            "header": "Coats",
+            "kind": "multiple",
+            "options": [
+              {
+                "description": "Blond to light tan; frequent on Kodiak and the Alaska Peninsula",
+                "label": "pale",
+                "recommended": false
+              },
+              {
+                "description": "Dark chocolate brown, nearly black",
+                "label": "dark",
+                "recommended": false
+              },
+              {
+                "description": "Only the main coat",
+                "label": "None",
+                "recommended": false
+              }
+            ],
+            "question": "Which coat colours besides the main one?"
+          },
+          {
+            "answer": {
+              "picked": [
+                "Warm mid-brown"
+              ],
+              "text": ""
+            },
+            "header": "Main colour",
+            "kind": "single",
+            "options": [
+              {
+                "description": "Rich, slightly reddish brown, lighter than the forest bear",
+                "label": "Warm mid-brown",
+                "recommended": true
+              },
+              {
+                "description": "Close to the forest bear, told apart by size and sleek fur",
+                "label": "Dark brown",
+                "recommended": false
+              },
+              {
+                "description": "Light, sun-bleached brown on the back",
+                "label": "Golden brown",
+                "recommended": false
+              }
+            ],
+            "question": "Which colour should the main coat have?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-03T14:00:44Z",
+        "change": "9bc08f39937c",
+        "text": "Done: fishing is pounce (the plunge); forms: old only (females look alike, a quarter smaller); coats: dark added to the card; main coat a warm, slightly reddish mid-brown, noted in Behaviour."
+      },
+      "stage": "concept",
+      "status": "resolved",
+      "text": ""
+    }
+  ]
+}
