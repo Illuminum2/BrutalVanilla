@@ -26,7 +26,7 @@
     }
   ],
   "mob": "moose",
-  "next": 7,
+  "next": 8,
   "notes": [
     {
       "camera": null,
@@ -381,6 +381,50 @@
         "at": "2026-12-03T14:54:56Z",
         "change": null,
         "text": "The new body is kept: 72 -> 55 boxes, legs 4x4 -> 3x3 thick. Next come the animations."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": ""
+    },
+    {
+      "camera": null,
+      "created": "2026-12-03T15:09:52Z",
+      "model": null,
+      "number": 7,
+      "page_lang": "de",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-03T15:09:31Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Yes, go on"
+              ],
+              "text": ""
+            },
+            "header": "Animations",
+            "kind": "single",
+            "options": [
+              {
+                "description": "Next come the animations, then the female, the old bull and the coats",
+                "label": "Yes, go on",
+                "recommended": false
+              },
+              {
+                "description": "Write it in the text box or as a note on the model",
+                "label": "Change something",
+                "recommended": false
+              }
+            ],
+            "question": "Are the animations right?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-03T15:10:11Z",
+        "change": null,
+        "text": "The animations are kept: 13 in all. Next come the female, the old bull and the two coats."
       },
       "stage": "animated",
       "status": "resolved",

@@ -16,19 +16,33 @@ tools = "build.py with a coding agent; texture scripted"
 walk = "Slow four-beat walk with high, deliberate steps"
 idle = "Standing: breathing, chewing, a slow head turn, an ear turn"
 shake = "Shakes its head; ears and throat flap follow"
-feed = "Front legs apart, head down into water or a shrub, chewing"
+graze = "Front legs apart, head down into water or a shrub, chewing"
 warn = "Ears back, head low, one front hoof stamps"
-charge = "A short rush that ends in a strike with a front hoof"
+charge = "A short rush forward, head low, after the warning"
+attack = "Rises and strikes down with the right front hoof"
 thrust = "Bull only: head low, then a push forward and up with the antlers"
+trot = "Hurrying: diagonal pairs of legs, high knees"
+run = "Fleeing or chasing at a gallop, neck low, ears back"
+fall_asleep = "Down on the front knees, then the rump, the chin last"
+sleep = "On the belly, legs folded under: slow breathing, an ear twitch"
+wake_up = "Head up, a look round, rump up first, then a yawn and a head shake"
 
-[planned]
-trot = "Hurrying or fleeing"
+[forms]
+female = "No antlers, lighter build, a short dewlap, a lighter coat"
+old = "The widest palms, a greyer face, a long dewlap"
 
-[variants]
-cow = "No antlers, short throat flap, lighter coat"
-winter = "Paler grey-brown, thicker coat; snowy forests"
+[coats]
 dark = "Almost black-brown coat; deep, shady forests"
+winter = "Paler grey-brown, thicker coat; winter"
 
 [walk]
-stride = 1.22
+stride = 1.21
 length = 1.2
+
+[trot]
+stride = 2.06
+length = 0.8
+
+[run]
+stride = 2.98
+length = 0.7
