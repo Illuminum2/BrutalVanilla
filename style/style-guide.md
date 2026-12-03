@@ -80,6 +80,10 @@ That "3D pixel art" look is the most common reason a model is sent back.
   boxes) is the example: its body rests tilted at the perch angle, wings and
   tail are folded by turning whole parts, and the wing-tip fingers are thin
   plates. An angled box adds detail without tiny voxels.
+  The badger (#17) does the same for a complex head: skull, muzzle and
+  snout are three boxes, the muzzle and snout one group tipped 12° nose
+  down so the nose bridge slopes instead of stepping, and the nose pad is
+  painted, not built.
 - Antlers and horns are real 3D boxes, thin branching tines, not flat
   planes; the bodies are what stays simple.
 - Before the first box, look at the most similar mobs already in `mobs/`
