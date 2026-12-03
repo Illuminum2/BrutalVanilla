@@ -1,0 +1,49 @@
+name: Animations (owner)
+description: Animations a merged mob still needs. Anyone may pick it; it is done as an update of the mob.
+title: "<Name> (<id>): animations"
+labels: ["animations", "status: free"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        One issue per mob, for a mob that is merged into `main`. It is picked with `next` and
+        `update <id> --issue <n>`, and done as an update of the mob, continuing from its state on `main`
+        ([picking an open issue](https://github.com/Illuminum2/BrutalVanilla/blob/main/docs/workflow.md#picking-an-open-issue)).
+        Names come from the [animation vocabulary](https://github.com/Illuminum2/BrutalVanilla/blob/main/style/animations.toml);
+        `check <id>` lists what the rig wants and which names to rename, so list here only what it cannot know.
+  - type: input
+    id: id
+    attributes:
+      label: Mob
+      description: The mob's id; the title is "<Name> (<id>): animations".
+      placeholder: bear
+    validations:
+      required: true
+  - type: textarea
+    id: add
+    attributes:
+      label: Animations to add
+      description: "One per line, 'name: what it shows for this mob', with names from the vocabulary."
+      placeholder: |
+        run: a heavy gallop, head low
+        eat_ground: tearing at food between the front paws
+        fall_asleep, sleep, wake_up: lies down on its side; wakes with a long stretch and a yawn
+    validations:
+      required: true
+  - type: textarea
+    id: change
+    attributes:
+      label: Animations to rename, split or change
+      description: "Optional: one per line, the old name and what it becomes."
+      placeholder: "charge: split into charge (warning and run-up) and attack (the horn hook)"
+  - type: textarea
+    id: own
+    attributes:
+      label: The mob's own animations
+      description: "Optional: one or two motions only this kind of mob has, new or already made. A new name is added to the vocabulary in the same pull request."
+      placeholder: "scratch: rubs its back on a tree trunk, standing up"
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes
+      description: "Optional: anything else the contributor should know."

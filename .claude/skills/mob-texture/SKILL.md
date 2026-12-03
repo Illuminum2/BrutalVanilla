@@ -101,17 +101,30 @@ critique list per round, each item confirmed changed (read back with
 ("eye 1 texel lower, at y 3; brow shade 2 -> 1"). Read notes such as
 "flat", "softer" or "dirty" with the
 [vocabulary](../../../docs/vocabulary.md). After about three rounds
-on one point without converging, ask the contributor plainly with
-options.
+on one point without converging, ask the contributor plainly: a
+question on the page with options.
 
 Hand the stage over on the page: `python tools/assets.py notes <id>
---ask "..."` in the contributor's language (what is ready, what to look
-at, your questions). Then run `notes <id> --wait` right away and keep
-doing so: act on each note the moment it arrives, resolve it, and wait
-again, until the approval comes; then go straight on to the next stage.
-A wait that prints `NOTHING YET` is simply run again; end your turn to
-ask in the conversation only when the contributor has not answered for
-about half an hour or a question cannot be put on the page.
+--ask "..."` in the language selected on the page (the `REVIEWER'S LANGUAGE:` line) (what is ready, what to look
+at). Ask on the page too, never in the conversation: every question is a
+`notes <id> --question "..." --header "..." [--option "..." ...]`, or up
+to four at once with `--questions-file`
+([questions](../../../docs/review.md#questions)). Then run `notes <id>
+--wait` right away and keep doing so: act on each note or set of answers
+it hands you, resolve it, and wait again, until the approval comes; then
+go straight on to the next stage. If you find a problem with the stage
+after its approval and before you set the next one, take the approval
+back with `notes <id> --withdraw "<why>"`
+([taking an approval back](../../../docs/workflow.md#taking-an-approval-back)).
+Run the wait in the foreground, and
+only when nothing is left to do: only while it blocks does the page show
+you waiting and let the contributor approve; at every other moment it
+shows you working. Never run it in the background or as a quick check
+(`notes <id>` reads the notes). A wait that prints `NOTHING YET` is run
+again at once, however long the contributor takes; never end your turn
+to ask in the conversation. A note's `attached image:` lines are
+pictures from the contributor: open those the note needs, one at a time
+([looking at images](../../../AGENTS.md#looking-at-images)).
 
 Offer two options side by side (`notes <id> --options A B --ask "..."`,
 [review](../../../docs/review.md#two-options)) only when there are two

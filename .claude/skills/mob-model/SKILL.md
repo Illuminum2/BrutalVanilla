@@ -62,6 +62,12 @@ Once the pivots are set, run
 `python tools/assets.py joints <id> --sweep`: a part that floats, or a
 gap or large exposed area at small angles, means a pivot or overlap to
 fix before anything is animated ([checking](../../../docs/checking.md)).
+Where `behaviour.md` has a part reach far (a head that goes down to graze
+or drink, a neck that strikes), plan the joint for it now: enough overlap,
+and room in the neighbour for a hidden filler block that closes the gap
+when the part moves away
+([clips and gaps](../../../docs/animating.md#clips-and-gaps)); the
+animation stage adds it when `joints` shows the gap.
 `preview <id> --distance` is the cheapest image: open it to see whether
 the silhouette and head read at 16 and 32 blocks. The review page, running
 since the concept stage, switches to the model by itself. Look at the
@@ -73,24 +79,39 @@ small part of its own whose pivot is the edge it hangs from
 ([flat parts](../../../docs/building.md#flat-parts-at-an-angle)). Rotate a
 part at rest only where the anatomy rests at an angle.
 
-## 4. Variants
+## 4. Forms and coats
 
-Not in this stage: the variants are made after the animation stage is
+Not in this stage: forms and coats are made after the animation stage is
 approved, all in one step
 ([variants step](../../../docs/workflow.md#the-variants-step),
-`mob-animation`). Model only the main mob now; where a variant will add
-tufts, keep them in small parts of their own, outside the rig's parts.
+`mob-animation`). Model only the main mob now, but build it so a form
+can change it: measures as names (an antler's length, a horn's curve)
+rather than numbers spread through the script, and parts a form leaves
+out (antlers) in parts of their own.
 
 ## 5. Notes from the contributor
 
 Hand the stage over on the page: `python tools/assets.py notes <id>
---ask "..."` in the contributor's language (what is ready, what to look
-at, your questions). Then run `notes <id> --wait` right away and keep
-doing so: act on each note the moment it arrives, resolve it, and wait
-again, until the approval comes; then go straight on to the next stage.
-A wait that prints `NOTHING YET` is simply run again; end your turn to
-ask in the conversation only when the contributor has not answered for
-about half an hour or a question cannot be put on the page.
+--ask "..."` in the language selected on the page (the `REVIEWER'S LANGUAGE:` line) (what is ready, what to look
+at). Ask on the page too, never in the conversation: every question is a
+`notes <id> --question "..." --header "..." [--option "..." ...]`, or up
+to four at once with `--questions-file`
+([questions](../../../docs/review.md#questions)). Then run `notes <id>
+--wait` right away and keep doing so: act on each note or set of answers
+it hands you, resolve it, and wait again, until the approval comes; then
+go straight on to the next stage. If you find a problem with the stage
+after its approval and before you set the next one, take the approval
+back with `notes <id> --withdraw "<why>"`
+([taking an approval back](../../../docs/workflow.md#taking-an-approval-back)).
+Run the wait in the foreground, and
+only when nothing is left to do: only while it blocks does the page show
+you waiting and let the contributor approve; at every other moment it
+shows you working. Never run it in the background or as a quick check
+(`notes <id>` reads the notes). A wait that prints `NOTHING YET` is run
+again at once, however long the contributor takes; never end your turn
+to ask in the conversation. A note's `attached image:` lines are
+pictures from the contributor: open those the note needs, one at a time
+([looking at images](../../../AGENTS.md#looking-at-images)).
 
 Offer two options side by side (`notes <id> --options A B --ask "..."`,
 [review](../../../docs/review.md#two-options)) only when there are two
@@ -114,7 +135,8 @@ that stage and the later ones rebuilt, without approving everything again
 A vision model's "looks good" is not a check on proportions or placement;
 quote `measure`. Placement notes often take several rounds; after about
 three rounds on the same point without converging, stop and ask the
-contributor plainly, with the numbers you tried and two or three options.
+contributor plainly on the page: a question with two or three options,
+the numbers you tried in its text.
 
 ## Blockbench
 
