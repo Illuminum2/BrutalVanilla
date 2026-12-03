@@ -57,7 +57,8 @@ changed or committed; a ramp sampled from them may.
 **Geometry.** Cube sizes are whole texels. Parts rotate freely when
 animated; their rest pose is normally on the grid, but a part may rest at
 an angle where the animal's anatomy does: a tail that hangs or points up,
-drooping ears. Use rotations sparingly, as vanilla does. Silhouettes stay
+drooping ears, a perching bird's body, a sloping neck. An angled box is
+better than a staircase of small boxes for the same shape. Silhouettes stay
 boxy and readable.
 
 **Blocky, not 3D pixel art.** A mob is a few clean boxes with the detail
@@ -72,6 +73,11 @@ That "3D pixel art" look is the most common reason a model is sent back.
   beards lying on the body, pale stockings, eye rings.
 - A small box only for what sticks out and reads from a few blocks away:
   ear tufts, a beard hanging free, tusks, horns, antlers.
+- Shape a curve or a slope with a few boxes set at an angle, not with
+  stair-stepped small ones. The golden eagle (`mobs/golden_eagle/`, 20
+  boxes) is the example: its body rests tilted at the perch angle, wings and
+  tail are folded by turning whole parts, and the wing-tip fingers are thin
+  plates. An angled box adds detail without tiny voxels.
 - Antlers and horns are real 3D boxes, thin branching tines, not flat
   planes; the bodies are what stays simple.
 - Before the first box, look at the most similar mobs already in `mobs/`

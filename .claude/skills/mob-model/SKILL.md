@@ -42,6 +42,9 @@ Aim for about 6 to 12 boxes for a common mob, fewer for a small critter.
 Shape comes from a few well-sized boxes, detail from the texture: no
 stair-stepped layers of small boxes to round a back, belly, cheek or
 haunch, and spots, toes, claws, ruffs and stockings are painted, not built.
+Where a part needs a slope or curve (a sloping back, a neck, a folded
+wing), set a whole box at an angle, as the golden eagle does, instead of
+stepping small boxes.
 
 ## 2. Signature features and the face
 
