@@ -6,6 +6,13 @@
       "open_notes": [],
       "page_lang": "en",
       "stage": "concept"
+    },
+    {
+      "at": "2026-12-03T14:16:48Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "model"
     }
   ],
   "mob": "coastal_bear",
@@ -136,7 +143,7 @@
         "text": "Done: fishing is pounce (the plunge); forms: old only (females look alike, a quarter smaller); coats: dark added to the card; main coat a warm, slightly reddish mid-brown, noted in Behaviour."
       },
       "stage": "concept",
-      "status": "resolved",
+      "status": "accepted",
       "text": ""
     }
   ]
