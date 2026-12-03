@@ -2,8 +2,9 @@
 
 Ramps, all reused: bear_fur (7 shades, 0 dark .. 6 light) for the coat, a step paler than the
 forest bear's, its two lightest shades also for the grizzled tips: single light hairs on the back,
-shoulders, collar and head (no white: note 17); bear_muzzle (5) for the snout; boar_tusk (4,
-ivory) for the long pale claws.
+shoulders, collar and head (no white: note 17); bear_muzzle (5) for the snout, and for the body
+of the pale coat; boar_tusk (4, ivory) for the long pale claws; eagle_white (3 of 4) for the old
+form's grey muzzle.
 Light from the top left; tops lighter, bottoms and backs darker; the legs darken downwards to
 near-black paws, as a grizzly's do; one shade darker where boxes meet. The fur planes get ragged
 free edges of transparent texels.
@@ -16,6 +17,7 @@ from brutalvanilla.texture import Sheet, break_up, ramp
 FUR = ramp("bear_fur")
 MUZZLE = ramp("bear_muzzle")
 CLAW = ramp("boar_tusk")
+GREY = ramp("eagle_white")      # the old form's grey muzzle
 
 HANGING = ["ruff", "flank_fur_right", "flank_fur_left", "fringe_right", "fringe_left", "fringe_short_right", "fringe_short_left",
            "collar_right", "collar_left", "cheek_right", "cheek_left"]
@@ -48,7 +50,7 @@ def legs(p):
     return np.char.find(p.part.astype(str), "_leg_") >= 0
 
 
-def coat(p):
+def fur(p):
     """The fur everywhere: orientation, height, joints; break_up adds the clumps."""
     leg = legs(p)
     base = 3.6                                        # a step paler than the forest bear
@@ -83,7 +85,7 @@ def tips(p):
 def plane(p):
     """Planes: the coat at their place, a half step lighter, with lighter tips on the free edge."""
     edge = np.where(np.isin(p.cube, LYING), p.fy == 0, p.fh - 1 - p.fy == 0)
-    return coat(p) + 0.5 + edge * 0.6
+    return fur(p) + 0.5 + edge * 0.6
 
 
 def snout(p):
@@ -109,13 +111,49 @@ def ragged(sheet):
                 where=lambda p: (up(p) == 0) & (gap(p, 7) < 0.4) | (up(p) == 1) & (gap(p, 8) < 0.2))
 
 
-def paint(model, blink=False):
-    """Paint the main texture; with blink=True the same with the eyes shut."""
+def scars(p):
+    """The old form's scars: a slash down the right cheek and two over the left shoulder, a
+    texel wide, healed lighter than the fur."""
+    cheek = (p.cube == "skull") & (p.x > 3.9) & (np.abs(p.y - (0.8 * (p.z + 15) + 11)) < 0.5) & (p.z < -11)
+    shoulder = (p.x < -6.9) & (p.z > -10) & (p.z < -3) & (p.y > 10) & (p.y < 16)
+    shoulder &= (np.abs(p.y - 0.6 * p.z - 17) < 0.5) | (np.abs(p.y - 0.6 * p.z - 14.5) < 0.5)
+    return cheek | shoulder
+
+
+def patches(p):
+    """The old form's patchier coat: clumps of thin, darker fur and of faded, lighter fur."""
+    thin = p.noise(2.2, seed=41) > 0.72
+    faded = p.noise(2.2, seed=42) > 0.76
+    return np.where(thin, fur(p) - 1.5, np.where(faded, fur(p) + 1, np.nan))
+
+
+def pale(p):
+    """Where the pale coat is blond: the body, and the legs down to a ragged line between y 4
+    and y 8, so the blond fades into the dark legs as on real blond grizzlies (note 24)."""
+    fade = 4 + 4 * (0.6 * p.noise(1.5, seed=51) + 0.4 * p.grain(seed=52))
+    return ~legs(p) | (p.y > fade)
+
+
+def paint(model, blink=False, coat=None, old=False):
+    """Paint a texture: the main coat or `coat` ("pale"), of the main model or the old form;
+    with blink=True the same with the eyes shut."""
     sheet = Sheet(model.read())
-    sheet.shade(FUR, break_up(coat))
-    sheet.shade(FUR, break_up(plane), cubes=HANGING + LYING)
-    sheet.shade(FUR, tips, where=grizzled)
+    body = MUZZLE if coat == "pale" else FUR      # the pale coat: blond-tan body over the dark legs
+    lift = -1.2 if coat == "pale" else 0           # bear_fur's steps 1..5 onto bear_muzzle's 0..4
+    sheet.shade(FUR, break_up(fur))
+    if coat == "pale":
+        sheet.shade(FUR, break_up(lambda p: fur(p) + 1.5), where=legs)   # lighter brown legs: no hard step
+        sheet.shade(MUZZLE, break_up(lambda p: fur(p) + lift), where=pale)
+    sheet.shade(body, break_up(lambda p: plane(p) + lift), cubes=HANGING + LYING)
+    if old:
+        sheet.shade(body, lambda p: patches(p) + lift, where=lambda p: ~legs(p))
+    sheet.shade(body, (lambda p: 4) if coat == "pale" else tips, where=grizzled)
     sheet.shade(MUZZLE, within(snout, 1, 3), cubes=["snout", "jaw"])
+    if old:
+        sheet.shade(GREY, within(lambda p: 1 + (p.ny > 0.5) - (p.ny < -0.5), 0, 2), cubes=["snout", "jaw"])
+        sheet.shade(GREY, 1, where=lambda p: np.isin(p.cube, ["brow", "skull", "cheek_right", "cheek_left"])
+                    & (p.y < 15.5) & (p.grain(seed=43) < 0.35))        # grey hairs round the eyes and cheeks
+        sheet.shade(MUZZLE, 3, where=scars)
     sheet.shade(FUR, lambda p: 0.6 + (p.ny > 0.5), cubes="nose")
     sheet.shade(CLAW, claw, cubes=CLAWS)
     sheet.feature("nose", "north", NOSE, {"a": FUR})

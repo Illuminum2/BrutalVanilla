@@ -27,10 +27,18 @@
       "open_notes": [],
       "page_lang": "en",
       "stage": "animated"
+    },
+    {
+      "at": "2026-12-03T09:55:47Z",
+      "committed": "2026-12-03T09:58:21Z",
+      "kind": "ship",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "animated"
     }
   ],
   "mob": "mountain_bear",
-  "next": 24,
+  "next": 26,
   "notes": [
     {
       "camera": null,
@@ -1587,6 +1595,131 @@
         "sheet": false,
         "tab": "animated"
       }
+    },
+    {
+      "camera": {
+        "animation": "wake_up",
+        "flat": false,
+        "grid": false,
+        "height": 883,
+        "part": null,
+        "pitch": 17.0,
+        "time": 7.0,
+        "width": 1490,
+        "yaw": 279.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-03T09:41:46Z",
+      "model": "mountain_bear_old.bbmodel:pale",
+      "number": 24,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 420,
+        "frames": 421,
+        "length": 7.0,
+        "playing": false
+      },
+      "point": {
+        "cube": "hind_leg_right",
+        "face": "east",
+        "part": "body/hind_leg_right",
+        "pivot": [
+          4.0,
+          10.0,
+          6.0
+        ],
+        "pixel": [
+          550,
+          549
+        ],
+        "position": [
+          7.0,
+          7.1,
+          5.24
+        ],
+        "side": "mob's right",
+        "texel": [
+          102,
+          29
+        ]
+      },
+      "reply": {
+        "at": "2026-12-03T09:41:58Z",
+        "change": null,
+        "evidence": {
+          "region": [
+            518,
+            517,
+            582,
+            581
+          ],
+          "region_changed": 0,
+          "region_pixels": 4096,
+          "view_changed": 0,
+          "view_pixels": 1315670
+        },
+        "text": "Asked on the page which pale coat: a soft fade to darker legs (as real blond grizzlies have) or blond legs too; nothing changed yet.",
+        "unverified": "the view did not change around the clicked point: 0/4096 px changed in the 64x64 region (518, 517)-(582, 581) around the clicked point, 0/1315670 px in the whole view"
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "make him more natural no bear has two colors this way it looks off",
+      "version": {
+        "built": "2026-12-03T09:37:16Z",
+        "hash": "b52710545ba4"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 420,
+        "playing": false,
+        "sheet": false,
+        "tab": "variants"
+      }
+    },
+    {
+      "camera": null,
+      "created": "2026-12-03T09:49:07Z",
+      "model": null,
+      "number": 25,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-03T09:41:59Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Soft fade to dark legs"
+              ],
+              "text": ""
+            },
+            "header": "Pale legs",
+            "kind": "single",
+            "options": [
+              {
+                "description": "realistic: blond body, the legs turning brown gradually from the body down, darkest at the paws",
+                "label": "Soft fade to dark legs",
+                "recommended": true
+              },
+              {
+                "description": "the whole bear blond-tan, only the paws a little darker",
+                "label": "Blond legs too",
+                "recommended": false
+              }
+            ],
+            "question": "Blond grizzlies really do have darker legs than the body; what looks off is the hard edge where the body's blond meets the brown legs at y 9. Which pale coat?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-03T09:52:30Z",
+        "change": "42111b2aa643",
+        "text": "Pale coat, soft fade: the blond now runs down the legs to a ragged line between y 4 and y 8 (was a straight edge at y 9 where the body ends), and the legs below are 1.5 steps lighter brown (bear_fur 3-4 instead of 1-2), so blond and brown meet at neighbouring tones and the legs darken gradually to the paws. Main coat unchanged; the old form gets the same."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": ""
     }
   ]
 }

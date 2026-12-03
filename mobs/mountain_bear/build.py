@@ -186,8 +186,13 @@ def build(form=None):
     for animate in (walk, idle, run, dig, rear, attack, eat_ground, fall_asleep, sleep, wake_up):
         animate(mob)
 
-    mob.add_texture(mob.name, texture.paint(mob))
-    mob.add_texture(f"{mob.name}_blink", texture.paint(mob, blink=True))
+    # The old form has the main body; age shows in its texture: a grey muzzle, scars, a
+    # patchier coat. Every model gets the main coat and the pale one (the card's [coats]).
+    name = mob.name if form is None else f"{mob.name}_{form}"
+    for coat in (None, "pale"):
+        coat_name = name if coat is None else f"{name}_{coat}"
+        mob.add_texture(coat_name, texture.paint(mob, coat=coat, old=form == "old"))
+        mob.add_texture(f"{coat_name}_blink", texture.paint(mob, blink=True, coat=coat, old=form == "old"))
     return mob
 
 
