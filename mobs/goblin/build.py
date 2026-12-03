@@ -59,10 +59,10 @@ SIT = Pose(body=rot(10) + pos(0, -0.8, 0), head=rot(-10), arm_right=rot(35), arm
 CURLED = Pose(hips=rot(0, 45, 90) + pos(3.5, 0, 5), body=rot(-25), head=rot(-25) + pos(1, 0, 0),
               arm_left=rot(80) + pos(2.5, -1, -1), arm_right=rot(58, 20) + pos(0, 0, -0.5),
               leg_left=rot(70), leg_right=rot(80, 0, -18), loincloth=rot(70), ear_left=rot(0, 33, 15) + pos(0.1, 0, 0))
-STRETCH = SIT | Pose(body=rot(22) + pos(0, -0.8, 0), head=rot(8), arm_right=rot(-15, 0, 115), arm_left=rot(-15, 0, -115),
+STRETCH = SIT | Pose(body=rot(22) + pos(0, -0.8, 0), head=rot(8), arm_right=rot(-15, 0, 115) + pos(0.8, -1.2, 0), arm_left=rot(-15, 0, -115) + pos(-0.8, -1.2, 0),
                      ear_right=rot(0, -25, 0), ear_left=rot(0, 25, 0), loincloth=rot(70))
 BRANDISH = WINDUP | Pose(body=rot(-4), head=rot(2), arm_left=rot(20, 0, -35), ear_right=rot(0, -25, 0), ear_left=rot(0, 25, 0))
-SCRATCH = SIT | Pose(head=rot(-12, -10, 16), arm_left=rot(-5, 0, -140))
+SCRATCH = SIT | Pose(head=rot(-12, -10, 16), arm_left=rot(-5, 0, -140) + pos(-0.8, -1.2, 0))
 
 
 def build(variant=None):
