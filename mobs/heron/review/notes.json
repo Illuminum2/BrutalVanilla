@@ -40,7 +40,7 @@
     }
   ],
   "mob": "heron",
-  "next": 16,
+  "next": 17,
   "notes": [
     {
       "camera": {
@@ -918,6 +918,37 @@
         "sheet": false,
         "tab": "animated"
       }
+    },
+    {
+      "camera": null,
+      "choice": {
+        "answer": "A",
+        "asked": "2026-12-03T13:46:19Z",
+        "options": [
+          {
+            "file": "options/slim_head.bbmodel",
+            "label": "slim head (2 wide)"
+          },
+          {
+            "file": "options/broad_head.bbmodel",
+            "label": "broad head (4 wide)"
+          }
+        ],
+        "question": "The new blocky heron. The owner asked for this in PR #70: the old one looked like 3D pixel art, so the new style rule is few big boxes with the detail painted on (44 boxes before, 18 now; same height and neck reach). Only the model is up for a decision; texture and animations are tuned afterwards and shown to you again. Which head? Taking A or B also means the model is OK and I go on. If something else is wrong, take neither and write what."
+      },
+      "created": "2026-12-03T13:47:50Z",
+      "model": null,
+      "number": 16,
+      "page_lang": "en",
+      "point": null,
+      "reply": {
+        "at": "2026-12-03T13:48:05Z",
+        "change": null,
+        "text": "Taken: the slim head (2 wide, 3 high, 5 long), as already built. Going on with texture and animations on this model."
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": ""
     }
   ]
 }

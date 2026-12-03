@@ -135,9 +135,6 @@ def wing():
     return part
 
 
-HEAD_WIDTH = 2
-
-
 def build(variant=None):
     mob = Model("heron")
 
@@ -157,8 +154,7 @@ def build(variant=None):
     high.add(Box("neck_upper", (2, 5, 2))).at((-1, 14, -7))
 
     head = upper.add(Part("head", pivot=(0, 18, -5)))
-    half = HEAD_WIDTH // 2
-    head.add(Box("skull", (HEAD_WIDTH, 3, 5))).at((-half, 18, -9))
+    head.add(Box("skull", (2, 3, 5))).at((-1, 18, -9))
     head.add(Box("bill", (2, 1, 5))).at((-1, 18, -14))
 
     plume = head.add(Part("plume", pivot=(0, 20, -4), rotation=(PLUME_DROOP, 0, 0)))
