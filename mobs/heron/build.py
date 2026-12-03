@@ -114,9 +114,13 @@ SLEEPING = TUCKED | Pose(body=rot(6) + pos(-SHIFT, 0, 0), neck=rot(20) + pos(0, 
 STRETCHED = Pose(body=rot(-8) + pos(-SHIFT, 0, 0), neck=rot(-8), neck_upper=rot(6), head=rot(8),
                  wing_right=rot(-90, 0, -90 - 20), wing_mid_right=pos(-1, 0, ARM), wing_tip_right=rot(0, 12, 0),
                  leg_right=rot(-48))
+# Between folded and stretched: the wing opens upwards first, clear of the flank, the leg half unfolded.
+OPENING = STRETCHED | Pose(body=rot(-3) + pos(-SHIFT, 0, 0), wing_right=rot(-90, 0, -90 + 50), leg_right=rot(-50),
+                           foot_right=rot(60, about=ANKLE))
+CLOSING = OPENING | Pose(leg_right=rot(-24, 0, 3), foot_right=rot(40, about=ANKLE))
 # Preening: the beak in the breast feathers, then along the left wing, held a little out.
-CHEST = Pose(neck=rot(-45), neck_upper=rot(10), head=rot(-70))     # beak 105 down, at the breast
-FLANK = Pose(neck=rot(10, 40, 0), neck_upper=rot(0, 50, 0), head=rot(-35, 60, 0), wing_left=rot(0, 0, -10))
+CHEST = Pose(neck=rot(-55), neck_upper=rot(-30), head=rot(-60))    # bent double, the tip on the breast
+FLANK = Pose(neck=rot(10, 40, 0), neck_upper=rot(0, 50, 0), head=rot(-35, 60, 0), wing_left=rot(0, 0, -9))
 POSES = {"stalk": STALK, "strike": STRIKE, "swallow": SWALLOW, "flying": FLYING, "crouch": CROUCH,
          "raised": RAISED, "pick": PICK, "lift": LIFT, "toss": TOSS, "gulp": GULP, "shifted": SHIFTED,
          "sleeping": SLEEPING, "stretched": STRETCHED, "chest": CHEST, "flank": FLANK}
@@ -451,14 +455,15 @@ def wake_up(mob):
     awake = TUCKED | Pose(body=rot(2) + pos(-SHIFT, 0, 0), neck=rot(0), head=rot(-2))
     t.at(0, SLEEPING).at(1.4, awake, lag=LATE)
     t.hold(until=2.2, lag={})
-    t.at(3.1, STRETCHED, lag=LATE | {"wing_tip_right": 0.1})
+    t.at(2.75, OPENING, ease="in", lag=LATE)
+    t.at(3.3, STRETCHED, ease="out", lag=LATE | {"wing_tip_right": 0.1})
     t.hold(until=4.3, lag={})
-    t.at(5.1, SHIFTED, lag=LATE)
+    t.at(4.75, CLOSING, ease="in", lag=LATE)
+    t.at(5.25, SHIFTED, ease="out", lag=LATE)
     t.at(5.7, REST, lag=LATE)
     t.hold(until=7.6, lag={})
     t.add("head", "rotation", y=between(wave(16, 1.6), 0.9, 2.5, fade=0.3))
-    t.add("wing_right", "rotation", z=between(wave(2, 0.35), 3.3, 4.2, fade=0.2))        # the stretch trembles
-    t.add("foot_right", "rotation", x=lambda tt: 45 * np.sin(np.pi * np.clip((tt - 4.3) / 0.8, 0, 1)) ** 2)   # clears the ground
+    t.add("wing_right", "rotation", z=between(wave(2, 0.35), 3.4, 4.2, fade=0.2))        # the stretch trembles
     shake(t, 5.8)
     return t.write()
 
@@ -486,6 +491,6 @@ def preen(mob):
     t.at(5.4, REST, lag=LATE)
     t.hold(until=7.0, lag={})
     t.add("head", "rotation", x=between(wave(5, 0.26), 0.8, 2.1, fade=0.15) + between(wave(4, 0.2), 3.0, 4.6, fade=0.15))
-    t.add("neck", "rotation", x=between(wave(4, 1.3), 0.8, 2.1, fade=0.2), y=between(wave(7, 0.8), 3.0, 4.6, fade=0.2))
+    t.add("neck", "rotation", x=between(wave(3, 1.3), 0.8, 2.1, fade=0.2), y=between(wave(7, 0.8), 3.0, 4.6, fade=0.2))
     shake(t, 5.5)
     return t.write()
