@@ -90,10 +90,15 @@ Lively, tiered by the mob's role. The card names the tier.
 | Common | Farm animals, hostiles and most creatures | Ambient, plus secondary motion: breathing, ears and tail, blinking, head look, weight in the walk |
 | Signature | A few standout mobs, bosses | Fresh Animations level: several idles, reactions, anticipation and follow-through |
 
-The tier is the least a mob gets, not a limit. The pack aims for an
-expressive style, so a mob also gets the animations its idea lists
-(a warning, an attack, eating, sleeping), in the idea's order of
-importance. A first version may ship the first few and add the rest later.
+The tier is the least a mob gets, not a limit. Every mob also gets what
+its rig wants (`rigs/<rig>.toml`: for a walking mob a run, a way to eat
+and sleeping; for a bird taking off and landing too), and one or two
+motions of its own that make it this animal (the bear rearing, the
+marmot's whistle). The pack aims for an expressive style, so a mob also
+gets the animations its idea lists (a warning, an attack), in the idea's
+order of importance. A first version may ship the first few and add the
+rest later. The names come from the
+[animation vocabulary](animations.toml).
 
 **Blinking** swaps the texture: a second texture `<id>_blink` that differs
 only in the eye texels, shown by the game for a few ticks. Use an eyelid

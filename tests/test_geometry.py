@@ -4,7 +4,8 @@ import unittest
 import numpy as np
 from helpers import BEAR
 
-from brutalvanilla import bbmodel, geometry
+from brutalvanilla import bbmodel, geometry, render
+from brutalvanilla.build import Box, Model, Part
 
 
 def quad(cube, face):
@@ -161,6 +162,52 @@ class Posing(unittest.TestCase):
         turned = {"head": (np.array([0, 30.0, 0]), z, o)}
         lo, hi = self.extent(turned, "snout", 0)
         self.assertLess(lo + hi, 0)   # the snout (at -z) swings towards -x
+
+
+class Notation(unittest.TestCase):
+    """The rotation notation of the review page and the notes: what a positive pitch, yaw and roll do."""
+
+    PIVOT = (0, 10, 0)
+    NOSE, RIGHT = (0, 10, -8), (8, 10, 0)       # in front of the pivot (-z), on the mob's right (+x)
+
+    def test_positive_turns_go_where_the_words_say(self):
+        nose_up = geometry.turned(self.NOSE, self.PIVOT, "pitch", 10)
+        self.assertGreater(nose_up[1], 10)                                     # pitch +: nose up
+        nose_left = geometry.turned(self.NOSE, self.PIVOT, "yaw", 10)
+        self.assertLess(nose_left[0], 0)                                       # yaw +: nose to the mob's left (-x)
+        right_up = geometry.turned(self.RIGHT, self.PIVOT, "roll", 10)
+        self.assertGreater(right_up[1], 10)                                    # roll +: right side up
+        self.assertEqual([geometry.NOTATION[n][0] for n in ("pitch", "yaw", "roll")], [0, 1, 2])
+
+    def test_positive_is_counter_clockwise_seen_from_the_side_named(self):
+        views = {"the mob's right": "right", "above": "top", "behind": "back"}
+        for name, (axis, _, side) in geometry.NOTATION.items():
+            right, up, _ = render.view_basis(views[side])
+            point = np.array(self.PIVOT, float) + np.roll([0, 6.0, 3.0], axis)   # off the axis
+            a, b = (np.array([p @ right, p @ up]) - [np.array(self.PIVOT) @ right, np.array(self.PIVOT) @ up]
+                    for p in (point, geometry.turned(point, self.PIVOT, name, 10)))
+            self.assertGreater(a[0] * b[1] - a[1] * b[0], 0, name)          # screen y up: positive cross is ccw
+
+    def test_builder_and_animation_turn_the_same_way(self):
+        model = Model("probe")
+        for name, (axis, _, _) in geometry.NOTATION.items():
+            degrees = [0, 0, 0]
+            degrees[axis] = 10
+            part = model.add(Part(f"rest_{name}", pivot=self.PIVOT, rotation=degrees))
+            part.add(Box(f"rest_{name}", (1, 1, 1))).at((0, 10, -8))
+            model.add(Part(f"moved_{name}", pivot=self.PIVOT)).add(Box(f"moved_{name}", (1, 1, 1))).at((0, 10, -8))
+            model.animation(name, 1).key(f"moved_{name}", "rotation", 0, degrees)
+        read = model.read()
+        for name in geometry.NOTATION:
+            animation = next(a for a in read.animations if a.name.endswith(name))
+            moved = {c.name: m for c, m in geometry.cube_matrices(read, geometry.pose_offsets(animation, 0))}
+            corner = np.array([0, 10, -8, 1.0])
+            want = geometry.turned(corner[:3], self.PIVOT, name, 10)
+            for cube, matrix in geometry.cube_matrices(read):
+                if cube.name == f"rest_{name}":
+                    np.testing.assert_allclose((matrix @ corner)[:3], want, atol=1e-9, err_msg=name)
+                if cube.name == f"moved_{name}":
+                    np.testing.assert_allclose((moved[cube.name] @ corner)[:3], want, atol=1e-9, err_msg=name)
 
 
 if __name__ == "__main__":

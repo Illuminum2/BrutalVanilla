@@ -113,6 +113,24 @@ def rotation(rx: float, ry: float, rz: float) -> np.ndarray:
     return _rot_axis(2, rz) @ _rot_axis(1, ry) @ _rot_axis(0, rx)
 
 
+# The rotation notation the review page shows and notes use: pitch, yaw and roll are the degrees of
+# rotation (and of build's Part rotation and animate.rot) about x, y and z, about the part's pivot. A
+# positive amount turns the part as the words say, counter-clockwise seen from the side named.
+NOTATION = {
+    "pitch": (0, "nose up", "the mob's right"),
+    "yaw": (1, "nose to the mob's left", "above"),
+    "roll": (2, "right side up", "behind"),
+}
+
+
+def turned(point, pivot, name: str, degrees: float) -> np.ndarray:
+    """Where a point of a part goes when the part turns by `degrees` of NOTATION's `name` about its pivot."""
+    angles = [0.0, 0.0, 0.0]
+    angles[NOTATION[name][0]] = degrees
+    p = np.r_[np.asarray(point, float) - np.asarray(pivot, float), 1.0]
+    return (rotation(*angles) @ p)[:3] + np.asarray(pivot, float)
+
+
 def translation(t) -> np.ndarray:
     m = np.eye(4)
     m[:3, 3] = t
