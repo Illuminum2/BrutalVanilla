@@ -35,6 +35,14 @@
       "kind": "update",
       "stage": "animated",
       "text": "Animations from #50"
+    },
+    {
+      "at": "2026-12-03T15:50:03Z",
+      "committed": "2026-12-03T15:53:01Z",
+      "kind": "ship",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "animated"
     }
   ],
   "mob": "goblin",
