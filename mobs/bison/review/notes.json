@@ -29,6 +29,12 @@
       "kind": "ship",
       "open_notes": [],
       "stage": "animated"
+    },
+    {
+      "at": "2026-12-03T10:05:53Z",
+      "kind": "update",
+      "stage": "animated",
+      "text": "Animations from #49"
     }
   ],
   "mob": "bison",
