@@ -30,6 +30,12 @@
       "kind": "ship",
       "open_notes": [],
       "stage": "animated"
+    },
+    {
+      "at": "2026-12-03T11:14:13Z",
+      "kind": "update",
+      "stage": "animated",
+      "text": "Animations from #53"
     }
   ],
   "mob": "red_squirrel",
