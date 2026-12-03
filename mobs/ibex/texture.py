@@ -13,7 +13,7 @@ from brutalvanilla.texture import Sheet, break_up, ramp
 FUR = ramp("bear_fur")
 DARK = ramp("panda_brown")
 PALE = ramp("bear_muzzle")
-GREY = ramp("ibex_grey")   # only the old variant: muzzle, face, beard and eye ring instead of PALE
+GREY = ramp("ibex_grey")   # only the old form: muzzle, face, beard and eye ring instead of PALE
 
 HORNS = [f"horn_{i}_{side}" for i in range(1, 7) for side in ("right", "left")]
 LEGS = ("front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left")
@@ -65,10 +65,10 @@ def female_coat(p):
     return np.clip(coat(p) + 0.7, 1.2, 5.6)
 
 
-def winter_coat(p):
+def winter_coat(p, base):
     """Darker: a step down the ramp; the ruff's tips a little lighter than its roots."""
-    ruff = np.char.startswith(p.cube.astype(str), "ruff")
-    return np.clip(coat(p) - 1.0 + ruff * (p.fy * 0.5 - 0.3), 0.6, 4.4)
+    ruff = np.char.startswith(p.cube.astype(str), "coat_winter_ruff")
+    return np.clip(base(p) - 1.0 + ruff * (p.fy * 0.5 - 0.3), 0.6, 4.4)
 
 
 def old_coat(p):
@@ -85,7 +85,7 @@ def old_beard(p):
     return np.clip(2.0 + p.fy * 0.3, 0, 3)
 
 
-COATS = {None: coat, "female": female_coat, "winter": winter_coat, "old": old_coat}
+FORMS = {None: coat, "female": female_coat, "old": old_coat}
 
 
 def muzzle(p):
@@ -107,16 +107,17 @@ def hoof(p):
     return np.where(p.y < HOOF_TOP, 0.8 + (p.nz < -0.5) * 0.5 + p.y * 0.2, np.nan)
 
 
-def paint(model, blink=False, variant=None):
+def paint(model, blink=False, form=None, coat=None):
     """Paint the main texture; with blink=True the same with the eyes shut."""
     sheet = Sheet(model.read())
-    have = set(sheet.texels.cube.tolist())       # a variant may lack some cubes or have more
-    sheet.shade(FUR, break_up(COATS[variant], shift=0.9, scale=4, speckle=0.03))
-    light = GREY if variant == "old" else PALE
+    have = set(sheet.texels.cube.tolist())       # a form may lack some cubes or have more
+    fur = FORMS[form] if coat is None else lambda p: winter_coat(p, FORMS[form])
+    sheet.shade(FUR, break_up(fur, shift=0.9, scale=4, speckle=0.03))
+    light = GREY if form == "old" else PALE
     sheet.shade(light, break_up(muzzle, shift=0.6, speckle=0.02), cubes=["muzzle", "jaw"])
     sheet.shade(DARK, break_up(horn, shift=0.2, speckle=0.02), cubes=[c for c in HORNS if c in have])
     sheet.shade(DARK, break_up(hoof, shift=0.6, speckle=0.02), cubes=list(LEGS))
-    if variant == "old":
+    if form == "old":
         sheet.shade(GREY, old_face, cubes="skull")
         sheet.shade(GREY, break_up(old_beard, shift=0.4, speckle=0.0), cubes="beard")
     ramps = {"d": DARK, "f": FUR, "p": light}
@@ -135,7 +136,7 @@ def paint(model, blink=False, variant=None):
     if "beard" in have:
         sheet.clear(cubes="beard", where=lambda p: (p.fh - 1 - p.fy == 0) & (p.z > -12))
     # The ruff ends in tufts: gaps in its lowest two rows.
-    planes = [c for c in ("ruff", "ruff_right", "ruff_left") if c in have]
+    planes = [c for c in ("coat_winter_ruff", "coat_winter_ruff_right", "coat_winter_ruff_left") if c in have]
     if planes:
         up = lambda p: p.fh - 1 - p.fy
         sheet.clear(cubes=planes, where=lambda p: (up(p) == 0) & (p.noise(0.7, 7) < 0.5) | (up(p) == 1) & (p.noise(0.7, 8) < 0.2))

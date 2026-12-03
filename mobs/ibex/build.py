@@ -44,6 +44,9 @@ import texture
 # Lateral-sequence walk (behaviour.md, Gait): touchdown and duty factor per leg.
 GAIT = {"hind_left": (0.0, 0.62), "fore_left": (0.25, 0.62), "hind_right": (0.5, 0.62), "fore_right": (0.75, 0.62)}
 
+# A gallop: the hind feet land one after the other, then the front feet (behaviour.md, Gait).
+GALLOP = {"hind_left": (0.0, 0.35), "hind_right": (0.1, 0.35), "fore_left": (0.45, 0.35), "fore_right": (0.55, 0.35)}
+
 # Poses (offsets from rest). On head, neck and body +x lifts the nose; on a leg +x swings the foot
 # forward. Turning the body about a hip and the legs there back by the same angle keeps those feet put.
 HIND_HIPS, FRONT_HIPS = (0, 9, 5), (0, 9, -4)
@@ -67,8 +70,31 @@ LAND = Pose(body=rot(-12, about=FRONT_HIPS), neck=rot(8), head=rot(4), tail=rot(
 REARED = Pose(body=rot(45, about=HIND_HIPS), neck=rot(-18), head=rot(-18, 0, 10), tail=rot(-15)) | legs(rot(-35), rot(-45))
 # The beard hangs straight down while the head points down, so it stays clear of the neck.
 STRIKE = Pose(neck=rot(-28), head=rot(-20, 0, 6), beard=rot(40), tail=rot(-10),
-              ruff=rot(28), ruff_right=rot(28), ruff_left=rot(28))   # the winter ruff hangs down too
-POSES = {"crouch": CROUCH, "launch": LAUNCH, "air": AIR, "reach": REACH, "land": LAND, "reared": REARED, "strike": STRIKE}
+              coat_winter_ruff=rot(28), coat_winter_ruff_right=rot(28), coat_winter_ruff_left=rot(28))   # the winter ruff hangs down too
+# The beard is pushed up and back where the chin is near the ground, so the old form's longer one
+# stays above it too. Head down to the grass: body, neck and head share the bend; all four feet stay put (planted).
+GRAZING = Pose(body=rot(-9, about=HIND_HIPS), neck=rot(-78) + pos(0, -1.8, -2.2), head=rot(8),
+               beard=rot(-14) + pos(0, 0.8, 0), tail=rot(-5)) | legs(rot(9) + pos(0, 1.45, 0), rot(9))
+
+
+def folded(front, hind):
+    """Both sides' legs from the right ones."""
+    right = Pose(front_leg_right=front, hind_leg_right=hind)
+    return right | right.mirrored()
+
+
+# On the belly, the legs folded under the body: forelegs back, hind legs forward. The legs slide
+# apart along the body so they do not cross, and a little sideways so no faces are flush.
+LYING = Pose(body=pos(0, -6.8, 0), neck=rot(-93), head=rot(76), beard=rot(-78) + pos(0, 1.6, 0), tail=rot(10),
+             ear_right=rot(0, 0, -15), ear_left=rot(0, 0, 15)) | folded(
+    rot(-90) + pos(-0.5, -1.2, -4.6), rot(90) + pos(0.9, -0.2, 2.6))
+# A goat lies down and gets up front end last: kneeling in front, the rump still (or already) high.
+KNEEL = Pose(body=rot(-30, about=HIND_HIPS), neck=rot(22), head=rot(6), tail=rot(-10)) | folded(
+    rot(-60) + pos(-0.25, -1.26, -4.2), rot(30))
+LYING_AWAKE = LYING | Pose(neck=rot(-6), head=rot(0), beard=rot(0))
+STRETCH = Pose(body=rot(-10, about=HIND_HIPS), neck=rot(14), head=rot(8), tail=rot(-35)) | folded(rot(28) + pos(0, 1.75, 0), rot(10))
+POSES = {"grazing": GRAZING, "lying": LYING, "kneel": KNEEL, "lying_awake": LYING_AWAKE, "stretch": STRETCH,
+         "crouch": CROUCH, "launch": LAUNCH, "air": AIR, "reach": REACH, "land": LAND, "reared": REARED, "strike": STRIKE}
 
 
 # The parts the model being built has (the female has no beard); the animations skip the others.
@@ -97,10 +123,10 @@ FEMALE_HORN = (((1, 4, 3), (1, 23, -11)), ((1, 2, 3), (1, 27, -10)))
 HORN_STEPS = {"female": FEMALE_HORN, "old": OLD_HORN}
 
 
-def build(variant=None):
-    """The main model (the male), or a variant: "female" (short thin horns, no beard, lighter coat)
-    "winter" (darker coat, a ruff of fur planes under the neck) or "old" (longer horns, a longer pale
-    beard, a pale face and a patchy coat; note 3)."""
+def build(form=None):
+    """The main model (the male), or a form: "female" (short thin horns, no beard, lighter coat) or
+    "old" (longer horns, a longer pale beard, a pale face and a patchy coat; note 3). Every model has
+    the winter coat as a texture, with its fur planes under the neck in coat_winter_* groups."""
     mob = Model("ibex")
 
     body = mob.add(Part("body", pivot=(0, 12, 1)))
@@ -116,15 +142,14 @@ def build(variant=None):
     head.add(Box("muzzle", (4, 3, 3))).at((-2, 19, -14))
     jaw = head.add(Part("jaw", pivot=(0, 19, -11)))
     jaw.add(Box("jaw", (4, 1, 3))).at((-2, 18, -14))
-    if variant != "female":
+    if form != "female":
         beard = jaw.add(Part("beard", pivot=(0, 18, -12)))
-        size = (0, 5, 3) if variant == "old" else (0, 3, 2)
+        size = (0, 5, 3) if form == "old" else (0, 3, 2)
         beard.add(Box("beard", size)).at((0, 18 - size[1], -11 - size[2]))
-    if variant == "winter":
-        ruff(neck)
+    ruff(neck)
 
     horn = head.add(Part("horn_right", pivot=(2, 24, -9), rotation=(0, 0, -12)))
-    for i, (size, corner) in enumerate(HORN_STEPS.get(variant, MALE_HORN), 1):
+    for i, (size, corner) in enumerate(HORN_STEPS.get(form, MALE_HORN), 1):
         horn.add(Box(f"horn_{i}_right", size)).at(corner)
     head.add(mirror(horn))
 
@@ -146,23 +171,23 @@ def build(variant=None):
 
     PRESENT.clear()
     PRESENT.update(part.name for top in mob.parts for part in top.parts())
-    walk(mob)
-    idle(mob)
-    leap(mob)
-    clash(mob)
+    for animate in (walk, idle, run, graze, fall_asleep, sleep, wake_up, leap, clash):
+        animate(mob)
 
-    name = "ibex" if variant is None else f"ibex_{variant}"
-    mob.add_texture(name, texture.paint(mob, variant=variant))
-    mob.add_texture(f"{name}_blink", texture.paint(mob, blink=True, variant=variant))
+    name = "ibex" if form is None else f"ibex_{form}"
+    for coat in (None, "winter"):
+        coat_name = name if coat is None else f"{name}_{coat}"
+        mob.add_texture(coat_name, texture.paint(mob, form=form, coat=coat))
+        mob.add_texture(f"{coat_name}_blink", texture.paint(mob, blink=True, form=form, coat=coat))
     return mob
 
 
 def ruff(neck):
     """The winter coat's fur planes hanging under the neck, front and sides."""
-    front = neck.add(Part("ruff", pivot=(0, 12, -9)))
-    front.add(Box("ruff", (6, 3, 0))).at((-3, 9, -9))
-    side = Part("ruff_right", pivot=(3, 12, -8))
-    side.add(Box("ruff_right", (0, 3, 3))).at((3, 9, -9))
+    front = neck.add(Part("coat_winter_ruff", pivot=(0, 12, -9)))
+    front.add(Box("coat_winter_ruff", (6, 3, 0))).at((-3, 9, -9))
+    side = Part("coat_winter_ruff_right", pivot=(3, 12, -8))
+    side.add(Box("coat_winter_ruff_right", (0, 3, 3))).at((3, 9, -9))
     neck.add(side)
     neck.add(mirror(side))
 
@@ -177,8 +202,8 @@ def walk(mob):
     C(anim, "tail", "rotation", z=wave(6, 1.0, -0.2))
     for ear in ("ear_right", "ear_left"):
         C(anim, ear, "rotation", x=wave(4, 0.5, -0.3))
-    C(anim, "ruff", "rotation", x=wave(4, 0.5, -0.3))
-    for side in ("ruff_right", "ruff_left"):
+    C(anim, "coat_winter_ruff", "rotation", x=wave(4, 0.5, -0.3))
+    for side in ("coat_winter_ruff_right", "coat_winter_ruff_left"):
         C(anim, side, "rotation", z=wave(4, 1.0, -0.3))
     return result
 
@@ -198,7 +223,7 @@ def idle(mob):
     C(anim, "tail", "rotation", z=twitch(4.1, 22, length=0.5))
 
 
-LATE = {"beard": 0.06, "ruff": 0.06, "ruff_right": 0.06, "ruff_left": 0.06, "ear_right": 0.06, "ear_left": 0.06, "tail": 0.08}
+LATE = {"beard": 0.06, "coat_winter_ruff": 0.06, "coat_winter_ruff_right": 0.06, "coat_winter_ruff_left": 0.06, "ear_right": 0.06, "ear_left": 0.06, "tail": 0.08}
 
 
 LEAP_HEIGHT, TAKEOFF, TOUCHDOWN = 12, 0.46, 1.14   # texels, seconds
@@ -232,4 +257,83 @@ def clash(mob):
     t.at(1.45, P(STRIKE), ease="in", lag=L(LATE))
     t.hold(until=1.75, lag={})
     t.at(2.3, REST, lag=L(LATE))
+    t.write()
+
+
+FEET = ("front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left")
+
+
+def run(mob):
+    """Fleeing uphill at a gallop: head held level, horns back, ears back, tail up."""
+    anim = mob.animation("run", 0.5, "loop")
+    result = gait.walk(mob, anim, GALLOP, swing=21, body=gait.body_motion(heave=0.3, pitch=lambda t: 2 * np.sin(2 * np.pi * (t / 0.5 + 0.1))))
+    C(anim, "neck", "rotation", x=-6 + wave(3, 0.5, -0.3))
+    C(anim, "head", "rotation", x=4 + wave(3, 0.5, -0.45))
+    C(anim, "beard", "rotation", x=-25 + wave(10, 0.5, -0.3))
+    C(anim, "tail", "rotation", x=-35 + wave(8, 0.5, -0.2))
+    for ear in ("ear_right", "ear_left"):
+        C(anim, ear, "rotation", x=-12 + wave(5, 0.5, -0.2))
+    for plane in ("coat_winter_ruff", "coat_winter_ruff_right", "coat_winter_ruff_left"):
+        C(anim, plane, "rotation", x=-10 + wave(6, 0.5, -0.25))
+    return result
+
+
+def graze(mob):
+    """Head down to the grass, tearing tugs, chewing with the head low, up again."""
+    anim = mob.animation("graze", 7.0, "once")
+    t = Timeline(anim, planted=FEET)
+    t.at(0, REST).at(1.1, P(GRAZING), lag=L(LATE))
+    t.hold(until=5.8, lag={})
+    t.at(6.8, REST, lag=L(LATE))
+    t.add("head", "rotation", x=between(wave(4, 0.6), 1.3, 2.5) + between(wave(4, 0.6), 3.9, 5.1))
+    t.add("neck", "rotation", y=between(wave(5, 4.0), 1.6, 5.6, fade=0.4))
+    t.add("jaw", "position", x=between(wave(0.4, 0.5), 2.6, 3.8) + between(wave(0.4, 0.5), 5.1, 5.8))
+    t.add("ear_left", "rotation", x=twitch(3.3, -18))
+    t.add("tail", "rotation", z=twitch(4.6, 20, length=0.5))
+    t.write()
+
+
+def fall_asleep(mob):
+    """Down on the knees of the forelegs first, then the rump, the chin last."""
+    anim = mob.animation("fall_asleep", 3.4, "once")
+    t = Timeline(anim)
+    t.at(0, REST).at(0.9, P(KNEEL), lag=L(LATE))
+    t.at(1.9, P(LYING_AWAKE), lag=L(LATE))
+    t.hold(until=2.2, lag={})
+    t.at(3.2, P(LYING), lag=L(LATE))
+    t.hold(until=3.4, lag={})
+    t.write()
+
+
+def sleep(mob):
+    """Asleep on the belly: slow breathing and one ear twitch."""
+    anim = mob.animation("sleep", 6.0, "loop")
+    t = Timeline(anim)
+    t.at(0, P(LYING)).hold(until=6.0)
+    t.add("body", "position", y=wave(0.12, 3))
+    t.add("head", "rotation", x=wave(0.8, 3, -0.1))
+    t.add("ear_left", "rotation", x=twitch(4.2, -14))
+    t.write()
+
+
+def wake_up(mob):
+    """Unhurried: the head comes up and looks round, the rump rises first as in all goats, then the
+    front; a long stretch with the forelegs out, then a shake from head to tail."""
+    anim = mob.animation("wake_up", 7.4, "once")
+    t = Timeline(anim)
+    t.at(0, P(LYING)).at(1.1, P(LYING_AWAKE), lag=L(LATE))
+    t.hold(until=2.4, lag={})
+    t.at(3.3, P(KNEEL), lag=L(LATE))
+    t.at(4.1, REST, lag=L(LATE))
+    t.at(4.9, P(STRETCH), lag=L(LATE))
+    t.hold(until=5.4, lag={})
+    t.at(5.9, REST, lag=L(LATE))
+    t.hold(until=7.4, lag={})
+    t.add("neck", "rotation", y=between(wave(16, 1.4), 1.1, 2.5, fade=0.3))
+    decay = lambda s: np.clip(1 - (s - 6.0) / 1.2, 0, 1)
+    for part, amount, delay in (("head", 12, 0.0), ("body", 4, 0.06), ("ear_right", 18, 0.1), ("ear_left", 18, 0.1),
+                                ("beard", 16, 0.1), ("coat_winter_ruff", 8, 0.12), ("tail", 14, 0.2)):
+        if part in PRESENT:
+            shake = wave(amount, 0.22, -delay / 0.22)
+            t.add(part, "rotation", z=between(lambda s, f=shake: f(s) * decay(s), 6.0, 7.2, fade=0.1))
     t.write()
