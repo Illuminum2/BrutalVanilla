@@ -19,8 +19,9 @@ Write both at the top of `build.py` as a comment or constants:
 
 - **The part list:** every group with its boxes and sizes in texels, from
   the moving parts in `behaviour.md` and the rig's required names. Legs are
-  one box each, as vanilla's; bulk is a second stacked body box, not many
-  small ones.
+  one box each, as vanilla's. The body may be two or three boxes shaped to
+  the animal (the ibex: a deep chest and a lower rump), never many small
+  ones.
 - **The proportion sheet:** head, body and leg as ratios of the body
   length, taken from the nearest vanilla mob and adjusted for the animal.
   Vanilla references: cow 10 boxes, head 8×8×6 on a 12×18×10 body, legs

@@ -65,10 +65,12 @@ boxy and readable.
 painted on them, not a sculpture of many small boxes and 1-texel steps.
 That "3D pixel art" look is the most common reason a model is sent back.
 
-- One box per body part where the part is one shape: body (a hump or
-  chest may be a second box), neck, head, muzzle, ears, tail, and each leg
-  a plain column (an upper and a lower box only where the leg visibly
-  bends). No stair-stepped layers to round a back, belly, cheek or haunch.
+- One box per body part where the part is one shape: neck, head, muzzle,
+  ears, tail, and each leg a plain column (an upper and a lower box only
+  where the leg visibly bends). The body may be two or three boxes shaped
+  to the animal: the ibex (#31) has a deep chest (8×10×8) and a lower rump
+  (8×8×6), which gives it its shoulder line. That is a little more than
+  vanilla does; vanilla's animals will be reworked to match later. No stair-stepped layers to round a back, belly, cheek or haunch.
 - Detail goes in the texture: spots and stripes, toes and claws, ruffs and
   beards lying on the body, pale stockings, eye rings.
 - A small box only for what sticks out and reads from a few blocks away:
@@ -97,7 +99,8 @@ fully 3D is decided per mob with the owner.
 **Proportions** are decided per mob with the owner. The common ground: the
 mob reads from far away (a clear silhouette and head), uses as few boxes as
 it needs, and stands next to vanilla's cow, fox, frog or camel without
-looking more detailed. Small critters stay simpler; large standout
+looking much more detailed (a body of a few shaped boxes is fine; see
+[blocky, not 3D pixel art](#models)). Small critters stay simpler; large standout
 creatures may have more parts. The parts and their names come from the
 mob's [rig](../rigs/README.md); the technical rules are in
 [the layout](../docs/layout.md#model-rules-the-checker-enforces).
