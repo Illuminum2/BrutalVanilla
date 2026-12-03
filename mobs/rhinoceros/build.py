@@ -1,4 +1,4 @@
-"""The white rhinoceros (the main model).
+"""The white rhinoceros: the main model, and its old form.
 
 Size: card 3.2 x 1.7 x 1.2 blocks -> about 51 long, 27 high, 19 wide texels.
 
@@ -11,7 +11,7 @@ Notes 3 and 4: the first blockout was too plain, 129 boxes were too many; this i
 Part list:
   body              8 bands (BODY), y 7..27, z -16..18, up to 20 wide
     head            neck, skin fold, cheeks, forehead, crown, jaw, square lips, rear horn (HEAD)
-      horn          the long front horn, curving up (HORN); the woolly variant lengthens it
+      horn          the long front horn, curving up (HORN; OLD_HORN on the old form)
       ear_right/left  a tube and its tip; the opening is painted
     front_leg_right/left  upper arm, shank, round foot, toes
     hind_leg_right/left   thigh, shank, round foot, toes
@@ -77,7 +77,8 @@ HEAD = (
 )
 # The front horn, base up: (width, y bottom, y top, z front, z back); forward, then up.
 HORN = ((4, 21, 23, -31, -28), (4, 23, 25, -32, -29), (2, 25, 28, -32, -30), (2, 28, 30, -31, -30))
-WOOLLY_HORN = ((4, 21, 24, -31, -28), (4, 24, 27, -32, -29), (2, 27, 32, -33, -31), (2, 32, 35, -32, -31))
+# The old form's: longer, its tip worn blunt.
+OLD_HORN = ((4, 21, 24, -31, -28), (4, 24, 27, -32, -29), (2, 27, 31, -33, -30), (2, 31, 34, -33, -31))
 
 
 # Poses (offsets from rest). +x lifts the nose; on a part hanging below its pivot (legs, tail)
@@ -97,12 +98,13 @@ KNEEL = Pose(body=rot(-18, about=HIND_HIPS), hind_leg_right=rot(18), hind_leg_le
              front_leg_right=rot(-65), front_leg_left=rot(-65), head=rot(38))
 LYING = Pose(body=pos(0, -7, 0), front_leg_right=rot(-82) + pos(0, 1.7, 0), front_leg_left=rot(-82) + pos(0, 1.7, 0),
              hind_leg_right=rot(82), hind_leg_left=rot(82), head=rot(13), tail=rot(-15))
+ASLEEP = LYING | Pose(head=rot(7))                  # the chin on the ground
 ROLLED = LYING | Pose(body=rot(0, 0, 38, about=(-8, 9, 0)) + pos(0, -8, 0), head=rot(20, 0, -8),
                       front_leg_left=rot(-82) + pos(0, 4, 0), hind_leg_left=rot(82) + pos(0, 1.3, 0))
 SITTING = Pose(body=rot(22, about=HIND_HIPS) + pos(0, -7, 0), front_leg_right=rot(-22) + pos(0, 0.3, 0),
                front_leg_left=rot(-22) + pos(0, 0.3, 0), hind_leg_right=rot(60), hind_leg_left=rot(60), head=rot(-5), tail=rot(-50))   # up in front first
 POSES = {"grazing": GRAZING, "alert": ALERT, "threat": THREAT, "stamp": STAMP, "toss": TOSS,
-         "kneel": KNEEL, "lying": LYING, "rolled": ROLLED, "sitting": SITTING}
+         "kneel": KNEEL, "lying": LYING, "asleep": ASLEEP, "rolled": ROLLED, "sitting": SITTING}
 
 
 def leg(end, z):
@@ -117,7 +119,7 @@ def leg(end, z):
     return part
 
 
-def build(variant=None):
+def build(form=None):
     mob = Model("rhinoceros")
 
     body = mob.add(Part("body", pivot=(0, 17, 2)))
@@ -130,7 +132,7 @@ def build(variant=None):
         head.add(Box(name, (w, y1 - y0, z1 - z0))).at((-w // 2, y0, z0))
 
     horn = head.add(Part("horn", pivot=(0, 21, -30)))
-    for i, (w, y0, y1, z0, z1) in enumerate(WOOLLY_HORN if variant == "woolly" else HORN):
+    for i, (w, y0, y1, z0, z1) in enumerate(OLD_HORN if form == "old" else HORN):
         horn.add(Box(f"horn_{i + 1}", (w, y1 - y0, z1 - z0))).at((-w // 2, y0, z0))
 
     # +40 undoes the head's tilt and leans the ear back 10.
@@ -147,51 +149,23 @@ def build(variant=None):
     tail.add(Box("tail", (2, 7, 1))).at((-1, 12, 18))
     tail.add(Box("tail_tuft", (0, 3, 2))).at((0, 9, 18))
 
-    if variant == "woolly":
-        fur(body)
     walk(mob)
+    trot(mob)
+    run(mob)
     idle(mob)
     graze(mob)
     alert(mob)
     charge(mob)
+    attack(mob)
     wallow(mob)
+    fall_asleep(mob)
+    sleep(mob)
+    wake_up(mob)
 
-    if variant == "woolly":
-        sway(mob)
-
-    name = mob.name if variant is None else f"{mob.name}_{variant}"
-    mob.add_texture(name, texture.paint(mob, variant=variant))
-    mob.add_texture(f"{name}_blink", texture.paint(mob, blink=True, variant=variant))
+    name = mob.name if form is None else f"{mob.name}_{form}"
+    mob.add_texture(name, texture.paint(mob, form=form))
+    mob.add_texture(f"{name}_blink", texture.paint(mob, blink=True, form=form))
     return mob
-
-
-def fur(body):
-    """The woolly rhinoceros's hanging fur, as planes in parts of their own: a short
-    fringe under both flanks, a mane under the chest, a shag falling from the hump over the dip
-    and a crest standing on the hump (note 10: less fur, the skin shows)."""
-    skirt = body.add(Part("skirt_right", pivot=(8, 9, 1), rotation=(0, 0, 10)))
-    skirt.add(Box("skirt_right", (0, 4, 10))).at((8, 5, -4))
-    body.add(mirror(skirt))
-    mane = body.add(Part("mane", pivot=(0, 12, -15), rotation=(10, 0, 0)))
-    mane.add(Box("mane", (12, 7, 0))).at((-6, 5, -15))
-    crest = body.add(Part("crest", pivot=(0, 27, -7)))
-    crest.add(Box("crest", (0, 2, 8))).at((0, 27, -11))
-    shag = body.add(Part("shag", pivot=(0, 27, -4), rotation=(-55, 0, 0)))
-    shag.add(Box("shag", (8, 5, 0))).at((-4, 22, -4))
-
-
-def sway(mob):
-    """The fur planes' own motion: late and small behind the walk and the breathing."""
-    by_name = {a.name.split(".")[-1]: a for a in mob.animations}
-    walk, idle = by_name["walk"], by_name["idle"]
-    curve(walk, "skirt_right", "rotation", z=wave(4, 1.2, -0.2))
-    curve(walk, "skirt_left", "rotation", z=wave(4, 1.2, -0.25))
-    curve(walk, "mane", "rotation", x=wave(5, 0.6, -0.3))
-    curve(walk, "shag", "rotation", x=wave(3, 0.6, -0.35))
-    curve(idle, "mane", "rotation", x=wave(1.5, 2.5, -0.1))
-    for side in ("right", "left"):           # rolled in the mud, the skirts lie against the body
-        curve(by_name["wallow"], f"skirt_{side}", "position", y=between(3, 1.2, 8.9, fade=0.8))
-    curve(by_name["wallow"], "mane", "rotation", x=between(-70, 0.3, 9.0, fade=0.7))
 
 
 # Lateral sequence, a heavy animal's long stance (behaviour.md, Gait): (touchdown, duty).
@@ -207,6 +181,30 @@ def walk(mob):
     curve(anim, "tail", "rotation", x=wave(2, 0.6, -0.25) - 4, z=wave(7, 1.2, -0.2))
     for ear in ("ear_right", "ear_left"):
         curve(anim, ear, "rotation", x=wave(5, 0.6, -0.3))
+
+
+def trot(mob):
+    """Hurrying: diagonal pairs, the head held a little up and the tail curled over the rump."""
+    anim = mob.animation("trot", 0.8, "loop")
+    gait.walk(mob, anim, gait.TROT, swing=17, body=gait.body_motion(heave=0.4, pitch=0.5))
+    curve(anim, "head", "rotation", x=4 + wave(2, 0.4, -0.1))
+    curve(anim, "tail", "rotation", x=-95 + wave(5, 0.4, -0.2))
+    for ear in ("ear_right", "ear_left"):
+        curve(anim, ear, "rotation", x=wave(5, 0.4, -0.25))
+
+
+# A gallop: the hind feet close together, then the fore feet. The order is from memory, not footage.
+GALLOP_GAIT = {"hind_right": (0.0, 0.35), "hind_left": (0.12, 0.35), "fore_right": (0.48, 0.35), "fore_left": (0.6, 0.35)}
+
+
+def run(mob):
+    """The gallop, for chasing and fleeing: the body rocks, the head level, the tail curled up."""
+    anim = mob.animation("run", 0.55, "loop")
+    gait.walk(mob, anim, GALLOP_GAIT, swing=20, body=gait.body_motion(heave=0.25, pitch=0.6))
+    curve(anim, "head", "rotation", x=-2 + wave(4, 0.55, 0.5))
+    curve(anim, "tail", "rotation", x=-105 + wave(6, 0.55, -0.2))
+    for ear in ("ear_right", "ear_left"):
+        curve(anim, ear, "rotation", x=28 + wave(4, 0.55, -0.15))
 
 
 def idle(mob):
@@ -263,16 +261,17 @@ def bound(phase):
 
 
 def charge(mob):
-    """Head low, the right forefoot stamps twice; then a heavy straight gallop, horn first, and
-    a toss of the head at the end."""
+    """Head low, a snort, the right forefoot stamps twice; then a heavy straight gallop, horn
+    first. The toss at the end is the attack."""
     anim = mob.animation("charge", 5.0, "once")
     t = Timeline(anim, tolerance=LOOSE)
     late = {"tail": 0.12, "ear_right": 0.05, "ear_left": 0.05}
     t.at(0, REST).at(0.5, THREAT, ease="in_out", lag=late)
     t.at(0.75, STAMP).at(0.9, THREAT, ease="in").at(1.2, STAMP).at(1.35, THREAT, ease="in")
-    t.hold(until=3.8, lag={})
-    t.at(4.05, TOSS, ease="overshoot", amount=0.08)
+    t.hold(until=4.0, lag={})
     t.at(4.8, REST, ease="in_out", lag=late)
+    for snort in (0.55, 1.4):
+        t.add("head", "rotation", x=twitch(snort, 9, length=0.35))
     for leg, phase in PHASES.items():
         turn = bound(phase)
 
@@ -296,16 +295,70 @@ def tuck(start, end, height):
     return lambda t: np.where((t > start) & (t < end), height * np.sin(np.pi * (t - start) / (end - start)) ** 2, 0)
 
 
-# (from, to, texels, legs)
-TUCKS = (
-    (0.0, 0.98, 3.3, ("front_leg_right", "front_leg_left")),
-    (1.0, 2.05, 2.8, ("hind_leg_right", "hind_leg_left")),
-    (2.0, 3.0, 1.0, ("hind_leg_left",)),
-    (2.0, 2.8, 0.4, ("front_leg_left",)),
-    (7.25, 8.35, 3.9, ("front_leg_right", "front_leg_left")),
-    (7.4, 8.35, 0.6, ("hind_leg_right", "hind_leg_left")),
-    (8.25, 9.4, 2.9, ("hind_leg_right", "hind_leg_left")),
-)
+FRONT, HIND = ("front_leg_right", "front_leg_left"), ("hind_leg_right", "hind_leg_left")
+LATE = {"tail": 0.15, "ear_right": 0.1, "ear_left": 0.12}
+# (from, to, texels, legs), in seconds from the start of lying down and of getting up
+DOWN = ((-0.05, 0.98, 3.4, FRONT), (1.0, 2.05, 2.8, HIND))
+UP = ((-0.05, 1.05, 3.9, FRONT), (0.1, 1.05, 0.6, HIND), (0.88, 2.1, 3.5, HIND))
+
+
+def tucks(t, table, start=0.0, pace=1.0):
+    """Layer a table of tucks on a timeline, from `start`, `pace` times as slow."""
+    for a, b, height, legs in table:
+        for leg in legs:
+            t.add(leg, "position", y=tuck(start + pace * a, start + pace * b, height))
+
+
+def attack(mob):
+    """The horn toss: the head drops under the target and hooks up hard, the body behind it."""
+    anim = mob.animation("attack", 1.2, "once")
+    t = Timeline(anim, tolerance=LOOSE)
+    t.at(0, REST).at(0.28, THREAT, ease="out")
+    t.at(0.48, TOSS, ease="overshoot", amount=0.1)
+    t.hold(until=0.62, lag={})
+    t.at(1.05, REST, ease="in_out", lag={"tail": 0.1})
+    t.write()
+
+
+def fall_asleep(mob):
+    """Onto its knees, down on the belly, the chin to the ground: ends in the pose sleep starts from."""
+    anim = mob.animation("fall_asleep", 3.4, "once")
+    t = Timeline(anim, tolerance=LOOSE)
+    t.at(0, REST).at(1.4, KNEEL, ease="in_out", lag=LATE)
+    t.at(2.66, ASLEEP, ease="in", lag=LATE)
+    t.hold(until=3.4, lag={})
+    tucks(t, DOWN, pace=1.4)
+    t.write()
+
+
+def sleep(mob):
+    """Asleep on the belly: slow breathing, an ear flick."""
+    anim = mob.animation("sleep", 8.0, "loop")
+    t = Timeline(anim)
+    t.at(0, ASLEEP).hold(until=8.0)
+    t.add("body", "position", y=lambda s: 0.12 * (1 - np.cos(2 * np.pi * s / 4)))
+    t.add("head", "rotation", x=lambda s: 0.6 * (1 - np.cos(2 * np.pi * s / 4)))
+    t.add("ear_left", "rotation", x=twitch(5.2, -16))
+    t.write()
+
+
+def wake_up(mob):
+    """Unhurried: the head lifts and looks round, up in front first, then the rump; a pause, and a
+    shake of the head with the ears flapping."""
+    anim = mob.animation("wake_up", 8.0, "once")
+    t = Timeline(anim, tolerance=LOOSE)
+    t.at(0, ASLEEP).at(1.0, LYING | Pose(head=rot(25)), ease="in_out")
+    t.hold(until=2.4, lag={})
+    t.at(4.0, SITTING, ease="in_out", lag=LATE)
+    t.at(5.8, REST, ease="out", lag=LATE)
+    t.hold(until=8.0, lag={})
+    tucks(t, UP, start=2.4, pace=1.6)
+    t.add("head", "rotation", y=between(wave(14, 1.4), 1.0, 2.4))
+    for part, amount, delay in (("head", 11, 0.0), ("ear_right", 24, 0.08), ("ear_left", 24, 0.08)):
+        t.add(part, "rotation", z=between(wave(amount, 0.28, -delay / 0.28), 6.5, 7.6, fade=0.3))
+    t.write()
+
+
 
 
 def wallow(mob):
@@ -323,7 +376,6 @@ def wallow(mob):
     t.add("body", "rotation", z=between(wave(4, 0.8), 3.1, 6.3), x=between(wave(1.5, 0.8, 0.25), 3.1, 6.3))
     t.add("front_leg_right", "rotation", x=between(wave(12, 0.6), 3.4, 6.1))
     t.add("hind_leg_right", "rotation", x=between(wave(12, 0.6, 0.4), 3.4, 6.1))
-    for start, end, height, legs in TUCKS:
-        for leg in legs:
-            t.add(leg, "position", y=tuck(start, end, height))
+    tucks(t, DOWN + ((2.0, 3.0, 1.0, HIND[1:]), (2.0, 2.8, 0.4, FRONT[1:])))
+    tucks(t, UP, start=7.3)
     t.write()

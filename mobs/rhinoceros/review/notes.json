@@ -33,7 +33,7 @@
     }
   ],
   "mob": "rhinoceros",
-  "next": 11,
+  "next": 12,
   "notes": [
     {
       "camera": null,
@@ -406,6 +406,49 @@
         "sheet": false,
         "tab": "variants"
       }
+    },
+    {
+      "camera": null,
+      "created": "2026-12-03T10:23:32Z",
+      "model": null,
+      "number": 11,
+      "point": null,
+      "questions": {
+        "asked": "2026-12-03T10:22:32Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Yes, add a grey ramp"
+              ],
+              "text": ""
+            },
+            "header": "Old skin",
+            "kind": "single",
+            "options": [
+              {
+                "description": "",
+                "label": "Yes, add a grey ramp",
+                "recommended": false
+              },
+              {
+                "description": "",
+                "label": "No, use the lighter hide shades",
+                "recommended": false
+              }
+            ],
+            "question": "The owner asked for an old rhinoceros with greyer skin. The current hide colours are all warm grey-brown, so it needs a small new colour ramp (7 shades, the same lightness, almost neutral grey). May I add it?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-03T10:38:34Z",
+        "change": "b69d800b0454",
+        "text": "Added rhino_hide_old: 7 near-neutral greys, saturation about 0.03 (rhino_hide 0.08 to 0.15), used only on the old form."
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": ""
     }
   ]
 }

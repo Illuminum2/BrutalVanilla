@@ -3,7 +3,7 @@
 ## Summary
 
 - A huge, short-sighted grazer that keeps its long head low, crops grass with its square lips, and charges horn-first when startled or cornered.
-- First version: walk, idle, graze, alert (head up, ears forward, a snort), charge (a heavy gallop, head down) and wallow (lies on its side in mud and rolls).
+- Animations: walk, trot, run, idle, graze, alert, charge (a warning, then a heavy gallop), attack (the horn toss), wallow, and falling asleep, sleeping and waking up.
 - Reads from far by the low head with two horns, the barrel body on short pillar legs, the shoulder hump and the tube ears.
 - Ears turn on their own, often in opposite directions; the tail curls up over the rump when it is alarmed or running.
 - Walk: a slow lateral four-beat walk with a small swing and a heavy head nod; it trots when hurrying and gallops only to charge or flee.
@@ -19,16 +19,17 @@ What the idea leaves open, or what the real animal does differently:
 - Alert: head lifts to about level, turns towards the noise, a sharp
   snort with a head jerk; it holds, then calms or runs.
 - Charge: a short warning first (head low, a snort, a stamp of one
-  front foot), then a straight gallop with the horn forward and an
-  upward toss of the head at contact. Many real charges are mock
+  front foot), then a straight gallop with the horn forward. The upward
+  toss of the head at contact is the `attack`. Many real charges are mock
   charges that stop short; whether it hits is the mod's AI.
 - Wallow: it kneels on its front legs, sinks down, lies on one side
   and rubs, then gets up front first. Real rhinos do not roll onto
   their back; to coat the other side they get up and lie down again.
 - Grazing: head on the ground, slow sideways sweeps and chewing nods,
   a step now and then; no jaw part.
-- Dozing in the heat (head sinking, eyes closed) is a later idle;
-  blinking is a texture swap (`rhinoceros_blink`).
+- Sleep: it lies down on its belly, front knees first, the chin on the
+  ground, and gets up front first, as in the wallow. Blinking and the shut
+  eyes of sleep are a texture swap (`rhinoceros_blink`).
 
 ## Animations
 
@@ -38,8 +39,14 @@ What the idea leaves open, or what the real animal does differently:
 | `idle` | standing | `body` breathing; `ear_left` and `ear_right` turning separately; `tail` swish; a small `head` shift |
 | `graze` | standing on grass, at random | `head` down to the ground, sideways sweeps, chewing nods; ears turn |
 | `alert` | a player comes close | `head` up and towards the noise, snort jerk; both ears forward; `tail` curls up |
-| `charge` | startled or cornered | warning: `head` low, `front_leg_right` stamps; then gallop with four legs, `body` pitch, `head` low and toss at contact, `tail` up |
+| `charge` | startled or cornered | warning: `head` low, snorts, `front_leg_right` stamps; then gallop with four legs, `body` pitch, `tail` up |
+| `attack` | in reach of the target | `head` drops, then tosses up with the horn |
 | `wallow` | standing in mud or water, at random | front legs fold, `body` lowers and rolls onto its left side, rubs; legs fold and paddle; back up front first |
+| `trot` | hurrying | four legs in diagonal pairs; `tail` curled up, `head` up |
+| `run` | chasing and fleeing | four legs gallop; `body` rocks, ears back, `tail` up |
+| `fall_asleep` | at night | front legs fold, then hind; `body` sinks onto the belly, `head` to the ground |
+| `sleep` | asleep | `body` and `head` breathe, an ear flick |
+| `wake_up` | in the morning | `head` looks round; front legs first, then hind; `head` shakes |
 
 ## Gait
 

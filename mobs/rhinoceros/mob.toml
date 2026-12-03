@@ -8,7 +8,7 @@ size = { length = 3.2, height = 1.7, width = 1.2 }   # blocks, standing
 neighbours = ["ravager", "cow", "camel"]
 stage = "animated"
 source = "script"
-palettes = ["rhino_hide", "boar_tusk", "boar_bristle", "boar_snout"]
+palettes = ["rhino_hide", "rhino_hide_old", "boar_tusk", "boar_bristle"]
 authors = ["Daniel Sonnleitner"]
 tools = "build.py with a coding agent"
 
@@ -17,17 +17,26 @@ walk = "Slow four-beat walk with a heavy head nod; ears and tail swing late"
 idle = "Standing: breathing, each ear turning on its own, a tail swish"
 graze = "Head on the ground, sideways sweeps and chewing nods, a step now and then"
 alert = "Head up towards the noise, both ears forward, a snort, tail curls up"
-charge = "Warning stamp and snort, then a heavy gallop with the head down and a horn toss"
+charge = "A snort and a stamp in warning, then a heavy straight gallop, horn first"
+attack = "The horn toss: the head drops, then hooks up hard"
 wallow = "Kneels, lies on its side in the mud and rubs, gets up front first"
+trot = "Diagonal trot for hurrying, the tail curled over the rump"
+run = "Heavy gallop, the tail curled up; for chasing and fleeing"
+fall_asleep = "Onto its knees, then the belly, the chin on the ground"
+sleep = "Asleep on the belly: slow breathing, an ear flick"
+wake_up = "Lifts its head and looks round, gets up front first, shakes its head"
 
-[planned]
-trot = "The run for hurrying and fleeing, tail curled up"
-doze = "Standing asleep in the heat: head sinks, ears still"
-
-[variants]
-woolly = "Shaggy brown fur on the back and upper sides, hairy grey skin below, a longer front horn; cold steppes and tundra edges"
-muddy = "Coated in dried reddish-grey mud from wallowing, texture only; near waterholes"
+[forms]
+old = "A long, worn front horn; greyer, more wrinkled skin"
 
 [walk]
 stride = 0.579
 length = 1.2
+
+[trot]
+stride = 1.02
+length = 0.8
+
+[run]
+stride = 1.55
+length = 0.55
