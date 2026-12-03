@@ -36,8 +36,12 @@ Face (front of the skull, 8 wide x 7 high, top row first; S snout, E eye, T tusk
   . . S S S S . .   y 4
 """
 
+import math
+
+import numpy as np
+
 from brutalvanilla import gait
-from brutalvanilla.animate import REST, Pose, Timeline, curve, own_scale, rot, twitch, wave
+from brutalvanilla.animate import REST, Pose, Timeline, between, curve, own_scale, pos, rot, twitch, wave
 from brutalvanilla.build import Box, Model, Part, mirror
 
 import texture
@@ -55,7 +59,44 @@ ROOT_DOWN = Pose(
 )
 ROOT_PUSH = ROOT_DOWN | Pose(head=rot(-20), body=rot(-6, about=HIND_HIPS))   # shoves forward and up
 CHARGE = Pose(head=rot(-14), ear_right=rot(25), ear_left=rot(25), tail=rot(-70))   # tusks forward, tail straight up
-POSES = {"root_down": ROOT_DOWN, "root_push": ROOT_PUSH, "charge": CHARGE}
+
+
+def pitch(angle, hip=(6, 7), pivot=(9, 0)):
+    """The body pitched `angle` with the hind hips kept in place (their y, z and the body's pivot)."""
+    a = math.radians(angle)
+    y, z = hip[0] - pivot[0], hip[1] - pivot[1]
+    return rot(angle) + pos(0, y - (y * math.cos(a) - z * math.sin(a)), z - (z * math.cos(a) + y * math.sin(a)))
+
+
+# The toss of the attack: the tusks dip under the target, then rip up and to the left.
+DIP = Pose(body=pitch(-5), head=rot(-16, -8), ear_right=rot(20), ear_left=rot(20), tail=rot(-50))
+TOSS = Pose(body=pitch(7), head=rot(23, 12, 10) + pos(0, 1.2, -1.4), ear_right=rot(6), ear_left=rot(6), tail=rot(-65))
+
+# Lying down: front first onto the knees, the rump after it, then over onto the right side. The legs
+# are one box each: folding, they also draw up into the body a little (the bent knee).
+KNEEL = Pose(
+    body=pitch(-15), head=rot(8) + pos(0, 0.5, 0), tail=rot(-15),
+    front_leg_right=rot(-75) + pos(0, 1, 0), front_leg_left=rot(-75) + pos(0, 1, 0),   # feet back, under the chest
+)
+BELLY = Pose(
+    body=pos(0, -4, 0), head=rot(2),
+    front_leg_right=rot(-90), front_leg_left=rot(-90),
+    hind_leg_right=rot(90), hind_leg_left=rot(90),                                     # feet forward, under the belly
+)
+SIDE = Pose(
+    body=rot(0, 3, -90) + pos(3, -4, 0),
+    head=rot(-4, -20, 0), ear_right=rot(15), ear_left=rot(20, 0, 10), tail=rot(0, 0, 12),
+    front_leg_right=rot(14, 0, 9), front_leg_left=rot(-8, 0, 16),
+    hind_leg_right=rot(8, 0, 10), hind_leg_left=rot(-16, 0, 18),
+)
+HEAD_UP = SIDE | Pose(head=rot(0, 24, 18), ear_right=rot(-5), ear_left=rot(-5))        # the head off the ground, looking round
+SIT = Pose(body=pitch(17) + pos(0, -4, 0), head=rot(-12), hind_leg_right=rot(75), hind_leg_left=rot(75))   # front up first
+RUB = SIDE | Pose(
+    body=rot(0, 0, -118) + pos(3, -4, 0), head=rot(8, -6, 0),
+    front_leg_right=rot(20, 0, 4), front_leg_left=rot(-15, 0, 14), hind_leg_right=rot(12, 0, 4), hind_leg_left=rot(-20, 0, 14),
+)
+POSES = {"root_down": ROOT_DOWN, "root_push": ROOT_PUSH, "charge": CHARGE, "dip": DIP, "toss": TOSS, "kneel": KNEEL,
+         "belly": BELLY, "side": SIDE, "head_up": HEAD_UP, "sit": SIT, "rub": RUB}
 
 
 def build(variant=None):
@@ -96,10 +137,8 @@ def build(variant=None):
     tail_plane = tail.add(Box("tail", (2, 4, 0))).attach(rump, "back", align=["top"], offset={"bottom": 1})
     tail.pivot = tail_plane.point("top")
 
-    walk(mob)
-    idle(mob)
-    root(mob)
-    charge(mob)
+    for animate in (walk, idle, graze, charge, run, attack, fall_asleep, sleep, wake_up, wallow):
+        animate(mob)
 
     name = mob.name if variant is None else f"{mob.name}_{variant}"
     mob.add_texture(name, texture.paint(mob, variant=variant))
@@ -130,9 +169,9 @@ def idle(mob):
     curve(anim, "tail", "rotation", z=twitch(0.6, 25) + twitch(2.2, -30) + twitch(3.7, 25) + twitch(5.1, -20))
 
 
-def root(mob):
+def graze(mob):
     """Foraging: snout down into the ground, three short shoves forward and up, chewing up again."""
-    anim = mob.animation("rooting", 3.0, "loop")
+    anim = mob.animation("graze", 3.0, "loop")
     t = Timeline(anim, planted=("front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left"))
     late = {"ear_right": 0.1, "ear_left": 0.1, "tail": 0.15}
     t.at(0, REST).at(0.5, ROOT_DOWN, lag=late)
@@ -153,3 +192,153 @@ def charge(mob):
     curve(anim, "tail", "rotation", x=-70 + wave(5, 0.25, -0.2))
     for ear in EARS:
         curve(anim, ear, "rotation", x=25 + wave(4, 0.25, -0.3))
+
+
+# A boar gallops on short legs: the hind feet land close together, then the front feet, then all
+# four are gathered under it in the air.
+GALLOP = {"hind_left": (0.0, 0.3), "hind_right": (0.12, 0.3), "fore_left": (0.45, 0.3), "fore_right": (0.57, 0.3)}
+
+
+def run(mob):
+    """Flight: a gallop rocking from the hind feet to the front feet, the tail straight up, the head
+    level (the head-low rush with the bristles up is charge)."""
+    anim = mob.animation("run", 0.4, "loop")
+    result = gait.walk(mob, anim, GALLOP, swing=30, body=gait.body_motion(pitch=wave(2.5, 0.4, 0.1), heave=0.25))
+    curve(anim, "head", "rotation", x=3 + wave(-4, 0.4, 0.05))
+    curve(anim, "tail", "rotation", x=-140 + wave(6, 0.4, -0.2), z=wave(5, 0.4))
+    for ear, phase in zip(EARS, (-0.2, -0.25)):
+        curve(anim, ear, "rotation", x=20 + wave(8, 0.4, phase))
+    return result
+
+
+def attack(mob):
+    """The hit: the head dips, then rips up and to the side with the tusks, the front heaving after it."""
+    anim = mob.animation("attack", 0.9, "once")
+    t = Timeline(anim, planted=LEGS)
+    late = {"ear_right": 0.05, "ear_left": 0.05, "tail": 0.08}
+    t.at(0, REST).at(0.2, DIP).at(0.34, TOSS, ease="out", lag=late)
+    t.hold(until=0.44, lag=late)
+    t.at(0.8, REST, lag=late)
+    t.write()
+
+
+# ---- Lying down and getting up
+
+LEGS = ("front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left")
+SOLID = ("body", "head") + LEGS
+
+
+def on_ground(mob, anim, stops, standing, layers=()):
+    """Key poses that lie down or get up. stops: (time, pose, ease, lag) each; standing: per leg the
+    (start, end) times between which its foot stays on its spot; layers: (part, channel, axes) on top.
+    The body is lifted wherever it would sink into the ground, so it rolls over its own edges; a leg
+    that would is drawn up into the body instead (the bent knee of a leg that is one box)."""
+    t, legs = Timeline(anim), Timeline(anim)
+    for time, pose, ease, lag in stops:
+        for line, own in ((t, False), (legs, True)):
+            line.at(time, Pose(**{k: v for k, v in pose.parts.items() if (k in LEGS) == own}), ease,
+                    lag={k: v for k, v in lag.items() if (k in LEGS) == own})
+    for part, channel, axes in layers:
+        (legs if part in LEGS else t).add(part, channel, **axes)
+
+    times = np.linspace(0, anim.length, int(round(anim.length * 120)) + 1)
+    moves = {p: [(legs if p in LEGS else t).function(p, c)[0](times) for c in ("rotation", "position")] for p in SOLID}
+    stands = {}
+    for leg in LEGS:
+        stands[leg] = np.zeros(len(times))
+        for start, end in standing.get(leg, ()):
+            up = np.clip((times - start) / 0.2, 0, 1) if start > 0 else np.ones(len(times))
+            down = np.clip((end - times) / 0.2, 0, 1) if end < anim.length else np.ones(len(times))
+            stands[leg] = np.maximum(stands[leg], (1 - np.cos(np.pi * np.minimum(up, down))) / 2)
+
+    corners = {p: np.array([[(b.from_, b.to)[i][0], (b.from_, b.to)[j][1], (b.from_, b.to)[k][2], 1.0]
+                            for b in mob.part(p).children if isinstance(b, Box)
+                            for i in (0, 1) for j in (0, 1) for k in (0, 1)]) for p in SOLID}
+    lowest = lambda part, offsets: (corners[part] @ gait.world(mob.part(part), offsets).T)[:, 1].min()
+    lift = np.zeros(len(times))
+    for i in range(len(times)):
+        offsets = {p: (moves[p][0][i], moves[p][1][i]) for p in SOLID}
+        lift[i] = max(0.0, -min(lowest(p, offsets) for p in ("body", "head")))
+    t.add("body", "position", y=lambda x: np.interp(x, times, lift))
+    t.write()
+
+    moves["body"][1] = moves["body"][1] + np.outer(lift, (0, 1, 0))
+    for name in LEGS:
+        leg, guess = gait.leg(mob, name), (0.0, 0.0)
+        for i in np.flatnonzero(stands[name]):
+            parent = gait.world(leg.part.parent, {"body": (moves["body"][0][i], moves["body"][1][i])})
+            target = (parent @ np.append(np.array(leg.part.pivot, dtype=float), 1))[:3]
+            guess, r, p = gait.stand(leg, parent, target, 0.0, guess)
+            for c, v in enumerate((r, p)):
+                moves[name][c][i] += (v - moves[name][c][i]) * stands[name][i]
+        for i in range(len(times)):
+            offsets = {p: (moves[p][0][i], moves[p][1][i]) for p in ("body", name)}
+            sunk = min(0.0, lowest(name, offsets))
+            moves[name][1][i] = moves[name][1][i] - gait.world(leg.part.parent, offsets)[1, :3] * sunk
+        for channel, values in zip(("rotation", "position"), moves[name]):
+            curve(anim, name, channel, *(lambda x, v=values[:, a]: np.interp(x, times, v) for a in range(3)))
+
+
+LATE = {"ear_right": 0.08, "ear_left": 0.1, "tail": 0.15}
+
+
+def get_down(start, pace=1.0):
+    """The stops from standing to lying on the right side, from `start`; pace 2 takes twice as long."""
+    at = lambda s: start + s * pace
+    return [(at(0.8), KNEEL, "in_out", LATE), (at(1.5), BELLY, "in_out", LATE),
+            (at(2.2), SIDE, "in", LATE | {"head": 0.12})]
+
+
+def shake(start, length, strength=1.0):
+    """A shake that runs from the head back to the tail and dies away, as layers."""
+    fade = lambda f: lambda t: between(f, start, start + length, fade=0.1)(t) * np.clip(1 - (t - start) / length, 0, 1)
+    return [(part, "rotation", {"z": fade(wave(amount * strength, 0.18, -delay / 0.18))})
+            for part, amount, delay in (("head", 16, 0.0), ("ear_right", 25, 0.04), ("ear_left", 25, 0.05),
+                                        ("body", 5, 0.06), ("ridge", 12, 0.1), ("tail", 25, 0.14))]
+
+
+def fall_asleep(mob):
+    """Down on its knees, the rump after it, then it flops over onto its right side; the head last."""
+    anim = mob.animation("fall_asleep", 2.8, "once")
+    on_ground(mob, anim, [(0, REST, "linear", {})] + get_down(0.1) + [(2.8, SIDE, "linear", {})],
+              {"front_leg_right": [(0, 0.35)], "front_leg_left": [(0, 0.5)],
+               "hind_leg_right": [(0, 1.4)], "hind_leg_left": [(0, 1.5)]})
+
+
+def sleep(mob):
+    """Asleep on its side: the flank rises slowly, an ear flicks, the upper legs twitch in a dream."""
+    anim = mob.animation("sleep", 6.0, "loop")
+    on_ground(mob, anim, [(0, SIDE, "linear", {}), (6.0, SIDE, "linear", {})], {}, [
+        ("body", "scale", {"x": wave(0.02, 3)}),
+        ("ear_left", "rotation", {"x": twitch(1.9, 20)}),
+        ("front_leg_left", "rotation", {"x": twitch(4.1, 7) + twitch(4.45, 5)}),
+        ("hind_leg_left", "rotation", {"x": twitch(4.25, -6)}),
+        ("tail", "rotation", {"z": twitch(2.1, 15)})])
+
+
+def wake_up(mob):
+    """The head comes up and looks round, it rolls onto its belly, sits up on the front legs, heaves
+    the rump up after them and shakes itself from head to tail."""
+    anim = mob.animation("wake_up", 6.5, "once")
+    on_ground(mob, anim, [
+        (0, SIDE, "linear", {}), (0.9, HEAD_UP, "in_out", {}), (1.6, HEAD_UP, "linear", {}),
+        (2.4, BELLY, "in_out", LATE), (2.8, BELLY, "linear", {}),
+        (3.5, SIT, "in_out", LATE), (3.9, SIT, "linear", {}), (4.5, REST, "in_out", LATE), (6.5, REST, "linear", {})],
+        {"front_leg_right": [(2.75, 6.5)], "front_leg_left": [(2.9, 6.5)],
+         "hind_leg_right": [(3.85, 6.5)], "hind_leg_left": [(4.0, 6.5)]},
+        [("head", "rotation", {"y": between(wave(8, 1.4), 3.4, 4.5)})] + shake(4.8, 1.3))
+
+
+def wallow(mob):
+    """Rolling in the mud: down onto its side, over towards the back, rubbing shoulder and neck with
+    kicking legs, back and up with a short shake."""
+    anim = mob.animation("wallow", 8.0, "once")
+    on_ground(mob, anim, [(0, REST, "linear", {})] + get_down(0.1, 0.9) + [
+        (2.8, RUB, "in_out", {}), (4.9, RUB, "linear", {}), (5.4, SIDE, "in_out", {}),
+        (5.9, BELLY, "in_out", LATE), (6.4, SIT, "in_out", LATE), (6.9, REST, "in_out", LATE), (8.0, REST, "linear", {})],
+        {"front_leg_right": [(0, 0.35), (5.9, 8.0)], "front_leg_left": [(0, 0.5), (6.0, 8.0)],
+         "hind_leg_right": [(0, 1.3), (6.35, 8.0)], "hind_leg_left": [(0, 1.4), (6.45, 8.0)]},
+        [("body", "rotation", {"z": between(wave(12, 0.8), 2.7, 5.0), "y": between(wave(5, 0.8, 0.25), 2.7, 5.0)}),
+         ("head", "rotation", {"x": between(wave(9, 0.8, 0.2), 2.7, 5.0)})]
+        + [(leg, "rotation", {"x": between(wave(18, 0.4, phase), 2.8, 4.9)})
+           for leg, phase in zip(LEGS, (0.0, 0.3, 0.55, 0.8))] + shake(7.0, 0.9, 0.8))
