@@ -35,7 +35,10 @@ Face (head-local, before the tilt). Front of the lips, x -5..5, top row first (N
 Side: the eye on the cheek's front part (x 5), z -27, y 18, below the rear horn.
 """
 
-from brutalvanilla.animate import Pose, rot
+import numpy as np
+
+from brutalvanilla import gait
+from brutalvanilla.animate import REST, Pose, Timeline, between, curve, own_scale, pos, rot, twitch, wave
 from brutalvanilla.build import Box, Model, Part, mirror
 
 import texture
@@ -76,8 +79,29 @@ HEAD = (
 HORN = ((4, 21, 23, -31, -28), (4, 23, 25, -32, -29), (2, 25, 28, -32, -30), (2, 28, 30, -31, -30))
 
 
-# Poses (offsets from rest): the head's two extremes. +x lifts the nose.
-POSES = {"grazing": Pose(head=rot(-22)), "alert": Pose(head=rot(28))}
+# Poses (offsets from rest). +x lifts the nose; on a part hanging below its pivot (legs, tail)
+# it swings the lower end forward; +z lifts the right side.
+HIND_HIPS = (0, 12, 10)
+_EARS_FORWARD = Pose(ear_right=rot(-18, 0, 8), ear_left=rot(-18, 0, -8))
+_EARS_BACK = Pose(ear_right=rot(35), ear_left=rot(35))
+GRAZING = Pose(head=rot(-27), ear_right=rot(10), ear_left=rot(10))
+ALERT = Pose(head=rot(28, 12, 0), tail=rot(-100)) | _EARS_FORWARD
+SNORT = ALERT | Pose(head=rot(19, 12, 0))
+# Charge: head low with the horn forward, a forefoot stamps, the toss at the end.
+THREAT = Pose(head=rot(-10), tail=rot(-110)) | _EARS_BACK
+STAMP = THREAT | Pose(front_leg_right=rot(22) + pos(0, 2, 0))
+TOSS = Pose(head=rot(32), tail=rot(-110)) | _EARS_BACK
+# Wallow: onto the knees, down on the belly, over onto the left side.
+KNEEL = Pose(body=rot(-18, about=HIND_HIPS), hind_leg_right=rot(18), hind_leg_left=rot(18),
+             front_leg_right=rot(-65), front_leg_left=rot(-65), head=rot(38))
+LYING = Pose(body=pos(0, -7, 0), front_leg_right=rot(-82) + pos(0, 1.7, 0), front_leg_left=rot(-82) + pos(0, 1.7, 0),
+             hind_leg_right=rot(82), hind_leg_left=rot(82), head=rot(13), tail=rot(-15))
+ROLLED = LYING | Pose(body=rot(0, 0, 38, about=(-8, 9, 0)) + pos(0, -8, 0), head=rot(20, 0, -8),
+                      front_leg_left=rot(-82) + pos(0, 4, 0), hind_leg_left=rot(82) + pos(0, 1.3, 0))
+SITTING = Pose(body=rot(22, about=HIND_HIPS) + pos(0, -7, 0), front_leg_right=rot(-22) + pos(0, 0.3, 0),
+               front_leg_left=rot(-22) + pos(0, 0.3, 0), hind_leg_right=rot(60), hind_leg_left=rot(60), head=rot(-5), tail=rot(-50))   # up in front first
+POSES = {"grazing": GRAZING, "alert": ALERT, "threat": THREAT, "stamp": STAMP, "toss": TOSS,
+         "kneel": KNEEL, "lying": LYING, "rolled": ROLLED, "sitting": SITTING}
 
 
 def leg(end, z):
@@ -122,6 +146,148 @@ def build(variant=None):
     tail.add(Box("tail", (2, 7, 1))).at((-1, 12, 18))
     tail.add(Box("tail_tuft", (0, 3, 2))).at((0, 9, 18))
 
+    walk(mob)
+    idle(mob)
+    graze(mob)
+    alert(mob)
+    charge(mob)
+    wallow(mob)
+
     mob.add_texture(mob.name, texture.paint(mob))
     mob.add_texture(f"{mob.name}_blink", texture.paint(mob, blink=True))
     return mob
+
+
+# Lateral sequence, a heavy animal's long stance (behaviour.md, Gait): (touchdown, duty).
+GAIT = {"hind_left": (0.0, 0.7), "fore_left": (0.22, 0.7), "hind_right": (0.5, 0.7), "fore_right": (0.72, 0.7)}
+
+
+def walk(mob):
+    """Slow and heavy: the body rolls and dips under the planted legs, the head nods after each
+    front footfall, ears and tail follow late."""
+    anim = mob.animation("walk", 1.2, "loop")
+    gait.walk(mob, anim, GAIT, swing=15, body=gait.body_motion(roll=1.5, pitch=0.8, heave=0.3, surge=0.3))
+    curve(anim, "head", "rotation", x=wave(3, 0.6, -0.1), y=wave(2, 1.2, -0.05))
+    curve(anim, "tail", "rotation", x=wave(2, 0.6, -0.25) - 4, z=wave(7, 1.2, -0.2))
+    for ear in ("ear_right", "ear_left"):
+        curve(anim, ear, "rotation", x=wave(5, 0.6, -0.3))
+
+
+def idle(mob):
+    """Standing: slow breathing, a small head sway, each ear turning on its own, a tail swish."""
+    anim = mob.animation("idle", 10.0, "loop")
+    own_scale(anim, "body", x=1.008 + wave(0.008, 2.5), y=1.004 + wave(0.004, 2.5))
+    curve(anim, "head", "rotation", x=wave(1.5, 5.0, 0.1), y=wave(4, 10.0))
+    curve(anim, "ear_right", "rotation", y=between(-45, 1.2, 3.6, fade=0.3) + between(-25, 7.0, 8.2, fade=0.25))
+    curve(anim, "ear_left", "rotation", y=between(50, 2.6, 5.4, fade=0.3), x=twitch(8.6, 14))
+    curve(anim, "tail", "rotation", z=twitch(4.3, 24, length=0.7) + twitch(5.1, -18, length=0.6))
+
+
+def graze(mob):
+    """Lips to the grass, slow sweeps from side to side with chewing nods, then up again."""
+    anim = mob.animation("graze", 6.5, "once")
+    t = Timeline(anim)
+    late = {"ear_right": 0.12, "ear_left": 0.18}
+    t.at(0, REST).at(1.2, GRAZING, ease="in_out", lag=late)
+    t.hold(until=5.2, lag={})
+    t.at(6.3, REST, ease="in_out", lag=late)
+    t.add("head", "rotation", x=between(1.5 + wave(1.5, 0.8), 1.3, 5.1), y=between(wave(7, 3.8), 1.3, 5.1))
+    t.write()
+
+
+def alert(mob):
+    """The head comes up towards the noise, ears forward, tail curled up; two snorts."""
+    anim = mob.animation("alert", 3.8, "once")
+    t = Timeline(anim)
+    late = {"tail": 0.15, "ear_right": -0.05, "ear_left": 0.0}
+    t.at(0, REST).at(0.5, ALERT, ease="overshoot", amount=0.06, lag=late)
+    t.at(1.2, ALERT).at(1.3, SNORT).at(1.5, ALERT)
+    t.at(1.9, ALERT).at(2.0, SNORT).at(2.2, ALERT)
+    t.hold(until=2.9, lag={})
+    t.at(3.6, REST, ease="in_out", lag={"tail": 0.15})
+    t.write()
+
+
+# Fast, rough motion needs no half-degree fit: fewer keys, a quicker build.
+LOOSE = {"rotation": 1.5, "position": 0.12}
+
+# The charge's gallop: from and to (seconds), one bound, the legs' swing, and each leg's phase.
+GALLOP, BOUND, REACH = (1.9, 3.9), 0.5, 24
+PHASES = {"hind_leg_right": 0.0, "hind_leg_left": 0.12, "front_leg_right": 0.48, "front_leg_left": 0.6}
+
+
+def galloping(t):
+    """0 before and after the gallop, 1 within it, smooth over a quarter second."""
+    s = np.clip(np.minimum(t - GALLOP[0], GALLOP[1] - t) / 0.25, 0, 1)
+    return s * s * (3 - 2 * s)
+
+
+def bound(phase):
+    return lambda t: 2 * np.pi * ((t - GALLOP[0]) / BOUND + phase)
+
+
+def charge(mob):
+    """Head low, the right forefoot stamps twice; then a heavy straight gallop, horn first, and
+    a toss of the head at the end."""
+    anim = mob.animation("charge", 5.0, "once")
+    t = Timeline(anim, tolerance=LOOSE)
+    late = {"tail": 0.12, "ear_right": 0.05, "ear_left": 0.05}
+    t.at(0, REST).at(0.5, THREAT, ease="in_out", lag=late)
+    t.at(0.75, STAMP).at(0.9, THREAT, ease="in").at(1.2, STAMP).at(1.35, THREAT, ease="in")
+    t.hold(until=3.8, lag={})
+    t.at(4.05, TOSS, ease="overshoot", amount=0.08)
+    t.at(4.8, REST, ease="in_out", lag=late)
+    for leg, phase in PHASES.items():
+        turn = bound(phase)
+
+        def angle(s, turn=turn):
+            return galloping(s) * REACH * np.sin(turn(s))
+
+        def height(s, turn=turn, angle=angle):
+            a = np.radians(angle(s))       # the sole's lower corner stays above the ground
+            corner = np.minimum(-12 * np.cos(a) + 5 * np.sin(a), -12 * np.cos(a) - 3 * np.sin(a))
+            return -12 - corner + galloping(s) * 1.6 * np.maximum(0, np.cos(turn(s)))
+        t.add(leg, "rotation", x=angle)
+        t.add(leg, "position", y=height)
+    t.add("body", "rotation", x=lambda s: galloping(s) * 2 * np.sin(bound(0.1)(s)))
+    t.add("body", "position", y=lambda s: galloping(s) * (0.5 + 0.3 * np.sin(bound(0.35)(s))))
+    t.add("head", "rotation", x=lambda s: galloping(s) * 4 * np.sin(bound(0.5)(s)))
+    t.write()
+
+
+def tuck(start, end, height):
+    """A leg drawn up into the body and down again while it folds, so its foot clears the ground."""
+    return lambda t: np.where((t > start) & (t < end), height * np.sin(np.pi * (t - start) / (end - start)) ** 2, 0)
+
+
+# (from, to, texels, legs)
+TUCKS = (
+    (0.0, 0.98, 3.3, ("front_leg_right", "front_leg_left")),
+    (1.0, 2.05, 2.8, ("hind_leg_right", "hind_leg_left")),
+    (2.0, 3.0, 1.0, ("hind_leg_left",)),
+    (2.0, 2.8, 0.4, ("front_leg_left",)),
+    (7.25, 8.35, 3.9, ("front_leg_right", "front_leg_left")),
+    (7.4, 8.35, 0.6, ("hind_leg_right", "hind_leg_left")),
+    (8.25, 9.4, 2.9, ("hind_leg_right", "hind_leg_left")),
+)
+
+
+def wallow(mob):
+    """Down on its knees, onto the belly, over onto the left side to rub, and up front first."""
+    anim = mob.animation("wallow", 9.6, "once")
+    t = Timeline(anim, tolerance=LOOSE)
+    late = {"tail": 0.15, "ear_right": 0.1, "ear_left": 0.12}
+    t.at(0, REST).at(1.0, KNEEL, ease="in_out", lag=late)
+    t.at(1.9, LYING, ease="in", lag=late)
+    t.at(3.0, ROLLED, ease="in_out", lag=late)
+    t.hold(until=6.4, lag={})
+    t.at(7.3, LYING, ease="in_out", lag=late)
+    t.at(8.3, SITTING, ease="in_out", lag=late)
+    t.at(9.4, REST, ease="out", lag=late)
+    t.add("body", "rotation", z=between(wave(4, 0.8), 3.1, 6.3), x=between(wave(1.5, 0.8, 0.25), 3.1, 6.3))
+    t.add("front_leg_right", "rotation", x=between(wave(12, 0.6), 3.4, 6.1))
+    t.add("hind_leg_right", "rotation", x=between(wave(12, 0.6, 0.4), 3.4, 6.1))
+    for start, end, height, legs in TUCKS:
+        for leg in legs:
+            t.add(leg, "position", y=tuck(start, end, height))
+    t.write()

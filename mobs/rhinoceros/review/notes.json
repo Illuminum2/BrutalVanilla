@@ -17,10 +17,16 @@
       "kind": "stage_ok",
       "open_notes": [],
       "stage": "texture"
+    },
+    {
+      "at": "2026-12-03T09:41:22Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "stage": "animated"
     }
   ],
   "mob": "rhinoceros",
-  "next": 8,
+  "next": 10,
   "notes": [
     {
       "camera": null,

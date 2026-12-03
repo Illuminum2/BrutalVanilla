@@ -6,7 +6,7 @@ real_animal = "White rhinoceros (Ceratotherium simum)"
 habitat = "Dry savanna and open grassland with scattered trees and waterholes"
 size = { length = 3.2, height = 1.7, width = 1.2 }   # blocks, standing
 neighbours = ["ravager", "cow", "camel"]
-stage = "texture"
+stage = "animated"
 source = "script"
 palettes = ["rhino_hide", "boar_tusk", "boar_bristle"]
 authors = ["Daniel Sonnleitner"]
@@ -27,3 +27,7 @@ doze = "Standing asleep in the heat: head sinks, ears still"
 [variants]
 woolly = "Thick shaggy brown fur over the shoulders and back, a longer front horn; cold steppes and tundra edges"
 muddy = "Coated in dried reddish-grey mud from wallowing, texture only; near waterholes"
+
+[walk]
+stride = 0.579
+length = 1.2
