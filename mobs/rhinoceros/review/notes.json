@@ -5,10 +5,16 @@
       "kind": "stage_ok",
       "open_notes": [],
       "stage": "concept"
+    },
+    {
+      "at": "2026-12-03T08:49:45Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "stage": "model"
     }
   ],
   "mob": "rhinoceros",
-  "next": 2,
+  "next": 5,
   "notes": [
     {
       "camera": null,
@@ -83,7 +89,88 @@
         "text": "Card [variants]: woolly and muddy (muddy is texture only). [animations] keeps all six: walk, idle, graze, alert, charge, wallow; trot and doze stay in [planned]."
       },
       "stage": "concept",
-      "status": "resolved",
+      "status": "accepted",
+      "text": ""
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": true,
+        "grid": false,
+        "height": 886,
+        "part": null,
+        "pitch": 32.0,
+        "time": 0.0,
+        "width": 1431,
+        "yaw": 82.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-03T08:24:23Z",
+      "model": "rhinoceros.bbmodel",
+      "number": 3,
+      "point": null,
+      "reply": {
+        "at": "2026-12-03T08:44:35Z",
+        "text": "Rebuilt in far more detail: 42 -> 129 boxes. Body: 13 bands that swell from 12 wide at the neck to 18 at the shoulders, 20 at the barrel and 12 at the rump, with the hump and rump at 27 high. Head: neck fold, cheeks, jaw, brows, square lips, nostrils, two horns, cupped ears. Legs: muscle, joint, shank, round foot, three toes each. Overall 3.53 blocks long, 0.33 over the card, from the horn's reach."
+      },
+      "stage": "model",
+      "status": "accepted",
+      "text": "way more detail",
+      "version": {
+        "built": "2026-12-02T10:25:34Z",
+        "hash": "21ef4a4530cc"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "model"
+      }
+    },
+    {
+      "camera": null,
+      "created": "2026-12-03T08:44:52Z",
+      "model": null,
+      "number": 4,
+      "point": null,
+      "questions": {
+        "asked": "2026-12-03T08:44:36Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Simpler"
+              ],
+              "text": ""
+            },
+            "header": "Detail",
+            "kind": "single",
+            "options": [
+              {
+                "description": "129 boxes, as it is now",
+                "label": "Keep this detail",
+                "recommended": false
+              },
+              {
+                "description": "About 60 boxes: same shape, coarser steps, closer to the style guide",
+                "label": "Simpler",
+                "recommended": false
+              },
+              {
+                "description": "Also skin folds and wrinkles as geometry",
+                "label": "Even more",
+                "recommended": false
+              }
+            ],
+            "question": "The style guide asks for as few boxes as a mob needs, so it does not look more detailed than vanilla's animals next to it. This model has 129 boxes. How much detail do you want?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-03T08:47:21Z",
+        "text": "Simplified: 129 -> 62 boxes. Same outline (hump and rump 27 high, barrel 20 wide, legs showing 7 under the belly). Nostrils, brows, ear openings and separate toes are now left to the texture. Length 3.53 -> 3.45 blocks."
+      },
+      "stage": "model",
+      "status": "accepted",
       "text": ""
     }
   ]
