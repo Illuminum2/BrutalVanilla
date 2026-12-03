@@ -88,9 +88,10 @@ KNEEL = Pose(body=rot(-24, about=HIND_HIPS), neck=rot(14), head=rot(4), bell=rot
     rot(24) + pos(0, 0.95, 0), rot(-88), rot(24), rot(0))
 SINK = Pose(body=rot(-9, about=HIND_HIPS) + pos(0, -8.7, 0), neck=rot(8), head=rot(2), bell=rot(45)) | folded(
     rot(-40) + pos(-0.2, 1.5, 0), rot(-50), rot(44) + pos(-2.2, 0.1, 0), rot(46))
-LYING_AWAKE = Pose(body=pos(0, -17.4, 0), neck=rot(6), head=rot(4), bell=rot(50), tail=rot(10)) | folded(
+LYING_AWAKE = Pose(body=pos(0, -17.4, 0), coat_winter_fringe_right=rot(0, 0, 80), coat_winter_fringe_left=rot(0, 0, -80),
+                   coat_winter_ruff_right=rot(0, 0, 50), coat_winter_ruff_left=rot(0, 0, -50), neck=rot(6), head=rot(4), bell=rot(62), tail=rot(10)) | folded(
     rot(-90) + pos(-1.2, 1.6, 0), rot(0), rot(90) + pos(-2.2, 0, 0), rot(0))
-LYING = LYING_AWAKE | Pose(neck=rot(-6), head=rot(0), bell=rot(62) + pos(0, 1, 0), ear_right=rot(0, -20, -10), ear_left=rot(0, 20, 10))
+LYING = LYING_AWAKE | Pose(neck=rot(-6), head=rot(0), bell=rot(74) + pos(0, 1, 0), ear_right=rot(0, -20, -10), ear_left=rot(0, 20, 10))
 YAWN = Pose(neck=rot(12), head=rot(14), jaw=rot(-18), bell=rot(-12)) | EARS_BACK
 POSES = {"kneel": KNEEL, "sink": SINK, "lying": LYING, "lying_awake": LYING_AWAKE, "yawn": YAWN, "back_1": BACK_1, "back_2": BACK_2, "graze": GRAZE, "warn": WARN, "stamp_up": STAMP_UP, "coil": COIL, "rush": RUSH, "raise": RAISE, "hit": HIT,
          "thrust_low": THRUST_LOW, "thrust_up": THRUST_UP}
@@ -104,19 +105,21 @@ HEAD_DROP = 12    # the head's nose down; the antlers are turned back by it
 KNEE = {"front_leg": 9, "hind_leg": 10}
 
 
-def build(variant=None):
-    """The main model (the bull), or a variant: "cow" (no antlers, short throat flap, lighter coat),
-    "winter" (paler grey-brown, fur planes under neck and chest) or "dark" (almost black-brown)."""
+def build(form=None):
+    """The main model (the bull), or a form: "female" (no antlers, 2 texels slimmer, short dewlap, lighter
+    coat) or "old" (wider palms, a greyer face, a long dewlap). Every model has the coats "dark" and "winter"
+    as textures; the winter coat's fur planes are in coat_winter_* groups."""
+    slim = 1 if form == "female" else 0      # texels narrower on each side; the legs move in with it
     mob = Model("moose")
 
     body = mob.add(Part("body", pivot=(0, 24, 0)))
-    body.add(Box("chest", (14, 13, 14))).at((-7, 18, -13))
-    body.add(Box("rump", (12, 11, 13))).at((-6, 19, 1))
-    hump = body.add(Part("hump", pivot=(0, 31, 2), rotation=(HUMP_TILT, 0, 0)))
-    hump.add(Box("hump", (12, 5, 12))).at((-6, 26, -10))
+    body.add(Box("chest", (14 - 2 * slim, 13, 14))).at((-7 + slim, 18, -13))
+    body.add(Box("rump", (12 - 2 * slim, 11, 13))).at((-6 + slim, 19, 1))
+    hump = body.add(Part("hump", pivot=(0, 31, 2), rotation=(HUMP_TILT - 4 * slim, 0, 0)))
+    hump.add(Box("hump", (12 - 2 * slim, 5, 12))).at((-6 + slim, 26, -10))
 
     neck = body.add(Part("neck", pivot=(0, 26, -12)))
-    neck.add(Box("neck", (10, 9, 10))).at((-5, 21, -20))
+    neck.add(Box("neck", (10 - 2 * slim, 9, 10))).at((-5 + slim, 21, -20))
 
     head = neck.add(Part("head", pivot=(0, 29, -17), rotation=(-HEAD_DROP, 0, 0)))
     head.add(Box("skull", (8, 8, 7))).at((-4, 25, -23))
@@ -124,32 +127,32 @@ def build(variant=None):
     jaw = head.add(Part("jaw", pivot=(0, 23, -23)))
     jaw.add(Box("jaw", (4, 1, 5))).at((-2, 22, -28))
     bell = neck.add(Part("bell", pivot=(0, 21, -18)))
-    drop = 3 if variant == "cow" else 5
+    drop = {"female": 3, "old": 7}.get(form, 5)
     bell.add(Box("bell", (2, drop + 1, 3))).at((-1, 21 - drop, -20))   # its top row inside the neck
-    if variant == "winter":
-        for holder, name, x, top, z, length in ((neck, "ruff", 5, 21, -20, 7), (body, "fringe", 7, 18, -5, 6)):
-            fur = Part(f"{name}_right", pivot=(x, top, z + length // 2))
-            fur.add(Box(f"{name}_right", (0, 3, length))).at((x, top - 3, z))
-            holder.add(fur)
-            holder.add(mirror(fur))
+    for holder, part, x, top, z, length in ((neck, "ruff", 5, 21, -20, 7), (body, "fringe", 7, 18, -5, 6)):
+        name = f"coat_winter_{part}_right"
+        fur = Part(name, pivot=(x - slim, top, z + length // 2))
+        fur.add(Box(name, (0, 3, length))).at((x - slim, top - 3, z))
+        holder.add(fur)
+        holder.add(mirror(fur))
 
     ear = head.add(Part("ear_right"))
     ear_box = ear.add(Box("ear_right", (4, 3, 1))).at((4, 30, -18))
     ear.pivot = ear_box.point("left", "bottom", "back")
     head.add(mirror(ear))
-    if variant != "cow":
-        head.add(mirror(head.add(antler())))
+    if form != "female":
+        head.add(mirror(head.add(antler(old=form == "old"))))
 
     # Plain columns, the shin a box of its own so the knee and the hock can bend (note 4). Pivots at the
     # joints, inside the shoulder and thigh boxes.
-    for name, x, z, top in (("front_leg", 4, -11, 18), ("hind_leg", 3, 8, 18)):
+    for name, x, z, top in (("front_leg", 4 - slim, -11, 18), ("hind_leg", 3 - slim, 8, 18)):
         shin = name.replace("leg", "shin")
         leg = Part(f"{name}_right", pivot=(x + 1, 19, z + 2) if name == "front_leg" else (x + 1, 21, z + 2))
         leg.add(Box(f"{name}_right", (3, top - KNEE[name], 3))).at((x, KNEE[name], z))
         if name == "front_leg":
-            leg.add(Box("shoulder_right", (5, 10, 6))).at((3, 14, -12))
+            leg.add(Box("shoulder_right", (5, 10, 6))).at((3 - slim, 14, -12))
         else:
-            leg.add(Box("thigh_right", (5, 10, 8))).at((2, 14, 5))
+            leg.add(Box("thigh_right", (5, 10, 8))).at((2 - slim, 14, 5))
         lower = leg.add(Part(f"{shin}_right", pivot=(x + 1, KNEE[name], z + 2)))
         lower.add(Box(f"{name}_lower_right", (3, KNEE[name] + 1, 3))).at((x, 0, z))
         body.add(leg)
@@ -158,33 +161,35 @@ def build(variant=None):
     tail = body.add(Part("tail", pivot=(0, 30, 14)))
     tail.add(Box("tail", (2, 4, 1))).at((-1, 26, 14))
 
-    walk(mob, winter=variant == "winter")
-    for animate in (idle, trot, run, graze, fall_asleep, sleep, wake_up, shake, warn, charge, attack, thrust):
+    for animate in (walk, idle, trot, run, graze, fall_asleep, sleep, wake_up, shake, warn, charge, attack, thrust):
         animate(mob)
 
-    name = mob.name if variant is None else f"{mob.name}_{variant}"
-    mob.add_texture(name, texture.paint(mob, variant=variant))
-    mob.add_texture(f"{name}_blink", texture.paint(mob, blink=True, variant=variant))
+    name = mob.name if form is None else f"{mob.name}_{form}"
+    for coat in (None, "dark", "winter"):
+        coat_name = name if coat is None else f"{name}_{coat}"
+        mob.add_texture(coat_name, texture.paint(mob, form=form, coat=coat))
+        mob.add_texture(f"{coat_name}_blink", texture.paint(mob, blink=True, form=form, coat=coat))
     return mob
 
 
-def antler():
+def antler(old=False):
     """The right antler: a beam out of the skull, the main palm (stepped outline, uneven tines) and the
-    smaller brow palm pointing forward."""
+    smaller brow palm pointing forward. The old bull's spreads 8 degrees wider, its palm 2 longer and 1 taller."""
     part = Part("antler_right", pivot=(4, 32, -19), rotation=(HEAD_DROP, 0, 0))
     part.add(Box("beam_right", (5, 2, 2))).at((4, 31, -20))
-    palm = part.add(Part("palm_right", pivot=(8, 32, -19), rotation=(0, 0, -35)))
+    palm = part.add(Part("palm_right", pivot=(8, 32, -19), rotation=(0, 0, -43 if old else -35)))
+    more = 1 if old else 0
     for name, size, corner in (
         ("palm_root", (1, 4, 4), (7, 32, -20)),    # inner side, makes the base 2 thick
-        ("palm_low", (1, 3, 9), (8, 32, -21)),
-        ("palm_mid", (1, 3, 13), (8, 35, -22)),
-        ("palm_top", (1, 2, 12), (8, 38, -20)),
+        ("palm_low", (1, 3, 9 + more), (8, 32, -21)),
+        ("palm_mid", (1, 3, 13 + 2 * more), (8, 35, -22)),
+        ("palm_top", (1, 2 + more, 12 + 2 * more), (8, 38, -20)),
         ("tine_1", (1, 3, 1), (8, 38, -22)),
-        ("tine_2", (1, 3, 1), (8, 40, -19)),
-        ("tine_3", (1, 4, 1), (8, 40, -16)),
-        ("tine_4", (1, 4, 1), (8, 40, -13)),
-        ("tine_5", (1, 3, 1), (8, 40, -10)),
-        ("tine_6", (1, 1, 3), (8, 36, -9)),        # points back
+        ("tine_2", (1, 3 + more, 1), (8, 40, -19)),
+        ("tine_3", (1, 4 + more, 1), (8, 40, -16)),
+        ("tine_4", (1, 4 + more, 1), (8, 40, -13)),
+        ("tine_5", (1, 3 + more, 1), (8, 40, -10)),
+        ("tine_6", (1, 1, 3), (8, 36, -9 + 2 * more)),        # points back
     ):
         palm.add(Box(f"{name}_right", size)).at(corner)
     brow = part.add(Part("brow_right", pivot=(8, 32, -20), rotation=(0, 0, -15)))
@@ -216,7 +221,7 @@ def knees(anim, table, length, knee, hock):
             curve(anim, f"{end}_shin_{side}", "rotation", x=in_air(table, f"{role}_{side}", bend, length), tolerance=0.2)
 
 
-def walk(mob, winter=False):
+def walk(mob):
     """Slow four-beat walk with high steps; the head nods after each front footfall, loose parts late."""
     anim = mob.animation("walk", 1.2, "loop")
     result = gait.walk(mob, anim, GAIT, swing=17, lift=3, body=gait.body_motion(roll=1, pitch=0.6, heave=0.2, surge=0.2))
@@ -227,10 +232,9 @@ def walk(mob, winter=False):
     curve(anim, "tail", "rotation", z=wave(6, 1.2, -0.2))
     for ear in ("ear_right", "ear_left"):
         curve(anim, ear, "rotation", x=wave(4, 0.6, -0.3))
-    if winter:
-        for side in ("right", "left"):
-            curve(anim, f"ruff_{side}", "rotation", z=wave(5, 1.2, -0.3))
-            curve(anim, f"fringe_{side}", "rotation", z=wave(5, 1.2, -0.35))
+    for side in ("right", "left"):
+        curve(anim, f"coat_winter_ruff_{side}", "rotation", z=wave(5, 1.2, -0.3))
+        curve(anim, f"coat_winter_fringe_{side}", "rotation", z=wave(5, 1.2, -0.35))
     return result
 
 

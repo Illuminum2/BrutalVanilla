@@ -4,7 +4,7 @@
 
 - A tall, calm loner that wades and browses, ignores a player far away, and charges one that comes too close.
 - Animations: walk, trot, run, idle, graze, sleeping (fall_asleep, sleep, wake_up), shake, warn, charge, attack and thrust.
-- It reads from far by the very long legs, shoulder hump, drooping nose, throat flap and broad antlers.
+- It reads from far by the very long legs, shoulder hump, drooping nose, dewlap and broad antlers.
 - The warning comes before every charge: ears back, head low, so the player can still back off.
 - Walk: a slow four-beat walk with high steps, about 1 block per second; it trots to hurry and gallops to flee or chase.
 
@@ -22,11 +22,11 @@ What the idea leaves open, or the real animal does differently:
   how the real animal fights off wolves and people.
 - Thrust: head low, then a push forward and up with the antlers. Real
   bulls do this in the autumn mating season, mostly against other bulls.
-- The cow has no antlers. Its model keeps `thrust`, because variants share
+- The female has no antlers. Its model keeps `thrust`, because forms share
   all animations, but the game should not play it.
-- Shake: after wading, it shakes its head; the ears and throat flap
+- Shake: after wading, it shakes its head; the ears and dewlap
   follow.
-- The antlers are bone and never bend. Ears, throat flap and the short
+- The antlers are bone and never bend. Ears, dewlap and the short
   tail follow the body late and a little.
 - Wading and ignoring players is the mod's AI, not an animation. Blinking
   is a texture swap (`moose_blink`).
@@ -63,7 +63,7 @@ What the idea leaves open, or the real animal does differently:
 | `front_leg_right` | 0.75 | 0.64 |
 
 With the step: the head nods after each front footfall, the body rolls
-slightly, and the throat flap and tail swing late.
+slightly, and the dewlap and tail swing late.
 
 The knee (`front_shin_right`, `front_shin_left`) and the hock
 (`hind_shin_right`, `hind_shin_left`) bend only while the foot is in the air.

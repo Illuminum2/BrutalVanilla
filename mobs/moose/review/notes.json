@@ -23,6 +23,14 @@
       "kind": "stage_ok",
       "open_notes": [],
       "stage": "animated"
+    },
+    {
+      "at": "2026-12-03T15:38:00Z",
+      "committed": "2026-12-03T15:52:11Z",
+      "kind": "ship",
+      "open_notes": [],
+      "page_lang": "de",
+      "stage": "animated"
     }
   ],
   "mob": "moose",
@@ -427,7 +435,7 @@
         "text": "The animations are kept: 13 in all. Next come the female, the old bull and the two coats."
       },
       "stage": "animated",
-      "status": "resolved",
+      "status": "accepted",
       "text": ""
     }
   ]

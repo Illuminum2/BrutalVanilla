@@ -14,8 +14,9 @@ DARK = ramp("panda_brown")
 PALE = ramp("bear_muzzle")
 BRISTLE = ramp("boar_bristle")   # greyer and darker: the winter and dark coats
 
-# Per variant: the coat's ramp and how many steps lighter or darker it is.
-COATS = {None: (FUR, 0.0), "cow": (FUR, 0.6), "winter": (BRISTLE, 2.5), "dark": (BRISTLE, -0.4)}
+# Per coat: its ramp and how many steps lighter or darker it is; a form's own step on top.
+COATS = {None: (FUR, 0.0), "winter": (BRISTLE, 2.5), "dark": (BRISTLE, -0.4)}
+FORM_STEP = {None: 0.0, "female": 0.6, "old": 0.0}
 
 HOOF_TOP = 2
 EYE_Y = (30, 31)  # the eye's rows, from the face grid in build.py
@@ -58,7 +59,7 @@ def light(p):
             - (p.nz > 0.5) * 0.5 - (p.joint < 1) * 0.7)
 
 
-def coat(p):
+def fur_shade(p):
     """Fur: darker towards the belly, the hump lighter, lower legs and muzzle paler."""
     base = 1.9 + light(p) + np.clip((p.y - 24) / 10, -0.6, 0.8)
     base += starts(p, "hump") * 0.5
@@ -94,13 +95,21 @@ def eye_ring(p):
     return np.where((np.abs(p.nx) > 0.5) & (p.z < SKULL_FRONT + 2) & (p.y > 29) & (p.y < 33), 4.0, np.nan)
 
 
-def paint(model, blink=False, variant=None):
+def grey_face(p):
+    """The old bull's face: grey, palest at the muzzle."""
+    return np.clip(fur_shade(p) + 1.6 + starts(p, "muzzle", "jaw") * 0.4, 1.0, 5.6)
+
+
+def paint(model, blink=False, form=None, coat=None):
     sheet = Sheet(model.read())
     cubes = sorted(set(sheet.texels.cube.tolist()))
     pick = lambda *n: [c for c in cubes if c.startswith(n)]
-    fur, step = COATS[variant]
-    sheet.shade(fur, break_up(lambda p: np.clip(coat(p) + step, 0.5, 5.6), shift=0.9, scale=4, speckle=0.03))
-    antlers = pick("beam", "palm", "tine", "brow")       # the cow has none
+    fur, step = COATS[coat]
+    step += FORM_STEP[form]
+    sheet.shade(fur, break_up(lambda p: np.clip(fur_shade(p) + step, 0.5, 5.6), shift=0.9, scale=4, speckle=0.03))
+    if form == "old":
+        sheet.shade(BRISTLE, break_up(grey_face, shift=0.8, scale=3, speckle=0.03), cubes=["skull", "muzzle", "jaw"])
+    antlers = pick("beam", "palm", "tine", "brow")       # the female has none
     if antlers:
         sheet.shade(PALE, break_up(antler, shift=0.8, speckle=0.03), cubes=antlers)
     sheet.shade(DARK, break_up(hoof, shift=0.4, speckle=0.0), cubes=pick("front_leg", "hind_leg"))
@@ -110,7 +119,7 @@ def paint(model, blink=False, variant=None):
     sheet.shade(fur, eye_ring, cubes="skull")
     if not blink:
         sheet.shade(DARK, eye_side, cubes="skull")
-    planes = pick("ruff", "fringe")                      # the winter fur: ragged lower edge
+    planes = pick("coat_winter")                      # the winter fur: ragged lower edge
     if planes:
         sheet.clear(cubes=planes, where=lambda p: (p.fh - 1 - p.fy == 0) & (p.noise(0.7, 8) < 0.5))
     sheet.match_flush()
