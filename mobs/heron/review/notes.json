@@ -23,10 +23,24 @@
       "kind": "ship",
       "open_notes": [],
       "stage": "animated"
+    },
+    {
+      "at": "2026-12-03T11:13:03Z",
+      "kind": "update",
+      "stage": "animated",
+      "text": "Animations from #52"
+    },
+    {
+      "at": "2026-12-03T12:34:31Z",
+      "committed": "2026-12-03T12:37:30Z",
+      "kind": "ship",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "animated"
     }
   ],
   "mob": "heron",
-  "next": 16,
+  "next": 18,
   "notes": [
     {
       "camera": {
@@ -904,6 +918,104 @@
         "sheet": false,
         "tab": "animated"
       }
+    },
+    {
+      "camera": null,
+      "choice": {
+        "answer": "A",
+        "asked": "2026-12-03T13:46:19Z",
+        "options": [
+          {
+            "file": "options/slim_head.bbmodel",
+            "label": "slim head (2 wide)"
+          },
+          {
+            "file": "options/broad_head.bbmodel",
+            "label": "broad head (4 wide)"
+          }
+        ],
+        "question": "The new blocky heron. The owner asked for this in PR #70: the old one looked like 3D pixel art, so the new style rule is few big boxes with the detail painted on (44 boxes before, 18 now; same height and neck reach). Only the model is up for a decision; texture and animations are tuned afterwards and shown to you again. Which head? Taking A or B also means the model is OK and I go on. If something else is wrong, take neither and write what."
+      },
+      "created": "2026-12-03T13:47:50Z",
+      "model": null,
+      "number": 16,
+      "page_lang": "en",
+      "point": null,
+      "reply": {
+        "at": "2026-12-03T13:48:05Z",
+        "change": null,
+        "text": "Taken: the slim head (2 wide, 3 high, 5 long), as already built. Going on with texture and animations on this model."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": ""
+    },
+    {
+      "camera": null,
+      "created": "2026-12-03T14:07:50Z",
+      "model": null,
+      "number": 17,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-03T14:06:02Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Yes, ship it"
+              ],
+              "text": ""
+            },
+            "header": "All of it",
+            "kind": "single",
+            "options": [
+              {
+                "description": "I push it and answer the owner in PR #70.",
+                "label": "Yes, ship it",
+                "recommended": false
+              },
+              {
+                "description": "I will leave notes on what to change.",
+                "label": "Not yet",
+                "recommended": false
+              }
+            ],
+            "question": "Are you happy with the whole heron now (texture and animations on the new body)? Yes means I ship it to the pull request."
+          },
+          {
+            "answer": {
+              "picked": [
+                "Leave it as it is"
+              ],
+              "text": ""
+            },
+            "header": "Neck in flight",
+            "kind": "single",
+            "options": [
+              {
+                "description": "",
+                "label": "Leave it as it is",
+                "recommended": false
+              },
+              {
+                "description": "The head sits lower and closer to the body in fly, take_off and land. I show it to you again before shipping.",
+                "label": "Pull it back onto the shoulders",
+                "recommended": false
+              }
+            ],
+            "question": "In flight the neck stands up in its S, as in the version you approved. Real herons pull it right back onto the shoulders. Change it?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-03T14:08:05Z",
+        "change": null,
+        "text": "Shipping it as it is. The neck in flight stays as approved (recorded in behaviour.md)."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": ""
     }
   ]
 }

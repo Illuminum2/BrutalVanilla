@@ -19,12 +19,18 @@ PLUMAGE = ramp("heron_plumage")
 BLACK = ramp("heron_black")
 BILL = ramp("heron_bill")
 
-# The cheek's side face (3 long, 1 high, z -9..-6) as seen from the mob's right
-# (`ascii --cube cheeks --face east`, read back to front: the front is on the right):
-# white, the yellow iris, then the black pupil in front (note 6: swapped). Mirrored onto
-# the left side. The blink shuts both under the white lid.
-EYE = ".. b3 k0"
-EYE_BLINK = ".. p6 p6"
+# The head's side (5 long, 3 high) as seen from the mob's right (`ascii --cube skull --face
+# east`: the front is on the right): the black stripe from above the eye back to the plume, the
+# yellow iris, the black pupil in front (note 6). Mirrored onto the left side. The blink shuts
+# both under the white lid.
+FACE = """
+    k1 k0 k1 k0 ..
+    .. .. .. b3 k0
+"""
+FACE_BLINK = """
+    k1 k0 k1 k0 ..
+    .. .. .. p6 p6
+"""
 
 
 def has(p, word):
@@ -37,27 +43,45 @@ def orient(p, top=0.7, side=-0.3, bottom=-1.5, back=-0.8):
             + (p.nz > 0.5) * back + (p.nx < -0.5) * 0.3)   # the mob's left faces the light
 
 
+def along(p):
+    """Texels behind the front edge on a wing's outer and inner face (the front is right on the
+    east face, left on the west one)."""
+    return np.where(p.face == "east", p.fw - 1 - p.fx, p.fx)
+
+
 def body(p):
-    """Grey back and wing tops, whitish breast and belly: the white comes up the front
-    of the body (z < -3) and under it (y < 9)."""
+    """Grey back, whitish breast and belly: the white is the front face, comes round onto the
+    sides' front texel and runs under the body."""
     grey = 3.6 + (p.y - 11) / 6
-    pale = 5.4 + (p.y - 9) / 8
-    white = (p.z < -3.2) | (p.y < 9) | (p.ny < -0.5)
-    return np.where(white, pale, grey) + orient(p) - (p.joint < 1) * 0.8
+    pale = 6.0 + (p.y - 9) / 8
+    side = np.abs(p.nx) > 0.5
+    white = (p.nz < -0.5) | (p.ny < -0.5) | (side & ((p.fy >= p.fh - 1) | (along(p) < 1)))
+    return np.where(white, pale, grey) + orient(p, side=-0.6, bottom=-0.5) - (~white & (p.joint < 1)) * 0.6
 
 
 def wing(p):
-    """Coverts blue-grey, a step lighter along their upper edge and at the wrist's
-    leading edge (the pale shoulder of the folded wing)."""
-    base = 3.4 + (p.y - 10) / 5 + orient(p, top=0.8, side=0)
-    base += (p.nz < -0.5) * 1.2
-    return base - (p.joint < 1) * 0.6
+    """Coverts blue-grey, a step lighter along the upper edge."""
+    side = np.abs(p.nx) > 0.5
+    return 3.2 + orient(p, top=0.8, side=0) + (side & (p.fy == 0)) * 0.9 - (side & (p.fy == p.fh - 1)) * 0.6
+
+
+def shoulder(p):
+    """The black shoulder patch at the bend of the folded wing: its front, two texels long on
+    top and one below."""
+    side = np.abs(p.nx) > 0.5
+    return (side & (p.fy >= 1) & (along(p) < np.where(p.fy == 1, 2, 1)) & (p.fy < 3)) | ((p.nz < -0.5) & (p.fy >= 1) & (p.fy < 3))
 
 
 def neck(p):
     """White neck, the sides a step greyer, the back greyer still."""
-    base = 6.2 + (p.y - 15) / 10 + orient(p, top=0.5, side=-0.6, back=-0.9)
-    return base - (p.joint < 1) * 0.5
+    return 6.2 + (p.y - 15) / 10 + orient(p, top=-0.6, side=-0.6, bottom=0, back=-0.9)
+
+
+def streak(p):
+    """The streaks down the front of the neck: soft grey dashes, left and right in turn (low
+    contrast: note 2)."""
+    front = p.nz < -0.5
+    return front & ((p.fy + (p.fx == 1) * 2) % 4 < 2)
 
 
 def head(p):
@@ -71,53 +95,52 @@ def bill(p):
 
 
 def leg(p):
-    """Bare ochre shank and toes, shaded as a smooth round leg (note 8): no noise, the
-    face towards the light (the mob's left) and the front lighter, the right side and
-    the back darker, a gradient from dark at the ground to light under the thigh, one
-    step darker where shank and toes meet. Bare skin: uniform by design."""
+    """The bare ochre leg, shaded as a smooth round leg (note 8): no noise, the face towards the
+    light (the mob's left) and the front lighter, the right side and the back darker, a
+    gradient from dark at the ground to light at the top. Bare skin: uniform by design."""
     face = ((p.nx < -0.5) * 0.7 + (p.nz < -0.5) * 0.3 - (p.nx > 0.5) * 0.5 - (p.nz > 0.5) * 0.8
             + (p.ny > 0.5) * 0.9 - (p.ny < -0.5) * 1.2)
-    return 2.1 + (p.y - 1) / 5 + face - (p.joint < 1) * 0.7
+    return 2.1 + (p.y - 1) / 6 + face
 
 
-def thigh(p):
-    return 4.6 + orient(p) - (p.joint < 1) * 0.8
+def toes(p):
+    """The toes painted on the foot (note 9): the two columns a step apart, dark claws in front."""
+    outer = np.abs(p.x) > 2
+    top = p.ny > 0.5
+    return 2.2 + top * np.where(outer, -0.2, 1.0) - (p.ny < -0.5) * 1.5 - (p.nz < -0.5) * 1.4
 
 
 def paint(model, blink=False, variant=None):
     """Paint the main texture; with blink=True the same with the eyes shut."""
     sheet = Sheet(model.read())
-    sheet.shade(PLUMAGE, break_up(lambda p: np.where(has(p, "covert") | has(p, "arm"), wing(p), body(p)), shift=1.2, speckle=0.05))
-    sheet.shade(PLUMAGE, break_up(lambda p: 2.4 + orient(p) - (p.joint < 1) * 0.6, shift=1.0),
-                cubes=["tail"])
-    sheet.shade(PLUMAGE, break_up(neck, shift=0.4, speckle=0.01),   # soft: little contrast between neighbours (note 2)
-                cubes=["neck_lower", "neck_bulge", "neck_upper"])
-    sheet.shade(PLUMAGE, break_up(head, shift=0.6, speckle=0.03), cubes=["skull", "cheeks"])
-    sheet.shade(BILL, break_up(bill, shift=0.4, speckle=0.02), cubes=["beak_base", "beak_tip"])
+    sheet.shade(PLUMAGE, break_up(body, shift=1.2, speckle=0.05), cubes="torso")
+    sheet.shade(PLUMAGE, break_up(lambda p: 2.4 + orient(p) - (p.joint < 1) * 0.6, shift=1.0), cubes="tail")
+    sheet.shade(PLUMAGE, break_up(neck, shift=0.4, speckle=0.01), cubes=["neck_lower", "neck_upper"])
+    # The neck's two boxes cross at the bend, their sides in one plane: one even shade there.
+    sheet.shade(PLUMAGE, 6, cubes=["neck_lower", "neck_upper"], faces=["east", "west"])
+    sheet.shade(PLUMAGE, break_up(lambda p: np.where(streak(p), 4.5, np.nan), shift=0.4, speckle=0),
+                cubes=["neck_lower", "neck_upper"])
+    sheet.shade(PLUMAGE, break_up(head, shift=0.6, speckle=0.03), cubes="skull")
+    sheet.shade(BILL, break_up(bill, shift=0.4, speckle=0.02), cubes="bill")
 
-    # Wing tips: the first primaries slate, the rest black.
-    sheet.shade(PLUMAGE, break_up(lambda p: 1.6 + orient(p, side=0) - (p.joint < 1) * 0.5, shift=1.0),
-                where=lambda p: has(p, "primaries1"))
-    sheet.shade(BLACK, break_up(lambda p: 1.4 + orient(p, side=0, top=0.5), shift=0.8, speckle=0.04),
-                where=lambda p: has(p, "primaries") & ~has(p, "primaries1"))
+    coverts, tips = ["wing_right", "wing_left"], ["wing_tip_right", "wing_tip_left"]
+    sheet.shade(PLUMAGE, break_up(wing, shift=1.2, speckle=0.05), cubes=coverts)
+    sheet.shade(BLACK, break_up(lambda p: 1.2, shift=0.8), cubes=coverts, where=shoulder)
+    # The primaries black, slate where they come out from under the coverts.
+    sheet.shade(BLACK, break_up(lambda p: 1.4 + orient(p, side=0, top=0.5), shift=0.8, speckle=0.04), cubes=tips)
+    sheet.shade(PLUMAGE, break_up(lambda p: 1.2, shift=0.8), cubes=tips,
+                where=lambda p: (np.abs(p.nx) > 0.5) & (along(p) < 2 - p.fy % 2))
 
-    # Legs: the feathered thigh pale grey, the bare shank and toes ochre.
-    sheet.shade(PLUMAGE, break_up(thigh, shift=0.8), where=lambda p: has(p, "thigh"))
-    sheet.shade(BILL, leg, where=lambda p: has(p, "shank"))   # smooth: note 8
-    # The toes a little irregular (note 9): the middle toe a third of a step lighter,
-    # small noise, so the three read as separate toes.
-    sheet.shade(BILL, break_up(lambda p: leg(p) + has(p, "toe_mid") * 0.35 - has(p, "hind") * 0.3,
-                               shift=0.6, speckle=0.06), where=lambda p: has(p, "toe"))
+    # Legs: the top under the belly feathered pale grey, the rest bare.
+    sheet.shade(BILL, leg, where=lambda p: has(p, "shank"))
+    sheet.shade(PLUMAGE, break_up(lambda p: 4.6 + orient(p), shift=0.8), where=lambda p: has(p, "shank") & (p.y > 5))
+    sheet.shade(BILL, toes, cubes=["foot_right", "foot_left"])
 
-    # Black: the plume and the stripe from above the eye to the nape.
-    # The plume one even black (note 11): a thin plane of a single black feather, too
-    # small to shade.
+    # The plume one even black (note 11): a thin plane of a single black feather, too small to shade.
     sheet.shade(BLACK, 1, cubes=["plume", "plume_tip"])
-    stripe = lambda p: (((np.abs(p.nx) > 0.5) & (p.y > 20)) | ((p.ny > 0.5) & (np.abs(p.x) > 1))) & (p.z > -8)
-    sheet.shade(BLACK, lambda p: 1.0 + (p.ny > 0.5) * 0.8, cubes=["skull", "cheeks"], where=stripe)
-
+    sheet.shade(BLACK, lambda p: p.fx % 2, cubes="skull", faces="south", where=lambda p: p.fy == 0)
     ramps = {"b": BILL, "k": BLACK, "p": PLUMAGE}
-    sheet.feature("cheeks", "east", EYE_BLINK if blink else EYE, ramps, at=(0, 0), mirror=True)
+    sheet.feature("skull", "east", FACE_BLINK if blink else FACE, ramps, at=(0, 0), mirror=True)
     sheet.match_flush()
     if sheet.warnings:
         raise ValueError("\n".join(sheet.warnings))
