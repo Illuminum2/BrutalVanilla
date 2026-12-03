@@ -35,6 +35,14 @@
       "kind": "update",
       "stage": "animated",
       "text": "Animations from #54"
+    },
+    {
+      "at": "2026-12-03T15:50:01Z",
+      "committed": "2026-12-03T16:00:12Z",
+      "kind": "ship",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "animated"
     }
   ],
   "mob": "wild_boar",
@@ -516,7 +524,7 @@
         "text": "Charge: the tail now stands up, 70 -> 140 degrees, as in the run; it stays attached to the rump (gap 0). Nothing else in the charge changed."
       },
       "stage": "animated",
-      "status": "resolved",
+      "status": "accepted",
       "text": ""
     }
   ]
