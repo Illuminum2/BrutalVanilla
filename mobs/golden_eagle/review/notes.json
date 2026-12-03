@@ -35,6 +35,14 @@
       "kind": "update",
       "stage": "animated",
       "text": "Animations from #51"
+    },
+    {
+      "at": "2026-12-03T15:00:08Z",
+      "committed": "2026-12-03T15:05:22Z",
+      "kind": "ship",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "animated"
     }
   ],
   "mob": "golden_eagle",
