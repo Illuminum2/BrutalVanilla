@@ -39,6 +39,8 @@ Face (front of the skull, 10 wide x 9 high, top row first; S snout, E eye):
 
 from brutalvanilla.build import Box, Model, Part, mirror
 
+import texture
+
 CHEST = (18, 14, 15)
 RUMP = (18, 12, 14)
 BELLY = (14, 2, 9)
@@ -77,4 +79,6 @@ def build(form=None):
     tail_box = tail.add(Box("tail", TAIL)).attach(rump, "back", align=["top"], inset=1, offset={"bottom": 1})
     tail.pivot = tail_box.point("top", "front")
 
+    mob.add_texture(mob.name, texture.paint(mob))
+    mob.add_texture(f"{mob.name}_blink", texture.paint(mob, blink=True))
     return mob

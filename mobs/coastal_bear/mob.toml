@@ -7,9 +7,9 @@ habitat = "River mouths, salmon streams and shores"
 size = { length = 2.5, height = 1.6, width = 1.1 }   # blocks, standing
 neighbours = ["polar_bear", "cow"]
 ecotype_of = "bear"
-stage = "model"
+stage = "texture"
 source = "script"
-palettes = []
+palettes = ["bear_fur", "bear_muzzle"]
 authors = ["raphael"]
 tools = "build.py with a coding agent"
 
