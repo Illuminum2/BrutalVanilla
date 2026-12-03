@@ -4,6 +4,15 @@ Mob ideas waiting to be made, one file per idea: `backlog/<id>.md`. The
 project supplies them; if you have an idea of your own, open a **Mob
 idea** issue instead of adding a file.
 
+Every mob issue has its idea file, and every idea its issue. A new mob
+starts as a **Mob (owner)** issue: when it is opened, a GitHub Action
+(`.github/workflows/idea-from-issue.yml`) writes `backlog/<id>.md` from
+the form's fields, links it to the issue and commits it to `main`; it
+comments on the issue with the file, or with the fields still missing
+(edit the issue and it tries again). An idea written by hand gets its
+issue in the same change: open the issue with the title `<Name> (<id>)`
+and the label `mob`, and the Action adds the `Issue:` line to the file.
+
 ## An idea's format
 
 Each idea follows [TEMPLATE.md](TEMPLATE.md):
@@ -16,9 +25,12 @@ Each idea follows [TEMPLATE.md](TEMPLATE.md):
   habitat in plain words, its size in blocks, its tier
   ([tiers](../style/style-guide.md#animation)), its [rig](../rigs/README.md)
   and the vanilla mobs it must look right next to.
-- **Suggested variants** in a `[variants]` table, if any: one line each on
-  what differs and where that variant lives, in plain words ("paler fur,
-  for snowy mountains"). The contributor decides which to make.
+- **Suggested forms and coats** in `[forms]` and `[coats]` tables, if any
+  ([forms and coats](../docs/layout.md#forms-and-coats)): sex and age
+  where they show ("female = no antlers"), and colours with where or when
+  they are seen ("winter = paler fur, for snowy mountains"). The
+  contributor decides which to make. Older entries have `[variants]`;
+  the concept stage sorts them into forms and coats.
 - **What it does:** a few sentences on how it moves and behaves, from which
   the agent writes `behaviour.md`.
 - **References:** links to footage, photos and encyclopaedia pages, which

@@ -19,6 +19,14 @@ uses ([palette rule](../style-guide.md#textures)).
 | `crocodile_scales.hex` | New | Olive crocodile scales, 7 shades: hue 93° to 50°, saturation 0.11 to 0.18, lightness 0.17 to 0.49 |
 | `crocodile_tooth.hex` | New | Crocodile teeth and claws, 4 shades: hue 42° to 47°, saturation 0.20 to 0.50, lightness 0.61 to 0.90 |
 | `crocodile_tongue.hex` | New | Crocodile tongue, 4 shades: hue 352° to 9°, saturation 0.28 to 0.46, lightness 0.42 to 0.68 |
+| `eagle_white.hex` | New | White feather patches (young golden eagle), 4 shades from cool grey to warm cream: hue 226° to 44°, saturation 0.03 to 0.33, lightness 0.52 to 0.87 |
+| `heron_plumage.hex` | New | Grey heron plumage, slate blue-grey to cream white, 8 shades: hue 222° to 205° (greys), 48° to 45° (the two whites), saturation 0.07 to 0.14, lightness 0.23 to 0.90 |
+| `heron_black.hex` | New | Grey heron black (plume, eye stripe, wing tips), 3 shades: hue 230° to 225°, saturation 0.10 to 0.12, lightness 0.10 to 0.21 |
+| `heron_bill.hex` | New | Grey heron bill, legs and eye, olive-ochre to yellow, 5 shades: hue 52° to 42°, saturation 0.30 to 0.72, lightness 0.24 to 0.64 |
+| `squirrel_fur.hex` | New | Red squirrel fur, rusty red, 7 shades: hue 4° to 32°, saturation 0.32 to 0.68, lightness 0.12 to 0.64; the darkest for eyes and nose |
+| `squirrel_cream.hex` | New | Red squirrel belly, chest and throat, 4 shades: hue 30° to 45°, saturation 0.28 to 0.58, lightness 0.58 to 0.88 |
+| `squirrel_dark.hex` | New | Dark red squirrel coat (dark variant), near-black brown with a red cast, 6 shades: hue 8° to 28°, saturation 0.22 to 0.34, lightness 0.08 to 0.41 |
+| `squirrel_grey.hex` | New | Red squirrel winter coat (winter variant), warm grey-brown, 7 shades: hue 12° to 30°, saturation 0.10 to 0.22, lightness 0.15 to 0.64 |
 
 ## Adding a ramp
 

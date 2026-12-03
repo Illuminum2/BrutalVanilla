@@ -11,13 +11,21 @@ or follow the same steps by hand: [the workflow](docs/workflow.md). In
 short: claim an idea from the [backlog](backlog/README.md) by pushing a
 branch `mob/<id>` with a draft pull request, work through the stages
 `concept`, `model`, `texture` and `animated` on the local review page,
-and ship when you are happy.
+and ship when you are happy. To pick a mob up again, ask the agent to
+continue it; to change one that is merged, ask for an update
+([updating a merged mob](docs/workflow.md#updating-a-merged-mob)).
 
 One pull request holds one mob, from the claim to the end, and touches
 only that mob's folder, plus the backlog file the claim moves, a new
 ramp in `style/palettes/` if it needs one, and the agent's
 [feedback](feedback/README.md) files for that mob. Changes to the guides, rigs or
 tools go in pull requests of their own.
+
+CI runs only on a pull request that is ready for review, not on a draft,
+and not for changes to the guides alone. Open a pull request as a draft
+while you work on it, run the tests locally
+(`python -m unittest discover -s tests`), and mark it ready when it is
+done: CI runs then, and again on each push after that.
 
 Issues use forms: **Mob idea** for an animal not in the backlog, **New
 rig** for a body plan no rig fits, **Tool or docs problem** for a command,
@@ -29,6 +37,11 @@ page or guide that goes wrong. Every backlog mob already has its own issue
 Nothing counts as done until the project owner has approved it in the
 pull request. Your approvals on the review page tell your agent to go on;
 they are not that approval. What the owner looks at: [review](docs/review.md).
+
+A new mob's pull request is merged only by the owner, after reviewing
+it. You have write access, but you and your agent never merge, approve
+or auto-merge it: mark it ready for review and leave the rest to the
+owner.
 
 ## Licence and your grant
 
