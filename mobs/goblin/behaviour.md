@@ -47,10 +47,10 @@ What the idea leaves open:
 | `attack` | player in reach | `arm_right` raises the `club` overhead and swings it down; `body` and `head` lean into it; `arm_left` pulls back |
 | `run` | charging or fleeing | as `walk`, wider and faster; `body` leans further forward; arms pump bent |
 | `eat_held` | food | `body` bends down and `arm_right` lays the `club` on the ground; both arms forward, hands together under the mouth; `head` gnaws in two bouts |
-| `fall_asleep` | night in the village | bends down, club on the ground, sits down over its heels, tips over to the left, legs drawn up |
+| `fall_asleep` | night in the village | bends down, club on the ground, sits down on its backside, turns and rolls over onto its left side, legs drawn up |
 | `sleep` | asleep | `body` breathes every 3 s, `head` and `arm_right` follow, one twitch of `ear_right` |
 | `wake_up` | morning | sits up, both arms stretch, `arm_left` scratches `ear_left`; leans over its feet, gets up with the club |
-| `warn` | the pack is about to charge | `arm_right` shakes the `club` overhead; three hops, 2 texels high; `ear_right`, `ear_left` laid back |
+| `warn` | the pack is about to charge | `arm_right` shakes the `club` overhead; three hops, 2 texels high, the `body` dipping before and after each; `ear_right`, `ear_left` laid back |
 | `stalk` | alone, near the player | as `walk`, short and slow; `body` leans 15 degrees further, `head` stays up |
 
 ## Gait

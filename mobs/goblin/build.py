@@ -52,17 +52,23 @@ POSES = {"lift": LIFT, "windup": WINDUP, "strike": STRIKE}
 
 # Poses of the grounded animations (eating, sleeping): `hips` is not a part but the whole goblin, see grounded().
 BEND = Pose(body=rot(-33), head=rot(20), arm_right=rot(28), arm_left=rot(28), club=rot(-20), loincloth=rot(30))
-EAT = Pose(body=rot(-15), head=rot(-5), arm_right=rot(75, 20, 0), arm_left=rot(75, -20, 0), loincloth=rot(14))
+EAT = Pose(body=rot(-15), head=rot(-5), arm_right=rot(75, 20, 0) + pos(0, -1.1, 0),
+           arm_left=rot(75, -20, 0) + pos(0, -1.1, 0), loincloth=rot(14))   # arms a little lower, clear of the head
 OVER = Pose(body=rot(-8), head=rot(0), arm_right=rot(45, 12, -12), arm_left=rot(45, -12, 12), loincloth=rot(7))   # hands clear of the club
-SIT = Pose(body=rot(10) + pos(0, -0.8, 0), head=rot(-10), arm_right=rot(35), arm_left=rot(35),
-           leg_right=rot(88, -8), leg_left=rot(88, 8), loincloth=rot(85))
-CURLED = Pose(hips=rot(0, 45, 90) + pos(3.5, 0, 5), body=rot(-25), head=rot(-25) + pos(1, 0, 0),
-              arm_left=rot(80) + pos(2.5, -1, -1), arm_right=rot(58, 20) + pos(0, 0, -0.5),
-              leg_left=rot(70), leg_right=rot(80, 0, -18), loincloth=rot(70), ear_left=rot(0, 33, 15) + pos(0.1, 0, 0))
-STRETCH = SIT | Pose(body=rot(22) + pos(0, -0.8, 0), head=rot(8), arm_right=rot(-15, 0, 115) + pos(0.8, -1.2, 0), arm_left=rot(-15, 0, -115) + pos(-0.8, -1.2, 0),
-                     ear_right=rot(0, -25, 0), ear_left=rot(0, 25, 0), loincloth=rot(70))
+SIT = Pose(body=rot(14) + pos(0, -0.75, 0), head=rot(-14), arm_right=rot(54, 4), arm_left=rot(54, -4),
+           leg_right=rot(90, -8), leg_left=rot(90, 8), loincloth=rot(85))
+# `hips` is where sitting down and tipping over on the spot ends (grounded() rolls it there without a slide).
+CURLED = Pose(hips=rot(0, -50, 90) + pos(-5.16, 0, 4.98), body=rot(-18), head=rot(-25) + pos(1, 0, 0),
+              arm_left=rot(80) + pos(3, -2, -2.1), arm_right=rot(58, 20) + pos(0, -1.2, -0.5),
+              leg_left=rot(52) + pos(0, -1, 0), leg_right=rot(58, 0, -8) + pos(0, -1, 0), loincloth=rot(70),
+              ear_left=rot(0, 33, 15) + pos(0.1, 0, 0))
+STRETCH = SIT | Pose(body=rot(28) + pos(0, -0.75, 0), head=rot(8), arm_right=rot(-15, 0, 130) + pos(1.3, -2, 0),
+                     arm_left=rot(-15, 0, -130) + pos(-1.3, -2, 0), ear_right=rot(0, -25, 0), ear_left=rot(0, 25, 0), loincloth=rot(70))
 BRANDISH = WINDUP | Pose(body=rot(-4), head=rot(2), arm_left=rot(20, 0, -35), ear_right=rot(0, -25, 0), ear_left=rot(0, 25, 0))
-SCRATCH = SIT | Pose(head=rot(-12, -10, 16), arm_left=rot(-5, 0, -140) + pos(-0.8, -1.2, 0))
+# Halfway over: the knees and the arm it will lie on are drawn in, so that it rolls over its side, not over them.
+TIPPING = SIT.blend(CURLED, 0.5) | Pose(body=rot(2), arm_left=rot(95) + pos(1.4, -2, -2.1),
+                                        arm_right=rot(66, 20) + pos(0, -1, 0), leg_left=rot(92, -5), leg_right=rot(84))
+SCRATCH = SIT | Pose(head=rot(-14, -10, 16), arm_left=rot(-5, 0, -160) + pos(-2.4, -2.8, -0.7), ear_left=rot(0, 12))
 
 
 def build(variant=None):
@@ -174,6 +180,7 @@ def attack(mob):
 # the hand, so grounded() works out what poses cannot say.
 HIPS = np.array((0.0, 6.0, 0.0))
 LEGS = ("leg_right", "leg_left")
+HOLDING = ("body", "arm_right", "club")                      # a far lever: keyed finer, so that the club lies still
 RESTING = ("body", "head", "arm_right", "arm_left") + LEGS   # what the goblin stands, sits or lies on
 
 
@@ -201,8 +208,9 @@ def lying_club(mob):
 def grounded(mob, t, planted=(0, 0), club=None):
     """Key a timeline for a goblin that sits and lies. Its pose part `hips` turns the whole goblin about the hips
     (roll, then yaw), body and legs together. The goblin always rests on the ground, with its lowest point at y 0;
-    between the times `planted` its feet keep their spot and the hips move. Between the times `club` the club lies
-    on the ground, whatever the arm does, and the hand takes it up where it left it."""
+    between the times `planted` its feet keep their spot and the hips move, before and after them the edge its body
+    rests on does. Between the times `club` the club lies on the ground, whatever the arm does, and the hand takes it
+    up where it left it."""
     anim, n = t.animation, int(round(t.animation.length * 60))
     ts = np.linspace(0, anim.length, n + 1)
     names = {p for _, pose, _, _ in t.stops for p in pose.parts} | {p for p, _ in t.extra} | {"hips", "body", *LEGS}
@@ -233,10 +241,20 @@ def grounded(mob, t, planted=(0, 0), club=None):
         return np.mean(slip)
 
     first, last = (int(np.searchsorted(ts, x)) for x in planted)
+    over = np.zeros((n + 1, 3))                            # how far the goblin is moved over the ground
+    if planted[1]:
+        over[first:last + 1, 2] = [-foot_z(i) for i in range(first, last + 1)]
+        for end, steps in ((n, range(last + 1, n + 1)), (0, range(first - 1, -1, -1))):
+            for i in steps:                                # off its feet it rolls on the spot its body rests on
+                k = i - 1 if end else i + 1
+                was, is_ = (boxes["body"] @ gait.world(mob.part("body"), at(j)).T for j in (k, i))
+                over[i] = over[k] - (is_ - was)[was[:, 1] < was[:, 1].min() + 0.2].mean(axis=0)[:3] * (1, 0, 1)
+            if len(steps):
+                share = np.abs(told["hips"][0][steps, 2] / 90)[:, None]      # ends exactly where the pose says
+                over[steps] -= over[end] * share
     for i in range(n + 1):
         now = at(i)
-        shift = np.array((0, -min((boxes[p] @ gait.world(mob.part(p), now).T)[:, 1].min() for p in RESTING),
-                          -foot_z(min(max(i, first), last)) * (1 - told["hips"][0][i][2] / 90) if planted[1] else 0.0))
+        shift = over[i] - (0, min((boxes[p] @ gait.world(mob.part(p), now).T)[:, 1].min() for p in RESTING), 0)
         for p in ("body", *LEGS):
             now[p][1] = now[p][1] + shift
         if club:
@@ -252,7 +270,8 @@ def grounded(mob, t, planted=(0, 0), club=None):
         order[:, :3] = np.unwrap(order[:, :3], period=360, axis=0)
         for k, channel in ((0, "rotation"), (3, "position")):
             if np.abs(v[:, k:k + 3]).max() > 1e-3:
-                for at_time, value in gait.fit_keys(ts, v[:, k:k + 3], [0], {"rotation": 0.4, "position": 0.04}[channel]):
+                tolerance = {"rotation": 0.4, "position": 0.04}[channel] * (0.4 if club and p in HOLDING else 1)
+                for at_time, value in gait.fit_keys(ts, v[:, k:k + 3], [0], tolerance):
                     anim.key(p, channel, round(float(at_time), 4), [round(float(x), 3) for x in value])
 
 
@@ -275,7 +294,7 @@ def fall_asleep(mob):
     """Lays the club down, drops onto its backside, tips over to the left and curls up."""
     t = Timeline(mob.animation("fall_asleep", 4.0, "once"))
     t.at(0, REST).at(0.7, BEND, lag=LATE).hold(until=0.9).at(1.7, SIT, ease="in").hold(until=2.1, lag={})
-    t.at(3.6, CURLED).hold(until=4.0)
+    t.at(2.8, TIPPING, ease="in").at(3.6, CURLED, ease="out").hold(until=4.0)
     grounded(mob, t, planted=(0, 1.7), club=(0.8, 99))
 
 
@@ -284,8 +303,8 @@ def sleep(mob):
     t = Timeline(mob.animation("sleep", 6.0, "loop"))
     t.at(0, CURLED).hold(until=6.0)
     t.add("body", "rotation", x=wave(1.5, 3))
-    t.add("head", "rotation", x=wave(-1.5, 3, -0.08))
-    t.add("arm_right", "rotation", x=wave(-2.5, 3, -0.05))
+    for part, amount, late in (("head", -1.5, 0.08), ("arm_right", -2.5, 0.05)):      # from 0: joins fall_asleep
+        t.add(part, "rotation", x=amount * np.sin(2 * np.pi * late) + wave(amount, 3, -late))
     t.add("ear_right", "rotation", y=twitch(4.1, -18))
     grounded(mob, t, club=(-99, 99))
 
@@ -294,7 +313,7 @@ def wake_up(mob):
     """Sits up slowly, stretches both arms, scratches its left ear, then leans forward over its feet, gets up and
     takes the club along."""
     t = Timeline(mob.animation("wake_up", 9.0, "once"))
-    t.at(0, CURLED).at(0.4, CURLED).at(2.0, SIT).hold(until=2.4)
+    t.at(0, CURLED).at(0.4, CURLED).at(1.2, TIPPING, ease="in").at(2.0, SIT, ease="out").hold(until=2.4)
     t.at(3.2, STRETCH, lag=LATE).hold(until=4.1).at(4.7, SIT, lag=LATE).at(5.2, SCRATCH).hold(until=6.3)
     t.at(6.8, SIT).hold(until=7.0).at(8.0, BEND, ease="in_out").hold(until=8.2).at(8.85, REST, lag=LATE)
     t.add("head", "rotation", z=between(wave(5, 1.4), 2.0, 2.5))
@@ -315,8 +334,13 @@ def warn(mob):
     def hop(x):
         return sum(np.clip(8 * (x - h) * (h + air - x) / air ** 2, 0, None) for h in hops)
 
-    for part in ("body", *LEGS):
+    def dip(x):         # into the knees before each hop and after the last
+        ground = zip((hops[0] - 0.15, *(h + air for h in hops)), (*hops, hops[-1] + air + 0.2))
+        return sum(-0.7 * np.sin(np.pi * np.clip((x - a) / (b - a), 0, 1)) for a, b in ground)
+
+    for part in LEGS:
         t.add(part, "position", y=hop)
+    t.add("body", "position", y=lambda x: hop(x) + dip(x))
     t.add("arm_right", "rotation", x=between(wave(14, 0.45, 0.1), 0.6, 2.0))
     t.add("arm_left", "rotation", z=between(wave(-10, 0.45), 0.6, 2.0))
     t.add("ear_right", "rotation", z=lambda x: 5 * hop(x - 0.08))
