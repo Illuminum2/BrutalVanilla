@@ -23,6 +23,12 @@
       "kind": "ship",
       "open_notes": [],
       "stage": "animated"
+    },
+    {
+      "at": "2026-12-03T11:13:03Z",
+      "kind": "update",
+      "stage": "animated",
+      "text": "Animations from #52"
     }
   ],
   "mob": "heron",
