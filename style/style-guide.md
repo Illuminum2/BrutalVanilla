@@ -13,6 +13,7 @@ only; never copy from them ([CONTRIBUTING](../CONTRIBUTING.md#where-assets-may-c
 |---|---|
 | Textures and mob reworks | Barely Default (for example its wolves) |
 | Creatures | Naturalist |
+| Blocky creatures | WildlifeCraft (its Iberian Peninsula mobs): few boxes, detail in the texture |
 | Animation | Fresh Animations (an aspiration, not a bar) |
 
 ## Textures
@@ -59,9 +60,31 @@ an angle where the animal's anatomy does: a tail that hangs or points up,
 drooping ears. Use rotations sparingly, as vanilla does. Silhouettes stay
 boxy and readable.
 
+**Blocky, not 3D pixel art.** A mob is a few clean boxes with the detail
+painted on them, not a sculpture of many small boxes and 1-texel steps.
+That "3D pixel art" look is the most common reason a model is sent back.
+
+- One box per body part where the part is one shape: body (a hump or
+  chest may be a second box), neck, head, muzzle, ears, tail, and each leg
+  a plain column (an upper and a lower box only where the leg visibly
+  bends). No stair-stepped layers to round a back, belly, cheek or haunch.
+- Detail goes in the texture: spots and stripes, toes and claws, ruffs and
+  beards lying on the body, pale stockings, eye rings.
+- A small box only for what sticks out and reads from a few blocks away:
+  ear tufts, a beard hanging free, tusks, horns, antlers.
+- Antlers and horns are real 3D boxes, thin branching tines, not flat
+  planes; the bodies are what stays simple.
+- Before the first box, look at the most similar mobs already in `mobs/`
+  and at the vanilla neighbour: their box count, leg thickness and head to
+  body ratio. A new mob has no more boxes than its closest neighbour of a
+  similar size unless the animal needs them, and the owner agrees.
+- A large animal may carry a little more detail than a small one, under
+  the same rule.
+
 **Flat parts.** A thin part may be a plane (a cube of zero thickness)
 instead of a box, as vanilla does for the warden's head tendrils: ears,
-horns, fins, whiskers, mostly on smaller mobs. A box stays the default
+fins, whiskers, mostly on smaller mobs. Antlers and horns are 3D boxes,
+not planes. A box stays the default
 where the part is thick enough to read as one. How far a larger mob goes
 fully 3D is decided per mob with the owner.
 
@@ -180,7 +203,11 @@ For one asset. Every box must be ticked, or the asset is listed under
       only where the anatomy does.
 - [ ] Faces of two cubes in one plane looking the same way are painted alike
       where they overlap (they flicker otherwise); `check` finds them.
-- [ ] Flat planes only for thin parts (ears, horns, fins).
+- [ ] Flat planes only for thin parts (ears, fins); antlers and horns are
+      3D boxes.
+- [ ] Blocky, not 3D pixel art: one box per body part, legs plain columns,
+      detail painted in the texture; no more boxes than its most similar
+      mob in `mobs/` without a reason.
 - [ ] Reads from far away; no more detailed than its vanilla neighbours.
 - [ ] Has every part its rig requires, under the rig's names.
 
