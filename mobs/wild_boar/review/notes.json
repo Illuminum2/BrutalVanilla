@@ -29,6 +29,12 @@
       "kind": "ship",
       "open_notes": [],
       "stage": "animated"
+    },
+    {
+      "at": "2026-12-03T11:11:59Z",
+      "kind": "update",
+      "stage": "animated",
+      "text": "Animations from #54"
     }
   ],
   "mob": "wild_boar",
