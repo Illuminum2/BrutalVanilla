@@ -1,0 +1,110 @@
+{
+  "events": [
+    {
+      "at": "2026-12-03T08:22:15Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "concept"
+    }
+  ],
+  "mob": "mountain_bear",
+  "next": 2,
+  "notes": [
+    {
+      "camera": null,
+      "created": "2026-12-03T08:21:43Z",
+      "model": null,
+      "number": 1,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-03T08:20:20Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Only to look around"
+              ],
+              "text": ""
+            },
+            "header": "Rear",
+            "kind": "single",
+            "options": [
+              {
+                "description": "realistic; the warning is a bluff charge later",
+                "label": "Only to look around",
+                "recommended": true
+              },
+              {
+                "description": "like the forest bear, with a hold at the top",
+                "label": "Also as a warning",
+                "recommended": false
+              }
+            ],
+            "question": "A real bear stands up to see and smell, not to threaten (the forest bear uses rear as a warning). How should the mountain bear rear?"
+          },
+          {
+            "answer": {
+              "picked": [
+                "pale"
+              ],
+              "text": ""
+            },
+            "header": "Coats",
+            "kind": "multiple",
+            "options": [
+              {
+                "description": "blond-tan, common on dry open slopes",
+                "label": "pale",
+                "recommended": true
+              },
+              {
+                "description": "dark chocolate brown with silver tips",
+                "label": "dark",
+                "recommended": false
+              },
+              {
+                "description": "only the main coat",
+                "label": "None",
+                "recommended": false
+              }
+            ],
+            "question": "Real grizzlies range from blond to near-black. Which coats besides the main one (medium brown with pale grizzled tips)?"
+          },
+          {
+            "answer": {
+              "picked": [
+                "All ten"
+              ],
+              "text": ""
+            },
+            "header": "Animations",
+            "kind": "single",
+            "options": [
+              {
+                "description": "as the card lists them",
+                "label": "All ten",
+                "recommended": true
+              },
+              {
+                "description": "walk, idle, run, dig, rear; the rest planned",
+                "label": "First five now",
+                "recommended": false
+              }
+            ],
+            "question": "The rig wants run, a way to eat and the three sleep animations; the idea adds dig, rear and attack. Make all ten in this pull request?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-03T08:21:49Z",
+        "change": "5e28f3d173ae",
+        "text": "Done: rear is only looking around (bluff charge stays planned); [coats] pale = blond-tan with cream tips added to the card; all ten animations stay in [animations]."
+      },
+      "stage": "concept",
+      "status": "accepted",
+      "text": ""
+    }
+  ]
+}
