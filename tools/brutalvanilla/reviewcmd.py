@@ -23,7 +23,7 @@ def add_camera_arguments(p) -> None:
     p.add_argument("--size", default="640x480", help="with --camera: image size WxH (default 640x480)")
     p.add_argument("--time", type=float, help="with --camera and --animation: seconds into the animation")
     p.add_argument("--flat", action="store_true", help="with --camera: untextured grey")
-    p.add_argument("--model", help="with --camera: another .bbmodel in the mob's folder (default <id>.bbmodel)")
+    p.add_argument("--model", help="with --camera: another .bbmodel in the mob's folder, :<coat> for a coat (default <id>.bbmodel)")
 
 
 def add_parsers(sub) -> None:
@@ -32,24 +32,29 @@ def add_parsers(sub) -> None:
     p.add_argument("--animation", help="an animation's short name, e.g. walk")
     p.add_argument("--frames", type=int, default=8, help="frames sampled from the animation (default 8)")
     p.add_argument("--pose", help="a pose from POSES in build.py: its offsets, legs on the ground, parts sunk in")
-    p.add_argument("--model", help="another .bbmodel in the mob's folder (default <id>.bbmodel)")
+    p.add_argument("--model", help="another .bbmodel in the mob's folder, :<coat> for a coat (default <id>.bbmodel)")
     p.set_defaults(run=cmd_measure)
     p = sub.add_parser("review", help="start the local review page for a claimed mob (127.0.0.1 only)")
     p.add_argument("mob")
     p.add_argument("--port", type=int, default=SERVER_PORT, help=f"port (default {SERVER_PORT}; 0 for any free)")
-    p.add_argument("--model", help="another .bbmodel in the mob's folder (default <id>.bbmodel)")
+    p.add_argument("--model", help="another .bbmodel in the mob's folder, :<coat> for a coat (default <id>.bbmodel)")
     p.add_argument("--stop", action="store_true", help="stop the mob's running review page")
     p.set_defaults(run=cmd_review)
     p = sub.add_parser("notes", help="print the reviewer's open notes; answer one; wait for the reviewer")
     p.add_argument("mob")
     p.add_argument("--render", action="store_true", help="write each open note's view to preview/work/note_<n>.png")
-    p.add_argument("--resolve", type=int, metavar="N", help="mark note N resolved, with --reply")
+    p.add_argument("--resolve", type=int, metavar="N",
+                   help="answer note N's latest round (the note, further instructions or a revert request), with "
+                        "--reply; records the change to the mob's sources since the last recorded state")
     p.add_argument("--reply", help="with --resolve: what was changed, with numbers")
     p.add_argument("--force", action="store_true",
                    help="with --resolve: record the answer although the note's view did not change at its point")
     p.add_argument("--english", type=int, metavar="N",
                    help="with --text: note N's English text; the reviewer's words are kept as its original")
     p.add_argument("--text", help="with --english: the note in English")
+    p.add_argument("--round", type=int, metavar="K",
+                   help="with --english N: round K of note N's thread (1 is the note itself; default: the latest "
+                        "round with the reviewer's text, the current instruction)")
     p.add_argument("--ask", metavar="TEXT",
                    help="show a message from you at the top of the review page (in the reviewer's language; "
                         "kept in review/messages.json, not committed); with --options: the question, in English")
@@ -63,8 +68,9 @@ def add_parsers(sub) -> None:
                         "`ship` ran")
     add_question_arguments(p)
     p.add_argument("--wait", action="store_true",
-                   help="return at once if a note is open or the reviewer approved, shipped, reopened or confirmed "
-                        "since the last wait, else block until that happens; exit code 3: nothing yet, run it again. "
+                   help="return at once if a note is open (also with further instructions or a revert request) or "
+                        "the reviewer approved, shipped, reopened, confirmed or changed the page's language since the "
+                        "last wait, else block until that happens; exit code 3: nothing yet, run it again. "
                         "Run it in the foreground once nothing is left to do: only while it blocks does the page "
                         "show you waiting and offer approval. To read the notes while working, leave out --wait")
     p.add_argument("--timeout", type=float, default=WAIT_MINUTES,
@@ -80,15 +86,18 @@ def _folder(root, mob_id):
 
 
 def _model(root, mob_id, model_file=None):
+    """A model of the mob as the game shows it: <id>.bbmodel or a form's file, with :<coat> for a coat."""
     name = model_file or f"{mob_id}.bbmodel"
-    if not review.MODEL_FILE.match(name):
-        sys.exit(f"'{name}' is not a model file name")
-    path = _folder(root, mob_id) / name
+    try:
+        file, _ = review.split_look(name)
+    except ValueError as e:
+        sys.exit(str(e))
+    path = _folder(root, mob_id) / file
     if not path.exists():
         sys.exit(f"{path.relative_to(root).as_posix()}: missing")
     try:
-        return bbmodel.load(path)
-    except bbmodel.ModelError as e:
+        return review.load_look(path.parent, name)
+    except (ValueError, bbmodel.ModelError) as e:
         sys.exit(str(e))
 
 
@@ -164,6 +173,7 @@ def cmd_review(args) -> int:
         server = review.serve(app, args.port)
     except OSError:
         server = review.serve(app, 0)          # the port is taken: any free one
+    print(review.language_line(app.folder))
     print(f"review page for {args.mob}: http://127.0.0.1:{server.server_address[1]}/  (stop it with: python "
           f"tools/assets.py review {args.mob} --stop, or Ctrl+C)", flush=True)
     try:
@@ -178,16 +188,20 @@ def cmd_review(args) -> int:
 
 def cmd_notes(args) -> int:
     folder = _folder(args.root, args.mob)
+    _print_language(folder, changes=not args.wait)          # a wait says a change with what it hands over
+    if args.round is not None and (args.english is None or args.answer is not None):
+        sys.exit("--round goes with --english <note> and --text, without --answer")
     if args.answer is not None or args.question or args.questions_file or _question_flags(args):
         return questions_command(args, folder)
     if args.english is not None:
         if not args.text:
             sys.exit("--english needs --text \"<the note in English>\"")
         try:
-            note = review.set_english(folder, args.english, args.text)
+            note, n = review.set_english(folder, args.english, args.text, args.round)
         except (KeyError, ValueError) as e:
             sys.exit(str(e.args[0]))
-        print(f"#{note['number']} in English: {note['text']}")
+        text = review.note_rounds(note)[n - 1]["text"]
+        print(f"#{note['number']}{f' round {n}' if n > 1 else ''} in English: {text}")
         return 0
     if args.options:
         if not args.ask:
@@ -206,6 +220,7 @@ def cmd_notes(args) -> int:
             sys.exit(str(e))
         print(f"the review page shows your message ({message['stage']} stage, {message['at']}); "
               f"now wait: python tools/assets.py notes {args.mob} --wait")
+        _warn_german(folder)
         return 0
     if args.withdraw is not None:
         try:
@@ -226,10 +241,15 @@ def cmd_notes(args) -> int:
         except review.Unverified as e:
             sys.exit(f"not resolved #{args.resolve}: {e}\nChange the model and build it first; if the note needs "
                      "no visible change at that point, answer again with --force.")
-        lines = review.reply_text(note["reply"])[1:]
-        print("\n".join([f"resolved #{note['number']}: {note['reply']['text']}"] + lines))
+        rounds = review.note_rounds(note)
+        reply = rounds[-1]["reply"]
+        what = "reverted" if note["status"] == "reverted" else "resolved"
+        print("\n".join([f"{what} #{note['number']}" + (f" round {len(rounds)}" if len(rounds) > 1 else "")
+                         + f": {reply['text']}"] + review.reply_text(reply)[1:]))
+        print(f"    change recorded: {review.change_text(folder, review.load_notes(folder), reply, note['number'])}")
         return 0
     if args.wait:
+        seen = (review.load_handling(folder) or {}).get("language")
         print(f"waiting for the reviewer (up to {args.timeout:g} minutes)...", flush=True)
         found = _wait(folder, args.timeout)
         if found is None:
@@ -237,12 +257,18 @@ def cmd_notes(args) -> int:
                   f"(python tools/assets.py notes {args.mob} --wait)")
             return NOTHING_YET
         notes, events, accepted = found
+        changed = review.language_change(folder, seen)
+        if changed:
+            print(changed)
+            print(review.language_line(folder))
         stage = review.card_stage(folder)
-        print(f"ARRIVED: {len(notes)} open note(s), {len(events)} new approval/Ship/reopen/confirm event(s)"
-              + (f", accepted by the reviewer: {', '.join(f'#{n}' for n in accepted)}" if accepted else ""))
+        data = review.load_notes(folder)
+        print(f"ARRIVED: {len(notes)} open note(s){_reverts(notes)}, {len(events)} new approval/Ship/reopen/confirm "
+              "event(s)" + (f", accepted by the reviewer: {', '.join(f'#{n}' for n in accepted)}" if accepted else "")
+              + (", the reviewer's language changed" if changed else ""))
         for note in notes:
             print()
-            print("\n".join(review.note_text(note, args.mob, stage, folder)))
+            print("\n".join(review.note_text(note, args.mob, stage, folder, data)))
         if events:
             print()
         for event in events:
@@ -252,24 +278,26 @@ def cmd_notes(args) -> int:
     data = review.load_notes(folder)
     notes = review.open_notes(data)
     stage = review.card_stage(folder)
-    print(f"{args.mob}: {len(notes)} open note(s) in "
+    print(f"{args.mob}: {len(notes)} open note(s){_reverts(notes)} in "
           f"{review.notes_path(folder).relative_to(args.root).as_posix()}")
     for note in notes:
         print()
-        print("\n".join(review.note_text(note, args.mob, stage, folder)))
+        print("\n".join(review.note_text(note, args.mob, stage, folder, data)))
         if args.render and note.get("camera"):
             model = _model(args.root, args.mob, note["model"])
             path = folder / "preview" / preview.WORK / f"note_{note['number']}.png"
             written = preview.write(path, review.render_note(note, args.mob, model))
             print(f"    {'wrote' if written else 'unchanged'} {path.relative_to(args.root).as_posix()}")
-    answered = [n for n in data["notes"] if n["status"] != "open"]
+    answered = [n for n in data["notes"] if n["status"] not in review.IN_WORK]
     if answered:
         print()
         print("answered:")
         for note in answered:
-            print(f"  #{note['number']} {note['status']}: {note['text'].splitlines()[0] if note['text'] else ''}")
-            if note.get("reply"):
-                print("\n".join("  " + line for line in review.reply_text(note["reply"])))
+            rounds = review.note_rounds(note)
+            thread = f" (a thread of {len(rounds)} rounds; the latest answer:)" if len(rounds) > 1 else ""
+            print(f"  #{note['number']} {note['status']}: {note['text'].splitlines()[0] if note['text'] else ''}{thread}")
+            if rounds[-1]["reply"]:
+                print("\n".join("  " + line for line in review.reply_text(rounds[-1]["reply"])))
     if data["events"]:
         print()
         print("approvals, Ship and reopened stages:")
@@ -277,6 +305,29 @@ def cmd_notes(args) -> int:
             print("  " + review.event_text(event))
     _print_state(folder)
     return 0
+
+
+def _print_language(folder, changes: bool = True) -> None:
+    """The first lines of everything `notes` prints: the reviewer's language, and whether it changed since the
+    last wait."""
+    print(review.language_line(folder))
+    changed = review.language_change(folder) if changes else None
+    if changed:
+        print(changed)
+
+
+def _warn_german(folder) -> None:
+    """While German is selected: the texts the page shows that review/de.json has no German for."""
+    missing = review.missing_german(folder)
+    if missing:
+        shown = "; ".join(f'"{text}"' for text in missing[:5]) + ("; ..." if len(missing) > 5 else "")
+        print(f"WARNING: German is selected, but mobs/{folder.name}/review/de.json has no German for "
+              f"{len(missing)} text(s) the page shows now: {shown}")
+
+
+def _reverts(notes) -> str:
+    count = sum(n["status"] == "revert" for n in notes)
+    return f" ({count} revert request(s))" if count else ""
 
 
 def _wait(folder, timeout):
@@ -299,7 +350,7 @@ def _print_state(folder) -> None:
     print(f"now: approved {', '.join(done['approved']) or 'nothing'}; {'shipped' if done['shipped'] else 'not shipped'}"
           + (f"; stage '{done['detour']['stage']}' reopened (a detour), waiting for the reviewer's confirm"
              if done["detour"] else ""))
-    pending = [n["number"] for n in data["notes"] if n["status"] in ("open", "resolved")]
+    pending = [n["number"] for n in data["notes"] if n["status"] in review.IN_WORK + ("resolved",)]
     if done["shipped"] and not done["detour"] and not pending:
         print("shipped, and every note is accepted: if you changed anything since Ship, commit and push the update "
               "now (workflow step 4); no second Ship is needed")
@@ -391,4 +442,6 @@ def questions_command(args, folder) -> int:
     print(f"the review page shows {len(questions['items'])} question(s) over the model"
           + (" and your message" if args.ask else "") + f"; now wait: python tools/assets.py notes {args.mob} --wait")
     print("\n".join(review.questions_text(questions, answered=False)))
+    if args.ask:
+        _warn_german(folder)
     return 0

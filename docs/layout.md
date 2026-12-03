@@ -6,7 +6,8 @@ Change a format here first, then the tools.
 ```
 README.md  CONTRIBUTING.md  LICENSE
 AGENTS.md  CLAUDE.md          guide for coding agents (CLAUDE.md imports AGENTS.md)
-.agents/skills/               one skill per stage: mob-concept, mob-model, mob-texture, mob-animation
+.agents/skills/               one skill per stage: mob-concept, mob-model, mob-texture, mob-animation;
+                              mob-continue and mob-update
 .claude/skills/               the same skills, copied for Claude Code (setup.md)
 .github/                      CI (workflows/) and the issue forms (ISSUE_TEMPLATE/)
 docs/                         this file, setup, the workflow, building, review
@@ -15,7 +16,8 @@ style/palettes/<material>.hex colour ramps, one RRGGBB per line, dark to light
 rigs/<rig>.toml               rig types: required part and animation names
 backlog/<id>.md               mob ideas nobody has started; written from a Mob (owner) issue
 backlog/concepts/<id>.png     the owner's concept image of an idea, if there is one
-feedback/<id>-<slug>.md       agents' feedback on the workflow, tools and definitions (feedback/README.md)
+feedback/<id>.md              the agent's feedback note on the whole mob, written right before ship (feedback/README.md)
+feedback/<id>-<slug>.md       an agent's problem with the workflow, tools or definitions, written when it happens
 mobs/<id>/                    one folder per mob
 structures/<id>/              one folder per structure
 tools/                        Python tools (python tools/assets.py --help), the review page, Blockbench launcher
@@ -32,7 +34,7 @@ mobs/<id>/
   build.py            the script that builds the model ([building](building.md)); absent for a hand-made model
   texture.py          the script that paints the texture, called by build.py
   <id>.bbmodel        the model: geometry, embedded textures, animations
-  <id>_<variant>.bbmodel   one per variant in the card's [variants]
+  <id>_<form>.bbmodel  one per form in the card's [forms] (coats are textures in every model)
   ORIGIN.md           only if something in the folder is not your own work: source, author, licence
   preview/            turnaround images made by `python tools/assets.py preview` (committed)
   review/notes.json   the reviewer's notes, approvals and Ship from the review page (committed)
@@ -67,26 +69,36 @@ stage = "animated"           # the stage being worked on: concept | model | text
 source = "script"            # optional: script (build.py makes the model) | blockbench (edited by hand)
 authors = ["..."]
 tools = "build.py with a coding agent; texture scripted"   # how it was made
+ecotype_of = "..."           # optional, for an ecotype only: the id of the mob it comes from
 
 [approved]                   # optional: the owner's approval, one date per stage
 model = 2026-11-08
 texture = 2026-11-08
 animated = 2026-11-14
 
-[animations]                 # name = what it is for; names beyond the rig's are the mob's own
-walk = "Walking and running"
+[animations]                 # name = what it is for, names from style/animations.toml
+walk = "Ambling four-beat walk"
 idle = "Standing still"
+run = "Heavy gallop, head low"
 rear = "Rising on the hind legs before an attack"
 
 [planned]                    # optional: animations wanted later, name = what it is for; not needed in the model
-fish = "Catching a fish at a river"
+dig = "Digging for roots with the front paws"
 
-[variants]                   # optional: name = what differs
-grizzly = "Paler, grizzled tips on the back; mountain slopes"
+[forms]                      # optional: sex and age where they show, names from style/variants.toml
+old = "Grey muzzle, scarred, a patchier coat"
+
+[coats]                      # optional: colours, names from style/variants.toml; what differs, where or when
+dark = "Near-black brown; dense spruce forests"
+winter = "Thicker and greyer; winter"
 
 [walk]                       # optional: what the game side needs to play the walk
 stride = 0.62                # blocks walked per cycle, from the walk tool's result
 length = 1.0                 # seconds: the walk animation's length
+
+[run]                        # the same for trot and run, when the mob has them
+stride = 1.1
+length = 0.6
 ```
 
 `claim` writes the first card from the backlog entry
@@ -105,25 +117,75 @@ result ([animating](animating.md#the-walk)). The game plays
 `length / stride` seconds of the walk per block walked, so the mob's model
 class needs both. `check` reports a `length` that differs from the walk
 animation's, and `measure --animation walk` uses `stride` for the foot
-contacts.
+contacts. `[trot]` and `[run]` are the same for those gaits, which the
+game plays by distance too; `check` warns when the mob has the animation
+but not its table.
+
+**Animation names.** Every name in `[animations]` and `[planned]` comes
+from the [animation vocabulary](../style/animations.toml), with what it
+means there; the card's line says how this mob does it. `check` refuses a
+name that is not in it, and warns about an old name the vocabulary lists
+under another one's `replaces` (`takeoff` is `take_off`). A motion no mob
+had yet is added to the vocabulary in the mob's pull request
+([animating](animating.md#the-vocabulary)).
 
 **`[planned]`.** Animations the idea wants that are not made in this
 pull request (the tier is the least a mob gets; a first version may ship
 the first few). `check` validates the names and that none is also in
 `[animations]`; when one is made, move it to `[animations]`.
 
-**Variants.** A variant (more tufted fur, a paler coat for cold places) is
-its own model, `<id>_<variant>.bbmodel`, built by the same `build.py` with
-a parameter ([building](building.md#variants)) after the main mob is
-approved ([the variants step](workflow.md#the-variants-step)); its
-texture is named `<id>_<variant>`, its animations keep the main model's
-names. `check` checks each variant of the card that exists by the same
-model rules as the main model, against `build(variant=...)` for a scripted
-mob, with the rig's parts and exactly the main model's animations. A rig
-part whose own boxes or pivot differ from the main model's is a warning:
-a variant changes the texture and small parts of their own (tufts); a
-different body is a separate mob idea. `ship` refuses while a variant of
-the card is not built.
+### Forms and coats
+
+A mob looks different in two ways, each a table of the card with names
+from the [variant vocabulary](../style/variants.toml) and, per line, how
+this mob looks with it:
+
+- **`[forms]`: sex and age, where they show.** `female` (no antlers, a
+  smaller body, another plumage), `old` (longer or worn horns, a grey
+  face), `old_female`; `male` and `old_male` for a mob whose main model is
+  the female. The main model is the adult of the main sex. A form is a
+  model of its own, `<id>_<form>.bbmodel`, built by the same `build.py`
+  with `build(form=...)` ([building](building.md#forms)); its texture is
+  named `<id>_<form>`. It has the rig's parts and exactly the main
+  model's animations, but its own boxes and pivots: a body of its own.
+- **`[coats]`: colour.** Colour morphs (`dark`, `pale`), seasons
+  (`winter`, `autumn`), the colour of a place (`snow`, `highland`), a
+  young bird's plumage at full size (`juvenile`). A coat is not a model
+  but a texture in every model, the main one and each form's:
+  `<id>_<coat>` and `<id>_<form>_<coat>`, with `_blink` beside each
+  where the model blinks ([building](building.md#coats)). A coat that
+  adds small parts (ear tufts for winter) has them in every model as
+  groups named `coat_<coat>_<part>`; the game and the review page show
+  them only with that coat. The card's line says where or when the coat
+  is seen.
+
+Forms and coats are made after the main mob is approved
+([the variants step](workflow.md#the-variants-step)). `check` checks each
+form that exists by the same model rules as the main model, against
+`build(form=...)` for a scripted mob; once one model has a coat's
+texture, every model must have every coat. A name not in the vocabulary
+is refused: a form is one of its closed list, a coat no mob had yet is
+added to the vocabulary in the mob's pull request. `ship` refuses while a
+form is not built or a model lacks a coat.
+
+**Ecotypes.** Where the mob lives somewhere else with another body (a
+coastal bear, the woolly rhino), that is not a form or a coat but a mob of
+its own: its own idea, card and pull request, its card naming the mob it
+comes from in `ecotype_of`. It makes its own forms and coats; its
+`build.py` may start from a copy of the first one's. Most mobs have no
+ecotype for now, a few one, at most two.
+
+**Not for now.** Young animals of their own proportions (the game scales
+the adult) and conditions such as mud or wet fur; the vocabulary keeps
+them under `[later]`.
+
+**The old `[variants]`.** Cards from before forms and coats have
+`[variants]`, one model `<id>_<variant>.bbmodel` each, checked like a
+form, with a warning where a rig part's boxes or pivot differ. `check`
+warns about each line with where it goes now (`cow` is the form
+`female`, `autumn_fat` the coat `autumn`, `calf` is not made for now:
+the line leaves the card, the built file may stay). Build an old variant
+with `build <id> --variant <name>` until the card is changed.
 
 ## Stages
 
@@ -151,8 +213,14 @@ description = "Four legs, body, head"
 parts = ["body", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left"]
 optional_parts = ["tail", "ear_right", "ear_left"]
 animations = ["walk", "idle"]
+wanted = ["run", "fall_asleep", "sleep", "wake_up"]
+wanted_one_of = [["graze", "eat_held", "eat_ground"]]
 ```
 
+`animations` are required: `check` fails without them. `wanted` are the
+animations every mob of the rig should have, and `wanted_one_of` lists of
+which it should have at least one (a way to eat); `check` warns about
+them until the merged mobs have them, then they move into `animations`.
 Left and right are the mob's own left and right.
 
 ## Model rules the checker enforces
@@ -169,5 +237,6 @@ A model that breaks one of these cannot be taken into the game:
   catmull-rom interpolation only; no Molang, no effect keyframes; an
   animation only moves parts that exist.
 - Textures are embedded PNGs, one texel per model unit, named `<id>` and
-  `<id>_<variant>` (`<id>_blink`).
+  `<id>_<suffix>`: `<id>_blink`, a form's `<id>_<form>`, a coat's
+  `<id>_<coat>` ([forms and coats](#forms-and-coats)).
 - Every texture colour comes from the ramps the card lists.
