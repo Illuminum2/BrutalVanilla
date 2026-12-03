@@ -1,0 +1,17 @@
+id = "coastal_bear"
+name = "Coastal bear"
+rig = "quadruped"
+tier = "common"
+real_animal = "Brown bear, coastal form (Kodiak bear, Ursus arctos middendorffi, and the coastal brown bears)"
+habitat = "River mouths, salmon streams and shores"
+size = { length = 2.5, height = 1.6, width = 1.1 }   # blocks, standing
+neighbours = ["polar_bear", "cow"]
+ecotype_of = "bear"
+stage = "concept"
+source = "script"
+palettes = []
+authors = ["raphael"]
+tools = "build.py with a coding agent"
+
+[forms]
+old = "a grey muzzle, scars, a patchier coat"
