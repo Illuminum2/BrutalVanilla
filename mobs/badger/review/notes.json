@@ -62,13 +62,14 @@
     },
     {
       "at": "2026-12-02T08:52:24Z",
+      "committed": "2026-12-03T12:10:29Z",
       "kind": "ship",
       "open_notes": [],
       "stage": "animated"
     }
   ],
   "mob": "badger",
-  "next": 17,
+  "next": 19,
   "notes": [
     {
       "camera": {
@@ -664,7 +665,95 @@
         "text": "Hidden neck box added: 6x3x4, inside the head at rest. It shows only while the head curls round or back: there it turns 28 degrees and leans a texel out to the left, so the wedge is filled. In walk, idle, dig, warn and run none of it shows (0 texels), their movement is unchanged, and no face of the texture changed."
       },
       "stage": "animated",
-      "status": "resolved",
+      "status": "accepted",
+      "text": ""
+    },
+    {
+      "camera": null,
+      "created": "2026-12-03T12:06:06Z",
+      "model": null,
+      "number": 17,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-03T12:05:55Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Yes, ship them"
+              ],
+              "text": ""
+            },
+            "header": "Ready to ship?",
+            "kind": "single",
+            "options": [
+              {
+                "description": "I push the new animations to the pull request and answer the owner there",
+                "label": "Yes, ship them",
+                "recommended": false
+              },
+              {
+                "description": "Write notes on what should change; I ask again afterwards",
+                "label": "Not yet",
+                "recommended": false
+              }
+            ],
+            "question": "Because the badger was shipped once before, this page has no Ship button for the new animations. Play run, eat_ground, attack, fall_asleep, sleep and wake_up: do you approve them, so that I ship them to the owner (pull request #17)?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-03T12:06:26Z",
+        "change": null,
+        "text": "Thank you. Shipping the new animations to pull request #17 now."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": ""
+    },
+    {
+      "camera": null,
+      "created": "2026-12-03T12:07:47Z",
+      "model": null,
+      "number": 18,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-03T12:07:40Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Good, ship it"
+              ],
+              "text": ""
+            },
+            "header": "Neck box",
+            "kind": "single",
+            "options": [
+              {
+                "description": "I ship this version to pull request #17",
+                "label": "Good, ship it",
+                "recommended": false
+              },
+              {
+                "description": "Write a note on what should change",
+                "label": "Not yet",
+                "recommended": false
+              }
+            ],
+            "question": "Before I ship: the hidden neck box you chose is now in the model, and your OK may have been for the version before it. Play fall_asleep and the start of wake_up and look at the left of the neck. Is it good?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-03T12:07:59Z",
+        "change": null,
+        "text": "Shipping this version, with the neck box, to pull request #17."
+      },
+      "stage": "animated",
+      "status": "accepted",
       "text": ""
     }
   ]
