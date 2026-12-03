@@ -17,10 +17,13 @@ walk = "Heavy four-beat walk with a deep head nod; played faster when hurrying"
 idle = "Standing: breathing, a head turn, an ear flick, a tail swish"
 graze = "Head down to the grass, chewing nods, a step now and then"
 wallow = "Lies down, rolls onto its side and rubs its hump in the dust, gets up"
-charge = "Warning (head low, tail up, pawing), then a lunge with a hook of the horns"
-
-[planned]
-gallop = "The run for the charge and for fleeing"
+charge = "Warning (head low, tail up, the right forefoot paws twice), then the rush forward, horns low"
+attack = "The horn hook: the head dips, then hooks up and forward"
+trot = "Diagonal trot, for hurrying; the head nods less than in the walk"
+run = "Transverse gallop for chasing and fleeing: head low, tail up, hair streaming back"
+fall_asleep = "Lies down as cattle do: front first onto the folded forelegs, then the hind end"
+sleep = "Lying on the folded legs: slow breathing, an ear twitch, a tail flick"
+wake_up = "Gets up hind end first, as cattle do, then the forelegs; a shake from head to tail"
 
 [variants]
 winter = "Thicker, longer mane and beard, frost-pale tips"
@@ -29,3 +32,11 @@ calf = "Reddish, no hump yet, no mane"
 [walk]
 stride = 0.667
 length = 1.0
+
+[trot]
+stride = 0.963
+length = 0.7
+
+[run]
+stride = 1.49
+length = 0.6
