@@ -1,0 +1,48 @@
+name: Forms and coats (owner)
+description: Forms and coats a merged mob still needs. Anyone may pick it; it is done as an update of the mob.
+title: "<Name> (<id>): forms and coats"
+labels: ["variants", "status: free"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        One issue per mob, for a mob that is merged into `main`. It is picked with `next` and
+        `update <id> --issue <n>`, and done as an update of the mob, continuing from its state on `main`
+        ([picking an open issue](https://github.com/Illuminum2/BrutalVanilla/blob/main/docs/workflow.md#picking-an-open-issue)).
+        Forms are sex and age where they show, coats are colours
+        ([forms and coats](https://github.com/Illuminum2/BrutalVanilla/blob/main/docs/layout.md#forms-and-coats));
+        names come from the [variant vocabulary](https://github.com/Illuminum2/BrutalVanilla/blob/main/style/variants.toml).
+        `check <id>` says where each line of an old `[variants]` goes, so list here only what it cannot know.
+  - type: input
+    id: id
+    attributes:
+      label: Mob
+      description: The mob's id; the title is "<Name> (<id>): forms and coats".
+      placeholder: moose
+    validations:
+      required: true
+  - type: textarea
+    id: forms
+    attributes:
+      label: Forms to add
+      description: "Optional: one per line, 'name: what differs for this mob', with female, male, old, old_female or old_male."
+      placeholder: |
+        female: no antlers, a lighter build
+        old: the widest palms, a greyer face, a long bell
+  - type: textarea
+    id: coats
+    attributes:
+      label: Coats to add
+      description: "Optional: one per line, 'name: what differs, and where or when it is seen'. A new name is added to the vocabulary in the same pull request."
+      placeholder: "dark: almost black-brown; deep, shady forests"
+  - type: textarea
+    id: change
+    attributes:
+      label: Variants to move, rename or drop
+      description: "Optional: one per line, an old [variants] line and what it becomes."
+      placeholder: "cow: the form female"
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes
+      description: "Optional: anything else the contributor should know, such as an ecotype that becomes its own mob idea."

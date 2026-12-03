@@ -1,0 +1,43 @@
+id = "mountain_bear"
+name = "Mountain bear"
+rig = "quadruped"
+tier = "common"
+real_animal = "Brown bear, inland mountain form (grizzly bear, Ursus arctos horribilis)"
+habitat = "High mountain slopes, alpine meadows and open country above the trees"
+size = { length = 2, height = 1.4, width = 0.9 }   # blocks, standing
+neighbours = ["polar_bear", "goat"]
+ecotype_of = "bear"
+stage = "animated"
+source = "script"
+palettes = ["bear_fur", "bear_muzzle", "boar_tusk", "eagle_white"]
+authors = ["raphael"]
+tools = "build.py with a coding agent"
+
+[animations]
+walk = "Slow lateral four-beat walk, head low, the shoulders rolling"
+idle = "Standing: breathing, head turns, the nose raised to scent, an ear flick"
+run = "A gallop, the body bunching and stretching; for charging and fleeing"
+dig = "The front paws rake the turf in turn, nose down, now and then a pull with the teeth"
+rear = "Rising on the hind legs to look and scent around, a few head turns, dropping back"
+attack = "A swipe of the right front paw from four legs"
+eat_ground = "Head down at what it dug up: tearing jerks and chewing nods"
+fall_asleep = "Lies down on the belly, the head onto the front paws"
+sleep = "Asleep on the belly: slow breathing, an ear twitch"
+wake_up = "Lifts the head, pushes up, a long stretch forward and a shake"
+
+[planned]
+charge = "A short bluff charge at a surprised player, stopping short"
+
+[forms]
+old = "a grey muzzle, scars, a patchier coat"
+
+[coats]
+pale = "Blond-tan with cream tips; common on dry open slopes"
+
+[walk]
+stride = 0.455
+length = 1.0
+
+[run]
+stride = 1.18
+length = 0.6

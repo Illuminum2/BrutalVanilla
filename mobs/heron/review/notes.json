@@ -1,0 +1,1021 @@
+{
+  "events": [
+    {
+      "at": "2026-12-02T08:59:42Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "stage": "concept"
+    },
+    {
+      "at": "2026-12-02T09:08:48Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "stage": "model"
+    },
+    {
+      "at": "2026-12-02T09:26:17Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "stage": "texture"
+    },
+    {
+      "at": "2026-12-02T09:54:06Z",
+      "kind": "ship",
+      "open_notes": [],
+      "stage": "animated"
+    },
+    {
+      "at": "2026-12-03T11:13:03Z",
+      "kind": "update",
+      "stage": "animated",
+      "text": "Animations from #52"
+    },
+    {
+      "at": "2026-12-03T12:34:31Z",
+      "committed": "2026-12-03T12:37:30Z",
+      "kind": "ship",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "animated"
+    }
+  ],
+  "mob": "heron",
+  "next": 18,
+  "notes": [
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 953,
+        "part": null,
+        "pitch": 24.0,
+        "time": 0.0,
+        "width": 1560,
+        "yaw": 45.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T09:10:58Z",
+      "model": "heron.bbmodel",
+      "number": 1,
+      "point": null,
+      "reply": {
+        "at": "2026-12-02T09:13:22Z",
+        "text": "Added the three ramps to style/palettes/ (heron_plumage 8, heron_black 3, heron_bill 5 shades) and listed them in the card; the texture uses all 16 colours."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "ok",
+      "version": {
+        "built": "2026-12-02T09:06:04Z",
+        "hash": "23c8286c86f4"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 953,
+        "part": null,
+        "pitch": -9.0,
+        "time": 0.0,
+        "width": 1560,
+        "yaw": 336.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T09:13:25Z",
+      "model": "heron.bbmodel",
+      "number": 2,
+      "point": {
+        "cube": "neck_upper",
+        "face": "north",
+        "part": "body/neck/neck_upper",
+        "pixel": [
+          813,
+          324
+        ],
+        "position": [
+          0.0,
+          16.23,
+          -6.0
+        ],
+        "side": "front",
+        "texel": [
+          35,
+          14
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T09:15:51Z",
+        "evidence": {
+          "region": [
+            781,
+            292,
+            845,
+            356
+          ],
+          "region_changed": 2099,
+          "region_pixels": 4096,
+          "view_changed": 5523,
+          "view_pixels": 1486680
+        },
+        "text": "Neck: the black streak removed (black texels on the neck 6 -> 0); the neck's noise softened (shift 0.8 -> 0.4 steps, speckle 4% -> 1%): mean step between neighbouring texels on the neck 0.52 -> 0.44. Neck front now steps 6/7 of heron_plumage only. The texture has 16 colours."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "Remove the black spots, there should be less contrast betwwen the neighboring pixels",
+      "version": {
+        "built": "2026-12-02T09:12:47Z",
+        "hash": "81bf148671bc"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 937,
+        "part": null,
+        "pitch": 9.0,
+        "time": 0.0,
+        "width": 1358,
+        "yaw": 72.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T09:17:02Z",
+      "model": "heron.bbmodel",
+      "number": 4,
+      "point": {
+        "cube": "breast_plumes",
+        "face": "north",
+        "part": "body/neck",
+        "pixel": [
+          605,
+          498
+        ],
+        "position": [
+          -0.41,
+          10.14,
+          -6.0
+        ],
+        "side": "front",
+        "texel": [
+          35,
+          26
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T09:18:43Z",
+        "evidence": {
+          "region": [
+            573,
+            466,
+            637,
+            530
+          ],
+          "region_changed": 782,
+          "region_pixels": 4096,
+          "view_changed": 2569,
+          "view_pixels": 1272446
+        },
+        "text": "breast_plumes plane removed (2x3x0 in front of the breast at z -6, y 9..12); 39 cubes now."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "Remove this plane that stick out from the bottom",
+      "version": {
+        "built": "2026-12-02T09:16:42Z",
+        "hash": "f6b2c618e355"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 937,
+        "part": null,
+        "pitch": 22.0,
+        "time": 0.0,
+        "width": 1358,
+        "yaw": 148.0,
+        "zoom": 1.27
+      },
+      "created": "2026-12-02T09:17:33Z",
+      "model": "heron.bbmodel",
+      "number": 5,
+      "point": {
+        "cube": "plume_tip_right",
+        "face": "west",
+        "part": "body/neck/neck_upper/head/plume_right/plume_tip_right",
+        "pixel": [
+          732,
+          286
+        ],
+        "position": [
+          1.0,
+          16.96,
+          -1.65
+        ],
+        "side": "mob's left",
+        "texel": [
+          5,
+          20
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T09:18:45Z",
+        "evidence": {
+          "region": [
+            700,
+            254,
+            764,
+            318
+          ],
+          "region_changed": 710,
+          "region_pixels": 4096,
+          "view_changed": 5411,
+          "view_pixels": 1272446
+        },
+        "text": "Plumes the same length now, 4 each (base 2 + tip 2; the right one was 5); a texel apart (x 1 and 0, was +1 and -1). Lowest point y 17.2 and 17.4 (the right tip was at 16.5). Droop 20+22 and 16+22 degrees."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "this pixel sticks out too much, make them the same length and move them closer",
+      "version": {
+        "built": "2026-12-02T09:16:42Z",
+        "hash": "f6b2c618e355"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 937,
+        "part": null,
+        "pitch": 18.0,
+        "time": 0.0,
+        "width": 679,
+        "yaw": 55.0,
+        "zoom": 1.27
+      },
+      "created": "2026-12-02T09:19:37Z",
+      "model": "heron.bbmodel",
+      "number": 6,
+      "point": {
+        "cube": "cheeks",
+        "face": "west",
+        "part": "body/neck/neck_upper/head",
+        "pixel": [
+          249,
+          302
+        ],
+        "position": [
+          -2.0,
+          19.42,
+          -8.64
+        ],
+        "side": "mob's left",
+        "texel": [
+          7,
+          20
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T09:20:18Z",
+        "evidence": {
+          "region": [
+            217,
+            270,
+            281,
+            334
+          ],
+          "region_changed": 888,
+          "region_pixels": 4096,
+          "view_changed": 963,
+          "view_pixels": 636223
+        },
+        "text": "Swapped on both sides: the cheek's side, back to front, is now white, yellow (heron_bill 3), black (heron_black 0) - the black at the front texel z -9..-8, the yellow behind it at z -8..-7. The blink texture shuts both texels white (heron_plumage 6)."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "swap these colors, the yellow on the back of the eye and the black in the front",
+      "version": {
+        "built": "2026-12-02T09:18:20Z",
+        "hash": "dd00bd747554"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 937,
+        "part": null,
+        "pitch": 32.0,
+        "time": 0.0,
+        "width": 679,
+        "yaw": 223.0,
+        "zoom": 1.27
+      },
+      "created": "2026-12-02T09:20:00Z",
+      "model": "heron.bbmodel",
+      "number": 7,
+      "point": {
+        "cube": "plume_tip_right",
+        "face": "east",
+        "part": "body/neck/neck_upper/head/plume_right/plume_tip_right",
+        "pixel": [
+          365,
+          317
+        ],
+        "position": [
+          1.0,
+          18.29,
+          -3.4
+        ],
+        "side": "mob's right",
+        "texel": [
+          13,
+          27
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T09:20:59Z",
+        "evidence": {
+          "region": [
+            333,
+            285,
+            397,
+            349
+          ],
+          "region_changed": 1137,
+          "region_pixels": 4096,
+          "view_changed": 1380,
+          "view_pixels": 636223
+        },
+        "text": "One plume now, in the middle (x 0): base 0x1x2 at 16 degrees, tip 0x1x2 22 degrees further, 4 long, lowest point y 17.4; the right plume (x 1) removed. 37 cubes."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "remove the right one, just one in the middle",
+      "version": {
+        "built": "2026-12-02T09:19:54Z",
+        "hash": "48445d882037"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 937,
+        "part": null,
+        "pitch": 34.0,
+        "time": 0.0,
+        "width": 1358,
+        "yaw": 33.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T09:21:50Z",
+      "model": "heron.bbmodel",
+      "number": 8,
+      "point": {
+        "cube": "toes_left",
+        "face": "up",
+        "part": "body/leg_left",
+        "pixel": [
+          757,
+          713
+        ],
+        "position": [
+          -3.08,
+          1.0,
+          -2.4
+        ],
+        "side": "top",
+        "texel": [
+          33,
+          22
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T09:23:16Z",
+        "evidence": {
+          "region": [
+            725,
+            681,
+            789,
+            745
+          ],
+          "region_changed": 3197,
+          "region_pixels": 4096,
+          "view_changed": 15807,
+          "view_pixels": 1272446
+        },
+        "text": "Legs without noise now, shaded by rule (heron_bill steps, top to bottom): shank front 2 3 2 2 1, lit left side 3 3 3 3 2, right side 1 2 2 1 1, back 2 1 1 1 0 - a step darker under the thigh and where shank meets toes; toes' top 3 with the back row 2 at the shank. Was random 1/2 (front 1 1 2 2 1)."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "Make the leg texture less random so it looks more like realistic shading",
+      "version": {
+        "built": "2026-12-02T09:20:41Z",
+        "hash": "28bd8bf7efaa"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 953,
+        "part": null,
+        "pitch": 20.0,
+        "time": 0.0,
+        "width": 1560,
+        "yaw": 30.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T09:24:06Z",
+      "model": "heron.bbmodel",
+      "number": 9,
+      "point": {
+        "cube": "toes_left",
+        "face": "north",
+        "part": "body/leg_left",
+        "pixel": [
+          842,
+          762
+        ],
+        "position": [
+          -3.21,
+          0.89,
+          -4.0
+        ],
+        "side": "front",
+        "texel": [
+          33,
+          24
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T09:25:28Z",
+        "evidence": {
+          "region": [
+            810,
+            730,
+            874,
+            794
+          ],
+          "region_changed": 2149,
+          "region_pixels": 4096,
+          "view_changed": 7669,
+          "view_pixels": 1486680
+        },
+        "text": "Foot split into three toes (was one 3x1x3 box): middle toe 1x1x3 under the shank, inner and outer toes 1x1x2 a texel shorter (front at z -3, the middle at z -4). Shading per toe with a little noise: middle toe top 2 3 3 (heron_bill), front 3; side toes top 3 3, fronts 1 - so the three tips read apart. 41 cubes."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "the leg looks fine, now, but change the foot, there shouldnt be just one line, make the texture a bit random and so it looks more like 3 individual parts of the foot",
+      "version": {
+        "built": "2026-12-02T09:22:28Z",
+        "hash": "038d8150dc98"
+      }
+    },
+    {
+      "camera": {
+        "animation": "strike",
+        "flat": false,
+        "grid": false,
+        "height": 881,
+        "part": null,
+        "pitch": 10.0,
+        "time": 0.0,
+        "width": 1358,
+        "yaw": 98.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T09:35:06Z",
+      "model": "heron.bbmodel",
+      "number": 10,
+      "playback": {
+        "fps": 30,
+        "frame": 0,
+        "frames": 85,
+        "length": 2.8,
+        "playing": false
+      },
+      "point": {
+        "cube": "covert2_left",
+        "face": "west",
+        "part": "body/wing_left",
+        "pixel": [
+          726,
+          490
+        ],
+        "position": [
+          -3.0,
+          9.67,
+          -0.67
+        ],
+        "side": "mob's left",
+        "texel": [
+          29,
+          6
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T09:42:01Z",
+        "evidence": {
+          "region": [
+            694,
+            458,
+            758,
+            522
+          ],
+          "region_changed": 0,
+          "region_pixels": 4096,
+          "view_changed": 843,
+          "view_pixels": 1196398
+        },
+        "text": "Wings unfold now: each wing has an arm 1x4x6 hidden inside the body while folded; when spread, the folded wing (coverts + primaries, now wing_mid) slides 6 texels out along it. Spread wing 11 -> 17 texels a side; span x -19..19 = 38 texels (2.4 blocks), was 26; folded look at rest unchanged. New 'takeoff' (1.6 s, once): crouch 0.3 s, wings unfold and raise to y 29 at 0.55 s, downstroke at 0.8 s, up again at 1.05 s, second stroke into the fly loop's first pose at 1.6 s; the body rises up to 2 texels on the strokes, the legs swing back to trail (-80 degrees), the neck folds back. In the card and behaviour.md.",
+        "unverified": "the view did not change around the clicked point: 0/4096 px changed in the 64x64 region (694, 458)-(758, 522) around the clicked point, 843/1196398 px in the whole view"
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "The wings during flight should be way longer, as they unfold, when flying, add a take off animation",
+      "version": {
+        "built": "2026-12-02T09:32:09Z",
+        "hash": "bc5b809f963c"
+      }
+    },
+    {
+      "camera": {
+        "animation": "strike",
+        "flat": false,
+        "grid": false,
+        "height": 894,
+        "part": null,
+        "pitch": 27.0,
+        "time": 2.8,
+        "width": 1358,
+        "yaw": 134.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T09:40:26Z",
+      "model": "heron.bbmodel",
+      "number": 11,
+      "playback": {
+        "fps": 60,
+        "frame": 168,
+        "frames": 169,
+        "length": 2.8,
+        "playing": false
+      },
+      "point": {
+        "cube": "plume_tip",
+        "face": "west",
+        "part": "body/neck/neck_upper/head/plume/plume_tip",
+        "pixel": [
+          680,
+          277
+        ],
+        "position": [
+          0.0,
+          18.62,
+          -2.92
+        ],
+        "side": "mob's left",
+        "texel": [
+          34,
+          30
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T09:44:07Z",
+        "evidence": {
+          "region": [
+            648,
+            245,
+            712,
+            309
+          ],
+          "region_changed": 346,
+          "region_pixels": 4096,
+          "view_changed": 346,
+          "view_pixels": 1214052
+        },
+        "text": "The plume is one even black now (heron_black 1 on every texel of plume and plume_tip, both sides); the tip's left face had a heron_black 2 texel (the lightest, greyish)."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "this texel should also be black",
+      "version": {
+        "built": "2026-12-02T09:40:23Z",
+        "hash": "1ea1ae7e404b"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 168,
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "attachments": [
+        "ed135cd25cf7acef.png"
+      ],
+      "camera": {
+        "animation": "fly",
+        "flat": false,
+        "grid": false,
+        "height": 894,
+        "part": null,
+        "pitch": 7.0,
+        "time": 0.0,
+        "width": 1358,
+        "yaw": 44.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T09:43:59Z",
+      "model": "heron.bbmodel",
+      "number": 12,
+      "playback": {
+        "fps": 60,
+        "frame": 0,
+        "frames": 48,
+        "length": 0.8,
+        "playing": false
+      },
+      "point": {
+        "cube": "torso3",
+        "face": "west",
+        "part": "body",
+        "pixel": [
+          756,
+          389
+        ],
+        "position": [
+          -2.0,
+          13.32,
+          -0.71
+        ],
+        "side": "mob's left",
+        "texel": [
+          10,
+          4
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T09:46:01Z",
+        "evidence": {
+          "region": [
+            724,
+            357,
+            788,
+            421
+          ],
+          "region_changed": 2041,
+          "region_pixels": 4096,
+          "view_changed": 39943,
+          "view_pixels": 1214052
+        },
+        "text": "Spread wings a texel lower in fly and takeoff: the wing's position offset (1, 1, 0) -> (1, 0, 0). In flight the arm and coverts now lie at y 13..14, their top level with the back's top (torso y 7..14), was 14..15; they leave the flank at x 2 with no overlap."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "the wings should be one lower during flight and takeoff, so we dont get this gap",
+      "version": {
+        "built": "2026-12-02T09:43:07Z",
+        "hash": "cea4413a498e"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 0,
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": "fly",
+        "flat": false,
+        "grid": false,
+        "height": 894,
+        "part": null,
+        "pitch": 13.0,
+        "time": 0.6,
+        "width": 1358,
+        "yaw": 143.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T09:44:46Z",
+      "model": "heron.bbmodel",
+      "number": 13,
+      "playback": {
+        "fps": 60,
+        "frame": 36,
+        "frames": 48,
+        "length": 0.8,
+        "playing": false
+      },
+      "point": {
+        "cube": "torso4",
+        "face": "up",
+        "part": "body",
+        "pixel": [
+          734,
+          410
+        ],
+        "position": [
+          -0.42,
+          13.39,
+          1.16
+        ],
+        "side": "top",
+        "texel": [
+          4,
+          12
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T09:48:05Z",
+        "evidence": {
+          "region": [
+            702,
+            378,
+            766,
+            442
+          ],
+          "region_changed": 3857,
+          "region_pixels": 4096,
+          "view_changed": 55490,
+          "view_pixels": 1214052
+        },
+        "text": "Torso a texel lower (whole texels only, so a full one): the back 14 -> 13 at the shoulders (z -3..0), 13 -> 12 behind them; body 7 -> 6 deep (y 7..13), 0.64 -> 0.55 of its length. The folded wings follow (coverts' tops 13 -> 12, still a texel under the back), and the spread wing stays level with the new back (y 12..13). Legs, belly and neck unchanged; walk feet still slide 0.03, sink 0.02."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "Can you make the torso one less tall or big, so it doesnt look as a fat, or maybe one half or just a little",
+      "version": {
+        "built": "2026-12-02T09:44:33Z",
+        "hash": "9885c1f3462d"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 36,
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": "walk",
+        "flat": false,
+        "grid": false,
+        "height": 894,
+        "part": null,
+        "pitch": -4.0,
+        "time": 0.1833,
+        "width": 1358,
+        "yaw": 58.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T09:47:46Z",
+      "model": "heron.bbmodel",
+      "number": 14,
+      "playback": {
+        "fps": 60,
+        "frame": 11,
+        "frames": 60,
+        "length": 1.0,
+        "playing": false
+      },
+      "point": {
+        "cube": "shank_right",
+        "face": "west",
+        "part": "body/leg_right",
+        "pixel": [
+          737,
+          591
+        ],
+        "position": [
+          2.01,
+          5.69,
+          0.95
+        ],
+        "side": "mob's left",
+        "texel": [
+          22,
+          12
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T09:51:36Z",
+        "evidence": {
+          "region": [
+            705,
+            559,
+            769,
+            623
+          ],
+          "region_changed": 200,
+          "region_pixels": 4096,
+          "view_changed": 3929,
+          "view_pixels": 1214052
+        },
+        "text": "Walk: foot lift 2 -> 1 texel, so the hip rises at most 1.14 texels in its socket (was 2.08); a waddle instead: body roll 1 -> 2.5 degrees each way with 0.1 texel sway (the most before the legs would splay over 4 degrees; splay 3.2), the neck rolling 1.5 degrees against it so the head stays upright, the tail following 1.5 degrees late. Feet: slide 0.03, sink 0.02, touchdowns 0.0 / 0.5 unchanged."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "make him waddle a bit during walk so the upper leg joint doenst get elevated as high",
+      "version": {
+        "built": "2026-12-02T09:46:43Z",
+        "hash": "bd676432f846"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 11,
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": "fly",
+        "flat": false,
+        "grid": false,
+        "height": 894,
+        "part": null,
+        "pitch": 6.0,
+        "time": 0.0,
+        "width": 1358,
+        "yaw": 53.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T09:49:34Z",
+      "model": "heron.bbmodel",
+      "number": 15,
+      "playback": {
+        "fps": 60,
+        "frame": 0,
+        "frames": 48,
+        "length": 0.8,
+        "playing": false
+      },
+      "point": {
+        "cube": "arm_left",
+        "face": "up",
+        "part": "body/wing_left",
+        "pixel": [
+          746,
+          401
+        ],
+        "position": [
+          -3.05,
+          13.07,
+          -2.0
+        ],
+        "side": "top",
+        "texel": [
+          20,
+          4
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T09:53:17Z",
+        "evidence": {
+          "region": [
+            714,
+            369,
+            778,
+            433
+          ],
+          "region_changed": 870,
+          "region_pixels": 4096,
+          "view_changed": 13356,
+          "view_pixels": 1214052
+        },
+        "text": "Spread wings a texel closer in fly and takeoff: the wing's offset (1, 0, 0) -> (0, 0, 0). The arm now starts at x 1, a texel inside the flank (torso x -2..2), so its root stays covered through the beat; span x -18..18 = 36 texels."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "during flight and takeoff put the wings just a bit closer to the body so they dont create a gap",
+      "version": {
+        "built": "2026-12-02T09:46:43Z",
+        "hash": "bd676432f846"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 0,
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": null,
+      "choice": {
+        "answer": "A",
+        "asked": "2026-12-03T13:46:19Z",
+        "options": [
+          {
+            "file": "options/slim_head.bbmodel",
+            "label": "slim head (2 wide)"
+          },
+          {
+            "file": "options/broad_head.bbmodel",
+            "label": "broad head (4 wide)"
+          }
+        ],
+        "question": "The new blocky heron. The owner asked for this in PR #70: the old one looked like 3D pixel art, so the new style rule is few big boxes with the detail painted on (44 boxes before, 18 now; same height and neck reach). Only the model is up for a decision; texture and animations are tuned afterwards and shown to you again. Which head? Taking A or B also means the model is OK and I go on. If something else is wrong, take neither and write what."
+      },
+      "created": "2026-12-03T13:47:50Z",
+      "model": null,
+      "number": 16,
+      "page_lang": "en",
+      "point": null,
+      "reply": {
+        "at": "2026-12-03T13:48:05Z",
+        "change": null,
+        "text": "Taken: the slim head (2 wide, 3 high, 5 long), as already built. Going on with texture and animations on this model."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": ""
+    },
+    {
+      "camera": null,
+      "created": "2026-12-03T14:07:50Z",
+      "model": null,
+      "number": 17,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-03T14:06:02Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Yes, ship it"
+              ],
+              "text": ""
+            },
+            "header": "All of it",
+            "kind": "single",
+            "options": [
+              {
+                "description": "I push it and answer the owner in PR #70.",
+                "label": "Yes, ship it",
+                "recommended": false
+              },
+              {
+                "description": "I will leave notes on what to change.",
+                "label": "Not yet",
+                "recommended": false
+              }
+            ],
+            "question": "Are you happy with the whole heron now (texture and animations on the new body)? Yes means I ship it to the pull request."
+          },
+          {
+            "answer": {
+              "picked": [
+                "Leave it as it is"
+              ],
+              "text": ""
+            },
+            "header": "Neck in flight",
+            "kind": "single",
+            "options": [
+              {
+                "description": "",
+                "label": "Leave it as it is",
+                "recommended": false
+              },
+              {
+                "description": "The head sits lower and closer to the body in fly, take_off and land. I show it to you again before shipping.",
+                "label": "Pull it back onto the shoulders",
+                "recommended": false
+              }
+            ],
+            "question": "In flight the neck stands up in its S, as in the version you approved. Real herons pull it right back onto the shoulders. Change it?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-03T14:08:05Z",
+        "change": null,
+        "text": "Shipping it as it is. The neck in flight stays as approved (recorded in behaviour.md)."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": ""
+    }
+  ]
+}

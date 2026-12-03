@@ -1,17 +1,60 @@
 name: check
 
+# Runs once a pull request is ready for review (a mob's after `ship`, any other when it is opened ready or
+# marked ready), and on every push to it after that; not while it is a draft, and not on main after the merge.
+# Run it by hand on any branch from the Actions tab (workflow_dispatch): everything, on all systems.
 on:
-  push:
-    branches: [main]
   pull_request:
+    types: [opened, reopened, synchronize, ready_for_review]
+    paths-ignore:
+      - "docs/**"
+      - "feedback/**"
+      - "*.md"
+      - "LICENSE"
+  workflow_dispatch:
+
+# A new push cancels the run of the push before it.
+concurrency:
+  group: check-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 jobs:
+  # What changed: a pull request that changes only mobs (and their feedback and ramps) has its changed mobs
+  # checked on Linux; anything else (tools, tests, rigs, the skills) runs everything, on all systems.
+  changes:
+    if: github.event_name == 'workflow_dispatch' || !github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      everything: ${{ steps.diff.outputs.everything }}
+      mobs: ${{ steps.diff.outputs.mobs }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: diff
+        shell: bash
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.base_ref }}
+        run: |
+          if [ "$EVENT" != "pull_request" ]; then
+            echo "everything=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          changed=$(git diff --name-only "origin/$BASE...HEAD")
+          other=$(printf '%s\n' "$changed" | grep -Ev '^(mobs/|feedback/|docs/|backlog/|style/palettes/)|^[^/]*\.md$|^$' || true)
+          mobs=$(printf '%s\n' "$changed" | grep '^mobs/' | cut -d/ -f2 | grep -E '^[a-z0-9_]+$' | sort -u | tr '\n' ' ' || true)
+          echo "everything=$([ -n "$other" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          echo "mobs=$mobs" >> "$GITHUB_OUTPUT"
+          echo "outside the mobs: ${other:-nothing}"
+          echo "mobs: ${mobs:-none}"
+
+  # Linux: the tests, the mobs, and fresh previews of the changed mobs for the reviewer.
   check:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
-    runs-on: ${{ matrix.os }}
+    needs: changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
@@ -19,25 +62,62 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
+          cache: pip
       - run: python -m pip install -r requirements.txt
       - run: python -m unittest discover -s tests
-      - run: python tools/assets.py check --all
-
-      # Fresh previews of the mobs a pull request changes, for the reviewer.
-      - name: Render previews of changed mobs
-        if: github.event_name == 'pull_request' && matrix.os == 'ubuntu-latest'
+      - name: Check the mobs
         shell: bash
+        env:
+          EVERYTHING: ${{ needs.changes.outputs.everything }}
+          MOBS: ${{ needs.changes.outputs.mobs }}
+        run: |
+          if [ "$EVERYTHING" = "true" ]; then
+            python tools/assets.py check --all
+            exit 0
+          fi
+          status=0
+          for id in $MOBS; do
+            if [ -f "mobs/$id/mob.toml" ]; then
+              python tools/assets.py check "$id" || status=1
+            fi
+          done
+          exit $status
+      - name: Render previews of changed mobs
+        if: github.event_name == 'pull_request'
+        shell: bash
+        env:
+          MOBS: ${{ needs.changes.outputs.mobs }}
         run: |
           mkdir -p previews
-          for id in $(git diff --name-only "origin/${{ github.base_ref }}...HEAD" -- mobs/ | cut -d/ -f2 | sort -u); do
+          for id in $MOBS; do
             if [ -f "mobs/$id/$id.bbmodel" ]; then
               python tools/assets.py preview "$id"
               cp -r "mobs/$id/preview" "previews/$id"
             fi
           done
       - uses: actions/upload-artifact@v4
-        if: github.event_name == 'pull_request' && matrix.os == 'ubuntu-latest'
+        if: github.event_name == 'pull_request'
         with:
           name: previews
           path: previews/
           if-no-files-found: ignore
+
+  # Windows and macOS: the tests only, since only the tools can differ between systems; the mobs are the same
+  # files everywhere and are checked on Linux.
+  other-systems:
+    needs: changes
+    if: needs.changes.outputs.everything == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: python -m pip install -r requirements.txt
+      - run: python -m unittest discover -s tests

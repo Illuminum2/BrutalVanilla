@@ -133,7 +133,8 @@ Agents or scripts without MCP support can call the same tools with
 ## 8. The skills
 
 The four stage skills (`mob-concept`, `mob-model`, `mob-texture`,
-`mob-animation`) live in `.agents/skills/<name>/SKILL.md`. Each agent finds
+`mob-animation`) and the two that lead into them (`mob-continue`,
+`mob-update`) live in `.agents/skills/<name>/SKILL.md`. Each agent finds
 them in its own place:
 
 - **Codex** reads repository skills from `.agents/skills/`, from the

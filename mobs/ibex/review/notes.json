@@ -1,0 +1,286 @@
+{
+  "events": [
+    {
+      "at": "2026-12-02T09:02:12Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "stage": "concept"
+    },
+    {
+      "at": "2026-12-02T09:04:06Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "stage": "model"
+    },
+    {
+      "at": "2026-12-02T09:06:12Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "stage": "texture"
+    },
+    {
+      "at": "2026-12-02T09:11:55Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "stage": "animated"
+    },
+    {
+      "at": "2026-12-02T09:36:24Z",
+      "committed": "2026-12-03T14:18:46Z",
+      "kind": "ship",
+      "open_notes": [],
+      "stage": "animated"
+    }
+  ],
+  "mob": "ibex",
+  "next": 5,
+  "notes": [
+    {
+      "camera": null,
+      "created": "2026-12-02T09:01:16Z",
+      "model": null,
+      "number": 1,
+      "point": null,
+      "questions": {
+        "asked": "2026-12-02T09:00:40Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Boxes in steps"
+              ],
+              "text": ""
+            },
+            "header": "Horns",
+            "kind": "single",
+            "options": [
+              {
+                "description": "Like the concept image: thick, seen well from every side",
+                "label": "Boxes in steps",
+                "recommended": true
+              },
+              {
+                "description": "As the idea says: a finer curve, but thin from the front",
+                "label": "Flat planes",
+                "recommended": false
+              }
+            ],
+            "question": "How should the long curved horns be built?"
+          },
+          {
+            "answer": {
+              "picked": [
+                "Very long"
+              ],
+              "text": ""
+            },
+            "header": "Horn length",
+            "kind": "single",
+            "options": [
+              {
+                "description": "Back to about the middle of the body; heaviest look",
+                "label": "Very long",
+                "recommended": true
+              },
+              {
+                "description": "Back to about the shoulder",
+                "label": "Medium",
+                "recommended": false
+              }
+            ],
+            "question": "How long should the male's horns be?"
+          },
+          {
+            "answer": {
+              "picked": [
+                "Female",
+                "Winter"
+              ],
+              "text": ""
+            },
+            "header": "Variants",
+            "kind": "multiple",
+            "options": [
+              {
+                "description": "Short thin horns, no beard, lighter coat (from the idea)",
+                "label": "Female",
+                "recommended": true
+              },
+              {
+                "description": "Darker brown, thicker coat for snowy peaks",
+                "label": "Winter",
+                "recommended": false
+              }
+            ],
+            "question": "Which variants should be made besides the male?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T09:01:24Z",
+        "text": "Horns: boxes in steps, reaching back to about the middle of the body (written in behaviour.md). Variants on the card: 2, female and winter; both are built after the main model is approved."
+      },
+      "stage": "concept",
+      "status": "accepted",
+      "text": ""
+    },
+    {
+      "camera": {
+        "animation": "leap",
+        "flat": false,
+        "grid": false,
+        "height": 641,
+        "part": null,
+        "pitch": 19.0,
+        "time": 1.3,
+        "width": 1347,
+        "yaw": 79.0,
+        "zoom": 0.88
+      },
+      "created": "2026-12-02T09:15:00Z",
+      "model": "ibex.bbmodel",
+      "number": 2,
+      "playback": {
+        "fps": 60,
+        "frame": 78,
+        "frames": 79,
+        "length": 1.3,
+        "playing": false
+      },
+      "point": {
+        "cube": "chest",
+        "face": "west",
+        "part": "body",
+        "pixel": [
+          720,
+          399
+        ],
+        "position": [
+          -4.0,
+          11.03,
+          0.71
+        ],
+        "side": "mob's left",
+        "texel": [
+          22,
+          13
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T09:24:49Z",
+        "evidence": {
+          "region": [
+            688,
+            367,
+            752,
+            431
+          ],
+          "region_changed": 1961,
+          "region_pixels": 4096,
+          "view_changed": 42288,
+          "view_pixels": 863427
+        },
+        "text": "The jump is higher: front feet 4.3 -> 12.5 texels, hind feet 2.4 -> 11.7 texels (16 texels = 1 block). The body now flies in an arc 12 texels high. For a more graceful look it stretches at take-off, gathers its legs at the top and reaches forward to land. Length 1.3 -> 1.7 s. All three models have the new jump."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "Its not jumping high or gracefully enough",
+      "version": {
+        "built": "2026-12-02T09:09:24Z",
+        "hash": "4c54a451d7e7"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 78,
+        "playing": false,
+        "sheet": false,
+        "tab": "variants"
+      }
+    },
+    {
+      "camera": {
+        "animation": "leap",
+        "flat": false,
+        "grid": false,
+        "height": 641,
+        "part": null,
+        "pitch": 12.0,
+        "time": 1.3,
+        "width": 1347,
+        "yaw": 30.0,
+        "zoom": 0.88
+      },
+      "created": "2026-12-02T09:22:08Z",
+      "model": "ibex_winter.bbmodel",
+      "number": 3,
+      "playback": {
+        "fps": 60,
+        "frame": 78,
+        "frames": 79,
+        "length": 1.3,
+        "playing": false
+      },
+      "point": null,
+      "reply": {
+        "at": "2026-12-02T09:28:48Z",
+        "text": "New variant 'old'; the winter variant is unchanged. Horns: 5 -> 6 steps, they end at z 4 instead of z 1 (3 texels further back). Beard: 3 -> 5 texels long, 2 -> 3 wide, light beige. Face: pale lower half. Coat: patchy. The beard is not white yet, because our colours have no white; I ask about that in a question."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "Add an old variant with all changes that would happen with an old ibex like a whiter beard and longer horns",
+      "version": {
+        "built": "2026-12-02T09:18:54Z",
+        "hash": "949283a730d4"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 78,
+        "playing": false,
+        "sheet": false,
+        "tab": "variants"
+      }
+    },
+    {
+      "camera": null,
+      "created": "2026-12-02T09:29:59Z",
+      "model": null,
+      "number": 4,
+      "point": null,
+      "questions": {
+        "asked": "2026-12-02T09:28:48Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Grey-white"
+              ],
+              "text": ""
+            },
+            "header": "Beard colour",
+            "kind": "single",
+            "options": [
+              {
+                "description": "Adds one new set of colours to the project; the owner reviews it too",
+                "label": "Grey-white",
+                "recommended": true
+              },
+              {
+                "description": "Stays as it is now; no new colours",
+                "label": "Light beige",
+                "recommended": false
+              }
+            ],
+            "question": "Which colour should the old ibex's beard have?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T09:35:57Z",
+        "text": "Grey-white it is: new colours 'ibex_grey' (4 shades) for the old ibex's beard, muzzle and lower face. The old texture has 15 colours (limit 16). Main, female and winter are unchanged."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": ""
+    }
+  ]
+}
