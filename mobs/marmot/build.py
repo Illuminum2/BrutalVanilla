@@ -48,15 +48,16 @@ import texture
 MARMOT_WALK = {"hind_left": (0.0, 0.65), "fore_left": (0.25, 0.65), "hind_right": (0.5, 0.65), "fore_right": (0.75, 0.65)}
 
 # Poses (offsets from rest). On the head, which reaches forward from its pivot, -x tips the muzzle down.
+NECK_OUT = pos(0, 0, -1)  # reared, the head is drawn out of the body along its length, so the skull does not sink into the torso (note 7)
 SEAT = (0, 1, 3)          # under the rump, a texel in from its back: it sits back on its haunches about here
 UPRIGHT = Pose(
     body=rot(80, about=SEAT),
-    head=rot(-60),                                   # the face up again, the nose a little raised
+    head=rot(-60) + NECK_OUT,                                 # the face up again, the nose a little raised
     front_leg_right=rot(-20), front_leg_left=rot(-20),   # forepaws held in at the chest
     tail=rot(-95) + pos(0, 1, -1.3),                 # back along the ground behind, a prop; lifted out of it
 )
 NIBBLE = Pose(head=rot(-26))                     # muzzle in the grass
-WHISTLE = UPRIGHT | Pose(head=rot(-52), body=rot(70, about=SEAT), tail=rot(-105) + pos(0, 1, -1.3))   # a sharp jerk forward, tail up
+WHISTLE = UPRIGHT | Pose(head=rot(-52) + NECK_OUT, body=rot(70, about=SEAT), tail=rot(-105) + pos(0, 1, -1.3))   # a sharp jerk forward, tail up
 POSES = {"upright": UPRIGHT, "nibble": NIBBLE, "whistle": WHISTLE}
 HIND = ("hind_leg_right", "hind_leg_left")
 
@@ -142,7 +143,7 @@ def lookout(mob):
     late = {"tail": 0.05, "front_leg_right": 0.06, "front_leg_left": 0.06}
     t.at(0, REST).at(0.5, UPRIGHT, ease="overshoot", amount=0.06, lag=late)
     for start, turn in ((1.0, 40), (1.9, -40), (2.9, 15), (3.6, 0)):   # left, right, a glance back left, ahead
-        t.at(start + 0.12, UPRIGHT | Pose(head=look(turn)), ease="out").hold(until=start + 0.7)
+        t.at(start + 0.12, UPRIGHT | Pose(head=look(turn) + NECK_OUT), ease="out").hold(until=start + 0.7)
     t.at(4.6, REST, lag=late)
     t.hold(until=5.0, lag={})
     t.write()

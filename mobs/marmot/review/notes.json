@@ -26,13 +26,14 @@
     },
     {
       "at": "2026-12-02T09:43:09Z",
+      "committed": "2026-12-03T14:10:55Z",
       "kind": "ship",
       "open_notes": [],
       "stage": "animated"
     }
   ],
   "mob": "marmot",
-  "next": 7,
+  "next": 9,
   "notes": [
     {
       "camera": null,
@@ -351,7 +352,7 @@
         "text": "Added nape 2x1x1 at x -1..1, y 5..6, z -3..-2, in front of the withers: inside the skull at rest (hidden), it fills 4.5 of the exposed square texels at the back of the neck while the head is up in lookout and whistle. Painted by the coat rules (top a4). 13 boxes; walk feet unchanged."
       },
       "stage": "animated",
-      "status": "resolved",
+      "status": "accepted",
       "text": "There could be another line of voxels here, but just 2x1x1 in the same way we previously extended the back already. Will be covered in the model until it stands up.",
       "version": {
         "built": "2026-12-02T09:32:30Z",
@@ -360,6 +361,131 @@
       "view": {
         "fps": 60,
         "frame": 24,
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": "lookout",
+        "flat": false,
+        "grid": false,
+        "height": 1010,
+        "part": null,
+        "pitch": 15.0,
+        "time": 0.5333,
+        "width": 1598,
+        "yaw": 63.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-03T14:08:01Z",
+      "model": "marmot.bbmodel",
+      "number": 7,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 32,
+        "frames": 301,
+        "length": 5.0,
+        "playing": false
+      },
+      "point": {
+        "cube": "skull",
+        "face": "west",
+        "part": "body/head",
+        "pivot": [
+          0.0,
+          5.0,
+          -2.0
+        ],
+        "pixel": [
+          1001,
+          345
+        ],
+        "position": [
+          -2.14,
+          7.54,
+          3.66
+        ],
+        "side": "mob's left",
+        "texel": [
+          27,
+          15
+        ]
+      },
+      "reply": {
+        "at": "2026-12-03T14:09:07Z",
+        "change": "7042677e1d45",
+        "evidence": {
+          "region": [
+            969,
+            313,
+            1033,
+            377
+          ],
+          "region_changed": 2207,
+          "region_pixels": 4096,
+          "view_changed": 47267,
+          "view_pixels": 1613980
+        },
+        "text": "Model unchanged; only the reared poses. The head is drawn 1 texel out of the body along its length (head position 0, 0, -1 on top of its turn) in the upright pose, in every look of lookout and in whistle. Skull into torso beyond the rest overlap: 0.66 -> 0 texels (worst over lookout); skull into the back box 0.15 -> 0; muzzle into torso 0.57 -> 0; muzzle and skull into the front legs 0.19-0.23 -> 0; no gap opens at the neck (0.03 at most). Same in whistle: 0."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "It's head is clipping into it's body a bit much, can you fix this without changing the model?",
+      "version": {
+        "built": "2026-12-03T13:51:24Z",
+        "hash": "227f636ee2ed"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 32,
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": "lookout",
+        "flat": false,
+        "grid": false,
+        "height": 1010,
+        "part": null,
+        "pitch": 10.0,
+        "time": 5.0,
+        "width": 1598,
+        "yaw": 76.0,
+        "zoom": 1.15
+      },
+      "created": "2026-12-03T14:10:14Z",
+      "model": "marmot.bbmodel",
+      "number": 8,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 300,
+        "frames": 301,
+        "length": 5.0,
+        "playing": false
+      },
+      "point": null,
+      "reply": {
+        "at": "2026-12-03T14:10:18Z",
+        "change": null,
+        "text": "Shipping this pass: preview, check (0 problems), then ship commits and pushes it to pull request #33."
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": "ship it",
+      "version": {
+        "built": "2026-12-03T14:08:43Z",
+        "hash": "f07861101bfa"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 300,
         "playing": false,
         "sheet": false,
         "tab": "animated"
