@@ -40,13 +40,14 @@
     },
     {
       "at": "2026-12-02T08:43:30Z",
+      "committed": "2026-12-04T15:00:25Z",
       "kind": "ship",
       "open_notes": [],
       "stage": "animated"
     }
   ],
   "mob": "capercaillie",
-  "next": 23,
+  "next": 26,
   "notes": [
     {
       "camera": {
@@ -700,7 +701,7 @@
         "text": "fan pivot z 2 -> 3: all four plates now start at the rear end of the tail base (base z 2..3, plates z 3..; tips at z 11.6, was 10.6); height unchanged (root y 8, tips y 11.8, tilt 24 degrees); model length 18.6 -> 19.6 texels; check clean"
       },
       "stage": "animated",
-      "status": "resolved",
+      "status": "accepted",
       "text": "Move all feathers backwards by one voxel so they attach at the end.",
       "version": {
         "built": "2026-12-02T09:49:47Z",
@@ -734,7 +735,7 @@
         "text": "tail white inverted: on the fan's rear part (z > 6.5) the white and dark noise mask is swapped, so the dark specks become the single white flecks and the rest is the dark plumage ramp; white tail texels 90 -> 20 of 358 drawn (both sides of the plates); check clean"
       },
       "stage": "animated",
-      "status": "resolved",
+      "status": "accepted",
       "text": "Tail has far too much white, essentially turn all white into the other color with just the current singular dark dots being white",
       "version": {
         "built": "2026-12-02T09:54:58Z",
@@ -768,7 +769,7 @@
         "text": "Not changed yet; cause found: the four plates lie in one plane and overlap (inner plates covered on 54/54 texels, outer on 37/54), so one plate hides the others' flecks and cut corners. Six flecks exist (outer_left 1, left 2, right 1, outer_right 2) but most sit under a neighbour. The fix depends on the two questions open on the page (Overlap, Cut); I will do it as soon as they are answered."
       },
       "stage": "animated",
-      "status": "resolved",
+      "status": "accepted",
       "text": "All dots are on the last feather. They should be distributed. Actually cut away the two right and leftmost pixels of each feather",
       "version": {
         "built": "2026-12-02T10:01:08Z",
@@ -850,7 +851,7 @@
         "text": "Narrow and spread: plates 6 -> 4 wide (9 long), yaw -34/-11/+11/+34 -> -39/-13/+13/+39 (26 degrees apart, neighbouring tips just clear of each other). Stacking: boxes take whole texels only, so instead of a 0.1 texel lift each plate stands 1.5 degrees steeper than the one below (outer_left 0, outer_right 1.5, left 3, right 4.5): middle ones on top, no shared plane, check clean. Seen from above: tail_right 36/36 texels visible, the other three 18/36 each (their outer halves). Flecks: 1-2 per feather in rows 1-3, all on the visible halves (outer_left 1, left 2, right 1, outer_right 2). Cut: left as is, only the tip row's left and right texel are cut (rounded tips, 2 of 4 texels left in the tip row). Model now 14.4 x 12.4 x 19.2 texels (was 15.0 x 11.8 x 19.6)."
       },
       "stage": "animated",
-      "status": "resolved",
+      "status": "accepted",
       "text": ""
     },
     {
@@ -905,7 +906,7 @@
         "text": "tail_base 2 x 1 x 1 -> 4 x 1 x 1: one voxel added on each side (x -1..1 -> -2..2, y 7..8, z 2..3), as wide as a feather now; check clean"
       },
       "stage": "animated",
-      "status": "resolved",
+      "status": "accepted",
       "text": "Add a voxel here and on the other side as well",
       "version": {
         "built": "2026-12-02T10:04:25Z",
@@ -946,7 +947,7 @@
         "text": "walk: the fan's follow of the body's bob raised from -3 to -30 degrees per texel; tail pitch now swings -20.2..-27.1 degrees (6.9 degrees, was 0.7: -23.6..-24.3), twice per walk cycle (once per step), 0.08 s after the body; the feather tips move about 1 texel up and down (y 3.1..4.1 above the root); check clean"
       },
       "stage": "animated",
-      "status": "resolved",
+      "status": "accepted",
       "text": "It's feathers are not moving up/down at all while walking",
       "version": {
         "built": "2026-12-02T10:06:29Z",
@@ -1019,7 +1020,7 @@
         "text": "new neck box 4 x 2 x 1 on the breast's top (x -2..2, y 6..8, z -4..-3), on the body, inside the head at rest (buried, nothing changes there). joints --sweep: head to neck gap 0 in every animation; where the head moves forward in the walk (0.37 s) the neck now shows 9.2 texels of dark plumage instead of the breast's top; check clean; 12 boxes"
       },
       "stage": "animated",
-      "status": "resolved",
+      "status": "accepted",
       "text": "Fill this with voxels so there is no gap when the head moves forward",
       "version": {
         "built": "2026-12-02T10:07:43Z",
@@ -1092,7 +1093,7 @@
         "text": "neck 4 x 2 x 1 -> 2 x 2 x 1 (x -2..2 -> -1..1, y 6..8, z -4..-3); the middle stays filled (head to neck gap 0). One thing to know: at the head's sides (x 1..2) the walk again opens a gap of up to 0.48 texel at 0.37 s (point -1.94, 6.27, -3.59), as before the neck; check clean"
       },
       "stage": "animated",
-      "status": "resolved",
+      "status": "accepted",
       "text": "Remove just the left and rightmost of the pixel line you just added",
       "version": {
         "built": "2026-12-02T10:11:39Z",
@@ -1135,11 +1136,172 @@
         "text": "fan bunched at rest: yaw -39/-13/+13/+39 -> -28/-9/+9/+28 (fan width 14.4 -> 12.0 texels); this holds in walk, idle and fly, which do not turn the plates. display: plates now open to -56/-18/+18/+56 (was -47/-17/+17/+47), offsets -28/-9/+9/+28 from rest; no boxes through each other in the display pose. The plates still stack by pitch (no flicker). Two flecks moved onto the plates' visible halves; still 1-2 per feather (6 in all). check clean"
       },
       "stage": "animated",
-      "status": "resolved",
+      "status": "accepted",
       "text": "It's feathered should be a bit more bunched up and less angled in all normal cases, and a bit more spread in display",
       "version": {
         "built": "2026-12-02T10:15:59Z",
         "hash": "6826f5b66a37"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 240,
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 1017,
+        "part": null,
+        "pitch": 30.0,
+        "time": 0.0,
+        "width": 1598,
+        "yaw": 45.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-04T14:49:28Z",
+      "model": "capercaillie.bbmodel",
+      "number": 23,
+      "page_lang": "en",
+      "point": null,
+      "reply": {
+        "at": "2026-12-04T14:54:20Z",
+        "change": "b84b7ddd2c7b",
+        "text": "Belly removed: the 2x1x4 box under the body (y 1..2, between the legs) is gone. Boxes 15 -> 14; the body group now reaches down to y 2 (was y 1), so the legs show 2 texels below the body all along. Overall size unchanged (0.75 x 0.77 x 1.2 blocks). The body's underside, which the belly covered, is painted in the dark plumage shades 0-1 like the rest of the underside. joints: no change at any joint; walk: both feet still down 60% of the cycle, slide 0.02, sink 0.01. Wing texture from the earlier message unchanged."
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": "Remove the belly",
+      "version": {
+        "built": "2026-12-04T14:49:15Z",
+        "hash": "f0273a4feea5"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": "display",
+        "flat": false,
+        "grid": false,
+        "height": 1017,
+        "part": null,
+        "pitch": 8.0,
+        "time": 4.0,
+        "width": 1598,
+        "yaw": 62.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-04T14:51:29Z",
+      "model": "capercaillie.bbmodel",
+      "number": 24,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 240,
+        "frames": 241,
+        "length": 4.0,
+        "playing": false
+      },
+      "point": {
+        "cube": "wing_left",
+        "face": "west",
+        "part": "body/wing_left",
+        "pivot": [
+          -3.0,
+          8.0,
+          -2.0
+        ],
+        "pixel": [
+          846,
+          526
+        ],
+        "position": [
+          -4.0,
+          6.64,
+          1.0
+        ],
+        "side": "mob's left",
+        "texel": [
+          46,
+          7
+        ]
+      },
+      "reply": {
+        "at": "2026-12-04T14:55:59Z",
+        "change": "fb7de3044ef9",
+        "evidence": {
+          "region": [
+            814,
+            494,
+            878,
+            558
+          ],
+          "region_changed": 1977,
+          "region_pixels": 4096,
+          "view_changed": 13988,
+          "view_pixels": 1625166
+        },
+        "text": "Left wing's outer face broken up like the right one now. Before: largest one-colour patch 20 of 24 texels (83%, a 3x3 square), 3 colours (brown 1-2 plus the white spot); right outer face 9 of 24 (38%). After: left 6 of 24 (25%, no 2x2 square of one colour), brown shades 1-3 plus the spot; right 9 of 24 (38%), brown 1-3 plus the spot. How: the wing rule now gets lighter towards the top of the wing (coverts) and darker towards the flight feathers below (one step over the wing's 4 texels of height), its feather clumps are stronger (noise 1.1 -> 1.6, a new seed that falls well on both wings), and the fine darker brown bars show on more of the wing (noise threshold 0.55 -> 0.35). Still 1 white spot per wing (2 texels, at the shoulder), texture still 16 colours."
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": "This wing is lacking a bit of texture compared to the other one",
+      "version": {
+        "built": "2026-12-04T14:50:41Z",
+        "hash": "459626f91f23"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 240,
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": "display",
+        "flat": false,
+        "grid": false,
+        "height": 1010,
+        "part": null,
+        "pitch": 6.0,
+        "time": 4.0,
+        "width": 1598,
+        "yaw": 264.0,
+        "zoom": 1.53
+      },
+      "created": "2026-12-04T14:59:35Z",
+      "model": "capercaillie.bbmodel",
+      "number": 25,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 240,
+        "frames": 241,
+        "length": 4.0,
+        "playing": false
+      },
+      "point": null,
+      "reply": {
+        "at": "2026-12-04T15:00:02Z",
+        "change": null,
+        "text": "Shipping now. Written down in feedback/capercaillie-flat-faces-not-flagged.md: check only warns at a 6x6 square of one colour, which a 4-high face like the wing never holds; suggested a warning relative to the face (largest one-colour patch over about 60% of a face of 16+ texels), a warning when two mirrored outer faces differ a lot, and an ascii listing of the flattest faces."
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": "Ship it, also write down that a tool for automatically detecting low texture regions (large blocks of exactly the same shade) could be useful",
+      "version": {
+        "built": "2026-12-04T14:55:52Z",
+        "hash": "17fbba18bd22"
       },
       "view": {
         "fps": 60,

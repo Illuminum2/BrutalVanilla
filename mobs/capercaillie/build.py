@@ -8,7 +8,6 @@ Part list (texels, w x h x l):
   body              6 x 6 x 5
     breast          4 x 3 x 4 on its front, up to y 6, 1 texel in from each side
                     and 1 forward: the big chest
-    belly           2 x 1 x 4 under the body, between the legs: the little big belly
     neck            2 x 2 x 1 on the breast's top, inside the head's back at rest, so
                     no gap opens there when the head moves forward or pecks
   head              4 x 5 x 3 at the body's front top, reaching down to the breast so
@@ -23,7 +22,7 @@ Part list (texels, w x h x l):
                     they overlap they cannot flicker
   wing_right/left   1 x 4 x 6 along the flanks, flush with the body's sides
   leg_right/left    1 x 3 x 2 under the breast, flush with the body's sides
-  12 boxes in 9 parts.
+  11 boxes in 9 parts.
 
 Proportion sheet (against the body length 6, breast front to rump):
   head 3 long + beak 2 = 5, 0.83 of the body; vanilla parrots and chickens
@@ -70,7 +69,6 @@ def build(variant=None):
     body = mob.add(Part("body", pivot=(0, 3, 0)))
     body.add(Box("body", (6, 6, 5))).at((-3, 2, -3))
     body.add(Box("breast", (4, 3, 4))).at((-2, 3, -4))
-    body.add(Box("belly", (2, 1, 4))).at((-1, 1, -2))
     body.add(Box("neck", (2, 2, 1))).at((-1, 6, -4))   # inside the head at rest; fills the gap when it moves
 
     head = body.add(Part("head", pivot=(0, 7, -3)))

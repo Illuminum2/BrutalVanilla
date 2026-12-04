@@ -1,9 +1,9 @@
 """The capercaillie cock's texture, painted by rules in model space (docs/texturing.md).
 
 Ramps: capercaillie_dark (5 shades) for the blue-black plumage on body,
-breast, belly, head, tail base and legs; bear_fur for the brown wings;
-capercaillie_white for the shoulder patch, the wing bars and the tips of the
-fan; capercaillie_red for the brow; capercaillie_horn for the beak.
+breast, head, tail base and legs; bear_fur for the brown wings, with fine darker bars;
+capercaillie_white for the one shoulder spot on each wing and the flecks on
+the fan; capercaillie_red for the brow; capercaillie_horn for the beak.
 
 Light from the top left: tops a step lighter, bottoms and backs darker, lighter
 higher up, one step darker where boxes meet. The eye is one dark texel on each
@@ -40,11 +40,13 @@ def plum(p):
 
 
 def wing(p):
-    """The brown wing: a little lighter on top, clumps of feathers."""
+    """The brown wing: a little lighter on top and towards the coverts at the top, darker
+    towards the flight feathers below, clumps of feathers."""
     base = 2.4
     base += (p.ny > 0.5) * 0.7
+    base += (p.y - 6) / 3
     base -= (p.joint < 1) * 0.6
-    base += (p.noise(3, seed=6) - 0.5) * 1.1
+    base += (p.noise(3, seed=38) - 0.5) * 1.6   # a seed that breaks up both wings' outer faces
     return base
 
 
@@ -92,13 +94,23 @@ def brow_texels(p):
 
 
 def patch_texels(p):
-    """The white shoulder dot: one texel in the top front corner of each wing's outer face."""
-    return (np.abs(p.nx) > 0.5) & (p.y > 7.2) & (p.y < 7.8) & (p.z > -1.8) & (p.z < -1.2)
+    """The white shoulder spot at the bend of the wing, the only white on the folded wing: the
+    top front texel of each wing's outer face and the texel above it on the wing's top, so it
+    wraps the shoulder edge and shows from the side and from above."""
+    outer = p.nx * np.sign(p.x) > 0.5
+    front = (p.z > -1.8) & (p.z < -1.2)
+    return front & ((outer & (p.y > 7.2) & (p.y < 7.8)) | (p.ny > 0.5))
 
 
 def bar_texels(p):
-    """Fine white bars across the wing coverts."""
-    return (np.floor((p.z + 0.5 * p.y) / 2.5) % 3 == 0) & (p.noise(2.0, seed=8) > 0.55)
+    """Fine dark bars across the wing coverts (they were white; the folded wing is brown)."""
+    return (np.floor((p.z + 0.5 * p.y) / 2.5) % 3 == 0) & (p.noise(2.0, seed=8) > 0.35)
+
+
+def spot(p):
+    """The spot is one bright mark, not a coat: one shade (the fan's flecks use it too, so the
+    texture stays at 16 colours)."""
+    return 2.0
 
 
 def paint(model, blink=False):
@@ -108,8 +120,8 @@ def paint(model, blink=False):
     sheet.shade(BROWN, break_up(wing), cubes=WINGS)
     sheet.shade(DARK, break_up(fan), cubes=TAIL)
     sheet.shade(HORN, break_up(beak, shift=0.3, speckle=0.0), cubes="beak")
-    sheet.shade(WHITE, lambda p: 1.2 + (p.ny > 0.5) * 0.4, cubes=WINGS, where=bar_texels)
-    sheet.shade(WHITE, lambda p: 2.2 + (p.noise(1.2, seed=2) - 0.5) * 0.8, cubes=WINGS, where=patch_texels)
+    sheet.shade(BROWN, lambda p: np.maximum(wing(p) - 1.0, 1.0), cubes=WINGS, where=bar_texels)
+    sheet.shade(WHITE, spot, cubes=WINGS, where=patch_texels)
     sheet.shade(WHITE, lambda p: 1.6 + (p.ny > 0.5) * 0.5,
                 cubes=TAIL, where=fleck_texels)
     sheet.shade(RED, lambda p: 2.0 + (p.noise(1, seed=7) > 0.6), cubes="head", where=brow_texels)
