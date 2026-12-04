@@ -1,42 +1,115 @@
 name: Mob (owner)
-description: The issue of a new backlog idea, one per mob. Opened by the owner together with backlog/<id>.md.
+description: A new mob for the backlog. Its idea file backlog/<id>.md is written from this form, so every mob issue has one.
 title: "<Name> (<id>)"
 labels: ["mob", "status: free"]
 body:
   - type: markdown
     attributes:
       value: |
-        One issue per mob. Add a line `Issue: <this issue's link>` under the title of `backlog/<id>.md`,
-        so `claim` can link the pull request and set the status. The `status:` label follows the work
+        One issue per mob. When you open it, a GitHub Action writes `backlog/<id>.md` from these fields, links it
+        to this issue and comments here; if a field is missing it says which, and writes the file once you edit
+        the issue. The `status:` label then follows the work
         ([the mob's issue](https://github.com/Illuminum2/BrutalVanilla/blob/main/docs/workflow.md#the-mobs-issue)).
-        Want a mob that is not in the backlog? Use **Mob idea** instead.
+        Fields and their meaning: [backlog/TEMPLATE.md](https://github.com/Illuminum2/BrutalVanilla/blob/main/backlog/TEMPLATE.md).
+        Want a mob that you cannot add yourself? Use **Mob idea** instead.
+  - type: input
+    id: name
+    attributes:
+      label: Name
+      placeholder: Red deer
+    validations:
+      required: true
   - type: input
     id: id
     attributes:
       label: Id
-      description: snake_case, the same as the backlog file's name.
+      description: snake_case; also the file name backlog/<id>.md. The title should be "<Name> (<id>)".
       placeholder: red_deer
     validations:
       required: true
-  - type: textarea
-    id: summary
+  - type: input
+    id: real_animal
     attributes:
-      label: Summary
-      description: The real animal and its habitat; rig, tier and size from the idea's card.
-      placeholder: |
-        **Red deer** (`red_deer`): Red deer (Cervus elaphus). Open woods, clearings and hill pastures.
-        Rig `quadruped`, tier `common`, about 2.0 × 1.4 blocks.
+      label: Real animal
+      description: Common name and Latin name.
+      placeholder: Red deer (Cervus elaphus)
     validations:
       required: true
   - type: input
-    id: idea
+    id: habitat
     attributes:
-      label: The idea
-      description: Link to backlog/<id>.md on main.
+      label: Where it lives
+      description: In plain words.
+      placeholder: Open woods, clearings and hill pastures
+    validations:
+      required: true
+  - type: dropdown
+    id: rig
+    attributes:
+      label: Rig
+      description: The body plan, a file in rigs/. If none fits, open a **New rig** issue first.
+      options: [quadruped, bird, fish, insect, biped]
+    validations:
+      required: true
+  - type: dropdown
+    id: tier
+    attributes:
+      label: Tier
+      description: "ambient: small critters, fish, insects; common: most creatures; signature: a few standout mobs."
+      options: [common, ambient, signature]
+    validations:
+      required: true
+  - type: input
+    id: size
+    attributes:
+      label: Size in blocks
+      description: Standing; length, height and width.
+      placeholder: length 2.0, height 1.4, width 0.7
+    validations:
+      required: true
+  - type: input
+    id: neighbours
+    attributes:
+      label: Vanilla neighbours
+      description: The vanilla mobs it must look right next to, as their ids.
+      placeholder: horse, cow
+    validations:
+      required: true
+  - type: input
+    id: ecotype_of
+    attributes:
+      label: Ecotype of
+      description: "Optional: for an ecotype only, the id of the mob it comes from (the same animal elsewhere, with another body: a coastal bear is an ecotype of bear)."
+      placeholder: bear
+  - type: textarea
+    id: forms
+    attributes:
+      label: Forms
+      description: "Optional: sex and age where they show, one per line, 'name: what differs', with female, male, old, old_female or old_male (style/variants.toml). The contributor decides which to make."
+      placeholder: "female: no antlers, a slimmer neck"
+  - type: textarea
+    id: coats
+    attributes:
+      label: Coats
+      description: "Optional: colours, one per line, 'name: what differs, and where or when it is seen', names from style/variants.toml or new ones. A place where the body differs is a mob idea of its own."
+      placeholder: "winter: thicker, paler coat, for snowy forests"
+  - type: textarea
+    id: behaviour
+    attributes:
+      label: What it does
+      description: A few sentences on how it looks and moves, what it does when left alone, how it reacts to a player.
+    validations:
+      required: true
+  - type: input
+    id: animations
+    attributes:
+      label: Animations wanted
+      description: In order of importance; the first three or four are made first.
+      placeholder: walk, idle (grazing), alert (head up, ears turning), run
     validations:
       required: true
   - type: textarea
-    id: concept
+    id: references
     attributes:
-      label: Concept image
-      description: "Optional: the owner's concept image (backlog/concepts/<id>.png), embedded from a commit link. A target, never traced or used as a texture."
+      label: References
+      description: "Optional: one link per line, to footage, photos and an encyclopaedia page (Wikipedia, Wikimedia Commons)."

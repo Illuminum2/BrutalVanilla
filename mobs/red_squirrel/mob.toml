@@ -1,0 +1,29 @@
+id = "red_squirrel"
+name = "Red squirrel"
+rig = "quadruped"
+tier = "ambient"
+real_animal = "Red squirrel (Sciurus vulgaris)"
+habitat = "Conifer and mixed woods, especially pine and spruce forests"
+size = { length = 0.5, height = 0.35, width = 0.25 }   # blocks, standing
+neighbours = ["rabbit", "fox"]
+stage = "animated"
+source = "script"
+palettes = ["squirrel_fur", "squirrel_cream", "squirrel_dark", "squirrel_grey"]
+authors = ["Illuminum2"]
+tools = "build.py with a coding agent"
+
+[animations]
+walk = "Slow half-bound hops, tail rolling through each hop"
+idle = "Sits up and looks around, ear twitches, ends in a tail flick and a foot stamp"
+eat = "Sitting up, front paws at the mouth turning food, quick nibbling bites"
+run = "Fast full bound, body stretching and bunching, tail streaming behind"
+bury = "Digs a small hole with the front paws, pushes food in and pats it down"
+climb = "Clinging to a tree trunk head up, body flat to the bark"
+
+[variants]
+dark = "Dark brown to near-black coat, for dense spruce forests and mountains"
+winter = "Greyer, thicker winter coat with longer ear tufts, for snowy taiga"
+
+[walk]
+stride = 0.302
+length = 0.6
