@@ -35,6 +35,7 @@ mobs/<id>/
   texture.py          the script that paints the texture, called by build.py
   <id>.bbmodel        the model: geometry, embedded textures, animations
   <id>_<form>.bbmodel  one per form in the card's [forms] (coats are textures in every model)
+  <id>.play.json      what the game needs to play the clips; written by `build` and `play` (below)
   ORIGIN.md           only if something in the folder is not your own work: source, author, licence
   preview/            turnaround images made by `python tools/assets.py preview` (committed)
   review/notes.json   the reviewer's notes, approvals and Ship from the review page (committed)
@@ -81,6 +82,13 @@ walk = "Ambling four-beat walk"
 idle = "Standing still"
 run = "Heavy gallop, head low"
 rear = "Rising on the hind legs before an attack"
+graze = "Head down to the grass, chewing (the loop), up again"
+ear_flick = "An ear flicks back"
+
+[play]                       # optional: how the game plays them (the play table, below)
+graze = { loop = [1.6, 4.0] }
+rear = { claims = ["ear_right", "ear_left"], base = 0 }
+ear_flick = { every = [3, 10] }
 
 [planned]                    # optional: animations wanted later, name = what it is for; not needed in the model
 dig = "Digging for roots with the front paws"
@@ -125,9 +133,59 @@ but not its table.
 from the [animation vocabulary](../style/animations.toml), with what it
 means there; the card's line says how this mob does it. `check` refuses a
 name that is not in it, and warns about an old name the vocabulary lists
-under another one's `replaces` (`takeoff` is `take_off`). A motion no mob
+under another one's `replaces` (`takeoff` is `take_off`). A gesture with
+a left and a right is one name in the card; its clips in the model are
+`<name>_right` and `<name>_left`. `check` warns when a base or gait does
+not loop or an action loops (a mob from before the layers). A motion no mob
 had yet is added to the vocabulary in the mob's pull request
 ([animating](animating.md#the-vocabulary)).
+
+### The play table
+
+The game plays a mob's clips in layers
+([animating](animating.md#how-the-game-plays-a-clip)), and `[play]` says
+what it needs for that beyond the keys. One line per animation that needs
+any, `name = { key = value, ... }`, the name from `[animations]`:
+
+| Key | For | Means |
+|---|---|---|
+| `loop = [start, end]` | an action | The loop section, in seconds: the game repeats it while it holds the action. `0 < start < end <` the animation's length, and the pose is the same at both ends |
+| `claims = ["part", ...]` | a base, gait or action | Parts no gesture may move while this clip plays. Nothing is claimed unless you say so |
+| `base = 0..1` | an action | How much of the idle stays under the action; 1 without the key |
+| `marks = { hit = 0.5 }` | any | Named moments in seconds for the game: when a hit lands, when a sound plays |
+| `every = [shortest, longest]` | a gesture | Seconds between two of the gesture, at random in that range; the game may change it |
+
+`check` refuses a key on the wrong kind of clip, a claimed part the model
+lacks, a mark after the animation's end, and a loop section whose two ends
+differ by more than 0.2 degree, 0.02 texel or 0.002 of scale on any part.
+`measure <id> --animation <name>` prints the seam: the jump, and the kink
+(the change of speed across it), which is yours to judge by eye.
+
+### The play-data file
+
+`mobs/<id>/<id>.play.json` carries the clips' data to the game side, so
+nothing is typed twice there: per clip its kind, length, the parts it
+moves, a gait's stride, and what `[play]` says. `build <id>` writes it
+with the model; after a change to the card alone, `python tools/assets.py
+play <id>` writes it again. It is generated: never edit it. `check`
+refuses one that no longer matches the card, the vocabulary and the
+model, and warns about a mob from before it that has none.
+
+```json
+{
+  "format": 1,
+  "id": "bear",
+  "clips": {
+    "walk": { "play": "gait", "length": 1.0, "loops": true, "parts": ["body", "head"], "stride": 0.62 },
+    "graze": { "play": "action", "length": 6.0, "loops": false, "parts": ["head"], "loop": [1.6, 4.0] },
+    "ear_flick_right": { "of": "ear_flick", "play": "gesture", "length": 0.4, "loops": false,
+                         "parts": ["ear_right"], "every": [3, 10] }
+  }
+}
+```
+
+`of` is the vocabulary's name where the clip's differs (one side of a
+gesture); `from` and `to` appear where the vocabulary names them.
 
 **`[planned]`.** Animations the idea wants that are not made in this
 pull request (the tier is the least a mob gets; a first version may ship
@@ -213,7 +271,7 @@ description = "Four legs, body, head"
 parts = ["body", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left"]
 optional_parts = ["tail", "ear_right", "ear_left"]
 animations = ["walk", "idle"]
-wanted = ["run", "fall_asleep", "sleep", "wake_up"]
+wanted = ["run", "sleep"]
 wanted_one_of = [["graze", "eat_held", "eat_ground"]]
 ```
 
@@ -236,6 +294,12 @@ A model that breaks one of these cannot be taken into the game:
 - Animation names are `animation.<id>.<name>`; keyframes use linear or
   catmull-rom interpolation only; no Molang, no effect keyframes; an
   animation only moves parts that exist.
+- An action or a gesture starts and ends exactly in the rest pose (unless
+  the vocabulary names another clip it starts from or ends in); whole
+  turns count as the same pose. A gesture
+  plays once, is at most 2 seconds long, and its clip of one side moves
+  no part of the other. A loop section closes
+  ([the play table](#the-play-table)).
 - Textures are embedded PNGs, one texel per model unit, named `<id>` and
   `<id>_<suffix>`: `<id>_blink`, a form's `<id>_<form>`, a coat's
   `<id>_<coat>` ([forms and coats](#forms-and-coats)).

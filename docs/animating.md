@@ -27,11 +27,11 @@ What a mob gets, from its rig's `animations` and `wanted`
 
 | Mob | Gets |
 |---|---|
-| Walking (quadruped, biped, insect) | `idle`, `walk`, `run`; one of `graze`, `eat_held`, `eat_ground`; `fall_asleep`, `sleep`, `wake_up` |
-| Bird | `idle`, `walk`, `take_off`, `fly`, `land`; one way to eat; the three of sleep. `glide` and `run` where the bird soars or runs |
+| Walking (quadruped, biped, insect) | `idle`, `walk`, `run`; one of `graze`, `eat_held`, `eat_ground`; `sleep` |
+| Bird | `idle`, `walk`, `take_off`, `fly`, `land`; one way to eat; `sleep`. `glide` and `run` where the bird soars or runs |
 | Fish | `idle`, `swim` |
 | Every mob that hurts something | `attack`, the hit itself |
-| Every mob | one or two motions of its own that make it this animal |
+| Every mob | one or two motions of its own that make it this animal, and the gestures it would make (an ear flick, a tail swish) |
 
 `trot`, the gait between walk and run, is optional (long-legged hoofed
 animals mostly). Water-living mobs add `swim`.
@@ -41,11 +41,9 @@ animals mostly). Water-living mobs add `swim`.
   (a squirrel), `eat_ground` for food lying on the ground (meat-eaters
   and omnivores). No animation holds an item: the game draws the food,
   the animation moves only the mob.
-- **Sleep** is three animations, because the game does not blend between
-  them: `fall_asleep` ends in the pose `sleep` starts from, and `wake_up`
-  starts from it. `wake_up` is an animal getting up after a night's rest:
-  slower than `fall_asleep`, with the stretch, yawn or shake the real
-  animal does.
+- **Sleep** is one action: its way in is settling down, its loop section
+  is sleeping, its way out is getting up after a night's rest, slower
+  than settling, with the stretch, yawn or shake the real animal does.
 - **`walk`, `trot` and `run`** are played by distance: each has its card
   table with stride and length ([layout](layout.md#the-mob-card-mobtoml)).
 - **A new motion.** Look for an existing name first; reuse beats a
@@ -54,8 +52,132 @@ animals mostly). Water-living mobs add `swim`.
   animal.
 
 `check` refuses a name not in the vocabulary, and warns about an old name
-(`takeoff`, `eat`, `rooting`: it names the new one), a core animation in
-the wrong loop mode, and what the rig wants but the card lacks.
+(`takeoff`, `eat`, `fall_asleep`: it names the new one), a clip in the
+wrong loop mode for how it is played (below), and what the rig wants but
+the card lacks.
+
+## How the game plays a clip
+
+The game does not play one animation at a time. It plays clips in layers
+and adds them up: every key is an offset from the rest pose, and the
+offsets of all playing clips are summed. The vocabulary's `play` says
+which layer a name belongs to:
+
+| `play` | Loop mode | What it is | Examples |
+|---|---|---|---|
+| `base` | loop | What the mob does when it does nothing else. Small motion only: breathing, a slow sway | `idle` |
+| `gait` | loop | Moving | `walk`, `trot`, `run`, `swim`, `fly`, `climb` |
+| `action` | once | One thing the mob does, from rest back to rest. One at a time; the game decides which and for how long | `graze`, `sleep`, `wallow`, `warn`, `attack` |
+| `gesture` | once | A short motion of a part or two, which the game starts at random on top of anything | `ear_flick`, `tail_swish` |
+
+What follows from the sum:
+
+- **Key only what the clip means to move.** A part a clip does not key is
+  free for the other layers: a graze that leaves the tail alone lets the
+  tail swish while the mob eats.
+- **An action and a gesture start and end exactly in the rest pose.**
+  Begin and end the timeline with `REST`, and let every lagged part
+  arrive inside the clip. `check` refuses a clip that ends off rest. The
+  exceptions are named by the vocabulary (`from`, `to`): taking off ends
+  in the pose `fly` starts with, landing starts from it.
+- **Far poses are reached inside the action**, with its own keys: lying
+  down, rolling over, rearing. The game fades only when it interrupts an
+  action, over a fifth of a second, and a fade between two far poses
+  looks wrong.
+- **One clip, one thing.** A threat display, a rush and a hit are three
+  clips (`warn`, the gait, `attack`); the game puts them in order. A
+  reaction to the world (the head lifting at a noise, `alert`) is an
+  action the game starts when it happens, never a part of the idle.
+
+### Actions and loop sections
+
+Many actions have a middle that could go on: chewing, sleeping, rubbing
+in the dust, pawing, keeping watch. Mark that middle as the action's
+**loop section** in the card ([the play table](layout.md#the-play-table)).
+The game plays the way in once, repeats the loop section for as long as
+it holds the action, then plays the way out:
+
+```python
+def graze(mob):
+    anim = mob.animation("graze", 6.0, "once")
+    t = Timeline(anim)
+    t.at(0, REST).at(1.0, GRAZING, ease="in_out", lag={"beard": 0.15})   # the way in
+    t.hold(until=4.9, lag={})
+    t.at(5.8, REST, ease="in_out", lag={"beard": 0.15})                  # the way out
+    t.add("head", "rotation", x=between(wave(3, 0.8), 1.3, 4.7))         # chewing nods, period 0.8 s
+    t.write()
+```
+
+```toml
+[play]
+graze = { loop = [1.6, 4.0] }    # three chewing nods, well inside the hold
+```
+
+- The pose and the motion must be the same at both ends. Put the ends
+  where everything has arrived (after the longest lag) and any fade-in of
+  a formula is over, a whole number of the formulas' periods apart.
+- Keep it short, one to three cycles of what repeats: when the game lets
+  go, the clip plays on to the loop section's end before the way out
+  begins.
+- `python tools/assets.py measure <id> --animation graze` prints the
+  seam: the jump between the two ends, which `check` limits, and the
+  kink, the change of speed across it, which you judge on the review
+  page.
+
+An action without a loop section is played through once (`attack`, a
+`leap`).
+
+### Gestures
+
+A gesture is a flick: from rest to rest, at most two seconds, on a part
+or two. The idle does not contain them; the game plays each at random
+times, different for every animal, so a herd does not flick in step. The
+card says how often (`every`, seconds between two):
+
+```python
+def gestures(mob):
+    for side, sign in (("right", -1), ("left", 1)):
+        anim = mob.animation(f"ear_flick_{side}", 0.4, "once")
+        curve(anim, f"ear_{side}", "rotation", x=twitch(0.05, -18), z=twitch(0.05, 10 * sign))
+    anim = mob.animation("tail_swish", 1.4, "once")
+    curve(anim, "tail", "rotation", z=twitch(0.05, 25, length=0.6) + twitch(0.75, -15, length=0.5))
+```
+
+```toml
+[animations]
+ear_flick = "An ear flicks back"
+tail_swish = "The tail swishes against flies"
+
+[play]
+ear_flick = { every = [3, 10] }
+tail_swish = { every = [4, 12] }
+```
+
+A gesture with a left and a right is one name in the card and the
+vocabulary; its clips are `<name>_right` and `<name>_left`, each moving
+its own side only.
+
+### Claims
+
+A gesture adds to whatever plays. Where that would spoil an action, the
+action **claims** the part in the card, and the game plays no gesture on
+it meanwhile:
+
+```toml
+[play]
+alert = { loop = [0.6, 1.4], claims = ["ear_right", "ear_left", "tail"] }
+```
+
+Claim a part when its pose is the point of the action: the ears pricked
+in `alert`, the tail up stiff in `warn`. Do not claim a part that merely
+moves along: ears that droop a little while grazing may still flick.
+Nothing is claimed unless the card says so. Where an action moves a part
+far (ears laid flat in sleep), look at the gesture on top of it before
+you decide.
+
+`base` says how much of the idle stays under an action (1 without the
+key): give `base = 0` to an action whose pose the idle's sway would
+disturb, such as lying on its side.
 
 ## The walk
 

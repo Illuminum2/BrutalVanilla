@@ -317,15 +317,15 @@ class Rules(unittest.TestCase):
         self.assertIn("[planned] 'takeoff' is called 'take_off' in the vocabulary", "\n".join(self.warnings()))
 
     def test_rig_wants_run_sleep_and_one_way_to_eat(self):
-        """The bear has walk, idle and rear: the quadruped rig wants run, the sleep and one way of eating."""
+        """The bear has walk, idle and rear: the quadruped rig wants run, sleep and one way of eating."""
         wanted = [w for w in self.warnings() if "the rig wants" in w]
-        self.assertEqual(len(wanted), 5, wanted)
+        self.assertEqual(len(wanted), 3, wanted)
         self.assertIn("one of graze, eat_held, eat_ground", wanted[-1])
         self.bear.edit_card('[walk]', '[planned]\neat_ground = "Tearing at food"\n\n[walk]')
-        self.assertEqual(len([w for w in self.warnings() if "the rig wants" in w]), 5)
+        self.assertEqual(len([w for w in self.warnings() if "the rig wants" in w]), 3)
         self.bear.edit_card('[planned]\neat_ground', 'eat_ground')
         self.bear.edit_model(lambda d: d["animations"].append(dict(animation(d, "rear"), name="animation.bear.eat_ground")))
-        self.assertEqual(len([w for w in self.warnings() if "the rig wants" in w]), 4)
+        self.assertEqual(len([w for w in self.warnings() if "the rig wants" in w]), 2)
 
     def test_run_needs_its_table(self):
         def add_run(d):
