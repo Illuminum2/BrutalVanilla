@@ -34,7 +34,7 @@
     }
   ],
   "mob": "moose",
-  "next": 8,
+  "next": 18,
   "notes": [
     {
       "camera": null,
@@ -437,6 +437,649 @@
       "stage": "animated",
       "status": "accepted",
       "text": ""
+    },
+    {
+      "attachments": [
+        "37ca4375e4271d83.png",
+        "fb82c77b899cdc37.png"
+      ],
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 1017,
+        "part": null,
+        "pitch": 13.0,
+        "time": 0.0,
+        "width": 1598,
+        "yaw": 30.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-04T09:54:33Z",
+      "model": "moose.bbmodel",
+      "number": 8,
+      "page_lang": "en",
+      "point": null,
+      "reply": {
+        "at": "2026-12-04T10:12:37Z",
+        "change": "0104c501386a",
+        "text": "Front proportions after your photos: the body is now narrow and deep as on a real moose, the head as wide as the chest. Chest 14x13 -> 10x13 (width/depth 1.08 -> 0.77), rump 12 -> 8 wide, hump 12 -> 8 wide; skull 8 wide = 0.8 of the chest (was 0.57). Legs 3x3 + shoulder 5x6 / thigh 5x8 -> columns 2 wide x 3 deep + shoulder 3x4 / thigh 3x7, gap between the front legs 8 -> 6. Ears 4x3x1 sideways -> 3x6x1 upright, splayed 40 deg out. Overall width (antlers) 31.4 -> 29.8, height 41.4 -> 42.4, length 44.9 -> 46.6 texels. Antler palms turned 35 deg about the vertical so their broad face shows from the front too."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "Proportions look wrong from the front",
+      "version": {
+        "built": "2026-12-04T09:48:07Z",
+        "hash": "3e8cad3f2ca9"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": null,
+      "created": "2026-12-04T09:57:37Z",
+      "model": null,
+      "number": 9,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-04T09:54:06Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Build it as planned"
+              ],
+              "text": ""
+            },
+            "header": "Plan",
+            "kind": "single",
+            "options": [
+              {
+                "description": "blockout next, then texture, then animations",
+                "label": "Build it as planned",
+                "recommended": true
+              },
+              {
+                "description": "write them under Other",
+                "label": "Build it with changes",
+                "recommended": false
+              }
+            ],
+            "question": "NOW (measure): 55 boxes. Body 3 (chest 14x13x14, rump 12x11x13, hump 12x5x12 at 14 deg), neck 10x9x10, head 3 (skull 8x8x7, muzzle 6x7x7, jaw 4x1x5), ears 2, bell 1 (a 2x6x3 box), tail 1, legs 12 (each: column 3x3, shoulder 5x10x6 or thigh 5x10x8, and a 3x3 shin for the knee), antlers 32 (16 a side: 4 stacked 1-texel plates make the palm's stepped outline, 6 tines and a 5-box brow palm, all in one flat plane). Leg thickness at the top 5x6 front, 5x8 hind; red deer (withers 22): column 2x2, shoulder 3x3, thigh 3x6, so ours is about the red deer scaled by 1.55, and still too thick. Bison 23 boxes. NEW PLAN, 37 boxes (19 without the antlers; red deer 17): chest 12x13x14 (y 19..32) + rump 10x11x13 (top 31) + hump 10x4x14 tilted 10 deg, withers about 35, the rump 4 lower. Neck one block 10x9x9 rising 8 deg. Head: skull 8x8x8, then muzzle 6x7x8 and jaw 4x2x6 as one group tipped 10 deg nose-down (the nose overhangs the jaw by 2); the head rests about 20 deg nose-down, so the face hangs about 30 deg: long, heavy, drooping. Ears 4x3x1. Bell (dewlap): a 2D plane 0x7x3 under the throat (top row inside the neck), painted both sides; female 0x4x3, old 0x9x3. Legs: plain columns, no knee, 2 wide x 3 deep, front 23 long (pivot y 22), hind 24 (pivot y 23), with a shoulder 3x7x4 and a thigh 3x9x7, 1 out of the body's side as the red deer's; 19 of leg visible under the chest, legs/withers 0.55 (a real moose about 0.55-0.6). Pale stockings (lower 10 texels) and dark hooves painted. Tail 2x4x1. Antlers in 3D, 9 boxes a side: beam 4x2x2 rising out of the skull; the palm 2 thin plates at different angles so it is cupped, not flat (a lower plate 1x5x9 lying 60 deg out, the rim 1x4x8 standing 25 deg out); 4 tines 1x3x1 along the rim, each its own part fanned from 20 deg forward to 25 deg back; a brow palm 1x3x5 pointing forward and up with 1 tine. Overall about 2.8 long, 2.6 high with the antlers, 2.0 wide. Old bull: palm 2 longer, spread 8 deg wider, a fifth tine (39 boxes); female: no antlers, 1 narrower each side (19 boxes). Walk, trot, run, attack, sleep and the rest are re-keyed on the straight legs."
+          },
+          {
+            "answer": {
+              "picked": [
+                "2 wide x 3 deep"
+              ],
+              "text": ""
+            },
+            "header": "Leg thickness",
+            "kind": "single",
+            "options": [
+              {
+                "description": "slim from the front like the red deer, a bit deeper from the side",
+                "label": "2 wide x 3 deep",
+                "recommended": true
+              },
+              {
+                "description": "exactly the red deer's columns, very thin at the moose's 34 height",
+                "label": "2 x 2",
+                "recommended": false
+              },
+              {
+                "description": "as now, only the shoulder and thigh get smaller",
+                "label": "3 x 3",
+                "recommended": false
+              }
+            ],
+            "question": "How thick should the leg columns be? Shoulder and thigh boxes stay 3 wide either way."
+          },
+          {
+            "answer": {
+              "picked": [
+                "No knee: plain columns"
+              ],
+              "text": ""
+            },
+            "header": "Knee",
+            "kind": "single",
+            "options": [
+              {
+                "description": "as the red deer; 1 box less per leg, the walk swings whole legs",
+                "label": "No knee: plain columns",
+                "recommended": true
+              },
+              {
+                "description": "a 2-box leg that folds only while the foot is in the air",
+                "label": "Keep the knee",
+                "recommended": false
+              }
+            ],
+            "question": "Anton asked for a bending knee earlier (the shin a part of its own, bending only in the air). Your note says the legs might not need to bend. Drop it?"
+          },
+          {
+            "answer": {
+              "picked": [
+                "4 a side"
+              ],
+              "text": ""
+            },
+            "header": "Antler tines",
+            "kind": "single",
+            "options": [
+              {
+                "description": "9 boxes a side, 37 in all",
+                "label": "4 a side",
+                "recommended": true
+              },
+              {
+                "description": "11 boxes a side, 41 in all, closer to a big bull's palm",
+                "label": "6 a side",
+                "recommended": false
+              }
+            ],
+            "question": "How many tines on the main palm?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-04T10:12:36Z",
+        "change": "0104c501386a",
+        "text": "Built as answered: 55 -> 37 boxes (female 19, old 39). Plain 2x3 leg columns without a knee (front 23 long, hind 24) with a shoulder 3x6x4 and a thigh 3x7x7, 4 tines a side. Details and the front proportions in note 8's answer."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": ""
+    },
+    {
+      "attachments": [
+        "33da3e89e1272edf.png"
+      ],
+      "camera": {
+        "animation": "run",
+        "flat": false,
+        "grid": false,
+        "height": 1010,
+        "part": null,
+        "pitch": 1.0,
+        "time": 0.0,
+        "width": 1598,
+        "yaw": 272.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-04T10:14:02Z",
+      "model": "moose.bbmodel",
+      "number": 10,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 0,
+        "frames": 42,
+        "length": 0.7,
+        "playing": false
+      },
+      "point": {
+        "cube": "tail",
+        "face": "east",
+        "part": "body/tail",
+        "pivot": [
+          0.0,
+          30.0,
+          14.0
+        ],
+        "pixel": [
+          446,
+          406
+        ],
+        "position": [
+          1.0,
+          28.76,
+          15.11
+        ],
+        "side": "mob's right",
+        "texel": [
+          88,
+          83
+        ]
+      },
+      "reply": {
+        "at": "2026-12-04T10:15:20Z",
+        "change": "47a3ff45f11e",
+        "evidence": {
+          "region": [
+            414,
+            374,
+            478,
+            438
+          ],
+          "region_changed": 645,
+          "region_pixels": 4096,
+          "view_changed": 1837,
+          "view_pixels": 1613980
+        },
+        "text": "Tail 2x4x1 on the rump's back face -> 2x6x2 with its front half 1 inside the rump and its top 1 above the pivot (pivot (0, 30, 14) -> (0, 29, 14)). Run: tail/rump overlap 1 at rest, gap 0 through the whole run (was 0 contact, the tail swung off the rump)."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "The tail looks a bit disconnected when the moose is running",
+      "version": {
+        "built": "2026-12-04T10:11:25Z",
+        "hash": "106b78d15602"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 0,
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "attachments": [
+        "3c71dfd2f21dfefb.png",
+        "e1a9df27e5b54fb3.png"
+      ],
+      "camera": {
+        "animation": "run",
+        "flat": false,
+        "grid": false,
+        "height": 1010,
+        "part": null,
+        "pitch": 29.0,
+        "time": 0.0,
+        "width": 1598,
+        "yaw": 358.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-04T10:16:41Z",
+      "model": "moose.bbmodel",
+      "number": 11,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 0,
+        "frames": 42,
+        "length": 0.7,
+        "playing": false
+      },
+      "point": null,
+      "reply": {
+        "at": "2026-12-04T10:20:10Z",
+        "change": "83b1a64b440b",
+        "text": "Antlers rebuilt after your photos, still 9 boxes a side (old 10): beam 5x2x2 -> 6x2x2 running straight out sideways (5 deg up); at its end the palm rises as a broad plate 5 wide x 8 tall x 1, its face to the front and out (it was a 1x6x10 plate lying flat), leaning 25 deg out and its outer edge turned 30 deg back; a wing 3x5x1 off its outer edge turned 35 deg further back; 3 tines 1x3x1 up along the palm's top and 1 on the wing pointing out; a brow branch 1x2x6 forward from the beam with an upright tine. Span 29.8 -> 33.3 texels (2.08 blocks), top of the tines y 41.2. Old bull: palm 6x9, leaning 31 deg, a fifth tine, span 36.3. Ears: splay 40 -> 12 deg, so they stand upright behind the beams as in the photos (3x6x1)."
+      },
+      "rounds": [
+        {
+          "created": "2026-12-04T10:22:28Z",
+          "kind": "instruction",
+          "page_lang": "en",
+          "reply": {
+            "at": "2026-12-04T10:26:10Z",
+            "change": "f15662682d6a",
+            "text": "Antlers now sweep backwards and out: the palm's turn was the wrong way round (its outer edge went 30 deg forward); now its outer edge is turned 30 deg back and the palm leans 20 deg back and 25 deg out, the wing turned 35 deg further back. Seen from above, the palm's outer end is now 5 texels behind the beam (was 3 in front); from the side the palm rises up and back over the neck. Span 33.3 -> 34.8 texels (2.17 blocks), top y 41.2 -> 40.7; old bull 37.6. Ears: the front face inside the dark rim is now pale (bear_muzzle shades 2-3, palest at the tip), 1x4 texels on each 3x6 ear; before only the one middle texel of row 2 was painted, and darkest."
+          },
+          "text": "The ears have no lighter inside texture. The antlers are still going in the totally wrong direction, not backwards and out as expected"
+        }
+      ],
+      "stage": "animated",
+      "status": "accepted",
+      "text": "The antlers are totally wrong, and so is the ear tilt.",
+      "version": {
+        "built": "2026-12-04T10:15:00Z",
+        "hash": "556f78006f77"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 0,
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "attachments": [
+        "1e8bf8498af6a83b.png"
+      ],
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 1010,
+        "part": null,
+        "pitch": 10.0,
+        "time": 0.0,
+        "width": 1598,
+        "yaw": 93.0,
+        "zoom": 1.02
+      },
+      "created": "2026-12-04T10:28:48Z",
+      "model": "moose.bbmodel",
+      "number": 12,
+      "page_lang": "en",
+      "point": null,
+      "reply": {
+        "at": "2026-12-04T10:30:56Z",
+        "change": "d9da006ab5e1",
+        "text": "Jaw removed (the 4x2x6 box and its part) from all three models: 37 -> 36 boxes (female 18, old 38). The mouth stays painted on the muzzle's bottom front row. Chewing in idle and graze now moves the muzzle a little (1 to 1.5 deg up-down and sideways); the yawn in wake_up became a neck stretch with the nose lifted 8 deg (card line changed to match)."
+      },
+      "selection": [
+        {
+          "kind": "group",
+          "part": "body/neck/head/muzzle/jaw"
+        }
+      ],
+      "stage": "animated",
+      "status": "accepted",
+      "text": "The moose looks more accurate without the jaw, so remove that",
+      "version": {
+        "built": "2026-12-04T10:24:59Z",
+        "hash": "4de23822ce41"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 1010,
+        "part": null,
+        "pitch": 30.0,
+        "time": 0.0,
+        "width": 1598,
+        "yaw": 45.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-04T10:32:50Z",
+      "model": "moose.bbmodel",
+      "number": 13,
+      "page_lang": "en",
+      "point": null,
+      "reply": {
+        "at": "2026-12-04T11:16:59Z",
+        "change": "c37e3656defe",
+        "text": "Hump as answered: kept sloping down to the back, its box 8x4x12 -> 8x4x9 with the front edge 3 back (z -12 -> -9), so the peak (y 34.5 -> 33.9) sits above the front legs (z -11..-8) and the neck rises into it in front. Withers 33.9, rump 31. Ears 3x6x1 -> 3x5x1, top 1 lower."
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": "Flip the hump and shrink the ears by one voxel",
+      "version": {
+        "built": "2026-12-04T10:29:54Z",
+        "hash": "7b02bcba6479"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": "graze",
+        "flat": false,
+        "grid": false,
+        "height": 1017,
+        "part": null,
+        "pitch": 12.0,
+        "time": 2.35,
+        "width": 1598,
+        "yaw": 71.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-04T10:41:34Z",
+      "model": "moose.bbmodel",
+      "number": 14,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 141,
+        "frames": 361,
+        "length": 6.0,
+        "playing": false
+      },
+      "point": null,
+      "reply": {
+        "at": "2026-12-04T11:23:35Z",
+        "change": "e8efeebc060e",
+        "text": "Two grazes, as answered. graze (7 s, low grass): the front tips 32 deg about the hips, the forearms stand upright on the knees (knee on the ground, y 0), the shins fold 95 deg back along the ground, the hind legs stay planted (sink 0); neck -4, muzzle at the grass (lowest y -0.2), four pulls and chewing, then up. graze_high (5 s, new motion, its table added to style/animations.toml): only neck -45 and head -10, muzzle down to y 10.6, all feet planted, chewing. Knee on the front legs only: column 2x23x3 -> upper 2x12x3 + shin 2x12x3 at y 11 (38 boxes, female 20, old 40). In the walk the front knee folds up to 18 deg only while the foot is in the air (feet slide 0.04, sink 0.03, as before); trot and run keep straight legs. Lying: forelegs folded under the chest (forearm back 90, shin 170 forward), no longer straight through the rump."
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": "The moose should have a high and low grass graze, high is just the neck bending down, and low is them kneeling down (you do have to bend the front legs for that)",
+      "version": {
+        "built": "2026-12-04T10:35:06Z",
+        "hash": "7d9e4e3ab02b"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 141,
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": "graze",
+        "flat": false,
+        "grid": false,
+        "height": 1017,
+        "part": null,
+        "pitch": 23.0,
+        "time": 6.0,
+        "width": 1598,
+        "yaw": 313.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-04T10:41:49Z",
+      "model": "moose.bbmodel",
+      "number": 15,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 360,
+        "frames": 361,
+        "length": 6.0,
+        "playing": false
+      },
+      "point": {
+        "cube": "skull",
+        "face": "east",
+        "part": "body/neck/head",
+        "pivot": [
+          0.0,
+          30.0,
+          -18.0
+        ],
+        "pixel": [
+          928,
+          464
+        ],
+        "position": [
+          4.0,
+          30.19,
+          -23.6
+        ],
+        "side": "mob's right",
+        "texel": [
+          6,
+          59
+        ]
+      },
+      "reply": {
+        "at": "2026-12-04T10:55:23Z",
+        "change": "c6cb52cffebf",
+        "evidence": {
+          "region": [
+            896,
+            432,
+            960,
+            496
+          ],
+          "region_changed": 947,
+          "region_pixels": 4096,
+          "view_changed": 10476,
+          "view_pixels": 1625166
+        },
+        "text": "The side eye was placed by model-space height, and the head's 18 deg nose-down tilt moved it to the skull side's top-front corner, half under the antler beam's shade (only 3 dark texels, no light). Now placed by the face's own rows: a 2x2 eye on each side of the skull, its front 2 columns, rows 2 and 3 from the top (head-local y 29..31), dark with a light catchlight at the front top, pale fur rows above and below. The blink texture closes it with two lid rows."
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": "The moose has no clear eye pixels",
+      "version": {
+        "built": "2026-12-04T10:35:06Z",
+        "hash": "7d9e4e3ab02b"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 360,
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": null,
+      "created": "2026-12-04T10:57:24Z",
+      "model": null,
+      "number": 16,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-04T10:55:23Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Keep the slope, peak over the front legs"
+              ],
+              "text": ""
+            },
+            "header": "Hump",
+            "kind": "single",
+            "options": [
+              {
+                "description": "peak at the middle of the back (z 0), low over the shoulders",
+                "label": "Flip as asked",
+                "recommended": false
+              },
+              {
+                "description": "hump front edge moved 3 back (z -12 -> -9) and 1 lower, so the peak is above the front legs and the neck rises into it",
+                "label": "Keep the slope, peak over the front legs",
+                "recommended": true
+              }
+            ],
+            "question": "Note 13, flip the hump: now the hump box is highest at its front edge (y 34.5, z -11.7, over the chest front, 1.5 in front of the front legs) and falls to y 32 at z 0, where the rump (top 31) begins. Flipped, its peak would sit at z 0, the middle of the back, 3.5 above the rump right behind it and lowest over the shoulders. On a real moose the highest point is the withers over the front legs and the back falls from there to the rump (as in your side photo). Which do you want?"
+          },
+          {
+            "answer": {
+              "original": "On walk alone the front legs could also slightly bend, probably not on run, the hind legs can stay fixed",
+              "picked": [],
+              "text": "On walk alone the front legs could also slightly bend, probably not on run, the hind legs can stay fixed"
+            },
+            "header": "Front knee",
+            "kind": "single",
+            "options": [
+              {
+                "description": "+2 boxes; the hind legs stay plain",
+                "label": "Knee on the front legs only",
+                "recommended": true
+              },
+              {
+                "description": "+4 boxes; the hind legs fold too when lying",
+                "label": "Knee and hock on all four legs",
+                "recommended": false
+              }
+            ],
+            "question": "Note 14, low graze on the knees: kneeling needs a bending front leg. I would split only the front legs at the knee (y 11): upper column 2x12x3 with the shoulder, lower 2x11x3, +2 boxes (36 -> 38). The knee bends only in the low graze and in fall_asleep, sleep and wake_up (forelegs then fold under the chest instead of lying straight inside the body); walk, trot and run keep straight legs. The hind legs stay one column."
+          },
+          {
+            "answer": {
+              "picked": [
+                "graze = low (kneeling), graze_high = neck down"
+              ],
+              "text": ""
+            },
+            "header": "Graze names",
+            "kind": "single",
+            "options": [
+              {
+                "description": "the game's graze on grass is the kneel, as a moose does for low grass; graze_high added to the vocabulary as a motion",
+                "label": "graze = low (kneeling), graze_high = neck down",
+                "recommended": true
+              },
+              {
+                "description": "graze_low added to the vocabulary as a motion",
+                "label": "graze = high (neck down), graze_low = kneeling",
+                "recommended": false
+              }
+            ],
+            "question": "Note 14, two grazes need two names. `graze` is the core name the game plays when the mob eats plants on the ground; the vocabulary (style/animations.toml) has no second eating name (`browse` is listed as an old name of `graze`, so check warns about it). The guide says a new motion gets its table in style/animations.toml in this pull request, outside the mob's folder. Which?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-04T11:23:46Z",
+        "change": null,
+        "text": "Done as answered: hump peak over the front legs (note 13), front knees only, bending a little in the walk (up to 18 deg, only with the foot in the air), straight in trot and run, hind legs plain (note 14); graze = low kneeling, graze_high = neck down, its vocabulary table added (note 14)."
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": ""
+    },
+    {
+      "camera": {
+        "animation": "walk",
+        "flat": false,
+        "grid": false,
+        "height": 1010,
+        "part": null,
+        "pitch": 7.0,
+        "time": 0.5,
+        "width": 1598,
+        "yaw": 13.0,
+        "zoom": 1.05
+      },
+      "created": "2026-12-04T11:24:26Z",
+      "model": "moose.bbmodel",
+      "number": 17,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 30,
+        "frames": 72,
+        "length": 1.2,
+        "playing": true
+      },
+      "point": null,
+      "reply": {
+        "at": "2026-12-04T11:24:32Z",
+        "change": null,
+        "text": "Shipping: preview, check, feedback note, ship, then the pull request comment."
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": "Ship it",
+      "version": {
+        "built": "2026-12-04T11:21:57Z",
+        "hash": "832b9ba3c21b"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 30,
+        "playing": true,
+        "sheet": false,
+        "tab": "animated"
+      }
     }
   ]
 }

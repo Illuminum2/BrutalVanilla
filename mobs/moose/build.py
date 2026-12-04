@@ -1,53 +1,97 @@
 """The moose (the main model: the bull).
 
-Size: card 2.7 x 2.1 x 0.9 blocks -> about 43 long, 34 high at the hump, 14 wide texels.
-The antlers stand above the hump and out past the body.
+Size: card 2.7 x 2.1 x 0.9 blocks -> about 43 long, 34 high at the withers, 14 wide texels.
+The antlers stand above the withers and out past the body.
+
+Approach: blocky, as the style guide asks (owner's 3D review: 55 boxes with stepped antler palms
+and knee joints were too detailed, the legs too thick). One box per body part; the body a chest
+and a lower rump with the hump one tilted box on the chest; the muzzle tipped nose-down as the
+badger's and the red deer's; plain column legs as the red deer's; the bell a 2D plane; stockings,
+hooves, nose and eyes painted. Only the antlers are built in detail: palmate, in 3D.
 
 Part list (texels, w x h x l):
-  body              chest 14x13x14, rump 12x11x13
-    hump            12x5x12, tilted 14 degrees: its front 3 above the chest, sloping down to the rump
-    neck            10x9x10
-      bell          2x6x3, the dewlap, its top row inside the neck
-      head          skull 8x8x7, muzzle 6x7x7; rests 12 degrees nose-down
-        jaw         4x1x5 under the muzzle, behind its overhanging end
-        ear_right/left     4x3x1 each, sideways behind the antler beams
-        antler_right/left  beam 5x2x2; turned back 12 degrees, so they stay upright
-          palm_right/left  10 boxes: root, three steps, 6 uneven tines; tilted 35 degrees out
-          brow_right/left  5 boxes: stem, palm, 3 tines; points forward, tilted 15 degrees out
-    front_leg_right/left   column 3x9x3, shoulder 5x10x6
-      front_shin_right/left  3x10x3 (the knee, note 4)
-    hind_leg_right/left    column 3x8x3, thigh 5x10x8
-      hind_shin_right/left   3x11x3 (the hock)
-    tail            2x4x1
-  55 boxes, 32 of them the antlers, the signature feature (note 2); 23 without them.
+  body              chest 10x13x14 (deep and narrow, as a moose is from the front), rump 8x11x13
+    hump            8x4x9, tipped 12 degrees front-up about its back top edge: the withers 1.9 above the
+                    chest, the peak over the front legs (note 13)
+    neck            6x10x9, rising 8 degrees; narrower than the skull so their sides never share a plane
+      bell          the dewlap: a plane 0x7x3 under the throat, its top row inside the neck (female 0x4x3, old 0x9x3)
+      head          skull 8x8x8; rests 26 degrees nose-down against the neck (net 18 down)
+        muzzle      6x7x8, tipped 10 degrees further nose-down about the skull's front top (MUZZLE_TIP);
+                    no jaw box (note 12): the mouth is painted under the overhanging nose
+        ear_right/left     3x5x1, upright, 12 degrees out, behind the antlers (notes 11, 13)
+        antler_right/left  3D and palmate (ANTLER), each box its own part at its own angle:
+                           beam 6x2x2 out sideways; palm 5x8x1 rising from its end, face forward,
+                           leaning 25 degrees out and turned 30 back; wing 3x5x1 off its outer
+                           edge, turned 35 further back; 3 tines 1x3x1 on the palm's top, 1 on the
+                           wing; a brow branch 1x2x6 forward from the beam with a tine
+    front_leg_right/left   2x12x3 columns, pivot at the shoulder (y 22); shoulder 3x6x4 on top
+      front_shin_right/left  2x12x3 below the knee (y 11, note 14): bends for kneeling and lying,
+                             and a little in the walk while the foot is in the air
+    hind_leg_right/left    2x24x3 columns, pivot at the hip (y 23); thigh 3x7x7 on top
+                           (the muscles 1 out of the body's side, as the red deer's)
+    tail            2x6x2, half inside the rump
+  38 boxes (was 55; red deer 31, bison 23), 18 of them the antlers, the signature feature.
+  Forms: female (no antlers, body 2 narrower: 20 boxes), old (palm 6x9, leaning further out, a fifth tine: 40).
 
-Closest mobs (measure): bison 23 boxes, legs 4 to 6 thick; red deer legs 2x2 at 22 high (about 3x3 at the
-  moose's 34), shoulder 3x6x4, thigh 3x7x6; ibex chest and rump as two body boxes.
+Closest mobs (measure): red deer 31 boxes, legs 2x2 columns at 22 withers with a shoulder 3x5x3
+  and thigh 3x7x6; bison 23 boxes, legs 6x6 and 4x6, 12 long.
 
 Proportion sheet (against the body length 27 = chest 14 + rump 13):
-  head 14 long (skull + muzzle) = 0.52; a moose's head is long
-  leg 18 visible under the chest, 19 under the rump = 0.67 to 0.70; cow 12/18 = 0.67
-  hump top 34, rump top 30: the hump stands 4 higher
-  antlers about 31 wide = 1.96 blocks
+  head about 16 long (skull 8 + muzzle 8) = 0.59; red deer 0.52: a moose's head is long and heavy
+  leg 19 visible under the chest; legs / withers 19/33.9 = 0.56 (a real moose about 0.55-0.6)
+  withers 33.9 (over the front legs), rump 31: the hump stands 2.9 higher
+  body 10 wide, 13 deep: narrow (red deer 8 x 10, cow 12 x 10)
 
-Signature features: long legs, shoulder hump, drooping nose with dewlap, broad antlers.
+Signature features: long legs, shoulder hump, long drooping head with an overhanging nose, the
+  bell, broad palmate antlers (and the pale stockings, painted).
 
-Face (front of the skull, 8 wide x 8 high, top row first; E eye, M muzzle):
-  . . . . . . . .   y 32   antler beams beside, y 31..33
-  E E . . . . E E   y 31   eyes 2 x 2 at x 2..4 and -4..-2 (note 3)
-  E E . . . . E E   y 30
-  . M M M M M M .   y 29   muzzle 6 wide, y 23..30, 7 long
+Face (front of the skull, 8 wide x 8 high, top row first; E eye on the side, M muzzle):
+  . . . . . . . .   y 31   antler beams out of the sides at y 31..33, ears behind them
+  E . . . . . . E   y 30   eyes on the sides of the skull at y 29..30, near its front
+  E M M M M M M E   y 29   muzzle 6 wide (x -3..3), y 24..31, 8 long, tipped
   . M M M M M M .   ...
-  . M M M M M M .   y 23   nostrils on its front at y 26; the jaw 4 wide, y 22
+  . M M M M M M .   y 24   the mouth painted on the muzzle's front bottom row
+  (head-local, before the neck's rise and the head's tilt)
 """
-
-import numpy as np
 
 from brutalvanilla import gait
 from brutalvanilla.animate import REST, Pose, Timeline, between, curve, own_scale, pos, rot, twitch, wave
 from brutalvanilla.build import Box, Model, Part, mirror
 
+import numpy as np
+
 import texture
+
+HUMP_TILT = 12     # the hump's front up
+NECK_LIFT = 8      # the neck's front up
+HEAD_DROP = 26     # the head's nose down against the neck
+MUZZLE_TIP = -10   # the muzzle further nose-down, so the nose bridge slopes and the nose hangs
+
+# The right antler in 3D (note 11): the beam runs out sideways from the skull; at its end the palm
+# rises as a broad plate, its face turned forward and out, leaning out and sweeping back, with an
+# outer wing turned further back; tines along the palm's top and the wing's edge point up; a brow
+# branch runs forward from the beam with a tine at its tip. Rows: name, parent, box size, box
+# corner, pivot, rotation (pitch, yaw, roll; -z leans a box's top out, -y turns its outer edge back,
+# -x tips its top forward). Head-local; the beam part turns back by the head's net tilt, so the
+# antler stands as designed when the head is at rest.
+ANTLER = (
+    ("antler", None, (6, 2, 2), (3, 31, -22), (3, 31, -21), (HEAD_DROP - NECK_LIFT, 0, 5)),
+    ("palm", "antler", (5, 8, 1), (8, 31, -22), (9, 32, -21), (20, 30, -25)),
+    ("wing", "palm", (3, 5, 1), (12, 32, -22), (13, 33, -22), (0, 35, -10)),
+    ("tine_1", "palm", (1, 3, 1), (8, 38, -22), (8, 38, -22), (0, 0, 12)),
+    ("tine_2", "palm", (1, 3, 1), (10, 38, -22), (10, 38, -22), (0, 0, 0)),
+    ("tine_3", "palm", (1, 3, 1), (12, 38, -22), (12, 38, -22), (0, 0, -12)),
+    ("tine_4", "wing", (1, 3, 1), (14, 36, -22), (14, 36, -22), (0, 0, -30)),
+    ("brow", "antler", (1, 2, 6), (6, 31, -27), (6, 32, -21), (15, -20, 0)),
+    ("brow_tine", "brow", (1, 3, 1), (6, 32, -27), (6, 32, -27), (-15, 0, -10)),
+)
+# The old bull's: the widest palms, 1 wider and 1 taller, leaning 6 degrees further out, a fifth tine.
+OLD_ANTLER = tuple(
+    (n, p, (6, 9, 1), c, pv, (20, 30, -31)) if n == "palm" else
+    (n, p, s, (c[0] + 1, c[1] + 1, c[2]), (pv[0] + 1, pv[1] + 1, pv[2]), r) if n in ("wing", "tine_1", "tine_2", "tine_3") else
+    (n, p, s, c, pv, r) for n, p, s, c, pv, r in ANTLER) + (
+    ("tine_5", "palm", (1, 3, 1), (8, 39, -22), (8, 39, -22), (0, 0, 25)),
+)
 
 # Lateral-sequence walk (behaviour.md, Gait): touchdown and duty factor per leg.
 GAIT = {"hind_left": (0.0, 0.64), "fore_left": (0.25, 0.64), "hind_right": (0.5, 0.64), "fore_right": (0.75, 0.64)}
@@ -55,113 +99,128 @@ TROT = {"hind_left": (0.0, 0.42), "fore_right": (0.02, 0.42), "hind_right": (0.5
 # Gallop: the hind feet land one after the other, then the fore feet (a guess from deer in general, not measured).
 GALLOP = {"hind_right": (0.0, 0.32), "hind_left": (0.1, 0.32), "fore_right": (0.4, 0.32), "fore_left": (0.5, 0.32)}
 ALL_LEGS = ("front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left")
-HIND_HIPS = (0, 21, 10)
+HIND_HIPS = (0, 23, 9)
+WALK_KNEE = -18   # the front knee's fold in the walk, while the foot is in the air (note 14)
+
+# Per leg: name, column corner, column height, pivot, and the muscle box on the upper leg
+# (name, size, corner): the shoulder in front, the thigh behind, 1 out of the body's side.
+LEGS = (("front_leg", (3, 0, -11), 23, (4, 22, -10), ("shoulder", (3, 6, 4), (3, 17, -12))),
+        ("hind_leg", (2, 0, 8), 24, (3, 23, 9), ("thigh", (3, 7, 7), (2, 17, 4))))
+LEG_SIZE = (2, 3)   # column width x depth
+# The knee (note 14): the legs named here split at this height into the column above and a shin
+# part below, so they fold for the low graze and lying down; the walk keeps them straight.
+KNEES = {"front_leg": 11}
 
 # Poses (offsets from rest). On head, neck and body +x lifts the nose; on a leg +x swings the foot forward.
-EARS_BACK = Pose(ear_right=rot(0, -35, -10), ear_left=rot(0, 35, 10))
-GRAZE = Pose(body=rot(-5.5, about=HIND_HIPS), neck=rot(-48) + pos(0, 1, 0), head=rot(-12), bell=rot(28) + pos(0, 2, 0),
-            front_leg_right=rot(30.5) + pos(0, 0.46, 0), front_leg_left=rot(-19.5) + pos(0, 0.88, 0), hind_leg_right=rot(5.5), hind_leg_left=rot(5.5))
+EARS_BACK = Pose(ear_right=rot(20, -35, 20), ear_left=rot(20, 35, -20))
+# Low graze (note 14): down on the front knees, as a moose does for grass, its neck being short for
+# its legs: the front tips 32 degrees about the hips, the forearms stand upright on the knees, the
+# shins fold back along the ground, the hind legs stay planted; the muzzle reaches the grass (y 0.2).
+ON_KNEES = Pose(body=rot(-32, about=HIND_HIPS), front_leg_right=rot(32), front_leg_left=rot(32), hind_leg_right=rot(32),
+                hind_leg_left=rot(32), front_shin_right=rot(-95), front_shin_left=rot(-95))
+GRAZE = ON_KNEES | Pose(neck=rot(-4), head=rot(0), bell=rot(20))
+GRAZE_PULL = GRAZE | Pose(neck=rot(-1), head=rot(4))
+# High graze: only the neck and head go down, to a shrub or tall grass (muzzle at about y 10).
+GRAZE_HIGH = Pose(neck=rot(-45), head=rot(-10), bell=rot(15))
 WARN = Pose(neck=rot(-22), head=rot(-4), bell=rot(22), tail=rot(-15)) | EARS_BACK
-STAMP_UP = WARN | Pose(front_leg_right=rot(22) + pos(0, 2, 0), front_shin_right=rot(-40))
+STAMP_UP = WARN | Pose(front_leg_right=rot(22) + pos(0, 2, 0))
 COIL = Pose(body=pos(0, -1.5, 2), front_leg_right=rot(6) + pos(0, 1.5, 0), front_leg_left=rot(6) + pos(0, 1.5, 0),
             neck=rot(-18), head=rot(-4), bell=rot(18)) | EARS_BACK
-RUSH = Pose(body=pos(0, 0, -5), front_leg_right=rot(24), front_leg_left=rot(-8) + pos(0, 1, 0), front_shin_right=rot(-20), front_shin_left=rot(-20), neck=rot(-10), head=rot(0), bell=rot(-10), tail=rot(-25)) | EARS_BACK
-RAISE = Pose(body=rot(12, about=HIND_HIPS) + pos(0, 0, -5), neck=rot(-6), head=rot(-6), front_leg_right=rot(55), front_shin_right=rot(-45), front_shin_left=rot(-25),
+RUSH = Pose(body=pos(0, 0, -5), front_leg_right=rot(24), front_leg_left=rot(-8) + pos(0, 1, 0), neck=rot(-10), head=rot(0), bell=rot(-10), tail=rot(-25)) | EARS_BACK
+RAISE = Pose(body=rot(12, about=HIND_HIPS) + pos(0, 0, -5), neck=rot(-6), head=rot(-6), front_leg_right=rot(40),
              front_leg_left=rot(-18), hind_leg_right=rot(-12), hind_leg_left=rot(-12), tail=rot(-25)) | EARS_BACK
 HIT = Pose(body=pos(0, 0, -6), neck=rot(-14), head=rot(-6), front_leg_right=rot(8), tail=rot(-10)) | EARS_BACK
 # Two steps back to the stance after the strike, so the fore feet do not slide home.
-BACK_1 = Pose(body=pos(0, 0, -4), neck=rot(-10), front_leg_left=rot(-3) + pos(0, 2, 0), front_shin_left=rot(-20), front_leg_right=rot(14)) | EARS_BACK
-BACK_2 = Pose(body=pos(0, 0, -2), neck=rot(-6), front_leg_left=rot(-6) + pos(0, 0.2, 0), front_leg_right=rot(6) + pos(0, 2, 0), front_shin_right=rot(-20))
-THRUST_LOW = Pose(body=pos(0, -1, 1), neck=rot(-38) + pos(0, 0.6, 0.6), head=rot(-18), bell=rot(45)) | EARS_BACK
+BACK_1 = Pose(body=pos(0, 0, -4), neck=rot(-10), front_leg_left=rot(-3) + pos(0, 2, 0), front_leg_right=rot(14)) | EARS_BACK
+BACK_2 = Pose(body=pos(0, 0, -2), neck=rot(-6), front_leg_left=rot(-6) + pos(0, 0.2, 0), front_leg_right=rot(6) + pos(0, 2, 0))
+THRUST_LOW = Pose(body=pos(0, -1, 1), neck=rot(-38) + pos(0, 0.6, 0.6), head=rot(-18), bell=rot(-5)) | EARS_BACK
 THRUST_UP = Pose(body=pos(0, 0, -5), neck=rot(2), head=rot(-8), bell=rot(-10), tail=rot(-20)) | EARS_BACK
 
 
-def folded(front, front_shin, hind, hind_shin):
+def folded(front, hind):
     """Both sides' legs from the right ones."""
-    right = Pose(front_leg_right=front, front_shin_right=front_shin, hind_leg_right=hind, hind_shin_right=hind_shin)
+    right = Pose(front_leg_right=front, hind_leg_right=hind)
     return right | right.mirrored()
 
 
-# A moose lies down front first, on its knees, and gets up rump first. Lying, the legs are folded under
-# the body: forelegs back, hind legs forward, a little apart sideways so no faces are flush.
-KNEEL = Pose(body=rot(-24, about=HIND_HIPS), neck=rot(14), head=rot(4), bell=rot(10)) | folded(
-    rot(24) + pos(0, 0.95, 0), rot(-88), rot(24), rot(0))
-SINK = Pose(body=rot(-9, about=HIND_HIPS) + pos(0, -8.7, 0), neck=rot(8), head=rot(2), bell=rot(45)) | folded(
-    rot(-40) + pos(-0.2, 1.5, 0), rot(-50), rot(44) + pos(-2.2, 0.1, 0), rot(46))
+# A moose lies down front first and gets up rump first. Lying, the straight legs fold under the
+# body: the forelegs back under the chest and belly, hidden, the hind legs forward on the ground
+# beside the belly, their hooves at the chest's front.
+KNEEL = ON_KNEES | Pose(neck=rot(14), head=rot(4), bell=rot(20))
+SINK = Pose(body=rot(-12, about=HIND_HIPS) + pos(0, -8.7, 0), neck=rot(8), head=rot(2), bell=rot(0), front_shin_right=rot(-90),
+            front_shin_left=rot(-90)) | folded(rot(-35), rot(69, -8, 0))
 LYING_AWAKE = Pose(body=pos(0, -17.4, 0), coat_winter_fringe_right=rot(0, 0, 80), coat_winter_fringe_left=rot(0, 0, -80),
-                   coat_winter_ruff_right=rot(0, 0, 50), coat_winter_ruff_left=rot(0, 0, -50), neck=rot(6), head=rot(4), bell=rot(62), tail=rot(10)) | folded(
-    rot(-90) + pos(-1.2, 1.6, 0), rot(0), rot(90) + pos(-2.2, 0, 0), rot(0))
-LYING = LYING_AWAKE | Pose(neck=rot(-6), head=rot(0), bell=rot(74) + pos(0, 1, 0), ear_right=rot(0, -20, -10), ear_left=rot(0, 20, 10))
-YAWN = Pose(neck=rot(12), head=rot(14), jaw=rot(-18), bell=rot(-12)) | EARS_BACK
-POSES = {"kneel": KNEEL, "sink": SINK, "lying": LYING, "lying_awake": LYING_AWAKE, "yawn": YAWN, "back_1": BACK_1, "back_2": BACK_2, "graze": GRAZE, "warn": WARN, "stamp_up": STAMP_UP, "coil": COIL, "rush": RUSH, "raise": RAISE, "hit": HIT,
+                   coat_winter_ruff_right=rot(0, 0, 50), coat_winter_ruff_left=rot(0, 0, -50), neck=rot(6), head=rot(4), bell=rot(-40), tail=rot(10)) | folded(
+    rot(-90), rot(90, -15, 0) + pos(0, -3.6, 0)) | Pose(front_shin_right=rot(170), front_shin_left=rot(170))
+LYING = LYING_AWAKE | Pose(neck=rot(-6), head=rot(0), bell=rot(-60), ear_right=rot(0, -20, 10), ear_left=rot(0, 20, -10))
+STRETCH = Pose(neck=rot(12), head=rot(14), muzzle=rot(8), bell=rot(-12)) | EARS_BACK
+POSES = {"kneel": KNEEL, "sink": SINK, "lying": LYING, "lying_awake": LYING_AWAKE, "stretch": STRETCH, "back_1": BACK_1, "back_2": BACK_2, "graze": GRAZE, "graze_pull": GRAZE_PULL, "graze_high": GRAZE_HIGH, "warn": WARN, "stamp_up": STAMP_UP, "coil": COIL, "rush": RUSH, "raise": RAISE, "hit": HIT,
          "thrust_low": THRUST_LOW, "thrust_up": THRUST_UP}
 LATE = {"bell": 0.1, "ear_right": 0.06, "ear_left": 0.06, "tail": 0.1}
 
 
-# Height of the knee (front) and hock (hind) above the ground (note 4). The leg above it is one part,
-# the shin below it another, which only bends while the foot is off the ground.
-HUMP_TILT = 14    # the hump's front up
-HEAD_DROP = 12    # the head's nose down; the antlers are turned back by it
-KNEE = {"front_leg": 9, "hind_leg": 10}
-
-
 def build(form=None):
-    """The main model (the bull), or a form: "female" (no antlers, 2 texels slimmer, short dewlap, lighter
-    coat) or "old" (wider palms, a greyer face, a long dewlap). Every model has the coats "dark" and "winter"
-    as textures; the winter coat's fur planes are in coat_winter_* groups."""
+    """The main model (the bull), or a form: "female" (no antlers, body 2 texels narrower, short dewlap,
+    lighter coat) or "old" (wider palms with a fifth tine, a greyer face, a long dewlap). Every model has
+    the coats "dark" and "winter" as textures; the winter coat's fur planes are in coat_winter_* groups."""
     slim = 1 if form == "female" else 0      # texels narrower on each side; the legs move in with it
     mob = Model("moose")
 
-    body = mob.add(Part("body", pivot=(0, 24, 0)))
-    body.add(Box("chest", (14 - 2 * slim, 13, 14))).at((-7 + slim, 18, -13))
-    body.add(Box("rump", (12 - 2 * slim, 11, 13))).at((-6 + slim, 19, 1))
-    hump = body.add(Part("hump", pivot=(0, 31, 2), rotation=(HUMP_TILT - 4 * slim, 0, 0)))
-    hump.add(Box("hump", (12 - 2 * slim, 5, 12))).at((-6 + slim, 26, -10))
+    body = mob.add(Part("body", pivot=(0, 25, 0)))
+    body.add(Box("chest", (10 - 2 * slim, 13, 14))).at((-5 + slim, 19, -13))
+    body.add(Box("rump", (8 - 2 * slim, 11, 13))).at((-4 + slim, 20, 1))
+    # The hump ends at the rump's front (z 0), so its sides never share a plane with the rump's.
+    # Its peak above the front legs (note 13), the neck rising into it in front.
+    hump = body.add(Part("hump", pivot=(0, 32, 0), rotation=(HUMP_TILT, 0, 0)))
+    hump.add(Box("hump", (8 - 2 * slim, 4, 9))).at((-4 + slim, 28, -9))
 
-    neck = body.add(Part("neck", pivot=(0, 26, -12)))
-    neck.add(Box("neck", (10 - 2 * slim, 9, 10))).at((-5 + slim, 21, -20))
+    neck = body.add(Part("neck", pivot=(0, 27, -12), rotation=(NECK_LIFT, 0, 0)))
+    neck.add(Box("neck", (6, 10, 9))).at((-3, 22, -20))   # its back 2 inside the chest
 
-    head = neck.add(Part("head", pivot=(0, 29, -17), rotation=(-HEAD_DROP, 0, 0)))
-    head.add(Box("skull", (8, 8, 7))).at((-4, 25, -23))
-    head.add(Box("muzzle", (6, 7, 7))).at((-3, 23, -30))
-    jaw = head.add(Part("jaw", pivot=(0, 23, -23)))
-    jaw.add(Box("jaw", (4, 1, 5))).at((-2, 22, -28))
-    bell = neck.add(Part("bell", pivot=(0, 21, -18)))
-    drop = {"female": 3, "old": 7}.get(form, 5)
-    bell.add(Box("bell", (2, drop + 1, 3))).at((-1, 21 - drop, -20))   # its top row inside the neck
-    for holder, part, x, top, z, length in ((neck, "ruff", 5, 21, -20, 7), (body, "fringe", 7, 18, -5, 6)):
+    head = neck.add(Part("head", pivot=(0, 30, -18), rotation=(-HEAD_DROP, 0, 0)))
+    head.add(Box("skull", (8, 8, 8))).at((-4, 24, -25))     # its back 3 over the neck's front
+    muzzle = head.add(Part("muzzle", pivot=(0, 31, -25), rotation=(MUZZLE_TIP, 0, 0)))
+    muzzle.add(Box("muzzle", (6, 7, 8))).at((-3, 24, -33))
+
+    bell = neck.add(Part("bell", pivot=(0, 22, -19)))
+    drop = {"female": 3, "old": 8}.get(form, 6)
+    bell.add(Box("bell", (0, drop + 1, 3))).at((0, 22 - drop, -20))   # a plane; its top row inside the neck
+    for holder, part, x, top, z, length in ((neck, "ruff", 3, 22, -20, 7), (body, "fringe", 5 - slim, 19, -6, 7)):
         name = f"coat_winter_{part}_right"
-        fur = Part(name, pivot=(x - slim, top, z + length // 2))
-        fur.add(Box(name, (0, 3, length))).at((x - slim, top - 3, z))
+        fur = Part(name, pivot=(x, top, z + length // 2))
+        fur.add(Box(name, (0, 3, length))).at((x, top - 3, z))
         holder.add(fur)
         holder.add(mirror(fur))
 
-    ear = head.add(Part("ear_right"))
-    ear_box = ear.add(Box("ear_right", (4, 3, 1))).at((4, 30, -18))
-    ear.pivot = ear_box.point("left", "bottom", "back")
+    # One row below the pivot, inside the skull at rest, so no gap opens under the ear when it turns.
+    ear = head.add(Part("ear_right", pivot=(2, 32, -18), rotation=(0, 0, -12)))
+    ear.add(Box("ear_right", (3, 5, 1))).at((2, 31, -18))
     head.add(mirror(ear))
-    if form != "female":
-        head.add(mirror(head.add(antler(old=form == "old"))))
+    if form != "female":     # the female has no antlers
+        head.add(mirror(head.add(antler(form))))
 
-    # Plain columns, the shin a box of its own so the knee and the hock can bend (note 4). Pivots at the
-    # joints, inside the shoulder and thigh boxes.
-    for name, x, z, top in (("front_leg", 4 - slim, -11, 18), ("hind_leg", 3 - slim, 8, 18)):
-        shin = name.replace("leg", "shin")
-        leg = Part(f"{name}_right", pivot=(x + 1, 19, z + 2) if name == "front_leg" else (x + 1, 21, z + 2))
-        leg.add(Box(f"{name}_right", (3, top - KNEE[name], 3))).at((x, KNEE[name], z))
-        if name == "front_leg":
-            leg.add(Box("shoulder_right", (5, 10, 6))).at((3 - slim, 14, -12))
+    for name, corner, height, pivot, muscle in LEGS:
+        x, y, z = corner
+        px, py, pz = pivot
+        leg = Part(f"{name}_right", pivot=(px - slim, py, pz))
+        knee = KNEES.get(name)
+        if knee is None:
+            leg.add(Box(f"{name}_right", (LEG_SIZE[0], height, LEG_SIZE[1]))).at((x - slim, y, z))
         else:
-            leg.add(Box("thigh_right", (5, 10, 8))).at((2 - slim, 14, 5))
-        lower = leg.add(Part(f"{shin}_right", pivot=(x + 1, KNEE[name], z + 2)))
-        lower.add(Box(f"{name}_lower_right", (3, KNEE[name] + 1, 3))).at((x, 0, z))
+            leg.add(Box(f"{name}_right", (LEG_SIZE[0], height - knee, LEG_SIZE[1]))).at((x - slim, knee, z))
+            # The shin reaches 1 into the column above, so the knee shows no gap when it bends.
+            shin = leg.add(Part(f"{name.replace('leg', 'shin')}_right", pivot=(px - slim, knee, pz)))
+            shin.add(Box(f"{name.replace('leg', 'shin')}_right", (LEG_SIZE[0], knee + 1, LEG_SIZE[1]))).at((x - slim, y, z))
+        label, size, (mx, my, mz) = muscle
+        leg.add(Box(f"{label}_right", size)).at((mx - slim, my, mz))
         body.add(leg)
         body.add(mirror(leg))
 
-    tail = body.add(Part("tail", pivot=(0, 30, 14)))
-    tail.add(Box("tail", (2, 4, 1))).at((-1, 26, 14))
+    # The tail's front half sits in the rump and its top above the pivot, so it stays on the rump when lifted.
+    tail = body.add(Part("tail", pivot=(0, 29, 14)))
+    tail.add(Box("tail", (2, 6, 2))).at((-1, 24, 13))
 
-    for animate in (walk, idle, trot, run, graze, fall_asleep, sleep, wake_up, shake, warn, charge, attack, thrust):
+    for animate in (walk, idle, trot, run, graze, graze_high, fall_asleep, sleep, wake_up, shake, warn, charge, attack, thrust):
         animate(mob)
 
     name = mob.name if form is None else f"{mob.name}_{form}"
@@ -172,40 +231,20 @@ def build(form=None):
     return mob
 
 
-def antler(old=False):
-    """The right antler: a beam out of the skull, the main palm (stepped outline, uneven tines) and the
-    smaller brow palm pointing forward. The old bull's spreads 8 degrees wider, its palm 2 longer and 1 taller."""
-    part = Part("antler_right", pivot=(4, 32, -19), rotation=(HEAD_DROP, 0, 0))
-    part.add(Box("beam_right", (5, 2, 2))).at((4, 31, -20))
-    palm = part.add(Part("palm_right", pivot=(8, 32, -19), rotation=(0, 0, -43 if old else -35)))
-    more = 1 if old else 0
-    for name, size, corner in (
-        ("palm_root", (1, 4, 4), (7, 32, -20)),    # inner side, makes the base 2 thick
-        ("palm_low", (1, 3, 9 + more), (8, 32, -21)),
-        ("palm_mid", (1, 3, 13 + 2 * more), (8, 35, -22)),
-        ("palm_top", (1, 2 + more, 12 + 2 * more), (8, 38, -20)),
-        ("tine_1", (1, 3, 1), (8, 38, -22)),
-        ("tine_2", (1, 3 + more, 1), (8, 40, -19)),
-        ("tine_3", (1, 4 + more, 1), (8, 40, -16)),
-        ("tine_4", (1, 4 + more, 1), (8, 40, -13)),
-        ("tine_5", (1, 3 + more, 1), (8, 40, -10)),
-        ("tine_6", (1, 1, 3), (8, 36, -9 + 2 * more)),        # points back
-    ):
-        palm.add(Box(f"{name}_right", size)).at(corner)
-    brow = part.add(Part("brow_right", pivot=(8, 32, -20), rotation=(0, 0, -15)))
-    for name, size, corner in (
-        ("brow_stem", (1, 2, 2), (8, 32, -22)),
-        ("brow_palm", (1, 3, 3), (8, 32, -25)),
-        ("brow_tine_1", (1, 1, 3), (8, 32, -28)),
-        ("brow_tine_2", (1, 1, 2), (8, 34, -27)),
-        ("brow_tine_3", (1, 2, 1), (8, 35, -24)),
-    ):
-        brow.add(Box(f"{name}_right", size)).at(corner)
-    return part
+def antler(form=None):
+    """The right antler (ANTLER; OLD_ANTLER for the old bull), in 3D: every box its own part."""
+    parts = {}
+    for name, parent, size, corner, pivot, rotation in OLD_ANTLER if form == "old" else ANTLER:
+        part = Part(f"{name}_right", pivot=pivot, rotation=rotation)
+        part.add(Box("beam_right" if name == "antler" else f"{name}_right", size)).at(corner)
+        if parent is not None:
+            parts[parent].add(part)
+        parts[name] = part
+    return parts["antler"]
 
 
 def in_air(table, role, bend, length):
-    """A knee's bend over the walk: zero while the foot is down, so it cannot slide (note 4)."""
+    """A knee's bend over a walk: zero while the foot is down, so it cannot slide."""
     down_at, duty = table[role]
 
     def f(t):
@@ -214,18 +253,12 @@ def in_air(table, role, bend, length):
     return f
 
 
-def knees(anim, table, length, knee, hock):
-    """The knee folds back, the hock forward, while the foot is in the air."""
-    for end, role, bend in (("front", "fore", knee), ("hind", "hind", hock)):
-        for side in ("right", "left"):
-            curve(anim, f"{end}_shin_{side}", "rotation", x=in_air(table, f"{role}_{side}", bend, length), tolerance=0.2)
-
-
 def walk(mob):
     """Slow four-beat walk with high steps; the head nods after each front footfall, loose parts late."""
     anim = mob.animation("walk", 1.2, "loop")
     result = gait.walk(mob, anim, GAIT, swing=17, lift=3, body=gait.body_motion(roll=1, pitch=0.6, heave=0.2, surge=0.2))
-    knees(anim, GAIT, 1.2, -32, 20)
+    for side in ("right", "left"):    # the front knees fold a little while the foot is in the air (note 14)
+        curve(anim, f"front_shin_{side}", "rotation", x=in_air(GAIT, f"fore_{side}", WALK_KNEE, 1.2), tolerance=0.2)
     curve(anim, "neck", "rotation", x=wave(2, 0.6, -0.1))
     curve(anim, "head", "rotation", x=wave(1.5, 0.6, -0.2), y=wave(1.5, 1.2, -0.05))
     curve(anim, "bell", "rotation", x=wave(6, 0.6, -0.3), z=wave(6, 1.2, -0.25))
@@ -242,7 +275,6 @@ def trot(mob):
     """Hurrying: diagonal pairs, high knees, head held level, the dewlap swinging late."""
     anim = mob.animation("trot", 0.8, "loop")
     result = gait.walk(mob, anim, TROT, swing=19, lift=3, body=gait.body_motion(heave=0.3, roll=0.6))
-    knees(anim, TROT, 0.8, -45, 28)
     curve(anim, "neck", "rotation", x=-3 + wave(2, 0.4, -0.1))
     curve(anim, "head", "rotation", x=3 + wave(1.5, 0.4, -0.2))
     curve(anim, "bell", "rotation", x=-6 + wave(10, 0.4, -0.3), z=wave(6, 0.8, -0.25))
@@ -256,7 +288,6 @@ def run(mob):
     """A gallop: the body rocks once a stride, neck low and forward, ears back."""
     anim = mob.animation("run", 0.7, "loop")
     result = gait.walk(mob, anim, GALLOP, swing=21, lift=3, body=gait.body_motion(pitch=wave(2, 0.7, 0.1), heave=wave(0.3, 0.7, 0.35)))
-    knees(anim, GALLOP, 0.7, -45, 28)
     curve(anim, "neck", "rotation", x=-10 + wave(4, 0.7, 0.2))
     curve(anim, "head", "rotation", x=6 + wave(3, 0.7, 0.3))
     curve(anim, "bell", "rotation", x=-10 + wave(12, 0.7, 0.05))
@@ -271,8 +302,7 @@ def idle(mob):
     anim = mob.animation("idle", 8.0, "loop")
     own_scale(anim, "body", x=1.01 + wave(0.01, 4.0), y=1.004 + wave(0.004, 4.0))
     chew = lambda f: lambda s: between(f, 0.4, 3.2)(s) + between(f, 4.6, 7.2)(s)
-    curve(anim, "jaw", "position", x=chew(wave(0.4, 0.8)))
-    curve(anim, "jaw", "rotation", x=chew(lambda s: -3 + wave(3, 0.8, 0.25)(s)))
+    curve(anim, "muzzle", "rotation", x=chew(lambda s: -1 + wave(1, 0.8, 0.25)(s)), y=chew(wave(1.5, 0.8)))
     curve(anim, "neck", "rotation", y=wave(3, 8.0, 0.05))
     curve(anim, "head", "rotation", x=wave(1, 4.0), y=wave(7, 8.0))
     curve(anim, "bell", "rotation", z=wave(4, 4.0, -0.15))
@@ -289,14 +319,27 @@ def shake(mob):
 
 
 def graze(mob):
-    """Front legs apart, head down to water or a shrub, chewing, then up again."""
-    anim = mob.animation("graze", 6.0, "once")
+    """Low grass: down on the front knees, muzzle in the grass, pulls and chewing, then up again."""
+    anim = mob.animation("graze", 7.0, "once")
     t = Timeline(anim, planted=("hind_leg_right", "hind_leg_left"))
-    t.at(0, REST).at(1.2, GRAZE, ease="in_out", lag={"bell": 0.12, "ear_right": 0.1, "ear_left": 0.1})
-    t.hold(until=4.7, lag={})
-    t.at(5.8, REST, ease="in_out", lag={"bell": 0.12})
-    t.add("jaw", "rotation", x=between(lambda s: -5 + wave(5, 0.7)(s), 1.5, 4.5))
-    t.add("head", "rotation", x=between(wave(2.5, 1.4), 1.5, 4.5))
+    t.at(0, REST).at(1.4, GRAZE, ease="in_out", lag={"bell": 0.12, "ear_right": 0.1, "ear_left": 0.1})
+    for start in (2.0, 2.9, 3.8, 4.7):
+        t.at(start, GRAZE_PULL, ease="out").at(start + 0.35, GRAZE, ease="in")
+    t.hold(until=5.6, lag={})
+    t.at(6.8, REST, ease="in_out", lag={"bell": 0.12})
+    t.add("muzzle", "rotation", x=between(lambda s: -1.5 + wave(1.5, 0.7)(s), 1.8, 5.4), y=between(wave(1.5, 0.7), 1.8, 5.4))
+    t.write()
+
+
+def graze_high(mob):
+    """Tall grass or a shrub: only the neck and head go down; chewing, a pull, then up again."""
+    anim = mob.animation("graze_high", 5.0, "once")
+    t = Timeline(anim, planted=ALL_LEGS)
+    t.at(0, REST).at(1.0, GRAZE_HIGH, ease="in_out", lag={"bell": 0.12, "ear_right": 0.1, "ear_left": 0.1})
+    t.hold(until=3.8, lag={})
+    t.at(4.8, REST, ease="in_out", lag={"bell": 0.12})
+    t.add("muzzle", "rotation", x=between(lambda s: -1.5 + wave(1.5, 0.7)(s), 1.2, 3.8), y=between(wave(1.5, 0.7), 1.2, 3.8))
+    t.add("head", "rotation", x=between(wave(2.5, 1.4), 1.2, 3.8))
     t.write()
 
 
@@ -356,13 +399,13 @@ def sleep(mob):
 
 def wake_up(mob):
     """Unhurried: the head comes up and looks round, the rump rises first, then the front; a long
-    yawn, then a shake of the head."""
+    stretch of the neck, then a shake of the head."""
     anim = mob.animation("wake_up", 8.0, "once")
     t = Timeline(anim)
     t.at(0, LYING).at(1.1, LYING_AWAKE, lag=LATE)
     t.hold(until=2.4, lag={})
     t.at(3.1, SINK).at(3.7, KNEEL).at(4.6, REST, lag=LATE)
-    t.at(5.3, YAWN, lag=LATE)
+    t.at(5.3, STRETCH, lag=LATE)
     t.hold(until=5.9, lag={})
     t.at(6.5, REST, lag=LATE)
     t.hold(until=8.0, lag={})

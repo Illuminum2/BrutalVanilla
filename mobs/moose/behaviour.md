@@ -3,7 +3,7 @@
 ## Summary
 
 - A tall, calm loner that wades and browses, ignores a player far away, and charges one that comes too close.
-- Animations: walk, trot, run, idle, graze, sleeping (fall_asleep, sleep, wake_up), shake, warn, charge, attack and thrust.
+- Animations: walk, trot, run, idle, graze (low, kneeling), graze_high, sleeping (fall_asleep, sleep, wake_up), shake, warn, charge, attack and thrust.
 - It reads from far by the very long legs, shoulder hump, drooping nose, dewlap and broad antlers.
 - The warning comes before every charge: ears back, head low, so the player can still back off.
 - Walk: a slow four-beat walk with high steps, about 1 block per second; it trots to hurry and gallops to flee or chase.
@@ -13,9 +13,11 @@
 What the idea leaves open, or the real animal does differently:
 
 - The main model is the bull, as in the concept image.
-- Feeding: the neck is short for such long legs. To reach low, the real
-  animal spreads or bends its front legs. Here the front tips down, the
-  front legs step apart and the head goes down to the water or a shrub.
+- Feeding: the neck is short for such long legs. To reach low grass the
+  real animal kneels on its front knees (`graze`); at tall grass and
+  shrubs only the neck bends down (`graze_high`). The front legs have a
+  knee for this (and for lying down); in the walk it folds a little while
+  the foot is in the air.
 - Warning: the ears lie flat, the head drops, the hump looks higher and
   one front hoof stamps.
 - Charge and attack: a short rush, then a strike with a front hoof. This is
@@ -36,14 +38,15 @@ What the idea leaves open, or the real animal does differently:
 | animation | trigger | parts that move |
 |---|---|---|
 | `walk` | moving | four legs, lifted high; `body` bob and slight roll; `neck` and `head` nod; `ear_left`, `ear_right`, `bell`, `tail` follow |
-| `idle` | standing | `body` breathing; `jaw` chews; `head` turns slowly; one ear turns; `tail` flicks |
+| `idle` | standing | `body` breathing; `muzzle` chews; `head` turns slowly; one ear turns; `tail` flicks |
 | `shake` | standing, at random or after water | `head` twists quickly from side to side; `ear_left`, `ear_right`, `bell` late |
-| `graze` | at water or shrubs | `body` tips forward; `front_leg_left`, `front_leg_right` apart; `neck` and `head` down; `jaw` chews; `bell` hangs |
+| `graze` | at low grass | `body` tips forward; `front_leg_left`, `front_leg_right` kneel, `front_shin_left`, `front_shin_right` fold back; `neck` and `head` down; `muzzle` pulls and chews; `bell` hangs |
+| `graze_high` | at tall grass or shrubs | only `neck` and `head` down; `muzzle` chews |
 | `warn` | player close | `ear_left`, `ear_right` back; `neck` and `head` low; `front_leg_right` stamps |
 | `charge` | after the warning | `body` crouches, then rushes forward; all legs; `bell`, ears, `tail` late |
 | `attack` | the hit itself | `body` rises on the hind legs; `front_leg_right` strikes down; `bell`, ears, `tail` late |
-| `trot`, `run` | hurrying; fleeing or chasing | all legs, knees bending in the air; `neck` and `head` level or low; `bell`, ears, `tail` late |
-| `fall_asleep`, `sleep`, `wake_up` | resting | front knees first, then the rump; legs folded under; `neck` and `head` sink; waking: rump up first, `jaw` yawns, `head` shakes |
+| `trot`, `run` | hurrying; fleeing or chasing | all legs, swung high; `neck` and `head` level or low; `bell`, ears, `tail` late |
+| `fall_asleep`, `sleep`, `wake_up` | resting | front first, then the rump; legs folded under; `neck` and `head` sink; waking: rump up first, `neck` stretches, `head` shakes |
 | `thrust` | a bull meets a rival | `neck` and `head` drop, then push forward and up; `body` leans in; hind legs push; `bell`, ears late |
 
 ## Gait
@@ -65,10 +68,12 @@ What the idea leaves open, or the real animal does differently:
 With the step: the head nods after each front footfall, the body rolls
 slightly, and the dewlap and tail swing late.
 
-The knee (`front_shin_right`, `front_shin_left`) and the hock
-(`hind_shin_right`, `hind_shin_left`) bend only while the foot is in the air.
+The hind legs are plain columns, as the red deer's; the front legs have a
+knee (`front_shin_right`, `front_shin_left`) for kneeling and lying, which
+folds a little in the walk only while the foot is in the air (the owner's
+review in pull request #38).
 
 ## Contributor decisions
 
-- Add a knee joint to the legs; concern: the guide asks for one box per leg, and the walk tool cannot plan a knee, so it bends only in the air.
+- Add a knee joint to the legs; concern: the guide asks for one box per leg, and the walk tool cannot plan a knee, so it bends only in the air. Owner's pass (pull request #38): the hind legs plain columns; a knee on the front legs only, for the low graze and lying, folding a little in the walk.
 - More details on the model (note 2): taken back on the body after the owner's review in pull request #38 (fewer boxes, detail painted); the antlers keep theirs. The knee stays, as two boxes of the same thickness.
