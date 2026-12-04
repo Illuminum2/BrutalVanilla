@@ -64,16 +64,33 @@ paces when faster, a camel paces). Keep the real gait.
 ## 3. The other animations
 
 Make each animation in the card's `[animations]` from `behaviour.md`:
-idle first, then the one-shots. For every motion ask whether the real
-animal does it; idles above all. Name what drives each part (a muscle,
-gravity, another part pulling on it) and which parts move together.
+idle first, then the actions, then the gestures. For every motion ask
+whether the real animal does it; idles above all. Name what drives each
+part (a muscle, gravity, another part pulling on it) and which parts move
+together.
 
-- One-shots and gestures are poses on a `Timeline` (crouch, reared,
+The game plays the clips in layers and adds them up
+([how the game plays a clip](../../../docs/animating.md#how-the-game-plays-a-clip)),
+so cut them accordingly:
+
+- **The idle** is breathing and slow sway only. An ear flick, a tail
+  swish, a sniff are **gestures**, clips of their own (at most 2 s, rest
+  to rest, one clip per side), with `every` in the card's `[play]`.
+- **An action** does one thing, starts and ends exactly in the rest pose,
+  and keys only the parts it means to move. Where its middle could go on
+  (chewing, sleeping, pawing), mark that as its loop section in `[play]`
+  and check the seam with `measure <id> --animation <name>`. A threat, a
+  rush and a hit are three clips, not one.
+- **Claims:** an action claims a part in `[play]` when that part's pose
+  is its point (ears pricked in an alert); not when the part only moves
+  along.
+
+- Actions are poses on a `Timeline` (crouch, reared,
   look left); put the poses in `POSES` and check each with
   `preview <id> --pose <name>` and `measure <id> --pose <name>` (feet on
   the ground, nothing through anything) before timing them.
-- Idles and sways are formulas: `curve(...)` with `wave`, `twitch`,
-  `between`.
+- Idles, sways and gestures are formulas: `curve(...)` with `wave`,
+  `twitch`, `between`.
 - Passive parts (ears, tail, belly, fur tufts) follow the body late and
   smaller: a `lag` on the timeline, a smaller amplitude and a later phase
   in a formula.
@@ -190,8 +207,11 @@ Then make them all in one go, without changing the card's `stage`
 - the walk is keyed by `gait.walk` with the animal's real gait, has no
   warnings, the card's `[walk]` table matches it, and `measure` shows
   slide and sink under their aims;
-- every animation in `[animations]` and the rig exists, loops seamlessly,
+- every animation in `[animations]` and the rig exists; loops and loop
+  sections close seamlessly, actions and gestures start and end at rest,
   and passive parts follow late and smaller;
+- the card's `[play]` has the loop sections, claims and gesture rates,
+  and `<id>.play.json` is current (`build` writes it);
 - `joints <id> --animation <name>` shows no gap over half a texel and no
   new penetration over one texel at a joint the animation moves, or the
   contributor accepted the one that remains;

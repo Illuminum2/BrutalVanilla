@@ -8,7 +8,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-from . import bbmodel, bbwrite, build, check, geometry, joints, preview, refs, render, review, reviewcmd, texture, workflow
+from . import bbmodel, bbwrite, build, check, geometry, joints, play, preview, refs, render, review, reviewcmd, texture, workflow
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -158,6 +158,33 @@ def cmd_build(args) -> int:
     print(f"{'unchanged' if unchanged else 'wrote'} {out.as_posix()}")
     if before is not None:
         print("\n".join(texture.compare(before, bbmodel.load(out))))
+    if not suffix and not args.out:
+        _write_play(args.root, args.mob)
+    return 0
+
+
+def _write_play(root: Path, mob_id: str) -> None:
+    """Write mobs/<id>/<id>.play.json from the card, the vocabulary and the main model."""
+    folder = root / "mobs" / mob_id
+    try:
+        card = tomllib.loads((folder / "mob.toml").read_text(encoding="utf-8"))
+        vocabulary = tomllib.loads((root / check.VOCABULARY).read_text(encoding="utf-8"))
+        model = bbmodel.load(folder / f"{mob_id}.bbmodel")
+    except (OSError, tomllib.TOMLDecodeError, bbmodel.ModelError) as e:
+        sys.exit(f"cannot write the play data: {e}")
+    if not model.animations:
+        return
+    play.check_table(lambda what, fix: print(f"mobs/{mob_id}/mob.toml: {what}. {fix}"), card)
+    path = play.file_path(folder)
+    text = play.dumps(play.play_data(mob_id, card, model, vocabulary))
+    unchanged = path.exists() and path.read_text(encoding="utf-8") == text
+    if not unchanged:
+        path.write_text(text, encoding="utf-8", newline="\n")
+    print(f"{'unchanged' if unchanged else 'wrote'} {path.as_posix()}")
+
+
+def cmd_play(args) -> int:
+    _write_play(args.root, args.mob)
     return 0
 
 
@@ -200,6 +227,10 @@ def main(argv=None) -> int:
     p.add_argument("--compare", action="store_true",
                    help="print how the texture changed against the previous build, per cube")
     p.set_defaults(run=cmd_build)
+    p = sub.add_parser("play", help="write mobs/<id>/<id>.play.json, what the game needs to play the clips "
+                                    "(build writes it too)")
+    p.add_argument("mob")
+    p.set_defaults(run=cmd_play)
     p = sub.add_parser("uvmap", help="write mobs/<id>/preview/work/uvmap.png, the labelled UV layout")
     p.add_argument("mob")
     p.set_defaults(run=cmd_uvmap)
