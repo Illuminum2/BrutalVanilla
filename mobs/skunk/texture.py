@@ -8,7 +8,8 @@ meet; clumped noise, different on the two sides.
 The markings of a striped skunk: a thin white blaze between the eyes, a white cap on the head that
 widens into a white patch over the nape and shoulders (the chest's top), splitting there into two
 stripes that run back along the sides of the back (waist and rump), the black gap between them
-widening towards the rump; the tail black with white streaks, whiter towards the tip.
+widening towards the rump; on the tail the stripes run on along its top edges, black between
+them and underneath, and end right before a white tip.
 """
 
 import numpy as np
@@ -53,14 +54,46 @@ def coat(p):
 
 
 def tail_coat(p):
-    """The tail's black: bushy clumps, the fringe along its edges catching the light."""
-    base = 2.6 + (p.ny > 0.5) * 0.8 - (p.ny < -0.5) * 0.8 - (p.joint < 1) * 0.8
-    base += (p.noise(2.5, seed=12) - 0.5) * 1.4
-    return base
+    """The tail's black: one shade lighter on top, darker underneath and where the sections meet."""
+    return 2.6 + (p.ny > 0.5) * 0.8 - (p.ny < -0.5) * 0.8 - (p.joint < 1) * 0.8
+
+
+def tail_white(p):
+    """The tail's white, in whole texels, no streaks from noise (owner's gallery pass, notes 18, 19).
+
+    The back's two stripes run on along the top edges of the first two sections (the outer top
+    column and the top row of each side, as on the rump), black between them, and end right before
+    the white tip: the tip's top, its sides' upper two rows and its end's upper three rows. The
+    overlap between tail_mid and the tip (below) is black. Sides and underside black.
+    """
+    top = p.ny > 0.5
+    side = np.abs(p.nx) > 0.5
+    end = p.face == "south"
+    tip = p.cube == "tail_tip"
+    stripes = np.isin(p.cube, ["tail", "tail_mid"]) & (top & (np.abs(p.x) > 1) | side & (p.fy == 0))
+    tip_white = tip & (top | side & (p.fy < 2) | end & (p.fy < 3))
+    # Where two sections overlap, the texels of both show in turn as the tail sways, so they carry
+    # the same colour (notes 9, 19). The overlap is the later section's first texel along the tail
+    # (tail_mid starts at z 5.7, tail_tip at 8.9 at rest, measure) and the earlier one's last:
+    # tail/tail_mid keep the stripes' white there, tail_mid/tail_tip are black on both (the black
+    # texel before the white tip).
+    mid = p.cube == "tail_mid"
+    black_overlap = mid & (p.z > 9) | tip & (p.z < 10)
+    # note 21: tail_mid's face turned towards the tail shows its two top corners as it bends: white,
+    # as the stripes beside them; the rest of the faces turned towards the section before is black
+    corners = mid & (p.face == "north") & (p.fy == 0) & (np.abs(p.x) > 1)
+    tucked = (p.cube == "tail") & p.hidden | (p.face == "north") & ~corners | black_overlap
+    return (stripes | tip_white | corners) & ~tucked & ~(p.ny < -0.5)
+
+
+def waist_corners(p):
+    """Note 22: the waist's face turned towards the chest shows its top row as the body bends: white
+    under the two stripes (|x| > 1), as the chest's white beside it."""
+    return is_(p, "waist") & (p.face == "north") & (p.fy == 0) & (np.abs(p.x) > 1)
 
 
 def white(p):
-    """Where the fur is white: blaze, cap, nape patch, the two stripes and the tail's streaks."""
+    """Where the fur is white: blaze, cap, nape patch, the two stripes and the tail's white."""
     top = p.ny > 0.5
     side = np.abs(p.nx) > 0.5
     front = p.nz < -0.5
@@ -72,19 +105,19 @@ def white(p):
     # note 5: the stripes' edges mirror across the middle (noise at |x|), so both match
     gap = 0.7 + 0.7 * p.noise(2, seed=3, mirror=True) + np.maximum(p.z + 2, 0) * 0.15   # widening to the rump
     stripes = back & (top & (np.abs(p.x) > gap) | side & (p.y > 5) & (p.z < 3.5))
-    tail = np.isin(p.cube, TAIL)
-    tip = (p.cube == "tail_tip") * 0.15 + (p.cube == "tail_mid") * 0.05
-    # notes 5, 8: the first two sections' streaks mirror across the middle; the tip is free
-    streak = np.where(np.isin(p.cube, ["tail", "tail_mid"]), p.noise(1.6, seed=5, mirror=True), p.noise(1.6, seed=5))
-    side_less = (np.abs(p.nx) > 0.5) * 0.14                  # notes 7, 8: fewer streaks on the sides
-    # note 9: none inside the overlap with the section before (hidden at rest, it shows and hides as
-    # the tail sways) or on the face turned towards it: those stay dark
-    # The sections' first texel along the tail is the overlap: tail_mid starts at z 5.7, tail_tip
-    # at 8.9 at rest (measure).
-    first = (p.cube == "tail_mid") & (p.z < 7) | (p.cube == "tail_tip") & (p.z < 10)
-    tucked = p.hidden | (p.face == "north") | first
-    streaks = tail & ~tucked & ~(p.ny < -0.5) & (streak + top * 0.15 + tip - side_less > 0.62)
-    return blaze | cap | nose_ridge | nape | stripes | streaks
+    return blaze | cap | nose_ridge | nape | stripes | waist_corners(p) | tail_white(p)
+
+
+def overlap(p):
+    """The tail's texels where two sections overlap: the earlier one's last texel along the tail and
+    the later one's first (tail ends at z 7, tail_mid spans 5.7 .. 10.4, tail_tip starts at 8.9 at
+    rest, measure). Both show in turn as the tail sways."""
+    return ((p.cube == "tail") & (p.z > 6) | (p.cube == "tail_mid") & ((p.z < 7) | (p.z > 9))
+            | (p.cube == "tail_tip") & (p.z < 10))
+
+
+def overlap_shade(p, top, side, bottom):
+    return np.where(p.ny > 0.5, top, np.where(p.ny < -0.5, bottom, side))
 
 
 def white_shade(p):
@@ -98,9 +131,15 @@ def paint(model, blink=False, variant=None):
     """Paint the main texture; with blink=True the same with the eyes shut."""
     sheet = Sheet(model.read())
     sheet.shade(BLACK, break_up(coat))
-    sheet.shade(BLACK, break_up(tail_coat, shift=1.2), cubes=TAIL)
+    sheet.shade(BLACK, break_up(tail_coat), cubes=TAIL)
     sheet.shade(BLACK, 1.5, cubes=["ear_right", "ear_left"])   # one texel each: no room for noise
     sheet.shade(WHITE, break_up(white_shade, shift=1.0, mirror=True), where=white)   # note 5: symmetric markings
+    # note 20: one flat shade per face direction on the tail's overlaps, the same on both sections,
+    # so no texel changes colour as they take turns showing; noise here would differ between them
+    sheet.shade(BLACK, lambda p: overlap_shade(p, 3, 2, 1), where=lambda p: overlap(p) & ~white(p))
+    sheet.shade(WHITE, lambda p: np.where(p.face == "north", 7, overlap_shade(p, 7, 6, 6)),
+                where=lambda p: overlap(p) & white(p))
+    sheet.shade(WHITE, 7, where=waist_corners)     # as bright as the stripe's top they continue
     sheet.feature("snout", "north", NOSE, {"a": BLACK})
     # note 6: no pale claws; the feet stay black, darker to the ground
     eye_side = lambda p: is_(p, "skull") & (np.abs(p.nx) > 0.5) & (p.y > 4) & (p.z < -5)

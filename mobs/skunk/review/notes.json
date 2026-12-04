@@ -27,7 +27,7 @@
     }
   ],
   "mob": "skunk",
-  "next": 17,
+  "next": 24,
   "notes": [
     {
       "camera": null,
@@ -956,6 +956,569 @@
       "view": {
         "fps": 60,
         "frame": 148,
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": null,
+      "created": "2026-12-04T14:24:50Z",
+      "model": null,
+      "number": 17,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-04T11:33:37Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "White band on top"
+              ],
+              "text": ""
+            },
+            "header": "Tail",
+            "kind": "single",
+            "options": [
+              {
+                "description": "The back's two stripes continue along the tail's top edges (outer top column and top row of each side, as on the rump) into a white tip: tip top all white, its sides 2 rows, its end 3 rows. Black down the middle and underneath.",
+                "label": "Stripes run on",
+                "recommended": true
+              },
+              {
+                "description": "The stripes end at the rump. The tail is black all over except a white tuft at the very end: the end face and the tip's last texel on top and sides.",
+                "label": "Black, white tuft",
+                "recommended": false
+              },
+              {
+                "description": "The two stripes join into one white band over the whole top of the tail (all 4 columns and the top row of each side), into the same white tip. Sides and underside black.",
+                "label": "White band on top",
+                "recommended": false
+              }
+            ],
+            "question": "How should the tail's white be laid out?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-04T14:25:29Z",
+        "change": "2cc4f3c3b0fe",
+        "text": "White band on top, painted in whole texels, no noise streaks: tail and tail_mid tops white on all 4 columns (tail up 8 -> 12 of 12 seen texels white, tail_mid up 6 scattered -> 12 of 12), plus the top row of each side (3 white texels per side, was 0 to 2 scattered). tail_tip: top 6 lopsided (3x2 on one side) -> 8 of 12, the full width; sides 2 -> 4 white each (upper 2 rows); end face 4 -> 12 of 16 (upper 3 rows). Sides below the top row and the underside all black; the tail's black calmer (extra noise term gone, break_up shift 1.2 -> 1.5 default as on the body: 4 shades a1..a4). As in note 9, the overlap row at the start of tail_mid and tail_tip and their faces towards the section before stay black, so a thin dark line shows between tail_mid and the white tip at rest."
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": ""
+    },
+    {
+      "camera": {
+        "animation": "walk",
+        "flat": false,
+        "grid": false,
+        "height": 1010,
+        "part": null,
+        "pitch": 40.0,
+        "time": 0.9,
+        "width": 1598,
+        "yaw": 272.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-04T14:26:15Z",
+      "model": "skunk.bbmodel",
+      "number": 18,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 54,
+        "frames": 60,
+        "length": 1.0,
+        "playing": false
+      },
+      "point": null,
+      "reply": {
+        "at": "2026-12-04T14:27:02Z",
+        "change": "1e81f9db8fb1",
+        "text": "Back to the two stripes: they run on from the rump along the top edges of tail and tail_mid (the outer top column and the top row of each side, as on the rump: 2 texels wide), black between them (top 12 -> 6 white of 12 seen on each section, the middle 2 columns a2..a4). They end right before the white tip: the tip's first row (top, sides) stays black, one texel, then the tip is white as before (top 8 of 12, sides 4 each, end 12 of 16). Underside and lower sides black."
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": "Actully the stripes should continue and end right before the white tail end",
+      "version": {
+        "built": "2026-12-04T14:25:07Z",
+        "hash": "5d0e7e26c497"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 54,
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": "walk",
+        "flat": false,
+        "grid": false,
+        "height": 1010,
+        "part": null,
+        "pitch": 39.0,
+        "time": 0.0,
+        "width": 1598,
+        "yaw": 257.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-04T14:29:54Z",
+      "model": "skunk.bbmodel",
+      "number": 19,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 0,
+        "frames": 60,
+        "length": 1.0,
+        "playing": true
+      },
+      "point": null,
+      "reply": {
+        "at": "2026-12-04T14:30:54Z",
+        "change": "dde597a8a172",
+        "text": "Done, on both sides and on the top too: every texel where two tail sections overlap now has the same colour on both sections, so nothing flips between black and white as the tail moves. tail/tail_mid overlap: tail_mid's first texel along the tail (the north end) is white in the stripe, as tail's last texel there (sides' top row a2 -> b6, both sides; top outer columns a3 -> b6/b7). tail_mid/tail_tip overlap: tail_mid's last texel (south end, under the tip's black first texel) black (sides' top row b5 -> a2/a3, both sides; top outer columns b6 -> a2/a3). So the stripes now run on tail_mid z 6..9 and stop one texel before the tip's black first texel, which is unchanged, as is the white tip. Faces turned towards the section before stay black."
+      },
+      "sketch": {
+        "texels": [
+          {
+            "colour": "e9e7e2",
+            "cube": "tail_mid",
+            "face": "west",
+            "part": "body/tail/tail_mid",
+            "ramp": "heron_plumage",
+            "sheet": [
+              28,
+              4
+            ],
+            "step": 7,
+            "texel": [
+              0,
+              0
+            ]
+          },
+          {
+            "colour": "342e34",
+            "cube": "tail_mid",
+            "face": "west",
+            "part": "body/tail/tail_mid",
+            "ramp": "skunk_black",
+            "sheet": [
+              31,
+              4
+            ],
+            "step": 3,
+            "texel": [
+              3,
+              0
+            ]
+          },
+          {
+            "colour": "8b949c",
+            "cube": "tail",
+            "face": "west",
+            "part": "body/tail",
+            "ramp": "heron_plumage",
+            "sheet": [
+              11,
+              12
+            ],
+            "step": 4,
+            "texel": [
+              3,
+              0
+            ]
+          },
+          {
+            "colour": "8b949c",
+            "cube": "tail_mid",
+            "face": "east",
+            "part": "body/tail/tail_mid",
+            "ramp": "heron_plumage",
+            "sheet": [
+              23,
+              4
+            ],
+            "step": 4,
+            "texel": [
+              3,
+              0
+            ]
+          },
+          {
+            "colour": "4e4443",
+            "cube": "tail_mid",
+            "face": "east",
+            "part": "body/tail/tail_mid",
+            "ramp": "skunk_black",
+            "sheet": [
+              20,
+              4
+            ],
+            "step": 5,
+            "texel": [
+              0,
+              0
+            ]
+          }
+        ],
+        "voxels": []
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": "Implement roughly these 4 changes so that there are no glitches as the tail moves where pixels from behind clip over and cause black/white alterations",
+      "version": {
+        "built": "2026-12-04T14:26:37Z",
+        "hash": "09329bd3f6ae"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 0,
+        "playing": true,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": "walk",
+        "flat": false,
+        "grid": false,
+        "height": 1010,
+        "part": null,
+        "pitch": 28.0,
+        "time": 0.6,
+        "width": 1598,
+        "yaw": 68.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-04T14:34:17Z",
+      "model": "skunk.bbmodel",
+      "number": 20,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 36,
+        "frames": 60,
+        "length": 1.0,
+        "playing": true
+      },
+      "point": null,
+      "reply": {
+        "at": "2026-12-04T14:35:03Z",
+        "change": "16edf1855f1b",
+        "text": "Matched: every texel where two tail sections overlap now has one flat shade per face direction, the same on both sections, with no noise there (noise made them differ). White in the stripe: sides heron_plumage 6 and tops 7 on both (tail west last texel b5 -> b6 = tail_mid west first b6; tail east last b5 -> b6 = tail_mid east first b6; tops b7 = b7). I kept the sides at 6 rather than your 7 so the two sides stay alike and the side stays a shade under the top, as along the rest of the stripe. Black on the same rule: sides skunk_black 2, tops 3, undersides 1, on tail/tail_mid and tail_mid/tail_tip alike (tail_mid's last texel and the tip's first now a2 = a2 on the sides, a3 = a3 on top; before a2/a3 mixed)."
+      },
+      "sketch": {
+        "texels": [
+          {
+            "colour": "e9e7e2",
+            "cube": "tail",
+            "face": "west",
+            "part": "body/tail",
+            "ramp": "heron_plumage",
+            "sheet": [
+              11,
+              12
+            ],
+            "step": 7,
+            "texel": [
+              3,
+              0
+            ]
+          },
+          {
+            "colour": "e9e7e2",
+            "cube": "tail_mid",
+            "face": "west",
+            "part": "body/tail/tail_mid",
+            "ramp": "heron_plumage",
+            "sheet": [
+              28,
+              4
+            ],
+            "step": 7,
+            "texel": [
+              0,
+              0
+            ]
+          },
+          {
+            "colour": "d0cec8",
+            "cube": "tail",
+            "face": "east",
+            "part": "body/tail",
+            "ramp": "heron_plumage",
+            "sheet": [
+              0,
+              12
+            ],
+            "step": 6,
+            "texel": [
+              0,
+              0
+            ]
+          }
+        ],
+        "voxels": []
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": "These two colors need to match basically, roughly like my two pixel changes",
+      "version": {
+        "built": "2026-12-04T14:30:42Z",
+        "hash": "af8cf0f2e376"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 36,
+        "playing": true,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": "walk",
+        "flat": false,
+        "grid": false,
+        "height": 1010,
+        "part": null,
+        "pitch": 19.0,
+        "time": 0.4333,
+        "width": 1598,
+        "yaw": 35.0,
+        "zoom": 2.76
+      },
+      "created": "2026-12-04T14:36:42Z",
+      "model": "skunk.bbmodel",
+      "number": 21,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 26,
+        "frames": 60,
+        "length": 1.0,
+        "playing": false
+      },
+      "point": null,
+      "reply": {
+        "at": "2026-12-04T14:37:21Z",
+        "change": "b74bcaaa3987",
+        "text": "tail_mid's face turned towards the tail (north) now has its two top corner texels white, heron_plumage 7 on both (a2 -> b7 at (0, 0) and (3, 0)), continuing the stripes beside them: the top's outer columns there are b7 and the sides' top rows b6. The rest of that face stays black (a2), as does tail_tip's face towards tail_mid, whose neighbours are black."
+      },
+      "sketch": {
+        "texels": [
+          {
+            "colour": "d0cec8",
+            "cube": "tail_mid",
+            "face": "north",
+            "part": "body/tail/tail_mid",
+            "ramp": "heron_plumage",
+            "sheet": [
+              24,
+              4
+            ],
+            "step": 6,
+            "texel": [
+              0,
+              0
+            ]
+          },
+          {
+            "colour": "e9e7e2",
+            "cube": "tail_mid",
+            "face": "north",
+            "part": "body/tail/tail_mid",
+            "ramp": "heron_plumage",
+            "sheet": [
+              27,
+              4
+            ],
+            "step": 7,
+            "texel": [
+              3,
+              0
+            ]
+          }
+        ],
+        "voxels": []
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": "The ones that I crudly painted also need to match",
+      "version": {
+        "built": "2026-12-04T14:34:51Z",
+        "hash": "7e4cb6d1207b"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 26,
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": "walk",
+        "flat": false,
+        "grid": false,
+        "height": 1010,
+        "part": null,
+        "pitch": 38.0,
+        "time": 0.4333,
+        "width": 1598,
+        "yaw": 129.0,
+        "zoom": 1.12
+      },
+      "created": "2026-12-04T14:42:53Z",
+      "model": "skunk.bbmodel",
+      "number": 22,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 26,
+        "frames": 60,
+        "length": 1.0,
+        "playing": false
+      },
+      "point": null,
+      "reply": {
+        "at": "2026-12-04T14:43:23Z",
+        "change": "6cc606d288a3",
+        "text": "The waist's face turned towards the chest (north) now has its top row white under the two stripes: columns 0..1 and 4..5 a2/a1 -> heron_plumage 7 (b7), as bright as the stripes' top on the waist above them (b7). Its two middle top texels and the rows below stay black."
+      },
+      "sketch": {
+        "texels": [
+          {
+            "colour": "e9e7e2",
+            "cube": "waist",
+            "face": "north",
+            "part": "body/waist",
+            "ramp": "heron_plumage",
+            "sheet": [
+              4,
+              4
+            ],
+            "step": 7,
+            "texel": [
+              0,
+              0
+            ]
+          },
+          {
+            "colour": "e9e7e2",
+            "cube": "waist",
+            "face": "north",
+            "part": "body/waist",
+            "ramp": "heron_plumage",
+            "sheet": [
+              5,
+              4
+            ],
+            "step": 7,
+            "texel": [
+              1,
+              0
+            ]
+          },
+          {
+            "colour": "e9e7e2",
+            "cube": "waist",
+            "face": "north",
+            "part": "body/waist",
+            "ramp": "heron_plumage",
+            "sheet": [
+              8,
+              4
+            ],
+            "step": 7,
+            "texel": [
+              4,
+              0
+            ]
+          },
+          {
+            "colour": "e9e7e2",
+            "cube": "waist",
+            "face": "north",
+            "part": "body/waist",
+            "ramp": "heron_plumage",
+            "sheet": [
+              9,
+              4
+            ],
+            "step": 7,
+            "texel": [
+              5,
+              0
+            ]
+          }
+        ],
+        "voxels": []
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": "These should also be white",
+      "version": {
+        "built": "2026-12-04T14:37:13Z",
+        "hash": "888ccea5b26f"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 26,
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": "walk",
+        "flat": false,
+        "grid": false,
+        "height": 1010,
+        "part": null,
+        "pitch": 36.0,
+        "time": 0.4333,
+        "width": 1598,
+        "yaw": 334.0,
+        "zoom": 1.12
+      },
+      "created": "2026-12-04T14:45:16Z",
+      "model": "skunk.bbmodel",
+      "number": 23,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 26,
+        "frames": 60,
+        "length": 1.0,
+        "playing": false
+      },
+      "point": null,
+      "reply": {
+        "at": "2026-12-04T14:45:25Z",
+        "change": null,
+        "text": "Shipping: preview, check, then ship commits and pushes the tail rework to the pull request."
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": "Ship it",
+      "version": {
+        "built": "2026-12-04T14:43:16Z",
+        "hash": "5e6ded60c739"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 26,
         "playing": false,
         "sheet": false,
         "tab": "animated"
