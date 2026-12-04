@@ -10,7 +10,7 @@ coat); the first author shipped the mob without a feedback note.
 ## What worked well
 
 - Planning on the page first (`notes --questions-file`): the plan with the current boxes by part, the new part list and three choices (legs, mane, chest colour) was answered in two minutes and built as planned.
-- `joints` after every geometry change found what the eye misses: the jaw and muzzle touching the neck at rest, flush neck/skull sides, and with a pivot sweep in a throwaway script the neck base corners leaving the chest in the graze.
+- `joints` after every geometry change found contacts the eye misses (the jaw and muzzle touching the neck at rest); a pivot sweep in a throwaway script found where the neck's base stays in the chest. The flush neck/skull sides and the neck base showing in the graze were found by the owner first, not by a check.
 - `--options` for the antlers (flat vs 3D) gave a clear answer in one round.
 - `measure --animation walk` showed at once that the leg columns kept the stride (slide 0.04, sink 0.03) through every change.
 
