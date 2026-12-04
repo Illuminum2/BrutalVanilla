@@ -1,0 +1,200 @@
+{
+  "format": 1,
+  "id": "bison",
+  "clips": {
+    "walk": {
+      "play": "gait",
+      "length": 1.0,
+      "loops": true,
+      "parts": [
+        "beard",
+        "body",
+        "ear_left",
+        "ear_right",
+        "front_leg_left",
+        "front_leg_right",
+        "head",
+        "hind_leg_left",
+        "hind_leg_right",
+        "mane",
+        "shag",
+        "shag_left",
+        "shag_right",
+        "tail"
+      ],
+      "stride": 0.667
+    },
+    "idle": {
+      "play": "base",
+      "length": 8.0,
+      "loops": true,
+      "parts": [
+        "beard",
+        "body",
+        "front_leg_left",
+        "front_leg_right",
+        "head",
+        "hind_leg_left",
+        "hind_leg_right",
+        "mane",
+        "neck",
+        "shag",
+        "shag_left",
+        "shag_right",
+        "tail"
+      ]
+    },
+    "graze": {
+      "play": "action",
+      "length": 6.0,
+      "loops": false,
+      "parts": [
+        "beard",
+        "ear_left",
+        "ear_right",
+        "head",
+        "mane",
+        "neck"
+      ],
+      "loop": [
+        1.6,
+        4.0
+      ]
+    },
+    "wallow": {
+      "play": "action",
+      "length": 7.0,
+      "loops": false,
+      "parts": [
+        "beard",
+        "body",
+        "front_leg_left",
+        "front_leg_right",
+        "head",
+        "hind_leg_left",
+        "hind_leg_right",
+        "mane",
+        "tail"
+      ],
+      "loop": [
+        2.6,
+        4.4
+      ],
+      "claims": [
+        "tail",
+        "ear_right",
+        "ear_left"
+      ],
+      "base": 0
+    },
+    "warn": {
+      "play": "action",
+      "length": 2.5,
+      "loops": false,
+      "parts": [
+        "beard",
+        "ear_left",
+        "ear_right",
+        "front_leg_left",
+        "front_leg_right",
+        "head",
+        "hind_leg_left",
+        "hind_leg_right",
+        "tail"
+      ],
+      "loop": [
+        0.75,
+        1.15
+      ],
+      "claims": [
+        "tail",
+        "ear_right",
+        "ear_left"
+      ]
+    },
+    "attack": {
+      "play": "action",
+      "length": 1.5,
+      "loops": false,
+      "parts": [
+        "beard",
+        "body",
+        "ear_left",
+        "ear_right",
+        "front_leg_left",
+        "front_leg_right",
+        "head",
+        "hind_leg_left",
+        "hind_leg_right",
+        "tail"
+      ],
+      "claims": [
+        "tail",
+        "ear_right",
+        "ear_left"
+      ],
+      "marks": {
+        "hit": 0.5
+      }
+    },
+    "alert": {
+      "play": "action",
+      "length": 2.0,
+      "loops": false,
+      "parts": [
+        "beard",
+        "ear_left",
+        "ear_right",
+        "head",
+        "tail"
+      ],
+      "loop": [
+        0.6,
+        1.4
+      ],
+      "claims": [
+        "tail",
+        "ear_right",
+        "ear_left"
+      ]
+    },
+    "ear_flick_right": {
+      "of": "ear_flick",
+      "play": "gesture",
+      "length": 0.4,
+      "loops": false,
+      "parts": [
+        "ear_right"
+      ],
+      "every": [
+        3,
+        10
+      ]
+    },
+    "ear_flick_left": {
+      "of": "ear_flick",
+      "play": "gesture",
+      "length": 0.4,
+      "loops": false,
+      "parts": [
+        "ear_left"
+      ],
+      "every": [
+        3,
+        10
+      ]
+    },
+    "tail_swish": {
+      "play": "gesture",
+      "length": 1.4,
+      "loops": false,
+      "parts": [
+        "tail"
+      ],
+      "every": [
+        4,
+        12
+      ]
+    }
+  }
+}
