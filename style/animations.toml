@@ -13,11 +13,11 @@
 #                            [play] table may mark a loop section the game repeats while it holds
 #                            the action (docs/layout.md#the-play-table)
 #                 "gesture"  a short motion of a part or two, from rest to rest, played once, which
-#                            the game starts at random on top of whatever the mob is doing. A gesture
+#                            the game starts on top of whatever the mob is doing: at random (an ear
+#                            flick), or when something happens (an alarm whistle). A gesture
 #                            with a left and a right is one name here; its clips are <name>_right and
 #                            <name>_left
-#               `check` wants a base or gait to loop and an action or gesture to play once. A name
-#               without `play` is not sorted yet: it is sorted with the next mob that uses it
+#               `check` wants a base or gait to loop and an action or gesture to play once
 #   by_distance gaits only: played by distance walked, not by time; the card needs a table of this
 #               name with stride and length (docs/layout.md), as for the walk
 #   from, to    actions only: the clip whose pose (at its start) this one starts from or ends in,
@@ -88,13 +88,19 @@ play = "action"
 from = "fly"
 means = "From the air onto the ground or a perch: wings braking, feet swung forward"
 
-# Core: eating. Every mob but fish has at least one of the three (rigs/<rig>.toml).
+# Core: eating. Every mob but fish has at least one of the four (rigs/<rig>.toml).
 
 [graze]
 kind = "core"
 play = "action"
-means = "Head down to plants on the ground, pulling and chewing; no item. Rooting, browsing and pecking are graze"
-replaces = ["feed", "browse", "rooting", "peck"]
+means = "Head down to plants on the ground, pulling and chewing; no item. Rooting and pecking are graze; eating above the ground is browse"
+replaces = ["feed", "rooting", "peck"]
+
+[browse]
+kind = "core"
+play = "action"
+means = "Eating leaves, shoots or tall plants above the ground while standing: the neck and head reach up or out, pulling and chewing; no item"
+replaces = ["graze_high"]
 
 [eat_held]
 kind = "core"
@@ -124,7 +130,7 @@ play = "action"
 means = "The melee hit itself (bite, swipe, hook, kick, club), for every mob that hurts something; a run-up or leap before it is a motion (charge, pounce, stoop)"
 replaces = ["lunge", "swipe", "bite"]
 
-# Gestures: short one-shots the game plays at random on top of whatever the mob is doing
+# Gestures: short one-shots the game plays on top of whatever the mob is doing
 
 [ear_flick]
 kind = "motion"
@@ -135,6 +141,11 @@ means = "One ear flicks back and returns"
 kind = "motion"
 play = "gesture"
 means = "The tail swishes to one side and back, against flies"
+
+[whistle]
+kind = "motion"
+play = "gesture"
+means = "An alarm call with a sharp jerk of head and body, on top of whatever the mob is doing (sitting up as a sentry, standing); the game starts it"
 
 # Motions: a mob's own animations, reused by name
 
@@ -159,11 +170,6 @@ kind = "motion"
 play = "action"
 means = "Sitting up on the hind legs as a sentry, forepaws at the chest, head turning in jerks"
 
-[whistle]
-kind = "motion"
-play = "action"
-means = "An alarm call with a sharp jerk of head and body"
-
 [hiss]
 kind = "motion"
 play = "action"
@@ -180,8 +186,9 @@ play = "action"
 means = "A courtship display: tail fanned, neck up, wings drooping, turning slowly"
 
 [charge]
-kind = "motion"   # not sorted yet: a rush is a gait, a threat display with a lunge is warn and attack
-means = "A head-low rush at a threat, ending in or leading to the attack"
+kind = "motion"
+play = "gait"
+means = "A head-low rush at a threat, where it looks different from the run. The rush alone: the threat display before it is warn, the hit is attack"
 
 [clash]
 kind = "motion"

@@ -27,7 +27,7 @@ What a mob gets, from its rig's `animations` and `wanted`
 
 | Mob | Gets |
 |---|---|
-| Walking (quadruped, biped, insect) | `idle`, `walk`, `run`; one of `graze`, `eat_held`, `eat_ground`; `sleep` |
+| Walking (quadruped, biped, insect) | `idle`, `walk`, `run`; one of `graze`, `browse`, `eat_held`, `eat_ground`; `sleep` |
 | Bird | `idle`, `walk`, `take_off`, `fly`, `land`; one way to eat; `sleep`. `glide` and `run` where the bird soars or runs |
 | Fish | `idle`, `swim` |
 | Every mob that hurts something | `attack`, the hit itself |
@@ -37,10 +37,11 @@ What a mob gets, from its rig's `animations` and `wanted`
 animals mostly). Water-living mobs add `swim`.
 
 - **Eating** is chosen by how the animal eats: `graze` for plants on the
-  ground (head down, no item), `eat_held` for food held in the forepaws
-  (a squirrel), `eat_ground` for food lying on the ground (meat-eaters
-  and omnivores). No animation holds an item: the game draws the food,
-  the animation moves only the mob.
+  ground (head down, no item), `browse` for leaves and shoots above the
+  ground (the neck reaches up or out), `eat_held` for food held in the
+  forepaws (a squirrel), `eat_ground` for food lying on the ground
+  (meat-eaters and omnivores). No animation holds an item: the game
+  draws the food, the animation moves only the mob.
 - **Sleep** is one action: its way in is settling down, its loop section
   is sleeping, its way out is getting up after a night's rest, slower
   than settling, with the stretch, yawn or shake the real animal does.
@@ -66,9 +67,9 @@ which layer a name belongs to:
 | `play` | Loop mode | What it is | Examples |
 |---|---|---|---|
 | `base` | loop | What the mob does when it does nothing else. Small motion only: breathing, a slow sway | `idle` |
-| `gait` | loop | Moving | `walk`, `trot`, `run`, `swim`, `fly`, `climb` |
+| `gait` | loop | Moving | `walk`, `trot`, `run`, `swim`, `fly`, `climb`, `charge` |
 | `action` | once | One thing the mob does, from rest back to rest. One at a time; the game decides which and for how long | `graze`, `sleep`, `wallow`, `warn`, `attack` |
-| `gesture` | once | A short motion of a part or two, which the game starts at random on top of anything | `ear_flick`, `tail_swish` |
+| `gesture` | once | A short motion of a part or two, which the game starts on top of anything: at random, or when something happens | `ear_flick`, `tail_swish`, `whistle` |
 
 What follows from the sum:
 
@@ -85,7 +86,8 @@ What follows from the sum:
   action, over a fifth of a second, and a fade between two far poses
   looks wrong.
 - **One clip, one thing.** A threat display, a rush and a hit are three
-  clips (`warn`, the gait, `attack`); the game puts them in order. A
+  clips (`warn`; the `run`, or `charge` where the rush looks different;
+  `attack`); the game puts them in order. A
   reaction to the world (the head lifting at a noise, `alert`) is an
   action the game starts when it happens, never a part of the idle.
 
@@ -152,6 +154,11 @@ tail_swish = "The tail swishes against flies"
 ear_flick = { every = [3, 10] }
 tail_swish = { every = [4, 12] }
 ```
+
+The game may also start a gesture itself when something happens: an
+alarm `whistle` is a gesture, keyed as the jerk alone (offsets that start
+and end at zero), so it plays on top of a held `lookout` or standing. Such
+a gesture needs no `every`.
 
 A gesture with a left and a right is one name in the card and the
 vocabulary; its clips are `<name>_right` and `<name>_left`, each moving

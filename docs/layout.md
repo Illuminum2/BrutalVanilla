@@ -153,7 +153,7 @@ any, `name = { key = value, ... }`, the name from `[animations]`:
 | `claims = ["part", ...]` | a base, gait or action | Parts no gesture may move while this clip plays. Nothing is claimed unless you say so |
 | `base = 0..1` | an action | How much of the idle stays under the action; 1 without the key |
 | `marks = { hit = 0.5 }` | any | Named moments in seconds for the game: when a hit lands, when a sound plays |
-| `every = [shortest, longest]` | a gesture | Seconds between two of the gesture, at random in that range; the game may change it |
+| `every = [shortest, longest]` | a gesture | Seconds between two of the gesture, at random in that range; the game may change it. Left out for a gesture only the game starts (a whistle) |
 
 `check` refuses a key on the wrong kind of clip, a claimed part the model
 lacks, a mark after the animation's end, and a loop section whose two ends
@@ -272,7 +272,7 @@ parts = ["body", "head", "front_leg_right", "front_leg_left", "hind_leg_right", 
 optional_parts = ["tail", "ear_right", "ear_left"]
 animations = ["walk", "idle"]
 wanted = ["run", "sleep"]
-wanted_one_of = [["graze", "eat_held", "eat_ground"]]
+wanted_one_of = [["graze", "browse", "eat_held", "eat_ground"]]
 ```
 
 `animations` are required: `check` fails without them. `wanted` are the

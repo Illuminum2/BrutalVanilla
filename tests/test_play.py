@@ -94,8 +94,8 @@ class Layers(unittest.TestCase):
         self.assertIn("animation 'graze' is 'loop', the vocabulary says 'once' (action). Make it once, from rest",
                       "\n".join(warnings))
 
-    def test_an_unsorted_name_has_no_rules(self):
-        """'charge' has no `play` yet: neither loop mode nor rest is asked of it."""
+    def test_charge_is_the_rush_alone(self):
+        """'charge' is a gait: it loops, and nothing asks it to start at rest."""
         self.add("charge", 1.0, {"head": [(0, 20), (1, 20)]}, 'charge = "A rush"', loop="loop")
         problems, warnings = self.check()
         self.assertEqual(problems, [])
@@ -201,18 +201,22 @@ class Seam(unittest.TestCase):
 
 
 class Vocabulary(unittest.TestCase):
-    """style/animations.toml: every name sorted into a layer, or left unsorted on purpose."""
+    """style/animations.toml: every name sorted into a layer."""
 
     def setUp(self):
         self.names = tomllib.loads((ROOT / "style" / "animations.toml").read_text(encoding="utf-8"))
 
     def test_play_kinds(self):
         for name, entry in self.names.items():
-            self.assertIn(entry.get("play", "action"), play.LOOP_MODE, name)
+            self.assertIn(entry.get("play"), play.LOOP_MODE, name)
             self.assertNotIn("loop", entry, f"{name}: the loop mode follows from play")
             if entry.get("by_distance"):
                 self.assertEqual(entry.get("play"), "gait", name)
-        self.assertEqual([n for n, e in self.names.items() if "play" not in e], ["charge"])
+        self.assertEqual([n for n, e in self.names.items() if "play" not in e], [])
+        self.assertEqual(self.names["charge"]["play"], "gait")
+        self.assertEqual(self.names["whistle"]["play"], "gesture")
+        self.assertEqual((self.names["browse"]["kind"], self.names["browse"]["play"]), ("core", "action"))
+        self.assertNotIn("browse", self.names["graze"]["replaces"])
 
     def test_from_and_to_name_loops(self):
         for name, entry in self.names.items():
