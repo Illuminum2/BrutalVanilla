@@ -295,7 +295,8 @@ A model that breaks one of these cannot be taken into the game:
   catmull-rom interpolation only; no Molang, no effect keyframes; an
   animation only moves parts that exist.
 - An action or a gesture starts and ends exactly in the rest pose (unless
-  the vocabulary names another clip it starts from or ends in). A gesture
+  the vocabulary names another clip it starts from or ends in); whole
+  turns count as the same pose. A gesture
   plays once, is at most 2 seconds long, and its clip of one side moves
   no part of the other. A loop section closes
   ([the play table](#the-play-table)).

@@ -124,6 +124,18 @@ play = "action"
 means = "The melee hit itself (bite, swipe, hook, kick, club), for every mob that hurts something; a run-up or leap before it is a motion (charge, pounce, stoop)"
 replaces = ["lunge", "swipe", "bite"]
 
+# Gestures: short one-shots the game plays at random on top of whatever the mob is doing
+
+[ear_flick]
+kind = "motion"
+play = "gesture"
+means = "One ear flicks back and returns"
+
+[tail_swish]
+kind = "motion"
+play = "gesture"
+means = "The tail swishes to one side and back, against flies"
+
 # Motions: a mob's own animations, reused by name
 
 [alert]
@@ -257,15 +269,3 @@ means = "Combing feathers with the beak, often ending in a rousing shake"
 kind = "motion"
 play = "action"
 means = "Shaking the head or the whole body; ears, flaps and fur follow"
-
-# Gestures: short one-shots the game plays at random on top of whatever the mob is doing
-
-[ear_flick]
-kind = "motion"
-play = "gesture"
-means = "One ear flicks back and returns"
-
-[tail_swish]
-kind = "motion"
-play = "gesture"
-means = "The tail swishes to one side and back, against flies"

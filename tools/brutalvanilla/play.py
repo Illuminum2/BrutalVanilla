@@ -97,12 +97,21 @@ def offsets(animation, t: float) -> dict:
     return out
 
 
+def apart(a, b, channel: str) -> float:
+    """How far two offsets of one channel are apart; a rotation that differs by whole turns shows the
+    same pose (a roll that ends two turns on has ended at rest)."""
+    difference = np.asarray(a) - np.asarray(b)
+    if channel == "rotation":
+        difference = (difference + 180.0) % 360.0 - 180.0
+    return float(np.abs(difference).max())
+
+
 def furthest(a: dict, b: dict, tolerance: dict):
     """The (part, channel, amount) where two poses differ most, measured against each channel's
     tolerance, or None when they are the same within it."""
     worst = None
     for key in a.keys() | b.keys():
-        amount = float(np.abs(a.get(key, np.zeros(3)) - b.get(key, np.zeros(3))).max())
+        amount = apart(a.get(key, np.zeros(3)), b.get(key, np.zeros(3)), key[1])
         ratio = amount / tolerance[key[1]]
         if ratio > 1 and (worst is None or ratio > worst[0]):
             worst = (ratio, key[0], key[1], amount)
@@ -122,7 +131,7 @@ def seam(animation, start: float, end: float, step: float = 0.01) -> dict:
     out = {"jump": {}, "kink": {}}
     for key in at[start]:
         part, channel = key
-        jump = float(np.abs(at[end][key] - at[start][key]).max())
+        jump = apart(at[end][key], at[start][key], channel)
         speed_in = (at[end][key] - at[end - step][key]) / step
         speed_out = (at[start + step][key] - at[start][key]) / step
         kink = float(np.abs(speed_in - speed_out).max())

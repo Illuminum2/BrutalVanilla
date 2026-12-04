@@ -64,6 +64,12 @@ class Layers(unittest.TestCase):
         self.add("graze", 4.0, {"head": [(0, 5), (1, 30), (4, 0)]}, 'graze = "Head down"')
         self.assertOnly("animation 'graze' starts off the rest pose")
 
+    def test_whole_turns_are_rest(self):
+        """A roll that ends two turns on shows the rest pose; a loop section may be one turn long."""
+        self.add("death_roll", 4.0, {"body": [(0, 0), (1, 180), (2, 540), (3, 700), (4, 720)]},
+                 'death_roll = "Spinning"', "death_roll = { loop = [1.0, 2.0] }")
+        self.assertOnly()
+
     def test_vocabulary_may_name_the_pose_an_action_ends_in(self):
         """Taking off ends in the pose 'fly' starts with, not at rest."""
         self.add("take_off", 1.0, {"head": [(0, 0), (1, 40)]}, 'take_off = "Into the air"')
