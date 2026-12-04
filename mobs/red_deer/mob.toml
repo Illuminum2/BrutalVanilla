@@ -22,12 +22,16 @@ run = "Escape gallop with long leaps, head low, tail up"
 
 [planned]
 trot = "Hurrying, between walk and run"
-lie_down = "Lies down with legs folded and chews the cud"
+fall_asleep = "Lies down, the legs folded under the body, and settles to chew the cud"
+sleep = "Lying, legs folded under the body, head resting; breathing, an ear flick"
+wake_up = "Gets up from lying, hind end first, then a stretch and a shake"
 
-[variants]
-hind = "No antlers, slimmer neck, slightly smaller"
+[forms]
+female = "The hind: no antlers, a slimmer neck without the stag's mane, a paler coat"
+old = "Heavier, wider antlers with more tines, a darker coat and a darker, longer neck mane"
+
+[coats]
 highland = "Greyer and shaggier with a longer neck mane; cold open hills"
-old_stag = "Heavier, wider antlers with more tines, a darker and longer neck mane"
 
 [walk]
 stride = 1.14

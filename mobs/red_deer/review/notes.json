@@ -47,7 +47,7 @@
     }
   ],
   "mob": "red_deer",
-  "next": 21,
+  "next": 35,
   "notes": [
     {
       "camera": null,
@@ -739,7 +739,7 @@
         "text": "Mane 6x8x4 -> 6x5x4 (63% of its length), moved 1 texel down and 1 back: at rest it now spans y 13..19.4 (was 13.2..22.1) and stands 2.4 texels in front of the chest (front at z -12.4, was -15.5). In the graze it still slides along the neck and hangs below it."
       },
       "stage": "animated",
-      "status": "resolved",
+      "status": "accepted",
       "text": "Shorten it (maybe half or 60%) and then move it down and back a bit.",
       "version": {
         "built": "2026-12-02T16:18:44Z",
@@ -812,7 +812,7 @@
         "text": "Mane 1 texel forward: at rest its front is at z -13.4 (was -12.4), 3.4 texels in front of the chest; size 6x5x4 and height y 13..19.4 unchanged."
       },
       "stage": "animated",
-      "status": "resolved",
+      "status": "accepted",
       "text": "Move it forwards by one voxel or sth like that.",
       "version": {
         "built": "2026-12-02T16:20:22Z",
@@ -886,7 +886,7 @@
         "unverified": "the view did not change around the clicked point: 0/4096 px changed in the 64x64 region (433, 577)-(497, 641) around the clicked point, 0/804204 px in the whole view"
       },
       "stage": "animated",
-      "status": "resolved",
+      "status": "accepted",
       "text": "It still moves a bit too much when the head is down grazing, it should be in a more similar position relative to the neck when the head is down",
       "version": {
         "built": "2026-12-02T16:23:34Z",
@@ -929,7 +929,7 @@
         "text": "Middle ground: while grazing the mane now slides 4 texels along the neck (was 3, before that 5) and 0.5 out to the throat side (was 0, before that 1). It clips slightly into the chest (1.09 deeper than at rest) and touches the front legs by up to 1 texel."
       },
       "stage": "animated",
-      "status": "resolved",
+      "status": "accepted",
       "text": "Actually revert that a bit, and find a middle ground between this and the previous version, where it slightly clips into the body, but also slightly moves forwards on the neck",
       "version": {
         "built": "2026-12-02T16:25:26Z",
@@ -1003,7 +1003,7 @@
         "unverified": "the view did not change around the clicked point: 0/4096 px changed in the 64x64 region (324, 567)-(388, 631) around the clicked point, 0/804204 px in the whole view"
       },
       "stage": "animated",
-      "status": "resolved",
+      "status": "accepted",
       "text": "It still tilts too much, more than the neck even. Also move it forwards a bit when the neck is in the down position",
       "version": {
         "built": "2026-12-02T16:28:24Z",
@@ -1076,7 +1076,7 @@
         "text": "Run lift 3 -> 1.5 texels, so the hind legs' pivots rise at most 1.5 texels in their sockets (was 3); thigh 3x8x6 -> 3x7x6, its top now at the hip pivot (y 18, was 19). The thigh's highest corner reaches about y 20.4 in the body, under the rump's top at 21 (was about 22). Run stride unchanged at 3.33 blocks, feet slide at most 0.15 texel."
       },
       "stage": "animated",
-      "status": "resolved",
+      "status": "accepted",
       "text": "The legs clip out of the top of the model when it's running",
       "version": {
         "built": "2026-12-02T16:30:26Z",
@@ -1149,7 +1149,7 @@
         "text": "Ears 3x4 -> 3x5: one row more below, with the pivot unchanged (2, 32, -9), so the extra row sits 1 texel deep in the skull at rest (was 0.43) and fills the gap when the ears turn back. The row is painted as the rest of the ear (dark rim, buff inside)."
       },
       "stage": "animated",
-      "status": "resolved",
+      "status": "accepted",
       "text": "The only thing that's still annoying is that these ears have a gap below them. Maybe extend their texture one pixel row below so that doesn't happen as much, or reposition them (hard to do while remaining accurate so I'd go with the first probably)",
       "version": {
         "built": "2026-12-02T16:32:41Z",
@@ -1195,7 +1195,7 @@
         "text": "Ears tipped back 20 degrees about their base (rotation x 0 -> 20) wherever they are laid back: in the run and in the ears-back pose of the roar. Through the run each ear now stays on the skull: gap 0, at most 0.03 texel deeper than at rest. Tell me if a gap still shows and I tip them further."
       },
       "stage": "animated",
-      "status": "resolved",
+      "status": "accepted",
       "text": "Still need to rotate them backwards a bit. To get rid of this gap",
       "version": {
         "built": "2026-12-02T16:47:56Z",
@@ -1204,6 +1204,875 @@
       "view": {
         "fps": 60,
         "frame": 10,
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": null,
+      "created": "2026-12-03T15:45:37Z",
+      "model": null,
+      "number": 21,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-03T15:42:32Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Build it as planned"
+              ],
+              "text": ""
+            },
+            "header": "Plan",
+            "kind": "single",
+            "options": [
+              {
+                "description": "",
+                "label": "Build it as planned",
+                "recommended": true
+              },
+              {
+                "description": "write what in Other",
+                "label": "Change something",
+                "recommended": false
+              }
+            ],
+            "question": "Rework plan, 42 -> 25 boxes (sizes w x h x l in texels). NOW: body chest 8x9x11 + rump 8x8x10 + withers 4x1x6 (a 1-texel step); neck 4x12x5 + mane 6x5x4 (own tilted part); head skull 6x5x6 + throat 4x1x4 (a 1-texel layer) + muzzle 4x4x4 + jaw 4x1x4; ears planes 3x5x0; legs column 2x13x2 + shoulder 3x6x4 (front), column 2x14x2 + thigh 3x7x6 (hind): the shoulder and thigh boxes are bulges sculpting the leg tops; tail 2x4x1; antlers 11 boxes per side, the beam in 3 stepped boxes (5, 4, 4 tall, each 1 further back) and two 1x1x1 / 1x2x1 tip boxes (brow tip, crown tip). NEW: body chest 8x10x11 (takes the withers' height: the back falls 1 to the rump) + rump 8x8x10; neck one thick block 6x12x6 at the same 25 degree lean, mane painted; head skull 6x6x6 (takes the throat) + muzzle 4x4x4 with the jaw 4x1x4 under it, muzzle and jaw tipped 10 degrees nose-down as one group (as the badger), so the nose bridge slopes; ears boxes 3x5x1; legs plain columns with the same lengths (front 15 from the shoulder pivot, hind 18 from the hip); tail 2x4x1; antlers 6 boxes per side, still 1 texel thick and real 3D: beam one 1x14x1 box (the antler tipped further back instead of stepping), brow 1x1x5, bez 1x1x3, trez 1x1x3, a crown of two 1x3x1 tines fanned out from the beam's top (three points with the beam tip). Painted: dark mane, pale belly, rump patch with its dark border (as notes 6-7), dark stockings and hooves, eyes, nose. Stays as it is: the two-box body with its shoulder line, the neck's lean and head angle, the jaw that opens only under the muzzle (note 10), the leg pivots at the joints (note 8), the antlers' height and spread. Forms: female = no antlers, neck 5x12x5, paler coat (13 boxes); old = heavier antlers with a 4th crown tine and a 2nd brow tine (29 boxes), darker coat and a longer dark mane painted. Coat highland: greyer, shaggier texture in all three models, plus its own longer mane box under the neck (coat_highland_mane). Build it this way?"
+          },
+          {
+            "answer": {
+              "picked": [
+                "2x2 columns"
+              ],
+              "text": ""
+            },
+            "header": "Legs",
+            "kind": "single",
+            "options": [
+              {
+                "description": "slim, as the lower leg now; the haunch is the rump box",
+                "label": "2x2 columns",
+                "recommended": true
+              },
+              {
+                "description": "sturdier, as the ibex",
+                "label": "3x3 columns",
+                "recommended": false
+              },
+              {
+                "description": "8 leg boxes instead of 4",
+                "label": "Keep shoulder and thigh boxes",
+                "recommended": false
+              }
+            ],
+            "question": "Legs as plain columns: how thick? The lengths stay (front 15, hind 18 from the pivot). Now the visible lower leg is 2x2 with a 3-wide shoulder or thigh box on top; the ibex has 3x3 columns, vanilla's cow 4x4."
+          },
+          {
+            "answer": {
+              "picked": [
+                "Painted on the neck"
+              ],
+              "text": ""
+            },
+            "header": "Neck mane",
+            "kind": "single",
+            "options": [
+              {
+                "description": "dark lower neck and throat; the highland coat adds its longer mane as a box",
+                "label": "Painted on the neck",
+                "recommended": true
+              },
+              {
+                "description": "6x5x4 under the throat, as now (+1 box)",
+                "label": "Keep a mane box",
+                "recommended": false
+              }
+            ],
+            "question": "The stag's neck mane: painted on the thick neck block, or still a box of its own under the throat?"
+          },
+          {
+            "answer": {
+              "picked": [
+                "Dark down to the chest"
+              ],
+              "text": ""
+            },
+            "header": "Chest colour",
+            "kind": "single",
+            "options": [
+              {
+                "description": "as the real stag; pale belly underneath",
+                "label": "Dark down to the chest",
+                "recommended": true
+              },
+              {
+                "description": "a shade lighter on the chest's front below the dark neck",
+                "label": "Lighter chest front",
+                "recommended": false
+              }
+            ],
+            "question": "A lighter chest was suggested. On a real red deer stag the throat and chest front are dark (the mane runs down to the chest); the belly is paler. Which?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-03T15:52:55Z",
+        "change": "52f0010d0f3e",
+        "text": "Built as planned with your answers: 42 -> 25 boxes (ibex 25). Body chest 8x10x11 + rump 8x8x10 (withers box gone; back 22 at the withers, 21 at the rump). Neck one block 6x12x6 at 25 degrees (was 4x12x5 + mane box 6x5x4). Head skull 6x6x6 (throat layer gone) + muzzle 4x4x4 and jaw 4x1x4 tipped 10 degrees nose-down. Ears boxes 3x5x1. Legs plain 2x2 columns, front 15 and hind 18 from the pivot (shoulder and thigh boxes gone). Antlers 6 boxes per side: beam 1x14x1, brow 1x1x5, bez and trez 1x1x3, crown tine 1x1x3, upright crown tine 1x4x1 tipped 45 degrees forward. Overall 1.29 x 2.76 x 2.16 -> 1.24 x 2.70 x 2.15 blocks. Mane painted dark on the throat, the neck's lower sides and down the chest front; pale belly. Forms built: female 13 boxes (neck 4x12x5: 5 wide cannot be centred on whole texels), old 29. Walk feet unchanged: slide 0.04, sink 0.03."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": ""
+    },
+    {
+      "camera": {
+        "animation": "walk",
+        "flat": false,
+        "grid": false,
+        "height": 1010,
+        "part": null,
+        "pitch": 15.0,
+        "time": 0.9167,
+        "width": 1598,
+        "yaw": 97.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-03T15:57:32Z",
+      "model": "red_deer.bbmodel",
+      "number": 22,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 55,
+        "frames": 60,
+        "length": 1.0,
+        "playing": true
+      },
+      "point": {
+        "cube": "hind_leg_left",
+        "face": "west",
+        "part": "body/hind_leg_left",
+        "pivot": [
+          -3.0,
+          18.0,
+          9.0
+        ],
+        "pixel": [
+          1012,
+          655
+        ],
+        "position": [
+          -4.03,
+          14.46,
+          8.56
+        ],
+        "side": "mob's left",
+        "texel": [
+          13,
+          6
+        ]
+      },
+      "reply": {
+        "at": "2026-12-03T16:00:13Z",
+        "change": "6075b752ad69",
+        "evidence": {
+          "region": [
+            980,
+            623,
+            1044,
+            687
+          ],
+          "region_changed": 2010,
+          "region_pixels": 4096,
+          "view_changed": 13112,
+          "view_pixels": 1613980
+        },
+        "text": "Muscle boxes back on the upper legs: hind thigh 3x7x6 (y 11..18, z 5..11, as before the rework), front shoulder smaller than before, 3x6x4 -> 3x5x3 (y 10..15, z -9..-6). Each sits 1 texel out of the body's side and shows 2 texels below the body. Boxes 25 -> 29; leg thickness at the top front 3x3, hind 3x6. Walk feet unchanged: slide 0.04, sink 0.03; no joint checks."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "No hind leg muscles? try adding those and smaller frnt leg ones",
+      "version": {
+        "built": "2026-12-03T15:51:27Z",
+        "hash": "c7f9a4cc44ce"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 55,
+        "playing": true,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": "graze",
+        "flat": false,
+        "grid": false,
+        "height": 1017,
+        "part": null,
+        "pitch": -37.0,
+        "time": 7.0,
+        "width": 1598,
+        "yaw": 85.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-03T15:58:11Z",
+      "model": "red_deer.bbmodel",
+      "number": 23,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 420,
+        "frames": 421,
+        "length": 7.0,
+        "playing": false
+      },
+      "point": {
+        "cube": "neck",
+        "face": "down",
+        "part": "body/neck",
+        "pivot": [
+          0.0,
+          18.0,
+          -9.0
+        ],
+        "pixel": [
+          702,
+          601
+        ],
+        "position": [
+          -0.56,
+          14.8,
+          -11.14
+        ],
+        "side": "underside",
+        "texel": [
+          69,
+          5
+        ]
+      },
+      "reply": {
+        "at": "2026-12-03T16:04:48Z",
+        "change": "6dc2724519d7",
+        "evidence": {
+          "region": [
+            670,
+            569,
+            734,
+            633
+          ],
+          "region_changed": 3059,
+          "region_pixels": 4096,
+          "view_changed": 31224,
+          "view_pixels": 1625166
+        },
+        "text": "The neck's lower end now reaches into the chest: neck 15 tall from y 13 (was 12 from y 16) and 1 texel further back (throat face z -13 -> -12). Its front-bottom corner sits at z -9.6, y 12.2, inside the chest (z -10..1, y 12..22); before it stood at z -11.8, y 14.5, 1.8 in front of the chest. At graze 7.0 s no neck face shows below or in front of the chest."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "There is a gap here",
+      "version": {
+        "built": "2026-12-03T15:51:27Z",
+        "hash": "c7f9a4cc44ce"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 420,
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": "walk",
+        "flat": false,
+        "grid": false,
+        "height": 1017,
+        "part": null,
+        "pitch": 2.0,
+        "time": 0.2167,
+        "width": 1598,
+        "yaw": 298.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-03T15:59:12Z",
+      "model": "red_deer.bbmodel",
+      "number": 24,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 13,
+        "frames": 60,
+        "length": 1.0,
+        "playing": false
+      },
+      "point": {
+        "cube": "neck",
+        "face": "east",
+        "part": "body/neck",
+        "pivot": [
+          0.0,
+          18.0,
+          -9.0
+        ],
+        "pixel": [
+          918,
+          473
+        ],
+        "position": [
+          3.02,
+          24.88,
+          -15.05
+        ],
+        "side": "mob's right",
+        "texel": [
+          58,
+          6
+        ]
+      },
+      "reply": {
+        "at": "2026-12-03T16:04:49Z",
+        "change": "6dc2724519d7",
+        "evidence": {
+          "region": [
+            886,
+            441,
+            950,
+            505
+          ],
+          "region_changed": 1915,
+          "region_pixels": 4096,
+          "view_changed": 18151,
+          "view_pixels": 1625166
+        },
+        "text": "The neck's side lay in the same plane as the skull's side (both 6 wide, x -3..3), so they flickered. The neck is now 4 wide (x -2..2), 1 texel inside the skull's sides, and 7 deep instead of 6 so it stays thick from the side (the female's 5 deep). Skull/neck overlap 2 texels, no gap in walk, idle, graze, alert, roar or run (joints). The highland coat's mane box is 6 wide, so it does not share the neck's side plane either."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "The neck glitches through the head here",
+      "version": {
+        "built": "2026-12-03T15:58:13Z",
+        "hash": "03e531f28290"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 13,
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": "graze",
+        "flat": false,
+        "grid": false,
+        "height": 1017,
+        "part": null,
+        "pitch": 46.0,
+        "time": 2.6333,
+        "width": 1598,
+        "yaw": 104.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-03T16:09:49Z",
+      "model": "red_deer.bbmodel",
+      "number": 25,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 158,
+        "frames": 421,
+        "length": 7.0,
+        "playing": false
+      },
+      "point": {
+        "cube": "neck",
+        "face": "down",
+        "part": "body/neck",
+        "pivot": [
+          0.0,
+          18.0,
+          -9.0
+        ],
+        "pixel": [
+          753,
+          493
+        ],
+        "position": [
+          -0.4,
+          23.91,
+          -7.94
+        ],
+        "side": "underside",
+        "texel": [
+          13,
+          0
+        ]
+      },
+      "reply": {
+        "at": "2026-12-04T08:34:27Z",
+        "change": "e95b068778c2",
+        "evidence": {
+          "region": [
+            721,
+            461,
+            785,
+            525
+          ],
+          "region_changed": 3438,
+          "region_pixels": 4096,
+          "view_changed": 67839,
+          "view_pixels": 1625166
+        },
+        "text": "Reangled: the neck now turns about the middle of its base (pivot z -9 -> -7) instead of its front edge, and its base sits at y 16 again (was 13). Neck 4x14x6 (the female's 4x14x5), z -10..-4. Its base corners stay inside the chest at every neck angle from the alert (7 degrees from upright) to the graze (140): at 2.63 s it stood 2.4 above the withers before (y 24.4), now inside. The head moved 1 up the neck so it still sits on its top: skull/neck overlap 2.26 texels, gap 0 in graze, walk, idle, alert, roar and run (joints). Overall 1.24 x 2.70 x 2.16 blocks; walk feet unchanged (slide 0.04, sink 0.03)."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "The neck protrudes here now. Maybe reangle it? There is a gap between the head and neck as well",
+      "version": {
+        "built": "2026-12-03T16:01:44Z",
+        "hash": "07aa4a29fa58"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 158,
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "attachments": [
+        "aa33c72354741d3b.png"
+      ],
+      "camera": {
+        "animation": "graze",
+        "flat": false,
+        "grid": false,
+        "height": 1010,
+        "part": null,
+        "pitch": 16.0,
+        "time": 7.0,
+        "width": 1599,
+        "yaw": 29.0,
+        "zoom": 0.94
+      },
+      "created": "2026-12-04T08:37:47Z",
+      "model": "red_deer.bbmodel",
+      "number": 26,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 420,
+        "frames": 421,
+        "length": 7.0,
+        "playing": false
+      },
+      "point": null,
+      "reply": {
+        "at": "2026-12-04T08:44:52Z",
+        "change": "a533cb3e3c97",
+        "text": "Antlers rebuilt in 3D (now in the main model; the side-by-side choice A/B is up on the page): each segment its own 1x1 column at its own angle instead of all boxes in one vertical plane. Lower beam 1x8x1 rising 25 degrees back and 40 out, upper beam 1x7x1 curving 22 degrees back in (a lyre from the front, as in your photo); brow 1x6x1, bez 1x4x1, trez 1x5x1 pointing forward and up, turned 15-25 degrees in towards the middle; crown tines 1x4x1 forward-in and back-out beside the beam's tip. 7 boxes per side (was 6), 31 in all; height 43.2 -> 46.0 texels, width 19.8 -> 18.3. Old stag: beam out 47 degrees, plus a second brow tine and a third crown tine (35 boxes, 21.8 wide). Pick A to go back to the flat ones."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "Try your best to improve the antler, you might have to step away from a 2D grid of voxels to a 3D one. After that show a side by side comparison.",
+      "version": {
+        "built": "2026-12-04T08:32:50Z",
+        "hash": "f4a944b72c6e"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 420,
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": null,
+      "choice": {
+        "answer": "B",
+        "asked": "2026-12-04T08:44:43Z",
+        "options": [
+          {
+            "file": "options/a.bbmodel",
+            "label": "A: antlers in one plane (now)"
+          },
+          {
+            "file": "options/b.bbmodel",
+            "label": "B: antlers in 3D"
+          }
+        ],
+        "question": "Antlers side by side (note 26). A: the current ones, each side's beam and tines in one flat vertical plane, tipped out 30 degrees. B: 3D, each segment its own 1x1 column at its own angle: lower beam 8 long rising back and out (40 degrees), upper beam 7 long curving back in, so the pair forms a lyre from the front; brow 6, bez 4 and trez 5 long pointing forward, up and turned in towards the middle; the crown forks into a forward and a back tine beside the beam's tip. 7 boxes per side (A 6); height 43.2 -> 46.0 texels, width 19.8 -> 18.3. Which one?"
+      },
+      "created": "2026-12-04T08:45:14Z",
+      "model": null,
+      "number": 27,
+      "page_lang": "en",
+      "point": null,
+      "reply": {
+        "at": "2026-12-04T08:45:19Z",
+        "change": null,
+        "text": "B taken: the 3D antlers are in the main model and the old form (built), 31 boxes in the main model."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": ""
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 1017,
+        "part": null,
+        "pitch": 32.0,
+        "time": 0.0,
+        "width": 1599,
+        "yaw": 130.0,
+        "zoom": 2.79
+      },
+      "created": "2026-12-04T08:47:17Z",
+      "model": "red_deer.bbmodel",
+      "number": 28,
+      "page_lang": "en",
+      "point": {
+        "cube": "skull",
+        "face": "south",
+        "part": "body/neck/head",
+        "pivot": [
+          0.0,
+          29.0,
+          -10.0
+        ],
+        "pixel": [
+          547,
+          147
+        ],
+        "position": [
+          0.14,
+          29.99,
+          -12.92
+        ],
+        "side": "back",
+        "texel": [
+          75,
+          28
+        ]
+      },
+      "points": [
+        {
+          "cube": "skull",
+          "face": "south",
+          "part": "body/neck/head",
+          "pivot": [
+            0.0,
+            29.0,
+            -10.0
+          ],
+          "pixel": [
+            547,
+            147
+          ],
+          "position": [
+            0.14,
+            29.99,
+            -12.92
+          ],
+          "side": "back",
+          "texel": [
+            75,
+            28
+          ]
+        },
+        {
+          "cube": "neck",
+          "face": "up",
+          "part": "body/neck",
+          "pivot": [
+            0.0,
+            18.0,
+            -7.0
+          ],
+          "pixel": [
+            593,
+            200
+          ],
+          "position": [
+            0.12,
+            29.13,
+            -11.53
+          ],
+          "side": "top",
+          "texel": [
+            61,
+            2
+          ]
+        }
+      ],
+      "reply": {
+        "at": "2026-12-04T08:59:43Z",
+        "change": "6fb6dbf42466",
+        "evidence": {
+          "region": [
+            515,
+            115,
+            579,
+            179
+          ],
+          "region_changed": 2995,
+          "region_pixels": 4096,
+          "regions": [
+            {
+              "region": [
+                515,
+                115,
+                579,
+                179
+              ],
+              "region_changed": 2995,
+              "region_pixels": 4096
+            },
+            {
+              "region": [
+                561,
+                168,
+                625,
+                232
+              ],
+              "region_changed": 3518,
+              "region_pixels": 4096
+            }
+          ],
+          "view_changed": 432321,
+          "view_pixels": 1626183
+        },
+        "text": "The neck's top edge stood 2.5 texels behind the skull's back. The head now sits 3 texels further back on the neck (head pivot z -10 -> -7, muzzle, jaw, ears and antler bases with it) and the skull is 7 deep (was 6), so the neck's top-back corner is 0.4 inside the skull's back face and the top-front corner inside its underside. Overall length 34.6 -> 31.9 texels (1.99 blocks, card 2.0); height 47.3. To keep the muzzle on the grass with the shorter reach, the graze pose bends neck 115 -> 121 and head 40 -> 46 degrees (pulls 117/52): muzzle down to about y 1."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "There is a gap here between the head and neck",
+      "version": {
+        "built": "2026-12-04T08:46:56Z",
+        "hash": "cbfb9aff8310"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": "graze",
+        "flat": false,
+        "grid": false,
+        "height": 1010,
+        "part": null,
+        "pitch": 19.0,
+        "time": 1.5333,
+        "width": 1598,
+        "yaw": 42.0,
+        "zoom": 0.96
+      },
+      "created": "2026-12-04T09:06:03Z",
+      "model": "red_deer.bbmodel",
+      "number": 29,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 92,
+        "frames": 421,
+        "length": 7.0,
+        "playing": false
+      },
+      "point": {
+        "cube": "chest",
+        "face": "north",
+        "part": "body",
+        "pivot": [
+          0.0,
+          17.0,
+          0.0
+        ],
+        "pixel": [
+          727,
+          583
+        ],
+        "position": [
+          0.93,
+          20.5,
+          -10.0
+        ],
+        "side": "front",
+        "texel": [
+          30,
+          12
+        ]
+      },
+      "reply": {
+        "at": "2026-12-04T09:06:47Z",
+        "change": "cb6fd8675ddf",
+        "evidence": {
+          "region": [
+            695,
+            551,
+            759,
+            615
+          ],
+          "region_changed": 1743,
+          "region_pixels": 4096,
+          "view_changed": 1785,
+          "view_pixels": 1613980
+        },
+        "text": "The dark patch that showed was the chest's front above the neck's base: painted as mane, but hidden by the neck while standing. Option B (now built, choice up on the page): the mane on the chest front only on texels visible at rest; the 21 texels the neck covers at rest are coat, so they show as coat when the neck bends down. Standing still nothing changes (those texels are hidden then). The neck's own throat face stays dark (the mane underneath). A is the look before."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "The only thing that is slightly off is that the dark texture of the underside of the neck is showing when the neck is bent all the way down. I am not sure how this could be resolved without worsening the standing still look. Try to find a way and then show them side by side so I can choose.",
+      "version": {
+        "built": "2026-12-04T09:01:47Z",
+        "hash": "cc2985a46cd0"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 92,
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": null,
+      "choice": {
+        "answer": "none",
+        "asked": "2026-12-04T09:06:47Z",
+        "options": [
+          {
+            "file": "options/a.bbmodel",
+            "label": "A: chest front dark under the neck"
+          },
+          {
+            "file": "options/b.bbmodel",
+            "label": "B: coat where the neck covers it"
+          }
+        ],
+        "question": "Graze side by side (note 29): play graze on both. A: the chest front under the neck's base dark (mane), shows when the neck bends down. B: that part coat; standing still both look the same. Which one?"
+      },
+      "created": "2026-12-04T09:11:50Z",
+      "model": null,
+      "number": 30,
+      "page_lang": "en",
+      "point": null,
+      "reply": {
+        "at": "2026-12-04T09:12:35Z",
+        "change": "7dc6faeb7912",
+        "text": "Neither taken: B left two dark 1-texel bars at the chest front's top corners (the mane was 6 wide there, the neck 4), which showed with the neck down. New try, now built: the mane on the chest front only as wide as the neck (4 texels, x -2..2) and only where the neck does not cover it at rest (B had 24 texels changed against A, not 21 as I wrote). With the neck down the chest front is plain coat; standing, the dark throat runs on down the chest front as a band the neck's width. Up side by side against the look before."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": ""
+    },
+    {
+      "camera": null,
+      "choice": {
+        "answer": "none",
+        "asked": "2026-12-04T09:12:35Z",
+        "options": [
+          {
+            "file": "options/a.bbmodel",
+            "label": "A: as before"
+          },
+          {
+            "file": "options/c.bbmodel",
+            "label": "C: coat under the neck, mane band neck-wide"
+          }
+        ],
+        "question": "Graze side by side again (notes 29, 30): play graze on both and look at the chest front with the neck down. A: as before (dark there). C: plain coat there; standing, the dark mane runs down the chest front as a 4-texel band below the neck. Which one?"
+      },
+      "created": "2026-12-04T09:15:42Z",
+      "model": null,
+      "number": 32,
+      "page_lang": "en",
+      "point": null,
+      "reply": {
+        "at": "2026-12-04T09:16:46Z",
+        "change": "70e51d54200e",
+        "text": "Mane made smaller in both new options: on the neck's sides 1 column next to the throat (was 2; the old stag 2, was 3). D: on the chest front at most a texel around the neck, 1 to each side (6 wide, x -3..3) and the row below it (y 16..17), only where the neck does not cover the chest at rest. E: the mane only on the neck (throat face and 1 side column), nothing on the body. Both up side by side now."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "C is better, but the neck thing is still wayyy to thick. At most make it one voxel wider to left/right and one down. Compare that with just a texture on the neck and not body the next time"
+    },
+    {
+      "camera": null,
+      "choice": {
+        "answer": "none",
+        "asked": "2026-12-04T09:16:46Z",
+        "options": [
+          {
+            "file": "options/d.bbmodel",
+            "label": "D: neck + 1-texel border on the chest"
+          },
+          {
+            "file": "options/e.bbmodel",
+            "label": "E: mane on the neck only"
+          }
+        ],
+        "question": "Mane side by side (note 32). Both: dark throat and 1 column up each side of the neck. D: plus a 1-texel border on the chest front around the neck (1 to each side, 1 row below). E: nothing on the body. Which one?"
+      },
+      "created": "2026-12-04T09:19:29Z",
+      "model": null,
+      "number": 33,
+      "page_lang": "en",
+      "point": null,
+      "reply": {
+        "at": "2026-12-04T09:21:46Z",
+        "change": "4fd012353444",
+        "text": "Sorry, I had read 'the neck thing' as the mane painted on the chest. Done as you said: the highland coat's mane box (coat_highland_mane, 6x9x3) is removed from all three models; the mane is only texture on the neck now: the throat face and 1 column up each side (old stag 2), and on the highland coat 1 column more each side (its longer mane). Nothing painted on the chest or body. Boxes: main 31, female 17, old 35, no coat-only parts."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "You literally gave me the same exact thing. The black part (coat highland mane) is WAAYYYYYY to thick. It extends extremely far. Just make it one voxel wider in all dimensions as the neck besides up obviously. Actually you know what? ONLY texture the neck, and remove coat highland mane. Only some texture on the neck"
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 1010,
+        "part": null,
+        "pitch": 30.0,
+        "time": 0.0,
+        "width": 1598,
+        "yaw": 45.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-04T09:23:55Z",
+      "model": "red_deer.bbmodel",
+      "number": 34,
+      "page_lang": "en",
+      "point": null,
+      "reply": {
+        "at": "2026-12-04T09:24:00Z",
+        "change": null,
+        "text": "Shipping: preview, check, feedback note, ship, then the PR comment."
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": "Ship it",
+      "version": {
+        "built": "2026-12-04T09:20:04Z",
+        "hash": "62e02340e028"
+      },
+      "view": {
         "playing": false,
         "sheet": false,
         "tab": "animated"

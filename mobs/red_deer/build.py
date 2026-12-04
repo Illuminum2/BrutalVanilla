@@ -1,38 +1,50 @@
-"""The red deer (the main model: the stag).
+"""The red deer: the main model (the stag), its forms female and old, and the highland coat.
 
 Size: card 2.0 x 1.4 x 0.7 blocks -> about 32 long (nose to tail), 22 high at the withers,
 11 wide texels. Head, neck and antlers stand above the withers.
 
+Approach: blocky, as the style guide asks (owner's 3D review: 42 boxes, 14 of them tiny, were
+3D pixel art). One box per body part, the body two shaped boxes as the ibex's, the muzzle tipped
+nose-down as the badger's, and the mane, belly, rump patch, stockings and hooves painted. Only
+the antlers are built in detail: real 3D tines 1 texel thick.
+
 Part list (texels, w x h x l):
-  body              chest 8x9x11, rump 8x8x10, withers 4x1x6
-    neck            4x12x5, rests leaning forward 25 degrees, 3 texels out of the chest; mane 6x5x4 at the throat, its own part tilted 10 degrees further
-      head          skull 6x5x6, muzzle 4x4x4, throat 4x1x4; rests 15 degrees back, so the face is 10 degrees nose-down
-        jaw         4x1x4 under the muzzle (the throat 4x1x4 under the skull stays with the head)
-        ear_right/left      plane 3x5x0 each (its lowest row in the skull), behind the antlers, splayed out
-        antler_right/left   11 boxes of 1 texel thick: beam in three steps, brow, bez and trez
-                            tines forward, a crown of three tines; tipped back and out
-    front_leg_right/left   2x13x2, shoulder 3x6x4 each
-    hind_leg_right/left    2x14x2, thigh 3x7x6 each
+  body              chest 8x10x11 (the withers), rump 8x8x10: the back falls a texel to the rump
+    neck            4x14x6, rests leaning forward 25 degrees about its base's middle; the mane is painted on it
+      head          skull 6x6x7; rests 15 degrees back, so the face is 10 degrees nose-down
+        muzzle      4x4x4, tipped 10 degrees further nose-down about the skull's front (MUZZLE_TIP)
+          jaw       4x1x4 under the muzzle; only it opens (note 10)
+        ear_right/left      3x5x1 each, behind the antlers, splayed out
+        antler_right/left   1 texel thick, in 3D (ANTLER): lower beam 1x8x1 back and out, upper
+                            beam 1x7x1 curving in, brow 1x6x1, bez 1x4x1, trez 1x5x1 forward,
+                            up and in, crown tines 1x4x1 forward and back: each its own part
+    front_leg_right/left   2x16x2 columns, pivot at the shoulder (y 15); shoulder 3x5x3 on top
+    hind_leg_right/left    2x19x2 columns, pivot at the hip (y 18); thigh 3x7x6 on top
+                           (the muscles, 1 out of the body's side and 2 below it: note 22)
     tail            2x4x1
-  22 of the boxes are the antlers, the signature feature.
+  31 boxes (ibex 25), 14 of them the antlers, the signature feature.
+  Forms: female (no antlers, neck 4x14x5: 17 boxes), old (antlers spread wider, a second brow
+  tine and a third crown tine: 35 boxes). Coat highland: greyer, the mane painted further up the
+  neck (note 33: no mane box).
 
 Proportion sheet (against the body length 21 = chest 11 + rump 10):
-  head 10 long (skull + muzzle) = 0.48; cow 6/18 = 0.33, moose 0.48: a deer's head is long
-  leg 12 visible under the chest = 0.57; cow 12/18 = 0.67, but the deer's body is only 9 deep
+  head 11 long (skull 7 + muzzle 4) = 0.52; cow 6/18 = 0.33, moose 0.48: a deer's head is long
+  leg 12 visible under the chest = 0.57; cow 12/18 = 0.67, but the deer's body is only 10 deep
   leg / withers height 12/22 = 0.55 (a real red deer about 0.58)
-  body 8 wide and 9 deep against the cow's 12 and 10: slim
-  withers 22, rump 21: the back falls a texel to the rump
+  body 8 wide and 10 deep against the cow's 12 and 10: slim; legs 2 wide (ibex 3, cow 4)
+  withers 22, rump 21
 
 Signature features: tall branching antlers, the long neck carried up, big ears, slim legs
-(and the pale rump patch, a texture matter).
+(and the pale rump patch and dark mane, painted).
 
-Face (front of the skull, 6 wide x 5 high, top row first; E eye on the side, M muzzle, J jaw):
-  . . . . . .   y 31   ears and antler beams above, at x 2..5 and -5..-2
-  E . . . . E   y 30   eyes on the sides of the skull at y 29..30, z -13..-12
-  E M M M M E   y 29   muzzle 4 wide (x -2..2), y 27..31, 4 long in front of the skull
+Face (front of the skull, 6 wide x 6 high, top row first; E eye on the side, M muzzle, J jaw):
+  . . . . . .   y 32   ears and antler beams above, at x 2..5 and -5..-2
+  E . . . . E   y 31   eyes on the sides of the skull at y 30..31, z -10..-9
+  E M M M M E   y 30   muzzle 4 wide (x -2..2), y 28..32, 4 long in front of the skull, tipped
+  . M M M M .   y 29
   . M M M M .   y 28
-  . M M M M .   y 27
-  . J J J J .   y 26   jaw 4 wide under the muzzle
+  . J J J J .   y 27   jaw 4 wide under the muzzle; the skull's bottom row behind it
+  (head-local, before the neck's lean and the head's tilt)
 """
 
 from brutalvanilla import gait
@@ -42,8 +54,8 @@ from brutalvanilla.build import Box, Model, Part, mirror
 import texture
 
 NECK_LEAN = -25   # the neck's top forward
-MANE_TILT = -10   # the mane leans 10 degrees further forward than the neck (note 5)
 HEAD_TILT = 15    # the head back against the neck: net 10 degrees nose-down
+MUZZLE_TIP = -10  # muzzle and jaw nose-down from the skull, so the nose bridge slopes
 
 # Lateral-sequence walk (behaviour.md, Gait): touchdown and duty factor per leg.
 WALK = {"hind_left": (0.0, 0.65), "fore_left": (0.25, 0.65), "hind_right": (0.5, 0.65), "fore_right": (0.75, 0.65)}
@@ -56,61 +68,79 @@ HIND_HIPS = (0, 18, 9)
 # Poses (offsets from rest). On head, neck and body +x lifts the nose; on a leg +x swings the foot forward.
 EARS_BACK = Pose(ear_right=rot(20, -35, -10), ear_left=rot(20, 35, 10))   # tipped back onto the head (note 20)
 EARS_FORWARD = Pose(ear_right=rot(-15, 0, 25), ear_left=rot(-15, 0, -25))
-GRAZE = Pose(neck=rot(-115), head=rot(40), mane=rot(10) + pos(0, 5, -0.5), front_leg_right=rot(6), front_leg_left=rot(-4))
-GRAZE_PULL = GRAZE | Pose(neck=rot(-111), head=rot(46))
+GRAZE = Pose(neck=rot(-121), head=rot(46), front_leg_right=rot(6), front_leg_left=rot(-4))
+GRAZE_PULL = GRAZE | Pose(neck=rot(-117), head=rot(52))
 ALERT = Pose(neck=rot(18), head=rot(-8), tail=rot(-60)) | EARS_FORWARD
 STAMP_UP = ALERT | Pose(front_leg_right=rot(18) + pos(0, 2, 0))
 ROAR = Pose(neck=rot(-10), head=rot(45), jaw=rot(-25)) | EARS_BACK
 POSES = {"graze": GRAZE, "graze_pull": GRAZE_PULL, "alert": ALERT, "stamp_up": STAMP_UP, "roar": ROAR}
-LATE = {"ear_right": 0.08, "ear_left": 0.08, "tail": 0.12, "mane": 0.06}
+LATE = {"ear_right": 0.08, "ear_left": 0.08, "tail": 0.12}
+
+# Per leg: name, column front z, column height, pivot height (shoulder, hip), and the muscle box on
+# the upper leg (name, size, corner): a small shoulder in front, the thigh behind (note 22).
+LEGS = (("front_leg", -9, 16, 15, ("shoulder", (3, 5, 3), (2, 10, -9))),
+        ("hind_leg", 8, 19, 18, ("thigh", (3, 7, 6), (2, 11, 5))))
+
+# The right antler in 3D (note 26): every segment a 1x1 column in a part of its own, set at its
+# angle (pitch, yaw, roll; on a tine -x tips it forward and +y turns it in towards the head's middle).
+# The lower beam rises back and out, the upper beam curves back in, so the two antlers form a wide
+# lyre seen from the front; brow, bez and trez point forward, up and in, and the crown forks into
+# a forward and a back tine beside the beam's tip. Rows: name, parent, base (pivot = box corner),
+# length, rotation.
+ANTLER = (
+    ("beam_1", None, (2, 33, -8), 8, (25, 0, -40)),
+    ("brow", "beam_1", (2, 34, -8), 6, (-75, 25, 0)),
+    ("bez", "beam_1", (2, 38, -8), 4, (-65, 15, 0)),
+    ("beam_2", "beam_1", (2, 41, -8), 7, (10, 0, 22)),
+    ("trez", "beam_2", (2, 42, -8), 5, (-60, 20, 0)),
+    ("crown_1", "beam_2", (2, 47, -8), 4, (-45, 30, 0)),
+    ("crown_2", "beam_2", (2, 47, -8), 4, (35, -25, 10)),
+)
+# The old stag's: spread wider, a second brow tine and a third crown tine.
+OLD_ANTLER = tuple(
+    ("beam_1", None, (2, 33, -8), 8, (25, 0, -47)) if row[0] == "beam_1" else row for row in ANTLER) + (
+    ("brow_2", "beam_1", (2, 35, -8), 5, (-70, 40, 0)),
+    ("crown_3", "beam_2", (2, 46, -8), 4, (-15, 45, 0)),
+)
 
 
-def build(variant=None):
+def build(form=None):
     mob = Model("red_deer")
 
     body = mob.add(Part("body", pivot=(0, 17, 0)))
-    body.add(Box("chest", (8, 9, 11))).at((-4, 12, -10))
+    body.add(Box("chest", (8, 10, 11))).at((-4, 12, -10))
     body.add(Box("rump", (8, 8, 10))).at((-4, 13, 1))
-    body.add(Box("withers", (4, 1, 6))).at((-2, 21, -9))
 
-    neck = body.add(Part("neck", pivot=(0, 18, -9), rotation=(NECK_LEAN, 0, 0)))
-    neck.add(Box("neck", (4, 12, 5))).at((-2, 16, -13))
-    # Variants: the hind has no mane (a slimmer neck; the empty group keeps the animations' keys),
-    # the highland deer and the old stag a mane 2 texels longer.
-    mane = neck.add(Part("mane", pivot=(0, 16, -10), rotation=(MANE_TILT, 0, 0)))
-    if variant in ("highland", "old_stag"):
-        mane.add(Box("mane", (6, 7, 4))).at((-3, 12, -13))
-    elif variant != "hind":
-        mane.add(Box("mane", (6, 5, 4))).at((-3, 14, -13))
+    # The neck turns about the middle of its base (z -7), not its front, so its base stays inside
+    # the chest from the alert (neck up) to the graze (neck down 140 degrees from upright) (note 25).
+    neck = body.add(Part("neck", pivot=(0, 18, -7), rotation=(NECK_LEAN, 0, 0)))
+    # 4 wide, narrower than the skull, so their sides never lie in one plane (note 24); 6 deep (the
+    # female's 5). Its base at y 16 stays in the chest (notes 23, 25); its top reaches 2 into the skull.
+    neck.add(Box("neck", (4, 14, 5 if form == "female" else 6))).at((-2, 16, -10))
 
-    head = neck.add(Part("head", pivot=(0, 28, -10), rotation=(HEAD_TILT, 0, 0)))
-    head.add(Box("skull", (6, 5, 6))).at((-3, 27, -14))
-    head.add(Box("muzzle", (4, 4, 4))).at((-2, 27, -18))
-    # The throat runs on under the skull, so there is no gap when the head bends down (note 9);
-    # only the jaw in front of it opens (note 10).
-    head.add(Box("throat", (4, 1, 4))).at((-2, 26, -14))
-    jaw = head.add(Part("jaw", pivot=(0, 27, -14)))
-    jaw.add(Box("jaw", (4, 1, 4))).at((-2, 26, -18))
+    # The head sits back over the neck's top, the skull 7 deep, so its back covers the neck's top
+    # edge (note 28).
+    head = neck.add(Part("head", pivot=(0, 29, -7), rotation=(HEAD_TILT, 0, 0)))
+    head.add(Box("skull", (6, 6, 7))).at((-3, 27, -11))
+    muzzle = head.add(Part("muzzle", pivot=(0, 32, -11), rotation=(MUZZLE_TIP, 0, 0)))
+    muzzle.add(Box("muzzle", (4, 4, 4))).at((-2, 28, -15))
+    jaw = muzzle.add(Part("jaw", pivot=(0, 28, -11)))
+    jaw.add(Box("jaw", (4, 1, 4))).at((-2, 27, -15))
 
-    ear = head.add(Part("ear_right", rotation=(0, 0, -40)))
-    # One row more below the pivot, inside the skull at rest, so no gap opens under the ear
-    # when it turns (note 19).
-    ear.add(Box("ear_right", (3, 5, 0))).at((2, 31, -9))
-    ear.pivot = (2, 32, -9)
+    ear = head.add(Part("ear_right", pivot=(2, 33, -6), rotation=(0, 0, -40)))
+    # One row below the pivot, inside the skull at rest, so no gap opens under the ear when it turns (note 19).
+    ear.add(Box("ear_right", (3, 5, 1))).at((2, 32, -6))
     head.add(mirror(ear))
-    if variant != "hind":     # the hind has no antlers
-        head.add(mirror(head.add(antler(old=variant == "old_stag"))))
+    if form != "female":     # the female has no antlers
+        head.add(mirror(head.add(antler(form))))
 
-    for name, front, height in (("front_leg", -9, 13), ("hind_leg", 8, 14)):
-        leg = Part(f"{name}_right")
+    for name, front, height, hip, muscle in LEGS:
+        # The pivot at the real joint, near the column's top, so its top stays in the body (note 8).
+        leg = Part(f"{name}_right", pivot=(3, hip, front + 1))
         leg.add(Box(f"{name}_right", (2, height, 2))).at((2, 0, front))
-        # The pivot at the real joint, near the top of the shoulder or thigh box, so the box
-        # stays in the body while the leg swings (note 8).
-        leg.pivot = (3, 15, front + 1) if name == "front_leg" else (3, 18, front + 1)
-        if name == "front_leg":
-            leg.add(Box("shoulder_right", (3, 6, 4))).at((2, 10, -10))
-        else:
-            leg.add(Box("thigh_right", (3, 7, 6))).at((2, 11, 5))
+        # The upper leg's muscle, 1 out of the body's side and 2 below it (note 22).
+        label, size, corner = muscle
+        leg.add(Box(f"{label}_right", size)).at(corner)
         body.add(leg)
         body.add(mirror(leg))
 
@@ -124,33 +154,24 @@ def build(variant=None):
     roar(mob)
     run(mob)
 
-    name = mob.name if variant is None else f"{mob.name}_{variant}"
-    mob.add_texture(name, texture.paint(mob, variant=variant))
-    mob.add_texture(f"{name}_blink", texture.paint(mob, blink=True, variant=variant))
+    name = mob.name if form is None else f"{mob.name}_{form}"
+    for coat in (None, "highland"):
+        coat_name = name if coat is None else f"{name}_{coat}"
+        mob.add_texture(coat_name, texture.paint(mob, form=form, coat=coat))
+        mob.add_texture(f"{coat_name}_blink", texture.paint(mob, blink=True, form=form, coat=coat))
     return mob
 
 
-def antler(old=False):
-    """The right antler, 1 texel thick: the beam rising in three steps that lean back, the brow,
-    bez and trez tines pointing forward, and a crown of three tines on top; tipped back and out.
-    The old stag's spread wider, with a fourth crown tine and a second tine on the brow."""
-    part = Part("antler_right", pivot=(2, 32, -11), rotation=(15, 0, -38 if old else -30))
-    extra = (("crown_4", (1, 3, 1), (2, 43, -12)), ("brow_2", (1, 2, 1), (2, 34, -13))) if old else ()
-    for name, size, corner in extra + (
-        ("beam_1", (1, 5, 1), (2, 32, -11)),
-        ("beam_2", (1, 4, 1), (2, 37, -10)),
-        ("beam_3", (1, 4, 1), (2, 41, -9)),
-        ("brow", (1, 1, 4), (2, 33, -15)),
-        ("brow_tip", (1, 1, 1), (2, 34, -15)),
-        ("bez", (1, 1, 3), (2, 35, -13)),
-        ("trez", (1, 1, 3), (2, 39, -12)),
-        ("crown_1", (1, 3, 1), (2, 45, -9)),
-        ("crown_2", (1, 1, 2), (2, 44, -11)),
-        ("crown_2_tip", (1, 2, 1), (2, 45, -11)),
-        ("crown_3", (1, 3, 1), (2, 44, -8)),
-    ):
-        part.add(Box(f"{name}_right", size)).at(corner)
-    return part
+def antler(form=None):
+    """The right antler (ANTLER; OLD_ANTLER for the old stag), 1 texel thick, in 3D."""
+    parts = {}
+    for name, parent, base, length, rotation in OLD_ANTLER if form == "old" else ANTLER:
+        part = Part("antler_right" if parent is None else f"{name}_right", pivot=base, rotation=rotation)
+        part.add(Box(f"{name}_right", (1, length, 1))).at(base)
+        if parent is not None:
+            parts[parent].add(part)
+        parts[name] = part
+    return parts["beam_1"]
 
 
 def walk(mob):
@@ -182,7 +203,7 @@ def graze(mob):
     """Neck down to the grass, short pulls with the head and chewing, then up again."""
     anim = mob.animation("graze", 7.0, "once")
     t = Timeline(anim, planted=ALL_LEGS)
-    t.at(0, REST).at(1.2, GRAZE, ease="in_out", lag={"ear_right": 0.1, "ear_left": 0.1, "mane": 0.08})
+    t.at(0, REST).at(1.2, GRAZE, ease="in_out", lag={"ear_right": 0.1, "ear_left": 0.1})
     for start in (1.8, 2.6, 3.4, 4.6):
         t.at(start, GRAZE_PULL, ease="out").at(start + 0.35, GRAZE, ease="in")
     t.hold(until=5.6, lag={})
@@ -228,5 +249,4 @@ def run(mob):
     curve(anim, "tail", "rotation", x=-55 + wave(8, 0.6, 0.4))
     curve(anim, "ear_right", "rotation", x=20 + wave(3, 0.6, 0.4), y=-35, z=-10)
     curve(anim, "ear_left", "rotation", x=20 + wave(3, 0.6, 0.4), y=35, z=10)
-    curve(anim, "mane", "rotation", x=wave(5, 0.6, 0.35))
     return result

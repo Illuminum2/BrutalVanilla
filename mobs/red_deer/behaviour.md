@@ -26,12 +26,14 @@ What the idea leaves open, or the real animal does differently:
 - Roar is the rutting call: neck stretched forward and up, jaw open,
   neck and head pumping, two or three bellows. The mod will have seasons and
   plays it in autumn; until then at random, mostly at dusk and night.
-- Variants: the hind, the highland deer and an old stag; the old stag is
-  heavier, with wider antlers of more tines and a darker, longer mane.
-- Real deer lie down to chew the cud for hours; planned for later, with
-  the trot.
-- Antlers are bone and never move on their own; the hind variant drops
-  them. Blinking is a texture swap (`red_deer_blink`).
+- Forms: the hind (`female`) and the old stag (`old`), heavier, with wider
+  antlers of more tines and a darker, longer mane. Coat: `highland`,
+  greyer and shaggier with a longer neck mane, on every model.
+- Real deer lie down to chew the cud for hours: `fall_asleep`, `sleep` and
+  `wake_up` (legs folded under the body) are planned for later, with the
+  trot.
+- Antlers are bone and never move on their own; the hind drops them.
+  Blinking is a texture swap (`red_deer_blink`).
 
 ## Animations
 
