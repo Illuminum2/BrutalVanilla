@@ -65,7 +65,13 @@ PAW_UP = THREAT | Pose(front_leg_right=rot(-6) + pos(0, 1, 0))
 PAW_BACK = THREAT | Pose(front_leg_right=rot(-20))
 LUNGE = 4   # texels forward
 HOOK = THREAT | Pose(body=pos(0, 0, -LUNGE), head=rot(25) + pos(0, 1, -1), tail=rot(-80))
-POSES = {"grazing": GRAZING, "lying": LYING, "rolled": ROLLED, "threat": THREAT, "paw_up": PAW_UP, "hook": HOOK}
+# Alert: head up, ears pricked forward, tail a little raised; held while the mob listens.
+ALERT = Pose(head=rot(12) + pos(0, 1, 0), ear_right=rot(20, 0, 14), ear_left=rot(20, 0, -14), tail=rot(-15), beard=rot(-8))
+POSES = {"grazing": GRAZING, "lying": LYING, "rolled": ROLLED, "threat": THREAT, "paw_up": PAW_UP, "hook": HOOK, "alert": ALERT}
+
+# The loop sections of the actions, as (start, end) in seconds: where the pose is the same at both
+# ends. The card's [play] table holds them; they are repeated here for whoever reads the timelines.
+LOOPS = {"graze": (1.6, 4.0), "wallow": (2.6, 4.4), "warn": (0.75, 1.15), "alert": (0.6, 1.4)}
 
 
 def build(variant=None):
@@ -132,7 +138,10 @@ def build(variant=None):
     idle(mob)
     graze(mob)
     wallow(mob)
-    charge(mob)
+    warn(mob)
+    attack(mob)
+    alert(mob)
+    gestures(mob)
 
     name = mob.name if variant is None else f"{mob.name}_{variant}"
     mob.add_texture(name, texture.paint(mob, variant=variant))
@@ -198,13 +207,11 @@ def walk(mob):
 
 
 def idle(mob):
-    """Standing: slow breathing, a slow look around, an ear flick, a tail swish against flies."""
+    """Standing: slow breathing and a slow look around. Ear flicks and tail swishes are gestures,
+    played on top at random by the game."""
     anim = mob.animation("idle", 8.0, "loop")
     own_scale(anim, "body", x=1.01 + wave(0.01, 2.0), y=1.005 + wave(0.005, 2.0))
     C(anim, "head", "rotation", x=wave(1.5, 4.0, 0.1), y=wave(10, 8.0) + wave(2, 2.0, 0.3))
-    C(anim, "ear_right", "rotation", x=twitch(2.7, -18), z=twitch(2.7, -10))
-    C(anim, "ear_left", "rotation", x=twitch(6.1, -12))
-    C(anim, "tail", "rotation", z=twitch(4.2, 25, length=0.6) + twitch(4.9, -15, length=0.5))
     C(anim, "beard", "rotation", x=wave(2, 4.0, -0.05))
     C(anim, "mane", "rotation", x=wave(1.5, 2.0, -0.1))
 
@@ -240,15 +247,46 @@ def wallow(mob):
     t.write()
 
 
-def charge(mob):
-    """Warning: head low, tail up, the right forefoot paws twice; then a lunge with a hook of the horns."""
-    anim = mob.animation("charge", 3.2, "once")
+def gestures(mob):
+    """Short one-shots on a part or two, from rest to rest; the game plays them at random on top
+    of whatever the mob is doing, unless that claims the part."""
+    anim = mob.animation("ear_flick_right", 0.4, "once")
+    C(anim, "ear_right", "rotation", x=twitch(0.05, -18), z=twitch(0.05, -10))
+    anim = mob.animation("ear_flick_left", 0.4, "once")
+    C(anim, "ear_left", "rotation", x=twitch(0.05, -18), z=twitch(0.05, 10))
+    anim = mob.animation("tail_swish", 1.4, "once")
+    C(anim, "tail", "rotation", z=twitch(0.05, 25, length=0.6) + twitch(0.75, -15, length=0.5))
+
+
+def warn(mob):
+    """The threat: head low, tail up stiff, the right forefoot paws (the loop), then back to rest."""
+    anim = mob.animation("warn", 2.5, "once")
     t = Timeline(anim, planted=("hind_leg_right", "hind_leg_left", "front_leg_left"))
     late = {"tail": 0.15, "beard": 0.1, "mane": 0.12, "shag": 0.15, "shag_right": 0.15, "shag_left": 0.15}
     t.at(0, REST).at(0.5, P(THREAT), ease="in_out", lag=L(late))
     t.at(0.75, P(PAW_UP)).at(0.95, P(PAW_BACK), ease="in").at(1.15, P(PAW_UP)).at(1.35, P(PAW_BACK), ease="in")
     t.at(1.6, P(THREAT))
-    t.at(2.0, P(HOOK), ease="in", lag=L(late))                      # explodes forward, the head hooks up
-    t.hold(until=2.3, lag={})
-    t.at(3.0, REST, ease="in_out", lag=L(late))
+    t.at(2.2, REST, ease="in_out", lag=L(late))
+    t.write()
+
+
+def attack(mob):
+    """The hit: the head drops, then the body lunges and the horns hook up."""
+    anim = mob.animation("attack", 1.5, "once")
+    t = Timeline(anim, planted=("hind_leg_right", "hind_leg_left", "front_leg_left", "front_leg_right"))
+    late = {"tail": 0.15, "beard": 0.1, "mane": 0.12, "shag": 0.15, "shag_right": 0.15, "shag_left": 0.15}
+    t.at(0, REST).at(0.2, P(THREAT), ease="in_out")
+    t.at(0.5, P(HOOK), ease="in", lag=L(late))                      # explodes forward, the head hooks up
+    t.hold(until=0.7, lag={})
+    t.at(1.3, REST, ease="in_out", lag=L(late))
+    t.write()
+
+
+def alert(mob):
+    """Head up, ears forward, still (the loop: it listens for as long as the game holds it), then relaxing."""
+    anim = mob.animation("alert", 2.0, "once")
+    t = Timeline(anim)
+    t.at(0, REST).at(0.35, P(ALERT), ease="out", lag=L({"tail": 0.1, "beard": 0.1}))
+    t.hold(until=1.5, lag={})
+    t.at(2.0, REST, ease="in_out")
     t.write()

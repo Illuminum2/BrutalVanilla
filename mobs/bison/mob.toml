@@ -14,10 +14,23 @@ tools = "build.py with a coding agent"
 
 [animations]
 walk = "Heavy four-beat walk with a deep head nod; played faster when hurrying"
-idle = "Standing: breathing, a head turn, an ear flick, a tail swish"
-graze = "Head down to the grass, chewing nods, a step now and then"
-wallow = "Lies down, rolls onto its side and rubs its hump in the dust, gets up"
-charge = "Warning (head low, tail up, pawing), then a lunge with a hook of the horns"
+idle = "Standing: breathing and a slow look around"
+graze = "Head down to the grass, chewing nods (the loop), up again"
+wallow = "Lies down, rolls onto its side, rubs its hump in the dust (the loop), gets up"
+warn = "Head low, tail up, the right forefoot paws the ground (the loop)"
+attack = "A short lunge with an upward hook of the horns"
+alert = "Head up, ears forward, still (the loop), then relaxing"
+ear_flick = "An ear flicks back"
+tail_swish = "The tail swishes to one side and back, against flies"
+
+[play]
+graze = { loop = [1.6, 4.0] }
+wallow = { loop = [2.6, 4.4], claims = ["tail", "ear_right", "ear_left"], base = 0 }
+warn = { loop = [0.75, 1.15], claims = ["tail", "ear_right", "ear_left"] }
+alert = { loop = [0.6, 1.4], claims = ["tail", "ear_right", "ear_left"] }
+attack = { claims = ["tail", "ear_right", "ear_left"], marks = { hit = 0.5 } }
+ear_flick = { every = [3, 10] }
+tail_swish = { every = [4, 12] }
 
 [planned]
 gallop = "The run for the charge and for fleeing"
