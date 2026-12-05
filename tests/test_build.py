@@ -145,6 +145,17 @@ class Refusals(unittest.TestCase):
         with self.assertRaisesRegex(BuildError, "interpolation"):
             walk.key("body", "rotation", 0.5, (0, 0, 0), "step")
 
+    def test_a_channel_at_rest_is_not_written(self):
+        m = Model("m")
+        m.add(Part("body", pivot=(0, 0, 0))).add(Box("b", (1, 1, 1))).at((0, 0, 0))
+        nod = m.animation("nod", 1)
+        for t, x in ((0, 0), (0.5, 10), (1, 0)):
+            nod.key("body", "rotation", t, (x, 0, 0))
+            nod.key("body", "position", t, (0, 0, 0))
+            nod.key("body", "scale", t, (1, 1, 1))
+        animator = m.read().animations[0].animators[0]
+        self.assertEqual({k.channel for k in animator.keyframes}, {"rotation"})
+
 
 class Layout(unittest.TestCase):
     def test_no_overlap(self):
@@ -234,6 +245,19 @@ class Bear(unittest.TestCase):
             return [l for l in check.check_mob(bear.root, "bear") if "build.py" in l]
         self.assertEqual(nudged(0.01), [])
         self.assertIn("(animations)", nudged(8.0)[0])
+
+    def test_a_channel_at_rest_counts_as_absent(self):
+        """A model saved before the builder dropped channels that never leave rest still matches its script."""
+        bear = BearCopy()
+        self.addCleanup(bear.close)
+        shutil.copy(BEAR_SCRIPT, bear.folder / "build.py")
+        shutil.copy(BEAR_SCRIPT.with_name("texture.py"), bear.folder / "texture.py")
+        def still_scale(d):
+            keys = next(iter(animation(d, "walk")["animators"].values()))["keyframes"]
+            keys.append({"channel": "scale", "data_points": [{"x": "1", "y": "1", "z": "1"}], "uuid": "still",
+                         "time": 0, "color": -1, "interpolation": "linear"})
+        bear.edit_model(still_scale)
+        self.assertEqual([l for l in check.check_mob(bear.root, "bear") if "build.py" in l], [])
 
 
 class Planes(unittest.TestCase):
