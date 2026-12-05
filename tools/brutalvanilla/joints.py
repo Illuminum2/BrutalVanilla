@@ -331,7 +331,8 @@ def animation_poses(animation) -> list:
     times = {round(animation.length * k / n, 6) for k in range(n + 1)}
     for animator in animation.animators:
         times |= {round(k.time, 6) for k in animator.keyframes if 0 <= k.time <= animation.length}
-    return [(_n(t), geometry.pose_offsets(animation, t)) for t in sorted(times)]
+    times = sorted(times)
+    return [(_n(t), offsets) for t, offsets in zip(times, geometry.poses_over(animation, times))]
 
 
 def _mark(gap, pen, exp) -> str:
