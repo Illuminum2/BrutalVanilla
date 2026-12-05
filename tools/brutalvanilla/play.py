@@ -3,7 +3,8 @@ both put on the clips, and the play-data file that carries them to the game side
 (docs/layout.md#the-play-table).
 
 The game plays clips in layers: a base and a gait as loops, one action at a time (once, with an
-optional loop section the game repeats while it holds the action), and gestures at random on top.
+optional loop section the game repeats while it holds the action), and gestures on top, at random
+or when the game starts one.
 Clips add their offsets, so an action or a gesture must start and end in the rest pose, and a loop
 section must show the same pose at both its ends.
 """

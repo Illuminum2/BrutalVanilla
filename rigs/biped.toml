@@ -4,4 +4,4 @@ parts = ["body", "head", "arm_right", "arm_left", "leg_right", "leg_left"]
 optional_parts = ["tail", "ear_right", "ear_left"]
 animations = ["walk", "idle"]
 wanted = ["run", "sleep"]   # required soon: a warning until the merged mobs have them
-wanted_one_of = [["graze", "eat_held", "eat_ground"]]   # at least one of each list, a warning like wanted
+wanted_one_of = [["graze", "browse", "eat_held", "eat_ground"]]   # at least one of each list, a warning like wanted

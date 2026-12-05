@@ -320,7 +320,7 @@ class Rules(unittest.TestCase):
         """The bear has walk, idle and rear: the quadruped rig wants run, sleep and one way of eating."""
         wanted = [w for w in self.warnings() if "the rig wants" in w]
         self.assertEqual(len(wanted), 3, wanted)
-        self.assertIn("one of graze, eat_held, eat_ground", wanted[-1])
+        self.assertIn("one of graze, browse, eat_held, eat_ground", wanted[-1])
         self.bear.edit_card('[walk]', '[planned]\neat_ground = "Tearing at food"\n\n[walk]')
         self.assertEqual(len([w for w in self.warnings() if "the rig wants" in w]), 3)
         self.bear.edit_card('[planned]\neat_ground', 'eat_ground')
