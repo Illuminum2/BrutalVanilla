@@ -16,14 +16,19 @@ tools = "build.py with a coding agent"
 walk = "Slow rolling stride on alternating feet, the body rolling over the planted foot"
 idle = "Perched upright: breathing, sharp head turns with holds, a head tilt"
 preen = "Beak through the chest and wing feathers, then a whole-body rouse shake"
-fly = "Soaring on spread wings with flexing finger feathers, a few slow deep beats, banking"
+glide = "Soaring on spread wings with flexing finger feathers, a few slow deep beats, banking"
 stoop = "Dive with wings half folded, legs back; opens and swings the feet forward at the end"
 take_off = "A deep crouch and heavy first wing beats"
+fly = "Flapping flight: deep, laboured beats, the hands folding on the upstroke"
+land = "Rears up with two braking strokes, feet swung forward; touches down and folds its wings"
+eat_ground = "Tears at prey under its feet: tugs, pulls up and back, swallows with its head up"
+fall_asleep = "Perched: shifts its feet, settles, the head sinks into the shoulders"
+sleep = "Asleep on its perch, feathers puffed, head sunk: slow breathing"
+wake_up = "Looks round, stretches one wing and leg, then both wings, and shakes its feathers"
 mantle = "Wings spread and lowered over prey"
 
 [planned]
-hop = "Two-footed hops with a half-opened wing flap, the walk's fast form"
-land = "Wings braking, feet swung forward onto the perch"
+run = "Two-footed hops with a half-opened wing flap, the walk's fast form"
 
 [variants]
 young = "White patches under the wings and at the tail base, for the first years"

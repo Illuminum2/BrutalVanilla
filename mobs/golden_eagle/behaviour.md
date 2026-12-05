@@ -3,7 +3,7 @@
 ## Summary
 
 - A big dark raptor that sits upright on high rock, watches with sharp head turns and spends most of its time soaring on still, broad wings.
-- First version: walk, idle, preen, fly (soaring with a few slow, deep beats), stoop (a dive with the wings half folded), take-off and mantle (wings spread over prey).
+- Flies by soaring (`glide`) and flapping (`fly`), takes off, stoops and lands; on the ground it walks, preens, mantles over prey and tears at it, and sleeps perched.
 - Reads from far by the upright perch, the golden nape, the heavy hooked beak, feathered legs and the spread finger feathers at the wing tips.
 - Head moves in quick snaps and holds; the body stays still under it. Tail fans and tilts to steer in flight.
 - Walk: a slow rolling stride on alternating feet, body swaying side to side; when hurrying, two-footed hops with a half-opened wing flap.
@@ -28,6 +28,13 @@ What the idea leaves open, or what the real animal does differently:
   back, head forward; it opens the wings and swings the feet forward at
   the end.
 
+- Flapping is laboured: 6-8 deep beats between glides of 2-3 seconds
+  (Wikipedia), so the game changes between `fly` and `glide`. The real
+  beat is faster (about 3 a second, estimated from its size); slowed here
+  to read as heavy.
+- The hop is `run` in the vocabulary, optional for birds. It is planned,
+  not made: the eagle hops only short distances and flies when hurried.
+
 ## Animations
 
 | animation | trigger | parts that move |
@@ -35,10 +42,16 @@ What the idea leaves open, or what the real animal does differently:
 | `walk` | moving on the ground | `leg_right`, `leg_left`; `body` sway and bob; `head` steadies; `tail` follows; wings half open when hopping |
 | `idle` | standing | `body` breathing; `head` snaps, holds and tilts |
 | `preen` | standing, at random | `head` to chest and `wing_left`; `wing_left` lifts a little; `body` rouse shake; `tail` shake |
-| `fly` | in the air | `wing_right`, `wing_left` and `wing_tip_right`, `wing_tip_left` beat and glide; `tail` fans and tilts; `body` banks; legs tucked back |
+| `glide` | in the air, soaring | `wing_right`, `wing_left` and `wing_tip_right`, `wing_tip_left` beat and glide; `tail` fans and tilts; `body` banks; legs tucked back |
+| `fly` | in the air, gaining height or hurrying | wings beat deeply, 0.6 s a beat; `wing_tip_right`, `wing_tip_left` fold on the upstroke; `body` and legs rise and sink, `head` stays level |
+| `land` | coming down onto the ground or a perch | `body` rears up, legs swing forward, two braking strokes; the feet stand from 1.0 s on, the wings fold |
 | `stoop` | diving at prey | wings fold at `wing_tip_right`, `wing_tip_left`; `body` pitches down; legs back, then forward at the end |
 | `take_off` | leaving the ground | `body` crouches and leans forward; legs push off; wings rise high and beat down hard twice; `tail` fans |
 | `mantle` | standing over prey or a kill | wings spread wide and lowered to the ground, `wing_tip_right`, `wing_tip_left` drooping; `body` hunches forward; `tail` fanned down; `head` low, looking round |
+| `eat_ground` | eating prey on the ground | `body` tips forward over the feet, `head` bites, tugs, pulls and swallows; the feet hold the prey |
+| `fall_asleep` | at rest, perched | `body` shifts and settles on the legs, feathers puff, `head` sinks into the shoulders |
+| `sleep` | asleep | `body` breathes, `head` rides on it |
+| `wake_up` | waking | `head` up and round; `wing_left` and `leg_left` stretch back, then both wings arch; rousing shake |
 
 ## Gait
 
