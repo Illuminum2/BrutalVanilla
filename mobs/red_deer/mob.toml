@@ -1,0 +1,38 @@
+id = "red_deer"
+name = "Red deer"
+rig = "quadruped"
+tier = "common"
+real_animal = "Red deer (Cervus elaphus)"
+habitat = "Open woods, clearings and hill pastures"
+size = { length = 2.0, height = 1.4, width = 0.7 }   # blocks, standing
+neighbours = ["horse", "cow"]
+stage = "animated"
+source = "script"
+palettes = ["red_deer_coat", "boar_bristle", "bear_muzzle", "boar_tusk", "bear_fur"]
+authors = ["BenjaminGru"]
+tools = "build.py with a coding agent"
+
+[animations]
+walk = "Light four-beat walk, head high; head, ears and tail follow late"
+idle = "Standing: breathing, chewing, slow head turns, an ear flick, tail flick, blink"
+graze = "Neck down to the grass, pulls and chews, a step between bouts"
+alert = "Freezes: neck up, ears forward, tail up, maybe a hoof stamp, then relaxes"
+roar = "Stag, in autumn: neck stretched forward, jaw open, two or three bellows"
+run = "Escape gallop with long leaps, head low, tail up"
+
+[planned]
+trot = "Hurrying, between walk and run"
+fall_asleep = "Lies down, the legs folded under the body, and settles to chew the cud"
+sleep = "Lying, legs folded under the body, head resting; breathing, an ear flick"
+wake_up = "Gets up from lying, hind end first, then a stretch and a shake"
+
+[forms]
+female = "The hind: no antlers, a slimmer neck without the stag's mane, a paler coat"
+old = "Heavier, wider antlers with more tines, a darker coat and a darker, longer neck mane"
+
+[coats]
+highland = "Greyer and shaggier with a longer neck mane; cold open hills"
+
+[walk]
+stride = 1.14
+length = 1.0
