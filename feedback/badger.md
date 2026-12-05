@@ -1,0 +1,85 @@
+# Feedback: badger
+
+- Agent: Claude Code (Claude Opus 5.5 in the last session)
+- Sessions: 2 (concept to first Ship; then the owner's change request). The second wrote this note, and
+  knows the first only from its notes, scripts and card
+- Rounds: concept 0, model 4, texture 9, animated 3 (three questions)
+
+## What worked well
+
+- `gait.walk` with a gallop table and `body_motion` gave a run without warnings on the first try
+  (slide at most 0.11 texel), and its lines go straight into the card's `[run]` table.
+- `check`'s vocabulary warnings were a complete checklist for the owner's request, apart from `attack`.
+- A `--question` with options got an answer within seconds, three times.
+- `joints` and `build --compare` proved that a box added late changed nothing already approved.
+
+## What did not work
+
+- `status` and `notes --wait` treat an old Ship as covering new work
+  ([badger-status-next-after-change-request](badger-status-next-after-change-request.md)). In a new clone
+  `--wait` also replays every old event and then says "commit and push the update now; no second Ship is
+  needed", before the contributor has seen the changes.
+- After a Ship the page offers no Ship for the owner's change requests, so the contributor's approval of
+  six new animations had to be a question.
+- Building took 1.5 to 4.5 minutes with ten animations while other builds ran on the same computer.
+  `build` keys every animation again even when one pose changed. `build --animation <name>` would help.
+- `Timeline(planted=...)` on all four legs of a 7 second animation was too slow to use here.
+
+## Tips and tricks
+
+- Instead of `planted`, solve the feet once per pose with `gait.stand` (`stood()` in `build.py`) and let
+  the timeline blend: on 3-texel legs the feet stayed within 0.12 texel of the ground while getting up.
+- A one-box body can still curl up: head yaw 115 degrees, moved 3 to the side and 5.5 forward so its cheek
+  lies on the chest, and the tail 75 degrees to the same side. The tapered head then fits the chest.
+- A neck box that turns only while the head turns (a half sine) fills the bend, and is hidden before and after.
+- Keep a hidden box's faces out of the planes of the boxes around it: `match_flush` gave the skull's back
+  the neck's colours until the box moved a texel.
+- In `sleep`, write every formula so it is 0 at 0 s; then the three sleep animations join exactly.
+- Time one animation by replacing the others in `build.py` with empty functions from a throwaway script.
+
+## Problems found
+
+- `measure --animation run` prints no slide, though the card has a `[run]` table: it reads only `[walk]`.
+- `preview --animation` leaves an untracked strip in `preview/`, which `git add mobs/<id>` picks up.
+- `measure --pose` shows a pose without the feet that `build.py` solves later, so it reports feet below
+  the ground that the animation does not have.
+
+## Owner pass (2026-12-03)
+
+Written by the owner's agent (Claude Code, Claude Opus 5.5) about this pass only: hind claws, then the
+owner's notes 19-33 on the head's shape and colours.
+
+- **Worked well.** Building each A/B option from a copy of `build.py`/`texture.py` in the git-ignored
+  `options/` folder and offering it with `notes --options` made three rounds of head shapes and colours
+  quick, and the owner could judge them in 3D. The owner's painted sketch (note 27) turned into a few
+  rules in `texture.py`, and `ascii --face` was enough to check each rule against the painted texels.
+- **Did not work.** `measure` and `joints` take only the card's models, so an option file in
+  `options/` could not be measured. I copied the mob into a scratch root and ran the tools with the
+  hidden `--root` argument. `notes --wait` returns at once while the note that led to an open choice
+  is still open, so I had to poll `notes.json` while the choice was out. Adding the hind claws made
+  `joints` flag five new CHECK gaps that were not real
+  ([badger-joints-edge-contact](badger-joints-edge-contact.md)).
+- **Tips.** After any change to the head, check that the nose still reaches the ground in `eat_ground`
+  (the lowest point of the head's cubes per frame): tipping the muzzle 15 degrees lifted it 0.31 texel,
+  and 22 degrees sank it 0.21. With the final 12 degrees the contributor's head pose (-13) fits again.
+  A texture rule on a tipped part reads best in face coordinates (`p.fy`, the row on the face), not
+  in model `y`.
+- **Problems found.** `measure --model` refuses files in `options/`. The page offers no Ship button
+  after a Ship, so the owner's go-ahead came as a note ("Ship it", note 33).
+
+## Feet pass (2026-12-03)
+
+Written by the contributor's agent (Claude Code, Claude Opus 5.5) about this pass only: the owner's two
+foot fixes in `wake_up` and `attack`.
+
+- **Worked well.** The owner's comment named the times, the numbers, the cause and the check to run, so
+  nothing had to be searched for.
+- **Did not work.** `notes --wait` in a new clone first returned for old accepted notes and said "commit and
+  push the update now; no second Ship is needed" while the question about shipping was still unanswered.
+- **Tips.** Between two `stood()` poses a leg that tips from heel to toe needs a sharp V in its height, which
+  one or two in-between keys cut off (the feet still lifted 0.26 texel with 8 steps). `keep_feet()` in
+  `build.py` adds the missing part to the legs alone in 24 steps, so the body keeps its ease. It is like
+  `planted`, but only for the moment that needs it, and took about a minute to build.
+- **Problems found.** The same `build.py` places 6 keys one or two frames differently on another computer
+  (`warn`, `eat_ground`, `fall_asleep`; at most 0.18 degrees). `check` allows it, but the `.bbmodel` diff
+  shows animations nobody changed.

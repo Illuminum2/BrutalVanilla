@@ -1,0 +1,33 @@
+id = "badger"
+name = "Badger"
+rig = "quadruped"
+tier = "common"
+real_animal = "European badger (Meles meles)"
+habitat = "Woodland edges and hedged fields, in burrows"
+size = { length = 1.61, height = 0.62, width = 0.62 }   # blocks, standing; the idea had 0.9 x 0.4 x 0.4 (see behaviour.md, Contributor decisions)
+neighbours = ["fox", "rabbit"]
+stage = "animated"
+source = "script"
+palettes = ["badger_grey", "badger_dark", "badger_white"]
+authors = ["Daniel Sonnleitner"]
+tools = "build.py with a coding agent"
+
+[animations]
+walk = "Rolling four-beat waddle, nose low; played faster when hurrying"
+idle = "Standing: breathing, sniffing the ground in nods, a look up and around"
+dig = "Scraping with the front paws in turn, nose down, hind legs braced"
+warn = "Fur up, rising on stiff legs, head low and forward, tail raised"
+run = "A low bounding gallop for fleeing and charging"
+eat_ground = "Snuffling along the ground, biting at the food there, tugging and chewing"
+attack = "A short lunge and bite of the head when cornered"
+fall_asleep = "Sinks onto the belly and curls the head and tail round to one side"
+sleep = "Curled up: slow breathing, an ear twitch"
+wake_up = "Uncurls, yawns, gets up, a long stretch and a shake"
+
+[walk]
+stride = 0.174
+length = 1.0
+
+[run]
+stride = 0.759
+length = 0.5
