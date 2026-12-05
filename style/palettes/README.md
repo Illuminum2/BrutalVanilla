@@ -13,6 +13,10 @@ uses ([palette rule](../style-guide.md#textures)).
 | `boar_bristle.hex` | New | Wild boar bristles, 7 shades: hue 12° to 34°, saturation 0.10 to 0.22, lightness 0.10 to 0.43; greyer and darker than `bear_fur` |
 | `boar_snout.hex` | New | Wild boar snout skin, 5 shades: hue 347° to 16°, saturation 0.12 to 0.14, lightness 0.15 to 0.47 |
 | `boar_tusk.hex` | New | Wild boar tusks, 4 shades of ivory: hue 37° to 45°, saturation 0.17 to 0.44, lightness 0.42 to 0.84 |
+| `capercaillie_dark.hex` | New | Capercaillie plumage, 5 shades: hue 216° to 220°, saturation 0.10 to 0.19, lightness 0.09 to 0.28. Blue-black, the cool shadows of the neck and back |
+| `capercaillie_red.hex` | New | Capercaillie brow, 4 shades: hue 1° to 3°, saturation 0.65 to 0.71, lightness 0.22 to 0.44 |
+| `capercaillie_horn.hex` | New | Capercaillie beak, 4 shades: hue 42° to 45°, saturation 0.09 to 0.17, lightness 0.36 to 0.64 |
+| `capercaillie_white.hex` | New | Capercaillie shoulder patch and fan tips, 4 shades: hue 60° to 75°, saturation 0.02 to 0.04, lightness 0.44 to 0.86 |
 | `goblin_skin.hex` | New | Goblin skin, dull olive green-grey, 7 shades: hue 105° to 63°, saturation 0.11 to 0.22, lightness 0.15 to 0.63 |
 | `goblin_eye.hex` | New | Goblin eyes and teeth, 3 shades amber to pale yellow: hue 38° to 56°, saturation 0.75 to 0.85, lightness 0.32 to 0.68 |
 | `goblin_skin_black.hex` | New | Black goblin skin, near-black olive grey, 6 shades: hue 110° to 70°, saturation 0.06 to 0.12, lightness 0.09 to 0.37 |
