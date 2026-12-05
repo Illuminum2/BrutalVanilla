@@ -27,7 +27,7 @@ body:
       placeholder: |
         run: a heavy gallop, head low
         eat_ground: tearing at food between the front paws
-        fall_asleep, sleep, wake_up: lies down on its side; wakes with a long stretch and a yawn
+        sleep: lies down on its side, sleeps (the loop), wakes with a long stretch and a yawn
     validations:
       required: true
   - type: textarea
