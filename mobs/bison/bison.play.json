@@ -1,0 +1,363 @@
+{
+  "format": 2,
+  "id": "bison",
+  "clips": {
+    "walk": {
+      "play": "gait",
+      "length": 1.0,
+      "loops": true,
+      "parts": [
+        "beard",
+        "body",
+        "ear_left",
+        "ear_right",
+        "front_leg_left",
+        "front_leg_right",
+        "head",
+        "hind_leg_left",
+        "hind_leg_right",
+        "mane",
+        "shag",
+        "shag_left",
+        "shag_right",
+        "tail"
+      ],
+      "claims": [
+        "body",
+        "front_leg_left",
+        "front_leg_right",
+        "hind_leg_left",
+        "hind_leg_right"
+      ],
+      "stride": 0.667
+    },
+    "trot": {
+      "play": "gait",
+      "length": 0.7,
+      "loops": true,
+      "parts": [
+        "beard",
+        "body",
+        "ear_left",
+        "ear_right",
+        "front_leg_left",
+        "front_leg_right",
+        "head",
+        "hind_leg_left",
+        "hind_leg_right",
+        "mane",
+        "shag",
+        "shag_left",
+        "shag_right",
+        "tail"
+      ],
+      "claims": [
+        "body",
+        "front_leg_left",
+        "front_leg_right",
+        "hind_leg_left",
+        "hind_leg_right"
+      ],
+      "stride": 0.963
+    },
+    "run": {
+      "play": "gait",
+      "length": 0.6,
+      "loops": true,
+      "parts": [
+        "beard",
+        "body",
+        "ear_left",
+        "ear_right",
+        "front_leg_left",
+        "front_leg_right",
+        "head",
+        "hind_leg_left",
+        "hind_leg_right",
+        "mane",
+        "shag",
+        "shag_left",
+        "shag_right",
+        "tail"
+      ],
+      "claims": [
+        "body",
+        "front_leg_left",
+        "front_leg_right",
+        "hind_leg_left",
+        "hind_leg_right"
+      ],
+      "stride": 1.487
+    },
+    "breathe": {
+      "play": "ambient",
+      "length": 4.0,
+      "loops": true,
+      "parts": [
+        "body",
+        "head",
+        "mane",
+        "neck",
+        "shag",
+        "shag_left",
+        "shag_right",
+        "tail"
+      ],
+      "anchor": "body"
+    },
+    "sway": {
+      "play": "ambient",
+      "length": 8.0,
+      "loops": true,
+      "parts": [
+        "beard",
+        "head"
+      ],
+      "anchor": "head"
+    },
+    "ear_flick_right": {
+      "of": "ear_flick",
+      "play": "gesture",
+      "length": 0.4,
+      "loops": false,
+      "parts": [
+        "ear_right"
+      ],
+      "claims": [
+        "ear_right"
+      ],
+      "anchor": "ear_right",
+      "every": [
+        3,
+        10
+      ]
+    },
+    "ear_flick_left": {
+      "of": "ear_flick",
+      "play": "gesture",
+      "length": 0.4,
+      "loops": false,
+      "parts": [
+        "ear_left"
+      ],
+      "claims": [
+        "ear_left"
+      ],
+      "anchor": "ear_left",
+      "every": [
+        3,
+        10
+      ]
+    },
+    "tail_swish": {
+      "play": "gesture",
+      "length": 1.4,
+      "loops": false,
+      "parts": [
+        "tail"
+      ],
+      "claims": [
+        "tail"
+      ],
+      "anchor": "tail",
+      "every": [
+        4,
+        12
+      ]
+    },
+    "graze": {
+      "play": "action",
+      "length": 6.0,
+      "loops": false,
+      "parts": [
+        "beard",
+        "ear_left",
+        "ear_right",
+        "head",
+        "mane",
+        "neck"
+      ],
+      "claims": [
+        "head"
+      ],
+      "loop": [
+        1.6,
+        4.0
+      ],
+      "with": [
+        "walk",
+        "trot",
+        "run"
+      ]
+    },
+    "alert": {
+      "play": "action",
+      "length": 2.0,
+      "loops": false,
+      "parts": [
+        "beard",
+        "ear_left",
+        "ear_right",
+        "head",
+        "tail"
+      ],
+      "claims": [
+        "tail",
+        "ear_right",
+        "ear_left"
+      ],
+      "loop": [
+        0.6,
+        1.4
+      ],
+      "with": [
+        "walk",
+        "trot",
+        "run"
+      ]
+    },
+    "warn": {
+      "play": "action",
+      "length": 2.5,
+      "loops": false,
+      "parts": [
+        "beard",
+        "ear_left",
+        "ear_right",
+        "front_leg_right",
+        "head",
+        "tail"
+      ],
+      "claims": [
+        "tail",
+        "ear_right",
+        "ear_left"
+      ],
+      "loop": [
+        0.75,
+        1.15
+      ],
+      "with": []
+    },
+    "attack": {
+      "play": "action",
+      "length": 1.5,
+      "loops": false,
+      "parts": [
+        "beard",
+        "ear_left",
+        "ear_right",
+        "head",
+        "mane",
+        "neck",
+        "tail"
+      ],
+      "claims": [
+        "tail",
+        "ear_right",
+        "ear_left"
+      ],
+      "with": [
+        "walk",
+        "trot",
+        "run"
+      ],
+      "marks": {
+        "hit": 0.5
+      },
+      "travel": {
+        "forward": 1.0,
+        "from": 0.2,
+        "to": 0.5
+      }
+    },
+    "wallow": {
+      "play": "action",
+      "length": 11.7,
+      "loops": false,
+      "parts": [
+        "beard",
+        "body",
+        "ear_left",
+        "ear_right",
+        "front_leg_left",
+        "front_leg_right",
+        "head",
+        "hind_leg_left",
+        "hind_leg_right",
+        "mane",
+        "tail"
+      ],
+      "claims": [
+        "body",
+        "head",
+        "front_leg_right",
+        "front_leg_left",
+        "hind_leg_right",
+        "hind_leg_left",
+        "beard",
+        "mane",
+        "tail",
+        "ear_right",
+        "ear_left"
+      ],
+      "loop": [
+        4.25,
+        5.95
+      ],
+      "with": [],
+      "hurry": {
+        "from": 6.5,
+        "to": 11.5,
+        "least": 1.6
+      }
+    },
+    "sleep": {
+      "play": "action",
+      "length": 18.0,
+      "loops": false,
+      "parts": [
+        "beard",
+        "body",
+        "ear_left",
+        "ear_right",
+        "front_leg_left",
+        "front_leg_right",
+        "head",
+        "hind_leg_left",
+        "hind_leg_right",
+        "mane",
+        "shag",
+        "shag_left",
+        "shag_right",
+        "tail"
+      ],
+      "claims": [
+        "body",
+        "head",
+        "front_leg_right",
+        "front_leg_left",
+        "hind_leg_right",
+        "hind_leg_left",
+        "beard",
+        "mane",
+        "shag",
+        "shag_right",
+        "shag_left",
+        "tail",
+        "ear_right",
+        "ear_left"
+      ],
+      "loop": [
+        4.0,
+        10.0
+      ],
+      "with": [],
+      "hurry": {
+        "from": 12.8,
+        "to": 16.6,
+        "least": 1.2
+      }
+    }
+  }
+}

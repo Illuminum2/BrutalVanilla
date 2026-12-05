@@ -12,6 +12,11 @@ describe into such keys, check them with the renderer's own sampler (the
 game's), and report how far the result is from what you asked for. You
 change the description; you never hand-edit the generated keys.
 
+What each named clip should look like, with its shape in numbers and what
+earlier mobs learned making it, is in the [clip notes](clips/README.md),
+one file per name. Read the note of every animation in the card before
+you make it, and add to it when yours is done.
+
 ## The vocabulary
 
 Every animation's name comes from [style/animations.toml](../style/animations.toml),
@@ -27,35 +32,385 @@ What a mob gets, from its rig's `animations` and `wanted`
 
 | Mob | Gets |
 |---|---|
-| Walking (quadruped, biped, insect) | `idle`, `walk`, `run`; one of `graze`, `eat_held`, `eat_ground`; `fall_asleep`, `sleep`, `wake_up` |
-| Bird | `idle`, `walk`, `take_off`, `fly`, `land`; one way to eat; the three of sleep. `glide` and `run` where the bird soars or runs |
-| Fish | `idle`, `swim` |
+| Walking (quadruped, biped, insect) | `breathe`, `walk`, `run`; one of `graze`, `browse`, `eat_held`, `eat_ground`; `sleep` |
+| Bird | `breathe`, `walk`, `take_off`, `fly`, `land`; one way to eat; `sleep`. `glide` and `run` where the bird soars or runs |
+| Fish | `breathe`, `swim` |
 | Every mob that hurts something | `attack`, the hit itself |
-| Every mob | one or two motions of its own that make it this animal |
+| Every mob | one or two motions of its own that make it this animal, and the gestures it would make (an ear flick, a tail swish) |
 
 `trot`, the gait between walk and run, is optional (long-legged hoofed
 animals mostly). Water-living mobs add `swim`.
 
 - **Eating** is chosen by how the animal eats: `graze` for plants on the
-  ground (head down, no item), `eat_held` for food held in the forepaws
-  (a squirrel), `eat_ground` for food lying on the ground (meat-eaters
-  and omnivores). No animation holds an item: the game draws the food,
-  the animation moves only the mob.
-- **Sleep** is three animations, because the game does not blend between
-  them: `fall_asleep` ends in the pose `sleep` starts from, and `wake_up`
-  starts from it. `wake_up` is an animal getting up after a night's rest:
-  slower than `fall_asleep`, with the stretch, yawn or shake the real
-  animal does.
-- **`walk`, `trot` and `run`** are played by distance: each has its card
-  table with stride and length ([layout](layout.md#the-mob-card-mobtoml)).
+  ground (head down, no item), `browse` for leaves and shoots above the
+  ground (the neck reaches up or out), `eat_held` for food held in the
+  forepaws (a squirrel), `eat_ground` for food lying on the ground
+  (meat-eaters and omnivores). No animation holds an item: the game
+  draws the food, the animation moves only the mob.
+- **Sleep** is one action: its way in is settling down, its loop section
+  is sleeping, its way out is getting up after a night's rest, slower
+  than settling, with the stretch, yawn or shake the real animal does.
+  The sleep pose is the animal's own: on folded legs, curled up, on its
+  side, a bird on one leg with the head tucked back. It must read as
+  asleep from a distance, so an animal that sleeps standing gets a
+  clearly lowered head, not its rest pose.
+- **`walk`, `trot` and `run`** are played by distance: the play data reads
+  each one's stride from its keys ([layout](layout.md#the-play-data-file)).
+  The other gaits (`swim`, `fly`, `glide`, `climb`, `stalk`, `charge`)
+  get no stride and are played by time. For `climb`, `stalk` and
+  `charge` that means the feet match the ground at one speed only, the
+  clip's stride divided by its length: give that speed in
+  `behaviour.md`.
+- **`charge`** only where the legs or the body move differently in the
+  rush than in the run. A head held low over the same gallop is no
+  `charge`: the bison rushes in its `run`, with `warn` before it and
+  `attack` at its end.
+- **Standing** is no clip of its own: a mob that does nothing is in its
+  rest pose, with the ambients `breathe` and, where it suits the animal,
+  `sway` on top ([ambients](#ambients)). `idle` is the old way, one clip
+  for all of standing: a mob made before the ambients still has one and
+  is moved over when its animations are next updated; until then its
+  `idle` meets the rig's `breathe`, and `check` warns.
+- **A resting pose that is not sleep** (a crocodile basking with its
+  mouth open) is an action of its own with a loop section (`bask`),
+  never an ambient and never an `idle`: an ambient is small and plays on
+  top of everything else.
+- **An idea's "idle".** The ideas in the backlog often list `idle` with a
+  note ("idle (sniffing)", "idle (basking)"). Read it as what the animal
+  does while it stands: the ambients, plus the gesture or action the
+  note names (`sniff`, `bask`).
 - **A new motion.** Look for an existing name first; reuse beats a
   near-duplicate. Then add a table to the vocabulary in the mob's pull
   request: `kind = "motion"` and what it `means`, in words that fit any
   animal.
 
 `check` refuses a name not in the vocabulary, and warns about an old name
-(`takeoff`, `eat`, `rooting`: it names the new one), a core animation in
-the wrong loop mode, and what the rig wants but the card lacks.
+(`takeoff`, `eat`, `fall_asleep`: it names the new one), a clip in the
+wrong loop mode for how it is played (below), and what the rig wants but
+the card lacks.
+
+## How the game plays a clip
+
+The game does not play one animation at a time. It plays clips in layers
+and adds them up: every key is an offset from the rest pose, and the
+offsets of all playing clips are summed. The vocabulary's `play` says
+which layer a name belongs to:
+
+| `play` | Loop mode | What it is | Examples |
+|---|---|---|---|
+| `base` | loop | The old way to stand, one clip for breathing and sway together. Not for a new mob: use the ambients | `idle` |
+| `ambient` | loop | A small motion on top of anything, standing included: quiet where a gait or an action claims the part it hangs from (its anchor) | `breathe`, `sway` |
+| `gait` | loop | Moving. Claims the legs, the parts between them and the root, and what the card adds ([below](#what-a-gait-claims)); keys no scale (walk, trot, run) | `walk`, `trot`, `run`, `swim`, `fly`, `climb`, `charge` |
+| `action` | once | One thing the mob does, from rest back to rest. One at a time; the game decides which and for how long | `graze`, `sleep`, `wallow`, `warn`, `attack` |
+| `gesture` | once | A short motion of a part or two, which the game starts on top of anything: at random, or when something happens. Claims the parts it moves | `ear_flick`, `tail_swish`, `whistle` |
+
+What follows from the sum:
+
+- **Key only what the clip means to move.** A part a clip does not key is
+  free for the other layers: a graze that leaves the tail alone lets the
+  tail swish while the mob eats, and a graze that leaves legs and body
+  alone may play while the mob walks (its `with` in the play data lists
+  the gaits it leaves free).
+- **An action and a gesture start and end exactly in the rest pose.**
+  Begin and end the timeline with `REST`, and let every lagged part
+  arrive inside the clip. `check` refuses a clip that ends off rest. The
+  exceptions are named by the vocabulary (`from`, `to`): taking off ends
+  in the pose `fly` starts with, landing starts from it.
+- **Far poses are reached inside the action**, with its own keys: lying
+  down, rolling over, rearing. The game never blends one far pose into
+  another: an action that must end early is hurried out through its own
+  way out ([below](#hurrying-an-action)), and the next starts from rest.
+- **One clip, one thing.** A threat display, a rush and a hit are three
+  clips (`warn`; the `run`, or `charge` where the rush looks different;
+  `attack`); the game puts them in order. A
+  reaction to the world (the head lifting at a noise, `alert`) is an
+  action the game starts when it happens, never a part of standing.
+
+### Actions and loop sections
+
+Many actions have a middle that could go on: chewing, sleeping, rubbing
+in the dust, pawing, keeping watch. Mark that middle as the action's
+**loop section** in the card ([the play table](layout.md#the-play-table)).
+The game plays the way in once, repeats the loop section for as long as
+it holds the action, then plays the way out:
+
+```python
+def graze(mob):
+    anim = mob.animation("graze", 6.0, "once")
+    t = Timeline(anim)
+    t.at(0, REST).at(1.0, GRAZING, ease="in_out", lag={"beard": 0.15})   # the way in
+    t.hold(until=4.9, lag={})
+    t.at(5.8, REST, ease="in_out", lag={"beard": 0.15})                  # the way out
+    t.add("head", "rotation", x=between(wave(3, 0.8), 1.3, 4.7))         # chewing nods, period 0.8 s
+    t.write()
+```
+
+```toml
+[play]
+graze = { loop = [1.6, 4.0] }    # three chewing nods, well inside the hold
+```
+
+- The pose and the motion must be the same at both ends. Put the ends
+  where everything has arrived (after the longest lag) and any fade-in of
+  a formula is over, a whole number of the formulas' periods apart.
+- Keep it short, one to three cycles of what repeats: when the game lets
+  go, the clip plays on to the loop section's end before the way out
+  begins.
+- `python tools/assets.py measure <id> --animation graze` prints the
+  seam: the jump between the two ends, which `check` limits, and the
+  kink, the change of speed across it, which you judge on the review
+  page.
+
+An action without a loop section is played through once (`attack`, a
+`leap`).
+
+### Hurrying an action
+
+When the game must end an action at once (a threat to a sleeping or
+wallowing animal), it does not cut it: it plays a **hurry stretch** of the
+way out faster, in the time it has but never less than the card's `least`,
+crossfading into the stretch's start over 0.1 s and fading the action out
+over the stretch's last 0.15 s. Without a `hurry` key the stretch is the
+whole way out. A lying action names the part that only gets the animal up:
+
+```toml
+[play]
+sleep = { loop = [4.0, 10.0], hurry = { from = 12.8, to = 16.6, least = 1.2 } }
+```
+
+- Build the way out as waking, getting up and the shake, one after the
+  other: the stretch is the getting up alone, from where it begins to
+  where the animal stands, before the shake.
+- Its end is the rest pose, give or take what the fade hides (`check`
+  allows 5 degrees, 0.5 texel); its start is close to the loop's poses,
+  so the crossfade into it is small.
+- `least` keeps it from being squeezed into a few frames: about a second
+  for getting up, a number to tune in the game. Played faster, the poses
+  are the same, so a stretch that keeps the feet out of the ground at
+  normal speed does at any speed.
+
+### Ambients
+
+An ambient is what a living animal never stops doing. It loops for as
+long as the mob lives, on top of standing and of everything that does not
+claim its anchor, and needs no line in `[play]`. There are two:
+
+- **`breathe`**, every mob: the trunk swells and settles.
+- **`sway`**, where the animal carries its head loosely: the head drifts
+  a little to each side and nods, the hair after it.
+
+```python
+def breathe(mob):
+    anim = mob.animation("breathe", 4.0, "loop")                 # two breaths
+    own_scale(anim, "body", x=1.01 + wave(0.01, 2.0))            # the barrel 0 to 2 % wider
+
+def sway(mob):
+    anim = mob.animation("sway", 8.0, "loop")
+    curve(anim, "head", "rotation", x=wave(1.5, 4.0, 0.1), y=wave(6, 8.0) + wave(1.5, 2.0, 0.3))
+    curve(anim, "beard", "rotation", x=wave(2, 4.0, -0.05))      # hair follows, a little late
+```
+
+| Mob (the card's length) | One breath | The trunk widens by | `sway` of the head |
+|---|---|---|---|
+| Large, over 2 blocks (bison, bear, moose) | 2 to 3 s | 2 %, about a quarter of a texel | yaw 5 to 6 degrees each way over 8 s, nod 1.5 over 4 s |
+| Medium, 1 to 2 blocks (deer, boar, lynx) | 1.5 to 2 s | 2 to 3 % | yaw 4 to 6 degrees over 6 s, nod 1.5 over 3 s |
+| Small, under 1 block (marmot, squirrel, skunk) | 0.8 to 1.2 s | 3 to 4 %, at least 0.1 texel | none: a small animal holds still and moves in jerks, which are gestures |
+
+The large row is the bison's, the one mob made this way so far. The
+others are scaled from it by how fast such animals breathe, from memory:
+correct them by experience and write what you find into the
+[clip notes](clips/breathe.md).
+
+- **Small and even.** If you can name the moment something happens in
+  it (the ear flicks, the head comes up, it looks round), that part is a
+  gesture or an action, not an ambient.
+- **`breathe` is the body's own scale** (`own_scale`), mostly its width;
+  height at most a third of that. No other clip keys scale for
+  breathing: the gaits key none, and a far pose that claims the body
+  (sleeping) brings its own, slower breath in its loop section.
+- **`sway` is rotation only**, on the head and what hangs from it.
+  Never key the body or a leg in it: the body carries the legs, so the
+  feet would slide, and every gait claims it.
+- **One part carries an ambient**, its anchor: the root-most part it
+  keys. When a gait or an action claims the anchor, the whole ambient
+  goes quiet (`breathe` hangs from the body, so it rests while the mob
+  walks; `sway` from the head, so it rests while the mob grazes, if
+  `graze` claims the head). Key that part and parts hanging from it;
+  the play data's `anchor` says which one the tool found.
+- **Periods that do not tick together.** Every period must divide the
+  loop's length, so mix two or three that do (in 8 s: 8, 4 and 2 s) with
+  different phases, and give hair a small negative phase so it follows.
+- **Nothing looks around.** The game turns the head itself
+  ([below](#what-the-game-moves-itself)); `sway` stays under about 6
+  degrees of yaw.
+
+By rig, where the trunk and the head are not a quadruped's:
+
+| Rig | `breathe` | `sway` |
+|---|---|---|
+| Quadruped | The body's width | The head; none on a small animal |
+| Biped | The body's width, and its depth by half as much | The head, small |
+| Bird | The body's width, fast and small | None: a bird holds its head still |
+| Fish | The gill beat: the head's width, the body's where the head is no part of its own | Holding its place: the side fins scull slowly, the tail fin drifts a few degrees |
+| Insect | A small pulse of the body's length | The antennae drift, where it has them |
+
+Only the quadruped row has been made. The others are starting points
+from what the animals do, from memory; the first mob of each rig corrects
+its row and writes the clip note. A fish's `sway` keys fins that hang
+side by side from the body, so its anchor is the first of them in the
+outliner. `swim` claims all of them ([below](#what-a-gait-claims)), so
+whichever is the anchor, the whole sway rests while the fish swims.
+
+### Gestures
+
+A gesture is a flick: from rest to rest, at most two seconds, on a part
+or two. No ambient contains them; the game plays each at random
+times, different for every animal, so a herd does not flick in step. The
+card says how often (`every`, seconds between two):
+
+```python
+def gestures(mob):
+    for side, sign in (("right", -1), ("left", 1)):
+        anim = mob.animation(f"ear_flick_{side}", 0.4, "once")
+        curve(anim, f"ear_{side}", "rotation", x=twitch(0.05, -18), z=twitch(0.05, 10 * sign))
+    anim = mob.animation("tail_swish", 1.4, "once")
+    curve(anim, "tail", "rotation", z=twitch(0.05, 25, length=0.6) + twitch(0.75, -15, length=0.5))
+```
+
+```toml
+[animations]
+ear_flick = "An ear flicks back"
+tail_swish = "The tail swishes against flies"
+
+[play]
+ear_flick = { every = [3, 10] }
+tail_swish = { every = [4, 12] }
+```
+
+The game may also start a gesture itself when something happens: an
+alarm `whistle` is a gesture, keyed as the jerk of the head alone (offsets
+that start and end at zero), so it plays on top of a held `lookout` or
+standing. Such a gesture needs no `every`. For that, the `lookout` claims
+the body and the legs but not the head: its head turns are keyed, and
+the unclaimed head lets the whistle play over them.
+
+A gesture with a left and a right is one name in the card and the
+vocabulary; its clips are `<name>_right` and `<name>_left`, each moving
+its own side only.
+
+**Which gestures.** A gesture is something the real animal does many
+times an hour without stopping what it is doing. The vocabulary has
+these; a mob takes the ones its animal makes and has the parts for:
+
+| Gesture | Parts | Shape | `every` |
+|---|---|---|---|
+| `ear_flick` | one ear per clip | 0.4 s: back 15 to 20 degrees and out 10, one small rebound | `[3, 10]` |
+| `tail_swish` | the tail | 1.4 s: 25 degrees to one side, back, 15 to the other | `[4, 12]` |
+| `sniff` | the head | about 1 s: the nose lifts 5 to 8 degrees, two or three quick nods of 2 | `[6, 20]` |
+| `fin_flick` | one side fin per clip | about 0.5 s: out 20 to 30 degrees and back | `[3, 10]` |
+| `whistle` | the head | the jerk alone; the game starts it | none |
+
+The first two are the bison's; `sniff` and `fin_flick` have no mob yet,
+their numbers are a first guess. Rules for all of them:
+
+- **Two or three per mob** (more on a signature mob), rare enough that
+  the mob seldom makes two at once. The bison's rates above are the
+  starting point; make a gesture rarer, not more frequent, than those.
+- **Rotation of a part of its own.** A gesture keys an ear, a tail, a
+  fin, the head: never the body or a leg, and no scale. The feet would
+  slide, and the gesture would hang from the body, which every gait and
+  every far pose claims: it would be quiet just when it is wanted (a
+  `whistle` during a `lookout`).
+- **No reaction and no doing.** Scratching the ground, shaking, preening
+  are actions (`dig`, `shake`, `preen`): the mob stops for them.
+
+**A new ambient or gesture.** Do not make one up to keep a mob busy. A
+new name needs all of these: the real animal does it (say in
+`behaviour.md` where you saw it); no name in the vocabulary covers it; it
+fits the kind (a gesture is rest to rest in at most 2 s on a part or two,
+an ambient never stops); and the contributor agreed on the page, asked
+with a `--question` that names the behaviour. Then add its table to the
+vocabulary in the mob's pull request, in words that fit any animal with
+that part, and write its [clip note](clips/README.md).
+
+### Claims
+
+A gesture adds to whatever plays. Where that would spoil an action, the
+action **claims** the part in the card, and the game plays no gesture on
+it meanwhile:
+
+```toml
+[play]
+alert = { loop = [0.6, 1.4], claims = ["ear_right", "ear_left", "tail"] }
+```
+
+Claim a part when its pose is the point of the action: the ears pricked
+in `alert`, the tail up stiff in `warn`. Do not claim a part that merely
+moves along: ears that droop a little while grazing may still flick.
+Nothing is claimed unless the card says so. Where an action moves a part
+far (ears laid flat in sleep), look at the gesture on top of it before
+you decide.
+
+A claimed part is the action's alone: a gait's and the adders' keys on it
+go quiet, and an ambient whose anchor is claimed goes quiet as a whole.
+Claim everything a far pose moves (lying on its side), so no sway or
+breathing disturbs it. `base`, the old way to say this, is ignored.
+
+### What a gait claims
+
+A gait claims the parts that carry the mob. While it plays, an ambient or
+a gesture on a claimed part is quiet, and an action that moves one does
+not play over that gait: its `with` in the play data leaves the gait out,
+so the game stops the mob for it. An action that moves something every
+gait claims has an empty `with` and cannot carry `travel`. On legs the
+claims are generated: every leg, and every part between a leg and the
+root (the body). What carries the mob without being a leg, the card adds:
+
+```toml
+[play]
+fly = { claims = ["wing_right", "wing_left"] }
+glide = { claims = ["wing_right", "wing_left"] }
+```
+
+| Mob | Gait | Claims to add |
+|---|---|---|
+| Any | `walk`, `trot`, `run` | None: head, tail and ears stay free for `sway`, gestures and a graze on the move |
+| Bird | `fly`, `glide` | Both wings |
+| Fish | `swim` | The tail fin and the side fins, not the body |
+| A swimmer on legs whose tail drives it (beaver, crocodile) | `swim` | The tail |
+
+Claim only what carries the mob: every claimed part loses its gestures
+while the mob moves. `check` warns about a gait that claims nothing (a
+fish without the line).
+
+A fish's body stays unclaimed so that it can strike: an `attack` that
+keys the body and the head, claims them (so the swim's own wave of the
+body is quiet meanwhile) and leaves the fins alone plays over `swim` and
+may carry `travel`, the tail beating under it. No fish has been made
+this way yet; if a strike needs the tail fin itself, say so on the page
+instead of working around it.
+
+### What the game moves itself
+
+Some motion is never keyed, because the game makes it from what happens
+around the mob:
+
+- **Looking.** The game turns the `head` towards what the mob looks at,
+  on top of every clip, eased in and out, and quiet while an action
+  claims the head. So no clip looks around: `sway` stays small, and a
+  clip keys a turn of the head only where the turn is the action (waking
+  and looking round, a `lookout`).
+- **Ears onto a sound.** The game can turn `ear_right` and `ear_left`
+  towards a sound and hold them there; no gesture plays on them
+  meanwhile. "Ears turning" in an idea is this, not a clip.
+- **Turning and moving the mob.** The mob turns and travels as a whole.
+  No clip yaws the body to change direction or moves the mob over the
+  ground; a lunge that covers ground says so with `travel`
+  ([the play table](layout.md#the-play-table)).
+- **Being hit and dying.** The hop and the push of a hit and the fall at
+  death are the game's, as for every vanilla mob: make no `hurt` and no
+  `death` clip.
+- **Blinking** is a texture swap ([style guide](../style/style-guide.md#animation)).
 
 ## The walk
 
@@ -177,9 +532,9 @@ giraffes. The legs must hang straight down at rest and stand on y = 0.
 `walk` refuses an animation that already has keys on those parts.
 
 **What the result says.** The first line gives the stride and "the game
-must play N seconds of this animation per block walked"; copy stride and
-length into the card's `[walk]` table ([layout](layout.md#the-mob-card-mobtoml)),
-which the game side needs and `check` compares with the animation. Per
+must play N seconds of this animation per block walked"; the play data
+reads the same stride back from the keys ([layout](layout.md#the-play-data-file)),
+so it needs no card table. Per
 leg: **slide**, how far the edge a foot stands on moves over the ground
 per stance (aim below 0.3 texel); **sink**, the deepest below the ground
 (aim below 0.15); **hover**; **swing**, the hip angle range; **socket**, how
@@ -192,15 +547,44 @@ when a leg leaves its socket downward by more than its inset into the body
 (a gap shows): give a smaller swing, set the legs apart or deeper, or
 `bob=None`.
 
-**In the game** the animation advances `0.05 * k * speedFactor` seconds per
-block walked (`k` is 4 for most mobs), so the model class must set that to
-the result's seconds per block. Above `20 / k` blocks per second the walk
-falls behind the ground; below `20 / (k * scaleFactor)` the game multiplies
-every key by `speed * scaleFactor` (`KeyframeAnimation.applyWalk`), so the
-legs swing less than the ground moves and the feet slide; the body's
-motion shrinks by the same factor with them and adds no sinking (the test
-bear at half: slide as without body motion, sink 0.13 texel). Starting and
-stopping slide a little; that is the game's.
+**In the game** a gait is played by the distance walked, one cycle per
+stride, so the feet match the ground at any speed; the keys are never
+scaled. Each gait has a natural speed, its stride divided by its length,
+and the game uses the gait whose natural speed is nearest the mob's, by ratio
+([below](#the-gait-changes-with-speed)). While the mob starts and stops,
+the gait fades in and out over about a quarter of a second and the feet
+slide a little.
+
+### The gait changes with speed
+
+An animal does not move its legs one way at every speed. As it goes
+faster it changes gait, and the faster gait has another order of
+footfalls; it is not the walk played quicker. A horse walks, trots,
+canters and gallops; a bear walks and then lopes; a hare walks a few
+steps and otherwise bounds. The fast end is not one thing either: a
+canter becomes a gallop as the stride grows, a gallop has a leading leg
+the animal changes, some animals gallop in two orders (transverse and
+rotary), and a deer may trot, gallop or bound stiff-legged from the same
+start.
+
+For the clips this means:
+
+- **`walk`, `trot` and `run` are separate clips**, each with the
+  footfall table, stride and body motion of the real animal at that
+  speed (`behaviour.md`, `## Gait`: which gait at which speed). Never
+  make the run from the walk's table with a longer stride. Write a table
+  of your own where the tool has none (a gallop, a bound).
+- **The game changes gait while the mob moves.** It picks the clip by
+  the mob's speed and fades from one gait to the next over about a
+  quarter of a second, keeping the place in the cycle: a mob that starts
+  to run passes through walk and trot on the way up and again when it
+  slows. Begin every gait's cycle with the same foot landing (the tool's
+  tables begin with the left hind foot), so the legs agree during the
+  fade.
+- **One clip per name.** `run` is the gait the animal uses most at its
+  running speed. Another fast gait that makes the animal (a stot, a
+  bound next to a gallop) is a motion of its own in the vocabulary, with
+  a line in `behaviour.md` on when the animal uses it.
 
 ## Poses and timelines
 
@@ -233,7 +617,7 @@ def rear(animation):
 | `pose.blend(other, amount)`, `pose \| other` | In between (0 is this pose, 1 the other); both poses' parts, the right one's where both name a part |
 | `rot(x, y, z, about=(x, y, z))` | A rotation about that point of the model (at rest) instead of the part's pivot: `body=rot(55, about=(0, 10, 8))` rears about the hind hips. Blends keep the point in place all the way; a pose without a point turns about its neighbour pose's point |
 | `REST` | Every part at rest |
-| `Timeline(animation, planted=())` | A one-shot (or a loop) as poses at times; `planted=("hind_leg_right", "hind_leg_left")` keeps those legs' soles on their spot at rest through every pose and blend, solved like the walk against the body as keyed (their own poses only matter for stills) |
+| `Timeline(animation, planted=(), ground=False, loose=())` | A one-shot (or a loop) as poses at times; `planted=("hind_leg_right", "hind_leg_left")` keeps those legs' soles on their spot at rest through every pose and blend, solved like the walk against the body as keyed (their own poses only matter for stills). `ground=True`, for lying down and rolling: nothing solid sinks into the ground between the poses. Where the body would, the whole mob is lifted, so it rolls over its own edges; where a leg would, the leg is drawn up into its parent. Flat boxes and the parts named in `loose` are left out; `.lifted` says how far each was moved |
 | `.at(time, pose, ease="in_out", amount=0.1, lag={part: seconds})` | Reach the pose at `time` from the previous one; a lag makes that part arrive later |
 | `.hold(until)` | Stay in the last pose (each part's lag kept unless `lag=` is given) |
 | `.add(part, channel, x=, y=, z=)` | Layer formulas of time on top of a part's channel |
@@ -255,9 +639,9 @@ default tolerance, and 3 to 5 for a 10-degree move over 0.5 seconds):
 ## Formulas
 
 ```python
-curve(idle, "body", "scale", x=1.015 + wave(0.015, 2), y=1.005 + wave(0.005, 2))   # breathing
-curve(idle, "head", "rotation", x=wave(2, 2), y=wave(5, 4))
-curve(idle, "ear_right", "rotation", x=twitch(1.6, 25), z=twitch(1.6, -12))
+own_scale(breathe, "body", x=1.015 + wave(0.015, 2), y=1.005 + wave(0.005, 2))   # breathing, period 2 s
+curve(sway, "head", "rotation", x=wave(2, 2), y=wave(5, 4))
+curve(ear_flick, "ear_right", "rotation", x=twitch(0.05, 25), z=twitch(0.05, -12))  # a gesture of its own
 ```
 
 | Call | Does |
@@ -270,7 +654,9 @@ curve(idle, "ear_right", "rotation", x=twitch(1.6, 25), z=twitch(1.6, -12))
 
 Formulas add and scale: `1.015 + wave(0.015, 2)`, `wave(2, 2) + wave(1, 0.5)`.
 In a loop every period must divide the length; `curve` refuses a formula
-that does not end where it starts.
+that does not end where it starts. To keep a loop from ticking like a
+clock, mix periods that all divide it and shift their phases
+([ambients](#ambients)).
 
 ## How it is checked
 
@@ -399,10 +785,10 @@ page with the numbers and offer the largest move that stays closed
 ## Checking an animation
 
 - `python tools/assets.py measure <id> --animation <name>` prints rotations
-  and foot heights per frame. For the animation named `walk`, with the
-  card's `[walk]` table, it adds the foot contacts as `gait.contacts`
-  measures them (a foot counts as down while its lowest corner moves
-  backwards under the body); without the table it measures no slide.
+  and foot heights per frame. For `walk`, `trot` and `run` it adds the
+  foot contacts as `gait.contacts` measures them (a foot counts as down
+  while its lowest corner moves backwards under the body), at the stride
+  read from the keys (or the card's table, where it still has one).
 - `python tools/assets.py preview <id> --animation <name>` renders the strip.
 
 ## Fine-tuning for feel
