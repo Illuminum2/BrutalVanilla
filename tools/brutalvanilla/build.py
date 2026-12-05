@@ -40,6 +40,7 @@ WORDS = {   # side word -> (axis, direction along it)
 AXES = ("x", "y", "z")
 SNAKE = re.compile(r"^[a-z][a-z0-9]*(_[a-z0-9]+)*$")
 CHANNELS = ("rotation", "position", "scale")
+REST_VALUE = {"rotation": 0.0, "position": 0.0, "scale": 1.0}
 INTERPOLATIONS = ("linear", "catmullrom")
 LOOPS = ("loop", "once", "hold")
 
@@ -482,8 +483,12 @@ class Model:
         for anim in self.animations:
             animators = {}
             order = {c: i for i, c in enumerate(CHANNELS)}
+            # a channel that never leaves rest moves nothing: it is not written
+            moving = {(part, channel) for (part, channel, _), (value, _) in anim.keys.items()
+                      if any(v != REST_VALUE[channel] for v in value)}
             for (part, channel, time), (value, interp) in sorted(
-                    anim.keys.items(), key=lambda kv: (order[kv[0][1]], kv[0][2])):
+                    ((k, v) for k, v in anim.keys.items() if k[:2] in moving),
+                    key=lambda kv: (order[kv[0][1]], kv[0][2])):
                 animators.setdefault(part, (group_uuid[part], []))[1].append(
                     bbwrite.keyframe(self.name, anim.name, part, channel, time, value, interp))
             ordered = {p: animators[p] for p in group_uuid if p in animators}   # outliner order
