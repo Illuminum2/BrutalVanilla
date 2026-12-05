@@ -14,29 +14,28 @@ tools = "build.py with a coding agent"
 
 [animations]
 walk = "Slow four-beat walk with a heavy head nod; ears and tail swing late"
-idle = "Standing: breathing, each ear turning on its own, a tail swish"
-graze = "Head on the ground, sideways sweeps and chewing nods, a step now and then"
-alert = "Head up towards the noise, both ears forward, a snort, tail curls up"
-charge = "A snort and a stamp in warning, then a heavy straight gallop, horn first"
-attack = "The horn toss: the head drops, then hooks up hard"
-wallow = "Kneels, lies on its side in the mud and rubs, gets up front first"
 trot = "Diagonal trot for hurrying, the tail curled over the rump"
-run = "Heavy gallop, the tail curled up; for chasing and fleeing"
-fall_asleep = "Onto its knees, then the belly, the chin on the ground"
-sleep = "Asleep on the belly: slow breathing, an ear flick"
-wake_up = "Lifts its head and looks round, gets up front first, shakes its head"
+run = "Heavy gallop, ears back, the tail curled up; for chasing, fleeing and the rush of a charge"
+breathe = "The barrel widens and settles, one breath in 2.5 s"
+sway = "The low head drifts slowly a little to each side and nods"
+graze = "Head on the ground, sideways sweeps and chewing nods (the loop), up again; it may walk on meanwhile"
+alert = "Head up, both ears forward, the tail curled up, two snorts, then still (the loop)"
+warn = "Head low, ears back, the tail up, a snort; the right forefoot stamps (the loop)"
+attack = "The horn toss: the head drops, then hooks up hard; over standing or any gait"
+wallow = "Kneels, lies down, rolls onto its left side in the mud with the legs stretched out and rubs (the loop), gets up front first"
+sleep = "Onto its knees, then the belly, the chin on the ground; asleep with slow breathing and an ear flick (the loop); lifts its head, looks round, gets up front first, shakes its head"
+ear_flick = "An ear flicks back"
+tail_swish = "The tail swishes at flies, to one side and back"
+
+[play]
+graze = { loop = [1.6, 4.8], claims = ["head"] }
+alert = { loop = [2.3, 2.8], claims = ["tail", "ear_right", "ear_left"] }
+warn = { loop = [0.9, 1.35], claims = ["tail", "ear_right", "ear_left"] }
+attack = { claims = ["tail", "ear_right", "ear_left"], marks = { hit = 0.48 } }
+wallow = { loop = [3.7, 5.3], hurry = { from = 6.4, to = 9.55, least = 1.6 }, claims = ["body", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "ear_right", "ear_left"] }
+sleep = { loop = [3.4, 11.4], hurry = { from = 13.8, to = 17.35, least = 1.2 }, claims = ["body", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "ear_right", "ear_left"] }
+ear_flick = { every = [3, 10] }
+tail_swish = { every = [4, 12] }
 
 [forms]
 old = "A long, worn front horn; greyer, more wrinkled skin"
-
-[walk]
-stride = 0.579
-length = 1.2
-
-[trot]
-stride = 1.02
-length = 0.8
-
-[run]
-stride = 1.55
-length = 0.55

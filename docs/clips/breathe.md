@@ -49,3 +49,10 @@ own_scale(anim, "body", x=1.01 + wave(0.01, 2.0))     # 0 to 2 % wider, one brea
 None the owner has called good yet. The bison's (`mobs/bison/build.py`)
 is the first made as an ambient: 2 % of width, one breath in 2 s, the
 mane rocking 1.5 degrees with it.
+
+The rhinoceros's, moved over from its old `idle` (2026-12): 1.6 % of
+width on an 18-texel barrel (0.29 texel), one breath in 2.5 s, a loop of
+5 s. Its old swell was half as tall as wide; cut to a third (0.5 %), as
+[ambients](../animating.md#ambients) asks. `own_scale` kept the feet
+where they were (sink 0 in `measure`), so a small swell in height is
+safe with it.
