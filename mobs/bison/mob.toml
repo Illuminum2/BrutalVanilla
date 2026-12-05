@@ -13,19 +13,30 @@ authors = ["raphael"]
 tools = "build.py with a coding agent"
 
 [animations]
-walk = "Heavy four-beat walk with a deep head nod; played faster when hurrying"
-idle = "Standing: breathing, a head turn, an ear flick, a tail swish"
-graze = "Head down to the grass, chewing nods, a step now and then"
-wallow = "Lies down, rolls onto its side and rubs its hump in the dust, gets up"
-charge = "Warning (head low, tail up, pawing), then a lunge with a hook of the horns"
+walk = "Heavy four-beat walk with a deep head nod"
+trot = "Diagonal trot, for hurrying; the head nods less than in the walk"
+run = "Transverse gallop for chasing, fleeing and the charge's rush: head low, tail up, hair streaming back"
+breathe = "The barrel widens and narrows, one breath in 2 s; the mane sways with it"
+sway = "The head turns slowly a little to each side and nods, the beard after it"
+graze = "Head down to the grass, chewing nods (the loop), up again; it may walk on meanwhile"
+alert = "Head up, ears forward, still (the loop), then relaxing"
+warn = "Head low, tail up, the right forefoot paws the ground (the loop)"
+attack = "The horn hook: the head dips, then drives forward on the neck and the horns hook up; over standing or any gait"
+wallow = "Lies down, rolls onto its left side and rubs shoulder and hump in the dust (the loop), gets up"
+sleep = "Lies down as cattle do, sleeps on its folded legs breathing slowly (the loop), gets up hind end first"
+ear_flick = "An ear flicks back"
+tail_swish = "The tail swishes to one side and back, against flies"
 
-[planned]
-gallop = "The run for the charge and for fleeing"
+[play]
+graze = { loop = [1.6, 4.0], claims = ["head"] }
+alert = { loop = [0.6, 1.4], claims = ["tail", "ear_right", "ear_left"] }
+warn = { loop = [0.75, 1.15], claims = ["tail", "ear_right", "ear_left"] }
+attack = { claims = ["tail", "ear_right", "ear_left"], marks = { hit = 0.5 }, travel = { forward = 1.0, from = 0.2, to = 0.5 } }
+wallow = { loop = [4.25, 5.95], hurry = { from = 6.5, to = 11.5, least = 1.6 }, claims = ["body", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "beard", "mane", "tail", "ear_right", "ear_left"] }
+sleep = { loop = [4.0, 10.0], hurry = { from = 12.8, to = 16.6, least = 1.2 }, claims = ["body", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "beard", "mane", "shag", "shag_right", "shag_left", "tail", "ear_right", "ear_left"] }
+ear_flick = { every = [3, 10] }
+tail_swish = { every = [4, 12] }
 
 [variants]
 winter = "Thicker, longer mane and beard, frost-pale tips"
 calf = "Reddish, no hump yet, no mane"
-
-[walk]
-stride = 0.667
-length = 1.0

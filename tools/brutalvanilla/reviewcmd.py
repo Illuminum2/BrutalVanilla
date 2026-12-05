@@ -6,7 +6,7 @@ from pathlib import Path
 
 from PIL import Image
 
-from . import animate, bbmodel, camera, measure, preview, review
+from . import animate, bbmodel, camera, check, gait, measure, play, preview, review
 from .build import BuildError
 
 SERVER_PORT = 8765
@@ -135,8 +135,18 @@ def cmd_measure(args) -> int:
                      + ", ".join(a.name for a in model.animations))
         if args.frames < 1:
             sys.exit("--frames must be at least 1")
-        walk = card.get("walk") if isinstance(card.get("walk"), dict) and "stride" in card["walk"] else None
-        lines = measure.animation_report(model, animation, args.frames, walk)
+        name = preview.short_name(animation)
+        table = card.get(name) if isinstance(card.get(name), dict) else {}
+        stride = None
+        if name in check.DISTANCE_TABLES and play.legs(model):
+            stride = table.get("stride") or gait.read_stride(model, animation.name, play.legs(model))
+        lines = measure.animation_report(model, animation, args.frames, stride)
+        section = card.get("play", {}).get(args.animation, {}).get("loop") if isinstance(card.get("play"), dict) else None
+        if section:
+            play.check_table(lambda what, fix: None, card)
+            section = card.get("play", {}).get(args.animation, {}).get("loop")
+        if section and section[1] < animation.length:
+            lines += [""] + play.seam_lines(animation, *section)
     print("\n".join(lines))
     return 0
 

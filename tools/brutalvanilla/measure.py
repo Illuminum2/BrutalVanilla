@@ -148,9 +148,9 @@ def _foot(points) -> np.ndarray:
     return low.mean(axis=0)
 
 
-def animation_report(model, animation, frames: int, walk: dict | None = None) -> list:
-    """Rotations and foot heights per frame; for the walk with the card's [walk] table
-    ({stride, length}), its contacts as gait.contacts() measures them."""
+def animation_report(model, animation, frames: int, stride: float | None = None) -> list:
+    """Rotations and foot heights per frame; for a gait played by distance with its stride (blocks per
+    cycle), its contacts as gait.contacts() measures them."""
     times = geometry.sample_times(animation, frames)
     dt = times[1] - times[0] if len(times) > 1 else 0.0
     animated = {a.name for a in animation.animators if a.type == "bone"}
@@ -180,15 +180,14 @@ def animation_report(model, animation, frames: int, walk: dict | None = None) ->
     lines.append(f"{'time':<6} " + " ".join(f"{g.name:>16}" for g in leg_groups))
     for i, t in enumerate(times):
         lines.append(f"{t:<6.2f} " + " ".join(f"{_n(feet[g.name][i][1]):>16}" for g in leg_groups))
-    if preview.short_name(animation) != "walk" or walk is None:
-        return lines + ["slide (feet moving over the ground while down) is not measured here: it needs the "
-                        "walk's stride, from the card's [walk] table for an animation named walk, or "
-                        "gait.contacts() in the build script"]
+    if stride is None:
+        return lines + ["slide (feet moving over the ground while down) is measured for walk, trot and run "
+                        "only, which the game plays by distance"]
     names = [g.name for g in leg_groups]
     table = gait.measured_gait(model, animation.name, names)
-    found = gait.contacts(model, animation.name, table, walk["stride"])
-    lines.append(f"contacts as the game plays it, ground moving back {_n(walk['stride'])} blocks per cycle (card "
-                 f"[walk]); a foot counts as down while its lowest corner moves backwards under the body. slide: "
+    found = gait.contacts(model, animation.name, table, stride)
+    lines.append(f"contacts as the game plays it, ground moving back {_n(stride)} blocks per cycle (the card's "
+                 f"table, else read from the feet); a foot counts as down while its lowest corner moves backwards under the body. slide: "
                  f"travel over the ground per stance (aim below 0.3); sink: deepest below y = 0 (aim below 0.15); "
                  f"hover: highest while down; all texels")
     lines.append(f"  {'leg':<20} {'down at':>7} {'duty':>5} {'slide':>6} {'sink':>5} {'hover':>5}")

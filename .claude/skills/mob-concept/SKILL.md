@@ -42,10 +42,15 @@ this order:
    does differently from the idea; ask of every behaviour whether the
    real animal does it.
 3. `## Animations`: a table `| animation | trigger | parts that move |`.
-   At least what the tier gives (ambient: a walk or swim and one idle;
+   At least what the tier gives (ambient: a walk or swim and breathing;
    common: plus secondary motion; signature: more), plus the idea's
    animations: the locomotion set, one-shot actions that return to it,
-   idle variants. Every part named
+   what it does standing (an idea's "idle" is the ambients `breathe` and
+   `sway` plus the gestures and actions its note names, never a clip
+   called `idle`; the game turns the head to look and the ears onto a
+   sound by itself:
+   [animating](../../../docs/animating.md#what-the-game-moves-itself)).
+   Every part named
    here becomes its own group with its pivot at the real joint, named
    the rig's way (`front_leg_right`, `ear_left`).
 4. `## Gait`: which gait at walking and at running speed and the speeds
