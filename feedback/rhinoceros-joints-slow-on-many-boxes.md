@@ -26,7 +26,7 @@ touches one joint, and a line of progress per part.
 With 25 boxes it is the keys that cost now. `joints --animation` poses
 the model at every key time; a timeline fitted tightly so that its loop
 section closes (`tolerance={"rotation": 0.15, "position": 0.01}`) has
-about a thousand of them. `wallow` (9.6 s, 1,146 poses) took about four
-minutes and `sleep` (19.4 s, 802 poses) two, against 9 s for `warn`
-(137 poses). Sampling at 20 per second alone, or key times only where a
+about a thousand of them. `wallow` (9.6 s, 1,146 poses) took over three
+minutes and `sleep` (19.4 s, 802 poses) over a minute, against 9 s for
+`warn` (137 poses). Sampling at 20 per second alone, or key times only where a
 pose of the timeline is reached, would do.

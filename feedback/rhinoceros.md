@@ -51,7 +51,7 @@ A new session (Claude Code, Claude Fable 5.2) moved the clips to the layers on t
 - Worked well: `check`'s warnings were the checklist. Six lines (one problem, five warnings) named everything that had to go, and 0 problems with no warning was a clear end.
 - Worked well: `Timeline(ground=True)` replaced the hand-made leg tucks of the wallow and the sleep. Nothing sinks more than 0.04 texel through either clip, with no table of bumps to refit when a leg changes. The tip above about tucks is out of date.
 - Worked well: the bison's script as the worked example for every new kind of clip, and the clip notes' "what went wrong before": the wallow note named this mob's half roll, so there was no doubt what to change.
-- Worked well: `measure --animation` printing the seam of a loop section. Four of the six loop sections closed at the first try.
+- Worked well: `measure --animation` printing the seam of a loop section. Every loop section closed at the first try once its periods fitted.
 - Did not work: `ground=True` lifted the whole mob a texel through the sleep because the old pose had the chin in the ground, and said nothing ([problem file](rhinoceros-ground-lifts-the-mob-silently.md)).
 - Did not work: the gallop began with the other hind foot than the walk and the trot, and no tool noticed ([problem file](rhinoceros-first-foot-of-a-gait-unchecked.md)).
 - Did not work: the graze's two periods (0.8 and 3.8 s) fit no loop section ([problem file](rhinoceros-loop-section-periods.md)).
