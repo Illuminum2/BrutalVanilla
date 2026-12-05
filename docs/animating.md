@@ -290,7 +290,9 @@ tail_swish = { every = [4, 12] }
 The game may also start a gesture itself when something happens: an
 alarm `whistle` is a gesture, keyed as the jerk of the head alone (offsets
 that start and end at zero), so it plays on top of a held `lookout` or
-standing. Such a gesture needs no `every`.
+standing. Such a gesture needs no `every`. For that, the `lookout` claims
+the body and the legs but not the head: its head turns are keyed, and
+the unclaimed head lets the whistle play over them.
 
 A gesture with a left and a right is one name in the card and the
 vocabulary; its clips are `<name>_right` and `<name>_left`, each moving
@@ -382,8 +384,9 @@ while the mob moves. `check` warns about a gait that claims nothing (a
 fish without the line).
 
 A fish's body stays unclaimed so that it can strike: an `attack` that
-keys the body and the head and leaves the fins alone plays over `swim`
-and may carry `travel`, the tail beating under it. No fish has been made
+keys the body and the head, claims them (so the swim's own wave of the
+body is quiet meanwhile) and leaves the fins alone plays over `swim` and
+may carry `travel`, the tail beating under it. No fish has been made
 this way yet; if a strike needs the tail fin itself, say so on the page
 instead of working around it.
 

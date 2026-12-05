@@ -27,8 +27,9 @@ curve(anim, "beard", "rotation", x=wave(2, 4.0, -0.05))
   at half the period. The periods all divide the loop and their phases
   differ, so the head never repeats a simple figure.
 - Hair follows by a small negative phase.
-- Never the body or a leg. The anchor is the head: the clip is quiet
-  under an action that claims the head.
+- Never the body or a leg. On a mob with a head of its own the anchor
+  is the head: the clip is quiet under an action that claims the head.
+  A fish's hangs from a fin, and rests while it swims.
 - The game turns the head to look on top of this
   ([what the game moves itself](../animating.md#what-the-game-moves-itself)),
   so the sway must stay small enough to add to a look without reading

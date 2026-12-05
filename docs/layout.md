@@ -143,7 +143,7 @@ any, `name = { key = value, ... }`, the name from `[animations]`:
 | Key | For | Means |
 |---|---|---|
 | `loop = [start, end]` | an action | The loop section, in seconds: the game repeats it while it holds the action. `0 < start < end <` the animation's length, and the pose is the same at both ends |
-| `claims = ["part", ...]` | an action or a gait | On an action: parts the action alone moves while it plays; gaits, gestures and ambients go quiet on them. Nothing is claimed unless you say so. On a gait: parts that carry the mob besides its legs (a bird's wings in `fly`, a fish's tail fin in `swim`), added to the generated ones ([animating](animating.md#what-a-gait-claims)). A gesture's claims are generated |
+| `claims = ["part", ...]` | an action or a gait | On an action: parts the action alone moves while it plays; gaits, gestures and ambients go quiet on them. Nothing is claimed unless you say so. On a gait: parts that carry the mob besides its legs (a bird's wings in `fly`, a fish's fins in `swim`), added to the generated ones ([animating](animating.md#what-a-gait-claims)). A gesture's claims are generated |
 | `marks = { hit = 0.5 }` | any | Named moments in seconds for the game: when a hit lands, when a sound plays |
 | `every = [shortest, longest]` | a gesture | Seconds between two of the gesture, at random in that range; the game may change it. Left out for a gesture only the game starts (a whistle) |
 | `travel = { forward = 1.0, from = 0.2, to = 0.5 }` | an action | The game moves the mob `forward` blocks between `from` and `to` seconds; the clip itself stays in place (a lunge). Only on an action that plays over a gait (its `with` is not empty): the gait moves the feet meanwhile |
