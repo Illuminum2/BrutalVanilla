@@ -19,8 +19,9 @@ Write both at the top of `build.py` as a comment or constants:
 
 - **The part list:** every group with its boxes and sizes in texels, from
   the moving parts in `behaviour.md` and the rig's required names. Legs are
-  one box each, as vanilla's; bulk is a second stacked body box, not many
-  small ones.
+  one box each, as vanilla's. The body may be two or three boxes shaped to
+  the animal (the ibex: a deep chest and a lower rump), never many small
+  ones.
 - **The proportion sheet:** head, body and leg as ratios of the body
   length, taken from the nearest vanilla mob and adjusted for the animal.
   Vanilla references: cow 10 boxes, head 8×8×6 on a 12×18×10 body, legs
@@ -31,7 +32,20 @@ Write both at the top of `build.py` as a comment or constants:
 - **The size:** the card's size in blocks times 16 gives the overall
   texels to aim for.
 
+- **The closest mobs we have:** the one to three mobs in `mobs/` most like
+  this animal in build and size (a lynx: the fox and the badger; a moose:
+  the red deer and the bison). Read their part lists, run `measure` on
+  them and note their box count, leg thickness and head to body ratio
+  next to the sheet. Stay as blocky as they are
+  ([blocky, not 3D pixel art](../../../style/style-guide.md#models)).
+
 Aim for about 6 to 12 boxes for a common mob, fewer for a small critter.
+Shape comes from a few well-sized boxes, detail from the texture: no
+stair-stepped layers of small boxes to round a back, belly, cheek or
+haunch, and spots, toes, claws, ruffs and stockings are painted, not built.
+Where a part needs a slope or curve (a sloping back, a neck, a folded
+wing), set a whole box at an angle, as the golden eagle does, instead of
+stepping small boxes.
 
 ## 2. Signature features and the face
 
@@ -74,10 +88,14 @@ since the concept stage, switches to the model by itself. Look at the
 turnaround once for the silhouette and against the vanilla neighbour.
 
 Then add details where they earn their place: flat planes for thin parts
-(ears, antlers as angled planes, an overhanging fur tuft, fins), each in a
+(ears, an overhanging fur tuft, fins), each in a
 small part of its own whose pivot is the edge it hangs from
 ([flat parts](../../../docs/building.md#flat-parts-at-an-angle)). Rotate a
-part at rest only where the anatomy rests at an angle.
+part at rest only where the anatomy rests at an angle. Antlers and horns
+are real 3D boxes, thin branching tines, never planes. Before the
+contributor sees the model, compare its box count and leg thickness with
+the closest mobs from step 1; more boxes than they have is a reason to
+simplify, not to add.
 
 ## 4. Forms and coats
 
