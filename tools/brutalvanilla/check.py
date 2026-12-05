@@ -12,7 +12,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import bbmodel, build, geometry, modelspace, preview, texture
+from . import bbmodel, build, gait, geometry, modelspace, play, preview, texture
 from .texture import read_ramp
 
 SNAKE = re.compile(r"^[a-z][a-z0-9]*(_[a-z0-9]+)*$")
@@ -43,8 +43,8 @@ OPTIONAL_FIELDS = {
     "source": (lambda v: v in SOURCES, "one of " + ", ".join(SOURCES)),
     "ecotype_of": (lambda v: isinstance(v, str) and SNAKE.match(v) is not None, "the id of the mob it comes from"),
 }
-DISTANCE_TABLES = ("walk", "trot", "run")   # animations played by distance walked: stride and length in the card
-OPTIONAL_TABLES = ("approved", "animations", "planned", "forms", "coats", "variants") + DISTANCE_TABLES
+DISTANCE_TABLES = ("walk", "trot", "run")   # gaits played by distance walked: an optional table with stride and length
+OPTIONAL_TABLES = ("approved", "animations", "planned", "play", "forms", "coats", "variants") + DISTANCE_TABLES
 VOCABULARY = Path("style") / "animations.toml"
 VARIANT_VOCABULARY = Path("style") / "variants.toml"     # the names of [forms] and [coats]
 # Texture warnings, set on the bear before and after the owner asked for more variation
@@ -146,6 +146,7 @@ def check_card(r: Report, card_path: Path, mob_id: str):
             r.add(card_path, f"[{table}] is {cycle!r}", "It must be { stride = <blocks per cycle>, "
                   "length = <seconds> }, both above 0, from the walk tool's result")
             card.pop(table)
+    play.check_table(lambda what, fix: r.add(card_path, what, fix), card)
     return card
 
 
@@ -195,6 +196,10 @@ def check_vocabulary(r: Report, card_path: Path, card: dict, vocabulary: dict, w
                     warnings.append(f"{card_path.relative_to(r.root).as_posix()}: [{table}] '{name}' is called "
                                     f"'{renamed[name]}' in the vocabulary ({VOCABULARY.as_posix()}). Rename it "
                                     "in the card and in build.py")
+            elif play.vocabulary_name(name, vocabulary) != name:
+                r.add(card_path, f"[{table}] '{name}' is one side of the gesture "
+                      f"'{play.vocabulary_name(name, vocabulary)}'", "List the gesture once, under its own name; "
+                      "its clips are <name>_right and <name>_left (docs/animating.md#gestures)")
             else:
                 r.add(card_path, f"[{table}] '{name}' is not in the animation vocabulary",
                       f"Use a name from {VOCABULARY.as_posix()}, or add it there with what it means "
@@ -547,37 +552,64 @@ def check_mob(root: Path, mob_id: str, warnings: list = None) -> list:
         parts = check_parts(r, model_path, model, rig)
         check_textures(r, model_path, model, mob_id, stage, ramps, card.get("palettes") or [])
         animations = check_animations(r, model_path, model, mob_id, parts)
-        for name in sorted(animations - set(card_animations)):
+        # a gesture with two sides is one name in the card and two clips in the model
+        named = {name: play.vocabulary_name(name, vocabulary or {}) for name in animations}
+        for name in sorted(name for name in animations if named[name] not in card_animations):
             r.add(folder / "mob.toml", f"the model's animation '{name}' is not in [animations]",
-                  "Add it with what it is for")
+                  "Add it with what it is for" if named[name] == name else f"Add '{named[name]}' with what it is for")
         for animation in model.animations:
             name = animation.name.rsplit(".", 1)[-1]
-            if name in DISTANCE_TABLES and name in card and abs(animation.length - card[name]["length"]) > 1e-6:
+            if name not in DISTANCE_TABLES or name not in card:
+                continue
+            if abs(animation.length - card[name]["length"]) > 1e-6:
                 r.add(folder / "mob.toml", f"[{name}] length is {card[name]['length']:g} s but the {name} "
-                      f"animation is {animation.length:g} s", "Copy stride and length from the walk tool's result")
-            elif name in DISTANCE_TABLES and name not in card and warnings is not None:
-                warnings.append(f"mobs/{mob_id}/mob.toml: the {name} animation is played by distance but the card "
-                                f"has no [{name}]. Add [{name}] with stride and length from the walk tool's result")
-            expected = (vocabulary or {}).get(name, {}).get("loop")
-            if expected and animation.loop != expected and warnings is not None:
-                warnings.append(f"{model_path.relative_to(root).as_posix()}: animation '{name}' is "
-                                f"'{animation.loop}', the vocabulary says '{expected}'. Make it {expected}")
+                      f"animation is {animation.length:g} s",
+                      f"Remove [{name}]: the play data reads stride and length from the model")
+            elif warnings is not None and play.legs(model):
+                read = gait.read_stride(model, animation.name, play.legs(model))
+                if abs(card[name]["stride"] - read) > play.STRIDE_SPREAD * read:
+                    warnings.append(f"mobs/{mob_id}/mob.toml: [{name}] stride is {card[name]['stride']:g}, but the "
+                                    f"{name} animation's feet travel {read:g} blocks per cycle. Remove [{name}]: the "
+                                    "play data reads the stride from the animation")
+        if vocabulary is not None:
+            play.check_clips(r, folder / "mob.toml", model_path, card, model, vocabulary, parts, warnings)
+            check_play_file(r, folder, card, model, vocabulary, warnings)
         if stage == "animated":
-            for name in sorted(set(card_animations) - animations):
+            made = set(named.values()) | {n for n in card_animations if play.vocabulary_name(n, vocabulary or {}) != n}
+            for name in sorted(set(card_animations) - made):
                 r.add(model_path, f"animation '{name}' from the card is missing",
                       f"Add animation.{mob_id}.{name} or remove it from the card")
     if stage in STAGES[1:] and not (folder / "behaviour.md").exists():
         r.add(folder / "behaviour.md", "missing", "Write what the mob does in the concept stage, before modelling")
     if stage == "animated":
         for name in rig["animations"] if rig else []:
-            if name not in card_animations:
+            if name not in card_animations and not (name == "breathe" and "idle" in card_animations):
                 r.add(folder / "mob.toml", f"the rig's animation '{name}' is not in [animations]",
                       "Add it and make it in the model")
+        if "idle" in card_animations and warnings is not None:   # a mob from before the ambients
+            warnings.append(f"mobs/{mob_id}/mob.toml: 'idle' is the old way to stand, one clip for all of it. When "
+                            "the mob's animations are next updated, make the ambients instead ('breathe', and "
+                            "'sway' where it suits the animal) and remove it (docs/animating.md#ambients)")
     if model is not None and (folder / "preview").is_dir():
         check_previews(r, folder / "preview", bbmodel.look(model, mob_id, None, list(card.get("coats", {}))), mob_id)
     if model is not None:
         check_variants(r, folder, card, rig, ramps, model, warnings)
     return r.lines
+
+
+def check_play_file(r: Report, folder: Path, card: dict, model, vocabulary: dict, warnings) -> None:
+    """mobs/<id>/<id>.play.json says what the card, the vocabulary and the model say: it is what the game side
+    reads. A mob from before the file gets a warning until it has one."""
+    path = play.file_path(folder)
+    if card.get("stage") != "animated":
+        return
+    run = f"Run: python tools/assets.py play {folder.name}"
+    if not path.exists():
+        if warnings is not None:
+            warnings.append(f"{path.relative_to(r.root).as_posix()}: missing. {run}; it will be required")
+        return
+    if path.read_text(encoding="utf-8") != play.dumps(play.play_data(folder.name, card, model, vocabulary)):
+        r.add(path, "differs from what the card, the vocabulary and the model say", run)
 
 
 def _own_boxes(group) -> list:
@@ -714,15 +746,17 @@ def _animations_alike(have, want) -> bool:
     """Whether two models' animations play the same: the same animations, parts and channels, and at
     64 moments of each the same values within PLAYS_ALIKE. Keys are fitted to a tolerance and the fit
     chooses its key times from floating-point results that differ in the last digit between systems,
-    so the keyframes themselves are not compared."""
+    so the keyframes themselves are not compared; a channel that never leaves rest counts as absent
+    (the builder no longer writes one)."""
     if [(a.name, a.loop, a.length) for a in have.animations] != [(a.name, a.loop, a.length) for a in want.animations]:
         return False
     for a, b in zip(have.animations, want.animations):
         def channels(animation):
             out = {}
             for animator in animation.animators:
+                moved = play.moved_channels(animator)
                 for k in animator.keyframes:
-                    if k.points:
+                    if k.points and (k.channel in moved or k.channel not in play.CHANNELS):
                         out.setdefault((animator.name, animator.type, k.channel), []).append(k)
             return out
         ca, cb = channels(a), channels(b)
