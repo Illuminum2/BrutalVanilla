@@ -30,10 +30,24 @@
       "kind": "ship",
       "open_notes": [],
       "stage": "animated"
+    },
+    {
+      "at": "2026-12-03T11:14:13Z",
+      "kind": "update",
+      "stage": "animated",
+      "text": "Animations from #53"
+    },
+    {
+      "at": "2026-12-03T15:50:05Z",
+      "committed": "2026-12-03T15:56:51Z",
+      "kind": "ship",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "animated"
     }
   ],
   "mob": "red_squirrel",
-  "next": 32,
+  "next": 33,
   "notes": [
     {
       "camera": null,
@@ -1626,6 +1640,49 @@
       "reply": {
         "at": "2026-12-02T12:52:26Z",
         "text": "Added squirrel_dark (6 shades) and squirrel_grey (7 shades) to style/palettes/ with their README rows; the card lists them. Winter tufts: 1 texel, a 1x1 plane on each ear's top in parts tuft_right/tuft_left (ear and tuft 3 high)."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": ""
+    },
+    {
+      "camera": null,
+      "created": "2026-12-03T15:27:37Z",
+      "model": null,
+      "number": 32,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-03T15:18:30Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Fix it: same run, feet kept on the ground"
+              ],
+              "text": ""
+            },
+            "header": "Run: feet in the ground",
+            "kind": "single",
+            "options": [
+              {
+                "description": "",
+                "label": "Leave the run as it was approved",
+                "recommended": false
+              },
+              {
+                "description": "",
+                "label": "Fix it: same run, feet kept on the ground",
+                "recommended": false
+              }
+            ],
+            "question": "The run you approved earlier puts its left front foot up to 0.65 texel into the ground, and the right front and left hind foot about 0.3 (the owner's limit is 0.15). Should I fix that in this update?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-03T15:32:45Z",
+        "text": "Run: the feet stay on the ground. Deepest point below it 0.65 -> 0.08 texel (front left), 0.29 -> 0.07 (front right), 0.29 -> 0.02 (hind left). The body's extra up and down is 0.3 -> 0.1 texel and the feet lift 1 -> 1.3 texel; stride, swing and tilt are as they were."
       },
       "stage": "animated",
       "status": "accepted",

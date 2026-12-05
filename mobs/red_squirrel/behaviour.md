@@ -27,6 +27,9 @@ What the idea leaves open, or the real animal does differently:
   them, as they make the animal readable at this size.
 - Burying: scrapes a shallow hole with quick alternating front paws,
   pushes the food in with the snout, then pats the soil down.
+- Sleeping: curled up in a low ball on its belly, the nose tucked down
+  to the paws, the tail over back, ears and head like a blanket; on
+  waking it stretches long before it moves off.
 - Climbing: the game moves it up the trunk; the animation turns it head
   up, body flat to the bark, legs spread and gripping in short bursts,
   tail hanging down as a counterweight.
@@ -37,10 +40,13 @@ What the idea leaves open, or the real animal does differently:
 |---|---|---|
 | `walk` | moving | four legs; `body` arcs and pitches with each hop; `head` steadies; `tail`, `tail_mid`, `tail_tip`, ears follow late |
 | `idle` | standing | `body` sits up and down; `head` looks around; ear twitches; `tail`, `tail_mid`, `tail_tip` flick; `front_leg_right` stamps |
-| `eat` | foraging | `body` sitting; front legs at the mouth, turning; `head` quick bites; `tail` still |
+| `eat_held` | foraging | `body` sitting; front legs at the mouth, turning; `head` quick bites; `tail` still |
 | `run` | fleeing a player | full bound on the legs; `body` stretches and bunches; `tail` streams out behind |
 | `bury` | burying food | front legs scrape in turn; `head` down, pushes and nods; `body` pitched forward; `tail` up |
 | `climb` | on a tree trunk | `body` pitched head up; legs spread, gripping in bursts; `head` looks round; `tail` hangs down |
+| `fall_asleep` | settling to sleep | legs draw together; `body` sinks onto its belly; `head` tucks to the paws, ears laid back; `tail`, `tail_mid`, `tail_tip` fold over back and head |
+| `sleep` | asleep | `body` breathes; `tail` and `head` rise and sink with it; `tail_tip` twitches |
+| `wake_up` | waking | `tail` unfolds; `head` looks round; `body` stands, then stretches front low with the front legs forward; a shake and a tail flick |
 
 ## Gait
 
