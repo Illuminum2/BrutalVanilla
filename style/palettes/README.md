@@ -25,6 +25,7 @@ uses ([palette rule](../style-guide.md#textures)).
 | `squirrel_cream.hex` | New | Red squirrel belly, chest and throat, 4 shades: hue 30° to 45°, saturation 0.28 to 0.58, lightness 0.58 to 0.88 |
 | `squirrel_dark.hex` | New | Dark red squirrel coat (dark variant), near-black brown with a red cast, 6 shades: hue 8° to 28°, saturation 0.22 to 0.34, lightness 0.08 to 0.41 |
 | `squirrel_grey.hex` | New | Red squirrel winter coat (winter variant), warm grey-brown, 7 shades: hue 12° to 30°, saturation 0.10 to 0.22, lightness 0.15 to 0.64 |
+| `skunk_black.hex` | New | Striped skunk black fur, glossy brown-black, 6 shades: hue 260° (cool) to 5° (warm), saturation 0.06 to 0.12, lightness 0.09 to 0.28; no pure black, beside `heron_black` and `panda_brown` |
 
 ## Adding a ramp
 
