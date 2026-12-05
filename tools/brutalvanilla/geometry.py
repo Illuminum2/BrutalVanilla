@@ -141,26 +141,33 @@ def scaling(s) -> np.ndarray:
     return np.diag([s[0], s[1], s[2], 1.0])
 
 
-def _channel_value(keyframes: list, t: float) -> np.ndarray:
-    """The game's KeyframeAnimations sampling: the segment ending at the next
-    keyframe uses that keyframe's interpolation; values hold before the first
-    and after the last keyframe; catmull-rom neighbours are clamped, not wrapped.
+def channel_values(keyframes: list, times) -> np.ndarray:
+    """The game's KeyframeAnimations sampling at each of `times`, (n, 3): the segment ending at
+    the next keyframe uses that keyframe's interpolation; values hold before the first and after
+    the last keyframe; catmull-rom neighbours are clamped, not wrapped.
     """
     ks = sorted(keyframes, key=lambda k: k.time)
-    pre = [np.array([_num(x) for x in k.points[0]]) for k in ks]
-    post = [np.array([_num(x) for x in k.points[-1]]) for k in ks]
-    i = next((n for n, k in enumerate(ks) if t <= k.time), len(ks))
-    i = max(0, i - 1)
-    j = min(len(ks) - 1, i + 1)
-    alpha = 0.0
-    if j != i:
-        alpha = min(1.0, max(0.0, (t - ks[i].time) / (ks[j].time - ks[i].time)))
-    if ks[j].interpolation == "catmullrom":
-        p0 = post[max(0, i - 1)]
-        p1, p2 = post[i], post[j]
-        p3 = post[min(len(ks) - 1, j + 1)]
-        return catmull_rom(alpha, p0, p1, p2, p3)
-    return post[i] + (pre[j] - post[i]) * alpha
+    at = np.array([k.time for k in ks], dtype=float)
+    pre = np.array([[_num(x) for x in k.points[0]] for k in ks])
+    post = np.array([[_num(x) for x in k.points[-1]] for k in ks])
+    cat = np.array([k.interpolation == "catmullrom" for k in ks])
+    t = np.asarray(times, dtype=float)
+    last = len(ks) - 1
+    i = np.maximum(0, np.searchsorted(at, t, side="left") - 1)      # the key before the first one at or after t
+    j = np.minimum(last, i + 1)
+    between = j != i
+    alpha = np.where(between, np.clip((t - at[i]) / np.where(between, at[j] - at[i], 1.0), 0.0, 1.0), 0.0)[:, None]
+    out = post[i] + (pre[j] - post[i]) * alpha
+    c = cat[j]
+    if c.any():
+        out[c] = catmull_rom(alpha[c], post[np.maximum(0, i - 1)][c], post[i][c], post[j][c],
+                             post[np.minimum(last, j + 1)][c])
+    return out
+
+
+def _channel_value(keyframes: list, t: float) -> np.ndarray:
+    """channel_values at one time."""
+    return channel_values(keyframes, [t])[0]
 
 
 def catmull_rom(t, p0, p1, p2, p3):
@@ -181,23 +188,23 @@ def pose_offsets(animation, t: float) -> dict:
     spaces. Rotation adds to the rest rotation, position moves the pivot in the
     parent's frame, scale multiplies about the pivot.
     """
-    out = {}
+    return poses_over(animation, [t])[0]
+
+
+def poses_over(animation, times) -> list:
+    """pose_offsets at each of `times`, every channel sampled once for all of them."""
+    out = [{} for _ in times]
     for animator in animation.animators:
         if animator.type != "bone":
             continue
-        rot, pos, scl = np.zeros(3), np.zeros(3), np.ones(3)
-        for channel in ("rotation", "position", "scale"):
+        values = {"rotation": np.zeros((len(out), 3)), "position": np.zeros((len(out), 3)),
+                  "scale": np.ones((len(out), 3))}
+        for channel in values:
             ks = [k for k in animator.keyframes if k.channel == channel and k.points]
-            if not ks:
-                continue
-            value = _channel_value(ks, t)
-            if channel == "rotation":
-                rot = value
-            elif channel == "position":
-                pos = value
-            else:
-                scl = value
-        out[animator.name] = (rot, pos, scl)
+            if ks:
+                values[channel] = channel_values(ks, times)
+        for i, offsets in enumerate(out):
+            offsets[animator.name] = (values["rotation"][i], values["position"][i], values["scale"][i])
     return out
 
 

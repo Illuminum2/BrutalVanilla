@@ -127,15 +127,15 @@ class Measure(unittest.TestCase):
         lines = measure.animation_report(self.model, walk, 8)
         self.assertEqual(lines, measure.animation_report(self.model, walk, 8))
         self.assertIn("0.30   tail                 (0, -10, 0)", lines)
-        self.assertTrue(lines[-1].startswith("slide (feet moving over the ground while down) is not measured here"))
+        self.assertTrue(lines[-1].startswith("slide (feet moving over the ground while down) is measured for walk"))
         self.assertFalse(any("planted" in line for line in lines))
 
-    def test_walk_contacts_with_the_card_table(self):
+    def test_walk_contacts_at_a_stride(self):
         """The bear's walk from gait.walk: at its own stride the feet are down for the gait's
         duty and stay put; at a stride the swing does not match, they slide."""
         walk = preview.find_animation(self.model, "bear", "walk")
         def row(stride):
-            lines = measure.animation_report(self.model, walk, 4, {"stride": stride, "length": 1.2})
+            lines = measure.animation_report(self.model, walk, 4, stride)
             return next(line.split() for line in lines if line.startswith("  hind_leg_left "))
         self.assertAlmostEqual(float(row(0.613)[2]), 0.65, places=2)    # duty
         self.assertLess(float(row(0.613)[3]), 0.3)                       # slide
