@@ -34,6 +34,7 @@ UNITS = {"rotation": " deg", "position": " texels", "scale": ""}
 REST_VALUE = {"rotation": 0.0, "position": 0.0, "scale": 1.0}
 PER_SECOND = 240               # intended curves are sampled this densely (and at least MIN_SAMPLES times)
 MIN_SAMPLES = 400
+GROUND = 1e-3                  # texels: a timeline with ground=True moves nothing for less than this
 SEAM = 10                      # a loop's seam may kink by at most tolerance per 1/SEAM second, per second
 
 
@@ -388,11 +389,11 @@ def _verify(part, channel, frames, f, length, loop) -> Fit:
     at 4 times the fitting density and offset from its samples; for a loop also the seam."""
     t = np.linspace(0, length, 4 * max(MIN_SAMPLES, int(round(length * PER_SECOND))) + 1)
     t = np.clip(t + (t[1] - t[0]) / 3, 0, length)
-    played = np.array([geometry._channel_value(frames, x) for x in t])
+    played = geometry.channel_values(frames, t)
     error = float(np.abs(played - f(t)).max())
     seam = None
     if loop:
-        seam = max(0.0, _slope_gap(lambda x: np.array([geometry._channel_value(frames, y) for y in x]), length)
+        seam = max(0.0, _slope_gap(lambda x: geometry.channel_values(frames, x), length)
                    - _slope_gap(f, length))
     inner = {k.interpolation for k in frames[1:-1]} or {frames[-1].interpolation}
     return Fit(part, channel, len(frames), "catmullrom" if "catmullrom" in inner else "linear", error, seam)
@@ -471,6 +472,18 @@ def own_scale(animation, part: str, x=None, y=None, z=None, tolerance: float | N
     return fits
 
 
+def _rotations(angles) -> np.ndarray:
+    """geometry.rotation for each row of angles (n, 3) in degrees: (n, 3, 3)."""
+    out = np.repeat(np.eye(3)[None], len(angles), axis=0)
+    for axis in (2, 1, 0):
+        a = np.radians(angles[:, axis])
+        m = np.repeat(np.eye(3)[None], len(angles), axis=0)
+        i, j = [(1, 2), (2, 0), (0, 1)][axis]
+        m[:, i, i], m[:, i, j], m[:, j, i], m[:, j, j] = np.cos(a), -np.sin(a), np.sin(a), np.cos(a)
+        out = out @ m
+    return out
+
+
 class Timeline:
     """Poses at times: rear.at(0, REST).at(0.7, reared, ease="out", lag={"tail": 0.15}).hold(until=2.25).
 
@@ -480,14 +493,21 @@ class Timeline:
     planted: leg parts whose feet stay on their spot on the ground while the body moves
     (gait.stand at every sample, against the body as the game plays it); their own poses
     are then only a starting point.
+    ground: nothing solid sinks into the ground on the way between the poses. Where the body's
+    side (every part but the legs) would, the whole mob is lifted, so it rolls over its own
+    edges; where a leg would, the leg is drawn up into its parent (the bent knee of a leg that
+    is one box). Flat boxes (hair, fins) and the parts named in loose are left out. `lifted`
+    then holds the most each was moved, in texels: {"mob": ..., "<leg>": ...}.
     """
 
-    def __init__(self, animation, tolerance: dict | None = None, planted=()):
+    def __init__(self, animation, tolerance: dict | None = None, planted=(), ground: bool = False, loose=()):
         self.animation = animation
         self.tolerance = {**TOLERANCE, **(tolerance or {})}
         self.stops = []                          # (time, pose, ease function, lag)
         self.extra = {}                          # (part, channel) -> [functions giving (n, 3)]
         self.planted = tuple(planted)
+        self.ground, self.loose = ground, tuple(loose)
+        self.lifted = {}
 
     def at(self, time: float, pose: Pose, ease: str = "in_out", amount: float = 0.1, lag: dict | None = None):
         call = f"timeline '{self.animation.name}'.at({time!r})"
@@ -583,15 +603,69 @@ class Timeline:
                         moved.setdefault((part, c), None)
         for key in self.extra:
             moved.setdefault(key, None)
-        fits = []
-        for part, channel in moved:
-            if part in self.planted and channel != "scale":
-                continue
-            f, events = self.function(part, channel)
-            fits.append(_write(self.animation, part, channel, f, events, self.tolerance[channel]))
+        functions = {(part, channel): self.function(part, channel) for part, channel in moved
+                     if part not in self.planted or channel == "scale"}
+        if self.ground:
+            self._keep_above_ground(functions)
+        fits = [_write(self.animation, part, channel, f, events, self.tolerance[channel])
+                for (part, channel), (f, events) in functions.items()]
         for leg in self.planted:
             fits += self._plant(leg)
         return fits
+
+    def _keep_above_ground(self, functions: dict) -> None:
+        """Add to functions {(part, channel): (f, events)} what keeps the solid boxes on or above y = 0
+        at every sample: a lift on every top-level part's position, and on each leg that would still
+        sink a move up, in its parent's frame."""
+        model, anim = self.animation.model, self.animation
+        n = max(MIN_SAMPLES, int(round(anim.length * PER_SECOND)))
+        t = np.linspace(0, anim.length, n + 1)
+        moves = {key: f(t) for key, (f, _) in functions.items() if key[1] != "scale"}
+        still = np.zeros((len(t), 3))
+        legs = set(gait.roles(model).values())
+        lowest = {}                               # None (the body's side) or a leg -> its lowest y per sample
+        parents = {}                              # leg -> its parent's rotation in the world per sample
+
+        def walk(part, turn, shift, leg, loose):
+            rest = np.array(part.rotation, dtype=float)
+            own = _rotations(rest + moves.get((part.name, "rotation"), still))
+            pivot = np.array(part.pivot or (0, 0, 0), dtype=float)
+            moved = pivot + moves.get((part.name, "position"), still) - own @ pivot
+            if leg is None and part.name in legs:
+                leg, parents[part.name] = part.name, turn
+            loose = loose or part.name in self.loose or part.name in self.planted
+            shift = (turn @ moved[:, :, None])[:, :, 0] + shift
+            turn = turn @ own
+            for child in part.children:
+                if isinstance(child, Part):
+                    walk(child, turn, shift, leg, loose)
+                elif not loose and all(child.size):
+                    corners = np.array([[(child.from_[0], child.to[0])[i], (child.from_[1], child.to[1])[j],
+                                         (child.from_[2], child.to[2])[k]] for i in (0, 1) for j in (0, 1) for k in (0, 1)],
+                                       dtype=float)
+                    low = (corners @ turn[:, 1, :].T).min(axis=0) + shift[:, 1]
+                    lowest[leg] = np.minimum(lowest[leg], low) if leg in lowest else low
+
+        for top in model.parts:
+            walk(top, np.repeat(np.eye(3)[None], len(t), axis=0), still, None, False)
+
+        events = sorted({s[0] for s in self.stops})
+
+        def add(part, delta):
+            f, at = functions.get((part, "position"), (lambda x: np.zeros((len(x), 3)), events))
+            functions[(part, "position")] = (lambda x: f(x) + np.stack(
+                [np.interp(x, t, delta[:, axis]) for axis in range(3)], axis=1), at)
+
+        lift = np.maximum(0.0, -lowest[None]) if None in lowest else np.zeros(len(t))
+        self.lifted = {"mob": float(lift.max())}
+        if lift.max() > GROUND:
+            for top in model.parts:
+                add(top.name, np.outer(lift, (0.0, 1.0, 0.0)))
+        for leg in sorted(k for k in lowest if k is not None):
+            up = np.maximum(0.0, -(lowest[leg] + lift))
+            self.lifted[leg] = float(up.max())
+            if up.max() > GROUND:
+                add(leg, up[:, None] * parents[leg][:, 1, :])        # straight up in the world, in the parent's frame
 
     def _plant(self, name: str) -> list:
         """Key a planted leg: at every sample its sole stands on its spot at rest (gait.stand),
@@ -608,7 +682,7 @@ class Timeline:
         for (part, channel, time), (v, interp) in anim.keys.items():
             if part in chain and channel in ("rotation", "position"):
                 keyed.setdefault((part, channel), []).append(_Key(time, interp, [tuple(float(x) for x in v)]))
-        played = {k: np.array([geometry._channel_value(frames, x) for x in t]) for k, frames in keyed.items()}
+        played = {k: geometry.channel_values(frames, t) for k, frames in keyed.items()}
         own = {c: self.function(name, c)[0](t) for c in ("rotation", "position")}
         out, guess = np.zeros((len(t), 6)), (0.0, 0.0)
         pivot = np.array(leg.part.pivot, dtype=float)

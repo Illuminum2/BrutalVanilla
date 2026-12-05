@@ -59,13 +59,18 @@ contributor rather than describing a strip of images.
 
 Vanilla quadrupeds trot with a sine swing that matches the ground at one
 speed only; real gaits differ by animal (a bear walks lateral-sequence and
-paces when faster, a camel paces). Keep the real gait.
+paces when faster, a camel paces). Keep the real gait. The gait also
+changes with speed: `trot` and `run` get their own footfall tables, never
+the walk's with a longer stride, and every gait's cycle begins with the
+same foot landing, because the game fades from one gait to the next while
+the mob moves
+([the gait changes with speed](../../../docs/animating.md#the-gait-changes-with-speed)).
 
 ## 3. The other animations
 
 Make each animation in the card's `[animations]` from `behaviour.md`:
-idle first, then the actions, then the gestures. For every motion ask
-whether the real animal does it; idles above all. Name what drives each
+the ambients first, then the actions, then the gestures. For every motion
+ask whether the real animal does it; standing above all. Name what drives each
 part (a muscle, gravity, another part pulling on it) and which parts move
 together.
 
@@ -73,9 +78,13 @@ The game plays the clips in layers and adds them up
 ([how the game plays a clip](../../../docs/animating.md#how-the-game-plays-a-clip)),
 so cut them accordingly:
 
-- **The idle** is breathing and slow sway only. An ear flick, a tail
-  swish, a sniff are **gestures**, clips of their own (at most 2 s, rest
-  to rest, one clip per side), with `every` in the card's `[play]`.
+- **Standing** is no clip: the mob is in its rest pose with the ambients
+  on top, `breathe` (the body's own scale, `own_scale`) and, where it
+  suits the animal, `sway`. Make no `idle`; a merged mob that has one
+  gets the ambients instead when you update its animations. An ear
+  flick, a tail swish, a sniff are **gestures**, clips of their own (at
+  most 2 s, rest to rest, one clip per side), with `every` in the card's
+  `[play]`.
 - **An action** does one thing, starts and ends exactly in the rest pose,
   and keys only the parts it means to move. Where its middle could go on
   (chewing, sleeping, pawing), mark that as its loop section in `[play]`
@@ -89,7 +98,7 @@ so cut them accordingly:
   look left); put the poses in `POSES` and check each with
   `preview <id> --pose <name>` and `measure <id> --pose <name>` (feet on
   the ground, nothing through anything) before timing them.
-- Idles, sways and gestures are formulas: `curve(...)` with `wave`,
+- Ambients and gestures are formulas: `curve(...)` with `wave`,
   `twitch`, `between`.
 - Passive parts (ears, tail, belly, fur tufts) follow the body late and
   smaller: a `lag` on the timeline, a smaller amplitude and a later phase
@@ -121,7 +130,7 @@ different time, so the bend is spread and the gap closes naturally.
 With the motion right in numbers, tune for feel: a little anticipation
 before a one-shot (a crouch pose), an `overshoot` or `settle` ease after
 it, a head that leads a turn (a negative lag on the others), uneven
-periods in idles so they do not tick like a clock. Tune by changing the
+periods in ambients so they do not tick like a clock. Tune by changing the
 description (poses, times, eases, lags, formulas, the swing), never the
 generated keys. Keep each change small and measure again after it; the
 walk's foot figures must stay as they were.

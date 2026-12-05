@@ -57,8 +57,8 @@ head / body (own cubes of the groups 'head' and 'body'): height 8/13 = 0.62, wid
 ```
 
 Sizes, ratios, leg lengths and every cube; with `--animation`, each
-part's rotation per frame and each foot's height, and for the walk, with
-the card's `[walk]` table, each foot's contacts and slide
+part's rotation per frame and each foot's height, and for walk, trot and
+run each foot's contacts and slide
 ([animating](animating.md#checking-an-animation)), and for an action with a
 loop section in the card's `[play]` the seam's jump and kink
 ([the play table](layout.md#the-play-table)); with `--pose <name>`, a

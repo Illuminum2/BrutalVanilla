@@ -7,7 +7,8 @@
 #               require some of them (rigs/<rig>.toml); "motion": a mob's own, reused by name by
 #               any mob that does the same
 #   play        how the game plays it (docs/animating.md#how-the-game-plays-a-clip):
-#                 "base"     what the mob does when it does nothing else; a loop
+#                 "base"     what the mob does when it does nothing else; a loop (a mob with the
+#                            ambients breathe and sway needs none)
 #                 "gait"     moving; a loop
 #                 "action"   one thing the mob does, from rest back to rest, played once; the card's
 #                            [play] table may mark a loop section the game repeats while it holds
@@ -17,7 +18,9 @@
 #                            flick), or when something happens (an alarm whistle). A gesture
 #                            with a left and a right is one name here; its clips are <name>_right and
 #                            <name>_left
-#               `check` wants a base or gait to loop and an action or gesture to play once
+#                 "ambient"  a small looping motion the game plays on top of anything, quieted where
+#                            a gait or an action claims the part it hangs from: breathing, a sway
+#               `check` wants a base, gait or ambient to loop and an action or gesture to play once
 #   by_distance gaits only: played by distance walked, not by time; the card needs a table of this
 #               name with stride and length (docs/layout.md), as for the walk
 #   from, to    actions only: the clip whose pose (at its start) this one starts from or ends in,
@@ -35,6 +38,16 @@
 kind = "core"
 play = "base"
 means = "Standing still: breathing, small head turns, an ear or tail flick"
+
+[breathe]
+kind = "core"
+play = "ambient"
+means = "Breathing: the body swells and settles slowly, the parts hanging from it keeping their size and place"
+
+[sway]
+kind = "core"
+play = "ambient"
+means = "Standing at ease: the head turns and nods slowly, a little, now and then the hair with it"
 
 [walk]
 kind = "core"
