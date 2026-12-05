@@ -299,13 +299,18 @@ class Rules(unittest.TestCase):
     def test_rig_animation_on_card(self):
         self.bear.edit_model(lambda d: d["animations"].remove(animation(d, "idle")))
         self.bear.edit_card('idle = "Standing still"\n', "")
-        self.assertOnly("the rig's animation 'idle' is not in [animations]")
+        self.assertOnly("the rig's animation 'breathe' is not in [animations]")
 
-    def test_breathe_stands_for_idle(self):
-        """A mob that breathes as an ambient needs no idle."""
+    def test_an_old_idle_stands_for_breathe_with_a_warning(self):
+        """A mob from before the ambients keeps its idle until its animations are next updated."""
+        self.assertOnly()
+        self.assertIn("mobs/bear/mob.toml: 'idle' is the old way to stand", "\n".join(self.warnings()))
+
+    def test_breathe_needs_no_idle(self):
         self.bear.edit_model(lambda d: animation(d, "idle").update(name="animation.bear.breathe"))
         self.bear.edit_card('idle = "Standing still"', 'breathe = "Breathing"')
         self.assertOnly()
+        self.assertNotIn("the old way to stand", "\n".join(self.warnings()))
 
     # The animation vocabulary (style/animations.toml) and the rig's wanted animations
 
@@ -315,8 +320,8 @@ class Rules(unittest.TestCase):
         return found
 
     def test_name_not_in_vocabulary(self):
-        self.bear.edit_card('[walk]', '[planned]\nsniff = "Sniffing the air"\n\n[walk]')
-        self.assertOnly("[planned] 'sniff' is not in the animation vocabulary")
+        self.bear.edit_card('[walk]', '[planned]\nsomersault = "Head over heels"\n\n[walk]')
+        self.assertOnly("[planned] 'somersault' is not in the animation vocabulary")
 
     def test_old_name_warns_with_the_new_one(self):
         self.bear.edit_card('[walk]', '[planned]\ntakeoff = "Into the air"\n\n[walk]')

@@ -7,6 +7,13 @@ make it well. They grow with every mob.
 
 Read the notes of every animation in the card before you make it. A name
 without a file has no notes yet: write the file when the clip is done.
+What holds for every clip of a kind (the walk and the gaits, ambients,
+gestures, loop sections, claims) is in [animating](../animating.md); a
+note holds what is particular to one name.
+
+A note marked **Draft** was written from one or two mobs and from memory:
+its numbers are starting points. The mark goes when the owner has called
+a clip made from it good.
 
 Each file has the same sections:
 

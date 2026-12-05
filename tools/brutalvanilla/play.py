@@ -6,9 +6,9 @@ The game adds up the clips that play: a gait (or none, standing) as the carrier,
 time (once, with an optional loop section the game repeats while it holds the action), and adders
 on top: gestures, at random or when the game starts one, and looping ambients (breathing).
 Clips add their offsets, so an action or a gesture must start and end in the rest pose, and a loop
-section must show the same pose at both its ends. A clip claims parts: a gait its legs and the parts
-between them and the root, an action what the card says, a gesture the parts it moves; a claim
-quiets the others on that part.
+section must show the same pose at both its ends. A clip claims parts: a gait its legs, the parts
+between them and the root and what the card adds (wings, a tail fin), an action what the card says, a
+gesture the parts it moves; a claim quiets the others on that part.
 """
 import json
 from pathlib import Path
@@ -19,9 +19,9 @@ from . import bbmodel, gait, geometry
 
 SIDES = ("right", "left")
 LOOP_MODE = {"base": "loop", "gait": "loop", "action": "once", "gesture": "once", "ambient": "loop"}
-# [play] keys: the kinds of clip that may have them. A gait's and a gesture's claims are generated;
-# base is no longer written (it is accepted with a warning).
-KEYS = {"loop": ("action",), "base": ("action",), "claims": ("action",),
+# [play] keys: the kinds of clip that may have them. A gesture's claims are generated, and a gait's support
+# (its claims in [play] add to it); base is no longer written (it is accepted with a warning).
+KEYS = {"loop": ("action",), "base": ("action",), "claims": ("action", "gait"),
         "marks": ("base", "gait", "action", "gesture", "ambient"), "every": ("gesture",), "travel": ("action",),
         "hurry": ("action",)}
 CHANNELS = ("rotation", "position", "scale")
@@ -173,6 +173,7 @@ def check_clips(r, card_path: Path, model_path: Path, card: dict, model, vocabul
     mob_id = card_path.parent.name
     clips = {short(a): a for a in model.animations}
     names = {clip: vocabulary_name(clip, vocabulary) for clip in clips}
+    carried = gait_claims(card, model, vocabulary)
     for clip, animation in clips.items():
         entry = vocabulary.get(names[clip], {})
         play = entry.get("play")
@@ -203,6 +204,11 @@ def check_clips(r, card_path: Path, model_path: Path, card: dict, model, vocabul
             if scaled:
                 r.add(model_path, f"{label} scales {', '.join(scaled)}, but a gait keys no scale",
                       "Leave breathing to the ambient 'breathe': it plays on top while the mob stands")
+        if play == "gait" and not carried[clip] and warnings is not None:
+            warnings.append(f"{card_path.relative_to(r.root).as_posix()}: {label} claims nothing (the model has no "
+                            "legs), so every ambient, gesture and action plays on top of it. Name the parts that "
+                            f"carry the mob in it: [play] {names[clip]} = {{ claims = [...] }} "
+                            "(docs/animating.md#what-a-gait-claims)")
         if play in ("action", "gesture") and animation.loop == "once":
             for end, t, key in (("starts", 0.0, "from"), ("ends", animation.length, "to")):
                 pose = offsets(animation, t)
@@ -245,9 +251,10 @@ def check_clips(r, card_path: Path, model_path: Path, card: dict, model, vocabul
             if travel and travel["to"] > animation.length + 1e-6:
                 r.add(card_path, f"[play] '{name}' travel ends at {travel['to']:g} s, after the animation's "
                       f"{animation.length:g} s", "Put it inside the animation")
-            if travel and play == "action" and not joins_gaits(model, animation):
-                r.add(card_path, f"[play] '{name}' has travel, but it moves the legs, so no gait plays under it",
-                      "Leave the legs and the body to the gait (the game moves the mob with a gait running), "
+            if travel and play == "action" and not joins_gaits(carried, animation):
+                r.add(card_path, f"[play] '{name}' has travel, but it moves what every gait claims (the legs and "
+                      "the body), so no gait plays under it",
+                      "Leave what the gait claims to the gait (the game moves the mob with a gait running), "
                       "or remove travel")
             hurry = spec.get("hurry")
             if hurry and "loop" in spec:
@@ -300,9 +307,23 @@ def moved_channels(animator) -> set:
     return out
 
 
-def joins_gaits(model, animation) -> bool:
-    """Whether an action plays over the gaits: it moves nothing a gait claims."""
-    return not set(support(model)) & set(moved_parts(animation))
+def joins_gaits(carried: dict, animation) -> list:
+    """The gaits an action plays over: those whose claims it does not move."""
+    moved = set(moved_parts(animation))
+    return [gait for gait, claims in carried.items() if not set(claims) & moved]
+
+
+def gait_claims(card: dict, model, vocabulary: dict) -> dict:
+    """{gait clip: the parts it claims}: the support, and what the card's [play] adds for that gait (the wings
+    in flight, a tail fin: parts that carry the mob without being legs)."""
+    claimed = support(model)
+    out = {}
+    for animation in model.animations:
+        name = vocabulary_name(short(animation), vocabulary)
+        if vocabulary.get(name, {}).get("play") == "gait":
+            added = card.get("play", {}).get(name, {}).get("claims", [])
+            out[short(animation)] = sorted(set(claimed) | set(added))
+    return out
 
 
 def moved_parts(animation) -> list:
@@ -356,9 +377,7 @@ def play_data(mob_id: str, card: dict, model, vocabulary: dict) -> dict:
     """What the game side needs to play the model's clips, from the card, the vocabulary and the model:
     the content of mobs/<id>/<id>.play.json (docs/layout.md#the-play-data-file)."""
     clips = {}
-    gaits = [short(a) for a in model.animations
-             if vocabulary.get(vocabulary_name(short(a), vocabulary), {}).get("play") == "gait"]
-    claimed, leg_parts = support(model), legs(model)
+    carried, leg_parts = gait_claims(card, model, vocabulary), legs(model)
     for animation in model.animations:
         clip = short(animation)
         name = vocabulary_name(clip, vocabulary)
@@ -374,7 +393,7 @@ def play_data(mob_id: str, card: dict, model, vocabulary: dict) -> dict:
         data["loops"] = animation.loop == "loop"
         data["parts"] = moved_parts(animation)
         if play == "gait":
-            data["claims"] = claimed
+            data["claims"] = carried[clip]
         elif play == "action":
             data["claims"] = spec.get("claims", [])
         elif play == "gesture":
@@ -384,7 +403,7 @@ def play_data(mob_id: str, card: dict, model, vocabulary: dict) -> dict:
         if "loop" in spec:
             data["loop"] = spec["loop"]
         if play == "action":
-            data["with"] = [] if set(claimed) & set(data["parts"]) else gaits   # every gait claims the support
+            data["with"] = joins_gaits(carried, animation)
         for key in ("marks", "travel", "hurry"):
             if key in spec:
                 data[key] = spec[key]

@@ -7,8 +7,8 @@
 #               require some of them (rigs/<rig>.toml); "motion": a mob's own, reused by name by
 #               any mob that does the same
 #   play        how the game plays it (docs/animating.md#how-the-game-plays-a-clip):
-#                 "base"     what the mob does when it does nothing else; a loop (a mob with the
-#                            ambients breathe and sway needs none)
+#                 "base"     the old way to stand, one loop for all of it (idle). Not for a new mob:
+#                            standing is the rest pose with the ambients on top
 #                 "gait"     moving; a loop
 #                 "action"   one thing the mob does, from rest back to rest, played once; the card's
 #                            [play] table may mark a loop section the game repeats while it holds
@@ -21,8 +21,8 @@
 #                 "ambient"  a small looping motion the game plays on top of anything, quieted where
 #                            a gait or an action claims the part it hangs from: breathing, a sway
 #               `check` wants a base, gait or ambient to loop and an action or gesture to play once
-#   by_distance gaits only: played by distance walked, not by time; the card needs a table of this
-#               name with stride and length (docs/layout.md), as for the walk
+#   by_distance gaits only: played by distance walked, not by time; the play data reads the stride
+#               from the clip's keys (docs/layout.md#the-play-data-file)
 #   from, to    actions only: the clip whose pose (at its start) this one starts from or ends in,
 #               where that is not the rest pose: taking off ends in `fly`
 #   means       what it shows; the card's line for the mob says how this mob does it
@@ -30,14 +30,16 @@
 #
 # No animation holds an item or object: food, prey and the like are drawn by the game, the
 # animation moves only the mob. To add a name, look for an existing one first (reuse beats a
-# near-duplicate), then add a table in the same pull request as the mob that first uses it.
+# near-duplicate), then add a table in the same pull request as the mob that first uses it. A new
+# gesture or ambient also needs the contributor's word (docs/animating.md#gestures). How to make a
+# name's clip well is in its clip note, docs/clips/<name>.md.
 
 # Core: standing and moving
 
 [idle]
 kind = "core"
 play = "base"
-means = "Standing still: breathing, small head turns, an ear or tail flick"
+means = "The old way to stand, one clip with breathing, head turns and flicks together. Mobs from before the ambients have one; a new or updated mob has breathe, sway and gestures instead"
 
 [breathe]
 kind = "core"
@@ -47,7 +49,7 @@ means = "Breathing: the body swells and settles slowly, the parts hanging from i
 [sway]
 kind = "core"
 play = "ambient"
-means = "Standing at ease: the head turns and nods slowly, a little, now and then the hair with it"
+means = "At ease: the small slow motion of an animal holding still. The head drifts to each side and nods, the hair with it; a fish's fins scull to hold its place"
 
 [walk]
 kind = "core"
@@ -154,6 +156,16 @@ means = "One ear flicks back and returns"
 kind = "motion"
 play = "gesture"
 means = "The tail swishes to one side and back, against flies"
+
+[sniff]
+kind = "motion"
+play = "gesture"
+means = "The nose lifts and works the air: a short lift of the head and two or three quick small nods"
+
+[fin_flick]
+kind = "motion"
+play = "gesture"
+means = "A side fin flicks out and back"
 
 [whistle]
 kind = "motion"
@@ -289,3 +301,18 @@ means = "Combing feathers with the beak, often ending in a rousing shake"
 kind = "motion"
 play = "action"
 means = "Shaking the head or the whole body; ears, flaps and fur follow"
+
+[bask]
+kind = "motion"
+play = "action"
+means = "Settling into the pose it holds for hours in the sun (flat on the belly, the mouth held open; wings spread), holding it (the loop section), and leaving it"
+
+[lurk]
+kind = "motion"
+play = "action"
+means = "Hanging or crouching dead still in ambush, tensed towards the prey (the loop section), before a strike"
+
+[rub]
+kind = "motion"
+play = "action"
+means = "Rubbing the back, neck or flank against a tree or rock: leaning or standing up against it, the body working up and down or side to side (the loop section)"

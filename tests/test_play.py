@@ -3,6 +3,7 @@ the card's [play] table, the rules on actions, loop sections and gestures, and t
 import json
 import tomllib
 import unittest
+from unittest import mock
 
 from helpers import BEAR, ROOT, BearCopy, animation
 
@@ -119,7 +120,7 @@ class Layers(unittest.TestCase):
     def test_travel_needs_a_gait_under_it(self):
         """The rear moves the legs, so its generated `with` is empty: nothing would move the feet."""
         self.bear.edit_card("[walk]", "[play]\nrear = { travel = { forward = 1.0, from = 0.5, to = 1.0 } }\n\n[walk]")
-        self.assertOnly("[play] 'rear' has travel, but it moves the legs, so no gait plays under it")
+        self.assertOnly("[play] 'rear' has travel, but it moves what every gait claims")
 
     # Hurry stretches
 
@@ -172,8 +173,8 @@ class Layers(unittest.TestCase):
     def test_key_on_the_wrong_kind(self):
         self.bear.edit_card("[walk]", "[play]\nwalk = { loop = [0.2, 0.5] }\nrear = { every = [3, 10] }\n\n[walk]")
         self.assertOnly("[play] 'walk' has loop, but 'walk' is a gait", "[play] 'rear' has every, but 'rear' is a action")
-        self.bear.edit_card("walk = { loop = [0.2, 0.5] }", 'walk = { claims = ["tail"] }')
-        self.assertOnly("[play] 'walk' has claims, but 'walk' is a gait", "[play] 'rear' has every")
+        self.bear.edit_card("walk = { loop = [0.2, 0.5] }", "walk = { every = [3, 10] }")
+        self.assertOnly("[play] 'walk' has every, but 'walk' is a gait", "[play] 'rear' has every")
 
     def test_claims_are_parts(self):
         self.bear.edit_card("[walk]", '[play]\nrear = { claims = ["tail", "jaw"], base = 0 }\n\n[walk]')
@@ -261,6 +262,34 @@ class Layers(unittest.TestCase):
         problems, warnings = self.check()
         self.assertEqual(problems, [])
         self.assertNotIn("play.json", "\n".join(warnings))
+
+    def test_a_gait_claims_what_the_card_adds(self):
+        """Parts that carry the mob without being legs (wings, a tail fin): an action that moves one does not
+        play over that gait."""
+        self.add("graze", 4.0, GRAZE, 'graze = "Head down"', 'walk = { claims = ["head"] }')
+        self.bear.edit_model(lambda d: clip(d, "swim", 1.0, {"tail": [(0, 0), (0.5, 5), (1, 0)]}, loop="loop"))
+        self.bear.edit_card('rear = "Rising', 'swim = "Paddling"\nrear = "Rising')
+        clips = self.write_play()["clips"]
+        self.assertEqual(clips["walk"]["claims"], ["body", "front_leg_left", "front_leg_right", "head",
+                                                   "hind_leg_left", "hind_leg_right"])
+        self.assertEqual(clips["swim"]["claims"], ["body", "front_leg_left", "front_leg_right", "hind_leg_left",
+                                                  "hind_leg_right"])
+        self.assertEqual(clips["graze"]["with"], ["swim"])
+        self.assertEqual(self.check()[0], [])
+
+    def test_a_gait_that_claims_nothing_warns(self):
+        """A model without legs (a fish): the card names what carries it."""
+        with mock.patch.object(play, "support", return_value=[]):
+            self.assertIn("animation 'walk' claims nothing", "\n".join(self.check()[1]))
+            self.bear.edit_card("[walk]", '[play]\nwalk = { claims = ["tail"] }\n\n[walk]')
+            problems, warnings = self.check()
+        self.assertEqual(problems, [])
+        self.assertNotIn("claims nothing", "\n".join(warnings))
+
+    def test_no_travel_on_what_a_gait_claims_from_the_card(self):
+        self.add("graze", 4.0, GRAZE, 'graze = "Head down"', 'walk = { claims = ["head"] }\n'
+                 'graze = { travel = { forward = 1.0, from = 0.5, to = 1.0 } }')
+        self.assertOnly("[play] 'graze' has travel, but it moves what every gait claims")
 
     def test_play_file_must_be_current(self):
         self.write_play()

@@ -2,6 +2,6 @@ name = "quadruped"
 description = "Four legs, body, head"
 parts = ["body", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left"]
 optional_parts = ["tail", "ear_right", "ear_left"]
-animations = ["walk", "idle"]
+animations = ["walk", "breathe"]
 wanted = ["run", "sleep"]   # required soon: a warning until the merged mobs have them
 wanted_one_of = [["graze", "browse", "eat_held", "eat_ground"]]   # at least one of each list, a warning like wanted

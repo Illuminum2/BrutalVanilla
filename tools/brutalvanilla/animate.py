@@ -8,7 +8,7 @@
     rear.at(0, REST).at(0.15, crouch, ease="in_out").at(0.7, reared, ease="out").hold(until=2.25)
     rear.at(3, REST, ease="in_out")
     rear.write()
-    curve(model.animation("idle", 4), "tail", "rotation", y=wave(4, 4))
+    curve(model.animation("sway", 4, "loop"), "head", "rotation", y=wave(4, 4))
 
 A pose gives each part a rotation, position and scale relative to its rest;
 parts it does not name are at rest. A timeline and a curve are intended
@@ -447,7 +447,7 @@ class _Key:                    # the shape geometry's sampler reads (bbmodel.Key
 
 def curve(animation, part: str, channel: str, x=None, y=None, z=None, tolerance: float | None = None) -> Fit:
     """Key one channel of a part from formulas of time in seconds, one per axis (a number or a
-    function; an axis left out stays at rest): curve(idle, "tail", "rotation", y=wave(4, 4))."""
+    function; an axis left out stays at rest): curve(sway, "head", "rotation", y=wave(4, 4))."""
     if channel not in CHANNELS:
         raise BuildError(f"curve: channel must be one of {', '.join(CHANNELS)}")
     axes = [REST_VALUE[channel] if a is None else a for a in (x, y, z)]
@@ -458,7 +458,7 @@ def curve(animation, part: str, channel: str, x=None, y=None, z=None, tolerance:
 def own_scale(animation, part: str, x=None, y=None, z=None, tolerance: float | None = None) -> list:
     """Scale a part's own boxes only: its scale from formulas (as curve), and on each part hanging
     from it the inverse scale and the position that keeps its pivot where it was, so that legs,
-    head and the rest keep their size and place (breathing: own_scale(idle, "body", x=1.012 +
+    head and the rest keep their size and place (breathing: own_scale(breathe, "body", x=1.012 +
     wave(0.012, 2))). Exact for child parts without a rest rotation. Returns one Fit per channel."""
     axes = [1.0 if a is None else a for a in (x, y, z)]
     builder = animation.model.part(part)

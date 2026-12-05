@@ -59,6 +59,6 @@ this notation, with the part and the numbers ("head pitch -55 -> -45").
 | "heavier", "more weight" | the motion lacks mass | slower, smaller swing, more body bob, a settle after each step or landing |
 | "snappier", "punchier" | the motion is too even | shorter anticipation and a fast strike, then `settle`; fewer in-between frames |
 | "floaty" | parts drift, no contact with the ground | feet planted (slide under 0.3), faster drops, less lag on heavy parts |
-| "stiff", "robotic" | everything moves together, evenly | lag and smaller amplitude on passive parts (ears, tail, fur), uneven idle periods |
-| "alive", "more life" | nothing happens while standing | idle formulas: breathing, an ear flick, a head turn, blinking, at uneven periods |
+| "stiff", "robotic" | everything moves together, evenly | lag and smaller amplitude on passive parts (ears, tail, fur), two or three periods with shifted phases in an ambient |
+| "alive", "more life" | nothing happens while standing | the ambients (`breathe`, a larger `sway`), a gesture more or more often (`every`), blinking |
 | "jittery", "twitchy" | too fast or too many small motions | longer periods, fewer overlapping formulas |

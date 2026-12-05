@@ -1,0 +1,39 @@
+# ear_flick
+
+A gesture: one ear flicks back and returns
+([vocabulary](../../style/animations.toml),
+[gestures](../animating.md#gestures)). Draft, 2026-12-05.
+
+## What the animal does
+
+From memory, not yet checked against references: animals with mobile
+ears (cattle, deer, horses, bears less) flick one ear at a fly or a
+sound, a fast move back and out and a quick return, many times an hour,
+without lifting the head.
+
+## Shape
+
+Two clips, `ear_flick_right` and `ear_flick_left`, each 0.4 s and its
+own ear only:
+
+```python
+for side, sign in (("right", -1), ("left", 1)):
+    anim = mob.animation(f"ear_flick_{side}", 0.4, "once")
+    curve(anim, f"ear_{side}", "rotation", x=twitch(0.05, -18), z=twitch(0.05, 10 * sign))
+```
+
+- Back 15 to 20 degrees and out about 10; `twitch` adds the small
+  rebound. Heavier, rounder ears (a bear's) flick less far.
+- `every = [3, 10]` in the card's `[play]`: the game picks the side and
+  the moment.
+- An action whose point is the ears' pose claims them (`alert`, `warn`),
+  and no flick plays meanwhile.
+
+## What went wrong before
+
+- **A small pop** (bison, in the game, 2026-12-05): the flick showed a
+  slight jump. Its cause is open; write it here when it is found.
+
+## Examples
+
+None the owner has called good yet. The bison's is the figures above.
