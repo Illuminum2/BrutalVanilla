@@ -35,6 +35,8 @@ Face (front of the skull, 10 wide x 10 high, top row first; M muzzle, E eye, H h
     . M M M M M M M M .   y 13
 """
 
+import numpy as np
+
 from brutalvanilla import gait
 from brutalvanilla.animate import REST, Pose, Timeline, between, curve, own_scale, pos, rot, twitch, wave
 from brutalvanilla.build import Box, Model, Part, mirror
@@ -45,7 +47,6 @@ import texture
 # Poses (offsets from rest). On the head +x rotation lifts the nose; on a part hanging
 # below its pivot (legs, tail, hair) +x swings the lower end forward.
 HIND_HIPS = (0, 13, 10)
-FRONT_FEET = (0, 0, -12)
 HAIR = ("mane", "beard", "shag", "shag_right", "shag_left")
 
 GRAZING = Pose(head=rot(-55, about=(0, 15, -16)) + pos(0, -4, 0), neck=rot(-33) + pos(0, 0, -2), beard=rot(45), mane=rot(-20), ear_right=rot(0, 0, -10), ear_left=rot(0, 0, 10))
@@ -59,13 +60,27 @@ LYING = Pose(
     head=rot(5) + pos(0, 1, -1), beard=rot(60), mane=rot(-40), tail=rot(-10),
 )
 ROLLED = LYING | Pose(body=rot(0, 0, 35, about=(-8, 4, 0)) + pos(0, -7, 0), head=rot(5, 0, -20) + pos(0, 1, -1))
-# Charge: the warning (head low, horns forward, tail up stiff), the paw, the lunge with a hook.
+# Lying down and getting up as cattle do (behaviour.md): down onto the folded forelegs first, the
+# hind end still up (kneeling); getting up the other way round, hind end first.
+KNEEL = Pose(
+    body=rot(-23, about=HIND_HIPS),
+    front_leg_right=rot(-80), front_leg_left=rot(-80),
+    hind_leg_right=rot(23), hind_leg_left=rot(23),
+    head=rot(18), beard=rot(60), mane=rot(-75),
+)
+SLEEPING = LYING | Pose(head=rot(-6) + pos(0, -1, -1), ear_right=rot(0, 0, -15), ear_left=rot(0, 0, 15), tail=rot(-25), mane=rot(-55))
+# Charge: the warning (head low, horns forward, tail up stiff), the paw, then the rush.
 THREAT = Pose(head=rot(-20) + pos(0, -1, -1), tail=rot(-70), ear_right=rot(-20), ear_left=rot(-20), beard=rot(20))
 PAW_UP = THREAT | Pose(front_leg_right=rot(-6) + pos(0, 1, 0))
 PAW_BACK = THREAT | Pose(front_leg_right=rot(-20))
+GATHER = THREAT | Pose(body=pos(0, -1, 1), head=rot(-24) + pos(0, -1, -1))
 LUNGE = 4   # texels forward
-HOOK = THREAT | Pose(body=pos(0, 0, -LUNGE), head=rot(25) + pos(0, 1, -1), tail=rot(-80))
-POSES = {"grazing": GRAZING, "lying": LYING, "rolled": ROLLED, "threat": THREAT, "paw_up": PAW_UP, "hook": HOOK}
+RUSH = THREAT | Pose(body=pos(0, 0, -LUNGE) + rot(-3), head=rot(-26) + pos(0, -1, -1), tail=rot(-80))
+# Attack: the horns dip, then hook upward and forward.
+DIP = THREAT | Pose(body=pos(0, -1, 0), head=rot(-30) + pos(0, -1, -2))
+HOOK = THREAT | Pose(body=pos(0, 0, -2), head=rot(25) + pos(0, 1, -1), tail=rot(-80))
+POSES = {"grazing": GRAZING, "lying": LYING, "rolled": ROLLED, "kneel": KNEEL, "sleeping": SLEEPING, "threat": THREAT,
+         "paw_up": PAW_UP, "rush": RUSH, "dip": DIP, "hook": HOOK}
 
 
 def build(variant=None):
@@ -131,8 +146,8 @@ def build(variant=None):
     walk(mob)
     idle(mob)
     graze(mob)
-    wallow(mob)
-    charge(mob)
+    for animate in (trot, run, wallow, charge, attack, fall_asleep, sleep, wake_up):
+        animate(mob)
 
     name = mob.name if variant is None else f"{mob.name}_{variant}"
     mob.add_texture(name, texture.paint(mob, variant=variant))
@@ -162,6 +177,8 @@ def hair(mob, body, head, longer=0):
     mane_plane = mane.add(Box("mane", (14, 5 + longer, 0))).at((-7, 6 - longer, -16))
     mane.pivot = mane_plane.point("top")
 
+
+LATE = {"tail": 0.15, "beard": 0.1, "mane": 0.12, "shag": 0.15, "shag_right": 0.15, "shag_left": 0.15}
 
 # The parts the model being built has (a variant may lack some); the animations skip the others.
 PRESENT = set()
@@ -241,14 +258,114 @@ def wallow(mob):
 
 
 def charge(mob):
-    """Warning: head low, tail up, the right forefoot paws twice; then a lunge with a hook of the horns."""
-    anim = mob.animation("charge", 3.2, "once")
+    """The warning (head low, tail up, the right forefoot paws twice), then the rush: it gathers
+    on its hind legs and launches forward, horns low. The hook itself is attack."""
+    anim = mob.animation("charge", 2.7, "once")
     t = Timeline(anim, planted=("hind_leg_right", "hind_leg_left", "front_leg_left"))
-    late = {"tail": 0.15, "beard": 0.1, "mane": 0.12, "shag": 0.15, "shag_right": 0.15, "shag_left": 0.15}
-    t.at(0, REST).at(0.5, P(THREAT), ease="in_out", lag=L(late))
+    t.at(0, REST).at(0.5, P(THREAT), ease="in_out", lag=L(LATE))
     t.at(0.75, P(PAW_UP)).at(0.95, P(PAW_BACK), ease="in").at(1.15, P(PAW_UP)).at(1.35, P(PAW_BACK), ease="in")
-    t.at(1.6, P(THREAT))
-    t.at(2.0, P(HOOK), ease="in", lag=L(late))                      # explodes forward, the head hooks up
-    t.hold(until=2.3, lag={})
-    t.at(3.0, REST, ease="in_out", lag=L(late))
+    t.at(1.6, P(GATHER), lag=L(LATE))
+    t.at(1.9, P(RUSH), ease="in", lag=L(LATE))                        # explodes forward
+    t.at(2.5, REST, ease="out", lag=L(LATE))                           # into the run
+    t.hold(until=2.7, lag={})
+    t.write()
+
+
+def attack(mob):
+    """The hit: the horns dip, then hook upward and forward, and back."""
+    anim = mob.animation("attack", 1.2, "once")
+    t = Timeline(anim, planted=("hind_leg_right", "hind_leg_left", "front_leg_right", "front_leg_left"))
+    quick = {p: lag / 2 for p, lag in LATE.items()}
+    t.at(0, REST).at(0.3, P(DIP), lag=L(quick))
+    t.at(0.5, P(HOOK), ease="in", lag=L(quick))                        # the hook, fast into the top
+    t.hold(until=0.65, lag={})
+    t.at(1.1, REST, lag=L(quick))
+    t.hold(until=1.2, lag={})
+    t.write()
+
+
+# Transverse gallop (behaviour.md, Gait): hind feet close together, then the fore feet, a flight.
+GALLOP = {"hind_left": (0.0, 0.35), "hind_right": (0.1, 0.35), "fore_left": (0.45, 0.35), "fore_right": (0.55, 0.35)}
+
+
+def trot(mob):
+    """Diagonal pairs together: the body bobs twice a cycle, the head nods less than in the walk."""
+    anim = mob.animation("trot", 0.7, "loop")
+    gait.walk(mob, anim, gait.TROT, swing=15, body=gait.body_motion(pitch=1.0, heave=0.3))
+    C(anim, "head", "rotation", x=wave(3, 0.35, -0.1))
+    C(anim, "tail", "rotation", x=-10 + wave(4, 0.35, -0.25))
+    for ear in ("ear_right", "ear_left"):
+        C(anim, ear, "rotation", x=-8 + wave(5, 0.35, -0.3))
+    C(anim, "beard", "rotation", x=10 + wave(8, 0.35, -0.25))
+    C(anim, "mane", "rotation", x=wave(4, 0.35, -0.35))
+    C(anim, "shag", "rotation", x=wave(5, 0.35, -0.4))
+    C(anim, "shag_right", "rotation", z=wave(5, 0.7, -0.3))
+    C(anim, "shag_left", "rotation", z=wave(5, 0.7, -0.35))
+
+
+def run(mob):
+    """The gallop for chasing and fleeing: the heavy front rocks, the head low and level, the tail
+    up, the hair streaming back."""
+    anim = mob.animation("run", 0.6, "loop")
+    gait.walk(mob, anim, GALLOP, swing=18, body=gait.body_motion(heave=0.25))   # a pitch here sinks a forefoot (0.7 texel at 1 degree)
+    C(anim, "head", "rotation", x=-8 + wave(-5, 0.3, -0.05))
+    C(anim, "tail", "rotation", x=-35 + wave(8, 0.3, -0.2))
+    for ear in ("ear_right", "ear_left"):
+        C(anim, ear, "rotation", x=-20 + wave(4, 0.3, -0.15))
+    C(anim, "beard", "rotation", x=30 + wave(8, 0.3, -0.25))
+    C(anim, "mane", "rotation", x=-10 + wave(5, 0.3, -0.3))
+    C(anim, "shag", "rotation", x=-10 + wave(6, 0.3, -0.35))
+    C(anim, "shag_right", "rotation", z=8 + wave(6, 0.6, -0.3))
+    C(anim, "shag_left", "rotation", z=-8 + wave(6, 0.6, -0.35))
+
+
+def fall_asleep(mob):
+    """Lies down as cattle do: the front sinks onto the folded forelegs first, then the hind end
+    drops and the hind legs fold under. Ends in the pose sleep starts from."""
+    anim = mob.animation("fall_asleep", 3.4, "once")
+    t = Timeline(anim)
+    t.at(0, REST).at(0.4, P(REST | Pose(head=rot(-12) + pos(0, 0, -1))), lag={})       # looks down at the spot
+    t.at(1.4, P(KNEEL), ease="in", lag=L(LATE))                         # drops onto the knees
+    t.hold(until=1.7, lag={})
+    t.at(2.6, P(LYING), ease="in", lag=L(LATE))                         # the hind end sinks heavily
+    t.at(3.2, P(SLEEPING), lag=L(LATE))
+    t.hold(until=3.4, lag={})
+    t.write()
+
+
+def sleep(mob):
+    """Asleep lying on the folded legs: slow breathing, now and then an ear twitch and a tail flick."""
+    anim = mob.animation("sleep", 6.0, "loop")
+    t = Timeline(anim)
+    t.at(0, P(SLEEPING)).hold(until=6.0)
+    t.add("body", "position", y=wave(0.15, 3.0))
+    t.add("head", "rotation", x=wave(1, 3.0, -0.1))
+    if "ear_left" in PRESENT:
+        t.add("ear_left", "rotation", x=twitch(4.2, -12))
+    t.add("tail", "rotation", z=twitch(2.1, 12, length=0.5))
+    t.write()
+
+
+def wake_up(mob):
+    """Gets up as cattle do, slower than lying down: the head comes up and looks round, the hind
+    end rises first onto the hind legs while it still kneels, then the forelegs come up one after
+    the other; a stretch, then a shake from the head back along the shag."""
+    anim = mob.animation("wake_up", 7.0, "once")
+    t = Timeline(anim)
+    t.at(0, P(SLEEPING)).at(0.8, P(LYING | Pose(head=rot(6))), lag={})
+    t.hold(until=1.8, lag={})
+    t.at(3.0, P(KNEEL), ease="in_out", lag=L(LATE))                    # hind end up first
+    t.hold(until=3.4, lag={})
+    t.at(3.9, P(KNEEL | Pose(front_leg_right=rot(-20))), lag=L(LATE))    # one foreleg forward ...
+    t.at(4.7, REST, ease="in_out", lag=L(LATE))                        # ... and up
+    t.hold(until=5.4, lag={})
+    t.at(7.0, REST, lag={})
+    t.add("head", "rotation", y=between(wave(12, 1.6), 0.8, 2.4))
+    decay = lambda t: np.clip(1 - (t - 5.4) / 1.1, 0, 1)
+    for part, amount, delay in (("head", 14, 0.0), ("body", 3, 0.06), ("ear_right", 18, 0.1), ("ear_left", 18, 0.1),
+                                ("beard", 16, 0.08), ("mane", 10, 0.12), ("shag_right", 7, 0.14),
+                                ("shag_left", 7, 0.14), ("shag", 6, 0.16), ("tail", 12, 0.22)):
+        if part in PRESENT:
+            shake = wave(amount, 0.22, -delay / 0.22)
+            t.add(part, "rotation", z=between(lambda t, s=shake: s(t) * decay(t), 5.4, 6.7, fade=0.1))
     t.write()
