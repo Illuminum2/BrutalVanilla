@@ -172,6 +172,18 @@ class Measured(unittest.TestCase):
                 self.assertLess(abs((got[0] - first - touchdown + 0.5) % 1 - 0.5), 0.005)
                 self.assertLess(abs(got[1] - duty), 0.005)
 
+    def test_stride_read_from_the_keys(self):
+        """The feet's backward travel while down gives back the stride the walk was made for."""
+        for table, stride in ((gait.WALK, 0.8), (gait.TROT, 1.1)):
+            mob = quadruped()
+            gait.walk(mob, mob.animation("walk", 1.0), table, stride=stride)
+            with self.subTest(stride=stride):
+                self.assertAlmostEqual(gait.read_stride(mob, "walk", list(gait.roles(mob).values())), stride, delta=0.003)
+        mob = quadruped()
+        result = gait.walk(mob, mob.animation("walk", 1.0), swing=16,
+                           body=gait.body_motion(roll=2, pitch=1, heave=0.3, surge=0.3))
+        self.assertAlmostEqual(gait.read_stride(mob, "walk", list(gait.roles(mob).values())), result.stride, delta=0.005)
+
 
 class CustomGait(unittest.TestCase):
     def test_six_legs_in_two_tripods(self):
