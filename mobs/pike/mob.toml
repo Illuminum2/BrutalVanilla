@@ -1,0 +1,18 @@
+id = "pike"
+name = "Pike"
+rig = "fish"
+tier = "common"
+real_animal = "Northern pike (Esox lucius)"
+habitat = "Still and slow fresh water with weeds"
+size = { length = 1.75, height = 0.3, width = 0.25 }   # blocks (note 2: longer than the salmon)
+neighbours = ["salmon", "cod"]
+stage = "animated"
+source = "script"
+palettes = ["pike_scale", "pike_belly", "pike_fin"]
+authors = ["MaxLettner"]
+tools = "build.py with a coding agent"
+
+[animations]
+swim = "Cruising: a wave from the middle of the body to the tail"
+idle = "Hanging still among weeds: fins sculling and trembling, jaw breathing"
+attack = "The strike: a slow S-bend, then one burst with the jaw open"
