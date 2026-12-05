@@ -593,7 +593,7 @@ def animation_frames(model, mob_id: str, animation, frames: int, ppu: int):
     """The poses of an animation: (times, {view: [one array per time]}), framed alike in every pose."""
     texture = texture_array(model, mob_id)
     times = geometry.sample_times(animation, frames)
-    posed = [geometry.posed_quads(model, geometry.pose_offsets(animation, t)) for t in times]
+    posed = [geometry.posed_quads(model, offsets) for offsets in geometry.poses_over(animation, times)]
     ground = _ground(np.concatenate([q.points for q in geometry.posed_quads(model)]))
     lines = [(e, GROUND) for e in ground]
     out = {}

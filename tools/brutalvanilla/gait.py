@@ -188,7 +188,6 @@ class Result:
     def lines(self) -> list:
         out = [f"stride {self.stride:.3g} blocks per cycle; the game must play {self.seconds_per_block:.3g} "
                f"seconds of this animation per block walked",
-               f"for the card: [walk] stride = {self.stride:.3g}, length = {self.length:g}",
                f"bob {self.bob[0]:+.2f}..{self.bob[1]:+.2f} texels"]
         if self.body:
             out.append("body " + ", ".join(f"{k} {lo:+.2f}..{hi:+.2f}{' deg' if k in ('roll', 'pitch', 'yaw') else ''}"
@@ -456,7 +455,7 @@ def body_curves(body: BodyMotion, gait: dict, legs: dict, phase, length: float) 
 def _played(keys, times) -> np.ndarray:
     """What the game plays from linear keys [(time, (x, y, z))] at the given times."""
     frames = [_Key(t, "linear", [tuple(v)]) for t, v in keys]
-    return np.array([geometry._channel_value(frames, t) for t in times])
+    return geometry.channel_values(frames, times)
 
 
 def _rounded(v) -> tuple:
@@ -688,11 +687,22 @@ def _leg_frames(bb, anim, parts) -> tuple:
     """(times, {part: frames x points x 3}): the legs' corners as the game poses them, SAMPLES frames."""
     times = np.linspace(0, anim.length, SAMPLES, endpoint=False)
     cubes = {p: _cube_names(bb, p) for p in parts}
+    wanted = set().union(*cubes.values())
+    rest = {}                                # a leg cube -> its faces' corners at rest (24 x 4), as posed_quads has them
     pts = {p: [] for p in parts}
-    for t in times:
-        quads = geometry.posed_quads(bb, geometry.pose_offsets(anim, t))
-        for p, names in cubes.items():
-            pts[p].append(np.concatenate([q.points for q in quads if q.cube.name in names]))
+    for offsets in geometry.poses_over(anim, times):
+        frame = {p: [] for p in parts}
+        for cube, m in geometry.cube_matrices(bb, offsets):
+            if cube.name not in wanted:
+                continue
+            if id(cube) not in rest:
+                rest[id(cube)] = np.concatenate([np.c_[q.points, np.ones(4)] for q in geometry.cube_quads(cube)])
+            placed = (rest[id(cube)] @ m.T)[:, :3]
+            for p, names in cubes.items():
+                if cube.name in names:
+                    frame[p].append(placed)
+        for p in parts:
+            pts[p].append(np.concatenate(frame[p]))
     return times, {p: np.array(v) for p, v in pts.items()}
 
 
@@ -714,6 +724,24 @@ def measured_gait(model, animation_name: str, parts) -> dict:
     bb, anim = _read(model, animation_name)
     _, frames = _leg_frames(bb, anim, parts)
     return {p: _down_run(f) for p, f in frames.items()}
+
+
+def read_stride(model, animation_name: str, parts) -> float:
+    """Blocks per cycle, read from a keyed walk: per leg, the backward travel of its lowest corner over
+    the run of frames in which it moves backwards (as _down_run finds it), divided by that run's share
+    of the cycle; the median over the legs, to three decimals. A planted foot moves back under the
+    body exactly as fast as the ground goes by, so this is the stride the clip was made for."""
+    bb, anim = _read(model, animation_name)
+    _, legs = _leg_frames(bb, anim, parts)
+    strides = []
+    for frames in legs.values():
+        low = frames[:, :, 1].argmin(axis=1)
+        rows = np.arange(len(frames))
+        travel = frames[(rows + 1) % len(frames), low, 2] - frames[rows, low, 2]
+        first, run = _longest_run(travel > 0)
+        if run:
+            strides.append(travel[(first + np.arange(run)) % len(frames)].sum() * SAMPLES / run / BLOCK)
+    return round(float(np.median(strides)), 3)
 
 
 def _down_run(frames) -> tuple:
@@ -804,8 +832,7 @@ def follow(animation, part: str, source: str, lag: float, scale, channel: str = 
     wrap = animation.loop == "loop"
     centre = np.zeros(3)
     if wrap:
-        centre = np.mean([geometry._channel_value(frames, t) for t in np.linspace(0, length, SAMPLES,
-                                                                                    endpoint=False)], axis=0)
+        centre = np.mean(geometry.channel_values(frames, np.linspace(0, length, SAMPLES, endpoint=False)), axis=0)
 
     def value(t):
         v = geometry._channel_value(frames, t) - centre          # the game's own sampling of the source
