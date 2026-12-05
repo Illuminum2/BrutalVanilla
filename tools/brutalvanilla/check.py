@@ -563,8 +563,8 @@ def check_mob(root: Path, mob_id: str, warnings: list = None) -> list:
                 continue
             if abs(animation.length - card[name]["length"]) > 1e-6:
                 r.add(folder / "mob.toml", f"[{name}] length is {card[name]['length']:g} s but the {name} "
-                      f"animation is {animation.length:g} s", "Copy stride and length from the walk tool's result, "
-                      f"or remove [{name}]: the play data reads both from the model")
+                      f"animation is {animation.length:g} s",
+                      f"Remove [{name}]: the play data reads stride and length from the model")
             elif warnings is not None and play.legs(model):
                 read = gait.read_stride(model, animation.name, play.legs(model))
                 if abs(card[name]["stride"] - read) > play.STRIDE_SPREAD * read:
@@ -583,9 +583,13 @@ def check_mob(root: Path, mob_id: str, warnings: list = None) -> list:
         r.add(folder / "behaviour.md", "missing", "Write what the mob does in the concept stage, before modelling")
     if stage == "animated":
         for name in rig["animations"] if rig else []:
-            if name not in card_animations and not (name == "idle" and "breathe" in card_animations):
+            if name not in card_animations and not (name == "breathe" and "idle" in card_animations):
                 r.add(folder / "mob.toml", f"the rig's animation '{name}' is not in [animations]",
                       "Add it and make it in the model")
+        if "idle" in card_animations and warnings is not None:   # a mob from before the ambients
+            warnings.append(f"mobs/{mob_id}/mob.toml: 'idle' is the old way to stand, one clip for all of it. When "
+                            "the mob's animations are next updated, make the ambients instead ('breathe', and "
+                            "'sway' where it suits the animal) and remove it (docs/animating.md#ambients)")
     if model is not None and (folder / "preview").is_dir():
         check_previews(r, folder / "preview", bbmodel.look(model, mob_id, None, list(card.get("coats", {}))), mob_id)
     if model is not None:

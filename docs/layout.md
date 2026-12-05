@@ -79,8 +79,9 @@ animated = 2026-11-14
 
 [animations]                 # name = what it is for, names from style/animations.toml
 walk = "Ambling four-beat walk"
-idle = "Standing still"
 run = "Heavy gallop, head low"
+breathe = "The barrel swells, one breath in two seconds"
+sway = "The head drifts to each side and nods"
 rear = "Rising on the hind legs before an attack"
 graze = "Head down to the grass, chewing (the loop), up again"
 ear_flick = "An ear flicks back"
@@ -99,10 +100,6 @@ old = "Grey muzzle, scarred, a patchier coat"
 [coats]                      # optional: colours, names from style/variants.toml; what differs, where or when
 dark = "Near-black brown; dense spruce forests"
 winter = "Thicker and greyer; winter"
-
-[walk]                       # optional, from before the play data read the stride from the clip
-stride = 0.62                # blocks walked per cycle
-length = 1.0                 # seconds: the walk animation's length
 ```
 
 `claim` writes the first card from the backlog entry
@@ -116,12 +113,14 @@ matches its script: set `source = "blockbench"`, and from then on the
 `.bbmodel` is the source and `build.py` is no longer compared (delete it,
 or keep it as a record of where the model started).
 
-**`[walk]`.** Not needed: the play data reads each gait's stride from its
-keys ([the play-data file](#the-play-data-file)). A card that still has
-`[walk]`, `[trot]` or `[run]` is checked against the clip: `check`
-reports a `length` that differs from the animation's and warns about a
-`stride` more than 1 % off the one read from the feet. Leave the tables
-out of a new card.
+**`[walk]`.** A table of an older card (`stride`, blocks walked per cycle,
+and `length`, seconds), also as `[trot]` and `[run]`. Not needed: the play
+data reads each gait's stride from its keys
+([the play-data file](#the-play-data-file)). A card that still has one is
+checked against the clip: `check` reports a `length` that differs from
+the animation's and warns about a `stride` more than 1 % off the one read
+from the feet. Leave the tables out of a new card, and remove them when
+you update a mob's animations.
 
 **Animation names.** Every name in `[animations]` and `[planned]` comes
 from the [animation vocabulary](../style/animations.toml), with what it
@@ -144,10 +143,10 @@ any, `name = { key = value, ... }`, the name from `[animations]`:
 | Key | For | Means |
 |---|---|---|
 | `loop = [start, end]` | an action | The loop section, in seconds: the game repeats it while it holds the action. `0 < start < end <` the animation's length, and the pose is the same at both ends |
-| `claims = ["part", ...]` | an action | Parts the action alone moves while it plays: gaits, gestures and ambients go quiet on them. Nothing is claimed unless you say so (a gait's and a gesture's claims are generated) |
+| `claims = ["part", ...]` | an action or a gait | On an action: parts the action alone moves while it plays; gaits, gestures and ambients go quiet on them. Nothing is claimed unless you say so. On a gait: parts that carry the mob besides its legs (a bird's wings in `fly`, a fish's fins in `swim`), added to the generated ones ([animating](animating.md#what-a-gait-claims)). A gesture's claims are generated |
 | `marks = { hit = 0.5 }` | any | Named moments in seconds for the game: when a hit lands, when a sound plays |
 | `every = [shortest, longest]` | a gesture | Seconds between two of the gesture, at random in that range; the game may change it. Left out for a gesture only the game starts (a whistle) |
-| `travel = { forward = 1.0, from = 0.2, to = 0.5 }` | an action | The game moves the mob `forward` blocks between `from` and `to` seconds; the clip itself stays in place (a lunge). Only on an action that leaves legs and body to the gaits (its `with` is not empty): a gait moves the feet meanwhile |
+| `travel = { forward = 1.0, from = 0.2, to = 0.5 }` | an action | The game moves the mob `forward` blocks between `from` and `to` seconds; the clip itself stays in place (a lunge). Only on an action that plays over a gait (its `with` is not empty): the gait moves the feet meanwhile |
 | `hurry = { from = 12.8, to = 16.6, least = 1.2 }` | an action with a loop section | The stretch the game plays, faster, when it must end the action at once (a threat while asleep): `from` and `to` in seconds, at the loop section's end or after it, and the shortest time in seconds it may take. A lying action names the getting up alone, without the waking and the shake. Without it the game hurries the whole way out ([animating](animating.md#hurrying-an-action)) |
 
 `base`, from before the claims, is ignored with a warning. `check`
@@ -190,14 +189,15 @@ model, and warns about a mob from before it that has none.
   channel that never leaves rest.
 - `claims`: a gait's are generated: every leg (the outermost part with
   `leg` in its name and the parts inside it) and every part between a leg
-  and the root. An action's come from `[play]`, a gesture's are its
-  `parts`; an ambient claims nothing.
+  and the root, plus what `[play]` adds for that gait. An action's come
+  from `[play]`, a gesture's are its `parts`; an ambient claims nothing.
 - `stride`: blocks per cycle of a gait played by distance, read from the
   keys: while a foot is down its lowest corner moves back under the body
   as fast as the ground goes by (`gait.read_stride`). Its natural speed is
   `stride / length` blocks per second.
 - `with`: on every action, the gaits whose claims it does not move: the
-  mob may walk on while it plays (a graze that keys only the head).
+  mob may walk on while it plays (a graze that keys only the head). A
+  preen that moves a wing has `walk` here, not `fly`.
 - `anchor`: on a gesture or an ambient, its root-most part (the one the
   others hang from, else the first in the outliner); when a gait or an
   action claims it, the whole adder goes quiet.
@@ -288,7 +288,7 @@ name = "quadruped"
 description = "Four legs, body, head"
 parts = ["body", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left"]
 optional_parts = ["tail", "ear_right", "ear_left"]
-animations = ["walk", "idle"]
+animations = ["walk", "breathe"]
 wanted = ["run", "sleep"]
 wanted_one_of = [["graze", "browse", "eat_held", "eat_ground"]]
 ```
@@ -297,6 +297,8 @@ wanted_one_of = [["graze", "browse", "eat_held", "eat_ground"]]
 animations every mob of the rig should have, and `wanted_one_of` lists of
 which it should have at least one (a way to eat); `check` warns about
 them until the merged mobs have them, then they move into `animations`.
+A mob from before the ambients meets `breathe` with its `idle`, with a
+warning ([animating](animating.md#the-vocabulary)).
 Left and right are the mob's own left and right.
 
 ## Model rules the checker enforces

@@ -188,7 +188,6 @@ class Result:
     def lines(self) -> list:
         out = [f"stride {self.stride:.3g} blocks per cycle; the game must play {self.seconds_per_block:.3g} "
                f"seconds of this animation per block walked",
-               f"for the card: [walk] stride = {self.stride:.3g}, length = {self.length:g}",
                f"bob {self.bob[0]:+.2f}..{self.bob[1]:+.2f} texels"]
         if self.body:
             out.append("body " + ", ".join(f"{k} {lo:+.2f}..{hi:+.2f}{' deg' if k in ('roll', 'pitch', 'yaw') else ''}"
