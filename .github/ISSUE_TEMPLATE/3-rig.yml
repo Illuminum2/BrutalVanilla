@@ -29,7 +29,7 @@ body:
     id: animations
     attributes:
       label: Animations they all need
-      placeholder: walk, idle
+      placeholder: walk, breathe
     validations:
       required: true
   - type: input
