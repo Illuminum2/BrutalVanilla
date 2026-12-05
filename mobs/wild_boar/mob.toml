@@ -15,8 +15,14 @@ tools = "build.py with a coding agent"
 [animations]
 walk = "Quick four-beat walk, head low, tail and ears following"
 idle = "Standing: breathing, sniffing and head turns, ear twitches, tail flicks"
-rooting = "Snout in the ground, pushing forward in short shoves, front legs braced"
+graze = "Snout in the ground, pushing forward in short shoves, front legs braced"
 charge = "Head low, bristles up, tail up, a fast trot; the game moves it"
+run = "Flight: a gallop rocking from hind to front feet, head level, tail straight up"
+attack = "The tusks dip under the target and rip up and to the side"
+fall_asleep = "Down on its knees, then it flops over onto its side"
+sleep = "Asleep on its side: slow breathing, an ear flick, legs twitching in a dream"
+wake_up = "Lifts the head, sits up on the front legs, gets up and shakes itself"
+wallow = "Rolling in mud: on its side, rubbing shoulder and neck, legs kicking; then up and a shake"
 
 [variants]
 winter = "Longer, darker coat with a thicker back ridge; cold woods in winter"
@@ -25,3 +31,7 @@ piglet_stripes = "Young: pale brown with cream stripes along the body; with the 
 [walk]
 stride = 0.453
 length = 1.0
+
+[run]
+stride = 1.36
+length = 0.4
