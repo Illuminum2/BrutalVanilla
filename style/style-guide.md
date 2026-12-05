@@ -86,9 +86,9 @@ Lively, tiered by the mob's role. The card names the tier.
 
 | Tier | Which mobs | What they get |
 |---|---|---|
-| Ambient | Small critters, fish, insects | Vanilla-level walk or swim, plus one idle |
-| Common | Farm animals, hostiles and most creatures | Ambient, plus secondary motion: breathing, ears and tail, blinking, head look, weight in the walk |
-| Signature | A few standout mobs, bosses | Fresh Animations level: several idles, reactions, anticipation and follow-through |
+| Ambient | Small critters, fish, insects | Vanilla-level walk or swim, and breathing |
+| Common | Farm animals, hostiles and most creatures | Ambient, plus secondary motion: the sway and the gestures its rig and size call for (animating: [ambients](../docs/animating.md#ambients), [gestures](../docs/animating.md#gestures)), blinking, weight in the walk |
+| Signature | A few standout mobs, bosses | Fresh Animations level: more gestures and actions of its own, reactions, anticipation and follow-through |
 
 The tier is the least a mob gets, not a limit. Every mob also gets what
 its rig wants (`rigs/<rig>.toml`: for a walking mob a run, a way to eat
@@ -113,8 +113,8 @@ texture-swap blink counts as blinking for the common tier.
   which parts move together. Passive parts follow the body late and
   smaller: ears, tail, belly. Decide for each pair whether it moves in
   sync, independently or barely at all.
-- **Ask "does the real animal do this?"** for every motion, idles above all
-  (does a bear flick one ear while standing?). Look at footage of the
+- **Ask "does the real animal do this?"** for every motion, standing above
+  all (does a bear flick one ear while it stands?). Look at footage of the
   animal, not at other mods.
 - **Motion matches the ground.** In a walk the planted feet must stand
   still on the ground while the body moves over them. The game plays a
