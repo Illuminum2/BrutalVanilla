@@ -31,8 +31,9 @@ for side, sign in (("right", -1), ("left", 1)):
 
 ## What went wrong before
 
-- **A small pop** (bison, in the game, 2026-12-05): the flick showed a
-  slight jump. Its cause is open; write it here when it is found.
+- **A small pop** (bison, the prototype's run in the game, 2026-12-05):
+  the flick showed a slight jump. Its cause is open; write it here when
+  it is found.
 
 ## Examples
 

@@ -252,9 +252,9 @@ def check_clips(r, card_path: Path, model_path: Path, card: dict, model, vocabul
                 r.add(card_path, f"[play] '{name}' travel ends at {travel['to']:g} s, after the animation's "
                       f"{animation.length:g} s", "Put it inside the animation")
             if travel and play == "action" and not joins_gaits(carried, animation):
-                r.add(card_path, f"[play] '{name}' has travel, but it moves what every gait claims (the legs and "
-                      "the body), so no gait plays under it",
-                      "Leave what the gait claims to the gait (the game moves the mob with a gait running), "
+                r.add(card_path, f"[play] '{name}' has travel, but no gait plays under it: it moves a part each "
+                      "gait claims, or the model has no gait",
+                      "Leave what the gaits claim to them (the game moves the mob with a gait running), "
                       "or remove travel")
             hurry = spec.get("hurry")
             if hurry and "loop" in spec:

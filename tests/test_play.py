@@ -120,7 +120,7 @@ class Layers(unittest.TestCase):
     def test_travel_needs_a_gait_under_it(self):
         """The rear moves the legs, so its generated `with` is empty: nothing would move the feet."""
         self.bear.edit_card("[walk]", "[play]\nrear = { travel = { forward = 1.0, from = 0.5, to = 1.0 } }\n\n[walk]")
-        self.assertOnly("[play] 'rear' has travel, but it moves what every gait claims")
+        self.assertOnly("[play] 'rear' has travel, but no gait plays under it")
 
     # Hurry stretches
 
@@ -175,6 +175,9 @@ class Layers(unittest.TestCase):
         self.assertOnly("[play] 'walk' has loop, but 'walk' is a gait", "[play] 'rear' has every, but 'rear' is a action")
         self.bear.edit_card("walk = { loop = [0.2, 0.5] }", "walk = { every = [3, 10] }")
         self.assertOnly("[play] 'walk' has every, but 'walk' is a gait", "[play] 'rear' has every")
+        self.add("ear_flick_right", 0.4, self.FLICK, 'ear_flick = "An ear flicks back"')
+        self.bear.edit_card("walk = { every = [3, 10] }", 'ear_flick = { claims = ["tail"] }')
+        self.assertOnly("[play] 'ear_flick' has claims, but 'ear_flick' is a gesture", "[play] 'rear' has every")
 
     def test_claims_are_parts(self):
         self.bear.edit_card("[walk]", '[play]\nrear = { claims = ["tail", "jaw"], base = 0 }\n\n[walk]')
@@ -289,7 +292,7 @@ class Layers(unittest.TestCase):
     def test_no_travel_on_what_a_gait_claims_from_the_card(self):
         self.add("graze", 4.0, GRAZE, 'graze = "Head down"', 'walk = { claims = ["head"] }\n'
                  'graze = { travel = { forward = 1.0, from = 0.5, to = 1.0 } }')
-        self.assertOnly("[play] 'graze' has travel, but it moves what every gait claims")
+        self.assertOnly("[play] 'graze' has travel, but no gait plays under it")
 
     def test_play_file_must_be_current(self):
         self.write_play()

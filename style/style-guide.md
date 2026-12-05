@@ -87,7 +87,7 @@ Lively, tiered by the mob's role. The card names the tier.
 | Tier | Which mobs | What they get |
 |---|---|---|
 | Ambient | Small critters, fish, insects | Vanilla-level walk or swim, and breathing |
-| Common | Farm animals, hostiles and most creatures | Ambient, plus secondary motion: a sway of the head, ear and tail gestures, blinking, weight in the walk |
+| Common | Farm animals, hostiles and most creatures | Ambient, plus secondary motion: the sway and the gestures its rig and size call for ([animating](../docs/animating.md#ambients)), blinking, weight in the walk |
 | Signature | A few standout mobs, bosses | Fresh Animations level: more gestures and actions of its own, reactions, anticipation and follow-through |
 
 The tier is the least a mob gets, not a limit. Every mob also gets what

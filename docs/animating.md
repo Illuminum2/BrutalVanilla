@@ -57,9 +57,10 @@ animals mostly). Water-living mobs add `swim`.
 - **`walk`, `trot` and `run`** are played by distance: the play data reads
   each one's stride from its keys ([layout](layout.md#the-play-data-file)).
   The other gaits (`swim`, `fly`, `glide`, `climb`, `stalk`, `charge`)
-  get no stride and are played by time. On legs that means the feet
-  match the ground at one speed only, the clip's stride divided by its
-  length: give that speed in `behaviour.md`.
+  get no stride and are played by time. For `climb`, `stalk` and
+  `charge` that means the feet match the ground at one speed only, the
+  clip's stride divided by its length: give that speed in
+  `behaviour.md`.
 - **`charge`** only where the legs or the body move differently in the
   rush than in the run. A head held low over the same gallop is no
   `charge`: the bison rushes in its `run`, with `warn` before it and
@@ -250,15 +251,15 @@ By rig, where the trunk and the head are not a quadruped's:
 | Quadruped | The body's width | The head; none on a small animal |
 | Biped | The body's width, and its depth by half as much | The head, small |
 | Bird | The body's width, fast and small | None: a bird holds its head still |
-| Fish | The gill beat: the head's width, or the front of the body where the head is no part | Holding its place: the side fins scull slowly, the tail fin drifts a few degrees |
+| Fish | The gill beat: the head's width, the body's where the head is no part of its own | Holding its place: the side fins scull slowly, the tail fin drifts a few degrees |
 | Insect | A small pulse of the body's length | The antennae drift, where it has them |
 
 Only the quadruped row has been made. The others are starting points
 from what the animals do, from memory; the first mob of each rig corrects
 its row and writes the clip note. A fish's `sway` keys fins that hang
 side by side from the body, so its anchor is the first of them in the
-outliner: that is fine, each fin goes quiet on its own when `swim`
-claims it.
+outliner. `swim` claims all of them ([below](#what-a-gait-claims)), so
+whichever is the anchor, the whole sway rests while the fish swims.
 
 ### Gestures
 
@@ -287,9 +288,9 @@ tail_swish = { every = [4, 12] }
 ```
 
 The game may also start a gesture itself when something happens: an
-alarm `whistle` is a gesture, keyed as the jerk alone (offsets that start
-and end at zero), so it plays on top of a held `lookout` or standing. Such
-a gesture needs no `every`.
+alarm `whistle` is a gesture, keyed as the jerk of the head alone (offsets
+that start and end at zero), so it plays on top of a held `lookout` or
+standing. Such a gesture needs no `every`.
 
 A gesture with a left and a right is one name in the card and the
 vocabulary; its clips are `<name>_right` and `<name>_left`, each moving
@@ -305,17 +306,19 @@ these; a mob takes the ones its animal makes and has the parts for:
 | `tail_swish` | the tail | 1.4 s: 25 degrees to one side, back, 15 to the other | `[4, 12]` |
 | `sniff` | the head | about 1 s: the nose lifts 5 to 8 degrees, two or three quick nods of 2 | `[6, 20]` |
 | `fin_flick` | one side fin per clip | about 0.5 s: out 20 to 30 degrees and back | `[3, 10]` |
-| `whistle` | head and body | the jerk alone; the game starts it | none |
+| `whistle` | the head | the jerk alone; the game starts it | none |
 
 The first two are the bison's; `sniff` and `fin_flick` have no mob yet,
 their numbers are a first guess. Rules for all of them:
 
 - **Two or three per mob** (more on a signature mob), rare enough that
-  the mob seldom makes two at once: about one gesture every 3 to 4
-  seconds at most, all of them together.
+  the mob seldom makes two at once. The bison's rates above are the
+  starting point; make a gesture rarer, not more frequent, than those.
 - **Rotation of a part of its own.** A gesture keys an ear, a tail, a
-  fin, the head: never the body or a leg (the feet would slide, and a
-  gait would quiet it), and no scale.
+  fin, the head: never the body or a leg, and no scale. The feet would
+  slide, and the gesture would hang from the body, which every gait and
+  every far pose claims: it would be quiet just when it is wanted (a
+  `whistle` during a `lookout`).
 - **No reaction and no doing.** Scratching the ground, shaking, preening
   are actions (`dig`, `shake`, `preen`): the mob stops for them.
 
@@ -356,8 +359,9 @@ breathing disturbs it. `base`, the old way to say this, is ignored.
 A gait claims the parts that carry the mob. While it plays, an ambient or
 a gesture on a claimed part is quiet, and an action that moves one does
 not play over that gait: its `with` in the play data leaves the gait out,
-so the game stops the mob for it, and it cannot carry `travel`. On legs
-the claims are generated: every leg, and every part between a leg and the
+so the game stops the mob for it. An action that moves something every
+gait claims has an empty `with` and cannot carry `travel`. On legs the
+claims are generated: every leg, and every part between a leg and the
 root (the body). What carries the mob without being a leg, the card adds:
 
 ```toml
@@ -370,12 +374,18 @@ glide = { claims = ["wing_right", "wing_left"] }
 |---|---|---|
 | Any | `walk`, `trot`, `run` | None: head, tail and ears stay free for `sway`, gestures and a graze on the move |
 | Bird | `fly`, `glide` | Both wings |
-| Fish | `swim` | The tail fin; the body too where the stroke bends it |
+| Fish | `swim` | The tail fin and the side fins, not the body |
 | A swimmer on legs whose tail drives it (beaver, crocodile) | `swim` | The tail |
 
 Claim only what carries the mob: every claimed part loses its gestures
 while the mob moves. `check` warns about a gait that claims nothing (a
 fish without the line).
+
+A fish's body stays unclaimed so that it can strike: an `attack` that
+keys the body and the head and leaves the fins alone plays over `swim`
+and may carry `travel`, the tail beating under it. No fish has been made
+this way yet; if a strike needs the tail fin itself, say so on the page
+instead of working around it.
 
 ### What the game moves itself
 

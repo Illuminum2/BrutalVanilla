@@ -170,7 +170,7 @@ means = "A side fin flicks out and back"
 [whistle]
 kind = "motion"
 play = "gesture"
-means = "An alarm call with a sharp jerk of head and body, on top of whatever the mob is doing (sitting up as a sentry, standing); the game starts it"
+means = "An alarm call with a sharp jerk of the head, on top of whatever the mob is doing (sitting up as a sentry, standing); the game starts it"
 
 # Motions: a mob's own animations, reused by name
 

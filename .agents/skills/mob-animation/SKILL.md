@@ -57,8 +57,9 @@ python tools/assets.py measure <id> --animation walk
 ```
 
 It prints, per leg, when the foot is down and its slide (aim below 0.3
-texel), sink (below 0.15) and hover, at the stride read from the keys;
-the same for `trot` and `run`. Check
+texel), sink (below 0.15) and hover, at the stride read from the keys
+(an older card's `[walk]` table, until you remove it); the same for
+`trot` and `run`. Check
 the touchdowns against the gait table. Quote these figures to the
 contributor rather than describing a strip of images.
 

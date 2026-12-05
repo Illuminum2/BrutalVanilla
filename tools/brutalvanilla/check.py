@@ -563,8 +563,8 @@ def check_mob(root: Path, mob_id: str, warnings: list = None) -> list:
                 continue
             if abs(animation.length - card[name]["length"]) > 1e-6:
                 r.add(folder / "mob.toml", f"[{name}] length is {card[name]['length']:g} s but the {name} "
-                      f"animation is {animation.length:g} s", "Copy stride and length from the walk tool's result, "
-                      f"or remove [{name}]: the play data reads both from the model")
+                      f"animation is {animation.length:g} s",
+                      f"Remove [{name}]: the play data reads stride and length from the model")
             elif warnings is not None and play.legs(model):
                 read = gait.read_stride(model, animation.name, play.legs(model))
                 if abs(card[name]["stride"] - read) > play.STRIDE_SPREAD * read:

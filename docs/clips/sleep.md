@@ -57,9 +57,9 @@ Poses that worked, each on one-box legs:
   (`rot(-23, about=HIND_HIPS)`), forelegs folded `rot(-80)`, hind legs
   countering with `rot(23)`.
 - **Bear**: forelegs about 86 degrees forward with `pos(0, -1.5, 0)`,
-  hind legs 90 back, the body 4 texels down. On the way up the body's
-  tilt adds to the folded hind legs: key them at 100 so they stay at 90
-  to the ground.
+  hind legs back at -90, the body 4 texels down. On the way up the
+  body's tilt adds to the folded hind legs: key them at -100 so they
+  stay at -90 to the ground.
 - **Ibex**: forelegs back and hind legs forward by 90 degrees, then slid
   apart along the body so they do not share faces. One kneeling pose
   (body 30 degrees about the hind hips) serves both ways.
@@ -87,5 +87,6 @@ Poses that worked, each on one-box legs:
 
 None the owner has called good yet. The bison's (`mobs/bison/build.py`,
 `sleep`, `lie_down`, `get_up`) is the first made as one action with a
-hurry stretch: hit while asleep in the game, it got up through the
-stretch and then attacked, the two never adding up.
+hurry stretch. In the prototype's run in the game (2026-12-05), hit
+while asleep, it got up through the stretch and then attacked, the two
+never adding up.

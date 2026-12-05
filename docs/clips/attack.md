@@ -11,7 +11,8 @@ anything else the animal does, and a slow recovery.
 
 ## Shape
 
-The bison's, 1.5 s, head and neck alone:
+The bison's, 1.5 s, no leg and no body (head, neck, ears, tail and
+hair):
 
 1. **Gather**, 0 to 0.2 s: the horns drop.
 2. **Strike**, to 0.5 s, ease `in` (it speeds up into the hit): the head

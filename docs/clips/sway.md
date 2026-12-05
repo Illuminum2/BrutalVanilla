@@ -37,10 +37,10 @@ curve(anim, "beard", "rotation", x=wave(2, 4.0, -0.05))
 ## What went wrong before
 
 - **One clip for all of standing** (every mob before 2026-12): the old
-  `idle` held the sway, the breath and the flicks in one loop. Every
-  animal of a herd flicked at the same moment of it, and nothing could
-  be quieted on its own under an action. The sway is this clip, the
-  flicks are gestures.
+  `idle` held the sway, the breath and the flicks in one loop. By its
+  design the flicks came at the same moment of every loop, and nothing
+  could be quieted on its own under an action. The sway is this clip,
+  the flicks are gestures.
 
 ## Examples
 
