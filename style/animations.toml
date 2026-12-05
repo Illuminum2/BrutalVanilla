@@ -269,3 +269,7 @@ means = "Combing feathers with the beak, often ending in a rousing shake"
 kind = "motion"
 play = "action"
 means = "Shaking the head or the whole body; ears, flaps and fur follow"
+
+[graze_high]
+kind = "motion"
+means = "Eating from tall grass or a shrub while standing: only the neck and head go down, pulling and chewing; no item. For an animal whose graze reaches low plants another way (kneeling, legs spread)"
