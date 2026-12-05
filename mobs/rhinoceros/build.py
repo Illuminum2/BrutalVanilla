@@ -203,13 +203,14 @@ def breathe(mob):
     """Breathing, on top of standing and of everything that leaves the body alone: the barrel
     widens and settles, one breath in 2.5 s; head, legs and tail keep their size and place."""
     anim = mob.animation("breathe", 5.0, "loop")
-    own_scale(anim, "body", x=1.008 + wave(0.008, 2.5), y=1.0025 + wave(0.0025, 2.5))
+    own_scale(anim, "body", x=1.01 + wave(0.01, 2.5), y=1.003 + wave(0.003, 2.5))      # 0 to 2 % wider, 0.6 % taller
 
 
 def sway(mob):
-    """At ease: the low head drifts slowly a little to each side and nods."""
-    anim = mob.animation("sway", 10.0, "loop")
-    curve(anim, "head", "rotation", x=wave(1.5, 5.0, 0.1), y=wave(4, 10.0))
+    """At ease: the low head drifts slowly a little to each side and nods (the guide's figures for
+    a large mob, the owner's choice on the page)."""
+    anim = mob.animation("sway", 8.0, "loop")
+    curve(anim, "head", "rotation", x=wave(1.5, 4.0, 0.1), y=wave(6, 8.0) + wave(1.5, 2.0, 0.3))
 
 
 def gestures(mob):

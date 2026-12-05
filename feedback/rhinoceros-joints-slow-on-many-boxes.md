@@ -20,3 +20,13 @@ idle` and `--animation charge` did not finish in 280 s each, and
 
 An option to sweep only one part (`--part head`), since a change usually
 touches one joint, and a line of progress per part.
+
+## Later (2026-12-06, the move to the layered animations)
+
+With 25 boxes it is the keys that cost now. `joints --animation` poses
+the model at every key time; a timeline fitted tightly so that its loop
+section closes (`tolerance={"rotation": 0.15, "position": 0.01}`) has
+about a thousand of them. `wallow` (9.6 s, 1,146 poses) took about four
+minutes and `sleep` (19.4 s, 802 poses) two, against 9 s for `warn`
+(137 poses). Sampling at 20 per second alone, or key times only where a
+pose of the timeline is reached, would do.

@@ -33,7 +33,7 @@
     }
   ],
   "mob": "rhinoceros",
-  "next": 15,
+  "next": 16,
   "notes": [
     {
       "camera": null,
@@ -496,7 +496,7 @@
         "text": "Built as planned: 62 -> 25 boxes in both models (body 23 -> 4, head 13 -> 5, front horn 4, ears 4 -> 2, legs 16 -> 8, tail 2); size 20 x 27 x 55.2 texels as before. Against the plan: belly 12x3x14 (not 16x2x20) and chest bottom y 10 (not 9), for the joints. Folds, wrinkles, toenails, foot pads and ear tips painted. All 12 animations measured: walk slide 0.08 texel; kneel and lying leg offsets refitted (sleep foreleg float 2.06 -> 0.06); joints CHECK lines fewer than before in every animation."
       },
       "stage": "animated",
-      "status": "resolved",
+      "status": "accepted",
       "text": ""
     },
     {
@@ -579,7 +579,7 @@
         }
       ],
       "stage": "animated",
-      "status": "resolved",
+      "status": "accepted",
       "text": "The hind legs could be a bit thicker",
       "version": {
         "built": "2026-12-03T14:38:06Z",
@@ -624,7 +624,7 @@
         "text": "Shipping: preview, check (0 problems) and ship; the changes go to pull request #40."
       },
       "stage": "animated",
-      "status": "resolved",
+      "status": "accepted",
       "text": "Ship",
       "version": {
         "built": "2026-12-03T14:44:53Z",
@@ -637,6 +637,73 @@
         "sheet": false,
         "tab": "animated"
       }
+    },
+    {
+      "camera": null,
+      "created": "2026-12-05T23:50:06Z",
+      "model": null,
+      "number": 15,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-05T23:48:37Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "The guide's row"
+              ],
+              "text": ""
+            },
+            "header": "Breathe and sway",
+            "kind": "single",
+            "options": [
+              {
+                "description": "As built: a heavy low head that drifts less and slower than the bison's",
+                "label": "Keep the old idle's numbers",
+                "recommended": true
+              },
+              {
+                "description": "2 % wide; sway 6 degrees over 8 s, nod 1.5 over 4 s, a quick 1.5-degree wave on top",
+                "label": "The guide's row",
+                "recommended": false
+              }
+            ],
+            "question": "The old idle breathed 1.6 % wide, one breath in 2.5 s, and its head drifted 4 degrees to each side over 10 s with a nod of 1.5 degrees over 5 s. I kept those numbers as breathe and sway. The guide's row for a large mob is 2 % wide and a sway of 5 to 6 degrees over 8 s with a small quick wave on top (the bison's). Which should the rhinoceros have?"
+          },
+          {
+            "answer": {
+              "picked": [
+                "One stamp per loop"
+              ],
+              "text": ""
+            },
+            "header": "Warn: the loop",
+            "kind": "single",
+            "options": [
+              {
+                "description": "As built: loop 0.9 to 1.35 s, snorts only on the way in and out",
+                "label": "One stamp per loop",
+                "recommended": true
+              },
+              {
+                "description": "A loop of 0.9 s: stamp, stamp, snort, repeated",
+                "label": "Two stamps and a snort",
+                "recommended": false
+              }
+            ],
+            "question": "While the game holds warn, the loop section repeats. As built it is one stamp of the right forefoot (0.45 s), so the foot stamps about twice a second for as long as the threat lasts; the two snorts come once each, before and after the loop. The other way is a longer loop with a snort in it. Which?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-05T23:50:56Z",
+        "change": "6c16e075d99e",
+        "text": "Breathe and sway now use the guide's row. breathe: width 1.6 % -> 2 % (0.29 -> 0.36 texel on the 18-texel barrel), height 0.5 % -> 0.6 % (a third of the width), still one breath in 2.5 s; the feet move 0.02 texel at most. sway: 8 s loop instead of 10 s, yaw 4 -> 6 degrees each way with a 1.5-degree wave every 2 s on top (measured 7.4 at the widest), nod 1.5 degrees over 4 s instead of 5 s. warn stays one stamp per loop (0.9 to 1.35 s). check: 0 problems, no warnings."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": ""
     }
   ]
 }

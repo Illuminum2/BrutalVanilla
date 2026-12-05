@@ -14,14 +14,15 @@ drifted 4 degrees over 10 s with a nod of 1.5 over 5 s. The table in
 with a third wave on top. The text calls the table starting points, and
 also says "height at most a third", which reads as a rule.
 
-I kept the old width, period and sway (inside "under about 6 degrees")
-and cut only the height to a third. Another agent could as well have
-taken the table's row; the two rhinoceroses would breathe and sway
-differently.
+I kept the old width, period and sway (inside "under about 6 degrees"),
+cut only the height to a third, and asked on the page. The owner took
+the table's row. So for a moved mob the table wins over the old idle's
+numbers; the conversion notes' "keep what is there" reads the other
+way.
 
 ## What would help
 
 Say in *Ambients* which lines are limits (`check` could enforce them:
 height against width, yaw under 6 degrees, no body or leg in `sway`)
-and that the table's rows are starting points an existing mob's own
-numbers may replace.
+and whether a mob that is moved over takes the table's row or keeps its
+old idle's numbers.

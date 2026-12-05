@@ -91,7 +91,7 @@
     },
     "sway": {
       "play": "ambient",
-      "length": 10.0,
+      "length": 8.0,
       "loops": true,
       "parts": [
         "head"

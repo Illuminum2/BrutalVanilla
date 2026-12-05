@@ -43,3 +43,24 @@ An agent working for the owner simplified the model to the blocky style (62 -> 2
 - Did not work: `check` reported both models as stale (textures) right after the contributor's ship, with no change under `tools/` since the merge: two texels on one body box differed. Rebuilding fixed it and nothing in `build.py` was lost; the cause was not found (perhaps a numeric difference between machines).
 - Tip: a large plain box shows up as a one-colour block in `check`; a faint wrinkle net plus low-frequency mottling (`p.noise`) in the hide rule breaks it up and suits a rhino's skin.
 - Problem (still open): `measure --animation trot` and `run` print no foot contacts or slide, so only the walk's slide is measured.
+
+## The move to the layered animations (2026-12-06)
+
+A new session (Claude Code, Claude Fable 5.2) moved the clips to the layers on the owner's change request: one round on the page (two questions, one changed answer).
+
+- Worked well: `check`'s warnings were the checklist. Six lines (one problem, five warnings) named everything that had to go, and 0 problems with no warning was a clear end.
+- Worked well: `Timeline(ground=True)` replaced the hand-made leg tucks of the wallow and the sleep. Nothing sinks more than 0.04 texel through either clip, with no table of bumps to refit when a leg changes. The tip above about tucks is out of date.
+- Worked well: the bison's script as the worked example for every new kind of clip, and the clip notes' "what went wrong before": the wallow note named this mob's half roll, so there was no doubt what to change.
+- Worked well: `measure --animation` printing the seam of a loop section. Four of the six loop sections closed at the first try.
+- Did not work: `ground=True` lifted the whole mob a texel through the sleep because the old pose had the chin in the ground, and said nothing ([problem file](rhinoceros-ground-lifts-the-mob-silently.md)).
+- Did not work: the gallop began with the other hind foot than the walk and the trot, and no tool noticed ([problem file](rhinoceros-first-foot-of-a-gait-unchecked.md)).
+- Did not work: the graze's two periods (0.8 and 3.8 s) fit no loop section ([problem file](rhinoceros-loop-section-periods.md)).
+- Did not work: keep the old idle's numbers or take the table's row in *Ambients*? I kept them, asked, and the owner took the table's ([problem file](rhinoceros-keep-or-follow-the-table.md)).
+- Did not work: how a change to a shipped mob is approved on the page ([problem file](rhinoceros-approval-after-ship.md)).
+- Did not work: `joints --animation` on the two long clips took minutes, now because of their many keys ([problem file](rhinoceros-joints-slow-on-many-boxes.md)).
+- Tip: before moving a lying clip to `ground=True`, run `measure --pose` on each of its poses and read "lowest point": anything but a leg below 0 will lift the body.
+- Tip: a roll onto the side is `rot(0, 0, 88, about=EDGE) + pos(0, -h, 0)` with EDGE the body's lower edge on that side and h its height at rest; the half-way pose takes the same drop.
+- Tip: when a breath is `1 - cos` and starts at the moment the animal lies still, the loop section can begin and end at the bottom of a breath, where the speed is 0: no fade, and the seam is the fit's error only (0.007 texel here).
+- Tip: which sign of an ear's rotation is "back" depends on the ear's box and rest rotation; measure the tip's travel instead of copying another mob's sign.
+- Problem: `check` did not report `fall_asleep` starting 0.078 texel off rest, only `wallow`, though both used the same tuck: clips under an old name seem to skip that test.
+- Problem: `preview --animation <name> --frames <n>` writes its sheet `anim_<name>_<n>.png` into the committed `preview/` folder, not `preview/work/`; some mobs commit such sheets and this one does not, and the layout guide does not say which is meant.
