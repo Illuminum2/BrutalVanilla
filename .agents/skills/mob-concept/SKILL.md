@@ -42,10 +42,10 @@ this order:
    does differently from the idea; ask of every behaviour whether the
    real animal does it.
 3. `## Animations`: a table `| animation | trigger | parts that move |`.
-   At least what the tier gives (ambient: a walk or swim and one idle;
+   At least what the tier gives (ambient: a walk or swim and breathing;
    common: plus secondary motion; signature: more), plus the idea's
    animations: the locomotion set, one-shot actions that return to it,
-   idle variants. Every part named
+   what it does standing. Every part named
    here becomes its own group with its pivot at the real joint, named
    the rig's way (`front_leg_right`, `ear_left`).
 4. `## Gait`: which gait at walking and at running speed and the speeds

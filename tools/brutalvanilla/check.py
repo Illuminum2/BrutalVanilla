@@ -12,7 +12,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import bbmodel, build, geometry, modelspace, play, preview, texture
+from . import bbmodel, build, gait, geometry, modelspace, play, preview, texture
 from .texture import read_ramp
 
 SNAKE = re.compile(r"^[a-z][a-z0-9]*(_[a-z0-9]+)*$")
@@ -43,7 +43,7 @@ OPTIONAL_FIELDS = {
     "source": (lambda v: v in SOURCES, "one of " + ", ".join(SOURCES)),
     "ecotype_of": (lambda v: isinstance(v, str) and SNAKE.match(v) is not None, "the id of the mob it comes from"),
 }
-DISTANCE_TABLES = ("walk", "trot", "run")   # animations played by distance walked: stride and length in the card
+DISTANCE_TABLES = ("walk", "trot", "run")   # gaits played by distance walked: an optional table with stride and length
 OPTIONAL_TABLES = ("approved", "animations", "planned", "play", "forms", "coats", "variants") + DISTANCE_TABLES
 VOCABULARY = Path("style") / "animations.toml"
 VARIANT_VOCABULARY = Path("style") / "variants.toml"     # the names of [forms] and [coats]
@@ -559,12 +559,18 @@ def check_mob(root: Path, mob_id: str, warnings: list = None) -> list:
                   "Add it with what it is for" if named[name] == name else f"Add '{named[name]}' with what it is for")
         for animation in model.animations:
             name = animation.name.rsplit(".", 1)[-1]
-            if name in DISTANCE_TABLES and name in card and abs(animation.length - card[name]["length"]) > 1e-6:
+            if name not in DISTANCE_TABLES or name not in card:
+                continue
+            if abs(animation.length - card[name]["length"]) > 1e-6:
                 r.add(folder / "mob.toml", f"[{name}] length is {card[name]['length']:g} s but the {name} "
-                      f"animation is {animation.length:g} s", "Copy stride and length from the walk tool's result")
-            elif name in DISTANCE_TABLES and name not in card and warnings is not None:
-                warnings.append(f"mobs/{mob_id}/mob.toml: the {name} animation is played by distance but the card "
-                                f"has no [{name}]. Add [{name}] with stride and length from the walk tool's result")
+                      f"animation is {animation.length:g} s", "Copy stride and length from the walk tool's result, "
+                      f"or remove [{name}]: the play data reads both from the model")
+            elif warnings is not None and play.legs(model):
+                read = gait.read_stride(model, animation.name, play.legs(model))
+                if abs(card[name]["stride"] - read) > play.STRIDE_SPREAD * read:
+                    warnings.append(f"mobs/{mob_id}/mob.toml: [{name}] stride is {card[name]['stride']:g}, but the "
+                                    f"{name} animation's feet travel {read:g} blocks per cycle. Remove [{name}]: the "
+                                    "play data reads the stride from the animation")
         if vocabulary is not None:
             play.check_clips(r, folder / "mob.toml", model_path, card, model, vocabulary, parts, warnings)
             check_play_file(r, folder, card, model, vocabulary, warnings)
@@ -577,7 +583,7 @@ def check_mob(root: Path, mob_id: str, warnings: list = None) -> list:
         r.add(folder / "behaviour.md", "missing", "Write what the mob does in the concept stage, before modelling")
     if stage == "animated":
         for name in rig["animations"] if rig else []:
-            if name not in card_animations:
+            if name not in card_animations and not (name == "idle" and "breathe" in card_animations):
                 r.add(folder / "mob.toml", f"the rig's animation '{name}' is not in [animations]",
                       "Add it and make it in the model")
     if model is not None and (folder / "preview").is_dir():
@@ -736,15 +742,17 @@ def _animations_alike(have, want) -> bool:
     """Whether two models' animations play the same: the same animations, parts and channels, and at
     64 moments of each the same values within PLAYS_ALIKE. Keys are fitted to a tolerance and the fit
     chooses its key times from floating-point results that differ in the last digit between systems,
-    so the keyframes themselves are not compared."""
+    so the keyframes themselves are not compared; a channel that never leaves rest counts as absent
+    (the builder no longer writes one)."""
     if [(a.name, a.loop, a.length) for a in have.animations] != [(a.name, a.loop, a.length) for a in want.animations]:
         return False
     for a, b in zip(have.animations, want.animations):
         def channels(animation):
             out = {}
             for animator in animation.animators:
+                moved = play.moved_channels(animator)
                 for k in animator.keyframes:
-                    if k.points:
+                    if k.points and (k.channel in moved or k.channel not in play.CHANNELS):
                         out.setdefault((animator.name, animator.type, k.channel), []).append(k)
             return out
         ca, cb = channels(a), channels(b)

@@ -301,6 +301,12 @@ class Rules(unittest.TestCase):
         self.bear.edit_card('idle = "Standing still"\n', "")
         self.assertOnly("the rig's animation 'idle' is not in [animations]")
 
+    def test_breathe_stands_for_idle(self):
+        """A mob that breathes as an ambient needs no idle."""
+        self.bear.edit_model(lambda d: animation(d, "idle").update(name="animation.bear.breathe"))
+        self.bear.edit_card('idle = "Standing still"', 'breathe = "Breathing"')
+        self.assertOnly()
+
     # The animation vocabulary (style/animations.toml) and the rig's wanted animations
 
     def warnings(self):
@@ -327,13 +333,19 @@ class Rules(unittest.TestCase):
         self.bear.edit_model(lambda d: d["animations"].append(dict(animation(d, "rear"), name="animation.bear.eat_ground")))
         self.assertEqual(len([w for w in self.warnings() if "the rig wants" in w]), 2)
 
-    def test_run_needs_its_table(self):
+    def test_run_table_is_optional(self):
+        """The stride is read from the clip; a table the card still has must agree with it."""
         def add_run(d):
             d["animations"].append(dict(animation(d, "walk"), name="animation.bear.run", length=0.6))
         self.bear.edit_model(add_run)
         self.bear.edit_card('rear = "Rising', 'run = "Running"\nrear = "Rising')
-        self.assertIn("the run animation is played by distance but the card has no [run]", "\n".join(self.warnings()))
-        self.bear.edit_card("[walk]", "[run]\nstride = 1.1\nlength = 0.5\n\n[walk]")
+        self.assertNotIn("[run]", "\n".join(self.warnings()))
+        self.bear.edit_card("[walk]", "[run]\nstride = 0.452\nlength = 0.6\n\n[walk]")   # within 1 %
+        self.assertNotIn("[run]", "\n".join(self.warnings()))
+        self.bear.edit_card("stride = 0.452\nlength = 0.6", "stride = 0.46\nlength = 0.6")
+        self.assertIn("[run] stride is 0.46, but the run animation's feet travel 0.449 blocks per cycle",
+                      "\n".join(self.warnings()))
+        self.bear.edit_card("length = 0.6", "length = 0.5")
         self.assertOnly("[run] length is 0.5 s but the run animation is 0.6 s")
 
     def test_core_loop_mode(self):

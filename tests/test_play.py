@@ -4,19 +4,20 @@ import json
 import tomllib
 import unittest
 
-from helpers import ROOT, BearCopy, animation
+from helpers import BEAR, ROOT, BearCopy, animation
 
 from brutalvanilla import bbmodel, check, play
 
 
-def clip(data: dict, name: str, length: float, keys: dict, loop: str = "once") -> None:
-    """Add animation.bear.<name> to the model's JSON: keys is {part: [(time, x degrees), ...]}, linear
-    rotation about x."""
+def clip(data: dict, name: str, length: float, keys: dict, loop: str = "once", channel: str = "rotation") -> None:
+    """Add animation.bear.<name> to the model's JSON: keys is {part: [(time, x), ...]}, linear, on x of the
+    channel (rotation in degrees; for scale the y and z axes stay 1)."""
     uuids = {a["name"]: uuid for uuid, a in animation(data, "walk")["animators"].items()}
+    other = "1" if channel == "scale" else "0"
     animators = {}
     for part, points in keys.items():
         animators[uuids[part]] = {"name": part, "type": "bone", "keyframes": [
-            {"channel": "rotation", "data_points": [{"x": str(x), "y": "0", "z": "0"}], "uuid": f"{name}-{part}-{i}",
+            {"channel": channel, "data_points": [{"x": str(x), "y": other, "z": other}], "uuid": f"{name}-{part}-{i}",
              "time": t, "color": -1, "interpolation": "linear"} for i, (t, x) in enumerate(points)]}
     data["animations"].append({"uuid": f"clip-{name}", "name": f"animation.bear.{name}", "loop": loop,
                                "override": False, "length": length, "snapping": 24, "selected": False,
@@ -105,10 +106,64 @@ class Layers(unittest.TestCase):
 
     def test_play_shapes(self):
         self.add("graze", 4.0, GRAZE, 'graze = "Head down"',
-                 'graze = { loop = [2, 1], base = 3, claims = "tail", marks = { bite = "soon" }, speed = 2 }\n'
-                 'rear = 3')
+                 'graze = { loop = [2, 1], base = 3, claims = "tail", marks = { bite = "soon" }, speed = 2, '
+                 'travel = { forward = 1, from = 0.5, to = 0.2 } }\nrear = 3')
         self.assertOnly("[play] 'graze' loop is [2, 1]", "[play] 'graze' base is 3", "[play] 'graze' claims is 'tail'",
-                        "[play] 'graze' marks is", "[play] 'graze' has an unknown key 'speed'", "[play] 'rear' is 3")
+                        "[play] 'graze' marks is", "[play] 'graze' has an unknown key 'speed'", "[play] 'graze' travel is",
+                        "[play] 'rear' is 3")
+
+    def test_travel_inside_the_clip(self):
+        self.add("graze", 4.0, GRAZE, 'graze = "Head down"', "graze = { travel = { forward = 1.0, from = 0.5, to = 4.5 } }")
+        self.assertOnly("[play] 'graze' travel ends at 4.5 s, after the animation's 4 s")
+
+    def test_travel_needs_a_gait_under_it(self):
+        """The rear moves the legs, so its generated `with` is empty: nothing would move the feet."""
+        self.bear.edit_card("[walk]", "[play]\nrear = { travel = { forward = 1.0, from = 0.5, to = 1.0 } }\n\n[walk]")
+        self.assertOnly("[play] 'rear' has travel, but it moves the legs, so no gait plays under it")
+
+    # Hurry stretches
+
+    def hurry(self, stretch, loop="loop = [1.5, 2.5], "):
+        self.add("graze", 4.0, GRAZE, 'graze = "Head down"', f"graze = {{ {loop}hurry = {{ {stretch} }} }}")
+
+    def test_hurry_from_the_loop_end_to_rest_passes(self):
+        self.hurry("from = 2.5, to = 4.0, least = 1.0")
+        self.assertOnly()
+        self.assertEqual(self.write_play()["clips"]["graze"]["hurry"], {"from": 2.5, "to": 4.0, "least": 1.0})
+
+    def test_hurry_shape(self):
+        self.hurry("from = 3.0, to = 4.0, least = 0")
+        self.assertOnly("[play] 'graze' hurry is {'from': 3.0, 'to': 4.0, 'least': 0}")
+
+    def test_hurry_needs_a_loop_section(self):
+        self.hurry("from = 3.0, to = 4.0, least = 1.0", loop="")
+        self.assertOnly("[play] 'graze' has hurry, but no loop section")
+
+    def test_hurry_starts_after_the_loop_section(self):
+        self.hurry("from = 2.0, to = 4.0, least = 1.0")
+        self.assertOnly("[play] 'graze' hurry starts at 2 s, inside the loop section (it ends at 2.5 s)")
+
+    def test_hurry_inside_the_clip(self):
+        self.hurry("from = 3.0, to = 4.5, least = 1.0")
+        self.assertOnly("[play] 'graze' hurry ends at 4.5 s, after the animation's 4 s")
+
+    def test_hurry_ends_near_rest(self):
+        """The head is still 15 degrees down at 3.5 s; at 3.9 s it is 3 degrees down, which the fade hides."""
+        self.hurry("from = 3.0, to = 3.5, least = 1.0")
+        self.assertOnly("[play] 'graze' hurry ends at 3.5 s off the rest pose ('head' rotation by 15 degrees)")
+        self.bear.edit_card("to = 3.5", "to = 3.9")
+        self.assertOnly()
+
+    def test_hurry_on_the_wrong_kind(self):
+        self.bear.edit_card("[walk]", "[play]\nwalk = { hurry = { from = 0.2, to = 0.5, least = 1 } }\n\n[walk]")
+        self.assertOnly("[play] 'walk' has hurry, but 'walk' is a gait")
+
+    def test_base_is_ignored_with_a_warning(self):
+        self.bear.edit_card("[walk]", "[play]\nrear = { base = 0 }\n\n[walk]")
+        problems, warnings = self.check()
+        self.assertEqual(problems, [])
+        self.assertIn("[play] 'rear' has base, which the game no longer uses", "\n".join(warnings))
+        self.assertNotIn("base", self.write_play()["clips"]["rear"])
 
     def test_play_names_an_animation_of_the_card(self):
         self.bear.edit_card("[walk]", "[play]\ngraze = { loop = [1, 2] }\n\n[walk]")
@@ -117,6 +172,8 @@ class Layers(unittest.TestCase):
     def test_key_on_the_wrong_kind(self):
         self.bear.edit_card("[walk]", "[play]\nwalk = { loop = [0.2, 0.5] }\nrear = { every = [3, 10] }\n\n[walk]")
         self.assertOnly("[play] 'walk' has loop, but 'walk' is a gait", "[play] 'rear' has every, but 'rear' is a action")
+        self.bear.edit_card("walk = { loop = [0.2, 0.5] }", 'walk = { claims = ["tail"] }')
+        self.assertOnly("[play] 'walk' has claims, but 'walk' is a gait", "[play] 'rear' has every")
 
     def test_claims_are_parts(self):
         self.bear.edit_card("[walk]", '[play]\nrear = { claims = ["tail", "jaw"], base = 0 }\n\n[walk]')
@@ -147,6 +204,19 @@ class Layers(unittest.TestCase):
                         "animation 'ear_flick_right' is 2.5 s long, a gesture at most 2 s",
                         "animation 'ear_flick_right' moves ear_left, a part of the other side")
 
+    # Ambients and gaits
+
+    BREATH = {"body": [(0, 1), (2, 1.02), (4, 1)]}
+
+    def test_ambient_loops(self):
+        self.add("breathe", 4.0, {"head": [(0, 0), (2, 3), (4, 0)]}, 'breathe = "Breathing"', loop="once")
+        self.assertOnly("animation 'breathe' is 'once', but an ambient loops")
+
+    def test_gait_keys_no_scale(self):
+        self.bear.edit_model(lambda d: clip(d, "trot", 1.0, self.BREATH, "loop", "scale"))
+        self.bear.edit_card('rear = "Rising', 'trot = "Trotting"\nrear = "Rising')
+        self.assertOnly("animation 'trot' scales body, but a gait keys no scale")
+
     def test_gesture_ends_at_rest(self):
         self.add("tail_swish", 1.0, {"tail": [(0, 0), (0.2, 25), (1, 3)]}, 'tail_swish = "Against flies"')
         self.assertOnly("animation 'tail_swish' ends off the rest pose")
@@ -166,16 +236,28 @@ class Layers(unittest.TestCase):
         self.assertIn("mobs/bear/bear.play.json: missing. Run: python tools/assets.py play bear", "\n".join(warnings))
 
     def test_play_file_content(self):
-        self.add("graze", 4.0, GRAZE, 'graze = "Head down"', 'graze = { loop = [1.5, 2.5], claims = ["tail"] }')
+        self.add("graze", 4.0, GRAZE, 'graze = "Head down"', 'graze = { loop = [1.5, 2.5], claims = ["tail"], '
+                 'travel = { forward = 1.0, from = 0.5, to = 1.0 } }')
         self.add("ear_flick_right", 0.4, self.FLICK, 'ear_flick = "An ear flicks back"')
+        self.add("breathe", 4.0, {"body": [(0, 0), (2, 2), (4, 0)], "head": [(0, 0), (2, -2), (4, 0)],
+                                  "tail": [(0, 0), (4, 0)]}, 'breathe = "Breathing"', loop="loop")
         self.bear.edit_card("graze = { loop", "ear_flick = { every = [3, 10] }\ngraze = { loop")
+        self.bear.edit_card("[play]", '[play]\nrear = { marks = { top = 1.5 } }')
         clips = self.write_play()["clips"]
         self.assertEqual(clips["walk"], {"play": "gait", "length": 1.2, "loops": True, "stride": 0.613,
-                                         "parts": clips["walk"]["parts"]})
+                                         "parts": clips["walk"]["parts"], "claims": [
+                                             "body", "front_leg_left", "front_leg_right", "hind_leg_left",
+                                             "hind_leg_right"]})
         self.assertEqual(clips["graze"], {"play": "action", "length": 4.0, "loops": False, "parts": ["head"],
-                                          "loop": [1.5, 2.5], "claims": ["tail"]})
+                                          "claims": ["tail"], "loop": [1.5, 2.5], "with": ["walk"],
+                                          "travel": {"forward": 1.0, "from": 0.5, "to": 1.0}})
+        self.assertEqual(clips["rear"]["with"], [])                    # the rear moves the legs
+        self.assertEqual(clips["rear"]["claims"], [])
         self.assertEqual(clips["ear_flick_right"], {"of": "ear_flick", "play": "gesture", "length": 0.4, "loops": False,
-                                                    "parts": ["ear_right"], "every": [3, 10]})
+                                                    "parts": ["ear_right"], "claims": ["ear_right"],
+                                                    "anchor": "ear_right", "every": [3, 10]})
+        self.assertEqual(clips["breathe"], {"play": "ambient", "length": 4.0, "loops": True,
+                                            "parts": ["body", "head"], "anchor": "body"})   # the tail never leaves rest
         problems, warnings = self.check()
         self.assertEqual(problems, [])
         self.assertNotIn("play.json", "\n".join(warnings))
@@ -184,6 +266,31 @@ class Layers(unittest.TestCase):
         self.write_play()
         self.bear.edit_card("[walk]", '[play]\nrear = { claims = ["tail"] }\n\n[walk]')
         self.assertOnly("mobs/bear/bear.play.json: differs from what the card, the vocabulary and the model say")
+
+
+class Claims(unittest.TestCase):
+    """What the play data generates: a gait's support, an adder's anchor, the parts that leave rest."""
+
+    def setUp(self):
+        self.model = bbmodel.load(BEAR)
+
+    def test_support_is_the_legs_and_what_they_hang_from(self):
+        self.assertEqual(play.support(self.model), ["body", "front_leg_left", "front_leg_right", "hind_leg_left",
+                                                    "hind_leg_right"])
+        self.assertEqual(play.legs(self.model), ["front_leg_right", "front_leg_left", "hind_leg_right",
+                                                 "hind_leg_left"])
+
+    def test_anchor_is_the_root_most_part(self):
+        self.assertEqual(play.anchor(self.model, ["ear_right", "head"]), "head")
+        self.assertEqual(play.anchor(self.model, ["head", "body", "tail"]), "body")
+        self.assertEqual(play.anchor(self.model, ["tail", "head"]), "head")      # neither: first in outliner order
+
+    def test_a_channel_at_rest_moves_nothing(self):
+        bear = BearCopy()
+        self.addCleanup(bear.close)
+        bear.edit_model(lambda d: clip(d, "graze", 4.0, {"head": GRAZE["head"], "tail": [(0, 0), (4, 0)]}))
+        graze = next(a for a in bbmodel.load(bear.folder / "bear.bbmodel").animations if play.short(a) == "graze")
+        self.assertEqual(play.moved_parts(graze), ["head"])
 
 
 class Seam(unittest.TestCase):

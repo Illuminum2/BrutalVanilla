@@ -2,32 +2,40 @@
 both put on the clips, and the play-data file that carries them to the game side
 (docs/layout.md#the-play-table).
 
-The game plays clips in layers: a base and a gait as loops, one action at a time (once, with an
-optional loop section the game repeats while it holds the action), and gestures on top, at random
-or when the game starts one.
+The game adds up the clips that play: a gait (or none, standing) as the carrier, one action at a
+time (once, with an optional loop section the game repeats while it holds the action), and adders
+on top: gestures, at random or when the game starts one, and looping ambients (breathing).
 Clips add their offsets, so an action or a gesture must start and end in the rest pose, and a loop
-section must show the same pose at both its ends.
+section must show the same pose at both its ends. A clip claims parts: a gait its legs and the parts
+between them and the root, an action what the card says, a gesture the parts it moves; a claim
+quiets the others on that part.
 """
 import json
 from pathlib import Path
 
 import numpy as np
 
-from . import geometry
+from . import bbmodel, gait, geometry
 
 SIDES = ("right", "left")
-LOOP_MODE = {"base": "loop", "gait": "loop", "action": "once", "gesture": "once"}
-# [play] keys: the kinds of clip that may have them
-KEYS = {"loop": ("action",), "base": ("action",), "claims": ("base", "gait", "action"),
-        "marks": ("base", "gait", "action", "gesture"), "every": ("gesture",)}
+LOOP_MODE = {"base": "loop", "gait": "loop", "action": "once", "gesture": "once", "ambient": "loop"}
+# [play] keys: the kinds of clip that may have them. A gait's and a gesture's claims are generated;
+# base is no longer written (it is accepted with a warning).
+KEYS = {"loop": ("action",), "base": ("action",), "claims": ("action",),
+        "marks": ("base", "gait", "action", "gesture", "ambient"), "every": ("gesture",), "travel": ("action",),
+        "hurry": ("action",)}
 CHANNELS = ("rotation", "position", "scale")
 UNITS = {"rotation": "degrees", "position": "texels", "scale": "of scale"}
 # Rest at the ends is exact up to the rounding of written keys; a loop section closes within what
 # nobody sees (the fit tolerance of docs/animating.md is 0.5 degree, 0.05 texel, 0.002 of scale).
 REST = {"rotation": 1e-3, "position": 1e-4, "scale": 1e-5}
 SEAM = {"rotation": 0.2, "position": 0.02, "scale": 0.002}
+# The pose at the end of a hurry stretch: the game fades the action out over its last 0.15 s, so a
+# few degrees or half a texel off rest pass unseen; a lying or kneeling body is far outside it.
+HURRY_REST = {"rotation": 5.0, "position": 0.5, "scale": 0.02}
 GESTURE_LENGTH = 2.0   # seconds, the longest a gesture may be
-FILE_FORMAT = 1
+STRIDE_SPREAD = 0.01   # a card's stride may differ this much (a share) from the one read from the clip
+FILE_FORMAT = 2
 
 
 def short(animation) -> str:
@@ -60,6 +68,11 @@ SHAPES = {
     "marks": (lambda v: isinstance(v, dict) and all(_number(x) and x >= 0 for x in v.values()),
               "a table of name = seconds"),
     "every": (lambda v: _pair(v) and 0 < v[0] <= v[1], "[shortest, longest] seconds between two, shortest above 0"),
+    "travel": (lambda v: isinstance(v, dict) and set(v) == {"forward", "from", "to"} and all(map(_number, v.values()))
+               and 0 <= v["from"] < v["to"], "{ forward = <blocks>, from = <s>, to = <s> }, 0 <= from < to"),
+    "hurry": (lambda v: isinstance(v, dict) and set(v) == {"from", "to", "least"} and all(map(_number, v.values()))
+              and 0 <= v["from"] < v["to"] and v["least"] > 0,
+              "{ from = <s>, to = <s>, least = <s> }, 0 <= from < to, least above 0"),
 }
 
 
@@ -177,12 +190,19 @@ def check_clips(r, card_path: Path, model_path: Path, card: dict, model, vocabul
             if wrong:
                 r.add(model_path, f"{label} moves {', '.join(wrong)}, a part of the other side",
                       "A gesture's clip of one side moves that side's parts only")
+        elif play == "ambient" and animation.loop != "loop":
+            r.add(model_path, f"{label} is '{animation.loop}', but an ambient loops", "Make it loop")
         elif expected and animation.loop != expected and warnings is not None:
             advice = (f"Make it {expected}" if expected == "loop" else
                       "Make it once, from rest back to rest, and mark what repeats as its loop section in "
                       "the card's [play] (docs/animating.md#actions-and-loop-sections)")
             warnings.append(f"{model_path.relative_to(r.root).as_posix()}: {label} is '{animation.loop}', the "
                             f"vocabulary says '{expected}' ({play}). {advice}")
+        if entry.get("by_distance"):
+            scaled = sorted(a.name for a in animation.animators if "scale" in moved_channels(a))
+            if scaled:
+                r.add(model_path, f"{label} scales {', '.join(scaled)}, but a gait keys no scale",
+                      "Leave breathing to the ambient 'breathe': it plays on top while the mob stands")
         if play in ("action", "gesture") and animation.loop == "once":
             for end, t, key in (("starts", 0.0, "from"), ("ends", animation.length, "to")):
                 pose = offsets(animation, t)
@@ -210,11 +230,40 @@ def check_clips(r, card_path: Path, model_path: Path, card: dict, model, vocabul
             if play is not None and play not in KEYS[key]:
                 r.add(card_path, f"[play] '{name}' has {key}, but '{name}' is a {play}",
                       f"{key} is for " + " or ".join(f"a{'n' if k[0] == 'a' else ''} {k}" for k in KEYS[key]))
+        if "base" in spec and warnings is not None:
+            warnings.append(f"{card_path.relative_to(r.root).as_posix()}: [play] '{name}' has base, which the game "
+                            "no longer uses (nothing plays under an action but the adders). Remove it")
         for part in spec.get("claims", []):
             if part not in parts:
                 r.add(card_path, f"[play] '{name}' claims '{part}', which is not a part of the model",
                       "Claim parts of the model only")
+        if "hurry" in spec and "loop" not in spec and play in (None, "action"):
+            r.add(card_path, f"[play] '{name}' has hurry, but no loop section",
+                  "A hurry stretch is a way out after the loop section: mark the loop, or remove hurry")
         for animation in [a for clip, a in clips.items() if names[clip] == name]:
+            travel = spec.get("travel")
+            if travel and travel["to"] > animation.length + 1e-6:
+                r.add(card_path, f"[play] '{name}' travel ends at {travel['to']:g} s, after the animation's "
+                      f"{animation.length:g} s", "Put it inside the animation")
+            if travel and play == "action" and not joins_gaits(model, animation):
+                r.add(card_path, f"[play] '{name}' has travel, but it moves the legs, so no gait plays under it",
+                      "Leave the legs and the body to the gait (the game moves the mob with a gait running), "
+                      "or remove travel")
+            hurry = spec.get("hurry")
+            if hurry and "loop" in spec:
+                if hurry["from"] < spec["loop"][1] - 1e-6:
+                    r.add(card_path, f"[play] '{name}' hurry starts at {hurry['from']:g} s, inside the loop section "
+                          f"(it ends at {spec['loop'][1]:g} s)", "Start the stretch at the loop section's end or later")
+                if hurry["to"] > animation.length + 1e-6:
+                    r.add(card_path, f"[play] '{name}' hurry ends at {hurry['to']:g} s, after the animation's "
+                          f"{animation.length:g} s", "Put it inside the animation")
+                else:
+                    found = furthest(offsets(animation, hurry["to"]), {}, HURRY_REST)
+                    if found:
+                        r.add(card_path, f"[play] '{name}' hurry ends at {hurry['to']:g} s off the rest pose "
+                              f"({_where(found)})", "End the stretch where the mob stands again (within "
+                              + ", ".join(f"{HURRY_REST[c]:g} {UNITS[c]}" for c in CHANNELS) + "): the game fades "
+                              "the action out over its last 0.15 s")
             for mark, t in spec.get("marks", {}).items():
                 if t > animation.length + 1e-6:
                     r.add(card_path, f"[play] '{name}' mark '{mark}' is at {t:g} s, after the animation's "
@@ -233,32 +282,119 @@ def check_clips(r, card_path: Path, model_path: Path, card: dict, model, vocabul
                       f"(python tools/assets.py measure {mob_id} --animation {name} prints the seam)")
 
 
+def moved_channels(animator) -> set:
+    """The channels of an animator with a key that leaves rest (rotation or position not 0, scale not 1); a
+    value that is not a number (Molang) counts as leaving it."""
+    out = set()
+    for k in animator.keyframes:
+        if k.channel in CHANNELS and k.channel not in out:
+            rest = 1.0 if k.channel == "scale" else 0.0
+            for point in k.points:
+                try:
+                    leaves = any(abs(float(v) - rest) > 1e-9 for v in point)
+                except (TypeError, ValueError):
+                    leaves = True
+                if leaves:
+                    out.add(k.channel)
+                    break
+    return out
+
+
+def joins_gaits(model, animation) -> bool:
+    """Whether an action plays over the gaits: it moves nothing a gait claims."""
+    return not set(support(model)) & set(moved_parts(animation))
+
+
+def moved_parts(animation) -> list:
+    """The parts a clip moves: those with a key that leaves rest, sorted by name."""
+    return sorted(a.name for a in animation.animators if a.type == "bone" and moved_channels(a))
+
+
+def support(model) -> list:
+    """What a gait claims: every leg (the outermost groups with 'leg' in the name and the groups inside
+    them) and every group between a leg and the root, sorted by name."""
+    out = set()
+    for group in model.groups():
+        if "leg" in group.name and not any("leg" in g.name for g in _ancestors(group)):
+            out |= {g.name for g in _ancestors(group)}
+            out |= {group.name} | {g.name for g in _inside(group)}
+    return sorted(out)
+
+
+def _ancestors(group) -> list:
+    out, parent = [], group.parent
+    while parent is not None:
+        out.append(parent)
+        parent = parent.parent
+    return out
+
+
+def _inside(group) -> list:
+    out = []
+    for child in group.children:
+        if isinstance(child, bbmodel.Group):
+            out += [child] + _inside(child)
+    return out
+
+
+def anchor(model, parts) -> str:
+    """The root-most of the parts an adder moves: the one the others hang from, else the first in outliner
+    order. When a claim takes it, the adder goes quiet as a whole."""
+    groups = [g for g in model.groups() if g.name in parts]
+    for group in groups:
+        if all(other is group or group in _ancestors(other) for other in groups):
+            return group.name
+    return groups[0].name
+
+
+def legs(model) -> list:
+    """The leg parts: the outermost groups with 'leg' in the name, in outliner order."""
+    return [g.name for g in model.groups() if "leg" in g.name and not any("leg" in a.name for a in _ancestors(g))]
+
+
 def play_data(mob_id: str, card: dict, model, vocabulary: dict) -> dict:
     """What the game side needs to play the model's clips, from the card, the vocabulary and the model:
     the content of mobs/<id>/<id>.play.json (docs/layout.md#the-play-data-file)."""
     clips = {}
+    gaits = [short(a) for a in model.animations
+             if vocabulary.get(vocabulary_name(short(a), vocabulary), {}).get("play") == "gait"]
+    claimed, leg_parts = support(model), legs(model)
     for animation in model.animations:
         clip = short(animation)
         name = vocabulary_name(clip, vocabulary)
         entry = vocabulary.get(name, {})
+        spec = card.get("play", {}).get(name, {})
+        play = entry.get("play")
         data = {}
         if name != clip:
             data["of"] = name
-        if entry.get("play"):
-            data["play"] = entry["play"]
+        if play:
+            data["play"] = play
         data["length"] = round(animation.length, 4)
         data["loops"] = animation.loop == "loop"
-        data["parts"] = sorted(a.name for a in animation.animators if a.type == "bone" and a.keyframes)
-        table = card.get(name)
-        if entry.get("by_distance") and isinstance(table, dict) and "stride" in table:
-            data["stride"] = table["stride"]
+        data["parts"] = moved_parts(animation)
+        if play == "gait":
+            data["claims"] = claimed
+        elif play == "action":
+            data["claims"] = spec.get("claims", [])
+        elif play == "gesture":
+            data["claims"] = data["parts"]
+        if entry.get("by_distance") and leg_parts:
+            data["stride"] = gait.read_stride(model, animation.name, leg_parts)
+        if "loop" in spec:
+            data["loop"] = spec["loop"]
+        if play == "action":
+            data["with"] = [] if set(claimed) & set(data["parts"]) else gaits   # every gait claims the support
+        for key in ("marks", "travel", "hurry"):
+            if key in spec:
+                data[key] = spec[key]
+        if play in ("gesture", "ambient") and data["parts"]:
+            data["anchor"] = anchor(model, data["parts"])
+        if "every" in spec:
+            data["every"] = spec["every"]
         for key in ("from", "to"):
             if key in entry:
                 data[key] = entry[key]
-        spec = card.get("play", {}).get(name, {})
-        for key in SHAPES:
-            if key in spec:
-                data[key] = spec[key]
         clips[clip] = data
     return {"format": FILE_FORMAT, "id": mob_id, "clips": clips}
 
