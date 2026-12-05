@@ -1,0 +1,36 @@
+id = "beaver"
+name = "Beaver"
+rig = "quadruped"
+tier = "common"
+real_animal = "Eurasian beaver (Castor fiber)"
+habitat = "Slow rivers, ponds and wet woods"
+size = { length = 1.0, height = 0.45, width = 0.45 }   # blocks, standing
+neighbours = ["fox", "axolotl"]
+stage = "animated"
+source = "script"
+palettes = ["bear_fur", "panda_brown", "bear_muzzle"]
+authors = ["AntonGschwendtner"]
+tools = "build.py with a coding agent"
+
+[animations]
+walk = "Slow four-beat waddle on land; played faster when hurrying"
+idle = "Standing: breathing, sniffing, a rare ear flick"
+eat_held = "Sitting up on the hind feet and gnawing in bursts, front paws at the mouth"
+run = "Clumsy gallop to the water: hind feet, then front feet, the tail bouncing"
+fell = "Standing on the hind legs at a trunk, gnawing it in bursts with the head tilted"
+swim = "Swimming low: hind feet paddle in turn, the tail steers"
+tail_slap = "Alarm: the tail rises, slaps the water flat, the body tips into a dive"
+fall_asleep = "Sinks onto its belly, then turns the head and tail in"
+sleep = "Curled up on the belly: slow breathing, an ear twitch"
+wake_up = "Uncurls, looks round, gets up, stretches and shakes"
+
+[coats]
+dark = "Very dark, almost black fur; shady, cool forest waters"
+
+[walk]
+stride = 0.106
+length = 0.8
+
+[run]
+stride = 0.187
+length = 0.5
