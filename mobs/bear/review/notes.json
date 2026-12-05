@@ -26,6 +26,12 @@
         17
       ],
       "stage": "animated"
+    },
+    {
+      "at": "2026-12-03T14:39:44Z",
+      "kind": "update",
+      "stage": "animated",
+      "text": "Animations from #48: run, eat_ground, fall_asleep, sleep, wake_up"
     }
   ],
   "mob": "bear",
