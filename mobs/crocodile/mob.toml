@@ -14,24 +14,24 @@ tools = "build.py with a coding agent"
 
 [animations]
 walk = "High walk: belly off the ground, four slow beats, the tail swinging late"
-idle = "Basking: belly down, legs spread, the mouth slowly opening and closing"
-swim = "Swimming: legs tucked back, the tail sweeping from side to side"
-attack = "The strike: a short pull back, a burst forward and a snap of the jaws"
-hiss = "Warning: head raised, mouth wide open, body swollen"
 run = "A short dash in the high walk, diagonal legs together, the tail whipping"
-eat_ground = "Bites at food on the ground and swallows with the head tossed back"
-death_roll = "Spinning along its length in the water, legs tucked back"
-fall_asleep = "Sinks onto its belly, the legs slide out, the jaws open a little"
-sleep = "Flat on the bank with the jaws gaping, breathing slowly"
-wake_up = "A wide yawn, a slow look round, then up onto its legs"
+swim = "Swimming: legs tucked back, the tail sweeping from side to side"
+breathe = "The flanks widen and settle, one slow breath in 3 s"
+attack = "The strike: a short pull back, a burst forward and a snap of the jaws"
+hiss = "Warning: head raised, mouth wide open and trembling (the loop), body swollen"
+eat_ground = "Bites at food on the ground and swallows with the head tossed back (the loop)"
+death_roll = "Spinning twice along its length in the water, legs tucked back, from rest back to rest"
+bask = "Belly down, legs spread, the mouth slowly opening and held open in the sun (the loop)"
+sleep = "Sinks onto its belly, legs out; asleep with the jaws nearly shut, only breathing (the loop); a wide yawn, a look round, up"
+
+[play]
+swim = { claims = ["tail", "tail_mid", "tail_tip"] }
+attack = { claims = ["head", "jaw"], marks = { hit = 0.58 } }
+hiss = { loop = [1.0, 2.6], claims = ["head", "jaw"] }
+eat_ground = { loop = [0.5, 2.2], claims = ["head", "jaw"] }
+death_roll = { claims = ["body", "head", "jaw", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "tail_mid", "tail_tip"] }
+bask = { loop = [7.0, 12.0], hurry = { from = 12.2, to = 15.2, least = 1.0 }, claims = ["body", "head", "jaw", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "tail_mid", "tail_tip"] }
+sleep = { loop = [3.2, 11.2], hurry = { from = 15.2, to = 17.0, least = 1.0 }, claims = ["body", "head", "jaw", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "tail_mid", "tail_tip"] }
 
 [forms]
 old = "Darker and scarred, with a broader, heavier head and snout"
-
-[walk]
-stride = 0.399
-length = 1.2
-
-[run]
-stride = 0.516
-length = 0.6
