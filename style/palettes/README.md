@@ -10,12 +10,24 @@ uses ([palette rule](../style-guide.md#textures)).
 |---|---|---|
 | `bear_fur.hex` | New | Brown bear fur, 7 shades: hue 12° to 35°, saturation 0.24 to 0.40, lightness 0.15 to 0.54 (HSL), calibrated against vanilla's brown panda and chestnut wolf |
 | `bear_muzzle.hex` | New | Brown bear muzzle, 5 shades: hue 24° to 38°, saturation 0.28 to 0.44, lightness 0.36 to 0.68 |
+| `badger_grey.hex` | New | Badger back fur, grizzled grey, 7 shades: hue 232° (cool) to 40° (warm), saturation 0.01 to 0.13, lightness 0.20 to 0.73 |
+| `badger_dark.hex` | New | Badger legs, belly and face stripes, near-black, 5 shades: hue 252° to 20°, saturation 0.03 to 0.08, lightness 0.12 to 0.28 |
+| `badger_white.hex` | New | Badger face and ear rims, off-white, 5 shades: hue 231° to 43°, saturation 0.02 to 0.32, lightness 0.57 to 0.89 |
 | `boar_bristle.hex` | New | Wild boar bristles, 7 shades: hue 12° to 34°, saturation 0.10 to 0.22, lightness 0.10 to 0.43; greyer and darker than `bear_fur` |
 | `boar_snout.hex` | New | Wild boar snout skin, 5 shades: hue 347° to 16°, saturation 0.12 to 0.14, lightness 0.15 to 0.47 |
 | `boar_tusk.hex` | New | Wild boar tusks, 4 shades of ivory: hue 37° to 45°, saturation 0.17 to 0.44, lightness 0.42 to 0.84 |
+| `red_deer_coat.hex` | New | Red deer summer coat, 7 shades: hue 8° to 30°, saturation 0.30 to 0.48, lightness 0.14 to 0.55; redder and more saturated than `bear_fur` |
+| `capercaillie_dark.hex` | New | Capercaillie plumage, 5 shades: hue 216° to 220°, saturation 0.10 to 0.19, lightness 0.09 to 0.28. Blue-black, the cool shadows of the neck and back |
+| `capercaillie_red.hex` | New | Capercaillie brow, 4 shades: hue 1° to 3°, saturation 0.65 to 0.71, lightness 0.22 to 0.44 |
+| `capercaillie_horn.hex` | New | Capercaillie beak, 4 shades: hue 42° to 45°, saturation 0.09 to 0.17, lightness 0.36 to 0.64 |
+| `capercaillie_white.hex` | New | Capercaillie shoulder patch and fan tips, 4 shades: hue 60° to 75°, saturation 0.02 to 0.04, lightness 0.44 to 0.86 |
 | `goblin_skin.hex` | New | Goblin skin, dull olive green-grey, 7 shades: hue 105° to 63°, saturation 0.11 to 0.22, lightness 0.15 to 0.63 |
 | `goblin_eye.hex` | New | Goblin eyes and teeth, 3 shades amber to pale yellow: hue 38° to 56°, saturation 0.75 to 0.85, lightness 0.32 to 0.68 |
 | `goblin_skin_black.hex` | New | Black goblin skin, near-black olive grey, 6 shades: hue 110° to 70°, saturation 0.06 to 0.12, lightness 0.09 to 0.37 |
+| `marmot_fur.hex` | New | Alpine marmot fur, grizzled grey-brown, 8 shades: hue 16° to 37°, saturation 0.14 to 0.33, lightness 0.13 to 0.63; between `boar_bristle` and `bear_fur` |
+| `crocodile_scales.hex` | New | Olive crocodile scales, 7 shades: hue 93° to 50°, saturation 0.11 to 0.18, lightness 0.17 to 0.49 |
+| `crocodile_tooth.hex` | New | Crocodile teeth and claws, 4 shades: hue 42° to 47°, saturation 0.20 to 0.50, lightness 0.61 to 0.90 |
+| `crocodile_tongue.hex` | New | Crocodile tongue, 4 shades: hue 352° to 9°, saturation 0.28 to 0.46, lightness 0.42 to 0.68 |
 | `ibex_grey.hex` | New | Grey-white hair of an old ibex, 4 shades: hue 228° (cool, darkest) to 43° (warm, lightest), saturation 0.02 to 0.23, lightness 0.53 to 0.85 |
 | `eagle_white.hex` | New | White feather patches (young golden eagle), 4 shades from cool grey to warm cream: hue 226° to 44°, saturation 0.03 to 0.33, lightness 0.52 to 0.87 |
 | `heron_plumage.hex` | New | Grey heron plumage, slate blue-grey to cream white, 8 shades: hue 222° to 205° (greys), 48° to 45° (the two whites), saturation 0.07 to 0.14, lightness 0.23 to 0.90 |
@@ -42,3 +54,8 @@ uses ([palette rule](../style-guide.md#textures)).
 | `pike_scale.hex` | New | Pike back and flanks, 7 shades dark cool green to warm olive: hue 150° to 68°, saturation 0.30 to 0.38, lightness 0.10 to 0.53 |
 | `pike_belly.hex` | New | Pike belly and pale spots, 4 shades of cream: hue 60° to 48°, saturation 0.18 to 0.45, lightness 0.55 to 0.88 |
 | `pike_fin.hex` | New | Pike fins, 5 shades dark red-brown to orange: hue 355° to 30°, saturation 0.30 to 0.50, lightness 0.14 to 0.54 |
+| `lynx_fur.hex` | New | Eurasian lynx coat, tawny grey-brown, 7 shades: hue 16° to 38°, saturation 0.20 to 0.40, lightness 0.17 to 0.69; greyer and lighter than `bear_fur` |
+| `lynx_cream.hex` | New | Lynx belly, chin and inner ears, 5 shades of cream: hue 28° to 45°, saturation 0.12 to 0.32, lightness 0.46 to 0.88 |
+| `lynx_dark.hex` | New | Lynx ear tufts, tail tip and spots, 4 near-black warm greys: hue 14° to 26°, saturation 0.10 to 0.17, lightness 0.08 to 0.26 (no pure black) |
+| `lynx_fur_red.hex` | New | Reddish lynx coat (spotted variant), 7 shades: hue 10° to 34°, saturation 0.32 to 0.55, lightness 0.18 to 0.66 |
+| `lynx_fur_grey.hex` | New | Pale grey winter lynx coat (snow variant), 7 shades: hue 220° (cool) to 40° (warm), saturation 0.05 to 0.11, lightness 0.22 to 0.81 |

@@ -32,6 +32,11 @@ own_scale(anim, "body", x=1.01 + wave(0.01, 2.0))     # 0 to 2 % wider, one brea
 - The anchor is the body, so the clip is quiet while a gait plays and
   under an action that claims the body. An action with a far pose
   (sleep) keys its own breath in its loop section.
+- **A small animal** (marmot, 2026-12): one breath a second in a loop of
+  2 s, `x=1.0175 + wave(0.0175, 1.0)`, the height a third of that
+  (`y=1.005 + wave(0.005, 1.0)`). On a body 6 texels wide that is 0.21
+  texel, a tenth on each side. With the body counter-scaled away from
+  the legs (`own_scale`) the height does not move the feet.
 
 ## What went wrong before
 
@@ -43,6 +48,15 @@ own_scale(anim, "body", x=1.01 + wave(0.01, 2.0))     # 0 to 2 % wider, one brea
   that a taller swell would push the hooves into the ground. It also
   lets the legs widen with the body instead of counter-scaling them
   (`mobs/bison/build.py`, `breathe`).
+- **A coat's own part held still** (marmot, 2026-12): `own_scale`
+  counter-scales every part hanging from the body, a coat-only part too
+  (`coat_autumn_belly`, a belly wider than the torso), which then hides
+  the breathing torso. Write the loop out and leave `coat_*` parts to
+  swell with the body (`mobs/marmot/build.py`, `breathe`).
+- **Taken out of an old idle** (marmot): the idle's breath was 3 % in
+  2 s with half as much height. The small row asks for a breath in 0.8
+  to 1.2 s and height at most a third, so the breath got faster and
+  flatter; that goes in the list of what changed.
 
 ## Examples
 
