@@ -43,14 +43,14 @@ What the idea leaves open, or what the real animal does differently:
 |---|---|---|
 | `walk` | moving on the ground | `leg_right`, `leg_left`; `body` sway and bob; `head` steadies; `tail` follows; wings half open when hopping |
 | `breathe` | always, on top of standing | `body` widens, one breath in 1.2 s; `head` and `tail` keep their size |
-| `preen` | standing, at random | `head` to chest (the loop section) and `wing_left`; `wing_left` lifts a little; `body` rouse shake; `tail` shake |
+| `preen` | standing, at random | `head` to chest, to `wing_left` and back to chest (the loop section); `wing_left` lifts a little; `body` rouse shake; `tail` shake |
 | `glide` | in the air, soaring | `wing_right`, `wing_left` and `wing_tip_right`, `wing_tip_left` beat and glide; `tail` fans and tilts; `body` banks; legs tucked back |
 | `fly` | in the air, gaining height or hurrying | wings beat deeply, 0.6 s a beat; `wing_tip_right`, `wing_tip_left` fold on the upstroke; `body` and legs rise and sink, `head` stays level |
 | `land` | coming down onto the ground or a perch | `body` rears up, legs swing forward, two braking strokes; the feet stand from 1.0 s on, the wings fold |
 | `stoop` | diving at prey | wings fold at `wing_tip_right`, `wing_tip_left`; `body` pitches down; legs back, then forward; back into the glide |
 | `take_off` | leaving the ground | `body` crouches and leans forward; legs push off; wings rise high and beat down hard twice; `tail` fans |
 | `mantle` | standing over prey or a kill | wings raised, then spread wide and lowered to the ground, `wing_tip_right`, `wing_tip_left` drooping, held (the loop section); `body` hunches forward; `tail` fanned down; `head` low |
-| `eat_ground` | eating prey on the ground | `body` tips forward over the feet, `head` bites, tugs and pulls (the loop section) and swallows; the feet hold the prey |
+| `eat_ground` | eating prey on the ground | `body` tips forward over the feet, `head` bites, tugs and pulls (the loop section, two bites) and swallows; the feet hold the prey |
 | `sleep` | at rest, perched | `body` shifts and settles on the legs, feathers puff, `head` sinks into the shoulders; asleep: `body` breathes, `head` rides on it (the loop section); waking: `head` up and round, stands up, `wing_left` and `leg_left` stretch back, then both wings arch; rousing shake |
 
 ## Gait

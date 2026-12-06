@@ -33,7 +33,7 @@
     },
     "preen": {
       "play": "action",
-      "length": 5.0,
+      "length": 5.9,
       "loops": false,
       "parts": [
         "body",
@@ -47,7 +47,7 @@
       ],
       "loop": [
         0.625,
-        1.375
+        3.875
       ],
       "with": []
     },
@@ -177,7 +177,7 @@
     },
     "eat_ground": {
       "play": "action",
-      "length": 5.0,
+      "length": 5.72,
       "loops": false,
       "parts": [
         "body",
@@ -190,8 +190,8 @@
         "head"
       ],
       "loop": [
-        0.84,
-        2.04
+        0.72,
+        3.12
       ],
       "with": []
     },
