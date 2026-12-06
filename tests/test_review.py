@@ -1664,7 +1664,8 @@ class Threads(unittest.TestCase):
             for note in data["notes"]:
                 self.assertEqual(review.note_rounds(note)[0]["text"], note["text"])
                 lines = review.note_text(note, path.parts[-3], "animated", path.parents[1], data)
-                self.assertFalse(any("round 2" in line for line in lines))
+                if not note.get("rounds"):                     # a thread prints its rounds; an old note none
+                    self.assertFalse(any("round 2" in line for line in lines))
                 if note.get("earlier"):
                     self.assertTrue(any(line.startswith("    earlier reply") for line in lines))
             run(["--root", str(repository), "notes", path.parts[-3]])
