@@ -34,7 +34,35 @@ can always go back and look:
   adds more points), selects the cell of the box
   under it, paints it or takes the paint back.
 - **Animation** shows the textured model with the row that picks an
-  animation to play or scrub.
+  animation to play or scrub. The dropdown lists the clips by their
+  kind, as the game plays them
+  ([how the game plays a clip](animating.md#how-the-game-plays-a-clip)):
+  gaits, actions, ambients and gestures, an action with its loop
+  section ("graze · 6 s · loop 1.6–4 s"). A clip plays alone at first,
+  as it is keyed; three controls add what the game adds, each shown
+  only where the chosen clip has it:
+  - **Hold**, for an action with a loop section: playing goes in once,
+    then round the section for as long as Hold is on, and out when it
+    is released. The section is the coloured band on the time bar, and
+    the time label flashes each time playing jumps from the section's
+    end back to its start: that jump is the seam to judge. Scrubbing
+    covers the whole clip either way.
+  - **Over** puts a clip under the chosen one: for an action a gait of
+    its `with`; for a gesture or an ambient a gait, or an action held
+    in its loop section, that leaves its anchor free (a whistle over the
+    lookout).
+  - **Ambients** adds the mob's ambients, as while it stands. With
+    nothing under **Over** this is the clip over standing.
+
+  The line after the controls names what is added and what a claim
+  silences ("with walk · quiet: breathe, sway"): a gait is quiet on the
+  parts an action claims, an ambient or a gesture on every claimed part,
+  and as a whole when its anchor is claimed. A gesture's own claims
+  silence nothing here. The added clips run on while the chosen clip
+  repeats, each going round its own length (a held action round its
+  loop section), so their phase against it changes from one pass to the
+  next as it does in the game. The page shows no blend between states,
+  no `every` timing, no hurry and no looking that the game drives.
 - **Variants**, only when the card has `[forms]` or `[coats]` (or the
   old `[variants]`), opens after the animation stage is approved
   ([the variants step](workflow.md#the-variants-step)). Two dropdowns in
@@ -148,7 +176,8 @@ on the model again.
 The browser draws the model itself (WebGL), sharp at any size, from what
 the server computes: each cube's faces and its place, and per frame of an
 animation (60 a second) where every cube is, with the same sampler as
-`preview`. Its camera is `preview --camera`'s: the same yaw, pitch, zoom
+`preview`; what **Over** and **Ambients** add is added by the server
+too, from the mob's play data. Its camera is `preview --camera`'s: the same yaw, pitch, zoom
 and framing for the same size, so the view kept with a note is the one
 the agent renders. A click is looked up by the server's renderer, which
 also draws the before and after pictures. Where two boxes have faces in
@@ -368,8 +397,15 @@ model, a form, a coat of one or an option file, with a short hash and the file's
 time, and "the model has been rebuilt since this note" when the file has
 changed since: the note may describe an older state), and for a note on
 the model the animation (`animation: walk at 0.17 s of 1.00 s (frame 5
-of 30 at 30 fps, paused)`, or `rest pose`). Notes written before these
-were kept show what they have.
+of 30 at 30 fps, paused)`, or `rest pose`). Where the reviewer had
+clips added, the line names them, and says when an action's loop
+section was held: `animation: whistle over lookout with the ambients at
+0.40 s of 0.60 s (...)`, `graze at 2.00 s of 6.00 s (..., playing, its
+loop section held)`. The note is then about the clip as it looks with
+those under it, and its `preview --camera` command carries them
+(`--over lookout --standing`, and `--clock <s>` for how far the added
+clips had run on), so the rendered view is the reviewer's. Notes written
+before these were kept show what they have.
 `--render` writes the open notes' views to `preview/work/note_<n>.png`
 with the clicked point marked. A note on several points (`at: 3 points,
 all meant together: ...`) lists each and marks them all: the note asks

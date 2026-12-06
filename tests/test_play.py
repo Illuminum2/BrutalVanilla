@@ -5,25 +5,10 @@ import tomllib
 import unittest
 from unittest import mock
 
-from helpers import BEAR, ROOT, BearCopy, animation
+import numpy as np
+from helpers import BEAR, ROOT, BearCopy, clip, layered_bear
 
-from brutalvanilla import bbmodel, check, play
-
-
-def clip(data: dict, name: str, length: float, keys: dict, loop: str = "once", channel: str = "rotation") -> None:
-    """Add animation.bear.<name> to the model's JSON: keys is {part: [(time, x), ...]}, linear, on x of the
-    channel (rotation in degrees; for scale the y and z axes stay 1)."""
-    uuids = {a["name"]: uuid for uuid, a in animation(data, "walk")["animators"].items()}
-    other = "1" if channel == "scale" else "0"
-    animators = {}
-    for part, points in keys.items():
-        animators[uuids[part]] = {"name": part, "type": "bone", "keyframes": [
-            {"channel": channel, "data_points": [{"x": str(x), "y": other, "z": other}], "uuid": f"{name}-{part}-{i}",
-             "time": t, "color": -1, "interpolation": "linear"} for i, (t, x) in enumerate(points)]}
-    data["animations"].append({"uuid": f"clip-{name}", "name": f"animation.bear.{name}", "loop": loop,
-                               "override": False, "length": length, "snapping": 24, "selected": False,
-                               "anim_time_update": "", "blend_weight": "", "start_delay": "", "loop_delay": "",
-                               "animators": animators})
+from brutalvanilla import bbmodel, check, geometry, play
 
 
 GRAZE = {"head": [(0, 0), (1, 30), (3, 30), (4, 0)]}          # down, held, up: any stretch of the hold closes
@@ -323,6 +308,93 @@ class Claims(unittest.TestCase):
         bear.edit_model(lambda d: clip(d, "graze", 4.0, {"head": GRAZE["head"], "tail": [(0, 0), (4, 0)]}))
         graze = next(a for a in bbmodel.load(bear.folder / "bear.bbmodel").animations if play.short(a) == "graze")
         self.assertEqual(play.moved_parts(graze), ["head"])
+
+
+class Adding(unittest.TestCase):
+    """A clip with what the game adds to it: the clip it plays over and the ambients, by the claims."""
+
+    @classmethod
+    def setUpClass(cls):
+        bear = layered_bear()
+        cls.addClassCleanup(bear.close)
+        cls.model = bbmodel.load(bear.folder / "bear.bbmodel")
+        card = tomllib.loads(bear.card())
+        names = tomllib.loads((bear.root / "style" / "animations.toml").read_text(encoding="utf-8"))
+        cls.clips = play.play_data("bear", card, cls.model, names)["clips"]
+
+    def clip(self, name):
+        return next(a for a in self.model.animations if play.short(a) == name)
+
+    def layered(self, clip, time, **layers):
+        return play.layered(self.model, self.clips, clip, [time], **layers)[0]
+
+    def test_what_a_clip_plays_over(self):
+        self.assertEqual(play.under(self.clips, "graze"), ["walk"])                 # an action: its `with`
+        self.assertEqual(play.under(self.clips, "lookout"), [])
+        self.assertEqual(play.under(self.clips, "whistle"), ["walk", "lookout"])    # they leave the head free
+        self.assertEqual(play.under(self.clips, "breathe"), ["graze"])              # the others claim the body
+        self.assertEqual(play.under(self.clips, "walk"), [])
+        self.assertEqual(play.under(self.clips, "rear"), [])                        # no loop section to hold
+        tail_too = {**self.clips, "whistle": {**self.clips["whistle"], "parts": ["head", "front_leg_left"]}}
+        self.assertEqual(play.under(tail_too, "whistle"), [])                       # a gesture needs all its parts
+        self.assertEqual(play.ambients(self.clips, "graze"), ["breathe"])
+        self.assertEqual(play.ambients(self.clips, "breathe"), [])
+        self.assertEqual(play.ambients(self.clips, "idle"), [])                     # all of standing in one clip
+        self.assertEqual(play.section(self.clips["graze"]), [1.5, 2.5])
+        self.assertIsNone(play.section(self.clips["walk"]))
+
+    def test_alone_is_the_clip_itself(self):
+        for name, time in (("walk", 0.4), ("graze", 2.0), ("breathe", 0.5), ("whistle", 0.3)):
+            alone, own = self.layered(name, time), geometry.pose_offsets(self.clip(name), time)
+            self.assertEqual(sorted(alone), sorted(self.clips[name]["parts"]), name)
+            for part, offsets in alone.items():
+                np.testing.assert_allclose(np.concatenate(offsets), np.concatenate(own[part]), err_msg=name)
+
+    def test_a_gesture_adds_to_the_held_action(self):
+        self.assertEqual(play.heard(self.clips, "whistle", "lookout"), {"whistle": ["head"], "lookout": ["body", "head"]})
+        posed = self.layered("whistle", 0.3, over="lookout")
+        self.assertAlmostEqual(posed["head"][0][0], 10 - 20 + 0.3 * 10)       # the jerk on the section's head turn
+        self.assertAlmostEqual(posed["body"][0][0], 40)
+        # The lookout goes round its loop section while the whistle is played again: 2.3 s on it is back at 0.3 s.
+        later = self.layered("whistle", 0.3, over="lookout", clock=1.5)
+        self.assertAlmostEqual(later["head"][0][0], 10 - 10 - 0.8 * 10)
+        again = self.layered("whistle", 0.3, over="lookout", clock=2.0)
+        np.testing.assert_allclose(again["head"][0], posed["head"][0])
+        self.assertEqual(play.period(self.clips, self.model, "whistle", "lookout"), 2.0)
+
+    def test_claims_quiet_the_others(self):
+        walk = geometry.pose_offsets(self.clip("walk"), 0.4)
+        self.assertTrue(walk["head"][0].any())                                # the walk nods the head
+        heard = play.heard(self.clips, "graze", "walk", standing=True)
+        self.assertNotIn("head", heard["walk"])                               # the graze claims it
+        self.assertEqual(heard["breathe"], [])                                # the walk claims its anchor, the body
+        posed = self.layered("graze", 2.0, over="walk", standing=True, clock=0.4)
+        np.testing.assert_allclose(posed["head"][0], [30, 0, 0])
+        np.testing.assert_allclose(posed["body"][0], walk["body"][0])         # 2.4 s is two rounds of the walk
+        np.testing.assert_allclose(posed["body"][2], [1, 1, 1])
+        self.assertEqual(play.period(self.clips, self.model, "graze", "walk", True), 1.2)
+        # Standing, the breath is heard on the body and quiet on the head the graze claims.
+        self.assertEqual(play.heard(self.clips, "graze", standing=True), {"graze": ["head"], "breathe": ["body"]})
+        standing = self.layered("graze", 1.0, standing=True)
+        np.testing.assert_allclose(standing["body"][2], [1.04, 1, 1])
+        np.testing.assert_allclose(standing["head"][2], [1, 1, 1])
+        self.assertIsNone(play.period(self.clips, self.model, "lookout", standing=True))     # nothing else is heard
+
+    def test_scale_adds_as_its_difference_from_one(self):
+        posed = self.layered("whistle", 0.3, standing=True, clock=0.7)        # breathe at 1 s: head 0.96
+        np.testing.assert_allclose(posed["head"][0], [10, 0, 0])
+        np.testing.assert_allclose(posed["head"][2], [0.96, 1, 1])
+        np.testing.assert_allclose(posed["body"][2], [1.04, 1, 1])
+
+    def test_only_what_the_play_data_allows(self):
+        for clip, over in (("whistle", "graze"), ("breathe", "walk"), ("lookout", "walk"), ("whistle", "rear"),
+                           ("walk", "graze"), ("graze", "fly")):
+            with self.assertRaises(ValueError, msg=f"{clip} over {over}"):
+                play.heard(self.clips, clip, over)
+        with self.assertRaisesRegex(ValueError, "'whistle' does not play over 'graze': it plays over walk, lookout"):
+            play.layered(self.model, self.clips, "whistle", [0.0], over="graze")
+        with self.assertRaises(KeyError):
+            play.heard(self.clips, "fly")
 
 
 class Seam(unittest.TestCase):
