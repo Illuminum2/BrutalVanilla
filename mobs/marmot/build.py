@@ -37,8 +37,10 @@ Face (front of the skull, 4 wide x 3 high, top row first; E eye, M muzzle in fro
 
 import math
 
+import numpy as np
+
 from brutalvanilla import gait
-from brutalvanilla.animate import REST, Pose, Timeline, between, curve, own_scale, pos, rot, twitch, wave
+from brutalvanilla.animate import REST, Pose, Timeline, between, curve, pos, rot, twitch, wave
 from brutalvanilla.build import Box, Model, Part, mirror
 from brutalvanilla.geometry import rotation
 
@@ -46,6 +48,10 @@ import texture
 
 # The walk (behaviour.md, Gait): lateral sequence, each foot down 65 % of the cycle.
 MARMOT_WALK = {"hind_left": (0.0, 0.65), "fore_left": (0.25, 0.65), "hind_right": (0.5, 0.65), "fore_right": (0.75, 0.65)}
+# The run (behaviour.md, Gait): a half-bound. Both hind feet land together and push off, a moment in the air, then
+# the fore feet land one after the other. It begins with the left hind foot landing, like the walk.
+MARMOT_BOUND = {"hind_left": (0.0, 0.3), "hind_right": (0.0, 0.3), "fore_left": (0.45, 0.3), "fore_right": (0.55, 0.3)}
+RUN = 0.4   # seconds a bound
 
 # Poses (offsets from rest). On the head, which reaches forward from its pivot, -x tips the muzzle down.
 NECK_OUT = pos(0, 0, -1)  # reared, the head is drawn out of the body along its length, so the skull does not sink into the torso (note 7)
@@ -57,8 +63,16 @@ UPRIGHT = Pose(
     tail=rot(-95) + pos(0, 1, -1.3),                 # back along the ground behind, a prop; lifted out of it
 )
 NIBBLE = Pose(head=rot(-26))                     # muzzle in the grass
-WHISTLE = UPRIGHT | Pose(head=rot(-52) + NECK_OUT, body=rot(70, about=SEAT), tail=rot(-105) + pos(0, 1, -1.3))   # a sharp jerk forward, tail up
-POSES = {"upright": UPRIGHT, "nibble": NIBBLE, "whistle": WHISTLE}
+JERK = Pose(head=rot(8))                         # the whistle: the head thrown up 8 degrees, on top of whatever pose it is in
+# Sleep: flat on the belly with the legs drawn up under it, the head tucked round to the left flank, the tail
+# wrapped round to the same side.
+_TUCKED = {leg: pos(0, 1, 0) for leg in ("front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left")}
+SETTLE = Pose(head=rot(-12))                                  # a look at the spot
+DOWN = Pose(body=pos(0, -1, 0), head=rot(-8), **_TUCKED)       # on the belly, the legs under it
+CURLED = DOWN | Pose(head=rot(-22, 62, 0) + pos(-0.5, 0, 0.5), tail=rot(-10, -70, 0))
+WAKING = DOWN | Pose(head=rot(-4, 45, 0), tail=rot(-10, -60, 0))   # the head lifts, still turned: getting up starts here
+POSES = {"upright": UPRIGHT, "nibble": NIBBLE, "jerk": JERK, "down": DOWN, "curled": CURLED, "waking": WAKING}
+LEGS = tuple(_TUCKED)
 HIND = ("hind_leg_right", "hind_leg_left")
 
 
@@ -94,9 +108,13 @@ def build(form=None):
     tail.pivot = tail_box.point("front", "top")
 
     walk(mob)
-    idle(mob)
+    run(mob)
+    breathe(mob)
+    graze(mob)
+    sleep(mob)
     lookout(mob)
     whistle(mob)
+    tail_swish(mob)
 
     for coat in COATS:
         name = mob.name if coat is None else f"{mob.name}_{coat}"
@@ -108,23 +126,77 @@ def build(form=None):
 def walk(mob):
     """Short quick steps, the round body swaying over its planted legs; head nods late, tail trails."""
     anim = mob.animation("walk", 1.0, "loop")
-    result = gait.walk(mob, anim, MARMOT_WALK, swing=24, body=gait.body_motion(roll=0.8, sway=0.1, pitch=0.5, heave=0.1))
+    gait.walk(mob, anim, MARMOT_WALK, swing=24, body=gait.body_motion(roll=0.8, sway=0.1, pitch=0.5, heave=0.1))
     curve(anim, "head", "rotation", x=wave(2, 0.5, -0.1), z=wave(2, 1.0, -0.1))
     curve(anim, "tail", "rotation", y=wave(8, 1.0, -0.2), x=wave(3, 0.5, -0.25))
 
 
-def idle(mob):
-    """On all fours: nibbling with quick chews, then the head up to look round; breathing; tail sways."""
-    anim = mob.animation("idle", 8.0, "loop")
-    t = Timeline(anim)
+def run(mob):
+    """The dash to the burrow, a low half-bound: both hind feet push off together, the fore feet land one after
+    the other. The body rocks once a cycle (nose up as the hind feet push, down onto the fore feet) and is highest
+    in the air between; the head is held low and level against the rocking, the tail bobs up behind, late."""
+    anim = mob.animation("run", RUN, "loop")
+    gait.walk(mob, anim, MARMOT_BOUND, swing=22,
+              body=gait.body_motion(pitch=wave(2.5, RUN, 0.05), heave=wave(0.3, RUN, -0.125)))
+    curve(anim, "head", "rotation", x=-6 + wave(-2.5, RUN, 0.0))
+    curve(anim, "tail", "rotation", x=-12 + wave(10, RUN, -0.3))
+
+
+def breathe(mob):
+    """Breathing while it stands: the round body widens and narrows fast, one breath a second, and rises a third as
+    much; head, legs and tail keep their size and place (own_scale's inverse scale and position, written out here
+    so that the autumn coat's belly is left to swell with the body)."""
+    anim = mob.animation("breathe", 2.0, "loop")
+    width, height = 1.0175 + wave(0.0175, 1.0), 1.005 + wave(0.005, 1.0)
+    curve(anim, "body", "scale", x=width, y=height)
+    body = mob.part("body")
+    for child in (c for c in body.children if isinstance(c, Part) and not c.name.startswith("coat_")):
+        arm = np.subtract(child.pivot, body.pivot)
+        curve(anim, child.name, "scale", x=lambda t: 1 / width(t), y=lambda t: 1 / height(t))
+        curve(anim, child.name, "position", x=lambda t, d=arm[0]: (1 / width(t) - 1) * d,
+              y=lambda t, d=arm[1]: (1 / height(t) - 1) * d)
+
+
+def tail_swish(mob):
+    """A gesture: the tail flicks to one side and, smaller, to the other. The two flicks of the old idle, joined."""
+    anim = mob.animation("tail_swish", 0.7, "once")
+    curve(anim, "tail", "rotation", y=twitch(0.05, 12) + twitch(0.35, -10))
+
+
+def graze(mob):
+    """Nibbling grass on all fours: the muzzle goes down into the grass, quick chewing nods (the loop section),
+    then the head comes up again. Only the head moves."""
+    anim = mob.animation("graze", 3.5, "once")
+    t = Timeline(anim, tolerance={"rotation": 0.2})   # so the loop section closes
     t.at(0, REST).at(0.6, NIBBLE).hold(until=3.0)
     t.at(3.5, REST, ease="out")
-    t.at(8.0, REST)
-    t.add("head", "rotation", x=between(wave(3, 0.25), 0.7, 2.9),                 # chewing
-          y=between(wave(18, 4.0, 0.25), 3.6, 7.8) + between(twitch(5.2, -6), 3.6, 7.8))
+    t.add("head", "rotation", x=between(wave(3, 0.25), 0.7, 2.9))   # chewing
     t.write()
-    own_scale(anim, "body", x=1.015 + wave(0.015, 2), y=1.008 + wave(0.008, 2))
-    curve(anim, "tail", "rotation", y=wave(6, 4) + twitch(2.0, 12) + twitch(6.3, -10))
+
+
+def sleep(mob):
+    """Curls up (the way in): a look at the spot, down onto the belly with the legs drawn under it, then the head
+    tucks round to the flank and the tail wraps after it. Asleep (the loop section, 2.0 to 6.0 s): slow breathing,
+    one breath in 2 s, and a twitch of the tail. The way out in three parts, one after the other: it wakes and
+    lifts the head, gets up (the card's hurry stretch, 7.6 to 8.6 s), and shakes itself, head first."""
+    anim = mob.animation("sleep", 10.0, "once")
+    t = Timeline(anim, ground=True)
+    t.at(0, REST).at(0.4, SETTLE)
+    t.at(0.9, DOWN, ease="in")                                           # drops onto the belly
+    t.at(1.6, CURLED, lag={"tail": 0.15})
+    t.hold(until=6.4, lag={})                                            # asleep
+    t.at(7.0, WAKING, ease="out")                                        # wakes, the head comes up
+    t.hold(until=7.6)
+    t.at(8.5, REST, lag={"tail": 0.1})                                   # uncurls and stands up
+    t.hold(until=10.0, lag={})
+    t.add("body", "scale", x=between(wave(0.025, 2.0), 1.7, 6.3))         # slow breathing
+    t.add("tail", "rotation", y=twitch(3.3, 8))
+    t.add("head", "rotation", y=between(wave(8, 0.6), 7.0, 7.6, fade=0.1))   # looks about as it wakes
+    decay = lambda s: np.clip(1 - (s - 8.6) / 0.8, 0, 1)
+    for part, amount, delay in (("head", 12, 0.0), ("tail", 14, 0.1)):   # the shake, head first
+        shake = wave(amount, 0.2, -delay / 0.2)
+        t.add(part, "rotation", z=between(lambda s, f=shake: f(s) * decay(s), 8.6, 9.5, fade=0.08))
+    t.write()
 
 
 def look(turn, body=80, head=-60):
@@ -137,11 +209,14 @@ def look(turn, body=80, head=-60):
 
 
 def lookout(mob):
-    """Rears up on the hind legs, forepaws at the chest; the head turns from side to side in short jerks; back down."""
+    """Rears up on the hind legs, forepaws at the chest; the standing watch (the loop section, 0.6 to 4.0 s): the
+    head turns from side to side in short jerks; then back down. The card claims body, legs and tail for it, not
+    the head, so the whistle's jerk plays on top of the watch."""
     anim = mob.animation("lookout", 5.0, "once")
     t = Timeline(anim, planted=HIND)
     late = {"tail": 0.05, "front_leg_right": 0.06, "front_leg_left": 0.06}
     t.at(0, REST).at(0.5, UPRIGHT, ease="overshoot", amount=0.06, lag=late)
+    t.hold(until=0.7, lag={})                                          # upright and still: the loop section starts here
     for start, turn in ((1.0, 40), (1.9, -40), (2.9, 15), (3.6, 0)):   # left, right, a glance back left, ahead
         t.at(start + 0.12, UPRIGHT | Pose(head=look(turn) + NECK_OUT), ease="out").hold(until=start + 0.7)
     t.at(4.6, REST, lag=late)
@@ -150,12 +225,12 @@ def lookout(mob):
 
 
 def whistle(mob):
-    """From upright: a sharp jerk of head and body as it whistles, the tail flicks up, then down and off."""
-    anim = mob.animation("whistle", 1.6, "once")
-    t = Timeline(anim, planted=HIND)
-    t.at(0, UPRIGHT).at(0.25, UPRIGHT)
-    t.at(0.35, WHISTLE, ease="out", lag={"tail": 0.05})
-    t.at(0.6, UPRIGHT, ease="settle", amount=0.1)
-    t.at(1.4, REST, lag={"tail": 0.1})
-    t.hold(until=1.6, lag={})
+    """The alarm whistle, a gesture: one sharp jerk of the head alone, up and back with a small wobble. The game
+    starts it over the standing watch (lookout leaves the head unclaimed) or over standing on all fours."""
+    anim = mob.animation("whistle", 0.5, "once")
+    t = Timeline(anim)
+    t.at(0, REST).at(0.05, REST)
+    t.at(0.15, JERK, ease="out")
+    t.at(0.4, REST, ease="settle", amount=0.1)
+    t.hold(until=0.5)
     t.write()

@@ -33,7 +33,7 @@
     }
   ],
   "mob": "marmot",
-  "next": 9,
+  "next": 10,
   "notes": [
     {
       "camera": null,
@@ -477,7 +477,7 @@
         "text": "Shipping this pass: preview, check (0 problems), then ship commits and pushes it to pull request #33."
       },
       "stage": "animated",
-      "status": "resolved",
+      "status": "accepted",
       "text": "ship it",
       "version": {
         "built": "2026-12-03T14:08:43Z",
@@ -490,6 +490,124 @@
         "sheet": false,
         "tab": "animated"
       }
+    },
+    {
+      "camera": null,
+      "created": "2026-12-05T23:55:38Z",
+      "model": null,
+      "number": 9,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-05T23:38:21Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Keep tail_swish"
+              ],
+              "text": ""
+            },
+            "header": "Tail flick",
+            "kind": "single",
+            "options": [
+              {
+                "description": "The flicks of the old idle stay, as a gesture the game plays now and then",
+                "label": "Keep tail_swish",
+                "recommended": true
+              },
+              {
+                "description": "No gesture: the marmot only breathes while it stands",
+                "label": "Drop it",
+                "recommended": false
+              }
+            ],
+            "question": "The old idle held two flicks of the tail (12 and 10 degrees to the side). By the move's rules a flick becomes a gesture, so I made tail_swish from them: one clip of 0.7 s, a flick to one side and a smaller one back, every 6 to 20 s. Keep it?"
+          },
+          {
+            "answer": {
+              "picked": [
+                "Claim the tail too"
+              ],
+              "text": ""
+            },
+            "header": "Lookout: the tail",
+            "kind": "single",
+            "options": [
+              {
+                "description": "No tail flick during the watch",
+                "label": "Claim the tail too",
+                "recommended": true
+              },
+              {
+                "description": "The tail stays free; a flick may play on the propped tail",
+                "label": "Body and legs only",
+                "recommended": false
+              }
+            ],
+            "question": "lookout claims the body and the legs, not the head, as decided. I also claimed the tail: on watch it lies back along the ground as a prop (95 degrees off rest), and a tail flick added on top would swing it about the reared body's axis, off the ground. Is that right?"
+          },
+          {
+            "answer": {
+              "picked": [
+                "Good as it is"
+              ],
+              "text": ""
+            },
+            "header": "Sleep pose",
+            "kind": "single",
+            "options": [
+              {
+                "description": "",
+                "label": "Good as it is",
+                "recommended": false
+              },
+              {
+                "description": "Head and tail further round, the head lower",
+                "label": "Curl tighter",
+                "recommended": false
+              },
+              {
+                "description": "Something else about it",
+                "label": "I will write a note",
+                "recommended": false
+              }
+            ],
+            "question": "sleep is new: flat on the belly with the legs under it, the head tucked round to its left flank (62 degrees, nose down 22), the tail wrapped to the same side (70 degrees). Play it on the Animation tab. Does the curl read as asleep?"
+          },
+          {
+            "answer": {
+              "picked": [
+                "Yes, ship it then"
+              ],
+              "text": ""
+            },
+            "header": "Ship",
+            "kind": "single",
+            "options": [
+              {
+                "description": "",
+                "label": "Yes, ship it then",
+                "recommended": true
+              },
+              {
+                "description": "I want to look again after the changes",
+                "label": "Not yet",
+                "recommended": false
+              }
+            ],
+            "question": "The mob is already shipped, so the page has no Ship button for this move. Once your answers above and any notes are carried out and accepted, shall I ship it (commit and push to pull request 33)?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-05T23:55:46Z",
+        "change": null,
+        "text": "All four as built, nothing changed: tail_swish stays (0.7 s, 12 degrees then 10 the other way, every 6 to 20 s); lookout claims body, the four legs and the tail, not the head; the sleep pose stays (head 62 degrees round and 22 down, tail 70 degrees round). check: 0 problems, 0 warnings; walk slide 0.02 and sink 0.01 texel, run slide 0.04 and sink 0.04. Accept this note and I ship to pull request 33."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": ""
     }
   ]
 }
