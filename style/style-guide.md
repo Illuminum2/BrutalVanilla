@@ -13,6 +13,7 @@ only; never copy from them ([CONTRIBUTING](../CONTRIBUTING.md#where-assets-may-c
 |---|---|
 | Textures and mob reworks | Barely Default (for example its wolves) |
 | Creatures | Naturalist |
+| Blocky creatures | WildlifeCraft (its Iberian Peninsula mobs): few boxes, detail in the texture |
 | Animation | Fresh Animations (an aspiration, not a bar) |
 
 ## Textures
@@ -56,19 +57,54 @@ changed or committed; a ramp sampled from them may.
 **Geometry.** Cube sizes are whole texels. Parts rotate freely when
 animated; their rest pose is normally on the grid, but a part may rest at
 an angle where the animal's anatomy does: a tail that hangs or points up,
-drooping ears. Use rotations sparingly, as vanilla does. Silhouettes stay
+drooping ears, a perching bird's body, a sloping neck. An angled box is
+better than a staircase of small boxes for the same shape. Silhouettes stay
 boxy and readable.
+
+**Blocky, not 3D pixel art.** A mob is a few clean boxes with the detail
+painted on them, not a sculpture of many small boxes and 1-texel steps.
+That "3D pixel art" look is the most common reason a model is sent back.
+
+- One box per body part where the part is one shape: neck, head, muzzle,
+  ears, tail, and each leg a plain column (an upper and a lower box only
+  where the leg visibly bends). The body may be two or three boxes shaped
+  to the animal: the ibex (#31) has a deep chest (8×10×8) and a lower rump
+  (8×8×6), which gives it its shoulder line. That is a little more than
+  vanilla does; vanilla's animals will be reworked to match later. No stair-stepped layers to round a back, belly, cheek or haunch.
+- Detail goes in the texture: spots and stripes, toes and claws, ruffs and
+  beards lying on the body, pale stockings, eye rings.
+- A small box only for what sticks out and reads from a few blocks away:
+  ear tufts, a beard hanging free, tusks, horns, antlers.
+- Shape a curve or a slope with a few boxes set at an angle, not with
+  stair-stepped small ones. The golden eagle (`mobs/golden_eagle/`, 20
+  boxes) is the example: its body rests tilted at the perch angle, wings and
+  tail are folded by turning whole parts, and the wing-tip fingers are thin
+  plates. An angled box adds detail without tiny voxels.
+  The badger (#17) does the same for a complex head: skull, muzzle and
+  snout are three boxes, the muzzle and snout one group tipped 12° nose
+  down so the nose bridge slopes instead of stepping, and the nose pad is
+  painted, not built.
+- Antlers and horns are real 3D boxes, thin branching tines, not flat
+  planes; the bodies are what stays simple.
+- Before the first box, look at the most similar mobs already in `mobs/`
+  and at the vanilla neighbour: their box count, leg thickness and head to
+  body ratio. A new mob has no more boxes than its closest neighbour of a
+  similar size unless the animal needs them, and the owner agrees.
+- A large animal may carry a little more detail than a small one, under
+  the same rule.
 
 **Flat parts.** A thin part may be a plane (a cube of zero thickness)
 instead of a box, as vanilla does for the warden's head tendrils: ears,
-horns, fins, whiskers, mostly on smaller mobs. A box stays the default
+fins, whiskers, mostly on smaller mobs. Antlers and horns are 3D boxes,
+not planes. A box stays the default
 where the part is thick enough to read as one. How far a larger mob goes
 fully 3D is decided per mob with the owner.
 
 **Proportions** are decided per mob with the owner. The common ground: the
 mob reads from far away (a clear silhouette and head), uses as few boxes as
 it needs, and stands next to vanilla's cow, fox, frog or camel without
-looking more detailed. Small critters stay simpler; large standout
+looking much more detailed (a body of a few shaped boxes is fine; see
+[blocky, not 3D pixel art](#models)). Small critters stay simpler; large standout
 creatures may have more parts. The parts and their names come from the
 mob's [rig](../rigs/README.md); the technical rules are in
 [the layout](../docs/layout.md#model-rules-the-checker-enforces).
@@ -180,7 +216,11 @@ For one asset. Every box must be ticked, or the asset is listed under
       only where the anatomy does.
 - [ ] Faces of two cubes in one plane looking the same way are painted alike
       where they overlap (they flicker otherwise); `check` finds them.
-- [ ] Flat planes only for thin parts (ears, horns, fins).
+- [ ] Flat planes only for thin parts (ears, fins); antlers and horns are
+      3D boxes.
+- [ ] Blocky, not 3D pixel art: one box per body part, legs plain columns,
+      detail painted in the texture; no more boxes than its most similar
+      mob in `mobs/` without a reason.
 - [ ] Reads from far away; no more detailed than its vanilla neighbours.
 - [ ] Has every part its rig requires, under the rig's names.
 
