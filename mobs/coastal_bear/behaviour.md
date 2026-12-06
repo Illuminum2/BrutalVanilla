@@ -32,7 +32,7 @@ What the idea leaves open, or the real animal does differently:
   bear's 61 are not the measure.
 - Bears at a stream keep their distance from each other; that is game
   logic, not an animation.
-- Sleep is on the belly, head on the front paws, as the mountain bear.
+- Sleep is on the belly, head on the front paws, as the bear.
 - Blinking is a texture swap (`coastal_bear_blink`).
 - Main coat: a warm, slightly reddish mid-brown, lighter than the forest bear.
 - Forms: `old` from the idea. Females are about a quarter smaller but look
