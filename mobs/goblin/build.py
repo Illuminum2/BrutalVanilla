@@ -62,13 +62,20 @@ CURLED = Pose(hips=rot(0, -50, 90) + pos(-5.16, 0, 4.98), body=rot(-18), head=ro
               arm_left=rot(80) + pos(3, -2, -2.1), arm_right=rot(58, 20) + pos(0, -1.2, -0.5),
               leg_left=rot(52) + pos(0, -1, 0), leg_right=rot(58, 0, -8) + pos(0, -1, 0), loincloth=rot(70),
               ear_left=rot(0, 33, 15) + pos(0.1, 0, 0))
-STRETCH = SIT | Pose(body=rot(28) + pos(0, -0.75, 0), head=rot(8), arm_right=rot(-15, 0, 130) + pos(1.3, -2, 0),
-                     arm_left=rot(-15, 0, -130) + pos(-1.3, -2, 0), ear_right=rot(0, -25, 0), ear_left=rot(0, 25, 0), loincloth=rot(70))
+# Standing after sleep: the stretch and the ear scratch, the upper body as it was in the seated poses of the old wake_up.
+STRETCH = Pose(body=rot(28), head=rot(8), arm_right=rot(-15, 0, 130) + pos(1.3, -2, 0),
+               arm_left=rot(-15, 0, -130) + pos(-1.3, -2, 0), ear_right=rot(0, -25, 0), ear_left=rot(0, 25, 0))
 BRANDISH = WINDUP | Pose(body=rot(-4), head=rot(2), arm_left=rot(20, 0, -35), ear_right=rot(0, -25, 0), ear_left=rot(0, 25, 0))
 # Halfway over: the knees and the arm it will lie on are drawn in, so that it rolls over its side, not over them.
 TIPPING = SIT.blend(CURLED, 0.5) | Pose(body=rot(2), arm_left=rot(95) + pos(1.4, -2, -2.1),
                                         arm_right=rot(66, 20) + pos(0, -1, 0), leg_left=rot(92, -5), leg_right=rot(84))
-SCRATCH = SIT | Pose(head=rot(-14, -10, 16), arm_left=rot(-5, 0, -160) + pos(-2.4, -2.8, -0.7), ear_left=rot(0, 12))
+SCRATCH = Pose(body=rot(14), head=rot(-14, -10, 16), arm_left=rot(-5, 0, -160) + pos(-2.4, -2.8, -0.7), ear_left=rot(0, 12))
+# On the way up into them and down again the arms swing forward, as they came from the knees when it sat, so that the
+# shoulders do not open.
+REACH = Pose(body=rot(14), arm_right=rot(54, 4), arm_left=rot(54, -4))
+_HALFWAY = REACH.blend(SCRATCH, 0.5)
+RAISING = _HALFWAY | Pose(arm_left=_HALFWAY.parts["arm_left"] + pos(0.4, 0, 0))   # held in at the shoulder halfway up
+POSES.update(stretch=STRETCH, scratch=SCRATCH, reach=REACH)
 
 
 def build(variant=None):
@@ -110,11 +117,7 @@ def build(variant=None):
     body.add(arm)
     body.add(left_arm)
 
-    walk(mob)
-    idle(mob)
-    attack(mob)
-    run(mob)
-    for animate in (eat_held, fall_asleep, sleep, wake_up, warn, stalk):
+    for animate in (walk, run, stalk, breathe, sway, ear_flick, attack, eat_held, sleep, warn):
         animate(mob)
 
     name = mob.name if variant is None else f"{mob.name}_{variant}"
@@ -150,17 +153,33 @@ def run(mob):
     curve(anim, "body", "rotation", x=-12 + wave(2, 0.3, 0.1), y=wave(6, 0.6, 0.05))
 
 
-def idle(mob):
-    """Standing hunched: breathing, looking around with a quick double look, an ear twitch."""
-    anim = mob.animation("idle", 8.0, "loop")
-    own_scale(anim, "body", x=1.015 + wave(0.015, 2), y=1.006 + wave(0.006, 2))   # not z: the belly would push into the flap
-    look = wave(25, 8) + between(wave(10, 0.4), 5.6, 6.4, fade=0.1)
-    curve(anim, "head", "rotation", x=wave(2, 4, 0.1), y=look)
-    curve(anim, "arm_right", "rotation", x=wave(2, 2, 0.15))
-    curve(anim, "arm_left", "rotation", x=wave(2, 2, 0.2))
-    curve(anim, "ear_right", "rotation", y=twitch(3.1, -20))
-    curve(anim, "ear_left", "rotation", y=twitch(6.6, 15))
-    curve(anim, "loincloth", "rotation", x=wave(1.5, 4, 0.3))   # a slight sway
+def breathe(mob):
+    """Breathing while it stands: the torso widens and narrows, one breath in 1.75 s, and deepens by half as much (a
+    biped's chest). Head and arms keep their size and place; the loincloth swells with the body, so that the belly
+    stays behind it (own_scale's inverse scale and position, written out here to leave the loincloth out)."""
+    anim = mob.animation("breathe", 3.5, "loop")
+    width, depth = 1.0125 + wave(0.0125, 1.75), 1.00625 + wave(0.00625, 1.75)
+    curve(anim, "body", "scale", x=width, z=depth)
+    body = mob.part("body")
+    for child in (c for c in body.children if isinstance(c, Part) and c.name != "loincloth"):
+        arm = np.subtract(child.pivot, body.pivot)
+        curve(anim, child.name, "scale", x=lambda t: 1 / width(t), z=lambda t: 1 / depth(t))
+        curve(anim, child.name, "position", x=lambda t, d=arm[0]: (1 / width(t) - 1) * d,
+              z=lambda t, d=arm[2]: (1 / depth(t) - 1) * d)
+
+
+def sway(mob):
+    """Standing at ease: the big head drifts a little to each side and nods, small as a biped's. Looking round is the
+    game's."""
+    anim = mob.animation("sway", 6.0, "loop")
+    curve(anim, "head", "rotation", x=wave(1.5, 3.0, 0.1), y=wave(4, 6.0) + wave(1, 1.5, 0.3))
+
+
+def ear_flick(mob):
+    """A gesture: one big ear flicks back and returns (the old idle's ear twitch), one clip per side."""
+    for side, sign in (("right", -1), ("left", 1)):
+        anim = mob.animation(f"ear_flick_{side}", 0.4, "once")
+        curve(anim, f"ear_{side}", "rotation", y=twitch(0.05, 20 * sign))
 
 
 def attack(mob):
@@ -205,12 +224,13 @@ def lying_club(mob):
     return m
 
 
-def grounded(mob, t, planted=(0, 0), club=None):
+def grounded(mob, t, planted=(), club=None, loop=None):
     """Key a timeline for a goblin that sits and lies. Its pose part `hips` turns the whole goblin about the hips
     (roll, then yaw), body and legs together. The goblin always rests on the ground, with its lowest point at y 0;
-    between the times `planted` its feet keep their spot and the hips move, before and after them the edge its body
-    rests on does. Between the times `club` the club lies on the ground, whatever the arm does, and the hand takes it
-    up where it left it."""
+    in each span of `planted` (start, end) its feet keep their spot and the hips move; off its feet the edge its body
+    rests on does, until it lies fully over on its side, where the pose says where it lies. Between the times `club`
+    the club lies on the ground, whatever the arm does, and the hand takes it up where it left it. `loop`: the loop
+    section's two ends, keyed exactly so that its seam closes."""
     anim, n = t.animation, int(round(t.animation.length * 60))
     ts = np.linspace(0, anim.length, n + 1)
     names = {p for _, pose, _, _ in t.stops for p in pose.parts} | {p for p, _ in t.extra} | {"hips", "body", *LEGS}
@@ -240,18 +260,26 @@ def grounded(mob, t, planted=(0, 0), club=None):
             slip.append((m @ edge - edge)[2])
         return np.mean(slip)
 
-    first, last = (int(np.searchsorted(ts, x)) for x in planted)
     over = np.zeros((n + 1, 3))                            # how far the goblin is moved over the ground
-    if planted[1]:
+    spans = [[int(np.searchsorted(ts, x)) for x in span] for span in planted]
+    standing = np.zeros(n + 1, dtype=bool)
+    for first, last in spans:
+        standing[first:last + 1] = True
         over[first:last + 1, 2] = [-foot_z(i) for i in range(first, last + 1)]
-        for end, steps in ((n, range(last + 1, n + 1)), (0, range(first - 1, -1, -1))):
-            for i in steps:                                # off its feet it rolls on the spot its body rests on
-                k = i - 1 if end else i + 1
-                was, is_ = (boxes["body"] @ gait.world(mob.part("body"), at(j)).T for j in (k, i))
-                over[i] = over[k] - (is_ - was)[was[:, 1] < was[:, 1].min() + 0.2].mean(axis=0)[:3] * (1, 0, 1)
-            if len(steps):
-                share = np.abs(told["hips"][0][steps, 2] / 90)[:, None]      # ends exactly where the pose says
-                over[steps] -= over[end] * share
+    lying = np.abs(told["hips"][0][:, 2]) > 89.99
+    for (first, last), step in ((span, step) for span in spans for step in (1, -1)):
+        steps, i = [], last + 1 if step == 1 else first - 1
+        while 0 <= i <= n and not standing[i]:
+            steps.append(i)
+            if lying[i]:
+                break
+            i += step
+        for i in steps:                                    # off its feet it rolls on the spot its body rests on
+            was, is_ = (boxes["body"] @ gait.world(mob.part("body"), at(j)).T for j in (i - step, i))
+            over[i] = over[i - step] - (is_ - was)[was[:, 1] < was[:, 1].min() + 0.2].mean(axis=0)[:3] * (1, 0, 1)
+        if steps:
+            share = np.abs(told["hips"][0][steps, 2] / 90)[:, None]          # ends exactly where the pose says
+            over[steps] -= over[steps[-1]] * share
     for i in range(n + 1):
         now = at(i)
         shift = over[i] - (0, min((boxes[p] @ gait.world(mob.part(p), now).T)[:, 1].min() for p in RESTING), 0)
@@ -271,11 +299,15 @@ def grounded(mob, t, planted=(0, 0), club=None):
         for k, channel in ((0, "rotation"), (3, "position")):
             if np.abs(v[:, k:k + 3]).max() > 1e-3:
                 tolerance = {"rotation": 0.4, "position": 0.04}[channel] * (0.4 if club and p in HOLDING else 1)
-                for at_time, value in gait.fit_keys(ts, v[:, k:k + 3], [0], tolerance):
+                for at_time, value in gait.fit_keys(ts, v[:, k:k + 3], [0, *(x / anim.length for x in loop or ())],
+                                                    tolerance):
                     anim.key(p, channel, round(float(at_time), 4), [round(float(x), 3) for x in value])
 
 
 LATE = {"ear_right": 0.12, "ear_left": 0.12, "loincloth": 0.1}
+
+
+EAT_LOOP = (3.5, 4.2)   # two gnaws of the second bout (the card's [play])
 
 
 def eat_held(mob):
@@ -287,46 +319,44 @@ def eat_held(mob):
     t.add("head", "rotation", x=gnaw + between(wave(8, 0.8), 2.7, 3.1), y=between(wave(7, 0.7), 1.5, 2.7))
     for arm in ("arm_right", "arm_left"):
         t.add(arm, "rotation", x=gnaw * -0.4)
-    grounded(mob, t, club=(0.7, 5.2))
+    grounded(mob, t, club=(0.7, 5.2), loop=EAT_LOOP)
 
 
-def fall_asleep(mob):
-    """Lays the club down, drops onto its backside, tips over to the left and curls up."""
-    t = Timeline(mob.animation("fall_asleep", 4.0, "once"))
-    t.at(0, REST).at(0.7, BEND, lag=LATE).hold(until=0.9).at(1.7, SIT, ease="in").hold(until=2.1, lag={})
-    t.at(2.8, TIPPING, ease="in").at(3.6, CURLED, ease="out").hold(until=4.0)
-    grounded(mob, t, planted=(0, 1.7), club=(0.8, 99))
+SLEEP_LOOP = (3.75, 9.75)   # two slow breaths, asleep (the card's [play])
+HURRY = (10.4, 14.2)        # the getting up alone, from lying curled to standing with the club (the card's [play])
 
 
 def sleep(mob):
-    """Asleep on its left side: slow breathing, the upper ear twitches."""
-    t = Timeline(mob.animation("sleep", 6.0, "loop"))
-    t.at(0, CURLED).hold(until=6.0)
-    t.add("body", "rotation", x=wave(1.5, 3))
-    for part, amount, late in (("head", -1.5, 0.08), ("arm_right", -2.5, 0.05)):      # from 0: joins fall_asleep
-        t.add(part, "rotation", x=amount * np.sin(2 * np.pi * late) + wave(amount, 3, -late))
-    t.add("ear_right", "rotation", y=twitch(4.1, -18))
-    grounded(mob, t, club=(-99, 99))
+    """Lays the club down, drops onto its backside, tips over to the left and curls up (the way in); asleep, slow
+    breathing and an ear twitch (the loop section); then it sits up, leans over its feet and gets up taking the club
+    along (the hurry stretch), stretches both arms and scratches its left ear standing."""
+    t = Timeline(mob.animation("sleep", 19.0, "once"))
+    t.at(0, REST).at(0.7, BEND, lag=LATE).hold(until=0.9).at(1.7, SIT, ease="in").hold(until=2.1, lag={})
+    t.at(2.8, TIPPING, ease="in").at(3.6, CURLED, ease="out").hold(until=HURRY[0])
+    t.at(11.2, TIPPING, ease="in").at(12.0, SIT, ease="out").hold(until=12.2)
+    t.at(13.2, BEND, ease="in_out").hold(until=13.4).at(14.05, REST, lag=LATE).hold(until=14.4, lag={})
+    t.at(14.75, REACH).at(15.2, STRETCH, ease="out", lag=LATE).hold(until=16.1)
+    t.at(16.55, REACH, lag=LATE).at(16.875, RAISING, ease="in").at(17.2, SCRATCH, ease="out").hold(until=18.3)
+    t.at(18.425, RAISING, ease="in").at(18.55, REACH, ease="out").at(18.85, REST, lag=LATE)
+    t.add("body", "rotation", x=between(wave(1.5, 3), 3.6, 10.0))                  # a breath in 3 s
+    for part, amount, late in (("head", -1.5, 0.08), ("arm_right", -2.5, 0.05)):
+        t.add(part, "rotation", x=between(wave(amount, 3, -late), 3.6, 10.0))
+    t.add("ear_right", "rotation", y=twitch(7.85, -18))
+    t.add("arm_right", "rotation", z=between(wave(3, 0.25), 15.3, 16.1))          # trembles in the stretch
+    t.add("arm_left", "rotation", z=between(wave(-3, 0.25), 15.3, 16.1) + between(wave(7, 0.2), 17.2, 18.2))
+    t.add("ear_left", "rotation", y=between(wave(10, 0.2, -0.2), 17.2, 18.2))
+    grounded(mob, t, planted=((0, 1.7), (12.0, 19.0)), club=(0.8, 13.3), loop=SLEEP_LOOP)
 
 
-def wake_up(mob):
-    """Sits up slowly, stretches both arms, scratches its left ear, then leans forward over its feet, gets up and
-    takes the club along."""
-    t = Timeline(mob.animation("wake_up", 9.0, "once"))
-    t.at(0, CURLED).at(0.4, CURLED).at(1.2, TIPPING, ease="in").at(2.0, SIT, ease="out").hold(until=2.4)
-    t.at(3.2, STRETCH, lag=LATE).hold(until=4.1).at(4.7, SIT, lag=LATE).at(5.2, SCRATCH).hold(until=6.3)
-    t.at(6.8, SIT).hold(until=7.0).at(8.0, BEND, ease="in_out").hold(until=8.2).at(8.85, REST, lag=LATE)
-    t.add("head", "rotation", z=between(wave(5, 1.4), 2.0, 2.5))
-    t.add("arm_right", "rotation", z=between(wave(3, 0.25), 3.3, 4.1))          # trembles in the stretch
-    t.add("arm_left", "rotation", z=between(wave(-3, 0.25), 3.3, 4.1) + between(wave(7, 0.2), 5.2, 6.2))
-    t.add("ear_left", "rotation", y=between(wave(10, 0.2, -0.2), 5.2, 6.2))
-    grounded(mob, t, planted=(2.0, 9.0), club=(-99, 8.1))
+WARN_LOOP = (1.0625, 1.5125)   # one hop, from just after the first landing (the ears and loincloth down) to the next
 
 
 def warn(mob):
     """Before a pack charges: the club raised and shaken overhead, ears back, three hops on the spot."""
-    t = Timeline(mob.animation("warn", 2.6, "once"))
-    t.at(0, REST).at(0.2, LIFT, ease="in").at(0.5, BRANDISH, ease="out", lag=LATE).hold(until=2.0, lag={})
+    t = Timeline(mob.animation("warn", 2.6, "once"), tolerance={"rotation": 0.1, "position": 0.01})
+    t.at(0, REST).at(0.2, LIFT, ease="in").at(0.5, BRANDISH, ease="out", lag=LATE)
+    for until in (*WARN_LOOP, 2.0):          # keys at the loop section's ends, so that its seam closes
+        t.hold(until=until, lag={})
     t.at(2.25, LIFT, ease="in").at(2.5, REST, ease="out")
     hops = (0.65, 1.1, 1.55)
     air = 0.32      # seconds in the air: a parabola 2 texels high
