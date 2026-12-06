@@ -307,7 +307,8 @@ def check_clips(r, card_path: Path, model_path: Path, card: dict, model, vocabul
                                 f"for its ways in and out ({split(animation, start, end)}); a hold is at least "
                                 f"{HOLD_LEAST:g} s and a third of the longer way. Put everything the action is "
                                 "about into the hold, keep the way in and the way out to getting there and back, "
-                                "and lengthen the hold to a full round of what repeats "
+                                "and give the hold a full round of what repeats; a wait before a strike is "
+                                "held a full second "
                                 "(docs/animating.md#actions-and-loop-sections)")
 
 

@@ -50,8 +50,8 @@ graze = { loop = [0.75, 2.75], claims = ["head"] }    # eight nods: way in 0.75 
 
 - The loop section starts after the chewing has faded in (`between`
   fades over 0.15 s) and spans a whole number of nods, at least one
-  round of everything that repeats (the nods and a sweep) and about 2 s
-  or more. The chewing ends with the hold: the way out only lifts the
+  round of everything that repeats (the nods and a sweep) and at least
+  1 s. The chewing ends with the hold: the way out only lifts the
   head.
 - **Every period in the loop section must divide its length.** The
   rhinoceros swept in 3.8 s and nodded in 0.8 s, which never line up;
@@ -78,7 +78,7 @@ graze = { loop = [0.75, 2.75], claims = ["head"] }    # eight nods: way in 0.75 
   rule above; the sweep's period had to change to close the section.
 - **A sliver of a hold** (marmot, 2026-12): three nods, 0.75 s, after
   the old advice to keep the loop short. The hold carries all the
-  chewing and is about 2 s or more; nothing in the game needs it short.
+  chewing; nothing in the game needs it short.
 
 ## Examples
 

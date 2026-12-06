@@ -189,9 +189,13 @@ once.
 
 How long each part is:
 
-- The hold is at least one full round of everything that repeats. Where
-  something moves in it, it is about 2 s or more; a hold that is a still
-  pose (an `alert`, a lurk) is at least 1 s.
+- The hold is at least one full round of everything that repeats, and at
+  least 1 s. Do not repeat a round to fill time: the game repeats the
+  hold itself, so two rounds of the same look like one. A hold is longer
+  than a round only where its rounds differ (the heron's preen goes to
+  one wing, then the other).
+- A wait before a strike stays near that 1 s: the clip always plays its
+  hold once, so every second of waiting is a second before the strike.
 - There is no upper limit: the content decides. Never shorten a hold so
   the game can leave quickly; the game can leave any action at any
   moment ([below](#hurrying-an-action)).
