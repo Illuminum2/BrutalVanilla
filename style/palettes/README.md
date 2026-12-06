@@ -51,6 +51,9 @@ uses ([palette rule](../style-guide.md#textures)).
 4. Add a row to the table above: kind, and what it was sampled or derived
    from (for a new ramp, its hue, saturation and lightness range).
 5. The new ramp is reviewed with the texture that first uses it.
+| `pike_scale.hex` | New | Pike back and flanks, 7 shades dark cool green to warm olive: hue 150° to 68°, saturation 0.30 to 0.38, lightness 0.10 to 0.53 |
+| `pike_belly.hex` | New | Pike belly and pale spots, 4 shades of cream: hue 60° to 48°, saturation 0.18 to 0.45, lightness 0.55 to 0.88 |
+| `pike_fin.hex` | New | Pike fins, 5 shades dark red-brown to orange: hue 355° to 30°, saturation 0.30 to 0.50, lightness 0.14 to 0.54 |
 | `lynx_fur.hex` | New | Eurasian lynx coat, tawny grey-brown, 7 shades: hue 16° to 38°, saturation 0.20 to 0.40, lightness 0.17 to 0.69; greyer and lighter than `bear_fur` |
 | `lynx_cream.hex` | New | Lynx belly, chin and inner ears, 5 shades of cream: hue 28° to 45°, saturation 0.12 to 0.32, lightness 0.46 to 0.88 |
 | `lynx_dark.hex` | New | Lynx ear tufts, tail tip and spots, 4 near-black warm greys: hue 14° to 26°, saturation 0.10 to 0.17, lightness 0.08 to 0.26 (no pure black) |
