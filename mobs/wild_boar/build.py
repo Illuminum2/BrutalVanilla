@@ -207,16 +207,17 @@ SEAM = {"rotation": 0.1, "position": 0.01}
 
 
 def graze(mob):
-    """Foraging: snout down into the ground (the way in), short shoves forward and up (the loop section,
-    1.2 to 2.2 s: two shoves), up again (the way out). The tail is left to tail_swish."""
-    anim = mob.animation("graze", 3.0, "once")
+    """Foraging: snout down into the ground (the way in, settled by 0.7 s), short shoves forward and up
+    (the loop section, 0.7 to 2.7 s: four shoves, every one of them), up again (the way out).
+    The tail is left to tail_swish."""
+    anim = mob.animation("graze", 3.3, "once")
     t = Timeline(anim, planted=LEGS, tolerance=SEAM)
     late = {"ear_right": 0.1, "ear_left": 0.1, "tail": 0.15}
-    t.at(0, REST).at(0.5, ROOT_DOWN, lag=late)
-    for start in (0.75, 1.25, 1.75):
+    t.at(0, REST).at(0.5, ROOT_DOWN, lag=late).hold(until=0.7, lag={})
+    for start in (0.75, 1.25, 1.75, 2.25):
         t.at(start + 0.15, ROOT_PUSH, ease="out").at(start + 0.45, ROOT_DOWN, ease="in_out")
-    t.at(2.6, REST, lag=late)
-    t.hold(until=3.0, lag={})
+    t.at(3.1, REST, lag=late)
+    t.hold(until=3.3, lag={})
     t.write()
 
 
@@ -360,16 +361,16 @@ def sleep(mob):
 
 
 def wallow(mob):
-    """Rolling in the mud: down onto its side, over towards the back, rubbing shoulder and neck with
-    kicking legs (the loop section, 3.0 to 4.6 s: two rocks), back onto the side and up (the hurry
-    stretch, 4.9 to 7.0 s) with a short shake."""
-    anim = mob.animation("wallow", 8.0, "once")
+    """Rolling in the mud: down onto its side, over towards the back (the way in), rubbing shoulder and
+    neck with kicking legs (the loop section, 3.0 to 5.4 s: three rocks), back onto the side and up (the
+    hurry stretch, 5.55 to 7.65 s) with a short shake."""
+    anim = mob.animation("wallow", 8.65, "once")
     on_ground(mob, anim, [(0, REST, "linear", {})] + get_down(0.1, 0.9) + [
-        (2.8, RUB, "in_out", {}), (4.9, RUB, "linear", {}), (5.4, SIDE, "in_out", {}),
-        (5.9, BELLY, "in_out", LATE), (6.4, SIT, "in_out", LATE), (6.9, REST, "in_out", LATE), (8.0, REST, "linear", {})],
-        {"front_leg_right": [(0, 0.35), (5.9, 8.0)], "front_leg_left": [(0, 0.5), (6.0, 8.0)],
-         "hind_leg_right": [(0, 1.3), (6.35, 8.0)], "hind_leg_left": [(0, 1.4), (6.45, 8.0)]},
-        [("body", "rotation", {"z": between(wave(12, 0.8), 2.7, 5.0), "y": between(wave(5, 0.8, 0.25), 2.7, 5.0)}),
-         ("head", "rotation", {"x": between(wave(6, 0.8, 0.2), 2.7, 5.0)})]
-        + [(leg, "rotation", {"x": between(wave(18, 0.4, phase), 2.8, 4.9)})
-           for leg, phase in zip(LEGS, (0.0, 0.3, 0.55, 0.8))] + shake(7.0, 0.9, 0.8))
+        (2.8, RUB, "in_out", {}), (5.55, RUB, "linear", {}), (6.05, SIDE, "in_out", {}),
+        (6.55, BELLY, "in_out", LATE), (7.05, SIT, "in_out", LATE), (7.55, REST, "in_out", LATE), (8.65, REST, "linear", {})],
+        {"front_leg_right": [(0, 0.35), (6.55, 8.65)], "front_leg_left": [(0, 0.5), (6.65, 8.65)],
+         "hind_leg_right": [(0, 1.3), (7.0, 8.65)], "hind_leg_left": [(0, 1.4), (7.1, 8.65)]},
+        [("body", "rotation", {"z": between(wave(12, 0.8), 2.7, 5.65), "y": between(wave(5, 0.8, 0.25), 2.7, 5.65)}),
+         ("head", "rotation", {"x": between(wave(6, 0.8, 0.2), 2.7, 5.65)})]
+        + [(leg, "rotation", {"x": between(wave(18, 0.4, phase), 2.8, 5.55)})
+           for leg, phase in zip(LEGS, (0.0, 0.3, 0.55, 0.8))] + shake(7.65, 0.9, 0.8))

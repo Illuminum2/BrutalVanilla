@@ -167,7 +167,7 @@
     },
     "graze": {
       "play": "action",
-      "length": 3.0,
+      "length": 3.3,
       "loops": false,
       "parts": [
         "body",
@@ -184,8 +184,8 @@
         "head"
       ],
       "loop": [
-        1.2,
-        2.2
+        0.7,
+        2.7
       ],
       "with": []
     },
@@ -253,7 +253,7 @@
     },
     "wallow": {
       "play": "action",
-      "length": 8.0,
+      "length": 8.65,
       "loops": false,
       "parts": [
         "body",
@@ -280,12 +280,12 @@
       ],
       "loop": [
         3.0,
-        4.6
+        5.4
       ],
       "with": [],
       "hurry": {
-        "from": 4.9,
-        "to": 7.0,
+        "from": 5.55,
+        "to": 7.65,
         "least": 1.0
       }
     }
