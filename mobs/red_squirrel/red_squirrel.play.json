@@ -93,7 +93,7 @@
     },
     "eat_held": {
       "play": "action",
-      "length": 4.4,
+      "length": 3.7,
       "loops": false,
       "parts": [
         "body",
@@ -117,8 +117,8 @@
         "tail_mid"
       ],
       "loop": [
-        1.0,
-        3.0
+        0.75,
+        2.75
       ],
       "with": []
     },
@@ -146,14 +146,14 @@
         "hind_leg_left"
       ],
       "loop": [
-        0.6,
-        1.2
+        0.35,
+        2.9
       ],
       "with": []
     },
     "alert": {
       "play": "action",
-      "length": 3.2,
+      "length": 3.0,
       "loops": false,
       "parts": [
         "body",
@@ -173,8 +173,8 @@
         "tail_mid"
       ],
       "loop": [
-        0.8,
-        1.6
+        0.6,
+        2.0
       ],
       "with": []
     },

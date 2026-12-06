@@ -229,14 +229,14 @@ def gestures(mob):
 
 def eat_held(mob):
     """Sits up with the food in the paws at the mouth (the way in), quick nibbles with the paws turning it (the loop
-    section, 1.0 to 3.0 s), down again (the way out)."""
-    anim = mob.animation("eat_held", 4.4, "once")
+    section, 0.75 to 2.75 s: the nibbling fades in before it and out after it), down again (the way out)."""
+    anim = mob.animation("eat_held", 3.7, "once")
     t = Timeline(anim, tolerance=SEAM)
     t.at(0, REST).at(0.5, EAT, lag=LATE)
-    t.hold(until=3.6, lag={})
-    t.at(4.1, REST, lag=LATE)
-    t.hold(until=4.4, lag={})
-    nibble = lambda f: between(f, 0.7, 3.5)
+    t.hold(until=3.0, lag={})
+    t.at(3.5, REST, lag=LATE)
+    t.hold(until=3.7, lag={})
+    nibble = lambda f: between(f, 0.55, 2.95)
     t.add("head", "rotation", x=nibble(wave(3, 0.25)))                          # quick bites
     t.add("front_leg_right", "rotation", x=nibble(wave(4, 1.0)), z=nibble(wave(3, 1.0, 0.25)))
     t.add("front_leg_left", "rotation", x=nibble(wave(4, 1.0, 0.5)), z=nibble(wave(3, 1.0, 0.75)))
@@ -260,8 +260,8 @@ def run(mob):
 
 
 def bury(mob):
-    """Leans in, scrapes with the front paws in turn (the loop section, 0.6 to 1.2 s), pushes the food in with the
-    snout, pats it down."""
+    """Leans in (the way in); scrapes with the front paws in turn, pushes the food in with the snout and pats it down
+    (the loop section, 0.35 to 2.9 s, from the dig pose back to it, all still at both ends); stands up (the way out)."""
     anim = mob.animation("bury", 3.6, "once")
     t = Timeline(anim, planted=HIND, tolerance=SEAM)
     t.at(0, REST).at(0.35, DIG)
@@ -276,7 +276,7 @@ def bury(mob):
     t.add("front_leg_right", "rotation", x=between(wave(-12, 0.25), 2.25, 2.85))   # pats
     t.add("front_leg_left", "rotation", x=between(wave(-12, 0.25), 2.25, 2.85))
     t.add("head", "rotation", x=between(wave(4, 0.3), 0.4, 1.6))
-    t.add("tail_tip", "rotation", x=between(wave(6, 0.6), 0.4, 2.9))
+    t.add("tail_tip", "rotation", x=between(wave(6, 0.6), 0.4, 2.85))
     t.write()
 
 
@@ -294,14 +294,14 @@ def climb(mob):
 
 
 def alert(mob):
-    """Sits up on the hind legs and holds still, watching (the loop section, 0.8 to 1.6 s; the game turns the head
+    """Sits up on the hind legs and holds still, watching (the loop section, 0.6 to 2.0 s; the game turns the head
     to look); down again, and a stamp of the right front foot. The sit-up and the stamp are the old idle's."""
-    anim = mob.animation("alert", 3.2, "once")
+    anim = mob.animation("alert", 3.0, "once")
     t = Timeline(anim, planted=HIND, tolerance=SEAM)
     t.at(0, REST).at(0.4, SIT, ease="overshoot", amount=0.06, lag=LATE)
     t.hold(until=2.0, lag={})
     t.at(2.4, REST, lag=LATE)
-    t.hold(until=3.2, lag={})
+    t.hold(until=3.0, lag={})
     t.add("front_leg_right", "rotation", x=twitch(2.7, -18, 0.25))      # the stamp, swung back
     step(t, ("front_leg_right",), 2.7, 0.25, 0.8)                        # and lifted: no toe through the ground
     t.write()
