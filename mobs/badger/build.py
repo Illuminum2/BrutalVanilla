@@ -275,16 +275,18 @@ def sniff(mob):
 
 def dig(mob):
     """Digging: tipped nose-down about the planted hind feet (the way in), the front paws scraping
-    in turn, reach forward and down, rake back under the chest (the loop section, two scrapes and
-    one rock), then up again."""
-    anim = mob.animation("dig", 3.0, "once")
+    in turn, reach forward and down, rake back under the chest (the loop section, four scrapes and
+    two rocks), then up again."""
+    anim = mob.animation("dig", 4.0, "once")
     t = Timeline(anim, planted=("hind_leg_right", "hind_leg_left"),
                  tolerance={"rotation": 0.1, "position": 0.01})   # so the loop section closes
     # The paws' middle position (10 degrees forward, a texel up in the socket) comes with the pose, so
     # the front feet stay out of the ground while the chest tips down onto them.
     paws = Pose(front_leg_right=rot(10) + pos(0, 1, 0), front_leg_left=rot(10) + pos(0, 1, 0))
-    t.at(0, REST).at(0.4, DIGGING | paws).hold(until=2.6).at(3.0, REST)
-    scraping = (0.4, 2.6)
+    # The loop's ends (0.825, 3.225) lie clear of the scraping's fades, an eighth of a scrape before a
+    # paw's middle, where neither the swing nor the lift turns sharply; keys on them.
+    t.at(0, REST).at(0.4, DIGGING | paws).hold(until=0.825).hold(until=3.225).hold(until=3.6).at(4.0, REST)
+    scraping = (0.4, 3.6)
     for leg, phase in (("front_leg_right", 0.0), ("front_leg_left", 0.5)):
         # forward (lower end out) to 30 degrees, back to -10: the paw rakes the earth back;
         # lifted in its socket most at both ends of the swing (0.7 to 1.3 texel, twice per
@@ -299,18 +301,18 @@ def dig(mob):
 def warn(mob):
     """The threat display: gather, then the fur stands up (the body swells), head low and
     forward, tail up, ears flat; holds with a growling tremor (the loop section), then settles back."""
-    anim = mob.animation("warn", 3.2, "once")
-    t = Timeline(anim)
+    anim = mob.animation("warn", 3.9, "once")
+    t = Timeline(anim, tolerance={"rotation": 0.05})   # the growl is small and quick: so the loop section closes
     late = {"tail": 0.12, "ear_right": 0.05, "ear_left": 0.05, "fringe_right": 0.1, "fringe_left": 0.12}
     t.at(0, REST).at(0.25, CROUCH)
     t.at(0.6, BRISTLED, ease="overshoot", amount=0.08, lag=late)
-    t.hold(until=2.5, lag={})
-    t.at(3.0, REST, ease="in_out", lag=late)
-    t.add("head", "rotation", x=between(wave(1.2, 0.11), 0.8, 2.4, fade=0.2))   # the growl
+    t.hold(until=0.825, lag={}).hold(until=3.025, lag={}).hold(until=3.225, lag={})   # keys on the loop's ends
+    t.at(3.725, REST, ease="in_out", lag=late)
+    t.add("head", "rotation", x=between(wave(1.2, 0.11), 0.6, 3.225, fade=0.2))   # the growl; the loop's ends at its zero crossings
     t.write()
     # Fur up: the body's own boxes swell 7% across and 5% up while bristled; the legs, head
     # and tail keep their size and place.
-    swell = between(1, 0.3, 3.0, fade=0.4)
+    swell = between(1, 0.3, 3.725, fade=0.4)
     own_scale(anim, "body", x=1 + 0.07 * swell, y=1 + 0.05 * swell)
 
 
@@ -331,18 +333,20 @@ def run(mob):
 
 
 def eat_ground(mob):
-    """Snuffling along the ground from side to side, biting at the food there, a tug, then
-    chewing with the nose just off the ground (the loop section, two chews)."""
-    anim = mob.animation("eat_ground", 4.0, "once")
-    t = Timeline(anim)
+    """The nose down to the food (the way in); then snuffling along the ground from side to side,
+    biting at the food there, a tug, and chewing with the nose just off the ground (the loop
+    section, one such round); the head up again."""
+    anim = mob.animation("eat_ground", 4.15, "once")
+    t = Timeline(anim, tolerance={"rotation": 0.05, "position": 0.01})   # so the loop section closes
     t.at(0, REST).at(0.5, stood(mob, EATING), lag=LATE)
-    t.hold(until=3.4, lag={})
-    t.at(3.85, REST, lag=LATE)
-    t.hold(until=4.0, lag={})
+    t.hold(until=0.65, lag={}).hold(until=3.55, lag={})   # keys on the loop's ends
+    t.at(4.0, REST, lag=LATE)
+    t.hold(until=4.15, lag={})
     # Only ever up from the ground: short sniffs, then bites with a tug to the side, then chewing.
     sniffs, bites, chews = 1.2 + wave(1.2, 0.2), 3 - wave(3, 0.5, 0.25), 3 + wave(1.5, 0.25)
-    t.add("head", "rotation", x=between(sniffs, 0.5, 1.5) + between(bites, 1.4, 2.5) + between(chews, 2.4, 3.4),
-          y=between(wave(9, 1.0), 0.5, 1.5) + between(wave(4, 0.5), 1.4, 2.5), z=between(wave(5, 0.5), 1.4, 2.5))
+    # The round starts once the tail and ears have arrived (0.62 s) and ends where the chews have faded.
+    t.add("head", "rotation", x=between(sniffs, 0.65, 1.65) + between(bites, 1.55, 2.65) + between(chews, 2.55, 3.55),
+          y=between(wave(9, 1.0), 0.65, 1.65) + between(wave(4, 0.5), 1.55, 2.65), z=between(wave(5, 0.5), 1.55, 2.65))
     t.write()
 
 
@@ -372,7 +376,7 @@ def later(f, start, end=None):
     return g
 
 
-ASLEEP = (3.2, 9.2)   # the loop section of sleep: curled up, two slow breaths
+ASLEEP = (2.9, 8.9)   # the loop section of sleep: curled up, two slow breaths
 
 
 def sleep(mob):
@@ -382,8 +386,8 @@ def sleep(mob):
     uncurls and looks round, yawns with the nose up, gets up front first (the card's hurry stretch),
     a long stretch (chest down, rump up, then forward over the trailing hind legs), and a shake that
     runs from the head back to the tail."""
-    anim = mob.animation("sleep", 16.2, "once")
-    t = Timeline(anim)
+    anim = mob.animation("sleep", 15.9, "once")
+    t = Timeline(anim, tolerance={"scale": 0.0005})   # the breath is small: so the loop section closes
     # The way in.
     t.at(0, REST).at(0.6, stood(mob, FRONT_UP), lag=LATE)
     t.at(1.2, LYING, lag=LATE)
@@ -392,7 +396,7 @@ def sleep(mob):
     bend_neck(t, 1.5, 2.7)
     # Asleep. Every formula is still at both ends of the section.
     start, end = ASLEEP
-    t.hold(until=end, lag={})
+    t.hold(until=start, lag={}).hold(until=end, lag={})   # keys on the loop's ends
     t.add("body", "scale", x=later(0.012 - wave(0.012, 3, 0.25), start, end),
           y=later(0.007 - wave(0.007, 3, 0.25), start, end))
     t.add("ear_right", "rotation", x=later(twitch(4.1, 14), start))
