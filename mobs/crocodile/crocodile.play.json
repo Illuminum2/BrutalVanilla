@@ -94,7 +94,7 @@
     },
     "hiss": {
       "play": "action",
-      "length": 3.6,
+      "length": 4.95,
       "loops": false,
       "parts": [
         "body",
@@ -114,7 +114,7 @@
       ],
       "loop": [
         1.0,
-        2.6
+        4.2
       ],
       "with": []
     },
@@ -144,7 +144,7 @@
     },
     "eat_ground": {
       "play": "action",
-      "length": 4.4,
+      "length": 5.9,
       "loops": false,
       "parts": [
         "body",
@@ -161,7 +161,7 @@
       ],
       "loop": [
         0.5,
-        2.2
+        3.9
       ],
       "with": []
     },
@@ -196,7 +196,7 @@
     },
     "bask": {
       "play": "action",
-      "length": 15.4,
+      "length": 12.6,
       "loops": false,
       "parts": [
         "body",
@@ -223,19 +223,19 @@
         "tail_tip"
       ],
       "loop": [
-        7.0,
-        12.0
+        4.4,
+        9.4
       ],
       "with": [],
       "hurry": {
-        "from": 12.2,
-        "to": 15.2,
+        "from": 9.6,
+        "to": 12.6,
         "least": 1.0
       }
     },
     "sleep": {
       "play": "action",
-      "length": 17.2,
+      "length": 17.0,
       "loops": false,
       "parts": [
         "body",

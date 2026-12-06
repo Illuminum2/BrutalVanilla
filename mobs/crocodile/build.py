@@ -183,16 +183,17 @@ def attack(mob):
 def hiss(mob):
     """Front raised on all four feet, mouth wide and trembling, the tail tip flicking (the loop
     section), then down again."""
-    anim = mob.animation("hiss", 3.6, "once")
+    anim = mob.animation("hiss", 4.95, "once")
     t = Timeline(anim, planted=LEGS, tolerance=CLOSE)
     t.at(0, REST)
     t.at(0.5, HISS, ease="overshoot", amount=0.06, lag={"tail": 0.08, "tail_mid": 0.14, "tail_tip": 0.2})
-    t.hold(until=3.0, lag={})
-    t.at(3.55, REST)
-    # The loop section (the card's [play]) is one swing of the head: 1.6 s, eight trembles, two flicks.
-    t.add("jaw", "rotation", x=between(wave(1.5, 0.2), 0.7, 2.9))
-    t.add("head", "rotation", y=between(wave(3, 1.6), 0.7, 2.9))
-    t.add("tail_tip", "rotation", y=between(wave(9, 0.8), 0.8, 2.9))
+    t.hold(until=4.4, lag={})
+    t.at(4.95, REST)
+    # The loop section (the card's [play], 1.0 to 4.2 s) is two swings of the head: 3.2 s, sixteen
+    # trembles, four flicks. The trembling fades out in the 0.15 s after it.
+    t.add("jaw", "rotation", x=between(wave(1.5, 0.2), 0.7, 4.35))
+    t.add("head", "rotation", y=between(wave(3, 1.6), 0.7, 4.35))
+    t.add("tail_tip", "rotation", y=between(wave(9, 0.8), 0.8, 4.35))
     return t.write()
 
 
@@ -208,17 +209,17 @@ def run(mob):
 
 
 def eat_ground(mob):
-    """Bites at the ground, then swallows with the head tossed back: one bite and toss is the loop
-    section (0.5 to 2.2 s, from one bite to the next), the second leads back to rest."""
-    anim = mob.animation("eat_ground", 4.4, "once")
+    """Bites at the ground, then swallows with the head tossed back: two bites and tosses are the loop
+    section (0.5 to 3.9 s, from one bite to the third), the last toss swallows and leads back to rest."""
+    anim = mob.animation("eat_ground", 5.9, "once")
     t = Timeline(anim, planted=LEGS, tolerance=CLOSE)
-    t.at(0, REST).at(0.5, BITE)
-    t.at(1.1, TOSS, ease="out").hold(until=1.7)
-    t.at(2.2, BITE)
-    t.at(2.8, TOSS, ease="out").hold(until=3.4)
-    t.at(4.2, REST).hold(until=4.4)
+    t.at(0, REST)
+    for bite in (0.5, 2.2, 3.9):
+        t.at(bite, BITE)
+        t.at(bite + 0.6, TOSS, ease="out").hold(until=bite + 1.2)
+    t.at(5.9, REST)
     snap = lambda s: 5 + 5 * math.sin(2 * math.pi * s / 0.3)
-    t.add("jaw", "rotation", x=between(snap, 1.1, 1.7) + between(snap, 2.8, 3.4))
+    t.add("jaw", "rotation", x=between(snap, 1.1, 1.7) + between(snap, 2.8, 3.4) + between(snap, 4.5, 5.1))
     return t.write()
 
 
@@ -239,13 +240,13 @@ def bask(mob):
     """Down onto the belly, the legs sliding out to the sides; the mouth opens slowly and is held
     open in the sun with slow breaths, the head and tail drifting a little (the loop section); then
     it shuts and the crocodile lifts itself onto its legs (the hurry stretch)."""
-    anim = mob.animation("bask", 15.4, "once")
+    anim = mob.animation("bask", 12.6, "once")
     t = Timeline(anim, tolerance=CLOSE)
     t.at(0, REST).at(1.6, FLAT)
-    t.at(6.6, GAPING).hold(until=12.2)                           # the slow gape: 5 s, as the old idle's
-    t.at(13.4, FLAT)
-    t.at(15.2, REST).hold(until=15.4)
-    life = (1.6, 12.2)                                           # the loop section 7.0 to 12.0: two breaths
+    t.at(4.0, GAPING).hold(until=9.6)                            # the slow gape: 2.4 s
+    t.at(10.8, FLAT)
+    t.at(12.6, REST)
+    life = (1.6, 9.6)                                            # the loop section 4.4 to 9.4: two breaths
     t.add("body", "scale", x=between(0.008 + wave(0.008, 2.5), *life))
     t.add("head", "rotation", y=between(wave(1, 5), *life))
     t.add("tail", "rotation", y=between(wave(1, 5), *life))
@@ -258,13 +259,13 @@ def sleep(mob):
     """Sinks onto its belly, the legs slide out (the way in); asleep flat on the bank with the jaws
     nearly shut, nothing moving but the slow breath (the loop section); a wide yawn, a slow look
     round, then up onto its legs (the hurry stretch)."""
-    anim = mob.animation("sleep", 17.2, "once")
+    anim = mob.animation("sleep", 17.0, "once")
     t = Timeline(anim, tolerance=CLOSE)
     t.at(0, REST).at(1.6, FLAT)
     t.at(2.7, ASLEEP).hold(until=11.6)
     t.at(12.8, YAWN).hold(until=13.4)
     t.at(14.2, FLAT).hold(until=15.2)
-    t.at(17.0, REST).hold(until=17.2)
+    t.at(17.0, REST)
     t.add("body", "scale", x=between(0.012 + wave(0.012, 4.0), 3.0, 11.4))    # the loop 3.2 to 11.2: two breaths
     t.add("head", "rotation", y=between(wave(6, 1.0), 14.2, 15.2))           # looks round before it gets up
     return t.write()
