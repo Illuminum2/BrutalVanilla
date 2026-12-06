@@ -4,6 +4,8 @@
 
 - The largest brown bear, sleek and heavy-bellied, that fishes for salmon standing in streams and swims well.
 - First version: the ten wanted animations plus attack, with a plunge into the water for catching fish (`pounce`).
+  Moved to the layered animations (owner's request on the pull request): standing is the ambients
+  `breathe` and `sway` with the gesture `ear_flick`; sleep is one action.
 - Reads by its size, the massive broad head, short smooth fur with no ruff or fringe and a belly that hangs low.
 - Ears and tail only follow the body, late and small; the short fur has no moving planes.
 - Walk: a slow lateral four-beat walk up to about 1.5 blocks/s, a gallop when charging or fleeing, a paddle in water.
@@ -21,7 +23,8 @@ What the idea leaves open, or the real animal does differently:
 - **Swimming** is a dog paddle: the body low, only the head and the top of
   the back above water, the head held up, all four legs paddling in turn.
 - **Rear** is to look and scent, as in the other bears, not a threat.
-  Its warning is a short bluff charge (`charge`, planned).
+  Its bluff charge is the `run` (the same gallop, stopping short is the game's), so it has no
+  `charge` of its own.
 - **Blocky, not 3D pixel art** (the owner's rule, PR #72): its bulk comes
   from a few well-sized boxes, a deep chest and a heavy belly-and-rump box,
   legs as plain columns; claws, muzzle and the sleek fur are painted. No
@@ -40,16 +43,18 @@ What the idea leaves open, or the real animal does differently:
 | animation | trigger | parts that move |
 |---|---|---|
 | `walk` | moving | four legs; `body` bob and roll; `head` low nod; `ear_left`, `ear_right`, `tail` follow |
-| `idle` | standing | `body` breathing; `head` turn and nose up; one ear flick |
-| `run` | charging, fleeing | four legs in a gallop; `body` bunches and stretches; `head` level |
-| `swim` | in deep water | four legs paddle; `body` low and level; `head` up, a small nod |
-| `pounce` | standing in a stream with fish | `body` and `head` low, watching; a leap forward; front legs reach and pin; `head` plunges, back up |
-| `eat_ground` | after a catch, food on the ground | `front_leg_right` holds down; `head` tearing jerks and chewing nods |
-| `rear` | player in sight, now and then | `body` up about the hips; hind legs planted; front legs hang; `head` turns, nose up |
+| `run` | charging (also the bluff charge), fleeing | four legs in a gallop; `body` heave; `head` level |
+| `swim` | in deep water (a gait played by time, about 1 m/s) | four legs paddle; `body` low and level; `head` up, a small nod |
+| `breathe` | always (ambient) | `body` width, one breath in 2.5 s |
+| `sway` | always (ambient) | `head` drifts and nods |
+| `ear_flick` | at random, every 3 to 10 s (gesture) | one ear |
+| `pounce` | standing in a stream with fish | `body` and `head` low, watching (the loop); a leap forward; front legs reach and pin; `head` plunges, back up |
+| `eat_ground` | after a catch, food on the ground | `front_leg_right` holds down; `head` tearing jerks, chewing nods (the loop) |
+| `rear` | player in sight, now and then | `body` up about the hips; hind legs planted; front legs hang; `head` sniffs (the loop) |
 | `attack` | player close | `front_leg_right` swipes out and down; `body`, `head` lean in |
-| `fall_asleep` | night or rest | `body` lowers onto the belly; legs fold forward; `head` onto the paws |
-| `sleep` | asleep | `body` slow breathing; an ear twitch |
-| `wake_up` | after sleep | `head` up; `body` pushes up; a long stretch forward; a shake |
+| `sleep` | night or rest | lies down on the belly; asleep, slow breathing, an ear twitch (the loop); head up and a look round, gets up (the hurry stretch), stretch, shake |
+
+The head turning to look is the game's, on top of every clip.
 
 ## Gait
 
