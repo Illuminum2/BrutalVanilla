@@ -14,17 +14,20 @@ tools = "build.py with a coding agent"
 
 [animations]
 walk = "Slow walk with high-lifted feet and a head bob"
-idle = "Stands still: breathing, a slow neck shift, a look along the water"
-strike = "Slow lean, a flash strike down and forward, a head toss to swallow"
+breathe = "The body widens and narrows, one breath in 1.2 s"
+strike = "Slow lean, waiting over the water (the loop), a flash strike down and forward, a head toss to swallow"
 fly = "Slow deep wingbeats, neck folded back, legs trailing"
 take_off = "Crouch, the wings unfold and raise, two deep strokes up into flight"
 land = "Tips up and brakes with two wing strokes, the legs swing forward, touch down ahead and take the body over them; the wings fold"
-eat_ground = "Picks a fish up from the ground, turns it with two head tosses and gulps it down whole"
-fall_asleep = "The weight goes onto one leg, the other folds up to the belly, the neck sinks into the shoulders"
-sleep = "Asleep on one leg, the beak on the breast: slow breathing, a slight sway"
-wake_up = "The neck comes up, one wing and the leg of that side stretch back, the foot comes down, a shake"
-preen = "Combs the breast, then along one wing with the beak, then a rousing shake"
+eat_ground = "Picks a fish up from the ground, turns it with two head tosses and gulps it down whole (the loop: a gulp)"
+sleep = "The weight goes onto one leg, the other folds up to the belly, the neck sinks into the shoulders; asleep on one leg, the beak on the breast, breathing slowly (the loop); the neck comes up and looks round, the leg comes down, one wing and the leg of that side stretch back, a shake"
+preen = "Combs the breast (the loop), then along one wing with the beak, then a rousing shake"
 
-[walk]
-stride = 0.611
-length = 1.0
+[play]
+fly = { claims = ["wing_right", "wing_left"] }
+take_off = { claims = ["body", "wing_right", "wing_left"] }
+land = { claims = ["body", "wing_right", "wing_left"] }
+strike = { loop = [1.0, 1.3], claims = ["head"] }
+eat_ground = { loop = [3.4, 3.8], claims = ["head"] }
+sleep = { loop = [3.4, 11.4], hurry = { from = 14.3, to = 16.35, least = 0.6 }, claims = ["body", "head", "tail", "wing_right", "wing_left", "leg_right", "leg_left"] }
+preen = { loop = [1.04, 2.34], claims = ["head"] }

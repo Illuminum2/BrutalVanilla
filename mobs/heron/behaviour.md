@@ -29,12 +29,15 @@ What the idea leaves open, or what the real animal does differently:
   step" is a larger lift and a slow swing. The lower shank and toes are a
   part of their own (`foot_right`, `foot_left`), straight at rest and in
   the walk: it folds when a leg is tucked up.
-- Idle: breathing, a slow neck shift, a head turn to look along the
-  water, blinking by texture swap (`heron_blink`).
+- Standing: the rest pose with `breathe` on top, the body one breath in
+  1.2 s. A bird holds its head still, so there is no `sway`; looking
+  along the water is the game turning the head; blinking is a texture
+  swap (`heron_blink`). The heron makes no gestures.
 - It sleeps as real herons rest: on one leg, the other folded up to the
-  belly, the neck sunk into the shoulders. Waking, it stretches one wing
-  and the leg of that side back together. The game shows the blink
-  texture while it sleeps.
+  belly, the neck sunk into the shoulders. Waking, the neck comes up and
+  it looks round, the folded leg comes down, then it stretches one wing
+  and the leg of that side back together and shakes. The game shows the
+  blink texture while it sleeps.
 - Food on the ground is a fish picked up without haste, turned head first
   with two tosses and swallowed whole; herons do not tear food apart.
 
@@ -43,16 +46,14 @@ What the idea leaves open, or what the real animal does differently:
 | animation | trigger | parts that move |
 |---|---|---|
 | `walk` | moving | `leg_right`, `leg_left`; `body` bob; `neck`, `neck_upper`, `head` bob; `plume`, `tail` follow |
-| `idle` | standing | `body` breathing; `neck`, `neck_upper` slow shift; `head` turn; `plume` follows |
-| `strike` | standing in water, at random, or attacking a fish | `body` leans; `neck`, `neck_upper` stretch, then shoot down; `head` tosses; `plume` follows |
+| `breathe` | always (quiet while a gait or `sleep`, `take_off`, `land` holds the body) | `body` widens; `neck`, legs and `tail` keep their size and place |
+| `strike` | standing in water, at random, or attacking a fish | `body` leans; `neck`, `neck_upper` stretch, then the wait (the loop); they shoot down; `head` tosses; `plume` follows |
 | `fly` | in the air | `wing_right`, `wing_left` (with `wing_tip_right`, `wing_tip_left`) beat; `torso` level; `neck`, `neck_upper` folded; legs trail back; `body` heaves with the beat |
-| `take_off` | leaving the ground, then `fly` | `body` crouches and rises; wings unfold and raise, `torso` turns level, two downstrokes; neck folds back; legs swing back |
-| `land` | coming down from `fly` | `body` tips up; spread wings brake with two strokes; legs swing forward, touch down ahead; the body comes over them, the wings fold |
-| `eat_ground` | a fish on the ground | `body` and neck down to it, two nips; lifted; two head tosses; the neck gulps |
-| `fall_asleep` | at rest at night, then `sleep` | `body` over the left leg; `leg_right`, `foot_right` fold up; `neck`, `neck_upper` sink, `head` on the breast |
-| `sleep` | asleep | `body` breathes and sways over the foot; `tail`, `foot_right` twitch once |
-| `wake_up` | waking, after `sleep` | neck up, `head` looks round; `wing_right` and `leg_right` stretch back; a shake from head to tail |
-| `preen` | standing, at random | `neck`, `head` to the breast, then to the left wing, held out a little; a shake |
+| `take_off` | leaving the ground, then `fly` | `body` crouches and rises; wings unfold and raise, `torso` turns level, two downstrokes running into fly's beat; neck folds back; legs swing back |
+| `land` | coming down from `fly` | fly's beat dies away; `body` tips up; spread wings brake with two strokes; legs swing forward, touch down ahead; the body comes over them, the wings fold |
+| `eat_ground` | a fish on the ground | `body` and neck down to it, two nips; lifted; two head tosses; the neck gulps (the loop) |
+| `sleep` | at rest at night | `body` over the left leg; `leg_right`, `foot_right` fold up; `neck`, `neck_upper` sink, `head` on the breast; asleep (the loop): `body` breathes and sways over the foot, `tail`, `foot_right` twitch once; waking: neck up, `head` looks round; the leg comes down (the hurry stretch); `wing_right` and `leg_right` stretch back; a shake from head to tail |
+| `preen` | standing, at random | `neck`, `head` to the breast (the loop), then to the left wing, held out a little; a shake |
 
 ## Gait
 
