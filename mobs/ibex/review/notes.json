@@ -30,6 +30,12 @@
       "kind": "ship",
       "open_notes": [],
       "stage": "animated"
+    },
+    {
+      "at": "2026-12-06T18:40:26Z",
+      "kind": "update",
+      "stage": "animated",
+      "text": "Animations from #78: the move to the layered animation system"
     }
   ],
   "mob": "ibex",

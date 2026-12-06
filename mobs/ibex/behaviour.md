@@ -3,7 +3,7 @@
 ## Summary
 
 - A sturdy mountain goat that stands on ledges for a long time, chewing, and hops between rocks in short, sure jumps.
-- Animations: walk, idle, leap and clash from the idea; run, graze and the three of sleep from the rig.
+- Animations: walk, leap and clash from the idea; run, graze and sleep from the rig; standing is the ambients `breathe` and `sway` with the gestures `ear_flick` and `tail_swish`.
 - It reads from far by the two huge ridged horns that curve back, the thick neck and the plain brown coat.
 - In the clash it rises on its hind legs, tilts its head and drops forward onto its horns.
 - Walk: a calm four-beat walk, about 1 block per second; the same walk plays faster when it hurries.
@@ -14,8 +14,8 @@ What the idea leaves open, or the real animal does differently:
 
 - The main model is the male. Its horns are boxes in steps and reach back
   to about the middle of the body.
-- Chewing: the lower jaw moves sideways in a small circle, in bursts with
-  pauses, so `jaw` is a part of its own.
+- Chewing: the lower jaw moves sideways in a small circle, so `jaw` is a
+  part of its own. It chews with the head low in `graze` (its loop section).
 - Leap: it crouches, pushes off stretched, gathers its legs at the top and
   lands on the front legs. The animation itself lifts the body 12 texels
   (0.75 block); the game must not add that height again.
@@ -35,13 +35,14 @@ What the idea leaves open, or the real animal does differently:
 | animation | trigger | parts that move |
 |---|---|---|
 | `walk` | moving | four legs; `body` bob and slight roll; `neck` and `head` nod; `ear_left`, `ear_right`, `beard`, `tail` follow |
-| `idle` | standing | `body` breathing; `jaw` chews; `head` turns slowly; one ear flicks; `tail` flicks |
+| `breathe` | always (ambient) | `body` widens and narrows |
+| `sway` | always (ambient) | `head` drifts to each side and nods; `beard` late |
+| `ear_flick` | now and then (gesture) | one ear flicks back and down |
+| `tail_swish` | now and then (gesture) | `tail` flicks to the side |
 | `leap` | jumping between ledges | `body` tips up, then down; front legs tuck; hind legs push, then stretch back; `neck` and `head` stay level; `beard`, `ear_left`, `ear_right` and `tail` late |
 | `run` | fleeing | four legs at a gallop; `body` heaves and pitches; `neck` and `head` level; ears back, `tail` up; `beard` late |
-| `graze` | eating plants | `body`, `neck` and `head` down, feet planted; `jaw` chews; an ear and `tail` flick |
-| `fall_asleep` | going to sleep | forelegs fold, then hind legs; `body` down; `neck` and `head` last |
-| `sleep` | asleep | `body` and `head` breathe; `ear_left` twitches |
-| `wake_up` | after sleep | `head` up, `neck` looks round; hind legs, then forelegs; stretch; shake from `head` to `tail` |
+| `graze` | eating plants | `body`, `neck` and `head` down, feet planted; `head` tugs; `jaw` chews and `neck` sweeps (the loop) |
+| `sleep` | going to sleep, asleep, waking | forelegs fold, then hind legs; `body` down; `neck` and `head` last; `body` and `head` breathe and `ear_left` twitches (the loop); `head` up, `neck` looks round; hind legs, then forelegs (the hurry stretch); stretch; shake from `head` to `tail` |
 | `clash` | two males meet | `body` rears about the hips; front legs fold; `neck` and `head` tilt, then strike down; `beard` and `ear_left`, `ear_right` late |
 
 ## Gait

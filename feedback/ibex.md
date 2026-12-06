@@ -9,6 +9,7 @@
 - `status ibex` listed the owner's two reviews and the open points, and `check` warned about each missing animation and each old variant.
 - `measure --model <form>.bbmodel --pose <name>` found a fault that the main model hid: the old form's 5-texel beard went 2.12 texels into the ground in `grazing` and 1.48 in `lying`.
 - The warnings of `gait.walk` led straight to a clean gallop: swing 27 to 21 degrees, pitch 3 to 2 degrees, heave 0.4 to 0.3 texel. Slide is now 0.03 texel at most.
+- Update 78: the issue's numbered move and `check ibex`'s five warnings were a complete checklist; the red deer's `build.py` and clip notes gave the breath, sway and gesture sizes to start from, and `measure --animation` printed each loop section's seam, so the graze and sleep loops closed on the first try with the close fit (`tolerance={"rotation": 0.1, "position": 0.01}`).
 
 ## What did not work
 
@@ -17,6 +18,7 @@
 - With nine animations a build of one model takes about a minute and the whole round (main model, two forms, preview, check) about five. Nothing shows in the conversation meanwhile, and the contributor asked whether anything was running.
 - A still of a rest pose looks unchanged after animation work; the contributor took that for a failed update. The page could mark new animations in the menu.
 - `measure --animation run` says slide is measured only for the walk, although `run` has its own card table. The figures came from printing `gait.walk`'s result.
+- Update 78: `Timeline(ground=True)` lifted the whole sleeping mob by up to 0.14 texel without a word, in step with the head's nod, because the lying chin is 0.07 under the ground; only reading `t.lifted` showed it. `preview --camera -90,0` is refused by the argument parser ([ibex-camera-negative-yaw](ibex-camera-negative-yaw.md)).
 
 ## Tips and tricks
 
@@ -25,8 +27,10 @@
 - For a head down to the ground, push the neck part forward (2.2 texels) as it turns, or it goes through the forelegs.
 - Check every pose on every form, not only on the main model.
 - Stop a running build before editing `build.py`.
+- Update 78: when clips are joined end to end, shift a formula's phase by the offset (`wave(16, 1.4, -10.4 / 1.4)`) so it keeps its old shape. Leave the neck `loose` in `ground=True` when the chin rests on the ground in the pose. Check an ear flick's direction by rotating the ear box's corners with `brutalvanilla.animate._rotations`: pitch +18 moves a sideways ear's top 0.6 texel towards the tail.
 
 ## Problems found
 
 - `joints` flags `neck/throat - body/chest` (3.13 texels in `graze`, 1 in sleep) because it compares box by box. The neck's other box still closes the joint and no hole shows, so this CHECK line is not a fault.
 - Earlier problems: [ibex-formula-gets-array](ibex-formula-gets-array.md), [ibex-joints-no-variants](ibex-joints-no-variants.md), [ibex-refs-rate-limit-message](ibex-refs-rate-limit-message.md).
+- Update 78: `joints` flags the legs drawn up by `ground=True` in `sleep` (1.07 and 1.77 texels into the body), and the old pose's beard in the skull (1.95) and neck/throat gap (1, and 3.13 in `graze`); none of them new to the poses, only the legs' is new and replaces feet 1.6 to 2.0 texels under the ground.
