@@ -1,0 +1,709 @@
+{
+  "events": [
+    {
+      "at": "2026-12-02T10:13:02Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "stage": "concept"
+    },
+    {
+      "at": "2026-12-03T08:49:45Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "stage": "model"
+    },
+    {
+      "at": "2026-12-03T09:00:08Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "stage": "texture"
+    },
+    {
+      "at": "2026-12-03T09:41:22Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "stage": "animated"
+    },
+    {
+      "at": "2026-12-03T09:59:31Z",
+      "committed": "2026-12-03T10:08:08Z",
+      "kind": "ship",
+      "open_notes": [],
+      "stage": "animated"
+    }
+  ],
+  "mob": "rhinoceros",
+  "next": 16,
+  "notes": [
+    {
+      "camera": null,
+      "created": "2026-12-02T10:11:35Z",
+      "model": null,
+      "number": 1,
+      "point": null,
+      "questions": {
+        "asked": "2026-12-02T10:05:15Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "woolly",
+                "muddy"
+              ],
+              "text": ""
+            },
+            "header": "Variants",
+            "kind": "multiple",
+            "options": [
+              {
+                "description": "From the idea: thick shaggy brown fur over shoulders and back, a longer front horn; cold steppes",
+                "label": "woolly",
+                "recommended": true
+              },
+              {
+                "description": "Texture only: coated in dried reddish-grey mud from wallowing; near waterholes",
+                "label": "muddy",
+                "recommended": false
+              },
+              {
+                "description": "Only the main mob",
+                "label": "None",
+                "recommended": false
+              }
+            ],
+            "question": "Which variants should the rhinoceros get (made after the main mob is finished)?"
+          },
+          {
+            "answer": {
+              "picked": [
+                "All six now"
+              ],
+              "text": ""
+            },
+            "header": "Animations",
+            "kind": "single",
+            "options": [
+              {
+                "description": "As in the card",
+                "label": "All six now",
+                "recommended": true
+              },
+              {
+                "description": "walk, idle, graze, alert, charge now; wallow moves to planned",
+                "label": "Wallow later",
+                "recommended": false
+              },
+              {
+                "description": "Also the trot for hurrying and fleeing in this pull request",
+                "label": "Add trot now",
+                "recommended": false
+              }
+            ],
+            "question": "Six animations are planned for this pull request: walk, idle, graze, alert, charge, wallow. Trot and doze come later. Keep it so?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T10:11:40Z",
+        "text": "Card [variants]: woolly and muddy (muddy is texture only). [animations] keeps all six: walk, idle, graze, alert, charge, wallow; trot and doze stay in [planned]."
+      },
+      "stage": "concept",
+      "status": "accepted",
+      "text": ""
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": true,
+        "grid": false,
+        "height": 886,
+        "part": null,
+        "pitch": 32.0,
+        "time": 0.0,
+        "width": 1431,
+        "yaw": 82.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-03T08:24:23Z",
+      "model": "rhinoceros.bbmodel",
+      "number": 3,
+      "point": null,
+      "reply": {
+        "at": "2026-12-03T08:44:35Z",
+        "text": "Rebuilt in far more detail: 42 -> 129 boxes. Body: 13 bands that swell from 12 wide at the neck to 18 at the shoulders, 20 at the barrel and 12 at the rump, with the hump and rump at 27 high. Head: neck fold, cheeks, jaw, brows, square lips, nostrils, two horns, cupped ears. Legs: muscle, joint, shank, round foot, three toes each. Overall 3.53 blocks long, 0.33 over the card, from the horn's reach."
+      },
+      "stage": "model",
+      "status": "accepted",
+      "text": "way more detail",
+      "version": {
+        "built": "2026-12-02T10:25:34Z",
+        "hash": "21ef4a4530cc"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "model"
+      }
+    },
+    {
+      "camera": null,
+      "created": "2026-12-03T08:44:52Z",
+      "model": null,
+      "number": 4,
+      "point": null,
+      "questions": {
+        "asked": "2026-12-03T08:44:36Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Simpler"
+              ],
+              "text": ""
+            },
+            "header": "Detail",
+            "kind": "single",
+            "options": [
+              {
+                "description": "129 boxes, as it is now",
+                "label": "Keep this detail",
+                "recommended": false
+              },
+              {
+                "description": "About 60 boxes: same shape, coarser steps, closer to the style guide",
+                "label": "Simpler",
+                "recommended": false
+              },
+              {
+                "description": "Also skin folds and wrinkles as geometry",
+                "label": "Even more",
+                "recommended": false
+              }
+            ],
+            "question": "The style guide asks for as few boxes as a mob needs, so it does not look more detailed than vanilla's animals next to it. This model has 129 boxes. How much detail do you want?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-03T08:47:21Z",
+        "text": "Simplified: 129 -> 62 boxes. Same outline (hump and rump 27 high, barrel 20 wide, legs showing 7 under the belly). Nostrils, brows, ear openings and separate toes are now left to the texture. Length 3.53 -> 3.45 blocks."
+      },
+      "stage": "model",
+      "status": "accepted",
+      "text": ""
+    },
+    {
+      "camera": null,
+      "created": "2026-12-03T08:50:33Z",
+      "model": null,
+      "number": 5,
+      "point": null,
+      "questions": {
+        "asked": "2026-12-03T08:50:09Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Warm grey-brown"
+              ],
+              "text": ""
+            },
+            "header": "Hide colour",
+            "kind": "single",
+            "options": [
+              {
+                "description": "Dusty savanna grey, as in the walking reference photo",
+                "label": "Warm grey-brown",
+                "recommended": true
+              },
+              {
+                "description": "Plain stone grey, less brown",
+                "label": "Neutral grey",
+                "recommended": false
+              },
+              {
+                "description": "Darker and cooler, heavier looking",
+                "label": "Dark slate",
+                "recommended": false
+              }
+            ],
+            "question": "The rhinoceros needs a new colour ramp for its hide, since no existing ramp fits. Which colour should it be? The horns reuse the boar's tusk ivory, and the eyes and tail tuft its dark bristles."
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-03T08:53:00Z",
+        "text": "New ramp rhino_hide: 7 warm grey-brown shades (hue 8 to 33 degrees, lightness 0.22 to 0.64). Horns and toenails use boar_tusk; eyes, nostrils, ear openings and tail tuft use boar_bristle."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": ""
+    },
+    {
+      "attachments": [
+        "8a4c01ff09177621.png"
+      ],
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 966,
+        "part": null,
+        "pitch": 13.0,
+        "time": 0.0,
+        "width": 1560,
+        "yaw": 310.0,
+        "zoom": 1.06
+      },
+      "created": "2026-12-03T08:52:37Z",
+      "model": "rhinoceros.bbmodel",
+      "number": 6,
+      "point": {
+        "cube": "cheek_front",
+        "face": "east",
+        "part": "body/head",
+        "pixel": [
+          936,
+          587
+        ],
+        "position": [
+          5.0,
+          11.04,
+          -24.97
+        ],
+        "side": "mob's right",
+        "texel": [
+          76,
+          81
+        ]
+      },
+      "reply": {
+        "at": "2026-12-03T08:54:07Z",
+        "evidence": {
+          "region": [
+            904,
+            555,
+            968,
+            619
+          ],
+          "region_changed": 1457,
+          "region_pixels": 4096,
+          "view_changed": 1706,
+          "view_pixels": 1506960
+        },
+        "text": "Eye 2x1 -> 2x2 texels with a glint, its middle 1.5 texels higher (top edge 2 texels), under a dark heavy lid and above a lighter skin fold, as in your photo."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "Place the eyes a bit higher and make them a bit bigger like in this image",
+      "version": {
+        "built": "2026-12-03T08:52:29Z",
+        "hash": "7203e5fbf80b"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 953,
+        "part": null,
+        "pitch": 2.0,
+        "time": 0.0,
+        "width": 1560,
+        "yaw": 290.0,
+        "zoom": 1.06
+      },
+      "created": "2026-12-03T08:55:06Z",
+      "model": "rhinoceros.bbmodel",
+      "number": 7,
+      "point": {
+        "cube": "forehead",
+        "face": "east",
+        "part": "body/head",
+        "pixel": [
+          1005,
+          496
+        ],
+        "position": [
+          5.0,
+          13.55,
+          -25.13
+        ],
+        "side": "mob's right",
+        "texel": [
+          49,
+          85
+        ]
+      },
+      "reply": {
+        "at": "2026-12-03T08:56:17Z",
+        "evidence": {
+          "region": [
+            973,
+            464,
+            1037,
+            528
+          ],
+          "region_changed": 1792,
+          "region_pixels": 4096,
+          "view_changed": 16736,
+          "view_pixels": 1486680
+        },
+        "text": "Both eyes moved 1 texel back and 1 up along the head: z -28..-26 -> -27..-25, y 18..20 -> 19..21 (before the head's tilt). The lid, crease and fold moved with them."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "Place the eyes more up here, so 1 texel back and up",
+      "version": {
+        "built": "2026-12-03T08:53:40Z",
+        "hash": "323ef835da77"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "attachments": [
+        "36312ff1a0b6935f.png"
+      ],
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 774,
+        "part": null,
+        "pitch": 19.0,
+        "time": 0.0,
+        "width": 1245,
+        "yaw": 79.0,
+        "zoom": 1.06
+      },
+      "created": "2026-12-03T09:52:54Z",
+      "model": "rhinoceros_woolly.bbmodel",
+      "number": 10,
+      "point": null,
+      "reply": {
+        "at": "2026-12-03T09:57:28Z",
+        "text": "Fur now only on the back, nape and upper sides (down to about y 14 to 18, in uneven locks), with a crest on the hump; legs, belly and lower sides are grey skin with single hairs. Hair colour from orange-brown to greyish brown (boar_bristle). Side skirts cut from 8 x 20 to a 4 x 10 belly fringe."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "The wolly rhinoceros shouldnt be fully woolly just a bit on the top of the bakc an the sides like in the refernce picture and the rest just a bit hairy but not fully brown, you should still be able to see some of the grey skin",
+      "version": {
+        "built": "2026-12-03T09:43:01Z",
+        "hash": "e7c08b7e7506"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "variants"
+      }
+    },
+    {
+      "camera": null,
+      "created": "2026-12-03T10:23:32Z",
+      "model": null,
+      "number": 11,
+      "point": null,
+      "questions": {
+        "asked": "2026-12-03T10:22:32Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Yes, add a grey ramp"
+              ],
+              "text": ""
+            },
+            "header": "Old skin",
+            "kind": "single",
+            "options": [
+              {
+                "description": "",
+                "label": "Yes, add a grey ramp",
+                "recommended": false
+              },
+              {
+                "description": "",
+                "label": "No, use the lighter hide shades",
+                "recommended": false
+              }
+            ],
+            "question": "The owner asked for an old rhinoceros with greyer skin. The current hide colours are all warm grey-brown, so it needs a small new colour ramp (7 shades, the same lightness, almost neutral grey). May I add it?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-03T10:38:34Z",
+        "change": "b69d800b0454",
+        "text": "Added rhino_hide_old: 7 near-neutral greys, saturation about 0.03 (rhino_hide 0.08 to 0.15), used only on the old form."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": ""
+    },
+    {
+      "camera": null,
+      "created": "2026-12-03T14:27:17Z",
+      "model": null,
+      "number": 12,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-03T14:18:34Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Build this plan (25 boxes)"
+              ],
+              "text": ""
+            },
+            "header": "Simplification plan",
+            "kind": "single",
+            "options": [
+              {
+                "description": "chest + hump + rump + belly, 5-box head, horns as they are, 2-box legs",
+                "label": "Build this plan (25 boxes)",
+                "recommended": true
+              },
+              {
+                "description": "as the plan, plus a separate 8x2x7 foot pad on each leg (the broad round foot)",
+                "label": "A bit more (about 29)",
+                "recommended": false
+              },
+              {
+                "description": "no hump box (chest top 27 instead), no belly box, legs one 6x14x6 column each",
+                "label": "Even fewer (about 21)",
+                "recommended": false
+              }
+            ],
+            "question": "Plan to go from 62 to 25 boxes (bison 23). NOW: body 23 boxes = 9 stair-stepped bands (belly, underside, flank, barrel, side, back, ridge, dip, peak) that round the back and sides: all sculpting. Head 13: neck + neck_upper + neck_fold, then cheek, forehead, crown, jaw, cheek_front (5 boxes sculpting one skull), muzzle + muzzle_top + lower_lip, rear horn 2. Front horn 4. Ears 4 (tube + a 1x1x1 tip each). Legs 16 = 4 each (muscle 6x6x8, shank 6x9x6, foot 8x2x7, toes 6x1x1). Tail 2. NEW (w x h x l, texels): BODY 4: chest 18x16x16 (y 9..25, z -16..0); shoulder hump 12x2x10 on its top (y 25..27); rump 18x16x18 (y 10..26, z 0..18); belly 16x2x20 hanging under both (y 7..9). Silhouette kept: hump 27, dip 25, rump 26, legs 7 showing under the belly, width 20 with the legs. HEAD 5, still tilted 30 deg nose-down: neck 14x11x12, skull 12x12x8 (eye on it), muzzle 10x8x3 (square lip, nostrils painted), rear horn 4x3x3 + tip 2x2x2. FRONT HORN: the 4 boxes unchanged (old form: its longer 4-box horn). EARS: one tube 3x4x2 each, dark tip painted. LEGS 2 each: upper arm / thigh 7x6x8 (a texel out of the body side) and a plain column 6x10x6 to the ground; foot pad and 3 toenails painted. TAIL: 2x7x1 + tuft plane, unchanged. PAINTED instead: neck folds, the folds behind the shoulder and in front of the thigh, knee and ankle wrinkles, toenails, ear tips. All animations kept and re-checked (feet, joints). Build it like this?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-03T14:39:46Z",
+        "change": "e7a7fcc61f4b",
+        "text": "Built as planned: 62 -> 25 boxes in both models (body 23 -> 4, head 13 -> 5, front horn 4, ears 4 -> 2, legs 16 -> 8, tail 2); size 20 x 27 x 55.2 texels as before. Against the plan: belly 12x3x14 (not 16x2x20) and chest bottom y 10 (not 9), for the joints. Folds, wrinkles, toenails, foot pads and ear tips painted. All 12 animations measured: walk slide 0.08 texel; kneel and lying leg offsets refitted (sleep foreleg float 2.06 -> 0.06); joints CHECK lines fewer than before in every animation."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": ""
+    },
+    {
+      "camera": {
+        "animation": "walk",
+        "flat": false,
+        "grid": false,
+        "height": 1010,
+        "part": null,
+        "pitch": 20.0,
+        "time": 0.05,
+        "width": 1598,
+        "yaw": 71.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-03T14:42:15Z",
+      "model": "rhinoceros.bbmodel",
+      "number": 13,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 3,
+        "frames": 72,
+        "length": 1.2,
+        "playing": true
+      },
+      "point": {
+        "cube": "thigh_left",
+        "face": "west",
+        "part": "body/hind_leg_left",
+        "pivot": [
+          -5.0,
+          12.0,
+          10.0
+        ],
+        "pixel": [
+          1075,
+          563
+        ],
+        "position": [
+          -9.89,
+          11.77,
+          8.99
+        ],
+        "side": "mob's left",
+        "texel": [
+          18,
+          61
+        ]
+      },
+      "reply": {
+        "at": "2026-12-03T14:47:06Z",
+        "change": "f0addb26d918",
+        "evidence": {
+          "region": [
+            1043,
+            531,
+            1107,
+            595
+          ],
+          "region_changed": 562,
+          "region_pixels": 4096,
+          "view_changed": 33256,
+          "view_pixels": 1613980
+        },
+        "text": "Hind legs heavier: thigh 7x6x8 -> 7x7x10 (1 lower, 2 longer front to back), column 6x10x6 -> 7x10x8; front legs stay 7x6x8 + 6x10x6. Leg thickness in measure: hind 7x8 -> 7x10. Box count stays 25. Walk slide 0.02 texel, sink 0.01; lying, rolled and sitting hind-leg offsets raised 1, 1.2 and 0.5 texels so the thicker legs stay out of the ground (sleep hind feet 0.35 above it, wallow sink 0.06). joints: nothing floats, CHECK counts unchanged."
+      },
+      "selection": [
+        {
+          "cube": "thigh_right",
+          "except": [],
+          "kind": "cube",
+          "part": "body/hind_leg_right"
+        },
+        {
+          "cube": "thigh_left",
+          "except": [],
+          "kind": "cube",
+          "part": "body/hind_leg_left"
+        }
+      ],
+      "stage": "animated",
+      "status": "accepted",
+      "text": "The hind legs could be a bit thicker",
+      "version": {
+        "built": "2026-12-03T14:38:06Z",
+        "hash": "d10ea5ead935"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 3,
+        "playing": true,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": "walk",
+        "flat": false,
+        "grid": false,
+        "height": 1010,
+        "part": null,
+        "pitch": 3.0,
+        "time": 0.85,
+        "width": 1598,
+        "yaw": 10.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-03T14:50:22Z",
+      "model": "rhinoceros.bbmodel",
+      "number": 14,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 51,
+        "frames": 72,
+        "length": 1.2,
+        "playing": true
+      },
+      "point": null,
+      "reply": {
+        "at": "2026-12-03T14:50:28Z",
+        "change": null,
+        "text": "Shipping: preview, check (0 problems) and ship; the changes go to pull request #40."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "Ship",
+      "version": {
+        "built": "2026-12-03T14:44:53Z",
+        "hash": "e3ca6e374ef8"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 51,
+        "playing": true,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": null,
+      "created": "2026-12-05T23:50:06Z",
+      "model": null,
+      "number": 15,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-05T23:48:37Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "The guide's row"
+              ],
+              "text": ""
+            },
+            "header": "Breathe and sway",
+            "kind": "single",
+            "options": [
+              {
+                "description": "As built: a heavy low head that drifts less and slower than the bison's",
+                "label": "Keep the old idle's numbers",
+                "recommended": true
+              },
+              {
+                "description": "2 % wide; sway 6 degrees over 8 s, nod 1.5 over 4 s, a quick 1.5-degree wave on top",
+                "label": "The guide's row",
+                "recommended": false
+              }
+            ],
+            "question": "The old idle breathed 1.6 % wide, one breath in 2.5 s, and its head drifted 4 degrees to each side over 10 s with a nod of 1.5 degrees over 5 s. I kept those numbers as breathe and sway. The guide's row for a large mob is 2 % wide and a sway of 5 to 6 degrees over 8 s with a small quick wave on top (the bison's). Which should the rhinoceros have?"
+          },
+          {
+            "answer": {
+              "picked": [
+                "One stamp per loop"
+              ],
+              "text": ""
+            },
+            "header": "Warn: the loop",
+            "kind": "single",
+            "options": [
+              {
+                "description": "As built: loop 0.9 to 1.35 s, snorts only on the way in and out",
+                "label": "One stamp per loop",
+                "recommended": true
+              },
+              {
+                "description": "A loop of 0.9 s: stamp, stamp, snort, repeated",
+                "label": "Two stamps and a snort",
+                "recommended": false
+              }
+            ],
+            "question": "While the game holds warn, the loop section repeats. As built it is one stamp of the right forefoot (0.45 s), so the foot stamps about twice a second for as long as the threat lasts; the two snorts come once each, before and after the loop. The other way is a longer loop with a snort in it. Which?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-05T23:50:56Z",
+        "change": "6c16e075d99e",
+        "text": "Breathe and sway now use the guide's row. breathe: width 1.6 % -> 2 % (0.29 -> 0.36 texel on the 18-texel barrel), height 0.5 % -> 0.6 % (a third of the width), still one breath in 2.5 s; the feet move 0.02 texel at most. sway: 8 s loop instead of 10 s, yaw 4 -> 6 degrees each way with a 1.5-degree wave every 2 s on top (measured 7.4 at the widest), nod 1.5 degrees over 4 s instead of 5 s. warn stays one stamp per loop (0.9 to 1.35 s). check: 0 problems, no warnings."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": ""
+    }
+  ]
+}

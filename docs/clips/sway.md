@@ -47,3 +47,7 @@ curve(anim, "beard", "rotation", x=wave(2, 4.0, -0.05))
 
 None the owner has called good yet. The bison's (`mobs/bison/build.py`)
 is the first: the figures above.
+
+The rhinoceros's (2026-12) is the figures above. Its old `idle` drifted
+4 degrees over 10 s with a nod of 1.5 over 5 s; asked on the page which
+to keep, the owner took the table's row.

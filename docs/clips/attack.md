@@ -47,3 +47,9 @@ Nothing recorded yet.
 
 None the owner has called good yet. The bison's (`mobs/bison/build.py`,
 `attack`) is the first with `marks` and `travel`.
+
+The rhinoceros's horn toss (2026-12), 1.2 s: the head drops 10 degrees
+by 0.28 s, hooks up to +32 by 0.48 s with a tenth of overshoot
+(`marks = { hit = 0.48 }`), holds to 0.62 s. Head, ears and tail only,
+so it plays over the run that is the charge's rush; no `travel`, since
+the toss goes up, not forward.
