@@ -32,6 +32,6 @@ sleep = { loop = [2.7, 8.7], hurry = { from = 11.4, to = 12.55, least = 0.5 }, c
 ear_flick = { every = [3, 10] }
 tail_swish = { every = [4, 12] }
 
-[variants]
-dark = "Dark brown to near-black coat, for dense spruce forests and mountains"
-winter = "Greyer, thicker winter coat with longer ear tufts, for snowy taiga"
+[coats]
+dark = "Dark brown to near-black coat; dense spruce forests and mountains"
+winter = "Greyer, thicker winter coat with longer ear tufts; snowy taiga, in winter"

@@ -10,12 +10,16 @@ Part list (texels, w x h x l):
     head            skull 4x3x3 (a texel inside the torso's front), muzzle 2x2x1
       ear_right/left  plane 1x2x0 on the skull's top corners, a texel in from its back (note 2);
                       the tuft is painted on its top texel
+        coat_winter_tuft_right/left  plane 1x1x0 on the ear's top: the winter coat's long tuft,
+                      shown only with that coat
     front_leg_right/left  2x3x2, flush with the torso's sides, 2 texels showing
     hind_leg_right/left   thigh 2x2x2 over a foot 2x1x3 reaching a texel further forward (note 10),
                           flush with the torso's sides at its back
     tail, tail_mid, tail_tip  4x3x3, 4x3x4, 4x3x3 (notes 3 to 7), each a texel inside the one
                     before, bent -70, -25, +45: straight up behind the back, the tip flipping back
-  12 boxes (with the two ear planes).
+  12 boxes (with the two ear planes), and the winter coat's two tufts.
+
+Coats: dark and winter are other ramps (texture.py); winter adds the long ear tufts.
 
 Proportion sheet (against the body length 6):
   head 4 long (skull 3 + muzzle 1) = 0.67 of the body; vanilla fox 6/11 = 0.55, rabbit 5/10 = 0.5;
@@ -133,7 +137,7 @@ POSES = {"sit": SIT, "eat": EAT, "dig": DIG, "cling": CLING, "curled": CURLED, "
 TAIL_PARTS = ("tail", "tail_mid", "tail_tip")
 
 
-def build(variant=None):
+def build(form=None):
     mob = Model("red_squirrel")
 
     body = mob.add(Part("body", pivot=(0, 3, 1)))
@@ -147,9 +151,9 @@ def build(variant=None):
         x = 1 if side == "right" else -2
         ear.add(Box(f"ear_{side}", (1, 2, 0))).at((x, 7, -3))   # note 2: a plane, the tuft painted on its tip
         ear.pivot = (x + (0 if side == "right" else 1), 7, -3)   # its inner bottom edge
-        if variant == "winter":   # the winter coat's long tuft: a texel on the ear's top, its own part
-            tuft = ear.add(Part(f"tuft_{side}", pivot=(ear.pivot[0], 9, -3)))
-            tuft.add(Box(f"tuft_{side}", (1, 1, 0))).at((x, 9, -3))
+        # the winter coat's long tuft: a texel on the ear's top, shown only with that coat
+        tuft = ear.add(Part(f"coat_winter_tuft_{side}", pivot=(ear.pivot[0], 9, -3)))
+        tuft.add(Box(f"tuft_{side}", (1, 1, 0))).at((x, 9, -3))
 
     for name, size, z in (("front_leg", (2, 3, 2), -3), ("hind_leg", (2, 2, 2), 1)):
         leg = Part(f"{name}_right")
@@ -176,9 +180,10 @@ def build(variant=None):
     sleep(mob)
     gestures(mob)
 
-    name = mob.name if variant is None else f"{mob.name}_{variant}"
-    mob.add_texture(name, texture.paint(mob, variant=variant))
-    mob.add_texture(f"{name}_blink", texture.paint(mob, blink=True, variant=variant))
+    for coat in texture.COATS:
+        name = mob.name if coat is None else f"{mob.name}_{coat}"
+        mob.add_texture(name, texture.paint(mob, coat=coat))
+        mob.add_texture(f"{name}_blink", texture.paint(mob, blink=True, coat=coat))
     return mob
 
 

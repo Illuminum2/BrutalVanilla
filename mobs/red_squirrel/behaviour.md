@@ -5,7 +5,8 @@
 - A small, quick tree squirrel that hops about the forest floor, sits up to look around and nibbles food held in its front paws.
 - First version: walk, idle, eat, run, bury and climb; the idea's four plus burying food and climbing.
 - Update 1: sleep; then the animations in layers: the idle became the ambient `breathe`, the
-  action `alert` and the gestures `ear_flick` and `tail_swish`.
+  action `alert` and the gestures `ear_flick` and `tail_swish`; the old variants became the
+  coats `dark` and `winter`.
 - Reads from far by the big bushy tail standing up behind in an S, the tufted ears and the upright sitting pose.
 - The tail flicks in waves and lags the body in every hop; the ears twitch.
 - Walk: slow half-bound hops (both hind feet together, the front feet just apart); the run is a long full bound.
