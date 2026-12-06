@@ -11,6 +11,8 @@ between them and the root and what the card adds (wings, a tail fin), an action 
 gesture the parts it moves; a claim quiets the others on that part.
 """
 import json
+import math
+from fractions import Fraction
 from pathlib import Path
 
 import numpy as np
@@ -416,6 +418,102 @@ def play_data(mob_id: str, card: dict, model, vocabulary: dict) -> dict:
                 data[key] = entry[key]
         clips[clip] = data
     return {"format": FILE_FORMAT, "id": mob_id, "clips": clips}
+
+
+def section(data: dict):
+    """An action's loop section [start, end] from its play data, where it lies inside the clip; else None."""
+    span = data.get("loop")
+    return span if span and data.get("play") == "action" and span[1] <= data["length"] else None
+
+
+def under(clips: dict, clip: str) -> list:
+    """The clips of the play data the game may have under a clip while it plays: for an action the gaits of
+    its `with`; for a gesture or an ambient the gaits, and the actions with a loop section (held there), that
+    leave it free: an ambient its anchor, a gesture every part it keys, since the game starts no gesture on
+    a claimed part. Nothing for a gait, which is the carrier itself."""
+    data = clips.get(clip, {})
+    if data.get("play") == "action":
+        return list(data["with"])
+    if data.get("play") not in ("gesture", "ambient") or "anchor" not in data:
+        return []
+    needs = set(data["parts"]) if data["play"] == "gesture" else {data["anchor"]}
+    return [name for name, other in clips.items()
+            if (other.get("play") == "gait" or section(other)) and not needs & set(other["claims"])]
+
+
+def ambients(clips: dict, clip: str) -> list:
+    """The ambients the game plays with a clip, standing included: every ambient but the clip itself. None for
+    a clip the vocabulary gives no layer, and for the old `idle`, which is all of standing in one clip."""
+    if clips.get(clip, {}).get("play") not in ("gait", "action", "gesture", "ambient"):
+        return []
+    return [name for name, data in clips.items() if data.get("play") == "ambient" and name != clip]
+
+
+def heard(clips: dict, clip: str, over: str | None = None, standing: bool = False) -> dict:
+    """What plays when the game adds to a clip, and where: {name: the parts on which its keys count}, the
+    clip first, then the clip it plays over (one of `under`) and, with `standing`, the ambients. By
+    docs/animating.md#claims: a part an action claims is the action's alone, so a gait under it is quiet
+    there; a part a gait or an action claims is quiet for every gesture and ambient, and one whose anchor is
+    claimed is quiet as a whole (no parts). A gesture's own claims quiet nothing here: nothing is played on
+    top of a gesture. KeyError for a clip the play data lacks, ValueError for one that does not play over
+    `over`."""
+    if clip not in clips:
+        raise KeyError(f"no animation {clip!r}")
+    if over is not None and over not in under(clips, clip):
+        raise ValueError(f"'{clip}' does not play over '{over}': " + (
+            "it plays over " + ", ".join(under(clips, clip)) if under(clips, clip) else "it plays over no other clip"))
+    names = [clip] + ([over] if over else []) + (ambients(clips, clip) if standing else [])
+    claims = {name: set(clips[name]["claims"]) for name in names if clips[name].get("play") in ("gait", "action")}
+    out = {}
+    for name in names:
+        data = clips[name]
+        quiet = set()
+        if data.get("play") == "gait":
+            quiet = set().union(*(parts for other, parts in claims.items() if clips[other]["play"] == "action"))
+        elif data.get("play") in ("gesture", "ambient"):
+            quiet = set().union(*claims.values())
+            if data.get("anchor") in quiet:
+                quiet = set(data["parts"])
+        out[name] = [part for part in data["parts"] if part not in quiet]
+    return out
+
+
+def _span(clips: dict, model, name: str) -> tuple:
+    """(start, end) of what a clip under or on another goes round: an action its loop section, a gait or
+    an ambient the whole clip."""
+    return tuple(section(clips[name]) or (0.0, next(a.length for a in model.animations if short(a) == name)))
+
+
+def period(clips: dict, model, clip: str, over: str | None = None, standing: bool = False):
+    """The seconds after which everything heard with a clip (heard, without the clip itself) shows the same
+    again: the least common multiple of what each goes round, to a thousandth; None when nothing is."""
+    spans = [Fraction(end - start).limit_denominator(1000)
+             for start, end in (_span(clips, model, name) for name, parts in heard(clips, clip, over, standing).items()
+                                if name != clip and parts) if end > start]
+    if not spans:
+        return None
+    return math.lcm(*(s.numerator for s in spans)) / math.gcd(*(s.denominator for s in spans))
+
+
+def layered(model, clips: dict, clip: str, times, over: str | None = None, standing: bool = False,
+            clock: float = 0.0) -> list:
+    """geometry.pose_offsets of a clip at each of `times` with what the game adds to it (heard): the clip at
+    the time itself; the clip under it and the ambients `clock` seconds further on, each going round (_span),
+    since they run on while the clip turns back at a held loop section or at its own end. Offsets add, a
+    scale as its difference from 1. No blend between states, no hurry, nothing the game moves itself."""
+    animations = {short(a): a for a in model.animations}
+    times = np.asarray(times, dtype=float)
+    out = [{} for _ in times]
+    for name, parts in heard(clips, clip, over, standing).items():
+        at = times
+        if name != clip:
+            start, end = _span(clips, model, name)
+            at = start + ((times + clock) % (end - start) if end > start else 0.0 * times)
+        for summed, pose in zip(out, geometry.poses_over(animations[name], at)):
+            for part in parts:
+                rot, pos, scl = summed.get(part, (np.zeros(3), np.zeros(3), np.ones(3)))
+                summed[part] = (rot + pose[part][0], pos + pose[part][1], scl + pose[part][2] - 1.0)
+    return out
 
 
 def dumps(data: dict) -> str:

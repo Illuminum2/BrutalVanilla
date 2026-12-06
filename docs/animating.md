@@ -17,6 +17,24 @@ earlier mobs learned making it, is in the [clip notes](clips/README.md),
 one file per name. Read the note of every animation in the card before
 you make it, and add to it when yours is done.
 
+## Start from a mob like yours
+
+Before you choose how strong a motion is (how far the trunk swells with
+a breath, how many degrees the head sways, how long an ear flick takes),
+look at the merged mob nearest to yours that already has the clip: same
+rig, about the same size, the same kind of animal where there is one.
+The cards (`mobs/*/mob.toml`) give each mob's rig, size and animations;
+the numbers are in its `build.py`, and `measure <that id> --animation
+<name>` prints its turns frame by frame. Scale them to your animal: a
+smaller one breathes faster and moves in shorter, quicker steps, a
+nervous one flicks more often than a placid one.
+
+This is for sizes and timings only. What the animal does, its gait and
+its poses come from the real animal and `behaviour.md`, never from
+another mob. Where no merged mob has the clip, the tables on this page
+and the clip note are the starting point, and yours becomes the one the
+next mob looks at: write its numbers into the clip note.
+
 ## The vocabulary
 
 Every animation's name comes from [style/animations.toml](../style/animations.toml),
@@ -102,7 +120,7 @@ which layer a name belongs to:
 | `ambient` | loop | A small motion on top of anything, standing included: quiet where a gait or an action claims the part it hangs from (its anchor) | `breathe`, `sway` |
 | `gait` | loop | Moving. Claims the legs, the parts between them and the root, and what the card adds ([below](#what-a-gait-claims)); keys no scale (walk, trot, run) | `walk`, `trot`, `run`, `swim`, `fly`, `climb`, `charge` |
 | `action` | once | One thing the mob does, from rest back to rest. One at a time; the game decides which and for how long | `graze`, `sleep`, `wallow`, `warn`, `attack` |
-| `gesture` | once | A short motion of a part or two, which the game starts on top of anything: at random, or when something happens. Claims the parts it moves | `ear_flick`, `tail_swish`, `whistle` |
+| `gesture` | once | A short motion of a part or two, which the game starts on top of anything: at random, or when something happens. Claims the parts it moves against other gestures: two never move one part at once | `ear_flick`, `tail_swish`, `whistle` |
 
 What follows from the sum:
 
@@ -219,7 +237,9 @@ def sway(mob):
 The large row is the bison's, the one mob made this way so far. The
 others are scaled from it by how fast such animals breathe, from memory:
 correct them by experience and write what you find into the
-[clip notes](clips/breathe.md).
+[clip notes](clips/breathe.md). A merged mob like yours that already
+breathes is a better start than its row here
+([start from a mob like yours](#start-from-a-mob-like-yours)).
 
 - **Small and even.** If you can name the moment something happens in
   it (the ear flicks, the head comes up, it looks round), that part is a
@@ -353,6 +373,9 @@ you decide.
 
 A claimed part is the action's alone: a gait's and the adders' keys on it
 go quiet, and an ambient whose anchor is claimed goes quiet as a whole.
+A gesture is all or nothing: the game starts none while a gait, an
+action or another gesture holds any part it keys, and fades it out when
+such a claim arrives while it plays.
 Claim everything a far pose moves (lying on its side), so no sway or
 breathing disturbs it. `base`, the old way to say this, is ignored.
 
