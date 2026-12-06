@@ -35,6 +35,11 @@ SEAM = {"rotation": 0.2, "position": 0.02, "scale": 0.002}
 # The pose at the end of a hurry stretch: the game fades the action out over its last 0.15 s, so a
 # few degrees or half a texel off rest pass unseen; a lying or kneeling body is far outside it.
 HURRY_REST = {"rotation": 5.0, "position": 0.5, "scale": 0.02}
+# A loop section (the hold) carries everything the action is about, the ways in and out only get there and
+# back (docs/animating.md#actions-and-loop-sections): a hold shorter than this, or than this share of the
+# longer way, has most likely left its content in a way or is a sliver.
+HOLD_LEAST = 1.0       # seconds
+HOLD_SHARE = 1 / 3
 GESTURE_LENGTH = 2.0   # seconds, the longest a gesture may be
 STRIDE_SPREAD = 0.01   # a card's stride may differ this much (a share) from the one read from the clip
 FILE_FORMAT = 2
@@ -157,10 +162,17 @@ def seam(animation, start: float, end: float, step: float = 0.01) -> dict:
     return out
 
 
+def split(animation, start: float, end: float) -> str:
+    """The three parts a loop section cuts an action into, with their spans and lengths."""
+    return "; ".join(f"{part} {a:g} to {b:g} s ({b - a:.3g} s)" for part, a, b in
+                     (("way in", 0.0, start), ("hold", start, end), ("way out", end, animation.length)))
+
+
 def seam_lines(animation, start: float, end: float) -> list:
-    """The seam of a loop section, for `measure`."""
+    """The split and the seam of a loop section, for `measure`."""
     found = seam(animation, start, end)
-    lines = [f"loop section {start:g} to {end:g} s ({end - start:g} s): the game repeats it while it holds the action"]
+    lines = [f"loop section {start:g} to {end:g} s ({end - start:g} s): the game repeats it while it holds the action",
+             f"  split: {split(animation, start, end)}"]
     for name, unit in (("jump", ""), ("kink", " per second")):
         parts = [f"{channel} {value:.3g} {UNITS[channel]}{unit} ('{part}')"
                  for channel, (value, part) in found[name].items()]
@@ -289,6 +301,14 @@ def check_clips(r, card_path: Path, model_path: Path, card: dict, model, vocabul
                 r.add(card_path, f"the loop section {start:g} to {end:g} s of '{name}' does not close: {_where(found)} "
                       "between its two ends", "Move an end until the pose is the same at both "
                       f"(python tools/assets.py measure {mob_id} --animation {name} prints the seam)")
+            way = max(start, animation.length - end)
+            if warnings is not None and (end - start < HOLD_LEAST - 1e-6 or end - start < HOLD_SHARE * way - 1e-6):
+                warnings.append(f"{card_path.relative_to(r.root).as_posix()}: the loop section of '{name}' is short "
+                                f"for its ways in and out ({split(animation, start, end)}); a hold is at least "
+                                f"{HOLD_LEAST:g} s and a third of the longer way. Put everything the action is "
+                                "about into the hold, keep the way in and the way out to getting there and back, "
+                                "and lengthen the hold to a full round of what repeats "
+                                "(docs/animating.md#actions-and-loop-sections)")
 
 
 def moved_channels(animator) -> set:

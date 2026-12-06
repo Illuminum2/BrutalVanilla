@@ -35,6 +35,9 @@ lookout = { loop = [0.6, 4.0], claims = ["body", "front_leg_right", "front_leg_l
 - **Claim the body, the legs and the propped tail, not the head.** The
   alarm [whistle](whistle.md) is a gesture on the head and must play
   over the watch.
+- **The whole watch is the hold**, 3.4 s, one round of looks: held
+  for a minute, the mob should be seen looking round, so all of it is in
+  the hold. The game leaves it wherever it stands when it must.
 - **The head's turns are keyed** here, though no other clip looks
   around: on watch the turning is the action.
 - **Turn the head about the world's up axis.** On a body reared 80
@@ -56,10 +59,6 @@ lookout = { loop = [0.6, 4.0], claims = ["body", "front_leg_right", "front_leg_l
   rotation by 26.8 degrees between its two ends"). An `at` right after
   an `at` starts blending at once: put a `hold` after the rearing and
   start the loop section inside it.
-- **The whole watch as the loop** (marmot): 3.4 s is long for a loop
-  section, since the game plays on to its end before the way out. It
-  is one round of looks; a threat does not wait for it, the game
-  hurries the way out.
 - **Open: the game's looking on the unclaimed head.** The game adds its
   own turn of the head while the head is not claimed. On the reared
   body that turn is the tilting yaw again. Not seen in the game yet.

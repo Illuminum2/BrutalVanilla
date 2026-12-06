@@ -21,7 +21,8 @@ is the game's.
 1. **Way in**, 0.6 to 1.2 s: the head down, ease `in_out` on a large
    animal, ears and hair late.
 2. **Chewing**, the loop section: nods of 1.5 to 3 degrees on top of the
-   held pose; a sweep to each side on top where the animal does it.
+   held pose; a sweep to each side on top where the animal does it. All
+   the chewing is here, none on the way in or out.
 3. **Way out**, 0.5 to 1.1 s.
 
 Only the head and what hangs from it, so the clip plays over the walk
@@ -33,23 +34,25 @@ anim = mob.animation("graze", 3.5, "once")
 t = Timeline(anim, tolerance={"rotation": 0.2})
 t.at(0, REST).at(0.6, NIBBLE).hold(until=3.0)                  # NIBBLE = Pose(head=rot(-26))
 t.at(3.5, REST, ease="out")
-t.add("head", "rotation", x=between(wave(3, 0.25), 0.7, 2.9))  # chewing, four nods a second
+t.add("head", "rotation", x=between(wave(3, 0.25), 0.6, 3.0))  # chewing, four nods a second
 ```
 
 ```toml
 [play]
-graze = { loop = [1.0, 1.75], claims = ["head"] }
+graze = { loop = [0.75, 2.75], claims = ["head"] }    # eight nods: way in 0.75 s, hold 2 s, way out 0.75 s
 ```
 
 | Mob | Way in | Head down by | Chewing | Loop section |
 |---|---|---|---|---|
 | Bison (large, a neck part) | 1.0 s | 55 degrees, the neck 33 | `wave(3, 0.8)` | 1.6 to 4.0, three nods |
 | Rhinoceros (large) | 1.2 s | 27 degrees | `1.5 + wave(1.5, 0.8)`, a sweep `wave(7, 3.2)` | 1.6 to 4.8, one sweep, four nods |
-| Marmot (small) | 0.6 s | 26 degrees | `wave(3, 0.25)` | 1.0 to 1.75, three nods |
+| Marmot (small) | 0.6 s | 26 degrees | `wave(3, 0.25)` | 1.0 to 1.75, three nods: too short for the [hold rule](../animating.md#actions-and-loop-sections) |
 
 - The loop section starts after the chewing has faded in (`between`
-  fades over 0.15 s) and spans a whole number of nods; one to three is
-  enough.
+  fades over 0.15 s) and spans a whole number of nods, at least one
+  round of everything that repeats (the nods and a sweep) and about 2 s
+  or more. The chewing ends with the hold: the way out only lifts the
+  head.
 - **Every period in the loop section must divide its length.** The
   rhinoceros swept in 3.8 s and nodded in 0.8 s, which never line up;
   the sweep became 3.2 s, four nods, and the loop is one sweep.
@@ -73,6 +76,9 @@ graze = { loop = [1.0, 1.75], claims = ["head"] }
   seam on a fast formula.
 - **Periods that do not fit the loop** (rhinoceros, 2026-12): see the
   rule above; the sweep's period had to change to close the section.
+- **A sliver of a hold** (marmot, 2026-12): three nods, 0.75 s, after
+  the old advice to keep the loop short. The hold carries all the
+  chewing and is about 2 s or more; nothing in the game needs it short.
 
 ## Examples
 

@@ -108,8 +108,14 @@ so cut them accordingly:
 - **An action** does one thing, starts and ends exactly in the rest pose,
   and keys only the parts it means to move. Where its middle could go on
   (chewing, sleeping, pawing), mark that as its loop section in `[play]`
-  and check the seam with `measure <id> --animation <name>`. A threat, a
-  rush and a hit are three clips, not one.
+  and check the split and the seam with `measure <id> --animation <name>`.
+  The way in only gets the mob into the action and the way out only back
+  to rest (with what the animal does on leaving, as the stretch after
+  sleep); everything the action is about is in the hold, at least one
+  full round of it, with no upper limit. Never shorten a hold for the
+  game: it leaves any action when it must
+  ([actions and loop sections](../../../docs/animating.md#actions-and-loop-sections)).
+  A threat, a rush and a hit are three clips, not one.
 - **Claims:** an action claims a part in `[play]` when that part's pose
   is its point (ears pricked in an alert); not when the part only moves
   along. A gait's claims are generated from the legs; a bird's `fly` and

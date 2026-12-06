@@ -14,13 +14,13 @@ twice; its tail curls up.
 
 1. **Way in**, 0.35 to 0.5 s, ease `out` or a small `overshoot`: the
    head up, ears forward a moment before it, the tail after it.
-2. **Still**, the loop section: a short stretch of the held pose
-   (0.5 to 0.8 s). The breath goes on under it, since the body is free.
+2. **Still**, the loop section: the held pose, at least 1 s. The breath
+   goes on under it, since the body is free.
 3. **Way out**, 0.5 to 0.7 s: relaxing.
 
 ```toml
 [play]
-alert = { loop = [2.3, 2.8], claims = ["tail", "ear_right", "ear_left"] }
+alert = { loop = [2.3, 3.3], claims = ["tail", "ear_right", "ear_left"] }
 ```
 
 - **No turn of the head.** The game turns the head towards the noise
@@ -34,8 +34,13 @@ alert = { loop = [2.3, 2.8], claims = ["tail", "ear_right", "ear_left"] }
 
 - **A keyed turn "towards the noise"** (rhinoceros, 2026-12): its alert
   yawed the head 12 degrees, always to the same side. Taken out.
+- **A still of half a second** (bison 0.8 s, rhinoceros 0.5 s after a
+  way in of 2.3 s; 2026-12): the old advice was a short stretch. A still
+  hold is at least 1 s, and the way in only as long as the head coming
+  up and the snorts need.
 
 ## Examples
 
 None the owner has called good yet. The bison's (2 s, the loop 0.6 to
-1.4 s) and the rhinoceros's (3.8 s with two snorts before the loop).
+1.4 s) and the rhinoceros's (3.8 s with two snorts before the loop),
+both with holds too short for the rule above.
