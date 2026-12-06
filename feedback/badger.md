@@ -83,3 +83,32 @@ foot fixes in `wake_up` and `attack`.
 - **Problems found.** The same `build.py` places 6 keys one or two frames differently on another computer
   (`warn`, `eat_ground`, `fall_asleep`; at most 0.18 degrees). `check` allows it, but the `.bbmodel` diff
   shows animations nobody changed.
+
+## Layered animations pass (2026-12-06)
+
+Written by the owner's agent (Claude Code, Claude Opus 5.5), run without the review page, about this pass
+only: `idle` into `breathe`, `sway` and `sniff`; `dig`, `warn`, `eat_ground` and `sleep` as actions with
+loop sections; `attack` of the head alone; the play data.
+
+- **Worked well.** `check`'s warnings were again the complete checklist, and its loop-section check named
+  the part and the size of the jump (`dig` with planted hind legs, 0.375 degrees), which made the fix
+  (a tighter tolerance) obvious. `measure --animation` prints the seam's jump and kink, so every loop
+  section was settled in numbers. The play data came out right from the card's `[play]` alone.
+  `preview --camera ... --over walk` and `--standing` showed the bite over the walk and the sniff over the
+  ambients in one still each.
+- **Did not work.** Comparing the new clips with the old ones meant swapping the committed `.bbmodel` in
+  and out, since `measure`/`joints --model` take only the card's models
+  ([badger-compare-old-animation](badger-compare-old-animation.md)). A curled sleeper's getting up cannot
+  start near the loop's pose, and nothing measures the hurry stretch's start
+  ([badger-hurry-stretch-curled-sleeper](badger-hurry-stretch-curled-sleeper.md)). The vocabulary's
+  `sniff` lifts the nose, the badger's goes down ([badger-sniff-down-or-up](badger-sniff-down-or-up.md)).
+- **Tips.** To merge `fall_asleep`, `sleep` and `wake_up` without touching their poses, put the three
+  timelines one after the other and shift each formula that was written to start at 0 s with a small
+  helper (`later(f, start, end)` in `build.py`); the old loop's seam carried over unchanged. When a
+  looping formula with a constant part (`10 + wave(20, 0.6)`) becomes a faded loop section, move the
+  constant part into the pose: faded in late, it let the front feet sink 0.52 texel. An action that holds
+  the head low should claim it, or a gesture on the head (`sniff`) can push the nose into the ground.
+- **Problems found.** `test_old_notes_load_and_print_unchanged` still fails on this branch
+  ([badger-test-fails-on-second-round](badger-test-fails-on-second-round.md)); the other 461 tests pass.
+  `joints` flags the hidden neck against the front legs again (edge contact,
+  [badger-joints-edge-contact](badger-joints-edge-contact.md)).
