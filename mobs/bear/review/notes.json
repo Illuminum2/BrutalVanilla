@@ -32,6 +32,14 @@
       "kind": "update",
       "stage": "animated",
       "text": "Animations from #48: run, eat_ground, fall_asleep, sleep, wake_up"
+    },
+    {
+      "at": "2026-12-06T15:42:44Z",
+      "committed": "2026-12-06T15:43:13Z",
+      "kind": "ship",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "animated"
     }
   ],
   "mob": "bear",
