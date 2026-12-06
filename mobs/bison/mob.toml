@@ -28,11 +28,11 @@ ear_flick = "An ear flicks back"
 tail_swish = "The tail swishes to one side and back, against flies"
 
 [play]
-graze = { loop = [1.6, 4.0], claims = ["head"] }
-alert = { loop = [0.6, 1.4], claims = ["tail", "ear_right", "ear_left"] }
-warn = { loop = [0.75, 1.15], claims = ["tail", "ear_right", "ear_left"] }
+graze = { loop = [1.35, 3.75], claims = ["head"] }
+alert = { loop = [0.45, 1.5], claims = ["tail", "ear_right", "ear_left"] }
+warn = { loop = [0.75, 2.75], claims = ["tail", "ear_right", "ear_left"] }
 attack = { claims = ["tail", "ear_right", "ear_left"], marks = { hit = 0.5 }, travel = { forward = 1.0, from = 0.2, to = 0.5 } }
-wallow = { loop = [4.25, 5.95], hurry = { from = 6.5, to = 11.5, least = 1.6 }, claims = ["body", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "beard", "mane", "tail", "ear_right", "ear_left"] }
+wallow = { loop = [4.2, 6.75], hurry = { from = 6.95, to = 11.95, least = 1.6 }, claims = ["body", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "beard", "mane", "tail", "ear_right", "ear_left"] }
 sleep = { loop = [4.0, 10.0], hurry = { from = 12.8, to = 16.6, least = 1.2 }, claims = ["body", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "beard", "mane", "shag", "shag_right", "shag_left", "tail", "ear_right", "ear_left"] }
 ear_flick = { every = [3, 10] }
 tail_swish = { every = [4, 12] }

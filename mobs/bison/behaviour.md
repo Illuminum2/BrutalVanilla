@@ -14,7 +14,8 @@
 What the idea leaves open, or what the real animal does differently:
 
 - The charge has a warning first, as real bison do: head lowered,
-  tail raised, one front hoof paws the ground twice. Then the rush:
+  tail raised, one front hoof paws the ground, stroke after stroke for
+  as long as the threat lasts. Then the rush:
   it gathers onto its hind legs and launches forward, horns low, into
   the run. The hit is `attack`: one upward hook of the horns; no
   repeated head-butting.
@@ -42,7 +43,7 @@ What the idea leaves open, or what the real animal does differently:
 | `idle` | standing | `body` breathing; `head` turn; one ear flick; `tail` swish |
 | `graze` | standing on grass, at random | `head` down to the ground, chewing nods; `beard` and `mane` follow |
 | `wallow` | standing on dirt, sand or gravel, at random | `body` lowers onto the chest, rolls onto its left side and rubs; legs fold, then kick; `head` low; back up |
-| `charge` | herd threatened, player close | `head` lowers; `tail` rises; `front_leg_right` paws twice; then `body` gathers back and rushes forward, `head` low |
+| `charge` | herd threatened, player close | `head` lowers; `tail` rises; `front_leg_right` paws; then `body` gathers back and rushes forward, `head` low |
 | `attack` | the hit, in reach | `head` dips, then drives forward on the `neck` and hooks up; body and legs are the gait's (plays over standing, walk, trot, run) |
 | `trot` | hurrying | four legs in diagonal pairs; `body` bob and pitch; `head` nod; hair and `tail` follow |
 | `run` | chasing, fleeing, the charge's rush | four legs in a transverse gallop; `body` heave; `head` low, `tail` up, hair streams back |

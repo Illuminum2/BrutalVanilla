@@ -306,17 +306,19 @@ def gestures(mob):
 
 
 def graze(mob):
-    """Head down to the grass, slow chewing nods (the loop section, 1.6 to 4.0 s), then up again. Only
-    head, neck, ears and hair move, so it plays over the walk: the bison steps on while it grazes."""
-    anim = mob.animation("graze", 6.0, "once")
-    t = Timeline(anim)
+    """Head down to the grass, slow chewing nods (the loop section, 1.35 to 3.75 s: three nods), then up
+    again; the chewing fades in as the hair arrives and out before the head lifts. Only head, neck,
+    ears and hair move, so it plays over the walk: the bison steps on while it grazes."""
+    anim = mob.animation("graze", 5.05, "once")
+    t = Timeline(anim, tolerance={"rotation": 0.1, "position": 0.01})   # so the loop section closes
     late = {"beard": 0.15, "mane": 0.2, "ear_right": 0.1, "ear_left": 0.1}
     t.at(0, REST).at(1.0, P(GRAZING), ease="in_out", lag=L(late))
-    t.hold(until=4.9, lag={})
-    t.at(5.8, REST, ease="in_out", lag=L(late))
-    t.add("head", "rotation", x=between(wave(3, 0.8), 1.3, 4.7))      # chewing nods, a tug at the grass
+    t.hold(until=3.95, lag={})
+    t.at(4.85, REST, ease="in_out", lag=L(late))
+    chewing = (1.15, 3.95)
+    t.add("head", "rotation", x=between(wave(3, 0.8), *chewing))      # chewing nods, a tug at the grass
     if "beard" in PRESENT:
-        t.add("beard", "rotation", x=between(wave(4, 0.8, -0.1), 1.3, 4.7))
+        t.add("beard", "rotation", x=between(wave(4, 0.8, -0.1), *chewing))
     t.write()
 
 
@@ -331,13 +333,17 @@ def alert(mob):
 
 
 def warn(mob):
-    """The threat: head low, tail up stiff, the right forefoot paws (the loop), then back to rest."""
-    anim = mob.animation("warn", 2.5, "once")
+    """The threat: head low, tail up stiff, the right forefoot paws (the loop section, 0.75 to 2.75 s:
+    five strokes of 0.4 s), then it puts the foot down and goes back to rest."""
+    anim = mob.animation("warn", 3.7, "once")
     t = Timeline(anim, planted=("hind_leg_right", "hind_leg_left", "front_leg_left"))
     t.at(0, REST).at(0.5, P(THREAT), ease="in_out", lag=L(LATE))
-    t.at(0.75, P(PAW_UP)).at(0.95, P(PAW_BACK), ease="in").at(1.15, P(PAW_UP)).at(1.35, P(PAW_BACK), ease="in")
-    t.at(1.6, P(THREAT))
-    t.at(2.2, REST, ease="in_out", lag=L(LATE))
+    t.at(0.75, P(PAW_UP))
+    for stroke in range(5):
+        start = 0.75 + 0.4 * stroke
+        t.at(start + 0.2, P(PAW_BACK), ease="in").at(start + 0.4, P(PAW_UP))
+    t.at(2.95, P(THREAT))
+    t.at(3.55, REST, ease="in_out", lag=L(LATE))
     t.write()
 
 
@@ -381,8 +387,8 @@ def get_up(t, start: float) -> float:
 
 def wallow(mob):
     """Lies down, rolls onto its left side and rubs shoulder and hump in the dust, the upper legs
-    kicking (the loop section, two rocks), rolls back onto its chest and gets up."""
-    anim = mob.animation("wallow", 11.7, "once")
+    kicking (the loop section, 4.2 to 6.75 s: three rocks), rolls back onto its chest and gets up."""
+    anim = mob.animation("wallow", 12.15, "once")
     t = Timeline(anim, ground=True, tolerance={"rotation": 0.15, "position": 0.01})   # so the loop section closes
     t.at(0, REST)
     lying = lie_down(t, 0)
@@ -390,14 +396,15 @@ def wallow(mob):
     body = {"body": 0.3, "neck": 0.3, "head": 0.3}
     t.at(lying + 0.5, P(ROLLING), ease="in", lag=L({**LATE, **upper}))   # over onto the side, the upper legs unfolding
     t.at(lying + 1.1, P(SIDE), ease="out", lag=L({**LATE, **lower}))     # the lower legs stretch out on the ground
-    t.hold(until=6.5, lag={})
-    t.at(6.9, P(ROLLING), ease="in", lag=L({**LATE, **body}))            # the lower legs fold, then it rolls back
-    t.at(7.4, P(LYING), ease="out", lag=L({**LATE, **body}))
-    get_up(t, 7.7)
-    t.hold(until=11.7, lag={})
+    t.hold(until=6.95, lag={})
+    t.at(7.35, P(ROLLING), ease="in", lag=L({**LATE, **body}))           # the lower legs fold, then it rolls back
+    t.at(7.85, P(LYING), ease="out", lag=L({**LATE, **body}))
+    get_up(t, 8.15)
+    t.hold(until=12.15, lag={})
     # The rub: the body rocks on its shoulder, one rock in 0.85 s; the upper legs kick twice a rock,
-    # out of step; the head rubs with the body.
-    rub = (3.9, 6.4)
+    # out of step; the head rubs with the body. Faded in as the lower legs arrive (4.1 s), out after
+    # the loop section.
+    rub = (3.9, 6.95)
     t.add("body", "rotation", z=between(wave(6, 0.85), *rub, fade=0.2), x=between(wave(3, 0.85, 0.25), *rub, fade=0.2))
     t.add("head", "rotation", z=between(wave(5, 0.85, 0.1), *rub, fade=0.2))
     t.add("front_leg_right", "rotation", x=between(wave(16, 0.425), *rub, fade=0.2))
