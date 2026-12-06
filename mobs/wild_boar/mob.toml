@@ -35,6 +35,8 @@ ear_flick = { every = [3, 10] }
 tail_swish = { every = [4, 12] }
 sniff = { every = [6, 20] }
 
-[variants]
+[forms]
+old = "The old boar: long tusks curving up and back, a grizzled snout, heavy shoulders a texel higher"
+
+[coats]
 winter = "Longer, darker coat with a thicker back ridge; cold woods in winter"
-piglet_stripes = "Young: pale brown with cream stripes along the body; with the herd"

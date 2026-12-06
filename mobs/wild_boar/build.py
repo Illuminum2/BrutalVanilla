@@ -12,9 +12,13 @@ Part list (texels, w x h x l):
     tail            plane 2x4 hanging from the rump's back
   12 boxes.
 
-Variants (after the animation stage): winter = the coat 0.7 of a shade darker with fewer
-grizzled tips and the ridge 3 texels high instead of 2; piglet_stripes = the coat from the
-lighter half of boar_bristle with cream stripes (boar_tusk) along the flanks and back, no tusks.
+Forms and coats (after the animation stage): the form old (wild_boar_old) has the heavy
+shoulders of an old boar, the chest 9 high instead of 8 (the ridge one higher with it), long
+tusks 1x3x1 (a texel longer below) with a tip 1x1x1 curving out at the top, and a grizzled snout;
+its pivots are the main model's. The coat winter is the coat 0.7 of a shade darker with fewer
+grizzled tips, and the ridge 3 texels high instead of 2: its top row is the plane in the group
+coat_winter_ridge, which hangs from the ridge so it rises with it in the charge. The old
+variant piglet_stripes is not made any more (young animals); its built file stays.
 
 Proportion sheet (against the body length 17 = chest 10 + rump 8 - 1 overlap):
   head 7 long out of the chest (skull 5 - 1 + snout 3) = 0.41; vanilla pig 8/16 = 0.5,
@@ -71,7 +75,7 @@ def pitch(angle, hip=(6, 7), pivot=(9, 0)):
 # The toss of the attack: the tusks dip under the target, then rip up and to the left. Head, ears and
 # tail only, so it plays over a gait; the head takes the body's old pitch (-5 and +7) as its own.
 DIP = Pose(head=rot(-21, -8), ear_right=rot(20), ear_left=rot(20), tail=rot(-50))
-TOSS = Pose(head=rot(30, 12, 10) + pos(0, 1.6, -1.4), ear_right=rot(6), ear_left=rot(6), tail=rot(-65))
+TOSS = Pose(head=rot(30, 12, 10) + pos(0, 1.6, -2.0), ear_right=rot(6), ear_left=rot(6), tail=rot(-65))
 
 # Lying down: front first onto the knees, the rump after it, then over onto the right side. The legs
 # are one box each: folding, they also draw up into the body a little (the bent knee).
@@ -100,28 +104,37 @@ POSES = {"root_down": ROOT_DOWN, "root_push": ROOT_PUSH, "charge": CHARGE, "dip"
          "belly": BELLY, "side": SIDE, "head_up": HEAD_UP, "sit": SIT, "rub": RUB}
 
 
-def build(variant=None):
+COATS = (None, "winter")
+
+
+def build(form=None):
     mob = Model("wild_boar")
+    old = form == "old"
 
     body = mob.add(Part("body", pivot=(0, 9, 0)))
-    chest = body.add(Box("chest", (10, 8, 10))).at((-5, 5, -8))
+    chest = body.add(Box("chest", (10, 9 if old else 8, 10))).at((-5, 5, -8))   # the old boar's shoulders a texel higher
     rump = body.add(Box("rump", (8, 7, 8))).attach(chest, "back", align=["bottom"], inset=1)
 
     head = body.add(Part("head", pivot=(0, 7, -8)))    # low in the neck, inside the chest's front: the head dips without swinging into the front legs
     skull = head.add(Box("skull", (8, 7, 5))).attach(chest, "front", align=["bottom"], inset=1, offset={"bottom": 1})
     snout = head.add(Box("snout", (4, 4, 3))).attach(skull, "front", align=["bottom"])
-    if variant != "piglet_stripes":   # a piglet has no tusks yet; a small part of their own, so the head keeps its boxes
-        tusks = head.add(Part("tusks", pivot=(0, 7, -13)))
-        tusks.add(Box("tusk_right", (1, 2, 1))).attach(snout, "right", align=["top", "front"], offset={"back": 1, "top": 1})
-        tusks.add(Box("tusk_left", (1, 2, 1))).attach(snout, "left", align=["top", "front"], offset={"back": 1, "top": 1})
+    tusks = head.add(Part("tusks", pivot=(0, 7, -13)))   # a small part of their own, so the head keeps its boxes
+    for side in ("right", "left"):
+        # the old boar's are a texel longer downwards (their tops stay below the eyes) and curve out at the tip
+        tusk = tusks.add(Box(f"tusk_{side}", (1, 3 if old else 2, 1))).attach(
+            snout, side, align=["top", "front"], offset={"back": 1, "top": 1})
+        if old:
+            tusks.add(Box(f"tusk_tip_{side}", (1, 1, 1))).attach(tusk, side, align=["top"])
     ear = head.add(Part("ear_right"))
     ear_plane = ear.add(Box("ear_right", (2, 3, 0))).attach(skull, "top", align=["right", "back"], offset={"front": 2})   # note 5
     ear.pivot = ear_plane.point("bottom")
     head.add(mirror(ear))
 
     ridge = body.add(Part("ridge"))
-    ridge_plane = ridge.add(Box("ridge", (0, 3 if variant == "winter" else 2, 10))).attach(chest, "top", align=["front"])
+    ridge_plane = ridge.add(Box("ridge", (0, 2, 10))).attach(chest, "top", align=["front"])
     ridge.pivot = ridge_plane.point("bottom")
+    winter = ridge.add(Part("coat_winter_ridge", pivot=ridge.pivot))     # the winter coat's taller ridge: its top row
+    winter.add(Box("ridge_winter", (0, 1, 10))).attach(ridge_plane, "top", align=["front"])
 
     for name, hip, size, end, inward in (("front_leg", chest, (3, 6, 4), "front", {"back": 1, "left": 1}),
                                          ("hind_leg", rump, (2, 6, 4), "back", {"left": 1})):
@@ -141,9 +154,11 @@ def build(variant=None):
     for animate in (walk, run, charge, breathe, sway, gestures, graze, attack, sleep, wallow):
         animate(mob)
 
-    name = mob.name if variant is None else f"{mob.name}_{variant}"
-    mob.add_texture(name, texture.paint(mob, variant=variant))
-    mob.add_texture(f"{name}_blink", texture.paint(mob, blink=True, variant=variant))
+    name = mob.name if form is None else f"{mob.name}_{form}"
+    for coat in COATS:
+        coat_name = name if coat is None else f"{name}_{coat}"
+        mob.add_texture(coat_name, texture.paint(mob, form=form, coat=coat))
+        mob.add_texture(f"{coat_name}_blink", texture.paint(mob, blink=True, form=form, coat=coat))
     return mob
 
 
@@ -210,7 +225,7 @@ def charge(mob):
     anim = mob.animation("charge", 0.5, "loop")
     gait.walk(mob, anim, gait.TROT, swing=26, body=gait.body_motion(pitch=1.5, heave=0.4))
     curve(anim, "head", "rotation", x=-14 + wave(3, 0.25, -0.1))
-    own_scale(anim, "ridge", y=1.6)
+    curve(anim, "ridge", "scale", y=1.6)        # the bristles up; the winter coat's top row rises with them
     curve(anim, "tail", "rotation", x=-140 + wave(5, 0.25, -0.2))
     for ear in EARS:
         curve(anim, ear, "rotation", x=25 + wave(4, 0.25, -0.3))
