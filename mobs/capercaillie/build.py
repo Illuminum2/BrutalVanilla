@@ -305,16 +305,17 @@ def graze(mob):
 
 
 def display(mob):
-    """The cock's display: gather, rise into the fan, a slow turn (the loop section), back down."""
+    """The cock's display: gather, rise into the fan, a slow turn to each side and back, twice
+    (the loop section, 1.75 to 4.95 s), back down."""
     tilt, fan = fan_of(mob)
-    anim = mob.animation("display", 4.5, "once")
+    anim = mob.animation("display", 6.1, "once")
     t = Timeline(anim, planted=("leg_right", "leg_left"), tolerance={"rotation": 0.1})
     late = {"tail": 0.12, "tail_outer_left": 0.2, "tail_outer_right": 0.2, "head": 0.08}
     t.at(0, REST).at(0.6, CROUCH)
     t.at(1.5, display_pose(tilt, fan), ease="in_out", lag=late)
-    t.hold(until=3.6, lag={})
-    t.at(4.3, REST, ease="in")
-    t.add("body", "rotation", y=between(wave(8, 1.6), 1.5, 3.6))   # a slow turn up there
+    t.hold(until=5.2, lag={})
+    t.at(5.9, REST, ease="in")
+    t.add("body", "rotation", y=between(wave(8, 1.6), 1.5, 5.2))   # a slow turn up there
     t.write()
 
 
