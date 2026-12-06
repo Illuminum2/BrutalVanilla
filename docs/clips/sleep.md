@@ -113,3 +113,18 @@ None the owner has called good yet. The bison's (`mobs/bison/build.py`,
 hurry stretch. In the prototype's run in the game (2026-12-05), hit
 while asleep, it got up through the stretch and then attacked, the two
 never adding up.
+
+Went wrong on the rhinoceros (2026-12): a part of the body under the
+ground lifts the whole mob. Its old sleep pose had the chin 1 texel in
+the ground; with `ground=True` the body then floated 1 texel for the
+whole sleep, with no warning. Measure the pose first (`measure --pose`:
+"lowest point") and raise the part (head 7 -> 12 degrees) until nothing
+but the legs is below 0.
+
+The rhinoceros's (`mobs/rhinoceros/build.py`, 2026-12) is its three old
+clips end to end, 19.4 s: way in to 3.4 s, loop 3.4 to 11.4 s (two
+breaths of 4 s as a rise of the body by 0.24 texel, `1 - cos`, so both
+ends of the loop lie at the bottom of a breath with no speed and no fade
+is needed), waking to 13.8 s, getting up front first to 17.35 s (the
+hurry stretch), the head shake after it. `ground=True` replaced its
+hand-made tucks of the legs with nothing else changed.

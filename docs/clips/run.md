@@ -81,3 +81,12 @@ gait.walk(mob, anim, GALLOP, swing=18, body=gait.body_motion(heave=0.25))
 
 None the owner has called good yet. The bison's and the ibex's
 (`mobs/<id>/build.py`, `run`) are clean in `measure`.
+
+Went wrong on the rhinoceros (2026-12): its gallop began with the right
+hind foot, the walk and the trot with the left one, and nothing warns
+about it. Mirroring the table (swap `_left` and `_right`) keeps every
+figure in `measure` and makes the gaits agree in the fade.
+
+The rhinoceros keeps `pitch=0.6` with `heave=0.25` on short pillar legs:
+sink 0.05, slide 0.10, no warning. A little pitch is not always too
+much; measure it.

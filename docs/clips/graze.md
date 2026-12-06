@@ -8,16 +8,25 @@ Draft, 2026-12-06.
 
 ## What the animal does
 
-From memory, not yet checked against references: cattle and bison lower
-the head slowly and chew in slow nods, about one in 0.8 s, with a tug at
-the grass. A small rodent (marmot) drops the muzzle fast and nibbles in
-quick small nods, four a second. Both lift the head between bouts; the
-looking round then is the game's.
+From memory, not yet checked against references: cattle, bison and
+rhinoceros lower the head slowly and stay down; they tear and chew in
+slow nods, about one in 0.8 s, sweep the head slowly from side to side
+over the grass, and take a step now and then without lifting it. A small
+rodent (marmot) drops the muzzle fast and nibbles in quick small nods,
+four a second. All lift the head between bouts; the looking round then
+is the game's.
 
 ## Shape
 
-Head down, a hold with the chewing on top, head up. Only the head and
-what hangs from it, so the clip plays over the walk:
+1. **Way in**, 0.6 to 1.2 s: the head down, ease `in_out` on a large
+   animal, ears and hair late.
+2. **Chewing**, the loop section: nods of 1.5 to 3 degrees on top of the
+   held pose; a sweep to each side on top where the animal does it.
+3. **Way out**, 0.5 to 1.1 s.
+
+Only the head and what hangs from it, so the clip plays over the walk
+(`with` in the play data lists the gaits) and the step now and then is
+the game's, not a key on a leg:
 
 ```python
 anim = mob.animation("graze", 3.5, "once")
@@ -35,13 +44,18 @@ graze = { loop = [1.0, 1.75], claims = ["head"] }
 | Mob | Way in | Head down by | Chewing | Loop section |
 |---|---|---|---|---|
 | Bison (large, a neck part) | 1.0 s | 55 degrees, the neck 33 | `wave(3, 0.8)` | 1.6 to 4.0, three nods |
+| Rhinoceros (large) | 1.2 s | 27 degrees | `1.5 + wave(1.5, 0.8)`, a sweep `wave(7, 3.2)` | 1.6 to 4.8, one sweep, four nods |
 | Marmot (small) | 0.6 s | 26 degrees | `wave(3, 0.25)` | 1.0 to 1.75, three nods |
 
 - The loop section starts after the chewing has faded in (`between`
   fades over 0.15 s) and spans a whole number of nods; one to three is
   enough.
+- **Every period in the loop section must divide its length.** The
+  rhinoceros swept in 3.8 s and nodded in 0.8 s, which never line up;
+  the sweep became 3.2 s, four nods, and the loop is one sweep.
 - Claim the head: the pose of the head is the point, and the game's
-  looking and `sway` then rest while it eats.
+  looking and `sway` then rest while it eats. Do not claim the ears,
+  which may flick.
 - A long reach needs a neck filler
   ([clips and gaps](../animating.md#clips-and-gaps)); a small animal
   whose head tips 26 degrees does not (`joints`: 0.05 texel).
@@ -57,9 +71,12 @@ graze = { loop = [1.0, 1.75], claims = ["head"] }
   0.15 the jump was small but the speed kinked by 10 degrees a second;
   0.2 closes it. Try a neighbouring tolerance when `measure` shows a
   seam on a fast formula.
+- **Periods that do not fit the loop** (rhinoceros, 2026-12): see the
+  rule above; the sweep's period had to change to close the section.
 
 ## Examples
 
-None the owner has called good yet. The bison's (`mobs/bison/build.py`)
-plays over its walk; the marmot's (`mobs/marmot/build.py`) is the small
-animal's.
+None the owner has called good yet. The bison's (`mobs/bison/build.py`,
+with a neck filler) plays over its walk; the rhinoceros's
+(`mobs/rhinoceros/build.py`) adds the sweep; the marmot's
+(`mobs/marmot/build.py`) is the small animal's.
