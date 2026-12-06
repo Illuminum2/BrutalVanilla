@@ -238,30 +238,35 @@ def graze(mob):
 
 def alert(mob):
     """The head comes up, ears forward, tail curled up; two snorts, then still (the loop section:
-    it listens for as long as the game holds it) and relaxing."""
-    anim = mob.animation("alert", 3.8, "once")
+    it listens for as long as the game holds it, 1.95 to 2.95 s) and relaxing."""
+    anim = mob.animation("alert", 3.95, "once")
     t = Timeline(anim)
     late = {"tail": 0.15, "ear_right": -0.05, "ear_left": 0.0}
     t.at(0, REST).at(0.5, ALERT, ease="overshoot", amount=0.06, lag=late)
-    t.at(1.2, ALERT).at(1.3, SNORT).at(1.5, ALERT)
-    t.at(1.9, ALERT).at(2.0, SNORT).at(2.2, ALERT)
-    t.hold(until=2.9, lag={})
-    t.at(3.6, REST, ease="in_out", lag={"tail": 0.15})
+    t.at(0.9, ALERT).at(1.0, SNORT).at(1.2, ALERT)
+    t.at(1.6, ALERT).at(1.7, SNORT).at(1.9, ALERT)
+    t.hold(until=3.05, lag={})
+    t.at(3.75, REST, ease="in_out", lag={"tail": 0.15})
     t.write()
 
 
 def warn(mob):
-    """The threat before a charge: head low, ears back, the tail up, a snort; the right forefoot
-    stamps (the loop section: one stamp); a last snort, and back to rest. The rush is the run,
-    the hit the attack."""
-    anim = mob.animation("warn", 2.6, "once")
+    """The threat before a charge: head low, ears back, the tail up, a snort (the way in); the
+    right forefoot stamps twice and it snorts (the loop section: two such rounds, 0.95 to
+    3.65 s); back to rest. The rush is the run, the hit the attack."""
+    anim = mob.animation("warn", 4.45, "once")
     t = Timeline(anim, tolerance={"position": 0.01})                 # so the loop section closes
     late = {"tail": 0.12, "ear_right": 0.05, "ear_left": 0.05}
     t.at(0, REST).at(0.5, THREAT, ease="in_out", lag=late)
-    t.at(0.75, STAMP).at(0.9, THREAT, ease="in").at(1.2, STAMP).at(1.35, THREAT, ease="in")
-    t.hold(until=1.8, lag={})
-    t.at(2.4, REST, ease="in_out", lag=late)
-    for snort in (0.55, 1.4):
+    t.hold(until=0.95, lag={})
+    snorts = [0.55]
+    for start in (0.95, 2.3):                                        # a round: stamp, stamp, snort
+        t.at(start + 0.3, STAMP).at(start + 0.45, THREAT, ease="in")
+        t.at(start + 0.75, STAMP).at(start + 0.9, THREAT, ease="in")
+        t.hold(until=start + 1.35, lag={})
+        snorts.append(start + 0.95)
+    t.at(4.25, REST, ease="in_out", lag=late)
+    for snort in snorts:
         t.add("head", "rotation", x=twitch(snort, 9, length=0.35))
     t.write()
 
@@ -289,7 +294,7 @@ CLOSE = {"rotation": 0.15, "position": 0.01}
 
 def wallow(mob):
     """Down on its knees, onto the belly, over onto the left side with the legs stretched out; it
-    lies there and rubs a little, the upper legs kicking (the loop section: two rocks); back onto
+    lies there and rubs a little, the upper legs kicking (the loop section: three rocks, all of the rub); back onto
     the belly and up front first."""
     anim = mob.animation("wallow", 9.6, "once")
     t = Timeline(anim, ground=True, tolerance=CLOSE)
@@ -312,7 +317,7 @@ def wallow(mob):
     t.write()
 
 
-ASLEEP_AT, WAKING_AT = 3.4, 11.4      # the loop section: two breaths of 4 s
+ASLEEP_AT, WAKING_AT = 2.9, 10.9      # the loop section: two breaths of 4 s, once everything lies
 
 
 def sleep(mob):
@@ -320,7 +325,7 @@ def sleep(mob):
     breathing and an ear flick (the loop section); then unhurried: the head lifts and looks round,
     up in front first, then the rump (the card's hurry stretch), a pause, and a shake of the head
     with the ears flapping."""
-    anim = mob.animation("sleep", 19.4, "once")
+    anim = mob.animation("sleep", WAKING_AT + 8.0, "once")
     t = Timeline(anim, ground=True, tolerance=CLOSE)
     t.at(0, REST).at(1.4, KNEEL, ease="in_out", lag=LATE)
     t.at(2.66, ASLEEP, ease="in", lag=LATE)
@@ -329,7 +334,7 @@ def sleep(mob):
     t.hold(until=WAKING_AT + 2.4, lag={})
     t.at(WAKING_AT + 4.0, SITTING, ease="in_out", lag=LATE)
     t.at(WAKING_AT + 5.8, REST, ease="out", lag=LATE)
-    t.hold(until=19.4, lag={})
+    t.hold(until=WAKING_AT + 8.0, lag={})
 
     def breath(s):                   # 0 at the bottom of each breath, 2 at its top; 0 while awake
         return np.where((s >= ASLEEP_AT) & (s <= WAKING_AT), 1 - np.cos(2 * np.pi * (s - ASLEEP_AT) / 4), 0)

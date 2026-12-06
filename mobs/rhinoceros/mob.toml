@@ -20,7 +20,7 @@ breathe = "The barrel widens and settles, one breath in 2.5 s"
 sway = "The low head drifts slowly a little to each side and nods"
 graze = "Head on the ground, sideways sweeps and chewing nods (the loop), up again; it may walk on meanwhile"
 alert = "Head up, both ears forward, the tail curled up, two snorts, then still (the loop)"
-warn = "Head low, ears back, the tail up, a snort; the right forefoot stamps (the loop)"
+warn = "Head low, ears back, the tail up, a snort; the right forefoot stamps twice and it snorts (the loop)"
 attack = "The horn toss: the head drops, then hooks up hard; over standing or any gait"
 wallow = "Kneels, lies down, rolls onto its left side in the mud with the legs stretched out and rubs (the loop), gets up front first"
 sleep = "Onto its knees, then the belly, the chin on the ground; asleep with slow breathing and an ear flick (the loop); lifts its head, looks round, gets up front first, shakes its head"
@@ -29,11 +29,11 @@ tail_swish = "The tail swishes at flies, to one side and back"
 
 [play]
 graze = { loop = [1.6, 4.8], claims = ["head"] }
-alert = { loop = [2.3, 2.8], claims = ["tail", "ear_right", "ear_left"] }
-warn = { loop = [0.9, 1.35], claims = ["tail", "ear_right", "ear_left"] }
+alert = { loop = [1.95, 2.95], claims = ["tail", "ear_right", "ear_left"] }
+warn = { loop = [0.95, 3.65], claims = ["tail", "ear_right", "ear_left"] }
 attack = { claims = ["tail", "ear_right", "ear_left"], marks = { hit = 0.48 } }
-wallow = { loop = [3.7, 5.3], hurry = { from = 6.4, to = 9.55, least = 1.6 }, claims = ["body", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "ear_right", "ear_left"] }
-sleep = { loop = [3.4, 11.4], hurry = { from = 13.8, to = 17.35, least = 1.2 }, claims = ["body", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "ear_right", "ear_left"] }
+wallow = { loop = [3.7, 6.1], hurry = { from = 6.4, to = 9.55, least = 1.6 }, claims = ["body", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "ear_right", "ear_left"] }
+sleep = { loop = [2.9, 10.9], hurry = { from = 13.3, to = 16.85, least = 1.2 }, claims = ["body", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "ear_right", "ear_left"] }
 ear_flick = { every = [3, 10] }
 tail_swish = { every = [4, 12] }
 
