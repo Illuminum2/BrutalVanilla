@@ -284,6 +284,7 @@ means = "Scraping the ground with the front paws in turn, nose down"
 
 [fell]
 kind = "motion"
+play = "action"
 means = "Standing on the hind legs at a trunk and gnawing it in bursts"
 
 [bury]

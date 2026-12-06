@@ -14,23 +14,25 @@ tools = "build.py with a coding agent"
 
 [animations]
 walk = "Slow four-beat waddle on land; played faster when hurrying"
-idle = "Standing: breathing, sniffing, a rare ear flick"
-eat_held = "Sitting up on the hind feet and gnawing in bursts, front paws at the mouth"
 run = "Clumsy gallop to the water: hind feet, then front feet, the tail bouncing"
-fell = "Standing on the hind legs at a trunk, gnawing it in bursts with the head tilted"
+breathe = "The round body widens and narrows, one breath in 2 s"
+sway = "The head drifts a little to each side and nods"
+eat_held = "Sitting up on the hind feet and gnawing in bursts, front paws at the mouth (the loop: one burst)"
+fell = "Standing on the hind legs at a trunk, gnawing it in bursts with the head tilted to one side, then the other (the loop)"
 swim = "Swimming low: hind feet paddle in turn, the tail steers"
 tail_slap = "Alarm: the tail rises, slaps the water flat, the body tips into a dive"
-fall_asleep = "Sinks onto its belly, then turns the head and tail in"
-sleep = "Curled up on the belly: slow breathing, an ear twitch"
-wake_up = "Uncurls, looks round, gets up, stretches and shakes"
+sleep = "Sinks onto its belly and curls up; asleep, breathing slowly with an ear twitch (the loop); uncurls, looks round, gets up, stretches and shakes"
+sniff = "The nose lifts and nods twice, scenting the air"
+ear_flick = "A small ear flicks back, rarely"
+
+[play]
+eat_held = { loop = [2.4, 3.6], claims = ["body", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail"] }
+fell = { loop = [2.0, 5.0], claims = ["body", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail"] }
+swim = { claims = ["tail"] }
+tail_slap = { claims = ["tail"] }
+sleep = { loop = [3.0, 9.0], hurry = { from = 11.0, to = 12.2, least = 0.6 }, claims = ["body", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "ear_right", "ear_left"] }
+sniff = { every = [6, 20] }
+ear_flick = { every = [10, 30] }
 
 [coats]
 dark = "Very dark, almost black fur; shady, cool forest waters"
-
-[walk]
-stride = 0.106
-length = 0.8
-
-[run]
-stride = 0.187
-length = 0.5
