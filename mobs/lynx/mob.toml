@@ -14,14 +14,25 @@ tools = "build.py with a coding agent"
 
 [animations]
 walk = "Slow four-beat cat walk, head level, tail swinging a little"
-idle = "Stands and watches: breathing, the head looks around and tilts, ears turn one at a time, the tail sways and its tip flicks"
+run = "A bounding gallop for chasing and fleeing: the hind feet push off almost together, head low, ears back, the stub tail up"
 stalk = "Low and slow: bent legs, body and head low, placed steps with pauses"
-pounce = "Crouch and wiggle, leap with the front paws reaching, land"
+breathe = "The body widens and settles, one breath in 1.75 s"
+sway = "The head drifts a little to each side, nods and tilts"
+pounce = "A hop on the spot: crouch, the hind-end wiggle (the loop), a leap with the front paws reaching, landing on them"
+attack = "The bite that ends a pounce: the head draws back, ears flat, and snaps forward and down"
+eat_ground = "Crouched over the kill: tearing tugs with the head tilted (the loop), up again"
+sleep = "Lies down like a cat, the chin on the forepaws; asleep with slow breathing, an ear twitch and a tail flick (the loop); wakes and looks round, gets up front first, stretches"
+ear_flick = "An ear flicks back and out"
+tail_swish = "The tip of the stub tail flicks to one side"
+
+[play]
+pounce = { loop = [0.6, 1.1], claims = ["ear_right", "ear_left", "tail"] }
+attack = { claims = ["ear_right", "ear_left"], marks = { hit = 0.3 } }
+eat_ground = { loop = [1.0, 3.0], claims = ["head"] }
+sleep = { loop = [3.4, 8.2], hurry = { from = 10.4, to = 12.7, least = 1.0 }, claims = ["body", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "ear_right", "ear_left"] }
+ear_flick = { every = [3, 10] }
+tail_swish = { every = [4, 12] }
 
 [coats]
 snow = "Pale grey, thick fur, almost no spots; snowy woods"
 spotted = "Reddish with clear dark spots; warmer forests"
-
-[walk]
-stride = 0.478
-length = 1.0

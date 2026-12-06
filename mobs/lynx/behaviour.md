@@ -3,9 +3,12 @@
 ## Summary
 
 - A shy, long-legged wild cat that sits still and watches, stalks low and pounces on small animals.
-- First version: walk, idle (standing, watching), stalk and pounce; all four from the idea.
+- First version: walk, idle (standing, watching), stalk and pounce; all four from the idea. Moved to the
+  layered clips (2026-12): standing is the ambients `breathe` and `sway` with the gestures `ear_flick`
+  and `tail_swish`; `run`, `attack`, `eat_ground` and `sleep` added.
 - Reads from far by the black ear tufts, the cheek ruff with its beard under the jaw, the stub tail with the black tip and the spotted coat; a compact, blocky cat of wolf size (owner's rework).
-- Ears turn on their own and the tail tip flicks; blinking is a texture swap.
+- Ears flick and the tail tip flicks (gestures); turning the ears and the head towards a sound is the
+  game's; blinking is a texture swap.
 - Walk: a slow lateral four-beat walk, hind feet stepping into the front prints, about 25 degrees of leg swing.
 
 ## Behaviour
@@ -31,18 +34,31 @@ What the idea leaves open:
 | animation | trigger | parts that move |
 |---|---|---|
 | `walk` | moving | four legs; `body` shoulder roll; `head` steady; `ear_left`, `ear_right`, `tail` follow |
-| `idle` | standing still | stands, feet planted; `head` looks around, tilts into the look, snaps towards a sound and listens; ears turn one at a time and settle; `tail` sways, its tip flicks; breathing |
+| `run` | chasing, fleeing | four legs in a bound; `body` heave; `head` low, `ear_left`, `ear_right` back, `tail` up, rocking with the bounds |
 | `stalk` | approaching prey | slow walk with the legs angled under the body so it sits lower (one box per leg, no knee); `head` low and forward; `tail` low |
-| `pounce` | attacking prey | crouch, hind-end wiggle, leap: hind legs push, front legs reach; land; `tail` swings for balance; ears forward |
+| `breathe` | always (ambient) | `body` widens and settles |
+| `sway` | always (ambient) | `head` drifts, nods and tilts a little |
+| `ear_flick` | at random (gesture) | one ear flicks back and out |
+| `tail_swish` | at random (gesture) | the tail's tip flicks to one side |
+| `pounce` | attacking prey | crouch, hind-end wiggle (loop), a hop: hind legs push, front legs reach; land on the forepaws; `tail` swings for balance; ears back |
+| `attack` | the hit | `head` draws back and bites forward and down; ears flat |
+| `eat_ground` | eating a kill | crouched, `head` down tearing and tilting (loop) |
+| `sleep` | night, resting | sits, lies down like a cat with the chin on the forepaws; breathing, an ear twitch, a tail flick (loop); wakes and looks round, gets up front first, stretches |
 
 ## Gait
 
 - Walking speed: lateral-sequence walk (hind foot, then the fore foot of
   the same side), like all cats. Running: a trot at middle speed and a
-  bounding gallop when chasing; both left out, since the game only walks
-  it.
+  bounding gallop when chasing. The trot is left out; `run` is the bound
+  (hind feet landing almost together, then the fore feet one after the
+  other, each foot down 30 % of the cycle; from memory of cats bounding,
+  not checked against references).
 - Speeds: a lynx walks about 1 m/s and sprints about 15 m/s over a few
   bounds (general knowledge, not measured). The game sets its own speeds.
+  The clips' natural speeds: `walk` 0.478 blocks per 1.0 s, `run` 1.24
+  blocks per 0.45 s (2.75 blocks per second).
+- `stalk` is played by time: its feet match the ground at 0.21 blocks per
+  second only (stride 0.334 blocks per 1.6 s).
 
 | leg | touch-down (0-1) | duty factor |
 |---|---|---|
