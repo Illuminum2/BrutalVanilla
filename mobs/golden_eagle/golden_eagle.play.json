@@ -1,0 +1,233 @@
+{
+  "format": 2,
+  "id": "golden_eagle",
+  "clips": {
+    "walk": {
+      "play": "gait",
+      "length": 1.0,
+      "loops": true,
+      "parts": [
+        "body",
+        "head",
+        "leg_left",
+        "leg_right",
+        "tail"
+      ],
+      "claims": [
+        "body",
+        "leg_left",
+        "leg_right"
+      ],
+      "stride": 0.412
+    },
+    "breathe": {
+      "play": "ambient",
+      "length": 2.4,
+      "loops": true,
+      "parts": [
+        "body",
+        "head",
+        "tail"
+      ],
+      "anchor": "body"
+    },
+    "preen": {
+      "play": "action",
+      "length": 5.0,
+      "loops": false,
+      "parts": [
+        "body",
+        "head",
+        "tail",
+        "wing_left",
+        "wing_right"
+      ],
+      "claims": [
+        "head"
+      ],
+      "loop": [
+        0.625,
+        1.375
+      ],
+      "with": []
+    },
+    "glide": {
+      "play": "gait",
+      "length": 4.0,
+      "loops": true,
+      "parts": [
+        "body",
+        "head",
+        "leg_left",
+        "leg_right",
+        "tail",
+        "wing_left",
+        "wing_right",
+        "wing_tip_left",
+        "wing_tip_right"
+      ],
+      "claims": [
+        "body",
+        "leg_left",
+        "leg_right",
+        "wing_left",
+        "wing_right"
+      ]
+    },
+    "fly": {
+      "play": "gait",
+      "length": 1.2,
+      "loops": true,
+      "parts": [
+        "body",
+        "head",
+        "leg_left",
+        "leg_right",
+        "tail",
+        "wing_left",
+        "wing_right",
+        "wing_tip_left",
+        "wing_tip_right"
+      ],
+      "claims": [
+        "body",
+        "leg_left",
+        "leg_right",
+        "wing_left",
+        "wing_right"
+      ]
+    },
+    "stoop": {
+      "play": "action",
+      "length": 3.0,
+      "loops": false,
+      "parts": [
+        "body",
+        "head",
+        "leg_left",
+        "leg_right",
+        "tail",
+        "wing_left",
+        "wing_right",
+        "wing_tip_left",
+        "wing_tip_right"
+      ],
+      "claims": [],
+      "with": [],
+      "from": "fly",
+      "to": "fly"
+    },
+    "take_off": {
+      "play": "action",
+      "length": 1.6,
+      "loops": false,
+      "parts": [
+        "body",
+        "head",
+        "leg_left",
+        "leg_right",
+        "tail",
+        "wing_left",
+        "wing_right"
+      ],
+      "claims": [],
+      "with": [],
+      "to": "fly"
+    },
+    "land": {
+      "play": "action",
+      "length": 2.2,
+      "loops": false,
+      "parts": [
+        "body",
+        "head",
+        "leg_left",
+        "leg_right",
+        "tail",
+        "wing_left",
+        "wing_right"
+      ],
+      "claims": [],
+      "with": [],
+      "from": "fly"
+    },
+    "mantle": {
+      "play": "action",
+      "length": 6.8,
+      "loops": false,
+      "parts": [
+        "body",
+        "head",
+        "tail",
+        "wing_left",
+        "wing_right",
+        "wing_tip_left",
+        "wing_tip_right"
+      ],
+      "claims": [
+        "body",
+        "wing_right",
+        "wing_left"
+      ],
+      "loop": [
+        1.4,
+        5.4
+      ],
+      "with": []
+    },
+    "eat_ground": {
+      "play": "action",
+      "length": 5.0,
+      "loops": false,
+      "parts": [
+        "body",
+        "head",
+        "tail",
+        "wing_left",
+        "wing_right"
+      ],
+      "claims": [
+        "head"
+      ],
+      "loop": [
+        0.84,
+        2.04
+      ],
+      "with": []
+    },
+    "sleep": {
+      "play": "action",
+      "length": 19.3,
+      "loops": false,
+      "parts": [
+        "body",
+        "head",
+        "leg_left",
+        "tail",
+        "wing_left",
+        "wing_right",
+        "wing_tip_left",
+        "wing_tip_right"
+      ],
+      "claims": [
+        "body",
+        "head",
+        "tail",
+        "wing_right",
+        "wing_left",
+        "leg_right",
+        "leg_left"
+      ],
+      "loop": [
+        3.6,
+        9.6
+      ],
+      "with": [],
+      "hurry": {
+        "from": 12.5,
+        "to": 13.3,
+        "least": 0.4
+      }
+    }
+  }
+}

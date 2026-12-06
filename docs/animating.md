@@ -271,7 +271,7 @@ By rig, where the trunk and the head are not a quadruped's:
 | Quadruped | The body's width | The head; none on a small animal |
 | Biped | The body's width, and its depth by half as much | The head, small |
 | Bird | The body's width, fast and small | None: a bird holds its head still |
-| Fish | The gill beat: the head's width, the body's where the head is no part of its own | Holding its place: the side fins scull slowly, the tail fin drifts a few degrees |
+| Fish | The gill beat: the head's width (the pike's 0 to 3 % in 2 s), the jaw opening a hair with it; the body's where the head is no part of its own | Holding its place: the paired fins scull out of phase (the pike's 10 degrees in 1 s), the back and belly fins tremble, the tail fin drifts a few degrees |
 | Insect | A small pulse of the body's length | The antennae drift, where it has them |
 
 Only the quadruped row has been made. The others are starting points
@@ -399,7 +399,7 @@ glide = { claims = ["wing_right", "wing_left"] }
 |---|---|---|
 | Any | `walk`, `trot`, `run` | None: head, tail and ears stay free for `sway`, gestures and a graze on the move |
 | Bird | `fly`, `glide` | Both wings |
-| Fish | `swim` | The tail fin and the side fins, not the body |
+| Fish | `swim` | The tail fin and the paired fins (side and belly), not the body and not the tail it bends |
 | A swimmer on legs whose tail drives it (beaver, crocodile) | `swim` | The tail |
 
 Claim only what carries the mob: every claimed part loses its gestures
@@ -409,9 +409,10 @@ fish without the line).
 A fish's body stays unclaimed so that it can strike: an `attack` that
 keys the body and the head, claims them (so the swim's own wave of the
 body is quiet meanwhile) and leaves the fins alone plays over `swim` and
-may carry `travel`, the tail beating under it. No fish has been made
-this way yet; if a strike needs the tail fin itself, say so on the page
-instead of working around it.
+may carry `travel`, the tail beating under it. The pike's strike is
+made this way: its tail fin rides on the bending tail, so the strike
+does not need to key it; if a strike needs the tail fin itself, say so
+on the page instead of working around it.
 
 ### What the game moves itself
 
