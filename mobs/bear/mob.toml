@@ -26,9 +26,9 @@ sleep = "Lies down on its belly, the head on the forepaws; sleeps breathing slow
 ear_flick = "An ear flicks back"
 
 [play]
-rear = { loop = [1.25, 2.45] }
+rear = { loop = [1.25, 3.65] }
 attack = { claims = ["ear_right", "ear_left"], marks = { hit = 0.68 } }
-eat_ground = { loop = [1.2, 3.6], claims = ["head"] }
-rub = { loop = [2.0, 5.2], claims = ["body", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "ruff"] }
-sleep = { loop = [4.0, 10.0], hurry = { from = 12.8, to = 15.8, least = 1.2 }, claims = ["body", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "ear_right", "ear_left", "ruff", "fringe_right", "fringe_left"] }
+eat_ground = { loop = [1.05, 3.45], claims = ["head"] }
+rub = { loop = [1.55, 4.75], claims = ["body", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "ruff"] }
+sleep = { loop = [3.75, 9.75], hurry = { from = 12.3, to = 15.3, least = 1.2 }, claims = ["body", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "ear_right", "ear_left", "ruff", "fringe_right", "fringe_left"] }
 ear_flick = { every = [3, 10] }
