@@ -64,3 +64,4 @@ A new session (Claude Code, Claude Fable 5.2) moved the clips to the layers on t
 - Tip: which sign of an ear's rotation is "back" depends on the ear's box and rest rotation; measure the tip's travel instead of copying another mob's sign.
 - Problem: `check` did not report `fall_asleep` starting 0.078 texel off rest, only `wallow`, though both used the same tuck: clips under an old name seem to skip that test.
 - Problem: `preview --animation <name> --frames <n>` writes its sheet `anim_<name>_<n>.png` into the committed `preview/` folder, not `preview/work/`; some mobs commit such sheets and this one does not, and the layout guide does not say which is meant.
+- Found: the "two texels on one body box" of the owner's pass above, and CI's "differs (textures)" since the ship. A texel centre lay exactly 0.6 texel from the shoulder fold, and `np.interp` rounds differently on arm64 and x86-64 ([problem file](rhinoceros-texture-differs-between-machines.md)).

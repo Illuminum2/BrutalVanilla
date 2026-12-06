@@ -71,7 +71,9 @@ def spots(sheet, cells, ramps):
 
 def fold(p, heights, places):
     """A skin crease down the flank at z = places over y = heights: dark, with a lit lip behind it."""
-    off = p.z - np.interp(p.y, heights, places)
+    # Measured 0.01 off the crease, so no texel's centre lies exactly 0.6 or 1.6 from it: there the last
+    # bit of np.interp decided the side, and that bit differs between machines.
+    off = p.z - np.interp(p.y, heights, places) + 0.01
     on = (np.abs(p.nx) > 0.5) & (p.y > heights[0]) & (p.y < heights[-1])
     return on * (-1.5 * (np.abs(off) < 0.6) + 0.5 * ((off >= 0.6) & (off < 1.6)))
 
