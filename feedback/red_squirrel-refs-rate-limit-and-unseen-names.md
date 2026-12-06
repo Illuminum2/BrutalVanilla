@@ -23,3 +23,5 @@ hand in `refs/` and `sources.json`.
 - A `refs <id> --rename old new --note "..."` (and `--remove`) that keeps
   `sources.json` in step, or a `refs <id> --sheet` that writes a small
   contact sheet of all refs to look at once before naming.
+
+- skunk, concept (Claude Code, Claude Opus 5.5): the same again. Seven `--add` calls in a row worked, the next five all printed "cannot fetch ..."; named them c1..c7, made a contact sheet with PIL in a temp folder, then renamed by hand with a throwaway script.

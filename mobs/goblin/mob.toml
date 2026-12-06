@@ -12,15 +12,27 @@ palettes = ["goblin_skin", "goblin_eye", "bear_fur", "goblin_skin_black"]
 authors = ["MaxLettner"]
 tools = "build.py with a coding agent"
 
-[variants]
-black = "Black skin, same model; in game it deals more damage and has more health. Lives in the same villages"
-
 [animations]
 walk = "crouched bent-knee walk, arms swinging, ears flapping after the step"
-idle = "hunched, breathing, looking around with an ear twitch"
-attack = "overhead club swing with the right arm"
 run = "charge or flee: wider steps, deeper lean, pumping arms"
+stalk = "skulking alone: leaning low, short placed steps with a pause on both feet after each"
+breathe = "the torso widens and deepens a little, one breath in 1.75 s"
+sway = "the big head drifts a little to each side and nods"
+ear_flick = "one big ear flicks back"
+attack = "overhead club swing with the right arm"
+eat_held = "lays the club down, hunches over the food in both hands and gnaws at it (the loop), takes the club up again"
+sleep = "lays the club down, drops onto its backside and curls up on its left side; asleep, slow breathing and an ear twitch (the loop); sits up, gets up with the club, stretches both arms and scratches its left ear"
+warn = "before a pack charges: shakes the club overhead and hops on the spot (the loop), ears laid back"
 
-[walk]
-stride = 0.548
-length = 1.0
+[play]
+walk = { claims = ["body"] }
+run = { claims = ["body"] }
+stalk = { claims = ["body"] }
+attack = { marks = { hit = 0.47 } }
+eat_held = { loop = [3.5, 4.2], claims = ["head"] }
+sleep = { loop = [3.75, 9.75], hurry = { from = 10.4, to = 14.2, least = 1.2 }, claims = ["body", "head", "arm_right", "arm_left", "club", "leg_right", "leg_left", "loincloth", "ear_right", "ear_left"] }
+warn = { loop = [1.0625, 1.5125], claims = ["ear_right", "ear_left"] }
+ear_flick = { every = [3, 10] }
+
+[coats]
+black = "Black skin, same model; in game it deals more damage and has more health. Lives in the same villages"

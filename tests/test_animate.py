@@ -280,6 +280,30 @@ class BodyOverFeet(unittest.TestCase):
                 self.assertTrue(((low[:, 1] > x0 - 0.15) & (low[:, 1] < x0 + 2.15)).all())
                 self.assertTrue(((low[:, 2] > -1.15) & (low[:, 2] < 1.15)).all())
 
+    def test_ground_keeps_the_mob_out_of_the_ground(self):
+        down = Pose(body=rot(0, 0, 25) + pos(0, -5, 0), leg_right=rot(-80), leg_left=rot(-80))
+        times = np.linspace(0, 2, 81)
+        lows = {}
+        for ground in (False, True):
+            mob = critter()
+            t = Timeline(mob.animation("lie", 2, "once"), ground=ground)
+            t.at(0, REST).at(0.8, down, ease="in").hold(until=1.2).at(2, REST).write()
+            lows[ground] = {box: lowest_points(mob, "lie", box, times)[:, 0] for box in ("torso", "leg_right", "leg_left")}
+        for box in ("torso", "leg_right", "leg_left"):
+            with self.subTest(box=box):
+                self.assertLess(lows[False][box].min(), -1)                 # the poses alone sink it
+                self.assertGreater(lows[True][box].min(), -0.15)            # the fits' tolerance
+                self.assertAlmostEqual(lows[True][box][0], lows[False][box][0])   # rest stays rest
+        self.assertGreater(t.lifted["mob"], 1)                              # the rolled torso's edge
+        self.assertGreater(t.lifted["leg_right"], 1)
+
+    def test_ground_moves_nothing_that_stays_above(self):
+        mob = critter()
+        t = Timeline(mob.animation("nod", 1, "once"), ground=True)
+        fits = t.at(0, REST).at(0.5, Pose(head=rot(-20))).at(1, REST).write()
+        self.assertEqual([(f.part, f.channel) for f in fits], [("head", "rotation")])
+        self.assertEqual(max(t.lifted.values()), 0)
+
     def test_own_scale_leaves_the_children(self):
         mob = critter()
         idle = mob.animation("idle", 2)

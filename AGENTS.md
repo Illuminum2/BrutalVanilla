@@ -41,7 +41,8 @@ update in a later new session is fine and expected.
    Per stage also: [checking](docs/checking.md) joints in the model
    stage, [texturing](docs/texturing.md) in the texture stage, and
    [animating](docs/animating.md) (the walk, poses and formulas) in the
-   animation stage.
+   animation stage, with the [clip note](docs/clips/README.md) of each
+   animation you make.
 5. The skill of the stage you are in (below), and the mob's card, its
    [rig](rigs/README.md) and its vanilla neighbours.
 6. [Reading a reviewer's words](docs/vocabulary.md) when a note uses
@@ -183,9 +184,12 @@ so look as little as answers the question:
 ## Never
 
 - Write files outside the mob's own folder (`mobs/<id>/`), except a new
-  ramp in `style/palettes/` that the contributor agreed to, the
-  backlog file `claim` moves, and your feedback files and feedback note in `feedback/`. A throwaway script goes in your system's
-  temporary folder.
+  ramp in `style/palettes/` that the contributor agreed to, a new name's
+  table in a vocabulary (`style/animations.toml`, `style/variants.toml`)
+  as its guide says, the clip notes of the animations you made
+  (`docs/clips/<name>.md`), the backlog file `claim` moves, and your
+  feedback files and feedback note in `feedback/`. A throwaway script
+  goes in your system's temporary folder.
 - Use a colour that is not in one of the card's ramps.
 - Copy, trace or derive from vanilla Minecraft's assets or another mod's,
   or commit a reference image.

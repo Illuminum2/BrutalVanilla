@@ -3,48 +3,62 @@
 ## Summary
 
 - A heavy, slow brown bear that ambles head-low, stops to sniff, and warns before it attacks.
-- First version: walk, idle, rear (the warning) and attack (a front-paw swipe); eat, sniff and sleep come later.
+- Standing is its rest pose with the ambients `breathe` and `sway`; the ear flick is a gesture.
 - Reads from far by the shoulder hump above the rump, the low head with a short snout and thick straight legs.
 - Ears, tail and the neck ruff only follow the body, late and small.
-- Walk: a slow lateral four-beat walk, about 15 degrees of leg swing, the same walk played faster when hurrying.
+- Walk: a slow lateral four-beat walk, about 15 degrees of leg swing; run: a heavy gallop, head low.
 
 ## Behaviour
 
 What the idea leaves open:
 
-- The rear's "look around" is the same animation without the hold; no
-  separate animation.
-- The chewing in `eat` is head nods; no jaw part.
+- The rear's "look around" is the game's: it turns the head; the rear
+  itself only scents the air at the top.
+- The chewing in `eat_ground` is head nods; no jaw part. The yawn on
+  waking is the head raised high; no jaw either.
 - No tail wag and no ear motion in the walk beyond a passive follow: the
   real animal barely moves either.
 - Blinking is a texture swap (`bear_blink`).
-- Later, not in the first version: `eat` (head down, chewing nods),
-  `sniff` (head raised, scenting), `sleep` (on the belly, head on the
-  front paws).
+- Rubbing: a brown bear stands up with its back to a tree and rubs it,
+  side to side and up and down (general knowledge of rub trees, from
+  memory).
+- Climbing: brown bears climb less than black bears and slowly, hugging
+  the trunk, forelegs reaching up in turn and the hind legs pushing
+  (from memory).
 
 ## Animations
 
 | animation | trigger | parts that move |
 |---|---|---|
-| `walk` | moving | four legs; `body` bob; `head` nod and slow swing; `ear_left`, `ear_right`, `tail`, `ruff` follow |
-| `idle` | standing | `body` breathing; `head` turn; one ear flick |
-| `rear` | player close (warning); shorter to look around | `body` pitches up about the hind hips; hind legs stay planted; front legs hang; `head` up; `ruff` follows |
-| `attack` | player stays | `front_leg_right` swipes out and down; `body` and `head` lean into it |
+| `walk` | moving | four legs; `body` bob; `head` nod and slow swing; `ear_left`, `ear_right`, `tail`, `ruff`, fringes follow |
+| `run` | chasing or fleeing | four legs; `body` heave; `head` low, rocking; ears back; `tail`, `ruff`, fringes stream |
+| `breathe` | always (ambient) | `body` widens; `ruff` and fringes rock with it |
+| `sway` | standing (ambient) | `head` drifts to each side and nods |
+| `ear_flick` | at random (gesture) | one ear |
+| `rear` | player close (warning) | `body` pitches up about the hind hips; hind legs stay planted; front legs hang; `head` sniffs at the top |
+| `attack` | player stays | `body` half up and down hard and forward; `front_leg_right` swipes; hind legs planted; ears back |
+| `eat_ground` | at food on the ground | front low, forepaws forward; `head` down, tearing and chewing |
+| `rub` | at a tree trunk | up on the hind legs; `body` rubs side to side and up and down; forelegs and head follow |
+| `climb` | on a tree trunk | `body` upright; legs reach and push in turn; `head` looks up the trunk |
+| `sleep` | resting | lies on the belly (all legs, `body`, `head`, planes); breathes slowly; gets up front first, stretches and yawns, shakes |
 
 ## Gait
 
 - Walking speed: lateral-sequence walk (hind foot, then the fore foot of
-  the same side). Hurrying: the same walk faster; real bears amble, pace
-  or gallop there, left out for now.
+  the same side). Running: a transverse gallop, the hind feet landing a
+  tenth of a cycle apart, then the fore feet (from memory; bears also
+  amble or pace in between, not made).
 - Speeds: a real brown bear walks about 1 to 1.5 m/s (general knowledge,
   not measured). The game sets its own speeds.
+- Climbing is played by time: each 0.9 s cycle has two pulls of about 5
+  texels, so the feet match the trunk at about 0.7 blocks per second.
 
-| leg | touch-down (0-1) | duty factor |
-|---|---|---|
-| `hind_leg_left` | 0.00 | 0.65 |
-| `front_leg_left` | 0.25 | 0.65 |
-| `hind_leg_right` | 0.50 | 0.65 |
-| `front_leg_right` | 0.75 | 0.65 |
+| leg | walk touch-down (0-1) | walk duty | run touch-down | run duty |
+|---|---|---|---|---|
+| `hind_leg_left` | 0.00 | 0.65 | 0.00 | 0.35 |
+| `front_leg_left` | 0.25 | 0.65 | 0.45 | 0.35 |
+| `hind_leg_right` | 0.50 | 0.65 | 0.10 | 0.35 |
+| `front_leg_right` | 0.75 | 0.65 | 0.55 | 0.35 |
 
 With the step: the body dips onto each front foot (the gait tool's bob),
 the head nods after each front footfall and swings once per cycle, and

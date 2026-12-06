@@ -12,10 +12,21 @@ cannot judge motion from frames, so motion is worked out from numbers and
 checked with numbers; pictures only confirm a pose. Every animation's name
 and meaning come from the
 [vocabulary](../../../docs/animating.md#the-vocabulary); `run` and `trot`
-are keyed like the walk and get a card table like `[walk]`. The rules of
-believable motion are in the
+are keyed like the walk. The rules of believable motion are in the
 [style guide](../../../style/style-guide.md#animation); the gait and the
 animation list come from `behaviour.md`, written in the concept stage.
+
+Before you make an animation, read its
+[clip note](../../../docs/clips/README.md), `docs/clips/<name>.md`: the
+shape in numbers and what went wrong on earlier mobs. A name without a
+note gets one from you when the clip is done.
+
+For how strong a motion is (a breath's size, a sway's degrees, a
+gesture's length), start from the merged mob nearest to yours in rig and
+size that already has the clip, and scale its numbers to your animal
+([start from a mob like yours](../../../docs/animating.md#start-from-a-mob-like-yours)).
+What the animal does still comes from the real animal, never from
+another mob.
 
 ## 1. The walk from the gait tool
 
@@ -35,8 +46,8 @@ print("\n".join(result.lines()))      # while working only
 ```
 
 The tool derives the stride from the swing and the legs, keys the legs and
-the body bob, and checks the feet as the game plays them. Copy the stride
-and length from its first lines into the card's `[walk]` table. Fix every
+the body bob, and checks the feet as the game plays them. The card needs
+no table for it: the play data reads the stride from the keys. Fix every
 `warning:` line (legs overlapping, a leg leaving its socket).
 
 For a body that moves with its weight (rolls, pitches, dips onto each
@@ -52,28 +63,65 @@ about=...)`) and plant the feet (`Timeline(..., planted=(...))`).
 python tools/assets.py measure <id> --animation walk
 ```
 
-With the card's `[walk]` table it prints, per leg, when the foot is down
-and its slide (aim below 0.3 texel), sink (below 0.15) and hover. Check
+It prints, per leg, when the foot is down and its slide (aim below 0.3
+texel), sink (below 0.15) and hover, at the stride read from the keys
+(an older card's `[walk]` table, until you remove it); the same for
+`trot` and `run`. Check
 the touchdowns against the gait table. Quote these figures to the
 contributor rather than describing a strip of images.
 
 Vanilla quadrupeds trot with a sine swing that matches the ground at one
 speed only; real gaits differ by animal (a bear walks lateral-sequence and
-paces when faster, a camel paces). Keep the real gait.
+paces when faster, a camel paces). Keep the real gait. The gait also
+changes with speed: `trot` and `run` get their own footfall tables, never
+the walk's with a longer stride, and every gait's cycle begins with the
+same foot landing, because the game fades from one gait to the next while
+the mob moves
+([the gait changes with speed](../../../docs/animating.md#the-gait-changes-with-speed)).
 
 ## 3. The other animations
 
 Make each animation in the card's `[animations]` from `behaviour.md`:
-idle first, then the one-shots. For every motion ask whether the real
-animal does it; idles above all. Name what drives each part (a muscle,
-gravity, another part pulling on it) and which parts move together.
+the ambients first, then the actions, then the gestures. For every motion
+ask whether the real animal does it; standing above all. Name what drives each
+part (a muscle, gravity, another part pulling on it) and which parts move
+together.
 
-- One-shots and gestures are poses on a `Timeline` (crouch, reared,
+The game plays the clips in layers and adds them up
+([how the game plays a clip](../../../docs/animating.md#how-the-game-plays-a-clip)),
+so cut them accordingly:
+
+- **Standing** is no clip: the mob is in its rest pose with the ambients
+  on top, `breathe` (the body's own scale, `own_scale`) and, where it
+  suits the animal, `sway`, with the sizes and periods of
+  [ambients](../../../docs/animating.md#ambients). Make no `idle`; a
+  merged mob that has one gets the ambients instead when you update its
+  animations. An ear flick, a tail swish, a sniff are **gestures**,
+  clips of their own (at most 2 s, rest to rest, one clip per side),
+  with `every` in the card's `[play]`: take them from the
+  [list](../../../docs/animating.md#gestures), and add a new one only as
+  that section says, with the contributor's word.
+- **The game moves some things itself**: it turns the head to look, can
+  turn the ears onto a sound, turns and moves the mob, and plays the hit
+  and the death. Key none of that
+  ([what the game moves itself](../../../docs/animating.md#what-the-game-moves-itself)).
+- **An action** does one thing, starts and ends exactly in the rest pose,
+  and keys only the parts it means to move. Where its middle could go on
+  (chewing, sleeping, pawing), mark that as its loop section in `[play]`
+  and check the seam with `measure <id> --animation <name>`. A threat, a
+  rush and a hit are three clips, not one.
+- **Claims:** an action claims a part in `[play]` when that part's pose
+  is its point (ears pricked in an alert); not when the part only moves
+  along. A gait's claims are generated from the legs; a bird's `fly` and
+  a fish's `swim` add the parts that carry them
+  ([what a gait claims](../../../docs/animating.md#what-a-gait-claims)).
+
+- Actions are poses on a `Timeline` (crouch, reared,
   look left); put the poses in `POSES` and check each with
   `preview <id> --pose <name>` and `measure <id> --pose <name>` (feet on
   the ground, nothing through anything) before timing them.
-- Idles and sways are formulas: `curve(...)` with `wave`, `twitch`,
-  `between`.
+- Ambients and gestures are formulas: `curve(...)` with `wave`,
+  `twitch`, `between`.
 - Passive parts (ears, tail, belly, fur tufts) follow the body late and
   smaller: a `lag` on the timeline, a smaller amplitude and a later phase
   in a formula.
@@ -103,8 +151,9 @@ different time, so the bend is spread and the gap closes naturally.
 
 With the motion right in numbers, tune for feel: a little anticipation
 before a one-shot (a crouch pose), an `overshoot` or `settle` ease after
-it, a head that leads a turn (a negative lag on the others), uneven
-periods in idles so they do not tick like a clock. Tune by changing the
+it, a head that leads a turn (a negative lag on the others), two or
+three periods with shifted phases in an ambient so it does not tick like
+a clock. Tune by changing the
 description (poses, times, eases, lags, formulas, the swing), never the
 generated keys. Keep each change small and measure again after it; the
 walk's foot figures must stay as they were.
@@ -188,10 +237,15 @@ Then make them all in one go, without changing the card's `stage`
 ## Done when
 
 - the walk is keyed by `gait.walk` with the animal's real gait, has no
-  warnings, the card's `[walk]` table matches it, and `measure` shows
-  slide and sink under their aims;
-- every animation in `[animations]` and the rig exists, loops seamlessly,
+  warnings, and `measure` shows slide and sink under their aims; `trot`
+  and `run` likewise, each with its own footfalls;
+- every animation in `[animations]` and the rig exists; loops and loop
+  sections close seamlessly, actions and gestures start and end at rest,
   and passive parts follow late and smaller;
+- the card's `[play]` has the loop sections, claims and gesture rates,
+  and `<id>.play.json` is current (`build` writes it);
+- every animation you made has its clip note, `docs/clips/<name>.md`,
+  with what this mob taught;
 - `joints <id> --animation <name>` shows no gap over half a texel and no
   new penetration over one texel at a joint the animation moves, or the
   contributor accepted the one that remains;

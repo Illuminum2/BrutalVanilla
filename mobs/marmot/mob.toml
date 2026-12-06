@@ -1,0 +1,34 @@
+id = "marmot"
+name = "Marmot"
+rig = "quadruped"
+tier = "ambient"
+real_animal = "Alpine marmot (Marmota marmota)"
+habitat = "High mountain meadows among boulders"
+size = { length = 0.6, height = 0.3, width = 0.3 }   # blocks, standing
+neighbours = ["rabbit", "armadillo"]
+stage = "animated"
+source = "script"
+palettes = ["marmot_fur", "bear_muzzle"]
+authors = ["Illuminum2"]
+tools = "build.py with a coding agent"
+
+[animations]
+walk = "Short four-beat walk, body low and swaying, tail trailing"
+run = "The dash to the burrow: a low half-bound, both hind feet pushing off together, head low, tail bobbing"
+breathe = "The round body widens and narrows fast, one breath a second"
+graze = "On all fours: the muzzle down in the grass, quick chewing nods (the loop), head up again"
+sleep = "Curls up flat on the belly, head tucked to the flank and tail wrapped round, breathing slowly (the loop); wakes, gets up and shakes"
+lookout = "Rears up on the hind legs, forepaws at the chest; on watch the head turns in jerks (the loop); drops back down"
+whistle = "The alarm whistle: one sharp jerk of the head, over the watch or standing"
+tail_swish = "The tail flicks to one side and, smaller, to the other"
+
+[play]
+graze = { loop = [1.0, 1.75], claims = ["head"] }
+sleep = { loop = [2.0, 6.0], hurry = { from = 7.6, to = 8.6, least = 0.4 }, claims = ["body", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail"] }
+lookout = { loop = [0.6, 4.0], claims = ["body", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail"] }
+tail_swish = { every = [6, 20] }
+
+[coats]
+pale = "Paler, greyer-blond fur; high rocky slopes near the snow"
+dark = "Dark chocolate-brown fur; Alpine marmots vary a lot in colour"
+autumn = "Rounder, a texel wider belly; fattened up before hibernation, late summer and autumn"

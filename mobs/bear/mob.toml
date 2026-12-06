@@ -13,16 +13,22 @@ authors = ["BrutalVanilla team"]
 tools = "build.py with a coding agent"
 
 [animations]
-walk = "Ambling four-beat walk; played faster when hurrying"
-idle = "Standing: breathing, a head turn, an ear flick"
-rear = "Rising on the hind legs as a warning, hold, drop heavily; shorter to look around"
-attack = "A swipe of the right front paw from four legs"
+walk = "Ambling four-beat walk, head low"
+run = "A heavy gallop, head low; for chasing and fleeing"
+breathe = "The barrel widens and settles, one breath in 2.5 s; the fur under it rocks with it"
+sway = "The low head drifts a little to each side and nods"
+rear = "Rising on the hind legs as a warning, scenting the air at the top (the loop), dropping heavily"
+attack = "A swipe of the right front paw from four legs: half up onto the hind legs, down hard and forward"
+eat_ground = "Tearing at food held down between the front paws, with chewing nods (the loop)"
+rub = "Up on the hind legs with its back to a tree trunk, rubbing it side to side and up and down (the loop)"
+climb = "Up a tree trunk, upright and hugging it: the forelegs reach up in turn, the hind legs push"
+sleep = "Lies down on its belly, the head on the forepaws; sleeps breathing slowly (the loop); wakes, looks round, gets up front first, a long stretch of the forelegs with a yawn, a shake"
+ear_flick = "An ear flicks back"
 
-[variants]
-forest = "The main one: dark brown, a modest ruff of fur under the neck; cool forests"
-mountain = "Paler, grizzled tips on the back and shoulders, a pronounced shoulder hump and long overhanging fur on the neck and belly; high slopes and cold places"
-coastal = "The largest and sleekest: short fur, no overhanging tufts, a heavier belly; river mouths and shores with fish"
-
-[walk]
-stride = 0.517
-length = 1.0
+[play]
+rear = { loop = [1.25, 2.45] }
+attack = { claims = ["ear_right", "ear_left"], marks = { hit = 0.68 } }
+eat_ground = { loop = [1.2, 3.6], claims = ["head"] }
+rub = { loop = [2.0, 5.2], claims = ["body", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "ruff"] }
+sleep = { loop = [4.0, 10.0], hurry = { from = 12.8, to = 15.8, least = 1.2 }, claims = ["body", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "ear_right", "ear_left", "ruff", "fringe_right", "fringe_left"] }
+ear_flick = { every = [3, 10] }
