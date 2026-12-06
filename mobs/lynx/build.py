@@ -84,7 +84,7 @@ REACH = Pose(body=rot(-8, about=(0, 10, 0)), head=rot(4), ear_right=rot(-10), ea
              tail=rot(-20)) | legs(rot(32), rot(-28))
 LAND = Pose(body=rot(-8, about=FRONT_HIPS), head=rot(-8), ear_right=rot(-8), ear_left=rot(-8),
             tail=rot(5)) | legs(rot(8), rot(-12))
-LEAP_HEIGHT, TAKEOFF, TOUCHDOWN = 6, 1.4, 1.88   # texels, seconds: g = 8 h / T^2 = 208, as the ibex's leap
+LEAP_HEIGHT, TAKEOFF, TOUCHDOWN = 6, 2.9, 3.38   # texels, seconds: g = 8 h / T^2 = 208, as the ibex's leap
 
 # The bite (attack): the head draws back, then snaps forward and down at the throat of the prey.
 GATHER = Pose(head=rot(8) + pos(0, 0.3, 0.6), ear_right=rot(14), ear_left=rot(14))
@@ -229,19 +229,19 @@ def arc(s):
 
 
 def pounce(mob):
-    """A hop on the spot: gather low, the hind-end wiggle (the loop section, two wiggles), push off,
+    """A hop on the spot: gather low, the hind-end wiggle (the loop section, eight wiggles), push off,
     fly with the forelegs reaching, land on the forepaws nose down, settle back to rest."""
-    anim = mob.animation("pounce", 2.6, "once")
+    anim = mob.animation("pounce", 4.1, "once")
     t = Timeline(anim, ground=True, tolerance={"rotation": 0.1, "position": 0.01})
     t.at(0, REST).at(0.4, CROUCH, lag=LATE)
-    t.hold(until=1.2, lag={})
+    t.hold(until=2.7, lag={})
     t.at(TAKEOFF, LEAP, ease="in", lag=LATE)                     # the push: fast out of the crouch
-    t.at(1.62, AIR, lag=LATE).at(1.8, REACH, lag=LATE)
+    t.at(3.12, AIR, lag=LATE).at(3.3, REACH, lag=LATE)
     t.at(TOUCHDOWN, LAND, ease="in", lag=LATE)                   # comes down onto the forepaws
-    t.at(2.4, REST, ease="settle", amount=0.08, lag=LATE)
+    t.at(3.9, REST, ease="settle", amount=0.08, lag=LATE)
     t.add("body", "position", y=arc)
-    t.add("body", "rotation", y=between(wave(3, 0.25), 0.45, 1.25, fade=0.1))   # the hind-end wiggle
-    t.add("tail", "rotation", y=between(wave(8, 0.25, -0.1), 0.45, 1.25, fade=0.1))
+    t.add("body", "rotation", y=between(wave(3, 0.25), 0.45, 2.75, fade=0.1))   # the hind-end wiggle
+    t.add("tail", "rotation", y=between(wave(8, 0.25, -0.1), 0.45, 2.75, fade=0.1))
     return t.write()
 
 
@@ -276,23 +276,22 @@ def sleep(mob):
     slow breathing, one breath in 2.4 s, an ear twitch and a flick of the tail. The way out, one part
     after the other: it wakes, lifts the head and looks round; gets up front first through the sit
     (the card's hurry stretch), slower than it lay down; and stretches, forelegs out and rump high."""
-    anim = mob.animation("sleep", 15.4, "once")
+    anim = mob.animation("sleep", 14.7, "once")
     t = Timeline(anim, ground=True, tolerance={"rotation": 0.1, "position": 0.01})
     t.at(0, REST).at(0.5, LOOK_DOWN)
     t.at(1.3, SIT, ease="in_out", lag=LATE)                           # the hind end down
     t.at(2.1, LYING, ease="in", lag=LATE)                             # the front slides down
     t.at(2.8, SLEEPING, lag=LATE)                                     # the chin onto the paws
-    t.hold(until=8.6, lag={})                                         # asleep
-    t.at(9.2, LYING, ease="out", lag={})                              # wakes, the head comes up
-    t.hold(until=10.4, lag={})                                        # and looks round
-    t.at(11.6, SIT, ease="in_out", lag=LATE)                          # up front first
-    t.at(12.6, REST, ease="in_out", lag=LATE)                         # then the hind end: stands at 12.7
-    t.at(13.4, STRETCH, ease="in_out", lag=LATE)                      # the stretch
-    t.hold(until=13.9, lag={})
-    t.at(14.8, REST, ease="in_out", lag=LATE)
-    t.hold(until=15.4, lag={})
-    t.add("body", "scale", x=between(wave(0.02, 2.4), 3.1, 8.5))        # slow breathing, 2.4 s a breath
-    t.add("head", "rotation", x=between(wave(0.8, 2.4, -0.1), 3.1, 8.5), y=between(wave(14, 1.2), 9.2, 10.4))
-    t.add("ear_left", "rotation", x=twitch(4.6, 14))
-    t.add("tail", "rotation", y=twitch(6.3, 10))
+    t.hold(until=8.3, lag={})                                         # asleep
+    t.at(8.9, LYING, ease="out", lag={})                              # wakes, the head comes up
+    t.hold(until=10.1, lag={})                                        # and looks round
+    t.at(11.3, SIT, ease="in_out", lag=LATE)                          # up front first
+    t.at(12.3, REST, ease="in_out", lag=LATE)                         # then the hind end: stands at 12.4
+    t.at(13.1, STRETCH, ease="in_out", lag=LATE)                      # the stretch
+    t.hold(until=13.6, lag={})
+    t.at(14.5, REST, ease="in_out", lag=LATE)
+    t.add("body", "scale", x=between(wave(0.02, 2.4, 0.125), 2.8, 8.2))        # slow breathing, 2.4 s a breath
+    t.add("head", "rotation", x=between(wave(0.8, 2.4, 0.025), 2.8, 8.2), y=between(wave(14, 1.2), 8.9, 10.1))
+    t.add("ear_left", "rotation", x=twitch(4.3, 14))
+    t.add("tail", "rotation", y=twitch(6.0, 10))
     return t.write()
