@@ -66,6 +66,13 @@ Poses that worked, each on one-box legs:
 - **Ibex**: forelegs back and hind legs forward by 90 degrees, then slid
   apart along the body so they do not share faces. One kneeling pose
   (body 30 degrees about the hind hips) serves both ways.
+- **Moose** (front legs with a knee): lying, the forearm lies forward
+  from the shoulder (`rot(76)`) and the shin back under it on the ground
+  (`rot(-162)`), so from the kneel on the shin never leaves the ground.
+  The body settles 6 texels back as it comes down, which keeps the knees
+  from sliding far. Folded the other way (the forearm back under the
+  chest), the shin has to swing right round between the kneel and the
+  lying pose, across the flank or through the ground.
 - **Heron**: `Timeline(planted=...)` keeps the standing foot on its spot
   while the body shifts and sinks. Resting on one leg needs an ankle: a
   lower shank part of its own, straight at rest.

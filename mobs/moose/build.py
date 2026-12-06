@@ -141,15 +141,18 @@ def folded(front, hind):
     return right | right.mirrored()
 
 
-# A moose lies down front first and gets up rump first. Lying, the straight legs fold under the
-# body: the forelegs back under the chest and belly, hidden, the hind legs forward on the ground
-# beside the belly, their hooves at the chest's front.
+# A moose lies down front first and gets up rump first. Lying, the forelegs stay folded as they
+# knelt: the forearm lies forward from the shoulder, its knee ahead of the chest, and the shin back
+# along the ground under it. So from the knees down the shin never leaves the ground; a fold the
+# other way (the forearm back under the chest) made the shin swing right round on the way. The
+# body settles back as it comes down (z), so the knees slide little. The hind legs lie forward on
+# the ground beside the belly, their hooves at the chest's front.
 KNEEL = ON_KNEES | Pose(neck=rot(14), head=rot(4), bell=rot(20))
-SINK = Pose(body=rot(-12, about=HIND_HIPS) + pos(0, -8.7, 0), neck=rot(8), head=rot(2), bell=rot(0), front_shin_right=rot(-90),
-            front_shin_left=rot(-90)) | folded(rot(-35), rot(69, -8, 0))
-LYING_AWAKE = Pose(body=pos(0, -17.4, 0), coat_winter_fringe_right=rot(0, 0, 80), coat_winter_fringe_left=rot(0, 0, -80),
+SINK = Pose(body=rot(-12, about=HIND_HIPS) + pos(0, -8.7, 3.5), neck=rot(8), head=rot(2), bell=rot(0), front_shin_right=rot(-132),
+            front_shin_left=rot(-132)) | folded(rot(54), rot(69, -8, 0))
+LYING_AWAKE = Pose(body=pos(0, -17.4, 6), coat_winter_fringe_right=rot(0, 0, 80), coat_winter_fringe_left=rot(0, 0, -80),
                    coat_winter_ruff_right=rot(0, 0, 50), coat_winter_ruff_left=rot(0, 0, -50), neck=rot(6), head=rot(4), bell=rot(-40), tail=rot(10)) | folded(
-    rot(-90), rot(90, -15, 0) + pos(0, -3.6, 0)) | Pose(front_shin_right=rot(170), front_shin_left=rot(170))
+    rot(76), rot(90, -15, 0) + pos(0, -3.6, 0)) | Pose(front_shin_right=rot(-162), front_shin_left=rot(-162))
 LYING = LYING_AWAKE | Pose(neck=rot(-6), head=rot(0), bell=rot(-60), ear_right=rot(0, -20, 10), ear_left=rot(0, 20, -10))
 STRETCH = Pose(neck=rot(12), head=rot(14), muzzle=rot(8), bell=rot(-12)) | EARS_BACK
 POSES = {"kneel": KNEEL, "sink": SINK, "lying": LYING, "lying_awake": LYING_AWAKE, "stretch": STRETCH, "back_1": BACK_1, "back_2": BACK_2, "graze": GRAZE, "graze_pull": GRAZE_PULL, "browse": BROWSE, "warn": WARN, "stamp_up": STAMP_UP, "raise": RAISE, "hit": HIT,
