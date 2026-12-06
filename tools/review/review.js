@@ -37,6 +37,12 @@ const TEXT = {
     axis_away: "(away)", from_agent: "From the agent", agent_waiting: "The agent is waiting for you",
     agent_working: "The agent is working", open_short: "{0} open",
     animation: "Animation", rest_pose: "(rest pose)", play: "Play", pause: "Pause", notes: "Notes",
+    kind_gait: "Gaits", kind_action: "Actions", kind_ambient: "Ambients", kind_gesture: "Gestures",
+    kind_base: "Standing, the old way", kind_other: "Other", loop_section: "loop {0}–{1} s",
+    hold: "Hold", hold_title: "Hold the action as the game does: the way in once, then the loop section again and again; released, it plays on to the section's end and through the way out. The band on the time bar is the loop section, and the time lights up each time it turns back at the seam.",
+    over: "Over", over_nothing: "(nothing)", over_title: "Play it over what the game may have under it: a gait, or an action held in its loop section",
+    ambients: "Ambients", ambients_title: "The ambients on, as while the mob stands: breathing and the sway, where no claim quiets them",
+    heard: "with {0}", quiet: "quiet: {0}", layers_title: "What is added to the animation, and what a claim of a clip that plays quiets",
     general_note: "General note", no_notes: "No notes yet.",
     refs_none: "None yet.", refs_beside: "Click one to see it beside the model.",
     save_note: "Save note", cancel: "Cancel", yes: "Yes", note_placeholder: "What should change?",
@@ -126,6 +132,12 @@ const TEXT = {
     axis_away: "(weg)", from_agent: "Vom Agenten", agent_waiting: "Der Agent wartet auf dich",
     agent_working: "Der Agent arbeitet", open_short: "{0} offen",
     animation: "Animation", rest_pose: "(Ruhepose)", play: "Abspielen", pause: "Pause", notes: "Notizen",
+    kind_gait: "Gangarten", kind_action: "Aktionen", kind_ambient: "Dauerbewegungen", kind_gesture: "Gesten",
+    kind_base: "Stehen, alte Art", kind_other: "Sonstige", loop_section: "Schleife {0}–{1} s",
+    hold: "Halten", hold_title: "Die Aktion halten, wie das Spiel es tut: der Einstieg einmal, dann der Schleifenabschnitt immer wieder; losgelassen läuft sie bis zum Ende des Abschnitts und durch den Ausstieg. Das Band auf der Zeitleiste ist der Schleifenabschnitt, und die Zeit leuchtet jedes Mal auf, wenn sie an der Naht zurückspringt.",
+    over: "Über", over_nothing: "(nichts)", over_title: "Über dem abspielen, was das Spiel darunter haben kann: eine Gangart oder eine in ihrem Schleifenabschnitt gehaltene Aktion",
+    ambients: "Dauerbewegungen", ambients_title: "Die Dauerbewegungen an, wie im Stehen: Atmen und Wiegen, wo kein Anspruch sie ruhigstellt",
+    heard: "mit {0}", quiet: "ruhig: {0}", layers_title: "Was zur Animation addiert wird, und was ein Anspruch eines laufenden Clips ruhigstellt",
     general_note: "Allgemeine Notiz", no_notes: "Noch keine Notizen.",
     refs_none: "Noch keine.", refs_beside: "Anklicken, um sie neben dem Modell zu sehen.",
     save_note: "Notiz speichern", cancel: "Abbrechen", yes: "Ja", note_placeholder: "Was soll sich ändern?",
@@ -220,6 +232,9 @@ const state = {
   rotation: false,              // the rotation notation's rings at the model's centre or the marked part's pivot
   animation: "", time: 0,
   playing: false,
+  hold: false,                  // an action's loop section is held: playing turns back at its end
+  over: "", standing: false,    // what the row adds to the animation: the clip under it, the ambients
+  clock: 0,                     // seconds the added clips have run on beyond the time: they go on when playing turns back
   notes: null,
   refs: [],
   concept: null,
@@ -268,7 +283,7 @@ function applyLanguage() {
   $("lang-en").classList.toggle("active", state.lang === "en");
   $("lang-de").classList.toggle("active", state.lang === "de");
   setPlayButton();
-  if (state.info) { showStage(); buildViewButtons(); renderTabs(); renderChoice(); requestDraw(); }
+  if (state.info) { showStage(); buildViewButtons(); renderTabs(); fillAnimations(); renderChoice(); requestDraw(); }
   if (state.concept) renderConcept();
   if (state.notes) renderNotes();
   renderCompare();
@@ -495,6 +510,7 @@ function renderUrl(model) {
   return (camera, options, width, height) => "/api/render?" + query({
     yaw: camera.yaw, pitch: camera.pitch, zoom: camera.zoom, width, height,
     animation: state.animation || null, time: state.animation ? frameTime() : 0, grid: options.grid, flat: options.flat,
+    ...layerShot(),
   }, model());
 }
 
@@ -588,25 +604,50 @@ async function loadScene(slot) {
   await loadFrames(slot);
 }
 
-// The cubes' matrices per frame of the chosen animation, or none (the rest pose).
-async function loadFrames(slot) {
-  const key = slot.scene ? `${slot.scene.model}|${slot.scene.stamp}|${state.animation}` : "";
+// What /api/frames is asked for a slot's model: the chosen animation and what the row adds to it, the added
+// clips `clock` seconds on. The key also follows the play data, which says what is added.
+function framesRequest(slot, clock) {
+  const { over, standing } = layers();
+  const added = over || standing ? { over, standing, clock } : {};
+  const params = query({ animation: state.animation, fps: FPS, ...added }, slot.scene.model);
+  return { params, key: `${slot.scene.stamp}|${params}` + (over || standing ? `|${state.info.plays}` : "") };
+}
+
+function fetchFrames(slot, clock) {
+  const { params, key } = framesRequest(slot, clock);
+  return cached(`frames|${key}`, async () => {
+    const f = await api("GET", "/api/frames?" + params);
+    return { ...f, matrices: f.matrices.map((m) => new Float32Array(m)) };
+  });
+}
+
+// The cubes' matrices per frame of the chosen animation, or none (the rest pose). keep: the frames shown stay
+// until the new ones are there (the same animation, its added clips further on or changed).
+async function loadFrames(slot, keep = false) {
+  const key = slot.scene ? framesRequest(slot, state.clock).key : "";
   if (key === slot.framesKey) return;
   slot.framesKey = key;
-  slot.frames = null;
+  if (!keep) slot.frames = null;
   if (slot.scene && state.animation) {
     try {
-      const f = await cached(`frames|${key}`, async () => {
-        const f = await api("GET", "/api/frames?" + query({ animation: state.animation, fps: FPS }, slot.scene.model));
-        return { ...f, matrices: f.matrices.map((m) => new Float32Array(m)) };
-      });
+      const f = await fetchFrames(slot, state.clock);
       if (slot.framesKey !== key) return;
       slot.frames = f;
+      prefetch();
     } catch {
-      slot.frames = null;                          // a variant without this animation stays at rest
+      if (slot.framesKey === key) slot.frames = null;      // a variant without this animation stays at rest
     }
   }
   requestDraw();
+}
+
+// The frames after the next turn of a playing that turns back, asked for ahead so that the turn does not wait.
+function prefetch() {
+  const a = currentAnimation(), f = slots[0].frames;
+  const span = a && turnSpan(a);
+  if (!span || !f || !f.period) return;
+  const clock = turned(state.clock + span[1] - span[0], f.period);
+  for (const slot of shownSlots()) if (slot.scene && slot.frames) fetchFrames(slot, clock).catch(() => {});
 }
 
 // A model file's time: the mob's own models, or an option of the open choice.
@@ -623,6 +664,7 @@ async function loadScenes() {
 // The frame of the shown time: its index into the frames, and its time, which notes and picks use.
 function frameIndex(frames) {
   const count = frames.matrices.length;
+  if (frames.loop !== "loop" && state.time >= frames.length) return count - 1;      // its last pose, between two frames or not
   const i = Math.round(state.time * frames.fps);
   return i < count ? i : (frames.loop === "loop" ? i % count : count - 1);
 }
@@ -678,7 +720,7 @@ function shotOf(slot) {
       yaw: state.yaw, pitch: state.pitch, zoom: state.zoom,
       width: Math.max(64, Math.round(w * s)), height: Math.max(64, Math.round(h * s)),
       animation: state.animation || null, time: state.animation ? frameTime() : 0,
-      part: null, grid: state.grid, flat: flatShown(),
+      part: null, grid: state.grid, flat: flatShown(), ...layerShot(),
     },
   };
 }
@@ -796,7 +838,11 @@ function drawRings(svg, fr, centre) {
 
 function poseMatches(camera) {
   if ((camera.animation || "") !== state.animation) return false;
-  return !state.animation || Math.abs((camera.time || 0) - frameTime()) < 0.02;
+  if (!state.animation) return true;
+  const shown = layerShot();
+  if ((camera.over || "") !== (shown.over || "") || Boolean(camera.standing) !== Boolean(shown.standing)
+      || (camera.clock || 0) !== (shown.clock || 0)) return false;
+  return Math.abs((camera.time || 0) - frameTime()) < 0.02;
 }
 
 function drawOverlays(slot) {
@@ -866,6 +912,11 @@ function showControls() {
   if (a && document.activeElement !== time) time.value = state.time;
   time.style.setProperty("--fill", a ? (100 * state.time / a.length) + "%" : "0%");
   $("timelabel").textContent = a ? `${state.time.toFixed(2)} / ${a.length.toFixed(2)} s` : "";
+  const f = slots[0].frames;
+  const added = [f && f.heard && f.heard.length ? t("heard", f.heard.join(", ")) : "",
+    f && f.quiet && f.quiet.length ? t("quiet", f.quiet.join(", ")) : ""].filter(Boolean).join(" · ");
+  $("layers").hidden = !added;
+  if ($("layers").textContent !== added) $("layers").textContent = added;
 }
 
 // The floating toolbars wrap onto more rows when the viewer is narrow; the sketch toolbar, its boxes and the
@@ -954,10 +1005,22 @@ function currentAnimation() {
   return animations().find((a) => a.name === state.animation) || null;
 }
 
+// The kinds of clip the play data knows, in the dropdown's order (docs/animating.md#how-the-game-plays-a-clip).
+const KINDS = ["gait", "action", "ambient", "gesture", "base"];
+
+// The dropdown: the animations under their kind, where the play data says it, else as one list.
 function fillAnimations() {
   const anims = $("animation");
-  anims.length = 1;
-  for (const a of animations()) anims.append(new Option(`${a.name} · ${a.length} s${a.loop === "loop" ? " · loop" : ""}`, a.name));
+  anims.replaceChildren(anims.options[0]);
+  const all = animations();
+  const text = (a) => `${a.name} · ${a.length} s${a.loop === "loop" ? " · loop" : ""}`
+    + (a.section ? ` · ${t("loop_section", ...a.section)}` : "");
+  for (const kind of all.some((a) => a.play) ? [...KINDS, "other"] : [""]) {
+    const options = all.filter((a) => !kind || (KINDS.includes(a.play) ? a.play : "other") === kind)
+      .map((a) => new Option(text(a), a.name));
+    if (kind && options.length) anims.append(el("optgroup", { label: t("kind_" + kind) }, ...options));
+    else anims.append(...options);
+  }
   if (!currentAnimation()) { state.animation = ""; state.time = 0; stop(); }
   anims.value = state.animation;
   const a = currentAnimation();
@@ -965,16 +1028,61 @@ function fillAnimations() {
   $("time").max = a ? a.length : 1;
   $("time").step = 1 / FPS;
   $("time").value = state.time;
+  showLayers();
 }
 
-async function setAnimation(name, time = 0) {
+// What the row adds to the chosen animation, as far as the play data allows it for that animation: the clip
+// it plays over and whether the ambients are on.
+function layers() {
+  const a = currentAnimation();
+  return { over: a && (a.over || []).includes(state.over) ? state.over : "",
+    standing: Boolean(a && state.standing && (a.ambients || []).length) };
+}
+
+// The same as a shot keeps it (camera.Shot): nothing where the animation plays alone.
+function layerShot() {
+  const { over, standing } = layers();
+  return over || standing ? { over: over || null, standing, clock: state.clock } : {};
+}
+
+// The row's controls for the chosen animation: Hold for an action with a loop section, which the time bar
+// marks; Over with the clips it may play over; Ambients where the model has some.
+function showLayers() {
+  const a = currentAnimation();
+  const { over, standing } = layers();
+  const section = a && a.section;
+  $("hold").hidden = !section;
+  $("hold").setAttribute("aria-pressed", String(state.hold));
+  $("time").style.setProperty("--from", section ? (100 * section[0] / a.length) + "%" : "0%");
+  $("time").style.setProperty("--to", section ? (100 * section[1] / a.length) + "%" : "0%");
+  const choices = a && a.over || [];
+  $("over").replaceChildren($("over").options[0], ...choices.map((name) => new Option(name, name)));
+  $("over").value = over;
+  $("overfield").hidden = !choices.length;
+  $("standing").hidden = !(a && (a.ambients || []).length);
+  $("standing").setAttribute("aria-pressed", String(standing));
+}
+
+async function setAnimation(name, time = 0, clock = 0) {
   state.animation = name;
   state.time = time;
+  state.clock = clock;
   stop();
   fillAnimations();
-  await Promise.all(shownSlots().map(loadFrames));
+  await Promise.all(shownSlots().map((slot) => loadFrames(slot)));
   requestDraw();
 }
+
+// Another choice of what plays with the animation: its frames again, the added clips from their start.
+function setLayers(change) {
+  Object.assign(state, change, { clock: 0 });
+  showLayers();
+  Promise.all(shownSlots().map((slot) => loadFrames(slot, true))).then(requestDraw).catch((err) => setStatus(err.message));
+}
+
+$("hold").addEventListener("click", () => { state.hold = !state.hold; showLayers(); prefetch(); });
+$("over").addEventListener("change", (e) => setLayers({ over: e.target.value }));
+$("standing").addEventListener("click", () => setLayers({ standing: !layers().standing }));
 
 $("animation").addEventListener("change", (e) => setAnimation(e.target.value).catch((err) => setStatus(err.message)));
 
@@ -992,21 +1100,61 @@ function setPlayButton() {
   $("play").title = t(state.playing ? "pause" : "play");
 }
 
-// Plays in real time, one drawn frame per screen refresh; the frames come from the server already.
+// Where playing turns back, [to, from the end of]: an action's loop section while it is held, the whole of an
+// animation that loops; null for one that plays to its end.
+function turnSpan(a) {
+  if (state.hold && a.section) return a.section;
+  return a.loop === "loop" ? [0, a.length] : null;
+}
+
+// The added clips' clock after they ran on to `clock`: they show the same again after their period.
+function turned(clock, period) {
+  const c = Math.round((clock % period) * 1e4) / 1e4;
+  return c >= period ? 0 : c;
+}
+
+// The seam of a held loop section, as it passes: the time lights up for a moment.
+function markSeam() {
+  $("timelabel").classList.add("seam");
+  setTimeout(() => $("timelabel").classList.remove("seam"), 250);
+}
+
+let plays = 0;                  // counts the calls of play(), so that one that waits for frames ends when another began
+
+// Plays in real time, one drawn frame per screen refresh; the frames come from the server already. Playing
+// turns back at the end of a held loop section or of a looping animation (turnSpan), with no blend, as the
+// game does; what the row adds to the animation runs on meanwhile, so its frames for the time after the turn
+// are taken (asked for ahead by prefetch; if they are not there yet, the picture waits for them).
 function play() {
   const a = currentAnimation();
   if (!a) return;
   if (a.loop !== "loop" && state.time >= a.length) state.time = 0;
   state.playing = true;
   setPlayButton();
+  const run = ++plays;
   let last = performance.now();
   const tick = (now) => {
-    if (!state.playing) return;
+    if (!state.playing || run !== plays) return;
+    const before = state.time;
     state.time += (now - last) / 1000;
     last = now;
-    if (state.time >= a.length) {
-      if (a.loop === "loop") state.time %= a.length;
-      else { state.time = a.length; stop(); }
+    const span = turnSpan(a);
+    if (span && before < span[1] && state.time >= span[1]) {
+      state.time = span[0] + (state.time - span[1]) % (span[1] - span[0]);
+      if (a.loop !== "loop") markSeam();
+      const period = slots[0].frames && slots[0].frames.period;
+      if (period) {
+        state.clock = turned(state.clock + span[1] - span[0], period);
+        Promise.all(shownSlots().map((slot) => loadFrames(slot, true))).then(() => {
+          last = performance.now();
+          drawNow();
+          if (state.playing && run === plays) nextFrame(tick);
+        }).catch((err) => { stop(); setStatus(err.message); });
+        return;
+      }
+    } else if (state.time >= a.length) {
+      state.time = a.length;
+      stop();
     }
     drawNow();
     if (state.playing) nextFrame(tick);
@@ -1338,13 +1486,15 @@ $("notebox").addEventListener("submit", async (e) => {
 // --- where a note was written ---------------------------------------------------------------------
 
 // Where the reviewer was when the note box opened, kept with the note: the tab, whether the animation played
-// and the frame shown, the texture sheet or a model beside, and whether a reference image was enlarged.
+// and the frame shown, whether its loop section was held, the texture sheet or a model beside, and whether a
+// reference image was enlarged. What the animation was played over is in the note's camera (layerShot).
 function noteView(pending) {
   const view = { tab: state.tab, playing: Boolean(pending.playing ?? state.playing),
     sheet: Boolean(state.sheet && sheetTab(state.tab)), compare: state.tab !== "concept" && state.compare || null };
   if (pending.kind === "ref") view.ref = $("lightbox").hidden ? "beside" : "enlarged";
   const frames = slots[0] && slots[0].frames;
   if (pending.kind === "model" && state.animation && frames) Object.assign(view, { frame: frameIndex(frames), fps: frames.fps });
+  if (pending.kind === "model" && state.hold && currentAnimation() && currentAnimation().section) view.held = true;
   return view;
 }
 
@@ -1784,8 +1934,12 @@ function restore(note) {
   }
   showRefsBeside(note);
   const show = () => { if (!state.pending) state.markNote = marked; requestDraw(); drawSheet(); drawMarks(); };
-  if ((c.animation || "") !== state.animation || (c.animation && Math.abs((c.time || 0) - state.time) > 1e-6)) {
-    setAnimation(c.animation || "", c.time || 0).then(show).catch((err) => setStatus(err.message));
+  const shown = layerShot();
+  const layered = (c.over || "") === (shown.over || "") && Boolean(c.standing) === Boolean(shown.standing)
+    && (c.clock || 0) === (shown.clock || 0);
+  if ((c.animation || "") !== state.animation || (c.animation && (Math.abs((c.time || 0) - state.time) > 1e-6 || !layered))) {
+    if (c.animation) Object.assign(state, { over: c.over || "", standing: Boolean(c.standing) });
+    setAnimation(c.animation || "", c.time || 0, c.clock || 0).then(show).catch((err) => setStatus(err.message));
   } else {
     show();
   }
@@ -2910,6 +3064,9 @@ async function watch() {
         markUpdated(info.model !== before.model ? t("showing", info.model) : t("model_updated"));
         await loadScenes();
       }
+    } else if (String(info.plays) !== String(before.plays)) {
+      await loadInfo();                              // the card or the vocabulary changed: what plays with a clip may have
+      await Promise.all(shownSlots().map((slot) => loadFrames(slot, true)));
     }
     await Promise.all([loadNotes(), loadRefs(), loadConcept(), loadGerman(), loadAgent()]);
   } catch (err) {

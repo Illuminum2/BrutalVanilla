@@ -6,6 +6,7 @@ import shutil
 import signal
 import threading
 import time
+import types
 import unittest
 import urllib.error
 import urllib.request
@@ -13,10 +14,10 @@ from pathlib import Path
 from unittest import mock
 
 import numpy as np
-from helpers import BEAR, BearCopy, element
+from helpers import BEAR, BearCopy, element, layered_bear
 from PIL import Image
 
-from brutalvanilla import bbmodel, camera, cli, geometry, measure, preview, render, review, sketch
+from brutalvanilla import bbmodel, camera, cli, geometry, measure, play, preview, render, review, sketch
 
 
 def run(args) -> str:
@@ -64,7 +65,14 @@ class Camera(unittest.TestCase):
                          "--time 0.3 --grid")
         self.assertEqual(shot.filename(), "camera_30_m20_1.5_walk_0.3.png")
         self.assertEqual(camera.Shot.from_dict(json.loads(json.dumps(shot.to_dict()))), shot)
-        for bad in ({"yaw": 0, "pitch": 91}, {"yaw": "nan", "pitch": 0}, {"yaw": 0, "pitch": 0, "width": 9}):
+        self.assertNotIn("over", shot.to_dict())                     # an animation alone is kept as before
+        added = camera.Shot(30, -20, animation="whistle", time=0.3, over="lookout", standing=True, clock=2)
+        self.assertEqual(added.command("bear"), "python tools/assets.py preview bear --camera 30,-20 "
+                         "--animation whistle --time 0.3 --over lookout --standing --clock 2")
+        self.assertEqual(added.filename(), "camera_30_m20_1_whistle_0.3_over_lookout_standing_clock_2.png")
+        self.assertEqual(camera.Shot.from_dict(json.loads(json.dumps(added.to_dict()))), added)
+        for bad in ({"yaw": 0, "pitch": 91}, {"yaw": "nan", "pitch": 0}, {"yaw": 0, "pitch": 0, "width": 9},
+                    {"yaw": 0, "pitch": 0, "over": "walk"}, {"yaw": 0, "pitch": 0, "animation": "walk", "clock": -1}):
             with self.assertRaises(ValueError):
                 camera.Shot.from_dict(bad)
 
@@ -532,6 +540,155 @@ class Scene(unittest.TestCase):
     def test_page_files_are_served(self):
         for path in ("/", "/review.js", "/viewer.js", "/review.css", "/parts.js", "/editor.js", "/editor.css", "/tiles.js"):
             self.assertGreater(len(self.get(path).body), 100, path)
+
+
+class Layers(unittest.TestCase):
+    """A clip as the game adds to it: over a gait or a held action, with the ambients, by the play data."""
+
+    def setUp(self):
+        self.bear = layered_bear()
+        self.addCleanup(self.bear.close)
+        self.app = review.App(self.bear.root, "bear")
+        self.model = bbmodel.load(self.bear.folder / "bear.bbmodel")
+        self.clips = review.play_clips(self.bear.folder, self.model)
+
+    def get(self, path, query):
+        reply = self.app.handle("GET", path, query)
+        self.assertEqual(reply.status, 200, reply.body[:200])
+        return reply
+
+    def frames(self, **query):
+        return json.loads(self.get("/api/frames", {"fps": "30", **query}).body)
+
+    def note(self, data):
+        reply = self.app.handle("POST", "/api/notes", {}, json.dumps({"text": "x", "stage": "animated", **data}).encode())
+        self.assertEqual(reply.status, 201, reply.body)
+        return json.loads(reply.body)
+
+    def test_info_names_each_clips_kind_and_what_it_plays_over(self):
+        info = json.loads(self.get("/api/info", {}).body)
+        clips = {a["name"]: a for a in info["animations"]}
+        self.assertEqual({name: a["play"] for name, a in clips.items()},
+                         {"rear": "action", "walk": "gait", "idle": "base", "graze": "action", "lookout": "action",
+                          "breathe": "ambient", "whistle": "gesture"})
+        self.assertEqual(clips["graze"], {"name": "graze", "length": 4.0, "loop": "once", "play": "action",
+                                          "over": ["walk"], "ambients": ["breathe"], "section": [1.5, 2.5]})
+        self.assertEqual((clips["whistle"]["over"], clips["breathe"]["over"]), (["walk", "lookout"], ["graze"]))
+        self.assertNotIn("section", clips["rear"])
+        self.assertEqual((clips["idle"]["over"], clips["idle"]["ambients"]), ([], []))
+        self.bear.edit_card('loop = [1.5, 2.5], ', "")                 # the card alone changes what plays
+        again = json.loads(self.get("/api/info", {}).body)
+        self.assertNotEqual(again["plays"], info["plays"])
+        self.assertNotIn("section", next(a for a in again["animations"] if a["name"] == "graze"))
+
+    def test_frames_add_what_the_game_adds(self):
+        scene = json.loads(self.get("/api/scene", {}).body)
+        alone = self.frames(animation="whistle")
+        self.assertNotIn("heard", alone)
+        frames = self.frames(animation="whistle", over="lookout", standing="1", clock="1.5")
+        self.assertEqual((frames["over"], frames["standing"], frames["clock"]), ("lookout", True, 1.5))
+        self.assertEqual((frames["heard"], frames["quiet"], frames["period"]), (["lookout"], ["breathe"], 2.0))
+        self.assertEqual(frames["times"], alone["times"])
+        self.assertNotEqual(frames["matrices"], alone["matrices"])
+        i = 9
+        posed = geometry.posed_quads(self.model, play.layered(self.model, self.clips, "whistle", [frames["times"][i]],
+                                                              "lookout", True, 1.5)[0])
+        for got, want in zip(Scene.placed(scene["cubes"], frames["matrices"][i]), Scene.drawn(posed), strict=True):
+            np.testing.assert_allclose(got, want, atol=1e-4)
+        start = self.frames(animation="whistle", over="lookout")
+        self.assertNotEqual(start["matrices"], frames["matrices"])                    # the lookout is elsewhere
+        self.assertEqual(self.frames(animation="whistle", over="lookout", clock="2")["matrices"], start["matrices"])
+        graze = self.frames(animation="graze", over="walk", standing="1")
+        self.assertEqual((graze["heard"], graze["quiet"], graze["period"]), (["walk"], ["breathe"], 1.2))
+        standing = self.frames(animation="graze", standing="1")
+        self.assertEqual((standing["over"], standing["heard"], standing["period"]), (None, ["breathe"], 2.0))
+        self.assertIsNone(self.frames(animation="lookout", standing="1")["period"])   # it claims the breath's anchor
+
+    def test_frames_follow_the_card(self):
+        self.frames(animation="whistle", over="lookout")
+        self.bear.edit_card('claims = ["body", ', 'claims = ["head", "body", ')        # the lookout takes the head
+        reply = self.app.handle("GET", "/api/frames", {"animation": "whistle", "over": "lookout"})
+        self.assertEqual(reply.status, 400)
+        self.assertIn("'whistle' does not play over 'lookout': it plays over walk", json.loads(reply.body)["error"])
+
+    def test_only_what_the_play_data_allows(self):
+        for bad in ({"animation": "whistle", "over": "graze"}, {"animation": "lookout", "over": "walk"},
+                    {"animation": "breathe", "over": "walk"}, {"animation": "whistle", "over": "fly"},
+                    {"animation": "whistle", "over": "lookout", "clock": "-1"},
+                    {"animation": "whistle", "standing": "1", "clock": "nan"}):
+            self.assertEqual(self.app.handle("GET", "/api/frames", bad).status, 400, bad)
+        shot = {**CAMERA, "animation": "whistle", "time": 0.3, "over": "graze"}
+        reply = self.app.handle("POST", "/api/notes", {}, json.dumps({"text": "x", "camera": shot}).encode())
+        self.assertEqual(reply.status, 400)
+        self.assertEqual(self.app.handle("GET", "/api/render", {**CAMERA, "over": "walk"}).status, 400)
+
+    def test_a_mob_without_play_data_plays_as_before(self):
+        bear = BearCopy()
+        self.addCleanup(bear.close)
+        app = review.App(bear.root, "bear")
+        info = json.loads(app.handle("GET", "/api/info", {}).body)
+        self.assertEqual([(a["name"], a["over"], a["ambients"]) for a in info["animations"]],
+                         [("rear", [], []), ("walk", [], []), ("idle", [], [])])
+        self.assertTrue(all("section" not in a for a in info["animations"]))
+        frames = json.loads(app.handle("GET", "/api/frames", {"animation": "walk", "standing": "1"}).body)
+        alone = json.loads(app.handle("GET", "/api/frames", {"animation": "walk"}).body)
+        self.assertEqual((frames["heard"], frames["period"], frames["matrices"]), ([], None, alone["matrices"]))
+
+    def test_the_picture_and_the_command_show_the_layers(self):
+        query = {"yaw": "30", "pitch": "20", "animation": "whistle", "time": "0.3", "over": "lookout", "standing": "1"}
+        served = np.array(Image.open(io.BytesIO(self.get("/api/render", query).body)).convert("RGB"))
+        shot = camera.Shot(30, 20, animation="whistle", time=0.3, over="lookout", standing=True)
+        np.testing.assert_array_equal(served, shot.render(self.model, "bear", self.clips).rgb)
+        alone = camera.Shot(30, 20, animation="whistle", time=0.3).render(self.model, "bear").rgb
+        self.assertTrue((served != alone).any())                             # the bear sits up under the whistle
+        run(["--root", str(self.bear.root), "preview", "bear", "--camera", "30,20", "--animation", "whistle",
+             "--time", "0.3", "--over", "lookout", "--standing"])
+        written = self.bear.folder / "preview" / "work" / "camera_30_20_1_whistle_0.3_over_lookout_standing.png"
+        np.testing.assert_array_equal(np.array(Image.open(written)), served)
+        with self.assertRaises(SystemExit):
+            with contextlib.redirect_stderr(io.StringIO()):
+                run(["--root", str(self.bear.root), "preview", "bear", "--camera", "30,20", "--over", "lookout"])
+
+    def test_a_note_records_the_layers(self):
+        shot = {**CAMERA, "animation": "whistle", "time": 0.4, "over": "lookout", "standing": True, "clock": 2}
+        note = self.note({"camera": shot, "pixel": [320, 200],
+                          "view": {"tab": "animated", "frame": 12, "fps": 30, "held": True}})
+        self.assertEqual({key: note["camera"][key] for key in ("animation", "time", "over", "standing", "clock")},
+                         {"animation": "whistle", "time": 0.4, "over": "lookout", "standing": True, "clock": 2.0})
+        self.assertNotIn("held", note["playback"])                           # the whistle has no loop section
+        text = "\n".join(review.note_text(note, "bear", "animated", self.bear.folder))
+        self.assertIn("    animation: whistle over lookout with the ambients at 0.40 s of 0.60 s "
+                      "(frame 12 of 19 at 30 fps, paused)", text)
+        self.assertIn("--animation whistle --time 0.4 --over lookout --standing --clock 2", text)
+        before = np.array(Image.open(self.bear.folder / "review" / "shots" / "note_1_before.png").convert("RGB"))
+        again = np.array(review.render_note(note, "bear", self.model, self.bear.folder).convert("RGB"))
+        np.testing.assert_array_equal(before, again)                         # the view is rendered with its layers
+        alone = dict(note, camera={**CAMERA, "animation": "whistle", "time": 0.4})
+        self.assertTrue((np.array(review.render_note(alone, "bear", self.model).convert("RGB")) != before).any())
+        self.assertIn("with the ambients at 0.40 s", run(["--root", str(self.bear.root), "notes", "bear"]))
+
+    def test_a_note_says_the_loop_section_was_held(self):
+        view = {"tab": "animated", "playing": True, "frame": 60, "fps": 30, "held": True}
+        held = self.note({"camera": {**CAMERA, "animation": "graze", "time": 2.0, "standing": True}, "view": view})
+        self.assertIs(held["playback"]["held"], True)
+        self.assertIn("    animation: graze with the ambients at 2.00 s of 4.00 s (frame 60 of 121 at 30 fps, "
+                      "playing, its loop section held)", "\n".join(review.note_text(held, "bear")))
+        plain = self.note({"camera": {**CAMERA, "animation": "graze", "time": 2.0}, "view": {**view, "held": False}})
+        self.assertNotIn("held", plain["playback"])
+        self.assertEqual(set(plain["camera"]) & {"over", "standing", "clock"}, set())
+        self.assertIn("    animation: graze at 2.00 s of 4.00 s (frame 60 of 121 at 30 fps, playing)",
+                      "\n".join(review.note_text(plain, "bear")))
+
+    def test_a_clip_keeps_its_end_at_any_length(self):
+        odd = types.SimpleNamespace(length=0.25, loop="once")                # 7.5 frames at 30 fps
+        times = review.frame_times(odd, 30)
+        self.assertEqual((len(times), times[-1]), (9, 0.25))
+        self.assertAlmostEqual(times[-2], 7 / 30)
+        whole = types.SimpleNamespace(length=3.0, loop="once")
+        self.assertEqual((review.frame_count(whole, 30), review.frame_times(whole, 30)[-1]), (91, 3.0))
+        loop = types.SimpleNamespace(length=1.2, loop="loop")
+        self.assertEqual(review.frame_count(loop, 30), 36)
+        self.assertAlmostEqual(review.frame_times(loop, 30)[-1], 35 / 30)
 
 
 class Agent(unittest.TestCase):
