@@ -171,7 +171,7 @@ def build(form=None):
 
     PRESENT.clear()
     PRESENT.update(part.name for top in mob.parts for part in top.parts())
-    for animate in (walk, idle, run, graze, fall_asleep, sleep, wake_up, leap, clash):
+    for animate in (walk, run, breathe, sway, gestures, graze, sleep, leap, clash):
         animate(mob)
 
     name = "ibex" if form is None else f"ibex_{form}"
@@ -208,19 +208,32 @@ def walk(mob):
     return result
 
 
-def idle(mob):
-    """Standing: breathing, chewing in two bursts, a slow head turn, ear and tail flicks."""
-    anim = mob.animation("idle", 8.0, "loop")
-    own_scale(anim, "body", x=1.01 + wave(0.01, 2.0), y=1.004 + wave(0.004, 2.0))
-    chew = lambda f: lambda s: between(f, 0.4, 3.2)(s) + between(f, 4.6, 7.2)(s)
-    C(anim, "jaw", "position", x=chew(wave(0.4, 0.5)))
-    C(anim, "jaw", "rotation", x=chew(lambda s: -3 + wave(3, 0.5, 0.25)(s)))
-    C(anim, "beard", "rotation", z=chew(wave(5, 0.5, -0.2)))
-    C(anim, "head", "rotation", x=wave(1, 4.0), y=wave(8, 8.0) + wave(2, 2.0, 0.3))
-    C(anim, "neck", "rotation", y=wave(4, 8.0, 0.05))
-    C(anim, "ear_right", "rotation", x=twitch(2.7, -18), z=twitch(2.7, -12))
-    C(anim, "ear_left", "rotation", x=twitch(5.9, -15), z=twitch(5.9, 10))
-    C(anim, "tail", "rotation", z=twitch(4.1, 22, length=0.5))
+def breathe(mob):
+    """The barrel widens and narrows, one breath in 1.75 s (a medium animal, docs/animating.md,
+    Ambients; the red deer's numbers); the height by a third as much. The parts hanging from the
+    body keep size and place."""
+    anim = mob.animation("breathe", 3.5, "loop")
+    own_scale(anim, "body", x=1.0125 + wave(0.0125, 1.75), y=1.004 + wave(0.004, 1.75))
+
+
+def sway(mob):
+    """Standing at ease: the head drifts a little to each side and nods, the beard a little late."""
+    anim = mob.animation("sway", 6.0, "loop")
+    C(anim, "head", "rotation", x=wave(1.5, 3.0, 0.1), y=wave(5, 6.0) + wave(1.25, 1.5, 0.3))
+    C(anim, "beard", "rotation", x=wave(2, 3.0, 0.05))
+
+
+def gestures(mob):
+    """Short one-shots on a part, from rest to rest, which the game plays at random on top of whatever
+    the mob does: an ear flicks back and out; the short tail flicks to the side (the old idle's flicks)."""
+    for side, sign in (("right", -1), ("left", 1)):
+        anim = mob.animation(f"ear_flick_{side}", 0.4, "once")
+        C(anim, f"ear_{side}", "rotation", x=twitch(0.05, EAR_BACK), z=twitch(0.05, 10 * sign))
+    anim = mob.animation("tail_swish", 0.6, "once")
+    C(anim, "tail", "rotation", z=twitch(0.05, 22, length=0.5))
+
+
+EAR_BACK = 18   # pitch: the top of the ear back (docs/vocabulary.md, Turns)
 
 
 LATE = {"beard": 0.06, "coat_winter_ruff": 0.06, "coat_winter_ruff_right": 0.06, "coat_winter_ruff_left": 0.06, "ear_right": 0.06, "ear_left": 0.06, "tail": 0.08}
@@ -278,62 +291,58 @@ def run(mob):
     return result
 
 
+ASLEEP = (3.9, 9.9)   # the sleep's loop section: two slow breaths
+
+
 def graze(mob):
-    """Head down to the grass, tearing tugs, chewing with the head low, up again."""
-    anim = mob.animation("graze", 7.0, "once")
-    t = Timeline(anim, planted=FEET)
+    """Head down to the grass, a burst of tearing tugs, then chewing with the head low while the neck
+    sweeps slowly to each side (the loop section), up again."""
+    anim = mob.animation("graze", 8.6, "once")
+    t = Timeline(anim, planted=FEET, tolerance={"rotation": 0.1, "position": 0.01})   # so the loop section closes
     t.at(0, REST).at(1.1, P(GRAZING), lag=L(LATE))
-    t.hold(until=5.8, lag={})
-    t.at(6.8, REST, lag=L(LATE))
-    t.add("head", "rotation", x=between(wave(4, 0.6), 1.3, 2.5) + between(wave(4, 0.6), 3.9, 5.1))
-    t.add("neck", "rotation", y=between(wave(5, 4.0), 1.6, 5.6, fade=0.4))
-    t.add("jaw", "position", x=between(wave(0.4, 0.5), 2.6, 3.8) + between(wave(0.4, 0.5), 5.1, 5.8))
-    t.add("ear_left", "rotation", x=twitch(3.3, -18))
-    t.add("tail", "rotation", z=twitch(4.6, 20, length=0.5))
-    t.write()
-
-
-def fall_asleep(mob):
-    """Down on the knees of the forelegs first, then the rump, the chin last."""
-    anim = mob.animation("fall_asleep", 3.4, "once")
-    t = Timeline(anim)
-    t.at(0, REST).at(0.9, P(KNEEL), lag=L(LATE))
-    t.at(1.9, P(LYING_AWAKE), lag=L(LATE))
-    t.hold(until=2.2, lag={})
-    t.at(3.2, P(LYING), lag=L(LATE))
-    t.hold(until=3.4, lag={})
+    t.hold(until=7.4, lag={})
+    t.at(8.4, REST, lag=L(LATE))
+    t.add("head", "rotation", x=between(wave(4, 0.6), 1.3, 2.5))
+    t.add("neck", "rotation", y=between(wave(5, 4.0), 1.6, 7.4, fade=0.4))
+    chew = lambda f: between(f, 2.6, 7.2)        # the old idle's chewing: the jaw grinds in a small circle
+    t.add("jaw", "position", x=chew(wave(0.4, 0.5)))
+    t.add("jaw", "rotation", x=chew(lambda s: -3 + wave(3, 0.5, 0.25)(s)))
+    if "beard" in PRESENT:
+        t.add("beard", "rotation", z=chew(wave(5, 0.5, -0.2)))
     t.write()
 
 
 def sleep(mob):
-    """Asleep on the belly: slow breathing and one ear twitch."""
-    anim = mob.animation("sleep", 6.0, "loop")
-    t = Timeline(anim)
-    t.at(0, P(LYING)).hold(until=6.0)
-    t.add("body", "position", y=wave(0.12, 3))
-    t.add("head", "rotation", x=wave(0.8, 3, -0.1))
-    t.add("ear_left", "rotation", x=twitch(4.2, -14))
-    t.write()
-
-
-def wake_up(mob):
-    """Unhurried: the head comes up and looks round, the rump rises first as in all goats, then the
-    front; a long stretch with the forelegs out, then a shake from head to tail."""
-    anim = mob.animation("wake_up", 7.4, "once")
-    t = Timeline(anim)
-    t.at(0, P(LYING)).at(1.1, P(LYING_AWAKE), lag=L(LATE))
-    t.hold(until=2.4, lag={})
-    t.at(3.3, P(KNEEL), lag=L(LATE))
-    t.at(4.1, REST, lag=L(LATE))
-    t.at(4.9, P(STRETCH), lag=L(LATE))
-    t.hold(until=5.4, lag={})
-    t.at(5.9, REST, lag=L(LATE))
-    t.hold(until=7.4, lag={})
-    t.add("neck", "rotation", y=between(wave(16, 1.4), 1.1, 2.5, fade=0.3))
-    decay = lambda s: np.clip(1 - (s - 6.0) / 1.2, 0, 1)
+    """Down on the knees of the forelegs first, then the rump, the chin last (the way in). Asleep on the
+    belly: slow breathing and one ear twitch (the loop section). Then unhurried: the head comes up and
+    looks round; it gets up rump first as all goats, then the front (the card's hurry stretch); a long
+    stretch with the forelegs out, then a shake from head to tail."""
+    anim = mob.animation("sleep", 17.9, "once")
+    t = Timeline(anim, ground=True, loose=("neck",), tolerance={"rotation": 0.1, "position": 0.01})   # so the loop section closes
+    t.at(0, REST).at(0.9, P(KNEEL), lag=L(LATE))
+    t.at(1.9, P(LYING_AWAKE), lag=L(LATE))
+    t.hold(until=2.2, lag={})
+    t.at(3.2, P(LYING), lag=L(LATE))
+    t.hold(until=10.4, lag={})                                            # asleep
+    t.at(11.5, P(LYING_AWAKE), lag=L(LATE))                              # wakes, the head comes up
+    t.hold(until=12.9, lag={})
+    t.at(13.8, P(KNEEL), lag=L(LATE))                                    # rump first
+    t.at(14.6, REST, lag=L(LATE))                                        # stands at 14.68
+    t.at(15.4, P(STRETCH), lag=L(LATE))
+    t.hold(until=15.9, lag={})
+    t.at(16.4, REST, lag=L(LATE))
+    t.hold(until=17.9, lag={})
+    start = ASLEEP[0] - 0.6
+    breath = lambda s: 0.12 * (1 - np.cos(2 * np.pi * (s - start) / 3))   # rises from the lying pose
+    t.add("body", "position", y=between(breath, start, ASLEEP[1] + 0.5, fade=0.3))
+    t.add("head", "rotation", x=between(wave(0.8, 3, -0.35 - start / 3), start, ASLEEP[1] + 0.5, fade=0.3))
+    t.add("ear_left", "rotation", x=twitch(ASLEEP[0] + 4.2, -14))
+    t.add("neck", "rotation", y=between(wave(16, 1.4, -10.4 / 1.4), 11.5, 12.9, fade=0.3))   # looks round
+    shake_at = 16.5
+    decay = lambda s: np.clip(1 - (s - shake_at) / 1.2, 0, 1)
     for part, amount, delay in (("head", 12, 0.0), ("body", 4, 0.06), ("ear_right", 18, 0.1), ("ear_left", 18, 0.1),
                                 ("beard", 16, 0.1), ("coat_winter_ruff", 8, 0.12), ("tail", 14, 0.2)):
         if part in PRESENT:
-            shake = wave(amount, 0.22, -delay / 0.22)
-            t.add(part, "rotation", z=between(lambda s, f=shake: f(s) * decay(s), 6.0, 7.2, fade=0.1))
+            shake = wave(amount, 0.22, -(delay + shake_at - 6.0) / 0.22)
+            t.add(part, "rotation", z=between(lambda s, f=shake: f(s) * decay(s), shake_at, shake_at + 1.2, fade=0.1))
     t.write()

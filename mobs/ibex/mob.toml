@@ -14,14 +14,21 @@ tools = "build.py with a coding agent"
 
 [animations]
 walk = "Calm four-beat walk; played faster when hurrying"
-idle = "Standing: breathing, chewing, a slow head turn, an ear flick"
 run = "Fleeing uphill at a gallop, head level, ears back, tail up"
-graze = "Head down to the grass, tearing tugs, chewing with the head low"
-fall_asleep = "Kneels down in front, then the rump; legs folded under the body, chin down"
-sleep = "On the belly, legs folded: slow breathing, an ear twitch"
-wake_up = "Head up and looks round, rump rises first, a long stretch, a shake"
+breathe = "The barrel widens and narrows, one breath in 1.75 s"
+sway = "The head drifts slowly a little to each side and nods, the beard after it"
+graze = "Head down to the grass, tearing tugs, then chewing with the head low (the loop), up again"
+sleep = "Kneels down in front, then the rump; legs folded under the body, chin down; slow breathing and an ear twitch (the loop); head up and looks round, rump rises first, a long stretch, a shake"
 leap = "One short hop between ledges: crouch, push off, land"
 clash = "Rears up on the hind legs and strikes down with the horns"
+ear_flick = "An ear flicks back"
+tail_swish = "The short tail flicks to the side"
+
+[play]
+graze = { loop = [2.8, 6.8], claims = ["head"] }
+sleep = { loop = [3.9, 9.9], hurry = { from = 12.9, to = 14.7, least = 1.2 }, claims = ["body", "neck", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "ear_right", "ear_left"] }
+ear_flick = { every = [3, 10] }
+tail_swish = { every = [4, 12] }
 
 [forms]
 female = "Short thin horns, no beard, lighter coat"
@@ -29,11 +36,3 @@ old = "Longer horns, a longer grey-white beard, a grey face and a patchy coat"
 
 [coats]
 winter = "Darker brown and thicker, with fur hanging under the neck; snowy peaks"
-
-[walk]
-stride = 0.639
-length = 1.0
-
-[run]
-stride = 1.19
-length = 0.5
