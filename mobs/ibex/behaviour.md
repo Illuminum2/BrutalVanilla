@@ -41,7 +41,7 @@ What the idea leaves open, or the real animal does differently:
 | `tail_swish` | now and then (gesture) | `tail` flicks to the side |
 | `leap` | jumping between ledges | `body` tips up, then down; front legs tuck; hind legs push, then stretch back; `neck` and `head` stay level; `beard`, `ear_left`, `ear_right` and `tail` late |
 | `run` | fleeing | four legs at a gallop; `body` heaves and pitches; `neck` and `head` level; ears back, `tail` up; `beard` late |
-| `graze` | eating plants | `body`, `neck` and `head` down, feet planted; `head` tugs; `jaw` chews and `neck` sweeps (the loop) |
+| `graze` | eating plants | `body`, `neck` and `head` down, feet planted; `head` tugs, `jaw` chews, `neck` sweeps (the loop) |
 | `sleep` | going to sleep, asleep, waking | forelegs fold, then hind legs; `body` down; `neck` and `head` last; `body` and `head` breathe and `ear_left` twitches (the loop); `head` up, `neck` looks round; hind legs, then forelegs (the hurry stretch); stretch; shake from `head` to `tail` |
 | `clash` | two males meet | `body` rears about the hips; front legs fold; `neck` and `head` tilt, then strike down; `beard` and `ear_left`, `ear_right` late |
 
