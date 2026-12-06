@@ -78,3 +78,43 @@ def element(data: dict, name: str) -> dict:
 
 def animation(data: dict, short: str) -> dict:
     return next(a for a in data["animations"] if a["name"].endswith("." + short))
+
+
+def clip(data: dict, name: str, length: float, keys: dict, loop: str = "once", channel: str = "rotation") -> None:
+    """Add animation.bear.<name> to the model's JSON: keys is {part: [(time, x), ...]}, linear, on x of the
+    channel (rotation in degrees; for scale the y and z axes stay 1)."""
+    uuids = {a["name"]: uuid for uuid, a in animation(data, "walk")["animators"].items()}
+    other = "1" if channel == "scale" else "0"
+    animators = {}
+    for part, points in keys.items():
+        animators[uuids[part]] = {"name": part, "type": "bone", "keyframes": [
+            {"channel": channel, "data_points": [{"x": str(x), "y": other, "z": other}], "uuid": f"{name}-{part}-{i}",
+             "time": t, "color": -1, "interpolation": "linear"} for i, (t, x) in enumerate(points)]}
+    data["animations"].append({"uuid": f"clip-{name}", "name": f"animation.bear.{name}", "loop": loop,
+                               "override": False, "length": length, "snapping": 24, "selected": False,
+                               "anim_time_update": "", "blend_weight": "", "start_delay": "", "loop_delay": "",
+                               "animators": animators})
+
+
+LEGS = ["front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left"]
+
+
+def layered_bear() -> BearCopy:
+    """A bear copy with a clip of every layer beside its walk (the gait): a graze that claims the head and a
+    lookout that claims body and legs (actions, each with a loop section), a breathe on body and head (the
+    ambient) and a whistle on the head (the gesture)."""
+    bear = BearCopy()
+
+    def add(data):
+        clip(data, "graze", 4.0, {"head": [(0, 0), (1, 30), (3, 30), (4, 0)]})
+        clip(data, "lookout", 4.0, {"body": [(0, 0), (1, 40), (3, 40), (4, 0)],
+                                    "head": [(0, 0), (1, -20), (2, -10), (3, -20), (4, 0)]})
+        clip(data, "breathe", 2.0, {"body": [(0, 1), (1, 1.04), (2, 1)], "head": [(0, 1), (1, 0.96), (2, 1)]},
+             loop="loop", channel="scale")
+        clip(data, "whistle", 0.6, {"head": [(0, 0), (0.3, 10), (0.6, 0)]})
+    bear.edit_model(add)
+    bear.edit_card('rear = "Rising', 'graze = "Head down"\nlookout = "Sitting up"\nbreathe = "Breathing"\n'
+                   'whistle = "A jerk of the head"\nrear = "Rising')
+    bear.edit_card("[walk]", '[play]\ngraze = { loop = [1.5, 2.5], claims = ["head"] }\n'
+                   f'lookout = {{ loop = [1.0, 3.0], claims = {json.dumps(["body"] + LEGS)} }}\n\n[walk]')
+    return bear
