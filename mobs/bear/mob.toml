@@ -32,8 +32,3 @@ eat_ground = { loop = [1.2, 3.6], claims = ["head"] }
 rub = { loop = [2.0, 5.2], claims = ["body", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "ruff"] }
 sleep = { loop = [4.0, 10.0], hurry = { from = 12.8, to = 15.8, least = 1.2 }, claims = ["body", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "ear_right", "ear_left", "ruff", "fringe_right", "fringe_left"] }
 ear_flick = { every = [3, 10] }
-
-[variants]
-forest = "The main one: dark brown, a modest ruff of fur under the neck; cool forests"
-mountain = "Paler, grizzled tips on the back and shoulders, a pronounced shoulder hump and long overhanging fur on the neck and belly; high slopes and cold places"
-coastal = "The largest and sleekest: short fur, no overhanging tufts, a heavier belly; river mouths and shores with fish"

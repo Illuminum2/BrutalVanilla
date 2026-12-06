@@ -9,12 +9,13 @@ fringes) get a ragged lower edge of transparent texels (note 2).
 
 import numpy as np
 
-from brutalvanilla.texture import Sheet, ramp
+from brutalvanilla.texture import Sheet, break_up, ramp
 
 FUR = ramp("bear_fur")
 MUZZLE = ramp("bear_muzzle")
 
 PLANES = ("ruff", "fringe_right", "fringe_left")
+LEGS = ("front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left")
 
 # Face of the skull, from the model stage's grid: eyes at row 2 (y 14), columns 1 and 6.
 EYE = """
@@ -102,6 +103,7 @@ def paint(model, blink=False):
     sheet = Sheet(model.read())
     sheet.shade(FUR, coat)
     sheet.shade(FUR, plane_streaks, cubes=list(PLANES))
+    sheet.shade(FUR, break_up(0.8, shift=1.0, speckle=0.08), cubes=list(LEGS), faces="down")   # soles: dark, not one flat colour
     sheet.shade(MUZZLE, snout, cubes="snout")
     sheet.feature("snout", "north", NOSE, {"a": FUR})
     sheet.feature("skull", "north", BROW if blink else EYE, {"a": FUR}, at=(1, 2), mirror=True)
