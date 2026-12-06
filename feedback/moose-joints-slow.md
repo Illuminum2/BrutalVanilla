@@ -15,3 +15,7 @@ animations one after another passed the agent shell's 2 minute limit.
 
 Skip pairs of boxes that are far apart, print progress, or say in
 `docs/checking.md` to run it in the background for mobs with many boxes.
+
+Later pass (2026-12-06, 38 boxes): `joints moose --animation sleep` (18.7 s) took about 3
+minutes and passed the 2 minute shell limit again; `joints` still has no `--model`, so the
+forms were checked from copies of the repository with the form's model over the main one.

@@ -3,7 +3,7 @@
 ## Summary
 
 - A tall, calm loner that wades and browses, ignores a player far away, and charges one that comes too close.
-- Animations: walk, trot, run, idle, graze (low, kneeling), graze_high, sleeping (fall_asleep, sleep, wake_up), shake, warn, charge, attack and thrust.
+- Animations: walk, trot, run; breathe and sway; graze (low, kneeling), browse, sleep, shake, warn, attack and thrust; the gestures ear_flick and tail_swish.
 - It reads from far by the very long legs, shoulder hump, drooping nose, dewlap and broad antlers.
 - The warning comes before every charge: ears back, head low, so the player can still back off.
 - Walk: a slow four-beat walk with high steps, about 1 block per second; it trots to hurry and gallops to flee or chase.
@@ -15,13 +15,16 @@ What the idea leaves open, or the real animal does differently:
 - The main model is the bull, as in the concept image.
 - Feeding: the neck is short for such long legs. To reach low grass the
   real animal kneels on its front knees (`graze`); at tall grass and
-  shrubs only the neck bends down (`graze_high`). The front legs have a
+  shrubs only the neck bends down (`browse`), which it may do while it
+  walks on. The front legs have a
   knee for this (and for lying down); in the walk it folds a little while
   the foot is in the air.
 - Warning: the ears lie flat, the head drops, the hump looks higher and
   one front hoof stamps.
 - Charge and attack: a short rush, then a strike with a front hoof. This is
-  how the real animal fights off wolves and people.
+  how the real animal fights off wolves and people. The rush is the `run`
+  (the legs move as in the gallop); `warn` comes before it and `attack` or
+  `thrust` at its end.
 - Thrust: head low, then a push forward and up with the antlers. Real
   bulls do this in the autumn mating season, mostly against other bulls.
 - The female has no antlers. Its model keeps `thrust`, because forms share
@@ -38,15 +41,17 @@ What the idea leaves open, or the real animal does differently:
 | animation | trigger | parts that move |
 |---|---|---|
 | `walk` | moving | four legs, lifted high; `body` bob and slight roll; `neck` and `head` nod; `ear_left`, `ear_right`, `bell`, `tail` follow |
-| `idle` | standing | `body` breathing; `muzzle` chews; `head` turns slowly; one ear turns; `tail` flicks |
-| `shake` | standing, at random or after water | `head` twists quickly from side to side; `ear_left`, `ear_right`, `bell` late |
-| `graze` | at low grass | `body` tips forward; `front_leg_left`, `front_leg_right` kneel, `front_shin_left`, `front_shin_right` fold back; `neck` and `head` down; `muzzle` pulls and chews; `bell` hangs |
-| `graze_high` | at tall grass or shrubs | only `neck` and `head` down; `muzzle` chews |
-| `warn` | player close | `ear_left`, `ear_right` back; `neck` and `head` low; `front_leg_right` stamps |
-| `charge` | after the warning | `body` crouches, then rushes forward; all legs; `bell`, ears, `tail` late |
+| `trot`, `run` | hurrying; fleeing, chasing and the rush after `warn` | all legs, swung high; `neck` and `head` level or low; `bell`, ears, `tail` late |
+| `breathe` | always (ambient) | `body` widens and settles |
+| `sway` | always (ambient) | `head` drifts a little to each side and nods |
+| `ear_flick` | at random (gesture) | one ear tips back and out |
+| `tail_swish` | at random (gesture) | `tail` to one side and back |
+| `shake` | standing or walking, at random or after water | `head` twists quickly from side to side; `ear_left`, `ear_right`, `bell` late |
+| `graze` | at low grass | `body` tips forward; `front_leg_left`, `front_leg_right` kneel, `front_shin_left`, `front_shin_right` fold back; `neck` and `head` down; `muzzle` pulls and chews (the loop); `bell` hangs |
+| `browse` | at tall grass or shrubs, also while walking | only `neck` and `head` down; `muzzle` chews and the head pulls (the loop) |
+| `warn` | player close | `ear_left`, `ear_right` back; `neck` and `head` low; `front_leg_right` stamps (the loop) |
 | `attack` | the hit itself | `body` rises on the hind legs; `front_leg_right` strikes down; `bell`, ears, `tail` late |
-| `trot`, `run` | hurrying; fleeing or chasing | all legs, swung high; `neck` and `head` level or low; `bell`, ears, `tail` late |
-| `fall_asleep`, `sleep`, `wake_up` | resting | front first, then the rump; legs folded under; `neck` and `head` sink; waking: rump up first, `neck` stretches, `head` shakes |
+| `sleep` | resting | front first, then the rump; legs folded under; `neck` and `head` sink; slow breathing (the loop); waking: a look round, rump up first, `neck` stretches, `head` shakes |
 | `thrust` | a bull meets a rival | `neck` and `head` drop, then push forward and up; `body` leans in; hind legs push; `bell`, ears late |
 
 ## Gait
