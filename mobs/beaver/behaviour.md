@@ -35,8 +35,8 @@ What the idea leaves open, or the real animal does differently:
 | `breathe` | always, on top (ambient) | `body` widens and narrows, one breath in 2 s |
 | `sway` | always, on top (ambient) | `head` drifts 4 degrees to each side and nods 1.5 |
 | `run` | fleeing to the water | four legs gallop; `body` bobs; `head` nods; `tail` bounces late |
-| `eat_held` | eating, undisturbed | `body` sits up about the hind hips; hind legs planted; front legs to the mouth; `head` nods in bursts (the loop: one burst); `tail` flat on the ground |
-| `fell` | at a tree trunk | `body` stands up about the hind hips; hind legs planted; front legs to the trunk; `head` tilts to one side, then the other, and nods in bursts (the loop); `tail` props |
+| `eat_held` | eating, undisturbed | `body` sits up about the hind hips; hind legs planted; front legs to the mouth; `head` nods in bursts (the loop: three bursts); `tail` flat on the ground |
+| `fell` | at a tree trunk | `body` stands up about the hind hips; hind legs planted; front legs to the trunk; `head` tilts to one side, then the other, and nods in bursts (the loop: both sides); `tail` props |
 | `swim` | in water | hind legs paddle in turn; front legs tucked; `body` sways; `head` up and level; `tail` waves slowly |
 | `tail_slap` | threat near, at the surface | `tail` up, then down hard; `body` tips nose-down; `head` follows; hind legs kick |
 | `sleep` | tired | way in: `body` sinks, legs tuck under, `head` and `tail` turn in; asleep (the loop): `body` breathes, `ear_right` twitches; way out: `head` and `tail` uncurl, `head` looks round, `body` rises (the hurry stretch), stretches; `head`, ears and `tail` shake |

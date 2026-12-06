@@ -76,7 +76,7 @@
     },
     "eat_held": {
       "play": "action",
-      "length": 6.0,
+      "length": 6.9,
       "loops": false,
       "parts": [
         "body",
@@ -97,14 +97,14 @@
         "tail"
       ],
       "loop": [
-        2.4,
-        3.6
+        1.3,
+        5.7
       ],
       "with": []
     },
     "fell": {
       "play": "action",
-      "length": 7.0,
+      "length": 5.7,
       "loops": false,
       "parts": [
         "body",
@@ -125,8 +125,8 @@
         "tail"
       ],
       "loop": [
-        2.0,
-        5.0
+        1.1,
+        4.5
       ],
       "with": []
     },
