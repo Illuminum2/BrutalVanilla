@@ -76,11 +76,11 @@ Poses that worked, each on one-box legs:
   Head and tail on one side are what reads as curled; the body itself
   cannot bend.
 
-A small animal is quicker than the bison's 18 s. The marmot's 10 s: way
+A small animal is quicker than the bison's 18 s. The marmot's 9.5 s: way
 in 0 to 1.6 s, loop 2.0 to 6.0 (two breaths of 2 s, `wave(0.025, 2.0)`
 on the body's width, one tail twitch), waking 6.4 to 7.6, getting up 7.6
 to 8.5 (the hurry stretch 7.6 to 8.6, `least = 0.4`), the shake 8.6 to
-9.5 on head and tail only.
+9.5 on head and tail only, where the clip ends.
 
 ## What went wrong before
 
@@ -122,9 +122,9 @@ whole sleep, with no warning. Measure the pose first (`measure --pose`:
 but the legs is below 0.
 
 The rhinoceros's (`mobs/rhinoceros/build.py`, 2026-12) is its three old
-clips end to end, 19.4 s: way in to 3.4 s, loop 3.4 to 11.4 s (two
+clips end to end, 18.9 s: way in to 2.9 s, loop 2.9 to 10.9 s (two
 breaths of 4 s as a rise of the body by 0.24 texel, `1 - cos`, so both
 ends of the loop lie at the bottom of a breath with no speed and no fade
-is needed), waking to 13.8 s, getting up front first to 17.35 s (the
+is needed), waking to 13.3 s, getting up front first to 16.85 s (the
 hurry stretch), the head shake after it. `ground=True` replaced its
 hand-made tucks of the legs with nothing else changed.

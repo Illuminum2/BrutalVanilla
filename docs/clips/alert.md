@@ -20,15 +20,17 @@ twice; its tail curls up.
 
 ```toml
 [play]
-alert = { loop = [2.3, 3.3], claims = ["tail", "ear_right", "ear_left"] }
+alert = { loop = [1.95, 2.95], claims = ["tail", "ear_right", "ear_left"] }
 ```
 
 - **No turn of the head.** The game turns the head towards the noise
   ([what the game moves itself](../animating.md#what-the-game-moves-itself));
   a yaw keyed here points one fixed way and adds to that. Leave the head
   unclaimed for the same reason.
-- What happens once (a snort, a stamp) goes before the loop section, not
-  into it: repeated every half second it reads as a tic.
+- What happens once (a snort, a stamp) goes outside the loop section,
+  never into it: before it, or in the way out where the animal does it
+  on leaving (the red squirrel stamps after coming down). Repeated every
+  half second it reads as a tic.
 
 ## What went wrong before
 
@@ -41,6 +43,6 @@ alert = { loop = [2.3, 3.3], claims = ["tail", "ear_right", "ear_left"] }
 
 ## Examples
 
-None the owner has called good yet. The bison's (2 s, the loop 0.6 to
-1.4 s) and the rhinoceros's (3.8 s with two snorts before the loop),
-both with holds too short for the rule above.
+None the owner has called good yet. The bison's (2 s, the loop 0.45 to
+1.5 s) and the rhinoceros's (3.95 s, two snorts before the loop, the
+loop 1.95 to 2.95 s).
