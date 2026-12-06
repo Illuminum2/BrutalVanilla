@@ -15,6 +15,9 @@ here:
   the belly.
 - **Herons** and other waders sleep standing on one leg, the neck
   folded and the head tucked back.
+- **Marmots** and other small burrowers curl up: flat on the belly, the
+  nose tucked to the flank, the tail round to the same side (general
+  knowledge).
 
 Getting up is slower than lying down, and ends in a stretch or a shake.
 
@@ -66,6 +69,18 @@ Poses that worked, each on one-box legs:
 - **Heron**: `Timeline(planted=...)` keeps the standing foot on its spot
   while the body shifts and sinks. Resting on one leg needs an ankle: a
   lower shank part of its own, straight at rest.
+- **Marmot** (curled, a body one box long): the body 1 texel down onto
+  the belly with every leg `pos(0, 1, 0)`, so the legs are drawn up into
+  it and nothing folds; the head `rot(-22, 62, 0) + pos(-0.5, 0, 0.5)`
+  round to the left flank, the tail `rot(-10, -70, 0)` to the same side.
+  Head and tail on one side are what reads as curled; the body itself
+  cannot bend.
+
+A small animal is quicker than the bison's 18 s. The marmot's 10 s: way
+in 0 to 1.6 s, loop 2.0 to 6.0 (two breaths of 2 s, `wave(0.025, 2.0)`
+on the body's width, one tail twitch), waking 6.4 to 7.6, getting up 7.6
+to 8.5 (the hurry stretch 7.6 to 8.6, `least = 0.4`), the shake 8.6 to
+9.5 on head and tail only.
 
 ## What went wrong before
 
@@ -82,6 +97,14 @@ Poses that worked, each on one-box legs:
   room after the last pose for the longest lag.
 - **A form's longer parts** (ibex): the old form's beard went 1.5 texels
   into the ground in the lying pose. Run `measure --pose` on every form.
+- **A curled pose far from where getting up starts** (marmot, 2026-12):
+  the game crossfades into the hurry stretch over 0.1 s, and a head
+  tucked 62 degrees round would snap forward in that time. The waking
+  pose therefore keeps the head turned (45 degrees, lifted) and the tail
+  wrapped; the uncurling is part of getting up, inside the stretch.
+- **Shaking the body** (marmot): the shake keys head and tail only. A
+  roll of the body would carry the legs, and on legs 2 texels long a
+  degree shows as sliding feet.
 
 ## Examples
 

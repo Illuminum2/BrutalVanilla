@@ -35,6 +35,27 @@ gait.walk(mob, anim, GALLOP, swing=18, body=gait.body_motion(heave=0.25))
 - The posture of running (head low, tail up, ears back) is a constant
   offset in the clip. It fades with the gait.
 - No scale: breathing is `breathe`.
+- **A bound or half-bound** (marmot, 2026-12; small, short-legged
+  animals: marmot, squirrel, hare, weasel). Both hind feet land together
+  and push off, a moment in the air, then the fore feet, together (a
+  bound) or a tenth of a cycle apart (a half-bound):
+
+  ```python
+  HALF_BOUND = {"hind_left": (0.0, 0.3), "hind_right": (0.0, 0.3), "fore_left": (0.45, 0.3), "fore_right": (0.55, 0.3)}
+  RUN = 0.4
+  gait.walk(mob, anim, HALF_BOUND, swing=22,
+            body=gait.body_motion(pitch=wave(2.5, RUN, 0.05), heave=wave(0.3, RUN, -0.125)))
+  curve(anim, "head", "rotation", x=-6 + wave(-2.5, RUN, 0.0))      # low, and level against the body's pitch
+  ```
+
+  A bound rocks once a cycle, not twice: a number for `pitch` or `heave`
+  is phased for a walk (twice a cycle, from the fore footfalls), so give
+  both as a `wave` of the cycle's length. Phases that fit the table
+  above: pitch 0.05 (the nose highest at 0.2 of the cycle, while the
+  hind feet push; lowest at 0.7, on the fore feet), heave -0.125 (the
+  body highest at 0.375, in the air between). The marmot: slide 0.04,
+  sink 0.04 texel at most, no warning, stride 0.5 blocks on legs 2 and 3
+  texels long.
 
 ## What went wrong before
 
@@ -47,6 +68,14 @@ gait.walk(mob, anim, GALLOP, swing=18, body=gait.body_motion(heave=0.25))
   0.4 gave warnings; 21, 2 and 0.3 are clean, slide 0.03 texel.
 - **A table of the walk with a longer stride** reads as a fast walk.
   Write the gallop's table.
+- **Pitch is not always the fault** (marmot, 2026-12): on the bison a
+  degree of pitch sank a forefoot 0.7 texel. That was pitch as a number,
+  phased twice a cycle. As a `wave` once a cycle, timed to the bound,
+  2.5 degrees sank the marmot's feet 0.04 at most.
+- **Legs of one side overlapping** (marmot): at swing 26 the tool warned
+  of fore and hind leg overlapping by 0.22 texel (the shorter fore legs
+  swing 37 degrees then); 24 still warned once the body pitched, 22 is
+  clean. On short legs set two texels apart, start near 22.
 
 ## Examples
 
