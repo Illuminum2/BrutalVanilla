@@ -10,6 +10,11 @@ higher up, one step darker where boxes meet. The eye is one dark texel on each
 side of the head, 1 behind the front edge, with the red rose above it; the fan
 gets white tips and a ragged rear edge of transparent texels. Blink texture:
 the same sheet with the eye texel in a plumage shade.
+
+The hen (form female) has a sheet of her own: brown with black and silver barring above, lighter
+and buffish below (Wikipedia, Western capercaillie), an unbarred orange-buff breast and throat
+(squirrel_fur's three lightest), a rufous tail with black bars, the white spot on the wing bow that
+both sexes have, a small red spot above the eye, a paler bill.
 """
 
 import numpy as np
@@ -17,6 +22,7 @@ import numpy as np
 from brutalvanilla.texture import Sheet, break_up, ramp
 
 DARK = ramp("capercaillie_dark")
+RUFOUS = ramp("squirrel_fur")
 BROWN = ramp("bear_fur")
 RED = ramp("capercaillie_red")
 HORN = ramp("capercaillie_horn")
@@ -113,8 +119,11 @@ def spot(p):
     return 2.0
 
 
-def paint(model, blink=False):
-    """Paint the main texture; with blink=True the same with the eyes shut."""
+def paint(model, blink=False, form=None):
+    """Paint the texture of the main model (the cock) or of a form; with blink=True the same with
+    the eyes shut."""
+    if form == "female":
+        return paint_hen(model, blink)
     sheet = Sheet(model.read())
     sheet.shade(DARK, break_up(plum))
     sheet.shade(BROWN, break_up(wing), cubes=WINGS)
@@ -130,6 +139,88 @@ def paint(model, blink=False):
     # corner texels, so each feather ends rounded.
     sheet.clear(cubes=TAIL, where=lambda p: (p.fy == 0) & ((p.fx == 0) | (p.fx == p.fw - 1)))
     sheet.match_flush()                 # wings and legs lie in the body's sides: same colours, no flicker
+    if sheet.warnings:
+        raise ValueError("\n".join(sheet.warnings))
+    return sheet.image
+
+
+HEN_PLUMAGE = ["body", "breast", "neck", "head", "tail_base"]
+
+
+def hen_plum(p):
+    """Her brown: lighter higher up and on top, darker at joints and on the back, buff below."""
+    base = 3.2
+    base += (p.ny > 0.5) * 0.6
+    base -= (p.nz > 0.5) * 0.5
+    base += (p.y - 5) / 6
+    base -= (p.joint < 1) * 0.6
+    base += (p.ny < -0.5) * 1.6               # the underside buffish
+    return base
+
+
+def hen_bars(p):
+    """Black bars across the brown, every third row, broken up so they read as barring, not stripes;
+    not on the underside."""
+    return (np.floor(p.y + 0.4 * p.z + 1.5 * p.noise(2.0, seed=21)) % 3 == 0) & (p.ny > -0.5)
+
+
+def hen_silver(p):
+    """A few silver flecks on the upper body, next to the bars."""
+    return (p.noise(1.0, seed=23) > 0.84) & (p.ny > -0.5) & (p.y > 4)
+
+
+def hen_breast(p):
+    """The orange-buff breast and throat: the breast box's front and sides above its lowest row, and
+    the lowest row of the head's front."""
+    front = (p.cube == "breast") & (p.ny < 0.5) & (p.y > 3.5)
+    throat = (p.cube == "head") & (p.nz < -0.5) & (p.y < 7)
+    return front | throat
+
+
+def hen_tail(p):
+    """Rufous, a step darker towards the root."""
+    return 3.0 + (p.ny > 0.5) * 0.5 - (p.joint < 1) * 0.5
+
+
+def hen_tail_bars(p):
+    """Black bars across each feather, every second texel row from the tip, the tip row left out."""
+    return (p.fy % 2 == 1)
+
+
+def hen_eye(p):
+    """One texel on each side of the head, 1 behind its front edge, in the middle row."""
+    return (np.abs(p.nx) > 0.5) & (p.y > 7.2) & (p.y < 7.8) & (p.z > -5.8) & (p.z < -5.2)
+
+
+def hen_brow(p):
+    """The small red spot above her eye, one texel."""
+    return (np.abs(p.nx) > 0.5) & (p.y > 8.2) & (p.y < 8.8) & (p.z > -5.8) & (p.z < -5.2)
+
+
+def hen_patch(p):
+    """The white spot on the wing bow: the top front texel of each wing's outer face and the one
+    above it on the wing's top, as on the cock."""
+    outer = p.nx * np.sign(p.x) > 0.5
+    front = (p.z > -1.8) & (p.z < -1.2)
+    return front & ((outer & (p.y > 6.2) & (p.y < 6.8)) | (p.ny > 0.5))
+
+
+def paint_hen(model, blink=False):
+    sheet = Sheet(model.read())
+    sheet.shade(BROWN, break_up(hen_plum, shift=1.2), cubes=HEN_PLUMAGE + ["leg_right", "leg_left"])
+    sheet.shade(BROWN, lambda p: 0.0 + (p.ny > 0.5), cubes=HEN_PLUMAGE, where=hen_bars)
+    sheet.shade(WHITE, 1.0, cubes=HEN_PLUMAGE, where=lambda p: hen_silver(p) & ~hen_bars(p))
+    sheet.shade(RUFOUS, break_up(lambda p: 5.0 + (p.ny > 0.5) - (p.joint < 1), shift=1.0), where=hen_breast)
+    sheet.shade(BROWN, break_up(wing), cubes=WINGS)
+    sheet.shade(BROWN, lambda p: np.maximum(wing(p) - 1.5, 0.0), cubes=WINGS, where=bar_texels)
+    sheet.shade(WHITE, spot, cubes=WINGS, where=hen_patch)
+    sheet.shade(RUFOUS, break_up(hen_tail, shift=1.0), cubes=TAIL)
+    sheet.shade(BROWN, 0.0, cubes=TAIL, where=hen_tail_bars)
+    sheet.shade(HORN, break_up(lambda p: beak(p) + 0.8, shift=0.3, speckle=0.0), cubes="beak")
+    sheet.shade(RED, 2.0, cubes="head", where=hen_brow)
+    sheet.shade(BROWN, lambda p: 1.0 if blink else 0.0, cubes="head", where=hen_eye)
+    sheet.clear(cubes=TAIL, where=lambda p: (p.fy == 0) & ((p.fx == 0) | (p.fx == p.fw - 1)))
+    sheet.match_flush()
     if sheet.warnings:
         raise ValueError("\n".join(sheet.warnings))
     return sheet.image

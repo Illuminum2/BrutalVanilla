@@ -18,6 +18,7 @@ What the idea leaves open, and what the real bird does:
 - Graze: pecks pine shoots and berries on the ground, the body tipped forward, lifting the head between pecks.
 - Display, cocks only and on the ground: neck stretched up, beak at the sky and open, tail fanned vertically like a wheel, wings drooping and dragging, a slow turn; shorter to look around.
 - The fan is the same tail part, turned up; no separate fan part.
+- The hen (form `female`): about three quarters of the cock's length and half his weight, brown with black and silver barring, buffish below, an orange-buff breast, a short rounded rufous tail; a small red spot above the eye and the white spot on the wing bow, as the cock (Wikipedia, Western capercaillie). She has the cock's animations; in `display` her tail rises but hardly spreads, since each plate turns on by its own rest yaw (3 and 9 degrees on her).
 - Blinking is a texture swap (`capercaillie_blink`).
 - Sleep: capercaillie spend the night in old trees with horizontal branches (Wikipedia, Western capercaillie; the posture from memory), sitting on the belly with the legs drawn in, feathers fluffed and the head drawn into the shoulders.
 

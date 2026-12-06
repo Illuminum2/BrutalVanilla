@@ -1,4 +1,4 @@
-"""The capercaillie cock, the main model (the hen would need a smaller body of its own).
+"""The capercaillie cock, the main model, and the hen, the form female (BODIES below).
 
 Size: the card's 0.8 x 0.7 x 0.45 blocks. The body is 6 high on 3-texel legs
 and the head tops out at 11 (0.69 blocks); the tail fan behind the rump makes
@@ -35,6 +35,10 @@ Proportion sheet (against the body length 6, breast front to rump):
   than the body, as the photographs of the displaying cock show, and it sets
   the model's size.
 
+The hen (build(form="female")): body 4 x 5 x 5, breast 2 x 3 x 2, head 2 x 3 x 4 with a
+2 x 1 x 1 bill, a fan of four 2 x 0 x 5 plates held 10 degrees up, wings 1 x 3 x 5, the
+cock's legs: 0.38 x 0.56 x 0.94 blocks against his 0.75 x 0.77 x 1.2.
+
 Signature features: the deep chest, the small head on a thick neck, the fan
 tail behind, the red brow above the eye.
 
@@ -54,39 +58,69 @@ from brutalvanilla.build import Box, Model, Part, mirror
 
 import texture
 
-TILT = 24   # degrees the whole tail fan stands up from the horizontal
-# The fan's plates: name, yaw, and extra pitch up in degrees. The plates overlap from the root
+# The fans' plates: name, yaw, and extra pitch up in degrees. The plates overlap from the root
 # to near the tip; each stands a little steeper than the one below, so they stack (the middle
 # ones on top) and cannot flicker. Boxes take whole texels only, so pitch, not a lift, parts them.
 FAN = (("tail_outer_left", -28, 0.0), ("tail_outer_right", 28, 1.5),
        ("tail_left", -9, 3.0), ("tail_right", 9, 4.5))
+TILT = 24   # degrees the cock's whole fan stands up from the horizontal
+
+# Each form's boxes as (size, corner) and its pivots, texels. The hen is about three quarters of
+# the cock's length (54-64 cm against 74-85 cm; Wikipedia, Western capercaillie) and half his
+# weight: a body 4 wide and 5 high instead of 6 and 6, a smaller head with a short bill, and a
+# short rounded tail held low (10 degrees) that hardly spreads: her plates stand 3 and 9 degrees
+# apart instead of 9 and 28, so the display, which turns each plate on by its rest yaw, opens it
+# only a little. The legs are the cock's, so both walk alike. Her head reaches 1 texel into the
+# body at rest (its narrow back would leave the body's front in the walk's head push otherwise), and
+# her breast stops 1 texel short of the legs, which would open from its corner in flight.
+BODIES = {
+    None: dict(body=((6, 6, 5), (-3, 2, -3)), breast=((4, 3, 4), (-2, 3, -4)), neck=((2, 2, 1), (-1, 6, -4)),
+               head_pivot=(0, 7, -3), head=((4, 5, 3), (-2, 6, -6)), beak=((2, 2, 2), (-1, 8, -8)),
+               tail_base=((4, 1, 1), (-2, 7, 2)), tail_pivot=(0, 8, 3), tilt=TILT, plate=(4, 0, 9), fan=FAN,
+               wing_pivot=(3, 8, -2), wing=((1, 4, 6), (3, 4, -2)), leg_pivot=(2, 3, 0), leg=((1, 3, 2), (2, 0, -1))),
+    "female": dict(body=((4, 5, 5), (-2, 2, -3)), breast=((2, 3, 2), (-1, 3, -4)), neck=((2, 1, 1), (-1, 6, -4)),
+                   head_pivot=(0, 7, -3), head=((2, 3, 4), (-1, 6, -6)), beak=((2, 1, 1), (-1, 7, -7)),
+                   tail_base=((2, 1, 1), (-1, 6, 2)), tail_pivot=(0, 7, 3), tilt=10, plate=(2, 0, 5),
+                   fan=(("tail_outer_left", -9, 0.0), ("tail_outer_right", 9, 1.5),
+                        ("tail_left", -3, 3.0), ("tail_right", 3, 4.5)),
+                   wing_pivot=(2, 7, -2), wing=((1, 3, 5), (2, 4, -2)), leg_pivot=(1, 3, 0),
+                   leg=((1, 3, 2), (1, 0, -1))),
+}
 
 
-def build(variant=None):
+def box(name, shape):
+    size, corner = shape
+    return Box(name, size).at(corner)
+
+
+def build(form=None):
     mob = Model("capercaillie")
+    shape = BODIES[form]
 
     body = mob.add(Part("body", pivot=(0, 3, 0)))
-    body.add(Box("body", (6, 6, 5))).at((-3, 2, -3))
-    body.add(Box("breast", (4, 3, 4))).at((-2, 3, -4))
-    body.add(Box("neck", (2, 2, 1))).at((-1, 6, -4))   # inside the head at rest; fills the gap when it moves
+    body.add(box("body", shape["body"]))
+    body.add(box("breast", shape["breast"]))
+    body.add(box("neck", shape["neck"]))   # inside the head at rest; fills the gap when it moves
 
-    head = body.add(Part("head", pivot=(0, 7, -3)))
-    head.add(Box("head", (4, 5, 3))).at((-2, 6, -6))
-    head.add(Box("beak", (2, 2, 2))).at((-1, 8, -8))
+    head = body.add(Part("head", pivot=shape["head_pivot"]))
+    head.add(box("head", shape["head"]))
+    head.add(box("beak", shape["beak"]))
 
-    body.add(Box("tail_base", (4, 1, 1))).at((-2, 7, 2))   # stays on the rump while the fan turns
-    tail = body.add(Part("tail", pivot=(0, 8, 3), rotation=(-TILT, 0, 0)))
-    for name, angle, pitch in FAN:
-        plate = tail.add(Part(name, pivot=(0, 8, 3), rotation=(-pitch, angle, 0)))
-        plate.add(Box(name, (4, 0, 9))).at((-2, 8, 3))
+    body.add(box("tail_base", shape["tail_base"]))   # stays on the rump while the fan turns
+    root = shape["tail_pivot"]
+    tail = body.add(Part("tail", pivot=root, rotation=(-shape["tilt"], 0, 0)))
+    width, _, length = shape["plate"]
+    for name, angle, pitch in shape["fan"]:
+        plate = tail.add(Part(name, pivot=root, rotation=(-pitch, angle, 0)))
+        plate.add(Box(name, (width, 0, length))).at((-width // 2, root[1], root[2]))
 
-    wing = Part("wing_right", pivot=(3, 8, -2))
-    wing.add(Box("wing_right", (1, 4, 6))).at((3, 4, -2))
+    wing = Part("wing_right", pivot=shape["wing_pivot"])
+    wing.add(box("wing_right", shape["wing"]))
     body.add(wing)
     body.add(mirror(wing))
 
-    leg = Part("leg_right", pivot=(2, 3, 0))
-    leg.add(Box("leg_right", (1, 3, 2))).at((2, 0, -1))
+    leg = Part("leg_right", pivot=shape["leg_pivot"])
+    leg.add(box("leg_right", shape["leg"]))
     body.add(leg)
     body.add(mirror(leg))
 
@@ -99,8 +133,9 @@ def build(variant=None):
     land(mob)
     sleep(mob)
 
-    mob.add_texture(mob.name, texture.paint(mob))
-    mob.add_texture(f"{mob.name}_blink", texture.paint(mob, blink=True))
+    name = mob.name if form is None else f"{mob.name}_{form}"
+    mob.add_texture(name, texture.paint(mob, form=form))
+    mob.add_texture(f"{name}_blink", texture.paint(mob, blink=True, form=form))
     return mob
 
 
@@ -145,7 +180,7 @@ def display_pose(tilt, fan):
 
 def body_drop(mob):
     """How far the body sinks to sit on the ground: the height of its lowest box."""
-    return min(b.from_[1] for b in mob.part("body").boxes())
+    return min(b.from_[1] for b in mob.part("body").children if isinstance(b, Box))
 
 
 # The cock's poses. A pose that depends on the form is made from the form's own parts in its
@@ -156,8 +191,16 @@ DISPLAY = display_pose(TILT, [(name, angle) for name, angle, _ in FAN])
 LOW = both(legs(rot(8) + pos(0, 0.8, 0)), body=rot(-8) + pos(0, -0.8, 0), head=rot(10), tail=rot(4)) | both(wings(8))
 # Pecking: the body tips forward over the legs (they turn back to stay upright) and the head goes
 # down; the peck itself is added in graze.
-FORAGE = both(legs(rot(26)), body=rot(-26), head=rot(-22) + pos(0, 0, -0.4))
-PECK = FORAGE | Pose(head=rot(-54) + pos(0, 0, -0.4))           # the bottom of a peck, for measure
+FORAGE_HEAD, PECK, NUDGE = -22, -32, -0.4   # the head in the stance, a peck on top, the head forward
+
+
+def forage(tilt):
+    """Tipped forward by tilt (negative) about the body's pivot, which lies on the hip axis."""
+    return both(legs(rot(-tilt)), body=rot(tilt), head=rot(FORAGE_HEAD) + pos(0, 0, NUDGE))
+
+
+FORAGE = forage(-26)                                                   # the cock's
+PECKING = FORAGE | Pose(head=rot(FORAGE_HEAD + PECK) + pos(0, 0, NUDGE))   # the bottom of a peck
 # Roosting on its belly: the body down by its own height above the ground, the legs drawn up into
 # it, the head drawn into the shoulders and the fan lowered.
 ROOST = both(legs(pos(0, 2, 0)), body=pos(0, -2, 0), head=rot(-6) + pos(0, -0.8, 0.6), tail=rot(14))
@@ -187,7 +230,7 @@ FLYING = both(legs(rot(FLY_LEGS)) | wings(float(fly_wing(0))), body=rot(float(fl
               head=rot(float(fly_head(0))), tail=rot(float(fly_tail(0))))
 FLIGHT = {"body": fly_body, "head": fly_head, "tail": fly_tail}   # the parts fly moves besides wings and legs
 
-POSES = {"crouch": CROUCH, "display": DISPLAY, "low": LOW, "forage": FORAGE, "peck": PECK, "roost": ROOST,
+POSES = {"crouch": CROUCH, "display": DISPLAY, "low": LOW, "forage": FORAGE, "peck": PECKING, "roost": ROOST,
          "flying": FLYING}
 
 
@@ -214,12 +257,38 @@ def breathe(mob):
     own_scale(anim, "body", x=1.015 + wave(0.015, 1.0))
 
 
+def turned(points, pitch, pivot):
+    """(y, z) points turned by pitch degrees (positive: the front up) about a (y, z) pivot."""
+    a = np.radians(pitch)
+    y, z = points[:, 0] - pivot[0], points[:, 1] - pivot[1]
+    return np.stack([y * np.cos(a) - z * np.sin(a) + pivot[0], y * np.sin(a) + z * np.cos(a) + pivot[1]], axis=1)
+
+
+def beak_low(mob, tilt, pitch):
+    """The lowest point of the beak with the body tipped by tilt and the head turned to pitch, as in
+    forage(): read from the form's own beak and pivots."""
+    beak = next(b for b in mob.part("head").boxes() if b.name == "beak")
+    corners = np.array([(y, z) for y in (beak.from_[1], beak.to[1]) for z in (beak.from_[2], beak.to[2])], float)
+    head, body = mob.part("head").pivot, mob.part("body").pivot
+    return turned(turned(corners, pitch, head[1:]) + (0, NUDGE), tilt, body[1:])[:, 0].min()
+
+
+def forage_tilt(mob, clearance=0.4):
+    """How far the body tips forward to graze: the least tilt, from the cock's 26 degrees on, at which
+    the bottom of a peck brings the beak within `clearance` texels of the ground (a hen, shorter in
+    the neck, tips further)."""
+    for tilt in range(-26, -46, -1):
+        if beak_low(mob, tilt, FORAGE_HEAD + PECK) <= clearance:
+            return tilt
+    return -45
+
+
 def pecks(t):
-    """From 1 s to 5 s, twice: a peck down to the ground (the old idle's, 32 degrees over 1 s), then
-    the head comes up and looks over the ground for a second."""
+    """From 1 s to 5 s, twice: a peck (the old idle's, 32 degrees over 1 s), then the head comes up
+    20 degrees and looks over the ground for a second."""
     t = np.asarray(t, dtype=float)
     c = np.mod(t - 1.0, 2.0)
-    shape = np.where(c < 1.0, -32 * np.sin(np.pi * c) ** 2, 20 * np.sin(np.pi * (c - 1.0)) ** 2)
+    shape = np.where(c < 1.0, PECK * np.sin(np.pi * c) ** 2, 20 * np.sin(np.pi * (c - 1.0)) ** 2)
     return np.where((t >= 1.0) & (t <= 5.0), shape, 0.0)
 
 
@@ -228,7 +297,7 @@ def graze(mob):
     up between (the loop section, 1 to 5 s), back up."""
     anim = mob.animation("graze", 6.0, "once")
     t = Timeline(anim)
-    t.at(0, REST).at(0.8, FORAGE)
+    t.at(0, REST).at(0.8, forage(forage_tilt(mob)))
     t.hold(until=5.2)
     t.at(6.0, REST)
     t.add("head", "rotation", x=pecks)
