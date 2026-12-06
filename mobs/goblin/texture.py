@@ -4,8 +4,9 @@ Ramps: goblin_skin (7 shades, 0 dark .. 6 light) for the skin, goblin_eye
 (3 shades) for the eyes and teeth, bear_fur (7 browns) for the loincloth
 and the club. Light from the top left; tops lighter, bottoms and backs
 darker; darker towards the feet; one shade darker where boxes meet;
-clumped noise, different on the two sides. The skull front uses 8 colours
-(check warns above 7): 6 skin shades plus the two eye colours of the face.
+clumped noise, different on the two sides. The skull front keeps to the
+skin's five darker shades, so that with the two eye colours of the face it
+uses 7 colours (check warns above 7).
 """
 
 import numpy as np
@@ -13,7 +14,8 @@ import numpy as np
 from brutalvanilla.texture import Sheet, break_up, ramp
 
 SKIN = ramp("goblin_skin")
-SKIN_BLACK = ramp("goblin_skin_black")   # the black variant: same rules, 6 shades
+SKIN_BLACK = ramp("goblin_skin_black")   # the black coat: same rules, 6 shades
+FACE_LIGHTEST = 4                        # the lightest skin shade on the skull front
 EYE = ramp("goblin_eye")
 BROWN = ramp("bear_fur")
 
@@ -71,13 +73,15 @@ def wood(p):
     return 3.0 + end * 0.5 + (p.ny > 0.5) - (p.ny < -0.5) - (np.abs(p.nz) > 0.5) * 0.5
 
 
-def paint(model, blink=False, variant=None):
-    """Paint the main texture (variant "black": the black skin); with blink=True the same with the eyes shut."""
+def paint(model, blink=False, coat=None):
+    """Paint the main texture (coat "black": the black skin); with blink=True the same with the eyes shut."""
     sheet = Sheet(model.read())
-    skin_ramp = SKIN_BLACK if variant == "black" else SKIN
+    skin_ramp = SKIN_BLACK if coat == "black" else SKIN
     fit = (len(skin_ramp) - 1) / (len(SKIN) - 1)     # the rules are written for the 7-shade ramp
-    darker = 0.8 if variant == "black" else 0       # the black goblin a step darker still (note 18)
+    darker = 0.8 if coat == "black" else 0          # the black goblin a step darker still (note 18)
     sheet.shade(skin_ramp, break_up(lambda p: skin(p) * fit - darker, shift=1.0, speckle=0.05))
+    face = sheet.shades("skull", "north", skin_ramp)
+    sheet.paint("skull", "north", np.minimum(face, FACE_LIGHTEST), skin_ramp)
     sheet.shade(BROWN, break_up(cloth, shift=1.0, speckle=0.04), cubes=list(CLOTHED))
     sheet.shade(BROWN, break_up(wood, shift=1.0, speckle=0.06), cubes=list(WOODEN))
     ramps = {"s": skin_ramp, "e": EYE}

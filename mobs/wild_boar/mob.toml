@@ -14,14 +14,29 @@ tools = "build.py with a coding agent"
 
 [animations]
 walk = "Quick four-beat walk, head low, tail and ears following"
-idle = "Standing: breathing, sniffing and head turns, ear twitches, tail flicks"
-rooting = "Snout in the ground, pushing forward in short shoves, front legs braced"
+run = "Flight: a gallop rocking from hind to front feet, head level, tail straight up"
 charge = "Head low, bristles up, tail up, a fast trot; the game moves it"
+breathe = "The barrel widens and settles, one breath in 2 s"
+sway = "The low head drifts a little to each side and nods"
+graze = "Snout in the ground, pushing forward in short shoves (the loop), front legs braced; up again"
+attack = "The tusks dip under the target and rip up and to the side; over standing or any gait"
+sleep = "Down on its knees, then it flops over onto its side; asleep with slow breathing, an ear flick and legs twitching in a dream (the loop); lifts the head, sits up on the front legs, gets up and shakes itself"
+wallow = "Rolling in mud: on its side, over towards the back, rubbing shoulder and neck with the legs kicking (the loop); then up and a shake"
+ear_flick = "An ear flicks back and out"
+tail_swish = "The thin tail flicks to one side and the other"
+sniff = "The snout lifts and works the air in quick small nods"
 
-[variants]
+[play]
+graze = { loop = [1.2, 2.2], claims = ["head"] }
+attack = { claims = ["tail", "ear_right", "ear_left"], marks = { hit = 0.34 } }
+sleep = { loop = [2.8, 8.8], hurry = { from = 10.4, to = 13.5, least = 1.2 }, claims = ["body", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "ear_right", "ear_left"] }
+wallow = { loop = [3.0, 4.6], hurry = { from = 4.9, to = 7.0, least = 1.0 }, claims = ["body", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "ear_right", "ear_left"] }
+ear_flick = { every = [3, 10] }
+tail_swish = { every = [4, 12] }
+sniff = { every = [6, 20] }
+
+[forms]
+old = "The old boar: long tusks curving up and back, a grizzled snout, heavy shoulders a texel higher"
+
+[coats]
 winter = "Longer, darker coat with a thicker back ridge; cold woods in winter"
-piglet_stripes = "Young: pale brown with cream stripes along the body; with the herd"
-
-[walk]
-stride = 0.453
-length = 1.0

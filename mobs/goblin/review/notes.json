@@ -29,10 +29,24 @@
       "kind": "ship",
       "open_notes": [],
       "stage": "animated"
+    },
+    {
+      "at": "2026-12-03T11:12:31Z",
+      "kind": "update",
+      "stage": "animated",
+      "text": "Animations from #50"
+    },
+    {
+      "at": "2026-12-03T15:50:03Z",
+      "committed": "2026-12-03T15:53:01Z",
+      "kind": "ship",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "animated"
     }
   ],
   "mob": "goblin",
-  "next": 19,
+  "next": 20,
   "notes": [
     {
       "camera": null,
@@ -465,6 +479,55 @@
       "stage": "animated",
       "status": "accepted",
       "text": "make the black goblin a tad bit darker"
+    },
+    {
+      "camera": null,
+      "created": "2026-12-03T15:26:30Z",
+      "model": null,
+      "number": 19,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-03T11:18:40Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Keep it as warn"
+              ],
+              "text": ""
+            },
+            "header": "Taunt name",
+            "kind": "single",
+            "options": [
+              {
+                "description": "The existing name; no change outside the mob",
+                "label": "Keep it as warn",
+                "recommended": true
+              },
+              {
+                "description": "I add a 'taunt' table to style/animations.toml in this pull request",
+                "label": "Add the new name taunt",
+                "recommended": false
+              },
+              {
+                "description": "stalk is then the goblin's only new motion of its own",
+                "label": "Leave it out",
+                "recommended": false
+              }
+            ],
+            "question": "The issue suggests a taunt: brandishing the club and hopping before a pack charges. The vocabulary already has 'warn' (a threat display before an attack), which means the same. I am building it as 'warn'. A new name 'taunt' would need an edit to style/animations.toml. Which name?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-03T15:37:16Z",
+        "change": "7b969cc8b147",
+        "text": "Kept as warn: the name stays, style/animations.toml is unchanged."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": ""
     }
   ]
 }
