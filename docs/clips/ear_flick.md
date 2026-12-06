@@ -38,3 +38,9 @@ for side, sign in (("right", -1), ("left", 1)):
 ## Examples
 
 None the owner has called good yet. The bison's is the figures above.
+
+The rhinoceros's (2026-12): back 15 and out 10 on a tube ear that rests
+leaning back 10 degrees. Which sign is "back" depends on how the ear's
+box sits on its pivot: on the rhinoceros it is `+x`, on the bison `-x`.
+Check it in numbers (the ear's tip moved 0.95 texel towards the tail),
+not from the example's signs.

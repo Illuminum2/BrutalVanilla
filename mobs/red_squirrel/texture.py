@@ -6,9 +6,10 @@ backs darker; darker towards the paws; one shade darker where boxes meet; clumpe
 fur, different on the two sides. The tail is a shade browner than the back with lighter tips in
 clumps, the ear tufts dark.
 
-Variants (after the animation stage): dark paints the coat from squirrel_dark (6 shades, the
-coat's values shifted down to fit), winter from squirrel_grey (7 shades, as the main coat) with
-the winter tufts dark; both keep the cream belly and the dark eyes and nose from squirrel_fur.
+Coats (docs/building.md#coats): dark paints the coat from squirrel_dark (6 shades, the coat's
+values shifted down to fit), winter from squirrel_grey (7 shades, as the main coat); both keep the
+cream belly and the dark eyes and nose from squirrel_fur. The winter coat's tufts are dark in every
+texture; only that coat shows them.
 """
 
 import numpy as np
@@ -17,7 +18,7 @@ from brutalvanilla.texture import Sheet, break_up, ramp
 
 FUR = ramp("squirrel_fur")
 CREAM = ramp("squirrel_cream")
-# The coat's ramp per variant, and the shift of the coat's values onto it.
+# The coat's ramp per coat (None: the main one), and the shift of the coat's values onto it.
 COATS = {None: (FUR, 0.0), "dark": (ramp("squirrel_dark"), -0.9), "winter": (ramp("squirrel_grey"), 0.0)}
 
 # Skull front, 4 x 3, from the model stage's face grid: eyes in row 0 (y 6), columns 0 and 3,
@@ -40,7 +41,7 @@ def is_(p, word):
     return np.char.find(p.cube.astype(str), word) >= 0
 
 
-def coat(p):
+def fur(p):
     """The red fur everywhere: orientation, height, joints."""
     base = 3.6
     base += (p.ny > 0.5) * 1.0                       # tops
@@ -78,15 +79,14 @@ def belly(p):
     return under | chest
 
 
-def paint(model, blink=False, variant=None):
+def paint(model, blink=False, coat=None):
     """Paint the main texture; with blink=True the same with the eyes shut."""
     sheet = Sheet(model.read())
-    COAT, shift = COATS[variant]
-    sheet.shade(COAT, break_up(lambda p: coat(p) + shift))
+    COAT, shift = COATS[coat]
+    sheet.shade(COAT, break_up(lambda p: fur(p) + shift))
     sheet.shade(COAT, break_up(lambda p: tail(p) + shift, shift=1.2), cubes=["tail", "tail_mid", "tail_tip"])
     sheet.shade(COAT, lambda p: ear(p) + shift, cubes=["ear_right", "ear_left"])   # two texels each: no room for noise
-    if variant == "winter":
-        sheet.shade(COAT, 0.8, cubes=["tuft_right", "tuft_left"])
+    sheet.shade(COAT, 0.8, cubes=["tuft_right", "tuft_left"])
     sheet.shade(CREAM, break_up(lambda p: 2.4 - (p.ny < -0.5) * 0.6 - (p.joint < 1), shift=1.0),
                 where=belly)
     sheet.feature("muzzle", "north", NOSE, {"a": FUR, "b": COAT})

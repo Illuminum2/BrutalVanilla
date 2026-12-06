@@ -1,0 +1,43 @@
+id = "red_deer"
+name = "Red deer"
+rig = "quadruped"
+tier = "common"
+real_animal = "Red deer (Cervus elaphus)"
+habitat = "Open woods, clearings and hill pastures"
+size = { length = 2.0, height = 1.4, width = 0.7 }   # blocks, standing
+neighbours = ["horse", "cow"]
+stage = "animated"
+source = "script"
+palettes = ["red_deer_coat", "boar_bristle", "bear_muzzle", "boar_tusk", "bear_fur"]
+authors = ["BenjaminGru"]
+tools = "build.py with a coding agent"
+
+[animations]
+walk = "Light four-beat walk, head high; head, ears and tail follow late"
+trot = "Diagonal trot for hurrying, the head carried higher than in the run, the tail a little raised"
+run = "Escape gallop with long leaps, head low, tail up"
+breathe = "The barrel widens and narrows, one breath in 1.75 s"
+sway = "The head drifts slowly a little to each side and nods"
+graze = "Neck down to the grass, a pull and chewing (the loop), up again; it may walk on meanwhile"
+alert = "Freezes: neck up, ears forward, tail up, a hoof stamp, still and listening (the loop), then relaxes"
+roar = "Stag, in autumn: neck stretched forward, jaw open, the bellows (the loop)"
+clash = "Stags in the rut: head down, antlers locked, pushing and twisting (the loop), then breaking off"
+sleep = "Lies down front end first, legs folded under, the chin on the ground; breathing slowly (the loop); lifts the head, gets up hind end first, a stretch and a shake"
+ear_flick = "An ear flicks back"
+tail_swish = "The short tail flicks to the side and up"
+
+[play]
+graze = { loop = [2.7, 4.7], claims = ["head"] }
+alert = { loop = [1.5, 2.8], claims = ["ear_right", "ear_left", "tail"] }
+roar = { loop = [1.0, 1.9] }
+clash = { loop = [2.4, 3.6], claims = ["head"] }
+sleep = { loop = [4.4, 10.4], hurry = { from = 12.4, to = 16.2, least = 1.2 }, claims = ["body", "neck", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "ear_right", "ear_left"] }
+ear_flick = { every = [3, 10] }
+tail_swish = { every = [4, 12] }
+
+[forms]
+female = "The hind: no antlers, a slimmer neck without the stag's mane, a paler coat"
+old = "Heavier, wider antlers with more tines, a darker coat and a darker, longer neck mane"
+
+[coats]
+highland = "Greyer and shaggier with a longer neck mane; cold open hills"

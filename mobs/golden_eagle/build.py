@@ -54,6 +54,7 @@ SPAN = 1.35           # spread wings stretched along the span: folded at rest th
 DIP = 10              # in flight the body is 10 degrees nose down, the head level and 1 forward (note 14)
 TUCK = -85            # legs swung back under the tail in flight
 STRIDE = {"left": (0.0, 0.65), "right": (0.5, 0.65)}   # behaviour.md, Gait: alternating, each foot down 65 %
+WAKE = 10.0           # sleep: the way out begins
 
 
 def wings(right, tip=None, span=None):
@@ -90,26 +91,30 @@ MANTLE = (Pose(body=rot(-25), head=rot(5), tail=rot(15))
           | wings(rot(0, 100, -125), tip=rot(0, 0, -25)))   # wings spread low over prey, hunched
 CHEST = Pose(head=rot(-42))                                 # preen: beak into the chest feathers
 FLANK = Pose(head=rot(10, 100, 0), wing_left=rot(0, -12, 0))   # preen: beak to the left wing, lifted a little
-POSES = {"level": LEVEL, "glide": GLIDE, "stoop": STOOP, "tucking": TUCKING, "opening": OPENING, "flare": FLARE, "unfold": UNFOLD, "raised": RAISED, "push": PUSH,
+
+# Landing: the legs at rest from the touchdown on, so the feet stand while the body gives over them.
+BACKBEAT = (Pose(body=rot(-PERCH + 48), head=rot(PERCH - 48), tail=rot(TAIL - 35)) | legs(rot(40))
+            | wings(rot(0, 115, -105)))                        # the braking stroke: wings forward and down
+TOUCH = (Pose(body=rot(5), head=rot(-5), tail=rot(-5)) | wings(rot(0, 95, -50)))     # feet down, wings held up
+GIVE = (Pose(body=rot(-22) + pos(0, -0.8, 0), head=rot(18), tail=rot(-8)) | wings(rot(0, 88, -35), span=1.25))
+
+# Eating: tipped forward about the hips over the prey under its feet, the beak down to it.
+BITE = (Pose(body=rot(-78) + pos(0, -0.8, 0), head=rot(-22), tail=rot(15)) | wings(rot(0, 8, 0), span=1))
+PULL = (Pose(body=rot(-58) + pos(0, -0.4, 0), head=rot(8), tail=rot(8)) | wings(rot(0, 12, 0), span=1))
+SWALLOW = Pose(body=rot(-18), head=rot(26), tail=rot(0))
+
+# Asleep: settled on its legs, the head sunk into the shoulders, feathers puffed.
+ASLEEP = Pose(body=rot(-12) + pos(0, -1.4, 0) + scale(1.05, 1, 1), head=rot(4) + pos(0, -1.7, 0.6), tail=rot(2))
+
+# Waking: one wing and the leg of its side stretched out back, then both wings arched over the back.
+SIDE_STRETCH = Pose(body=rot(-12, 0, 4), head=rot(10, 0, -4), tail=rot(8, -14, 0), leg_left=rot(-40) + pos(0, 1, 0),
+                    wing_left=rot(90, -40, 84) + scale(1.3, 1, 1))
+ARCH = (Pose(body=rot(-38), head=rot(26) + pos(0, 0, -0.5), tail=rot(10))
+        | wings(rot(20, 60, -45), tip=rot(0, -35, 0), span=1.1))
+PUFFED = Pose(body=scale(1.08, 1, 1))                       # the rousing shake: feathers on end
+POSES = {"backbeat": BACKBEAT, "touch": TOUCH, "give": GIVE, "bite": BITE, "pull": PULL, "swallow": SWALLOW,
+         "asleep": ASLEEP, "side_stretch": SIDE_STRETCH, "arch": ARCH, "level": LEVEL, "glide": GLIDE, "stoop": STOOP, "tucking": TUCKING, "opening": OPENING, "flare": FLARE, "unfold": UNFOLD, "raised": RAISED, "push": PUSH,
          "lift": LIFT, "beat": BEAT, "mantle": MANTLE, "chest": CHEST, "flank": FLANK}
-
-
-def snaps(targets, length, move=0.12):
-    """A head that snaps and holds: `targets` [(time, angle)], each reached in `move` seconds with a
-    smooth step, held until the next; loops back to the first angle at `length`."""
-    targets = sorted(targets)
-
-    def f(t):
-        angle = targets[-1][1] if t < targets[0][0] else targets[0][1]
-        start = targets[-1][1]
-        for time, value in targets + [(length + targets[0][0], targets[0][1])]:
-            if t < time:
-                break
-            s = min(1.0, (t - time) / move)
-            angle = start + (value - start) * s * s * (3 - 2 * s)
-            start = value
-        return angle
-    return np.vectorize(f, otypes=[float])        # curve() samples many times at once
 
 
 def walk(mob):
@@ -122,21 +127,24 @@ def walk(mob):
     return anim
 
 
-def idle(mob):
-    """Perched: breathing, sharp head turns with holds, a head tilt now and then."""
-    length = 8.0
-    anim = mob.animation("idle", length, "loop")
-    own_scale(anim, "body", x=1.012 + wave(0.012, 2), y=1.006 + wave(0.006, 2))
-    turns = snaps([(0.6, 35), (1.9, 10), (2.4, -40), (4.1, -15), (5.0, 50), (6.2, 0)], length)
-    tilts = snaps([(1.9, 0), (2.4, -12), (3.2, 0), (5.0, 8), (6.2, 0)], length, move=0.2)
-    curve(anim, "head", "rotation", x=wave(1.5, 4, 0.1), y=turns, z=tilts)
-    curve(anim, "tail", "rotation", y=twitch(4.5, 6, 0.5))
+def breathe(mob):
+    """Breathing while it stands: the body widens and narrows, one breath in 1.2 s, 0 to 3 % (0.18 texel on the
+    6-wide torso; the small row of the ambients for a 0.9-block mob, its slow end for a large bird). Head and tail
+    keep their size and place. The folded wings are not counter-scaled: they ride out on the flanks with the body
+    (own_scale would scale them along the wrong axis, since their rest rotation turns the body's width into their
+    thickness)."""
+    anim = mob.animation("breathe", 2.4, "loop")
+    width = 1.015 + wave(0.015, 1.2)
+    curve(anim, "body", "scale", x=width)
+    for part in ("head", "tail"):                     # pivots on the body's centre line: no position to keep
+        curve(anim, part, "scale", x=lambda t: 1 / width(t))
 
 
 def preen(mob):
-    """Beak through the chest, then along the left wing, then a whole-body rouse shake."""
+    """Beak through the chest (the loop section: three nibbles), then along the left wing, then a whole-body
+    rouse shake."""
     anim = mob.animation("preen", 5.0, "once")
-    t = Timeline(anim)
+    t = Timeline(anim, tolerance={"rotation": 0.1, "position": 0.01})      # so the loop section closes
     t.at(0, REST).at(0.5, CHEST).hold(until=1.6)
     t.at(2.1, FLANK, lag={"wing_left": 0.15}).hold(until=3.1)
     t.at(3.5, REST, lag={"wing_left": 0.1})
@@ -152,11 +160,11 @@ def flap(amount, period, start, end, delay=0.0):
     return between(wave(amount, period, -delay / period), start, end, fade=0.2)
 
 
-def fly(mob):
+def glide(mob):
     """Soaring: wings spread with a slight upward bend, two slow deep beats, then a long glide;
     the body banks slowly, the head stays level, the tail steers."""
     length = 4.0
-    anim = mob.animation("fly", length, "loop")
+    anim = mob.animation("glide", length, "loop")
     bank = wave(8, length)
     beat, tip_beat = flap(32, 0.8, 0.2, 1.8), flap(18, 0.8, 0.2, 1.8, delay=0.08)
     curve(anim, "body", "rotation", x=-PERCH - DIP + flap(3, 0.8, 0.2, 1.8, delay=0.2), z=bank)
@@ -173,16 +181,118 @@ def fly(mob):
         curve(anim, f"leg_{side}", "rotation", x=TUCK, y=20 * sign, z=8 * sign)
 
 
-def stoop(mob):
-    """From the glide: wings half folded, the dive held, then the wings open and the feet swing forward."""
-    anim = mob.animation("stoop", 2.4, "once")
+def fly(mob):
+    """Flapping flight: deep, laboured beats (the real eagle: 6-8 of them between glides). A quick downstroke with
+    the wing flat and stretched, a slower upstroke with the wing turned up at its leading edge and the
+    hand bent down and back. At 0 s every part is exactly in GLIDE, so take_off and glide join it."""
+    beat, length = 0.6, 1.2
+    anim = mob.animation("fly", length, "loop")
+    angle = lambda t: 2 * np.pi * np.asarray(t) / beat
+    stroke = lambda t: np.sin(angle(t) + 0.2 * np.sin(angle(t)))          # +1 bottom, -1 top; fastest going down
+    reach = lambda t: 6 * stroke(t) * (1 + stroke(t))                     # the wing sweeps 12 degrees forward at the bottom
+    out = lambda t: 0.25 * np.sin(angle(t)) ** 2                          # the shoulder gives, so the wing sinks less into the body
+    up = lambda t: (1 - np.cos(angle(t))) / 2                             # 0 mid downstroke, 1 mid upstroke
+    rise = lambda t: 0.9 * up(t)                                          # the downstroke lifts the body, the upstroke lets it sink
+    bank = wave(1.5, length)
+    curve(anim, "body", "rotation", x=lambda t: -PERCH - DIP + 2 * np.sin(angle(t)), z=bank)
+    curve(anim, "body", "position", y=rise)
+    curve(anim, "head", "rotation", x=lambda t: PERCH + DIP - 2 * np.sin(angle(t)), z=-0.8 * bank)   # held level
+    curve(anim, "head", "position", y=lambda t: -0.6 * rise(t), z=-1)     # the neck takes up most of the bob
+    curve(anim, "tail", "rotation", x=lambda t: TAIL - 10 + 3 * np.sin(angle(t)), y=wave(4, length))
+    for side, sign in (("right", 1), ("left", -1)):
+        curve(anim, f"wing_{side}", "scale", x=SPAN)
+        curve(anim, f"wing_{side}", "rotation", x=lambda t: 12 * up(t),
+              y=lambda t, s=sign: s * (90 + reach(t)), z=lambda t, s=sign: s * (-85 - 38 * stroke(t) + 10 * up(t)))
+        curve(anim, f"wing_{side}", "position", x=lambda t, s=sign: s * out(t))
+        curve(anim, f"wing_tip_{side}", "rotation", y=lambda t, s=sign: -18 * s * up(t), z=lambda t, s=sign: -26 * s * up(t))
+        curve(anim, f"leg_{side}", "rotation", x=TUCK, y=20 * sign, z=8 * sign)
+        curve(anim, f"leg_{side}", "position", y=rise)                    # the legs are at the root: they go with the body
+
+
+def land(mob):
+    """From the glide: the body rears up and the feet swing forward, two braking strokes, the feet
+    touch down at 1.0 s and stand from then on; the body gives over them, the wings fold."""
+    anim = mob.animation("land", 2.2, "once")
     t = Timeline(anim)
-    tips = {"wing_tip_right": 0.08, "wing_tip_left": 0.08, "tail": 0.1}
-    t.at(0, GLIDE).at(0.2, TUCKING, ease="in").at(0.5, STOOP, ease="out", lag={"tail": 0.1}).hold(until=1.6)
-    t.at(1.75, OPENING, ease="in")
-    t.at(1.95, FLARE, ease="overshoot", amount=0.08, lag={**tips, "leg_right": 0.1, "leg_left": 0.1}).hold(until=2.4, lag={})
+    tips = {"wing_tip_right": 0.05, "wing_tip_left": 0.05, "tail": 0.06}
+    t.at(0, GLIDE).at(0.35, FLARE, lag=tips).at(0.55, BACKBEAT, ease="in", lag=tips)
+    t.at(0.78, FLARE, lag=tips)
+    t.at(1.0, TOUCH, ease="in", lag=tips)
+    t.at(1.2, GIVE, ease="out", lag=tips)
+    t.at(1.5, UNFOLD, ease="in", lag=tips).at(1.85, REST, ease="out", lag={"tail": 0.1})
+    t.hold(until=2.2, lag={})
+    t.add("tail", "rotation", y=between(wave(8, 0.16), 1.85, 2.15, fade=0.1))      # the feathers settle
+    for part in ("body", "leg_right", "leg_left"):        # it comes down the last 1.5 texels, so the feet swing clear of the ground
+        t.add(part, "position", y=lambda t: 1.5 * np.sin(np.pi * np.clip(t, 0, 1)) ** 2)
     t.write()
 
+
+def eat_ground(mob):
+    """Tearing at prey held under its feet: the beak goes down to it, two short tugs and a long pull up
+    and back each time (one bite and pull is the loop section, 1.2 s), then the head comes up to swallow
+    in jerks."""
+    anim = mob.animation("eat_ground", 5.0, "once")
+    t = Timeline(anim, tolerance={"rotation": 0.1, "position": 0.01})      # so the loop section closes
+    late = {"wing_right": 0.06, "wing_left": 0.06, "tail": 0.08}
+    t.at(0, REST).at(0.55, BITE, lag=late).hold(until=1.0)
+    t.at(1.2, PULL, ease="out", lag=late).hold(until=1.4)
+    t.at(1.75, BITE, lag=late).hold(until=2.2)                 # the second bite 1.2 s after the first
+    t.at(2.4, PULL, ease="out", lag=late).hold(until=2.55)
+    t.at(2.95, SWALLOW, lag=late).hold(until=4.2)
+    t.at(4.8, REST, lag=late).hold(until=5.0, lag={})
+    tugs = between(wave(7, 0.24), 0.55, 1.0, fade=0.08) + between(wave(7, 0.24), 1.75, 2.2, fade=0.08)
+    t.add("head", "rotation", x=tugs + between(wave(9, 0.3), 3.0, 3.6, fade=0.08),
+          z=between(wave(5, 0.4), 0.6, 2.2, fade=0.1))
+    t.write()
+
+def sleep(mob):
+    """Perched, one action. The way in: it shifts its weight from foot to foot, settles onto its legs, the
+    feathers puff and the head sinks into the shoulders. Asleep (the loop section, two breaths): slow
+    breathing under puffed feathers, the head riding on it, one flick of the tail. The way out, unhurried:
+    the head comes out of the shoulders and looks round, it stands up (the hurry stretch), the left wing
+    and leg are stretched back, then both wings arched over the back, and a rousing shake puts the
+    feathers right."""
+    anim = mob.animation("sleep", 19.3, "once")
+    t = Timeline(anim, tolerance={"rotation": 0.1, "position": 0.01, "scale": 0.001})   # so the loop section closes
+    settle = {"head": 0.2, "tail": 0.1}
+    t.at(0, REST).at(1.4, REST.blend(ASLEEP, 0.45), lag=settle)
+    t.at(1.8, REST.blend(ASLEEP, 0.35), lag=settle)            # nods, catches itself
+    t.at(2.8, ASLEEP, lag=settle).hold(until=WAKE, lag={})
+    t.add("body", "rotation", z=between(wave(2, 0.7), 0.3, 1.7, fade=0.3))
+    asleep = lambda f: between(f, 3.0, WAKE, fade=0.3)          # the sleeping breath, one in 3 s
+    t.add("body", "scale", x=asleep(wave(0.015, 3)))
+    t.add("body", "position", y=asleep(wave(0.12, 3)))
+    t.add("head", "rotation", x=asleep(wave(1, 3)))
+    t.add("tail", "rotation", y=twitch(7.7, 5, 0.5))
+
+    w = WAKE
+    tips = {"wing_tip_right": 0.1, "wing_tip_left": 0.1, "tail": 0.1}
+    t.at(w + 0.9, ASLEEP.blend(REST, 0.5)).hold(until=w + 2.5)     # awake: the head out, looking round
+    t.at(w + 3.3, REST).hold(until=w + 3.8)                       # stands up: the hurry stretch
+    t.at(w + 4.6, SIDE_STRETCH, lag={"wing_left": 0.1}).hold(until=w + 5.4)
+    t.at(w + 6.0, REST, lag={"wing_left": 0.08}).hold(until=w + 6.15, lag={})
+    t.at(w + 6.8, ARCH, lag=tips).hold(until=w + 7.3)
+    t.at(w + 7.8, REST, lag=tips)
+    t.at(w + 8.1, PUFFED).hold(until=w + 8.7)
+    t.at(w + 9.1, REST).hold(until=w + 9.3)
+    t.add("head", "rotation", y=between(wave(28, 1.6, -w / 1.6), w + 0.9, w + 2.5, fade=0.2),
+          z=between(wave(12, 0.16, 0.5 - w / 0.16), w + 8.05, w + 8.8, fade=0.1))
+    t.add("body", "rotation", z=between(wave(5, 0.16, -w / 0.16), w + 8.1, w + 8.9, fade=0.1))
+    t.add("tail", "rotation", y=between(wave(10, 0.16, 0.25 - w / 0.16), w + 8.2, w + 9.1, fade=0.1))
+    t.write()
+
+def stoop(mob):
+    """From the glide: wings half folded, the dive held, then the wings open and the feet swing forward;
+    it pulls out of the dive back into the glide, the pose fly starts with."""
+    anim = mob.animation("stoop", 3.0, "once")
+    t = Timeline(anim)
+    tips = {"wing_tip_right": 0.08, "wing_tip_left": 0.08, "tail": 0.1}
+    feet = {**tips, "leg_right": 0.1, "leg_left": 0.1}
+    t.at(0, GLIDE).at(0.2, TUCKING, ease="in").at(0.5, STOOP, ease="out", lag={"tail": 0.1}).hold(until=1.6)
+    t.at(1.75, OPENING, ease="in")
+    t.at(1.95, FLARE, ease="overshoot", amount=0.08, lag=feet).hold(until=2.3, lag={})
+    t.at(2.85, GLIDE, lag=feet).hold(until=3.0, lag={})
+    t.write()
 
 def take_off(mob):
     """A crouch with the wings raised, a hard first downbeat, a second beat with the legs trailing,
@@ -199,18 +309,19 @@ def take_off(mob):
 
 
 def mantle(mob):
-    """Wings spread low over prey, hunched, the head low and looking round."""
-    length = 4.0
-    anim = mob.animation("mantle", length, "loop")
-    t = Timeline(anim)
-    t.at(0, MANTLE).hold(until=length)
-    t.add("head", "rotation", y=snaps([(0.4, 30), (1.5, -25), (2.8, 10)], length, move=0.15))
-    t.add("wing_right", "rotation", z=wave(2, 2))
-    t.add("wing_left", "rotation", z=-wave(2, 2, 0.1))
+    """Wings spread low over prey and hunched (the way in), held with the wings shifting (the loop section,
+    two of their waves), folded again (the way out). The head is left to the game, which looks round."""
+    anim = mob.animation("mantle", 6.8, "once")
+    t = Timeline(anim, tolerance={"rotation": 0.1, "position": 0.01})      # so the loop section closes
+    tips = {"wing_tip_right": 0.08, "wing_tip_left": 0.08}
+    # through take_off's RAISED, wings up and out: straight from the flank they would pass 2.5 texels through the body
+    t.at(0, REST).at(0.35, RAISED, ease="in").at(1.0, MANTLE, ease="out", lag=tips).hold(until=5.8, lag={})
+    t.at(6.3, RAISED, ease="in", lag=tips).at(6.7, REST, ease="out").hold(until=6.8, lag={})
+    t.add("wing_right", "rotation", z=between(wave(2, 2), 1.0, 5.8, fade=0.3))
+    t.add("wing_left", "rotation", z=between(-wave(2, 2, 0.1), 1.0, 5.8, fade=0.3))
     t.write()
 
-
-def build(variant=None):
+def build():
     mob = Model("golden_eagle")
 
     # Legs at the root, as the goblin's: the body tips, the legs stand.
@@ -248,14 +359,19 @@ def build(variant=None):
     body.add(mirror(wing))
 
     walk(mob)
-    idle(mob)
+    breathe(mob)
     preen(mob)
+    glide(mob)
     fly(mob)
     stoop(mob)
     take_off(mob)
+    land(mob)
     mantle(mob)
+    eat_ground(mob)
+    sleep(mob)
 
-    name = mob.name if variant is None else f"{mob.name}_{variant}"
-    mob.add_texture(name, texture.paint(mob, variant=variant))
-    mob.add_texture(f"{name}_blink", texture.paint(mob, blink=True, variant=variant))
+    for coat in (None, "juvenile"):                    # the card's [coats]: a texture each, after the main one
+        name = mob.name if coat is None else f"{mob.name}_{coat}"
+        mob.add_texture(name, texture.paint(mob, coat=coat))
+        mob.add_texture(f"{name}_blink", texture.paint(mob, blink=True, coat=coat))
     return mob
