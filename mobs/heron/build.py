@@ -261,18 +261,18 @@ def strike(mob):
     the flash strike down into the water ahead (beak 70 degrees down, its tip 2 to 5
     texels above the ground, 14 to 16 ahead), a moment there, then up with a head toss
     to swallow, and back. The feet stay planted throughout. The loop section is the wait in
-    the lean, 1.0 to 1.3 s, when every lagged part has arrived."""
-    anim = mob.animation("strike", 2.8, "once")
+    the lean, 1.0 to 2.0 s, when every lagged part has arrived: the strike is the way out."""
+    anim = mob.animation("strike", 3.5, "once")
     t = Timeline(anim, planted=LEGS, tolerance=FIT)
     late = {"plume": 0.08, "plume_tip": 0.14, "tail": 0.1}
     t.at(0, REST).at(0.8, STALK, lag=late)
-    t.hold(until=1.3)
-    t.at(1.4, STRIKE, ease="in", lag={})                   # two ticks
-    t.hold(until=1.65)
-    t.at(2.0, SWALLOW, ease="overshoot", amount=0.1, lag=late)
-    t.hold(until=2.2, lag={})
-    t.at(2.65, REST, lag=late)
-    t.add("head", "rotation", x=between(wave(6, 0.12), 2.0, 2.25, fade=0.04))   # the toss
+    t.hold(until=2.0)
+    t.at(2.1, STRIKE, ease="in", lag={})                   # two ticks
+    t.hold(until=2.35)
+    t.at(2.7, SWALLOW, ease="overshoot", amount=0.1, lag=late)
+    t.hold(until=2.9, lag={})
+    t.at(3.35, REST, lag=late)
+    t.add("head", "rotation", x=between(wave(6, 0.12, -0.7 / 0.12), 2.7, 2.95, fade=0.04))   # the toss
     return t.write()
 
 
@@ -384,25 +384,28 @@ LATE = {"plume": 0.08, "plume_tip": 0.14, "tail": 0.1}
 
 def eat_ground(mob):
     """A fish picked up from the ground and swallowed whole: the beak goes down to it without
-    haste, takes it in two nips, lifts it, two tosses turn it head first, then the throat
-    stretches up and gulps it down. The feet stay planted. The loop section is one gulp,
-    3.4 to 3.8 s."""
-    anim = mob.animation("eat_ground", 5.0, "once")
+    haste, takes it in two nips and lifts it (the way in). Held, the heron turns the fish head
+    first, holding it a moment, then two tosses (the loop section, 2.2 to 4.2 s, one round). The
+    way out: the throat stretches up and gulps it down, and back. The feet stay planted."""
+    anim = mob.animation("eat_ground", 6.35, "once")
     t = Timeline(anim, planted=LEGS, tolerance=FIT)
     t.at(0, REST).at(0.8, PICK, lag=LATE)
     t.hold(until=1.4, lag={})
     t.at(2.0, LIFT, lag=LATE)
-    t.hold(until=2.2, lag={})
-    t.at(2.4, TOSS, ease="out", lag=LATE)
-    t.at(2.65, LIFT, lag=LATE)
-    t.at(2.85, TOSS, ease="out", lag=LATE)
-    t.at(3.2, GULP, lag=LATE)
-    t.hold(until=4.1, lag={})
-    t.at(4.7, REST, lag=LATE)
-    t.hold(until=5.0, lag={})
+    t.hold(until=3.15, lag={})
+    t.at(3.35, TOSS, ease="out", lag=LATE)
+    t.at(3.6, LIFT, lag=LATE)
+    t.at(3.8, TOSS, ease="out", lag=LATE)
+    t.at(4.05, LIFT, lag=LATE)
+    t.hold(until=4.2, lag={})
+    t.at(4.55, GULP, lag=LATE)
+    t.hold(until=5.45, lag={})
+    t.at(6.05, REST, lag=LATE)
+    t.hold(until=6.35, lag={})
     t.add("head", "rotation", x=between(wave(5, 0.25), 0.85, 1.35, fade=0.1))            # the nips
-    t.add("neck", "rotation", x=between(wave(-5, 0.4), 3.2, 4.0, fade=0.1))              # two gulps
-    t.add("neck_upper", "rotation", x=between(wave(7, 0.4, -0.1), 3.2, 4.0, fade=0.1))
+    gulps = -(4.55 - 3.2) / 0.4                       # the gulps' phase as before the move (they began at 3.2 s)
+    t.add("neck", "rotation", x=between(wave(-5, 0.4, gulps), 4.55, 5.35, fade=0.1))      # two gulps
+    t.add("neck_upper", "rotation", x=between(wave(7, 0.4, gulps - 0.1), 4.55, 5.35, fade=0.1))
     return t.write()
 
 
@@ -469,33 +472,36 @@ def shake(t, start, length=1.0, phase=0.0):
 
 PREEN_LOOP = 7.8   # seconds: breast, left wing, breast, right wing; every period in preen divides it
 COMB = PREEN_LOOP / 40     # 0.195 s, a nibble along a wing
-REACH = PREEN_LOOP / 10    # 0.78 s, the neck's swing along a wing
+SWING = PREEN_LOOP / 10    # 0.78 s, the neck's swing along a wing
 
 
 def preen(mob):
-    """The beak combs the breast feathers in short nibbles, then runs along the left wing, held a little out,
-    from the shoulder back; back to the breast, along the right wing, to the breast and the left wing again:
-    the loop section, 3.9 to 11.7 s, goes round once from the left wing. A rousing shake settles the
-    feathers."""
-    anim = mob.animation("preen", 15.3, "once")
+    """The beak goes to the breast (the way in). The loop section, 1.0 to 8.8 s, goes round once from the
+    breast: it combs the breast feathers in short nibbles, runs along the left wing, held a little out, from
+    the shoulder back; back to the breast, along the right wing, and back to the breast. The way out: the
+    head comes up as the nibbles die away, and a rousing shake settles the feathers."""
+    anim = mob.animation("preen", 11.2, "once")
     t = Timeline(anim, planted=LEGS, tolerance=FIT)
     t.at(0, REST).at(0.8, CHEST, lag=LATE)
-    t.hold(until=2.6, lag={})
-    breast = [(0.8, 2.6)]
-    wing = [(3.5, 4.7, 1), (7.4, 8.6, -1), (11.3, 12.9, 1)]     # (from, to, +1 left / -1 right)
-    for (start, end, side), back in zip(wing, (5.6, 9.5, None)):
+    t.hold(until=1.7, lag={})
+    breast = [(0.8, 1.7)]
+    wing = [(2.6, 3.8, 1), (6.5, 7.7, -1)]     # (from, to, +1 left / -1 right)
+    for start, end, side in wing:
         t.at(start, FLANK if side > 0 else FLANK_RIGHT, lag=LATE)
         t.hold(until=end, lag={})
-        if back is not None:
-            t.at(back, CHEST, lag=LATE)
-            t.hold(until=back + 0.9, lag={})
-            breast.append((back, back + 0.9))
-    t.at(13.7, REST, lag=LATE)
-    t.hold(until=15.3, lag={})
-    nibbles = sum((between(wave(5, 0.26), a, b, fade=0.15) for a, b in breast), start=0)
+        t.at(end + 0.9, CHEST, lag=LATE)
+        if side > 0:
+            t.hold(until=end + 1.8, lag={})
+            breast.append((end + 0.9, end + 1.8))
+    t.hold(until=8.8, lag={})                  # the loop ends 0.2 s into the breast; the nibbles die away after
+    breast.append((8.6, 9.2))
+    t.at(9.6, REST, lag=LATE)
+    t.hold(until=11.2, lag={})
+    # The breast's nibble and bob begin at the loop's ends (1.0 and 8.8 s): their keys run straight across the seam.
+    nibbles = sum((between(wave(5, 0.26, -1.0 / 0.26), a, b, fade=0.15) for a, b in breast), start=0)
     nibbles = nibbles + sum((between(wave(-4, COMB), a, b, fade=0.15) for a, b, _ in wing), start=0)
     t.add("head", "rotation", x=nibbles)
-    t.add("neck", "rotation", x=sum((between(wave(3, 1.3), a, b, fade=0.2) for a, b in breast), start=0),
-          y=sum((between(wave(7 * side, REACH, 0.375), a, b, fade=0.2) for a, b, side in wing), start=0))
-    shake(t, 13.8, phase=0.5)     # as before the move (it began at 5.5 s), the same first swing
+    t.add("neck", "rotation", x=sum((between(wave(3, 1.3, -1.0 / 1.3), a, b, fade=0.2) for a, b in breast), start=0),
+          y=sum((between(wave(7 * side, SWING, 0.375), a, b, fade=0.2) for a, b, side in wing), start=0))
+    shake(t, 9.7, phase=0.5)     # as before the move (it began at 5.5 s), the same first swing
     return t.write()
