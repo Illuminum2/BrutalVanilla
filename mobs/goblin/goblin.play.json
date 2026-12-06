@@ -1,0 +1,231 @@
+{
+  "format": 2,
+  "id": "goblin",
+  "clips": {
+    "walk": {
+      "play": "gait",
+      "length": 1.0,
+      "loops": true,
+      "parts": [
+        "arm_left",
+        "arm_right",
+        "body",
+        "ear_left",
+        "ear_right",
+        "head",
+        "leg_left",
+        "leg_right",
+        "loincloth"
+      ],
+      "claims": [
+        "body",
+        "leg_left",
+        "leg_right"
+      ],
+      "stride": 0.548
+    },
+    "run": {
+      "play": "gait",
+      "length": 0.6,
+      "loops": true,
+      "parts": [
+        "arm_left",
+        "arm_right",
+        "body",
+        "ear_left",
+        "ear_right",
+        "head",
+        "leg_left",
+        "leg_right",
+        "loincloth"
+      ],
+      "claims": [
+        "body",
+        "leg_left",
+        "leg_right"
+      ],
+      "stride": 1.221
+    },
+    "stalk": {
+      "play": "gait",
+      "length": 1.6,
+      "loops": true,
+      "parts": [
+        "arm_left",
+        "arm_right",
+        "body",
+        "ear_left",
+        "ear_right",
+        "head",
+        "leg_left",
+        "leg_right",
+        "loincloth"
+      ],
+      "claims": [
+        "body",
+        "leg_left",
+        "leg_right"
+      ]
+    },
+    "breathe": {
+      "play": "ambient",
+      "length": 3.5,
+      "loops": true,
+      "parts": [
+        "arm_left",
+        "arm_right",
+        "body",
+        "head"
+      ],
+      "anchor": "body"
+    },
+    "sway": {
+      "play": "ambient",
+      "length": 6.0,
+      "loops": true,
+      "parts": [
+        "head"
+      ],
+      "anchor": "head"
+    },
+    "ear_flick_right": {
+      "of": "ear_flick",
+      "play": "gesture",
+      "length": 0.4,
+      "loops": false,
+      "parts": [
+        "ear_right"
+      ],
+      "claims": [
+        "ear_right"
+      ],
+      "anchor": "ear_right",
+      "every": [
+        3,
+        10
+      ]
+    },
+    "ear_flick_left": {
+      "of": "ear_flick",
+      "play": "gesture",
+      "length": 0.4,
+      "loops": false,
+      "parts": [
+        "ear_left"
+      ],
+      "claims": [
+        "ear_left"
+      ],
+      "anchor": "ear_left",
+      "every": [
+        3,
+        10
+      ]
+    },
+    "attack": {
+      "play": "action",
+      "length": 1.1,
+      "loops": false,
+      "parts": [
+        "arm_left",
+        "arm_right",
+        "body",
+        "club",
+        "ear_left",
+        "ear_right",
+        "head"
+      ],
+      "claims": [],
+      "with": [],
+      "marks": {
+        "hit": 0.47
+      }
+    },
+    "eat_held": {
+      "play": "action",
+      "length": 6.0,
+      "loops": false,
+      "parts": [
+        "arm_left",
+        "arm_right",
+        "body",
+        "club",
+        "head",
+        "loincloth"
+      ],
+      "claims": [
+        "head"
+      ],
+      "loop": [
+        3.5,
+        4.2
+      ],
+      "with": []
+    },
+    "sleep": {
+      "play": "action",
+      "length": 19.0,
+      "loops": false,
+      "parts": [
+        "arm_left",
+        "arm_right",
+        "body",
+        "club",
+        "ear_left",
+        "ear_right",
+        "head",
+        "leg_left",
+        "leg_right",
+        "loincloth"
+      ],
+      "claims": [
+        "body",
+        "head",
+        "arm_right",
+        "arm_left",
+        "club",
+        "leg_right",
+        "leg_left",
+        "loincloth",
+        "ear_right",
+        "ear_left"
+      ],
+      "loop": [
+        3.75,
+        9.75
+      ],
+      "with": [],
+      "hurry": {
+        "from": 10.4,
+        "to": 14.2,
+        "least": 1.2
+      }
+    },
+    "warn": {
+      "play": "action",
+      "length": 2.6,
+      "loops": false,
+      "parts": [
+        "arm_left",
+        "arm_right",
+        "body",
+        "club",
+        "ear_left",
+        "ear_right",
+        "head",
+        "leg_left",
+        "leg_right",
+        "loincloth"
+      ],
+      "claims": [
+        "ear_right",
+        "ear_left"
+      ],
+      "loop": [
+        1.0625,
+        1.5125
+      ],
+      "with": []
+    }
+  }
+}
