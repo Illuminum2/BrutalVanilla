@@ -10,6 +10,9 @@ uses ([palette rule](../style-guide.md#textures)).
 |---|---|---|
 | `bear_fur.hex` | New | Brown bear fur, 7 shades: hue 12° to 35°, saturation 0.24 to 0.40, lightness 0.15 to 0.54 (HSL), calibrated against vanilla's brown panda and chestnut wolf |
 | `bear_muzzle.hex` | New | Brown bear muzzle, 5 shades: hue 24° to 38°, saturation 0.28 to 0.44, lightness 0.36 to 0.68 |
+| `badger_grey.hex` | New | Badger back fur, grizzled grey, 7 shades: hue 232° (cool) to 40° (warm), saturation 0.01 to 0.13, lightness 0.20 to 0.73 |
+| `badger_dark.hex` | New | Badger legs, belly and face stripes, near-black, 5 shades: hue 252° to 20°, saturation 0.03 to 0.08, lightness 0.12 to 0.28 |
+| `badger_white.hex` | New | Badger face and ear rims, off-white, 5 shades: hue 231° to 43°, saturation 0.02 to 0.32, lightness 0.57 to 0.89 |
 | `boar_bristle.hex` | New | Wild boar bristles, 7 shades: hue 12° to 34°, saturation 0.10 to 0.22, lightness 0.10 to 0.43; greyer and darker than `bear_fur` |
 | `boar_snout.hex` | New | Wild boar snout skin, 5 shades: hue 347° to 16°, saturation 0.12 to 0.14, lightness 0.15 to 0.47 |
 | `boar_tusk.hex` | New | Wild boar tusks, 4 shades of ivory: hue 37° to 45°, saturation 0.17 to 0.44, lightness 0.42 to 0.84 |
