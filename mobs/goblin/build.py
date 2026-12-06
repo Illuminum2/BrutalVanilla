@@ -78,7 +78,10 @@ RAISING = _HALFWAY | Pose(arm_left=_HALFWAY.parts["arm_left"] + pos(0.4, 0, 0)) 
 POSES.update(stretch=STRETCH, scratch=SCRATCH, reach=REACH)
 
 
-def build(variant=None):
+COATS = (None, "black")   # the card's [coats]: the main skin and the black one, textures of the same model
+
+
+def build():
     mob = Model("goblin")
 
     leg = Part("leg_right")
@@ -120,9 +123,10 @@ def build(variant=None):
     for animate in (walk, run, stalk, breathe, sway, ear_flick, attack, eat_held, sleep, warn):
         animate(mob)
 
-    name = mob.name if variant is None else f"{mob.name}_{variant}"
-    mob.add_texture(name, texture.paint(mob, variant=variant))
-    mob.add_texture(f"{name}_blink", texture.paint(mob, blink=True, variant=variant))
+    for coat in COATS:
+        name = mob.name if coat is None else f"{mob.name}_{coat}"
+        mob.add_texture(name, texture.paint(mob, coat=coat))
+        mob.add_texture(f"{name}_blink", texture.paint(mob, blink=True, coat=coat))
     return mob
 
 

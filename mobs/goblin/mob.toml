@@ -12,9 +12,6 @@ palettes = ["goblin_skin", "goblin_eye", "bear_fur", "goblin_skin_black"]
 authors = ["MaxLettner"]
 tools = "build.py with a coding agent"
 
-[variants]
-black = "Black skin, same model; in game it deals more damage and has more health. Lives in the same villages"
-
 [animations]
 walk = "crouched bent-knee walk, arms swinging, ears flapping after the step"
 run = "charge or flee: wider steps, deeper lean, pumping arms"
@@ -36,3 +33,6 @@ eat_held = { loop = [3.5, 4.2], claims = ["head"] }
 sleep = { loop = [3.75, 9.75], hurry = { from = 10.4, to = 14.2, least = 1.2 }, claims = ["body", "head", "arm_right", "arm_left", "club", "leg_right", "leg_left", "loincloth", "ear_right", "ear_left"] }
 warn = { loop = [1.0625, 1.5125], claims = ["ear_right", "ear_left"] }
 ear_flick = { every = [3, 10] }
+
+[coats]
+black = "Black skin, same model; in game it deals more damage and has more health. Lives in the same villages"

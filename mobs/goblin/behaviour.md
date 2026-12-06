@@ -18,7 +18,7 @@ Inspired by the Gothic goblins, our own design:
 - Big yellow eyes under a heavy brow, a wide mouth with a few teeth.
 - A brown leather loincloth (a thin box on `body`) and a rough wooden
   club, thicker at the end.
-- Skin a dull olive green-grey, lighter on the belly; the black variant
+- Skin a dull olive green-grey, lighter on the belly; the black coat
   near-black grey with the same eyes.
 
 ## Behaviour
