@@ -84,7 +84,7 @@ REACH = Pose(body=rot(-8, about=(0, 10, 0)), head=rot(4), ear_right=rot(-10), ea
              tail=rot(-20)) | legs(rot(32), rot(-28))
 LAND = Pose(body=rot(-8, about=FRONT_HIPS), head=rot(-8), ear_right=rot(-8), ear_left=rot(-8),
             tail=rot(5)) | legs(rot(8), rot(-12))
-LEAP_HEIGHT, TAKEOFF, TOUCHDOWN = 6, 2.9, 3.38   # texels, seconds: g = 8 h / T^2 = 208, as the ibex's leap
+LEAP_HEIGHT, TAKEOFF, TOUCHDOWN = 6, 1.9, 2.38   # texels, seconds: g = 8 h / T^2 = 208, as the ibex's leap
 
 # The bite (attack): the head draws back, then snaps forward and down at the throat of the prey.
 GATHER = Pose(head=rot(8) + pos(0, 0.3, 0.6), ear_right=rot(14), ear_left=rot(14))
@@ -229,19 +229,19 @@ def arc(s):
 
 
 def pounce(mob):
-    """A hop on the spot: gather low, the hind-end wiggle (the loop section, eight wiggles), push off,
+    """A hop on the spot: gather low, the hind-end wiggle (the loop section, four wiggles), push off,
     fly with the forelegs reaching, land on the forepaws nose down, settle back to rest."""
-    anim = mob.animation("pounce", 4.1, "once")
+    anim = mob.animation("pounce", 3.1, "once")
     t = Timeline(anim, ground=True, tolerance={"rotation": 0.1, "position": 0.01})
     t.at(0, REST).at(0.4, CROUCH, lag=LATE)
-    t.hold(until=2.7, lag={})
+    t.hold(until=1.7, lag={})
     t.at(TAKEOFF, LEAP, ease="in", lag=LATE)                     # the push: fast out of the crouch
-    t.at(3.12, AIR, lag=LATE).at(3.3, REACH, lag=LATE)
+    t.at(2.12, AIR, lag=LATE).at(2.3, REACH, lag=LATE)
     t.at(TOUCHDOWN, LAND, ease="in", lag=LATE)                   # comes down onto the forepaws
-    t.at(3.9, REST, ease="settle", amount=0.08, lag=LATE)
+    t.at(2.9, REST, ease="settle", amount=0.08, lag=LATE)
     t.add("body", "position", y=arc)
-    t.add("body", "rotation", y=between(wave(3, 0.25), 0.45, 2.75, fade=0.1))   # the hind-end wiggle
-    t.add("tail", "rotation", y=between(wave(8, 0.25, -0.1), 0.45, 2.75, fade=0.1))
+    t.add("body", "rotation", y=between(wave(3, 0.25), 0.45, 1.75, fade=0.1))   # the hind-end wiggle
+    t.add("tail", "rotation", y=between(wave(8, 0.25, -0.1), 0.45, 1.75, fade=0.1))
     return t.write()
 
 

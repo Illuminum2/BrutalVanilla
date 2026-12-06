@@ -26,7 +26,7 @@ ear_flick = "An ear flicks back and out"
 tail_swish = "The tip of the stub tail flicks to one side"
 
 [play]
-pounce = { loop = [0.6, 2.6], claims = ["ear_right", "ear_left", "tail"] }
+pounce = { loop = [0.6, 1.6], claims = ["ear_right", "ear_left", "tail"] }
 attack = { claims = ["ear_right", "ear_left"], marks = { hit = 0.3 } }
 eat_ground = { loop = [1.0, 3.0], claims = ["head"] }
 sleep = { loop = [3.1, 7.9], hurry = { from = 10.1, to = 12.4, least = 1.0 }, claims = ["body", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "ear_right", "ear_left"] }

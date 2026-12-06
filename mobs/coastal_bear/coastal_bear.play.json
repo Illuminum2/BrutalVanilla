@@ -133,7 +133,7 @@
     },
     "pounce": {
       "play": "action",
-      "length": 5.4,
+      "length": 4.3,
       "loops": false,
       "parts": [
         "body",
@@ -151,7 +151,7 @@
       ],
       "loop": [
         0.75,
-        2.95
+        1.85
       ],
       "with": []
     },
