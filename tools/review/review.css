@@ -108,9 +108,11 @@ select:disabled { opacity: .45; cursor: not-allowed; }
 
 input[type="range"] { -webkit-appearance: none; appearance: none; background: transparent; height: 24px; cursor: pointer; margin: 0; }
 input[type="range"]:disabled { cursor: not-allowed; opacity: .45; }
+/* the band from --from to --to over the track is an action's loop section (the time bar of the animation row) */
+input[type="range"] { --section: linear-gradient(to right, transparent var(--from, 0%), var(--mark) var(--from, 0%) var(--to, 0%), transparent var(--to, 0%)); }
 input[type="range"]::-webkit-slider-runnable-track { height: 6px; border-radius: 3px;
-  background: linear-gradient(var(--accent), var(--accent)) 0 / var(--fill, 0%) 100% no-repeat, var(--line); }
-input[type="range"]::-moz-range-track { height: 6px; border-radius: 3px; background: var(--line); }
+  background: var(--section) 0 100% / 100% 3px no-repeat, linear-gradient(var(--accent), var(--accent)) 0 / var(--fill, 0%) 100% no-repeat, var(--line); }
+input[type="range"]::-moz-range-track { height: 6px; border-radius: 3px; background: var(--section) 0 100% / 100% 3px no-repeat, var(--line); }
 input[type="range"]::-moz-range-progress { height: 6px; border-radius: 3px; background: var(--accent); }
 input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; margin-top: -5px; border-radius: 50%;
   background: var(--surface); border: 2px solid var(--accent); box-shadow: 0 1px 3px rgba(0,0,0,.25); }
@@ -268,14 +270,18 @@ body.resizing-rows, body.resizing-rows * { cursor: row-resize !important; user-s
 .lightreset { position: absolute; top: var(--s3); right: var(--s3); z-index: 1; }
 .refwrap img { max-width: 100%; display: block; }
 .refbody .refwrap img { max-height: calc(100vh - 260px); }
-.animrow { display: flex; align-items: center; gap: var(--s3); padding: var(--s2) var(--s4); background: var(--surface);
-           border-top: 1px solid var(--line); min-height: 56px; }
-.animrow #time { flex: 1; min-width: 80px; }
+.animrow { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); padding: var(--s2) var(--s4);
+           background: var(--surface); border-top: 1px solid var(--line); min-height: 56px; }
+.animrow #time { flex: 1; min-width: 140px; }
 .iconbtn { width: 38px; height: 38px; padding: 0; display: inline-grid; place-items: center; border-radius: 50%;
            background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .iconbtn svg { width: 16px; height: 16px; fill: currentColor; }
 .iconbtn:hover:not(:disabled) { background: var(--accent-hover); color: var(--on-accent); }
-.timelabel { font: 14px var(--mono); color: var(--muted); font-variant-numeric: tabular-nums; min-width: 9ch; text-align: right; }
+.timelabel { font: 14px var(--mono); color: var(--muted); font-variant-numeric: tabular-nums; min-width: 9ch; text-align: right;
+             white-space: nowrap; }
+.timelabel.seam { color: var(--mark); }
+.animrow .toggle { white-space: nowrap; }
+.animrow .layers { font-size: 14px; color: var(--muted); white-space: nowrap; }
 .marker { position: absolute; width: 18px; height: 18px; margin: -9px 0 0 -9px; border: 3px solid var(--mark); border-radius: 50%;
           box-shadow: 0 0 0 2px rgba(255,255,255,.8); pointer-events: none; z-index: 3; }
 /* the points on a picture that zooms: the same size on screen at every zoom */
