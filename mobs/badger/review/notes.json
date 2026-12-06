@@ -1,0 +1,2742 @@
+{
+  "events": [
+    {
+      "at": "2026-12-02T07:22:52Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "stage": "concept"
+    },
+    {
+      "at": "2026-12-02T07:51:12Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "stage": "model"
+    },
+    {
+      "at": "2026-12-02T07:53:29Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "stage": "texture"
+    },
+    {
+      "at": "2026-12-02T08:01:48Z",
+      "back": {
+        "shipped": false,
+        "stage": "texture"
+      },
+      "kind": "reopen",
+      "note": 7,
+      "open_notes": [],
+      "stage": "model"
+    },
+    {
+      "at": "2026-12-02T08:13:07Z",
+      "back": {
+        "shipped": false,
+        "stage": "texture"
+      },
+      "kind": "confirm",
+      "open_notes": [],
+      "stage": "model"
+    },
+    {
+      "at": "2026-12-02T08:17:05Z",
+      "back": {
+        "shipped": false,
+        "stage": "texture"
+      },
+      "kind": "reopen",
+      "note": 14,
+      "open_notes": [],
+      "stage": "texture"
+    },
+    {
+      "at": "2026-12-02T08:17:58Z",
+      "back": {
+        "shipped": false,
+        "stage": "texture"
+      },
+      "kind": "confirm",
+      "open_notes": [],
+      "stage": "texture"
+    },
+    {
+      "at": "2026-12-02T08:52:24Z",
+      "committed": "2026-12-03T12:10:29Z",
+      "kind": "ship",
+      "open_notes": [],
+      "stage": "animated"
+    }
+  ],
+  "mob": "badger",
+  "next": 35,
+  "notes": [
+    {
+      "camera": {
+        "animation": null,
+        "flat": true,
+        "grid": false,
+        "height": 953,
+        "part": null,
+        "pitch": 3.0,
+        "time": 0.0,
+        "width": 1560,
+        "yaw": 254.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T07:31:53Z",
+      "model": "badger.bbmodel",
+      "number": 1,
+      "point": null,
+      "reply": {
+        "at": "2026-12-02T07:33:17Z",
+        "text": "Head: blunt skull 6x4 + muzzle 4x2 (bear) -> a tapering cone, skull 6x4x4, muzzle 4x3x2, nose 2x2x2; head length 7 -> 8, nose 6 -> 7 texels in front of the body; top line nose 4, muzzle 5, skull 6. Ears: 2x1x1 on top (bear) -> 1x1x1 on the skull's sides. Back: flat at 7 -> rising to the hips, hips box 6x1x5 at 8. Overall 17x7x8 -> 18x8x8 texels. Stripes and the white face come with the texture; tell me what else reads wrong (legs, body, tail)."
+      },
+      "stage": "model",
+      "status": "accepted",
+      "text": "it looks more like a bear than a badge,  long nose and most other features arent correct"
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": true,
+        "grid": false,
+        "height": 873,
+        "part": null,
+        "pitch": 11.0,
+        "time": 0.0,
+        "width": 1431,
+        "yaw": 48.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T07:40:13Z",
+      "model": "badger.bbmodel",
+      "number": 3,
+      "point": null,
+      "reply": {
+        "at": "2026-12-02T07:49:48Z",
+        "text": "I read 'smooth it out' as 1-texel steps along the outline instead of one box per part, with the outline taken from the side photo on a grid: back nearly level, a steep rounded rump, belly fur hanging low between the legs, a long low head whose nose overhangs the chin, long front claws. The body is now 4 boxes plus 2 fur planes (torso, a rounded back the whole length, belly, rump), the head 6 plus 2 ears. At the card's size (7 high) one step is a seventh of the height and the face is only 6x4, so I built two sizes; see the A/B choice."
+      },
+      "stage": "model",
+      "status": "accepted",
+      "text": "Add way more detail, take long to make it correct. Smooth it out, dont just use one big block for the body"
+    },
+    {
+      "camera": null,
+      "choice": {
+        "answer": "B",
+        "asked": "2026-12-02T07:49:49Z",
+        "options": [
+          {
+            "file": "options/a.bbmodel",
+            "label": "card size 8x7x19"
+          },
+          {
+            "file": "options/b.bbmodel",
+            "label": "larger 10x10x25"
+          }
+        ],
+        "question": "Same smooth outline, two sizes. A: near the card (0.5 x 0.44 x 1.18 blocks), 19 boxes; face 6x4, legs 3x3x3 with 2 showing. B: 0.62 x 0.62 x 1.55 blocks (pig-sized, beyond the owner's card size 0.9 x 0.4 x 0.4), 21 boxes; face 8x5 with room for 2-wide stripes, head steps nose 2 -> snout 4 -> muzzle 6 -> skull 8 wide, legs 4x4x4 with 3 showing, claws. Which size? Add a note on what still looks wrong."
+      },
+      "created": "2026-12-02T07:50:30Z",
+      "model": null,
+      "number": 4,
+      "point": null,
+      "reply": {
+        "at": "2026-12-02T07:50:49Z",
+        "text": "Took B: build.py is B (10x10x25 texels, 21 boxes). The card's size is now 1.55 x 0.62 x 0.62 blocks; the decision and the concern (larger than a real badger next to the fox) are recorded in behaviour.md under Contributor decisions for the owner."
+      },
+      "stage": "model",
+      "status": "accepted",
+      "text": ""
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 959,
+        "part": null,
+        "pitch": 4.0,
+        "time": 0.0,
+        "width": 1560,
+        "yaw": 299.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T07:59:18Z",
+      "model": "badger.bbmodel",
+      "number": 5,
+      "point": {
+        "cube": "skull",
+        "face": "east",
+        "part": "body/head",
+        "pixel": [
+          905,
+          438
+        ],
+        "position": [
+          4.0,
+          7.33,
+          -9.53
+        ],
+        "side": "mob's right",
+        "texel": [
+          4,
+          38
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T07:59:52Z",
+        "evidence": {
+          "region": [
+            873,
+            406,
+            937,
+            470
+          ],
+          "region_changed": 736,
+          "region_pixels": 4096,
+          "view_changed": 736,
+          "view_pixels": 1496040
+        },
+        "text": "Side eyes removed: skull east/west top front texel b0 (darkest) -> b3, the stripe's shade; the eyes are now only on the skull's front, top row, columns 1 and 6 (b0)."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "The eyes shouldnt be in the sides"
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 959,
+        "part": null,
+        "pitch": 9.0,
+        "time": 0.0,
+        "width": 1560,
+        "yaw": 51.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T07:59:40Z",
+      "model": "badger.bbmodel",
+      "number": 6,
+      "point": {
+        "cube": "skull",
+        "face": "west",
+        "part": "body/head",
+        "pixel": [
+          698,
+          459
+        ],
+        "position": [
+          -4.0,
+          7.33,
+          -9.28
+        ],
+        "side": "mob's left",
+        "texel": [
+          13,
+          38
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T08:00:13Z",
+        "evidence": {
+          "region": [
+            666,
+            427,
+            730,
+            491
+          ],
+          "region_changed": 0,
+          "region_pixels": 4096,
+          "view_changed": 0,
+          "view_pixels": 1496040
+        },
+        "text": "Same fix as note 5, already built before this note was answered: skull west (left) top front texel b0 -> b3, the stripe's shade; the eyes are only on the skull's front now.",
+        "unverified": "the view did not change around the clicked point: 0/4096 px changed in the 64x64 region (666, 427)-(730, 491) around the clicked point, 0/1496040 px in the whole view"
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "the eyes shouldnt be in the sides"
+    },
+    {
+      "camera": null,
+      "created": "2026-12-02T08:01:48Z",
+      "model": null,
+      "number": 7,
+      "point": null,
+      "reply": {
+        "at": "2026-12-02T08:03:03Z",
+        "text": "Body a texel lower: torso 10x6x13 -> 10x5x13, back top y 10 -> 9, rump 8x5x1 -> 8x4x1, tail a texel lower (pivot y 7 -> 6); body depth y 2..10 -> 2..9 (8 -> 7, depth/length 0.62 -> 0.54). The head (top 8) stays below the back. The ears (top 10) now stand a texel above the back line. Texture repainted by position: back 58% and tail 66% of texels unchanged, the rest the same; still 16 colours, check clean."
+      },
+      "stage": "model",
+      "status": "accepted",
+      "text": "Make the main body less tall, it should be thinner on the up axis"
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": true,
+        "height": 953,
+        "part": null,
+        "pitch": -9.0,
+        "time": 0.0,
+        "width": 1560,
+        "yaw": 41.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T08:04:28Z",
+      "model": "badger.bbmodel",
+      "number": 8,
+      "point": {
+        "cube": "throat",
+        "face": "west",
+        "part": "body/head",
+        "pixel": [
+          690,
+          532
+        ],
+        "position": [
+          -3.0,
+          2.36,
+          -10.56
+        ],
+        "side": "mob's left",
+        "texel": [
+          11,
+          55
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T08:05:20Z",
+        "evidence": {
+          "region": [
+            658,
+            500,
+            722,
+            564
+          ],
+          "region_changed": 3114,
+          "region_pixels": 4096,
+          "view_changed": 11314,
+          "view_pixels": 1486680
+        },
+        "text": "Removed the throat box (6x1x5 under the skull): the head's underside is now the skull's bottom at y 3, painted black with its lowest side row as the throat; the chin 4x1x2 under the snout stays. 21 -> 20 boxes. Bonus: the head's nod at 10 degrees now leaves a 0.03 gap at the neck instead of 0.51. Texture: skull 69% of texels unchanged, the rest the same; check clean."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "Remove this, or make it a 2d plane so its smaller"
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 953,
+        "part": null,
+        "pitch": -3.0,
+        "time": 0.0,
+        "width": 1560,
+        "yaw": 86.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T08:07:16Z",
+      "model": "badger.bbmodel",
+      "number": 9,
+      "point": {
+        "cube": "chin",
+        "face": "west",
+        "part": "body/head",
+        "pixel": [
+          499,
+          562
+        ],
+        "position": [
+          -2.0,
+          2.51,
+          -12.04
+        ],
+        "side": "mob's left",
+        "texel": [
+          42,
+          58
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T08:07:49Z",
+        "evidence": {
+          "region": [
+            467,
+            530,
+            531,
+            594
+          ],
+          "region_changed": 2241,
+          "region_pixels": 4096,
+          "view_changed": 2810,
+          "view_pixels": 1486680
+        },
+        "text": "Removed the chin box (4x1x2 under the snout): the head's underside is flat at y 3 from the nose to the neck; the snout's lowest row (y 3..4) stays black as the lip under the nose pad. 20 -> 19 boxes, head 5 high (y 3..8). Texture: muzzle 89%, snout 85% of texels unchanged; no joint warnings at 10 degrees; check clean."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "Remove these as well, or thinner on the up axis (2d)"
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 953,
+        "part": null,
+        "pitch": -2.0,
+        "time": 0.0,
+        "width": 1560,
+        "yaw": 24.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T08:09:41Z",
+      "model": "badger.bbmodel",
+      "number": 10,
+      "point": {
+        "cube": "ear_left",
+        "face": "north",
+        "part": "body/head/ear_left",
+        "pixel": [
+          803,
+          360
+        ],
+        "position": [
+          -3.26,
+          9.12,
+          -8.0
+        ],
+        "side": "front",
+        "texel": [
+          26,
+          57
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T08:10:27Z",
+        "evidence": {
+          "region": [
+            771,
+            328,
+            835,
+            392
+          ],
+          "region_changed": 3616,
+          "region_pixels": 4096,
+          "view_changed": 67705,
+          "view_pixels": 1486680
+        },
+        "text": "Ears a texel out and a texel down: right ear x 2..4 -> 3..5, y 8..10 -> 7..9 (left mirrored), so they sit on the skull's top outer edges and overhang its sides by a texel; pivot (3, 8, -7) -> (4, 8, -7). Their tops are now level with the back (y 9), overall height 10 -> 9 texels (card size 0.56 high). Texture follows: ears 56% of texels unchanged, still black with white tips; check clean."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "Can you move the ears one to the outside and one down"
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 953,
+        "part": null,
+        "pitch": 10.0,
+        "time": 0.0,
+        "width": 1560,
+        "yaw": 37.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T08:10:37Z",
+      "model": "badger.bbmodel",
+      "number": 11,
+      "point": {
+        "cube": "skull",
+        "face": "up",
+        "part": "body/head",
+        "pixel": [
+          766,
+          421
+        ],
+        "position": [
+          -3.53,
+          8.0,
+          -8.02
+        ],
+        "side": "top",
+        "texel": [
+          12,
+          35
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T08:11:05Z",
+        "evidence": {
+          "region": [
+            734,
+            389,
+            798,
+            453
+          ],
+          "region_changed": 3774,
+          "region_pixels": 4096,
+          "view_changed": 92184,
+          "view_pixels": 1486680
+        },
+        "text": "Ears back where they were: right ear x 3..5 -> 2..4, y 7..9 -> 8..10 (left mirrored), pivot (4, 8, -7) -> (3, 8, -7); on the skull's top corners again, a texel above the back line. Overall height 9 -> 10 texels, card size 0.62 high again; check clean."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "Revert the changes on the ears"
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 953,
+        "part": null,
+        "pitch": 8.0,
+        "time": 0.0,
+        "width": 1560,
+        "yaw": 94.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T08:10:58Z",
+      "model": "badger.bbmodel",
+      "number": 12,
+      "point": {
+        "cube": "back",
+        "face": "west",
+        "part": "body",
+        "pixel": [
+          1031,
+          407
+        ],
+        "position": [
+          -4.0,
+          8.45,
+          6.03
+        ],
+        "side": "mob's left",
+        "texel": [
+          33,
+          31
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T08:11:56Z",
+        "evidence": {
+          "region": [
+            999,
+            375,
+            1063,
+            439
+          ],
+          "region_changed": 2935,
+          "region_pixels": 4096,
+          "view_changed": 13895,
+          "view_pixels": 1486680
+        },
+        "text": "I read 'rounder and thinner' as the back box being too wide and running square to the end. Back 8x1x13 -> 6x1x11: a texel narrower each side (the top steps torso 10 -> back 6 wide) and it ends 2 texels before the torso's end (z 7 -> 5), so the side outline steps down over the rump 9 -> 8 -> 7 instead of a square corner. Texture follows (torso 93% of texels unchanged); check clean."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "Make tha back a bit rounder and thinner"
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 953,
+        "part": null,
+        "pitch": 4.0,
+        "time": 0.0,
+        "width": 1560,
+        "yaw": 123.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T08:12:09Z",
+      "model": "badger.bbmodel",
+      "number": 13,
+      "point": {
+        "cube": "tail",
+        "face": "south",
+        "part": "body/tail",
+        "pixel": [
+          1070,
+          521
+        ],
+        "position": [
+          -0.99,
+          4.52,
+          9.52
+        ],
+        "side": "back",
+        "texel": [
+          32,
+          51
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T08:12:45Z",
+        "evidence": {
+          "region": [
+            1038,
+            489,
+            1102,
+            553
+          ],
+          "region_changed": 3319,
+          "region_pixels": 4096,
+          "view_changed": 71171,
+          "view_pixels": 1486680
+        },
+        "text": "Tail a texel longer: 2x2x3 -> 2x2x4, still hanging 25 degrees from the rump; it reaches 0.9 texel further back (overall length 24.8 -> 25.7 texels, card size 1.61 blocks long). Texture follows; check clean."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "Make the tail one texel longer"
+    },
+    {
+      "camera": null,
+      "created": "2026-12-02T08:17:05Z",
+      "model": null,
+      "number": 14,
+      "point": null,
+      "reply": {
+        "at": "2026-12-02T08:17:47Z",
+        "text": "Checked against the changed model (lower torso, no throat or chin, narrower and shorter back, longer tail): the texture is painted by position, so it repainted itself. 16 colours; largest one-colour square 3x3 (back top; warning at 6x6); eyes on visible skull-front texels (row 1, columns 2 and 7); the torso's top strips beside the narrower back shade as tops (a4-a5), the back lighter (a4-a6); rump grey above, black below; tail lighter (a3-a5); no texture warnings, check clean. Nothing needed changing."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "see if the textures still fit the model"
+    },
+    {
+      "camera": null,
+      "created": "2026-12-03T11:56:47Z",
+      "model": null,
+      "number": 16,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-03T11:56:36Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Hidden neck box"
+              ],
+              "text": ""
+            },
+            "header": "Curled-up neck",
+            "kind": "single",
+            "options": [
+              {
+                "description": "A small box inside the head at rest fills the wedge; a small model change, nothing changes standing",
+                "label": "Hidden neck box",
+                "recommended": true
+              },
+              {
+                "description": "The head turns less far (about 70 degrees), so the wedge is smaller and the curl looser",
+                "label": "Curl less",
+                "recommended": false
+              },
+              {
+                "description": "Keep it as it is",
+                "label": "Leave it",
+                "recommended": false
+              }
+            ],
+            "question": "When the badger curls up to sleep or uncurls, a wedge opens for a moment at the left of its neck. What should I do about it?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-03T12:05:55Z",
+        "change": "c837699d4761",
+        "text": "Hidden neck box added: 6x3x4, inside the head at rest. It shows only while the head curls round or back: there it turns 28 degrees and leans a texel out to the left, so the wedge is filled. In walk, idle, dig, warn and run none of it shows (0 texels), their movement is unchanged, and no face of the texture changed."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": ""
+    },
+    {
+      "camera": null,
+      "created": "2026-12-03T12:06:06Z",
+      "model": null,
+      "number": 17,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-03T12:05:55Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Yes, ship them"
+              ],
+              "text": ""
+            },
+            "header": "Ready to ship?",
+            "kind": "single",
+            "options": [
+              {
+                "description": "I push the new animations to the pull request and answer the owner there",
+                "label": "Yes, ship them",
+                "recommended": false
+              },
+              {
+                "description": "Write notes on what should change; I ask again afterwards",
+                "label": "Not yet",
+                "recommended": false
+              }
+            ],
+            "question": "Because the badger was shipped once before, this page has no Ship button for the new animations. Play run, eat_ground, attack, fall_asleep, sleep and wake_up: do you approve them, so that I ship them to the owner (pull request #17)?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-03T12:06:26Z",
+        "change": null,
+        "text": "Thank you. Shipping the new animations to pull request #17 now."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": ""
+    },
+    {
+      "camera": null,
+      "created": "2026-12-03T12:07:47Z",
+      "model": null,
+      "number": 18,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-03T12:07:40Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Good, ship it"
+              ],
+              "text": ""
+            },
+            "header": "Neck box",
+            "kind": "single",
+            "options": [
+              {
+                "description": "I ship this version to pull request #17",
+                "label": "Good, ship it",
+                "recommended": false
+              },
+              {
+                "description": "Write a note on what should change",
+                "label": "Not yet",
+                "recommended": false
+              }
+            ],
+            "question": "Before I ship: the hidden neck box you chose is now in the model, and your OK may have been for the version before it. Play fall_asleep and the start of wake_up and look at the left of the neck. Is it good?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-03T12:07:59Z",
+        "change": null,
+        "text": "Shipping this version, with the neck box, to pull request #17."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": ""
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 1010,
+        "part": null,
+        "pitch": 24.0,
+        "time": 0.0,
+        "width": 1598,
+        "yaw": 73.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-03T12:58:08Z",
+      "model": "badger.bbmodel",
+      "number": 19,
+      "page_lang": "en",
+      "point": null,
+      "reply": {
+        "at": "2026-12-03T13:07:43Z",
+        "change": "64718132219c",
+        "text": "Built as option B (note 20). Took B into build.py: muzzle, snout and nose are one group 'muzzle' tipped 15 degrees nose-down about the skull's front (pivot 0, 7, -10): muzzle 6x4x2 -> 6x3x2, snout 4x3x2, nose 2x2x1, tops in one line. Top line now 7 at the skull sloping to 5.96 at the snout tip, nose top 5.71 (was steps 7, 6, 6); nose tip z -14.83 (was -15); underside 3.07 at the nose to 4.1 under the muzzle. Still 22 cubes, 0.62 x 0.62 x 1.60 blocks. Texture by the same rules; the lip rule now takes the snout's lowest row (it was y < 4). eat_ground: the tipped nose stopped 0.36 above the ground, so its head pose goes from -13 to -16 degrees: lowest point 0.01 (was 0.05 with the old head); feet unchanged (-0.05 front, -0.02 hind). Joints: muzzle into torso while curled 1.28 -> 1.25, into the neck 1.47 -> 1.51; no other change. check: 0 problems."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "Try angled head boxes and show the result of that side by side with the current one",
+      "version": {
+        "built": "2026-12-03T12:52:50Z",
+        "hash": "f37b18182948"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": null,
+      "choice": {
+        "answer": "B",
+        "asked": "2026-12-03T13:02:28Z",
+        "options": [
+          {
+            "file": "options/a.bbmodel",
+            "label": "stepped head (now)"
+          },
+          {
+            "file": "options/b.bbmodel",
+            "label": "angled muzzle"
+          }
+        ],
+        "question": "Note 19, angled head boxes. A is the head as it is: skull 8x5x5, then muzzle 6x4x2, snout 4x3x2 and nose 2x2x1 stepping down (top line 8, 7, 6, 6; underside flat at 3). B keeps the same four boxes and widths (8, 6, 4, 2) but puts muzzle, snout and nose in one group tipped 15 degrees nose-down from the skull's front, their tops in one line: muzzle 6x3x2, snout 4x3x2, nose 2x2x1 at the top of the snout's front. The bridge of the nose now slopes from y 7 at the skull to 5.96 at the snout tip (nose top 5.71), the underside rises from 3.07 at the nose to 4.1 at the skull, and the nose tip is at z -14.83 (A: -15). Overall size the same (0.62 x 0.62 x 1.60 blocks). The texture is painted by the same rules, so the face is darker on B's muzzle sides; that can be tuned if you take B. Joints in the animations are the same within 0.07 texel. Which head?"
+      },
+      "created": "2026-12-03T13:03:02Z",
+      "model": null,
+      "number": 20,
+      "page_lang": "en",
+      "point": null,
+      "reply": {
+        "at": "2026-12-03T13:07:43Z",
+        "change": "64718132219c",
+        "text": "Took B into build.py: muzzle, snout and nose are one group 'muzzle' tipped 15 degrees nose-down about the skull's front (pivot 0, 7, -10): muzzle 6x4x2 -> 6x3x2, snout 4x3x2, nose 2x2x1, tops in one line. Top line now 7 at the skull sloping to 5.96 at the snout tip, nose top 5.71 (was steps 7, 6, 6); nose tip z -14.83 (was -15); underside 3.07 at the nose to 4.1 under the muzzle. Still 22 cubes, 0.62 x 0.62 x 1.60 blocks. Texture by the same rules; the lip rule now takes the snout's lowest row (it was y < 4). eat_ground: the tipped nose stopped 0.36 above the ground, so its head pose goes from -13 to -16 degrees: lowest point 0.01 (was 0.05 with the old head); feet unchanged (-0.05 front, -0.02 hind). Joints: muzzle into torso while curled 1.28 -> 1.25, into the neck 1.47 -> 1.51; no other change. check: 0 problems."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": ""
+    },
+    {
+      "attachments": [
+        "ee96384f6d8d7c32.png"
+      ],
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 1010,
+        "part": null,
+        "pitch": 27.0,
+        "time": 0.0,
+        "width": 1598,
+        "yaw": 52.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-03T13:09:41Z",
+      "model": "badger.bbmodel",
+      "number": 21,
+      "page_lang": "en",
+      "point": {
+        "cube": "skull",
+        "face": "west",
+        "part": "body/head",
+        "pivot": [
+          0.0,
+          6.0,
+          -5.0
+        ],
+        "pixel": [
+          704,
+          605
+        ],
+        "position": [
+          -4.0,
+          5.73,
+          -9.0
+        ],
+        "side": "mob's left",
+        "texel": [
+          48,
+          25
+        ]
+      },
+      "reply": {
+        "at": "2026-12-03T13:17:40Z",
+        "change": "3fa1576675a5",
+        "evidence": {
+          "region": [
+            672,
+            573,
+            736,
+            637
+          ],
+          "region_changed": 151,
+          "region_pixels": 4096,
+          "view_changed": 38689,
+          "view_pixels": 1613980
+        },
+        "text": "Built as option B (note 22). Took B into build.py: the skull 8x5x5 stays; in front of it the muzzle 6x3x3 (was 6x3x2) tipped 8 degrees nose-down about the skull's front (pivot 0, 7, -10), and on its front the snout 4x3x2 tipped a further 14 (22 in all, pivot 0, 7, -13). The nose box is gone: the nose pad (2x2, black, the top edge a step lighter) is painted on the snout's front, the lip on its lowest row. Head 3 boxes plus ears (was 4); 21 cubes in all; 0.62 x 0.62 x 1.60 blocks; snout tip z -14.83. eat_ground: head pose -16 -> -14 degrees, lowest point 0.05 (feet unchanged, -0.05 front, -0.02 hind). Curled up the muzzle goes 1.71 into the chest (was 1.25 with note 19's head, 1.28 before), the snout 1.12 (1.06); wake_up skull-torso unchanged (1.06). check: 0 problems."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "Could it look even better if you keep this large part and then apply one smaller angled part and then one even smaller angled box at the end? Kind of like this image, but with the selected part kept and the angled parts making up a smaller part of the head.  Side by side again",
+      "version": {
+        "built": "2026-12-03T13:05:52Z",
+        "hash": "2ae5e6d801dc"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": null,
+      "choice": {
+        "answer": "B",
+        "asked": "2026-12-03T13:13:46Z",
+        "options": [
+          {
+            "file": "options/a.bbmodel",
+            "label": "one tipped group (now)"
+          },
+          {
+            "file": "options/b.bbmodel",
+            "label": "skull, tipped muzzle, more tipped snout"
+          }
+        ],
+        "question": "Note 21. A is the head as it is now: skull 8x5x5, then muzzle 6x3x2, snout 4x3x2 and nose 2x2x1 in one group tipped 15 degrees. B keeps the skull and adds two tipped steps, each smaller and steeper: muzzle 6x3x3 tipped 8 degrees from the skull's front, then snout 4x3x2 tipped a further 14 (22 in all) from the muzzle's front. The nose pad is painted on the snout's front (2x2, black) instead of a box, so the head is 3 boxes plus ears (A: 4); 21 cubes in all (A: 22). The angled parts reach 4.83 texels in front of the skull (A: 4.83), nose tip z -14.83 in both; top line 8 skull, 7 to 6.6 over the muzzle, then down to about 5.6 at the snout tip. eat_ground: B's steeper snout would go 0.21 into the ground, so B's eating head pose is -14 degrees (A: -16): lowest point 0.05. Curled up, B's muzzle goes 1.71 into the chest (A: 1.25); other joints within 0.05. Which head?"
+      },
+      "created": "2026-12-03T13:15:00Z",
+      "model": null,
+      "number": 22,
+      "page_lang": "en",
+      "point": null,
+      "reply": {
+        "at": "2026-12-03T13:17:40Z",
+        "change": "3fa1576675a5",
+        "text": "Took B into build.py: the skull 8x5x5 stays; in front of it the muzzle 6x3x3 (was 6x3x2) tipped 8 degrees nose-down about the skull's front (pivot 0, 7, -10), and on its front the snout 4x3x2 tipped a further 14 (22 in all, pivot 0, 7, -13). The nose box is gone: the nose pad (2x2, black, the top edge a step lighter) is painted on the snout's front, the lip on its lowest row. Head 3 boxes plus ears (was 4); 21 cubes in all; 0.62 x 0.62 x 1.60 blocks; snout tip z -14.83. eat_ground: head pose -16 -> -14 degrees, lowest point 0.05 (feet unchanged, -0.05 front, -0.02 hind). Curled up the muzzle goes 1.71 into the chest (was 1.25 with note 19's head, 1.28 before), the snout 1.12 (1.06); wake_up skull-torso unchanged (1.06). check: 0 problems."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": ""
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 1017,
+        "part": null,
+        "pitch": 19.0,
+        "time": 0.0,
+        "width": 1598,
+        "yaw": 84.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-03T13:15:32Z",
+      "model": "badger.bbmodel",
+      "number": 23,
+      "page_lang": "en",
+      "point": {
+        "cube": "skull",
+        "face": "west",
+        "part": "body/head",
+        "pivot": [
+          0.0,
+          6.0,
+          -5.0
+        ],
+        "pixel": [
+          622,
+          510
+        ],
+        "position": [
+          -4.0,
+          7.02,
+          -8.08
+        ],
+        "side": "mob's left",
+        "texel": [
+          48,
+          23
+        ]
+      },
+      "reply": {
+        "at": "2026-12-03T13:25:10Z",
+        "change": "770f91cb7e5d",
+        "evidence": {
+          "region": [
+            590,
+            478,
+            654,
+            542
+          ],
+          "region_changed": 66,
+          "region_pixels": 4096,
+          "view_changed": 35545,
+          "view_pixels": 1625166
+        },
+        "text": "Snout in line, nose painted (your answer in note 26): muzzle 6x3x3 and snout 4x3x2 are one group again, tipped 12 degrees nose-down about the skull's front (was 8 for the muzzle and 22 for the snout), their tops in one line: 7 at the skull, 6.38 at the muzzle's front, 5.96 at the snout tip (z -14.89); underside 3.03 at the tip to 4.07 under the muzzle. The nose pad stays painted on the snout's front (2x2, black, the top edge a step lighter). 21 cubes, 0.62 x 0.62 x 1.60 blocks. eat_ground's head pose is back at the contributor's -13 degrees: the snout tip reaches 0.00 (feet -0.05 front, -0.02 hind). Curled up the muzzle goes 1.69 into the chest, the snout 1.12. check: 0 problems."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "The snout should not be tipped more, also make sure you have a visible snout like in the reference images.",
+      "version": {
+        "built": "2026-12-03T13:05:52Z",
+        "hash": "2ae5e6d801dc"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 1017,
+        "part": null,
+        "pitch": 19.0,
+        "time": 0.0,
+        "width": 1598,
+        "yaw": 84.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-03T13:15:33Z",
+      "model": "badger.bbmodel",
+      "number": 24,
+      "page_lang": "en",
+      "point": {
+        "cube": "skull",
+        "face": "west",
+        "part": "body/head",
+        "pivot": [
+          0.0,
+          6.0,
+          -5.0
+        ],
+        "pixel": [
+          622,
+          510
+        ],
+        "position": [
+          -4.0,
+          7.02,
+          -8.08
+        ],
+        "side": "mob's left",
+        "texel": [
+          48,
+          23
+        ]
+      },
+      "reply": {
+        "at": "2026-12-03T13:25:11Z",
+        "change": "770f91cb7e5d",
+        "evidence": {
+          "region": [
+            590,
+            478,
+            654,
+            542
+          ],
+          "region_changed": 66,
+          "region_pixels": 4096,
+          "view_changed": 35545,
+          "view_pixels": 1625166
+        },
+        "text": "Same note as 23, answered there. Snout in line, nose painted (your answer in note 26): muzzle 6x3x3 and snout 4x3x2 are one group again, tipped 12 degrees nose-down about the skull's front (was 8 for the muzzle and 22 for the snout), their tops in one line: 7 at the skull, 6.38 at the muzzle's front, 5.96 at the snout tip (z -14.89); underside 3.03 at the tip to 4.07 under the muzzle. The nose pad stays painted on the snout's front (2x2, black, the top edge a step lighter). 21 cubes, 0.62 x 0.62 x 1.60 blocks. eat_ground's head pose is back at the contributor's -13 degrees: the snout tip reaches 0.00 (feet -0.05 front, -0.02 hind). Curled up the muzzle goes 1.69 into the chest, the snout 1.12. check: 0 problems."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "The snout should not be tipped more, also make sure you have a visible snout like in the reference images.",
+      "version": {
+        "built": "2026-12-03T13:05:52Z",
+        "hash": "2ae5e6d801dc"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 1017,
+        "part": null,
+        "pitch": 34.0,
+        "time": 0.0,
+        "width": 1598,
+        "yaw": 317.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-03T13:16:20Z",
+      "model": "badger.bbmodel",
+      "number": 25,
+      "page_lang": "en",
+      "point": {
+        "cube": "skull",
+        "face": "east",
+        "part": "body/head",
+        "pivot": [
+          0.0,
+          6.0,
+          -5.0
+        ],
+        "pixel": [
+          843,
+          606
+        ],
+        "position": [
+          4.0,
+          6.79,
+          -8.42
+        ],
+        "side": "mob's right",
+        "texel": [
+          37,
+          24
+        ]
+      },
+      "reply": {
+        "at": "2026-12-03T13:25:11Z",
+        "change": "770f91cb7e5d",
+        "evidence": {
+          "region": [
+            811,
+            574,
+            875,
+            638
+          ],
+          "region_changed": 68,
+          "region_pixels": 4096,
+          "view_changed": 28289,
+          "view_pixels": 1625166
+        },
+        "text": "Left as it is for now, as you answered in note 26: the skull's side band (top two rows behind the eye) and the black throat are unchanged. Add your picture and feedback to this note as a further instruction and I will carry it out."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "The two points I selected feature kind of unfaithful striped, remove them and instead make the underside of the head more grey like the body.",
+      "version": {
+        "built": "2026-12-03T13:15:49Z",
+        "hash": "086e765e8b73"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": null,
+      "created": "2026-12-03T13:21:44Z",
+      "model": null,
+      "number": 26,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-03T13:18:45Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Snout in line, nose painted"
+              ],
+              "text": ""
+            },
+            "header": "Snout (notes 23, 24)",
+            "kind": "single",
+            "options": [
+              {
+                "description": "snout tipped no more than the muzzle (both 12 degrees, one straight slope), and the 2x2x1 nose box back on its front, sticking out 1 texel",
+                "label": "Snout in line, nose box back",
+                "recommended": true
+              },
+              {
+                "description": "keep 8 + 14 degrees, put the 2x2x1 nose box back on the snout's front",
+                "label": "Snout tipped as now, nose box back",
+                "recommended": false
+              },
+              {
+                "description": "snout tipped no more than the muzzle (both 12 degrees), the nose pad stays painted",
+                "label": "Snout in line, nose painted",
+                "recommended": false
+              }
+            ],
+            "question": "Notes 23 and 24 were written on the head before note 21's choice was built. Now the muzzle (6x3x3) is tipped 8 degrees and the snout (4x3x2) 14 more (22 in all), with the nose pad painted on the snout's front, so nothing sticks out at the tip. Which do you mean?"
+          },
+          {
+            "answer": {
+              "picked": [],
+              "text": "I'll give you an inspo pic with more feedback later, leave it for now"
+            },
+            "header": "Head stripes (note 25)",
+            "kind": "single",
+            "options": [
+              {
+                "description": "skull sides white without the band, the head's underside grey like the flanks",
+                "label": "Do it as written",
+                "recommended": false
+              },
+              {
+                "description": "keep the stripe on the sides only 1 row high at the eye, keep the throat black",
+                "label": "Narrower band, throat black",
+                "recommended": false
+              },
+              {
+                "description": "",
+                "label": "Keep as it is",
+                "recommended": false
+              }
+            ],
+            "question": "The points are the black band on the skull's sides (top two rows, y 6-8, behind the eye). On a real badger the black stripes run from the nose over the eyes to the ears, so from the side they show as a band at eye height; its chin and throat are black, like its legs and belly (the body's grey is only on the back and flanks). Removing the band and making the underside grey would make the face read less like a badger. What should I do?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-03T13:25:10Z",
+        "change": "770f91cb7e5d",
+        "text": "Snout in line, nose painted (your answer in note 26): muzzle 6x3x3 and snout 4x3x2 are one group again, tipped 12 degrees nose-down about the skull's front (was 8 for the muzzle and 22 for the snout), their tops in one line: 7 at the skull, 6.38 at the muzzle's front, 5.96 at the snout tip (z -14.89); underside 3.03 at the tip to 4.07 under the muzzle. The nose pad stays painted on the snout's front (2x2, black, the top edge a step lighter). 21 cubes, 0.62 x 0.62 x 1.60 blocks. eat_ground's head pose is back at the contributor's -13 degrees: the snout tip reaches 0.00 (feet -0.05 front, -0.02 hind). Curled up the muzzle goes 1.69 into the chest, the snout 1.12. check: 0 problems. Head stripes: left as they are, waiting for your picture (note 25)."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": ""
+    },
+    {
+      "attachments": [
+        "dc7cdd19d43179c3.png"
+      ],
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 1010,
+        "part": null,
+        "pitch": 33.0,
+        "time": 0.0,
+        "width": 1598,
+        "yaw": 35.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-03T13:30:01Z",
+      "model": "badger.bbmodel",
+      "number": 27,
+      "page_lang": "en",
+      "point": null,
+      "reply": {
+        "at": "2026-12-03T13:35:44Z",
+        "change": "08c79e130d55",
+        "text": "Built as option B (note 28). Took B: texture.py paints the head by the new rules (your sketch read as areas, not texel by texel). Stripes: on the tops |x| 1 to the edge, down the skull's front corners over the eyes (top two rows), on the sides only at the eye (the skull's front column, top two rows). Skull sides behind the eye: top two rows white, below light grey (badger_grey 4-5); the skull's front below the muzzle grey 5; undersides of skull, muzzle and snout grey 3-4 (were black / white). Muzzle sides: top row black, the rest white. Snout sides: grey 3, white, grey 4-5 from the top; the black lip only on its front. Texels changed: skull 65%, muzzle 36%, snout 54%; the other cubes as before. check: 0 problems."
+      },
+      "sketch": {
+        "texels": [
+          {
+            "colour": "ece7da",
+            "cube": "skull",
+            "face": "east",
+            "part": "body/head",
+            "ramp": "badger_white",
+            "sheet": [
+              37,
+              24
+            ],
+            "step": 4,
+            "texel": [
+              3,
+              1
+            ]
+          },
+          {
+            "colour": "ece7da",
+            "cube": "skull",
+            "face": "east",
+            "part": "body/head",
+            "ramp": "badger_white",
+            "sheet": [
+              36,
+              24
+            ],
+            "step": 4,
+            "texel": [
+              2,
+              1
+            ]
+          },
+          {
+            "colour": "ddd8cc",
+            "cube": "skull",
+            "face": "east",
+            "part": "body/head",
+            "ramp": "badger_white",
+            "sheet": [
+              35,
+              23
+            ],
+            "step": 3,
+            "texel": [
+              1,
+              0
+            ]
+          },
+          {
+            "colour": "ece7da",
+            "cube": "skull",
+            "face": "east",
+            "part": "body/head",
+            "ramp": "badger_white",
+            "sheet": [
+              36,
+              23
+            ],
+            "step": 4,
+            "texel": [
+              2,
+              0
+            ]
+          },
+          {
+            "colour": "ece7da",
+            "cube": "skull",
+            "face": "west",
+            "part": "body/head",
+            "ramp": "badger_white",
+            "sheet": [
+              48,
+              24
+            ],
+            "step": 4,
+            "texel": [
+              1,
+              1
+            ]
+          },
+          {
+            "colour": "ece7da",
+            "cube": "skull",
+            "face": "west",
+            "part": "body/head",
+            "ramp": "badger_white",
+            "sheet": [
+              49,
+              23
+            ],
+            "step": 4,
+            "texel": [
+              2,
+              0
+            ]
+          },
+          {
+            "colour": "ece7da",
+            "cube": "skull",
+            "face": "west",
+            "part": "body/head",
+            "ramp": "badger_white",
+            "sheet": [
+              49,
+              24
+            ],
+            "step": 4,
+            "texel": [
+              2,
+              1
+            ]
+          },
+          {
+            "colour": "ece7da",
+            "cube": "skull",
+            "face": "west",
+            "part": "body/head",
+            "ramp": "badger_white",
+            "sheet": [
+              50,
+              23
+            ],
+            "step": 4,
+            "texel": [
+              3,
+              0
+            ]
+          },
+          {
+            "colour": "4b4542",
+            "cube": "skull",
+            "face": "up",
+            "part": "body/head",
+            "ramp": "badger_dark",
+            "sheet": [
+              39,
+              21
+            ],
+            "step": 4,
+            "texel": [
+              0,
+              3
+            ]
+          },
+          {
+            "colour": "3d3938",
+            "cube": "skull",
+            "face": "up",
+            "part": "body/head",
+            "ramp": "badger_dark",
+            "sheet": [
+              39,
+              22
+            ],
+            "step": 3,
+            "texel": [
+              0,
+              4
+            ]
+          },
+          {
+            "colour": "312e31",
+            "cube": "skull",
+            "face": "north",
+            "part": "body/head",
+            "ramp": "badger_dark",
+            "sheet": [
+              39,
+              23
+            ],
+            "step": 2,
+            "texel": [
+              0,
+              0
+            ]
+          },
+          {
+            "colour": "3d3938",
+            "cube": "skull",
+            "face": "north",
+            "part": "body/head",
+            "ramp": "badger_dark",
+            "sheet": [
+              46,
+              23
+            ],
+            "step": 3,
+            "texel": [
+              7,
+              0
+            ]
+          },
+          {
+            "colour": "312e31",
+            "cube": "skull",
+            "face": "up",
+            "part": "body/head",
+            "ramp": "badger_dark",
+            "sheet": [
+              46,
+              22
+            ],
+            "step": 2,
+            "texel": [
+              7,
+              4
+            ]
+          },
+          {
+            "colour": "3d3938",
+            "cube": "ear_left",
+            "face": "north",
+            "part": "body/head/ear_left",
+            "ramp": "badger_dark",
+            "sheet": [
+              38,
+              57
+            ],
+            "step": 3,
+            "texel": [
+              1,
+              1
+            ]
+          },
+          {
+            "colour": "3d3938",
+            "cube": "skull",
+            "face": "up",
+            "part": "body/head",
+            "ramp": "badger_dark",
+            "sheet": [
+              46,
+              21
+            ],
+            "step": 3,
+            "texel": [
+              7,
+              3
+            ]
+          },
+          {
+            "colour": "3d3938",
+            "cube": "skull",
+            "face": "west",
+            "part": "body/head",
+            "ramp": "badger_dark",
+            "sheet": [
+              47,
+              23
+            ],
+            "step": 3,
+            "texel": [
+              0,
+              0
+            ]
+          },
+          {
+            "colour": "4b4542",
+            "cube": "skull",
+            "face": "east",
+            "part": "body/head",
+            "ramp": "badger_dark",
+            "sheet": [
+              38,
+              23
+            ],
+            "step": 4,
+            "texel": [
+              4,
+              0
+            ]
+          },
+          {
+            "colour": "312e31",
+            "cube": "skull",
+            "face": "north",
+            "part": "body/head",
+            "ramp": "badger_dark",
+            "sheet": [
+              46,
+              24
+            ],
+            "step": 2,
+            "texel": [
+              7,
+              1
+            ]
+          },
+          {
+            "colour": "4b4542",
+            "cube": "skull",
+            "face": "west",
+            "part": "body/head",
+            "ramp": "badger_dark",
+            "sheet": [
+              48,
+              23
+            ],
+            "step": 4,
+            "texel": [
+              1,
+              0
+            ]
+          },
+          {
+            "colour": "4b4542",
+            "cube": "skull",
+            "face": "north",
+            "part": "body/head",
+            "ramp": "badger_dark",
+            "sheet": [
+              39,
+              24
+            ],
+            "step": 4,
+            "texel": [
+              0,
+              1
+            ]
+          },
+          {
+            "colour": "4b4542",
+            "cube": "skull",
+            "face": "east",
+            "part": "body/head",
+            "ramp": "badger_dark",
+            "sheet": [
+              37,
+              23
+            ],
+            "step": 4,
+            "texel": [
+              3,
+              0
+            ]
+          },
+          {
+            "colour": "3d3938",
+            "cube": "skull",
+            "face": "up",
+            "part": "body/head",
+            "ramp": "badger_dark",
+            "sheet": [
+              46,
+              19
+            ],
+            "step": 3,
+            "texel": [
+              7,
+              1
+            ]
+          },
+          {
+            "colour": "3d3938",
+            "cube": "skull",
+            "face": "up",
+            "part": "body/head",
+            "ramp": "badger_dark",
+            "sheet": [
+              39,
+              19
+            ],
+            "step": 3,
+            "texel": [
+              0,
+              1
+            ]
+          },
+          {
+            "colour": "312e31",
+            "cube": "skull",
+            "face": "up",
+            "part": "body/head",
+            "ramp": "badger_dark",
+            "sheet": [
+              39,
+              18
+            ],
+            "step": 2,
+            "texel": [
+              0,
+              0
+            ]
+          },
+          {
+            "colour": "3d3938",
+            "cube": "skull",
+            "face": "up",
+            "part": "body/head",
+            "ramp": "badger_dark",
+            "sheet": [
+              46,
+              18
+            ],
+            "step": 3,
+            "texel": [
+              7,
+              0
+            ]
+          },
+          {
+            "colour": "3d3938",
+            "cube": "skull",
+            "face": "west",
+            "part": "body/head",
+            "ramp": "badger_dark",
+            "sheet": [
+              47,
+              24
+            ],
+            "step": 3,
+            "texel": [
+              0,
+              1
+            ]
+          },
+          {
+            "colour": "312e31",
+            "cube": "skull",
+            "face": "east",
+            "part": "body/head",
+            "ramp": "badger_dark",
+            "sheet": [
+              38,
+              24
+            ],
+            "step": 2,
+            "texel": [
+              4,
+              1
+            ]
+          },
+          {
+            "colour": "c4beb2",
+            "cube": "skull",
+            "face": "west",
+            "part": "body/head",
+            "ramp": "badger_grey",
+            "sheet": [
+              47,
+              26
+            ],
+            "step": 6,
+            "texel": [
+              0,
+              3
+            ]
+          },
+          {
+            "colour": "aba69d",
+            "cube": "skull",
+            "face": "west",
+            "part": "body/head",
+            "ramp": "badger_grey",
+            "sheet": [
+              48,
+              26
+            ],
+            "step": 5,
+            "texel": [
+              1,
+              3
+            ]
+          },
+          {
+            "colour": "918e88",
+            "cube": "skull",
+            "face": "west",
+            "part": "body/head",
+            "ramp": "badger_grey",
+            "sheet": [
+              49,
+              26
+            ],
+            "step": 4,
+            "texel": [
+              2,
+              3
+            ]
+          },
+          {
+            "colour": "aba69d",
+            "cube": "skull",
+            "face": "west",
+            "part": "body/head",
+            "ramp": "badger_grey",
+            "sheet": [
+              50,
+              26
+            ],
+            "step": 5,
+            "texel": [
+              3,
+              3
+            ]
+          },
+          {
+            "colour": "918e88",
+            "cube": "skull",
+            "face": "west",
+            "part": "body/head",
+            "ramp": "badger_grey",
+            "sheet": [
+              50,
+              25
+            ],
+            "step": 4,
+            "texel": [
+              3,
+              2
+            ]
+          },
+          {
+            "colour": "c4beb2",
+            "cube": "skull",
+            "face": "west",
+            "part": "body/head",
+            "ramp": "badger_grey",
+            "sheet": [
+              49,
+              25
+            ],
+            "step": 6,
+            "texel": [
+              2,
+              2
+            ]
+          },
+          {
+            "colour": "c4beb2",
+            "cube": "muzzle",
+            "face": "down",
+            "part": "body/head/muzzle",
+            "ramp": "badger_grey",
+            "sheet": [
+              34,
+              49
+            ],
+            "step": 6,
+            "texel": [
+              5,
+              1
+            ]
+          },
+          {
+            "colour": "aba69d",
+            "cube": "muzzle",
+            "face": "down",
+            "part": "body/head/muzzle",
+            "ramp": "badger_grey",
+            "sheet": [
+              32,
+              49
+            ],
+            "step": 5,
+            "texel": [
+              3,
+              1
+            ]
+          },
+          {
+            "colour": "c4beb2",
+            "cube": "skull",
+            "face": "north",
+            "part": "body/head",
+            "ramp": "badger_grey",
+            "sheet": [
+              39,
+              26
+            ],
+            "step": 6,
+            "texel": [
+              0,
+              3
+            ]
+          },
+          {
+            "colour": "918e88",
+            "cube": "skull",
+            "face": "east",
+            "part": "body/head",
+            "ramp": "badger_grey",
+            "sheet": [
+              38,
+              26
+            ],
+            "step": 4,
+            "texel": [
+              4,
+              3
+            ]
+          },
+          {
+            "colour": "c4beb2",
+            "cube": "skull",
+            "face": "east",
+            "part": "body/head",
+            "ramp": "badger_grey",
+            "sheet": [
+              37,
+              26
+            ],
+            "step": 6,
+            "texel": [
+              3,
+              3
+            ]
+          },
+          {
+            "colour": "c4beb2",
+            "cube": "skull",
+            "face": "east",
+            "part": "body/head",
+            "ramp": "badger_grey",
+            "sheet": [
+              36,
+              26
+            ],
+            "step": 6,
+            "texel": [
+              2,
+              3
+            ]
+          },
+          {
+            "colour": "c4beb2",
+            "cube": "skull",
+            "face": "east",
+            "part": "body/head",
+            "ramp": "badger_grey",
+            "sheet": [
+              35,
+              25
+            ],
+            "step": 6,
+            "texel": [
+              1,
+              2
+            ]
+          },
+          {
+            "colour": "918e88",
+            "cube": "skull",
+            "face": "east",
+            "part": "body/head",
+            "ramp": "badger_grey",
+            "sheet": [
+              35,
+              26
+            ],
+            "step": 4,
+            "texel": [
+              1,
+              3
+            ]
+          },
+          {
+            "colour": "918e88",
+            "cube": "skull",
+            "face": "east",
+            "part": "body/head",
+            "ramp": "badger_grey",
+            "sheet": [
+              36,
+              25
+            ],
+            "step": 4,
+            "texel": [
+              2,
+              2
+            ]
+          },
+          {
+            "colour": "aba69d",
+            "cube": "skull",
+            "face": "east",
+            "part": "body/head",
+            "ramp": "badger_grey",
+            "sheet": [
+              35,
+              24
+            ],
+            "step": 5,
+            "texel": [
+              1,
+              1
+            ]
+          },
+          {
+            "colour": "c4beb2",
+            "cube": "snout",
+            "face": "west",
+            "part": "body/head/muzzle",
+            "ramp": "badger_grey",
+            "sheet": [
+              57,
+              52
+            ],
+            "step": 6,
+            "texel": [
+              1,
+              2
+            ]
+          },
+          {
+            "colour": "c4beb2",
+            "cube": "snout",
+            "face": "east",
+            "part": "body/head/muzzle",
+            "ramp": "badger_grey",
+            "sheet": [
+              50,
+              52
+            ],
+            "step": 6,
+            "texel": [
+              0,
+              2
+            ]
+          },
+          {
+            "colour": "c4beb2",
+            "cube": "snout",
+            "face": "west",
+            "part": "body/head/muzzle",
+            "ramp": "badger_grey",
+            "sheet": [
+              56,
+              52
+            ],
+            "step": 6,
+            "texel": [
+              0,
+              2
+            ]
+          },
+          {
+            "colour": "c4beb2",
+            "cube": "snout",
+            "face": "west",
+            "part": "body/head/muzzle",
+            "ramp": "badger_grey",
+            "sheet": [
+              56,
+              51
+            ],
+            "step": 6,
+            "texel": [
+              0,
+              1
+            ]
+          },
+          {
+            "colour": "c4beb2",
+            "cube": "snout",
+            "face": "east",
+            "part": "body/head/muzzle",
+            "ramp": "badger_grey",
+            "sheet": [
+              51,
+              52
+            ],
+            "step": 6,
+            "texel": [
+              1,
+              2
+            ]
+          },
+          {
+            "colour": "777674",
+            "cube": "snout",
+            "face": "west",
+            "part": "body/head/muzzle",
+            "ramp": "badger_grey",
+            "sheet": [
+              56,
+              50
+            ],
+            "step": 3,
+            "texel": [
+              0,
+              0
+            ]
+          },
+          {
+            "colour": "918e88",
+            "cube": "snout",
+            "face": "east",
+            "part": "body/head/muzzle",
+            "ramp": "badger_grey",
+            "sheet": [
+              51,
+              50
+            ],
+            "step": 4,
+            "texel": [
+              1,
+              0
+            ]
+          },
+          {
+            "colour": "cac6bd",
+            "cube": "skull",
+            "face": "north",
+            "part": "body/head",
+            "ramp": "badger_white",
+            "sheet": [
+              46,
+              25
+            ],
+            "step": 2,
+            "texel": [
+              7,
+              2
+            ]
+          },
+          {
+            "colour": "ddd8cc",
+            "cube": "muzzle",
+            "face": "west",
+            "part": "body/head/muzzle",
+            "ramp": "badger_white",
+            "sheet": [
+              31,
+              52
+            ],
+            "step": 3,
+            "texel": [
+              2,
+              1
+            ]
+          },
+          {
+            "colour": "ddd8cc",
+            "cube": "muzzle",
+            "face": "west",
+            "part": "body/head/muzzle",
+            "ramp": "badger_white",
+            "sheet": [
+              30,
+              52
+            ],
+            "step": 3,
+            "texel": [
+              1,
+              1
+            ]
+          },
+          {
+            "colour": "ddd8cc",
+            "cube": "muzzle",
+            "face": "north",
+            "part": "body/head/muzzle",
+            "ramp": "badger_white",
+            "sheet": [
+              28,
+              52
+            ],
+            "step": 3,
+            "texel": [
+              5,
+              1
+            ]
+          },
+          {
+            "colour": "ece7da",
+            "cube": "muzzle",
+            "face": "west",
+            "part": "body/head/muzzle",
+            "ramp": "badger_white",
+            "sheet": [
+              29,
+              52
+            ],
+            "step": 4,
+            "texel": [
+              0,
+              1
+            ]
+          },
+          {
+            "colour": "ddd8cc",
+            "cube": "snout",
+            "face": "west",
+            "part": "body/head/muzzle",
+            "ramp": "badger_white",
+            "sheet": [
+              57,
+              51
+            ],
+            "step": 3,
+            "texel": [
+              1,
+              1
+            ]
+          },
+          {
+            "colour": "cac6bd",
+            "cube": "muzzle",
+            "face": "north",
+            "part": "body/head/muzzle",
+            "ramp": "badger_white",
+            "sheet": [
+              23,
+              52
+            ],
+            "step": 2,
+            "texel": [
+              0,
+              1
+            ]
+          },
+          {
+            "colour": "cac6bd",
+            "cube": "snout",
+            "face": "east",
+            "part": "body/head/muzzle",
+            "ramp": "badger_white",
+            "sheet": [
+              50,
+              51
+            ],
+            "step": 2,
+            "texel": [
+              0,
+              1
+            ]
+          },
+          {
+            "colour": "ddd8cc",
+            "cube": "snout",
+            "face": "east",
+            "part": "body/head/muzzle",
+            "ramp": "badger_white",
+            "sheet": [
+              51,
+              51
+            ],
+            "step": 3,
+            "texel": [
+              1,
+              1
+            ]
+          },
+          {
+            "colour": "ddd8cc",
+            "cube": "muzzle",
+            "face": "east",
+            "part": "body/head/muzzle",
+            "ramp": "badger_white",
+            "sheet": [
+              20,
+              52
+            ],
+            "step": 3,
+            "texel": [
+              0,
+              1
+            ]
+          },
+          {
+            "colour": "ddd8cc",
+            "cube": "muzzle",
+            "face": "east",
+            "part": "body/head/muzzle",
+            "ramp": "badger_white",
+            "sheet": [
+              21,
+              52
+            ],
+            "step": 3,
+            "texel": [
+              1,
+              1
+            ]
+          },
+          {
+            "colour": "ece7da",
+            "cube": "muzzle",
+            "face": "east",
+            "part": "body/head/muzzle",
+            "ramp": "badger_white",
+            "sheet": [
+              22,
+              52
+            ],
+            "step": 4,
+            "texel": [
+              2,
+              1
+            ]
+          },
+          {
+            "colour": "ddd8cc",
+            "cube": "skull",
+            "face": "west",
+            "part": "body/head",
+            "ramp": "badger_white",
+            "sheet": [
+              48,
+              25
+            ],
+            "step": 3,
+            "texel": [
+              1,
+              2
+            ]
+          },
+          {
+            "colour": "cac6bd",
+            "cube": "skull",
+            "face": "east",
+            "part": "body/head",
+            "ramp": "badger_white",
+            "sheet": [
+              37,
+              25
+            ],
+            "step": 2,
+            "texel": [
+              3,
+              2
+            ]
+          }
+        ],
+        "voxels": []
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "i was kinda thinking of sth like this, although obviously not exactly as my pixel art skills are far from perfect, also probably a bit more grey under the head. Can you side by side a refined version of my idea with the current one?",
+      "version": {
+        "built": "2026-12-03T13:22:45Z",
+        "hash": "612c38c2c62a"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": null,
+      "choice": {
+        "answer": "B",
+        "asked": "2026-12-03T13:33:35Z",
+        "options": [
+          {
+            "file": "options/a.bbmodel",
+            "label": "head colours now"
+          },
+          {
+            "file": "options/b.bbmodel",
+            "label": "your idea, refined"
+          }
+        ],
+        "question": "Note 27. B carries out your painted texels as rules in texture.py; A is the head as it is now (geometry the same in both). In B: the black stripes on top run from |x| 1 out to the skull's edges and down its front corners over the eyes (top two rows); on the sides they show only at the eye (the skull's front column, top two rows), not as a band to the ear. Behind the eye the top two rows of the skull's sides are white (the cheek), below them light grey (badger_grey 4-5) down to the jaw. The skull's front below the muzzle is one grey (step 5); the undersides of skull, muzzle and snout are grey (3-4) instead of black/white. The muzzle's sides keep only their top row black, the rest white; the snout's sides are mid grey (3) on top, white in the middle, light grey (4-5) at the bottom; the black lip stays on the snout's front only. Ears and nose pad unchanged. check: 0 problems (skull front 6 colours). Which?"
+      },
+      "created": "2026-12-03T13:34:43Z",
+      "model": null,
+      "number": 28,
+      "page_lang": "en",
+      "point": null,
+      "reply": {
+        "at": "2026-12-03T13:35:43Z",
+        "change": "08c79e130d55",
+        "text": "Took B: texture.py paints the head by the new rules (your sketch read as areas, not texel by texel). Stripes: on the tops |x| 1 to the edge, down the skull's front corners over the eyes (top two rows), on the sides only at the eye (the skull's front column, top two rows). Skull sides behind the eye: top two rows white, below light grey (badger_grey 4-5); the skull's front below the muzzle grey 5; undersides of skull, muzzle and snout grey 3-4 (were black / white). Muzzle sides: top row black, the rest white. Snout sides: grey 3, white, grey 4-5 from the top; the black lip only on its front. Texels changed: skull 65%, muzzle 36%, snout 54%; the other cubes as before. check: 0 problems."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": ""
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 1017,
+        "part": null,
+        "pitch": 14.0,
+        "time": 0.0,
+        "width": 1598,
+        "yaw": 273.0,
+        "zoom": 1.01
+      },
+      "created": "2026-12-03T13:37:13Z",
+      "model": "badger.bbmodel",
+      "number": 29,
+      "page_lang": "en",
+      "point": {
+        "cube": "skull",
+        "face": "east",
+        "part": "body/head",
+        "pivot": [
+          0.0,
+          6.0,
+          -5.0
+        ],
+        "pixel": [
+          996,
+          474
+        ],
+        "position": [
+          4.0,
+          7.68,
+          -8.55
+        ],
+        "side": "mob's right",
+        "texel": [
+          37,
+          23
+        ]
+      },
+      "reply": {
+        "at": "2026-12-03T13:38:13Z",
+        "change": "25558d2df75c",
+        "evidence": {
+          "region": [
+            964,
+            442,
+            1028,
+            506
+          ],
+          "region_changed": 1349,
+          "region_pixels": 4096,
+          "view_changed": 2818,
+          "view_pixels": 1625166
+        },
+        "text": "The skull's sides now have their whole top row black (y 7..8, z -10..-5, 4 more texels on each side: the stripe runs back to the ear), two rows deep at the eye as before; the white cheek row below and the grey under it are unchanged. Texels changed: skull 4% (8 of 210). check: 0 problems."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "These could probably be black as well",
+      "version": {
+        "built": "2026-12-03T13:35:17Z",
+        "hash": "9fbaebade1be"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": null,
+      "created": "2026-12-03T13:37:18Z",
+      "model": null,
+      "number": 30,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-03T13:36:44Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "More changes first"
+              ],
+              "text": ""
+            },
+            "header": "Ship",
+            "kind": "single",
+            "options": [
+              {
+                "description": "commit and push to the pull request, post the PR comment",
+                "label": "Ship it",
+                "recommended": true
+              },
+              {
+                "description": "I keep waiting for notes",
+                "label": "More changes first",
+                "recommended": false
+              }
+            ],
+            "question": "Every note (19-28) is accepted: hind claws, the tipped muzzle with the painted nose pad, and the new head colours. The page shows no Ship button after a Ship, so: shall I commit and push these changes to the pull request now (ship), or do you want more changes first?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-03T13:40:53Z",
+        "change": "8c1e8c128032",
+        "text": "Waiting for more notes; note 31 is done."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": ""
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 1017,
+        "part": null,
+        "pitch": 24.0,
+        "time": 0.0,
+        "width": 1598,
+        "yaw": 97.0,
+        "zoom": 1.75
+      },
+      "created": "2026-12-03T13:39:34Z",
+      "model": "badger.bbmodel",
+      "number": 31,
+      "page_lang": "en",
+      "point": {
+        "cube": "skull",
+        "face": "west",
+        "part": "body/head",
+        "pivot": [
+          0.0,
+          6.0,
+          -5.0
+        ],
+        "pixel": [
+          473,
+          469
+        ],
+        "position": [
+          -4.0,
+          7.55,
+          -7.58
+        ],
+        "side": "mob's left",
+        "texel": [
+          49,
+          23
+        ]
+      },
+      "points": [
+        {
+          "cube": "skull",
+          "face": "west",
+          "part": "body/head",
+          "pivot": [
+            0.0,
+            6.0,
+            -5.0
+          ],
+          "pixel": [
+            473,
+            469
+          ],
+          "position": [
+            -4.0,
+            7.55,
+            -7.58
+          ],
+          "side": "mob's left",
+          "texel": [
+            49,
+            23
+          ]
+        },
+        {
+          "cube": "skull",
+          "face": "west",
+          "part": "body/head",
+          "pivot": [
+            0.0,
+            6.0,
+            -5.0
+          ],
+          "pixel": [
+            527,
+            469
+          ],
+          "position": [
+            -4.0,
+            7.6,
+            -6.59
+          ],
+          "side": "mob's left",
+          "texel": [
+            50,
+            23
+          ]
+        }
+      ],
+      "reply": {
+        "at": "2026-12-03T13:40:52Z",
+        "change": "8c1e8c128032",
+        "evidence": {
+          "region": [
+            441,
+            437,
+            505,
+            501
+          ],
+          "region_changed": 2606,
+          "region_pixels": 4096,
+          "regions": [
+            {
+              "region": [
+                441,
+                437,
+                505,
+                501
+              ],
+              "region_changed": 2606,
+              "region_pixels": 4096
+            },
+            {
+              "region": [
+                495,
+                437,
+                559,
+                501
+              ],
+              "region_changed": 2877,
+              "region_pixels": 4096
+            }
+          ],
+          "view_changed": 4983,
+          "view_pixels": 1625166
+        },
+        "text": "The two top-row texels under each ear (z -8..-6, y 7..8) are white again on both sides, 4 texels in all; the top row stays black in front of them (z -10..-8, the stripe from the eye) and behind them (z -6..-5). check: 0 problems."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "These four white again",
+      "version": {
+        "built": "2026-12-03T13:37:50Z",
+        "hash": "9a88444907e2"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 1010,
+        "part": null,
+        "pitch": -23.0,
+        "time": 0.0,
+        "width": 1598,
+        "yaw": 51.0,
+        "zoom": 1.75
+      },
+      "created": "2026-12-03T13:41:31Z",
+      "model": "badger.bbmodel",
+      "number": 32,
+      "page_lang": "en",
+      "point": null,
+      "reply": {
+        "at": "2026-12-03T13:42:34Z",
+        "change": "c57de2549787",
+        "text": "Flipped on all four claw boxes: the black gaps now fall on the other columns, so each paw's outermost column is a full pale claw and the innermost the dark one-texel hint (front and top faces; seen from the front the right paws read W B W B from the outside in). The claws' sides stay pale. Texels changed: 89% of each claw box. check: 0 problems."
+      },
+      "rounds": [
+        {
+          "created": "2026-12-03T13:42:43Z",
+          "kind": "revert",
+          "page_lang": "en",
+          "reply": {
+            "at": "2026-12-03T13:43:35Z",
+            "change": "8bc3e5d12c95",
+            "text": "Reverted: the claw pattern is back as before note 32 (outermost column dark, innermost a full pale claw, on all four claw boxes); nothing else changed. check: 0 problems."
+          },
+          "reverts": 1,
+          "text": ""
+        }
+      ],
+      "selection": [
+        {
+          "cube": "hind_claws_right",
+          "except": [],
+          "kind": "cube",
+          "part": "body/hind_leg_right"
+        },
+        {
+          "cube": "front_claws_left",
+          "except": [],
+          "kind": "cube",
+          "part": "body/front_leg_left"
+        },
+        {
+          "cube": "hind_claws_left",
+          "except": [],
+          "kind": "cube",
+          "part": "body/hind_leg_left"
+        },
+        {
+          "cube": "front_claws_right",
+          "except": [],
+          "kind": "cube",
+          "part": "body/front_leg_right"
+        }
+      ],
+      "stage": "animated",
+      "status": "reverted",
+      "text": "Flip all claw rows so the full claw is outside and the one pixel hint inside",
+      "version": {
+        "built": "2026-12-03T13:40:04Z",
+        "hash": "250994b70cce"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": "walk",
+        "flat": false,
+        "grid": false,
+        "height": 1010,
+        "part": null,
+        "pitch": 19.0,
+        "time": 0.2333,
+        "width": 1598,
+        "yaw": 239.0,
+        "zoom": 1.75
+      },
+      "created": "2026-12-03T13:43:58Z",
+      "model": "badger.bbmodel",
+      "number": 33,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 14,
+        "frames": 60,
+        "length": 1.0,
+        "playing": true
+      },
+      "point": null,
+      "reply": {
+        "at": "2026-12-03T13:44:19Z",
+        "change": null,
+        "text": "Shipping: preview, check, then ship commits and pushes to pull request #17, and the PR comment lists the changes and the contributor's two remaining foot fixes (wake_up, attack)."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "Ship it",
+      "version": {
+        "built": "2026-12-03T13:43:11Z",
+        "hash": "250994b70cce"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 14,
+        "playing": true,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": null,
+      "created": "2026-12-03T14:46:43Z",
+      "model": null,
+      "number": 34,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-03T14:45:21Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Yes, ship it"
+              ],
+              "text": ""
+            },
+            "header": "Badger feet",
+            "kind": "single",
+            "options": [
+              {
+                "description": "I push it to pull request #17 for the owner's review",
+                "label": "Yes, ship it",
+                "recommended": false
+              },
+              {
+                "description": "Write a note on the page, or use Other to say what to change",
+                "label": "Not yet",
+                "recommended": false
+              }
+            ],
+            "question": "The owner's two fixes are in. wake_up (the stretch, 3.8-5.9 s): the paws sank 0.22 texel and then hopped 0.75; now they stay within 0.1 texel of the ground. attack (the lunge, 0.2-0.46 s): the front paws sank 0.25 texel and now at most 0.06; the hind feet also hopped 0.58 and now stay down. Head, colours and claws are unchanged. Please play both animations. Are you happy, and should I ship the badger?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-03T14:46:57Z",
+        "change": null,
+        "text": "Shipping now: the commit goes to pull request #17 with the numbers for the owner."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": ""
+    }
+  ]
+}
