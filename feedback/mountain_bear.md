@@ -13,12 +13,16 @@
 - `gait.walk`'s result lines (slide, sink, overlap, socket travel) made the gallop's body motion a three-try search: `heave=0.3` alone kept every foot under 0.15 sink.
 - `joints --animation` found the neck gap (up to 2.25 texels when the head goes down) that a hidden neck block, buried inside the skull, then filled.
 
+Update 1: `check`'s warnings plus the issue made a complete list; `measure --animation`'s seam lines settled each loop section in one or two tries, and `measure --pose` showed the sleep poses with nothing but legs below the ground before `ground=True` was switched on.
+
 ## What did not work
 
 - The contributor asked for much more detail (24 -> 61 boxes) and for no hump, against the style guide and the idea. One objection per point is right, but the guides give no line for how far a common mob may go; recorded under Contributor decisions in `behaviour.md`.
 - `notes --resolve` refused a real change (a hind shank widened towards a straight side camera) as "nothing changed there"; `--force` was needed for a visible change.
 - `joints --animation` takes over two minutes for the long one-shots (rear 4.2 s, wake_up 7 s): a scan of all animations has to run in the background.
 - Notes written on an older build (two "more round" notes arrived after the change that answered them) each needed their own answer.
+
+Update 1: a rebuild re-encoded all eight PNGs with unchanged pixels (`mountain_bear-png-reencoded.md`); the encodings were put back by hand. `joints` on the 17.4 s sleep and the other long one-shots again took minutes each, so it ran in the background.
 
 ## Tips and tricks
 
@@ -28,8 +32,12 @@
 - Reusing ramps across materials (`boar_tusk` for pale claws, `bear_muzzle` as a blond body ramp) saved agreeing new ramps; clamp `break_up` results with `np.clip` to keep the texture at 16 colours, since `break_up` dithers past a rule's own clip.
 - Keep every rotating fur plane in its own part with the pivot on its hanging edge: run, sleep and the shake could then move each plane with a lag without touching the geometry.
 
+Update 1: the coastal bear's moved script was the template: its sleep timeline took the mountain bear's own poses unchanged. Put a loop section's ends where the fastest formula passes through the middle of its swing (the dig's rakes: kink 30 -> 2.7 degrees per second). Track a corner with `geometry.cube_matrices` to find which sign of a gesture is "back" and "out".
+
 ## Problems found
 
 - `measure --model` takes only a file name in the mob's folder, not `options/a.bbmodel` (as in `golden_eagle-measure-model-only-in-mob-folder.md`); the two hump options could not be measured.
 - `animations.toml` says `fall_asleep` loops "once", yet the sleep set ends in a held pose; with "once" the game must hold the last frame itself. Worth a line in `animating.md`.
 - The `[run]` table is described in `layout.md`, but no merged mob's card has one yet, so there is no example of what the game side reads from it.
+
+Update 1: the coastal bear's ear flick turns both ears inwards, its comment says out (`mountain_bear-ear-flick-sideways-sign.md`). The approved stretch pose put the forepaws 2.4 texels into the ground, against this note's own tip on front-down poses; `ground=True` now draws the legs up instead.

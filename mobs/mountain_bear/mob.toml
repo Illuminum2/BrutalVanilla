@@ -15,18 +15,25 @@ tools = "build.py with a coding agent"
 
 [animations]
 walk = "Slow lateral four-beat walk, head low, the shoulders rolling"
-idle = "Standing: breathing, head turns, the nose raised to scent, an ear flick"
 run = "A gallop, the body bunching and stretching; for charging and fleeing"
-dig = "The front paws rake the turf in turn, nose down, now and then a pull with the teeth"
-rear = "Rising on the hind legs to look and scent around, a few head turns, dropping back"
-attack = "A swipe of the right front paw from four legs"
-eat_ground = "Head down at what it dug up: tearing jerks and chewing nods"
-fall_asleep = "Lies down on the belly, the head onto the front paws"
-sleep = "Asleep on the belly: slow breathing, an ear twitch"
-wake_up = "Lifts the head, pushes up, a long stretch forward and a shake"
+breathe = "The barrel widens and settles, one breath in 2.5 s; the fur under it rocks with it"
+sway = "The low head drifts a little to each side and nods"
+ear_flick = "An ear flicks back"
+sniff = "The nose lifts to scent the air, with two quick nods"
+dig = "Front low, the front paws rake the turf in turn, nose down, a pull with the teeth (the loop)"
+rear = "Rising on the hind legs to look and scent around, short sniffs at the top (the loop), dropping back"
+attack = "A swipe of the right front paw from four legs: half up onto the hind legs, down hard and forward"
+eat_ground = "Head down at what it dug up: tearing jerks, then chewing nods (the loop)"
+sleep = "Lies down on the belly, the head onto the front paws; sleeps breathing slowly (the loop); lifts the head and looks round, pushes up, a long stretch forward and a shake"
 
-[planned]
-charge = "A short bluff charge at a surprised player, stopping short"
+[play]
+dig = { loop = [0.9, 3.3], claims = ["head", "front_leg_right", "front_leg_left"] }
+rear = { loop = [1.25, 2.45] }
+attack = { claims = ["ear_right", "ear_left"], marks = { hit = 0.68 } }
+eat_ground = { loop = [2.1, 2.7], claims = ["head"] }
+sleep = { loop = [3.0, 9.0], hurry = { from = 12.2, to = 14.4, least = 1.2 }, claims = ["body", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "ear_right", "ear_left", "ruff", "collar_right", "collar_left", "flank_fur_right", "flank_fur_left", "fringe_right", "fringe_left"] }
+ear_flick = { every = [3, 10] }
+sniff = { every = [6, 20] }
 
 [forms]
 old = "a grey muzzle, scars, a patchier coat"
@@ -34,10 +41,3 @@ old = "a grey muzzle, scars, a patchier coat"
 [coats]
 pale = "Blond-tan with cream tips; common on dry open slopes"
 
-[walk]
-stride = 0.455
-length = 1.0
-
-[run]
-stride = 1.18
-length = 0.6

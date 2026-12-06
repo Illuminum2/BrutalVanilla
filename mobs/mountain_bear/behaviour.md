@@ -4,6 +4,8 @@
 
 - A pale, grizzled brown bear of open high slopes that digs up roots and ground squirrels and stands up to look around.
 - First version: all ten wanted animations, from walk, idle and run to dig, rear, attack, eat_ground and the three sleep ones.
+- Update 1 (issue 79): moved to the layered animations: the ambients `breathe` and `sway` and the gestures
+  `ear_flick` and `sniff` instead of `idle`, one `sleep` action, loop sections in `dig`, `eat_ground`, `rear`.
 - Reads by the raised, shaggy shoulders, the long front claws and the pale-tipped fur on the back and shoulders.
 - Ears, tail, the neck ruff and the belly fringe only follow the body, late and small.
 - Walk: a slow lateral four-beat walk up to about 1.5 blocks/s, a gallop when charging or fleeing.
@@ -13,9 +15,10 @@
 What the idea leaves open, or the real animal does differently:
 
 - **Rear is looking, not threatening.** A real bear stands up to see and
-  scent, not to warn. Here `rear` is only that, with head turns at the
-  top. Its warning is a short bluff charge (`charge`, planned); huffing
-  and jaw popping are sounds, not animation.
+  scent, not to warn. Here `rear` is only that, with short sniffs at
+  the top; the game turns the head to look. Its bluff charge is the
+  `run` and a stop, which the game does; a threat display would be
+  `warn` (not made). Huffing and jaw popping are sounds, not animation.
 - **Dig** works the front legs in turn, claws raking back under the body,
   with now and then a pull at the turf with the teeth (a head jerk). The
   claws are part of the front legs, not parts of their own.
@@ -30,16 +33,17 @@ What the idea leaves open, or the real animal does differently:
 
 | animation | trigger | parts that move |
 |---|---|---|
-| `walk` | moving | four legs; `body` bob and roll; `head` low nod; `ear_left`, `ear_right`, `tail`, `ruff` follow |
-| `idle` | standing | `body` breathing; `head` turn and nose up; one ear flick |
+| `walk` | moving | four legs; `body` bob and roll; `head` low nod; `ear_left`, `ear_right`, `tail`, `ruff` and the fur follow |
 | `run` | charging, fleeing | four legs in a gallop; `body` bunches and stretches; `head` level; `ruff` follows |
-| `dig` | on grass or dirt, now and then | `front_leg_left`, `front_leg_right` rake in turn; `body` low in front; `head` down, a jerk |
-| `rear` | player in sight, now and then | `body` up about the hips; hind legs planted; front legs hang; `head` turns, nose up |
+| `breathe` | always (ambient) | `body` widens, one breath in 2.5 s; `ruff`, `fringe_*`, `flank_fur_*` rock with it |
+| `sway` | always (ambient) | `head` drifts a little to each side and nods |
+| `ear_flick` | now and then (gesture) | one ear flicks back and out |
+| `sniff` | now and then (gesture) | `head`: the nose lifts, two quick nods |
+| `dig` | on grass or dirt, now and then | `front_leg_left`, `front_leg_right` rake in turn; `body` low in front; `head` down, nods and a pull (the loop) |
+| `rear` | player in sight, now and then | `body` up about the hips; hind legs planted; front legs hang; short sniffs at the top (the loop) |
 | `attack` | player close | `front_leg_right` swipes out and down; `body`, `head` lean in |
-| `eat_ground` | after `dig`, food on the ground | `head` down, tearing jerks and chewing nods |
-| `fall_asleep` | night or rest | `body` lowers onto the belly; legs fold forward; `head` onto the paws |
-| `sleep` | asleep | `body` slow breathing; an ear twitch |
-| `wake_up` | after sleep | `head` up; `body` pushes up; a long stretch forward; a shake |
+| `eat_ground` | after `dig`, food on the ground | `head` down, tearing jerks and chewing nods (the loop) |
+| `sleep` | night or rest | lies down on the belly, legs folded, `head` onto the paws; slow breathing and an ear twitch (the loop); `head` up and looks round, `body` pushes up, a long stretch forward, a shake |
 
 ## Gait
 
