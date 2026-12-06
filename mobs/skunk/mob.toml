@@ -17,14 +17,14 @@ walk = "Slow shuffling walk, rump bobbing, tail swaying out behind"
 run = "Clumsy gallop when it hurries, near a half-bound: the hind feet together, then the front feet; the tail streaming behind"
 breathe = "The waist widens and narrows fast, one breath a second"
 sniff = "The nose dips to the ground and works in quick nods, then comes up"
-eat_ground = "Nosing about on the ground, quick bites at the food, chewing with the nose just off the ground (the loop); head up again"
+eat_ground = "Head down; nosing about on the ground, quick bites at the food, chewing with the nose just off the ground (the loop); head up again"
 sleep = "Drops onto the belly and curls round, the head against the flank and the tail over it; breathing slowly (the loop); wakes, gets up, stretches and shakes"
-warn = "Faces the threat, tail up and fanned, stamps the front feet in turn (the loop), a short hop in place"
+warn = "Faces the threat, tail up and fanned, stamps the front feet in turn and hops once in place (the loop)"
 spray = "Bends into a U, tail straight up, head looking back at the threat (the loop: holds while it sprays)"
 
 [play]
-eat_ground = { loop = [2.5, 3.0], claims = ["head"] }
+eat_ground = { loop = [0.45, 3.45], claims = ["head"] }
 sleep = { loop = [2.6, 6.6], hurry = { from = 7.6, to = 8.6, least = 0.5 }, claims = ["body", "waist", "chest", "head", "ear_right", "ear_left", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "tail_mid", "tail_tip"] }
-warn = { loop = [0.72, 1.32], claims = ["tail", "tail_mid", "tail_tip"] }
-spray = { loop = [1.4, 2.3], claims = ["head", "tail", "tail_mid", "tail_tip"] }
+warn = { loop = [0.6, 2.6], claims = ["tail", "tail_mid", "tail_tip"] }
+spray = { loop = [1.4, 3.2], claims = ["head", "tail", "tail_mid", "tail_tip"] }
 sniff = { every = [6, 20] }

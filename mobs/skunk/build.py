@@ -191,8 +191,9 @@ def lift(t, start, height=0.4, length=0.3):
 
 
 def eat_ground(mob):
-    """Nosing about on the ground for the food, quick bites at it, then chewing with the nose just off the
-    ground (the loop section, two chews); the head comes up again. Only the head moves."""
+    """The head goes down (the way in), then nosing about on the ground for the food, quick bites at it and
+    chewing with the nose just off the ground (the loop section, 0.45 to 3.45 s: one round of all three); the
+    head comes up again. Only the head moves."""
     anim = mob.animation("eat_ground", 4.0, "once")
     t = Timeline(anim, tolerance={"rotation": 0.1, "position": 0.01})   # so the loop section closes
     t.at(0, REST).at(0.45, EATING).hold(until=3.45)
@@ -233,38 +234,38 @@ def sleep(mob):
 
 
 def warn(mob):
-    """Tail up and fanned, the front feet stamped in turn (the loop section, 0.72 to 1.32 s: one stamp of each),
-    a short hop in place, then down again."""
-    anim = mob.animation("warn", 3.0, "once")
+    """Tail up and fanned (the way in), then the display (the loop section, 0.6 to 2.6 s): the front feet stamped
+    in turn, two of each, a short hop in place and a still moment; then down again."""
+    anim = mob.animation("warn", 3.35, "once")
     t = Timeline(anim, tolerance={"rotation": 0.1, "position": 0.01})   # so the loop section closes
     lag = {"tail_mid": 0.06, "tail_tip": 0.12}
-    t.at(0, REST).at(0.35, ALERT, ease="overshoot", amount=0.08, lag=lag).hold(until=1.55)
+    t.at(0, REST).at(0.35, ALERT, ease="overshoot", amount=0.08, lag=lag).hold(until=1.75)
     # notes 10, 11: the hop is straight up and down, in place
-    t.at(1.72, ALERT | Pose(body=pos(0, 1, 0)), ease="out")
-    t.at(1.88, ALERT, ease="in").hold(until=2.4)
-    t.at(2.85, REST, lag=lag)
-    for i, at in enumerate((0.45, 0.75, 1.05, 1.35)):                   # the stamps, right first
+    t.at(1.92, ALERT | Pose(body=pos(0, 1, 0)), ease="out")
+    t.at(2.08, ALERT, ease="in").hold(until=2.75)
+    t.at(3.2, REST, lag=lag)
+    for i, at in enumerate((0.65, 0.95, 1.25, 1.55)):                   # the stamps, right first
         side = "right" if i % 2 == 0 else "left"
         t.add(f"front_leg_{side}", "rotation", x=twitch(at, 24, 0.25))
         t.add(f"front_leg_{side}", "position", y=lambda s, a=at: lift(s, a, 0.5, 0.25))
-    t.add("tail_tip", "rotation", x=between(wave(3, 0.2), 0.4, 2.4))     # the raised hair quivering
+    t.add("tail_tip", "rotation", x=between(wave(3, 0.2), 0.4, 2.75))    # the raised hair quivering
     t.write()
 
 
 def spray(mob):
     """Tail up, bends into a U so head and rear both face the threat, holds while it sprays (the loop section, 1.4
-    to 2.3 s: one sweep of the head, six jolts of the tail)."""
-    anim = mob.animation("spray", 3.7, "once")
+    to 3.2 s: two sweeps of the head, twelve jolts of the tail)."""
+    anim = mob.animation("spray", 4.25, "once")
     t = Timeline(anim, tolerance={"rotation": 0.1, "position": 0.01})   # so the loop section closes
     lag = {"tail_mid": 0.06, "tail_tip": 0.12, "head": 0.08}
     t.at(0, REST).at(0.4, TAIL_UP, ease="overshoot", amount=0.06, lag=lag)
-    t.at(1.0, U_BEND, lag={"chest": 0.06, "head": 0.12}).hold(until=2.8)
-    t.at(3.45, REST, lag={"waist": 0.1, "tail": 0.15, "tail_mid": 0.2, "tail_tip": 0.25})
+    t.at(1.0, U_BEND, lag={"chest": 0.06, "head": 0.12}).hold(until=3.35)
+    t.at(4.0, REST, lag={"waist": 0.1, "tail": 0.15, "tail_mid": 0.2, "tail_tip": 0.25})
     for i, side in enumerate(("left", "right")):                          # the fore feet step round
-        first, second = 0.45 + 0.2 * i, 2.95 + 0.2 * i
+        first, second = 0.45 + 0.2 * i, 3.5 + 0.2 * i
         t.add(f"front_leg_{side}", "rotation", x=twitch(first, 18, 0.25) + twitch(second, 18, 0.25))
         # lifted while it swings: a box leg turning about its top dips a corner below the ground
         t.add(f"front_leg_{side}", "position", y=lambda s, a=first, b=second: lift(s, a) + lift(s, b))
-    t.add("tail", "rotation", z=between(wave(2, 0.15), 1.2, 2.6))         # the spray's jolt
-    t.add("head", "rotation", y=between(wave(4, 0.9), 1.1, 2.7))          # keeps the threat in view
+    t.add("tail", "rotation", z=between(wave(2, 0.15), 1.2, 3.35))        # the spray's jolt
+    t.add("head", "rotation", y=between(wave(4, 0.9), 1.1, 3.35))         # keeps the threat in view
     t.write()
