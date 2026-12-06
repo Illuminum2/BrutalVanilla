@@ -692,15 +692,29 @@ function requestDraw() {
   nextFrame(drawNow);
 }
 
+// How much larger the model beside is drawn than at the shown zoom: each model's camera fits that model
+// alone, so the one beside gets the zoom that draws it at the main model's scale (a calf smaller than the
+// adult). A note on it keeps that zoom, so the server's picture and pick are the view the reviewer saw.
+function besideScale() {
+  const main = slots[0].scene, beside = slots[1].scene;
+  if (!state.compare || choiceShown() || !main || !beside || beside.model !== state.compare) return 1;
+  return beside.frame.radius / main.frame.radius;
+}
+
+function cameraOf(slot) {
+  const zoom = slot.n === 2 ? Math.round(state.zoom * besideScale() * 10000) / 10000 : state.zoom;
+  return { yaw: state.yaw, pitch: state.pitch, zoom };
+}
+
 function drawNow() {
   drawQueued = false;
   if (!state.info || !(state.info.model || choiceShown()) || state.tab === "concept") return;
   if (!colors) readColors();
-  const camera = { yaw: state.yaw, pitch: state.pitch, zoom: state.zoom };
+  const camera = cameraOf(slots[0]);
   for (const slot of slots) {
     if (!slot.model() || !slot.scene) continue;
     slot.viewer.setPose(slot.frames ? slot.frames.matrices[frameIndex(slot.frames)] : null);
-    slot.fr = slot.viewer.draw(camera, { grid: state.grid, flat: flatShown(), colors });
+    slot.fr = slot.viewer.draw(cameraOf(slot), { grid: state.grid, flat: flatShown(), colors });
     drawOverlays(slot);
   }
   renderInset();
@@ -718,7 +732,7 @@ function shotOf(slot) {
   return {
     scale: s,
     camera: {
-      yaw: state.yaw, pitch: state.pitch, zoom: state.zoom,
+      ...cameraOf(slot),
       width: Math.max(64, Math.round(w * s)), height: Math.max(64, Math.round(h * s)),
       animation: state.animation || null, time: state.animation ? frameTime() : 0,
       part: null, grid: state.grid, flat: flatShown(), ...layerShot(),
@@ -1919,6 +1933,8 @@ function restore(note) {
   if (onVariant && want === mainFile() && state.compare !== note.model) {
     state.compare = note.model;
     fillModels();
+    loadScenes().then(() => { if (state.compare === note.model) restore(note); }).catch((err) => setStatus(err.message));
+    return;
   }
   const tab = want !== mainFile() ? "variants" : note.stage === "concept" || !reached(note.stage) ? "model" : note.stage;
   if (tab === "variants") { state.variant = want; state.swapped = false; }
@@ -1927,7 +1943,8 @@ function restore(note) {
     return;
   }
   Object.assign(state, { grid: c.grid, flat: c.flat });
-  setCamera(c.yaw, c.pitch, c.zoom);
+  const beside = note.model === state.compare && note.model !== state.model;     // its zoom is the one beside's
+  setCamera(c.yaw, c.pitch, beside ? Math.round(c.zoom / besideScale() * 10000) / 10000 : c.zoom);
   const marked = note.point ? note : null;
   if (note.sheet && sheetTab(state.tab)) {
     state.sheet = true;

@@ -2,6 +2,7 @@ import contextlib
 import io
 import json
 import os
+import re
 import shutil
 import signal
 import threading
@@ -540,6 +541,35 @@ class Scene(unittest.TestCase):
     def test_page_files_are_served(self):
         for path in ("/", "/review.js", "/viewer.js", "/review.css", "/parts.js", "/editor.js", "/editor.css", "/tiles.js"):
             self.assertGreater(len(self.get(path).body), 100, path)
+
+
+class PageTexts(unittest.TestCase):
+    """Every text of the page is there in English and German: the tables at the top of its scripts."""
+
+    PAGE = Path(review.__file__).resolve().parents[1] / "review"
+    STRING = re.compile(r'"(?:[^"\\]|\\.)*"|`(?:[^`\\]|\\.)*`')
+    KEY = re.compile(r'(?:^|[\s,{])([a-z][a-z0-9_]*):', re.M)
+
+    def tables(self, source: str, opening: str, closing: str) -> dict:
+        """The keys of the English and the German table, each from its opening line to the first closing after
+        (the texts emptied first, so that a colon in one is no key)."""
+        keys = {}
+        for lang in ("en", "de"):
+            start = source.index(opening.format(lang)) + len(opening.format(lang))
+            table = self.STRING.sub('""', source[start:source.index(closing, start)])
+            keys[lang] = set(self.KEY.findall(table))
+        return keys
+
+    def test_every_english_text_has_german(self):
+        sources = {name: (self.PAGE / name).read_text(encoding="utf-8") for name in ("parts.js", "editor.js", "review.js")}
+        found = {name: self.tables(text, "Object.assign(TEXT.{0}, {{", "\n});") for name, text in sources.items()
+                 if name != "review.js"}
+        found["review.js"] = self.tables(sources["review.js"], "\n  {0}: {{", "\n  },")
+        for name, keys in found.items():
+            with self.subTest(name):
+                self.assertGreater(len(keys["en"]), 10)
+                self.assertEqual(sorted(keys["en"] - keys["de"]), [], "English without German")
+                self.assertEqual(sorted(keys["de"] - keys["en"]), [], "German without English")
 
 
 class Layers(unittest.TestCase):
