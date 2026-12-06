@@ -53,9 +53,9 @@ What the idea leaves open:
 | `sway` | always (ambient) | `head` drifts 4 degrees to each side over 6 s and nods 1.5 over 3 s |
 | `ear_flick` | now and then (gesture, every 3 to 10 s) | one ear, `ear_right` or `ear_left`, flicks 20 degrees back and returns in 0.4 s |
 | `attack` | player in reach | `arm_right` raises the `club` overhead and swings it down; `body` and `head` lean into it; `arm_left` pulls back; the hit lands at 0.47 s |
-| `eat_held` | food | `body` bends down and `arm_right` lays the `club` on the ground; both arms forward, hands together under the mouth; `head` gnaws in two bouts (the loop section: two gnaws of the second); claims `head` |
+| `eat_held` | food | `body` bends down and `arm_right` lays the `club` on the ground; both arms forward, hands together under the mouth; `head` gnaws in two bouts, the head turning side to side in the first and looking up between them (the loop section: both bouts and the look up); claims `head` |
 | `sleep` | night in the village | way in: bends down, club on the ground, sits down on its backside, turns and rolls over onto its left side, legs drawn up; asleep (the loop section): `body` breathes every 3 s, `head` and `arm_right` follow, one twitch of `ear_right`; way out: sits up, leans over its feet and gets up with the club (the hurry stretch), stretches both arms and `arm_left` scratches `ear_left` standing; claims every part |
-| `warn` | the pack is about to charge | `arm_right` shakes the `club` overhead; hops 2 texels high, the `body` dipping before and after each (the loop section: one hop); `ear_right`, `ear_left` laid back, claimed |
+| `warn` | the pack is about to charge | `arm_right` shakes the `club` overhead; hops 2 texels high, the `body` dipping before and after each (the loop section: five hops); `ear_right`, `ear_left` laid back, claimed |
 
 The game turns the head to look and the ears onto sounds itself; no clip
 looks round.

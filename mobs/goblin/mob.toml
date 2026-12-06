@@ -29,9 +29,9 @@ walk = { claims = ["body"] }
 run = { claims = ["body"] }
 stalk = { claims = ["body"] }
 attack = { marks = { hit = 0.47 } }
-eat_held = { loop = [3.5, 4.2], claims = ["head"] }
+eat_held = { loop = [1.5, 4.5], claims = ["head"] }
 sleep = { loop = [3.75, 9.75], hurry = { from = 10.4, to = 14.2, least = 1.2 }, claims = ["body", "head", "arm_right", "arm_left", "club", "leg_right", "leg_left", "loincloth", "ear_right", "ear_left"] }
-warn = { loop = [1.0625, 1.5125], claims = ["ear_right", "ear_left"] }
+warn = { loop = [0.85, 3.1], claims = ["ear_right", "ear_left"] }
 ear_flick = { every = [3, 10] }
 
 [coats]
