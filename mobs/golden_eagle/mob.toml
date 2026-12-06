@@ -37,5 +37,5 @@ sleep = { loop = [3.6, 9.6], hurry = { from = 12.5, to = 13.3, least = 0.4 }, cl
 [planned]
 run = "Two-footed hops with a half-opened wing flap, the walk's fast form"
 
-[variants]
-young = "White patches under the wings and at the tail base, for the first years"
+[coats]
+juvenile = "White patches under the wings and at the tail base, a dark band at the tail's end; a full-sized bird in its first years"

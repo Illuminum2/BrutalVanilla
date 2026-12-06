@@ -5,7 +5,7 @@ Ramps (all existing, none new):
   bear_muzzle (5)                        a trace of the golden nape
   goblin_eye (3, ochre .. pale yellow)   the cere at the beak's base and the feet
   goblin_skin_black (6, near-black grey) the beak and its hook (one grey), talons and eye
-  eagle_white (4, cool grey .. cream)    the young variant's white wing patches and tail base
+  eagle_white (4, cool grey .. cream)    the juvenile coat's white wing patches and tail base
 Light from the top left; tops lighter, bottoms and backs darker; one step darker where boxes meet;
 break_up everywhere, sides differ.
 
@@ -112,7 +112,7 @@ def trousers(p):
 
 
 def wing_patch(p):
-    """The young's white patches at the base of the flight feathers, near the wrist, on the wing's
+    """The juvenile's white patches at the base of the flight feathers, near the wrist, on the wing's
     upper side only (the face towards the body when folded: hidden when perched, seen when soaring).
     At rest the span runs back along z (the wrist near z 3) and the chord down (leading edge on top)."""
     upper = p.face == "up"
@@ -121,8 +121,8 @@ def wing_patch(p):
     return upper & (hand | inner)
 
 
-def young(sheet):
-    """The young variant: white wing patches (seen in flight) and a white tail base with a broad
+def juvenile(sheet):
+    """The juvenile coat: white wing patches (seen in flight) and a white tail base with a broad
     dark end band (the feather plane), as the real juvenile."""
     sheet.shade(WHITE, break_up(lambda p: 2.3 - (p.joint < 1) * 0.8, shift=1.0), cubes=WINGS + HANDS, where=wing_patch)
     sheet.shade(WHITE, break_up(lambda p: 2.4 + (p.ny > 0.5) * 0.5 - (p.ny < -0.5) - (p.fy == 0) * 1.2 - (p.joint < 1),
@@ -130,7 +130,7 @@ def young(sheet):
     sheet.shade(FUR, break_up(lambda p: 0.9 + (p.ny > 0.5) * 0.5, shift=0.8), cubes="tail_feathers")
 
 
-def paint(model, blink=False, variant=None):
+def paint(model, blink=False, coat=None):
     sheet = Sheet(model.read())
     body = ["torso"]
     sheet.shade(FUR, break_up(plumage), cubes=body)
@@ -154,8 +154,8 @@ def paint(model, blink=False, variant=None):
     sheet.shade(YELLOW, 1, cubes="beak", where=lambda p: (p.joint < 1) & (p.ny > -0.5))
     sheet.feature("skull", "east", SHUT_SIDE if blink else EYE_SIDE, {"a": FUR, "e": HORN}, at=(0, 1), mirror=True)
     sheet.feature("skull", "north", SHUT_FRONT if blink else EYE_FRONT, {"a": FUR, "e": HORN}, at=(0, 1), mirror=True)
-    if variant == "young":
-        young(sheet)
+    if coat == "juvenile":
+        juvenile(sheet)
     sheet.match_flush()
     if sheet.warnings:
         raise ValueError("\n".join(sheet.warnings))

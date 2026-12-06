@@ -321,7 +321,7 @@ def mantle(mob):
     t.add("wing_left", "rotation", z=between(-wave(2, 2, 0.1), 1.0, 5.8, fade=0.3))
     t.write()
 
-def build(variant=None):
+def build():
     mob = Model("golden_eagle")
 
     # Legs at the root, as the goblin's: the body tips, the legs stand.
@@ -370,7 +370,8 @@ def build(variant=None):
     eat_ground(mob)
     sleep(mob)
 
-    name = mob.name if variant is None else f"{mob.name}_{variant}"
-    mob.add_texture(name, texture.paint(mob, variant=variant))
-    mob.add_texture(f"{name}_blink", texture.paint(mob, blink=True, variant=variant))
+    for coat in (None, "juvenile"):                    # the card's [coats]: a texture each, after the main one
+        name = mob.name if coat is None else f"{mob.name}_{coat}"
+        mob.add_texture(name, texture.paint(mob, coat=coat))
+        mob.add_texture(f"{name}_blink", texture.paint(mob, blink=True, coat=coat))
     return mob
