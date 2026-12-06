@@ -33,7 +33,7 @@ can always go back and look:
   writes a note there (on the faces that texel lies on; **Shift+click**
   adds more points), selects the cell of the box
   under it, paints it or takes the paint back.
-- **Animation** shows the textured model with the row that picks an
+- **Animation** shows the textured model with the row above it that picks an
   animation to play or scrub. The dropdown lists the clips by their
   kind, as the game plays them
   ([how the game plays a clip](animating.md#how-the-game-plays-a-clip)):

@@ -74,6 +74,25 @@ class Layers(unittest.TestCase):
         self.add("graze", 4.0, GRAZE, 'graze = "Head down"', "graze = { loop = [1.5, 4.0] }")
         self.assertOnly("[play] 'graze' loop ends at 4 s, but the animation is 4 s long")
 
+    def hold_warnings(self):
+        problems, warnings = self.check()
+        self.assertEqual(problems, [])
+        return [w for w in warnings if "the loop section of 'graze' is short" in w]
+
+    def test_a_hold_under_a_second_warns(self):
+        self.add("graze", 4.0, GRAZE, 'graze = "Head down"', "graze = { loop = [1.5, 2.2] }")
+        self.assertEqual(len(self.hold_warnings()), 1)
+        self.assertIn("(way in 0 to 1.5 s (1.5 s); hold 1.5 to 2.2 s (0.7 s); way out 2.2 to 4 s (1.8 s))",
+                      self.hold_warnings()[0])
+
+    def test_a_hold_under_a_third_of_the_longer_way_warns(self):
+        """A 1.2 s hold after a 3.7 s way in: a sliver, though over a second."""
+        self.add("graze", 6.0, {"head": [(0, 0), (1, 30), (5, 30), (6, 0)]}, 'graze = "Head down"',
+                 "graze = { loop = [3.7, 4.9] }")
+        self.assertEqual(len(self.hold_warnings()), 1)
+        self.bear.edit_card("loop = [3.7, 4.9]", "loop = [1.2, 4.9]")
+        self.assertEqual(self.hold_warnings(), [])
+
     def test_looping_action_warns(self):
         self.add("graze", 4.0, GRAZE, 'graze = "Head down"', loop="loop")
         problems, warnings = self.check()
@@ -409,6 +428,8 @@ class Seam(unittest.TestCase):
         self.assertEqual(closed["kink"]["rotation"][1], "head")
         self.assertAlmostEqual(play.seam(graze, 1.5, 2.5)["jump"].get("rotation", (0, ""))[0], 0, places=6)   # 25 and 25
         self.assertAlmostEqual(play.seam(graze, 1.0, 2.0)["jump"]["rotation"][0], 10, places=6)
+        self.assertIn("  split: way in 0 to 1 s (1 s); hold 1 to 3 s (2 s); way out 3 to 4 s (1 s)",
+                      play.seam_lines(graze, 1.0, 3.0))
 
 
 class Vocabulary(unittest.TestCase):
