@@ -41,7 +41,7 @@ import math
 import numpy as np
 
 from brutalvanilla import gait
-from brutalvanilla.animate import REST, Pose, Timeline, between, curve, own_scale, pos, rot, twitch, wave
+from brutalvanilla.animate import REST, Curve, Pose, Timeline, between, curve, own_scale, pos, rot, twitch, wave
 from brutalvanilla.build import Box, Model, Part, mirror
 
 import texture
@@ -68,9 +68,10 @@ def pitch(angle, hip=(6, 7), pivot=(9, 0)):
     return rot(angle) + pos(0, y - (y * math.cos(a) - z * math.sin(a)), z - (z * math.cos(a) + y * math.sin(a)))
 
 
-# The toss of the attack: the tusks dip under the target, then rip up and to the left.
-DIP = Pose(body=pitch(-5), head=rot(-16, -8), ear_right=rot(20), ear_left=rot(20), tail=rot(-50))
-TOSS = Pose(body=pitch(7), head=rot(23, 12, 10) + pos(0, 1.2, -1.4), ear_right=rot(6), ear_left=rot(6), tail=rot(-65))
+# The toss of the attack: the tusks dip under the target, then rip up and to the left. Head, ears and
+# tail only, so it plays over a gait; the head takes the body's old pitch (-5 and +7) as its own.
+DIP = Pose(head=rot(-21, -8), ear_right=rot(20), ear_left=rot(20), tail=rot(-50))
+TOSS = Pose(head=rot(30, 12, 10) + pos(0, 1.6, -1.4), ear_right=rot(6), ear_left=rot(6), tail=rot(-65))
 
 # Lying down: front first onto the knees, the rump after it, then over onto the right side. The legs
 # are one box each: folding, they also draw up into the body a little (the bent knee).
@@ -137,7 +138,7 @@ def build(variant=None):
     tail_plane = tail.add(Box("tail", (2, 4, 0))).attach(rump, "back", align=["top"], offset={"bottom": 1})
     tail.pivot = tail_plane.point("top")
 
-    for animate in (walk, idle, graze, charge, run, attack, fall_asleep, sleep, wake_up, wallow):
+    for animate in (walk, run, charge, breathe, sway, gestures, graze, attack, sleep, wallow):
         animate(mob)
 
     name = mob.name if variant is None else f"{mob.name}_{variant}"
@@ -159,27 +160,48 @@ def walk(mob):
         curve(anim, ear, "rotation", x=wave(8, 0.5, phase))
 
 
-def idle(mob):
-    """Standing: breathing, sniffing and a look around, ears turning on their own, tail flicks."""
-    anim = mob.animation("idle", 6.0, "loop")
-    own_scale(anim, "body", x=1.012 + wave(0.012, 2), y=1.006 + wave(0.006, 2))
-    curve(anim, "head", "rotation", x=wave(2, 3, 0.1), y=wave(10, 6) + wave(2, 1.5, 0.3))
-    curve(anim, "ear_right", "rotation", x=twitch(1.4, 20) + twitch(4.3, 12), z=twitch(1.4, -8))
-    curve(anim, "ear_left", "rotation", x=twitch(2.9, 18), z=twitch(2.9, 8))
-    curve(anim, "tail", "rotation", z=twitch(0.6, 25) + twitch(2.2, -30) + twitch(3.7, 25) + twitch(5.1, -20))
+def breathe(mob):
+    """Breathing while it stands (the Ambients table's medium row): the barrel widens 0 to 2.5 % and
+    rises a third as much, one breath in 2 s; head, legs, ridge and tail keep their size and place."""
+    anim = mob.animation("breathe", 4.0, "loop")
+    own_scale(anim, "body", x=1.0125 + wave(0.0125, 2.0), y=1.004 + wave(0.004, 2.0))
+
+
+def sway(mob):
+    """At ease: the low head drifts a little to each side and nods (the medium row), out of step."""
+    anim = mob.animation("sway", 6.0, "loop")
+    curve(anim, "head", "rotation", x=wave(1.5, 3.0, 0.1), y=wave(5, 6.0) + wave(1, 1.5, 0.3))
+
+
+def gestures(mob):
+    """Short one-shots from rest to rest, played by the game at random on top of what the boar does: an
+    ear flicks back (+x tips the upright ear back) and out; the thin tail flicks to one side and the
+    other; the snout lifts and works the air in quick small nods."""
+    for side, out in (("right", -1), ("left", 1)):
+        anim = mob.animation(f"ear_flick_{side}", 0.4, "once")
+        curve(anim, f"ear_{side}", "rotation", x=twitch(0.05, 18), z=twitch(0.05, 8 * out))
+    anim = mob.animation("tail_swish", 0.8, "once")
+    curve(anim, "tail", "rotation", z=twitch(0.05, 25) + twitch(0.4, -30))
+    anim = mob.animation("sniff", 1.0, "once")
+    lift = Curve(lambda t: 6 * np.sin(np.pi * np.clip(t, 0, 1)) ** 2)    # up 6 degrees and down again
+    curve(anim, "head", "rotation", x=lift + between(wave(2, 0.25), 0.2, 0.8, fade=0.1))
+
+
+# A loop section's two ends may differ by 0.2 degree and 0.02 texel: fit tighter than the default.
+SEAM = {"rotation": 0.1, "position": 0.01}
 
 
 def graze(mob):
-    """Foraging: snout down into the ground, three short shoves forward and up, chewing up again."""
-    anim = mob.animation("graze", 3.0, "loop")
-    t = Timeline(anim, planted=("front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left"))
+    """Foraging: snout down into the ground (the way in), short shoves forward and up (the loop section,
+    1.2 to 2.2 s: two shoves), up again (the way out). The tail is left to tail_swish."""
+    anim = mob.animation("graze", 3.0, "once")
+    t = Timeline(anim, planted=LEGS, tolerance=SEAM)
     late = {"ear_right": 0.1, "ear_left": 0.1, "tail": 0.15}
     t.at(0, REST).at(0.5, ROOT_DOWN, lag=late)
     for start in (0.75, 1.25, 1.75):
         t.at(start + 0.15, ROOT_PUSH, ease="out").at(start + 0.45, ROOT_DOWN, ease="in_out")
     t.at(2.6, REST, lag=late)
     t.hold(until=3.0, lag={})
-    t.add("tail", "rotation", z=wave(15, 0.75))
     t.write()
 
 
@@ -212,9 +234,10 @@ def run(mob):
 
 
 def attack(mob):
-    """The hit: the head dips, then rips up and to the side with the tusks, the front heaving after it."""
+    """The hit: the head dips, then rips up and to the side with the tusks (the hit lands at 0.34 s).
+    Legs and body are left to the gait, so it plays over standing and the run."""
     anim = mob.animation("attack", 0.9, "once")
-    t = Timeline(anim, planted=LEGS)
+    t = Timeline(anim)
     late = {"ear_right": 0.05, "ear_left": 0.05, "tail": 0.08}
     t.at(0, REST).at(0.2, DIP).at(0.34, TOSS, ease="out", lag=late)
     t.hold(until=0.44, lag=late)
@@ -228,12 +251,13 @@ LEGS = ("front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left")
 SOLID = ("body", "head") + LEGS
 
 
-def on_ground(mob, anim, stops, standing, layers=()):
+def on_ground(mob, anim, stops, standing, layers=(), tolerance=SEAM):
     """Key poses that lie down or get up. stops: (time, pose, ease, lag) each; standing: per leg the
-    (start, end) times between which its foot stays on its spot; layers: (part, channel, axes) on top.
+    (start, end) times between which its foot stays on its spot; layers: (part, channel, axes) on top;
+    tolerance: the fit's, tight enough for a loop section's seam.
     The body is lifted wherever it would sink into the ground, so it rolls over its own edges; a leg
     that would is drawn up into the body instead (the bent knee of a leg that is one box)."""
-    t, legs = Timeline(anim), Timeline(anim)
+    t, legs = Timeline(anim, tolerance=tolerance), Timeline(anim, tolerance=tolerance)
     for time, pose, ease, lag in stops:
         for line, own in ((t, False), (legs, True)):
             line.at(time, Pose(**{k: v for k, v in pose.parts.items() if (k in LEGS) == own}), ease,
@@ -276,7 +300,8 @@ def on_ground(mob, anim, stops, standing, layers=()):
             sunk = min(0.0, lowest(name, offsets))
             moves[name][1][i] = moves[name][1][i] - gait.world(leg.part.parent, offsets)[1, :3] * sunk
         for channel, values in zip(("rotation", "position"), moves[name]):
-            curve(anim, name, channel, *(lambda x, v=values[:, a]: np.interp(x, times, v) for a in range(3)))
+            curve(anim, name, channel, *(lambda x, v=values[:, a]: np.interp(x, times, v) for a in range(3)),
+                  tolerance=tolerance[channel])
 
 
 LATE = {"ear_right": 0.08, "ear_left": 0.1, "tail": 0.15}
@@ -297,41 +322,32 @@ def shake(start, length, strength=1.0):
                                         ("body", 5, 0.06), ("ridge", 12, 0.1), ("tail", 25, 0.14))]
 
 
-def fall_asleep(mob):
-    """Down on its knees, the rump after it, then it flops over onto its right side; the head last."""
-    anim = mob.animation("fall_asleep", 2.8, "once")
-    on_ground(mob, anim, [(0, REST, "linear", {})] + get_down(0.1) + [(2.8, SIDE, "linear", {})],
-              {"front_leg_right": [(0, 0.35)], "front_leg_left": [(0, 0.5)],
-               "hind_leg_right": [(0, 1.4)], "hind_leg_left": [(0, 1.5)]})
-
-
 def sleep(mob):
-    """Asleep on its side: the flank rises slowly, an ear flicks, the upper legs twitch in a dream."""
-    anim = mob.animation("sleep", 6.0, "loop")
-    on_ground(mob, anim, [(0, SIDE, "linear", {}), (6.0, SIDE, "linear", {})], {}, [
-        ("body", "scale", {"x": wave(0.02, 3)}),
-        ("ear_left", "rotation", {"x": twitch(1.9, 20)}),
-        ("front_leg_left", "rotation", {"x": twitch(4.1, 7) + twitch(4.45, 5)}),
-        ("hind_leg_left", "rotation", {"x": twitch(4.25, -6)}),
-        ("tail", "rotation", {"z": twitch(2.1, 15)})])
-
-
-def wake_up(mob):
-    """The head comes up and looks round, it rolls onto its belly, sits up on the front legs, heaves
-    the rump up after them and shakes itself from head to tail."""
-    anim = mob.animation("wake_up", 6.5, "once")
-    on_ground(mob, anim, [
-        (0, SIDE, "linear", {}), (0.9, HEAD_UP, "in_out", {}), (1.6, HEAD_UP, "linear", {}),
-        (2.4, BELLY, "in_out", LATE), (2.8, BELLY, "linear", {}),
-        (3.5, SIT, "in_out", LATE), (3.9, SIT, "linear", {}), (4.5, REST, "in_out", LATE), (6.5, REST, "linear", {})],
-        {"front_leg_right": [(2.75, 6.5)], "front_leg_left": [(2.9, 6.5)],
-         "hind_leg_right": [(3.85, 6.5)], "hind_leg_left": [(4.0, 6.5)]},
-        [("head", "rotation", {"y": between(wave(8, 1.4), 3.4, 4.5)})] + shake(4.8, 1.3))
+    """One action in three parts. The way in: down on its knees, the rump after it, then over onto its
+    right side, the head last. Asleep (the loop section, 2.8 to 8.8 s): the flank rises slowly, an ear
+    flicks, the upper legs twitch in a dream. The way out: the head comes up and looks round, it rolls
+    onto its belly, sits up on the front legs and heaves the rump up after them (the hurry stretch,
+    10.4 to 13.5 s), then shakes itself from head to tail."""
+    anim = mob.animation("sleep", 15.3, "once")
+    up = 8.8                                                             # the way out begins
+    on_ground(mob, anim, [(0, REST, "linear", {})] + get_down(0.1) + [
+        (up, SIDE, "linear", {}), (up + 0.9, HEAD_UP, "in_out", {}), (up + 1.6, HEAD_UP, "linear", {}),
+        (up + 2.4, BELLY, "in_out", LATE), (up + 2.8, BELLY, "linear", {}),
+        (up + 3.5, SIT, "in_out", LATE), (up + 3.9, SIT, "linear", {}), (up + 4.5, REST, "in_out", LATE),
+        (up + 6.5, REST, "linear", {})],
+        {"front_leg_right": [(0, 0.35), (up + 2.75, up + 6.5)], "front_leg_left": [(0, 0.5), (up + 2.9, up + 6.5)],
+         "hind_leg_right": [(0, 1.4), (up + 3.85, up + 6.5)], "hind_leg_left": [(0, 1.5), (up + 4.0, up + 6.5)]},
+        [("body", "scale", {"x": between(wave(0.02, 3), 2.5, 9.1)}),    # two slow breaths in the loop section
+         ("ear_left", "rotation", {"x": twitch(4.7, 20)}),
+         ("front_leg_left", "rotation", {"x": twitch(6.9, 7) + twitch(7.25, 5)}),
+         ("hind_leg_left", "rotation", {"x": twitch(7.05, -6)}),
+         ("tail", "rotation", {"z": twitch(4.9, 15)})] + shake(up + 5.0, 1.3))
 
 
 def wallow(mob):
     """Rolling in the mud: down onto its side, over towards the back, rubbing shoulder and neck with
-    kicking legs, back and up with a short shake."""
+    kicking legs (the loop section, 3.0 to 4.6 s: two rocks), back onto the side and up (the hurry
+    stretch, 4.9 to 7.0 s) with a short shake."""
     anim = mob.animation("wallow", 8.0, "once")
     on_ground(mob, anim, [(0, REST, "linear", {})] + get_down(0.1, 0.9) + [
         (2.8, RUB, "in_out", {}), (4.9, RUB, "linear", {}), (5.4, SIDE, "in_out", {}),

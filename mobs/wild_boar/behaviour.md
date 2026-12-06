@@ -3,7 +3,7 @@
 ## Summary
 
 - A stocky, front-heavy wild boar that forages busily, roots with its snout and charges when crowded.
-- First version: walk, idle, rooting (`graze`) and charge, from the idea; the update adds the run, the attack, sleep and the wallow.
+- First version: walk, idle, rooting (`graze`) and charge, from the idea; the first update adds the run, the attack, sleep and the wallow, and moves standing to the ambients `breathe` and `sway` with the gestures `ear_flick`, `tail_swish` and `sniff`.
 - Reads from far by the big wedge head carried low, the high bristle ridge over the shoulders and the small rump on thin legs.
 - Tail flicks, ears twitch and the bristle ridge rises in the charge; the rest follows the body.
 - Walk: a quick lateral four-beat walk, short steps, about 20 degrees of leg swing; the charge is a fast trot.
@@ -13,7 +13,10 @@
 What the idea leaves open:
 
 - The real animal flicks its thin tail almost all the time and turns its
-  ears independently; both are part of the idle and the walk.
+  ears independently: the walk swings them, standing has the gestures
+  `ear_flick` and `tail_swish`, and the game turns the ears onto a sound.
+- It sniffs the air with the snout raised, often while standing: the
+  gesture `sniff`.
 - Rooting: the snout goes into the ground and shoves forward and up in
   short pushes, the front legs braced; it chews between bouts (head nods).
 - Charge: the head drops so the tusks point forward, the bristle ridge
@@ -27,15 +30,17 @@ What the idea leaves open:
 | animation | trigger | parts that move |
 |---|---|---|
 | `walk` | moving | four legs; `body` bob; `head` nod; `ear_left`, `ear_right`, `tail` follow |
-| `idle` | standing | `body` breathing; `head` sniff and turn; ear twitches; `tail` flicks |
-| `graze` | foraging | `head` down, snout pushes; front legs braced; `body` rocks with each push; `tail` flicks |
-| `charge` | crowded by a player | trot on the legs; `head` low; `ridge` up; `tail` up; ears back |
 | `run` | fleeing, chasing | gallop on the legs; `body` pitches; `tail` straight up; ears back; `head` level, `ridge` down (both differ from the charge) |
-| `attack` | hitting | `head` dips, then tosses up and to its left; `body` heaves after it; all feet planted |
-| `fall_asleep` | night | front legs fold (kneeling), then the hind legs; `body` rolls onto its right side; `head` last |
-| `sleep` | asleep | `body` breathes; `ear_left` flicks; upper legs twitch |
-| `wake_up` | waking | `head` up; onto the belly; front legs up first, then the rump; a shake from `head` to `tail` |
-| `wallow` | at mud | down as for sleep; `body` rolls towards its back and rocks; legs kick; up and a short shake |
+| `charge` | crowded by a player | trot on the legs; `head` low; `ridge` up; `tail` up; ears back |
+| `breathe` | always (ambient) | `body` widens and settles, one breath in 2 s |
+| `sway` | always (ambient) | `head` drifts a little to each side and nods |
+| `ear_flick` | now and then (gesture) | one ear back and out, `ear_flick_right` and `ear_flick_left` |
+| `tail_swish` | now and then (gesture) | `tail` flicks to one side and the other |
+| `sniff` | now and then (gesture) | `head`: the snout lifts, quick small nods |
+| `graze` | foraging | `head` down, snout pushes (the loop section: two shoves); front legs braced; `body` rocks with each push |
+| `attack` | hitting | `head` dips, then tosses up and to its left; ears and tail; legs and body are the gait's |
+| `sleep` | night | front legs fold (kneeling), then the hind legs; `body` rolls onto its right side, `head` last; asleep (the loop section): `body` breathes, `ear_left` flicks, upper legs twitch; `head` up and a look round, onto the belly, front legs up first, then the rump; a shake from `head` to `tail` |
+| `wallow` | at mud | down as for sleep; `body` rolls towards its back and rocks, legs kick (the loop section); up and a short shake |
 
 ## Gait
 
@@ -44,6 +49,8 @@ What the idea leaves open:
   diagonals; the run is a gallop, the gait of a real boar at full speed.
 - Speeds: a real boar walks about 1 m/s and trots about 2 to 3 m/s
   (general knowledge, not measured). The game sets its own speeds.
+- `charge` is played by time: its feet match the ground at 1.57 blocks
+  per second (stride 0.787 blocks in its 0.5 s cycle).
 
 | leg | touch-down (0-1) | duty factor |
 |---|---|---|
