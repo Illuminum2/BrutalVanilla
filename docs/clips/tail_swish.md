@@ -26,6 +26,14 @@ curve(anim, "tail", "rotation", z=twitch(0.05, 25, length=0.6) + twitch(0.75, -1
   larger.
 - `every = [4, 12]`. An action that holds the tail (up stiff in `warn`)
   claims it.
+- **A short tail that points back** (marmot, 2026-12) flicks about y,
+  not z, and faster: 0.7 s,
+  `y=twitch(0.05, 12) + twitch(0.35, -10)`, `every = [6, 20]`. These are
+  the two flicks of its old idle, joined into one clip.
+- **A far pose that props the tail** claims it: the marmot's `lookout`
+  lays the tail back along the ground, 95 degrees off rest under a body
+  reared 80 degrees, and a flick added there swings it about the reared
+  body's axis, up off the ground.
 
 ## What went wrong before
 

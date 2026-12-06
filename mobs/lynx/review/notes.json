@@ -1,0 +1,1696 @@
+{
+  "events": [
+    {
+      "at": "2026-12-02T09:03:54Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "stage": "concept"
+    },
+    {
+      "at": "2026-12-02T09:17:52Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "stage": "model"
+    },
+    {
+      "at": "2026-12-02T09:26:11Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "stage": "texture"
+    },
+    {
+      "at": "2026-12-02T09:35:55Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "stage": "animated"
+    },
+    {
+      "at": "2026-12-02T09:41:53Z",
+      "committed": "2026-12-03T15:36:44Z",
+      "kind": "ship",
+      "open_notes": [],
+      "stage": "animated"
+    }
+  ],
+  "mob": "lynx",
+  "next": 30,
+  "notes": [
+    {
+      "camera": null,
+      "created": "2026-12-02T09:03:40Z",
+      "model": null,
+      "number": 1,
+      "point": null,
+      "questions": {
+        "asked": "2026-12-02T09:03:10Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "snow: pale grey, thick fur, few spots",
+                "spotted: reddish with clear dark spots"
+              ],
+              "text": ""
+            },
+            "header": "Variants",
+            "kind": "multiple",
+            "options": [
+              {
+                "description": "",
+                "label": "snow: pale grey, thick fur, few spots",
+                "recommended": false
+              },
+              {
+                "description": "",
+                "label": "spotted: reddish with clear dark spots",
+                "recommended": false
+              }
+            ],
+            "question": "Which variants should the lynx get after the main model?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T09:03:46Z",
+        "text": "Both kept: [variants] has snow and spotted, made after the main model is approved."
+      },
+      "stage": "concept",
+      "status": "accepted",
+      "text": ""
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": true,
+        "grid": false,
+        "height": 860,
+        "part": null,
+        "pitch": 30.0,
+        "time": 0.0,
+        "width": 1560,
+        "yaw": 45.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T09:07:09Z",
+      "model": "lynx.bbmodel",
+      "number": 2,
+      "point": null,
+      "reply": {
+        "at": "2026-12-02T09:08:30Z",
+        "text": "Rebuilt larger: overall 8x20x21 -> 12x29x43 texels (length 2.0x, back height 13 -> 19 = 1.5x, body width 6 -> 10). Card size now 2.4 x 1.2 x 0.6 blocks. More detail: 19 -> 24 boxes (narrow waist for the tuck-up, hind thigh + hock, chin, two-part tail with the tip, box ears, wider ruffs). Legs: front 7 -> 10, hind 9 -> 11; paws 3x3 -> 5x5."
+      },
+      "stage": "model",
+      "status": "accepted",
+      "text": "make it way bigger, around twice as long, 1.5 times as high and 1.5 times as thick, make it more detailed",
+      "version": {
+        "built": "2026-12-02T09:05:32Z",
+        "hash": "7500d16dbad4"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "model"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": true,
+        "grid": true,
+        "height": 860,
+        "part": null,
+        "pitch": 13.0,
+        "time": 0.0,
+        "width": 1560,
+        "yaw": 77.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T09:09:47Z",
+      "model": "lynx.bbmodel",
+      "number": 3,
+      "point": null,
+      "reply": {
+        "at": "2026-12-02T09:10:41Z",
+        "text": "Fur out of the outline: 24 -> 30 boxes. Chest ruff 8x3 plane hanging from the chest front (15 deg forward); belly fringes 0x3x6 behind each front leg (flared 15 deg); cheek beards 0x3x4 below the ruffs (flared 20 deg, head width 12); shoulder blades 8x1x6 on the chest (back line 18 -> 19 there, dip to 17 at the waist). The texture stage adds the fur look (clumped noise, ragged edges). One concern, said once: the style guide wants a mob that stands next to vanilla's cat and fox without looking more detailed; 30 boxes is already above the bear (16). I suggest stopping geometry here and letting the texture carry the rest; if you still want more, say where."
+      },
+      "stage": "model",
+      "status": "accepted",
+      "text": "make it far more detailed, it should look furry",
+      "version": {
+        "built": "2026-12-02T09:08:17Z",
+        "hash": "6a4ede57f44c"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "model"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": true,
+        "grid": true,
+        "height": 860,
+        "part": null,
+        "pitch": 3.0,
+        "time": 0.0,
+        "width": 1560,
+        "yaw": 75.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T09:11:42Z",
+      "model": "lynx.bbmodel",
+      "number": 4,
+      "point": {
+        "cube": "rump",
+        "face": "west",
+        "part": "body",
+        "pixel": [
+          930,
+          380
+        ],
+        "position": [
+          -5.0,
+          18.57,
+          6.41
+        ],
+        "side": "mob's left",
+        "texel": [
+          66,
+          10
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T09:12:00Z",
+        "evidence": {
+          "region": [
+            898,
+            348,
+            962,
+            412
+          ],
+          "region_changed": 1163,
+          "region_pixels": 4096,
+          "view_changed": 57250,
+          "view_pixels": 1341600
+        },
+        "text": "Rump rounded: one 10x9x10 box -> core 10x7x10 (y 10..17) with hips 8x2x8 on top (y 17..19), so the top corners step in 1 texel on each side and at front and back; back height stays 19. Tail now hangs from the hips (pivot y 19, z 12)."
+      },
+      "stage": "model",
+      "status": "accepted",
+      "text": "make this rounder",
+      "version": {
+        "built": "2026-12-02T09:10:27Z",
+        "hash": "5fe3e2be35f5"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "model"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": true,
+        "grid": true,
+        "height": 873,
+        "part": null,
+        "pitch": -1.0,
+        "time": 0.0,
+        "width": 1560,
+        "yaw": 85.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T09:12:11Z",
+      "model": "lynx.bbmodel",
+      "number": 5,
+      "point": {
+        "cube": "hind_leg_left",
+        "face": "west",
+        "part": "body/hind_leg_left",
+        "pixel": [
+          944,
+          580
+        ],
+        "position": [
+          -5.0,
+          6.68,
+          7.25
+        ],
+        "side": "mob's left",
+        "texel": [
+          92,
+          31
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T09:12:29Z",
+        "evidence": {
+          "region": [
+            912,
+            548,
+            976,
+            612
+          ],
+          "region_changed": 1664,
+          "region_pixels": 4096,
+          "view_changed": 2225,
+          "view_pixels": 1361880
+        },
+        "text": "Hind thigh is now a stair: one 4x5x6 box -> 4x2x6 (y 9..11), 4x2x5 (y 7..9), 4x1x4 (y 6..7), then the hock 4x4x3; the front edge steps back 1 texel per layer from z 7 to z 10. Same on both hind legs; leg length stays 11."
+      },
+      "stage": "model",
+      "status": "accepted",
+      "text": "remove these lines of pixels so its not a stable block but reather a stair like thing",
+      "version": {
+        "built": "2026-12-02T09:11:54Z",
+        "hash": "9be75fdee6f7"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "model"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": true,
+        "grid": true,
+        "height": 860,
+        "part": null,
+        "pitch": -1.0,
+        "time": 0.0,
+        "width": 1560,
+        "yaw": 85.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T09:12:15Z",
+      "model": "lynx.bbmodel",
+      "number": 6,
+      "point": {
+        "cube": "fringe_left",
+        "face": "west",
+        "part": "body/fringe_left",
+        "pixel": [
+          749,
+          563
+        ],
+        "position": [
+          -5.49,
+          7.17,
+          -4.57
+        ],
+        "side": "mob's left",
+        "texel": [
+          53,
+          42
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T09:12:42Z",
+        "evidence": {
+          "region": [
+            717,
+            531,
+            781,
+            595
+          ],
+          "region_changed": 3086,
+          "region_pixels": 4096,
+          "view_changed": 10940,
+          "view_pixels": 1341600
+        },
+        "text": "Removed both belly fringes (fringe_right and fringe_left, 0x3x6 planes)."
+      },
+      "stage": "model",
+      "status": "accepted",
+      "text": "remove",
+      "version": {
+        "built": "2026-12-02T09:11:54Z",
+        "hash": "9be75fdee6f7"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "model"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": true,
+        "grid": true,
+        "height": 873,
+        "part": null,
+        "pitch": 8.0,
+        "time": 0.0,
+        "width": 1560,
+        "yaw": 237.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T09:12:22Z",
+      "model": "lynx.bbmodel",
+      "number": 7,
+      "point": {
+        "cube": "beard_right",
+        "face": "east",
+        "part": "body/head/beard_right",
+        "pixel": [
+          1019,
+          502
+        ],
+        "position": [
+          5.71,
+          11.05,
+          -15.66
+        ],
+        "side": "mob's right",
+        "texel": [
+          100,
+          41
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T09:12:43Z",
+        "evidence": {
+          "region": [
+            987,
+            470,
+            1051,
+            534
+          ],
+          "region_changed": 2304,
+          "region_pixels": 4096,
+          "view_changed": 11519,
+          "view_pixels": 1361880
+        },
+        "text": "Removed both cheek beards (beard_right and beard_left, 0x3x4 planes); the 2x5x4 ruff boxes stay, head width 12."
+      },
+      "stage": "model",
+      "status": "accepted",
+      "text": "remove",
+      "version": {
+        "built": "2026-12-02T09:11:54Z",
+        "hash": "9be75fdee6f7"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "model"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": true,
+        "grid": true,
+        "height": 873,
+        "part": null,
+        "pitch": 2.0,
+        "time": 0.0,
+        "width": 1560,
+        "yaw": 299.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T09:12:42Z",
+      "model": "lynx.bbmodel",
+      "number": 8,
+      "point": {
+        "cube": "chest_ruff",
+        "face": "north",
+        "part": "body/chest_ruff",
+        "pixel": [
+          947,
+          572
+        ],
+        "position": [
+          1.24,
+          7.48,
+          -14.41
+        ],
+        "side": "front",
+        "texel": [
+          82,
+          52
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T09:12:52Z",
+        "evidence": {
+          "region": [
+            915,
+            540,
+            979,
+            604
+          ],
+          "region_changed": 2599,
+          "region_pixels": 4096,
+          "view_changed": 3117,
+          "view_pixels": 1361880
+        },
+        "text": "Removed the chest ruff plane (8x3). The fur planes are all gone now; 27 boxes, fur is left to the texture."
+      },
+      "stage": "model",
+      "status": "accepted",
+      "text": "make remove",
+      "version": {
+        "built": "2026-12-02T09:12:36Z",
+        "hash": "7e8b0a9f101d"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "model"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": true,
+        "grid": true,
+        "height": 860,
+        "part": null,
+        "pitch": -14.0,
+        "time": 0.0,
+        "width": 1560,
+        "yaw": 2.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T09:13:25Z",
+      "model": "lynx.bbmodel",
+      "number": 9,
+      "point": {
+        "cube": "ruff_left",
+        "face": "north",
+        "part": "body/head",
+        "pixel": [
+          838,
+          399
+        ],
+        "position": [
+          -4.09,
+          13.64,
+          -17.0
+        ],
+        "side": "front",
+        "texel": [
+          111,
+          29
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T09:13:41Z",
+        "evidence": {
+          "region": [
+            806,
+            367,
+            870,
+            431
+          ],
+          "region_changed": 627,
+          "region_pixels": 4096,
+          "view_changed": 1328,
+          "view_pixels": 1341600
+        },
+        "text": "Ruffs rounded at the bottom: each 2x5x4 -> 2x4x4 (y 14..18) on a 1x1x3 tip (y 13..14, the inner texel only, a texel shorter at the front), so the lower outer corner steps in on both sides. Lowest point stays y 13. Correction to note 8: the model has 30 cubes (not 27)."
+      },
+      "stage": "model",
+      "status": "accepted",
+      "text": "make this rounder at the bottom",
+      "version": {
+        "built": "2026-12-02T09:12:49Z",
+        "hash": "0c9140c02ce6"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "model"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": true,
+        "grid": true,
+        "height": 873,
+        "part": null,
+        "pitch": 24.0,
+        "time": 0.0,
+        "width": 1560,
+        "yaw": 178.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T09:14:00Z",
+      "model": "lynx.bbmodel",
+      "number": 10,
+      "point": {
+        "cube": "tail_tip",
+        "face": "up",
+        "part": "body/tail",
+        "pixel": [
+          797,
+          587
+        ],
+        "position": [
+          0.34,
+          14.65,
+          18.21
+        ],
+        "side": "top",
+        "texel": [
+          4,
+          50
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T09:14:16Z",
+        "evidence": {
+          "region": [
+            765,
+            555,
+            829,
+            619
+          ],
+          "region_changed": 2927,
+          "region_pixels": 4096,
+          "view_changed": 47272,
+          "view_pixels": 1361880
+        },
+        "text": "Tail 2 thinner and 3 longer: cross-section 4x4 (tip 4x3) -> 2x2 throughout; length 5+3 = 8 -> 8+3 = 11 (base 8, black tip 3). Still hangs 35 deg; overall length 41.6 -> 44.0 texels."
+      },
+      "stage": "model",
+      "status": "accepted",
+      "text": "make the tail 2 texels thinner and 3 texels longer",
+      "version": {
+        "built": "2026-12-02T09:13:35Z",
+        "hash": "c58d702d4039"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "model"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": true,
+        "grid": true,
+        "height": 860,
+        "part": null,
+        "pitch": 37.0,
+        "time": 0.0,
+        "width": 1560,
+        "yaw": 313.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T09:14:37Z",
+      "model": "lynx.bbmodel",
+      "number": 11,
+      "point": {
+        "cube": "front_paw_right",
+        "face": "east",
+        "part": "body/front_leg_right",
+        "pixel": [
+          821,
+          712
+        ],
+        "position": [
+          6.0,
+          1.54,
+          -10.14
+        ],
+        "side": "mob's right",
+        "texel": [
+          54,
+          40
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T09:14:49Z",
+        "evidence": {
+          "region": [
+            789,
+            680,
+            853,
+            744
+          ],
+          "region_changed": 1678,
+          "region_pixels": 4096,
+          "view_changed": 7142,
+          "view_pixels": 1341600
+        },
+        "text": "All four paws 5x2x5 -> 4x2x5: now as wide as the legs (x 1..5), still 1 texel longer forward (front paws z -13..-8 under the leg's -12..-8). Overall width 12 -> 10."
+      },
+      "stage": "model",
+      "status": "accepted",
+      "text": "the feet should only extend forward and not to the side",
+      "version": {
+        "built": "2026-12-02T09:14:10Z",
+        "hash": "265fd10964ed"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "model"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": true,
+        "grid": true,
+        "height": 860,
+        "part": null,
+        "pitch": -8.0,
+        "time": 0.0,
+        "width": 1560,
+        "yaw": 352.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T09:15:05Z",
+      "model": "lynx.bbmodel",
+      "number": 12,
+      "point": {
+        "cube": "front_leg_right",
+        "face": "north",
+        "part": "body/front_leg_right",
+        "pixel": [
+          731,
+          557
+        ],
+        "position": [
+          4.61,
+          5.76,
+          -12.0
+        ],
+        "side": "front",
+        "texel": [
+          34,
+          29
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T09:15:36Z",
+        "evidence": {
+          "region": [
+            699,
+            525,
+            763,
+            589
+          ],
+          "region_changed": 0,
+          "region_pixels": 4096,
+          "view_changed": 8379,
+          "view_pixels": 1341600
+        },
+        "text": "Legs and paws 1 texel thinner, all four: every leg box 4 -> 3 wide (front column 3x8x4, paw 3x2x5; hind thigh layers 3x2x6, 3x2x5, 3x1x4, hock 3x4x3, paw 3x2x5), still flush with the body's sides (x 2..5), so the outer edge you clicked stays and the inner side moved in. Gap between the legs 2 -> 4 texels.",
+        "unverified": "the view did not change around the clicked point: 0/4096 px changed in the 64x64 region (699, 525)-(763, 589) around the clicked point, 8379/1341600 px in the whole view"
+      },
+      "stage": "model",
+      "status": "accepted",
+      "text": "make the feet 1 texel thinner",
+      "version": {
+        "built": "2026-12-02T09:14:43Z",
+        "hash": "ff13fcae6a8b"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "model"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": true,
+        "grid": true,
+        "height": 860,
+        "part": null,
+        "pitch": 3.0,
+        "time": 0.0,
+        "width": 1560,
+        "yaw": 271.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T09:16:29Z",
+      "model": "lynx.bbmodel",
+      "number": 13,
+      "point": {
+        "cube": "front_leg_right",
+        "face": "east",
+        "part": "body/front_leg_right",
+        "pixel": [
+          949,
+          609
+        ],
+        "position": [
+          5.0,
+          4.46,
+          -11.7
+        ],
+        "side": "mob's right",
+        "texel": [
+          33,
+          30
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T09:17:21Z",
+        "evidence": {
+          "region": [
+            917,
+            577,
+            981,
+            641
+          ],
+          "region_changed": 1202,
+          "region_pixels": 4096,
+          "view_changed": 2178,
+          "view_pixels": 1341600
+        },
+        "text": "Front legs: the column's front row removed, 3x8x4 -> 3x8x3 (z -11..-8); the paw keeps its length 5 (z -13..-8), so it now reaches 2 texels forward. Hind legs unchanged (3 wide, stepped thigh). If your answers to the two questions say otherwise, I'll change it."
+      },
+      "stage": "model",
+      "status": "accepted",
+      "text": "remove the furthestmost side of texels but keep the length of the paws, keep the back feet the same",
+      "version": {
+        "built": "2026-12-02T09:15:22Z",
+        "hash": "bc909f4b0eb6"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "model"
+      }
+    },
+    {
+      "camera": null,
+      "created": "2026-12-02T09:17:01Z",
+      "model": null,
+      "number": 14,
+      "point": null,
+      "questions": {
+        "asked": "2026-12-02T09:16:43Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Front row"
+              ],
+              "text": ""
+            },
+            "header": "Front legs",
+            "kind": "single",
+            "options": [
+              {
+                "description": "Column 3 wide x 3 long (the front row removed); paw stays 5 long",
+                "label": "Front row",
+                "recommended": false
+              },
+              {
+                "description": "Undo note 12's thinning: column 4 wide x 3 long; paw 4 wide x 5 long",
+                "label": "Back to 4 wide, front row off",
+                "recommended": false
+              }
+            ],
+            "question": "Front legs: the column is now 3 wide x 4 long, the paw 3 wide x 5 long. Which side's texels should go?"
+          },
+          {
+            "answer": {
+              "picked": [
+                "As they are now"
+              ],
+              "text": ""
+            },
+            "header": "Hind legs",
+            "kind": "single",
+            "options": [
+              {
+                "description": "3 wide, the stepped thigh unchanged",
+                "label": "As they are now",
+                "recommended": false
+              },
+              {
+                "description": "Back to 4 wide",
+                "label": "As before note 12",
+                "recommended": false
+              }
+            ],
+            "question": "Hind legs: 'keep the back feet the same' means?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T09:17:24Z",
+        "text": "Matches what is built for note 13: front columns 3x8x3 with 5-long paws; hind legs as they are (3 wide)."
+      },
+      "stage": "model",
+      "status": "accepted",
+      "text": ""
+    },
+    {
+      "camera": null,
+      "created": "2026-12-02T09:19:21Z",
+      "model": null,
+      "number": 15,
+      "point": null,
+      "questions": {
+        "asked": "2026-12-02T09:18:44Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Yes, add all three"
+              ],
+              "text": ""
+            },
+            "header": "New ramps",
+            "kind": "single",
+            "options": [
+              {
+                "description": "",
+                "label": "Yes, add all three",
+                "recommended": false
+              },
+              {
+                "description": "",
+                "label": "Yes, but warmer/redder fur",
+                "recommended": false
+              },
+              {
+                "description": "",
+                "label": "Yes, but greyer fur",
+                "recommended": false
+              }
+            ],
+            "question": "The texture needs three new colour ramps in style/palettes/ (no existing ramp fits a lynx); eyes reuse goblin_eye (amber). lynx_fur, tawny grey-brown: #342723 #513b2f #705038 #946a42 #b48550 #c2a070 #ceb892. lynx_cream, belly/chin/inner ears: #837467 #a79681 #c5b7a0 #dad2be #eae5d7. lynx_dark, tufts/tail tip/spots (no pure black): #161312 #251f1d #382f29 #4e4137. May I add them?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T09:19:29Z",
+        "text": "Added style/palettes/lynx_fur.hex (7), lynx_cream.hex (5), lynx_dark.hex (4) and their rows in the palettes README; card palettes = lynx_fur, lynx_cream, lynx_dark, goblin_eye."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": ""
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 873,
+        "part": null,
+        "pitch": -15.0,
+        "time": 0.0,
+        "width": 1560,
+        "yaw": 148.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T09:22:06Z",
+      "model": "lynx.bbmodel",
+      "number": 16,
+      "point": {
+        "cube": "chest",
+        "face": "south",
+        "part": "body",
+        "pixel": [
+          749,
+          529
+        ],
+        "position": [
+          -1.59,
+          9.53,
+          -2.0
+        ],
+        "side": "back",
+        "texel": [
+          37,
+          20
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T09:22:44Z",
+        "evidence": {
+          "region": [
+            717,
+            497,
+            781,
+            561
+          ],
+          "region_changed": 1131,
+          "region_pixels": 4096,
+          "view_changed": 5731,
+          "view_pixels": 1361880
+        },
+        "text": "Chest back face below the waist (row y 9..10) now cream like the belly (b2/b3); the rule covers every body front/back face below y 10.5."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "make these also white",
+      "version": {
+        "built": "2026-12-02T09:21:54Z",
+        "hash": "63f370470b44"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 873,
+        "part": null,
+        "pitch": -13.0,
+        "time": 0.0,
+        "width": 1560,
+        "yaw": 134.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T09:22:21Z",
+      "model": "lynx.bbmodel",
+      "number": 17,
+      "point": {
+        "cube": "front_leg_right",
+        "face": "west",
+        "part": "body/front_leg_right",
+        "pixel": [
+          692,
+          626
+        ],
+        "position": [
+          2.0,
+          5.28,
+          -10.42
+        ],
+        "side": "mob's left",
+        "texel": [
+          36,
+          28
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T09:22:45Z",
+        "evidence": {
+          "region": [
+            660,
+            594,
+            724,
+            658
+          ],
+          "region_changed": 2117,
+          "region_pixels": 4096,
+          "view_changed": 5704,
+          "view_pixels": 1361880
+        },
+        "text": "Inner leg sides cream -> brown: the legs are now lynx_fur all round (front_leg_right west: a1..a3 with spots), on all four legs."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "make these brown",
+      "version": {
+        "built": "2026-12-02T09:22:09Z",
+        "hash": "c1eeb91492cf"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 873,
+        "part": null,
+        "pitch": -1.0,
+        "time": 0.0,
+        "width": 1560,
+        "yaw": 64.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T09:22:39Z",
+      "model": "lynx.bbmodel",
+      "number": 18,
+      "point": {
+        "cube": "front_leg_left",
+        "face": "west",
+        "part": "body/front_leg_left",
+        "pixel": [
+          690,
+          592
+        ],
+        "position": [
+          -5.0,
+          5.67,
+          -9.57
+        ],
+        "side": "mob's left",
+        "texel": [
+          49,
+          28
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T09:23:03Z",
+        "evidence": {
+          "region": [
+            658,
+            560,
+            722,
+            624
+          ],
+          "region_changed": 2052,
+          "region_pixels": 4096,
+          "view_changed": 10972,
+          "view_pixels": 1361880
+        },
+        "text": "Front legs 1 texel inward: x 2..5 -> 1..4 (left -4..-1), pivots x +-3 -> +-2; gap between them 4 -> 2. Legs and paws repainted by the same rules (about 55% of their texels kept)."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "move the front legs one texel inward",
+      "version": {
+        "built": "2026-12-02T09:22:33Z",
+        "hash": "e4dfa8cc060c"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 860,
+        "part": null,
+        "pitch": -7.0,
+        "time": 0.0,
+        "width": 1560,
+        "yaw": 359.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T09:23:22Z",
+      "model": "lynx.bbmodel",
+      "number": 19,
+      "point": {
+        "cube": "muzzle",
+        "face": "north",
+        "part": "body/head",
+        "pixel": [
+          820,
+          364
+        ],
+        "position": [
+          -2.15,
+          16.88,
+          -23.0
+        ],
+        "side": "front",
+        "texel": [
+          80,
+          47
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T09:24:21Z",
+        "evidence": {
+          "region": [
+            788,
+            332,
+            852,
+            396
+          ],
+          "region_changed": 1391,
+          "region_pixels": 4096,
+          "view_changed": 8792,
+          "view_pixels": 1341600
+        },
+        "text": "Face reworked: muzzle top row cream -> tawny bridge (a3/a4) with the brick nose (a1) in the middle; dark philtrum (c1) under the nose; whisker pads cream with a dark dot each (c2). Dark tear line (c2) under each pupil. Cheek ruffs: one dark bar -> two (y 14.5 and 17.5). Throat cream y < 15 -> y < 13, so the bib no longer merges with the ruffs. Skull front 7 colours."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "make the face look better",
+      "version": {
+        "built": "2026-12-02T09:22:51Z",
+        "hash": "f0fce8d6a4cf"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 873,
+        "part": null,
+        "pitch": -15.0,
+        "time": 0.0,
+        "width": 1560,
+        "yaw": 112.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T09:23:55Z",
+      "model": "lynx.bbmodel",
+      "number": 20,
+      "point": {
+        "cube": "rump",
+        "face": "west",
+        "part": "body",
+        "pixel": [
+          971,
+          470
+        ],
+        "position": [
+          -5.0,
+          10.57,
+          13.75
+        ],
+        "side": "mob's left",
+        "texel": [
+          73,
+          16
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T09:25:03Z",
+        "evidence": {
+          "region": [
+            939,
+            438,
+            1003,
+            502
+          ],
+          "region_changed": 194,
+          "region_pixels": 4096,
+          "view_changed": 3897,
+          "view_pixels": 1361880
+        },
+        "text": "Removed: the belly line no longer reaches the rump's sides and back, where the hind thighs cover that row, so the lone cream texel at z 13..14 is fur now (a2/a3). Rump west bottom row: no cream left."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "remove this random white pixel",
+      "version": {
+        "built": "2026-12-02T09:22:51Z",
+        "hash": "f0fce8d6a4cf"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 873,
+        "part": null,
+        "pitch": -3.0,
+        "time": 0.0,
+        "width": 1560,
+        "yaw": 141.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T09:24:07Z",
+      "model": "lynx.bbmodel",
+      "number": 21,
+      "point": {
+        "cube": "chest",
+        "face": "south",
+        "part": "body",
+        "pixel": [
+          713,
+          513
+        ],
+        "position": [
+          -4.46,
+          10.57,
+          -2.0
+        ],
+        "side": "back",
+        "texel": [
+          34,
+          19
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T09:25:04Z",
+        "evidence": {
+          "region": [
+            681,
+            481,
+            745,
+            545
+          ],
+          "region_changed": 161,
+          "region_pixels": 4096,
+          "view_changed": 825,
+          "view_pixels": 1361880
+        },
+        "text": "The belly line is now a clean row: every chest and waist face below y 11 is cream, so the chest back face rows y 9..11 are cream on both sides of the waist (b2/b3)."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "make this texel white on both sides",
+      "version": {
+        "built": "2026-12-02T09:23:58Z",
+        "hash": "015194383377"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": null,
+      "created": "2026-12-02T09:31:19Z",
+      "model": null,
+      "number": 22,
+      "point": null,
+      "questions": {
+        "asked": "2026-12-02T09:27:56Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Lying down, head up (sphinx): belly on the ground, front legs forward, hind legs folded; ears and head watch"
+              ],
+              "text": ""
+            },
+            "header": "Idle pose",
+            "kind": "single",
+            "options": [
+              {
+                "description": "",
+                "label": "Lying down, head up (sphinx): belly on the ground, front legs forward, hind legs folded; ears and head watch",
+                "recommended": false
+              },
+              {
+                "description": "",
+                "label": "Half-sit: rump on the ground, body 20 deg up, front legs angled forward",
+                "recommended": false
+              },
+              {
+                "description": "",
+                "label": "Standing still: head turns, ears turn, tail flicks, breathing",
+                "recommended": false
+              }
+            ],
+            "question": "The idle was planned as sitting, but the body (28 texels) is too long for the 10-texel rigid front legs: to sit upright at 45 deg the shoulders would need to be 20 texels up. At 20 deg it reads as a crouch with the front legs angled forward. Which idle?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T09:35:22Z",
+        "text": "Idle is now lying down, head up: body 8 texels lower (belly on the ground), forelegs 90 deg forward, hind legs folded forward 90 deg, all feet at y 0. 9 s loop: breathing (3 s), head turns 14 deg over 9 s, ears turn on their own at 1.3, 2.9, 4.4, 6.1, 7.3 s, tail tip flicks at 2.2, 5.0, 7.9 s. Card and behaviour.md updated."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": ""
+    },
+    {
+      "camera": null,
+      "created": "2026-12-02T09:37:08Z",
+      "model": null,
+      "number": 23,
+      "point": null,
+      "questions": {
+        "asked": "2026-12-02T09:36:16Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Yes, add it"
+              ],
+              "text": ""
+            },
+            "header": "Spotted ramp",
+            "kind": "single",
+            "options": [
+              {
+                "description": "A new reddish ramp for the spotted variant",
+                "label": "Yes, add it",
+                "recommended": false
+              },
+              {
+                "description": "The spotted variant keeps the main coat colour, only the spots get bigger and clearer",
+                "label": "No, reuse lynx_fur",
+                "recommended": false
+              }
+            ],
+            "question": "The spotted variant should be reddish, which no existing ramp gives. May I add style/palettes/lynx_fur_red.hex (7 shades, hue 10 to 34 deg): #3d241f #5d3428 #7f462e #a35c33 #c67639 #cc945c #d2ae7f? Its spots use lynx_dark, larger and clearer than the main model's."
+          },
+          {
+            "answer": {
+              "picked": [
+                "Make a grey ramp"
+              ],
+              "text": ""
+            },
+            "header": "Snow coat",
+            "kind": "single",
+            "options": [
+              {
+                "description": "Coat from lynx_cream, few faint spots",
+                "label": "Yes",
+                "recommended": false
+              },
+              {
+                "description": "A new cooler grey ramp instead",
+                "label": "Make a grey ramp",
+                "recommended": false
+              }
+            ],
+            "question": "The snow variant: pale grey, almost no spots. I would paint its coat from the lower lynx_cream shades (#837467 #a79681 #c5b7a0, a pale grey-beige) with a few faint spots, and keep the black tufts and tail tip. No new ramp needed. OK?"
+          },
+          {
+            "answer": {
+              "picked": [
+                "Longer ruffs too"
+              ],
+              "text": ""
+            },
+            "header": "Thick fur",
+            "kind": "single",
+            "options": [
+              {
+                "description": "Same boxes as the main model",
+                "label": "Texture only",
+                "recommended": false
+              },
+              {
+                "description": "Ruffs 1 texel longer at the bottom",
+                "label": "Longer ruffs too",
+                "recommended": false
+              }
+            ],
+            "question": "The snow variant's 'thick fur': texture only, or also geometry (cheek ruffs 1 texel longer at the bottom)? Geometry would change boxes inside the head, which check warns about for variants."
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T09:41:13Z",
+        "text": "Added style/palettes/lynx_fur_red.hex and lynx_fur_grey.hex (7 shades each). snow: coat from lynx_fur_grey, faint spots (noise threshold 0.86, two coat steps darker), ruffs 2x4x4 -> 2x5x4 (reach y 12); spotted: coat from lynx_fur_red, spots lynx_dark step 1, smaller and more (scale 1.6, threshold 0.66). Animations unchanged."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": ""
+    },
+    {
+      "camera": null,
+      "created": "2026-12-03T15:16:02Z",
+      "model": null,
+      "number": 24,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-03T15:10:48Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "B: wolf size"
+              ],
+              "text": ""
+            },
+            "header": "Size",
+            "kind": "single",
+            "options": [
+              {
+                "description": "about 1.1 long x 1.05 high (tuft tips) x 0.5 wide; back 11 texels (0.69 = the real shoulder), legs 5 tall, nose to rump 0.95: the real lynx's size, 2-3 texels lower than the wolf, taller than the badger",
+                "label": "A: a bit under the wolf",
+                "recommended": false
+              },
+              {
+                "description": "about 1.35 long x 1.25 high (tuft tips) x 0.5 wide; back 13 texels (0.81) like the wolf's, legs 6-7 tall, nose to rump 1.15 (wolf 1.25): a compact, chunky cat as big as the wolf, a little bigger than the real lynx",
+                "label": "B: wolf size",
+                "recommended": true
+              },
+              {
+                "description": "about 1.6 long x 1.45 high x 0.62 wide; back 15 texels (0.94), legs 8 tall: 2 texels above the wolf, still about 40 % smaller than today",
+                "label": "C: a bit over the wolf",
+                "recommended": false
+              }
+            ],
+            "question": "Which size should the reworked lynx have? The real Eurasian lynx is 80-130 cm head and body, 60-75 cm at the shoulder, 15-30 kg. Vanilla wolf: 0.6 x 0.85 hitbox, back about 13-14 texels (0.85 blocks), ear tips 1.0, about 1.25 blocks nose to rump, 0.5 wide. Badger (#17): 1.6 long, back 9 texels (0.56), 0.62 wide. Today's lynx: 2.75 x 1.81 x 0.62, back 19 texels."
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-03T15:16:50Z",
+        "change": "d6ed4038d355",
+        "text": "Size B, wolf size: card size 2.4 x 1.2 x 0.6 -> 1.35 x 1.25 x 0.5 blocks (length x height to the tuft tips x width); back 19 -> 13 texels. The rebuild follows the part plan (questions next). behaviour.md's note-2 decision line now says it was replaced by this."
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": ""
+    },
+    {
+      "camera": null,
+      "created": "2026-12-03T15:19:02Z",
+      "model": null,
+      "number": 25,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-03T15:16:50Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Yes, as listed"
+              ],
+              "text": ""
+            },
+            "header": "Part plan",
+            "kind": "single",
+            "options": [
+              {
+                "description": "13 boxes, one body box, the closest to reference 3",
+                "label": "Yes, as listed",
+                "recommended": true
+              },
+              {
+                "description": "a deep chest 8x8x6 (y 5..13) and a rump 8x7x6 (y 6..13): the deeper ribcage and the tuck-up, 14 boxes",
+                "label": "Two body boxes",
+                "recommended": false
+              }
+            ],
+            "question": "Rebuild with this part list (texels, w x h x l)? NOW 32 boxes: body 5 (chest 10x9x12, waist 8x7x8, rump 10x7x10, hips 8x2x8, shoulders 8x1x6); head 7 (skull 8x7x7, muzzle 6x3x3, chin 4x1x2, ruffs 2x4x4 with 1x1x3 tips); ears 4 (3x4x1 + 1x3 tuft planes); front legs 4 (column 3x8x3 + paw 3x2x5); hind legs 10 (thigh steps 3x2x6, 3x2x5, 3x1x4, hock 3x4x3, paw 3x2x5); tail 2 (2x2x8 + tip 2x2x3). INTO THE TEXTURE: the waist tuck-up, hips and shoulder layers, chin, ruff boxes, paws and thigh steps (black toe marks and big paws painted on plain columns), the black tail tip. NEW, 13 boxes: body one box 8x7x12 (y 6..13); head a cube 6x6x5 (y 9..15), 1 into the body's front; muzzle 4x3x2 at the head's bottom, sticking out 2; ears 2x3x1 on the head's top outer corners (to y 18), each with a thin black tuft plane 1x2 on top (to y 20); four column legs 3x7x3 (6 below the body, 1 inside), flush with the body's sides, 3/8 of the body width (now 3/10); a stub tail 2x2x4 hanging back 30 deg from the body's top back edge. Overall about 21.5 x 20 x 8 texels = 1.34 x 1.25 x 0.5 blocks. Head 6 wide on an 8-wide body, head + muzzle 7 long = 0.58 of the body (wolf head 6 wide on the 8-wide mane)."
+          },
+          {
+            "answer": {
+              "picked": [
+                "Painted + beard plane"
+              ],
+              "text": ""
+            },
+            "header": "Cheek ruff",
+            "kind": "single",
+            "options": [
+              {
+                "description": "one plane 6x2, 0 thick, hanging under the back of the jaw, cream with dark bars; the outline shows the ruff from the side and the front",
+                "label": "Painted + beard plane",
+                "recommended": true
+              },
+              {
+                "description": "no geometry for the ruff; the head's lower sides carry it",
+                "label": "Painted only",
+                "recommended": false
+              }
+            ],
+            "question": "The cheek ruff: painted only, or painted plus one flat plane for the part that hangs below the jaw (the beard shape of reference 3)? Painted on the head's sides either way: pale with two dark bars."
+          },
+          {
+            "answer": {
+              "picked": [
+                "Level"
+              ],
+              "text": ""
+            },
+            "header": "Back line",
+            "kind": "single",
+            "options": [
+              {
+                "description": "all legs 7 tall, back at y 13 from end to end; simplest for the animations",
+                "label": "Level",
+                "recommended": true
+              },
+              {
+                "description": "hind legs 1 longer (8), the body box turned 4 deg nose down so the rump is about 1 texel higher than the shoulders",
+                "label": "Tipped 4 deg",
+                "recommended": false
+              }
+            ],
+            "question": "The back: level on four legs of one length (as reference 3), or tipped down to the shoulders by an angled body (the real lynx's hind legs are longer, so its rump stands a little higher)?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-03T15:22:36Z",
+        "change": "cabdf73973ce",
+        "text": "Rebuilt as planned: 32 -> 13 boxes (3 of them planes), 9 groups. Body 5 boxes -> one 8x7x12 (y 6..13, back 19 -> 13). Head 7 boxes -> cube 6x6x5 (y 9..15) + muzzle 4x3x2 + the ruff's beard plane 6x2 hanging to y 7. Ears 3x4x1 -> 2x3x1 (to y 18), tufts 1x3 -> 1x2 planes (to y 20). Legs 2 + 5 boxes each -> one column 3x7x3 each, all 7 long (front 10, hind 11 before), 3/8 of the body width (3/10 before). Tail 2x2x8 + tip -> stub 2x2x4 at 30 deg. Overall 0.62 x 1.81 x 2.75 -> 0.5 x 1.25 x 1.28 blocks; card set to 1.3 x 1.25 x 0.5. Head/body length 0.36 -> 0.58. The snow coat's longer ruff (note 23) is now a plane 6x1 under the beard, group coat_snow_ruff."
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": ""
+    },
+    {
+      "camera": {
+        "animation": "idle",
+        "flat": false,
+        "grid": false,
+        "height": 1017,
+        "part": null,
+        "pitch": 38.0,
+        "time": 0.5,
+        "width": 1598,
+        "yaw": 14.0,
+        "zoom": 0.64
+      },
+      "created": "2026-12-03T15:23:37Z",
+      "model": "lynx.bbmodel",
+      "number": 27,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 30,
+        "frames": 540,
+        "length": 9.0,
+        "playing": true
+      },
+      "point": null,
+      "reply": {
+        "at": "2026-12-03T15:28:26Z",
+        "change": "498de78d3552",
+        "text": "Idle now standing: the lying pose (body -5 texels, legs turned 90 deg) is gone; all four feet stay on the ground (foot heights within 0.02 texel over the 9 s). Same 9 s loop: breathing; head looks around (yaw 14 + 3 deg), tilts into the look (roll 4 deg) and dips once to listen (pitch -3 at 5.6 s); ears turn one at a time (25, -15, 12 deg) and give a small flick back (6 deg) as they turn; tail sways 5 deg on a 4.5 s wave, rises and falls 2 deg with the breath, tip flicks at 2.2, 5.0, 7.9 s. joints: no gap or penetration over the limits. Card line and behaviour.md updated; the note-22 decision (lying idle) is marked as replaced."
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": "Idle should be standing",
+      "version": {
+        "built": "2026-12-03T15:21:43Z",
+        "hash": "519d695bf3f8"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 30,
+        "playing": true,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": "idle",
+        "flat": false,
+        "grid": false,
+        "height": 1010,
+        "part": null,
+        "pitch": 10.0,
+        "time": 7.05,
+        "width": 1598,
+        "yaw": 49.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-03T15:33:56Z",
+      "model": "lynx.bbmodel",
+      "number": 28,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 423,
+        "frames": 540,
+        "length": 9.0,
+        "playing": true
+      },
+      "point": null,
+      "reply": {
+        "at": "2026-12-03T15:34:40Z",
+        "change": "2993dcca8bfc",
+        "text": "Removed the downward dip (pitch -3 deg at 5.6 s). In its place a sound from the left: the left ear turns 20 deg towards it at 5.4 s, then the head snaps 18 deg that way in 0.15 s (yaw -8 -> +9 deg at 5.75 s), holds while listening and turns back at 6.9 s. Head pitch now only the slow 1.5 deg breathing wave. joints idle: head-body no gap, new penetration 0.73 (under 1)."
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": "Why does the head twitch down in idle? remove it or twitch in a view direction to simulate it hearing a sound",
+      "version": {
+        "built": "2026-12-03T15:27:50Z",
+        "hash": "92b206e3f412"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 423,
+        "playing": true,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": "idle",
+        "flat": false,
+        "grid": false,
+        "height": 1010,
+        "part": null,
+        "pitch": 10.0,
+        "time": 1.6667,
+        "width": 1598,
+        "yaw": 49.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-03T15:36:00Z",
+      "model": "lynx.bbmodel",
+      "number": 29,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 100,
+        "frames": 540,
+        "length": 9.0,
+        "playing": true
+      },
+      "point": null,
+      "reply": {
+        "at": "2026-12-03T15:36:06Z",
+        "change": null,
+        "text": "Shipping: preview, check (0 problems) and ship now; the PR comment lists the changes and the animations still to make."
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": "Ship it",
+      "version": {
+        "built": "2026-12-03T15:34:27Z",
+        "hash": "e22bdcd9ff5f"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 100,
+        "playing": true,
+        "sheet": false,
+        "tab": "animated"
+      }
+    }
+  ]
+}
