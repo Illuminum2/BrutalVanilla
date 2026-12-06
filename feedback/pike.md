@@ -28,3 +28,34 @@ This note covers only the owner's pass of 3 December 2026 (the earlier sessions 
 
 - The tool problem above (stale animation sheet after a rename).
 - `behaviour.md` has no `## Contributor decisions` line for the length of 1.75 blocks (note 2), as the PR review comment pointed out; left to the contributor.
+
+## The move to the layers (6 December 2026)
+
+A second owner's pass, run by an agent alone: nobody was on the review page, so every "ask on the page" was decided by the brief's rules and listed in the commit `pike: what changed from the old animations`.
+
+- Agent: Claude Code, Claude Opus 5.5
+- Sessions: 1
+- Rounds: none on the page (autonomous run)
+
+### What worked well
+
+- The fish rows of *Ambients* and *What a gait claims* made the cut plain: gill beat on the head, fins in the sway, the swim claiming the fins and not the body. With that, the old idle came apart into `breathe` and `sway` with its numbers unchanged.
+- `pike.play.json` shows at once what the game will do: `attack` got `with = ["swim"]` (so `travel` is allowed) only because it no longer keys a fin; the sway's `anchor` came out as `fin_right`, which is what makes it rest while the fish swims.
+- `measure --animation lurk` printing the seam (jump 0.055 degree, kink 0.31 degree/s) and the tip from the earlier movers to use `tolerance={"rotation": 0.1, "position": 0.01}` on a timeline with a loop section: it closed on the first build.
+- `preview --camera 0,89 --animation fin_flick_right --time 0.13 --standing` answered the one question a sign error would have spoiled (does +y spread the right fin out) in one small image.
+
+### What did not work
+
+- `joints` flags the opening mouth as a gap to fix ([pike-joints-open-mouth-is-a-gap.md](pike-joints-open-mouth-is-a-gap.md)).
+- The Done-when's foot figures do not exist for a fish ([pike-gait-done-when-without-legs.md](pike-gait-done-when-without-legs.md)).
+- No guide gives a distance for `travel` on a strike; 0.5 block is a guess.
+
+### Tips and tricks
+
+- For a fish's `breathe`, scale the head with a plain `curve(..., "head", "scale", ...)` rather than `own_scale`: the jaw is part of the pump and should widen with it.
+- Moving the forward thrust of a clip into `travel`: delete the position offset from the pose, keep the times, and put `from`/`to` on the burst's keys (here 0.45 to 0.6 s).
+- Saving `measure --animation <name>` of every old clip into a scratch file before the first rebuild makes the commit's "what changed" list exact.
+
+### Problems found
+
+- `docs/animating.md` (*Ambients*): the sentence "Only the quadruped row has been made" is now out of date for the fish; left alone here because other mobs moved at the same time may change it.
