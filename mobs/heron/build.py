@@ -121,12 +121,15 @@ STRETCHED = Pose(body=rot(-8) + pos(-SHIFT, 0, 0), neck=rot(-8), neck_upper=rot(
 # clear of the flank; the leg half back with the foot folded at the ankle.
 HALF_STRETCHED = STRETCHED | spread(50, 12) | Pose(body=rot(-3) + pos(-SHIFT, 0, 0), leg_right=rot(-24, 0, 3),
                                                    foot_right=rot(40, about=ANKLE))
-# Preening: the beak in the breast feathers, then along the left wing, held a little out.
+# Preening: the beak in the breast feathers, then along a wing, which swings its lower edge out
+# WING_OUT degrees while it is combed (note 19); the right wing's pose is the left's mirrored.
 CHEST = Pose(neck=rot(27), neck_upper=rot(-67), head=rot(-50))    # drawn back and bent, the tip on the breast
-FLANK = Pose(neck=rot(7, 20, 0), neck_upper=rot(-16, 64, 0), head=rot(-43, 58, 0), wing_left=rot(0, 0, -9))
+WING_OUT = 15
+FLANK = Pose(neck=rot(7, 20, 0), neck_upper=rot(-16, 64, 0), head=rot(-43, 58, 0), wing_left=rot(0, 0, -WING_OUT))
+FLANK_RIGHT = FLANK.mirrored()
 POSES = {"stalk": STALK, "strike": STRIKE, "swallow": SWALLOW, "flying": FLYING, "crouch": CROUCH,
          "raised": RAISED, "pick": PICK, "lift": LIFT, "toss": TOSS, "gulp": GULP, "shifted": SHIFTED,
-         "sleeping": SLEEPING, "stretched": STRETCHED, "chest": CHEST, "flank": FLANK}
+         "sleeping": SLEEPING, "stretched": STRETCHED, "chest": CHEST, "flank": FLANK, "flank_right": FLANK_RIGHT}
 
 
 def leg():
@@ -464,21 +467,35 @@ def shake(t, start, length=1.0, phase=0.0):
               * fade(0.1)(tt))
 
 
+PREEN_LOOP = 7.8   # seconds: breast, left wing, breast, right wing; every period in preen divides it
+COMB = PREEN_LOOP / 40     # 0.195 s, a nibble along a wing
+REACH = PREEN_LOOP / 10    # 0.78 s, the neck's swing along a wing
+
+
 def preen(mob):
-    """The beak combs the breast feathers in short nibbles (the loop section, 1.04 to 2.34 s: five nibbles
-    and one sway of the neck), then runs along the left wing, held a little out, from the shoulder back; a
-    rousing shake settles the feathers."""
-    anim = mob.animation("preen", 7.5, "once")
+    """The beak combs the breast feathers in short nibbles, then runs along the left wing, held a little out,
+    from the shoulder back; back to the breast, along the right wing, to the breast and the left wing again:
+    the loop section, 3.9 to 11.7 s, goes round once from the left wing. A rousing shake settles the
+    feathers."""
+    anim = mob.animation("preen", 15.3, "once")
     t = Timeline(anim, planted=LEGS, tolerance=FIT)
     t.at(0, REST).at(0.8, CHEST, lag=LATE)
     t.hold(until=2.6, lag={})
-    t.at(3.5, FLANK, lag=LATE)
-    t.hold(until=5.1, lag={})
-    t.at(5.9, REST, lag=LATE)
-    t.hold(until=7.5, lag={})
-    t.add("head", "rotation", x=between(wave(5, 0.26), 0.8, 2.6, fade=0.15)
-          + between(wave(4, 0.2, -0.5 / 0.2), 3.5, 5.1, fade=0.15))
-    t.add("neck", "rotation", x=between(wave(3, 1.3), 0.8, 2.6, fade=0.2),
-          y=between(wave(7, 0.8, -0.5 / 0.8), 3.5, 5.1, fade=0.2))
-    shake(t, 6.0, phase=0.5)     # as before the move (it began at 5.5 s), the same first swing
+    breast = [(0.8, 2.6)]
+    wing = [(3.5, 4.7, 1), (7.4, 8.6, -1), (11.3, 12.9, 1)]     # (from, to, +1 left / -1 right)
+    for (start, end, side), back in zip(wing, (5.6, 9.5, None)):
+        t.at(start, FLANK if side > 0 else FLANK_RIGHT, lag=LATE)
+        t.hold(until=end, lag={})
+        if back is not None:
+            t.at(back, CHEST, lag=LATE)
+            t.hold(until=back + 0.9, lag={})
+            breast.append((back, back + 0.9))
+    t.at(13.7, REST, lag=LATE)
+    t.hold(until=15.3, lag={})
+    nibbles = sum((between(wave(5, 0.26), a, b, fade=0.15) for a, b in breast), start=0)
+    nibbles = nibbles + sum((between(wave(-4, COMB), a, b, fade=0.15) for a, b, _ in wing), start=0)
+    t.add("head", "rotation", x=nibbles)
+    t.add("neck", "rotation", x=sum((between(wave(3, 1.3), a, b, fade=0.2) for a, b in breast), start=0),
+          y=sum((between(wave(7 * side, REACH, 0.375), a, b, fade=0.2) for a, b, side in wing), start=0))
+    shake(t, 13.8, phase=0.5)     # as before the move (it began at 5.5 s), the same first swing
     return t.write()

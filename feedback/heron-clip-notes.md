@@ -58,10 +58,22 @@ update was made without the page and checked with `measure`, `joints` and `check
 
 ## preen
 
-- **Loop section on combing the breast** (heron): five nibbles `wave(5, 0.26)` and one sway of the neck
-  `wave(3, 1.3)`. The old hold (0.94 to 2.1 s with fades of 0.15 and 0.2 s) had no 1.3 s unfaded, so the
-  hold was made 0.5 s longer (7.0 -> 7.5 s) and the loop put at 1.04 to 2.34 s; seam jump 0.03 degree,
-  kink 4.4 degrees per second. Claims the head.
+- **Loop section on combing the breast** (heron, first try): five nibbles `wave(5, 0.26)` and one sway of
+  the neck `wave(3, 1.3)`, 1.04 to 2.34 s. The owner (note 19) asked for more: the hold should go on to
+  about 6 s and alternate between the breast and the wings, and a right wing as well.
+- **Loop section going round the bird** (heron, note 19): breast, left wing, breast, right wing, 7.8 s
+  (3.9 to 11.7 s of 15.3). The seam lies inside the left wing's hold: the way in reaches the left wing as
+  before (breast 0.8 to 2.6 s, left wing at 3.5 s), each pass ends in the left wing again, and the way
+  out leaves from there, as before. Each pose change is 0.9 s, the old way in's speed. Each wing is held
+  1.2 s and the breast 0.9 s between them. The right wing is the left's pose mirrored (`FLANK.mirrored()`),
+  with the neck's swing negated. Every period divides 7.8: the breast's 0.26 and 1.3 s did already, the
+  wing's nibble went 0.2 -> 0.195 s (`LOOP / 40`) and its neck swing 0.8 -> 0.78 s (`LOOP / 10`). Seam
+  jump 1e-13 degree, kink 0.76 degree per second.
+- **The combed wing opens** (note 19): its lower edge swings out 15 degrees, up from 9 (0.63 -> about
+  1 texel). The bill still goes 0.5 texel into the wing's surface (half its thickness; the same at 9, 15
+  and 20 degrees, never through it). The flank shows under the opened wing: `joints` gives a gap of
+  0.71 texel between wing and leg, 0.43 at 9 degrees and 0.94 at 20. That is the torso's side, not a
+  hole.
 - A shake moved later in the clip flips its first swing when the shift is half a period (0.5 s of a 0.2 s
   shake): `shake()` now takes its waves from its start, with a `phase` that keeps the old swing.
 

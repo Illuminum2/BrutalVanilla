@@ -53,7 +53,7 @@ What the idea leaves open, or what the real animal does differently:
 | `land` | coming down from `fly` | fly's beat dies away; `body` tips up; spread wings brake with two strokes; legs swing forward, touch down ahead; the body comes over them, the wings fold |
 | `eat_ground` | a fish on the ground | `body` and neck down to it, two nips; lifted; two head tosses; the neck gulps (the loop) |
 | `sleep` | at rest at night | `body` over the left leg; `leg_right`, `foot_right` fold up; `neck`, `neck_upper` sink, `head` on the breast; asleep (the loop): `body` breathes and sways over the foot, `tail`, `foot_right` twitch once; waking: neck up, `head` looks round; the leg comes down (the hurry stretch); `wing_right` and `leg_right` stretch back; a shake from head to tail |
-| `preen` | standing, at random | `neck`, `head` to the breast (the loop), then to the left wing, held out a little; a shake |
+| `preen` | standing, at random | `neck`, `head` to the breast, then to the left wing, the breast and the right wing in turn (the loop), the wing combed held out a little; a shake |
 
 ## Gait
 

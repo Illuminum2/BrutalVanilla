@@ -206,7 +206,7 @@
     },
     "preen": {
       "play": "action",
-      "length": 7.5,
+      "length": 15.3,
       "loops": false,
       "parts": [
         "head",
@@ -220,8 +220,8 @@
         "head"
       ],
       "loop": [
-        1.04,
-        2.34
+        3.9,
+        11.7
       ],
       "with": [
         "walk"
