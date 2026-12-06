@@ -348,43 +348,44 @@ CLOSE = {"rotation": 0.1, "position": 0.01}
 
 
 def graze(mob):
-    """Low grass: down on the front knees, muzzle in the grass, pulls and chewing (the loop section:
-    two pulls, from one pull's top to the next but one), then up again."""
-    anim = mob.animation("graze", 7.0, "once")
+    """Low grass: down on the front knees (the way in), muzzle in the grass, pulls and chewing (the
+    loop section: three pulls, from the grazing pose to the grazing pose), then up again."""
+    anim = mob.animation("graze", 5.7, "once")
     t = Timeline(anim, planted=("hind_leg_right", "hind_leg_left"), tolerance=CLOSE)
     grazing, pull = bell_low(mob, GRAZE), bell_low(mob, GRAZE_PULL)
     t.at(0, REST).at(1.4, grazing, ease="in_out", lag={"bell": 0.12, "ear_right": 0.1, "ear_left": 0.1})
-    for start in (2.0, 2.9, 3.8, 4.7):
-        t.at(start, pull, ease="out").at(start + 0.35, grazing, ease="in")
-    t.hold(until=5.6, lag={})
-    t.at(6.8, REST, ease="in_out", lag={"bell": 0.12})
-    # One chew to a pull (0.9 s), so the loop section closes.
-    t.add("muzzle", "rotation", x=between(lambda s: -1.5 + wave(1.5, 0.9)(s), 1.8, 5.4), y=between(wave(1.5, 0.9), 1.8, 5.4))
+    t.hold(until=1.6, lag={})
+    for start in (1.6, 2.5, 3.4):        # a pull every 0.9 s: up in 0.55 s, down in 0.35 s
+        t.at(start + 0.55, pull, ease="out").at(start + 0.9, grazing, ease="in")
+    t.at(5.5, REST, ease="in_out", lag={"bell": 0.12})
+    # One chew to a pull (0.9 s), full from the loop section's start to its end.
+    t.add("muzzle", "rotation", x=between(lambda s: -1.5 + wave(1.5, 0.9)(s), 1.4, 4.45), y=between(wave(1.5, 0.9), 1.4, 4.45))
     t.write()
 
 
 def browse(mob):
     """Tall grass or a shrub: only the neck and head go down; chewing and a pull of the head (the
-    loop section), then up again. Legs and body stay free, so it plays over the walk."""
-    anim = mob.animation("browse", 5.0, "once")
+    loop section: two pulls of 1.4 s), then up again. Legs and body stay free, so it plays over the walk."""
+    anim = mob.animation("browse", 5.4, "once")
     t = Timeline(anim, tolerance=CLOSE)
     t.at(0, REST).at(1.0, BROWSE, ease="in_out", lag={"bell": 0.12})
-    t.hold(until=3.8, lag={})
-    t.at(4.8, REST, ease="in_out", lag={"bell": 0.12})
-    t.add("muzzle", "rotation", x=between(lambda s: -1.5 + wave(1.5, 0.7)(s), 1.2, 3.8), y=between(wave(1.5, 0.7), 1.2, 3.8))
-    t.add("head", "rotation", x=between(wave(2.5, 1.4), 1.2, 3.8))
+    t.hold(until=4.2, lag={})
+    t.at(5.2, REST, ease="in_out", lag={"bell": 0.12})
+    t.add("muzzle", "rotation", x=between(lambda s: -1.5 + wave(1.5, 0.7)(s), 1.2, 4.35), y=between(wave(1.5, 0.7), 1.2, 4.35))
+    t.add("head", "rotation", x=between(wave(2.5, 1.4), 1.2, 4.35))
     t.write()
 
 
 def warn(mob):
-    """Ears back, head low, the right front hoof stamps (the loop section: one stamp, from the hoof's
-    top to its top)."""
-    anim = mob.animation("warn", 2.8, "once")
+    """Ears back, head low (the way in); the right front hoof stamps (the loop section: four stamps,
+    from the threat pose to a landing), then back to rest."""
+    anim = mob.animation("warn", 3.45, "once")
     t = Timeline(anim, planted=("front_leg_left", "hind_leg_right", "hind_leg_left"), tolerance=CLOSE)
     t.at(0, REST).at(0.5, WARN, ease="in_out", lag=LATE)
-    t.at(0.95, STAMP_UP, ease="out").at(1.1, WARN, ease="in").at(1.5, STAMP_UP, ease="out").at(1.65, WARN, ease="in")
-    t.hold(until=2.2, lag={})
-    t.at(2.6, REST, lag=LATE)
+    t.hold(until=0.65, lag={})
+    for start in (0.65, 1.2, 1.75, 2.3):        # the hoof up in 0.4 s, down in 0.15 s with ease in, so it hits
+        t.at(start + 0.4, STAMP_UP, ease="out").at(start + 0.55, WARN, ease="in")
+    t.at(3.25, REST, lag=LATE)
     t.write()
 
 

@@ -29,9 +29,9 @@ ear_flick = "An ear flicks back"
 tail_swish = "The short tail flicks to one side and back"
 
 [play]
-graze = { loop = [2.9, 4.7], claims = ["head", "front_leg_right", "front_leg_left", "front_shin_right", "front_shin_left"] }
-browse = { loop = [1.4, 2.8], claims = ["head"] }
-warn = { loop = [0.95, 1.5], claims = ["tail", "ear_right", "ear_left"] }
+graze = { loop = [1.6, 4.3], claims = ["head", "front_leg_right", "front_leg_left", "front_shin_right", "front_shin_left"] }
+browse = { loop = [1.4, 4.2], claims = ["head"] }
+warn = { loop = [0.65, 2.85], claims = ["tail", "ear_right", "ear_left"] }
 attack = { claims = ["tail", "ear_right", "ear_left"], marks = { hit = 0.55 } }
 thrust = { claims = ["tail", "ear_right", "ear_left"] }
 shake = { claims = ["head"] }

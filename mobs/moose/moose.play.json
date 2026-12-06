@@ -169,7 +169,7 @@
     },
     "graze": {
       "play": "action",
-      "length": 7.0,
+      "length": 5.7,
       "loops": false,
       "parts": [
         "bell",
@@ -192,14 +192,14 @@
         "front_shin_left"
       ],
       "loop": [
-        2.9,
-        4.7
+        1.6,
+        4.3
       ],
       "with": []
     },
     "browse": {
       "play": "action",
-      "length": 5.0,
+      "length": 5.4,
       "loops": false,
       "parts": [
         "bell",
@@ -212,7 +212,7 @@
       ],
       "loop": [
         1.4,
-        2.8
+        4.2
       ],
       "with": [
         "walk",
@@ -297,7 +297,7 @@
     },
     "warn": {
       "play": "action",
-      "length": 2.8,
+      "length": 3.45,
       "loops": false,
       "parts": [
         "bell",
@@ -314,8 +314,8 @@
         "ear_left"
       ],
       "loop": [
-        0.95,
-        1.5
+        0.65,
+        2.85
       ],
       "with": []
     },
