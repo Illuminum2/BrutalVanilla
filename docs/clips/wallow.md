@@ -46,3 +46,20 @@ From memory, not yet checked against references:
 
 None the owner has called good yet. The wild boar's rolls 130 degrees
 with free kicking legs; it has not been judged.
+
+Went wrong on the rhinoceros (2026-12): a start 0.078 texel off rest.
+Its hand-made tuck of the forelegs (a `sin²` bump on their position)
+began 0.05 s before the clip, so it was already rising at 0 s. A
+formula added to an action must be exactly 0 at both ends; `ground=True`
+needs no such bump.
+
+The rhinoceros's (`mobs/rhinoceros/build.py`, 2026-12; not yet judged):
+88 degrees about the chest's lower left edge. With that edge at
+`(-9, 10)` the poses are `rot(0, 0, 45, about=EDGE) + pos(0, -10, 0)`
+and `rot(0, 0, 88, about=EDGE) + pos(0, -10, 0)`: the drop is the
+edge's height at rest, so the edge lies on the ground from halfway on,
+and `ground=True` lifts what little sinks before. On the side the head
+yaws 10 degrees towards the ground (its cheek 0.8 texel above it) and
+the tail falls 30 degrees. It rubs less than a bison: a rock of 5
+degrees in 0.8 s, kicks of 15. Legs wider than the body's side (an
+upper arm standing a texel out) are drawn in by `ground=True`.
