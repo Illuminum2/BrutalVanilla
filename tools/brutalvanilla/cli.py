@@ -265,4 +265,6 @@ def main(argv=None) -> int:
             parser.error("use --view, --camera or --animation, one at a time")
         if args.time is not None and not (args.camera and args.animation):
             parser.error("--time needs --camera and --animation")
+        if (args.over or args.standing) and not (args.camera and args.animation):
+            parser.error("--over and --standing need --camera and --animation")
     return args.run(args)

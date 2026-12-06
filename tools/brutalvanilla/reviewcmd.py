@@ -22,6 +22,11 @@ def add_camera_arguments(p) -> None:
     p.add_argument("--zoom", type=float, default=1.0, help="with --camera: 1 fits the whole model (default 1)")
     p.add_argument("--size", default="640x480", help="with --camera: image size WxH (default 640x480)")
     p.add_argument("--time", type=float, help="with --camera and --animation: seconds into the animation")
+    p.add_argument("--over", metavar="CLIP", help="with --camera and --animation: the clip the game has under it "
+                   "(a gait, or an action held in its loop section), added as the review page adds it")
+    p.add_argument("--standing", action="store_true", help="with --camera and --animation: the ambients on")
+    p.add_argument("--clock", type=float, default=0.0, help="with --over or --standing: seconds the added clips "
+                   "have run on beyond --time (a note's re-render line gives it)")
     p.add_argument("--flat", action="store_true", help="with --camera: untextured grey")
     p.add_argument("--model", help="with --camera: another .bbmodel in the mob's folder, :<coat> for a coat (default <id>.bbmodel)")
 
@@ -106,8 +111,10 @@ def cmd_camera(args) -> int:
         yaw, pitch = (float(v) for v in args.camera.split(","))
         width, height = (int(v) for v in args.size.lower().split("x"))
         shot = camera.Shot(yaw, pitch, args.zoom, width, height, args.animation, args.time or 0.0, args.part,
-                           args.grid, args.flat)
-        canvas = shot.render(_model(args.root, args.mob, args.model), args.mob)
+                           args.grid, args.flat, args.over, args.standing, args.clock)
+        model = _model(args.root, args.mob, args.model)
+        layered = args.over or args.standing
+        canvas = shot.render(model, args.mob, review.play_clips(_folder(args.root, args.mob), model) if layered else None)
     except ValueError as e:
         sys.exit(f"bad camera: {e}")
     except KeyError as e:
@@ -296,7 +303,7 @@ def cmd_notes(args) -> int:
         if args.render and note.get("camera"):
             model = _model(args.root, args.mob, note["model"])
             path = folder / "preview" / preview.WORK / f"note_{note['number']}.png"
-            written = preview.write(path, review.render_note(note, args.mob, model))
+            written = preview.write(path, review.render_note(note, args.mob, model, folder))
             print(f"    {'wrote' if written else 'unchanged'} {path.relative_to(args.root).as_posix()}")
     answered = [n for n in data["notes"] if n["status"] not in review.IN_WORK]
     if answered:

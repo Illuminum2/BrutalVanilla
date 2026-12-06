@@ -5,8 +5,9 @@
 the card and behaviour.md, the reference images, and behaviour.md and idea.md in full on request.
 Once the model exists, the page draws it in the browser with WebGL from the scene this server
 computes (/api/scene: every cube's faces and world matrix, the texture, the framing of
-`render.camera_view`; /api/frames: the cubes' matrices per frame of an animation), so the browser
-does no model maths and its camera matches `preview --camera`. The server's own renderer stays the
+`render.camera_view`; /api/frames: the cubes' matrices per frame of an animation, alone or with
+what the game adds to it: the clip it plays over and the ambients, by the play data of play.py), so the
+browser does no model maths and its camera matches `preview --camera`. The server's own renderer stays the
 agent's tool: it looks up clicked points (/api/pick) and draws the views kept with notes; the page
 shows its images only where WebGL is missing. Notes, stage approvals and Ship are kept in
 mobs/<id>/review/notes.json; `python tools/assets.py notes <id>` reads them. The optional,
@@ -27,7 +28,8 @@ uncommitted review/questions.json and pops up over the page; the answers become 
 
 A note on a point of the model keeps the reviewer's view as an image (review/shots/, not
 committed). A note also keeps where the reviewer was (the tab, the reference image enlarged or beside
-the model, the texture sheet or a model beside), the animation's frame and whether it played, and which
+the model, the texture sheet or a model beside), the animation's frame, whether it played, what it was
+played over and whether its loop section was held, and which
 build of the model it was written on, so `notes` can say when the model has been rebuilt since. Images the reviewer attaches to a note are kept in review/attachments/, never committed. Resolving it renders the same view from the current model and records how many
 pixels changed, so an answer is checked against the picture it was asked on.
 
@@ -41,13 +43,15 @@ The page tells the server the language the reviewer has selected (EN or DE); it 
 review/language.json, and every command the agent runs states it.
 
 The server reads and writes only inside mobs/<id>/ (the models, the card, the concept texts,
-review/ and refs/) and tools/review/ (the page), and runs nothing.
+review/ and refs/) and tools/review/ (the page), reads the style/ files the card points into (the ramps,
+the animation vocabulary), and runs nothing.
 """
 import datetime
 import difflib
 import hashlib
 import io
 import json
+import math
 import os
 import re
 import shutil
@@ -64,7 +68,7 @@ from urllib.parse import parse_qs, urlsplit
 import numpy as np
 from PIL import Image
 
-from . import bbmodel, camera, geometry, preview, render, sketch
+from . import bbmodel, camera, check, geometry, play, preview, render, sketch
 
 MOB_ID = re.compile(r"^[a-z][a-z0-9]*(_[a-z0-9]+)*$")
 MODEL_FILE = re.compile(r"^[a-z0-9_]+\.bbmodel$")
@@ -228,6 +232,35 @@ def load_look(folder: Path, name: str, model=None):
         return model
     _, coat = split_look(name)
     return bbmodel.look(model, path.stem, coat, coat_names(folder))
+
+
+def play_clips(folder: Path, model) -> dict:
+    """The clips of the play data (play.play_data) of one of the mob's models, from the card and the vocabulary
+    as they are now; {} where the vocabulary or the clips cannot be read."""
+    card = read_card(folder)
+    try:
+        vocabulary = tomllib.loads((folder.parents[1] / check.VOCABULARY).read_text(encoding="utf-8"))
+        play.check_table(lambda what, fix: None, card)
+        return play.play_data(folder.name, card, model, vocabulary)["clips"]
+    except (OSError, ValueError):
+        return {}
+
+
+def animation_info(model, clips: dict) -> list:
+    """A model's animations for the page: name, length and loop mode, and from the play data the kind (play),
+    an action's loop section (section), the clips the page may play it over (over) and the ambients that
+    play with it (ambients)."""
+    out = []
+    for a in model.animations:
+        name = preview.short_name(a)
+        entry = {"name": name, "length": a.length, "loop": a.loop}
+        data = clips.get(name, {})
+        if data.get("play"):
+            entry.update(play=data["play"], over=play.under(clips, name), ambients=play.ambients(clips, name))
+        if play.section(data):
+            entry["section"] = play.section(data)
+        out.append(entry)
+    return out
 
 
 # --- the notes file ----------------------------------------------------------------------------
@@ -977,10 +1010,12 @@ def note_points(note: dict) -> list:
     return note.get("points") or ([note["point"]] if note.get("point") else [])
 
 
-def render_note(note: dict, mob_id: str, model) -> Image.Image:
-    """The reviewer's view of a note, every clicked point marked."""
+def render_note(note: dict, mob_id: str, model, folder: Path | None = None) -> Image.Image:
+    """The reviewer's view of a note, every clicked point marked. folder: the mob's, for a view of an animation
+    with what the game adds to it (the play data says what)."""
     shot = camera.Shot.from_dict(note["camera"])
-    image = Image.fromarray(shot.render(model, mob_id).rgb)
+    clips = play_clips(folder, model) if folder is not None and (shot.over or shot.standing) else None
+    image = Image.fromarray(shot.render(model, mob_id, clips).rgb)
     for point in note_points(note):
         image = render.mark_point(image, *point["pixel"])
     return image
@@ -1027,7 +1062,7 @@ def verify(folder: Path, note: dict, round_number: int = 1):
         return None, None, (f"there is no before image {before.relative_to(folder).as_posix()} (the images "
                             "are not committed: was the note written on another computer?)")
     try:
-        image = render_note(note, folder.name, load_look(folder, note["model"]))
+        image = render_note(note, folder.name, load_look(folder, note["model"]), folder)
     except (ValueError, KeyError, bbmodel.ModelError) as e:
         return None, None, f"the view cannot be rendered: {e.args[0] if e.args else e}"
     with Image.open(before) as old:
@@ -1142,8 +1177,16 @@ def look_label(name: str, mob_id: str) -> str:
 
 
 def frame_count(animation, fps: int) -> int:
-    """The frames /api/frames samples: one per 1/fps second, plus the last pose of an animation that does not loop."""
-    return max(1, int(round(animation.length * fps))) + (animation.loop != "loop")
+    """The frames /api/frames samples: one per 1/fps second, and for an animation that does not loop its last
+    pose, also where its length is no whole number of frames."""
+    if animation.loop == "loop":
+        return max(1, int(round(animation.length * fps)))
+    return math.ceil(round(animation.length * fps, 6)) + 1
+
+
+def frame_times(animation, fps: int) -> list:
+    """The time of each of those frames."""
+    return [min(animation.length, i / fps) for i in range(frame_count(animation, fps))]
 
 
 def where_text(note: dict) -> str | None:
@@ -1173,14 +1216,16 @@ def where_text(note: dict) -> str | None:
 
 
 def animation_text(note: dict) -> str:
-    """The animation a note on the model was written at: its time, length and frame, playing or paused."""
+    """The animation a note on the model was written at, with what it was played over: its time, length and
+    frame, playing or paused, and whether its loop section was held."""
     shot, playback = note["camera"], note.get("playback")
     if not shot.get("animation"):
         return "rest pose"
-    text = f"{shot['animation']} at {shot.get('time') or 0:.2f} s"
+    text = f"{camera.playing_text(shot['animation'], shot.get('over'), shot.get('standing'))} at {shot.get('time') or 0:.2f} s"
     if playback:
         text += (f" of {playback['length']:.2f} s (frame {playback['frame']} of {playback['frames']} at "
-                 f"{playback['fps']} fps, {'playing' if playback['playing'] else 'paused'})")
+                 f"{playback['fps']} fps, {'playing' if playback['playing'] else 'paused'}"
+                 + (", its loop section held" if playback.get("held") else "") + ")")
     return text
 
 
@@ -1485,6 +1530,7 @@ class App:
         self._models = {}                 # look -> (file time, the look's model)
         self._files = {}                  # path -> (file time, the file's model as read)
         self._frames = {}
+        self._clips = {}                  # look -> (the files' times, the look's play data)
         self.stopper = None               # set by serve(): stops the server
 
     def model(self, name: str):
@@ -1502,6 +1548,23 @@ class App:
                 cached = (stamp, load_look(self.folder, name, file[1]))
                 self._models[name] = cached
             return cached[1]
+
+    def play_stamp(self) -> list:
+        """The times of the card and the vocabulary, which the play data follows besides the model."""
+        paths = (self.folder / "mob.toml", self.root / check.VOCABULARY)
+        return [path.stat().st_mtime_ns if path.is_file() else 0 for path in paths]
+
+    def clips(self, name: str) -> dict:
+        """The play data of a look's model (play_clips), read again when the model, the card or the vocabulary
+        changed."""
+        stamp = (model_path(self.folder, name).stat().st_mtime_ns, *self.play_stamp())
+        with self.lock:
+            cached = self._clips.get(name)
+        if cached is None or cached[0] != stamp:
+            cached = (stamp, play_clips(self.folder, self.model(name)))
+            with self.lock:
+                self._clips[name] = cached
+        return cached[1]
 
     def textures_of(self, file: str) -> set:
         """The texture names of one of the mob's model files."""
@@ -1550,18 +1613,18 @@ class App:
         return query.get("model") or self.default_model
 
     def info(self, query, body) -> Reply:
-        """The stage, the models with their file times, and the requested model's animations (null: no model yet)."""
+        """The stage, the models with their file times, and the requested model's animations (null: no model yet)
+        with what the play data says of each (animation_info); plays changes when that may have changed."""
         models = self.looks()
         name = self._model_name(query)
         if "model" in query or name in models:
-            animations = [{"name": a.name.rsplit(".", 1)[-1], "length": a.length, "loop": a.loop}
-                          for a in self.model(name).animations]
+            animations = animation_info(self.model(name), self.clips(name))
         else:
             name, animations = None, []
         return _json({
             "mob": self.mob_id, "model": name, "stage": card_stage(self.folder), "stages": list(STAGES),
             "models": models, "stamps": {m: (self.folder / split_look(m)[0]).stat().st_mtime_ns for m in models},
-            "animations": animations, "choice": self.choice_info(),
+            "animations": animations, "plays": self.play_stamp(), "choice": self.choice_info(),
             "variants": [{"name": look_label(v, self.mob_id), "file": v, "built": v in models}
                          for v in wanted_looks(self.folder)[1:]],
             "forms": [{"name": f, "file": f"{self.mob_id}_{f}.bbmodel"} for f in form_names(self.folder) + variant_names(self.folder)],
@@ -1586,8 +1649,7 @@ class App:
         for option in choice["options"]:
             try:
                 stamp = option_path(self.folder, option["file"]).stat().st_mtime_ns
-                animations = [{"name": a.name.rsplit(".", 1)[-1], "length": a.length, "loop": a.loop}
-                              for a in self.model(option["file"]).animations]
+                animations = animation_info(self.model(option["file"]), self.clips(option["file"]))
             except (ValueError, OSError, bbmodel.ModelError):
                 stamp, animations = None, []                 # rebuilt just now, or removed: shown as missing
             options.append({**option, "stamp": stamp, "animations": animations})
@@ -1677,7 +1739,10 @@ class App:
 
     def frames(self, query, body) -> Reply:
         """An animation's cube matrices (the scene's cube order, column-major), sampled at fps frames per
-        second from 0 to its length with geometry.pose_offsets, the sampler of the renderer."""
+        second from 0 to its length with geometry.pose_offsets, the sampler of the renderer. With over (a clip
+        it plays over) or standing (the ambients on), what the game adds to it is added (play.layered), the
+        added clips clock seconds further on; the reply then names them: heard, and quiet for those a claim
+        silences, and the period after which they show the same again (null: nothing is heard with it)."""
         name = self._model_name(query)
         fps = int(query.get("fps", FPS[0]))
         if fps not in FPS:
@@ -1686,15 +1751,32 @@ class App:
         animation = preview.find_animation(model, self.mob_id, query.get("animation") or "")
         if animation is None:
             raise KeyError(f"no animation {query.get('animation')!r}")
+        over, standing = query.get("over") or None, query.get("standing") in ("1", "true")
+        clock = float(query.get("clock") or 0.0)
+        if not (0 <= clock < float("inf")):
+            raise ValueError("clock must be a number of seconds, not negative")
         key = (name, model_path(self.folder, name).stat().st_mtime_ns, animation.name, fps)
+        if over or standing:
+            key += (over, standing, clock, *self.play_stamp())
         with self.lock:
             cached = self._frames.get(key)
         if cached is None:
-            times = [min(animation.length, i / fps) for i in range(frame_count(animation, fps))]
-            matrices = [[v for _, m in geometry.cube_matrices(model, geometry.pose_offsets(animation, t))
-                         for v in _rounded(m.T.ravel())] for t in times]
+            times = frame_times(animation, fps)
+            added = {}
+            if over or standing:
+                clips, clip = self.clips(name), preview.short_name(animation)
+                poses = play.layered(model, clips, clip, times, over, standing, clock)
+                heard = {other: parts for other, parts in play.heard(clips, clip, over, standing).items() if other != clip}
+                added = {"over": over, "standing": standing, "clock": clock,
+                         "heard": [other for other, parts in heard.items() if parts],
+                         "quiet": [other for other, parts in heard.items() if not parts],
+                         "period": play.period(clips, model, clip, over, standing)}
+            else:
+                poses = [geometry.pose_offsets(animation, t) for t in times]
+            matrices = [[v for _, m in geometry.cube_matrices(model, pose) for v in _rounded(m.T.ravel())]
+                        for pose in poses]
             cached = {"animation": preview.short_name(animation), "fps": fps, "length": animation.length,
-                      "loop": animation.loop, "times": times, "matrices": matrices}
+                      "loop": animation.loop, "times": times, "matrices": matrices, **added}
             with self.lock:
                 if len(self._frames) >= 8:           # a few animations of the shown models are enough
                     self._frames.clear()
@@ -1710,7 +1792,7 @@ class App:
     def _canvas(self, query):
         shot = camera.Shot.from_dict(query)
         name = self._model_name(query)
-        return shot.render(self.model(name), self.mob_id)
+        return shot.render(self.model(name), self.mob_id, self.clips(name))
 
     def render(self, query, body) -> Reply:
         buffer = io.BytesIO()
@@ -1782,7 +1864,7 @@ class App:
             if not isinstance(pixels, list) or len(pixels) > MAX_POINTS:
                 raise ValueError(f"pixels must be a list of at most {MAX_POINTS} [x, y]")
             if pixels:
-                canvas = shot.render(self.model(name), self.mob_id)
+                canvas = shot.render(self.model(name), self.mob_id, self.clips(name))
                 image = Image.fromarray(canvas.rgb)
                 for pixel in pixels:
                     x, y = (int(v) for v in pixel)
@@ -1858,11 +1940,13 @@ class App:
 
     def _view(self, view, target):
         """Where the reviewer was, as the page sends it: the tab, the animation playing or paused and the frame
-        it showed, the texture sheet or a model beside, a reference enlarged or beside. What does not fit is
-        left out rather than refusing the note."""
+        it showed, an action's loop section held, the texture sheet or a model beside, a reference enlarged or
+        beside. What does not fit is left out rather than refusing the note."""
         if not isinstance(view, dict) or view.get("tab") not in TABS:
             return None
         kept = {"tab": view["tab"], "playing": view.get("playing") is True, "sheet": view.get("sheet") is True}
+        if view.get("held") is True:
+            kept["held"] = True
         if view.get("compare") in self.looks():
             kept["compare"] = view["compare"]
         if target and target["kind"] == "ref" and view.get("ref") in ("enlarged", "beside"):
@@ -1873,7 +1957,8 @@ class App:
 
     def _model_context(self, name, shot, view) -> dict:
         """A note's model build (version) and, at an animation, its length and the frame shown (playback),
-        with the length from the model, not from the page."""
+        with the length from the model, not from the page, and whether its loop section was held. A shot
+        with over or standing must be one the play data allows (play.heard)."""
         context = {"version": model_version(model_path(self.folder, name))}
         if shot.animation:
             animation = preview.find_animation(self.model(name), self.mob_id, shot.animation)
@@ -1887,6 +1972,11 @@ class App:
                 frame = min(frames - 1, int(round(shot.time * fps)))
             context["playback"] = {"length": animation.length, "fps": fps, "frame": frame, "frames": frames,
                                    "playing": view.get("playing", False)}
+            clip = self.clips(name).get(preview.short_name(animation), {})
+            if view.get("held") and play.section(clip):
+                context["playback"]["held"] = True
+            if shot.over or shot.standing:
+                play.heard(self.clips(name), preview.short_name(animation), shot.over, shot.standing)
         return context
 
     def change_note(self, method, number, body) -> Reply:
