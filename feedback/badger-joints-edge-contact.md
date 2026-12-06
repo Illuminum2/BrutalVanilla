@@ -13,3 +13,8 @@ and the gaps stayed under 0.31.
 **What would help.** Treat a pair with contact area 0 at rest as "apart at rest" (report it only
 when the cubes meet), or at least leave its gap out of `CHECK`. Then a new box that happens to
 touch an unrelated part along one edge does not add CHECK lines that need explaining.
+
+**Again (2026-12-06, layered animations pass).** The hidden neck filler touches the front legs' top
+edges along a line at rest ("overlap 0, contact 0"). With the bite now of the head alone, the neck
+follows the head 0.5 texel forward and `joints badger --animation attack` flags `neck - front_leg_*`
+with a CHECK gap of 0.54. The neck is buried in skull and torso; nothing opens.

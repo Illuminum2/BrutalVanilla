@@ -13,21 +13,21 @@ authors = ["Daniel Sonnleitner"]
 tools = "build.py with a coding agent"
 
 [animations]
-walk = "Rolling four-beat waddle, nose low; played faster when hurrying"
-idle = "Standing: breathing, sniffing the ground in nods, a look up and around"
-dig = "Scraping with the front paws in turn, nose down, hind legs braced"
-warn = "Fur up, rising on stiff legs, head low and forward, tail raised"
+walk = "Rolling four-beat waddle, nose low"
 run = "A low bounding gallop for fleeing and charging"
-eat_ground = "Snuffling along the ground, biting at the food there, tugging and chewing"
-attack = "A short lunge and bite of the head when cornered"
-fall_asleep = "Sinks onto the belly and curls the head and tail round to one side"
-sleep = "Curled up: slow breathing, an ear twitch"
-wake_up = "Uncurls, yawns, gets up, a long stretch and a shake"
+breathe = "The wide body widens and narrows, one breath in 2 s; the flank fur rocks with it"
+sway = "Small: the low head drifts a little to each side and nods"
+sniff = "The nose dips towards the ground and sniffs in three quick nods"
+dig = "Nose down, the front paws scrape in turn (the loop), hind legs braced; up again"
+warn = "Fur up, head low and forward, tail raised, ears flat; a growling tremor (the loop); settles back"
+eat_ground = "Snuffling along the ground, biting at the food there and tugging, chewing (the loop); head up again"
+attack = "A short lunge and bite of the head, two shakes; over standing or any gait"
+sleep = "Sinks onto the belly and curls head and tail round to one side; breathing slowly (the loop); uncurls, yawns, gets up, a long stretch and a shake"
 
-[walk]
-stride = 0.174
-length = 1.0
-
-[run]
-stride = 0.759
-length = 0.5
+[play]
+dig = { loop = [1.1, 2.3], claims = ["head", "front_leg_right", "front_leg_left"] }
+warn = { loop = [1.0, 2.1], claims = ["body", "head", "tail", "ear_right", "ear_left", "fringe_right", "fringe_left"] }
+eat_ground = { loop = [2.6, 3.1], claims = ["head"] }
+attack = { claims = ["head"], marks = { hit = 0.46 }, travel = { forward = 0.2, from = 0.2, to = 0.46 } }
+sleep = { loop = [3.2, 9.2], hurry = { from = 11.8, to = 13.0, least = 0.6 }, claims = ["body", "head", "neck", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "fringe_right", "fringe_left", "tail", "ear_right", "ear_left"] }
+sniff = { every = [6, 20] }

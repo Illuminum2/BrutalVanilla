@@ -3,7 +3,7 @@
 ## Summary
 
 - A low, wide, wedge-shaped badger that shuffles along nose-down at dusk, sniffing and digging.
-- Walk, run, idle (sniffing), eating off the ground, dig (alternating front paws), warn (fur up, head low), a lunging bite, and curling up to sleep.
+- Walk, run, breathing and a small sway while it stands, a sniff now and then, eating off the ground, dig (alternating front paws), warn (fur up, head low), a lunging bite, and curling up to sleep.
 - Reads from far by the black-and-white striped face on a grey wedge body, with short, thick dark legs.
 - The body rolls with each step; the short tail and small ears only follow, late and small.
 - Walk: a slow lateral four-beat walk with a rolling waddle, about 12 degrees of leg swing; a low bounding gallop when fleeing or charging.
@@ -13,7 +13,7 @@
 What the idea leaves open, or the real animal does differently:
 
 - The nose stays low almost all the time; the head rises only to look
-  around or in the warning.
+  around (the game turns it) or in the warning.
 - "Backs into its burrow" is the walk played backwards by the game; no
   animation of its own.
 - The warning (`warn`) is the real display: fur bristling (the body's boxes swell
@@ -26,22 +26,27 @@ What the idea leaves open, or the real animal does differently:
   the same side.
 - Blinking is a texture swap (`badger_blink`). The eye sits in the black
   stripe, so the swap removes the eye's highlight texel.
-- Ears are small and barely move: real badgers hardly flick them.
+- Ears are small and barely move: real badgers hardly flick them, so the
+  badger has no `ear_flick`.
+- Standing is the rest pose with `breathe` and a small `sway`: the nose
+  stays near the ground, so the head drifts only 3 degrees each way. The
+  sniffing nods are the gesture `sniff`, the nose dipping towards the
+  ground (where a badger finds its food), not lifted into the air.
 
 ## Animations
 
 | animation | trigger | parts that move |
 |---|---|---|
 | `walk` | moving | four legs; `body` roll and dip; `head` low, small swing; `tail`, `ear_left`, `ear_right` follow |
-| `idle` | standing | `body` breathing; `head` sniffs the ground in short nods, then looks up and turns |
-| `dig` | at a burrow or foraging | `front_leg_left`/`front_leg_right` scrape down and back in turn; `body` pitched nose-down; `head` low, tucked; hind legs braced |
-| `warn` | player close | `body` swells and rises on stiff legs; `head` low and forward; `tail` up; ears back |
 | `run` | fleeing, charging | four legs; `body` rocks and leaves the ground; `head` level; `tail`, ears and flank fur follow |
-| `eat_ground` | food on the ground | `head` down: sniffs from side to side, bites and tugs, chews; `body` tipped a little |
-| `attack` | cornered | `body` and `head` gather back, lunge forward, snap down; the head shakes; front paws step back |
-| `fall_asleep` | going to sleep | `body` sinks onto the belly, the rump first; `head` and `tail` curl round to the right |
-| `sleep` | asleep | `body` breathes; an ear and the nose twitch |
-| `wake_up` | waking | uncurls, yawns, gets up front first, stretches forward and back, shakes from head to tail |
+| `breathe` | always (ambient) | `body` widens and narrows; flank fur rocks with it |
+| `sway` | always (ambient) | `head`: a small drift to each side and a nod |
+| `sniff` | now and then (gesture) | `head` dips and nods three times |
+| `dig` | at a burrow or foraging | `body` tipped nose-down; `front_leg_left`/`front_leg_right` scrape down and back in turn (the loop); `head` low, tucked; hind legs braced |
+| `warn` | player close | `body` swells (fur up); `head` low and forward with a growling tremor (the loop); `tail` up; ears back |
+| `eat_ground` | food on the ground | `head` down: sniffs from side to side, bites and tugs, chews (the loop); `body` tipped a little |
+| `attack` | cornered | `head` draws back, lunges forward out of the chest and snaps down, two shakes; ears back, `tail` up; legs and body are the gait's |
+| `sleep` | going to sleep | sinks onto the belly and curls `head` and `tail` round to the right; asleep: `body` breathes, an ear and the nose twitch (the loop); uncurls, yawns, gets up front first (the hurry stretch), stretches forward and back, shakes from head to tail |
 
 ## Gait
 
