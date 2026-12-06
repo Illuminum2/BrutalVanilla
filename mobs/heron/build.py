@@ -64,15 +64,22 @@ STALK = Pose(body=rot(-12), neck=rot(-22), neck_upper=rot(12), head=rot(20))   #
 STRIKE = Pose(body=rot(-30), neck=rot(-45), neck_upper=rot(5), head=rot(0))    # beak 70 down
 SWALLOW = Pose(body=rot(-4), neck=rot(6), neck_upper=rot(4), head=rot(34))     # beak 40 up
 # Spread: x -90 turns the folded wing's chord backwards, then z -90 swings its length out
-# to the right, flat (R = Rz . Ry . Rx), its root in the flank (notes 12, 15). Spread it is
+# to the right, flat (R = Rz . Ry . Rx), its root at the flank (notes 12, 15). Spread it is
 # stretched along the span by SPAN, as the golden eagle's: a folded wing is shorter (note 10).
+# The folded wing reaches ROOT texels in front of its shoulder pivot; spread, that stub would lie
+# inside the torso and, beating about the pivot, rise out through the back on the downstroke
+# (note 18). So the spread wing moves out by the stub: by all of it when level or lowered, so
+# the root end stays off the back; raised, by as much as keeps the root end on the flank. SPAN is
+# 1.2 instead of 1.3: the wing tips reach as far out as before (2 + 13 x 1.2 = 2 + 12 x 1.3 = 17.6).
 TILT = 14     # degrees the torso (with the wings and the tail) slopes down to the back at rest
-SPAN = 1.3
+SPAN = 1.2
+ROOT = 1
 
 
 def spread(up=0, tip=0):
     """The right wing spread out, raised `up` degrees, its tip bent down `tip` degrees."""
-    return Pose(wing_right=rot(-90, 0, -90 + up) + pos(0, 0.9, 0) + scale(1, 1, SPAN), wing_tip_right=rot(0, tip, 0))
+    out = ROOT * SPAN * np.cos(np.radians(max(up, 0)))
+    return Pose(wing_right=rot(-90, 0, -90 + up) + pos(out, 0.9, 0) + scale(1, 1, SPAN), wing_tip_right=rot(0, tip, 0))
 
 
 # With the wings away the legs' tops show, in one plane with the torso's sides: a trace inwards.

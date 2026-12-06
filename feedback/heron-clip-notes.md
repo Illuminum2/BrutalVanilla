@@ -85,3 +85,14 @@ update was made without the page and checked with `measure`, `joints` and `check
   fitted at `tolerance={"rotation": 0.1, "position": 0.01}` so its first frame is exact to the join's limit.
   `[play] fly = { claims = ["wing_right", "wing_left"] }`; take_off and land claim the body as well as the
   wings, so `breathe` (anchored on the body) does not stretch the spread wings.
+- **A spread wing's stub inboard of its pivot comes out through the back** (heron, owner's note 18): the
+  folded wing reached 1 texel in front of its shoulder pivot, which spread and stretched by 1.3 lay
+  1.3 texels inside the torso. Beating 28 degrees about the pivot, that stub rose 0.51 texel above the
+  back, 1.38 texels inside its width, at the bottom of every downstroke (0.6 s of 0.8). `joints` did not
+  flag it: the stub only touches the torso box's top, so it counts as new penetration (1.21) among the
+  spread wing's usual figures. Measure it as the height of the wing above the back within the torso's
+  width over the beat. Fix: move the spread wing out by its stub and shorten SPAN so the tips reach as far
+  as before (1.3 -> 1.2): 0.13 texel high, 0.09 inside the width. Moved out by all of the stub, a wing
+  raised 60 degrees (take_off) left the flank by 0.6 texel; moved by `stub * cos(up)`, a lowered one rose
+  0.47 above the back again. By all of it when level or lowered and `stub * cos(up)` when raised, the
+  worst over the back is 0.27 texel (take_off), the worst gap at the flank 0.14 (fly).
