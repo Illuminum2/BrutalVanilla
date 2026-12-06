@@ -54,3 +54,31 @@ eyes, the two grazes; then "Ship it".
 - A second eating animation needed a vocabulary table outside the mob's folder
   (style/animations.toml), which AGENTS.md forbids and docs/animating.md asks for; the owner
   chose it on the page.
+
+## Layers pass (2026-12-06)
+
+The move to the layered clips and the forms and coats check, by Claude Code (Claude Opus 5.5)
+on the owner's brief, in one session and without the review page (nobody answered on it).
+
+- What worked: the vocabulary warnings of `check` were the whole to-do list, and `build`
+  writing the play file showed at once each clip's parts, claims, `with` and anchor, which is
+  where a wrong claim or a gesture with two anchors would show. `measure --animation` printing
+  the seam made each loop section a number to hit. Putting a loop section's ends where an
+  `ease="out"` arrival meets an `ease="in"` departure (a pull's top, a hoof's top) closed the
+  graze's and the warn's seams without adding holds. The rhinoceros's `1 - cos` sleeping breath
+  closed the sleep's seam to 0.0014 texel with no fade.
+- What did not: `joints` on an 18.7 s clip took about 3 minutes and still has no `--model`, so
+  the forms were checked from copies of the repository
+  ([moose-joints-slow](moose-joints-slow.md)); `measure --pose` gives the lowest point without
+  its part, so the old bull's dewlap in the ground took trial poses to find
+  ([moose-lowest-point-names-no-part](moose-lowest-point-names-no-part.md));
+  `Timeline(ground=True)` drew the front legs 7.8 texels into the chest without a word
+  ([moose-ground-legs-drawn-up](moose-ground-legs-drawn-up.md)).
+- Tips: read a form's lengths from its own boxes where a pose brings them near the ground
+  (`bell_low` in `build.py` folds the dewlap 10 degrees per texel it is longer than the
+  bull's). Write `breathe` out by hand where a coat has a part on the body, leaving the `coat_`
+  parts out of the inverse scale. On an upright ear, back is +x.
+- Problems found: the old `fall_asleep` and `wake_up`, approved before, sent the front shins
+  7.7 texels through the ground; nothing checks foot heights in a one-shot. `measure`'s seam
+  kink is read from frame steps, so a seam with zero speed on both sides still shows 27 deg/s
+  on a fast stamp.
