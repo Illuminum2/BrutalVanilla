@@ -3,7 +3,7 @@
 ## Summary
 
 - A turkey-sized forest grouse that struts on the forest floor, head bobbing once per step, stops to peck pine shoots, and bursts into a short whirring flight when startled.
-- First version: walk, idle (pecking), display (the cock's fan) and fly, in that order.
+- Animations: walk, breathe, graze (pecking), display (the cock's fan), take_off, fly, land and sleep (roosting).
 - Reads from far by the heavy chest, the small head on a thick neck, the fan tail upright behind the cock and his red brow.
 - Tail and folded wings follow the body late and small; the red brow and the beard under the chin are texture.
 - Walk: a slow two-legged strut, the legs half a cycle apart, about 0.2-0.5 m/s while feeding.
@@ -14,20 +14,25 @@ What the idea leaves open, and what the real bird does:
 
 - On the ground the folded wings only follow the body; it gets going with a burst of short, heavy, whirring wingbeats, low and quick, usually up to a low branch a few blocks away.
 - The head is held still while the body moves: it pushes forward as a foot plants and back as the other pushes off, once per step.
-- Idle: pecks pine shoots and berries on the ground, lifting the head and looking around between pecks.
+- Standing: the rest pose with a quick breath on top; the bird holds its head still, so there is no sway, and the game turns the head to look.
+- Graze: pecks pine shoots and berries on the ground, the body tipped forward, lifting the head between pecks.
 - Display, cocks only and on the ground: neck stretched up, beak at the sky and open, tail fanned vertically like a wheel, wings drooping and dragging, a slow turn; shorter to look around.
 - The fan is the same tail part, turned up; no separate fan part.
 - Blinking is a texture swap (`capercaillie_blink`).
-- Not in the first version: eating, and flying up to roost on a branch at night.
+- Sleep: capercaillie spend the night in old trees with horizontal branches (Wikipedia, Western capercaillie; the posture from memory), sitting on the belly with the legs drawn in, feathers fluffed and the head drawn into the shoulders.
 
 ## Animations
 
 | animation | trigger | parts that move |
 |---|---|---|
 | `walk` | moving on the ground | `leg_right`, `leg_left`; `body` bob; `head` bob once per step and a slow swing; `tail` and folded wings follow |
-| `idle` | standing | `body` breathing; `head` down to peck and up; `head` turn; `tail` small sway |
-| `display` | a cock alone on the ground, before a hen | `tail` fans up; `wing_right`, `wing_left` drop; `body`, `head` and neck up; a slow turn |
-| `fly` | startled, or flying up to a branch | `wing_right`, `wing_left` whirring; `body` pitched; `tail` flares; legs tucked |
+| `breathe` | always, quiet while a gait or an action claims the body | `body` width, one breath a second |
+| `graze` | feeding | `body` tips forward over the legs; `head` pecks and looks up between pecks (the loop) |
+| `display` | a cock alone on the ground, before a hen | `tail` fans up; `wing_right`, `wing_left` drop; `body`, `head` and neck up; a slow turn (the loop) |
+| `take_off` | startled, or flying up to a branch | crouch, legs push off; `wing_right`, `wing_left` whirr; ends in `fly` |
+| `fly` | in the air | `wing_right`, `wing_left` whirring; `body` pitched; `tail` flares; legs tucked |
+| `land` | coming down from `fly` | `body` tips up; wings brake; legs swing forward; `tail` spreads and turns down; a dip on touchdown |
+| `sleep` | at night | `body` down onto the belly, legs drawn in; `head` drawn in; `tail` lowered; slow breathing (the loop); gets up and shakes its feathers |
 
 ## Gait
 

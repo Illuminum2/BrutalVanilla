@@ -45,12 +45,11 @@ K beak; the eyes sit on the side faces, 1 texel behind the front edge):
   .  K  K  .    y 8
   .  .  .  .    y 7
 """
-import math
 
 import numpy as np
 
 from brutalvanilla import gait
-from brutalvanilla.animate import REST, Pose, Timeline, between, curve, own_scale, rot, wave
+from brutalvanilla.animate import REST, Pose, Timeline, between, curve, own_scale, pos, rot, wave
 from brutalvanilla.build import Box, Model, Part, mirror
 
 import texture
@@ -92,27 +91,104 @@ def build(variant=None):
     body.add(mirror(leg))
 
     walk_anim(mob)
-    idle(mob)
+    breathe(mob)
+    graze(mob)
     display(mob)
+    take_off(mob)
     fly(mob)
+    land(mob)
+    sleep(mob)
 
     mob.add_texture(mob.name, texture.paint(mob))
     mob.add_texture(f"{mob.name}_blink", texture.paint(mob, blink=True))
     return mob
 
 
+def smooth(t, start, end):
+    """0 before start, 1 after end, an S-curve between."""
+    s = np.clip((np.asarray(t, dtype=float) - start) / (end - start), 0.0, 1.0)
+    return (1 - np.cos(np.pi * s)) / 2
+
+
+def both(right, **rest):
+    """A pose with the right side as given and the left side its mirror image."""
+    one = Pose(**right)
+    return one | one.mirrored() | Pose(**rest)
+
+
+def legs(move):
+    return {"leg_right": move}
+
+
+def wings(roll):
+    return {"wing_right": rot(0, 0, roll)}
+
+
+def fan_of(mob):
+    """The fan as built: how far it stands up from the horizontal, and each plate's rest yaw. The
+    display spreads every plate to twice its rest yaw, so a form with a tighter tail spreads less."""
+    tail = mob.part("tail")
+    return -tail.rotation[0], [(p.name, p.rotation[1]) for p in tail.children if isinstance(p, Part)]
+
+
+def spread(fan, share=1.0):
+    """Each plate turned on by `share` of its rest yaw."""
+    return Pose(**{name: rot(0, share * yaw, 0) for name, yaw in fan})
+
+
+def display_pose(tilt, fan):
+    """The display: neck stretched, the fan turned up to stand at 90 degrees and spread to twice
+    its rest yaw, wings trailing."""
+    return Pose(body=rot(-4), head=rot(-34), tail=rot(-(90 - tilt))) | spread(fan) | both(
+        {"wing_right": rot(-12, 0, 8)})
+
+
+def body_drop(mob):
+    """How far the body sinks to sit on the ground: the height of its lowest box."""
+    return min(b.from_[1] for b in mob.part("body").boxes())
+
+
+# The cock's poses. A pose that depends on the form is made from the form's own parts in its
+# clip; these are the main model's, for preview and measure.
 CROUCH = Pose(body=rot(3), head=rot(8), tail=rot(6), wing_right=rot(6), wing_left=rot(6))
-# The display: neck stretched, beak at the sky, the fan turned up like a wheel, wings trailing.
-DISPLAY = Pose(
-    body=rot(-4),
-    head=rot(-34),
-    tail=rot(-66),   # with the rest tilt of 24: the fan stands at 90 degrees
-    # spread from the bunched rest (-28/-9/+9/+28) to a wide wheel (-56/-18/+18/+56)
-    tail_outer_left=rot(0, -28, 0), tail_left=rot(0, -9, 0),
-    tail_right=rot(0, 9, 0), tail_outer_right=rot(0, 28, 0),
-    wing_right=rot(-12, 0, 8), wing_left=rot(-12, 0, -8),
-)
-POSES = {"crouch": CROUCH, "display": DISPLAY}
+DISPLAY = display_pose(TILT, [(name, angle) for name, angle, _ in FAN])
+# Crouched: the body 0.8 lower, the legs drawn 0.8 into it, so the feet stay where they are.
+LOW = both(legs(rot(8) + pos(0, 0.8, 0)), body=rot(-8) + pos(0, -0.8, 0), head=rot(10), tail=rot(4)) | both(wings(8))
+# Pecking: the body tips forward over the legs (they turn back to stay upright) and the head goes
+# down; the peck itself is added in graze.
+FORAGE = both(legs(rot(26)), body=rot(-26), head=rot(-22) + pos(0, 0, -0.4))
+PECK = FORAGE | Pose(head=rot(-54) + pos(0, 0, -0.4))           # the bottom of a peck, for measure
+# Roosting on its belly: the body down by its own height above the ground, the legs drawn up into
+# it, the head drawn into the shoulders and the fan lowered.
+ROOST = both(legs(pos(0, 2, 0)), body=pos(0, -2, 0), head=rot(-6) + pos(0, -0.8, 0.6), tail=rot(14))
+
+FLAP = 0.3   # one wing beat in fly, seconds
+
+
+def fly_wing(t):
+    return 30 + 25 * np.sin(2 * np.pi * np.asarray(t, dtype=float) / FLAP)
+
+
+def fly_body(t):
+    return 4 * np.sin(2 * np.pi * (np.asarray(t, dtype=float) / FLAP + 0.1))
+
+
+def fly_head(t):
+    return -6 + 3 * np.sin(2 * np.pi * (np.asarray(t, dtype=float) / FLAP + 0.2))
+
+
+def fly_tail(t):
+    return -20 + 4 * np.sin(2 * np.pi * (np.asarray(t, dtype=float) / FLAP + 0.1))
+
+
+FLY_LEGS = -35
+# fly's first frame: take_off ends in it, land starts from it.
+FLYING = both(legs(rot(FLY_LEGS)) | wings(float(fly_wing(0))), body=rot(float(fly_body(0))),
+              head=rot(float(fly_head(0))), tail=rot(float(fly_tail(0))))
+FLIGHT = {"body": fly_body, "head": fly_head, "tail": fly_tail}   # the parts fly moves besides wings and legs
+
+POSES = {"crouch": CROUCH, "display": DISPLAY, "low": LOW, "forage": FORAGE, "peck": PECK, "roost": ROOST,
+         "flying": FLYING}
 
 
 def walk_anim(mob):
@@ -131,49 +207,128 @@ def walk_anim(mob):
                     source_axis="y")
 
 
-def peck(t):
-    """The head down to the ground and up again, twice in the idle's cycle."""
+def breathe(mob):
+    """Breathing, a small bird's: the body 0 to 3 % wider (0.18 texel), one breath a second; the
+    parts hanging from it keep their size and place."""
+    anim = mob.animation("breathe", 2.0, "loop")
+    own_scale(anim, "body", x=1.015 + wave(0.015, 1.0))
+
+
+def pecks(t):
+    """From 1 s to 5 s, twice: a peck down to the ground (the old idle's, 32 degrees over 1 s), then
+    the head comes up and looks over the ground for a second."""
     t = np.asarray(t, dtype=float)
-    out = np.zeros_like(t)
-    for start in (2.2, 5.6):
-        s = np.clip((t - start) / 1.0, 0.0, 1.0)
-        inside = (t >= start) & (t <= start + 1.0)
-        out = out + np.where(inside, -32 * np.sin(np.pi * s) ** 2, 0.0)
-    return out
+    c = np.mod(t - 1.0, 2.0)
+    shape = np.where(c < 1.0, -32 * np.sin(np.pi * c) ** 2, 20 * np.sin(np.pi * (c - 1.0)) ** 2)
+    return np.where((t >= 1.0) & (t <= 5.0), shape, 0.0)
 
 
-def idle(mob):
-    """Standing: breathing, two pecks, a slow look around, the fan stirring."""
-    anim = mob.animation("idle", 8.0, "loop")
-    own_scale(anim, "body", x=1.010 + wave(0.010, 2), y=1.006 + wave(0.006, 2))
-    nod = wave(1.5, 4, 0.1)
-    curve(anim, "head", "rotation", x=lambda t: nod(t) + peck(t), y=wave(7, 8, 0.2))
-    curve(anim, "tail", "rotation", x=wave(2, 8, 0.3))
-    curve(anim, "wing_right", "rotation", z=wave(1.5, 4, 0.1))
-    curve(anim, "wing_left", "rotation", z=wave(-1.5, 4, 0.1))
+def graze(mob):
+    """Pecking pine shoots and berries from the ground: the body tips forward, two pecks with a look
+    up between (the loop section, 1 to 5 s), back up."""
+    anim = mob.animation("graze", 6.0, "once")
+    t = Timeline(anim)
+    t.at(0, REST).at(0.8, FORAGE)
+    t.hold(until=5.2)
+    t.at(6.0, REST)
+    t.add("head", "rotation", x=pecks)
+    t.write()
 
 
 def display(mob):
-    """The cock's display: gather, rise into the fan, a slow turn, back down."""
-    anim = mob.animation("display", 4.0, "once")
-    t = Timeline(anim, planted=("leg_right", "leg_left"))
+    """The cock's display: gather, rise into the fan, a slow turn (the loop section), back down."""
+    tilt, fan = fan_of(mob)
+    anim = mob.animation("display", 4.5, "once")
+    t = Timeline(anim, planted=("leg_right", "leg_left"), tolerance={"rotation": 0.1})
     late = {"tail": 0.12, "tail_outer_left": 0.2, "tail_outer_right": 0.2, "head": 0.08}
     t.at(0, REST).at(0.6, CROUCH)
-    t.at(1.5, DISPLAY, ease="in_out", lag=late)
-    t.hold(until=3.1, lag={})
-    t.at(3.8, REST, ease="in")
-    t.add("body", "rotation", y=between(wave(8, 1.6), 1.5, 3.1))   # a slow turn up there
+    t.at(1.5, display_pose(tilt, fan), ease="in_out", lag=late)
+    t.hold(until=3.6, lag={})
+    t.at(4.3, REST, ease="in")
+    t.add("body", "rotation", y=between(wave(8, 1.6), 1.5, 3.6))   # a slow turn up there
+    t.write()
+
+
+def take_off(mob):
+    """Off the ground: a crouch, the legs push off as the wings come up, then a burst of whirring
+    beats bigger than fly's that settles into fly's own; it ends in fly's first frame, moving as
+    fly moves there. The game lifts the mob; the body's rise is the push."""
+    length = 1.25
+    anim = mob.animation("take_off", length, "once")
+    t = Timeline(anim)
+    t.at(0, REST).at(0.3, LOW)
+    t.at(0.5, both(legs(rot(-10)) | wings(40), body=rot(-2) + pos(0, 1.0, 0), head=rot(0), tail=rot(-10)),
+         ease="out")
+    t.at(0.95, FLYING | Pose(body=rot(float(fly_body(0))) + pos(0, 0.6, 0)))
+    t.at(length, FLYING)
+    beat = lambda s: np.sin(2 * np.pi * (np.asarray(s, dtype=float) - length) / FLAP)
+    size = lambda s: 38 * smooth(s, 0.3, 0.5) - 13 * smooth(s, 0.6, 0.95)   # 25 from 0.95 s, as fly
+    t.add("wing_right", "rotation", z=lambda s: size(s) * beat(s))
+    t.add("wing_left", "rotation", z=lambda s: -size(s) * beat(s))
+    for part, f in FLIGHT.items():
+        t.add(part, "rotation", x=lambda s, f=f: smooth(s, 0.7, length) * (f(s - length) - f(0)))
     t.write()
 
 
 def fly(mob):
     """A short heavy flight: the wings whirring, legs tucked, the fan flared."""
-    anim = mob.animation("fly", 0.6, "loop")
-    beat = wave(1, 0.3)
-    curve(anim, "wing_right", "rotation", z=lambda t: 30 + 25 * beat(t))
-    curve(anim, "wing_left", "rotation", z=lambda t: -30 - 25 * beat(t))
-    curve(anim, "body", "rotation", x=wave(4, 0.3, 0.1))
-    curve(anim, "head", "rotation", x=-6 + wave(3, 0.3, 0.2))
-    curve(anim, "leg_right", "rotation", x=-35)
-    curve(anim, "leg_left", "rotation", x=-35)
-    curve(anim, "tail", "rotation", x=-20 + wave(4, 0.3, 0.1))
+    anim = mob.animation("fly", 2 * FLAP, "loop")
+    curve(anim, "wing_right", "rotation", z=fly_wing)
+    curve(anim, "wing_left", "rotation", z=lambda t: -fly_wing(t))
+    curve(anim, "body", "rotation", x=fly_body)
+    curve(anim, "head", "rotation", x=fly_head)
+    curve(anim, "leg_right", "rotation", x=FLY_LEGS)
+    curve(anim, "leg_left", "rotation", x=FLY_LEGS)
+    curve(anim, "tail", "rotation", x=fly_tail)
+
+
+def land(mob):
+    """From fly's first frame onto the ground or a branch: the body tips up and the wings brake with
+    big strokes while the legs swing forward and the fan spreads half and turns down; the feet touch
+    down at 0.8 s, the body dips over them and the wings fold."""
+    _, fan = fan_of(mob)
+    length = 1.5
+    anim = mob.animation("land", length, "once")
+    t = Timeline(anim)
+    t.at(0, FLYING)
+    t.at(0.35, both(legs(rot(0)) | wings(50), body=rot(25) + pos(0, 1.5, 0), head=rot(-20), tail=rot(18))
+         | spread(fan, 0.5))
+    t.hold(until=0.6)
+    t.at(0.8, both(legs(rot(-10)) | wings(35), body=rot(10), head=rot(-8), tail=rot(10)) | spread(fan, 0.3))
+    t.at(1.0, both(legs(rot(3) + pos(0, 0.8, 0)) | wings(8), body=rot(-3) + pos(0, -0.8, 0), head=rot(4),
+                   tail=rot(-4)), ease="out")
+    t.at(1.4, REST, lag={"tail": 0.08})
+    beat = lambda s: np.sin(2 * np.pi * np.asarray(s, dtype=float) / FLAP)
+    size = lambda s: 25 + 15 * smooth(s, 0.05, 0.3) - 40 * smooth(s, 0.6, 0.85)   # fly's 25 at the start
+    t.add("wing_right", "rotation", z=lambda s: size(s) * beat(s))
+    t.add("wing_left", "rotation", z=lambda s: -size(s) * beat(s))
+    for part, f in FLIGHT.items():
+        t.add(part, "rotation", x=lambda s, f=f: (1 - smooth(s, 0, 0.3)) * (f(s) - f(0)))
+    t.write()
+
+
+def sleep(mob):
+    """Roosting: it settles onto its belly, the legs drawn up, the head drawn into the shoulders and
+    the fan lowered (the way in, 0 to 1.3 s); asleep, breathing slowly, one breath in 2 s (the loop
+    section, 1.6 to 5.6 s); the head comes up (6.0 to 6.6 s), it gets up (6.8 to 8.2 s, the hurry
+    stretch), and shakes its feathers."""
+    drop = body_drop(mob)
+    roost = both(legs(pos(0, drop, 0)), body=pos(0, -drop, 0), head=rot(-6) + pos(0, -0.8, 0.6), tail=rot(14))
+    anim = mob.animation("sleep", 9.2, "once")
+    t = Timeline(anim)
+    t.at(0, REST)
+    t.at(1.0, roost, ease="in", lag={"head": 0.3, "tail": 0.2})
+    t.hold(until=6.0, lag={})
+    t.at(6.6, roost | Pose(head=rot(4)), lag={})
+    t.hold(until=6.8, lag={})
+    up = 8.2
+    t.at(up, REST, lag={})
+    t.hold(until=9.2, lag={})
+    t.add("body", "scale", x=between(wave(0.02, 2.0), 1.4, 5.9))
+    t.add("head", "rotation", x=between(wave(1, 2.0, -0.1), 1.4, 5.9))
+    decay = lambda s: np.clip(1 - (np.asarray(s, dtype=float) - up) / 0.8, 0, 1)
+    for part, amount, delay in (("head", 12, 0.0), ("wing_right", 8, 0.04), ("wing_left", -8, 0.04),
+                                ("tail", 8, 0.08)):
+        shake = wave(amount, 0.15, -delay / 0.15)
+        t.add(part, "rotation", z=between(lambda s, f=shake: f(s) * decay(s), up, up + 0.9, fade=0.08))
+    t.write()

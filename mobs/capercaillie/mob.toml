@@ -14,10 +14,18 @@ tools = "build.py with a coding agent"
 
 [animations]
 walk = "Strutting on the forest floor, head bobbing once per step"
-idle = "Standing, pecking pine shoots and looking up between pecks"
-display = "Cock: tail fanned vertical, neck up, wings drooping, a slow turn"
+breathe = "The body widens and narrows, one quick breath a second"
+graze = "The body tips forward, pecks pine shoots and berries from the ground with a look up between pecks (the loop), up again"
+display = "Cock: tail fanned vertical, neck up, wings drooping, a slow turn (the loop)"
+take_off = "A crouch, the legs push off and a burst of whirring wing beats into fly"
 fly = "A short, heavy whirring flight, up to a low branch"
+land = "Braking wing strokes with the body tipped up and the feet swung forward, touching down with a dip"
+sleep = "Roosting on its belly, legs drawn in, the head drawn into the shoulders, breathing slowly (the loop); the head comes up, it stands and shakes its feathers"
 
-[walk]
-stride = 0.249
-length = 1.0
+[play]
+graze = { loop = [1.0, 5.0], claims = ["head"] }
+display = { loop = [1.75, 3.35], claims = ["head", "tail", "tail_outer_left", "tail_left", "tail_right", "tail_outer_right", "wing_right", "wing_left"] }
+take_off = { claims = ["wing_right", "wing_left"] }
+fly = { claims = ["wing_right", "wing_left"] }
+land = { claims = ["wing_right", "wing_left"] }
+sleep = { loop = [1.6, 5.6], hurry = { from = 6.8, to = 8.2, least = 0.5 }, claims = ["body", "head", "tail", "wing_right", "wing_left", "leg_right", "leg_left"] }
