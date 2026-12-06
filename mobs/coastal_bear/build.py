@@ -2,8 +2,8 @@
 
 Size: card 2.5 x 1.6 x 1.1 blocks -> about 40 long, 26 high, 18 wide texels.
 Blocky, not 3D pixel art (style guide, the owner's PR #72): a few well-sized boxes, the
-detail (claws, muzzle, the sleek fur) painted. Closest mobs: the forest bear (16 boxes,
-legs 6x10x6, head/body length 0.38) and the mountain bear (61, not the measure).
+detail (claws, muzzle, the sleek fur) painted. Closest mob: the forest bear (16 boxes,
+legs 6x10x6, head/body length 0.38).
 
 Part list (texels, w x h x l):
   body              chest 18x14x15, rump 18x12x14 behind it (the back 2 lower over the hips)
