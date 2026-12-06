@@ -133,7 +133,7 @@
     },
     "pounce": {
       "play": "action",
-      "length": 4.3,
+      "length": 5.4,
       "loops": false,
       "parts": [
         "body",
@@ -151,13 +151,13 @@
       ],
       "loop": [
         0.75,
-        1.85
+        2.95
       ],
       "with": []
     },
     "eat_ground": {
       "play": "action",
-      "length": 4.0,
+      "length": 4.1,
       "loops": false,
       "parts": [
         "body",
@@ -171,14 +171,14 @@
         "head"
       ],
       "loop": [
-        2.1,
-        2.7
+        0.75,
+        3.25
       ],
       "with": []
     },
     "rear": {
       "play": "action",
-      "length": 4.2,
+      "length": 4.6,
       "loops": false,
       "parts": [
         "body",
@@ -194,7 +194,7 @@
       "claims": [],
       "loop": [
         1.25,
-        2.45
+        3.65
       ],
       "with": []
     },

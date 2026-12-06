@@ -21,15 +21,15 @@ breathe = "The barrel widens and settles, one breath in 2.5 s"
 sway = "The head drifts a little to each side and nods"
 ear_flick = "An ear flicks back"
 pounce = "Fishing: waiting low in the current, watching the water (the loop), a leap forward, front paws pin the fish, the head plunges to bite"
-eat_ground = "Eating the catch on the bank: a paw holds it down, tearing jerks, then chewing nods (the loop)"
-rear = "Rising on the hind legs to look and scent around, short sniffs at the top (the loop), dropping back"
+eat_ground = "Eating the catch on the bank: a paw holds it down; tearing jerks, then chewing nods (the loop, both)"
+rear = "Rising on the hind legs to look and scent around, two bursts of short sniffs at the top (the loop), dropping back"
 attack = "A swipe of the right front paw from four legs: half up onto the hind legs, down hard and forward"
 sleep = "Lies down on the belly, the head onto the front paws; sleeps breathing slowly (the loop); lifts the head and looks round, pushes up, a long stretch forward and a shake"
 
 [play]
-pounce = { loop = [0.75, 1.85], claims = ["head"] }
-eat_ground = { loop = [2.1, 2.7], claims = ["head"] }
-rear = { loop = [1.25, 2.45] }
+pounce = { loop = [0.75, 2.95], claims = ["head"] }
+eat_ground = { loop = [0.75, 3.25], claims = ["head"] }
+rear = { loop = [1.25, 3.65] }
 attack = { claims = ["ear_right", "ear_left"], marks = { hit = 0.68 } }
 sleep = { loop = [3.0, 9.0], hurry = { from = 12.2, to = 14.35, least = 1.2 }, claims = ["body", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "ear_right", "ear_left"] }
 ear_flick = { every = [3, 10] }
