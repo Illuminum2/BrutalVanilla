@@ -14,16 +14,24 @@ tools = "build.py with a coding agent"
 
 [animations]
 walk = "Slow half-bound hops, tail rolling through each hop"
-idle = "Sits up and looks around, ear twitches, ends in a tail flick and a foot stamp"
-eat = "Sitting up, front paws at the mouth turning food, quick nibbling bites"
 run = "Fast full bound, body stretching and bunching, tail streaming behind"
-bury = "Digs a small hole with the front paws, pushes food in and pats it down"
-climb = "Clinging to a tree trunk head up, body flat to the bark"
+climb = "Clinging to a tree trunk head up, body flat to the bark, the legs gripping in short bursts"
+breathe = "The slim body widens and narrows fast, one breath in 0.8 s"
+eat_held = "Sits up, front paws at the mouth turning food, quick nibbling bites (the loop), down again"
+bury = "Digs a small hole with the front paws (the loop), pushes food in and pats it down"
+alert = "Sits up on the hind legs and holds still, watching (the loop); down again and a stamp of a front foot"
+sleep = "Gathers its feet and curls into a low ball, the tail folding over back and head; asleep, slow breathing and a twitch of the tail tip (the loop); unfolds, looks round, stands up, a long stretch, a shake and a tail flick"
+ear_flick = "An ear twitches back"
+tail_swish = "The alarm flick: the tail jerks up in quick waves, section after section"
 
-[variants]
-dark = "Dark brown to near-black coat, for dense spruce forests and mountains"
-winter = "Greyer, thicker winter coat with longer ear tufts, for snowy taiga"
+[play]
+eat_held = { loop = [1.0, 3.0], claims = ["body", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail_mid"] }
+bury = { loop = [0.6, 1.2], claims = ["body", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left"] }
+alert = { loop = [0.8, 1.6], claims = ["body", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail_mid"] }
+sleep = { loop = [2.7, 8.7], hurry = { from = 11.4, to = 12.55, least = 0.5 }, claims = ["body", "head", "ear_right", "ear_left", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "tail_mid", "tail_tip"] }
+ear_flick = { every = [3, 10] }
+tail_swish = { every = [4, 12] }
 
-[walk]
-stride = 0.302
-length = 0.6
+[coats]
+dark = "Dark brown to near-black coat; dense spruce forests and mountains"
+winter = "Greyer, thicker winter coat with longer ear tufts; snowy taiga, in winter"
