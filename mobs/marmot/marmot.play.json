@@ -63,7 +63,7 @@
     },
     "graze": {
       "play": "action",
-      "length": 3.5,
+      "length": 3.4,
       "loops": false,
       "parts": [
         "head"
@@ -72,8 +72,8 @@
         "head"
       ],
       "loop": [
-        1.0,
-        1.75
+        0.75,
+        2.75
       ],
       "with": [
         "walk",
@@ -82,7 +82,7 @@
     },
     "sleep": {
       "play": "action",
-      "length": 10.0,
+      "length": 9.5,
       "loops": false,
       "parts": [
         "body",
@@ -115,7 +115,7 @@
     },
     "lookout": {
       "play": "action",
-      "length": 5.0,
+      "length": 4.7,
       "loops": false,
       "parts": [
         "body",
@@ -136,7 +136,7 @@
       ],
       "loop": [
         0.6,
-        4.0
+        4.3
       ],
       "with": []
     },

@@ -164,13 +164,13 @@ def tail_swish(mob):
 
 
 def graze(mob):
-    """Nibbling grass on all fours: the muzzle goes down into the grass, quick chewing nods (the loop section),
-    then the head comes up again. Only the head moves."""
-    anim = mob.animation("graze", 3.5, "once")
-    t = Timeline(anim, tolerance={"rotation": 0.2})   # so the loop section closes
-    t.at(0, REST).at(0.6, NIBBLE).hold(until=3.0)
-    t.at(3.5, REST, ease="out")
-    t.add("head", "rotation", x=between(wave(3, 0.25), 0.7, 2.9))   # chewing
+    """Nibbling grass on all fours: the muzzle goes down into the grass (the way in, 0.6 s), quick chewing nods
+    (the loop section, 0.75 to 2.75 s, eight nods), then the head comes up again. Only the head moves."""
+    anim = mob.animation("graze", 3.4, "once")
+    t = Timeline(anim, tolerance={"rotation": 0.15})   # so the loop section closes
+    t.at(0, REST).at(0.6, NIBBLE).hold(until=2.9)
+    t.at(3.4, REST, ease="out")
+    t.add("head", "rotation", x=between(wave(3, 0.25), 0.6, 2.9))   # chewing, from when the muzzle is down
     t.write()
 
 
@@ -179,7 +179,7 @@ def sleep(mob):
     tucks round to the flank and the tail wraps after it. Asleep (the loop section, 2.0 to 6.0 s): slow breathing,
     one breath in 2 s, and a twitch of the tail. The way out in three parts, one after the other: it wakes and
     lifts the head, gets up (the card's hurry stretch, 7.6 to 8.6 s), and shakes itself, head first."""
-    anim = mob.animation("sleep", 10.0, "once")
+    anim = mob.animation("sleep", 9.5, "once")
     t = Timeline(anim, ground=True)
     t.at(0, REST).at(0.4, SETTLE)
     t.at(0.9, DOWN, ease="in")                                           # drops onto the belly
@@ -188,7 +188,7 @@ def sleep(mob):
     t.at(7.0, WAKING, ease="out")                                        # wakes, the head comes up
     t.hold(until=7.6)
     t.at(8.5, REST, lag={"tail": 0.1})                                   # uncurls and stands up
-    t.hold(until=10.0, lag={})
+    t.hold(until=9.5, lag={})
     t.add("body", "scale", x=between(wave(0.025, 2.0), 1.7, 6.3))         # slow breathing
     t.add("tail", "rotation", y=twitch(3.3, 8))
     t.add("head", "rotation", y=between(wave(8, 0.6), 7.0, 7.6, fade=0.1))   # looks about as it wakes
@@ -209,18 +209,18 @@ def look(turn, body=80, head=-60):
 
 
 def lookout(mob):
-    """Rears up on the hind legs, forepaws at the chest; the standing watch (the loop section, 0.6 to 4.0 s): the
+    """Rears up on the hind legs, forepaws at the chest; the standing watch (the loop section, 0.6 to 4.3 s): the
     head turns from side to side in short jerks; then back down. The card claims body, legs and tail for it, not
     the head, so the whistle's jerk plays on top of the watch."""
-    anim = mob.animation("lookout", 5.0, "once")
+    anim = mob.animation("lookout", 4.7, "once")
     t = Timeline(anim, planted=HIND)
     late = {"tail": 0.05, "front_leg_right": 0.06, "front_leg_left": 0.06}
     t.at(0, REST).at(0.5, UPRIGHT, ease="overshoot", amount=0.06, lag=late)
     t.hold(until=0.7, lag={})                                          # upright and still: the loop section starts here
     for start, turn in ((1.0, 40), (1.9, -40), (2.9, 15), (3.6, 0)):   # left, right, a glance back left, ahead
         t.at(start + 0.12, UPRIGHT | Pose(head=look(turn) + NECK_OUT), ease="out").hold(until=start + 0.7)
-    t.at(4.6, REST, lag=late)
-    t.hold(until=5.0, lag={})
+    t.at(4.6, REST, lag=late)                                          # drops back down (the way out)
+    t.hold(until=4.7, lag={})
     t.write()
 
 
