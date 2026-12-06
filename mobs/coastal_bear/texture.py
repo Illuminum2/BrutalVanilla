@@ -68,7 +68,6 @@ def coat_rule(p):
     base -= (p.y < 2.5) * legs * 0.6                 # paws darker still
     base += (p.ny < -0.5) * legs * 2.5               # soles: keep them off the ramp's dark end, not flat
     base -= (p.joint < 1) & ~(legs & (p.y > 9))      # occlusion where boxes meet, not on the legs' top rows
-    base -= np.isin(p.cube, ["belly"]) * 0.5         # the belly in its own shadow
     base += ((p.ny > 0.5) & (p.y > 22)) * 0.3        # a sheen along the back and shoulders: sleek fur
     return base
 

@@ -6,7 +6,7 @@
 - First version: the ten wanted animations plus attack, with a plunge into the water for catching fish (`pounce`).
   Moved to the layered animations (owner's request on the pull request): standing is the ambients
   `breathe` and `sway` with the gesture `ear_flick`; sleep is one action.
-- Reads by its size, the massive broad head, short smooth fur with no ruff or fringe and a belly that hangs low.
+- Reads by its size, the massive broad head, short smooth fur with no ruff or fringe and a deep barrel.
 - Ears and tail only follow the body, late and small; the short fur has no moving planes.
 - Walk: a slow lateral four-beat walk up to about 1.5 blocks/s, a gallop when charging or fleeing, a paddle in water.
 
@@ -26,7 +26,7 @@ What the idea leaves open, or the real animal does differently:
   Its bluff charge is the `run` (the same gallop, stopping short is the game's), so it has no
   `charge` of its own.
 - **Blocky, not 3D pixel art** (the owner's rule, PR #72): its bulk comes
-  from a few well-sized boxes, a deep chest and a heavy belly-and-rump box,
+  from a few well-sized boxes, a deep chest and a heavy rump box,
   legs as plain columns; claws, muzzle and the sleek fur are painted. No
   more boxes than the forest bear (16) without a reason; the mountain
   bear's 61 are not the measure.

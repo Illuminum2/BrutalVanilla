@@ -6,24 +6,23 @@ detail (claws, muzzle, the sleek fur) painted. Closest mobs: the forest bear (16
 legs 6x10x6, head/body length 0.38) and the mountain bear (61, not the measure).
 
 Part list (texels, w x h x l):
-  body              chest 18x14x15, rump 18x12x14 behind it (the back 2 lower over the hips),
-                    belly 14x2x9 hanging below between the legs
+  body              chest 18x14x15, rump 18x12x14 behind it (the back 2 lower over the hips)
     head            skull 10x9x7, snout 6x5x4
       ear_right/left  2x2x1 each, small and set wide at the back of the skull
     front_leg_right/left  6x12x8 each
     hind_leg_right/left   6x12x8 each
     tail            stub 4x3x2
-  12 boxes. No ruff, fringe or hump box: the fur is short and smooth.
+  11 boxes. No ruff, fringe, hump or belly box: the fur is short and smooth.
 
 Proportion sheet (against the body length 29 = chest 15 + rump 14):
   head 11 long (skull + snout) = 0.38; forest bear 0.38, vanilla polar bear about 0.37
   leg 12 high = 0.41 of the body length; body depth 14 = 0.48
   shoulders 25 above the ground, hips 23: a modest shoulder, less than the forest bear's 4
-  belly bottom 9, the other bears' 9: heavier, as its body is 2 deeper
+  chest bottom 11: the deep chest carries the bulk, no belly box below it
   head top 21: carried below the back
 
 Signature features: the size and bulk, the massive broad head with a short wide snout,
-small ears set wide, the low heavy belly, thick straight legs.
+small ears set wide, the deep barrel, thick straight legs.
 
 Face (front of the skull, 10 wide x 9 high, top row first; S snout, E eye):
   . . . . . . . . . .   y 20
@@ -47,7 +46,6 @@ import texture
 
 CHEST = (18, 14, 15)
 RUMP = (18, 12, 14)
-BELLY = (14, 2, 9)
 SKULL = (10, 9, 7)
 SNOUT = (6, 5, 4)
 EAR = (2, 2, 1)
@@ -61,7 +59,6 @@ def build(form=None):
     body = mob.add(Part("body", pivot=(0, 17, 0)))
     chest = body.add(Box("chest", CHEST)).at((-9, 11, -15))
     rump = body.add(Box("rump", RUMP)).attach(chest, "back", align=["bottom"])
-    body.add(Box("belly", BELLY)).at((-7, 9, -5))   # between the legs, 1 texel clear of each
 
     head = body.add(Part("head", pivot=(0, 17, -14)))   # the neck, a little inside the chest
     skull = head.add(Box("skull", SKULL)).attach(chest, "front", align=["bottom"], inset=1, offset={"top": 1})
@@ -184,7 +181,7 @@ def walk(mob):
 
 
 def breathe(mob):
-    """Standing: the barrel (chest, rump and belly) widens and settles, one breath in 2.5 s, height a
+    """Standing: the barrel (chest and rump) widens and settles, one breath in 2.5 s, height a
     third of the width; the bear's numbers."""
     anim = mob.animation("breathe", 5.0, "loop")
     own_scale(anim, "body", x=1.01 + wave(0.01, 2.5), y=1.0033 + wave(0.0033, 2.5))
