@@ -50,8 +50,8 @@ What the idea leaves open:
   amble or pace in between, not made).
 - Speeds: a real brown bear walks about 1 to 1.5 m/s (general knowledge,
   not measured). The game sets its own speeds.
-- Climbing is played by time: each 2 s cycle has two pulls of about 5
-  texels, so the feet match the trunk at about 0.3 blocks per second.
+- Climbing is played by time: each 0.9 s cycle has two pulls of about 5
+  texels, so the feet match the trunk at about 0.7 blocks per second.
 
 | leg | walk touch-down (0-1) | walk duty | run touch-down | run duty |
 |---|---|---|---|---|

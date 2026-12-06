@@ -135,7 +135,8 @@ RUBBING = Pose(
 )
 # Climbing: the body upright against the trunk in front of it, the forelegs hugging it above,
 # the hind legs gripping below; lifted clear of the ground.
-CLIMB_ANGLE = 82
+CLIMB_ANGLE = 90                                                         # upright against the trunk
+CLIMB_CYCLE = 0.9                                                        # two pulls a cycle
 CLINGING = Pose(
     body=rot(CLIMB_ANGLE, about=HIND_HIPS) + pos(0, -1, 0),
     head=rot(-6),                                                       # the nose up the trunk
@@ -346,17 +347,18 @@ def rub(mob):
 
 
 def climb(mob):
-    """Up a trunk, slow, hugging it: the forelegs reach up in turn and pull, the hind legs push up
-    after them, the body heaving with each pull; the head looks up the trunk."""
-    anim = mob.animation("climb", 2.0, "loop")
+    """Up a trunk, hugging it: the forelegs reach up in turn and pull, the hind legs push up after
+    them, the body heaving with each pull; the head looks up the trunk."""
+    c = CLIMB_CYCLE
+    anim = mob.animation("climb", c, "loop")
     t = Timeline(anim)
-    t.at(0, CLINGING).hold(until=2.0)
+    t.at(0, CLINGING).hold(until=c)
     for leg, phase in (("front_leg_right", 0.0), ("front_leg_left", 0.5), ("hind_leg_left", 0.15),
                        ("hind_leg_right", 0.65)):
-        t.add(leg, "rotation", x=wave(16, 2.0, phase))
-    t.add("body", "position", y=wave(0.8, 1.0, -0.1))
-    t.add("body", "rotation", z=wave(2.5, 2.0, 0.05))
-    t.add("head", "rotation", x=wave(2, 1.0, -0.2))
+        t.add(leg, "rotation", x=wave(16, c, phase))
+    t.add("body", "position", y=wave(0.8, c / 2, -0.1))
+    t.add("body", "rotation", z=wave(2.5, c, 0.05))
+    t.add("head", "rotation", x=wave(2, c / 2, -0.2))
     t.write()
 
 
