@@ -21,6 +21,13 @@ Before you make an animation, read its
 shape in numbers and what went wrong on earlier mobs. A name without a
 note gets one from you when the clip is done.
 
+For how strong a motion is (a breath's size, a sway's degrees, a
+gesture's length), start from the merged mob nearest to yours in rig and
+size that already has the clip, and scale its numbers to your animal
+([start from a mob like yours](../../../docs/animating.md#start-from-a-mob-like-yours)).
+What the animal does still comes from the real animal, never from
+another mob.
+
 ## 1. The walk from the gait tool
 
 From `behaviour.md` take the gait (`gait.WALK`, `TROT`, `PACE`, or a table
