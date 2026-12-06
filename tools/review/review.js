@@ -661,12 +661,13 @@ async function loadScenes() {
   requestDraw();
 }
 
-// The frame of the shown time: its index into the frames, and its time, which notes and picks use.
+// The frame of the shown time: its index into the frames, and its time, which notes and picks use. In the last
+// half frame of a loop it stays on the last frame: frame 0 of these frames has the added clips one turn behind,
+// until play() turns back and takes the frames with their clock moved on.
 function frameIndex(frames) {
   const count = frames.matrices.length;
   if (frames.loop !== "loop" && state.time >= frames.length) return count - 1;      // its last pose, between two frames or not
-  const i = Math.round(state.time * frames.fps);
-  return i < count ? i : (frames.loop === "loop" ? i % count : count - 1);
+  return Math.min(Math.round(state.time * frames.fps), count - 1);
 }
 
 function frameTime() {
