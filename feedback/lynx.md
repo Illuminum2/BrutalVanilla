@@ -1,12 +1,13 @@
 # Feedback: lynx
 
-This note covers only the owner's pass of 3 December 2026 (a rework of the model, texture and
-animations, and the variants turned into coats), not the contributor's first sessions, which wrote
-no feedback note.
+This note covers the owner's pass of 3 December 2026 (a rework of the model, texture and
+animations, and the variants turned into coats) and the pass of 6 December 2026 (the move to the
+layered animations, run without the review page), not the contributor's first sessions, which
+wrote no feedback note. Lines of the second pass begin with "6 Dec".
 
 - Agent: Claude Code (Claude Opus 5.5), working for the owner
-- Sessions: 1
-- Rounds: animated 6 (size question, part-plan questions, blockout, standing idle, idle head turn, Ship)
+- Sessions: 2
+- Rounds: animated 6 (size question, part-plan questions, blockout, standing idle, idle head turn, Ship); 6 Dec: none, no page
 
 ## What worked well
 
@@ -23,6 +24,12 @@ no feedback note.
 - Coats: moving `[variants]` to `[coats]` and looping over `COATS` in `build()` was a small change;
   `check` dropped both variant warnings at once after the old `lynx_snow` and `lynx_spotted`
   models were removed.
+- 6 Dec: `measure --pose` for every pose before timing: it found the sit's hind feet crossing the
+  forelegs (1.21 texels) and the stretch's forefeet 1.48 below the ground before any clip was
+  built. `check` caught the pounce's loop section starting inside the fade of its wiggle (4.7
+  degrees on the tail) with the exact part and amount.
+- 6 Dec: the merged ibex's `leap` (parabola, poses, lags) and the bison's `sleep` (one action, hurry
+  stretch) were good starts; the lynx's poses differ but the structure carried over unchanged.
 
 ## What did not work
 
@@ -36,6 +43,12 @@ no feedback note.
   it; the brief's "a note saying ship is the owner's Ship" does not say what to do with work still
   planned at that moment. I finished the rework's own items (standing idle asked next, walk, texture
   warning, coats) before shipping on the later "Ship it".
+- 6 Dec: the pounce had to give up `Timeline(planted=...)` to fly, and the crouch's leg angles had
+  to be found by trying ([lynx-planted-and-an-arc.md](lynx-planted-and-an-arc.md)).
+- 6 Dec: the seam's kink in `measure` reports a sine's curvature as a kink (50 degrees per second
+  for the pounce's wiggle) ([lynx-seam-kink-counts-curvature.md](lynx-seam-kink-counts-curvature.md)).
+- 6 Dec: the brief's "the leap alone" and the 4 December request's loop section on pounce pulled
+  two ways ([lynx-pounce-loop-and-the-leap-alone.md](lynx-pounce-loop-and-the-leap-alone.md)).
 
 ## Tips and tricks
 
@@ -49,6 +62,12 @@ no feedback note.
 - `joints` marks a leg's top edge moving deeper into the body (1.07 to 1.25 texels in the walk and
   stalk) as CHECK; it is inside the body and never shows, so read the point's coordinates before
   changing the model for it.
+- 6 Dec: on one-box legs a sitting cat is the body turned about the front hips (33 degrees), the
+  forelegs turned back by the same angle, the hind legs flat on the ground and slid back along the
+  body by 1.5 texels so the hind feet stay behind the forepaws.
+- 6 Dec: a stub tail's gesture is a single `twitch` of yaw, not the two-sided swish.
+- 6 Dec: `heave` alone in a gallop; 0.3 sank a hind foot 0.16 texel on 7-texel legs, 0.25 kept
+  every foot under 0.10.
 
 ## Problems found
 
@@ -58,3 +77,6 @@ no feedback note.
 - `preview --view three_quarter --model lynx.bbmodel:snow` printed "unchanged" for the same file the
   main model's view had written, so it is unclear whether the coat was rendered; `--model` is
   documented for `--camera` only.
+- 6 Dec: a beard plane fixed to the head (the ruff) cannot fold away: with the head down to eat or
+  the chin on the paws it goes 1.5 texels into the forelegs (`joints`). Making it a part of its
+  own would let poses fold it; that is a model change this pass was not to make.
