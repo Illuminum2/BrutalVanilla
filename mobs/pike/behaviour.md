@@ -3,7 +3,7 @@
 ## Summary
 
 - A long green ambush hunter that hangs still among weeds and strikes at smaller fish in one burst.
-- First version: swim, idle (hanging still, fins trembling) and attack (an S-bend, then a burst with the jaw open).
+- Animations: swim; standing is the ambients breathe (the gill beat) and sway (fins sculling); a fin flick; lurk (dead still in ambush) and attack (an S-bend, then a burst with the jaw open).
 - Reads from far by its length, the flat duck-bill snout and the back and belly fins set far back by the tail.
 - Pectoral and pelvic fins scull while it hangs; the jaw pumps gently as it breathes.
 - Walk: a slow body-and-tail wave when cruising; the attack is one strong beat, not a faster swim.
@@ -21,7 +21,8 @@ What the idea leaves open, or the real pike does differently:
 - Before a strike it slowly bends into an S, then unbends in one beat.
   The jaw opens during the burst and closes at the end. The jaw is a
   part of its own, visible at rest, so nothing pops out.
-- Breathing: the jaw opens a hair in the idle; no gill part.
+- Breathing: the gill beat, one in 2 s; the head widens a little and the
+  jaw opens a hair with it; no gill part.
 - No blinking: fish have no eyelids.
 - On land it flops like vanilla fish (the game's own behaviour, no new
   animation).
@@ -30,9 +31,12 @@ What the idea leaves open, or the real pike does differently:
 
 | animation | trigger | parts that move |
 |---|---|---|
-| `swim` | moving | `body` slight yaw; `tail` and `tail_fin` wave, late; `fin_left`, `fin_right` fold back; `fin_top`, `fin_bottom` follow |
-| `idle` | still in water | `fin_left`, `fin_right`, `pelvic_fin_left`, `pelvic_fin_right` scull out of phase; `fin_top`, `fin_bottom` ripple; `jaw` breathing; `body` slow drift |
-| `attack` | attacking | `body`, `tail` S-bend (anticipation), then one hard beat; `tail_fin` follow-through; `jaw` opens and snaps shut; fins fold flat |
+| `swim` | moving | `body` slight yaw; `tail` and `tail_fin` wave, late; `fin_left`, `fin_right` fold back; `fin_top`, `fin_bottom` follow. Claims the tail fin and the paired fins |
+| `breathe` | always (ambient) | `head` widens up to 3 %, one beat in 2 s; `jaw` opens up to 3 degrees with it |
+| `sway` | always (ambient), quiet while it swims | `fin_left`, `fin_right`, `pelvic_fin_left`, `pelvic_fin_right` scull out of phase; `fin_top`, `fin_bottom` tremble; `tail_fin` drifts 3 degrees |
+| `fin_flick` | now and then (gesture) | one pectoral fin flicks out 25 degrees and back |
+| `lurk` | prey in sight, before `attack` | paired fins drawn in and held, a tremble of the pectorals (the loop); `tail` cocked 5 degrees. Claims the paired fins and the tail |
+| `attack` | attacking | `body`, `tail` S-bend (anticipation), then one hard beat while the game carries it forward half a block; `jaw` opens and snaps shut (the hit); `head` turns into the bend. Claims body, tail and head; the fins stay the swim's |
 
 ## Gait
 

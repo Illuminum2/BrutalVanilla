@@ -31,7 +31,7 @@ Face (front of the head, 4 wide; B bill, J jaw, S skull behind, E eye on the sku
   J J J J   y 2   jaw, z -14..-10
 """
 
-from brutalvanilla.animate import REST, Pose, Timeline, curve, pos, rot, wave
+from brutalvanilla.animate import REST, Pose, Timeline, between, curve, rot, twitch, wave
 from brutalvanilla.build import Box, Model, Part, mirror
 
 import texture
@@ -40,14 +40,19 @@ BELLY = 1   # y of the belly
 
 # Rotations: +y turns a part's right side forwards, so -y on fin_right sweeps its tip back;
 # +x tips a part's top backwards, so -x drops the front of the jaw: the mouth opens.
-FOLDED = Pose(fin_right=rot(0, -35, 10), fin_left=rot(0, 35, -10),
-              pelvic_fin_right=rot(0, -20, 10), pelvic_fin_left=rot(0, 20, -10))
-# the attack: a slow S-bend (head right, tail left), then one hard beat the other way
-COIL = FOLDED | Pose(body=rot(0, 10, 0), head=rot(0, -4, 0), tail=rot(0, -28, 0), tail_fin=rot(0, 18, 0))
-STRIKE = FOLDED | Pose(body=rot(0, -8, 0) + pos(0, 0, -6), tail=rot(0, 26, 0), tail_fin=rot(0, -12, 0), jaw=rot(-28, 0, 0))
-POSES = {"coil": COIL, "strike": STRIKE}
+# The attack: a slow S-bend (head right, tail left), then one hard beat the other way. It keys the
+# body, the tail and the head only; the fins are the swim's, and the game carries the burst (travel).
+COIL = Pose(body=rot(0, 10, 0), head=rot(0, -4, 0), tail=rot(0, -28, 0))
+STRIKE = Pose(body=rot(0, -8, 0), tail=rot(0, 26, 0), jaw=rot(-28, 0, 0))
+# Lurking: the paired fins drawn in half way and held, the tail cocked a little to one side, ready
+# to coil; the body stays straight and still.
+TENSE = Pose(fin_right=rot(0, -18, 6), fin_left=rot(0, 18, -6),
+             pelvic_fin_right=rot(0, -10, 6), pelvic_fin_left=rot(0, 10, -6),
+             tail=rot(0, -5, 0))
+POSES = {"coil": COIL, "strike": STRIKE, "tense": TENSE}
 
 WAVE = {"body": (3, 0.0), "tail": (12, 0.15), "tail_fin": (18, 0.30)}   # amplitude, phase lag (behaviour.md)
+LOOP = {"rotation": 0.1, "position": 0.01}   # tolerance for loop sections, tighter than their seam check
 
 
 def swim(mob):
@@ -63,9 +68,18 @@ def swim(mob):
     curve(anim, "fin_bottom", "rotation", y=wave(6, 1.0, -0.35))
 
 
-def idle(mob):
-    """Hanging still: the paired fins scull out of phase, the others tremble, the jaw breathes."""
-    anim = mob.animation("idle", 4.0, "loop")
+def breathe(mob):
+    """The gill beat, one in 2 s: the jaw drops a hair and closes, and the head (gill covers and jaw
+    together) is widest as the mouth shuts and the water is pressed out over the gills."""
+    anim = mob.animation("breathe", 4.0, "loop")
+    curve(anim, "head", "scale", x=1.015 + wave(0.015, 2.0))      # 0 to 3 % wider, 0.12 texel
+    curve(anim, "jaw", "rotation", x=-1.5 + wave(1.5, 2.0))        # open 3 degrees at 1.5 s, shut at 0.5 s
+
+
+def sway(mob):
+    """Holding its place: the paired fins scull slowly out of phase, the back and belly fins tremble,
+    the tail fin drifts a few degrees. Fins only, so it rests while the fish swims."""
+    anim = mob.animation("sway", 4.0, "loop")
     curve(anim, "fin_right", "rotation", y=wave(10, 1.0), z=wave(6, 1.0, 0.25))
     curve(anim, "fin_left", "rotation", y=-wave(10, 1.0, 0.5), z=-wave(6, 1.0, 0.75))
     curve(anim, "pelvic_fin_right", "rotation", y=wave(8, 1.0, 0.25))
@@ -73,18 +87,34 @@ def idle(mob):
     curve(anim, "fin_top", "rotation", y=wave(4, 0.5))
     curve(anim, "fin_bottom", "rotation", y=wave(4, 0.5, 0.3))
     curve(anim, "tail_fin", "rotation", y=wave(3, 2.0))
-    curve(anim, "jaw", "rotation", x=-1.5 + wave(1.5, 2.0))
-    curve(anim, "body", "position", y=wave(0.3, 4.0))
-    curve(anim, "body", "rotation", x=wave(1, 4.0, 0.25))
+
+
+def fin_flick(mob):
+    """A gesture: one pectoral fin flicks out 25 degrees and back, with a small rebound."""
+    for side, sign in (("right", 1), ("left", -1)):
+        anim = mob.animation(f"fin_flick_{side}", 0.5, "once")
+        curve(anim, f"fin_{side}", "rotation", y=twitch(0.05, 25 * sign, length=0.4))
 
 
 def attack(mob):
     """The strike: coil slowly, one hard beat forward with the jaw open, snap shut, settle."""
     t = Timeline(mob.animation("attack", 1.2, "once"))
-    t.at(0, REST).at(0.45, COIL, lag={"tail_fin": 0.05})
-    t.at(0.6, STRIKE, ease="out", lag={"tail_fin": 0.04})
+    t.at(0, REST).at(0.45, COIL)
+    t.at(0.6, STRIKE, ease="out")
     t.at(0.72, STRIKE | Pose(jaw=rot(0, 0, 0)), ease="in")
     t.at(1.2, REST, ease="settle", amount=0.08, lag={})
+    return t.write()
+
+
+def lurk(mob):
+    """Dead still in ambush: the fins draw in and the tail cocks (0 to 1 s), held with only a tremble
+    of the paired fins (the loop section, 1 to 3 s), then back to rest."""
+    t = Timeline(mob.animation("lurk", 4.0, "once"), tolerance=LOOP)
+    t.at(0, REST).at(0.8, TENSE, lag={"pelvic_fin_right": 0.15, "pelvic_fin_left": 0.15})
+    t.hold(until=3.1, lag={})
+    t.at(3.9, REST, lag={"tail": 0.1})
+    t.add("fin_right", "rotation", y=between(wave(2, 0.5), 0.6, 3.4))
+    t.add("fin_left", "rotation", y=between(-wave(2, 0.5, 0.5), 0.6, 3.4))
     return t.write()
 
 
@@ -117,6 +147,9 @@ def build(variant=None):
     tail_fin.add(Box("tail_fin", (0, 7, 4))).at((0, BELLY - 1, 10))
     mob.add_texture("pike", texture.paint(mob))
     swim(mob)
-    idle(mob)
+    breathe(mob)
+    sway(mob)
+    fin_flick(mob)
     attack(mob)
+    lurk(mob)
     return mob
