@@ -16,6 +16,7 @@ uses ([palette rule](../style-guide.md#textures)).
 | `boar_bristle.hex` | New | Wild boar bristles, 7 shades: hue 12° to 34°, saturation 0.10 to 0.22, lightness 0.10 to 0.43; greyer and darker than `bear_fur` |
 | `boar_snout.hex` | New | Wild boar snout skin, 5 shades: hue 347° to 16°, saturation 0.12 to 0.14, lightness 0.15 to 0.47 |
 | `boar_tusk.hex` | New | Wild boar tusks, 4 shades of ivory: hue 37° to 45°, saturation 0.17 to 0.44, lightness 0.42 to 0.84 |
+| `red_deer_coat.hex` | New | Red deer summer coat, 7 shades: hue 8° to 30°, saturation 0.30 to 0.48, lightness 0.14 to 0.55; redder and more saturated than `bear_fur` |
 | `capercaillie_dark.hex` | New | Capercaillie plumage, 5 shades: hue 216° to 220°, saturation 0.10 to 0.19, lightness 0.09 to 0.28. Blue-black, the cool shadows of the neck and back |
 | `capercaillie_red.hex` | New | Capercaillie brow, 4 shades: hue 1° to 3°, saturation 0.65 to 0.71, lightness 0.22 to 0.44 |
 | `capercaillie_horn.hex` | New | Capercaillie beak, 4 shades: hue 42° to 45°, saturation 0.09 to 0.17, lightness 0.36 to 0.64 |
