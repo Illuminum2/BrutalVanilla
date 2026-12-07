@@ -41,7 +41,7 @@ What the idea leaves open, or the real animal does differently:
 | `breathe` | always (ambient) | `body` widens 0 to 2 %, one breath in 3 s |
 | `attack` | prey or a player in reach | `body` back, then forward; `head` up; `jaw` wide, then shut (the hit at 0.58 s); hind legs push; tail parts whip late |
 | `hiss` | a player comes close | `head` raised; `jaw` wide and trembling, the head swinging (the loop section); `body` up on its front legs; `tail_tip` flicks |
-| `eat_ground` | food on the ground | `head` and `jaw` bite, then toss back (one bite and toss is the loop section); feet planted |
+| `eat_ground` | food on the ground | `head` and `jaw` bite, then toss back (two bites and tosses are the loop section; the last toss swallows on the way out); feet planted |
 | `death_roll` | holding prey in water | `body` spins twice from rest back to rest; legs back; tail parts trail |
 | `bask` | resting in the sun | `body` sinks onto the belly; legs spread; `head` and `jaw` gape slowly and hold it open with slow breaths (the loop section); tail parts drift; then shut and up |
 | `sleep` | tired | `body` sinks; legs spread; jaws nearly shut, only the breath (the loop section); `head` and `jaw` yawn, `head` looks round; `body` rises |

@@ -49,7 +49,7 @@ What the idea leaves open, or the real animal does differently:
 | `sway` | always (ambient) | `head` drifts and nods |
 | `ear_flick` | at random, every 3 to 10 s (gesture) | one ear |
 | `pounce` | standing in a stream with fish | `body` and `head` low, watching (the loop); a leap forward; front legs reach and pin; `head` plunges, back up |
-| `eat_ground` | after a catch, food on the ground | `front_leg_right` holds down; `head` tearing jerks, chewing nods (the loop) |
+| `eat_ground` | after a catch, food on the ground | `front_leg_right` holds down; `head` tearing jerks and chewing nods (the loop, both) |
 | `rear` | player in sight, now and then | `body` up about the hips; hind legs planted; front legs hang; `head` sniffs (the loop) |
 | `attack` | player close | `front_leg_right` swipes out and down; `body`, `head` lean in |
 | `sleep` | night or rest | lies down on the belly; asleep, slow breathing, an ear twitch (the loop); head up and a look round, gets up (the hurry stretch), stretch, shake |

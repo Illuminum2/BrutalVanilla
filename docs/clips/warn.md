@@ -17,13 +17,14 @@ may keep that up for a while, and then charges or gives way.
 2. **The stamp or the pawing**, the loop section: the whole display as
    it goes on, every stamp and snort of a round, 1 s or more. The rhinoceros
    lifts the right forefoot in 0.3 s and brings it down in 0.15 s with
-   ease `in`, so it hits fast; the loop runs from a landing to the
-   fourth after it.
-3. **Way out**, about 1 s: a last snort, then back to rest.
+   ease `in`, so it hits fast; its loop is two rounds of stamp, stamp,
+   snort (1.35 s each), starting and ending in the still threat pose.
+   The bison paws five strokes of 0.4 s.
+3. **Way out**, under 1 s: back to rest.
 
 ```toml
 [play]
-warn = { loop = [0.9, 2.7], claims = ["tail", "ear_right", "ear_left"] }    # four stamps
+warn = { loop = [0.95, 3.65], claims = ["tail", "ear_right", "ear_left"] }    # stamp, stamp, snort, twice
 ```
 
 - Claim the tail and the ears: held up and laid back, they are the
@@ -42,9 +43,11 @@ warn = { loop = [0.9, 2.7], claims = ["tail", "ear_right", "ear_left"] }    # fo
   and the last stamp or snort in the way out. Every stamp and snort is
   in the hold
   ([actions and loop sections](../animating.md#actions-and-loop-sections)).
-- **A stamp kinks at the seam by design** (rhinoceros): `measure` prints
-  a kink of 242 degrees per second on the stamping leg, because the loop
-  ends on the hit. That is the stamp, not a fault; the jump is 0.
+- **A loop that ends on the hit kinks** (rhinoceros, 2026-12): `measure`
+  printed a kink of 242 degrees per second on the stamping leg. Its loop
+  now starts and ends in the still pose after a snort (20 degrees per
+  second). The moose's still ends on the fourth landing (313): the same
+  bounce as at every stamp inside the loop, with a jump of 0.
 
 ## Examples
 

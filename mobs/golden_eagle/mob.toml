@@ -15,7 +15,7 @@ tools = "build.py with a coding agent"
 [animations]
 walk = "Slow rolling stride on alternating feet, the body rolling over the planted foot"
 breathe = "The body widens and narrows, one breath in 1.2 s"
-preen = "Beak through the chest feathers (the loop) and the wing feathers, then a whole-body rouse shake"
+preen = "Beak through the chest feathers, along the wing feathers and back to the chest (the loop), then a whole-body rouse shake"
 glide = "Soaring on spread wings with flexing finger feathers, a few slow deep beats, banking"
 stoop = "Dive with wings half folded, legs back; opens and swings the feet forward at the end, then back into flight"
 take_off = "A deep crouch and heavy first wing beats"
@@ -29,8 +29,8 @@ mantle = "Wings spread and lowered over prey, held (the loop), folded again"
 walk = { claims = ["body"] }
 fly = { claims = ["body", "wing_right", "wing_left"] }
 glide = { claims = ["body", "wing_right", "wing_left"] }
-preen = { loop = [0.625, 1.375], claims = ["head"] }
-eat_ground = { loop = [0.84, 2.04], claims = ["head"] }
+preen = { loop = [0.625, 3.875], claims = ["head"] }
+eat_ground = { loop = [0.72, 3.12], claims = ["head"] }
 mantle = { loop = [1.4, 5.4], claims = ["body", "wing_right", "wing_left"] }
 sleep = { loop = [3.6, 9.6], hurry = { from = 12.5, to = 13.3, least = 0.4 }, claims = ["body", "head", "tail", "wing_right", "wing_left", "leg_right", "leg_left"] }
 

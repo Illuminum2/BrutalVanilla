@@ -141,15 +141,18 @@ def folded(front, hind):
     return right | right.mirrored()
 
 
-# A moose lies down front first and gets up rump first. Lying, the straight legs fold under the
-# body: the forelegs back under the chest and belly, hidden, the hind legs forward on the ground
-# beside the belly, their hooves at the chest's front.
+# A moose lies down front first and gets up rump first. Lying, the forelegs stay folded as they
+# knelt: the forearm lies forward from the shoulder, its knee ahead of the chest, and the shin back
+# along the ground under it. So from the knees down the shin never leaves the ground; a fold the
+# other way (the forearm back under the chest) made the shin swing right round on the way. The
+# body settles back as it comes down (z), so the knees slide little. The hind legs lie forward on
+# the ground beside the belly, their hooves at the chest's front.
 KNEEL = ON_KNEES | Pose(neck=rot(14), head=rot(4), bell=rot(20))
-SINK = Pose(body=rot(-12, about=HIND_HIPS) + pos(0, -8.7, 0), neck=rot(8), head=rot(2), bell=rot(0), front_shin_right=rot(-90),
-            front_shin_left=rot(-90)) | folded(rot(-35), rot(69, -8, 0))
-LYING_AWAKE = Pose(body=pos(0, -17.4, 0), coat_winter_fringe_right=rot(0, 0, 80), coat_winter_fringe_left=rot(0, 0, -80),
+SINK = Pose(body=rot(-12, about=HIND_HIPS) + pos(0, -8.7, 3.5), neck=rot(8), head=rot(2), bell=rot(0), front_shin_right=rot(-132),
+            front_shin_left=rot(-132)) | folded(rot(54), rot(69, -8, 0))
+LYING_AWAKE = Pose(body=pos(0, -17.4, 6), coat_winter_fringe_right=rot(0, 0, 80), coat_winter_fringe_left=rot(0, 0, -80),
                    coat_winter_ruff_right=rot(0, 0, 50), coat_winter_ruff_left=rot(0, 0, -50), neck=rot(6), head=rot(4), bell=rot(-40), tail=rot(10)) | folded(
-    rot(-90), rot(90, -15, 0) + pos(0, -3.6, 0)) | Pose(front_shin_right=rot(170), front_shin_left=rot(170))
+    rot(76), rot(90, -15, 0) + pos(0, -3.6, 0)) | Pose(front_shin_right=rot(-162), front_shin_left=rot(-162))
 LYING = LYING_AWAKE | Pose(neck=rot(-6), head=rot(0), bell=rot(-60), ear_right=rot(0, -20, 10), ear_left=rot(0, 20, -10))
 STRETCH = Pose(neck=rot(12), head=rot(14), muzzle=rot(8), bell=rot(-12)) | EARS_BACK
 POSES = {"kneel": KNEEL, "sink": SINK, "lying": LYING, "lying_awake": LYING_AWAKE, "stretch": STRETCH, "back_1": BACK_1, "back_2": BACK_2, "graze": GRAZE, "graze_pull": GRAZE_PULL, "browse": BROWSE, "warn": WARN, "stamp_up": STAMP_UP, "raise": RAISE, "hit": HIT,
@@ -348,43 +351,44 @@ CLOSE = {"rotation": 0.1, "position": 0.01}
 
 
 def graze(mob):
-    """Low grass: down on the front knees, muzzle in the grass, pulls and chewing (the loop section:
-    two pulls, from one pull's top to the next but one), then up again."""
-    anim = mob.animation("graze", 7.0, "once")
+    """Low grass: down on the front knees (the way in), muzzle in the grass, pulls and chewing (the
+    loop section: three pulls, from the grazing pose to the grazing pose), then up again."""
+    anim = mob.animation("graze", 5.7, "once")
     t = Timeline(anim, planted=("hind_leg_right", "hind_leg_left"), tolerance=CLOSE)
     grazing, pull = bell_low(mob, GRAZE), bell_low(mob, GRAZE_PULL)
     t.at(0, REST).at(1.4, grazing, ease="in_out", lag={"bell": 0.12, "ear_right": 0.1, "ear_left": 0.1})
-    for start in (2.0, 2.9, 3.8, 4.7):
-        t.at(start, pull, ease="out").at(start + 0.35, grazing, ease="in")
-    t.hold(until=5.6, lag={})
-    t.at(6.8, REST, ease="in_out", lag={"bell": 0.12})
-    # One chew to a pull (0.9 s), so the loop section closes.
-    t.add("muzzle", "rotation", x=between(lambda s: -1.5 + wave(1.5, 0.9)(s), 1.8, 5.4), y=between(wave(1.5, 0.9), 1.8, 5.4))
+    t.hold(until=1.6, lag={})
+    for start in (1.6, 2.5, 3.4):        # a pull every 0.9 s: up in 0.55 s, down in 0.35 s
+        t.at(start + 0.55, pull, ease="out").at(start + 0.9, grazing, ease="in")
+    t.at(5.5, REST, ease="in_out", lag={"bell": 0.12})
+    # One chew to a pull (0.9 s), full from the loop section's start to its end.
+    t.add("muzzle", "rotation", x=between(lambda s: -1.5 + wave(1.5, 0.9)(s), 1.4, 4.45), y=between(wave(1.5, 0.9), 1.4, 4.45))
     t.write()
 
 
 def browse(mob):
     """Tall grass or a shrub: only the neck and head go down; chewing and a pull of the head (the
-    loop section), then up again. Legs and body stay free, so it plays over the walk."""
-    anim = mob.animation("browse", 5.0, "once")
+    loop section: two pulls of 1.4 s), then up again. Legs and body stay free, so it plays over the walk."""
+    anim = mob.animation("browse", 5.4, "once")
     t = Timeline(anim, tolerance=CLOSE)
     t.at(0, REST).at(1.0, BROWSE, ease="in_out", lag={"bell": 0.12})
-    t.hold(until=3.8, lag={})
-    t.at(4.8, REST, ease="in_out", lag={"bell": 0.12})
-    t.add("muzzle", "rotation", x=between(lambda s: -1.5 + wave(1.5, 0.7)(s), 1.2, 3.8), y=between(wave(1.5, 0.7), 1.2, 3.8))
-    t.add("head", "rotation", x=between(wave(2.5, 1.4), 1.2, 3.8))
+    t.hold(until=4.2, lag={})
+    t.at(5.2, REST, ease="in_out", lag={"bell": 0.12})
+    t.add("muzzle", "rotation", x=between(lambda s: -1.5 + wave(1.5, 0.7)(s), 1.2, 4.35), y=between(wave(1.5, 0.7), 1.2, 4.35))
+    t.add("head", "rotation", x=between(wave(2.5, 1.4), 1.2, 4.35))
     t.write()
 
 
 def warn(mob):
-    """Ears back, head low, the right front hoof stamps (the loop section: one stamp, from the hoof's
-    top to its top)."""
-    anim = mob.animation("warn", 2.8, "once")
+    """Ears back, head low (the way in); the right front hoof stamps (the loop section: four stamps,
+    from the threat pose to a landing), then back to rest."""
+    anim = mob.animation("warn", 3.45, "once")
     t = Timeline(anim, planted=("front_leg_left", "hind_leg_right", "hind_leg_left"), tolerance=CLOSE)
     t.at(0, REST).at(0.5, WARN, ease="in_out", lag=LATE)
-    t.at(0.95, STAMP_UP, ease="out").at(1.1, WARN, ease="in").at(1.5, STAMP_UP, ease="out").at(1.65, WARN, ease="in")
-    t.hold(until=2.2, lag={})
-    t.at(2.6, REST, lag=LATE)
+    t.hold(until=0.65, lag={})
+    for start in (0.65, 1.2, 1.75, 2.3):        # the hoof up in 0.4 s, down in 0.15 s with ease in, so it hits
+        t.at(start + 0.4, STAMP_UP, ease="out").at(start + 0.55, WARN, ease="in")
+    t.at(3.25, REST, lag=LATE)
     t.write()
 
 

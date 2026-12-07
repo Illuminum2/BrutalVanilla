@@ -35,9 +35,9 @@ What the idea leaves open, or the real animal does differently:
 | `run` | hurrying (fleeing, chasing) | four legs in a half-bound; `body` rocks once a bound; `head` held against it; `tail`, `tail_mid`, `tail_tip` stream out behind, rippling |
 | `breathe` | always (ambient) | `waist` widens and narrows, one breath a second |
 | `sniff` | now and then (gesture) | `head` dips to the ground, quick nods |
-| `eat_ground` | eating | `head` only: nosing, bites, chewing (the loop) |
+| `eat_ground` | eating | `head` only: down, then nosing, bites, chewing (the loop), up |
 | `sleep` | sleeping, in the den | the whole body: down on the belly, legs drawn in, `waist` and `chest` bend round to the left, `head` against the flank, the tail laid forward over the back; slow breathing on `waist` (the loop); wakes, gets up, stretches (`chest` low, front legs forward), shakes |
-| `warn` | a player comes close | front legs stamp in turn (the loop); `body` hops once, in place; `head` up at the threat; `tail`, `tail_mid`, `tail_tip` rise and fan out (scale) |
+| `warn` | a player comes close | front legs stamp in turn and `body` hops once, in place (the loop); `head` up at the threat; `tail`, `tail_mid`, `tail_tip` rise and fan out (scale) |
 | `spray` | the warning is ignored | `waist` and `chest` bend towards a U (30 and 35 degrees, the front legs turning with the chest); `tail`, `tail_mid`, `tail_tip` straight up; `head` looks back at the threat (the loop: held while it sprays) |
 
 The U bend needs the body in three parts, like a neck between head and

@@ -15,27 +15,28 @@ turns with pauses between.
 
 ## Shape
 
-The marmot's 5 s:
+The marmot's 4.7 s:
 
 1. **Rearing**, 0 to 0.5 s: the body turns about the seat, not its own
    pivot (`body=rot(80, about=SEAT)`, a point under the rump), with the
    hind legs planted (`Timeline(anim, planted=HIND)`); an `overshoot`
    of 0.06, forepaws and tail arriving 0.05 s late.
 2. **Still**, to 0.7 s: a `hold`. The loop section starts inside it.
-3. **The watch**, the loop section, 0.6 to 4.0 s: the head turns left
+3. **The watch**, the loop section, 0.6 to 4.3 s: the head turns left
    40 degrees, right 40, a glance back left 15, then ahead; each turn
    takes 0.3 s or less and is held about 0.6 s. It ends ahead and still.
-4. **Dropping**, 4.3 to 4.6 s, and a rest to 5.0 s.
+4. **Dropping**, the way out, 4.3 to 4.6 s; the last lag arrives at
+   4.66 s and the clip ends at 4.7 s.
 
 ```toml
 [play]
-lookout = { loop = [0.6, 4.0], claims = ["body", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail"] }
+lookout = { loop = [0.6, 4.3], claims = ["body", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail"] }
 ```
 
 - **Claim the body, the legs and the propped tail, not the head.** The
   alarm [whistle](whistle.md) is a gesture on the head and must play
   over the watch.
-- **The whole watch is the hold**, 3.4 s, one round of looks: held
+- **The whole watch is the hold**, 3.7 s, one round of looks: held
   for a minute, the mob should be seen looking round, so all of it is in
   the hold. The game leaves it wherever it stands when it must.
 - **The head's turns are keyed** here, though no other clip looks

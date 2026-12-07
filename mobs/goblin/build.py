@@ -311,7 +311,7 @@ def grounded(mob, t, planted=(), club=None, loop=None):
 LATE = {"ear_right": 0.12, "ear_left": 0.12, "loincloth": 0.1}
 
 
-EAT_LOOP = (3.5, 4.2)   # two gnaws of the second bout (the card's [play])
+EAT_LOOP = (1.5, 4.5)   # both bouts and the look up between, from the eating pose to leaving it (the card's [play])
 
 
 def eat_held(mob):
@@ -352,17 +352,17 @@ def sleep(mob):
     grounded(mob, t, planted=((0, 1.7), (12.0, 19.0)), club=(0.8, 13.3), loop=SLEEP_LOOP)
 
 
-WARN_LOOP = (1.0625, 1.5125)   # one hop, from just after the first landing (the ears and loincloth down) to the next
+WARN_LOOP = (0.85, 3.1)   # five hops, from just past the top of the first (the shake faded in) to the same point of the sixth
 
 
 def warn(mob):
-    """Before a pack charges: the club raised and shaken overhead, ears back, three hops on the spot."""
-    t = Timeline(mob.animation("warn", 2.6, "once"), tolerance={"rotation": 0.1, "position": 0.01})
+    """Before a pack charges: the club raised and shaken overhead, ears back, hops on the spot."""
+    t = Timeline(mob.animation("warn", 3.95, "once"), tolerance={"rotation": 0.1, "position": 0.01})
     t.at(0, REST).at(0.2, LIFT, ease="in").at(0.5, BRANDISH, ease="out", lag=LATE)
-    for until in (*WARN_LOOP, 2.0):          # keys at the loop section's ends, so that its seam closes
+    for until in (*WARN_LOOP, 3.35):          # keys at the loop section's ends, so that its seam closes
         t.hold(until=until, lag={})
-    t.at(2.25, LIFT, ease="in").at(2.5, REST, ease="out")
-    hops = (0.65, 1.1, 1.55)
+    t.at(3.6, LIFT, ease="in").at(3.85, REST, ease="out")
+    hops = tuple(round(0.65 + 0.45 * i, 2) for i in range(6))   # one every 0.45 s, the shake's period
     air = 0.32      # seconds in the air: a parabola 2 texels high
 
     def hop(x):
@@ -375,8 +375,8 @@ def warn(mob):
     for part in LEGS:
         t.add(part, "position", y=hop)
     t.add("body", "position", y=lambda x: hop(x) + dip(x))
-    t.add("arm_right", "rotation", x=between(wave(14, 0.45, 0.1), 0.6, 2.0))
-    t.add("arm_left", "rotation", z=between(wave(-10, 0.45), 0.6, 2.0))
+    t.add("arm_right", "rotation", x=between(wave(14, 0.45, 0.1), 0.6, 3.35))
+    t.add("arm_left", "rotation", z=between(wave(-10, 0.45), 0.6, 3.35))
     t.add("ear_right", "rotation", z=lambda x: 5 * hop(x - 0.08))
     t.add("ear_left", "rotation", z=lambda x: -5 * hop(x - 0.08))
     t.add("loincloth", "rotation", x=lambda x: 12 * hop(x - 0.06))

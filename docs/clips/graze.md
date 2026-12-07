@@ -30,23 +30,23 @@ Only the head and what hangs from it, so the clip plays over the walk
 the game's, not a key on a leg:
 
 ```python
-anim = mob.animation("graze", 3.5, "once")
-t = Timeline(anim, tolerance={"rotation": 0.2})
-t.at(0, REST).at(0.6, NIBBLE).hold(until=3.0)                  # NIBBLE = Pose(head=rot(-26))
-t.at(3.5, REST, ease="out")
-t.add("head", "rotation", x=between(wave(3, 0.25), 0.6, 3.0))  # chewing, four nods a second
+anim = mob.animation("graze", 3.4, "once")
+t = Timeline(anim, tolerance={"rotation": 0.15})
+t.at(0, REST).at(0.6, NIBBLE).hold(until=2.9)                  # NIBBLE = Pose(head=rot(-26))
+t.at(3.4, REST, ease="out")
+t.add("head", "rotation", x=between(wave(3, 0.25), 0.6, 2.9))  # chewing, four nods a second
 ```
 
 ```toml
 [play]
-graze = { loop = [0.75, 2.75], claims = ["head"] }    # eight nods: way in 0.75 s, hold 2 s, way out 0.75 s
+graze = { loop = [0.75, 2.75], claims = ["head"] }    # eight nods: way in 0.75 s, hold 2 s, way out 0.65 s
 ```
 
 | Mob | Way in | Head down by | Chewing | Loop section |
 |---|---|---|---|---|
-| Bison (large, a neck part) | 1.0 s | 55 degrees, the neck 33 | `wave(3, 0.8)` | 1.6 to 4.0, three nods |
+| Bison (large, a neck part) | 1.0 s | 55 degrees, the neck 33 | `wave(3, 0.8)` | 1.35 to 3.75, three nods |
 | Rhinoceros (large) | 1.2 s | 27 degrees | `1.5 + wave(1.5, 0.8)`, a sweep `wave(7, 3.2)` | 1.6 to 4.8, one sweep, four nods |
-| Marmot (small) | 0.6 s | 26 degrees | `wave(3, 0.25)` | 1.0 to 1.75, three nods: too short for the [hold rule](../animating.md#actions-and-loop-sections) |
+| Marmot (small) | 0.6 s | 26 degrees | `wave(3, 0.25)` | 0.75 to 2.75, eight nods |
 
 - The loop section starts after the chewing has faded in (`between`
   fades over 0.15 s) and spans a whole number of nods, at least one
@@ -70,14 +70,16 @@ graze = { loop = [0.75, 2.75], claims = ["head"] }    # eight nods: way in 0.75 
   is this clip with the same pose, times and chewing; the look round
   went to the game and the breath to `breathe`.
 - **The seam on a fast chew** (marmot, 2026-12): with the default key
-  tolerance the loop's ends differed by 0.14 degrees (limit 0.2); at
-  0.15 the jump was small but the speed kinked by 10 degrees a second;
-  0.2 closes it. Try a neighbouring tolerance when `measure` shows a
+  tolerance the loop's ends differed by 0.14 degrees (limit 0.2). Which
+  tolerance closes it depends on where the loop lies: 0.2 closed the
+  first, 0.75 s section, 0.15 closes the 2 s one from 0.75 s (a jump of
+  0.012 degrees). Try a neighbouring tolerance when `measure` shows a
   seam on a fast formula.
 - **Periods that do not fit the loop** (rhinoceros, 2026-12): see the
   rule above; the sweep's period had to change to close the section.
 - **A sliver of a hold** (marmot, 2026-12): three nods, 0.75 s, after
-  the old advice to keep the loop short. The hold carries all the
+  the old advice to keep the loop short, with more than a second of
+  chewing left in the way out. Now eight nods, 0.75 to 2.75 s. The hold carries all the
   chewing; nothing in the game needs it short.
 
 ## Examples

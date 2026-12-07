@@ -51,9 +51,9 @@ What the idea leaves open, or what the real animal does differently:
 | `fly` | in the air | `wing_right`, `wing_left` (with `wing_tip_right`, `wing_tip_left`) beat; `torso` level; `neck`, `neck_upper` folded; legs trail back; `body` heaves with the beat |
 | `take_off` | leaving the ground, then `fly` | `body` crouches and rises; wings unfold and raise, `torso` turns level, two downstrokes running into fly's beat; neck folds back; legs swing back |
 | `land` | coming down from `fly` | fly's beat dies away; `body` tips up; spread wings brake with two strokes; legs swing forward, touch down ahead; the body comes over them, the wings fold |
-| `eat_ground` | a fish on the ground | `body` and neck down to it, two nips; lifted; two head tosses; the neck gulps (the loop) |
+| `eat_ground` | a fish on the ground | `body` and neck down to it, two nips; lifted; held a moment, two head tosses (the loop); the neck gulps |
 | `sleep` | at rest at night | `body` over the left leg; `leg_right`, `foot_right` fold up; `neck`, `neck_upper` sink, `head` on the breast; asleep (the loop): `body` breathes and sways over the foot, `tail`, `foot_right` twitch once; waking: neck up, `head` looks round; the leg comes down (the hurry stretch); `wing_right` and `leg_right` stretch back; a shake from head to tail |
-| `preen` | standing, at random | `neck`, `head` to the breast, then to the left wing, the breast and the right wing in turn (the loop), the wing combed held out a little; a shake |
+| `preen` | standing, at random | `neck`, `head` to the breast; the breast, the left wing, the breast and the right wing in turn (the loop), the wing combed held out a little; a shake |
 
 ## Gait
 

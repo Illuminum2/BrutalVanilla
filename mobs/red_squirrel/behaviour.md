@@ -52,7 +52,7 @@ What the idea leaves open, or the real animal does differently:
 | `climb` | on a tree trunk | `body` pitched head up; legs spread, gripping in bursts; `tail` hangs down |
 | `breathe` | always (ambient) | `body` widens and narrows, one breath in 0.8 s |
 | `eat_held` | foraging | `body` sits up; front legs at the mouth, turning; `head` quick bites (the loop); down again |
-| `bury` | burying food | front legs scrape in turn (the loop); `head` down, pushes and nods; `body` pitched forward; `tail` up |
+| `bury` | burying food | `body` pitched forward; front legs scrape in turn, `head` pushes the food in, the paws pat it down (the loop); `tail` up |
 | `alert` | a noise, a threat nearby | `body` sits up on the hind legs and holds still (the loop); down again; `front_leg_right` stamps |
 | `sleep` | night, resting | legs draw together; `body` sinks onto its belly; `head` tucks to the paws, ears laid back; the tail folds over back and head; asleep, slow breathing, `tail_tip` twitches (the loop); unfolds, looks round, stands up, stretches front low, a shake and a tail flick |
 | `ear_flick` | at random (gesture) | one ear twitches back and out |

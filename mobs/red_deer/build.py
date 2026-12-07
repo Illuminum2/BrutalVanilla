@@ -276,15 +276,17 @@ def gestures(mob):
 
 def graze(mob):
     """Neck down to the grass, a pull of the head every second with chewing between (the loop section,
-    two pulls), then up again. Only neck, head, jaw and ears move, so it plays over the walk."""
-    anim = mob.animation("graze", 7.0, "once")
-    t = Timeline(anim)
+    two pulls), then up again from the last pull. Only neck, head, jaw and ears move, so it plays
+    over the walk. The pulls start as soon as the head is down, so the loop section begins inside
+    the first one; the way out finishes the last pull and lifts the head."""
+    anim = mob.animation("graze", 5.2, "once")
+    t = Timeline(anim, tolerance={"rotation": 0.1})   # so the loop section closes smoothly
     t.at(0, REST).at(1.2, GRAZE, ease="in_out", lag={"ear_right": 0.1, "ear_left": 0.1})
-    for start in (2.0, 3.0, 4.0, 5.0):
+    for start in (1.85, 2.85):
         t.at(start, GRAZE_PULL, ease="out").at(start + 0.35, GRAZE, ease="in")
-    t.hold(until=5.6, lag={})
-    t.at(6.8, REST, ease="in_out", lag={"ear_right": 0.1, "ear_left": 0.1})
-    t.add("jaw", "rotation", x=between(lambda s: -3 + wave(3, 0.5)(s), 1.6, 5.4))
+    t.at(3.85, GRAZE_PULL, ease="out")
+    t.at(5.05, REST, ease="in_out", lag={"ear_right": 0.1, "ear_left": 0.1})
+    t.add("jaw", "rotation", x=between(lambda s: -3 + wave(3, 0.5)(s), 1.2, 4.0))
     t.write()
 
 
@@ -301,14 +303,14 @@ def alert(mob):
 
 
 def roar(mob):
-    """Stag: neck stretched forward and up, jaw open, bellows pumping neck, head and jaw (one bellow
-    is the loop section)."""
-    anim = mob.animation("roar", 4.2, "once")
-    t = Timeline(anim, planted=ALL_LEGS, tolerance={"rotation": 0.1})   # so the loop section closes smoothly
+    """Stag: neck stretched forward and up, jaw open, bellows pumping neck, head and jaw, one bellow in
+    0.9 s (the loop section is three bellows; none outside it)."""
+    anim = mob.animation("roar", 4.6, "once")
+    t = Timeline(anim, planted=ALL_LEGS, tolerance={"rotation": 0.05})   # so the loop section closes smoothly
     t.at(0, REST).at(0.6, ROAR, ease="in_out", lag=LATE)
-    t.hold(until=3.4, lag={})
-    t.at(4.0, REST, ease="in_out", lag=LATE)
-    pump = lambda f: between(f, 0.7, 3.4, fade=0.2)
+    t.hold(until=3.8, lag={})
+    t.at(4.4, REST, ease="in_out", lag=LATE)
+    pump = lambda f: between(f, 0.7, 3.8, fade=0.2)
     t.add("jaw", "rotation", x=pump(wave(8, 0.9, 0.25)))
     t.add("head", "rotation", x=pump(wave(4, 0.9)))
     t.add("neck", "rotation", x=pump(wave(2, 0.9, 0.1)))
@@ -317,7 +319,7 @@ def roar(mob):
 
 def clash(mob):
     """Stags in the rut: the head goes down, antlers forward, the body leans in on braced legs; they
-    push and twist with the antlers locked (the loop section, one push in 1.2 s), then break off
+    push and twist with the antlers locked (one push in 1.2 s; the loop section is two), then break off
     with a toss of the head."""
     anim = mob.animation("clash", 5.6, "once")
     t = Timeline(anim, planted=ALL_LEGS, tolerance={"rotation": 0.1, "position": 0.01})   # so the loop section closes smoothly

@@ -58,7 +58,7 @@
     },
     "display": {
       "play": "action",
-      "length": 4.5,
+      "length": 6.1,
       "loops": false,
       "parts": [
         "body",
@@ -85,7 +85,7 @@
       ],
       "loop": [
         1.75,
-        3.35
+        4.95
       ],
       "with": []
     },

@@ -23,9 +23,9 @@ whistle = "The alarm whistle: one sharp jerk of the head, over the watch or stan
 tail_swish = "The tail flicks to one side and, smaller, to the other"
 
 [play]
-graze = { loop = [1.0, 1.75], claims = ["head"] }
+graze = { loop = [0.75, 2.75], claims = ["head"] }
 sleep = { loop = [2.0, 6.0], hurry = { from = 7.6, to = 8.6, least = 0.4 }, claims = ["body", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail"] }
-lookout = { loop = [0.6, 4.0], claims = ["body", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail"] }
+lookout = { loop = [0.6, 4.3], claims = ["body", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail"] }
 tail_swish = { every = [6, 20] }
 
 [coats]

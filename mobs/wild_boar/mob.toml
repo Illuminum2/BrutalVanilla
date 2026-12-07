@@ -27,10 +27,10 @@ tail_swish = "The thin tail flicks to one side and the other"
 sniff = "The snout lifts and works the air in quick small nods"
 
 [play]
-graze = { loop = [1.2, 2.2], claims = ["head"] }
+graze = { loop = [0.7, 2.7], claims = ["head"] }
 attack = { claims = ["tail", "ear_right", "ear_left"], marks = { hit = 0.34 } }
 sleep = { loop = [2.8, 8.8], hurry = { from = 10.4, to = 13.5, least = 1.2 }, claims = ["body", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "ear_right", "ear_left"] }
-wallow = { loop = [3.0, 4.6], hurry = { from = 4.9, to = 7.0, least = 1.0 }, claims = ["body", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "ear_right", "ear_left"] }
+wallow = { loop = [3.0, 5.4], hurry = { from = 5.55, to = 7.65, least = 1.0 }, claims = ["body", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "ear_right", "ear_left"] }
 ear_flick = { every = [3, 10] }
 tail_swish = { every = [4, 12] }
 sniff = { every = [6, 20] }

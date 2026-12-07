@@ -141,18 +141,23 @@ def breathe(mob):
 
 
 def preen(mob):
-    """Beak through the chest (the loop section: three nibbles), then along the left wing, then a whole-body
+    """Beak through the chest in nibbles, then along the left wing, back to the chest: the loop section,
+    0.625 to 3.875 s, goes round once from the chest. The way out lowers the head and gives a whole-body
     rouse shake."""
-    anim = mob.animation("preen", 5.0, "once")
+    anim = mob.animation("preen", 5.9, "once")
     t = Timeline(anim, tolerance={"rotation": 0.1, "position": 0.01})      # so the loop section closes
     t.at(0, REST).at(0.5, CHEST).hold(until=1.6)
     t.at(2.1, FLANK, lag={"wing_left": 0.15}).hold(until=3.1)
-    t.at(3.5, REST, lag={"wing_left": 0.1})
-    t.add("head", "rotation", x=between(wave(6, 0.25), 0.5, 1.6, fade=0.1) + between(wave(5, 0.3), 2.1, 3.1, fade=0.1))
-    t.add("body", "rotation", z=between(wave(5, 0.16), 3.7, 4.5, fade=0.1))
-    t.add("tail", "rotation", y=between(wave(10, 0.16, 0.25), 3.8, 4.7, fade=0.1))
+    t.at(3.6, CHEST, lag={"wing_left": 0.1}).hold(until=4.0, lag={})
+    out = 0.9                                  # the rouse shake as it was, 0.9 s later
+    t.at(3.5 + out, REST)
+    nibbles = wave(6, 0.25)                    # 13 nibbles apart at the seam
+    t.add("head", "rotation", x=between(nibbles, 0.5, 1.6, fade=0.1) + between(wave(5, 0.3), 2.1, 3.1, fade=0.1)
+          + between(nibbles, 3.6, 4.0, fade=0.1))
+    t.add("body", "rotation", z=between(wave(5, 0.16, -out / 0.16), 3.7 + out, 4.5 + out, fade=0.1))
+    t.add("tail", "rotation", y=between(wave(10, 0.16, 0.25 - out / 0.16), 3.8 + out, 4.7 + out, fade=0.1))
     t.write()
-    own_scale(anim, "body", x=1 + between(wave(0.06, 1.6, 0.25) + 0.06, 3.5, 4.7, fade=0.3) * 0.5)   # feathers puffed
+    own_scale(anim, "body", x=1 + between(wave(0.06, 1.6, 0.25 - out / 1.6) + 0.06, 3.5 + out, 4.7 + out, fade=0.3) * 0.5)   # feathers puffed
 
 
 def flap(amount, period, start, end, delay=0.0):
@@ -229,20 +234,24 @@ def land(mob):
 
 def eat_ground(mob):
     """Tearing at prey held under its feet: the beak goes down to it, two short tugs and a long pull up
-    and back each time (one bite and pull is the loop section, 1.2 s), then the head comes up to swallow
-    in jerks."""
-    anim = mob.animation("eat_ground", 5.0, "once")
+    and back each time, a bite every 1.2 s (two bites and pulls are the loop section, 0.72 to 3.12 s); from
+    the third bite the head comes up to swallow in jerks."""
+    anim = mob.animation("eat_ground", 5.72, "once")
     t = Timeline(anim, tolerance={"rotation": 0.1, "position": 0.01})      # so the loop section closes
     late = {"wing_right": 0.06, "wing_left": 0.06, "tail": 0.08}
-    t.at(0, REST).at(0.55, BITE, lag=late).hold(until=1.0)
-    t.at(1.2, PULL, ease="out", lag=late).hold(until=1.4)
-    t.at(1.75, BITE, lag=late).hold(until=2.2)                 # the second bite 1.2 s after the first
-    t.at(2.4, PULL, ease="out", lag=late).hold(until=2.55)
-    t.at(2.95, SWALLOW, lag=late).hold(until=4.2)
-    t.at(4.8, REST, lag=late).hold(until=5.0, lag={})
-    tugs = between(wave(7, 0.24), 0.55, 1.0, fade=0.08) + between(wave(7, 0.24), 1.75, 2.2, fade=0.08)
-    t.add("head", "rotation", x=tugs + between(wave(9, 0.3), 3.0, 3.6, fade=0.08),
-          z=between(wave(5, 0.4), 0.6, 2.2, fade=0.1))
+    t.at(0, REST)
+    bites = (0.55, 1.75, 2.95)
+    for bite in bites[:2]:
+        t.at(bite, BITE, lag=late).hold(until=bite + 0.45)
+        t.at(bite + 0.65, PULL, ease="out", lag=late).hold(until=bite + 0.85)
+    t.at(bites[2], BITE, lag=late).hold(until=3.12)
+    out = 0.72                                                 # the swallow as it was, 0.72 s later
+    t.at(2.95 + out, SWALLOW, lag=late).hold(until=4.2 + out)
+    t.at(4.8 + out, REST, lag=late).hold(until=5.0 + out, lag={})
+    tugs = sum((between(wave(7, 0.24), bite, bite + 0.45, fade=0.08) for bite in bites[:2]), start=0)
+    tugs = tugs + between(wave(7, 0.24), bites[2], 3.2, fade=0.08)   # the seam where a tug passes the middle
+    t.add("head", "rotation", x=tugs + between(wave(9, 0.3, -out / 0.3), 3.0 + out, 3.6 + out, fade=0.08),
+          z=between(wave(5, 0.4), 0.6, 3.22, fade=0.1))
     t.write()
 
 def sleep(mob):

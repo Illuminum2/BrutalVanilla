@@ -24,7 +24,7 @@ sleep = "Roosting on its belly, legs drawn in, the head drawn into the shoulders
 
 [play]
 graze = { loop = [1.0, 5.0], claims = ["head"] }
-display = { loop = [1.75, 3.35], claims = ["head", "tail", "tail_outer_left", "tail_left", "tail_right", "tail_outer_right", "wing_right", "wing_left"] }
+display = { loop = [1.75, 4.95], claims = ["head", "tail", "tail_outer_left", "tail_left", "tail_right", "tail_outer_right", "wing_right", "wing_left"] }
 take_off = { claims = ["wing_right", "wing_left"] }
 fly = { claims = ["wing_right", "wing_left"] }
 land = { claims = ["wing_right", "wing_left"] }

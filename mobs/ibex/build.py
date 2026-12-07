@@ -291,20 +291,20 @@ def run(mob):
     return result
 
 
-ASLEEP = (3.9, 9.9)   # the sleep's loop section: two slow breaths
+ASLEEP = (3.6, 9.6)   # the sleep's loop section: two slow breaths
 
 
 def graze(mob):
-    """Head down to the grass, a burst of tearing tugs, then chewing with the head low while the neck
-    sweeps slowly to each side (the loop section), up again."""
-    anim = mob.animation("graze", 8.6, "once")
+    """Head down to the grass; then the loop section: a burst of tearing tugs, chewing with the head low,
+    the neck sweeping slowly to each side all the while; up again."""
+    anim = mob.animation("graze", 6.8, "once")
     t = Timeline(anim, planted=FEET, tolerance={"rotation": 0.1, "position": 0.01})   # so the loop section closes
     t.at(0, REST).at(1.1, P(GRAZING), lag=L(LATE))
-    t.hold(until=7.4, lag={})
-    t.at(8.4, REST, lag=L(LATE))
+    t.hold(until=5.6, lag={})
+    t.at(6.6, REST, lag=L(LATE))
     t.add("head", "rotation", x=between(wave(4, 0.6), 1.3, 2.5))
-    t.add("neck", "rotation", y=between(wave(5, 4.0), 1.6, 7.4, fade=0.4))
-    chew = lambda f: between(f, 2.6, 7.2)        # the old idle's chewing: the jaw grinds in a small circle
+    t.add("neck", "rotation", y=between(wave(5, 4.0), 0.8, 5.6, fade=0.4))   # full over the whole loop section
+    chew = lambda f: between(f, 2.6, 5.1)        # the old idle's chewing: the jaw grinds in a small circle
     t.add("jaw", "position", x=chew(wave(0.4, 0.5)))
     t.add("jaw", "rotation", x=chew(lambda s: -3 + wave(3, 0.5, 0.25)(s)))
     if "beard" in PRESENT:
@@ -317,28 +317,28 @@ def sleep(mob):
     belly: slow breathing and one ear twitch (the loop section). Then unhurried: the head comes up and
     looks round; it gets up rump first as all goats, then the front (the card's hurry stretch); a long
     stretch with the forelegs out, then a shake from head to tail."""
-    anim = mob.animation("sleep", 17.9, "once")
+    anim = mob.animation("sleep", 17.4, "once")
     t = Timeline(anim, ground=True, loose=("neck",), tolerance={"rotation": 0.1, "position": 0.01})   # so the loop section closes
     t.at(0, REST).at(0.9, P(KNEEL), lag=L(LATE))
     t.at(1.9, P(LYING_AWAKE), lag=L(LATE))
     t.hold(until=2.2, lag={})
     t.at(3.2, P(LYING), lag=L(LATE))
-    t.hold(until=10.4, lag={})                                            # asleep
-    t.at(11.5, P(LYING_AWAKE), lag=L(LATE))                              # wakes, the head comes up
-    t.hold(until=12.9, lag={})
-    t.at(13.8, P(KNEEL), lag=L(LATE))                                    # rump first
-    t.at(14.6, REST, lag=L(LATE))                                        # stands at 14.68
-    t.at(15.4, P(STRETCH), lag=L(LATE))
-    t.hold(until=15.9, lag={})
-    t.at(16.4, REST, lag=L(LATE))
-    t.hold(until=17.9, lag={})
-    start = ASLEEP[0] - 0.6
+    t.hold(until=9.9, lag={})                                             # asleep
+    t.at(11.0, P(LYING_AWAKE), lag=L(LATE))                              # wakes, the head comes up
+    t.hold(until=12.4, lag={})
+    t.at(13.3, P(KNEEL), lag=L(LATE))                                    # rump first
+    t.at(14.1, REST, lag=L(LATE))                                        # stands at 14.18
+    t.at(14.9, P(STRETCH), lag=L(LATE))
+    t.hold(until=15.4, lag={})
+    t.at(15.9, REST, lag=L(LATE))
+    t.hold(until=17.4, lag={})
+    start = ASLEEP[0] - 0.3                                              # the breath is full from ASLEEP[0]
     breath = lambda s: 0.12 * (1 - np.cos(2 * np.pi * (s - start) / 3))   # rises from the lying pose
-    t.add("body", "position", y=between(breath, start, ASLEEP[1] + 0.5, fade=0.3))
-    t.add("head", "rotation", x=between(wave(0.8, 3, -0.35 - start / 3), start, ASLEEP[1] + 0.5, fade=0.3))
+    t.add("body", "position", y=between(breath, start, ASLEEP[1] + 0.3, fade=0.3))
+    t.add("head", "rotation", x=between(wave(0.8, 3, -0.35 - start / 3), start, ASLEEP[1] + 0.3, fade=0.3))
     t.add("ear_left", "rotation", x=twitch(ASLEEP[0] + 4.2, -14))
-    t.add("neck", "rotation", y=between(wave(16, 1.4, -10.4 / 1.4), 11.5, 12.9, fade=0.3))   # looks round
-    shake_at = 16.5
+    t.add("neck", "rotation", y=between(wave(16, 1.4, -9.9 / 1.4), 11.0, 12.4, fade=0.3))   # looks round
+    shake_at = 16.0
     decay = lambda s: np.clip(1 - (s - shake_at) / 1.2, 0, 1)
     for part, amount, delay in (("head", 12, 0.0), ("body", 4, 0.06), ("ear_right", 18, 0.1), ("ear_left", 18, 0.1),
                                 ("beard", 16, 0.1), ("coat_winter_ruff", 8, 0.12), ("tail", 14, 0.2)):

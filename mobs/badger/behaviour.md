@@ -44,7 +44,7 @@ What the idea leaves open, or the real animal does differently:
 | `sniff` | now and then (gesture) | `head` dips and nods three times |
 | `dig` | at a burrow or foraging | `body` tipped nose-down; `front_leg_left`/`front_leg_right` scrape down and back in turn (the loop); `head` low, tucked; hind legs braced |
 | `warn` | player close | `body` swells (fur up); `head` low and forward with a growling tremor (the loop); `tail` up; ears back |
-| `eat_ground` | food on the ground | `head` down: sniffs from side to side, bites and tugs, chews (the loop); `body` tipped a little |
+| `eat_ground` | food on the ground | `head` down; sniffs from side to side, bites and tugs, chews (the loop, all three); `body` tipped a little |
 | `attack` | cornered | `head` draws back, lunges forward out of the chest and snaps down, two shakes; ears back, `tail` up; legs and body are the gait's |
 | `sleep` | going to sleep | sinks onto the belly and curls `head` and `tail` round to the right; asleep: `body` breathes, an ear and the nose twitch (the loop); uncurls, yawns, gets up front first (the hurry stretch), stretches forward and back, shakes from head to tail |
 

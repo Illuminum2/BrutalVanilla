@@ -171,18 +171,19 @@ def gestures(mob):
 
 def eat_held(mob):
     """Sits up on the hind feet, gnaws in bursts, drops back to all fours. The loop section (the card's [play]) is
-    one burst between two pauses, 2.4 to 3.6 s: three of the paws' periods of 0.4 s."""
-    anim = mob.animation("eat_held", 6.0, "once")
+    all the gnawing, 1.3 to 5.7 s: three bursts of 1.1, 0.7 and 1.0 s with pauses of 0.5, 0.5 and 0.6 s (the
+    last across the seam), eleven of the paws' periods of 0.4 s."""
+    anim = mob.animation("eat_held", 6.9, "once")
     t = Timeline(anim, planted=("hind_leg_right", "hind_leg_left"),
                  tolerance={"rotation": 0.1})   # so the loop section closes
     late = {"tail": 0.1, "ear_right": 0.1, "ear_left": 0.1}
     t.at(0, REST).at(0.9, SIT, lag=late)
-    t.hold(until=5.0, lag={})
-    t.at(5.8, REST, lag=late)
+    t.hold(until=5.9, lag={})
+    t.at(6.7, REST, lag=late)
     nod = wave(4, 0.2)
-    t.add("head", "rotation", x=between(nod, 1.1, 2.2) + between(nod, 2.7, 3.4) + between(nod, 3.9, 4.9))
+    t.add("head", "rotation", x=between(nod, 1.3, 2.4) + between(nod, 2.9, 3.6) + between(nod, 4.1, 5.1))
     for paw in ("front_leg_right", "front_leg_left"):
-        t.add(paw, "rotation", x=between(wave(2, 0.4), 1.1, 4.9))
+        t.add(paw, "rotation", x=between(wave(2, 0.4), 1.1, 5.85))
     t.write()
 
 
@@ -210,20 +211,20 @@ def tail_slap(mob):
 
 
 def fell(mob):
-    """Stands up at a trunk and gnaws it in bursts, the head tilted to one side, then the other, and back to the
-    first, then drops back. The loop section (the card's [play]) is 2.0 to 5.0 s: from inside the first burst to
-    the same moment of the third, both tilted to the same side, fifteen of the nods' periods of 0.2 s."""
-    anim = mob.animation("fell", 7.0, "once")
+    """Stands up at a trunk and gnaws it in bursts, the head tilted to one side, then the other, then drops back.
+    The loop section (the card's [play]) is 1.1 to 4.5 s, both bursts: the head tilts right, gnaws, comes upright,
+    tilts left, gnaws and comes upright again at the seam, seventeen of the nods' periods of 0.2 s."""
+    anim = mob.animation("fell", 5.7, "once")
     t = Timeline(anim, planted=("hind_leg_right", "hind_leg_left"),
                  tolerance={"rotation": 0.1})   # so the loop section closes
     late = {"tail": 0.1, "ear_right": 0.1, "ear_left": 0.1}
     t.at(0, REST).at(1.0, STAND, lag=late)
-    t.hold(until=5.9, lag={})
-    t.at(6.8, REST, lag=late)
+    t.hold(until=4.6, lag={})
+    t.at(5.5, REST, lag=late)
     nod = wave(5, 0.2)
     tilt = lambda s: 0 * s + 20
-    t.add("head", "rotation", x=between(nod, 1.5, 2.7) + between(nod, 3.2, 4.2) + between(nod, 4.7, 5.6),
-          z=between(tilt, 1.2, 2.9, fade=0.3) - between(tilt, 3.1, 4.5, fade=0.3) + between(tilt, 4.4, 5.7, fade=0.3))
+    t.add("head", "rotation", x=between(nod, 1.5, 2.7) + between(nod, 3.2, 4.2),
+          z=between(tilt, 1.2, 2.9, fade=0.3) - between(tilt, 3.1, 4.4, fade=0.3))
     t.write()
 
 

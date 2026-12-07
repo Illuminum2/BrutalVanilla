@@ -167,7 +167,7 @@
     },
     "graze": {
       "play": "action",
-      "length": 6.0,
+      "length": 5.05,
       "loops": false,
       "parts": [
         "beard",
@@ -181,8 +181,8 @@
         "head"
       ],
       "loop": [
-        1.6,
-        4.0
+        1.35,
+        3.75
       ],
       "with": [
         "walk",
@@ -207,8 +207,8 @@
         "ear_left"
       ],
       "loop": [
-        0.6,
-        1.4
+        0.45,
+        1.5
       ],
       "with": [
         "walk",
@@ -218,7 +218,7 @@
     },
     "warn": {
       "play": "action",
-      "length": 2.5,
+      "length": 3.7,
       "loops": false,
       "parts": [
         "beard",
@@ -235,7 +235,7 @@
       ],
       "loop": [
         0.75,
-        1.15
+        2.75
       ],
       "with": []
     },
@@ -273,7 +273,7 @@
     },
     "wallow": {
       "play": "action",
-      "length": 11.7,
+      "length": 12.15,
       "loops": false,
       "parts": [
         "beard",
@@ -302,13 +302,13 @@
         "ear_left"
       ],
       "loop": [
-        4.25,
-        5.95
+        4.2,
+        6.75
       ],
       "with": [],
       "hurry": {
-        "from": 6.5,
-        "to": 11.5,
+        "from": 6.95,
+        "to": 11.95,
         "least": 1.6
       }
     },

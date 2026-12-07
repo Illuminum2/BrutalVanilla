@@ -256,27 +256,29 @@ def pounce(mob):
 
 def eat_ground(mob):
     """Eating the catch on the bank: the right paw holds it down, tearing jerks, then chewing nods
-    (the loop section, two nods)."""
-    anim = mob.animation("eat_ground", 4.0, "once")
+    (the loop section holds both, 0.75 to 3.25 s, still at both ends)."""
+    anim = mob.animation("eat_ground", 4.1, "once")
     t = Timeline(anim, planted=HIND + ("front_leg_left",), tolerance=CLOSE)
     t.at(0, REST).at(0.6, EAT, lag=LATE)
-    t.hold(until=3.2, lag={})
-    t.at(3.75, REST, lag=LATE)
-    t.hold(until=4.0, lag={})
-    t.add("head", "rotation", x=between(wave(6, 0.45), 0.7, 1.6) + between(wave(3, 0.3), 1.8, 3.1),
-          y=between(wave(-8, 0.45, 0.25), 0.7, 1.6))
+    t.hold(until=3.3, lag={})
+    t.at(3.85, REST, lag=LATE)
+    t.hold(until=4.1, lag={})
+    later = 0.1                                          # tearing and chewing as they were, 0.1 s later
+    tear, chew = (0.7 + later, 1.6 + later), (1.8 + later, 3.1 + later)
+    t.add("head", "rotation", x=between(wave(6, 0.45, -later / 0.45), *tear) + between(wave(3, 0.3, -later / 0.3), *chew),
+          y=between(wave(-8, 0.45, 0.25 - later / 0.45), *tear))
     t.write()
 
 
 def rear(mob):
     """Up on the hind legs to look and scent around (not a warning): rise, two bursts of short
-    sniffs (the loop section holds one), drop back. The game turns the head to look."""
-    anim = mob.animation("rear", 4.2, "once")
+    sniffs (the loop section holds both), drop back. The game turns the head to look."""
+    anim = mob.animation("rear", 4.6, "once")
     t = Timeline(anim, planted=HIND, tolerance=CLOSE)
     t.at(0, REST).at(0.3, CROUCH)
     t.at(1.0, REARED, ease="in_out", lag=LATE)
-    t.hold(until=3.3, lag={})
-    t.at(3.8, REST, ease="in", lag=LATE)           # falls: speeds up into the ground
+    t.hold(until=3.7, lag={})
+    t.at(4.2, REST, ease="in", lag=LATE)           # falls: speeds up into the ground
     t.add("head", "rotation", x=between(wave(2.5, 0.25), 1.3, 1.9) + between(wave(2.5, 0.25), 2.5, 3.1))
     t.write()
 

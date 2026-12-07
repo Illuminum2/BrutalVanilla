@@ -20,14 +20,14 @@ sway = "Small: the low head drifts a little to each side and nods"
 sniff = "The nose dips towards the ground and sniffs in three quick nods"
 dig = "Nose down, the front paws scrape in turn (the loop), hind legs braced; up again"
 warn = "Fur up, head low and forward, tail raised, ears flat; a growling tremor (the loop); settles back"
-eat_ground = "Snuffling along the ground, biting at the food there and tugging, chewing (the loop); head up again"
+eat_ground = "Head down to the food; snuffling along the ground, biting at the food there and tugging, chewing (the loop); head up again"
 attack = "A short lunge and bite of the head, two shakes; over standing or any gait"
 sleep = "Sinks onto the belly and curls head and tail round to one side; breathing slowly (the loop); uncurls, yawns, gets up, a long stretch and a shake"
 
 [play]
-dig = { loop = [1.1, 2.3], claims = ["head", "front_leg_right", "front_leg_left"] }
-warn = { loop = [1.0, 2.1], claims = ["body", "head", "tail", "ear_right", "ear_left", "fringe_right", "fringe_left"] }
-eat_ground = { loop = [2.6, 3.1], claims = ["head"] }
+dig = { loop = [0.825, 3.225], claims = ["head", "front_leg_right", "front_leg_left"] }
+warn = { loop = [0.825, 3.025], claims = ["body", "head", "tail", "ear_right", "ear_left", "fringe_right", "fringe_left"] }
+eat_ground = { loop = [0.65, 3.55], claims = ["head"] }
 attack = { claims = ["head"], marks = { hit = 0.46 }, travel = { forward = 0.2, from = 0.2, to = 0.46 } }
-sleep = { loop = [3.2, 9.2], hurry = { from = 11.8, to = 13.0, least = 0.6 }, claims = ["body", "head", "neck", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "fringe_right", "fringe_left", "tail", "ear_right", "ear_left"] }
+sleep = { loop = [2.9, 8.9], hurry = { from = 11.5, to = 12.7, least = 0.6 }, claims = ["body", "head", "neck", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "fringe_right", "fringe_left", "tail", "ear_right", "ear_left"] }
 sniff = { every = [6, 20] }

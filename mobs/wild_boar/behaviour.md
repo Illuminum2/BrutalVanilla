@@ -37,7 +37,7 @@ What the idea leaves open:
 | `ear_flick` | now and then (gesture) | one ear back and out, `ear_flick_right` and `ear_flick_left` |
 | `tail_swish` | now and then (gesture) | `tail` flicks to one side and the other |
 | `sniff` | now and then (gesture) | `head`: the snout lifts, quick small nods |
-| `graze` | foraging | `head` down, snout pushes (the loop section: two shoves); front legs braced; `body` rocks with each push |
+| `graze` | foraging | `head` down, snout pushes (the loop section: four shoves); front legs braced; `body` rocks with each push |
 | `attack` | hitting | `head` dips, then tosses up and to its left; ears and tail; legs and body are the gait's |
 | `sleep` | night | front legs fold (kneeling), then the hind legs; `body` rolls onto its right side, `head` last; asleep (the loop section): `body` breathes, `ear_left` flicks, upper legs twitch; `head` up and a look round, onto the belly, front legs up first, then the rump; a shake from `head` to `tail` |
 | `wallow` | at mud | down as for sleep; `body` rolls towards its back and rocks, legs kick (the loop section); up and a short shake |

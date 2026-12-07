@@ -172,7 +172,7 @@
     },
     "alert": {
       "play": "action",
-      "length": 3.8,
+      "length": 3.95,
       "loops": false,
       "parts": [
         "ear_left",
@@ -186,8 +186,8 @@
         "ear_left"
       ],
       "loop": [
-        2.3,
-        2.8
+        1.95,
+        2.95
       ],
       "with": [
         "walk",
@@ -197,7 +197,7 @@
     },
     "warn": {
       "play": "action",
-      "length": 2.6,
+      "length": 4.45,
       "loops": false,
       "parts": [
         "ear_left",
@@ -212,8 +212,8 @@
         "ear_left"
       ],
       "loop": [
-        0.9,
-        1.35
+        0.95,
+        3.65
       ],
       "with": []
     },
@@ -267,7 +267,7 @@
       ],
       "loop": [
         3.7,
-        5.3
+        6.1
       ],
       "with": [],
       "hurry": {
@@ -278,7 +278,7 @@
     },
     "sleep": {
       "play": "action",
-      "length": 19.4,
+      "length": 18.9,
       "loops": false,
       "parts": [
         "body",
@@ -303,13 +303,13 @@
         "ear_left"
       ],
       "loop": [
-        3.4,
-        11.4
+        2.9,
+        10.9
       ],
       "with": [],
       "hurry": {
-        "from": 13.8,
-        "to": 17.35,
+        "from": 13.3,
+        "to": 16.85,
         "least": 1.2
       }
     }
