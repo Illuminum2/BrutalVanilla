@@ -4,6 +4,11 @@
 // the model and apply to every model shown (the one beside, the variant, the inset) wherever the names match.
 // Hidden parts are neither drawn (GLViewer.hidden) nor picked by the sketch tools (editor.js).
 //
+// Visibility is kept as marks on names: a group path or a cube key marked hidden or shown. A cube takes the
+// mark nearest to it (its own, then its group's, then that group's parent ...), and is shown without any. A
+// mark set on a row replaces the marks under it, so showing a cube inside a hidden group shows that cube alone,
+// and hiding the group again hides all of it. Show all and Hide all set the marks once; nothing stays switched.
+//
 // The selection is a list of items, from the smallest up:
 //   {kind: "voxel", part, cube, cell: [x, y, z]}   one texel cell of a cube, in the cube's own texel grid
 //                                                  (a flat plane's cell is 0 thick: a texel of the plane)
@@ -17,6 +22,13 @@
 
 Object.assign(TEXT.en, {
   parts_title: "Parts", parts_show_all: "Show all", parts_hide_all: "Hide all",
+  parts_show_all_title: "Show every part; the eyes then hide single ones",
+  parts_hide_all_title: "Hide every part; the eyes then show single ones",
+  parts_selection: "Selection:", parts_hide_sel: "Hide", parts_show_sel: "Show", parts_only_sel: "Only",
+  parts_hide_sel_title: "Hide the selected parts and boxes",
+  parts_show_sel_title: "Show the selected parts and boxes again (a hidden part can still be selected in this list)",
+  parts_only_sel_title: "Show only the selected parts and boxes, hide everything else",
+  parts_sel_none: "Select parts first: in the list, or by clicking the model with the select tool",
   parts_toggle: "Show or hide {0} and everything under it", parts_collapse: "Fold the part list away or out",
   parts_select: "Select {0} with everything under it, or take it out of the selection",
   parts_no_group: "(no group)", sel_voxels: "{0} voxels of {1}", sel_voxel: "a voxel of {0}",
@@ -24,6 +36,13 @@ Object.assign(TEXT.en, {
 });
 Object.assign(TEXT.de, {
   parts_title: "Teile", parts_show_all: "Alle zeigen", parts_hide_all: "Alle ausblenden",
+  parts_show_all_title: "Alle Teile zeigen; die Augen blenden danach einzelne aus",
+  parts_hide_all_title: "Alle Teile ausblenden; die Augen zeigen danach einzelne",
+  parts_selection: "Auswahl:", parts_hide_sel: "Verbergen", parts_show_sel: "Zeigen", parts_only_sel: "Nur sie",
+  parts_hide_sel_title: "Die ausgewählten Teile und Boxen ausblenden",
+  parts_show_sel_title: "Die ausgewählten Teile und Boxen wieder zeigen (ein ausgeblendetes Teil lässt sich in dieser Liste weiter auswählen)",
+  parts_only_sel_title: "Nur die ausgewählten Teile und Boxen zeigen, alles andere ausblenden",
+  parts_sel_none: "Erst Teile auswählen: in der Liste oder mit dem Auswahlwerkzeug am Modell",
   parts_toggle: "{0} mit allem darunter zeigen oder ausblenden", parts_collapse: "Teileliste ein- oder ausklappen",
   parts_select: "{0} mit allem darunter auswählen oder aus der Auswahl nehmen",
   parts_no_group: "(keine Gruppe)", sel_voxels: "{0} Voxel von {1}", sel_voxel: "ein Voxel von {0}",
@@ -31,7 +50,7 @@ Object.assign(TEXT.de, {
 });
 
 const Parts = (() => {
-  const hidden = new Set();          // group paths ("body/head") and cube keys ("body/head::skull") hidden
+  const marks = new Map();           // group path ("body/head") or cube key ("body/head::skull") -> hidden (true/false)
   let items = [];                    // the selection
   let scene = null;                  // the scene the tree was built from
   let open = true;                   // the list unfolded
@@ -52,8 +71,26 @@ const Parts = (() => {
   }
   const under = (part, path) => part === path || part.startsWith(path + "/");
 
-  function isHidden(cube) {
-    return hidden.has(cubeKey(cube)) || pathsOf(cube.part).some((p) => hidden.has(p));
+  // The names above a group path or cube key, nearest first.
+  function above(key) {
+    const i = key.indexOf("::");
+    return (i >= 0 ? pathsOf(key.slice(0, i)) : pathsOf(key).slice(0, -1)).reverse();
+  }
+
+  // Whether a name is hidden by its own mark or the nearest above it.
+  function hiddenAt(key) {
+    for (const k of [key, ...above(key)]) if (marks.has(k)) return marks.get(k);
+    return false;
+  }
+
+  const isHidden = (cube) => hiddenAt(cubeKey(cube));
+
+  // Hides or shows a name with everything under it: the marks under it go, and it keeps a mark of its own
+  // only where the names above would say otherwise.
+  function setHidden(key, off) {
+    for (const k of [...marks.keys()]) if (k === key || k.startsWith(key + "/") || k.startsWith(key + "::")) marks.delete(k);
+    const inherited = above(key).find((k) => marks.has(k));
+    if ((inherited ? marks.get(inherited) : false) !== off) marks.set(key, off);
   }
 
   // --- items and how they nest ---------------------------------------------------------------------------
@@ -272,25 +309,45 @@ const Parts = (() => {
   const fold = el("button", { type: "button", class: "partsfold" });
   const showAll = el("button", { type: "button", class: "quiet small" });
   const hideAll = el("button", { type: "button", class: "quiet small" });
+  const selRow = el("div", { class: "partssel" });
+  const selLabel = el("span");
+  const hideSel = el("button", { type: "button", class: "quiet small" });
+  const showSel = el("button", { type: "button", class: "quiet small" });
+  const onlySel = el("button", { type: "button", class: "quiet small" });
+  selRow.append(selLabel, hideSel, showSel, onlySel);
   const list = el("ul", { class: "parttree" });
   head.append(fold, showAll, hideAll);
-  panel.append(head, list);
+  panel.append(head, selRow, list);
   document.querySelector(".modelpanes").append(panel);
   for (const kind of ["pointerdown", "pointerup", "click", "wheel"]) panel.addEventListener(kind, (e) => e.stopPropagation());
 
   fold.addEventListener("click", () => { open = !open; foldedByHand = open; render(); });
-  // a narrow viewer folds the list away (it would cover the sketch boxes), until the reviewer opens it
-  new ResizeObserver(() => {
-    const narrow = panel.parentElement.clientWidth < NARROW;
+  // a narrow viewer folds the list away (it would cover the sketch boxes), and so does a model beside (it
+  // would cover that model), until the reviewer opens it
+  const fitFold = new ResizeObserver(() => {
+    const narrow = panel.parentElement.clientWidth < NARROW || !$("pane2").hidden;
     const want = foldedByHand === null ? !narrow : foldedByHand;
     if (want !== open) { open = want; render(); }
-  }).observe(document.querySelector(".modelpanes"));
-  showAll.addEventListener("click", () => { hidden.clear(); changed(); });
-  hideAll.addEventListener("click", () => {
-    if (!scene) return;
-    const top = tree(scene.cubes);
-    for (const g of top.children) hidden.add(g.path);
-    for (const c of top.cubes) hidden.add(cubeKey(c));
+  });
+  fitFold.observe(document.querySelector(".modelpanes"));
+  fitFold.observe($("pane2"));
+  function hideEverything() {
+    marks.clear();
+    const top = tree(scene ? scene.cubes : []);
+    for (const g of top.children) marks.set(g.path, true);
+    for (const c of top.cubes) marks.set(cubeKey(c), true);
+  }
+  // The names the selection hides or shows: a group's path, a cube's key (a cube with some voxels selected
+  // is hidden or shown whole).
+  const selectedKeys = () => items.map((a) => (a.kind === "group" ? a.part : keyOf(a)));
+
+  showAll.addEventListener("click", () => { marks.clear(); changed(); });
+  hideAll.addEventListener("click", () => { hideEverything(); changed(); });
+  hideSel.addEventListener("click", () => { for (const k of selectedKeys()) setHidden(k, true); changed(); });
+  showSel.addEventListener("click", () => { for (const k of selectedKeys()) setHidden(k, false); changed(); });
+  onlySel.addEventListener("click", () => {
+    hideEverything();
+    for (const k of selectedKeys()) setHidden(k, false);
     changed();
   });
 
@@ -313,7 +370,8 @@ const Parts = (() => {
     return items.some((a) => covers(item, a) || same(a, item)) ? "some" : "none";
   }
 
-  function row(depth, label, key, item, hiddenAbove) {
+  // A row of the tree; cubes: the scene cubes it holds, whose visibility its eye shows (all, some or none).
+  function row(depth, label, key, item, cubes) {
     const sel = rowState(item);
     const box = el("input", { type: "checkbox", checked: sel === "all", indeterminate: sel === "some",
       title: t("parts_select", label) });
@@ -327,27 +385,29 @@ const Parts = (() => {
       items = only ? [] : [item];
       lastPlain = lastShift = null;
     }));
-    const off = hidden.has(key);
-    const eye = el("button", { type: "button", class: "parteye" + (off ? " off" : ""), title: t("parts_toggle", label),
-      disabled: hiddenAbove }, eyeIcon(off || hiddenAbove));
+    const hiddenCount = cubes.filter(isHidden).length;
+    const off = hiddenCount === cubes.length, some = !off && hiddenCount > 0;
+    const eye = el("button", { type: "button", class: "parteye" + (off ? " off" : some ? " some" : ""),
+      title: t("parts_toggle", label) }, eyeIcon(off));
     eye.setAttribute("aria-pressed", String(!off));
     eye.setAttribute("aria-label", t("parts_toggle", label));
-    eye.addEventListener("click", () => { if (off) hidden.delete(key); else hidden.add(key); changed(); });
+    eye.addEventListener("click", () => { setHidden(key, !off); changed(); });
     const li = el("li", { class: "partrow" + (item.kind === "group" ? " group" : "") + (sel !== "none" ? " selected" : "")
-      + (hiddenAbove || off ? " off" : "") }, box, name, eye);
+      + (off ? " off" : "") }, box, name, eye);
     li.style.paddingLeft = (6 + depth * 14) + "px";
     return li;
   }
 
   // A group's cubes are listed unless it holds a single cube of its own name (a leg's box in the leg's part).
-  function rows(group, depth, hiddenAbove, out) {
+  function rows(group, depth, out) {
     const own = group.cubes.length === 1 && group.cubes[0].name === group.name && !group.children.length;
     if (!own) {
-      for (const c of group.cubes) out.push(row(depth, c.name, cubeKey(c), { kind: "cube", part: c.part, cube: c.name }, hiddenAbove));
+      for (const c of group.cubes) out.push(row(depth, c.name, cubeKey(c), { kind: "cube", part: c.part, cube: c.name }, [c]));
     }
     for (const g of group.children) {
-      out.push(row(depth, g.name, g.path, { kind: "group", part: g.path }, hiddenAbove));
-      rows(g, depth + 1, hiddenAbove || hidden.has(g.path), out);
+      const cubes = scene.cubes.filter((c) => under(c.part, g.path));
+      out.push(row(depth, g.name, g.path, { kind: "group", part: g.path }, cubes));
+      rows(g, depth + 1, out);
     }
   }
 
@@ -357,10 +417,18 @@ const Parts = (() => {
     fold.title = t("parts_collapse");
     showAll.textContent = t("parts_show_all");
     hideAll.textContent = t("parts_hide_all");
+    showAll.title = t("parts_show_all_title");
+    hideAll.title = t("parts_hide_all_title");
     showAll.hidden = hideAll.hidden = !open;
-    list.hidden = !open;
+    selLabel.textContent = t("parts_selection");
+    for (const [b, key] of [[hideSel, "parts_hide_sel"], [showSel, "parts_show_sel"], [onlySel, "parts_only_sel"]]) {
+      b.textContent = t(key);
+      b.title = t(items.length ? key + "_title" : "parts_sel_none");
+      b.disabled = !items.length;
+    }
+    selRow.hidden = list.hidden = !open;
     const out = [];
-    if (scene && open) rows(tree(scene.cubes), 0, false, out);
+    if (scene && open) rows(tree(scene.cubes), 0, out);
     list.replaceChildren(...out);
     panel.hidden = !scene;
   }
@@ -379,7 +447,7 @@ const Parts = (() => {
   return {
     isHidden, inSelection, ofCube, clickAt, clickNothing, clear, undo, summary, noteSelection, follow,
     canUndo: () => history.length > 0,
-    anyHidden: () => hidden.size > 0,
+    anyHidden: () => [...marks.values()].some(Boolean),
     any: () => items.length > 0,
   };
 })();

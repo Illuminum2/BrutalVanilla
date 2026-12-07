@@ -118,7 +118,12 @@ an arrowhead in its positive direction, at the pivot of the part your
 note's point is on (the model's centre without one); the button's tooltip
 says the directions in words. Use them to say which way a part should turn
 ("head pitch -10"; [turns](vocabulary.md#turns-pitch-yaw-roll)). **Beside it**
-shows a second model (a form or coat) at the same camera; a reference thumbnail opens the
+shows a second model (a form or coat) at the same camera, animation and
+time, at the main model's scale (a calf beside the adult is drawn smaller;
+each model stays centred in its own view, so their ground plates need not
+line up), and with hidden parts hidden in both. The part list folds away
+while a model is beside, so as not to cover it; a note on the model beside
+keeps the zoom it is drawn at. A reference thumbnail opens the
 reference as a window beside the model. Pins mark the points of open notes.
 
 **Parts**, on the right of the viewer, lists the model's parts as a
@@ -126,8 +131,17 @@ tree with the boxes under them. A row's checkbox adds that part, with
 everything under it, to the selection or takes it out (a dash means part
 of it is selected); a click on a name selects only that part (again to
 unselect). The eye on the right of a row shows or hides the part with
-everything under it, and **Show all** and **Hide all** do all at once.
-Hidden parts are not drawn; a reload shows everything again.
+everything under it, whatever the parts above it are: after **Hide all**
+the eye of one part shows that part alone, after **Show all** it hides
+one. The two buttons set every part once and switch nothing on for
+later. An eye is faint when some of what is under it is hidden; a click
+on it then hides all of it. Under the header, **Selection: Hide**,
+**Show** and **Only** hide the selected parts and boxes, show them
+again, or show them and hide everything else (a box with only some of
+its voxels selected is hidden or shown whole). A hidden part cannot be
+clicked on the model, but it stays in the list: select it there (its
+name or checkbox) and press **Show**, or use its eye. Hidden parts are
+not drawn; a reload shows everything again.
 
 **Selecting.** With the **Select** tool a click takes the smallest thing
 under it, one voxel of a box (one texel of a flat plane); clicking the

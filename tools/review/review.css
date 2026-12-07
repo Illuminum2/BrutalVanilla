@@ -493,7 +493,7 @@ dialog.questions::backdrop { background: rgba(0,0,0,.45); }
   #signtext { font-size: 14px; min-width: 0; flex-basis: 100%; order: 3; }
   .agentstate { font-size: 13px; }
   #approve { margin-left: auto; padding: 8px 18px; font-size: 16px; }
-  .top .field > span, .animrow .field > span { display: none; }
+  .top .field:not(#comparepick) > span, .animrow .field > span { display: none; }   /* "Beside it" says what the select is */
   .animrow { flex-wrap: wrap; gap: var(--s2); }
   .animrow select { max-width: 150px; }
   .top select { max-width: 46vw; }
