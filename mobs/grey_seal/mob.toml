@@ -1,0 +1,17 @@
+id = "grey_seal"
+name = "Grey seal"
+rig = "quadruped"
+tier = "common"
+real_animal = "Grey seal (Halichoerus grypus)"
+habitat = "Cold rocky coasts and beaches"
+size = { length = 2.2, height = 0.7, width = 0.7 }   # blocks, standing
+neighbours = ["dolphin", "turtle"]
+stage = "concept"
+source = "script"
+palettes = []
+authors = ["Daniel Sonnleitner"]
+tools = "build.py with a coding agent"
+
+[forms]
+female = "smaller, paler with dark blotches"
+young = "white pup"
