@@ -6,7 +6,7 @@ real_animal = "African bush elephant (Loxodonta africana)"
 habitat = "Savanna and open woodland near water"
 size = { length = 5.5, height = 3.3, width = 2 }   # blocks, standing
 neighbours = ["camel", "ravager"]
-stage = "texture"
+stage = "animated"
 source = "script"
 palettes = ["rhino_hide_old", "boar_tusk", "boar_bristle"]
 authors = ["AntonGschwendtner"]
@@ -29,6 +29,15 @@ attack = "The head drops and the tusks hook forward and up"
 sleep = "Lies down on its side, legs out; slow breathing and an ear twitch (the loop); rocks onto the chest and gets up front first"
 ear_flap = "Both ears fan slowly forward and fall back, to cool"
 tail_swish = "The thin tail swishes at flies, to one side and back"
+
+[play]
+graze = { loop = [1.0, 4.1], claims = ["head", "trunk_1", "trunk_2", "trunk_3", "trunk_4"] }
+browse = { loop = [1.2, 4.7], claims = ["head", "trunk_1", "trunk_2", "trunk_3", "trunk_4"] }
+warn = { loop = [0.9, 3.1], claims = ["ear_right", "ear_left", "trunk_1", "trunk_2", "trunk_3", "trunk_4"] }
+attack = { claims = ["trunk_1", "trunk_2", "trunk_3", "trunk_4"], marks = { hit = 0.55 } }
+sleep = { loop = [4.6, 12.6], hurry = { from = 13.4, to = 18.2, least = 1.5 }, claims = ["body", "head", "tail", "trunk_1", "trunk_2", "trunk_3", "trunk_4", "ear_right", "ear_left", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left"] }
+ear_flap = { every = [3, 10] }
+tail_swish = { every = [4, 12] }
 
 [planned]
 drink = "The trunk goes down to the water, sucks, then curls to the mouth"

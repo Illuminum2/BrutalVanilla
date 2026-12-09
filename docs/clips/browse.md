@@ -1,0 +1,50 @@
+# browse
+
+An action: eating leaves, shoots or tall plants above the ground while
+standing ([vocabulary](../../style/animations.toml),
+[actions and loop sections](../animating.md#actions-and-loop-sections)).
+Draft, 2026-12-09.
+
+## What the animal does
+
+From what is known of the animals, not measured: a deer or moose bends
+or lifts its neck to the shrub and pulls with its lips; an elephant
+lifts its head a little and reaches up with the trunk, curls the tip
+round a branch, pulls or strips it, and brings the bunch to its mouth.
+
+## Shape
+
+The african_bush_elephant's, 6 s, head and trunk only:
+
+1. **Way in**, 0 to 1.2 s: head up 14 degrees, the trunk reaching up and
+   forward (segments +70, +45, +30 from hanging).
+2. **The hold**, 1.2 to 4.7 s, one mouthful: the tip curls round the
+   branch (0.4 s), pulls down (0.6 s), the trunk curls under to the
+   mouth (0.7 s), chewing nods of 1.2 degrees in 0.3 s (0.6 s), and up to
+   the branch again (1.0 s), ending in the pose it began with.
+3. **Way out**, to 5.8 s: back to rest, the trunk's segments lagging
+   0.05 s each.
+
+```toml
+[play]
+browse = { loop = [1.2, 4.7], claims = ["head", "trunk_1", "trunk_2", "trunk_3", "trunk_4"] }
+```
+
+- A trunk of hanging segments curls to the mouth in a tight U: down from
+  the face, back under the head, up into the lip. Swing the top segment
+  forward 12 degrees so the U stays in front of the chest, and pass
+  through a pose with the trunk swung forward (`SWING`: +25, -45, -45)
+  on the way there and back.
+- Head and trunk only, so it may play over the walk.
+
+## What went wrong before
+
+- **The trunk's U in the chest** (african_bush_elephant, 2026-12): going
+  straight from the pull to the mouth, the curling tip swept 4.3 texels
+  into the chest halfway (`joints --animation`), whatever the lags. The
+  top segment swung 12 degrees forward in the mouth pose and a forward
+  `SWING` pose on the way left 1.5 texels at the throat.
+
+## Examples
+
+None the owner has called good yet.
