@@ -3,11 +3,11 @@ cheeks and eye spots, the dark ear backs, the paws and the ringed tail are paint
 
 Size: card 2.5 x 1.0 x 0.6 blocks (length with the hanging tail x height to the ear tips x width)
 -> about 40 long, 16 high, 10 wide texels. The real animal: a male is about 1.7-2.2 m from nose to
-rump, 0.9-1.1 m at the shoulder, the tail about 1 m more. Here: nose to rump 31 texels = 1.94
-blocks, the back at 15 = 0.94 blocks, life size like the bear (2.06 blocks for a 2 m brown bear).
+rump, 0.9-1.1 m at the shoulder, the tail about 1 m more. Here: nose to rump 28 texels = 1.75
+blocks (note 5: shorter, as a tigress; it was 31), the back at 15 = 0.94 blocks.
 
 Part list (texels, w x h x l; the mob faces -z):
-  body              chest 10x8x12 (y 7..15) and rump 10x7x12 (y 8..15): one level back line, the
+  body              chest 10x8x11 (y 7..15) and rump 10x7x10 (y 8..15): one level back line, the
                     belly rising a texel behind the deep chest
     head            skull 8x6x6 (y 8..14), 1 into the chest's front, its top 1 below the back
                     (the head is carried low); muzzle 4x2x2 on its front, 1 above its bottom
@@ -21,8 +21,8 @@ Part list (texels, w x h x l; the mob faces -z):
         tail_tip    2x2x5, level, just above the hocks; each segment 1 into the one before (15 long)
   16 boxes in 12 groups (bear 16 in 12, lynx 13 in 9).
 
-Proportion sheet (against the body length 24; the closest mobs: bear, lynx; vanilla ocelot, panda):
-  head 6 + muzzle 2 = 8 long = 0.33 of the body (bear 9/24 = 0.38); 8 wide on the 10-wide body = 0.8
+Proportion sheet (against the body length 21; the closest mobs: bear, lynx; vanilla ocelot, panda):
+  head 6 + muzzle 2 = 8 long = 0.38 of the body (bear 9/24 = 0.38); 8 wide on the 10-wide body = 0.8
   (bear 8/14), 10 wide across the cheek ruffs
   legs 7 below the chest, 7 below the rump: 0.47 of the 15 to the back (a real tiger's chest is
   about half its shoulder height); front and hind 4x4 = 0.4 of the body's width (bear 6/14 = 0.43)
@@ -43,6 +43,8 @@ C white cheek, M muzzle front, N nose pad, J jaw; R the ruffs beside the skull):
 
 from brutalvanilla.build import Box, Model, Part, mirror
 
+import texture
+
 
 BACK = 15                   # the back line, texels
 TAIL_REST = (65, -30, -35)   # the tail's rest pitch per segment, degrees: steeply down, then bending back in a
@@ -53,10 +55,10 @@ def build(form=None):
     mob = Model("tiger")
 
     body = mob.add(Part("body", pivot=(0, 11, 0)))
-    chest = body.add(Box("chest", (10, 8, 12))).at((-5, BACK - 8, -12))
-    rump = body.add(Box("rump", (10, 7, 12))).at((-5, BACK - 7, 0))
+    chest = body.add(Box("chest", (10, 8, 11))).at((-5, BACK - 8, -11))   # note 5: shorter, 24 -> 21 in all
+    rump = body.add(Box("rump", (10, 7, 10))).at((-5, BACK - 7, 0))
 
-    head = body.add(Part("head", pivot=(0, 11, -12)))   # the neck, at the chest's front face
+    head = body.add(Part("head", pivot=(0, 11, -11)))   # the neck, at the chest's front face
     skull = head.add(Box("skull", (8, 6, 6))).attach(chest, "front", align=["top"], inset=1, offset={"bottom": 1})
     muzzle = head.add(Box("muzzle", (4, 2, 2))).attach(skull, "front", align=["bottom"], offset={"top": 1})
     jaw = head.add(Part("jaw"))
@@ -92,4 +94,7 @@ def build(form=None):
     tip = mid.add(Part("tail_tip", rotation=(TAIL_REST[2], 0, 0)))
     end = tip.add(Box("tail_tip", (2, 2, 5))).attach(middle, "back", inset=1)
     tip.pivot = middle.point("back")
+
+    mob.add_texture(mob.name, texture.paint(mob))
+    mob.add_texture(f"{mob.name}_blink", texture.paint(mob, blink=True))
     return mob
