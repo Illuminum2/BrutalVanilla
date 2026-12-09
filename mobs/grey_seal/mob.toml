@@ -4,7 +4,7 @@ rig = "quadruped"
 tier = "common"
 real_animal = "Grey seal (Halichoerus grypus)"
 habitat = "Cold rocky coasts and beaches"
-size = { length = 2.2, height = 0.7, width = 0.7 }   # blocks, standing
+size = { length = 2.6, height = 0.8, width = 0.8 }   # blocks, standing
 neighbours = ["dolphin", "turtle"]
 stage = "concept"
 source = "script"
@@ -12,6 +12,21 @@ palettes = []
 authors = ["Daniel Sonnleitner"]
 tools = "build.py with a coding agent"
 
+[animations]
+walk = "A slow galumph: the fore flippers pull, the back arches, the chest slides forward; hind flippers held up"
+run = "A faster galumph with a higher arch and longer reach, the fore flippers together"
+swim = "The hips and hind flippers sweep side to side, the fore flippers against the body"
+breathe = "The body swells and settles, slow and irregular"
+sway = "Neck and head drift and nod; the hind flippers curl and spread slowly"
+scratch = "A fore flipper scratches the face or belly in three quick strokes, the head tilting towards it"
+eat_ground = "Grabs the food, shakes the head and tosses it up to swallow (the loop), back to rest"
+bask = "Rolls onto its side into the banana pose, head and hind flippers raised (the loop), and back"
+sleep = "Settles flat, head down, slow breaths (the loop); a yawn and a stretch, up"
+
+[planned]
+hiss = "Threat: head raised, mouth wide open, growling"
+attack = "A quick bite forward from the raised head"
+
 [forms]
-female = "smaller, paler with dark blotches"
-young = "white pup"
+female = "Smaller and paler: silver-grey with dark blotches, a flatter, slimmer head"
+young = "The white woolly pup: round, short-snouted, with large dark eyes"

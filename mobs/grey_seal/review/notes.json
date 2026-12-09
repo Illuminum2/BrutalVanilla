@@ -1,0 +1,106 @@
+{
+  "events": [
+    {
+      "at": "2026-12-09T09:29:36Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "concept"
+    }
+  ],
+  "mob": "grey_seal",
+  "next": 2,
+  "notes": [
+    {
+      "camera": null,
+      "created": "2026-12-09T09:11:12Z",
+      "model": null,
+      "number": 1,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-09T09:09:47Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "2.6 blocks"
+              ],
+              "text": ""
+            },
+            "header": "Size",
+            "kind": "single",
+            "options": [
+              {
+                "description": "A bull of middle size; the female and pup are scaled from it",
+                "label": "2.6 blocks",
+                "recommended": true
+              },
+              {
+                "description": "Between a cow and a bull, as the idea has it",
+                "label": "Keep 2.2",
+                "recommended": false
+              }
+            ],
+            "question": "The card makes the main model (the bull) 2.2 blocks long. Real grey seal bulls are 2.5 to 3.3 m long, cows 1.6 to 2.0 m, and the style guide keeps a large animal near its real size. Make the bull 2.6 blocks long, 0.8 high and 0.8 wide? The female form would be about 1.9 long and the pup about 1.0."
+          },
+          {
+            "answer": {
+              "picked": [
+                "female",
+                "young"
+              ],
+              "text": ""
+            },
+            "header": "Forms",
+            "kind": "multiple",
+            "options": [
+              {
+                "description": "Smaller and paler: silver-grey with dark blotches, a flatter, slimmer head",
+                "label": "female",
+                "recommended": true
+              },
+              {
+                "description": "The white woolly pup: round, short-snouted, large dark eyes",
+                "label": "young",
+                "recommended": true
+              }
+            ],
+            "question": "Which forms should be made after the main model? Bulls and cows look clearly different (head shape, colours), and the white pup looks nothing like an adult. I found no coats worth making: individual colour varies without distinct morphs, and the moult is a small change."
+          },
+          {
+            "answer": {
+              "picked": [
+                "Yes, add scratch"
+              ],
+              "text": ""
+            },
+            "header": "Scratch",
+            "kind": "single",
+            "options": [
+              {
+                "description": "One fore flipper to the face or belly and back, the head tilting towards it",
+                "label": "Yes, add scratch",
+                "recommended": true
+              },
+              {
+                "description": "Standing still is only breathe and sway",
+                "label": "No",
+                "recommended": false
+              }
+            ],
+            "question": "Resting seals often scratch their face or belly with the claws of a fore flipper. Add this as a short gesture 'scratch' (left and right), played at random while it rests? It is a new name in the animation vocabulary."
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-09T09:11:40Z",
+        "change": "d1fb69aeca3b",
+        "text": "Done. Size is now 2.6 x 0.8 x 0.8 blocks (was 2.2 x 0.7 x 0.7); the female will be about 1.9 long and the pup about 1.0. Forms female and young stay in the card, no coats. Added the gesture scratch to the vocabulary (style/animations.toml) and to the card's animations: a fore flipper, three quick strokes, the head tilting towards it."
+      },
+      "stage": "concept",
+      "status": "accepted",
+      "text": ""
+    }
+  ]
+}

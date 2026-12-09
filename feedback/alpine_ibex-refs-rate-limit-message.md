@@ -17,3 +17,5 @@ between calls, every download worked.
 
 On a 429, say that Wikimedia limits the requests, then wait and try
 again once or twice.
+
+Seen again for grey_seal: after five searches and four downloads, `refs --add` and `--search` answered 429 with the same message.

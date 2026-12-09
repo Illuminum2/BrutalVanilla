@@ -167,6 +167,11 @@ kind = "motion"
 play = "gesture"
 means = "A side fin flicks out and back"
 
+[scratch]
+kind = "motion"
+play = "gesture"
+means = "A fore limb scratches the face, neck or belly with its claws in a few quick strokes and returns, the head tilting towards it (a resting seal's flipper)"
+
 [whistle]
 kind = "motion"
 play = "gesture"
