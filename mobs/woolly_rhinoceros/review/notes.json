@@ -1,0 +1,83 @@
+{
+  "events": [
+    {
+      "at": "2026-12-09T07:32:07Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "concept"
+    }
+  ],
+  "mob": "woolly_rhinoceros",
+  "next": 2,
+  "notes": [
+    {
+      "camera": null,
+      "created": "2026-12-09T07:28:36Z",
+      "model": null,
+      "number": 1,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-09T07:26:36Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "old",
+                "young"
+              ],
+              "text": ""
+            },
+            "header": "Forms",
+            "kind": "multiple",
+            "options": [
+              {
+                "description": "A longer front horn, worn flatter at the tip and underside",
+                "label": "old",
+                "recommended": true
+              },
+              {
+                "description": "The calf, as the frozen calf Sasha: shorter body, bigger head, fluffy reddish-blond fur, a nub of a horn",
+                "label": "young",
+                "recommended": true
+              }
+            ],
+            "question": "Which forms should the woolly rhinoceros get (made after the main model is approved)? The sexes looked alike apart from size, so no female form."
+          },
+          {
+            "answer": {
+              "picked": [
+                "Separate charge clip"
+              ],
+              "text": ""
+            },
+            "header": "Charge",
+            "kind": "single",
+            "options": [
+              {
+                "description": "No separate charge clip; the run carries the head low",
+                "label": "warn + run + attack",
+                "recommended": true
+              },
+              {
+                "description": "A charge gait of its own besides the run",
+                "label": "Separate charge clip",
+                "recommended": false
+              }
+            ],
+            "question": "The idea asks for a charge. Living rhinos charge with a snort and stamp, a gallop, then a horn hook, so I made it warn + run (head low, horn level) + attack instead of a separate charge clip. OK?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-09T07:29:00Z",
+        "change": "136ace62e956",
+        "text": "Forms: old and young stay on the card (made after the main model is approved). Charge: added as its own gait clip, so 13 animations now. The run's head rises and falls with the stride; the charge holds the head fixed and low with the horn level and forward, the ears flat, and the body rocking less. A charge is now warn, then charge, then attack."
+      },
+      "stage": "concept",
+      "status": "accepted",
+      "text": ""
+    }
+  ]
+}

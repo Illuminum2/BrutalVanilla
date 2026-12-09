@@ -12,5 +12,21 @@ palettes = []
 authors = ["Daniel Sonnleitner"]
 tools = "build.py with a coding agent"
 
+[animations]
+walk = "Slow four-beat walk with a deep, late head nod; the fur, ears and tail swing late"
+trot = "Diagonal trot for hurrying, the head steadier, the tail up"
+run = "Heavy gallop for chasing and fleeing, the head rising and falling with the stride"
+charge = "The rush at a threat: a driving gallop with the head held fixed and low, the horn level and forward, ears flat"
+breathe = "The barrel widens and settles, one breath in 2.5 s"
+sway = "The low head drifts slowly a little to each side"
+graze = "Head down, sweeps the horn left and right along the ground to clear snow, crops (the loop), up again"
+alert = "Head up, ears forward, the tail up, two snorts, then still (the loop)"
+warn = "Head low, ears back, a snort; the right forefoot stamps (the loop)"
+attack = "The horn hook: the head drops, then hooks up hard; over standing or any gait"
+sleep = "Onto its knees, then the belly, the chin on the ground; slow breathing and an ear flick (the loop); up front first, a head shake"
+ear_flick = "A small ear flicks back"
+tail_swish = "The short tail swishes to one side and back"
+
 [forms]
-old = "a longer, more worn front horn"
+old = "A longer front horn, worn flatter at the tip and underside"
+young = "The calf: shorter body, bigger head, longer fluffy reddish-blond fur, only a nub of a horn"
