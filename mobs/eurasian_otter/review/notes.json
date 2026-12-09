@@ -1,0 +1,82 @@
+{
+  "events": [
+    {
+      "at": "2026-12-09T08:57:38Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "concept"
+    }
+  ],
+  "mob": "eurasian_otter",
+  "next": 2,
+  "notes": [
+    {
+      "camera": null,
+      "created": "2026-12-09T08:55:57Z",
+      "model": null,
+      "number": 1,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-09T08:34:37Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Later"
+              ],
+              "text": ""
+            },
+            "header": "Slide",
+            "kind": "single",
+            "options": [
+              {
+                "description": "In [planned] with shake; this pull request makes the nine animations in the card",
+                "label": "Later",
+                "recommended": true
+              },
+              {
+                "description": "Add a slide animation (new name 'slide') to this pull request",
+                "label": "Now",
+                "recommended": false
+              }
+            ],
+            "question": "Sliding down mud and snow, and play, need a belly-down pose and a new animation name in the vocabulary. Make a slide now, or plan it for later?"
+          },
+          {
+            "answer": {
+              "picked": [
+                "Yes, make the cub"
+              ],
+              "text": ""
+            },
+            "header": "Cub",
+            "kind": "single",
+            "options": [
+              {
+                "description": "",
+                "label": "Yes, make the cub",
+                "recommended": true
+              },
+              {
+                "description": "",
+                "label": "No cub",
+                "recommended": false
+              }
+            ],
+            "question": "The idea wants the young form. Make the cub (rounder head, shorter snout and tail, fluffier and greyer fur) after the main model?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-09T08:56:04Z",
+        "change": "64770e49a36c",
+        "text": "Slide planned for later: added the name 'slide' to style/animations.toml and to [planned] beside shake; this pull request makes the nine animations in [animations]. The cub stays in [forms] as 'young', made after the main model."
+      },
+      "stage": "concept",
+      "status": "resolved",
+      "text": ""
+    }
+  ]
+}

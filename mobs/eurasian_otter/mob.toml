@@ -13,4 +13,19 @@ authors = ["raphael"]
 tools = "build.py with a coding agent"
 
 [forms]
-young = "fluffy pale cub"
+young = "cub: rounder head, shorter snout and tail, fluffier and greyer fur"
+
+[animations]
+walk = "Lateral four-beat walk, the long back slightly humped, head low"
+run = "Humping half-bound: hind feet together, front feet staggered, the back arching and stretching"
+swim = "Hind feet paddle in turn, front paws tucked; body and tail undulate up and down, head up"
+breathe = "The long body widens and narrows, one breath in 2 s"
+sway = "The head drifts a little to each side and nods"
+sniff = "The nose lifts and works the air in quick small nods"
+lookout = "Sits up on the hind legs, front paws hanging, head turning in jerks; down again"
+eat_ground = "Pins the food with the front paws, bites and chews with the head turned to the side (the loop)"
+sleep = "Lies down and curls on its side, tail round the nose; slow breathing (the loop); uncurls, stretches, shakes"
+
+[planned]
+shake = "Shaking the water off from head to tail after leaving the water"
+slide = "Belly-down down a slope of mud or snow, front legs tucked back, then up again"
