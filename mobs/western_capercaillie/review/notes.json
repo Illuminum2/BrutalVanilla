@@ -1,0 +1,1315 @@
+{
+  "events": [
+    {
+      "at": "2026-12-02T08:04:33Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "stage": "concept"
+    },
+    {
+      "at": "2026-12-02T08:05:42Z",
+      "back": {
+        "shipped": false,
+        "stage": "concept"
+      },
+      "kind": "reopen",
+      "open_notes": [],
+      "stage": "concept"
+    },
+    {
+      "at": "2026-12-02T08:06:00Z",
+      "back": {
+        "shipped": false,
+        "stage": "concept"
+      },
+      "kind": "confirm",
+      "open_notes": [],
+      "stage": "concept"
+    },
+    {
+      "at": "2026-12-02T08:22:30Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "stage": "model"
+    },
+    {
+      "at": "2026-12-02T08:35:12Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "stage": "texture"
+    },
+    {
+      "at": "2026-12-02T08:43:30Z",
+      "committed": "2026-12-04T15:00:25Z",
+      "kind": "ship",
+      "open_notes": [],
+      "stage": "animated"
+    }
+  ],
+  "mob": "western_capercaillie",
+  "next": 26,
+  "notes": [
+    {
+      "camera": {
+        "animation": null,
+        "flat": true,
+        "grid": false,
+        "height": 699,
+        "part": null,
+        "pitch": -4.0,
+        "time": 0.0,
+        "width": 1176,
+        "yaw": 15.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T08:11:26Z",
+      "model": "western_capercaillie.bbmodel",
+      "number": 1,
+      "point": {
+        "cube": "breast",
+        "face": "north",
+        "part": "body",
+        "pixel": [
+          572,
+          469
+        ],
+        "position": [
+          -0.15,
+          1.95,
+          -4.0
+        ],
+        "side": "front",
+        "texel": [
+          27,
+          17
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T08:14:12Z",
+        "evidence": {
+          "region": [
+            540,
+            437,
+            604,
+            501
+          ],
+          "region_changed": 2451,
+          "region_pixels": 4096,
+          "view_changed": 32915,
+          "view_pixels": 822024
+        },
+        "text": "breast 6x3x4 at y1..4 -> 4x2x3 at y2..4, 1 texel in from each side, no longer hanging below the body; legs 4 -> 3 high and the body down 1 (y3..9 -> 2..8), visible leg 3 -> 2 texels"
+      },
+      "stage": "model",
+      "status": "accepted",
+      "text": "This block makes no sense, make it thinner from the front and move it up  bit. Shorten it's legs. It has no 2D planes for the feather tail"
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": true,
+        "grid": false,
+        "height": 699,
+        "part": null,
+        "pitch": 78.0,
+        "time": 0.0,
+        "width": 1176,
+        "yaw": 109.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T08:11:50Z",
+      "model": "western_capercaillie.bbmodel",
+      "number": 2,
+      "point": {
+        "cube": "tail",
+        "face": "up",
+        "part": "body/tail",
+        "pixel": [
+          775,
+          394
+        ],
+        "position": [
+          0.53,
+          8.0,
+          4.69
+        ],
+        "side": "top",
+        "texel": [
+          44,
+          11
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T08:14:13Z",
+        "evidence": {
+          "region": [
+            743,
+            362,
+            807,
+            426
+          ],
+          "region_changed": 3070,
+          "region_pixels": 4096,
+          "view_changed": 46606,
+          "view_pixels": 822024
+        },
+        "text": "tail: one solid 4x2x3 box -> three flat planes 0x2x5, the outer two turned 30 degrees up and down; the fan stands about 7 high and 5 long. Overall length 13 -> 15 texels (0.81 -> 0.94 blocks)"
+      },
+      "stage": "model",
+      "status": "accepted",
+      "text": "the tail is way to small, look at the pictures, its humongus"
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": true,
+        "grid": false,
+        "height": 699,
+        "part": null,
+        "pitch": 0.0,
+        "time": 0.0,
+        "width": 1176,
+        "yaw": 29.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T08:14:49Z",
+      "model": "western_capercaillie.bbmodel",
+      "number": 3,
+      "point": {
+        "cube": "breast",
+        "face": "north",
+        "part": "body",
+        "pixel": [
+          571,
+          422
+        ],
+        "position": [
+          -1.28,
+          3.48,
+          -4.0
+        ],
+        "side": "front",
+        "texel": [
+          56,
+          14
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T08:15:19Z",
+        "evidence": {
+          "region": [
+            539,
+            390,
+            603,
+            454
+          ],
+          "region_changed": 624,
+          "region_pixels": 4096,
+          "view_changed": 3070,
+          "view_pixels": 822024
+        },
+        "text": "breast 4x2x3 at y2..4 -> 4x3x4 at y3..6 (a texel bigger each way, 2 higher); a belly 2x1x4 added under the body between the legs at y1..2, so the chest bulges above it"
+      },
+      "stage": "model",
+      "status": "accepted",
+      "text": "a bit bigger und put it up a little bit mor, s that he has a big chest and a little big belly"
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": true,
+        "grid": false,
+        "height": 699,
+        "part": null,
+        "pitch": 83.0,
+        "time": 0.0,
+        "width": 1176,
+        "yaw": 87.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T08:15:23Z",
+      "model": "western_capercaillie.bbmodel",
+      "number": 4,
+      "point": null,
+      "reply": {
+        "at": "2026-12-02T08:15:58Z",
+        "text": "tail fan turned: the three feather planes now lie horizontal (2 x 6 each) and fan 25 degrees left and right about the rump, a texel apart in height so no two lie in one plane; the fan is 6 long and about 6 wide, overall length 15 -> 16 texels"
+      },
+      "stage": "model",
+      "status": "accepted",
+      "text": "wrong direction, make it horizontal and a bit bigger"
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": true,
+        "grid": false,
+        "height": 699,
+        "part": null,
+        "pitch": 29.0,
+        "time": 0.0,
+        "width": 1176,
+        "yaw": 125.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T08:17:01Z",
+      "model": "western_capercaillie.bbmodel",
+      "number": 5,
+      "point": {
+        "cube": "tail",
+        "face": "up",
+        "part": "body/tail",
+        "pixel": [
+          704,
+          374
+        ],
+        "position": [
+          -0.41,
+          7.0,
+          5.43
+        ],
+        "side": "top",
+        "texel": [
+          55,
+          13
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T08:18:13Z",
+        "evidence": {
+          "region": [
+            672,
+            342,
+            736,
+            406
+          ],
+          "region_changed": 3644,
+          "region_pixels": 4096,
+          "view_changed": 25225,
+          "view_pixels": 822024
+        },
+        "text": "tail rebuilt: no longer three layers, but four plates 2 x 0 x 6 side by side (x -4..-2, -2..0, 0..2, 2..4), the whole fan tilted 12 degrees up; 8 wide instead of 3, 6 long"
+      },
+      "stage": "model",
+      "status": "accepted",
+      "text": "mach nicht 3 unterreinander, mach 4 plates nebeneinander die leicht nach oben stehen"
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": true,
+        "grid": false,
+        "height": 699,
+        "part": null,
+        "pitch": 45.0,
+        "time": 0.0,
+        "width": 1176,
+        "yaw": 95.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T08:18:51Z",
+      "model": "western_capercaillie.bbmodel",
+      "number": 6,
+      "point": {
+        "cube": "tail_right",
+        "face": "up",
+        "part": "body/tail/tail_right",
+        "pixel": [
+          757,
+          295
+        ],
+        "position": [
+          1.74,
+          7.84,
+          5.97
+        ],
+        "side": "top",
+        "texel": [
+          54,
+          12
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T08:19:18Z",
+        "evidence": {
+          "region": [
+            725,
+            263,
+            789,
+            327
+          ],
+          "region_changed": 474,
+          "region_pixels": 4096,
+          "view_changed": 15421,
+          "view_pixels": 822024
+        },
+        "text": "the four plates now radiate from the tail base instead of lying side by side: -30, -10, +10 and +30 degrees about the vertical axis from one pivot at the rump, each 2 x 0 x 6, the whole fan still tilted 12 degrees up. They cross near the base like feathers; no two lie in one plane, so nothing flickers"
+      },
+      "stage": "model",
+      "status": "accepted",
+      "text": "sie sollen wie ein fecher zentral auseinander gehen."
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": true,
+        "grid": false,
+        "height": 699,
+        "part": null,
+        "pitch": 37.0,
+        "time": 0.0,
+        "width": 1176,
+        "yaw": 144.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T08:19:48Z",
+      "model": "western_capercaillie.bbmodel",
+      "number": 7,
+      "point": {
+        "cube": "tail_left",
+        "face": "up",
+        "part": "body/tail/tail_left",
+        "pixel": [
+          673,
+          381
+        ],
+        "position": [
+          0.25,
+          7.61,
+          4.88
+        ],
+        "side": "top",
+        "texel": [
+          38,
+          14
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T08:20:13Z",
+        "evidence": {
+          "region": [
+            641,
+            349,
+            705,
+            413
+          ],
+          "region_changed": 575,
+          "region_pixels": 4096,
+          "view_changed": 27823,
+          "view_pixels": 822024
+        },
+        "text": "the fan is much bigger: the four plates 2 x 0 x 6 -> 4 x 0 x 7, the outer angle 30 -> 32 degrees. The fan alone is now 11 wide and 7 long; the model measures 11 x 11 x 17 texels = 0.69 x 0.69 x 1.06 blocks, so the tail sets the size and the card's 0.8 x 0.45 no longer fits. Say if the card should grow to 1.06 x 0.69, or if the fan should stop at a size that keeps 0.8"
+      },
+      "stage": "model",
+      "status": "accepted",
+      "text": "nun nur noch viel größer"
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": true,
+        "grid": false,
+        "height": 699,
+        "part": null,
+        "pitch": 19.0,
+        "time": 0.0,
+        "width": 1176,
+        "yaw": 302.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T08:20:50Z",
+      "model": "western_capercaillie.bbmodel",
+      "number": 8,
+      "point": {
+        "cube": "leg_right",
+        "face": "north",
+        "part": "body/leg_right",
+        "pixel": [
+          607,
+          509
+        ],
+        "position": [
+          2.68,
+          0.96,
+          -2.0
+        ],
+        "side": "front",
+        "texel": [
+          3,
+          30
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T08:21:09Z",
+        "evidence": {
+          "region": [
+            575,
+            477,
+            639,
+            541
+          ],
+          "region_changed": 2223,
+          "region_pixels": 4096,
+          "view_changed": 3426,
+          "view_pixels": 822024
+        },
+        "text": "legs 2 x 3 x 3 -> 1 x 3 x 2: half as wide and 1 shorter front to back, so 2 x 3 texels of leg show below the body instead of 3 x 3"
+      },
+      "stage": "model",
+      "status": "accepted",
+      "text": "smaller legs like a little bird"
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": true,
+        "grid": false,
+        "height": 699,
+        "part": null,
+        "pitch": 35.0,
+        "time": 0.0,
+        "width": 1176,
+        "yaw": 84.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T08:21:01Z",
+      "model": "western_capercaillie.bbmodel",
+      "number": 9,
+      "point": {
+        "cube": "tail_outer_left",
+        "face": "up",
+        "part": "body/tail/tail_outer_left",
+        "pixel": [
+          736,
+          312
+        ],
+        "position": [
+          -0.56,
+          7.87,
+          6.11
+        ],
+        "side": "top",
+        "texel": [
+          7,
+          14
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T08:21:38Z",
+        "evidence": {
+          "region": [
+            704,
+            280,
+            768,
+            344
+          ],
+          "region_changed": 121,
+          "region_pixels": 4096,
+          "view_changed": 37540,
+          "view_pixels": 822024
+        },
+        "text": "plates 4 x 7 -> 6 x 9, angles 32 -> 34 degrees: the fan is now 16 wide and 9 long, the model 1.0 x 0.69 x 1.19 blocks (card 0.45 x 0.7 x 0.8). This is the third size step (fan 3 -> 7 -> 11 -> 16 wide). Two options: A keep it and raise the card to 1.0 x 0.7 x 1.19, B step back to 11 wide (0.68 x 0.69 x 1.07) which still reads as a big fan"
+      },
+      "stage": "model",
+      "status": "accepted",
+      "text": "even bigger"
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 699,
+        "part": null,
+        "pitch": 30.0,
+        "time": 0.0,
+        "width": 1176,
+        "yaw": 45.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T08:27:34Z",
+      "model": "western_capercaillie.bbmodel",
+      "number": 10,
+      "point": null,
+      "reply": {
+        "at": "2026-12-02T08:33:17Z",
+        "text": "the four ramps are in style/palettes/ (capercaillie_dark 5, _red 4, _horn 4, _white 4) and in README; the wings take bear_fur"
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "Ok"
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 699,
+        "part": null,
+        "pitch": 9.0,
+        "time": 0.0,
+        "width": 1176,
+        "yaw": 54.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T08:34:12Z",
+      "model": "western_capercaillie.bbmodel",
+      "number": 12,
+      "point": {
+        "cube": "wing_left",
+        "face": "west",
+        "part": "body/wing_left",
+        "pixel": [
+          599,
+          349
+        ],
+        "position": [
+          -4.0,
+          6.85,
+          -0.73
+        ],
+        "side": "mob's left",
+        "texel": [
+          44,
+          7
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T08:34:50Z",
+        "evidence": {
+          "region": [
+            567,
+            317,
+            631,
+            381
+          ],
+          "region_changed": 2661,
+          "region_pixels": 4096,
+          "view_changed": 4772,
+          "view_pixels": 822024
+        },
+        "text": "the white dot is now one texel in the top front corner of each wing's outer face (y 7.5, z -1.5), moved up and forward from y 5.5, z -0.5"
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "mach einen kleinen weißen punkt direkt in der ecke"
+    },
+    {
+      "camera": {
+        "animation": "idle",
+        "flat": false,
+        "grid": false,
+        "height": 643,
+        "part": null,
+        "pitch": -5.0,
+        "time": 0.7833,
+        "width": 1176,
+        "yaw": 297.0,
+        "zoom": 0.66
+      },
+      "created": "2026-12-02T08:42:09Z",
+      "model": "western_capercaillie.bbmodel",
+      "number": 13,
+      "point": {
+        "cube": "body",
+        "face": "north",
+        "part": "body",
+        "pixel": [
+          644,
+          313
+        ],
+        "position": [
+          0.59,
+          6.84,
+          -3.0
+        ],
+        "side": "front",
+        "texel": [
+          7,
+          6
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T08:43:14Z",
+        "evidence": {
+          "region": [
+            612,
+            281,
+            676,
+            345
+          ],
+          "region_changed": 783,
+          "region_pixels": 4096,
+          "view_changed": 1220,
+          "view_pixels": 756168
+        },
+        "text": "the slit between chest and head is closed: the head is 4 x 5 x 3 now (was 4 x 4 x 3) and reaches down to y 6, the breast's top, so nothing shows between them; the neck joint is 2 texels deep instead of 1"
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "close the gap"
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 1017,
+        "part": null,
+        "pitch": 33.0,
+        "time": 0.0,
+        "width": 1600,
+        "yaw": 279.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T09:51:38Z",
+      "model": "western_capercaillie.bbmodel",
+      "number": 14,
+      "point": {
+        "cube": "tail_right",
+        "face": "up",
+        "part": "body/tail/tail_right",
+        "pixel": [
+          741,
+          451
+        ],
+        "position": [
+          0.39,
+          8.39,
+          2.89
+        ],
+        "side": "top",
+        "texel": [
+          11,
+          27
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T09:55:07Z",
+        "evidence": {
+          "region": [
+            709,
+            419,
+            773,
+            483
+          ],
+          "region_changed": 604,
+          "region_pixels": 4096,
+          "view_changed": 84127,
+          "view_pixels": 1627200
+        },
+        "text": "fan pivot z 2 -> 3: all four plates now start at the rear end of the tail base (base z 2..3, plates z 3..; tips at z 11.6, was 10.6); height unchanged (root y 8, tips y 11.8, tilt 24 degrees); model length 18.6 -> 19.6 texels; check clean"
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "Move all feathers backwards by one voxel so they attach at the end.",
+      "version": {
+        "built": "2026-12-02T09:49:47Z",
+        "hash": "92bdd1ed4f1e"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 1010,
+        "part": null,
+        "pitch": 36.0,
+        "time": 0.0,
+        "width": 1600,
+        "yaw": 7.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T09:56:07Z",
+      "model": "western_capercaillie.bbmodel",
+      "number": 15,
+      "point": null,
+      "reply": {
+        "at": "2026-12-02T09:56:58Z",
+        "text": "tail white inverted: on the fan's rear part (z > 6.5) the white and dark noise mask is swapped, so the dark specks become the single white flecks and the rest is the dark plumage ramp; white tail texels 90 -> 20 of 358 drawn (both sides of the plates); check clean"
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "Tail has far too much white, essentially turn all white into the other color with just the current singular dark dots being white",
+      "version": {
+        "built": "2026-12-02T09:54:58Z",
+        "hash": "e94051c9e3c0"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 1017,
+        "part": null,
+        "pitch": 41.0,
+        "time": 0.0,
+        "width": 1600,
+        "yaw": 248.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T10:01:51Z",
+      "model": "western_capercaillie.bbmodel",
+      "number": 16,
+      "point": null,
+      "reply": {
+        "at": "2026-12-02T10:03:14Z",
+        "text": "Not changed yet; cause found: the four plates lie in one plane and overlap (inner plates covered on 54/54 texels, outer on 37/54), so one plate hides the others' flecks and cut corners. Six flecks exist (outer_left 1, left 2, right 1, outer_right 2) but most sit under a neighbour. The fix depends on the two questions open on the page (Overlap, Cut); I will do it as soon as they are answered."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "All dots are on the last feather. They should be distributed. Actually cut away the two right and leftmost pixels of each feather",
+      "version": {
+        "built": "2026-12-02T10:01:08Z",
+        "hash": "cd814662bff4"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": null,
+      "created": "2026-12-02T10:03:26Z",
+      "model": null,
+      "number": 17,
+      "point": null,
+      "questions": {
+        "asked": "2026-12-02T10:02:49Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Narrow and spread"
+              ],
+              "text": ""
+            },
+            "header": "Overlap",
+            "kind": "single",
+            "options": [
+              {
+                "description": "plates 6 -> 4 wide (the left and right column cut away along the whole feather), fan spread to -39/-13/+13/+39 so the tips stand apart, and the plates stacked 0.1 texel apart (middle ones on top) so the root overlap cannot flicker",
+                "label": "Narrow and spread",
+                "recommended": true
+              },
+              {
+                "description": "keep 6 wide and the angles; stack the plates 0.1 texel apart, middle on top: no flicker, but the lower plates stay mostly hidden",
+                "label": "Only stack them",
+                "recommended": false
+              },
+              {
+                "description": "keep 6 wide; spread to -45/-15/+15/+45 and stack them, so the tips overlap less",
+                "label": "Only spread",
+                "recommended": false
+              }
+            ],
+            "question": "Why the dots and cut corners look wrong: the four tail plates (6 wide, 9 long, at -34/-11/+11/+34 degrees) lie in ONE plane and overlap. The two inner plates are covered by a neighbour on all 54 of their texels, the outer ones on 37 of 54, so whichever plate draws on top hides the others' flecks and cut corners (and in the game the overlap flickers). How should I fix it?"
+          },
+          {
+            "answer": {
+              "picked": [],
+              "text": "Actually don't, leave as is"
+            },
+            "header": "Cut",
+            "kind": "single",
+            "options": [
+              {
+                "description": "every feather loses its left and right column along its whole length (6 -> 4 wide)",
+                "label": "Whole outer columns",
+                "recommended": false
+              },
+              {
+                "description": "only the left and right texel of the tip row, as now (rounded tips)",
+                "label": "Tip corners only",
+                "recommended": false
+              },
+              {
+                "description": "the tip row keeps only its middle 2 texels, the row before loses its corners",
+                "label": "Two at each tip corner",
+                "recommended": false
+              }
+            ],
+            "question": "'Cut away the two right and leftmost pixels of each feather': which pixels?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T10:04:55Z",
+        "text": "Narrow and spread: plates 6 -> 4 wide (9 long), yaw -34/-11/+11/+34 -> -39/-13/+13/+39 (26 degrees apart, neighbouring tips just clear of each other). Stacking: boxes take whole texels only, so instead of a 0.1 texel lift each plate stands 1.5 degrees steeper than the one below (outer_left 0, outer_right 1.5, left 3, right 4.5): middle ones on top, no shared plane, check clean. Seen from above: tail_right 36/36 texels visible, the other three 18/36 each (their outer halves). Flecks: 1-2 per feather in rows 1-3, all on the visible halves (outer_left 1, left 2, right 1, outer_right 2). Cut: left as is, only the tip row's left and right texel are cut (rounded tips, 2 of 4 texels left in the tip row). Model now 14.4 x 12.4 x 19.2 texels (was 15.0 x 11.8 x 19.6)."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": ""
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 1010,
+        "part": null,
+        "pitch": 42.0,
+        "time": 0.0,
+        "width": 1600,
+        "yaw": 241.0,
+        "zoom": 7.15
+      },
+      "created": "2026-12-02T10:06:15Z",
+      "model": "western_capercaillie.bbmodel",
+      "number": 18,
+      "point": {
+        "cube": "tail_base",
+        "face": "east",
+        "part": "body",
+        "pixel": [
+          780,
+          428
+        ],
+        "position": [
+          1.0,
+          7.75,
+          2.25
+        ],
+        "side": "mob's right",
+        "texel": [
+          0,
+          38
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T10:06:38Z",
+        "evidence": {
+          "region": [
+            748,
+            396,
+            812,
+            460
+          ],
+          "region_changed": 4000,
+          "region_pixels": 4096,
+          "view_changed": 102059,
+          "view_pixels": 1616000
+        },
+        "text": "tail_base 2 x 1 x 1 -> 4 x 1 x 1: one voxel added on each side (x -1..1 -> -2..2, y 7..8, z 2..3), as wide as a feather now; check clean"
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "Add a voxel here and on the other side as well",
+      "version": {
+        "built": "2026-12-02T10:04:25Z",
+        "hash": "5c66d4c3e17d"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": "walk",
+        "flat": false,
+        "grid": false,
+        "height": 1010,
+        "part": null,
+        "pitch": 10.0,
+        "time": 0.7167,
+        "width": 1600,
+        "yaw": 273.0,
+        "zoom": 1.28
+      },
+      "created": "2026-12-02T10:07:25Z",
+      "model": "western_capercaillie.bbmodel",
+      "number": 19,
+      "playback": {
+        "fps": 60,
+        "frame": 43,
+        "frames": 60,
+        "length": 1.0,
+        "playing": true
+      },
+      "point": null,
+      "reply": {
+        "at": "2026-12-02T10:07:56Z",
+        "text": "walk: the fan's follow of the body's bob raised from -3 to -30 degrees per texel; tail pitch now swings -20.2..-27.1 degrees (6.9 degrees, was 0.7: -23.6..-24.3), twice per walk cycle (once per step), 0.08 s after the body; the feather tips move about 1 texel up and down (y 3.1..4.1 above the root); check clean"
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "It's feathers are not moving up/down at all while walking",
+      "version": {
+        "built": "2026-12-02T10:06:29Z",
+        "hash": "61b3f53940ad"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 43,
+        "playing": true,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": "walk",
+        "flat": false,
+        "grid": false,
+        "height": 1010,
+        "part": null,
+        "pitch": 69.0,
+        "time": 0.3833,
+        "width": 1600,
+        "yaw": 274.0,
+        "zoom": 1.28
+      },
+      "created": "2026-12-02T10:11:13Z",
+      "model": "western_capercaillie.bbmodel",
+      "number": 20,
+      "playback": {
+        "fps": 60,
+        "frame": 23,
+        "frames": 60,
+        "length": 1.0,
+        "playing": false
+      },
+      "point": {
+        "cube": "breast",
+        "face": "up",
+        "part": "body",
+        "pixel": [
+          1020,
+          521
+        ],
+        "position": [
+          -0.3,
+          6.21,
+          -3.31
+        ],
+        "side": "top",
+        "texel": [
+          20,
+          32
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T10:12:00Z",
+        "evidence": {
+          "region": [
+            988,
+            489,
+            1052,
+            553
+          ],
+          "region_changed": 718,
+          "region_pixels": 4096,
+          "view_changed": 3969,
+          "view_pixels": 1616000
+        },
+        "text": "new neck box 4 x 2 x 1 on the breast's top (x -2..2, y 6..8, z -4..-3), on the body, inside the head at rest (buried, nothing changes there). joints --sweep: head to neck gap 0 in every animation; where the head moves forward in the walk (0.37 s) the neck now shows 9.2 texels of dark plumage instead of the breast's top; check clean; 12 boxes"
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "Fill this with voxels so there is no gap when the head moves forward",
+      "version": {
+        "built": "2026-12-02T10:07:43Z",
+        "hash": "d302cfde5d43"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 23,
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": "walk",
+        "flat": false,
+        "grid": false,
+        "height": 1010,
+        "part": null,
+        "pitch": 36.0,
+        "time": 0.3667,
+        "width": 1600,
+        "yaw": 301.0,
+        "zoom": 1.28
+      },
+      "created": "2026-12-02T10:15:49Z",
+      "model": "western_capercaillie.bbmodel",
+      "number": 21,
+      "playback": {
+        "fps": 60,
+        "frame": 22,
+        "frames": 60,
+        "length": 1.0,
+        "playing": false
+      },
+      "point": {
+        "cube": "neck",
+        "face": "east",
+        "part": "body",
+        "pixel": [
+          948,
+          585
+        ],
+        "position": [
+          2.09,
+          7.6,
+          -3.52
+        ],
+        "side": "mob's right",
+        "texel": [
+          0,
+          38
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T10:16:16Z",
+        "evidence": {
+          "region": [
+            916,
+            553,
+            980,
+            617
+          ],
+          "region_changed": 1642,
+          "region_pixels": 4096,
+          "view_changed": 2355,
+          "view_pixels": 1616000
+        },
+        "text": "neck 4 x 2 x 1 -> 2 x 2 x 1 (x -2..2 -> -1..1, y 6..8, z -4..-3); the middle stays filled (head to neck gap 0). One thing to know: at the head's sides (x 1..2) the walk again opens a gap of up to 0.48 texel at 0.37 s (point -1.94, 6.27, -3.59), as before the neck; check clean"
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "Remove just the left and rightmost of the pixel line you just added",
+      "version": {
+        "built": "2026-12-02T10:11:39Z",
+        "hash": "ed9bb50c808c"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 22,
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": "display",
+        "flat": false,
+        "grid": false,
+        "height": 1010,
+        "part": null,
+        "pitch": 49.0,
+        "time": 4.0,
+        "width": 1600,
+        "yaw": 285.0,
+        "zoom": 1.28
+      },
+      "created": "2026-12-02T10:18:47Z",
+      "model": "western_capercaillie.bbmodel",
+      "number": 22,
+      "playback": {
+        "fps": 60,
+        "frame": 240,
+        "frames": 241,
+        "length": 4.0,
+        "playing": false
+      },
+      "point": null,
+      "reply": {
+        "at": "2026-12-02T10:19:39Z",
+        "text": "fan bunched at rest: yaw -39/-13/+13/+39 -> -28/-9/+9/+28 (fan width 14.4 -> 12.0 texels); this holds in walk, idle and fly, which do not turn the plates. display: plates now open to -56/-18/+18/+56 (was -47/-17/+17/+47), offsets -28/-9/+9/+28 from rest; no boxes through each other in the display pose. The plates still stack by pitch (no flicker). Two flecks moved onto the plates' visible halves; still 1-2 per feather (6 in all). check clean"
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "It's feathered should be a bit more bunched up and less angled in all normal cases, and a bit more spread in display",
+      "version": {
+        "built": "2026-12-02T10:15:59Z",
+        "hash": "6826f5b66a37"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 240,
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 1017,
+        "part": null,
+        "pitch": 30.0,
+        "time": 0.0,
+        "width": 1598,
+        "yaw": 45.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-04T14:49:28Z",
+      "model": "western_capercaillie.bbmodel",
+      "number": 23,
+      "page_lang": "en",
+      "point": null,
+      "reply": {
+        "at": "2026-12-04T14:54:20Z",
+        "change": "b84b7ddd2c7b",
+        "text": "Belly removed: the 2x1x4 box under the body (y 1..2, between the legs) is gone. Boxes 15 -> 14; the body group now reaches down to y 2 (was y 1), so the legs show 2 texels below the body all along. Overall size unchanged (0.75 x 0.77 x 1.2 blocks). The body's underside, which the belly covered, is painted in the dark plumage shades 0-1 like the rest of the underside. joints: no change at any joint; walk: both feet still down 60% of the cycle, slide 0.02, sink 0.01. Wing texture from the earlier message unchanged."
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": "Remove the belly",
+      "version": {
+        "built": "2026-12-04T14:49:15Z",
+        "hash": "f0273a4feea5"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": "display",
+        "flat": false,
+        "grid": false,
+        "height": 1017,
+        "part": null,
+        "pitch": 8.0,
+        "time": 4.0,
+        "width": 1598,
+        "yaw": 62.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-04T14:51:29Z",
+      "model": "western_capercaillie.bbmodel",
+      "number": 24,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 240,
+        "frames": 241,
+        "length": 4.0,
+        "playing": false
+      },
+      "point": {
+        "cube": "wing_left",
+        "face": "west",
+        "part": "body/wing_left",
+        "pivot": [
+          -3.0,
+          8.0,
+          -2.0
+        ],
+        "pixel": [
+          846,
+          526
+        ],
+        "position": [
+          -4.0,
+          6.64,
+          1.0
+        ],
+        "side": "mob's left",
+        "texel": [
+          46,
+          7
+        ]
+      },
+      "reply": {
+        "at": "2026-12-04T14:55:59Z",
+        "change": "fb7de3044ef9",
+        "evidence": {
+          "region": [
+            814,
+            494,
+            878,
+            558
+          ],
+          "region_changed": 1977,
+          "region_pixels": 4096,
+          "view_changed": 13988,
+          "view_pixels": 1625166
+        },
+        "text": "Left wing's outer face broken up like the right one now. Before: largest one-colour patch 20 of 24 texels (83%, a 3x3 square), 3 colours (brown 1-2 plus the white spot); right outer face 9 of 24 (38%). After: left 6 of 24 (25%, no 2x2 square of one colour), brown shades 1-3 plus the spot; right 9 of 24 (38%), brown 1-3 plus the spot. How: the wing rule now gets lighter towards the top of the wing (coverts) and darker towards the flight feathers below (one step over the wing's 4 texels of height), its feather clumps are stronger (noise 1.1 -> 1.6, a new seed that falls well on both wings), and the fine darker brown bars show on more of the wing (noise threshold 0.55 -> 0.35). Still 1 white spot per wing (2 texels, at the shoulder), texture still 16 colours."
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": "This wing is lacking a bit of texture compared to the other one",
+      "version": {
+        "built": "2026-12-04T14:50:41Z",
+        "hash": "459626f91f23"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 240,
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": "display",
+        "flat": false,
+        "grid": false,
+        "height": 1010,
+        "part": null,
+        "pitch": 6.0,
+        "time": 4.0,
+        "width": 1598,
+        "yaw": 264.0,
+        "zoom": 1.53
+      },
+      "created": "2026-12-04T14:59:35Z",
+      "model": "western_capercaillie.bbmodel",
+      "number": 25,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 240,
+        "frames": 241,
+        "length": 4.0,
+        "playing": false
+      },
+      "point": null,
+      "reply": {
+        "at": "2026-12-04T15:00:02Z",
+        "change": null,
+        "text": "Shipping now. Written down in feedback/capercaillie-flat-faces-not-flagged.md: check only warns at a 6x6 square of one colour, which a 4-high face like the wing never holds; suggested a warning relative to the face (largest one-colour patch over about 60% of a face of 16+ texels), a warning when two mirrored outer faces differ a lot, and an ascii listing of the flattest faces."
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": "Ship it, also write down that a tool for automatically detecting low texture regions (large blocks of exactly the same shade) could be useful",
+      "version": {
+        "built": "2026-12-04T14:55:52Z",
+        "hash": "17fbba18bd22"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 240,
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    }
+  ]
+}

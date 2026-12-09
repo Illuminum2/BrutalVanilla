@@ -1,0 +1,27 @@
+id = "northern_pike"
+name = "Northern pike"
+rig = "fish"
+tier = "common"
+real_animal = "Northern pike (Esox lucius)"
+habitat = "Still and slow fresh water with weeds"
+size = { length = 1.75, height = 0.3, width = 0.25 }   # blocks (note 2: longer than the salmon)
+neighbours = ["salmon", "cod"]
+stage = "animated"
+source = "script"
+palettes = ["pike_scale", "pike_belly", "pike_fin"]
+authors = ["MaxLettner"]
+tools = "build.py with a coding agent"
+
+[animations]
+swim = "Cruising: a wave from the middle of the body to the tail"
+breathe = "The gill beat, one in two seconds: the head widens a little, the jaw working with it"
+sway = "Holding its place among weeds: the paired fins scull and the back and belly fins tremble"
+fin_flick = "A pectoral fin flicks out and back"
+lurk = "Dead still in ambush, fins drawn in and the tail cocked (the loop), before a strike"
+attack = "The strike: a slow S-bend, then one burst with the jaw open"
+
+[play]
+swim = { claims = ["tail_fin", "fin_right", "fin_left", "pelvic_fin_right", "pelvic_fin_left"] }
+attack = { claims = ["body", "tail", "head"], marks = { hit = 0.72 }, travel = { forward = 0.5, from = 0.45, to = 0.6 } }
+lurk = { loop = [1.0, 3.0], claims = ["fin_right", "fin_left", "pelvic_fin_right", "pelvic_fin_left", "tail"] }
+fin_flick = { every = [4, 12] }

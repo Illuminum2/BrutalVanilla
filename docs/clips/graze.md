@@ -86,5 +86,5 @@ graze = { loop = [0.75, 2.75], claims = ["head"] }    # eight nods: way in 0.75 
 
 None the owner has called good yet. The bison's (`mobs/bison/build.py`,
 with a neck filler) plays over its walk; the rhinoceros's
-(`mobs/rhinoceros/build.py`) adds the sweep; the marmot's
-(`mobs/marmot/build.py`) is the small animal's.
+(`mobs/white_rhinoceros/build.py`) adds the sweep; the marmot's
+(`mobs/alpine_marmot/build.py`) is the small animal's.

@@ -128,7 +128,7 @@ whole sleep, with no warning. Measure the pose first (`measure --pose`:
 "lowest point") and raise the part (head 7 -> 12 degrees) until nothing
 but the legs is below 0.
 
-The rhinoceros's (`mobs/rhinoceros/build.py`, 2026-12) is its three old
+The rhinoceros's (`mobs/white_rhinoceros/build.py`, 2026-12) is its three old
 clips end to end, 18.9 s: way in to 2.9 s, loop 2.9 to 10.9 s (two
 breaths of 4 s as a rise of the body by 0.24 texel, `1 - cos`, so both
 ends of the loop lie at the bottom of a breath with no speed and no fade

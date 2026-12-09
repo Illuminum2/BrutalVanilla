@@ -1,0 +1,41 @@
+id = "white_rhinoceros"
+name = "White rhinoceros"
+rig = "quadruped"
+tier = "signature"
+real_animal = "White rhinoceros (Ceratotherium simum)"
+habitat = "Dry savanna and open grassland with scattered trees and waterholes"
+size = { length = 3.2, height = 1.7, width = 1.2 }   # blocks, standing
+neighbours = ["ravager", "cow", "camel"]
+stage = "animated"
+source = "script"
+palettes = ["rhino_hide", "rhino_hide_old", "boar_tusk", "boar_bristle"]
+authors = ["Daniel Sonnleitner"]
+tools = "build.py with a coding agent"
+
+[animations]
+walk = "Slow four-beat walk with a heavy head nod; ears and tail swing late"
+trot = "Diagonal trot for hurrying, the tail curled over the rump"
+run = "Heavy gallop, ears back, the tail curled up; for chasing, fleeing and the rush of a charge"
+breathe = "The barrel widens and settles, one breath in 2.5 s"
+sway = "The low head drifts slowly a little to each side and nods"
+graze = "Head on the ground, sideways sweeps and chewing nods (the loop), up again; it may walk on meanwhile"
+alert = "Head up, both ears forward, the tail curled up, two snorts, then still (the loop)"
+warn = "Head low, ears back, the tail up, a snort; the right forefoot stamps twice and it snorts (the loop)"
+attack = "The horn toss: the head drops, then hooks up hard; over standing or any gait"
+wallow = "Kneels, lies down, rolls onto its left side in the mud with the legs stretched out and rubs (the loop), gets up front first"
+sleep = "Onto its knees, then the belly, the chin on the ground; asleep with slow breathing and an ear flick (the loop); lifts its head, looks round, gets up front first, shakes its head"
+ear_flick = "An ear flicks back"
+tail_swish = "The tail swishes at flies, to one side and back"
+
+[play]
+graze = { loop = [1.6, 4.8], claims = ["head"] }
+alert = { loop = [1.95, 2.95], claims = ["tail", "ear_right", "ear_left"] }
+warn = { loop = [0.95, 3.65], claims = ["tail", "ear_right", "ear_left"] }
+attack = { claims = ["tail", "ear_right", "ear_left"], marks = { hit = 0.48 } }
+wallow = { loop = [3.7, 6.1], hurry = { from = 6.4, to = 9.55, least = 1.6 }, claims = ["body", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "ear_right", "ear_left"] }
+sleep = { loop = [2.9, 10.9], hurry = { from = 13.3, to = 16.85, least = 1.2 }, claims = ["body", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "ear_right", "ear_left"] }
+ear_flick = { every = [3, 10] }
+tail_swish = { every = [4, 12] }
+
+[forms]
+old = "A long, worn front horn; greyer, more wrinkled skin"

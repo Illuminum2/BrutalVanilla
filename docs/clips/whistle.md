@@ -50,4 +50,4 @@ t.hold(until=0.5)
 ## Examples
 
 None the owner has called good yet. The marmot's
-(`mobs/marmot/build.py`, `whistle`) is the only one.
+(`mobs/alpine_marmot/build.py`, `whistle`) is the only one.

@@ -81,7 +81,7 @@ same problem, add a line to it instead of a new file.
 ## The problem file
 
 `feedback/<mob id>-<short-slug>.md`, for example
-`feedback/lynx-measure-ignores-ear-tufts.md`. Work that is not on a mob
+`feedback/eurasian_lynx-measure-ignores-ear-tufts.md`. Work that is not on a mob
 uses `general-` instead of the mob id. English, like everything
 committed.
 
