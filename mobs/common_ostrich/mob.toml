@@ -8,7 +8,7 @@ size = { length = 1.6, height = 2.4, width = 0.9 }   # blocks, standing
 neighbours = ["camel", "chicken"]
 stage = "animated"
 source = "script"
-palettes = ["skunk_black", "eagle_white", "crocodile_tongue", "boar_tusk", "panda_brown"]
+palettes = ["skunk_black", "eagle_white", "crocodile_tongue", "boar_tusk", "panda_brown", "rhino_hide", "bear_muzzle"]
 authors = ["raphael"]
 tools = "build.py with a coding agent"
 
@@ -33,5 +33,5 @@ sleep = { loop = [4.6, 10.6], hurry = { from = 12.4, to = 13.95, least = 0.5 }, 
 display = "Male: kneels, waves the white wings alternately and twists the neck"
 
 [forms]
-female = "Grey-brown plumage, the wing and tail plumes off-white, a grey neck; a little smaller"
+female = "Grey-brown plumage, the wing and tail plumes off-white, a grey neck and legs; her smaller size is the game's scale"
 young = "A chick out of the nest: a large head, a short neck with dark stripes, buff spiky down, short thick legs"

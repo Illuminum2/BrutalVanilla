@@ -135,3 +135,10 @@ ends of the loop lie at the bottom of a breath with no speed and no fade
 is needed), waking to 13.3 s, getting up front first to 16.85 s (the
 hurry stretch), the head shake after it. `ground=True` replaced its
 hand-made tucks of the legs with nothing else changed.
+
+The common ostrich (2026-12) sits on its folded legs: the body sinks 10
+texels, the thigh turns -58 and the shank +140 so the shank lies flat
+under the belly with the heel behind; then the neck lies forward along
+the ground (-114). Found with `measure --pose` and the posed box corners:
+a 4-deep thigh box turned that far reaches a texel below its pivot's
+path, so the drop had to be 10, not 12.

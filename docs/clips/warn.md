@@ -53,3 +53,8 @@ warn = { loop = [0.95, 3.65], claims = ["tail", "ear_right", "ear_left"] }    # 
 
 None the owner has called good yet. The bison's paws (`mobs/bison/build.py`,
 `warn`), the rhinoceros's stamps.
+
+The common ostrich's (2026-12): wings spread to 75 degrees and lifted,
+the body scaled 1.04 x 1.03 (puffed plumage), the neck low; the hold is
+two neck sways of 1.2 s with a hiss (`twitch(-8)` on the head) each and
+a 0.2 s shiver of the wings. It claims the wings and the tail.

@@ -47,48 +47,82 @@ import texture
 
 NECK_LEAN = 14   # degrees the lower neck leans forward at rest
 TAIL_DROOP = 20  # degrees the tail tuft hangs down at rest
-HIP = (2, 17, 0)      # right hip, inside the torso
-ANKLE = (3, 8, 0)     # right ankle
+
+# The body per form: each box as (size, corner), each pivot. The female is the male's body in her
+# own plumage (a difference in size alone is not a form: the game scales). The young is a chick of
+# a few weeks to months, the back 11 high against 24 (0.46): a round body 8x6x10, a short neck of
+# two 2x4x2 boxes, the adult's 4x3x4 head on it (a large head), short thick legs (hip 7 of 18 high).
+MALE = dict(
+    body=(0, 17, 0), torso=((12, 10, 16), (-6, 14, -8)),
+    neck=(0, 22, -7), neck_lower=((4, 9, 4), (-2, 20, -9)),
+    neck_upper=(0, 28, -7), neck_upper_box=((2, 9, 2), (-1, 27, -8)),
+    head=(0, 35, -7), skull=((4, 3, 4), (-2, 35, -9)), beak=((2, 1, 3), (-1, 35, -12)),
+    tail=(0, 22, 8), tail_box=((8, 5, 3), (-4, 18, 7)),
+    wing=(6, 21, -5), wing_box=((1, 8, 12), (6, 13, -5)),
+    hip=(2, 17, 0), thigh=((4, 10, 4), (1, 7, -2)),
+    ankle=(3, 8, 0), shank=((2, 8, 2), (2, 0, -1)), toes=((2, 1, 4), (2, 0, -4)),
+)
+CHICK = dict(
+    body=(0, 7, 0), torso=((8, 6, 10), (-4, 5, -5)),
+    neck=(0, 10, -4), neck_lower=((2, 4, 2), (-1, 9, -5)),
+    neck_upper=(0, 12, -4), neck_upper_box=((2, 4, 2), (-1, 12, -5)),
+    head=(0, 15, -4), skull=((4, 3, 4), (-2, 15, -6)), beak=((2, 1, 2), (-1, 15, -8)),
+    tail=(0, 10, 5), tail_box=((4, 3, 2), (-2, 8, 4)),
+    wing=(4, 10, -3), wing_box=((1, 4, 6), (4, 6, -3)),
+    hip=(2, 7, 0), thigh=((2, 5, 2), (1, 2, -1)),
+    ankle=(2, 3, 0), shank=((2, 3, 2), (1, 0, -1)), toes=((2, 1, 3), (1, 0, -3)),
+)
+BODY = {None: MALE, "female": MALE, "young": CHICK}
 
 
-def leg():
+def box(part, name, geo):
+    size, corner = geo
+    return part.add(Box(name, size)).at(corner)
+
+
+def leg(g):
     """The right leg: the thick bare thigh from the hip, the thin shank and the toes from the
     ankle, which bends backwards as in every bird."""
-    part = Part("leg_right", pivot=HIP)
-    part.add(Box("thigh_right", (4, 10, 4))).at((1, 7, -2))
-    foot = part.add(Part("foot_right", pivot=ANKLE))
-    foot.add(Box("shank_right", (2, 8, 2))).at((2, 0, -1))
-    foot.add(Box("toes_right", (2, 1, 4))).at((2, 0, -4))
+    part = Part("leg_right", pivot=g["hip"])
+    box(part, "thigh_right", g["thigh"])
+    foot = part.add(Part("foot_right", pivot=g["ankle"]))
+    box(foot, "shank_right", g["shank"])
+    box(foot, "toes_right", g["toes"])
     return part
 
 
-def wing():
-    """The right wing folded on the flank, hanging a texel below the belly."""
-    part = Part("wing_right", pivot=(6, 21, -5))   # the shoulder: the wing's top front inner edge
-    part.add(Box("wing_right", (1, 8, 12))).at((6, 13, -5))
+def wing(g):
+    """The right wing folded on the flank, hanging a texel below the belly; its pivot the shoulder,
+    the wing's top front inner edge."""
+    part = Part("wing_right", pivot=g["wing"])
+    box(part, "wing_right", g["wing_box"])
     return part
 
 
 def build(form=None):
+    """The main model (the male), or a form: "female" (grey-brown plumage) or "young" (the chick)."""
     mob = Model("common_ostrich")
+    g = BODY[form]
+    P.clear()
+    P.update(poses(g))
 
-    body = mob.add(Part("body", pivot=(0, 17, 0)))
-    body.add(Box("torso", (12, 10, 16))).at((-6, 14, -8))
+    body = mob.add(Part("body", pivot=g["body"]))
+    box(body, "torso", g["torso"])
 
-    neck = body.add(Part("neck", pivot=(0, 22, -7), rotation=(-NECK_LEAN, 0, 0)))
-    neck.add(Box("neck_lower", (4, 9, 4))).at((-2, 20, -9))
-    upper = neck.add(Part("neck_upper", pivot=(0, 28, -7), rotation=(NECK_LEAN, 0, 0)))
-    upper.add(Box("neck_upper", (2, 9, 2))).at((-1, 27, -8))
-    head = upper.add(Part("head", pivot=(0, 35, -7)))
-    head.add(Box("skull", (4, 3, 4))).at((-2, 35, -9))
-    head.add(Box("beak", (2, 1, 3))).at((-1, 35, -12))
+    neck = body.add(Part("neck", pivot=g["neck"], rotation=(-NECK_LEAN, 0, 0)))
+    box(neck, "neck_lower", g["neck_lower"])
+    upper = neck.add(Part("neck_upper", pivot=g["neck_upper"], rotation=(NECK_LEAN, 0, 0)))
+    box(upper, "neck_upper", g["neck_upper_box"])
+    head = upper.add(Part("head", pivot=g["head"]))
+    box(head, "skull", g["skull"])
+    box(head, "beak", g["beak"])
 
-    tail = body.add(Part("tail", pivot=(0, 22, 8), rotation=(TAIL_DROOP, 0, 0)))
-    tail.add(Box("tail", (8, 5, 3))).at((-4, 18, 7))
+    tail = body.add(Part("tail", pivot=g["tail"], rotation=(TAIL_DROOP, 0, 0)))
+    box(tail, "tail", g["tail_box"])
 
-    right_wing = body.add(wing())
+    right_wing = body.add(wing(g))
     body.add(mirror(right_wing))
-    right_leg = mob.add(leg())
+    right_leg = mob.add(leg(g))
     mob.add(mirror(right_leg))
 
     walk(mob)
@@ -100,8 +134,9 @@ def build(form=None):
     fly(mob)
     sleep(mob)
 
-    mob.add_texture(mob.name, texture.paint(mob))
-    mob.add_texture(f"{mob.name}_blink", texture.paint(mob, blink=True))
+    name = mob.name if form is None else f"{mob.name}_{form}"
+    mob.add_texture(name, texture.paint(mob, form=form))
+    mob.add_texture(f"{name}_blink", texture.paint(mob, blink=True, form=form))
     return mob
 
 
@@ -152,9 +187,10 @@ def run(mob):
     """A run with a flight phase: long strides, the shanks folding high behind; the neck
     forward and low, the head level; the wings half open for balance; the body bounces once a step."""
     anim = mob.animation("run", RUN, "loop")
+    size = mob.part("leg_right").pivot[1] / MALE["hip"][1]   # the chick's shorter legs bounce less
     result = gait.walk(mob, anim, RUN_GAIT, swing=RUN_SWING, lift=2,
-                       body=gait.body_motion(heave=0.4, roll=1))
-    fold_ankles(anim, RUN_GAIT, RUN, RUN_FOLD)
+                       body=gait.body_motion(heave=0.4 * size, roll=1))
+    fold_ankles(anim, RUN_GAIT, RUN, RUN_FOLD * size)   # the chick's long toes would dip in a deep fold
     t = Timeline(anim)
     t.at(0, RUNNING).hold(until=RUN)
     t.add("neck", "rotation", x=wave(-3, RUN / 2, -0.1))
@@ -165,27 +201,43 @@ def run(mob):
     return result
 
 
-HIP_POINT = (0, 17, 0)   # the hips: the body turns about them when it bends forward or sits
 # Poses (offsets from rest). +x rotation tips a part's top backwards: on body, neck and head
 # it lifts the beak; on a leg (hanging below its hip) it swings the foot forward. +z on the
-# right wing swings its lower edge out.
-PECK = Pose(body=rot(-35, about=HIP_POINT), neck=rot(-105), neck_upper=rot(0), head=rot(50),
-            tail=rot(-10))
-LOOK_UP = Pose(body=rot(-14, about=HIP_POINT), neck=rot(-22), neck_upper=rot(-6), head=rot(16))
-KICK_RAISED = Pose(body=rot(8, about=HIP_POINT), leg_right=rot(70), foot_right=rot(-70), neck=rot(6), head=rot(-6))
-KICK = Pose(body=rot(4, about=HIP_POINT), leg_right=rot(40), foot_right=rot(-5), neck=rot(-8), head=rot(4))
-_SPREAD = Pose(wing_right=rot(-10, 0, 75))
-THREAT = (Pose(body=scale(1.04, 1.03, 1.0), neck=rot(-30), neck_upper=rot(-10), head=rot(34), tail=rot(-35))
-          | _SPREAD | _SPREAD.mirrored())
-_FLAP = Pose(wing_right=rot(0, 0, 85))
-FALLING = _FLAP | _FLAP.mirrored() | Pose(neck=rot(10), head=rot(-6), leg_right=rot(8), leg_left=rot(8),
-                                         foot_right=rot(-10), foot_left=rot(-10))
-SIT_DROP = 10   # texels the body sinks to sit on its folded legs
-_FOLD = Pose(leg_right=rot(-58) + pos(0, -SIT_DROP, 0), foot_right=rot(140))
-SITTING = Pose(body=pos(0, -SIT_DROP, 0)) | _FOLD | _FOLD.mirrored()
-SLEEPING = SITTING | Pose(neck=rot(-114), neck_upper=rot(-2), head=rot(32), tail=rot(-5))
-POSES = {"peck": PECK, "look_up": LOOK_UP, "kick_raised": KICK_RAISED, "kick": KICK, "threat": THREAT,
-         "falling": FALLING, "sitting": SITTING, "sleeping": SLEEPING}
+# right wing swings its lower edge out. The body turns about the hips (its pivot).
+# Per form where the body differs: how far the body and neck bend to bring the beak a texel over the
+# ground, and how far the body sinks and the legs fold to sit on them.
+REACH = {"male": dict(body=-35, neck=-105, upper=0, head=50, drop=10, thigh=-58, shank=140,
+                      sleep=(-114, -2, 32)),
+         "chick": dict(body=-25, neck=-95, upper=-10, head=50, drop=3, thigh=-55, shank=135,
+                       sleep=(-110, -2, 34))}
+
+
+def poses(g):
+    """Every pose for the body g (MALE or CHICK)."""
+    r = REACH["chick" if g is CHICK else "male"]
+    hips = (0, g["body"][1], 0)
+    spread = Pose(wing_right=rot(-10, 0, 75))
+    flap = Pose(wing_right=rot(0, 0, 85))
+    fold = Pose(leg_right=rot(r["thigh"]) + pos(0, -r["drop"], 0), foot_right=rot(r["shank"]))
+    sitting = Pose(body=pos(0, -r["drop"], 0)) | fold | fold.mirrored()
+    neck, upper, head = r["sleep"]
+    return {
+        "peck": Pose(body=rot(r["body"], about=hips), neck=rot(r["neck"]), neck_upper=rot(r["upper"]),
+                     head=rot(r["head"]), tail=rot(-10)),
+        "look_up": Pose(body=rot(-14, about=hips), neck=rot(-22), neck_upper=rot(-6), head=rot(16)),
+        "kick_raised": Pose(body=rot(8, about=hips), leg_right=rot(70), foot_right=rot(-70), neck=rot(6), head=rot(-6)),
+        "kick": Pose(body=rot(4, about=hips), leg_right=rot(40), foot_right=rot(-5), neck=rot(-8), head=rot(4)),
+        "threat": (Pose(body=scale(1.04, 1.03, 1.0), neck=rot(-30), neck_upper=rot(-10), head=rot(34), tail=rot(-35))
+                   | spread | spread.mirrored()),
+        "falling": flap | flap.mirrored() | Pose(neck=rot(10), head=rot(-6), leg_right=rot(8), leg_left=rot(8),
+                                                 foot_right=rot(-10), foot_left=rot(-10)),
+        "sitting": sitting,
+        "sleeping": sitting | Pose(neck=rot(neck), neck_upper=rot(upper), head=rot(head), tail=rot(-5)),
+    }
+
+
+POSES = poses(MALE)   # the main model's, for preview and measure
+P = dict(POSES)       # the poses of the body being built: build() sets them
 
 BREATH = 3.0   # seconds a breath: a large animal
 
@@ -211,12 +263,12 @@ def graze(mob):
     anim = mob.animation("graze", 6.8, "once")
     t = Timeline(anim, tolerance=FIT)
     late = {"tail": 0.12, "head": 0.08}
-    t.at(0, REST).at(0.9, PECK, lag=late)
+    t.at(0, REST).at(0.9, P["peck"], lag=late)
     t.hold(until=1.1)
     t.hold(until=2.9)
-    t.at(3.4, LOOK_UP, lag={"head": -0.05})
+    t.at(3.4, P["look_up"], lag={"head": -0.05})
     t.hold(until=3.9)
-    t.at(4.5, PECK, lag={"head": 0.06})
+    t.at(4.5, P["peck"], lag={"head": 0.06})
     t.hold(until=5.9)
     t.at(6.6, REST, lag={"tail": 0.1})
     pecks = lambda start, end: between(wave(-5, PECK_EVERY, -start / PECK_EVERY), start, end, fade=0.1)
@@ -229,8 +281,8 @@ def attack(mob):
     with the shank folded, then strikes forward and down with the claw (the hit), and comes back."""
     anim = mob.animation("attack", 1.3, "once")
     t = Timeline(anim, tolerance=FIT)
-    t.at(0, REST).at(0.3, KICK_RAISED, ease="out", lag={"tail": 0.08})
-    t.at(0.45, KICK, ease="in", lag={})
+    t.at(0, REST).at(0.3, P["kick_raised"], ease="out", lag={"tail": 0.08})
+    t.at(0.45, P["kick"], ease="in", lag={})
     t.hold(until=0.6)
     t.at(1.2, REST, lag={"tail": 0.1})
     return t.write()
@@ -245,7 +297,7 @@ def warn(mob):
     raised wings shiver, a hiss (a jerk of the head) each round (the loop); back."""
     anim = mob.animation("warn", 3.9, "once")
     t = Timeline(anim, tolerance=FIT)
-    t.at(0, REST).at(0.5, THREAT, ease="out", lag={"tail": 0.1, "wing_right": 0.05, "wing_left": 0.05})
+    t.at(0, REST).at(0.5, P["threat"], ease="out", lag={"tail": 0.1, "wing_right": 0.05, "wing_left": 0.05})
     t.hold(until=3.1)
     t.at(3.8, REST, lag={"tail": 0.1})
     side = lambda a, phase=0.0: between(wave(a, SWAY, -0.7 / SWAY + phase), 0.7, 3.1, fade=0.3)
@@ -263,7 +315,7 @@ def fly(mob):
     """It cannot fly: falling, the spread wings flap fast and wide, the legs dangle and kick."""
     anim = mob.animation("fly", 2 * FLAP, "loop")
     t = Timeline(anim, tolerance=FIT)
-    t.at(0, FALLING).hold(until=2 * FLAP)
+    t.at(0, P["falling"]).hold(until=2 * FLAP)
     t.add("wing_right", "rotation", z=wave(25, FLAP))
     t.add("wing_left", "rotation", z=wave(-25, FLAP))
     t.add("leg_right", "rotation", x=wave(6, 2 * FLAP))
@@ -283,11 +335,11 @@ def sleep(mob):
     and it looks round, it stands up (the hurry stretch), and shakes its plumage."""
     anim = mob.animation("sleep", WAKE + 4.4, "once")
     t = Timeline(anim, ground=True, tolerance=FIT)
-    t.at(0, REST).at(1.8, SITTING, lag={"neck": 0.15, "tail": 0.2})
+    t.at(0, REST).at(1.8, P["sitting"], lag={"neck": 0.15, "tail": 0.2})
     t.hold(until=2.6)
-    t.at(4.2, SLEEPING, lag={"head": 0.2, "neck_upper": 0.1})
+    t.at(4.2, P["sleeping"], lag={"head": 0.2, "neck_upper": 0.1})
     t.hold(until=WAKE)
-    t.at(WAKE + 1.0, SITTING, lag={"head": 0.1})
+    t.at(WAKE + 1.0, P["sitting"], lag={"head": 0.1})
     t.hold(until=WAKE + 1.8)
     t.at(WAKE + 3.2, REST, lag={"neck": 0.1, "tail": 0.15})         # the hurry stretch: it stands up
     t.hold(until=WAKE + 4.4, lag={})

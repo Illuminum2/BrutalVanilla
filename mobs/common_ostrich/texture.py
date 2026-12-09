@@ -23,6 +23,11 @@ WHITE = ramp("eagle_white")
 SKIN = ramp("crocodile_tongue")
 HORN = ramp("boar_tusk")
 EYE = ramp("panda_brown")
+GREY = ramp("rhino_hide")    # the female: grey-brown body (steps 1-4), grey neck and legs (3-6)
+BUFF = ramp("bear_muzzle")   # the chick's buff down
+
+# The plumage and the bare skin per form: (body, skin); the plumes are white in both adults.
+ADULT = {None: (BLACK, SKIN), "female": (GREY, GREY[3:])}
 
 NECK_FEATHERS = 23   # below this height the neck's base is in the body's black feathers
 
@@ -109,7 +114,10 @@ def beak(p):
 
 
 def paint(model, blink=False, form=None):
-    """Paint the main texture; with blink=True the same with the eyes shut."""
+    """Paint the texture of the male, or of a form; with blink=True the same with the eyes shut."""
+    if form == "young":
+        return chick(model, blink)
+    BLACK, SKIN = ADULT[form]
     sheet = Sheet(model.read())
     sheet.shade(BLACK, within(break_up(plumage, shift=1.4, speckle=0.05), 1, 4), cubes="torso")
     wings = ["wing_right", "wing_left"]
@@ -130,6 +138,52 @@ def paint(model, blink=False, form=None):
 
     ramps = {"k": BLACK, "e": EYE, "c": SKIN}
     sheet.feature("skull", "east", FACE_BLINK if blink else FACE, ramps, at=(0, 0), mirror=True)
+    sheet.match_flush()
+    if sheet.warnings:
+        raise ValueError("\n".join(sheet.warnings))
+    return sheet.image
+
+
+# The chick's head side (as FACE): a large dark eye, the down around it buff.
+CHICK_FACE = """
+    .. e0 e1 ..
+"""
+CHICK_BLINK = """
+    .. b2 b2 ..
+"""
+
+
+def down(p):
+    """The chick's buff down: lighter on top, darker below, with dark brown flecks (below)."""
+    return 2.4 + (p.y - 8) / 8 + orient(p, top=0.6, side=-0.2, bottom=-1.2, back=-0.5) - (p.joint < 1) * 0.6
+
+
+def flecks(p):
+    """Dark flecks in the down of the back and wings, the spiky tips."""
+    return (p.ny > -0.5) & (p.grain(3) > 0.9)
+
+
+def neck_stripes(p):
+    """The dark stripes down the chick's neck: on the front and back the middle column, on the
+    sides every other column."""
+    across = np.where(np.abs(p.nx) > 0.5, p.fx, p.fx + 1)
+    return (np.abs(p.ny) < 0.5) & (across % 2 == 0)
+
+
+def chick(model, blink=False):
+    """The chick: buff spiky down flecked dark brown, a striped neck, a large dark eye, pale legs."""
+    sheet = Sheet(model.read())
+    feathered = ["torso", "wing_right", "wing_left", "tail", "neck_lower", "neck_upper", "skull"]
+    sheet.shade(BUFF, break_up(down, shift=1.4, speckle=0.06), cubes=feathered)
+    sheet.shade(BUFF, 0, cubes=feathered[:4], where=flecks)   # single dark tips: no shading
+    sheet.shade(EYE, break_up(lambda p: 0.6 + orient(p, side=0, top=0.5), shift=0.4), cubes=["neck_lower", "neck_upper"],
+                where=neck_stripes)
+    sheet.shade(EYE, 1, cubes="skull", where=lambda p: (p.ny > 0.5) & (p.fx == 1) & (p.fy % 2 == 0))   # a line of spots on the crown
+    sheet.shade(HORN, within(break_up(beak, shift=0.3, speckle=0.01), 1, 2), cubes="beak")
+    legs = lambda p: has(p, "thigh") | has(p, "shank") | has(p, "toes")
+    sheet.shade(HORN, break_up(lambda p: 1.8 + (p.y - 3) / 6 + orient(p, top=0.6, side=-0.2, bottom=-1.0, back=-0.5),
+                               shift=0.4, speckle=0.02), where=legs)
+    sheet.feature("skull", "east", CHICK_BLINK if blink else CHICK_FACE, {"e": EYE, "b": BUFF}, at=(0, 1), mirror=True)
     sheet.match_flush()
     if sheet.warnings:
         raise ValueError("\n".join(sheet.warnings))
