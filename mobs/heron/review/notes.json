@@ -43,6 +43,12 @@
       "kind": "update",
       "stage": "animated",
       "text": "Animations from #77: the move to the layered animation system"
+    },
+    {
+      "at": "2026-12-09T06:00:42Z",
+      "kind": "update",
+      "stage": "animated",
+      "text": "Sized down to the real bird: about 1.1 blocks standing instead of 1.31, the rest in proportion (owner's playtest note)"
     }
   ],
   "mob": "heron",
