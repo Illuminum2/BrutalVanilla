@@ -46,7 +46,11 @@ Face (front of the skull, 6 wide x 6 high, top row first; O ossicone, E eye, M m
   (head-local, before the neck's lean and the head's tilt)
 """
 
+from brutalvanilla import gait
+from brutalvanilla.animate import REST, Pose, Timeline, between, curve, pos, rot, twitch, wave
 from brutalvanilla.build import Box, Model, Part, mirror
+
+import numpy as np
 
 import texture
 
@@ -61,6 +65,48 @@ OSSICONE = (2, 4, 2)
 LEGS = (("front_leg", "front_shin", (2, 0, -14), 14, 34, (3, 34, -12), ("shoulder", (3, 8, 5), (3, 25, -15))),
         ("hind_leg", "hind_shin", (2, 0, 9), 16, 36, (3, 36, 10), ("thigh", (3, 9, 7), (2, 26, 6))))
 LEG_SIZE = (2, 3)   # column width x depth
+
+# Lateral-sequence walk (behaviour.md, Gait): the front foot lands soon after the hind foot of its side.
+WALK = {"hind_left": (0.0, 0.7), "fore_left": (0.12, 0.7), "hind_right": (0.5, 0.7), "fore_right": (0.62, 0.7)}
+# Gallop: the hind feet one after the other, then the fore feet (unsure of the exact order; behaviour.md).
+GALLOP = {"hind_left": (0.0, 0.3), "hind_right": (0.1, 0.3), "fore_left": (0.4, 0.3), "fore_right": (0.5, 0.3)}
+WALK_TIME, RUN_TIME = 1.6, 1.0
+HIND_HIPS = (0, 36, 10)
+FRONT_LEGS = ("front_leg_right", "front_leg_left")
+HIND_LEGS = ("hind_leg_right", "hind_leg_left")
+LATE = {"ear_right": 0.08, "ear_left": 0.08, "tail": 0.12, "tail_tuft": 0.2}
+EARS_LATE = {"ear_right": 0.08, "ear_left": 0.08}
+CLOSE = {"rotation": 0.1, "position": 0.01}   # loop sections close within check's limits
+
+# Poses (offsets from rest). On body, neck and head +x lifts the front; on a leg +x swings the foot
+# forward; +z on a right leg swings its foot out.
+EARS_BACK = Pose(ear_right=rot(0, -30, 0), ear_left=rot(0, 30, 0))
+# Browsing a treetop: the neck stands up and reaches, the head tilts nose up.
+BROWSE = Pose(neck=rot(14), neck_upper=rot(8), head=rot(30))
+BROWSE_PULL = BROWSE | Pose(neck_upper=rot(6), head=rot(24))
+# Drinking: the forelegs splay out (the shins turned back so the hooves stand flat), the front sinks,
+# the neck lowers in one long arc and the head dips to the water.
+SPLAY = Pose(front_leg_right=rot(0, 0, 34), front_leg_left=rot(0, 0, -34), front_shin_right=rot(0, 0, -34),
+             front_shin_left=rot(0, 0, 34), body=rot(-9, about=HIND_HIPS))
+DRINK = SPLAY | Pose(neck=rot(-106), neck_upper=rot(-5), head=rot(56))
+SIP = DRINK | Pose(head=rot(10))
+
+
+def folded(front, front_shin, hind, hind_shin):
+    """Both sides' legs from the right ones."""
+    right = Pose(front_leg_right=front, front_shin_right=front_shin, hind_leg_right=hind, hind_shin_right=hind_shin)
+    return right | right.mirrored()
+
+
+# Lying down front first: onto the front knees, then the hind end sinks; the legs folded under the body.
+KNEEL = Pose(body=rot(-18, about=HIND_HIPS), neck=rot(12)) | folded(rot(18), rot(-100), rot(18), rot(0))
+LYING_AWAKE = Pose(body=pos(0, -26, 4), neck=rot(10), neck_upper=rot(4), head=rot(4), tail=rot(-50)) | folded(
+    rot(80), rot(-160), rot(85) + pos(2, 0, 0), rot(-150))   # the hind legs beside the belly, not under the chest
+# Deep sleep: the neck turns round (yaw 180, so the head stays upright), leans back over the body,
+# the upper neck bends down and the head rests on the rump, nose to the tail.
+LYING = LYING_AWAKE | Pose(neck=rot(-10, 180, 0), neck_upper=rot(-100), head=rot(135), ear_right=rot(0, 0, -20), ear_left=rot(0, 0, 20))
+STRETCH = Pose(neck=rot(-10), neck_upper=rot(-6), head=rot(20)) | EARS_BACK
+POSES = {"browse": BROWSE, "drink": DRINK, "kneel": KNEEL, "lying_awake": LYING_AWAKE, "lying": LYING, "stretch": STRETCH}
 
 
 def build(form=None):
@@ -106,6 +152,134 @@ def build(form=None):
     tuft = tail.add(Part("tail_tuft", pivot=(0, 27, 14)))
     tuft.add(Box("tail_tuft", (2, 5, 2))).at((-1, 22, 13))
 
+    for animate in (walk, run, breathe, sway, gestures, browse, drink, sleep):
+        animate(mob)
+
     mob.add_texture(mob.name, texture.paint(mob))
     mob.add_texture(f"{mob.name}_blink", texture.paint(mob, blink=True))
     return mob
+
+
+def walk(mob):
+    """Slow lateral walk: each side's legs swing almost together; the neck pumps forward as each front
+    foot lifts and back as it lands, the head steadier, ears and tail late."""
+    anim = mob.animation("walk", WALK_TIME, "loop")
+    result = gait.walk(mob, anim, WALK, swing=16, lift=2, body=gait.body_motion(roll=1.5, pitch=0.5, heave=0.3, surge=0.3))
+    half = WALK_TIME / 2
+    curve(anim, "neck", "rotation", x=wave(3, half, -0.05))
+    curve(anim, "neck_upper", "rotation", x=wave(1.5, half, -0.12))
+    curve(anim, "head", "rotation", x=wave(-2, half, -0.12))
+    for ear in ("ear_right", "ear_left"):
+        curve(anim, ear, "rotation", x=wave(4, half, -0.25))
+    curve(anim, "tail", "rotation", z=wave(5, WALK_TIME, -0.2))
+    curve(anim, "tail_tuft", "rotation", z=wave(8, WALK_TIME, -0.35))
+    return result
+
+
+def run(mob):
+    """A gallop in long strides: the neck pumps strongly once a stride, the tail curled up."""
+    anim = mob.animation("run", RUN_TIME, "loop")
+    result = gait.walk(mob, anim, GALLOP, swing=24, lift=4, body=gait.body_motion(pitch=wave(3, RUN_TIME, 0.1),
+                                                                                 heave=wave(0.6, RUN_TIME, 0.35)))
+    curve(anim, "neck", "rotation", x=-8 + wave(8, RUN_TIME, 0.15))
+    curve(anim, "neck_upper", "rotation", x=wave(4, RUN_TIME, 0.05))
+    curve(anim, "head", "rotation", x=6 + wave(-5, RUN_TIME, 0.05))
+    curve(anim, "tail", "rotation", x=-60 + wave(8, RUN_TIME, 0.3))
+    curve(anim, "tail_tuft", "rotation", x=-20 + wave(10, RUN_TIME, 0.4))
+    for ear, sign in (("ear_right", 1), ("ear_left", -1)):
+        curve(anim, ear, "rotation", y=-30 * sign, x=wave(4, RUN_TIME, 0.3))
+    return result
+
+
+def breathe(mob):
+    """The barrel widens and settles, one breath in 3 s; the parts on the body keep their size and place."""
+    anim = mob.animation("breathe", 6.0, "loop")
+    width, height = 1.01 + wave(0.01, 3.0), 1.003 + wave(0.003, 3.0)
+    curve(anim, "body", "scale", x=width, y=height)
+    body = mob.part("body")
+    for child in (c for c in body.children if isinstance(c, Part) and c.name != "rump"):
+        arm = np.subtract(child.pivot, body.pivot)
+        curve(anim, child.name, "scale", x=lambda t: 1 / width(t), y=lambda t: 1 / height(t))
+        curve(anim, child.name, "position", x=lambda t, d=arm[0]: (1 / width(t) - 1) * d,
+              y=lambda t, d=arm[1]: (1 / height(t) - 1) * d)
+
+
+def sway(mob):
+    """At ease: the upper neck and head drift slowly to each side and nod, the ears after them."""
+    anim = mob.animation("sway", 8.0, "loop")
+    curve(anim, "neck_upper", "rotation", x=wave(1, 4.0, 0.1), y=wave(3, 8.0))
+    curve(anim, "head", "rotation", x=wave(1.5, 4.0, 0.2), y=wave(4, 8.0, -0.03) + wave(1.5, 2.0, 0.3))
+    for ear in ("ear_right", "ear_left"):
+        curve(anim, ear, "rotation", x=wave(3, 4.0, 0.0))
+
+
+def gestures(mob):
+    """An ear flicks up and back; the tail swings at a fly, the tuft after it."""
+    for side, up in (("right", 1), ("left", -1)):
+        anim = mob.animation(f"ear_flick_{side}", 0.4, "once")
+        curve(anim, f"ear_{side}", "rotation", y=twitch(0.05, -20 * up), z=twitch(0.05, 18 * up))
+    anim = mob.animation("tail_swish", 1.4, "once")
+    curve(anim, "tail", "rotation", z=twitch(0.05, 25, length=0.6) + twitch(0.75, -16, length=0.5))
+    curve(anim, "tail_tuft", "rotation", z=twitch(0.15, 30, length=0.6) + twitch(0.85, -20, length=0.5))
+
+
+def chew(start, end, period=0.6):
+    """The jaw drops and closes once a period, from start to end."""
+    return between(lambda s: 4 + wave(4, period)(s), start, end)
+
+
+def browse(mob):
+    """Up into the tree (the way in); pulls at the leaves and chews (the loop section: two pulls of
+    1.4 s), then down again. Legs and body stay free, so it plays over the walk."""
+    anim = mob.animation("browse", 5.6, "once")
+    t = Timeline(anim, tolerance=CLOSE)
+    t.at(0, REST).at(1.2, BROWSE, ease="in_out", lag=EARS_LATE)
+    t.hold(until=1.4, lag={})
+    for start in (1.4, 2.8):
+        t.at(start + 0.5, BROWSE_PULL, ease="out").at(start + 1.4, BROWSE, ease="in_out")
+    t.at(5.4, REST, ease="in_out", lag=EARS_LATE)
+    t.add("jaw", "rotation", x=chew(1.4, 4.2))
+    t.write()
+
+
+def drink(mob):
+    """The forelegs step out wide and the neck lowers in one long arc (the way in); sips (the loop
+    section: two sips of 1.2 s); then the head swings up fast and the legs come in."""
+    anim = mob.animation("drink", 7.2, "once")
+    t = Timeline(anim, planted=HIND_LEGS, tolerance=CLOSE)
+    t.at(0, REST).at(1.2, SPLAY, ease="in_out").at(2.8, DRINK, ease="in_out", lag=EARS_LATE)
+    t.hold(until=3.0, lag={})
+    for start in (3.0, 4.2):
+        t.at(start + 0.5, SIP, ease="out").at(start + 1.2, DRINK, ease="in_out")
+    t.at(6.0, SPLAY, ease="out", lag=EARS_LATE).at(7.0, REST, ease="in_out")
+    t.write()
+
+
+ASLEEP_AT, WAKING_AT = 6.0, 12.0    # the loop section: two breaths of 3 s, the head on the rump
+
+
+def sleep(mob):
+    """Onto the front knees, then the hind end sinks, neck upright; the neck curls back and the head
+    lies on the rump (deep sleep, the loop section); the head comes up, the hind end rises first,
+    then the front, and a stretch of the neck."""
+    anim = mob.animation("sleep", 20.0, "once")
+    t = Timeline(anim, ground=True, tolerance=CLOSE)
+    t.at(0, REST).at(1.4, KNEEL, lag=LATE).at(3.0, LYING_AWAKE, lag=LATE)
+    t.hold(until=3.6, lag={})
+    t.at(5.6, LYING, ease="in_out", lag=LATE)
+    t.hold(until=WAKING_AT, lag={})
+    w = WAKING_AT
+    t.at(w + 1.8, LYING_AWAKE, ease="in_out", lag=LATE)
+    t.hold(until=w + 2.4, lag={})
+    t.at(w + 4.0, KNEEL).at(w + 5.6, REST, lag=LATE)
+    t.at(w + 6.4, STRETCH, lag=LATE)
+    t.hold(until=w + 7.0, lag={})
+    t.at(w + 7.8, REST, lag=LATE)
+
+    def breath(s):                   # 0 at the bottom of each breath, 2 at its top; 0 while awake
+        return np.where((s >= ASLEEP_AT) & (s <= WAKING_AT), 1 - np.cos(2 * np.pi * (s - ASLEEP_AT) / 3), 0)
+
+    t.add("body", "position", y=lambda s: 0.12 * breath(s))
+    t.add("ear_left", "rotation", z=twitch(ASLEEP_AT + 3.5, 14))
+    t.add("tail", "rotation", z=twitch(ASLEEP_AT + 2.0, 12, length=0.5))
+    t.write()
