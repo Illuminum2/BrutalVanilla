@@ -9,7 +9,10 @@ real animal. Tops lighter, bottoms and backs darker, one shade darker where boxe
 
 Forms: the female's coat a little paler and without the stag's mane; the old stag's coat darker,
 his mane darker and further up the neck. Coat highland: greyer (bear_fur) and shaggier, with more
-variation, in every model, the mane a column further up the neck's sides.
+variation, in every model, the mane a column further up the neck's sides. Coat winter: the
+grey-brown winter coat (boar_bristle, its lighter six steps), thick and clumped, in every model; the
+stag's mane darker and two columns further up the neck's sides (the hind has none, as in life), and
+the rump patch framed in blackish hair, so it stands out against the grey coat.
 """
 
 import numpy as np
@@ -23,13 +26,17 @@ PALE = ramp("bear_muzzle")[2:4]
 BONE = ramp("boar_tusk")[1:3]   # the antler tips (two steps, to stay at 16 colours)
 ANTLER = ramp("boar_bristle")[4:6]   # the antlers' brown-grey, lighter than the mane
 GREY = ramp("bear_fur")[:6]     # the highland deer's greyer coat
+WINTER = ramp("boar_bristle")[1:7]   # the grey-brown winter coat, a step up the mane's ramp
 
 # Per form: coat shift (steps), mane shift, and how far up the neck's sides the mane reaches (columns
 # from the throat; 0: no mane).
 FORMS = {None: (0.0, 0.0, 1), "female": (0.3, 0.0, 0), "old": (-0.4, -0.6, 2)}
-# Per coat: coat ramp, extra coat shift, break_up shift, speckle, and how many columns further up the
-# neck's sides the mane reaches (the highland deer's longer mane, painted: note 33).
-COATS = {None: (COAT, 0.0, 0.9, 0.04, 0), "highland": (GREY, 0.2, 1.3, 0.07, 1)}
+# Per coat: coat ramp, extra coat shift, break_up shift, speckle, how many columns further up the
+# neck's sides the mane reaches (the highland deer's longer mane, painted: note 33), the mane's extra
+# shift, and the rump patch's border (its ramp, None for the coat's own, and its step).
+COATS = {None: (COAT, 0.0, 0.9, 0.04, 0, 0.0, (None, 1.4)),
+         "highland": (GREY, 0.2, 1.3, 0.07, 1, 0.0, (None, 1.4)),
+         "winter": (WINTER, 0.6, 1.1, 0.05, 2, -0.7, (DARK, 2.0))}
 
 HOOF_TOP = 1.6
 
@@ -102,9 +109,9 @@ def rump_patch(p):
     return np.where(inside, 0.8 + (p.y > 19) * 0.6 + top * 0.4 - (p.joint < 1) * 0.6, np.nan)
 
 
-def patch_border(p):
+def patch_border(p, step=1.4):
     around = (p.nz > 0.5) & (p.y > 11.5) | (p.ny > 0.5) & (p.z > 7) & starts(p, "rump")
-    return np.where(around & np.isnan(rump_patch(p)), 1.4, np.nan)
+    return np.where(around & np.isnan(rump_patch(p)), step, np.nan)
 
 
 def tail(p):
@@ -150,14 +157,16 @@ def paint(model, blink=False, form=None, coat=None):
     cubes = sorted(set(sheet.texels.cube.tolist()))
     pick = lambda *n: [c for c in cubes if c.startswith(n)]
     lift, mane_lift, reach = FORMS[form]
-    fur, coat_lift, shift, speckle, longer = COATS[coat]
+    fur, coat_lift, shift, speckle, longer, mane_shift, (border, border_step) = COATS[coat]
     lift += coat_lift
+    mane_lift += mane_shift
     reach += longer * (reach > 0)
     sheet.shade(fur, break_up(lambda p: coat_rule(p, lift), shift=shift, scale=3, speckle=speckle))
     sheet.shade(PALE, break_up(belly, shift=0.4, speckle=speckle), cubes=["chest", "rump"])
     dark_mane = break_up(lambda p: mane(p, mane_lift), shift=shift + 0.1, scale=2, speckle=speckle + 0.01)
     sheet.shade(DARK, lambda p: np.where(mane_area(p, reach), dark_mane(p), np.nan), cubes="neck")
-    sheet.shade(fur, break_up(patch_border, shift=0.4, speckle=0.0), cubes=["rump", "thigh_right", "thigh_left"])
+    sheet.shade(border or fur, break_up(lambda p: patch_border(p, border_step), shift=0.4, speckle=0.0),
+                cubes=["rump", "thigh_right", "thigh_left"])
     sheet.shade(PALE, break_up(rump_patch, shift=0.6, speckle=0.03), cubes=["rump", "thigh_right", "thigh_left"])
     sheet.shade(PALE, break_up(tail, shift=0.5, speckle=0.0), cubes="tail")
     antlers = pick("beam", "brow", "bez", "trez", "crown")

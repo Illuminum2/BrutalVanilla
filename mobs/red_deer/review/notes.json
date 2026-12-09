@@ -44,6 +44,20 @@
       "kind": "ship",
       "open_notes": [],
       "stage": "animated"
+    },
+    {
+      "at": "2026-12-09T06:14:07Z",
+      "kind": "update",
+      "stage": "animated",
+      "text": "Add the seasonal coat winter (grey-brown, a darker and longer neck mane, a brighter rump patch) as a texture in every model"
+    },
+    {
+      "at": "2026-12-09T06:40:07Z",
+      "committed": "2026-12-09T06:41:52Z",
+      "kind": "ship",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "animated"
     }
   ],
   "mob": "red_deer",
