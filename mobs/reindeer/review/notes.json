@@ -13,10 +13,17 @@
       "open_notes": [],
       "page_lang": "en",
       "stage": "model"
+    },
+    {
+      "at": "2026-12-09T07:43:36Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "texture"
     }
   ],
   "mob": "reindeer",
-  "next": 7,
+  "next": 9,
   "notes": [
     {
       "camera": null,
@@ -415,6 +422,125 @@
         "sheet": false,
         "tab": "model"
       }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 882,
+        "part": null,
+        "pitch": 10.0,
+        "time": 0.0,
+        "width": 821,
+        "yaw": 346.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-09T07:41:24Z",
+      "model": "reindeer.bbmodel",
+      "number": 7,
+      "page_lang": "en",
+      "point": {
+        "cube": "muzzle",
+        "face": "north",
+        "part": "body/neck/head/muzzle",
+        "pivot": [
+          0.0,
+          26.0,
+          -11.0
+        ],
+        "pixel": [
+          456,
+          498
+        ],
+        "position": [
+          0.61,
+          19.88,
+          -20.0
+        ],
+        "side": "front",
+        "texel": [
+          109,
+          25
+        ]
+      },
+      "reply": {
+        "at": "2026-12-09T07:42:16Z",
+        "change": null,
+        "evidence": {
+          "region": [
+            424,
+            466,
+            488,
+            530
+          ],
+          "region_changed": 0,
+          "region_pixels": 4096,
+          "view_changed": 0,
+          "view_pixels": 724122
+        },
+        "text": "Left as it is, as answered in note 8: the furred grey-brown muzzle with dark nostrils, no red nose.",
+        "unverified": "the view did not change around the clicked point: 0/4096 px changed in the 64x64 region (424, 466)-(488, 530) around the clicked point, 0/724122 px in the whole view"
+      },
+      "stage": "texture",
+      "status": "resolved",
+      "text": "make him rudolf the rednose",
+      "version": {
+        "built": "2026-12-09T07:38:43Z",
+        "hash": "42058906a405"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": null,
+      "created": "2026-12-09T07:42:11Z",
+      "model": null,
+      "number": 8,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-09T07:41:32Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [],
+              "text": "forget it"
+            },
+            "header": "Red nose",
+            "kind": "single",
+            "options": [
+              {
+                "description": "nostrils and a dark band across the nose top, grey-brown fur",
+                "label": "Natural, darker nose",
+                "recommended": true
+              },
+              {
+                "description": "",
+                "label": "Keep it as it is",
+                "recommended": false
+              },
+              {
+                "description": "recorded under Contributor decisions; the owner may refuse it",
+                "label": "Red nose anyway",
+                "recommended": false
+              }
+            ],
+            "question": "A red nose is not on the real animal: a reindeer's muzzle is fully furred, grey-brown, with dark nostrils (it keeps the nose warm). It would also make the mob a copy of a well-known Christmas character (Rudolph is a trademarked character), which the pack's rule against recreating other works rules out, and it needs a red ramp. The nearest realistic alternative: a darker, more visible nose area (dark nostrils and a dark band across the nose top). What should I do?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-09T07:42:16Z",
+        "change": null,
+        "text": "Nothing changed: the nose stays natural."
+      },
+      "stage": "texture",
+      "status": "resolved",
+      "text": ""
     }
   ]
 }

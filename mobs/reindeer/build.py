@@ -48,6 +48,8 @@ Face (front of the skull, 8 wide x 6 high, top row first; E eye on the side, M m
 
 from brutalvanilla.build import Box, Model, Part, mirror
 
+import texture
+
 NECK_LEAN = -35   # the neck's top forward
 HEAD_TILT = 10    # the head back against the neck: net 25 degrees nose-down
 MUZZLE_TIP = -8   # the muzzle nose-down from the skull, so the nose bridge slopes
@@ -121,4 +123,7 @@ def build(form=None):
 
     tail = body.add(Part("tail", pivot=(0, 17, 10)))
     tail.add(Box("tail", (2, 4, 1))).at((-1, 13, 10))
+
+    mob.add_texture(mob.name, texture.paint(mob))
+    mob.add_texture(f"{mob.name}_blink", texture.paint(mob, blink=True))
     return mob
