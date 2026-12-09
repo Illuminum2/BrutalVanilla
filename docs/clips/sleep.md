@@ -135,3 +135,10 @@ ends of the loop lie at the bottom of a breath with no speed and no fade
 is needed), waking to 13.3 s, getting up front first to 16.85 s (the
 hurry stretch), the head shake after it. `ground=True` replaced its
 hand-made tucks of the legs with nothing else changed.
+
+Went wrong on the walrus (2026-12): a roll onto the side, the legs
+sideways, pushed the box legs through the body in `joints` at every
+angle tried. Lying on the belly with all four flippers spread flat
+(70 and 60 degrees outward, the body 3 texels down) has none, and is how
+walruses also sleep on land. Its loop is two breaths of 3 s as a scale of
+the body, 3.5 to 9.5 s.

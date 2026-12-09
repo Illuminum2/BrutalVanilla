@@ -27,7 +27,7 @@ EYE_Y, EYE_Z = 16, -22
 
 def skin(p):
     # Lighter and warmer overall (note 7): the large areas sit on steps 3 and 4, the warm tans.
-    value = 3.9 + (p.y - 10) / 12
+    value = 3.3 + (p.y - 10) / 12
     value += 0.5 * (p.ny > 0.5) - 1.0 * (p.ny < -0.5) - 0.3 * (p.nz > 0.5)
     value -= 0.8 * (p.joint < 1)
     value -= 0.6 * np.isin(p.cube, LEGS) + 0.9 * np.isin(p.cube, FLIPPERS)

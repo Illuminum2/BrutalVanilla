@@ -18,7 +18,7 @@ What the idea leaves open, or the real animal does differently:
 - It feeds by rooting: the snout and whiskers sweep the bottom, water jets clear the mud, and it sucks the clam out. `eat_ground` shows the rooting; the game draws no food.
 - Threatening, it raises the head and chest and shows the tusks; the strike is a downward stab of the tusks. Bulls with the largest tusks dominate.
 - Hauling onto ice, it hooks its tusks into the ice and pulls itself up (`haul_out`, a new name). Hauled out, it often stops to scratch with a fore flipper (`scratch`, a new name). Bulls bellow with the head raised (`roar`); the mouth opens a little under the whisker pad, so the head gets a small `jaw`.
-- It sleeps on its side or belly on land. Floating upright on the throat air sac is the water sleep, which is not made now.
+- It sleeps on its belly or side on land; the model sleeps on its belly, because a roll onto the side pushes the box legs through the body. Floating upright on the throat air sac is the water sleep, which is not made now.
 - Blinking is a texture swap (`walrus_blink`). The game turns the head itself.
 
 ## Animations
@@ -32,7 +32,7 @@ What the idea leaves open, or the real animal does differently:
 | `sway` | always (ambient) | `head` drifts 3 degrees each way, nods 1 |
 | `sniff` | gesture, every 8 to 25 s | `head` lifts 6 degrees and nods twice, whiskers working |
 | `eat_ground` | feeding | `body` leans forward; `head` down, snout sweeping side to side in bursts (the loop) |
-| `sleep` | tired | way in: rolls onto its side, flippers go slack; loop: slow heavy breaths; way out: rolls back onto the belly, heaves up on the fore flippers, head lifts |
+| `sleep` | tired | way in: sinks onto the belly, flippers spread flat; loop: slow heavy breaths; way out: head lifts, heaves up on the fore flippers, a shake of the head |
 | `warn` | threatened | `body` rises on the fore flippers; `head` raised and tilted back to show the tusks, a short shake |
 | `attack` | hitting | `head` up, then stabbed down with the tusks; `body` lunges after it |
 | `haul_out` | leaving water onto a ledge or ice | `head` reaches up and hooks the tusks down over the edge; fore flippers scrabble; `body` and `body_rear` heave up after it, hind flippers push |

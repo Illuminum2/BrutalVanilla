@@ -48,6 +48,10 @@ warn = { loop = [0.95, 3.65], claims = ["tail", "ear_right", "ear_left"] }    # 
   now starts and ends in the still pose after a snort (20 degrees per
   second). The moose's still ends on the fourth landing (313): the same
   bounce as at every stamp inside the loop, with a jump of 0.
+- **Neither stamps nor paws** (walrus, 2026-12): the walrus's threat is
+  the head raised with the tusks shown; its loop is a toss of the head
+  up and to the side, 1 s. The body rises in front about the back of the
+  belly (`rot(8, about=...)`), the legs planted.
 
 ## Examples
 
