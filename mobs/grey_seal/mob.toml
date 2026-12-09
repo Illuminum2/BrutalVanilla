@@ -6,7 +6,7 @@ real_animal = "Grey seal (Halichoerus grypus)"
 habitat = "Cold rocky coasts and beaches"
 size = { length = 2.6, height = 0.8, width = 0.8 }   # blocks, standing
 neighbours = ["dolphin", "turtle"]
-stage = "concept"
+stage = "model"
 source = "script"
 palettes = []
 authors = ["Daniel Sonnleitner"]
