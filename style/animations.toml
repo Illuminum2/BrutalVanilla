@@ -152,6 +152,11 @@ kind = "motion"
 play = "gesture"
 means = "One ear flicks back and returns"
 
+[ear_flap]
+kind = "motion"
+play = "gesture"
+means = "Both large ears fan slowly forward and fall back together, to cool"
+
 [tail_swish]
 kind = "motion"
 play = "gesture"
@@ -296,6 +301,16 @@ means = "Digging a small hole, pushing something in, patting it down"
 kind = "motion"
 play = "action"
 means = "Lying down and rolling in dust or mud, getting up"
+
+[drink]
+kind = "motion"
+play = "action"
+means = "Drinking at water: the head or a trunk goes down, sucking or lapping (the loop), up again"
+
+[douse]
+kind = "motion"
+play = "action"
+means = "Taking up water, mud or dust with the trunk and throwing it over the head and back"
 
 [preen]
 kind = "motion"

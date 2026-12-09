@@ -1,0 +1,155 @@
+{
+  "events": [
+    {
+      "at": "2026-12-09T07:37:31Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "de",
+      "stage": "concept"
+    }
+  ],
+  "mob": "african_bush_elephant",
+  "next": 2,
+  "notes": [
+    {
+      "camera": null,
+      "created": "2026-12-09T07:35:03Z",
+      "model": null,
+      "number": 1,
+      "page_lang": "de",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-09T07:34:23Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "graze and browse"
+              ],
+              "text": ""
+            },
+            "header": "Feeding",
+            "kind": "single",
+            "options": [
+              {
+                "description": "grass with the trunk, and leaves high up",
+                "label": "graze and browse",
+                "recommended": true
+              },
+              {
+                "description": "browse later",
+                "label": "graze only",
+                "recommended": false
+              },
+              {
+                "description": "against the vocabulary",
+                "label": "eat_ground as in the idea",
+                "recommended": false
+              }
+            ],
+            "question": "The idea asks for eat_ground, but the vocabulary keeps that name for meat-eaters. An elephant pulls grass from the ground with its trunk (graze) and strips leaves from trees (browse). Which feeding animations?"
+          },
+          {
+            "answer": {
+              "picked": [
+                "ear_flap (new)"
+              ],
+              "text": ""
+            },
+            "header": "Ears",
+            "kind": "single",
+            "options": [
+              {
+                "description": "both ears fan forward and fall back",
+                "label": "ear_flap (new)",
+                "recommended": true
+              },
+              {
+                "description": "one ear flicks back, as other mobs",
+                "label": "ear_flick",
+                "recommended": false
+              },
+              {
+                "description": "ear_flap and ear_flick",
+                "label": "both",
+                "recommended": false
+              }
+            ],
+            "question": "Elephants fan both ears slowly to cool; ear_flick (one ear back) does not show that. Add a new gesture ear_flap for it?"
+          },
+          {
+            "answer": {
+              "picked": [
+                "none now"
+              ],
+              "text": ""
+            },
+            "header": "Extras now",
+            "kind": "multiple",
+            "options": [
+              {
+                "description": "the trunk sucks water and curls to the mouth (new name)",
+                "label": "drink",
+                "recommended": false
+              },
+              {
+                "description": "throws water or dust over its back (new name)",
+                "label": "douse",
+                "recommended": false
+              },
+              {
+                "description": "the real charge: ears back, trunk curled, head low",
+                "label": "charge",
+                "recommended": false
+              },
+              {
+                "description": "all planned for later",
+                "label": "none now",
+                "recommended": true
+              }
+            ],
+            "question": "The idea also names drinking, spraying water and the mock charge before a real charge. The mock charge is warn and is made now. Which of these should be made now too, not later?"
+          },
+          {
+            "answer": {
+              "picked": [
+                "female",
+                "old",
+                "young"
+              ],
+              "text": ""
+            },
+            "header": "Forms",
+            "kind": "multiple",
+            "options": [
+              {
+                "description": "smaller, thinner tusks",
+                "label": "female",
+                "recommended": true
+              },
+              {
+                "description": "long heavy tusks, torn ears",
+                "label": "old",
+                "recommended": true
+              },
+              {
+                "description": "the calf: big head, no tusks",
+                "label": "young",
+                "recommended": true
+              }
+            ],
+            "question": "Which forms should be made after the main model? No coats: elephants are grey everywhere, and the red soil colour is a condition, not made for now."
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-09T07:35:19Z",
+        "change": "561b8c561db7",
+        "text": "Done as answered: graze and browse instead of eat_ground; the new gesture ear_flap (both ears, in style/animations.toml); drink and douse planned (new vocabulary names), charge and shake planned; forms female, old and young; no coats."
+      },
+      "stage": "concept",
+      "status": "resolved",
+      "text": ""
+    }
+  ]
+}
