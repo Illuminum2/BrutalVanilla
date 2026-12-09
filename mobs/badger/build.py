@@ -1,66 +1,66 @@
 """The European badger (the main model).
 
-Size: card 0.9 x 0.4 x 0.4 blocks -> about 14 long, 6 high, 6 wide texels. Taken as
-23 long (nose to rump; 26 with the tail), 10 high (with the ears), 10 wide: at the card's size a 1-texel
-step is a seventh of the height, too coarse for the smooth outline and the striped
-wedge of a head the notes ask for (notes 1 to 3; option B against A at card size).
+Size: 18 long (nose to rump; 20.5 with the tail), 7 high, 8 wide texels: about 1.1 x 0.44 x 0.5
+blocks. The idea had 0.9 x 0.4 x 0.4; the first model was 23 x 10 x 10 (1.43 blocks nose to rump),
+taken that large for a smooth outline and a larger striped face (notes 1 to 3). Update 1 made it
+about three quarters of that, box by box in whole texels: the owner found it too big next to the
+vanilla fox. The note numbers below are the first model's; its measures are given as "was".
 
 Approach: a smooth outline in 1-texel steps, read from the side reference
 (refs/side.jpg on a grid): the back nearly level, a steep rounded rump, the belly fur
 hanging low between the legs, a long low head with no visible neck whose nose
-sits a texel up the snout's front; proportions from the owner's concept image (head about half the
+fills the snout's front; proportions from the owner's concept image (head about half the
 height, legs about 0.3 of it).
 
-Side view (z from the nose tip, -15, to the rump, 8; y up):
-  top line      snout tip about 5.6, sloping up over snout and muzzle to 7 at the skull (notes 19,
-                21), skull 8,
-                torso 8, back 9 (z -6..5), torso 8 to z 7, rump 7..3
-                (note 7: the body a texel lower, 8 -> 7 deep)
-  underside     snout tip about 3.1 rising to 4 under the muzzle, skull 3 (no throat or chin box: notes 8,
-                9), belly 2 between
-                the legs, flanks 3
+Side view (z from the nose tip, about -12, to the rump, 6; y up):
+  top line      snout tip about 4.2, sloping up over snout and muzzle to 5 at the skull (notes 19,
+                21), skull 6,
+                torso 6, back 7 (z -5..3), torso 6 to z 5, rump 5..2
+  underside     snout tip about 2.2 rising to 3 under the muzzle, skull 2 (no throat or chin box: notes 8,
+                9), belly 1 between
+                the legs, flanks 2
                 (the flank fringe hangs to 1)
-Top view, the width from the nose: nose pad 2 (painted), snout 4, muzzle 6, skull 8, torso 10, rump 8;
-  the back's top 6 wide.
+Top view, the width from the nose: snout 2 (its front the nose pad), muzzle 4, skull 6, torso 8, rump 6;
+  the back's top 4 wide.
 
 Part list (texels, w x h x l; at() corners are the left, bottom, front corner):
-  body              torso 10x5x13 (y 3..8), back 6x1x11 on it (y 8..9, z -6..5): a rounded top;
-                    belly 8x1x9 under it (y 2..3); rump 8x4x1 behind it
-    head            skull 8x5x5 (1 in the torso)
-      muzzle        muzzle 6x3x3 and snout 4x3x2, tipped 12 degrees nose-down about the skull's
-                    front, their tops in one line (notes 19, 21, 26); the nose pad (2x2) and the
-                    black lip below it painted on the snout's front
-    neck            6x3x4, hidden in the skull at rest; fills the bend when the head curls round (note 16)
-      ear_right/left  2x2x1 each, on the skull's top corners, a texel in front of the body
-    fringe_right/left  planes 0x2x3 hanging from the torso's lower side edges between the
+  body              torso 8x4x10 (y 2..6; was 10x5x13), back 4x1x8 on it (y 6..7, z -5..3): a rounded top;
+                    belly 6x1x7 under it (y 1..2); rump 6x3x1 behind it
+    head            skull 6x4x4 (1 in the torso; was 8x5x5)
+      muzzle        muzzle 4x2x2 and snout 2x2x2 (were 6x3x3 and 4x3x2), tipped 12 degrees nose-down
+                    about the skull's front, their tops in one line (notes 19, 21, 26); the nose pad
+                    (2x2) painted on the snout's front, all of it
+    neck            4x2x3, hidden in the skull at rest; fills the bend when the head curls round (note 16)
+      ear_right/left  2x1x1 each (were 2x2x1), on the skull's top corners, a texel in front of the body
+    fringe_right/left  planes 0x1x3 hanging from the torso's lower side edges between the
                        legs: the long flank fur
-    front_leg_right/left  leg 4x4x4 (1 texel sunk in, 3 showing), claws 4x1x1 in front of
+    front_leg_right/left  leg 3x3x3 (1 texel sunk in, 2 showing; was 4x4x4), claws 3x1x1 in front of
                           its foot: the long digging claws
-    hind_leg_right/left   leg 4x4x4, flush with the torso's back; claws 4x1x1 in front of its
+    hind_leg_right/left   leg 3x3x3, flush with the torso's back; claws 3x1x1 in front of its
                           foot: shorter than the front ones in life, but a texel is the least a box has
-    tail            2x2x4 out of the rump, hanging 25 degrees
+    tail            2x2x3 out of the rump, hanging 25 degrees
   21 boxes.
 
-Proportion sheet (against the torso length 13):
-  head 8.8 out in front of the torso (skull 4 + tipped muzzle and snout 4.8); 8.8/13 = 0.68
-  head height 5 (y 3..8) of 9 = 0.56 (concept about 0.5); width 8/10 = 0.8
-  legs 3 showing of 9 = 0.33 (concept about 0.28); 4 thick, centred pivots
-  body 7 deep (y 2..9) of 13 = 0.54; width 10
+Proportion sheet (against the torso length 10; the first model's ratio in brackets):
+  head 6.9 out in front of the torso (skull 3 + tipped muzzle and snout 3.9); 6.9/10 = 0.69 (0.68)
+  head height 4 (y 2..6) of 7 = 0.57 (0.56; concept about 0.5); width 6/8 = 0.75 (0.8)
+  legs 2 showing of 7 = 0.29 (0.33; concept about 0.28); 3 thick (the hip a half texel off the middle)
+  body 6 deep (y 1..7) of 10 = 0.6 (0.54); width 8
 
 Signature features: the striped face, the long low wedge of a head, the low wide body
 with fur hanging low, the long front claws (the hind claws, shorter in life, the same box).
 
 Face (fronts from the skull forward, top row first; W white, B black stripe, E eye in
 the stripe, . covered by the box in front):
-  skull 8 x 5, x -4..4, y 3..8   B B E W W E B B   y 7   eyes x -2 and +1, in the stripes
-                                 B . . . . . . B   y 6
-                                 W . . . . . . W   y 5, muzzle in front
-                                 G G G G G G G G   y 3..5, grey below the muzzle (note 27)
-  muzzle 6 x 3 and snout 4 x 3, tipped (notes 19, 21): the stripes run on over both, the white
-  centre stripe x -1..1 between them; on the snout's front the nose pad (2 x 2, x -1..1, top two
-  rows) and the black lip (its lowest row). texture.py paints them from where they lie tipped.
-Stripes: |x| 1..4 on the skull's top, over the eyes to the ears; on the sides the top row
-(white under the ears), two rows at the eye, the white cheek below and grey under that
+  skull 6 x 4, x -3..3, y 2..6   B E W W E B   y 5   eyes x -2 and +1, in the stripes
+                                 B . . . . B   y 4
+                                 W . . . . W   y 3, muzzle in front
+                                 G G G G G G   y 2, grey below the muzzle (note 27)
+  muzzle 4 x 2 and snout 2 x 2, tipped (notes 19, 21): the stripes run on over the muzzle, the white
+  centre stripe x -1..1 between them and over the snout; the snout's front is the nose pad (2 x 2).
+  texture.py paints them from where they lie tipped.
+Stripes: |x| 1..3 on the skull's top, over the eyes to the ears; on the sides the front column
+two rows deep (the eye), white behind it under the ears, the white cheek below and grey under that
 (notes 27, 29, 31).
 """
 
@@ -79,11 +79,11 @@ TAIL_DROOP = 25   # degrees the tail hangs at rest (+x lowers a part reaching ba
 # lifts the nose, on a part hanging below its pivot it swings the lower end forward, on the
 # tail (reaching back) it lowers the tip. +z lifts a part's right side: on fringe_right,
 # hanging below its pivot, it swings the lower edge out.
-HIND_HIPS = (0, 3, 5)   # the hind legs' pivots: the body tips about them when digging
-DIG_PITCH = -3          # body nose-down while digging; front hips drop about 0.35 texel
+HIND_HIPS = (0, 2, 3)   # the hind legs' pivots: the body tips about them when digging
+DIG_PITCH = -3          # body nose-down while digging; front hips drop about 0.3 texel
 DIGGING = Pose(
     body=rot(DIG_PITCH, about=HIND_HIPS),
-    head=rot(-6),                                      # nose down to the hole, clear of the paws
+    head=rot(-6) + pos(0, 0.3, -0.3),                  # nose down to the hole, lifted a little off the paws under the chin
     tail=rot(-10),                                     # the tail lifts a little against the tip
     ear_right=rot(12), ear_left=rot(12),               # ears folded back
 )
@@ -104,80 +104,85 @@ EATING = Pose(body=rot(-3) + pos(0, -0.3, 0), head=rot(-13), neck=rot(-6), tail=
 
 # The bite, of the head alone: drawn back, then thrown forward out of the chest (the neck filler
 # shows behind it) and snapped down. Legs and body are the gait's; the game carries the mob forward.
-LUNGE = 1.0   # texels the head reaches out of the chest
-GATHERED = Pose(head=rot(-6) + pos(0, 0, 0.7), tail=rot(-15)) | EARS_BACK
+LUNGE = 0.75  # texels the head reaches out of the chest
+GATHERED = Pose(head=rot(-6) + pos(0, 0, 0.5), tail=rot(-15)) | EARS_BACK
 BITING = Pose(head=rot(10) + pos(0, 0, -LUNGE), neck=pos(0, 0, -LUNGE / 2), tail=rot(-30)) | EARS_BACK
 BITTEN = Pose(head=rot(-12) + pos(0, 0, -LUNGE), neck=pos(0, 0, -LUNGE / 2), tail=rot(-30)) | EARS_BACK
 
-# Lying: the belly (y 2) on the ground, the legs folded up into the body; they move in a little,
+# Lying: the belly (y 1) on the ground, the legs folded up into the body; they move in a little,
 # so their sides do not lie in the plane of the body's. The flank fur lies over them.
-LOW = 2
+LOW = 1
 TUCKED = Pose(front_leg_right=pos(-0.3, LOW, 0), hind_leg_right=pos(-0.3, LOW, 0),
-              fringe_right=rot(0, 0, 14) + pos(0, 1, 0))
+              fringe_right=rot(0, 0, 14))
 TUCKED = TUCKED | TUCKED.mirrored()
 LYING = Pose(body=pos(0, -LOW, 0), head=pos(0, -1, 0), neck=pos(0, -0.5, 0)) | TUCKED
 CURLED = Pose(
     body=pos(0, -LOW, 0),
-    head=rot(0, -115, 0) + pos(-3, -1, -5.5),   # turned right across the chest, the cheek against it
-    neck=pos(-1, -1.2, 0),                      # hidden in the skull again
+    head=rot(0, -115, 0) + pos(-2.25, -1, -4.5),   # turned right across the chest, the cheek against it
+    neck=pos(-0.75, -1, 0),                     # hidden in the skull again
     tail=rot(5, 75, 0),                         # round the rump to the same side
 ) | TUCKED
 
 # Getting up.
-LOOKING = LYING | Pose(head=rot(8, -20, 0) + pos(0, -0.5, -0.5), neck=rot(4, -10, 0) + pos(0, -0.3, 0))
+LOOKING = LYING | Pose(head=rot(8, -20, 0) + pos(0, -0.4, -0.4), neck=rot(4, -10, 0) + pos(0, -0.2, 0))
 YAWN = LYING | Pose(head=rot(20), neck=rot(10)) | EARS_BACK
-FRONT_UP = Pose(body=rot(10) + pos(0, -1, 0), head=rot(-6))
-STRETCH = Pose(body=rot(-12) + pos(0, -0.5, 1.6), head=rot(22), neck=rot(11), tail=rot(-25)) | EARS_BACK
-STRETCH_BACK = Pose(body=rot(3) + pos(0, 0, -1.2), head=rot(4), tail=rot(-10))
+FRONT_UP = Pose(body=rot(10) + pos(0, -0.5, 0), head=rot(-6))
+STRETCH = Pose(body=rot(-10) + pos(0, -0.2, 1.0), head=rot(22), neck=rot(11), tail=rot(-25)) | EARS_BACK
+STRETCH_BACK = Pose(body=rot(3) + pos(0, 0, -0.9), head=rot(4), tail=rot(-10))
 POSES = {"digging": DIGGING, "crouch": CROUCH, "bristled": BRISTLED, "eating": EATING, "gathered": GATHERED,
          "biting": BITING, "bitten": BITTEN, "lying": LYING, "curled": CURLED, "looking": LOOKING, "yawn": YAWN,
          "front_up": FRONT_UP, "stretch": STRETCH, "stretch_back": STRETCH_BACK}
 
 
+HIP = (2, 2)   # a leg's pivot, x and y: half a texel in from the middle of its 3 texels, at the torso's underside
+BODY_PIVOT_Y = 4
+
+
 def leg(name, front):
-    """A leg on the right side: 4x4x4, its top a texel inside the torso (y 3), with claws
-    reaching a texel forward along the ground (front and hind)."""
+    """A leg on the right side: 3x3x3, its top a texel inside the torso (y 2), with claws
+    reaching a texel forward along the ground (front and hind). The hip is over the middle of
+    the sole, claws included."""
     part = Part(name)
-    z = -4 if front else 3
-    box = part.add(Box(name, (4, 4, 4))).at((1, 0, z))
-    part.add(Box(name.replace("leg", "claws"), (4, 1, 1))).at((1, 0, z - 1))
-    part.pivot = box.point("top", offset={"bottom": 1})   # the hip, at the torso's underside
+    z = -4 if front else 2
+    part.add(Box(name, (3, 3, 3))).at((1, 0, z))
+    part.add(Box(name.replace("leg", "claws"), (3, 1, 1))).at((1, 0, z - 1))
+    part.pivot = (HIP[0], HIP[1], z + 1)
     return part
 
 
 def build(variant=None):
     mob = Model("badger")
 
-    body = mob.add(Part("body", pivot=(0, 6, 0)))
-    body.add(Box("torso", (10, 5, 13))).at((-5, 3, -6))
-    body.add(Box("back", (6, 1, 11))).at((-3, 8, -6))     # rounds the top; ends 2 before the rump (note 12)
-    body.add(Box("belly", (8, 1, 9))).at((-4, 2, -4))     # hanging fur between the legs
-    body.add(Box("rump", (8, 4, 1))).at((-4, 3, 7))       # rounds the rear off
+    body = mob.add(Part("body", pivot=(0, BODY_PIVOT_Y, 0)))
+    body.add(Box("torso", (8, 4, 10))).at((-4, 2, -5))
+    body.add(Box("back", (4, 1, 8))).at((-2, 6, -5))      # rounds the top; ends 2 before the rump (note 12)
+    body.add(Box("belly", (6, 1, 7))).at((-3, 1, -3))     # hanging fur between the legs
+    body.add(Box("rump", (6, 3, 1))).at((-3, 2, 5))       # rounds the rear off
 
     # A neck inside the skull at rest (note 16): what shows behind the head while it curls round.
-    neck = body.add(Part("neck", pivot=(0, 6, -5)))
-    neck.add(Box("neck", (6, 3, 4))).at((-3, 4, -8))
-    head = body.add(Part("head", pivot=(0, 6, -5)))     # the neck, a texel inside the torso
-    head.add(Box("skull", (8, 5, 5))).at((-4, 3, -10))
+    neck = body.add(Part("neck", pivot=(0, 4, -4)))
+    neck.add(Box("neck", (4, 2, 3))).at((-2, 3, -6))
+    head = body.add(Part("head", pivot=(0, 4, -4)))     # the neck, a texel inside the torso
+    head.add(Box("skull", (6, 4, 4))).at((-3, 2, -8))
     # In front of the skull a smaller muzzle and a still smaller snout, tipped together, their tops
     # in one line: the bridge of the nose slopes down instead of stepping (notes 19, 21, 26).
-    muzzle = head.add(Part("muzzle", pivot=(0, 7, -10), rotation=(MUZZLE_TIP, 0, 0)))
-    muzzle.add(Box("muzzle", (6, 3, 3))).at((-3, 4, -13))
-    muzzle.add(Box("snout", (4, 3, 2))).at((-2, 4, -15))     # the nose pad painted on its front
-    ear = head.add(Part("ear_right", pivot=(3, 8, -7)))
-    ear.add(Box("ear_right", (2, 2, 1))).at((2, 8, -8))   # a texel clear of the body: free to nod (note 11: kept here)
+    muzzle = head.add(Part("muzzle", pivot=(0, 5, -8), rotation=(MUZZLE_TIP, 0, 0)))
+    muzzle.add(Box("muzzle", (4, 2, 2))).at((-2, 3, -10))
+    muzzle.add(Box("snout", (2, 2, 2))).at((-1, 3, -12))     # its front is the nose pad, painted
+    ear = head.add(Part("ear_right", pivot=(2, 6, -6)))
+    ear.add(Box("ear_right", (2, 1, 1))).at((1, 6, -7))   # a texel clear of the body: free to nod (note 11: kept here)
     head.add(mirror(ear))
 
-    fringe = body.add(Part("fringe_right", pivot=(5, 3, 2)))
-    fringe.add(Box("fringe_right", (0, 2, 3))).at((5, 1, 0))
+    fringe = body.add(Part("fringe_right", pivot=(4, 2, 0)))
+    fringe.add(Box("fringe_right", (0, 1, 3))).at((4, 1, -1))
     body.add(mirror(fringe))
 
     for name, front in (("front_leg_right", True), ("hind_leg_right", False)):
         right = body.add(leg(name, front))
         body.add(mirror(right))
 
-    tail = body.add(Part("tail", pivot=(0, 6, 8), rotation=(TAIL_DROOP, 0, 0)))
-    tail.add(Box("tail", (2, 2, 4))).at((-1, 4, 7))   # 4 long (note 13)
+    tail = body.add(Part("tail", pivot=(0, 5, 6), rotation=(TAIL_DROOP, 0, 0)))
+    tail.add(Box("tail", (2, 2, 3))).at((-1, 3, 5))   # 3 long (note 13 made the first model's 4)
 
     walk(mob)
     run(mob)
@@ -232,15 +237,15 @@ def bend_neck(timeline, start, end):
     def part_way(amount):
         return lambda t: amount * np.sin(np.pi * np.clip((np.asarray(t) - start) / (end - start), 0, 1))
     timeline.add("neck", "rotation", y=part_way(-28))
-    timeline.add("neck", "position", x=part_way(-1), z=part_way(-1))
+    timeline.add("neck", "position", x=part_way(-0.75), z=part_way(-0.75))
 
 
 def walk(mob):
     """Slow lateral-sequence walk (behaviour.md, Gait), the rolling waddle as body roll the
     legs are solved under (more roll makes the short legs splay over 4 degrees)."""
     anim = mob.animation("walk", 1.0, "loop")
-    gait.walk(mob, anim, gait.WALK, swing=16,
-              body=gait.body_motion(roll=1.5, pitch=0.3, heave=0.15, surge=0.2))
+    gait.walk(mob, anim, gait.WALK, swing=18,
+              body=gait.body_motion(roll=1.5, pitch=0.3, heave=0.11, surge=0.15))
     # The head stays low and swings a little against the roll, nods after each front
     # footfall (0.25, 0.75); ears, tail and flank fur follow later and smaller.
     curve(anim, "head", "rotation", x=wave(1.5, 0.5, -0.1), y=wave(4, 1.0, 0.5), z=wave(2, 1.0, 0.45))
@@ -280,19 +285,19 @@ def dig(mob):
     anim = mob.animation("dig", 4.0, "once")
     t = Timeline(anim, planted=("hind_leg_right", "hind_leg_left"),
                  tolerance={"rotation": 0.1, "position": 0.01})   # so the loop section closes
-    # The paws' middle position (10 degrees forward, a texel up in the socket) comes with the pose, so
+    # The paws' middle position (10 degrees forward, 0.75 texel up in the socket) comes with the pose, so
     # the front feet stay out of the ground while the chest tips down onto them.
-    paws = Pose(front_leg_right=rot(10) + pos(0, 1, 0), front_leg_left=rot(10) + pos(0, 1, 0))
+    paws = Pose(front_leg_right=rot(10) + pos(0, 0.75, 0), front_leg_left=rot(10) + pos(0, 0.75, 0))
     # The loop's ends (0.825, 3.225) lie clear of the scraping's fades, an eighth of a scrape before a
     # paw's middle, where neither the swing nor the lift turns sharply; keys on them.
     t.at(0, REST).at(0.4, DIGGING | paws).hold(until=0.825).hold(until=3.225).hold(until=3.6).at(4.0, REST)
     scraping = (0.4, 3.6)
     for leg, phase in (("front_leg_right", 0.0), ("front_leg_left", 0.5)):
         # forward (lower end out) to 30 degrees, back to -10: the paw rakes the earth back;
-        # lifted in its socket most at both ends of the swing (0.7 to 1.3 texel, twice per
+        # lifted in its socket most at both ends of the swing (0.5 to 1 texel, twice per
         # scrape): the heel dips when the paw reaches forward, the claws when it rakes back
         t.add(leg, "rotation", x=between(wave(20, 0.6, phase), *scraping, fade=0.3))
-        t.add(leg, "position", y=between(wave(0.3, 0.3, 2 * phase - 0.25), *scraping, fade=0.3))
+        t.add(leg, "position", y=between(wave(0.25, 0.3, 2 * phase - 0.25), *scraping, fade=0.3))
     t.add("head", "rotation", x=between(wave(2, 0.6, 0.1), *scraping, fade=0.3))   # bobs with the scraping
     t.add("body", "rotation", z=between(wave(1.5, 1.2), *scraping, fade=0.3))       # rocks onto each working paw
     t.write()
@@ -323,7 +328,7 @@ def run(mob):
     """The bounding gallop of a fleeing badger: the hind feet land close together with the front
     up, then the front feet with the rump up, off the ground in between; head level."""
     anim = mob.animation("run", 0.5, "loop")
-    gait.walk(mob, anim, GALLOP, swing=26, body=gait.body_motion(heave=0.3, pitch=wave(2, 0.5, 0.1)))
+    gait.walk(mob, anim, GALLOP, swing=29, body=gait.body_motion(heave=0.22, pitch=wave(2, 0.5, 0.1)))
     curve(anim, "head", "rotation", x=2 + wave(-3, 0.5, 0.05))
     curve(anim, "tail", "rotation", x=-18 + wave(6, 0.5, -0.1))
     for ear, phase in (("ear_right", 0.0), ("ear_left", -0.04)):
@@ -431,5 +436,6 @@ def sleep(mob):
     for leg in LEGS:                    # the feet stay flat on the ground under the rolling body
         side = 1 if leg.endswith("right") else -1
         t.add(leg, "rotation", z=shake(-4, 0.06))
-        t.add(leg, "position", x=shake(-4, 0.06, 3 * np.pi / 180), y=shake(-4, 0.06, side * 3 * np.pi / 180))
+        t.add(leg, "position", x=shake(-4, 0.06, (BODY_PIVOT_Y - HIP[1]) * np.pi / 180),
+              y=shake(-4, 0.06, side * HIP[0] * np.pi / 180))
     t.write()

@@ -26,7 +26,7 @@
         "hind_leg_left",
         "hind_leg_right"
       ],
-      "stride": 0.178
+      "stride": 0.138
     },
     "run": {
       "play": "gait",
@@ -52,7 +52,7 @@
         "hind_leg_left",
         "hind_leg_right"
       ],
-      "stride": 0.783
+      "stride": 0.61
     },
     "breathe": {
       "play": "ambient",

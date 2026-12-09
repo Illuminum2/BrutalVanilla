@@ -12,6 +12,7 @@
 - `check`'s vocabulary warnings were a complete checklist for the owner's request, apart from `attack`.
 - A `--question` with options got an answer within seconds, three times.
 - `joints` and `build --compare` proved that a box added late changed nothing already approved.
+- Update 1: (Claude Code, Claude Fable 5.2, one session without the contributor at the page; the whole mob made about three quarters of its size.) `gait.walk` took legs of an odd width, whose hip cannot sit in the middle on whole texels, without a warning and with the feet within 0.03 texel (walk) and 0.14 (run). `measure`'s "measured minus card" line and the stride in the play data's diff gave the old and new sizes with no arithmetic of my own. `update` did branch, event, push and draft pull request in one command.
 
 ## What did not work
 
@@ -24,6 +25,7 @@
 - Building took 1.5 to 4.5 minutes with ten animations while other builds ran on the same computer.
   `build` keys every animation again even when one pose changed. `build --animation <name>` would help.
 - `Timeline(planted=...)` on all four legs of a 7 second animation was too slow to use here.
+- Update 1: `texture.py`'s rules are thresholds in model coordinates (`p.y >= 6`, `p.z < -9`), so a resize meant rewriting about fifteen numbers by hand, and `build --compare` could only say "0 of 0 cubes of the same size unchanged": nothing tells whether the smaller texture still follows the approved one. `joints` has no baseline: of its CHECK lines I could not tell new from old until I ran it on the merged model in another checkout (the earlier [badger-compare-old-animation](badger-compare-old-animation.md) again). `joints badger --sweep` together with the per-animation runs took over two minutes. `preview --pose` refuses `--camera`, so a pose from an angle had to be a frame of the animation that holds it. The run was made with the owner away and the agent told not to block on `notes --wait`: the workflow and the `mob-update` skill have no such path, and the agent that ran me reports that the page offers no approval or Ship while no agent waits, so the owner could not sign off until one did.
 
 ## Tips and tricks
 
@@ -36,6 +38,7 @@
   the neck's colours until the box moved a texel.
 - In `sleep`, write every formula so it is 0 at 0 s; then the three sleep animations join exactly.
 - Time one animation by replacing the others in `build.py` with empty functions from a throwaway script.
+- Update 1: to resize a mob, shrink box by box in whole texels and write the old ratios next to the new in the proportion sheet; scale every `pos()` in the poses and every texel amount of `body_motion`, leave the `rot()` angles. The stride follows the leg length, not the body: legs 3 -> 2 gave 0.68 of the stride on a body of 0.78, and 2 degrees more swing (16 -> 18, 26 -> 29) brought it to 0.78. A leg of an odd width gets its pivot by hand (`part.pivot = ...`), since `point()` refuses the half texel; name the hip's measures (`HIP`, `BODY_PIVOT_Y`) so the shake's foot compensation follows them. Look at what now lies under what: the claws came to sit a texel under the back of the skull, and every pose that lowers the chest (dig, stretch) pushed them into it by up to 1.4 texel until the paws' lift and the head were eased.
 
 ## Problems found
 
@@ -43,6 +46,7 @@
 - `preview --animation` leaves an untracked strip in `preview/`, which `git add mobs/<id>` picks up.
 - `measure --pose` shows a pose without the feet that `build.py` solves later, so it reports feet below
   the ground that the animation does not have.
+- Update 1: `joints --animation attack` marks a gap of 0.91 between the skull and a front leg as CHECK though the point lies inside the torso, where nothing shows. `behaviour.md`'s summary said "about 12 degrees of leg swing" while `build.py` had 16. `texture.py` placed the eyes "in the outer column of each stripe" where `build.py`'s face grid has them in the inner one. `update` prints its reminder about a new session also in one. The virtual environment has no pytest, so the tests could not be run from it.
 
 ## Owner pass (2026-12-03)
 

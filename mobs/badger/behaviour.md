@@ -6,7 +6,7 @@
 - Walk, run, breathing and a small sway while it stands, a sniff now and then, eating off the ground, dig (alternating front paws), warn (fur up, head low), a lunging bite, and curling up to sleep.
 - Reads from far by the black-and-white striped face on a grey wedge body, with short, thick dark legs.
 - The body rolls with each step; the short tail and small ears only follow, late and small.
-- Walk: a slow lateral four-beat walk with a rolling waddle, about 12 degrees of leg swing; a low bounding gallop when fleeing or charging.
+- Walk: a slow lateral four-beat walk with a rolling waddle, 18 degrees of leg swing; a low bounding gallop when fleeing or charging.
 
 ## Behaviour
 
@@ -72,4 +72,5 @@ the roll and stays low, and the tail and ears follow late and small.
 ## Contributor decisions
 
 - Model size 1.61 x 0.62 x 0.62 blocks (option B; note 7 lowered the body, the ears stand to 0.62, note 13 lengthened the tail), not the idea's 0.9 x 0.4 x 0.4, for a smoother outline and a larger striped face; concern: pig-sized, larger than a real badger next to the fox.
+- Update 1: the model about three quarters of that, 1.23 x 0.44 x 0.5 blocks (1.12 nose to rump, was 1.43), because the owner found it too big next to the fox; still above the idea's 0.9 x 0.4 x 0.4, as the owner asked for "a bit" smaller, not the real animal's size. With it the ears are 1 texel high and no longer stand above the back, the snout is 2 texels wide with the nose pad as its whole front, and the legs show 2 texels.
 - The underside of the head grey, and the side stripe shown only at the eye with a white cheek and grey below (the owner's notes 25 and 27, from a painted sketch); concern: a real badger's chin and throat are black, and its stripe runs along the side of the head from the eye to the ear.
