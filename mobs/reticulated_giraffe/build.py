@@ -10,7 +10,7 @@ narrower muzzle with a jaw under it; plain thin column legs split at the knee (f
 (hind) for drinking and lying down. Patches, mane, stockings and eyes are painted.
 
 Part list (texels, w x h x l):
-  body              chest 10x16x18, rump 8x11x14 (its top 5 below the chest's)
+  body              chest 10x16x18, rump 8x13x15 in a part of its own, sloping RUMP_SLOPE down from the withers
     neck            8x20x9, leaning NECK_LEAN forward from its base in the chest's front top
       neck_upper    6x17x7, leaning UPPER_LEAN further
         head        skull 6x6x8, muzzle 4x4x7; tipped by HEAD_LIFT so the nose points down 35
@@ -31,7 +31,7 @@ Closest mobs: moose (2x3 legs, chest 10x13x14 + rump 8x11x13, skull 8 + muzzle 8
 Proportion sheet (against the body length 31 = chest 18 + rump 14 - 1 overlap):
   legs under the chest 30 / withers 46 = 0.65 (a real giraffe about 0.55, longer here to read at distance)
   neck about 37 = 1.2 of the body; head 15 long (skull 8 + muzzle 7) = 0.48
-  withers 46, rump 41; body 10 wide, 16 deep (moose 10 x 13)
+  withers 46, rump 41 at the tail; body 10 wide, 16 deep (moose 10 x 13)
 
 Signature features: the very long leaning neck, the long legs with the back sloping down to the
   tail, the ossicones (and the reticulated patches, painted).
@@ -48,6 +48,9 @@ Face (front of the skull, 6 wide x 6 high, top row first; O ossicone, E eye, M m
 
 from brutalvanilla.build import Box, Model, Part, mirror
 
+import texture
+
+RUMP_SLOPE = 20    # the rump's back down
 NECK_LEAN = -20    # the lower neck's top forward
 UPPER_LEAN = -5    # the upper neck further forward
 HEAD_LIFT = -10    # the head tipped further down against the neck, so the nose points about 35 down
@@ -66,7 +69,10 @@ def build(form=None):
 
     body = mob.add(Part("body", pivot=(0, 38, 0)))
     body.add(Box("chest", (10, 16, 18))).at((-5, 30, -17))
-    body.add(Box("rump", (8, 11, 14))).at((-4, 30, 0))
+    # the rump level with the withers at its front and sloping down to the tail, so the chest's back
+    # face shows no wall above it (notes 2-4)
+    rump = body.add(Part("rump", pivot=(0, 46, 0), rotation=(RUMP_SLOPE, 0, 0)))
+    rump.add(Box("rump", (8, 13, 15))).at((-4, 33, 0))
 
     neck = body.add(Part("neck", pivot=(0, 42, -13), rotation=(NECK_LEAN, 0, 0)))
     neck.add(Box("neck", (8, 20, 9))).at((-4, 40, -17))   # its foot 6 inside the chest
@@ -99,4 +105,7 @@ def build(form=None):
     tail.add(Box("tail", (2, 14, 1))).at((-1, 26, 13))
     tuft = tail.add(Part("tail_tuft", pivot=(0, 27, 14)))
     tuft.add(Box("tail_tuft", (2, 5, 2))).at((-1, 22, 13))
+
+    mob.add_texture(mob.name, texture.paint(mob))
+    mob.add_texture(f"{mob.name}_blink", texture.paint(mob, blink=True))
     return mob

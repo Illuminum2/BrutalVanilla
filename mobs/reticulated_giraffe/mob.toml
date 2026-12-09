@@ -6,9 +6,9 @@ real_animal = "Reticulated giraffe (Giraffa reticulata)"
 habitat = "Dry savanna with acacia trees"
 size = { length = 3, height = 5, width = 0.9 }   # blocks, standing
 neighbours = ["camel", "llama"]
-stage = "model"
+stage = "texture"
 source = "script"
-palettes = []
+palettes = ["red_deer_coat", "lynx_cream", "lynx_dark"]
 authors = ["MaxLettner"]
 tools = "build.py with a coding agent"
 
