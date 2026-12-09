@@ -144,6 +144,7 @@ CLINGING = Pose(
     hind_leg_right=rot(-12, 0, -3), hind_leg_left=rot(-12, 0, 3),
     tail=rot(-10), ruff=rot(150),                                       # the ruff up against the chest, clear of the forelegs
 )
+COATS = (None, "coastal")   # the card's [coats]: textures painted by texture.paint(coat=...)
 POSES = {"crouch": CROUCH, "reared": REARED, "half_reared": HALF_REARED, "slam": SLAM, "eating": EATING,
          "lying": LYING, "sleeping": SLEEPING, "lying_down": LYING_DOWN, "front_up": FRONT_UP,
          "stretch": STRETCH, "rubbing": RUBBING, "clinging": CLINGING}
@@ -202,8 +203,10 @@ def build(form=None):
     sleep(mob)
 
     name = mob.name if form is None else f"{mob.name}_{form}"
-    mob.add_texture(name, texture.paint(mob))
-    mob.add_texture(f"{name}_blink", texture.paint(mob, blink=True))
+    for coat in COATS:
+        coat_name = name if coat is None else f"{name}_{coat}"
+        mob.add_texture(coat_name, texture.paint(mob, coat=coat))
+        mob.add_texture(f"{coat_name}_blink", texture.paint(mob, blink=True, coat=coat))
     return mob
 
 

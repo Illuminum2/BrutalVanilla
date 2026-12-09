@@ -32,3 +32,6 @@ eat_ground = { loop = [1.05, 3.45], claims = ["head"] }
 rub = { loop = [1.55, 4.75], claims = ["body", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "ruff"] }
 sleep = { loop = [3.75, 9.75], hurry = { from = 12.3, to = 15.3, least = 1.2 }, claims = ["body", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "ear_right", "ear_left", "ruff", "fringe_right", "fringe_left"] }
 ear_flick = { every = [3, 10] }
+
+[coats]
+coastal = "Lighter, warmer mid-brown, short sleek fur: the ruff and flank fringes cut back, claws showing; river mouths, salmon streams and shores (the Kodiak and the coastal brown bears)"

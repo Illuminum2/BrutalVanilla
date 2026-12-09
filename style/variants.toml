@@ -77,6 +77,10 @@ means = "Pale and thick, for snowy places"
 kind = "place"
 means = "Greyer and shaggier, for cold open hills"
 
+[coats.coastal]
+kind = "place"
+means = "Lighter, warmer and sleeker, for river mouths, salmon streams and shores"
+
 [coats.juvenile]
 kind = "age"
 means = "The plumage or coat of a young animal that is already full-sized (a young bird's first years)"

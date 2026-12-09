@@ -25,6 +25,13 @@ What the idea leaves open:
 - Climbing: brown bears climb less than black bears and slowly, hugging
   the trunk, forelegs reaching up in turn and the hind legs pushing
   (from memory).
+- Coats: `coastal`, the brown bears of river mouths, salmon streams and
+  shores (the Kodiak and the coastal brown bears; formerly the mob
+  `coastal_bear`, folded into the bear by the owner, update 2). The same
+  body, a step lighter and warmer on `bear_fur`, short sleek fur (fainter
+  clumps, a sheen along the back, the ruff and fringes cut back to one
+  row) and claws painted on the front paws. The real coastal bears are
+  bigger; the game may scale the mob up a little for this coat.
 
 ## Animations
 
