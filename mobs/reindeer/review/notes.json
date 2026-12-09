@@ -20,10 +20,17 @@
       "open_notes": [],
       "page_lang": "en",
       "stage": "texture"
+    },
+    {
+      "at": "2026-12-09T07:55:56Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "animated"
     }
   ],
   "mob": "reindeer",
-  "next": 9,
+  "next": 12,
   "notes": [
     {
       "camera": null,
@@ -541,6 +548,246 @@
       "stage": "texture",
       "status": "resolved",
       "text": ""
+    },
+    {
+      "camera": {
+        "animation": "walk",
+        "flat": false,
+        "grid": false,
+        "height": 839,
+        "part": null,
+        "pitch": 10.0,
+        "time": 0.9333,
+        "width": 821,
+        "yaw": 346.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-09T07:45:31Z",
+      "model": "reindeer.bbmodel",
+      "number": 9,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 56,
+        "frames": 60,
+        "length": 1.0,
+        "playing": true
+      },
+      "point": {
+        "cube": "thigh_right",
+        "face": "north",
+        "part": "body/hind_leg_right",
+        "pivot": [
+          2.0,
+          14.0,
+          7.0
+        ],
+        "pixel": [
+          317,
+          481
+        ],
+        "position": [
+          4.69,
+          15.5,
+          4.01
+        ],
+        "side": "front",
+        "texel": [
+          60,
+          27
+        ]
+      },
+      "reply": {
+        "at": "2026-12-09T07:53:09Z",
+        "change": "07c459715ec0",
+        "evidence": {
+          "region": [
+            285,
+            449,
+            349,
+            513
+          ],
+          "region_changed": 2097,
+          "region_pixels": 4096,
+          "view_changed": 15290,
+          "view_pixels": 688819
+        },
+        "text": "The thigh box (4x7x6) stuck 1 texel out of the rump's side and its top swung through the flank: it is gone (28 -> 26 boxes). The hind legs are now 2x15x4 columns (deep like a haunch), the forelegs 2x14x2, every leg 1 texel in from the body's side, so no leg face lies in the body's side plane. joints: no leg-to-body crack or penetration over 0.5 texel in walk, trot or run; feet slide at most 0.10 texel."
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": "it ist clipping",
+      "version": {
+        "built": "2026-12-09T07:44:51Z",
+        "hash": "0a49c828b57e"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 56,
+        "playing": true,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": "trot",
+        "flat": false,
+        "grid": false,
+        "height": 839,
+        "part": null,
+        "pitch": 10.0,
+        "time": 0.2667,
+        "width": 821,
+        "yaw": 346.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-09T07:45:45Z",
+      "model": "reindeer.bbmodel",
+      "number": 10,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 16,
+        "frames": 36,
+        "length": 0.6,
+        "playing": true
+      },
+      "point": {
+        "cube": "thigh_right",
+        "face": "north",
+        "part": "body/hind_leg_right",
+        "pivot": [
+          2.0,
+          14.0,
+          7.0
+        ],
+        "pixel": [
+          318,
+          506
+        ],
+        "position": [
+          4.69,
+          13.74,
+          3.75
+        ],
+        "side": "front",
+        "texel": [
+          60,
+          30
+        ]
+      },
+      "reply": {
+        "at": "2026-12-09T07:53:09Z",
+        "change": "07c459715ec0",
+        "evidence": {
+          "region": [
+            286,
+            474,
+            350,
+            538
+          ],
+          "region_changed": 1954,
+          "region_pixels": 4096,
+          "view_changed": 14839,
+          "view_pixels": 688819
+        },
+        "text": "The thigh box (4x7x6) stuck 1 texel out of the rump's side and its top swung through the flank: it is gone (28 -> 26 boxes). The hind legs are now 2x15x4 columns (deep like a haunch), the forelegs 2x14x2, every leg 1 texel in from the body's side, so no leg face lies in the body's side plane. joints: no leg-to-body crack or penetration over 0.5 texel in walk, trot or run; feet slide at most 0.10 texel."
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": "clipping",
+      "version": {
+        "built": "2026-12-09T07:45:35Z",
+        "hash": "642b84adae19"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 16,
+        "playing": true,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": "run",
+        "flat": false,
+        "grid": false,
+        "height": 839,
+        "part": null,
+        "pitch": 10.0,
+        "time": 0.0333,
+        "width": 821,
+        "yaw": 346.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-09T07:46:03Z",
+      "model": "reindeer.bbmodel",
+      "number": 11,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 2,
+        "frames": 30,
+        "length": 0.5,
+        "playing": true
+      },
+      "point": {
+        "cube": "thigh_right",
+        "face": "east",
+        "part": "body/hind_leg_right",
+        "pivot": [
+          2.0,
+          14.0,
+          7.0
+        ],
+        "pixel": [
+          308,
+          491
+        ],
+        "position": [
+          5.0,
+          14.55,
+          5.43
+        ],
+        "side": "mob's right",
+        "texel": [
+          58,
+          28
+        ]
+      },
+      "reply": {
+        "at": "2026-12-09T07:53:09Z",
+        "change": "07c459715ec0",
+        "evidence": {
+          "region": [
+            276,
+            459,
+            340,
+            523
+          ],
+          "region_changed": 2039,
+          "region_pixels": 4096,
+          "view_changed": 14763,
+          "view_pixels": 688819
+        },
+        "text": "The thigh box (4x7x6) stuck 1 texel out of the rump's side and its top swung through the flank: it is gone (28 -> 26 boxes). The hind legs are now 2x15x4 columns (deep like a haunch), the forelegs 2x14x2, every leg 1 texel in from the body's side, so no leg face lies in the body's side plane. joints: no leg-to-body crack or penetration over 0.5 texel in walk, trot or run; feet slide at most 0.10 texel."
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": "clipping",
+      "version": {
+        "built": "2026-12-09T07:45:55Z",
+        "hash": "cdd1d7fdb55d"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 2,
+        "playing": true,
+        "sheet": false,
+        "tab": "animated"
+      }
     }
   ]
 }

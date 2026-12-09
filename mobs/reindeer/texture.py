@@ -77,9 +77,9 @@ def mane(p, reach=2):
 
 
 def rump_patch(p):
-    """The white patch on the rump's back around the tail, and on the back of the thighs."""
+    """The white patch on the rump's back around the tail."""
     rear = (p.nz > 0.5) & (p.y > 12)
-    inside = rear & (np.abs(p.x) < 3.2) & starts(p, "rump", "thigh")
+    inside = rear & (np.abs(p.x) < 3.2) & starts(p, "rump")
     return np.where(inside, 1.0 + (p.y > 15) * 0.6 - (p.joint < 1) * 0.6, np.nan)
 
 
@@ -126,7 +126,7 @@ def paint(model, blink=False, form=None, coat=None):
     sheet.shade(COAT, break_up(coat_rule, shift=1.0, scale=3, speckle=0.04))
     sheet.shade(PALE, break_up(belly, shift=0.4, speckle=0.03), cubes=["chest", "rump"])
     sheet.shade(PALE, break_up(mane, shift=0.8, scale=2, speckle=0.04), cubes=["neck", "chest"])
-    sheet.shade(PALE, break_up(rump_patch, shift=0.6, speckle=0.03), cubes=pick("rump", "thigh"))
+    sheet.shade(PALE, break_up(rump_patch, shift=0.6, speckle=0.03), cubes="rump")
     sheet.shade(PALE, break_up(tail, shift=0.5, speckle=0.0), cubes="tail")
     legs = pick("front_leg", "hind_leg")
     sheet.shade(PALE, band, cubes=legs)   # one row: uniform, so the leg keeps to 7 colours a face
