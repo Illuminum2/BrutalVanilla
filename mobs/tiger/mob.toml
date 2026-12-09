@@ -1,0 +1,21 @@
+id = "tiger"
+name = "Tiger"
+rig = "quadruped"
+tier = "signature"
+real_animal = "Tiger (Panthera tigris)"
+habitat = "Dense forest, jungle and tall grass near water"
+size = { length = 2.5, height = 1, width = 0.6 }   # blocks, standing
+neighbours = ["ocelot", "panda"]
+stage = "concept"
+source = "script"
+palettes = []
+authors = ["Daniel Sonnleitner"]
+tools = "build.py with a coding agent"
+
+[forms]
+old = "heavier, scarred, paler"
+young = "big-pawed cub"
+
+[coats]
+pale = "white coat with dark stripes; rare"
+snow = "paler and thicker; cold forests"
