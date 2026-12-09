@@ -8,7 +8,7 @@ size = { length = 2.6, height = 1.8, width = 1.0 }   # blocks, standing
 neighbours = ["cow", "ravager"]
 stage = "animated"
 source = "script"
-palettes = ["bear_fur", "panda_brown", "bear_muzzle", "squirrel_grey"]
+palettes = ["bear_fur", "panda_brown", "bear_muzzle"]
 authors = ["raphael"]
 tools = "build.py with a coding agent"
 
@@ -39,7 +39,8 @@ tail_swish = { every = [4, 12] }
 
 [forms]
 female = "Smaller (hump top 26 texels against 29, 14 wide against 16), a lower hump, a smaller beard, thin horns curving up"
-old = "The old bull: blunt worn horn tips, a grey face and beard"
+old = "The old bull: blunt worn horn tips, a worn coat in lighter and darker patches, a scar on the right shoulder and the left flank"
+young = "The calf: reddish, small and leggy, a large head, no hump, no mane or beard, horn buds; brown like the adults by its first winter"
 
 [coats]
 winter = "Thicker, longer mane, beard and shag with frost-pale tips; winter"

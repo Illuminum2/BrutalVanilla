@@ -7,8 +7,9 @@ meet. The front half (head, mane, beard, forelegs) is a shade darker than the bo
 as on the real animal. The hair planes are cut into tufts of random width and length (notes 5, 9).
 
 The winter coat: each hair plane and its coat_winter_ end are painted as one longer plane, its
-lowest two rows frost-pale. The old form: squirrel_grey (7 shades, warm grey-brown) for the hair
-of the face and the beard.
+lowest two rows frost-pale. The old form: the same ramps, the coat in broad lighter and darker
+patches and two scars. The young form: reddish, the coat's rule on bear_muzzle; in winter, when
+the calf is half a year old, the adult's brown.
 """
 
 import numpy as np
@@ -18,7 +19,6 @@ from brutalvanilla.texture import Sheet, break_up, ramp
 FUR = ramp("bear_fur")
 DARK = ramp("panda_brown")
 HORN = ramp("bear_muzzle")   # the pale horns of the owner's concept (note 7), its lightest steps
-GREY = ramp("squirrel_grey")   # only the old form: the greyed hair of the face and the beard
 
 PLANES = ("shag", "shag_right", "shag_left", "mane", "beard", "tail_tuft")
 WINTER = "coat_winter_"      # the winter coat's longer end of a plane: the cube WINTER + the plane's name
@@ -61,18 +61,20 @@ NOSE_NARROW = """
 """
 
 
-def fur(p):
-    """The fur everywhere: orientation, height, the darker front, joints."""
+def fur(p, k=1.0):
+    """The fur everywhere: orientation, height, the darker front, joints. k: the model's scale
+    against the bull's (the calf's 10/12), so the gradients lie on its body as on his."""
+    y, z = p.y / k, p.z / k
     base = 3.0
     base += (p.ny > 0.5) * 0.5                       # tops
     base -= (p.ny < -0.5) * 2.0                      # bottoms
     base -= (np.abs(p.nx) > 0.5) * 0.5               # sides
     base -= (p.nz > 0.5) * 1.0                       # backs
-    base += (p.y - 16) / 10                          # lighter up the back, darker to the belly
-    base -= np.clip((2 - p.z) / 14, 0, 1) * 0.9      # darker towards the front: a gradient from the rump to the head (note 6)
+    base += (y - 16) / 10                            # lighter up the back, darker to the belly
+    base -= np.clip((2 - z) / 14, 0, 1) * 0.9        # darker towards the front: a gradient from the rump to the head (note 6)
     legs = np.isin(p.cube, LEGS)
-    base -= legs * (12 - p.y) / 12 * 1.5             # legs darken downwards to the hooves
-    base -= (p.joint < 1) & ~(legs & (p.y > 10))     # occlusion where boxes meet, not on the legs' top rows
+    base -= legs * (12 - y) / 12 * 1.5               # legs darken downwards to the hooves
+    base -= (p.joint < 1) & ~(legs & (y > 10))       # occlusion where boxes meet, not on the legs' top rows
     base += np.isin(p.cube, ["hump", "shag", WINTER + "shag"]) * 0.6  # the hump catches the light
     return np.clip(base, 0.8, 5.4)                   # inside the ramp, so break_up still varies the darkest and lightest areas
 
@@ -154,15 +156,50 @@ def cut(p, winter=False):
     return (drop >= 0) & (up < drop) & (row >= 2)
 
 
-def old_face(p):
-    """The old bull's grey face: the front of the skull and the muzzle, with a ragged border, on the
-    grey ramp a step lighter than the coat there."""
-    front = p.z + p.noise(1.5, 43) * 2 < -19.5
-    return np.where(front, np.clip(fur(p) + 1.2, 1.0, 5.6), np.nan)
+def old_fur(p):
+    """The old bull's coat, worn and patchy: broad lighter and darker patches over the body."""
+    return np.clip(fur(p) + (p.noise(3.5, 41) - 0.5) * 2.6, 0.8, 5.4)
 
 
-def old_beard(p, winter=False):
-    return np.clip(hair(p, winter) + 1.0, 0.6, 6.0)
+# The old bull's scars, hairless pale skin: a long one down the right shoulder, a short one on the left flank.
+SCAR_SHOULDER = """
+    s3 .. .. ..
+    s3 s2 .. ..
+    .. s3 s2 ..
+    .. .. s3 ..
+    .. .. s2 s3
+    .. .. .. s2
+"""
+SCAR_FLANK = """
+    .. .. s3
+    .. s3 s2
+    s3 s2 ..
+    s2 .. ..
+"""
+
+
+def calf_fur(p):
+    """The calf: the coat's rule on the 5-step reddish ramp (bear_muzzle), a little darker overall."""
+    return fur(p, CALF) * 4 / 6 - 0.3
+
+
+CALF = 10 / 12   # the calf's scale against the bull (build.py)
+# The calf's face: the eye one texel wide at the skull's front corner, the nose pad on the 4 x 3 muzzle.
+EYE_YOUNG = """
+    f1
+    d0
+    d1
+"""
+SHUT_YOUNG = """
+    f1
+    f1
+    f2
+"""
+NOSE_YOUNG = """
+    d2 d2 d2 d2
+    d0 d2 d2 d0
+    .. d1 d1 ..
+"""
 
 
 def horn(p):
@@ -174,34 +211,44 @@ def hoof(p):
     return np.where(p.y < HOOF_TOP, 1.0 + (p.ny > 0.5) - (p.nx > 0.5) * 0.5, np.nan)
 
 
-def eye_side(top):
-    """The eye's texels on each side face of the skull, in its front column at the eye's rows (the
-    fourth and fifth below the skull's top, y `top`)."""
+def eye_side(top, front):
+    """The eye's texels on each side face of the skull, in its front column (the skull's front face
+    at z `front`) at the eye's rows (the fourth and fifth below the skull's top, y `top`)."""
     def rule(p):
-        return np.where((np.abs(p.nx) > 0.5) & (p.z < -22) & np.isin(np.floor(p.y), (top - 4, top - 3)), 0.0, np.nan)
+        return np.where((np.abs(p.nx) > 0.5) & (p.z < front + 1) & np.isin(np.floor(p.y), (top - 4, top - 3)), 0.0, np.nan)
     return rule
 
 
 def paint(model, blink=False, form=None, coat=None):
     """Paint a model's texture for a coat (None: the main one); with blink=True the same with the eyes shut."""
     sheet = Sheet(model.read())
-    have = set(sheet.texels.cube.tolist())
-    winter = coat == "winter"
+    have = set(sheet.texels.cube.tolist())       # a form may lack some cubes (the calf: horn tips, hair)
+    winter, young = coat == "winter", form == "young"
     planes = [c for c in PLANES + ENDS if c in have]
-    sheet.shade(FUR, break_up(fur, shift=0.7, scale=5, speckle=0.015))   # calm: broad clumps, few single texels (note 6)
-    sheet.shade(FUR, break_up(frost if winter else hair, shift=0.4, scale=5, speckle=0.0), cubes=planes)
+    if young and not winter:
+        coat_ramp = HORN
+        sheet.shade(HORN, break_up(calf_fur, shift=0.6, scale=5, speckle=0.015))
+    else:
+        coat_ramp = FUR
+        rule = old_fur if form == "old" else (lambda p: fur(p, CALF)) if young else fur
+        sheet.shade(FUR, break_up(rule, shift=0.7, scale=5, speckle=0.015))   # calm: broad clumps, few single texels (note 6)
+    if planes:
+        sheet.shade(FUR, break_up(frost if winter else hair, shift=0.4, scale=5, speckle=0.0), cubes=planes)
     if form == "old":
-        sheet.shade(GREY, break_up(old_face, shift=0.5, scale=5, speckle=0.015), cubes=["skull", "muzzle"])
-        sheet.shade(GREY, break_up(lambda p: old_beard(p, winter), shift=0.4, scale=5, speckle=0.0),
-                    cubes=[c for c in ("beard", WINTER + "beard") if c in have])
-    sheet.shade(HORN, break_up(horn, shift=0.6, speckle=0.02), cubes=list(HORNS))
+        sheet.feature("chest", "east", SCAR_SHOULDER, {"s": HORN}, at=(4, 3))
+        sheet.feature("rump", "west", SCAR_FLANK, {"s": HORN}, at=(6, 2))
+    sheet.shade(HORN, break_up(horn, shift=0.6, speckle=0.02), cubes=[c for c in HORNS if c in have])
     sheet.shade(DARK, break_up(hoof, shift=0.6, speckle=0.02), cubes=list(LEGS))
-    sheet.feature("muzzle", "north", NOSE_NARROW if form == "female" else NOSE, {"d": DARK})
-    sheet.feature("skull", "north", SHUT if blink else EYE, {"d": DARK, "f": FUR}, at=(0, 1), mirror=True)
+    nose = NOSE_YOUNG if young else NOSE_NARROW if form == "female" else NOSE
+    sheet.feature("muzzle", "north", nose, {"d": DARK})
+    eye = (SHUT_YOUNG if blink else EYE_YOUNG) if young else (SHUT if blink else EYE)
+    sheet.feature("skull", "north", eye, {"d": DARK, "f": coat_ramp}, at=(0, 1), mirror=True)
     if not blink:
-        top = int(np.ceil(sheet.texels.y[sheet.texels.cube == "skull"].max()))
-        sheet.shade(DARK, eye_side(top), cubes="skull")
-    sheet.clear(cubes=planes, where=lambda p: cut(p, winter))
+        skull = sheet.texels.cube == "skull"
+        top, front = int(np.ceil(sheet.texels.y[skull].max())), int(np.floor(sheet.texels.z[skull].min()))
+        sheet.shade(DARK, eye_side(top, front), cubes="skull")
+    if planes:
+        sheet.clear(cubes=planes, where=lambda p: cut(p, winter))
     sheet.match_flush()                 # legs' top rows lie in the body's sides: same colours, no flicker
     if sheet.warnings:
         raise ValueError("\n".join(sheet.warnings))

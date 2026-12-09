@@ -97,17 +97,31 @@ Checked against the real animal for issue 60 (de.wikipedia.org "Wisent", en.wiki
   (0.88), body 28 long against 30 (0.93), on legs of the same length; hump 2 high against 4;
   beard 4 x 3 against 6 x 4; horns one texel thick, out and up, their tips 10 texels apart
   against 12.
-- **old** (the old bull). Sourced: older bulls often have blunted horn tips. Not sourced: a grey
-  face and beard (neither page mentions greying; the pages say the sides of the head are the
-  darkest part of any adult, with a pale grey stripe above the nose pad); taken from the issue as
-  the look of the `old` form in the variant vocabulary. In the model: the horn tips 1 texel high
-  against 2; the front of the skull, the muzzle and the beard on the ramp `squirrel_grey`.
+- **old** (the old bull). Sourced: older bulls often have blunted horn tips. Not sourced: a
+  patchy, worn coat and scars (the variant vocabulary's look of `old`; plausible for a bull after
+  years of rut fights). Not made: the issue's grey face and beard; neither page mentions
+  greying, the sides of the head are the darkest part of any adult, and a first build with a grey
+  face looked odd to the owner. In the model: the horn tips 1 texel high against 2; the coat in
+  broad lighter and darker patches (a third of the body's texels another shade than the bull's);
+  a scar of 9 texels down the right shoulder and one of 6 on the left flank, in the horn ramp.
+- **young** (the calf). Sourced: calves are red-brown at birth and get the adults' colour with
+  their first moult in the third or fourth month; they weigh 24 to 28 kg at birth and 175 to
+  190 kg at the end of the first year (a four-year-old cow 341 to 400 kg); calves are born from
+  May to July, so by its first winter a calf is brown. Not sourced: its height and proportions;
+  the size is worked out from the weights (a calf of a few months at about a quarter of a cow's
+  weight is about 0.6 of her length and, on its longer legs, about 0.65 of her height), the
+  larger head, longer legs, missing hump and horn buds are what young cattle show. In the model:
+  back 17 texels high (0.65 of the cow's hump top, 0.59 of the bull's), body 16 long (0.57,
+  0.53), 8 wide (0.57, 0.50); head 7 of 16 long (0.44 against the bull's 0.37); 9 of its 17
+  texels of height are leg under the chest (0.53 against 0.38); no hump, mane, beard, shag or
+  tail tuft; a horn bud of one texel each side; reddish on the ramp `bear_muzzle`, in the winter
+  coat the adults' brown. Its animations are the bull's, the moves in texels at 10/12 (its legs'
+  length against his).
 - **winter** (a coat). Sourced: the coat has the most wool and guard hair in winter; the change to
-  the summer coat starts in early March. In every model: mane, beard and shag 2 texels longer (the
-  `coat_winter_*` groups) with frost-pale lowest rows.
-- Young animals are not made for now: `calf` left the card with issue 60; `bison_calf.bbmodel`
-  stays in the folder as it was built, and `build.py` no longer builds it.
+  the summer coat starts in early March. In every model with hair planes: mane, beard and shag
+  2 texels longer (the `coat_winter_*` groups) with frost-pale lowest rows; the calf has none
+  and is brown instead of reddish.
 
 ## Contributor decisions
 
-- Keep the `calf` variant (no hump, no mane); concern: a different body is usually a separate mob, not a variant.
+- Keep the `calf` variant (no hump, no mane); concern: a different body is usually a separate mob, not a variant. Since issue 60 it is the form `young`, built anew at a calf's size.
