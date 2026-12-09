@@ -6,10 +6,17 @@
       "open_notes": [],
       "page_lang": "en",
       "stage": "concept"
+    },
+    {
+      "at": "2026-12-09T07:37:58Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "model"
     }
   ],
   "mob": "woolly_rhinoceros",
-  "next": 2,
+  "next": 5,
   "notes": [
     {
       "camera": null,
@@ -78,6 +85,219 @@
       "stage": "concept",
       "status": "accepted",
       "text": ""
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": true,
+        "grid": false,
+        "height": 886,
+        "part": null,
+        "pitch": 21.0,
+        "time": 0.0,
+        "width": 1244,
+        "yaw": 72.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-09T07:35:06Z",
+      "model": "woolly_rhinoceros.bbmodel",
+      "number": 2,
+      "page_lang": "en",
+      "point": {
+        "cube": "hump",
+        "face": "west",
+        "part": "body",
+        "pivot": [
+          0.0,
+          16.0,
+          1.0
+        ],
+        "pixel": [
+          666,
+          314
+        ],
+        "position": [
+          -7.0,
+          28.86,
+          -8.35
+        ],
+        "side": "mob's left",
+        "texel": [
+          187,
+          43
+        ]
+      },
+      "reply": {
+        "at": "2026-12-09T07:36:48Z",
+        "change": "672cecf7342c",
+        "evidence": {
+          "region": [
+            634,
+            282,
+            698,
+            346
+          ],
+          "region_changed": 146,
+          "region_pixels": 4096,
+          "view_changed": 61837,
+          "view_pixels": 1102184
+        },
+        "text": "Hump 14x5x12 -> 12x4x10 (1 texel lower, 2 narrower, 2 shorter); the top of the back 29 -> 28 texels, overall height 1.81 -> 1.75 blocks."
+      },
+      "stage": "model",
+      "status": "accepted",
+      "text": "Make this a bit smaller",
+      "version": {
+        "built": "2026-12-09T07:34:43Z",
+        "hash": "ef5f85f5ce39"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "model"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": true,
+        "grid": false,
+        "height": 886,
+        "part": null,
+        "pitch": 30.0,
+        "time": 0.0,
+        "width": 1244,
+        "yaw": 33.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-09T07:35:53Z",
+      "model": "woolly_rhinoceros.bbmodel",
+      "number": 3,
+      "page_lang": "en",
+      "point": {
+        "cube": "rear_horn",
+        "face": "up",
+        "part": "body/head",
+        "pivot": [
+          0.0,
+          18.0,
+          -13.0
+        ],
+        "pixel": [
+          521,
+          522
+        ],
+        "position": [
+          -1.65,
+          17.4,
+          -27.17
+        ],
+        "side": "top",
+        "texel": [
+          183,
+          53
+        ]
+      },
+      "reply": {
+        "at": "2026-12-09T07:36:49Z",
+        "change": "672cecf7342c",
+        "evidence": {
+          "region": [
+            489,
+            490,
+            553,
+            554
+          ],
+          "region_changed": 1844,
+          "region_pixels": 4096,
+          "view_changed": 38152,
+          "view_pixels": 1102184
+        },
+        "text": "Rear horn 4x3x4 -> 2x3x3: half as wide, a texel shorter front to back; height unchanged at 3."
+      },
+      "stage": "model",
+      "status": "accepted",
+      "text": "Make this a bit thinner",
+      "version": {
+        "built": "2026-12-09T07:35:39Z",
+        "hash": "ecf9ae8b3e85"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "model"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": true,
+        "grid": false,
+        "height": 886,
+        "part": null,
+        "pitch": 11.0,
+        "time": 0.0,
+        "width": 1244,
+        "yaw": 95.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-09T07:37:31Z",
+      "model": "woolly_rhinoceros.bbmodel",
+      "number": 4,
+      "page_lang": "en",
+      "point": {
+        "cube": "hump",
+        "face": "west",
+        "part": "body",
+        "pivot": [
+          0.0,
+          16.0,
+          1.0
+        ],
+        "pixel": [
+          673,
+          307
+        ],
+        "position": [
+          -6.0,
+          27.0,
+          -5.86
+        ],
+        "side": "mob's left",
+        "texel": [
+          53,
+          61
+        ]
+      },
+      "reply": {
+        "at": "2026-12-09T07:37:44Z",
+        "change": "ed6406a383d7",
+        "evidence": {
+          "region": [
+            641,
+            275,
+            705,
+            339
+          ],
+          "region_changed": 564,
+          "region_pixels": 4096,
+          "view_changed": 32657,
+          "view_pixels": 1102184
+        },
+        "text": "Hump 12x4x10 -> 12x3x10: it now rises 3 texels above the chest instead of 4; the top of the back 28 -> 27 texels, overall height 1.75 -> 1.69 blocks (the white rhinoceros is 1.69)."
+      },
+      "stage": "model",
+      "status": "accepted",
+      "text": "Make this less tall",
+      "version": {
+        "built": "2026-12-09T07:36:37Z",
+        "hash": "a49dfb2ea149"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "model"
+      }
     }
   ]
 }

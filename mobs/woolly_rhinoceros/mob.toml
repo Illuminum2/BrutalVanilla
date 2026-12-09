@@ -6,7 +6,7 @@ real_animal = "Woolly rhinoceros (Coelodonta antiquitatis), extinct"
 habitat = "Cold steppes and tundra edges"
 size = { length = 3.4, height = 1.8, width = 1.2 }   # blocks, standing
 neighbours = ["ravager", "cow", "polar_bear"]
-stage = "concept"
+stage = "model"
 source = "script"
 palettes = []
 authors = ["Daniel Sonnleitner"]
