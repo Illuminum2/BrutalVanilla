@@ -36,6 +36,8 @@ Face (front of the skull, 4 wide x 5 high, top row first; H horn base, E eye, M 
 
 from brutalvanilla.build import Box, Model, Part, mirror
 
+import texture
+
 # The horn's steps from the skull up, then back and down (size, corner of the right one).
 HORN = (((1, 4, 1), (1, 21, -9)), ((1, 1, 2), (1, 24, -8)), ((1, 1, 1), (1, 23, -7)))
 LEG = (2, 9, 2)
@@ -74,4 +76,7 @@ def build(form=None):
 
     tail = body.add(Part("tail", pivot=(0, 12, 7)))
     tail.add(Box("tail", (2, 2, 1))).at((-1, 10, 7))
+
+    mob.add_texture("alpine_chamois", texture.paint(mob))
+    mob.add_texture("alpine_chamois_blink", texture.paint(mob, blink=True))
     return mob

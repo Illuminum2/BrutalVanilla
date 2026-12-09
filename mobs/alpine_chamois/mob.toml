@@ -6,9 +6,9 @@ real_animal = "Alpine chamois (Rupicapra rupicapra)"
 habitat = "Steep mountain slopes and high forest"
 size = { length = 1.2, height = 0.8, width = 0.4 }   # blocks, standing
 neighbours = ["goat", "sheep"]
-stage = "model"
+stage = "texture"
 source = "script"
-palettes = []
+palettes = ["bear_fur", "badger_white", "panda_brown", "skunk_black"]
 authors = ["MaxLettner"]
 tools = "build.py with a coding agent"
 
