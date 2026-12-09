@@ -1,4 +1,5 @@
-"""The European bison (the main model).
+"""The European bison: the main model (the bull) and its forms, the cow, the old bull and the calf
+(BODY and build() below); the part list and the sheets here are the bull's.
 
 Size: card 2.6 x 1.8 x 1.0 blocks -> about 42 long, 29 high, 16 wide texels.
 
@@ -14,7 +15,9 @@ Part list (texels, w x h x l):
     front_leg_right/left  6x12x6 each
     hind_leg_right/left   4x13x6 each
     tail            2x10x2 with a tuft plane 4x5 across its end
-  20 boxes.
+    coat_winter_beard/shag/shag_right/shag_left/mane  the winter coat's longer end of each hair plane,
+                    2 texels in the same plane below it, inside the plane's part
+  23 boxes, and the winter coat's 5.
 
 Proportion sheet (against the body length 31 = chest 16 + rump 15):
   head 11 long (skull + muzzle) = 0.35; vanilla cow 6/18 = 0.33, a bison's head is heavier
@@ -38,7 +41,7 @@ Face (front of the skull, 10 wide x 10 high, top row first; M muzzle, E eye, H h
 import numpy as np
 
 from brutalvanilla import gait
-from brutalvanilla.animate import REST, Pose, Timeline, between, curve, pos, rot, twitch, wave
+from brutalvanilla.animate import REST, Move, Pose, Timeline, between, curve, pos, rot, twitch, wave
 from brutalvanilla.build import Box, Model, Part, mirror
 
 import texture
@@ -46,8 +49,8 @@ import texture
 
 # Poses (offsets from rest). On the head +x rotation lifts the nose; on a part hanging
 # below its pivot (legs, tail, hair) +x swings the lower end forward.
-HIND_HIPS = (0, 13, 10)
-LEFT_EDGE = (-8, 11, 0)            # the chest's lower left edge: the wallow rolls over it
+HIND_HIPS = (0, 13, 10)           # the bull's; a form's are read from its model (hind_hips)
+LEFT_EDGE = (-8, 11, 0)            # the chest's lower left edge: the wallow rolls over it (left_edge)
 HAIR = ("mane", "beard", "shag", "shag_right", "shag_left")
 LATE = {"tail": 0.15, "beard": 0.1, "mane": 0.12, "shag": 0.15, "shag_right": 0.15, "shag_left": 0.15}
 
@@ -57,12 +60,16 @@ GRAZING = Pose(head=rot(-55, about=(0, 15, -16)) + pos(0, -5, 0), neck=rot(-33) 
 # Lying down and getting up as cattle do (behaviour.md): down onto the folded forelegs first, the
 # hind end still up (kneeling); getting up the other way round, hind end first.
 LOOK_DOWN = Pose(head=rot(-12) + pos(0, 0, -1))
-KNEEL = Pose(
-    body=rot(-23, about=HIND_HIPS),
-    front_leg_right=rot(-80), front_leg_left=rot(-80),
-    hind_leg_right=rot(23), hind_leg_left=rot(23),
-    head=rot(18), beard=rot(60), mane=rot(-75),
-)
+def kneel(hips=HIND_HIPS, angle=23):
+    return Pose(
+        body=rot(-angle, about=hips),
+        front_leg_right=rot(-80), front_leg_left=rot(-80),
+        hind_leg_right=rot(angle), hind_leg_left=rot(angle),
+        head=rot(18), beard=rot(60), mane=rot(-75),
+    )
+
+
+KNEEL = kneel()
 # On the chest, all legs folded under the body (forelegs back, hind legs forward; they cross
 # inside the body, where nothing shows).
 LYING = Pose(
@@ -73,7 +80,7 @@ LYING = Pose(
 )
 # The ways between them, each pair of legs folding ahead of the body or straightening after it
 KNEES_BEND = LOOK_DOWN | Pose(front_leg_right=rot(-40), front_leg_left=rot(-40))
-HOCKS_BEND = KNEEL | Pose(hind_leg_right=rot(60), hind_leg_left=rot(60))
+HOCKS = Pose(hind_leg_right=rot(60), hind_leg_left=rot(60))
 FRONT_UP = Pose(front_leg_right=rot(-25), front_leg_left=rot(-45), head=rot(6), mane=rot(-20))
 SLEEPING = LYING | Pose(head=rot(-6) + pos(0, -1, -1), ear_right=rot(0, 0, -15), ear_left=rot(0, 0, 15), tail=rot(-25),
                         mane=rot(-55))
@@ -81,18 +88,25 @@ SLEEPING = LYING | Pose(head=rot(-6) + pos(0, -1, -1), ear_right=rot(0, 0, -15),
 # which comes down onto the ground as it rolls. The upper legs unfold during the roll, the lower
 # ones once the body lies on them; on the side all point away from the belly, nearly straight, the
 # fore a little forward, the hind a little back, the lower ones resting just above the ground.
-ROLLING = LYING | Pose(
-    body=rot(0, 0, 45, about=LEFT_EDGE) + pos(0, -7, 0),
-    front_leg_right=rot(-40), hind_leg_right=rot(40),
-    head=rot(8, 0, -10) + pos(0, 1, -1),
-)
-SIDE = Pose(
-    body=rot(0, 0, 88, about=LEFT_EDGE) + pos(0, -11, 0),
-    front_leg_right=rot(18), front_leg_left=rot(12, 0, 3),
-    hind_leg_right=rot(-18), hind_leg_left=rot(-12, 0, 3),
-    head=rot(8, 0, -20) + pos(0, 1, -1), beard=rot(30), mane=rot(25), tail=rot(-10, 0, -20),
-    ear_right=rot(0, 0, -10), ear_left=rot(0, 0, -30),
-)
+def rolling(edge=LEFT_EDGE):
+    return LYING | Pose(
+        body=rot(0, 0, 45, about=edge) + pos(0, -7, 0),
+        front_leg_right=rot(-40), hind_leg_right=rot(40),
+        head=rot(8, 0, -10) + pos(0, 1, -1),
+    )
+
+
+def side(edge=LEFT_EDGE):
+    return Pose(
+        body=rot(0, 0, 88, about=edge) + pos(0, -11, 0),
+        front_leg_right=rot(18), front_leg_left=rot(12, 0, 3),
+        hind_leg_right=rot(-18), hind_leg_left=rot(-12, 0, 3),
+        head=rot(8, 0, -20) + pos(0, 1, -1), beard=rot(30), mane=rot(25), tail=rot(-10, 0, -20),
+        ear_right=rot(0, 0, -10), ear_left=rot(0, 0, -30),
+    )
+
+
+ROLLING, SIDE = rolling(), side()
 # The threat: head low, horns forward, tail up stiff; the right forefoot paws.
 THREAT = Pose(head=rot(-20) + pos(0, -1, -1), tail=rot(-70), ear_right=rot(-20), ear_left=rot(-20), beard=rot(20))
 PAW_UP = THREAT | Pose(front_leg_right=rot(-6) + pos(0, 1, 0))
@@ -109,102 +123,156 @@ POSES = {"grazing": GRAZING, "kneel": KNEEL, "lying": LYING, "sleeping": SLEEPIN
          "rolling": ROLLING, "side": SIDE, "threat": THREAT, "paw_up": PAW_UP, "hook": HOOK, "alert": ALERT}
 
 
-def build(variant=None):
-    """The main model, or a variant: "winter" (longer mane, beard and shag, frost-pale tips) or
-    "calf" (no hump, mane, beard, shag or horn tips; reddish)."""
-    mob = Model("bison")
-    calf, longer = variant == "calf", 2 if variant == "winter" else 0
-    # The calf is slimmer from the front (note 21): chest and rump 12 wide, skull 8, muzzle 6, forelegs 4.
-    chest_w, rump_w, skull_w, muzzle_w, neck_w, fore_w = (12, 12, 8, 6, 6, 4) if calf else (16, 14, 10, 8, 8, 6)
-    # ... and shorter and shallower from the side (notes 22, 23), shortened at the back so head,
-    # neck and poses keep their place at the chest's front.
-    chest_h, chest_l, rump_h, rump_l = (11, 14, 9, 13) if calf else (14, 16, 11, 15)
+# The body per form (texels, w x h x l). pivot: the body's; belly: the chest's underside; front: the chest's front face;
+# neck_up, head_up, skull_up: the neck's underside, the head's pivot and the skull's underside above
+# the belly; ear: its size, how far under the skull's top and behind its front; fore, hind: the legs.
+# The cow is smaller where whole texels allow: the hump top 26 against the bull's 29 (0.90; real
+# cows reach 1.67 m at the withers, bulls 1.88 m), 14 wide against 16, the body 28 long against 30,
+# on legs of the same length, so every pose fits both.
+BULL = dict(pivot=(0, 18, -2), chest=(16, 14, 16), belly=11, front=-16, hump=(14, 4, 12), rump=(14, 11, 15), skull=(10, 10, 8),
+            muzzle=(8, 6, 3), neck=(8, 8, 7), neck_up=3, head_up=9, skull_up=2, ear=((3, 2, 1), 6, 4),
+            fore=(6, 12, 6), hind=(4, 13, 6), tail=(2, 10, 2), beard=(6, 4), shag=6, shag_side=5, mane=5)
+COW = {**BULL, **dict(chest=(14, 13, 15), hump=(12, 2, 10), rump=(12, 10, 14), skull=(8, 9, 8), muzzle=(6, 5, 3),
+                      neck=(6, 8, 7), beard=(4, 3), shag=5, shag_side=4, mane=4)}
+# The calf of a few months: the back 17 high (0.59 of the bull's hump top, 0.65 of the cow's), the body
+# 16 long (0.53, 0.57) and 8 wide; a larger head for the body (7 of 16 long against the bull's 11 of
+# 30), longer legs for it (9 of the 17 show under the chest against 11 of 29), no hump, no mane,
+# beard or shag, a horn bud each side. Its legs are 10 long against 12, so its poses are the
+# bull's at 10/12 (P below).
+CALF = dict(pivot=(0, 13, -1), chest=(8, 8, 8), belly=9, front=-9, hump=None, rump=(8, 6, 9), skull=(6, 6, 5),
+            muzzle=(4, 3, 2), neck=(4, 5, 4), neck_up=2, head_up=5, skull_up=1, ear=((2, 2, 1), 4, 3),
+            fore=(2, 10, 4), hind=(2, 11, 4), tail=(2, 5, 2))
+BODY = {None: BULL, "old": BULL, "female": COW, "young": CALF}
+BULL_HEAD = (0, BULL["belly"] + BULL["head_up"], BULL["front"] + 1)   # the bull's head pivot: poses turn the head about points near it
+COATS = (None, "winter")
+WINTER = 2   # texels the winter coat's mane, beard and shag are longer
 
-    body = mob.add(Part("body", pivot=(0, 18, -2)))
-    chest = body.add(Box("chest", (chest_w, chest_h, chest_l))).at((-chest_w // 2, 11, -16))
-    if not calf:
-        body.add(Box("hump", (14, 4, 12))).at((-7, 25, -15))
-    rump = body.add(Box("rump", (rump_w, rump_h, rump_l))).at((-rump_w // 2, 12, -17 + chest_l))
+
+def build(form=None):
+    """The main model (the bull), or a form: "female" (a smaller body, a lower hump, a smaller beard,
+    thin horns curving up), "old" (the bull with blunt worn horn tips, a patchy worn coat and scars)
+    or "young" (the calf: small, leggy, a large head, no hump or long hair, horn buds, reddish).
+    Every model has the winter coat as textures, with its longer hair in coat_winter_* groups."""
+    mob = Model("bison")
+    size = BODY[form]
+    (chest_w, chest_h, chest_l), (rump_w, rump_h, rump_l), (skull_w, skull_h, skull_l) = size["chest"], size["rump"], size["skull"]
+    belly, front = size["belly"], size["front"]
+
+    body = mob.add(Part("body", pivot=size["pivot"]))
+    chest = body.add(Box("chest", size["chest"])).at((-chest_w // 2, belly, front))
+    hump = size["hump"] and body.add(Box("hump", size["hump"])).attach(chest, "top", align=["front"], offset={"back": 1})
+    rump = body.add(Box("rump", size["rump"])).at((-rump_w // 2, belly + 1, front - 1 + chest_l))
 
     # The neck (notes 17, 18): its own part, inside the chest at rest; while grazing it tilts
     # about half as far as the head, so it fills the gap without its end leaving the chest.
-    neck = body.add(Part("neck", pivot=(0, 14, -9)))
-    neck.add(Box("neck", (neck_w, 8, 7))).at((-neck_w // 2, 14, -16))
-    head = body.add(Part("head", pivot=(0, 20, -15)))   # the neck, inside the chest's front
-    skull = head.add(Box("skull", (skull_w, 10, 8))).at((-skull_w // 2, 13, -23))
-    head.add(Box("muzzle", (muzzle_w, 6, 3))).attach(skull, "front", align=["bottom"])
-    half = skull_w // 2
+    neck_w, _, neck_l = size["neck"]
+    neck = body.add(Part("neck", pivot=(0, belly + size["neck_up"], front + neck_l)))
+    neck.add(Box("neck", size["neck"])).at((-neck_w // 2, belly + size["neck_up"], front))
+    head = body.add(Part("head", pivot=(0, belly + size["head_up"], front + 1)))   # the neck, inside the chest's front
+    skull = head.add(Box("skull", size["skull"])).at((-skull_w // 2, belly + size["skull_up"], front + 1 - skull_l))
+    head.add(Box("muzzle", size["muzzle"])).attach(skull, "front", align=["bottom"])
+    half, top, face = skull_w // 2, skull.to[1], skull.from_[2]
     for side, sign in (("right", 1), ("left", -1)):
         x = half if sign > 0 else -half - 2
-        head.add(Box(f"horn_{side}", (2, 2, 2))).at((x, 20, -21))
-        if not calf:
-            head.add(Box(f"horn_tip_{side}", (1, 2, 1))).at((x + (1 if sign > 0 else 0), 22, -21))
+        outer = x + (1 if sign > 0 else 0)
+        if form == "young":    # a bud at the skull's top corner
+            head.add(Box(f"horn_{side}", (1, 1, 1))).at((half if sign > 0 else -half - 1, top - 1, face + 3))
+        elif form == "female":   # thin, a texel thick: out sideways, then up beside the skull's top
+            head.add(Box(f"horn_{side}", (2, 1, 1))).at((x, top - 3, face + 2))
+            head.add(Box(f"horn_tip_{side}", (1, 2, 1))).at((outer, top - 2, face + 2))
+        else:                  # the old bull's tips are worn down to a blunt texel
+            head.add(Box(f"horn_{side}", (2, 2, 2))).at((x, top - 3, face + 2))
+            head.add(Box(f"horn_tip_{side}", (1, 1 if form == "old" else 2, 1))).at((outer, top - 1, face + 2))
+    ear_size, ear_drop, ear_back = size["ear"]
     ear = head.add(Part("ear_right"))
-    ear_box = ear.add(Box("ear_right", (3, 2, 1))).at((half, 17, -19))
+    ear_box = ear.add(Box("ear_right", ear_size)).at((half, top - ear_drop, face + ear_back))
     ear.pivot = ear_box.point("left", "bottom", "back")
     head.add(mirror(ear))
-    if not calf:
-        hair(mob, body, head, longer)
+    if form != "young":
+        hair(body, head, chest, hump, size)
 
-    leg_d = 5 if calf else 6   # the calf's legs a texel slimmer from the side (note 24)
-    for name, hip, end, size in (("front_leg", chest, "front", (fore_w, 12, leg_d)), ("hind_leg", rump, "back", (4, 13, leg_d))):
+    for name, hip, end, leg_size in (("front_leg", chest, "front", size["fore"]), ("hind_leg", rump, "back", size["hind"])):
         leg = Part(f"{name}_right")
         inward = {"back": 1} if end == "front" else {"front": 1}   # one texel in from the body's end
-        box = leg.add(Box(f"{name}_right", size)).attach(hip, "bottom", align=["right", end], inset=1,
-                                                         offset={**inward, "left": 1})
-        if leg_d % 2:   # odd depth: the pivot on whole texels, half a texel ahead of the middle
-            x, y, z = box.point("top", "front")
-            leg.pivot = (x, y, z + leg_d // 2)
-        else:
-            leg.pivot = box.point("top")
+        # ... and from its side, but the cow's forelegs: flush with her narrower chest, 2 texels apart like the bull's
+        aside = 0 if form == "female" and end == "front" else 1
+        box = leg.add(Box(f"{name}_right", leg_size)).attach(hip, "bottom", align=["right", end], inset=1,
+                                                             offset={**inward, "left": aside})
+        leg.pivot = box.point("top")
         body.add(leg)
         body.add(mirror(leg))
 
     tail = body.add(Part("tail"))
-    back = -17 + chest_l + rump_l           # the rump's back face: z 14, the calf's 10
-    tail_box = tail.add(Box("tail", (2, 10, 2))).at((-1, 10, back))
-    # The tuft: one hair plane across the tail's end, not a block (notes 2 and 4)
-    tail.add(Box("tail_tuft", (4, 5, 0))).at((-2, 6, back + 1))
+    back = front - 1 + chest_l + rump_l     # the rump's back face: z 14, the cow's 12, the calf's 7
+    tail_box = tail.add(Box("tail", size["tail"])).at((-1, 10, back))
+    if form != "young":
+        # The tuft: one hair plane across the tail's end, not a block (notes 2 and 4)
+        tail.add(Box("tail_tuft", (4, 5, 0))).at((-2, 6, back + 1))
     tail.pivot = tail_box.point("top", "front")
 
     PRESENT.clear()
     PRESENT.update(p.name for top in mob.parts for p in top.parts())
+    FIT.update(scale=size["fore"][1] / BULL["fore"][1], head=head.pivot)
     for animate in (walk, trot, run, breathe, sway, gestures, graze, alert, warn, attack, wallow, sleep):
         animate(mob)
 
-    name = mob.name if variant is None else f"{mob.name}_{variant}"
-    mob.add_texture(name, texture.paint(mob, variant=variant))
-    mob.add_texture(f"{name}_blink", texture.paint(mob, blink=True, variant=variant))
+    name = mob.name if form is None else f"{mob.name}_{form}"
+    for coat in COATS:
+        coat_name = name if coat is None else f"{name}_{coat}"
+        mob.add_texture(coat_name, texture.paint(mob, form=form, coat=coat))
+        mob.add_texture(f"{coat_name}_blink", texture.paint(mob, blink=True, form=form, coat=coat))
     return mob
 
 
+def hair(body, head, chest, hump, size):
+    """The hair planes: beard, shag over the back and the hump's sides, mane. Each carries the winter
+    coat's longer end, WINTER texels in the same plane below it, in a coat_winter_* group of its
+    own inside the plane's part, so it swings with it and shows only with that coat."""
+    def plane(holder, name, box, corner, rotation=(0, 0, 0)):
+        part = holder.add(Part(name, rotation=rotation))
+        base = part.add(Box(name, box)).at(corner)
+        part.pivot = base.point("top")
+        longer = part.add(Part(f"coat_winter_{name}", pivot=part.pivot))
+        x, y, z = corner
+        longer.add(Box(f"coat_winter_{name}", (box[0], WINTER, box[2]))).at((x, y - WINTER, z))
+        return part
 
-def hair(mob, body, head, longer=0):
-    """The hair planes: beard, shag over the back and the hump's sides, mane; `longer` texels more
-    for the winter coat (their top edges, the pivots, stay where they are)."""
-    beard = head.add(Part("beard"))
-    beard_plane = beard.add(Box("beard", (6, 4 + longer, 0))).at((-3, 9 - longer, -20))
-    beard.pivot = beard_plane.point("top")
-
-    # Hair hanging back from the hump's top edge over the back, for tufts in the texture (note 1)
-    shag = body.add(Part("shag", rotation=(-45, 0, 0)))
-    shag_plane = shag.add(Box("shag", (14, 6 + longer, 0))).at((-7, 23 - longer, -3))   # 6 -> 8 long (note 10), 8 -> 6 (notes 12, 13)
-    shag.pivot = shag_plane.point("top")
+    beard_w, beard_h = size["beard"]
+    plane(head, "beard", (beard_w, beard_h, 0), (-beard_w // 2, 13 - beard_h, -20))
+    hump_w, hump_h, hump_l = hump.size
+    crest, left = chest.to[1] + hump_h, -hump_w // 2      # the hump's top; its hair hangs from the top edges
+    # Hair hanging back from the hump's top back edge over the back, for tufts in the texture (note 1)
+    plane(body, "shag", (hump_w, size["shag"], 0), (left, crest - size["shag"], -15 + hump_l), rotation=(-45, 0, 0))
     # Fluffier (note 10): hair hanging from the hump's side top edges, splayed out a little
-    side = body.add(Part("shag_right", rotation=(0, 0, 20)))
-    side_plane = side.add(Box("shag_right", (0, 5 + longer, 12))).at((7, 24 - longer, -15))
-    side.pivot = side_plane.point("top")
+    side = plane(body, "shag_right", (0, size["shag_side"], hump_l), (-left, crest - size["shag_side"], -15), rotation=(0, 0, 20))
     body.add(mirror(side))
-
-    mane = body.add(Part("mane", rotation=(15, 0, 0)))   # hangs a little forward, clear of the swinging forelegs (note 16)
-    mane_plane = mane.add(Box("mane", (14, 5 + longer, 0))).at((-7, 6 - longer, -16))
-    mane.pivot = mane_plane.point("top")
+    # The mane hangs a little forward, clear of the swinging forelegs (note 16)
+    plane(body, "mane", (hump_w, size["mane"], 0), (left, 11 - size["mane"], -16), rotation=(15, 0, 0))
 
 
-
-
-# The parts the model being built has (a variant may lack some); the animations skip the others.
+# The parts the model being built has; the animations skip the others.
 PRESENT = set()
+
+
+def hind_hips(mob):
+    """The point between the hind hips: kneeling turns the body about it."""
+    _, y, z = mob.part("hind_leg_right").pivot
+    return (0, y, z)
+
+
+def kneeling(mob):
+    """The kneel for this model: the body turns about the hind hips until the fore end is as far
+    down as the bull's at 23 degrees (at the model's scale), at most 40 degrees."""
+    hips = hind_hips(mob)
+    reach = hips[2] - mob.part("front_leg_right").pivot[2]
+    drop = 22 * np.sin(np.radians(23)) * FIT["scale"]
+    return kneel(hips, min(round(float(np.degrees(np.arcsin(min(drop / reach, 1.0)))), 2), 40.0))
+
+
+def left_edge(mob):
+    """The middle of the chest's lower left edge: the wallow rolls over it."""
+    chest = next(b for b in mob.boxes() if b.name == "chest")
+    return (chest.from_[0], chest.from_[1], 0)
 
 
 def C(anim, part, channel, **axes):
@@ -212,8 +280,26 @@ def C(anim, part, channel, **axes):
         curve(anim, part, channel, **axes)
 
 
+# How the model being built differs from the bull the poses are written for: scale, its legs'
+# length against the bull's, and head, its head pivot.
+FIT = {"scale": 1.0, "head": BULL_HEAD}
+
+
 def P(pose):
-    return Pose(**{k: v for k, v in pose.parts.items() if k in PRESENT})
+    """The pose for the model being built: without the parts it lacks, and for a smaller form (the
+    calf) with every move in texels at its scale; a point the head turns about keeps its place
+    against the head's pivot."""
+    k, out = FIT["scale"], {}
+    for part, move in pose.parts.items():
+        if part not in PRESENT:
+            continue
+        if k != 1:
+            about = move.about
+            if about is not None and part == "head":
+                about = tuple(h + k * (a - b) for h, a, b in zip(FIT["head"], about, BULL_HEAD))
+            move = Move(move.rotation, tuple(c * k for c in move.position), move.scale, about)
+        out[part] = move
+    return Pose(**out)
 
 
 def L(lag):
@@ -223,7 +309,7 @@ def L(lag):
 def walk(mob):
     """Slow lateral-sequence walk (behaviour.md, Gait); the heavy head nods, hair and tail follow."""
     anim = mob.animation("walk", 1.0, "loop")
-    gait.walk(mob, anim, gait.WALK, swing=15, body=gait.body_motion(roll=1.5, pitch=1.0, heave=0.3, surge=0.3))
+    gait.walk(mob, anim, gait.WALK, swing=15, body=gait.body_motion(roll=1.5, pitch=1.0, heave=0.3 * FIT["scale"], surge=0.3 * FIT["scale"]))
     # The head nods after each front footfall (0.25, 0.75), deeper than the bear's: the heavy head.
     C(anim, "head", "rotation", x=wave(4, 0.5, -0.1), y=wave(3, 1.0, -0.05))
     C(anim, "tail", "rotation", x=wave(3, 0.5, -0.25), z=wave(6, 1.0, -0.2))
@@ -244,7 +330,7 @@ GALLOP = {"hind_left": (0.0, 0.35), "hind_right": (0.1, 0.35), "fore_left": (0.4
 def trot(mob):
     """Diagonal pairs together: the body bobs twice a cycle, the head nods less than in the walk."""
     anim = mob.animation("trot", 0.7, "loop")
-    gait.walk(mob, anim, gait.TROT, swing=15, body=gait.body_motion(pitch=1.0, heave=0.3))
+    gait.walk(mob, anim, gait.TROT, swing=15, body=gait.body_motion(pitch=1.0, heave=0.3 * FIT["scale"]))
     C(anim, "head", "rotation", x=wave(3, 0.35, -0.1))
     C(anim, "tail", "rotation", x=-10 + wave(4, 0.35, -0.25))
     for ear in ("ear_right", "ear_left"):
@@ -260,7 +346,7 @@ def run(mob):
     """The gallop for chasing, fleeing and the charge's rush: the heavy front rocks, the head low and
     level, the tail up, the hair streaming back."""
     anim = mob.animation("run", 0.6, "loop")
-    gait.walk(mob, anim, GALLOP, swing=18, body=gait.body_motion(heave=0.25))   # a pitch here sinks a forefoot (0.7 texel at 1 degree)
+    gait.walk(mob, anim, GALLOP, swing=18, body=gait.body_motion(heave=0.25 * FIT["scale"]))   # a pitch here sinks a forefoot (0.7 texel at 1 degree)
     C(anim, "head", "rotation", x=-8 + wave(-5, 0.3, -0.05))
     C(anim, "tail", "rotation", x=-35 + wave(8, 0.3, -0.2))
     for ear in ("ear_right", "ear_left"):
@@ -312,7 +398,12 @@ def graze(mob):
     anim = mob.animation("graze", 5.05, "once")
     t = Timeline(anim, tolerance={"rotation": 0.1, "position": 0.01})   # so the loop section closes
     late = {"beard": 0.15, "mane": 0.2, "ear_right": 0.1, "ear_left": 0.1}
-    t.at(0, REST).at(1.0, P(GRAZING), ease="in_out", lag=L(late))
+    grazing = P(GRAZING)
+    if "hump" not in {b.name for b in mob.boxes()}:
+        # The calf's head hangs further below its short neck than the bull's: the neck tilts and
+        # comes out further to fill the gap (texels at its own scale).
+        grazing = grazing | Pose(neck=rot(-60) + pos(0, -2.5, -1.5))
+    t.at(0, REST).at(1.0, grazing, ease="in_out", lag=L(late))
     t.hold(until=3.95, lag={})
     t.at(4.85, REST, ease="in_out", lag=L(late))
     chewing = (1.15, 3.95)
@@ -359,26 +450,26 @@ def attack(mob):
     t.write()
 
 
-def lie_down(t, start: float) -> float:
+def lie_down(t, start: float, kneel) -> float:
     """Add lying down to a timeline from `start`: a look at the spot, down onto the knees, then the
     hind end; returns when it lies on its chest. Each pair of legs starts folding before the body
     comes down onto it, so their ends never go through the ground (a leg is one box: folding it is
     the bent knee)."""
     t.at(start + 0.4, P(LOOK_DOWN), lag={})
     t.at(start + 0.8, P(KNEES_BEND), lag={})
-    t.at(start + 1.5, P(KNEEL), ease="in", lag=L(LATE))                # drops onto the knees
+    t.at(start + 1.5, P(kneel), ease="in", lag=L(LATE))          # drops onto the knees
     t.hold(until=start + 1.8, lag={})
-    t.at(start + 2.1, P(HOCKS_BEND), lag={})
+    t.at(start + 2.1, P(kneel | HOCKS), lag={})
     t.at(start + 2.7, P(LYING), ease="in", lag=L(LATE))                # the hind end sinks heavily
     return start + 2.7
 
 
-def get_up(t, start: float) -> float:
+def get_up(t, start: float, kneel) -> float:
     """Add getting up to a timeline from `start` (its last pose lying on the chest): the hind end first
     while it still kneels, then the front, the forelegs one after the other; slower than lying down,
     and each leg straightens a little after the body has made room for it. Returns when it stands."""
-    t.at(start + 1.1, P(HOCKS_BEND), ease="in_out", lag=L(LATE))      # hind end up first
-    t.at(start + 1.6, P(KNEEL), ease="in_out")
+    t.at(start + 1.1, P(kneel | HOCKS), ease="in_out", lag=L(LATE))   # hind end up first
+    t.at(start + 1.6, P(kneel), ease="in_out")
     t.hold(until=start + 2.0, lag={})
     t.at(start + 3.0, P(FRONT_UP), ease="in_out", lag=L({**LATE, "front_leg_right": 0.25, "front_leg_left": 0.3}))
     t.at(start + 3.6, REST, ease="in_out", lag=L({"front_leg_left": 0.2}))
@@ -391,15 +482,16 @@ def wallow(mob):
     anim = mob.animation("wallow", 12.15, "once")
     t = Timeline(anim, ground=True, tolerance={"rotation": 0.15, "position": 0.01})   # so the loop section closes
     t.at(0, REST)
-    lying = lie_down(t, 0)
+    kneel, edge = kneeling(mob), left_edge(mob)
+    lying = lie_down(t, 0, kneel)
     upper, lower = {"front_leg_right": 0.25, "hind_leg_right": 0.25}, {"front_leg_left": 0.3, "hind_leg_left": 0.3}
     body = {"body": 0.3, "neck": 0.3, "head": 0.3}
-    t.at(lying + 0.5, P(ROLLING), ease="in", lag=L({**LATE, **upper}))   # over onto the side, the upper legs unfolding
-    t.at(lying + 1.1, P(SIDE), ease="out", lag=L({**LATE, **lower}))     # the lower legs stretch out on the ground
+    t.at(lying + 0.5, P(rolling(edge)), ease="in", lag=L({**LATE, **upper}))   # over onto the side, the upper legs unfolding
+    t.at(lying + 1.1, P(side(edge)), ease="out", lag=L({**LATE, **lower}))     # the lower legs stretch out on the ground
     t.hold(until=6.95, lag={})
-    t.at(7.35, P(ROLLING), ease="in", lag=L({**LATE, **body}))           # the lower legs fold, then it rolls back
+    t.at(7.35, P(rolling(edge)), ease="in", lag=L({**LATE, **body}))     # the lower legs fold, then it rolls back
     t.at(7.85, P(LYING), ease="out", lag=L({**LATE, **body}))
-    get_up(t, 8.15)
+    get_up(t, 8.15, kneel)
     t.hold(until=12.15, lag={})
     # The rub: the body rocks on its shoulder, one rock in 0.85 s; the upper legs kick twice a rock,
     # out of step; the head rubs with the body. Faded in as the lower legs arrive (4.1 s), out after
@@ -420,12 +512,13 @@ def sleep(mob):
     anim = mob.animation("sleep", 18.0, "once")
     t = Timeline(anim, ground=True)
     t.at(0, REST)
-    lying = lie_down(t, 0)
+    kneel = kneeling(mob)
+    lying = lie_down(t, 0, kneel)
     t.at(lying + 0.6, P(SLEEPING), lag=L(LATE))
     t.hold(until=10.4, lag={})                                          # asleep
     t.at(11.2, P(LYING | Pose(head=rot(6))), lag={})                     # wakes, the head comes up
     t.hold(until=12.8, lag={})                                          # and looks round
-    up = get_up(t, 12.8)                                                 # stands at 16.6
+    up = get_up(t, 12.8, kneel)                                               # stands at 16.6
     t.hold(until=18.0, lag={})
     t.add("body", "scale", x=between(wave(0.015, 3.0), 3.7, 10.3))           # slow breathing, 3 s a breath
     t.add("head", "rotation", x=between(wave(1, 3.0, -0.1), 3.7, 10.3), y=between(wave(12, 1.6), 11.2, 12.8))

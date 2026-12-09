@@ -37,6 +37,10 @@ sleep = { loop = [4.0, 10.0], hurry = { from = 12.8, to = 16.6, least = 1.2 }, c
 ear_flick = { every = [3, 10] }
 tail_swish = { every = [4, 12] }
 
-[variants]
-winter = "Thicker, longer mane and beard, frost-pale tips"
-calf = "Reddish, no hump yet, no mane"
+[forms]
+female = "Smaller (hump top 26 texels against 29, 14 wide against 16), a lower hump, a smaller beard, thin horns curving up"
+old = "The old bull: blunt worn horn tips, a worn coat in lighter and darker patches, a scar on the right shoulder and the left flank"
+young = "The calf: reddish, small and leggy, a large head, no hump, no mane or beard, horn buds; brown like the adults by its first winter"
+
+[coats]
+winter = "Thicker, longer mane, beard and shag with frost-pale tips; winter"
