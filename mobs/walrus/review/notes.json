@@ -1,0 +1,95 @@
+{
+  "events": [
+    {
+      "at": "2026-12-09T09:04:05Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "de",
+      "stage": "concept"
+    }
+  ],
+  "mob": "walrus",
+  "next": 2,
+  "notes": [
+    {
+      "camera": null,
+      "created": "2026-12-09T09:00:52Z",
+      "model": null,
+      "number": 1,
+      "page_lang": "de",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-09T08:53:34Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "haul_out",
+                "scratch",
+                "roar"
+              ],
+              "text": ""
+            },
+            "header": "Own motions",
+            "kind": "multiple",
+            "options": [
+              {
+                "description": "Hooks the tusks into the ice edge and heaves itself out of the water (what 'Odobenus' means: tooth-walker). New name.",
+                "label": "haul_out",
+                "recommended": true
+              },
+              {
+                "description": "Stops and scratches neck or flank with a fore flipper, as walruses often do when hauled out. New name (an action).",
+                "label": "scratch",
+                "recommended": false
+              },
+              {
+                "description": "The bull's bellow: neck stretched, head up, mouth opening under the whiskers. Existing name.",
+                "label": "roar",
+                "recommended": false
+              }
+            ],
+            "question": "A signature mob gets motions of its own. Which should the walrus get in this pull request? The ones you leave out go to [planned]. haul_out and scratch are new names: I would add them to the vocabulary."
+          },
+          {
+            "answer": {
+              "picked": [
+                "female",
+                "young"
+              ],
+              "text": ""
+            },
+            "header": "Forms",
+            "kind": "multiple",
+            "options": [
+              {
+                "description": "Cow: shorter, thinner tusks, no neck bosses, about two thirds of the bull's weight.",
+                "label": "female",
+                "recommended": true
+              },
+              {
+                "description": "Calf: no tusks, a short snout, dark brown. Calves stay with the cow for two years or more.",
+                "label": "young",
+                "recommended": true
+              },
+              {
+                "description": "Old bull: paler, almost pink skin, long scarred tusks. Close to the bull already.",
+                "label": "old",
+                "recommended": false
+              }
+            ],
+            "question": "Which forms should the walrus get, after the main bull is approved?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-09T09:02:50Z",
+        "change": "349a1b1e92f6",
+        "text": "All three are in: haul_out, scratch and roar are in the card's [animations] and behaviour.md; haul_out and scratch are new tables in style/animations.toml. For roar the head gets a small jaw under the whisker pad, visible at rest. Forms: female and young stay in the card, old is not made."
+      },
+      "stage": "concept",
+      "status": "resolved",
+      "text": ""
+    }
+  ]
+}

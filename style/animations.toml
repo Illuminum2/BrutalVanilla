@@ -321,3 +321,13 @@ means = "Hanging or crouching dead still in ambush, tensed towards the prey (the
 kind = "motion"
 play = "action"
 means = "Rubbing the back, neck or flank against a tree or rock: leaning or standing up against it, the body working up and down or side to side (the loop section)"
+
+[haul_out]
+kind = "motion"
+play = "action"
+means = "Pulling itself out of the water onto ice or a ledge: hooking in with tusks, teeth or claws, heaving the body up after it"
+
+[scratch]
+kind = "motion"
+play = "action"
+means = "Stopping to scratch the neck, flank or head with a fore or hind limb, in bursts (the loop section)"
