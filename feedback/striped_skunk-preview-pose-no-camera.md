@@ -18,3 +18,8 @@ once the pose is inside a timed clip.
 Let `--pose` take `--camera` (and `--zoom`) like `--animation` does, so a pose can be looked at
 from any angle before it is timed, as the guide asks ("Show the reviewer a pose before its
 timing").
+
+Again on the reindeer (2026-12-09): `preview reindeer --pose graze --camera 90,0 --size 400x300`
+refused with "--pose takes only --view"; `--view left` worked. `measure --pose` gave no height of
+the muzzle (the part that must reach the ground in a graze), only the feet's, so the picture was
+needed to see the muzzle 5 texels above the ground.

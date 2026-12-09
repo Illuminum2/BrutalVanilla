@@ -1,0 +1,801 @@
+{
+  "events": [
+    {
+      "at": "2026-12-09T07:24:58Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "concept"
+    },
+    {
+      "at": "2026-12-09T07:37:16Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "model"
+    },
+    {
+      "at": "2026-12-09T07:43:36Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "texture"
+    },
+    {
+      "at": "2026-12-09T07:55:56Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "animated"
+    },
+    {
+      "at": "2026-12-09T08:05:18Z",
+      "committed": "2026-12-09T08:07:56Z",
+      "kind": "ship",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "animated"
+    }
+  ],
+  "mob": "reindeer",
+  "next": 12,
+  "notes": [
+    {
+      "camera": null,
+      "created": "2026-12-09T07:24:45Z",
+      "model": null,
+      "number": 1,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-09T07:20:13Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "graze + dig"
+              ],
+              "text": ""
+            },
+            "header": "Eating",
+            "kind": "single",
+            "options": [
+              {
+                "description": "graze for eating, dig for the hoof scrape through the snow (two clips)",
+                "label": "graze + dig",
+                "recommended": true
+              },
+              {
+                "description": "one clip; the hoof scrape is part of its way in, so it cannot walk on while grazing",
+                "label": "graze only",
+                "recommended": false
+              },
+              {
+                "description": "keep the idea's name anyway",
+                "label": "eat_ground as in the idea",
+                "recommended": false
+              }
+            ],
+            "question": "The idea asks for eat_ground, but that name is for meat-eaters biting food on the ground. Reindeer eat lichen, grass and sedges, and in winter first scrape a crater in the snow with one front hoof. How should it eat?"
+          },
+          {
+            "answer": {
+              "picked": [
+                "Yes, add trot"
+              ],
+              "text": ""
+            },
+            "header": "Trot",
+            "kind": "single",
+            "options": [
+              {
+                "description": "",
+                "label": "Yes, add trot",
+                "recommended": true
+              },
+              {
+                "description": "",
+                "label": "No, walk and run only",
+                "recommended": false
+              }
+            ],
+            "question": "Reindeer travel long distances at a steady trot (their migration gait). Make a trot besides walk and run?"
+          },
+          {
+            "answer": {
+              "picked": [
+                "None, keep the idea's"
+              ],
+              "text": ""
+            },
+            "header": "Forms and coats",
+            "kind": "multiple",
+            "options": [
+              {
+                "description": "",
+                "label": "None, keep the idea's",
+                "recommended": true
+              },
+              {
+                "description": "an old bull with even larger antlers and a greyer face",
+                "label": "old",
+                "recommended": false
+              },
+              {
+                "description": "the white or pied coat of herded reindeer",
+                "label": "pale",
+                "recommended": false
+              }
+            ],
+            "question": "The idea has the forms female and young and the coat winter. Add any of these as well?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-09T07:24:55Z",
+        "change": null,
+        "text": "All three are already in the card and behaviour.md: graze + dig (eat_ground leaves), trot added, forms female and young and the coat winter only. Reference images: 7 now in refs/ (side, bull, front, calf, herd, run, lying)."
+      },
+      "stage": "concept",
+      "status": "resolved",
+      "text": ""
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": true,
+        "grid": false,
+        "height": 882,
+        "part": null,
+        "pitch": 25.0,
+        "time": 0.0,
+        "width": 821,
+        "yaw": 62.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-09T07:29:22Z",
+      "model": "reindeer.bbmodel",
+      "number": 2,
+      "page_lang": "en",
+      "point": {
+        "cube": "shovel_right",
+        "face": "west",
+        "part": "body/neck/head/antler_right/shovel_right",
+        "pivot": [
+          2.0,
+          28.0,
+          -8.0
+        ],
+        "pixel": [
+          233,
+          442
+        ],
+        "position": [
+          1.35,
+          23.47,
+          -17.54
+        ],
+        "side": "mob's left",
+        "texel": [
+          10,
+          38
+        ]
+      },
+      "reply": {
+        "at": "2026-12-09T07:29:46Z",
+        "change": "d4adf0eb059e",
+        "evidence": {
+          "region": [
+            201,
+            410,
+            265,
+            474
+          ],
+          "region_changed": 1661,
+          "region_pixels": 4096,
+          "view_changed": 2865,
+          "view_pixels": 724122
+        },
+        "text": "That plate is the brow tine: reindeer bulls have a flat 'shovel' tine that reaches forward over the face, often on one side only, so it belongs there. But it lay on the nose, which is wrong: it is now shorter (6 -> 4 texels) and tipped up (pointing 15 degrees above level instead of 30 degrees below), so it stands over the nose bridge: its lowest point y 20.6 -> 22.7, its tip z -18.8 -> -17.9, and it no longer touches the muzzle (overlap 0.06 -> none). If you would rather not have the shovel, say so and it becomes a plain tine like the left one."
+      },
+      "stage": "model",
+      "status": "resolved",
+      "text": "why is his horn on his nose",
+      "version": {
+        "built": "2026-12-09T07:27:51Z",
+        "hash": "9276c4a182c1"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "model"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": true,
+        "grid": false,
+        "height": 882,
+        "part": null,
+        "pitch": 23.0,
+        "time": 0.0,
+        "width": 821,
+        "yaw": 23.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-09T07:31:03Z",
+      "model": "reindeer.bbmodel",
+      "number": 3,
+      "page_lang": "en",
+      "point": {
+        "cube": "shovel_right",
+        "face": "west",
+        "part": "body/neck/head/antler_right/shovel_right",
+        "pivot": [
+          2.0,
+          28.0,
+          -8.0
+        ],
+        "pixel": [
+          306,
+          444
+        ],
+        "position": [
+          2.32,
+          25.61,
+          -17.28
+        ],
+        "side": "mob's left",
+        "texel": [
+          9,
+          38
+        ]
+      },
+      "reply": {
+        "at": "2026-12-09T07:31:11Z",
+        "change": "250e50c4a82d",
+        "evidence": {
+          "region": [
+            274,
+            412,
+            338,
+            476
+          ],
+          "region_changed": 964,
+          "region_pixels": 4096,
+          "view_changed": 964,
+          "view_pixels": 724122
+        },
+        "text": "Shovel 1x4x3 -> 1x3x2 texels (12 -> 6 texel volume): it now reaches z -17.9 -> -16.4 and spans 4.4 -> 3.4 texels in height, a small blade over the brow instead of a plate over the nose."
+      },
+      "stage": "model",
+      "status": "resolved",
+      "text": "why is it so thick an huge it should be smaller",
+      "version": {
+        "built": "2026-12-09T07:29:36Z",
+        "hash": "c9d9f7397850"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "model"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": true,
+        "grid": false,
+        "height": 882,
+        "part": null,
+        "pitch": 25.0,
+        "time": 0.0,
+        "width": 821,
+        "yaw": 58.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-09T07:35:08Z",
+      "model": "reindeer.bbmodel",
+      "number": 4,
+      "page_lang": "en",
+      "point": {
+        "cube": "shovel_right",
+        "face": "west",
+        "part": "body/neck/head/antler_right/shovel_right",
+        "pivot": [
+          2.0,
+          28.0,
+          -8.0
+        ],
+        "pixel": [
+          269,
+          404
+        ],
+        "position": [
+          2.3,
+          25.59,
+          -14.48
+        ],
+        "side": "mob's left",
+        "texel": [
+          36,
+          38
+        ]
+      },
+      "reply": {
+        "at": "2026-12-09T07:35:38Z",
+        "change": "cd9807a57d11",
+        "evidence": {
+          "region": [
+            237,
+            372,
+            301,
+            436
+          ],
+          "region_changed": 1173,
+          "region_pixels": 4096,
+          "view_changed": 1513,
+          "view_pixels": 724122
+        },
+        "text": "The shovel is gone: the right brow tine is now the same plain tine as the left, 1x4x1 with 3 texels out of the beam (was a 1x3x2 plate); the antlers are symmetric again, still 28 boxes."
+      },
+      "stage": "model",
+      "status": "resolved",
+      "text": "make this part of the horn a bit smaller",
+      "version": {
+        "built": "2026-12-09T07:31:10Z",
+        "hash": "5e163cae1a80"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "model"
+      }
+    },
+    {
+      "camera": null,
+      "created": "2026-12-09T07:35:23Z",
+      "model": null,
+      "number": 5,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-09T07:35:16Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Plain tine 1x3x1"
+              ],
+              "text": ""
+            },
+            "header": "Shovel tine",
+            "kind": "single",
+            "options": [
+              {
+                "description": "no shovel; a thin tine like the left brow tine",
+                "label": "Plain tine 1x3x1",
+                "recommended": true
+              },
+              {
+                "description": "a stub of a plate, mostly sunk in the brow",
+                "label": "Tiny shovel 1x2x2",
+                "recommended": false
+              },
+              {
+                "description": "as it is now",
+                "label": "Keep 1x3x2",
+                "recommended": false
+              }
+            ],
+            "question": "Third round on the shovel (1x6x3 -> 1x4x3 -> now 1x3x2 texels). Smaller than 1x3x2 it hardly leaves the skull. Which one?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-09T07:35:38Z",
+        "change": "cd9807a57d11",
+        "text": "Done as chosen: plain tine 1x3x1 out of the beam on both sides (see note 4)."
+      },
+      "stage": "model",
+      "status": "resolved",
+      "text": ""
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": true,
+        "grid": false,
+        "height": 895,
+        "part": null,
+        "pitch": 25.0,
+        "time": 0.0,
+        "width": 821,
+        "yaw": 58.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-09T07:35:36Z",
+      "model": "reindeer.bbmodel",
+      "number": 6,
+      "page_lang": "en",
+      "point": null,
+      "reply": {
+        "at": "2026-12-09T07:35:53Z",
+        "change": "b7407c83485f",
+        "text": "Body 10 -> 8 texels wide (chest 8x9x11, rump 8x7x9), as slim as the red deer's; the legs moved in 1 texel each side (columns x 1..4), the thighs still 1 out of the body's side. Body width 0.63 -> 0.5 blocks."
+      },
+      "stage": "model",
+      "status": "resolved",
+      "text": "make him not so thick",
+      "version": {
+        "built": "2026-12-09T07:35:31Z",
+        "hash": "93dc20f64c98"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "model"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 882,
+        "part": null,
+        "pitch": 10.0,
+        "time": 0.0,
+        "width": 821,
+        "yaw": 346.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-09T07:41:24Z",
+      "model": "reindeer.bbmodel",
+      "number": 7,
+      "page_lang": "en",
+      "point": {
+        "cube": "muzzle",
+        "face": "north",
+        "part": "body/neck/head/muzzle",
+        "pivot": [
+          0.0,
+          26.0,
+          -11.0
+        ],
+        "pixel": [
+          456,
+          498
+        ],
+        "position": [
+          0.61,
+          19.88,
+          -20.0
+        ],
+        "side": "front",
+        "texel": [
+          109,
+          25
+        ]
+      },
+      "reply": {
+        "at": "2026-12-09T07:42:16Z",
+        "change": null,
+        "evidence": {
+          "region": [
+            424,
+            466,
+            488,
+            530
+          ],
+          "region_changed": 0,
+          "region_pixels": 4096,
+          "view_changed": 0,
+          "view_pixels": 724122
+        },
+        "text": "Left as it is, as answered in note 8: the furred grey-brown muzzle with dark nostrils, no red nose.",
+        "unverified": "the view did not change around the clicked point: 0/4096 px changed in the 64x64 region (424, 466)-(488, 530) around the clicked point, 0/724122 px in the whole view"
+      },
+      "stage": "texture",
+      "status": "resolved",
+      "text": "make him rudolf the rednose",
+      "version": {
+        "built": "2026-12-09T07:38:43Z",
+        "hash": "42058906a405"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": null,
+      "created": "2026-12-09T07:42:11Z",
+      "model": null,
+      "number": 8,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-09T07:41:32Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [],
+              "text": "forget it"
+            },
+            "header": "Red nose",
+            "kind": "single",
+            "options": [
+              {
+                "description": "nostrils and a dark band across the nose top, grey-brown fur",
+                "label": "Natural, darker nose",
+                "recommended": true
+              },
+              {
+                "description": "",
+                "label": "Keep it as it is",
+                "recommended": false
+              },
+              {
+                "description": "recorded under Contributor decisions; the owner may refuse it",
+                "label": "Red nose anyway",
+                "recommended": false
+              }
+            ],
+            "question": "A red nose is not on the real animal: a reindeer's muzzle is fully furred, grey-brown, with dark nostrils (it keeps the nose warm). It would also make the mob a copy of a well-known Christmas character (Rudolph is a trademarked character), which the pack's rule against recreating other works rules out, and it needs a red ramp. The nearest realistic alternative: a darker, more visible nose area (dark nostrils and a dark band across the nose top). What should I do?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-09T07:42:16Z",
+        "change": null,
+        "text": "Nothing changed: the nose stays natural."
+      },
+      "stage": "texture",
+      "status": "resolved",
+      "text": ""
+    },
+    {
+      "camera": {
+        "animation": "walk",
+        "flat": false,
+        "grid": false,
+        "height": 839,
+        "part": null,
+        "pitch": 10.0,
+        "time": 0.9333,
+        "width": 821,
+        "yaw": 346.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-09T07:45:31Z",
+      "model": "reindeer.bbmodel",
+      "number": 9,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 56,
+        "frames": 60,
+        "length": 1.0,
+        "playing": true
+      },
+      "point": {
+        "cube": "thigh_right",
+        "face": "north",
+        "part": "body/hind_leg_right",
+        "pivot": [
+          2.0,
+          14.0,
+          7.0
+        ],
+        "pixel": [
+          317,
+          481
+        ],
+        "position": [
+          4.69,
+          15.5,
+          4.01
+        ],
+        "side": "front",
+        "texel": [
+          60,
+          27
+        ]
+      },
+      "reply": {
+        "at": "2026-12-09T07:53:09Z",
+        "change": "07c459715ec0",
+        "evidence": {
+          "region": [
+            285,
+            449,
+            349,
+            513
+          ],
+          "region_changed": 2097,
+          "region_pixels": 4096,
+          "view_changed": 15290,
+          "view_pixels": 688819
+        },
+        "text": "The thigh box (4x7x6) stuck 1 texel out of the rump's side and its top swung through the flank: it is gone (28 -> 26 boxes). The hind legs are now 2x15x4 columns (deep like a haunch), the forelegs 2x14x2, every leg 1 texel in from the body's side, so no leg face lies in the body's side plane. joints: no leg-to-body crack or penetration over 0.5 texel in walk, trot or run; feet slide at most 0.10 texel."
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": "it ist clipping",
+      "version": {
+        "built": "2026-12-09T07:44:51Z",
+        "hash": "0a49c828b57e"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 56,
+        "playing": true,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": "trot",
+        "flat": false,
+        "grid": false,
+        "height": 839,
+        "part": null,
+        "pitch": 10.0,
+        "time": 0.2667,
+        "width": 821,
+        "yaw": 346.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-09T07:45:45Z",
+      "model": "reindeer.bbmodel",
+      "number": 10,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 16,
+        "frames": 36,
+        "length": 0.6,
+        "playing": true
+      },
+      "point": {
+        "cube": "thigh_right",
+        "face": "north",
+        "part": "body/hind_leg_right",
+        "pivot": [
+          2.0,
+          14.0,
+          7.0
+        ],
+        "pixel": [
+          318,
+          506
+        ],
+        "position": [
+          4.69,
+          13.74,
+          3.75
+        ],
+        "side": "front",
+        "texel": [
+          60,
+          30
+        ]
+      },
+      "reply": {
+        "at": "2026-12-09T07:53:09Z",
+        "change": "07c459715ec0",
+        "evidence": {
+          "region": [
+            286,
+            474,
+            350,
+            538
+          ],
+          "region_changed": 1954,
+          "region_pixels": 4096,
+          "view_changed": 14839,
+          "view_pixels": 688819
+        },
+        "text": "The thigh box (4x7x6) stuck 1 texel out of the rump's side and its top swung through the flank: it is gone (28 -> 26 boxes). The hind legs are now 2x15x4 columns (deep like a haunch), the forelegs 2x14x2, every leg 1 texel in from the body's side, so no leg face lies in the body's side plane. joints: no leg-to-body crack or penetration over 0.5 texel in walk, trot or run; feet slide at most 0.10 texel."
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": "clipping",
+      "version": {
+        "built": "2026-12-09T07:45:35Z",
+        "hash": "642b84adae19"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 16,
+        "playing": true,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": "run",
+        "flat": false,
+        "grid": false,
+        "height": 839,
+        "part": null,
+        "pitch": 10.0,
+        "time": 0.0333,
+        "width": 821,
+        "yaw": 346.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-09T07:46:03Z",
+      "model": "reindeer.bbmodel",
+      "number": 11,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 2,
+        "frames": 30,
+        "length": 0.5,
+        "playing": true
+      },
+      "point": {
+        "cube": "thigh_right",
+        "face": "east",
+        "part": "body/hind_leg_right",
+        "pivot": [
+          2.0,
+          14.0,
+          7.0
+        ],
+        "pixel": [
+          308,
+          491
+        ],
+        "position": [
+          5.0,
+          14.55,
+          5.43
+        ],
+        "side": "mob's right",
+        "texel": [
+          58,
+          28
+        ]
+      },
+      "reply": {
+        "at": "2026-12-09T07:53:09Z",
+        "change": "07c459715ec0",
+        "evidence": {
+          "region": [
+            276,
+            459,
+            340,
+            523
+          ],
+          "region_changed": 2039,
+          "region_pixels": 4096,
+          "view_changed": 14763,
+          "view_pixels": 688819
+        },
+        "text": "The thigh box (4x7x6) stuck 1 texel out of the rump's side and its top swung through the flank: it is gone (28 -> 26 boxes). The hind legs are now 2x15x4 columns (deep like a haunch), the forelegs 2x14x2, every leg 1 texel in from the body's side, so no leg face lies in the body's side plane. joints: no leg-to-body crack or penetration over 0.5 texel in walk, trot or run; feet slide at most 0.10 texel."
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": "clipping",
+      "version": {
+        "built": "2026-12-09T07:45:55Z",
+        "hash": "cdd1d7fdb55d"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 2,
+        "playing": true,
+        "sheet": false,
+        "tab": "animated"
+      }
+    }
+  ]
+}
