@@ -1,0 +1,768 @@
+{
+  "events": [
+    {
+      "at": "2026-12-09T07:32:07Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "concept"
+    },
+    {
+      "at": "2026-12-09T07:37:58Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "model"
+    },
+    {
+      "at": "2026-12-09T07:45:57Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "texture"
+    },
+    {
+      "at": "2026-12-09T08:31:20Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "animated"
+    },
+    {
+      "at": "2026-12-09T08:43:31Z",
+      "committed": "2026-12-09T08:47:07Z",
+      "kind": "ship",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "animated"
+    }
+  ],
+  "mob": "woolly_rhinoceros",
+  "next": 12,
+  "notes": [
+    {
+      "camera": null,
+      "created": "2026-12-09T07:28:36Z",
+      "model": null,
+      "number": 1,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-09T07:26:36Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "old",
+                "young"
+              ],
+              "text": ""
+            },
+            "header": "Forms",
+            "kind": "multiple",
+            "options": [
+              {
+                "description": "A longer front horn, worn flatter at the tip and underside",
+                "label": "old",
+                "recommended": true
+              },
+              {
+                "description": "The calf, as the frozen calf Sasha: shorter body, bigger head, fluffy reddish-blond fur, a nub of a horn",
+                "label": "young",
+                "recommended": true
+              }
+            ],
+            "question": "Which forms should the woolly rhinoceros get (made after the main model is approved)? The sexes looked alike apart from size, so no female form."
+          },
+          {
+            "answer": {
+              "picked": [
+                "Separate charge clip"
+              ],
+              "text": ""
+            },
+            "header": "Charge",
+            "kind": "single",
+            "options": [
+              {
+                "description": "No separate charge clip; the run carries the head low",
+                "label": "warn + run + attack",
+                "recommended": true
+              },
+              {
+                "description": "A charge gait of its own besides the run",
+                "label": "Separate charge clip",
+                "recommended": false
+              }
+            ],
+            "question": "The idea asks for a charge. Living rhinos charge with a snort and stamp, a gallop, then a horn hook, so I made it warn + run (head low, horn level) + attack instead of a separate charge clip. OK?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-09T07:29:00Z",
+        "change": "136ace62e956",
+        "text": "Forms: old and young stay on the card (made after the main model is approved). Charge: added as its own gait clip, so 13 animations now. The run's head rises and falls with the stride; the charge holds the head fixed and low with the horn level and forward, the ears flat, and the body rocking less. A charge is now warn, then charge, then attack."
+      },
+      "stage": "concept",
+      "status": "accepted",
+      "text": ""
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": true,
+        "grid": false,
+        "height": 886,
+        "part": null,
+        "pitch": 21.0,
+        "time": 0.0,
+        "width": 1244,
+        "yaw": 72.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-09T07:35:06Z",
+      "model": "woolly_rhinoceros.bbmodel",
+      "number": 2,
+      "page_lang": "en",
+      "point": {
+        "cube": "hump",
+        "face": "west",
+        "part": "body",
+        "pivot": [
+          0.0,
+          16.0,
+          1.0
+        ],
+        "pixel": [
+          666,
+          314
+        ],
+        "position": [
+          -7.0,
+          28.86,
+          -8.35
+        ],
+        "side": "mob's left",
+        "texel": [
+          187,
+          43
+        ]
+      },
+      "reply": {
+        "at": "2026-12-09T07:36:48Z",
+        "change": "672cecf7342c",
+        "evidence": {
+          "region": [
+            634,
+            282,
+            698,
+            346
+          ],
+          "region_changed": 146,
+          "region_pixels": 4096,
+          "view_changed": 61837,
+          "view_pixels": 1102184
+        },
+        "text": "Hump 14x5x12 -> 12x4x10 (1 texel lower, 2 narrower, 2 shorter); the top of the back 29 -> 28 texels, overall height 1.81 -> 1.75 blocks."
+      },
+      "stage": "model",
+      "status": "accepted",
+      "text": "Make this a bit smaller",
+      "version": {
+        "built": "2026-12-09T07:34:43Z",
+        "hash": "ef5f85f5ce39"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "model"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": true,
+        "grid": false,
+        "height": 886,
+        "part": null,
+        "pitch": 30.0,
+        "time": 0.0,
+        "width": 1244,
+        "yaw": 33.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-09T07:35:53Z",
+      "model": "woolly_rhinoceros.bbmodel",
+      "number": 3,
+      "page_lang": "en",
+      "point": {
+        "cube": "rear_horn",
+        "face": "up",
+        "part": "body/head",
+        "pivot": [
+          0.0,
+          18.0,
+          -13.0
+        ],
+        "pixel": [
+          521,
+          522
+        ],
+        "position": [
+          -1.65,
+          17.4,
+          -27.17
+        ],
+        "side": "top",
+        "texel": [
+          183,
+          53
+        ]
+      },
+      "reply": {
+        "at": "2026-12-09T07:36:49Z",
+        "change": "672cecf7342c",
+        "evidence": {
+          "region": [
+            489,
+            490,
+            553,
+            554
+          ],
+          "region_changed": 1844,
+          "region_pixels": 4096,
+          "view_changed": 38152,
+          "view_pixels": 1102184
+        },
+        "text": "Rear horn 4x3x4 -> 2x3x3: half as wide, a texel shorter front to back; height unchanged at 3."
+      },
+      "stage": "model",
+      "status": "accepted",
+      "text": "Make this a bit thinner",
+      "version": {
+        "built": "2026-12-09T07:35:39Z",
+        "hash": "ecf9ae8b3e85"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "model"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": true,
+        "grid": false,
+        "height": 886,
+        "part": null,
+        "pitch": 11.0,
+        "time": 0.0,
+        "width": 1244,
+        "yaw": 95.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-09T07:37:31Z",
+      "model": "woolly_rhinoceros.bbmodel",
+      "number": 4,
+      "page_lang": "en",
+      "point": {
+        "cube": "hump",
+        "face": "west",
+        "part": "body",
+        "pivot": [
+          0.0,
+          16.0,
+          1.0
+        ],
+        "pixel": [
+          673,
+          307
+        ],
+        "position": [
+          -6.0,
+          27.0,
+          -5.86
+        ],
+        "side": "mob's left",
+        "texel": [
+          53,
+          61
+        ]
+      },
+      "reply": {
+        "at": "2026-12-09T07:37:44Z",
+        "change": "ed6406a383d7",
+        "evidence": {
+          "region": [
+            641,
+            275,
+            705,
+            339
+          ],
+          "region_changed": 564,
+          "region_pixels": 4096,
+          "view_changed": 32657,
+          "view_pixels": 1102184
+        },
+        "text": "Hump 12x4x10 -> 12x3x10: it now rises 3 texels above the chest instead of 4; the top of the back 28 -> 27 texels, overall height 1.75 -> 1.69 blocks (the white rhinoceros is 1.69)."
+      },
+      "stage": "model",
+      "status": "accepted",
+      "text": "Make this less tall",
+      "version": {
+        "built": "2026-12-09T07:36:37Z",
+        "hash": "a49dfb2ea149"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "model"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 886,
+        "part": null,
+        "pitch": 7.0,
+        "time": 0.0,
+        "width": 1244,
+        "yaw": 57.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-09T07:39:54Z",
+      "model": "woolly_rhinoceros.bbmodel",
+      "number": 5,
+      "page_lang": "en",
+      "point": {
+        "cube": "skull",
+        "face": "west",
+        "part": "body/head",
+        "pivot": [
+          0.0,
+          18.0,
+          -13.0
+        ],
+        "pixel": [
+          513,
+          507
+        ],
+        "position": [
+          -6.0,
+          11.2,
+          -24.21
+        ],
+        "side": "mob's left",
+        "texel": [
+          21,
+          42
+        ]
+      },
+      "reply": {
+        "at": "2026-12-09T07:40:52Z",
+        "change": "c1ea9d5fbb58",
+        "evidence": {
+          "region": [
+            481,
+            475,
+            545,
+            539
+          ],
+          "region_changed": 668,
+          "region_pixels": 4096,
+          "view_changed": 7641,
+          "view_pixels": 1102184
+        },
+        "text": "Eye 2x1 -> 2x2 texels on each side (head-local z -27..-26, y 17..18): dark, with a glint in the upper front texel; the fur lid above it moved up a row to y 19. The blink texture closes all four texels."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "Make the eyes bigger",
+      "version": {
+        "built": "2026-12-09T07:39:32Z",
+        "hash": "eeba71e400a7"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 886,
+        "part": null,
+        "pitch": 7.0,
+        "time": 0.0,
+        "width": 1244,
+        "yaw": 57.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-09T07:40:20Z",
+      "model": "woolly_rhinoceros.bbmodel",
+      "number": 6,
+      "page_lang": "en",
+      "point": {
+        "cube": "chest",
+        "face": "west",
+        "part": "body",
+        "pivot": [
+          0.0,
+          16.0,
+          1.0
+        ],
+        "pixel": [
+          712,
+          379
+        ],
+        "position": [
+          -9.0,
+          20.35,
+          -7.88
+        ],
+        "side": "mob's left",
+        "texel": [
+          41,
+          19
+        ]
+      },
+      "reply": {
+        "at": "2026-12-09T07:43:07Z",
+        "change": "2ba826626187",
+        "evidence": {
+          "region": [
+            680,
+            347,
+            744,
+            411
+          ],
+          "region_changed": 579,
+          "region_pixels": 4096,
+          "view_changed": 45336,
+          "view_pixels": 1102184
+        },
+        "text": "Less hairy: the hair strands' contrast 0.7 -> 0.4 steps. Grey skin (rhino_hide, 2 shades) now shows through in small clumps on the chest, rump, neck and legs: 543 of 6424 texels there (8%); none on the hump, the hanging fringes or the face, so the wool still covers the whole body as the owner asked on #58. Texture 15 colours, no face over 7."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "Make it a bit less hairy, the grey should shine through a bit on some spots",
+      "version": {
+        "built": "2026-12-09T07:39:56Z",
+        "hash": "566bae7e6724"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 886,
+        "part": null,
+        "pitch": 7.0,
+        "time": 0.0,
+        "width": 1244,
+        "yaw": 57.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-09T07:40:37Z",
+      "model": "woolly_rhinoceros.bbmodel",
+      "number": 7,
+      "page_lang": "en",
+      "point": {
+        "cube": "horn_2",
+        "face": "west",
+        "part": "body/head/horn",
+        "pivot": [
+          0.0,
+          19.0,
+          -29.0
+        ],
+        "pixel": [
+          405,
+          463
+        ],
+        "position": [
+          -1.0,
+          14.55,
+          -30.88
+        ],
+        "side": "mob's left",
+        "texel": [
+          152,
+          56
+        ]
+      },
+      "reply": {
+        "at": "2026-12-09T07:43:08Z",
+        "change": "2ba826626187",
+        "evidence": {
+          "region": [
+            373,
+            431,
+            437,
+            495
+          ],
+          "region_changed": 3621,
+          "region_pixels": 4096,
+          "view_changed": 44820,
+          "view_pixels": 1102184
+        },
+        "text": "Horn boar_bristle (dark brown) -> rhino_hide_old (near-neutral grey), and brighter: shades 0-3 -> 2-4 of 7; the base darkest, the tip and the worn front edge lightest. The rear horn the same grey. The eye's glint uses the same grey."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "The horn should be brighter, and more grey not brown",
+      "version": {
+        "built": "2026-12-09T07:40:26Z",
+        "hash": "c3fc8ce5ab5a"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 886,
+        "part": null,
+        "pitch": 11.0,
+        "time": 0.0,
+        "width": 1244,
+        "yaw": 47.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-09T07:42:25Z",
+      "model": "woolly_rhinoceros.bbmodel",
+      "number": 8,
+      "page_lang": "en",
+      "point": {
+        "cube": "horn_2",
+        "face": "west",
+        "part": "body/head/horn",
+        "pivot": [
+          0.0,
+          19.0,
+          -29.0
+        ],
+        "pixel": [
+          440,
+          508
+        ],
+        "position": [
+          -1.0,
+          12.34,
+          -30.4
+        ],
+        "side": "mob's left",
+        "texel": [
+          151,
+          58
+        ]
+      },
+      "reply": {
+        "at": "2026-12-09T07:43:52Z",
+        "change": "f7f31200caa3",
+        "evidence": {
+          "region": [
+            408,
+            476,
+            472,
+            540
+          ],
+          "region_changed": 2217,
+          "region_pixels": 4096,
+          "view_changed": 7775,
+          "view_pixels": 1102184
+        },
+        "text": "Brown (rhino_hide's grey-brown, 3 shades) mixed into the horn in clumps, fading out towards the tip: base box 70 of 94 texels brown, the next 29/64, the next 21/52, the tip 0/32 (all grey); the rear horn 22/42. No new colours: 15 in the texture."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "mix the horn whith a bit of brown on the bottom, not as monolithic grey",
+      "version": {
+        "built": "2026-12-09T07:42:23Z",
+        "hash": "bf9c1188c594"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 873,
+        "part": null,
+        "pitch": 19.0,
+        "time": 0.0,
+        "width": 619,
+        "yaw": 195.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-09T07:44:54Z",
+      "model": "woolly_rhinoceros.bbmodel",
+      "number": 9,
+      "page_lang": "en",
+      "point": {
+        "cube": "rump",
+        "face": "south",
+        "part": "body",
+        "pivot": [
+          0.0,
+          16.0,
+          1.0
+        ],
+        "pixel": [
+          214,
+          475
+        ],
+        "position": [
+          -3.29,
+          19.3,
+          16.0
+        ],
+        "side": "back",
+        "texel": [
+          121,
+          17
+        ]
+      },
+      "reply": {
+        "at": "2026-12-09T07:45:17Z",
+        "change": "9527998fa355",
+        "evidence": {
+          "region": [
+            182,
+            443,
+            246,
+            507
+          ],
+          "region_changed": 904,
+          "region_pixels": 4096,
+          "view_changed": 15158,
+          "view_pixels": 540387
+        },
+        "text": "Less grey: the skin patches now cover 239 of 6424 texels on the chest, rump, neck and legs (3.7%, was 8.5%), fewer and smaller. Woollier: the hair strands' contrast 0.4 -> 0.55 steps, plus small lit curls of wool (+0.7 step) with shadows between them (-0.5 step) in 1-2 texel clumps all over the coat. Still 15 colours, no face over 7."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "make it a bit more wooly looking, less grey on the body",
+      "version": {
+        "built": "2026-12-09T07:43:41Z",
+        "hash": "4d824585d77a"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": null,
+      "created": "2026-12-09T08:25:52Z",
+      "model": null,
+      "number": 10,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-09T08:23:34Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Accept"
+              ],
+              "text": ""
+            },
+            "header": "Sleep joints",
+            "kind": "single",
+            "options": [
+              {
+                "description": "",
+                "label": "Accept",
+                "recommended": true
+              },
+              {
+                "description": "",
+                "label": "Rework the lying pose",
+                "recommended": false
+              }
+            ],
+            "question": "Sleep: when it lies down, the folded one-box legs sink into the body by up to 4.9 texels (the white rhinoceros's sleep does the same). This is hidden under the lying body, and legs made of one box cannot fold any other way. While it kneels (1.4 s), the raised head opens up to 2.6 texels between the throat fur and the chest; the neck still covers the joint. Accept these, or should I rework the lying pose?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-09T08:26:00Z",
+        "change": null,
+        "text": "Accepted: the sleep's folded legs and the throat fur's opening while kneeling stay as they are."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": ""
+    },
+    {
+      "camera": null,
+      "created": "2026-12-09T08:27:14Z",
+      "model": null,
+      "number": 11,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-09T08:26:10Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Accept"
+              ],
+              "text": ""
+            },
+            "header": "Leg tops",
+            "kind": "single",
+            "options": [
+              {
+                "description": "",
+                "label": "Accept",
+                "recommended": true
+              },
+              {
+                "description": "",
+                "label": "Look at it again",
+                "recommended": false
+              }
+            ],
+            "question": "Walk, trot, run and charge: as each leg swings, the top of the upper arm or thigh moves 1.1 to 1.8 texels deeper inside the chest or rump. The deepest points are inside the body (y 13-14, the body runs y 9-24), so nothing shows, and the leg tops that come into view are painted. The same happens on every mob with one-box legs. Accept?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-09T08:27:20Z",
+        "change": null,
+        "text": "Accepted: the gaits' leg tops stay as they are."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": ""
+    }
+  ]
+}

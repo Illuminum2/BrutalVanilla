@@ -1,0 +1,41 @@
+id = "woolly_rhinoceros"
+name = "Woolly rhinoceros"
+rig = "quadruped"
+tier = "signature"
+real_animal = "Woolly rhinoceros (Coelodonta antiquitatis), extinct"
+habitat = "Cold steppes and tundra edges"
+size = { length = 3.4, height = 1.8, width = 1.2 }   # blocks, standing
+neighbours = ["ravager", "cow", "polar_bear"]
+stage = "animated"
+source = "script"
+palettes = ["bear_fur", "boar_bristle", "rhino_hide", "rhino_hide_old", "bear_muzzle"]
+authors = ["Daniel Sonnleitner"]
+tools = "build.py with a coding agent"
+
+[animations]
+walk = "Slow four-beat walk with a deep, late head nod; the fur, ears and tail swing late"
+trot = "Diagonal trot for hurrying, the head steadier, the tail up"
+run = "Heavy gallop for chasing and fleeing, the head rising and falling with the stride"
+charge = "The rush at a threat: a driving gallop with the head held fixed and low, the horn level and forward, ears flat"
+breathe = "The barrel widens and settles, one breath in 2.5 s"
+sway = "The low head drifts slowly a little to each side"
+graze = "Head down, sweeps the horn left and right along the ground to clear snow, crops (the loop), up again"
+alert = "Head up, ears forward, the tail up, two snorts, then still (the loop)"
+warn = "Head low, ears back, a snort; the right forefoot stamps (the loop)"
+attack = "The horn hook: the head drops, then hooks up hard; over standing or any gait"
+sleep = "Onto its knees, then the belly, the chin on the ground; slow breathing and an ear flick (the loop); up front first, a head shake"
+ear_flick = "A small ear flicks back"
+tail_swish = "The short tail swishes to one side and back"
+
+[play]
+graze = { loop = [1.4, 6.2], claims = ["head"] }
+alert = { loop = [1.95, 2.95], claims = ["tail", "ear_right", "ear_left"] }
+warn = { loop = [0.95, 3.65], claims = ["tail", "ear_right", "ear_left"] }
+attack = { claims = ["tail", "ear_right", "ear_left"], marks = { hit = 0.48 } }
+sleep = { loop = [2.9, 10.9], hurry = { from = 13.3, to = 16.85, least = 1.2 }, claims = ["body", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "ear_right", "ear_left"] }
+ear_flick = { every = [3, 10] }
+tail_swish = { every = [4, 12] }
+
+[forms]
+old = "A front horn 3 texels longer, worn at the tip and along its front edge; a patchier coat"
+young = "The calf: shorter body, bigger head, longer fluffy reddish-blond fur, only a nub of a horn"

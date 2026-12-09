@@ -112,6 +112,14 @@ to 8.5 (the hurry stretch 7.6 to 8.6, `least = 0.4`), the shake 8.6 to
 - **Shaking the body** (marmot): the shake keys head and tail only. A
   roll of the body would carry the legs, and on legs 2 texels long a
   degree shows as sliding feet.
+- **A form's folded legs are not the adult's scaled** (woolly
+  rhinoceros, 2026-12): the calf's lying poses with every offset scaled
+  by its leg length (9/11) left its legs up to 1.4 texels in the ground
+  and its chin 0.6 below it, since its legs are relatively longer and
+  its head tilts less. Give each form its own leg offsets and head lift,
+  measured on the form's model (`measure --pose`, which reads `POSES`
+  from the script: put the form's poses there under names of their
+  own).
 
 ## Examples
 

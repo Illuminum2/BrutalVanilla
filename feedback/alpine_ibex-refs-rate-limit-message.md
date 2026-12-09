@@ -17,3 +17,7 @@ between calls, every download worked.
 
 On a 429, say that Wikimedia limits the requests, then wait and try
 again once or twice.
+
+Seen again for woolly_rhinoceros (concept): the sixth `--add` in a row
+failed with the same message; a second run of the rest a minute later
+worked.

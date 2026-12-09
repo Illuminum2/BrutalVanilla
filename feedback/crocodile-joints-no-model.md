@@ -18,3 +18,8 @@ To compare the new clips with the old ones I had to copy the old
 
 A `--model` option for `joints`, as `measure` and `preview` have; it would
 serve both a form and a before/after comparison.
+
+Seen again for woolly_rhinoceros (variants step): the calf has a body of
+its own and its graze and sleep move it differently, but only its poses
+(`measure --pose`) and gaits (`measure --animation`) could be checked,
+not its joints.
