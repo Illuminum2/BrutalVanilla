@@ -5,6 +5,10 @@ for hooves, nose and eyes, bear_muzzle (5 shades) for the pale horns. Light from
 backs darker; darker towards the belly and the hooves; one shade darker where boxes
 meet. The front half (head, mane, beard, forelegs) is a shade darker than the body,
 as on the real animal. The hair planes are cut into tufts of random width and length (notes 5, 9).
+
+The winter coat: each hair plane and its coat_winter_ end are painted as one longer plane, its
+lowest two rows frost-pale. The old form: squirrel_grey (7 shades, warm grey-brown) for the hair
+of the face and the beard.
 """
 
 import numpy as np
@@ -14,8 +18,11 @@ from brutalvanilla.texture import Sheet, break_up, ramp
 FUR = ramp("bear_fur")
 DARK = ramp("panda_brown")
 HORN = ramp("bear_muzzle")   # the pale horns of the owner's concept (note 7), its lightest steps
+GREY = ramp("squirrel_grey")   # only the old form: the greyed hair of the face and the beard
 
 PLANES = ("shag", "shag_right", "shag_left", "mane", "beard", "tail_tuft")
+WINTER = "coat_winter_"      # the winter coat's longer end of a plane: the cube WINTER + the plane's name
+ENDS = tuple(WINTER + plane for plane in PLANES if plane != "tail_tuft")
 HORNS = ("horn_right", "horn_left", "horn_tip_right", "horn_tip_left")
 LEGS = ("front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left")
 HOOF_TOP = 2   # the lowest 2 rows of each leg are hoof
@@ -44,9 +51,8 @@ NOSE = """
 """
 
 
-# The calf's muzzle front, 6 x 6 (note 21): the same nose pad, two columns narrower.
-NOSE_CALF = """
-    .. .. .. .. .. ..
+# The cow's muzzle front, 6 x 5: the same nose pad, two columns narrower, without the row above it.
+NOSE_NARROW = """
     d2 d2 d2 d2 d2 d2
     d0 d1 d2 d2 d1 d0
     d1 d2 d2 d2 d2 d1
@@ -55,7 +61,7 @@ NOSE_CALF = """
 """
 
 
-def coat(p):
+def fur(p):
     """The fur everywhere: orientation, height, the darker front, joints."""
     base = 3.0
     base += (p.ny > 0.5) * 0.5                       # tops
@@ -67,7 +73,7 @@ def coat(p):
     legs = np.isin(p.cube, LEGS)
     base -= legs * (12 - p.y) / 12 * 1.5             # legs darken downwards to the hooves
     base -= (p.joint < 1) & ~(legs & (p.y > 10))     # occlusion where boxes meet, not on the legs' top rows
-    base += np.isin(p.cube, ["hump", "shag"]) * 0.6  # the hump catches the light
+    base += np.isin(p.cube, ["hump", "shag", WINTER + "shag"]) * 0.6  # the hump catches the light
     return np.clip(base, 0.8, 5.4)                   # inside the ramp, so break_up still varies the darkest and lightest areas
 
 
@@ -92,44 +98,71 @@ def strands(cube, width):
 
 
 def strand_of(p):
-    """Per texel of the planes: its column's drop and shade; drop -1 for other texels."""
+    """Per texel of the planes: its column's drop and shade; drop -1 for other texels. A plane's
+    winter end has its plane's columns."""
     drop = np.full(p.x.shape, -1.0)
     shade = np.zeros(p.x.shape)
-    for cube in PLANE_SEED:
-        sel = p.cube == cube
-        if not sel.any():
-            continue
-        along = p.z[sel] if cube.startswith("shag_") else p.x[sel]   # the side planes run along z
-        column = np.floor(along - np.floor(along.min())).astype(int)
-        d, t = strands(cube, column.max() + 1)
-        drop[sel], shade[sel] = d[column], t[column]
+    for plane in PLANE_SEED:
+        for cube in (plane, WINTER + plane):
+            sel = p.cube == cube
+            if not sel.any():
+                continue
+            along = p.z[sel] if plane.startswith("shag_") else p.x[sel]   # the side planes run along z
+            column = np.floor(along - np.floor(along.min())).astype(int)
+            d, t = strands(plane, column.max() + 1)
+            drop[sel], shade[sel] = d[column], t[column]
     return drop, shade
 
 
-def hair(p):
-    """The hanging planes as tufts: darker roots, a shade per tuft and strand, lighter tips."""
+def rows(p, winter):
+    """Per texel of a plane: its row from the root and the plane's length in rows. In the winter coat a
+    plane and its winter end are one plane: the end's rows go on below the plane's."""
+    row, length = p.fy.astype(float), p.fh.astype(float)
+    if winter:
+        for plane in PLANES:
+            base, end = p.cube == plane, p.cube == WINTER + plane
+            if base.any() and end.any():
+                plane_rows, end_rows = p.fh[base].max(), p.fh[end].max()
+                row = np.where(end, row + plane_rows, row)
+                length = np.where(base, length + end_rows, np.where(end, length + plane_rows, length))
+    return row, length
+
+
+def hair(p, winter=False):
+    """The hanging planes as tufts: darker roots, a shade per tuft and strand, lighter tips; in the
+    winter coat the lowest 2 rows of every tuft frost-pale."""
     _, shade = strand_of(p)
-    down = p.fy / np.maximum(p.fh - 1, 1)            # 0 at the root, 1 at the lowest row
-    base = coat(p) - np.isin(p.cube, ["beard", "tail_tuft", "mane"]) * 1.0
-    return np.clip(base - 0.8 + down * 1.6 + shade, 0.6, 5.6)   # inside the ramp, so it still varies
+    row, length = rows(p, winter)
+    down = row / np.maximum(length - 1, 1)           # 0 at the root, 1 at the lowest row
+    dark = ["beard", "tail_tuft", "mane", WINTER + "beard", WINTER + "mane"]
+    base = fur(p) - np.isin(p.cube, dark) * 1.0
+    value = np.clip(base - 0.8 + down * 1.6 + shade, 0.6, 5.6)   # inside the ramp, so it still varies
+    if winter:
+        value = np.clip(value + (length - 1 - row <= 1) * 1.6, 0.6, 6.0)
+    return value
 
 
 def frost(p):
-    """Winter: the lowest 2 rows of every hair tuft frost-pale, the top of the coat a little paler."""
-    up = p.fh - 1 - p.fy
-    return np.clip(hair(p) + (up <= 1) * 1.6, 0.6, 6.0)
+    return hair(p, winter=True)
 
 
-def calf_coat(p):
-    """Calf: the coat's rule on the 5-step reddish ramp (bear_muzzle), a little darker overall."""
-    return coat(p) * 4 / 6 - 0.3
-
-
-def cut(p):
+def cut(p, winter=False):
     """The texels below each strand's end: transparent."""
     drop, _ = strand_of(p)
-    up = p.fh - 1 - p.fy                             # 0 on the plane's lowest row
-    return (drop >= 0) & (up < drop) & (p.fy >= 2)
+    row, length = rows(p, winter)
+    up = length - 1 - row                            # 0 on the plane's lowest row
+    return (drop >= 0) & (up < drop) & (row >= 2)
+
+
+def old_face(p):
+    """The old bull's grey face: the front of the skull and the muzzle, with a ragged border, on the
+    grey ramp a step lighter than the coat there."""
+    front = p.z + p.noise(1.5, 43) * 2 < -19.5
+    return np.where(front, np.clip(fur(p) + 1.2, 1.0, 5.6), np.nan)
+
+
+def old_beard(p, winter=False):
+    return np.clip(hair(p, winter) + 1.0, 0.6, 6.0)
 
 
 def horn(p):
@@ -141,29 +174,34 @@ def hoof(p):
     return np.where(p.y < HOOF_TOP, 1.0 + (p.ny > 0.5) - (p.nx > 0.5) * 0.5, np.nan)
 
 
-def EYE_SIDE(p):
-    """The eye's texels on each side face of the skull, in its front column at the eye's rows (y 19, 20)."""
-    return np.where((np.abs(p.nx) > 0.5) & (p.z < -22) & np.isin(np.floor(p.y), (19, 20)), 0.0, np.nan)
+def eye_side(top):
+    """The eye's texels on each side face of the skull, in its front column at the eye's rows (the
+    fourth and fifth below the skull's top, y `top`)."""
+    def rule(p):
+        return np.where((np.abs(p.nx) > 0.5) & (p.z < -22) & np.isin(np.floor(p.y), (top - 4, top - 3)), 0.0, np.nan)
+    return rule
 
 
-def paint(model, blink=False, variant=None):
-    """Paint the main texture; with blink=True the same with the eyes shut."""
+def paint(model, blink=False, form=None, coat=None):
+    """Paint a model's texture for a coat (None: the main one); with blink=True the same with the eyes shut."""
     sheet = Sheet(model.read())
-    if variant == "calf":   # reddish, no hair planes
-        sheet.shade(HORN, break_up(calf_coat, shift=0.6, scale=5, speckle=0.015))
-    else:
-        sheet.shade(FUR, break_up(coat, shift=0.7, scale=5, speckle=0.015))   # calm: broad clumps, few single texels (note 6)
-        hair_rule = frost if variant == "winter" else hair
-        sheet.shade(FUR, break_up(hair_rule, shift=0.4, scale=5, speckle=0.0), cubes=list(PLANES))
-    have = set(sheet.texels.cube.tolist())       # a variant may lack some cubes (the calf: horn tips, hair)
-    sheet.shade(HORN, break_up(horn, shift=0.6, speckle=0.02), cubes=[c for c in HORNS if c in have])
+    have = set(sheet.texels.cube.tolist())
+    winter = coat == "winter"
+    planes = [c for c in PLANES + ENDS if c in have]
+    sheet.shade(FUR, break_up(fur, shift=0.7, scale=5, speckle=0.015))   # calm: broad clumps, few single texels (note 6)
+    sheet.shade(FUR, break_up(frost if winter else hair, shift=0.4, scale=5, speckle=0.0), cubes=planes)
+    if form == "old":
+        sheet.shade(GREY, break_up(old_face, shift=0.5, scale=5, speckle=0.015), cubes=["skull", "muzzle"])
+        sheet.shade(GREY, break_up(lambda p: old_beard(p, winter), shift=0.4, scale=5, speckle=0.0),
+                    cubes=[c for c in ("beard", WINTER + "beard") if c in have])
+    sheet.shade(HORN, break_up(horn, shift=0.6, speckle=0.02), cubes=list(HORNS))
     sheet.shade(DARK, break_up(hoof, shift=0.6, speckle=0.02), cubes=list(LEGS))
-    sheet.feature("muzzle", "north", NOSE_CALF if variant == "calf" else NOSE, {"d": DARK})
-    sheet.feature("skull", "north", SHUT if blink else EYE, {"d": DARK, "f": HORN if variant == "calf" else FUR}, at=(0, 1), mirror=True)
+    sheet.feature("muzzle", "north", NOSE_NARROW if form == "female" else NOSE, {"d": DARK})
+    sheet.feature("skull", "north", SHUT if blink else EYE, {"d": DARK, "f": FUR}, at=(0, 1), mirror=True)
     if not blink:
-        sheet.shade(DARK, EYE_SIDE, cubes="skull")
-    if have & set(PLANES):
-        sheet.clear(cubes=[c for c in PLANES if c in have], where=cut)
+        top = int(np.ceil(sheet.texels.y[sheet.texels.cube == "skull"].max()))
+        sheet.shade(DARK, eye_side(top), cubes="skull")
+    sheet.clear(cubes=planes, where=lambda p: cut(p, winter))
     sheet.match_flush()                 # legs' top rows lie in the body's sides: same colours, no flicker
     if sheet.warnings:
         raise ValueError("\n".join(sheet.warnings))

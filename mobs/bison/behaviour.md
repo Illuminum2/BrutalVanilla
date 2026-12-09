@@ -83,6 +83,31 @@ With the step: the body dips onto each front foot, the heavy head nods
 after each front footfall, the hump rolls a little side to side, and the
 mane, beard and tail swing late and small.
 
+## Forms and coats
+
+Checked against the real animal for issue 60 (de.wikipedia.org "Wisent", en.wikipedia.org
+"European bison", read 2026-12-09).
+
+- **female** (the cow). Sourced: cows reach 1.67 m at the withers against the bull's 1.88 m (0.89)
+  and 2.70 m head and body against 3 m (0.90), and are much lighter (wild four-year-olds 341 kg
+  against 467 kg); the bull's hump is clearly larger (longer, more muscled spines of the chest
+  vertebrae); a cow's horns are shorter and thinner and curve in more strongly, so their tips are
+  closer together. Not sourced: a smaller beard (the pages give only the bull's, up to 34 cm);
+  taken from the issue. In the model: hump top 26 texels against 29 (0.90), 14 wide against 16
+  (0.88), body 28 long against 30 (0.93), on legs of the same length; hump 2 high against 4;
+  beard 4 x 3 against 6 x 4; horns one texel thick, out and up, their tips 10 texels apart
+  against 12.
+- **old** (the old bull). Sourced: older bulls often have blunted horn tips. Not sourced: a grey
+  face and beard (neither page mentions greying; the pages say the sides of the head are the
+  darkest part of any adult, with a pale grey stripe above the nose pad); taken from the issue as
+  the look of the `old` form in the variant vocabulary. In the model: the horn tips 1 texel high
+  against 2; the front of the skull, the muzzle and the beard on the ramp `squirrel_grey`.
+- **winter** (a coat). Sourced: the coat has the most wool and guard hair in winter; the change to
+  the summer coat starts in early March. In every model: mane, beard and shag 2 texels longer (the
+  `coat_winter_*` groups) with frost-pale lowest rows.
+- Young animals are not made for now: `calf` left the card with issue 60; `bison_calf.bbmodel`
+  stays in the folder as it was built, and `build.py` no longer builds it.
+
 ## Contributor decisions
 
 - Keep the `calf` variant (no hump, no mane); concern: a different body is usually a separate mob, not a variant.
