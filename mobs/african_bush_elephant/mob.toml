@@ -1,0 +1,18 @@
+id = "african_bush_elephant"
+name = "African bush elephant"
+rig = "quadruped"
+tier = "signature"
+real_animal = "African bush elephant (Loxodonta africana)"
+habitat = "Savanna and open woodland near water"
+size = { length = 5.5, height = 3.3, width = 2 }   # blocks, standing
+neighbours = ["camel", "ravager"]
+stage = "concept"
+source = "script"
+palettes = []
+authors = ["AntonGschwendtner"]
+tools = "build.py with a coding agent"
+
+[forms]
+female = "smaller, thinner tusks"
+old = "long heavy tusks, torn ears"
+young = "no tusks, big head"
