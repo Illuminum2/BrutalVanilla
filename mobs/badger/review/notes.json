@@ -66,6 +66,12 @@
       "kind": "ship",
       "open_notes": [],
       "stage": "animated"
+    },
+    {
+      "at": "2026-12-09T06:02:11Z",
+      "kind": "update",
+      "stage": "animated",
+      "text": "Smaller: about three quarters of the size (body 1.43 -> about 1.1 blocks), near the vanilla fox instead of far larger; the owner finds it too big"
     }
   ],
   "mob": "badger",
