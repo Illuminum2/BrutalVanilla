@@ -6,7 +6,7 @@ real_animal = "Walrus (Odobenus rosmarus)"
 habitat = "Arctic coasts and sea ice"
 size = { length = 3, height = 1.2, width = 1.4 }   # blocks, standing
 neighbours = ["polar_bear", "turtle"]
-stage = "concept"
+stage = "model"
 source = "script"
 palettes = []
 authors = ["AntonGschwendtner"]

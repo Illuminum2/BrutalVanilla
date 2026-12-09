@@ -6,10 +6,17 @@
       "open_notes": [],
       "page_lang": "de",
       "stage": "concept"
+    },
+    {
+      "at": "2026-12-09T09:09:07Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "de",
+      "stage": "model"
     }
   ],
   "mob": "walrus",
-  "next": 2,
+  "next": 3,
   "notes": [
     {
       "camera": null,
@@ -88,8 +95,50 @@
         "text": "All three are in: haul_out, scratch and roar are in the card's [animations] and behaviour.md; haul_out and scratch are new tables in style/animations.toml. For roar the head gets a small jaw under the whisker pad, visible at rest. Forms: female and young stay in the card, old is not made."
       },
       "stage": "concept",
-      "status": "resolved",
+      "status": "accepted",
       "text": ""
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": true,
+        "grid": false,
+        "height": 697,
+        "part": null,
+        "pitch": 14.0,
+        "time": 0.0,
+        "width": 1346,
+        "yaw": 273.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-09T09:07:14Z",
+      "model": "walrus.bbmodel",
+      "number": 2,
+      "page_lang": "de",
+      "point": null,
+      "reply": {
+        "at": "2026-12-09T09:08:24Z",
+        "change": "aa29d7d79792",
+        "text": "The jaw was a 4x2x4 box hanging below and behind the whisker pad with an empty gap above it. It is now a chin of 8x3x5 (x -4..4, y 7..10, z -23..-18): its front against the back of the pad, its top against the skull, its back a texel inside the neck, its bottom one texel below the pad (7 against 8). The pivot moved to its back edge (0, 9, -19) for opening."
+      },
+      "selection": [
+        {
+          "kind": "group",
+          "part": "body/head/jaw"
+        }
+      ],
+      "stage": "model",
+      "status": "accepted",
+      "text": "The jaw looks cursed",
+      "version": {
+        "built": "2026-12-09T09:07:04Z",
+        "hash": "24112c3c2bc2"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "model"
+      }
     }
   ]
 }
