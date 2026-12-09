@@ -8,7 +8,7 @@ size = { length = 2.1, height = 1.5, width = 0.9 }   # blocks, standing on four 
 neighbours = ["polar_bear", "cow"]
 stage = "animated"
 source = "script"
-palettes = ["bear_fur", "bear_muzzle"]
+palettes = ["bear_fur", "bear_muzzle", "eagle_white"]
 authors = ["BrutalVanilla team"]
 tools = "build.py with a coding agent"
 
@@ -24,6 +24,8 @@ rub = "Up on the hind legs with its back to a tree trunk, rubbing it side to sid
 climb = "Up a tree trunk, upright and hugging it: the forelegs reach up in turn, the hind legs push"
 sleep = "Lies down on its belly, the head on the forepaws; sleeps breathing slowly (the loop); wakes, looks round, gets up front first, a long stretch of the forelegs with a yawn, a shake"
 ear_flick = "An ear flicks back"
+swim = "A dog paddle, the front a little up, head held up, all four legs paddling in walk order; the ruff trails"
+pounce = "Fishing: waiting low in the current, watching the water (the loop), a leap forward, front paws pin the fish, the head plunges to bite"
 
 [play]
 rear = { loop = [1.25, 3.65] }
@@ -32,3 +34,11 @@ eat_ground = { loop = [1.05, 3.45], claims = ["head"] }
 rub = { loop = [1.55, 4.75], claims = ["body", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "ruff"] }
 sleep = { loop = [3.75, 9.75], hurry = { from = 12.3, to = 15.3, least = 1.2 }, claims = ["body", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "ear_right", "ear_left", "ruff", "fringe_right", "fringe_left"] }
 ear_flick = { every = [3, 10] }
+pounce = { loop = [0.75, 1.85], claims = ["head"] }
+
+[forms]
+old = "A grey muzzle and grey hairs round the eyes, three healed scars (a cheek, two over the left shoulder), a patchier coat"
+
+[coats]
+coastal = "Lighter, warmer mid-brown, short sleek fur: the ruff and flank fringes cut back, claws showing; river mouths, salmon streams and shores (the Kodiak and the coastal brown bears)"
+dark = "Dark chocolate brown, nearly black; brown bears of every region range from blond to near black"

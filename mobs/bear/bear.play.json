@@ -284,6 +284,57 @@
         "to": 15.3,
         "least": 1.2
       }
+    },
+    "swim": {
+      "play": "gait",
+      "length": 1.2,
+      "loops": true,
+      "parts": [
+        "body",
+        "ear_left",
+        "ear_right",
+        "fringe_left",
+        "fringe_right",
+        "front_leg_left",
+        "front_leg_right",
+        "head",
+        "hind_leg_left",
+        "hind_leg_right",
+        "ruff",
+        "tail"
+      ],
+      "claims": [
+        "body",
+        "front_leg_left",
+        "front_leg_right",
+        "hind_leg_left",
+        "hind_leg_right"
+      ]
+    },
+    "pounce": {
+      "play": "action",
+      "length": 4.3,
+      "loops": false,
+      "parts": [
+        "body",
+        "ear_left",
+        "ear_right",
+        "front_leg_left",
+        "front_leg_right",
+        "head",
+        "hind_leg_left",
+        "hind_leg_right",
+        "ruff",
+        "tail"
+      ],
+      "claims": [
+        "head"
+      ],
+      "loop": [
+        0.75,
+        1.85
+      ],
+      "with": []
     }
   }
 }

@@ -144,9 +144,30 @@ CLINGING = Pose(
     hind_leg_right=rot(-12, 0, -3), hind_leg_left=rot(-12, 0, 3),
     tail=rot(-10), ruff=rot(150),                                       # the ruff up against the chest, clear of the forelegs
 )
+# Fishing (pounce), from the former coastal_bear, fitted to this bear's 10-texel legs (its were
+# 12: leg offsets 5/6 of its) and 25-texel body (its 29): watching the water, the front low;
+# gathering back onto the hind legs; up and forward with the forelegs reaching; down onto the fish,
+# the paws pinning it ahead and the head plunging in. The ruff swings forward-up clear of the
+# reaching forelegs, as in the run.
+WATCH = Pose(body=rot(-6, about=HIND_HIPS), head=rot(-16), ear_right=rot(-8), ear_left=rot(-8),   # ears forward
+             front_leg_right=rot(6) + pos(0, 1.7, 0), front_leg_left=rot(6) + pos(0, 1.7, 0),   # elbows give
+             ruff=rot(10))
+GATHER = Pose(body=rot(4, about=HIND_HIPS) + pos(0, -0.5, 1), head=rot(-14), ear_right=rot(-10), ear_left=rot(-10),
+              front_leg_right=rot(-4), front_leg_left=rot(-4))
+LEAP_LUNGE = 4   # texels forward at the plunge
+LEAP = Pose(body=rot(18, about=HIND_HIPS) + pos(0, 1, -LEAP_LUNGE / 2), head=rot(-22),
+            front_leg_right=rot(40, 0, 8), front_leg_left=rot(46, 0, -8),   # forelegs reaching forward, out past the head
+            hind_leg_right=rot(-18), hind_leg_left=rot(-18), ear_right=rot(-20), ear_left=rot(-20), tail=rot(10),
+            ruff=rot(60))
+PIN = Pose(body=rot(-3, about=HIND_HIPS) + pos(0, 0, -LEAP_LUNGE), head=rot(-40) + pos(0, -0.5, -2.5),
+           front_leg_right=rot(24), front_leg_left=rot(20),   # paws ahead on the fish
+           hind_leg_right=rot(-8) + pos(0, 0, LEAP_LUNGE / 2), hind_leg_left=rot(-8) + pos(0, 0, LEAP_LUNGE / 2),
+           ear_right=rot(-12), ear_left=rot(-12), ruff=rot(35))
+COATS = (None, "coastal", "dark")   # the card's [coats]: textures painted by texture.paint(coat=...)
 POSES = {"crouch": CROUCH, "reared": REARED, "half_reared": HALF_REARED, "slam": SLAM, "eating": EATING,
          "lying": LYING, "sleeping": SLEEPING, "lying_down": LYING_DOWN, "front_up": FRONT_UP,
-         "stretch": STRETCH, "rubbing": RUBBING, "clinging": CLINGING}
+         "stretch": STRETCH, "rubbing": RUBBING, "clinging": CLINGING, "watch": WATCH, "gather": GATHER,
+         "leap": LEAP, "pin": PIN}
 
 
 def build(form=None):
@@ -200,10 +221,14 @@ def build(form=None):
     rub(mob)
     climb(mob)
     sleep(mob)
+    swim(mob)
+    pounce(mob)
 
     name = mob.name if form is None else f"{mob.name}_{form}"
-    mob.add_texture(name, texture.paint(mob))
-    mob.add_texture(f"{name}_blink", texture.paint(mob, blink=True))
+    for coat in COATS:
+        coat_name = name if coat is None else f"{name}_{coat}"
+        mob.add_texture(coat_name, texture.paint(mob, coat=coat, old=form == "old"))
+        mob.add_texture(f"{coat_name}_blink", texture.paint(mob, blink=True, coat=coat, old=form == "old"))
     return mob
 
 
@@ -403,4 +428,48 @@ def sleep(mob):
                                 ("tail", 12, 0.22)):
         shake = wave(amount, 0.22, -(shake_at + delay) / 0.22)
         t.add(part, "rotation", z=between(lambda s, f=shake: f(s) * decay(s), shake_at, shake_at + 1.3, fade=0.1))
+    t.write()
+
+
+SWIM_PERIOD = 1.2
+
+
+def swim(mob):
+    """A dog paddle (from the former coastal_bear): the front a little up, the head held up out of
+    the water, the legs paddling in walk order (hind left, fore left, hind right, fore right), wide
+    strokes in front, shorter kicks behind; the body rolls a little with the strokes. The ruff
+    trails back in the water and the fringes waver."""
+    anim = mob.animation("swim", SWIM_PERIOD, "loop")
+    curve(anim, "body", "rotation", x=6 + wave(1, SWIM_PERIOD / 2, -0.1), z=wave(2, SWIM_PERIOD, -0.3))
+    curve(anim, "head", "rotation", x=8 + wave(3, SWIM_PERIOD / 2, -0.2))
+    for leg, phase, amount in (("hind_leg_left", 0.0, 24), ("front_leg_left", 0.25, 34),
+                               ("hind_leg_right", 0.5, 24), ("front_leg_right", 0.75, 34)):
+        bend = 10 if leg.startswith("front") else -14   # fore paws reach forward, hind feet trail back
+        curve(anim, leg, "rotation", x=bend + wave(amount, SWIM_PERIOD, -phase))
+    curve(anim, "tail", "rotation", x=-10 + wave(4, SWIM_PERIOD / 2, -0.3))
+    for ear in ("ear_right", "ear_left"):
+        curve(anim, ear, "rotation", x=-10 + wave(3, SWIM_PERIOD / 2, -0.35))
+    curve(anim, "ruff", "rotation", x=55 + wave(4, SWIM_PERIOD / 2, -0.3 - PLANE_LAG["ruff"]))
+    for plane, sign in (("fringe_right", 1), ("fringe_left", -1)):
+        curve(anim, plane, "rotation", z=sign * 8 + wave(5 * sign, SWIM_PERIOD / 2, -0.2 - PLANE_LAG[plane]))
+
+
+def pounce(mob):
+    """Fishing in the current (from the former coastal_bear): watching the water with small head
+    turns (the loop section, 0.75 to 1.85 s, one turn each way), gathering, the plunge forward with
+    the forelegs reaching, the paws pinning the fish and the head plunging in, a few tugs, then back."""
+    anim = mob.animation("pounce", 4.3, "once")
+    t = Timeline(anim, planted=("hind_leg_right", "hind_leg_left"), ground=True, tolerance=CLOSE)
+    late = {"ear_right": 0.08, "ear_left": 0.1, "tail": 0.15, "ruff": 0.1, "fringe_right": 0.15, "fringe_left": 0.15}
+    quick = {p: lag / 2 for p, lag in late.items()}
+    t.at(0, REST).at(0.5, WATCH, lag=late)
+    t.hold(until=2.0, lag={})
+    t.at(2.3, GATHER, ease="in_out", lag=quick)
+    t.at(2.52, LEAP, ease="out", lag={})
+    t.at(2.72, PIN, ease="in", lag=quick)
+    t.hold(until=3.3, lag={})
+    t.at(4.0, REST, lag=late)
+    t.hold(until=4.3, lag={})
+    t.add("head", "rotation", y=between(wave(6, 1.1), 0.5, 2.0),
+          x=between(wave(5, 0.25), 2.8, 3.3))          # tugs at the fish under the paws
     t.write()
