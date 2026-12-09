@@ -48,6 +48,8 @@ Side: the eye on the skull's side near its front (z -29..-27, y 17..19), small a
 
 from brutalvanilla.build import Box, Model, Part, mirror
 
+import texture
+
 # The body: (name, width, y bottom, y top, z front, z back), centred on x = 0.
 BODY = (
     ("chest", 18, 9, 24, -15, 1),
@@ -121,4 +123,7 @@ def build(form=None):
     tail.add(Box("tail", (2, 5, 1))).at((-1, 16, 16))
     tail.add(Box("tail_tuft", (0, 2, 2))).at((0, 14, 16))
 
+    name = mob.name if form is None else f"{mob.name}_{form}"
+    mob.add_texture(name, texture.paint(mob, form=form))
+    mob.add_texture(f"{name}_blink", texture.paint(mob, blink=True, form=form))
     return mob

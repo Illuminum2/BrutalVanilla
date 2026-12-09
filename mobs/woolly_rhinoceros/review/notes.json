@@ -13,10 +13,17 @@
       "open_notes": [],
       "page_lang": "en",
       "stage": "model"
+    },
+    {
+      "at": "2026-12-09T07:45:57Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "texture"
     }
   ],
   "mob": "woolly_rhinoceros",
-  "next": 5,
+  "next": 10,
   "notes": [
     {
       "camera": null,
@@ -297,6 +304,361 @@
         "playing": false,
         "sheet": false,
         "tab": "model"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 886,
+        "part": null,
+        "pitch": 7.0,
+        "time": 0.0,
+        "width": 1244,
+        "yaw": 57.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-09T07:39:54Z",
+      "model": "woolly_rhinoceros.bbmodel",
+      "number": 5,
+      "page_lang": "en",
+      "point": {
+        "cube": "skull",
+        "face": "west",
+        "part": "body/head",
+        "pivot": [
+          0.0,
+          18.0,
+          -13.0
+        ],
+        "pixel": [
+          513,
+          507
+        ],
+        "position": [
+          -6.0,
+          11.2,
+          -24.21
+        ],
+        "side": "mob's left",
+        "texel": [
+          21,
+          42
+        ]
+      },
+      "reply": {
+        "at": "2026-12-09T07:40:52Z",
+        "change": "c1ea9d5fbb58",
+        "evidence": {
+          "region": [
+            481,
+            475,
+            545,
+            539
+          ],
+          "region_changed": 668,
+          "region_pixels": 4096,
+          "view_changed": 7641,
+          "view_pixels": 1102184
+        },
+        "text": "Eye 2x1 -> 2x2 texels on each side (head-local z -27..-26, y 17..18): dark, with a glint in the upper front texel; the fur lid above it moved up a row to y 19. The blink texture closes all four texels."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "Make the eyes bigger",
+      "version": {
+        "built": "2026-12-09T07:39:32Z",
+        "hash": "eeba71e400a7"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 886,
+        "part": null,
+        "pitch": 7.0,
+        "time": 0.0,
+        "width": 1244,
+        "yaw": 57.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-09T07:40:20Z",
+      "model": "woolly_rhinoceros.bbmodel",
+      "number": 6,
+      "page_lang": "en",
+      "point": {
+        "cube": "chest",
+        "face": "west",
+        "part": "body",
+        "pivot": [
+          0.0,
+          16.0,
+          1.0
+        ],
+        "pixel": [
+          712,
+          379
+        ],
+        "position": [
+          -9.0,
+          20.35,
+          -7.88
+        ],
+        "side": "mob's left",
+        "texel": [
+          41,
+          19
+        ]
+      },
+      "reply": {
+        "at": "2026-12-09T07:43:07Z",
+        "change": "2ba826626187",
+        "evidence": {
+          "region": [
+            680,
+            347,
+            744,
+            411
+          ],
+          "region_changed": 579,
+          "region_pixels": 4096,
+          "view_changed": 45336,
+          "view_pixels": 1102184
+        },
+        "text": "Less hairy: the hair strands' contrast 0.7 -> 0.4 steps. Grey skin (rhino_hide, 2 shades) now shows through in small clumps on the chest, rump, neck and legs: 543 of 6424 texels there (8%); none on the hump, the hanging fringes or the face, so the wool still covers the whole body as the owner asked on #58. Texture 15 colours, no face over 7."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "Make it a bit less hairy, the grey should shine through a bit on some spots",
+      "version": {
+        "built": "2026-12-09T07:39:56Z",
+        "hash": "566bae7e6724"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 886,
+        "part": null,
+        "pitch": 7.0,
+        "time": 0.0,
+        "width": 1244,
+        "yaw": 57.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-09T07:40:37Z",
+      "model": "woolly_rhinoceros.bbmodel",
+      "number": 7,
+      "page_lang": "en",
+      "point": {
+        "cube": "horn_2",
+        "face": "west",
+        "part": "body/head/horn",
+        "pivot": [
+          0.0,
+          19.0,
+          -29.0
+        ],
+        "pixel": [
+          405,
+          463
+        ],
+        "position": [
+          -1.0,
+          14.55,
+          -30.88
+        ],
+        "side": "mob's left",
+        "texel": [
+          152,
+          56
+        ]
+      },
+      "reply": {
+        "at": "2026-12-09T07:43:08Z",
+        "change": "2ba826626187",
+        "evidence": {
+          "region": [
+            373,
+            431,
+            437,
+            495
+          ],
+          "region_changed": 3621,
+          "region_pixels": 4096,
+          "view_changed": 44820,
+          "view_pixels": 1102184
+        },
+        "text": "Horn boar_bristle (dark brown) -> rhino_hide_old (near-neutral grey), and brighter: shades 0-3 -> 2-4 of 7; the base darkest, the tip and the worn front edge lightest. The rear horn the same grey. The eye's glint uses the same grey."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "The horn should be brighter, and more grey not brown",
+      "version": {
+        "built": "2026-12-09T07:40:26Z",
+        "hash": "c3fc8ce5ab5a"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 886,
+        "part": null,
+        "pitch": 11.0,
+        "time": 0.0,
+        "width": 1244,
+        "yaw": 47.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-09T07:42:25Z",
+      "model": "woolly_rhinoceros.bbmodel",
+      "number": 8,
+      "page_lang": "en",
+      "point": {
+        "cube": "horn_2",
+        "face": "west",
+        "part": "body/head/horn",
+        "pivot": [
+          0.0,
+          19.0,
+          -29.0
+        ],
+        "pixel": [
+          440,
+          508
+        ],
+        "position": [
+          -1.0,
+          12.34,
+          -30.4
+        ],
+        "side": "mob's left",
+        "texel": [
+          151,
+          58
+        ]
+      },
+      "reply": {
+        "at": "2026-12-09T07:43:52Z",
+        "change": "f7f31200caa3",
+        "evidence": {
+          "region": [
+            408,
+            476,
+            472,
+            540
+          ],
+          "region_changed": 2217,
+          "region_pixels": 4096,
+          "view_changed": 7775,
+          "view_pixels": 1102184
+        },
+        "text": "Brown (rhino_hide's grey-brown, 3 shades) mixed into the horn in clumps, fading out towards the tip: base box 70 of 94 texels brown, the next 29/64, the next 21/52, the tip 0/32 (all grey); the rear horn 22/42. No new colours: 15 in the texture."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "mix the horn whith a bit of brown on the bottom, not as monolithic grey",
+      "version": {
+        "built": "2026-12-09T07:42:23Z",
+        "hash": "bf9c1188c594"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 873,
+        "part": null,
+        "pitch": 19.0,
+        "time": 0.0,
+        "width": 619,
+        "yaw": 195.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-09T07:44:54Z",
+      "model": "woolly_rhinoceros.bbmodel",
+      "number": 9,
+      "page_lang": "en",
+      "point": {
+        "cube": "rump",
+        "face": "south",
+        "part": "body",
+        "pivot": [
+          0.0,
+          16.0,
+          1.0
+        ],
+        "pixel": [
+          214,
+          475
+        ],
+        "position": [
+          -3.29,
+          19.3,
+          16.0
+        ],
+        "side": "back",
+        "texel": [
+          121,
+          17
+        ]
+      },
+      "reply": {
+        "at": "2026-12-09T07:45:17Z",
+        "change": "9527998fa355",
+        "evidence": {
+          "region": [
+            182,
+            443,
+            246,
+            507
+          ],
+          "region_changed": 904,
+          "region_pixels": 4096,
+          "view_changed": 15158,
+          "view_pixels": 540387
+        },
+        "text": "Less grey: the skin patches now cover 239 of 6424 texels on the chest, rump, neck and legs (3.7%, was 8.5%), fewer and smaller. Woollier: the hair strands' contrast 0.4 -> 0.55 steps, plus small lit curls of wool (+0.7 step) with shadows between them (-0.5 step) in 1-2 texel clumps all over the coat. Still 15 colours, no face over 7."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "make it a bit more wooly looking, less grey on the body",
+      "version": {
+        "built": "2026-12-09T07:43:41Z",
+        "hash": "4d824585d77a"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
       }
     }
   ]
