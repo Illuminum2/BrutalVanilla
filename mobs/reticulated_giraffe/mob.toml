@@ -6,7 +6,7 @@ real_animal = "Reticulated giraffe (Giraffa reticulata)"
 habitat = "Dry savanna with acacia trees"
 size = { length = 3, height = 5, width = 0.9 }   # blocks, standing
 neighbours = ["camel", "llama"]
-stage = "concept"
+stage = "model"
 source = "script"
 palettes = []
 authors = ["MaxLettner"]
