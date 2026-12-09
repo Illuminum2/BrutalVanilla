@@ -1,0 +1,17 @@
+id = "common_hippopotamus"
+name = "Common hippopotamus"
+rig = "quadruped"
+tier = "signature"
+real_animal = "Common hippopotamus (Hippopotamus amphibius)"
+habitat = "Rivers, lakes and swamps of warm grassland"
+size = { length = 4, height = 1.5, width = 1.6 }   # blocks, standing
+neighbours = ["ravager", "turtle"]
+stage = "concept"
+source = "script"
+palettes = []
+authors = ["AntonGschwendtner"]
+tools = "build.py with a coding agent"
+
+[forms]
+old = "scarred, heavier jaw"
+young = "small, pink-grey"
