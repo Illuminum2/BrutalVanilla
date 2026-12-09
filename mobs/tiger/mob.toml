@@ -6,7 +6,7 @@ real_animal = "Tiger (Panthera tigris)"
 habitat = "Dense forest, jungle and tall grass near water"
 size = { length = 2.5, height = 1, width = 0.6 }   # blocks, standing
 neighbours = ["ocelot", "panda"]
-stage = "concept"
+stage = "model"
 source = "script"
 palettes = []
 authors = ["Daniel Sonnleitner"]

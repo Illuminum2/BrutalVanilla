@@ -6,10 +6,17 @@
       "open_notes": [],
       "page_lang": "en",
       "stage": "concept"
+    },
+    {
+      "at": "2026-12-09T09:04:52Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "model"
     }
   ],
   "mob": "tiger",
-  "next": 2,
+  "next": 3,
   "notes": [
     {
       "camera": null,
@@ -118,6 +125,77 @@
       "stage": "concept",
       "status": "accepted",
       "text": ""
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": true,
+        "grid": false,
+        "height": 873,
+        "part": null,
+        "pitch": 1.0,
+        "time": 0.0,
+        "width": 1244,
+        "yaw": 89.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-09T09:03:40Z",
+      "model": "tiger.bbmodel",
+      "number": 2,
+      "page_lang": "en",
+      "point": {
+        "cube": "tail_tip",
+        "face": "west",
+        "part": "body/tail/tail_mid/tail_tip",
+        "pivot": [
+          0.0,
+          13.0,
+          23.0
+        ],
+        "pixel": [
+          931,
+          516
+        ],
+        "position": [
+          -1.0,
+          4.35,
+          18.45
+        ],
+        "side": "mob's left",
+        "texel": [
+          117,
+          25
+        ]
+      },
+      "reply": {
+        "at": "2026-12-09T09:04:34Z",
+        "change": "acbc92f122b4",
+        "evidence": {
+          "region": [
+            899,
+            484,
+            963,
+            548
+          ],
+          "region_changed": 1436,
+          "region_pixels": 4096,
+          "view_changed": 21894,
+          "view_pixels": 1086012
+        },
+        "text": "Tail reshaped into one smooth hanging curve. The sharp hook of the tip is gone: the pitches were 40 / +45 / -110 (a 110-degree kink) and are now 65 / -30 / -35, two gentle bends. Each segment now sits 1 texel inside the one before, so no notch opens at a bend. The tip lies level at y 3.7-5.7, just above the hocks; it reached y 2.3 before. The tail is 15 texels long (it was 17; a real tiger's is about 1 m) and reaches back to z 21.6. Overall length is 2.54 blocks (card 2.5)."
+      },
+      "stage": "model",
+      "status": "accepted",
+      "text": "The tail is really cursed",
+      "version": {
+        "built": "2026-12-09T09:02:11Z",
+        "hash": "77f3c1602535"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "model"
+      }
     }
   ]
 }
