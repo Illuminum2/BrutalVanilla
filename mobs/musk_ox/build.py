@@ -36,6 +36,8 @@ Face (front of the skull, 8 wide x 8 high, top row first; B boss above, E eye, M
 
 from brutalvanilla.build import Box, Model, Part, mirror
 
+import texture
+
 
 # The bull (texels, w x h x l). belly: the body's underside; front: the chest's front face;
 # head_up, skull_up: the head's pivot and the skull's underside above the belly.
@@ -90,4 +92,7 @@ def build(form=None):
     for name, hip, end, leg_size in (("front_leg", chest, "front", size["fore"]), ("hind_leg", rump, "back", size["hind"])):
         right = body.add(leg(f"{name}_right", leg_size, hip, end))
         body.add(mirror(right))
+
+    mob.add_texture("musk_ox", texture.paint(mob))
+    mob.add_texture("musk_ox_blink", texture.paint(mob, blink=True))
     return mob

@@ -13,10 +13,17 @@
       "open_notes": [],
       "page_lang": "en",
       "stage": "model"
+    },
+    {
+      "at": "2026-12-09T07:47:02Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "texture"
     }
   ],
   "mob": "musk_ox",
-  "next": 2,
+  "next": 3,
   "notes": [
     {
       "camera": null,
@@ -68,6 +75,91 @@
       "stage": "concept",
       "status": "accepted",
       "text": ""
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 860,
+        "part": null,
+        "pitch": 9.0,
+        "time": 0.0,
+        "width": 1352,
+        "yaw": 30.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-09T07:43:32Z",
+      "model": "musk_ox.bbmodel",
+      "number": 2,
+      "page_lang": "en",
+      "point": {
+        "cube": "horn_tip_left",
+        "face": "west",
+        "part": "body/head",
+        "pivot": [
+          0.0,
+          14.0,
+          -13.0
+        ],
+        "pixel": [
+          690,
+          459
+        ],
+        "position": [
+          -7.0,
+          11.64,
+          -15.94
+        ],
+        "side": "mob's left",
+        "texel": [
+          48,
+          75
+        ]
+      },
+      "reply": {
+        "at": "2026-12-09T07:43:50Z",
+        "change": "aab0f065fd26",
+        "evidence": {
+          "region": [
+            658,
+            427,
+            722,
+            491
+          ],
+          "region_changed": 1186,
+          "region_pixels": 4096,
+          "view_changed": 1232,
+          "view_pixels": 1162720
+        },
+        "text": "Horn tips now in the horns' ramp (boar_tusk, steps 2-3 like the horns) instead of the dark coat steps 1-2; colours in the texture 10 -> 9."
+      },
+      "selection": [
+        {
+          "cube": "horn_tip_right",
+          "except": [],
+          "kind": "cube",
+          "part": "body/head"
+        },
+        {
+          "cube": "horn_tip_left",
+          "except": [],
+          "kind": "cube",
+          "part": "body/head"
+        }
+      ],
+      "stage": "texture",
+      "status": "resolved",
+      "text": "make this also in color of horn",
+      "version": {
+        "built": "2026-12-09T07:41:49Z",
+        "hash": "3da9ec3b53c4"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
     }
   ]
 }
