@@ -6,7 +6,7 @@ real_animal = "African bush elephant (Loxodonta africana)"
 habitat = "Savanna and open woodland near water"
 size = { length = 5.5, height = 3.3, width = 2 }   # blocks, standing
 neighbours = ["camel", "ravager"]
-stage = "concept"
+stage = "model"
 source = "script"
 palettes = []
 authors = ["AntonGschwendtner"]

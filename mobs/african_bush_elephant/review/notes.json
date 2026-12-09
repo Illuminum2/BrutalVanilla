@@ -6,10 +6,17 @@
       "open_notes": [],
       "page_lang": "de",
       "stage": "concept"
+    },
+    {
+      "at": "2026-12-09T07:45:17Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "de",
+      "stage": "model"
     }
   ],
   "mob": "african_bush_elephant",
-  "next": 2,
+  "next": 3,
   "notes": [
     {
       "camera": null,
@@ -148,8 +155,80 @@
         "text": "Done as answered: graze and browse instead of eat_ground; the new gesture ear_flap (both ears, in style/animations.toml); drink and douse planned (new vocabulary names), charge and shake planned; forms female, old and young; no coats."
       },
       "stage": "concept",
-      "status": "resolved",
+      "status": "accepted",
       "text": ""
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": true,
+        "grid": false,
+        "height": 684,
+        "part": null,
+        "pitch": 11.0,
+        "time": 0.0,
+        "width": 1346,
+        "yaw": 46.0,
+        "zoom": 1.74
+      },
+      "created": "2026-12-09T07:43:25Z",
+      "model": "african_bush_elephant.bbmodel",
+      "number": 2,
+      "page_lang": "de",
+      "point": {
+        "cube": "ear_upper_left",
+        "face": "west",
+        "part": "body/head/ear_left",
+        "pivot": [
+          -12.0,
+          48.0,
+          -27.0
+        ],
+        "pixel": [
+          687,
+          235
+        ],
+        "position": [
+          -13.9,
+          40.67,
+          -20.69
+        ],
+        "side": "mob's left",
+        "texel": [
+          171,
+          119
+        ]
+      },
+      "reply": {
+        "at": "2026-12-09T07:44:07Z",
+        "change": "f3133db5ded4",
+        "evidence": {
+          "region": [
+            655,
+            203,
+            719,
+            267
+          ],
+          "region_changed": 0,
+          "region_pixels": 4096,
+          "view_changed": 3153,
+          "view_pixels": 920664
+        },
+        "text": "Ears 3 texels up: top y 48 -> 51 (head top 50, shoulder 52), lobe bottom y 24 -> 27; still seated 0.73 into the chest's side.",
+        "unverified": "the view did not change around the clicked point: 0/4096 px changed in the 64x64 region (655, 203)-(719, 267) around the clicked point, 3153/920664 px in the whole view"
+      },
+      "stage": "model",
+      "status": "accepted",
+      "text": "move the ears a bit up",
+      "version": {
+        "built": "2026-12-09T07:42:01Z",
+        "hash": "651e5ff29d2a"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "model"
+      }
     }
   ]
 }
