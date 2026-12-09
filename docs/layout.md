@@ -247,8 +247,8 @@ is refused: a form is one of its closed list, a coat no mob had yet is
 added to the vocabulary in the mob's pull request. `ship` refuses while a
 form is not built or a model lacks a coat.
 
-**Ecotypes.** Where the mob lives somewhere else with another body (a
-coastal bear, the woolly rhino), that is not a form or a coat but a mob of
+**Ecotypes.** Where the mob lives somewhere else with another body (the
+woolly rhino of the rhinoceros), that is not a form or a coat but a mob of
 its own: its own idea, card and pull request, its card naming the mob it
 comes from in `ecotype_of`. It makes its own forms and coats; its
 `build.py` may start from a copy of the first one's. Most mobs have no
