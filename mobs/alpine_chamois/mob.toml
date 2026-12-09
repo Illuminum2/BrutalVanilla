@@ -1,0 +1,19 @@
+id = "alpine_chamois"
+name = "Alpine chamois"
+rig = "quadruped"
+tier = "common"
+real_animal = "Alpine chamois (Rupicapra rupicapra)"
+habitat = "Steep mountain slopes and high forest"
+size = { length = 1.2, height = 0.8, width = 0.4 }   # blocks, standing
+neighbours = ["goat", "sheep"]
+stage = "concept"
+source = "script"
+palettes = []
+authors = ["MaxLettner"]
+tools = "build.py with a coding agent"
+
+[forms]
+young = "horn buds, fuzzy coat"
+
+[coats]
+winter = "dark brown-black, pale face"
