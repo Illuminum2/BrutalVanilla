@@ -13,9 +13,11 @@ on:
       - "LICENSE"
   workflow_dispatch:
 
-# A new push cancels the run of the push before it.
+# A new push cancels the run of the push before it. A draft's runs (which do nothing) are a group of their
+# own: `ship` pushes and marks the pull request ready seconds apart, and the push's run, still a draft's and
+# arriving second, would otherwise cancel the run that marking it ready started.
 concurrency:
-  group: check-${{ github.event.pull_request.number || github.ref }}
+  group: check-${{ github.event.pull_request.number || github.ref }}-${{ github.event.pull_request.draft && 'draft' || 'ready' }}
   cancel-in-progress: true
 
 jobs:

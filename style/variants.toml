@@ -7,9 +7,9 @@
 #   [coats]   colour: colour morphs, seasons, and the colour of a place. Not a model: a texture in
 #             every model (the main one and each form's), with the parts only that coat shows.
 #
-# A place where the body differs is neither: it is an ecotype, a mob of its own whose card names
-# the mob it comes from (`ecotype_of`). Young animals and conditions (mud, wet fur) are not made
-# for now: the game scales the adult for a young one ([later] below).
+# An animal with a species name of its own is neither: it is a mob of its own (the name decides,
+# docs/layout.md#forms-and-coats). Conditions (mud, wet fur) are not made for now
+# ([later] below).
 #
 # One table per name. `check` refuses a form or coat whose name is not here, and warns about one
 # listed under another name's `replaces`: rename it to that name. Forms are a closed list; a coat
@@ -41,6 +41,10 @@ means = "The old female, where age shows on her too"
 
 [forms.old_male]
 means = "The old male, for a mob whose main model is the female"
+
+[forms.young]
+means = "The young animal, of either sex, with its own proportions (a larger head, a shorter body, longer or stubbier legs), without the adult's horns, antlers, tusks or mane, and in its own colours where it has them (stripes, spots, a redder coat)"
+replaces = ["calf", "cub", "kit", "kid", "fawn", "piglet", "piglet_stripes", "chick", "pup", "baby", "child"]
 
 # Coats: colour
 
@@ -84,10 +88,6 @@ replaces = ["young"]
 
 # Later: not made for now; a card's old [variants] with these names keep their built files, the
 # lines leave the card.
-
-[later.young]
-means = "Young animals of their own proportions; the game scales the adult for now"
-replaces = ["calf", "cub", "kit", "kid", "fawn", "piglet", "piglet_stripes", "chick", "pup", "baby", "child"]
 
 [later.condition]
 means = "A passing state of the coat or skin: mud, wet fur, scars"

@@ -412,8 +412,11 @@ function reached(stage) {
   if (!state.info) return stage === "concept";
   if (stage === "variants") {
     const done = progress();
+    // shipped once counts: a mob shipped without forms or coats never had its last stage approved on its own,
+    // and an update that adds its first ones starts as just before Ship
+    const once = ((state.notes && state.notes.events) || []).some((e) => e.kind === "ship");
     return hasVariants() && state.info.stage === LAST_STAGE && Boolean(state.info.model)
-      && (done.approved.includes(LAST_STAGE) || done.shipped);
+      && (done.approved.includes(LAST_STAGE) || done.shipped || once);
   }
   if (stage === "model" && state.info.model) return true;
   return STAGES.indexOf(stage) <= STAGES.indexOf(state.info.stage) && (stage === "concept" || Boolean(state.info.model));

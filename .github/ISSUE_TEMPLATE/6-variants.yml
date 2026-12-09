@@ -25,7 +25,7 @@ body:
     id: forms
     attributes:
       label: Forms to add
-      description: "Optional: one per line, 'name: what differs for this mob', with female, male, old, old_female or old_male."
+      description: "Optional: one per line, 'name: what differs for this mob', with female, male, old, old_female, old_male or young."
       placeholder: |
         female: no antlers, a lighter build
         old: the widest palms, a greyer face, a long bell
@@ -45,4 +45,4 @@ body:
     id: notes
     attributes:
       label: Notes
-      description: "Optional: anything else the contributor should know, such as an ecotype that becomes its own mob idea."
+      description: "Optional: anything else the contributor should know, such as an animal with a species name of its own, which becomes its own mob idea."

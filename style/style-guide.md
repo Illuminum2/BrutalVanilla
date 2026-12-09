@@ -109,6 +109,28 @@ creatures may have more parts. The parts and their names come from the
 mob's [rig](../rigs/README.md); the technical rules are in
 [the layout](../docs/layout.md#model-rules-the-checker-enforces).
 
+**Size.** One block is one metre, and the real animal's size is where a
+mob's size starts: its head and body length and its shoulder height, from
+the literature, not from a picture.
+
+- Compare body with body: measure the animal and the model without the
+  tail, ears, horns and antlers, which shift the numbers a lot (a
+  squirrel's tail, a stag's antlers). `measure` prints each part's box.
+- Before settling the size, look at the most similar mobs already in
+  `mobs/`, in build and in real size: what the real animals measure, what
+  our models of them measure (`measure <id>`), and so how much larger or
+  smaller than life we made them. The new mob keeps that relation: an
+  animal that is larger in life than its neighbour is larger here too.
+- A small animal may be up to twice its real size, so that it has enough
+  texels to be modelled at all (the red squirrel, the skunk, the marmot).
+  Larger than that needs the owner.
+- Rounding for the style is fine, also where it makes one dimension larger
+  than in life: the marmot's round body, a Minecraft-shaped lynx with
+  wider shoulders. The animal must still read as itself and stand right
+  next to its neighbours.
+- A medium or large animal stays near its real size, within what the
+  rounding above adds. It is not shrunk or enlarged to fit a vanilla mob.
+
 ### Mob reworks
 
 Some vanilla animals may get a reworked model, like Barely Default's wolf. A
@@ -222,6 +244,8 @@ For one asset. Every box must be ticked, or the asset is listed under
       detail painted in the texture; no more boxes than its most similar
       mob in `mobs/` without a reason.
 - [ ] Reads from far away; no more detailed than its vanilla neighbours.
+- [ ] Sized from the real animal and from our most similar mobs; a small
+      animal at most twice its real size ([size](#models)).
 - [ ] Has every part its rig requires, under the rig's names.
 
 **Texture**

@@ -305,8 +305,8 @@ them all at once with the same `build.py`:
   mostly other ramps and markings, and the parts only that coat shows;
   then `build <id>` and each form are built again.
 
-A place where the body differs is an ecotype, a mob of its own, not a
-form or a coat. The agent hands all forms and coats over once and waits;
+An animal with a species name of its own is a mob of its own, not a
+form or a coat ([a variant or a mob of its own](layout.md#forms-and-coats)). The agent hands all forms and coats over once and waits;
 the page's **Variants** tab picks a form and a coat in two dropdowns and
 shows the main model in a corner for reference. Notes on a form or coat
 are answered as any note. **Ship** then approves them and covers the
