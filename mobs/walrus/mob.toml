@@ -1,0 +1,17 @@
+id = "walrus"
+name = "Walrus"
+rig = "quadruped"
+tier = "signature"
+real_animal = "Walrus (Odobenus rosmarus)"
+habitat = "Arctic coasts and sea ice"
+size = { length = 3, height = 1.2, width = 1.4 }   # blocks, standing
+neighbours = ["polar_bear", "turtle"]
+stage = "concept"
+source = "script"
+palettes = []
+authors = ["AntonGschwendtner"]
+tools = "build.py with a coding agent"
+
+[forms]
+female = "shorter, thinner tusks"
+young = "no tusks, darker"
