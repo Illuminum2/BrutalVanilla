@@ -13,6 +13,7 @@ import numpy as np
 from brutalvanilla.texture import Sheet, break_up, ramp
 
 COAT = ramp("marmot_fur")[1:7]
+WINTER = ramp("marmot_fur")[2:8]   # the paler winter coat, a step up the same ramp
 PALE = ramp("badger_white")[1:4]
 DARK = ramp("boar_bristle")[:2]
 ANTLER = ramp("boar_bristle")[4:6]
@@ -36,6 +37,13 @@ NOSE = """
     d1 d0 .. .. d0 d1
     .. .. .. .. .. ..
     p0 p1 p1 p1 p1 p0
+"""
+# The calf's muzzle front, 4 x 4.
+CALF_NOSE = """
+    .. .. .. ..
+    d1 d0 d0 d1
+    .. .. .. ..
+    p0 p1 p1 p0
 """
 
 
@@ -67,12 +75,12 @@ def belly(p):
     return np.where(under, 1.0 - (p.joint < 1) * 0.6, np.nan)
 
 
-def mane(p, reach=2):
+def mane(p, reach=2, low=13):
     """The long pale mane on the neck's throat face and the `reach` columns of its sides next to it,
-    running on down the chest's front as a bib."""
+    running on down the chest's front as a bib to y `low`."""
     throat = (p.face == "north") & starts(p, "neck")
     side = ((p.face == "east") & (p.fx >= p.fw - reach)) | ((p.face == "west") & (p.fx < reach))
-    bib = (p.face == "north") & starts(p, "chest") & (np.abs(p.x) < 3) & (p.y > 13)
+    bib = (p.face == "north") & starts(p, "chest") & (np.abs(p.x) < 3) & (p.y > low)
     return np.where(throat | side & starts(p, "neck") | bib, 1.8 + light(p) * 0.6, np.nan)
 
 
@@ -119,24 +127,39 @@ def ear(p):
     return np.where(front, 0.6, np.nan)
 
 
+# Per form and coat: the mane's reach up the neck's sides (columns from the throat; 0: none) and
+# how far down the chest its bib runs. The bull's mane; the cow's neck only pale in winter; the
+# winter mane longer and whiter, further up the neck and lower on the chest. The calf is plain
+# brown: no mane, rump patch or pale band (it keeps the paler belly).
+MANE = {(None, None): (2, 13), (None, "winter"): (3, 11), ("female", None): (0, 0), ("female", "winter"): (2, 13),
+        ("young", None): (0, 0), ("young", "winter"): (0, 0)}
+
+
 def paint(model, blink=False, form=None, coat=None):
     sheet = Sheet(model.read())
     cubes = sorted(set(sheet.texels.cube.tolist()))
     pick = lambda *n: [c for c in cubes if c.startswith(n)]
-    sheet.shade(COAT, break_up(coat_rule, shift=1.0, scale=3, speckle=0.04))
+    fur = WINTER if coat == "winter" else COAT
+    young = form == "young"
+    sheet.shade(fur, break_up(lambda p: coat_rule(p, 0.3 * young), shift=1.2 if coat else 1.0, scale=3, speckle=0.04))
     sheet.shade(PALE, break_up(belly, shift=0.4, speckle=0.03), cubes=["chest", "rump"])
-    sheet.shade(PALE, break_up(mane, shift=0.8, scale=2, speckle=0.04), cubes=["neck", "chest"])
-    sheet.shade(PALE, break_up(rump_patch, shift=0.6, speckle=0.03), cubes="rump")
+    reach, low = MANE[form, coat]
+    if reach:
+        sheet.shade(PALE, break_up(lambda p: mane(p, reach, low), shift=0.8, scale=2, speckle=0.04), cubes=["neck", "chest"])
+    if not young:
+        sheet.shade(PALE, break_up(rump_patch, shift=0.6, speckle=0.03), cubes="rump")
     sheet.shade(PALE, break_up(tail, shift=0.5, speckle=0.0), cubes="tail")
     legs = pick("front_leg", "hind_leg")
-    sheet.shade(PALE, band, cubes=legs)   # one row: uniform, so the leg keeps to 7 colours a face
+    if not young:
+        sheet.shade(PALE, band, cubes=legs)   # one row: uniform, so the leg keeps to 7 colours a face
     sheet.shade(DARK, break_up(hoof, shift=0.4, speckle=0.0), cubes=legs)
     antlers = pick("beam", "brow", "bez", "back", "crown")
     sheet.shade(ANTLER, break_up(antler, shift=0.5, speckle=0.03), cubes=antlers)
     sheet.shade(BONE, break_up(antler_tip, shift=0.3, speckle=0.0), cubes=antlers)
     sheet.shade(PALE, ear, cubes=pick("ear"))
-    sheet.feature("muzzle", "north", NOSE, {"d": DARK, "p": PALE})
-    sheet.feature("skull", "east", SHUT if blink else EYE, {"d": DARK, "c": COAT}, at=(4, 1), mirror=True)
+    sheet.feature("muzzle", "north", CALF_NOSE if young else NOSE, {"d": DARK, "p": PALE})
+    # The eye a texel behind the skull's front, two texels on the calf's shorter skull.
+    sheet.feature("skull", "east", SHUT if blink else EYE, {"d": DARK, "c": fur}, at=(3 if young else 4, 1), mirror=True)
     sheet.match_flush()
     if sheet.warnings:
         raise ValueError("\n".join(sheet.warnings))

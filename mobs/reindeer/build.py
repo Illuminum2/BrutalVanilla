@@ -1,4 +1,4 @@
-"""The reindeer: the main model (the bull in the summer and autumn coat).
+"""The reindeer: the main model (the bull in the summer and autumn coat), its forms female and young, and the coat winter.
 
 Size: card 2.0 x 1.2 x 0.6 blocks -> about 32 long (nose to tail), 19 high at the withers,
 8 wide texels (note 6: slimmer than the card's 0.6). Head, neck and antlers reach above and in front of the withers. A real bull is
@@ -93,8 +93,17 @@ def folded(front, hind):
 # Lying down front end first, as deer do: onto the folded forelegs, then the hind end sinks.
 LOOK_DOWN = Pose(neck=rot(-12), head=rot(4))
 KNEES_BEND = LOOK_DOWN | folded(rot(-25), rot(0))
-KNEEL = Pose(body=rot(-21, about=HIND_HIPS), neck=rot(12), head=rot(4), tail=rot(-5)) | folded(rot(-36), rot(25))
-HOCKS_BEND = KNEEL | folded(rot(-36), rot(60) + pos(1, 0, 0))
+
+
+def kneel(hips=HIND_HIPS, fold=1.0):
+    """Kneeling (the body pitched about the hind hips, the forelegs folded) and the hocks bending
+    after it, for a body whose hind hips are at `hips`; `fold` scales the legs' fold for a shorter
+    body (the calf's 0.7), so its folded fore and hind feet do not cross."""
+    kneeling = Pose(body=rot(-21, about=hips), neck=rot(12), head=rot(4), tail=rot(-5)) | folded(rot(-36 * fold), rot(25 * fold))
+    return kneeling, kneeling | folded(rot(-36 * fold), rot(60) + pos(1, 0, 0))
+
+
+KNEEL, HOCKS_BEND = kneel()
 LYING = Pose(body=pos(0, -8, 0)) | folded(rot(-90) + pos(-1, -4, -2), rot(90) + pos(2, -4, 1))
 SLEEPING = LYING | Pose(neck=rot(-30), head=rot(20), ear_right=rot(0, 0, 15), ear_left=rot(0, 0, -15))
 FRONT_UP = Pose(neck=rot(10), head=rot(-4)) | Pose(front_leg_right=rot(-25), front_leg_left=rot(-45))
@@ -102,9 +111,6 @@ POSES = {"graze": GRAZE, "graze_pull": GRAZE_PULL, "look": LOOK, "paw_reach": PA
          "kneel": KNEEL, "lying": LYING, "sleeping": SLEEPING, "front_up": FRONT_UP}
 LATE = {"ear_right": 0.08, "ear_left": 0.08, "tail": 0.12}
 
-# Per leg: name, column front z, column height and depth, pivot height (shoulder, hip).
-LEGS = (("front_leg", -9, 14, 2, 13),
-        ("hind_leg", 5, 15, 4, 14))
 
 # The right antler in 3D: every segment a 1-texel column in a part of its own, at its angle (pitch,
 # yaw, roll; -x tips it forward, +y turns it in towards the head's middle, -z out). The beam sweeps
@@ -119,6 +125,13 @@ ANTLER = (
     ("beam_2", "beam_1", (2, 36, -8), (1, 9, 1), None, (-75, 0, 10)),
     ("crown_1", "beam_2", (2, 43, -8), (1, 4, 1), None, (-40, 20, 0)),
     ("crown_2", "beam_2", (2, 45, -8), (1, 4, 1), None, (20, -10, 0)),
+)
+# The cow's: shorter beams, a brow tine and one crown tine (the beam's tip the other).
+FEMALE_ANTLER = (
+    ("beam_1", None, (2, 27, -8), (1, 7, 1), None, (60, 0, -40)),
+    ("brow", "beam_1", (2, 28, -8), (1, 3, 1), (0, -1, 0), (-145, 20, 0)),
+    ("beam_2", "beam_1", (2, 33, -8), (1, 6, 1), None, (-75, 0, 10)),
+    ("crown_1", "beam_2", (2, 37, -8), (1, 3, 1), None, (-40, 20, 0)),
 )
 
 
@@ -135,39 +148,75 @@ def antler(rows):
     return parts["beam_1"]
 
 
+# The body per form (texels; w x h x l). front: the chest's front face; chest, rump, neck, skull,
+# muzzle, ear: box sizes; fore, hind: leg column (depth, height) with the pivot a texel under the
+# column's top; tail: its size. The cow is the bull's body with a slimmer neck and small antlers
+# (the game scales her smaller). The calf of a few months: the back 16 high (0.84 of the bull's
+# 19), the body 15 long (0.75), a larger head (10 long, 0.67 of its body against the bull's 0.60)
+# on legs as long as the bull's (10 of 16 show under the chest, leggier), no antlers. Its belly is
+# at the bull's height and its hip within a texel of his, so every pose fits all three.
+BULL = dict(front=-10, chest=(8, 9, 11), rump=(8, 7, 9), neck=(6, 9, 6), skull=(8, 6, 7), muzzle=(6, 5, 5),
+            ear=(3, 4, 1), fore=(2, 14), hind=(4, 15), tail=(2, 4, 1))
+CALF = dict(front=-7, chest=(6, 6, 8), rump=(6, 5, 7), neck=(4, 8, 5), skull=(6, 5, 6), muzzle=(4, 4, 4),
+            ear=(3, 4, 1), fore=(2, 14), hind=(4, 15), tail=(2, 3, 1))
+BODY = {None: BULL, "female": {**BULL, "neck": (4, 9, 6)}, "young": CALF}
+BELLY = 10   # the chest's underside, every form
+FIT = (HIND_HIPS, 1.0)   # kneel()'s hips and fold for the form being built; build() sets it
+COATS = (None, "winter")
+
+
 def build(form=None):
+    """The main model (the bull), or a form: "female" (the cow: a slimmer neck, small antlers with
+    fewer tines) or "young" (the calf: small, leggy, a large head, no antlers). Every model has the
+    winter coat as textures."""
     mob = Model("reindeer")
+    size = BODY[form]
+    front = size["front"]
+    (chest_w, chest_h, chest_l), (rump_w, rump_h, rump_l) = size["chest"], size["rump"]
+    (neck_w, neck_h, neck_l), (skull_w, skull_h, skull_l), (muzzle_w, muzzle_h, muzzle_l) = size["neck"], size["skull"], size["muzzle"]
+    back = front + chest_l + rump_l   # the rump's back face
 
     body = mob.add(Part("body", pivot=(0, 15, 0)))
-    body.add(Box("chest", (8, 9, 11))).at((-4, 10, -10))
-    body.add(Box("rump", (8, 7, 9))).at((-4, 11, 1))
+    body.add(Box("chest", size["chest"])).at((-chest_w // 2, BELLY, front))
+    body.add(Box("rump", size["rump"])).at((-rump_w // 2, BELLY + 1, front + chest_l))
 
     # The neck turns about the middle of its base, so its base stays in the chest from neck up to
     # the graze (as the red deer's, note 25 there).
-    neck = body.add(Part("neck", pivot=(0, 16, -7), rotation=(NECK_LEAN, 0, 0)))
-    neck.add(Box("neck", (6, 9, 6))).at((-3, 15, -10))
+    neck = body.add(Part("neck", pivot=(0, BELLY + 6, front + 3), rotation=(NECK_LEAN, 0, 0)))
+    neck.add(Box("neck", size["neck"])).at((-neck_w // 2, BELLY + 5, front))
 
-    head = neck.add(Part("head", pivot=(0, 23, -7), rotation=(HEAD_TILT, 0, 0)))
-    head.add(Box("skull", (8, 6, 7))).at((-4, 21, -11))
-    muzzle = head.add(Part("muzzle", pivot=(0, 26, -11), rotation=(MUZZLE_TIP, 0, 0)))
-    muzzle.add(Box("muzzle", (6, 5, 5))).at((-3, 21, -16))
+    top = BELLY + 5 + neck_h                            # the neck's top: y 24, the calf's 23
+    head = neck.add(Part("head", pivot=(0, top - 1, front + 3), rotation=(HEAD_TILT, 0, 0)))
+    skull_y = top - 3
+    head.add(Box("skull", size["skull"])).at((-skull_w // 2, skull_y, front - 1))
+    muzzle = head.add(Part("muzzle", pivot=(0, skull_y + muzzle_h, front - 1), rotation=(MUZZLE_TIP, 0, 0)))
+    muzzle.add(Box("muzzle", size["muzzle"])).at((-muzzle_w // 2, skull_y, front - 1 - muzzle_l))
 
     # One row below the pivot, inside the skull at rest, so no gap opens under the ear when it turns.
-    ear = head.add(Part("ear_right", pivot=(3, 26, -5), rotation=(0, 0, -55)))
-    ear.add(Box("ear_right", (3, 4, 1))).at((3, 25, -5))
+    skull_top, skull_back = skull_y + skull_h, front - 1 + skull_l
+    ear_x = skull_w // 2 - 1
+    ear = head.add(Part("ear_right", pivot=(ear_x, skull_top - 1, skull_back - 1), rotation=(0, 0, -55)))
+    ear.add(Box("ear_right", size["ear"])).at((ear_x, skull_top - 2, skull_back - 1))
     head.add(mirror(ear))
 
-    head.add(mirror(head.add(antler(ANTLER))))
+    if form != "young":
+        head.add(mirror(head.add(antler(FEMALE_ANTLER if form == "female" else ANTLER))))
 
-    for name, front, height, depth, hip in LEGS:
-        leg = Part(f"{name}_right", pivot=(2, hip, front + depth // 2))
-        leg.add(Box(f"{name}_right", (2, height, depth))).at((1, 0, front))
+    # Every leg 1 texel in from the body's side; the foreleg a texel behind the chest's front, the
+    # hind leg's back 1 texel inside the rump's back.
+    for name, (depth, height), z in (("front_leg", size["fore"], front + 1), ("hind_leg", size["hind"], back - 1 - size["hind"][0])):
+        leg = Part(f"{name}_right", pivot=(2, height - 1, z + depth // 2))
+        leg.add(Box(f"{name}_right", (2, height, depth))).at((1, 0, z))
         body.add(leg)
         body.add(mirror(leg))
 
-    tail = body.add(Part("tail", pivot=(0, 17, 10)))
-    tail.add(Box("tail", (2, 4, 1))).at((-1, 13, 10))
+    tail_w, tail_h, _ = size["tail"]
+    tail = body.add(Part("tail", pivot=(0, 17, back)))
+    tail.add(Box("tail", size["tail"])).at((-tail_w // 2, 17 - tail_h, back))
 
+    global FIT
+    hind_depth, hind_height = size["hind"]
+    FIT = ((0, hind_height - 1, back - 1 - hind_depth + hind_depth // 2), 0.7 if form == "young" else 1.0)
     walk(mob)
     trot(mob)
     run(mob)
@@ -178,8 +227,11 @@ def build(form=None):
     dig(mob)
     sleep(mob)
 
-    mob.add_texture(mob.name, texture.paint(mob))
-    mob.add_texture(f"{mob.name}_blink", texture.paint(mob, blink=True))
+    name = mob.name if form is None else f"{mob.name}_{form}"
+    for coat in COATS:
+        coat_name = name if coat is None else f"{name}_{coat}"
+        mob.add_texture(coat_name, texture.paint(mob, form=form, coat=coat))
+        mob.add_texture(f"{coat_name}_blink", texture.paint(mob, blink=True, form=form, coat=coat))
     return mob
 
 
@@ -274,6 +326,7 @@ def sleep(mob):
     loop section), then wakes, gets up hind end first (the hurry stretch) and shakes."""
     anim = mob.animation("sleep", 17.0, "once")
     t = Timeline(anim, ground=True, tolerance={"rotation": 0.1, "position": 0.01})
+    KNEEL, HOCKS_BEND = kneel(*FIT)
     t.at(0, REST).at(0.5, LOOK_DOWN, lag={})
     t.at(1.0, KNEES_BEND, lag={})
     t.at(1.7, KNEEL, ease="in", lag=LATE)
