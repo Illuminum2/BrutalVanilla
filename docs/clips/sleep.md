@@ -135,3 +135,8 @@ ends of the loop lie at the bottom of a breath with no speed and no fade
 is needed), waking to 13.3 s, getting up front first to 16.85 s (the
 hurry stretch), the head shake after it. `ground=True` replaced its
 hand-made tucks of the legs with nothing else changed.
+
+The otter (2026-12-09) curls up on its belly as the marmot does, in 10.6 s: with its long head
+(5 texels) yawed 60 degrees round to the flank, the skull sank 1.8 texels into the torso. Moving
+the head out sideways with the turn (`pos(-2.25, 0, 0)` curled, `pos(-1.5, 0, 0)` waking) brought
+it under a texel; look at `joints --animation sleep` for the waking pose too, not only the curled one.

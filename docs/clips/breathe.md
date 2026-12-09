@@ -70,3 +70,6 @@ as much high; asked on the page, the owner took the table's row. Now
 breath in 2.5 s, a loop of 5 s. `own_scale` keeps the feet where they
 are (0.01 texel in `measure`), so a small swell in height is safe with
 it.
+
+The otter (2026-12-09, 1.2 blocks, a 6-wide torso): `own_scale(anim, "body", x=1.0125 +
+wave(0.0125, 1.5), y=1.004 + wave(0.004, 1.5))`, a 3 s loop, the medium row's faster end.
