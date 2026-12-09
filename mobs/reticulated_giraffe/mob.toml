@@ -1,0 +1,17 @@
+id = "reticulated_giraffe"
+name = "Reticulated giraffe"
+rig = "quadruped"
+tier = "signature"
+real_animal = "Reticulated giraffe (Giraffa reticulata)"
+habitat = "Dry savanna with acacia trees"
+size = { length = 3, height = 5, width = 0.9 }   # blocks, standing
+neighbours = ["camel", "llama"]
+stage = "concept"
+source = "script"
+palettes = []
+authors = ["MaxLettner"]
+tools = "build.py with a coding agent"
+
+[forms]
+old = "darker patches, bald worn horns"
+young = "short neck, tufted horns"
