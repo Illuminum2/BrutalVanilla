@@ -12,8 +12,24 @@ palettes = []
 authors = ["MaxLettner"]
 tools = "build.py with a coding agent"
 
+[animations]
+walk = "Light four-beat walk; played faster when hurrying"
+run = "Fleeing uphill at a gallop in long bounds, ears back, tail up"
+breathe = "The barrel widens and narrows"
+sway = "The head drifts slowly to each side and nods, the ears after it"
+graze = "Head down to the grass; tearing tugs (the loop); up again"
+sleep = "Kneels down in front, then the rump; legs folded, slow breathing and an ear twitch (the loop); rump rises first, a stretch"
+leap = "One quick jump between ledges: crouch, push off, land on the front feet"
+alert = "Freezes, head high, ears forward, stamps a forefoot twice, relaxes"
+whistle = "Alarm whistle: a sharp jerk of the head up"
+ear_flick = "An ear flicks back"
+tail_swish = "The short tail flicks to the side"
+
+[planned]
+browse = "Reaching up to shrubs and low branches, pulling and chewing"
+
 [forms]
-young = "horn buds, fuzzy coat"
+young = "Kid: horn buds, a short muzzle, a fuzzy paler coat, long legs for its size"
 
 [coats]
-winter = "dark brown-black, pale face"
+winter = "Dark brown-black with a long mane along the back; the pale face stands out; snowy slopes"
