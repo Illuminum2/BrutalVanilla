@@ -12,10 +12,27 @@ palettes = []
 authors = ["Daniel Sonnleitner"]
 tools = "build.py with a coding agent"
 
+[animations]
+walk = "A slow four-beat cat walk, head low, shoulder blades rolling, the long tail swinging late"
+run = "A galloping rush over a short distance, body flexing, head low and steady, tail out behind"
+stalk = "Low and slow: bent legs, belly near the ground, head forward, steps that freeze mid-stride"
+swim = "Paddling with all four legs, only the head and the top of the back above water"
+breathe = "The body widens and settles, slowly"
+sway = "The head drifts a little to each side and nods"
+ear_flick = "An ear flicks back"
+tail_swish = "The tail tip flicks to one side and back"
+pounce = "The leap that ends a rush: crouch, push off, forepaws reaching to grab"
+attack = "A forepaw swipe, then a bite with the jaw wide, ears flat"
+eat_ground = "Lying over the kill, forepaws holding it, tearing with the head tilted (the loop)"
+sleep = "Lies down and rolls onto its side; asleep with slow breathing and a tail twitch (the loop); wakes, yawns, stretches, gets up"
+rub = "Leans into a tree trunk and rubs the cheek and neck along it, back and forth (the loop), to mark it"
+roar = "Head forward and down, jaw wide, the flanks pushing the call out"
+scratch = "Stands up at a trunk, forepaws high, and rakes the claws down the bark in turns (the loop), then drops back"
+
 [forms]
-old = "heavier, scarred, paler"
-young = "big-pawed cub"
+old = "Bonier with loose skin and a sagging belly, a faded greyer coat, a scarred face"
+young = "A cub: big head, big paws, short legs and tail, fluffier coat"
 
 [coats]
-pale = "white coat with dark stripes; rare"
-snow = "paler and thicker; cold forests"
+pale = "The white tiger: cream-white with dark brown stripes, blue eyes; rare"
+snow = "The Amur tiger: paler orange, longer and thicker fur, fewer stripes; cold snowy forests"

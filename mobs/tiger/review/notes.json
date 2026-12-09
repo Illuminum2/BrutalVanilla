@@ -1,0 +1,123 @@
+{
+  "events": [
+    {
+      "at": "2026-12-09T08:58:43Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "concept"
+    }
+  ],
+  "mob": "tiger",
+  "next": 2,
+  "notes": [
+    {
+      "camera": null,
+      "created": "2026-12-09T08:57:15Z",
+      "model": null,
+      "number": 1,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-09T08:52:34Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Bonier, as real old tigers"
+              ],
+              "text": ""
+            },
+            "header": "Old form",
+            "kind": "single",
+            "options": [
+              {
+                "description": "loose skin, sagging belly, faded coat, scars",
+                "label": "Bonier, as real old tigers",
+                "recommended": true
+              },
+              {
+                "description": "a bulkier, paler, scarred tiger",
+                "label": "Heavier, as the idea says",
+                "recommended": false
+              }
+            ],
+            "question": "The idea says the old tiger is 'heavier'. Real old tigers (13+ years) usually get bonier instead: loose skin, a sagging belly, a faded, greyer coat, worn teeth and a scarred face. Which should the old form be?"
+          },
+          {
+            "answer": {
+              "picked": [
+                "pale: the white tiger",
+                "snow: the Amur tiger"
+              ],
+              "text": ""
+            },
+            "header": "Coats",
+            "kind": "multiple",
+            "options": [
+              {
+                "description": "cream-white, dark brown stripes; rare (from the idea)",
+                "label": "pale: the white tiger",
+                "recommended": true
+              },
+              {
+                "description": "paler orange, thicker longer fur, fewer stripes; snowy forests (from the idea)",
+                "label": "snow: the Amur tiger",
+                "recommended": true
+              },
+              {
+                "description": "pseudo-melanistic, stripes merged to near-black; wild in Similipal, India; very rare",
+                "label": "dark: near-black tiger",
+                "recommended": false
+              }
+            ],
+            "question": "Which coats should the tiger get?"
+          },
+          {
+            "answer": {
+              "picked": [
+                "rub",
+                "roar",
+                "claw raking"
+              ],
+              "text": ""
+            },
+            "header": "Extras",
+            "kind": "multiple",
+            "options": [
+              {
+                "description": "rubs the cheek and neck along a trunk to mark it",
+                "label": "rub",
+                "recommended": false
+              },
+              {
+                "description": "head forward and down, jaw wide",
+                "label": "roar",
+                "recommended": false
+              },
+              {
+                "description": "stands up at a trunk and rakes its claws down; a new animation name (scratch)",
+                "label": "claw raking",
+                "recommended": false
+              },
+              {
+                "description": "keep rub and roar planned for a later update",
+                "label": "None now",
+                "recommended": true
+              }
+            ],
+            "question": "The card makes walk, run, stalk, swim, breathe, sway, ear flick, tail swish, pounce, attack, eat ground and sleep now. Which of the idea's 'marks trees' and other extras should also be made now, rather than later?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-09T08:57:42Z",
+        "change": "3020f4d4e12e",
+        "text": "Done. Old form: bonier (loose skin, sagging belly, faded coat, scars), as in the card. Coats: pale and snow; dark is not made. Made now as well: rub, roar and scratch (claw raking, added to the animation vocabulary as a new action). The card now lists 15 animations; the table in behaviour.md has a row for each. Press Approve concept when the rest looks right."
+      },
+      "stage": "concept",
+      "status": "accepted",
+      "text": ""
+    }
+  ]
+}
