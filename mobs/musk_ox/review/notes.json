@@ -6,6 +6,13 @@
       "open_notes": [],
       "page_lang": "en",
       "stage": "concept"
+    },
+    {
+      "at": "2026-12-09T07:40:21Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "model"
     }
   ],
   "mob": "musk_ox",
@@ -59,7 +66,7 @@
         "text": "Card: [forms] female and young, [coats] moult; the coat moult added to style/variants.toml (season). Made after the bull is approved."
       },
       "stage": "concept",
-      "status": "resolved",
+      "status": "accepted",
       "text": ""
     }
   ]

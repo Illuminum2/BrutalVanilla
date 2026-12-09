@@ -31,9 +31,9 @@ What the idea leaves open, or what the real animal does differently:
 
 | animation | trigger | parts that move |
 |---|---|---|
-| `walk` | moving | four legs; `body` bob and slight roll; `head` nod; `skirt`, `beard` follow |
-| `run` | fleeing, chasing, the charge's rush | four legs in a gallop; `body` heave; `head` low; `skirt` swings back |
-| `breathe` | standing | `body` swells and settles; `skirt` with it |
+| `walk` | moving | four legs; `body` bob and slight roll; `head` nod; `skirt_right`, `skirt_left`, `beard` follow |
+| `run` | fleeing, chasing, the charge's rush | four legs in a gallop; `body` heave; `head` low; `skirt_right`, `skirt_left` swing back |
+| `breathe` | standing | `body` swells and settles; the skirts with it |
 | `sway` | standing | `head` drifts and nods; `beard` after it |
 | `graze` | standing on grass, at random | `head` down to the ground, chewing nods, up again |
 | `sleep` | night, resting | legs fold, `body` down onto the chest, `head` low; slow breathing; up hind end first |
