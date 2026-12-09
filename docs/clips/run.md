@@ -90,3 +90,11 @@ figure in `measure` and makes the gaits agree in the fade.
 The rhinoceros keeps `pitch=0.6` with `heave=0.25` on short pillar legs:
 sink 0.05, slide 0.10, no warning. A little pitch is not always too
 much; measure it.
+
+The common ostrich's (2026-12) is the first biped run: the walk's two
+legs half a cycle apart at duty 0.35, swing 32, a 0.5 s cycle, `heave=0.4`
+and `roll=1`; the shank folds back at the ankle in the swing (`foot_*`
+rotation, up to 75 degrees, sin squared over the swing), slide 0.11,
+sink 0.11. The young form's shorter legs got the heave and the fold
+scaled by its hip height (0.41): with the full fold its toes dipped 0.84
+texel.

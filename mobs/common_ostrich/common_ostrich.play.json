@@ -1,0 +1,205 @@
+{
+  "format": 2,
+  "id": "common_ostrich",
+  "clips": {
+    "walk": {
+      "play": "gait",
+      "length": 1.2,
+      "loops": true,
+      "parts": [
+        "body",
+        "foot_left",
+        "foot_right",
+        "head",
+        "leg_left",
+        "leg_right",
+        "neck",
+        "tail",
+        "wing_left",
+        "wing_right"
+      ],
+      "claims": [
+        "foot_left",
+        "foot_right",
+        "leg_left",
+        "leg_right"
+      ],
+      "stride": 1.242
+    },
+    "run": {
+      "play": "gait",
+      "length": 0.5,
+      "loops": true,
+      "parts": [
+        "body",
+        "foot_left",
+        "foot_right",
+        "head",
+        "leg_left",
+        "leg_right",
+        "neck",
+        "neck_upper",
+        "tail",
+        "wing_left",
+        "wing_right"
+      ],
+      "claims": [
+        "foot_left",
+        "foot_right",
+        "leg_left",
+        "leg_right"
+      ],
+      "stride": 3.349
+    },
+    "breathe": {
+      "play": "ambient",
+      "length": 6.0,
+      "loops": true,
+      "parts": [
+        "body",
+        "neck",
+        "tail"
+      ],
+      "anchor": "body"
+    },
+    "graze": {
+      "play": "action",
+      "length": 6.8,
+      "loops": false,
+      "parts": [
+        "body",
+        "head",
+        "neck",
+        "neck_upper",
+        "tail"
+      ],
+      "claims": [
+        "body",
+        "neck",
+        "neck_upper",
+        "head"
+      ],
+      "loop": [
+        1.1,
+        5.9
+      ],
+      "with": [
+        "walk",
+        "run",
+        "fly"
+      ]
+    },
+    "attack": {
+      "play": "action",
+      "length": 1.3,
+      "loops": false,
+      "parts": [
+        "body",
+        "foot_right",
+        "head",
+        "leg_right",
+        "neck"
+      ],
+      "claims": [
+        "leg_right",
+        "foot_right"
+      ],
+      "with": [],
+      "marks": {
+        "hit": 0.45
+      }
+    },
+    "warn": {
+      "play": "action",
+      "length": 3.9,
+      "loops": false,
+      "parts": [
+        "body",
+        "head",
+        "neck",
+        "neck_upper",
+        "tail",
+        "wing_left",
+        "wing_right"
+      ],
+      "claims": [
+        "wing_right",
+        "wing_left",
+        "tail"
+      ],
+      "loop": [
+        0.7,
+        3.1
+      ],
+      "with": [
+        "walk",
+        "run"
+      ]
+    },
+    "fly": {
+      "play": "gait",
+      "length": 0.6,
+      "loops": true,
+      "parts": [
+        "foot_left",
+        "foot_right",
+        "head",
+        "leg_left",
+        "leg_right",
+        "neck",
+        "tail",
+        "wing_left",
+        "wing_right"
+      ],
+      "claims": [
+        "foot_left",
+        "foot_right",
+        "leg_left",
+        "leg_right",
+        "wing_left",
+        "wing_right"
+      ]
+    },
+    "sleep": {
+      "play": "action",
+      "length": 15.0,
+      "loops": false,
+      "parts": [
+        "body",
+        "foot_left",
+        "foot_right",
+        "head",
+        "leg_left",
+        "leg_right",
+        "neck",
+        "neck_upper",
+        "tail",
+        "wing_left",
+        "wing_right"
+      ],
+      "claims": [
+        "body",
+        "neck",
+        "neck_upper",
+        "head",
+        "tail",
+        "wing_right",
+        "wing_left",
+        "leg_right",
+        "leg_left",
+        "foot_right",
+        "foot_left"
+      ],
+      "loop": [
+        4.6,
+        10.6
+      ],
+      "with": [],
+      "hurry": {
+        "from": 12.4,
+        "to": 13.95,
+        "least": 0.5
+      }
+    }
+  }
+}

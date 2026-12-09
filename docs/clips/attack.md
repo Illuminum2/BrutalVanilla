@@ -53,3 +53,8 @@ by 0.28 s, hooks up to +32 by 0.48 s with a tenth of overshoot
 (`marks = { hit = 0.48 }`), holds to 0.62 s. Head, ears and tail only,
 so it plays over the run that is the charge's rush; no `travel`, since
 the toss goes up, not forward.
+
+The common ostrich's forward kick (2026-12), 1.3 s: the right leg lifts
+to +70 with the shank folded -70 by 0.3 s (ease out), strikes to +40 by
+0.45 s (ease in, `marks = { hit = 0.45 }`), holds to 0.6 s. It claims
+the kicking leg and foot; the body leans back 8 degrees about the hips.

@@ -88,3 +88,10 @@ None the owner has called good yet. The bison's (`mobs/bison/build.py`,
 with a neck filler) plays over its walk; the rhinoceros's
 (`mobs/white_rhinoceros/build.py`) adds the sweep; the marmot's
 (`mobs/alpine_marmot/build.py`) is the small animal's.
+
+The common ostrich's (2026-12), a long-necked bird: the beak cannot reach
+the ground with the neck alone (reach 14 texels from a base 22 up), so the
+body tips 35 degrees about the hips and the neck bends 105; the pecks are
+`wave(-5, 0.45)` on the upper neck in two bouts with a look up between,
+all in the loop section 1.1 to 5.9 s. The loop must start after the
+lagged head has arrived (`check` refused 0.84 degrees at 0.9 s).

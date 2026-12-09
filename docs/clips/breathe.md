@@ -70,3 +70,8 @@ as much high; asked on the page, the owner took the table's row. Now
 breath in 2.5 s, a loop of 5 s. `own_scale` keeps the feet where they
 are (0.01 texel in `measure`), so a small swell in height is safe with
 it.
+
+- **A large bird** (common ostrich, 2026-12): one breath in 3 s, the
+  body's scale x `1.01 + wave(0.01, 3.0)`; the legs hang from the root
+  (not the body), so only the neck and the tail on the centre line get
+  `1 / width` back, and the folded wings ride out on the flanks.
