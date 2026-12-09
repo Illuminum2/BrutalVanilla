@@ -1,4 +1,4 @@
-"""The red deer: the main model (the stag), its forms female and old, and the highland coat.
+"""The red deer: the main model (the stag), its forms female and old, and the coats highland and winter.
 
 Size: card 2.0 x 1.4 x 0.7 blocks -> about 32 long (nose to tail), 22 high at the withers,
 11 wide texels. Head, neck and antlers stand above the withers.
@@ -25,7 +25,8 @@ Part list (texels, w x h x l):
   31 boxes (ibex 25), 14 of them the antlers, the signature feature.
   Forms: female (no antlers, neck 4x14x5: 17 boxes), old (antlers spread wider, a second brow
   tine and a third crown tine: 35 boxes). Coat highland: greyer, the mane painted further up the
-  neck (note 33: no mane box).
+  neck (note 33: no mane box). Coat winter: grey-brown, the mane darker and two columns
+  further up the neck, painted as the highland's; no coat-only parts.
 
 Proportion sheet (against the body length 21 = chest 11 + rump 10):
   head 11 long (skull 7 + muzzle 4) = 0.52; cow 6/18 = 0.33, moose 0.48: a deer's head is long
@@ -194,7 +195,7 @@ def build(form=None):
     sleep(mob)
 
     name = mob.name if form is None else f"{mob.name}_{form}"
-    for coat in (None, "highland"):
+    for coat in (None, "highland", "winter"):
         coat_name = name if coat is None else f"{name}_{coat}"
         mob.add_texture(coat_name, texture.paint(mob, form=form, coat=coat))
         mob.add_texture(f"{coat_name}_blink", texture.paint(mob, blink=True, form=form, coat=coat))
