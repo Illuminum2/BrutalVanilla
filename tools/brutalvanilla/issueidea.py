@@ -20,10 +20,10 @@ TIERS = ("ambient", "common", "signature")
 NO_RESPONSE = "_No response_"
 # the form's labels (.github/ISSUE_TEMPLATE/1-mob.yml) -> the fields here
 FIELDS = {"Name": "name", "Id": "id", "Real animal": "real_animal", "Where it lives": "habitat", "Rig": "rig",
-          "Tier": "tier", "Size in blocks": "size", "Vanilla neighbours": "neighbours", "Ecotype of": "ecotype_of", "Forms": "forms",
+          "Tier": "tier", "Size in blocks": "size", "Vanilla neighbours": "neighbours", "Forms": "forms",
           "Coats": "coats",
           "What it does": "behaviour", "Animations wanted": "animations", "References": "references"}
-OLD_FIELDS = {"Variants": "variants"}            # labels of issues written with an earlier form
+OLD_FIELDS = {"Variants": "variants", "Ecotype of": "ecotype_of"}            # labels of issues written with an earlier form
 REQUIRED = ("name", "id", "real_animal", "habitat", "rig", "tier", "size", "neighbours", "behaviour", "animations")
 FOOTAGE = "Footage of the animal moving, side view: search for it and note the leg or wing order."
 

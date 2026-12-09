@@ -7,8 +7,8 @@
 #   [coats]   colour: colour morphs, seasons, and the colour of a place. Not a model: a texture in
 #             every model (the main one and each form's), with the parts only that coat shows.
 #
-# A place where the body differs is neither: it is an ecotype, a mob of its own whose card names
-# the mob it comes from (`ecotype_of`). Young animals and conditions (mud, wet fur) are not made
+# An animal with a species name of its own is neither: it is a mob of its own (the name decides,
+# docs/layout.md#forms-and-coats). Young animals and conditions (mud, wet fur) are not made
 # for now: the game scales the adult for a young one ([later] below).
 #
 # One table per name. `check` refuses a form or coat whose name is not here, and warns about one

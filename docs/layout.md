@@ -54,11 +54,30 @@ mobs/<id>/
 
 `<id>` is `snake_case` and is the model's name everywhere.
 
+### Names
+
+A mob is one species, and it carries that species' full common name, the
+one the literature uses, not the short everyday word: "Eurasian lynx",
+not "Lynx"; "Brown bear", not "Bear"; "White rhinoceros", not
+"Rhinoceros". The short word is usually a whole group (lynx is four
+species), and the full name leaves room for the next one (a bobcat, a
+woolly rhinoceros) without renaming the first.
+
+- `name` is the common name in sentence case ("Red deer"), `id` the same
+  words in `snake_case` (`red_deer`), and `real_animal` the common name
+  with the Latin one ("Red deer (Cervus elaphus)").
+- A place in the name is fine where it is part of the real name
+  ("European badger", "Nile crocodile", "Alpine ibex").
+- Where the literature has several common names, take the one that says
+  most about the animal and is used most; the owner decides a tie.
+- A creature of the modpack with no real animal (the goblin) has the name
+  the owner gives it.
+
 ## The mob card (`mob.toml`)
 
 ```toml
-id = "bear"
-name = "Bear"
+id = "brown_bear"
+name = "Brown bear"
 rig = "quadruped"            # a file in rigs/
 tier = "common"              # ambient | common | signature (style guide, Animation)
 real_animal = "Brown bear (Ursus arctos)"
@@ -70,7 +89,6 @@ stage = "animated"           # the stage being worked on: concept | model | text
 source = "script"            # optional: script (build.py makes the model) | blockbench (edited by hand)
 authors = ["..."]
 tools = "build.py with a coding agent; texture scripted"   # how it was made
-ecotype_of = "..."           # optional, for an ecotype only: the id of the mob it comes from
 
 [approved]                   # optional: the owner's approval, one date per stage
 model = 2026-11-08
@@ -247,12 +265,35 @@ is refused: a form is one of its closed list, a coat no mob had yet is
 added to the vocabulary in the mob's pull request. `ship` refuses while a
 form is not built or a model lacks a coat.
 
-**Ecotypes.** Where the mob lives somewhere else with another body (a
-coastal bear, the woolly rhino), that is not a form or a coat but a mob of
-its own: its own idea, card and pull request, its card naming the mob it
-comes from in `ecotype_of`. It makes its own forms and coats; its
-`build.py` may start from a copy of the first one's. Most mobs have no
-ecotype for now, a few one, at most two.
+**A variant or a mob of its own?** The name decides. If the animal is
+still called by the mob's name, it is a form or a coat of that mob: a
+hind is a red deer, a Kodiak bear is a brown bear, a black panther is a
+leopard. If it has a species name of its own, it is a mob of its own,
+with its own idea, card and pull request, however alike the two look: a
+woolly rhinoceros is not a white rhinoceros, a bobcat is not a Eurasian
+lynx. Subspecies and the animals of one place keep the species' name, so
+they are coats (`coastal`, `highland`, `snow`); where their body differs
+too, the coat carries what small parts it can and the game may scale it.
+Its `build.py` may start from a copy of a close relative's.
+
+**Which forms and coats a mob needs** is settled in the concept stage,
+from the real animal, by going through every line of this list; none is
+skipped because the idea did not mention it:
+
+| Ask | If yes |
+|---|---|
+| Do the sexes look different at a few blocks (antlers, horns, tusks, a mane, another plumage, a clearly lighter or smaller body)? | The form `female` (or `male` where the main model is the female). A difference in size alone is not a form: the game scales |
+| Does an old animal look different (longer or worn horns, heavier antlers, a grey face, scars)? | The form `old`; `old_female` only where age shows on her as much |
+| Does the coat change with the season (a grey winter coat, fat in autumn)? | A season coat |
+| Do animals of one place come in clearly different colours (blond to near-black bears, dark squirrels)? | A morph coat |
+| Does it look different where it lives elsewhere (paler in snow, shaggier on cold hills, larger at the coast)? | A place coat |
+| Does a full-sized young animal look different (a young eagle's white patches)? | The coat `juvenile` |
+| Does the young animal look different beyond its size (stripes, spots, another colour)? | Not made for now; write it down in `behaviour.md` so it is there when young animals are made |
+
+The answers go into `behaviour.md` under `## Forms and coats`, one line
+per question: what the real animal shows, and whether it is made, with
+the reason where it is not. What is wanted goes into the card's
+`[forms]` and `[coats]`; the contributor decides which of those to make.
 
 **Not for now.** Young animals of their own proportions (the game scales
 the adult) and conditions such as mud or wet fur; the vocabulary keeps

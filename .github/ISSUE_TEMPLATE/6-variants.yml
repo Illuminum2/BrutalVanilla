@@ -45,4 +45,4 @@ body:
     id: notes
     attributes:
       label: Notes
-      description: "Optional: anything else the contributor should know, such as an ecotype that becomes its own mob idea."
+      description: "Optional: anything else the contributor should know, such as an animal with a species name of its own, which becomes its own mob idea."
