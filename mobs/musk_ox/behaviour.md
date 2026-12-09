@@ -79,7 +79,8 @@ sourced" marks general knowledge.
 - **Season:** not on the page. Not sourced: the underwool (qiviut) is
   shed in spring and early summer and hangs in pale ragged patches
   (`refs/front_moult.jpg`). A coat `moult` would be new to the
-  vocabulary; offered.
+  vocabulary; made. The calf keeps its own coat in it: it does not moult in its first spring
+  (not sourced).
 - **Morphs:** "rare white muskoxen" are seen in one sanctuary; too rare,
   not made.
 - **Place:** nothing on the page; not made.
