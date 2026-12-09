@@ -1,0 +1,42 @@
+id = "musk_ox"
+name = "Musk ox"
+rig = "quadruped"
+tier = "common"
+real_animal = "Musk ox (Ovibos moschatus)"
+habitat = "Arctic tundra"
+size = { length = 2.2, height = 1.3, width = 0.9 }   # blocks, standing
+neighbours = ["cow", "ravager"]
+stage = "animated"
+source = "script"
+palettes = ["boar_bristle", "boar_tusk"]
+authors = ["MaxLettner"]
+tools = "build.py with a coding agent"
+
+[forms]
+female = "The cow: smaller, thinner horns with hair between them, no boss"
+young = "The calf: no boss, horn buds, a short dark coat, a larger head and longer legs"
+
+[coats]
+winter = "Autumn to early spring: the fresh full coat, darker, near black-brown"
+moult = "Spring and early summer: pale ragged patches of shed underwool hanging from the coat"
+summer = "High and late summer: the guard hair bleached by the sun, a lighter brown; between them the moult"
+
+[animations]
+walk = "Slow lateral four-beat walk, the head nodding with each forefoot, the hair skirt swinging late"
+run = "Gallop for fleeing, chasing and the charge's rush: head low, the skirt swinging back"
+breathe = "The body swells and settles, one breath in 2 s; the skirt with it"
+sway = "The head drifts slowly to each side and nods, the throat hair after it"
+graze = "Head down to the grass, chewing nods (the loop), up again"
+sleep = "Lies down as cattle do, on its folded legs breathing slowly (the loop), gets up hind end first"
+warn = "Rubs its face down a foreleg, lowers the head and paws with the other forefoot (the loop)"
+attack = "A head-low butt: the head dips, drives forward and the horns hook up; over standing or any gait"
+
+[planned]
+trot = "Diagonal trot, for hurrying"
+dig = "Scrapes snow away with the forefeet in turn, nose down, to graze under it"
+
+[play]
+graze = { loop = [1.35, 3.75], claims = ["head"] }
+warn = { loop = [0.5, 4.55], claims = ["head"] }
+attack = { marks = { hit = 0.5 }, travel = { forward = 1.0, from = 0.2, to = 0.5 } }
+sleep = { loop = [4.0, 10.0], hurry = { from = 12.8, to = 16.6, least = 1.2 }, claims = ["body", "neck", "head", "beard", "skirt_right", "skirt_left", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left"] }
