@@ -1,0 +1,16 @@
+id = "eurasian_otter"
+name = "Eurasian otter"
+rig = "quadruped"
+tier = "common"
+real_animal = "Eurasian otter (Lutra lutra)"
+habitat = "Rivers, lakes and coasts with cover"
+size = { length = 1.2, height = 0.35, width = 0.3 }   # blocks, standing
+neighbours = ["fox", "axolotl"]
+stage = "concept"
+source = "script"
+palettes = []
+authors = ["raphael"]
+tools = "build.py with a coding agent"
+
+[forms]
+young = "fluffy pale cub"
