@@ -6,7 +6,7 @@ real_animal = "Alpine chamois (Rupicapra rupicapra)"
 habitat = "Steep mountain slopes and high forest"
 size = { length = 1.2, height = 0.8, width = 0.4 }   # blocks, standing
 neighbours = ["goat", "sheep"]
-stage = "texture"
+stage = "animated"
 source = "script"
 palettes = ["bear_fur", "badger_white", "panda_brown", "skunk_black"]
 authors = ["MaxLettner"]
@@ -24,6 +24,13 @@ alert = "Freezes, head high, ears forward, stamps a forefoot twice, relaxes"
 whistle = "Alarm whistle: a sharp jerk of the head up"
 ear_flick = "An ear flicks back"
 tail_swish = "The short tail flicks to the side"
+
+[play]
+graze = { loop = [1.2, 4.8], claims = ["head"] }
+sleep = { loop = [3.4, 9.4], hurry = { from = 11.2, to = 12.8, least = 1.0 }, claims = ["body", "neck", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "ear_right", "ear_left"] }
+alert = { loop = [1.4, 2.8], claims = ["ear_right", "ear_left", "tail"] }
+ear_flick = { every = [3, 10] }
+tail_swish = { every = [4, 12] }
 
 [planned]
 browse = "Reaching up to shrubs and low branches, pulling and chewing"
