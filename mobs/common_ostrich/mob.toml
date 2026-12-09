@@ -6,7 +6,7 @@ real_animal = "Common ostrich (Struthio camelus)"
 habitat = "Savanna and semi-desert"
 size = { length = 1.6, height = 2.4, width = 0.9 }   # blocks, standing
 neighbours = ["camel", "chicken"]
-stage = "concept"
+stage = "model"
 source = "script"
 palettes = []
 authors = ["raphael"]
