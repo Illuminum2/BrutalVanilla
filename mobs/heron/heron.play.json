@@ -24,7 +24,7 @@
         "leg_left",
         "leg_right"
       ],
-      "stride": 0.604
+      "stride": 0.525
     },
     "breathe": {
       "play": "ambient",
