@@ -19,17 +19,17 @@ PLUMAGE = ramp("heron_plumage")
 BLACK = ramp("heron_black")
 BILL = ramp("heron_bill")
 
-# The head's side (5 long, 3 high) as seen from the mob's right (`ascii --cube skull --face
+# The head's side (4 long, 3 high) as seen from the mob's right (`ascii --cube skull --face
 # east`: the front is on the right): the black stripe from above the eye back to the plume, the
 # yellow iris, the black pupil in front (note 6). Mirrored onto the left side. The blink shuts
 # both under the white lid.
 FACE = """
-    k1 k0 k1 k0 ..
-    .. .. .. b3 k0
+    k0 k1 k0 ..
+    .. .. b3 k0
 """
 FACE_BLINK = """
-    k1 k0 k1 k0 ..
-    .. .. .. p6 p6
+    k0 k1 k0 ..
+    .. .. p6 p6
 """
 
 
@@ -52,8 +52,8 @@ def along(p):
 def body(p):
     """Grey back, whitish breast and belly: the white is the front face, comes round onto the
     sides' front texel and runs under the body."""
-    grey = 3.6 + (p.y - 11) / 6
-    pale = 6.0 + (p.y - 9) / 8
+    grey = 3.6 + (p.y - 9.5) / 6
+    pale = 6.0 + (p.y - 7.5) / 8
     side = np.abs(p.nx) > 0.5
     white = (p.nz < -0.5) | (p.ny < -0.5) | (side & ((p.fy >= p.fh - 1) | (along(p) < 1)))
     return np.where(white, pale, grey) + orient(p, side=-0.6, bottom=-0.5) - (~white & (p.joint < 1)) * 0.6
@@ -74,7 +74,7 @@ def shoulder(p):
 
 def neck(p):
     """White neck, the sides a step greyer, the back greyer still."""
-    return 6.2 + (p.y - 15) / 10 + orient(p, top=-0.6, side=-0.6, bottom=0, back=-0.9)
+    return 6.2 + (p.y - 12.5) / 10 + orient(p, top=-0.6, side=-0.6, bottom=0, back=-0.9)
 
 
 def streak(p):
@@ -133,7 +133,7 @@ def paint(model, blink=False, variant=None):
 
     # Legs: the top under the belly feathered pale grey, the rest bare.
     sheet.shade(BILL, leg, where=lambda p: has(p, "shank"))
-    sheet.shade(PLUMAGE, break_up(lambda p: 4.6 + orient(p), shift=0.8), where=lambda p: has(p, "shank") & (p.y > 5))
+    sheet.shade(PLUMAGE, break_up(lambda p: 4.6 + orient(p), shift=0.8), where=lambda p: has(p, "shank") & (p.y > 4))
     sheet.shade(BILL, toes, cubes=["foot_right", "foot_left"])
 
     # The plume one even black (note 11): a thin plane of a single black feather, too small to shade.
