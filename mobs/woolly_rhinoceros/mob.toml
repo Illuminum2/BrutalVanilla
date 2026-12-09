@@ -1,0 +1,16 @@
+id = "woolly_rhinoceros"
+name = "Woolly rhinoceros"
+rig = "quadruped"
+tier = "signature"
+real_animal = "Woolly rhinoceros (Coelodonta antiquitatis), extinct"
+habitat = "Cold steppes and tundra edges"
+size = { length = 3.4, height = 1.8, width = 1.2 }   # blocks, standing
+neighbours = ["ravager", "cow", "polar_bear"]
+stage = "concept"
+source = "script"
+palettes = []
+authors = ["AntonGschwendtner"]
+tools = "build.py with a coding agent"
+
+[forms]
+old = "a longer, more worn front horn"
