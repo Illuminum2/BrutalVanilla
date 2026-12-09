@@ -6,9 +6,9 @@ real_animal = "Walrus (Odobenus rosmarus)"
 habitat = "Arctic coasts and sea ice"
 size = { length = 3, height = 1.2, width = 1.4 }   # blocks, standing
 neighbours = ["polar_bear", "turtle"]
-stage = "model"
+stage = "texture"
 source = "script"
-palettes = []
+palettes = ["walrus_skin", "boar_tusk", "boar_bristle"]
 authors = ["AntonGschwendtner"]
 tools = "build.py with a coding agent"
 

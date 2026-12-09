@@ -37,6 +37,8 @@ side, M muzzle, T tusk, J jaw):
 
 from brutalvanilla.build import Box, Model, Part, mirror
 
+import texture
+
 # Measures a form changes (female: shorter, thinner tusks; young: none).
 TUSK = {"length": 9, "width": 2, "tilt": -10}
 
@@ -61,8 +63,8 @@ def hind_leg():
 def tusk(tusk_size):
     """The right tusk, from inside the muzzle down to a texel above the ground, tipped back."""
     length, width, tilt = tusk_size["length"], tusk_size["width"], tusk_size["tilt"]
-    part = Part("tusk_right", pivot=(3, 9, -25), rotation=(tilt, 0, 0))
-    part.add(Box("tusk_right", (width, length, 2))).at((2, 10 - length, -26))
+    part = Part("tusk_right", pivot=(3, 9, -24), rotation=(tilt, 0, 0))
+    part.add(Box("tusk_right", (width, length, 2))).at((2, 10 - length, -25))
     return part
 
 
@@ -92,4 +94,6 @@ def build(form=None):
     right = rear.add(hind_leg())
     rear.add(mirror(right))
 
+    mob.add_texture("walrus", texture.paint(mob))
+    mob.add_texture("walrus_blink", texture.paint(mob, blink=True))
     return mob
