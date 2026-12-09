@@ -6,9 +6,9 @@ real_animal = "African bush elephant (Loxodonta africana)"
 habitat = "Savanna and open woodland near water"
 size = { length = 5.5, height = 3.3, width = 2 }   # blocks, standing
 neighbours = ["camel", "ravager"]
-stage = "model"
+stage = "texture"
 source = "script"
-palettes = []
+palettes = ["rhino_hide_old", "boar_tusk", "boar_bristle"]
 authors = ["AntonGschwendtner"]
 tools = "build.py with a coding agent"
 

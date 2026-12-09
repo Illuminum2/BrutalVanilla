@@ -13,10 +13,17 @@
       "open_notes": [],
       "page_lang": "de",
       "stage": "model"
+    },
+    {
+      "at": "2026-12-09T08:05:18Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "de",
+      "stage": "texture"
     }
   ],
   "mob": "african_bush_elephant",
-  "next": 3,
+  "next": 5,
   "notes": [
     {
       "camera": null,
@@ -228,6 +235,113 @@
         "playing": false,
         "sheet": false,
         "tab": "model"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 697,
+        "part": null,
+        "pitch": 3.0,
+        "time": 0.0,
+        "width": 1346,
+        "yaw": 50.0,
+        "zoom": 1.05
+      },
+      "created": "2026-12-09T07:48:17Z",
+      "model": "african_bush_elephant.bbmodel",
+      "number": 3,
+      "page_lang": "de",
+      "point": {
+        "cube": "ear_upper_left",
+        "face": "west",
+        "part": "body/head/ear_left",
+        "pivot": [
+          -12.0,
+          51.0,
+          -27.0
+        ],
+        "pixel": [
+          682,
+          259
+        ],
+        "position": [
+          -14.12,
+          42.14,
+          -19.12
+        ],
+        "side": "mob's left",
+        "texel": [
+          173,
+          120
+        ]
+      },
+      "reply": {
+        "at": "2026-12-09T07:49:57Z",
+        "change": "42079582df76",
+        "evidence": {
+          "region": [
+            650,
+            227,
+            714,
+            291
+          ],
+          "region_changed": 3400,
+          "region_pixels": 4096,
+          "view_changed": 14898,
+          "view_pixels": 938162
+        },
+        "text": "Ears now stand apart from the body: the outer side is smooth (no wrinkle net) and mostly shade 5 of rhino_hide_old, against a mean of 3.4 on the chest behind it; a dark rim of shade 2-3 runs along its back and lower edges and the top edge is a step darker; the inner side stays paler with dark veins."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "Make the ears a bit different from the body so they are more recognizable",
+      "version": {
+        "built": "2026-12-09T07:48:08Z",
+        "hash": "9fff0aba66d4"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 684,
+        "part": null,
+        "pitch": 5.0,
+        "time": 0.0,
+        "width": 1346,
+        "yaw": 43.0,
+        "zoom": 1.05
+      },
+      "created": "2026-12-09T07:52:11Z",
+      "model": "african_bush_elephant.bbmodel",
+      "number": 4,
+      "page_lang": "de",
+      "point": null,
+      "reply": {
+        "at": "2026-12-09T07:54:26Z",
+        "change": "0cd570b0bc2d",
+        "text": "Calmer hide: break_up shift 0.8 -> 0.65 in clumps 4 -> 6 texels wide, single off texels 2% -> 1%; the wrinkle net sparser (scale 2.5 -> 5, half the lines); the dust mottling broad and softer (amplitude 1.0 -> 0.9 at scale 3 -> 6). Shade changes between neighbouring texels on the flanks, top and legs: 48% -> 45%; no flat 6x6 block anywhere (check clean)."
+      },
+      "stage": "texture",
+      "status": "resolved",
+      "text": "Can you make it a bit less noisy so it doesn look as random",
+      "version": {
+        "built": "2026-12-09T07:49:39Z",
+        "hash": "01a689ed2f20"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
       }
     }
   ]

@@ -50,6 +50,8 @@ root line seen from the side; the ear's front edge 11 texels behind it.
 
 from brutalvanilla.build import Box, Model, Part, mirror
 
+import texture
+
 # The body: (name, width, y bottom, y top, z front, z back), centred on x = 0.
 BODY = (
     ("chest", 26, 24, 52, -26, 0),
@@ -159,4 +161,7 @@ def build(form=None):
     tail.add(Box("tail", (2, 16, 2))).at((x - 1, y - 16, z))
     tail.add(Box("tail_tuft", (0, 5, 3))).at((x, y - 16 - 4, z))
 
+    name = mob.name if form is None else f"{mob.name}_{form}"
+    mob.add_texture(name, texture.paint(mob, form=form))
+    mob.add_texture(f"{name}_blink", texture.paint(mob, blink=True, form=form))
     return mob
