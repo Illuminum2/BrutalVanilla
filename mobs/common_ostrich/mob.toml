@@ -1,0 +1,17 @@
+id = "common_ostrich"
+name = "Common ostrich"
+rig = "bird"
+tier = "common"
+real_animal = "Common ostrich (Struthio camelus)"
+habitat = "Savanna and semi-desert"
+size = { length = 1.6, height = 2.4, width = 0.9 }   # blocks, standing
+neighbours = ["camel", "chicken"]
+stage = "concept"
+source = "script"
+palettes = []
+authors = ["raphael"]
+tools = "build.py with a coding agent"
+
+[forms]
+female = "grey-brown plumage"
+young = "striped neck, spiky down"
