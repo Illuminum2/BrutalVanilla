@@ -1,0 +1,106 @@
+{
+  "events": [
+    {
+      "at": "2026-12-09T09:06:37Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "de",
+      "stage": "concept"
+    }
+  ],
+  "mob": "common_hippopotamus",
+  "next": 2,
+  "notes": [
+    {
+      "camera": null,
+      "created": "2026-12-09T09:05:34Z",
+      "model": null,
+      "number": 1,
+      "page_lang": "de",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-09T09:04:46Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "graze"
+              ],
+              "text": ""
+            },
+            "header": "Eating",
+            "kind": "single",
+            "options": [
+              {
+                "description": "head down, the jaw cropping and chewing grass",
+                "label": "graze",
+                "recommended": true
+              },
+              {
+                "description": "as the idea says",
+                "label": "Keep eat_ground",
+                "recommended": false
+              }
+            ],
+            "question": "The idea names eat_ground, which the vocabulary keeps for meat-eaters (biting and tearing food on the ground). A hippo crops grass with its broad lips, about 40 kg a night. Use graze instead?"
+          },
+          {
+            "answer": {
+              "picked": [
+                "Now"
+              ],
+              "text": ""
+            },
+            "header": "Water",
+            "kind": "single",
+            "options": [
+              {
+                "description": "one more gait in this pull request",
+                "label": "Now",
+                "recommended": true
+              },
+              {
+                "description": "stays in [planned]",
+                "label": "Later",
+                "recommended": false
+              }
+            ],
+            "question": "A hippo spends the day in water, where it does not swim but walks and bounces along the bottom. Make that underwater gait (swim) in this first version, or plan it for later?"
+          },
+          {
+            "answer": {
+              "picked": [
+                "old",
+                "young"
+              ],
+              "text": ""
+            },
+            "header": "Forms",
+            "kind": "multiple",
+            "options": [
+              {
+                "description": "old bull: pale fight scars, heavier jowls",
+                "label": "old",
+                "recommended": true
+              },
+              {
+                "description": "calf: larger head, short muzzle, short legs, pinker",
+                "label": "young",
+                "recommended": true
+              }
+            ],
+            "question": "Which forms should be made after the main model? Bulls and cows look alike, so there is no female form."
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-09T09:05:56Z",
+        "change": "2cab0df62bdd",
+        "text": "Done: graze stays (no eat_ground); swim moved from [planned] into [animations] (now 10 animations: walk, swim, run, breathe, sway, ear_flick, graze, sleep, warn, attack), with a row in the animation table and a line in the gait; forms old and young stay in the card, made after the main model."
+      },
+      "stage": "concept",
+      "status": "accepted",
+      "text": ""
+    }
+  ]
+}
