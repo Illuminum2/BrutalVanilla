@@ -10,6 +10,11 @@ The coastal coat (river mouths, salmon streams and shores; from the former coast
 the same rule a step lighter and warmer on bear_fur, with short sleek fur: fainter clumps, a
 light sheen along the back and shoulders, the ruff and flank fringes cut back to their top
 row, and horn-brown claws (bear_muzzle) painted on the front paws.
+
+The dark coat (from the former coastal_bear) squeezes the same rule into bear_fur's darker half:
+a chocolate body, near-black legs, the muzzle darker too. The old form adds a grey muzzle
+(eagle_white), grey hairs round the eyes, three healed scars a texel wide (a cheek slash, two
+over the left shoulder) and a patchier coat: clumps of thin darker and of faded lighter fur.
 """
 
 import numpy as np
@@ -18,6 +23,7 @@ from brutalvanilla.texture import Sheet, break_up, ramp
 
 FUR = ramp("bear_fur")
 MUZZLE = ramp("bear_muzzle")
+GREY = ramp("eagle_white")      # the old form's grey muzzle and hairs (its 2 darkest shades)
 
 PLANES = ("ruff", "fringe_right", "fringe_left")
 LEGS = ("front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left")
@@ -117,14 +123,51 @@ def ragged(sheet, coastal=False):
         sheet.pixels[p.v[sel][cut], p.u[sel][cut]] = 0
 
 
-def paint(model, blink=False, coat=None):
-    """Paint the main texture, or `coat` ("coastal"); with blink=True the same with the eyes shut."""
+def dark(rule):
+    """The dark coat: the rule's range (about 0.5..6) squeezed into bear_fur's steps 0..2."""
+    return lambda p: rule(p) * 0.45
+
+
+def scars(p):
+    """The old form's scars: a slash down the right cheek and two over the left shoulder."""
+    cheek = (p.cube == "skull") & (p.x > 3.9) & (np.abs(p.y - (0.8 * (p.z + 17) + 11)) < 0.5) & (p.z < -12)
+    shoulder = (p.cube == "chest") & (p.x < -6.9) & (p.z > -10) & (p.z < -3) & (p.y > 11)
+    shoulder &= (np.abs(p.y - 0.6 * p.z - 19.5) < 0.5) | (np.abs(p.y - 0.6 * p.z - 17.3) < 0.5)
+    return cheek | shoulder
+
+
+def patches(rule):
+    """The old form's patchier coat: clumps of thin, darker fur and of faded, lighter fur; NaN
+    (left as painted) elsewhere."""
+    def patched(p):
+        thin = p.noise(2.2, seed=41) > 0.72
+        faded = p.noise(2.2, seed=42) > 0.76
+        return np.where(thin, rule(p) - 1.5, np.where(faded, rule(p) + 1, np.nan))
+    return patched
+
+
+def paint(model, blink=False, coat=None, old=False):
+    """Paint a texture: the main coat or `coat` ("coastal", "dark"), of the main model or the old
+    form; with blink=True the same with the eyes shut."""
     coastal = coat == "coastal"
+    body = lambda p: fur(p, coastal)
+    planes = plane_streaks(coastal)
+    muzzle = snout
+    if coat == "dark":
+        body, planes, muzzle = dark(body), dark(planes), (lambda p: snout(p) - 1.2)
     sheet = Sheet(model.read())
-    sheet.shade(FUR, lambda p: fur(p, coastal))
-    sheet.shade(FUR, plane_streaks(coastal), cubes=list(PLANES))
+    sheet.shade(FUR, body)
+    sheet.shade(FUR, planes, cubes=list(PLANES))
     sheet.shade(FUR, break_up(0.8, shift=1.0, speckle=0.08), cubes=list(LEGS), faces="down")   # soles: dark, not one flat colour
-    sheet.shade(MUZZLE, snout, cubes="snout")
+    if old:
+        sheet.shade(FUR, patches(body), where=lambda p: (np.char.find(p.cube.astype(str), "leg") < 0)
+                    & ~np.isin(p.cube, list(PLANES)))
+    sheet.shade(MUZZLE, muzzle, cubes="snout")
+    if old:
+        sheet.shade(GREY, lambda p: np.clip(np.floor(1 + (p.ny > 0.5) - (p.ny < -0.5) + p.grain(seed=44) - 1), 0, 1),
+                    cubes="snout")
+        sheet.shade(GREY, 1, where=lambda p: (p.cube == "skull") & (p.y < 15.5) & (p.grain(seed=43) < 0.35))
+        sheet.shade(MUZZLE, 3, where=scars)
     sheet.feature("snout", "north", NOSE, {"a": FUR})
     sheet.feature("skull", "north", BROW if blink else EYE, {"a": FUR}, at=(1, 2), mirror=True)
     sheet.feature("ear_right", "north", EAR, {"a": FUR}, mirror=True)
