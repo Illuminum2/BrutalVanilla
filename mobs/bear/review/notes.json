@@ -40,6 +40,12 @@
       "open_notes": [],
       "page_lang": "en",
       "stage": "animated"
+    },
+    {
+      "at": "2026-12-09T06:00:50Z",
+      "kind": "update",
+      "stage": "animated",
+      "text": "Fold the coastal bear into the bear as a coat: a Kodiak is a brown bear, so coastal_bear stops being an ecotype and becomes the bear's coat for river mouths, salmon streams and shores (owner's decision)"
     }
   ],
   "mob": "bear",
