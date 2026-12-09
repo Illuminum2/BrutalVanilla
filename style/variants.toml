@@ -68,6 +68,11 @@ means = "Black skin or coat"
 kind = "season"
 means = "The winter coat: thicker, often paler or greyer"
 
+[coats.moult]
+kind = "season"
+means = "Shedding the winter wool in spring and early summer: pale ragged patches hanging from the coat"
+replaces = ["shedding", "molt"]
+
 [coats.autumn]
 kind = "season"
 means = "Fattened before winter or hibernation"

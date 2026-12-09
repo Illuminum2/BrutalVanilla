@@ -1,0 +1,66 @@
+{
+  "events": [
+    {
+      "at": "2026-12-09T07:36:41Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "concept"
+    }
+  ],
+  "mob": "musk_ox",
+  "next": 2,
+  "notes": [
+    {
+      "camera": null,
+      "created": "2026-12-09T07:31:16Z",
+      "model": null,
+      "number": 1,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-09T07:28:02Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "young",
+                "female",
+                "moult coat"
+              ],
+              "text": ""
+            },
+            "header": "Forms and coats",
+            "kind": "multiple",
+            "options": [
+              {
+                "description": "The calf, from the idea: no boss, horn buds, short dark coat",
+                "label": "young",
+                "recommended": true
+              },
+              {
+                "description": "The cow: smaller, thinner horns with hair between them, no boss",
+                "label": "female",
+                "recommended": false
+              },
+              {
+                "description": "Spring and early summer: pale ragged patches of shed underwool (new to the vocabulary)",
+                "label": "moult coat",
+                "recommended": false
+              }
+            ],
+            "question": "Which forms and coats should the musk ox get (made after the main bull is approved)?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-09T07:31:27Z",
+        "change": "ddc33d1e0e87",
+        "text": "Card: [forms] female and young, [coats] moult; the coat moult added to style/variants.toml (season). Made after the bull is approved."
+      },
+      "stage": "concept",
+      "status": "resolved",
+      "text": ""
+    }
+  ]
+}

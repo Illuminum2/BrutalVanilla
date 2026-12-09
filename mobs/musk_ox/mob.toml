@@ -13,4 +13,22 @@ authors = ["MaxLettner"]
 tools = "build.py with a coding agent"
 
 [forms]
-young = "no horn boss, short coat"
+female = "The cow: smaller, thinner horns with hair between them, no boss"
+young = "The calf: no boss, horn buds, a short dark coat, a larger head and longer legs"
+
+[coats]
+moult = "Spring and early summer: pale ragged patches of shed underwool hanging from the coat"
+
+[animations]
+walk = "Slow lateral four-beat walk, the head nodding with each forefoot, the hair skirt swinging late"
+run = "Gallop for fleeing, chasing and the charge's rush: head low, the skirt swinging back"
+breathe = "The body swells and settles, one breath in 2 s; the skirt with it"
+sway = "The head drifts slowly to each side and nods, the throat hair after it"
+graze = "Head down to the grass, chewing nods (the loop), up again"
+sleep = "Lies down as cattle do, on its folded legs breathing slowly (the loop), gets up hind end first"
+warn = "Rubs its face down a foreleg, lowers the head and paws with the other forefoot (the loop)"
+attack = "A head-low butt: the head dips, drives forward and the horns hook up; over standing or any gait"
+
+[planned]
+trot = "Diagonal trot, for hurrying"
+dig = "Scrapes snow away with the forefeet in turn, nose down, to graze under it"
