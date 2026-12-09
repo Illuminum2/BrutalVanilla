@@ -1,37 +1,39 @@
 """The Nile crocodile (the main model).
 
-Size: card 3.0 x 0.6 x 0.9 blocks -> about 48 long, 10 high, 14 wide texels.
-It stands in the high walk: belly 3 texels off the ground.
+Size: card 3.6 x 0.75 x 1.0 blocks -> 58 long, 12 high, 16 wide texels (update 1: about 1.2 times
+the first model's 48 x 10 x 14, part by part to whole texels).
+It stands in the high walk: belly 4 texels off the ground.
 
 Part list (texels, w x h x l):
-  body              torso 10x5x16, back 8x1x14 on it, scutes_right/left planes 0x1x14
-    head            skull 8x3x7 (5 in front of the torso), snout 6x2x7, nostrils 4x1x2,
-                    eye_right/left 2x1x3, upper teeth: two side planes 0x1x7, front plane 6x1
-      jaw           jaw_back 8x2x6 (1 inside the torso), jaw_front 4x2x6, lower teeth: two side planes 0x1x6, front plane 4x1
-        tongue      plane 2x0x7, resting 4 degrees up
-    front_leg_right/left  4x5x4 each
-    hind_leg_right/left   4x6x4 each
-    tail            6x5x7, crest planes 0x1x7 right and left
-      tail_mid      4x4x7, crest plane 0x2x6
-        tail_tip    2x3x9, crest plane 0x2x8
+  body              torso 12x6x20, back 10x1x18 on it, scutes_right/left planes 0x1x18
+    head            skull 10x4x8 (6 in front of the torso), snout 8x3x8, nostrils 4x1x2,
+                    eye_right/left 2x1x3, upper teeth: two side planes 0x1x8, front plane 8x1
+      jaw           jaw_back 10x2x7 (1 inside the torso), jaw_front 6x2x7, lower teeth: two side planes 0x1x7, front plane 6x1
+        tongue      plane 2x0x8, resting 4 degrees up
+    front_leg_right/left  5x6x5 each
+    hind_leg_right/left   5x7x5 each
+    tail            8x6x8, crest planes 0x1x8 right and left
+      tail_mid      6x5x8, crest plane 0x2x7
+        tail_tip    2x4x11, crest plane 0x2x10
   17 boxes and 12 planes. A signature mob: the jaws and the tail take most of them.
 
-Proportion sheet (against the body length 16):
-  head 12 long in front of the torso = 0.75; long for a vanilla head, as the wedge is the signature
-  skull width 8 = 0.8 of the body's 10
-  tail 20 long behind the torso = 1.25: "as long as the body" and a little more
-  leg 5 and 6 high, 3 visible below the belly = 0.19: low on the ground
-  back top 9 (scutes 10), head top 7 (eyes 8): the head is carried below the back
+Proportion sheet (against the body length 20):
+  head 14 long in front of the torso = 0.7; long for a vanilla head, as the wedge is the signature
+  skull width 10 = 0.83 of the body's 12
+  tail 24 long behind the torso = 1.2: "as long as the body" and a little more
+  leg 6 and 7 high, 4 visible below the belly = 0.2: low on the ground
+  back top 11 (scutes 12), head top 9 (eyes 10): the head is carried below the back
 
 Signature features: flat wedge head with teeth, two rows of back scutes, long deep tail.
 
-Face (front, 8 wide, top row first; E eye bump, N nostrils, S snout, T teeth, J jaw):
-  E E . . . . E E   y 7   eye bumps on the skull's outer edges, 4 apart
-  # # N N N N # #   y 6   skull 8 wide; nostrils 4 wide on the snout's tip
-  # S S S S S S #   y 5   snout 6 wide, 7 long
-  # S S S S S S #   y 4
-  # T T T T T T #   y 3   upper teeth hang outside the narrower jaw
-  # # J J J J # #   y 2   jaw 4 wide in front, 8 at the cheeks
+Face (front, 10 wide, top row first; E eye bump, N nostrils, S snout, T teeth, J jaw):
+  E E . . . . . . E E   y 9   eye bumps on the skull's outer edges, 6 apart
+  # # # N N N N # # #   y 8   skull 10 wide; nostrils 4 wide on the snout's tip
+  # S S S S S S S S #   y 7   snout 8 wide, 8 long
+  # S S S S S S S S #   y 6
+  # S S S S S S S S #   y 5
+  # T T T T T T T T #   y 4   upper teeth hang outside the narrower jaw
+  # # J J J J J J # #   y 3   jaw 6 wide in front, 10 at the cheeks
 """
 
 import math
@@ -44,21 +46,21 @@ import texture
 
 # Offsets from rest. +x raises the front of a part and swings a leg's foot forward; -x opens
 # the jaw; on a right leg +z spreads the foot outward.
-HIPS = (0, 6, 5)      # the hind legs' pivots
+HIPS = (0, 7, 6)      # the hind legs' pivots
 LEGS = ("front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left")
-DROP = 3              # from the high walk down to the belly on the ground
+DROP = 4              # from the high walk down to the belly on the ground
 GAIT = {"hind_left": (0.0, 0.68), "fore_left": (0.25, 0.68), "hind_right": (0.5, 0.68), "fore_right": (0.75, 0.68)}
 
-GATHER = Pose(body=pos(0, -0.8, 1.5), head=rot(-3), tail=rot(0, 4),
-              front_leg_right=pos(0, 0.8, 0), front_leg_left=pos(0, 0.8, 0))
-STRIKE = Pose(body=rot(5, about=HIPS) + pos(0, 0, -3.5), head=rot(12), jaw=rot(-34),
+GATHER = Pose(body=pos(0, -1, 1.8), head=rot(-3), tail=rot(0, 4),
+              front_leg_right=pos(0, 1, 0), front_leg_left=pos(0, 1, 0))
+STRIKE = Pose(body=rot(5, about=HIPS) + pos(0, 0, -4), head=rot(12), jaw=rot(-34),
               front_leg_right=rot(18), front_leg_left=rot(14), tail=rot(0, -6), tail_mid=rot(0, -8), tail_tip=rot(0, -10))
-SNAP = Pose(body=pos(0, -0.5, -3.5), head=rot(3), front_leg_right=pos(0, 0.5, 0), front_leg_left=pos(0, 0.5, 0),
+SNAP = Pose(body=pos(0, -0.6, -4), head=rot(3), front_leg_right=pos(0, 0.6, 0), front_leg_left=pos(0, 0.6, 0),
             tail=rot(0, 5), tail_mid=rot(0, 8), tail_tip=rot(0, 10))
-STEP_BACK = Pose(body=pos(0, 0, -1.5), front_leg_right=rot(6) + pos(0, 1, 0), front_leg_left=rot(-4) + pos(0, 1, 0))
+STEP_BACK = Pose(body=pos(0, 0, -1.8), front_leg_right=rot(6) + pos(0, 1.2, 0), front_leg_left=rot(-4) + pos(0, 1.2, 0))
 HISS = Pose(body=rot(5, about=HIPS), head=rot(16), jaw=rot(-30), tail=rot(-4, 5), tail_mid=rot(0, 8), tail_tip=rot(0, 10))
 # Flat on the bank: the belly down, the legs spread, the jaws a little open (the lower one on the ground).
-_FLAT_RIGHT = Pose(front_leg_right=rot(0, 0, 75) + pos(0, 1.25, 0), hind_leg_right=rot(0, 0, 78) + pos(0, 0.25, 0))
+_FLAT_RIGHT = Pose(front_leg_right=rot(0, 0, 75) + pos(0, 2.47, 0), hind_leg_right=rot(0, 0, 78) + pos(0, 1.41, 0))
 FLAT = Pose(body=pos(0, -DROP, 0), head=rot(1) + pos(0, 1.05, 0), jaw=rot(-1), tail=rot(0, 2), tail_mid=rot(0, 5),
             tail_tip=rot(0, 8) + pos(0, 1.05, 0)) | _FLAT_RIGHT | _FLAT_RIGHT.mirrored()
 # Asleep it lies as in bask, but the jaws are nearly shut (4 degrees apart) and the head lies low.
@@ -68,7 +70,9 @@ GAPING = FLAT | Pose(head=rot(19) + pos(0, 1.05, 0), jaw=rot(-19))
 YAWN = FLAT | Pose(head=rot(22) + pos(0, 1.05, 0), jaw=rot(-22))
 BITE = Pose(head=rot(7), jaw=rot(-14))
 TOSS = Pose(body=rot(4, about=HIPS), head=rot(24), jaw=rot(-22))
-TUCKED = Pose(**{leg: rot(-78) for leg in LEGS}, jaw=rot(-6))
+# Legs back along the body; the hind ones a little out, beside the tail's root (it is a texel wider than their inner side).
+SPLAY = {"hind_leg_right": 8, "hind_leg_left": -8}
+TUCKED = Pose(**{leg: rot(-78, SPLAY.get(leg, 0), 0) for leg in LEGS}, jaw=rot(-6))
 POSES = {"gather": GATHER, "strike": STRIKE, "snap": SNAP, "hiss": HISS, "flat": FLAT, "gaping": GAPING,
          "asleep": ASLEEP, "yawn": YAWN, "bite": BITE, "toss": TOSS, "tucked": TUCKED}
 DASH = {"hind_left": (0.0, 0.5), "fore_right": (0.0, 0.5), "hind_right": (0.5, 0.5), "fore_left": (0.5, 0.5)}
@@ -77,55 +81,56 @@ CLOSE = {"rotation": 0.15, "position": 0.01, "scale": 0.001}
 
 
 def build(form=None):
-    """The main model, or with form="old" the old crocodile: a head 2 texels broader (snout 6 -> 8, skull 8 -> 10)."""
+    """The main model, or with form="old" the old crocodile: a head 2 texels broader (snout 8 -> 10, skull 10 -> 12)."""
     mob = Model("crocodile")
     w = 1 if form == "old" else 0                     # texels added on each side of the head
 
-    body = mob.add(Part("body", pivot=(0, 6, 0)))
-    torso = body.add(Box("torso", (10, 5, 16))).at((-5, 3, -8))
-    body.add(Box("back", (8, 1, 14))).at((-4, 8, -7))
-    body.add(Box("scutes_right", (0, 1, 14))).at((2, 9, -7))
-    body.add(Box("scutes_left", (0, 1, 14))).at((-2, 9, -7))
+    body = mob.add(Part("body", pivot=(0, 7, 0)))
+    body.add(Box("torso", (12, 6, 20))).at((-6, 4, -10))
+    body.add(Box("back", (10, 1, 18))).at((-5, 10, -9))
+    body.add(Box("scutes_right", (0, 1, 18))).at((3, 11, -9))
+    body.add(Box("scutes_left", (0, 1, 18))).at((-3, 11, -9))
 
-    head = body.add(Part("head", pivot=(0, 6, -7)))   # the neck, a texel inside the torso
-    skull = head.add(Box("skull", (8 + 2 * w, 3, 7))).at((-4 - w, 4, -13))
-    snout = head.add(Box("snout", (6 + 2 * w, 2, 7))).attach(skull, "front", align=["bottom"])
+    head = body.add(Part("head", pivot=(0, 7, -9)))   # the neck, a texel inside the torso
+    skull = head.add(Box("skull", (10 + 2 * w, 4, 8))).at((-5 - w, 5, -16))
+    snout = head.add(Box("snout", (8 + 2 * w, 3, 8))).attach(skull, "front", align=["bottom"])
     head.add(Box("nostrils", (4, 1, 2))).attach(snout, "top", align=["front"])
     head.add(Box("eye_right", (2, 1, 3))).attach(skull, "top", align=["right", "front"], offset={"back": 1})
     head.add(Box("eye_left", (2, 1, 3))).attach(skull, "top", align=["left", "front"], offset={"back": 1})
-    head.add(Box("upper_teeth_right", (0, 1, 7))).at((3 + w, 3, -20))
-    head.add(Box("upper_teeth_left", (0, 1, 7))).at((-3 - w, 3, -20))
-    head.add(Box("upper_teeth_front", (6 + 2 * w, 1, 0))).at((-3 - w, 3, -20))
+    head.add(Box("upper_teeth_right", (0, 1, 8))).at((4 + w, 4, -24))
+    head.add(Box("upper_teeth_left", (0, 1, 8))).at((-4 - w, 4, -24))
+    head.add(Box("upper_teeth_front", (8 + 2 * w, 1, 0))).at((-4 - w, 4, -24))
 
-    jaw = head.add(Part("jaw", pivot=(0, 4, -8)))     # the jaw joint, at the back of the skull
-    jaw.add(Box("jaw_back", (8 + 2 * w, 2, 6))).at((-4 - w, 2, -13))
-    jaw.add(Box("jaw_front", (4 + 2 * w, 2, 6))).at((-2 - w, 2, -19))
+    jaw = head.add(Part("jaw", pivot=(0, 5, -10)))    # the jaw joint, at the back of the skull
+    jaw.add(Box("jaw_back", (10 + 2 * w, 2, 7))).at((-5 - w, 3, -16))
+    jaw.add(Box("jaw_front", (6 + 2 * w, 2, 7))).at((-3 - w, 3, -23))
     # A thin plane on the jaw, its tip raised a little, hidden while the mouth is shut (notes 2 and 3).
-    tongue = jaw.add(Part("tongue", pivot=(0, 4, -8), rotation=(4, 0, 0)))
-    tongue.add(Box("tongue", (2, 0, 7))).at((-1, 4, -15))
+    tongue = jaw.add(Part("tongue", pivot=(0, 5, -10), rotation=(4, 0, 0)))
+    tongue.add(Box("tongue", (2, 0, 8))).at((-1, 5, -18))
     # Inside the snout while the mouth is shut, as the real lower teeth sit in the upper jaw.
-    jaw.add(Box("lower_teeth_right", (0, 1, 6))).at((2 + w, 4, -19))
-    jaw.add(Box("lower_teeth_left", (0, 1, 6))).at((-2 - w, 4, -19))
-    jaw.add(Box("lower_teeth_front", (4 + 2 * w, 1, 0))).at((-2 - w, 4, -19))
+    jaw.add(Box("lower_teeth_right", (0, 1, 7))).at((3 + w, 5, -23))
+    jaw.add(Box("lower_teeth_left", (0, 1, 7))).at((-3 - w, 5, -23))
+    jaw.add(Box("lower_teeth_front", (6 + 2 * w, 1, 0))).at((-3 - w, 5, -23))
 
-    for name, height, z in (("front_leg", 5, -7), ("hind_leg", 6, 3)):
-        leg = Part(f"{name}_right")
-        box = leg.add(Box(f"{name}_right", (4, height, 4))).at((3, 0, z))   # 2 texels outside the torso
-        leg.pivot = box.point("top")
+    # 5 wide and long, 2 texels outside the torso; the hip is in the torso's side, 2 texels behind the
+    # leg's front: a whole texel next to its middle.
+    for name, height, z, hip in (("front_leg", 6, -9, -7), ("hind_leg", 7, 4, 6)):
+        leg = Part(f"{name}_right", pivot=(6, height, hip))
+        leg.add(Box(f"{name}_right", (5, height, 5))).at((3, 0, z))
         body.add(leg)
         body.add(mirror(leg))
 
     # Each tail part starts a texel inside the one before it and sits a little lower.
-    tail = body.add(Part("tail", pivot=(0, 6, 8)))
-    tail.add(Box("tail", (6, 5, 7))).at((-3, 4, 7))
-    tail.add(Box("tail_crest_right", (0, 1, 7))).at((2, 9, 7))
-    tail.add(Box("tail_crest_left", (0, 1, 7))).at((-2, 9, 7))
-    mid = tail.add(Part("tail_mid", pivot=(0, 5, 14)))
-    mid.add(Box("tail_mid", (4, 4, 7))).at((-2, 3, 13))
-    mid.add(Box("tail_mid_crest", (0, 2, 6))).at((0, 7, 14))
-    tip = mid.add(Part("tail_tip", pivot=(0, 4, 20)))
-    tip.add(Box("tail_tip", (2, 3, 9))).at((-1, 2, 19))
-    tip.add(Box("tail_tip_crest", (0, 2, 8))).at((0, 5, 20))
+    tail = body.add(Part("tail", pivot=(0, 7, 10)))
+    tail.add(Box("tail", (8, 6, 8))).at((-4, 5, 9))
+    tail.add(Box("tail_crest_right", (0, 1, 8))).at((3, 11, 9))
+    tail.add(Box("tail_crest_left", (0, 1, 8))).at((-3, 11, 9))
+    mid = tail.add(Part("tail_mid", pivot=(0, 6, 17)))
+    mid.add(Box("tail_mid", (6, 5, 8))).at((-3, 4, 16))
+    mid.add(Box("tail_mid_crest", (0, 2, 7))).at((0, 9, 17))
+    tip = mid.add(Part("tail_tip", pivot=(0, 5, 24)))
+    tip.add(Box("tail_tip", (2, 4, 11))).at((-1, 3, 23))
+    tip.add(Box("tail_tip_crest", (0, 2, 10))).at((0, 7, 24))
 
     for animate in (walk, breathe, swim, attack, hiss, run, eat_ground, death_roll, bask, sleep):
         animate(mob)
@@ -159,11 +164,11 @@ def swim(mob):
     anim = mob.animation("swim", 1.6, "loop")
     curve(anim, "body", "rotation", y=wave(3, 1.6, 0.5))
     curve(anim, "head", "rotation", x=2, y=wave(3, 1.6, 0))      # steady: against the body's sway
-    curve(anim, "tail", "rotation", y=wave(10, 1.6, 0))
+    curve(anim, "tail", "rotation", y=wave(9, 1.6, 0))
     curve(anim, "tail_mid", "rotation", y=wave(16, 1.6, -0.15))
     curve(anim, "tail_tip", "rotation", y=wave(20, 1.6, -0.3))
     for i, leg in enumerate(LEGS):
-        curve(anim, leg, "rotation", x=-78 + wave(3, 1.6, 0.25 * i))
+        curve(anim, leg, "rotation", x=-78 + wave(3, 1.6, 0.25 * i), y=SPLAY.get(leg, 0))
 
 
 def attack(mob):

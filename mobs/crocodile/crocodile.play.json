@@ -24,7 +24,7 @@
         "hind_leg_left",
         "hind_leg_right"
       ],
-      "stride": 0.399
+      "stride": 0.468
     },
     "breathe": {
       "play": "ambient",
@@ -140,7 +140,7 @@
         "hind_leg_left",
         "hind_leg_right"
       ],
-      "stride": 0.516
+      "stride": 0.604
     },
     "eat_ground": {
       "play": "action",
