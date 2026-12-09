@@ -12,6 +12,19 @@ palettes = []
 authors = ["raphael"]
 tools = "build.py with a coding agent"
 
+[animations]
+walk = "A long-legged two-beat walk, the neck bobbing a little"
+run = "Long bounding strides with a flight phase, the neck forward and low, the wings half open"
+breathe = "The body widens and narrows, one breath in 1.5 s"
+graze = "The neck bends to the ground and the head pecks plants and seeds, looking up between pecks (the loop), up again"
+attack = "A forward kick: the leg lifts high in front and strikes down with the big claw"
+warn = "Wings spread and raised, plumage puffed, the neck low and swaying"
+fly = "Cannot fly: the spread wings flap wildly while it falls, the legs dangle"
+sleep = "Sits down on its folded legs, the neck upright, then flat along the ground, breathing slowly (the loop); the neck comes up, it stands and shakes"
+
+[planned]
+display = "Male: kneels, waves the white wings alternately and twists the neck"
+
 [forms]
-female = "grey-brown plumage"
-young = "striped neck, spiky down"
+female = "Grey-brown plumage, the wing and tail plumes off-white, a grey neck; a little smaller"
+young = "A chick out of the nest: a large head, a short neck with dark stripes, buff spiky down, short thick legs"

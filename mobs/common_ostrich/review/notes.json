@@ -1,0 +1,115 @@
+{
+  "events": [
+    {
+      "at": "2026-12-09T08:18:57Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "concept"
+    }
+  ],
+  "mob": "common_ostrich",
+  "next": 2,
+  "notes": [
+    {
+      "camera": null,
+      "created": "2026-12-09T08:13:11Z",
+      "model": null,
+      "number": 1,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-09T08:12:34Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "graze (pecking plants)"
+              ],
+              "text": ""
+            },
+            "header": "Eating",
+            "kind": "single",
+            "options": [
+              {
+                "description": "",
+                "label": "graze (pecking plants)",
+                "recommended": true
+              },
+              {
+                "description": "",
+                "label": "eat_ground, as in the idea",
+                "recommended": false
+              },
+              {
+                "description": "",
+                "label": "Both",
+                "recommended": false
+              }
+            ],
+            "question": "The idea names eat_ground. Ostriches mostly peck plants, seeds and some insects from the ground, which the vocabulary calls graze (eat_ground is tearing at or swallowing food, for meat-eaters). Which?"
+          },
+          {
+            "answer": {
+              "picked": [
+                "Pinkish, no coat"
+              ],
+              "text": ""
+            },
+            "header": "Neck colour",
+            "kind": "single",
+            "options": [
+              {
+                "description": "",
+                "label": "Pinkish, no coat",
+                "recommended": true
+              },
+              {
+                "description": "",
+                "label": "Blue-grey, no coat",
+                "recommended": false
+              },
+              {
+                "description": "",
+                "label": "Pinkish, plus a blue-grey place coat",
+                "recommended": false
+              }
+            ],
+            "question": "Ostrich subspecies differ in neck and thigh skin colour: pinkish in the north and east (Masai, North African), blue-grey in the south. Which for the main model, and a place coat for the other?"
+          },
+          {
+            "answer": {
+              "picked": [
+                "Leave them out"
+              ],
+              "text": ""
+            },
+            "header": "Take-off",
+            "kind": "single",
+            "options": [
+              {
+                "description": "",
+                "label": "Leave them out",
+                "recommended": true
+              },
+              {
+                "description": "",
+                "label": "Make a jump and a landing from a fall instead",
+                "recommended": false
+              }
+            ],
+            "question": "The bird rig wants take_off and land, which a flightless ostrich cannot do. I leave them out (check only warns) and wrote it up as feedback for the owner. All right?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-09T08:13:17Z",
+        "change": "185bb06df78d",
+        "text": "Done: graze kept (no eat_ground); main model pinkish neck and thighs, no coats; take_off and land left out. behaviour.md updated."
+      },
+      "stage": "concept",
+      "status": "resolved",
+      "text": ""
+    }
+  ]
+}
