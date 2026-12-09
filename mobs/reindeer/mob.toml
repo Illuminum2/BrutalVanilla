@@ -6,7 +6,7 @@ real_animal = "Reindeer (Rangifer tarandus)"
 habitat = "Tundra and open northern forests"
 size = { length = 2, height = 1.2, width = 0.6 }   # blocks, standing
 neighbours = ["horse", "goat"]
-stage = "concept"
+stage = "model"
 source = "script"
 palettes = []
 authors = ["raphael"]

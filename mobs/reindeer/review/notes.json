@@ -6,10 +6,17 @@
       "open_notes": [],
       "page_lang": "en",
       "stage": "concept"
+    },
+    {
+      "at": "2026-12-09T07:37:16Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "model"
     }
   ],
   "mob": "reindeer",
-  "next": 2,
+  "next": 7,
   "notes": [
     {
       "camera": null,
@@ -110,6 +117,304 @@
       "stage": "concept",
       "status": "resolved",
       "text": ""
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": true,
+        "grid": false,
+        "height": 882,
+        "part": null,
+        "pitch": 25.0,
+        "time": 0.0,
+        "width": 821,
+        "yaw": 62.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-09T07:29:22Z",
+      "model": "reindeer.bbmodel",
+      "number": 2,
+      "page_lang": "en",
+      "point": {
+        "cube": "shovel_right",
+        "face": "west",
+        "part": "body/neck/head/antler_right/shovel_right",
+        "pivot": [
+          2.0,
+          28.0,
+          -8.0
+        ],
+        "pixel": [
+          233,
+          442
+        ],
+        "position": [
+          1.35,
+          23.47,
+          -17.54
+        ],
+        "side": "mob's left",
+        "texel": [
+          10,
+          38
+        ]
+      },
+      "reply": {
+        "at": "2026-12-09T07:29:46Z",
+        "change": "d4adf0eb059e",
+        "evidence": {
+          "region": [
+            201,
+            410,
+            265,
+            474
+          ],
+          "region_changed": 1661,
+          "region_pixels": 4096,
+          "view_changed": 2865,
+          "view_pixels": 724122
+        },
+        "text": "That plate is the brow tine: reindeer bulls have a flat 'shovel' tine that reaches forward over the face, often on one side only, so it belongs there. But it lay on the nose, which is wrong: it is now shorter (6 -> 4 texels) and tipped up (pointing 15 degrees above level instead of 30 degrees below), so it stands over the nose bridge: its lowest point y 20.6 -> 22.7, its tip z -18.8 -> -17.9, and it no longer touches the muzzle (overlap 0.06 -> none). If you would rather not have the shovel, say so and it becomes a plain tine like the left one."
+      },
+      "stage": "model",
+      "status": "resolved",
+      "text": "why is his horn on his nose",
+      "version": {
+        "built": "2026-12-09T07:27:51Z",
+        "hash": "9276c4a182c1"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "model"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": true,
+        "grid": false,
+        "height": 882,
+        "part": null,
+        "pitch": 23.0,
+        "time": 0.0,
+        "width": 821,
+        "yaw": 23.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-09T07:31:03Z",
+      "model": "reindeer.bbmodel",
+      "number": 3,
+      "page_lang": "en",
+      "point": {
+        "cube": "shovel_right",
+        "face": "west",
+        "part": "body/neck/head/antler_right/shovel_right",
+        "pivot": [
+          2.0,
+          28.0,
+          -8.0
+        ],
+        "pixel": [
+          306,
+          444
+        ],
+        "position": [
+          2.32,
+          25.61,
+          -17.28
+        ],
+        "side": "mob's left",
+        "texel": [
+          9,
+          38
+        ]
+      },
+      "reply": {
+        "at": "2026-12-09T07:31:11Z",
+        "change": "250e50c4a82d",
+        "evidence": {
+          "region": [
+            274,
+            412,
+            338,
+            476
+          ],
+          "region_changed": 964,
+          "region_pixels": 4096,
+          "view_changed": 964,
+          "view_pixels": 724122
+        },
+        "text": "Shovel 1x4x3 -> 1x3x2 texels (12 -> 6 texel volume): it now reaches z -17.9 -> -16.4 and spans 4.4 -> 3.4 texels in height, a small blade over the brow instead of a plate over the nose."
+      },
+      "stage": "model",
+      "status": "resolved",
+      "text": "why is it so thick an huge it should be smaller",
+      "version": {
+        "built": "2026-12-09T07:29:36Z",
+        "hash": "c9d9f7397850"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "model"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": true,
+        "grid": false,
+        "height": 882,
+        "part": null,
+        "pitch": 25.0,
+        "time": 0.0,
+        "width": 821,
+        "yaw": 58.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-09T07:35:08Z",
+      "model": "reindeer.bbmodel",
+      "number": 4,
+      "page_lang": "en",
+      "point": {
+        "cube": "shovel_right",
+        "face": "west",
+        "part": "body/neck/head/antler_right/shovel_right",
+        "pivot": [
+          2.0,
+          28.0,
+          -8.0
+        ],
+        "pixel": [
+          269,
+          404
+        ],
+        "position": [
+          2.3,
+          25.59,
+          -14.48
+        ],
+        "side": "mob's left",
+        "texel": [
+          36,
+          38
+        ]
+      },
+      "reply": {
+        "at": "2026-12-09T07:35:38Z",
+        "change": "cd9807a57d11",
+        "evidence": {
+          "region": [
+            237,
+            372,
+            301,
+            436
+          ],
+          "region_changed": 1173,
+          "region_pixels": 4096,
+          "view_changed": 1513,
+          "view_pixels": 724122
+        },
+        "text": "The shovel is gone: the right brow tine is now the same plain tine as the left, 1x4x1 with 3 texels out of the beam (was a 1x3x2 plate); the antlers are symmetric again, still 28 boxes."
+      },
+      "stage": "model",
+      "status": "resolved",
+      "text": "make this part of the horn a bit smaller",
+      "version": {
+        "built": "2026-12-09T07:31:10Z",
+        "hash": "5e163cae1a80"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "model"
+      }
+    },
+    {
+      "camera": null,
+      "created": "2026-12-09T07:35:23Z",
+      "model": null,
+      "number": 5,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-09T07:35:16Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Plain tine 1x3x1"
+              ],
+              "text": ""
+            },
+            "header": "Shovel tine",
+            "kind": "single",
+            "options": [
+              {
+                "description": "no shovel; a thin tine like the left brow tine",
+                "label": "Plain tine 1x3x1",
+                "recommended": true
+              },
+              {
+                "description": "a stub of a plate, mostly sunk in the brow",
+                "label": "Tiny shovel 1x2x2",
+                "recommended": false
+              },
+              {
+                "description": "as it is now",
+                "label": "Keep 1x3x2",
+                "recommended": false
+              }
+            ],
+            "question": "Third round on the shovel (1x6x3 -> 1x4x3 -> now 1x3x2 texels). Smaller than 1x3x2 it hardly leaves the skull. Which one?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-09T07:35:38Z",
+        "change": "cd9807a57d11",
+        "text": "Done as chosen: plain tine 1x3x1 out of the beam on both sides (see note 4)."
+      },
+      "stage": "model",
+      "status": "resolved",
+      "text": ""
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": true,
+        "grid": false,
+        "height": 895,
+        "part": null,
+        "pitch": 25.0,
+        "time": 0.0,
+        "width": 821,
+        "yaw": 58.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-09T07:35:36Z",
+      "model": "reindeer.bbmodel",
+      "number": 6,
+      "page_lang": "en",
+      "point": null,
+      "reply": {
+        "at": "2026-12-09T07:35:53Z",
+        "change": "b7407c83485f",
+        "text": "Body 10 -> 8 texels wide (chest 8x9x11, rump 8x7x9), as slim as the red deer's; the legs moved in 1 texel each side (columns x 1..4), the thighs still 1 out of the body's side. Body width 0.63 -> 0.5 blocks."
+      },
+      "stage": "model",
+      "status": "resolved",
+      "text": "make him not so thick",
+      "version": {
+        "built": "2026-12-09T07:35:31Z",
+        "hash": "93dc20f64c98"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "model"
+      }
     }
   ]
 }
