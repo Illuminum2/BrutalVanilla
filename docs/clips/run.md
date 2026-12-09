@@ -90,3 +90,8 @@ figure in `measure` and makes the gaits agree in the fade.
 The rhinoceros keeps `pitch=0.6` with `heave=0.25` on short pillar legs:
 sink 0.05, slide 0.10, no warning. A little pitch is not always too
 much; measure it.
+
+The otter (2026-12-09), a mustelid half-bound on 2-texel legs: `{"hind_left": (0.0, 0.28),
+"hind_right": (0.05, 0.28), "fore_left": (0.45, 0.25), "fore_right": (0.58, 0.25)}`, 0.45 s,
+swing 26, `body_motion(pitch=wave(3, RUN, 0.05), heave=wave(0.3, RUN, -0.125))`: slide 0.04,
+sink 0.04, no warning; the cub's shorter torso the same.

@@ -68,3 +68,8 @@ lookout = { loop = [0.6, 4.3], claims = ["body", "front_leg_right", "front_leg_l
 
 None the owner has called good yet. The marmot's
 (`mobs/alpine_marmot/build.py`, `lookout`, `look`) is the only one.
+
+The otter (2026-12-09): reared 70 degrees about a seat a texel in from the rump's back, the head
+`-60`, the forepaws `-55`, the tail `-80` with `pos(0, 0.5, 0)` as a prop. With the watch's first
+turn starting right at the loop's start the seam kinked 157 degrees per second on the head: hold
+still from the loop's start (0.8 s) to 1.0 s before the first turn.
