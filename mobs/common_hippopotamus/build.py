@@ -44,6 +44,8 @@ Side: the eye on the bump's side; the mouth line runs back to z -22 under the ch
 
 from brutalvanilla.build import Box, Model, Part, mirror
 
+import texture
+
 # The body: (name, width, y bottom, y top, z front, z back), centred on x = 0.
 BODY = (
     ("chest", 22, 7, 24, -17, 2),
@@ -116,4 +118,8 @@ def build(form=None):
     tail = body.add(Part("tail", pivot=TAIL_PIVOT))
     tw, th, tl = TAIL
     tail.add(Box("tail", TAIL)).at((-tw // 2, TAIL_PIVOT[1] - th, TAIL_PIVOT[2]))
+
+    name = mob.name if form is None else f"{mob.name}_{form}"
+    mob.add_texture(name, texture.paint(mob, form=form))
+    mob.add_texture(f"{name}_blink", texture.paint(mob, blink=True, form=form))
     return mob

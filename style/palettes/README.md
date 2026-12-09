@@ -62,3 +62,5 @@ uses ([palette rule](../style-guide.md#textures)).
 | `lynx_dark.hex` | New | Lynx ear tufts, tail tip and spots, 4 near-black warm greys: hue 14° to 26°, saturation 0.10 to 0.17, lightness 0.08 to 0.26 (no pure black) |
 | `lynx_fur_red.hex` | New | Reddish lynx coat (spotted variant), 7 shades: hue 10° to 34°, saturation 0.32 to 0.55, lightness 0.18 to 0.66 |
 | `lynx_fur_grey.hex` | New | Pale grey winter lynx coat (snow variant), 7 shades: hue 220° (cool) to 40° (warm), saturation 0.05 to 0.11, lightness 0.22 to 0.81 |
+| `hippo_hide.hex` | New | Common hippopotamus hide, purplish grey-brown, 7 shades: hue 255° (cool violet, darkest) to 25° (warm brown, lightest), saturation 0.09, lightness 0.15 to 0.60; beside `rhino_hide`, cooler and more violet |
+| `hippo_pink.hex` | New | Hippopotamus pink skin (creases, belly, round the eyes and ears, inside the mouth), 5 shades: hue 350° to 18°, saturation 0.20 to 0.36, lightness 0.33 to 0.72; duller than `crocodile_tongue` |

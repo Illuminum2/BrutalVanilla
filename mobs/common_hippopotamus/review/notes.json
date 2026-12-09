@@ -13,10 +13,17 @@
       "open_notes": [],
       "page_lang": "de",
       "stage": "model"
+    },
+    {
+      "at": "2026-12-09T09:32:46Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "de",
+      "stage": "texture"
     }
   ],
   "mob": "common_hippopotamus",
-  "next": 3,
+  "next": 9,
   "notes": [
     {
       "camera": null,
@@ -150,8 +157,371 @@
         "text": "Card size 4 x 1.5 x 1.6 -> 3.4 x 1.5 x 1.35 blocks; the model measures 3.38 x 1.5 x 1.38 (54 x 24 x 22 texels), against the rhino's 3.45 x 1.69 x 1.25."
       },
       "stage": "model",
-      "status": "resolved",
+      "status": "accepted",
       "text": ""
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 697,
+        "part": null,
+        "pitch": 6.0,
+        "time": 0.0,
+        "width": 1346,
+        "yaw": 58.0,
+        "zoom": 1.74
+      },
+      "created": "2026-12-09T09:21:51Z",
+      "model": "common_hippopotamus.bbmodel",
+      "number": 3,
+      "page_lang": "de",
+      "point": null,
+      "reply": {
+        "at": "2026-12-09T09:23:58Z",
+        "change": "5e4eefd52de5",
+        "text": "The stripes were the pink: a band over the whole lower flank (chest and rump sides below y 11, wavy edge) and a pink lip line across the muzzle's front and sides at y 12-13. Now the flanks are hide with pink only in clumped patches low down (more the lower, none above y 13), the belly underneath stays pink; the muzzle's front has 2 pink lip texels instead of 2 full pink rows, the mouth line is hide shade 1-2, and pink only at the mouth corners (back 4 texels of the muzzle's sides)."
+      },
+      "selection": [
+        {
+          "cell": [
+            -11,
+            8,
+            -4
+          ],
+          "cube": "chest",
+          "kind": "voxel",
+          "model": [
+            -10.5,
+            8.5,
+            -3.5
+          ],
+          "part": "body"
+        },
+        {
+          "cell": [
+            -9,
+            13,
+            -33
+          ],
+          "cube": "muzzle",
+          "kind": "voxel",
+          "model": [
+            -8.5,
+            13.5,
+            -32.5
+          ],
+          "part": "body/head"
+        }
+      ],
+      "stage": "texture",
+      "status": "resolved",
+      "text": "The texture looks bad, why do you have these stripes around the body?",
+      "version": {
+        "built": "2026-12-09T09:21:28Z",
+        "hash": "57997154b0be"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 697,
+        "part": null,
+        "pitch": 6.0,
+        "time": 0.0,
+        "width": 1346,
+        "yaw": 10.0,
+        "zoom": 1.74
+      },
+      "created": "2026-12-09T09:22:50Z",
+      "model": "common_hippopotamus.bbmodel",
+      "number": 5,
+      "original": "von vorne sehen die augen nicht wie augen aus",
+      "page_lang": "de",
+      "point": {
+        "cube": "eye_bump_right",
+        "face": "north",
+        "part": "body/head",
+        "pivot": [
+          0.0,
+          16.0,
+          -16.0
+        ],
+        "pixel": [
+          547,
+          217
+        ],
+        "position": [
+          4.56,
+          22.39,
+          -26.0
+        ],
+        "side": "front",
+        "texel": [
+          71,
+          105
+        ]
+      },
+      "reply": {
+        "at": "2026-12-09T09:23:59Z",
+        "change": "5e4eefd52de5",
+        "evidence": {
+          "region": [
+            515,
+            185,
+            579,
+            249
+          ],
+          "region_changed": 1089,
+          "region_pixels": 4096,
+          "view_changed": 23065,
+          "view_pixels": 938162
+        },
+        "text": "The eye was only on the bump's sides. Now it wraps the bump's front outer corner: on the front face the outer texel is the dark eye (shade 0), the middle the lid (3), a pink rim under it; on the side the two front texels dark, the lid behind. The blink texture closes it on both faces."
+      },
+      "selection": [
+        {
+          "cell": [
+            -11,
+            8,
+            -4
+          ],
+          "cube": "chest",
+          "kind": "voxel",
+          "model": [
+            -10.5,
+            8.5,
+            -3.5
+          ],
+          "part": "body"
+        },
+        {
+          "cell": [
+            -9,
+            13,
+            -33
+          ],
+          "cube": "muzzle",
+          "kind": "voxel",
+          "model": [
+            -8.5,
+            13.5,
+            -32.5
+          ],
+          "part": "body/head"
+        }
+      ],
+      "stage": "texture",
+      "status": "resolved",
+      "text": "From the front the eyes do not look like eyes",
+      "version": {
+        "built": "2026-12-09T09:22:33Z",
+        "hash": "ed2a8340c7e6"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": null,
+      "created": "2026-12-09T09:25:16Z",
+      "model": null,
+      "number": 6,
+      "page_lang": "de",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-09T09:22:56Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Keep them"
+              ],
+              "text": ""
+            },
+            "header": "Ramps",
+            "kind": "single",
+            "options": [
+              {
+                "description": "",
+                "label": "Keep them",
+                "recommended": true
+              },
+              {
+                "description": "less violet, closer to the rhino's hide",
+                "label": "Hide browner",
+                "recommended": false
+              },
+              {
+                "description": "less red on the belly and lips",
+                "label": "Pink paler",
+                "recommended": false
+              }
+            ],
+            "question": "The texture uses two new colour ramps: hippo_hide (purplish grey-brown, 7 shades, cool violet in the shadows to warm brown in the light) and hippo_pink (dull pink, 5 shades, for the belly, creases, eyes, ears, lips and the inside of the mouth); the canines and toenails reuse boar_tusk. Keep the new ramps?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-09T09:25:22Z",
+        "change": null,
+        "text": "Kept: hippo_hide (7 shades) and hippo_pink (5) stay as they are, with their rows in style/palettes/README.md; the card lists hippo_hide, hippo_pink, boar_tusk."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": ""
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 684,
+        "part": null,
+        "pitch": 16.0,
+        "time": 0.0,
+        "width": 1346,
+        "yaw": 25.0,
+        "zoom": 1.74
+      },
+      "created": "2026-12-09T09:30:26Z",
+      "model": "common_hippopotamus.bbmodel",
+      "number": 7,
+      "page_lang": "de",
+      "point": {
+        "cube": "jaw",
+        "face": "west",
+        "part": "body/head/jaw",
+        "pivot": [
+          0.0,
+          13.0,
+          -22.0
+        ],
+        "pixel": [
+          683,
+          440
+        ],
+        "position": [
+          -9.0,
+          12.45,
+          -26.79
+        ],
+        "side": "mob's left",
+        "texel": [
+          41,
+          80
+        ]
+      },
+      "reply": {
+        "at": "2026-12-09T09:30:50Z",
+        "change": "20a43c275bd6",
+        "evidence": {
+          "region": [
+            651,
+            408,
+            715,
+            472
+          ],
+          "region_changed": 2339,
+          "region_pixels": 4096,
+          "view_changed": 2471,
+          "view_pixels": 920664
+        },
+        "text": "Removed: the pink patches at both mouth corners (the back 4 texels of the muzzle's and jaw's sides, y 11-15) are gone; those sides are now hide only, shades 2-4 on the jaw and 3-4 on the muzzle. Pink stays under the belly and jaw and in a few patches low on the flanks."
+      },
+      "stage": "texture",
+      "status": "resolved",
+      "text": "Remove these two pink parts",
+      "version": {
+        "built": "2026-12-09T09:23:28Z",
+        "hash": "a188b2f37ea5"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 684,
+        "part": null,
+        "pitch": 45.0,
+        "time": 0.0,
+        "width": 1346,
+        "yaw": 65.0,
+        "zoom": 1.74
+      },
+      "created": "2026-12-09T09:31:47Z",
+      "model": "common_hippopotamus.bbmodel",
+      "number": 8,
+      "page_lang": "de",
+      "point": {
+        "cube": "jaw",
+        "face": "up",
+        "part": "body/head/jaw",
+        "pivot": [
+          0.0,
+          13.0,
+          -22.0
+        ],
+        "pixel": [
+          516,
+          502
+        ],
+        "position": [
+          -8.2,
+          13.0,
+          -23.29
+        ],
+        "side": "top",
+        "texel": [
+          31,
+          67
+        ]
+      },
+      "reply": {
+        "at": "2026-12-09T09:32:13Z",
+        "change": "4d30bb98c72b",
+        "evidence": {
+          "region": [
+            484,
+            470,
+            548,
+            534
+          ],
+          "region_changed": 637,
+          "region_pixels": 4096,
+          "view_changed": 858,
+          "view_pixels": 920664
+        },
+        "text": "The jaw is 2 texels wider than the skull, so behind the muzzle (z -27..-22) its top showed as a strip on each side, painted as the inside of the mouth. That part of the jaw's top is now hide, shades 1-4; pink stays only under the muzzle, where it shows only when the mouth opens."
+      },
+      "stage": "texture",
+      "status": "resolved",
+      "text": "Stoill pink here",
+      "version": {
+        "built": "2026-12-09T09:30:35Z",
+        "hash": "1528094a450d"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
     }
   ]
 }

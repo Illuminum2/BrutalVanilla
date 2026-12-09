@@ -6,9 +6,9 @@ real_animal = "Common hippopotamus (Hippopotamus amphibius)"
 habitat = "Rivers, lakes and swamps of warm grassland"
 size = { length = 3.4, height = 1.5, width = 1.35 }   # blocks, standing
 neighbours = ["ravager", "turtle"]
-stage = "model"
+stage = "texture"
 source = "script"
-palettes = []
+palettes = ["hippo_hide", "hippo_pink", "boar_tusk"]
 authors = ["AntonGschwendtner"]
 tools = "build.py with a coding agent"
 
