@@ -9,7 +9,8 @@ tips and a ragged top edge of transparent texels.
 
 The coat winter is a texture of its own in every model: darker, its ridge a row taller (the
 plane ridge_winter). The form old has a grizzled snout: grey-brown tips (boar_tusk) on the
-snout and the lower face.
+snout and the lower face. The form female has the same coat on her own boxes: no tusks, the
+eyes at the edges of her narrower face, and a nose disc of three rows on her lower snout.
 """
 
 import numpy as np
@@ -30,6 +31,12 @@ LID = """
 # Snout front, 4 x 4: the flat nose disc, two nostrils on the second row, darker lip below.
 NOSE = """
     c3 c3 c3 c3
+    c0 c2 c2 c0
+    c2 c2 c2 c2
+    c1 c1 c1 c1
+"""
+# The sow's snout front, 4 x 3: the same disc on her lower snout, without the pale top row.
+NOSE_SOW = """
     c0 c2 c2 c0
     c2 c2 c2 c2
     c1 c1 c1 c1
@@ -104,9 +111,12 @@ def paint(model, blink=False, form=None, coat=None):
     sheet.shade(SNOUT, break_up(snout, shift=0.8, speckle=0.03), cubes="snout")
     if form == "old":
         sheet.shade(TUSK, break_up(1.2, shift=1.0), where=grizzled)
-    sheet.shade(TUSK, tusk, cubes=["tusk_right", "tusk_left"] + (["tusk_tip_right", "tusk_tip_left"] if form == "old" else []))
-    sheet.feature("snout", "north", NOSE, {"c": SNOUT})
-    sheet.feature("skull", "north", LID if blink else EYE, {"a": BRISTLE}, at=(1, 1), mirror=True)
+    sow = form == "female"
+    if not sow:
+        sheet.shade(TUSK, tusk, cubes=["tusk_right", "tusk_left"] + (["tusk_tip_right", "tusk_tip_left"] if form == "old" else []))
+    sheet.feature("snout", "north", NOSE_SOW if sow else NOSE, {"c": SNOUT})
+    # the eyes one column in from the edges of the boar's face; at the edges of the sow's, which is 6 wide
+    sheet.feature("skull", "north", LID if blink else EYE, {"a": BRISTLE}, at=(0 if sow else 1, 1), mirror=True)
     sheet.feature("ear_right", "north", EAR, {"a": BRISTLE}, mirror=True)
     sheet.clear(cubes="ridge_winter" if coat == "winter" else "ridge",
                 where=lambda p: (p.fy == 0) & (p.noise(0.7, seed=7) < 0.35))

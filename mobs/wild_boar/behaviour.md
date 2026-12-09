@@ -24,6 +24,10 @@ What the idea leaves open:
   moves it; the animation is a fast trot under that pose.
 - Tusks are fixed to the snout; no jaw part.
 - Blinking is a texture swap (`wild_boar_blink`).
+- The sow (the form `female`) plays the boar's clips on her own smaller
+  body: the same gaits, rooting, sleep and wallow. She has no tusks
+  showing, so her `attack` is the same toss of the head without them, and
+  her low ridge rises in the charge as his does.
 
 ## Animations
 

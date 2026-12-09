@@ -20,6 +20,14 @@ grizzled tips, and the ridge 3 texels high instead of 2: its top row is the plan
 coat_winter_ridge, which hangs from the ridge so it rises with it in the charge. The old
 variant piglet_stripes is not made any more (young animals); its built file stays.
 
+The form female (wild_boar_female), the sow: no tusks (her short canines stay inside the lips), a
+lighter head (skull 6x6x5, snout 4x3x3) and no heavy forequarter: the chest 8x7x8 is as wide as
+the rump and two texels shorter at the front, the front legs 2 wide like the hind legs, the back a
+texel lower (12, rump 11) and the ridge one texel high (8 long; two with the winter coat), since
+the mane is the boar's. 22 long, 13 high and 8 wide against the boar's 24, 15 and 10. Her hind
+legs and rump stand where the boar's do, so the poses about the hind hips fit her as they are;
+lying on her side she is laid a texel lower (`lying`), by her narrower flank.
+
 Proportion sheet (against the body length 17 = chest 10 + rump 8 - 1 overlap):
   head 7 long out of the chest (skull 5 - 1 + snout 3) = 0.41; vanilla pig 8/16 = 0.5,
     longer here for the wedge, but lower and narrower so the body stays heavier
@@ -109,17 +117,20 @@ COATS = (None, "winter")
 
 def build(form=None):
     mob = Model("wild_boar")
-    old = form == "old"
+    old, sow = form == "old", form == "female"
 
     body = mob.add(Part("body", pivot=(0, 9, 0)))
-    chest = body.add(Box("chest", (10, 9 if old else 8, 10))).at((-5, 5, -8))   # the old boar's shoulders a texel higher
-    rump = body.add(Box("rump", (8, 7, 8))).attach(chest, "back", align=["bottom"], inset=1)
+    if sow:   # no heavy forequarter: the chest as wide as the rump, lower, and shorter at the front
+        chest = body.add(Box("chest", (8, 7, 8))).at((-4, 5, -6))
+    else:
+        chest = body.add(Box("chest", (10, 9 if old else 8, 10))).at((-5, 5, -8))   # the old boar's shoulders a texel higher
+    rump = body.add(Box("rump", (8, 6 if sow else 7, 8))).attach(chest, "back", align=["bottom"], inset=1)
 
-    head = body.add(Part("head", pivot=(0, 7, -8)))    # low in the neck, inside the chest's front: the head dips without swinging into the front legs
-    skull = head.add(Box("skull", (8, 7, 5))).attach(chest, "front", align=["bottom"], inset=1, offset={"bottom": 1})
-    snout = head.add(Box("snout", (4, 4, 3))).attach(skull, "front", align=["bottom"])
-    tusks = head.add(Part("tusks", pivot=(0, 7, -13)))   # a small part of their own, so the head keeps its boxes
-    for side in ("right", "left"):
+    head = body.add(Part("head", pivot=(0, 7, -6 if sow else -8)))    # low in the neck, inside the chest's front: the head dips without swinging into the front legs
+    skull = head.add(Box("skull", (6, 6, 5) if sow else (8, 7, 5))).attach(chest, "front", align=["bottom"], inset=1, offset={"bottom": 1})
+    snout = head.add(Box("snout", (4, 3 if sow else 4, 3))).attach(skull, "front", align=["bottom"])
+    tusks = None if sow else head.add(Part("tusks", pivot=(0, 7, -13)))   # a small part of their own, so the head keeps its boxes
+    for side in () if sow else ("right", "left"):   # the sow's canines are short and stay inside the lips
         # the old boar's are a texel longer downwards (their tops stay below the eyes) and curve out at the tip
         tusk = tusks.add(Box(f"tusk_{side}", (1, 3 if old else 2, 1))).attach(
             snout, side, align=["top", "front"], offset={"back": 1, "top": 1})
@@ -131,12 +142,12 @@ def build(form=None):
     head.add(mirror(ear))
 
     ridge = body.add(Part("ridge"))
-    ridge_plane = ridge.add(Box("ridge", (0, 2, 10))).attach(chest, "top", align=["front"])
+    ridge_plane = ridge.add(Box("ridge", (0, 1, 8) if sow else (0, 2, 10))).attach(chest, "top", align=["front"])   # the mane is the boar's
     ridge.pivot = ridge_plane.point("bottom")
     winter = ridge.add(Part("coat_winter_ridge", pivot=ridge.pivot))     # the winter coat's taller ridge: its top row
-    winter.add(Box("ridge_winter", (0, 1, 10))).attach(ridge_plane, "top", align=["front"])
+    winter.add(Box("ridge_winter", (0, 1, 8 if sow else 10))).attach(ridge_plane, "top", align=["front"])
 
-    for name, hip, size, end, inward in (("front_leg", chest, (3, 6, 4), "front", {"back": 1, "left": 1}),
+    for name, hip, size, end, inward in (("front_leg", chest, (2 if sow else 3, 6, 4), "front", {"back": 1, "left": 1}),
                                          ("hind_leg", rump, (2, 6, 4), "back", {"left": 1})):
         leg = Part(f"{name}_right")
         box = leg.add(Box(f"{name}_right", size)).attach(hip, "bottom", align=["right", end], inset=1, offset=inward)
@@ -323,11 +334,19 @@ def on_ground(mob, anim, stops, standing, layers=(), tolerance=SEAM):
 LATE = {"ear_right": 0.08, "ear_left": 0.1, "tail": 0.15}
 
 
-def get_down(start, pace=1.0):
-    """The stops from standing to lying on the right side, from `start`; pace 2 takes twice as long."""
+def lying(mob, pose):
+    """A pose on the side for this model. SIDE, HEAD_UP and RUB lay the boar's flank, 5 texels from
+    its middle, on the ground; a narrower form (the sow) is laid lower by the difference."""
+    narrower = 5 - max(box.to[0] for box in mob.part("body").children if isinstance(box, Box))
+    return pose | Pose(body=pose.move("body") + pos(0, -narrower, 0)) if narrower else pose
+
+
+def get_down(start, side, pace=1.0):
+    """The stops from standing to lying on the right side (`side`: SIDE for this model), from `start`;
+    pace 2 takes twice as long."""
     at = lambda s: start + s * pace
     return [(at(0.8), KNEEL, "in_out", LATE), (at(1.5), BELLY, "in_out", LATE),
-            (at(2.2), SIDE, "in", LATE | {"head": 0.12})]
+            (at(2.2), side, "in", LATE | {"head": 0.12})]
 
 
 def shake(start, length, strength=1.0):
@@ -346,8 +365,9 @@ def sleep(mob):
     10.4 to 13.5 s), then shakes itself from head to tail."""
     anim = mob.animation("sleep", 15.3, "once")
     up = 8.8                                                             # the way out begins
-    on_ground(mob, anim, [(0, REST, "linear", {})] + get_down(0.1) + [
-        (up, SIDE, "linear", {}), (up + 0.9, HEAD_UP, "in_out", {}), (up + 1.6, HEAD_UP, "linear", {}),
+    side, head_up = lying(mob, SIDE), lying(mob, HEAD_UP)
+    on_ground(mob, anim, [(0, REST, "linear", {})] + get_down(0.1, side) + [
+        (up, side, "linear", {}), (up + 0.9, head_up, "in_out", {}), (up + 1.6, head_up, "linear", {}),
         (up + 2.4, BELLY, "in_out", LATE), (up + 2.8, BELLY, "linear", {}),
         (up + 3.5, SIT, "in_out", LATE), (up + 3.9, SIT, "linear", {}), (up + 4.5, REST, "in_out", LATE),
         (up + 6.5, REST, "linear", {})],
@@ -365,8 +385,9 @@ def wallow(mob):
     neck with kicking legs (the loop section, 3.0 to 5.4 s: three rocks), back onto the side and up (the
     hurry stretch, 5.55 to 7.65 s) with a short shake."""
     anim = mob.animation("wallow", 8.65, "once")
-    on_ground(mob, anim, [(0, REST, "linear", {})] + get_down(0.1, 0.9) + [
-        (2.8, RUB, "in_out", {}), (5.55, RUB, "linear", {}), (6.05, SIDE, "in_out", {}),
+    side, rub = lying(mob, SIDE), lying(mob, RUB)
+    on_ground(mob, anim, [(0, REST, "linear", {})] + get_down(0.1, side, 0.9) + [
+        (2.8, rub, "in_out", {}), (5.55, rub, "linear", {}), (6.05, side, "in_out", {}),
         (6.55, BELLY, "in_out", LATE), (7.05, SIT, "in_out", LATE), (7.55, REST, "in_out", LATE), (8.65, REST, "linear", {})],
         {"front_leg_right": [(0, 0.35), (6.55, 8.65)], "front_leg_left": [(0, 0.5), (6.65, 8.65)],
          "hind_leg_right": [(0, 1.3), (7.0, 8.65)], "hind_leg_left": [(0, 1.4), (7.1, 8.65)]},

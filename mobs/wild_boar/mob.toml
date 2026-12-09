@@ -36,6 +36,7 @@ tail_swish = { every = [4, 12] }
 sniff = { every = [6, 20] }
 
 [forms]
+female = "The sow: no tusks showing, a lighter head on a slimmer neck, no heavy shoulders or high withers, a low thin ridge; about nine tenths of the boar's length and height and four fifths of its width"
 old = "The old boar: long tusks curving up and back, a grizzled snout, heavy shoulders a texel higher"
 
 [coats]
