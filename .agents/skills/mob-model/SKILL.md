@@ -30,7 +30,11 @@ Write both at the top of `build.py` as a comment or constants:
   5×3×3 mouth, two body boxes, legs 4×10×8 and 4×10×6. Vanilla heads are
   large against the body; keep that.
 - **The size:** the card's size in blocks times 16 gives the overall
-  texels to aim for.
+  texels to aim for. Check it first against the real animal and against
+  the real and model sizes of the closest mobs we have, measured without
+  tail, ears, horns and antlers
+  ([size](../../../style/style-guide.md#models)); if the card's size
+  breaks that rule, say so on the page before building.
 
 - **The closest mobs we have:** the one to three mobs in `mobs/` most like
   this animal in build and size (a lynx: the fox and the badger; a moose:
