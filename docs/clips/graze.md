@@ -88,3 +88,10 @@ None the owner has called good yet. The bison's (`mobs/bison/build.py`,
 with a neck filler) plays over its walk; the rhinoceros's
 (`mobs/white_rhinoceros/build.py`) adds the sweep; the marmot's
 (`mobs/alpine_marmot/build.py`) is the small animal's.
+
+The chamois's (`mobs/alpine_chamois/build.py`) has an upright neck at
+rest: the neck turns -115 degrees and comes 2 texels forward (clear of
+the forelegs, which it hit at -80 with no offset), the head +35; the
+muzzle ends 0.14 texel into the ground. For a seamless loop section the
+tug period divides it (0.6 s into 3.6 s) and the neck sweep is full over
+all of it (`between` from 0.4 s before to 0.4 s after).

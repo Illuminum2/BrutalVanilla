@@ -58,6 +58,7 @@
       "loops": true,
       "parts": [
         "body",
+        "coat_winter_mane",
         "front_leg_left",
         "front_leg_right",
         "hind_leg_left",
