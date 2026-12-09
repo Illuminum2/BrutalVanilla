@@ -1,7 +1,8 @@
 """The otter's texture, painted by rules on the model (docs/texturing.md).
 
 Ramps: bear_fur for the dark brown coat, lynx_cream for the pale lips, chin, throat and chest,
-badger_dark for the nose pad and the eyes.
+badger_dark for the nose pad and the eyes. The cub (form "young"): its coat from squirrel_grey,
+greyer, and mixed more (a larger shift and more speckle) for fluffier fur.
 Tops are lighter, undersides, the back end and joints darker. Nothing is one flat colour.
 """
 
@@ -10,6 +11,7 @@ import numpy as np
 from brutalvanilla.texture import Sheet, break_up, ramp
 
 FUR = ramp("bear_fur")
+CUB = ramp("squirrel_grey")
 CREAM = ramp("lynx_cream")
 DARK = ramp("badger_dark")
 
@@ -47,7 +49,8 @@ def bib(p):
 
 def eyes(p, shut):
     """One texel at the skull's front top corner, seen from the front and the side."""
-    at = (p.cube == "skull") & (p.y > 5) & (p.z < -7) & (np.abs(p.x) > 1) & (p.ny < 0.5)
+    front = np.min(p.z[p.cube == "skull"])      # the skull's front face, wherever the form puts the head
+    at = (p.cube == "skull") & (p.y > 5) & (p.z < front + 1) & (np.abs(p.x) > 1) & (p.ny < 0.5)
     return np.where(at, 1 if shut else 0, np.nan)
 
 
@@ -56,17 +59,19 @@ def feet(p):
     return np.where(p.y < 1, 1 - (p.ny < -0.5), np.nan)
 
 
-def paint(model, blink=False):
+def paint(model, blink=False, form=None):
     """Paint the texture; with blink=True the same with the eyes shut."""
     sheet = Sheet(model.read())
-    sheet.shade(FUR, break_up(coat))
+    young = form == "young"
+    fur = CUB if young else FUR
+    sheet.shade(fur, break_up(coat, shift=2.2, speckle=0.12) if young else break_up(coat))
     sheet.shade(CREAM, break_up(bib, shift=1.0), where=pale)
-    sheet.shade(FUR, feet, cubes=LEGS)
+    sheet.shade(fur, feet, cubes=LEGS)
     if blink:
-        sheet.shade(FUR, lambda p: np.where(np.isnan(eyes(p, True)), np.nan, 1), cubes="skull")
+        sheet.shade(fur, lambda p: np.where(np.isnan(eyes(p, True)), np.nan, 1), cubes="skull")
     else:
         sheet.shade(DARK, lambda p: eyes(p, False), cubes="skull")
-    sheet.feature("muzzle", "north", NOSE, {"a": FUR, "b": DARK})
+    sheet.feature("muzzle", "north", NOSE, {"a": fur, "b": DARK})
     sheet.match_flush()                         # legs and body share a plane: same colours, no flicker
     if sheet.warnings:
         raise ValueError("\n".join(sheet.warnings))

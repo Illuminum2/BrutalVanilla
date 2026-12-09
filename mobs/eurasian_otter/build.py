@@ -66,14 +66,7 @@ RUN = 0.45   # seconds a bound
 # Poses (offsets from rest). On the head, which reaches forward from its pivot, -x tips the muzzle down; on the
 # tail, which reaches back, -x lifts it.
 NECK_OUT = pos(0, 0, -0.5)   # reared, the head is drawn out of the torso a little, so the skull does not sink into it
-SEAT = (0, 2, 4)             # under the rump, a texel in from its back: it sits back on its haunches about here
 REAR = 70                    # degrees the body rears for the lookout
-UPRIGHT = Pose(
-    body=rot(REAR, about=SEAT),
-    head=rot(-REAR + 10) + NECK_OUT,                         # the face forward again, the nose a little raised
-    front_leg_right=rot(-REAR + 15), front_leg_left=rot(-REAR + 15),   # forepaws hanging at the chest
-    tail=rot(-REAR - 10) + pos(0, 0.5, 0), tail_tip=rot(-8),  # back along the ground behind, a prop
-)
 EATING = Pose(head=rot(-28) + pos(0, -0.3, -0.3), tail=rot(-4))   # the muzzle down at the food between the paws
 # Sleep: flat on the belly with the legs drawn up under it, the head tucked round to the left flank, the tail
 # wrapped round to the same side.
@@ -82,8 +75,26 @@ SETTLE = Pose(head=rot(-12))                                    # a look at the 
 DOWN = Pose(body=pos(0, -2, 0), head=rot(-6), **_TUCKED)        # on the belly, the legs under it
 CURLED = DOWN | Pose(head=rot(-10, 60, 0) + pos(-2.25, 0, 0), tail=rot(-14, -60, 0), tail_tip=rot(0, -45, 0))
 WAKING = DOWN | Pose(head=rot(4, 40, 0) + pos(-1.5, 0, 0), tail=rot(-14, -50, 0), tail_tip=rot(0, -30, 0))   # the head lifts, still turned
-STRETCH = Pose(body=rot(-6, about=(0, 2, 3)), head=rot(14), tail=rot(-10))   # chest down, the rump up, the neck long
-POSES = {"upright": UPRIGHT, "eating": EATING, "down": DOWN, "curled": CURLED, "waking": WAKING, "stretch": STRETCH}
+
+
+def poses(back=5, hip=3):
+    """The poses that turn about a point of the body, for a torso ending at z = back and hind hips at z = hip
+    (the adult's by default; the cub's torso is shorter)."""
+    seat = (0, 2, back - 1)      # under the rump, a texel in from its back: it sits back on its haunches about here
+    upright = Pose(
+        body=rot(REAR, about=seat),
+        head=rot(-REAR + 10) + NECK_OUT,                         # the face forward again, the nose a little raised
+        front_leg_right=rot(-REAR + 15), front_leg_left=rot(-REAR + 15),   # forepaws hanging at the chest
+        tail=rot(-REAR - 10) + pos(0, 0.5, 0), tail_tip=rot(-8),  # back along the ground behind, a prop
+    )
+    stretch = Pose(body=rot(-6, about=(0, 2, hip)), head=rot(14), tail=rot(-10))   # chest down, the rump up
+    return {"upright": upright, "eating": EATING, "down": DOWN, "curled": CURLED, "waking": WAKING, "stretch": stretch}
+
+
+POSES = poses()
+
+# The body per form (texels): the cub's torso, muzzle and tail are shorter, so the head is larger against it.
+SIZES = {None: {"torso": 10, "muzzle": 2, "tail": 4, "tip": 3}, "young": {"torso": 7, "muzzle": 1, "tail": 3, "tip": 2}}
 
 
 def leg(name, torso, end):
@@ -94,13 +105,18 @@ def leg(name, torso, end):
 
 
 def build(form=None):
+    """The main model (the adult), or the form "young" (the cub: a shorter torso, muzzle and tail, so the head
+    is larger against the body; greyer, fluffier fur)."""
+    size = SIZES[form]
+    front = -((size["torso"] + 1) // 2)
+    back = front + size["torso"]
     mob = Model("eurasian_otter")
     body = mob.add(Part("body", pivot=(0, 4, 0)))
-    torso = body.add(Box("torso", TORSO)).at((-3, 2, -5))
+    torso = body.add(Box("torso", (TORSO[0], TORSO[1], size["torso"]))).at((-3, 2, front))
 
-    head = body.add(Part("head", pivot=(0, 4, -5)))
+    head = body.add(Part("head", pivot=(0, 4, front)))
     skull = head.add(Box("skull", (4, 3, 3))).attach(torso, "front", align=["top"])
-    muzzle = head.add(Box("muzzle", (4, 2, 2))).attach(skull, "front", align=["bottom"])
+    head.add(Box("muzzle", (4, 2, size["muzzle"]))).attach(skull, "front", align=["bottom"])
     head.add(Box("ear_right", (1, 1, 1))).attach(skull, "right", align=["top", "back"], offset={"front": 1})
     head.add(Box("ear_left", (1, 1, 1))).attach(skull, "left", align=["top", "back"], offset={"front": 1})
 
@@ -108,10 +124,11 @@ def build(form=None):
         right = body.add(leg(f"{name}_right", torso, end))
         body.add(mirror(right))
 
-    tail = body.add(Part("tail", pivot=(0, 4, 5), rotation=(TAIL_DROOP, 0, 0)))
-    base = tail.add(Box("tail", (4, 2, 4))).at((-2, 3, 4))
-    tip = tail.add(Part("tail_tip", pivot=(0, 4, 8), rotation=(TIP_DROOP, 0, 0)))
-    tip.add(Box("tail_tip", (2, 2, 3))).attach(base, "back")
+    tail = body.add(Part("tail", pivot=(0, 4, back), rotation=(TAIL_DROOP, 0, 0)))
+    base = tail.add(Box("tail", (4, 2, size["tail"]))).at((-2, 3, back - 1))
+    tip = tail.add(Part("tail_tip", pivot=(0, 4, back - 1 + size["tail"]), rotation=(TIP_DROOP, 0, 0)))
+    tip.add(Box("tail_tip", (2, 2, size["tip"]))).attach(base, "back")
+    pose = poses(back, mob.part("hind_leg_right").pivot[2])
 
     walk(mob)
     run(mob)
@@ -119,12 +136,13 @@ def build(form=None):
     breathe(mob)
     sway(mob)
     sniff(mob)
-    lookout(mob)
+    lookout(mob, pose)
     eat_ground(mob)
-    sleep(mob)
+    sleep(mob, pose)
 
-    mob.add_texture("eurasian_otter", texture.paint(mob))
-    mob.add_texture("eurasian_otter_blink", texture.paint(mob, blink=True))
+    name = mob.name if form is None else f"{mob.name}_{form}"
+    mob.add_texture(name, texture.paint(mob, form=form))
+    mob.add_texture(f"{name}_blink", texture.paint(mob, blink=True, form=form))
     return mob
 
 
@@ -192,16 +210,16 @@ def look(turn, body=REAR, head=-REAR + 10):
                math.degrees(math.atan2(m[1, 0], m[0, 0])))
 
 
-def lookout(mob):
+def lookout(mob, pose):
     """Rears up on the hind legs, forepaws hanging at the chest, the tail a prop behind; the watch (the loop
     section, 0.7 to 4.3 s): the head turns from side to side in short jerks; then back down."""
     anim = mob.animation("lookout", 4.9, "once")
     t = Timeline(anim, planted=HIND)
     late = {"tail": 0.06, "tail_tip": 0.1, "front_leg_right": 0.06, "front_leg_left": 0.06}
-    t.at(0, REST).at(0.55, UPRIGHT, ease="overshoot", amount=0.06, lag=late)
+    t.at(0, REST).at(0.55, pose["upright"], ease="overshoot", amount=0.06, lag=late)
     t.hold(until=1.0, lag={})                                          # upright and still: the loop section starts here, at 0.8
     for start, turn in ((1.0, 35), (1.9, -35), (2.9, 15), (3.6, 0)):   # left, right, a glance back left, ahead
-        t.at(start + 0.12, UPRIGHT | Pose(head=look(turn) + NECK_OUT), ease="out").hold(until=start + 0.7)
+        t.at(start + 0.12, pose["upright"] | Pose(head=look(turn) + NECK_OUT), ease="out").hold(until=start + 0.7)
     t.at(4.7, REST, lag=late)                                          # drops back onto the fore feet (the way out)
     t.hold(until=4.9, lag={})
     t.write()
@@ -223,7 +241,7 @@ def eat_ground(mob):
     t.write()
 
 
-def sleep(mob):
+def sleep(mob, pose):
     """Curls up (the way in): a look at the spot, down onto the belly with the legs drawn under it, then the head
     tucks round to the flank and the tail wraps after it. Asleep (the loop section, 2.2 to 6.2 s): slow breathing,
     one breath in 2 s, and a twitch of the tail's tip. The way out, one part after the other: it wakes and lifts
@@ -237,7 +255,7 @@ def sleep(mob):
     t.at(7.2, WAKING, ease="out", lag={"tail": 0.1, "tail_tip": 0.2})    # wakes, the head comes up
     t.hold(until=7.6, lag={})
     t.at(8.5, REST, lag={"tail": 0.1, "tail_tip": 0.15})                 # uncurls and stands up
-    t.at(9.1, STRETCH).at(9.5, REST)                                     # a stretch forward
+    t.at(9.1, pose["stretch"]).at(9.5, REST)                                     # a stretch forward
     t.hold(until=10.6, lag={})
     t.add("body", "scale", x=between(wave(0.025, 2.0), 2.2, 6.2))         # slow breathing
     t.add("tail_tip", "rotation", y=twitch(4.0, 8))
