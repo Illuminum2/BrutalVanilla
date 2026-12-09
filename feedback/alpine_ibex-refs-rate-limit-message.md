@@ -17,3 +17,7 @@ between calls, every download worked.
 
 On a 429, say that Wikimedia limits the requests, then wait and try
 again once or twice.
+
+Seen again on african_bush_elephant (concept, Claude Code, Claude Opus 5.5):
+after eleven searches and four downloads, six `--add` calls in a row failed
+with the same message; a loop with 20 s between calls fetched them all.

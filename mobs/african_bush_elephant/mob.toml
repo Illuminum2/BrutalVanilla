@@ -1,0 +1,46 @@
+id = "african_bush_elephant"
+name = "African bush elephant"
+rig = "quadruped"
+tier = "signature"
+real_animal = "African bush elephant (Loxodonta africana)"
+habitat = "Savanna and open woodland near water"
+size = { length = 5.5, height = 3.3, width = 2 }   # blocks, standing
+neighbours = ["camel", "ravager"]
+stage = "animated"
+source = "script"
+palettes = ["rhino_hide_old", "boar_tusk", "boar_bristle"]
+authors = ["AntonGschwendtner"]
+tools = "build.py with a coding agent"
+
+[forms]
+female = "Smaller, with thinner, shorter tusks and a more angular forehead"
+old = "Long, heavy tusks, torn ears and sunken temples"
+young = "The calf: a big head, a short trunk, no visible tusks, hairier skin"
+
+[animations]
+walk = "Slow four-beat walk, the body rolling; trunk, ears and tail swing late"
+run = "A fast amble in the walk's order, never all feet off the ground; for fleeing, chasing and the rush after a warning"
+breathe = "The barrel widens and settles, slowly"
+sway = "The heavy head drifts a little to each side and nods; the trunk tip swings"
+graze = "The trunk curls round grass, pulls, knocks the soil off and brings it to the mouth (the loop); the head dips a little"
+browse = "Head up, the trunk reaches into branches, strips them and brings them to the mouth (the loop)"
+warn = "The mock charge: ears spread wide, head high, trunk up, a step forward and a head shake (the loop)"
+attack = "The head drops and the tusks hook forward and up"
+sleep = "Lies down on its side, legs out; slow breathing and an ear twitch (the loop); rocks onto the chest and gets up front first"
+ear_flap = "Both ears fan slowly forward and fall back, to cool"
+tail_swish = "The thin tail swishes at flies, to one side and back"
+
+[play]
+graze = { loop = [1.0, 4.1], claims = ["head", "trunk_1", "trunk_2", "trunk_3", "trunk_4"] }
+browse = { loop = [1.2, 4.7], claims = ["head", "trunk_1", "trunk_2", "trunk_3", "trunk_4"] }
+warn = { loop = [0.9, 3.1], claims = ["ear_right", "ear_left", "trunk_1", "trunk_2", "trunk_3", "trunk_4"] }
+attack = { claims = ["trunk_1", "trunk_2", "trunk_3", "trunk_4"], marks = { hit = 0.55 } }
+sleep = { loop = [4.6, 12.6], hurry = { from = 13.4, to = 18.2, least = 1.5 }, claims = ["body", "head", "tail", "trunk_1", "trunk_2", "trunk_3", "trunk_4", "ear_right", "ear_left", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left"] }
+ear_flap = { every = [3, 10] }
+tail_swish = { every = [4, 12] }
+
+[planned]
+drink = "The trunk goes down to the water, sucks, then curls to the mouth"
+douse = "The trunk sprays water or dust over the head and back, to cool"
+charge = "The real charge: ears pinned back, trunk curled under, head low"
+shake = "Shakes the head; ears flap and the trunk swings"
