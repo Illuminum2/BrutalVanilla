@@ -321,3 +321,13 @@ means = "Hanging or crouching dead still in ambush, tensed towards the prey (the
 kind = "motion"
 play = "action"
 means = "Rubbing the back, neck or flank against a tree or rock: leaning or standing up against it, the body working up and down or side to side (the loop section)"
+
+[drink]
+kind = "motion"
+play = "action"
+means = "Lowering the head to water and sipping (the loop section), then raising it; a long-legged animal splays or bends its forelegs to reach"
+
+[necking]
+kind = "motion"
+play = "action"
+means = "Rivals standing side by side and swinging their long necks to strike each other with the head"

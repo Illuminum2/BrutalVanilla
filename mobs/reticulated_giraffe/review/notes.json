@@ -1,0 +1,112 @@
+{
+  "events": [
+    {
+      "at": "2026-12-09T09:14:33Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "concept"
+    }
+  ],
+  "mob": "reticulated_giraffe",
+  "next": 2,
+  "notes": [
+    {
+      "camera": null,
+      "created": "2026-12-09T09:14:15Z",
+      "model": null,
+      "number": 1,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-09T09:06:59Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "browse + drink"
+              ],
+              "text": ""
+            },
+            "header": "Eating",
+            "kind": "single",
+            "options": [
+              {
+                "description": "realistic: treetops, and the splayed drinking pose",
+                "label": "browse + drink",
+                "recommended": true
+              },
+              {
+                "description": "as the idea says, besides browse",
+                "label": "Keep eat_ground too",
+                "recommended": false
+              }
+            ],
+            "question": "The idea asks for eat_ground, but giraffes almost never eat from the ground: they browse leaves high up, and lower the head only to drink, with the forelegs splayed. I planned browse plus a new drink instead. OK?"
+          },
+          {
+            "answer": {
+              "picked": [
+                "young",
+                "female",
+                "old"
+              ],
+              "text": ""
+            },
+            "header": "Forms",
+            "kind": "multiple",
+            "options": [
+              {
+                "description": "calf: short neck and legs, tufted ossicones",
+                "label": "young",
+                "recommended": true
+              },
+              {
+                "description": "thin tufted ossicones, no forehead bump",
+                "label": "female",
+                "recommended": true
+              },
+              {
+                "description": "near-black patches, bald knobbly ossicones",
+                "label": "old",
+                "recommended": true
+              }
+            ],
+            "question": "Which forms should be made after the main model (a bull)?"
+          },
+          {
+            "answer": {
+              "picked": [
+                "Later"
+              ],
+              "text": ""
+            },
+            "header": "Necking",
+            "kind": "single",
+            "options": [
+              {
+                "description": "in [planned]; keeps this PR smaller",
+                "label": "Later",
+                "recommended": true
+              },
+              {
+                "description": "a signature action of its own",
+                "label": "Now",
+                "recommended": false
+              }
+            ],
+            "question": "Bulls fight by swinging their necks at each other (necking). Make it in this pull request, or keep it planned for later?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-09T09:14:23Z",
+        "change": null,
+        "text": "Kept as planned: browse and drink (eat_ground dropped, new names drink and necking in the vocabulary), forms young, female and old in the card, necking in [planned]."
+      },
+      "stage": "concept",
+      "status": "accepted",
+      "text": ""
+    }
+  ]
+}

@@ -12,6 +12,21 @@ palettes = []
 authors = ["MaxLettner"]
 tools = "build.py with a coding agent"
 
+[animations]
+walk = "Slow lateral walk, the legs of one side swinging almost together, the neck pumping with each step"
+run = "Long-striding gallop, the neck pumping strongly, tail curled up"
+breathe = "The barrel widens and narrows slowly"
+sway = "The upper neck and head drift a little to each side and nod, the ears after them"
+browse = "Neck stretched up into a tree; tugs at the leaves, then chews (the loop); back down"
+drink = "Forelegs splay wide, the neck lowers in a long arc to sip (the loop); swings up fast"
+sleep = "Folds forelegs then hind legs, neck upright; curls the neck back and rests the head on the rump (the loop); rump up first, a stretch"
+ear_flick = "An ear flicks"
+tail_swish = "The long tufted tail swings at flies"
+
+[planned]
+necking = "Two bulls stand side by side and swing their necks to strike with the ossicones"
+
 [forms]
-old = "darker patches, bald worn horns"
-young = "short neck, tufted horns"
+female = "Thinner ossicones with hair tufts on top, no forehead bump"
+old = "Darker, almost black-brown patches; bald, knobbly ossicones"
+young = "Short neck and legs, tufted ossicones, lighter patches"
