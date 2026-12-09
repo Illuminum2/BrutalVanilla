@@ -81,6 +81,17 @@ graze = { loop = [0.75, 2.75], claims = ["head"] }    # eight nods: way in 0.75 
   the old advice to keep the loop short, with more than a second of
   chewing left in the way out. Now eight nods, 0.75 to 2.75 s. The hold carries all the
   chewing; nothing in the game needs it short.
+- **A sweep that swings the neck into the forelegs** (woolly rhinoceros,
+  2026-12): a head carried low, swept ±14 degrees of yaw with 4 of roll
+  about the neck pivot, pushed the neck and the throat fur 1.9 texels
+  into the upper arms at each turn (`joints`). The head reaching 2
+  texels forward as it goes down, the sweep ±9 and ±2, and the throat
+  fur 2 texels shorter and narrower closed it. A low-headed grazer that
+  sweeps (snow, a rhino clearing the ground) needs the reach forward.
+- **The loop starting before the ears arrive** (woolly rhinoceros): the
+  sweep began at the end of the way in, while the ears' lag of 0.18 s
+  was still on its way. Start the loop section (and what repeats in it)
+  after the last lag has arrived.
 
 ## Examples
 

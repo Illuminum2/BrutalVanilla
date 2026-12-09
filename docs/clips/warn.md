@@ -48,6 +48,11 @@ warn = { loop = [0.95, 3.65], claims = ["tail", "ear_right", "ear_left"] }    # 
   now starts and ends in the still pose after a snort (20 degrees per
   second). The moose's still ends on the fourth landing (313): the same
   bounce as at every stamp inside the loop, with a jump of 0.
+- **A stamp into a low neck** (woolly rhinoceros, 2026-12): the white
+  rhinoceros's stamp (`rot(22) + pos(0, 2, 0)`) on a mob whose head
+  hangs low pushed the upper arm 2.6 texels into the neck and the chest.
+  `rot(18) + pos(0, 0.8, 0)` keeps what sinks inside the chest; the foot
+  still lifts at the front.
 
 ## Examples
 
