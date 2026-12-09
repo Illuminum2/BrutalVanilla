@@ -45,7 +45,7 @@ lookout = { loop = [0.6, 4.3], claims = ["body", "front_leg_right", "front_leg_l
   degrees the head's own yaw points forward, so a plain yaw tips the
   head from shoulder to shoulder. Build the turn as
   `Rx(-body) . Ry(turn) . Rx(body + head pitch)` and take its angles
-  (`look()` in `mobs/marmot/build.py`): for 40 degrees that is
+  (`look()` in `mobs/alpine_marmot/build.py`): for 40 degrees that is
   (-62.3, 6.4, -39.5).
 - **Draw the head out of the reared body** (`pos(0, 0, -1)` on the
   head): the skull otherwise sinks 0.66 texel into the torso.
@@ -67,4 +67,4 @@ lookout = { loop = [0.6, 4.3], claims = ["body", "front_leg_right", "front_leg_l
 ## Examples
 
 None the owner has called good yet. The marmot's
-(`mobs/marmot/build.py`, `lookout`, `look`) is the only one.
+(`mobs/alpine_marmot/build.py`, `lookout`, `look`) is the only one.

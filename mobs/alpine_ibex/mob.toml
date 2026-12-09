@@ -1,0 +1,38 @@
+id = "alpine_ibex"
+name = "Alpine ibex"
+rig = "quadruped"
+tier = "common"
+real_animal = "Alpine ibex (Capra ibex)"
+habitat = "Steep rock faces and high mountain meadows"
+size = { length = 1.4, height = 1.0, width = 0.5 }   # blocks, standing
+neighbours = ["goat", "sheep"]
+stage = "animated"
+source = "script"
+palettes = ["bear_fur", "panda_brown", "bear_muzzle", "ibex_grey"]
+authors = ["AntonGschwendtner"]
+tools = "build.py with a coding agent"
+
+[animations]
+walk = "Calm four-beat walk; played faster when hurrying"
+run = "Fleeing uphill at a gallop, head level, ears back, tail up"
+breathe = "The barrel widens and narrows, one breath in 1.75 s"
+sway = "The head drifts slowly a little to each side and nods, the beard after it"
+graze = "Head down to the grass; tearing tugs, then chewing with the head low (the loop); up again"
+sleep = "Kneels down in front, then the rump; legs folded under the body, chin down; slow breathing and an ear twitch (the loop); head up and looks round, rump rises first, a long stretch, a shake"
+leap = "One short hop between ledges: crouch, push off, land"
+clash = "Rears up on the hind legs and strikes down with the horns"
+ear_flick = "An ear flicks back"
+tail_swish = "The short tail flicks to the side"
+
+[play]
+graze = { loop = [1.2, 5.2], claims = ["head"] }
+sleep = { loop = [3.6, 9.6], hurry = { from = 12.4, to = 14.2, least = 1.2 }, claims = ["body", "neck", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "ear_right", "ear_left"] }
+ear_flick = { every = [3, 10] }
+tail_swish = { every = [4, 12] }
+
+[forms]
+female = "Short thin horns, no beard, lighter coat"
+old = "Longer horns, a longer grey-white beard, a grey face and a patchy coat"
+
+[coats]
+winter = "Darker brown and thicker, with fur hanging under the neck; snowy peaks"

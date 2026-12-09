@@ -52,7 +52,7 @@ own_scale(anim, "body", x=1.01 + wave(0.01, 2.0))     # 0 to 2 % wider, one brea
   counter-scales every part hanging from the body, a coat-only part too
   (`coat_autumn_belly`, a belly wider than the torso), which then hides
   the breathing torso. Write the loop out and leave `coat_*` parts to
-  swell with the body (`mobs/marmot/build.py`, `breathe`).
+  swell with the body (`mobs/alpine_marmot/build.py`, `breathe`).
 - **Taken out of an old idle** (marmot): the idle's breath was 3 % in
   2 s with half as much height. The small row asks for a breath in 0.8
   to 1.2 s and height at most a third, so the breath got faster and

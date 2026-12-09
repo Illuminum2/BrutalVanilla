@@ -3,7 +3,7 @@
 **What happened.** The owner asked for `clash` on the red deer: stags in the
 rut, antlers locked, pushing and twisting. The vocabulary's table says
 `clash` means "Rivals rearing and striking down with horns or antlers",
-which is how the ibex fights (`mobs/ibex/build.py`, `clash`), not deer:
+which is how the ibex fights (`mobs/alpine_ibex/build.py`, `clash`), not deer:
 red deer stags lower their heads, lock antlers and shove and twist on
 four planted legs. The guide lets an agent add a new name's table but not
 change an existing one, so the deer's card line now says something the

@@ -53,7 +53,7 @@ began 0.05 s before the clip, so it was already rising at 0 s. A
 formula added to an action must be exactly 0 at both ends; `ground=True`
 needs no such bump.
 
-The rhinoceros's (`mobs/rhinoceros/build.py`, 2026-12; not yet judged):
+The rhinoceros's (`mobs/white_rhinoceros/build.py`, 2026-12; not yet judged):
 88 degrees about the chest's lower left edge. With that edge at
 `(-9, 10)` the poses are `rot(0, 0, 45, about=EDGE) + pos(0, -10, 0)`
 and `rot(0, 0, 88, about=EDGE) + pos(0, -10, 0)`: the drop is the

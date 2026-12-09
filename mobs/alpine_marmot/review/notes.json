@@ -1,0 +1,613 @@
+{
+  "events": [
+    {
+      "at": "2026-12-02T09:06:56Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "stage": "concept"
+    },
+    {
+      "at": "2026-12-02T09:16:17Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "stage": "model"
+    },
+    {
+      "at": "2026-12-02T09:29:40Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "stage": "texture"
+    },
+    {
+      "at": "2026-12-02T09:37:11Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "stage": "animated"
+    },
+    {
+      "at": "2026-12-02T09:43:09Z",
+      "committed": "2026-12-03T14:10:55Z",
+      "kind": "ship",
+      "open_notes": [],
+      "stage": "animated"
+    }
+  ],
+  "mob": "alpine_marmot",
+  "next": 10,
+  "notes": [
+    {
+      "camera": null,
+      "created": "2026-12-02T09:05:17Z",
+      "model": null,
+      "number": 1,
+      "point": null,
+      "questions": {
+        "asked": "2026-12-02T09:04:05Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "pale",
+                "dark",
+                "autumn_fat"
+              ],
+              "text": ""
+            },
+            "header": "Variants",
+            "kind": "multiple",
+            "options": [
+              {
+                "description": "Paler, greyer-blond fur; high rocky slopes near the snow",
+                "label": "pale",
+                "recommended": true
+              },
+              {
+                "description": "Dark chocolate-brown fur; Alpine marmots vary a lot",
+                "label": "dark",
+                "recommended": false
+              },
+              {
+                "description": "Rounder, a texel wider belly; fat before hibernation",
+                "label": "autumn_fat",
+                "recommended": false
+              },
+              {
+                "description": "No variants",
+                "label": "None",
+                "recommended": false
+              }
+            ],
+            "question": "Which variants should the marmot get? They are made after the main mob is approved, mostly as other textures."
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T09:05:21Z",
+        "text": "Added [variants] to the card: pale, dark, autumn_fat. They are made after the animation stage."
+      },
+      "stage": "concept",
+      "status": "accepted",
+      "text": ""
+    },
+    {
+      "camera": null,
+      "created": "2026-12-02T09:21:02Z",
+      "model": null,
+      "number": 2,
+      "point": null,
+      "questions": {
+        "asked": "2026-12-02T09:17:15Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Add marmot_fur"
+              ],
+              "text": ""
+            },
+            "header": "New ramp",
+            "kind": "single",
+            "options": [
+              {
+                "description": "A new 8-shade ramp; you review it with the texture",
+                "label": "Add marmot_fur",
+                "recommended": true
+              },
+              {
+                "description": "No new ramp; warmer, more reddish brown",
+                "label": "Reuse bear_fur",
+                "recommended": false
+              }
+            ],
+            "question": "The marmot's grizzled grey-brown fur sits between the existing ramps boar_bristle (too grey and dark) and bear_fur (too warm). May I add a new ramp style/palettes/marmot_fur.hex, 8 shades dark to light: 261f1d 392d28 503f35 685141 81644b 9b7955 b09169 c0a882 (hue 16-37, saturation 0.14-0.33, lightness 0.13-0.63)? The muzzle and belly reuse bear_muzzle."
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T09:21:35Z",
+        "text": "Added style/palettes/marmot_fur.hex (8 shades) and listed it in the palettes table; the card's palettes are marmot_fur and bear_muzzle."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": ""
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 1060,
+        "part": null,
+        "pitch": 25.0,
+        "time": 0.0,
+        "width": 1600,
+        "yaw": 74.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T09:24:09Z",
+      "model": "alpine_marmot.bbmodel",
+      "number": 3,
+      "point": {
+        "cube": "chest",
+        "face": "up",
+        "part": "body",
+        "pixel": [
+          698,
+          496
+        ],
+        "position": [
+          -0.51,
+          5.0,
+          -1.17
+        ],
+        "side": "top",
+        "texel": [
+          6,
+          12
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T09:24:25Z",
+        "evidence": {
+          "region": [
+            666,
+            464,
+            730,
+            528
+          ],
+          "region_changed": 2793,
+          "region_pixels": 4096,
+          "view_changed": 5265,
+          "view_pixels": 1696000
+        },
+        "text": "Added a withers row 4x1x1 at x -2..2, y 5..6, z -2..-1: the rump's top layer extended one texel forward over the chest, without its outer left and right texels. The step chest top (y 5) to rump top (y 6) is now two steps in length: 6 wide at z -3..-2, 4 wide at z -2..-1. 12 boxes; texture painted by the same rules."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "This gap looks a bit odd, extend the top layer on it's back but cut off just the left and right voxel of that new line of voxels",
+      "version": {
+        "built": "2026-12-02T09:21:28Z",
+        "hash": "15dbd2bbf270"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 1060,
+        "part": null,
+        "pitch": 0.0,
+        "time": 0.0,
+        "width": 800,
+        "yaw": 280.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T09:25:49Z",
+      "model": "alpine_marmot.bbmodel",
+      "number": 4,
+      "point": null,
+      "reply": {
+        "at": "2026-12-02T09:26:04Z",
+        "text": "Head 1 texel up: skull y 3..6 -> 4..7, muzzle y 3..5 -> 4..6, ears to y 8, neck pivot y 4 -> 5. Overall height 7 -> 8 texels (0.5 blocks). Skull still overlaps the chest by 1 and rests on the withers; texture rules unchanged, the crown follows."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "Now move it's head up by one",
+      "version": {
+        "built": "2026-12-02T09:24:20Z",
+        "hash": "67f619eb8f25"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 1060,
+        "part": null,
+        "pitch": 10.0,
+        "time": 0.0,
+        "width": 800,
+        "yaw": 206.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T09:29:03Z",
+      "model": "alpine_marmot.bbmodel",
+      "number": 5,
+      "point": {
+        "cube": "skull",
+        "face": "south",
+        "part": "body/head",
+        "pixel": [
+          474,
+          418
+        ],
+        "position": [
+          0.56,
+          6.67,
+          -2.0
+        ],
+        "side": "back",
+        "texel": [
+          30,
+          14
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T09:29:17Z",
+        "evidence": {
+          "region": [
+            442,
+            386,
+            506,
+            450
+          ],
+          "region_changed": 2521,
+          "region_pixels": 4096,
+          "view_changed": 5995,
+          "view_pixels": 848000
+        },
+        "text": "Back of the head (skull back, the visible row above the withers): marmot_fur a1 a0 a0 a0 -> a3 a3 a3 a3, the crown's middle shade (crown a2-a4)."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "The texture on the back of it's head could be a bit lighter, Not totally light, but roughly the top of the head fur color",
+      "version": {
+        "built": "2026-12-02T09:25:59Z",
+        "hash": "e752e98150c2"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": "lookout",
+        "flat": false,
+        "grid": false,
+        "height": 1017,
+        "part": null,
+        "pitch": 34.0,
+        "time": 0.4,
+        "width": 800,
+        "yaw": 185.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T09:32:54Z",
+      "model": "alpine_marmot.bbmodel",
+      "number": 6,
+      "playback": {
+        "fps": 60,
+        "frame": 24,
+        "frames": 301,
+        "length": 5.0,
+        "playing": false
+      },
+      "point": {
+        "cube": "withers",
+        "face": "north",
+        "part": "body",
+        "pixel": [
+          388,
+          554
+        ],
+        "position": [
+          0.29,
+          7.51,
+          7.48
+        ],
+        "side": "front",
+        "texel": [
+          2,
+          28
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T09:35:06Z",
+        "evidence": {
+          "region": [
+            356,
+            522,
+            420,
+            586
+          ],
+          "region_changed": 1674,
+          "region_pixels": 4096,
+          "view_changed": 34167,
+          "view_pixels": 813600
+        },
+        "text": "Added nape 2x1x1 at x -1..1, y 5..6, z -3..-2, in front of the withers: inside the skull at rest (hidden), it fills 4.5 of the exposed square texels at the back of the neck while the head is up in lookout and whistle. Painted by the coat rules (top a4). 13 boxes; walk feet unchanged."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "There could be another line of voxels here, but just 2x1x1 in the same way we previously extended the back already. Will be covered in the model until it stands up.",
+      "version": {
+        "built": "2026-12-02T09:32:30Z",
+        "hash": "b66fb7d0491e"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 24,
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": "lookout",
+        "flat": false,
+        "grid": false,
+        "height": 1010,
+        "part": null,
+        "pitch": 15.0,
+        "time": 0.5333,
+        "width": 1598,
+        "yaw": 63.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-03T14:08:01Z",
+      "model": "alpine_marmot.bbmodel",
+      "number": 7,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 32,
+        "frames": 301,
+        "length": 5.0,
+        "playing": false
+      },
+      "point": {
+        "cube": "skull",
+        "face": "west",
+        "part": "body/head",
+        "pivot": [
+          0.0,
+          5.0,
+          -2.0
+        ],
+        "pixel": [
+          1001,
+          345
+        ],
+        "position": [
+          -2.14,
+          7.54,
+          3.66
+        ],
+        "side": "mob's left",
+        "texel": [
+          27,
+          15
+        ]
+      },
+      "reply": {
+        "at": "2026-12-03T14:09:07Z",
+        "change": "7042677e1d45",
+        "evidence": {
+          "region": [
+            969,
+            313,
+            1033,
+            377
+          ],
+          "region_changed": 2207,
+          "region_pixels": 4096,
+          "view_changed": 47267,
+          "view_pixels": 1613980
+        },
+        "text": "Model unchanged; only the reared poses. The head is drawn 1 texel out of the body along its length (head position 0, 0, -1 on top of its turn) in the upright pose, in every look of lookout and in whistle. Skull into torso beyond the rest overlap: 0.66 -> 0 texels (worst over lookout); skull into the back box 0.15 -> 0; muzzle into torso 0.57 -> 0; muzzle and skull into the front legs 0.19-0.23 -> 0; no gap opens at the neck (0.03 at most). Same in whistle: 0."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "It's head is clipping into it's body a bit much, can you fix this without changing the model?",
+      "version": {
+        "built": "2026-12-03T13:51:24Z",
+        "hash": "227f636ee2ed"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 32,
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": "lookout",
+        "flat": false,
+        "grid": false,
+        "height": 1010,
+        "part": null,
+        "pitch": 10.0,
+        "time": 5.0,
+        "width": 1598,
+        "yaw": 76.0,
+        "zoom": 1.15
+      },
+      "created": "2026-12-03T14:10:14Z",
+      "model": "alpine_marmot.bbmodel",
+      "number": 8,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 300,
+        "frames": 301,
+        "length": 5.0,
+        "playing": false
+      },
+      "point": null,
+      "reply": {
+        "at": "2026-12-03T14:10:18Z",
+        "change": null,
+        "text": "Shipping this pass: preview, check (0 problems), then ship commits and pushes it to pull request #33."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "ship it",
+      "version": {
+        "built": "2026-12-03T14:08:43Z",
+        "hash": "f07861101bfa"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 300,
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": null,
+      "created": "2026-12-05T23:55:38Z",
+      "model": null,
+      "number": 9,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-05T23:38:21Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Keep tail_swish"
+              ],
+              "text": ""
+            },
+            "header": "Tail flick",
+            "kind": "single",
+            "options": [
+              {
+                "description": "The flicks of the old idle stay, as a gesture the game plays now and then",
+                "label": "Keep tail_swish",
+                "recommended": true
+              },
+              {
+                "description": "No gesture: the marmot only breathes while it stands",
+                "label": "Drop it",
+                "recommended": false
+              }
+            ],
+            "question": "The old idle held two flicks of the tail (12 and 10 degrees to the side). By the move's rules a flick becomes a gesture, so I made tail_swish from them: one clip of 0.7 s, a flick to one side and a smaller one back, every 6 to 20 s. Keep it?"
+          },
+          {
+            "answer": {
+              "picked": [
+                "Claim the tail too"
+              ],
+              "text": ""
+            },
+            "header": "Lookout: the tail",
+            "kind": "single",
+            "options": [
+              {
+                "description": "No tail flick during the watch",
+                "label": "Claim the tail too",
+                "recommended": true
+              },
+              {
+                "description": "The tail stays free; a flick may play on the propped tail",
+                "label": "Body and legs only",
+                "recommended": false
+              }
+            ],
+            "question": "lookout claims the body and the legs, not the head, as decided. I also claimed the tail: on watch it lies back along the ground as a prop (95 degrees off rest), and a tail flick added on top would swing it about the reared body's axis, off the ground. Is that right?"
+          },
+          {
+            "answer": {
+              "picked": [
+                "Good as it is"
+              ],
+              "text": ""
+            },
+            "header": "Sleep pose",
+            "kind": "single",
+            "options": [
+              {
+                "description": "",
+                "label": "Good as it is",
+                "recommended": false
+              },
+              {
+                "description": "Head and tail further round, the head lower",
+                "label": "Curl tighter",
+                "recommended": false
+              },
+              {
+                "description": "Something else about it",
+                "label": "I will write a note",
+                "recommended": false
+              }
+            ],
+            "question": "sleep is new: flat on the belly with the legs under it, the head tucked round to its left flank (62 degrees, nose down 22), the tail wrapped to the same side (70 degrees). Play it on the Animation tab. Does the curl read as asleep?"
+          },
+          {
+            "answer": {
+              "picked": [
+                "Yes, ship it then"
+              ],
+              "text": ""
+            },
+            "header": "Ship",
+            "kind": "single",
+            "options": [
+              {
+                "description": "",
+                "label": "Yes, ship it then",
+                "recommended": true
+              },
+              {
+                "description": "I want to look again after the changes",
+                "label": "Not yet",
+                "recommended": false
+              }
+            ],
+            "question": "The mob is already shipped, so the page has no Ship button for this move. Once your answers above and any notes are carried out and accepted, shall I ship it (commit and push to pull request 33)?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-05T23:55:46Z",
+        "change": null,
+        "text": "All four as built, nothing changed: tail_swish stays (0.7 s, 12 degrees then 10 the other way, every 6 to 20 s); lookout claims body, the four legs and the tail, not the head; the sleep pose stays (head 62 degrees round and 22 down, tail 70 degrees round). check: 0 problems, 0 warnings; walk slide 0.02 and sink 0.01 texel, run slide 0.04 and sink 0.04. Accept this note and I ship to pull request 33."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": ""
+    }
+  ]
+}

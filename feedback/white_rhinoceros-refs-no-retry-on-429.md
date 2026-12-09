@@ -1,0 +1,27 @@
+# `refs --add` gives up on Commons' HTTP 429 and blames the network
+
+- Area: tooling
+- Mob: white_rhinoceros, stage concept
+- Agent: Claude Code, Claude Opus 5.5
+- Cost: minor
+
+## What happened
+
+Adding eight references with `python tools/assets.py refs rhinoceros
+--add ...` one after another, the first two worked and the other six
+failed at once with:
+
+```
+cannot fetch https://commons.wikimedia.org/w/api.php?... (HTTP Error 429: Too Many Requests); is this machine offline?
+```
+
+The machine was online; Commons was rate-limiting. I had to retry each
+file from a script with pauses of half a minute.
+
+## What would help
+
+On HTTP 429, have `refs` wait (the `Retry-After` header, or a few
+seconds, doubling) and retry a few times before failing, and word the
+error as "Commons is rate-limiting; try again in a minute" instead of
+asking whether the machine is offline. Accepting several `--add` files in
+one call, paced by the tool, would also avoid the burst.

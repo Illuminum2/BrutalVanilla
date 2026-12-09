@@ -10,7 +10,7 @@
 The brief for this pass asked to run `measure` and `joints` on each form's
 model with `--model crocodile_<form>.bbmodel`. `joints` has no `--model`
 (`python tools/assets.py: error: unrecognized arguments: --model
-zz_before.bbmodel`), as `feedback/ibex-joints-no-variants.md` already says.
+zz_before.bbmodel`), as `feedback/alpine_ibex-joints-no-variants.md` already says.
 To compare the new clips with the old ones I had to copy the old
 `.bbmodel` over the main one, run `joints`, and copy the new one back.
 

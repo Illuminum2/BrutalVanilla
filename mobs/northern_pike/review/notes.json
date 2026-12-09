@@ -1,0 +1,484 @@
+{
+  "events": [
+    {
+      "at": "2026-12-02T10:06:06Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "stage": "concept"
+    },
+    {
+      "at": "2026-12-02T10:08:24Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "stage": "model"
+    },
+    {
+      "at": "2026-12-02T10:12:38Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "stage": "texture"
+    },
+    {
+      "at": "2026-12-02T10:15:11Z",
+      "committed": "2026-12-02T10:15:26Z",
+      "kind": "ship",
+      "open_notes": [],
+      "stage": "animated"
+    }
+  ],
+  "mob": "northern_pike",
+  "next": 9,
+  "notes": [
+    {
+      "camera": null,
+      "created": "2026-12-02T10:05:34Z",
+      "model": null,
+      "number": 1,
+      "point": null,
+      "questions": {
+        "asked": "2026-12-02T09:46:43Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "None"
+              ],
+              "text": ""
+            },
+            "header": "Variants",
+            "kind": "multiple",
+            "options": [
+              {
+                "description": "",
+                "label": "None",
+                "recommended": false
+              },
+              {
+                "description": "",
+                "label": "barred = young pike with light vertical bars instead of spots; weedy shallows",
+                "recommended": false
+              },
+              {
+                "description": "",
+                "label": "silver = rare pale silver-grey pike with few markings; clear lakes",
+                "recommended": false
+              },
+              {
+                "description": "",
+                "label": "dark = darker olive-brown with faint spots; tea-coloured bog water",
+                "recommended": false
+              }
+            ],
+            "question": "Which variants should the pike get (made after the main model)?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T10:05:38Z",
+        "text": "No variants: the card gets no [variants] table."
+      },
+      "stage": "concept",
+      "status": "accepted",
+      "text": ""
+    },
+    {
+      "camera": null,
+      "created": "2026-12-02T10:06:50Z",
+      "model": null,
+      "number": 2,
+      "point": null,
+      "questions": {
+        "asked": "2026-12-02T10:06:34Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "28 long, 5 high, 4 wide texels (about 1.75 blocks; longer than the salmon)"
+              ],
+              "text": ""
+            },
+            "header": "Size",
+            "kind": "single",
+            "options": [
+              {
+                "description": "",
+                "label": "28 long, 5 high, 4 wide texels (about 1.75 blocks; longer than the salmon)",
+                "recommended": false
+              },
+              {
+                "description": "",
+                "label": "16 long, 4 high, 3 wide texels (the card; shorter than the salmon)",
+                "recommended": false
+              },
+              {
+                "description": "",
+                "label": "22 long, 4 high, 3 wide texels (between)",
+                "recommended": false
+              }
+            ],
+            "question": "The card says 1.0 block long (16 texels), but vanilla's medium salmon model is about 25 texels long (8+8 body, 3 head, 6 tail fin), and the idea wants the pike clearly longer than the salmon. Which size?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T10:08:11Z",
+        "text": "Built at 28 long, 5 high (body), 4 wide texels; card size set to 1.75 x 0.3 x 0.25 blocks."
+      },
+      "stage": "model",
+      "status": "accepted",
+      "text": ""
+    },
+    {
+      "camera": null,
+      "created": "2026-12-02T10:09:04Z",
+      "model": null,
+      "number": 3,
+      "point": null,
+      "questions": {
+        "asked": "2026-12-02T10:08:59Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Yes, add all three"
+              ],
+              "text": ""
+            },
+            "header": "Ramps",
+            "kind": "single",
+            "options": [
+              {
+                "description": "",
+                "label": "Yes, add all three",
+                "recommended": false
+              },
+              {
+                "description": "",
+                "label": "No (say what to change in a note)",
+                "recommended": false
+              }
+            ],
+            "question": "The pike needs three new colour ramps in style/palettes/ (the eye reuses goblin_eye). pike_scale (back and flanks, 7 shades, dark cool green to warm olive): 12211A 1C3623 264A27 3A6331 567C3B 7C9947 A9B55A. pike_belly (belly and the pale spots, 4 shades of cream): A1A178 C3C097 DDD8B6 EEE9D3. pike_fin (fins, 5 shades, dark red-brown to orange): 2E191B 532A28 794234 A3613E C48A4F. May I add them?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T10:10:03Z",
+        "text": "Added pike_scale (7), pike_belly (4), pike_fin (5); the eye uses goblin_eye. 15 colours in the texture."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": ""
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": true,
+        "height": 860,
+        "part": null,
+        "pitch": 16.0,
+        "time": 0.0,
+        "width": 1560,
+        "yaw": 286.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T10:10:58Z",
+      "model": "northern_pike.bbmodel",
+      "number": 4,
+      "point": {
+        "cube": "skull",
+        "face": "east",
+        "part": "body/head",
+        "pixel": [
+          980,
+          467
+        ],
+        "position": [
+          2.0,
+          4.3,
+          -9.41
+        ],
+        "side": "mob's right",
+        "texel": [
+          2,
+          21
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T10:11:06Z",
+        "evidence": {
+          "region": [
+            948,
+            435,
+            1012,
+            499
+          ],
+          "region_changed": 1661,
+          "region_pixels": 4096,
+          "view_changed": 1962,
+          "view_pixels": 1341600
+        },
+        "text": "Eye and brow one texel back: z -9.5 -> -8.5 (middle of the skull's 3 columns), both sides; row y 4.5 unchanged."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "move the eyes one texel back",
+      "version": {
+        "built": "2026-12-02T10:09:53Z",
+        "hash": "6df925b4b0f0"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": true,
+        "height": 860,
+        "part": null,
+        "pitch": 23.0,
+        "time": 0.0,
+        "width": 1560,
+        "yaw": 39.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T10:11:18Z",
+      "model": "northern_pike.bbmodel",
+      "number": 5,
+      "point": {
+        "cube": "skull",
+        "face": "north",
+        "part": "body/head",
+        "pixel": [
+          663,
+          517
+        ],
+        "position": [
+          -1.75,
+          4.43,
+          -10.0
+        ],
+        "side": "front",
+        "texel": [
+          6,
+          21
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T10:11:34Z",
+        "evidence": {
+          "region": [
+            631,
+            485,
+            695,
+            549
+          ],
+          "region_changed": 332,
+          "region_pixels": 4096,
+          "view_changed": 332,
+          "view_pixels": 1341600
+        },
+        "text": "Forehead texel (x -1.5, y 4.5) a0 -> a2, the shade of the rest of that row."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "make this texel a bit lighter",
+      "version": {
+        "built": "2026-12-02T10:11:04Z",
+        "hash": "043ba213f1d9"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": true,
+        "height": 860,
+        "part": null,
+        "pitch": 13.0,
+        "time": 0.0,
+        "width": 1560,
+        "yaw": 301.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T10:12:08Z",
+      "model": "northern_pike.bbmodel",
+      "number": 6,
+      "point": {
+        "cube": "skull",
+        "face": "east",
+        "part": "body/head",
+        "pixel": [
+          929,
+          465
+        ],
+        "position": [
+          2.0,
+          4.53,
+          -8.59
+        ],
+        "side": "mob's right",
+        "texel": [
+          1,
+          21
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T10:12:16Z",
+        "evidence": {
+          "region": [
+            897,
+            433,
+            961,
+            497
+          ],
+          "region_changed": 394,
+          "region_pixels": 4096,
+          "view_changed": 394,
+          "view_pixels": 1341600
+        },
+        "text": "Eyes goblin_eye 1 -> pike_scale 0 (12211A, the darkest shade), both sides; goblin_eye removed from the card's palettes."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "make the eyes black",
+      "version": {
+        "built": "2026-12-02T10:11:32Z",
+        "hash": "f09a432a95bb"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": "swim",
+        "flat": false,
+        "grid": false,
+        "height": 1010,
+        "part": null,
+        "pitch": 12.0,
+        "time": 0.2167,
+        "width": 1598,
+        "yaw": 139.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-03T15:03:38Z",
+      "model": "northern_pike.bbmodel",
+      "number": 7,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 13,
+        "frames": 60,
+        "length": 1.0,
+        "playing": false
+      },
+      "point": null,
+      "reply": {
+        "at": "2026-12-03T15:04:34Z",
+        "change": "63a925d907ea",
+        "text": "Back fin (fin_top) and belly fin (fin_bottom) now carry a pattern instead of plain pike_fin 3: a shade from the base on the tail (pike_fin 2) to the free edge (pike_fin 3-4), plus dark pike_fin 1 spots in loose rows, as on a real pike's fins. ascii: fin_top was 1-2 colours per side (largest one-colour patch 8 and 12 of 12 texels), now 4 colours per side, largest patch 3 of 12, 3 dark spots per side; fin_bottom was 1 colour (6 of 6), now 2-3 colours, largest patch 3-4 of 6, 2 dark spots per side. Other fins unchanged. check: 0 problems."
+      },
+      "selection": [
+        {
+          "cube": "fin_top",
+          "except": [],
+          "kind": "cube",
+          "part": "body/tail/fin_top"
+        },
+        {
+          "cube": "fin_bottom",
+          "except": [],
+          "kind": "cube",
+          "part": "body/tail/fin_bottom"
+        }
+      ],
+      "stage": "animated",
+      "status": "accepted",
+      "text": "These two parts need just a bit of texture I think",
+      "version": {
+        "built": "2026-12-03T15:00:27Z",
+        "hash": "e551ee57ec99"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 13,
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": "idle",
+        "flat": false,
+        "grid": false,
+        "height": 1017,
+        "part": null,
+        "pitch": 26.0,
+        "time": 3.8333,
+        "width": 1598,
+        "yaw": 326.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-03T15:05:53Z",
+      "model": "northern_pike.bbmodel",
+      "number": 8,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 230,
+        "frames": 240,
+        "length": 4.0,
+        "playing": true
+      },
+      "point": null,
+      "reply": {
+        "at": "2026-12-03T15:06:05Z",
+        "change": null,
+        "text": "Shipping: preview, check, then ship pushes the attack rename and the fin pattern to pull request #39."
+      },
+      "selection": [
+        {
+          "cube": "fin_top",
+          "except": [],
+          "kind": "cube",
+          "part": "body/tail/fin_top"
+        },
+        {
+          "cube": "fin_bottom",
+          "except": [],
+          "kind": "cube",
+          "part": "body/tail/fin_bottom"
+        }
+      ],
+      "stage": "animated",
+      "status": "accepted",
+      "text": "Ship",
+      "version": {
+        "built": "2026-12-03T15:04:12Z",
+        "hash": "b1f0cd3251d6"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 230,
+        "playing": true,
+        "sheet": false,
+        "tab": "animated"
+      }
+    }
+  ]
+}

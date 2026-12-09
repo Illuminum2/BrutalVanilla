@@ -1,0 +1,190 @@
+{
+  "events": [
+    {
+      "at": "2026-12-02T07:28:19Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "stage": "concept"
+    },
+    {
+      "at": "2026-12-02T07:44:00Z",
+      "kind": "stage_ok",
+      "open_notes": [
+        3
+      ],
+      "stage": "model"
+    },
+    {
+      "at": "2026-12-02T07:45:24Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "stage": "texture"
+    },
+    {
+      "at": "2026-12-02T07:48:41Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "stage": "animated"
+    },
+    {
+      "at": "2026-12-02T07:54:29Z",
+      "committed": "2026-12-03T11:55:45Z",
+      "kind": "ship",
+      "open_notes": [],
+      "stage": "animated"
+    }
+  ],
+  "mob": "eurasian_beaver",
+  "next": 5,
+  "notes": [
+    {
+      "camera": {
+        "animation": null,
+        "flat": true,
+        "grid": false,
+        "height": 684,
+        "part": null,
+        "pitch": 13.0,
+        "time": 0.0,
+        "width": 1347,
+        "yaw": 101.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T07:38:11Z",
+      "model": "eurasian_beaver.bbmodel",
+      "number": 1,
+      "point": null,
+      "reply": {
+        "at": "2026-12-02T07:39:05Z",
+        "text": "Rounder and more detailed: 12 -> 18 boxes. Back: 1 step of 2 texels -> 2 steps of 1. New: belly, rounded rump, narrower top of the head (6 -> 4 texels). Tail: 1 box -> base, paddle and round tip. The overall size is unchanged: 8 x 8 x 16.83 texels. 18 boxes is more than the usual 6 to 12, so I would stop adding boxes here and put further detail into the texture."
+      },
+      "stage": "model",
+      "status": "accepted",
+      "text": "Smooth it out and add more detail, the general shape looks correct"
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": true,
+        "grid": false,
+        "height": 684,
+        "part": null,
+        "pitch": 10.0,
+        "time": 0.0,
+        "width": 1347,
+        "yaw": 43.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T07:40:54Z",
+      "model": "eurasian_beaver.bbmodel",
+      "number": 2,
+      "point": null,
+      "reply": {
+        "at": "2026-12-02T07:41:18Z",
+        "text": "Taken back: 18 -> 12 boxes. The boxes and their positions are the same as before note 1. The size is still 8 x 8 x 16.83 texels."
+      },
+      "stage": "model",
+      "status": "accepted",
+      "text": "Revert the changes"
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": true,
+        "grid": false,
+        "height": 684,
+        "part": null,
+        "pitch": 12.0,
+        "time": 0.0,
+        "width": 1347,
+        "yaw": 47.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-02T07:43:47Z",
+      "model": "eurasian_beaver.bbmodel",
+      "number": 3,
+      "point": {
+        "cube": "teeth",
+        "face": "north",
+        "part": "body/head",
+        "pixel": [
+          519,
+          430
+        ],
+        "position": [
+          -0.81,
+          2.61,
+          -8.0
+        ],
+        "side": "front",
+        "texel": [
+          2,
+          28
+        ]
+      },
+      "reply": {
+        "at": "2026-12-02T07:44:03Z",
+        "evidence": {
+          "region": [
+            487,
+            398,
+            551,
+            462
+          ],
+          "region_changed": 434,
+          "region_pixels": 4096,
+          "view_changed": 434,
+          "view_pixels": 921348
+        },
+        "text": "The teeth are flat now: 2x1x1 -> 2x1x0 texels. They hang from the front edge of the snout. Nothing else changed."
+      },
+      "stage": "model",
+      "status": "accepted",
+      "text": "Make this 2D"
+    },
+    {
+      "camera": null,
+      "created": "2026-12-03T11:53:29Z",
+      "model": null,
+      "number": 4,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-03T11:09:29Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Yes, ship it"
+              ],
+              "text": ""
+            },
+            "header": "Ship beaver",
+            "kind": "single",
+            "options": [
+              {
+                "description": "",
+                "label": "Yes, ship it",
+                "recommended": false
+              },
+              {
+                "description": "",
+                "label": "No, I will write notes",
+                "recommended": false
+              }
+            ],
+            "question": "Are the new animations (run, fell, fall_asleep, sleep, wake_up) and the dark coat good to ship?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-03T11:53:47Z",
+        "change": null,
+        "text": "Shipping as shown: 10 animations, run stride 0.187 blocks in 0.5 s, walk slide at most 0.01 texel, neck gap in fell 0.57 texel kept, dark is a coat in the main model."
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": ""
+    }
+  ]
+}

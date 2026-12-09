@@ -1,0 +1,34 @@
+id = "western_capercaillie"
+name = "Western capercaillie"
+rig = "bird"
+tier = "common"
+real_animal = "Western capercaillie (Tetrao urogallus)"
+habitat = "Old conifer forests, on the ground"
+size = { length = 0.8, height = 0.7, width = 0.45 }   # blocks, standing
+neighbours = ["chicken", "parrot"]
+stage = "animated"
+source = "script"
+palettes = ["capercaillie_dark", "capercaillie_red", "capercaillie_horn", "capercaillie_white", "bear_fur", "squirrel_fur"]
+authors = ["BenjaminGru"]
+tools = "build.py with a coding agent"
+
+[animations]
+walk = "Strutting on the forest floor, head bobbing once per step"
+breathe = "The body widens and narrows, one quick breath a second"
+graze = "The body tips forward, pecks pine shoots and berries from the ground with a look up between pecks (the loop), up again"
+display = "Cock: tail fanned vertical, neck up, wings drooping, a slow turn (the loop)"
+take_off = "A crouch, the legs push off and a burst of whirring wing beats into fly"
+fly = "A short, heavy whirring flight, up to a low branch"
+land = "Braking wing strokes with the body tipped up and the feet swung forward, touching down with a dip"
+sleep = "Roosting on its belly, legs drawn in, the head drawn into the shoulders, breathing slowly (the loop); the head comes up, it stands and shakes its feathers"
+
+[play]
+graze = { loop = [1.0, 5.0], claims = ["head"] }
+display = { loop = [1.75, 4.95], claims = ["head", "tail", "tail_outer_left", "tail_left", "tail_right", "tail_outer_right", "wing_right", "wing_left"] }
+take_off = { claims = ["wing_right", "wing_left"] }
+fly = { claims = ["wing_right", "wing_left"] }
+land = { claims = ["wing_right", "wing_left"] }
+sleep = { loop = [1.6, 5.6], hurry = { from = 6.8, to = 8.2, least = 0.5 }, claims = ["body", "head", "tail", "wing_right", "wing_left", "leg_right", "leg_left"] }
+
+[forms]
+female = "The hen: three quarters of the cock's length, brown with black and silver barring, an orange-buff breast and throat, buff below; no beard, a short rounded rufous tail with black bars that is not fanned"
