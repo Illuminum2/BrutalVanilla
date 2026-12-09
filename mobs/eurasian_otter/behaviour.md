@@ -24,7 +24,8 @@ What the idea leaves open, or the real animal does differently:
   (`lookout`), and sniffs the air often (`sniff`).
 - The ears are small and close to the head and barely move: no ear parts,
   no `ear_flick`; painted.
-- It sleeps curled up on its side, the tail round the nose.
+- It sleeps curled up, the tail round the nose. Made as on the belly with head and tail curled round
+  to the left: one body box cannot lie on its side and curl.
 - Sliding down mud and snow and play are real (most in cubs) but need a
   belly-down pose and a new name in the vocabulary: wanted later.
 - Blinking is a texture swap (`eurasian_otter_blink`).
@@ -41,7 +42,7 @@ What the idea leaves open, or the real animal does differently:
 | `sniff` | now and then (gesture) | `head` lifts, quick small nods |
 | `lookout` | now and then, at a noise | `body` tips up on the hind legs; front legs hang; `head` turns in jerks; `tail` props behind |
 | `eat_ground` | food on the ground | front legs planted; `head` down, bites, chews turned to the side (the loop); `body` low |
-| `sleep` | going to sleep | lies down and curls on its side, `head` and `tail` round to one side; slow breathing (the loop); uncurls, stretches, shakes |
+| `sleep` | going to sleep | lies down on the belly, `head` and `tail` curled round to the left; slow breathing (the loop); uncurls, stretches, shakes |
 
 ## Gait
 
@@ -56,10 +57,10 @@ What the idea leaves open, or the real animal does differently:
 
 | leg | touch-down (0-1) | duty factor |
 |---|---|---|
-| `hind_leg_left` | 0.00 | 0.62 |
-| `front_leg_left` | 0.25 | 0.62 |
-| `hind_leg_right` | 0.50 | 0.62 |
-| `front_leg_right` | 0.75 | 0.62 |
+| `hind_leg_left` | 0.00 | 0.65 |
+| `front_leg_left` | 0.25 | 0.65 |
+| `hind_leg_right` | 0.50 | 0.65 |
+| `front_leg_right` | 0.75 | 0.65 |
 
 With the step: the long body dips a little towards each planted hind
 foot, the head nods small and stays low, and the tail swings late and
