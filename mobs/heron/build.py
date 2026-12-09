@@ -1,7 +1,7 @@
 """The grey heron (the main model).
 
-Size: card 1.0 x 1.1 x 0.4 blocks -> 18 high, 6 wide, 17 long from the bill's tip to the
-torso's end (20 with the wing tips). Update 3 sized it down from 21 high (1.31 blocks) to
+Size: card 1.0 x 1.1 x 0.4 blocks -> 18 high, 6 wide, 16 long from the bill's tip to the
+torso's end (19 with the wing tips). Update 3 sized it down from 21 high (1.31 blocks) to
 the real bird, which stands about 1 m: every part about 0.85 of what it was where whole
 texels allow; the parts already at their thinnest (neck and head 2 wide, legs 1, the
 bill 1 high and 5 long, the skull 3 high) stay as they were rather than being lost.
@@ -36,7 +36,7 @@ Proportion sheet:
 Signature features: the long bare legs, the S of the neck under a small head with the
 long dagger bill, the black plume.
 
-Side of the head (z -7..-3, y 18 down to 15; the front on the right; K black, Y iris, P pupil):
+Side of the head (z -6..-2, y 18 down to 15; the front on the right; K black, Y iris, P pupil):
   K K K .
   . . Y P
   . . . .   the bill in front of this row
@@ -107,7 +107,7 @@ FLYING = Pose(neck=rot(35), neck_upper=rot(-10), head=rot(-25)) | wings() | legs
 ANKLE = (1.5, 3.5, -0.5)   # the middle of the texel the leg's two boxes share (right leg)
 # Eating: the beak's tip at the ground ahead, the legs upright; the fish lifted; a toss that
 # turns it head first; the throat stretched up while it slides down.
-PICK = Pose(body=rot(-32), neck=rot(-58), neck_upper=rot(8), head=rot(21), leg_right=rot(32), leg_left=rot(32))
+PICK = Pose(body=rot(-32), neck=rot(-64), neck_upper=rot(8), head=rot(21), leg_right=rot(32), leg_left=rot(32))
 LIFT = Pose(body=rot(-6), neck=rot(-12), neck_upper=rot(6), head=rot(6))       # beak 6 down
 TOSS = Pose(body=rot(-2), neck=rot(8), neck_upper=rot(4), head=rot(32))        # beak 42 up
 GULP = Pose(neck=rot(2), neck_upper=rot(8), head=rot(16))                      # beak 26 up
@@ -127,7 +127,7 @@ HALF_STRETCHED = STRETCHED | spread(50, 12) | Pose(body=rot(-3) + pos(-SHIFT, 0,
                                                    foot_right=rot(40, about=ANKLE))
 # Preening: the beak in the breast feathers, then along a wing, which swings its lower edge out
 # WING_OUT degrees while it is combed (note 19); the right wing's pose is the left's mirrored.
-CHEST = Pose(neck=rot(27), neck_upper=rot(-67), head=rot(-50))    # drawn back and bent, the tip on the breast
+CHEST = Pose(neck=rot(20), neck_upper=rot(-67), head=rot(-43))    # drawn back and bent, the tip on the breast
 WING_OUT = 15
 FLANK = Pose(neck=rot(7, 20, 0), neck_upper=rot(-16, 64, 0), head=rot(-43, 58, 0), wing_left=rot(0, 0, -WING_OUT))
 FLANK_RIGHT = FLANK.mirrored()
@@ -172,18 +172,21 @@ def build(variant=None):
     neck = body.add(Part("neck", pivot=(0, 9, -3)))   # the neck's base in the shoulders
     lower = neck.add(Part("neck_low", pivot=(0, 9, -3), rotation=(-LEAN, 0, 0)))
     lower.add(Box("neck_lower", (2, 4, 2))).at((-1, 8, -4))
-    upper = neck.add(Part("neck_upper", pivot=(0, 12, -4)))
-    high = upper.add(Part("neck_high", pivot=(0, 12, -5), rotation=(LEAN_BACK, 0, 0)))
-    high.add(Box("neck_upper", (2, 5, 2))).at((-1, 11, -6))
+    # The lower box is 4 long (update 3) and its top reaches 1.4 texels forward, not 1.9: the upper
+    # box stands 1 texel in front of the lower one's line, not 2, so the two meet front to front
+    # at the bend (2 in front left a step of a texel there: the owner's "weird bend").
+    upper = neck.add(Part("neck_upper", pivot=(0, 12, -3)))
+    high = upper.add(Part("neck_high", pivot=(0, 12, -4), rotation=(LEAN_BACK, 0, 0)))
+    high.add(Box("neck_upper", (2, 5, 2))).at((-1, 11, -5))
 
-    head = upper.add(Part("head", pivot=(0, 15, -4)))
-    head.add(Box("skull", (2, 3, 4))).at((-1, 15, -7))
-    head.add(Box("bill", (2, 1, 5))).at((-1, 15, -12))
+    head = upper.add(Part("head", pivot=(0, 15, -3)))
+    head.add(Box("skull", (2, 3, 4))).at((-1, 15, -6))
+    head.add(Box("bill", (2, 1, 5))).at((-1, 15, -11))
 
-    plume = head.add(Part("plume", pivot=(0, 17, -3), rotation=(PLUME_DROOP, 0, 0)))
-    plume.add(Box("plume", (0, 1, 3))).at((0, 16, -3))
-    tip = plume.add(Part("plume_tip", pivot=(0, 17, 0), rotation=(PLUME_TIP_DROOP, 0, 0)))
-    tip.add(Box("plume_tip", (0, 1, 2))).at((0, 16, 0))
+    plume = head.add(Part("plume", pivot=(0, 17, -2), rotation=(PLUME_DROOP, 0, 0)))
+    plume.add(Box("plume", (0, 1, 3))).at((0, 16, -2))
+    tip = plume.add(Part("plume_tip", pivot=(0, 17, 1), rotation=(PLUME_TIP_DROOP, 0, 0)))
+    tip.add(Box("plume_tip", (0, 1, 2))).at((0, 16, 1))
 
     right_wing = torso.add(wing())
     torso.add(mirror(right_wing))
@@ -262,8 +265,8 @@ def breathe(mob):
 
 def strike(mob):
     """The strike: a slow lean in with the neck stretched and the beak level, a pause,
-    the flash strike down into the water ahead (beak 70 degrees down, its tip about 1
-    texel above the ground, 13 ahead), a moment there, then up with a head toss
+    the flash strike down into the water ahead (beak 70 degrees down, its tip about 2
+    texels above the ground, 13 ahead), a moment there, then up with a head toss
     to swallow, and back. The feet stay planted throughout. The loop section is the wait in
     the lean, 1.0 to 2.0 s, when every lagged part has arrived: the strike is the way out."""
     anim = mob.animation("strike", 3.5, "once")
