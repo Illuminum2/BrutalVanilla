@@ -20,10 +20,17 @@
       "open_notes": [],
       "page_lang": "en",
       "stage": "texture"
+    },
+    {
+      "at": "2026-12-09T08:31:20Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "animated"
     }
   ],
   "mob": "woolly_rhinoceros",
-  "next": 10,
+  "next": 12,
   "notes": [
     {
       "camera": null,
@@ -660,6 +667,94 @@
         "sheet": false,
         "tab": "texture"
       }
+    },
+    {
+      "camera": null,
+      "created": "2026-12-09T08:25:52Z",
+      "model": null,
+      "number": 10,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-09T08:23:34Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Accept"
+              ],
+              "text": ""
+            },
+            "header": "Sleep joints",
+            "kind": "single",
+            "options": [
+              {
+                "description": "",
+                "label": "Accept",
+                "recommended": true
+              },
+              {
+                "description": "",
+                "label": "Rework the lying pose",
+                "recommended": false
+              }
+            ],
+            "question": "Sleep: when it lies down, the folded one-box legs sink into the body by up to 4.9 texels (the white rhinoceros's sleep does the same). This is hidden under the lying body, and legs made of one box cannot fold any other way. While it kneels (1.4 s), the raised head opens up to 2.6 texels between the throat fur and the chest; the neck still covers the joint. Accept these, or should I rework the lying pose?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-09T08:26:00Z",
+        "change": null,
+        "text": "Accepted: the sleep's folded legs and the throat fur's opening while kneeling stay as they are."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": ""
+    },
+    {
+      "camera": null,
+      "created": "2026-12-09T08:27:14Z",
+      "model": null,
+      "number": 11,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-09T08:26:10Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Accept"
+              ],
+              "text": ""
+            },
+            "header": "Leg tops",
+            "kind": "single",
+            "options": [
+              {
+                "description": "",
+                "label": "Accept",
+                "recommended": true
+              },
+              {
+                "description": "",
+                "label": "Look at it again",
+                "recommended": false
+              }
+            ],
+            "question": "Walk, trot, run and charge: as each leg swings, the top of the upper arm or thigh moves 1.1 to 1.8 texels deeper inside the chest or rump. The deepest points are inside the body (y 13-14, the body runs y 9-24), so nothing shows, and the leg tops that come into view are painted. The same happens on every mob with one-box legs. Accept?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-09T08:27:20Z",
+        "change": null,
+        "text": "Accepted: the gaits' leg tops stay as they are."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": ""
     }
   ]
 }

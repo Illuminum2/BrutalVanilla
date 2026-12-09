@@ -14,7 +14,7 @@ belly and the beard of fur under the throat. The front horn is the one detail bu
 Part list (texels, w x h x l):
   body              chest 18x15x16, shoulder hump 12x3x10 on it, rump 18x13x15 (the back falls
                     from the hump to the rump), belly fur 14x3x19 hanging under both (BODY)
-    head            neck 14x11x11, skull 12x12x8, muzzle 10x7x3, throat fur 6x3x10 under the
+    head            neck 14x11x11, skull 12x12x8, muzzle 10x7x3, throat fur 4x3x8 under the
                     neck and jaw, rear horn 2x3x3 (HEAD)
       horn          the long front horn, flat from side to side: 4 boxes up the head-local y,
                     the front edge straight, so it sweeps forward (HORN)
@@ -46,6 +46,10 @@ H the horn's base):
 Side: the eye on the skull's side near its front (z -29..-27, y 17..19), small and deep in fur.
 """
 
+import numpy as np
+
+from brutalvanilla import gait
+from brutalvanilla.animate import REST, Pose, Timeline, between, curve, own_scale, pos, rot, twitch, wave
 from brutalvanilla.build import Box, Model, Part, mirror
 
 import texture
@@ -66,7 +70,7 @@ HEAD = (
     ("neck", 14, 11, 22, -20, -9),            # its back inside the chest: the head lifts without a gap
     ("skull", 12, 10, 22, -28, -20),
     ("muzzle", 10, 12, 19, -31, -28),         # the broad square lip of a grazer
-    ("throat_fur", 6, 8, 11, -24, -14),       # the long hair under the neck and jaw, between the forelegs
+    ("throat_fur", 4, 8, 11, -24, -16),       # the long hair under the jaw, between the forelegs; ends short of them (joints, graze)
     ("rear_horn", 2, 22, 25, -27, -24),
 )
 # The front horn, base up: (name, width, y bottom, y top, z front, z back). Flat from side to
@@ -82,6 +86,39 @@ HORN_LEAN = -15        # the horn leans this much further forward than the head
 # Per leg: the upper arm or thigh and the column below it (w x h x l), both centred on the pivot's z.
 LEGS = {"front": ((7, 6, 8), (6, 8, 6)), "hind": ((7, 7, 10), (7, 8, 8))}
 LEG_PIVOT_Y = 11
+
+
+# Poses (offsets from rest). +x lifts the nose; on a part hanging below its pivot (legs, tail)
+# it swings the lower end forward; +z lifts the right side. Started from the white rhinoceros's,
+# fitted to the lower head and the shorter legs.
+HIND_HIPS = (0, 11, 9)
+_EARS_FORWARD = Pose(ear_right=rot(-18, 0, 8), ear_left=rot(-18, 0, -8))
+_EARS_BACK = Pose(ear_right=rot(35), ear_left=rot(35))
+_EARS_FLAT = Pose(ear_right=rot(50), ear_left=rot(50))
+# Grazing: the lips to the ground, from where the head already hangs low.
+# The head reaches forward as it goes down, so the neck and the throat fur stay clear of the
+# forelegs while it sweeps (joints).
+GRAZING = Pose(head=rot(-14) + pos(0, -0.5, -2), ear_right=rot(10), ear_left=rot(10))
+# Alert: the head up, ears pricked, the tail up. No turn: the game turns the head to the noise.
+ALERT = Pose(head=rot(30), tail=rot(-90)) | _EARS_FORWARD
+SNORT = ALERT | Pose(head=rot(21))
+# The threat: head low with the horn forward, ears back, the tail up; a forefoot stamps.
+THREAT = Pose(head=rot(-8), tail=rot(-100)) | _EARS_BACK
+STAMP = THREAT | Pose(front_leg_right=rot(18) + pos(0, 0.8, 0))   # small: the low neck is just in front of the leg; what sinks, sinks inside the chest (joints)
+# The horn hook: the head drops under the target, then hooks up hard.
+DIP = Pose(head=rot(-12), tail=rot(-100)) | _EARS_BACK
+HOOK = Pose(head=rot(34), tail=rot(-100), ear_right=rot(0), ear_left=rot(0))
+# Lying down: onto the knees, down on the belly; up again in front first.
+KNEEL = Pose(body=rot(-18, about=HIND_HIPS), hind_leg_right=rot(18), hind_leg_left=rot(18),
+             front_leg_right=rot(-65) + pos(0, -1.25, 0), front_leg_left=rot(-65) + pos(0, -1.25, 0), head=rot(46))
+LYING = Pose(body=pos(0, -6, 0), front_leg_right=rot(-82) + pos(0, -0.3, 0), front_leg_left=rot(-82) + pos(0, -0.3, 0),
+             hind_leg_right=rot(82) + pos(0, 0.8, 0), hind_leg_left=rot(82) + pos(0, 0.8, 0), head=rot(21), tail=rot(-15))
+ASLEEP = LYING | Pose(head=rot(20))                 # the chin on the ground
+SITTING = Pose(body=rot(22, about=HIND_HIPS) + pos(0, -6, 0), front_leg_right=rot(-22) + pos(0, -0.35, 0),
+               front_leg_left=rot(-22) + pos(0, -0.35, 0), hind_leg_right=rot(60) + pos(0, 0.85, 0),
+               hind_leg_left=rot(60) + pos(0, 0.85, 0), head=rot(5), tail=rot(-50))   # up in front first
+POSES = {"grazing": GRAZING, "alert": ALERT, "threat": THREAT, "stamp": STAMP, "dip": DIP, "hook": HOOK,
+         "kneel": KNEEL, "lying": LYING, "asleep": ASLEEP, "sitting": SITTING}
 
 
 def leg(end, z):
@@ -123,7 +160,195 @@ def build(form=None):
     tail.add(Box("tail", (2, 5, 1))).at((-1, 16, 16))
     tail.add(Box("tail_tuft", (0, 2, 2))).at((0, 14, 16))
 
+    for animate in (walk, trot, run, charge, breathe, sway, gestures, graze, alert, warn, attack, sleep):
+        animate(mob)
+
     name = mob.name if form is None else f"{mob.name}_{form}"
     mob.add_texture(name, texture.paint(mob, form=form))
     mob.add_texture(f"{name}_blink", texture.paint(mob, blink=True, form=form))
     return mob
+
+
+# Lateral sequence, a heavy animal's long stance (behaviour.md, Gait): (touchdown, duty).
+GAIT = {"hind_left": (0.0, 0.7), "fore_left": (0.22, 0.7), "hind_right": (0.5, 0.7), "fore_right": (0.72, 0.7)}
+
+
+def walk(mob):
+    """Slow and heavy: the body rolls and dips under the planted legs, the low head nods late
+    after each front footfall, ears and tail follow later."""
+    anim = mob.animation("walk", 1.2, "loop")
+    gait.walk(mob, anim, GAIT, swing=15, body=gait.body_motion(roll=1.5, pitch=0.8, heave=0.3, surge=0.3))
+    curve(anim, "head", "rotation", x=wave(3.5, 0.6, -0.12), y=wave(2, 1.2, -0.05))
+    curve(anim, "tail", "rotation", x=wave(2, 0.6, -0.25) - 4, z=wave(6, 1.2, -0.2))
+    for ear in ("ear_right", "ear_left"):
+        curve(anim, ear, "rotation", x=wave(5, 0.6, -0.3))
+
+
+def trot(mob):
+    """Hurrying: diagonal pairs, the head steadier and a little up, the tail up."""
+    anim = mob.animation("trot", 0.8, "loop")
+    gait.walk(mob, anim, gait.TROT, swing=17, body=gait.body_motion(heave=0.4, pitch=0.5))
+    curve(anim, "head", "rotation", x=4 + wave(2, 0.4, -0.1))
+    curve(anim, "tail", "rotation", x=-85 + wave(5, 0.4, -0.2))
+    for ear in ("ear_right", "ear_left"):
+        curve(anim, ear, "rotation", x=wave(5, 0.4, -0.25))
+
+
+# A gallop: the hind feet close together, then the fore feet; like every gait here it begins with
+# the left hind foot. The order is from memory (living rhinos), not footage.
+GALLOP = {"hind_left": (0.0, 0.35), "hind_right": (0.12, 0.35), "fore_left": (0.48, 0.35), "fore_right": (0.6, 0.35)}
+RUN = 0.55
+CHARGE = 0.5
+
+
+def run(mob):
+    """The gallop for chasing and fleeing: the body rocks, the head rises and falls with the
+    stride, ears back, the tail up."""
+    anim = mob.animation("run", RUN, "loop")
+    gait.walk(mob, anim, GALLOP, swing=20, body=gait.body_motion(heave=0.25, pitch=0.6))
+    curve(anim, "head", "rotation", x=2 + wave(6, RUN / 2, 0.5))
+    curve(anim, "tail", "rotation", x=-95 + wave(6, RUN / 2, -0.2))
+    for ear in ("ear_right", "ear_left"):
+        curve(anim, ear, "rotation", x=28 + wave(4, RUN / 2, -0.15))
+
+
+def charge(mob):
+    """The rush at a threat (the contributor's choice over the run): the same gallop, driving a
+    little faster and rocking less, the head held fixed and low so the horn points level and
+    forward, the ears flat, the tail up. warn comes before it, attack after."""
+    anim = mob.animation("charge", CHARGE, "loop")
+    gait.walk(mob, anim, GALLOP, swing=21, body=gait.body_motion(heave=0.2, pitch=0.3))
+    curve(anim, "head", "rotation", x=-10 + wave(1, CHARGE / 2, 0.5))
+    curve(anim, "tail", "rotation", x=-100 + wave(4, CHARGE / 2, -0.2))
+    for ear in ("ear_right", "ear_left"):
+        curve(anim, ear, "rotation", x=50 + wave(2, CHARGE / 2, -0.15))
+
+
+def breathe(mob):
+    """Breathing, on top of standing and of everything that leaves the body alone: the barrel
+    widens and settles, one breath in 2.5 s; head, legs and tail keep their size and place."""
+    anim = mob.animation("breathe", 5.0, "loop")
+    own_scale(anim, "body", x=1.01 + wave(0.01, 2.5), y=1.003 + wave(0.003, 2.5))
+
+
+def sway(mob):
+    """At ease: the low head drifts slowly a little to each side and nods."""
+    anim = mob.animation("sway", 8.0, "loop")
+    curve(anim, "head", "rotation", x=wave(1.5, 4.0, 0.1), y=wave(6, 8.0) + wave(1.5, 2.0, 0.3))
+
+
+def gestures(mob):
+    """Short one-shots of one part, from rest to rest; the game plays them at random on top of
+    whatever the mob does, unless an action claims the part."""
+    for side, out in (("right", -1), ("left", 1)):
+        anim = mob.animation(f"ear_flick_{side}", 0.4, "once")
+        curve(anim, f"ear_{side}", "rotation", x=twitch(0.05, 15), z=twitch(0.05, 10 * out))   # back and out
+    anim = mob.animation("tail_swish", 1.5, "once")
+    curve(anim, "tail", "rotation", z=twitch(0.05, 24, length=0.7) + twitch(0.85, -18, length=0.6))
+
+
+GRAZE_IN, SWEEP, CROP = 1.2, 1.6, 3.2      # the loop section: two sweeps (0.8 s each), then four cropping nods
+HOLD_AT = GRAZE_IN + 0.2                   # the loop starts once the ears' lag has arrived
+
+
+def graze(mob):
+    """Lips to the ground; the snow sweep: the head swings left and right twice along the ground,
+    the horn clearing the snow; then it crops with slow nods (the loop section: sweep and crop);
+    up again. Only the head and the ears move, so it plays over the walk."""
+    hold_end = HOLD_AT + SWEEP + CROP
+    anim = mob.animation("graze", hold_end + 1.4, "once")
+    t = Timeline(anim, tolerance={"rotation": 0.15})
+    late = {"ear_right": 0.12, "ear_left": 0.18}
+    t.at(0, REST).at(GRAZE_IN, GRAZING, ease="in_out", lag=late)
+    t.hold(until=hold_end, lag={})
+    t.at(hold_end + 1.1, REST, ease="in_out", lag=late)
+    sweep = (HOLD_AT, HOLD_AT + SWEEP)
+    crop = (HOLD_AT + SWEEP, hold_end)
+    t.add("head", "rotation", y=between(wave(9, 0.8), *sweep, fade=0.15),
+          z=between(wave(2, 0.8, 0.05), *sweep, fade=0.15),               # the head rolls a little into each sweep
+          x=between(1.5 + wave(1.5, 0.8), *crop, fade=0.15))
+    t.write()
+
+
+def alert(mob):
+    """The head comes up, ears forward, tail up; two snorts, then still (the loop section: it
+    listens for as long as the game holds it) and relaxing."""
+    anim = mob.animation("alert", 3.95, "once")
+    t = Timeline(anim)
+    late = {"tail": 0.15, "ear_right": -0.05, "ear_left": 0.0}
+    t.at(0, REST).at(0.5, ALERT, ease="overshoot", amount=0.06, lag=late)
+    t.at(0.9, ALERT).at(1.0, SNORT).at(1.2, ALERT)
+    t.at(1.6, ALERT).at(1.7, SNORT).at(1.9, ALERT)
+    t.hold(until=3.05, lag={})
+    t.at(3.75, REST, ease="in_out", lag={"tail": 0.15})
+    t.write()
+
+
+def warn(mob):
+    """The threat before a charge: head low, ears back, the tail up, a snort (the way in); the
+    right forefoot stamps twice and it snorts (the loop section: two such rounds); back to rest.
+    The rush is the charge, the hit the attack."""
+    anim = mob.animation("warn", 4.45, "once")
+    t = Timeline(anim, tolerance={"position": 0.01})
+    late = {"tail": 0.12, "ear_right": 0.05, "ear_left": 0.05}
+    t.at(0, REST).at(0.5, THREAT, ease="in_out", lag=late)
+    t.hold(until=0.95, lag={})
+    snorts = [0.55]
+    for start in (0.95, 2.3):                                        # a round: stamp, stamp, snort
+        t.at(start + 0.3, STAMP).at(start + 0.45, THREAT, ease="in")
+        t.at(start + 0.75, STAMP).at(start + 0.9, THREAT, ease="in")
+        t.hold(until=start + 1.35, lag={})
+        snorts.append(start + 0.95)
+    t.at(4.25, REST, ease="in_out", lag=late)
+    for snort in snorts:
+        t.add("head", "rotation", x=twitch(snort, 9, length=0.35))
+    t.write()
+
+
+# Fast, rough motion needs no half-degree fit: fewer keys, a quicker build.
+LOOSE = {"rotation": 1.5, "position": 0.12}
+
+
+def attack(mob):
+    """The horn hook: the head drops under the target and hooks up hard. Head, ears and tail
+    only, so it plays over standing and every gait, the charge too."""
+    anim = mob.animation("attack", 1.2, "once")
+    t = Timeline(anim, tolerance=LOOSE)
+    t.at(0, REST).at(0.28, DIP, ease="out")
+    t.at(0.48, HOOK, ease="overshoot", amount=0.1)                   # the hit lands here (the card's mark)
+    t.hold(until=0.62, lag={})
+    t.at(1.05, REST, ease="in_out", lag={"tail": 0.1})
+    t.write()
+
+
+LATE = {"tail": 0.15, "ear_right": 0.1, "ear_left": 0.12}
+CLOSE = {"rotation": 0.15, "position": 0.01}      # loop sections close within check's 0.2 degree and 0.02 texel
+ASLEEP_AT, WAKING_AT = 2.9, 10.9                  # the loop section: two breaths of 4 s, once everything lies
+
+
+def sleep(mob):
+    """Onto its knees, down on the belly, the chin to the ground (the way in); asleep with slow
+    breathing and an ear flick (the loop section); then unhurried: the head lifts and looks
+    round, up in front first, then the rump (the card's hurry stretch), a pause, and a shake of
+    the head with the ears flapping."""
+    anim = mob.animation("sleep", WAKING_AT + 8.0, "once")
+    t = Timeline(anim, ground=True, tolerance=CLOSE)
+    t.at(0, REST).at(1.4, KNEEL, ease="in_out", lag=LATE)
+    t.at(2.66, ASLEEP, ease="in", lag=LATE)
+    t.hold(until=WAKING_AT, lag={})
+    t.at(WAKING_AT + 1.0, LYING | Pose(head=rot(28)), ease="in_out")
+    t.hold(until=WAKING_AT + 2.4, lag={})
+    t.at(WAKING_AT + 4.0, SITTING, ease="in_out", lag=LATE)
+    t.at(WAKING_AT + 5.8, REST, ease="out", lag=LATE)
+    t.hold(until=WAKING_AT + 8.0, lag={})
+
+    def breath(s):                   # 0 at the bottom of each breath, 2 at its top; 0 while awake
+        return np.where((s >= ASLEEP_AT) & (s <= WAKING_AT), 1 - np.cos(2 * np.pi * (s - ASLEEP_AT) / 4), 0)
+
+    t.add("body", "position", y=lambda s: 0.12 * breath(s))
+    t.add("head", "rotation", x=lambda s: 0.6 * breath(s),
+          y=between(wave(14, 1.4, -WAKING_AT / 1.4), WAKING_AT + 1.0, WAKING_AT + 2.4))
+    t.add("ear_left", "rotation", x=twitch(ASLEEP_AT + 5.2, -16))
+    for part, amount, delay in (("head", 11, 0.0), ("ear_right", 24, 0.08), ("ear_left", 24, 0.08)):
+        t.add(part, "rotation", z=between(wave(amount, 0.28, -(WAKING_AT + delay) / 0.28), WAKING_AT + 6.5, WAKING_AT + 7.6, fade=0.3))
+    t.write()
