@@ -1,0 +1,115 @@
+{
+  "events": [
+    {
+      "at": "2026-12-09T07:24:58Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "concept"
+    }
+  ],
+  "mob": "reindeer",
+  "next": 2,
+  "notes": [
+    {
+      "camera": null,
+      "created": "2026-12-09T07:24:45Z",
+      "model": null,
+      "number": 1,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-09T07:20:13Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "graze + dig"
+              ],
+              "text": ""
+            },
+            "header": "Eating",
+            "kind": "single",
+            "options": [
+              {
+                "description": "graze for eating, dig for the hoof scrape through the snow (two clips)",
+                "label": "graze + dig",
+                "recommended": true
+              },
+              {
+                "description": "one clip; the hoof scrape is part of its way in, so it cannot walk on while grazing",
+                "label": "graze only",
+                "recommended": false
+              },
+              {
+                "description": "keep the idea's name anyway",
+                "label": "eat_ground as in the idea",
+                "recommended": false
+              }
+            ],
+            "question": "The idea asks for eat_ground, but that name is for meat-eaters biting food on the ground. Reindeer eat lichen, grass and sedges, and in winter first scrape a crater in the snow with one front hoof. How should it eat?"
+          },
+          {
+            "answer": {
+              "picked": [
+                "Yes, add trot"
+              ],
+              "text": ""
+            },
+            "header": "Trot",
+            "kind": "single",
+            "options": [
+              {
+                "description": "",
+                "label": "Yes, add trot",
+                "recommended": true
+              },
+              {
+                "description": "",
+                "label": "No, walk and run only",
+                "recommended": false
+              }
+            ],
+            "question": "Reindeer travel long distances at a steady trot (their migration gait). Make a trot besides walk and run?"
+          },
+          {
+            "answer": {
+              "picked": [
+                "None, keep the idea's"
+              ],
+              "text": ""
+            },
+            "header": "Forms and coats",
+            "kind": "multiple",
+            "options": [
+              {
+                "description": "",
+                "label": "None, keep the idea's",
+                "recommended": true
+              },
+              {
+                "description": "an old bull with even larger antlers and a greyer face",
+                "label": "old",
+                "recommended": false
+              },
+              {
+                "description": "the white or pied coat of herded reindeer",
+                "label": "pale",
+                "recommended": false
+              }
+            ],
+            "question": "The idea has the forms female and young and the coat winter. Add any of these as well?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-09T07:24:55Z",
+        "change": null,
+        "text": "All three are already in the card and behaviour.md: graze + dig (eat_ground leaves), trot added, forms female and young and the coat winter only. Reference images: 7 now in refs/ (side, bull, front, calf, herd, run, lying)."
+      },
+      "stage": "concept",
+      "status": "resolved",
+      "text": ""
+    }
+  ]
+}

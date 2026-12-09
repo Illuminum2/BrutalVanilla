@@ -12,9 +12,21 @@ palettes = []
 authors = ["raphael"]
 tools = "build.py with a coding agent"
 
+[animations]
+walk = "Four-beat walk, head carried level; head, ears and tail follow late"
+trot = "The steady travelling trot on diagonal pairs, head a little higher"
+run = "Escape gallop of the herd, head forward, tail up"
+breathe = "The deep barrel widens and narrows, one breath in about 2 s"
+sway = "The head drifts slowly a little to each side and nods"
+graze = "Neck down to lichen or grass, pulling and chewing (the loop), up again; it may walk on meanwhile"
+dig = "Cratering: one front hoof paws through the snow (the loop), then the muzzle into the hole"
+sleep = "Lies down front end first, legs folded under, head low; slow breathing (the loop); gets up hind end first and shakes"
+ear_flick = "An ear flicks back"
+tail_swish = "The short tail flicks up and to the side"
+
 [forms]
-female = "smaller, thinner antlers"
-young = "no antlers, plain brown"
+female = "The cow: smaller, with smaller and thinner antlers and no neck mane"
+young = "The calf: plain brown without spots, a larger head, long legs, no antlers"
 
 [coats]
-winter = "paler, thicker coat"
+winter = "Paler and thicker, the neck mane longer and whiter; from autumn to spring"
