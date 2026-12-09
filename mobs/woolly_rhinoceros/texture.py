@@ -3,7 +3,8 @@
 Ramps: bear_fur (7 shades, 0 dark .. 6 light) for the coat, the brown of the frozen finds and
 the restorations; boar_bristle (7) for the eyes, nostrils, ear openings and the tail's tuft;
 rhino_hide (7) for the bare skin of the lips, the toenails and the grey skin that shows through
-the wool in places (note 6); rhino_hide_old (7), near-neutral grey, for the horns (note 7).
+the wool in places (note 6); rhino_hide_old (7), near-neutral grey, for the horns (note 7);
+bear_muzzle (5) for the calf's reddish-blond wool. The old form: the same, its coat patchier.
 Light from the top; darker to the belly and the feet, one shade darker where boxes meet.
 
 The wool covers the whole animal, legs, belly and head included (the owner's note on #58). It
@@ -21,6 +22,7 @@ FUR = ramp("bear_fur")
 DARK = ramp("boar_bristle")
 SKIN = ramp("rhino_hide")
 GREY = ramp("rhino_hide_old")
+CALF_FUR = ramp("bear_muzzle")      # the calf's reddish-blond wool, as on the frozen calf Sasha (5 shades)
 RAMPS = {"f": FUR, "d": DARK, "s": SKIN, "g": GREY}
 
 HORNS = ["horn_1", "horn_2", "horn_3", "horn_4", "rear_horn"]
@@ -30,15 +32,18 @@ EARS = ["ear_right", "ear_left"]
 FRINGES = ["belly_fur", "throat_fur", "hump"]     # long hair hanging: their lowest rows are ragged
 HEAD = ["neck", "skull", "muzzle", "throat_fur"]
 
-# The head is built straight and tilted -32 degrees about (y 18, z -13) (build.py).
-TILT = np.radians(32)
-PIVOT_Y, PIVOT_Z = 18, -13
+# The head is built straight and tilted nose-down about the neck pivot (build.py): the adult's
+# (and the old one's) 32 degrees about (y 18, z -13), the calf's 24 about (14, -8). GEO is the
+# model being painted.
+GEO = {"tilt": 32, "pivot": (18, -13)}
 
 
 def on_head(p):
     """The texels' (y, z) on the head before its tilt."""
-    y, z, c, s = p.y - PIVOT_Y, p.z - PIVOT_Z, np.cos(TILT), np.sin(TILT)
-    return PIVOT_Y + y * c - z * s, PIVOT_Z + y * s + z * c
+    t = np.radians(GEO["tilt"])
+    (py, pz), c, s = GEO["pivot"], np.cos(t), np.sin(t)
+    y, z = p.y - py, p.z - pz
+    return py + y * c - z * s, pz + y * s + z * c
 
 
 def hashed(column, seed):
@@ -117,8 +122,8 @@ def horn_brown_shade(p):
 BARE = ["chest", "rump", "neck"] + UPPER + SHANKS
 
 
-def bare(p):
-    return np.isin(p.cube, BARE) & (p.ny > -0.5) & (p.noise(2.5, 41) > 0.83)   # note 9: fewer, smaller
+def bare(p, threshold):
+    return np.isin(p.cube, BARE) & (p.ny > -0.5) & (p.noise(2.5, 41) > threshold)   # note 9: 0.83, fewer and smaller
 
 
 def skin(p):
@@ -153,14 +158,39 @@ EAR = """
 # The bottom row of each leg's front: three toenails.
 NAILS = {"front": "s2 f0 s3 s2 f0 s2", "hind": "s2 f0 s2 s3 s2 f0 s2"}
 
+# The calf: its muzzle's front 8 x 5 (y 10..14 head-local), the skin below the fur line at y 13,
+# the eye on the skull's side at z -19..-18, y 13..14, toenails on shanks 4 and 5 wide, 6 high.
+LIPS_YOUNG = """
+    .. .. .. .. .. .. .. ..
+    s1 d0 s2 s2 s2 s2 d0 s1
+    s1 s2 s2 s1 s1 s2 s2 s1
+    s0 s0 s1 s0 s0 s1 s0 s0
+    s1 s2 s1 s2 s2 s1 s2 s1
+"""
+EYE_YOUNG = {(-19, 14): "g4", (-18, 14): "d0", (-19, 13): "d0", (-18, 13): "d0",
+             (-19, 15): "f1", (-18, 15): "f1"}
+SHUT_YOUNG = {(-19, 14): "f1", (-18, 14): "f1", (-19, 13): "f2", (-18, 13): "f2",
+              (-19, 15): "f1", (-18, 15): "f1"}
+NAILS_YOUNG = {"front": "s2 f0 s3 s2", "hind": "s2 f0 s3 f0 s2"}
 
-def spots(sheet, cells):
+# Per form: the head's tilt and pivot, the face, the fur line on the muzzle (head-local y), the
+# toenails' row, and the bare grey patches' noise threshold (None: none; the old one's coat is
+# patchier, the calf's fluffy).
+FORM = {
+    None: dict(tilt=32, pivot=(18, -13), lips=LIPS, eye=EYE, shut=SHUT, fur_line=17, nails=NAILS, nail_row=7, bare=0.83),
+    "old": dict(tilt=32, pivot=(18, -13), lips=LIPS, eye=EYE, shut=SHUT, fur_line=17, nails=NAILS, nail_row=7, bare=0.78),
+    "young": dict(tilt=24, pivot=(14, -8), lips=LIPS_YOUNG, eye=EYE_YOUNG, shut=SHUT_YOUNG, fur_line=13,
+                  nails=NAILS_YOUNG, nail_row=5, bare=None),
+}
+
+
+def spots(sheet, cells, ramps):
     """Paint single texels on both sides of the skull, placed head-local."""
     for (z, y), shade in cells.items():
         def here(p, z=z, y=y):
             ly, lz = on_head(p)
             return (np.abs(p.nx) > 0.5) & (np.floor(ly + 1e-6) == y) & (np.floor(lz + 1e-6) == z)
-        sheet.shade(RAMPS[shade[0]], lambda p, i=int(shade[1:]): i + 0 * p.y, cubes=["skull"], where=here)
+        sheet.shade(ramps[shade[0]], lambda p, i=int(shade[1:]): i + 0 * p.y, cubes=["skull"], where=here)
 
 
 def within(rule, low, high):
@@ -169,23 +199,31 @@ def within(rule, low, high):
 
 
 def paint(model, blink=False, form=None):
-    """Paint the main texture; with blink=True the same with the eyes shut."""
+    """Paint the texture of the main model or a form; with blink=True the same with the eyes shut."""
+    look = FORM[form]
+    GEO.update(tilt=look["tilt"], pivot=look["pivot"])
     sheet = Sheet(model.read())
-    sheet.shade(FUR, within(break_up(fur, shift=0.9, scale=3, speckle=0.05), 0, 5))   # a0 .. a5
-    sheet.shade(FUR, within(break_up(fringe, shift=0.4, speckle=0.0), 0, 5))
-    sheet.shade(SKIN, skin, where=bare)
-    sheet.shade(GREY, within(break_up(horn, shift=0.5, speckle=0.02), 2, 4), cubes=HORNS)
-    sheet.shade(SKIN, within(horn_brown_shade, 1, 3), cubes=HORNS, where=horn_brown)
+    young = form == "young"
+    coat, top = (CALF_FUR, 4) if young else (FUR, 5)
+    ramps = {**RAMPS, "f": coat}
+    lift = 0.3 if young else 0.0                       # the calf's lower body would read darker: lifted to blond
+    sheet.shade(coat, within(break_up(lambda p: fur(p) + lift, shift=0.9, scale=3, speckle=0.05), 0, top))
+    sheet.shade(coat, within(break_up(lambda p: fringe(p) + lift, shift=0.4, speckle=0.0), 0, top))
+    if look["bare"] is not None:
+        sheet.shade(SKIN, skin, where=lambda p: bare(p, look["bare"]))
+    horns = [c for c in HORNS if c in sheet.hidden()]  # the calf has only the first
+    sheet.shade(GREY, within(break_up(horn, shift=0.5, speckle=0.02), 2, 4), cubes=horns)
+    sheet.shade(SKIN, within(horn_brown_shade, 1, 3), cubes=horns, where=horn_brown)
     sheet.shade(DARK, break_up(lambda p: 0.9 + 0.5 * (p.ny > 0.5) + 0 * p.y, shift=0.4), cubes=["tail_tuft"])
     sheet.clear(cubes="tail_tuft", where=lambda p: (p.fy == p.fh - 1) & (p.noise(0.7, 3) < 0.5))
-    sheet.feature("muzzle", "north", LIPS, RAMPS)
-    # The lips' skin round the muzzle's sides and underside, below the fur line (head-local y 17).
+    sheet.feature("muzzle", "north", look["lips"], ramps)
+    # The lips' skin round the muzzle's sides and underside, below the fur line.
     sheet.shade(SKIN, break_up(lambda p: 1.8 - 0.6 * (p.ny < -0.5) + 0 * p.y, shift=0.5, speckle=0.02),
-                cubes=["muzzle"], where=lambda p: (p.face != "north") & (on_head(p)[0] < 17))
-    spots(sheet, SHUT if blink else EYE)
-    sheet.feature("ear_right", "north", EAR, RAMPS, mirror=True)
+                cubes=["muzzle"], where=lambda p: (p.face != "north") & (on_head(p)[0] < look["fur_line"]))
+    spots(sheet, look["shut"] if blink else look["eye"], ramps)
+    sheet.feature("ear_right", "north", EAR, ramps, mirror=True)
     for shank in SHANKS:
-        sheet.feature(shank, "north", NAILS[shank.split("_")[0]], RAMPS, at=(0, 7))
+        sheet.feature(shank, "north", look["nails"][shank.split("_")[0]], ramps, at=(0, look["nail_row"]))
     sheet.match_flush()                 # boxes lying in one plane get the same colours: no flicker
     if sheet.warnings:
         raise ValueError("\n".join(sheet.warnings))

@@ -1,4 +1,4 @@
-"""The woolly rhinoceros: the main model.
+"""The woolly rhinoceros: the main model (the adult) and its forms, the old one and the calf.
 
 Size: real head and body 3.2-3.6 m, shoulder height 1.45-2.0 m with the hump's fur, about the
 white rhino's (3.4-4.0 m, 1.5-1.8 m), a little shorter. Our white rhino is 0.82 of its real
@@ -62,10 +62,8 @@ BODY = (
     ("belly_fur", 14, 6, 9, -10, 9),      # the fringe of long hair under the barrel
 )
 
-# The head, built straight along -z and tilted HEAD_TILT (nose down) about the neck pivot.
+# The head, built straight along -z and tilted (nose down) about the neck pivot.
 # Head-local: (name, width, y bottom, y top, z front, z back), centred on x = 0.
-HEAD_TILT = -32
-NECK = (0, 18, -13)
 HEAD = (
     ("neck", 14, 11, 22, -20, -9),            # its back inside the chest: the head lifts without a gap
     ("skull", 12, 10, 22, -28, -20),
@@ -74,92 +72,168 @@ HEAD = (
     ("rear_horn", 2, 22, 25, -27, -24),
 )
 # The front horn, base up: (name, width, y bottom, y top, z front, z back). Flat from side to
-# side; the front edge straight along z = HORN_FRONT, the back edge stepping forward.
-HORN_FRONT = -31
+# side; the front edge straight along z -31, the back edge stepping forward.
 HORN = (
-    ("horn_1", 4, 19, 22, HORN_FRONT, -26),
-    ("horn_2", 2, 22, 26, HORN_FRONT, -27),
-    ("horn_3", 2, 26, 30, HORN_FRONT, -28),
-    ("horn_4", 2, 30, 33, HORN_FRONT, -29),
+    ("horn_1", 4, 19, 22, -31, -26),
+    ("horn_2", 2, 22, 26, -31, -27),
+    ("horn_3", 2, 26, 30, -31, -28),
+    ("horn_4", 2, 30, 33, -31, -29),
 )
-HORN_LEAN = -15        # the horn leans this much further forward than the head
+# The old form's: 3 texels longer (36 against 33), its tip worn to 2 deep and its front edge worn
+# flat in the texture.
+OLD_HORN = (
+    ("horn_1", 4, 19, 22, -31, -26),
+    ("horn_2", 2, 22, 27, -31, -27),
+    ("horn_3", 2, 27, 32, -31, -28),
+    ("horn_4", 2, 32, 36, -31, -29),
+)
 # Per leg: the upper arm or thigh and the column below it (w x h x l), both centred on the pivot's z.
 LEGS = {"front": ((7, 6, 8), (6, 8, 6)), "hind": ((7, 7, 10), (7, 8, 8))}
-LEG_PIVOT_Y = 11
+
+# The bull, as above; every measure a form may change is here.
+ADULT = dict(
+    body=BODY, body_pivot=(0, 16, 1), tilt=-32, neck=(0, 18, -13), head=HEAD,
+    horn=HORN, horn_pivot=(0, 19, -29), horn_lean=-15,
+    ear_pivot=(4, 22, -20), ear_at=(3, 22, -21),
+    legs=LEGS, leg_y=11, leg_x=3, leg_z={"front": -8, "hind": 9},
+    tail_pivot=(0, 21, 16), tail=((2, 5, 1), (-1, 16, 16)), tuft=((0, 2, 2), (0, 14, 16)),
+    graze=-14,
+    # How far each folded leg moves up (+) or down so its lowest point meets the ground (measure --pose):
+    # (forelegs, hind legs) kneeling, lying and sitting.
+    fold={"kneel": (-1.25, 0), "lying": (-0.3, 0.8), "sitting": (-0.35, 0.85)},
+    chin=0,              # degrees more lift of the head lying down, so the chin rests on the ground
+)
+OLD = {**ADULT, "horn": OLD_HORN}
+
+# The calf, as the frozen calf Sasha: the back 18 high (0.67 of the adult's hump top), the body 20
+# long (0.65) and 12 wide, no hump; a larger head for the body (skull 10 wide, 9 high against the
+# adult's 12, 12), longer legs for it (6 of the 18 show under the belly fur against 6 of 27), the
+# front horn only a nub on the muzzle, no rear horn. Its legs are 9 long against 11, so its poses
+# are the adult's at 9/11 (scaled()).
+CALF = dict(
+    body=(
+        ("chest", 12, 8, 18, -10, 1),
+        ("rump", 12, 8, 17, 1, 10),
+        ("belly_fur", 10, 6, 8, -6, 6),
+    ),
+    body_pivot=(0, 13, 1), tilt=-24, neck=(0, 14, -8),
+    head=(
+        ("neck", 10, 9, 17, -14, -6),
+        ("skull", 10, 8, 17, -20, -14),
+        ("muzzle", 8, 10, 15, -22, -20),
+        ("throat_fur", 4, 6, 8, -17, -12),
+    ),
+    horn=(("horn_1", 2, 15, 17, -22, -20),), horn_pivot=(0, 15, -21), horn_lean=0,
+    ear_pivot=(4, 17, -15), ear_at=(3, 17, -16),
+    legs={"front": ((5, 4, 6), (4, 6, 4)), "hind": ((5, 5, 7), (5, 6, 5))}, leg_y=9, leg_x=2,
+    leg_z={"front": -6, "hind": 6},
+    tail_pivot=(0, 16, 10), tail=((2, 4, 1), (-1, 12, 10)), tuft=((0, 2, 2), (0, 10, 10)),
+    graze=-24,
+    fold={"kneel": (-2.0, 0.04), "lying": (0.39, 1.52), "sitting": (1.52, 1.53)},
+    chin=6,
+)
+FORMS = {None: ADULT, "old": OLD, "young": CALF}
 
 
 # Poses (offsets from rest). +x lifts the nose; on a part hanging below its pivot (legs, tail)
 # it swings the lower end forward; +z lifts the right side. Started from the white rhinoceros's,
-# fitted to the lower head and the shorter legs.
-HIND_HIPS = (0, 11, 9)
+# fitted to the lower head and the shorter legs. Written for the adult; poses(spec) fits them to a
+# form: moves in texels at the form's leg length, the body turned about its own hind hips.
 _EARS_FORWARD = Pose(ear_right=rot(-18, 0, 8), ear_left=rot(-18, 0, -8))
 _EARS_BACK = Pose(ear_right=rot(35), ear_left=rot(35))
-_EARS_FLAT = Pose(ear_right=rot(50), ear_left=rot(50))
-# Grazing: the lips to the ground, from where the head already hangs low.
-# The head reaches forward as it goes down, so the neck and the throat fur stay clear of the
-# forelegs while it sweeps (joints).
-GRAZING = Pose(head=rot(-14) + pos(0, -0.5, -2), ear_right=rot(10), ear_left=rot(10))
-# Alert: the head up, ears pricked, the tail up. No turn: the game turns the head to the noise.
-ALERT = Pose(head=rot(30), tail=rot(-90)) | _EARS_FORWARD
-SNORT = ALERT | Pose(head=rot(21))
-# The threat: head low with the horn forward, ears back, the tail up; a forefoot stamps.
-THREAT = Pose(head=rot(-8), tail=rot(-100)) | _EARS_BACK
-STAMP = THREAT | Pose(front_leg_right=rot(18) + pos(0, 0.8, 0))   # small: the low neck is just in front of the leg; what sinks, sinks inside the chest (joints)
-# The horn hook: the head drops under the target, then hooks up hard.
-DIP = Pose(head=rot(-12), tail=rot(-100)) | _EARS_BACK
-HOOK = Pose(head=rot(34), tail=rot(-100), ear_right=rot(0), ear_left=rot(0))
-# Lying down: onto the knees, down on the belly; up again in front first.
-KNEEL = Pose(body=rot(-18, about=HIND_HIPS), hind_leg_right=rot(18), hind_leg_left=rot(18),
-             front_leg_right=rot(-65) + pos(0, -1.25, 0), front_leg_left=rot(-65) + pos(0, -1.25, 0), head=rot(46))
-LYING = Pose(body=pos(0, -6, 0), front_leg_right=rot(-82) + pos(0, -0.3, 0), front_leg_left=rot(-82) + pos(0, -0.3, 0),
-             hind_leg_right=rot(82) + pos(0, 0.8, 0), hind_leg_left=rot(82) + pos(0, 0.8, 0), head=rot(21), tail=rot(-15))
-ASLEEP = LYING | Pose(head=rot(20))                 # the chin on the ground
-SITTING = Pose(body=rot(22, about=HIND_HIPS) + pos(0, -6, 0), front_leg_right=rot(-22) + pos(0, -0.35, 0),
-               front_leg_left=rot(-22) + pos(0, -0.35, 0), hind_leg_right=rot(60) + pos(0, 0.85, 0),
-               hind_leg_left=rot(60) + pos(0, 0.85, 0), head=rot(5), tail=rot(-50))   # up in front first
-POSES = {"grazing": GRAZING, "alert": ALERT, "threat": THREAT, "stamp": STAMP, "dip": DIP, "hook": HOOK,
-         "kneel": KNEEL, "lying": LYING, "asleep": ASLEEP, "sitting": SITTING}
 
 
-def leg(end, z):
-    """A leg on the right side round the axis x 6, z: the upper arm or thigh bulging a texel out
-    of the body with its top inside it, and a plain column to the ground."""
-    part = Part(f"{end}_leg_right", pivot=(5, LEG_PIVOT_Y, z))
+def poses(spec):
+    k = spec["leg_y"] / ADULT["leg_y"]
+    hips = (0, spec["leg_y"], spec["leg_z"]["hind"])
+    drop = min(b[2] for b in spec["body"])            # the belly fur's underside comes down onto the ground
+    # Grazing: the lips to the ground. The head reaches forward as it goes down, so the neck and
+    # the throat fur stay clear of the forelegs while it sweeps (joints).
+    grazing = Pose(head=rot(spec["graze"]) + pos(0, -0.5 * k, -2 * k), ear_right=rot(10), ear_left=rot(10))
+    # Alert: the head up, ears pricked, the tail up. No turn: the game turns the head to the noise.
+    alert = Pose(head=rot(30), tail=rot(-90)) | _EARS_FORWARD
+    # The threat: head low with the horn forward, ears back, the tail up; a forefoot stamps, small:
+    # the low neck is just in front of the leg; what sinks, sinks inside the chest (joints).
+    threat = Pose(head=rot(-8), tail=rot(-100)) | _EARS_BACK
+    # Lying down: onto the knees, down on the belly; up again in front first.
+    fold = spec["fold"]
+    fore_knee = rot(-65) + pos(0, fold["kneel"][0], 0)
+    hind_knee = rot(18) + pos(0, fold["kneel"][1], 0)
+    lying = Pose(body=pos(0, -drop, 0), front_leg_right=rot(-82) + pos(0, fold["lying"][0], 0), front_leg_left=rot(-82) + pos(0, fold["lying"][0], 0),
+                 hind_leg_right=rot(82) + pos(0, fold["lying"][1], 0), hind_leg_left=rot(82) + pos(0, fold["lying"][1], 0),
+                 head=rot(21 + spec["chin"]), tail=rot(-15))
+    return {
+        "grazing": grazing,
+        "alert": alert,
+        "snort": alert | Pose(head=rot(21)),
+        "threat": threat,
+        "stamp": threat | Pose(front_leg_right=rot(18) + pos(0, 0.8 * k, 0)),
+        # The horn hook: the head drops under the target, then hooks up hard.
+        "dip": Pose(head=rot(-12), tail=rot(-100)) | _EARS_BACK,
+        "hook": Pose(head=rot(34), tail=rot(-100), ear_right=rot(0), ear_left=rot(0)),
+        "kneel": Pose(body=rot(-18, about=hips), hind_leg_right=hind_knee, hind_leg_left=hind_knee,
+                      front_leg_right=fore_knee, front_leg_left=fore_knee, head=rot(46)),
+        "lying": lying,
+        "asleep": lying | Pose(head=rot(20 + spec["chin"])),            # the chin on the ground
+        "sitting": Pose(body=rot(22, about=hips) + pos(0, -drop, 0), front_leg_right=rot(-22) + pos(0, fold["sitting"][0], 0),
+                        front_leg_left=rot(-22) + pos(0, fold["sitting"][0], 0), hind_leg_right=rot(60) + pos(0, fold["sitting"][1], 0),
+                        hind_leg_left=rot(60) + pos(0, fold["sitting"][1], 0), head=rot(5), tail=rot(-50)),   # up in front first
+    }
+
+
+# For preview --pose and measure --pose, which read POSES without building: the main model's,
+# and the calf's as young_<name> (measure them with --model woolly_rhinoceros_young.bbmodel).
+POSES = {**poses(ADULT), **{f"young_{name}": pose for name, pose in poses(CALF).items()}}
+P = poses(ADULT)            # the model being built's, set by build()
+FIT = {"k": 1.0}           # the model being built's leg length against the adult's
+
+
+def leg(spec, end):
+    """A leg on the right side: the upper arm or thigh bulging a texel out of the body with its
+    top inside it, and a plain column to the ground."""
+    z, x = spec["leg_z"][end], spec["leg_x"]
+    part = Part(f"{end}_leg_right", pivot=(x + 2, spec["leg_y"], z))
     muscle = "upper_arm" if end == "front" else "thigh"
-    upper, column = LEGS[end]
-    part.add(Box(f"{muscle}_right", upper)).at((3, 12 - upper[1], z - upper[2] // 2))
-    part.add(Box(f"{end}_shank_right", column)).at((3, 0, z - column[2] // 2))
+    upper, column = spec["legs"][end]
+    part.add(Box(f"{muscle}_right", upper)).at((x, spec["leg_y"] + 1 - upper[1], z - upper[2] // 2))
+    part.add(Box(f"{end}_shank_right", column)).at((x, 0, z - column[2] // 2))
     return part
 
 
 def build(form=None):
+    """The main model (the adult bull), or a form: "old" (a longer front horn, worn) or "young"
+    (the calf: small, a larger head, longer legs for its size, no hump, a nub of a horn)."""
+    spec = FORMS[form]
     mob = Model("woolly_rhinoceros")
 
-    body = mob.add(Part("body", pivot=(0, 16, 1)))
-    for name, w, y0, y1, z0, z1 in BODY:
+    body = mob.add(Part("body", pivot=spec["body_pivot"]))
+    for name, w, y0, y1, z0, z1 in spec["body"]:
         body.add(Box(name, (w, y1 - y0, z1 - z0))).at((-w // 2, y0, z0))
 
-    head = body.add(Part("head", pivot=NECK, rotation=(HEAD_TILT, 0, 0)))
-    for name, w, y0, y1, z0, z1 in HEAD:
+    head = body.add(Part("head", pivot=spec["neck"], rotation=(spec["tilt"], 0, 0)))
+    for name, w, y0, y1, z0, z1 in spec["head"]:
         head.add(Box(name, (w, y1 - y0, z1 - z0))).at((-w // 2, y0, z0))
 
-    horn = head.add(Part("horn", pivot=(0, 19, -29), rotation=(HORN_LEAN, 0, 0)))
-    for name, w, y0, y1, z0, z1 in HORN:
+    horn = head.add(Part("horn", pivot=spec["horn_pivot"], rotation=(spec["horn_lean"], 0, 0)))
+    for name, w, y0, y1, z0, z1 in spec["horn"]:
         horn.add(Box(name, (w, y1 - y0, z1 - z0))).at((-w // 2, y0, z0))
 
-    # +42 undoes the head's tilt and leans the ear back 10.
-    ear = head.add(Part("ear_right", pivot=(4, 22, -20), rotation=(42, 0, -15)))
-    ear.add(Box("ear_right", (2, 3, 2))).at((3, 22, -21))
+    # The rotation undoes the head's tilt and leans the ear back 10.
+    ear = head.add(Part("ear_right", pivot=spec["ear_pivot"], rotation=(10 - spec["tilt"], 0, -15)))
+    ear.add(Box("ear_right", (2, 3, 2))).at(spec["ear_at"])
     head.add(mirror(ear))
 
-    for end, z in (("front", -8), ("hind", 9)):
-        right = body.add(leg(end, z))
+    for end in ("front", "hind"):
+        right = body.add(leg(spec, end))
         body.add(mirror(right))
 
-    tail = body.add(Part("tail", pivot=(0, 21, 16)))
-    tail.add(Box("tail", (2, 5, 1))).at((-1, 16, 16))
-    tail.add(Box("tail_tuft", (0, 2, 2))).at((0, 14, 16))
+    tail = body.add(Part("tail", pivot=spec["tail_pivot"]))
+    tail.add(Box("tail", spec["tail"][0])).at(spec["tail"][1])
+    tail.add(Box("tail_tuft", spec["tuft"][0])).at(spec["tuft"][1])
 
+    P.clear()
+    P.update(poses(spec))
+    FIT["k"] = spec["leg_y"] / ADULT["leg_y"]
     for animate in (walk, trot, run, charge, breathe, sway, gestures, graze, alert, warn, attack, sleep):
         animate(mob)
 
@@ -177,7 +251,7 @@ def walk(mob):
     """Slow and heavy: the body rolls and dips under the planted legs, the low head nods late
     after each front footfall, ears and tail follow later."""
     anim = mob.animation("walk", 1.2, "loop")
-    gait.walk(mob, anim, GAIT, swing=15, body=gait.body_motion(roll=1.5, pitch=0.8, heave=0.3, surge=0.3))
+    gait.walk(mob, anim, GAIT, swing=15, body=gait.body_motion(roll=1.5, pitch=0.8, heave=0.3 * FIT["k"], surge=0.3 * FIT["k"]))
     curve(anim, "head", "rotation", x=wave(3.5, 0.6, -0.12), y=wave(2, 1.2, -0.05))
     curve(anim, "tail", "rotation", x=wave(2, 0.6, -0.25) - 4, z=wave(6, 1.2, -0.2))
     for ear in ("ear_right", "ear_left"):
@@ -187,7 +261,7 @@ def walk(mob):
 def trot(mob):
     """Hurrying: diagonal pairs, the head steadier and a little up, the tail up."""
     anim = mob.animation("trot", 0.8, "loop")
-    gait.walk(mob, anim, gait.TROT, swing=17, body=gait.body_motion(heave=0.4, pitch=0.5))
+    gait.walk(mob, anim, gait.TROT, swing=17, body=gait.body_motion(heave=0.4 * FIT["k"], pitch=0.5))
     curve(anim, "head", "rotation", x=4 + wave(2, 0.4, -0.1))
     curve(anim, "tail", "rotation", x=-85 + wave(5, 0.4, -0.2))
     for ear in ("ear_right", "ear_left"):
@@ -205,7 +279,7 @@ def run(mob):
     """The gallop for chasing and fleeing: the body rocks, the head rises and falls with the
     stride, ears back, the tail up."""
     anim = mob.animation("run", RUN, "loop")
-    gait.walk(mob, anim, GALLOP, swing=20, body=gait.body_motion(heave=0.25, pitch=0.6))
+    gait.walk(mob, anim, GALLOP, swing=20, body=gait.body_motion(heave=0.25 * FIT["k"], pitch=0.6))
     curve(anim, "head", "rotation", x=2 + wave(6, RUN / 2, 0.5))
     curve(anim, "tail", "rotation", x=-95 + wave(6, RUN / 2, -0.2))
     for ear in ("ear_right", "ear_left"):
@@ -217,7 +291,7 @@ def charge(mob):
     little faster and rocking less, the head held fixed and low so the horn points level and
     forward, the ears flat, the tail up. warn comes before it, attack after."""
     anim = mob.animation("charge", CHARGE, "loop")
-    gait.walk(mob, anim, GALLOP, swing=21, body=gait.body_motion(heave=0.2, pitch=0.3))
+    gait.walk(mob, anim, GALLOP, swing=21, body=gait.body_motion(heave=0.2 * FIT["k"], pitch=0.3))
     curve(anim, "head", "rotation", x=-10 + wave(1, CHARGE / 2, 0.5))
     curve(anim, "tail", "rotation", x=-100 + wave(4, CHARGE / 2, -0.2))
     for ear in ("ear_right", "ear_left"):
@@ -259,7 +333,7 @@ def graze(mob):
     anim = mob.animation("graze", hold_end + 1.4, "once")
     t = Timeline(anim, tolerance={"rotation": 0.15})
     late = {"ear_right": 0.12, "ear_left": 0.18}
-    t.at(0, REST).at(GRAZE_IN, GRAZING, ease="in_out", lag=late)
+    t.at(0, REST).at(GRAZE_IN, P["grazing"], ease="in_out", lag=late)
     t.hold(until=hold_end, lag={})
     t.at(hold_end + 1.1, REST, ease="in_out", lag=late)
     sweep = (HOLD_AT, HOLD_AT + SWEEP)
@@ -276,9 +350,9 @@ def alert(mob):
     anim = mob.animation("alert", 3.95, "once")
     t = Timeline(anim)
     late = {"tail": 0.15, "ear_right": -0.05, "ear_left": 0.0}
-    t.at(0, REST).at(0.5, ALERT, ease="overshoot", amount=0.06, lag=late)
-    t.at(0.9, ALERT).at(1.0, SNORT).at(1.2, ALERT)
-    t.at(1.6, ALERT).at(1.7, SNORT).at(1.9, ALERT)
+    t.at(0, REST).at(0.5, P["alert"], ease="overshoot", amount=0.06, lag=late)
+    t.at(0.9, P["alert"]).at(1.0, P["snort"]).at(1.2, P["alert"])
+    t.at(1.6, P["alert"]).at(1.7, P["snort"]).at(1.9, P["alert"])
     t.hold(until=3.05, lag={})
     t.at(3.75, REST, ease="in_out", lag={"tail": 0.15})
     t.write()
@@ -291,12 +365,12 @@ def warn(mob):
     anim = mob.animation("warn", 4.45, "once")
     t = Timeline(anim, tolerance={"position": 0.01})
     late = {"tail": 0.12, "ear_right": 0.05, "ear_left": 0.05}
-    t.at(0, REST).at(0.5, THREAT, ease="in_out", lag=late)
+    t.at(0, REST).at(0.5, P["threat"], ease="in_out", lag=late)
     t.hold(until=0.95, lag={})
     snorts = [0.55]
     for start in (0.95, 2.3):                                        # a round: stamp, stamp, snort
-        t.at(start + 0.3, STAMP).at(start + 0.45, THREAT, ease="in")
-        t.at(start + 0.75, STAMP).at(start + 0.9, THREAT, ease="in")
+        t.at(start + 0.3, P["stamp"]).at(start + 0.45, P["threat"], ease="in")
+        t.at(start + 0.75, P["stamp"]).at(start + 0.9, P["threat"], ease="in")
         t.hold(until=start + 1.35, lag={})
         snorts.append(start + 0.95)
     t.at(4.25, REST, ease="in_out", lag=late)
@@ -314,8 +388,8 @@ def attack(mob):
     only, so it plays over standing and every gait, the charge too."""
     anim = mob.animation("attack", 1.2, "once")
     t = Timeline(anim, tolerance=LOOSE)
-    t.at(0, REST).at(0.28, DIP, ease="out")
-    t.at(0.48, HOOK, ease="overshoot", amount=0.1)                   # the hit lands here (the card's mark)
+    t.at(0, REST).at(0.28, P["dip"], ease="out")
+    t.at(0.48, P["hook"], ease="overshoot", amount=0.1)                   # the hit lands here (the card's mark)
     t.hold(until=0.62, lag={})
     t.at(1.05, REST, ease="in_out", lag={"tail": 0.1})
     t.write()
@@ -333,12 +407,12 @@ def sleep(mob):
     the head with the ears flapping."""
     anim = mob.animation("sleep", WAKING_AT + 8.0, "once")
     t = Timeline(anim, ground=True, tolerance=CLOSE)
-    t.at(0, REST).at(1.4, KNEEL, ease="in_out", lag=LATE)
-    t.at(2.66, ASLEEP, ease="in", lag=LATE)
+    t.at(0, REST).at(1.4, P["kneel"], ease="in_out", lag=LATE)
+    t.at(2.66, P["asleep"], ease="in", lag=LATE)
     t.hold(until=WAKING_AT, lag={})
-    t.at(WAKING_AT + 1.0, LYING | Pose(head=rot(28)), ease="in_out")
+    t.at(WAKING_AT + 1.0, P["lying"] | Pose(head=rot(28)), ease="in_out")
     t.hold(until=WAKING_AT + 2.4, lag={})
-    t.at(WAKING_AT + 4.0, SITTING, ease="in_out", lag=LATE)
+    t.at(WAKING_AT + 4.0, P["sitting"], ease="in_out", lag=LATE)
     t.at(WAKING_AT + 5.8, REST, ease="out", lag=LATE)
     t.hold(until=WAKING_AT + 8.0, lag={})
 
