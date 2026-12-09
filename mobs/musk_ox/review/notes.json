@@ -38,7 +38,7 @@
     }
   ],
   "mob": "musk_ox",
-  "next": 3,
+  "next": 5,
   "notes": [
     {
       "camera": null,
@@ -164,7 +164,7 @@
         }
       ],
       "stage": "texture",
-      "status": "resolved",
+      "status": "accepted",
       "text": "make this also in color of horn",
       "version": {
         "built": "2026-12-09T07:41:49Z",
@@ -174,6 +174,175 @@
         "playing": false,
         "sheet": false,
         "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 1017,
+        "part": null,
+        "pitch": 22.0,
+        "time": 0.0,
+        "width": 1598,
+        "yaw": 7.0,
+        "zoom": 1.67
+      },
+      "created": "2026-12-09T08:22:44Z",
+      "model": "musk_ox.bbmodel",
+      "number": 3,
+      "page_lang": "en",
+      "point": {
+        "cube": "horn_tip_left",
+        "face": "north",
+        "part": "body/head",
+        "pivot": [
+          0.0,
+          10.0,
+          -13.0
+        ],
+        "pixel": [
+          966,
+          577
+        ],
+        "position": [
+          -6.54,
+          14.55,
+          -19.0
+        ],
+        "side": "front",
+        "texel": [
+          32,
+          77
+        ]
+      },
+      "reply": {
+        "at": "2026-12-09T08:25:10Z",
+        "evidence": {
+          "region": [
+            934,
+            545,
+            998,
+            609
+          ],
+          "region_changed": 3865,
+          "region_pixels": 4096,
+          "view_changed": 15945,
+          "view_pixels": 1625166
+        },
+        "text": "Horn tips moved in by one texel: x 6..7 -> 5..6 (left -7..-6 -> -6..-5), now flush with the horn's outer face and one texel out from the cheek; still 1x2x4 at y 13..15, reaching forward to z -19 (eye level, a texel behind the face). The cow's tips were already at 5..6. check clean."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "Move the horn tips inwards by one voxel",
+      "version": {
+        "built": "2026-12-09T08:19:54Z",
+        "hash": "689ab95b3402"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 1017,
+        "part": null,
+        "pitch": 29.0,
+        "time": 0.0,
+        "width": 796,
+        "yaw": 2.0,
+        "zoom": 1.67
+      },
+      "created": "2026-12-09T08:25:43Z",
+      "model": "musk_ox.bbmodel",
+      "number": 4,
+      "page_lang": "en",
+      "point": null,
+      "reply": {
+        "at": "2026-12-09T08:28:42Z",
+        "change": "347d504026b6",
+        "text": "Boss split into two halves, boss_right and boss_left, each 5x2x3 (x 1..6 and -6..-1, y 16..18, z -16..-13), parted by a groove 2 wide at x -1..1 down its whole depth, the skull's hair showing in it, as a bull's boss parts in the middle. The selected cells' row behind them (z -14..-13) lies inside the chest, so the groove looks as selected. Bull 16 boxes (was 15); the cow and calf have no boss. check clean."
+      },
+      "selection": [
+        {
+          "cell": [
+            -1,
+            17,
+            -16
+          ],
+          "cube": "boss",
+          "kind": "voxel",
+          "model": [
+            -0.5,
+            17.5,
+            -15.5
+          ],
+          "part": "body/head"
+        },
+        {
+          "cell": [
+            0,
+            17,
+            -16
+          ],
+          "cube": "boss",
+          "kind": "voxel",
+          "model": [
+            0.5,
+            17.5,
+            -15.5
+          ],
+          "part": "body/head"
+        },
+        {
+          "cell": [
+            0,
+            17,
+            -15
+          ],
+          "cube": "boss",
+          "kind": "voxel",
+          "model": [
+            0.5,
+            17.5,
+            -14.5
+          ],
+          "part": "body/head"
+        },
+        {
+          "cell": [
+            -1,
+            17,
+            -15
+          ],
+          "cube": "boss",
+          "kind": "voxel",
+          "model": [
+            -0.5,
+            17.5,
+            -14.5
+          ],
+          "part": "body/head"
+        }
+      ],
+      "stage": "animated",
+      "status": "resolved",
+      "text": "Remove these",
+      "version": {
+        "built": "2026-12-09T08:24:51Z",
+        "hash": "a939aa7ea3a4"
+      },
+      "view": {
+        "compare": "musk_ox.bbmodel:moult",
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
       }
     }
   ]

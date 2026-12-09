@@ -17,7 +17,9 @@ female = "The cow: smaller, thinner horns with hair between them, no boss"
 young = "The calf: no boss, horn buds, a short dark coat, a larger head and longer legs"
 
 [coats]
+winter = "Autumn to early spring: the fresh full coat, darker, near black-brown"
 moult = "Spring and early summer: pale ragged patches of shed underwool hanging from the coat"
+summer = "High and late summer: the guard hair bleached by the sun, a lighter brown; between them the moult"
 
 [animations]
 walk = "Slow lateral four-beat walk, the head nodding with each forefoot, the hair skirt swinging late"

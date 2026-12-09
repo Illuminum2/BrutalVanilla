@@ -9,8 +9,11 @@ animal. The skirt and the throat hair hang in strands of their own shade, with a
 
 Heights and places are read from the model being painted (measures), so the same rules fit the
 bull, the cow and the calf. The calf's short coat is a shade darker, without the saddle.
-The moult coat: the shed underwool in pale ragged patches over the back, flanks and skirts, from
-boar_tusk; the calf, in its first spring, does not moult and keeps its own coat.
+The season coats go round the year: winter, the fresh full coat, darkest; moult in spring, the
+change between them: clumps of the dark winter coat still on, the lighter summer coat where it has
+come off, and the shed underwool in a few pale ragged patches over the back, flanks and skirts
+(boar_tusk), the calf, in its first spring, keeping its own coat; summer, the guard hair bleached by
+the sun, lightest. The main coat lies between winter and summer.
 """
 
 import numpy as np
@@ -21,10 +24,13 @@ COAT = ramp("boar_bristle")
 CREAM = ramp("boar_tusk")
 
 HEAD = ("skull", "muzzle")
-HORNS = ("boss", "horn_right", "horn_left", "horn_tip_right", "horn_tip_left")
+HORNS = ("boss_right", "boss_left", "horn_right", "horn_left", "horn_tip_right", "horn_tip_left")
 LEGS = ("front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left")
 PLANES = ("skirt_right", "skirt_left", "beard")
 HOOF = 1        # the lowest row is hoof
+# Each coat's shift of the coat and the hanging hair on the boar_bristle ramp, in shades; the moult
+# is a mix of the two (season())
+SEASON = {None: 0.0, "winter": -0.8, "summer": 0.9}
 BULL_TOP = 21   # the bull's shoulder height: the gradients are written for it
 
 # Skull front, from the model stage's face grid: the eye in columns 0 and 7, the third row below
@@ -73,11 +79,22 @@ def measures(sheet):
                 skull_front=float(np.floor(t.z[skull].min())), skull_top=float(np.ceil(t.y[skull].max())))
 
 
-def coat_rule(m, young):
+def season(p, coat, young):
+    """The coat's shift at each texel: the moult in clumps of winter coat over the summer coat
+    (the calf keeps its own coat); the hanging hair's clumps run down its strands."""
+    if coat != "moult":
+        return SEASON[coat]
+    if young:
+        return 0.0
+    winter = np.where(np.isin(p.cube, PLANES), strands(p, 31) > 0, p.noise(2.5, 31) > 0.5)
+    return np.where(winter, SEASON["winter"], SEASON["summer"])
+
+
+def coat_rule(m, young, coat_name):
     def coat(p):
         """The coat everywhere: orientation, height, the darker head, the saddle, joints."""
         k = m["k"]
-        base = 2.6 - young * 0.4
+        base = 2.6 - young * 0.4 + season(p, coat_name, young)
         base += (p.ny > 0.5) * 0.5                       # tops
         base -= (p.ny < -0.5) * 2.0                      # bottoms
         base -= (np.abs(p.nx) > 0.5) * 0.4               # sides
@@ -105,12 +122,14 @@ def strands(p, seed):
     return ((column * 7919 + seed * 104729) % 5 - 2) * 0.35
 
 
-def hair(p):
-    """The hanging planes: darker roots, a shade per strand, a little lighter at the tips."""
-    down = p.fy / np.maximum(p.fh - 1, 1)            # 0 at the root, 1 at the lowest row
-    seed = np.where(p.x < 0, 3, 7)
-    base = 1.8 + down * 1.0 + strands(p, seed) - (p.cube == "beard") * 0.5
-    return np.clip(base, 0.6, 4.6)
+def hair_rule(coat, young):
+    def hair(p):
+        """The hanging planes: darker roots, a shade per strand, a little lighter at the tips."""
+        down = p.fy / np.maximum(p.fh - 1, 1)            # 0 at the root, 1 at the lowest row
+        seed = np.where(p.x < 0, 3, 7)
+        base = 1.8 + season(p, coat, young) + down * 1.0 + strands(p, seed) - (p.cube == "beard") * 0.5
+        return np.clip(base, 0.6, 5.0)
+    return hair
 
 
 def ragged(p):
@@ -133,7 +152,7 @@ def hoof(p):
 
 def horn(p):
     """The boss dull, the horns and their tips smoother and lighter on top (note 2: the tips in the horns' colour)."""
-    boss = p.cube == "boss"
+    boss = np.char.startswith(np.asarray(p.cube, dtype=str), "boss")
     return np.where(boss, 1.8, 2.4) + (p.ny > 0.5) * 0.6 - (p.ny < -0.5) * 0.8 - (p.nz > 0.5) * 0.5
 
 
@@ -150,7 +169,7 @@ def moult(p):
     broken up, none on the head, legs or underside."""
     body = np.isin(p.cube, ("chest", "rump", "skirt_right", "skirt_left")) & (p.ny > -0.5)
     patch = p.noise(2.5, 21)
-    return np.where(body & (patch > 0.68), 0.3 + (patch - 0.68) * 6 + (p.ny > 0.5) * 0.5, np.nan)   # mostly the two darker steps
+    return np.where(body & (patch > 0.76), 0.3 + (patch - 0.76) * 6 + (p.ny > 0.5) * 0.5, np.nan)   # mostly the two darker steps
 
 
 def paint(model, blink=False, form=None, coat=None):
@@ -158,9 +177,9 @@ def paint(model, blink=False, form=None, coat=None):
     sheet = Sheet(model.read())
     m, young = measures(sheet), form == "young"
     have = set(sheet.texels.cube.tolist())
-    sheet.shade(COAT, break_up(coat_rule(m, young), shift=0.8, scale=4, speckle=0.03))
+    sheet.shade(COAT, break_up(coat_rule(m, young, coat), shift=0.8, scale=4, speckle=0.03))
     sheet.shade(COAT, break_up(muzzle, shift=0.5, speckle=0.02), cubes="muzzle")
-    sheet.shade(COAT, break_up(hair, shift=0.3, scale=4, speckle=0.0), cubes=list(PLANES))
+    sheet.shade(COAT, break_up(hair_rule(coat, young), shift=0.3, scale=4, speckle=0.0), cubes=list(PLANES))
     if coat == "moult" and not young:
         sheet.shade(CREAM, break_up(moult, shift=0.6, scale=2, speckle=0.05))
     sheet.shade(CREAM, break_up(stocking_rule(m), shift=0.5, speckle=0.03), cubes=list(LEGS))

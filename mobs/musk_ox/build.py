@@ -6,13 +6,14 @@ Real bulls are 200-250 cm long and 1.1-1.5 m at the withers (Wikipedia); against
 
 Part list (texels, w x h x l):
   body              chest 14x14x14 (the shoulders, 2 higher than the rump), rump 14x12x13
-    head            skull 8x8x7, muzzle 6x5x3, boss 12x2x3 across the skull's top,
-                    horn 2x5x2 down each cheek + tip 1x3x1 hooking out and up
+    head            skull 8x8x7, muzzle 6x5x3, boss 12x2x3 across the skull's top in two
+                    halves 5x2x3 parted by a groove of 2,
+                    horn 2x3x2 down each cheek to eye level + tip 1x2x4 hooking forward beside it
       beard         plane 6x4 hanging under the skull: the throat hair
     skirt_right/left  planes 0x4x26 hanging from the body's lower side edges, flared out 10 degrees
     front_leg_right/left  4x9x4 each
     hind_leg_right/left   4x10x4 each
-  15 boxes. No tail and no ears: both are hidden in the coat (behaviour.md).
+  16 boxes. No tail and no ears: both are hidden in the coat (behaviour.md).
 
 Proportion sheet (against the body length 26 = chest 14 + rump 13 - 1 overlap):
   head 10 long (skull + muzzle) = 0.38; cow 6/18 = 0.33, bison 11/30 = 0.37
@@ -23,11 +24,11 @@ Proportion sheet (against the body length 26 = chest 14 + rump 13 - 1 overlap):
   closest mobs: bison (23 boxes, legs 6x6 and 4x6, head/body 0.37), wild boar (14 boxes, 0.47)
 
 Signature features: the hair skirt nearly to the ground, the broad boss with the horns sweeping
-down the cheeks and hooking up, the boxy body with a low shoulder hump on short pale legs.
+down the cheeks and hooking forward, the boxy body with a low shoulder hump on short pale legs.
 
 Face (front of the skull, 8 wide x 8 high, top row first; B boss above, E eye, M muzzle, h horn beside):
-  B B B B B B B B B B B B   y 18   the boss, 12 wide (x -6..6), y 17..19, over the skull's back 3
-  h . . . . . . . . h       y 16   horns at x -6..-4 and 4..6 beside the skull, y 12..17, behind the face
+  B B B B B . . B B B B B   y 18   the boss, 12 wide (x -6..6) parted at x -1..1, y 17..19, over the skull's back 3
+  h . . . . . . . . h       y 16   horns at x -6..-4 and 4..6 beside the skull, y 13..16; tips x 5..6, y 13..15, z -19..-15
     E . . . . . . E         y 14   eyes at x -4 and 3 (columns 0 and 7), the skull's front corners
     . M M M M M M .         y 13   muzzle 6 wide, rows y 9..13, 3 long; nostrils on its front at y 12
     . M M M M M M .         ...
@@ -48,11 +49,11 @@ import texture
 # neck turn about the skull's lower back edge, a texel inside the chest, so the skull never swings
 # back into the forelegs. boss and horn_tip None: the form has none.
 BULL = dict(pivot=(0, 13, -1), chest=(14, 14, 14), rump=(14, 12, 13), belly=7, front=-14, head_up=3, skull_up=2,
-            skull=(8, 8, 7), muzzle=(6, 5, 3), boss=(12, 2, 3), horn=(2, 5, 2), horn_tip=(1, 3, 1),
+            skull=(8, 8, 7), muzzle=(6, 5, 3), boss=(12, 2, 3), horn=(2, 3, 2), horn_tip=(1, 2, 4),
             fore=(4, 9, 4), hind=(4, 10, 4), beard=(6, 4), skirt=4, skirt_flare=10, neck=(8, 7, 5), neck_up=3)
 # The cow: shorter and narrower (real cows 135-200 cm long against the bull's 200-250 cm), on the
 # same legs so every pose fits both; thin horns down the cheeks with hair between them, no boss.
-COW = {**BULL, **dict(chest=(12, 13, 13), rump=(12, 11, 12), boss=None, horn=(1, 5, 1), horn_tip=(1, 2, 1),
+COW = {**BULL, **dict(chest=(12, 13, 13), rump=(12, 11, 12), boss=None, horn=(1, 3, 1), horn_tip=(1, 1, 4),
                       neck=(6, 6, 4), beard=(4, 3))}
 # The calf of a few months: back 13 high (0.62 of the bull's 21), body 14 long (0.54) and 8 wide;
 # a larger head for its body (7 of 14 long against the bull's 10 of 26), more leg showing (the skirt
@@ -62,7 +63,7 @@ CALF = dict(pivot=(0, 9, -1), chest=(8, 8, 8), rump=(8, 7, 7), belly=5, front=-8
             skull=(6, 6, 5), muzzle=(4, 3, 2), boss=None, horn=(1, 1, 1), horn_tip=None,
             fore=(2, 7, 2), hind=(2, 8, 2), beard=(4, 2), skirt=2, skirt_flare=10, neck=(4, 5, 3), neck_up=2)
 BODY = {None: BULL, "female": COW, "young": CALF}
-COATS = (None, "moult")
+COATS = (None, "winter", "moult", "summer")   # round the year; texture.SEASON shifts each
 
 # Poses (offsets from rest). On the head +x rotation lifts the nose, -y turns it to the mob's right;
 # on a part hanging below its pivot (legs, beard) +x swings the lower end forward; on the skirts +z
@@ -167,19 +168,24 @@ def build(form=None):
     head = body.add(Part("head", pivot=(0, belly + size["head_up"], front + 1)))
     skull = head.add(Box("skull", size["skull"])).at((-skull_w // 2, belly + size["skull_up"], front + 1 - skull_l))
     head.add(Box("muzzle", size["muzzle"])).attach(skull, "front", align=["bottom"])
-    if size["boss"]:
-        head.add(Box("boss", size["boss"])).attach(skull, "top", align=["back"], inset=1)
     horn_w, horn_h, horn_l = size["horn"]
     horn_top, horn_z = skull.to[1] - 1, skull.to[2] - 3    # under the boss's ends, over the skull's back 3
+    if size["boss"]:
+        # two halves parted by a groove of 2 down the middle, the skull's hair showing in it (note 4)
+        boss_w, boss_h, boss_l = size["boss"]
+        half = (boss_w - 2) // 2
+        head.add(Box("boss_right", (half, boss_h, boss_l))).at((1, horn_top, horn_z))
+        head.add(Box("boss_left", (half, boss_h, boss_l))).at((-1 - half, horn_top, horn_z))
     for side, sign in (("right", 1), ("left", -1)):
-        # down the cheek, then the tip hooks out and up beside its lower end; the calf's is a bud
+        # down the cheek to eye level, then the tip hooks forward beside its lower end, reaching the
+        # eye's depth 3 ahead of the horn's front (the owner's review: not down to the jaw); the calf's is a bud
         x = skull_w // 2 if sign > 0 else -skull_w // 2 - horn_w
         if size["horn_tip"] is None:
             head.add(Box(f"horn_{side}", size["horn"])).at((x - sign, skull.to[1], horn_z))   # on the skull's top corner
             continue
         horn = head.add(Box(f"horn_{side}", size["horn"])).at((x, horn_top - horn_h, horn_z))
-        tip_x = horn.to[0] if sign > 0 else horn.from_[0] - 1
-        head.add(Box(f"horn_tip_{side}", size["horn_tip"])).at((tip_x, horn.from_[1] - 1, horn.from_[2]))
+        tip_x = skull_w // 2 + 1 if sign > 0 else -skull_w // 2 - 2    # a texel out from the cheek (note 3)
+        head.add(Box(f"horn_tip_{side}", size["horn_tip"])).at((tip_x, horn.from_[1], horn.from_[2] - 3))
     beard_w, beard_h = size["beard"]
     beard = head.add(Part("beard"))
     plane = beard.add(Box("beard", (beard_w, beard_h, 0))).attach(skull, "bottom", align=["back"], offset={"front": 2})

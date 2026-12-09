@@ -73,6 +73,10 @@ kind = "season"
 means = "Shedding the winter wool in spring and early summer: pale ragged patches hanging from the coat"
 replaces = ["shedding", "molt"]
 
+[coats.summer]
+kind = "season"
+means = "The summer coat: shorter or bleached by the sun, often lighter or redder"
+
 [coats.autumn]
 kind = "season"
 means = "Fattened before winter or hibernation"

@@ -81,6 +81,9 @@ sourced" marks general knowledge.
   (`refs/front_moult.jpg`). A coat `moult` would be new to the
   vocabulary; made. The calf keeps its own coat in it: it does not moult in its first spring
   (not sourced).
+  The owner asked (2026-12-09) for a darker and a lighter coat with the moult between them, as
+  seasons: `winter`, the fresh full coat, darker, and `summer`, the guard hair bleached by the
+  sun, lighter (not sourced; `summer` new to the vocabulary). The main coat stays between them.
 - **Morphs:** "rare white muskoxen" are seen in one sanctuary; too rare,
   not made.
 - **Place:** nothing on the page; not made.
