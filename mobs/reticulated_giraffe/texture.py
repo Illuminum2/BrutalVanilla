@@ -72,11 +72,15 @@ def line_width(p):
     return np.where((p.ny < -0.5) & (p.y > 25), 99, width)
 
 
-def patch(p):
+# Per form: how much lighter the patches are (the old bull's near black-brown, the calf's paler).
+LIFT = {None: 0.0, "female": 0.2, "old": -1.0, "young": 0.7}
+
+
+def patch(p, lift=0.0):
     """Liver-red inside each cell, each cell a little lighter or darker than its neighbours."""
     gap, cell = net(p)
     head = starts(p, "skull", "muzzle", "jaw")
-    shade = 2.2 + light(p) + (cell % 3 - 1) * 0.3 * ~head - head * 0.4   # the head plainer: an eye sits there
+    shade = 2.2 + lift + light(p) + (cell % 3 - 1) * 0.3 * ~head - head * 0.4   # the head plainer: an eye sits there
     return np.where(gap >= line_width(p), np.clip(shade, 0.3, 4.6), np.nan)
 
 
@@ -103,22 +107,31 @@ def ossicone_top(p):
     return np.where((p.face == "up") | (p.fy < 2), 3.0 + light(p) * 0.5, np.nan)
 
 
+def ossicone_tuft(p):
+    """The female's and the calf's hair tufts: dark on the top and the top row."""
+    return np.where((p.face == "up") | (p.fy < 1), 0.8 + light(p) * 0.5, np.nan)
+
+
 def inner_ear(p):
     return np.where(p.ny < -0.5, 1.0, np.nan)
 
 
-def paint(model, blink=False):
+def paint(model, blink=False, form=None):
     sheet = Sheet(model.read())
     sheet.shade(CREAM, break_up(lines, shift=0.6, speckle=0.03))   # the net everywhere; the patches over it
     head = ["skull", "muzzle", "jaw"]
     body = [c for c in sorted(set(sheet.texels.cube.tolist())) if c not in head]
-    sheet.shade(PATCH, break_up(patch, shift=0.8, scale=2, speckle=0.04), cubes=body)
-    sheet.shade(PATCH, break_up(patch, shift=0.3, scale=2, speckle=0.0), cubes=head)
+    lift = LIFT[form]
+    sheet.shade(PATCH, break_up(lambda p: patch(p, lift), shift=0.8, scale=2, speckle=0.04), cubes=body)
+    sheet.shade(PATCH, break_up(lambda p: patch(p, lift), shift=0.3, scale=2, speckle=0.0), cubes=head)
     sheet.shade(DARK, break_up(mane, shift=0.4, speckle=0.0), cubes=["neck", "neck_upper"])
     sheet.shade(DARK, break_up(hoof, shift=0.3, speckle=0.0), cubes=["front_shin_right", "front_shin_left",
                                                                      "hind_shin_right", "hind_shin_left"])
     sheet.shade(DARK, break_up(lambda p: 1.2 + light(p) * 0.5, shift=0.5, speckle=0.0), cubes="tail_tuft")
-    sheet.shade(CREAM, ossicone_top, cubes=["ossicone_right", "ossicone_left"])
+    if form in ("female", "young"):
+        sheet.shade(DARK, ossicone_tuft, cubes=["ossicone_right", "ossicone_left"])
+    else:
+        sheet.shade(CREAM, ossicone_top, cubes=["ossicone_right", "ossicone_left"])
     sheet.shade(CREAM, inner_ear, cubes=["ear_right", "ear_left"])
     sheet.feature("muzzle", "north", NOSE, {"d": DARK})
     sheet.feature("skull", "east", SHUT if blink else EYE, {"d": DARK, "p": PATCH}, at=(5, 1), mirror=True)

@@ -24,6 +24,8 @@ Part list (texels, w x h x l):
     tail            2x14x1
       tail_tuft     2x5x2 at its end: swings late
   27 boxes (moose 38, red deer 31).
+  Forms: female (ossicones 1x4x1, tufted), old (ossicones 2x5x2, darker), young (neck 8x15x9 + 6x13x7,
+  ossicones 2x2x2 tufted).
 
 Closest mobs: moose (2x3 legs, chest 10x13x14 + rump 8x11x13, skull 8 + muzzle 8), red deer (2x2 legs),
   vanilla camel and llama (neighbours: llama neck 4x14x4 upright, camel legs 3x3).
@@ -58,7 +60,9 @@ RUMP_SLOPE = 20    # the rump's back down
 NECK_LEAN = -20    # the lower neck's top forward
 UPPER_LEAN = -5    # the upper neck further forward
 HEAD_LIFT = -10    # the head tipped further down against the neck, so the nose points about 35 down
-OSSICONE = (2, 4, 2)
+# Per form: the ossicones (w x h x l) and the neck's two boxes (lower, upper length).
+OSSICONES = {None: (2, 4, 2), "female": (1, 4, 1), "old": (2, 5, 2), "young": (2, 2, 2)}
+NECK = {None: (20, 17), "female": (20, 17), "old": (20, 17), "young": (15, 13)}
 
 # Per leg: name, joint name, column corner, joint height, top, pivot, and the muscle box on the upper
 # leg (name, size, corner): the shoulder in front, the thigh behind, 1 out of the body's side.
@@ -110,7 +114,9 @@ POSES = {"browse": BROWSE, "drink": DRINK, "kneel": KNEEL, "lying_awake": LYING_
 
 
 def build(form=None):
-    """The main model (the bull); the forms female, old and young are made after the animation stage."""
+    """The main model (the bull), or a form: "female" (thin ossicones with hair tufts), "old" (darker,
+    larger bald ossicones) or "young" (a calf: a shorter neck, small tufted ossicones, lighter patches).
+    The animations are the same for all; the game scales the calf."""
     mob = Model("reticulated_giraffe")
 
     body = mob.add(Part("body", pivot=(0, 38, 0)))
@@ -120,21 +126,24 @@ def build(form=None):
     rump = body.add(Part("rump", pivot=(0, 46, 0), rotation=(RUMP_SLOPE, 0, 0)))
     rump.add(Box("rump", (8, 13, 15))).at((-4, 33, 0))
 
+    lower_length, upper_length = NECK[form]
     neck = body.add(Part("neck", pivot=(0, 42, -13), rotation=(NECK_LEAN, 0, 0)))
-    neck.add(Box("neck", (8, 20, 9))).at((-4, 40, -17))   # its foot 6 inside the chest
-    upper = neck.add(Part("neck_upper", pivot=(0, 59, -13), rotation=(UPPER_LEAN, 0, 0)))
-    upper.add(Box("neck_upper", (6, 17, 7))).at((-3, 57, -16))
+    neck.add(Box("neck", (8, lower_length, 9))).at((-4, 40, -17))   # its foot 6 inside the chest
+    upper = neck.add(Part("neck_upper", pivot=(0, 39 + lower_length, -13), rotation=(UPPER_LEAN, 0, 0)))
+    upper.add(Box("neck_upper", (6, upper_length, 7))).at((-3, 37 + lower_length, -16))
 
-    head = upper.add(Part("head", pivot=(0, 73, -13), rotation=(HEAD_LIFT, 0, 0)))
-    head.add(Box("skull", (6, 6, 8))).at((-3, 71, -21))
-    head.add(Box("muzzle", (4, 4, 7))).at((-2, 71, -28))
-    jaw = head.add(Part("jaw", pivot=(0, 71, -21)))
-    jaw.add(Box("jaw", (4, 1, 6))).at((-2, 70, -27))
-    ossicone = head.add(Part("ossicone_right", pivot=(2, 77, -15)))
-    ossicone.add(Box("ossicone_right", OSSICONE)).at((1, 77, -16))
+    up = lower_length + upper_length - 37      # the head's height against the bull's (0 for him)
+    head = upper.add(Part("head", pivot=(0, 73 + up, -13), rotation=(HEAD_LIFT, 0, 0)))
+    head.add(Box("skull", (6, 6, 8))).at((-3, 71 + up, -21))
+    head.add(Box("muzzle", (4, 4, 7))).at((-2, 71 + up, -28))
+    jaw = head.add(Part("jaw", pivot=(0, 71 + up, -21)))
+    jaw.add(Box("jaw", (4, 1, 6))).at((-2, 70 + up, -27))
+    size = OSSICONES[form]
+    ossicone = head.add(Part("ossicone_right", pivot=(2, 77 + up, -15)))
+    ossicone.add(Box("ossicone_right", size)).at((1, 77 + up, -15 - size[2] // 2 - size[2] % 2))
     head.add(mirror(ossicone))
-    ear = head.add(Part("ear_right", pivot=(3, 75, -14), rotation=(0, 0, -15)))
-    ear.add(Box("ear_right", (3, 2, 1))).at((3, 74, -15))
+    ear = head.add(Part("ear_right", pivot=(3, 75 + up, -14), rotation=(0, 0, -15)))
+    ear.add(Box("ear_right", (3, 2, 1))).at((3, 74 + up, -15))
     head.add(mirror(ear))
 
     for name, joint, (x, y, z), knee, top, pivot, (label, size, corner) in LEGS:
@@ -155,8 +164,9 @@ def build(form=None):
     for animate in (walk, run, breathe, sway, gestures, browse, drink, sleep):
         animate(mob)
 
-    mob.add_texture(mob.name, texture.paint(mob))
-    mob.add_texture(f"{mob.name}_blink", texture.paint(mob, blink=True))
+    name = mob.name if form is None else f"{mob.name}_{form}"
+    mob.add_texture(name, texture.paint(mob, form=form))
+    mob.add_texture(f"{name}_blink", texture.paint(mob, blink=True, form=form))
     return mob
 
 
