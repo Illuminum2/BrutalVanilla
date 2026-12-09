@@ -13,10 +13,17 @@
       "open_notes": [],
       "page_lang": "en",
       "stage": "model"
+    },
+    {
+      "at": "2026-12-09T08:34:23Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "texture"
     }
   ],
   "mob": "common_ostrich",
-  "next": 2,
+  "next": 3,
   "notes": [
     {
       "camera": null,
@@ -117,6 +124,77 @@
       "stage": "concept",
       "status": "resolved",
       "text": ""
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 882,
+        "part": null,
+        "pitch": 30.0,
+        "time": 0.0,
+        "width": 821,
+        "yaw": 45.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-09T08:33:53Z",
+      "model": "common_ostrich.bbmodel",
+      "number": 2,
+      "page_lang": "en",
+      "point": {
+        "cube": "skull",
+        "face": "up",
+        "part": "body/neck/neck_upper/head",
+        "pivot": [
+          0.0,
+          35.0,
+          -7.0
+        ],
+        "pixel": [
+          326,
+          215
+        ],
+        "position": [
+          -0.02,
+          37.82,
+          -8.51
+        ],
+        "side": "top",
+        "texel": [
+          84,
+          28
+        ]
+      },
+      "reply": {
+        "at": "2026-12-09T08:34:17Z",
+        "change": "a37918a4461f",
+        "evidence": {
+          "region": [
+            294,
+            183,
+            358,
+            247
+          ],
+          "region_changed": 3007,
+          "region_pixels": 4096,
+          "view_changed": 6231,
+          "view_pixels": 724122
+        },
+        "text": "The grey head with a black eye socket read as a skull. Now the head is the neck's bare pink skin a step lighter (crocodile_tongue 2-3 instead of eagle_white grey 0-1), a few grey bristles on the crown; the eye is 2 brown texels (panda_brown 3, 1) under a dark-grey lash row instead of a black 2x2 block."
+      },
+      "stage": "texture",
+      "status": "resolved",
+      "text": "why is his head like a skull",
+      "version": {
+        "built": "2026-12-09T08:29:27Z",
+        "hash": "2faf3eb1d4a5"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
     }
   ]
 }

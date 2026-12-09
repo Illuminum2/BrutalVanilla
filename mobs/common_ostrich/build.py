@@ -39,6 +39,8 @@ Front of the head (x -2..2, y 38 down to 35; E eye, the beak below in the middle
 
 from brutalvanilla.build import Box, Model, Part, mirror
 
+import texture
+
 NECK_LEAN = 14   # degrees the lower neck leans forward at rest
 TAIL_DROOP = 20  # degrees the tail tuft hangs down at rest
 HIP = (2, 17, 0)      # right hip, inside the torso
@@ -84,4 +86,7 @@ def build(form=None):
     body.add(mirror(right_wing))
     right_leg = mob.add(leg())
     mob.add(mirror(right_leg))
+
+    mob.add_texture(mob.name, texture.paint(mob))
+    mob.add_texture(f"{mob.name}_blink", texture.paint(mob, blink=True))
     return mob
