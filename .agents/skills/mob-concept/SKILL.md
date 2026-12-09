@@ -77,7 +77,7 @@ this order:
   `name = "what differs"` in plain words:
   - `[forms]`: sex and age where they show on the real animal (`female`
     for a hind without antlers or a capercaillie hen, `old` for an ibex
-    with long horns); none where the sexes and ages look alike.
+    with long horns, `young` for a calf, cub or striped piglet); none where the sexes and ages look alike.
   - `[coats]`: colours, with where or when each is seen ("dark =
     near-black, for dense spruce forests", "winter = thicker and
     greyer"); a coat no mob had yet is added to the vocabulary.
@@ -89,8 +89,8 @@ this order:
   - An animal with a species name of its own is not a form or a coat but
     a mob idea of its own
     ([a variant or a mob of its own](../../../docs/layout.md#forms-and-coats)):
-    suggest it, do not put it in the card. Young animals and conditions
-    (mud) are not made for now.
+    suggest it, do not put it in the card. Conditions (mud) are not made
+    for now.
   They are made after the main model is approved
   ([variants step](../../../docs/workflow.md#the-variants-step)). Ask the
   contributor which to make; leave a table out if none.

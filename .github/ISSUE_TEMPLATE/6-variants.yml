@@ -25,7 +25,7 @@ body:
     id: forms
     attributes:
       label: Forms to add
-      description: "Optional: one per line, 'name: what differs for this mob', with female, male, old, old_female or old_male."
+      description: "Optional: one per line, 'name: what differs for this mob', with female, male, old, old_female, old_male or young."
       placeholder: |
         female: no antlers, a lighter build
         old: the widest palms, a greyer face, a long bell

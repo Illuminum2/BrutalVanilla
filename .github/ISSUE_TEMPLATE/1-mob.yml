@@ -79,7 +79,7 @@ body:
     id: forms
     attributes:
       label: Forms
-      description: "Optional: sex and age where they show, one per line, 'name: what differs', with female, male, old, old_female or old_male (style/variants.toml). The contributor decides which to make."
+      description: "Optional: sex and age where they show, one per line, 'name: what differs', with female, male, old, old_female, old_male or young (style/variants.toml). The contributor decides which to make."
       placeholder: "female: no antlers, a slimmer neck"
   - type: textarea
     id: coats

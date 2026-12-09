@@ -239,7 +239,8 @@ this mob looks with it:
 
 - **`[forms]`: sex and age, where they show.** `female` (no antlers, a
   smaller body, another plumage), `old` (longer or worn horns, a grey
-  face), `old_female`; `male` and `old_male` for a mob whose main model is
+  face), `old_female`, `young` (the young animal's own proportions and
+  colours); `male` and `old_male` for a mob whose main model is
   the female. The main model is the adult of the main sex. A form is a
   model of its own, `<id>_<form>.bbmodel`, built by the same `build.py`
   with `build(form=...)` ([building](building.md#forms)); its texture is
@@ -288,15 +289,14 @@ skipped because the idea did not mention it:
 | Do animals of one place come in clearly different colours (blond to near-black bears, dark squirrels)? | A morph coat |
 | Does it look different where it lives elsewhere (paler in snow, shaggier on cold hills, larger at the coast)? | A place coat |
 | Does a full-sized young animal look different (a young eagle's white patches)? | The coat `juvenile` |
-| Does the young animal look different beyond its size (stripes, spots, another colour)? | Not made for now; write it down in `behaviour.md` so it is there when young animals are made |
+| Is there a young animal a player would meet (a calf, cub, kit, piglet, chick out of the nest)? | The form `young`, for most mobs: its own proportions, no horns, antlers, tusks or mane, and its own colours where it has them (a piglet's stripes, a fawn's spots). Left out only where the young looks like a small adult in every part (the game scales the adult) or is never seen (fish fry, a chick that stays in the nest) |
 
 The answers go into `behaviour.md` under `## Forms and coats`, one line
 per question: what the real animal shows, and whether it is made, with
 the reason where it is not. What is wanted goes into the card's
 `[forms]` and `[coats]`; the contributor decides which of those to make.
 
-**Not for now.** Young animals of their own proportions (the game scales
-the adult) and conditions such as mud or wet fur; the vocabulary keeps
+**Not for now.** Conditions such as mud or wet fur; the vocabulary keeps
 them under `[later]`.
 
 **The old `[variants]`.** Cards from before forms and coats have

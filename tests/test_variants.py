@@ -203,7 +203,7 @@ class CheckFormsAndCoats(FormsAndCoats):
         self.assertIn("[forms] 'giant' is not a form of the vocabulary", " ".join(self.problems()))
 
     def test_old_variants_say_where_they_go(self):
-        self.bear.edit_card("[animations]", '[variants]\ncow = "No antlers"\nautumn_fat = "Fat"\ncalf = "Small"\n'
+        self.bear.edit_card("[animations]", '[variants]\ncow = "No antlers"\nautumn_fat = "Fat"\ncalf = "Small"\nmuddy = "Mud"\n'
                                             'woolly = "Shaggy"\n\n[animations]')
         warnings = []
         self.problems(warnings)
@@ -211,7 +211,8 @@ class CheckFormsAndCoats(FormsAndCoats):
         self.assertIn("'cow' is split into [forms] and [coats] now", text)
         self.assertIn("make it the form 'female'", text)
         self.assertIn("make it the coat 'autumn'", text)
-        self.assertIn("'calf' is split", text)
+        self.assertIn("make it the form 'young'", text)
+        self.assertIn("'muddy' is split", text)
         self.assertIn("it is not made for now", text)
         self.assertIn("or an ecotype, a mob of its own with ecotype_of", text)
 
