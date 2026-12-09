@@ -26,6 +26,27 @@
       "kind": "ship",
       "open_notes": [],
       "stage": "animated"
+    },
+    {
+      "at": "2026-12-09T06:01:35Z",
+      "kind": "update",
+      "stage": "animated",
+      "text": "A bigger crocodile: about 3.6 blocks long instead of 3.0, height and width in proportion, as the owner asked"
+    },
+    {
+      "at": "2026-12-09T06:17:42Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "animated"
+    },
+    {
+      "at": "2026-12-09T06:18:17Z",
+      "committed": "2026-12-09T06:35:01Z",
+      "kind": "ship",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "animated"
     }
   ],
   "mob": "crocodile",
