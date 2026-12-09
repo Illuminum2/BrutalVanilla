@@ -6,7 +6,7 @@ real_animal = "Common ostrich (Struthio camelus)"
 habitat = "Savanna and semi-desert"
 size = { length = 1.6, height = 2.4, width = 0.9 }   # blocks, standing
 neighbours = ["camel", "chicken"]
-stage = "texture"
+stage = "animated"
 source = "script"
 palettes = ["skunk_black", "eagle_white", "crocodile_tongue", "boar_tusk", "panda_brown"]
 authors = ["raphael"]
@@ -21,6 +21,13 @@ attack = "A forward kick: the leg lifts high in front and strikes down with the 
 warn = "Wings spread and raised, plumage puffed, the neck low and swaying"
 fly = "Cannot fly: the spread wings flap wildly while it falls, the legs dangle"
 sleep = "Sits down on its folded legs, the neck upright, then flat along the ground, breathing slowly (the loop); the neck comes up, it stands and shakes"
+
+[play]
+fly = { claims = ["wing_right", "wing_left"] }
+graze = { loop = [1.1, 5.9], claims = ["body", "neck", "neck_upper", "head"] }
+attack = { claims = ["leg_right", "foot_right"], marks = { hit = 0.45 } }
+warn = { loop = [0.7, 3.1], claims = ["wing_right", "wing_left", "tail"] }
+sleep = { loop = [4.6, 10.6], hurry = { from = 12.4, to = 13.95, least = 0.5 }, claims = ["body", "neck", "neck_upper", "head", "tail", "wing_right", "wing_left", "leg_right", "leg_left", "foot_right", "foot_left"] }
 
 [planned]
 display = "Male: kneels, waves the white wings alternately and twists the neck"
