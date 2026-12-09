@@ -11,8 +11,9 @@ the same rule a step lighter and warmer on bear_fur, with short sleek fur: faint
 light sheen along the back and shoulders, the ruff and flank fringes cut back to their top
 row, and horn-brown claws (bear_muzzle) painted on the front paws.
 
-The dark coat (from the former coastal_bear) squeezes the same rule into bear_fur's darker half:
-a chocolate body, near-black legs, the muzzle darker too. The old form adds a grey muzzle
+The dark coat (from the former coastal_bear) bends the same rule, clumps and all, towards
+bear_fur's dark end with grain against flat areas: a near-black chocolate body and legs, rare
+lighter tips on the back and shoulders, the muzzle a warm brown. The old form adds a grey muzzle
 (eagle_white), grey hairs round the eyes, three healed scars a texel wide (a cheek slash, two
 over the left shoulder) and a patchier coat: clumps of thin darker and of faded lighter fur.
 """
@@ -123,9 +124,20 @@ def ragged(sheet, coastal=False):
         sheet.pixels[p.v[sel][cut], p.u[sel][cut]] = 0
 
 
+DARK_CURVE = 2.4     # the power that bends the main rule towards bear_fur's dark end
+DARK_LIFT = 0.5      # keeps the darkest fur off one flat step 0
+DARK_GRAIN = 0.9     # single-texel grain, in shades, so the near-black stays broken up
+
+
 def dark(rule):
-    """The dark coat: the rule's range (about 0.5..6) squeezed into bear_fur's steps 0..2."""
-    return lambda p: rule(p) * 0.45
+    """The dark coat: the main rule with the same clumps, bent towards bear_fur's dark end by a
+    power curve, so most fur lies on steps 0..2 while the lighter steps stay for the rare
+    highlights (back, shoulders, clump tips); a grain of single texels keeps the darkest areas
+    from going flat (owner's note: the squeezed rule looked too uniform)."""
+    def darkened(p):
+        r = rule(p) + (p.grain(seed=51, mirror=False) - 0.5) * DARK_GRAIN
+        return DARK_LIFT + (6 - DARK_LIFT) * (np.clip(r, 0, None) / 6) ** DARK_CURVE
+    return darkened
 
 
 def scars(p):
@@ -154,7 +166,7 @@ def paint(model, blink=False, coat=None, old=False):
     planes = plane_streaks(coastal)
     muzzle = snout
     if coat == "dark":
-        body, planes, muzzle = dark(body), dark(planes), (lambda p: snout(p) - 1.2)
+        body, planes = dark(body), dark(planes)   # the muzzle keeps the main coat's warm brown
     sheet = Sheet(model.read())
     sheet.shade(FUR, body)
     sheet.shade(FUR, planes, cubes=list(PLANES))
