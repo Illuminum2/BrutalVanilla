@@ -1,0 +1,181 @@
+{
+  "format": 2,
+  "id": "musk_ox",
+  "clips": {
+    "walk": {
+      "play": "gait",
+      "length": 1.0,
+      "loops": true,
+      "parts": [
+        "beard",
+        "body",
+        "front_leg_left",
+        "front_leg_right",
+        "head",
+        "hind_leg_left",
+        "hind_leg_right",
+        "skirt_left",
+        "skirt_right"
+      ],
+      "claims": [
+        "body",
+        "front_leg_left",
+        "front_leg_right",
+        "hind_leg_left",
+        "hind_leg_right"
+      ],
+      "stride": 0.545
+    },
+    "run": {
+      "play": "gait",
+      "length": 0.6,
+      "loops": true,
+      "parts": [
+        "beard",
+        "body",
+        "front_leg_left",
+        "front_leg_right",
+        "head",
+        "hind_leg_left",
+        "hind_leg_right",
+        "skirt_left",
+        "skirt_right"
+      ],
+      "claims": [
+        "body",
+        "front_leg_left",
+        "front_leg_right",
+        "hind_leg_left",
+        "hind_leg_right"
+      ],
+      "stride": 1.139
+    },
+    "breathe": {
+      "play": "ambient",
+      "length": 4.0,
+      "loops": true,
+      "parts": [
+        "body",
+        "front_leg_left",
+        "front_leg_right",
+        "head",
+        "hind_leg_left",
+        "hind_leg_right",
+        "neck",
+        "skirt_left",
+        "skirt_right"
+      ],
+      "anchor": "body"
+    },
+    "sway": {
+      "play": "ambient",
+      "length": 8.0,
+      "loops": true,
+      "parts": [
+        "beard",
+        "head"
+      ],
+      "anchor": "head"
+    },
+    "graze": {
+      "play": "action",
+      "length": 5.05,
+      "loops": false,
+      "parts": [
+        "beard",
+        "head",
+        "neck"
+      ],
+      "claims": [
+        "head"
+      ],
+      "loop": [
+        1.35,
+        3.75
+      ],
+      "with": [
+        "walk",
+        "run"
+      ]
+    },
+    "warn": {
+      "play": "action",
+      "length": 5.3,
+      "loops": false,
+      "parts": [
+        "beard",
+        "front_leg_left",
+        "head"
+      ],
+      "claims": [
+        "head"
+      ],
+      "loop": [
+        0.5,
+        4.55
+      ],
+      "with": []
+    },
+    "attack": {
+      "play": "action",
+      "length": 1.5,
+      "loops": false,
+      "parts": [
+        "beard",
+        "head",
+        "neck"
+      ],
+      "claims": [],
+      "with": [
+        "walk",
+        "run"
+      ],
+      "marks": {
+        "hit": 0.5
+      },
+      "travel": {
+        "forward": 1.0,
+        "from": 0.2,
+        "to": 0.5
+      }
+    },
+    "sleep": {
+      "play": "action",
+      "length": 18.0,
+      "loops": false,
+      "parts": [
+        "beard",
+        "body",
+        "front_leg_left",
+        "front_leg_right",
+        "head",
+        "hind_leg_left",
+        "hind_leg_right",
+        "skirt_left",
+        "skirt_right"
+      ],
+      "claims": [
+        "body",
+        "neck",
+        "head",
+        "beard",
+        "skirt_right",
+        "skirt_left",
+        "front_leg_right",
+        "front_leg_left",
+        "hind_leg_right",
+        "hind_leg_left"
+      ],
+      "loop": [
+        4.0,
+        10.0
+      ],
+      "with": [],
+      "hurry": {
+        "from": 12.8,
+        "to": 16.6,
+        "least": 1.2
+      }
+    }
+  }
+}
