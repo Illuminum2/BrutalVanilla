@@ -38,6 +38,8 @@ Face (front, 8 wide, right of the mob on the left; E eye, M muzzle, N nostrils, 
 
 from brutalvanilla.build import Box, Model, Part, mirror
 
+import texture
+
 CHEST = (12, 10, 14)
 CHEST_FRONT = -9          # z of the chest's front face
 LOIN = (10, 8, 7)
@@ -97,4 +99,7 @@ def build(form=None):
     hind.add(Box("hind_leg_right", HIND_FLIPPER)).at((0, 0, pelvis_back - 1))
     hips.add(hind)
     hips.add(mirror(hind))
+
+    mob.add_texture("grey_seal", texture.paint(mob))
+    mob.add_texture("grey_seal_blink", texture.paint(mob, blink=True))
     return mob
