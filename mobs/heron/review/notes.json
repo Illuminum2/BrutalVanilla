@@ -49,6 +49,14 @@
       "kind": "update",
       "stage": "animated",
       "text": "Sized down to the real bird: about 1.1 blocks standing instead of 1.31, the rest in proportion (owner's playtest note)"
+    },
+    {
+      "at": "2026-12-09T06:39:39Z",
+      "committed": "2026-12-09T06:40:40Z",
+      "kind": "ship",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "animated"
     }
   ],
   "mob": "heron",

@@ -1,8 +1,8 @@
 # Feedback: heron
 
-- Agent: Claude Code, Claude Opus 5.5
-- Sessions: 3 (update 1, and the owner's change request on it; update 2, the move to layered animations, in one session; the first version was shipped without a feedback note)
-- Rounds: update 1: no notes, shipped after one handover; the owner's request for a blockier model: two handovers (the model with a choice of two heads, then everything), no notes; update 2: made without the review page, not yet handed over
+- Agent: Claude Code, Claude Opus 5.5; update 3: Claude Code, Claude Fable 5.2 (a subagent of the owner's orchestrating session)
+- Sessions: 3 (update 1, and the owner's change request on it; update 2, the move to layered animations, in one session; update 3, the resize, in one session; the first version was shipped without a feedback note)
+- Rounds: update 1: no notes, shipped after one handover; the owner's request for a blockier model: two handovers (the model with a choice of two heads, then everything), no notes; update 2: made without the review page, not yet handed over; update 3: two handovers, one remark from the owner (the neck's bend), relayed by the orchestrator, then Ship
 
 ## What worked well
 
@@ -13,6 +13,9 @@
 - Update 1: in the blockier rebuild, offering two heads side by side with `--options` settled the silhouette in one answer.
 - Update 2: `check`'s warnings were the whole checklist of the move (eight: three old names, the loop mode, the card table, the play file, idle, the join to `fly`), and `measure --animation` printed each loop section's seam jump and kink directly.
 - Update 2: `build` takes about 5 seconds now (two to three minutes in update 1), and `joints` on a 22-second clip under a minute.
+- Update 3: recording `measure --pose`, `measure --animation` and `joints --animation` of the model on `main` for every pose and clip before the first edit, then diffing the same output after the resize, showed in minutes which poses broke (the pick-up's bill 0.28 texel in the ground, the sleeping neck through the folded leg, the trailing legs through the lower tail) and which `CHECK` lines were the old ones.
+- Update 3: the walk needed nothing: `gait.walk` took the 7-texel leg and the 3-texel foot and gave the stride (0.60 to 0.53 blocks) and a slide of 0.02 texel by itself; every `Timeline(planted=...)` clip kept its feet on the ground unchanged.
+- Update 3: `build --compare` named the cubes whose size changed, and `ascii --cube ... --face ...` showed the shoulder patch and the face on the smaller boxes without opening a picture.
 
 ## What did not work
 
@@ -22,6 +25,10 @@
 - Update 1: in the blockier rebuild, after the owner's change request the page still carries the old Ship and `notes --wait` says no second Ship is needed, also when the whole model is new. The contributor's word had to be asked for with a `--question`.
 - Update 2: `check` asked to run `preview` for the old committed animation strips, which `preview` no longer makes; they had to be deleted by hand ([heron-stale-animation-strips.md](heron-stale-animation-strips.md)).
 - Update 2: `own_scale` cannot breathe a body group that has no box of its own (the heron's `body` only carries the tilted torso): on the torso the anchor is a part no gait claims, so the breath was written by hand on `body`.
+- Update 3: my resize handed over a kink in the neck that no tool flagged. I shortened the lower neck box from 5 to 4 and kept the upper box's pivot 2 texels in front of it, as on `main`; the leaning lower box then reaches 1.4 texels forward, not 1.9, so the upper box's front stood 0.95 texel ahead of the lower one's at the bend (0.48 on `main`) and the lower box's back corner 0.8 texel out behind. `joints` showed the pair as touching (overlap 0.67, was 0.86), no gap, no `CHECK`, and I looked at the side view and took it for the S. The owner saw it at once. What would have caught it: comparing, for every joint between two boxes at an angle, how far the outer corners of the two boxes stand apart on each side of the bend with the same figure on `main`, before the handover; I did that only after the remark.
+- Update 3: `joints` at rest gives overlap and contact of a joint but not the step between the two boxes' surfaces on the outside of a bend, which is what the eye reads as a kink.
+- Update 3: the run was made by a subagent that must not block on `notes --wait`. The orchestrator reported that the review page offers no approval or Ship while no agent waits, so a second process had to wait on the page for the owner while the page was otherwise ready.
+- Update 3: a pose that touches the body (`CHEST`, `PICK`, `SLEEPING`) holds absolute angles and texel offsets tuned to one body; each had to be found again by trial (three to four tries each) after the resize and again after the neck moved.
 
 ## Tips and tricks
 
@@ -33,8 +40,13 @@
 - Update 1: in the blockier rebuild, a throwaway script that renders the old and the new `POSES` in one sheet shows at once which poses broke.
 - Update 2: to end a take-off in `fly`'s first pose and moving as it moves there, keep fly's formulas in one module-level table and add them to the take-off as `ramp(t) * f(t - length)` (and to the landing as `(1 - ramp(t)) * f(t)`); the 13.3-degree miss on the wing tips went to 0 and the wing crosses the join at the same speed.
 - Update 2: to merge `fall_asleep`, `sleep` and `wake_up`, shift each old formula by its new start (`wave(a, p, phase - shift / p)`, `twitch(at + shift, ...)`); run `joints` on the old clips in a scratch copy of `main` and compare the worst figures, which came out the same.
+- Update 3: to resize a finished mob, keep every part's pivot in the same place relative to its boxes and resize box by box, then go through the constants in texels (heave, flare, dip, shifts, `pos(...)` in poses) and scale those; angles mostly stay. Rebuild after each group and diff against the recorded baseline.
+- Update 3: when a leaning box gets shorter, its far end moves sideways as well as down (length x sin of the lean): move the next part's pivot by that, not only by the height. For the heron: 1 texel shorter at 28 degrees is 0.47 texel less reach, so the upper neck went 1 texel back.
+- Update 3: a throwaway script that imports a `build.py` and prints each cube's world bounds in a pose (`geometry.cube_matrices(model, pose.offsets(model))`) answers "where is the bill's tip" for the old and the new model side by side; `measure --pose` gives only the lowest point and the clashes.
 
 ## Problems found
 
 - Update 1: `fly` does not start in exactly the pose `take_off` ends in (its own heave and beat, 0.9 texel at most), and `land` starts in the same one; it was approved so.
 - Update 2: the problem of update 1 above is gone: `take_off` ends in and `land` starts from `fly`'s first frame (within 0.2 degree, `check`).
+- Update 3: `behaviour.md` still says the spread wing is stretched by 1.3; `build.py` has used 1.2 since note 18. Not changed here: outside what the update is for.
+- Update 3: the card's `length` had no stated meaning for a bird whose bill and wing tips reach far beyond the body (0.9 on the card, 1.18 or 1.46 measured, depending on what is counted); it is now the bill's tip to the torso's end, and the script's header says so.
