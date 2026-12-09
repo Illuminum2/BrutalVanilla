@@ -79,7 +79,7 @@ body:
     id: ecotype_of
     attributes:
       label: Ecotype of
-      description: "Optional: for an ecotype only, the id of the mob it comes from (the same animal elsewhere, with another body: the woolly rhinoceros is an ecotype of rhinoceros)."
+      description: "Optional: for an ecotype only, the id of the mob it comes from (the same animal elsewhere, with another body: a coastal bear is an ecotype of bear)."
       placeholder: bear
   - type: textarea
     id: forms
