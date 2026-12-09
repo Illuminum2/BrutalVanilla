@@ -13,10 +13,17 @@
       "open_notes": [],
       "page_lang": "en",
       "stage": "model"
+    },
+    {
+      "at": "2026-12-09T09:16:52Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "texture"
     }
   ],
   "mob": "eurasian_otter",
-  "next": 2,
+  "next": 3,
   "notes": [
     {
       "camera": null,
@@ -84,6 +91,77 @@
       "stage": "concept",
       "status": "resolved",
       "text": ""
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 882,
+        "part": null,
+        "pitch": -2.0,
+        "time": 0.0,
+        "width": 821,
+        "yaw": 359.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-09T09:15:38Z",
+      "model": "eurasian_otter.bbmodel",
+      "number": 2,
+      "page_lang": "en",
+      "point": {
+        "cube": "skull",
+        "face": "north",
+        "part": "body/head",
+        "pivot": [
+          0.0,
+          4.0,
+          -5.0
+        ],
+        "pixel": [
+          445,
+          371
+        ],
+        "position": [
+          -0.99,
+          5.45,
+          -8.0
+        ],
+        "side": "front",
+        "texel": [
+          5,
+          17
+        ]
+      },
+      "reply": {
+        "at": "2026-12-09T09:16:30Z",
+        "change": "870ddeff74da",
+        "evidence": {
+          "region": [
+            413,
+            339,
+            477,
+            403
+          ],
+          "region_changed": 600,
+          "region_pixels": 4096,
+          "view_changed": 11474,
+          "view_pixels": 724122
+        },
+        "text": "Face and front closer to a real otter: the pale bib on the chest's front was 6 texels wide beside the head (a cream band at muzzle height); now only the middle 4 columns below the head (y 2..4, ragged sides), the shoulders beside the head brown as on the real animal. The nose pad (2 texels) is framed by lighter fur (bear_fur 3) on the muzzle's top row, so it no longer runs into the eyes. Feet: near-black badger_dark -> dark brown bear_fur 0..1, as real otter feet are brown. Lips and chin stay cream (lynx_cream 2)."
+      },
+      "stage": "texture",
+      "status": "resolved",
+      "text": "make him more realistic",
+      "version": {
+        "built": "2026-12-09T09:14:28Z",
+        "hash": "995cf58e6b44"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
     }
   ]
 }

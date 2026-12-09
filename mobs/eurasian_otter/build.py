@@ -39,6 +39,8 @@ Face (the front of the head, x -2..2 from the mob's left to its right, y from 6 
 
 from brutalvanilla.build import Box, Model, Part, mirror
 
+import texture
+
 TORSO = (6, 4, 10)
 LEG = (2, 3, 2)
 TAIL_DROOP = 15     # degrees the tail base hangs at rest
@@ -72,4 +74,7 @@ def build(form=None):
     base = tail.add(Box("tail", (4, 2, 4))).at((-2, 3, 4))
     tip = tail.add(Part("tail_tip", pivot=(0, 4, 8), rotation=(TIP_DROOP, 0, 0)))
     tip.add(Box("tail_tip", (2, 2, 3))).attach(base, "back")
+
+    mob.add_texture("eurasian_otter", texture.paint(mob))
+    mob.add_texture("eurasian_otter_blink", texture.paint(mob, blink=True))
     return mob
