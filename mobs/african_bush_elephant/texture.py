@@ -113,7 +113,19 @@ def paint(model, blink=False, form=None):
     # The head carries the eye and the gland: a calmer break-up keeps its sides to seven colours.
     sheet.shade(HIDE, break_up(hide, shift=0.4, scale=6, speckle=0.0), cubes=["skull"])
     sheet.shade(HIDE, break_up(ear, shift=0.65, scale=5, speckle=0.01), cubes=EARS)
-    sheet.shade(IVORY, break_up(tusk, shift=0.3, speckle=0.02), cubes=TUSKS)
+    if form != "young":                 # the calf has no tusks
+        sheet.shade(IVORY, break_up(tusk, shift=0.3, speckle=0.02), cubes=TUSKS)
+    if form == "old":
+        # Sunken temples, a hollow above and behind the eye; the ears torn at the back and lower
+        # edge, a few notches through the ear (different on each side).
+        sheet.shade(HIDE, lambda p: np.where((np.abs(p.nx) > 0.5) & (p.z > -36) & (p.z < -31) & (p.y > 42) & (p.y < 47), 2, np.nan),
+                    cubes=["skull"])
+        sheet.clear(cubes=EARS, where=lambda p: (((p.z > -11) & (p.y < 40) & (p.y > 33)) | ((p.y < 29) & (p.z > -22)))
+                    & (p.noise(1.2, 61 + (p.x > 0)) < 0.45))
+    if form == "young":
+        # A calf's sparse dark hair, on the head and along the back.
+        sheet.shade(DARK, lambda p: np.where((p.ny > 0.5) & (p.grain(71) < 0.12), 4, np.nan),
+                    cubes=["skull", "chest", "rump"])
     sheet.shade(DARK, break_up(lambda p: 1.5 + 0 * p.y, shift=0.8), cubes=["tail_tuft"])
     sheet.clear(cubes="tail_tuft", where=lambda p: (p.fy == p.fh - 1) & (p.noise(0.7, 3) < 0.5))
     sheet.feature("trunk_4", "down", NOSTRILS, RAMPS)

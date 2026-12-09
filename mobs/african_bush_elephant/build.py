@@ -85,6 +85,19 @@ TUSK = {
     "splay": 6,               # outward
 }
 
+# The forms (layout.md, forms and coats): the cow's tusks thin and short; the old bull's long and
+# heavy, nearly to the ground; the calf without tusks, with a larger head and a short trunk. The
+# body, legs and ears stay the adult's, so every pose and the walk fit all four.
+FEMALE_TUSK = TUSK | {"base": (2, 10, 2), "tip": (2, 7, 2), "angle": 20, "tip_angle": 40, "splay": 8}
+OLD_TUSK = TUSK | {"base": (4, 15, 4), "tip": (4, 12, 4), "angle": 22, "tip_angle": 40, "splay": 5}
+FORMS = {
+    None: {"skull": SKULL, "trunk_top": TRUNK_TOP, "trunk_z": TRUNK_Z, "trunk": TRUNK, "tusk": TUSK},
+    "female": {"skull": SKULL, "trunk_top": TRUNK_TOP, "trunk_z": TRUNK_Z, "trunk": TRUNK, "tusk": FEMALE_TUSK},
+    "old": {"skull": SKULL, "trunk_top": TRUNK_TOP, "trunk_z": TRUNK_Z, "trunk": TRUNK, "tusk": OLD_TUSK},
+    "young": {"skull": (20, 28, 50, -42, -24), "trunk_top": 30, "trunk_z": -41,
+              "trunk": ((8, 8, 6), (6, 7, 4), (4, 6, 4), (4, 4, 4)), "tusk": None},
+}
+
 # An ear: pivot at the head's back corner; boxes hang back from it over the shoulder.
 EAR_PIVOT = (12, 51, -27)     # a texel inside the chest's side at the root
 EAR_UPPER = (1, 14, 18)
@@ -108,13 +121,13 @@ def leg(end):
     return part
 
 
-def trunk(head):
+def trunk(head, m):
     """The trunk: four segments, each a part hanging from the one above."""
-    parent, top = head, TRUNK_TOP
-    for i, ((w, h, d), curl) in enumerate(zip(TRUNK, TRUNK_CURL)):
-        part = parent.add(Part(f"trunk_{i + 1}", pivot=(0, top, TRUNK_Z), rotation=(curl, 0, 0)))
+    parent, top, tz = head, m["trunk_top"], m["trunk_z"]
+    for i, ((w, h, d), curl) in enumerate(zip(m["trunk"], TRUNK_CURL)):
+        part = parent.add(Part(f"trunk_{i + 1}", pivot=(0, top, tz), rotation=(curl, 0, 0)))
         overlap = 0 if i == 0 else 1
-        part.add(Box(f"trunk_{i + 1}", (w, h, d))).at((-w // 2, top - h + overlap, TRUNK_Z - d // 2))
+        part.add(Box(f"trunk_{i + 1}", (w, h, d))).at((-w // 2, top - h + overlap, tz - d // 2))
         parent, top = part, top - h + overlap
 
 
@@ -149,11 +162,13 @@ def build(form=None):
     for name, w, y0, y1, z0, z1 in BODY:
         body.add(Box(name, (w, y1 - y0, z1 - z0))).at((-w // 2, y0, z0))
 
+    m = FORMS[form]
     head = body.add(Part("head", pivot=NECK))
-    w, y0, y1, z0, z1 = SKULL
+    w, y0, y1, z0, z1 = m["skull"]
     head.add(Box("skull", (w, y1 - y0, z1 - z0))).at((-w // 2, y0, z0))
-    trunk(head)
-    head.add(mirror(tusk(head, TUSK)))
+    trunk(head, m)
+    if m["tusk"]:
+        head.add(mirror(tusk(head, m["tusk"])))
     head.add(mirror(ear(head)))
 
     for end in ("front", "hind"):
@@ -209,8 +224,8 @@ LEFT_EDGE = (-13, 24, 0)        # the lower left edge of chest and rump: it roll
 SITTING = Pose(body=rot(28, about=FRONT_HIPS), front_leg_right=rot(-28), front_leg_left=rot(-28),
                hind_leg_right=rot(-102), hind_leg_left=rot(-102), head=rot(-15), tail=rot(-30))
 # On the chest: the forelegs folded back under it, the hind legs stretched back.
-LYING = Pose(body=pos(0, -18, 0), front_leg_right=rot(-84), front_leg_left=rot(-84),
-             hind_leg_right=rot(-82), hind_leg_left=rot(-82), head=rot(4),
+LYING = Pose(body=pos(0, -19, 0), front_leg_right=rot(-84), front_leg_left=rot(-84),
+             hind_leg_right=rot(-82), hind_leg_left=rot(-82), head=rot(16),   # the head up, the tusks clear of the ground
              trunk_1=rot(30), trunk_2=rot(30), trunk_3=rot(30), tail=rot(-20))
 ROLLING = LYING | Pose(body=rot(0, 0, 45, about=LEFT_EDGE) + pos(0, -21, 0),
                        front_leg_right=rot(-35), hind_leg_right=rot(-40))
