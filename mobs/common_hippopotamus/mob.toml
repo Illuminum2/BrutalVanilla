@@ -6,7 +6,7 @@ real_animal = "Common hippopotamus (Hippopotamus amphibius)"
 habitat = "Rivers, lakes and swamps of warm grassland"
 size = { length = 3.4, height = 1.5, width = 1.35 }   # blocks, standing
 neighbours = ["ravager", "turtle"]
-stage = "texture"
+stage = "animated"
 source = "script"
 palettes = ["hippo_hide", "hippo_pink", "boar_tusk"]
 authors = ["AntonGschwendtner"]
@@ -27,6 +27,13 @@ attack = "A gaping bite: the jaw opens, the head lunges forward and snaps shut; 
 [planned]
 tail_swish = "The short flat tail swishes to one side and back"
 wallow = "Lies down and rolls in mud at the water's edge, gets up"
+
+[play]
+graze = { loop = [1.5, 4.7], claims = ["head", "jaw"] }
+warn = { loop = [0.9, 3.3], claims = ["jaw", "ear_right", "ear_left"] }
+attack = { claims = ["jaw", "ear_right", "ear_left"], marks = { hit = 0.48 }, travel = { forward = 0.5, from = 0.3, to = 0.48 } }
+sleep = { loop = [2.9, 10.9], hurry = { from = 13.3, to = 16.3, least = 1.2 }, claims = ["body", "head", "jaw", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "ear_right", "ear_left"] }
+ear_flick = { every = [3, 10] }
 
 [forms]
 old = "Old bull: pale fight scars on the flanks and neck, heavier jowls"

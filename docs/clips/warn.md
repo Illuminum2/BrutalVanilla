@@ -53,3 +53,10 @@ warn = { loop = [0.95, 3.65], claims = ["tail", "ear_right", "ear_left"] }    # 
 
 None the owner has called good yet. The bison's paws (`mobs/bison/build.py`,
 `warn`), the rhinoceros's stamps.
+
+The hippopotamus's (2026-12): the threat yawn. The head comes up 28
+degrees and the lower jaw (a part of its own, hinged under the ear)
+drops 85 degrees by 0.8 s, ease `out`; the loop section (0.9 to 3.3 s)
+holds it wide open while the head swings slowly, `wave(10, 2.4)` of yaw;
+the jaw shuts fast first (to -20 in 0.2 s, ease `in`), then the head.
+It claims the jaw and the ears, not the head.

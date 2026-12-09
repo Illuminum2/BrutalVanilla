@@ -20,6 +20,13 @@
       "open_notes": [],
       "page_lang": "de",
       "stage": "texture"
+    },
+    {
+      "at": "2026-12-09T10:17:45Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "de",
+      "stage": "animated"
     }
   ],
   "mob": "common_hippopotamus",
@@ -216,7 +223,7 @@
         }
       ],
       "stage": "texture",
-      "status": "resolved",
+      "status": "accepted",
       "text": "The texture looks bad, why do you have these stripes around the body?",
       "version": {
         "built": "2026-12-09T09:21:28Z",
@@ -320,7 +327,7 @@
         }
       ],
       "stage": "texture",
-      "status": "resolved",
+      "status": "accepted",
       "text": "From the front the eyes do not look like eyes",
       "version": {
         "built": "2026-12-09T09:22:33Z",
@@ -440,7 +447,7 @@
         "text": "Removed: the pink patches at both mouth corners (the back 4 texels of the muzzle's and jaw's sides, y 11-15) are gone; those sides are now hide only, shades 2-4 on the jaw and 3-4 on the muzzle. Pink stays under the belly and jaw and in a few patches low on the flanks."
       },
       "stage": "texture",
-      "status": "resolved",
+      "status": "accepted",
       "text": "Remove these two pink parts",
       "version": {
         "built": "2026-12-09T09:23:28Z",
@@ -511,7 +518,7 @@
         "text": "The jaw is 2 texels wider than the skull, so behind the muzzle (z -27..-22) its top showed as a strip on each side, painted as the inside of the mouth. That part of the jaw's top is now hide, shades 1-4; pink stays only under the muzzle, where it shows only when the mouth opens."
       },
       "stage": "texture",
-      "status": "resolved",
+      "status": "accepted",
       "text": "Stoill pink here",
       "version": {
         "built": "2026-12-09T09:30:35Z",
