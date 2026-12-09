@@ -6,10 +6,17 @@
       "open_notes": [],
       "page_lang": "de",
       "stage": "concept"
+    },
+    {
+      "at": "2026-12-09T09:18:59Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "de",
+      "stage": "model"
     }
   ],
   "mob": "common_hippopotamus",
-  "next": 2,
+  "next": 3,
   "notes": [
     {
       "camera": null,
@@ -100,6 +107,50 @@
       },
       "stage": "concept",
       "status": "accepted",
+      "text": ""
+    },
+    {
+      "camera": null,
+      "created": "2026-12-09T09:18:33Z",
+      "model": null,
+      "number": 2,
+      "page_lang": "de",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-09T09:13:35Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "3.4 x 1.5 x 1.35"
+              ],
+              "text": ""
+            },
+            "header": "Size",
+            "kind": "single",
+            "options": [
+              {
+                "description": "about as long as the rhino, lower and wider: a barrel, still lighter-looking than the rhino",
+                "label": "3.4 x 1.5 x 1.35",
+                "recommended": true
+              },
+              {
+                "description": "as the card says, bigger than the rhino",
+                "label": "4 x 1.5 x 1.6",
+                "recommended": false
+              }
+            ],
+            "question": "The card asks for 4 x 1.5 x 1.6 blocks (length x height x width). The hippo averages 1.5 t (Wikipedia) and is lighter than a white rhinoceros, whose model measures 3.45 x 1.69 x 1.25 blocks; at 4 long and 1.6 wide the hippo would be clearly bigger than the rhino. Shoulder height 1.40-1.65 m fits 1.5. Which size?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-09T09:18:41Z",
+        "change": "b9e330067bf7",
+        "text": "Card size 4 x 1.5 x 1.6 -> 3.4 x 1.5 x 1.35 blocks; the model measures 3.38 x 1.5 x 1.38 (54 x 24 x 22 texels), against the rhino's 3.45 x 1.69 x 1.25."
+      },
+      "stage": "model",
+      "status": "resolved",
       "text": ""
     }
   ]
