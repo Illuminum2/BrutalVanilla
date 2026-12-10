@@ -76,6 +76,10 @@ gait.walk(mob, anim, GALLOP, swing=18, body=gait.body_motion(heave=0.25))
   of fore and hind leg overlapping by 0.22 texel (the shorter fore legs
   swing 37 degrees then); 24 still warned once the body pitched, 22 is
   clean. On short legs set two texels apart, start near 22.
+- tiger: a rotary gallop (hind left 0, hind right 0.1, fore right 0.45,
+  fore left 0.57, duty 0.3, 0.5 s, swing 24) measured slide 0.08 and sink
+  0.04; a form with shorter legs (the cub) keeps the angles and scales the
+  heave by its legs' length.
 
 ## Examples
 

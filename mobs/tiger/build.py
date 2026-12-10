@@ -44,7 +44,7 @@ C white cheek, M muzzle front, N nose pad, J jaw; R the ruffs beside the skull):
 import numpy as np
 
 from brutalvanilla import gait
-from brutalvanilla.animate import REST, Pose, Timeline, between, curve, own_scale, pos, rot, twitch, wave
+from brutalvanilla.animate import REST, Move, Pose, Timeline, between, curve, own_scale, pos, rot, twitch, wave
 from brutalvanilla.build import Box, Model, Part, mirror
 
 import texture
@@ -150,33 +150,90 @@ POSES = {"crouch": CROUCH, "leap": LEAP, "air": AIR, "reach": REACH, "land": LAN
          "inhale": INHALE, "roaring": ROARING, "up": UP}
 
 
+# The body per form (texels). The adult's numbers are the main model's; the old tiger has the adult's
+# body with the loose belly skin hanging a texel under the rump; the cub (a few months old) is about
+# 0.7 of the adult's height and 0.6 of its length, with the adult's head width on a narrower body, legs
+# as thick as the adult's (the big paws) but short, a short tail and no cheek ruffs.
+ADULT = dict(back=15, body_pivot=11, width=10, chest=(8, 11), rump=(7, 10), skull=(8, 6, 6), skull_drop=1,
+             muzzle=(4, 2, 2), jaw=(4, 1, 2), ruff=(1, 4, 3), ear=(2, 2, 1), fore=(4, 8, 4), hind=(4, 9, 4),
+             tail=(6, 6, 5), belly=None, fore_back=1)
+OLD = {**ADULT, "belly": (8, 1, 4)}   # z 0..4, in front of the hind legs (z 5..9)
+CUB = dict(back=10, body_pivot=7, width=8, chest=(5, 7), rump=(5, 6), skull=(8, 6, 5), skull_drop=0,
+           muzzle=(4, 2, 1), jaw=(4, 1, 1), ruff=None, ear=(2, 2, 1), fore=(4, 6, 4), hind=(4, 6, 4),
+           tail=(4, 4, 3), belly=None, fore_back=2)   # forelegs 1 further back: clear of the big head
+BODY = {None: ADULT, "old": OLD, "young": CUB}
+COATS = (None, "pale", "snow")   # the card's [coats]: textures painted by texture.paint(coat=...)
+
+# How the model being built differs from the adult the poses are written for (set by build()):
+# k, its scale for moves in texels (the cub's legs and body are about 0.7 of the adult's); and the
+# points poses turn about, read from its own model.
+FIT = {"k": 1.0, "about": {}, "head_lift": 0.0}   # head_lift: texels more where a pose lifts the head (the cub's)
+
+
+def K():
+    """The scale of moves in texels for the model being built (1 for the adult)."""
+    return FIT["k"]
+
+
+def P(pose):
+    """The pose for the model being built: every move in texels at its scale (the head's at the
+    adult's), a turn about the adult's hips or body pivot about its own."""
+    k = FIT["k"]
+    if k == 1.0:
+        return pose
+    out = {}
+    for part, move in pose.parts.items():
+        about = FIT["about"].get(move.about, move.about)
+        # the cub's head is the adult's size: its moves keep the adult's texels, so it clears the paws
+        m = 1.0 if part in ("head", "jaw") else k
+        position = tuple(c * m for c in move.position)
+        if part == "head" and move.position[1] > 0:   # a lifted head: the cub's big head higher still
+            position = (position[0], position[1] + FIT["head_lift"], position[2])
+        out[part] = Move(move.rotation, position, move.scale, about)
+    return Pose(**out)
+
+
 def build(form=None):
+    """The main model (the adult male), or a form: "old" (the adult's body with loose belly skin; a
+    faded coat, scars) or "young" (the cub: a big head, short legs, a short tail, no ruffs). Every
+    model has the coats as textures, the snow coat's longer ruff in coat_snow_ruff."""
     mob = Model("tiger")
+    d = BODY[form]
+    back, half = d["back"], d["width"] // 2
+    (chest_h, chest_l), (rump_h, rump_l) = d["chest"], d["rump"]
 
-    body = mob.add(Part("body", pivot=(0, 11, 0)))
-    chest = body.add(Box("chest", (10, 8, 11))).at((-5, BACK - 8, -11))   # note 5: shorter, 24 -> 21 in all
-    rump = body.add(Box("rump", (10, 7, 10))).at((-5, BACK - 7, 0))
+    body = mob.add(Part("body", pivot=(0, d["body_pivot"], 0)))
+    chest = body.add(Box("chest", (d["width"], chest_h, chest_l))).at((-half, back - chest_h, -chest_l))   # note 5: shorter
+    rump = body.add(Box("rump", (d["width"], rump_h, rump_l))).at((-half, back - rump_h, 0))
+    if d["belly"]:   # the old tiger's loose belly skin, level with the chest's underside
+        w, h, l = d["belly"]
+        body.add(Box("belly", (w, h, l))).at((-w // 2, back - rump_h - h, 0))
 
-    head = body.add(Part("head", pivot=(0, 11, -11)))   # the neck, at the chest's front face
-    skull = head.add(Box("skull", (8, 6, 6))).attach(chest, "front", align=["top"], inset=1, offset={"bottom": 1})
-    muzzle = head.add(Box("muzzle", (4, 2, 2))).attach(skull, "front", align=["bottom"], offset={"top": 1})
+    head = body.add(Part("head", pivot=(0, d["body_pivot"], -chest_l)))   # the neck, at the chest's front face
+    skull = head.add(Box("skull", d["skull"])).attach(chest, "front", align=["top"], inset=1, offset={"bottom": d["skull_drop"]})
+    muzzle = head.add(Box("muzzle", d["muzzle"])).attach(skull, "front", align=["bottom"], offset={"top": 1})
     jaw = head.add(Part("jaw"))
-    chin = jaw.add(Box("jaw", (4, 1, 2))).attach(muzzle, "bottom", align=["front"])
+    chin = jaw.add(Box("jaw", d["jaw"])).attach(muzzle, "bottom", align=["front"])
     jaw.pivot = chin.point("top", "back")
-    ruff = head.add(Box("ruff_right", (1, 4, 3))).attach(skull, "right", align=["bottom", "back"], offset={"front": 1})
-    head.add(Box("ruff_left", (1, 4, 3))).attach(skull, "left", align=["bottom", "back"], offset={"front": 1})
+    if d["ruff"]:
+        head.add(Box("ruff_right", d["ruff"])).attach(skull, "right", align=["bottom", "back"], offset={"front": 1})
+        head.add(Box("ruff_left", d["ruff"])).attach(skull, "left", align=["bottom", "back"], offset={"front": 1})
     ear = head.add(Part("ear_right"))
-    ear_box = ear.add(Box("ear_right", (2, 2, 1))).attach(skull, "top", align=["right", "back"], offset={"front": 1})
+    ear_box = ear.add(Box("ear_right", d["ear"])).attach(skull, "top", align=["right", "back"], offset={"front": 1})
     ear.pivot = ear_box.point("bottom", "back")
     head.add(mirror(ear))
+    # The snow coat's longer fur: a fringe hanging from the back of the jaw line (shown with that coat only).
+    snow = head.add(Part("coat_snow_ruff"))
+    fringe = snow.add(Box("coat_snow_ruff", (skull.size[0], 2, 0))).attach(skull, "bottom", align=["back"], offset={"front": 2})   # 1 in front of the chest
+    snow.pivot = fringe.point("top")
 
     front = Part("front_leg_right")
-    column = front.add(Box("front_leg_right", (4, 8, 4))).attach(chest, "bottom", align=["right", "front"], inset=1,
-                                                                 offset={"back": 1})
+    column = front.add(Box("front_leg_right", d["fore"])).attach(chest, "bottom", align=["right", "front"], inset=1,
+                                                               offset={"back": d["fore_back"]})
     front.pivot = column.point("top")
     hind = Part("hind_leg_right")
-    column = hind.add(Box("hind_leg_right", (4, 9, 4))).attach(rump, "bottom", align=["right", "back"], inset=1,
-                                                               offset={"front": 1})
+    column = hind.add(Box("hind_leg_right", d["hind"])).attach(rump, "bottom", align=["right", "back"], inset=1,
+                                                             offset={"front": 1})
     hind.pivot = column.point("top")
     for leg in (front, hind):
         body.add(leg)
@@ -184,21 +241,34 @@ def build(form=None):
 
     # The tail: three segments in a chain, laid out straight back from the rump's top back edge and
     # bent at rest by each part's pitch.
+    lengths = d["tail"]
     tail = body.add(Part("tail", rotation=(TAIL_REST[0], 0, 0)))
-    base = tail.add(Box("tail", (2, 2, 6))).attach(rump, "back", align=["top"], inset=1, offset={"bottom": 1})
+    base = tail.add(Box("tail", (2, 2, lengths[0]))).attach(rump, "back", align=["top"], inset=1, offset={"bottom": 1})
     tail.pivot = base.point("front")
     mid = tail.add(Part("tail_mid", rotation=(TAIL_REST[1], 0, 0)))
-    middle = mid.add(Box("tail_mid", (2, 2, 6))).attach(base, "back", inset=1)   # 1 into the segment before,
-    mid.pivot = base.point("back")                                                # so a bend opens no notch
+    middle = mid.add(Box("tail_mid", (2, 2, lengths[1]))).attach(base, "back", inset=1)   # 1 into the segment before,
+    mid.pivot = base.point("back")                                                         # so a bend opens no notch
     tip = mid.add(Part("tail_tip", rotation=(TAIL_REST[2], 0, 0)))
-    end = tip.add(Box("tail_tip", (2, 2, 5))).attach(middle, "back", inset=1)
+    tip.add(Box("tail_tip", (2, 2, lengths[2]))).attach(middle, "back", inset=1)
     tip.pivot = middle.point("back")
 
+    k = 1.0 if form != "young" else (back - chest_h) / (ADULT["back"] - ADULT["chest"][0])   # chest height: 5/7
+    FIT["k"] = k
+    FIT["head_lift"] = 1.0 if form == "young" else 0.0
+    FIT["about"] = {HIND_HIPS: (0,) + tuple(hind.pivot[1:]), FRONT_HIPS: (0,) + tuple(front.pivot[1:]),
+                    (0, 11, 0): body.pivot}
     for animate in (walk, run, stalk, swim, breathe, sway, gestures, pounce, attack, eat_ground, sleep, rub, roar, scratch):
         animate(mob)
+    FIT["k"], FIT["about"], FIT["head_lift"] = 1.0, {}, 0.0
 
-    mob.add_texture(mob.name, texture.paint(mob))
-    mob.add_texture(f"{mob.name}_blink", texture.paint(mob, blink=True))
+    geo = dict(back=back, half=half, belly=back - chest_h, rump_belly=back - rump_h, skull_front=skull.from_[2],
+               skull_bottom=skull.from_[1], tail_pivot=(tail.pivot[1], tail.pivot[2]),
+               tail_steps=(lengths[0], lengths[1] - 1, lengths[2] - 1), neck=d["body_pivot"])
+    name = mob.name if form is None else f"{mob.name}_{form}"
+    for coat in COATS:
+        coat_name = name if coat is None else f"{name}_{coat}"
+        mob.add_texture(coat_name, texture.paint(mob, geo, form=form, coat=coat))
+        mob.add_texture(f"{coat_name}_blink", texture.paint(mob, geo, form=form, coat=coat, blink=True))
     return mob
 
 
@@ -216,7 +286,7 @@ def walk(mob):
     hips, the curve running down it."""
     anim = mob.animation("walk", 1.2, "loop")
     result = gait.walk(mob, anim, TIGER_WALK, swing=18,
-                       body=gait.body_motion(roll=1.5, pitch=0.8, heave=0.3, surge=0.3, sway=0.2))
+                       body=gait.body_motion(roll=1.5, pitch=0.8, heave=0.3 * K(), surge=0.3 * K(), sway=0.2 * K()))
     curve(anim, "head", "rotation", x=wave(1.5, 0.6, -0.12), y=wave(2.5, 1.2, -0.1), z=wave(-1.0, 1.2, -0.05))
     for ear, side in (("ear_right", 1), ("ear_left", -1)):
         curve(anim, ear, "rotation", x=wave(3, 0.6, -0.25), z=side * wave(2, 1.2, -0.3))
@@ -229,7 +299,7 @@ def run(mob):
     back, the tail out behind for balance, rocking with the stride."""
     anim = mob.animation("run", RUN, "loop")
     result = gait.walk(mob, anim, GALLOP, swing=24,
-                       body=gait.body_motion(pitch=wave(2.0, RUN, 0.05), heave=wave(0.3, RUN, -0.125)))
+                       body=gait.body_motion(pitch=wave(2.0, RUN, 0.05), heave=wave(0.3 * K(), RUN, -0.125)))
     curve(anim, "head", "rotation", x=-6 + wave(-2.0, RUN, 0.0))
     for ear in EARS:
         curve(anim, ear, "rotation", x=20 + wave(3, RUN, -0.15))
@@ -244,8 +314,8 @@ def stalk(mob):
     forward, the ears forward, the tail low and still but for its tip."""
     anim = mob.animation("stalk", 2.0, "loop")
     result = gait.walk(mob, anim, TIGER_WALK, swing=12,
-                       body=gait.body_motion(roll=0.6, pitch=lambda t: -1.0, heave=lambda t: -0.3))
-    curve(anim, "head", "position", y=-1.5, z=-0.5)
+                       body=gait.body_motion(roll=0.6, pitch=lambda t: -1.0, heave=lambda t: -0.3 * K()))
+    curve(anim, "head", "position", y=-1.5 * K(), z=-0.5 * K())
     curve(anim, "head", "rotation", x=-4 + wave(-0.4, 1.0, -0.05))
     for ear in EARS:
         curve(anim, ear, "rotation", x=-8)
@@ -264,8 +334,10 @@ def swim(mob):
     curve(anim, "hind_leg_right", "rotation", x=-25 + wave(25, length, 0.25))
     curve(anim, "hind_leg_left", "rotation", x=-25 + wave(25, length, 0.75))
     curve(anim, "body", "rotation", x=3, z=wave(1.5, length, 0.1))      # the front a little higher
-    curve(anim, "body", "position", y=wave(0.3, length / 2, 0.1))
+    curve(anim, "body", "position", y=wave(0.3 * K(), length / 2, 0.1))
     curve(anim, "head", "rotation", x=10 + wave(1.5, length / 2, -0.05))   # nose up out of the water
+    if FIT["head_lift"]:
+        curve(anim, "head", "position", y=FIT["head_lift"])                 # the cub's big head clear of the paws
     curve(anim, "tail", "rotation", x=-50, y=wave(6, length, -0.2))
     curve(anim, "tail_mid", "rotation", x=30, y=wave(8, length, -0.3))
     curve(anim, "tail_tip", "rotation", x=35, y=wave(10, length, -0.4))
@@ -301,7 +373,7 @@ def gestures(mob):
 def arc(s):
     """The body's height in the pounce: a thrown body's curve between take-off and touchdown."""
     half = (TOUCHDOWN - TAKEOFF) / 2
-    return np.maximum(0.0, LEAP_HEIGHT * (1 - ((s - TAKEOFF - half) / half) ** 2))
+    return np.maximum(0.0, K() * LEAP_HEIGHT * (1 - ((s - TAKEOFF - half) / half) ** 2))
 
 
 def pounce(mob):
@@ -309,11 +381,11 @@ def pounce(mob):
     push off, the forelegs reaching to grab, land on the forepaws, settle back to rest."""
     anim = mob.animation("pounce", 3.8, "once")
     t = Timeline(anim, ground=True, tolerance={"rotation": 0.1, "position": 0.01})
-    t.at(0, REST).at(0.45, CROUCH, lag=LATE)
+    t.at(0, REST).at(0.45, P(CROUCH), lag=LATE)
     t.hold(until=2.1, lag={})
-    t.at(TAKEOFF, LEAP, ease="in", lag=LATE)
-    t.at(2.55, AIR, lag=LATE).at(2.75, REACH, lag=LATE)
-    t.at(TOUCHDOWN, LAND, ease="in", lag=LATE)
+    t.at(TAKEOFF, P(LEAP), ease="in", lag=LATE)
+    t.at(2.55, P(AIR), lag=LATE).at(2.75, P(REACH), lag=LATE)
+    t.at(TOUCHDOWN, P(LAND), ease="in", lag=LATE)
     t.at(3.5, REST, ease="settle", amount=0.08, lag=LATE)
     t.add("body", "position", y=arc)
     t.add("body", "rotation", y=between(wave(2.5, 0.3), 0.6, 2.1, fade=0.1))      # the hind-end wiggle
@@ -326,9 +398,9 @@ def attack(mob):
     bites forward and down with the jaw wide (the hit), holds the grip a moment and lets go."""
     anim = mob.animation("attack", 1.3, "once")
     t = Timeline(anim)
-    t.at(0, REST).at(0.18, GATHER, ease="out")
-    t.at(0.34, SWIPE, ease="in")
-    t.at(0.5, BITE, ease="in")
+    t.at(0, REST).at(0.18, P(GATHER), ease="out")
+    t.at(0.34, P(SWIPE), ease="in")
+    t.at(0.5, P(BITE), ease="in")
     t.hold(until=0.62, lag={})
     t.at(1.2, REST, ease="in_out", lag={"ear_right": 0.05, "ear_left": 0.05})
     return t.write()
@@ -340,7 +412,7 @@ def eat_ground(mob):
     gets up again."""
     anim = mob.animation("eat_ground", 6.0, "once")
     t = Timeline(anim, ground=True, tolerance={"rotation": 0.1, "position": 0.01})
-    t.at(0, REST).at(1.3, FEEDING, ease="in_out", lag=LATE)
+    t.at(0, REST).at(1.3, P(FEEDING), ease="in_out", lag=LATE)
     t.hold(until=4.6, lag={})
     t.at(5.8, REST, ease="in_out", lag={"ear_right": 0.05, "ear_left": 0.05})
     t.add("head", "rotation", x=between(wave(7, 1.0, -0.25) + 7, 1.6, 4.6, fade=0.2),
@@ -357,16 +429,16 @@ def sleep(mob):
     stretches, the forelegs out and the rump high."""
     anim = mob.animation("sleep", 17.2, "once")
     t = Timeline(anim, ground=True, tolerance={"rotation": 0.1, "position": 0.01})
-    t.at(0, REST).at(1.6, LYING, ease="in_out", lag=LATE)
-    t.at(2.9, SIDE, ease="in_out", lag=LATE)
-    t.at(3.5, SLEEPING, lag=LATE)
+    t.at(0, REST).at(1.6, P(LYING), ease="in_out", lag=LATE)
+    t.at(2.9, P(SIDE), ease="in_out", lag=LATE)
+    t.at(3.5, P(SLEEPING), lag=LATE)
     t.hold(until=10.2, lag={})                                       # asleep
-    t.at(11.3, LYING, ease="in_out", lag=LATE)                       # rolls back onto its belly
-    t.at(11.9, YAWN, ease="out", lag={}).hold(until=12.3, lag={})    # the yawn
-    t.at(12.8, LYING, ease="in_out", lag={})
-    t.at(14.0, SIT, ease="in_out", lag=LATE)                         # up front first
+    t.at(11.3, P(LYING), ease="in_out", lag=LATE)                       # rolls back onto its belly
+    t.at(11.9, P(YAWN), ease="out", lag={}).hold(until=12.3, lag={})    # the yawn
+    t.at(12.8, P(LYING), ease="in_out", lag={})
+    t.at(14.0, P(SIT), ease="in_out", lag=LATE)                         # up front first
     t.at(15.1, REST, ease="in_out", lag=LATE)                        # then the hind end
-    t.at(15.9, STRETCH, ease="in_out", lag=LATE)
+    t.at(15.9, P(STRETCH), ease="in_out", lag=LATE)
     t.hold(until=16.3, lag={})
     t.at(16.95, REST, ease="in_out", lag={})
     t.add("body", "scale", x=between(wave(0.02, 3.0, 0.25), 3.8, 10.4, fade=0.1))   # slow breathing
@@ -381,10 +453,10 @@ def rub(mob):
     up again. The feet stay where they stand."""
     anim = mob.animation("rub", 5.2, "once")
     t = Timeline(anim, planted=LEGS, tolerance={"rotation": 0.1, "position": 0.01})
-    t.at(0, REST).at(0.8, LEAN, ease="in_out", lag=LATE)
+    t.at(0, REST).at(0.8, P(LEAN), ease="in_out", lag=LATE)
     t.hold(until=4.2, lag={})
     t.at(5.0, REST, ease="in_out", lag=LATE)
-    t.add("body", "position", z=between(wave(1.6, 1.6), 1.0, 4.2, fade=0.2))
+    t.add("body", "position", z=between(wave(1.6 * K(), 1.6), 1.0, 4.2, fade=0.2))
     t.add("head", "rotation", z=between(wave(6, 1.6, 0.25), 1.0, 4.2, fade=0.2),
           y=between(wave(-5, 1.6), 1.0, 4.2, fade=0.2))
     return t.write()
@@ -395,12 +467,12 @@ def roar(mob):
     ears flat, the body pushing the call out in two heaves; the jaw closes and it settles."""
     anim = mob.animation("roar", 2.6, "once")
     t = Timeline(anim, planted=LEGS)
-    t.at(0, REST).at(0.4, INHALE, ease="in_out")
-    t.at(0.65, ROARING, ease="out")
+    t.at(0, REST).at(0.4, P(INHALE), ease="in_out")
+    t.at(0.65, P(ROARING), ease="out")
     t.hold(until=1.75, lag={})
     t.at(2.4, REST, ease="in_out", lag={"ear_right": 0.08, "ear_left": 0.08})
     t.add("head", "rotation", x=between(wave(2, 0.55), 0.7, 1.75, fade=0.1))
-    t.add("body", "position", z=between(wave(-0.3, 0.55, 0.1), 0.7, 1.75, fade=0.1))
+    t.add("body", "position", z=between(wave(-0.3 * K(), 0.55, 0.1), 0.7, 1.75, fade=0.1))
     return t.write()
 
 
@@ -409,7 +481,7 @@ def scratch(mob):
     claws down it, one paw after the other (the loop section, two rakes each), and drops back."""
     anim = mob.animation("scratch", 4.8, "once")
     t = Timeline(anim, planted=HIND_LEGS, tolerance={"rotation": 0.1, "position": 0.01})
-    t.at(0, REST).at(1.0, UP, ease="in_out", lag=LATE)
+    t.at(0, REST).at(1.0, P(UP), ease="in_out", lag=LATE)
     t.hold(until=3.6, lag={})
     t.at(4.5, REST, ease="in", lag=LATE)                              # drops back onto the forepaws
     rake = lambda phase: between(wave(14, 1.0, phase), 1.25, 3.5, fade=0.15)
