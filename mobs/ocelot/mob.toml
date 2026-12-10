@@ -6,7 +6,7 @@ real_animal = "Ocelot (Leopardus pardalis)"
 habitat = "Jungle and dense wet forest"
 size = { length = 1, height = 0.55, width = 0.35 }   # blocks, standing
 neighbours = ["ocelot", "cat"]
-stage = "concept"
+stage = "model"
 source = "script"
 palettes = []
 authors = ["MaxLettner"]

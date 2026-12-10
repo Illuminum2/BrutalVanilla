@@ -1,0 +1,14 @@
+{
+  "events": [
+    {
+      "at": "2026-12-10T14:32:03Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "concept"
+    }
+  ],
+  "mob": "ocelot",
+  "next": 1,
+  "notes": []
+}
