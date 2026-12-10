@@ -1,0 +1,16 @@
+id = "fennec_fox"
+name = "Fennec fox"
+rig = "quadruped"
+tier = "common"
+real_animal = "Fennec fox (Vulpes zerda)"
+habitat = "Sand desert and dunes"
+size = { length = 0.6, height = 0.35, width = 0.25 }   # blocks, standing
+neighbours = ["fox", "rabbit"]
+stage = "concept"
+source = "script"
+palettes = []
+authors = ["AntonGschwendtner"]
+tools = "build.py with a coding agent"
+
+[forms]
+young = "kit with shorter ears and a short muzzle"
