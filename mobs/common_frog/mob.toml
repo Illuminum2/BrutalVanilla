@@ -4,9 +4,9 @@ rig = "quadruped"
 tier = "ambient"
 real_animal = "Common frog (Rana temporaria)"
 habitat = "Swamps, ponds and wet ground"
-size = { length = 0.45, height = 0.3, width = 0.4 }   # blocks, standing
+size = { length = 0.45, height = 0.3, width = 0.5 }   # blocks, standing
 neighbours = ["frog", "slime"]
-stage = "concept"
+stage = "model"
 source = "script"
 palettes = []
 authors = ["Daniel Sonnleitner"]
