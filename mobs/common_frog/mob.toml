@@ -12,6 +12,15 @@ palettes = []
 authors = ["Daniel Sonnleitner"]
 tools = "build.py with a coding agent"
 
+[animations]
+walk = "Short hops: the hind legs push together, the front feet land first and the frog sits between hops"
+run = "The long leap away into water: hind legs stretched straight out behind, front legs reaching forward"
+swim = "Frog kicks: both hind legs kick back together and fold again, front legs along the body; the tadpole's tail waves"
+breathe = "The throat flutters up and down fast; the flanks swell slowly now and then"
+eat_ground = "The tongue shot: a short lunge, the jaw drops, the tongue flicks out and back, a gulp of the throat"
+croak = "The call: the throat swells two or three times, the head tilts up a little, sitting or floating"
+sleep = "Presses flat, legs drawn tight and eyes shut, breathing slower (the loop); rises onto its front legs again"
+
 [forms]
 young = "the tadpole, a round body with a flat tail and no legs, swimming only"
 

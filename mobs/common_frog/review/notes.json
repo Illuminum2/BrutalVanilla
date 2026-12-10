@@ -1,0 +1,111 @@
+{
+  "events": [
+    {
+      "at": "2026-12-10T14:54:12Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "concept"
+    }
+  ],
+  "mob": "common_frog",
+  "next": 2,
+  "notes": [
+    {
+      "camera": null,
+      "created": "2026-12-10T14:53:10Z",
+      "model": null,
+      "number": 1,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-10T14:51:14Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "No legs"
+              ],
+              "text": ""
+            },
+            "header": "Tadpole legs",
+            "kind": "single",
+            "options": [
+              {
+                "description": "round body and flat tail, as the idea and vanilla's tadpole",
+                "label": "No legs",
+                "recommended": true
+              },
+              {
+                "description": "two tiny hind legs at the tail's root",
+                "label": "Hind-leg buds",
+                "recommended": false
+              }
+            ],
+            "question": "The tadpole (young form): legless as the idea says, or a late tadpole with small hind-leg buds (as in the tadpole reference)? Either way it only swims."
+          },
+          {
+            "answer": {
+              "picked": [
+                "Gesture"
+              ],
+              "text": ""
+            },
+            "header": "Croak",
+            "kind": "single",
+            "options": [
+              {
+                "description": "plays over sitting or swimming",
+                "label": "Gesture",
+                "recommended": true
+              },
+              {
+                "description": "the frog stops and sits to croak",
+                "label": "Action",
+                "recommended": false
+              }
+            ],
+            "question": "The croak is a new gesture (played on top of sitting or floating, as the real frog calls from the pond). Is a gesture fine, or should it be an action of its own that stops the frog?"
+          },
+          {
+            "answer": {
+              "picked": [
+                "warm",
+                "cold"
+              ],
+              "text": ""
+            },
+            "header": "Coats",
+            "kind": "multiple",
+            "options": [
+              {
+                "description": "pale grey-white, warm swamps and jungle (vanilla's warm frog)",
+                "label": "warm",
+                "recommended": true
+              },
+              {
+                "description": "green, cold places (vanilla's cold frog)",
+                "label": "cold",
+                "recommended": true
+              },
+              {
+                "description": "a near-black morph, now and then in any pond",
+                "label": "dark",
+                "recommended": false
+              }
+            ],
+            "question": "Which coats besides the orange-brown main one? Real common frogs range from olive and yellow to brown, reddish and near-black in one pond."
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T14:53:19Z",
+        "change": "ca63500f4e1f",
+        "text": "Recorded in behaviour.md (Forms and coats): the tadpole has no legs, with empty leg groups, and only swims; croak stays a gesture over sitting or floating; the coats are warm and cold, no dark morph. The card already holds exactly these. Ready for your approval of the concept."
+      },
+      "stage": "concept",
+      "status": "accepted",
+      "text": ""
+    }
+  ]
+}
