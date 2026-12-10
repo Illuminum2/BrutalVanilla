@@ -90,3 +90,10 @@ figure in `measure` and makes the gaits agree in the fade.
 The rhinoceros keeps `pitch=0.6` with `heave=0.25` on short pillar legs:
 sink 0.05, slide 0.10, no warning. A little pitch is not always too
 much; measure it.
+
+A rotary gallop (lion, 2026-12): the hind feet a tenth of a cycle apart,
+then the fore feet the other way round, each down 30 %:
+`{"hind_left": (0.0, 0.3), "hind_right": (0.08, 0.3), "fore_right": (0.42, 0.3), "fore_left": (0.52, 0.3)}`,
+0.5 s, swing 24, `heave=0.25` alone: slide 0.12, sink 0.08 at most, no
+warning, on legs 10 and 11 long; the cub's (legs 7 and 8) the same
+clip, slide 0.10.
