@@ -1,0 +1,72 @@
+{
+  "events": [
+    {
+      "at": "2026-12-10T14:45:46Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "de",
+      "stage": "concept"
+    }
+  ],
+  "mob": "capybara",
+  "next": 2,
+  "notes": [
+    {
+      "camera": null,
+      "created": "2026-12-10T14:45:26Z",
+      "model": null,
+      "number": 1,
+      "page_lang": "de",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-10T14:45:17Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "female",
+                "young",
+                "dark",
+                "pale"
+              ],
+              "text": ""
+            },
+            "header": "Forms and coats",
+            "kind": "multiple",
+            "options": [
+              {
+                "description": "Without the morrillo; main model is the male",
+                "label": "female",
+                "recommended": false
+              },
+              {
+                "description": "Pup: large head, short body, fluffier fur",
+                "label": "young",
+                "recommended": false
+              },
+              {
+                "description": "Dark chocolate-brown coat",
+                "label": "dark",
+                "recommended": false
+              },
+              {
+                "description": "Sandy yellow-brown coat",
+                "label": "pale",
+                "recommended": false
+              }
+            ],
+            "question": "Which forms and coats should be made after the main model? The idea has young, dark and pale; I added female, because the male's morrillo (dark scent gland on the snout) is visible from a few blocks away."
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T14:45:37Z",
+        "change": null,
+        "text": "All four stay in the card: female, young, dark and pale. They are made after the main model is approved, in the variants step."
+      },
+      "stage": "concept",
+      "status": "resolved",
+      "text": ""
+    }
+  ]
+}

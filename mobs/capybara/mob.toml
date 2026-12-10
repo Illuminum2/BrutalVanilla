@@ -12,9 +12,25 @@ palettes = []
 authors = ["AntonGschwendtner"]
 tools = "build.py with a coding agent"
 
+[animations]
+walk = "Slow lateral-sequence walk, small head nod and body roll"
+run = "Gallop when fleeing to the water, body low and stretched"
+swim = "Dog paddle with all four feet, body low, only the top of the head above water"
+breathe = "Slow swell of the barrel body"
+sway = "Head drifts and nods slowly while standing"
+ear_flick = "One small round ear flicks back and returns"
+graze = "Forebody tips down, short neck lowered, cropping and chewing grass"
+sit = "Sits on the haunches like a dog, front legs straight, held for a long time"
+sleep = "Lies down on the belly, legs folded, chin on the ground; gets up slowly"
+alert = "Freezes, head up, ears forward, a short bark with a jerk of the head"
+
+[planned]
+wallow = "Lying down and rolling in mud on the bank"
+
 [forms]
+female = "No morrillo (the dark bare scent gland on the snout); slightly heavier"
 young = "pup with a large head, a short body and paler, fluffier fur"
 
 [coats]
-dark = "dark brown coat; shaded swamp and jungle rivers"
-pale = "sandy yellow-brown coat; open flooded grassland"
+dark = "dark chocolate-brown coat; individual variation within any group"
+pale = "sandy yellow-brown coat; individual variation within any group"

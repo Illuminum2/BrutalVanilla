@@ -17,3 +17,8 @@ between calls, every download worked.
 
 On a 429, say that Wikimedia limits the requests, then wait and try
 again once or twice.
+
+Seen again on capybara (concept, Claude Code, Claude Opus 5.5): after
+eight searches, `--search` and `--add` failed with the same message
+three times in the session; a few calls later they worked again. Still
+reads as "offline" and still has no retry.
