@@ -47,7 +47,8 @@ def build():
 - `build()` returns the `Sprite`.
 
 `python tools/assets.py build <id>` runs the script and writes each
-member's sprite, its game files and `preview/icons.png`
+member's sprite, its game files and `preview/icons.png` (the members as
+their grid, captioned: [the review page](layout.md#the-review-page))
 ([the folder](layout.md#an-item-folder)). It refuses a role the card
 does not have and a step past the end of the role's ramp.
 

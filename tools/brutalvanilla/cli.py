@@ -36,10 +36,10 @@ def cmd_check(args) -> int:
         problems += items.check_item(args.root, item_id, warnings)
     if args.all:
         problems += drops.check_drops(args.root, warnings)
-    for line in problems + [f"warning: {w}" for w in warnings]:
+    for line in problems + [f"warning: {w}" for w in dict.fromkeys(warnings)]:
         print(line)
     checked = " and ".join(f"{len(n)} {what}(s)" for n, what in ((ids, "mob"), (item_ids, "item")) if n) or "0 mob(s)"
-    print(f"{len(problems)} problem(s) in {checked}" + (f"; {len(warnings)} warning(s)" if warnings else ""))
+    print(f"{len(problems)} problem(s) in {checked}" + (f"; {len(set(warnings))} warning(s)" if warnings else ""))
     return 1 if problems else 0
 
 
@@ -50,10 +50,12 @@ def _is_item(root: Path, asset_id: str) -> bool:
 
 def _build_item(args) -> int:
     if args.form or args.variant or args.out or args.compare:
-        sys.exit("an item's build takes no options")
+        sys.exit("an item's build takes no options but --set")
     try:
         done = items.build_item(args.root, args.mob)
-    except (build.BuildError, sprite.SpriteError) as e:
+        if args.set:
+            done.append(items.write_set(args.root, args.mob, *items.parse_set(args.set)))
+    except (build.BuildError, sprite.SpriteError, ValueError) as e:
         sys.exit(str(e))
     for path, written in done:
         print(f"{'wrote' if written else 'unchanged'} {path.relative_to(args.root).as_posix()}")
@@ -157,6 +159,8 @@ def cmd_joints(args) -> int:
 def cmd_build(args) -> int:
     if _is_item(args.root, args.mob):
         return _build_item(args)
+    if args.set:
+        sys.exit("--set is for an item's build")
     folder = args.root / "mobs" / args.mob
     script = folder / "build.py"
     if not script.exists():
@@ -251,6 +255,8 @@ def main(argv=None) -> int:
                                      "mobs/<id>/<id>_<variant>.bbmodel")
     p.add_argument("--compare", action="store_true",
                    help="print how the texture changed against the previous build, per cube")
+    p.add_argument("--set", metavar="AXIS=VALUE", help="for an item, also write preview/work/set_<axis>_<value>.png: "
+                   "every member with that value from every item folder, as built (not committed)")
     p.set_defaults(run=cmd_build)
     p = sub.add_parser("play", help="write mobs/<id>/<id>.play.json, what the game needs to play the clips "
                                     "(build writes it too)")

@@ -24,7 +24,8 @@ items/<id>/
     items/<item>.json           the item's definition: which model it shows
     models/item/<item>.json     the model: the sprite, and how it is held
     textures/item/<item>.png    the sprite, 16×16
-  preview/icons.png   the sprites of all members side by side, enlarged, written by `build`
+  preview/icons.png   the members' sprites enlarged in the family's grid, each captioned, written by `build`
+  preview/work/       sets across folders, written by `build <id> --set` (never committed)
   held/<item>.bbmodel the sprite in a hand, for the review page's Held tab; written by `review` (never committed)
   review/notes.json   the reviewer's notes and approvals from the review page (committed)
   review/, refs/      the rest of the review page's files and the reference images (never committed)
@@ -151,7 +152,32 @@ reviewer's notes. Its tabs are the item's stages:
   member in an inventory slot at the game's size and twice that. A click
   on a texel writes a note on it (Shift+click adds texels); `notes`
   names them as `(x, y)`, x from the left and y from the top, as
-  `icon.py` counts them.
+  `icon.py` counts them. Beside it:
+  - **Captions.** Every slot says which member it shows: its id, its
+    value on each axis, and its ramp per role as a row of swatches with
+    the ramp's name, so the flesh colour stands next to the sprite. A
+    plain family's member has its id and ramps.
+  - **The grid.** The slots lie in a table by two axes, one down and one
+    across, picked under **Down** and **Across** (by default the first
+    axis down and the last across: animal down, raw and cooked across).
+    A combination the card leaves out is an empty cell; with a third
+    axis, a cell holds that axis's members side by side. A family with
+    one axis lies in one row, a plain family is one cell.
+  - **Vanilla.** A last row holds the card's `neighbours` as named
+    placeholders, each with the swatches of the ramp of the same name in
+    `style/palettes/` (the vanilla meats' anchors: `beef`,
+    `cooked_beef` ...), "no ramp" where there is none. Vanilla's own
+    sprites are not shown: the repository never holds them.
+  - **A set across folders.** **Set** (or `review <id> --set
+    <axis>=<value>`, which opens the page there; without `<id>`, the
+    page of the first folder that has the value) shows every member with
+    one axis value from every item folder, folder by folder, each folder
+    as its grid of those members with the same captions: all the
+    bison's cuts and its pelt. The page is still this item's: only its
+    own members take a click and notes, and a note goes to this item's
+    `review/notes.json`; another folder's member is shown only, and a
+    note on it is written on that item's own page (`review <its id>`).
+    The page shows the other folders' sprites as they are built.
 - **Held:** the sprite one texel thick in a right arm, to turn and zoom,
   with another member beside it if wanted. The pose is the game's own
   for the card's `held`, seen from outside (third person): the holding
@@ -188,6 +214,30 @@ reviewer's notes. Its tabs are the item's stages:
   them all);
 - `game/` holds nothing that belongs to no member.
 
-It warns when a sprite has more than 12 colours. `--all` also checks
+It warns when a sprite has more than 12 colours, and when two sprites
+are **close**: two members of the family, or a member and a member of
+another folder with the same value on an axis (a bison steak and a
+bison pelt). The measure is the mean CIE76 colour difference (dE, in
+CIELAB) per texel over the texels drawn in either sprite, each sprite
+laid on the slot grey `#8b8b8b`, so a texel only one has counts as its
+distance from the grey; under 10 warns (`items.CLOSE`). For scale: dE
+2.3 is about the smallest difference seen side by side, and vanilla
+beef's middle shade is about dE 20 from the bison's. The number is a
+target to tune. `check --all` names a pair once, and also checks
 the [drops table](drops.md#the-checks) against the mobs and the
 families.
+
+## Contact sheets
+
+`build <id>` writes `preview/icons.png`: the members' sprites eight
+times enlarged in the grid of the review page's Icon tab (default axes),
+each with its caption in the pixel font (id, a line per axis, a line per
+role with the ramp's swatches), the vanilla neighbours as placeholders
+in a last row. `check` keeps it current, so it changes with the card,
+the sprites and the ramps.
+
+`build <id> --set <axis>=<value>` also writes
+`preview/work/set_<axis>_<value>.png`: the set across folders, folder by
+folder, as the review page shows it, from the sprites as built. It is
+not committed: it shows other folders' sprites and would go stale with
+them.

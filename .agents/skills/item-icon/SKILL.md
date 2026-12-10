@@ -69,9 +69,15 @@ python tools/assets.py build <id>     # the sprites, the game files, preview/ico
 python tools/assets.py check <id>
 ```
 
-Look at `preview/icons.png` once: every member side by side. Check each
-member, not only the first: a swap can lose the contrast the first one
-had.
+Look at `preview/icons.png` once: every member in the family's grid
+(first axis down, last across, so raw stands next to cooked), each with
+its id, axis values and ramps as swatches, and the vanilla neighbours
+below as named placeholders. Check each member, not only the first: a
+swap can lose the contrast the first one had. A `check` warning that two
+sprites are close means a reviewer cannot tell them apart in a slot:
+move one's ramps apart, or ask the contributor whether it is wanted. The
+reviewer sees the same grid on the Icon tab, and may open a set across
+folders there (`source: bison`) to compare an animal's cuts.
 
 ## 4. Hand over and refine
 
