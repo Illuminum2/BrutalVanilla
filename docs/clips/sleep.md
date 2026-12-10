@@ -135,3 +135,15 @@ ends of the loop lie at the bottom of a breath with no speed and no fade
 is needed), waking to 13.3 s, getting up front first to 16.85 s (the
 hurry stretch), the head shake after it. `ground=True` replaced its
 hand-made tucks of the legs with nothing else changed.
+
+## Giraffe (reticulated_giraffe, 2026-12-09)
+
+- A giraffe lies with the neck upright and, in deep sleep, curls the
+  neck back and rests the head on its rump. Pitching the neck back over
+  the body turns the head upside down; instead turn the neck's base
+  180 degrees in yaw (`neck=rot(-10, 180, 0)`) and bend the upper neck
+  down (`neck_upper=rot(-100)`, `head=rot(135)`): the head stays upright
+  and the yaw reads as the neck swinging round.
+- Folded hind legs lie beside the belly: a `pos(2, 0, 0)` on the hind
+  legs (mirrored) keeps them out of the chest; 3 opened a 1-texel gap at
+  the hip.
