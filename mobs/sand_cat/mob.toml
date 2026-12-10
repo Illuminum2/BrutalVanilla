@@ -4,7 +4,7 @@ rig = "quadruped"
 tier = "common"
 real_animal = "Sand cat (Felis margarita)"
 habitat = "Sand and stone desert: dunes and dry flats with sparse scrub"
-size = { length = 0.7, height = 0.4, width = 0.3 }   # blocks, standing
+size = { length = 1.2, height = 0.6, width = 0.375 }   # blocks, standing, with the tail and to the ear tips: about twice life, as the domestic cat (concept)
 neighbours = ["cat", "fox"]
 stage = "concept"
 source = "script"
@@ -12,8 +12,22 @@ palettes = []
 authors = ["Illuminum2"]
 tools = "build.py with a coding agent"
 
+[animations]
+walk = "Fast lateral four-beat walk, low on short legs with the belly near the ground, the tail low"
+run = "A low gallop in short sprints: the back flexes and stretches, ears back, the tail streaming behind"
+stalk = "Very low and slow, the belly almost on the ground, head forward, only the tail tip twitching"
+breathe = "Chest swells and settles, quick small breaths"
+sway = "The head drifts a little to each side, nods and tilts"
+ear_flick = "An ear swivels its opening out and back"
+tail_swish = "The tail tip flicks to one side"
+listen = "Stops with the head low near the ground, ears forward and down, holding still (the loop)"
+dig = "Front low, the forepaws scrape fast in turn, nose at the hole (the loop)"
+hide = "Drops flat on the ground, chin and ears down, dead still (the loop); gets up or bolts"
+sleep = "Lies down and curls up nose to tail in its burrow; asleep (the loop); gets up, stretches and yawns"
+eat_ground = "Crouched over the prey, head down, chewing with the head tilted (the loop)"
+pounce = "Crouch, the hind-end wiggle (the loop), a leap with the forepaws reaching, landing on them"
+attack = "The front dips, a forepaw swats and the head bites down"
+groom = "Sits, licks a forepaw and wipes it over the face (the loop), stands up"
+
 [forms]
 young = "kitten with a large head and darker markings"
-
-[coats]
-winter = "thicker, longer and greyer coat; cold desert nights and the cool season"

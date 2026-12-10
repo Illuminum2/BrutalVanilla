@@ -1,0 +1,127 @@
+{
+  "events": [
+    {
+      "at": "2026-12-10T14:43:06Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "concept"
+    }
+  ],
+  "mob": "sand_cat",
+  "next": 2,
+  "notes": [
+    {
+      "camera": null,
+      "created": "2026-12-10T14:41:47Z",
+      "model": null,
+      "number": 1,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-10T14:38:56Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Twice life, a little smaller than the domestic cat"
+              ],
+              "text": ""
+            },
+            "header": "Size",
+            "kind": "single",
+            "options": [
+              {
+                "description": "nose to rump about 0.75 block, back about 0.44, with tail about 1.2",
+                "label": "Twice life, a little smaller than the domestic cat",
+                "recommended": true
+              },
+              {
+                "description": "about 0.45 block nose to rump; much smaller than the domestic cat model",
+                "label": "Life size, as the idea",
+                "recommended": false
+              }
+            ],
+            "question": "The idea's size (0.7 x 0.4 blocks) is life size. A life-size sand cat would have a body only about 7 texels long, too few to model the head and ears. I propose about twice life, as the domestic cat (nose to rump about 12 texels against its 13), so it stays a little smaller than the domestic cat, as in life. Which size?"
+          },
+          {
+            "answer": {
+              "picked": [
+                "pounce",
+                "attack",
+                "groom"
+              ],
+              "text": ""
+            },
+            "header": "Extra animations",
+            "kind": "multiple",
+            "options": [
+              {
+                "description": "how it catches prey after listening and stalking",
+                "label": "pounce",
+                "recommended": true
+              },
+              {
+                "description": "a swat and bite; it rarely fights",
+                "label": "attack",
+                "recommended": false
+              },
+              {
+                "description": "sits and licks a forepaw over its face",
+                "label": "groom",
+                "recommended": false
+              },
+              {
+                "description": "",
+                "label": "None of these",
+                "recommended": false
+              }
+            ],
+            "question": "The concept has walk, run, stalk, the ambients and gestures, listen, dig, hide, sleep and eat_ground. The domestic cat's build has more clips that fit a sand cat too. Which should it get now as well (the others go to planned)?"
+          },
+          {
+            "answer": {
+              "picked": [
+                "Only young"
+              ],
+              "text": ""
+            },
+            "header": "Forms and coats",
+            "kind": "single",
+            "options": [
+              {
+                "description": "kitten with a large head and darker markings; a longer, greyer winter coat",
+                "label": "Young and winter, as the idea",
+                "recommended": true
+              },
+              {
+                "description": "",
+                "label": "Only young",
+                "recommended": false
+              },
+              {
+                "description": "",
+                "label": "Only winter",
+                "recommended": false
+              },
+              {
+                "description": "",
+                "label": "Neither",
+                "recommended": false
+              }
+            ],
+            "question": "Which forms and coats should be made after the main model?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T14:41:58Z",
+        "change": "7b613b9c73d7",
+        "text": "Size: twice life, about 12 texels nose to rump (domestic cat 13); card size 1.2 x 0.6 x 0.375 blocks. pounce, attack and groom added to [animations] (groom's vocabulary entry copied from the domestic cat's branch). Forms: only young; the winter coat left out, noted in behaviour.md."
+      },
+      "stage": "concept",
+      "status": "resolved",
+      "text": ""
+    }
+  ]
+}
