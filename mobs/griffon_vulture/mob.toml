@@ -6,9 +6,9 @@ real_animal = "Griffon vulture (Gyps fulvus)"
 habitat = "Cliffs, mountains and open dry hills"
 size = { length = 1.1, height = 1, width = 0.5 }   # blocks, standing
 neighbours = ["goat", "parrot"]
-stage = "model"
+stage = "texture"
 source = "script"
-palettes = []
+palettes = ["marmot_fur", "badger_white", "lynx_cream", "boar_tusk", "badger_grey", "red_deer_coat"]
 authors = ["AntonGschwendtner"]
 tools = "build.py with a coding agent"
 

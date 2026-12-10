@@ -47,6 +47,8 @@ sides, K beak, H hook):
 
 from brutalvanilla.build import Box, Model, Part, mirror
 
+import texture
+
 PERCH = 30            # degrees the body is tipped up about the hips at rest (the eagle: 45)
 TAIL = 25             # degrees the tail is raised against the body line, to clear the ground
 NECK = -10            # the neck's rest pitch against the body: 20 degrees above level
@@ -99,4 +101,6 @@ def build():
     body.add(wing)
     body.add(mirror(wing))
 
+    mob.add_texture(mob.name, texture.paint(mob))
+    mob.add_texture(f"{mob.name}_blink", texture.paint(mob, blink=True))
     return mob
