@@ -6,7 +6,7 @@ real_animal = "Plains zebra (Equus quagga)"
 habitat = "Savanna and open grassland"
 size = { length = 2.3, height = 1.4, width = 0.6 }   # blocks, standing
 neighbours = ["horse", "donkey"]
-stage = "texture"
+stage = "animated"
 source = "script"
 palettes = ["badger_white", "skunk_black", "badger_dark"]
 authors = ["BenjaminGru"]
@@ -14,7 +14,7 @@ tools = "build.py with a coding agent"
 
 [animations]
 walk = "Four-beat lateral-sequence walk, head level; head, mane and tail follow late"
-run = "The herd's bolt: a gallop with the head stretched forward, then a stop and a look back"
+run = "The herd's bolt: a gallop with the head stretched forward and low, tail up, ears back"
 graze = "Head down to the grass, a pull and chewing (the loop), stepping on while it grazes"
 breathe = "The barrel widens and narrows, one breath in 1.75 s"
 sway = "The head drifts slowly a little to each side and nods"
@@ -31,7 +31,7 @@ wallow = "Rolling in dust to groom the coat"
 [play]
 graze = { loop = [1.5, 3.5], claims = ["head"] }
 alert = { loop = [1.2, 3.0], claims = ["ear_right", "ear_left", "tail"] }
-sleep = { loop = [4.4, 10.4], claims = ["body", "neck", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "ear_right", "ear_left"] }
+sleep = { loop = [2.0, 10.0], claims = ["body", "neck", "head", "mane", "tail", "ear_right", "ear_left", "hind_leg_right"] }
 ear_flick = { every = [3, 10] }
 tail_swish = { every = [4, 12] }
 

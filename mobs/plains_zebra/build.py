@@ -45,6 +45,8 @@ Face (front of the skull, 6 wide x 6 high, top row first; E eye on the side, M m
   (head-local, before the neck's lean and the head's tilt)
 """
 
+import numpy as np
+
 from brutalvanilla.build import Box, Model, Part, mirror
 
 import texture
@@ -84,12 +86,12 @@ def build(form=None):
 
     # Legs: the pivot at the real joint, near the column's top, so its top stays in the body.
     front = Part("front_leg_right", pivot=(3, 13, -8))
-    front.add(Box("front_leg_right", (3, 13, 3))).at((1, 0, -10))
+    front.add(Box("front_leg_right", (3, 14, 3))).at((1, 0, -10))   # the top texel inside the chest
     body.add(front)
     body.add(mirror(front))
 
     hind = Part("hind_leg_right", pivot=(3, 14, 7))
-    hind.add(Box("hind_leg_right", (3, 14, 3))).at((1, 0, 6))
+    hind.add(Box("hind_leg_right", (3, 15, 3))).at((1, 0, 6))   # the top texel inside the rump
     hind.add(Box("thigh_right", (4, 7, 6))).at((1, 7, 3))
     body.add(hind)
     body.add(mirror(hind))
@@ -99,6 +101,142 @@ def build(form=None):
     tuft = tail.add(Part("tail_tuft", pivot=(-2, 13, 11)))
     tuft.add(Box("tail_tuft", (4, 5, 0))).at((-2, 8, 11))
 
+    animate(mob)
     mob.add_texture("plains_zebra", texture.paint(mob))
     mob.add_texture("plains_zebra_blink", texture.paint(mob, blink=True))
     return mob
+
+
+# --- animations (docs/mobs/animating.md) -------------------------------------------------------
+
+from brutalvanilla import gait
+from brutalvanilla.animate import REST, Pose, Timeline, between, curve, own_scale, pos, rot, twitch, wave
+
+# Lateral-sequence walk (behaviour.md, Gait): touchdown and duty factor per leg.
+WALK = {"hind_left": (0.0, 0.62), "fore_left": (0.25, 0.62), "hind_right": (0.5, 0.62), "fore_right": (0.75, 0.62)}
+# Gallop: the hind pair lands close together, then the fore pair, then a moment off the ground; the
+# left hind first, as in the walk, so the legs agree while the game fades from one gait to the next.
+GALLOP = {"hind_left": (0.0, 0.3), "hind_right": (0.1, 0.3), "fore_left": (0.35, 0.3), "fore_right": (0.45, 0.3)}
+ALL_LEGS = ("front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left")
+
+# Poses (offsets from rest). On head and neck +x lifts the nose; on a leg +x swings the foot forward;
+# on an ear +x tips it back.
+EARS_BACK = Pose(ear_right=rot(18, -30, -8), ear_left=rot(18, 30, 8))
+EARS_FORWARD = Pose(ear_right=rot(-14, 0, 20), ear_left=rot(-14, 0, -20))
+EARS_DROOP = Pose(ear_right=rot(10, -12, -35), ear_left=rot(10, 12, 35))
+GRAZE = Pose(neck=rot(-85) + pos(0, -2, -5), head=rot(16))
+GRAZE_PULL = Pose(neck=rot(-81) + pos(0, -2, -5), head=rot(24))
+ALERT = Pose(neck=rot(16), head=rot(-8), tail=rot(-45)) | EARS_FORWARD
+# Dozing: head low, ears drooping, and the near hind hoof rested on its toe (rotated back so the
+# toe stays down, the heel lifts), as zebras stand when they sleep.
+DOZE = Pose(neck=rot(-30), head=rot(14), tail=rot(6), hind_leg_right=rot(-7)) | EARS_DROOP
+POSES = {"graze": GRAZE, "graze_pull": GRAZE_PULL, "alert": ALERT, "doze": DOZE}
+LATE = {"ear_right": 0.08, "ear_left": 0.08, "tail": 0.12}
+
+
+def animate(mob):
+    walk(mob)
+    run(mob)
+    breathe(mob)
+    sway(mob)
+    gestures(mob)
+    graze(mob)
+    alert(mob)
+    sleep(mob)
+
+
+def walk(mob):
+    """Four-beat lateral-sequence walk, head level; head, mane and tail follow late."""
+    anim = mob.animation("walk", 1.0, "loop")
+    result = gait.walk(mob, anim, WALK, swing=24, lift=1.5,
+                       body=gait.body_motion(roll=1, pitch=0.6, heave=0.2, surge=0.2))
+    curve(anim, "neck", "rotation", x=wave(2, 0.5, -0.1))
+    curve(anim, "head", "rotation", x=wave(1.5, 0.5, -0.2), y=wave(1.5, 1.0, -0.05))
+    curve(anim, "tail", "rotation", z=wave(5, 1.0, -0.2))
+    for ear in ("ear_right", "ear_left"):
+        curve(anim, ear, "rotation", x=wave(4, 0.5, -0.3))
+    print("\n".join(result.lines()))
+
+
+def run(mob):
+    """The herd's bolt: a gallop, head stretched forward and low, tail up, ears back."""
+    anim = mob.animation("run", 0.6, "loop")
+    result = gait.walk(mob, anim, GALLOP, swing=26, lift=1.5,
+                       body=gait.body_motion(pitch=wave(2.5, 0.6, 0.1), heave=wave(0.3, 0.6, 0.35)))
+    curve(anim, "neck", "rotation", x=-16 + wave(4, 0.6, 0.2))
+    curve(anim, "head", "rotation", x=-4 + wave(3, 0.6, 0.3))
+    curve(anim, "tail", "rotation", x=-50 + wave(8, 0.6, 0.4))
+    curve(anim, "ear_right", "rotation", x=18 + wave(3, 0.6, 0.4), y=-30, z=-8)
+    curve(anim, "ear_left", "rotation", x=18 + wave(3, 0.6, 0.4), y=30, z=8)
+    print("\n".join(result.lines()))
+
+
+def breathe(mob):
+    """The barrel widens and narrows, one breath in 1.75 s; the parts hanging from it keep their size."""
+    anim = mob.animation("breathe", 3.5, "loop")
+    own_scale(anim, "body", x=1.0125 + wave(0.0125, 1.75), y=1.004 + wave(0.004, 1.75))
+
+
+def sway(mob):
+    """Standing at ease: the head drifts a little to each side and nods."""
+    anim = mob.animation("sway", 6.0, "loop")
+    curve(anim, "head", "rotation", x=wave(1.5, 3.0, 0.1), y=wave(4, 6.0) + wave(1.25, 1.5, 0.3))
+
+
+def gestures(mob):
+    """Short one-shots on a part, from rest to rest: an ear flicks back and out, the tail swishes."""
+    for side, sign in (("right", -1), ("left", 1)):
+        anim = mob.animation(f"ear_flick_{side}", 0.4, "once")
+        curve(anim, f"ear_{side}", "rotation", x=twitch(0.05, 16), z=twitch(0.05, 9 * sign))
+    anim = mob.animation("tail_swish", 0.5, "once")
+    curve(anim, "tail", "rotation", x=twitch(0.05, -12, length=0.4), z=twitch(0.05, 22, length=0.4))
+
+
+def graze(mob):
+    """Head down to the grass, a pull and chewing (the loop section, three pulls), up again.
+    Only neck, head and jaw move, so it plays over the walk."""
+    anim = mob.animation("graze", 5.2, "once")
+    t = Timeline(anim, tolerance={"rotation": 0.1})
+    t.at(0, REST).at(1.2, GRAZE, ease="in_out", lag={"ear_right": 0.1, "ear_left": 0.1})
+    for start in (1.85, 2.85):
+        t.at(start, GRAZE_PULL, ease="out").at(start + 0.35, GRAZE, ease="in")
+    t.at(3.85, GRAZE_PULL, ease="out")
+    t.at(5.05, REST, ease="in_out", lag={"ear_right": 0.1, "ear_left": 0.1})
+    t.add("jaw", "rotation", x=between(lambda s: -3 + wave(3, 0.5)(s), 1.2, 4.0))
+    t.write()
+
+
+def alert(mob):
+    """Freezes: neck up, ears forward, tail up; holds still listening (the loop section), relaxes."""
+    anim = mob.animation("alert", 4.0, "once")
+    t = Timeline(anim, planted=("front_leg_left", "hind_leg_right", "hind_leg_left"))
+    t.at(0, REST).at(0.4, ALERT, ease="out", lag=LATE)
+    t.hold(until=3.0, lag={})
+    t.at(3.8, REST, ease="in_out", lag=LATE)
+    t.write()
+
+
+def sleep(mob):
+    """Doze on its feet, as zebras mostly do: head low, ears drooping, breathing slowly (the loop
+    section), a sway now and then; then the head comes up and it shakes itself awake."""
+    anim = mob.animation("sleep", 16.0, "once")
+    t = Timeline(anim, tolerance={"rotation": 0.1, "scale": 0.002})
+    t.at(0, REST).at(1.8, DOZE, ease="in_out", lag=LATE)
+    t.hold(until=10.0, lag={})
+    t.at(10.6, DOZE | Pose(neck=rot(-22), head=rot(10)), lag=LATE)     # wakes, the head comes up
+    t.hold(until=11.4, lag={})
+    t.at(12.2, REST, ease="in_out", lag=LATE)
+    t.hold(until=13.0, lag={})
+    asleep = (2.0, 10.0)
+    t.add("body", "scale", x=between(wave(0.02, 4.0), *asleep))        # slow breathing, 4 s a breath
+    t.add("head", "rotation", x=between(wave(1.5, 4.0, -0.1), *asleep))
+    t.add("neck", "rotation", x=between(wave(1, 4.0, -0.1), *asleep))
+    t.add("ear_left", "rotation", x=twitch(6.6, 12))
+    shake_at = 13.1
+    decay = lambda s: np.clip(1 - (s - shake_at) / 1.1, 0, 1)
+    for part, amount, delay in (("head", 11, 0.0), ("neck", 4, 0.03), ("body", 1, 0.06),
+                                ("ear_right", 16, 0.1), ("ear_left", 16, 0.1), ("tail", 12, 0.2),
+                                ("mane", 6, 0.05)):
+        shake = wave(amount, 0.22, -delay / 0.22)
+        t.add(part, "rotation", z=between(lambda s, f=shake: f(s) * decay(s), shake_at, shake_at + 1.25, fade=0.1))
+    t.write()
