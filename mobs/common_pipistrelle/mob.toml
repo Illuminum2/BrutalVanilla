@@ -1,0 +1,13 @@
+id = "common_pipistrelle"
+name = "Common pipistrelle"
+rig = "bird"
+tier = "ambient"
+real_animal = "Common pipistrelle (Pipistrellus pipistrellus)"
+habitat = "Caves, dark overhangs, hollow trees and roof spaces; out over open ground and water at night"
+size = { length = 0.3, height = 0.3, width = 0.3 }   # blocks, standing
+neighbours = ["bat", "parrot"]
+stage = "concept"
+source = "script"
+palettes = []
+authors = ["raphael"]
+tools = "build.py with a coding agent"
