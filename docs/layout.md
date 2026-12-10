@@ -1,7 +1,7 @@
 # Repository layout
 
 What lives where. Each pipeline's own folders and formats are in its
-layout guide: [mobs](mobs/layout.md).
+layout guide: [mobs](mobs/layout.md), [items](items/layout.md).
 
 ```
 README.md  CONTRIBUTING.md  LICENSE
@@ -12,6 +12,7 @@ AGENTS.md  CLAUDE.md          guide for coding agents: the pipelines and what th
 .github/                      CI (workflows/) and the issue forms (ISSUE_TEMPLATE/)
 docs/                         what every pipeline shares: this file, setup, review, vocabulary
 docs/mobs/                    the mob pipeline's guides: workflow, layout, building, checking, texturing, animating, clips/
+docs/items/                   the item pipeline's guides: layout, icons (the pipeline is being built)
 style/style-guide.md          the look every asset must match
 style/palettes/<material>.hex colour ramps, one RRGGBB per line, dark to light
 rigs/<rig>.toml               rig types: required part and animation names
@@ -21,6 +22,7 @@ feedback/<id>.md              the agent's feedback note on the whole mob, writte
 feedback/<id>-<slug>.md       an agent's problem with the workflow, tools or definitions, written when it happens
 mobs/<id>/                    one folder per mob
 mobs/AGENTS.md  CLAUDE.md     the mob pipeline's agent guide
+items/<id>/                   one folder per item or family of items
 .worktrees/<id>/              a mob's own git worktree while it is in work (git-ignored; mobs/workflow.md step 0)
 structures/<id>/              one folder per structure
 tools/                        Python tools (python tools/assets.py --help), the review page (tools/review/README.md), Blockbench launcher
