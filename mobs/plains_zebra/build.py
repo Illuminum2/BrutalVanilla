@@ -57,28 +57,32 @@ MUZZLE_TIP = 0    # muzzle and jaw level with the skull (note 2: angled forward,
 
 
 def build(form=None):
+    # The young form: a shorter body (20 instead of 22 texels) and a longer head (14 instead of 12) on
+    # the same legs, so the legs read longer and the head bigger; the mane stops at the poll (8 instead
+    # of 11 texels up the crest). Its colours are in texture.py.
+    foal = form == "young"
     mob = Model("plains_zebra")
 
     body = mob.add(Part("body", pivot=(0, 17, 0)))
-    body.add(Box("chest", (8, 9, 12))).at((-4, 13, -12))
-    body.add(Box("rump", (8, 8, 10))).at((-4, 14, 0))
+    body.add(Box("chest", (8, 9, 11 if foal else 12))).at((-4, 13, -11 if foal else -12))
+    body.add(Box("rump", (8, 8, 9 if foal else 10))).at((-4, 14, 0))
 
     # The neck turns about the middle of its base, not its front, so its base stays inside the
     # chest from the alert (neck up) to the graze (neck down).
     neck = body.add(Part("neck", pivot=(0, 20, -7), rotation=(NECK_LEAN, 0, 0)))
-    neck.add(Box("neck", (6, 11, 6))).at((-3, 16, -11))
+    neck.add(Box("neck", (6, 10 if foal else 11, 6))).at((-3, 16, -11))
 
     # The erect mane: a flat plate in the mob's middle plane, along the neck's crest from the
     # withers to the poll (note 3). Painted black and white in the texture stage.
     mane = neck.add(Part("mane", pivot=(0, 16, -5)))
-    mane.add(Box("mane", (4, 11, 1))).at((-2, 16, -5))
+    mane.add(Box("mane", (4, 8 if foal else 11, 1))).at((-2, 16, -5))
 
     head = neck.add(Part("head", pivot=(0, 23, -11), rotation=(HEAD_TILT, 0, 0)))
-    head.add(Box("skull", (6, 6, 8))).at((-3, 22, -19))
-    muzzle = head.add(Part("muzzle", pivot=(0, 26, -19), rotation=(MUZZLE_TIP, 0, 0)))
-    muzzle.add(Box("muzzle", (4, 4, 4))).at((-2, 23, -23))
-    jaw = muzzle.add(Part("jaw", pivot=(0, 23, -19)))
-    jaw.add(Box("jaw", (4, 1, 4))).at((-2, 22, -23))
+    head.add(Box("skull", (6, 6, 9 if foal else 8))).at((-3, 22, -20 if foal else -19))
+    muzzle = head.add(Part("muzzle", pivot=(0, 26, -20 if foal else -19), rotation=(MUZZLE_TIP, 0, 0)))
+    muzzle.add(Box("muzzle", (4, 4, 5 if foal else 4))).at((-2, 23, -24 if foal else -23))
+    jaw = muzzle.add(Part("jaw", pivot=(0, 23, -20 if foal else -19)))
+    jaw.add(Box("jaw", (4, 1, 5 if foal else 4))).at((-2, 22, -24 if foal else -23))
 
     ear = head.add(Part("ear_right", pivot=(2, 27, -13), rotation=(-18, 0, -10)))
     ear.add(Box("ear_right", (2, 4, 1))).at((2, 27, -14))
@@ -96,14 +100,18 @@ def build(form=None):
     body.add(hind)
     body.add(mirror(hind))
 
-    tail = body.add(Part("tail", pivot=(0, 21, 10)))
-    tail.add(Box("tail", (2, 8, 1))).at((-1, 13, 10))
-    tuft = tail.add(Part("tail_tuft", pivot=(-2, 13, 11)))
-    tuft.add(Box("tail_tuft", (4, 5, 0))).at((-2, 8, 11))
+    tail = body.add(Part("tail", pivot=(0, 21, 9 if foal else 10)))
+    tail.add(Box("tail", (2, 8, 1))).at((-1, 13, 9 if foal else 10))
+    tuft = tail.add(Part("tail_tuft", pivot=(-2, 13, 10 if foal else 11)))
+    tuft.add(Box("tail_tuft", (4, 5, 0))).at((-2, 8, 10 if foal else 11))
 
     animate(mob)
-    mob.add_texture("plains_zebra", texture.paint(mob))
-    mob.add_texture("plains_zebra_blink", texture.paint(mob, blink=True))
+    # One texture per coat of the card, for every model: the main one and each form's (building.md).
+    name = mob.name if form is None else f"{mob.name}_{form}"
+    for coat in (None, "shadow"):
+        coat_name = name if coat is None else f"{name}_{coat}"
+        mob.add_texture(coat_name, texture.paint(mob, form=form, coat=coat))
+        mob.add_texture(f"{coat_name}_blink", texture.paint(mob, blink=True, form=form, coat=coat))
     return mob
 
 

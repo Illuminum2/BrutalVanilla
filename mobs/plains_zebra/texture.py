@@ -1,7 +1,9 @@
 """The plains zebra's texture, painted by rules in model space (docs/mobs/texturing.md).
 
 Ramps: badger_white (5 shades) for the white of the coat, skunk_black (6) for the stripes, the muzzle,
-the mane and the tail tuft, badger_dark (5) for the hooves and the eyes.
+the mane and the tail tuft, badger_dark (5) for the hooves and the eyes; the young form swaps the
+white and the black for squirrel_cream and squirrel_dark, and the coat shadow uses squirrel_dark for
+the faint brown bands between the stripes.
 White body and legs with near-black stripes that wrap from the flanks over the back and the belly and
 turn horizontal down the legs, as on the real animal; the stripes continue over the head and the neck;
 a black muzzle and jaw, a black-and-white mane along the crest, black ear tips, a black tail tuft.
@@ -15,6 +17,8 @@ from brutalvanilla.texture import Sheet, break_up, ramp
 WHITE = ramp("badger_white")[1:]   # 4 steps; the darkest is kept for the shading's underside
 BLACK = ramp("skunk_black")[:3]    # 3 steps of the stripes, so a striped face stays at 7 colours
 DARK = ramp("badger_dark")[:3]     # hooves and eyes
+CREAM = ramp("squirrel_cream")     # the young form's coat ground, a warm pale brown (4 steps)
+BROWN = ramp("squirrel_dark")      # the young form's brown-black stripes and the coat's shadow stripes
 
 # The stripe pattern: bands about 2 texels wide, bending down the flanks and the legs.
 STRIPE_PERIOD = 4.2
@@ -77,6 +81,14 @@ def stripes(p):
     return (stripe_coord(p) / period) % 1.0 < STRIPE_SHARE
 
 
+def shadow(p):
+    """The coat shadow: a faint brown band in the pale stretch between two dark stripes, on the rump
+    and the haunches, as on the southern herds (Burchell's and Chapman's zebra)."""
+    band = (stripe_coord(p) / STRIPE_PERIOD) % 1.0
+    return (starts(p, "rump", "thigh") & ~stripes(p) & (band > 0.56) & (band < 0.73)
+            & (p.y > 12))
+
+
 def mane(p):
     """Black and white in narrow bars along the crest, as the mane in the contributor's photo."""
     return (p.y / 1.5) % 1.0 < 0.5
@@ -105,25 +117,35 @@ def eye(p):
     return (np.abs(p.nx) > 0.5) & (p.fy == 1) & (p.fx >= 1) & (p.fx <= 2)
 
 
-def paint(model, blink=False):
+def paint(model, blink=False, form=None, coat=None):
+    # The young form wears a warm pale brown ground with brown-black stripes and a fuzzier coat (a
+    # coarser break-up of the shade, more speckle), as the foals of the plains zebra do.
+    foal = form == "young"
+    ground = CREAM if foal else WHITE
+    ink = BROWN if foal else BLACK
+    fuzz = dict(shift=0.8, scale=2, speckle=0.14) if foal else dict(shift=1.0, scale=3, speckle=0.05)
     sheet = Sheet(model.read())
     cubes = sorted(set(sheet.texels.cube.tolist()))
     pick = lambda *n: [c for c in cubes if c.startswith(n)]
-    sheet.shade(WHITE, break_up(white, shift=1.0, scale=3, speckle=0.05))
-    sheet.shade(BLACK, break_up(lambda p: 1.6 + light(p) * 0.8, shift=0.6, scale=2, speckle=0.04),
+    ground_shade = (lambda p: 1.7 + light(p) * 0.8 + np.clip((p.y - 12) / 16, -0.5, 0.7)) if foal else white
+    sheet.shade(ground, break_up(ground_shade, **fuzz))
+    if coat == "shadow":
+        sheet.shade(BROWN, break_up(lambda p: (2.6 if foal else 1.2) + light(p) * 0.5,
+                                    shift=0.6, scale=2, speckle=0.05), where=shadow)
+    sheet.shade(ink, break_up(lambda p: 1.6 + light(p) * 0.8, shift=0.6, scale=2, speckle=0.04),
                 where=stripes)
-    sheet.shade(BLACK, break_up(lambda p: 1.7 + light(p) * 0.7, shift=0.5, scale=2, speckle=0.03),
+    sheet.shade(ink, break_up(lambda p: 1.7 + light(p) * 0.7, shift=0.5, scale=2, speckle=0.03),
                 cubes=["mane"], where=mane)
-    sheet.shade(BLACK, break_up(lambda p: 1.5 + light(p) * 0.5, shift=0.4, speckle=0.0),
+    sheet.shade(ink, break_up(lambda p: 1.5 + light(p) * 0.5, shift=0.4, speckle=0.0),
                 cubes=pick("muzzle", "jaw"), where=muzzle)
-    sheet.shade(BLACK, break_up(lambda p: 1.4 + light(p) * 0.4, shift=0.4, speckle=0.02),
+    sheet.shade(ink, break_up(lambda p: 1.4 + light(p) * 0.4, shift=0.4, speckle=0.02),
                 cubes=pick("tail_tuft"))
-    sheet.shade(BLACK, break_up(lambda p: 0.4 + light(p) * 0.3, shift=0.2, speckle=0.0), where=hoof)
-    sheet.shade(BLACK, break_up(lambda p: 1.4 + light(p) * 0.4, shift=0.3, speckle=0.0),
+    sheet.shade(ink, break_up(lambda p: 0.4 + light(p) * 0.3, shift=0.2, speckle=0.0), where=hoof)
+    sheet.shade(ink, break_up(lambda p: 1.4 + light(p) * 0.4, shift=0.3, speckle=0.0),
                 cubes=pick("ear"), where=ear)
-    sheet.shade(WHITE, break_up(lambda p: 2.6 + light(p) * 0.4, shift=0.3, speckle=0.0),
+    sheet.shade(ground, break_up(lambda p: 2.6 + light(p) * 0.4, shift=0.3, speckle=0.0),
                 cubes=pick("ear"), where=ear_inside)
-    sheet.shade(WHITE if blink else DARK, lambda p: np.where(eye(p), 2.4 if blink else 1.0, np.nan),
+    sheet.shade(ground if blink else DARK, lambda p: np.where(eye(p), 2.4 if blink else 1.0, np.nan),
                 cubes=pick("skull"))
     sheet.match_flush()
     if sheet.warnings:
