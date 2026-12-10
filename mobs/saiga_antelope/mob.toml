@@ -12,9 +12,24 @@ palettes = []
 authors = ["AntonGschwendtner"]
 tools = "build.py with a coding agent"
 
+[animations]
+walk = "Four-beat walk, head carried a little low, the nose swinging late"
+trot = "Hurrying on diagonal pairs with the head low and the nose bouncing"
+run = "Fleeing at a gallop, head low and forward, ears back, tail up"
+breathe = "The barrel widens and narrows slowly"
+sway = "The head drifts a little to each side and nods, the nose after it"
+graze = "Head down to the grass; tugs, then chewing with the nose bobbing (the loop); up again"
+sleep = "Folds the forelegs, then the hind legs; chin forward on the ground; slow breathing and an ear twitch (the loop); rump up first, a stretch, a shake"
+leap = "Alarmed: a stiff-legged spring straight up off all four legs, landing ready to run"
+ear_flick = "An ear flicks back"
+tail_swish = "The short tail flicks to the side"
+
+[planned]
+alert = "Freezes at a noise, head up, ears forward, then relaxes"
+
 [forms]
-female = "no horns"
-young = "no horns, short nose"
+female = "No horns, a smaller nose"
+young = "No horns, a short nose, a larger head and long legs"
 
 [coats]
-winter = "thick near-white coat"
+winter = "Thick near-white coat with a mane on the neck; snowy steppe in winter"

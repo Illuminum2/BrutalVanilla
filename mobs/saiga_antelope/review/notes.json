@@ -1,0 +1,112 @@
+{
+  "events": [
+    {
+      "at": "2026-12-10T13:59:32Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "de",
+      "stage": "concept"
+    }
+  ],
+  "mob": "saiga_antelope",
+  "next": 2,
+  "notes": [
+    {
+      "camera": null,
+      "created": "2026-12-10T13:58:30Z",
+      "model": null,
+      "number": 1,
+      "page_lang": "de",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-10T13:57:31Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "graze"
+              ],
+              "text": ""
+            },
+            "header": "Eating",
+            "kind": "single",
+            "options": [
+              {
+                "description": "Head down to plants, tugging and chewing (like the real animal)",
+                "label": "graze",
+                "recommended": true
+              },
+              {
+                "description": "As in the idea",
+                "label": "eat_ground",
+                "recommended": false
+              }
+            ],
+            "question": "The idea names eat_ground, which the vocabulary keeps for meat-eaters tearing at food. A saiga crops grasses, herbs and low shrubs, so I have planned graze. Which should it be?"
+          },
+          {
+            "answer": {
+              "picked": [
+                "female",
+                "young",
+                "winter"
+              ],
+              "text": ""
+            },
+            "header": "Variants",
+            "kind": "multiple",
+            "options": [
+              {
+                "description": "No horns, a smaller nose",
+                "label": "female",
+                "recommended": true
+              },
+              {
+                "description": "Calf: no horns, short nose, larger head, long legs",
+                "label": "young",
+                "recommended": true
+              },
+              {
+                "description": "Thick near-white coat with a neck mane",
+                "label": "winter",
+                "recommended": true
+              }
+            ],
+            "question": "Which forms and coats should be made after the main model (the adult male)?"
+          },
+          {
+            "answer": {
+              "picked": [
+                "Make trot now"
+              ],
+              "text": ""
+            },
+            "header": "Trot",
+            "kind": "single",
+            "options": [
+              {
+                "description": "Three gaits: walk, trot, run",
+                "label": "Make trot now",
+                "recommended": true
+              },
+              {
+                "description": "Only walk and run now; trot goes to planned",
+                "label": "Later",
+                "recommended": false
+              }
+            ],
+            "question": "The idea says it trots with the head low. Should trot be its own gait between walk and run, or should it be left for later?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T13:58:35Z",
+        "change": null,
+        "text": "Kept as planned: graze for eating, the forms female and young and the coat winter in the card, and trot as its own gait between walk and run."
+      },
+      "stage": "concept",
+      "status": "resolved",
+      "text": ""
+    }
+  ]
+}
