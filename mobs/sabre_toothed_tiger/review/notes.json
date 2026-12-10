@@ -1,0 +1,547 @@
+{
+  "events": [
+    {
+      "at": "2026-12-10T14:54:11Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "concept"
+    },
+    {
+      "at": "2026-12-10T14:58:32Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "model"
+    },
+    {
+      "at": "2026-12-10T15:05:46Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "texture"
+    },
+    {
+      "at": "2026-12-10T15:17:16Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "animated"
+    },
+    {
+      "at": "2026-12-10T15:29:13Z",
+      "committed": "2026-12-10T15:31:33Z",
+      "kind": "ship",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "animated"
+    }
+  ],
+  "mob": "sabre_toothed_tiger",
+  "next": 8,
+  "notes": [
+    {
+      "camera": null,
+      "created": "2026-12-10T14:52:36Z",
+      "model": null,
+      "number": 1,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-10T14:50:28Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "All five, as the idea says"
+              ],
+              "text": ""
+            },
+            "header": "Forms & coats",
+            "kind": "single",
+            "options": [
+              {
+                "description": "",
+                "label": "All five, as the idea says",
+                "recommended": false
+              },
+              {
+                "description": "",
+                "label": "Forms old and young, coats spotted and winter",
+                "recommended": false
+              },
+              {
+                "description": "",
+                "label": "Forms old and young, no coats",
+                "recommended": false
+              }
+            ],
+            "question": "The idea names forms old (broken sabre, grey muzzle, scars) and young (cub: round head, big paws, spots), and coats spotted, snow and winter. Smilodon's colour is unknown, so every coat is a guess; the sexes looked alike, so no female. Which should be made after the main model?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T14:52:41Z",
+        "change": null,
+        "text": "Kept all five in the card: forms old and young, coats spotted, snow and winter. They are made after the animation stage."
+      },
+      "stage": "concept",
+      "status": "resolved",
+      "text": ""
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": true,
+        "grid": false,
+        "height": 839,
+        "part": null,
+        "pitch": 30.0,
+        "time": 0.0,
+        "width": 671,
+        "yaw": 6.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-10T14:57:11Z",
+      "model": "sabre_toothed_tiger.bbmodel",
+      "number": 2,
+      "page_lang": "en",
+      "point": {
+        "cube": "chest",
+        "face": "up",
+        "part": "body",
+        "pivot": [
+          0.0,
+          11.0,
+          0.0
+        ],
+        "pixel": [
+          333,
+          362
+        ],
+        "position": [
+          -0.4,
+          16.0,
+          -8.5
+        ],
+        "side": "top",
+        "texel": [
+          18,
+          8
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T14:57:39Z",
+        "change": "a32f52c98d87",
+        "evidence": {
+          "region": [
+            301,
+            330,
+            365,
+            394
+          ],
+          "region_changed": 0,
+          "region_pixels": 4096,
+          "view_changed": 20987,
+          "view_pixels": 562969
+        },
+        "text": "Thinner, same depth: chest 12 -> 10 wide, rump 10 -> 8, forelegs 5x6 -> 4x6 (still 6 deep from the side), hind legs 4x4 -> 3x4. Width 0.75 -> 0.62 blocks (card 0.7 -> 0.6); head 8 wide = 0.8 of the chest, as the tiger's. The point you clicked is mid-chest, so the change shows at the sides.",
+        "unverified": "the view did not change around the clicked point: 0/4096 px changed in the 64x64 region (301, 330)-(365, 394) around the clicked point, 20987/562969 px in the whole view"
+      },
+      "stage": "model",
+      "status": "resolved",
+      "text": "make him thinner but still muscular",
+      "version": {
+        "built": "2026-12-10T14:56:37Z",
+        "hash": "32704180153b"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "model"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 839,
+        "part": null,
+        "pitch": 4.0,
+        "time": 0.0,
+        "width": 671,
+        "yaw": 348.0,
+        "zoom": 3.53
+      },
+      "created": "2026-12-10T15:00:54Z",
+      "model": "sabre_toothed_tiger.bbmodel",
+      "number": 3,
+      "page_lang": "en",
+      "point": {
+        "cube": "sabre_right",
+        "face": "north",
+        "part": "body/head/sabre_right",
+        "pivot": [
+          2.0,
+          10.0,
+          -18.0
+        ],
+        "pixel": [
+          446,
+          416
+        ],
+        "position": [
+          1.24,
+          9.79,
+          -18.0
+        ],
+        "side": "front",
+        "texel": [
+          79,
+          22
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T15:01:47Z",
+        "change": "cd5209d131ff",
+        "evidence": {
+          "region": [
+            414,
+            384,
+            478,
+            448
+          ],
+          "region_changed": 2112,
+          "region_pixels": 4096,
+          "view_changed": 66786,
+          "view_pixels": 562969
+        },
+        "text": "The sabres now stand out and hang from the mouth: the mouth line across the muzzle's bottom row is dark over its full width (4 texels, was 2), so the sabres come out from under it; the jaw, chin and throat behind them are tawny coat instead of cream; the sabres are a step lighter (boar_tusk 3, root 2). Cream is left on the belly, inner legs, lower cheeks and muzzle sides."
+      },
+      "stage": "texture",
+      "status": "resolved",
+      "text": "the tooths look of the color isa the same as its hair and they are on out of the mouth",
+      "version": {
+        "built": "2026-12-10T14:59:57Z",
+        "hash": "6cd15ece8d0a"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 839,
+        "part": null,
+        "pitch": 9.0,
+        "time": 0.0,
+        "width": 671,
+        "yaw": 354.0,
+        "zoom": 4.22
+      },
+      "created": "2026-12-10T15:04:31Z",
+      "model": "sabre_toothed_tiger.bbmodel",
+      "number": 4,
+      "page_lang": "en",
+      "point": {
+        "cube": "muzzle",
+        "face": "north",
+        "part": "body/head",
+        "pivot": [
+          0.0,
+          13.0,
+          -12.0
+        ],
+        "pixel": [
+          371,
+          485
+        ],
+        "position": [
+          1.13,
+          10.25,
+          -19.0
+        ],
+        "side": "front",
+        "texel": [
+          88,
+          25
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T15:04:53Z",
+        "change": "f0439b32842f",
+        "evidence": {
+          "region": [
+            339,
+            453,
+            403,
+            517
+          ],
+          "region_changed": 1099,
+          "region_pixels": 4096,
+          "view_changed": 11005,
+          "view_pixels": 562969
+        },
+        "text": "The bar is gone: the muzzle's bottom row is cream again in the middle (2 texels) with a dark mouth corner at each end (1 texel each), right over each sabre, so the teeth hang from the corners of the mouth. The nose pad (2 dark texels on the top row) is unchanged."
+      },
+      "stage": "texture",
+      "status": "resolved",
+      "text": "the mouth looks off",
+      "version": {
+        "built": "2026-12-10T15:01:38Z",
+        "hash": "7414bf4cf313"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": "pounce",
+        "flat": false,
+        "grid": false,
+        "height": 796,
+        "part": null,
+        "pitch": 11.0,
+        "time": 3.8,
+        "width": 853,
+        "yaw": 357.0,
+        "zoom": 5.05
+      },
+      "created": "2026-12-10T15:11:09Z",
+      "model": "sabre_toothed_tiger.bbmodel",
+      "number": 5,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 228,
+        "frames": 229,
+        "length": 3.8,
+        "playing": false
+      },
+      "point": {
+        "cube": "jaw",
+        "face": "north",
+        "part": "body/head/jaw",
+        "pivot": [
+          0.0,
+          10.0,
+          -16.0
+        ],
+        "pixel": [
+          513,
+          601
+        ],
+        "position": [
+          -0.07,
+          9.56,
+          -19.0
+        ],
+        "side": "front",
+        "texel": [
+          72,
+          24
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T15:16:29Z",
+        "change": "8093366f5139",
+        "evidence": {
+          "region": [
+            481,
+            569,
+            545,
+            633
+          ],
+          "region_changed": 1648,
+          "region_pixels": 4096,
+          "view_changed": 68111,
+          "view_pixels": 678988
+        },
+        "text": "The jaw no longer hangs out like a tongue: 2x2x3 -> 2x1x3, set 1 back from the muzzle's front, its underside now flush with the skull's (y 9, was 8). It still opens wide for warn, attack, roar and the yawn; its top face (the inside of the mouth) is dark."
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": "remove the tounge",
+      "version": {
+        "built": "2026-12-10T15:10:53Z",
+        "hash": "43b86afe1d91"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 228,
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": "tail_swish",
+        "flat": false,
+        "grid": false,
+        "height": 796,
+        "part": null,
+        "pitch": 15.0,
+        "time": 0.8,
+        "width": 853,
+        "yaw": 89.0,
+        "zoom": 0.7
+      },
+      "created": "2026-12-10T15:12:22Z",
+      "model": "sabre_toothed_tiger.bbmodel",
+      "number": 6,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 48,
+        "frames": 49,
+        "length": 0.8,
+        "playing": false
+      },
+      "point": {
+        "cube": "front_leg_left",
+        "face": "west",
+        "part": "body/front_leg_left",
+        "pivot": [
+          -3.0,
+          8.0,
+          -8.0
+        ],
+        "pixel": [
+          364,
+          516
+        ],
+        "position": [
+          -5.0,
+          2.13,
+          -8.21
+        ],
+        "side": "mob's left",
+        "texel": [
+          110,
+          11
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T15:16:30Z",
+        "change": "8093366f5139",
+        "evidence": {
+          "region": [
+            332,
+            484,
+            396,
+            548
+          ],
+          "region_changed": 915,
+          "region_pixels": 4096,
+          "view_changed": 4139,
+          "view_pixels": 678988
+        },
+        "text": "Front legs 4x8x6 -> 4x8x4 (6 -> 4 deep from the side; still 4 wide, 1 thicker than the 3x4 hind legs). Walk feet unchanged: slide 0.02, sink 0.01 texel; run slide at most 0.08."
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": "The front legs are too thick from the side",
+      "version": {
+        "built": "2026-12-10T15:12:15Z",
+        "hash": "a10b8e08d6b3"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 48,
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": "tail_swish",
+        "flat": false,
+        "grid": false,
+        "height": 796,
+        "part": null,
+        "pitch": 15.0,
+        "time": 0.8,
+        "width": 853,
+        "yaw": 89.0,
+        "zoom": 0.7
+      },
+      "created": "2026-12-10T15:12:39Z",
+      "model": "sabre_toothed_tiger.bbmodel",
+      "number": 7,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 48,
+        "frames": 49,
+        "length": 0.8,
+        "playing": false
+      },
+      "point": {
+        "cube": "sabre_left",
+        "face": "west",
+        "part": "body/head/sabre_left",
+        "pivot": [
+          -2.0,
+          10.0,
+          -18.0
+        ],
+        "pixel": [
+          233,
+          440
+        ],
+        "position": [
+          -2.0,
+          7.05,
+          -17.6
+        ],
+        "side": "mob's left",
+        "texel": [
+          84,
+          24
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T15:16:30Z",
+        "change": "8093366f5139",
+        "evidence": {
+          "region": [
+            201,
+            408,
+            265,
+            472
+          ],
+          "region_changed": 948,
+          "region_pixels": 4096,
+          "view_changed": 4065,
+          "view_pixels": 678988
+        },
+        "text": "Both sabres tipped back 15 degrees about the front edge of their root, so the front stays at z -18 inside the muzzle's front (-19) and nothing comes out in front; the tips now sit 1 texel further back, still 3 below the chin. The jaw opens between them without touching them. Lying down, the forepaws are 1 texel further apart so the sabres clear them."
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": "Angle the two sabers back a bit, make sure they don't clip out on the front",
+      "version": {
+        "built": "2026-12-10T15:12:15Z",
+        "hash": "a10b8e08d6b3"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 48,
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    }
+  ]
+}

@@ -1,0 +1,47 @@
+id = "sabre_toothed_tiger"
+name = "Sabre-toothed tiger"
+rig = "quadruped"
+tier = "signature"
+real_animal = "Smilodon (Smilodon fatalis), extinct; a sabre-toothed cat, not a true tiger"
+habitat = "Open woodland, scrub and the edges of cold steppe and plains, where large prey gathers"
+size = { length = 2, height = 1.1, width = 0.6 }   # blocks, standing
+neighbours = ["polar_bear", "wolf", "ocelot"]
+stage = "animated"
+source = "script"
+palettes = ["lynx_fur", "lynx_cream", "lynx_dark", "boar_tusk", "goblin_eye", "lynx_fur_grey"]
+authors = ["raphael"]
+tools = "build.py with a coding agent"
+
+[forms]
+old = "one sabre broken short, a grey muzzle, scars on the shoulders"
+young = "cub with a round head, big paws, short milk sabres and a spotted coat"
+
+[coats]
+spotted = "faint dark spots and blotches on the flanks; woodland and scrub"
+snow = "paler and thicker coat; snowy steppe"
+winter = "thicker and greyer; the cold season"
+
+[animations]
+walk = "A heavy four-beat cat walk, head low, the big shoulders rolling, the short tail bobbing"
+run = "A short galloping rush, body flexing, head low and steady; it gives up quickly"
+stalk = "Low and slow: bent legs, belly near the ground, head forward, steps that freeze mid-stride"
+breathe = "The body widens and settles, slowly"
+sway = "The head drifts a little to each side and nods"
+ear_flick = "An ear flicks back"
+tail_swish = "The short tail flicks up and to one side"
+pounce = "The leap that ends a rush: crouch, push off, forelegs reaching to grab"
+attack = "Both forelegs grab and pull down, then the head stabs down with the jaw wide open"
+warn = "Head low, ears flat, the jaw opened very wide to bare the sabres, a slow snarl"
+roar = "Head up and forward, jaw wide, the flanks pushing the call out"
+eat_ground = "Lying over the kill, forepaws holding it, tearing with the head (the loop)"
+sleep = "Lies down and rolls onto its side; slow breathing (the loop); wakes, yawns wide, gets up"
+
+[play]
+pounce = { loop = [0.75, 1.95], claims = ["ear_right", "ear_left", "tail"] }
+attack = { claims = ["ear_right", "ear_left", "jaw"], marks = { hit = 0.6 } }
+warn = { loop = [1.3, 3.5], claims = ["ear_right", "ear_left", "jaw"] }
+roar = { claims = ["head", "jaw", "ear_right", "ear_left"] }
+eat_ground = { loop = [1.8, 3.8], claims = ["body", "head", "jaw", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left"] }
+sleep = { loop = [4.0, 10.0], hurry = { from = 12.8, to = 15.1, least = 1.2 }, claims = ["body", "head", "jaw", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "ear_right", "ear_left"] }
+ear_flick = { every = [3, 10] }
+tail_swish = { every = [4, 12] }
