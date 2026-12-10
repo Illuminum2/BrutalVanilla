@@ -6,9 +6,9 @@ real_animal = "Orca (Orcinus orca)"
 habitat = "Open sea and cold coasts"
 size = { length = 6.5, height = 1.4, width = 1.25 }   # blocks, body without fins (note 2: slimmer than the idea's 1.6 x 1.5)
 neighbours = ["dolphin", "squid"]
-stage = "texture"
+stage = "animated"
 source = "script"
-palettes = ["capercaillie_dark", "badger_white", "heron_plumage"]
+palettes = ["capercaillie_dark", "badger_white", "heron_plumage", "squirrel_cream"]
 authors = ["raphael"]
 tools = "build.py with a coding agent"
 
@@ -29,3 +29,12 @@ attack = "A burst at seal or fish: the jaw opens and snaps shut, the head turnin
 
 [planned]
 rub = "Rubbing its belly and flanks along a pebble beach in the shallows"
+
+[play]
+swim = { claims = ["tail_fin", "fin_right", "fin_left"] }
+fin_flick = { every = [6, 16] }
+spyhop = { loop = [1.6, 4.8], claims = ["body", "head", "tail", "fin_right", "fin_left"] }
+breach = { claims = ["body", "tail", "tail_fin", "fin_right", "fin_left"] }
+surface = { claims = ["body"] }
+tail_slap = { claims = ["body", "tail", "tail_fin"] }
+attack = { claims = ["body", "head", "tail"], marks = { hit = 0.62 }, travel = { forward = 1.5, from = 0.25, to = 0.62 } }

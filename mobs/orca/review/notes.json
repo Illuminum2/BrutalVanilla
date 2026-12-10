@@ -20,6 +20,20 @@
       "open_notes": [],
       "page_lang": "en",
       "stage": "texture"
+    },
+    {
+      "at": "2026-12-10T14:00:16Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "animated"
+    },
+    {
+      "at": "2026-12-10T14:05:50Z",
+      "kind": "ship",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "animated"
     }
   ],
   "mob": "orca",
@@ -93,7 +107,7 @@
         "text": "Slimmer at the same length (102 texels, 6.4 blocks): trunk 24x26 -> 20x22 (wide x deep), skull 20x16 -> 18x14, melon 14x10 -> 12x9, jaw 16 -> 14 wide, tail stock 18x20 -> 16x18, peduncle 14 -> 12 deep. Body depth / length 0.25 -> 0.21 (real orcas 0.2 to 0.25). Card size 1.5 x 1.6 -> 1.25 x 1.4 blocks. The texture follows: flank lobe 13 -> 11 high, eye at y 10."
       },
       "stage": "model",
-      "status": "resolved",
+      "status": "accepted",
       "text": "make him less fat but still big",
       "version": {
         "built": "2026-12-10T13:49:12Z",
