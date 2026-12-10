@@ -63,3 +63,8 @@ With the step: the shoulder blades roll with each front foot, the head stays lev
 - Place: Central Asian animals are greyer with fainter markings, Arabian ones paler; close enough to the main coat and the winter coat. No coat.
 - Full-sized young: looks like the adult. No coat.
 - Young: kittens are met at the burrow; a large head, short legs, and darker, clearer spots and bands than the adult. The form `young`.
+
+## Contributor decisions
+
+- No black on the ears (texture, note 3): real sand cats have small black ear tips; left out as asked.
+- Ear tufts, 1x1 planes on the ears' outer top corners, to make the ears look sharper (texture, notes 4 and 5): real sand cats have no ear tufts, the lynx's and caracal's mark.

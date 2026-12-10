@@ -6,9 +6,9 @@ real_animal = "Sand cat (Felis margarita)"
 habitat = "Sand and stone desert: dunes and dry flats with sparse scrub"
 size = { length = 1.05, height = 0.67, width = 0.62 }   # blocks, standing, with the tail, to the ear tips and across them: about twice life, as the domestic cat (concept, note 1); nose to rump 0.75
 neighbours = ["cat", "fox"]
-stage = "model"
+stage = "texture"
 source = "script"
-palettes = []
+palettes = ["sand_cat_fur", "lynx_cream", "lynx_dark", "goblin_eye", "crocodile_tongue"]
 authors = ["Illuminum2"]
 tools = "build.py with a coding agent"
 

@@ -1,0 +1,186 @@
+"""The sand cat's texture, painted by rules in model space (docs/mobs/texturing.md); started from the
+domestic cat's texture.py (branch mob/domestic_cat) and changed to the sand cat's coat.
+
+The coat is pale orange sand, lighter along the back and greyer below, almost unmarked: faint darker
+bars on the flanks, one dark bar high on each front leg, the tail's rings fading from its black tip
+towards the root (a dark ring, then a faint one), a tawny streak back from each eye. The chin, throat,
+belly, the feet, the inside of the ears and the face round the eyes are cream; the ears carry no
+black (texture, note 3). The soles are thickly furred: no pads, a darker sandy hair under every foot.
+
+Ramps: sand_cat_fur (new, 7 shades, 0 dark .. 6 light) for the ground, lynx_cream (5) for the pale
+areas, lynx_dark (4, warm near-black) for the markings, goblin_eye (3, amber) for the eyes,
+crocodile_tongue (4, pink) for the nose. Light from the top left; tops lighter, bottoms and backs
+darker, lighter along the back; one shade darker where boxes meet; clumped noise everywhere,
+different on the two flanks. The rules read the form's own boxes (Frame), so the kitten is painted by
+the same rules, with its darker, clearer markings (young=True).
+"""
+
+from dataclasses import dataclass
+
+import numpy as np
+
+from brutalvanilla.texture import Sheet, break_up, ramp
+
+GROUND = ramp("sand_cat_fur")
+CREAM = ramp("lynx_cream")
+DARK = ramp("lynx_dark")
+EYE_RAMP = ramp("goblin_eye")
+PINK = ramp("crocodile_tongue")
+
+LEGS = ["front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left"]
+BODY = ["chest", "rump"]
+EARS = ["ear_right", "ear_left"]
+RUFFS = ["ruff_right", "ruff_left"]
+TAILS = ["tail", "tail_mid", "tail_tip"]
+GROUND_MID = 4.3      # the ground's step on a side face: pale sand
+
+
+@dataclass(frozen=True)
+class Frame:
+    """Where the rules look, read from the form's boxes (texels, the model at rest)."""
+    belly: float            # the body's underside
+    back: float             # the body's top
+    half_width: float       # half the body's width
+    eye_row: float          # the middle of the eyes' row
+    face: float             # the skull's front
+    tail_root: tuple        # (y, z) of the tail's top front edge
+    tail_length: float      # the tail's length along it
+    k: float                # the form's size against the adult's (the body's depth / 4)
+
+    @classmethod
+    def of(cls, model):
+        box = {b.name: b for b in model.boxes()}
+        chest, skull, tail = box["chest"], box["skull"], box["tail"]
+        length = sum(box[name].size[2] for name in TAILS)
+        return cls(belly=chest.from_[1], back=chest.to[1], half_width=chest.size[0] / 2,
+                   eye_row=skull.to[1] - 1.5, face=skull.from_[2], tail_root=(tail.to[1], tail.from_[2]),
+                   tail_length=length, k=chest.size[1] / 4)
+
+    @property
+    def middle(self):
+        return (self.belly + self.back) / 2
+
+
+# The skull's front by size (w, h), top row first: the eyes (e), one amber texel each with cream
+# beside them, on the middle row (texture, note 8: as first made); the cream cheeks beside the muzzle
+# on the bottom row. The adult's 6 x 3 has the eyes in columns 1 and 4 of row 1; the muzzle covers
+# columns 2-3 of rows 1 and 2.
+FACES = {
+    (6, 3): """
+        .. .. .. .. .. ..
+        c3 e1 .. .. e1 c3
+        c3 c4 .. .. c4 c3
+    """,
+}
+# The muzzle's front: the small pink nose on the top row, the cream mouth under it; its other faces
+# are cream too (pale_area).
+NOSES = {(2, 2): "t1 t1\nc4 c4"}
+# The ear's opening by size, for the right ear seen from the front (column 0 is its outer side): a rim
+# of the coat round the cream hair inside; the ear tipped outwards has its highest point at the top
+# inner corner, the lightest. The bottom row's inner two texels are sunk into the skull.
+EARS_FRONT = {
+    (3, 3): """
+        f4 f4 f5
+        f3 c3 c3
+        f3 .. ..
+    """,
+}
+
+
+def fur(p, f):
+    """The ground everywhere: orientation, height, joints, a soft mottling."""
+    base = GROUND_MID
+    base += (p.ny > 0.5) * 1.0                       # tops
+    base -= (p.ny < -0.5) * 1.5                      # bottoms
+    base -= (np.abs(p.nx) > 0.5) * 0.3               # sides a little down
+    base -= (p.nz > 0.5) * 0.8                       # backs
+    base += (p.y - f.middle) / (5 * f.k)             # lighter along the back, darker towards the paws
+    base -= (p.joint < 1) & (p.y > 1)                # occlusion where boxes meet (not at the feet)
+    base += 0.8 * (p.noise(4.0, seed=3) - 0.5)       # broad soft clouds
+    return base
+
+
+def pale_area(p, f):
+    """The cream underside and face: belly, throat, chin, the muzzle's underside."""
+    body = np.isin(p.cube, BODY)
+    belly = body & (p.ny < -0.5)
+    throat = (p.cube == "chest") & (p.nz < -0.5) & (p.y < f.back - 1)
+    chin = (p.cube == "skull") & (p.ny < -0.5)
+    muzzle = p.cube == "muzzle"
+    ruffs = np.isin(p.cube, RUFFS)
+    feet = np.isin(p.cube, LEGS) & (p.y < 1.5 * f.k) & (p.ny > -0.5)
+    return belly | throat | chin | muzzle | ruffs | feet
+
+
+def pale(p, f):
+    return np.maximum(1.5, 2.8 + (p.ny > 0.5) - (p.ny < -0.5) * 0.6 - (p.joint < 1) * 0.5)
+
+
+def soles(p):
+    """The furred soles: the bottom of every foot, hair rather than pads."""
+    return np.isin(p.cube, LEGS) & (p.ny < -0.5)
+
+
+def faint_bars(p, f, young):
+    """Faint darker bars down the flanks and over the rump, a step of the ground rather than the dark
+    ramp: the adult is nearly plain; the kitten's are clearer."""
+    wobble = 1.2 * (p.noise(2.5, seed=5) - 0.5)
+    period = max(2.0, 3.0 * f.k)
+    body = np.isin(p.cube, BODY) & (p.ny > -0.5) & (p.nz < 0.5) & (p.nz > -0.5)
+    share = 0.4 if young else 0.3
+    return body & ((p.z + wobble) / period % 1 < share) & (p.y > f.belly + 0.5) & ~pale_area(p, f)
+
+
+def dark_marks(p, f):
+    """The black marks: a bar high on each front leg (below the body, on the outer side and the front)
+    and the tail's tip."""
+    legs = (np.isin(p.cube, LEGS[:2]) & (np.abs(p.y - (f.belly - 0.5 * f.k)) < 0.5) & (p.ny > -0.5) & (p.nz < 0.5)
+            & ((np.abs(p.x) > f.half_width / 2) | (p.nz < -0.5)))
+    return legs | (np.isin(p.cube, TAILS) & (from_tip(p, f) < 1.2))
+
+
+def from_tip(p, f):
+    """Distance along the tail from its tip, near enough."""
+    return f.tail_length - np.hypot(p.y - f.tail_root[0], p.z - f.tail_root[1])
+
+
+def tail_ring(p, f, at):
+    """A ring of the tail `at` texels from its tip (scaled to the form)."""
+    return np.isin(p.cube, TAILS) & (np.abs(from_tip(p, f) - at * f.k) < 0.5)
+
+
+def cheek_streak(p, f):
+    """The tawny streak back from the outer corner of each eye along the side of the head."""
+    return (p.cube == "skull") & (np.abs(p.nx) > 0.5) & (np.abs(p.y - f.eye_row) < 0.5) & (p.z < f.face + 2.5)
+
+
+def paint(model, blink=False, young=False):
+    """Paint the texture; with blink=True the same with the eyes shut. A kitten (young=True) has
+    darker, clearer markings."""
+    sheet = Sheet(model.read())
+    f = Frame.of(model)
+    box = {b.name: b for b in model.boxes()}
+    sheet.shade(GROUND, break_up(lambda p: fur(p, f), shift=1.0, speckle=0.05))
+    sheet.shade(GROUND, break_up(lambda p: 1.5 + (p.joint >= 1) * 0.5, shift=0.6, speckle=0.08), where=soles)
+    bars = (lambda p: fur(p, f) - (2.0 if young else 1.0))
+    sheet.shade(GROUND, break_up(bars, shift=0.5, speckle=0.0), where=lambda p: faint_bars(p, f, young))
+    sheet.shade(GROUND, break_up(lambda p: 2.2 - young, shift=0.4, speckle=0.0), where=lambda p: cheek_streak(p, f))
+    sheet.shade(CREAM, break_up(lambda p: pale(p, f), shift=0.6, speckle=0.0), where=lambda p: pale_area(p, f))
+    sheet.shade(DARK, break_up(lambda p: 2.4 + (p.ny > 0.5) * 0.8 - (p.ny < -0.5), shift=0.8, speckle=0.0),
+                where=lambda p: dark_marks(p, f))
+    # the tail's rings fade towards the root (texture, note 3): a dark one next to the black tip, a faint
+    # one, a step of the ground, further up
+    sheet.shade(GROUND, break_up(lambda p: 0.8 + young, shift=0.4, speckle=0.0), where=lambda p: tail_ring(p, f, 2.5))
+    sheet.shade(GROUND, break_up(lambda p: fur(p, f) - (2.0 if young else 1.3), shift=0.4, speckle=0.0),
+                where=lambda p: tail_ring(p, f, 4.5))
+    face = FACES[box["skull"].size[:2]].replace("e1", "f3" if blink else "e1")
+    sheet.feature("skull", "north", face, {"f": GROUND, "c": CREAM, "e": EYE_RAMP})
+    # the cheek tufts' outer top corner is open, so each reads as a tuft of hair, not a card
+    sheet.clear(cubes=RUFFS, where=lambda p: (p.fy == 0) & (np.abs(p.x) > f.half_width + 2.0))
+    sheet.feature("muzzle", "north", NOSES[box["muzzle"].size[:2]], {"t": PINK, "c": CREAM})
+    sheet.feature("ear_right", "north", EARS_FRONT[box["ear_right"].size[:2]],
+                  {"f": GROUND, "c": CREAM}, mirror=True)
+    sheet.match_flush()                 # the legs' top rows lie in the body's sides: same colours, no flicker
+    if sheet.warnings:
+        raise ValueError("\n".join(sheet.warnings))
+    return sheet.image
