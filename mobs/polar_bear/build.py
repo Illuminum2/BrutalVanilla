@@ -52,112 +52,134 @@ from brutalvanilla.build import Box, Model, Part, mirror
 
 import texture
 
-CHEST = (16, 11, 14)
-RUMP = (14, 10, 13)               # a step smaller than the chest, so the two read apart (notes 11, 17)
-LEG = (6, 11, 6)                  # every leg, 1 of it inside the body; 10 below the belly as the brown bear's
-NECK = (10, 6, 4)                 # wider than the skull, so no side lies in the skull's plane; its end 1.9 inside the skull
-NECK_DROP = -15                   # the neck's rest angle: nose down
-SKULL = (8, 7, 6)                 # as the brown bear's; 7 high, so the sloping neck (6.4 high across) ends inside it
-MUZZLE = (4, 3, 3)                # note 12
-JAW = (4, 1, 2)
-EYES = ((-3, 16), (2, 16))        # the eyes' texels on the skull's front (x of the texel's left edge, y)
+# The body per form (texels, w x h x l). The adult is the brown bear's layout about 15% larger
+# (note 15); the old bear is heavier, a wider chest and rump on the same legs; the cub is small and
+# round, on short legs, with a large round head and a short muzzle. skull_up: the skull's top above
+# the neck's pivot (the cub carries its head level and a little up).
+ADULT = dict(
+    chest=(16, 11, 14),
+    rump=(14, 10, 13),               # a step smaller than the chest, so the two read apart (notes 11, 17)
+    leg=(6, 11, 6),                  # every leg, 1 of it inside the body; 10 below the belly as the brown bear's
+    neck=(6, 6, 4),                  # narrower than the skull, so no side lies in its plane and the lowered neck passes between the forelegs (note 18); its end 1.9 inside the skull
+    drop=-15,                        # the neck's rest angle: nose down
+    skull=(8, 7, 6),                 # as the brown bear's; 7 high, so the sloping neck (6.4 high across) ends inside it
+    skull_up=0,
+    muzzle=(4, 3, 3),                # note 12
+    jaw=(4, 1, 2),
+    tail=(4, 3, 2),
+    fringe=(0, 2, 10),
+)
+OLD = {**ADULT, **dict(chest=(18, 11, 14), rump=(16, 10, 13))}   # heavier: 2 wider, the same legs and head
+CUB = dict(chest=(10, 7, 9), rump=(10, 7, 8), leg=(4, 7, 4), neck=(8, 4, 4), drop=0, skull=(6, 6, 5), skull_up=1,
+           muzzle=(2, 2, 2), jaw=(2, 1, 1), tail=(2, 2, 2), fringe=(0, 1, 6))
+BODY = {None: ADULT, "old": OLD, "young": CUB}
 
-
-# Poses (offsets from rest), ported from the brown bear's (mobs/bear/build.py) to this model's
-# measures: legs 11 long, hind hips at y 11, z 9, the body's pivot at y 15. +x rotation tips a
-# part's top backwards, so on a part hanging below its pivot it swings the lower end forward.
-BODY_PIVOT = (15, 0)                # (y, z)
-HIND_HIPS = (0, 11, 9)              # the hind legs' pivots: the bear rears about them
+# Poses (offsets from rest), ported from the brown bear's (mobs/bear/build.py) and written for the
+# adult; poses() fits them to the model being built (FIT): positions at its scale (its legs' length
+# against the adult's), the body turning about its own hind hips. +x rotation tips a part's top
+# backwards, so on a part hanging below its pivot it swings the lower end forward.
 REAR_ANGLE = 60                     # a polar bear stands fully up to look over the ice (behaviour.md)
-
-
-def _hip_kept(angle, pivot=BODY_PIVOT, hip=HIND_HIPS[1:]):
-    """Body position (y, z) that keeps the hind hips in place when the body turns `angle`
-    about its pivot: the bear rears about its hind legs, not about its middle."""
-    a = math.radians(angle)
-    y, z = hip[0] - pivot[0], hip[1] - pivot[1]
-    turned = (y * math.cos(a) - z * math.sin(a), z * math.cos(a) + y * math.sin(a))
-    return y - turned[0], z - turned[1]
-
-
-CROUCH = Pose(head=rot(10), ear_right=rot(-15), ear_left=rot(-15))   # head down, ears back: gathering
-REARED = Pose(
-    body=rot(REAR_ANGLE, about=HIND_HIPS),
-    head=rot(-REAR_ANGLE + 30) + pos(0, 0, -1.5),     # the nose well up, scenting; drawn out of the chest
-    hind_leg_right=rot(-REAR_ANGLE), hind_leg_left=rot(-REAR_ANGLE),   # hind legs stay upright
-    front_leg_right=rot(-REAR_ANGLE + 25, 0, 4), front_leg_left=rot(-REAR_ANGLE + 28, 0, -4),  # forelegs hang
-    tail=rot(-20), fringe_right=rot(0, 0, 14), fringe_left=rot(0, 0, -14),
-)
-# The attack (behaviour.md): up on the hind legs with both forepaws raised, then down hard with
-# both forepaws together, the head biting forward; the hind hips stay, the body lunges forward.
 HALF_ANGLE = 38
-LUNGE = 3   # texels forward at the slam
-HALF_REARED = Pose(
-    body=rot(HALF_ANGLE, about=HIND_HIPS),
-    head=rot(-HALF_ANGLE + 26),                       # clear of the chest
-    hind_leg_right=rot(-HALF_ANGLE), hind_leg_left=rot(-HALF_ANGLE),
-    front_leg_right=rot(-HALF_ANGLE + 62, 0, 10), front_leg_left=rot(-HALF_ANGLE + 62, 0, -10),   # both paws up and forward
-    ear_right=rot(-20), ear_left=rot(-20),
-)
-SLAM = Pose(
-    body=pos(0, 0, -LUNGE),
-    head=rot(-14) + pos(0, -1, -1.5),                 # the bite, forward and down
-    hind_leg_right=rot(-12) + pos(0, 0.45, LUNGE / 2), hind_leg_left=rot(-12) + pos(0, 0.45, LUNGE / 2),
-    front_leg_right=rot(-6) + pos(0, 0.5, 0), front_leg_left=rot(-6) + pos(0, 0.5, 0),
-    ear_right=rot(-20), ear_left=rot(-20),
-)
-# Eating at a kill: the front low and the forepaws forward, holding it down; the head down to it.
-EATING = Pose(
-    body=rot(-3, about=HIND_HIPS),
-    head=rot(-34) + pos(0, -1.5, -3.5),               # forward of the forelegs: the neck clears them
-    front_leg_right=rot(8), front_leg_left=rot(8),
-    ear_right=rot(-6), ear_left=rot(-6),
-)
-# Sleep (behaviour.md): on the belly, the forelegs folded forward and the hind legs stretched back,
-# the muzzle on the forepaws.
-LIE_DOWN = 8                      # texels the body sinks: the belly two above the ground, the legs flat
-LYING = Pose(
-    body=pos(0, -LIE_DOWN, 0),
-    head=rot(-4) + pos(0, 3, -1),
-    front_leg_right=rot(90), front_leg_left=rot(90),
-    hind_leg_right=rot(-90), hind_leg_left=rot(-90),
-    fringe_right=rot(0, 0, 12), fringe_left=rot(0, 0, -12),
-    tail=rot(-15), ear_right=rot(-10), ear_left=rot(-10),
-)
-SLEEPING = LYING | Pose(head=rot(-6) + pos(0, 3, -1), ear_right=rot(-18, 0, -8), ear_left=rot(-18, 0, 8))
-LYING_DOWN = REST.blend(LYING, 0.5) | Pose(head=rot(-8) + pos(0, 3, -1))
-# Getting up: the forelegs straight under the front first, the body turned about the hind hips.
-FRONT_ANGLE = 26                  # sin(26) * 18 texels between the hips lifts the shoulders back by 8
-FRONT_UP = Pose(
-    body=rot(FRONT_ANGLE, about=HIND_HIPS) + pos(0, -LIE_DOWN, 0),
-    head=rot(-FRONT_ANGLE + 6),
-    front_leg_right=rot(-FRONT_ANGLE), front_leg_left=rot(-FRONT_ANGLE),
-    hind_leg_right=rot(-90 - FRONT_ANGLE), hind_leg_left=rot(-90 - FRONT_ANGLE),
-    tail=rot(-10),
-)
-STRETCH = Pose(
-    body=rot(-1.5, about=HIND_HIPS),
-    head=rot(16) + pos(0, 1, -0.5),
-    front_leg_right=rot(28), front_leg_left=rot(28),
-    ear_right=rot(-8), ear_left=rot(-8), tail=rot(15),
-)
-POSES = {"crouch": CROUCH, "reared": REARED, "half_reared": HALF_REARED, "slam": SLAM, "eating": EATING,
-         "lying": LYING, "sleeping": SLEEPING, "lying_down": LYING_DOWN, "front_up": FRONT_UP, "stretch": STRETCH}
+FIT = {"k": 1.0, "hips": (0, 11, 9), "reach": 18}   # the adult's: leg scale, hind hips, hind to front hips
+
+
+def poses():
+    """The poses for the model being built (FIT)."""
+    k, hips = FIT["k"], FIT["hips"]
+    P = lambda x=0, y=0, z=0: pos(x * k, y * k, z * k)
+    lunge = 3 * k                    # texels forward at the attack's slam
+    lie_down = 8 * k                 # texels the body sinks to lie: the belly two above the ground (adult)
+    front_angle = math.degrees(math.asin(min(lie_down / FIT["reach"], 1)))   # lifts the shoulders back by lie_down
+    lying = Pose(
+        body=P(0, -8, 0),
+        head=rot(-4) + P(0, 3, -1),
+        front_leg_right=rot(90), front_leg_left=rot(90),
+        hind_leg_right=rot(-90), hind_leg_left=rot(-90),
+        fringe_right=rot(0, 0, 12), fringe_left=rot(0, 0, -12),
+        tail=rot(-15), ear_right=rot(-10), ear_left=rot(-10),
+    )
+    return {
+        "crouch": Pose(head=rot(10), ear_right=rot(-15), ear_left=rot(-15)),   # head down, ears back: gathering
+        "reared": Pose(
+            body=rot(REAR_ANGLE, about=hips),
+            head=rot(-REAR_ANGLE + 30) + P(0, 0, -1.5),     # the nose well up, scenting; drawn out of the chest
+            hind_leg_right=rot(-REAR_ANGLE), hind_leg_left=rot(-REAR_ANGLE),   # hind legs stay upright
+            front_leg_right=rot(-REAR_ANGLE + 25, 0, 4), front_leg_left=rot(-REAR_ANGLE + 28, 0, -4),  # forelegs hang
+            tail=rot(-20), fringe_right=rot(0, 0, 14), fringe_left=rot(0, 0, -14),
+        ),
+        # The attack (behaviour.md): up on the hind legs with both forepaws raised, then down hard
+        # with both forepaws together, the head biting forward; the hind hips stay, the body lunges.
+        "half_reared": Pose(
+            body=rot(HALF_ANGLE, about=hips),
+            head=rot(-HALF_ANGLE + 26),                       # clear of the chest
+            hind_leg_right=rot(-HALF_ANGLE), hind_leg_left=rot(-HALF_ANGLE),
+            front_leg_right=rot(-HALF_ANGLE + 62, 0, 10), front_leg_left=rot(-HALF_ANGLE + 62, 0, -10),
+            ear_right=rot(-20), ear_left=rot(-20),
+        ),
+        "slam": Pose(
+            body=pos(0, 0, -lunge),
+            head=rot(-14) + P(0, -1, -1.5),                   # the bite, forward and down
+            hind_leg_right=rot(-12) + P(0, 0.45, 1.5), hind_leg_left=rot(-12) + P(0, 0.45, 1.5),
+            front_leg_right=rot(-6) + P(0, 0.5, 0), front_leg_left=rot(-6) + P(0, 0.5, 0),
+            ear_right=rot(-20), ear_left=rot(-20),
+        ),
+        # Eating at a kill: the front low, the forepaws forward holding it down, the head down to it.
+        "eating": Pose(
+            body=rot(-3, about=hips),
+            head=rot(-32) + P(0, -2, -2.5),               # forward of the forelegs: the neck clears them (note 18)
+            neck=rot(-10),                                  # bends down with the head, its back end staying in the chest (note 18)
+            front_leg_right=rot(8), front_leg_left=rot(8),
+            ear_right=rot(-6), ear_left=rot(-6),
+        ),
+        # Sleep (behaviour.md): on the belly, forelegs folded forward, hind legs stretched back, the
+        # muzzle on the forepaws.
+        "lying": lying,
+        "sleeping": lying | Pose(head=rot(-6) + P(0, 3, -1), ear_right=rot(-18, 0, -8), ear_left=rot(-18, 0, 8)),
+        "lying_down": REST.blend(lying, 0.5) | Pose(head=rot(-8) + P(0, 3, -1)),
+        "awake": lying | Pose(head=rot(5) + P(0, 3, -1)),
+        # Getting up: the forelegs straight under the front first, the body turned about the hind hips.
+        "front_up": Pose(
+            body=rot(front_angle, about=hips) + P(0, -8, 0),
+            head=rot(-front_angle + 6),
+            front_leg_right=rot(-front_angle), front_leg_left=rot(-front_angle),
+            hind_leg_right=rot(-90 - front_angle), hind_leg_left=rot(-90 - front_angle),
+            tail=rot(-10),
+        ),
+        "stretch": Pose(
+            body=rot(-1.5, about=hips),
+            head=rot(16) + P(0, 1, -0.5),
+            front_leg_right=rot(28), front_leg_left=rot(28),
+            ear_right=rot(-8), ear_left=rot(-8), tail=rot(15),
+        ),
+    }
+
+
+POSES = poses()   # the adult's, for preview --pose and measure --pose
+PZ = dict(POSES)  # the poses of the model being built
 
 
 def build(form=None):
     mob = Model("polar_bear")
+    d = BODY[form]
+    cl, rl = d["chest"][2], d["rump"][2]
+    belly = d["leg"][1] - 1
+    front = -((cl + rl - 1) // 2)
+    top = belly + d["chest"][1]
 
-    body = mob.add(Part("body", pivot=(0, 15, 0)))
-    chest = body.add(Box("chest", CHEST)).at((-8, 10, -13))
-    rump = body.add(Box("rump", RUMP)).attach(chest, "back", align=["bottom"], inset=1)
+    body = mob.add(Part("body", pivot=(0, belly + round(5 * d["leg"][1] / ADULT["leg"][1]), 0)))
+    chest = body.add(Box("chest", d["chest"])).at((-d["chest"][0] // 2, belly, front))
+    rump = body.add(Box("rump", d["rump"])).attach(chest, "back", align=["bottom"], inset=1)
 
-    head = body.add(Part("head", pivot=(0, 17, -11)))   # the neck's base, inside the chest
-    neck = head.add(Part("neck", pivot=(0, 19, -12), rotation=(NECK_DROP, 0, 0)))
-    neck.add(Box("neck", NECK)).at((-5, 13, -16))   # meets the skull's back at y 12.3..18.5, inside its 12..19; lowest corner 12.16 (notes 4, 5, 7)
-    skull = head.add(Box("skull", SKULL)).at((-4, 12, -20))
-    head.add(Box("muzzle", MUZZLE)).attach(skull, "front", align=["bottom"], offset={"top": 1})
-    head.add(Box("jaw", JAW)).attach(skull, "front", align=["bottom"])
+    head = body.add(Part("head", pivot=(0, top - 4, front + 2)))   # the neck's base, inside the chest
+    neck_pivot = (0, top - 2, front + 1)
+    neck = head.add(Part("neck", pivot=neck_pivot, rotation=(d["drop"], 0, 0)))
+    nw, nh, nl = d["neck"]
+    neck.add(Box("neck", d["neck"])).at((-nw // 2, neck_pivot[1] - nh, neck_pivot[2] - nl))
+    # The adult's neck meets the skull's back at y 12.3..18.5, inside its 12..19; lowest corner 12.16 (notes 4, 5, 7).
+    sw, sh, sl = d["skull"]
+    skull = head.add(Box("skull", d["skull"])).at((-sw // 2, neck_pivot[1] - sh + d["skull_up"], front - 1 - sl))
+    head.add(Box("muzzle", d["muzzle"])).attach(skull, "front", align=["bottom"], offset={"top": 1})
+    head.add(Box("jaw", d["jaw"])).attach(skull, "front", align=["bottom"])
     ear = head.add(Part("ear_right"))
     ear_box = ear.add(Box("ear_right", (2, 2, 1))).attach(skull, "top", align=["right", "back"], offset={"front": 2})
     ear.pivot = ear_box.point("bottom", "back")
@@ -166,20 +188,26 @@ def build(form=None):
     for name, hip, end in (("front_leg", chest, "front"), ("hind_leg", rump, "back")):
         leg = Part(f"{name}_right")
         inward = {"back": 1} if end == "front" else {"front": 1}   # one texel in from the body's end
-        box = leg.add(Box(f"{name}_right", LEG)).attach(hip, "bottom", align=["right", end], inset=1, offset=inward)
+        box = leg.add(Box(f"{name}_right", d["leg"])).attach(hip, "bottom", align=["right", end], inset=1, offset=inward)
         leg.pivot = box.point("top")
         body.add(leg)
         body.add(mirror(leg))
 
     tail = body.add(Part("tail"))
-    tail_box = tail.add(Box("tail", (4, 3, 2))).attach(rump, "back", align=["top"], inset=1, offset={"bottom": 1})
+    tail_box = tail.add(Box("tail", d["tail"])).attach(rump, "back", align=["top"], inset=1, offset={"bottom": 1})
     tail.pivot = tail_box.point("top", "front")
 
     fringe = Part("fringe_right")   # long belly fur between the legs, as the brown bear's flank fringes
-    fringe_plane = fringe.add(Box("fringe_right", (0, 2, 10))).at((7, 8, -5))   # under both boxes: the rump is 14 wide
+    fw, fh, fl = d["fringe"]
+    fringe_plane = fringe.add(Box("fringe_right", d["fringe"])).at((d["rump"][0] // 2, belly - fh, -fl // 2))
     fringe.pivot = fringe_plane.point("top")
     body.add(fringe)
     body.add(mirror(fringe))
+
+    _, hy, hz = mob.part("hind_leg_right").pivot
+    FIT.update(k=d["leg"][1] / ADULT["leg"][1], hips=(0, hy, hz), reach=hz - mob.part("front_leg_right").pivot[2])
+    PZ.clear()
+    PZ.update(poses())
 
     walk(mob)
     run(mob)
@@ -194,9 +222,10 @@ def build(form=None):
     sleep(mob)
 
     name = mob.name if form is None else f"{mob.name}_{form}"
-    mob.add_texture(name, texture.paint(mob))
-    mob.add_texture(f"{name}_blink", texture.paint(mob, blink=True))
+    mob.add_texture(name, texture.paint(mob, form=form, scale=FIT["k"]))
+    mob.add_texture(f"{name}_blink", texture.paint(mob, blink=True, form=form, scale=FIT["k"]))
     return mob
+
 
 
 CLOSE = {"rotation": 0.1, "position": 0.01}   # fitted this closely, a loop section's two ends meet
@@ -207,7 +236,7 @@ def walk(mob):
     """Slow lateral-sequence walk (behaviour.md, Gait), the rolling gait: the body rolls toward the
     planted side and dips onto each front footfall; the tool solves the legs under it."""
     anim = mob.animation("walk", 1.0, "loop")
-    gait.walk(mob, anim, gait.WALK, swing=14, body=gait.body_motion(roll=2.0, pitch=1.0, heave=0.3, surge=0.3))
+    gait.walk(mob, anim, gait.WALK, swing=14, body=gait.body_motion(roll=2.0, pitch=1.0, heave=0.3 * FIT["k"], surge=0.3 * FIT["k"]))
     # The low head nods after each front footfall (0.25, 0.75) and swings once a cycle; ears, tail
     # and the belly fur follow later and smaller.
     curve(anim, "head", "rotation", x=wave(3, 0.5, -0.1), y=wave(6, 1.0, -0.05), z=wave(2, 1.0, 0.05))
@@ -227,7 +256,7 @@ def run(mob):
     """A short heavy gallop, head low and stretched: the body heaves; head, ears, tail and the belly
     fur rock at twice the cycle's rate."""
     anim = mob.animation("run", 0.6, "loop")
-    gait.walk(mob, anim, GALLOP, swing=18, body=gait.body_motion(heave=0.3))
+    gait.walk(mob, anim, GALLOP, swing=18, body=gait.body_motion(heave=0.3 * FIT["k"]))
     curve(anim, "head", "rotation", x=-6 + wave(-4, 0.3, -0.05))
     curve(anim, "tail", "rotation", x=10 + wave(5, 0.3, -0.2))
     for ear in ("ear_right", "ear_left"):
@@ -296,18 +325,9 @@ def shake(mob):
     back to the rump, water flying; then it stands."""
     anim = mob.animation("shake", 1.8, "once")
     t = Timeline(anim, planted=("front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left"))
-    t.at(0, REST).at(0.2, CROUCH).at(0.35, REST).hold(until=1.8, lag={})
+    t.at(0, REST).at(0.2, PZ["crouch"]).at(0.35, REST).hold(until=1.8, lag={})
     shaking(t, 0.3, length=1.3, body=6)
     t.write()
-
-
-def tilting(start, end, angles, f, lunge=(0, 0)):
-    """The pose `f` of the way from `start` to `end` while the body tilts from angles[0] to
-    angles[1] about the hind hips (and moves lunge[0] to lunge[1] texels forward)."""
-    angle = angles[0] + (angles[1] - angles[0]) * f
-    y, z = _hip_kept(angle)
-    forward = lunge[0] + (lunge[1] - lunge[0]) * f
-    return start.blend(end, f) | Pose(body=rot(angle) + pos(0, y, z - forward))
 
 
 def rear(mob):
@@ -316,9 +336,9 @@ def rear(mob):
     heavily. The game turns the head to look."""
     anim = mob.animation("rear", 4.3, "once")
     t = Timeline(anim, planted=("hind_leg_right", "hind_leg_left"), tolerance=CLOSE)
-    t.at(0, REST).at(0.3, CROUCH)
+    t.at(0, REST).at(0.3, PZ["crouch"])
     late = {"ear_right": 0.1, "ear_left": 0.1, "tail": 0.15, "fringe_right": 0.2, "fringe_left": 0.2}
-    t.at(1.0, REARED, ease="in_out", lag=late)
+    t.at(1.0, PZ["reared"], ease="in_out", lag=late)
     t.hold(until=3.65, lag={})
     t.at(4.1, REST, ease="in", lag=late)   # falls: speeds up into the ground
     t.add("head", "rotation", x=between(wave(2.5, 0.25), 1.3, 1.9) + between(wave(2.5, 0.25), 2.5, 3.1))
@@ -331,9 +351,9 @@ def attack(mob):
     anim = mob.animation("attack", 1.4, "once")
     t = Timeline(anim, planted=("hind_leg_right", "hind_leg_left"))
     late = {"ear_right": 0.06, "ear_left": 0.06, "tail": 0.1, "fringe_right": 0.12, "fringe_left": 0.12}
-    t.at(0, REST).at(0.2, CROUCH)
-    t.at(0.5, HALF_REARED, ease="in_out", lag=late)
-    t.at(0.68, SLAM, ease="in", lag=late)       # falls onto the forepaws
+    t.at(0, REST).at(0.2, PZ["crouch"])
+    t.at(0.5, PZ["half_reared"], ease="in_out", lag=late)
+    t.at(0.68, PZ["slam"], ease="in", lag=late)       # falls onto the forepaws
     t.hold(until=0.85, lag={})
     t.at(1.25, REST, ease="in_out", lag=late)
     t.write()
@@ -345,7 +365,7 @@ def eat_ground(mob):
     anim = mob.animation("eat_ground", 4.4, "once")
     t = Timeline(anim, planted=("hind_leg_right", "hind_leg_left"), ground=True, tolerance=CLOSE)
     late = {"ear_right": 0.08, "ear_left": 0.08}
-    t.at(0, REST).at(0.8, EATING, lag=late)
+    t.at(0, REST).at(0.8, PZ["eating"], lag=late)
     t.hold(until=3.6, lag={})
     t.at(4.3, REST, lag=late)
     tearing = (0.9, 3.6)
@@ -363,18 +383,18 @@ def sleep(mob):
     t = Timeline(anim, ground=True, tolerance=CLOSE)
     late = {"head": 0.1, "ear_right": 0.15, "ear_left": 0.15, "tail": 0.2, "fringe_right": 0.2, "fringe_left": 0.2}
     t.at(0, REST)
-    t.at(1.4, LYING_DOWN, lag=late)
-    t.at(2.6, LYING, ease="in", lag=late)                               # the weight drops onto the belly
-    t.at(3.4, SLEEPING, lag=late)
+    t.at(1.4, PZ["lying_down"], lag=late)
+    t.at(2.6, PZ["lying"], ease="in", lag=late)                               # the weight drops onto the belly
+    t.at(3.4, PZ["sleeping"], lag=late)
     asleep = (3.6, 9.9)                                                 # the loop section 3.75 to 9.75 s inside
     t.hold(until=asleep[1], lag={})
     wake = 10.7
-    t.at(wake, LYING | Pose(head=rot(5) + pos(0, 3, -1)), lag={})        # wakes, the head comes up
+    t.at(wake, PZ["awake"], lag={})        # wakes, the head comes up
     t.hold(until=12.3, lag={})                                          # and looks round
-    t.at(13.9, FRONT_UP, lag=late)                                       # up in front first
+    t.at(13.9, PZ["front_up"], lag=late)                                       # up in front first
     t.at(15.3, REST, lag=late)                                           # then the rump: it stands
     t.hold(until=15.6, lag={})
-    t.at(16.5, STRETCH, lag=late)                                        # the stretch and the yawn
+    t.at(16.5, PZ["stretch"], lag=late)                                        # the stretch and the yawn
     t.hold(until=17.1, lag={})
     t.at(17.7, REST, lag=late)
     t.hold(until=19.3, lag={})

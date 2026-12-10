@@ -30,7 +30,7 @@
     }
   ],
   "mob": "polar_bear",
-  "next": 18,
+  "next": 20,
   "notes": [
     {
       "camera": null,
@@ -1037,6 +1037,89 @@
         "playing": false,
         "sheet": false,
         "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": "eat_ground",
+        "clock": 0.0,
+        "flat": false,
+        "grid": false,
+        "height": 830,
+        "over": null,
+        "part": null,
+        "pitch": 18.0,
+        "standing": true,
+        "time": 1.6333,
+        "width": 1430,
+        "yaw": 79.0,
+        "zoom": 1.44
+      },
+      "created": "2026-12-10T14:36:16Z",
+      "model": "polar_bear.bbmodel",
+      "number": 18,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 98,
+        "frames": 265,
+        "length": 4.4,
+        "playing": true
+      },
+      "point": {
+        "cube": "chest",
+        "face": "north",
+        "part": "body",
+        "pivot": [
+          0.0,
+          15.0,
+          0.0
+        ],
+        "pixel": [
+          531,
+          386
+        ],
+        "position": [
+          -3.7,
+          14.17,
+          -13.2
+        ],
+        "side": "front",
+        "texel": [
+          25,
+          19
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T14:52:34Z",
+        "change": "9b6f93cc051f",
+        "evidence": {
+          "region": [
+            499,
+            354,
+            563,
+            418
+          ],
+          "region_changed": 1827,
+          "region_pixels": 4096,
+          "view_changed": 45558,
+          "view_pixels": 1186900
+        },
+        "text": "Less neck while eating: the neck is narrower, 10 -> 6 wide (the skull stays 8), and bends down 10 degrees with the head; the head goes down 32 degrees (was 34) and 2.5 texels forward (was 3.5). The neck surface showing out of the chest at the worst moment 146 -> 59 square texels; the narrower neck passes between the forelegs (touching them by 1 texel at most on the way down). The old and young forms are rebuilt with it."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "The neck couts out too much when eat_ground",
+      "version": {
+        "built": "2026-12-10T14:32:34Z",
+        "hash": "0b88b7a5d753"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 98,
+        "playing": true,
+        "sheet": false,
+        "tab": "animated"
       }
     }
   ]

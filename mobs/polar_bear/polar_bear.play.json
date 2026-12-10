@@ -200,7 +200,8 @@
         "front_leg_right",
         "head",
         "hind_leg_left",
-        "hind_leg_right"
+        "hind_leg_right",
+        "neck"
       ],
       "claims": [
         "head"
