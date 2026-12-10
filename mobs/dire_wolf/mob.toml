@@ -6,7 +6,7 @@ real_animal = "Dire wolf (Aenocyon dirus), extinct"
 habitat = "Open plains, cold steppe and dry open woodland, in packs"
 size = { length = 1.65, height = 1.25, width = 0.65 }   # blocks, standing, without the tail; the idea had 1.6 x 1.0 x 0.5 (notes 2 and 5)
 neighbours = ["wolf", "polar_bear"]
-stage = "texture"
+stage = "animated"
 source = "script"
 palettes = ["badger_white", "lynx_cream", "lynx_dark", "goblin_eye", "crocodile_tooth", "crocodile_tongue", "wolf_fur"]
 authors = ["AntonGschwendtner"]
@@ -28,6 +28,15 @@ sleep = "Lies down curled, the head on the forepaws; slow breathing and an ear t
 
 [planned]
 shake = "Shakes the coat dry, from the head back to the tail"
+
+[play]
+warn = { loop = [0.8, 2.5], claims = ["jaw", "tail", "ear_right", "ear_left"] }
+attack = { claims = ["jaw", "tail", "ear_right", "ear_left"], marks = { hit = 0.38 } }
+howl = { loop = [1.0, 3.9], claims = ["head", "jaw", "tail", "ear_right", "ear_left"] }
+eat_ground = { loop = [0.7, 2.7], claims = ["head", "jaw"] }
+sleep = { loop = [3.0, 7.8], hurry = { from = 9.9, to = 12.1, least = 1.0 }, claims = ["body", "head", "muzzle", "jaw", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "ear_right", "ear_left"] }
+ear_flick = { every = [3, 10] }
+sniff = { every = [6, 20] }
 
 [forms]
 old = "grey muzzle, a heavier head and neck, scarred, a torn ear"
