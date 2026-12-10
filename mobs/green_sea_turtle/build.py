@@ -29,6 +29,8 @@ Face (front, 6 wide, top row first; E eye, B beak, M mouth line):
 
 from brutalvanilla.build import Box, Model, Part, mirror
 
+import texture
+
 SHELL = (14, 3, 16)
 FRONT_FLIPPER = (8, 1, 4)
 FRONT_SWEEP = -55     # yaw: the tip swept back
@@ -55,4 +57,6 @@ def build(form=None):
     hind.add(Box("hind_leg_right", HIND_FLIPPER)).at((2, 0, 5))
     body.add(hind)
     body.add(mirror(hind))
+    mob.add_texture("green_sea_turtle", texture.paint(mob))
+    mob.add_texture("green_sea_turtle_blink", texture.paint(mob, blink=True))
     return mob
