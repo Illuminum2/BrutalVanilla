@@ -14,6 +14,7 @@
         "hind_leg_left",
         "hind_leg_right",
         "tail",
+        "tail_mid",
         "tail_tip"
       ],
       "claims": [
@@ -40,6 +41,7 @@
         "hind_leg_left",
         "hind_leg_right",
         "tail",
+        "tail_mid",
         "tail_tip"
       ],
       "claims": [
@@ -66,6 +68,7 @@
         "hind_leg_left",
         "hind_leg_right",
         "tail",
+        "tail_mid",
         "tail_tip"
       ],
       "claims": [
@@ -163,7 +166,7 @@
         "hind_leg_right",
         "rump",
         "tail",
-        "tail_tip"
+        "tail_mid"
       ],
       "claims": [
         "body",
@@ -172,7 +175,8 @@
         "front_leg_left",
         "hind_leg_right",
         "hind_leg_left",
-        "tail"
+        "tail",
+        "tail_mid"
       ],
       "loop": [
         1.0,
@@ -194,7 +198,7 @@
         "hind_leg_right",
         "rump",
         "tail",
-        "tail_tip"
+        "tail_mid"
       ],
       "claims": [
         "body",
@@ -205,6 +209,7 @@
         "hind_leg_right",
         "hind_leg_left",
         "tail",
+        "tail_mid",
         "ear_right"
       ],
       "loop": [
@@ -228,6 +233,7 @@
         "hind_leg_right",
         "rump",
         "tail",
+        "tail_mid",
         "tail_tip"
       ],
       "claims": [
@@ -239,6 +245,7 @@
         "hind_leg_right",
         "hind_leg_left",
         "tail",
+        "tail_mid",
         "tail_tip",
         "ear_right",
         "ear_left"
@@ -315,12 +322,14 @@
         "hind_leg_right",
         "rump",
         "tail",
+        "tail_mid",
         "tail_tip"
       ],
       "claims": [
         "ear_right",
         "ear_left",
         "tail",
+        "tail_mid",
         "tail_tip"
       ],
       "loop": [
@@ -343,11 +352,13 @@
         "hind_leg_right",
         "rump",
         "tail",
+        "tail_mid",
         "tail_tip"
       ],
       "claims": [
         "head",
         "tail",
+        "tail_mid",
         "tail_tip"
       ],
       "loop": [

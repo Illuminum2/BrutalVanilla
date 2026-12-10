@@ -16,10 +16,12 @@ Part list (texels, w x h x l):
     rump                  pivot at the waist: bends for sitting, curling up and the gallop
       rump      4x4x5     y 4..8, 1 into the chest
       hind_leg_right/left 2x5x2, flush with the rump's sides and back
-      tail                1x1x5 from the rump's top back edge, hanging 35 deg; its own pivot row
-        tail_tip  1x1x4   curving up 30 deg from the tail's end
+      tail                1x1x4 from the rump's top back edge, hanging 40 deg
+        tail_mid  1x1x4   10 deg back up from the tail
+          tail_tip 1x1x3  25 deg further up: the J of a tail at rest
     front_leg_right/left  2x5x2, flush with the chest's sides and front
-  12 boxes.
+  13 boxes. The tail's three sections each start a texel inside the one before, turning about the
+  middle of that overlap, so a bend never opens a gap between them (animated stage, note 20).
 
 The tail is 1 wide and so sits half a texel right of the middle (sizes and corners are whole
 texels): a 2x2 tail would be half the body's width, a lynx's stub rather than a cat's whip.
@@ -60,10 +62,7 @@ SIZES = {
     "ear_back": 1,            # the ears stand this far behind the face
     "front_leg": (2, 2),      # w, l; the height follows from the belly
     "hind_leg": (2, 2),
-    "tail": (1, 1, 5),
-    "tail_tip": (1, 1, 4),
-    "tail_droop": 35,         # degrees the tail hangs at rest
-    "tail_curl": -30,         # degrees the tip curves back up
+    "tail": (("tail", 4, 40), ("tail_mid", 4, -10), ("tail_tip", 3, -25)),   # name, length, bend
 }
 
 
@@ -78,7 +77,7 @@ LEGS = ("front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left")
 STILL = {"rotation": 0.1, "position": 0.01}   # tighter key fits for the far poses, so planted feet stay put
 FRONT_HIPS = (0, 5, -3)   # the front legs' pivots
 HIND_HIPS = (0, 5, 4)     # the hind legs' pivots
-LATE = {"ear_right": 0.05, "ear_left": 0.05, "tail": 0.1, "tail_tip": 0.18}   # passive parts arrive later
+LATE = {"ear_right": 0.05, "ear_left": 0.05, "tail": 0.08, "tail_mid": 0.13, "tail_tip": 0.18}   # passive parts arrive later
 
 
 def legs(front=None, hind=None):
@@ -92,16 +91,21 @@ def legs(front=None, hind=None):
     return Pose(**out)
 
 
+# The tail's carriage, by section from the rest J (hanging 40 degrees, the tip curving up): up like a
+# flag, the friendly cat's, the base leaning back a little and the tip hooked forward; low and level
+# behind, stalking and crouching; streaming out behind, running.
+TAIL_UP = Pose(tail=rot(-115), tail_mid=rot(-5), tail_tip=rot(-5))
+TAIL_LOW = Pose(tail=rot(-25), tail_mid=rot(5), tail_tip=rot(15))
+TAIL_OUT = Pose(tail=rot(-45), tail_mid=rot(5), tail_tip=rot(20))
+
 # Sitting: the chest tips up about the front hips (the front legs counter it and stay upright), the
 # rump bends back a little at the waist so its back end rests on the ground, the hind legs fold
 # forward and lie flat along the ground under the haunch, the head comes back level; the tail lies
 # on the ground and curls round to the right forefoot.
 SIT_BODY, SIT_RUMP = 40, -15
 SITTING = (Pose(body=rot(SIT_BODY, about=FRONT_HIPS), rump=rot(SIT_RUMP), head=rot(-SIT_BODY),
-                tail=rot(0, 90, 0), tail_tip=rot(40, 60, 0))
+                tail=rot(0, 90, 0), tail_mid=rot(20, 60, 0), tail_tip=rot(0, 0, 0))
            | legs(rot(-SIT_BODY), rot(90 - SIT_BODY - SIT_RUMP)))
-TAIL_UP = rot(-115)   # from hanging 35 deg back-down to 80 deg up: the friendly cat's tail
-TIP_CURL = rot(-30)   # the tip curls forward over the raised tail
 EARS_FLAT = {"ear_right": rot(30, 0, -10), "ear_left": rot(30, 0, 10)}
 
 # Grooming, sitting: the right forepaw comes up to the mouth and the head bends to lick it, then the
@@ -116,20 +120,24 @@ WIPE = SITTING | Pose(front_leg_right=rot(100, 0, -10), head=rot(-15, 30, -20) +
 LOOK_DOWN = Pose(head=rot(-14))
 LOAF = Pose(body=pos(0, -4, 0), head=rot(-4)) | legs(rot(-90), rot(90))
 CURLED = LOAF | Pose(rump=rot(0, -55, 0), head=rot(-20, 70, 0), ear_right=rot(15, 0, -8),
-                     ear_left=rot(15, 0, 8), tail=rot(-20, -120, 0), tail_tip=rot(20, -45, 0))
-STRETCH = Pose(body=rot(-14, about=HIND_HIPS), head=rot(10), tail=rot(-40)) | legs(rot(78), rot(14))
+                     ear_left=rot(15, 0, 8), tail=rot(-20, -90, 0), tail_mid=rot(20, -60, 0), tail_tip=rot(20, 0, 0))
+STRETCH = (Pose(body=rot(-14, about=HIND_HIPS), head=rot(10), tail=rot(-40), tail_mid=rot(-10), tail_tip=rot(-5))
+           | legs(rot(78), rot(14)))
 YAWN = Pose(head=rot(25), ear_right=rot(25, 0, -10), ear_left=rot(25, 0, 10))
 
 # Crouch: the body sinks on the legs (the rigid legs drawn up into it read as bent knees), the head low
 # and level, the ears forward, the tail low behind. The start of the pounce and of eating.
 CROUCH = (Pose(body=pos(0, -2, 0.5), head=rot(4) + pos(0, -0.8, -0.3), ear_right=rot(-12), ear_left=rot(-12),
-               tail=rot(-25)) | legs(pos(0, 2, 0), pos(0, 2, 0)))
+               ) | TAIL_LOW | legs(pos(0, 2, 0), pos(0, 2, 0)))
 # The pounce: push off with the hind legs straight back and the forelegs reaching, fly, land on the
 # forepaws nose down. The game moves the mob; the clip only lifts it in the arc.
-LEAP = Pose(body=rot(18, about=HIND_HIPS), head=rot(-14), tail=rot(-30), **EARS_FLAT) | legs(rot(55), rot(-35))
-AIR = Pose(body=rot(4, about=(0, 6, 0)), head=rot(-6), tail=rot(-35), tail_tip=rot(10)) | legs(rot(50), rot(-40))
-REACH = Pose(body=rot(-10, about=(0, 6, 0)), head=rot(6), tail=rot(-25), tail_tip=rot(20)) | legs(rot(35), rot(-30))
-LAND = Pose(body=rot(-10, about=FRONT_HIPS), head=rot(-6), tail=rot(-10)) | legs(rot(10), rot(-12))
+LEAP = Pose(body=rot(18, about=HIND_HIPS), head=rot(-14), **EARS_FLAT) | TAIL_OUT | legs(rot(55), rot(-35))
+AIR = (Pose(body=rot(4, about=(0, 6, 0)), head=rot(-6), tail=rot(-50), tail_mid=rot(5), tail_tip=rot(20))
+       | legs(rot(50), rot(-40)))
+REACH = (Pose(body=rot(-10, about=(0, 6, 0)), head=rot(6), tail=rot(-35), tail_mid=rot(10), tail_tip=rot(25))
+         | legs(rot(35), rot(-30)))
+LAND = (Pose(body=rot(-10, about=FRONT_HIPS), head=rot(-6), tail=rot(-15), tail_mid=rot(5), tail_tip=rot(10))
+        | legs(rot(10), rot(-12)))
 LEAP_HEIGHT, TAKEOFF, TOUCHDOWN = 5, 1.9, 2.3   # texels, seconds: g = 8 h / T^2 = 250, a quick light cat
 
 # Attack: the front rises a little as the right forepaw lifts, then dips as it swats down and the head
@@ -145,13 +153,15 @@ FEEDING = (Pose(body=pos(0, -1.5, 0) + rot(-6, about=HIND_HIPS), head=rot(-45) +
 
 # The rub: the cheek pushed against a post at the right side, the head tilted into it, then the flank
 # leaning on it as the cat slides past; the tail up all the while.
-CHEEK = Pose(head=rot(-5, 25, 25), tail=TAIL_UP, tail_tip=TIP_CURL, ear_right=rot(20, 0, -10))
-LEAN = Pose(body=rot(0, 0, 8), rump=rot(0, 0, 4), head=rot(0, 10, 15), tail=TAIL_UP + rot(0, 0, -10),
-            tail_tip=TIP_CURL)
+CHEEK = TAIL_UP | Pose(head=rot(-5, 25, 25), ear_right=rot(20, 0, -10))
+LEAN = TAIL_UP | Pose(body=rot(0, 0, 8), rump=rot(0, 0, 4), head=rot(0, 10, 15), tail=rot(-115, 0, -10))
 
 POSES = {"sitting": SITTING, "lick": LICK, "wipe": WIPE, "loaf": LOAF, "curled": CURLED, "stretch": STRETCH,
          "yawn": YAWN, "crouch": CROUCH, "leap": LEAP, "air": AIR, "reach": REACH, "land": LAND,
          "raise": RAISE, "swat": SWAT, "feeding": FEEDING, "cheek": CHEEK, "lean": LEAN}
+
+
+TAIL_PIVOT_Y, TAIL_PIVOT_Z = 0, 1
 
 
 def build(form=None, sizes=SIZES):
@@ -193,13 +203,12 @@ def build(form=None, sizes=SIZES):
     rump.add(hind)
     rump.add(mirror(hind))
 
-    tail = rump.add(Part("tail", rotation=(s["tail_droop"], 0, 0)))
-    tail_box = tail.add(Box("tail", s["tail"])).attach(rump_box, "back", align=["top", "left"],
-                                                       offset={"right": rump_box.size[0] // 2})
-    tail.pivot = tail_box.point("top", "front", "left")
-    tip = tail.add(Part("tail_tip", rotation=(s["tail_curl"], 0, 0)))
-    tip_box = tip.add(Box("tail_tip", s["tail_tip"])).attach(tail_box, "back", align=["top"])
-    tip.pivot = tip_box.point("top", "front", "left")
+    parent, start = rump, rump_box.to[2]
+    for i, (name, length, bend) in enumerate(s["tail"]):
+        section = parent.add(Part(name, rotation=(bend, 0, 0)))
+        box = section.add(Box(name, (1, 1, length))).at((0, rump_box.to[1] - 1, start))
+        section.pivot = (0, rump_box.to[1] - TAIL_PIVOT_Y, start + (TAIL_PIVOT_Z if i else 0))
+        parent, start = section, start + length - 1
 
     for animate in (walk, run, stalk, breathe, sway, gestures, sit, groom, sleep, eat_ground, attack, pounce, rub):
         animate(mob)
@@ -219,8 +228,9 @@ def walk(mob):
     result = gait.walk(mob, anim, CAT_WALK, swing=22,
                        body=gait.body_motion(roll=1.0, pitch=0.5, heave=0.15, surge=0.15, sway=0.1))
     curve(anim, "head", "rotation", x=wave(-0.5, 0.5, -0.05), y=wave(2, 1.0, -0.1), z=wave(-1, 1.0, -0.05))
-    curve(anim, "tail", "rotation", x=-115 + wave(3, 0.5, -0.2), y=wave(8, 1.0, -0.2))
-    curve(anim, "tail_tip", "rotation", x=-30 + wave(4, 0.5, -0.3), y=wave(10, 1.0, -0.35))
+    curve(anim, "tail", "rotation", x=-115 + wave(3, 0.5, -0.2), y=wave(6, 1.0, -0.2))
+    curve(anim, "tail_mid", "rotation", x=-5 + wave(3, 0.5, -0.25), y=wave(6, 1.0, -0.28))
+    curve(anim, "tail_tip", "rotation", x=-5 + wave(4, 0.5, -0.3), y=wave(8, 1.0, -0.35))
     return result
 
 
@@ -233,8 +243,9 @@ def run(mob):
     curve(anim, "head", "rotation", x=-6 + wave(-2.5, RUN, 0.0))
     for ear in EARS:
         curve(anim, ear, "rotation", x=25 + wave(4, RUN, -0.1))
-    curve(anim, "tail", "rotation", x=-30 + wave(10, RUN, -0.15))
-    curve(anim, "tail_tip", "rotation", x=25 + wave(12, RUN, -0.25))
+    curve(anim, "tail", "rotation", x=-45 + wave(8, RUN, -0.15))
+    curve(anim, "tail_mid", "rotation", x=5 + wave(8, RUN, -0.2))
+    curve(anim, "tail_tip", "rotation", x=20 + wave(10, RUN, -0.25))
     return result
 
 
@@ -249,7 +260,8 @@ def stalk(mob):
     for ear in EARS:
         curve(anim, ear, "rotation", x=-10)
     curve(anim, "tail", "rotation", x=-25)
-    curve(anim, "tail_tip", "rotation", x=30, y=wave(14, 1.0) + wave(6, 0.5, 0.2))
+    curve(anim, "tail_mid", "rotation", x=5)
+    curve(anim, "tail_tip", "rotation", x=15, y=wave(14, 1.0) + wave(6, 0.5, 0.2))
     return result
 
 
@@ -382,6 +394,7 @@ def pounce(mob):
     t.add("body", "position", y=arc)
     t.add("rump", "rotation", y=between(wave(5, 0.25), 0.45, 1.75, fade=0.1))   # the hind-end wiggle
     t.add("tail", "rotation", y=between(wave(6, 0.25, -0.1), 0.45, 1.75, fade=0.1))
+    t.add("tail_mid", "rotation", y=between(wave(8, 0.25, -0.15), 0.45, 1.75, fade=0.1))
     t.add("tail_tip", "rotation", y=between(wave(12, 0.5, -0.2), 0.45, 1.75, fade=0.1))
     return t.write()
 

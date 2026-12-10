@@ -23,7 +23,7 @@
     }
   ],
   "mob": "domestic_cat",
-  "next": 20,
+  "next": 22,
   "notes": [
     {
       "camera": null,
@@ -1094,6 +1094,137 @@
         "playing": false,
         "sheet": false,
         "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": "walk",
+        "flat": false,
+        "grid": false,
+        "height": 948,
+        "part": null,
+        "pitch": 16.0,
+        "time": 0.5667,
+        "width": 978,
+        "yaw": 277.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-10T13:33:14Z",
+      "model": "domestic_cat.bbmodel",
+      "number": 20,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 34,
+        "frames": 60,
+        "length": 1.0,
+        "playing": true
+      },
+      "point": {
+        "cube": "tail",
+        "face": "south",
+        "part": "body/rump/tail",
+        "pivot": [
+          0.0,
+          8.0,
+          5.0
+        ],
+        "pixel": [
+          367,
+          262
+        ],
+        "position": [
+          0.58,
+          13.01,
+          6.09
+        ],
+        "side": "back",
+        "texel": [
+          35,
+          14
+        ]
+      },
+      "reply": null,
+      "stage": "animated",
+      "status": "open",
+      "text": "The tail looks cursed. It should probably be three parts and without a gap in between the pieces",
+      "version": {
+        "built": "2026-12-10T13:18:52Z",
+        "hash": "00d2c8325420"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 34,
+        "playing": true,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": "ear_flick_left",
+        "clock": 0.0,
+        "flat": false,
+        "grid": false,
+        "height": 933,
+        "over": null,
+        "part": null,
+        "pitch": 38.0,
+        "standing": true,
+        "time": 0.0,
+        "width": 978,
+        "yaw": 57.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-10T13:35:33Z",
+      "model": "domestic_cat.bbmodel",
+      "number": 21,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 0,
+        "frames": 22,
+        "length": 0.35,
+        "playing": false
+      },
+      "point": {
+        "cube": "ear_left",
+        "face": "west",
+        "part": "body/head/ear_left",
+        "pivot": [
+          -2.0,
+          10.0,
+          -5.0
+        ],
+        "pixel": [
+          312,
+          484
+        ],
+        "position": [
+          -3.05,
+          11.41,
+          -5.83
+        ],
+        "side": "mob's left",
+        "texel": [
+          61,
+          10
+        ]
+      },
+      "reply": null,
+      "stage": "animated",
+      "status": "open",
+      "text": "The ear flick goes in the wrong direction I think. It looks odd in general",
+      "version": {
+        "built": "2026-12-10T13:35:29Z",
+        "hash": "8b691e0e15e7"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 0,
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
       }
     }
   ]

@@ -30,7 +30,7 @@ PINK = ramp("crocodile_tongue")
 LEGS = ["front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left"]
 BODY = ["chest", "rump"]
 EARS = ["ear_right", "ear_left"]
-TAILS = ["tail", "tail_tip"]
+TAILS = ["tail", "tail_mid", "tail_tip"]
 
 
 @dataclass(frozen=True)
