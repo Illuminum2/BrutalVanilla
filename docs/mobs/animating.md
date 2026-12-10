@@ -37,7 +37,7 @@ next mob looks at: write its numbers into the clip note.
 
 ## The vocabulary
 
-Every animation's name comes from [style/animations.toml](../style/animations.toml),
+Every animation's name comes from [style/animations.toml](../../style/animations.toml),
 which says what each name means. The game code plays the **core** names
 (walk, run, sleep, attack, ...) the same way for every mob, so a name means
 exactly one thing: chasing and fleeing are both `run`, rooting and pecking
@@ -490,7 +490,7 @@ around the mob:
 - **Being hit and dying.** The hop and the push of a hit and the fall at
   death are the game's, as for every vanilla mob: make no `hurt` and no
   `death` clip.
-- **Blinking** is a texture swap ([style guide](../style/style-guide.md#animation)).
+- **Blinking** is a texture swap ([style guide](../../style/style-guide.md#animation)).
 
 ## The walk
 
@@ -827,7 +827,7 @@ surface, not a hole. The usual one is a neck block inside the chest
 behind the head. It hangs from the part that stays (the body), or is a
 part of its own (step 4), and it never leaves the outline: it is surface
 behind an opening joint, not a part that pops out
-([style guide](../style/style-guide.md#animation)). `joints` lists it
+([style guide](../../style/style-guide.md#animation)). `joints` lists it
 under "buried cubes" at rest, which is expected for a filler; say in a
 comment in `build.py` what it is for. It is a model change made in the
 animation stage: rebuild with `build <id> --compare`, and paint its faces
@@ -852,7 +852,7 @@ head = body.add(Part("head", pivot=(0, 20, -15)))
 GRAZING = Pose(head=rot(-55, about=(0, 15, -16)) + pos(0, -4, 0), neck=rot(-33) + pos(0, 0, -2))
 ```
 
-([mobs/bison/build.py](../mobs/bison/build.py) is the whole of it.) Tune
+([mobs/bison/build.py](../../mobs/bison/build.py) is the whole of it.) Tune
 the share and the filler's `lag` on the timeline until `joints` shows no
 gap through the whole move, not only at its end: the worst moment is
 often halfway.
@@ -860,7 +860,7 @@ often halfway.
 When neither a reposition nor a filler closes it within the animal's
 anatomy, the pose asks for more than box parts can do. Say so on the
 page with the numbers and offer the largest move that stays closed
-([objections](../AGENTS.md#notes-and-objections)).
+([objections](../../AGENTS.md#notes-and-objections)).
 
 ## Checking an animation
 

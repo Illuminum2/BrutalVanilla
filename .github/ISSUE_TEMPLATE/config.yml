@@ -1,7 +1,7 @@
 blank_issues_enabled: false
 contact_links:
   - name: How to make a mob
-    url: https://github.com/Illuminum2/BrutalVanilla/blob/main/docs/workflow.md
+    url: https://github.com/Illuminum2/BrutalVanilla/blob/main/docs/mobs/workflow.md
     about: The workflow from claiming an idea to shipping the mob; the backlog's ideas each already have an issue.
   - name: Setup
     url: https://github.com/Illuminum2/BrutalVanilla/blob/main/docs/setup.md

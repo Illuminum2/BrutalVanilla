@@ -1,4 +1,4 @@
-"""The commands that move a mob through docs/workflow.md: next, claim, update, status and ship.
+"""The commands that move a mob through docs/mobs/workflow.md: next, claim, update, status and ship.
 
 A claim is a branch `mob/<id>` pushed to the remote: a second push of the same
 name is refused by the remote, which is the lock. An update of a merged mob is
@@ -151,7 +151,7 @@ def card_text(block: str, author: str) -> str:
 
 def start_point(root: Path) -> list:
     """The arguments of git switch that come back to where the checkout is: its branch, or its commit in a
-    worktree made detached at the remote's main (docs/workflow.md#0-pull-first-in-a-worktree-of-the-mobs-own)."""
+    worktree made detached at the remote's main (docs/mobs/workflow.md#0-pull-first-in-a-worktree-of-the-mobs-own)."""
     branch = git(root, "rev-parse", "--abbrev-ref", "HEAD").stdout.strip()
     if branch != "HEAD":
         return [branch]
@@ -205,7 +205,7 @@ def claim(root: Path, mob_id: str, remote: str = REMOTE, base: str = BASE) -> st
         raise abandon(f"the push of {branch} was refused, so someone else claimed '{mob_id}' first "
                       f"(or the remote cannot be written): {pushed.stderr.strip()}")
     name = fields.get("name", mob_id)
-    body = f"Claims `{mob_id}`. Made by following docs/workflow.md; ready for review when marked ready."
+    body = f"Claims `{mob_id}`. Made by following docs/mobs/workflow.md; ready for review when marked ready."
     if issue:
         body += f"\n\nCloses #{issue.group(1)}."
     if not run_gh(root, "pr", "create", "--draft", "--base", base, "--head", branch,
@@ -216,7 +216,7 @@ def claim(root: Path, mob_id: str, remote: str = REMOTE, base: str = BASE) -> st
     if issue and not run_gh(root, "issue", "edit", issue.group(1), "--remove-label", "status: free",
                             "--add-label", "status: concept", "--add-assignee", "@me"):
         print(f"Set issue #{issue.group(1)} to 'status: concept' and assign yourself on GitHub "
-              "(docs/workflow.md#the-mobs-issue)")
+              "(docs/mobs/workflow.md#the-mobs-issue)")
     return branch
 
 
@@ -248,14 +248,14 @@ def update(root: Path, mob_id: str, reason: str, remote: str = REMOTE, base: str
     if not merged_mob(root, remote, base, mob_id):
         if mob_id in claimed(root, remote):
             raise WorkflowError(f"'{mob_id}' is not merged yet; it is in work on mob/{mob_id}: continue it there "
-                                "(docs/workflow.md#continuing-a-mob)")
+                                "(docs/mobs/workflow.md#continuing-a-mob)")
         raise WorkflowError(f"there is no mob '{mob_id}' on {upstream}")
     earlier = update_branches(root, remote, mob_id)
     still_open = [b for b in earlier if unmerged(root, remote, base, b)]
     if still_open:
         raise WorkflowError(f"an update of '{mob_id}' is open on {still_open[-1]}; continue it in its worktree: "
                             f"git worktree add .worktrees/{mob_id} "
-                            f"{still_open[-1]} (docs/workflow.md#continuing-a-mob). If its pull request was closed "
+                            f"{still_open[-1]} (docs/mobs/workflow.md#continuing-a-mob). If its pull request was closed "
                             "without merging, the owner deletes that branch first")
     number = int(UPDATE_BRANCH.match(earlier[-1]).group(2)) + 1 if earlier else 1
     branch = f"update/{mob_id}-{number}"
@@ -278,7 +278,7 @@ def update(root: Path, mob_id: str, reason: str, remote: str = REMOTE, base: str
                       f"first (or the remote cannot be written): {pushed.stderr.strip()}")
     review.mark_events_seen(folder)
     name = review.read_card(folder).get("name", mob_id)
-    body = (f"Updates `{mob_id}`: {reason}\n\nMade by following docs/workflow.md (updating a merged mob); "
+    body = (f"Updates `{mob_id}`: {reason}\n\nMade by following docs/mobs/workflow.md (updating a merged mob); "
             "ready for review when marked ready.")
     idea = folder / "idea.md"
     issue = ISSUE_LINE.search(idea.read_text(encoding="utf-8")) if idea.is_file() else None
@@ -294,7 +294,7 @@ def update(root: Path, mob_id: str, reason: str, remote: str = REMOTE, base: str
     if work_issue and not run_gh(root, "issue", "edit", str(work_issue), "--remove-label", "status: free",
                                  "--add-label", "status: animated", "--add-assignee", "@me"):
         print(f"Set issue #{work_issue} to 'status: animated' and assign yourself on GitHub "
-              "(docs/workflow.md#picking-an-open-issue)")
+              "(docs/mobs/workflow.md#picking-an-open-issue)")
     return branch
 
 
@@ -349,7 +349,7 @@ def ship_refusals(root: Path, mob_id: str) -> list:
             if coat and file in files and f"{file.removesuffix('.bbmodel')}_{coat}" not in review.texture_names(
                     folder / file):
                 refusals.append(f"{file} has no texture of the coat '{coat}'; add the coats in build.py "
-                                "(docs/building.md#coats) and build again")
+                                "(docs/mobs/building.md#coats) and build again")
     data = review.load_notes(folder)
     for note in review.open_notes(data):
         what = "has a revert request; undo that change and answer" if note["status"] == "revert" else "is open; answer"
@@ -422,18 +422,18 @@ def next_step(root: Path, mob_id: str, pr: dict | None = None) -> str:
     if done["detour"]:
         stage_back = done["detour"]["stage"]
         return (f"stage '{stage_back}' is reopened (a detour): change it with the {SKILLS[stage_back]} skill, rebuild, "
-                f"answer the notes, hand it over and wait for the reviewer's confirm (docs/workflow.md#back-to-an-earlier-stage)")
+                f"answer the notes, hand it over and wait for the reviewer's confirm (docs/mobs/workflow.md#back-to-an-earlier-stage)")
     if notes:
         return (f"answer the open notes {', '.join('#' + str(n['number']) for n in notes)} with the skill of each "
                 f"note's stage, then wait: python tools/assets.py notes {mob_id} --wait")
     ships = [e for e in data["events"] if e["kind"] == "ship"]
     if done["shipped"] and ships and not ships[-1].get("committed"):
         return ("the reviewer pressed Ship and it is not shipped yet: preview, check and ship "
-                "(docs/workflow.md#4-ship)")
+                "(docs/mobs/workflow.md#4-ship)")
     if done["shipped"]:
         if pr and (pr.get("reviewDecision") == "CHANGES_REQUESTED" or pr.get("comments") or pr.get("reviews")):
             return ("shipped; read the owner's review and comments on the pull request and make what they ask "
-                    "for on this branch (docs/workflow.md#the-owners-change-requests)")
+                    "for on this branch (docs/mobs/workflow.md#the-owners-change-requests)")
         return "shipped: the owner reviews and merges the pull request; nothing to do until they ask for changes"
     kinds = [e["kind"] for e in data["events"]]
     if review.UPDATE in kinds and "ship" not in kinds[len(kinds) - kinds[::-1].index(review.UPDATE):]:
@@ -442,11 +442,11 @@ def next_step(root: Path, mob_id: str, pr: dict | None = None) -> str:
     if stage in done["approved"] and stage != review.STAGES[-1]:
         following = review.STAGES[review.STAGES.index(stage) + 1]
         return (f"stage '{stage}' is approved: commit and push it, then set the card's stage to '{following}' and "
-                f"go on with the {SKILLS[following]} skill (docs/workflow.md#3-show-it-ask-change-answer)")
+                f"go on with the {SKILLS[following]} skill (docs/mobs/workflow.md#3-show-it-ask-change-answer)")
     if stage == review.STAGES[-1] and stage in done["approved"]:
-        return "the animated stage is approved: build the forms and coats (docs/workflow.md#the-variants-step), then wait"
+        return "the animated stage is approved: build the forms and coats (docs/mobs/workflow.md#the-variants-step), then wait"
     return (f"stage '{stage}' is in work: go on with the {skill} skill, hand it over on the page and wait "
-            f"(docs/workflow.md#3-show-it-ask-change-answer)")
+            f"(docs/mobs/workflow.md#3-show-it-ask-change-answer)")
 
 
 def status(root: Path, mob_id: str, remote: str = REMOTE, base: str = BASE) -> list:
@@ -461,7 +461,7 @@ def status(root: Path, mob_id: str, remote: str = REMOTE, base: str = BASE) -> l
     if here != branch:
         lines.append(f"next: go into the mob's worktree (cd .worktrees/{mob_id}; or make it from the main checkout: "
                      f"git worktree add .worktrees/{mob_id} {branch}), git pull, git merge {remote}/{base}, then run "
-                     "status again there (docs/workflow.md#0-pull-first-in-a-worktree-of-the-mobs-own)")
+                     "status again there (docs/mobs/workflow.md#0-pull-first-in-a-worktree-of-the-mobs-own)")
         return lines
     behind = git(root, "rev-list", "--count", f"HEAD..{remote}/{branch}").stdout.strip()
     folder = root / "mobs" / mob_id
@@ -549,7 +549,7 @@ def cmd_next(args) -> int:
     if work:
         number, mob_id, _ = work[0]
         print(f"pick one: python tools/assets.py update {mob_id or '<id>'} --issue {number} --reason "
-              f"\"... (#{number})\"  (docs/workflow.md#picking-an-open-issue)")
+              f"\"... (#{number})\"  (docs/mobs/workflow.md#picking-an-open-issue)")
     if not free:
         print("no unclaimed ideas in backlog/")
         return 0
@@ -575,7 +575,7 @@ def cmd_claim(args) -> int:
           f"review {args.mob}), give the contributor its address and the mob's basics, and begin the concept stage "
           f"(skill mob-concept); your turn ends only in notes {args.mob} --wait")
     print("Reminder: a new mob is made in a new agent session; if this session worked on anything else, "
-          "say so and ask for a new one (docs/workflow.md).")
+          "say so and ask for a new one (docs/mobs/workflow.md).")
     return 0
 
 
@@ -588,7 +588,7 @@ def cmd_update(args) -> int:
     print(f"next, in this turn: start the review page in the background (python tools/assets.py review {args.mob}), "
           f"give the contributor its address, and go on with the update (skill mob-update, step 3); your turn ends "
           f"only in notes {args.mob} --wait")
-    print("Reminder: an update is made in a new agent session, like a new mob (docs/workflow.md).")
+    print("Reminder: an update is made in a new agent session, like a new mob (docs/mobs/workflow.md).")
     return 0
 
 

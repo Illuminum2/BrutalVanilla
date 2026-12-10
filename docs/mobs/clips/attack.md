@@ -1,7 +1,7 @@
 # attack
 
 An action: the melee hit itself, a bite, swipe, hook, kick or butt
-([vocabulary](../../style/animations.toml)). Draft, 2026-12-05.
+([vocabulary](../../../style/animations.toml)). Draft, 2026-12-05.
 
 ## What the animal does
 

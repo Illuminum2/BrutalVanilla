@@ -1,7 +1,7 @@
 # warn
 
 An action: the threat display before an attack
-([vocabulary](../../style/animations.toml)). Draft, 2026-12-06.
+([vocabulary](../../../style/animations.toml)). Draft, 2026-12-06.
 
 ## What the animal does
 

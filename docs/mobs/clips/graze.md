@@ -2,7 +2,7 @@
 
 An action: the head goes down to plants on the ground, pulls and chews
 (the loop section), and comes up again
-([vocabulary](../../style/animations.toml),
+([vocabulary](../../../style/animations.toml),
 [actions and loop sections](../animating.md#actions-and-loop-sections)).
 Draft, 2026-12-06.
 

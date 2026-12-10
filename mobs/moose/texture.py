@@ -1,4 +1,4 @@
-"""The moose's texture, painted by rules in model space (docs/texturing.md).
+"""The moose's texture, painted by rules in model space (docs/mobs/texturing.md).
 
 Ramps: bear_fur (7 shades) for the coat, panda_brown (4) for hooves, nose and eyes, bear_muzzle (5)
 for antlers and inner ears. Dark brown body, darker belly, paler lower legs and muzzle, as on the

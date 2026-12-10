@@ -2,7 +2,7 @@
 
 An action: settling into the sleep pose, sleeping (the loop section),
 and getting up after a night's rest
-([vocabulary](../../style/animations.toml)). Draft, 2026-12-05.
+([vocabulary](../../../style/animations.toml)). Draft, 2026-12-05.
 
 ## What the animal does
 

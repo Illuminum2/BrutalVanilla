@@ -19,10 +19,10 @@ normal Modded Entity project. A leg is a function, the other side is
 - **Rotations** are degrees about those axes: +x tips a part's top
   backwards, +y turns its right side forwards, +z lifts its right side.
   Keyframe values use the same convention. In words these are pitch, yaw
-  and roll ([turns](vocabulary.md#turns-pitch-yaw-roll)).
+  and roll ([turns](../vocabulary.md#turns-pitch-yaw-roll)).
 - **Names** are `snake_case`, the side word last (`front_leg_right`,
   `ear_left`), unique, and never `root`. The rig's names are in
-  [rigs/](../rigs/README.md).
+  [rigs/](../../rigs/README.md).
 
 ## The calls
 
@@ -88,7 +88,7 @@ width and depth; `point()` says so when they are odd.
 
 `build()` must return the model. It may take parameters with defaults, so
 one script can make forms, each saved under its own name; the library
-keeps nothing between calls. [mobs/bear/build.py](../mobs/bear/build.py) is
+keeps nothing between calls. [mobs/bear/build.py](../../mobs/bear/build.py) is
 a complete mob with its texture and three animations.
 
 ## Flat parts at an angle

@@ -1,4 +1,4 @@
-"""Each rule of docs/layout.md, broken once in a clean copy of the bear."""
+"""Each rule of docs/mobs/layout.md, broken once in a clean copy of the bear."""
 import base64
 import io
 import unittest

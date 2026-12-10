@@ -152,7 +152,7 @@ def _card_names(folder: Path, table: str) -> list:
 
 
 def variant_names(folder: Path) -> list:
-    """The old [variants] of the card, in its order (docs/layout.md#forms-and-coats)."""
+    """The old [variants] of the card, in its order (docs/mobs/layout.md#forms-and-coats)."""
     return _card_names(folder, "variants")
 
 

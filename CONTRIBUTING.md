@@ -2,18 +2,18 @@
 
 Thank you for helping. This page is the workflow and the rules every
 contribution follows; the look is in the [style guide](style/style-guide.md),
-the file formats in [the layout](docs/layout.md).
+the file formats in [the layout](docs/mobs/layout.md).
 
 ## Workflow
 
 Ask your coding agent in this repository to "continue with the next mob",
-or follow the same steps by hand: [the workflow](docs/workflow.md). In
+or follow the same steps by hand: [the workflow](docs/mobs/workflow.md). In
 short: claim an idea from the [backlog](backlog/README.md) by pushing a
 branch `mob/<id>` with a draft pull request, work through the stages
 `concept`, `model`, `texture` and `animated` on the local review page,
 and ship when you are happy. To pick a mob up again, ask the agent to
 continue it; to change one that is merged, ask for an update
-([updating a merged mob](docs/workflow.md#updating-a-merged-mob)).
+([updating a merged mob](docs/mobs/workflow.md#updating-a-merged-mob)).
 
 One pull request holds one mob, from the claim to the end, and touches
 only that mob's folder, plus the backlog file the claim moves, a new
@@ -30,7 +30,7 @@ done: CI runs then, and again on each push after that.
 Issues use forms: **Mob idea** for an animal not in the backlog, **New
 rig** for a body plan no rig fits, **Tool or docs problem** for a command,
 page or guide that goes wrong. Every backlog mob already has its own issue
-([the mob's issue](docs/workflow.md#the-mobs-issue)).
+([the mob's issue](docs/mobs/workflow.md#the-mobs-issue)).
 
 ## The review gate
 

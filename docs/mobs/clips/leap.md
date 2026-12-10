@@ -1,7 +1,7 @@
 # leap
 
 An action: one short jump, crouch, push off, land
-([vocabulary](../../style/animations.toml)). Draft, 2026-12-05.
+([vocabulary](../../../style/animations.toml)). Draft, 2026-12-05.
 
 ## What the animal does
 

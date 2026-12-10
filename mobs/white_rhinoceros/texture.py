@@ -1,4 +1,4 @@
-"""The rhinoceros's texture, painted by rules in model space (docs/texturing.md).
+"""The rhinoceros's texture, painted by rules in model space (docs/mobs/texturing.md).
 
 Ramps: rhino_hide (7 shades, 0 dark .. 6 light) for the hide (rhino_hide_old on the old form), boar_tusk (4) for the horns and
 toenails, boar_bristle for the eyes, nostrils, ear openings, ear tips and tail tuft. Light

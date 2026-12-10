@@ -1,7 +1,7 @@
 # Clip notes from the coastal bear
 
 What moving the coastal bear (2.5 blocks, 12 boxes, the bear's ecotype) to the layered animations
-taught, per animation name, for the clip notes in `docs/clips/` once the branch is merged. Nothing
+taught, per animation name, for the clip notes in `docs/mobs/clips/` once the branch is merged. Nothing
 here was seen by the owner yet: all of it is from `measure`, `joints` and previews.
 
 ## breathe

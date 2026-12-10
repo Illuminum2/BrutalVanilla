@@ -21,14 +21,14 @@ and arithmetic over judging pictures. Sizes, ratios, angles and foot
 travel come from the tools as numbers.
 
 Commands run at the repository root with the virtual environment active
-([setup](setup.md)). `<id>` is the mob's id, `snake_case`.
+([setup](../setup.md)). `<id>` is the mob's id, `snake_case`.
 
 ## The mob's issue
 
 Every mob has a GitHub issue labelled `mob` and titled `<Name> (<id>)`,
 and every mob issue has its idea file: the owner adds a mob with the
 **Mob (owner)** issue form, and an Action writes `backlog/<id>.md` from
-it ([backlog](../backlog/README.md)). The idea links the issue (`Issue:`
+it ([backlog](../../backlog/README.md)). The idea links the issue (`Issue:`
 under the title of `idea.md`). One
 `status:` label on it says where the mob is, so anyone can see on GitHub what is
 free and what is in work. Keep it current as the work goes: the agent
@@ -100,7 +100,7 @@ git pull
   the current tools and guides: `git merge origin/main`. If it says
   "Already up to date", go on. If it merged, read what changed in the
   guides and skills you use (`git diff HEAD@{1} --stat -- docs .agents
-  AGENTS.md`) before you go on, run `build <id>` and `check <id>` once,
+  AGENTS.md mobs/AGENTS.md`) before you go on, run `build <id>` and `check <id>` once,
   and push. If it stops with a conflict, or `git pull` refuses because of
   uncommitted changes, do not resolve it by guessing and never discard
   work: `git merge --abort`, tell the contributor what conflicts, and
@@ -128,7 +128,7 @@ python tools/assets.py claim <id>      # in the mob's worktree
 [picking an open issue](#picking-an-open-issue)), then the backlog's
 ideas. Either may be taken; an issue is a smaller piece of work.
 
-`next` fetches the remote and lists the ideas in [backlog/](../backlog/README.md)
+`next` fetches the remote and lists the ideas in [backlog/](../../backlog/README.md)
 that have no branch `mob/<id>` there. `claim` makes the branch `mob/<id>`
 from the remote's `main`, moves `backlog/<id>.md` to `mobs/<id>/idea.md`
 (and the concept image `backlog/concepts/<id>.png`, if there is one, to
@@ -146,7 +146,7 @@ review page (step 3), write its address and the mob's basics, and begin
 the concept stage with the `mob-concept` skill. The claim is the
 contributor's go-ahead for the concept; from here on they answer on the
 page, and your turn ends only in `notes <id> --wait`
-([your turn ends only in `notes --wait`](../AGENTS.md#your-turn-ends-only-in-notes---wait)).
+([your turn ends only in `notes --wait`](../../AGENTS.md#your-turn-ends-only-in-notes---wait)).
 
 **Which idea.** If the contributor named a mob, claim that one. Otherwise
 show them `next`'s list in a line or two and let them pick; if they say
@@ -161,7 +161,7 @@ issue back to `status: free` with no assignee; it is free again.
 
 A mob passes four stages in order. Set `stage` in the card when a stage
 starts. Each has a skill with the procedure an agent follows
-([skills](../AGENTS.md#skills)).
+([skills](../../AGENTS.md#skills)).
 
 | Stage | Skill | Adds to `mobs/<id>/` |
 |---|---|---|
@@ -201,7 +201,7 @@ concept stage it shows a summary of the card and `behaviour.md` and the
 reference images; it shows the model by itself once `build` first writes
 `<id>.bbmodel`, and every later build, without a restart. When you set
 the card's next `stage`, the page switches to that stage by itself. How
-the page works for the reviewer: [review](review.md#the-review-page).
+the page works for the reviewer: [review](../review.md#the-review-page).
 
 **Language.** Everything committed is English: the card,
 `behaviour.md`, scripts, notes and answers in `review/notes.json`, commit
@@ -209,12 +209,12 @@ messages and pull request text. The contributor's language is the one
 selected on the page: every `notes` command and `review` starts with
 `REVIEWER'S LANGUAGE: ...`; write everything they read in that language
 only, and switch when it changes
-([language](../AGENTS.md#language)). While it is German, keep `mobs/<id>/review/de.json` (never
+([language](../../AGENTS.md#language)). While it is German, keep `mobs/<id>/review/de.json` (never
 committed) current with German for the texts the page shows, including
 your answers. Notes may be written in any language: for each note that
 is not in English, store an English text with `python tools/assets.py
 notes <id> --english <n> --text "..."` before you commit
-([review](review.md#german)).
+([review](../review.md#german)).
 
 Every stage then runs the same loop:
 
@@ -238,7 +238,7 @@ Every stage then runs the same loop:
    contributor's language; it only tells. Everything you need answered
    is a question: `--question` pops up over the page for the reviewer to
    answer with radio buttons, checkboxes or text, or up to four at once
-   with `--questions-file` ([questions](review.md#questions)). `--wait`
+   with `--questions-file` ([questions](../review.md#questions)). `--wait`
    returns at once while a note is open, and otherwise within a second of
    a note, an approval, Ship, a reopened stage or its confirm; it prints
    `ARRIVED:` with every open note and what happened since the last wait.
@@ -269,7 +269,7 @@ Every stage then runs the same loop:
 
    A note may carry images from the reviewer (`attached image:` lines,
    in the git-ignored `review/attachments/`): open the ones it needs,
-   one at a time ([looking at images](../AGENTS.md#looking-at-images)).
+   one at a time ([looking at images](../../AGENTS.md#looking-at-images)).
 
    Change what each note asks, build, measure it, and answer each note
    with what changed, in numbers:
@@ -281,7 +281,7 @@ Every stage then runs the same loop:
    For a note on a point of the model, this renders the reviewer's view
    again and refuses if nothing changed around the point; `--force` answers
    a note that needs no visible change there
-   ([review](review.md#the-review-page)). The reviewer sees before and
+   ([review](../review.md#the-review-page)). The reviewer sees before and
    after side by side and accepts the note, adds further instructions to
    it, or asks you to revert it. Further instructions come back in the
    same note with its whole history: carry out the latest and resolve
@@ -290,12 +290,12 @@ Every stage then runs the same loop:
    resolve with the numbers back where they were.
 
    A note in words without art vocabulary ("flat", "heavier") is read
-   with [the vocabulary](vocabulary.md). A change that is unrealistic
+   with [the vocabulary](../vocabulary.md). A change that is unrealistic
    for the animal, or would clearly break the style guide, the animal's
    recognisability or the rig, gets one objection before it is built,
    with the reason and an alternative; if the contributor still wants
    it, it is done and recorded
-   ([objections](../AGENTS.md#notes-and-objections)).
+   ([objections](../../AGENTS.md#notes-and-objections)).
 
    Then go back to step 1 (or, if nothing needs building, straight to
    the wait in step 2).
@@ -316,7 +316,7 @@ Every stage then runs the same loop:
    takes A, B or neither, with an optional note; `--wait` brings the
    answer as a note, which you carry out in `build.py` and resolve. Not
    for small things, and at most about once per stage
-   ([review](review.md#two-options)). A choice that needs no two built
+   ([review](../review.md#two-options)). A choice that needs no two built
    models is a question instead.
 
 5. On the approval, push the stage so the owner can look early in the
@@ -329,7 +329,7 @@ Every stage then runs the same loop:
    ```
 
    `feedback` holds the problems you wrote down during the stage
-   ([agent feedback](../feedback/README.md)); the feedback note about the
+   ([agent feedback](../../feedback/README.md)); the feedback note about the
    whole mob comes later, right before `ship`. Then set `stage` in the card to the next stage; the
    page, which waits after the approval, switches to it by itself.
 
@@ -360,7 +360,7 @@ with `build <id> --variant <name>`.
 
 Approving a stage on the page is the contributor saying they are happy to
 go on. It does not approve the mob: only the project owner's approval in
-the pull request does ([review](review.md#approval)).
+the pull request does ([review](../review.md#approval)).
 
 ### Taking an approval back
 
@@ -424,7 +424,7 @@ python tools/assets.py ship <id>
 ```
 
 **The feedback note.** Right before `ship`, and not earlier, write
-`feedback/<id>.md` ([format](../feedback/README.md#the-feedback-note)):
+`feedback/<id>.md` ([format](../../feedback/README.md#the-feedback-note)):
 what worked well in the workflow, what did not, the tips and tricks you
 worked out, and the problems you found, from the whole mob. It goes into
 the pull request with the mob, where the owner reads it.
@@ -454,11 +454,11 @@ reviewer. It does not run while the pull request is a draft, so during
 the stages the local `check` is the only check; after `ship`, every push
 runs it again, and a newer push cancels the older run.
 
-The owner reviews the pull request ([review](review.md)). Changes they
+The owner reviews the pull request ([review](../review.md)). Changes they
 ask for are made on the same branch, with the same loop; their approval
 is recorded, and the owner merges the pull request on GitHub. Nobody
 else merges a new mob's pull request: an agent never merges, approves or
-auto-merges it, even when asked to ([never](../AGENTS.md#never)). After
+auto-merges it, even when asked to ([never](../../AGENTS.md#never)). After
 `ship` the agent's part is done.
 
 ## Continuing a mob
@@ -555,7 +555,7 @@ When the contributor presses Ship, run `preview`, `check` and `ship` as
 in [step 4](#4-ship). On the update's branch, `ship` commits "Ship the
 update of <id>", pushes and marks the pull request ready. In the same
 pull request, remove the `[approved]` dates of every changed stage and
-the stages after it ([approval](review.md#approval)), and add to the
+the stages after it ([approval](../review.md#approval)), and add to the
 mob's feedback note `feedback/<id>.md` a line under each heading that
 starts with `Update <n>:`. Then it is reviewed like a mob's pull
 request.
@@ -585,7 +585,7 @@ what to add, rename or split, and `check <id>` warns about everything the
 rig wants, every old name and every line of an old `[variants]`, so its
 warnings are the checklist. Names come from the
 [animation vocabulary](animating.md#the-vocabulary) and the
-[variant vocabulary](../style/variants.toml). One mob has one open update
+[variant vocabulary](../../style/variants.toml). One mob has one open update
 at a time, so with both kinds of issue open one update may take both:
 pick one with `--issue` and add `Closes #<other>` to the pull request. A later session
 continues it like any open update ([continuing a mob](#continuing-a-mob)).

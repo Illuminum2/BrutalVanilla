@@ -6,7 +6,7 @@ python tools/assets.py refs <id> --add "File:Brown bear.jpg" --name side --note 
 --add takes a file title or a page URL on commons.wikimedia.org or a wikipedia.org site. It
 downloads a thumbnail about THUMB pixels wide (from Wikimedia's file hosts, upload. and thumb.wikimedia.org)
 and records its page, author and licence in refs/sources.json. Nothing else is fetched; the
-images and sources.json are never committed (docs/workflow.md).
+images and sources.json are never committed (docs/mobs/workflow.md).
 """
 import json
 import re

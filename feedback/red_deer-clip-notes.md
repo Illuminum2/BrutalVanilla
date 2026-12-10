@@ -2,7 +2,7 @@
 
 What the red deer (`mobs/red_deer/build.py`, quadruped, 2.0 blocks long, a
 light long-legged hoofed animal with a long neck) taught, one heading per
-animation name, for `docs/clips/<name>.md`. None of it has been seen by
+animation name, for `docs/mobs/clips/<name>.md`. None of it has been seen by
 the owner yet; the numbers are `measure`'s and `joints`', on the main
 model and both forms (female, old).
 

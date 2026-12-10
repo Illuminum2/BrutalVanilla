@@ -6,25 +6,25 @@ description: The animation stage of a mob in this repository - key the walk with
 # Mob animation
 
 Animations are written by `build.py` with the gait, pose and formula
-tools ([animating](../../../docs/animating.md), the one page on it), not
+tools ([animating](../../../docs/mobs/animating.md), the one page on it), not
 typed as keyframes. Vision models
 cannot judge motion from frames, so motion is worked out from numbers and
 checked with numbers; pictures only confirm a pose. Every animation's name
 and meaning come from the
-[vocabulary](../../../docs/animating.md#the-vocabulary); `run` and `trot`
+[vocabulary](../../../docs/mobs/animating.md#the-vocabulary); `run` and `trot`
 are keyed like the walk. The rules of believable motion are in the
 [style guide](../../../style/style-guide.md#animation); the gait and the
 animation list come from `behaviour.md`, written in the concept stage.
 
 Before you make an animation, read its
-[clip note](../../../docs/clips/README.md), `docs/clips/<name>.md`: the
+[clip note](../../../docs/mobs/clips/README.md), `docs/mobs/clips/<name>.md`: the
 shape in numbers and what went wrong on earlier mobs. A name without a
 note gets one from you when the clip is done.
 
 For how strong a motion is (a breath's size, a sway's degrees, a
 gesture's length), start from the merged mob nearest to yours in rig and
 size that already has the clip, and scale its numbers to your animal
-([start from a mob like yours](../../../docs/animating.md#start-from-a-mob-like-yours)).
+([start from a mob like yours](../../../docs/mobs/animating.md#start-from-a-mob-like-yours)).
 What the animal does still comes from the real animal, never from
 another mob.
 
@@ -53,7 +53,7 @@ no table for it: the play data reads the stride from the keys. Fix every
 For a body that moves with its weight (rolls, pitches, dips onto each
 footfall), give it to the walk, never as keys on the body afterwards:
 `gait.walk(..., body=gait.body_motion(roll=2, pitch=1.5, heave=0.4,
-surge=0.4))` solves the legs under it ([animating](../../../docs/animating.md#the-body-in-the-walk)).
+surge=0.4))` solves the legs under it ([animating](../../../docs/mobs/animating.md#the-body-in-the-walk)).
 In poses, turn the body about the point that must stay (`rot(55,
 about=...)`) and plant the feet (`Timeline(..., planted=(...))`).
 
@@ -77,7 +77,7 @@ changes with speed: `trot` and `run` get their own footfall tables, never
 the walk's with a longer stride, and every gait's cycle begins with the
 same foot landing, because the game fades from one gait to the next while
 the mob moves
-([the gait changes with speed](../../../docs/animating.md#the-gait-changes-with-speed)).
+([the gait changes with speed](../../../docs/mobs/animating.md#the-gait-changes-with-speed)).
 
 ## 3. The other animations
 
@@ -88,23 +88,23 @@ part (a muscle, gravity, another part pulling on it) and which parts move
 together.
 
 The game plays the clips in layers and adds them up
-([how the game plays a clip](../../../docs/animating.md#how-the-game-plays-a-clip)),
+([how the game plays a clip](../../../docs/mobs/animating.md#how-the-game-plays-a-clip)),
 so cut them accordingly:
 
 - **Standing** is no clip: the mob is in its rest pose with the ambients
   on top, `breathe` (the body's own scale, `own_scale`) and, where it
   suits the animal, `sway`, with the sizes and periods of
-  [ambients](../../../docs/animating.md#ambients). Make no `idle`; a
+  [ambients](../../../docs/mobs/animating.md#ambients). Make no `idle`; a
   merged mob that has one gets the ambients instead when you update its
   animations. An ear flick, a tail swish, a sniff are **gestures**,
   clips of their own (at most 2 s, rest to rest, one clip per side),
   with `every` in the card's `[play]`: take them from the
-  [list](../../../docs/animating.md#gestures), and add a new one only as
+  [list](../../../docs/mobs/animating.md#gestures), and add a new one only as
   that section says, with the contributor's word.
 - **The game moves some things itself**: it turns the head to look, can
   turn the ears onto a sound, turns and moves the mob, and plays the hit
   and the death. Key none of that
-  ([what the game moves itself](../../../docs/animating.md#what-the-game-moves-itself)).
+  ([what the game moves itself](../../../docs/mobs/animating.md#what-the-game-moves-itself)).
 - **An action** does one thing, starts and ends exactly in the rest pose,
   and keys only the parts it means to move. Where its middle could go on
   (chewing, sleeping, pawing), mark that as its loop section in `[play]`
@@ -114,13 +114,13 @@ so cut them accordingly:
   sleep); everything the action is about is in the hold, at least one
   full round of it, with no upper limit. Never shorten a hold for the
   game: it leaves any action when it must
-  ([actions and loop sections](../../../docs/animating.md#actions-and-loop-sections)).
+  ([actions and loop sections](../../../docs/mobs/animating.md#actions-and-loop-sections)).
   A threat, a rush and a hit are three clips, not one.
 - **Claims:** an action claims a part in `[play]` when that part's pose
   is its point (ears pricked in an alert); not when the part only moves
   along. A gait's claims are generated from the legs; a bird's `fly` and
   a fish's `swim` add the parts that carry them
-  ([what a gait claims](../../../docs/animating.md#what-a-gait-claims)).
+  ([what a gait claims](../../../docs/mobs/animating.md#what-a-gait-claims)).
 
 - Actions are poses on a `Timeline` (crouch, reared,
   look left); put the poses in `POSES` and check each with
@@ -140,12 +140,12 @@ After each animation, `python tools/assets.py joints <id> --animation <name>`
 prints, per joint, the worst crack, box pushing through another and face
 coming into view, with the time and point; look at a `CHECK` line with
 `preview --camera ... --animation <name> --time <t>` and fix what is real
-([checking](../../../docs/checking.md)).
+([checking](../../../docs/mobs/checking.md)).
 
 A part that turns far (a head down to graze, a rear, a strike) clips into
 its neighbour on one side and opens a gap on the other. Find both in
 `joints` before the contributor does and fix them as
-[clips and gaps](../../../docs/animating.md#clips-and-gaps) says: a clip
+[clips and gaps](../../../docs/mobs/animating.md#clips-and-gaps) says: a clip
 by repositioning, usually one part in that one pose (a position offset
 with the rotation, or `about=`); a gap with a hidden filler, a box buried
 in the model at rest (a neck block in the chest) that is what shows when
@@ -174,14 +174,14 @@ python tools/assets.py check <id>
 ```
 
 The contributor plays the animations on the review page. Follow the
-review loop ([workflow](../../../docs/workflow.md#3-show-it-ask-change-answer)):
+review loop ([workflow](../../../docs/mobs/workflow.md#3-show-it-ask-change-answer)):
 a critique list per round, each item confirmed by `measure` that it
 changed, each note answered in numbers ("tail lag 0.1 -> 0.2 s;
 swing 18 -> 22 degrees, slide still under 0.1 texel"). Read notes such
 as "heavier", "floaty" or "stiff" with the
 [vocabulary](../../../docs/vocabulary.md). A note on an earlier stage's tab, or a reopened stage, is handled at
 that stage and the later ones rebuilt, without approving everything again
-([back to an earlier stage](../../../docs/workflow.md#back-to-an-earlier-stage)). After a geometry
+([back to an earlier stage](../../../docs/mobs/workflow.md#back-to-an-earlier-stage)). After a geometry
 change, measure the walk's feet again. After about
 three rounds on one point without converging, ask plainly: a question
 on the page with two or three options.
@@ -197,7 +197,7 @@ it hands you, resolve it, and wait again, until the approval comes; then
 go straight on to the next stage. If you find a problem with the stage
 after its approval and before you set the next one, take the approval
 back with `notes <id> --withdraw "<why>"`
-([taking an approval back](../../../docs/workflow.md#taking-an-approval-back)).
+([taking an approval back](../../../docs/mobs/workflow.md#taking-an-approval-back)).
 Run the wait in the foreground, and
 only when nothing is left to do: only while it blocks does the page show
 you waiting and let the contributor approve; at every other moment it
@@ -207,9 +207,9 @@ again at once, however long the contributor takes. Your turn ends only
 in `notes <id> --wait`, never in the conversation: never end it to ask,
 to report or to say the stage is ready; whenever you are about to stop,
 run the wait instead
-([your turn ends only in `notes --wait`](../../../AGENTS.md#your-turn-ends-only-in-notes---wait)). A note's `attached image:` lines are
+([your turn ends only in `notes --wait`](../../../mobs/AGENTS.md#your-turn-ends-only-in-notes---wait)). A note's `attached image:` lines are
 pictures from the contributor: open those the note needs, one at a time
-([looking at images](../../../AGENTS.md#looking-at-images)).
+([looking at images](../../../mobs/AGENTS.md#looking-at-images)).
 
 Offer two options side by side (`notes <id> --options A B --ask "..."`,
 [review](../../../docs/review.md#two-options)) only when there are two
@@ -223,8 +223,8 @@ A second round on the same question names its options anew
 If the card has `[forms]` or `[coats]`, the contributor approves the
 animation stage first (the bar offers **Approve animated**, not Ship).
 Then make them all in one go, without changing the card's `stage`
-([variants step](../../../docs/workflow.md#the-variants-step),
-[building](../../../docs/building.md#forms)):
+([variants step](../../../docs/mobs/workflow.md#the-variants-step),
+[building](../../../docs/mobs/building.md#forms)):
 
 - Forms: `build()` takes `form=None` (the main model); each form has a
   body of its own where sex or age shows (antlers left out, longer
@@ -255,7 +255,7 @@ Then make them all in one go, without changing the card's `stage`
   and passive parts follow late and smaller;
 - the card's `[play]` has the loop sections, claims and gesture rates,
   and `<id>.play.json` is current (`build` writes it);
-- every animation you made has its clip note, `docs/clips/<name>.md`,
+- every animation you made has its clip note, `docs/mobs/clips/<name>.md`,
   with what this mob taught;
 - `joints <id> --animation <name>` shows no gap over half a texel and no
   new penetration over one texel at a joint the animation moves, or the
@@ -264,5 +264,5 @@ Then make them all in one go, without changing the card's `stage`
   `check` is clean, the previews are fresh, every note is answered, and
   the contributor pressed Ship; then write the feedback note
   `feedback/<id>.md`, ship
-  ([workflow](../../../docs/workflow.md#4-ship)) and set the mob's issue
+  ([workflow](../../../docs/mobs/workflow.md#4-ship)) and set the mob's issue
   to `status: shipped`.

@@ -1,4 +1,4 @@
-"""The lynx's texture, painted by rules in model space (docs/texturing.md).
+"""The lynx's texture, painted by rules in model space (docs/mobs/texturing.md).
 
 The rework (owner's pass) puts the detail here instead of in boxes: the spots, the cheek ruff on
 the head's sides and its beard below the jaw, the pale chin and belly, the black toe marks on the

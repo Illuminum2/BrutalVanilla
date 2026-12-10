@@ -6,13 +6,13 @@
 #   kind        "core": the game code plays it by this name, so the meaning is fixed and the rigs
 #               require some of them (rigs/<rig>.toml); "motion": a mob's own, reused by name by
 #               any mob that does the same
-#   play        how the game plays it (docs/animating.md#how-the-game-plays-a-clip):
+#   play        how the game plays it (docs/mobs/animating.md#how-the-game-plays-a-clip):
 #                 "base"     the old way to stand, one loop for all of it (idle). Not for a new mob:
 #                            standing is the rest pose with the ambients on top
 #                 "gait"     moving; a loop
 #                 "action"   one thing the mob does, from rest back to rest, played once; the card's
 #                            [play] table may mark a loop section the game repeats while it holds
-#                            the action (docs/layout.md#the-play-table)
+#                            the action (docs/mobs/layout.md#the-play-table)
 #                 "gesture"  a short motion of a part or two, from rest to rest, played once, which
 #                            the game starts on top of whatever the mob is doing: at random (an ear
 #                            flick), or when something happens (an alarm whistle). A gesture
@@ -22,7 +22,7 @@
 #                            a gait or an action claims the part it hangs from: breathing, a sway
 #               `check` wants a base, gait or ambient to loop and an action or gesture to play once
 #   by_distance gaits only: played by distance walked, not by time; the play data reads the stride
-#               from the clip's keys (docs/layout.md#the-play-data-file)
+#               from the clip's keys (docs/mobs/layout.md#the-play-data-file)
 #   from, to    actions only: the clip whose pose (at its start) this one starts from or ends in,
 #               where that is not the rest pose: taking off ends in `fly`
 #   means       what it shows; the card's line for the mob says how this mob does it
@@ -31,8 +31,8 @@
 # No animation holds an item or object: food, prey and the like are drawn by the game, the
 # animation moves only the mob. To add a name, look for an existing one first (reuse beats a
 # near-duplicate), then add a table in the same pull request as the mob that first uses it. A new
-# gesture or ambient also needs the contributor's word (docs/animating.md#gestures). How to make a
-# name's clip well is in its clip note, docs/clips/<name>.md.
+# gesture or ambient also needs the contributor's word (docs/mobs/animating.md#gestures). How to make a
+# name's clip well is in its clip note, docs/mobs/clips/<name>.md.
 
 # Core: standing and moving
 

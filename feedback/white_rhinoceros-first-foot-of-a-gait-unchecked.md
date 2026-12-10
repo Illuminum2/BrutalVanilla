@@ -7,7 +7,7 @@
 
 ## What happened
 
-`docs/animating.md` asks that every gait's cycle begin with the same
+`docs/mobs/animating.md` asks that every gait's cycle begin with the same
 foot landing, because the game keeps the place in the cycle when it
 fades from one gait to the next. The rhinoceros's walk and trot began
 with the left hind foot, its gallop with the right one. `check` and

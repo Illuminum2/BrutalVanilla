@@ -1,7 +1,7 @@
 # breathe
 
 An ambient: the trunk swells and settles for as long as the mob lives
-([vocabulary](../../style/animations.toml),
+([vocabulary](../../../style/animations.toml),
 [ambients](../animating.md#ambients)). Draft, 2026-12-05.
 
 ## What the animal does

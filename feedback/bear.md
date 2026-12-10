@@ -9,7 +9,7 @@
 Update 1: `measure --pose` with its "through each other" and lowest-point lines settled every new pose (lying, front up, stretch, eating, rubbing, clinging) before any timing; `Timeline(ground=True)` kept the sleep's feet within 0.09 texel with no hand-made in-between poses; the mountain bear's and bison's scripts gave sizes to start from (gallop table, lying angles, the shake).
 
 Update 2: folding the coastal bear in was mostly a port of its texture.py and build.py: the coat is
-one `coat=` parameter of `texture.paint` and a COATS loop, as docs/building.md shows, and comparing
+one `coat=` parameter of `texture.paint` and a COATS loop, as docs/mobs/building.md shows, and comparing
 the embedded PNGs of the old and new `.bbmodel` proved the main texture and the twelve existing
 clips byte-identical after every step. `joints` and `measure --animation` (foot heights, the loop
 seam) were enough to refit `pounce` and `swim` to the bear's shorter legs without opening a picture
@@ -49,4 +49,4 @@ ramps; a warning on a coat whose step spread or neighbour contrast is far below 
 would have caught it. The eyes are painted with the ramp's darkest step, so on the near-black dark
 coat they nearly vanish. `preview --camera -40,10` fails to parse (the value starts with a minus);
 `--camera=-40,10` works and writes `camera_m40_10_1.png`. The coastal bear's swim and pounce had no
-clip notes in `docs/clips/`, so nothing told how a legged swimmer's planes should move.
+clip notes in `docs/mobs/clips/`, so nothing told how a legged swimmer's planes should move.

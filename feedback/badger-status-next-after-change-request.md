@@ -7,4 +7,4 @@ the reviewer pressed Ship and it is not shipped yet: preview, check and ship", a
 request was already marked ready and the open work was the owner's request.
 
 **What would help.** When the pull request has a change request newer than the Ship event, name that as
-the next step ("the owner asked for changes: docs/workflow.md#the-owners-change-requests").
+the next step ("the owner asked for changes: docs/mobs/workflow.md#the-owners-change-requests").

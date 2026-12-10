@@ -7,7 +7,7 @@
 
 ## What happened
 
-`docs/animating.md` allows "any function of time in seconds". A plain
+`docs/mobs/animating.md` allows "any function of time in seconds". A plain
 Python function with `max(0.0, ...)` in `Timeline.add` failed with
 `ValueError: The truth value of an array with more than one element is
 ambiguous. Use a.any() or a.all()`: the tool calls it with all sample

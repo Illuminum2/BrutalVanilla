@@ -192,7 +192,7 @@ def main(argv=None) -> int:
     parser = argparse.ArgumentParser(prog="python tools/assets.py", description="Check and preview mob assets.")
     parser.add_argument("--root", type=Path, default=ROOT, help=argparse.SUPPRESS)
     sub = parser.add_subparsers(dest="command", required=True)
-    p = sub.add_parser("check", help="check a mob (or all) against docs/layout.md")
+    p = sub.add_parser("check", help="check a mob (or all) against docs/mobs/layout.md")
     p.add_argument("mob", nargs="?")
     p.add_argument("--all", action="store_true")
     p.set_defaults(run=cmd_check)

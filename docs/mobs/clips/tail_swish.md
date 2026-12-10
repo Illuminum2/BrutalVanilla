@@ -1,7 +1,7 @@
 # tail_swish
 
 A gesture: the tail swishes to one side and back, against flies
-([vocabulary](../../style/animations.toml),
+([vocabulary](../../../style/animations.toml),
 [gestures](../animating.md#gestures)). Draft, 2026-12-05.
 
 ## What the animal does

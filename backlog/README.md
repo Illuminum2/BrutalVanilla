@@ -19,14 +19,14 @@ Each idea follows [TEMPLATE.md](TEMPLATE.md):
 
 - **Its issue**: a line `Issue: <link>` under the title. Every idea has a
   GitHub issue labelled `mob`, whose `status:` label shows whether it is
-  free or how far it is ([the mob's issue](../docs/workflow.md#the-mobs-issue)).
+  free or how far it is ([the mob's issue](../docs/mobs/workflow.md#the-mobs-issue)).
 - **The card fields** in a TOML block, which `claim` copies into the mob
-  card ([format](../docs/layout.md#the-mob-card-mobtoml)): the animal, its
+  card ([format](../docs/mobs/layout.md#the-mob-card-mobtoml)): the animal, its
   habitat in plain words, its size in blocks, its tier
   ([tiers](../style/style-guide.md#animation)), its [rig](../rigs/README.md)
   and the vanilla mobs it must look right next to.
 - **Suggested forms and coats** in `[forms]` and `[coats]` tables, if any
-  ([forms and coats](../docs/layout.md#forms-and-coats)): sex and age
+  ([forms and coats](../docs/mobs/layout.md#forms-and-coats)): sex and age
   where they show ("female = no antlers"), and colours with where or when
   they are seen ("winter = paler fur, for snowy mountains"). The
   contributor decides which to make. Older entries have `[variants]`;
@@ -50,6 +50,6 @@ idea's references decide how the real animal looks and moves.
 `python tools/assets.py next` lists the ideas nobody has claimed, and
 `python tools/assets.py claim <id>` claims one: it pushes a branch
 `mob/<id>`, moves the idea to `mobs/<id>/` and opens a draft pull request
-([workflow](../docs/workflow.md#1-claim-the-next-idea)). If you stop, close
+([workflow](../docs/mobs/workflow.md#1-claim-the-next-idea)). If you stop, close
 the pull request, delete the branch and set its issue back to
 `status: free`, and the idea is free again.

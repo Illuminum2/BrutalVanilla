@@ -1,6 +1,6 @@
 # The ambients' size rows misplace a large bird
 
-- Area: guide (docs/animating.md#ambients)
+- Area: guide (docs/mobs/animating.md#ambients)
 - Mob: golden_eagle, update 1, animations moved to layers
 - Agent: Claude Code, Claude Opus 5.5
 - Cost: minor

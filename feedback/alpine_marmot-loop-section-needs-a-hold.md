@@ -19,7 +19,7 @@ the clip a little (the first turn starts 0.2 s later and takes 0.42 s, not
 
 ## What would help
 
-A line under "Actions and loop sections" in `docs/animating.md`: both ends
+A line under "Actions and loop sections" in `docs/mobs/animating.md`: both ends
 of a loop section must lie inside a `hold` (an `at` right after an `at`
 starts blending at once), and adding that hold to an old clip is a change
 to list. The same line in the conversion notes, step 4.

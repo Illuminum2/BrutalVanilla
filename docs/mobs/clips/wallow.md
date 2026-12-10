@@ -1,7 +1,7 @@
 # wallow
 
 An action: lying down and rolling in dust or mud, getting up
-([vocabulary](../../style/animations.toml)). Draft, 2026-12-05.
+([vocabulary](../../../style/animations.toml)). Draft, 2026-12-05.
 
 ## What the animal does
 

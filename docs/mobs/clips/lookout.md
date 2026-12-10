@@ -2,7 +2,7 @@
 
 An action: sitting up on the hind legs as a sentry, forepaws at the
 chest, the head turning in jerks (the loop section), and dropping back
-([vocabulary](../../style/animations.toml)). Draft, 2026-12-06, from the
+([vocabulary](../../../style/animations.toml)). Draft, 2026-12-06, from the
 marmot alone.
 
 ## What the animal does

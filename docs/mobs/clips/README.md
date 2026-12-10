@@ -1,7 +1,7 @@
 # Clip notes
 
-One file per animation name of the [vocabulary](../../style/animations.toml),
-`docs/clips/<name>.md`: what the clip should look like and what we learned
+One file per animation name of the [vocabulary](../../../style/animations.toml),
+`docs/mobs/clips/<name>.md`: what the clip should look like and what we learned
 making it. The vocabulary says what a name means; these notes say how to
 make it well. They grow with every mob.
 

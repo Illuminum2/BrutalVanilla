@@ -1,7 +1,7 @@
 # ear_flick
 
 A gesture: one ear flicks back and returns
-([vocabulary](../../style/animations.toml),
+([vocabulary](../../../style/animations.toml),
 [gestures](../animating.md#gestures)). Draft, 2026-12-05.
 
 ## What the animal does

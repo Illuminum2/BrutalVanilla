@@ -1,6 +1,6 @@
 # A loop section ending where a pose is reached kinks
 
-**What happened.** `docs/animating.md` (Actions and loop sections) says to
+**What happened.** `docs/mobs/animating.md` (Actions and loop sections) says to
 put a loop section's ends "where everything has arrived". In a loop of
 repeated moves (the graze's pulls, the clash's pushes) the moment a pose
 is reached is a turning point: the head arrives with `ease="in"` and

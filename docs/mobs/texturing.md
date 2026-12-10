@@ -76,7 +76,7 @@ sheet.shade(DARK, lambda p: np.where(spot(p) > 0.66, 1 + (spot(p) < 0.72), np.na
 
 A rule as written gives bands of one step each, flat inside, with
 straight borders. Wrap the coat's rule in `break_up` and it is painted
-the vanilla way ([style guide](../style/style-guide.md#textures)):
+the vanilla way ([style guide](../../style/style-guide.md#textures)):
 
 ```python
 sheet.shade(FUR, break_up(coat))

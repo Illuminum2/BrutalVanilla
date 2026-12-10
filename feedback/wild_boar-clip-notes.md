@@ -1,7 +1,7 @@
 # Clip notes from the wild boar
 
 What the wild boar's move to the layered clips taught, one heading per
-animation name, for the clip notes in `docs/clips/` (update 1, 2026-12-06).
+animation name, for the clip notes in `docs/mobs/clips/` (update 1, 2026-12-06).
 Nobody has judged these clips on the review page yet.
 
 ## breathe

@@ -1,7 +1,7 @@
 # sway
 
 An ambient: the small slow motion of an animal holding still
-([vocabulary](../../style/animations.toml),
+([vocabulary](../../../style/animations.toml),
 [ambients](../animating.md#ambients)). Draft, 2026-12-05.
 
 ## What the animal does

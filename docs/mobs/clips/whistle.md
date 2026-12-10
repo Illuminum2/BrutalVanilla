@@ -2,7 +2,7 @@
 
 A gesture: an alarm call with a sharp jerk of the head, which the game
 starts on top of whatever the mob is doing
-([vocabulary](../../style/animations.toml),
+([vocabulary](../../../style/animations.toml),
 [gestures](../animating.md#gestures)). Draft, 2026-12-06, from the
 marmot alone.
 

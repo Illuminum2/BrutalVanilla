@@ -1,7 +1,7 @@
 # alert
 
 An action: freezing at a noise, then relaxing
-([vocabulary](../../style/animations.toml)). Draft, 2026-12-06.
+([vocabulary](../../../style/animations.toml)). Draft, 2026-12-06.
 
 ## What the animal does
 

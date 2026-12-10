@@ -1,7 +1,7 @@
 # Clip notes from the capercaillie
 
 What the capercaillie (bird rig, 0.8 blocks long, a ground-living grouse) taught, one heading per
-animation, for `docs/clips/<name>.md`. None of it is approved by the owner yet: it was made in an
+animation, for `docs/mobs/clips/<name>.md`. None of it is approved by the owner yet: it was made in an
 autonomous pass and checked with `measure`, `joints` and `check` only.
 
 ## breathe

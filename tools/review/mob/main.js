@@ -35,7 +35,7 @@ import { renderConcept, loadConcept, describeTarget } from "./concept.js";
 start({
   texts: TEXTS,
   tabs: TABS,
-  // the kinds of clip the play data knows, in the dropdown's order (docs/animating.md#how-the-game-plays-a-clip)
+  // the kinds of clip the play data knows, in the dropdown's order (docs/mobs/animating.md#how-the-game-plays-a-clip)
   clipKinds: ["gait", "action", "ambient", "gesture", "base"],
   relabel() {
     $("reopennote").placeholder = t("reopen_note");

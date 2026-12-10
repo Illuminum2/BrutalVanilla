@@ -21,5 +21,5 @@ breath show the same: a dip's bottom reports 4 texels per second.
 
 Compute the kink from a centred difference across the seam (end minus a step
 against start plus a step, compared with the curve's own change around the
-start), or say in `docs/animating.md` that a kink at a top or bottom of a
+start), or say in `docs/mobs/animating.md` that a kink at a top or bottom of a
 motion is the motion's own bend and that the jump is what must be zero.

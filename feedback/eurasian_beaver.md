@@ -16,7 +16,7 @@
 
 ## What did not work
 
-- In a new checkout the first `notes --wait` handed over the old approvals and Ship and ended with "commit and push the update now". The new animations had not been looked at. docs/workflow.md explains that these events are history, but the tool's last line says the opposite.
+- In a new checkout the first `notes --wait` handed over the old approvals and Ship and ended with "commit and push the update now". The new animations had not been looked at. docs/mobs/workflow.md explains that these events are history, but the tool's last line says the opposite.
 - `status` said "Ship pressed and not shipped yet", although the owner had asked for changes.
 - `notes --wait` kept saying "commit and push the update now" while a question about shipping was still unanswered.
 - Nothing on the page records that the contributor accepts changes made after Ship when they write no note; a question had to stand in for it.
@@ -40,4 +40,4 @@
 - `joints` still marks the neck in `fell` (gap 0.57 texel), the same joint in `eat_held` (0.56), and the head and legs in the sleep pose. The contributor was told about the first and the last and chose to ship.
 - `measure` checks foot sliding for `walk` only, not for `run` and `trot`. (Layers pass: it measures `run` now too.)
 - Layers pass: nothing checks where a hurry stretch starts against the loop's pose, so a 38-degree crossfade passes silently.
-- Layers pass: `docs/animating.md#gestures` and `docs/clips/ear_flick.md` give the flick back as pitch -18, which on an upright ear is forward by `docs/vocabulary.md`.
+- Layers pass: `docs/mobs/animating.md#gestures` and `docs/mobs/clips/ear_flick.md` give the flick back as pitch -18, which on an upright ear is forward by `docs/vocabulary.md`.

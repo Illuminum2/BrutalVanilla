@@ -1,7 +1,7 @@
 # run
 
 A gait: the fastest on land, a gallop, bound or sprint, for chasing and
-fleeing alike ([vocabulary](../../style/animations.toml),
+fleeing alike ([vocabulary](../../../style/animations.toml),
 [the gait changes with speed](../animating.md#the-gait-changes-with-speed)).
 Draft, 2026-12-05.
 

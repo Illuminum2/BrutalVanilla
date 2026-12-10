@@ -1,7 +1,7 @@
 # Clip notes from the lynx
 
 What the lynx (quadruped, 1.3 blocks long, 8x7x12 body, 3x7x3 column legs) taught, one heading per
-animation, for the clip notes in `docs/clips/`. None of it is approved by the owner yet.
+animation, for the clip notes in `docs/mobs/clips/`. None of it is approved by the owner yet.
 
 ## breathe
 

@@ -1,4 +1,4 @@
-"""The bear, built from code: python tools/assets.py build bear (docs/building.md)."""
+"""The bear, built from code: python tools/assets.py build bear (docs/mobs/building.md)."""
 from brutalvanilla import gait
 from brutalvanilla.build import Box, Model, Part, mirror
 
