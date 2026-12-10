@@ -130,8 +130,9 @@ design ([format](../feedback/README.md)):
 ## Looking at images
 
 Pictures cost context: `items/<id>/preview/icons.png` shows every member
-enlarged in one small image; open it after a build, not the single
-sprites. Prefer reading `icon.py`'s drawing, which is the sprite as
+enlarged in one image, laid out as the family's grid with each one's
+id, axis values and ramps written under it; open it after a build, not
+the single sprites. Prefer reading `icon.py`'s drawing, which is the sprite as
 text, to looking at all.
 
 ## Files outside the item's folder

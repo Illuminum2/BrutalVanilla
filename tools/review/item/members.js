@@ -7,19 +7,23 @@ import { loadScenes } from "../core/models.js";
 import { showAnimationRow } from "../core/animation.js";
 
 Object.assign(state, {
-  item: null,                   // /api/item: the card and the members with their sprites' file times
+  item: null,                   // /api/item: the card, the members with their sprites' file times and captions, their grid
+  down: "", across: "",         // the axes the grid lays down and across ("": the default)
   member: "",                   // the chosen member's id
 });
 
 export const fileOf = (member) => `${member}.bbmodel`;
 export const memberOf = (file) => (file || "").replace(/\.bbmodel$/, "");
 export function members() { return state.item ? state.item.members : []; }
-export function spriteUrl(member) { return `/sprites/${member.id}.png?v=${member.stamp}`; }
+// A member of another item folder (a set across folders) carries its folder as `item`.
+export function spriteUrl(member) {
+  return `/sprites/${member.item ? member.item + "/" : ""}${member.id}.png?v=${member.stamp}`;
+}
 
 let seen = null;
 // Reads the item again; true if it changed.
 export async function loadItem() {
-  const item = await api("GET", "/api/item");
+  const item = await api("GET", "/api/item?" + query({ down: state.down, across: state.across }));
   const text = JSON.stringify(item);
   if (text === seen) return false;
   seen = text;

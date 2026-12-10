@@ -18,7 +18,7 @@ import { renderSign } from "../core/signoff.js";
 import { TEXTS } from "./texts.js";
 import { TABS, stages, lastStage, reached, renderTabs, showTab, showStage, restore } from "./stages.js";
 import { loadItem, fillModels, memberOf } from "./members.js";
-import { renderIcon, whereTexel } from "./icon.js";
+import { renderIcon, whereTexel, loadSet } from "./icon.js";
 import { renderConcept, loadConcept } from "./concept.js";
 
 start({
@@ -89,6 +89,7 @@ async function watch() {
     const before = state.info;
     const info = await fetchInfo();
     const built = await loadItem();
+    const setChanged = await loadSet();
     if (info.stage !== before.stage) {
       await loadInfo();
       markUpdated(t("now_stage", stageName(info.stage)));
@@ -99,6 +100,8 @@ async function watch() {
       markUpdated(t(before.model ? "model_updated" : "model_built"));
       if (state.tab === "icon") renderIcon();
       if (state.tab === "held" && state.info.model) { await loadScenes(); requestDraw(); }
+    } else if (setChanged && state.tab === "icon") {
+      renderIcon();
     }
     await Promise.all([loadNotes(), loadRefs(), loadConcept(), loadGerman(), loadAgent()]);
   } catch (err) {
@@ -111,9 +114,9 @@ async function watch() {
   tellLanguage();
   try {
     await loadInfo();
-    await Promise.all([loadNotes(), loadRefs(), loadConcept(), loadGerman(), loadAgent()]);
+    await Promise.all([loadNotes(), loadRefs(), loadConcept(), loadGerman(), loadAgent(), loadSet()]);
     applyLanguage();
-    showTab(state.info.stage);
+    showTab(state.set ? "icon" : state.info.stage);                  // review --set opens on the set
     setInterval(watch, 2000);
   } catch (err) {
     setStatus(t("err_start", err.message));

@@ -3,10 +3,11 @@ import signal
 import sys
 import tomllib
 from pathlib import Path
+from urllib.parse import urlencode
 
 from PIL import Image
 
-from . import animate, bbmodel, camera, check, gait, measure, play, preview, review
+from . import animate, bbmodel, camera, check, gait, items, measure, play, preview, review
 from .build import BuildError
 
 WAIT_MINUTES = 1.5            # under the two minutes after which agent shells (Claude Code's) stop a command
@@ -38,12 +39,15 @@ def add_parsers(sub) -> None:
     p.add_argument("--pose", help="a pose from POSES in build.py: its offsets, legs on the ground, parts sunk in")
     p.add_argument("--model", help="another .bbmodel in the mob's folder, :<coat> for a coat (default <id>.bbmodel)")
     p.set_defaults(run=cmd_measure)
-    p = sub.add_parser("review", help="start the local review page for a claimed mob (127.0.0.1 only)")
-    p.add_argument("mob")
+    p = sub.add_parser("review", help="start the local review page for a claimed mob or item (127.0.0.1 only)")
+    p.add_argument("mob", nargs="?", help="the mob's or item's id; with --set it may be left out (the set's first item)")
     p.add_argument("--port", type=int,
                    help="port (default: the mob's own in 49152-65535, or a free one there when it is taken)")
     p.add_argument("--model", help="another .bbmodel in the mob's folder, :<coat> for a coat (default <id>.bbmodel)")
     p.add_argument("--stop", action="store_true", help="stop the mob's running review page")
+    p.add_argument("--set", metavar="AXIS=VALUE",
+                   help="an item's page opened on the set of one axis value across every item folder, e.g. "
+                        "source=bison; notes go to the item whose page it is")
     p.set_defaults(run=cmd_review)
     p = sub.add_parser("notes", help="print the reviewer's open notes; answer one; wait for the reviewer")
     p.add_argument("mob")
@@ -179,6 +183,21 @@ def pose_still(args, model):
 
 
 def cmd_review(args) -> int:
+    link = ""
+    if args.set:
+        try:
+            axis, value = items.parse_set(args.set)
+        except ValueError as e:
+            sys.exit(str(e))
+        found = items.members_with(args.root, axis, value)
+        if not found:
+            sys.exit(f"no item folder has a member with {axis} = {value}")
+        args.mob = args.mob or found[0][0]
+        link = "?" + urlencode({"set": f"{axis}={value}"})
+    if not args.mob:
+        sys.exit("give the mob's or item's id")
+    if args.set and not review.is_item(_folder(args.root, args.mob)):
+        sys.exit("--set opens an item's page; give an item's id")
     if args.stop:
         try:
             print(review.stop_server(_folder(args.root, args.mob)))
@@ -191,7 +210,7 @@ def cmd_review(args) -> int:
         sys.exit(str(e))
     server = review.serve(app, args.port) if args.port is not None else review.serve_free(app)
     print(review.language_line(app.folder))
-    print(f"review page for {args.mob}: http://127.0.0.1:{server.server_address[1]}/  (stop it with: python "
+    print(f"review page for {args.mob}: http://127.0.0.1:{server.server_address[1]}/{link}  (stop it with: python "
           f"tools/assets.py review {args.mob} --stop, or Ctrl+C)", flush=True)
     print(f"next: give the contributor this address and keep working in the same turn; when nothing is left to do, "
           f"run python tools/assets.py notes {args.mob} --wait (your turn ends only there)", flush=True)

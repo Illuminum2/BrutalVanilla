@@ -1659,7 +1659,9 @@ class App:
             if method == "GET" and path.startswith("/sprites/") and self.item:
                 return self.sprite_image(path[len("/sprites/"):])
             if method == "GET" and path == "/api/item" and self.item:
-                return self.item_info()
+                return self.item_info(query)
+            if method == "GET" and path == "/api/set" and self.item:
+                return self.item_set(query)
             if method == "GET" and path.startswith("/attachments/"):
                 return self.attachment_image(path[len("/attachments/"):])
             route = {("GET", "/api/info"): self.info, ("GET", "/api/render"): self.render,
@@ -1711,20 +1713,51 @@ class App:
             "size": list(render.CAMERA_SIZE),
         })
 
-    def item_info(self) -> Reply:
-        """An item's card and its members, each with its sprite's file time (null: not built yet)."""
+    def item_info(self, query) -> Reply:
+        """An item's card; its members, each with its sprite's file time (null: not built yet) and its caption
+        (items.captions); their grid by the axes down and across of the query (items.grid); the vanilla
+        neighbours as placeholders (items.neighbours); and every axis value a set can be chosen by
+        (items.all_values). An axis the card does not have is left to the default."""
         card = read_card(self.folder)
-        members = []
-        for member in items.members(card, self.mob_id):
-            path = self.folder / "game" / items.game_paths(member)["texture"]
-            members.append({"id": member, "stamp": path.stat().st_mtime_ns if path.is_file() else None})
-        return _json({"card": card, "members": members}, sort=False)
+        named = items.axes(card)
+        down, across = (query.get(key) if query.get(key) in named else None for key in ("down", "across"))
+        return _json({"card": card, "members": self._captioned(self.mob_id, card), "axes": named,
+                      "grid": items.grid(card, self.mob_id, down, across if across != down else None),
+                      "neighbours": items.neighbours(self.root, card), "sets": items.all_values(self.root)}, sort=False)
+
+    def _captioned(self, item_id: str, card: dict, only=None) -> list:
+        """The folder's members (those in `only` if given) with their sprites' file times and their captions."""
+        folder = self.root / items.FOLDER / item_id
+        found = []
+        for member, caption in items.captions(self.root, card, item_id).items():
+            path = folder / "game" / items.game_paths(member)["texture"]
+            if only is None or member in only:
+                found.append({"id": member, "stamp": path.stat().st_mtime_ns if path.is_file() else None, **caption})
+        return found
+
+    def item_set(self, query) -> Reply:
+        """The set of the query's axis and value across every item folder (items.set_groups), folder by folder:
+        each its grid of the members with that value, captioned. Only this item's own members take notes."""
+        axis, value = query.get("axis", ""), query.get("value", "")
+        groups = []
+        for item_id, card, laid in items.set_groups(self.root, axis, value):
+            shown = {member for row in laid["cells"] for cell in row for member in cell}
+            groups.append({"item": item_id, "own": item_id == self.mob_id, "grid": laid,
+                           "members": self._captioned(item_id, card, shown)})
+        return _json({"axis": axis, "value": value, "groups": groups}, sort=False)
 
     def sprite_image(self, name: str) -> Reply:
-        member = name.removesuffix(".png")
-        if member not in items.members(read_card(self.folder), self.mob_id):
+        """/sprites/<member>.png, a member of this item; /sprites/<item>/<member>.png, of another item folder's (a
+        set across folders)."""
+        item_id, _, member = name.removesuffix(".png").rpartition("/")
+        item_id = item_id or self.mob_id
+        try:
+            known = item_id in items.item_ids(self.root) and member in items.members(items.read_card(self.root, item_id), item_id)
+        except items.CARD_ERRORS:
+            known = False
+        if not known:
             return _error(HTTPStatus.NOT_FOUND, "no such sprite")
-        path = self.folder / "game" / items.game_paths(member)["texture"]
+        path = self.root / items.FOLDER / item_id / "game" / items.game_paths(member)["texture"]
         if not path.is_file():
             return _error(HTTPStatus.NOT_FOUND, "the sprite is not built yet")
         return Reply(HTTPStatus.OK, "image/png", path.read_bytes())
