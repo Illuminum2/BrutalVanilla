@@ -105,6 +105,7 @@ def cream_area(p):
     """The pale underside and face: belly, the legs' insides and paws, the muzzle, the chin."""
     body = np.isin(p.cube, ["chest", "rump"])
     belly = body & (p.ny < -0.5)
+    belly |= body & (p.nz > 0.5) & (p.y < BELLY[0] + 1)   # the chest's back face below the rump: belly (note 8)
     flank_low = body & (np.abs(p.nx) > 0.5) & (p.y < BELLY[0] + 1.5) & (p.noise(1.5, seed=11) > 0.45)
     leg = np.isin(p.cube, LEGS)
     inside = leg & (((p.x > 0) & (p.nx < -0.5)) | ((p.x < 0) & (p.nx > 0.5)))   # facing the other legs
@@ -124,10 +125,12 @@ def tail_dark(p):
     return (p.cube == "tail_tip") & (p.y < 6.5)
 
 
-# Per coat: the ramps of the coat, the mane, the pale parts. The white lion (pale) is cream all over,
-# its mane light tan; the tuft, ear backs and nose stay dark. Rules are written for the main ramps
+# Per coat: the ramps of the coat, the mane, the pale parts, and the lowest step of each (coat, mane,
+# pale parts). The white lion (pale) is cream-white all over (note 8): the coat and the mane on
+# lynx_cream without its darkest shade, the belly and the other pale parts in the two lightest
+# whites of eagle_white; the tuft, ear backs and nose stay dark. Rules are written for the main ramps
 # (lion_fur and bear_fur 7 shades, lynx_cream 5) and stretched onto a shorter ramp by on().
-COAT_RAMPS = {None: (FUR, MANE, CREAM), "pale": (ramp("lynx_cream"), ramp("bear_muzzle"), CREAM)}
+COAT_RAMPS = {None: (FUR, MANE, CREAM, (1, 2, 2)), "pale": (CREAM, CREAM, ramp("eagle_white"), (2, 2, 3))}
 
 
 def on(rule, ramp_, base=7):
@@ -158,28 +161,33 @@ def paint(model, blink=False, coat=None, form=None):
     sizes = {name: box.size for name, box in boxes.items()}
     BELLY[0] = boxes["chest"].from_[1]   # the chest's underside: the pale flank patches sit just above it
     manes = [name for name in MANES if name in sizes]   # the lioness and the cub have none
-    fur_ramp, mane_ramp, cream_ramp = COAT_RAMPS[coat]
+    fur_ramp, mane_ramp, cream_ramp, (fur_low, mane_low, cream_low) = COAT_RAMPS[coat]
     old = form == "old"
     coat_rule = (lambda p: fur(p) - 0.3) if old else fur      # the old male's coat a little duller
     top = 5 if old else 6                                       # and without the brightest shade
     # Steps used: lion_fur 1-6, bear_fur 2-5 (old 1-4), lynx_cream 2-4, lynx_dark 1-2, goblin_eye 1: 16 colours.
-    sheet.shade(fur_ramp, on(within(break_up(coat_rule, shift=0.8), 1, top), fur_ramp))
+    sheet.shade(fur_ramp, on(within(break_up(coat_rule, shift=0.8), fur_low, top), fur_ramp))
     # The face carries the features' colours: its fur varies less.
     sheet.shade(fur_ramp, on(within(break_up(lambda p: fur(p, mottle=0.0) + 0.6, shift=0.8, speckle=0.0), 1, top), fur_ramp),
                 cubes="skull", faces=["north", "east", "west", "up"])
     if form == "young":   # one flat step: faint spots, the coat around them varies
         sheet.shade(fur_ramp, on(within(lambda p: fur(p, mottle=0.0) - 1.6, 1, top), fur_ramp), where=cub_spots)
-    sheet.shade(cream_ramp, on(within(break_up(cream, shift=1.0, speckle=0.05), 2, 4), cream_ramp, base=5), where=cream_area)
+    sheet.shade(cream_ramp, on(within(break_up(cream, shift=1.0, speckle=0.05), cream_low, 4), cream_ramp, base=5), where=cream_area)
     mane_rule = (lambda p: mane(p) - 1.0) if old else mane     # the old male's mane darker
-    low, high = (1, 4) if old else (2, 5)
+    low, high = (1, 4) if old else (mane_low, 5)
     if manes:
         sheet.shade(mane_ramp, on(within(break_up(mane_rule, shift=0.8), low, high), mane_ramp), cubes=manes)
+    if "beard" in sizes:   # the beard tuft: mane colours, darker at its tips, a ragged lower edge
+        sheet.shade(mane_ramp, on(within(break_up(lambda p: mane_rule(p) + (p.y - 9) / 3, shift=0.6, speckle=0.0),
+                                                 low, high), mane_ramp), cubes="beard")
+        sheet.clear(cubes="beard", where=lambda p: (p.fy == p.fh - 1) & (p.noise(0.7, seed=21) < 0.5))
         sheet.shade(fur_ramp, on(within(break_up(lambda p: 4.2 + (p.y - 15) / 6, shift=0.8, speckle=0.0), 3, 5), fur_ramp),
                     where=mane_light)
     sheet.shade(fur_ramp, on(within(break_up(lambda p: fur(p) - 0.8, shift=0.6, speckle=0.0), 1, top), fur_ramp),
                 where=tail_dark)
     sheet.shade(DARK, within(break_up(lambda p: 1.5 + (p.ny > 0.5) * 0.6, shift=0.6, speckle=0.0), 1, 2), cubes="tuft")
     sheet.shade(fur_ramp, on(break_up(lambda p: 4 + (p.ny > 0.5), shift=0.5, speckle=0.0), fur_ramp), cubes=EARS)
+    sheet.shade(DARK, break_up(1.4, shift=0.5, speckle=0.0), cubes="jaw", faces="up")   # the inside of the mouth, seen when it opens
     if old:
         sheet.shade(CREAM, 2, where=scars)   # one flat step: thin lines
     if not old:   # the old male's fuller mane reaches the ear tips: their backs lie against it

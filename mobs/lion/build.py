@@ -10,7 +10,9 @@ Part list (texels, w x h x l):
   body              chest 10x9x12 (y 9..18), rump 10x8x11 (y 10..18: the belly tucked up 1 at the
                     loins); chest_mane 12x11x7 over the shoulders and down the chest (y 9..20)
     head            skull 8x7x6 (y 12..19), muzzle 6x3x3 (the broad nose), carried low at the shoulder line
-      jaw           the lower jaw 4x2x3 under the muzzle, visible at rest; opens for roar, bite, yawn
+      jaw           the lower jaw, a plane 4x3 under the muzzle (note 9: a plane, not a box); opens
+                    for roar, bite and yawn, the inside of the mouth dark
+      beard         a hair plane 6x4 hanging under the chin, 1 behind the face (male and old only)
       mane          12x12x5 round the back of the skull: the face sticks out 3 + the muzzle 3; it hangs
                     1 below the chest as a throat beard (y 8..20)
       ear_right/left  2x2x1 round ears on the skull's top corners, in front of the mane
@@ -55,22 +57,23 @@ import texture
 # there is no mane (it keeps the rig's parts and the animations the same for every form); k: the
 # form's leg length against the male's, which scales the poses' positions.
 MALE = dict(chest=(10, 9, 12), rump=(10, 8, 11), belly=9, front=-12, pivot=(0, 14, 0), head=(0, 16, -12),
-            fore=(4, 10, 4), hind=(4, 11, 4), skull=(8, 7, 6), skull_y=12, muzzle=(6, 3, 3), jaw=(4, 2, 3),
+            fore=(4, 10, 4), hind=(4, 11, 4), skull=(8, 7, 6), skull_y=12, muzzle=(6, 3, 3), jaw=(4, 0, 3),
             mane=((12, 12, 5), 8, -16), chest_mane=((12, 11, 7), 9, -13), neck=None, ear=((2, 2, 1), 2),
-            tail=(2, 2, 8), tip=(2, 2, 8), tuft=(2, 3, 4), droop=48, bend=12, root_drop=2, k=1.0)
+            tail=(2, 2, 8), tip=(2, 2, 8), tuft=(2, 3, 4), droop=48, bend=12, root_drop=2, k=1.0,
+            beard=(6, 4))
 # The lioness: no mane, a body a texel lower (back 17 against 18), a smaller head (6 wide against 8)
 # on a neck of its own; legs and tail as the male's, so her poses are his.
 FEMALE = {**MALE, **dict(chest=(10, 8, 12), rump=(10, 7, 11), head=(0, 15, -12), skull=(6, 7, 6), skull_y=11, muzzle=(4, 3, 3),
-                         mane=None, chest_mane=None, neck=((6, 6, 4), 11, -14))}
+                         mane=None, chest_mane=None, neck=((6, 6, 4), 11, -14), beard=None)}
 # The old male: a fuller mane, a texel higher (to 21 against 20).
 OLD = {**MALE, **dict(mane=((12, 13, 5), 8, -16), chest_mane=((12, 12, 7), 9, -13))}
 # The cub of a few months: the back 12 high (0.67 of the male's 18), the body 14 long (against 23),
 # 6 wide; a large head for it (skull 6x6x5 on a body 6 high), legs 7 and 8 long (0.7 of the male's,
 # the poses' positions scale by that), round ears, a short tail with only a dark tip; no mane.
 YOUNG = dict(chest=(6, 6, 7), rump=(6, 5, 7), belly=6, front=-7, pivot=(0, 9, 0), head=(0, 10, -7),
-             fore=(2, 7, 2), hind=(2, 8, 2), skull=(6, 6, 5), skull_y=8, muzzle=(4, 2, 2), jaw=(2, 1, 2),
+             fore=(2, 7, 2), hind=(2, 8, 2), skull=(6, 6, 5), skull_y=8, muzzle=(4, 2, 2), jaw=(2, 0, 2),
              mane=None, chest_mane=None, neck=((4, 4, 3), 9, -9), ear=((2, 2, 1), 1),
-             tail=(2, 2, 4), tip=(2, 2, 5), tuft=(2, 2, 2), droop=40, bend=12, root_drop=1, k=0.7)
+             tail=(2, 2, 4), tip=(2, 2, 5), tuft=(2, 2, 2), droop=40, bend=12, root_drop=1, k=0.7, beard=None)
 BODY = {None: MALE, "female": FEMALE, "old": OLD, "young": YOUNG}
 TIP_OVERLAP = 2   # texels of the tip inside the tail: the bend's pivot is in the middle of them (note 2)
 COATS = (None, "pale")   # the card's [coats]: textures painted by texture.paint(coat=...)
@@ -103,6 +106,10 @@ def build(form=None):
     jaw = head.add(Part("jaw"))
     jaw_box = jaw.add(Box("jaw", g["jaw"])).attach(muzzle, "bottom", align=["front"])
     jaw.pivot = jaw_box.point("top", "back")
+
+    if g["beard"]:   # the beard tuft: a hair plane hanging under the chin, behind the jaw (the contributor's request)
+        head.add(Box("beard", (g["beard"][0], g["beard"][1], 0))).attach(skull, "bottom", align=["front"],
+                                                                         offset={"back": 1})
 
     mane = head.add(Part("mane"))
     size, y, z = g["mane"] or g["neck"]
@@ -192,7 +199,8 @@ def make_poses(g):
     poses["roaring"] = Pose(head=rot(-12) + pos(0, -0.6 * k, -0.8 * k), jaw=rot(-14), mane=rot(-3), ear_right=rot(12),
                             ear_left=rot(12), body=pos(0, -0.3 * k, 0))
     # Attack: up on the hind legs, forepaws raised and reaching, the mouth open; then down hard, paws and bite.
-    poses["rear_up"] = Pose(body=rot(26, about=hind_hips), head=rot(-18), jaw=rot(-22), mane=rot(4), ear_right=rot(20),
+    poses["rear_up"] = Pose(body=rot(26, about=hind_hips), head=rot(-8),   # head up a little: the paws pass under the beard
+                            jaw=rot(-22), mane=rot(4), ear_right=rot(20),
                             ear_left=rot(20), tail=rot(-15)) | legs(front=rot(55))
     poses["strike"] = Pose(body=rot(-4, about=hind_hips), head=rot(-22) + pos(0, -0.5 * k, -1 * k), jaw=rot(-26),
                            ear_right=rot(22), ear_left=rot(22), tail=rot(-8)) | legs(front=rot(22))
@@ -218,7 +226,8 @@ def make_poses(g):
     # Sleep: down onto the belly (the forelegs forward, the hind legs folded forward along the flanks),
     # then rolled onto the left side with the legs out to the right; up again through the belly pose.
     poses["look_down"] = Pose(head=rot(-14))
-    poses["lying"] = Pose(body=pos(0, -g["belly"], 0), head=rot(-4), tail=rot(30, 30, 0)) | legs(
+    poses["lying"] = Pose(body=pos(0, -g["belly"], 0), head=rot(4),   # chin up: the beard clears the forepaws
+                          tail=rot(30, 30, 0)) | legs(
         rot(90) + pos(0, 1 * k, 0), rot(90) + pos(0, 1 * k, 0))
     poses["on_side"] = Pose(body=pos(0, -g["belly"], 0) + rot(0, 0, 78), head=rot(-6, 0, -8), tail=rot(20, 0, 30),
                             tail_tip=rot(10), ear_right=rot(6), ear_left=rot(6)) | legs(rot(18), rot(-14))
@@ -375,7 +384,8 @@ def eat_ground(mob):
     t.hold(until=4.0, lag={})
     t.at(4.6, REST, lag={"mane": 0.06, "ear_right": 0.05, "ear_left": 0.05, "tail": 0.08})
     held = lambda f: between(f, 0.8, 4.0, fade=0.2)   # full from 1.0 to 3.8: the loop, two head twists
-    t.add("head", "rotation", x=held(wave(6, 0.7, -0.25) + 6), y=held(wave(4, 0.7)), z=held(wave(8, 1.4)))
+    # Small tugs (note 7: the head shook too much; was 6 up and down, 4 sideways, 8 tilted).
+    t.add("head", "rotation", x=held(wave(2.5, 0.7, -0.25) + 2.5), y=held(wave(1.5, 0.7)), z=held(wave(3, 1.4)))
     t.add("jaw", "rotation", x=held(wave(5, 0.35) - 5))
     return t.write()
 

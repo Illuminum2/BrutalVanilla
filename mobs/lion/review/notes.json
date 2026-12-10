@@ -27,10 +27,18 @@
       "open_notes": [],
       "page_lang": "de",
       "stage": "animated"
+    },
+    {
+      "at": "2026-12-10T15:18:13Z",
+      "committed": "2026-12-10T15:32:59Z",
+      "kind": "ship",
+      "open_notes": [],
+      "page_lang": "de",
+      "stage": "animated"
     }
   ],
   "mob": "lion",
-  "next": 10,
+  "next": 11,
   "notes": [
     {
       "camera": null,
@@ -508,9 +516,26 @@
           29
         ]
       },
-      "reply": null,
+      "reply": {
+        "at": "2026-12-10T15:07:23Z",
+        "change": "199f10d0b654",
+        "evidence": {
+          "region": [
+            488,
+            258,
+            552,
+            322
+          ],
+          "region_changed": 0,
+          "region_pixels": 4096,
+          "view_changed": 116,
+          "view_pixels": 862786
+        },
+        "text": "Eating: the head's tugs are much smaller: up and down 6 -> 2.5 deg, sideways 4 -> 1.5 deg, the tilt 8 -> 3 deg; the jaw still chews.",
+        "unverified": "the view did not change around the clicked point: 0/4096 px changed in the 64x64 region (488, 258)-(552, 322) around the clicked point, 116/862786 px in the whole view"
+      },
       "stage": "animated",
-      "status": "open",
+      "status": "resolved",
       "text": "the eating effect shouldn't shake his head that much it looks weird",
       "version": {
         "built": "2026-12-10T14:48:24Z",
@@ -572,9 +597,25 @@
           20
         ]
       },
-      "reply": null,
+      "reply": {
+        "at": "2026-12-10T15:11:54Z",
+        "change": "6075ec36dffc",
+        "evidence": {
+          "region": [
+            656,
+            309,
+            720,
+            373
+          ],
+          "region_changed": 592,
+          "region_pixels": 4096,
+          "view_changed": 694,
+          "view_pixels": 862786
+        },
+        "text": "The strip of the chest's back face below the rump (y 9..10, the 10 texels seen there) is now belly cream like the underside next to it (lynx_cream 2-3, was tawny lion_fur 1-3), on every form. The white lion's belly is also whiter now: the two lightest whites of eagle_white, and its mane cream instead of light tan."
+      },
       "stage": "animated",
-      "status": "open",
+      "status": "resolved",
       "text": "This needs to be white",
       "version": {
         "built": "2026-12-10T14:53:34Z",
@@ -636,9 +677,25 @@
           42
         ]
       },
-      "reply": null,
+      "reply": {
+        "at": "2026-12-10T15:17:26Z",
+        "change": "2c11992b0213",
+        "evidence": {
+          "region": [
+            464,
+            276,
+            528,
+            340
+          ],
+          "region_changed": 1719,
+          "region_pixels": 4096,
+          "view_changed": 2348,
+          "view_pixels": 428829
+        },
+        "text": "The lower jaw is now a flat plane: 4x2x3 box -> 4x3 plane under the muzzle at y 13 (the cub's 2x1x2 -> 2x2), on every form. It still opens for the roar, the bite and the yawn; its upper side is the dark inside of the mouth, seen when it opens. Still 16 boxes; check clean."
+      },
       "stage": "animated",
-      "status": "open",
+      "status": "resolved",
       "text": "The bear shouldn't be voxels but a 2D plane",
       "version": {
         "built": "2026-12-10T14:53:34Z",
@@ -651,6 +708,55 @@
         "sheet": false,
         "tab": "variants"
       }
+    },
+    {
+      "camera": null,
+      "created": "2026-12-10T15:10:53Z",
+      "model": null,
+      "number": 10,
+      "page_lang": "de",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-10T15:07:25Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "The lower jaw as a flat plane"
+              ],
+              "text": ""
+            },
+            "header": "Beard plane",
+            "kind": "single",
+            "options": [
+              {
+                "description": "A plane 4x3 under the muzzle instead of the box; it still opens for roar, bite and yawn, seen from the side as a thin line",
+                "label": "The lower jaw as a flat plane",
+                "recommended": false
+              },
+              {
+                "description": "The mane box ends at the chin; a ragged hair plane hangs below it, as the bear's ruff",
+                "label": "The throat mane as a hanging plane",
+                "recommended": false
+              },
+              {
+                "description": "The jaw as a plane and the throat mane as a hanging plane",
+                "label": "Both",
+                "recommended": false
+              }
+            ],
+            "question": "Note 9: which part should be a 2D plane? I read 'bear' as 'beard'. The lion has no beard part; you clicked the lower jaw (a box 4x2x3 under the muzzle, opening for roar, bite and yawn)."
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T15:17:27Z",
+        "change": "2c11992b0213",
+        "text": "Done as chosen: the lower jaw as a flat plane (see note 9)."
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": ""
     }
   ]
 }

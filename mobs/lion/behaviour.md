@@ -20,6 +20,8 @@ What the idea leaves open:
   visible at rest (the lynx and crocodile have one).
 - The mane is its own group on the head (`mane`) so it lags a little
   behind fast head moves; on the chest it hangs from the body.
+- A beard tuft, a hair plane under the chin, on the male and the old male
+  (the contributor's request, after Ship); the lower jaw is a plane too (note 9).
 - Resting: lions lie flat on their side for hours. `sleep` settles onto
   the belly, then rolls onto the side, legs out.
 - Eating: crouched over the kill, tearing with sideways tugs of the head.

@@ -8,7 +8,7 @@ size = { length = 2, height = 1.2, width = 0.7 }   # blocks, standing
 neighbours = ["ocelot", "wolf"]
 stage = "animated"
 source = "script"
-palettes = ["lion_fur", "bear_fur", "lynx_cream", "lynx_dark", "goblin_eye", "bear_muzzle"]
+palettes = ["lion_fur", "bear_fur", "lynx_cream", "lynx_dark", "goblin_eye", "eagle_white"]
 authors = ["AntonGschwendtner"]
 tools = "build.py with a coding agent"
 
@@ -41,4 +41,4 @@ old = "A dark, full mane, scars on the face and muzzle, a thinner coat"
 young = "A cub: a large head and paws, short legs, faint rosette spots"
 
 [coats]
-pale = "The white lion: a cream-white coat and a light tan mane, the tail tuft and ear backs still dark; a rare leucistic morph (Timbavati, South Africa)"
+pale = "The white lion: a cream-white coat and mane, a white belly, the tail tuft and ear backs still dark; a rare leucistic morph (Timbavati, South Africa)"
