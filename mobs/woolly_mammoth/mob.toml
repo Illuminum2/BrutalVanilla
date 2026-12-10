@@ -1,0 +1,23 @@
+id = "woolly_mammoth"
+name = "Woolly mammoth"
+rig = "quadruped"
+tier = "signature"
+real_animal = "Woolly mammoth (Mammuthus primigenius), extinct"
+habitat = "Cold steppes, tundra and the edges of the ice, in herds"
+size = { length = 5.5, height = 3.4, width = 2 }   # blocks, standing
+neighbours = ["polar_bear", "camel", "cow"]
+stage = "concept"
+source = "script"
+palettes = []
+authors = ["MaxLettner"]
+tools = "build.py with a coding agent"
+
+[forms]
+male = "the bull, a quarter larger, with a higher shoulder hump and much longer tusks that curve round and cross"
+old = "tusks worn and one broken short, grey in the face, a patchy coat"
+young = "calf with a short trunk, a large head, no tusks and a redder, fluffier coat"
+
+[coats]
+dark = "near-black coat; any place it lives"
+pale = "light sandy-brown coat; open steppe"
+moult = "the winter wool hanging in pale ragged patches; spring and early summer"
