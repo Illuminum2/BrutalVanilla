@@ -137,6 +137,13 @@ play = "action"
 means = "Settling into the sleep pose (lying down, curling up, a bird tucking its head); asleep, the loop section: slow breathing, now and then a twitch; then getting up after a night's rest, unhurried and noticeably slower than settling: stretching, a yawn, a shake, as the animal would"
 replaces = ["rest", "doze", "fall_asleep", "lie_down", "settle", "wake_up", "get_up", "stand_up"]
 
+[roost]
+kind = "motion"
+play = "action"
+from = "fly"
+to = "fly"
+means = "From flight up to a ceiling: braking, swinging up and gripping it by the feet; hanging head down, asleep, the loop section; then letting go and dropping back into flight. For bats"
+
 # Core: fighting
 
 [attack]
