@@ -59,6 +59,11 @@ gait.walk(mob, anim, GALLOP, swing=18, body=gait.body_motion(heave=0.25))
 
 ## What went wrong before
 
+- **Fore and hind legs of a side close together** (fennec, 2026-12): on
+  a 7-texel body with the legs 3 texels apart, swing 24 and 22 warned of
+  the legs overlapping (0.65 and 0.36 texel); 18 is clean, slide 0.01,
+  sink 0.04 texel. The walk the same: 25 and 22 warned, 18 clean.
+
 - **Pitch in a gallop sinks the fore feet** (bison, 2026-12): with
   `pitch=1.5, heave=0.4` a forefoot sank 0.99 texel and two legs left
   their sockets; one degree of pitch alone sank it 0.7. `heave=0.25`
