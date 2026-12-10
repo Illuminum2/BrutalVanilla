@@ -321,3 +321,9 @@ means = "Hanging or crouching dead still in ambush, tensed towards the prey (the
 kind = "motion"
 play = "action"
 means = "Rubbing the back, neck or flank against a tree or rock: leaning or standing up against it, the body working up and down or side to side (the loop section)"
+
+[scratch]
+kind = "motion"
+play = "action"
+means = "Standing up at a tree trunk with the forepaws high on the bark and raking the claws down it in turns (the loop section), to sharpen them and leave a mark; then dropping back onto four legs"
+replaces = ["claw", "claw_mark", "rake"]

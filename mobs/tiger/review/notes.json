@@ -1,0 +1,664 @@
+{
+  "events": [
+    {
+      "at": "2026-12-09T08:58:43Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "concept"
+    },
+    {
+      "at": "2026-12-09T09:04:52Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "model"
+    },
+    {
+      "at": "2026-12-09T09:56:07Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "texture"
+    },
+    {
+      "at": "2026-12-10T06:43:22Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "animated"
+    },
+    {
+      "at": "2026-12-10T07:39:28Z",
+      "committed": "2026-12-10T07:48:09Z",
+      "kind": "ship",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "animated"
+    }
+  ],
+  "mob": "tiger",
+  "next": 12,
+  "notes": [
+    {
+      "camera": null,
+      "created": "2026-12-09T08:57:15Z",
+      "model": null,
+      "number": 1,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-09T08:52:34Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Bonier, as real old tigers"
+              ],
+              "text": ""
+            },
+            "header": "Old form",
+            "kind": "single",
+            "options": [
+              {
+                "description": "loose skin, sagging belly, faded coat, scars",
+                "label": "Bonier, as real old tigers",
+                "recommended": true
+              },
+              {
+                "description": "a bulkier, paler, scarred tiger",
+                "label": "Heavier, as the idea says",
+                "recommended": false
+              }
+            ],
+            "question": "The idea says the old tiger is 'heavier'. Real old tigers (13+ years) usually get bonier instead: loose skin, a sagging belly, a faded, greyer coat, worn teeth and a scarred face. Which should the old form be?"
+          },
+          {
+            "answer": {
+              "picked": [
+                "pale: the white tiger",
+                "snow: the Amur tiger"
+              ],
+              "text": ""
+            },
+            "header": "Coats",
+            "kind": "multiple",
+            "options": [
+              {
+                "description": "cream-white, dark brown stripes; rare (from the idea)",
+                "label": "pale: the white tiger",
+                "recommended": true
+              },
+              {
+                "description": "paler orange, thicker longer fur, fewer stripes; snowy forests (from the idea)",
+                "label": "snow: the Amur tiger",
+                "recommended": true
+              },
+              {
+                "description": "pseudo-melanistic, stripes merged to near-black; wild in Similipal, India; very rare",
+                "label": "dark: near-black tiger",
+                "recommended": false
+              }
+            ],
+            "question": "Which coats should the tiger get?"
+          },
+          {
+            "answer": {
+              "picked": [
+                "rub",
+                "roar",
+                "claw raking"
+              ],
+              "text": ""
+            },
+            "header": "Extras",
+            "kind": "multiple",
+            "options": [
+              {
+                "description": "rubs the cheek and neck along a trunk to mark it",
+                "label": "rub",
+                "recommended": false
+              },
+              {
+                "description": "head forward and down, jaw wide",
+                "label": "roar",
+                "recommended": false
+              },
+              {
+                "description": "stands up at a trunk and rakes its claws down; a new animation name (scratch)",
+                "label": "claw raking",
+                "recommended": false
+              },
+              {
+                "description": "keep rub and roar planned for a later update",
+                "label": "None now",
+                "recommended": true
+              }
+            ],
+            "question": "The card makes walk, run, stalk, swim, breathe, sway, ear flick, tail swish, pounce, attack, eat ground and sleep now. Which of the idea's 'marks trees' and other extras should also be made now, rather than later?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-09T08:57:42Z",
+        "change": "3020f4d4e12e",
+        "text": "Done. Old form: bonier (loose skin, sagging belly, faded coat, scars), as in the card. Coats: pale and snow; dark is not made. Made now as well: rub, roar and scratch (claw raking, added to the animation vocabulary as a new action). The card now lists 15 animations; the table in behaviour.md has a row for each. Press Approve concept when the rest looks right."
+      },
+      "stage": "concept",
+      "status": "accepted",
+      "text": ""
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": true,
+        "grid": false,
+        "height": 873,
+        "part": null,
+        "pitch": 1.0,
+        "time": 0.0,
+        "width": 1244,
+        "yaw": 89.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-09T09:03:40Z",
+      "model": "tiger.bbmodel",
+      "number": 2,
+      "page_lang": "en",
+      "point": {
+        "cube": "tail_tip",
+        "face": "west",
+        "part": "body/tail/tail_mid/tail_tip",
+        "pivot": [
+          0.0,
+          13.0,
+          23.0
+        ],
+        "pixel": [
+          931,
+          516
+        ],
+        "position": [
+          -1.0,
+          4.35,
+          18.45
+        ],
+        "side": "mob's left",
+        "texel": [
+          117,
+          25
+        ]
+      },
+      "reply": {
+        "at": "2026-12-09T09:04:34Z",
+        "change": "acbc92f122b4",
+        "evidence": {
+          "region": [
+            899,
+            484,
+            963,
+            548
+          ],
+          "region_changed": 1436,
+          "region_pixels": 4096,
+          "view_changed": 21894,
+          "view_pixels": 1086012
+        },
+        "text": "Tail reshaped into one smooth hanging curve. The sharp hook of the tip is gone: the pitches were 40 / +45 / -110 (a 110-degree kink) and are now 65 / -30 / -35, two gentle bends. Each segment now sits 1 texel inside the one before, so no notch opens at a bend. The tip lies level at y 3.7-5.7, just above the hocks; it reached y 2.3 before. The tail is 15 texels long (it was 17; a real tiger's is about 1 m) and reaches back to z 21.6. Overall length is 2.54 blocks (card 2.5)."
+      },
+      "stage": "model",
+      "status": "accepted",
+      "text": "The tail is really cursed",
+      "version": {
+        "built": "2026-12-09T09:02:11Z",
+        "hash": "77f3c1602535"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "model"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 886,
+        "part": null,
+        "pitch": 7.0,
+        "time": 0.0,
+        "width": 1244,
+        "yaw": 42.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-09T09:07:48Z",
+      "model": "tiger.bbmodel",
+      "number": 3,
+      "page_lang": "en",
+      "point": null,
+      "reply": {
+        "at": "2026-12-09T09:11:55Z",
+        "change": "761203b4669a",
+        "text": "Two changes. (1) Saturation: tiger_fur now runs 0.38-0.56 (it was 0.49-0.73), with the same hues 12-33 and lightness 0.15-0.64. The midtone went from b0521c to 9e572e. (2) The stripes wrap round: the top and the flanks used two different stripe coordinates, so the bands broke at the back's edge. Now one coordinate is measured round the body from the spine, so each stripe runs unbroken from one flank over the back to the other. They still lean forward as they go down and end 8-10.5 texels high, above the white belly. check is clean, 15 colours."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "The stripes don't go around the tiger as expected, the colors are a bit too saturated",
+      "version": {
+        "built": "2026-12-09T09:07:46Z",
+        "hash": "699af0a70013"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": null,
+      "created": "2026-12-09T09:11:24Z",
+      "model": null,
+      "number": 4,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-09T09:11:00Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Less saturated"
+              ],
+              "text": ""
+            },
+            "header": "New ramp",
+            "kind": "single",
+            "options": [
+              {
+                "description": "",
+                "label": "OK as it is",
+                "recommended": true
+              },
+              {
+                "description": "a duller, browner orange",
+                "label": "Less saturated",
+                "recommended": false
+              },
+              {
+                "description": "a brighter, more yellow orange",
+                "label": "Lighter",
+                "recommended": false
+              }
+            ],
+            "question": "The orange is a new ramp, tiger_fur: 7 shades from deep red-brown (hue 12) to golden (hue 33), more saturated than the red squirrel's. The stripes reuse lynx_dark, the white badger_white, the eyes goblin_eye and the nose crocodile_tongue. Is the new orange ramp OK?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-09T09:12:03Z",
+        "change": null,
+        "text": "Done with note 3: tiger_fur is less saturated, 0.38-0.56 (it was 0.49-0.73), with the same hues and lightness. The midtone is 9e572e (it was b0521c)."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": ""
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 873,
+        "part": null,
+        "pitch": 45.0,
+        "time": 0.0,
+        "width": 1244,
+        "yaw": 50.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-09T09:29:31Z",
+      "model": "tiger.bbmodel",
+      "number": 5,
+      "page_lang": "en",
+      "point": null,
+      "reply": {
+        "at": "2026-12-09T09:31:16Z",
+        "change": "19c68ef3f1cb",
+        "text": "Shorter: the body is 21 texels long (it was 24): chest 12 -> 11, rump 12 -> 10. Nose to rump is now 28 texels = 1.75 blocks (it was 31 = 1.94), the size of a tigress. Overall it is 2.35 blocks with the tail (it was 2.5), and the card says 2.35. Head/body length is 8/21 = 0.38 (it was 0.33), like the bear's. Stripes redone: each is now a clean band 1 texel wide and 3 apart. It runs from the spine over the back and down the flank with only a gentle wave and a slight forward lean; the wobble went from 1.6 to 0.8 texels and there are no more random breaks. Each stripe has its own length, ending 8-13 texels high, and about a third start a texel off the spine, so the back shows pairs and gaps instead of a grid. The top of the back is a step calmer (+1.0 -> +0.6) so the stripes read."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "The tiger is too long, the stripes still look bad",
+      "version": {
+        "built": "2026-12-09T09:11:28Z",
+        "hash": "f44d6856d0fc"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 886,
+        "part": null,
+        "pitch": 36.0,
+        "time": 0.0,
+        "width": 1244,
+        "yaw": 71.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-09T09:30:58Z",
+      "model": "tiger.bbmodel",
+      "number": 6,
+      "page_lang": "en",
+      "point": {
+        "cube": "chest",
+        "face": "up",
+        "part": "body",
+        "pivot": [
+          0.0,
+          11.0,
+          0.0
+        ],
+        "pixel": [
+          545,
+          371
+        ],
+        "position": [
+          -0.45,
+          15.0,
+          -3.61
+        ],
+        "side": "top",
+        "texel": [
+          16,
+          3
+        ]
+      },
+      "reply": {
+        "at": "2026-12-09T09:33:25Z",
+        "change": "bd70222a805e",
+        "evidence": {
+          "region": [
+            513,
+            339,
+            577,
+            403
+          ],
+          "region_changed": 897,
+          "region_pixels": 4096,
+          "view_changed": 20462,
+          "view_pixels": 1102184
+        },
+        "text": "Fixed. That stripe was one of the bands that started 1.5 texels off the spine, which left a hole in the middle of the back. That rule is gone: every band now crosses the whole back. The back stripes also stepped a row at the back's edges, because of the forward lean; the lean is now on the flanks only, so each band on the top is one straight row, 10 texels across. The gaps between bands vary slightly, 2.5-3.5 texels, so the back is not a ladder. On the flanks each band still ends at its own height, 8-13 texels."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "this one stripe here still needs to be fixed",
+      "version": {
+        "built": "2026-12-09T09:30:29Z",
+        "hash": "6c7903ca4d6d"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 886,
+        "part": null,
+        "pitch": 34.0,
+        "time": 0.0,
+        "width": 1244,
+        "yaw": 78.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-09T09:32:16Z",
+      "model": "tiger.bbmodel",
+      "number": 7,
+      "page_lang": "en",
+      "point": {
+        "cube": "chest",
+        "face": "west",
+        "part": "body",
+        "pivot": [
+          0.0,
+          11.0,
+          0.0
+        ],
+        "pixel": [
+          575,
+          462
+        ],
+        "position": [
+          -5.0,
+          11.51,
+          -2.76
+        ],
+        "side": "mob's left",
+        "texel": [
+          29,
+          14
+        ]
+      },
+      "reply": {
+        "at": "2026-12-09T09:34:52Z",
+        "change": "f694db354234",
+        "evidence": {
+          "region": [
+            543,
+            430,
+            607,
+            494
+          ],
+          "region_changed": 803,
+          "region_pixels": 4096,
+          "view_changed": 12305,
+          "view_pixels": 1102184
+        },
+        "text": "Fixed. Two causes. (1) Holes: where a band leans over by a column, the band (1.0 texel wide in the rule) missed a row or two of texels. It is now 1.26 texels wide (0.42 of the 3-texel spacing), so it hits a texel on every row; the four flank faces print with no gaps. (2) Short bands: some ended as high as 13 texels. Every band now runs down to 8-10 texels, just above the white belly (it was 8-13)."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "its not finished at the bottom here",
+      "version": {
+        "built": "2026-12-09T09:31:44Z",
+        "hash": "87664c97761d"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 886,
+        "part": null,
+        "pitch": 50.0,
+        "time": 0.0,
+        "width": 1244,
+        "yaw": 82.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-09T09:34:18Z",
+      "model": "tiger.bbmodel",
+      "number": 8,
+      "page_lang": "en",
+      "point": null,
+      "reply": {
+        "at": "2026-12-09T09:35:44Z",
+        "change": "1dcd67e76c84",
+        "text": "The flank stripes now curve like ribs. Below the back's edge they run nearly straight down, then sweep forward towards the belly: the shift grows with the square of the depth, 0.065 x depth^2, about 3 texels forward at the belly edge. Before, it was a straight lean of 0.15 per texel, about 1 texel in all. Across the back they stay straight, so no band steps at the back's edges. check is clean."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "Make the stripes a bit more curved",
+      "version": {
+        "built": "2026-12-09T09:34:17Z",
+        "hash": "14d9c452855a"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 873,
+        "part": null,
+        "pitch": 56.0,
+        "time": 0.0,
+        "width": 1244,
+        "yaw": 82.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-09T09:36:08Z",
+      "model": "tiger.bbmodel",
+      "number": 9,
+      "page_lang": "en",
+      "point": {
+        "cube": "chest",
+        "face": "up",
+        "part": "body",
+        "pivot": [
+          0.0,
+          11.0,
+          0.0
+        ],
+        "pixel": [
+          565,
+          426
+        ],
+        "position": [
+          -2.65,
+          15.0,
+          -2.62
+        ],
+        "side": "top",
+        "texel": [
+          18,
+          2
+        ]
+      },
+      "reply": {
+        "at": "2026-12-09T09:37:10Z",
+        "change": "06b4b23eb55a",
+        "evidence": {
+          "region": [
+            533,
+            394,
+            597,
+            458
+          ],
+          "region_changed": 569,
+          "region_pixels": 4096,
+          "view_changed": 7824,
+          "view_pixels": 1086012
+        },
+        "text": "That band is now 1 row thick: on the chest's top each band is a single row (it was 2 there). The uneven spacing stretched the band in some places to 1.77 texels. The band's width now follows the local spacing, so it is 1.05 texels along the body everywhere: one texel per row, still with no holes on the flanks."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "Make this stripe less thick",
+      "version": {
+        "built": "2026-12-09T09:35:12Z",
+        "hash": "8fca56cc220e"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 886,
+        "part": null,
+        "pitch": 56.0,
+        "time": 0.0,
+        "width": 1244,
+        "yaw": 82.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-09T09:36:17Z",
+      "model": "tiger.bbmodel",
+      "number": 11,
+      "page_lang": "en",
+      "point": {
+        "cube": "rump",
+        "face": "up",
+        "part": "body",
+        "pivot": [
+          0.0,
+          11.0,
+          0.0
+        ],
+        "pixel": [
+          685,
+          408
+        ],
+        "position": [
+          -2.02,
+          15.0,
+          3.92
+        ],
+        "side": "top",
+        "texel": [
+          59,
+          6
+        ]
+      },
+      "reply": {
+        "at": "2026-12-09T09:38:06Z",
+        "change": "ed3a67acd461",
+        "evidence": {
+          "region": [
+            653,
+            376,
+            717,
+            440
+          ],
+          "region_changed": 1184,
+          "region_pixels": 4096,
+          "view_changed": 7371,
+          "view_pixels": 1102184
+        },
+        "text": "Fixed. The rump's band there was a single row with a 2-texel piece one row in front of it, made by the wave noise; together they read as 2 thick. The wave now fades out over the back's edges, so across the back every band is one straight row: 4 on the rump, 3 on the chest, none thicker than a texel. The flanks keep their gentle wave below the edge."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "Make this stripe less thick",
+      "version": {
+        "built": "2026-12-09T09:35:12Z",
+        "hash": "8fca56cc220e"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    }
+  ]
+}

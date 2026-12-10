@@ -1,0 +1,49 @@
+id = "tiger"
+name = "Tiger"
+rig = "quadruped"
+tier = "signature"
+real_animal = "Tiger (Panthera tigris)"
+habitat = "Dense forest, jungle and tall grass near water"
+size = { length = 2.35, height = 1, width = 0.6 }   # blocks, standing, with the hanging tail (note 5: shorter)
+neighbours = ["ocelot", "panda"]
+stage = "animated"
+source = "script"
+palettes = ["tiger_fur", "lynx_dark", "badger_white", "goblin_eye", "crocodile_tongue", "lynx_fur", "lynx_cream", "panda_brown", "heron_plumage"]
+authors = ["Daniel Sonnleitner"]
+tools = "build.py with a coding agent"
+
+[animations]
+walk = "A slow four-beat cat walk, head low, shoulder blades rolling, the long tail swinging late"
+run = "A galloping rush over a short distance, body flexing, head low and steady, tail out behind"
+stalk = "Low and slow: bent legs, belly near the ground, head forward, steps that freeze mid-stride"
+swim = "Paddling with all four legs, only the head and the top of the back above water"
+breathe = "The body widens and settles, slowly"
+sway = "The head drifts a little to each side and nods"
+ear_flick = "An ear flicks back"
+tail_swish = "The tail tip flicks to one side and back"
+pounce = "The leap that ends a rush: crouch, push off, forepaws reaching to grab"
+attack = "A forepaw swipe, then a bite with the jaw wide, ears flat"
+eat_ground = "Lying over the kill, forepaws holding it, tearing with the head tilted (the loop)"
+sleep = "Lies down and rolls onto its side; asleep with slow breathing and a tail twitch (the loop); wakes, yawns, stretches, gets up"
+rub = "Leans into a tree trunk and rubs the cheek and neck along it, back and forth (the loop), to mark it"
+roar = "Head forward and down, jaw wide, the flanks pushing the call out"
+scratch = "Stands up at a trunk, forepaws high, and rakes the claws down the bark in turns (the loop), then drops back"
+
+[play]
+pounce = { loop = [0.75, 1.95], claims = ["ear_right", "ear_left", "tail", "tail_mid", "tail_tip"] }
+attack = { claims = ["ear_right", "ear_left", "jaw"], marks = { hit = 0.5 } }
+eat_ground = { loop = [1.8, 3.8], claims = ["body", "head", "jaw", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left"] }
+sleep = { loop = [4.0, 10.0], hurry = { from = 12.8, to = 15.1, least = 1.2 }, claims = ["body", "head", "jaw", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "tail_mid", "tail_tip", "ear_right", "ear_left"] }
+rub = { loop = [1.4, 3.0], claims = ["body", "head"] }
+roar = { claims = ["head", "jaw", "ear_right", "ear_left"] }
+scratch = { loop = [1.5, 2.5], claims = ["body", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left"] }
+ear_flick = { every = [3, 10] }
+tail_swish = { every = [4, 12] }
+
+[forms]
+old = "Bonier with loose skin and a sagging belly, a faded greyer coat, a scarred face"
+young = "A cub: big head, big paws, short legs and tail, fluffier coat"
+
+[coats]
+pale = "The white tiger: cream-white with dark brown stripes, blue eyes; rare"
+snow = "The Amur tiger: paler orange, longer and thicker fur, fewer stripes; cold snowy forests"

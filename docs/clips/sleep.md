@@ -112,6 +112,14 @@ to 8.5 (the hurry stretch 7.6 to 8.6, `least = 0.4`), the shake 8.6 to
 - **Shaking the body** (marmot): the shake keys head and tail only. A
   roll of the body would carry the legs, and on legs 2 texels long a
   degree shows as sliding feet.
+- tiger: a cat lies down sphinx-like, then rolls onto its side
+  (`body rot(0, 0, 82)`); at that roll the upper legs and the tail came
+  0.6 texel through the ground, which `ground=True` answers by lifting the
+  whole lying body. Lower the body (y −4.5) and droop the upper legs onto
+  the lower ones (z −18) instead (`measure --pose side`).
+- tiger: in the sit and the stretch on the way up, a tail hanging at rest
+  turns into the ground with the body; lift it in those poses (tail −80
+  sitting at 25 degrees) rather than raise the body.
 
 ## Examples
 
