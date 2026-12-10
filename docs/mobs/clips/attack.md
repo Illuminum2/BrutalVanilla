@@ -53,3 +53,5 @@ by 0.28 s, hooks up to +32 by 0.48 s with a tenth of overshoot
 (`marks = { hit = 0.48 }`), holds to 0.62 s. Head, ears and tail only,
 so it plays over the run that is the charge's rush; no `travel`, since
 the toss goes up, not forward.
+
+The white shark's bite (2026-12), 1.5 s: snout up 10 degrees and jaw open 30 by 0.3 s, the snap with ease `in` at 0.42 s (`marks = { hit = 0.42 }`, `travel` 1 block from 0.3 to 0.42), then two saws of the head (8 degrees, the body 4 against it) and a `settle` back to rest. Keys head, jaw and body only, so it plays over `swim`; a pitched head turns its top back edge up to a texel into the trunk, unseen inside it.
