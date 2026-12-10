@@ -6,7 +6,7 @@ real_animal = "Griffon vulture (Gyps fulvus)"
 habitat = "Cliffs, mountains and open dry hills"
 size = { length = 1.1, height = 1, width = 0.5 }   # blocks, standing
 neighbours = ["goat", "parrot"]
-stage = "concept"
+stage = "model"
 source = "script"
 palettes = []
 authors = ["AntonGschwendtner"]

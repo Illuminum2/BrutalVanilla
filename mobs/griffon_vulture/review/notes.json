@@ -6,10 +6,17 @@
       "open_notes": [],
       "page_lang": "de",
       "stage": "concept"
+    },
+    {
+      "at": "2026-12-10T13:59:36Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "de",
+      "stage": "model"
     }
   ],
   "mob": "griffon_vulture",
-  "next": 2,
+  "next": 4,
   "notes": [
     {
       "camera": null,
@@ -54,6 +61,163 @@
       "stage": "concept",
       "status": "accepted",
       "text": ""
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": true,
+        "grid": false,
+        "height": 684,
+        "part": null,
+        "pitch": 7.0,
+        "time": 0.0,
+        "width": 1346,
+        "yaw": 284.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-10T13:56:32Z",
+      "model": "griffon_vulture.bbmodel",
+      "number": 2,
+      "page_lang": "de",
+      "point": null,
+      "reply": {
+        "at": "2026-12-10T13:57:02Z",
+        "change": "f6b16bfe7da6",
+        "text": "Done: the four finger planes per wing are one plane each now, 4 x 7 texels beyond the hand (fingers_right, fingers_left); the separate fingers get painted with transparent gaps in the texture stage. Cubes 22 -> 16."
+      },
+      "selection": [
+        {
+          "cube": "finger_0_right",
+          "except": [],
+          "kind": "cube",
+          "part": "body/wing_right/wing_tip_right"
+        },
+        {
+          "cube": "finger_1_right",
+          "except": [],
+          "kind": "cube",
+          "part": "body/wing_right/wing_tip_right"
+        },
+        {
+          "cube": "finger_3_right",
+          "except": [],
+          "kind": "cube",
+          "part": "body/wing_right/wing_tip_right"
+        },
+        {
+          "cube": "finger_2_right",
+          "except": [],
+          "kind": "cube",
+          "part": "body/wing_right/wing_tip_right"
+        },
+        {
+          "cube": "finger_0_left",
+          "except": [],
+          "kind": "cube",
+          "part": "body/wing_left/wing_tip_left"
+        },
+        {
+          "cube": "finger_1_left",
+          "except": [],
+          "kind": "cube",
+          "part": "body/wing_left/wing_tip_left"
+        },
+        {
+          "cube": "finger_2_left",
+          "except": [],
+          "kind": "cube",
+          "part": "body/wing_left/wing_tip_left"
+        },
+        {
+          "cube": "finger_3_left",
+          "except": [],
+          "kind": "cube",
+          "part": "body/wing_left/wing_tip_left"
+        }
+      ],
+      "stage": "model",
+      "status": "accepted",
+      "text": "Combine the wing fingers into one plane that you then texture accordingly with transparent pictures",
+      "version": {
+        "built": "2026-12-10T13:54:06Z",
+        "hash": "6f141566489e"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "model"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": true,
+        "grid": false,
+        "height": 684,
+        "part": null,
+        "pitch": 2.0,
+        "time": 0.0,
+        "width": 1346,
+        "yaw": 242.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-10T13:58:16Z",
+      "model": "griffon_vulture.bbmodel",
+      "number": 3,
+      "page_lang": "de",
+      "point": {
+        "cube": "neck",
+        "face": "up",
+        "part": "body/neck",
+        "pivot": [
+          0.0,
+          11.0,
+          -6.0
+        ],
+        "pixel": [
+          674,
+          238
+        ],
+        "position": [
+          0.49,
+          14.14,
+          -0.48
+        ],
+        "side": "top",
+        "texel": [
+          49,
+          26
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T13:58:47Z",
+        "change": "89eb07583a8f",
+        "evidence": {
+          "region": [
+            642,
+            206,
+            706,
+            270
+          ],
+          "region_changed": 1879,
+          "region_pixels": 4096,
+          "view_changed": 21758,
+          "view_pixels": 920664
+        },
+        "text": "Fixed: the neck sat flush with the torso's top, so its inside end rose 0.5 above the back when tipped. Neck y 10..12 -> 9..11 (its top 1 under the back), pivot moved to the torso's front face (z -6 -> -7); the inside end now reaches y 11.5 of the back's 12. The head moved down 1 with it: height 16.86 -> 16.15 texels."
+      },
+      "stage": "model",
+      "status": "resolved",
+      "text": "The neck shouldN'T clip through the top",
+      "version": {
+        "built": "2026-12-10T13:56:43Z",
+        "hash": "4e6f5e8a0cd3"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "model"
+      }
     }
   ]
 }
