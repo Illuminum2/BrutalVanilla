@@ -112,6 +112,10 @@ to 8.5 (the hurry stretch 7.6 to 8.6, `least = 0.4`), the shake 8.6 to
 - **Shaking the body** (marmot): the shake keys head and tail only. A
   roll of the body would carry the legs, and on legs 2 texels long a
   degree shows as sliding feet.
+- grey_seal: the contributor asked for the eyes shut while asleep.
+  Nothing lets a clip show the blink texture yet; the card marks
+  `eyes_shut` and `eyes_open` in `sleep` for the game side
+  (feedback/grey_seal-eyes-shut-in-sleep.md).
 
 ## Examples
 

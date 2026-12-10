@@ -10,7 +10,7 @@ Part list (texels, w x h x l; z grows towards the tail):
     neck                neck 10x8x6, thick (a bull's), 1 inside the chest
       head              skull 8x6x6, muzzle 6x5x5 (the long, nearly straight "Roman" profile)
         jaw             jaw 4x1x5 under the muzzle
-    front_leg_right/left  fore flipper 2x6x4, hanging at the chest's side, 1 inside it
+    front_leg_right/left  fore flipper 2x7x6 (note 8), hanging at the chest's side, 1 inside it
     hips                loin 10x8x7, pelvis 8x6x6: the lower back bends here (galumph, swim)
       tail              2x1x3, between the hind flippers' roots
       hind_leg_right/left  hind flipper 2x4x7 each, held together pointing back, soles inward
@@ -36,6 +36,11 @@ Face (front, 8 wide, right of the mob on the left; E eye, M muzzle, N nostrils, 
   . . J J J J . .   y 5    jaw 4 wide
 """
 
+import math
+
+import numpy as np
+
+from brutalvanilla.animate import REST, Pose, Timeline, between, curve, own_scale, pos, rot, twitch, wave
 from brutalvanilla.build import Box, Model, Part, mirror
 
 import texture
@@ -50,7 +55,7 @@ FORE_REST = -25           # degrees the fore flippers lie back at rest
 SKULL = (8, 6, 6)
 MUZZLE = (6, 5, 5)
 JAW = (4, 1, 5)
-FORE_FLIPPER = (2, 6, 4)
+FORE_FLIPPER = (2, 7, 6)    # note 8: was 2x6x4
 HIND_FLIPPER = (2, 4, 7)
 
 
@@ -100,6 +105,227 @@ def build(form=None):
     hips.add(hind)
     hips.add(mirror(hind))
 
+    for animate in (walk, run, swim, breathe, sway, scratch, eat_ground, bask, sleep):
+        animate(mob)
+
     mob.add_texture("grey_seal", texture.paint(mob))
     mob.add_texture("grey_seal_blink", texture.paint(mob, blink=True))
     return mob
+
+
+# ---------------------------------------------------------------------------------------------
+# The galumph (walk and run): on land a seal hitches forward in heaves, no leg standing.
+#   planted (0 .. duty of the cycle): the belly and both fore flippers lie still on the ground while the
+#     hips are drawn up: the loin rises into an arch over the hind flippers' root;
+#   lunge (duty .. 1): the chest is thrown up and forward (nose up, lifted), the back flattens, the fore
+#     flippers lift and reach forward quickly, then settle back slowly while the body overtakes them.
+# Seen from the mob (which moves towards -z at stride per cycle), the planted seal moves backwards as fast
+# as the ground; in the lunge everything moves forward, never back, so the game reads the stride from all
+# four flippers alike (docs/animating.md: the play data reads it from every part named *leg*). The whole
+# body moves as one: the loin never slides into the chest (note 5), and the arch stays small (2 texels) so
+# the joint at the top opens a quarter texel at most.
+
+CHEST_BACK = (0, 0, 5)       # the chest's back lower edge: it rocks nose-up about this point
+HIND_ROOT = (0, 2, 15)       # the hind flippers' pivot line: the hips arch about it
+SHOULDER = (6, 8, -4)        # the fore flippers' pivot at rest
+FORE_GROUND = 0.39           # how far the fore flipper's lowest corner is above the ground at rest
+LOIN_TO_ROOT = 11            # from the hips' joint to the hind flippers' root, along z
+EASE = 0.5                   # how much the lunge eases in and out; above 0.5 a flipper would drift back in the air
+
+
+def _turned(vec, deg):
+    """(y, z) of a vector turned by deg about x (+ raises the front)."""
+    c, s = math.cos(math.radians(deg)), math.sin(math.radians(deg))
+    return vec[0] * c - vec[1] * s, vec[0] * s + vec[1] * c
+
+
+def _galumph_pose(u, stride, duty, hump, lift, pitch, reach, flipper_lift, hind_up, nod):
+    """The pose at phase u (0..1): stride in texels a cycle; hump: texels the loin's front rises while
+    planted; lift and pitch: the chest's rise (texels) and nose-up (degrees) in the lunge; reach: degrees
+    the fore flippers swing forward in the lunge, flipper_lift texels they rise; hind_up: degrees the
+    hind flippers are held up; nod: degrees the neck rises with the lunge."""
+    # The arch and the chest's rise are one wave running forward along the back (note 6): each lasts
+    # the whole cycle and they overlap, the arch peaking 0.3 of a cycle while planted, the rise in the
+    # middle of the lunge.
+    ease = min(EASE, duty - 0.02)
+    arch = math.sin(math.pi * (u + 0.2)) ** 2
+    rise = math.sin(math.pi * (u - (1 + duty) / 2 + 0.5)) ** 2
+    if u < duty:                                     # planted: still on the ground
+        s = u / duty
+        moved = 0.0
+        fore_swing = fore_up = 0.0
+    else:                                            # the lunge: forward, eased but never backwards
+        s = (u - duty) / (1 - duty)
+        moved = s - ease * math.sin(2 * math.pi * s) / (2 * math.pi)
+        fore_swing = math.sin(math.pi * min(s / 0.35, 1) / 2) if s < 0.35 else _smooth_down(min((s - 0.35) / 0.45, 1))   # back by 0.8 of the lunge, before the body slows
+        fore_up = math.sin(math.pi * s)
+    body_z = stride * (u - moved) - stride * duty / 2   # world position minus the mob's own travel
+    p_deg = pitch * rise
+    y_lift = lift * rise
+    theta = math.degrees(math.asin(hump * arch / LOIN_TO_ROOT))
+
+    # Where the chest's rocking carries a point of it, relative to rest: (dy, dz).
+    def carried(point):
+        arm = (point[1] - CHEST_BACK[1], point[2] - CHEST_BACK[2])
+        y, z = _turned(arm, p_deg)
+        return y - arm[0] + y_lift, z - arm[1]
+
+    def local(dy, dz):                               # a world offset into the turned chest's frame
+        return _turned((dy, dz), -p_deg)
+
+    # Fore flippers: their angle to the ground held, the tip kept where it is (lifted in the lunge).
+    dy, dz = carried(SHOULDER)
+    ly, lz = local(-dy - FORE_GROUND + flipper_lift * fore_up, -dz)
+    fore = rot(-p_deg + reach * fore_swing) + pos(0, ly, lz)
+
+    # Hips: level in the world (against the chest's rocking), the root of the hind flippers kept on its
+    # line, arched about it while planted.
+    dy, dz = carried(HIND_ROOT)
+    hy, hz = local(-dy, -dz)
+    hips = rot(theta - p_deg, about=HIND_ROOT) + pos(0, hy, hz)
+    hind = rot(-hind_up - theta)                     # held at one angle to the ground
+    late = math.sin(math.pi * (u - (1 + duty) / 2 + 0.45)) ** 2     # the head's nod, a little after the chest
+    return Pose(body=rot(p_deg, about=CHEST_BACK) + pos(0, y_lift, body_z), hips=hips,
+                front_leg_right=fore, front_leg_left=fore, hind_leg_right=hind, hind_leg_left=hind,
+                neck=rot(-0.8 * p_deg + nod * late))
+
+
+def _smooth_down(s):
+    """1 at s = 0 to 0 at s = 1, slow at both ends."""
+    return (1 + math.cos(math.pi * s)) / 2
+
+
+def _galumph(mob, name, length, samples=48, **shape):
+    anim = mob.animation(name, length, "loop")
+    t = Timeline(anim)
+    for i in range(samples + 1):
+        u = i / samples
+        t.at(length * u, _galumph_pose(u % 1.0, **shape), ease="linear")
+    return t.write()
+
+
+def walk(mob):
+    """A slow galumph, 1.25 heaves a second: 6.5 texels a cycle of 0.8 s (0.51 blocks per second). Planted
+    half the cycle; the chest rises 1.5 texels and 7 degrees in the lunge."""
+    _galumph(mob, "walk", 0.8, stride=6.5, duty=0.5, hump=2, lift=1.5, pitch=7, reach=20, flipper_lift=1.5,
+             hind_up=12, nod=3)
+
+
+def run(mob):
+    """A fast galumph, 1.8 heaves a second: 10 texels a cycle of 0.55 s (1.14 blocks per second). Planted
+    0.45 of the cycle; the chest rises 2.5 texels and 10 degrees in the lunge."""
+    _galumph(mob, "run", 0.55, stride=10, duty=0.45, hump=2, lift=2.5, pitch=10, reach=20, flipper_lift=2,
+             hind_up=15, nod=4)
+
+
+# ---------------------------------------------------------------------------------------------
+# Poses. Offsets from rest. +x raises the front of a forward-pointing part (neck, head) and swings a
+# flipper's tip forward; -x opens the jaw. +y turns a part's right side forwards (its front to the
+# left); +z lifts its right side.
+ALL = ["body", "neck", "head", "jaw", "front_leg_right", "front_leg_left", "hips", "tail",
+       "hind_leg_right", "hind_leg_left"]
+RIGHT_EDGE = (6, 0, -2)       # the chest's lower right edge: it rolls onto its right side about this
+
+EAT_DOWN = Pose(neck=rot(-11), head=rot(-6))
+BITE = EAT_DOWN | Pose(head=rot(2), jaw=rot(-18))      # the upper jaw lifts as the lower opens
+TOSS = Pose(neck=rot(14), head=rot(22), jaw=rot(-22))
+GULP = Pose(neck=rot(8), head=rot(12))
+
+SCRATCH_REACH = Pose(front_leg_right=rot(55, 0, 6), head=rot(4, -8, -6))
+
+# The banana pose: on the right side, head and hind flippers raised (towards the seal's left, now up).
+_FLIPPERS_BACK = Pose(front_leg_right=rot(-45), front_leg_left=rot(-35))
+BANANA = Pose(body=rot(0, 0, -70, about=RIGHT_EDGE), neck=rot(-8, 24, 0), head=rot(0, 12, 0),
+              hips=rot(0, -12, 0), hind_leg_right=rot(0, -18, 0), hind_leg_left=rot(0, -18, 0)) | _FLIPPERS_BACK
+
+ASLEEP = Pose(neck=rot(-14), head=rot(0)) | _FLIPPERS_BACK
+YAWN = Pose(neck=rot(-6), head=rot(16), jaw=rot(-30)) | _FLIPPERS_BACK
+STRETCH = Pose(neck=rot(10), head=rot(8), front_leg_right=rot(25), front_leg_left=rot(25),
+               hind_leg_right=rot(-22, 0, 8), hind_leg_left=rot(-22, 0, -8))
+
+POSES = {"eat_down": EAT_DOWN, "bite": BITE, "toss": TOSS, "gulp": GULP, "scratch": SCRATCH_REACH,
+         "banana": BANANA, "asleep": ASLEEP, "yawn": YAWN, "stretch": STRETCH}
+CLOSE = {"rotation": 0.15, "position": 0.01, "scale": 0.001}
+
+
+def swim(mob):
+    """The hips and hind flippers sweep side to side (the flippers later and wider); the chest sways a
+    little against them, the head holds steady; the fore flippers lie back against the body."""
+    anim = mob.animation("swim", 1.2, "loop")
+    curve(anim, "body", "rotation", y=wave(3, 1.2, 0.5))
+    curve(anim, "neck", "rotation", y=wave(2, 1.2, 0.0))
+    curve(anim, "hips", "rotation", y=wave(12, 1.2, 0.0))
+    for side in ("right", "left"):
+        curve(anim, f"hind_leg_{side}", "rotation", x=-8, y=wave(18, 1.2, -0.12))
+        curve(anim, f"front_leg_{side}", "rotation", x=-50)
+
+
+def breathe(mob):
+    """Slow and a little uneven: one breath in 3 s, every other one deeper."""
+    anim = mob.animation("breathe", 6.0, "loop")
+    own_scale(anim, "body", x=1.012 + wave(0.009, 3.0) + wave(0.003, 6.0, 0.25), y=1.003 + wave(0.003, 3.0))
+
+
+def sway(mob):
+    """At ease the head drifts a little to each side and nods; the neck carries the nod."""
+    anim = mob.animation("sway", 8.0, "loop")
+    curve(anim, "neck", "rotation", x=wave(1.2, 4.0, 0.1))
+    curve(anim, "head", "rotation", x=wave(0.8, 4.0, 0.05), y=wave(5, 8.0) + wave(1.5, 2.0, 0.3))
+
+
+def scratch(mob):
+    """A fore flipper reaches forward to the throat and chest and scratches in three quick strokes; the
+    head tilts towards it. One clip per side."""
+    for side, pose in (("right", SCRATCH_REACH), ("left", SCRATCH_REACH.mirrored())):
+        anim = mob.animation(f"scratch_{side}", 1.8, "once")
+        t = Timeline(anim)
+        t.at(0, REST).at(0.4, pose, ease="out")
+        t.hold(until=1.3)
+        t.at(1.8, REST)
+        t.add(f"front_leg_{side}", "rotation", x=between(wave(9, 0.3), 0.4, 1.3, fade=0.05))
+        t.write()
+
+
+def eat_ground(mob):
+    """Head down to the food; the hold grabs it, shakes it with the head and tosses it up to swallow;
+    then the head comes back up."""
+    anim = mob.animation("eat_ground", 3.8, "once")
+    t = Timeline(anim, tolerance=CLOSE)
+    t.at(0, REST).at(0.6, EAT_DOWN)
+    t.at(0.8, BITE).at(1.0, EAT_DOWN, ease="in")
+    t.hold(until=1.8)
+    t.at(2.2, TOSS, ease="out").at(2.6, GULP).at(3.0, EAT_DOWN)
+    t.at(3.8, REST)
+    t.add("head", "rotation", y=between(wave(14, 0.4), 1.0, 1.8, fade=0.05))   # two shakes of the fish
+    return t.write()
+
+
+def bask(mob):
+    """Rolls onto its right side and lifts head and hind flippers into the banana pose; holds it with
+    slow breaths and a drifting head (the loop section); rolls back onto the belly."""
+    anim = mob.animation("bask", 11.0, "once")
+    t = Timeline(anim, tolerance=CLOSE, ground=True)
+    t.at(0, REST).at(2.4, BANANA, lag={"neck": 0.3, "head": 0.4, "hips": 0.3, "hind_leg_right": 0.5,
+                                         "hind_leg_left": 0.5})
+    t.hold(until=8.6, lag={})
+    t.at(11.0, REST, lag={"neck": -0.2, "head": -0.2})
+    life = (3.0, 8.6)
+    t.add("body", "scale", x=between(0.01 + wave(0.01, 4.0), *life))
+    t.add("head", "rotation", x=between(wave(2, 4.0, 0.1), *life))
+    t.add("hind_leg_right", "rotation", z=between(wave(4, 4.0, 0.3), *life))
+    t.add("hind_leg_left", "rotation", z=between(wave(-4, 4.0, 0.3), *life))
+    return t.write()
+
+
+def sleep(mob):
+    """Settles flat, the head lowered onto the ground; asleep, only a slow breath (the loop section);
+    then a yawn, a stretch and back to rest."""
+    anim = mob.animation("sleep", 12.0, "once")
+    t = Timeline(anim, tolerance=CLOSE, ground=True)
+    t.at(0, REST).at(2.0, ASLEEP, lag={"head": 0.3})
+    t.hold(until=8.4, lag={})
+    t.at(9.2, YAWN).hold(until=9.6)
+    t.at(10.4, STRETCH)
+    t.at(12.0, REST)
+    t.add("body", "scale", x=between(0.012 + wave(0.012, 5.0), 2.4, 8.4))
+    return t.write()

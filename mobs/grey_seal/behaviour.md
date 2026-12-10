@@ -6,7 +6,7 @@
 - On land it does not walk but galumphs: the body humps like a caterpillar, the fore flippers pull, the hind flippers stay off the ground.
 - In water the hind flippers sweep side to side and drive it; the fore flippers lie against the body.
 - Its own motion is the banana pose on a rock (`bask`): on its side, head and hind flippers raised for hours.
-- Walk: a slow galumph, about 0.5 blocks per second; run: a faster galumph with bigger humps, about 1.5; swim about 2.
+- Walk: a slow galumph, the seal hitching forward in heaves, about 0.5 blocks per second; run: longer heaves, about 1.1; swim about 2.
 
 ## Behaviour
 
@@ -24,47 +24,56 @@ What the idea leaves open, or the real animal does differently:
   `eat_ground` is a grab, a shake of the head and a toss to swallow.
 - It sleeps lying on its belly or side, head down, eyes shut; waking it
   yawns and stretches.
+  The eyes shut by the blink texture: `[play]` marks `eyes_shut` (2.0 s)
+  and `eyes_open` (8.8 s) in `sleep` tell the game when to hold
+  `grey_seal_blink` (note 7).
 - Blinking is a texture swap (`grey_seal_blink`).
 
 ## Animations
 
 | animation | trigger | parts that move |
 |---|---|---|
-| `walk` | moving on land | `body` and `hips` hump in turn; `front_leg_right`, `front_leg_left` plant and pull; `neck`, `head` bob against the hump; `hind_leg_right`, `hind_leg_left` and `tail` held up, trailing |
-| `run` | fleeing on land | the same, with bigger humps and longer reaches, the flippers together |
+| `walk` | moving on land | `hips` arch while planted, `body` lunges nose up; `front_leg_right`, `front_leg_left` lift and reach in the lunge; `neck` holds the head level; `hind_leg_right`, `hind_leg_left` held up |
+| `run` | fleeing on land | the same, with longer heaves and a higher lunge |
 | `swim` | in water | `hips`, `hind_leg_right`, `hind_leg_left` sweep side to side (claimed); `body` sways a little against them; fore flippers against the body; `neck`, `head` steady |
 | `breathe` | always (ambient) | `body` swells and settles, irregularly as seals breathe |
-| `sway` | standing still (ambient) | `neck`, `head` drift and nod; the hind flippers curl and spread slowly |
-| `scratch` | at random (gesture) | one fore flipper to the face or belly and back; `head` tilts towards it |
+| `sway` | standing still (ambient) | `neck`, `head` drift and nod |
+| `scratch` | at random (gesture) | one fore flipper forward to the throat and chest, three strokes, back; `head` tilts towards it |
 | `eat_ground` | food on the ground | `neck`, `head`, `jaw` grab, shake, toss and swallow (the loop section) |
 | `bask` | resting on a rock | `body` rolls onto its side; `neck`, `head` and the hind flippers rise into the banana pose (the loop: slow breaths); back down |
 | `sleep` | tired | `body` settles flat; `neck`, `head` down; only slow breathing (the loop); a yawn (`jaw`), a stretch, up |
 
 ## Gait
 
-- On land at every speed: the galumph, an inchworm motion along the body.
-  At the start of a cycle both fore flippers plant and hold the chest up
-  while the hips are drawn forward (the back arches); then the hips take
-  the weight and the chest is pushed forward and down onto the belly
-  while the flippers reach forward. The run is the same with a longer
-  reach and a higher arch. Whether grey seals plant the fore flippers
-  together or a little apart varies; together is chosen for the run, a
-  small offset for the walk.
-- Speeds are estimates: galumphing about 0.5 m/s, short dashes up to
-  about 1.5 m/s; cruising in water 1 to 2 m/s, bursts faster.
+- On land at every speed: the galumph, the seal hitching forward in
+  heaves. Planted, the belly and both fore flippers lie still while the
+  hips are drawn up and the loin arches over the hind flippers' root;
+  then the chest is thrown up and forward (nose up), the back flattens,
+  and the fore flippers lift, reach forward and settle again. The run is
+  the same with fewer, longer heaves than a frantic walk would have:
+  a longer stride, a higher lift. Both gaits plant the fore flippers
+  together.
+- The body moves as one: the loin never slides into the chest, and the
+  arch stays at 2 texels so the joint does not open (note 5). The arch
+  and the chest's rise are one wave running forward along the back, each
+  over the whole cycle, overlapping (note 6).
+- Speeds are estimates: galumphing about 0.5 m/s, dashes faster. As
+  built: walk 6.5 texels a cycle of 0.8 s (0.51 blocks per second, 1.25
+  heaves a second), run 10 texels in 0.55 s (1.14, 1.8 heaves).
 - The gait tool assumes legs standing on the ground, so the walk is
-  keyed by hand and its contacts checked with `gait.contacts`.
+  keyed from poses, solved so the planted parts move back exactly with
+  the ground; `measure` reads it back.
 
-| part on the ground | touch-down (0-1) | duty factor |
+| part on the ground | touch-down (0-1) | duty factor (walk / run) |
 |---|---|---|
-| `front_leg_left` | 0.00 | 0.55 |
-| `front_leg_right` | 0.05 | 0.55 |
-| `hips` (belly under the pelvis) | 0.45 | 0.65 |
-| `body` (chest) | 0.55 | 0.50 |
-| `hind_leg_left`, `hind_leg_right` | never | 0 |
+| `front_leg_left`, `front_leg_right` | 0.00 | 0.50 / 0.45 |
+| `body` (chest belly) and `hips` (pelvis belly) | 0.00 | 0.50 / 0.45 |
+| `hind_leg_left`, `hind_leg_right` | held up, riding on the planted pelvis | 0.50 / 0.45 |
 
-With the step: the head bobs against the chest (up while the chest is
-held up), the hind flippers lift and trail as the hips arch.
+With the heave: the chest rises 1.5 (walk) or 2.5 (run) texels and 7 or
+10 degrees nose up; the neck turns against it, so the head stays nearly
+level and nods 3 or 4 degrees; the hind flippers are held up 12 or 15
+degrees.
 
 ## Forms and coats
 

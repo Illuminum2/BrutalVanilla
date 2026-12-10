@@ -23,7 +23,7 @@
     }
   ],
   "mob": "grey_seal",
-  "next": 3,
+  "next": 10,
   "notes": [
     {
       "camera": null,
@@ -150,6 +150,364 @@
         "playing": false,
         "sheet": false,
         "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": "run",
+        "flat": false,
+        "grid": false,
+        "height": 817,
+        "part": null,
+        "pitch": 13.0,
+        "time": 0.2833,
+        "width": 1244,
+        "yaw": 66.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-09T10:17:41Z",
+      "model": "grey_seal.bbmodel",
+      "number": 3,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 17,
+        "frames": 18,
+        "length": 0.3,
+        "playing": true
+      },
+      "point": null,
+      "reply": {
+        "at": "2026-12-10T06:21:24Z",
+        "change": "923041cbcd2e",
+        "text": "Reworked the galumph (walk and run) to move like a real seal's: slower and with a much bigger heave. Walk: 1.7 heaves a second (was 2), stride 5 texels (was 4); the chest rises 2 texels and 8 degrees on the fore flippers (was 1 and 4), the back folds into a 4-texel hump (was 2), the pelvis hops 1 texel as it is drawn forward (new) and the head swings up 8 degrees with each lift (new). Run: 2.7 heaves a second (was 3.3), stride 6.5 (was 6), chest up 3 texels and 12 degrees, hump 5, hop 1.5, head 12 degrees. Planted flippers now slide 0.12 (walk) and 0.19 (run) texel, no sinking; speeds 0.51 and 1.08 blocks per second. In the deepest fold the loin, pelvis and hind flipper roots slide 1 to 4 texels into the wider box in front of them: inside it, so it does not show. If something else looks unlike a seal, please name the animation and the moment."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "Make the animations like a real seal",
+      "version": {
+        "built": "2026-12-09T10:08:31Z",
+        "hash": "f6072c27bed6"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 17,
+        "playing": true,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": "run",
+        "flat": false,
+        "grid": false,
+        "height": 817,
+        "part": null,
+        "pitch": 11.0,
+        "time": 0.3167,
+        "width": 1244,
+        "yaw": 50.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-10T06:26:16Z",
+      "model": "grey_seal.bbmodel",
+      "number": 4,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 19,
+        "frames": 22,
+        "length": 0.37,
+        "playing": false
+      },
+      "point": null,
+      "reply": {
+        "at": "2026-12-10T06:26:57Z",
+        "change": null,
+        "text": "Nothing changed yet: I put a question up on what looks awful in the run (too fast and jittery, the folding, the head, the flippers), so I change the right thing. I will rework the run from your answer."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "The running looks awful",
+      "version": {
+        "built": "2026-12-10T06:18:55Z",
+        "hash": "0ff6a508bc1e"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 19,
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": null,
+      "created": "2026-12-10T06:27:06Z",
+      "model": null,
+      "number": 5,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-10T06:26:46Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Too fast and jittery",
+                "The folding looks broken",
+                "Head flings too much",
+                "Flippers look wrong"
+              ],
+              "text": ""
+            },
+            "header": "Run",
+            "kind": "multiple",
+            "options": [
+              {
+                "description": "Fewer, longer heaves: about 1.8 a second with a longer, smoother rock of the whole body",
+                "label": "Too fast and jittery",
+                "recommended": true
+              },
+              {
+                "description": "Less telescoping of the loin into the chest; the body rocks as one wave instead (the flippers may slide a little more)",
+                "label": "The folding looks broken",
+                "recommended": false
+              },
+              {
+                "description": "The head held steadier, swinging about 4 degrees instead of 12",
+                "label": "Head flings too much",
+                "recommended": false
+              },
+              {
+                "description": "Different fore flipper motion: say how in Other",
+                "label": "Flippers look wrong",
+                "recommended": false
+              }
+            ],
+            "question": "What makes the run look awful to you? It now heaves 2.7 times a second: each time the chest rises 3 texels, the loin folds 6.5 texels into the chest under a 5-texel hump, and the head swings 12 degrees. Pick all that apply (or write what you see)."
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T06:33:12Z",
+        "change": "2ab673fad142",
+        "text": "Reworked walk and run for all four points. Slower: the run is now 1.8 heaves a second (was 2.7), 10 texels a heave in 0.55 s; the walk 1.25 a second (was 1.7), 6.5 texels in 0.8 s. Folding: the whole body now hitches forward as one; the loin no longer slides into the chest (was up to 6.5 texels), the arch over the hind flippers is 2 texels and the joint opens nowhere (new penetration 0.94 texel at most, no gap). Head: the neck turns against the chest's pitch, so the head stays nearly level and nods 3 (walk) or 4 (run) degrees (was up to 12). Flippers: planted while the back arches, then in each lunge they lift 1.5 to 2 texels and reach 20 degrees forward and settle back as the body overtakes them. Planted parts slide 0.01 to 0.07 texel; speeds 0.51 and 1.14 blocks per second."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": ""
+    },
+    {
+      "camera": {
+        "animation": "walk",
+        "flat": false,
+        "grid": false,
+        "height": 817,
+        "part": null,
+        "pitch": 28.0,
+        "time": 0.1833,
+        "width": 1244,
+        "yaw": 88.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-10T06:51:14Z",
+      "model": "grey_seal.bbmodel",
+      "number": 6,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 11,
+        "frames": 48,
+        "length": 0.8,
+        "playing": false
+      },
+      "point": null,
+      "reply": {
+        "at": "2026-12-10T06:52:35Z",
+        "change": "ce900f5ab4eb",
+        "text": "Walk and run are now one flowing motion: the arch of the back and the chest's lift are one wave that runs forward along the body, each lasting the whole cycle and overlapping (before, the arch had only the planted half and the lunge only the other half, with nothing moving across). The arch peaks 0.3 of a cycle in, the chest's lift in the middle of the lunge, the head's nod a moment after it. The planted pause is shorter too: the lunge now takes half the walk's cycle (was 0.4) and 0.55 of the run's (was 0.5). Contacts still exact: planted flippers slide 0.01 to 0.14 texel, no sinking, no joint opens."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "Make the walk and run not two seperate motions (tail and then body) but one seamsless (less time between the movements)",
+      "version": {
+        "built": "2026-12-10T06:31:38Z",
+        "hash": "0b0a6260b1eb"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 11,
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": "sleep",
+        "flat": false,
+        "grid": false,
+        "height": 830,
+        "part": null,
+        "pitch": 15.0,
+        "time": 12.0,
+        "width": 1244,
+        "yaw": 81.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-10T06:52:34Z",
+      "model": "grey_seal.bbmodel",
+      "number": 7,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 720,
+        "frames": 721,
+        "length": 12.0,
+        "playing": false
+      },
+      "point": null,
+      "reply": {
+        "at": "2026-12-10T06:53:16Z",
+        "change": "ccafd0d5ac4a",
+        "text": "Yes, with the texture rather than a part: the blink texture grey_seal_blink already has the eyes shut, and an eyelid box sliding out of the face is against the style guide. The tools have no way yet for a clip to show that texture, so I marked it in the card for the game: sleep now has marks eyes_shut at 2.0 s (once it has settled) and eyes_open at 8.8 s (at the yawn); the game is to hold the blink texture between them, through the whole sleep. The review page cannot show this yet, so the eyes still look open here. I wrote it up for the owner (feedback/grey_seal-eyes-shut-in-sleep.md) so the game and the page learn it."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "Is it possible to make it squint or close it eyes while sleeping?",
+      "version": {
+        "built": "2026-12-10T06:51:47Z",
+        "hash": "66de319c6199"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 720,
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": "run",
+        "flat": false,
+        "grid": false,
+        "height": 817,
+        "part": null,
+        "pitch": 22.0,
+        "time": 0.25,
+        "width": 1244,
+        "yaw": 83.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-10T07:40:25Z",
+      "model": "grey_seal.bbmodel",
+      "number": 8,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 15,
+        "frames": 33,
+        "length": 0.55,
+        "playing": false
+      },
+      "point": {
+        "cube": "front_leg_left",
+        "face": "west",
+        "part": "body/front_leg_left",
+        "pivot": [
+          -6.0,
+          7.0,
+          -5.0
+        ],
+        "pixel": [
+          625,
+          478
+        ],
+        "position": [
+          -7.0,
+          4.71,
+          -1.93
+        ],
+        "side": "mob's left",
+        "texel": [
+          8,
+          41
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T07:44:20Z",
+        "change": "54137f06b34b",
+        "evidence": {
+          "region": [
+            593,
+            446,
+            657,
+            510
+          ],
+          "region_changed": 1991,
+          "region_pixels": 4096,
+          "view_changed": 9950,
+          "view_pixels": 1016348
+        },
+        "text": "Fore flippers bigger: 2x6x4 -> 2x7x6 texels (one longer, two broader), the shoulder pivot 1 texel higher and 1 further back; at rest the tip now lies 0.39 texel above the ground (was 0.72). The texture paints them by the same rules (claws on the new tip row). The gaits were solved again for the new size: planted flippers slide 0.01 (walk) and 0.04 (run) texel, no sinking; no joint opens in any clip."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "Make his flippers a bit bigger in the model",
+      "version": {
+        "built": "2026-12-10T06:51:47Z",
+        "hash": "66de319c6199"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 15,
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": "walk",
+        "flat": false,
+        "grid": false,
+        "height": 817,
+        "part": null,
+        "pitch": 26.0,
+        "time": 0.0,
+        "width": 1244,
+        "yaw": 76.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-10T09:35:58Z",
+      "model": "grey_seal.bbmodel",
+      "number": 9,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 0,
+        "frames": 48,
+        "length": 0.8,
+        "playing": false
+      },
+      "point": null,
+      "reply": null,
+      "stage": "animated",
+      "status": "open",
+      "text": "Improve the walk cycle, it's to continues with just a continuous circular motion and no slow downs inbetween like it's robbing.",
+      "version": {
+        "built": "2026-12-10T07:40:54Z",
+        "hash": "079919870288"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 0,
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
       }
     }
   ]

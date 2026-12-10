@@ -6,22 +6,29 @@ real_animal = "Grey seal (Halichoerus grypus)"
 habitat = "Cold rocky coasts and beaches"
 size = { length = 2.6, height = 0.8, width = 0.8 }   # blocks, standing
 neighbours = ["dolphin", "turtle"]
-stage = "texture"
+stage = "animated"
 source = "script"
 palettes = ["badger_grey", "badger_dark"]
 authors = ["Daniel Sonnleitner"]
 tools = "build.py with a coding agent"
 
 [animations]
-walk = "A slow galumph: the fore flippers pull, the back arches, the chest slides forward; hind flippers held up"
-run = "A faster galumph with a higher arch and longer reach, the fore flippers together"
+walk = "A slow galumph: planted, the back arches; then the chest lunges up and forward and the fore flippers reach; hind flippers held up"
+run = "A faster galumph: longer heaves, a higher lunge"
 swim = "The hips and hind flippers sweep side to side, the fore flippers against the body"
 breathe = "The body swells and settles, slow and irregular"
-sway = "Neck and head drift and nod; the hind flippers curl and spread slowly"
-scratch = "A fore flipper scratches the face or belly in three quick strokes, the head tilting towards it"
+sway = "Neck and head drift a little to each side and nod"
+scratch = "A fore flipper reaches to the throat and chest and scratches in three quick strokes, the head tilting towards it"
 eat_ground = "Grabs the food, shakes the head and tosses it up to swallow (the loop), back to rest"
 bask = "Rolls onto its side into the banana pose, head and hind flippers raised (the loop), and back"
 sleep = "Settles flat, head down, slow breaths (the loop); a yawn and a stretch, up"
+
+[play]
+swim = { claims = ["hips", "hind_leg_right", "hind_leg_left"] }
+scratch = { every = [15, 45] }
+eat_ground = { loop = [0.6, 3.0], claims = ["neck", "head", "jaw"] }
+bask = { loop = [3.0, 8.6], hurry = { from = 8.6, to = 11.0, least = 1.0 }, claims = ["body", "neck", "head", "jaw", "front_leg_right", "front_leg_left", "hips", "tail", "hind_leg_right", "hind_leg_left"] }
+sleep = { loop = [2.4, 8.4], marks = { eyes_shut = 2.0, eyes_open = 8.8 }, hurry = { from = 9.6, to = 12.0, least = 1.0 }, claims = ["body", "neck", "head", "jaw", "front_leg_right", "front_leg_left", "hips", "tail", "hind_leg_right", "hind_leg_left"] }
 
 [planned]
 hiss = "Threat: head raised, mouth wide open, growling"

@@ -23,3 +23,15 @@ A note in `rigs/README.md` or `docs/animating.md` on body-contact gaits
 use the quadruped rig with hand-keyed walks, or a `pinniped` rig with
 flipper part names and a galumph helper in `gait`. The walrus
 (`mob/walrus`) has the same body plan.
+
+In the animation stage: the play data reads a gait's stride from every
+part with `leg` in its name, the hind flippers too, though they never
+touch the ground. It came out right only by making the galumph exact
+in the mob's frame: the chest (with the fore flippers) and the pelvis
+(with the hind flippers) each move back exactly as fast as the ground
+while planted, and forward at a steady speed while not. An eased
+forward slide, or a fore flipper swinging forward and back, makes the
+flippers drift backwards in the air before they land; `measure` then
+reads a touchdown at 0.83 instead of 0, and a stride 20 % off. A way
+to name which parts carry the mob (the belly here) and which legs to
+read the stride from would help body-contact gaits.

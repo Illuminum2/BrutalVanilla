@@ -57,6 +57,9 @@ own_scale(anim, "body", x=1.01 + wave(0.01, 2.0))     # 0 to 2 % wider, one brea
   2 s with half as much height. The small row asks for a breath in 0.8
   to 1.2 s and height at most a third, so the breath got faster and
   flatter; that goes in the list of what changed.
+- grey_seal (2.6 blocks): one breath in 3 s, every other one deeper,
+  `x=1.012 + wave(0.009, 3.0) + wave(0.003, 6.0, 0.25)`,
+  `y=1.003 + wave(0.003, 3.0)` in a loop of 6 s.
 
 ## Examples
 
