@@ -17,7 +17,6 @@ DARK = ramp("lynx_dark")
 
 LEGS = ["front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left"]
 EARS = ["ear_right", "ear_left"]
-TAIL_PIVOT = (12, 8)   # y, z of the tail's pivot: the brush is what lies more than 2.5 from it
 
 # The skull's front, from the face grid in build.py: one dark eye texel at column 1 (and 4 by the
 # mirror), row 1 (y 10); a darker texel of fur under it, the face darkening down to the muzzle.
@@ -40,6 +39,12 @@ EAR_INNER = """
     d2 d2
     d3 f6
     f4 f5
+"""
+
+# The cub's small ear front (2 x 2): a darker rim over the lighter inside.
+CUB_EAR = """
+    d1 d1
+    d1 d3
 """
 
 
@@ -69,8 +74,16 @@ def spots(p):
     return where & (p.noise(1.3, seed=9) > threshold)
 
 
-def brush(p):
-    return np.hypot(p.y - TAIL_PIVOT[0], p.z - TAIL_PIVOT[1]) > 2.5
+def brush(pivot):
+    """The black brush: the tail beyond 2.5 texels from its pivot (y, z)."""
+    return lambda p: np.hypot(p.y - pivot[1], p.z - pivot[2]) > 2.5
+
+
+def cub(p):
+    """The cub's plain near-black coat (lynx_dark, 0 .. 3): orientation, joints, a soft mottling."""
+    base = 1.9 + (p.ny > 0.5) * 0.8 - (p.ny < -0.5) * 0.8 - (p.nz > 0.5) * 0.4 + (p.y - 6) / 10
+    base -= (p.joint < 1) & (p.y > 2)
+    return base + 0.6 * (p.noise(5.0, seed=3) - 0.5)
 
 
 def toes(p):
@@ -78,14 +91,24 @@ def toes(p):
     return np.isin(p.cube, LEGS) & (p.nz < -0.5) & (p.y < 1) & (p.fx != 1)
 
 
-def paint(model, blink=False, coat_name=None):
-    """Paint the main texture; with blink=True the same with the eyes shut."""
+def paint(model, blink=False, form=None):
+    """Paint the main texture or the cub's ("young"); with blink=True the same with the eyes shut."""
     sheet = Sheet(model.read())
+    if form == "young":
+        # Near-black and plain: no spots, no brush; the muzzle and the eyes the darkest step.
+        sheet.shade(DARK, break_up(cub, shift=0.8, speckle=0.0))
+        sheet.shade(DARK, break_up(0.8, shift=0.5, speckle=0.0), cubes="muzzle")
+        sheet.feature("ear_right", "north", CUB_EAR, {"d": DARK}, mirror=True)
+        sheet.feature("skull", "north", LID if blink else EYE, {"d": DARK, "f": DARK}, at=(1, 1), mirror=True)
+        sheet.match_flush()
+        if sheet.warnings:
+            raise ValueError("\n".join(sheet.warnings))
+        return sheet.image
     sheet.shade(FUR, lambda p: np.clip(break_up(coat, shift=1.0)(p), 2, 7))
     sheet.shade(FUR, lambda p: np.clip(break_up(face, shift=0.8, speckle=0.0)(p), 1, 6), cubes="skull")
     sheet.shade(DARK, break_up(lambda p: 1.8 + (p.ny > 0.5) * 0.8, shift=0.6, speckle=0.0), cubes="muzzle")
     sheet.shade(DARK, break_up(lambda p: 2.2 + (p.y - 10) * 0.3, shift=0.5, speckle=0.0), where=spots)
-    sheet.shade(DARK, break_up(1.2, shift=0.6, speckle=0.0), cubes="tail", where=brush)
+    sheet.shade(DARK, break_up(1.2, shift=0.6, speckle=0.0), cubes="tail", where=brush(model.part("tail").pivot))
     sheet.shade(DARK, 2, where=toes)   # a flat step: small marks
     sheet.shade(DARK, break_up(2.0, shift=0.6, speckle=0.0), cubes=EARS, faces=["up", "east", "west", "south"])
     sheet.feature("ear_right", "north", EAR_INNER, {"d": DARK, "f": FUR}, mirror=True)
