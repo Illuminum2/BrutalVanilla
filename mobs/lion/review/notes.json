@@ -30,7 +30,7 @@
     }
   ],
   "mob": "lion",
-  "next": 7,
+  "next": 10,
   "notes": [
     {
       "camera": null,
@@ -446,7 +446,7 @@
         "unverified": "the view did not change around the clicked point: 0/4096 px changed in the 64x64 region (506, 302)-(570, 366) around the clicked point, 0/845288 px in the whole view"
       },
       "stage": "animated",
-      "status": "resolved",
+      "status": "accepted",
       "text": "The front of the neck shouldnt clip so awkward on eat ground",
       "version": {
         "built": "2026-12-10T14:39:31Z",
@@ -458,6 +458,198 @@
         "playing": false,
         "sheet": false,
         "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": "eat_ground",
+        "flat": false,
+        "grid": false,
+        "height": 641,
+        "part": null,
+        "pitch": 9.0,
+        "time": 4.8,
+        "width": 1346,
+        "yaw": 65.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-10T14:51:48Z",
+      "model": "lion.bbmodel",
+      "number": 7,
+      "page_lang": "de",
+      "playback": {
+        "fps": 60,
+        "frame": 288,
+        "frames": 289,
+        "length": 4.8,
+        "playing": false
+      },
+      "point": {
+        "cube": "skull",
+        "face": "west",
+        "part": "body/head",
+        "pivot": [
+          0.0,
+          16.0,
+          -12.0
+        ],
+        "pixel": [
+          520,
+          290
+        ],
+        "position": [
+          -4.0,
+          16.05,
+          -17.59
+        ],
+        "side": "mob's left",
+        "texel": [
+          113,
+          29
+        ]
+      },
+      "reply": null,
+      "stage": "animated",
+      "status": "open",
+      "text": "the eating effect shouldn't shake his head that much it looks weird",
+      "version": {
+        "built": "2026-12-10T14:48:24Z",
+        "hash": "6bf39b8e7b98"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 288,
+        "playing": false,
+        "sheet": false,
+        "tab": "variants"
+      }
+    },
+    {
+      "camera": {
+        "animation": "eat_ground",
+        "flat": false,
+        "grid": false,
+        "height": 641,
+        "part": null,
+        "pitch": -31.0,
+        "time": 4.8,
+        "width": 1346,
+        "yaw": 111.0,
+        "zoom": 1.32
+      },
+      "created": "2026-12-10T15:02:26Z",
+      "model": "lion.bbmodel",
+      "number": 8,
+      "page_lang": "de",
+      "playback": {
+        "fps": 60,
+        "frame": 288,
+        "frames": 289,
+        "length": 4.8,
+        "playing": false
+      },
+      "point": {
+        "cube": "chest",
+        "face": "south",
+        "part": "body",
+        "pivot": [
+          0.0,
+          14.0,
+          0.0
+        ],
+        "pixel": [
+          688,
+          341
+        ],
+        "position": [
+          -0.71,
+          9.36,
+          0.0
+        ],
+        "side": "back",
+        "texel": [
+          38,
+          20
+        ]
+      },
+      "reply": null,
+      "stage": "animated",
+      "status": "open",
+      "text": "This needs to be white",
+      "version": {
+        "built": "2026-12-10T14:53:34Z",
+        "hash": "4951e452c067"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 288,
+        "playing": false,
+        "sheet": false,
+        "tab": "variants"
+      }
+    },
+    {
+      "camera": {
+        "animation": "eat_ground",
+        "flat": false,
+        "grid": false,
+        "height": 641,
+        "part": null,
+        "pitch": -1.0,
+        "time": 4.8,
+        "width": 669,
+        "yaw": 330.0,
+        "zoom": 1.32
+      },
+      "created": "2026-12-10T15:03:01Z",
+      "model": "lion.bbmodel",
+      "number": 9,
+      "page_lang": "de",
+      "playback": {
+        "fps": 60,
+        "frame": 288,
+        "frames": 289,
+        "length": 4.8,
+        "playing": false
+      },
+      "point": {
+        "cube": "jaw",
+        "face": "north",
+        "part": "body/head/jaw",
+        "pivot": [
+          0.0,
+          13.0,
+          -19.0
+        ],
+        "pixel": [
+          496,
+          308
+        ],
+        "position": [
+          -0.18,
+          11.94,
+          -22.0
+        ],
+        "side": "front",
+        "texel": [
+          75,
+          42
+        ]
+      },
+      "reply": null,
+      "stage": "animated",
+      "status": "open",
+      "text": "The bear shouldn't be voxels but a 2D plane",
+      "version": {
+        "built": "2026-12-10T14:53:34Z",
+        "hash": "4951e452c067"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 288,
+        "playing": false,
+        "sheet": false,
+        "tab": "variants"
       }
     }
   ]
