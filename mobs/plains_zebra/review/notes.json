@@ -13,10 +13,17 @@
       "open_notes": [],
       "page_lang": "de",
       "stage": "model"
+    },
+    {
+      "at": "2026-12-10T14:59:56Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "de",
+      "stage": "texture"
     }
   ],
   "mob": "plains_zebra",
-  "next": 8,
+  "next": 13,
   "notes": [
     {
       "camera": null,
@@ -450,6 +457,368 @@
         "playing": false,
         "sheet": false,
         "tab": "model"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 714,
+        "part": null,
+        "pitch": 22.0,
+        "time": 0.0,
+        "width": 1167,
+        "yaw": 248.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-10T14:45:30Z",
+      "model": "plains_zebra.bbmodel",
+      "number": 8,
+      "original": "dünnere mähne",
+      "page_lang": "de",
+      "point": {
+        "cube": "neck",
+        "face": "east",
+        "part": "body/neck",
+        "pivot": [
+          0.0,
+          20.0,
+          -7.0
+        ],
+        "pixel": [
+          613,
+          234
+        ],
+        "position": [
+          3.0,
+          26.06,
+          -7.82
+        ],
+        "side": "mob's right",
+        "texel": [
+          100,
+          6
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T14:48:42Z",
+        "change": "e98d7ee5b38b",
+        "evidence": {
+          "region": [
+            581,
+            202,
+            645,
+            266
+          ],
+          "region_changed": 3935,
+          "region_pixels": 4096,
+          "view_changed": 96892,
+          "view_pixels": 833238
+        },
+        "text": "Mane thinner: 2 -> 1 texel proud of the crest (4 wide x 11 long, following the neck that is now 1 texel taller), so it lies on the neck instead of standing off it; its stripes are 2 texels apart as before. check: 0 problems."
+      },
+      "stage": "texture",
+      "status": "resolved",
+      "text": "thinner mane",
+      "version": {
+        "built": "2026-12-10T14:43:51Z",
+        "hash": "7dbf2c72c967"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 714,
+        "part": null,
+        "pitch": 15.0,
+        "time": 0.0,
+        "width": 1167,
+        "yaw": 279.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-10T14:47:25Z",
+      "model": "plains_zebra.bbmodel",
+      "number": 9,
+      "original": "bessere connectio zum kopf",
+      "page_lang": "de",
+      "point": {
+        "cube": "skull",
+        "face": "east",
+        "part": "body/neck/head",
+        "pivot": [
+          0.0,
+          23.0,
+          -11.0
+        ],
+        "pixel": [
+          662,
+          257
+        ],
+        "position": [
+          3.0,
+          23.97,
+          -13.03
+        ],
+        "side": "mob's right",
+        "texel": [
+          24,
+          30
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T14:48:43Z",
+        "change": "e98d7ee5b38b",
+        "evidence": {
+          "region": [
+            630,
+            225,
+            694,
+            289
+          ],
+          "region_changed": 636,
+          "region_pixels": 4096,
+          "view_changed": 3650,
+          "view_pixels": 833238
+        },
+        "text": "Neck-to-head connection: the neck box is 11 tall instead of 10, its top 1 texel further into the skull. The skull-neck joint's contact 15 -> 25.5 square texels (+70%), its overlap 1.23 -> 1.20, so the head no longer meets the neck at a bare edge. Head, muzzle and ears unchanged, overall still 2.21 blocks long, 1.77 high. check: 0 problems."
+      },
+      "stage": "texture",
+      "status": "resolved",
+      "text": "better connection to the head",
+      "version": {
+        "built": "2026-12-10T14:47:09Z",
+        "hash": "37b88faf4cec"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 702,
+        "part": null,
+        "pitch": 16.0,
+        "time": 0.0,
+        "width": 1167,
+        "yaw": 93.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-10T14:49:07Z",
+      "model": "plains_zebra.bbmodel",
+      "number": 10,
+      "page_lang": "de",
+      "point": {
+        "cube": "neck",
+        "face": "west",
+        "part": "body/neck",
+        "pivot": [
+          0.0,
+          20.0,
+          -7.0
+        ],
+        "pixel": [
+          565,
+          260
+        ],
+        "position": [
+          -3.0,
+          23.26,
+          -7.84
+        ],
+        "side": "mob's left",
+        "texel": [
+          92,
+          9
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T14:49:45Z",
+        "change": "0f1c66f95e7a",
+        "evidence": {
+          "region": [
+            533,
+            228,
+            597,
+            292
+          ],
+          "region_changed": 1288,
+          "region_pixels": 4096,
+          "view_changed": 3010,
+          "view_pixels": 819234
+        },
+        "text": "Neck stripes laid along the neck's own axis: the stripe coordinate on the neck and the mane is now taken along the neck's lean (25 degrees about (0, 20, -7)) instead of along the world's z, so the bands cross the neck perpendicular to its length and no longer run diagonally down it. Body, legs and head unchanged; period still 4.2 texels, 46% black; 8 colours; check: 0 problems."
+      },
+      "stage": "texture",
+      "status": "resolved",
+      "text": "nicht schträg dieses teil",
+      "version": {
+        "built": "2026-12-10T14:48:25Z",
+        "hash": "4b96b65c006f"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "attachments": [
+        "7d8badc17be1f328.png"
+      ],
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 714,
+        "part": null,
+        "pitch": 16.0,
+        "time": 0.0,
+        "width": 1167,
+        "yaw": 93.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-10T14:49:35Z",
+      "model": "plains_zebra.bbmodel",
+      "number": 11,
+      "original": "so",
+      "page_lang": "de",
+      "point": {
+        "cube": "neck",
+        "face": "west",
+        "part": "body/neck",
+        "pivot": [
+          0.0,
+          20.0,
+          -7.0
+        ],
+        "pixel": [
+          538,
+          247
+        ],
+        "position": [
+          -3.0,
+          24.54,
+          -9.82
+        ],
+        "side": "mob's left",
+        "texel": [
+          91,
+          7
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T14:50:32Z",
+        "change": "24be615f6d02",
+        "evidence": {
+          "region": [
+            506,
+            215,
+            570,
+            279
+          ],
+          "region_changed": 2497,
+          "region_pixels": 4096,
+          "view_changed": 4430,
+          "view_pixels": 833238
+        },
+        "text": "Neck and mane stripes finer, as in your photo: the stripe period on the neck and the mane is 4.2 -> 3.0 texels (46% black unchanged), so the neck carries about 4 bands instead of 3, and the mane's bars are 2 -> 1.5 texels apart, reading as a fine black-and-white brush. The body and the legs keep the 4.2 period. 8 colours, check: 0 problems. If the photo means something else on the neck, say which part."
+      },
+      "stage": "texture",
+      "status": "resolved",
+      "text": "like this (the attached photo)",
+      "version": {
+        "built": "2026-12-10T14:49:28Z",
+        "hash": "a7d8d219cdd0"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 702,
+        "part": null,
+        "pitch": 27.0,
+        "time": 0.0,
+        "width": 1167,
+        "yaw": 62.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-10T14:51:48Z",
+      "model": "plains_zebra.bbmodel",
+      "number": 12,
+      "original": "mach eine schöne verindungen / Überhgang vom körper zum Kopf",
+      "page_lang": "de",
+      "point": {
+        "cube": "neck",
+        "face": "west",
+        "part": "body/neck",
+        "pivot": [
+          0.0,
+          20.0,
+          -7.0
+        ],
+        "pixel": [
+          574,
+          241
+        ],
+        "position": [
+          -3.0,
+          26.59,
+          -9.01
+        ],
+        "side": "mob's left",
+        "texel": [
+          92,
+          6
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T14:52:44Z",
+        "change": "a740962c09f9",
+        "evidence": {
+          "region": [
+            542,
+            209,
+            606,
+            273
+          ],
+          "region_changed": 1411,
+          "region_pixels": 4096,
+          "view_changed": 2898,
+          "view_pixels": 819234
+        },
+        "text": "Body-to-head transition: on the neck the stripe coordinate starts as the body's at the neck's base (y 17), bends into the neck's own axis over 6 texels (y 23), and hands on to the head's coordinate over its top 3 texels (y 24 to 27), so the bands run unbroken from the withers into the face instead of breaking at the shoulder or under the jaw; the rows within a texel of a joint are a step darker on both boxes. 8 colours, check: 0 problems."
+      },
+      "stage": "texture",
+      "status": "resolved",
+      "text": "make a nice connection / transition from the body to the head",
+      "version": {
+        "built": "2026-12-10T14:50:15Z",
+        "hash": "95237bd78d27"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
       }
     }
   ]

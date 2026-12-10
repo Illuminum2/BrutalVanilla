@@ -12,7 +12,7 @@ the stripes, the black muzzle, the hooves and the tail tuft are painted; no box 
 Part list (texels, w x h x l):
   body              chest 8x9x12 (the withers), rump 8x8x10: the belly rises a texel to the flank
     neck            6x10x6, rests leaning forward 25 degrees about its base's middle
-      mane          a block 4 wide x 10 long x 2 proud on the crest, the hair painted in its middle (notes 3, 5, 7)
+      mane          a block 4 wide x 10 long x 1 proud on the crest, the hair painted along it (notes 3, 5, 7, 8)
       head          skull 6x6x8; rests 7 degrees nose-down against the neck (tilt 18, lean 25)
         muzzle      4x4x4, tipped 6 degrees further nose-down about the skull's front (MUZZLE_TIP)
           jaw       4x1x4 under the muzzle; only it opens
@@ -47,6 +47,8 @@ Face (front of the skull, 6 wide x 6 high, top row first; E eye on the side, M m
 
 from brutalvanilla.build import Box, Model, Part, mirror
 
+import texture
+
 NECK_LEAN = -25   # the neck's top forward: flatter, so the head is carried low and relaxed
 HEAD_TILT = 18    # the head back against the neck: net 7 degrees nose-down, the face near level
 MUZZLE_TIP = 0    # muzzle and jaw level with the skull (note 2: angled forward, not hanging)
@@ -62,12 +64,12 @@ def build(form=None):
     # The neck turns about the middle of its base, not its front, so its base stays inside the
     # chest from the alert (neck up) to the graze (neck down).
     neck = body.add(Part("neck", pivot=(0, 20, -7), rotation=(NECK_LEAN, 0, 0)))
-    neck.add(Box("neck", (6, 10, 6))).at((-3, 16, -11))
+    neck.add(Box("neck", (6, 11, 6))).at((-3, 16, -11))
 
     # The erect mane: a flat plate in the mob's middle plane, along the neck's crest from the
     # withers to the poll (note 3). Painted black and white in the texture stage.
     mane = neck.add(Part("mane", pivot=(0, 16, -5)))
-    mane.add(Box("mane", (4, 10, 2))).at((-2, 16, -5))
+    mane.add(Box("mane", (4, 11, 1))).at((-2, 16, -5))
 
     head = neck.add(Part("head", pivot=(0, 23, -11), rotation=(HEAD_TILT, 0, 0)))
     head.add(Box("skull", (6, 6, 8))).at((-3, 22, -19))
@@ -97,4 +99,6 @@ def build(form=None):
     tuft = tail.add(Part("tail_tuft", pivot=(-2, 13, 11)))
     tuft.add(Box("tail_tuft", (4, 5, 0))).at((-2, 8, 11))
 
+    mob.add_texture("plains_zebra", texture.paint(mob))
+    mob.add_texture("plains_zebra_blink", texture.paint(mob, blink=True))
     return mob
