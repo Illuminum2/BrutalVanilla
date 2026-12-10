@@ -1,0 +1,390 @@
+{
+  "events": [
+    {
+      "at": "2026-12-10T14:47:56Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "de",
+      "stage": "concept"
+    },
+    {
+      "at": "2026-12-10T14:52:42Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "de",
+      "stage": "model"
+    },
+    {
+      "at": "2026-12-10T15:08:23Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "de",
+      "stage": "texture"
+    },
+    {
+      "at": "2026-12-10T15:22:40Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "de",
+      "stage": "animated"
+    }
+  ],
+  "mob": "dire_wolf",
+  "next": 7,
+  "notes": [
+    {
+      "camera": null,
+      "created": "2026-12-10T14:47:32Z",
+      "model": null,
+      "number": 1,
+      "page_lang": "de",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-10T14:46:46Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Drop snow"
+              ],
+              "text": ""
+            },
+            "header": "Snow coat",
+            "kind": "single",
+            "options": [
+              {
+                "description": "winter (thicker, greyer) already covers the cold season",
+                "label": "Drop snow",
+                "recommended": true
+              },
+              {
+                "description": "stylised; recorded as a contributor decision",
+                "label": "Keep snow",
+                "recommended": false
+              }
+            ],
+            "question": "The idea's snow coat (pale, snowy steppe) is doubtful: the dire wolf lived in the Americas south of the ice sheets and was rare north of about 42 degrees N, while the grey wolf held the far north. Keep it anyway?"
+          },
+          {
+            "answer": {
+              "picked": [
+                "young",
+                "old",
+                "winter",
+                "dark"
+              ],
+              "text": ""
+            },
+            "header": "Forms and coats",
+            "kind": "multiple",
+            "options": [
+              {
+                "description": "pup: short broad muzzle, round ears, big paws",
+                "label": "young",
+                "recommended": false
+              },
+              {
+                "description": "grey muzzle, scars, a torn ear",
+                "label": "old",
+                "recommended": false
+              },
+              {
+                "description": "thicker and greyer",
+                "label": "winter",
+                "recommended": false
+              },
+              {
+                "description": "near-black, woodland",
+                "label": "dark",
+                "recommended": false
+              }
+            ],
+            "question": "Which forms and coats should be made after the main model?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T14:47:44Z",
+        "change": "104853be2e36",
+        "text": "Dropped the snow coat from the card and behaviour.md (the dire wolf lived south of the ice sheets; winter covers the cold season). To be made after the main model: the forms young and old, the coats winter and dark."
+      },
+      "stage": "concept",
+      "status": "resolved",
+      "text": ""
+    },
+    {
+      "camera": null,
+      "created": "2026-12-10T14:49:51Z",
+      "model": null,
+      "number": 2,
+      "page_lang": "de",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-10T14:49:40Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "1.65 x 1.2 x 0.65"
+              ],
+              "text": ""
+            },
+            "header": "Size",
+            "kind": "single",
+            "options": [
+              {
+                "description": "shoulders at 15, ears at 19, chest 10 wide; bigger than the lynx as in life",
+                "label": "1.65 x 1.2 x 0.65",
+                "recommended": true
+              },
+              {
+                "description": "ears at 16, shoulders at about 12: lower than the lynx",
+                "label": "Keep 1.6 x 1.0 x 0.5",
+                "recommended": false
+              }
+            ],
+            "question": "The card's size (1.6 x 1.0 x 0.5 blocks) is too small for its height: a real dire wolf stands about 0.8 m at the shoulder, more than a lynx (0.6-0.75 m), and our lynx already has its back at 13 texels and its ear tips at 20 (1.25 blocks). Keeping the same relation, the dire wolf's shoulders sit at 15 texels, its ear tips at 19, its ruffed chest 10 wide. Change the card to 1.65 x 1.2 x 0.65 blocks?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T14:52:02Z",
+        "change": "d0979d28a42c",
+        "text": "Card size set to 1.65 x 1.2 x 0.65 blocks. The model measures 0.62 x 1.19 x 1.63 blocks without the tail (10 x 19 x 26 texels; 29.5 long with the tail): shoulders at 15, rump at 14, head top 16, ear tips 19."
+      },
+      "stage": "model",
+      "status": "resolved",
+      "text": ""
+    },
+    {
+      "camera": null,
+      "created": "2026-12-10T14:54:22Z",
+      "model": null,
+      "number": 3,
+      "page_lang": "de",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-10T14:53:26Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "New ramp wolf_fur"
+              ],
+              "text": ""
+            },
+            "header": "Coat ramp",
+            "kind": "single",
+            "options": [
+              {
+                "description": "grizzled grey-brown, between badger_grey and squirrel_grey",
+                "label": "New ramp wolf_fur",
+                "recommended": true
+              },
+              {
+                "description": "warmer, browner grey",
+                "label": "Reuse squirrel_grey",
+                "recommended": false
+              },
+              {
+                "description": "neutral, colder grey",
+                "label": "Reuse badger_grey",
+                "recommended": false
+              }
+            ],
+            "question": "The coat needs a coarse grey-brown no ramp has: badger_grey is a neutral grey, squirrel_grey too red-brown. A new ramp wolf_fur, 7 shades from a cool near-black grey to a warm buff (2b2a2c 3f3b39 56504a 6f675d 897f72 a39886 bcb19d), the back painted from its darker steps, the belly, throat and cheeks from lynx_cream, nose and lips from lynx_dark, the eyes amber (goblin_eye), teeth and mouth from crocodile_tooth and crocodile_tongue. Agreed?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T14:56:37Z",
+        "change": "06957f293b4a",
+        "text": "New ramp style/palettes/wolf_fur.hex (7 shades, hue 270 to 39 deg, lightness 0.17 to 0.68) with its row in the palettes README; the coat uses steps 0 to 5 (step 6 on 1 speckle texel). The texture has 16 colours: wolf_fur 7, lynx_cream 4, lynx_dark 2, goblin_eye 1, crocodile_tooth 1, crocodile_tongue 1."
+      },
+      "stage": "texture",
+      "status": "resolved",
+      "text": ""
+    },
+    {
+      "attachments": [
+        "18e42946b606bb1e.png"
+      ],
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 684,
+        "part": null,
+        "pitch": 7.0,
+        "time": 0.0,
+        "width": 1346,
+        "yaw": 15.0,
+        "zoom": 1.62
+      },
+      "created": "2026-12-10T14:58:45Z",
+      "model": "dire_wolf.bbmodel",
+      "number": 4,
+      "page_lang": "de",
+      "point": null,
+      "reply": {
+        "at": "2026-12-10T15:00:35Z",
+        "change": "ff1152497a63",
+        "text": "Main coat now white: badger_white (5 shades, cool grey 8f9096 to warm off-white ece7da) shaded by orientation and height, no saddle, no foreleg stripe, no dark tail tip; the ears' backs and inner ears a warm tinge (lynx_cream 1-4); black nose (lynx_dark 0-1) and a black lip line along the muzzle's sides; eyes dark amber (goblin_eye 0) instead of bright amber. 14 colours, no flat-area warning. The grey-brown wolf_fur ramp stays for a coat in the variants step. Recorded in behaviour.md under Contributor decisions."
+      },
+      "stage": "texture",
+      "status": "resolved",
+      "text": "Color according to this",
+      "version": {
+        "built": "2026-12-10T14:56:20Z",
+        "hash": "f1ba47974a93"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 697,
+        "part": null,
+        "pitch": 7.0,
+        "time": 0.0,
+        "width": 1346,
+        "yaw": 30.0,
+        "zoom": 1.23
+      },
+      "created": "2026-12-10T15:00:46Z",
+      "model": "dire_wolf.bbmodel",
+      "number": 5,
+      "page_lang": "de",
+      "point": {
+        "cube": "muzzle",
+        "face": "west",
+        "part": "body/head",
+        "pivot": [
+          0.0,
+          13.0,
+          -9.0
+        ],
+        "pixel": [
+          584,
+          361
+        ],
+        "position": [
+          -3.0,
+          11.27,
+          -15.77
+        ],
+        "side": "mob's left",
+        "texel": [
+          36,
+          50
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T15:01:40Z",
+        "change": "c3c408535774",
+        "evidence": {
+          "region": [
+            552,
+            329,
+            616,
+            393
+          ],
+          "region_changed": 2036,
+          "region_pixels": 4096,
+          "view_changed": 44538,
+          "view_pixels": 938162
+        },
+        "text": "Black lip lines removed: the muzzle's sides are now coat only (badger_white 2-3). Head 1 texel higher: skull y 10..16 -> 11..17, muzzle y 11..13 -> 12..14, jaw y 10..11 -> 11..12, neck pivot y 13 -> 14, ear tips 19 -> 20; the head still sits 1 into the chest (contact 32 square texels). Overall height 1.19 -> 1.25 blocks; card height set to 1.25."
+      },
+      "stage": "texture",
+      "status": "resolved",
+      "text": "REMOVE THOSE black stripes and his head should be 1 px higher",
+      "version": {
+        "built": "2026-12-10T15:00:15Z",
+        "hash": "d1bc80021872"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 684,
+        "part": null,
+        "pitch": 14.0,
+        "time": 0.0,
+        "width": 1346,
+        "yaw": 61.0,
+        "zoom": 1.23
+      },
+      "created": "2026-12-10T15:05:18Z",
+      "model": "dire_wolf.bbmodel",
+      "number": 6,
+      "page_lang": "de",
+      "point": {
+        "cube": "muzzle",
+        "face": "up",
+        "part": "body/head",
+        "pivot": [
+          0.0,
+          14.0,
+          -9.0
+        ],
+        "pixel": [
+          444,
+          327
+        ],
+        "position": [
+          -2.98,
+          14.0,
+          -16.75
+        ],
+        "side": "top",
+        "texel": [
+          33,
+          47
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T15:05:58Z",
+        "change": "1599f6e19a86",
+        "evidence": {
+          "region": [
+            412,
+            295,
+            476,
+            359
+          ],
+          "region_changed": 2511,
+          "region_pixels": 4096,
+          "view_changed": 24421,
+          "view_pixels": 920664
+        },
+        "text": "Muzzle and jaw are now one group 'muzzle', tipped 12 degrees nose-down about the muzzle's top back edge (0, 14, -14), as the badger's: the nose bridge slopes from the forehead (y 14) to y 13.2 at the nose; the nose tip from z -18 to -17.9, the jaw's bottom from y 11 to 10.2. Muzzle and jaw sink 0.4 and 0.5 texels into the skull at the back, no gap; the jaw still opens on its own."
+      },
+      "stage": "texture",
+      "status": "resolved",
+      "text": "Can you angle the entire muzzle?",
+      "version": {
+        "built": "2026-12-10T15:01:25Z",
+        "hash": "37791c8e8e81"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    }
+  ]
+}

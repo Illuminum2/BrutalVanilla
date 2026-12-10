@@ -205,6 +205,11 @@ kind = "motion"
 play = "action"
 means = "Neck stretched forward, jaw open, bellowing"
 
+[howl]
+kind = "motion"
+play = "action"
+means = "A long call with the head raised high, muzzle up and jaw a little open, held while the call lasts (the loop section)"
+
 [display]
 kind = "motion"
 play = "action"

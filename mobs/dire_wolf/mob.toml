@@ -1,0 +1,47 @@
+id = "dire_wolf"
+name = "Dire wolf"
+rig = "quadruped"
+tier = "signature"
+real_animal = "Dire wolf (Aenocyon dirus), extinct"
+habitat = "Open plains, cold steppe and dry open woodland, in packs"
+size = { length = 1.65, height = 1.25, width = 0.65 }   # blocks, standing, without the tail; the idea had 1.6 x 1.0 x 0.5 (notes 2 and 5)
+neighbours = ["wolf", "polar_bear"]
+stage = "animated"
+source = "script"
+palettes = ["badger_white", "lynx_cream", "lynx_dark", "goblin_eye", "crocodile_tooth", "crocodile_tongue", "wolf_fur"]
+authors = ["AntonGschwendtner"]
+tools = "build.py with a coding agent"
+
+[animations]
+walk = "Lateral four-beat walk, the head nodding a little with each front step"
+trot = "Diagonal trot, its travelling gait: head low and steady, back level, tail straight out"
+run = "A lope, a slow rotary gallop: back flexing, head low, ears back, tail out"
+breathe = "The deep chest swells and settles"
+sway = "The heavy head drifts a little to each side and nods"
+ear_flick = "An ear flicks back and up again"
+sniff = "The nose lifts and works the air in two or three small nods"
+warn = "Head low, ears back, teeth bared, braced on the front legs; holds the stare with growls (the loop)"
+attack = "A lunge and a wide bite, then a pull back on braced legs"
+howl = "Standing, the muzzle raised about 45 degrees, jaw open; one long howl (the loop)"
+eat_ground = "Braced over the kill: tearing bites with a pull back (the loop)"
+sleep = "Lies down curled, the head on the forepaws; slow breathing and an ear twitch (the loop); gets up with a stretch"
+
+[planned]
+shake = "Shakes the coat dry, from the head back to the tail"
+
+[play]
+warn = { loop = [0.8, 2.5], claims = ["jaw", "tail", "ear_right", "ear_left"] }
+attack = { claims = ["jaw", "tail", "ear_right", "ear_left"], marks = { hit = 0.38 } }
+howl = { loop = [1.0, 3.9], claims = ["head", "jaw", "tail", "ear_right", "ear_left"] }
+eat_ground = { loop = [0.7, 2.7], claims = ["head", "jaw"] }
+sleep = { loop = [3.0, 7.8], hurry = { from = 9.9, to = 12.1, least = 1.0 }, claims = ["body", "head", "muzzle", "jaw", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "ear_right", "ear_left"] }
+ear_flick = { every = [3, 10] }
+sniff = { every = [6, 20] }
+
+[forms]
+old = "grey muzzle, a heavier head and neck, scarred, a torn ear"
+young = "pup with a short broad muzzle, round ears and big paws"
+
+[coats]
+dark = "near-black coat; woodland"
+winter = "thicker and greyer; the cold season"
