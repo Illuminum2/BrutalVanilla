@@ -188,4 +188,6 @@ reviewer's notes. Its tabs are the item's stages:
   them all);
 - `game/` holds nothing that belongs to no member.
 
-It warns when a sprite has more than 12 colours.
+It warns when a sprite has more than 12 colours. `--all` also checks
+the [drops table](drops.md#the-checks) against the mobs and the
+families.

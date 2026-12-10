@@ -20,7 +20,7 @@ colour in every cut it has.
 The reworked vanilla animals keep the vanilla item ids (`beef`,
 `porkchop`, `mutton`, `chicken`, `rabbit` and their cooked ids), so
 vanilla recipes keep working. Their sprites are drawn from scratch,
-close to vanilla's silhouette.
+close to vanilla's silhouette ([which cut each is](drops.md#the-vanilla-animals-meat)).
 
 ## The cuts
 
@@ -42,57 +42,12 @@ close to vanilla's silhouette.
 
 ## Which animal has which cut
 
-By size: the largest animals have four cuts (steak, ribs, haunch,
-shank), large ones three, medium ones two, small ones one. Pure
-predators and riding or tamed animals have none. The table is the drops
-proposal of 2026-12-10 (issue #197); a change to it is decided there
-first.
-
-| Mob | Meat cuts (each raw and cooked) |
-|---|---|
-| cattle | steak, ribs, shank |
-| bison | steak, ribs, haunch, shank |
-| musk_ox | steak, ribs, haunch |
-| moose | steak, ribs, haunch, shank |
-| red_deer | steak, ribs, haunch |
-| reindeer | steak, ribs, haunch |
-| alpine_ibex | chop, haunch |
-| alpine_chamois | chop, haunch |
-| saiga_antelope | chop, haunch |
-| addax | chop, haunch |
-| reticulated_giraffe | steak, ribs, haunch, shank |
-| plains_zebra | steak, ribs, haunch |
-| common_hippopotamus | steak, ribs, haunch, shank |
-| african_bush_elephant | steak, ribs, haunch, shank |
-| woolly_mammoth | steak, ribs, haunch, shank |
-| white_rhinoceros | steak, ribs, haunch, shank |
-| woolly_rhinoceros | steak, ribs, haunch, shank |
-| domestic_pig | chop, ribs, haunch |
-| wild_boar | chop, ribs, haunch |
-| bear | steak, ribs, haunch |
-| capybara | chop, haunch |
-| domestic_sheep | haunch, chop |
-| european_rabbit | small game |
-| alpine_marmot | small game |
-| eurasian_beaver | small game, tail |
-| red_squirrel | small game |
-| three_banded_armadillo | small game |
-| chicken | whole bird, drumstick |
-| western_capercaillie | whole bird, breast |
-| common_ostrich | drumstick, breast, steak |
-| heron | whole bird |
-| european_herring_gull | whole bird |
-| northern_pike | fillet, cutlet |
-| great_white_shark | fillet, cutlet |
-| grey_seal | steak, blubber |
-| walrus | steak, ribs, blubber |
-| orca | blubber |
-| crocodile | tail |
-
-No meat: polar_bear, grey_wolf, dire_wolf, eurasian_lynx, lion, tiger,
-sabre_toothed_tiger, spotted_hyena, badger, striped_skunk,
-eurasian_otter, golden_eagle, griffon_vulture, parrot, horse, donkey,
-mule, dromedary, green_sea_turtle; and the mobs with no drops at all.
+The [drops table](drops.md) holds it: each mob's `meat` in
+[`style/drops.toml`](../../style/drops.toml) names its cuts. A change
+is decided there first, then the cut families follow. By size: the
+largest animals have four cuts (steak, ribs, haunch, shank), large ones
+three, medium ones two, small ones one. Pure predators and riding or
+tamed animals have none.
 
 ## Raw and cooked
 
