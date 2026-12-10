@@ -1,5 +1,5 @@
 """The white hen, the main model; the rooster (form male) and the chick (form young) follow in the
-variants step, from their own lines in BODIES.
+variants step, from their own lines in BODIES; the coat dark (brown) is a texture in each.
 
 Size: the card's 0.5 x 0.6 x 0.3 blocks. A Leghorn hen is about 40 cm long and 40 cm to the top of
 the head; the model is 1.4 times that, as small birds here are (the capercaillie cock, 74-85 cm in
@@ -47,7 +47,8 @@ from brutalvanilla.build import Box, Model, Part, mirror
 
 import texture
 
-# Each form's boxes as (size, corner) and its pivots, texels. Only the hen is made now.
+# Each form's boxes as (size, corner) and its pivots, texels. A form without a box (the chick's
+# breast, wattle and comb) leaves it out.
 BODIES = {
     None: dict(body=((6, 5, 7), (-3, 3, -3)), breast=((4, 3, 1), (-2, 4, -4)),
                head_pivot=(0, 8, -3), head=((4, 4, 3), (-2, 7, -5)), beak=((2, 1, 2), (-1, 8, -7)),
@@ -55,6 +56,27 @@ BODIES = {
                tail_pivot=(0, 7, 4), tail=((4, 4, 2), (-2, 6, 3)), tail_tilt=20,
                wing_pivot=(3, 8, -2), wing=((1, 4, 6), (3, 4, -2)),
                leg_pivot=(2, 4, 0), leg=((1, 3, 1), (2, 1, -1)), foot=((3, 1, 4), (1, 0, -3))),
+    # The rooster: a texel taller on longer legs, the head a texel higher, a comb 3 high and 3 long,
+    # wattles hanging 3 below the beak, and the tail a plume 4 x 5 x 2 tipped 38 degrees back (the
+    # hen's is 4 x 4 x 2 at 20): the contributor's choice A of two tails, made smaller and thinner
+    # (an upright block, a long plume and a tuft with a sickle plate read wrong). 15 texels to the
+    # comb
+    # to a half taller than a hen).
+    "male": dict(body=((6, 5, 7), (-3, 4, -3)), breast=((4, 3, 1), (-2, 5, -4)),
+                 head_pivot=(0, 9, -3), head=((4, 4, 3), (-2, 8, -5)), beak=((2, 1, 2), (-1, 9, -7)),
+                 wattle=((2, 3, 1), (-1, 6, -6)), comb=((2, 3, 3), (-1, 12, -5)),
+                 tail_pivot=(0, 8, 4), tail=((4, 5, 2), (-2, 7, 3)), tail_tilt=38,
+                 wing_pivot=(3, 9, -2), wing=((1, 4, 6), (3, 5, -2)),
+                 leg_pivot=(2, 5, 0), leg=((1, 4, 1), (2, 1, -1)), foot=((3, 1, 4), (1, 0, -3))),
+    # The chick of a few weeks: a round ball of down 4 x 3 x 5 with a head as wide as the body, a
+    # short beak, a stub of a tail, little wings and short legs; 6 texels high (0.38 blocks: a
+    # chick is about 10-15 cm, so this is at the small-animal limit and above it, as vanilla's
+    # baby chicken is drawn large too).
+    "young": dict(body=((4, 3, 5), (-2, 1, -2)),
+                  head_pivot=(0, 4, -2), head=((4, 3, 3), (-2, 3, -4)), beak=((2, 1, 1), (-1, 4, -5)),
+                  tail_pivot=(0, 3, 3), tail=((2, 1, 1), (-1, 3, 2)), tail_tilt=20,
+                  wing_pivot=(2, 4, -1), wing=((1, 2, 3), (2, 2, -1)),
+                  leg_pivot=(1, 2, 0), leg=((1, 2, 1), (1, 0, -1)), foot=((2, 1, 2), (1, 0, -2))),
 }
 
 
@@ -69,11 +91,13 @@ def build(form=None):
 
     body = mob.add(Part("body", pivot=(0, 4, 0)))
     body.add(box("body", shape["body"]))
-    body.add(box("breast", shape["breast"]))
+    if "breast" in shape:
+        body.add(box("breast", shape["breast"]))
 
     head = body.add(Part("head", pivot=shape["head_pivot"]))
     for name in ("head", "beak", "wattle", "comb"):
-        head.add(box(name, shape[name]))
+        if name in shape:
+            head.add(box(name, shape[name]))
 
     tail = body.add(Part("tail", pivot=shape["tail_pivot"], rotation=(shape["tail_tilt"], 0, 0)))
     tail.add(box("tail", shape["tail"]))
@@ -98,8 +122,10 @@ def build(form=None):
     lay_egg(mob)
 
     name = mob.name if form is None else f"{mob.name}_{form}"
-    mob.add_texture(name, texture.paint(mob, form=form))
-    mob.add_texture(f"{name}_blink", texture.paint(mob, blink=True, form=form))
+    for coat in (None, "dark"):
+        coat_name = name if coat is None else f"{name}_{coat}"
+        mob.add_texture(coat_name, texture.paint(mob, form=form, coat=coat))
+        mob.add_texture(f"{coat_name}_blink", texture.paint(mob, blink=True, form=form, coat=coat))
     return mob
 
 
