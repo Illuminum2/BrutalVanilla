@@ -154,6 +154,18 @@ class Claim(Repos):
         self.assertTrue((self.b / "backlog" / "red_fox.md").exists())
         self.assertEqual(workflow.git(self.b, "branch", "--list", "mob/red_fox").stdout.strip(), "")
 
+    def test_claim_in_a_worktree_of_its_own(self):
+        """Each mob in its own worktree, made detached at the remote's main; a refused claim leaves it there."""
+        tree = self.a / ".worktrees" / "red_fox"
+        run(self.a, "worktree", "add", "--detach", str(tree), "origin/main")
+        self.configure(tree)
+        with self.assertRaisesRegex(workflow.WorkflowError, "no idea backlog/otter.md"):
+            workflow.claim(tree, "otter")
+        self.assertEqual(self.branch(tree), "HEAD")
+        self.assertEqual(workflow.claim(tree, "red_fox"), "mob/red_fox")
+        self.assertEqual(self.branch(tree), "mob/red_fox")
+        self.assertEqual(self.branch(self.a), "main")
+
     def test_unknown_idea(self):
         with self.assertRaisesRegex(workflow.WorkflowError, "no idea backlog/otter.md"):
             workflow.claim(self.a, "otter")
@@ -222,7 +234,7 @@ class Ship(Repos):
     def test_refused_on_another_branch(self):
         self.notes()
         run(self.a, "switch", "main")
-        with self.assertRaisesRegex(workflow.WorkflowError, "switch to mob/red_fox"):
+        with self.assertRaisesRegex(workflow.WorkflowError, "ship from the mob.s worktree on mob/red_fox"):
             workflow.ship(self.a, "red_fox")
 
     def test_ships(self):
@@ -381,7 +393,7 @@ class Status(Update):
         workflow.update(self.a, "red_fox", "A longer tail")
         text = self.text(self.b)
         self.assertIn("an update is open on update/red_fox-1", text)
-        self.assertIn("next: git switch update/red_fox-1", text)
+        self.assertIn("git worktree add .worktrees/red_fox update/red_fox-1", text)
 
     def test_on_the_update_branch(self):
         workflow.update(self.a, "red_fox", "A longer tail")

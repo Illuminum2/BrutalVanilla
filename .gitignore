@@ -17,3 +17,4 @@ mobs/*/review/language.json
 mobs/*/review/source/
 mobs/*/review/changes/
 mobs/*/options/
+.worktrees/

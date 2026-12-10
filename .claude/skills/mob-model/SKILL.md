@@ -130,8 +130,11 @@ only when nothing is left to do: only while it blocks does the page show
 you waiting and let the contributor approve; at every other moment it
 shows you working. Never run it in the background or as a quick check
 (`notes <id>` reads the notes). A wait that prints `NOTHING YET` is run
-again at once, however long the contributor takes; never end your turn
-to ask in the conversation. A note's `attached image:` lines are
+again at once, however long the contributor takes. Your turn ends only
+in `notes <id> --wait`, never in the conversation: never end it to ask,
+to report or to say the stage is ready; whenever you are about to stop,
+run the wait instead
+([your turn ends only in `notes --wait`](../../../AGENTS.md#your-turn-ends-only-in-notes---wait)). A note's `attached image:` lines are
 pictures from the contributor: open those the note needs, one at a time
 ([looking at images](../../../AGENTS.md#looking-at-images)).
 
@@ -139,6 +142,8 @@ Offer two options side by side (`notes <id> --options A B --ask "..."`,
 [review](../../../docs/review.md#two-options)) only when there are two
 genuinely different routes and the choice is a matter of taste for the
 contributor (a silhouette decision); not for small things, at most about once per stage.
+A second round on the same question names its options anew
+(`--letters N M`), so the answer cannot be mistaken for the first round's.
 
 For each round of notes:
 

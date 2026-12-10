@@ -18,7 +18,13 @@
 // cube, its group, the group's parent ...). Shift adds to the selection; shift on something already selected
 // takes it out, splitting a selected group into its other children and a cube into its other cells. The
 // selection goes with a note (noteSelection) and the agent reads it in `notes`.
-"use strict";
+//
+// The tree is built by initParts once the viewers exist (page.js); Parts is null until then.
+
+import { TEXT, t } from "./i18n.js";
+import { $, el } from "./helpers.js";
+import { requestDraw, shownSlots } from "./models.js";
+import { Editor } from "./editor.js";
 
 Object.assign(TEXT.en, {
   parts_title: "Parts", parts_show_all: "Show all", parts_hide_all: "Hide all",
@@ -49,7 +55,10 @@ Object.assign(TEXT.de, {
   sel_except: "{0} ohne {1} Voxel", sel_items: "{0} ausgewählt",
 });
 
-const Parts = (() => {
+export let Parts = null;
+export function initParts() { Parts = buildParts(); }
+
+function buildParts() {
   const marks = new Map();           // group path ("body/head") or cube key ("body/head::skull") -> hidden (true/false)
   let items = [];                    // the selection
   let scene = null;                  // the scene the tree was built from
@@ -185,7 +194,7 @@ const Parts = (() => {
 
   function changed() {
     render();
-    if (window.Editor) Editor.selectionChanged();
+    if (Editor) Editor.selectionChanged();
     requestDraw();
   }
 
@@ -450,4 +459,4 @@ const Parts = (() => {
     anyHidden: () => [...marks.values()].some(Boolean),
     any: () => items.length > 0,
   };
-})();
+}
