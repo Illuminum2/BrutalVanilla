@@ -8,7 +8,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-from . import bbmodel, bbwrite, build, check, geometry, items, joints, play, preview, refs, render, review, reviewcmd, sprite, texture, workflow
+from . import bbmodel, bbwrite, build, check, geometry, items, joints, meat, play, preview, refs, render, review, reviewcmd, sprite, texture, workflow
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -274,6 +274,7 @@ def main(argv=None) -> int:
     reviewcmd.add_parsers(sub)
     workflow.add_parsers(sub)
     refs.add_parsers(sub)
+    meat.add_parsers(sub)
     args = parser.parse_args(argv)
     if args.command == "preview":
         if args.frames < 1 or args.scale < 1 or args.sheet_scale < 1:

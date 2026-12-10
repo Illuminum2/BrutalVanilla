@@ -13,7 +13,7 @@ AGENTS.md  CLAUDE.md          guide for coding agents: the pipelines and what th
 .github/                      CI (workflows/) and the issue forms (ISSUE_TEMPLATE/)
 docs/                         what every pipeline shares: this file, setup, review, vocabulary
 docs/mobs/                    the mob pipeline's guides: workflow, layout, building, checking, texturing, animating, clips/
-docs/items/                   the item pipeline's guides: workflow, layout, icons (the pipeline is not open yet)
+docs/items/                   the item pipeline's guides: workflow, layout, icons, meat (the pipeline is not open yet)
 style/style-guide.md          the look every asset must match
 style/palettes/<material>.hex colour ramps, one RRGGBB per line, dark to light
 rigs/<rig>.toml               rig types: required part and animation names
