@@ -13,10 +13,17 @@
       "open_notes": [],
       "page_lang": "en",
       "stage": "model"
+    },
+    {
+      "at": "2026-12-10T15:33:15Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "texture"
     }
   ],
   "mob": "common_frog",
-  "next": 2,
+  "next": 16,
   "notes": [
     {
       "camera": null,
@@ -113,6 +120,1014 @@
       "stage": "concept",
       "status": "accepted",
       "text": ""
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 873,
+        "part": null,
+        "pitch": 8.0,
+        "time": 0.0,
+        "width": 1430,
+        "yaw": 52.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-10T15:02:02Z",
+      "model": "common_frog.bbmodel",
+      "number": 2,
+      "page_lang": "en",
+      "point": {
+        "cube": "jaw",
+        "face": "north",
+        "part": "body/head/jaw",
+        "pivot": [
+          0.0,
+          3.0,
+          -1.0
+        ],
+        "pixel": [
+          582,
+          500
+        ],
+        "position": [
+          -0.57,
+          2.36,
+          -4.0
+        ],
+        "side": "front",
+        "texel": [
+          51,
+          12
+        ]
+      },
+      "points": [
+        {
+          "cube": "jaw",
+          "face": "north",
+          "part": "body/head/jaw",
+          "pivot": [
+            0.0,
+            3.0,
+            -1.0
+          ],
+          "pixel": [
+            582,
+            500
+          ],
+          "position": [
+            -0.57,
+            2.36,
+            -4.0
+          ],
+          "side": "front",
+          "texel": [
+            51,
+            12
+          ]
+        },
+        {
+          "cube": "throat",
+          "face": "north",
+          "part": "body/head/jaw/throat",
+          "pivot": [
+            0.0,
+            2.0,
+            -1.0
+          ],
+          "pixel": [
+            538,
+            542
+          ],
+          "position": [
+            0.94,
+            1.3,
+            -4.0
+          ],
+          "side": "front",
+          "texel": [
+            16,
+            17
+          ]
+        }
+      ],
+      "reply": {
+        "at": "2026-12-10T15:03:14Z",
+        "change": "d64da818d39f",
+        "evidence": {
+          "region": [
+            550,
+            468,
+            614,
+            532
+          ],
+          "region_changed": 201,
+          "region_pixels": 4096,
+          "regions": [
+            {
+              "region": [
+                550,
+                468,
+                614,
+                532
+              ],
+              "region_changed": 201,
+              "region_pixels": 4096
+            },
+            {
+              "region": [
+                506,
+                510,
+                570,
+                574
+              ],
+              "region_changed": 1243,
+              "region_pixels": 4096
+            }
+          ],
+          "view_changed": 15279,
+          "view_pixels": 1248390
+        },
+        "text": "The head now tapers down: skull 6 wide (unchanged), jaw 6 -> 4 wide (x -2..2, one texel in on each side) and 3 long (it stopped 1 texel into the body, to avoid flicker against the body's sides), throat 4 -> 2 wide (x -1..1, two texels in from the skull on each side). The skull's underside beside the jaw is painted pale (lip) instead of mouth pink. Size unchanged: 8 x 6 x 8 texels. If you meant shorter from the front instead of narrower, say so and I'll set them back."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "Remove these two mouth layers, the head is smaller anyways. Make the lowest mouth layer two voxels smaller, and the one above one voxel smaller",
+      "version": {
+        "built": "2026-12-10T15:00:22Z",
+        "hash": "b6c437646cb8"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 886,
+        "part": null,
+        "pitch": 18.0,
+        "time": 0.0,
+        "width": 1430,
+        "yaw": 44.0,
+        "zoom": 0.61
+      },
+      "created": "2026-12-10T15:03:35Z",
+      "model": "common_frog.bbmodel",
+      "number": 3,
+      "page_lang": "en",
+      "point": null,
+      "reply": {
+        "at": "2026-12-10T15:04:17Z",
+        "change": "2b6d05006ab2",
+        "text": "Body 4 -> 6 texels wide (x -3..3), now as wide as the head; the arms and hind legs moved out with it. Overall 8 x 6 x 8 -> 10 wide x 6 high x 8 long texels (card width 0.5 -> 0.6 blocks). Height and length unchanged; say if you want it taller or longer too."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "Make the body a bit bigger",
+      "version": {
+        "built": "2026-12-10T15:03:01Z",
+        "hash": "8f40013f3941"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 886,
+        "part": null,
+        "pitch": 7.0,
+        "time": 0.0,
+        "width": 1430,
+        "yaw": 34.0,
+        "zoom": 0.61
+      },
+      "created": "2026-12-10T15:03:56Z",
+      "model": "common_frog.bbmodel",
+      "number": 4,
+      "page_lang": "en",
+      "point": {
+        "cube": "throat",
+        "face": "north",
+        "part": "body/head/jaw/throat",
+        "pivot": [
+          0.0,
+          2.0,
+          -1.0
+        ],
+        "pixel": [
+          647,
+          516
+        ],
+        "position": [
+          0.3,
+          1.22,
+          -4.0
+        ],
+        "side": "front",
+        "texel": [
+          3,
+          17
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T15:04:44Z",
+        "change": "41b3809d8a70",
+        "evidence": {
+          "region": [
+            615,
+            484,
+            679,
+            548
+          ],
+          "region_changed": 1189,
+          "region_pixels": 4096,
+          "view_changed": 2147,
+          "view_pixels": 1266980
+        },
+        "text": "Throat box removed: 13 -> 12 boxes. The jaw's pale underside is now the throat, and breathing and the croak will swell the jaw down instead (behaviour.md updated: breathe, croak, eat_ground and sleep move the jaw). Under the head, the jaw (4 wide, y 2..3) is now the lowest layer, 2 texels above the ground."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "Remove this layer",
+      "version": {
+        "built": "2026-12-10T15:03:47Z",
+        "hash": "3319816766ca"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 873,
+        "part": null,
+        "pitch": 30.0,
+        "time": 0.0,
+        "width": 1430,
+        "yaw": 84.0,
+        "zoom": 0.61
+      },
+      "created": "2026-12-10T15:07:26Z",
+      "model": "common_frog.bbmodel",
+      "number": 5,
+      "page_lang": "en",
+      "point": {
+        "cube": "torso",
+        "face": "west",
+        "part": "body",
+        "pivot": [
+          0.0,
+          3.0,
+          1.0
+        ],
+        "pixel": [
+          803,
+          473
+        ],
+        "position": [
+          -3.0,
+          3.59,
+          3.01
+        ],
+        "side": "mob's left",
+        "texel": [
+          15,
+          6
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T15:09:44Z",
+        "change": "e1f66edca76b",
+        "evidence": {
+          "region": [
+            771,
+            441,
+            835,
+            505
+          ],
+          "region_changed": 0,
+          "region_pixels": 4096,
+          "view_changed": 4075,
+          "view_pixels": 1248390
+        },
+        "text": "The front legs were hidden: they sat at the body's sides (x 2..3, z -1..1), behind the hind thighs and feet. Moved forward under the head, at x 1..3, z -3..-1, and made 1 -> 2 wide (2x3x2, as thick as the hind legs). They now show from the front below the jaw and from the side in front of the hind toes. Their top texel reaches into the jaw, so the arm tucks under the chin. Still 12 boxes, 10 x 6 x 8 texels.",
+        "unverified": "the view did not change around the clicked point: 0/4096 px changed in the 64x64 region (771, 441)-(835, 505) around the clicked point, 4075/1248390 px in the whole view"
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "Add two voxels for front legs",
+      "version": {
+        "built": "2026-12-10T15:04:34Z",
+        "hash": "648b6018c203"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": null,
+      "created": "2026-12-10T15:08:53Z",
+      "model": null,
+      "number": 6,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-10T15:07:41Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [],
+              "text": "There only seem to be back legs, no front legs atm"
+            },
+            "header": "Front legs",
+            "kind": "single",
+            "options": [
+              {
+                "description": "each front leg 1 -> 2 wide (x 1..3), as the marmot's",
+                "label": "Thicker",
+                "recommended": false
+              },
+              {
+                "description": "a flat 2-texel hand at each leg's foot, pointing forward",
+                "label": "Hands",
+                "recommended": false
+              },
+              {
+                "description": "front legs 2 texels taller, the chest raised higher",
+                "label": "Longer",
+                "recommended": false
+              }
+            ],
+            "question": "Note 5, 'add two voxels for front legs': which do you mean? Now each front leg is 1 wide x 3 high x 2 long, under the chest at x 2..3."
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T15:09:39Z",
+        "change": "e1f66edca76b",
+        "text": "Understood: the front legs were there but hidden behind the folded hind legs. Done in note 5."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": ""
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 886,
+        "part": null,
+        "pitch": 0.0,
+        "time": 0.0,
+        "width": 1430,
+        "yaw": 30.0,
+        "zoom": 0.61
+      },
+      "created": "2026-12-10T15:09:08Z",
+      "model": "common_frog.bbmodel",
+      "number": 7,
+      "page_lang": "en",
+      "point": null,
+      "reply": {
+        "at": "2026-12-10T15:09:55Z",
+        "change": null,
+        "text": "This note was written on the build before note 5's change. The front legs now reach a texel further in than before: x 2..3 -> x 1..3 (the inner edge moved in by one, now 2 wide), and they also sit 2 texels further forward, under the head (z -1..1 -> z -3..-1), where they show. Another texel in (x 0..2) would make the two legs touch in the middle. If you'd rather keep them back under the body and only move them in (x 1..2, z -1..1, 1 wide), say so and I'll do that instead."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "Just move the front legs one voxel inwards each",
+      "version": {
+        "built": "2026-12-10T15:04:34Z",
+        "hash": "648b6018c203"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "attachments": [
+        "2333299563acf6d9.png"
+      ],
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 873,
+        "part": null,
+        "pitch": 17.0,
+        "time": 0.0,
+        "width": 712,
+        "yaw": 68.0,
+        "zoom": 0.61
+      },
+      "created": "2026-12-10T15:12:34Z",
+      "model": "common_frog.bbmodel",
+      "number": 9,
+      "page_lang": "en",
+      "point": null,
+      "reply": {
+        "at": "2026-12-10T15:14:31Z",
+        "change": "50f0c5b3b90f",
+        "text": "Hind legs 1 texel back: thigh z 0..4 -> 1..5, foot z -2..4 -> -1..5, hip pivot z 3 -> 4. Front legs redone after the photo: each now comes out of the chest's side under the head (shoulder at x 3, y 3, z -2), with a 1x3x2 arm slanting 20 degrees down and out to a flat 2x1x3 hand on the ground beside the head, fingers forward (x 3..5, z -4..-1). The arm is a part of its own (front_arm_right/left), turned about the wrist, so the hand stays exactly on the ground; the leg still turns at the shoulder for the animations. 14 boxes; overall 10 wide x 6 high x 9 long texels."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "Move the back legs one voxel to the back, redo the front legs completely, similar to this image",
+      "version": {
+        "built": "2026-12-10T15:10:50Z",
+        "hash": "ea5a17d20a08"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 873,
+        "part": null,
+        "pitch": 18.0,
+        "time": 0.0,
+        "width": 1430,
+        "yaw": 93.0,
+        "zoom": 0.61
+      },
+      "created": "2026-12-10T15:14:57Z",
+      "model": "common_frog.bbmodel",
+      "number": 10,
+      "page_lang": "en",
+      "point": {
+        "cube": "front_leg_left",
+        "face": "west",
+        "part": "body/front_leg_left/front_arm_left",
+        "pivot": [
+          -3.0,
+          0.0,
+          -2.0
+        ],
+        "pixel": [
+          652,
+          489
+        ],
+        "position": [
+          -3.17,
+          2.45,
+          -1.75
+        ],
+        "side": "mob's left",
+        "texel": [
+          54,
+          10
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T15:15:18Z",
+        "change": "4b990f85819d",
+        "evidence": {
+          "region": [
+            620,
+            457,
+            684,
+            521
+          ],
+          "region_changed": 1742,
+          "region_pixels": 4096,
+          "view_changed": 4246,
+          "view_pixels": 1248390
+        },
+        "text": "Front legs 1 texel back: arm z -3..-1 -> -2..0, hand z -4..-1 -> -3..0, shoulder pivot z -2 -> -1. To keep the hand from sitting inside the hind toes (they would have shared a texel and flickered), the hind foot is 1 texel shorter at the toes: 6 -> 5 long, z -1..5 -> 0..5, so the toes now end where the hands begin. Overall unchanged: 10 x 6 x 9 texels, 14 boxes."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "Move the front legs back one",
+      "version": {
+        "built": "2026-12-10T15:14:19Z",
+        "hash": "b5e06bd4b743"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 873,
+        "part": null,
+        "pitch": 2.0,
+        "time": 0.0,
+        "width": 1430,
+        "yaw": 182.0,
+        "zoom": 0.61
+      },
+      "created": "2026-12-10T15:15:57Z",
+      "model": "common_frog.bbmodel",
+      "number": 11,
+      "page_lang": "en",
+      "point": null,
+      "reply": {
+        "at": "2026-12-10T15:16:15Z",
+        "change": "989f2ab563d4",
+        "text": "Hind legs 1 texel in on each side: thigh and foot x 3..5 -> 2..4 (the thigh now sunk a texel into the torso's side), hip pivot x 4 -> 3. Across the hind legs 10 -> 8 texels; the hands still reach x 5, so the overall width stays 10. 14 boxes, check clean."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "The back legs are spread too far, move them inwards by one voxel each",
+      "version": {
+        "built": "2026-12-10T15:15:10Z",
+        "hash": "665679cedb7f"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 873,
+        "part": null,
+        "pitch": 24.0,
+        "time": 0.0,
+        "width": 1430,
+        "yaw": 136.0,
+        "zoom": 0.61
+      },
+      "created": "2026-12-10T15:16:46Z",
+      "model": "common_frog.bbmodel",
+      "number": 12,
+      "page_lang": "en",
+      "point": {
+        "cube": "hind_leg_left",
+        "face": "west",
+        "part": "body/hind_leg_left",
+        "pivot": [
+          -3.0,
+          2.0,
+          4.0
+        ],
+        "pixel": [
+          702,
+          530
+        ],
+        "position": [
+          -4.0,
+          2.22,
+          3.99
+        ],
+        "side": "mob's left",
+        "texel": [
+          34,
+          12
+        ]
+      },
+      "points": [
+        {
+          "cube": "hind_leg_left",
+          "face": "west",
+          "part": "body/hind_leg_left",
+          "pivot": [
+            -3.0,
+            2.0,
+            4.0
+          ],
+          "pixel": [
+            702,
+            530
+          ],
+          "position": [
+            -4.0,
+            2.22,
+            3.99
+          ],
+          "side": "mob's left",
+          "texel": [
+            34,
+            12
+          ]
+        },
+        {
+          "cube": "hind_leg_right",
+          "face": "south",
+          "part": "body/hind_leg_right",
+          "pivot": [
+            3.0,
+            2.0,
+            4.0
+          ],
+          "pixel": [
+            866,
+            485
+          ],
+          "position": [
+            3.3,
+            2.07,
+            5.0
+          ],
+          "side": "back",
+          "texel": [
+            11,
+            12
+          ]
+        }
+      ],
+      "reply": {
+        "at": "2026-12-10T15:17:16Z",
+        "change": "abe695ac76cb",
+        "evidence": {
+          "region": [
+            670,
+            498,
+            734,
+            562
+          ],
+          "region_changed": 3458,
+          "region_pixels": 4096,
+          "regions": [
+            {
+              "region": [
+                670,
+                498,
+                734,
+                562
+              ],
+              "region_changed": 3458,
+              "region_pixels": 4096
+            },
+            {
+              "region": [
+                834,
+                453,
+                898,
+                517
+              ],
+              "region_changed": 2748,
+              "region_pixels": 4096
+            }
+          ],
+          "view_changed": 24780,
+          "view_pixels": 1248390
+        },
+        "text": "Hind legs (thigh and foot together) turned 20 degrees out at the hip (yaw, pivot x 3, y 2, z 4): the knees and toes now point forward and out, the heels tuck in behind. The toes reach x 5.3 (was 4); overall 10.6 wide x 6 high x 9.3 long texels. Feet still flat on the ground (y 0), check clean."
+      },
+      "rounds": [
+        {
+          "created": "2026-12-10T15:20:15Z",
+          "kind": "instruction",
+          "page_lang": "en",
+          "reply": {
+            "at": "2026-12-10T15:20:53Z",
+            "change": "e970b7c850cc",
+            "evidence": {
+              "region": [
+                670,
+                498,
+                734,
+                562
+              ],
+              "region_changed": 2713,
+              "region_pixels": 4096,
+              "regions": [
+                {
+                  "region": [
+                    670,
+                    498,
+                    734,
+                    562
+                  ],
+                  "region_changed": 2713,
+                  "region_pixels": 4096
+                },
+                {
+                  "region": [
+                    834,
+                    453,
+                    898,
+                    517
+                  ],
+                  "region_changed": 2459,
+                  "region_pixels": 4096
+                }
+              ],
+              "view_changed": 21920,
+              "view_pixels": 1248390
+            },
+            "text": "Turn out at the hip 20 -> 12 degrees. The legs are now also rolled 15 degrees so the undersides face a little outwards: the outer edge lifts about half a texel, and the inner edge of the foot stays on the ground at y 0. The roll is a part of its own per leg (hind_tilt_right/left), turned about the leg's inner bottom edge, so the hip and heel pivots stay as they are for the animations. Overall 10 x 6 x 9.2 texels, check clean."
+          },
+          "text": "A bit less of an angle in that direction. Add an angle so the underside faces a bit towards the outside"
+        }
+      ],
+      "stage": "texture",
+      "status": "accepted",
+      "text": "Angle the back legs outside, like realistic",
+      "version": {
+        "built": "2026-12-10T15:16:07Z",
+        "hash": "08133f101f9d"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 873,
+        "part": null,
+        "pitch": 14.0,
+        "time": 0.0,
+        "width": 1430,
+        "yaw": 359.0,
+        "zoom": 0.61
+      },
+      "created": "2026-12-10T15:22:06Z",
+      "model": "common_frog.bbmodel",
+      "number": 13,
+      "page_lang": "en",
+      "point": {
+        "cube": "front_leg_right",
+        "face": "north",
+        "part": "body/front_leg_right/front_arm_right",
+        "pivot": [
+          3.0,
+          0.0,
+          -1.0
+        ],
+        "pixel": [
+          637,
+          506
+        ],
+        "position": [
+          2.87,
+          1.59,
+          -2.0
+        ],
+        "side": "front",
+        "texel": [
+          40,
+          11
+        ]
+      },
+      "points": [
+        {
+          "cube": "front_leg_right",
+          "face": "north",
+          "part": "body/front_leg_right/front_arm_right",
+          "pivot": [
+            3.0,
+            0.0,
+            -1.0
+          ],
+          "pixel": [
+            637,
+            506
+          ],
+          "position": [
+            2.87,
+            1.59,
+            -2.0
+          ],
+          "side": "front",
+          "texel": [
+            40,
+            11
+          ]
+        },
+        {
+          "cube": "front_leg_left",
+          "face": "north",
+          "part": "body/front_leg_left/front_arm_left",
+          "pivot": [
+            -3.0,
+            0.0,
+            -1.0
+          ],
+          "pixel": [
+            802,
+            512
+          ],
+          "position": [
+            -3.15,
+            1.34,
+            -2.0
+          ],
+          "side": "front",
+          "texel": [
+            46,
+            11
+          ]
+        }
+      ],
+      "reply": {
+        "at": "2026-12-10T15:22:17Z",
+        "change": "350bfc749112",
+        "evidence": {
+          "region": [
+            605,
+            474,
+            669,
+            538
+          ],
+          "region_changed": 904,
+          "region_pixels": 4096,
+          "regions": [
+            {
+              "region": [
+                605,
+                474,
+                669,
+                538
+              ],
+              "region_changed": 904,
+              "region_pixels": 4096
+            },
+            {
+              "region": [
+                770,
+                480,
+                834,
+                544
+              ],
+              "region_changed": 688,
+              "region_pixels": 4096
+            }
+          ],
+          "view_changed": 2247,
+          "view_pixels": 1248390
+        },
+        "text": "Front arms slant 20 -> 12 degrees out from vertical. The arm's top now sits about 0.6 texel further out under the chest, and the hands stay flat on the ground (x 3..5, z -3..0). Check clean."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "Less of an angle on the front legs",
+      "version": {
+        "built": "2026-12-10T15:20:41Z",
+        "hash": "bf53f3870a36"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 873,
+        "part": null,
+        "pitch": 10.0,
+        "time": 0.0,
+        "width": 1430,
+        "yaw": 41.0,
+        "zoom": 0.61
+      },
+      "created": "2026-12-10T15:23:03Z",
+      "model": "common_frog.bbmodel",
+      "number": 14,
+      "page_lang": "en",
+      "point": null,
+      "reply": {
+        "at": "2026-12-10T15:23:23Z",
+        "change": "732810e95d5c",
+        "text": "Front arms straight down now (slant 12 -> 0 degrees): each arm is an upright 1x3x2 column at x 3..4, z -2..0, against the chest's side, on its flat hand (x 3..5, z -3..0). Check clean."
+      },
+      "selection": [
+        {
+          "kind": "group",
+          "part": "body/front_leg_right/front_arm_right"
+        },
+        {
+          "cube": "front_leg_left",
+          "except": [],
+          "kind": "cube",
+          "part": "body/front_leg_left/front_arm_left"
+        }
+      ],
+      "stage": "texture",
+      "status": "accepted",
+      "text": "The front legs should basically not be angles sideways at all",
+      "version": {
+        "built": "2026-12-10T15:22:12Z",
+        "hash": "f0777133a859"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 873,
+        "part": null,
+        "pitch": 13.0,
+        "time": 0.0,
+        "width": 1430,
+        "yaw": 349.0,
+        "zoom": 0.61
+      },
+      "created": "2026-12-10T15:28:12Z",
+      "model": "common_frog.bbmodel",
+      "number": 15,
+      "page_lang": "en",
+      "point": null,
+      "reply": {
+        "at": "2026-12-10T15:28:47Z",
+        "change": "4f2ac135308e",
+        "text": "Front legs 1 texel in: arm x 3..4 -> 2..3 (its top row now inside the torso's side), hand x 3..5 -> 2..4. Then turned out 6 degrees at the shoulder (the hind legs turn 12), so the hands point a little outwards; no sideways slant. The hands touch the hind toes with about 0.2 texel overlap, not in one plane. Overall 9.5 x 6 x 9.2 texels, check clean."
+      },
+      "rounds": [
+        {
+          "created": "2026-12-10T15:29:49Z",
+          "kind": "instruction",
+          "page_lang": "en",
+          "reply": {
+            "at": "2026-12-10T15:30:05Z",
+            "change": "5e26bcb76257",
+            "text": "Front legs turned out further at the shoulder: 6 -> 10 degrees (the hind legs turn 12). The hands' fronts now reach x 4.3 (was 4.2). Check clean."
+          },
+          "text": "Angle them a little bit more"
+        },
+        {
+          "created": "2026-12-10T15:30:31Z",
+          "kind": "instruction",
+          "page_lang": "en",
+          "reply": {
+            "at": "2026-12-10T15:30:57Z",
+            "change": "701f0049dc26",
+            "text": "Turn on the up axis back to 0. Instead the front legs now roll 8 degrees on the front axis (the hind legs roll 15): arm and hand tilt together about their inner bottom edge, so the undersides face a little outwards. The inner edge of the hand stays on the ground, and the outer edge lifts about 0.3 texel. The tilt is its own part (front_tilt_right/left); the shoulder pivot stays for the animations. Check clean."
+          },
+          "text": "No the angle on the up axis should be zero. I meant angle on the front axis"
+        }
+      ],
+      "selection": [
+        {
+          "cube": "front_leg_right",
+          "except": [],
+          "kind": "cube",
+          "part": "body/front_leg_right/front_arm_right"
+        },
+        {
+          "kind": "group",
+          "part": "body/front_leg_right/front_foot_right"
+        },
+        {
+          "kind": "group",
+          "part": "body/front_leg_left"
+        }
+      ],
+      "stage": "texture",
+      "status": "accepted",
+      "text": "Move the front legs in one voxel. Then angle them outside, just a little not as much as the hind legs",
+      "version": {
+        "built": "2026-12-10T15:23:14Z",
+        "hash": "3bbd75101239"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
     }
   ]
 }

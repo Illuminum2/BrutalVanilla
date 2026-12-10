@@ -40,6 +40,7 @@ uses ([palette rule](../style-guide.md#textures)).
 | `squirrel_dark.hex` | New | Dark red squirrel coat (dark variant), near-black brown with a red cast, 6 shades: hue 8° to 28°, saturation 0.22 to 0.34, lightness 0.08 to 0.41 |
 | `squirrel_grey.hex` | New | Red squirrel winter coat (winter variant), warm grey-brown, 7 shades: hue 12° to 30°, saturation 0.10 to 0.22, lightness 0.15 to 0.64 |
 | `skunk_black.hex` | New | Striped skunk black fur, glossy brown-black, 6 shades: hue 260° (cool) to 5° (warm), saturation 0.06 to 0.12, lightness 0.09 to 0.28; no pure black, beside `heron_black` and `panda_brown` |
+| `frog_skin.hex` | New | Common frog skin, orange-brown, 7 shades: hue 8° to 35°, saturation 0.34 to 0.54, lightness 0.13 to 0.65; between `bear_fur` and `squirrel_fur`, less red than the squirrel; the darkest two for blotches, the mask and the pupils |
 
 ## Adding a ramp
 

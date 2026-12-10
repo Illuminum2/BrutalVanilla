@@ -28,7 +28,8 @@ What the idea leaves open:
   eyes shut, breathing slower.
 - Blinking is a texture swap (`common_frog_blink`).
 - Parts beyond the rig's: `jaw` (the lower jaw, hinged at the back of
-  the head), `tongue` inside it, `throat` under the jaw,
+  the head), `tongue` inside it (no throat box, contributor's note 4:
+  the jaw's pale underside is the throat, and the jaw swells down for it),
   `hind_foot_right` and `hind_foot_left` (shank and long foot, so the
   hind leg folds and stretches), and `tail`, empty in the adult and the
   tadpole's whole tail.
@@ -40,10 +41,10 @@ What the idea leaves open:
 | `walk` | moving | hind legs and feet push together; front legs together; `body` pitches up and arcs |
 | `run` | fleeing, into water | as the walk, longer: hind legs and feet stretch straight out behind, front legs reach forward |
 | `swim` | in water | hind legs and feet kick back together and fold; front legs along the body; `tail` waves (tadpole) |
-| `breathe` | always | `throat` up and down fast; `body` slow swell |
-| `eat_ground` | prey nearby | `body` short lunge; `head` dips; `jaw` drops; `tongue` out and back; `throat` gulp |
-| `croak` | now and then, spring nights | `throat` swells two or three times; `head` tilts up a little; `body` pumps |
-| `sleep` | night, resting | `body` presses flat; legs drawn tight; `head` lowers; `throat` slows |
+| `breathe` | always | `jaw` (the throat) swells down and back fast; `body` slow swell |
+| `eat_ground` | prey nearby | `body` short lunge; `head` dips; `jaw` drops; `tongue` out and back; `jaw` gulp |
+| `croak` | now and then, spring nights | `jaw` (the throat) swells two or three times; `head` tilts up a little; `body` pumps |
+| `sleep` | night, resting | `body` presses flat; legs drawn tight; `head` lowers; `jaw` breathing slows |
 
 ## Gait
 

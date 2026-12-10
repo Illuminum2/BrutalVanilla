@@ -4,11 +4,11 @@ rig = "quadruped"
 tier = "ambient"
 real_animal = "Common frog (Rana temporaria)"
 habitat = "Swamps, ponds and wet ground"
-size = { length = 0.45, height = 0.3, width = 0.5 }   # blocks, standing
+size = { length = 0.45, height = 0.3, width = 0.6 }   # blocks, standing
 neighbours = ["frog", "slime"]
-stage = "model"
+stage = "texture"
 source = "script"
-palettes = []
+palettes = ["frog_skin", "lynx_cream", "goblin_eye", "crocodile_tongue"]
 authors = ["Daniel Sonnleitner"]
 tools = "build.py with a coding agent"
 
