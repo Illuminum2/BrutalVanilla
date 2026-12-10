@@ -2,7 +2,7 @@
 domestic cat's texture.py (branch mob/domestic_cat) and changed to the sand cat's coat.
 
 The coat is pale orange sand, lighter along the back and greyer below, almost unmarked: faint darker
-bars on the flanks, one dark bar high on each front leg, the tail's rings fading from its black tip
+bars on the flanks, a bar of dark sand high on each front leg, the tail's rings fading from its black tip
 towards the root (a dark ring, then a faint one), a tawny streak back from each eye. The chin, throat,
 belly, the feet, the inside of the ears and the face round the eyes are cream; the ears carry no
 black (texture, note 3). The soles are thickly furred: no pads, a darker sandy hair under every foot.
@@ -131,12 +131,16 @@ def faint_bars(p, f, young):
     return body & ((p.z + wobble) / period % 1 < share) & (p.y > f.belly + 0.5) & ~pale_area(p, f)
 
 
-def dark_marks(p, f):
-    """The black marks: a bar high on each front leg (below the body, on the outer side and the front)
-    and the tail's tip."""
-    legs = (np.isin(p.cube, LEGS[:2]) & (np.abs(p.y - (f.belly - 0.5 * f.k)) < 0.5) & (p.ny > -0.5) & (p.nz < 0.5)
+def leg_bars(p, f):
+    """A bar high on each front leg (below the body, on the outer side and the front); a dark step of
+    the sand, not the black (animated, note 9)."""
+    return (np.isin(p.cube, LEGS[:2]) & (np.abs(p.y - (f.belly - 0.5 * f.k)) < 0.5) & (p.ny > -0.5) & (p.nz < 0.5)
             & ((np.abs(p.x) > f.half_width / 2) | (p.nz < -0.5)))
-    return legs | (np.isin(p.cube, TAILS) & (from_tip(p, f) < 1.2))
+
+
+def dark_marks(p, f):
+    """The black mark: the tail's tip."""
+    return np.isin(p.cube, TAILS) & (from_tip(p, f) < 1.2)
 
 
 def from_tip(p, f):
@@ -168,6 +172,7 @@ def paint(model, blink=False, young=False):
     sheet.shade(CREAM, break_up(lambda p: pale(p, f), shift=0.6, speckle=0.0), where=lambda p: pale_area(p, f))
     sheet.shade(DARK, break_up(lambda p: 2.4 + (p.ny > 0.5) * 0.8 - (p.ny < -0.5), shift=0.8, speckle=0.0),
                 where=lambda p: dark_marks(p, f))
+    sheet.shade(GROUND, break_up(lambda p: 1.0 - young * 0.5, shift=0.4, speckle=0.0), where=lambda p: leg_bars(p, f))
     # the tail's rings fade towards the root (texture, note 3): a dark one next to the black tip, a faint
     # one, a step of the ground, further up
     sheet.shade(GROUND, break_up(lambda p: 0.8 + young, shift=0.4, speckle=0.0), where=lambda p: tail_ring(p, f, 2.5))

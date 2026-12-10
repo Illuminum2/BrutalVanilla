@@ -20,10 +20,17 @@
       "open_notes": [],
       "page_lang": "en",
       "stage": "texture"
+    },
+    {
+      "at": "2026-12-10T15:32:32Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "animated"
     }
   ],
   "mob": "sand_cat",
-  "next": 9,
+  "next": 10,
   "notes": [
     {
       "camera": null,
@@ -383,7 +390,7 @@
         "text": "sand_cat_fur more orange again: hue 18-38 (was 20-41), saturation 0.24-0.62 (was 0.20-0.58), lightness unchanged 0.30-0.81; mid step c29561 -> c98d54, light step e2c798 -> e4be8b."
       },
       "stage": "texture",
-      "status": "resolved",
+      "status": "accepted",
       "text": "The sand cat still doesn't look exactly right color wise. More orange",
       "version": {
         "built": "2026-12-10T15:01:19Z",
@@ -423,7 +430,7 @@
         "text": "Face, taken as inspiration only (nothing traced): eyes 1 -> 2 texels wide, set at the face's sides (columns 0-1 and 4-5 of the middle row), amber with a dark pupil on the inner texel; muzzle 2x1x1 -> 2x2x1, standing between the eyes, cream with the pink nose as its top row (was all pink); two cheek tufts (ruff_right/left), 2x2 cream planes standing out from the skull's sides 1 texel behind the face, swept back 40 deg, the outer top texel open so they read as hair. The sand cat has a broad face with full cheek fur, so these fit the animal. 17 boxes, 16 colours. Blink closes both eye texels."
       },
       "stage": "texture",
-      "status": "resolved",
+      "status": "accepted",
       "text": "Make it's face look cuter. Maybe some 2D plane angled tufts could help, similar to the Minecraft image just with a different placement, but idk that doesn't really fit",
       "version": {
         "built": "2026-12-10T15:04:09Z",
@@ -459,7 +466,7 @@
         "text": "Eyes back as first made: 1 texel amber each, columns 1 and 4 of the face's middle row, cream outside them (c3); no pupil. The taller muzzle (2x2x1, cream with the pink nose on top) and the cheek tufts stay."
       },
       "stage": "texture",
-      "status": "resolved",
+      "status": "accepted",
       "text": "Nice, but change the eyes back to the original version",
       "version": {
         "built": "2026-12-10T15:16:32Z",
@@ -469,6 +476,77 @@
         "playing": false,
         "sheet": false,
         "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 961,
+        "part": null,
+        "pitch": 24.0,
+        "time": 0.0,
+        "width": 781,
+        "yaw": 4.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-10T15:23:36Z",
+      "model": "sand_cat.bbmodel",
+      "number": 9,
+      "page_lang": "en",
+      "point": {
+        "cube": "front_leg_left",
+        "face": "north",
+        "part": "body/front_leg_left",
+        "pivot": [
+          -1.0,
+          4.0,
+          -3.0
+        ],
+        "pixel": [
+          396,
+          636
+        ],
+        "position": [
+          -0.49,
+          2.82,
+          -4.0
+        ],
+        "side": "front",
+        "texel": [
+          2,
+          12
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T15:26:39Z",
+        "change": "e7bcfed79554",
+        "evidence": {
+          "region": [
+            364,
+            604,
+            428,
+            668
+          ],
+          "region_changed": 1896,
+          "region_pixels": 4096,
+          "view_changed": 4204,
+          "view_pixels": 750541
+        },
+        "text": "Front leg bars from the near-black lynx_dark (steps 1-3) to a dark step of the sand ramp (steps 0-1, 5f453a/855a42), as the dark tail ring; still 1 texel high on the outer side and front. 16 colours."
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": "The front leg stripes are a bit too dark actually",
+      "version": {
+        "built": "2026-12-10T15:21:03Z",
+        "hash": "5cecbb31aab9"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
       }
     }
   ]
