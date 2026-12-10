@@ -1,0 +1,23 @@
+id = "grey_wolf"
+name = "Grey wolf"
+rig = "quadruped"
+tier = "signature"
+real_animal = "Grey wolf (Canis lupus)"
+habitat = "Forests, taiga and open hills, in packs"
+size = { length = 1.3, height = 0.85, width = 0.4 }   # blocks, standing
+neighbours = ["wolf", "fox"]
+stage = "concept"
+source = "script"
+palettes = []
+authors = ["MaxLettner"]
+tools = "build.py with a coding agent"
+
+[forms]
+old = "grey muzzle, heavier head and neck, scarred"
+young = "pup with a short muzzle, round ears and big paws"
+
+[coats]
+black = "near-black coat; dense forest"
+snow = "white and thicker; snowy tundra"
+rusty = "reddish coat; warm dry land"
+winter = "thicker and greyer; the cold season"
