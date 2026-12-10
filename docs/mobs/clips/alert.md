@@ -46,3 +46,7 @@ alert = { loop = [1.95, 2.95], claims = ["tail", "ear_right", "ear_left"] }
 None the owner has called good yet. The bison's (2 s, the loop 0.45 to
 1.5 s) and the rhinoceros's (3.95 s, two snorts before the loop, the
 loop 1.95 to 2.95 s).
+
+The ocelot's (2.6 s, the loop 0.5 to 1.9 s) freezes mid-step with the
+right forepaw held up (`rot(24)` and lifted 1 texel, the other three legs
+planted) and claims that leg, so a walk cannot move it during the hold.
