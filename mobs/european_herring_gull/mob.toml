@@ -1,0 +1,17 @@
+id = "european_herring_gull"
+name = "European herring gull"
+rig = "bird"
+tier = "common"
+real_animal = "European herring gull (Larus argentatus)"
+habitat = "Sea coasts, cliffs, harbours and beaches"
+size = { length = 0.6, height = 0.5, width = 0.25 }   # blocks, standing
+neighbours = ["chicken", "parrot"]
+stage = "concept"
+source = "script"
+palettes = []
+authors = ["MaxLettner"]
+tools = "build.py with a coding agent"
+
+[coats]
+juvenile = "mottled brown all over with a dark bill; any flock"
+winter = "grey streaks on the head and neck; the cold season"
