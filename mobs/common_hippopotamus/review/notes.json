@@ -27,6 +27,14 @@
       "open_notes": [],
       "page_lang": "de",
       "stage": "animated"
+    },
+    {
+      "at": "2026-12-10T13:26:16Z",
+      "committed": "2026-12-10T13:27:46Z",
+      "kind": "ship",
+      "open_notes": [],
+      "page_lang": "de",
+      "stage": "animated"
     }
   ],
   "mob": "common_hippopotamus",
@@ -565,9 +573,13 @@
           }
         ]
       },
-      "reply": null,
+      "reply": {
+        "at": "2026-12-10T13:24:59Z",
+        "change": null,
+        "text": "Merged: main is in the branch. walk.md and swim.md now live in docs/mobs/clips/ (their links fixed for the deeper folder), the eight other notes kept their hippo lines (10 notes mention the hippo). Build and check after the merge: all three models unchanged, 0 problems."
+      },
       "stage": "animated",
-      "status": "open",
+      "status": "resolved",
       "text": ""
     }
   ]
