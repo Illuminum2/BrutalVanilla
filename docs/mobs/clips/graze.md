@@ -82,6 +82,8 @@ graze = { loop = [0.75, 2.75], claims = ["head"] }    # eight nods: way in 0.75 
   chewing left in the way out. Now eight nods, 0.75 to 2.75 s. The hold carries all the
   chewing; nothing in the game needs it short.
 
+- **A push that starts fast at the loop's start kinks the seam** (domestic pig, 2026-12): the shoves keyed with `ease="out"` right after the held pose gave a head speed jump of 66 degrees per second across the seam (`measure --animation graze`); `in_out` on the shove brought it to 15.
+
 ## Examples
 
 None the owner has called good yet. The bison's (`mobs/bison/build.py`,

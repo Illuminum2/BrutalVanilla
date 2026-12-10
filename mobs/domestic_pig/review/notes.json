@@ -1,0 +1,360 @@
+{
+  "events": [
+    {
+      "at": "2026-12-10T15:18:24Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "de",
+      "stage": "concept"
+    },
+    {
+      "at": "2026-12-10T15:21:10Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "de",
+      "stage": "model"
+    },
+    {
+      "at": "2026-12-10T15:26:27Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "de",
+      "stage": "texture"
+    },
+    {
+      "at": "2026-12-10T15:36:23Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "de",
+      "stage": "animated"
+    }
+  ],
+  "mob": "domestic_pig",
+  "next": 5,
+  "notes": [
+    {
+      "camera": null,
+      "created": "2026-12-10T15:18:05Z",
+      "model": null,
+      "number": 1,
+      "page_lang": "de",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-10T15:00:02Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Boar (male)",
+                "Piglet (young)"
+              ],
+              "text": ""
+            },
+            "header": "Forms",
+            "kind": "multiple",
+            "options": [
+              {
+                "description": "heavier shoulders, small tusks",
+                "label": "Boar (male)",
+                "recommended": true
+              },
+              {
+                "description": "big head, short body and legs",
+                "label": "Piglet (young)",
+                "recommended": true
+              }
+            ],
+            "question": "Which forms should be made after the main model?"
+          },
+          {
+            "answer": {
+              "picked": [
+                "Dark coat",
+                "Spotted coat",
+                "Woolly coat (highland)"
+              ],
+              "text": ""
+            },
+            "header": "Coats",
+            "kind": "multiple",
+            "options": [
+              {
+                "description": "near-black",
+                "label": "Dark coat",
+                "recommended": true
+              },
+              {
+                "description": "pink with dark patches",
+                "label": "Spotted coat",
+                "recommended": true
+              },
+              {
+                "description": "thick curly wool",
+                "label": "Woolly coat (highland)",
+                "recommended": true
+              }
+            ],
+            "question": "Which coats should be made after the main model?"
+          },
+          {
+            "answer": {
+              "picked": [
+                "Upright, tipped forward"
+              ],
+              "text": ""
+            },
+            "header": "Ears",
+            "kind": "single",
+            "options": [
+              {
+                "description": "like a Large White; reads clearly from far",
+                "label": "Upright, tipped forward",
+                "recommended": true
+              },
+              {
+                "description": "like a Landrace or the black pig",
+                "label": "Floppy, over the eyes",
+                "recommended": false
+              }
+            ],
+            "question": "Which ears should the pink pig have?"
+          },
+          {
+            "answer": {
+              "picked": [
+                "Yes, walk, trot and run"
+              ],
+              "text": ""
+            },
+            "header": "Gaits",
+            "kind": "single",
+            "options": [
+              {
+                "description": "",
+                "label": "Yes, walk, trot and run",
+                "recommended": true
+              },
+              {
+                "description": "",
+                "label": "Only walk and run; trot later",
+                "recommended": false
+              }
+            ],
+            "question": "Make the trot (the short bursts from the idea) now, beside walk and run?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T15:18:18Z",
+        "change": "355e5783a418",
+        "text": "All four taken as answered: forms male and young, coats dark, spotted and highland (all already in the card); upright ears tipped forward, now written in behaviour.md; walk, trot and run are made in this pull request (all three in [animations])."
+      },
+      "stage": "concept",
+      "status": "accepted",
+      "text": ""
+    },
+    {
+      "camera": null,
+      "created": "2026-12-10T15:22:11Z",
+      "model": null,
+      "number": 2,
+      "page_lang": "de",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-10T15:22:06Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Yes, add pig_skin"
+              ],
+              "text": ""
+            },
+            "header": "Pink ramp",
+            "kind": "single",
+            "options": [
+              {
+                "description": "",
+                "label": "Yes, add pig_skin",
+                "recommended": true
+              },
+              {
+                "description": "a whiter, less saturated pink",
+                "label": "Paler",
+                "recommended": false
+              },
+              {
+                "description": "a stronger pink",
+                "label": "Rosier",
+                "recommended": false
+              }
+            ],
+            "question": "No ramp fits a pink pig, so the texture needs a new one, pig_skin, 7 shades dark to light: #412f36 #704852 #a65965 #c77579 #dd928d #ecb4a7 #f5d2c2 (cool mauve in the shadows, warm light pink in the highlights). Hooves from boar_tusk, eyes from its darkest shade. May I add it?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T15:23:22Z",
+        "change": "95733f4e6f23",
+        "text": "pig_skin added: style/palettes/pig_skin.hex (7 shades), listed in the card with boar_tusk for the hooves."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": ""
+    },
+    {
+      "attachments": [
+        "108a681902c9964c.png"
+      ],
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 684,
+        "part": null,
+        "pitch": 30.0,
+        "time": 0.0,
+        "width": 1346,
+        "yaw": 45.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-10T15:25:15Z",
+      "model": "domestic_pig.bbmodel",
+      "number": 3,
+      "page_lang": "de",
+      "point": {
+        "cube": "torso",
+        "face": "up",
+        "part": "body",
+        "pivot": [
+          0.0,
+          10.0,
+          0.0
+        ],
+        "pixel": [
+          698,
+          257
+        ],
+        "position": [
+          -1.51,
+          14.0,
+          -2.53
+        ],
+        "side": "top",
+        "texel": [
+          20,
+          9
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T15:25:47Z",
+        "change": null,
+        "evidence": {
+          "region": [
+            666,
+            225,
+            730,
+            289
+          ],
+          "region_changed": 4000,
+          "region_pixels": 4096,
+          "view_changed": 96676,
+          "view_pixels": 920664
+        },
+        "text": "pig_skin's two lightest shades rosier and less light: 5 ecb4a7 -> e6a399 (lightness 0.79 -> 0.75, saturation 0.64 -> 0.60), 6 f5d2c2 -> edbbab (lightness 0.86 -> 0.80); 4 dd928d -> d98b87. The top of the torso is mostly shade 5 and 6, so it reads pink, no longer near-white."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "Edit the color pallete so this light pink is a bit more pink (not as light). Similar to the picture",
+      "version": {
+        "built": "2026-12-10T15:23:08Z",
+        "hash": "9cd35556ad35"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": "sleep",
+        "flat": false,
+        "grid": false,
+        "height": 628,
+        "part": null,
+        "pitch": 6.0,
+        "time": 13.1833,
+        "width": 1346,
+        "yaw": 72.0,
+        "zoom": 0.57
+      },
+      "created": "2026-12-10T15:34:26Z",
+      "model": "domestic_pig.bbmodel",
+      "number": 4,
+      "page_lang": "de",
+      "playback": {
+        "fps": 60,
+        "frame": 791,
+        "frames": 919,
+        "length": 15.3,
+        "playing": false
+      },
+      "point": {
+        "cube": "hind_leg_left",
+        "face": "west",
+        "part": "body/hind_leg_left",
+        "pivot": [
+          -2.0,
+          6.0,
+          4.0
+        ],
+        "pixel": [
+          737,
+          413
+        ],
+        "position": [
+          -4.0,
+          0.35,
+          2.23
+        ],
+        "side": "mob's left",
+        "texel": [
+          21,
+          44
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T15:35:18Z",
+        "change": "64dc34cbc808",
+        "evidence": {
+          "region": [
+            705,
+            381,
+            769,
+            445
+          ],
+          "region_changed": 603,
+          "region_pixels": 4096,
+          "view_changed": 1413,
+          "view_pixels": 845288
+        },
+        "text": "All four hooves brown: the lowest row of each leg now bear_fur shade 2 (#583c2d), the front face shade 3 (#6e4d35), instead of boar_tusk ivory; the card lists bear_fur in place of boar_tusk. Still 9 colours, check clean."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "make all feet brown",
+      "version": {
+        "built": "2026-12-10T15:31:15Z",
+        "hash": "b88046dbea58"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 791,
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    }
+  ]
+}

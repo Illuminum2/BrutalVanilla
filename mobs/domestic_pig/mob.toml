@@ -1,0 +1,44 @@
+id = "domestic_pig"
+name = "Domestic pig"
+rig = "quadruped"
+tier = "common"
+real_animal = "Domestic pig (Sus domesticus)"
+habitat = "Farmyards, pastures and the edges of woods near farms"
+size = { length = 1.3, height = 0.9, width = 0.6 }   # blocks, standing
+neighbours = ["pig", "cow"]
+stage = "animated"
+source = "script"
+palettes = ["pig_skin", "bear_fur", "boar_bristle", "lynx_cream", "boar_snout", "boar_tusk"]
+authors = ["AntonGschwendtner"]
+tools = "build.py with a coding agent"
+
+[animations]
+walk = "Short-stepped four-beat walk, the head nodding, ears and tail following"
+trot = "The short bursts when hurrying: diagonal pairs, a bouncing body, ears flapping"
+run = "Panic after a hit: a short gallop, ears back, the tail straight"
+breathe = "The round barrel widens and settles"
+sway = "The head drifts a little to each side and nods"
+graze = "Rooting: snout in the soil, shoving forward in short pushes (the loop); up again"
+sleep = "Down on its knees, then it flops onto its side; asleep with slow breathing and an ear flick (the loop); sits up on the front legs, stands and shakes"
+sniff = "The snout lifts and works the air in quick small nods"
+ear_flick = "An ear flicks back and out"
+tail_swish = "The curled tail flicks to one side and the other"
+
+[play]
+graze = { loop = [0.7, 1.9], claims = ["head"] }
+sleep = { loop = [2.8, 8.8], hurry = { from = 10.4, to = 13.5, least = 1.2 }, claims = ["body", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "ear_right", "ear_left"] }
+ear_flick = { every = [3, 10] }
+tail_swish = { every = [4, 12] }
+sniff = { every = [6, 20] }
+
+[planned]
+wallow = "Lying down and rolling in mud on its side, then up and a shake"
+
+[forms]
+male = "The boar: heavier in the shoulders, with small tusks"
+young = "The piglet: a large head, a short body and short legs; plain pink, not striped"
+
+[coats]
+dark = "Near-black skin and coat; warm places"
+spotted = "Pink with dark patches; any farm"
+highland = "Thick, curly woolly coat; cold places"
