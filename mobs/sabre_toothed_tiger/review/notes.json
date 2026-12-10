@@ -1,0 +1,64 @@
+{
+  "events": [
+    {
+      "at": "2026-12-10T14:54:11Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "concept"
+    }
+  ],
+  "mob": "sabre_toothed_tiger",
+  "next": 2,
+  "notes": [
+    {
+      "camera": null,
+      "created": "2026-12-10T14:52:36Z",
+      "model": null,
+      "number": 1,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-10T14:50:28Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "All five, as the idea says"
+              ],
+              "text": ""
+            },
+            "header": "Forms & coats",
+            "kind": "single",
+            "options": [
+              {
+                "description": "",
+                "label": "All five, as the idea says",
+                "recommended": false
+              },
+              {
+                "description": "",
+                "label": "Forms old and young, coats spotted and winter",
+                "recommended": false
+              },
+              {
+                "description": "",
+                "label": "Forms old and young, no coats",
+                "recommended": false
+              }
+            ],
+            "question": "The idea names forms old (broken sabre, grey muzzle, scars) and young (cub: round head, big paws, spots), and coats spotted, snow and winter. Smilodon's colour is unknown, so every coat is a guess; the sexes looked alike, so no female. Which should be made after the main model?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T14:52:41Z",
+        "change": null,
+        "text": "Kept all five in the card: forms old and young, coats spotted, snow and winter. They are made after the animation stage."
+      },
+      "stage": "concept",
+      "status": "resolved",
+      "text": ""
+    }
+  ]
+}
