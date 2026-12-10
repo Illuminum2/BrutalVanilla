@@ -1,0 +1,82 @@
+{
+  "events": [
+    {
+      "at": "2026-12-10T13:39:39Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "de",
+      "stage": "concept"
+    }
+  ],
+  "mob": "fennec_fox",
+  "next": 2,
+  "notes": [
+    {
+      "camera": null,
+      "created": "2026-12-10T13:38:59Z",
+      "model": null,
+      "number": 1,
+      "page_lang": "de",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-10T13:38:20Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Yes, make the kit"
+              ],
+              "text": ""
+            },
+            "header": "Young form",
+            "kind": "single",
+            "options": [
+              {
+                "description": "As the idea asks; kits are seen at the den in spring",
+                "label": "Yes, make the kit",
+                "recommended": true
+              },
+              {
+                "description": "The game scales the adult for a young fox",
+                "label": "No, adults only",
+                "recommended": false
+              }
+            ],
+            "question": "The idea asks for a kit (young) form: shorter ears, a short muzzle, a round head, greyer fur. It is built after the main model is approved. Make it?"
+          },
+          {
+            "answer": {
+              "picked": [
+                "Later, as planned"
+              ],
+              "text": ""
+            },
+            "header": "Trot",
+            "kind": "single",
+            "options": [
+              {
+                "description": "Walk and run cover what the game plays now",
+                "label": "Later, as planned",
+                "recommended": true
+              },
+              {
+                "description": "One more gait clip in this pull request",
+                "label": "Now",
+                "recommended": false
+              }
+            ],
+            "question": "Real foxes travel mostly at a trot (diagonal legs together); the plan makes a four-beat walk and a bounding run now and leaves the trot for later. Make the trot now too?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T13:39:04Z",
+        "change": null,
+        "text": "Kept as planned: [forms] young = kit stays in the card, built after the main model is approved; trot stays in [planned], this pull request makes walk and run."
+      },
+      "stage": "concept",
+      "status": "accepted",
+      "text": ""
+    }
+  ]
+}

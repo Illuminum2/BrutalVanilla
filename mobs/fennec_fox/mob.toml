@@ -12,5 +12,21 @@ palettes = []
 authors = ["AntonGschwendtner"]
 tools = "build.py with a coding agent"
 
+[animations]
+walk = "A quick, light four-beat walk, head level, ears and tail swinging a little late"
+run = "A light bounding gallop for fleeing: hind feet push off together, head low, ears back, tail streaming out"
+breathe = "The small body widens and settles, a quick breath"
+sway = "The head drifts a little to each side, nods and tilts"
+ear_flick = "One big ear flicks back and returns"
+tail_swish = "The bushy tail swings to one side and back"
+alert = "Listening: freezes, head up and tipped, both ears forward, a front paw lifted; then relaxes"
+pounce = "Crouch, a high hop up and forward with the front paws reaching, landing nose first in the sand"
+dig = "Both forepaws scrape fast in turn, nose down, tail up (the loop)"
+eat_ground = "Head down over the catch, quick bites and tugs (the loop)"
+sleep = "Curls up with the tail over the nose, ears lowered; slow breathing and an ear twitch (the loop); stretches and gets up"
+
+[planned]
+trot = "The fox's travelling gait on diagonals, between walk and run"
+
 [forms]
 young = "kit with shorter ears and a short muzzle"
