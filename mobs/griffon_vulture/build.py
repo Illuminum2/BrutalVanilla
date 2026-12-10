@@ -408,6 +408,8 @@ def build():
     bask(mob)
     sleep(mob)
 
-    mob.add_texture(mob.name, texture.paint(mob))
-    mob.add_texture(f"{mob.name}_blink", texture.paint(mob, blink=True))
+    for coat in (None, "juvenile"):                    # the card's [coats]: a texture each, after the main one
+        name = mob.name if coat is None else f"{mob.name}_{coat}"
+        mob.add_texture(name, texture.paint(mob, coat=coat))
+        mob.add_texture(f"{name}_blink", texture.paint(mob, blink=True, coat=coat))
     return mob

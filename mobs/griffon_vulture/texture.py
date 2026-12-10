@@ -108,13 +108,13 @@ def paint(model, blink=False, coat=None):
     sheet = Sheet(model.read())
     young = coat == "juvenile"
     body_ramp = RUFOUS if young else FUR
-    sheet.shade(body_ramp, break_up(lambda p: plumage(p, 4.2 if young else 4.0)), cubes="torso")
+    sheet.shade(body_ramp, break_up(lambda p: plumage(p, 3.2 if young else 4.0)), cubes="torso")
     # The ruff round the neck's base: pale cream (the young bird's brown, of long pointed feathers)
     if young:
         sheet.shade(FUR, break_up(lambda p: 2.6 + lit(p) * 0.6, shift=1.2), cubes="torso", where=ruff)
     else:
         sheet.shade(RUFF, break_up(lambda p: 0.6 + lit(p) * 0.6, shift=1.0), cubes="torso", where=ruff)
-    sheet.shade(body_ramp, break_up(lambda p: wing(p, 4.6 if young else 4.4, 1.2 if young else 0.6)), cubes=WINGS + HANDS)
+    sheet.shade(body_ramp, break_up(lambda p: wing(p, 3.6 if young else 4.4, 1.2 if young else 0.6)), cubes=WINGS + HANDS)
     sheet.shade(FUR, break_up(lambda p: 0.2 + (p.ny > 0.5) * 0.5 - (p.fx >= 2) * 0.4, shift=0.8), cubes=FINGERS)
     sheet.clear(cubes=FINGERS, where=finger_gap)
     # The tail: short and dark, a little lighter on top

@@ -40,7 +40,7 @@ What the idea leaves open, or what the real animal does differently:
 | `eat_ground` | at a carcass | `body` tips forward, `neck` thrusts down, `head` tugs (the loop), swallows head up; wings half open |
 | `warn` | a rival at food | `neck` low and forward, wings half raised, `tail` up, `body` hops forward, beak open; back |
 | `bask` | standing, in sun | wings open wide and held (the loop), `wing_tip_right`, `wing_tip_left` spread, `tail` fanned; fold |
-| `sleep` | at rest, perched | `body` settles, `neck` sinks, `head` tucks onto the back; breathing (the loop); `neck` stretches, wings stretch, shake |
+| `sleep` | at rest, perched | `body` settles, `neck` sinks into the ruff, the bill on the chest; breathing (the loop); `neck` stretches up, wings arch, shake |
 
 ## Gait
 
