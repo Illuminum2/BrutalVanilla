@@ -40,7 +40,7 @@ What the idea leaves open:
 | `pounce` | attacking a chicken | crouch, wiggle (loop), leap, land on the forepaws; `tail` swings |
 | `attack` | the hit | `head` draws back and bites down |
 | `eat_ground` | eating a kill | crouched, `head` down tearing and tilting (loop) |
-| `sleep` | day, resting | lies curled on its side, chin on the paws, tail round the body; breathing (loop); gets up and stretches |
+| `sleep` | day, resting | lies down like a cat, chin on the forepaws, tail curled round; breathing (loop); gets up and stretches |
 
 ## Gait
 
