@@ -1,0 +1,638 @@
+{
+  "events": [
+    {
+      "at": "2026-12-10T13:42:17Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "concept"
+    },
+    {
+      "at": "2026-12-10T13:45:41Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "model"
+    },
+    {
+      "at": "2026-12-10T13:52:55Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "texture"
+    },
+    {
+      "at": "2026-12-10T13:57:39Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "animated"
+    },
+    {
+      "at": "2026-12-10T14:06:03Z",
+      "committed": "2026-12-10T14:07:48Z",
+      "kind": "ship",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "animated"
+    }
+  ],
+  "mob": "european_herring_gull",
+  "next": 8,
+  "notes": [
+    {
+      "camera": null,
+      "created": "2026-12-10T13:37:07Z",
+      "model": null,
+      "number": 1,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-10T13:36:01Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "juvenile coat",
+                "winter coat",
+                "young form"
+              ],
+              "text": ""
+            },
+            "header": "Forms and coats",
+            "kind": "multiple",
+            "options": [
+              {
+                "description": "mottled brown first-year bird with a dark bill",
+                "label": "juvenile coat",
+                "recommended": true
+              },
+              {
+                "description": "grey streaks on the head and neck",
+                "label": "winter coat",
+                "recommended": false
+              },
+              {
+                "description": "downy grey, spotted chick near the colony",
+                "label": "young form",
+                "recommended": false
+              }
+            ],
+            "question": "Which forms and coats should this gull get (made after the main model)?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T13:42:04Z",
+        "change": null,
+        "text": "Kept all three in the card: 2 coats (juvenile, winter) and 1 form (young). They are made after the main model is approved."
+      },
+      "stage": "concept",
+      "status": "accepted",
+      "text": ""
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 860,
+        "part": null,
+        "pitch": 45.0,
+        "time": 0.0,
+        "width": 776,
+        "yaw": 105.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-10T13:49:32Z",
+      "model": "european_herring_gull.bbmodel",
+      "number": 2,
+      "page_lang": "en",
+      "point": null,
+      "reply": {
+        "at": "2026-12-10T13:50:08Z",
+        "change": "8bc63bc32aa5",
+        "text": "Wing trailing edge (bottom row of the folded wing, 4 texels each side): white badger_white 3 -> darker grey heron_plumage 2 (5b6371, nearest ramp shade to your 5e5c64). Back of the neck: torso top row 3 (front visible row) columns 1-2 -> white badger_white 3, columns 0 and 3 and row 2 -> mid grey heron_plumage 4. Texture now 16 colours."
+      },
+      "sketch": {
+        "texels": [
+          {
+            "colour": "5e5c64",
+            "cube": "wing_left",
+            "face": "down",
+            "part": "body/wing_left",
+            "ramp": null,
+            "sheet": [
+              24,
+              12
+            ],
+            "step": null,
+            "texel": [
+              0,
+              3
+            ]
+          },
+          {
+            "colour": "5e5c64",
+            "cube": "wing_left",
+            "face": "down",
+            "part": "body/wing_left",
+            "ramp": null,
+            "sheet": [
+              25,
+              12
+            ],
+            "step": null,
+            "texel": [
+              1,
+              3
+            ]
+          },
+          {
+            "colour": "5e5c64",
+            "cube": "wing_left",
+            "face": "down",
+            "part": "body/wing_left",
+            "ramp": null,
+            "sheet": [
+              26,
+              12
+            ],
+            "step": null,
+            "texel": [
+              2,
+              3
+            ]
+          },
+          {
+            "colour": "5e5c64",
+            "cube": "wing_left",
+            "face": "down",
+            "part": "body/wing_left",
+            "ramp": null,
+            "sheet": [
+              27,
+              12
+            ],
+            "step": null,
+            "texel": [
+              3,
+              3
+            ]
+          },
+          {
+            "colour": "5e5c64",
+            "cube": "wing_right",
+            "face": "down",
+            "part": "body/wing_right",
+            "ramp": null,
+            "sheet": [
+              11,
+              12
+            ],
+            "step": null,
+            "texel": [
+              3,
+              3
+            ]
+          },
+          {
+            "colour": "5e5c64",
+            "cube": "wing_right",
+            "face": "down",
+            "part": "body/wing_right",
+            "ramp": null,
+            "sheet": [
+              10,
+              12
+            ],
+            "step": null,
+            "texel": [
+              2,
+              3
+            ]
+          },
+          {
+            "colour": "5e5c64",
+            "cube": "wing_right",
+            "face": "down",
+            "part": "body/wing_right",
+            "ramp": null,
+            "sheet": [
+              8,
+              12
+            ],
+            "step": null,
+            "texel": [
+              0,
+              3
+            ]
+          },
+          {
+            "colour": "5e5c64",
+            "cube": "wing_right",
+            "face": "down",
+            "part": "body/wing_right",
+            "ramp": null,
+            "sheet": [
+              9,
+              12
+            ],
+            "step": null,
+            "texel": [
+              1,
+              3
+            ]
+          },
+          {
+            "colour": "deddda",
+            "cube": "torso",
+            "face": "up",
+            "part": "body",
+            "ramp": null,
+            "sheet": [
+              7,
+              3
+            ],
+            "step": null,
+            "texel": [
+              2,
+              3
+            ]
+          },
+          {
+            "colour": "deddda",
+            "cube": "torso",
+            "face": "up",
+            "part": "body",
+            "ramp": null,
+            "sheet": [
+              6,
+              3
+            ],
+            "step": null,
+            "texel": [
+              1,
+              3
+            ]
+          },
+          {
+            "colour": "9a9996",
+            "cube": "torso",
+            "face": "up",
+            "part": "body",
+            "ramp": null,
+            "sheet": [
+              8,
+              3
+            ],
+            "step": null,
+            "texel": [
+              3,
+              3
+            ]
+          },
+          {
+            "colour": "9a9996",
+            "cube": "torso",
+            "face": "up",
+            "part": "body",
+            "ramp": null,
+            "sheet": [
+              5,
+              3
+            ],
+            "step": null,
+            "texel": [
+              0,
+              3
+            ]
+          },
+          {
+            "colour": "9a9996",
+            "cube": "torso",
+            "face": "up",
+            "part": "body",
+            "ramp": null,
+            "sheet": [
+              6,
+              2
+            ],
+            "step": null,
+            "texel": [
+              1,
+              2
+            ]
+          },
+          {
+            "colour": "9a9996",
+            "cube": "torso",
+            "face": "up",
+            "part": "body",
+            "ramp": null,
+            "sheet": [
+              7,
+              2
+            ],
+            "step": null,
+            "texel": [
+              2,
+              2
+            ]
+          }
+        ],
+        "voxels": []
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "Roughly change the colors like this to be more accurate, with grey on the wings and a bit of white around the back of the neck",
+      "version": {
+        "built": "2026-12-10T13:47:40Z",
+        "hash": "8e80ed14111c"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 860,
+        "part": null,
+        "pitch": 10.0,
+        "time": 0.0,
+        "width": 776,
+        "yaw": 90.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-10T13:51:30Z",
+      "model": "european_herring_gull.bbmodel",
+      "number": 3,
+      "page_lang": "en",
+      "point": {
+        "cube": "bill",
+        "face": "west",
+        "part": "body/head/bill",
+        "pivot": [
+          0.0,
+          6.0,
+          -5.0
+        ],
+        "pixel": [
+          168,
+          374
+        ],
+        "position": [
+          -1.0,
+          6.2,
+          -5.43
+        ],
+        "side": "mob's left",
+        "texel": [
+          26,
+          20
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T13:51:46Z",
+        "change": "b530b97dfd27",
+        "evidence": {
+          "region": [
+            136,
+            342,
+            200,
+            406
+          ],
+          "region_changed": 234,
+          "region_pixels": 4096,
+          "view_changed": 1764,
+          "view_pixels": 667360
+        },
+        "text": "Lower mandible heron_bill 3 (d1ac3d, mustard) -> 4 (e5be61, bright yellow), the same as the upper mandible; its sides and front are now all yellow except the 1 red gonys texel per side. Upper mandible sides 3/4 mix -> 4."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "make these yellow",
+      "version": {
+        "built": "2026-12-10T13:50:02Z",
+        "hash": "be0d3d1b1c4f"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 860,
+        "part": null,
+        "pitch": 10.0,
+        "time": 0.0,
+        "width": 776,
+        "yaw": 90.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-10T13:52:18Z",
+      "model": "european_herring_gull.bbmodel",
+      "number": 4,
+      "page_lang": "en",
+      "point": {
+        "cube": "bill",
+        "face": "west",
+        "part": "body/head/bill",
+        "pivot": [
+          0.0,
+          6.0,
+          -5.0
+        ],
+        "pixel": [
+          191,
+          376
+        ],
+        "position": [
+          -1.0,
+          6.15,
+          -4.89
+        ],
+        "side": "mob's left",
+        "texel": [
+          27,
+          20
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T13:52:52Z",
+        "change": "13e0617c4a19",
+        "evidence": {
+          "region": [
+            159,
+            344,
+            223,
+            408
+          ],
+          "region_changed": 451,
+          "region_pixels": 4096,
+          "view_changed": 1764,
+          "view_pixels": 667360
+        },
+        "text": "Reverted note 3: lower mandible back to heron_bill 3 (d1ac3d), upper mandible back to its 3/4 mix. The red gonys spot stays (1 texel per side), as answered in note 5."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "revert back, i meant the red spots should be yellow as well",
+      "version": {
+        "built": "2026-12-10T13:51:40Z",
+        "hash": "24c352ab521b"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": null,
+      "created": "2026-12-10T13:52:48Z",
+      "model": null,
+      "number": 5,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-10T13:52:38Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Keep the red spot"
+              ],
+              "text": ""
+            },
+            "header": "Red bill spot",
+            "kind": "single",
+            "options": [
+              {
+                "description": "1 red texel on each side of the lower bill, as on the real gull",
+                "label": "Keep the red spot",
+                "recommended": true
+              },
+              {
+                "description": "an all-yellow bill",
+                "label": "Make it yellow",
+                "recommended": false
+              }
+            ],
+            "question": "Real adult herring gulls have a red spot near the tip of the lower bill (the gonys spot); it is one of the marks that tells them from other gulls. I reverted the bill to before note 3. Should the red spot go anyway?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T13:52:53Z",
+        "change": "13e0617c4a19",
+        "text": "Kept: 1 red texel (capercaillie_red 3) on each side of the lower bill, front column. No change."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": ""
+    },
+    {
+      "camera": {
+        "animation": "walk",
+        "flat": false,
+        "grid": false,
+        "height": 817,
+        "part": null,
+        "pitch": 6.0,
+        "time": 0.3,
+        "width": 776,
+        "yaw": 31.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-10T13:59:32Z",
+      "model": "european_herring_gull.bbmodel",
+      "number": 6,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 18,
+        "frames": 48,
+        "length": 0.8,
+        "playing": false
+      },
+      "point": null,
+      "reply": {
+        "at": "2026-12-10T14:02:14Z",
+        "change": "4ff19f211840",
+        "text": "Built both side by side in the open choice: A box feet 2x1x3 (now), B plane feet 2x0x3 at y 0 with the leg 2 -> 3 texels long down to it. The one you take goes into build.py."
+      },
+      "selection": [
+        {
+          "cube": "foot_right",
+          "except": [],
+          "kind": "cube",
+          "part": "leg_right"
+        },
+        {
+          "cube": "foot_left",
+          "except": [],
+          "kind": "cube",
+          "part": "leg_left"
+        }
+      ],
+      "stage": "animated",
+      "status": "resolved",
+      "text": "Turn both feet into 2D planes and show side by side",
+      "version": {
+        "built": "2026-12-10T13:59:11Z",
+        "hash": "96546d3ab08c"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 18,
+        "playing": false,
+        "sheet": false,
+        "tab": "variants"
+      }
+    },
+    {
+      "camera": null,
+      "choice": {
+        "answer": "A",
+        "asked": "2026-12-10T14:02:07Z",
+        "options": [
+          {
+            "file": "options/a.bbmodel",
+            "label": "box feet (now)",
+            "letter": "A"
+          },
+          {
+            "file": "options/b.bbmodel",
+            "label": "flat plane feet",
+            "letter": "B"
+          }
+        ],
+        "question": "Which feet? B makes each foot a 2 x 3 plane at y 0 with the leg 1 texel longer down to it. Note: a plane at y 0 lies in the ground block's top face, so in the game it may flicker against the ground."
+      },
+      "created": "2026-12-10T14:02:39Z",
+      "model": null,
+      "number": 7,
+      "page_lang": "en",
+      "point": null,
+      "reply": {
+        "at": "2026-12-10T14:03:05Z",
+        "change": "df4e01110466",
+        "text": "Took A: the feet stay 2x1x3 boxes; the flat-feet switch is removed from build.py, so the model is the same as before note 6."
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": ""
+    }
+  ]
+}

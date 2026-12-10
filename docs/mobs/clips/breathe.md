@@ -70,3 +70,7 @@ as much high; asked on the page, the owner took the table's row. Now
 breath in 2.5 s, a loop of 5 s. `own_scale` keeps the feet where they
 are (0.01 texel in `measure`), so a small swell in height is safe with
 it.
+
+The European herring gull's (2026-12): 2 % of width on a 4-wide torso
+(0.16 texel, the floor), one breath in 1.2 s, head and tail scaled back
+by the inverse; the folded wings are not counter-scaled (as the eagle's).

@@ -1,0 +1,204 @@
+{
+  "format": 2,
+  "id": "european_herring_gull",
+  "clips": {
+    "walk": {
+      "play": "gait",
+      "length": 0.8,
+      "loops": true,
+      "parts": [
+        "body",
+        "head",
+        "leg_left",
+        "leg_right",
+        "tail"
+      ],
+      "claims": [
+        "body",
+        "leg_left",
+        "leg_right"
+      ],
+      "stride": 0.256
+    },
+    "breathe": {
+      "play": "ambient",
+      "length": 2.4,
+      "loops": true,
+      "parts": [
+        "body",
+        "head",
+        "tail"
+      ],
+      "anchor": "body"
+    },
+    "swim": {
+      "play": "gait",
+      "length": 0.9,
+      "loops": true,
+      "parts": [
+        "body",
+        "head",
+        "leg_left",
+        "leg_right",
+        "tail"
+      ],
+      "claims": [
+        "body",
+        "leg_left",
+        "leg_right"
+      ]
+    },
+    "take_off": {
+      "play": "action",
+      "length": 1.4,
+      "loops": false,
+      "parts": [
+        "body",
+        "head",
+        "leg_left",
+        "leg_right",
+        "wing_left",
+        "wing_right",
+        "wing_tip_left",
+        "wing_tip_right"
+      ],
+      "claims": [],
+      "with": [],
+      "to": "fly"
+    },
+    "fly": {
+      "play": "gait",
+      "length": 0.72,
+      "loops": true,
+      "parts": [
+        "body",
+        "head",
+        "leg_left",
+        "leg_right",
+        "tail",
+        "wing_left",
+        "wing_right",
+        "wing_tip_left",
+        "wing_tip_right"
+      ],
+      "claims": [
+        "body",
+        "leg_left",
+        "leg_right",
+        "wing_left",
+        "wing_right"
+      ]
+    },
+    "glide": {
+      "play": "gait",
+      "length": 4.0,
+      "loops": true,
+      "parts": [
+        "body",
+        "head",
+        "leg_left",
+        "leg_right",
+        "tail",
+        "wing_left",
+        "wing_right",
+        "wing_tip_left",
+        "wing_tip_right"
+      ],
+      "claims": [
+        "body",
+        "leg_left",
+        "leg_right",
+        "wing_left",
+        "wing_right"
+      ]
+    },
+    "land": {
+      "play": "action",
+      "length": 1.8,
+      "loops": false,
+      "parts": [
+        "body",
+        "head",
+        "leg_left",
+        "leg_right",
+        "wing_left",
+        "wing_right",
+        "wing_tip_left",
+        "wing_tip_right"
+      ],
+      "claims": [],
+      "with": [],
+      "from": "fly"
+    },
+    "eat_ground": {
+      "play": "action",
+      "length": 3.6,
+      "loops": false,
+      "parts": [
+        "bill",
+        "body",
+        "head",
+        "tail"
+      ],
+      "claims": [
+        "head"
+      ],
+      "loop": [
+        0.25,
+        1.45
+      ],
+      "with": []
+    },
+    "call": {
+      "play": "action",
+      "length": 3.6,
+      "loops": false,
+      "parts": [
+        "bill",
+        "body",
+        "head",
+        "tail"
+      ],
+      "claims": [
+        "head",
+        "bill"
+      ],
+      "loop": [
+        0.95,
+        2.95
+      ],
+      "with": []
+    },
+    "sleep": {
+      "play": "action",
+      "length": 16.5,
+      "loops": false,
+      "parts": [
+        "body",
+        "head",
+        "leg_left",
+        "tail",
+        "wing_left"
+      ],
+      "claims": [
+        "body",
+        "head",
+        "tail",
+        "wing_right",
+        "wing_left",
+        "leg_right",
+        "leg_left"
+      ],
+      "loop": [
+        3.0,
+        9.0
+      ],
+      "with": [],
+      "hurry": {
+        "from": 11.4,
+        "to": 12.2,
+        "least": 0.4
+      }
+    }
+  }
+}

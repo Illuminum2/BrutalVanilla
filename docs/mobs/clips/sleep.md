@@ -135,3 +135,10 @@ ends of the loop lie at the bottom of a breath with no speed and no fade
 is needed), waking to 13.3 s, getting up front first to 16.85 s (the
 hurry stretch), the head shake after it. `ground=True` replaced its
 hand-made tucks of the legs with nothing else changed.
+
+The European herring gull's (2026-12): a bird that sits down to sleep.
+The body levels and sinks onto the belly (`pos(0, sit, 0)`, the legs
+hidden inside it), the head turns back 165 degrees of yaw onto the back
+with the bill in the feathers. The sink depends on the legs, so it is a
+per-form number (adult -1.6, chick -0.9); a fixed one put the chick 0.9
+texel under the ground.
