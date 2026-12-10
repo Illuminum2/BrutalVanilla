@@ -8,7 +8,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-from . import bbmodel, bbwrite, build, check, geometry, items, joints, meat, play, preview, refs, render, review, reviewcmd, sprite, texture, workflow
+from . import bbmodel, bbwrite, build, check, drops, geometry, items, joints, meat, play, preview, refs, render, review, reviewcmd, sprite, texture, workflow
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -34,6 +34,8 @@ def cmd_check(args) -> int:
         problems += check.check_mob(args.root, mob_id, warnings)
     for item_id in item_ids:
         problems += items.check_item(args.root, item_id, warnings)
+    if args.all:
+        problems += drops.check_drops(args.root, warnings)
     for line in problems + [f"warning: {w}" for w in dict.fromkeys(warnings)]:
         print(line)
     checked = " and ".join(f"{len(n)} {what}(s)" for n, what in ((ids, "mob"), (item_ids, "item")) if n) or "0 mob(s)"

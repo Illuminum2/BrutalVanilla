@@ -317,6 +317,16 @@ kind = "motion"
 play = "action"
 means = "Settling into the pose it holds for hours in the sun (flat on the belly, the mouth held open; wings spread), holding it (the loop section), and leaving it"
 
+[listen]
+kind = "motion"
+play = "action"
+means = "Stopping to hear prey: the head lowered towards the ground, the ears turned forward and down, holding still while the ears turn a little (the loop section), then lifting the head again"
+
+[hide]
+kind = "motion"
+play = "action"
+means = "Pressing flat to the ground to escape notice: legs folded, chin, ears and tail down, dead still (the loop section), then getting up; the game cuts into run when it bolts"
+
 [lurk]
 kind = "motion"
 play = "action"

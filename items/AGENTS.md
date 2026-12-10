@@ -71,6 +71,8 @@ pull request ready; or when the contributor tells you there to stop.
    words like "flat" or "softer".
 7. [Meat](../docs/items/meat.md) for a meat item: the cuts, the flesh
    ramps and how raw becomes cooked.
+8. [Drops](../docs/items/drops.md) for an item a mob drops: which mobs
+   drop it, in `style/drops.toml`.
 
 ## Skills
 

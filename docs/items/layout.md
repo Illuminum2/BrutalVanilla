@@ -223,7 +223,9 @@ laid on the slot grey `#8b8b8b`, so a texel only one has counts as its
 distance from the grey; under 10 warns (`items.CLOSE`). For scale: dE
 2.3 is about the smallest difference seen side by side, and vanilla
 beef's middle shade is about dE 20 from the bison's. The number is a
-target to tune. `check --all` names a pair once.
+target to tune. `check --all` names a pair once, and also checks
+the [drops table](drops.md#the-checks) against the mobs and the
+families.
 
 ## Contact sheets
 

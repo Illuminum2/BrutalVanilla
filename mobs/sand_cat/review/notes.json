@@ -1,0 +1,606 @@
+{
+  "events": [
+    {
+      "at": "2026-12-10T14:43:06Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "concept"
+    },
+    {
+      "at": "2026-12-10T14:45:15Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "model"
+    },
+    {
+      "at": "2026-12-10T15:18:46Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "texture"
+    },
+    {
+      "at": "2026-12-10T15:32:32Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "animated"
+    },
+    {
+      "at": "2026-12-10T15:38:42Z",
+      "committed": "2026-12-10T15:40:35Z",
+      "kind": "ship",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "animated"
+    }
+  ],
+  "mob": "sand_cat",
+  "next": 11,
+  "notes": [
+    {
+      "camera": null,
+      "created": "2026-12-10T14:41:47Z",
+      "model": null,
+      "number": 1,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-10T14:38:56Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Twice life, a little smaller than the domestic cat"
+              ],
+              "text": ""
+            },
+            "header": "Size",
+            "kind": "single",
+            "options": [
+              {
+                "description": "nose to rump about 0.75 block, back about 0.44, with tail about 1.2",
+                "label": "Twice life, a little smaller than the domestic cat",
+                "recommended": true
+              },
+              {
+                "description": "about 0.45 block nose to rump; much smaller than the domestic cat model",
+                "label": "Life size, as the idea",
+                "recommended": false
+              }
+            ],
+            "question": "The idea's size (0.7 x 0.4 blocks) is life size. A life-size sand cat would have a body only about 7 texels long, too few to model the head and ears. I propose about twice life, as the domestic cat (nose to rump about 12 texels against its 13), so it stays a little smaller than the domestic cat, as in life. Which size?"
+          },
+          {
+            "answer": {
+              "picked": [
+                "pounce",
+                "attack",
+                "groom"
+              ],
+              "text": ""
+            },
+            "header": "Extra animations",
+            "kind": "multiple",
+            "options": [
+              {
+                "description": "how it catches prey after listening and stalking",
+                "label": "pounce",
+                "recommended": true
+              },
+              {
+                "description": "a swat and bite; it rarely fights",
+                "label": "attack",
+                "recommended": false
+              },
+              {
+                "description": "sits and licks a forepaw over its face",
+                "label": "groom",
+                "recommended": false
+              },
+              {
+                "description": "",
+                "label": "None of these",
+                "recommended": false
+              }
+            ],
+            "question": "The concept has walk, run, stalk, the ambients and gestures, listen, dig, hide, sleep and eat_ground. The domestic cat's build has more clips that fit a sand cat too. Which should it get now as well (the others go to planned)?"
+          },
+          {
+            "answer": {
+              "picked": [
+                "Only young"
+              ],
+              "text": ""
+            },
+            "header": "Forms and coats",
+            "kind": "single",
+            "options": [
+              {
+                "description": "kitten with a large head and darker markings; a longer, greyer winter coat",
+                "label": "Young and winter, as the idea",
+                "recommended": true
+              },
+              {
+                "description": "",
+                "label": "Only young",
+                "recommended": false
+              },
+              {
+                "description": "",
+                "label": "Only winter",
+                "recommended": false
+              },
+              {
+                "description": "",
+                "label": "Neither",
+                "recommended": false
+              }
+            ],
+            "question": "Which forms and coats should be made after the main model?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T14:41:58Z",
+        "change": "7b613b9c73d7",
+        "text": "Size: twice life, about 12 texels nose to rump (domestic cat 13); card size 1.2 x 0.6 x 0.375 blocks. pounce, attack and groom added to [animations] (groom's vocabulary entry copied from the domestic cat's branch). Forms: only young; the winter coat left out, noted in behaviour.md."
+      },
+      "stage": "concept",
+      "status": "accepted",
+      "text": ""
+    },
+    {
+      "camera": null,
+      "created": "2026-12-10T14:54:34Z",
+      "model": null,
+      "number": 2,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-10T14:47:26Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Keep sand_cat_fur"
+              ],
+              "text": ""
+            },
+            "header": "New ramp",
+            "kind": "single",
+            "options": [
+              {
+                "description": "a new ramp in style/palettes",
+                "label": "Keep sand_cat_fur",
+                "recommended": true
+              },
+              {
+                "description": "browner, darker coat",
+                "label": "Use lynx_fur instead",
+                "recommended": false
+              }
+            ],
+            "question": "No ramp in style/palettes is a pale desert sand: lynx_fur is browner and only its top three shades are this light. I made a new ramp, sand_cat_fur, 7 shades from a cool grey-brown shadow (594a40) to a warm pale sand (e9dbb9), hue 24 to 43 degrees. Keep it as the coat's ramp?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T14:54:38Z",
+        "change": null,
+        "text": "Kept sand_cat_fur (7 shades, 594a40 to e9dbb9); its row added to style/palettes/README.md."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": ""
+    },
+    {
+      "attachments": [
+        "c4f3d352024d3104.png"
+      ],
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 1004,
+        "part": null,
+        "pitch": 4.0,
+        "time": 0.0,
+        "width": 781,
+        "yaw": 73.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-10T14:55:40Z",
+      "model": "sand_cat.bbmodel",
+      "number": 3,
+      "page_lang": "en",
+      "point": null,
+      "reply": {
+        "at": "2026-12-10T14:56:30Z",
+        "change": "5f84ceef7a48",
+        "text": "Ramp sand_cat_fur more orange: hue 20-41 (was 24-43), saturation 0.20-0.58 (was 0.16-0.52), same lightness. Hind leg bands removed (bars only on the front legs now). Ears: no black (the top-row tip and the dark texel on the opening are now ground steps 4-5). Tail rings: the black tip stays; the ring 2.5 texels from the tip is now a dark step of the sand ramp (step 0-1) instead of near-black, and the ring nearer the root 4.5 texels from the tip a faint one (ground minus 1.3 steps). As in the photo, the feet are now cream up to 1.5 texels. 16 colours. Note: real sand cats have small black ear tips; I recorded leaving them out under Contributor decisions in behaviour.md."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "Take inspiration from this for texturingx, way lighter tail stripes for the lower ones, no bands on the back legs, bit more orange, no black on the ears",
+      "version": {
+        "built": "2026-12-10T14:47:18Z",
+        "hash": "b539ae219d07"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 1004,
+        "part": null,
+        "pitch": 33.0,
+        "time": 0.0,
+        "width": 781,
+        "yaw": 0.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-10T15:00:17Z",
+      "model": "sand_cat.bbmodel",
+      "number": 4,
+      "page_lang": "en",
+      "point": null,
+      "reply": {
+        "at": "2026-12-10T15:01:26Z",
+        "change": "a4e0f123a97b",
+        "text": "Added a flat 1x1x0 tuft on each ear's outer top corner, flush with the ear's back (tuft_right from (3, 11, -5) to (4, 12, -5), mirrored), painted with the sand ramp, no black; 15 boxes. Recorded under Contributor decisions (real sand cats have no tufts)."
+      },
+      "sketch": {
+        "texels": [],
+        "voxels": [
+          {
+            "cube": "ear_left",
+            "face": "up",
+            "from": [
+              -4,
+              11,
+              -6
+            ],
+            "kind": "outline",
+            "model": {
+              "from": [
+                -4.99,
+                9.45,
+                -6.0
+              ],
+              "to": [
+                -4.5,
+                10.78,
+                -5.0
+              ]
+            },
+            "part": "body/head/ear_left",
+            "size": [
+              1,
+              1,
+              1
+            ]
+          },
+          {
+            "cube": "ear_right",
+            "face": "up",
+            "from": [
+              3,
+              11,
+              -6
+            ],
+            "kind": "outline",
+            "model": {
+              "from": [
+                4.08,
+                9.87,
+                -6.0
+              ],
+              "to": [
+                5.41,
+                10.36,
+                -5.0
+              ]
+            },
+            "part": "body/head/ear_right",
+            "size": [
+              1,
+              1,
+              1
+            ]
+          }
+        ]
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "Add two 2D planes here, just like the lynx ears",
+      "version": {
+        "built": "2026-12-10T14:56:20Z",
+        "hash": "86a2cb24bb5f"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": null,
+      "created": "2026-12-10T15:01:07Z",
+      "model": null,
+      "number": 5,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-10T15:00:26Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [],
+              "text": "Add them, 1x1, they make the ears look sharper"
+            },
+            "header": "Ear tufts",
+            "kind": "single",
+            "options": [
+              {
+                "description": "the ears as they are, as on the real animal",
+                "label": "Leave them out",
+                "recommended": true
+              },
+              {
+                "description": "two 1x2 planes on the ears' outer top corners, as the lynx's; recorded as your decision",
+                "label": "Add them anyway",
+                "recommended": false
+              }
+            ],
+            "question": "Real sand cats have no ear tufts: tufts are the mark of the lynx and the caracal, and a sand cat's ear ends in a rounded-off point with only short hair. Two tuft planes like the lynx's would make it read as a small lynx. The nearest real thing: no planes, the ears as they are. Add the tufts anyway?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T15:01:26Z",
+        "change": "a4e0f123a97b",
+        "text": "1x1 tufts added, see note 4."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": ""
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 1004,
+        "part": null,
+        "pitch": 32.0,
+        "time": 0.0,
+        "width": 781,
+        "yaw": 44.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-10T15:04:01Z",
+      "model": "sand_cat.bbmodel",
+      "number": 6,
+      "page_lang": "en",
+      "point": null,
+      "reply": {
+        "at": "2026-12-10T15:04:16Z",
+        "change": null,
+        "text": "sand_cat_fur more orange again: hue 18-38 (was 20-41), saturation 0.24-0.62 (was 0.20-0.58), lightness unchanged 0.30-0.81; mid step c29561 -> c98d54, light step e2c798 -> e4be8b."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "The sand cat still doesn't look exactly right color wise. More orange",
+      "version": {
+        "built": "2026-12-10T15:01:19Z",
+        "hash": "ae5e0bdf8d29"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "attachments": [
+        "145d55f186d7e8f8.png",
+        "ebf55e84bf9cf8be.png"
+      ],
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 1004,
+        "part": null,
+        "pitch": 28.0,
+        "time": 0.0,
+        "width": 781,
+        "yaw": 24.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-10T15:15:24Z",
+      "model": "sand_cat.bbmodel",
+      "number": 7,
+      "page_lang": "en",
+      "point": null,
+      "reply": {
+        "at": "2026-12-10T15:16:39Z",
+        "change": "1820b8f9d503",
+        "text": "Face, taken as inspiration only (nothing traced): eyes 1 -> 2 texels wide, set at the face's sides (columns 0-1 and 4-5 of the middle row), amber with a dark pupil on the inner texel; muzzle 2x1x1 -> 2x2x1, standing between the eyes, cream with the pink nose as its top row (was all pink); two cheek tufts (ruff_right/left), 2x2 cream planes standing out from the skull's sides 1 texel behind the face, swept back 40 deg, the outer top texel open so they read as hair. The sand cat has a broad face with full cheek fur, so these fit the animal. 17 boxes, 16 colours. Blink closes both eye texels."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "Make it's face look cuter. Maybe some 2D plane angled tufts could help, similar to the Minecraft image just with a different placement, but idk that doesn't really fit",
+      "version": {
+        "built": "2026-12-10T15:04:09Z",
+        "hash": "2eaa11b734ff"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 1004,
+        "part": null,
+        "pitch": 20.0,
+        "time": 0.0,
+        "width": 781,
+        "yaw": 22.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-10T15:17:09Z",
+      "model": "sand_cat.bbmodel",
+      "number": 8,
+      "page_lang": "en",
+      "point": null,
+      "reply": {
+        "at": "2026-12-10T15:17:27Z",
+        "change": "4329a75f2031",
+        "text": "Eyes back as first made: 1 texel amber each, columns 1 and 4 of the face's middle row, cream outside them (c3); no pupil. The taller muzzle (2x2x1, cream with the pink nose on top) and the cheek tufts stay."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "Nice, but change the eyes back to the original version",
+      "version": {
+        "built": "2026-12-10T15:16:32Z",
+        "hash": "6943e7ee345b"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 961,
+        "part": null,
+        "pitch": 24.0,
+        "time": 0.0,
+        "width": 781,
+        "yaw": 4.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-10T15:23:36Z",
+      "model": "sand_cat.bbmodel",
+      "number": 9,
+      "page_lang": "en",
+      "point": {
+        "cube": "front_leg_left",
+        "face": "north",
+        "part": "body/front_leg_left",
+        "pivot": [
+          -1.0,
+          4.0,
+          -3.0
+        ],
+        "pixel": [
+          396,
+          636
+        ],
+        "position": [
+          -0.49,
+          2.82,
+          -4.0
+        ],
+        "side": "front",
+        "texel": [
+          2,
+          12
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T15:26:39Z",
+        "change": "e7bcfed79554",
+        "evidence": {
+          "region": [
+            364,
+            604,
+            428,
+            668
+          ],
+          "region_changed": 1896,
+          "region_pixels": 4096,
+          "view_changed": 4204,
+          "view_pixels": 750541
+        },
+        "text": "Front leg bars from the near-black lynx_dark (steps 1-3) to a dark step of the sand ramp (steps 0-1, 5f453a/855a42), as the dark tail ring; still 1 texel high on the outer side and front. 16 colours."
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": "The front leg stripes are a bit too dark actually",
+      "version": {
+        "built": "2026-12-10T15:21:03Z",
+        "hash": "5cecbb31aab9"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": "listen",
+        "flat": false,
+        "grid": false,
+        "height": 862,
+        "part": null,
+        "pitch": 1.0,
+        "time": 2.0333,
+        "width": 781,
+        "yaw": 83.0,
+        "zoom": 0.81
+      },
+      "created": "2026-12-10T15:35:01Z",
+      "model": "sand_cat.bbmodel",
+      "number": 10,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 122,
+        "frames": 253,
+        "length": 4.2,
+        "playing": true
+      },
+      "point": null,
+      "reply": {
+        "at": "2026-12-10T15:36:39Z",
+        "change": "668197a60533",
+        "text": "listen remade, 4.2 -> 5.0 s: no more nose to the ground (head pitch -28 -> -6, it read as sniffing). It sinks into a low crouch (body 1.2 texels down on drawn-up legs), the head stretched forward and the ears pricked; in the hold the ears swing to a sound on the right 0.1 s ahead of the head, which turns 20 deg and tilts 10 deg after them, stays 0.8 s, then the same to the left, then back to the front; one quick flick of the left ear. Loop section 0.9-4.1 s, seam jump none. It now claims body and legs too, so it does not walk on while listening. Young form rebuilt."
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": "The listen animation really doesn't look like listen tbh",
+      "version": {
+        "built": "2026-12-10T15:26:14Z",
+        "hash": "47dd8ec5df4d"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 122,
+        "playing": true,
+        "sheet": false,
+        "tab": "variants"
+      }
+    }
+  ]
+}
