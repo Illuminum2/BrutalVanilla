@@ -53,3 +53,5 @@ warn = { loop = [0.95, 3.65], claims = ["tail", "ear_right", "ear_left"] }    # 
 
 None the owner has called good yet. The bison's paws (`mobs/bison/build.py`,
 `warn`), the rhinoceros's stamps.
+
+A fish's threat display (white shark, 2026-12), 2.7 s: the hunch in 0.6 s (head down 8, tail down 8, pectorals dropped 25, the tail and fins 0.08 to 0.1 s late), held to 0.8 s so the lagged parts arrive, then a slow gape to 16 degrees and back as the loop section (0.8 to 2.2 s). A loop section that starts right at the pose's time while some parts lag does not close (`check` caught 1.3 degrees on a fin); start it after the last lag.

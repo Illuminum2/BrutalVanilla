@@ -1,0 +1,26 @@
+id = "great_white_shark"
+name = "Great white shark"
+rig = "fish"
+tier = "signature"
+real_animal = "Great white shark (Carcharodon carcharias)"
+habitat = "Open sea and coasts of warm and temperate water"
+size = { length = 4.5, height = 1, width = 0.9 }   # blocks, standing
+neighbours = ["dolphin", "cod"]
+stage = "animated"
+source = "script"
+palettes = ["shark_grey", "badger_white", "crocodile_tongue"]
+authors = ["MaxLettner"]
+tools = "build.py with a coding agent"
+
+[animations]
+swim = "The cruise: a slow, stiff sweep of the rear body and tail, the pectorals held out"
+breathe = "One beat in two seconds: the gills widen a little and the jaw opens a hair"
+charge = "The rush from below: fast, wide tail beats, pectorals swept back, jaws opening"
+attack = "The bite: snout up, jaw drops and snaps, then the head shakes side to side"
+warn = "The threat display: back hunched, pectorals dropped, a slow gape"
+
+[play]
+swim = { claims = ["tail_fin", "fin_right", "fin_left", "pelvic_fin_right", "pelvic_fin_left"] }
+charge = { claims = ["tail_fin", "fin_right", "fin_left", "pelvic_fin_right", "pelvic_fin_left"] }
+attack = { claims = ["body", "head"], marks = { hit = 0.42 }, travel = { forward = 1.0, from = 0.3, to = 0.42 } }
+warn = { loop = [0.8, 2.2], claims = ["head", "tail", "fin_right", "fin_left"] }
