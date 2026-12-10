@@ -82,6 +82,12 @@ graze = { loop = [0.75, 2.75], claims = ["head"] }    # eight nods: way in 0.75 
   chewing left in the way out. Now eight nods, 0.75 to 2.75 s. The hold carries all the
   chewing; nothing in the game needs it short.
 
+- **A short neck pushing into the chest** (capybara, 2026-12): the head
+  pitched 38 degrees about the top of a short neck drove the skull's lower
+  back corner 1.5 texels into the chest. Moving the head 0.8 texel forward
+  and 0.3 down in that pose (`rot(-40) + pos(0, -0.3, -0.8)`) brought it
+  under 1 with no gap and the nose in the grass.
+
 ## Examples
 
 None the owner has called good yet. The bison's (`mobs/bison/build.py`,

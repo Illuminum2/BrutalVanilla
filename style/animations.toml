@@ -195,6 +195,11 @@ kind = "motion"
 play = "action"
 means = "Sitting up on the hind legs as a sentry, forepaws at the chest, head turning in jerks"
 
+[sit]
+kind = "motion"
+play = "action"
+means = "Sitting down on the haunches with the front legs straight, like a dog; held (the loop section), then standing up. Not the sentry pose with forepaws at the chest (lookout)"
+
 [hiss]
 kind = "motion"
 play = "action"
