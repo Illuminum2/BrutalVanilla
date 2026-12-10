@@ -13,6 +13,13 @@
       "open_notes": [],
       "page_lang": "en",
       "stage": "model"
+    },
+    {
+      "at": "2026-12-10T15:05:36Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "texture"
     }
   ],
   "mob": "woolly_mammoth",

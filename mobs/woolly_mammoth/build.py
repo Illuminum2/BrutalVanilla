@@ -21,7 +21,7 @@ Part list (texels, w x h x l):
     head                  skull 20x21x18, dome 16x3x14 on top (HEAD)
       trunk_1..trunk_4    8x10x6, 6x10x5, 4x9x5, 4x7x5, hanging, the tip curled forward
       tusk_right/left     base 4x14x4 down, forward and out (TUSK)
-        tusk_mid_*        4x14x4 turned forward
+        tusk_mid_*        3x14x3 turned forward
           tusk_tip_*      3x11x3 turned up and in
       ear_right/left      1x8x6, small, flat against the skull's side
     front_leg_right/left  pillars 12x25x12, the top 4 inside the body
@@ -50,6 +50,8 @@ Side: the eye 2x2 on the skull's side at z -38..-37, y 43..44; the ear 4 texels 
 
 from brutalvanilla.build import Box, Model, Part, mirror
 
+import texture
+
 # The body: (name, width, y bottom, y top, z front, z back), centred on x = 0.
 BODY = (
     ("chest", 28, 21, 49, -25, 2),
@@ -72,7 +74,7 @@ TRUNK_CURL = (0, 0, 4, 14)
 TUSK = {
     "root": (7, 33, -39),           # x, y, z of the pivot
     "base": (4, 14, 4), "angle": 30, "splay": 18,
-    "mid": (4, 14, 4), "mid_angle": 55,
+    "mid": (3, 14, 3), "mid_angle": 55,
     "tip": (3, 11, 3), "tip_angle": 60, "tip_in": -40,
 }
 
@@ -155,4 +157,7 @@ def build(form=None):
     tail = body.add(Part("tail", pivot=TAIL_PIVOT, rotation=(-6, 0, 0)))
     tail.add(Box("tail", (2, 9, 2))).at((x - 1, y - 9, z))
     tail.add(Box("tail_tuft", (0, 5, 3))).at((x, y - 9 - 4, z))
+
+    mob.add_texture(mob.name, texture.paint(mob))
+    mob.add_texture(f"{mob.name}_blink", texture.paint(mob, blink=True))
     return mob

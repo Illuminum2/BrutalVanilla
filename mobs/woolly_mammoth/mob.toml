@@ -6,9 +6,9 @@ real_animal = "Woolly mammoth (Mammuthus primigenius), extinct"
 habitat = "Cold steppes, tundra and the edges of the ice, in herds"
 size = { length = 5.5, height = 3.4, width = 2 }   # blocks, standing
 neighbours = ["polar_bear", "camel", "cow"]
-stage = "model"
+stage = "texture"
 source = "script"
-palettes = []
+palettes = ["bear_fur", "boar_bristle", "rhino_hide", "boar_tusk"]
 authors = ["MaxLettner"]
 tools = "build.py with a coding agent"
 
