@@ -1,0 +1,25 @@
+id = "domestic_cat"
+name = "Domestic cat"
+rig = "quadruped"
+tier = "common"
+real_animal = "Domestic cat (Felis catus)"
+habitat = "Villages, farms and houses, and as strays at the edge of settlements"
+size = { length = 0.7, height = 0.4, width = 0.25 }   # blocks, standing
+neighbours = ["cat", "ocelot"]
+stage = "concept"
+source = "script"
+palettes = []
+authors = ["Illuminum2"]
+tools = "build.py with a coding agent"
+
+[forms]
+young = "kitten with a large head and ears, short legs and a thin tail"
+
+[coats]
+black = "all black; any village"
+red = "ginger tabby; any village"
+white = "all white; any village"
+calico = "white with black and ginger patches; any village"
+tuxedo = "black with a white chest and paws; any village"
+siamese = "cream with a dark face, ears, legs and tail; warm villages"
+grey = "plain blue-grey; cold villages"
