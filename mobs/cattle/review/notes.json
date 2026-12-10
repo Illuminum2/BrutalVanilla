@@ -1,0 +1,151 @@
+{
+  "events": [
+    {
+      "at": "2026-12-10T13:23:46Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "concept"
+    }
+  ],
+  "mob": "cattle",
+  "next": 2,
+  "notes": [
+    {
+      "camera": null,
+      "created": "2026-12-10T13:21:31Z",
+      "model": null,
+      "number": 1,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-10T13:20:41Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Later (planned)"
+              ],
+              "text": ""
+            },
+            "header": "Chewing",
+            "kind": "single",
+            "options": [
+              {
+                "description": "Chewing nods only inside graze for now; 'chew' waits for a later update",
+                "label": "Later (planned)",
+                "recommended": true
+              },
+              {
+                "description": "Add a small lower-jaw box that is visible at rest, plus a new 'chew' gesture (a few grinding chews) while it stands or lies",
+                "label": "Now, with a jaw box",
+                "recommended": false
+              },
+              {
+                "description": "A new 'chew' gesture made of small head bobs, with no jaw part",
+                "label": "Now, head only",
+                "recommended": false
+              }
+            ],
+            "question": "The idea asks for 'chew' (chewing the cud). Real cattle grind the lower jaw sideways about once a second. The vanilla cow has no jaw, and without a jaw part chewing shows only as a small head bob. 'chew' is not in the animation vocabulary yet. How should it be done?"
+          },
+          {
+            "answer": {
+              "picked": [
+                "male (bull)",
+                "young (calf)"
+              ],
+              "text": ""
+            },
+            "header": "Forms",
+            "kind": "multiple",
+            "options": [
+              {
+                "description": "Crested heavy neck and shoulders, thicker horns, no udder",
+                "label": "male (bull)",
+                "recommended": true
+              },
+              {
+                "description": "Long legs, short body, large head, no horns or udder",
+                "label": "young (calf)",
+                "recommended": true
+              }
+            ],
+            "question": "Which forms should be made after the main cow is approved?"
+          },
+          {
+            "answer": {
+              "picked": [
+                "dark",
+                "spotted",
+                "highland"
+              ],
+              "text": ""
+            },
+            "header": "Coats",
+            "kind": "multiple",
+            "options": [
+              {
+                "description": "Black (as Angus)",
+                "label": "dark",
+                "recommended": true
+              },
+              {
+                "description": "White with black patches (as Holstein)",
+                "label": "spotted",
+                "recommended": true
+              },
+              {
+                "description": "Shaggy red-brown coat, long wide horns",
+                "label": "highland",
+                "recommended": true
+              },
+              {
+                "description": "Cream-white (as Charolais); not in the idea",
+                "label": "pale",
+                "recommended": false
+              }
+            ],
+            "question": "Which coats should be made after the main cow is approved?"
+          },
+          {
+            "answer": {
+              "picked": [
+                "Now"
+              ],
+              "text": ""
+            },
+            "header": "Trot",
+            "kind": "single",
+            "options": [
+              {
+                "description": "Walk and gallop now; trot in a later update",
+                "label": "Later (planned)",
+                "recommended": true
+              },
+              {
+                "description": "Walk, trot (hurrying) and gallop (fleeing) in this pull request",
+                "label": "Now",
+                "recommended": false
+              },
+              {
+                "description": "The run is a heavy trot; no gallop",
+                "label": "Trot instead of gallop",
+                "recommended": false
+              }
+            ],
+            "question": "The idea says it 'trots off heavily when hurt'. The rig asks for a run, which I planned as a short gallop. Should a trot come now as well?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T13:21:50Z",
+        "change": "2716d289851e",
+        "text": "Applied: trot added now (8 -> 9 animations: walk, trot, run, breathe, sway, graze, sleep, ear_flick, tail_swish); chew moved to [planned] and added to the animation vocabulary as a gesture; forms male and young; coats dark, spotted, highland; pale left out. behaviour.md now has the trot (diagonal pairs at 0.00/0.50, duty factor 0.45)."
+      },
+      "stage": "concept",
+      "status": "accepted",
+      "text": ""
+    }
+  ]
+}

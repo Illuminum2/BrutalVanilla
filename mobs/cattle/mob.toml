@@ -12,6 +12,20 @@ palettes = []
 authors = ["Daniel Sonnleitner"]
 tools = "build.py with a coding agent"
 
+[animations]
+walk = "Slow lateral four-beat walk, the head nodding on every front footfall"
+trot = "Heavy diagonal trot for hurrying and for trotting off when hurt"
+run = "Short heavy gallop when hurt: head low, tail up"
+breathe = "The barrel swells and settles, one breath in about 3 s"
+sway = "The head drifts slowly to each side and nods, the ears after it"
+graze = "Head down, a tearing jerk, chewing nods (the loop), head up again"
+sleep = "Kneels on the forelegs, drops the hind end, sleeps with the head turned back against the flank (the loop), gets up hind end first"
+ear_flick = "An ear flicks back"
+tail_swish = "The tail swishes to one side and back, against flies"
+
+[planned]
+chew = "Chewing the cud: a few slow sideways grinds of the head, standing or lying"
+
 [forms]
 male = "the bull, with a heavier neck and shoulders, thicker horns and no udder"
 young = "calf with long legs, a short body and no horns"
