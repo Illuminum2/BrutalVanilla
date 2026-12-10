@@ -9,7 +9,16 @@
 // voxel in its own direction. The Note tool still asks the server (/api/pick), as before.
 // The sketch is drawn over the model with its own small WebGL program (GLViewer.overlay); without WebGL the
 // tools are not offered.
-"use strict";
+//
+// The tools are built by initEditor once the viewers and the part tree exist (page.js); Editor is null until then.
+
+import { state, tabHas } from "./state.js";
+import { TEXT, t } from "./i18n.js";
+import { $, el, api, setStatus } from "./helpers.js";
+import * as Viewer from "./viewer.js";
+import { WEBGL, slots, requestDraw } from "./models.js";
+import { drawSheet } from "./pictures.js";
+import { Parts } from "./parts.js";
 
 Object.assign(TEXT.en, {
   tool_note: "Note: click the model to write a note",
@@ -64,7 +73,10 @@ Object.assign(TEXT.de, {
   sk_sheet_tools: "Auf dem Texturbild: Notiz, Auswählen, Malen und Radieren.", sk_sheet_nothing: "Dort ist keine Fläche eines sichtbaren Teils.",
 });
 
-window.Editor = (() => {
+export let Editor = null;
+export function initEditor() { Editor = buildEditor(); }
+
+function buildEditor() {
   // the face a voxel grows out of, by the axis (0 x, 1 y, 2 z) and sign of its outward normal in the cube's frame
   const FACE_OF = { "0,1": "east", "0,-1": "west", "1,1": "up", "1,-1": "down", "2,1": "south", "2,-1": "north" };
   const AXIS_OF = Object.fromEntries(Object.entries(FACE_OF).map(([k, face]) => [face, k.split(",").map(Number)]));
@@ -78,10 +90,10 @@ window.Editor = (() => {
     undo: "M5.5 2.5L1.5 6.5l4 4V8H10a2.75 2.75 0 010 5.5H7.5V15H10a4.25 4.25 0 000-8.5H5.5z",
     clear: "M5.5 1h5v1.5H14V4H2V2.5h3.5zM3.2 5h9.6l-.8 10H4z",
   };
-  // The tools of a stage stay on the later tabs: geometry from the Model tab on, paint from the Texture tab on.
-  const LATER = { model: ["model", "texture", "animated", "variants"], texture: ["texture", "animated", "variants"] };
-  const TOOLS = [["note", null], ["select", null], ["voxel", LATER.model], ["outline", LATER.model],
-    ["paint", LATER.texture], ["erase", null]];
+  // Each tool and what a tab must show for it to work there (pipeline.tabs): geometry where the model is shown, paint
+  // where it has its texture; for the mob that is from the Model tab on and from the Texture tab on.
+  const TOOLS = [["note", null], ["select", null], ["voxel", "model"], ["outline", "model"],
+    ["paint", "texture"], ["erase", null]];
   const UNDO_STEPS = 100;
 
   const sk = {
@@ -466,7 +478,7 @@ void main() {
   if (uGrid) {
     vec2 w = fwidth(vUv);
     vec2 f = fract(vUv);
-    if (f.x < w.x || f.y < w.y) c *= ${GRID_DARKEN};
+    if (f.x < w.x || f.y < w.y) c *= ${Viewer.GRID_DARKEN};
   }
   color = vec4(c * vColor.a, vColor.a);
 }`;
@@ -699,11 +711,11 @@ void main() {
   };
   const bar = el("div", { class: "sketchbar", role: "toolbar" });
   bar.setAttribute("aria-orientation", "vertical");
-  const toolButtons = TOOLS.map(([id, tabs]) => {
+  const toolButtons = TOOLS.map(([id, feature]) => {
     const b = el("button", { type: "button", class: "sketchtool" }, icon(id));
     b.dataset.tool = id;
     b.addEventListener("click", () => { sk.tool = id; render(); });
-    return [b, tabs];
+    return [b, feature];
   });
   bar.append(...toolButtons.map(([b]) => b));
 
@@ -818,10 +830,10 @@ void main() {
   }
 
   function render() {
-    for (const [b, tabs] of toolButtons) {
-      b.disabled = Boolean(tabs) && !tabs.includes(state.tab);
+    for (const [b, feature] of toolButtons) {
+      b.disabled = Boolean(feature) && !tabHas(feature);
       b.setAttribute("aria-pressed", String(sk.tool === b.dataset.tool));
-      b.dataset.tip = t("tool_" + b.dataset.tool);            // shown at once on hover (review.js)
+      b.dataset.tip = t("tool_" + b.dataset.tool);            // shown at once on hover (helpers.js)
       b.setAttribute("aria-label", b.dataset.tip);
     }
     renderBoxes();
@@ -831,8 +843,8 @@ void main() {
   function syncTab() {
     if (state.tab === sk.tab) return;
     sk.tab = state.tab;
-    const tabs = TOOLS.find(([id]) => id === sk.tool)[1];
-    if (tabs && !tabs.includes(state.tab)) sk.tool = "note";
+    const feature = TOOLS.find(([id]) => id === sk.tool)[1];
+    if (feature && !tabHas(feature)) sk.tool = "note";
     render();
   }
 
@@ -889,4 +901,4 @@ void main() {
 
   return { click, sheetClick, drawSheet: drawSheetOverlay, noteFields, saved, showNote,
     selectionChanged: () => { render(); noteLine(); drawSheet(); } };
-})();
+}

@@ -99,14 +99,8 @@ TABS = STAGES + ("variants",)                 # the page's tabs; a note on the v
 TAB_NAMES = {"concept": "Concept", "model": "Model", "texture": "Texture", "animated": "Animation",
              "variants": "Variants"}
 PAGE = Path(__file__).resolve().parents[1] / "review"
-STATIC = {"/": ("index.html", "text/html; charset=utf-8"),
-          "/review.js": ("review.js", "text/javascript; charset=utf-8"),
-          "/viewer.js": ("viewer.js", "text/javascript; charset=utf-8"),
-          "/review.css": ("review.css", "text/css; charset=utf-8"),
-          "/parts.js": ("parts.js", "text/javascript; charset=utf-8"),
-          "/editor.js": ("editor.js", "text/javascript; charset=utf-8"),
-          "/tiles.js": ("tiles.js", "text/javascript; charset=utf-8"),
-          "/editor.css": ("editor.css", "text/css; charset=utf-8")}
+PAGE_TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8",
+              ".css": "text/css; charset=utf-8"}                # the page's files the server hands out, by suffix
 IMAGE_TYPES = {"png": "image/png", "jpg": "image/jpeg", "jpeg": "image/jpeg", "gif": "image/gif",
                "webp": "image/webp"}
 MAX_BODY = 64 * 1024
@@ -1484,6 +1478,21 @@ def _error(status, message) -> Reply:
     return _json({"error": message}, status)
 
 
+def _page_file(path: str) -> Reply | None:
+    """A file of the page in tools/review/ by its path there, / for index.html; only .html, .js and .css.
+    None for a path that names no such file type (an API route, an image), so the other routes get it; a path
+    that leaves the folder (.., an absolute path, a link out of it) or names no file is refused."""
+    name = "index.html" if path == "/" else path[1:]
+    ctype = PAGE_TYPES.get(os.path.splitext(name)[1])
+    if ctype is None:
+        return None
+    file = (PAGE / name).resolve()
+    if (name.startswith("/") or "\\" in name or ".." in name.split("/") or not file.is_relative_to(PAGE)
+            or not file.is_file()):
+        return _error(HTTPStatus.NOT_FOUND, "no such page")
+    return Reply(HTTPStatus.OK, ctype, file.read_bytes())
+
+
 def _heading_lines(text: str):
     """(line, heading or None) for each line of a Markdown text; headings inside code fences do not count."""
     fenced = False
@@ -1578,9 +1587,9 @@ class App:
         try:
             if path == "/api/questions" and method in ("GET", "POST"):
                 return self.questions(method, body)
-            if method == "GET" and path in STATIC:
-                name, ctype = STATIC[path]
-                return Reply(HTTPStatus.OK, ctype, (PAGE / name).read_bytes())
+            page = _page_file(path) if method == "GET" else None
+            if page is not None:
+                return page
             if method == "GET" and path.startswith("/refs/"):
                 return self.ref_image(path[len("/refs/"):])
             if method == "GET" and path.startswith("/shots/"):
