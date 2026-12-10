@@ -6,6 +6,13 @@
       "open_notes": [],
       "page_lang": "de",
       "stage": "concept"
+    },
+    {
+      "at": "2026-12-10T14:03:44Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "de",
+      "stage": "model"
     }
   ],
   "mob": "saiga_antelope",
@@ -105,7 +112,7 @@
         "text": "Kept as planned: graze for eating, the forms female and young and the coat winter in the card, and trot as its own gait between walk and run."
       },
       "stage": "concept",
-      "status": "resolved",
+      "status": "accepted",
       "text": ""
     }
   ]
