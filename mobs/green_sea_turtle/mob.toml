@@ -12,5 +12,18 @@ palettes = []
 authors = ["MaxLettner"]
 tools = "build.py with a coding agent"
 
+[animations]
+swim = "Flying through water: both front flippers beat together, the hind ones steer"
+walk = "The haul on sand: all four flippers heave at once, then a rest"
+breathe = "Head and front flippers draw in and out a little, one breath in 4 s"
+sway = "Holding still: the head drifts and lowers, in water the front flippers scull"
+graze = "Head down to seagrass, biting and tearing it back (the loop), up again"
+dig = "The nest: front flippers sweep a pit, hind flippers scoop in turn (the loop), sand pushed back"
+sleep = "Settles flat with slack flippers and head down; slow breaths (the loop); stirs and lifts its head"
+
+[planned]
+bask = "Hauled out on a sunny beach, flippers spread, eyes half shut"
+
 [forms]
-young = "hatchling with a large head, large flippers and a dark shell"
+male = "Adult male: a long, thick tail reaching well past the shell"
+young = "Hatchling with a large head, large flippers and a dark shell with pale rims"
