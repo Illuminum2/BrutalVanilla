@@ -302,6 +302,17 @@ kind = "motion"
 play = "action"
 means = "Combing feathers with the beak, often ending in a rousing shake"
 
+[sit]
+kind = "motion"
+play = "action"
+means = "Sitting down on the haunches with the front legs straight; sitting, the loop section, held while the game holds it; standing up again"
+replaces = ["sit_down"]
+
+[howl]
+kind = "motion"
+play = "action"
+means = "A long call with the head thrown up and back, the mouth opening slowly; standing or sitting"
+
 [shake]
 kind = "motion"
 play = "action"

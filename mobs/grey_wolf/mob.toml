@@ -12,6 +12,24 @@ palettes = []
 authors = ["MaxLettner"]
 tools = "build.py with a coding agent"
 
+[animations]
+walk = "Lateral four-beat walk, head nodding a little, tail swinging"
+trot = "The wolf's travel gait: diagonal pairs, head level, tail low"
+run = "Rotary gallop for chasing and fleeing: body flexing, head low, ears back"
+breathe = "The body swells and settles"
+sway = "The head drifts and nods, the tail drifts"
+ear_flick = "An ear flicks back and up"
+sit = "Sits the dog way, front legs straight; held (the loop); stands up"
+howl = "Head thrown back, ears back, mouth opening slowly; standing or sitting"
+shake = "Shakes the coat from the head back to the tail, ears flapping"
+sleep = "Lies down and curls nose to tail; slow breathing (the loop); gets up, stretches"
+eat_ground = "Head down at a kill, tearing tugs (the loop)"
+attack = "A lunging bite: head forward and down, front legs braced, ears back"
+
+[planned]
+sniff = "Nose to the ground, following a scent"
+stalk = "Low, slow approach before a rush"
+
 [forms]
 old = "grey muzzle, heavier head and neck, scarred"
 young = "pup with a short muzzle, round ears and big paws"
@@ -19,5 +37,5 @@ young = "pup with a short muzzle, round ears and big paws"
 [coats]
 black = "near-black coat; dense forest"
 snow = "white and thicker; snowy tundra"
-rusty = "reddish coat; warm dry land"
+rusty = "reddish-tawny coat; warm dry land"
 winter = "thicker and greyer; the cold season"

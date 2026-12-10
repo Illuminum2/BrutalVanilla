@@ -1,0 +1,60 @@
+# Grey wolf: behaviour
+
+## Summary
+
+- A pack hunter that trots for hours with the head level, gallops after prey, sits and watches, sleeps curled and howls with the head thrown back.
+- Rework of vanilla's wolf: same silhouette and character, a model and texture of our own; base for the coyote and the dire wolf.
+- Standing is `breathe` and `sway` with the `ear_flick` gesture; `sit`, `howl`, `shake`, `sleep`, `eat_ground` and `attack` are actions.
+- Walk: a lateral four-beat walk below about 1.5 blocks/s, a diagonal trot (the wolf's travel gait) up to about 4, then a rotary gallop.
+
+## Behaviour
+
+What the idea leaves open:
+
+- Head carried at or a little below the back line when trotting; the tail hangs low and relaxed, never curled over the back like a dog's.
+- Sits the dog way: haunches down, hind legs folded beside the body, front legs straight, chest up. Sitting is held (a loop) until the game ends it.
+- Howls standing or sitting: the head goes up and back to about 45 degrees, ears back, the jaw opening slowly; no separate jaw part (the head box tilts, the mouth is texture).
+- Sleeps curled on its side, nose tucked to the tail; rests lying sphinx-like with the head on the forepaws before it.
+- Shake starts at the head and runs back to the tail, wet or after getting up.
+- Bites in a lunge: head forward and down, front legs braced.
+
+## Animations
+
+| animation | trigger | parts that move |
+|---|---|---|
+| `walk` | moving slowly | four legs; `body` slight roll; `head` small nod; `tail` swings |
+| `trot` | travelling | legs in diagonal pairs; `body` level; `head` steady; `tail` low |
+| `run` | chasing, fleeing | four legs in a rotary gallop; `body` flexes and pitches; `head` low, ears back; `tail` streams |
+| `breathe` | always (ambient) | `body` swells and settles |
+| `sway` | always (ambient) | `head` drifts, nods; `tail` drifts |
+| `ear_flick` | at random (gesture) | one ear flicks back and up |
+| `sit` | sitting (also the tame wolf's) | hind legs fold, `body` tilts up; held (loop), then up |
+| `howl` | at night, in a pack | `head` up and back, `ear_left`, `ear_right` back, `body` rises a little |
+| `shake` | wet, after waking | `head` then `body` then `tail` twist in turn, ears flap |
+| `sleep` | night | lies down, curls, nose to tail; slow breathing (loop); gets up, stretches, shakes |
+| `eat_ground` | at a kill or food | `head` down tearing (loop) |
+| `attack` | the bite | `head` lunges forward and down, front legs brace, ears back |
+
+## Gait
+
+- Walk: lateral sequence, about 1 m/s. Trot: diagonal pairs, the long-distance gait, about 2-3 m/s. Gallop: rotary (the lead changes sides front to back), up to about 15 m/s in bursts. Speeds from general knowledge, not measured; the game sets its own.
+- The trot's phases: each diagonal pair together, the pairs half a cycle apart, duty about 0.4 (a short float).
+
+| leg | touch-down (0-1) | duty factor |
+|---|---|---|
+| `hind_leg_left` | 0.00 | 0.65 |
+| `front_leg_left` | 0.25 | 0.65 |
+| `hind_leg_right` | 0.50 | 0.65 |
+| `front_leg_right` | 0.75 | 0.65 |
+
+With the step: the head nods a little at each front foot in the walk and stays level in the trot; the tail swings with the hips.
+
+## Forms and coats
+
+- Sexes: alike but for size (males about 20 % heavier); no form, the game scales.
+- Old: grey muzzle, heavier neck, scars: `old`, made (the idea's).
+- Season: thicker, greyer winter coat: `winter`, made.
+- Morphs in one place: black wolves (North America): `black`, made.
+- Place: white arctic wolves (`snow`), reddish-tawny wolves of warm dry land such as the Iberian and Arabian (`rusty`, new in the vocabulary): both made. The red wolf and the Ethiopian wolf are species of their own, not coats.
+- Juvenile coat: none; a yearling looks like an adult.
+- Young: pups with a short muzzle, round ears, big paws and a darker coat: `young`, made.
