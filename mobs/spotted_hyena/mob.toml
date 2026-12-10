@@ -1,0 +1,16 @@
+id = "spotted_hyena"
+name = "Spotted hyena"
+rig = "quadruped"
+tier = "common"
+real_animal = "Spotted hyena (Crocuta crocuta)"
+habitat = "Savanna and dry open country"
+size = { length = 1.4, height = 0.85, width = 0.5 }   # blocks, standing
+neighbours = ["wolf", "fox"]
+stage = "concept"
+source = "script"
+palettes = []
+authors = ["raphael"]
+tools = "build.py with a coding agent"
+
+[forms]
+young = "plain dark cub"
