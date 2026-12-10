@@ -51,3 +51,7 @@ is the first: the figures above.
 The rhinoceros's (2026-12) is the figures above. Its old `idle` drifted
 4 degrees over 10 s with a nod of 1.5 over 5 s; asked on the page which
 to keep, the owner took the table's row.
+
+The domestic sheep's (2026-12): the head nods 1.5 degrees over 3 s and
+drifts 4 degrees side to side over 6 s with a 1.2 degree wobble of
+1.5 s on top, a loop of 6 s.

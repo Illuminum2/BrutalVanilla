@@ -67,13 +67,35 @@ EWE = dict(
     poll=(8, 2, 4),
     ear=(3, 1, 2),
     tail=(2, 5, 1),
-    sleeve=4,               # height of the wool sleeve on a leg's upper part
+    sleeve=4,               # height of the wool sleeve on a leg's upper part (0: none)
     leg_in=1,               # the legs' inset from the torso's front and back
+    neck_wool=(2, 2, 2),    # the woolly neck beyond the bare neck: width, height, depth
+    horns=False,
 )
+
+# The ram (form male): the ewe's body (the game scales his larger size), a heavier woolly neck,
+# 8 wide instead of 6, and lateral spiral horns curling back, down and forward round the ears.
+RAM = dict(EWE, neck_wool=(4, 2, 2), horns=True)
+
+# The lamb (form young): a smaller, shorter body on legs as long as the ewe's, so they look long;
+# a larger head against the body; short tight wool, a texel all round and no sleeves on the legs.
+LAMB = dict(EWE, torso=(6, 4, 8), wool=(1, 1, 1, 1, 1), neck=(2, 3, 3), skull=(4, 4, 3),
+            muzzle=(2, 2, 2), poll=(6, 2, 3), ear=(2, 1, 1), tail=(2, 3, 1), sleeve=0)
+
+BODY = {None: EWE, "male": RAM, "young": LAMB}
+
+# The ram's horn on the right side, from the base on the head's top outward and back, down behind
+# the ear and forward under it: (size, corner) in texels relative to the skull's top back right
+# edge (x the skull's side, y its top, z its back). Each piece overlaps the one before and shares
+# no face plane with it.
+HORN = [((3, 3, 2), (-1, -1, -2)),      # the base, set into the skull at the poll's edge
+        ((2, 3, 4), (1, -2, -1)),       # out and back over the ear
+        ((2, 5, 3), (2, -6, 1)),        # down behind the ear
+        ((2, 2, 4), (3, -5, -2))]       # forward under it, the tip
 
 
 def build(form=None):
-    m = EWE
+    m = BODY[form]
     mob = Model("domestic_sheep")
 
     lw, lh, ld = m["leg"]
@@ -98,7 +120,8 @@ def build(form=None):
     wool_neck = neck.add(Part("wool_neck", pivot=neck.pivot))
     # one texel deeper than the neck at the back, so the shorn neck's back face never shares a plane
     # with it when the neck swings down (note 6)
-    wool_neck.add(Box("wool_neck", (nw + 2, nh + 2, nd + 2))).at((-nw // 2 - 1, neck_y - 1, z0 - nd))
+    dw, dh, dd = m["neck_wool"]
+    wool_neck.add(Box("wool_neck", (nw + dw, nh + dh, nd + dd))).at((-nw // 2 - dw // 2, neck_y - dh // 2, z0 - nd))
 
     # A hidden filler of wool in the chest's front, behind the woolly neck (docs/mobs/animating.md,
     # clips and gaps): buried at rest, it turns about half as far as the neck when the head goes down
@@ -125,6 +148,13 @@ def build(form=None):
     ear.pivot = (sw // 2, neck_y + sh - 2, head_z - ed // 2)
     head.add(mirror(ear))
 
+    if m["horns"]:
+        top, back = neck_y + 1 + sh, head_z
+        horn = head.add(Part("horn_right", pivot=(sw // 2, top, back - 1)))
+        for i, (size, (dx, dy, dz)) in enumerate(HORN):
+            horn.add(Box(f"horn_{i + 1}_right", size)).at((sw // 2 + dx, top + dy, back + dz))
+        head.add(mirror(horn))
+
     # a short tail hanging against the rump, out of the wool's back
     aw, ah, ad = m["tail"]
     tail = body.add(Part("tail", pivot=(0, lh + th, z1 + back)))
@@ -135,9 +165,10 @@ def build(form=None):
     for name, z in (("front", z0 + inset), ("hind", z1 - inset - ld)):
         part = Part(f"{name}_leg_right", pivot=(tw // 2 - lw // 2, lh, z + ld // 2))
         part.add(Box(f"{name}_leg_right", m["leg"])).at((tw // 2 - lw, 0, z))
-        sleeve = part.add(Part(f"wool_{name}_leg_right", pivot=part.pivot))
-        sleeve.add(Box(f"wool_{name}_leg_right", (lw + 2, m["sleeve"], ld + 2))).at(
-            (tw // 2 - lw - 1, lh - m["sleeve"], z - 1))
+        if m["sleeve"]:
+            sleeve = part.add(Part(f"wool_{name}_leg_right", pivot=part.pivot))
+            sleeve.add(Box(f"wool_{name}_leg_right", (lw + 2, m["sleeve"], ld + 2))).at(
+                (tw // 2 - lw - 1, lh - m["sleeve"], z - 1))
         body.add(part)
         body.add(mirror(part))
 
@@ -151,8 +182,10 @@ def build(form=None):
     alert(mob)
 
     name = mob.name if form is None else f"{mob.name}_{form}"
-    mob.add_texture(name, texture.paint(mob, form=form))
-    mob.add_texture(f"{name}_blink", texture.paint(mob, blink=True, form=form))
+    for coat in (None, "dark"):
+        coat_name = name if coat is None else f"{name}_{coat}"
+        mob.add_texture(coat_name, texture.paint(mob, form=form, coat=coat))
+        mob.add_texture(f"{coat_name}_blink", texture.paint(mob, blink=True, form=form, coat=coat))
     return mob
 
 
@@ -161,8 +194,6 @@ def build(form=None):
 # its pivot (legs, tail) +x swings its lower end forward; on an ear held out sideways +y turns the
 # right ear's tip forward (the left's back), +z lifts the right ear's tip (lowers the left's).
 
-LEG = EWE["leg"][1]          # the ewe's leg length: the poses are written for it
-HIPS = (0, 8, 4)             # the hind hips, about which the body kneels
 EARS_LATE = {"ear_right": 0.08, "ear_left": 0.08, "tail": 0.12}
 
 # Transverse gallop (behaviour.md, Gait): the hind feet one after the other, then the fore feet.
@@ -174,23 +205,27 @@ def ears(forward=0.0, up=0.0):
     return Pose(ear_right=rot(0, forward, up), ear_left=rot(0, -forward, -up))
 
 
-def poses():
+def poses(hips=(0, 8, 4), drop=6.0, turn=-55):
+    """The poses for a model with its hind hips at `hips` (the body kneels about them), lying
+    `drop` texels lower (the folded legs or their wool sleeves on the ground), the head turned
+    `turn` degrees back along the flank asleep. Every form has the ewe's legs, 8 long, so the other
+    offsets fit them all."""
     folded = Pose(front_leg_right=rot(-85), front_leg_left=rot(-85))
-    kneel = folded | Pose(body=rot(-18, about=HIPS), hind_leg_right=rot(18), hind_leg_left=rot(18),
+    kneel = folded | Pose(body=rot(-18, about=hips), hind_leg_right=rot(18), hind_leg_left=rot(18),
                           neck=rot(14), head=rot(4))
-    lying = Pose(body=pos(0, -6, 0), front_leg_right=rot(-85), front_leg_left=rot(-85),
+    lying = Pose(body=pos(0, -drop, 0), front_leg_right=rot(-85), front_leg_left=rot(-85),
                  hind_leg_right=rot(85), hind_leg_left=rot(85), neck=rot(6))
     return {
         # Graze: the neck swings down from deep in the chest, the head tips further so the muzzle
         # crops at the ground (behaviour.md); the ears hang a little.
         "grazing": Pose(neck=rot(-55) + pos(0, -2, -1.5), head=rot(-32), wool_scruff=rot(-42) + pos(0, -1, -1)) | ears(0, -12),
         "look_down": Pose(neck=rot(-12), head=rot(-8), wool_scruff=rot(-6)),
-        "knees_bend": Pose(neck=rot(-12), head=rot(-8), front_leg_right=rot(-40), front_leg_left=rot(-40)),
+        "knees_bend": Pose(neck=rot(-12), head=rot(-8), wool_scruff=rot(-6), front_leg_right=rot(-40), front_leg_left=rot(-40)),
         "kneel": kneel,
         "hocks": Pose(hind_leg_right=rot(60), hind_leg_left=rot(60)),
         "lying": lying,
         # Asleep: the head low and turned back along the right flank, the ears drooping.
-        "sleeping": lying | Pose(neck=rot(-10, -70, 0), head=rot(-12, -55, 0), wool_scruff=rot(-5, -35, 0)) | ears(-10, -25),
+        "sleeping": lying | Pose(neck=rot(-10, -70, 0), head=rot(-12, turn, 0), wool_scruff=rot(-5, -35, 0)) | ears(-10, -25),
         "front_up": Pose(front_leg_right=rot(-25), front_leg_left=rot(-45), neck=rot(8)),
         # Alert: head high, ears swung forward; the stamp lifts the right forefoot and drops it.
         "alert": Pose(neck=rot(14), head=rot(10)) | ears(35, 8),
@@ -198,7 +233,18 @@ def poses():
     }
 
 
-POSES = poses()
+POSES = poses()   # the ewe's, for preview --pose and measure --pose
+
+
+def fit(mob):
+    """The poses for the model being built: its own hind hips; the lamb, without wool sleeves,
+    lies 0.3 lower on its bare folded legs; the ram turns his head less far back asleep, so the
+    horns rest against the fleece instead of in it."""
+    _, y, z = mob.part("hind_leg_right").pivot
+    names = {p.name for top in mob.parts for p in top.parts()}
+    drop = 6.0 if "wool_front_leg_right" in names else 6.3
+    turn = -30 if "horn_right" in names else -55
+    return poses((0, y, z), drop, turn)
 
 
 def walk(mob):
@@ -260,9 +306,10 @@ def gestures(mob):
 def graze(mob):
     """Head down to the grass, quick cropping tugs and chewing (the loop section, 0.95 to 2.95 s:
     four tugs), up again. Only neck, head and ears move, so it plays over the walk."""
+    P = fit(mob)
     anim = mob.animation("graze", 3.7, "once")
     t = Timeline(anim, tolerance={"rotation": 0.15})
-    t.at(0, REST).at(0.8, POSES["grazing"], ease="in_out", lag={"ear_right": 0.1, "ear_left": 0.1, "wool_scruff": 0.05})
+    t.at(0, REST).at(0.8, P["grazing"], ease="in_out", lag={"ear_right": 0.1, "ear_left": 0.1, "wool_scruff": 0.05})
     t.hold(until=3.0, lag={})
     t.at(3.6, REST, ease="in_out", lag={"ear_right": 0.05, "ear_left": 0.05})
     cropping = (0.8, 3.1)
@@ -270,23 +317,23 @@ def graze(mob):
     t.write()
 
 
-def lie_down(t, start):
+def lie_down(t, start, P):
     """Lying down as cattle do: a look at the spot, down onto the knees, then the hind end."""
-    t.at(start + 0.3, POSES["look_down"], lag={})
-    t.at(start + 0.6, POSES["knees_bend"], lag={})
-    t.at(start + 1.1, POSES["kneel"], ease="in", lag=EARS_LATE)     # drops onto the knees
+    t.at(start + 0.3, P["look_down"], lag={})
+    t.at(start + 0.6, P["knees_bend"], lag={})
+    t.at(start + 1.1, P["kneel"], ease="in", lag=EARS_LATE)     # drops onto the knees
     t.hold(until=start + 1.3, lag={})
-    t.at(start + 1.5, POSES["kneel"] | POSES["hocks"], lag={})
-    t.at(start + 2.0, POSES["lying"], ease="in", lag=EARS_LATE)     # the hind end sinks
+    t.at(start + 1.5, P["kneel"] | P["hocks"], lag={})
+    t.at(start + 2.0, P["lying"], ease="in", lag=EARS_LATE)     # the hind end sinks
     return start + 2.0
 
 
-def get_up(t, start):
+def get_up(t, start, P):
     """Getting up hind end first, then the forelegs one after the other; returns when it stands."""
-    t.at(start + 0.8, POSES["kneel"] | POSES["hocks"], ease="in_out", lag=EARS_LATE)
-    t.at(start + 1.2, POSES["kneel"], ease="in_out")
+    t.at(start + 0.8, P["kneel"] | P["hocks"], ease="in_out", lag=EARS_LATE)
+    t.at(start + 1.2, P["kneel"], ease="in_out")
     t.hold(until=start + 1.4, lag={})
-    t.at(start + 2.1, POSES["front_up"], ease="in_out", lag={**EARS_LATE, "front_leg_right": 0.15, "front_leg_left": 0.2})
+    t.at(start + 2.1, P["front_up"], ease="in_out", lag={**EARS_LATE, "front_leg_right": 0.15, "front_leg_left": 0.2})
     t.at(start + 2.6, REST, ease="in_out", lag={"front_leg_left": 0.15})
     return start + 2.8
 
@@ -295,15 +342,16 @@ def sleep(mob):
     """Lies down forelegs first, sleeps on its folded legs with the head turned back along the flank
     (the loop section, 3.2 to 9.2 s: two slow breaths), wakes and lifts the head, gets up hind end
     first (the hurry stretch) and shakes its head and ears."""
+    P = fit(mob)
     anim = mob.animation("sleep", 15.0, "once")
     t = Timeline(anim, ground=True)
     t.at(0, REST)
-    lying = lie_down(t, 0)
-    t.at(lying + 0.8, POSES["sleeping"], lag=EARS_LATE)
+    lying = lie_down(t, 0, P)
+    t.at(lying + 0.8, P["sleeping"], lag=EARS_LATE)
     t.hold(until=9.6, lag={})                                            # asleep
-    t.at(10.4, POSES["lying"] | Pose(head=rot(6)), lag=EARS_LATE)       # wakes, the head comes round and up
+    t.at(10.4, P["lying"] | Pose(head=rot(6)), lag=EARS_LATE)       # wakes, the head comes round and up
     t.hold(until=11.0, lag={})
-    up = get_up(t, 11.0)                                                  # stands at 13.8
+    up = get_up(t, 11.0, P)                                                  # stands at 13.8
     t.hold(until=15.0, lag={})
     t.add("body", "scale", x=between(wave(0.015, 3.0), 3.05, 9.35))   # slow breathing, 3 s a breath; the wool with it
     decay = lambda s: np.clip(1 - (s - up) / 0.9, 0, 1)
@@ -316,10 +364,11 @@ def sleep(mob):
 def alert(mob):
     """Freezes at a noise: the head comes up and the ears swing forward, one stamp of the right
     forefoot, then it stands still listening (the loop section, 1.0 to 2.2 s) and relaxes."""
+    P = fit(mob)
     anim = mob.animation("alert", 2.9, "once")
     t = Timeline(anim, planted=("hind_leg_right", "hind_leg_left", "front_leg_left"))
-    t.at(0, REST).at(0.35, POSES["alert"], ease="out", lag={"tail": 0.1})
-    t.at(0.5, POSES["stamp_up"], ease="out").at(0.62, POSES["alert"], ease="in")   # the stamp
+    t.at(0, REST).at(0.35, P["alert"], ease="out", lag={"tail": 0.1})
+    t.at(0.5, P["stamp_up"], ease="out").at(0.62, P["alert"], ease="in")   # the stamp
     t.hold(until=2.2, lag={})
     t.at(2.8, REST, ease="in_out", lag={"ear_right": 0.05, "ear_left": 0.05})
     t.write()

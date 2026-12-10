@@ -45,3 +45,6 @@ None the owner has called good yet. The bison's is the figures above.
 
 The rhinoceros's (2026-12) is its old `idle`'s swish cut out: 24 degrees,
 then 18 to the other side 0.8 s later, in 1.5 s.
+
+The domestic sheep's (2026-12): a short tail, 25 degrees to one side,
+then 15 to the other 0.7 s later, in 1.4 s.

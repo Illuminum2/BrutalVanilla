@@ -90,3 +90,8 @@ figure in `measure` and makes the gaits agree in the fade.
 The rhinoceros keeps `pitch=0.6` with `heave=0.25` on short pillar legs:
 sink 0.05, slide 0.10, no warning. A little pitch is not always too
 much; measure it.
+
+The domestic sheep's (2026-12) is a gallop on the `GALLOP` table, swing
+24, heave 0.2, a cycle of 0.5 s: slide at most 0.05 and sink at most
+0.09 texel on every form (ewe, ram, lamb), because the legs are the
+same 8 texels long on all three.

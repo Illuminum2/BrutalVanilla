@@ -58,6 +58,14 @@ own_scale(anim, "body", x=1.01 + wave(0.01, 2.0))     # 0 to 2 % wider, one brea
   to 1.2 s and height at most a third, so the breath got faster and
   flatter; that goes in the list of what changed.
 
+- **A wool layer on the body** (domestic sheep, 2026-12): `own_scale`
+  on the body and again on its wool part failed ("'wool_body' already
+  has scale keys"), and scaling the body alone also swells the neck, the
+  legs and the tail hanging from it. The sheep scales the body (and so
+  its wool) and gives each child part the inverse scale and the
+  position that keeps it where it was (`(1/a - 1) * arm`), so only the
+  barrel breathes.
+
 ## Examples
 
 None the owner has called good yet. The bison's (`mobs/bison/build.py`)
@@ -70,3 +78,7 @@ as much high; asked on the page, the owner took the table's row. Now
 breath in 2.5 s, a loop of 5 s. `own_scale` keeps the feet where they
 are (0.01 texel in `measure`), so a small swell in height is safe with
 it.
+
+The domestic sheep's (2026-12): 2.5 % of width and 0.8 % of height on
+the woolly barrel, one breath in 3 s, a loop of 3 s, the other parts
+held still by the inverse scale above.
