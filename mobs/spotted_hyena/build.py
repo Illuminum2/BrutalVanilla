@@ -36,6 +36,8 @@ Face (front of the skull, 6 wide x 6 high, top row first; E eye, M muzzle, N nos
 
 from brutalvanilla.build import Box, Model, Part, mirror
 
+import texture
+
 NECK_TILT = -25     # degrees; the neck at rest, nose down
 TAIL_HANG = 60      # degrees; the tail at rest, hanging back and down
 LEG = (3, 8, 3)
@@ -78,4 +80,7 @@ def build(form=None):
     tail = body.add(Part("tail", rotation=(TAIL_HANG, 0, 0)))
     stub = tail.add(Box("tail", (2, 2, 6))).attach(rump, "back", align=["top"])
     tail.pivot = stub.point("top", "front")
+
+    mob.add_texture(mob.name, texture.paint(mob))
+    mob.add_texture(f"{mob.name}_blink", texture.paint(mob, blink=True))
     return mob

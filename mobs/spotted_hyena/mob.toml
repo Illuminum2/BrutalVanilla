@@ -6,9 +6,9 @@ real_animal = "Spotted hyena (Crocuta crocuta)"
 habitat = "Savanna and dry open country"
 size = { length = 1.69, height = 0.94, width = 0.5 }   # blocks, standing
 neighbours = ["wolf", "fox"]
-stage = "model"
+stage = "texture"
 source = "script"
-palettes = []
+palettes = ["marmot_fur", "lynx_dark"]
 authors = ["raphael"]
 tools = "build.py with a coding agent"
 
