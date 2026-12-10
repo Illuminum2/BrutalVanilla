@@ -35,6 +35,7 @@ warn = { loop = [0.95, 3.65], claims = ["tail", "ear_right", "ear_left"] }    # 
 
 ## What went wrong before
 
+- **A loop seam that would not close** (sabre-toothed tiger, a cat's snarl with the jaw 60 degrees open): the Timeline's default key tolerance left a 0.03 texel jump in the head; `tolerance={"rotation": 0.05, "position": 0.005}` closed it. Put the jaw's wave periods inside the fades (two of 1.1 s in a 2.2 s loop).
 - **Threat, rush and hit in one clip** (`charge`; rhinoceros, 2026-12):
   the game could not hold the threat or time the hit. The clip's first
   1.6 s became this action unchanged.

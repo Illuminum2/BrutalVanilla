@@ -41,7 +41,7 @@ attack = { claims = ["tail", "ear_right", "ear_left"], marks = { hit = 0.5 }, tr
 
 ## What went wrong before
 
-Nothing recorded yet.
+- **A grapple before the bite** (sabre-toothed tiger, 2026-12): rear 16 degrees about the hind hips, both forelegs out (55), pull down, then the head stabs with the jaw open; `planted=HIND_LEGS`. The forelegs keyed in the bite pose need lifting by the chest's drop (`pos(0, 1.2, 0)`), or the forepaws go under the ground: check `measure --pose`.
 
 ## Examples
 
