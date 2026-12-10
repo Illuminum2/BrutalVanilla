@@ -14,7 +14,7 @@ Part list (texels, w x h x l; z grows towards the tail):
     hips                loin 10x8x7, pelvis 8x6x6: the lower back bends here (galumph, swim)
       tail              2x1x3, between the hind flippers' roots
       hind_leg_right/left  hind flipper 2x4x7 each, held together pointing back, soles inward
-  10 boxes, 10 groups.
+  12 boxes, 10 groups. The forms (female, young) have the same parts with their own measures (MEASURES).
 
 Proportion sheet (against the nose-to-tail length 42):
   head (skull + muzzle) 11 = 0.26; neck 5 visible = 0.12; chest 14 = 0.33; loin + pelvis 12 = 0.29
