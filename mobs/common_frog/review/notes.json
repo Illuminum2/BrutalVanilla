@@ -20,10 +20,17 @@
       "open_notes": [],
       "page_lang": "en",
       "stage": "texture"
+    },
+    {
+      "at": "2026-12-10T15:45:40Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "animated"
     }
   ],
   "mob": "common_frog",
-  "next": 16,
+  "next": 18,
   "notes": [
     {
       "camera": null,
@@ -1127,6 +1134,134 @@
         "playing": false,
         "sheet": false,
         "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": "swim",
+        "flat": false,
+        "grid": false,
+        "height": 830,
+        "part": null,
+        "pitch": 23.0,
+        "time": 0.0,
+        "width": 1430,
+        "yaw": 80.0,
+        "zoom": 0.75
+      },
+      "created": "2026-12-10T15:38:40Z",
+      "model": "common_frog.bbmodel",
+      "number": 16,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 0,
+        "frames": 60,
+        "length": 1.0,
+        "playing": false
+      },
+      "point": null,
+      "reply": {
+        "at": "2026-12-10T15:44:06Z",
+        "change": "8b083517eeb6",
+        "text": "Swim slower and with paddling arms: the cycle 1.0 -> 1.4 s. The legs draw up over 0.5 s (was 0.33) and kick back over 0.3 s with an eased start and end (was 0.14 s, eased only at the end), then glide 0.6 s. The front legs now paddle: they reach forward 25 degrees as the hind legs draw up and sweep back to -50 with the kick."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "Dont move the legs back that fast and abrupt and paddle with the front legs as well on the swim",
+      "version": {
+        "built": "2026-12-10T15:38:25Z",
+        "hash": "4e3af1cc7a52"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 0,
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "attachments": [
+        "8e54495bf031c1d6.png"
+      ],
+      "camera": {
+        "animation": "eat_ground",
+        "flat": false,
+        "grid": false,
+        "height": 830,
+        "part": null,
+        "pitch": 13.0,
+        "time": 0.4333,
+        "width": 1430,
+        "yaw": 79.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-10T15:41:42Z",
+      "model": "common_frog.bbmodel",
+      "number": 17,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 26,
+        "frames": 73,
+        "length": 1.2,
+        "playing": false
+      },
+      "point": {
+        "cube": "tongue",
+        "face": "west",
+        "part": "body/head/jaw/tongue",
+        "pivot": [
+          0.0,
+          3.0,
+          -1.0
+        ],
+        "pixel": [
+          461,
+          565
+        ],
+        "position": [
+          -1.0,
+          0.38,
+          -5.37
+        ],
+        "side": "mob's left",
+        "texel": [
+          24,
+          16
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T15:44:05Z",
+        "change": "8b083517eeb6",
+        "evidence": {
+          "region": [
+            429,
+            533,
+            493,
+            597
+          ],
+          "region_changed": 3765,
+          "region_pixels": 4096,
+          "view_changed": 31766,
+          "view_pixels": 1186900
+        },
+        "text": "Tongue turned up 30 degrees against the open jaw: it now shoots out nearly level, still 4x as long (8 texels), and its tip stays above the ground. Before, it pointed 43 degrees down (jaw -35 plus head -8) into the ground."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "The tounge shoulnt stick that much into the ground on eat ground. It should be angled a bit less down so its still long but doesnt dip into the ground that much",
+      "version": {
+        "built": "2026-12-10T15:39:32Z",
+        "hash": "a1a4fbb64514"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 26,
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
       }
     }
   ]

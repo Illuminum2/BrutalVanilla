@@ -48,26 +48,34 @@ What the idea leaves open:
 
 ## Gait
 
-- Walk: short hops, about 0.5 blocks each, the frog sitting most of the
-  cycle. Run: long leaps of about 1.5 blocks; it switches near
-  1.5 blocks per second (a guess scaled from the real frog's 0.3 m hops
-  and 0.7 m leaps; the game sets its speeds). Both are a bound: the hind
-  legs move together, the front legs together, front feet landing first.
-- Unsure: whether the gait tool keys a body in the air; that is for the
-  animation stage.
+- Walk: short hops of 0.5 blocks, 0.6 s a hop (natural speed 0.83
+  blocks per second), sitting 60 % of the cycle. Run: leaps of
+  1.5 blocks, 0.7 s a leap (2.1 blocks per second), sitting 45 %. The
+  game switches between them by speed. Hop lengths are scaled from the
+  real frog's 0.3 m hops and 0.7 m leaps.
+- Both are a hop: all four feet land together and push off together,
+  which is what reads at this size. The real frog's front feet land a
+  moment before the hind ones; that is left out.
+- The gait tool cannot key a hop (its legs hang straight down, one box
+  each), so the hop is a timeline. While the frog sits, the body slides
+  back under its planted feet exactly as fast as the ground goes by. In
+  the air it travels forward again in a sine arc (2.5 texels high in the
+  walk, 4.5 in the run). The play data reads the strides 0.5 and 1.5
+  back from the feet. Slide and sink are 0.
 
-The walk (0 = front feet land):
+The walk and the run (0 = all feet land):
 
-| leg | touch-down (0-1) | duty factor |
+| leg | touch-down (0-1) | duty factor (walk / run) |
 |---|---|---|
-| `front_leg_right` | 0.00 | 0.70 |
-| `front_leg_left` | 0.00 | 0.70 |
-| `hind_leg_right` | 0.10 | 0.70 |
-| `hind_leg_left` | 0.10 | 0.70 |
+| `front_leg_right` | 0.00 | 0.60 / 0.45 |
+| `front_leg_left` | 0.00 | 0.60 / 0.45 |
+| `hind_leg_right` | 0.00 | 0.60 / 0.45 |
+| `hind_leg_left` | 0.00 | 0.60 / 0.45 |
 
-With the step: the body pitches nose-up at the push and nose-down at the
-landing, flies in a low arc (0.80 to 1.00, all feet off the ground) and
-the head stays level with the body.
+In the air: the nose goes up at the push (6 degrees in the walk, 18 in
+the run) and down as it comes in. The arms swing forward for the
+landing. The hind legs stretch out behind: straight back in the run; in
+the walk only part-way, feet kept level so the toes clear the ground.
 
 ## Forms and coats
 

@@ -70,3 +70,8 @@ as much high; asked on the page, the owner took the table's row. Now
 breath in 2.5 s, a loop of 5 s. `own_scale` keeps the feet where they
 are (0.01 texel in `measure`), so a small swell in height is safe with
 it.
+
+The common frog's (2026-12): breathing is mostly in the throat (buccal
+pumping), so the jaw's own scale y goes 1 to 1.5 four times in 2 s, and
+the flanks swell 0 to 6 % once in 2 s. Both with `own_scale`, so the
+tongue inside the jaw and the legs keep their size.

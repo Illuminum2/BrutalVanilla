@@ -135,3 +135,9 @@ ends of the loop lie at the bottom of a breath with no speed and no fade
 is needed), waking to 13.3 s, getting up front first to 16.85 s (the
 hurry stretch), the head shake after it. `ground=True` replaced its
 hand-made tucks of the legs with nothing else changed.
+
+The common frog's (2026-12): a frog does not lie down; it presses flat
+(the body a texel lower, `ground=True` drawing the legs up), the chin
+down 5 degrees. The breathing in the loop is the throat, slower: the
+jaw's scale y up by 0 to 0.2 in 1.6 s. Way in 0.8 s, loop [1.0, 4.2],
+way out 1.8 s (head up, rise), hurry stretch 4.8 to 5.6 s.

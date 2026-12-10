@@ -90,3 +90,9 @@ figure in `measure` and makes the gaits agree in the fade.
 The rhinoceros keeps `pitch=0.6` with `heave=0.25` on short pillar legs:
 sink 0.05, slide 0.10, no warning. A little pitch is not always too
 much; measure it.
+
+**A hop** (common frog, 2026-12): a leap of 1.5 blocks in 0.7 s, duty
+0.45, an arc 4.5 texels high, nose up 18 degrees at the push, the hind
+legs stretched straight back (hip -160) at a quarter of the flight and
+folded again by three quarters. Keyed as a timeline like the frog's
+walk ([walk](walk.md)), slide and sink 0.

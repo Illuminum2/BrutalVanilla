@@ -46,6 +46,9 @@ Face (front of the head, 6 wide x 4 high, top row first; E eye top, S skull, J j
   (no throat box: note 4; the jaw's pale underside is the throat, and breathe and croak swell the jaw down)
 """
 
+import numpy as np
+
+from brutalvanilla.animate import REST, Pose, Timeline, between, curve, own_scale, pos, rot, scale, twitch, wave
 from brutalvanilla.build import Box, Model, Part, mirror
 
 import texture
@@ -60,6 +63,30 @@ FOOT = (2, 1, 5)   # note 10: a texel shorter at the toes, so they end where the
 ARM_ROLL = 8      # degrees the front legs roll, undersides a little outwards (note 15, round 3; hind legs 15)
 HIND_SPLAY = 12   # degrees the folded hind legs turn out at the hip, knees to the sides (note 12: 20 -> 12)
 HIND_ROLL = 15    # degrees the hind legs roll, the undersides facing a little outwards (note 12, round 2)
+
+
+# Poses (offsets from rest). On a part reaching forward from its pivot, -x turns its front down; on a leg
+# hanging down, +x swings its foot forward.
+HIND = ("hind_leg_right", "hind_leg_left")
+FRONT = ("front_leg_right", "front_leg_left")
+# In the air: the hind legs swing from folded forward to stretched out behind (the whole leg turned about the hip,
+# the foot opened at the heel), the front legs reach forward for the landing.
+STRETCHED = Pose(hind_leg_right=rot(-160), hind_leg_left=rot(-160),
+                 hind_foot_right=rot(-15), hind_foot_left=rot(-15),
+                 front_leg_right=rot(55), front_leg_left=rot(55))
+PUSH = Pose(hind_leg_right=rot(-60), hind_leg_left=rot(-60), front_leg_right=rot(-20), front_leg_left=rot(-20))
+KICKED = Pose(hind_leg_right=rot(-165), hind_leg_left=rot(-165), hind_foot_right=rot(-12), hind_foot_left=rot(-12))
+DRAWN = Pose(hind_leg_right=rot(-75), hind_leg_left=rot(-75), hind_foot_right=rot(20), hind_foot_left=rot(20))   # swim: drawn up
+ARMS_BACK = Pose(front_leg_right=rot(-50), front_leg_left=rot(-50))   # swimming: the arms swept back (the stroke's end)
+ARMS_FORWARD = Pose(front_leg_right=rot(25), front_leg_left=rot(25))  # the arms reaching forward as the legs draw up
+OPEN = Pose(jaw=rot(-35))                                           # the mouth open, the jaw dropped at the front
+TONGUE_UP = OPEN | Pose(tongue=pos(0, 1, 0))                        # the tongue lifted into the open mouth
+# Note 17: the tongue turned up 30 degrees against the open jaw and the dipped head, so it shoots out long but
+# nearly level instead of down into the ground.
+TONGUE_OUT = OPEN | Pose(tongue=rot(30) + pos(0, 1, 0) + scale(1, 1, 4), head=rot(-8) + pos(0, 0, -0.5))
+FLAT = Pose(body=pos(0, -1, 0), head=rot(-5))                       # asleep: pressed flat, the chin down
+POSES = {"stretched": STRETCHED, "push": PUSH, "kicked": KICKED | ARMS_BACK, "drawn": DRAWN | ARMS_FORWARD,
+         "tongue_out": TONGUE_OUT, "flat": FLAT}
 
 
 def build(form=None):
@@ -108,6 +135,106 @@ def build(form=None):
 
     body.add(Part("tail", pivot=(0, LIFT + 1, BODY_L - 1)))    # empty in the adult
 
+    for make in (walk, run, swim, breathe, eat_ground, croak, sleep):
+        make(mob)
+
     mob.add_texture(mob.name, texture.paint(mob))
     mob.add_texture(f"{mob.name}_blink", texture.paint(mob, blink=True))
     return mob
+
+
+def hop(mob, name, length, duty, stride, height, pitch, push, reach):
+    """One hop a cycle (walk and run, behaviour.md, Gait). The cycle starts as the feet land. While the frog sits
+    (0 to duty) all four feet are down and the body slides back under them exactly as fast as the ground goes by
+    (stride texels a cycle), so the feet stay planted; in the air it travels forward again in a sine arc height
+    texels high: nose up as the hind legs push off (push: hip and heel degrees), the hind legs stretched out behind
+    (reach: hip and heel degrees; the short hop keeps the foot level, so its toes clear the ground),
+    folded again at the top of the arc where there is room under them, the arms reaching forward and back under
+    the chest before it comes down. The gait tool cannot key this (its legs hang straight down, one box each), so
+    it is a timeline; read_stride and measure read the stride back from the planted feet."""
+    anim = mob.animation(name, length, "loop")
+    back = stride * duty / 2                     # the body's travel each way in the mob's frame
+    off = duty * length                          # the push-off
+    air = length - off
+    legs = lambda hind, foot, front: Pose(hind_leg_right=rot(hind), hind_leg_left=rot(hind), hind_foot_right=rot(foot),
+                                         hind_foot_left=rot(foot), front_leg_right=rot(front), front_leg_left=rot(front))
+    t = Timeline(anim)
+    t.at(0, Pose(body=pos(0, 0, -back)))
+    t.at(off, Pose(body=pos(0, 0, back)), ease="linear")
+    t.at(off + 0.2 * air, legs(*push, -20) | Pose(body=pos(0, 0, back * 0.6) + rot(pitch)), ease="out")
+    t.at(off + 0.42 * air, legs(*reach, 40) | Pose(body=pos(0, 0, 0) + rot(0.3 * pitch)), ease="linear")
+    t.at(off + 0.78 * air, legs(-15, 0, 15) | Pose(body=pos(0, 0, -back * 0.75) + rot(-0.4 * pitch)))
+    t.at(off + 0.92 * air, Pose(body=pos(0, 0, -back * 0.95)), ease="out")
+    t.at(length, Pose(body=pos(0, 0, -back)), ease="linear")
+    t.add("body", "position", y=lambda s: height * np.sin(np.pi * np.clip((np.asarray(s) - off) / air, 0, 1)))
+    t.write()
+
+
+def walk(mob):
+    """The short hop: about 0.5 blocks a hop, sitting 60 % of the cycle."""
+    hop(mob, "walk", 0.6, 0.6, 8, 2.5, 6, push=(-20, 20), reach=(-55, 55))
+
+
+def run(mob):
+    """The long leap away into water: about 1.5 blocks a leap, more of the cycle in the air, higher and steeper."""
+    hop(mob, "run", 0.7, 0.45, 24, 4.5, 18, push=(-25, 0), reach=(-160, -15))
+
+
+def swim(mob):
+    """Frog kicks: from the glide, legs stretched out behind and arms swept back, the hind legs draw up while the
+    arms reach forward, then the legs kick back as the arms paddle back (note 16: both strokes unhurried, the kick
+    0.3 s). The tadpole's tail (the young form) waves; the adult has none."""
+    anim = mob.animation("swim", 1.4, "loop")
+    t = Timeline(anim)
+    t.at(0, KICKED | ARMS_BACK).hold(until=0.35)
+    t.at(0.85, DRAWN | ARMS_FORWARD, lag={"front_leg_right": -0.05, "front_leg_left": -0.05})   # drawn up
+    t.at(1.15, KICKED | ARMS_BACK, ease="in_out")       # the kick and the paddle
+    t.at(1.4, KICKED | ARMS_BACK)
+    t.write()
+    curve(anim, "tail", "rotation", y=wave(25, 0.7))
+
+
+def breathe(mob):
+    """Buccal pumping: the throat (the jaw's pale underside) flutters down and back four times in 2 s; the flanks
+    swell slowly once."""
+    anim = mob.animation("breathe", 2.0, "loop")
+    own_scale(anim, "jaw", y=1.25 + wave(0.25, 0.5))
+    own_scale(anim, "body", x=1.03 + wave(0.03, 2.0), y=1.01 + wave(0.01, 2.0))
+
+
+def eat_ground(mob):
+    """The tongue shot at prey on the ground: the head dips and the jaw drops, the tongue rises into the open
+    mouth and flicks out four texels and back, the mouth shuts and the throat gulps. Played through once."""
+    anim = mob.animation("eat_ground", 1.2, "once")
+    t = Timeline(anim)
+    t.at(0, REST).at(0.25, OPEN | Pose(head=rot(-6)))
+    t.at(0.32, TONGUE_UP | Pose(head=rot(-8) + pos(0, 0, -0.5)))
+    t.at(0.4, TONGUE_OUT, ease="out")
+    t.at(0.52, TONGUE_UP | Pose(head=rot(-6)), ease="in")
+    t.at(0.62, Pose(head=rot(-4)))
+    t.at(1.2, REST)
+    t.add("jaw", "scale", y=between(twitch(0.0, 0.35, length=0.35), 0.7, 1.15, fade=0.05))   # the gulp
+    t.write()
+
+
+def croak(mob):
+    """The call, a gesture over sitting or floating: the head tilts up a little and the throat swells and empties
+    three times. The common frog's vocal sacs are inside the throat, so it swells little."""
+    anim = mob.animation("croak", 1.6, "once")
+    curve(anim, "head", "rotation", x=between(lambda s: 5.0, 0.0, 1.6, fade=0.25))
+    swell = lambda s: 0.25 - 0.25 * np.cos(2 * np.pi * (s - 0.25) / 0.4)   # three swells of 0.4 s from 0.25 s
+    own_scale(anim, "jaw", y=lambda s: 1 + between(swell, 0.25, 1.45, fade=0.1)(s))
+
+
+def sleep(mob):
+    """Presses flat (the way in), asleep with slow shallow breaths of the throat (the loop section), then lifts the
+    head, rises onto its legs and gives a gulp (the way out)."""
+    anim = mob.animation("sleep", 6.2, "once")
+    t = Timeline(anim, ground=True)
+    t.at(0, REST).at(0.8, FLAT, ease="in_out")
+    t.hold(until=4.4)
+    t.at(4.8, Pose(body=pos(0, -1, 0), head=rot(2)))     # wakes, the head up
+    t.at(5.6, REST, ease="in_out")                        # rises (the hurry stretch)
+    t.hold(until=6.2)
+    t.add("jaw", "scale", y=between(0.1 + wave(0.1, 1.6, -0.25), 0.8, 4.4, fade=0.2))   # added to the rest scale 1
+    t.write()
