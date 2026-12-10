@@ -15,6 +15,8 @@ import numpy as np
 from brutalvanilla.texture import Sheet, break_up, ramp
 
 SKIN = ramp("frog_skin")
+COAT_SKIN = {None: SKIN, "warm": ramp("frog_skin_warm"), "cold": ramp("frog_skin_cold")}
+TADPOLE = ramp("tadpole_skin")
 CREAM = ramp("lynx_cream")
 IRIS = ramp("goblin_eye")
 MOUTH = ramp("crocodile_tongue")
@@ -73,9 +75,11 @@ def lip(p):
 
 
 def paint(model, blink=False, coat=None):
-    """Paint the main texture; with blink=True the same with the eyes shut (lids of skin over the iris)."""
+    """Paint the main texture or a coat's (warm: pale grey-white, cold: green; the same rules on the coat's skin
+    ramp); with blink=True the same with the eyes shut (lids of skin over the iris). The pupils and nostrils keep
+    frog_skin's darkest shade in every coat."""
     sheet = Sheet(model.read())
-    sheet.shade(SKIN, break_up(skin, shift=1.0, speckle=0.04), cubes=SKIN_CUBES + EYES)
+    sheet.shade(COAT_SKIN[coat], break_up(skin, shift=1.0, speckle=0.04), cubes=SKIN_CUBES + EYES)
     # Underside: the belly and the jaw's bottom, which is the throat.
     sheet.shade(CREAM, break_up(belly, shift=0.8, speckle=0.05), cubes=["torso", "jaw"], faces="down")
     sheet.shade(CREAM, break_up(lambda p: 2.8 - (p.ny < -0.5) * 1.0, shift=0.6, speckle=0.03), where=lip)
@@ -90,6 +94,24 @@ def paint(model, blink=False, coat=None):
         sheet.feature("eye_right", "east", EYE_SIDE, {"i": IRIS, "s": SKIN}, mirror=True)
     sheet.feature("skull", "north", NOSTRIL, {"s": SKIN}, at=(1, 0), mirror=True)
     sheet.match_flush()
+    if sheet.warnings:
+        raise ValueError("\n".join(sheet.warnings))
+    return sheet.image
+
+
+def paint_tadpole(model, coat=None):
+    """The tadpole (the young form): near-black brown all over, a little paler below, with a few golden flecks, and
+    the tail fin a shade lighter and tapering to a rounded tip (transparent corners). Real tadpoles of the species
+    look alike wherever they live, so every coat paints it the same. Its eyes are dark beads: no blink."""
+    sheet = Sheet(model.read())
+    body = lambda p: 2.2 + (p.ny > 0.5) * 0.8 - (p.ny < -0.5) * 0.8 + (p.y - 1.5) / 3 - (p.joint < 1) * 0.6
+    sheet.shade(TADPOLE, break_up(body, shift=0.8, speckle=0.05), cubes="torso")
+    sheet.shade(TADPOLE, lambda p: 0.0, cubes=["eye_right", "eye_left"])
+    sheet.shade(IRIS, lambda p: np.where((p.grain(seed=3) > 0.93) & (p.ny > -0.5), 0.0, np.nan), cubes="torso")
+    sheet.shade(TADPOLE, break_up(lambda p: 2.6 + (p.y - 1.5) / 4, shift=0.6, speckle=0.04), cubes="fin")
+    back = lambda p: p.z - 1                       # 0 at the tail's root, 5 at its tip
+    edge = lambda p: np.abs(p.y - 1.5)             # 0 at the fin's middle, 1.5 at its top and bottom edges
+    sheet.clear(cubes="fin", where=lambda p: (edge(p) > 0.9) & (back(p) > 4))   # the tip rounded
     if sheet.warnings:
         raise ValueError("\n".join(sheet.warnings))
     return sheet.image

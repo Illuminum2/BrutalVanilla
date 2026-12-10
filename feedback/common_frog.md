@@ -1,0 +1,76 @@
+# Feedback: common_frog
+
+- Agent: Claude Code, Claude Opus 5.5
+- Sessions: 2 (the first ran out of context during the animation stage and was continued from a summary)
+- Rounds: concept 1, model 11, texture 3, animated 2, variants 8 (notes 18 to 25, one question)
+
+## What worked well
+
+- `measure`'s per-leg slide and sink, on a walk that is not made by
+  `gait.walk`: it read the planted feet of a hand-keyed hop correctly and
+  showed the 1 to 2 texel toe sink that the picture did not.
+- `notes --resolve`'s evidence line (pixels changed around the clicked
+  point) caught answers that changed nothing; `--force` for notes without
+  a point.
+- `joints --animation` on swim and eat_ground: no surprises reached the
+  contributor in the animation stage, which took two notes.
+- The Variants tab: the contributor went through every form and coat
+  pairing and every clip quickly, which is how the tadpole's clips got
+  noticed.
+- `check` naming each texel outside the card's ramps by cube, face and
+  position: adding a coat's ramp to `palettes` was the whole fix.
+
+## What did not work
+
+- The front legs were hidden under the head and nobody noticed until the
+  texture stage; no tool reports a rig part that cannot be seen from
+  outside ([common_frog-hidden-legs.md](common_frog-hidden-legs.md)).
+- The gait tool has no hop. A frog's walk and run had to be written as
+  timelines with a body sliding back during stance
+  ([common_frog-hop-gait.md](common_frog-hop-gait.md)).
+- A form must carry every clip of the main model. The tadpole got four
+  rounds of notes (18, 20, 22 to 24) asking to remove clips it cannot do,
+  ending in empty clips and a question
+  ([common_frog-form-clips.md](common_frog-form-clips.md)).
+- Placing the front legs took eight notes (5 to 15) of one-texel moves
+  and angle changes. I should have asked with options after the third,
+  as the skill says.
+- A context summary in the middle of the animation stage: what was done
+  and what was pending survived, but the numbers behind earlier answers
+  had to be read back from `notes`.
+
+## Tips and tricks
+
+- A frog: body 6x3x5 with the head the torso's width, the jaw as the
+  throat (its own scale for breathing and croaking, no throat box), hind
+  legs as thigh plus a long flat foot folded beside the body.
+- A rotation that must keep one edge on the ground (a leg rolled
+  outward) goes on a part of its own pivoted on that edge (`*_tilt_*`),
+  so the joint pivots stay free for the animations.
+- A hop as a timeline: during stance the body moves back linearly by
+  stride x duty / 2 each way, so `read_stride` reads the stride from the
+  planted feet and slide is 0. In the air, add the arc as
+  `height * sin(pi * t)`. Keep a hind foot level in a short hop, or its
+  toes go through the ground.
+- `own_scale` and `between` take absolute values: write a scale as
+  `1 + between(...)`, since a scale of 0 divides by zero.
+- A tongue that shoots from a dipped head: turn it up against the jaw
+  and head, or it goes into the ground.
+- A coat ramp for a frog: the contributor wanted muted colours (green at
+  saturation about 0.25, a muddy grey-brown with warm hues throughout),
+  not the saturated first try.
+- A larva form (a tadpole): ask early which of the main model's clips it
+  should have at all, before making any.
+
+## Problems found
+
+- `check` requires every main-model clip on a form
+  (`tools/brutalvanilla/check.py`, `check_variants`), but the guides say
+  nothing about a form that cannot do an action. Empty clips pass, which
+  means the rule only checks names.
+- Play data (loop sections, hurry) is read from the main model only, so a
+  form's clips have to keep the main model's lengths. No guide or check
+  says so.
+- `preview --model` takes a bare file name (`common_frog_young.bbmodel`)
+  but refuses a path (`mobs/common_frog/common_frog_young.bbmodel`), with
+  an error that doesn't say which form it wants.

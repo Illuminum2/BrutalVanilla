@@ -89,9 +89,69 @@ POSES = {"stretched": STRETCHED, "push": PUSH, "kicked": KICKED | ARMS_BACK, "dr
          "tongue_out": TONGUE_OUT, "flat": FLAT}
 
 
-def build(form=None):
-    mob = Model("common_frog")
+COATS = (None, "warm", "cold")
 
+
+def build(form=None):
+    """The adult (form None) or the tadpole (form "young"), with the same animations and a texture per coat."""
+    mob = Model("common_frog")
+    if form == "young":
+        tadpole(mob)
+    else:
+        adult(mob)
+
+    if form == "young":
+        # Note 18: the tadpole only swims. A form carries the main model's clips (docs/mobs/building.md, Forms), so
+        # its walk and run are swimming too: the tail beats, nothing hops (they are never played on land).
+        # Same lengths as the adult's clips, since the play data (loop sections, hurry) is read from the main model.
+        for name, length, period in (("walk", 0.6, 0.6), ("run", 0.7, 0.35)):
+            curve(mob.animation(name, length, "loop"), "tail", "rotation", y=wave(25, period))
+        # Notes 22 and 23: a tadpole neither eats as the frog does nor croaks. check wants every clip of the main
+        # model on a form, so those two are empty clips of the adult's lengths: nothing moves.
+        mob.animation("eat_ground", 1.2, "once")
+        mob.animation("croak", 1.6, "once")
+        makes = (swim, breathe, tadpole_sleep)
+    else:
+        makes = (walk, run, swim, breathe, eat_ground, croak, sleep)
+    for make in makes:
+        make(mob)
+
+    name = mob.name if form is None else f"{mob.name}_{form}"
+    for coat in COATS:
+        coat_name = name if coat is None else f"{name}_{coat}"
+        if form == "young":
+            mob.add_texture(coat_name, texture.paint_tadpole(mob, coat=coat))
+        else:
+            mob.add_texture(coat_name, texture.paint(mob, coat=coat))
+            mob.add_texture(f"{coat_name}_blink", texture.paint(mob, blink=True, coat=coat))
+    return mob
+
+
+def tadpole(mob):
+    """The young form: the tadpole, a round body with a flat tail and no legs, swimming only (behaviour.md, Forms
+    and coats; the contributor chose no leg buds). The rig's parts are all there, the legs, jaw and tongue empty,
+    so the adult's animations play on it; only swim and breathe are ever played (the tail waves in swim).
+    Part list: torso 4x3x3; eye_right/left 1x1x1 on the head's top corners; the fin, a plane 0x3x5 on the tail.
+    7 texels long (body 3, tail 5, the eyes on top), 4 wide, 4 high."""
+    body = mob.add(Part("body", pivot=(0, 1, 0)))
+    body.add(Box("torso", (4, 3, 3))).at((-2, 0, -2))
+    head = body.add(Part("head", pivot=(0, 2, -1)))
+    head.add(Box("eye_right", (1, 1, 1))).at((1, 3, -2))
+    head.add(Box("eye_left", (1, 1, 1))).at((-2, 3, -2))
+    jaw = head.add(Part("jaw", pivot=(0, 1, -1)))
+    jaw.add(Part("tongue", pivot=(0, 1, -1)))
+    for name, pivot in (("front_leg_right", (1, 1, -1)), ("hind_leg_right", (1, 1, 1))):
+        leg = Part(name, pivot=pivot)
+        inner = leg.add(Part(name.replace("leg", "tilt"), pivot=pivot))
+        inner.add(Part(name.replace("leg", "foot"), pivot=pivot))
+        body.add(leg)
+        body.add(mirror(leg))
+    tail = body.add(Part("tail", pivot=(0, 1, 1)))
+    tail.add(Box("fin", (0, 3, 5))).at((0, 0, 1))
+
+
+def adult(mob):
+    """The adult common frog (the main model): the part list at the top of this file."""
     body = mob.add(Part("body", pivot=(0, LIFT + 1, 1)))
     torso = body.add(Box("torso", (BODY_W, BODY_H, BODY_L))).at((-BODY_W // 2, LIFT, -1))
 
@@ -134,13 +194,6 @@ def build(form=None):
     body.add(mirror(hind))
 
     body.add(Part("tail", pivot=(0, LIFT + 1, BODY_L - 1)))    # empty in the adult
-
-    for make in (walk, run, swim, breathe, eat_ground, croak, sleep):
-        make(mob)
-
-    mob.add_texture(mob.name, texture.paint(mob))
-    mob.add_texture(f"{mob.name}_blink", texture.paint(mob, blink=True))
-    return mob
 
 
 def hop(mob, name, length, duty, stride, height, pitch, push, reach):
@@ -237,4 +290,18 @@ def sleep(mob):
     t.at(5.6, REST, ease="in_out")                        # rises (the hurry stretch)
     t.hold(until=6.2)
     t.add("jaw", "scale", y=between(0.1 + wave(0.1, 1.6, -0.25), 0.8, 4.4, fade=0.2))   # added to the rest scale 1
+    t.write()
+
+
+def tadpole_sleep(mob):
+    """Resting on the bottom: the head settles a little and it lies still, the tail now and then stirring (the
+    loop), then swims up again. The adult's timing (6.2 s, loop 1.0 to 4.2, getting up 4.8 to 5.6), as the card's
+    [play] holds for both."""
+    anim = mob.animation("sleep", 6.2, "once")
+    t = Timeline(anim, ground=True)
+    t.at(0, REST).at(0.8, Pose(head=rot(-4)))
+    t.hold(until=4.8)
+    t.at(5.6, REST)
+    t.hold(until=6.2)
+    t.add("tail", "rotation", y=between(wave(6, 1.6), 0.8, 4.4, fade=0.2))
     t.write()

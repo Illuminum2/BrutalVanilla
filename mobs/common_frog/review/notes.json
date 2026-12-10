@@ -27,10 +27,18 @@
       "open_notes": [],
       "page_lang": "en",
       "stage": "animated"
+    },
+    {
+      "at": "2026-12-10T15:53:38Z",
+      "committed": "2026-12-10T15:54:11Z",
+      "kind": "ship",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "animated"
     }
   ],
   "mob": "common_frog",
-  "next": 18,
+  "next": 26,
   "notes": [
     {
       "camera": null,
@@ -1263,6 +1271,320 @@
         "sheet": false,
         "tab": "animated"
       }
+    },
+    {
+      "camera": {
+        "animation": "walk",
+        "flat": false,
+        "grid": false,
+        "height": 830,
+        "part": null,
+        "pitch": 27.0,
+        "time": 0.25,
+        "width": 1430,
+        "yaw": 80.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-10T15:48:34Z",
+      "model": "common_frog_young.bbmodel",
+      "number": 18,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 15,
+        "frames": 36,
+        "length": 0.6,
+        "playing": true
+      },
+      "point": null,
+      "reply": {
+        "at": "2026-12-10T15:49:10Z",
+        "change": "69ad7fe8f1bb",
+        "text": "The tadpole no longer hops: its walk and run are now swimming, the tail beating 25 degrees each way (walk every 0.6 s, run every 0.35 s), the body still. The repository wants a form to carry the same clip names as the main model, so they stay, but whichever the game plays, the tadpole swims. Its swim is the tail wave (25 degrees in 0.7 s). The frog's hop is unchanged."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "Tadpoles are only in water and dont walk, they only swim",
+      "version": {
+        "built": "2026-12-10T15:47:38Z",
+        "hash": "3f4ca58df255"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 15,
+        "playing": true,
+        "sheet": false,
+        "tab": "variants"
+      }
+    },
+    {
+      "camera": {
+        "animation": "walk",
+        "flat": false,
+        "grid": false,
+        "height": 787,
+        "part": null,
+        "pitch": 25.0,
+        "time": 0.3167,
+        "width": 1430,
+        "yaw": 62.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-10T15:49:22Z",
+      "model": "common_frog.bbmodel:cold",
+      "number": 19,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 19,
+        "frames": 36,
+        "length": 0.6,
+        "playing": false
+      },
+      "point": null,
+      "reply": {
+        "at": "2026-12-10T15:49:56Z",
+        "change": null,
+        "text": "Cold coat's green muted and darkened: the ramp frog_skin_cold now has saturation 0.22 to 0.27 (was 0.32 to 0.42) and lightness 0.10 to 0.51 (was 0.12 to 0.61). The midtone goes from #358235 to #386138 and the lightest from #A2C374 to #87A064: a mossy green instead of neon."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "Make the green on cold a bit less intense and darker, not so much neon green",
+      "version": {
+        "built": "2026-12-10T15:47:00Z",
+        "hash": "7cca0418ed95"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 19,
+        "playing": false,
+        "sheet": false,
+        "tab": "variants"
+      }
+    },
+    {
+      "camera": {
+        "animation": "eat_ground",
+        "flat": false,
+        "grid": false,
+        "height": 787,
+        "part": null,
+        "pitch": 25.0,
+        "time": 1.2,
+        "width": 1430,
+        "yaw": 62.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-10T15:50:04Z",
+      "model": "common_frog_young.bbmodel:cold",
+      "number": 20,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 72,
+        "frames": 73,
+        "length": 1.2,
+        "playing": false
+      },
+      "point": null,
+      "reply": {
+        "at": "2026-12-10T15:50:58Z",
+        "change": "cb5bc523ecd0",
+        "text": "The tadpole no longer uses the tongue. Its eat_ground is now rasping algae: the head dips 10 degrees and nods 4 degrees five times a second for 0.7 s, the tail waving gently (10 degrees), then back; 1.2 s like the frog's. I also changed its other frog clips. croak: a single tail flick (a tadpole has no voice). sleep: lying still, the head down 4 degrees, the tail stirring now and then, on the frog's timing so the game's loop and hurry fit."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "The tadpole has no eat ground, they dont eat like grown frogs",
+      "version": {
+        "built": "2026-12-10T15:48:50Z",
+        "hash": "8a0ef72c974b"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 72,
+        "playing": false,
+        "sheet": false,
+        "tab": "variants"
+      }
+    },
+    {
+      "camera": {
+        "animation": "eat_ground",
+        "flat": false,
+        "grid": false,
+        "height": 787,
+        "part": null,
+        "pitch": 13.0,
+        "time": 1.2,
+        "width": 1430,
+        "yaw": 60.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-10T15:50:43Z",
+      "model": "common_frog.bbmodel:warm",
+      "number": 21,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 72,
+        "frames": 73,
+        "length": 1.2,
+        "playing": false
+      },
+      "point": null,
+      "reply": {
+        "at": "2026-12-10T15:51:28Z",
+        "change": null,
+        "text": "Warm coat now a muddy grey-brown instead of grey and white. The ramp frog_skin_warm keeps warm hues all through (20 to 40 degrees; before, the dark shades were cool blue-grey). Saturation is 0.10 to 0.20 and the lightest shade 0.85 -> 0.69: the midtone goes from #938D80 to #82725E, the lightest from #E0DDD1 to #C0B5A0."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "The warm colors shouldnt be as intense grey and white and more muddy",
+      "version": {
+        "built": "2026-12-10T15:49:35Z",
+        "hash": "7704f359864e"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 72,
+        "playing": false,
+        "sheet": false,
+        "tab": "variants"
+      }
+    },
+    {
+      "camera": {
+        "animation": "sleep",
+        "flat": false,
+        "grid": false,
+        "height": 830,
+        "part": null,
+        "pitch": 13.0,
+        "time": 3.9,
+        "width": 1430,
+        "yaw": 60.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-10T15:52:21Z",
+      "model": "common_frog_young.bbmodel:cold",
+      "number": 23,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 234,
+        "frames": 373,
+        "length": 6.2,
+        "playing": false
+      },
+      "point": null,
+      "reply": {
+        "at": "2026-12-10T15:53:00Z",
+        "change": "280e7a7632c0",
+        "text": "The tadpole's croak is now an empty clip: nothing moves (before, it was a tail flick). Its eat_ground is empty too (your note 22). The repository's check wants every clip of the main model on a form, so empty clips of those names are the way to leave them out. I wrote this down as feedback for the owner (feedback/common_frog-form-clips.md). The tadpole now moves only in swim, walk and run (tail swimming), breathe and sleep."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "The tadpoles also dont croak",
+      "version": {
+        "built": "2026-12-10T15:51:54Z",
+        "hash": "41baebbebcc5"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 234,
+        "playing": false,
+        "sheet": false,
+        "tab": "variants"
+      }
+    },
+    {
+      "camera": {
+        "animation": "eat_ground",
+        "flat": false,
+        "grid": false,
+        "height": 830,
+        "part": null,
+        "pitch": 13.0,
+        "time": 1.2,
+        "width": 1430,
+        "yaw": 60.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-10T15:52:50Z",
+      "model": "common_frog_young.bbmodel:cold",
+      "number": 24,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 72,
+        "frames": 73,
+        "length": 1.2,
+        "playing": false
+      },
+      "point": null,
+      "reply": {
+        "at": "2026-12-10T15:53:28Z",
+        "change": null,
+        "text": "As you chose in question 25: the tadpole's eat_ground stays as an empty clip (no keys, nothing moves) in every coat, because check requires the name. It only still shows in the page's list."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "The tadpole still has an eat ground animation on some, it shouldnt",
+      "version": {
+        "built": "2026-12-10T15:52:45Z",
+        "hash": "52733a1fbdb8"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 72,
+        "playing": false,
+        "sheet": false,
+        "tab": "variants"
+      }
+    },
+    {
+      "camera": null,
+      "created": "2026-12-10T15:53:24Z",
+      "model": null,
+      "number": 25,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-10T15:53:13Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Keep the empty clips (recommended): check passes, nothing moves, and my feedback file asks the owner to let a form leave clips out"
+              ],
+              "text": ""
+            },
+            "header": "Tadpole clips",
+            "kind": "single",
+            "options": [
+              {
+                "description": "",
+                "label": "Keep the empty clips (recommended): check passes, nothing moves, and my feedback file asks the owner to let a form leave clips out",
+                "recommended": false
+              },
+              {
+                "description": "",
+                "label": "Remove them anyway: check fails and the mob can't ship until the owner changes the rule",
+                "recommended": false
+              }
+            ],
+            "question": "The tadpole's eat_ground (and croak) can't be removed completely: the repository's check refuses a form that lacks any clip of the main frog (tools/brutalvanilla/check.py), and Ship needs check to pass. They are now empty clips, 1.2 s and 1.6 s with no keys, so nothing moves on the tadpole if the game ever plays them; they only still show up in the page's animation list. In every coat they are the same clips (the coats are only textures on one tadpole model). How should I go on?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T15:53:28Z",
+        "change": null,
+        "text": "Keeping the empty clips: the tadpole's eat_ground and croak stay with no keys, check passes. The request to let a form leave clips out is in feedback/common_frog-form-clips.md."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": ""
     }
   ]
 }

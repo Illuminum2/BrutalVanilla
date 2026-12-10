@@ -8,7 +8,7 @@ size = { length = 0.45, height = 0.3, width = 0.6 }   # blocks, standing
 neighbours = ["frog", "slime"]
 stage = "animated"
 source = "script"
-palettes = ["frog_skin", "lynx_cream", "goblin_eye", "crocodile_tongue"]
+palettes = ["frog_skin", "frog_skin_warm", "frog_skin_cold", "tadpole_skin", "lynx_cream", "goblin_eye", "crocodile_tongue"]
 authors = ["Daniel Sonnleitner"]
 tools = "build.py with a coding agent"
 
