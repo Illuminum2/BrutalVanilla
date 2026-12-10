@@ -1,0 +1,16 @@
+id = "griffon_vulture"
+name = "Griffon vulture"
+rig = "bird"
+tier = "signature"
+real_animal = "Griffon vulture (Gyps fulvus)"
+habitat = "Cliffs, mountains and open dry hills"
+size = { length = 1.1, height = 1, width = 0.5 }   # blocks, standing
+neighbours = ["goat", "parrot"]
+stage = "concept"
+source = "script"
+palettes = []
+authors = ["AntonGschwendtner"]
+tools = "build.py with a coding agent"
+
+[coats]
+juvenile = "darker brown, with a brown instead of white ruff"
