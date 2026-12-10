@@ -174,6 +174,11 @@ means = "An alarm call with a sharp jerk of the head, on top of whatever the mob
 
 # Motions: a mob's own animations, reused by name
 
+[call]
+kind = "motion"
+play = "action"
+means = "A loud display call of the whole head and neck (a gull's long call: the head dips, then is thrown up and back with the bill open), then back to rest"
+
 [alert]
 kind = "motion"
 play = "action"

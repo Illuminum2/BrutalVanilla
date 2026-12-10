@@ -1,0 +1,66 @@
+{
+  "events": [
+    {
+      "at": "2026-12-10T13:42:17Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "concept"
+    }
+  ],
+  "mob": "european_herring_gull",
+  "next": 2,
+  "notes": [
+    {
+      "camera": null,
+      "created": "2026-12-10T13:37:07Z",
+      "model": null,
+      "number": 1,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-10T13:36:01Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "juvenile coat",
+                "winter coat",
+                "young form"
+              ],
+              "text": ""
+            },
+            "header": "Forms and coats",
+            "kind": "multiple",
+            "options": [
+              {
+                "description": "mottled brown first-year bird with a dark bill",
+                "label": "juvenile coat",
+                "recommended": true
+              },
+              {
+                "description": "grey streaks on the head and neck",
+                "label": "winter coat",
+                "recommended": false
+              },
+              {
+                "description": "downy grey, spotted chick near the colony",
+                "label": "young form",
+                "recommended": false
+              }
+            ],
+            "question": "Which forms and coats should this gull get (made after the main model)?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T13:42:04Z",
+        "change": null,
+        "text": "Kept all three in the card: 2 coats (juvenile, winter) and 1 form (young). They are made after the main model is approved."
+      },
+      "stage": "concept",
+      "status": "resolved",
+      "text": ""
+    }
+  ]
+}

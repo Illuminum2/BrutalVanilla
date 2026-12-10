@@ -15,3 +15,21 @@ tools = "build.py with a coding agent"
 [coats]
 juvenile = "mottled brown all over with a dark bill; any flock"
 winter = "grey streaks on the head and neck; the cold season"
+
+[forms]
+young = "downy grey chick with dark spots, a big head and short wings; near the colony"
+
+[animations]
+walk = "Bipedal walk, the body rolling slightly over the planted foot, the head steady"
+breathe = "The body widens and narrows, one breath in 1.2 s"
+swim = "Floats high and level on the water, the feet paddling in turn, the body bobbing"
+take_off = "A crouch, two running steps and a hop, two strong downstrokes into flight"
+fly = "Easy, even wingbeats, the hands folding on the upstroke, legs tucked back"
+glide = "Stiff, slightly bent wings held out, small corrections, the tail steering"
+land = "Brakes with the wings, the legs swing forward, touches down, folds the wings"
+eat_ground = "Pecks and grabs a scrap, tugs at it (the loop), throws the head up to gulp it"
+call = "The long call: the head dips, then is thrown up and back with the bill open in a run of cries"
+sleep = "Sits down, turns the head back and tucks the bill into the back feathers; slow breathing (the loop); stands, stretches a wing, shakes"
+
+[planned]
+preen = "Combs the breast and wings with the bill, then a rousing shake"
