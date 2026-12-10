@@ -6,7 +6,7 @@ real_animal = "Common pipistrelle (Pipistrellus pipistrellus)"
 habitat = "Caves, dark overhangs, hollow trees and roof spaces; out over open ground and water at night"
 size = { length = 0.3, height = 0.3, width = 0.3 }   # blocks, standing
 neighbours = ["bat", "parrot"]
-stage = "model"
+stage = "texture"
 source = "script"
 palettes = []
 authors = ["raphael"]
