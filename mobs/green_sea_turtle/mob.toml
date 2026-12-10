@@ -1,0 +1,34 @@
+id = "green_sea_turtle"
+name = "Green sea turtle"
+rig = "quadruped"
+tier = "common"
+real_animal = "Green sea turtle (Chelonia mydas)"
+habitat = "Warm seas and the sandy beaches it nests on"
+size = { length = 1.3, height = 0.4, width = 1.1 }   # blocks, standing
+neighbours = ["turtle", "dolphin"]
+stage = "animated"
+source = "script"
+palettes = ["sea_turtle_shell", "sea_turtle_skin", "pike_belly"]
+authors = ["MaxLettner"]
+tools = "build.py with a coding agent"
+
+[animations]
+swim = "Flying through water: both front flippers beat together, the hind ones steer"
+walk = "The haul on sand: all four flippers heave at once, then a rest"
+breathe = "Head and front flippers draw in and out a little, one breath in 4 s"
+sway = "Holding still: the head drifts a little to each side and lowers"
+graze = "Head down to seagrass, biting and tearing it back (the loop), up again"
+dig = "The nest: front flippers sweep a pit, hind flippers scoop in turn (the loop), sand pushed back"
+sleep = "Settles flat with slack flippers and head down; slow breaths (the loop); stirs and lifts its head"
+
+[play]
+graze = { loop = [0.6, 3.0] }
+dig = { loop = [1.6, 4.0], claims = ["body", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left"] }
+sleep = { loop = [1.8, 9.8], claims = ["body", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left"] }
+
+[planned]
+bask = "Hauled out on a sunny beach, flippers spread, eyes half shut"
+
+[forms]
+male = "Adult male: a long, thick tail reaching well past the shell"
+young = "Hatchling with a large head, large flippers and a dark shell with pale rims"

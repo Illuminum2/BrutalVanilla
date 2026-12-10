@@ -26,6 +26,8 @@ uses ([palette rule](../style-guide.md#textures)).
 | `goblin_skin_black.hex` | New | Black goblin skin, near-black olive grey, 6 shades: hue 110° to 70°, saturation 0.06 to 0.12, lightness 0.09 to 0.37 |
 | `marmot_fur.hex` | New | Alpine marmot fur, grizzled grey-brown, 8 shades: hue 16° to 37°, saturation 0.14 to 0.33, lightness 0.13 to 0.63; between `boar_bristle` and `bear_fur` |
 | `crocodile_scales.hex` | New | Olive crocodile scales, 7 shades: hue 93° to 50°, saturation 0.11 to 0.18, lightness 0.17 to 0.49 |
+| `sea_turtle_shell.hex` | New | Green sea turtle carapace, 7 shades dark cool olive to warm tan: hue 66° to 46°, saturation 0.15 to 0.35, lightness 0.13 to 0.53 |
+| `sea_turtle_skin.hex` | New | Sea turtle head and flipper skin, 6 shades cool dark grey to warm grey-tan: hue 180° to 41°, saturation 0.04 to 0.13, lightness 0.16 to 0.53 |
 | `crocodile_tooth.hex` | New | Crocodile teeth and claws, 4 shades: hue 42° to 47°, saturation 0.20 to 0.50, lightness 0.61 to 0.90 |
 | `crocodile_tongue.hex` | New | Crocodile tongue, 4 shades: hue 352° to 9°, saturation 0.28 to 0.46, lightness 0.42 to 0.68 |
 | `ibex_grey.hex` | New | Grey-white hair of an old ibex, 4 shades: hue 228° (cool, darkest) to 43° (warm, lightest), saturation 0.02 to 0.23, lightness 0.53 to 0.85 |
