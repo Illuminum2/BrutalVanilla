@@ -2256,6 +2256,12 @@ def mob_port(mob_id: str) -> int:
     return DYNAMIC_PORTS[digest % len(DYNAMIC_PORTS)]
 
 
+class PageServer(ThreadingHTTPServer):
+    """On Windows, address reuse lets a second server bind a port another one listens on, so a taken port would
+    not be noticed there; elsewhere it only lets a restart take the port back at once."""
+    allow_reuse_address = os.name != "nt"
+
+
 def serve_free(app: App) -> ThreadingHTTPServer:
     """A server on the mob's own port, or, where that is taken (another worktree's page), on a free one of
     the dynamic range."""
@@ -2272,7 +2278,7 @@ def serve(app: App, port: int) -> ThreadingHTTPServer:
     """A server on 127.0.0.1 (port 0: any free one); call serve_forever on it. Its port is kept in the
     uncommitted review/server.json, so `review <id> --stop` can ask it to stop (POST /api/stop)."""
     handler = type("BoundHandler", (Handler,), {"app": app})
-    server = ThreadingHTTPServer(("127.0.0.1", port), handler)
+    server = PageServer(("127.0.0.1", port), handler)
     app.stopper = lambda: threading.Thread(target=server.shutdown, daemon=True).start()
     _write_json(server_path(app.folder), {"port": server.server_address[1], "mob": app.mob_id})
     return server
