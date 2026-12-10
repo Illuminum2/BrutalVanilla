@@ -27,6 +27,14 @@
       "open_notes": [],
       "page_lang": "de",
       "stage": "animated"
+    },
+    {
+      "at": "2026-12-10T15:15:13Z",
+      "committed": "2026-12-10T15:17:15Z",
+      "kind": "ship",
+      "open_notes": [],
+      "page_lang": "de",
+      "stage": "animated"
     }
   ],
   "mob": "capybara",

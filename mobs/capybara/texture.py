@@ -1,7 +1,10 @@
 """The capybara's texture, painted by rules on the model (docs/mobs/texturing.md).
 
-Ramps: bear_fur for the coarse reddish-brown coat, badger_dark for the bare
-dark skin: nostrils, eyes, the morrillo, the ears' insides and the feet.
+Ramps: bear_fur for the coarse reddish-brown coat (boar_bristle for the dark
+coat, lynx_fur for the pale one, the same rule on each: all three have 7
+shades), badger_dark for the bare dark skin: nostrils, eyes, the morrillo
+(the adult male's only), the ears' insides and the feet. The pup's coat is a
+step paler and fluffier: more single texels off.
 Tops are lighter, undersides, the back end and joints darker; the legs and the
 muzzle a step darker than the body, as on the real animal. Nothing is one flat
 colour. Eyes, nostrils and the morrillo are placed by position, from the face
@@ -12,15 +15,14 @@ import numpy as np
 
 from brutalvanilla.texture import Sheet, break_up, ramp
 
-FUR = ramp("bear_fur")          # 0 .. 6, dark to light
-SKIN = ramp("badger_dark")      # 0 .. 4
+SKIN = ramp("badger_dark")      # 0 .. 4; the coats' ramps are 0 .. 6, dark to light
 
 LEGS = [f"{end}_leg_{side}" for end in ("front", "hind") for side in ("right", "left")]
 EARS = ["ear_right", "ear_left"]
 
 
-def coat(p):
-    base = 3.6 + (p.y - 6) / 5                  # darker towards the belly, lighter on the back
+def coat(p, pup=False):
+    base = 3.6 + pup * 0.6 + (p.y - 6) / 5                  # darker towards the belly, lighter on the back
     base += (p.ny > 0.5) * 0.8                  # tops
     base -= (p.ny < -0.5) * 1.2                 # undersides
     base -= (p.nz > 0.5) * 0.5                  # the back end
@@ -45,59 +47,62 @@ def ear(p):
     return 2.6 + (p.ny > 0.5) * 1.4 - (p.nz < -0.5) * (p.y < 11) * 1.4
 
 
-def eyes(p, blink):
-    """One dark texel each side of the skull, high and back: y 8, z -8 (build.py)."""
-    eye = (p.cube == "skull") & (np.abs(p.nx) > 0.5) & (np.floor(p.y) == 8) & (np.floor(p.z) == -8)
+def eyes(p, m, blink):
+    """One dark texel each side of the skull, high and back: on the adult y 8, z -8 (build.py)."""
+    eye = (p.cube == "skull") & (np.abs(p.nx) > 0.5) & (np.floor(p.y) == m["eye_y"]) & (np.floor(p.z) == m["eye_z"])
     if blink:
         return np.where(eye, 2.0, np.nan)       # the lid: a dark fur shade (FUR)
     return np.where(eye, 0.0, np.nan)           # SKIN
 
 
-def eye_rims(p):
-    """Around each eye: a dark fur brow above it (y 9) and a lid line below and behind it."""
+def eye_rims(p, m):
+    """Around each eye: a dark fur brow above it and a lid line below and behind it."""
     side = (p.cube == "skull") & (np.abs(p.nx) > 0.5)
-    y, z = np.floor(p.y), np.floor(p.z)
-    brow = side & (y == 9) & (z == -8)
-    lid = side & (((y == 7) & (z == -8)) | ((y == 8) & (z == -7)))
+    y, z = np.floor(p.y) - m["eye_y"], np.floor(p.z) - m["eye_z"]
+    brow = side & (y == 1) & (z == 0)
+    lid = side & (((y == -1) & (z == 0)) | ((y == 0) & (z == 1)))
     return np.where(brow, 1.0, np.where(lid, 2.0, np.nan))
 
 
-def mouth_corners(p):
-    """The end of the mouth line on each side of the muzzle, at its front: y 5, z -12."""
-    corner = (p.cube == "muzzle") & (np.abs(p.nx) > 0.5) & (np.floor(p.y) == 5) & (np.floor(p.z) == -12)
+def mouth_corners(p, m):
+    """The end of the mouth line on each side of the muzzle, at its front (adult: y 5, z -12)."""
+    corner = (p.cube == "muzzle") & (np.abs(p.nx) > 0.5) & (np.floor(p.y) == m["mouth_y"]) & (np.floor(p.z) == m["muzzle_z"])
     return np.where(corner, 1.0, np.nan)
 
 
-def nostrils(p):
+def nostrils(p, m):
     """The muzzle's front, top row: the outer two texels (x -2 and +1)."""
-    hole = (p.cube == "muzzle") & (p.nz < -0.5) & (np.floor(p.y) == 8) & (np.abs(p.x) > 1)
+    hole = (p.cube == "muzzle") & (p.nz < -0.5) & (np.floor(p.y) == m["nostril_y"]) & (np.abs(p.x) > 1)
     return np.where(hole, 0.0, np.nan)
 
 
-def mouth(p):
+def mouth(p, m):
     """The cleft upper lip: the middle two texels of the muzzle's front, second row from the bottom."""
-    lip = (p.cube == "muzzle") & (p.nz < -0.5) & (np.floor(p.y) == 5) & (np.abs(p.x) < 1)
+    lip = (p.cube == "muzzle") & (p.nz < -0.5) & (np.floor(p.y) == m["mouth_y"]) & (np.abs(p.x) < 1)
     return np.where(lip, 1.0, np.nan)
 
 
-def morrillo(p):
-    """The male's scent gland: a dark bare oval on top of the muzzle, 2 wide and 2 long."""
-    gland = (p.cube == "muzzle") & (p.ny > 0.5) & (np.abs(p.x) < 1) & (p.z > -11.5)
+def morrillo_rule(p, m):
+    """The male's scent gland: a dark bare oval on top of the muzzle, 2 wide and 2 long, at its back."""
+    gland = (p.cube == "muzzle") & (p.ny > 0.5) & (np.abs(p.x) < 1) & (p.z > m["muzzle_z"] + 0.5)
     return np.where(gland, 1.4 + p.grain(5) * 0.8, np.nan)
 
 
-def paint(model, blink=False):
-    """Paint the texture; with blink=True the same with the eyes shut."""
+def paint(model, m, fur="bear_fur", morrillo=True, pup=False, blink=False):
+    """Paint the texture of one model (m: its measures from build.py) in one coat's ramp; with blink=True the
+    same with the eyes shut."""
+    FUR = ramp(fur)
     sheet = Sheet(model.read())
-    sheet.shade(FUR, break_up(coat, speckle=0.1))   # coarse hair: more single texels off
-    sheet.shade(FUR, eye_rims)
-    sheet.shade(FUR, mouth_corners)
+    sheet.shade(FUR, break_up(lambda p: coat(p, pup), speckle=0.14 if pup else 0.1))   # coarse hair; the pup fluffier
+    sheet.shade(FUR, lambda p: eye_rims(p, m))
+    sheet.shade(FUR, lambda p: mouth_corners(p, m))
     sheet.shade(SKIN, feet, cubes=LEGS)
     sheet.shade(SKIN, break_up(ear, shift=0.6, speckle=0.03), cubes=EARS)
-    sheet.shade(SKIN, morrillo)
-    sheet.shade(SKIN, nostrils)
-    sheet.shade(SKIN, mouth)
-    sheet.shade(FUR if blink else SKIN, lambda p: eyes(p, blink))
+    if morrillo:
+        sheet.shade(SKIN, lambda p: morrillo_rule(p, m))
+    sheet.shade(SKIN, lambda p: nostrils(p, m))
+    sheet.shade(SKIN, lambda p: mouth(p, m))
+    sheet.shade(FUR if blink else SKIN, lambda p: eyes(p, m, blink))
     sheet.match_flush()                         # legs and body share a plane: same colours, no flicker
     if sheet.warnings:
         raise ValueError("\n".join(sheet.warnings))

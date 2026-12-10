@@ -51,19 +51,97 @@ from brutalvanilla.build import Box, Model, Part, mirror
 
 import texture
 
-# Measures by name, so a form can change them.
-BODY_W = 8
-CHEST = (BODY_W, 6, 7)
-RUMP = (BODY_W, 7, 7)                # as long as the chest (note 4)
-BELLY_Y = 3                 # underside of the body
-CHEST_Z = -5                # front of the chest
-SKULL = (6, 6, 5)
-MUZZLE = (4, 5, 3)
-HEAD_Y = 4                  # underside of the skull and muzzle
-EAR = (2, 2, 1)
-FRONT_LEG = (2, 4, 2)
-HIND_LEG = (2, 4, 3)
-LEG_X = 2                   # inner side of the right legs; the outer side is flush with the body
+import math
+
+# Measures by name, per form (the main model is the adult male). The female has the same body: her
+# difference is painted (no morrillo); a little more weight alone is the game's scale.
+ADULT = {
+    "body_w": 8,
+    "chest": (8, 6, 7),
+    "rump": (8, 7, 7),          # as long as the chest (note 4)
+    "belly_y": 3,               # underside of the body
+    "chest_z": -5,              # front of the chest
+    "skull": (6, 6, 5),
+    "muzzle": (4, 5, 3),
+    "head_y": 4,                # underside of the skull and muzzle
+    "ear": (2, 2, 1),
+    "front_leg": (2, 4, 2),
+    "hind_leg": (2, 4, 3),
+    "leg_x": 2,                 # inner side of the right legs; the outer side is flush with the body
+}
+# The pup: the head as wide as the body and large against it, a short body, short legs.
+# 6 x 8 x 14 texels; the game scales it.
+YOUNG = {
+    "body_w": 6,
+    "chest": (6, 5, 5),
+    "rump": (6, 6, 5),
+    "belly_y": 2,
+    "chest_z": -4,
+    "skull": (6, 5, 4),
+    "muzzle": (4, 4, 2),
+    "head_y": 3,
+    "ear": (2, 2, 1),
+    "front_leg": (2, 3, 2),
+    "hind_leg": (2, 3, 2),
+    "leg_x": 1,
+}
+COATS = {None: "bear_fur", "dark": "boar_bristle", "pale": "lynx_fur"}
+
+
+def measures(form=None):
+    """The form's measures, and the places derived from them that the poses and the face use."""
+    m = dict(YOUNG if form == "young" else ADULT)
+    m["rump_z"] = m["chest_z"] + m["chest"][2] - 1           # one texel of overlap
+    m["back_z"] = m["rump_z"] + m["rump"][2]
+    m["skull_z"] = m["chest_z"] + 1 - m["skull"][2]          # its back texel inside the chest
+    m["muzzle_z"] = m["skull_z"] - m["muzzle"][2]
+    m["neck"] = (0, m["head_y"] + 3, m["chest_z"])           # the head's pivot, the top of the short neck
+    m["front_z"] = m["chest_z"] + 1
+    m["hind_z"] = m["back_z"] - m["hind_leg"][2] - 1
+    m["shoulders"] = (0, m["front_leg"][1], m["front_z"] + 1)  # the front legs' pivots
+    # The face (texture.py): eyes high and back on the skull's sides, nostrils high on the muzzle.
+    m["eye_y"] = m["head_y"] + m["skull"][1] - 2
+    m["eye_z"] = m["skull_z"] + 1
+    m["nostril_y"] = m["head_y"] + m["muzzle"][1] - 1
+    m["mouth_y"] = m["head_y"] + 1
+    return m
+
+
+def sit_angle(m):
+    """The most the body can pitch about the shoulders with the front legs straight and down: until the
+    rump's lower back corner reaches the ground (docs/mobs/clips/sit.md). Whole degrees."""
+    leg = m["front_leg"][1]
+    dy = m["belly_y"] - leg
+    dz = m["back_z"] - m["shoulders"][2]
+    angle = 0
+    while dy * math.cos(math.radians(angle + 1)) - dz * math.sin(math.radians(angle + 1)) >= -leg:
+        angle += 1
+    return angle
+
+
+def poses(m):
+    """The poses, offsets from rest, from the form's measures. +x raises the nose (head) or the front of the
+    body, swings a leg's foot forward and tips an ear back."""
+    angle = sit_angle(m)                                  # 16 on the adult
+    belly = m["belly_y"]
+    sit = Pose(
+        body=rot(angle, about=m["shoulders"]),
+        front_leg_right=rot(-angle), front_leg_left=rot(-angle),   # straight down, the feet where they stood
+        hind_leg_right=rot(70) + pos(0, 0.5, 0), hind_leg_left=rot(70) + pos(0, 0.5, 0),   # folded under it
+        head=rot(-angle + 4),                             # the face forward, a little up
+    )
+    tuck = Pose(front_leg_right=pos(-0.3, belly, 0), hind_leg_right=pos(-0.3, belly, 0))
+    lying = Pose(body=pos(0, -belly, 0), head=rot(-8), ear_right=rot(14), ear_left=rot(14)) | tuck | tuck.mirrored()
+    return {
+        "sit": sit,
+        "grazing": Pose(head=rot(-40) + pos(0, -0.3, -0.8), ear_right=rot(6), ear_left=rot(6)),
+        "alert": Pose(head=rot(10), ear_right=rot(-14), ear_left=rot(-14)),
+        "lying": lying,
+        "waking": lying | Pose(head=rot(4), ear_right=rot(0), ear_left=rot(0)),
+    }
+
+
+POSES = poses(measures())
 
 LEGS = ("front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left")
 EARS = ("ear_right", "ear_left")
@@ -72,70 +150,56 @@ EARS = ("ear_right", "ear_left")
 WALK = {"hind_left": (0.0, 0.68), "fore_left": (0.25, 0.68), "hind_right": (0.5, 0.68), "fore_right": (0.75, 0.68)}
 GALLOP = {"hind_left": (0.0, 0.35), "hind_right": (0.1, 0.35), "fore_left": (0.45, 0.35), "fore_right": (0.55, 0.35)}
 
-# Poses: offsets from rest. +x raises the nose (head) or the front of the body, swings a leg's foot
-# forward and tips an ear back.
-SHOULDERS = (0, 4, -3)      # the front legs' pivots: the capybara sits back about them
-SIT_ANGLE = 16              # the most the body can pitch with the front legs straight and the rump down
-SIT = Pose(
-    body=rot(SIT_ANGLE, about=SHOULDERS),
-    front_leg_right=rot(-SIT_ANGLE), front_leg_left=rot(-SIT_ANGLE),   # straight down, the feet where they stood
-    hind_leg_right=rot(70) + pos(0, 0.5, 0), hind_leg_left=rot(70) + pos(0, 0.5, 0),   # folded forward under it
-    head=rot(-SIT_ANGLE + 4),                                          # the face forward, a little up
-)
-GRAZING = Pose(head=rot(-40) + pos(0, -0.3, -0.8), ear_right=rot(6), ear_left=rot(6))
-ALERT = Pose(head=rot(10), ear_right=rot(-14), ear_left=rot(-14))
-_TUCK = Pose(front_leg_right=pos(-0.3, 3, 0), hind_leg_right=pos(-0.3, 3, 0))
-LYING = Pose(body=pos(0, -3, 0), head=rot(-8), ear_right=rot(14), ear_left=rot(14)) | _TUCK | _TUCK.mirrored()
-WAKING = LYING | Pose(head=rot(4), ear_right=rot(0), ear_left=rot(0))
-POSES = {"sit": SIT, "grazing": GRAZING, "alert": ALERT, "lying": LYING, "waking": WAKING}
-
 
 def build(form=None):
+    m = measures(form)
     mob = Model("capybara")
 
-    body = mob.add(Part("body", pivot=(0, 6, 0)))
-    chest_d = CHEST[2]
-    body.add(Box("chest", CHEST)).at((-BODY_W // 2, BELLY_Y, CHEST_Z))
-    rump_z = CHEST_Z + chest_d - 1              # one texel of overlap
-    body.add(Box("rump", RUMP)).at((-BODY_W // 2, BELLY_Y, rump_z))
-    back_z = rump_z + RUMP[2]
+    w = m["body_w"]
+    body = mob.add(Part("body", pivot=(0, m["belly_y"] + 3, 0)))
+    body.add(Box("chest", m["chest"])).at((-w // 2, m["belly_y"], m["chest_z"]))
+    body.add(Box("rump", m["rump"])).at((-w // 2, m["belly_y"], m["rump_z"]))
 
-    # The head turns at the top of the short neck, the chest's front edge.
-    head = body.add(Part("head", pivot=(0, 7, CHEST_Z)))
-    skull_z = CHEST_Z + 1 - SKULL[2]            # its back texel inside the chest
-    head.add(Box("skull", SKULL)).at((-SKULL[0] // 2, HEAD_Y, skull_z))
-    head.add(Box("muzzle", MUZZLE)).at((-MUZZLE[0] // 2, HEAD_Y, skull_z - MUZZLE[2]))
+    head = body.add(Part("head", pivot=m["neck"]))
+    skull, muzzle = m["skull"], m["muzzle"]
+    head.add(Box("skull", skull)).at((-skull[0] // 2, m["head_y"], m["skull_z"]))
+    head.add(Box("muzzle", muzzle)).at((-muzzle[0] // 2, m["head_y"], m["muzzle_z"]))
 
-    skull_top = HEAD_Y + SKULL[1]
-    ear_x = SKULL[0] // 2 - EAR[0]              # flush with the skull's side
-    ear_z = skull_z + 2                          # behind the eyes
-    ear = head.add(Part("ear_right", pivot=(ear_x + 1, skull_top, ear_z + EAR[2])))
-    ear.add(Box("ear_right", EAR)).at((ear_x, skull_top, ear_z))
+    skull_top = m["head_y"] + skull[1]
+    ear_size = m["ear"]
+    ear_x = skull[0] // 2 - ear_size[0]                  # flush with the skull's side
+    ear_z = m["skull_z"] + 2                             # behind the eyes
+    ear = head.add(Part("ear_right", pivot=(ear_x + 1, skull_top, ear_z + ear_size[2])))
+    ear.add(Box("ear_right", ear_size)).at((ear_x, skull_top, ear_z))
     head.add(mirror(ear))
 
-    front_z = CHEST_Z + 1
-    leg = body.add(Part("front_leg_right", pivot=(LEG_X + 1, FRONT_LEG[1], front_z + 1)))
-    leg.add(Box("front_leg_right", FRONT_LEG)).at((LEG_X, 0, front_z))
+    x = m["leg_x"]
+    leg = body.add(Part("front_leg_right", pivot=(x + 1, m["front_leg"][1], m["front_z"] + 1)))
+    leg.add(Box("front_leg_right", m["front_leg"])).at((x, 0, m["front_z"]))
     body.add(mirror(leg))
 
-    hind_z = back_z - HIND_LEG[2] - 1
-    leg = body.add(Part("hind_leg_right", pivot=(LEG_X + 1, HIND_LEG[1], hind_z + 1)))
-    leg.add(Box("hind_leg_right", HIND_LEG)).at((LEG_X, 0, hind_z))
+    leg = body.add(Part("hind_leg_right", pivot=(x + 1, m["hind_leg"][1], m["hind_z"] + 1)))
+    leg.add(Box("hind_leg_right", m["hind_leg"])).at((x, 0, m["hind_z"]))
     body.add(mirror(leg))
 
+    p = poses(m)
     walk(mob)
     run(mob)
     swim(mob)
     breathe(mob)
     sway(mob)
     gestures(mob)
-    graze(mob)
-    sit(mob)
-    sleep(mob)
-    alert(mob)
+    graze(mob, p)
+    sit(mob, p)
+    sleep(mob, p)
+    alert(mob, p)
 
-    mob.add_texture("capybara", texture.paint(mob))
-    mob.add_texture("capybara_blink", texture.paint(mob, blink=True))
+    name = "capybara" if form is None else f"capybara_{form}"
+    for coat, fur in COATS.items():
+        coat_name = name if coat is None else f"{name}_{coat}"
+        for blink in (False, True):
+            image = texture.paint(mob, m, fur=fur, morrillo=form is None, pup=form == "young", blink=blink)
+            mob.add_texture(f"{coat_name}_blink" if blink else coat_name, image)
     return mob
 
 
@@ -189,24 +253,24 @@ def gestures(mob):
         curve(anim, f"ear_{side}", "rotation", x=twitch(0.05, 18), z=twitch(0.05, 8 * sign))
 
 
-def graze(mob):
+def graze(mob, p):
     """The head goes down to the grass, crops and chews in nods (the loop section 0.9 to 3.7 s, seven nods of
     0.4 s), and comes up. Only the head and the ears, so it plays over the walk."""
     anim = mob.animation("graze", 4.6, "once")
     t = Timeline(anim, tolerance={"rotation": 0.15})
-    t.at(0, REST).at(0.7, GRAZING, lag={"ear_right": 0.1, "ear_left": 0.1})
+    t.at(0, REST).at(0.7, p["grazing"], lag={"ear_right": 0.1, "ear_left": 0.1})
     t.hold(until=4.0, lag={})
     t.at(4.6, REST, ease="out")
     t.add("head", "rotation", x=between(wave(2, 0.4), 0.7, 4.1))
     t.write()
 
 
-def sit(mob):
+def sit(mob, p):
     """Sits back on the haunches, the front legs straight and the feet where they stood; holds it, breathing slowly
     with a small nod (the loop section 1.3 to 5.3 s, two breaths of 2 s), and gets up."""
     anim = mob.animation("sit", 6.8, "once")
     t = Timeline(anim, planted=("front_leg_right", "front_leg_left"), tolerance={"rotation": 0.1})
-    t.at(0, REST).at(1.0, SIT, lag={"head": 0.1, "ear_right": 0.1, "ear_left": 0.1})
+    t.at(0, REST).at(1.0, p["sit"], lag={"head": 0.1, "ear_right": 0.1, "ear_left": 0.1})
     t.hold(until=5.6, lag={})
     t.at(6.6, REST)
     t.add("body", "scale", x=between(0.0125 + wave(0.0125, 2.0), 1.1, 5.6), y=between(0.004 + wave(0.004, 2.0), 1.1, 5.6))
@@ -214,15 +278,15 @@ def sit(mob):
     t.write()
 
 
-def sleep(mob):
+def sleep(mob, p):
     """Sinks onto the belly, the legs tucked under and the chin on the ground. Asleep, the loop section 2.2 to
     8.2 s: slow breathing, one breath in 3 s, an ear twitch. Then it lifts the head and looks round (waking),
     gets up (the hurry stretch, 10.0 to 11.2 s) and shakes its head."""
     anim = mob.animation("sleep", 12.4, "once")
     t = Timeline(anim, ground=True, tolerance={"rotation": 0.1})
-    t.at(0, REST).at(1.6, LYING, lag={"head": 0.2, "ear_right": 0.2, "ear_left": 0.2})
+    t.at(0, REST).at(1.6, p["lying"], lag={"head": 0.2, "ear_right": 0.2, "ear_left": 0.2})
     t.hold(until=8.6, lag={})
-    t.at(9.4, WAKING).hold(until=10.0, lag={})
+    t.at(9.4, p["waking"]).hold(until=10.0, lag={})
     t.at(11.2, REST)
     t.hold(until=12.4, lag={})
     t.add("body", "scale", x=between(0.015 + wave(0.015, 3.0), 1.8, 8.6), y=between(0.005 + wave(0.005, 3.0), 1.8, 8.6))
@@ -234,12 +298,12 @@ def sleep(mob):
     t.write()
 
 
-def alert(mob):
+def alert(mob, p):
     """Freezes at a noise: the head comes up and the ears forward, one short bark jerks the head, then it stands
     still and listens (the loop section 1.0 to 2.0 s) and relaxes."""
     anim = mob.animation("alert", 2.8, "once")
     t = Timeline(anim)
-    t.at(0, REST).at(0.35, ALERT, ease="overshoot", amount=0.1)
+    t.at(0, REST).at(0.35, p["alert"], ease="overshoot", amount=0.1)
     t.hold(until=2.0, lag={})
     t.at(2.6, REST)
     t.add("head", "rotation", x=twitch(0.5, 6, length=0.3))
