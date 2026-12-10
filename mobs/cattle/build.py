@@ -44,6 +44,8 @@ beside it, M muzzle, N nostril):
 
 from brutalvanilla.build import Box, Model, Part, mirror
 
+import texture
+
 
 # The body (texels). Sizes w x h x l; a form changes these.
 COW = dict(
@@ -120,4 +122,8 @@ def build(form=None):
     switch_w, switch_h, switch_l = size["switch"]
     tail.add(Box("switch", size["switch"])).at((-switch_w // 2, tail_box.from_[1] - 1, back))
     tail.pivot = tail_box.point("top", "front")
+
+    name = mob.name if form is None else f"{mob.name}_{form}"
+    mob.add_texture(name, texture.paint(mob, form=form))
+    mob.add_texture(f"{name}_blink", texture.paint(mob, blink=True, form=form))
     return mob

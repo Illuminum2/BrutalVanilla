@@ -13,10 +13,17 @@
       "open_notes": [],
       "page_lang": "en",
       "stage": "model"
+    },
+    {
+      "at": "2026-12-10T13:38:43Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "texture"
     }
   ],
   "mob": "cattle",
-  "next": 4,
+  "next": 6,
   "notes": [
     {
       "camera": null,
@@ -260,6 +267,152 @@
         "sheet": false,
         "tab": "model"
       }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 886,
+        "part": null,
+        "pitch": 30.0,
+        "time": 0.0,
+        "width": 712,
+        "yaw": 91.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-10T13:33:48Z",
+      "model": "cattle.bbmodel",
+      "number": 4,
+      "page_lang": "en",
+      "point": {
+        "cube": "neck",
+        "face": "west",
+        "part": "body/neck",
+        "pivot": [
+          0.0,
+          16.0,
+          -8.0
+        ],
+        "pixel": [
+          228,
+          360
+        ],
+        "position": [
+          -3.0,
+          19.74,
+          -11.98
+        ],
+        "side": "mob's left",
+        "texel": [
+          30,
+          39
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T13:35:10Z",
+        "change": "abcab8faaf97",
+        "evidence": {
+          "region": [
+            196,
+            328,
+            260,
+            392
+          ],
+          "region_changed": 2246,
+          "region_pixels": 4096,
+          "view_changed": 7982,
+          "view_pixels": 630832
+        },
+        "text": "Neck 6x7x6 -> 6x5x6: now y 13..18, its top 1 texel below the skull's top (19) instead of 1 above it; 6 wide against the skull's 8. Head pivot y 17 -> 16. The texture stayed the same elsewhere (skull 96%, barrel 99% of texels unchanged)."
+      },
+      "rounds": [
+        {
+          "created": "2026-12-10T13:35:32Z",
+          "kind": "revert",
+          "page_lang": "en",
+          "reply": {
+            "at": "2026-12-10T13:35:47Z",
+            "change": "ca0a74fd7758",
+            "evidence": {
+              "region": [
+                196,
+                328,
+                260,
+                392
+              ],
+              "region_changed": 2246,
+              "region_pixels": 4096,
+              "view_changed": 3575,
+              "view_pixels": 630832
+            },
+            "text": "Reverted: neck 6x5x6 -> 6x7x6 again (y 13..20), head pivot y 16 -> 17, as before the change."
+          },
+          "reverts": 1,
+          "text": "Didnt look as i imaged, looked better before"
+        }
+      ],
+      "stage": "texture",
+      "status": "reverted",
+      "text": "The neck shouldnt be bigger than the head",
+      "version": {
+        "built": "2026-12-10T13:33:40Z",
+        "hash": "6ff6cd83903b"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": null,
+      "created": "2026-12-10T13:38:23Z",
+      "model": null,
+      "number": 5,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-10T13:35:50Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Keep it as it is"
+              ],
+              "text": ""
+            },
+            "header": "Neck",
+            "kind": "single",
+            "options": [
+              {
+                "description": "",
+                "label": "Keep it as it is",
+                "recommended": false
+              },
+              {
+                "description": "",
+                "label": "Lower only the top by 1 (y 19, flush with the skull)",
+                "recommended": false
+              },
+              {
+                "description": "",
+                "label": "Make the head 1 texel taller instead (skull 8x8x5)",
+                "recommended": false
+              }
+            ],
+            "question": "The neck is back as it was. What did you have in mind with 'the neck shouldn't be bigger than the head'? Its top is at y 20, one texel above the skull's top (19)."
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T13:38:26Z",
+        "change": null,
+        "text": "Kept as it is: neck 6x7x6 (y 13..20), skull 8x7x5 (y 12..19)."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": ""
     }
   ]
 }
