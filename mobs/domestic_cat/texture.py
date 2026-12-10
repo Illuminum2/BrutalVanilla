@@ -32,6 +32,7 @@ GINGER_PALE = ramp("squirrel_cream")
 WHITE = ramp("badger_white")
 GREY = ramp("lynx_fur_grey")
 POINTS = ramp("panda_brown")
+EYE_BLUE = ramp("cat_eye_blue")
 
 LEGS = ["front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left"]
 BODY = ["chest", "rump"]
@@ -113,8 +114,8 @@ COATS = {
     "white": Coat(WHITE, 2.6, pale=None),
     "calico": Coat(WHITE, 2.6, pale=None, patches=((GINGER, 4.0, _calico_ginger), (STRIPE, 2.4, _calico_black))),
     "tuxedo": Coat(STRIPE, 2.6, pale=None, nose=STRIPE, patches=((WHITE, 3.0, _tuxedo_white),), face=WHITE),
-    "siamese": Coat(GINGER_PALE, 1.6, pale=None, nose=POINTS, patches=((POINTS, 1.6, _points),), face=POINTS,
-                      ears=POINTS),
+    "siamese": Coat(GINGER_PALE, 1.6, pale=None, eyes=EYE_BLUE, nose=POINTS, patches=((POINTS, 1.6, _points),),
+                    face=POINTS, ears=POINTS),
     "grey": Coat(GREY, 3.0, pale=None, nose=GREY),
 }
 
@@ -141,26 +142,23 @@ FACES = {
 # The kitten's muzzle is a single row: pale in front, the nose leather on its top.
 NOSES = {(2, 2): "t1 t1\nc2 c2", (2, 1): "c3 c3"}
 NOSE_TOPS = {(2, 1): "t1 t1"}
-# Ear front, 2 x 2: the coat at the top, the inner ear below: pale hair outside, pink inside (notes 5 to
-# 18: kept after trying an upright pink column, flat ears, a flat tip and small vanilla-like ears).
-EAR_INNER = """
-    f4 f3
-    c3 t1
-"""
+# Ear fronts by size (w, h): the adult's 2 x 2 has the coat at the top, the inner ear below: pale hair
+# outside, pink inside (notes 5 to 18: kept after trying an upright pink column, flat ears, a flat tip
+# and small vanilla-like ears); the kitten's 1 x 1 nub is all opening (notes 25 and 26).
+EARS_FRONT = {
+    (2, 2): """
+        f4 f3
+        c3 t1
+    """,
+    (1, 1): "t1",
+}
 
 
-EAR_INNER_NARROW = """
-    f3
-    t1
-"""                                    # the kitten's 1 x 2 ear: the tip in the coat, the opening pink
-
-
-def ear_inner(colours, width):
-    """The ear's front for its width and an ear ramp of any length: the top a step lighter than the
+def ear_front(colours, size):
+    """The ear's front for its size and an ear ramp of any length: the top a step lighter than the
     ear's middle."""
     top = len(colours) - 1
-    template = EAR_INNER if width == 2 else EAR_INNER_NARROW
-    return template.replace("f4", f"f{min(4, top)}").replace("f3", f"f{min(3, top - 1)}")
+    return EARS_FRONT[size].replace("f4", f"f{min(4, top)}").replace("f3", f"f{min(3, top - 1)}")
 
 
 def fur(p, f, coat, mid=None):
@@ -243,7 +241,8 @@ def paint(model, blink=False, coat=None):
     if box["muzzle"].size[:2] in NOSE_TOPS:
         sheet.feature("muzzle", "up", NOSE_TOPS[box["muzzle"].size[:2]], {"t": c.nose})
     ears = c.ears or c.ground
-    sheet.feature("ear_right", "north", ear_inner(ears, box["ear_right"].size[0]), {"f": ears, "c": face_pale, "t": PINK}, mirror=True)
+    sheet.feature("ear_right", "north", ear_front(ears, box["ear_right"].size[:2]),
+                  {"f": ears, "c": face_pale, "t": PINK}, mirror=True)
     sheet.match_flush()                 # the legs' top rows lie in the body's sides: same colours, no flicker
     if sheet.warnings:
         raise ValueError(f"coat {coat}: " + "\n".join(sheet.warnings))

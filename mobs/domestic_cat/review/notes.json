@@ -1440,9 +1440,13 @@
           }
         ]
       },
-      "reply": null,
+      "reply": {
+        "at": "2026-12-10T14:14:27Z",
+        "change": "fc736a98f8de",
+        "text": "Added the ramp cat_eye_blue (3 shades: #2c6496, #459dd3, #86cdea; hue 208 to 197 degrees) to style/palettes and the card. Only the Siamese coat uses it, in both forms; every other coat keeps the amber goblin_eye."
+      },
       "stage": "animated",
-      "status": "open",
+      "status": "resolved",
       "text": ""
     },
     {
@@ -1476,9 +1480,13 @@
         "playing": false
       },
       "point": null,
-      "reply": null,
+      "reply": {
+        "at": "2026-12-10T14:14:28Z",
+        "change": "fc736a98f8de",
+        "text": "Ears: done as note 26 asks, 1x1x1 nubs at the head's outer top corners. I kept them boxes, not planes: a 1x1 plane disappears when seen from the side, and the 1x1x1 box reads as an ear from every side; say so if you still want planes. Eyes: on the kitten's 4-wide face the only symmetric pair with a gap between is the two outer columns (0 and 3); the inner columns would make one 2-texel bar. So they stay there, one texel each, on row 1 of 3, with the 2x1 muzzle under the middle. The question I am adding may help with the odd look: real kittens all have blue eyes."
+      },
       "stage": "animated",
-      "status": "open",
+      "status": "resolved",
       "text": "Young cats look very cursed. Their ears connect weirdly. Their eyes look a bit odd as well. Posibly use 2D planes for ears for young cats",
       "version": {
         "built": "2026-12-10T14:06:14Z",
@@ -1520,9 +1528,13 @@
         "playing": false
       },
       "point": null,
-      "reply": null,
+      "reply": {
+        "at": "2026-12-10T14:14:28Z",
+        "change": "fc736a98f8de",
+        "text": "The kitten's ears lost their top row: each is now a 1x1x1 nub (was 1x2x1, and 2x2x1 in the build your picture shows, which made the two ears one wall across the 4-wide head). Its front is the pink opening. The adult's 2x2x1 ears are unchanged."
+      },
       "stage": "animated",
-      "status": "open",
+      "status": "resolved",
       "text": "Remove the top row of voxels of the young cat ears",
       "version": {
         "built": "2026-12-10T14:06:50Z",

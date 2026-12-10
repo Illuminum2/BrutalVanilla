@@ -77,7 +77,7 @@ SIZES = {
 # times the body's width against 1.5), the adult's ears on it, short legs (2 below the body, as
 # much as the body is deep) and a short thin tail (5 against 9).
 KITTEN = {**SIZES, **dict(chest=(2, 2, 3), rump=(2, 2, 3), belly=2, skull=(4, 3, 3), head_raise=1,
-                          muzzle=(2, 1, 1), ear=(1, 2, 1), front_leg=(1, 1), hind_leg=(1, 1),
+                          muzzle=(2, 1, 1), ear=(1, 1, 1), front_leg=(1, 1), hind_leg=(1, 1),
                           tail=(("tail", 2, 55), ("tail_mid", 2, -15), ("tail_tip", 1, -25)),
                           # its short legs: sits less upright with the tail straighter, dips its head less
                           sit=(35, -15), sit_tail=((-20, 120, 0), (0, 0, 0), (0, 60, 0)), feed_head=-25)}
