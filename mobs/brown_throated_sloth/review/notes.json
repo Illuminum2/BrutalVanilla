@@ -1,0 +1,117 @@
+{
+  "events": [
+    {
+      "at": "2026-12-10T14:57:21Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "concept"
+    }
+  ],
+  "mob": "brown_throated_sloth",
+  "next": 2,
+  "notes": [
+    {
+      "camera": null,
+      "created": "2026-12-10T14:56:32Z",
+      "model": null,
+      "number": 1,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-10T14:56:17Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Yes, hang now"
+              ],
+              "text": ""
+            },
+            "header": "Hanging",
+            "kind": "single",
+            "options": [
+              {
+                "description": "New action hang in this pull request",
+                "label": "Yes, hang now",
+                "recommended": true
+              },
+              {
+                "description": "Only the trunk climb now; hang goes to planned",
+                "label": "Later",
+                "recommended": false
+              }
+            ],
+            "question": "Sloths live hanging back-down under branches. The game has no hanging state yet; I would add a new action 'hang' (reach up, swing under the branch, hang as the loop, climb back), like the bat's roost. Moving along the branch while hanging would come later. Make it now?"
+          },
+          {
+            "answer": {
+              "picked": [
+                "No run"
+              ],
+              "text": ""
+            },
+            "header": "Run",
+            "kind": "single",
+            "options": [
+              {
+                "description": "Hurrying is the crawl played faster",
+                "label": "No run",
+                "recommended": true
+              },
+              {
+                "description": "A hastier crawl clip named run, though the real animal has none",
+                "label": "A faster crawl as run",
+                "recommended": false
+              }
+            ],
+            "question": "The rig wants a run, but a sloth cannot run: on the ground it drags itself at about 0.05 to 0.07 m/s and has no faster gait. I suggest no run (check keeps one warning) and hurrying is the crawl played faster. Agreed?"
+          },
+          {
+            "answer": {
+              "picked": [
+                "male",
+                "young",
+                "pale"
+              ],
+              "text": ""
+            },
+            "header": "Forms and coats",
+            "kind": "multiple",
+            "options": [
+              {
+                "description": "Orange patch with a dark stripe on the back",
+                "label": "male",
+                "recommended": false
+              },
+              {
+                "description": "Small, large head, short limbs",
+                "label": "young",
+                "recommended": false
+              },
+              {
+                "description": "Fur tinged green by algae (a new coat)",
+                "label": "green",
+                "recommended": false
+              },
+              {
+                "description": "Lighter, greyer fur",
+                "label": "pale",
+                "recommended": false
+              }
+            ],
+            "question": "Which forms and coats should I make after the main model (the female)?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T14:56:38Z",
+        "change": "f8fc3270c4af",
+        "text": "hang stays in [animations] as a new action; no run (one check warning stays); forms male and young, coat pale; green removed from the card."
+      },
+      "stage": "concept",
+      "status": "resolved",
+      "text": ""
+    }
+  ]
+}

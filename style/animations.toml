@@ -277,6 +277,16 @@ kind = "motion"
 play = "gait"
 means = "Clinging to a tree trunk and moving up it"
 
+[hang]
+kind = "motion"
+play = "action"
+means = "Reaching up to a branch overhead and swinging under it to hang back down by the claws; hanging, the loop section, the head turning slowly; then climbing back up. For sloths"
+
+[scratch]
+kind = "motion"
+play = "action"
+means = "Scratching itself: one claw or foot sweeps over the flank, belly or neck, a few strokes"
+
 [dig]
 kind = "motion"
 play = "action"
