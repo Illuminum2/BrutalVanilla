@@ -35,3 +35,10 @@ group is empty. The card claims `tail` for `swim`.
 ## Examples
 
 None the owner has called good yet.
+
+A tadpole (common frog's young form, 2026-12): the body still, the tail
+beating 25 degrees each way; its walk and run, which a form must carry,
+are the same tail beat (0.6 s and 0.35 s a beat) at the adult's clip
+lengths, since nothing hops in water. Clips it cannot do at all
+(eat_ground, croak) are empty clips of the adult's lengths: the
+contributor did not want rasping or tail flicks standing in for them.
