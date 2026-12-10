@@ -150,7 +150,7 @@ POSES = {"crouch": CROUCH, "leap": LEAP, "air": AIR, "reach": REACH, "land": LAN
 
 # How the model being built differs from the adult the poses are written for (set by build()):
 # k, its scale for moves in texels; and the points poses turn about, read from its own model.
-FIT = {"k": 1.0, "about": {}}
+FIT = {"k": 1.0, "about": {}, "head_floor": 0.0}   # head_floor: the head's lift while lying (the cub's; 0: as posed)
 
 
 def K():
@@ -159,26 +159,45 @@ def K():
 
 
 def P(pose):
-    """The pose for the model being built: every move in texels at its scale, a turn about the
-    adult's hips or body pivot about its own."""
+    """The pose for the model being built: every move in texels at its scale (the head's at the
+    adult's: the cub's head is nearly the adult's size, so a lift that clears the paws must not
+    shrink; see head_floor), a turn about the adult's hips or body pivot about its own."""
     k = FIT["k"]
     if k == 1.0 and not FIT["about"]:
         return pose
     out = {}
+    lying = "body" in pose.parts and pose.parts["body"].position[1] <= -6   # on the belly (not on the side)
     for part, move in pose.parts.items():
         about = FIT["about"].get(move.about, move.about)
-        out[part] = Move(move.rotation, tuple(c * k for c in move.position), move.scale, about)
+        m = 1.0 if part in ("head", "jaw") else k
+        position = tuple(c * m for c in move.position)
+        if part == "head" and lying and FIT["head_floor"]:   # the cub's big head on its paws: one height
+            position = (position[0], FIT["head_floor"], position[2])
+        out[part] = Move(move.rotation, position, move.scale, about)
     return Pose(**out)
 
-# The body (texels, w x h x l); a form changes these names.
+# The body per form (texels, w x h x l); jaw_back and sabre_back: how far behind the muzzle's front.
 ADULT = dict(body_pivot=(0, 11, 0), chest=(10, 9, 12), withers=16, rump=(8, 6, 9), hips=14, skull=(8, 6, 6),
-             skull_drop=1, muzzle=(4, 3, 2), jaw=(2, 1, 3), sabre=(1, 4, 1), ear=(2, 2, 1), fore=(4, 8, 4),
-             hind=(3, 9, 4), tail=(2, 2, 4))
-BODY = {None: ADULT}
+             skull_drop=1, muzzle=(4, 3, 2), jaw=(2, 1, 3), jaw_back=1, sabre=(1, 4, 1), sabre_back=1, broken=None,
+             ear=(2, 2, 1), fore=(4, 8, 4), fore_back=1, hind=(3, 9, 4), tail=(2, 2, 4))
+# The old animal: the adult's body with the right sabre broken off half way (2 of 4 texels left); its
+# grey muzzle and the scars on the shoulders are painted.
+OLD = {**ADULT, "broken": (1, 2, 1)}
+# The cub of a few months: withers 10 (0.63 of the adult's 16), 13 long (the rump 6, so the legs clear
+# one another in the walk); the head nearly the adult's
+# size (8x6x5) on an 8-wide body, so it looks round and big; thick legs for its size (3x6x4 in front:
+# the big paws), the forelegs 2 back and the head 1 above the withers to clear the big head; short milk sabres 1x2x1 under a
+# 2-high muzzle; a 2-long bob. Its spots are painted.
+CUB = dict(body_pivot=(0, 7, 0), chest=(8, 5, 7), withers=10, rump=(6, 4, 6), hips=9, skull=(8, 6, 5),
+           skull_drop=-1, muzzle=(4, 2, 1), jaw=(2, 1, 2), jaw_back=0, sabre=(1, 2, 1), sabre_back=0, broken=None,
+           ear=(2, 2, 1), fore=(3, 6, 4), fore_back=2, hind=(2, 6, 4), tail=(2, 2, 2))
+BODY = {None: ADULT, "old": OLD, "young": CUB}
+COATS = (None, "spotted", "snow", "winter")   # the card's [coats]: textures painted by texture.paint(coat=...)
 
 
 def build(form=None):
-    """The main model (the adult); forms come in the variants step."""
+    """The main model (the adult), or a form: "old" (one sabre broken; grey muzzle and scars painted)
+    or "young" (the cub). Every model has the coats as textures."""
     mob = Model("sabre_toothed_tiger")
     d = BODY[form]
     (cw, ch, cl), (rw, rh, rl) = d["chest"], d["rump"]
@@ -192,13 +211,18 @@ def build(form=None):
                                                       offset={"bottom": d["skull_drop"]})
     muzzle = head.add(Box("muzzle", d["muzzle"])).attach(skull, "front", align=["bottom"], offset={"top": 1})
     jaw = head.add(Part("jaw"))
-    chin = jaw.add(Box("jaw", d["jaw"])).attach(muzzle, "bottom", align=["front"], offset={"back": 1})   # note 5: flush, not a tongue
+    chin = jaw.add(Box("jaw", d["jaw"])).attach(muzzle, "bottom", align=["front"], offset={"back": d["jaw_back"]})   # note 5
     jaw.pivot = chin.point("top", "back")
     sabre = head.add(Part("sabre_right", rotation=(SABRE_TILT, 0, 0)))
-    fang = sabre.add(Box("sabre_right", d["sabre"])).attach(muzzle, "bottom", align=["right", "front"], offset={"back": 1})
+    fang = sabre.add(Box("sabre_right", d["sabre"])).attach(muzzle, "bottom", align=["right", "front"],
+                                                            offset={"back": d["sabre_back"]})
     sabre.pivot = fang.point("top", "right", "front")   # tipped back about its root's front edge; a part of its own
                                                         # also so the old form can shorten one
     head.add(mirror(sabre))
+    if d["broken"]:   # the old animal's right sabre, broken off: the left twin was copied whole above
+        top = fang.to[1]
+        fang.size = d["broken"]
+        fang.from_ = (fang.from_[0], top - fang.size[1], fang.from_[2])
     ear = head.add(Part("ear_right"))
     ear_box = ear.add(Box("ear_right", d["ear"])).attach(skull, "top", align=["right", "back"], offset={"front": 2})   # 1 clear of the chest
     ear.pivot = ear_box.point("bottom", "back")
@@ -206,8 +230,8 @@ def build(form=None):
 
     front = Part("front_leg_right")
     column = front.add(Box("front_leg_right", d["fore"])).attach(chest, "bottom", align=["right", "front"], inset=1,
-                                                               offset={"back": 1})
-    front.pivot = column.point("top")
+                                                               offset={"back": d["fore_back"]})
+    front.pivot = column.point("top") if d["fore"][0] % 2 == 0 else column.point("top", "right")   # whole texels
     hind = Part("hind_leg_right")
     column = hind.add(Box("hind_leg_right", d["hind"])).attach(rump, "bottom", align=["right", "back"], inset=1,
                                                              offset={"front": 1})
@@ -220,19 +244,22 @@ def build(form=None):
     bob = tail.add(Box("tail", d["tail"])).attach(rump, "back", align=["top"], inset=1, offset={"bottom": 1})
     tail.pivot = bob.point("front")
 
-    FIT["k"] = 1.0
+    FIT["k"] = (d["withers"] - ch) / (ADULT["withers"] - ADULT["chest"][1])   # the legs' length: 1, or 5/7 for the cub
+    FIT["head_floor"] = 4.5 if form == "young" else 0.0   # the paws lie at y 0.4..4.4, the skull 5 above its rest
     FIT["about"] = {HIND_HIPS: (0,) + tuple(hind.pivot[1:]), FRONT_HIPS: (0,) + tuple(front.pivot[1:]),
                     BODY_PIVOT: body.pivot}
     for animate in (walk, run, stalk, breathe, sway, gestures, pounce, attack, warn, roar, eat_ground, sleep):
         animate(mob)
-    FIT["k"], FIT["about"] = 1.0, {}
+    FIT["k"], FIT["about"], FIT["head_floor"] = 1.0, {}, 0.0
 
     geo = dict(withers=d["withers"], half=cw // 2, belly=d["withers"] - ch, rump_belly=d["hips"] - rh,
                skull_front=skull.from_[2], skull_bottom=skull.from_[1], tail_pivot=(tail.pivot[1], tail.pivot[2]),
-               tail_hang=TAIL_HANG)
+               tail_hang=TAIL_HANG, tail_len=d["tail"][2], muzzle_h=d["muzzle"][1])
     name = mob.name if form is None else f"{mob.name}_{form}"
-    mob.add_texture(name, texture.paint(mob, geo))
-    mob.add_texture(f"{name}_blink", texture.paint(mob, geo, blink=True))
+    for coat in COATS:
+        coat_name = name if coat is None else f"{name}_{coat}"
+        mob.add_texture(coat_name, texture.paint(mob, geo, form=form, coat=coat))
+        mob.add_texture(f"{coat_name}_blink", texture.paint(mob, geo, form=form, coat=coat, blink=True))
     return mob
 
 
