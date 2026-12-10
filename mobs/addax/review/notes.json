@@ -13,10 +13,17 @@
       "open_notes": [],
       "page_lang": "en",
       "stage": "model"
+    },
+    {
+      "at": "2026-12-10T13:28:49Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "texture"
     }
   ],
   "mob": "addax",
-  "next": 5,
+  "next": 6,
   "notes": [
     {
       "camera": null,
@@ -274,6 +281,80 @@
         "playing": false,
         "sheet": false,
         "tab": "model"
+      }
+    },
+    {
+      "attachments": [
+        "bf66eb3ff998eadd.png"
+      ],
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 873,
+        "part": null,
+        "pitch": 31.0,
+        "time": 0.0,
+        "width": 1430,
+        "yaw": 97.0,
+        "zoom": 1.18
+      },
+      "created": "2026-12-10T13:27:17Z",
+      "model": "addax.bbmodel",
+      "number": 5,
+      "page_lang": "en",
+      "point": {
+        "cube": "chest",
+        "face": "up",
+        "part": "body",
+        "pivot": [
+          0.0,
+          13.0,
+          0.0
+        ],
+        "pixel": [
+          650,
+          461
+        ],
+        "position": [
+          -3.33,
+          18.0,
+          -7.37
+        ],
+        "side": "top",
+        "texel": [
+          16,
+          8
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T13:28:14Z",
+        "change": "e37bfb5e46dc",
+        "evidence": {
+          "region": [
+            618,
+            429,
+            682,
+            493
+          ],
+          "region_changed": 4000,
+          "region_pixels": 4096,
+          "view_changed": 50503,
+          "view_pixels": 1248390
+        },
+        "text": "Head, neck, ears and the front of the chest are now a warmer sand from the existing ramp squirrel_cream (shades 1-3: d0b895, e4d5b4, f2e9cf), the rest stays lynx_cream white. On the chest the sand reaches back to about z -1.5 over the shoulders and z -5.5 low down, with a ragged border (noise 4 texels); the legs stay white as in your photo. 16 colours; largest flat square on the chest 3x3."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "The front should be bit darker red brown (still light but not as light as the rest)",
+      "version": {
+        "built": "2026-12-10T13:25:55Z",
+        "hash": "da89ac392dcf"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
       }
     }
   ]

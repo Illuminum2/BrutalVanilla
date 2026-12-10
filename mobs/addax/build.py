@@ -40,6 +40,8 @@ T the brown tuft, W the white band, E eye on the side, M the muzzle's top in fro
 
 from brutalvanilla.build import Box, Model, Part, mirror
 
+import texture
+
 # The horn's three pieces: (name, size, rotation of the piece's part) from the base up.
 HORN_BASE_TILT = (75, 0, -12)   # back from the forehead and out (in the head, which points down)
 HORN = (("horn", (2, 4, 2), None), ("horn_mid", (1, 6, 1), (-8, 0, 16)), ("horn_tip", (1, 5, 1), (-6, 0, -18)))
@@ -93,4 +95,6 @@ def build(form=None):
     tail = body.add(Part("tail", pivot=(0, 16, 8)))
     tail.add(Box("tail", (2, 6, 1))).at((-1, 10, 8))   # flat on the rump's back
 
+    mob.add_texture("addax", texture.paint(mob))
+    mob.add_texture("addax_blink", texture.paint(mob, blink=True))
     return mob
