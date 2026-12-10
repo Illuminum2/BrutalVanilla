@@ -19,6 +19,7 @@ backlog/concepts/<id>.png     the owner's concept image of an idea, if there is 
 feedback/<id>.md              the agent's feedback note on the whole mob, written right before ship (feedback/README.md)
 feedback/<id>-<slug>.md       an agent's problem with the workflow, tools or definitions, written when it happens
 mobs/<id>/                    one folder per mob
+.worktrees/<id>/              a mob's own git worktree while it is in work (git-ignored; workflow.md step 0)
 structures/<id>/              one folder per structure
 tools/                        Python tools (python tools/assets.py --help), the review page (tools/review/README.md), Blockbench launcher
 ```

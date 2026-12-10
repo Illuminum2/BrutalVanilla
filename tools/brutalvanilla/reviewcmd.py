@@ -9,7 +9,6 @@ from PIL import Image
 from . import animate, bbmodel, camera, check, gait, measure, play, preview, review
 from .build import BuildError
 
-SERVER_PORT = 8765
 WAIT_MINUTES = 1.5            # under the two minutes after which agent shells (Claude Code's) stop a command
 NOTHING_YET = 3               # the exit code of a wait that timed out: nothing arrived, run it again
 
@@ -41,7 +40,8 @@ def add_parsers(sub) -> None:
     p.set_defaults(run=cmd_measure)
     p = sub.add_parser("review", help="start the local review page for a claimed mob (127.0.0.1 only)")
     p.add_argument("mob")
-    p.add_argument("--port", type=int, default=SERVER_PORT, help=f"port (default {SERVER_PORT}; 0 for any free)")
+    p.add_argument("--port", type=int,
+                   help="port (default: the mob's own in 49152-65535, or a free one there when it is taken)")
     p.add_argument("--model", help="another .bbmodel in the mob's folder, :<coat> for a coat (default <id>.bbmodel)")
     p.add_argument("--stop", action="store_true", help="stop the mob's running review page")
     p.set_defaults(run=cmd_review)
@@ -189,13 +189,12 @@ def cmd_review(args) -> int:
         app = review.App(args.root, args.mob, args.model)
     except ValueError as e:
         sys.exit(str(e))
-    try:
-        server = review.serve(app, args.port)
-    except OSError:
-        server = review.serve(app, 0)          # the port is taken: any free one
+    server = review.serve(app, args.port) if args.port is not None else review.serve_free(app)
     print(review.language_line(app.folder))
     print(f"review page for {args.mob}: http://127.0.0.1:{server.server_address[1]}/  (stop it with: python "
           f"tools/assets.py review {args.mob} --stop, or Ctrl+C)", flush=True)
+    print(f"next: give the contributor this address and keep working in the same turn; when nothing is left to do, "
+          f"run python tools/assets.py notes {args.mob} --wait (your turn ends only there)", flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:
@@ -267,6 +266,7 @@ def cmd_notes(args) -> int:
         print("\n".join([f"{what} #{note['number']}" + (f" round {len(rounds)}" if len(rounds) > 1 else "")
                          + f": {reply['text']}"] + review.reply_text(reply)[1:]))
         print(f"    change recorded: {review.change_text(folder, review.load_notes(folder), reply, note['number'])}")
+        print(f"when every open note is answered: python tools/assets.py notes {args.mob} --wait")
         return 0
     if args.wait:
         seen = (review.load_handling(folder) or {}).get("language")

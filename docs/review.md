@@ -577,7 +577,10 @@ set of questions is open at a time, kept in `review/questions.json`
 that moment in one set. The answers arrive with `notes <id> --wait` as a
 note in `notes.json` that holds the questions and, per question, the
 options taken and the written text (`ANSWER:` lines); carry them out and
-resolve the note like any other.
+resolve the note like any other. A note you asked about stays open
+while you wait for the answers: `--wait` does not hand it over again
+until the questions are answered, so run it right after asking, with
+the note unanswered.
 
 What to use when: `--ask` tells, a question asks, and `--options` asks
 about two built models that are seen side by side (a question cannot

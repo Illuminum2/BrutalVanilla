@@ -20,8 +20,47 @@ that is already merged, make an update
 
 **Pull first.** Before anything else in a session, before you read a
 guide or touch a file, get the current state from GitHub
-([workflow](docs/workflow.md#0-pull-first)): the guides, skills and tools
+([workflow](docs/workflow.md#0-pull-first-in-a-worktree-of-the-mobs-own)): the guides, skills and tools
 change often, and work on an old copy is work to redo.
+
+**One worktree per mob.** Several agents may work on this machine at
+once, each on its own mob. So make each mob or update in its own git
+worktree, `.worktrees/<id>/`, and work only there; the checkout you
+started in stays on `main` and is only pulled and used for `next` and
+`git worktree add` ([workflow](docs/workflow.md#0-pull-first-in-a-worktree-of-the-mobs-own)). Never switch its
+branch or touch another mob's worktree. The review page takes a port of
+its own, so pages of several mobs run side by side.
+
+## Your turn ends only in `notes --wait`
+
+Once a mob is claimed (or an update started), the contributor talks to
+you on the review page, not in the conversation. So you never end your
+turn in the conversation to wait for them:
+
+- **Go on by yourself.** After `claim`, start the review page, write its
+  address and the mob's basics, and begin the concept stage at once, in
+  the same turn, with the `mob-concept` skill: never ask whether to
+  start it. After a stage's approval, go straight on to the next stage.
+  A message to the contributor is text you write while you keep working,
+  never the end of your turn.
+- **When nothing is left to do, run `python tools/assets.py notes <id>
+  --wait`** in the foreground: after handing a stage over (`--ask`),
+  after asking (`--question`), after answering notes (`--resolve`). Act
+  on what it hands you, then wait again. `NOTHING YET` means run the
+  same command again at once, however long the contributor takes.
+- **Before you end a turn, check:** is it one of the cases below? If
+  not, run `notes <id> --wait` instead.
+
+A turn ends in the conversation only:
+
+1. before a claim or an update, to settle which idea to take or what
+   the update is for (there is no page yet);
+2. when asked to start a new mob or update in a used session;
+3. when `git pull` or `git merge` stops with a conflict
+   ([pull first](docs/workflow.md#0-pull-first-in-a-worktree-of-the-mobs-own));
+4. after `ship` marked the pull request ready, or when `status` says it
+   is shipped and nothing is asked;
+5. when the contributor tells you in the conversation to stop.
 
 A new mob must start in a new agent session, never in one that already
 worked on another mob or on anything else: a fresh context has no
@@ -66,6 +105,7 @@ mob.
   mob's basics: name and id, the real animal, rig, tier, size, habitat,
   the stage it is at and its issue link. Give the address again whenever
   the page is started anew ([workflow](docs/workflow.md#3-show-it-ask-change-answer)).
+  Write it and keep working in the same turn: it is not a place to stop.
 - Ask every question on the review page, never in the conversation:
   `notes <id> --question ...` (or `--questions-file` for several) pops it
   up over the page with options or a text box, and `notes <id> --wait`

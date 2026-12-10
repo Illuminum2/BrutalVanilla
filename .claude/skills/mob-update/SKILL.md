@@ -15,9 +15,8 @@ An update starts in a new agent session, like a new mob.
 ## 1. Check it is an update
 
 ```sh
-git status --short                     # must be empty
-git switch main
-git pull
+git status --short                     # in the main checkout: must be empty
+git pull                               # the main checkout stays on main
 python tools/assets.py status <id>
 ```
 
@@ -32,6 +31,8 @@ page does not run yet): what should change and why, in one English line (a playt
 of the style guide). Then:
 
 ```sh
+git worktree add --detach .worktrees/<id> origin/main    # the update's own worktree
+cd .worktrees/<id>                                      # every later command runs here
 python tools/assets.py update <id> --reason "A longer tail, as asked in #57"
 python tools/assets.py review <id>       # in the background
 ```
@@ -47,7 +48,9 @@ python tools/assets.py update <id> --issue <n> --reason "Animations from #<n>"
 Ship, pushes and opens the draft pull request; with `--issue` the pull
 request closes the issue, which is assigned to you with `status: animated`. Give the contributor the
 page's address and the mob's basics, saying it is an update and what
-for.
+for, and go on at once with step 3, in the same turn. From here your
+turn ends only in `notes <id> --wait`
+([your turn ends only in `notes --wait`](../../../AGENTS.md#your-turn-ends-only-in-notes---wait)).
 
 ## 3. Change it
 

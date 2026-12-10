@@ -31,8 +31,9 @@ new mob (in a new session).
 
 ## 2. Get on its branch and current
 
-As in [step 0](../../../docs/workflow.md#0-pull-first): `git switch` to
-the branch, `git pull`, `git merge origin/main`, read what changed in
+As in [step 0](../../../docs/workflow.md#0-pull-first-in-a-worktree-of-the-mobs-own): go into the
+mob's worktree `.worktrees/<id>` (or make it from the main checkout with
+`git worktree add .worktrees/<id> <branch>`, the branch `status` names), `git pull`, `git merge origin/main`, read what changed in
 the guides if it merged, `build <id>` and `check <id>` once, push. Then
 run `status <id>` again: now it shows the card, the approvals, the open
 notes, the last events and the pull request, and its `next:` line.
@@ -41,7 +42,10 @@ notes, the last events and the pull request, and its `next:` line.
 
 Start the review page in the background (`review <id>`) and give the
 contributor its address and the mob's basics, with the stage it is at
-and its issue link ([telling the contributor](../../../AGENTS.md#telling-the-contributor)).
+and its issue link ([telling the contributor](../../../AGENTS.md#telling-the-contributor)),
+then go on at once with step 4, in the same turn: the address is not a
+place to stop. From here your turn ends only in `notes <id> --wait`
+([your turn ends only in `notes --wait`](../../../AGENTS.md#your-turn-ends-only-in-notes---wait)).
 In a checkout where the page never ran, the first `notes --wait` hands
 over every past event once: that is history, act only on the open notes
 and what `status` says.

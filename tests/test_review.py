@@ -1000,6 +1000,17 @@ class Wait(unittest.TestCase):
         self.assertEqual([n["number"] for n in notes], [2])
         self.assertEqual(review.load_handling(self.bear.folder)["notes"], [2])
 
+    def test_a_note_waiting_on_questions_waits_for_the_answers(self):
+        """An agent that asked about an open note waits for the answers, not for itself."""
+        self.post("/api/notes", {"text": "the tail", "camera": {"yaw": 0, "pitch": 0}})
+        notes, _, _ = review.wait(self.bear.folder, 0.001, poll=0.01)
+        self.assertEqual([n["number"] for n in notes], [1])
+        review.ask_questions(self.bear.folder, [{"header": "Tail", "question": "How long?"}])
+        self.assertIsNone(review.wait(self.bear.folder, 0.001, poll=0.01))
+        review.questions_path(self.bear.folder).unlink()                  # answered (or taken back)
+        notes, _, _ = review.wait(self.bear.folder, 0.001, poll=0.01)
+        self.assertEqual([n["number"] for n in notes], [1])
+
     def test_events_are_handed_over_once(self):
         self.bear.listen()
         self.post("/api/events", {"kind": "stage_ok", "stage": "texture"})
@@ -1308,6 +1319,31 @@ class Attachments(unittest.TestCase):
         self.assertEqual(sorted(p.name for p in folder.iterdir()), [a["file"]])
         self.app.handle("DELETE", "/api/notes/2", {})
         self.assertEqual(list(folder.iterdir()), [])
+
+
+class Port(unittest.TestCase):
+    """Each mob's page has a port of its own in the dynamic range, so pages in several worktrees run at once."""
+
+    def setUp(self):
+        self.bear = BearCopy()
+        self.addCleanup(self.bear.close)
+        self.app = review.App(self.bear.root, "bear")
+
+    def serve(self):
+        server = review.serve_free(self.app)
+        self.addCleanup(server.server_close)
+        return server.server_address[1]
+
+    def test_the_same_port_at_every_start(self):
+        self.assertIn(review.mob_port("bear"), review.DYNAMIC_PORTS)
+        self.assertEqual(review.mob_port("bear"), review.mob_port("bear"))
+        self.assertNotEqual(review.mob_port("bear"), review.mob_port("red_fox"))
+
+    def test_a_free_port_of_the_range_when_it_is_taken(self):
+        first = self.serve()
+        second = self.serve()                              # the mob's port is taken now
+        self.assertIn(second, review.DYNAMIC_PORTS)
+        self.assertNotEqual(first, second)
 
 
 class Upload(unittest.TestCase):
