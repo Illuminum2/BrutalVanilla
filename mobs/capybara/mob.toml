@@ -1,0 +1,20 @@
+id = "capybara"
+name = "Capybara"
+rig = "quadruped"
+tier = "common"
+real_animal = "Capybara (Hydrochoerus hydrochaeris)"
+habitat = "Banks of slow rivers, lakes, swamps and flooded grassland in warm places"
+size = { length = 1.1, height = 0.6, width = 0.45 }   # blocks, standing
+neighbours = ["pig", "rabbit", "axolotl"]
+stage = "concept"
+source = "script"
+palettes = []
+authors = ["AntonGschwendtner"]
+tools = "build.py with a coding agent"
+
+[forms]
+young = "pup with a large head, a short body and paler, fluffier fur"
+
+[coats]
+dark = "dark brown coat; shaded swamp and jungle rivers"
+pale = "sandy yellow-brown coat; open flooded grassland"
