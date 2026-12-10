@@ -1,0 +1,17 @@
+id = "polar_bear"
+name = "Polar bear"
+rig = "quadruped"
+tier = "signature"
+real_animal = "Polar bear (Ursus maritimus)"
+habitat = "Sea ice, snowy coasts and tundra"
+size = { length = 2.4, height = 1.4, width = 0.9 }   # blocks, standing
+neighbours = ["polar_bear", "wolf"]
+stage = "concept"
+source = "script"
+palettes = []
+authors = ["Daniel Sonnleitner"]
+tools = "build.py with a coding agent"
+
+[forms]
+old = "heavier, scarred muzzle, yellowed coat"
+young = "cub with a round head, short muzzle and short legs"
