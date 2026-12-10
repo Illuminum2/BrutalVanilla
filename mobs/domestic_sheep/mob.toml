@@ -14,7 +14,22 @@ tools = "build.py with a coding agent"
 
 [forms]
 male = "the ram, with curled horns and a heavier neck"
-young = "lamb with long legs and short wool"
+young = "lamb with long legs, a larger head and short tight wool"
 
 [coats]
-dark = "black or dark brown wool; any flock, rare"
+dark = "black face, ears and legs, the wool stays light for the dye; any flock, rare"
+
+[animations]
+walk = "Lateral four-beat walk in small quick steps, the head nodding a little with each forefoot"
+run = "Gallop for fleeing with the flock: head forward, ears back"
+breathe = "The body swells and settles, one breath in about 1.5 s; the wool with it"
+sway = "The head drifts slowly to each side and nods"
+ear_flick = "One ear flicks back and returns"
+tail_swish = "The short tail swishes to one side and back"
+graze = "Head down to the grass, short cropping pulls and chewing nods (the loop), up again"
+sleep = "Lies down forelegs first on its folded legs, head low then turned back (the loop), gets up hind end first and shakes"
+alert = "Freezes at a noise: head up, ears forward, a stamp of a forefoot, then relaxes"
+
+[planned]
+trot = "Diagonal trot, for hurrying after the flock"
+shake = "Shakes the whole body, the wool and ears following"

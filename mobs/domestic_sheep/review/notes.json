@@ -1,0 +1,137 @@
+{
+  "events": [
+    {
+      "at": "2026-12-10T13:42:32Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "de",
+      "stage": "concept"
+    }
+  ],
+  "mob": "domestic_sheep",
+  "next": 3,
+  "notes": [
+    {
+      "camera": null,
+      "created": "2026-12-10T13:40:07Z",
+      "model": null,
+      "number": 1,
+      "page_lang": "de",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-10T13:39:46Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Dark face and legs"
+              ],
+              "text": ""
+            },
+            "header": "Dark coat",
+            "kind": "single",
+            "options": [
+              {
+                "description": "Like a Suffolk or Blackface: black face, ears and legs, the wool stays light so dyeing still works",
+                "label": "Dark face and legs",
+                "recommended": true
+              },
+              {
+                "description": "Natural chocolate-brown wool; every dye colour then comes out darker and muddier",
+                "label": "Dark brown wool",
+                "recommended": false
+              },
+              {
+                "description": "Leave the coat out; black and brown sheep come from the dye as in vanilla",
+                "label": "No dark coat",
+                "recommended": false
+              }
+            ],
+            "question": "The wool's colour is the game's dye tint, and vanilla already has naturally black and brown sheep as dye colours. What should the coat 'dark' be?"
+          },
+          {
+            "answer": {
+              "picked": [
+                "Short tail"
+              ],
+              "text": ""
+            },
+            "header": "Tail",
+            "kind": "single",
+            "options": [
+              {
+                "description": "A short tail hanging down, as most farm sheep have (docked); it swishes",
+                "label": "Short tail",
+                "recommended": true
+              },
+              {
+                "description": "The natural tail, down to the hocks",
+                "label": "Long tail",
+                "recommended": false
+              },
+              {
+                "description": "As vanilla; then no tail swish",
+                "label": "No tail",
+                "recommended": false
+              }
+            ],
+            "question": "Vanilla's sheep has no tail. Which tail should ours have?"
+          },
+          {
+            "answer": {
+              "picked": [
+                "Ram"
+              ],
+              "text": ""
+            },
+            "header": "Forms",
+            "kind": "multiple",
+            "options": [
+              {
+                "description": "Spiral horns, heavier neck",
+                "label": "Ram",
+                "recommended": true
+              },
+              {
+                "description": "Long legs, larger head, short tight wool",
+                "label": "Lamb",
+                "recommended": true
+              }
+            ],
+            "question": "Which forms should be made after the main model (the ewe)?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T13:40:24Z",
+        "change": "3ebdc462588a",
+        "text": "Done: coat dark = black face, ears and legs over light wool; a short hanging tail (the tail part, with tail_swish); forms: the ram only, the lamb is left out. Card and behaviour.md changed to match."
+      },
+      "stage": "concept",
+      "status": "resolved",
+      "text": ""
+    },
+    {
+      "camera": null,
+      "created": "2026-12-10T13:40:29Z",
+      "model": null,
+      "number": 2,
+      "original": "Doch auch noch lamm bei den Formen",
+      "page_lang": "de",
+      "point": null,
+      "reply": {
+        "at": "2026-12-10T13:40:42Z",
+        "change": "784c5e402a37",
+        "text": "Added: forms are now male (ram) and young (lamb: long legs, a larger head, short tight wool), both made after the main model. Card and behaviour.md changed."
+      },
+      "stage": "concept",
+      "status": "resolved",
+      "text": "Add the lamb to the forms too, after all",
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "concept"
+      }
+    }
+  ]
+}
