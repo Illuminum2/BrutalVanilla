@@ -81,6 +81,7 @@ graze = { loop = [0.75, 2.75], claims = ["head"] }    # eight nods: way in 0.75 
   the old advice to keep the loop short, with more than a second of
   chewing left in the way out. Now eight nods, 0.75 to 2.75 s. The hold carries all the
   chewing; nothing in the game needs it short.
+- **A turtle's bite** (green sea turtle, 2026-12): head down 14 degrees, then bites of 3 degrees with a 0.4-texel tear back, one in 0.6 s, `loop = [0.6, 3.0]`.
 
 ## Examples
 

@@ -57,6 +57,7 @@ own_scale(anim, "body", x=1.01 + wave(0.01, 2.0))     # 0 to 2 % wider, one brea
   2 s with half as much height. The small row asks for a breath in 0.8
   to 1.2 s and height at most a third, so the breath got faster and
   flatter; that goes in the list of what changed.
+- **A shell cannot swell** (green sea turtle, 2026-12): a turtle breathes with its limbs and throat, so `breathe` moves the head in and out 0.2 texel (`pos z`) and the front flippers 1.5 degrees, one breath in 4 s, with no scale.
 
 ## Examples
 

@@ -112,6 +112,7 @@ to 8.5 (the hurry stretch 7.6 to 8.6, `least = 0.4`), the shake 8.6 to
 - **Shaking the body** (marmot): the shake keys head and tail only. A
   roll of the body would carry the legs, and on legs 2 texels long a
   degree shows as sliding feet.
+- **No legs to fold** (green sea turtle, 2026-12): the body stays; only the head lowers (10 degrees, 0.6 texel down) and the flippers slacken 6 degrees; the breath is the head's 0.25 texel in and out, 4 s.
 
 ## Examples
 

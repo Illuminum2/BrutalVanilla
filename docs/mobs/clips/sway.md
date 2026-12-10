@@ -42,6 +42,7 @@ curve(anim, "beard", "rotation", x=wave(2, 4.0, -0.05))
   design the flicks came at the same moment of every loop, and nothing
   could be quieted on its own under an action. The sway is this clip,
   the flicks are gestures.
+- **A low reptile** (green sea turtle, 2026-12): head only, yaw 4 degrees over 8 s plus 1 over 2 s, nod 1.5 over 4 s with a 1-degree lowering.
 
 ## Examples
 
