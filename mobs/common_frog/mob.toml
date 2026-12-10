@@ -1,0 +1,20 @@
+id = "common_frog"
+name = "Common frog"
+rig = "quadruped"
+tier = "ambient"
+real_animal = "Common frog (Rana temporaria)"
+habitat = "Swamps, ponds and wet ground"
+size = { length = 0.45, height = 0.3, width = 0.4 }   # blocks, standing
+neighbours = ["frog", "slime"]
+stage = "concept"
+source = "script"
+palettes = []
+authors = ["Daniel Sonnleitner"]
+tools = "build.py with a coding agent"
+
+[forms]
+young = "the tadpole, a round body with a flat tail and no legs, swimming only"
+
+[coats]
+warm = "pale grey-white skin; warm swamps and jungle, as vanilla's warm frog"
+cold = "green skin; cold places, as vanilla's cold frog"
