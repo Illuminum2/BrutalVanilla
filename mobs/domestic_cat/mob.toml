@@ -39,3 +39,14 @@ calico = "white with black and ginger patches; any village"
 tuxedo = "black with a white chest and paws; any village"
 siamese = "cream with a dark face, ears, legs and tail; warm villages"
 grey = "plain blue-grey; cold villages"
+
+[play]
+sit = { loop = [1.0, 5.0], claims = ["body", "rump", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail"] }
+groom = { loop = [1.4, 4.9], claims = ["body", "rump", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "ear_right"] }
+sleep = { loop = [3.2, 9.2], hurry = { from = 10.6, to = 12.4, least = 0.8 }, claims = ["body", "rump", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "tail_tip", "ear_right", "ear_left"] }
+eat_ground = { loop = [0.9, 2.5], claims = ["head"] }
+attack = { claims = ["ear_right", "ear_left"], marks = { hit = 0.3 } }
+pounce = { loop = [0.6, 1.6], claims = ["ear_right", "ear_left", "tail", "tail_tip"] }
+rub = { loop = [0.8, 3.9], claims = ["head", "tail", "tail_tip"] }
+ear_flick = { every = [3, 10] }
+tail_swish = { every = [4, 12] }

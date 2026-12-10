@@ -27,7 +27,7 @@ What the idea leaves open:
 | `walk` | moving | four legs; `body` and `rump` roll slightly; `head` level; `tail` up, swaying, `tail_tip` late |
 | `run` | chasing, fleeing | four legs in a gallop; `body` and `rump` flex and extend the back; `head` low; `ear_*` back; `tail` streaming back |
 | `stalk` | approaching prey | legs bent under, body low; `head` low and forward; `tail` low and still, `tail_tip` twitching |
-| `breathe` | always (ambient) | `body` and `rump` swell and settle |
+| `breathe` | always (ambient) | the chest (`body`) swells and settles |
 | `sway` | always (ambient) | `head` drifts, nods and tilts a little |
 | `ear_flick` | at random (gesture) | one ear flicks back |
 | `tail_swish` | at random (gesture) | `tail_tip` flicks to one side |
@@ -42,8 +42,8 @@ What the idea leaves open:
 ## Gait
 
 - Walk: lateral sequence (a hind foot, then the fore foot of the same side), as in all cats. Trot at middle speed, a gallop (half-bound: the hind feet land close together, the fore feet one after the other) when running. The trot is left out; `run` is the gallop.
-- Speeds (general knowledge, not measured): walk about 0.6 m/s, trot about 1.5 m/s, gallop from about 2.5 m/s up to 13 m/s in a sprint. The game sets its own speeds; the clips' natural speeds are given once built.
-- `stalk` is played by time; its ground speed is given once built.
+- Speeds (general knowledge, not measured): walk about 0.6 m/s, trot about 1.5 m/s, gallop from about 2.5 m/s up to 13 m/s in a sprint. The game sets its own speeds. The clips' natural speeds, stride over cycle: `walk` 0.37 blocks in 1.0 s (0.37 blocks/s, swing 22 degrees), `run` 0.88 blocks in 0.4 s (2.2 blocks/s, swing 24).
+- `stalk` is played by time: its feet stay planted when the mob moves 0.24 blocks per 2.0 s cycle, 0.12 blocks/s (swing 14 degrees, the body 1.5 texels low on legs drawn up into it).
 
 | leg | touch-down (0-1) | duty factor |
 |---|---|---|
