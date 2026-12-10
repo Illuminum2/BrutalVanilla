@@ -1,0 +1,21 @@
+id = "brown_throated_sloth"
+name = "Brown-throated sloth"
+rig = "quadruped"
+tier = "common"
+real_animal = "Brown-throated three-toed sloth (Bradypus variegatus)"
+habitat = "Jungle canopy: high in the trees of warm wet forest, rarely on the ground"
+size = { length = 0.7, height = 0.4, width = 0.35 }   # blocks, standing
+neighbours = ["panda", "parrot", "ocelot"]
+stage = "concept"
+source = "script"
+palettes = []
+authors = ["raphael"]
+tools = "build.py with a coding agent"
+
+[forms]
+male = "a bright orange patch with a dark stripe between the shoulders"
+young = "a small one that clings to the mother's belly, with a large head and short arms"
+
+[coats]
+green = "the long fur tinged green with algae; the wet season and the wettest jungle"
+pale = "lighter, greyer fur; drier forest"
