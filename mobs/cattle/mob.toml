@@ -1,0 +1,22 @@
+id = "cattle"
+name = "Cattle"
+rig = "quadruped"
+tier = "common"
+real_animal = "Cattle (Bos taurus)"
+habitat = "Pastures and meadows near farms"
+size = { length = 2, height = 1.4, width = 0.7 }   # blocks, standing
+neighbours = ["cow", "sheep"]
+stage = "concept"
+source = "script"
+palettes = []
+authors = ["Daniel Sonnleitner"]
+tools = "build.py with a coding agent"
+
+[forms]
+male = "the bull, with a heavier neck and shoulders, thicker horns and no udder"
+young = "calf with long legs, a short body and no horns"
+
+[coats]
+dark = "black coat; any pasture"
+spotted = "white with black patches; temperate pastures"
+highland = "shaggy red-brown coat with longer horns; cold hills"
