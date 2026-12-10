@@ -60,27 +60,48 @@ SWIM = 2.0            # one stroke of the front flippers
 NECK = (0, 3, -8)
 
 
+# The body by form: belly, shell, dome and head as (size, corner); the flippers' pivots. The young
+# (a hatchling) has a smaller, flatter shell, so its head and flippers are large against it; the
+# flippers keep their reach, so the walk fits every form. The male has the long tail.
+BODIES = {
+    None: {"belly": ((12, 2, 14), (-6, 0, -7)), "shell": (SHELL, (-7, 2, -8)), "dome": ((10, 1, 12), (-5, 5, -6)),
+           "head": ((6, 4, 6), (-3, 1, -13)), "neck": NECK, "front": (6, 1, -4), "hind": (4, 1, 6)},
+    "young": {"belly": ((8, 2, 10), (-4, 0, -5)), "shell": ((10, 2, 12), (-5, 2, -6)), "dome": ((6, 1, 8), (-3, 4, -4)),
+              "head": ((6, 4, 5), (-3, 1, -10)), "neck": (0, 3, -6), "front": (4, 1, -3), "hind": (3, 1, 4)},
+}
+BODIES["male"] = BODIES[None]
+
+
 def build(form=None):
     mob = Model("green_sea_turtle")
+    shape = BODIES[form]
     body = mob.add(Part("body", pivot=(0, 3, 0)))
-    body.add(Box("belly", (12, 2, 14))).at((-6, 0, -7))
-    body.add(Box("shell", SHELL)).at((-7, 2, -8))
-    body.add(Box("dome", (10, 1, 12))).at((-5, 5, -6))
+    for name in ("belly", "shell", "dome"):
+        size, corner = shape[name]
+        body.add(Box(name, size)).at(corner)
 
-    head = body.add(Part("head", pivot=NECK))
-    head.add(Box("head", (6, 4, 6))).at((-3, 1, -13))
+    head = body.add(Part("head", pivot=shape["neck"]))
+    head.add(Box("head", shape["head"][0])).at(shape["head"][1])
 
-    front = Part("front_leg_right", pivot=(6, 1, -4), rotation=(0, -FRONT_SWEEP, 0))
-    front.add(Box("front_leg_right", FRONT_FLIPPER)).at((6 - FRONT_INSIDE, 0, -6))
+    fx, fy, fz = shape["front"]
+    front = Part("front_leg_right", pivot=shape["front"], rotation=(0, -FRONT_SWEEP, 0))
+    front.add(Box("front_leg_right", FRONT_FLIPPER)).at((fx - FRONT_INSIDE, 0, fz - 2))
     body.add(front)
     body.add(mirror(front))
 
-    hind = Part("hind_leg_right", pivot=(4, 1, 6), rotation=(0, HIND_TURN, 0))
-    hind.add(Box("hind_leg_right", HIND_FLIPPER)).at((2, 0, 6 - HIND_INSIDE))
+    hx, hy, hz = shape["hind"]
+    hind = Part("hind_leg_right", pivot=shape["hind"], rotation=(0, HIND_TURN, 0))
+    hind.add(Box("hind_leg_right", HIND_FLIPPER)).at((hx - 2, 0, hz - HIND_INSIDE))
     body.add(hind)
     body.add(mirror(hind))
-    mob.add_texture("green_sea_turtle", texture.paint(mob))
-    mob.add_texture("green_sea_turtle_blink", texture.paint(mob, blink=True))
+
+    if form == "male":
+        tail = body.add(Part("tail", pivot=(0, 2, 7)))
+        tail.add(Box("tail", (2, 2, 7))).at((-1, 1, 6))
+
+    name = mob.name if form is None else f"{mob.name}_{form}"
+    mob.add_texture(name, texture.paint(mob, form=form))
+    mob.add_texture(f"{name}_blink", texture.paint(mob, form=form, blink=True))
 
     walk(mob)
     swim(mob)

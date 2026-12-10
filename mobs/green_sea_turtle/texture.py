@@ -61,12 +61,19 @@ def is_beak(p):
     return (p.cube == "head") & (p.nz < -0.5) & (np.abs(p.x) < 2) & (p.y < 3)
 
 
-def paint(model, blink=False):
+def paint(model, form=None, blink=False):
+    """form "young": the hatchling's near-black shell with a pale rim; "male": the tail in skin."""
     sheet = Sheet(model.read())
-    sheet.shade(SHELL, break_up(carapace, shift=0.8, speckle=0.03), cubes=CARAPACE)
+    if form == "young":
+        shell = lambda p: np.where((np.abs(p.nx) > 0.5) | (p.nz > 0.5), 0.6, np.clip(carapace(p) - 2.0, 0.3, 2.4))
+        sheet.shade(SHELL, break_up(shell, shift=0.6, speckle=0.02), cubes=CARAPACE)
+        sheet.shade(PALE, break_up(lambda p: 1.4, shift=0.6, speckle=0.02), cubes=["shell"],
+                    where=lambda p: ((np.abs(p.nx) > 0.5) | (np.abs(p.nz) > 0.5)) & (p.fy == p.fh - 1))
+    else:
+        sheet.shade(SHELL, break_up(carapace, shift=0.8, speckle=0.03), cubes=CARAPACE)
     sheet.shade(PALE, break_up(lambda p: 2.2 - 0.8 * (p.ny < -0.5) - 0.6 * (p.joint < 1), shift=1.0, speckle=0.03),
                 cubes=["belly"])
-    parts = ["head"] + FLIPPERS
+    parts = ["head"] + FLIPPERS + (["tail"] if form == "male" else [])
     sheet.shade(SKIN, break_up(skin, shift=1.0, speckle=0.05), cubes=parts)
     sheet.shade(PALE, break_up(lambda p: 1.6 - 0.6 * (p.joint < 1), shift=0.8, speckle=0.03), cubes=parts,
                 where=is_pale_skin)
