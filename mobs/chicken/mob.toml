@@ -6,7 +6,7 @@ real_animal = "Chicken (Gallus gallus domesticus)"
 habitat = "Farmyards and village edges"
 size = { length = 0.5, height = 0.6, width = 0.3 }   # blocks, standing
 neighbours = ["chicken", "parrot"]
-stage = "texture"
+stage = "animated"
 source = "script"
 palettes = ["badger_white", "chicken_comb", "heron_bill", "heron_black"]
 authors = ["raphael"]
@@ -20,6 +20,12 @@ eat_ground = "Scrapes backwards with one foot, then the other, steps back and pe
 fly = "Wings beating fast and wide, body tipped up and legs hanging: slows a fall or a short hop up"
 sleep = "Settles onto its belly, legs drawn in and the head drawn back into the shoulders, breathing slowly (the loop); stands, stretches a wing and shakes"
 lay_egg = "Settles onto its belly, the tail pumps with the body strained forward, stands up and cackles with the head up"
+
+[play]
+eat_ground = { loop = [0.4, 4.4], claims = ["head", "leg_right", "leg_left"] }
+fly = { claims = ["wing_right", "wing_left"] }
+sleep = { loop = [1.4, 5.4], hurry = { from = 5.9, to = 7.1, least = 0.5 }, claims = ["body", "head", "tail", "wing_right", "wing_left", "leg_right", "leg_left"] }
+lay_egg = { loop = [1.0, 3.4], claims = ["body", "head", "tail", "leg_right", "leg_left"] }
 
 [planned]
 take_off = "A crouch and a jump with hard wing beats, up onto a fence or a roost, into fly"

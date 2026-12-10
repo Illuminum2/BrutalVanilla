@@ -1,0 +1,160 @@
+{
+  "format": 2,
+  "id": "chicken",
+  "clips": {
+    "walk": {
+      "play": "gait",
+      "length": 0.8,
+      "loops": true,
+      "parts": [
+        "body",
+        "head",
+        "leg_left",
+        "leg_right",
+        "tail",
+        "wing_left",
+        "wing_right"
+      ],
+      "claims": [
+        "body",
+        "leg_left",
+        "leg_right"
+      ],
+      "stride": 0.345
+    },
+    "run": {
+      "play": "gait",
+      "length": 0.4,
+      "loops": true,
+      "parts": [
+        "body",
+        "head",
+        "leg_left",
+        "leg_right",
+        "tail",
+        "wing_left",
+        "wing_right"
+      ],
+      "claims": [
+        "body",
+        "leg_left",
+        "leg_right"
+      ],
+      "stride": 0.668
+    },
+    "breathe": {
+      "play": "ambient",
+      "length": 1.0,
+      "loops": true,
+      "parts": [
+        "body",
+        "head",
+        "leg_left",
+        "leg_right",
+        "tail",
+        "wing_left",
+        "wing_right"
+      ],
+      "anchor": "body"
+    },
+    "eat_ground": {
+      "play": "action",
+      "length": 5.0,
+      "loops": false,
+      "parts": [
+        "body",
+        "head",
+        "leg_left",
+        "leg_right"
+      ],
+      "claims": [
+        "head",
+        "leg_right",
+        "leg_left"
+      ],
+      "loop": [
+        0.4,
+        4.4
+      ],
+      "with": []
+    },
+    "fly": {
+      "play": "gait",
+      "length": 0.32,
+      "loops": true,
+      "parts": [
+        "body",
+        "head",
+        "leg_left",
+        "leg_right",
+        "tail",
+        "wing_left",
+        "wing_right"
+      ],
+      "claims": [
+        "body",
+        "leg_left",
+        "leg_right",
+        "wing_left",
+        "wing_right"
+      ]
+    },
+    "sleep": {
+      "play": "action",
+      "length": 8.2,
+      "loops": false,
+      "parts": [
+        "body",
+        "head",
+        "leg_left",
+        "leg_right",
+        "tail",
+        "wing_left",
+        "wing_right"
+      ],
+      "claims": [
+        "body",
+        "head",
+        "tail",
+        "wing_right",
+        "wing_left",
+        "leg_right",
+        "leg_left"
+      ],
+      "loop": [
+        1.4,
+        5.4
+      ],
+      "with": [],
+      "hurry": {
+        "from": 5.9,
+        "to": 7.1,
+        "least": 0.5
+      }
+    },
+    "lay_egg": {
+      "play": "action",
+      "length": 6.4,
+      "loops": false,
+      "parts": [
+        "body",
+        "head",
+        "leg_left",
+        "leg_right",
+        "tail"
+      ],
+      "claims": [
+        "body",
+        "head",
+        "tail",
+        "leg_right",
+        "leg_left"
+      ],
+      "loop": [
+        1.0,
+        3.4
+      ],
+      "with": []
+    }
+  }
+}
