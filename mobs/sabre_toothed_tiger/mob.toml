@@ -1,0 +1,22 @@
+id = "sabre_toothed_tiger"
+name = "Sabre-toothed tiger"
+rig = "quadruped"
+tier = "signature"
+real_animal = "Smilodon (Smilodon fatalis), extinct; a sabre-toothed cat, not a true tiger"
+habitat = "Open woodland, scrub and the edges of cold steppe and plains, where large prey gathers"
+size = { length = 2, height = 1.1, width = 0.7 }   # blocks, standing
+neighbours = ["polar_bear", "wolf", "ocelot"]
+stage = "concept"
+source = "script"
+palettes = []
+authors = ["raphael"]
+tools = "build.py with a coding agent"
+
+[forms]
+old = "one sabre broken short, a grey muzzle, scars on the shoulders"
+young = "cub with a round head, big paws, short milk sabres and a spotted coat"
+
+[coats]
+spotted = "faint dark spots and blotches on the flanks; woodland and scrub"
+snow = "paler and thicker coat; snowy steppe"
+winter = "thicker and greyer; the cold season"
