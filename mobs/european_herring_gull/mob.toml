@@ -31,5 +31,14 @@ eat_ground = "Pecks and grabs a scrap, tugs at it (the loop), throws the head up
 call = "The long call: the head dips, then is thrown up and back with the bill open in a run of cries"
 sleep = "Sits down, turns the head back and tucks the bill into the back feathers; slow breathing (the loop); stands, stretches a wing, shakes"
 
+[play]
+walk = { claims = ["body"] }
+swim = { claims = ["body"] }
+fly = { claims = ["body", "wing_right", "wing_left"] }
+glide = { claims = ["body", "wing_right", "wing_left"] }
+eat_ground = { loop = [0.25, 1.45], claims = ["head"] }
+call = { loop = [0.95, 2.95], claims = ["head", "bill"] }
+sleep = { loop = [3.0, 9.0], hurry = { from = 11.4, to = 12.2, least = 0.4 }, claims = ["body", "head", "tail", "wing_right", "wing_left", "leg_right", "leg_left"] }
+
 [planned]
 preen = "Combs the breast and wings with the bill, then a rousing shake"

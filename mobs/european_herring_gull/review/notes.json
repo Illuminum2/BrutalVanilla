@@ -73,7 +73,7 @@
         "text": "Kept all three in the card: 2 coats (juvenile, winter) and 1 form (young). They are made after the main model is approved."
       },
       "stage": "concept",
-      "status": "resolved",
+      "status": "accepted",
       "text": ""
     },
     {
@@ -329,7 +329,7 @@
         "voxels": []
       },
       "stage": "texture",
-      "status": "resolved",
+      "status": "accepted",
       "text": "Roughly change the colors like this to be more accurate, with grey on the wings and a bit of white around the back of the neck",
       "version": {
         "built": "2026-12-10T13:47:40Z",
@@ -400,7 +400,7 @@
         "text": "Lower mandible heron_bill 3 (d1ac3d, mustard) -> 4 (e5be61, bright yellow), the same as the upper mandible; its sides and front are now all yellow except the 1 red gonys texel per side. Upper mandible sides 3/4 mix -> 4."
       },
       "stage": "texture",
-      "status": "resolved",
+      "status": "accepted",
       "text": "make these yellow",
       "version": {
         "built": "2026-12-10T13:50:02Z",
@@ -471,7 +471,7 @@
         "text": "Reverted note 3: lower mandible back to heron_bill 3 (d1ac3d), upper mandible back to its 3/4 mix. The red gonys spot stays (1 texel per side), as answered in note 5."
       },
       "stage": "texture",
-      "status": "resolved",
+      "status": "accepted",
       "text": "revert back, i meant the red spots should be yellow as well",
       "version": {
         "built": "2026-12-10T13:51:40Z",
@@ -524,7 +524,7 @@
         "text": "Kept: 1 red texel (capercaillie_red 3) on each side of the lower bill, front column. No change."
       },
       "stage": "texture",
-      "status": "resolved",
+      "status": "accepted",
       "text": ""
     }
   ]
