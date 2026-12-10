@@ -6,9 +6,9 @@ real_animal = "Chicken (Gallus gallus domesticus)"
 habitat = "Farmyards and village edges"
 size = { length = 0.5, height = 0.6, width = 0.3 }   # blocks, standing
 neighbours = ["chicken", "parrot"]
-stage = "model"
+stage = "texture"
 source = "script"
-palettes = []
+palettes = ["badger_white", "chicken_comb", "heron_bill", "heron_black"]
 authors = ["raphael"]
 tools = "build.py with a coding agent"
 

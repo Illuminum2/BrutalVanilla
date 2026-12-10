@@ -41,6 +41,8 @@ of the face below the beak; the eyes sit on the side faces at y 9, 1 texel behin
 
 from brutalvanilla.build import Box, Model, Part, mirror
 
+import texture
+
 # Each form's boxes as (size, corner) and its pivots, texels. Only the hen is made now.
 BODIES = {
     None: dict(body=((6, 5, 7), (-3, 3, -3)), breast=((4, 3, 1), (-2, 4, -4)),
@@ -82,4 +84,8 @@ def build(form=None):
     leg.add(box("foot_right", shape["foot"]))
     body.add(leg)
     body.add(mirror(leg))
+
+    name = mob.name if form is None else f"{mob.name}_{form}"
+    mob.add_texture(name, texture.paint(mob, form=form))
+    mob.add_texture(f"{name}_blink", texture.paint(mob, blink=True, form=form))
     return mob
