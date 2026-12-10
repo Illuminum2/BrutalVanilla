@@ -117,6 +117,9 @@ def paint(model, geo=None, blink=False):
     # Clipped outside break_up (its noise would push past a clip inside the rule): 5 coat shades, 14 colours in all.
     sheet.shade(FUR, lambda p: np.clip(break_up(fur)(p), 1, 5))
     sheet.shade(CREAM, lambda p: np.clip(break_up(cream, shift=0.5, speckle=0.0)(p), 1, 3), where=cream_area)
+    # The inside of the mouth, hidden at rest and seen when the jaw opens (warn, attack, roar, the yawn).
+    sheet.shade(DARK, lambda p: 1.0 + 0 * p.y, where=lambda p: ((p.cube == "jaw") & (p.ny > 0.5))
+                | ((p.cube == "muzzle") & (p.ny < -0.5)))
     sheet.shade(TUSK, sabre, cubes=SABRES)          # smooth ivory: no fur noise
     sheet.shade(DARK, break_up(lambda p: 1.4 + 0.6 * (p.ny > 0.5), shift=0.5, speckle=0.0), where=tail_tip)
     sheet.feature("ear_right", "north", EAR_FRONT, {"c": CREAM, "d": DARK}, mirror=True)

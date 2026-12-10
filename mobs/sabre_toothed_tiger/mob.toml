@@ -6,7 +6,7 @@ real_animal = "Smilodon (Smilodon fatalis), extinct; a sabre-toothed cat, not a 
 habitat = "Open woodland, scrub and the edges of cold steppe and plains, where large prey gathers"
 size = { length = 2, height = 1.1, width = 0.6 }   # blocks, standing
 neighbours = ["polar_bear", "wolf", "ocelot"]
-stage = "texture"
+stage = "animated"
 source = "script"
 palettes = ["lynx_fur", "lynx_cream", "lynx_dark", "boar_tusk", "goblin_eye"]
 authors = ["raphael"]
@@ -35,3 +35,13 @@ warn = "Head low, ears flat, the jaw opened very wide to bare the sabres, a slow
 roar = "Head up and forward, jaw wide, the flanks pushing the call out"
 eat_ground = "Lying over the kill, forepaws holding it, tearing with the head (the loop)"
 sleep = "Lies down and rolls onto its side; slow breathing (the loop); wakes, yawns wide, gets up"
+
+[play]
+pounce = { loop = [0.75, 1.95], claims = ["ear_right", "ear_left", "tail"] }
+attack = { claims = ["ear_right", "ear_left", "jaw"], marks = { hit = 0.6 } }
+warn = { loop = [1.3, 3.5], claims = ["ear_right", "ear_left", "jaw"] }
+roar = { claims = ["head", "jaw", "ear_right", "ear_left"] }
+eat_ground = { loop = [1.8, 3.8], claims = ["body", "head", "jaw", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left"] }
+sleep = { loop = [4.0, 10.0], hurry = { from = 12.8, to = 15.1, least = 1.2 }, claims = ["body", "head", "jaw", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "ear_right", "ear_left"] }
+ear_flick = { every = [3, 10] }
+tail_swish = { every = [4, 12] }
