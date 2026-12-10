@@ -5,8 +5,8 @@
 - The smallest fox, cream with huge ears, that trots lightly over the sand at night and digs its den by day.
 - Its own motions: it freezes and listens with the ears forward, then pounces in a high arc on prey under the sand and digs it out fast.
 - Reads from far by the ears (each about as long as the head), the short pointed muzzle, the dark eye stripes and the bushy black-tipped tail.
-- Ears flick and the tail swishes (gestures); turning the ears and head to a sound is the game's; blinking is a texture swap.
-- Walk: a quick lateral four-beat walk, about 25 degrees of leg swing; run is a light bounding gallop, the tail streaming out behind.
+- Ears flick and the tail swishes (gestures); no `sway`, as a small animal holds still; turning the ears and head to a sound is the game's; blinking is a texture swap.
+- Walk: a quick lateral four-beat walk, 18 degrees of leg swing (more made the fore and hind legs overlap); run is a light half-bound, the tail streaming out behind.
 
 ## Behaviour
 
@@ -35,7 +35,6 @@ What the idea leaves open, or the real animal does otherwise:
 | `walk` | moving | four legs; `body` small roll; `head` steady; `ear_left`, `ear_right` and `tail` follow late |
 | `run` | fleeing (zigzag is the game's steering) | four legs in a bound; `body` heave; `head` low; `ear_left`, `ear_right` back; `tail` straight out behind |
 | `breathe` | always (ambient) | `body` widens and settles, quick (small animal) |
-| `sway` | always (ambient) | `head` drifts, nods and tilts a little |
 | `ear_flick` | at random (gesture) | one ear flicks back and returns |
 | `tail_swish` | at random (gesture) | the tail swings to one side and back |
 | `alert` | a sound nearby: the idea's "listen" | freezes, `head` up and tipped to one side, `ear_left`, `ear_right` forward, one front leg lifted; relaxes |
