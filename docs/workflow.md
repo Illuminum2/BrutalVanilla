@@ -269,7 +269,8 @@ Every stage then runs the same loop:
    git-ignored `options/` folder and offer them side by side:
    `notes <id> --options mobs/<id>/options/a.bbmodel
    mobs/<id>/options/b.bbmodel --labels "low hump" "high hump" --ask
-   "Which hump?"` (the question and labels in English). The reviewer
+   "Which hump?"` (the question and labels in English; a second round
+   names its options anew, `--letters N M`). The reviewer
    takes A, B or neither, with an optional note; `--wait` brings the
    answer as a note, which you carry out in `build.py` and resolve. Not
    for small things, and at most about once per stage

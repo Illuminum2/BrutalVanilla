@@ -18,7 +18,8 @@
 // GROUND_DEPTH so the wide plate is not cut off, but each fragment writes the depth MODEL_DEPTH gives it,
 // clamped to the depth range, so both are compared on one scale. Where the plate and a face lie in one
 // plane (the soles), the plate is moved a few tie steps behind from above and in front from below.
-"use strict";
+//
+// The page imports it as a namespace: `import * as Viewer from "./viewer.js"`.
 
 const MODEL_DEPTH = 3;          // the model's clip depth: this many framing radii in front of and behind the centre
 const GROUND_DEPTH = 16;        // the ground plate's clipping (its depth is compared on MODEL_DEPTH's scale)
@@ -282,7 +283,7 @@ class GLViewer {
     this.pose = null;                 // per cube matrices of the shown frame, or null at rest
     this.texture = null;
     this.hidden = null;               // (scene cube) -> true for a cube not to draw (the part tree), or null
-    this.overlay = null;              // (viewer, view matrix, framing) -> draws over the model (the sketch), or null
+    this.overlay = null;              // (viewer, view matrix, framing, options) -> draws over the model (the sketch), or null
     this.groundBuffer = gl.createBuffer();
     this.size = [1, 1];
     new ResizeObserver(() => this.onResize()).observe(box);
@@ -366,9 +367,10 @@ class GLViewer {
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     if (!this.scene) return null;
-    // tight: a small view (the reference inset) without the room the full view keeps for its header and label
-    const scene = options.tight ? { ...this.scene, frame: { ...this.scene.frame, header: 0, label: 0, margin: 4 } } : this.scene;
-    const fr = framing(scene, camera, w, h);
+    // frame: another scene's framing, for two models drawn to line up (a choice's options); tight: a small view (the
+    // reference inset) without the room the full view keeps for its header and label
+    const frame = options.frame || this.scene.frame;
+    const fr = framing({ frame: options.tight ? { ...frame, header: 0, label: 0, margin: 4 } : frame }, camera, w, h);
     const { right, up, toward } = fr.basis;
     const c = dot(this.scene.frame.centre, toward);
     const sx = 2 * fr.ppu / w, sy = 2 * fr.ppu / h;
@@ -444,7 +446,7 @@ class GLViewer {
     gl.depthMask(true);
     gl.disable(gl.BLEND);
     gl.depthFunc(gl.LESS);
-    if (this.overlay) this.overlay(this, view, fr);        // the sketch and selection, over model and ground
+    if (this.overlay) this.overlay(this, view, fr, options);   // the sketch and selection, over model and ground
     return fr;
   }
 }
@@ -500,4 +502,4 @@ class ImageViewer {
   }
 }
 
-window.Viewer = { GLViewer, ImageViewer, cameraBasis, framing, project, cssColor };
+export { GLViewer, ImageViewer, cameraBasis, framing, project, cssColor, GRID_DARKEN };

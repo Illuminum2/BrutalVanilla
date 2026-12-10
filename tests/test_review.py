@@ -5,6 +5,7 @@ import os
 import re
 import shutil
 import signal
+import tempfile
 import threading
 import time
 import types
@@ -539,8 +540,28 @@ class Scene(unittest.TestCase):
         np.testing.assert_allclose(placed("snout", 7), placed("skull", 7), atol=1e-4)
 
     def test_page_files_are_served(self):
-        for path in ("/", "/review.js", "/viewer.js", "/review.css", "/parts.js", "/editor.js", "/editor.css", "/tiles.js"):
+        files = sorted(p.relative_to(review.PAGE).as_posix() for p in review.PAGE.rglob("*")
+                       if p.suffix in (".html", ".js", ".css"))
+        self.assertIn("mob/main.js", files)
+        for path in ["/", *("/" + name for name in files)]:
             self.assertGreater(len(self.get(path).body), 100, path)
+        for path, ctype in (("/", "text/html"), ("/mob/main.js", "text/javascript"), ("/core/review.css", "text/css")):
+            self.assertTrue(self.get(path).content_type.startswith(ctype), path)
+
+    def test_page_paths_out_of_the_folder_are_refused(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            page = Path(tmp).resolve() / "page"           # as PAGE is: resolved
+            (page / "core").mkdir(parents=True)
+            (page / "index.html").write_text("<!doctype html>")
+            (page / "notes.md").write_text("not a page file")
+            (Path(tmp) / "secret.js").write_text("secret")
+            (page / "core" / "link.js").symlink_to(Path(tmp) / "secret.js")
+            with mock.patch.object(review, "PAGE", page):
+                self.assertEqual(self.get("/").body, b"<!doctype html>")
+                for path in ("/../secret.js", "/core/../../secret.js", "/core/../index.html", "//" + tmp + "/secret.js",
+                             "/core/link.js", "/core\\..\\..\\secret.js", "/missing.js"):
+                    self.assertEqual(self.app.handle("GET", path, {}).status, 404, path)
+                self.assertEqual(self.app.handle("GET", "/notes.md", {}).status, 404)
 
 
 class PageTexts(unittest.TestCase):
@@ -561,10 +582,17 @@ class PageTexts(unittest.TestCase):
         return keys
 
     def test_every_english_text_has_german(self):
-        sources = {name: (self.PAGE / name).read_text(encoding="utf-8") for name in ("parts.js", "editor.js", "review.js")}
-        found = {name: self.tables(text, "Object.assign(TEXT.{0}, {{", "\n});") for name, text in sources.items()
-                 if name != "review.js"}
-        found["review.js"] = self.tables(sources["review.js"], "\n  {0}: {{", "\n  },")
+        """The tables are either additions (Object.assign(TEXT.en, {...}), parts.js and editor.js) or a whole
+        {en, de} object (the core's in i18n.js, a pipeline's in its texts.js)."""
+        found = {}
+        for path in sorted(self.PAGE.rglob("*.js")):
+            text = path.read_text(encoding="utf-8")
+            name = path.relative_to(self.PAGE).as_posix()
+            if "Object.assign(TEXT.en, {" in text:
+                found[name] = self.tables(text, "Object.assign(TEXT.{0}, {{", "\n});")
+            elif "\n  en: {" in text:
+                found[name] = self.tables(text, "\n  {0}: {{", "\n  },")
+        self.assertEqual(sorted(found), ["core/editor.js", "core/i18n.js", "core/parts.js", "mob/texts.js"])
         for name, keys in found.items():
             with self.subTest(name):
                 self.assertGreater(len(keys["en"]), 10)
@@ -845,6 +873,43 @@ class Choice(unittest.TestCase):
         note = json.loads(self.answer({"answer": "none"}).body)
         self.assertEqual((note["text"], note["choice"]["answer"]), ("", "none"))
         self.assertIn("answer: neither option", "\n".join(review.note_text(note, "bear")))
+
+    def test_letters_name_the_options(self):
+        out = run(self.root + ["notes", "bear", "--options", "options/a.bbmodel", "options/b.bbmodel",
+                               "--letters", "N", "M2", "--ask", "Which snout now?"])
+        self.assertIn("N: options/a.bbmodel, M2: options/b.bbmodel", out)
+        self.assertEqual([o["letter"] for o in review.load_choice(self.bear.folder)["options"]], ["N", "M2"])
+        info = json.loads(self.app.handle("GET", "/api/info", {}).body)
+        self.assertEqual([o["letter"] for o in info["choice"]["options"]], ["N", "M2"])
+        self.assertIn("N: options/a.bbmodel  M2: options/b.bbmodel", run(self.root + ["notes", "bear"]))
+        self.assertEqual(self.answer({"answer": "A"}).status, 400)                # not this choice's letter
+        note = json.loads(self.answer({"answer": "M2"}).body)
+        self.assertEqual(note["choice"]["answer"], "M2")
+        lines = "\n".join(review.note_text(note, "bear"))
+        self.assertIn("N: options/a.bbmodel", lines)
+        self.assertIn("answer: took M2 (options/b.bbmodel)", lines)
+
+    def test_letters_must_be_two_short_different_names(self):
+        files = ["options/a.bbmodel", "options/b.bbmodel"]
+        for letters in (["N"], ["N", "M", "O"], ["N", "n"], ["NNNN", "M"], ["", "M"], ["none", "M"], ["N!", "M"],
+                        ["N\n", "M"], ["Ä", "M"]):
+            with self.assertRaises(ValueError, msg=letters):
+                review.offer_choice(self.bear.folder, files, "Which?", letters=letters)
+        self.assertIsNone(review.load_choice(self.bear.folder))
+        with self.assertRaises(SystemExit):
+            run(self.root + ["notes", "bear", "--options", *files, "--letters", "A", "a", "--ask", "Which?"])
+
+    def test_a_choice_without_letters_reads_as_a_and_b(self):
+        review.offer_choice(self.bear.folder, ["options/a.bbmodel", "options/b.bbmodel"], "Which?")
+        path = review.choice_path(self.bear.folder)
+        older = json.loads(path.read_text())
+        for option in older["options"]:
+            del option["letter"]                                   # as written before options had letters
+        path.write_text(json.dumps(older))
+        info = json.loads(self.app.handle("GET", "/api/info", {}).body)
+        self.assertEqual([o["letter"] for o in info["choice"]["options"]], ["A", "B"])
+        note = json.loads(self.answer({"answer": "A"}).body)
+        self.assertIn("answer: took A (options/a.bbmodel)", "\n".join(review.note_text(note, "bear")))
 
     def test_options_must_be_models_inside_the_mob(self):
         (self.bear.root / "outside.bbmodel").write_bytes((self.bear.folder / "bear.bbmodel").read_bytes())

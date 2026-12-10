@@ -20,7 +20,7 @@ feedback/<id>.md              the agent's feedback note on the whole mob, writte
 feedback/<id>-<slug>.md       an agent's problem with the workflow, tools or definitions, written when it happens
 mobs/<id>/                    one folder per mob
 structures/<id>/              one folder per structure
-tools/                        Python tools (python tools/assets.py --help), the review page, Blockbench launcher
+tools/                        Python tools (python tools/assets.py --help), the review page (tools/review/README.md), Blockbench launcher
 ```
 
 ## A mob folder

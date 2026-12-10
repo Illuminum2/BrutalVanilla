@@ -9,9 +9,8 @@
 // tile {tile: [window ids], active}, or the viewer {viewer: true}. A window that is closed keeps its place in
 // the tree, so it opens there again; a tile with no open window folds away and its neighbours take the space.
 // The tree is kept in this browser. In a narrow window everything stacks (review.css) and pills do not drag.
-"use strict";
 
-window.Tiles = (() => {
+export const Tiles = (() => {
   const MIN_PANE = 200;               // px a tile keeps along a divider's axis
   const KEY = "review.layout";
   const NARROW = matchMedia("(max-width: 900px)");

@@ -130,6 +130,8 @@ Offer two options side by side (`notes <id> --options A B --ask "..."`,
 [review](../../../docs/review.md#two-options)) only when there are two
 genuinely different routes and the choice is a matter of taste for the
 contributor (two texture treatments); not for small things, at most about once per stage.
+A second round on the same question names its options anew
+(`--letters N M`), so the answer cannot be mistaken for the first round's.
 
 When a change comes back from the model stage, keep the texture's rules
 as they are: rebuild with `build <id> --compare`, which says per cube how

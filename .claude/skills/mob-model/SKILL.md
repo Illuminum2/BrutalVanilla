@@ -139,6 +139,8 @@ Offer two options side by side (`notes <id> --options A B --ask "..."`,
 [review](../../../docs/review.md#two-options)) only when there are two
 genuinely different routes and the choice is a matter of taste for the
 contributor (a silhouette decision); not for small things, at most about once per stage.
+A second round on the same question names its options anew
+(`--letters N M`), so the answer cannot be mistaken for the first round's.
 
 For each round of notes:
 
