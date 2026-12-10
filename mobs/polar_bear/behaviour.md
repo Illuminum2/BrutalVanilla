@@ -4,7 +4,7 @@
 
 - A big white bear of the ice that pads along head-low on a long neck, scenting the wind, and leaves a player alone unless its cub is near.
 - Standing is its rest pose with `breathe` and `sway`; `sniff` (the head up, working the air) is its gesture, its keenest sense.
-- Reads apart from our brown bear by the long neck, the narrow Roman-nosed head held low, no shoulder hump and a rump as high as the shoulder.
+- Built on our brown bear's layout, about 15% larger; reads apart from it by the white coat, no shoulder hump, the head carried low on a short neck, and the longer muzzle.
 - Swims with the forepaws only, the hind legs trailing; shakes the water off when it climbs out.
 - Walk: a slow lateral four-beat walk, about 1.5 m/s, small leg swing (about 14 degrees); run: a short heavy gallop.
 

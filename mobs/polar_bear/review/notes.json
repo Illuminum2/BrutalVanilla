@@ -13,10 +13,17 @@
       "open_notes": [],
       "page_lang": "en",
       "stage": "model"
+    },
+    {
+      "at": "2026-12-10T14:22:57Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "texture"
     }
   ],
   "mob": "polar_bear",
-  "next": 10,
+  "next": 18,
   "notes": [
     {
       "camera": null,
@@ -601,6 +608,428 @@
         "playing": false,
         "sheet": false,
         "tab": "model"
+      }
+    },
+    {
+      "camera": null,
+      "created": "2026-12-10T14:11:55Z",
+      "model": null,
+      "number": 10,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-10T14:11:00Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Yes, add polar_fur"
+              ],
+              "text": ""
+            },
+            "header": "New fur ramp",
+            "kind": "single",
+            "options": [
+              {
+                "description": "7 shades, cool grey-blue shadows to warm cream",
+                "label": "Yes, add polar_fur",
+                "recommended": true
+              },
+              {
+                "description": "5 shades, greyer, no new file",
+                "label": "Reuse badger_white",
+                "recommended": false
+              }
+            ],
+            "question": "No existing ramp fits a polar bear's coat (badger_white and eagle_white are short and grey). May I add a new ramp style/palettes/polar_fur.hex: 7 shades from a cool blue-grey shadow (#70788a) through neutral grey to warm cream highlights (#f5efda), hue 222 to 47 degrees, lightness 0.49 to 0.91? The nose, lips, eyes and claws would use the existing badger_dark (warm near-blacks, no pure black)."
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T14:14:05Z",
+        "change": "d8ab41f98fa9",
+        "text": "Added style/palettes/polar_fur.hex (7 shades, #70788a to #f5efda) with its row in the palette table; the card's palettes are polar_fur and badger_dark."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": ""
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 886,
+        "part": null,
+        "pitch": 16.0,
+        "time": 0.0,
+        "width": 1430,
+        "yaw": 96.0,
+        "zoom": 1.44
+      },
+      "created": "2026-12-10T14:13:41Z",
+      "model": "polar_bear.bbmodel",
+      "number": 11,
+      "page_lang": "en",
+      "point": {
+        "cube": "hips",
+        "face": "west",
+        "part": "body",
+        "pivot": [
+          0.0,
+          16.0,
+          0.0
+        ],
+        "pixel": [
+          954,
+          281
+        ],
+        "position": [
+          -7.0,
+          20.83,
+          5.1
+        ],
+        "side": "mob's left",
+        "texel": [
+          25,
+          10
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T14:14:49Z",
+        "change": "c1e8a0b9e9d0",
+        "evidence": {
+          "region": [
+            922,
+            249,
+            986,
+            313
+          ],
+          "region_changed": 1166,
+          "region_pixels": 4096,
+          "view_changed": 182912,
+          "view_pixels": 1266980
+        },
+        "text": "Back block smaller: hips 14x11x9 -> 14x10x9, the top 1 lower (y 22 -> 21), now level with the shoulders (21); the waist still dips to 20. The tail moved down with it (y 17..20 -> 16..19). Its texture rules are unchanged (build --compare: every other cube's texture the same). Height 22 -> 21 texels (1.31 blocks)."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "Make the furthest behind bakc block a bit smaller",
+      "version": {
+        "built": "2026-12-10T14:13:33Z",
+        "hash": "bf21499c6a19"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 886,
+        "part": null,
+        "pitch": 5.0,
+        "time": 0.0,
+        "width": 1430,
+        "yaw": 89.0,
+        "zoom": 1.44
+      },
+      "created": "2026-12-10T14:14:01Z",
+      "model": "polar_bear.bbmodel",
+      "number": 12,
+      "page_lang": "en",
+      "point": {
+        "cube": "muzzle",
+        "face": "west",
+        "part": "body/head",
+        "pivot": [
+          0.0,
+          17.0,
+          -11.0
+        ],
+        "pixel": [
+          299,
+          377
+        ],
+        "position": [
+          -2.0,
+          14.51,
+          -22.55
+        ],
+        "side": "mob's left",
+        "texel": [
+          89,
+          43
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T14:14:50Z",
+        "change": "c1e8a0b9e9d0",
+        "evidence": {
+          "region": [
+            267,
+            345,
+            331,
+            409
+          ],
+          "region_changed": 1490,
+          "region_pixels": 4096,
+          "view_changed": 156467,
+          "view_pixels": 1266980
+        },
+        "text": "Nose shorter: muzzle 4x3x4 -> 4x3x3, the jaw under it 4x1x3 -> 4x1x2 (still 1 shorter: the mouth line). The black nose pad and lips on its front are unchanged. Head 10 -> 9 long; overall length 37 -> 36 texels (2.25 blocks; a real male is 2.4-2.6 m, a female 1.8-2.0 m)."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "Make the nose a bit less long",
+      "version": {
+        "built": "2026-12-10T14:13:48Z",
+        "hash": "ffce21f82c4d"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 873,
+        "part": null,
+        "pitch": 10.0,
+        "time": 0.0,
+        "width": 1430,
+        "yaw": 46.0,
+        "zoom": 1.44
+      },
+      "created": "2026-12-10T14:15:37Z",
+      "model": "polar_bear.bbmodel",
+      "number": 13,
+      "page_lang": "en",
+      "point": null,
+      "reply": {
+        "at": "2026-12-10T14:16:18Z",
+        "change": "30e1383a3884",
+        "text": "Legs smaller: 6x12x6 -> 6x11x6, so 10 below the belly as the brown bear's (same 6x6 thickness, the same shape); the body and head sit 1 lower with them. The texture rules are unchanged; the fur pattern shifts with the lower body. Polar bear now 14 x 20 x 36 texels; the brown bear is 14 x 23 x 33 (its back 21, its hump 23). So it is longer than the brown bear, but now lower: see the question."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "Make the legs a bit less big, it should be larger than the normal bear but still similar in shape",
+      "version": {
+        "built": "2026-12-10T14:14:23Z",
+        "hash": "1c4852685fb4"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": null,
+      "created": "2026-12-10T14:17:14Z",
+      "model": null,
+      "number": 14,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-10T14:16:18Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Deeper body"
+              ],
+              "text": ""
+            },
+            "header": "Height vs brown bear",
+            "kind": "single",
+            "options": [
+              {
+                "description": "Shoulders and hips 1 taller (10 -> 11): back at 21, as high as the brown bear's back, legs stay 6x11x6",
+                "label": "Deeper body",
+                "recommended": true
+              },
+              {
+                "description": "Back at 20, lower than the brown bear; longer (36 vs 33)",
+                "label": "Keep it as is",
+                "recommended": false
+              }
+            ],
+            "question": "With the shorter legs the polar bear's back is at 20 texels, lower than our brown bear's (back 21, hump 23). A real polar bear is the bigger animal: 1.3-1.6 m at the shoulder against 0.9-1.5 m for a brown bear. Should it get its height back without longer legs?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T14:17:42Z",
+        "change": "c87799f0e903",
+        "text": "Deeper body: shoulders 12x10x9 -> 12x11x9, waist 12x9x9 -> 12x10x9 (still 1 under the back), hips 14x10x9 -> 14x11x9; legs stay 6x11x6. Back at y 21 again, as high as the brown bear's back (its hump 23); neck and head moved up 1 with it (head top 19). Size 14 x 21 x 36 texels (brown bear 14 x 23 x 33). The texture rules are unchanged; no face has a one-colour square over 4x4."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": ""
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 886,
+        "part": null,
+        "pitch": 12.0,
+        "time": 0.0,
+        "width": 1430,
+        "yaw": 58.0,
+        "zoom": 1.44
+      },
+      "created": "2026-12-10T14:18:30Z",
+      "model": "polar_bear.bbmodel",
+      "number": 15,
+      "page_lang": "en",
+      "point": null,
+      "reply": {
+        "at": "2026-12-10T14:20:20Z",
+        "change": "4da8b98b64fd",
+        "text": "Rebuilt on the brown bear's layout, about 15% larger, with its part names and pivots at the same joints so its animations carry over: chest 16x11x14 + rump 16x11x13 (bear 14x10x13 + 14x10x12), skull 8x7x6 as the bear's, legs 6x11x6 (bear 6x10x6), tail, ears and belly fringes (0x2x10) as the bear's. The legs look slimmer because the body is now 16 wide (was 12-14): 6-wide legs, 4 apart instead of 2. Kept from the polar bear: no shoulder hump (back at 21, the bear's back 21, its hump 23), the short neck box (now 10 wide) and the muzzle 4x3x3 on its jaw. The three-part body is gone, as chosen. Size 16 x 21 x 37 texels (bear 14 x 23 x 33). 15 boxes. Texture rules unchanged; eyes moved to the 8-wide skull's columns 1 and 6."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "Why are the legs so big, make the model similar or pretty much the same as the bear (so it gets easier also for animation) just at a larger scale",
+      "version": {
+        "built": "2026-12-10T14:17:28Z",
+        "hash": "4e4715482c3a"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": null,
+      "created": "2026-12-10T14:19:24Z",
+      "model": null,
+      "number": 16,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-10T14:18:59Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Bear layout, scaled up"
+              ],
+              "text": ""
+            },
+            "header": "Bear-based model",
+            "kind": "single",
+            "options": [
+              {
+                "description": "The brown bear's boxes, part names and pivots (chest + rump, skull + snout, ears, legs, tail, belly fringes) about 15% larger: body 16 wide x 11 deep x 26 long, legs 6x11x6 (so they look slimmer), head 8 wide. Polar features kept: no hump, the short neck box, a longer muzzle. The bear's animations carry over almost 1:1",
+                "label": "Bear layout, scaled up",
+                "recommended": true
+              },
+              {
+                "description": "As the first, but the body stays shoulders / waist / hips (note 6), widened to 14 / 14 / 16",
+                "label": "Same, keep 3-part body",
+                "recommended": false
+              },
+              {
+                "description": "The brown bear's model as it is, hump and all, made about 15% larger; only the white texture differs. Loses the polar bear's own silhouette",
+                "label": "Brown bear exactly",
+                "recommended": false
+              }
+            ],
+            "question": "To make it like the brown bear but larger: the legs look big because the body is narrow (shoulders 12 wide, the brown bear's chest 14) while the legs are the bear's 6x6. Which way? Note: a real polar bear has no shoulder hump and a longer neck and narrower head than a brown bear (the idea asks for that), so copying the hump makes it read as a white brown bear."
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T14:20:20Z",
+        "change": "4da8b98b64fd",
+        "text": "Done as chosen (bear layout, scaled up); see note 15."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": ""
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 873,
+        "part": null,
+        "pitch": 10.0,
+        "time": 0.0,
+        "width": 1430,
+        "yaw": 79.0,
+        "zoom": 1.44
+      },
+      "created": "2026-12-10T14:21:49Z",
+      "model": "polar_bear.bbmodel",
+      "number": 17,
+      "page_lang": "en",
+      "point": {
+        "cube": "chest",
+        "face": "west",
+        "part": "body",
+        "pivot": [
+          0.0,
+          15.0,
+          0.0
+        ],
+        "pixel": [
+          813,
+          322
+        ],
+        "position": [
+          -8.0,
+          17.27,
+          -1.86
+        ],
+        "side": "mob's left",
+        "texel": [
+          41,
+          17
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T14:22:27Z",
+        "change": "c781378d807d",
+        "evidence": {
+          "region": [
+            781,
+            290,
+            845,
+            354
+          ],
+          "region_changed": 451,
+          "region_pixels": 4096,
+          "view_changed": 156488,
+          "view_pixels": 1248390
+        },
+        "text": "Body now reads as two: the rump is a step smaller than the chest, 16x11x13 -> 14x10x13 (chest 16x11x14): 1 narrower on each side and its top 1 lower (y 20 vs 21), so there is a step at the join, darkened one shade there by the joint rule. The belly fringes moved in to x +-7 so they hang under both boxes. Size unchanged: 16 x 21 x 37."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "Separate the body into two",
+      "version": {
+        "built": "2026-12-10T14:20:06Z",
+        "hash": "df1480f62569"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
       }
     }
   ]

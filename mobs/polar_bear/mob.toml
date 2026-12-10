@@ -6,9 +6,9 @@ real_animal = "Polar bear (Ursus maritimus)"
 habitat = "Sea ice, snowy coasts and tundra"
 size = { length = 2.4, height = 1.4, width = 0.9 }   # blocks, standing
 neighbours = ["polar_bear", "wolf"]
-stage = "model"
+stage = "texture"
 source = "script"
-palettes = []
+palettes = ["polar_fur", "badger_dark"]
 authors = ["Daniel Sonnleitner"]
 tools = "build.py with a coding agent"
 
