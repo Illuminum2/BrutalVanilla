@@ -1,4 +1,4 @@
-"""The wild boar's texture, painted by rules in model space (docs/texturing.md).
+"""The wild boar's texture, painted by rules in model space (docs/mobs/texturing.md).
 
 Ramps: boar_bristle (7 shades, 0 dark .. 6 light) for the coat, boar_snout (5 shades)
 for the snout's skin, boar_tusk (4 shades) for the tusks. Light from the top left;

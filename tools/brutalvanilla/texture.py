@@ -21,7 +21,7 @@ memory and embeds the sheet itself:
     model.add_texture("bear", sheet.image)
 
 Rules can also paint in model space, on the animal rather than on the rectangles
-(docs/texturing.md): a rule gets every texel's position, normal, cube, face, whether it is
+(docs/mobs/texturing.md): a rule gets every texel's position, normal, cube, face, whether it is
 hidden and how far it is from a joint, and returns ramp indices:
 
     sheet.shade(fur, lambda p: 3 + (p.y > 14) - (p.joint < 1) - (p.noise(4, seed=2) < 0.3))

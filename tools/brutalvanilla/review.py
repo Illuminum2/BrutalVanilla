@@ -18,9 +18,10 @@ page can say whether the agent is waiting for the reviewer (listening) or workin
 reopening and its confirm are taken only while it listens. What the last wait handed the agent is in the
 uncommitted review/handling.json, so the page can say what the agent works on.
 
-The agent may offer two options (`notes --options A B --ask "..."`): two models in the mob's folder,
-shown side by side for the reviewer to take one or neither. The open choice is the uncommitted
-review/choice.json; the answer becomes a note in notes.json like any other.
+The agent may offer two options (`notes --options A B [--letters N M] --ask "..."`): two models in the mob's
+folder, shown together in a dialog for the reviewer to take one or neither, each named by its letter (A and B
+unless the agent names them). The open choice is the uncommitted review/choice.json; the answer becomes a note in
+notes.json like any other.
 
 The agent asks the reviewer questions on the page, never in the conversation (`notes --question ...` or
 `--questions-file`): 1 to 4 at once, each single choice, multiple choice or free text. The open set is the
@@ -53,6 +54,7 @@ import io
 import json
 import math
 import os
+import random
 import re
 import shutil
 import threading
@@ -68,7 +70,7 @@ from urllib.parse import parse_qs, urlsplit
 import numpy as np
 from PIL import Image
 
-from . import bbmodel, camera, check, geometry, play, preview, render, sketch
+from . import bbmodel, camera, check, geometry, items, play, preview, render, sketch, sprite
 
 MOB_ID = re.compile(r"^[a-z][a-z0-9]*(_[a-z0-9]+)*$")
 MODEL_FILE = re.compile(r"^[a-z0-9_]+\.bbmodel$")
@@ -81,7 +83,8 @@ IN_WORK = ("open", "revert")  # a note the agent has to answer: new, with furthe
 REVISABLE = {"instruction": ("resolved", "accepted", "reverted"), "revert": ("resolved", "accepted")}
 LANGUAGES = {"en": "English", "de": "German"}   # the review page's languages
 SOURCE_SUFFIXES = (".py", ".toml", ".md")     # the mob's hand-written sources: files of these kinds in its folder
-ANSWERS = {"A": 0, "B": 1, "none": None}      # the answers to a choice: which option, or neither
+LETTER = re.compile(r"[A-Za-z0-9]{1,3}")      # the name of a choice's option: A, N, B2 ...
+NEITHER = "none"                              # the answer to a choice that takes neither option
 EVENTS = ("stage_ok", "ship", "reopen", "confirm")
 WITHDRAW = "withdraw"         # the agent took back the reviewer's latest approval or Ship (withdraw_approval)
 UPDATE = "update"             # `update` began a change of a merged mob: as before Ship, the approvals stand
@@ -96,17 +99,11 @@ MIN_LISTEN = 60               # seconds: a shorter wait is a check, not listenin
 AGAIN = "again"               # review/waiting says this after a wait that ran out
 FPS = (30, 60)                # frame rates /api/frames samples an animation at
 TABS = STAGES + ("variants",)                 # the page's tabs; a note on the variants tab is an animated-stage note
-TAB_NAMES = {"concept": "Concept", "model": "Model", "texture": "Texture", "animated": "Animation",
+TAB_NAMES = {"concept": "Concept", "model": "Model", "texture": "Texture", "animated": "Animation", "icon": "Icon", "held": "Held", "placed": "Placed",
              "variants": "Variants"}
 PAGE = Path(__file__).resolve().parents[1] / "review"
-STATIC = {"/": ("index.html", "text/html; charset=utf-8"),
-          "/review.js": ("review.js", "text/javascript; charset=utf-8"),
-          "/viewer.js": ("viewer.js", "text/javascript; charset=utf-8"),
-          "/review.css": ("review.css", "text/css; charset=utf-8"),
-          "/parts.js": ("parts.js", "text/javascript; charset=utf-8"),
-          "/editor.js": ("editor.js", "text/javascript; charset=utf-8"),
-          "/tiles.js": ("tiles.js", "text/javascript; charset=utf-8"),
-          "/editor.css": ("editor.css", "text/css; charset=utf-8")}
+PAGE_TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8",
+              ".css": "text/css; charset=utf-8"}                # the page's files the server hands out, by suffix
 IMAGE_TYPES = {"png": "image/png", "jpg": "image/jpeg", "jpeg": "image/jpeg", "gif": "image/gif",
                "webp": "image/webp"}
 MAX_BODY = 64 * 1024
@@ -126,6 +123,36 @@ def now() -> str:
     return datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
+def is_item(folder: Path) -> bool:
+    """Whether the folder is an item's (items/<id>/), not a mob's."""
+    return Path(folder).parent.name == items.FOLDER
+
+
+def asset_folder(root: Path, asset_id: str) -> Path:
+    """The folder of a mob or, if there is no such mob, of an item; ValueError if the id is neither."""
+    try:
+        return mob_folder(root, asset_id)
+    except ValueError:
+        folder = Path(root) / items.FOLDER / str(asset_id)
+        if isinstance(asset_id, str) and MOB_ID.match(asset_id) and folder.is_dir():
+            return folder
+        raise
+
+
+def stages_of(folder: Path) -> tuple:
+    """The stages the asset goes through: a mob's four, an item's concept and its parts."""
+    return tuple(items.stages(read_card(folder))) if is_item(folder) else STAGES
+
+
+def concept_files(folder: Path) -> tuple:
+    return ("concept.md", "idea.md") if is_item(folder) else CONCEPT_FILES
+
+
+def model_folder(folder: Path) -> Path:
+    """Where the asset's models lie: a mob's in its folder, an item's held models in held/ (items.HELD_FOLDER)."""
+    return folder / items.HELD_FOLDER if is_item(folder) else folder
+
+
 def mob_folder(root: Path, mob_id: str) -> Path:
     """The mob's folder; ValueError if the id is not a mob id or there is no such mob."""
     if not isinstance(mob_id, str) or not MOB_ID.match(mob_id):
@@ -139,14 +166,14 @@ def mob_folder(root: Path, mob_id: str) -> Path:
 def read_card(folder: Path) -> dict:
     """The card, or {} if it is missing or cannot be read."""
     try:
-        return tomllib.loads((folder / "mob.toml").read_text(encoding="utf-8"))
+        return tomllib.loads((folder / (items.CARD if is_item(folder) else "mob.toml")).read_text(encoding="utf-8"))
     except (OSError, tomllib.TOMLDecodeError):
         return {}
 
 
 def card_stage(folder: Path) -> str:
     stage = read_card(folder).get("stage")
-    return stage if stage in STAGES else STAGES[0]
+    return stage if stage in stages_of(folder) else STAGES[0]
 
 
 def _card_names(folder: Path, table: str) -> list:
@@ -155,7 +182,7 @@ def _card_names(folder: Path, table: str) -> list:
 
 
 def variant_names(folder: Path) -> list:
-    """The old [variants] of the card, in its order (docs/layout.md#forms-and-coats)."""
+    """The old [variants] of the card, in its order (docs/mobs/layout.md#forms-and-coats)."""
     return _card_names(folder, "variants")
 
 
@@ -172,12 +199,14 @@ def coat_names(folder: Path) -> list:
 def model_names(folder: Path) -> list:
     """Every model file the card asks for: <id>.bbmodel, then <id>_<form>.bbmodel per form and
     <id>_<variant>.bbmodel per old variant."""
+    if is_item(folder):                                  # an item's held models, one per member
+        return [f"{member}.bbmodel" for member in items.members(read_card(folder), folder.name)]
     return [f"{folder.name}.bbmodel"] + [f"{folder.name}_{v}.bbmodel" for v in form_names(folder) + variant_names(folder)]
 
 
 def model_files(folder: Path) -> list:
     """The mob's own models that exist (model_names)."""
-    return [name for name in model_names(folder) if (folder / name).is_file()]
+    return [name for name in model_names(folder) if (model_folder(folder) / name).is_file()]
 
 
 def split_look(name: str) -> tuple:
@@ -219,7 +248,7 @@ def model_path(folder: Path, name: str) -> Path:
         raise ValueError(f"{file} is not a model of mobs/{folder.name}/ (the main model or a form in the card)")
     if coat is not None and coat not in coat_names(folder):
         raise ValueError(f"'{coat}' is not a coat in the card")
-    return folder / file
+    return model_folder(folder) / file
 
 
 def load_look(folder: Path, name: str, model=None):
@@ -353,7 +382,7 @@ def add_round(folder: Path, note: dict, kind: str, text: str, attachments: list 
     return added
 
 
-def progress(events: list) -> dict:
+def progress(events: list, stages: tuple = STAGES) -> dict:
     """What the events say in order: the stages approved, whether the mob was shipped, and the open detour.
 
     A reopen is a detour, not a reset: the stage goes back into work while the approvals and Ship stand. The
@@ -370,7 +399,7 @@ def progress(events: list) -> dict:
             if detour is None:
                 detour = {"stage": event["stage"], "at": event["at"], "back": event.get("back") or {},
                           "notes": []}
-            elif STAGES.index(event["stage"]) < STAGES.index(detour["stage"]):
+            elif stages.index(event["stage"]) < stages.index(detour["stage"]):
                 detour["stage"] = event["stage"]              # a second reopen, further back, in the same detour
             if event.get("note"):
                 detour["notes"].append(event["note"])
@@ -383,7 +412,7 @@ def progress(events: list) -> dict:
                 shipped = False
             elif event["stage"] in approved:
                 approved.remove(event["stage"])
-    return {"approved": [s for s in STAGES if s in approved], "shipped": shipped, "detour": detour}
+    return {"approved": [s for s in stages if s in approved], "shipped": shipped, "detour": detour}
 
 
 def _seconds(at: str) -> float:
@@ -410,7 +439,7 @@ def withdraw_approval(folder: Path, reason: str) -> dict:
     if last["kind"] == "stage_ok" and current != stage:
         raise ValueError(f"the card is already in stage '{current}', so the approval of '{stage}' stands; to "
                          f"change '{stage}', ask the reviewer on the page (--question) to reopen it")
-    if last["kind"] == "stage_ok" and stage == STAGES[-1]:
+    if last["kind"] == "stage_ok" and stage == STAGES[-1] and not is_item(folder):
         variants = [folder / name for name in model_names(folder)[1:]]
         built = [p.name for p in variants if p.is_file() and p.stat().st_mtime > _seconds(last["at"])]
         main = folder / f"{folder.name}.bbmodel"
@@ -515,7 +544,8 @@ def choice_path(folder: Path) -> Path:
 
 
 def load_choice(folder: Path):
-    """The open choice: {at, stage, question, options: [{file, label}, {file, label}]}, or None."""
+    """The open choice: {at, stage, question, options: [{file, label, letter}, {file, label, letter}]}, or None.
+    A choice offered before options had letters has none (option_letters)."""
     try:
         data = json.loads(choice_path(folder).read_text(encoding="utf-8"))
     except (OSError, ValueError):
@@ -523,6 +553,11 @@ def load_choice(folder: Path):
     if not isinstance(data, dict) or not isinstance(data.get("options"), list) or len(data["options"]) != 2:
         return None
     return data
+
+
+def option_letters(choice: dict) -> list:
+    """The names of a choice's two options: as offered, or A and B for a choice offered before letters."""
+    return [option.get("letter") or "AB"[i] for i, option in enumerate(choice["options"])]
 
 
 def option_path(folder: Path, name: str) -> Path:
@@ -533,8 +568,9 @@ def option_path(folder: Path, name: str) -> Path:
     return path
 
 
-def offer_choice(folder: Path, files: list, question: str, labels=None) -> dict:
-    """Two options for the reviewer to choose from; files are paths inside the mob's folder. One choice at a time."""
+def offer_choice(folder: Path, files: list, question: str, labels=None, letters=None) -> dict:
+    """Two options for the reviewer to choose from; files are paths inside the mob's folder. One choice at a time.
+    letters: the options' names (default A and B), so that a later round can be "N or M"."""
     question = question.strip()
     if not question:
         raise ValueError("a choice needs a question (--ask)")
@@ -543,6 +579,11 @@ def offer_choice(folder: Path, files: list, question: str, labels=None) -> dict:
     labels = list(labels or [])
     if len(labels) > 2:
         raise ValueError("at most two labels, one per option")
+    letters = list(letters or ("A", "B"))
+    # at most three characters, so never the answer "none"; "a" and "A" would read as the same option
+    if (len(letters) != 2 or not all(isinstance(x, str) and LETTER.fullmatch(x) for x in letters)
+            or letters[0].lower() == letters[1].lower()):
+        raise ValueError("letters: two different names of 1 to 3 letters or digits (e.g. N M)")
     if load_choice(folder):
         raise ValueError("a choice is already open; wait for the reviewer's answer (notes --wait)")
     options, inside = [], folder.resolve()
@@ -553,7 +594,7 @@ def offer_choice(folder: Path, files: list, question: str, labels=None) -> dict:
             raise ValueError(f"{file}: not inside mobs/{folder.name}/")
         name = found[0].relative_to(inside).as_posix()
         bbmodel.load(option_path(folder, name))       # ModelError if it cannot be read
-        options.append({"file": name, "label": labels[i].strip() if i < len(labels) else ""})
+        options.append({"file": name, "label": labels[i].strip() if i < len(labels) else "", "letter": letters[i]})
     if options[0]["file"] == options[1]["file"]:
         raise ValueError("the two options are the same file")
     choice = {"at": now(), "stage": card_stage(folder), "question": question, "options": options}
@@ -562,13 +603,14 @@ def offer_choice(folder: Path, files: list, question: str, labels=None) -> dict:
 
 
 def answer_choice(folder: Path, answer: str, text: str = "", lang=None) -> dict:
-    """The reviewer's answer (A, B or none, with an optional note): a note in notes.json; the choice closes.
-    lang: the page's language when it was sent."""
-    if answer not in ANSWERS:
-        raise ValueError("answer must be A, B or none")
+    """The reviewer's answer (an option's letter or none, with an optional note): a note in notes.json; the choice
+    closes. lang: the page's language when it was sent."""
     choice = load_choice(folder)
     if choice is None:
         raise ValueError("there is no open choice")
+    letters = option_letters(choice)
+    if answer not in letters + [NEITHER]:
+        raise ValueError(f"answer must be {letters[0]}, {letters[1]} or {NEITHER}")
     text = text.strip()
     data = load_notes(folder)
     note = {"number": data["next"], "text": text, "stage": choice["stage"], "created": now(), "model": None,
@@ -1118,6 +1160,9 @@ def _point_text(note: dict) -> str:
         return f"{target['file']}, heading \"{target['heading']}\""
     if target and target["kind"] == "card":
         return f"mob.toml, [{target['table']}]"
+    if target and target["kind"] == "texel":
+        return (f"the sprite of {target['item']}, texel" + ("s " if len(target["texels"]) > 1 else " ")
+                + ", ".join(f"({x}, {y})" for x, y in target["texels"]) + " (x from the left, y from the top)")
     places = [_one_point(p) for p in note_points(note)] + [sketch.sheet_place(p) for p in note.get("sheet") or []]
     places += [f"reference image refs/{r['file']}, pixel ({r['pixel'][0]}, {r['pixel'][1]})" for r in ref_points(note)]
     if not places:
@@ -1137,12 +1182,15 @@ def _one_point(point: dict) -> str:
 
 
 def choice_text(choice: dict) -> list:
-    index = ANSWERS[choice["answer"]]
+    letters = option_letters(choice)
     lines = [f"    choice: {choice['question']}"]
-    for letter, option in zip("AB", choice["options"]):
+    for letter, option in zip(letters, choice["options"]):
         lines.append(f"      {letter}: {option['file']}" + (f"  ({option['label']})" if option["label"] else ""))
-    lines.append("    answer: neither option" if index is None else f"    answer: took {'AB'[index]} "
-                 f"({choice['options'][index]['file']})")
+    if choice["answer"] == NEITHER:
+        lines.append("    answer: neither option")
+    else:
+        index = letters.index(choice["answer"])
+        lines.append(f"    answer: took {letters[index]} ({choice['options'][index]['file']})")
     return lines
 
 
@@ -1376,7 +1424,8 @@ def wait(folder: Path, timeout_minutes: float, poll: float = 0.25):
     Something is there when a note is in work (new, with further instructions, a revert requested, or one the
     agent has not answered yet), the reviewer approved, shipped, reopened or confirmed since the last wait
     returned (review/handling.json counts the events handed over), or the page's language changed since then;
-    then it returns at once, with all notes in work, and review/waiting is removed: the agent works. Handing
+    a note the last wait handed over and still unanswered does not count while questions are open, so the
+    agent that asked about it waits for the answers. Then it returns at once, with all notes in work, and review/waiting is removed: the agent works. Handing
     over a fresh batch (no note handed over before still unanswered) renews the copy of the mob's sources
     that the answers' diffs start from (take_snapshot). Only while there is nothing to hand over does it touch review/waiting, so the
     page shows the agent listening. A wait of at least MIN_LISTEN that runs out leaves review/waiting saying
@@ -1403,7 +1452,10 @@ def wait(folder: Path, timeout_minutes: float, poll: float = 0.25):
                 accepted = [n["number"] for n in data["notes"] if n["status"] == "accepted"]
                 newly = [n for n in accepted if n not in seen_accepted]
                 language = load_language(folder)
-                if notes or events or newly or (language and language != seen_language):
+                # a note handed over and still unanswered while questions are open waits for their answers
+                asking = set(unanswered_since(data, handled)) if load_questions(folder) else set()
+                fresh = [n for n in notes if n["number"] not in asking]
+                if fresh or events or newly or (language and language != seen_language):
                     numbers = [n["number"] for n in notes]
                     if not unanswered_since(data, handled) or load_snapshot(folder) is None:
                         take_snapshot(folder)
@@ -1484,6 +1536,21 @@ def _error(status, message) -> Reply:
     return _json({"error": message}, status)
 
 
+def _page_file(path: str) -> Reply | None:
+    """A file of the page in tools/review/ by its path there, / for index.html; only .html, .js and .css.
+    None for a path that names no such file type (an API route, an image), so the other routes get it; a path
+    that leaves the folder (.., an absolute path, a link out of it) or names no file is refused."""
+    name = "index.html" if path == "/" else path[1:]
+    ctype = PAGE_TYPES.get(os.path.splitext(name)[1])
+    if ctype is None:
+        return None
+    file = (PAGE / name).resolve()
+    if (name.startswith("/") or "\\" in name or ".." in name.split("/") or not file.is_relative_to(PAGE)
+            or not file.is_file()):
+        return _error(HTTPStatus.NOT_FOUND, "no such page")
+    return Reply(HTTPStatus.OK, ctype, file.read_bytes())
+
+
 def _heading_lines(text: str):
     """(line, heading or None) for each line of a Markdown text; headings inside code fences do not count."""
     fenced = False
@@ -1520,12 +1587,16 @@ class App:
     def __init__(self, root: Path, mob_id: str, model_file: str | None = None):
         self.root = Path(root)
         self.mob_id = mob_id
-        self.folder = mob_folder(self.root, mob_id)
-        if not (self.folder / "mob.toml").is_file():
-            raise ValueError(f"mobs/{mob_id}/ has no mob.toml; claim the mob first")
+        self.folder = asset_folder(self.root, mob_id)
+        self.item = is_item(self.folder)
+        card = items.CARD if self.item else "mob.toml"
+        if not (self.folder / card).is_file():
+            raise ValueError(f"{self.folder.parent.name}/{mob_id}/ has no {card}; claim it first")
+        if self.item:
+            items.write_held(self.root, mob_id)
         if model_file:
             model_path(self.folder, model_file)
-        self.default_model = model_file or f"{mob_id}.bbmodel"
+        self.default_model = model_file or model_names(self.folder)[0]
         self.lock = threading.RLock()                 # model() is called while the lock is held (add_event)
         self._models = {}                 # look -> (file time, the look's model)
         self._files = {}                  # path -> (file time, the file's model as read)
@@ -1569,7 +1640,7 @@ class App:
     def textures_of(self, file: str) -> set:
         """The texture names of one of the mob's model files."""
         self.model(file)
-        return {t.name.removesuffix(".png") for t in self._files[self.folder / file][1].textures}
+        return {t.name.removesuffix(".png") for t in self._files[model_folder(self.folder) / file][1].textures}
 
     def looks(self) -> list:
         return look_names(self.folder, self.textures_of)
@@ -1578,13 +1649,17 @@ class App:
         try:
             if path == "/api/questions" and method in ("GET", "POST"):
                 return self.questions(method, body)
-            if method == "GET" and path in STATIC:
-                name, ctype = STATIC[path]
-                return Reply(HTTPStatus.OK, ctype, (PAGE / name).read_bytes())
+            page = _page_file("/item/index.html" if self.item and path == "/" else path) if method == "GET" else None
+            if page is not None:
+                return page
             if method == "GET" and path.startswith("/refs/"):
                 return self.ref_image(path[len("/refs/"):])
             if method == "GET" and path.startswith("/shots/"):
                 return self.shot_image(path[len("/shots/"):])
+            if method == "GET" and path.startswith("/sprites/") and self.item:
+                return self.sprite_image(path[len("/sprites/"):])
+            if method == "GET" and path == "/api/item" and self.item:
+                return self.item_info()
             if method == "GET" and path.startswith("/attachments/"):
                 return self.attachment_image(path[len("/attachments/"):])
             route = {("GET", "/api/info"): self.info, ("GET", "/api/render"): self.render,
@@ -1615,6 +1690,8 @@ class App:
     def info(self, query, body) -> Reply:
         """The stage, the models with their file times, and the requested model's animations (null: no model yet)
         with what the play data says of each (animation_info); plays changes when that may have changed."""
+        if self.item:
+            items.write_held(self.root, self.mob_id)         # the sprites may have been built again
         models = self.looks()
         name = self._model_name(query)
         if "model" in query or name in models:
@@ -1622,8 +1699,9 @@ class App:
         else:
             name, animations = None, []
         return _json({
-            "mob": self.mob_id, "model": name, "stage": card_stage(self.folder), "stages": list(STAGES),
-            "models": models, "stamps": {m: (self.folder / split_look(m)[0]).stat().st_mtime_ns for m in models},
+            "mob": self.mob_id, "model": name, "stage": card_stage(self.folder),
+            "stages": list(stages_of(self.folder)), "pipeline": "item" if self.item else "mob",
+            "models": models, "stamps": {m: (model_folder(self.folder) / split_look(m)[0]).stat().st_mtime_ns for m in models},
             "animations": animations, "plays": self.play_stamp(), "choice": self.choice_info(),
             "variants": [{"name": look_label(v, self.mob_id), "file": v, "built": v in models}
                          for v in wanted_looks(self.folder)[1:]],
@@ -1633,6 +1711,24 @@ class App:
             "size": list(render.CAMERA_SIZE),
         })
 
+    def item_info(self) -> Reply:
+        """An item's card and its members, each with its sprite's file time (null: not built yet)."""
+        card = read_card(self.folder)
+        members = []
+        for member in items.members(card, self.mob_id):
+            path = self.folder / "game" / items.game_paths(member)["texture"]
+            members.append({"id": member, "stamp": path.stat().st_mtime_ns if path.is_file() else None})
+        return _json({"card": card, "members": members}, sort=False)
+
+    def sprite_image(self, name: str) -> Reply:
+        member = name.removesuffix(".png")
+        if member not in items.members(read_card(self.folder), self.mob_id):
+            return _error(HTTPStatus.NOT_FOUND, "no such sprite")
+        path = self.folder / "game" / items.game_paths(member)["texture"]
+        if not path.is_file():
+            return _error(HTTPStatus.NOT_FOUND, "the sprite is not built yet")
+        return Reply(HTTPStatus.OK, "image/png", path.read_bytes())
+
     def stop(self, query, body) -> Reply:
         """Stop the server (`review <id> --stop`); the body names the mob, so a page of another mob is not stopped."""
         if _body(body).get("mob") != self.mob_id or self.stopper is None:
@@ -1641,22 +1737,22 @@ class App:
         return _json({"stopped": self.mob_id})
 
     def choice_info(self):
-        """The open choice with each option's file time and animations, or None."""
+        """The open choice with each option's letter, file time and animations, or None."""
         choice = load_choice(self.folder)
         if choice is None:
             return None
         options = []
-        for option in choice["options"]:
+        for option, letter in zip(choice["options"], option_letters(choice)):
             try:
                 stamp = option_path(self.folder, option["file"]).stat().st_mtime_ns
                 animations = animation_info(self.model(option["file"]), self.clips(option["file"]))
             except (ValueError, OSError, bbmodel.ModelError):
                 stamp, animations = None, []                 # rebuilt just now, or removed: shown as missing
-            options.append({**option, "stamp": stamp, "animations": animations})
+            options.append({**option, "letter": letter, "stamp": stamp, "animations": animations})
         return {**choice, "options": options}
 
     def answer(self, query, body) -> Reply:
-        """The reviewer's answer to the open choice: answer A, B or none, and an optional text."""
+        """The reviewer's answer to the open choice: answer an option's letter or none, and an optional text."""
         req = _body(body)
         with self.lock:
             note = answer_choice(self.folder, req.get("answer"), str(req.get("text") or ""), self._lang(req))
@@ -1676,11 +1772,11 @@ class App:
     def concept(self, query, body) -> Reply:
         """The card, the concept texts (null where a file does not exist yet) and behaviour.md's summary lines."""
         docs = {}
-        for name in CONCEPT_FILES:
+        for name in concept_files(self.folder):
             path = self.folder / name
             docs[name] = path.read_text(encoding="utf-8", errors="replace") if path.is_file() else None
         return _json({"card": read_card(self.folder), "docs": docs,             # the card in its own order
-                      "summary": summary(docs["behaviour.md"] or "")}, sort=False)
+                      "summary": summary(docs.get("behaviour.md") or "")}, sort=False)
 
     def german(self, query, body) -> Reply:
         """review/de.json: English text -> German, for the page's German mode; {} if missing or unreadable."""
@@ -1807,11 +1903,21 @@ class App:
         """notes.json, with what its events still say (progress)."""
         with self.lock:
             data = load_notes(self.folder)
-            return _json({**data, "progress": progress(data["events"])})
+            return _json({**data, "progress": progress(data["events"], stages_of(self.folder))})
 
     def _target(self, target) -> dict:
         """A note on a reference image (file, pixel), a heading of a concept text (file, heading) or a table of
         the card (table)."""
+        if self.item and isinstance(target, dict) and target.get("kind") == "texel":
+            member = target.get("item")
+            if member not in items.members(read_card(self.folder), self.mob_id):
+                raise ValueError(f"the item has no member {member!r}")
+            texels = target.get("texels")
+            if not (isinstance(texels, list) and 0 < len(texels) <= MAX_POINTS and all(
+                    isinstance(c, list) and len(c) == 2 and all(isinstance(v, int) and 0 <= v < sprite.SIZE for v in c)
+                    for c in texels)):
+                raise ValueError(f"texels must be 1 to {MAX_POINTS} [x, y] of the sprite")
+            return {"kind": "texel", "item": member, "texels": [list(c) for c in dict.fromkeys(map(tuple, texels))]}
         if not isinstance(target, dict) or target.get("kind") not in ("ref", "heading", "card"):
             raise ValueError("target must have kind ref, heading or card")
         if target["kind"] == "card":
@@ -1829,7 +1935,7 @@ class App:
             if not (0 <= x < w and 0 <= y < h):
                 raise ValueError(f"pixel ({x}, {y}) is outside the {w}x{h} image")
             return {"kind": "ref", "file": name, "pixel": [x, y]}
-        if name not in CONCEPT_FILES or not (self.folder / name).is_file():
+        if name not in concept_files(self.folder) or not (self.folder / name).is_file():
             raise ValueError(f"there is no concept text {name!r}")
         heading = target.get("heading")
         if heading not in headings((self.folder / name).read_text(encoding="utf-8", errors="replace")):
@@ -1850,8 +1956,8 @@ class App:
         if not text:
             raise ValueError("a note needs text")
         stage = req.get("stage") or card_stage(self.folder)
-        if stage not in STAGES:
-            raise ValueError(f"stage must be one of {', '.join(STAGES)}")
+        if stage not in stages_of(self.folder):
+            raise ValueError(f"stage must be one of {', '.join(stages_of(self.folder))}")
         attachments = self._attachments(req.get("attachments"))
         target, name, shot, points, image = None, None, None, [], None
         if req.get("target") is not None:
@@ -1942,7 +2048,7 @@ class App:
         """Where the reviewer was, as the page sends it: the tab, the animation playing or paused and the frame
         it showed, an action's loop section held, the texture sheet or a model beside, a reference enlarged or
         beside. What does not fit is left out rather than refusing the note."""
-        if not isinstance(view, dict) or view.get("tab") not in TABS:
+        if not isinstance(view, dict) or view.get("tab") not in TABS + items.STAGES:
             return None
         kept = {"tab": view["tab"], "playing": view.get("playing") is True, "sheet": view.get("sheet") is True}
         if view.get("held") is True:
@@ -2044,18 +2150,19 @@ class App:
         kind = req.get("kind")
         if kind not in EVENTS:
             raise ValueError(f"kind must be one of {', '.join(EVENTS)}")
+        stages = stages_of(self.folder)
         stage = req.get("stage") or card_stage(self.folder)
-        if stage not in STAGES:
-            raise ValueError(f"stage must be one of {', '.join(STAGES)}")
+        if stage not in stages:
+            raise ValueError(f"stage must be one of {', '.join(stages)}")
         if not agent_waiting(self.folder):
             return _error(HTTPStatus.CONFLICT, NOT_LISTENING)
         text = str(req.get("text") or "").strip()
         with self.lock:
             data = load_notes(self.folder)
-            done = progress(data["events"])
+            done = progress(data["events"], stages)
             current = card_stage(self.folder)
             if kind == "reopen" and stage not in done["approved"] and not done["shipped"] \
-                    and STAGES.index(stage) >= STAGES.index(current):
+                    and stages.index(stage) >= stages.index(current):
                 raise ValueError(f"stage {stage!r} is not finished; only an approved or earlier stage can be reopened")
             if kind == "confirm":
                 if done["detour"] is None:
@@ -2063,7 +2170,7 @@ class App:
                 stage = done["detour"]["stage"]
             if kind in ("stage_ok", "ship") and done["detour"] is not None:
                 raise ValueError(f"stage {done['detour']['stage']!r} is reopened; confirm it first")
-            variants = wanted_looks(self.folder)[1:]
+            variants = [] if self.item else wanted_looks(self.folder)[1:]
             if kind == "ship" and variants and not done["shipped"]:
                 # with forms or coats, the animated stage is approved first; Ship then approves them with it
                 if STAGES[-1] not in done["approved"]:
@@ -2240,11 +2347,40 @@ def server_path(folder: Path) -> Path:
     return folder / "review" / "server.json"
 
 
+DYNAMIC_PORTS = range(49152, 65536)   # IANA's dynamic range: no service of the machine is registered there
+PORT_TRIES = 20
+
+
+def mob_port(mob_id: str) -> int:
+    """The review page's own port of a mob in the dynamic range: the same at every start, so the reviewer's
+    address keeps working, and most likely another than a page of another mob running beside it."""
+    digest = int.from_bytes(hashlib.sha256(mob_id.encode()).digest()[:4], "big")
+    return DYNAMIC_PORTS[digest % len(DYNAMIC_PORTS)]
+
+
+class PageServer(ThreadingHTTPServer):
+    """On Windows, address reuse lets a second server bind a port another one listens on, so a taken port would
+    not be noticed there; elsewhere it only lets a restart take the port back at once."""
+    allow_reuse_address = os.name != "nt"
+
+
+def serve_free(app: App) -> ThreadingHTTPServer:
+    """A server on the mob's own port, or, where that is taken (another worktree's page), on a free one of
+    the dynamic range."""
+    ports = [mob_port(app.mob_id)] + random.sample(DYNAMIC_PORTS, PORT_TRIES)
+    for port in ports[:-1]:
+        try:
+            return serve(app, port)
+        except OSError:
+            pass
+    return serve(app, ports[-1])
+
+
 def serve(app: App, port: int) -> ThreadingHTTPServer:
     """A server on 127.0.0.1 (port 0: any free one); call serve_forever on it. Its port is kept in the
     uncommitted review/server.json, so `review <id> --stop` can ask it to stop (POST /api/stop)."""
     handler = type("BoundHandler", (Handler,), {"app": app})
-    server = ThreadingHTTPServer(("127.0.0.1", port), handler)
+    server = PageServer(("127.0.0.1", port), handler)
     app.stopper = lambda: threading.Thread(target=server.shutdown, daemon=True).start()
     _write_json(server_path(app.folder), {"port": server.server_address[1], "mob": app.mob_id})
     return server

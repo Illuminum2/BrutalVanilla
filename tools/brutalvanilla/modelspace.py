@@ -1,4 +1,4 @@
-"""Every texel of a model's faces in model space, and noise sampled there (docs/texturing.md).
+"""Every texel of a model's faces in model space, and noise sampled there (docs/mobs/texturing.md).
 
 texel_field(model) gives, for each texel of each face of each cube in the rest pose, where
 its centre sits (texels, Blockbench's axes: x the mob's right, y up with the feet at 0, z

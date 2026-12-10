@@ -22,7 +22,7 @@ pitch -62.3, yaw 6.4, roll -39.5: mostly roll in the head's own axes).
 
 ## What would help
 
-- In `docs/animating.md` (poses), a line: on a part whose parent is pitched far
+- In `docs/mobs/animating.md` (poses), a line: on a part whose parent is pitched far
   (rearing, a sitting bird, a climbing animal) a turn "about the vertical" is
   not the part's own yaw.
 - A helper in `brutalvanilla.animate`, e.g. `rot_world(yaw=..., parent=rot(80))`,

@@ -9,15 +9,14 @@ An update is a small pull request of its own for a mob that is on
 `main`: the mob opens on the review page as it was just before Ship, the
 contributor says what to change with notes, and Ship ends it. The
 process is in
-[updating a merged mob](../../../docs/workflow.md#updating-a-merged-mob).
+[updating a merged mob](../../../docs/mobs/workflow.md#updating-a-merged-mob).
 An update starts in a new agent session, like a new mob.
 
 ## 1. Check it is an update
 
 ```sh
-git status --short                     # must be empty
-git switch main
-git pull
+git status --short                     # in the main checkout: must be empty
+git pull                               # the main checkout stays on main
 python tools/assets.py status <id>
 ```
 
@@ -32,6 +31,8 @@ page does not run yet): what should change and why, in one English line (a playt
 of the style guide). Then:
 
 ```sh
+git worktree add --detach .worktrees/<id> origin/main    # the update's own worktree
+cd .worktrees/<id>                                      # every later command runs here
 python tools/assets.py update <id> --reason "A longer tail, as asked in #57"
 python tools/assets.py review <id>       # in the background
 ```
@@ -47,7 +48,9 @@ python tools/assets.py update <id> --issue <n> --reason "Animations from #<n>"
 Ship, pushes and opens the draft pull request; with `--issue` the pull
 request closes the issue, which is assigned to you with `status: animated`. Give the contributor the
 page's address and the mob's basics, saying it is an update and what
-for.
+for, and go on at once with step 3, in the same turn. From here your
+turn ends only in `notes <id> --wait`
+([your turn ends only in `notes --wait`](../../../mobs/AGENTS.md#your-turn-ends-only-in-notes---wait)).
 
 ## 3. Change it
 
@@ -55,7 +58,7 @@ Read the card, `behaviour.md`, and the skill of every stage the change
 touches. Then:
 
 - For an issue's animations, use the skill `mob-animation` and the
-  [vocabulary](../../../docs/animating.md#the-vocabulary): make what the
+  [vocabulary](../../../docs/mobs/animating.md#the-vocabulary): make what the
   issue lists and every warning `check <id>` gives about the rig's wanted
   animations and old names, write each into the card's `[animations]`
   (and `behaviour.md`'s table), and hand them over one or a few at a time.
@@ -66,7 +69,7 @@ touches. Then:
 - Otherwise hand the mob over as it is (`--ask "The mob is open for the
   update: ... Write a note on any tab, or reopen a stage."`) and wait.
 - Each note is a change of its tab's stage; a reopened stage is a detour
-  ([back to an earlier stage](../../../docs/workflow.md#back-to-an-earlier-stage)).
+  ([back to an earlier stage](../../../docs/mobs/workflow.md#back-to-an-earlier-stage)).
   After a model change, rebuild with `build <id> --compare` and look only
   at the cubes it lists; after a change to the legs or body, check the
   walk with `measure <id> --animation walk`.
@@ -85,7 +88,7 @@ When the contributor presses Ship: in `mob.toml`, remove the
 `[approved]` dates of every stage you changed and the stages after it
 ([approval](../../../docs/review.md#approval)); add a line starting
 `Update <n>:` under each heading of `feedback/<id>.md`; then `preview`,
-`check` and `ship` as in [step 4](../../../docs/workflow.md#4-ship).
+`check` and `ship` as in [step 4](../../../docs/mobs/workflow.md#4-ship).
 `ship` commits "Ship the update of <id>", pushes and marks the pull
 request ready. For an issue, set it to `status: shipped`
 (`gh issue edit <n> --remove-label "status: animated" --add-label "status: shipped"`).

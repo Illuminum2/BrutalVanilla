@@ -1,4 +1,4 @@
-# Clip notes from the skunk (to fold into docs/clips/)
+# Clip notes from the skunk (to fold into docs/mobs/clips/)
 
 From moving the skunk (0.7 blocks long without the tail, quadruped, 3- and 4-texel legs, a trunk of
 three parts `body`, `waist`, `chest` for its U bend, a tail of three sections) to layered animations,

@@ -1,4 +1,4 @@
-"""The grey heron's texture, painted by rules in model space (docs/texturing.md).
+"""The grey heron's texture, painted by rules in model space (docs/mobs/texturing.md).
 
 Ramps: heron_plumage (8 shades, 0 slate .. 5 pale grey, 6 and 7 the cream whites),
 heron_black (3 shades) for the plume, the eye stripe and the wing tips,

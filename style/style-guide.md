@@ -107,7 +107,7 @@ looking much more detailed (a body of a few shaped boxes is fine; see
 [blocky, not 3D pixel art](#models)). Small critters stay simpler; large standout
 creatures may have more parts. The parts and their names come from the
 mob's [rig](../rigs/README.md); the technical rules are in
-[the layout](../docs/layout.md#model-rules-the-checker-enforces).
+[the layout](../docs/mobs/layout.md#model-rules-the-checker-enforces).
 
 **Size.** One block is one metre, and the real animal's size is where a
 mob's size starts: its head and body length and its shoulder height, from
@@ -145,7 +145,7 @@ Lively, tiered by the mob's role. The card names the tier.
 | Tier | Which mobs | What they get |
 |---|---|---|
 | Ambient | Small critters, fish, insects | Vanilla-level walk or swim, and breathing |
-| Common | Farm animals, hostiles and most creatures | Ambient, plus secondary motion: the sway and the gestures its rig and size call for (animating: [ambients](../docs/animating.md#ambients), [gestures](../docs/animating.md#gestures)), blinking, weight in the walk |
+| Common | Farm animals, hostiles and most creatures | Ambient, plus secondary motion: the sway and the gestures its rig and size call for (animating: [ambients](../docs/mobs/animating.md#ambients), [gestures](../docs/mobs/animating.md#gestures)), blinking, weight in the walk |
 | Signature | A few standout mobs, bosses | Fresh Animations level: more gestures and actions of its own, reactions, anticipation and follow-through |
 
 The tier is the least a mob gets, not a limit. Every mob also gets what

@@ -8,13 +8,13 @@ This note covers the owner's pass of 3 December 2026 (the first ship had no feed
 
 ## What worked well
 
-- `check` after `git merge origin/main` named exactly what each `[variants]` line becomes (coat `pale`, `dark`, `autumn`), and `docs/building.md#coats` with `bbmodel.coat_of` made the coat-only part `coat_autumn_belly` a few lines in `build.py`.
+- `check` after `git merge origin/main` named exactly what each `[variants]` line becomes (coat `pale`, `dark`, `autumn`), and `docs/mobs/building.md#coats` with `bbmodel.coat_of` made the coat-only part `coat_autumn_belly` a few lines in `build.py`.
 - `build --compare` listed which cubes changed size, so the texture needed only the renamed cubes (`torso`, `belly`) and one shifted tail fade, no retuning.
 - `joints --animation lookout` gave the numbers for note 7 (skull 0.66, muzzle 0.57 texels into the torso) and confirmed the fix (0, no gap at the neck) without opening more images.
 - `measure --model marmot.bbmodel:autumn` and `preview --camera ... --model marmot.bbmodel:autumn` showed the coat-only belly, which the plain `preview` and `measure` leave out.
 - **Layers:** `check marmot` was the checklist: one problem and four warnings before (whistle off rest, `run`, `sleep`, a way to eat, `idle`), none after, and each message named the fix. The message for a loop section that does not close names the part and the size of the jump.
 - **Layers:** `gait.walk` took a table of its own (a half-bound) and a `wave` for pitch and heave without any trouble, and its result lines were enough to tune the run in three tries, with no picture opened.
-- **Layers:** `docs/animating.md` read whole is enough to cut the clips; the tables (ambients by size, gestures, what a gait claims) answered most questions before they came up. The bison's `build.py` and card were the worked example for `sleep` and `[play]`.
+- **Layers:** `docs/mobs/animating.md` read whole is enough to cut the clips; the tables (ambients by size, gestures, what a gait claims) answered most questions before they came up. The bison's `build.py` and card were the worked example for `sleep` and `[play]`.
 - **Layers:** `measure --pose` and `joints --animation` on the new sleep pose: one six-view picture and the numbers settled it, and the contributor took it as built.
 
 ## What did not work

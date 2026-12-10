@@ -18,5 +18,5 @@ its legs widen).
 ## What would help
 
 `own_scale(..., with_body=("coat_autumn_belly",))` or a rule that parts named
-`coat_*` scale with their parent; and a line in `docs/clips/breathe.md`
+`coat_*` scale with their parent; and a line in `docs/mobs/clips/breathe.md`
 (added there for now).

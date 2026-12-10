@@ -1,4 +1,4 @@
-"""How the game plays the clips (docs/animating.md#how-the-game-plays-a-clip): the vocabulary's `play`,
+"""How the game plays the clips (docs/mobs/animating.md#how-the-game-plays-a-clip): the vocabulary's `play`,
 the card's [play] table, the rules on actions, loop sections and gestures, and the play-data file."""
 import json
 import tomllib

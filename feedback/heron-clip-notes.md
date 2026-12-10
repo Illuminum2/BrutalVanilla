@@ -1,7 +1,7 @@
 # Clip notes from the heron (update 2, animations moved to layers)
 
 What the heron (bird rig, 0.9 blocks long, a wader on long legs with a box-less `body` group) taught, one
-heading per animation, for `docs/clips/<name>.md`. Not yet seen by the owner on the review page: the
+heading per animation, for `docs/mobs/clips/<name>.md`. Not yet seen by the owner on the review page: the
 update was made without the page and checked with `measure`, `joints` and `check` only.
 
 ## breathe

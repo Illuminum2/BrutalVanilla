@@ -1,7 +1,7 @@
 # Clip notes from the moose (2026-12-06)
 
 What the moose's move to the layered clips taught, one heading per animation name, for the
-clip notes in `docs/clips/`. Nothing here was seen by the owner yet.
+clip notes in `docs/mobs/clips/`. Nothing here was seen by the owner yet.
 
 ## breathe
 

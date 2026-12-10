@@ -230,7 +230,7 @@ def parse(data, path: Path) -> Model:
                  roots=roots, cubes=cubes, textures=textures, animations=animations)
 
 
-# --- coats: one model, a texture and the parts of each coat (docs/layout.md#forms-and-coats) -------
+# --- coats: one model, a texture and the parts of each coat (docs/mobs/layout.md#forms-and-coats) -------
 
 def coat_of(group_name: str, coats) -> str | None:
     """The coat a group belongs to: 'coat_<coat>' or 'coat_<coat>_<part>' for a coat of the card (the longest that

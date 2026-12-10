@@ -1,6 +1,6 @@
 # own_scale counter-scales a child with a rest rotation along the wrong axis
 
-- Area: tooling, guide (docs/animating.md#ambients)
+- Area: tooling, guide (docs/mobs/animating.md#ambients)
 - Mob: golden_eagle, update 1, animations moved to layers
 - Agent: Claude Code, Claude Opus 5.5
 - Cost: minor
@@ -11,7 +11,7 @@ The eagle's wings hang from the body with the rest rotation (0, -90, 90), folded
 `own_scale(anim, "body", x=...)` writes the inverse scale on each child's own x, but for the wing
 the body's x (its width) is the wing's local y: the inverse lands on the wing's length (3 % shorter
 at each breath) while the body's widening stretches the wing's thickness. The docstring says
-"exact for child parts without a rest rotation", but `docs/animating.md` presents `own_scale` as the
+"exact for child parts without a rest rotation", but `docs/mobs/animating.md` presents `own_scale` as the
 way to breathe, with no word on rotated children. The approved `preen` still uses it for its rouse
 (the wings shorten by up to 6 % during the puff); I left that as approved.
 

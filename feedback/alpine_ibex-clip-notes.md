@@ -2,7 +2,7 @@
 
 What the ibex's move to the layered clips taught (`mobs/alpine_ibex/build.py`, quadruped, 1.4 blocks
 long, a sturdy hoofed goat with sideways ears and a plane beard), one heading per animation
-name, for the clip notes in `docs/clips/`. Nothing here was seen by the owner yet; the numbers
+name, for the clip notes in `docs/mobs/clips/`. Nothing here was seen by the owner yet; the numbers
 are `measure`'s and `joints`', on the main model and both forms (female, old).
 
 ## breathe

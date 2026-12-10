@@ -11,7 +11,7 @@ The conversion notes end with "the contributor shipped it on the review
 page", and are written for merged mobs (`update --issue`, which takes the
 mob back to just before Ship). The marmot is shipped but not merged, so the
 work happens on `mob/marmot`: `status` says "shipped", the page offers no
-Ship, and `docs/workflow.md` (the owner's change requests) ends the loop
+Ship, and `docs/mobs/workflow.md` (the owner's change requests) ends the loop
 with "once every note is accepted". With no note written there is nothing
 to accept, so nothing on the page says "this change is good". I asked it as
 a question ("ship it once the answers are carried out?").

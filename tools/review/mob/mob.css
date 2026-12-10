@@ -1,0 +1,13 @@
+/* The mob pipeline's parts of the review page (mob/*.js): the variant pick and the inset. Loaded after the core's styles (core/review.css, core/editor.css). */
+.variantpick { display: inline-flex; gap: 10px; }
+
+/* the reference inset: the main model, small, at the same camera, while a variant is shown large */
+.inset { position: absolute; right: var(--s3); bottom: 48px; width: clamp(150px, 28%, 300px); aspect-ratio: 4 / 3; z-index: 3;
+         border: 1px solid var(--line-strong); border-radius: var(--radius); overflow: hidden; cursor: default; box-shadow: var(--shadow);
+         background: radial-gradient(ellipse at 50% 35%, var(--stage-top), var(--stage-bottom)); }
+.insetview { position: absolute; inset: 0; }
+.insethead { position: absolute; top: var(--s1); left: var(--s1); right: var(--s1); display: flex; gap: var(--s1); align-items: center; }
+.insetlabel { margin-right: auto; font: 700 12px var(--font); background: var(--surface); border: 1px solid var(--line);
+              border-radius: 999px; padding: 1px 8px; }
+.insethead button, .insetshow { padding: 1px 8px; font-size: 13px; }
+.insetshow { position: absolute; right: var(--s3); bottom: 48px; z-index: 3; box-shadow: var(--shadow); }

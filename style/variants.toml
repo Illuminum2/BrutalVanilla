@@ -1,6 +1,6 @@
 # The variant vocabulary: the names a mob's forms and coats may have, and what they mean.
 #
-# A mob looks different in two ways, each a table of the card (docs/layout.md#forms-and-coats):
+# A mob looks different in two ways, each a table of the card (docs/mobs/layout.md#forms-and-coats):
 #
 #   [forms]   sex and age, where they show: a model of its own each, <id>_<form>.bbmodel, built by
 #             build(form=...). The main model is the adult of the main sex.
@@ -8,7 +8,7 @@
 #             every model (the main one and each form's), with the parts only that coat shows.
 #
 # An animal with a species name of its own is neither: it is a mob of its own (the name decides,
-# docs/layout.md#forms-and-coats). Conditions (mud, wet fur) are not made for now
+# docs/mobs/layout.md#forms-and-coats). Conditions (mud, wet fur) are not made for now
 # ([later] below).
 #
 # One table per name. `check` refuses a form or coat whose name is not here, and warns about one
@@ -67,6 +67,15 @@ means = "Black skin or coat"
 [coats.winter]
 kind = "season"
 means = "The winter coat: thicker, often paler or greyer"
+
+[coats.moult]
+kind = "season"
+means = "Shedding the winter wool in spring and early summer: pale ragged patches hanging from the coat"
+replaces = ["shedding", "molt"]
+
+[coats.summer]
+kind = "season"
+means = "The summer coat: shorter or bleached by the sun, often lighter or redder"
 
 [coats.autumn]
 kind = "season"

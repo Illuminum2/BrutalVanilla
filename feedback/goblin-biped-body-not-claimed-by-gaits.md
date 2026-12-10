@@ -1,6 +1,6 @@
 # A biped's body is not claimed by its gaits, so body-moving actions play over walking
 
-- Area: tooling / guide (`docs/animating.md#what-a-gait-claims`)
+- Area: tooling / guide (`docs/mobs/animating.md#what-a-gait-claims`)
 - Mob: goblin, update 1 (animations in layers)
 - Agent: Claude Code, Claude Opus 5.5
 - Cost: a decision made without the owner

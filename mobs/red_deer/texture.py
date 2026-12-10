@@ -1,4 +1,4 @@
-"""The red deer's texture, painted by rules in model space (docs/texturing.md).
+"""The red deer's texture, painted by rules in model space (docs/mobs/texturing.md).
 
 Ramps: red_deer_coat (7 shades) for the coat, boar_bristle (7) for the stag's mane, hooves, eyes and
 nose, bear_muzzle (5) for the rump patch, inner ears and chin, boar_bristle and boar_tusk (4) for the

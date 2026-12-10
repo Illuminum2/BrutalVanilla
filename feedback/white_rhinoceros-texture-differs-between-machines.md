@@ -32,7 +32,7 @@ with either rounding.
 
 ## What would help
 
-- `docs/texturing.md`: a rule must not compare a position with a
+- `docs/mobs/texturing.md`: a rule must not compare a position with a
   threshold that texel centres can hit exactly (centres sit at halves;
   a slope of 1/5 puts them on tenths). Keep thresholds off those values,
   or round the measure first (`np.round(off, 6)`).

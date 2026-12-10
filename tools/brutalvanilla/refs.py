@@ -1,4 +1,5 @@
-"""Reference images from Wikimedia Commons: search, then download one into mobs/<id>/refs/.
+"""Reference images from Wikimedia Commons: search, then download one into mobs/<id>/refs/ (items/<id>/refs/
+for an item).
 
 python tools/assets.py refs <id> --search "brown bear side view"
 python tools/assets.py refs <id> --add "File:Brown bear.jpg" --name side --note "standing, from the left"
@@ -6,7 +7,7 @@ python tools/assets.py refs <id> --add "File:Brown bear.jpg" --name side --note 
 --add takes a file title or a page URL on commons.wikimedia.org or a wikipedia.org site. It
 downloads a thumbnail about THUMB pixels wide (from Wikimedia's file hosts, upload. and thumb.wikimedia.org)
 and records its page, author and licence in refs/sources.json. Nothing else is fetched; the
-images and sources.json are never committed (docs/workflow.md).
+images and sources.json are never committed (docs/mobs/workflow.md).
 """
 import json
 import re
@@ -110,9 +111,10 @@ def add_parsers(sub) -> None:
 
 
 def cmd_refs(args) -> int:
-    folder = args.root / "mobs" / args.mob
-    if not folder.is_dir():
-        sys.exit(f"there is no mob '{args.mob}'")
+    folder = next((args.root / kind / args.mob for kind in ("mobs", "items") if (args.root / kind / args.mob).is_dir()),
+                  None)
+    if folder is None:
+        sys.exit(f"there is no mob or item '{args.mob}'")
     if bool(args.search) == bool(args.add):
         sys.exit("give --search TEXT or --add FILE --name NAME")
     try:
@@ -122,7 +124,7 @@ def cmd_refs(args) -> int:
             if not args.name or not re.match(r"^[a-z0-9_]+$", args.name):
                 sys.exit("--add needs --name, a short snake_case name such as side")
             file = add(folder, args.add, args.name, args.note)
-            print(f"wrote mobs/{args.mob}/refs/{file} and its entry in refs/sources.json")
+            print(f"wrote {folder.relative_to(args.root).as_posix()}/refs/{file} and its entry in refs/sources.json")
     except RefsError as e:
         sys.exit(str(e))
     return 0

@@ -209,7 +209,7 @@ def walk(mob):
 
 
 def breathe(mob):
-    """The barrel widens and narrows, one breath in 1.75 s (a medium animal, docs/animating.md,
+    """The barrel widens and narrows, one breath in 1.75 s (a medium animal, docs/mobs/animating.md,
     Ambients; the red deer's numbers); the height by a third as much. The parts hanging from the
     body keep size and place."""
     anim = mob.animation("breathe", 3.5, "loop")

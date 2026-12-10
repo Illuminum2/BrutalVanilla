@@ -1,6 +1,6 @@
 # Clip notes from the bear (update 1)
 
-What the bear taught, per animation name, for the clip notes in `docs/clips/` once the
+What the bear taught, per animation name, for the clip notes in `docs/mobs/clips/` once the
 branches are merged. Nothing here was seen by the owner yet: all of it is from `measure`,
 `joints` and previews.
 

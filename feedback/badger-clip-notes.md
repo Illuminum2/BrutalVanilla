@@ -1,4 +1,4 @@
-# Clip notes from the badger (to fold into docs/clips/)
+# Clip notes from the badger (to fold into docs/mobs/clips/)
 
 From moving the badger (1.61 blocks long, quadruped, short 3-texel legs) to layered animations,
 2026-12-06. One heading per animation name.

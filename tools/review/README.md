@@ -1,0 +1,107 @@
+# The review page
+
+The browser half of `python tools/assets.py review <id>`: the page a
+contributor reviews a mob on ([review](../../docs/review.md)). Native ES
+modules, no bundler and no build step: the browser loads the files as
+they are.
+
+## Folders
+
+```
+index.html          the mob's page: its markup, the stylesheets and the entry (mob/main.js)
+item/index.html     the item's page, served at / for an item: the same markup with the item's own panes
+core/               what any review pipeline shares
+  state.js          the shared state, and `pipeline`: what the entry hands the core
+  i18n.js           the core's texts (English, German), t/tr, the language switch
+  helpers.js        $, el, the API with the busy indicator, ask, the marker, hover tips, panZoom
+  page.js           start(): lays the page out (dividers, tiles), builds the rest, redraws texts
+  viewer.js         the WebGL viewer and the image fallback
+  tiles.js          the windows beside the model as tiles with dividers
+  models.js         the viewers (also a choice's options), scenes and frames, drawing, overlays, turning and zooming
+  animation.js      playback, the time bar, what the play data adds (hold, over, ambients)
+  notebox.js        the note box and the points a note is on
+  attach.js         images attached to a note or to answers
+  notes.js          the notes list and the dialog of closed notes
+  compare.js        a note's before and after
+  agent.js          the agent's state and messages, the status card
+  choice.js         a choice of two options: their live views in a dialog, the answer
+  questions.js      the agent's questions
+  pictures.js       the texture sheet, the reference images and the lightbox, marks on them
+  markdown.js       inline Markdown and a small Markdown reader whose headings take notes
+  parts.js          the part tree and the selection
+  editor.js         the sketch tools
+  signoff.js        the sign-off bar: Approve, Ship, Reopen
+  review.css        the page's look, with a pipeline's concept page, the approval bar and the stage tabs
+  editor.css        the sketch tools and the part tree
+mob/                the mob pipeline
+  main.js           the entry: hands the core what is the mob's own, loads the mob, watches it
+  texts.js          the mob's texts
+  stages.js         the stages as tabs: reached, showing one, restoring what a note was written on
+  variants.js       the main model, forms and coats, the model beside it, the inset
+  concept.js        the concept tab
+  mob.css           the look of the mob's parts
+item/               the item pipeline
+  main.js           the entry: hands the core what is the item's own, loads the item, watches it
+  texts.js          the item's texts
+  stages.js         the stages as tabs (concept, icon, held), restoring what a note was written on
+  members.js        the members of the item's family: the chosen one, the one beside it
+  icon.js           the icon tab: the sprite large and in inventory slots, notes on texels
+  concept.js        the concept tab
+  item.css          the look of the item's parts
+```
+
+The modules import each other by name. A module's own setup at load
+time touches only modules below it (state, i18n, helpers, viewer, tiles,
+attach); what needs the whole page is set up in `start()` (page.js), in
+a fixed order. Calls between the core's modules go both ways at run
+time; those are import cycles the browser resolves, as nothing runs
+during loading that needs the other side.
+
+## Core and pipeline
+
+The core knows the page's parts but not what is reviewed. The entry of
+a pipeline calls `start()` once with what is its own (`pipeline` in
+core/state.js lists every field and its default):
+
+- `texts`: its text tables, `{en: {...}, de: {...}}`, added to the core's;
+- `tabs`: its tabs and what each shows: `model` (the model viewer),
+  `flat` (always flat grey), `texture` (the texture sheet and the paint
+  tool), `play` (playback), `captions` (each viewer names its model);
+- `clipKinds`: the kinds of clip in the animation dropdown, in order;
+- hooks the core calls: `loadInfo`, `renderTabs`, `renderSign`,
+  `restore(note)`, `relabel`, `noteStage(pending)`, `modelLabel(file)`,
+  `noteTags(note)`, `describeTarget(target)`;
+- `extraSlots`: views drawn after the viewers at the first one's camera
+  (the mob's inset), pushed by the pipeline's module that makes them.
+
+A pipeline adds its own fields to `state` in the module that uses them
+and sets the first tab (`state.tab`). The page's markup is the
+pipeline's (index.html is the mob's) and keeps the ids the core looks
+up.
+
+## A new pipeline
+
+A further pipeline gets a folder beside `mob/` and `item/` with its
+own entry, texts, tabs and hooks, and its own page that loads
+`/core/*.css` and its entry as `<script type="module">`. It imports
+what it uses from `../core/`, never from another pipeline. The core's
+modules look up their elements when they load, so the page keeps the
+core's markup (the viewer, the note box, the dialogs) even for what it
+does not show: `item/index.html` is the mob's page with other panes.
+What a pipeline needs that only another has moves into the core, as
+the sign-off bar did.
+
+## Serving
+
+The server (`tools/brutalvanilla/review.py`) serves any `.html`, `.js`
+or `.css` file under this folder by its path, `/` as index.html (for
+an item as item/index.html), with
+its content type; a path that leaves the folder (`..`, an absolute path,
+a link out of it) is refused. A new file needs no change to the server.
+
+## Debugging
+
+In the browser's console, `review` holds the page's state and a few
+functions: `review.state`, `review.note(13)`,
+`review.openCompare(review.note(13))`, `review.restore(note)`,
+`review.showTab("texture")`, `review.loadNotes()`.

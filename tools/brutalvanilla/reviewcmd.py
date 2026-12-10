@@ -9,7 +9,6 @@ from PIL import Image
 from . import animate, bbmodel, camera, check, gait, measure, play, preview, review
 from .build import BuildError
 
-SERVER_PORT = 8765
 WAIT_MINUTES = 1.5            # under the two minutes after which agent shells (Claude Code's) stop a command
 NOTHING_YET = 3               # the exit code of a wait that timed out: nothing arrived, run it again
 
@@ -41,7 +40,8 @@ def add_parsers(sub) -> None:
     p.set_defaults(run=cmd_measure)
     p = sub.add_parser("review", help="start the local review page for a claimed mob (127.0.0.1 only)")
     p.add_argument("mob")
-    p.add_argument("--port", type=int, default=SERVER_PORT, help=f"port (default {SERVER_PORT}; 0 for any free)")
+    p.add_argument("--port", type=int,
+                   help="port (default: the mob's own in 49152-65535, or a free one there when it is taken)")
     p.add_argument("--model", help="another .bbmodel in the mob's folder, :<coat> for a coat (default <id>.bbmodel)")
     p.add_argument("--stop", action="store_true", help="stop the mob's running review page")
     p.set_defaults(run=cmd_review)
@@ -67,6 +67,9 @@ def add_parsers(sub) -> None:
                    help="with --ask: offer two .bbmodel files inside the mob's folder (e.g. "
                         "mobs/<id>/options/a.bbmodel) side by side; the reviewer takes A, B or neither")
     p.add_argument("--labels", nargs="+", metavar="LABEL", help="with --options: a short label per option")
+    p.add_argument("--letters", nargs=2, metavar=("N", "M"),
+                   help="with --options: the options' names instead of A and B (1 to 3 letters or digits each), "
+                        "e.g. for a later round: N or M")
     p.add_argument("--withdraw", metavar="REASON",
                    help="take back the reviewer's latest approval or Ship (in English: why) when you found a "
                         "problem or must work on the stage again; only before you set the next stage, and before "
@@ -85,7 +88,7 @@ def add_parsers(sub) -> None:
 
 def _folder(root, mob_id):
     try:
-        return review.mob_folder(root, mob_id)
+        return review.asset_folder(root, mob_id)
     except ValueError as e:
         sys.exit(str(e))
 
@@ -186,13 +189,12 @@ def cmd_review(args) -> int:
         app = review.App(args.root, args.mob, args.model)
     except ValueError as e:
         sys.exit(str(e))
-    try:
-        server = review.serve(app, args.port)
-    except OSError:
-        server = review.serve(app, 0)          # the port is taken: any free one
+    server = review.serve(app, args.port) if args.port is not None else review.serve_free(app)
     print(review.language_line(app.folder))
     print(f"review page for {args.mob}: http://127.0.0.1:{server.server_address[1]}/  (stop it with: python "
           f"tools/assets.py review {args.mob} --stop, or Ctrl+C)", flush=True)
+    print(f"next: give the contributor this address and keep working in the same turn; when nothing is left to do, "
+          f"run python tools/assets.py notes {args.mob} --wait (your turn ends only there)", flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:
@@ -224,10 +226,10 @@ def cmd_notes(args) -> int:
         if not args.ask:
             sys.exit("--options needs --ask \"<the question, in English>\"")
         try:
-            choice = review.offer_choice(folder, args.options, args.ask, args.labels)
+            choice = review.offer_choice(folder, args.options, args.ask, args.labels, args.letters)
         except (ValueError, bbmodel.ModelError) as e:
             sys.exit(str(e))
-        names = ", ".join(f"{letter}: {o['file']}" for letter, o in zip("AB", choice["options"]))
+        names = ", ".join(f"{o['letter']}: {o['file']}" for o in choice["options"])
         print(f"the review page shows the choice ({names}); now wait: python tools/assets.py notes {args.mob} --wait")
         return 0
     if args.ask is not None:
@@ -264,6 +266,7 @@ def cmd_notes(args) -> int:
         print("\n".join([f"{what} #{note['number']}" + (f" round {len(rounds)}" if len(rounds) > 1 else "")
                          + f": {reply['text']}"] + review.reply_text(reply)[1:]))
         print(f"    change recorded: {review.change_text(folder, review.load_notes(folder), reply, note['number'])}")
+        print(f"when every open note is answered: python tools/assets.py notes {args.mob} --wait")
         return 0
     if args.wait:
         seen = (review.load_handling(folder) or {}).get("language")
@@ -362,7 +365,7 @@ def _wait(folder, timeout):
 def _print_state(folder) -> None:
     """Where the mob stands: the approvals, Ship, an open detour, and a choice the reviewer has not answered."""
     data = review.load_notes(folder)
-    done = review.progress(data["events"])
+    done = review.progress(data["events"], review.stages_of(folder))
     print()
     print(f"now: approved {', '.join(done['approved']) or 'nothing'}; {'shipped' if done['shipped'] else 'not shipped'}"
           + (f"; stage '{done['detour']['stage']}' reopened (a detour), waiting for the reviewer's confirm"
@@ -373,8 +376,8 @@ def _print_state(folder) -> None:
               "now (workflow step 4); no second Ship is needed")
     choice = review.load_choice(folder)
     if choice:
-        print(f"open choice ({choice['at']}), not answered yet: {choice['question']}  "
-              f"A: {choice['options'][0]['file']}  B: {choice['options'][1]['file']}")
+        print(f"open choice ({choice['at']}), not answered yet: {choice['question']}  " + "  ".join(
+            f"{letter}: {option['file']}" for letter, option in zip(review.option_letters(choice), choice["options"])))
     questions = review.load_questions(folder)
     if questions:
         print("\n".join(line[4:] for line in review.questions_text(questions, answered=False)))

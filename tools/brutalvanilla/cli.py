@@ -8,7 +8,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-from . import bbmodel, bbwrite, build, check, geometry, joints, play, preview, refs, render, review, reviewcmd, texture, workflow
+from . import bbmodel, bbwrite, build, check, geometry, items, joints, play, preview, refs, render, review, reviewcmd, sprite, texture, workflow
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -26,15 +26,36 @@ def _load(root: Path, mob_id: str):
 
 def cmd_check(args) -> int:
     if args.all == bool(args.mob):
-        sys.exit("give one mob id or --all")
-    ids = check.mob_ids(args.root) if args.all else [args.mob]
+        sys.exit("give one id or --all")
+    ids = check.mob_ids(args.root) if args.all else [] if _is_item(args.root, args.mob) else [args.mob]
+    item_ids = items.item_ids(args.root) if args.all else [args.mob] if not ids else []
     problems, warnings = [], []
     for mob_id in ids:
         problems += check.check_mob(args.root, mob_id, warnings)
+    for item_id in item_ids:
+        problems += items.check_item(args.root, item_id, warnings)
     for line in problems + [f"warning: {w}" for w in warnings]:
         print(line)
-    print(f"{len(problems)} problem(s) in {len(ids)} mob(s)" + (f"; {len(warnings)} warning(s)" if warnings else ""))
+    checked = " and ".join(f"{len(n)} {what}(s)" for n, what in ((ids, "mob"), (item_ids, "item")) if n) or "0 mob(s)"
+    print(f"{len(problems)} problem(s) in {checked}" + (f"; {len(warnings)} warning(s)" if warnings else ""))
     return 1 if problems else 0
+
+
+def _is_item(root: Path, asset_id: str) -> bool:
+    """Whether the id is an item's (a folder in items/) and not a mob's."""
+    return (root / items.FOLDER / asset_id).is_dir() and not (root / "mobs" / asset_id).is_dir()
+
+
+def _build_item(args) -> int:
+    if args.form or args.variant or args.out or args.compare:
+        sys.exit("an item's build takes no options")
+    try:
+        done = items.build_item(args.root, args.mob)
+    except (build.BuildError, sprite.SpriteError) as e:
+        sys.exit(str(e))
+    for path, written in done:
+        print(f"{'wrote' if written else 'unchanged'} {path.relative_to(args.root).as_posix()}")
+    return 0
 
 
 def _save(root: Path, path: Path, image, scale=None) -> None:
@@ -132,6 +153,8 @@ def cmd_joints(args) -> int:
 
 
 def cmd_build(args) -> int:
+    if _is_item(args.root, args.mob):
+        return _build_item(args)
     folder = args.root / "mobs" / args.mob
     script = folder / "build.py"
     if not script.exists():
@@ -189,10 +212,10 @@ def cmd_play(args) -> int:
 
 
 def main(argv=None) -> int:
-    parser = argparse.ArgumentParser(prog="python tools/assets.py", description="Check and preview mob assets.")
+    parser = argparse.ArgumentParser(prog="python tools/assets.py", description="Check, build and preview the assets: mobs and items.")
     parser.add_argument("--root", type=Path, default=ROOT, help=argparse.SUPPRESS)
     sub = parser.add_subparsers(dest="command", required=True)
-    p = sub.add_parser("check", help="check a mob (or all) against docs/layout.md")
+    p = sub.add_parser("check", help="check a mob or an item (or all) against its layout guide")
     p.add_argument("mob", nargs="?")
     p.add_argument("--all", action="store_true")
     p.set_defaults(run=cmd_check)
@@ -218,7 +241,7 @@ def main(argv=None) -> int:
                    help="preview/work/distance.png: the mob at its on-screen size 4, 8, 16 and 32 blocks away")
     reviewcmd.add_camera_arguments(p)
     p.set_defaults(run=cmd_preview)
-    p = sub.add_parser("build", help="run mobs/<id>/build.py and write the .bbmodel it builds")
+    p = sub.add_parser("build", help="run mobs/<id>/build.py and write the .bbmodel it builds; for an item, run items/<id>/icon.py and write its sprites and game files")
     p.add_argument("mob")
     p.add_argument("--out", type=Path, help="write here instead of mobs/<id>/<id>.bbmodel")
     p.add_argument("--form", help="call build(form=FORM) and write mobs/<id>/<id>_<form>.bbmodel")

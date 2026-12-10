@@ -8,7 +8,7 @@ body:
       value: |
         One issue per mob, for a mob that is merged into `main`. It is picked with `next` and
         `update <id> --issue <n>`, and done as an update of the mob, continuing from its state on `main`
-        ([picking an open issue](https://github.com/Illuminum2/BrutalVanilla/blob/main/docs/workflow.md#picking-an-open-issue)).
+        ([picking an open issue](https://github.com/Illuminum2/BrutalVanilla/blob/main/docs/mobs/workflow.md#picking-an-open-issue)).
         Names come from the [animation vocabulary](https://github.com/Illuminum2/BrutalVanilla/blob/main/style/animations.toml);
         `check <id>` lists what the rig wants and which names to rename, so list here only what it cannot know.
   - type: input

@@ -58,4 +58,4 @@ A second owner's pass, run by an agent alone: nobody was on the review page, so 
 
 ### Problems found
 
-- `docs/animating.md` (*Ambients*): the sentence "Only the quadruped row has been made" is now out of date for the fish; left alone here because other mobs moved at the same time may change it.
+- `docs/mobs/animating.md` (*Ambients*): the sentence "Only the quadruped row has been made" is now out of date for the fish; left alone here because other mobs moved at the same time may change it.

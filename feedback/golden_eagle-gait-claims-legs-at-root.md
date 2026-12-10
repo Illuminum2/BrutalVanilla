@@ -1,6 +1,6 @@
 # A gait claims no body when the legs hang from the root
 
-- Area: tooling (play data), guide (docs/animating.md#what-a-gait-claims)
+- Area: tooling (play data), guide (docs/mobs/animating.md#what-a-gait-claims)
 - Mob: golden_eagle, update 1, animations moved to layers
 - Agent: Claude Code, Claude Opus 5.5
 - Cost: minor

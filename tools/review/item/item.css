@@ -1,0 +1,19 @@
+/* The item pipeline's parts of the review page (item/*.js): the icon tab. Loaded after the core's styles
+   (core/review.css, core/editor.css). */
+#animrow, #rotation, #sheet, #flat { display: none; }       /* an item has no animations, texture sheet or grey model */
+
+.iconpane { overflow-y: auto; padding: var(--s5); min-height: 0; }
+.iconarea { display: flex; gap: var(--s5); align-items: flex-start; flex-wrap: wrap; max-width: 1000px; margin: 0 auto; }
+.iconbig { display: flex; flex-direction: column; gap: var(--s3); flex: 1 1 360px; max-width: 560px; }
+.iconcanvas { width: 100%; aspect-ratio: 1; image-rendering: pixelated; border: 1px solid var(--line-strong);
+              border-radius: var(--radius); cursor: crosshair; }
+.iconside { flex: 0 1 300px; display: flex; flex-direction: column; gap: var(--s3); }
+.slots { display: flex; flex-direction: column; gap: var(--s2); }
+.slotrow { display: flex; align-items: center; gap: var(--s3); padding: var(--s2) var(--s3); text-align: left; background: #c6c6c6;
+           color: #222; border: 1px solid var(--line); border-radius: var(--radius); }
+.slotrow.active { outline: 2px solid var(--accent); }
+.slot { display: inline-flex; align-items: center; justify-content: center; background: #8b8b8b;
+        width: calc(18px * var(--scale)); height: calc(18px * var(--scale));
+        box-shadow: inset calc(1px * var(--scale)) calc(1px * var(--scale)) #373737, inset calc(-1px * var(--scale)) calc(-1px * var(--scale)) #fff; }
+.slot img { image-rendering: pixelated; }
+.slotname { font-family: var(--mono); font-size: 14px; }
