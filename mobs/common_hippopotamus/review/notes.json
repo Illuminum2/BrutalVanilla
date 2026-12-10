@@ -30,7 +30,7 @@
     }
   ],
   "mob": "common_hippopotamus",
-  "next": 9,
+  "next": 10,
   "notes": [
     {
       "camera": null,
@@ -529,6 +529,46 @@
         "sheet": false,
         "tab": "texture"
       }
+    },
+    {
+      "camera": null,
+      "created": "2026-12-10T13:23:17Z",
+      "model": null,
+      "number": 9,
+      "page_lang": "de",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-10T13:16:02Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Yes, move them"
+              ],
+              "text": ""
+            },
+            "header": "Merge",
+            "kind": "single",
+            "options": [
+              {
+                "description": "walk.md and swim.md go to docs/mobs/clips/, the other eight notes keep their hippo lines",
+                "label": "Yes, move them",
+                "recommended": true
+              },
+              {
+                "description": "leave the branch unmerged for now",
+                "label": "No, wait",
+                "recommended": false
+              }
+            ],
+            "question": "Merging the current main into this branch stops with a conflict: main moved the clip notes from docs/clips/ to docs/mobs/clips/, and this branch added two new notes there (walk.md, swim.md) plus a hippo line in eight others. I aborted the merge, nothing is lost. Shall I move the two new notes to docs/mobs/clips/ and finish the merge that way?"
+          }
+        ]
+      },
+      "reply": null,
+      "stage": "animated",
+      "status": "open",
+      "text": ""
     }
   ]
 }

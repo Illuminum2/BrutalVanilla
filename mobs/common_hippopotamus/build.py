@@ -50,81 +50,105 @@ from brutalvanilla.build import Box, Model, Part, mirror
 
 import texture
 
-# The body: (name, width, y bottom, y top, z front, z back), centred on x = 0.
-BODY = (
-    ("chest", 22, 7, 24, -17, 2),
-    ("rump", 20, 8, 23, 2, 17),
+# The body per form. Boxes are (name, width, y bottom, y top, z front, z back), centred on x = 0;
+# the head is built level along -z and turns about the neck pivot.
+ADULT = dict(
+    body_pivot=(0, 16, 0),
+    body=(("chest", 22, 7, 24, -17, 2), ("rump", 20, 8, 23, 2, 17)),
+    neck=(0, 16, -16),
+    head=(("neck", 16, 10, 22, -21, -15),           # its back 2 inside the chest, clear of the legs
+          ("skull", 16, 12, 21, -27, -21),
+          ("muzzle", 18, 13, 20, -36, -27)),          # the broad square muzzle
+    eye_bump=(3, 2, 3), eye_at=(4, 21, -26),           # the right bump's inner side, bottom, front
+    jaw_hinge=(0, 13, -22), jaw=(18, 9, 13, -36, -22),   # (width, y bottom, y top, z front, z back)
+    canine=(2, 3, 2), canine_at=(6, -35),              # inside the muzzle at rest
+    ear=(2, 2, 1), ear_at=(5, 21, -22),
+    legs={"front": (-10, (6, 12, 6), 4), "hind": (11, (6, 12, 6), 3)},   # (pivot z, size, the right leg's inner x)
+    tail_pivot=(0, 20, 17), tail=(2, 6, 1),
+    graze=-28,                                         # the head's pitch that puts the lips on the grass
 )
-
-# The head, built level along -z, turning about the neck pivot.
-# (name, width, y bottom, y top, z front, z back), centred on x = 0.
-NECK = (0, 16, -16)
-HEAD = (
-    ("neck", 16, 10, 22, -21, -15),            # its back 2 inside the chest, clear of the legs: the head lowers without a gap
-    ("skull", 16, 12, 21, -27, -21),
-    ("muzzle", 18, 13, 20, -36, -27),          # the broad square muzzle
+# The old bull: heavier jowls (the jaw a texel wider each side and a texel deeper) and longer
+# lower canines; the scars are painted.
+OLD = {**ADULT, "jaw": (20, 8, 13, -36, -22), "canine": (2, 4, 2)}
+# The calf of a few months: about half the adult's size (the back 13 against 24, the body 18 long
+# against 34), a larger head for its body (10 of 18 in front of the chest against 19 of 34), a
+# short soft muzzle no wider than the skull, no canines, short legs (4 show under the belly).
+CALF = dict(
+    body_pivot=(0, 9, 0),
+    body=(("chest", 12, 4, 13, -9, 1), ("rump", 10, 5, 12, 1, 9)),
+    neck=(0, 9, -8),
+    head=(("neck", 10, 6, 13, -12, -7),
+          ("skull", 10, 7, 13, -15, -11),
+          ("muzzle", 10, 8, 12, -19, -15)),
+    eye_bump=(2, 1, 2), eye_at=(2, 13, -14),
+    jaw_hinge=(0, 8, -12), jaw=(10, 6, 8, -19, -12),
+    canine=None, canine_at=None,
+    ear=(1, 2, 1), ear_at=(3, 13, -11),                # behind the eye bump
+    legs={"front": (-6, (4, 7, 4), 1), "hind": (6, (4, 7, 4), 1)},
+    tail_pivot=(0, 11, 9), tail=(2, 3, 1),
+    graze=-35,
+    # Its folded legs, shorter and thinner than k scales them, need their own heights in the lying poses
+    # (texels up, fore and hind; from measure --pose young_<pose>: kneel -0.22 and -0.03, asleep
+    # -0.21 and +0.55, sitting -0.14 and +0.87 without them).
+    fold={"kneel": (0.25, 0.05), "lying": (0.25, -0.55), "sitting": (0.15, -0.85)},
 )
-EYE_BUMP = (3, 2, 3)                           # on top of the skull: (w, h, l)
-EYE_X, EYE_Z = 4, -26                          # the right bump's inner side and front
-# The lower jaw, hinged under the ear (JAW_HINGE); its front flush with the muzzle's.
-JAW_HINGE = (0, 13, -22)
-JAW = (18, 9, 13, -36, -22)                    # (width, y bottom, y top, z front, z back)
-CANINE = (2, 3, 2)                             # lower canines, in the jaw, inside the muzzle at rest
-CANINE_X, CANINE_Z = 6, -35
-EAR = (2, 2, 1)
-EAR_AT = (5, 21, -22)                          # the right ear's corner
-# Legs: (pivot z, box size); every leg's top is at y 12, a texel in from the body's side.
-LEGS = {"front": (-10, (6, 12, 6)), "hind": (11, (6, 12, 6))}
-LEG_X = {"front": 4, "hind": 3}                # the right leg's inner side
-TAIL_PIVOT = (0, 20, 17)
-TAIL = (2, 6, 1)
+FORMS = {None: ADULT, "old": OLD, "young": CALF}
 
 
-def leg(end):
-    z, size = LEGS[end]
-    w, h, d = size
-    x = LEG_X[end]
+def leg(end, size):
+    z, box, x = size["legs"][end]
+    w, h, d = box
     part = Part(f"{end}_leg_right", pivot=(x + w // 2, h, z))
-    part.add(Box(f"{end}_leg_right", size)).at((x, 0, z - d // 2))
+    part.add(Box(f"{end}_leg_right", box)).at((x, 0, z - d // 2))
     return part
 
 
 def build(form=None):
+    """The main model (the adult), or a form: "old" (the old bull, heavier jowls, longer canines,
+    scars) or "young" (the calf: half the size, a larger head, short muzzle and legs, pinker)."""
     mob = Model("common_hippopotamus")
+    size = FORMS[form]
 
-    body = mob.add(Part("body", pivot=(0, 16, 0)))
-    for name, w, y0, y1, z0, z1 in BODY:
+    body = mob.add(Part("body", pivot=size["body_pivot"]))
+    for name, w, y0, y1, z0, z1 in size["body"]:
         body.add(Box(name, (w, y1 - y0, z1 - z0))).at((-w // 2, y0, z0))
 
-    head = body.add(Part("head", pivot=NECK))
-    boxes = {}
-    for name, w, y0, y1, z0, z1 in HEAD:
-        boxes[name] = head.add(Box(name, (w, y1 - y0, z1 - z0))).at((-w // 2, y0, z0))
-    ew, eh, el = EYE_BUMP
-    head.add(Box("eye_bump_right", EYE_BUMP)).at((EYE_X, 21, EYE_Z))
-    head.add(Box("eye_bump_left", EYE_BUMP)).at((-EYE_X - ew, 21, EYE_Z))
+    head = body.add(Part("head", pivot=size["neck"]))
+    for name, w, y0, y1, z0, z1 in size["head"]:
+        head.add(Box(name, (w, y1 - y0, z1 - z0))).at((-w // 2, y0, z0))
+    ew = size["eye_bump"][0]
+    ex, ey, ez = size["eye_at"]
+    head.add(Box("eye_bump_right", size["eye_bump"])).at((ex, ey, ez))
+    head.add(Box("eye_bump_left", size["eye_bump"])).at((-ex - ew, ey, ez))
 
-    jaw = head.add(Part("jaw", pivot=JAW_HINGE))
-    w, y0, y1, z0, z1 = JAW
+    jaw = head.add(Part("jaw", pivot=size["jaw_hinge"]))
+    w, y0, y1, z0, z1 = size["jaw"]
     jaw.add(Box("jaw", (w, y1 - y0, z1 - z0))).at((-w // 2, y0, z0))
-    cw, ch, cl = CANINE
-    jaw.add(Box("canine_right", CANINE)).at((CANINE_X, y1, CANINE_Z))
-    jaw.add(Box("canine_left", CANINE)).at((-CANINE_X - cw, y1, CANINE_Z))
+    if size["canine"]:
+        cw = size["canine"][0]
+        cx, cz = size["canine_at"]
+        jaw.add(Box("canine_right", size["canine"])).at((cx, y1, cz))
+        jaw.add(Box("canine_left", size["canine"])).at((-cx - cw, y1, cz))
 
-    ear = head.add(Part("ear_right", pivot=(EAR_AT[0] + 1, EAR_AT[1], EAR_AT[2] + 1)))
-    ear.add(Box("ear_right", EAR)).at(EAR_AT)
+    ax, ay, az = size["ear_at"]
+    ear = head.add(Part("ear_right", pivot=(ax + 1, ay, az + 1)))
+    ear.add(Box("ear_right", size["ear"])).at(size["ear_at"])
     head.add(mirror(ear))
 
     for end in ("front", "hind"):
-        right = body.add(leg(end))
+        right = body.add(leg(end, size))
         body.add(mirror(right))
 
-    tail = body.add(Part("tail", pivot=TAIL_PIVOT))
-    tw, th, tl = TAIL
-    tail.add(Box("tail", TAIL)).at((-tw // 2, TAIL_PIVOT[1] - th, TAIL_PIVOT[2]))
+    tp = size["tail_pivot"]
+    tail = body.add(Part("tail", pivot=tp))
+    tw, th, _ = size["tail"]
+    tail.add(Box("tail", size["tail"])).at((-tw // 2, tp[1] - th, tp[2]))
 
-    for animate in (walk, swim, run, breathe, sway, gestures, graze, warn, attack, sleep):
+    P = poses(size)
+    for animate in (walk, swim, run, breathe, sway, gestures):
         animate(mob)
+    for animate in (graze, warn, attack, sleep):
+        animate(mob, P)
 
     name = mob.name if form is None else f"{mob.name}_{form}"
     mob.add_texture(name, texture.paint(mob, form=form))
@@ -132,29 +156,42 @@ def build(form=None):
     return mob
 
 
-# Poses (offsets from rest). -x on the head lowers the nose; -x on the jaw opens it; on a part
-# hanging below its pivot (legs, tail) +x swings the lower end forward; +z lifts the right side.
-HIND_HIPS = (0, 12, 11)
-_EARS_BACK = Pose(ear_right=rot(30), ear_left=rot(30))
-# Grazing: the lips to the grass, the jaw's front 0.4 texel above the ground.
-GRAZING = Pose(head=rot(-28), ear_right=rot(8), ear_left=rot(8))
-# The threat yawn: head up, the jaw dropped; the ears laid back.
-GAPE = Pose(head=rot(28), jaw=rot(-85)) | _EARS_BACK
-# The bite: the jaw open, the head back a little, then a lunge forward and down with the jaw shut.
-OPEN = Pose(head=rot(14), jaw=rot(-55)) | _EARS_BACK
-BITE = Pose(head=rot(-8) + pos(0, 0, -2), jaw=rot(0)) | _EARS_BACK
-# Lying down on the belly, as the rhinoceros does on legs of the same height: onto the knees,
-# down on the belly; up again front first.
-KNEEL = Pose(body=rot(-14, about=HIND_HIPS), hind_leg_right=rot(14), hind_leg_left=rot(14),
-             front_leg_right=rot(-65) + pos(0, -1.7, 0), front_leg_left=rot(-65) + pos(0, -1.7, 0), head=rot(16))
-LYING = Pose(body=pos(0, -7, 0), front_leg_right=rot(-82) + pos(0, -0.3, 0), front_leg_left=rot(-82) + pos(0, -0.3, 0),
-             hind_leg_right=rot(82) + pos(0, 1, 0), hind_leg_left=rot(82) + pos(0, 1, 0), head=rot(-2), tail=rot(-10))
-ASLEEP = LYING | Pose(head=rot(-6))                 # the chin on the ground
-SITTING = Pose(body=rot(22, about=HIND_HIPS) + pos(0, -6, 0), front_leg_right=rot(-22) + pos(0, -1.95, 0),
-               front_leg_left=rot(-22) + pos(0, -1.95, 0), hind_leg_right=rot(60) + pos(0, 0.5, 0),
-               hind_leg_left=rot(60) + pos(0, 0.5, 0), head=rot(-5), tail=rot(-30))   # up in front first
-POSES = {"grazing": GRAZING, "gape": GAPE, "open": OPEN, "bite": BITE,
-         "kneel": KNEEL, "lying": LYING, "asleep": ASLEEP, "sitting": SITTING}
+# Poses (offsets from rest), from the form's own measures: positions scale with the leg (k), the
+# hips are the form's. -x on the head lowers the nose; -x on the jaw opens it; on a part hanging
+# below its pivot (legs, tail) +x swings the lower end forward; +z lifts the right side.
+def poses(size):
+    k = size["legs"]["front"][1][1] / 12
+    hips = (0, size["legs"]["hind"][1][1], size["legs"]["hind"][0])
+    ears_back = Pose(ear_right=rot(30), ear_left=rot(30))
+    fold = size.get("fold", {})
+
+    def fore(angle, y, name):
+        y = y * k + fold.get(name, (0, 0))[0]
+        return Pose(front_leg_right=rot(angle) + pos(0, y, 0), front_leg_left=rot(angle) + pos(0, y, 0))
+
+    def hind(angle, y, name):
+        y = y * k + fold.get(name, (0, 0))[1]
+        return Pose(hind_leg_right=rot(angle) + pos(0, y, 0), hind_leg_left=rot(angle) + pos(0, y, 0))
+
+    lying = Pose(body=pos(0, -7 * k, 0), head=rot(-2), tail=rot(-10)) | fore(-82, -0.3, "lying") | hind(82, 1, "lying")
+    return {
+        # Grazing: the lips to the grass.
+        "grazing": Pose(head=rot(size["graze"]), ear_right=rot(8), ear_left=rot(8)),
+        # The threat yawn: head up, the jaw dropped; the ears laid back.
+        "gape": Pose(head=rot(28), jaw=rot(-85)) | ears_back,
+        # The bite: the jaw open, the head back a little, then a lunge forward and down, the jaw shut.
+        "open": Pose(head=rot(14), jaw=rot(-55)) | ears_back,
+        "bite": Pose(head=rot(-8) + pos(0, 0, -2 * k), jaw=rot(0)) | ears_back,
+        # Lying down on the belly: onto the knees, down; up again front first.
+        "kneel": Pose(body=rot(-14, about=hips), head=rot(16)) | fore(-65, -1.7, "kneel") | hind(14, 0, "kneel"),
+        "lying": lying,
+        "asleep": lying | Pose(head=rot(-6)),            # the chin on the ground
+        "sitting": Pose(body=rot(22, about=hips) + pos(0, -6 * k, 0), head=rot(-5), tail=rot(-30))
+                   | fore(-22, -1.95, "sitting") | hind(60, 0.5, "sitting"),
+    }
+
+
+POSES = poses(ADULT) | {f"young_{name}": pose for name, pose in poses(CALF).items()}   # the calf's for measure --pose
 
 # The walk: diagonal couplets, each hind foot just before the opposite forefoot (behaviour.md, Gait).
 WALK = {"hind_left": (0.0, 0.7), "fore_right": (0.08, 0.7), "hind_right": (0.5, 0.7), "fore_left": (0.58, 0.7)}
@@ -218,14 +255,14 @@ def gestures(mob):
               z=twitch(0.04, 12 * out, length=0.18) + twitch(0.24, 12 * out, length=0.18))
 
 
-def graze(mob):
+def graze(mob, P):
     """The lips to the grass, cropping: small sweeps of the head, the jaw snapping shut on each
     bite (the loop section: one sweep, four bites), then up again. Head, jaw and ears only, so it
     plays over the walk: a hippo crops as it walks on."""
     anim = mob.animation("graze", 6.0, "once")
     t = Timeline(anim, tolerance={"rotation": 0.1, "position": 0.01})      # so the loop section closes
     late = {"ear_right": 0.12, "ear_left": 0.18}
-    t.at(0, REST).at(1.1, GRAZING, ease="in_out", lag=late)
+    t.at(0, REST).at(1.1, P["grazing"], ease="in_out", lag=late)
     t.hold(until=4.9, lag={})
     t.at(5.8, REST, ease="in_out", lag=late)
     t.add("head", "rotation", x=between(1.0 + wave(1.0, 0.8), 1.2, 5.0), y=between(wave(6, 3.2), 1.2, 5.0))
@@ -237,15 +274,15 @@ def graze(mob):
 CLOSE = {"rotation": 0.15, "position": 0.01}
 
 
-def warn(mob):
+def warn(mob, P):
     """The threat yawn: the head comes up and the jaw drops (the way in); held wide open, the head
     swinging slowly from side to side (the loop section: one swing, 0.9 to 3.3 s); shut, back to
     rest. The rush is the run, the bite the attack."""
     anim = mob.animation("warn", 4.2, "once")
     t = Timeline(anim, tolerance=CLOSE)
-    t.at(0, REST).at(0.8, GAPE, ease="out", lag={"ear_right": 0.05, "ear_left": 0.05})
+    t.at(0, REST).at(0.8, P["gape"], ease="out", lag={"ear_right": 0.05, "ear_left": 0.05})
     t.hold(until=3.4, lag={})
-    t.at(3.6, GAPE | Pose(jaw=rot(-20)), ease="in")                 # the jaw shuts first, fast
+    t.at(3.6, P["gape"] | Pose(jaw=rot(-20)), ease="in")                 # the jaw shuts first, fast
     t.at(4.1, REST, ease="in_out", lag={"ear_right": 0.08, "ear_left": 0.08})
     t.add("head", "rotation", y=between(wave(10, 2.4, -0.9 / 2.4), 0.9, 3.3))
     t.write()
@@ -254,13 +291,13 @@ def warn(mob):
 LOOSE = {"rotation": 1.5, "position": 0.12}
 
 
-def attack(mob):
+def attack(mob, P):
     """The bite: the jaw opens wide as the head draws back, then the head lunges forward and down
     and the jaw snaps shut (the hit); head, jaw and ears only, so it plays over standing and the run."""
     anim = mob.animation("attack", 1.2, "once")
     t = Timeline(anim, tolerance=LOOSE)
-    t.at(0, REST).at(0.3, OPEN, ease="out")
-    t.at(0.48, BITE, ease="in")                                      # the hit lands here (the card's mark)
+    t.at(0, REST).at(0.3, P["open"], ease="out")
+    t.at(0.48, P["bite"], ease="in")                                      # the hit lands here (the card's mark)
     t.hold(until=0.62, lag={})
     t.at(1.05, REST, ease="in_out", lag={"ear_right": 0.06, "ear_left": 0.1})
     t.write()
@@ -270,20 +307,20 @@ LATE = {"tail": 0.15, "ear_right": 0.1, "ear_left": 0.12}
 ASLEEP_AT, WAKING_AT = 2.9, 10.9      # the loop section: two breaths of 4 s, once everything lies
 
 
-def sleep(mob):
+def sleep(mob, P):
     """Onto its knees, down on the belly, the chin to the ground (the way in); asleep, breathing
     slowly, an ear flicking (the loop section); then unhurried: the head lifts, up front first,
     then the rump (the hurry stretch), a pause, and a big yawn."""
     anim = mob.animation("sleep", WAKING_AT + 8.0, "once")
     t = Timeline(anim, ground=True, tolerance=CLOSE)
-    t.at(0, REST).at(1.4, KNEEL, ease="in_out", lag=LATE)
-    t.at(2.66, ASLEEP, ease="in", lag=LATE)
+    t.at(0, REST).at(1.4, P["kneel"], ease="in_out", lag=LATE)
+    t.at(2.66, P["asleep"], ease="in", lag=LATE)
     t.hold(until=WAKING_AT, lag={})
-    t.at(WAKING_AT + 1.0, LYING | Pose(head=rot(10)), ease="in_out")
+    t.at(WAKING_AT + 1.0, P["lying"] | Pose(head=rot(10)), ease="in_out")
     t.hold(until=WAKING_AT + 2.4, lag={})
-    t.at(WAKING_AT + 4.0, SITTING, ease="in_out", lag=LATE)
+    t.at(WAKING_AT + 4.0, P["sitting"], ease="in_out", lag=LATE)
     t.at(WAKING_AT + 5.4, REST, ease="out", lag=LATE)
-    t.at(WAKING_AT + 6.2, GAPE | Pose(jaw=rot(-60)), ease="in_out")   # the yawn after waking
+    t.at(WAKING_AT + 6.2, P["gape"] | Pose(jaw=rot(-60)), ease="in_out")   # the yawn after waking
     t.hold(until=WAKING_AT + 6.9, lag={})
     t.at(WAKING_AT + 7.7, REST, ease="in_out", lag=LATE)
 
