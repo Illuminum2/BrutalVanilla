@@ -11,3 +11,10 @@ source = "script"
 palettes = []
 authors = ["MaxLettner"]
 tools = "build.py with a coding agent"
+
+[animations]
+swim = "The cruise: a slow, stiff sweep of the rear body and tail, the pectorals held out"
+breathe = "One beat in two seconds: the gills widen a little and the jaw opens a hair"
+charge = "The rush from below: fast, wide tail beats, pectorals swept back, jaws opening"
+attack = "The bite: snout up, jaw drops and snaps, then the head shakes side to side"
+warn = "The threat display: back hunched, pectorals dropped, a slow gape"
