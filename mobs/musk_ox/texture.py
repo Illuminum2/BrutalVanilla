@@ -1,4 +1,4 @@
-"""The musk ox's texture, painted by rules in model space (docs/texturing.md).
+"""The musk ox's texture, painted by rules in model space (docs/mobs/texturing.md).
 
 Ramps: boar_bristle (7 shades, 0 near-black brown .. 6 mid brown) for the coat, the paler saddle,
 the muzzle, eyes, nose and hooves; boar_tusk (4 shades of cream) for the boss, the horns with their

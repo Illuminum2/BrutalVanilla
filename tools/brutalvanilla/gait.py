@@ -1,4 +1,4 @@
-"""Walk cycles for box legs from a kinematic model (docs/animating.md).
+"""Walk cycles for box legs from a kinematic model (docs/mobs/animating.md).
 
 A leg is a rigid part that turns about its hip pivot (rotation x). While a
 foot is on the ground its contact point must stay still as the body moves

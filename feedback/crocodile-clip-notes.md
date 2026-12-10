@@ -1,7 +1,7 @@
 # Clip notes from the crocodile
 
 What the crocodile's move to the layered clips taught, one heading per
-animation name, written as it would go into `docs/clips/<name>.md`. The
+animation name, written as it would go into `docs/mobs/clips/<name>.md`. The
 crocodile is a quadruped 3 blocks long but only 0.6 high, a reptile.
 
 ## bask

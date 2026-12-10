@@ -7,7 +7,7 @@
 
 ## What happened
 
-docs/animating.md (Ambients) and the vocabulary say `breathe` is "the body's own scale". The skunk's
+docs/mobs/animating.md (Ambients) and the vocabulary say `breathe` is "the body's own scale". The skunk's
 trunk is three parts for its U bend: `body` (the rump, carrying the hind legs and tail), `waist` and
 `chest`. The rump is the hips, so scaling `body` would breathe with the pelvis. The old `idle`
 breathed with the `waist`, so I kept that: `own_scale(anim, "waist", ...)`, and the play data's

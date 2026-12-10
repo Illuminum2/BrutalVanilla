@@ -1,4 +1,4 @@
-"""The bear's texture, painted by rules in model space (docs/texturing.md).
+"""The bear's texture, painted by rules in model space (docs/mobs/texturing.md).
 
 Ramps: bear_fur (7 shades, 0 dark .. 6 light) for the coat, bear_muzzle
 (5 shades) for the snout. Light from the top left; tops lighter, bottoms

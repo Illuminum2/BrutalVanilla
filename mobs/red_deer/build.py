@@ -253,7 +253,7 @@ def run(mob):
 
 
 def breathe(mob):
-    """The barrel widens and narrows, one breath in 1.75 s (a medium animal, docs/animating.md,
+    """The barrel widens and narrows, one breath in 1.75 s (a medium animal, docs/mobs/animating.md,
     Ambients); the height by a third as much. The parts hanging from the body keep size and place."""
     anim = mob.animation("breathe", 3.5, "loop")
     own_scale(anim, "body", x=1.0125 + wave(0.0125, 1.75), y=1.004 + wave(0.004, 1.75))

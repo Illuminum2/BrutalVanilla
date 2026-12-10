@@ -11,4 +11,4 @@ the rest; the wiggle's yaw now moves the feet a little sideways.
 
 What would help: `planted` for a stretch of time (`planted={"hind_leg_right": (0, 1.3)}`), with
 the legs blending out of the solve before take-off and back in at touchdown; or a sentence in
-`docs/clips/leap.md` that a hop cannot be planted and how to set a crouch's legs without it.
+`docs/mobs/clips/leap.md` that a hop cannot be planted and how to set a crouch's legs without it.

@@ -46,6 +46,12 @@ export const pipeline = {
   noteStage: () => "",          // the stage a note the open note box sends belongs to (state.pending)
   modelLabel: (file) => file,   // a model file's name on the page: a viewer's caption
   noteTags: () => [],           // elements beside a note's stage in its card (the mob: which variant it is on)
+  noteFields: () => ({}),       // what a note on a target of the pipeline's own sends besides its text (state.pending)
+  stages: () => [],             // the asset's stages in order, for the sign-off bar
+  lastStage: () => "",          // the stage whose approval is Ship
+  hasVariants: () => false,     // whether variants are approved after the last stage (the mob's forms and coats)
+  reached: () => true,          // whether a tab is open to the reviewer yet
+  showTab() {},                 // shows a tab
   describeTarget: () => null,   // what a note on a target the pipeline knows is on (a heading, a card table), or null
 };
 

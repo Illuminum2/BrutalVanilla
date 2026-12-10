@@ -2,7 +2,7 @@
 
 Two kinds of review shape a mob. While it is made, the contributor looks
 at it on the local review page and leaves notes for the agent, stage by
-stage ([workflow](workflow.md#3-show-it-ask-change-answer)). In the pull
+stage ([workflow](mobs/workflow.md#3-show-it-ask-change-answer)). In the pull
 request, the project owner approves the look; a maintainer may check the
 rest first. This page describes the review page and what each stage is
 judged on.
@@ -36,7 +36,7 @@ can always go back and look:
 - **Animation** shows the textured model with the row above it that picks an
   animation to play or scrub. The dropdown lists the clips by their
   kind, as the game plays them
-  ([how the game plays a clip](animating.md#how-the-game-plays-a-clip)):
+  ([how the game plays a clip](mobs/animating.md#how-the-game-plays-a-clip)):
   gaits, actions, ambients and gestures, an action with its loop
   section ("graze · 6 s · loop 1.6–4 s"). A clip plays alone at first,
   as it is keyed; three controls add what the game adds, each shown
@@ -65,7 +65,7 @@ can always go back and look:
   no `every` timing, no hurry and no looking that the game drives.
 - **Variants**, only when the card has `[forms]` or `[coats]` (or the
   old `[variants]`), opens after the animation stage is approved
-  ([the variants step](workflow.md#the-variants-step)). Two dropdowns in
+  ([the variants step](mobs/workflow.md#the-variants-step)). Two dropdowns in
   the header, **Form** (main, female, old, ...) and **Coat** (main coat,
   dark, winter, ...), change the shown model at once, keeping the camera,
   the animation and its time; a form or coat not built yet is greyed out.
@@ -301,7 +301,7 @@ mob: it starts the page again and you reopen there, or just tell it what
 to change. Once the mob is merged, ask for an update: the page opens it
 as it was just before **Ship**, every stage approved, and you write
 notes or reopen a stage, then press **Ship** again
-([updating a merged mob](workflow.md#updating-a-merged-mob)).
+([updating a merged mob](mobs/workflow.md#updating-a-merged-mob)).
 
 ### Two options
 
@@ -416,7 +416,7 @@ in model coordinates; the face is the side it grows out of.
 
 The sketch is the reviewer's drawing, not a measurement: where it would
 break the animal, the style guide or the rig, object as for any note
-([objections](../AGENTS.md#notes-and-objections)). `--render` does not
+([objections](../mobs/AGENTS.md#notes-and-objections)). `--render` does not
 draw the sketch.
 
 Each note also says where the reviewer was (`where:` the tab, a
@@ -516,7 +516,7 @@ counting after 3 seconds.
 
 A note's attached images are printed as `attached image:
 mobs/<id>/review/attachments/<file>` lines. Look at them as at any image
-([looking at images](../AGENTS.md#looking-at-images)): the ones the note
+([looking at images](../mobs/AGENTS.md#looking-at-images)): the ones the note
 needs, one at a time. They are never committed; a note written on
 another computer names images that are not there.
 
@@ -524,7 +524,7 @@ A reopened stage ("reopened: stage 'texture' with note #7, a detour from
 stage 'animated', shipped") keeps the card's `stage` and the approvals:
 change that stage, rebuild the later ones, answer the notes and wait for
 the reviewer's confirm ("confirmed: ... back to stage 'animated',
-shipped"); [the workflow](workflow.md#back-to-an-earlier-stage) has the
+shipped"); [the workflow](mobs/workflow.md#back-to-an-earlier-stage) has the
 steps. `ship` refuses while a detour is open.
 
 `notes <id> --ask "..."` puts a message from the agent at the top of the

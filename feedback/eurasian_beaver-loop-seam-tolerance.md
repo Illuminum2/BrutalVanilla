@@ -17,4 +17,4 @@ marmot met the same (`feedback/alpine_marmot-loop-seam-and-tolerance.md` on its 
 ## What would help
 
 `Timeline.write()` could fit the loop section's two ends to the seam limit when the card has a loop for the
-clip, or `docs/animating.md#actions-and-loop-sections` could say to pass the tolerance.
+clip, or `docs/mobs/animating.md#actions-and-loop-sections` could say to pass the tolerance.

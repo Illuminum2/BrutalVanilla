@@ -1,22 +1,5 @@
-/* The mob pipeline's parts of the review page (mob/*.js): the variant pick, the concept, the inset, the stage tabs
-   and the approval bar. Loaded after the core's styles (core/review.css, core/editor.css). */
+/* The mob pipeline's parts of the review page (mob/*.js): the variant pick and the inset. Loaded after the core's styles (core/review.css, core/editor.css). */
 .variantpick { display: inline-flex; gap: 10px; }
-
-/* the concept */
-.concept { overflow-y: auto; padding: var(--s5); min-height: 0; }
-.conceptinner { max-width: 820px; margin: 0 auto; display: flex; flex-direction: column; gap: var(--s4); }
-.paper { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: var(--s4) var(--s5); }
-.intro h2 { font-size: 28px; text-transform: none; letter-spacing: 0; color: var(--text); }
-.animal { font-size: 18px; margin: var(--s1) 0 var(--s3); color: var(--muted); font-style: italic; }
-.facts { display: grid; grid-template-columns: max-content 1fr; gap: var(--s1) var(--s4); margin: 0 0 var(--s2); }
-.facts dt { color: var(--muted); }
-.facts dd { margin: 0; font-weight: 550; }
-.blockhead { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); margin-bottom: var(--s2); }
-.notebtn { font-size: 14px; padding: 4px 12px; color: var(--accent); border-color: var(--accent); }
-.lines { margin: 0; padding-left: 22px; }
-.lines li { margin: var(--s1) 0; }
-.lines li.empty { list-style: none; margin-left: -22px; color: var(--muted); }
-#docs h2.file { margin-top: var(--s5); font-family: var(--mono); font-size: 15px; text-transform: none; letter-spacing: 0; }
 
 /* the reference inset: the main model, small, at the same camera, while a variant is shown large */
 .inset { position: absolute; right: var(--s3); bottom: 48px; width: clamp(150px, 28%, 300px); aspect-ratio: 4 / 3; z-index: 3;
@@ -28,35 +11,3 @@
               border-radius: 999px; padding: 1px 8px; }
 .insethead button, .insetshow { padding: 1px 8px; font-size: 13px; }
 .insetshow { position: absolute; right: var(--s3); bottom: 48px; z-index: 3; box-shadow: var(--shadow); }
-
-/* the approval bar */
-.signbar { display: flex; gap: var(--s4); align-items: center; padding: var(--s3) var(--s5); background: var(--surface);
-           border-top: 1px solid var(--line); flex-wrap: wrap; }
-.agentstate { display: inline-flex; align-items: center; gap: var(--s2); font-size: 14px; font-weight: 600; padding: 4px 12px;
-              border-radius: 999px; background: var(--surface-2); color: var(--muted); }
-.agentstate i { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
-.agentstate.waiting { background: var(--done-soft); color: var(--done); }
-.agentstate.waiting i { background: var(--done); }
-.agentstate.working i { background: var(--accent); animation: pulse 1.2s ease-in-out infinite; }
-#signtext { flex: 1; min-width: 200px; color: var(--muted); }
-#signtext b { color: var(--open); }
-.signbar.waiting #signtext { font-weight: 600; color: var(--done); }
-#approve { font-size: 17px; padding: 10px 24px; }
-/* the bar during a reopened stage */
-.signbar.detour #signtext b { color: var(--open); }
-
-/* the stage tabs: the card's stage carries a dot, a reopened one a ring; stages not reached are disabled */
-.stages button { position: relative; padding-right: 18px; }
-.stages button.current::after { content: ""; position: absolute; right: 7px; top: 50%; width: 6px; height: 6px; margin-top: -3px;
-                                border-radius: 50%; background: var(--accent); }
-.stages button.detour::after { content: ""; position: absolute; right: 5px; top: 50%; width: 6px; height: 6px; margin-top: -5px;
-                               border-radius: 50%; border: 2px solid var(--open); background: transparent; }
-
-/* narrow windows (core/review.css): the concept scrolls with the page, the bar stays at the bottom */
-@media (max-width: 900px) {
-  .concept { overflow: visible; padding: var(--s4); }
-  .signbar { position: sticky; bottom: 0; padding: var(--s2) var(--s4); z-index: 10; gap: var(--s2) var(--s3); }
-  #signtext { font-size: 14px; min-width: 0; flex-basis: 100%; order: 3; }
-  .agentstate { font-size: 13px; }
-  #approve { margin-left: auto; padding: 8px 18px; font-size: 16px; }
-}

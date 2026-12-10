@@ -1,4 +1,4 @@
-"""The goblin's texture, painted by rules in model space (docs/texturing.md).
+"""The goblin's texture, painted by rules in model space (docs/mobs/texturing.md).
 
 Ramps: goblin_skin (7 shades, 0 dark .. 6 light) for the skin, goblin_eye
 (3 shades) for the eyes and teeth, bear_fur (7 browns) for the loincloth

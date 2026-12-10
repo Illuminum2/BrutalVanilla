@@ -9,6 +9,7 @@ they are.
 
 ```
 index.html          the mob's page: its markup, the stylesheets and the entry (mob/main.js)
+item/index.html     the item's page, served at / for an item: the same markup with the item's own panes
 core/               what any review pipeline shares
   state.js          the shared state, and `pipeline`: what the entry hands the core
   i18n.js           the core's texts (English, German), t/tr, the language switch
@@ -29,16 +30,24 @@ core/               what any review pipeline shares
   markdown.js       inline Markdown and a small Markdown reader whose headings take notes
   parts.js          the part tree and the selection
   editor.js         the sketch tools
-  review.css        the page's look
+  signoff.js        the sign-off bar: Approve, Ship, Reopen
+  review.css        the page's look, with a pipeline's concept page, the approval bar and the stage tabs
   editor.css        the sketch tools and the part tree
 mob/                the mob pipeline
   main.js           the entry: hands the core what is the mob's own, loads the mob, watches it
   texts.js          the mob's texts
   stages.js         the stages as tabs: reached, showing one, restoring what a note was written on
   variants.js       the main model, forms and coats, the model beside it, the inset
-  signoff.js        the sign-off bar: Approve, Ship, Reopen
   concept.js        the concept tab
   mob.css           the look of the mob's parts
+item/               the item pipeline
+  main.js           the entry: hands the core what is the item's own, loads the item, watches it
+  texts.js          the item's texts
+  stages.js         the stages as tabs (concept, icon, held), restoring what a note was written on
+  members.js        the members of the item's family: the chosen one, the one beside it
+  icon.js           the icon tab: the sprite large and in inventory slots, notes on texels
+  concept.js        the concept tab
+  item.css          the look of the item's parts
 ```
 
 The modules import each other by name. A module's own setup at load
@@ -72,19 +81,21 @@ up.
 
 ## A new pipeline
 
-An items or blocks review, say, gets a folder beside `mob/` with its
+A further pipeline gets a folder beside `mob/` and `item/` with its
 own entry, texts, tabs and hooks, and its own page that loads
 `/core/*.css` and its entry as `<script type="module">`. It imports
-what it uses from `../core/`, never from another pipeline. What a new
-pipeline needs that only the mob has today (the compare dropdown and
-the variant pick are filled by mob/variants.js, the gallery of the
-concept by core/pictures.js) moves into the core when the second
-pipeline needs it.
+what it uses from `../core/`, never from another pipeline. The core's
+modules look up their elements when they load, so the page keeps the
+core's markup (the viewer, the note box, the dialogs) even for what it
+does not show: `item/index.html` is the mob's page with other panes.
+What a pipeline needs that only another has moves into the core, as
+the sign-off bar did.
 
 ## Serving
 
 The server (`tools/brutalvanilla/review.py`) serves any `.html`, `.js`
-or `.css` file under this folder by its path, `/` as index.html, with
+or `.css` file under this folder by its path, `/` as index.html (for
+an item as item/index.html), with
 its content type; a path that leaves the folder (`..`, an absolute path,
 a link out of it) is refused. A new file needs no change to the server.
 

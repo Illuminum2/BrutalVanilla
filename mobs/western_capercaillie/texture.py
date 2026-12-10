@@ -1,4 +1,4 @@
-"""The capercaillie cock's texture, painted by rules in model space (docs/texturing.md).
+"""The capercaillie cock's texture, painted by rules in model space (docs/mobs/texturing.md).
 
 Ramps: capercaillie_dark (5 shades) for the blue-black plumage on body,
 breast, head, tail base and legs; bear_fur for the brown wings, with fine darker bars;

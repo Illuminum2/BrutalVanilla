@@ -1,5 +1,5 @@
 """Forms, coats and the old variants: checked like the main model, made after it, shipped with it
-(docs/layout.md#forms-and-coats)."""
+(docs/mobs/layout.md#forms-and-coats)."""
 import json
 import tempfile
 import unittest

@@ -9,7 +9,7 @@
 
 The moose's old `fall_asleep` and `wake_up` swung the front shins up to 7.7 texels through
 the ground on the way down and up (`measure --animation`, foot heights). With
-`Timeline(..., ground=True)` in the new `sleep`, as `docs/clips/sleep.md` advises, the feet
+`Timeline(..., ground=True)` in the new `sleep`, as `docs/mobs/clips/sleep.md` advises, the feet
 stay above the ground, but `t.lifted` (printed by hand) showed the front legs drawn up into
 the chest by 7.8 texels and the hind legs by 2.5 for a moment. Nothing in the build's
 output says so; `joints` then reports the overlaps among many others.

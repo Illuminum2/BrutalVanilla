@@ -147,7 +147,7 @@ class Claim(Repos):
         would take the second push as already done.)"""
         run(self.b, "config", "user.name", "Other")
         workflow.claim(self.a, "red_fox")
-        with mock.patch.object(workflow, "claimed", lambda root, remote: set()):
+        with mock.patch.object(workflow, "claimed", lambda root, remote, kind=None: set()):
             with self.assertRaisesRegex(workflow.WorkflowError, "push of mob/red_fox was refused"):
                 workflow.claim(self.b, "red_fox")
         self.assertEqual(self.branch(self.b), "main")
@@ -408,7 +408,7 @@ class Status(Update):
         text = self.text(self.a, "badger")
         self.assertIn("claimed, in work on mob/badger", text)
         self.assertIn("next: stage 'concept' is in work: go on with the mob-concept skill", text)
-        with self.assertRaisesRegex(workflow.WorkflowError, "no mob or idea 'otter'"):
+        with self.assertRaisesRegex(workflow.WorkflowError, "no mob, item or idea 'otter'"):
             workflow.status(self.a, "otter")
 
     def test_open_notes_come_first(self):

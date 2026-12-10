@@ -9,7 +9,7 @@ body:
         One issue per mob. When you open it, a GitHub Action writes `backlog/<id>.md` from these fields, links it
         to this issue and comments here; if a field is missing it says which, and writes the file once you edit
         the issue. The `status:` label then follows the work
-        ([the mob's issue](https://github.com/Illuminum2/BrutalVanilla/blob/main/docs/workflow.md#the-mobs-issue)).
+        ([the mob's issue](https://github.com/Illuminum2/BrutalVanilla/blob/main/docs/mobs/workflow.md#the-mobs-issue)).
         Fields and their meaning: [backlog/TEMPLATE.md](https://github.com/Illuminum2/BrutalVanilla/blob/main/backlog/TEMPLATE.md).
         Want a mob that you cannot add yourself? Use **Mob idea** instead.
   - type: input

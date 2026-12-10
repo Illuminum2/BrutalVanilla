@@ -1,7 +1,7 @@
 # Clip notes from the musk ox (2026-12-09)
 
 What the musk ox taught (`mobs/musk_ox/build.py`, quadruped, 2.2 blocks long, a low boxy body
-with a hair skirt on short 4x9 legs), one heading per animation name, for `docs/clips/`. All
+with a hair skirt on short 4x9 legs), one heading per animation name, for `docs/mobs/clips/`. All
 numbers are `measure`'s and `joints`'; bull, cow and calf share the clips (the calf at 7/9).
 
 ## walk

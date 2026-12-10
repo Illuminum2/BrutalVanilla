@@ -9,7 +9,7 @@ The concept decides what the model must be able to do before any box
 exists: which parts move follows from what the mob does. Its result is a
 short `mobs/<id>/behaviour.md`, the card's `[animations]` and
 `[variants]`, and reference images in `mobs/<id>/refs/`. The process
-around it is in [the workflow](../../../docs/workflow.md).
+around it is in [the workflow](../../../docs/mobs/workflow.md).
 
 The idea (`idea.md`) already describes the mob in detail. The concept
 adds only what the idea lacks; it never restates it. The contributor
@@ -32,7 +32,7 @@ reading and `behaviour.md` below.
 - The mob's rig in `rigs/<rig>.toml`: the part and animation names you
   must use, and the animations it wants (a run, a way to eat, sleep).
 - The [animation vocabulary](../../../style/animations.toml): every
-  animation's name comes from it ([animating](../../../docs/animating.md#the-vocabulary)).
+  animation's name comes from it ([animating](../../../docs/mobs/animating.md#the-vocabulary)).
 - The [style guide](../../../style/style-guide.md), section Animation: the
   tier is the least the mob gets; the idea's animations come on top, in
   its order.
@@ -57,7 +57,7 @@ this order:
    `sway` plus the gestures and actions its note names, never a clip
    called `idle`; the game turns the head to look and the ears onto a
    sound by itself:
-   [animating](../../../docs/animating.md#what-the-game-moves-itself)).
+   [animating](../../../docs/mobs/animating.md#what-the-game-moves-itself)).
    Every part named
    here becomes its own group with its pivot at the real joint, named
    the rig's way (`front_leg_right`, `ear_left`).
@@ -81,7 +81,7 @@ this order:
   form; `check` does not ask for them in the model.
 - `[forms]` and `[coats]`, with names from the
   [variant vocabulary](../../../style/variants.toml)
-  ([forms and coats](../../../docs/layout.md#forms-and-coats)),
+  ([forms and coats](../../../docs/mobs/layout.md#forms-and-coats)),
   `name = "what differs"` in plain words:
   - `[forms]`: sex and age where they show on the real animal (`female`
     for a hind without antlers or a capercaillie hen, `old` for an ibex
@@ -90,17 +90,17 @@ this order:
     near-black, for dense spruce forests", "winter = thicker and
     greyer"); a coat no mob had yet is added to the vocabulary.
   - Go through every question of
-    [which forms and coats a mob needs](../../../docs/layout.md#forms-and-coats)
+    [which forms and coats a mob needs](../../../docs/mobs/layout.md#forms-and-coats)
     for the real animal, also where the idea names none, and write the
     answers into `behaviour.md` under `## Forms and coats`: what the
     animal shows, whether it is made, and why not where it is not.
   - An animal with a species name of its own is not a form or a coat but
     a mob idea of its own
-    ([a variant or a mob of its own](../../../docs/layout.md#forms-and-coats)):
+    ([a variant or a mob of its own](../../../docs/mobs/layout.md#forms-and-coats)):
     suggest it, do not put it in the card. Conditions (mud) are not made
     for now.
   They are made after the main model is approved
-  ([variants step](../../../docs/workflow.md#the-variants-step)). Ask the
+  ([variants step](../../../docs/mobs/workflow.md#the-variants-step)). Ask the
   contributor which to make; leave a table out if none.
 
 ## Reference images
@@ -151,7 +151,7 @@ it hands you, resolve it, and wait again, until the approval comes; then
 go straight on to the next stage. If you find a problem with the stage
 after its approval and before you set the next one, take the approval
 back with `notes <id> --withdraw "<why>"`
-([taking an approval back](../../../docs/workflow.md#taking-an-approval-back)).
+([taking an approval back](../../../docs/mobs/workflow.md#taking-an-approval-back)).
 Run the wait in the foreground, and
 only when nothing is left to do: only while it blocks does the page show
 you waiting and let the contributor approve; at every other moment it
@@ -161,9 +161,9 @@ again at once, however long the contributor takes. Your turn ends only
 in `notes <id> --wait`, never in the conversation: never end it to ask,
 to report or to say the stage is ready; whenever you are about to stop,
 run the wait instead
-([your turn ends only in `notes --wait`](../../../AGENTS.md#your-turn-ends-only-in-notes---wait)). A note's `attached image:` lines are
+([your turn ends only in `notes --wait`](../../../mobs/AGENTS.md#your-turn-ends-only-in-notes---wait)). A note's `attached image:` lines are
 pictures from the contributor: open those the note needs, one at a time
-([looking at images](../../../AGENTS.md#looking-at-images)).
+([looking at images](../../../mobs/AGENTS.md#looking-at-images)).
 
 Change what they ask; after about three rounds on
 one point without agreement, lay out the options in a question on the
@@ -171,7 +171,7 @@ page and let them choose.
 On the approval, commit and push the concept (workflow step 3.5), set
 `stage = "model"` (the page then switches to the model view by itself),
 set the mob's issue to `status: model`
-([the mob's issue](../../../docs/workflow.md#the-mobs-issue)), and go on with the `mob-model` skill.
+([the mob's issue](../../../docs/mobs/workflow.md#the-mobs-issue)), and go on with the `mob-model` skill.
 
 ## Done when
 

@@ -88,7 +88,7 @@ def add_parsers(sub) -> None:
 
 def _folder(root, mob_id):
     try:
-        return review.mob_folder(root, mob_id)
+        return review.asset_folder(root, mob_id)
     except ValueError as e:
         sys.exit(str(e))
 
@@ -365,7 +365,7 @@ def _wait(folder, timeout):
 def _print_state(folder) -> None:
     """Where the mob stands: the approvals, Ship, an open detour, and a choice the reviewer has not answered."""
     data = review.load_notes(folder)
-    done = review.progress(data["events"])
+    done = review.progress(data["events"], review.stages_of(folder))
     print()
     print(f"now: approved {', '.join(done['approved']) or 'nothing'}; {'shipped' if done['shipped'] else 'not shipped'}"
           + (f"; stage '{done['detour']['stage']}' reopened (a detour), waiting for the reviewer's confirm"

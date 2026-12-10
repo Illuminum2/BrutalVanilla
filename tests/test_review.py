@@ -592,7 +592,7 @@ class PageTexts(unittest.TestCase):
                 found[name] = self.tables(text, "Object.assign(TEXT.{0}, {{", "\n});")
             elif "\n  en: {" in text:
                 found[name] = self.tables(text, "\n  {0}: {{", "\n  },")
-        self.assertEqual(sorted(found), ["core/editor.js", "core/i18n.js", "core/parts.js", "mob/texts.js"])
+        self.assertEqual(sorted(found), ["core/editor.js", "core/i18n.js", "core/parts.js", "item/texts.js", "mob/texts.js"])
         for name, keys in found.items():
             with self.subTest(name):
                 self.assertGreater(len(keys["en"]), 10)

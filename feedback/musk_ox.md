@@ -17,7 +17,7 @@
 
 - The idea file was missing for an owner's issue, so `claim` could not work until the Action was
   re-run ([musk_ox-idea-action-missed-issue](musk_ox-idea-action-missed-issue.md)).
-- A new coat in `style/variants.toml` and clip notes in `docs/clips/` conflict with AGENTS.md's rule
+- A new coat in `style/variants.toml` and clip notes in `docs/mobs/clips/` conflict with AGENTS.md's rule
   against writing outside the mob's folder
   ([musk_ox-new-coat-outside-mob-folder](musk_ox-new-coat-outside-mob-folder.md)); the clip notes
   went into [musk_ox-clip-notes](musk_ox-clip-notes.md), as the ibex did.

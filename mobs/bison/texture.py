@@ -1,4 +1,4 @@
-"""The bison's texture, painted by rules in model space (docs/texturing.md).
+"""The bison's texture, painted by rules in model space (docs/mobs/texturing.md).
 
 Ramps: bear_fur (7 shades, 0 dark .. 6 light) for the coat, panda_brown (4 shades)
 for hooves, nose and eyes, bear_muzzle (5 shades) for the pale horns. Light from the top left; tops lighter, bottoms and

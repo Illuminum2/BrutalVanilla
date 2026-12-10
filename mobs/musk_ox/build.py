@@ -94,7 +94,7 @@ def poses(k=1.0, hips=(0, 10, 9), kneel=16):
     lying = Pose(body=at(0, -5, 0), front_leg_right=rot(-80), front_leg_left=rot(-80),
                  hind_leg_right=rot(80), hind_leg_left=rot(80), head=rot(5), beard=rot(60)) | flare(75)
     return {
-        # Graze: the head down to the grass, the neck filler nearly as far (docs/animating.md, a large gap).
+        # Graze: the head down to the grass, the neck filler nearly as far (docs/mobs/animating.md, a large gap).
         "grazing": Pose(head=rot(-40) + at(0, -2, -0.5), neck=rot(-36) + at(0, -2, -0.5), beard=rot(40)),
         "look_down": look_down,
         "knees_bend": look_down | Pose(front_leg_right=rot(-40), front_leg_left=rot(-40)),
