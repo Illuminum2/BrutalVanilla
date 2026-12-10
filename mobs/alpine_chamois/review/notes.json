@@ -1,0 +1,88 @@
+{
+  "events": [
+    {
+      "at": "2026-12-09T08:55:56Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "concept"
+    },
+    {
+      "at": "2026-12-09T09:00:53Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "model"
+    },
+    {
+      "at": "2026-12-09T09:04:34Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "texture"
+    },
+    {
+      "at": "2026-12-09T09:14:28Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "animated"
+    },
+    {
+      "at": "2026-12-09T09:26:18Z",
+      "committed": "2026-12-09T09:27:21Z",
+      "kind": "ship",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "animated"
+    }
+  ],
+  "mob": "alpine_chamois",
+  "next": 2,
+  "notes": [
+    {
+      "camera": null,
+      "created": "2026-12-09T08:50:06Z",
+      "model": null,
+      "number": 1,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-09T08:49:30Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "graze now, browse later"
+              ],
+              "text": ""
+            },
+            "header": "Eating",
+            "kind": "single",
+            "options": [
+              {
+                "description": "",
+                "label": "graze now, browse later",
+                "recommended": false
+              },
+              {
+                "description": "",
+                "label": "Keep eat_ground",
+                "recommended": false
+              }
+            ],
+            "question": "The idea asks for eat_ground, but that name is for meat-eaters biting food on the ground. A chamois grazes grass and herbs (and browses shrubs). Use graze instead?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-09T08:50:14Z",
+        "change": null,
+        "text": "Kept as drafted: graze is in [animations], browse in [planned]; eat_ground is not used."
+      },
+      "stage": "concept",
+      "status": "accepted",
+      "text": ""
+    }
+  ]
+}
