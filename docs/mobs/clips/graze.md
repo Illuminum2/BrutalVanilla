@@ -82,6 +82,18 @@ graze = { loop = [0.75, 2.75], claims = ["head"] }    # eight nods: way in 0.75 
   chewing left in the way out. Now eight nods, 0.75 to 2.75 s. The hold carries all the
   chewing; nothing in the game needs it short.
 
+- **A tug that reads as one** (saiga antelope, 2026-12): a plain wave
+  on the head reads as nodding, not tearing. One sharp tug per round is
+  `-3 * max(0, sin(2 pi (t - start) / round)) ** 8`, with the chewing
+  (`jaw` and `nose`, period 0.5 s) on top; two rounds of 2 s in a 4 s
+  hold. A medium antelope reaches the grass with the neck at -66, the
+  head -18 and the body -6 about the hind hips, feet planted.
+- **Hanging coat planes swing into the chest** (saiga's winter mane):
+  with the neck down 66 degrees, planes under the neck went 1 texel into
+  the chest and the forelegs. Turn them forward with the neck (50
+  degrees) in the grazing pose; `measure --model <id>.bbmodel:<coat>
+  --pose grazing` shows them.
+
 ## Examples
 
 None the owner has called good yet. The bison's (`mobs/bison/build.py`,
