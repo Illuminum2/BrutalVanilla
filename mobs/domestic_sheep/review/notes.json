@@ -13,10 +13,17 @@
       "open_notes": [],
       "page_lang": "de",
       "stage": "model"
+    },
+    {
+      "at": "2026-12-10T14:03:36Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "de",
+      "stage": "texture"
     }
   ],
   "mob": "domestic_sheep",
-  "next": 4,
+  "next": 6,
   "notes": [
     {
       "camera": null,
@@ -181,8 +188,150 @@
         "text": "Kept: the card's size is now 1.4 x 1.2 x 0.75 blocks (length without the tail, height to the top of the head, width of the wool); measured 1.375 x 1.19 x 0.75, so measured minus card is -0.03, -0.01, 0."
       },
       "stage": "model",
-      "status": "resolved",
+      "status": "accepted",
       "text": ""
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 684,
+        "part": null,
+        "pitch": 24.0,
+        "time": 0.0,
+        "width": 1346,
+        "yaw": 63.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-10T14:01:23Z",
+      "model": "domestic_sheep.bbmodel",
+      "number": 4,
+      "page_lang": "de",
+      "point": {
+        "cube": "wool_body",
+        "face": "up",
+        "part": "body/wool_body",
+        "pivot": [
+          0.0,
+          11.0,
+          0.0
+        ],
+        "pixel": [
+          690,
+          286
+        ],
+        "position": [
+          -5.22,
+          16.0,
+          -5.61
+        ],
+        "side": "top",
+        "texel": [
+          25,
+          12
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T14:02:05Z",
+        "change": "a8478fb03c12",
+        "evidence": {
+          "region": [
+            658,
+            254,
+            722,
+            318
+          ],
+          "region_changed": 1121,
+          "region_pixels": 4096,
+          "view_changed": 25896,
+          "view_pixels": 920664
+        },
+        "text": "Calmer wool: the locks are larger, soft clumps (noise scale 1.2 -> 2.5 texels, break_up scale 1.5 -> 3), less dithering (shift 0.9 -> 0.5) and fewer single specks (speckle 5% -> 1.5%). On the wool body: texels that differ from both neighbours 25% -> 18%, largest one-colour square on the flanks 2x2 -> 4x4, colours per flank 5 -> 4."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "Make the body texture less noisy so it looks more wooly",
+      "version": {
+        "built": "2026-12-10T13:59:53Z",
+        "hash": "b450b1b2661b"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 697,
+        "part": null,
+        "pitch": 21.0,
+        "time": 0.0,
+        "width": 1346,
+        "yaw": 20.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-10T14:01:41Z",
+      "model": "domestic_sheep.bbmodel",
+      "number": 5,
+      "page_lang": "de",
+      "point": {
+        "cube": "skull",
+        "face": "north",
+        "part": "body/neck/head",
+        "pivot": [
+          0.0,
+          15.0,
+          -9.0
+        ],
+        "pixel": [
+          658,
+          313
+        ],
+        "position": [
+          -2.47,
+          15.86,
+          -13.0
+        ],
+        "side": "front",
+        "texel": [
+          33,
+          29
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T14:02:46Z",
+        "change": "141b52f5f37b",
+        "evidence": {
+          "region": [
+            626,
+            281,
+            690,
+            345
+          ],
+          "region_changed": 857,
+          "region_pixels": 4096,
+          "view_changed": 19878,
+          "view_pixels": 938162
+        },
+        "text": "Eyes wrapped round the skull's front corners, so they show from the front and the side: each eye now 4 texels instead of 2 (2 on the front face, 2 on the side), at y 16, the dark pupil on the corner and the amber iris beside it on both faces. Skull front row 1: pupil iris . . iris pupil. The blink closes all 4. The skull side's colour warning is gone (8 -> 6 colours)."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "Put the eyes in the front not just the side and make them a bit bigger",
+      "version": {
+        "built": "2026-12-10T13:59:53Z",
+        "hash": "b450b1b2661b"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
     }
   ]
 }

@@ -49,6 +49,8 @@ Face grid, the head from the front (one character a texel; x from the mob's righ
 
 from brutalvanilla.build import Box, Model, Part, mirror
 
+import texture
+
 # Measures as names, so a form (the ram, the lamb) can change them.
 EWE = dict(
     leg=(2, 8, 2),          # bare leg
@@ -124,4 +126,7 @@ def build(form=None):
         body.add(part)
         body.add(mirror(part))
 
+    name = mob.name if form is None else f"{mob.name}_{form}"
+    mob.add_texture(name, texture.paint(mob, form=form))
+    mob.add_texture(f"{name}_blink", texture.paint(mob, blink=True, form=form))
     return mob

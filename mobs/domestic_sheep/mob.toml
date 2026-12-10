@@ -6,9 +6,9 @@ real_animal = "Domestic sheep (Ovis aries)"
 habitat = "Pastures and hill meadows"
 size = { length = 1.4, height = 1.2, width = 0.75 }   # blocks, standing
 neighbours = ["sheep", "goat"]
-stage = "model"
+stage = "texture"
 source = "script"
-palettes = []
+palettes = ["sheep_wool", "sheep_skin", "skunk_black", "bear_muzzle"]
 authors = ["AntonGschwendtner"]
 tools = "build.py with a coding agent"
 
