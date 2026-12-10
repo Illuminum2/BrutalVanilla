@@ -119,7 +119,7 @@ note's point is on (the model's centre without one); the button's tooltip
 says the directions in words. Use them to say which way a part should turn
 ("head pitch -10"; [turns](vocabulary.md#turns-pitch-yaw-roll)). **Beside it**
 shows a second model (a form or coat) at the same camera, animation and
-time, at the main model's scale (a calf beside the adult is drawn smaller;
+time, each named over its view, at the main model's scale (a calf beside the adult is drawn smaller;
 each model stays centred in its own view, so their ground plates need not
 line up), and with hidden parts hidden in both. The part list folds away
 while a model is beside, so as not to cover it; a note on the model beside
@@ -235,8 +235,15 @@ Notes are how you ask for changes:
 - An answered note shows the agent's answer and, for a point of the
   model, your view before and after the change: click the note for both
   **side by side** at the same size (with **Earlier round** and **Later
-  round** when the note has several; **Show on the model** takes the
-  viewer to the note's view). Then one of three:
+  round**, or ← and →, when the note has several; **Show on the model**
+  takes the viewer to the note's view). The view opens zoomed on the
+  pixels that differ and says how many there are; scroll to zoom and
+  drag to pan, and both pictures move together (**Zoom to the change**
+  and **Whole picture** frame them again). **Swipe** lays the after
+  picture over the before, cut at a line you drag; **Flip** shows one at
+  a time in the same place, and Space or a click switches. **Mark
+  changes** colours the pixels that differ over the faded picture. Then
+  one of three:
   - **Accept** it.
   - **Add instructions**: say what is still wrong or what more you want.
     It goes to the same note, which is in work again and keeps its

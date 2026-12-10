@@ -71,6 +71,12 @@ const TEXT = {
     accept_all: "Accept all ({0})", accept_all_ask: "Accept all {0} answered notes?", accept_all_yes: "Accept all",
     compare_title: "Note #{0}: before and after", compare_round: "Round {0} of {1}",
     earlier_round: "Earlier round", later_round: "Later round", show_on_model: "Show on the model",
+    cmp_pair: "Side by side", cmp_swipe: "Swipe", cmp_flip: "Flip", cmp_marks: "Mark changes",
+    cmp_change: "Zoom to the change", cmp_whole: "Whole picture", cmp_split: "The line between before and after: drag it, or move it with ← →",
+    cmp_changed: "{0} px differ.", cmp_same: "No pixel differs.",
+    cmp_hint_pair: "Scroll to zoom, drag to pan: both pictures move together.",
+    cmp_hint_swipe: "Before left of the line, after right of it: drag the line. Scroll to zoom, drag to pan.",
+    cmp_hint_flip: "Space or a click switches between before and after in the same place. Scroll to zoom, drag to pan.",
     where_general: "General note", where_ref: "Reference {0}, pixel {1}", where_heading: "{0}: “{1}”",
     where_point: "{0} › {1} › {2} face › texel {3}", looking_up: "Looking up the point…",
     nothing_here: "Nothing of the model here: a general note", lookup_failed: "Could not look up the point: {0}",
@@ -166,6 +172,12 @@ const TEXT = {
     accept_all: "Alle annehmen ({0})", accept_all_ask: "Alle {0} beantworteten Notizen annehmen?", accept_all_yes: "Alle annehmen",
     compare_title: "Notiz #{0}: vorher und nachher", compare_round: "Runde {0} von {1}",
     earlier_round: "Frühere Runde", later_round: "Spätere Runde", show_on_model: "Am Modell zeigen",
+    cmp_pair: "Nebeneinander", cmp_swipe: "Schieber", cmp_flip: "Umschalten", cmp_marks: "Änderungen markieren",
+    cmp_change: "Auf die Änderung zoomen", cmp_whole: "Ganzes Bild", cmp_split: "Die Linie zwischen vorher und nachher: ziehen oder mit ← → verschieben",
+    cmp_changed: "{0} px unterscheiden sich.", cmp_same: "Kein Pixel unterscheidet sich.",
+    cmp_hint_pair: "Scrollen zoomt, Ziehen verschiebt: beide Bilder bewegen sich zusammen.",
+    cmp_hint_swipe: "Links der Linie vorher, rechts nachher: die Linie ziehen. Scrollen zoomt, Ziehen verschiebt.",
+    cmp_hint_flip: "Leertaste oder ein Klick wechselt am selben Ort zwischen vorher und nachher. Scrollen zoomt, Ziehen verschiebt.",
     where_general: "Allgemeine Notiz", where_ref: "Referenz {0}, Pixel {1}", where_heading: "{0}: „{1}“",
     where_point: "{0} › {1} › Seite {2} › Texel {3}", looking_up: "Suche den Punkt…",
     nothing_here: "Hier ist nichts vom Modell: eine allgemeine Notiz", lookup_failed: "Punkt nicht gefunden: {0}",
@@ -475,8 +487,9 @@ const PLAY_TABS = ["animated", "variants"];
 function mainFile() { return `${state.info.mob}.bbmodel`; }
 function hasVariants() { return Boolean(state.info && state.info.variants && state.info.variants.length); }
 function variantLabel(file) {
-  const v = file !== mainFile() && state.info.variants.find((x) => x.file === file);
-  return v ? v.name : t("main_model");
+  if (file === mainFile()) return t("main_model");
+  const v = (state.info.variants || []).find((x) => x.file === file);
+  return v ? v.name : file.replace(/\.bbmodel/, "");          // an old variant the card no longer names
 }
 // A look is a model file, with ":coat" for one of the card's coats.
 function splitLook(look) { const i = look.indexOf(":"); return i < 0 ? [look, ""] : [look.slice(0, i), look.slice(i + 1)]; }
@@ -876,7 +889,7 @@ function drawOverlays(slot) {
   const choice = choiceShown();
   slot.cap.hidden = !state.compare && !choice && state.tab !== "variants";
   slot.cap.classList.toggle("option", choice);
-  slot.cap.textContent = choice ? optionCaption(slot.n - 1) : slot.model();
+  slot.cap.textContent = choice ? optionCaption(slot.n - 1) : variantLabel(slot.model());
   slot.pins.textContent = "";
   const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
   for (const note of state.notes && !choice ? state.notes.notes : []) {
@@ -1824,18 +1837,48 @@ $("acceptall").addEventListener("click", async () => {
   await loadNotes();
 });
 
-// --- before and after side by side ---------------------------------------------------------------
+// --- before and after ----------------------------------------------------------------------------
 
-// One view with a round's before and after next to each other at the same size (stacked on a narrow window),
-// the latest answered round first; a thread's earlier rounds are a step back.
-const comparing = { note: null, round: 0 };
+// One view with a round's before and after, the latest answered round first; a thread's earlier rounds are a
+// step back. Three ways to look at them: side by side (stacked on a narrow window), swipe (the after picture
+// over the before, cut at a line that is dragged) and flip (one picture at a time, in the same place). Both
+// pictures zoom and pan together, and the view starts on the pixels that differ, found here from the two
+// pictures (the note's points count too); Mark changes colours them over the faded picture.
+const MIN_FRAME = 160;          // picture pixels the view on the change shows at least, across and down
+const comparing = {
+  note: null, round: 0,
+  mode: "pair",                 // pair, swipe or flip; kept from note to note
+  marks: false,                 // the pixels that differ are coloured
+  flipped: false,               // flip shows the after picture
+  split: 0.5,                   // where the swipe line is, of the view's width
+  src: "",                      // the after picture's URL: the round whose pictures are loaded
+  load: 0,                      // counts loads, so that a late one for another round is dropped
+  missing: { before: false, after: false },
+  found: null,                  // what comparePictures found, once both pictures are loaded
+  view: null,                   // {cx, cy, s}: the picture pixel at the centre of each view, screen pixels per pixel
+};
+
+// The two views; the second shows the after picture beside the first's before, and is hidden otherwise. Each
+// zooms and pans with panZoom, and the other follows.
+const cmpPanes = [1, 2].map((n) => {
+  const area = $("cmparea" + n), content = area.querySelector(".cmpcontent");
+  const pane = { area, content, before: content.querySelector(".before"), after: content.querySelector(".after"),
+    marks: content.querySelector(".marks"), left: area.querySelector(".left"), right: area.querySelector(".right"),
+    missing: area.querySelector(".missing") };
+  pane.zoom = panZoom(area, content, (v) => {
+    comparing.view = { cx: (area.clientWidth / 2 - v.x) / v.s, cy: (area.clientHeight / 2 - v.y) / v.s, s: v.s };
+    placeViews();
+  });
+  return pane;
+});
 
 function openCompare(note, round) {
   const rounds = pictureRounds(note);
   comparing.note = note;
   comparing.round = round || rounds[rounds.length - 1];
+  comparing.flipped = false;
+  if (!$("compareview").open) $("compareview").showModal();      // open first: the views are framed by their size
   renderCompare();
-  if (!$("compareview").open) $("compareview").showModal();
 }
 
 function renderCompare() {
@@ -1850,22 +1893,148 @@ function renderCompare() {
   $("compareprev").hidden = $("comparenext").hidden = $("compareround").hidden = rounds.length < 2;
   $("compareprev").disabled = at <= 0;
   $("comparenext").disabled = at >= rounds.length - 1;
-  for (const which of ["before", "after"]) {
-    const img = $("compare" + which), missing = $(`compare${which}missing`);
-    const src = `${shotUrl(note, comparing.round, which)}?v=${encodeURIComponent(round.reply.at)}`;
-    missing.textContent = t("no_image", t(which));
-    img.alt = `#${note.number} ${t(which)}`;
-    if (!img.src.endsWith(src)) {
-      img.hidden = false;
-      missing.hidden = true;
-      img.src = src;
-    }
-  }
+  const url = (which) => `${shotUrl(note, comparing.round, which)}?v=${encodeURIComponent(round.reply.at)}`;
+  if (comparing.src !== url("after")) loadPictures(url("before"), url("after"));
+  for (const pane of cmpPanes) for (const which of ["before", "after"]) pane[which].alt = `#${note.number} ${t(which)}`;
+  showComparison();
   const head = round.kind === "note" ? [] : [el("b", { textContent: t(round.kind === "instruction" ? "round_instruction"
     : round.text ? "round_revert" : "round_revert_plain") }), " "];
   const words = round.original || round.text;
   $("comparetext").replaceChildren(...head, words || "", ...(words || head.length ? [el("br")] : []),
     el("b", { textContent: t("agent") }), " " + tr(round.reply.text));
+}
+
+// The round's two pictures into both views; then what differs, and the view on it.
+async function loadPictures(before, after) {
+  const load = ++comparing.load;
+  Object.assign(comparing, { src: after, found: null, missing: { before: false, after: false } });
+  for (const pane of cmpPanes) { pane.before.src = before; pane.after.src = after; }
+  const { before: a, after: b } = cmpPanes[0];
+  const shown = await Promise.all([a, b].map((img) => img.decode().then(() => true, () => false)));
+  if (load !== comparing.load) return;
+  comparing.missing = { before: !shown[0], after: !shown[1] };       // written on another computer
+  if (shown[0] || shown[1]) {
+    const found = comparing.found = comparePictures(shown[0] && a, shown[1] && b);
+    const [w, h] = found.size;
+    for (const pane of cmpPanes) {
+      Object.assign(pane.content.style, { width: w + "px", height: h + "px" });
+      Object.assign(pane.marks, { width: w, height: h });
+      if (found.marks) pane.marks.getContext("2d").putImageData(found.marks, 0, 0);
+    }
+    if (found.change) frame(found.change); else frameWhole();
+  }
+  showComparison();
+}
+
+// What differs between the pictures (either may be missing): how many pixels and their box ([x0, y0, x1, y1]
+// in picture pixels, with the note's points), and the marks layer: the pixels that differ in the mark colour
+// over the rest faded.
+function comparePictures(before, after) {
+  const w = (after || before).naturalWidth, h = (after || before).naturalHeight;
+  const pixels = (img) => {
+    const g = el("canvas", { width: w, height: h }).getContext("2d", { willReadFrequently: true });
+    g.drawImage(img, 0, 0);
+    return g.getImageData(0, 0, w, h).data;
+  };
+  const both = Boolean(before && after) && before.naturalWidth === w && before.naturalHeight === h;
+  if (!both) return { size: [w, h], changed: 0, marks: null, change: null };
+  const a = pixels(before), b = pixels(after);
+  const style = getComputedStyle(document.documentElement);
+  const rgb = (name) => [1, 3, 5].map((i) => parseInt(style.getPropertyValue(name).trim().slice(i, i + 2), 16));
+  const mark = [...rgb("--mark"), 235], veil = [...rgb("--surface"), 170];
+  const marks = new ImageData(w, h), change = [w, h, 0, 0];
+  const grow = (x, y) => {
+    change[0] = Math.min(change[0], x); change[1] = Math.min(change[1], y);
+    change[2] = Math.max(change[2], x + 1); change[3] = Math.max(change[3], y + 1);
+  };
+  let changed = 0;
+  for (let y = 0, i = 0; y < h; y++) {
+    for (let x = 0; x < w; x++, i += 4) {
+      const differs = a[i] !== b[i] || a[i + 1] !== b[i + 1] || a[i + 2] !== b[i + 2];
+      if (differs) { changed++; grow(x, y); }
+      marks.data.set(differs ? mark : veil, i);
+    }
+  }
+  if (changed) for (const point of notePoints(comparing.note)) if (point.pixel) grow(...point.pixel);
+  return { size: [w, h], changed, marks, change: changed ? change : null };
+}
+
+// The view on a box of the pictures, with a margin, at least MIN_FRAME across and down.
+function frame(box, margin = 1.25) {
+  const [x0, y0, x1, y1] = box, area = cmpPanes[0].area;
+  const s = Math.min(area.clientWidth / (Math.max(MIN_FRAME, x1 - x0) * margin),
+    area.clientHeight / (Math.max(MIN_FRAME, y1 - y0) * margin));
+  comparing.view = { cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, s };
+  placeViews();
+}
+
+function frameWhole() { frame([0, 0, ...comparing.found.size], 1); }
+
+// Both views on the same pixel at the same zoom, whatever their size.
+function placeViews() {
+  const v = comparing.view;
+  if (!v) return;
+  for (const pane of cmpPanes) {
+    pane.zoom.set({ x: pane.area.clientWidth / 2 - v.cx * v.s, y: pane.area.clientHeight / 2 - v.cy * v.s, s: v.s });
+  }
+  placeSplit();
+}
+
+// The swipe line, and the after picture cut at it.
+function placeSplit() {
+  const pane = cmpPanes[0], v = comparing.view, swipe = shownMode() === "swipe";
+  $("comparesplit").hidden = !swipe;
+  pane.after.style.clipPath = "";
+  if (!swipe || !v) return;
+  const x = comparing.split * pane.area.clientWidth;
+  $("comparesplit").style.left = x + "px";
+  const cut = (x - (pane.area.clientWidth / 2 - v.cx * v.s)) / v.s;      // in picture pixels
+  pane.after.style.clipPath = `inset(0 0 0 ${Math.max(0, cut)}px)`;
+}
+
+// Swipe and flip need both pictures; without one, they are side by side.
+function shownMode() {
+  return comparing.missing.before || comparing.missing.after ? "pair" : comparing.mode;
+}
+
+// What the views show in the chosen way of looking, their labels and the controls.
+function showComparison() {
+  const mode = shownMode(), { found, missing } = comparing;
+  for (const b of $("comparemode").querySelectorAll("button")) {
+    b.setAttribute("aria-pressed", String(b.dataset.mode === mode));
+    b.disabled = b.dataset.mode !== "pair" && (missing.before || missing.after);
+  }
+  const shows = [mode === "pair" ? ["before"] : mode === "swipe" ? ["before", "after"]
+    : [comparing.flipped ? "after" : "before"], ["after"]];
+  cmpPanes.forEach((pane, n) => {
+    const which = shows[n], gone = which.find((w) => missing[w]);
+    pane.before.hidden = !which.includes("before");
+    pane.after.hidden = !which.includes("after");
+    pane.marks.hidden = !comparing.marks || !found || !found.marks;
+    pane.content.hidden = Boolean(gone);
+    pane.missing.hidden = !gone;
+    pane.missing.textContent = gone ? t("no_image", t(gone)) : "";
+    pane.left.className = `cmplabel left ${which[0]}`;
+    pane.left.textContent = t(which[0]);
+    pane.right.hidden = which.length < 2;
+    pane.right.className = "cmplabel right after";
+    pane.right.textContent = t("after");
+  });
+  cmpPanes[1].area.hidden = mode !== "pair";
+  $("comparestage").classList.toggle("single", mode !== "pair");
+  const diff = Boolean(found && found.marks);
+  $("comparemarks").setAttribute("aria-pressed", String(comparing.marks));
+  $("comparemarks").disabled = !diff;
+  $("comparechange").disabled = !found || !found.change;
+  $("comparewhole").disabled = !found;
+  $("comparediff").textContent = !diff ? "" : found.changed ? t("cmp_changed", found.changed.toLocaleString(state.lang)) : t("cmp_same");
+  $("comparehint").textContent = t("cmp_hint_" + mode);
+  placeViews();
+}
+
+function flipCompare() {
+  comparing.flipped = !comparing.flipped;
+  showComparison();
 }
 
 function stepCompare(by) {
@@ -1876,20 +2045,43 @@ function stepCompare(by) {
   renderCompare();
 }
 
-for (const which of ["before", "after"]) {
-  $("compare" + which).addEventListener("error", () => {         // written on another computer
-    $("compare" + which).hidden = true;
-    $(`compare${which}missing`).hidden = false;
-  });
+for (const b of $("comparemode").querySelectorAll("button")) {
+  b.addEventListener("click", () => { comparing.mode = b.dataset.mode; showComparison(); });
 }
+$("comparemarks").addEventListener("click", () => { comparing.marks = !comparing.marks; showComparison(); });
+$("comparechange").addEventListener("click", () => frame(comparing.found.change));
+$("comparewhole").addEventListener("click", frameWhole);
+$("cmparea1").addEventListener("click", () => { if (shownMode() === "flip") flipCompare(); });    // not after a pan
+new ResizeObserver(placeViews).observe($("comparestage"));
+// the swipe line follows the pointer while it is held, and the arrow keys while it has the focus
+$("comparesplit").addEventListener("pointerdown", (e) => $("comparesplit").setPointerCapture(e.pointerId));
+$("comparesplit").addEventListener("pointermove", (e) => {
+  if (!$("comparesplit").hasPointerCapture(e.pointerId)) return;
+  const r = $("cmparea1").getBoundingClientRect();
+  comparing.split = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
+  placeSplit();
+});
+$("comparesplit").addEventListener("keydown", (e) => {
+  if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+  e.preventDefault();
+  e.stopPropagation();                                             // the arrows step the rounds elsewhere
+  comparing.split = Math.min(1, Math.max(0, comparing.split + (e.key === "ArrowLeft" ? -0.05 : 0.05)));
+  placeSplit();
+});
 $("compareprev").addEventListener("click", () => stepCompare(-1));
 $("comparenext").addEventListener("click", () => stepCompare(1));
-$("compareview").addEventListener("keydown", (e) => {
+// on the document: a button that had the focus may have been disabled (another round), which leaves it to the body
+document.addEventListener("keydown", (e) => {
+  if (!$("compareview").open) return;
   if (e.key === "ArrowLeft") stepCompare(-1);
   if (e.key === "ArrowRight") stepCompare(1);
+  if (e.key === " " && shownMode() === "flip") { e.preventDefault(); flipCompare(); }
 });
 $("compareclose").addEventListener("click", () => $("compareview").close());
-$("compareview").addEventListener("close", () => { comparing.note = null; });
+$("compareview").addEventListener("close", () => {
+  Object.assign(comparing, { note: null, src: "", found: null, view: null });
+  comparing.load++;                                                // a load still under way is dropped
+});
 $("compareshow").addEventListener("click", () => {
   const note = comparing.note;
   $("compareview").close();
@@ -2567,8 +2759,9 @@ document.addEventListener("pointerdown", () => { clearTimeout(tipTimer); hoverTi
 // --- pan and zoom of an image (the texture sheet, a reference beside the model or enlarged) -----------------
 
 // Scrolling (or a pinch) zooms at the pointer and dragging pans. A click that was not a drag still reaches the
-// image (a note, a painted texel); reset() puts it back.
-function panZoom(area, content) {
+// image (a note, a painted texel); reset() puts it back, set() puts it where the caller wants. onChange hears
+// each zoom and pan by the pointer (the before and after view keeps its pictures together with it).
+function panZoom(area, content, onChange = () => {}) {
   const v = { x: 0, y: 0, s: 1 };
   let drag = null, dragged = false;
   const apply = () => {
@@ -2587,6 +2780,7 @@ function panZoom(area, content) {
     const s = Math.min(40, Math.max(0.25, v.s * Math.exp(-step * 0.005)));
     Object.assign(v, { x: e.clientX - lx * s - left, y: e.clientY - ly * s - top, s });
     apply();
+    onChange(v);
   }, { passive: false });
   area.addEventListener("pointerdown", (e) => {
     if (e.button !== 0 || e.target.closest("button, a, input")) return;
@@ -2601,6 +2795,7 @@ function panZoom(area, content) {
     area.classList.add("panning");
     Object.assign(v, { x: drag.vx + dx, y: drag.vy + dy });
     apply();
+    onChange(v);
   });
   window.addEventListener("pointerup", () => {
     if (!drag) return;
@@ -2611,7 +2806,10 @@ function panZoom(area, content) {
   area.addEventListener("click", (e) => {                 // the click that ends a drag is not a click on the image
     if (dragged) { e.stopPropagation(); e.preventDefault(); dragged = false; }
   }, true);
-  return { reset() { Object.assign(v, { x: 0, y: 0, s: 1 }); apply(); } };
+  return {
+    reset() { Object.assign(v, { x: 0, y: 0, s: 1 }); apply(); },
+    set(to) { Object.assign(v, to); apply(); },
+  };
 }
 
 // --- the texture sheet ---------------------------------------------------------------------------
@@ -2964,7 +3162,7 @@ function fillModels() {
   const compare = $("compare");
   compare.length = 1;
   for (const m of state.info.models) {
-    if (m !== state.model) compare.append(new Option(m, m, false, m === state.compare));
+    if (m !== state.model) compare.append(new Option(variantLabel(m), m, false, m === state.compare));
   }
   if (!state.info.models.includes(state.compare) || state.compare === state.model) state.compare = "";
   compare.value = state.compare;

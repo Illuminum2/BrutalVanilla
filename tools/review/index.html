@@ -232,11 +232,31 @@
     <button type="button" id="compareprev" data-i18n="earlier_round">Earlier round</button>
     <span id="compareround"></span>
     <button type="button" id="comparenext" data-i18n="later_round">Later round</button>
+    <div class="seg" id="comparemode" role="group">
+      <button type="button" data-mode="pair" data-i18n="cmp_pair">Side by side</button>
+      <button type="button" data-mode="swipe" data-i18n="cmp_swipe">Swipe</button>
+      <button type="button" data-mode="flip" data-i18n="cmp_flip">Flip</button>
+    </div>
+    <button type="button" id="comparemarks" class="toggle" aria-pressed="false" data-i18n="cmp_marks">Mark changes</button>
+    <span class="comparezoom">
+      <button type="button" id="comparechange" data-i18n="cmp_change">Zoom to the change</button>
+      <button type="button" id="comparewhole" data-i18n="cmp_whole">Whole picture</button>
+    </span>
   </div>
-  <div class="comparepair">
-    <figure><figcaption data-i18n="before">before</figcaption><img id="comparebefore" alt=""><p id="comparebeforemissing" class="missing" hidden></p></figure>
-    <figure><figcaption data-i18n="after">after</figcaption><img id="compareafter" alt=""><p id="compareaftermissing" class="missing" hidden></p></figure>
+  <div class="comparestage" id="comparestage">
+    <div class="cmparea" id="cmparea1">
+      <div class="cmpcontent"><img class="before" alt=""><img class="after" alt=""><canvas class="marks"></canvas></div>
+      <span class="cmplabel left"></span><span class="cmplabel right"></span>
+      <button type="button" class="cmpsplit" id="comparesplit" data-i18n-title="cmp_split" hidden></button>
+      <p class="missing" hidden></p>
+    </div>
+    <div class="cmparea" id="cmparea2">
+      <div class="cmpcontent"><img class="before" alt=""><img class="after" alt=""><canvas class="marks"></canvas></div>
+      <span class="cmplabel left"></span><span class="cmplabel right"></span>
+      <p class="missing" hidden></p>
+    </div>
   </div>
+  <p class="comparehint"><span id="comparediff"></span> <span id="comparehint"></span></p>
   <p id="comparetext" class="comparetext"></p>
   <div class="row"><button type="button" id="compareshow" data-i18n="show_on_model">Show on the model</button></div>
 </dialog>

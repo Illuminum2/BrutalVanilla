@@ -448,31 +448,54 @@ window.Editor = (() => {
   // --- drawing over the model ----------------------------------------------------------------------------
 
   const VERTEX = `#version 300 es
-in vec3 aPos; in vec4 aColor;
+in vec3 aPos; in vec4 aColor; in vec2 aUv;
 uniform mat4 uView; uniform mat4 uModel; uniform float uBias;
-out vec4 vColor;
+out vec4 vColor; out vec2 vUv;
 void main() {
   gl_Position = uView * (uModel * vec4(aPos, 1.0));
   gl_Position.z += uBias * gl_Position.w;
   vColor = aColor;
+  vUv = aUv;
 }`;
+  // uGrid: the viewer's texel grid over paint on a model face, at the sheet's texel coordinates (vUv)
   const FRAGMENT = `#version 300 es
 precision highp float;
-in vec4 vColor; out vec4 color;
-void main() { color = vec4(vColor.rgb * vColor.a, vColor.a); }`;
+in vec4 vColor; in vec2 vUv; uniform bool uGrid; out vec4 color;
+void main() {
+  vec3 c = vColor.rgb;
+  if (uGrid) {
+    vec2 w = fwidth(vUv);
+    vec2 f = fract(vUv);
+    if (f.x < w.x || f.y < w.y) c *= ${GRID_DARKEN};
+  }
+  color = vec4(c * vColor.a, vColor.a);
+}`;
+
+  // How far in front of a cube's own faces each layer of the sketch is drawn, in the viewer's tie steps
+  // (GLViewer.tieStep). The pieces lie in the faces' planes, never lifted off them, so the depth tie decides:
+  // paint on a model face only half a step, so it covers its own face but not a face of a cube earlier in the
+  // model in the same plane (the viewer shows that one in front); the voxels and the selection further; paint
+  // on a voxel half a step in front of the voxel; edges in front of all, so they stay over paint. Triangles also
+  // come one pixel's depth slope nearer (polygon offset): a piece's corners are other points of the plane than
+  // its face's, so where the plane is seen at a grazing angle its depth differs by more than a few steps.
+  const TIES = { facePaint: 0.5, sketch: 2, voxelPaint: 2.5, lines: 3 };
+  const STRIDE = 9;                                  // floats per vertex: x, y, z, r, g, b, a, u, v
 
   let colors = null;
   matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { colors = null; });
   const hex = (h) => [parseInt(h.slice(0, 2), 16) / 255, parseInt(h.slice(2, 4), 16) / 255, parseInt(h.slice(4, 6), 16) / 255];
 
-  // The face brightness of the viewer's shader (render.shade) for a normal in the cube's frame.
+  // The face brightness of the viewer's shader (render.shade) for a normal in the cube's frame, rounded to 1/256.
   function shadeOf(scene, matrix, normal) {
     let n = linear(matrix, normal);
     const len = Math.hypot(...n);
     n = len > 0 ? scale3(n, 1 / len) : normal;
     const s = scene.shade;
-    return Math.min(1, n[0] * n[0] * s.left_right + n[2] * n[2] * s.front_back + n[1] * n[1] * (n[1] > 0 ? s.top : s.bottom));
+    const light = n[0] * n[0] * s.left_right + n[2] * n[2] * s.front_back + n[1] * n[1] * (n[1] > 0 ? s.top : s.bottom);
+    return Math.floor(Math.min(1, light) * 256 + 0.5) / 256;
   }
+  // A painted colour as the viewer shades a texel of the texture: rounded to the 8 bits it shows.
+  const shadedTexel = (colour, s) => [...hex(colour).map((c) => Math.floor(c * 255 * s + 0.5) / 255), 1];
 
   const BOX_FACES = [[0, 1], [0, -1], [1, 1], [1, -1], [2, 1], [2, -1]];
   // The 4 corners of a box's face with outward normal (axis, sign).
@@ -492,10 +515,13 @@ void main() { color = vec4(vColor.rgb * vColor.a, vColor.a); }`;
     return out;
   }
 
-  // Everything to draw over one cube: triangles and lines in its own frame, [x, y, z, r, g, b, a] per vertex.
-  function geometryOf(scene, i, matrix, layer, chosen) {
-    const tris = [], lines = [], faint = [];
-    const push = (out, p, c) => out.push(p[0], p[1], p[2], c[0], c[1], c[2], c[3]);
+  // Everything to draw over one cube, in its own frame, [x, y, z, r, g, b, a, u, v] per vertex (u, v: the sheet's
+  // texel coordinates of paint on a model face): the paint on model faces and on voxels, the voxels' and the
+  // selection's triangles, and lines. Paint on a face turned away is left out, as the viewer culls the face (a
+  // flat plane's two faces lie in one plane).
+  function geometryOf(scene, i, matrix, layer, chosen, toward) {
+    const facePaint = [], voxelPaint = [], tris = [], lines = [], faint = [];
+    const push = (out, p, c, uv = [0, 0]) => out.push(p[0], p[1], p[2], c[0], c[1], c[2], c[3], uv[0], uv[1]);
     const cube = scene.cubes[i];
     const box = info(scene).boxes[i];
     for (const v of layer.voxels) {
@@ -514,22 +540,25 @@ void main() { color = vec4(vColor.rgb * vColor.a, vColor.a); }`;
       }
     }
     for (const p of layer.texels) {
-      let q, normal;
+      let q, uvs = [], normal, out;
       if (p.voxel) {                                // a face of a sketched voxel
         const [axis, sign] = AXIS_OF[p.face];
         normal = [0, 0, 0];
         normal[axis] = sign;
-        q = boxFace(p.voxel, add3(p.voxel, [1, 1, 1]), axis, sign).map((c) => add3(c, scale3(normal, 0.02)));
+        q = boxFace(p.voxel, add3(p.voxel, [1, 1, 1]), axis, sign);
+        out = voxelPaint;
       } else {
         const face = cube.faces.find((f) => f.face === p.face);
         if (!face) continue;
         normal = face.normal;
         const [u, v] = p.sheet;
-        q = [[u, v], [u + 1, v], [u + 1, v + 1], [u, v + 1]].map((uv) => add3(pointOf(face, uv), scale3(normal, 0.02)));
+        uvs = [[u, v], [u + 1, v], [u + 1, v + 1], [u, v + 1]];
+        q = uvs.map((uv) => pointOf(face, uv));
+        out = facePaint;
       }
-      const s = shadeOf(scene, matrix, normal);
-      const c = hex(p.colour);
-      for (const k of [0, 1, 2, 0, 2, 3]) push(tris, q[k], [c[0] * s, c[1] * s, c[2] * s, 1]);
+      if (dot3(linear(matrix, normal), toward) <= 1e-9) continue;
+      const c = shadedTexel(p.colour, shadeOf(scene, matrix, normal));
+      for (const k of [0, 1, 2, 0, 2, 3]) push(out, q[k], c, uvs[k]);
     }
     if (chosen && chosen.whole) {
       const grow = 0.03;
@@ -555,7 +584,7 @@ void main() { color = vec4(vColor.rgb * vColor.a, vColor.a); }`;
       const [min, max] = cellBox(cell);
       for (const p of boxEdges(min, max)) push(lines, p, [...colors.muted.slice(0, 3), 1]);
     }
-    return { tris, lines, faint };
+    return { facePaint, voxelPaint, tris, lines, faint };
   }
 
   function program(viewer) {
@@ -574,8 +603,9 @@ void main() { color = vec4(vColor.rgb * vColor.a, vColor.a); }`;
       })();
       viewer.sketchProgram = {
         program: compiled, buffer: gl.createBuffer(),
-        at: Object.fromEntries(["uView", "uModel", "uBias"].map((n) => [n, gl.getUniformLocation(compiled, n)])),
+        at: Object.fromEntries(["uView", "uModel", "uBias", "uGrid"].map((n) => [n, gl.getUniformLocation(compiled, n)])),
         pos: gl.getAttribLocation(compiled, "aPos"), color: gl.getAttribLocation(compiled, "aColor"),
+        uv: gl.getAttribLocation(compiled, "aUv"),
       };
     }
     return viewer.sketchProgram;
@@ -597,7 +627,7 @@ void main() { color = vec4(vColor.rgb * vColor.a, vColor.a); }`;
     return per;
   }
 
-  function overlay(viewer, view) {
+  function overlay(viewer, view, fr, options) {
     const scene = viewer.scene;
     if (viewer === slots[0].viewer) { Parts.follow(scene); syncTab(); }
     const per = layersOn(scene);
@@ -613,34 +643,45 @@ void main() { color = vec4(vColor.rgb * vColor.a, vColor.a); }`;
     gl.useProgram(p.program);
     gl.uniformMatrix4fv(p.at.uView, false, view);
     gl.bindBuffer(gl.ARRAY_BUFFER, p.buffer);
-    gl.enableVertexAttribArray(p.pos);
-    gl.enableVertexAttribArray(p.color);
-    gl.vertexAttribPointer(p.pos, 3, gl.FLOAT, false, 28, 0);
-    gl.vertexAttribPointer(p.color, 4, gl.FLOAT, false, 28, 12);
+    for (const [loc, n, offset] of [[p.pos, 3, 0], [p.color, 4, 3], [p.uv, 2, 7]]) {
+      gl.enableVertexAttribArray(loc);
+      gl.vertexAttribPointer(loc, n, gl.FLOAT, false, STRIDE * 4, offset * 4);
+    }
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    gl.enable(gl.POLYGON_OFFSET_FILL);
+    gl.polygonOffset(-1, 0);
     const draw = (data, mode) => {
       if (!data.length) return;
       gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.STREAM_DRAW);
-      gl.drawArrays(mode, 0, data.length / 7);
+      gl.drawArrays(mode, 0, data.length / STRIDE);
     };
     for (const i of new Set([...per.keys(), ...selected.keys()])) {
       if (Parts.isHidden(scene.cubes[i])) continue;
       const matrix = cubeMatrix(viewer, i);
-      const g = geometryOf(scene, i, matrix, per.get(i) || { voxels: [], texels: [] }, selected.get(i));
+      const g = geometryOf(scene, i, matrix, per.get(i) || { voxels: [], texels: [] }, selected.get(i), fr.basis.toward);
       gl.uniformMatrix4fv(p.at.uModel, false, matrix);
-      gl.uniform1f(p.at.uBias, (i - 2) * viewer.tieStep);   // just in front of the cube's own faces
+      const tie = (steps) => gl.uniform1f(p.at.uBias, (i - steps) * viewer.tieStep);   // the viewer's bias is i steps
       gl.enable(gl.DEPTH_TEST);
       gl.depthFunc(gl.LEQUAL);
+      // the opaque paint first, so the see-through selection blends over it
+      tie(TIES.facePaint);
+      gl.uniform1i(p.at.uGrid, options.grid ? 1 : 0);
+      draw(g.facePaint, gl.TRIANGLES);
+      gl.uniform1i(p.at.uGrid, 0);
+      tie(TIES.voxelPaint);
+      draw(g.voxelPaint, gl.TRIANGLES);
+      tie(TIES.sketch);
       draw(g.tris, gl.TRIANGLES);
+      tie(TIES.lines);
       draw(g.lines, gl.LINES);
       gl.depthFunc(gl.ALWAYS);                                // outlines and the selection also show faintly behind
       draw(g.faint, gl.LINES);
     }
     gl.depthFunc(gl.LESS);
     gl.disable(gl.BLEND);
-    gl.disableVertexAttribArray(p.pos);
-    gl.disableVertexAttribArray(p.color);
+    gl.disable(gl.POLYGON_OFFSET_FILL);
+    for (const loc of [p.pos, p.color, p.uv]) gl.disableVertexAttribArray(loc);
   }
   for (const slot of slots) slot.viewer.overlay = overlay;
 

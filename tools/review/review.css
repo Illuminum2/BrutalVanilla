@@ -238,8 +238,9 @@ body.resizing-rows, body.resizing-rows * { cursor: row-resize !important; user-s
 .rings .part { font: 600 12px/1 var(--mono); }
 .frontlabel { position: absolute; transform: translate(-50%, 4px); font-size: 12px; font-weight: 700; letter-spacing: .08em;
               text-transform: uppercase; color: var(--accent); pointer-events: none; white-space: nowrap; }
-.caption { position: absolute; left: 50%; top: 64px; transform: translateX(-50%); font: 13px var(--mono); color: var(--muted);
-           background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px; pointer-events: none; }
+.caption { position: absolute; left: 50%; top: 64px; transform: translateX(-50%); font: 600 15px var(--font); color: var(--text);
+           background: var(--surface); border: 1px solid var(--line-strong); border-radius: 999px; padding: 3px 14px; pointer-events: none;
+           box-shadow: var(--shadow); white-space: nowrap; }
 .hint { position: absolute; right: var(--s3); bottom: var(--s3); margin: 0; font-size: 13px; color: var(--muted);
         background: color-mix(in srgb, var(--surface) 80%, transparent); padding: 2px 10px; border-radius: 999px; pointer-events: none; z-index: 3; }
 .pins { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
@@ -422,17 +423,40 @@ dialog.wide { max-width: 640px; width: 92vw; max-height: 86vh; }
                          border: 1px solid var(--line-strong); background: var(--surface); color: var(--text); }
 
 /* a note's before and after, side by side at the same size, one round at a time */
-dialog.compare { max-width: 1400px; width: 96vw; max-height: 94vh; }
-.comparenav { display: flex; gap: var(--s3); align-items: center; margin-bottom: var(--s3); }
-.comparenav span { font-variant-numeric: tabular-nums; color: var(--muted); }
-.comparepair { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s3); }
-.comparepair figure { margin: 0; display: flex; flex-direction: column; gap: var(--s1); min-width: 0; }
-.comparepair figcaption { font-weight: 700; text-transform: uppercase; letter-spacing: .05em; font-size: 14px; color: var(--muted); }
-.comparepair img { width: 100%; max-height: 68vh; object-fit: contain; image-rendering: pixelated; border: 1px solid var(--line);
-                   border-radius: 6px; background: var(--surface-2); }
-.comparepair .missing { color: var(--muted); font-size: 15px; }
+dialog.compare { max-width: 1400px; width: 96vw; max-height: 96vh; }
+.comparenav { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s3); align-items: center; margin-bottom: var(--s3); }
+#compareround { font-variant-numeric: tabular-nums; color: var(--muted); }
+.comparezoom { display: inline-flex; gap: var(--s2); margin-left: auto; }
+/* the views: two side by side, or one; the pictures in them are zoomed and panned together (panZoom) */
+.comparestage { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s3); height: min(64vh, 780px); }
+.comparestage.single { grid-template-columns: 1fr; }
+.cmparea { position: relative; overflow: hidden; min-width: 0; border: 1px solid var(--line); border-radius: 6px;
+           background: var(--surface-2); cursor: grab; touch-action: none; user-select: none; }
+.cmpcontent { position: absolute; left: 0; top: 0; }
+.cmpcontent > * { position: absolute; left: 0; top: 0; width: 100%; height: 100%; image-rendering: pixelated; -webkit-user-drag: none; }
+.cmplabel { position: absolute; top: var(--s2); padding: 2px 12px; border-radius: 999px; font-size: 14px; font-weight: 700;
+            text-transform: uppercase; letter-spacing: .05em; pointer-events: none; background: var(--surface); color: var(--text);
+            border: 1px solid var(--line-strong); box-shadow: var(--shadow); }
+.cmplabel.left { left: var(--s2); }
+.cmplabel.right { right: var(--s2); }
+.cmplabel.after { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.cmparea .missing { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; color: var(--muted); font-size: 15px; }
+/* the swipe line: a wide grip, drawn as a line with a knob */
+.cmpsplit, .cmpsplit:hover:not(:disabled), .cmpsplit:active:not(:disabled) {
+  position: absolute; top: 0; bottom: 0; width: 24px; margin-left: -12px; padding: 0; border: 0; border-radius: 0;
+  background: transparent; cursor: ew-resize; touch-action: none; }
+.cmpsplit::before { content: ""; position: absolute; left: 11px; top: 0; bottom: 0; width: 2px; background: var(--accent); }
+.cmpsplit::after { content: ""; position: absolute; left: 3px; top: 50%; width: 14px; height: 14px; margin-top: -9px; border-radius: 50%;
+                   background: var(--surface); border: 2px solid var(--accent); box-shadow: 0 1px 3px rgba(0,0,0,.25); }
+.comparehint { margin: var(--s2) 0 0; font-size: 14px; color: var(--muted); }
+#comparediff { color: var(--text); font-weight: 600; }
 .comparetext { white-space: pre-wrap; margin: var(--s3) 0; }
-@media (max-width: 760px) { .comparepair { grid-template-columns: 1fr; } .comparepair img { max-height: 44vh; } }
+@media (max-width: 760px) {
+  .comparestage { grid-template-columns: 1fr; height: auto; }
+  .cmparea { height: 40vh; }
+  .comparestage.single .cmparea { height: 62vh; }
+  .comparezoom { margin-left: 0; }
+}
 
 /* the agent's questions: a modal card over the page, minimised to a floating pill */
 dialog.questions { max-width: 620px; width: 92vw; max-height: 88vh; padding: 0; box-shadow: 0 12px 40px rgba(0,0,0,.3); }

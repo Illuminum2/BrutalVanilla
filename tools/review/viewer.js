@@ -282,7 +282,7 @@ class GLViewer {
     this.pose = null;                 // per cube matrices of the shown frame, or null at rest
     this.texture = null;
     this.hidden = null;               // (scene cube) -> true for a cube not to draw (the part tree), or null
-    this.overlay = null;              // (viewer, view matrix, framing) -> draws over the model (the sketch), or null
+    this.overlay = null;              // (viewer, view matrix, framing, options) -> draws over the model (the sketch), or null
     this.groundBuffer = gl.createBuffer();
     this.size = [1, 1];
     new ResizeObserver(() => this.onResize()).observe(box);
@@ -444,7 +444,7 @@ class GLViewer {
     gl.depthMask(true);
     gl.disable(gl.BLEND);
     gl.depthFunc(gl.LESS);
-    if (this.overlay) this.overlay(this, view, fr);        // the sketch and selection, over model and ground
+    if (this.overlay) this.overlay(this, view, fr, options);   // the sketch and selection, over model and ground
     return fr;
   }
 }
