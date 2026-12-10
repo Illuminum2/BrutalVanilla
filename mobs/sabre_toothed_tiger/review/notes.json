@@ -6,10 +6,17 @@
       "open_notes": [],
       "page_lang": "en",
       "stage": "concept"
+    },
+    {
+      "at": "2026-12-10T14:58:32Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "model"
     }
   ],
   "mob": "sabre_toothed_tiger",
-  "next": 2,
+  "next": 3,
   "notes": [
     {
       "camera": null,
@@ -59,6 +66,78 @@
       "stage": "concept",
       "status": "resolved",
       "text": ""
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": true,
+        "grid": false,
+        "height": 839,
+        "part": null,
+        "pitch": 30.0,
+        "time": 0.0,
+        "width": 671,
+        "yaw": 6.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-10T14:57:11Z",
+      "model": "sabre_toothed_tiger.bbmodel",
+      "number": 2,
+      "page_lang": "en",
+      "point": {
+        "cube": "chest",
+        "face": "up",
+        "part": "body",
+        "pivot": [
+          0.0,
+          11.0,
+          0.0
+        ],
+        "pixel": [
+          333,
+          362
+        ],
+        "position": [
+          -0.4,
+          16.0,
+          -8.5
+        ],
+        "side": "top",
+        "texel": [
+          18,
+          8
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T14:57:39Z",
+        "change": "a32f52c98d87",
+        "evidence": {
+          "region": [
+            301,
+            330,
+            365,
+            394
+          ],
+          "region_changed": 0,
+          "region_pixels": 4096,
+          "view_changed": 20987,
+          "view_pixels": 562969
+        },
+        "text": "Thinner, same depth: chest 12 -> 10 wide, rump 10 -> 8, forelegs 5x6 -> 4x6 (still 6 deep from the side), hind legs 4x4 -> 3x4. Width 0.75 -> 0.62 blocks (card 0.7 -> 0.6); head 8 wide = 0.8 of the chest, as the tiger's. The point you clicked is mid-chest, so the change shows at the sides.",
+        "unverified": "the view did not change around the clicked point: 0/4096 px changed in the 64x64 region (301, 330)-(365, 394) around the clicked point, 20987/562969 px in the whole view"
+      },
+      "stage": "model",
+      "status": "resolved",
+      "text": "make him thinner but still muscular",
+      "version": {
+        "built": "2026-12-10T14:56:37Z",
+        "hash": "32704180153b"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "model"
+      }
     }
   ]
 }
