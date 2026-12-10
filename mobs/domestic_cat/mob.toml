@@ -6,7 +6,7 @@ real_animal = "Domestic cat (Felis catus)"
 habitat = "Villages, farms and houses, and as strays at the edge of settlements"
 size = { length = 1.3, height = 0.75, width = 0.375 }   # blocks, standing, with the tail and to the ear tips: about twice life (concept, note 1); nose to rump 0.81
 neighbours = ["cat", "ocelot"]
-stage = "texture"
+stage = "animated"
 source = "script"
 palettes = ["marmot_fur", "skunk_black", "lynx_cream", "goblin_eye", "crocodile_tongue"]
 authors = ["Illuminum2"]

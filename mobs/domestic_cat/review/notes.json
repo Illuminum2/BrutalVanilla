@@ -950,7 +950,7 @@
         "text": "Kept the current ears: 2x2x1 boxes at the head's outer corners, front coat over pale and pink. The scripts no longer carry the trial ear shapes; the main model is unchanged by that (build: unchanged)."
       },
       "stage": "texture",
-      "status": "resolved",
+      "status": "accepted",
       "text": "Neither, I'll stay with the current version"
     },
     {
@@ -1084,7 +1084,7 @@
         "text": "Forehead marks above the eyes: marmot_fur step 2 -> 3 (503f35 -> 685141); the lines they run into over the top of the head lightened with them (average step 2.4 -> 3.0)."
       },
       "stage": "texture",
-      "status": "resolved",
+      "status": "accepted",
       "text": "Slightly lighten these pixels up",
       "version": {
         "built": "2026-12-10T12:48:57Z",
