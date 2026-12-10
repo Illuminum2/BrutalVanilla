@@ -28,7 +28,7 @@
     },
     "run": {
       "play": "gait",
-      "length": 0.5,
+      "length": 0.6,
       "loops": true,
       "parts": [
         "body",
@@ -48,7 +48,7 @@
         "hind_leg_left",
         "hind_leg_right"
       ],
-      "stride": 0.503
+      "stride": 0.507
     },
     "swim": {
       "play": "gait",

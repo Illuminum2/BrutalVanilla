@@ -28,7 +28,7 @@ young = "A calf: no tusks, a short snout, dark brown skin"
 
 [animations]
 walk = "Slow lateral-sequence walk on all four flippers, hind flippers turned forward, belly low, the body heaving"
-run = "Lumbering pinniped gallop: fore flippers in turn, hind flippers pushing together, the body arching"
+run = "Lurching half-bound: the hind flippers push together, the chest is thrown forward and both fore flippers land nearly together; the body arches and heaves"
 swim = "Hind flippers and rear body sweep side to side; fore flippers tucked against the sides, steering"
 breathe = "The barrel widens and settles, one breath in about 3 s"
 sway = "The heavy head drifts a little to each side and nods"

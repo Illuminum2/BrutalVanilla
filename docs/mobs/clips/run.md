@@ -77,6 +77,14 @@ gait.walk(mob, anim, GALLOP, swing=18, body=gait.body_motion(heave=0.25))
   swing 37 degrees then); 24 still warned once the body pitched, 22 is
   clean. On short legs set two texels apart, start near 22.
 
+- **A gallop where the animal lurches** (walrus, 2026-12): the reviewer
+  noted that walruses do not hurry with the fore flippers landing in turn,
+  nor so evenly. Its run is now a half-bound, hind pair then fore pair
+  each nearly together (`LURCH`), with body heave, pitch and yaw given as
+  functions of time with a second harmonic, so the rise is fast and the
+  sag slow; swing 9, slide 0.09, sink 0.13 at most. The loop is one
+  stride, so the unevenness has to be inside the stride.
+
 ## Examples
 
 None the owner has called good yet. The bison's and the ibex's

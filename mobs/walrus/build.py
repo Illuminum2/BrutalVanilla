@@ -87,8 +87,10 @@ LEGS = ("front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left")
 FORE = ("front_leg_right", "front_leg_left")
 # Lateral sequence, as behaviour.md: each hind flipper, then the fore flipper of its side.
 WALK = {"hind_left": (0.0, 0.75), "fore_left": (0.25, 0.75), "hind_right": (0.5, 0.75), "fore_right": (0.75, 0.75)}
-# The pinniped gallop: the hind flippers push nearly together, then the fore flippers land in turn.
-GALLOP = {"hind_left": (0.0, 0.45), "hind_right": (0.05, 0.45), "fore_left": (0.45, 0.45), "fore_right": (0.6, 0.45)}
+# Hurrying on land (note 10): a lurching half-bound, not a gallop. Both hind flippers push nearly
+# together, the chest is thrown forward and both fore flippers land nearly together; the body
+# arches and heaves once per stride. The cycle still begins with the hind left landing, as the walk.
+LURCH = {"hind_left": (0.0, 0.5), "hind_right": (0.03, 0.5), "fore_left": (0.5, 0.4), "fore_right": (0.55, 0.4)}
 CLOSE = {"rotation": 0.15, "position": 0.01, "scale": 0.001}
 
 
@@ -201,12 +203,19 @@ def walk(mob, length=0.9):
     return result
 
 
-def run(mob, length=0.5):
-    """The lumbering gallop: the hind flippers push together, the fore flippers land in turn, the
-    body heaves and the head bobs after it."""
+def run(mob, length=0.6):
+    """The lurch: the hind flippers push together and the body heaves up and forward, nose up; the fore
+    flippers land together and the body drops onto them, nose down. Uneven within the stride: a fast
+    rise, a slower sag, a little twist to one side, the head bobbing off the beat."""
     anim = mob.animation("run", length, "loop")
-    result = gait.walk(mob, anim, GALLOP, swing=10, body=gait.body_motion(heave=0.2 * FIT["form"]["scale"]))
-    curve(anim, "head", "rotation", x=wave(3, length / 2, -0.05))
+    k = FIT["form"]["scale"]
+    u = lambda t: t / length
+    # A rise that peaks early (0.3) and a long sag: the second harmonic skews the wave.
+    heave = lambda t: k * (0.35 * np.sin(2 * np.pi * (u(t) - 0.05)) + 0.12 * np.sin(4 * np.pi * (u(t) - 0.05)))
+    pitch = lambda t: 2.5 * np.sin(2 * np.pi * u(t)) + 0.8 * np.sin(4 * np.pi * u(t) + 0.6)
+    yaw = lambda t: 1.2 * np.sin(2 * np.pi * u(t) + 0.6)
+    result = gait.walk(mob, anim, LURCH, swing=9, body=gait.body_motion(heave=heave, pitch=pitch, yaw=yaw))
+    curve(anim, "head", "rotation", x=lambda t: -2.5 * np.sin(2 * np.pi * (u(t) - 0.12)) + 1.2 * np.sin(4 * np.pi * u(t) + 1.0))
     return result
 
 

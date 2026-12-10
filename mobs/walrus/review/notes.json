@@ -30,7 +30,7 @@
     }
   ],
   "mob": "walrus",
-  "next": 10,
+  "next": 11,
   "notes": [
     {
       "camera": null,
@@ -631,6 +631,51 @@
       },
       "view": {
         "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": "run",
+        "flat": false,
+        "grid": false,
+        "height": 628,
+        "part": null,
+        "pitch": 3.0,
+        "time": 0.3333,
+        "width": 1346,
+        "yaw": 80.0,
+        "zoom": 0.76
+      },
+      "created": "2026-12-10T13:38:06Z",
+      "model": "walrus.bbmodel",
+      "number": 10,
+      "page_lang": "de",
+      "playback": {
+        "fps": 60,
+        "frame": 20,
+        "frames": 30,
+        "length": 0.5,
+        "playing": true
+      },
+      "point": null,
+      "reply": {
+        "at": "2026-12-10T13:47:29Z",
+        "change": "c7f6aeb56e73",
+        "text": "The run is now a lurching half-bound instead of the gallop: both hind flippers push nearly together (0.00 and 0.03 of the stride), then both fore flippers land nearly together (0.50 and 0.55; before 0.45 and 0.60, one after the other). The stride is 0.6 s (was 0.5). The body rises fast and sags slowly (heave 0.35 texel with a second harmonic), pitches 2.5 degrees nose up on the push and down on landing, and twists 1.2 degrees to one side; the head bobs off the beat. The loop is one stride, so it can only be uneven within the stride. Feet: slide at most 0.09, sink 0.13 texel; no joint problems on the bull, the cow and the calf. The walk keeps its lateral sequence, which is how walruses walk."
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": "They don't have that gait order, and they don't walk that consistently",
+      "version": {
+        "built": "2026-12-09T09:48:55Z",
+        "hash": "f4233edda821"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 20,
+        "playing": true,
         "sheet": false,
         "tab": "animated"
       }

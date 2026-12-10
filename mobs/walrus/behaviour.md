@@ -6,7 +6,7 @@
 - Reads from far by the two long white tusks, the bristly whisker pad, the bumpy neck and the wrinkled cinnamon-brown skin.
 - Animations: walk, run, swim, eat_ground, sleep, warn, attack, and its own haul_out, scratch and roar, the ambients breathe and sway, and the gesture sniff.
 - On land it is slow and clumsy: it heaves its weight forward on the fore flippers, with the hind flippers turned forward under the body.
-- Walk: a slow lateral-sequence walk on all four flippers, about 0.5 blocks per second; hurrying, a lumbering gallop of about 1.5.
+- Walk: a slow lateral-sequence walk on all four flippers, about 0.5 blocks per second; hurrying, a lurching half-bound of about 1.5.
 
 ## Behaviour
 
@@ -43,7 +43,7 @@ Parts beyond the rig: `body_rear` (the hindquarters, pivot at the waist), `hind_
 
 ## Gait
 
-- Walking: a lateral-sequence walk, with each hind flipper followed by the fore flipper of the same side. Hurrying: a pinniped gallop, with the fore flippers in turn and the hind flippers pushing together. Walk about 0.5 blocks/s; the gallop starts at about 1 and tops out near 1.5. These speeds are estimates: Wikipedia gives no land speed.
+- Walking: a lateral-sequence walk, with each hind flipper followed by the fore flipper of the same side. Hurrying: a lurching half-bound (note 10): the hind flippers push together, the chest is thrown forward and both fore flippers land nearly together, the body arching and heaving unevenly. Walk about 0.5 blocks/s; the lurch starts at about 1 and tops out near 1.5. These speeds are estimates: Wikipedia gives no land speed.
 
 | leg | touch-down (0-1) | duty factor |
 |---|---|---|
