@@ -1,0 +1,16 @@
+id = "plains_zebra"
+name = "Plains zebra"
+rig = "quadruped"
+tier = "common"
+real_animal = "Plains zebra (Equus quagga)"
+habitat = "Savanna and open grassland"
+size = { length = 2.3, height = 1.4, width = 0.6 }   # blocks, standing
+neighbours = ["horse", "donkey"]
+stage = "concept"
+source = "script"
+palettes = []
+authors = ["Daniel Sonnleitner"]
+tools = "build.py with a coding agent"
+
+[forms]
+young = "brown stripes, fuzzy coat"
