@@ -12,5 +12,22 @@ palettes = []
 authors = ["AntonGschwendtner"]
 tools = "build.py with a coding agent"
 
+[animations]
+walk = "Slow rolling stride on alternating feet, the body rolling over the planted foot"
+breathe = "The body widens and narrows; neck and head ride on it"
+sway = "Standing hunched: neck and head drift and nod a little"
+glide = "Soaring on still, spread wings, the finger feathers flexing, banking; the main flight"
+fly = "Heavy flapping flight: slow deep beats, the wing tips folding on the upstroke"
+take_off = "A crouch, two hops of run-up and hard downstrokes, neck forward"
+land = "Rears up, feet swung forward, two braking strokes, touches down and folds the wings"
+eat_ground = "Neck thrust deep into the carcass, tugs and pulls (the loop), swallows with the head up; wings half open"
+warn = "Squabble at food: neck low and forward, wings half raised, tail up, a hop at the rival with the beak open"
+bask = "Spreads its wings wide to the sun, finger feathers apart, tail fanned, holds it (the loop), folds again"
+sleep = "Perched: settles, neck sinks into the ruff, head tucked onto the back (the loop); stretches neck and wings and shakes"
+
+[planned]
+run = "Two-footed hops with half-open wings, the walk's fast form at a carcass"
+preen = "Beak through the chest and wing feathers, then a rousing shake"
+
 [coats]
-juvenile = "darker brown, with a brown instead of white ruff"
+juvenile = "Darker, rufous-brown and streaked, a brown ruff of long pointed feathers and a dark bill; birds in their first 5-7 years"

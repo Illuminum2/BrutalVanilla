@@ -1,0 +1,59 @@
+{
+  "events": [
+    {
+      "at": "2026-12-10T13:51:53Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "de",
+      "stage": "concept"
+    }
+  ],
+  "mob": "griffon_vulture",
+  "next": 2,
+  "notes": [
+    {
+      "camera": null,
+      "created": "2026-12-10T13:50:01Z",
+      "model": null,
+      "number": 1,
+      "page_lang": "de",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-10T13:49:21Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Yes, make it"
+              ],
+              "text": ""
+            },
+            "header": "Juvenile coat",
+            "kind": "single",
+            "options": [
+              {
+                "description": "",
+                "label": "Yes, make it",
+                "recommended": false
+              },
+              {
+                "description": "",
+                "label": "No, leave it out",
+                "recommended": false
+              }
+            ],
+            "question": "Should the juvenile plumage (darker, rufous-brown, brown ruff, dark bill) be made later as a coat?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T13:50:09Z",
+        "change": null,
+        "text": "Kept: the juvenile coat stays in the card and is made in the variants step, after the main model is approved."
+      },
+      "stage": "concept",
+      "status": "accepted",
+      "text": ""
+    }
+  ]
+}
