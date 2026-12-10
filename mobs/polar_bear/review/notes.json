@@ -1,0 +1,65 @@
+{
+  "events": [
+    {
+      "at": "2026-12-10T13:59:41Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "concept"
+    }
+  ],
+  "mob": "polar_bear",
+  "next": 2,
+  "notes": [
+    {
+      "camera": null,
+      "created": "2026-12-10T13:58:14Z",
+      "model": null,
+      "number": 1,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-10T13:57:57Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "old",
+                "young"
+              ],
+              "text": ""
+            },
+            "header": "Forms and coats",
+            "kind": "multiple",
+            "options": [
+              {
+                "description": "Form: heavier, scarred muzzle, yellowed coat (from the idea)",
+                "label": "old",
+                "recommended": true
+              },
+              {
+                "description": "Form: the cub, round head, short muzzle, short legs (from the idea)",
+                "label": "young",
+                "recommended": false
+              },
+              {
+                "description": "Coat: creamy yellow, shorter fur stained by sun and seal oil; real polar bears look like this in summer",
+                "label": "summer",
+                "recommended": false
+              }
+            ],
+            "question": "Which forms and coats should the polar bear get? (They are built after the main model is approved.)"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T13:58:25Z",
+        "change": "14279ab987ae",
+        "text": "Done: the card keeps [forms] old and young; the summer coat is removed from the card and behaviour.md says it is not made."
+      },
+      "stage": "concept",
+      "status": "accepted",
+      "text": ""
+    }
+  ]
+}

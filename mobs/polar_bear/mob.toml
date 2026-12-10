@@ -15,3 +15,20 @@ tools = "build.py with a coding agent"
 [forms]
 old = "heavier, scarred muzzle, yellowed coat"
 young = "cub with a round head, short muzzle and short legs"
+
+[animations]
+walk = "Slow rolling four-beat walk, head low on the long neck, swinging"
+run = "A short heavy gallop, head low and stretched; for chasing and fleeing"
+breathe = "The barrel widens and settles, one breath in about 2.5 s"
+sway = "The low head drifts side to side on the long neck"
+sniff = "The head lifts high and the nose works the wind in small nods"
+swim = "Paddles with the forepaws in turn, the hind legs trailing together; only the head and a strip of back above water"
+shake = "Climbing out of water: a twisting shake from the head back to the rump"
+rear = "Rises upright on the hind legs to look and scent over the ice (the loop), drops back heavily"
+attack = "Defending its cub: up on the hind legs, down hard with both forepaws, the head biting forward"
+eat_ground = "Forepaws hold the kill down; the head tears with backward jerks and chews (the loop)"
+sleep = "Lies down on its belly, the muzzle on the forepaws; sleeps breathing slowly (the loop); gets up front first, stretches, shakes"
+
+[planned]
+lurk = "Still-hunting at the water's edge or a breathing hole: crouched low, dead still, head over the water (the loop)"
+pounce = "From the lurk: a lunge with both forepaws slamming down and the head plunging after the seal"
