@@ -6,7 +6,7 @@ real_animal = "Capybara (Hydrochoerus hydrochaeris)"
 habitat = "Banks of slow rivers, lakes, swamps and flooded grassland in warm places"
 size = { length = 1.1, height = 0.6, width = 0.45 }   # blocks, standing
 neighbours = ["pig", "rabbit", "axolotl"]
-stage = "concept"
+stage = "model"
 source = "script"
 palettes = []
 authors = ["AntonGschwendtner"]
