@@ -6,7 +6,7 @@ real_animal = "Orca (Orcinus orca)"
 habitat = "Open sea and cold coasts"
 size = { length = 6.5, height = 1.6, width = 1.5 }   # blocks, standing
 neighbours = ["dolphin", "squid"]
-stage = "concept"
+stage = "model"
 source = "script"
 palettes = []
 authors = ["raphael"]
