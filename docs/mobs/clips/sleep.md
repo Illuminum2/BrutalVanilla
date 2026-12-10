@@ -127,11 +127,13 @@ to 8.5 (the hurry stretch 7.6 to 8.6, `least = 0.4`), the shake 8.6 to
   beside the left shoulder instead (neck `y` 30, head `y` 60 with the
   pivot carried along).
 - **Forms** (cattle, 2026-12): make the poses from each model's pivots
-  and scale every offset by its leg length. On a short-bodied calf,
-  the cow's kneel drop tipped the body 44 degrees and put the hind feet
-  1.35 texels into the ground: limit the kneel's angle (30 degrees)
-  and give the form its own lying drop (`measure --model <form> --pose
-  lying`: lowest point near 0).
+  and scale every offset by its leg length (`poses()` and `fit()` in
+  `mobs/cattle/build.py`). Limit the kneel's angle (30 degrees) for a
+  short body, and give a form its own lying drop. `measure --pose` with
+  `--model <form>` still measures the main model's `POSES`, so check a
+  form's poses in its animation, sampled densely enough to land on them
+  (`measure --model <form> --animation sleep --frames 73`). The calf's
+  and the bull's feet stay within 0.06 of the ground throughout.
 
 ## Examples
 
