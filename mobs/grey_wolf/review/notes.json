@@ -1,0 +1,151 @@
+{
+  "events": [
+    {
+      "at": "2026-12-10T13:42:19Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "concept"
+    },
+    {
+      "at": "2026-12-10T13:44:31Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "model"
+    },
+    {
+      "at": "2026-12-10T13:46:28Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "texture"
+    },
+    {
+      "at": "2026-12-10T13:57:22Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "animated"
+    },
+    {
+      "at": "2026-12-10T14:05:55Z",
+      "committed": "2026-12-10T14:09:02Z",
+      "kind": "ship",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "animated"
+    }
+  ],
+  "mob": "grey_wolf",
+  "next": 3,
+  "notes": [
+    {
+      "camera": null,
+      "created": "2026-12-10T13:41:09Z",
+      "model": null,
+      "number": 1,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-10T13:39:58Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "old",
+                "young"
+              ],
+              "text": ""
+            },
+            "header": "Forms",
+            "kind": "multiple",
+            "options": [
+              {
+                "description": "grey muzzle, heavier head and neck, scars",
+                "label": "old",
+                "recommended": false
+              },
+              {
+                "description": "pup: short muzzle, round ears, big paws, darker coat",
+                "label": "young",
+                "recommended": false
+              },
+              {
+                "description": "",
+                "label": "none",
+                "recommended": false
+              }
+            ],
+            "question": "Which forms should the wolf get (made after the main model is approved)?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T13:41:19Z",
+        "change": null,
+        "text": "Kept both forms in the card: old and young (2 forms, built after the main model)."
+      },
+      "stage": "concept",
+      "status": "resolved",
+      "text": ""
+    },
+    {
+      "camera": null,
+      "created": "2026-12-10T13:42:12Z",
+      "model": null,
+      "number": 2,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-10T13:41:16Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "black",
+                "snow",
+                "rusty",
+                "winter"
+              ],
+              "text": ""
+            },
+            "header": "Coats",
+            "kind": "multiple",
+            "options": [
+              {
+                "description": "near-black; North American forests",
+                "label": "black",
+                "recommended": false
+              },
+              {
+                "description": "white, thick; arctic tundra",
+                "label": "snow",
+                "recommended": false
+              },
+              {
+                "description": "reddish-tawny; warm dry land",
+                "label": "rusty",
+                "recommended": false
+              },
+              {
+                "description": "thicker and greyer; the cold season",
+                "label": "winter",
+                "recommended": false
+              }
+            ],
+            "question": "Which coats should the wolf get? (rusty is new in the vocabulary)"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T13:42:15Z",
+        "change": null,
+        "text": "Kept all 4 coats in the card: black, snow, rusty, winter; rusty added to style/variants.toml as a place coat."
+      },
+      "stage": "concept",
+      "status": "resolved",
+      "text": ""
+    }
+  ]
+}
