@@ -23,7 +23,7 @@
     }
   ],
   "mob": "domestic_cat",
-  "next": 22,
+  "next": 24,
   "notes": [
     {
       "camera": null,
@@ -1227,9 +1227,25 @@
           10
         ]
       },
-      "reply": null,
+      "reply": {
+        "at": "2026-12-10T13:41:57Z",
+        "change": "e9b709ddbddb",
+        "evidence": {
+          "region": [
+            280,
+            452,
+            344,
+            516
+          ],
+          "region_changed": 785,
+          "region_pixels": 4096,
+          "view_changed": 23377,
+          "view_pixels": 912474
+        },
+        "text": "Changed it from a tilt to a swivel, which is what a cat does: the ear turns about its own upright axis so the opening faces out and back (45 degrees), with a little tilt back (8) and out (6), then a smaller second twitch of 15 degrees; 0.45 s in all. Before it only tipped back over its base, which reads like a nod of the ear. The card's line now says so."
+      },
       "stage": "animated",
-      "status": "open",
+      "status": "resolved",
       "text": "The ear flick goes in the wrong direction I think. It looks odd in general",
       "version": {
         "built": "2026-12-10T13:35:29Z",
@@ -1238,6 +1254,120 @@
       "view": {
         "fps": 60,
         "frame": 0,
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "attachments": [
+        "56183d7db3aa2993.png"
+      ],
+      "camera": {
+        "animation": "ear_flick_left",
+        "clock": 0.0,
+        "flat": false,
+        "grid": false,
+        "height": 933,
+        "over": null,
+        "part": null,
+        "pitch": 5.0,
+        "standing": true,
+        "time": 0.35,
+        "width": 978,
+        "yaw": 89.0,
+        "zoom": 0.84
+      },
+      "created": "2026-12-10T13:42:15Z",
+      "model": "domestic_cat.bbmodel",
+      "number": 22,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 21,
+        "frames": 28,
+        "length": 0.45,
+        "playing": false
+      },
+      "point": {
+        "cube": "tail",
+        "face": "west",
+        "part": "body/rump/tail",
+        "pivot": [
+          0.0,
+          8.0,
+          5.0
+        ],
+        "pixel": [
+          604,
+          469
+        ],
+        "position": [
+          0.0,
+          6.42,
+          6.44
+        ],
+        "side": "mob's left",
+        "texel": [
+          41,
+          13
+        ]
+      },
+      "reply": null,
+      "stage": "animated",
+      "status": "open",
+      "text": "The first tail part needs to be bent down a bit more. The tail is not continuous, you overcorrected from the gap before. Now it's clipping",
+      "version": {
+        "built": "2026-12-10T13:41:32Z",
+        "hash": "c80adebe7727"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 21,
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": "ear_flick_left",
+        "clock": 0.0,
+        "flat": false,
+        "grid": false,
+        "height": 933,
+        "over": null,
+        "part": null,
+        "pitch": 22.0,
+        "standing": true,
+        "time": 0.45,
+        "width": 978,
+        "yaw": 32.0,
+        "zoom": 0.84
+      },
+      "created": "2026-12-10T13:44:49Z",
+      "model": "domestic_cat.bbmodel",
+      "number": 23,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 27,
+        "frames": 28,
+        "length": 0.45,
+        "playing": false
+      },
+      "point": null,
+      "reply": null,
+      "stage": "animated",
+      "status": "open",
+      "text": "The ear flicks are just a bit too intense/turn just a bit too far",
+      "version": {
+        "built": "2026-12-10T13:44:17Z",
+        "hash": "eea69621fc08"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 27,
         "playing": false,
         "sheet": false,
         "tab": "animated"

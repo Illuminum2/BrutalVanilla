@@ -16,12 +16,14 @@ Part list (texels, w x h x l):
     rump                  pivot at the waist: bends for sitting, curling up and the gallop
       rump      4x4x5     y 4..8, 1 into the chest
       hind_leg_right/left 2x5x2, flush with the rump's sides and back
-      tail                1x1x4 from the rump's top back edge, hanging 40 deg
-        tail_mid  1x1x4   10 deg back up from the tail
-          tail_tip 1x1x3  25 deg further up: the J of a tail at rest
+      tail                1x1x4 from the rump's top back edge, hanging 55 deg
+        tail_mid  1x1x3   15 deg back up from the tail
+          tail_tip 1x1x2  25 deg further up: the J of a tail at rest
     front_leg_right/left  2x5x2, flush with the chest's sides and front
-  13 boxes. The tail's three sections each start a texel inside the one before, turning about the
-  middle of that overlap, so a bend never opens a gap between them (animated stage, note 20).
+  13 boxes. Each tail section bends about the edge on the outside of its bend (the bottom, for
+  the J and the raised tail), so the outside stays closed and the inside sinks into the section
+  before; bends to the side go to the mob's right, where the pivots' left edge is the outside
+  (animated stage, notes 20 and 22).
 
 The tail is 1 wide and so sits half a texel right of the middle (sizes and corners are whole
 texels): a 2x2 tail would be half the body's width, a lynx's stub rather than a cat's whip.
@@ -62,7 +64,7 @@ SIZES = {
     "ear_back": 1,            # the ears stand this far behind the face
     "front_leg": (2, 2),      # w, l; the height follows from the belly
     "hind_leg": (2, 2),
-    "tail": (("tail", 4, 40), ("tail_mid", 4, -10), ("tail_tip", 3, -25)),   # name, length, bend
+    "tail": (("tail", 4, 55), ("tail_mid", 3, -15), ("tail_tip", 2, -25)),   # name, length, bend
 }
 
 
@@ -91,12 +93,12 @@ def legs(front=None, hind=None):
     return Pose(**out)
 
 
-# The tail's carriage, by section from the rest J (hanging 40 degrees, the tip curving up): up like a
+# The tail's carriage, by section from the rest J (hanging 55 degrees, the tip curving up): up like a
 # flag, the friendly cat's, the base leaning back a little and the tip hooked forward; low and level
 # behind, stalking and crouching; streaming out behind, running.
-TAIL_UP = Pose(tail=rot(-115), tail_mid=rot(-5), tail_tip=rot(-5))
-TAIL_LOW = Pose(tail=rot(-25), tail_mid=rot(5), tail_tip=rot(15))
-TAIL_OUT = Pose(tail=rot(-45), tail_mid=rot(5), tail_tip=rot(20))
+TAIL_UP = Pose(tail=rot(-130), tail_mid=rot(0), tail_tip=rot(-5))
+TAIL_LOW = Pose(tail=rot(-40), tail_mid=rot(10), tail_tip=rot(15))
+TAIL_OUT = Pose(tail=rot(-60), tail_mid=rot(10), tail_tip=rot(20))
 
 # Sitting: the chest tips up about the front hips (the front legs counter it and stay upright), the
 # rump bends back a little at the waist so its back end rests on the ground, the hind legs fold
@@ -104,7 +106,7 @@ TAIL_OUT = Pose(tail=rot(-45), tail_mid=rot(5), tail_tip=rot(20))
 # on the ground and curls round to the right forefoot.
 SIT_BODY, SIT_RUMP = 40, -15
 SITTING = (Pose(body=rot(SIT_BODY, about=FRONT_HIPS), rump=rot(SIT_RUMP), head=rot(-SIT_BODY),
-                tail=rot(0, 90, 0), tail_mid=rot(20, 60, 0), tail_tip=rot(0, 0, 0))
+                tail=rot(-20, 120, 0), tail_mid=rot(20, 0, 0), tail_tip=rot(20, 60, 0))
            | legs(rot(-SIT_BODY), rot(90 - SIT_BODY - SIT_RUMP)))
 EARS_FLAT = {"ear_right": rot(30, 0, -10), "ear_left": rot(30, 0, 10)}
 
@@ -119,9 +121,9 @@ WIPE = SITTING | Pose(front_leg_right=rot(100, 0, -10), head=rot(-15, 30, -20) +
 # tail wraps round the outside to the nose.
 LOOK_DOWN = Pose(head=rot(-14))
 LOAF = Pose(body=pos(0, -4, 0), head=rot(-4)) | legs(rot(-90), rot(90))
-CURLED = LOAF | Pose(rump=rot(0, -55, 0), head=rot(-20, 70, 0), ear_right=rot(15, 0, -8),
-                     ear_left=rot(15, 0, 8), tail=rot(-20, -90, 0), tail_mid=rot(20, -60, 0), tail_tip=rot(20, 0, 0))
-STRETCH = (Pose(body=rot(-14, about=HIND_HIPS), head=rot(10), tail=rot(-40), tail_mid=rot(-10), tail_tip=rot(-5))
+CURLED = LOAF | Pose(rump=rot(0, 55, 0), head=rot(-20, -70, 0), ear_right=rot(15, 0, -8),
+                     ear_left=rot(15, 0, 8), tail=rot(-40, 90, 0), tail_mid=rot(20, 0, 0), tail_tip=rot(20, 60, 0))
+STRETCH = (Pose(body=rot(-14, about=HIND_HIPS), head=rot(10), tail=rot(-55), tail_mid=rot(-5), tail_tip=rot(-5))
            | legs(rot(78), rot(14)))
 YAWN = Pose(head=rot(25), ear_right=rot(25, 0, -10), ear_left=rot(25, 0, 10))
 
@@ -132,11 +134,11 @@ CROUCH = (Pose(body=pos(0, -2, 0.5), head=rot(4) + pos(0, -0.8, -0.3), ear_right
 # The pounce: push off with the hind legs straight back and the forelegs reaching, fly, land on the
 # forepaws nose down. The game moves the mob; the clip only lifts it in the arc.
 LEAP = Pose(body=rot(18, about=HIND_HIPS), head=rot(-14), **EARS_FLAT) | TAIL_OUT | legs(rot(55), rot(-35))
-AIR = (Pose(body=rot(4, about=(0, 6, 0)), head=rot(-6), tail=rot(-50), tail_mid=rot(5), tail_tip=rot(20))
+AIR = (Pose(body=rot(4, about=(0, 6, 0)), head=rot(-6), tail=rot(-65), tail_mid=rot(10), tail_tip=rot(20))
        | legs(rot(50), rot(-40)))
-REACH = (Pose(body=rot(-10, about=(0, 6, 0)), head=rot(6), tail=rot(-35), tail_mid=rot(10), tail_tip=rot(25))
+REACH = (Pose(body=rot(-10, about=(0, 6, 0)), head=rot(6), tail=rot(-50), tail_mid=rot(15), tail_tip=rot(25))
          | legs(rot(35), rot(-30)))
-LAND = (Pose(body=rot(-10, about=FRONT_HIPS), head=rot(-6), tail=rot(-15), tail_mid=rot(5), tail_tip=rot(10))
+LAND = (Pose(body=rot(-10, about=FRONT_HIPS), head=rot(-6), tail=rot(-30), tail_mid=rot(10), tail_tip=rot(10))
         | legs(rot(10), rot(-12)))
 LEAP_HEIGHT, TAKEOFF, TOUCHDOWN = 5, 1.9, 2.3   # texels, seconds: g = 8 h / T^2 = 250, a quick light cat
 
@@ -154,14 +156,11 @@ FEEDING = (Pose(body=pos(0, -1.5, 0) + rot(-6, about=HIND_HIPS), head=rot(-45) +
 # The rub: the cheek pushed against a post at the right side, the head tilted into it, then the flank
 # leaning on it as the cat slides past; the tail up all the while.
 CHEEK = TAIL_UP | Pose(head=rot(-5, 25, 25), ear_right=rot(20, 0, -10))
-LEAN = TAIL_UP | Pose(body=rot(0, 0, 8), rump=rot(0, 0, 4), head=rot(0, 10, 15), tail=rot(-115, 0, -10))
+LEAN = TAIL_UP | Pose(body=rot(0, 0, 8), rump=rot(0, 0, 4), head=rot(0, 10, 15), tail=rot(-130, 0, -10))
 
 POSES = {"sitting": SITTING, "lick": LICK, "wipe": WIPE, "loaf": LOAF, "curled": CURLED, "stretch": STRETCH,
          "yawn": YAWN, "crouch": CROUCH, "leap": LEAP, "air": AIR, "reach": REACH, "land": LAND,
          "raise": RAISE, "swat": SWAT, "feeding": FEEDING, "cheek": CHEEK, "lean": LEAN}
-
-
-TAIL_PIVOT_Y, TAIL_PIVOT_Z = 0, 1
 
 
 def build(form=None, sizes=SIZES):
@@ -207,8 +206,11 @@ def build(form=None, sizes=SIZES):
     for i, (name, length, bend) in enumerate(s["tail"]):
         section = parent.add(Part(name, rotation=(bend, 0, 0)))
         box = section.add(Box(name, (1, 1, length))).at((0, rump_box.to[1] - 1, start))
-        section.pivot = (0, rump_box.to[1] - TAIL_PIVOT_Y, start + (TAIL_PIVOT_Z if i else 0))
-        parent, start = section, start + length - 1
+        # Each turns about the edge on the outside of its bend, so the sections stay joined there and
+        # the inside of the bend sinks into the section before: the root hangs down about its top
+        # front edge on the rump, the others bend up about their bottom front edge.
+        section.pivot = box.point("top", "front", "left") if i == 0 else box.point("bottom", "front", "left")
+        parent, start = section, start + length
 
     for animate in (walk, run, stalk, breathe, sway, gestures, sit, groom, sleep, eat_ground, attack, pounce, rub):
         animate(mob)
@@ -228,8 +230,8 @@ def walk(mob):
     result = gait.walk(mob, anim, CAT_WALK, swing=22,
                        body=gait.body_motion(roll=1.0, pitch=0.5, heave=0.15, surge=0.15, sway=0.1))
     curve(anim, "head", "rotation", x=wave(-0.5, 0.5, -0.05), y=wave(2, 1.0, -0.1), z=wave(-1, 1.0, -0.05))
-    curve(anim, "tail", "rotation", x=-115 + wave(3, 0.5, -0.2), y=wave(6, 1.0, -0.2))
-    curve(anim, "tail_mid", "rotation", x=-5 + wave(3, 0.5, -0.25), y=wave(6, 1.0, -0.28))
+    curve(anim, "tail", "rotation", x=-130 + wave(3, 0.5, -0.2), y=wave(6, 1.0, -0.2))
+    curve(anim, "tail_mid", "rotation", x=wave(3, 0.5, -0.25), y=wave(6, 1.0, -0.28))
     curve(anim, "tail_tip", "rotation", x=-5 + wave(4, 0.5, -0.3), y=wave(8, 1.0, -0.35))
     return result
 
@@ -243,8 +245,8 @@ def run(mob):
     curve(anim, "head", "rotation", x=-6 + wave(-2.5, RUN, 0.0))
     for ear in EARS:
         curve(anim, ear, "rotation", x=25 + wave(4, RUN, -0.1))
-    curve(anim, "tail", "rotation", x=-45 + wave(8, RUN, -0.15))
-    curve(anim, "tail_mid", "rotation", x=5 + wave(8, RUN, -0.2))
+    curve(anim, "tail", "rotation", x=-60 + wave(8, RUN, -0.15))
+    curve(anim, "tail_mid", "rotation", x=10 + wave(8, RUN, -0.2))
     curve(anim, "tail_tip", "rotation", x=20 + wave(10, RUN, -0.25))
     return result
 
@@ -259,8 +261,8 @@ def stalk(mob):
     curve(anim, "head", "rotation", x=1.0 + wave(-0.3, 1.0, -0.05))
     for ear in EARS:
         curve(anim, ear, "rotation", x=-10)
-    curve(anim, "tail", "rotation", x=-25)
-    curve(anim, "tail_mid", "rotation", x=5)
+    curve(anim, "tail", "rotation", x=-40)
+    curve(anim, "tail_mid", "rotation", x=10)
     curve(anim, "tail_tip", "rotation", x=15, y=wave(14, 1.0) + wave(6, 0.5, 0.2))
     return result
 

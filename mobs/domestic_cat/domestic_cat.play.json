@@ -166,7 +166,8 @@
         "hind_leg_right",
         "rump",
         "tail",
-        "tail_mid"
+        "tail_mid",
+        "tail_tip"
       ],
       "claims": [
         "body",
@@ -198,7 +199,8 @@
         "hind_leg_right",
         "rump",
         "tail",
-        "tail_mid"
+        "tail_mid",
+        "tail_tip"
       ],
       "claims": [
         "body",
@@ -352,7 +354,6 @@
         "hind_leg_right",
         "rump",
         "tail",
-        "tail_mid",
         "tail_tip"
       ],
       "claims": [
