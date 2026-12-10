@@ -7,7 +7,7 @@ y BELLY so the pectoral tips and the lower tail lobe stay near y 0.
 Part list (texels, w x h x l), front (-z) to back:
   body              trunk 14x16x24, z -16..8: the deepest part, under the dorsal
     head            skull 12x10x10, z -26..-16; snout 8x6x8, z -34..-26, its top 2 below the skull's
-      jaw           10x4x10, z -24..-14, under the skull, its front 2 behind the skull's, its back 2 into the trunk (notes 1, 4): the underslung lower jaw
+      jaw           10x3x10 (note 5: 4 -> 3 high, its underside 1 higher), z -24..-14, under the skull, its front 2 behind the skull's, its back 2 into the trunk (notes 1, 4): the underslung lower jaw
     fin_right/left  pectorals 12x2x6, long and swept back and down, low behind the gills
     fin_top         first dorsal 2x10x8, raked back 25 degrees, over the pectorals
     tail            body 10x11x12, z 6..18, sunk 2 into the trunk; peduncle 6x6x10, z 16..26
@@ -35,9 +35,10 @@ Face (front of the head; N snout, S skull behind, E eye on the skull's side, J j
   S S S S S S S S S S S S   y B+15..B+13  skull top, 2 above the snout
   S S N N N N N N N N S S   y B+13..B+7   snout 8 wide in front of the 12-wide skull
   E S N N N N N N N N S E   y B+10        eyes on the skull's sides, x -6 and +6, z -25
-  J J J J J J J J J J       y B+5..B+1    jaw 10 wide, its front 10 behind the snout tip
+  J J J J J J J J J J       y B+5..B+2    jaw 10 wide, its front 10 behind the snout tip
 """
 
+from brutalvanilla.animate import REST, Pose, Timeline, curve, rot, wave
 from brutalvanilla.build import Box, Model, Part, mirror
 
 import texture
@@ -47,7 +48,7 @@ BELLY = 2   # y of the belly
 TRUNK = (14, 16, 24)
 SKULL = (12, 10, 10)
 SNOUT = (8, 6, 8)
-JAW = (10, 4, 10)
+JAW = (10, 3, 10)
 PECTORAL = (12, 2, 6)
 PELVIC = (4, 2, 4)
 DORSAL = (2, 10, 8)
@@ -62,6 +63,76 @@ PECTORAL_SWEEP = 20
 PECTORAL_DROP = 25
 
 
+# Rotations: +y turns a part's right side forwards, so -y on fin_right sweeps its tip back;
+# +x tips a part's top backwards: on the head the snout lifts, on the tail the tip drops;
+# -x on the jaw drops its front: the mouth opens. -z on fin_right drops its tip.
+# The bite: snout up and jaw wide (GAPE), the snap (BITE, the hit), then the head saws side to side.
+GAPE = Pose(head=rot(10, 0, 0), jaw=rot(-30, 0, 0))
+BITE = Pose(head=rot(3, 0, 0), jaw=rot(-2, 0, 0))
+SAW_RIGHT = Pose(head=rot(0, 8, 0), body=rot(0, -4, 0), jaw=rot(-2, 0, 0))
+SAW_LEFT = Pose(head=rot(0, -8, 0), body=rot(0, 4, 0), jaw=rot(-2, 0, 0))
+# The threat display: back hunched (snout and tail down), pectorals dropped; the gape is the loop.
+HUNCH = Pose(head=rot(-8, 0, 0), tail=rot(8, 0, 0), fin_right=rot(0, 0, -25), fin_left=rot(0, 0, 25))
+POSES = {"gape": GAPE, "bite": BITE, "saw_right": SAW_RIGHT, "saw_left": SAW_LEFT, "hunch": HUNCH}
+
+# amplitude in degrees, phase lag (behaviour.md): a stiff front, the sweep in the tail
+CRUISE = {"body": (2, 0.0), "tail": (10, 0.15), "tail_fin": (16, 0.30)}
+RUSH = {"body": (3, 0.0), "tail": (18, 0.15), "tail_fin": (24, 0.30)}
+LOOP = {"rotation": 0.1, "position": 0.01}
+
+
+def tail_wave(anim, beat, amounts):
+    for part, (amount, lag) in amounts.items():
+        curve(anim, part, "rotation", y=wave(amount, beat, -lag))
+    curve(anim, "head", "rotation", y=wave(-1, beat))   # the head steadies against the sweep
+
+
+def swim(mob):
+    """The cruise: one sweep each way in 2 s, the pectorals held out like wings, tilting a little."""
+    anim = mob.animation("swim", 2.0, "loop")
+    tail_wave(anim, 2.0, CRUISE)
+    curve(anim, "fin_right", "rotation", z=wave(2, 2.0, 0.25))
+    curve(anim, "fin_left", "rotation", z=-wave(2, 2.0, 0.25))
+
+
+def charge(mob):
+    """The rush: beats three times as fast and nearly twice as wide, pectorals swept back, the mouth just parted."""
+    anim = mob.animation("charge", 0.6, "loop")
+    tail_wave(anim, 0.6, RUSH)
+    curve(anim, "fin_right", "rotation", y=-12)
+    curve(anim, "fin_left", "rotation", y=12)
+    curve(anim, "jaw", "rotation", x=-6)
+
+
+def breathe(mob):
+    """Ram ventilation: the gills flare a little and the mouth parts with each beat, one in 2 s."""
+    anim = mob.animation("breathe", 4.0, "loop")
+    curve(anim, "head", "scale", x=1.01 + wave(0.01, 2.0))   # 0 to 2 % wider, 0.24 texel on 12
+    curve(anim, "jaw", "rotation", x=-2 + wave(2, 2.0))      # open 4 degrees at 1.5 s
+
+
+def attack(mob):
+    """The bite: the snout lifts and the jaw drops, the snap (the hit), two saws of the head, back."""
+    t = Timeline(mob.animation("attack", 1.5, "once"))
+    t.at(0, REST).at(0.3, GAPE)
+    t.at(0.42, BITE, ease="in")
+    t.at(0.6, SAW_RIGHT).at(0.78, SAW_LEFT).at(0.96, SAW_RIGHT).at(1.1, BITE)
+    t.at(1.5, REST, ease="settle", amount=0.08, lag={})
+    return t.write()
+
+
+def warn(mob):
+    """The threat display: into the hunch (0 to 0.6 s), held, then a slow gape and close (the
+    loop, 0.8 to 2.2 s), back to rest. The tail and pectorals follow the head a little late."""
+    t = Timeline(mob.animation("warn", 2.8, "once"), tolerance=LOOP)
+    t.at(0, REST).at(0.6, HUNCH, lag={"tail": 0.08, "fin_right": 0.1, "fin_left": 0.1})
+    t.hold(until=0.8)
+    t.at(1.5, HUNCH | Pose(jaw=rot(-16, 0, 0)))
+    t.at(2.2, HUNCH)
+    t.at(2.7, REST, lag={"tail": 0.08})
+    return t.write()
+
+
 def build(form=None):
     mob = Model("great_white_shark")
     b = BELLY
@@ -72,7 +143,7 @@ def build(form=None):
     head.add(Box("skull", SKULL)).at((-6, b + 5, -26))
     head.add(Box("snout", SNOUT)).at((-4, b + 7, -34))
     jaw = head.add(Part("jaw", pivot=(0, b + 5, -16)))
-    jaw.add(Box("jaw", JAW)).at((-5, b + 1, -24))
+    jaw.add(Box("jaw", JAW)).at((-5, b + 2, -24))
 
     # pectorals: from low behind the gills, swept back and drooping
     fin = body.add(Part("fin_right", pivot=(6, b + 4, -14), rotation=(0, -PECTORAL_SWEEP, -PECTORAL_DROP)))
@@ -97,4 +168,9 @@ def build(form=None):
     lower = tail_fin.add(Part("lobe_lower", pivot=(0, b + 8, 26), rotation=(-LOBE_RAKE, 0, 0)))
     lower.add(Box("lobe_lower", LOBE_LOWER)).at((-1, b - 2, 24))
     mob.add_texture("great_white_shark", texture.paint(mob))
+    swim(mob)
+    charge(mob)
+    breathe(mob)
+    attack(mob)
+    warn(mob)
     return mob

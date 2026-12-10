@@ -20,10 +20,18 @@
       "open_notes": [],
       "page_lang": "en",
       "stage": "texture"
+    },
+    {
+      "at": "2026-12-10T13:51:16Z",
+      "committed": "2026-12-10T13:51:58Z",
+      "kind": "ship",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "animated"
     }
   ],
   "mob": "great_white_shark",
-  "next": 5,
+  "next": 6,
   "notes": [
     {
       "camera": {
@@ -307,6 +315,103 @@
         "playing": false,
         "sheet": false,
         "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": "charge",
+        "flat": false,
+        "grid": false,
+        "height": 804,
+        "part": null,
+        "pitch": -4.0,
+        "time": 0.1333,
+        "width": 1559,
+        "yaw": 34.0,
+        "zoom": 1.81
+      },
+      "created": "2026-12-10T13:50:10Z",
+      "model": "great_white_shark.bbmodel",
+      "number": 5,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 8,
+        "frames": 36,
+        "length": 0.6,
+        "playing": true
+      },
+      "point": {
+        "cube": "jaw",
+        "face": "north",
+        "part": "body/head/jaw",
+        "pivot": [
+          0.0,
+          7.0,
+          -16.0
+        ],
+        "pixel": [
+          610,
+          555
+        ],
+        "position": [
+          -4.89,
+          3.52,
+          -23.52
+        ],
+        "side": "front",
+        "texel": [
+          19,
+          72
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T13:50:48Z",
+        "change": "11de6a4c4462",
+        "evidence": {
+          "region": [
+            578,
+            523,
+            642,
+            587
+          ],
+          "region_changed": 1077,
+          "region_pixels": 4096,
+          "view_changed": 5730,
+          "view_pixels": 1253436
+        },
+        "text": "Jaw 4 -> 3 texels high: y 3..7 -> 4..7, its underside 1 higher (2 above the belly instead of 1); hinge unchanged at y 7, z -16. Texture rules unchanged; all clips replay as before."
+      },
+      "selection": [
+        {
+          "cell": [
+            -4,
+            5,
+            -24
+          ],
+          "cube": "jaw",
+          "kind": "voxel",
+          "model": [
+            -3.5,
+            5.5,
+            -23.5
+          ],
+          "part": "body/head/jaw"
+        }
+      ],
+      "stage": "animated",
+      "status": "resolved",
+      "text": "make the jaw a bit flatter on the underside",
+      "version": {
+        "built": "2026-12-10T13:48:40Z",
+        "hash": "da5eeec0b9e6"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 8,
+        "playing": true,
+        "sheet": false,
+        "tab": "animated"
       }
     }
   ]
