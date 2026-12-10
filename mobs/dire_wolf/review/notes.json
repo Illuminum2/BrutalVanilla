@@ -6,10 +6,17 @@
       "open_notes": [],
       "page_lang": "de",
       "stage": "concept"
+    },
+    {
+      "at": "2026-12-10T14:52:42Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "de",
+      "stage": "model"
     }
   ],
   "mob": "dire_wolf",
-  "next": 2,
+  "next": 3,
   "notes": [
     {
       "camera": null,
@@ -88,6 +95,50 @@
         "text": "Dropped the snow coat from the card and behaviour.md (the dire wolf lived south of the ice sheets; winter covers the cold season). To be made after the main model: the forms young and old, the coats winter and dark."
       },
       "stage": "concept",
+      "status": "resolved",
+      "text": ""
+    },
+    {
+      "camera": null,
+      "created": "2026-12-10T14:49:51Z",
+      "model": null,
+      "number": 2,
+      "page_lang": "de",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-10T14:49:40Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "1.65 x 1.2 x 0.65"
+              ],
+              "text": ""
+            },
+            "header": "Size",
+            "kind": "single",
+            "options": [
+              {
+                "description": "shoulders at 15, ears at 19, chest 10 wide; bigger than the lynx as in life",
+                "label": "1.65 x 1.2 x 0.65",
+                "recommended": true
+              },
+              {
+                "description": "ears at 16, shoulders at about 12: lower than the lynx",
+                "label": "Keep 1.6 x 1.0 x 0.5",
+                "recommended": false
+              }
+            ],
+            "question": "The card's size (1.6 x 1.0 x 0.5 blocks) is too small for its height: a real dire wolf stands about 0.8 m at the shoulder, more than a lynx (0.6-0.75 m), and our lynx already has its back at 13 texels and its ear tips at 20 (1.25 blocks). Keeping the same relation, the dire wolf's shoulders sit at 15 texels, its ear tips at 19, its ruffed chest 10 wide. Change the card to 1.65 x 1.2 x 0.65 blocks?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T14:52:02Z",
+        "change": "d0979d28a42c",
+        "text": "Card size set to 1.65 x 1.2 x 0.65 blocks. The model measures 0.62 x 1.19 x 1.63 blocks without the tail (10 x 19 x 26 texels; 29.5 long with the tail): shoulders at 15, rump at 14, head top 16, ear tips 19."
+      },
+      "stage": "model",
       "status": "resolved",
       "text": ""
     }

@@ -4,9 +4,9 @@ rig = "quadruped"
 tier = "signature"
 real_animal = "Dire wolf (Aenocyon dirus), extinct"
 habitat = "Open plains, cold steppe and dry open woodland, in packs"
-size = { length = 1.6, height = 1, width = 0.5 }   # blocks, standing
+size = { length = 1.65, height = 1.2, width = 0.65 }   # blocks, standing, without the tail; the idea had 1.6 x 1.0 x 0.5 (note 2)
 neighbours = ["wolf", "polar_bear"]
-stage = "concept"
+stage = "model"
 source = "script"
 palettes = []
 authors = ["AntonGschwendtner"]
