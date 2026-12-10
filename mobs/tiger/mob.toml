@@ -6,7 +6,7 @@ real_animal = "Tiger (Panthera tigris)"
 habitat = "Dense forest, jungle and tall grass near water"
 size = { length = 2.35, height = 1, width = 0.6 }   # blocks, standing, with the hanging tail (note 5: shorter)
 neighbours = ["ocelot", "panda"]
-stage = "texture"
+stage = "animated"
 source = "script"
 palettes = ["tiger_fur", "lynx_dark", "badger_white", "goblin_eye", "crocodile_tongue"]
 authors = ["Daniel Sonnleitner"]
@@ -28,6 +28,17 @@ sleep = "Lies down and rolls onto its side; asleep with slow breathing and a tai
 rub = "Leans into a tree trunk and rubs the cheek and neck along it, back and forth (the loop), to mark it"
 roar = "Head forward and down, jaw wide, the flanks pushing the call out"
 scratch = "Stands up at a trunk, forepaws high, and rakes the claws down the bark in turns (the loop), then drops back"
+
+[play]
+pounce = { loop = [0.75, 1.95], claims = ["ear_right", "ear_left", "tail", "tail_mid", "tail_tip"] }
+attack = { claims = ["ear_right", "ear_left", "jaw"], marks = { hit = 0.5 } }
+eat_ground = { loop = [1.8, 3.8], claims = ["body", "head", "jaw", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left"] }
+sleep = { loop = [4.0, 10.0], hurry = { from = 12.8, to = 15.1, least = 1.2 }, claims = ["body", "head", "jaw", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "tail_mid", "tail_tip", "ear_right", "ear_left"] }
+rub = { loop = [1.4, 3.0], claims = ["body", "head"] }
+roar = { claims = ["head", "jaw", "ear_right", "ear_left"] }
+scratch = { loop = [1.5, 2.5], claims = ["body", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left"] }
+ear_flick = { every = [3, 10] }
+tail_swish = { every = [4, 12] }
 
 [forms]
 old = "Bonier with loose skin and a sagging belly, a faded greyer coat, a scarred face"
