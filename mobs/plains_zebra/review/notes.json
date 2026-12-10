@@ -6,10 +6,17 @@
       "open_notes": [],
       "page_lang": "de",
       "stage": "concept"
+    },
+    {
+      "at": "2026-12-10T14:45:00Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "de",
+      "stage": "model"
     }
   ],
   "mob": "plains_zebra",
-  "next": 2,
+  "next": 8,
   "notes": [
     {
       "camera": null,
@@ -59,6 +66,391 @@
       "stage": "concept",
       "status": "resolved",
       "text": ""
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": true,
+        "grid": false,
+        "height": 714,
+        "part": null,
+        "pitch": 10.0,
+        "time": 0.0,
+        "width": 1167,
+        "yaw": 273.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-10T14:33:27Z",
+      "model": "plains_zebra.bbmodel",
+      "number": 2,
+      "original": "das komisch. angel die nase nach vorne",
+      "page_lang": "de",
+      "point": {
+        "cube": "muzzle",
+        "face": "east",
+        "part": "body/neck/head/muzzle",
+        "pivot": [
+          0.0,
+          26.0,
+          -19.0
+        ],
+        "pixel": [
+          782,
+          336
+        ],
+        "position": [
+          2.0,
+          18.37,
+          -24.44
+        ],
+        "side": "mob's right",
+        "texel": [
+          93,
+          30
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T14:36:58Z",
+        "change": "a9b0b8e06bcf",
+        "evidence": {
+          "region": [
+            750,
+            304,
+            814,
+            368
+          ],
+          "region_changed": 1975,
+          "region_pixels": 4096,
+          "view_changed": 39705,
+          "view_pixels": 833238
+        },
+        "text": "Muzzle angled forward: MUZZLE_TIP -6 -> 0 degrees, so the muzzle's front face stands level with the skull instead of hanging 6 degrees nose-down; the muzzle is still 4x4x4 in front of the skull (z -23..-19) and the overall length stays 39.5 texels = 2.47 blocks. check: 0 problems."
+      },
+      "stage": "model",
+      "status": "resolved",
+      "text": "the muzzle looks odd. Angle the nose forward.",
+      "version": {
+        "built": "2026-12-10T14:33:10Z",
+        "hash": "1ce72b489672"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "model"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": true,
+        "grid": false,
+        "height": 714,
+        "part": null,
+        "pitch": 64.0,
+        "time": 0.0,
+        "width": 1167,
+        "yaw": 220.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-10T14:33:49Z",
+      "model": "plains_zebra.bbmodel",
+      "number": 3,
+      "original": "goofy ah nacken. Da ist eigentlich so eine art mähne",
+      "page_lang": "de",
+      "point": {
+        "cube": "neck",
+        "face": "south",
+        "part": "body/neck",
+        "pivot": [
+          0.0,
+          20.0,
+          -8.0
+        ],
+        "pixel": [
+          605,
+          282
+        ],
+        "position": [
+          -0.12,
+          26.77,
+          -11.07
+        ],
+        "side": "back",
+        "texel": [
+          100,
+          8
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T14:36:59Z",
+        "change": "a9b0b8e06bcf",
+        "evidence": {
+          "region": [
+            573,
+            250,
+            637,
+            314
+          ],
+          "region_changed": 3827,
+          "region_pixels": 4096,
+          "view_changed": 32203,
+          "view_pixels": 833238
+        },
+        "text": "Mane added: a flat plate in the mob's middle plane, 12 texels along the neck's crest and 3 deep, from the withers (y 20.7) to above the poll (y 31.3), in its own part 'mane' inside the neck so it follows the neck. Boxes 16 -> 17, groups 13 -> 14; it is the model's highest point at 1.96 blocks (the ears 29.1, the withers 22). check: 0 problems."
+      },
+      "stage": "model",
+      "status": "resolved",
+      "text": "the neck looks goofy. There is a kind of mane there.",
+      "version": {
+        "built": "2026-12-10T14:33:10Z",
+        "hash": "1ce72b489672"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "model"
+      }
+    },
+    {
+      "camera": null,
+      "created": "2026-12-10T14:35:57Z",
+      "model": null,
+      "number": 4,
+      "page_lang": "de",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-10T14:35:42Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Lower and relaxed: poll about 1.55 blocks, the neck flatter"
+              ],
+              "text": ""
+            },
+            "header": "Neck",
+            "kind": "single",
+            "options": [
+              {
+                "description": "",
+                "label": "As it is: poll 1.70 blocks, the withers at 1.375",
+                "recommended": false
+              },
+              {
+                "description": "",
+                "label": "Higher and more upright: poll about 1.85 blocks, the neck steeper",
+                "recommended": false
+              },
+              {
+                "description": "",
+                "label": "Lower and relaxed: poll about 1.55 blocks, the neck flatter",
+                "recommended": false
+              }
+            ],
+            "question": "How should the zebra carry its head?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T14:38:46Z",
+        "change": "fe6919f3efa5",
+        "text": "Head lowered and the neck flattened, as chosen: neck lean 35 -> 25 degrees, neck box 11 -> 10 texels tall, the head moved down 3 texels. Poll 27.6 -> 26.0 texels = 1.73 -> 1.62 blocks (about 1.55 as offered; another texel down would put the neck's crest under the withers line), ear tips 29.6 -> 28.3 = 1.77, muzzle 19.6..24.0 = 1.22..1.50, mane top 27.6 = 1.72. Overall 2.32 -> 2.21 blocks long, 1.77 high, 0.62 wide. check: 0 problems."
+      },
+      "stage": "model",
+      "status": "resolved",
+      "text": ""
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": true,
+        "grid": false,
+        "height": 702,
+        "part": null,
+        "pitch": 18.0,
+        "time": 0.0,
+        "width": 1167,
+        "yaw": 277.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-10T14:39:44Z",
+      "model": "plains_zebra.bbmodel",
+      "number": 5,
+      "page_lang": "de",
+      "point": {
+        "cube": "neck",
+        "face": "east",
+        "part": "body/neck",
+        "pivot": [
+          0.0,
+          20.0,
+          -7.0
+        ],
+        "pixel": [
+          632,
+          260
+        ],
+        "position": [
+          3.0,
+          23.64,
+          -10.73
+        ],
+        "side": "mob's right",
+        "texel": [
+          103,
+          7
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T14:42:19Z",
+        "change": "5b19995637fa",
+        "evidence": {
+          "region": [
+            600,
+            228,
+            664,
+            292
+          ],
+          "region_changed": 0,
+          "region_pixels": 4096,
+          "view_changed": 2672,
+          "view_pixels": 819234
+        },
+        "text": "Mane laid along the neck's crest, as you chose: a band 6 wide x 10 long x 1 texel proud in place of the 0-wide plate, so it follows the neck's line from the withers (y 17.2) to the poll (y 26.7) and no longer stands off it: from the side a 1-texel edge along the crest, from above a 6-texel band. 17 boxes, check: 0 problems. (The change is at the crest above your point, on the neck's top edge, so the pixels at the point itself are the same.)",
+        "unverified": "the view did not change around the clicked point: 0/4096 px changed in the 64x64 region (600, 228)-(664, 292) around the clicked point, 2672/819234 px in the whole view"
+      },
+      "stage": "model",
+      "status": "resolved",
+      "text": "falsches schräg. längs nach nicht nach oben",
+      "version": {
+        "built": "2026-12-10T14:38:23Z",
+        "hash": "9650481cce1d"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "model"
+      }
+    },
+    {
+      "camera": null,
+      "created": "2026-12-10T14:41:40Z",
+      "model": null,
+      "number": 6,
+      "page_lang": "de",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-10T14:41:05Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "The mane: a strip lying along the neck's crest, not a plate standing on it"
+              ],
+              "text": ""
+            },
+            "header": "Slant",
+            "kind": "single",
+            "options": [
+              {
+                "description": "",
+                "label": "The mane: a strip lying along the neck's crest, not a plate standing on it",
+                "recommended": false
+              },
+              {
+                "description": "",
+                "label": "The neck: flatter still, the head carried further forward",
+                "recommended": false
+              },
+              {
+                "description": "",
+                "label": "The head: the muzzle reaching further forward, less down",
+                "recommended": false
+              }
+            ],
+            "question": "Note 5: which part should run more lengthwise, less upwards?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T14:42:12Z",
+        "change": "5b19995637fa",
+        "text": "Carried out as the answer says: mane 6 wide x 10 long x 1 proud, lying on the crest (see note 5). check: 0 problems; overall 2.21 blocks long, 1.77 high, 0.62 wide."
+      },
+      "stage": "model",
+      "status": "resolved",
+      "text": ""
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": true,
+        "grid": false,
+        "height": 702,
+        "part": null,
+        "pitch": 35.0,
+        "time": 0.0,
+        "width": 1167,
+        "yaw": 248.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-10T14:43:38Z",
+      "model": "plains_zebra.bbmodel",
+      "number": 7,
+      "page_lang": "de",
+      "point": {
+        "cube": "mane",
+        "face": "up",
+        "part": "body/neck/mane",
+        "pivot": [
+          0.0,
+          16.0,
+          -5.0
+        ],
+        "pixel": [
+          597,
+          243
+        ],
+        "position": [
+          2.01,
+          26.63,
+          -6.97
+        ],
+        "side": "top",
+        "texel": [
+          93,
+          21
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T14:44:10Z",
+        "change": "6e8c9d1e5777",
+        "evidence": {
+          "region": [
+            565,
+            211,
+            629,
+            275
+          ],
+          "region_changed": 1419,
+          "region_pixels": 4096,
+          "view_changed": 3091,
+          "view_pixels": 819234
+        },
+        "text": "The mane is a block now, not a plane: 4 wide x 10 long x 2 texels proud of the crest (was 6 x 10 x 1), so it reads from the top and the side; the hair itself (black and white stripes) is painted down its middle in the texture stage, the block is otherwise the neck's own colour. From the withers (y 17.2) to the poll (y 27.1), the model's highest point now, 0.06 blocks above the ears (28.3 was the ears' top, now the mane is at 27.1 and the ears 28.3). 17 boxes, check: 0 problems."
+      },
+      "stage": "model",
+      "status": "resolved",
+      "text": "nein, keine fläche es soll eine horizontale  block sein wo in der mitte eine art mähne ist",
+      "version": {
+        "built": "2026-12-10T14:41:57Z",
+        "hash": "47dcb2a1caa4"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "model"
+      }
     }
   ]
 }

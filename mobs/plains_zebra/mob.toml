@@ -6,7 +6,7 @@ real_animal = "Plains zebra (Equus quagga)"
 habitat = "Savanna and open grassland"
 size = { length = 2.3, height = 1.4, width = 0.6 }   # blocks, standing
 neighbours = ["horse", "donkey"]
-stage = "concept"
+stage = "model"
 source = "script"
 palettes = []
 authors = ["BenjaminGru"]
