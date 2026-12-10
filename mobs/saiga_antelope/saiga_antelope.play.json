@@ -161,6 +161,9 @@
       "loops": false,
       "parts": [
         "body",
+        "coat_winter_mane",
+        "coat_winter_mane_left",
+        "coat_winter_mane_right",
         "front_leg_left",
         "front_leg_right",
         "head",
@@ -186,6 +189,9 @@
       "loops": false,
       "parts": [
         "body",
+        "coat_winter_mane",
+        "coat_winter_mane_left",
+        "coat_winter_mane_right",
         "ear_left",
         "ear_right",
         "front_leg_left",

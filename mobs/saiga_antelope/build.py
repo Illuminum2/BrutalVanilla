@@ -50,18 +50,32 @@ RUMP = (6, 5, 6)
 FRONT_LEG = (2, 8, 2)
 HIND_LEG = (2, 9, 2)
 NOSE = (4, 3, 2)     # w x h x l; note 2: smaller than the first 4x4x3
+# The forms' own measures (behaviour.md, Forms and coats): the female has a smaller nose; the young
+# a short nose, a shallower and shorter body on the same legs (so the legs look long) and the same
+# head (so it looks large). Neither has horns. The game scales the young down.
+SHAPES = {
+    None: {"chest": CHEST, "rump": RUMP, "nose": NOSE},
+    "female": {"chest": CHEST, "rump": RUMP, "nose": (4, 2, 2)},
+    "young": {"chest": (6, 5, 6), "rump": (6, 4, 4), "nose": (4, 2, 1)},
+}
 # The horn: base and tip, and their rest angles (pitch back, roll out); the female and young leave it out.
 HORN_BASE, HORN_TIP = (1, 3, 1), (1, 3, 1)
 HORN_TILT, HORN_SPREAD, TIP_BEND = 12, 10, -24
 
 
 def build(form=None):
-    """The main model (the adult male). Forms come after the animation stage."""
+    """The main model (the adult male), or a form: "female" (no horns, a smaller nose) or "young"
+    (no horns, a short nose, a shorter body on long legs). Every model has the winter coat as a texture,
+    with its mane planes under the neck in coat_winter_* groups."""
     mob = Model("saiga_antelope")
+    shape = SHAPES[form]
+    FORM[0] = form
+    chest_size, rump_size, nose_size = shape["chest"], shape["rump"], shape["nose"]
+    end = 1 + rump_size[2]   # the back end of the body: z 7, the young's 5
 
     body = mob.add(Part("body", pivot=(0, 9, 1)))
-    chest = body.add(Box("chest", CHEST)).at((-3, BACK - CHEST[1], -5))
-    body.add(Box("rump", RUMP)).at((-3, BACK - RUMP[1], 1))
+    body.add(Box("chest", chest_size)).at((-3, BACK - chest_size[1], -5))
+    body.add(Box("rump", rump_size)).at((-3, BACK - rump_size[1], 1))
 
     neck = body.add(Part("neck", pivot=(0, 10, -5)))
     neck.add(Box("neck", (4, 5, 5))).at((-2, 8, -9))
@@ -70,10 +84,11 @@ def build(form=None):
     skull = head.add(Box("skull", (4, 5, 4))).at((-2, 10, -12))
 
     nose = head.add(Part("nose", pivot=(0, 13, -12)))
-    nose.add(Box("nose", NOSE)).at((-2, 13 - NOSE[1], -12 - NOSE[2]))
+    nose.add(Box("nose", nose_size)).at((-2, 13 - nose_size[1], -12 - nose_size[2]))
 
-    jaw = head.add(Part("jaw", pivot=(0, 13 - NOSE[1], -12)))
-    jaw.add(Box("jaw", (2, 1, 2))).at((-1, 12 - NOSE[1], -14))
+    jaw = head.add(Part("jaw", pivot=(0, 13 - nose_size[1], -12)))
+    jaw.add(Box("jaw", (2, 1, nose_size[2]))).at((-1, 12 - nose_size[1], -12 - nose_size[2]))   # as long as the nose
+    mane(neck)
 
     if form is None:
         horn = head.add(Part("horn_right", pivot=(1, 15, -10), rotation=(HORN_TILT, 0, -HORN_SPREAD)))
@@ -89,22 +104,37 @@ def build(form=None):
 
     # Flush with the body's sides and its ends (8 texels apart, so the legs of one side do not meet
     # in the trot and the gallop); the tops sunk 2 texels into the body.
-    for name, size, z in (("front_leg", FRONT_LEG, -5), ("hind_leg", HIND_LEG, 5)):
+    for name, size, z in (("front_leg", FRONT_LEG, -5), ("hind_leg", HIND_LEG, end - 2)):
         leg = Part(f"{name}_right", pivot=(2, size[1], z + 1))
         leg.add(Box(f"{name}_right", size)).at((1, 0, z))
         body.add(leg)
         body.add(mirror(leg))
 
-    tail = body.add(Part("tail", pivot=(0, BACK, 7)))
-    tail.add(Box("tail", (2, 3, 1))).at((-1, BACK - 3, 7))
+    tail = body.add(Part("tail", pivot=(0, BACK, end)))
+    tail.add(Box("tail", (2, 3, 1))).at((-1, BACK - 3, end))
 
     for animate in (walk, trot, run, breathe, sway, gestures, graze, sleep, leap):
         animate(mob)
 
     name = "saiga_antelope" if form is None else f"saiga_antelope_{form}"
-    mob.add_texture(name, texture.paint(mob, form=form))
-    mob.add_texture(f"{name}_blink", texture.paint(mob, blink=True, form=form))
+    for coat in (None, "winter"):
+        coat_name = name if coat is None else f"{name}_{coat}"
+        mob.add_texture(coat_name, texture.paint(mob, form=form, coat=coat))
+        mob.add_texture(f"{coat_name}_blink", texture.paint(mob, blink=True, form=form, coat=coat))
     return mob
+
+
+MANE = ("coat_winter_mane", "coat_winter_mane_right", "coat_winter_mane_left")
+
+
+def mane(neck):
+    """The winter coat's mane: fur planes hanging 3 texels under the neck, front and sides."""
+    front = neck.add(Part("coat_winter_mane", pivot=(0, 8, -9)))
+    front.add(Box("coat_winter_mane", (4, 3, 0))).at((-2, 5, -9))
+    side = Part("coat_winter_mane_right", pivot=(2, 8, -7))
+    side.add(Box("coat_winter_mane_right", (0, 3, 4))).at((2, 5, -9))
+    neck.add(side)
+    neck.add(mirror(side))
 
 
 # Gaits (behaviour.md, Gait). Every table begins with the left hind foot, so the game's fades between
@@ -115,6 +145,7 @@ GALLOP = {"hind_left": (0.0, 0.33), "hind_right": (0.1, 0.33), "fore_left": (0.4
 
 # Points that stay put when the body turns (at rest): the hind hips, the front hips.
 HIND_HIPS, FRONT_HIPS = (0, 9, 6), (0, 8, -4)
+FORM = [None]   # the form being built: the young's shallower body lies down further
 FEET = ("front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left")
 EARS = ("ear_right", "ear_left")
 # Passive parts arrive late in every pose change.
@@ -138,13 +169,19 @@ def folded(front, hind):
     return right | right.mirrored()
 
 
+MANE_LYING = rot(100) + pos(0, 1, 0)   # with the neck's -18 the planes lie near level, just above the ground
+
 # Grazing: the body dips a little in front about the hind hips, the neck takes most of the bend and
 # the head the rest; the feet stay put (planted).
-GRAZING = Pose(body=rot(-6, about=HIND_HIPS), neck=rot(-66), head=rot(-18), nose=rot(-6), tail=rot(-4))
+GRAZING = Pose(body=rot(-6, about=HIND_HIPS), neck=rot(-66), head=rot(-18), nose=rot(-6), tail=rot(-4),
+               # the winter mane swings forward with the neck, clear of the chest and the forelegs
+               coat_winter_mane=rot(50), coat_winter_mane_right=rot(50), coat_winter_mane_left=rot(50))
 # Lying on the belly, the legs folded under the body: forelegs back, hind legs forward, slid apart
 # along the body and a little out so they show along the flanks and share no faces.
 LYING = Pose(body=pos(0, -5.8, 0), neck=rot(-18), head=rot(2), nose=rot(-4), tail=rot(6),
-             ear_right=rot(0, 0, -12), ear_left=rot(0, 0, 12)) | folded(
+             ear_right=rot(0, 0, -12), ear_left=rot(0, 0, 12),
+             # the winter mane lies forward on the ground under the chin, out of the ground and the legs
+             coat_winter_mane=MANE_LYING, coat_winter_mane_right=MANE_LYING, coat_winter_mane_left=MANE_LYING) | folded(
     rot(-90) + pos(0.5, -0.2, -2.4), rot(90) + pos(0.9, 0.6, 1.8))
 LYING_AWAKE = LYING | Pose(neck=rot(4), head=rot(4))
 # Antelopes lie down and get up front end last: kneeling in front, the rump still (or already) high.
@@ -253,6 +290,9 @@ def sleep(mob):
     looks round; it gets up rump first, then the front (the hurry stretch); a stretch, then a shake from
     head to tail."""
     anim = mob.animation("sleep", 16.6, "once")
+    # Down until the chest's underside is 0.2 texel above the ground: 5.8 texels, the young's 6.8.
+    drop = Pose(body=pos(0, -(BACK - SHAPES[FORM[0]]["chest"][1] - 0.2), 0))
+    LYING, LYING_AWAKE = globals()["LYING"] | drop, globals()["LYING_AWAKE"] | drop
     t = Timeline(anim, ground=True, loose=("neck",), tolerance={"rotation": 0.1, "position": 0.01})
     t.at(0, REST).at(0.8, KNEEL, lag=LATE)
     t.at(1.8, LYING_AWAKE, lag=LATE)

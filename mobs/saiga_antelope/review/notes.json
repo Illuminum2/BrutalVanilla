@@ -27,10 +27,18 @@
       "open_notes": [],
       "page_lang": "de",
       "stage": "animated"
+    },
+    {
+      "at": "2026-12-10T14:59:23Z",
+      "committed": "2026-12-10T15:03:10Z",
+      "kind": "ship",
+      "open_notes": [],
+      "page_lang": "de",
+      "stage": "animated"
     }
   ],
   "mob": "saiga_antelope",
-  "next": 10,
+  "next": 11,
   "notes": [
     {
       "camera": null,
@@ -685,7 +693,7 @@
         "text": "The eye on each side of the skull is gone: that texel is coat now (lynx_fur 4); the eyes are only on the skull's front (outer columns, y 13), the cheek smudge below stays."
       },
       "stage": "animated",
-      "status": "resolved",
+      "status": "accepted",
       "text": "The eyes should only be on the front, color this different",
       "version": {
         "built": "2026-12-10T14:32:11Z",
@@ -695,6 +703,84 @@
         "playing": false,
         "sheet": false,
         "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": "sleep",
+        "flat": false,
+        "grid": false,
+        "height": 585,
+        "part": null,
+        "pitch": 12.0,
+        "time": 16.6,
+        "width": 1346,
+        "yaw": 45.0,
+        "zoom": 2.32
+      },
+      "created": "2026-12-10T14:55:18Z",
+      "model": "saiga_antelope.bbmodel:winter",
+      "number": 10,
+      "page_lang": "de",
+      "playback": {
+        "fps": 30,
+        "frame": 498,
+        "frames": 499,
+        "length": 16.6,
+        "playing": false
+      },
+      "point": {
+        "cube": "skull",
+        "face": "west",
+        "part": "body/neck/head",
+        "pivot": [
+          0.0,
+          12.0,
+          -8.0
+        ],
+        "pixel": [
+          538,
+          233
+        ],
+        "position": [
+          -2.0,
+          13.63,
+          -10.34
+        ],
+        "side": "mob's left",
+        "texel": [
+          43,
+          17
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T14:57:22Z",
+        "change": "40515271a3a8",
+        "evidence": {
+          "region": [
+            506,
+            201,
+            570,
+            265
+          ],
+          "region_changed": 3183,
+          "region_pixels": 4096,
+          "view_changed": 5127,
+          "view_pixels": 787410
+        },
+        "text": "The brown on the head of the winter coat was the cheek template, painted from the summer ramp. In the winter coat of every model it now takes the winter ramp (lynx_cream 2-4), so the cheek and the sides of the skull are pale like the ears; the summer coat is unchanged."
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": "the ears are a little to brown make them lighter at the winter version",
+      "version": {
+        "built": "2026-12-10T14:50:20Z",
+        "hash": "b761c2efcbc9"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "variants"
       }
     }
   ]
