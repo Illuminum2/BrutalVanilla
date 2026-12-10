@@ -1313,9 +1313,25 @@
           13
         ]
       },
-      "reply": null,
+      "reply": {
+        "at": "2026-12-10T13:46:55Z",
+        "change": "383888c07672",
+        "evidence": {
+          "region": [
+            572,
+            437,
+            636,
+            501
+          ],
+          "region_changed": 2970,
+          "region_pixels": 4096,
+          "view_changed": 60834,
+          "view_pixels": 912474
+        },
+        "text": "Right, the overlap only moved the problem: with the pivot on a whole texel the overlapping texel stuck out on one side. Now the sections no longer overlap (4, 3 and 2 texels, 9 in all as before) and each bends about the edge on the outside of its bend: the bottom edge for the J at rest and the raised tail. That edge stays joined, and the inside of the bend sinks into the section before, so there is neither a gap nor a corner poking out. The first section now hangs at 55 degrees instead of 40 (the others 15 and 25 back up). Bends to the side (the sit and the curled sleep) now go to the cat's right, where the pivot edge is again the outside; the curl is mirrored for it."
+      },
       "stage": "animated",
-      "status": "open",
+      "status": "resolved",
       "text": "The first tail part needs to be bent down a bit more. The tail is not continuous, you overcorrected from the gap before. Now it's clipping",
       "version": {
         "built": "2026-12-10T13:41:32Z",
