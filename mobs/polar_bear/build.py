@@ -125,11 +125,11 @@ def poses():
         ),
         # Eating at a kill: the front low, the forepaws forward holding it down, the head down to it.
         "eating": Pose(
-            body=rot(-3, about=hips),
-            head=rot(-32) + P(0, -2, -2.5),               # forward of the forelegs: the neck clears them (note 18)
-            neck=rot(-10),                                  # bends down with the head, its back end staying in the chest (note 18)
-            nape=rot(-26) + P(0, -0.5, -1.5),               # the filler follows the neck down (note 20)
-            front_leg_right=rot(8), front_leg_left=rot(8),
+            body=rot(-10, about=hips),                       # the front dips: the forepaws reach forward (note 22)
+            head=rot(-22) + P(0, -1, -1.5),                 # with the body's dip the head turns less against the chest (notes 18 to 22)
+            neck=rot(-4),
+            nape=rot(-30) + P(0, -2, -2.5),                 # the filler under the neck, its top under the neck's
+            front_leg_right=rot(24), front_leg_left=rot(24),
             ear_right=rot(-6), ear_left=rot(-6),
         ),
         # Sleep (behaviour.md): on the belly, forelegs folded forward, hind legs stretched back, the
@@ -173,14 +173,14 @@ def build(form=None):
 
     head = body.add(Part("head", pivot=(0, top - 4, front + 2)))   # the neck's base, inside the chest
     neck_pivot = (0, top - 2, front + 1)
-    # Hidden filler (note 20; docs/mobs/animating.md, clips and gaps): a block on the body, buried at
-    # rest in the chest, the neck and the skull (a buried cube in `joints`, as expected). When the head
-    # goes down and forward to eat, the neck leaves the chest's front; the filler stays and shows as
-    # fur between them instead of an opening; it is a part of its own (step 4) that tilts down with
-    # the head by most of its angle, so it slopes from the chest into the neck. 4 wide, narrower than the neck, so no side lies in its plane.
+    # Hidden filler (notes 20 to 22; docs/mobs/animating.md, clips and gaps; as the sheep's wool_scruff):
+    # 4 wide, narrower than the neck, at the neck's slope with its top a texel under the neck's, inside
+    # the neck and chest at rest. Its pivot lies below and behind the neck's, in the chest, and it turns
+    # a little less than the head and neck together while eating, so it fills the neck's underside
+    # where it leaves the chest and never rises above the neck's top line.
     nh = d["neck"][1]
-    nape = body.add(Part("nape", pivot=(0, neck_pivot[1] - 1, front)))   # turns about the chest's front, below its top
-    nape.add(Box("nape_filler", (4, nh - 2, 4))).at((-2, neck_pivot[1] - nh + 1, front - 3))
+    nape = body.add(Part("nape", pivot=(0, neck_pivot[1] - 2, neck_pivot[2] + 1), rotation=(d["drop"], 0, 0)))
+    nape.add(Box("nape_filler", (4, nh - 2, 4))).at((-2, neck_pivot[1] - nh + 1, neck_pivot[2] - 4))
     neck = head.add(Part("neck", pivot=neck_pivot, rotation=(d["drop"], 0, 0)))
     nw, _, nl = d["neck"]
     neck.add(Box("neck", d["neck"])).at((-nw // 2, neck_pivot[1] - nh, neck_pivot[2] - nl))

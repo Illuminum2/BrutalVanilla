@@ -31,6 +31,16 @@ on the ground.
   the chest's front) tilting -26 degrees with the head's -32 fills the
   opening between chest and neck; the neck's exposed surface out of the
   chest 59 -> 35 square texels, and what shows is the filler's fur.
+- polar_bear (notes 21, 22): the reviewer saw that filler stick up above
+  the neck: any filler that turns less than the neck rises above the
+  neck's top line once the neck drops. Fixed as the sheep's wool_scruff:
+  the filler at the neck's slope, its top a texel under the neck's, pivot
+  below and behind the neck's; and most of the lowering moved into the
+  body (front 10 degrees down about the hips, forepaws 24 forward), so the
+  head turns only 22 against the chest. Filler top showing 0; neck newly
+  showing 51 -> 31 square texels; leg tops 3.5 texels into the chest
+  (hidden). Lower the front with the body first; a head that drops a long
+  way against a still chest always opens the neck.
 
 ## Examples
 

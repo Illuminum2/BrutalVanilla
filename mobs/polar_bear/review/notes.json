@@ -30,7 +30,7 @@
     }
   ],
   "mob": "polar_bear",
-  "next": 23,
+  "next": 25,
   "notes": [
     {
       "camera": null,
@@ -1176,9 +1176,25 @@
           19
         ]
       },
-      "reply": null,
+      "reply": {
+        "at": "2026-12-10T15:02:12Z",
+        "change": "021117758906",
+        "evidence": {
+          "region": [
+            497,
+            343,
+            561,
+            407
+          ],
+          "region_changed": 1736,
+          "region_pixels": 4096,
+          "view_changed": 7661,
+          "view_pixels": 1186900
+        },
+        "text": "Added a hidden filler (docs: clips and gaps): a 4-wide block 'nape' inside the chest, neck and skull at rest (the outline at rest is unchanged, 16 x 21 x 37), that tilts down 26 degrees while the head goes down 32. It slopes from the chest's front into the neck, so the opening between them is filled with fur. The neck's surface showing out of the chest at the worst moment: 59 -> 35 square texels (146 before note 18); no gap anywhere at the neck (0 texels). The old and young forms are rebuilt with it."
+      },
       "stage": "animated",
-      "status": "open",
+      "status": "accepted",
       "text": "The neck still seperates way to much on the eat ground animation",
       "version": {
         "built": "2026-12-10T14:46:26Z",
@@ -1193,134 +1209,178 @@
       }
     },
     {
-      "attachments": [
-        "18f6f5b695a24cd8.png"
-      ],
       "camera": {
         "animation": "eat_ground",
         "flat": false,
         "grid": false,
         "height": 830,
         "part": null,
-        "pitch": 11.0,
-        "time": 1.1,
+        "pitch": 12.0,
+        "time": 2.2833,
         "width": 1430,
-        "yaw": 82.0,
+        "yaw": 84.0,
         "zoom": 1.0
       },
-      "created": "2026-12-10T14:58:07Z",
+      "created": "2026-12-10T15:08:06Z",
       "model": "polar_bear.bbmodel",
-      "number": 21,
+      "number": 23,
       "page_lang": "en",
       "playback": {
         "fps": 60,
-        "frame": 66,
-        "frames": 265,
-        "length": 4.4,
-        "playing": true
-      },
-      "point": {
-        "cube": "nape_filler",
-        "face": "west",
-        "part": "body",
-        "pivot": [
-          0.0,
-          15.0,
-          0.0
-        ],
-        "pixel": [
-          555,
-          375
-        ],
-        "position": [
-          -2.0,
-          14.57,
-          -14.68
-        ],
-        "side": "mob's left",
-        "texel": [
-          69,
-          48
-        ]
-      },
-      "reply": null,
-      "stage": "animated",
-      "status": "open",
-      "text": "No it shoulnt stick out above the neck like that, fix it similar to like sheep was fixed",
-      "version": {
-        "built": "2026-12-10T14:55:29Z",
-        "hash": "40c21caa5d53"
-      },
-      "view": {
-        "fps": 60,
-        "frame": 66,
-        "playing": true,
-        "sheet": false,
-        "tab": "variants"
-      }
-    },
-    {
-      "attachments": [
-        "09d227e65720ddcc.png"
-      ],
-      "camera": {
-        "animation": "eat_ground",
-        "flat": false,
-        "grid": false,
-        "height": 830,
-        "part": null,
-        "pitch": 8.0,
-        "time": 1.0833,
-        "width": 1430,
-        "yaw": 87.0,
-        "zoom": 1.0
-      },
-      "created": "2026-12-10T15:00:42Z",
-      "model": "polar_bear.bbmodel",
-      "number": 22,
-      "page_lang": "en",
-      "playback": {
-        "fps": 60,
-        "frame": 65,
+        "frame": 137,
         "frames": 265,
         "length": 4.4,
         "playing": false
       },
       "point": {
-        "cube": "nape_filler",
-        "face": "west",
-        "part": "body/nape",
+        "cube": "neck",
+        "face": "south",
+        "part": "body/head/neck",
         "pivot": [
           0.0,
-          18.0,
-          -13.0
+          19.0,
+          -12.0
         ],
         "pixel": [
-          531,
-          362
+          550,
+          377
         ],
         "position": [
-          -2.0,
-          15.05,
-          -15.9
+          -2.7,
+          14.6,
+          -14.95
         ],
-        "side": "mob's left",
+        "side": "back",
         "texel": [
-          69,
+          54,
           46
         ]
       },
       "reply": null,
       "stage": "animated",
       "status": "open",
-      "text": "it still sticks out above on eat ground",
+      "text": "Angle the neck exactly here, so that no gap is created",
       "version": {
-        "built": "2026-12-10T14:58:09Z",
-        "hash": "1e752bfcbc37"
+        "built": "2026-12-10T15:07:51Z",
+        "hash": "66a7fabaeb14"
       },
       "view": {
         "fps": 60,
-        "frame": 65,
+        "frame": 137,
+        "playing": false,
+        "sheet": false,
+        "tab": "variants"
+      }
+    },
+    {
+      "camera": {
+        "animation": "eat_ground",
+        "flat": false,
+        "grid": false,
+        "height": 830,
+        "part": null,
+        "pitch": 26.0,
+        "time": 3.55,
+        "width": 1430,
+        "yaw": 80.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-10T15:13:33Z",
+      "model": "polar_bear.bbmodel",
+      "number": 24,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 213,
+        "frames": 265,
+        "length": 4.4,
+        "playing": false
+      },
+      "point": {
+        "cube": "neck",
+        "face": "west",
+        "part": "body/head/neck",
+        "pivot": [
+          0.0,
+          19.0,
+          -12.0
+        ],
+        "pixel": [
+          555,
+          437
+        ],
+        "position": [
+          -3.01,
+          12.32,
+          -14.98
+        ],
+        "side": "mob's left",
+        "texel": [
+          52,
+          47
+        ]
+      },
+      "points": [
+        {
+          "cube": "neck",
+          "face": "west",
+          "part": "body/head/neck",
+          "pivot": [
+            0.0,
+            19.0,
+            -12.0
+          ],
+          "pixel": [
+            555,
+            437
+          ],
+          "position": [
+            -3.01,
+            12.32,
+            -14.98
+          ],
+          "side": "mob's left",
+          "texel": [
+            52,
+            47
+          ]
+        },
+        {
+          "cube": "nape_filler",
+          "face": "south",
+          "part": "body/nape",
+          "pivot": [
+            0.0,
+            18.0,
+            -13.0
+          ],
+          "pixel": [
+            562,
+            378
+          ],
+          "position": [
+            1.59,
+            14.04,
+            -13.74
+          ],
+          "side": "back",
+          "texel": [
+            75,
+            47
+          ]
+        }
+      ],
+      "reply": null,
+      "stage": "animated",
+      "status": "open",
+      "text": "You have two neck pieces. There should only be one. It should move in sync with the head, just to al lesser degree.",
+      "version": {
+        "built": "2026-12-10T15:13:28Z",
+        "hash": "6b5dabaa1fbd"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 213,
         "playing": false,
         "sheet": false,
         "tab": "variants"
