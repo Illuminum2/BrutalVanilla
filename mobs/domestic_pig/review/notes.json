@@ -20,10 +20,17 @@
       "open_notes": [],
       "page_lang": "de",
       "stage": "texture"
+    },
+    {
+      "at": "2026-12-10T15:36:23Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "de",
+      "stage": "animated"
     }
   ],
   "mob": "domestic_pig",
-  "next": 4,
+  "next": 5,
   "notes": [
     {
       "camera": null,
@@ -192,7 +199,7 @@
         "text": "pig_skin added: style/palettes/pig_skin.hex (7 shades), listed in the card with boar_tusk for the hooves."
       },
       "stage": "texture",
-      "status": "resolved",
+      "status": "accepted",
       "text": ""
     },
     {
@@ -257,7 +264,7 @@
         "text": "pig_skin's two lightest shades rosier and less light: 5 ecb4a7 -> e6a399 (lightness 0.79 -> 0.75, saturation 0.64 -> 0.60), 6 f5d2c2 -> edbbab (lightness 0.86 -> 0.80); 4 dd928d -> d98b87. The top of the torso is mostly shade 5 and 6, so it reads pink, no longer near-white."
       },
       "stage": "texture",
-      "status": "resolved",
+      "status": "accepted",
       "text": "Edit the color pallete so this light pink is a bit more pink (not as light). Similar to the picture",
       "version": {
         "built": "2026-12-10T15:23:08Z",
@@ -267,6 +274,86 @@
         "playing": false,
         "sheet": false,
         "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": "sleep",
+        "flat": false,
+        "grid": false,
+        "height": 628,
+        "part": null,
+        "pitch": 6.0,
+        "time": 13.1833,
+        "width": 1346,
+        "yaw": 72.0,
+        "zoom": 0.57
+      },
+      "created": "2026-12-10T15:34:26Z",
+      "model": "domestic_pig.bbmodel",
+      "number": 4,
+      "page_lang": "de",
+      "playback": {
+        "fps": 60,
+        "frame": 791,
+        "frames": 919,
+        "length": 15.3,
+        "playing": false
+      },
+      "point": {
+        "cube": "hind_leg_left",
+        "face": "west",
+        "part": "body/hind_leg_left",
+        "pivot": [
+          -2.0,
+          6.0,
+          4.0
+        ],
+        "pixel": [
+          737,
+          413
+        ],
+        "position": [
+          -4.0,
+          0.35,
+          2.23
+        ],
+        "side": "mob's left",
+        "texel": [
+          21,
+          44
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T15:35:18Z",
+        "change": "64dc34cbc808",
+        "evidence": {
+          "region": [
+            705,
+            381,
+            769,
+            445
+          ],
+          "region_changed": 603,
+          "region_pixels": 4096,
+          "view_changed": 1413,
+          "view_pixels": 845288
+        },
+        "text": "All four hooves brown: the lowest row of each leg now bear_fur shade 2 (#583c2d), the front face shade 3 (#6e4d35), instead of boar_tusk ivory; the card lists bear_fur in place of boar_tusk. Still 9 colours, check clean."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "make all feet brown",
+      "version": {
+        "built": "2026-12-10T15:31:15Z",
+        "hash": "b88046dbea58"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 791,
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
       }
     }
   ]

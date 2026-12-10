@@ -1,7 +1,7 @@
 """The domestic pig's texture, painted by rules in model space (docs/mobs/texturing.md).
 
 Ramps: pig_skin (7 shades, 0 dark mauve .. 6 light warm pink) for the skin, the snout, the ears and
-the eyes; boar_tusk (4 shades of ivory) for the trotters' hooves. Light from the top left; tops
+the eyes; bear_fur (7 shades of brown) for the trotters' hooves (note 4: brown). Light from the top left; tops
 lighter, bottoms and backs darker; a little darker towards the belly and down the legs; one shade
 darker where boxes meet; clumped noise for the thin pale bristles over the skin, different on the
 two sides. The snout disc is a shade rosier with two dark nostrils; the inner ears are darker;
@@ -13,7 +13,7 @@ import numpy as np
 from brutalvanilla.texture import Sheet, break_up, ramp
 
 SKIN = ramp("pig_skin")
-HOOF = ramp("boar_tusk")
+HOOF = ramp("bear_fur")
 
 # Skull front, from the model stage's grid: eyes at row 1 (y 11), columns 1 and 6.
 EYE = """
@@ -70,8 +70,8 @@ def paint(model, blink=False, form=None, coat=None):
     sheet.shade(SKIN, break_up(skin, shift=0.9, speckle=0.04))
     sheet.shade(SKIN, break_up(tail, shift=0.6), cubes="tail")
     sheet.shade(SKIN, break_up(snout, shift=0.8, speckle=0.03), cubes="snout")
-    # The hooves: the lowest row of each leg, pale horn; smooth, so only the front a shade lighter.
-    sheet.shade(HOOF, lambda p: np.where(p.y < 1, 1 + (p.nz < -0.5), np.nan), cubes=[
+    # The hooves: the lowest row of each leg, brown horn; smooth, so only the front a shade lighter.
+    sheet.shade(HOOF, lambda p: np.where(p.y < 1, 2 + (p.nz < -0.5), np.nan), cubes=[
         "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left"])
     sheet.feature("snout", "north", NOSE, {"a": SKIN})
     sheet.feature("skull", "north", LID if blink else EYE, {"a": SKIN}, at=(1, 1), mirror=True)
