@@ -6,10 +6,17 @@
       "open_notes": [],
       "page_lang": "en",
       "stage": "concept"
+    },
+    {
+      "at": "2026-12-10T13:23:37Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "model"
     }
   ],
   "mob": "addax",
-  "next": 2,
+  "next": 5,
   "notes": [
     {
       "camera": null,
@@ -55,6 +62,219 @@
       "stage": "concept",
       "status": "accepted",
       "text": ""
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": true,
+        "grid": false,
+        "height": 886,
+        "part": null,
+        "pitch": 13.0,
+        "time": 0.0,
+        "width": 1430,
+        "yaw": 65.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-10T13:20:24Z",
+      "model": "addax.bbmodel",
+      "number": 2,
+      "page_lang": "en",
+      "point": {
+        "cube": "neck",
+        "face": "north",
+        "part": "body/neck",
+        "pivot": [
+          0.0,
+          15.0,
+          -7.0
+        ],
+        "pixel": [
+          655,
+          527
+        ],
+        "position": [
+          -1.55,
+          13.47,
+          -9.59
+        ],
+        "side": "front",
+        "texel": [
+          32,
+          30
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T13:21:00Z",
+        "change": "d076c9bad35c",
+        "evidence": {
+          "region": [
+            623,
+            495,
+            687,
+            559
+          ],
+          "region_changed": 1609,
+          "region_pixels": 4096,
+          "view_changed": 44451,
+          "view_pixels": 1266980
+        },
+        "text": "Neck is now two boxes: a broad base 6x5x6 at the shoulders and an upper neck 4x6x5 to the head (was one 4x8x5), both tipped forward 25 degrees; they overlap 1 texel. 18 -> 19 boxes."
+      },
+      "stage": "model",
+      "status": "accepted",
+      "text": "Seperate the neck into two blocks",
+      "version": {
+        "built": "2026-12-10T13:20:17Z",
+        "hash": "dd1aec7151a5"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "model"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": true,
+        "grid": false,
+        "height": 873,
+        "part": null,
+        "pitch": 33.0,
+        "time": 0.0,
+        "width": 1430,
+        "yaw": 150.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-10T13:21:54Z",
+      "model": "addax.bbmodel",
+      "number": 3,
+      "page_lang": "en",
+      "point": {
+        "cube": "neck_upper",
+        "face": "south",
+        "part": "body/neck",
+        "pivot": [
+          0.0,
+          15.0,
+          -7.0
+        ],
+        "pixel": [
+          695,
+          376
+        ],
+        "position": [
+          0.24,
+          20.33,
+          -7.28
+        ],
+        "side": "back",
+        "texel": [
+          16,
+          52
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T13:22:12Z",
+        "change": "59aace1bcdc8",
+        "evidence": {
+          "region": [
+            663,
+            344,
+            727,
+            408
+          ],
+          "region_changed": 2678,
+          "region_pixels": 4096,
+          "view_changed": 4453,
+          "view_pixels": 1248390
+        },
+        "text": "Upper neck 4x6x5 -> 4x5x4: its back now ends at z -6, flush with the skull's back (was 1 texel behind it), and its top at y 21 (was 22), so it no longer sticks out behind the head; skull/neck contact stays 16 square texels."
+      },
+      "stage": "model",
+      "status": "accepted",
+      "text": "The neck shouldnt show that much on the bakc of the head",
+      "version": {
+        "built": "2026-12-10T13:20:50Z",
+        "hash": "1a2d376e96be"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "model"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": true,
+        "grid": false,
+        "height": 873,
+        "part": null,
+        "pitch": 41.0,
+        "time": 0.0,
+        "width": 1430,
+        "yaw": 107.0,
+        "zoom": 1.18
+      },
+      "created": "2026-12-10T13:23:02Z",
+      "model": "addax.bbmodel",
+      "number": 4,
+      "page_lang": "en",
+      "point": {
+        "cube": "neck",
+        "face": "up",
+        "part": "body/neck",
+        "pivot": [
+          0.0,
+          15.0,
+          -7.0
+        ],
+        "pixel": [
+          704,
+          426
+        ],
+        "position": [
+          0.24,
+          18.03,
+          -5.23
+        ],
+        "side": "top",
+        "texel": [
+          32,
+          33
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T13:23:19Z",
+        "change": "f19744286fde",
+        "evidence": {
+          "region": [
+            672,
+            394,
+            736,
+            458
+          ],
+          "region_changed": 279,
+          "region_pixels": 4096,
+          "view_changed": 342,
+          "view_pixels": 1248390
+        },
+        "text": "Neck base 6x5x6 -> 6x5x4 (front to back): its back now ends at z -6 instead of -4, flush with the upper neck, so it no longer comes out through the chest's top; the neck reaches back to z -4.8 at most (was -3.0). Neck/chest overlap 4 -> 3.2 texels, still closed."
+      },
+      "stage": "model",
+      "status": "accepted",
+      "text": "The neck shouldnt clip through here on the back, make it a bit thinner (norht/shouth dir)",
+      "version": {
+        "built": "2026-12-10T13:22:01Z",
+        "hash": "78d833baa02d"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "model"
+      }
     }
   ]
 }

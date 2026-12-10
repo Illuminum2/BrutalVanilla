@@ -6,7 +6,7 @@ real_animal = "Addax (Addax nasomaculatus)"
 habitat = "Sand desert and dune fields"
 size = { length = 1.6, height = 1.1, width = 0.5 }   # blocks, standing
 neighbours = ["camel", "goat"]
-stage = "concept"
+stage = "model"
 source = "script"
 palettes = []
 authors = ["Daniel Sonnleitner"]
