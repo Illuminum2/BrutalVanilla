@@ -1,0 +1,21 @@
+id = "chicken"
+name = "Chicken"
+rig = "bird"
+tier = "common"
+real_animal = "Chicken (Gallus gallus domesticus)"
+habitat = "Farmyards and village edges"
+size = { length = 0.5, height = 0.6, width = 0.3 }   # blocks, standing
+neighbours = ["chicken", "parrot"]
+stage = "concept"
+source = "script"
+palettes = []
+authors = ["raphael"]
+tools = "build.py with a coding agent"
+
+[forms]
+male = "the rooster, with a large comb and wattles and long curved tail feathers"
+young = "chick, a round ball of yellow down with a short beak"
+
+[coats]
+dark = "brown plumage; warm land"
+spotted = "speckled grey and white; cold land"
