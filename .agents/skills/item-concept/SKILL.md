@@ -53,8 +53,16 @@ keep it short.
 - `held`, with the part `held`: `handheld` for tools and weapons,
   `handheld_rod` for rods held out in front, `generated` for flat
   ([held](../../../docs/items/layout.md#stages)).
-- `[members]`, for a family: each member's item id, as `<id> = {}`. The
-  ramps come in the icon stage.
+- For a family, its members: `[members]`, each member's item id as
+  `<id> = {}`, when they differ in one way (a knife in flint and bone).
+  When they differ in more than one (one member per animal, each raw
+  and cooked), give `[axes]` instead: each axis with its values as
+  `<value> = {}`, the rule `ids`, the combinations that do not exist
+  (`false`) or have an id of their own (a vanilla id) in
+  `[combinations]`, and `mob_axis` where an axis's values are mob ids
+  ([families along axes](../../../docs/items/layout.md#families-along-axes)).
+  Name an axis and its values as other item folders do (`source`, the
+  mob's id). The ramps come in the icon stage.
 
 Leave `palettes` and `[roles]` to the icon stage. If the idea asks for
 something the pipeline does not have (a block that is placed, a model of
