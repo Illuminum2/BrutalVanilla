@@ -26,7 +26,8 @@ What the idea leaves open:
 - Steal kills: the game moves it; the animation is `eat_ground`, tearing
   with the head and neck, braced on the forelegs.
 - Sleeps by day lying flat on its side or belly, often in a den or in
-  shallow water; not curled like a cat.
+  shallow water; not curled like a cat. The clip lies on the belly: on
+  its side the one-box legs would stand out sideways in the air.
 - Sexes look alike (the female is larger, which the game scales).
 
 ## Animations
@@ -42,7 +43,7 @@ What the idea leaves open:
 | `whoop` | at night, at random (action) | `head` lowers almost to the ground, then lifts a little with each whoop (the loop); `body` front dips; `tail` still |
 | `eat_ground` | eating a kill | braced on the forelegs, `head` down tearing and tugging back (the loop) |
 | `attack` | the hit | `head` lunges forward and bites; ears back; `tail` up |
-| `sleep` | day, resting | lies down rump first, then on its side, head flat; slow breathing, an ear twitch (the loop); gets up front first, shakes |
+| `sleep` | day, resting | lies down on its belly, forelegs folded forward, hind legs out behind, head low on the paws; slow breathing, an ear twitch (the loop); wakes, looks round, gets up front first, shakes |
 
 ## Gait
 
