@@ -4,7 +4,7 @@ Ramps: badger_grey (0 dark cool charcoal .. 6 pale warm grey) for the coat, badg
 near-black) for the eyes, nostrils, mouth line and claws.
 
 The bull is dark: back and flanks at steps 1 to 2, the belly lighter (3), with pale blotches
-(1.7 steps lighter) in clumps about 2.5 texels across, fewer on the head. Bottoms and joints a step
+(1 step lighter) in clumps about 2 texels across, fewer on the head. Bottoms and joints a step
 darker; tops a step lighter, light from above. The flippers are a step darker than the body.
 """
 
@@ -33,16 +33,16 @@ def coat(p):
     v = np.where(_in(p, FLIPPERS), v - 0.8, v)            # flippers darker
     v = np.where(_in(p, ("muzzle",)), v + 0.6, v)         # the muzzle a shade greyer
     # Pale blotches on the dark coat, larger on the body than on the head and flippers.
-    blotch = p.noise(2.5, seed=11)
+    blotch = p.noise(2.0, seed=11)
     small = _in(p, HEAD + FLIPPERS)
-    v = v + np.where(blotch > np.where(small, 0.8, 0.72), 1.7, 0.0)
+    v = v + np.where(blotch > np.where(small, 0.78, 0.7), 1.0, 0.0)    # note 13: subtler (was 1.7 steps)
     # The head keeps to four coat steps, so a face with its eyes stays within 7 colours.
-    return np.where(_in(p, HEAD), np.clip(v, 1.2, 4.2), np.clip(v, 0, 5.4))
+    return np.where(_in(p, HEAD), np.clip(v, 1.2, 4.0), np.clip(v, 0, 4.0))
 
 
 def paint(model, blink=False):
     sheet = Sheet(model.read())
-    sheet.shade(COAT, break_up(coat, shift=1.2, speckle=0.05))
+    sheet.shade(COAT, break_up(coat, shift=0.9, speckle=0.03))   # note 13: calmer (was 1.2 and 0.05)
     _face(sheet, blink)
     _claws(sheet)
     sheet.match_flush()

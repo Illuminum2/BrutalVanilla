@@ -37,10 +37,11 @@ that:
   its line against the chest's rocking, and the hind flippers turned
   back by the hips' angle, so they ride the planted pelvis exactly.
 
-The grey seal's numbers: walk 6.5 texels a cycle of 0.8 s, planted half
-of it; run 10 texels in 0.55 s, planted 0.45. The arch (2 texels at the
+The grey seal's numbers: walk 6.5 texels a cycle of 0.8 s, planted 0.6
+of it; run 10 texels in 0.55 s, planted 0.5. The arch (2 texels at the
 loin's front) and the chest's rise (1.5 to 2.5 texels, 7 to 10 degrees
-nose up) are one wave over the whole cycle, overlapping; the neck turns
+nose up) are one wave inside the heave, overlapping (the walk: still to 0.25, arch
+0.25 to 0.8, rise 0.55 to 1.0); the neck turns
 back by 0.8 of the chest's pitch and nods 3 to 4 degrees a little after
 it.
 
@@ -58,7 +59,10 @@ it.
   a run, fixed it.
 - grey_seal: the arch only in the planted half and the lunge only in
   the other read as "two separate motions"; overlapping them as one
-  wave fixed it.
+  wave fixed it. Spread over the whole cycle, though, the wave read as a
+  "continuous circular motion" with no slow-downs: a slow galumph rests
+  between heaves. The walk lies still for 0.25 of its cycle after each
+  touchdown, the run for 0.1.
 
 ## Examples
 

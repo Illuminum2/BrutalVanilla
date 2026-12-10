@@ -10,6 +10,7 @@
         "body",
         "front_leg_left",
         "front_leg_right",
+        "head",
         "hind_leg_left",
         "hind_leg_right",
         "hips",
@@ -23,7 +24,7 @@
         "hind_leg_right",
         "hips"
       ],
-      "stride": 0.406
+      "stride": 0.403
     },
     "run": {
       "play": "gait",
@@ -33,6 +34,7 @@
         "body",
         "front_leg_left",
         "front_leg_right",
+        "head",
         "hind_leg_left",
         "hind_leg_right",
         "hips",
@@ -46,7 +48,7 @@
         "hind_leg_right",
         "hips"
       ],
-      "stride": 0.619
+      "stride": 0.625
     },
     "swim": {
       "play": "gait",

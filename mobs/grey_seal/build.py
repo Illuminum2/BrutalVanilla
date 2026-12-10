@@ -139,17 +139,22 @@ def _turned(vec, deg):
     return vec[0] * c - vec[1] * s, vec[0] * s + vec[1] * c
 
 
-def _galumph_pose(u, stride, duty, hump, lift, pitch, reach, flipper_lift, hind_up, nod):
+def _galumph_pose(u, stride, duty, hump, lift, pitch, reach, flipper_lift, hind_up, nod, dip, arch_at, rise_at):
     """The pose at phase u (0..1): stride in texels a cycle; hump: texels the loin's front rises while
     planted; lift and pitch: the chest's rise (texels) and nose-up (degrees) in the lunge; reach: degrees
     the fore flippers swing forward in the lunge, flipper_lift texels they rise; hind_up: degrees the
-    hind flippers are held up; nod: degrees the neck rises with the lunge."""
-    # The arch and the chest's rise are one wave running forward along the back (note 6): each lasts
-    # the whole cycle and they overlap, the arch peaking 0.3 of a cycle while planted, the rise in the
-    # middle of the lunge.
+    hind flippers are held up; nod: degrees the neck rises with the lunge, dip: degrees it lowers while
+    the back arches; arch_at and rise_at: the
+    (start, end) of the arch and of the chest's rise in the cycle. Before the arch starts the seal
+    lies still for a moment after each touchdown (note 9)."""
+    # The arch and the chest's rise are one wave running forward along the back (note 6): they
+    # overlap, the chest starting to rise as the arch peaks. Both lie inside the heave, so the seal
+    # rests between heaves (note 9).
     ease = min(EASE, duty - 0.02)
-    arch = math.sin(math.pi * (u + 0.2)) ** 2
-    rise = math.sin(math.pi * (u - (1 + duty) / 2 + 0.5)) ** 2
+    arch = _bump(u, *arch_at)
+    rise = _bump(u, *rise_at)
+    late = _bump(u, rise_at[0] + 0.05, min(rise_at[1] + 0.05, 1.0))   # the neck's nod, a little after the chest
+    later = _bump(u, rise_at[0] + 0.1, min(rise_at[1] + 0.1, 1.0))    # the head after the neck
     if u < duty:                                     # planted: still on the ground
         s = u / duty
         moved = 0.0
@@ -184,10 +189,18 @@ def _galumph_pose(u, stride, duty, hump, lift, pitch, reach, flipper_lift, hind_
     hy, hz = local(-dy, -dz)
     hips = rot(theta - p_deg, about=HIND_ROOT) + pos(0, hy, hz)
     hind = rot(-hind_up - theta)                     # held at one angle to the ground
-    late = math.sin(math.pi * (u - (1 + duty) / 2 + 0.45)) ** 2     # the head's nod, a little after the chest
     return Pose(body=rot(p_deg, about=CHEST_BACK) + pos(0, y_lift, body_z), hips=hips,
                 front_leg_right=fore, front_leg_left=fore, hind_leg_right=hind, hind_leg_left=hind,
-                neck=rot(-0.8 * p_deg + nod * late))
+                # The head moves with the heave (note 10) but does not fling (note 5): the neck takes
+                # back half the chest's pitch, dips as the back arches and nods up after the chest.
+                neck=rot(-0.5 * p_deg + nod * late - dip * arch), head=rot(0.4 * nod * later))
+
+
+def _bump(u, start, end):
+    """0 outside start..end, rising smoothly to 1 in the middle and back."""
+    if not start < u < end:
+        return 0.0
+    return math.sin(math.pi * (u - start) / (end - start)) ** 2
 
 
 def _smooth_down(s):
@@ -205,17 +218,19 @@ def _galumph(mob, name, length, samples=48, **shape):
 
 
 def walk(mob):
-    """A slow galumph, 1.25 heaves a second: 6.5 texels a cycle of 0.8 s (0.51 blocks per second). Planted
-    half the cycle; the chest rises 1.5 texels and 7 degrees in the lunge."""
-    _galumph(mob, "walk", 0.8, stride=6.5, duty=0.5, hump=2, lift=1.5, pitch=7, reach=20, flipper_lift=1.5,
-             hind_up=12, nod=3)
+    """A slow galumph, 1.25 heaves a second: 6.5 texels a cycle of 0.8 s (0.51 blocks per second).
+    Planted 0.6 of the cycle: still for the first 0.25 after the touchdown, then the back arches (0.25
+    to 0.8), the chest rises from 0.55 and lunges from 0.6, 1.5 texels and 7 degrees up."""
+    _galumph(mob, "walk", 0.8, stride=6.5, duty=0.6, hump=2, lift=1.5, pitch=7, reach=20, flipper_lift=1.5,
+             hind_up=12, nod=4, dip=3, arch_at=(0.25, 0.8), rise_at=(0.55, 1.0))
 
 
 def run(mob):
-    """A fast galumph, 1.8 heaves a second: 10 texels a cycle of 0.55 s (1.14 blocks per second). Planted
-    0.45 of the cycle; the chest rises 2.5 texels and 10 degrees in the lunge."""
-    _galumph(mob, "run", 0.55, stride=10, duty=0.45, hump=2, lift=2.5, pitch=10, reach=20, flipper_lift=2,
-             hind_up=15, nod=4)
+    """A fast galumph, 1.8 heaves a second: 10 texels a cycle of 0.55 s (1.14 blocks per second).
+    Planted 0.5 of the cycle: a short rest (0.1), the arch 0.1 to 0.7, the chest rising from 0.4 and
+    lunging from 0.5, 2.5 texels and 10 degrees up."""
+    _galumph(mob, "run", 0.55, stride=10, duty=0.5, hump=2, lift=2.5, pitch=10, reach=20, flipper_lift=2,
+             hind_up=15, nod=5, dip=4, arch_at=(0.1, 0.7), rise_at=(0.4, 1.0))
 
 
 # ---------------------------------------------------------------------------------------------

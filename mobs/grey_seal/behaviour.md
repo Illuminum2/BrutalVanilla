@@ -55,8 +55,10 @@ What the idea leaves open, or the real animal does differently:
   together.
 - The body moves as one: the loin never slides into the chest, and the
   arch stays at 2 texels so the joint does not open (note 5). The arch
-  and the chest's rise are one wave running forward along the back, each
-  over the whole cycle, overlapping (note 6).
+  and the chest's rise are one wave running forward along the back,
+  overlapping (note 6), packed into the heave: after each touchdown the
+  seal lies still for a moment, 0.25 of the walk's cycle and 0.1 of the
+  run's (note 9).
 - Speeds are estimates: galumphing about 0.5 m/s, dashes faster. As
   built: walk 6.5 texels a cycle of 0.8 s (0.51 blocks per second, 1.25
   heaves a second), run 10 texels in 0.55 s (1.14, 1.8 heaves).
@@ -66,9 +68,9 @@ What the idea leaves open, or the real animal does differently:
 
 | part on the ground | touch-down (0-1) | duty factor (walk / run) |
 |---|---|---|
-| `front_leg_left`, `front_leg_right` | 0.00 | 0.50 / 0.45 |
-| `body` (chest belly) and `hips` (pelvis belly) | 0.00 | 0.50 / 0.45 |
-| `hind_leg_left`, `hind_leg_right` | held up, riding on the planted pelvis | 0.50 / 0.45 |
+| `front_leg_left`, `front_leg_right` | 0.00 | 0.60 / 0.50 |
+| `body` (chest belly) and `hips` (pelvis belly) | 0.00 | 0.60 / 0.50 |
+| `hind_leg_left`, `hind_leg_right` | held up, riding on the planted pelvis | 0.60 / 0.50 |
 
 With the heave: the chest rises 1.5 (walk) or 2.5 (run) texels and 7 or
 10 degrees nose up; the neck turns against it, so the head stays nearly
