@@ -6,10 +6,17 @@
       "open_notes": [],
       "page_lang": "de",
       "stage": "concept"
+    },
+    {
+      "at": "2026-12-10T13:56:59Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "de",
+      "stage": "model"
     }
   ],
   "mob": "domestic_sheep",
-  "next": 3,
+  "next": 4,
   "notes": [
     {
       "camera": null,
@@ -108,7 +115,7 @@
         "text": "Done: coat dark = black face, ears and legs over light wool; a short hanging tail (the tail part, with tail_swish); forms: the ram only, the lamb is left out. Card and behaviour.md changed to match."
       },
       "stage": "concept",
-      "status": "resolved",
+      "status": "accepted",
       "text": ""
     },
     {
@@ -125,13 +132,57 @@
         "text": "Added: forms are now male (ram) and young (lamb: long legs, a larger head, short tight wool), both made after the main model. Card and behaviour.md changed."
       },
       "stage": "concept",
-      "status": "resolved",
+      "status": "accepted",
       "text": "Add the lamb to the forms too, after all",
       "view": {
         "playing": false,
         "sheet": false,
         "tab": "concept"
       }
+    },
+    {
+      "camera": null,
+      "created": "2026-12-10T13:51:46Z",
+      "model": null,
+      "number": 3,
+      "page_lang": "de",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-10T13:50:22Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Keep it"
+              ],
+              "text": ""
+            },
+            "header": "Size",
+            "kind": "single",
+            "options": [
+              {
+                "description": "Near the real ewe, as the ibex and musk ox are kept near theirs; the card's size is changed to match",
+                "label": "Keep it",
+                "recommended": true
+              },
+              {
+                "description": "About 19 texels long and the back at 14: a smaller, shorter-legged sheep",
+                "label": "Shrink to the card",
+                "recommended": false
+              }
+            ],
+            "question": "The model is 1.5 blocks long (1.375 without the tail), the back 1.0 high, the head 1.19, the wool 0.75 wide; the card says 1.2 x 0.9 x 0.5. A real ewe is about 1.2-1.5 m long with the head and 0.7-0.8 m at the withers, plus the wool. Which size?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T13:51:57Z",
+        "change": "d47f37e903b6",
+        "text": "Kept: the card's size is now 1.4 x 1.2 x 0.75 blocks (length without the tail, height to the top of the head, width of the wool); measured 1.375 x 1.19 x 0.75, so measured minus card is -0.03, -0.01, 0."
+      },
+      "stage": "model",
+      "status": "resolved",
+      "text": ""
     }
   ]
 }

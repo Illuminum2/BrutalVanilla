@@ -4,9 +4,9 @@ rig = "quadruped"
 tier = "common"
 real_animal = "Domestic sheep (Ovis aries)"
 habitat = "Pastures and hill meadows"
-size = { length = 1.2, height = 0.9, width = 0.5 }   # blocks, standing
+size = { length = 1.4, height = 1.2, width = 0.75 }   # blocks, standing
 neighbours = ["sheep", "goat"]
-stage = "concept"
+stage = "model"
 source = "script"
 palettes = []
 authors = ["AntonGschwendtner"]
