@@ -6,6 +6,13 @@
       "open_notes": [],
       "page_lang": "en",
       "stage": "concept"
+    },
+    {
+      "at": "2026-12-10T14:45:15Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "model"
     }
   ],
   "mob": "sand_cat",
@@ -120,7 +127,7 @@
         "text": "Size: twice life, about 12 texels nose to rump (domestic cat 13); card size 1.2 x 0.6 x 0.375 blocks. pounce, attack and groom added to [animations] (groom's vocabulary entry copied from the domestic cat's branch). Forms: only young; the winter coat left out, noted in behaviour.md."
       },
       "stage": "concept",
-      "status": "resolved",
+      "status": "accepted",
       "text": ""
     }
   ]
