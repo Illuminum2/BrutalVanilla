@@ -1,6 +1,6 @@
 ---
 name: mob-concept
-description: The concept stage of a mob in this repository - decide what the mob does, which animations and moving parts that needs, its real gait and speeds, its variants, and gather reference images. Use right after claiming a mob, or whenever a mob's card says stage = "concept".
+description: The concept stage of a mob in this repository - decide what the mob does, which animations and moving parts that needs, its real gait and speeds, its variants, and gather reference images. Use right after claiming a mob, in the same turn and without asking, or whenever a mob's card says stage = "concept".
 ---
 
 # Mob concept
@@ -14,6 +14,14 @@ around it is in [the workflow](../../../docs/workflow.md).
 The idea (`idea.md`) already describes the mob in detail. The concept
 adds only what the idea lacks; it never restates it. The contributor
 reviews a one-screen summary on the review page, so keep everything short.
+
+## Start at once
+
+This stage starts by itself right after `claim`, in the same turn: the
+claim is the contributor's go-ahead. Do not ask whether to begin, and do
+not stop after the claim or after giving the page's address; start the
+review page, write its address and the mob's basics, and go on with the
+reading and `behaviour.md` below.
 
 ## Read first
 
@@ -128,8 +136,8 @@ German gets its English with `python tools/assets.py notes <id>
 
 ## Ask
 
-Start the review page (workflow step 3) and give the contributor the
-address. They leave notes on a block or an image and press **Approve
+The review page runs since the start (workflow step 3); give the
+contributor its address again if it was started anew. They leave notes on a block or an image and press **Approve
 concept** when happy.
 
 Hand the stage over on the page: `python tools/assets.py notes <id>
@@ -149,8 +157,11 @@ only when nothing is left to do: only while it blocks does the page show
 you waiting and let the contributor approve; at every other moment it
 shows you working. Never run it in the background or as a quick check
 (`notes <id>` reads the notes). A wait that prints `NOTHING YET` is run
-again at once, however long the contributor takes; never end your turn
-to ask in the conversation. A note's `attached image:` lines are
+again at once, however long the contributor takes. Your turn ends only
+in `notes <id> --wait`, never in the conversation: never end it to ask,
+to report or to say the stage is ready; whenever you are about to stop,
+run the wait instead
+([your turn ends only in `notes --wait`](../../../AGENTS.md#your-turn-ends-only-in-notes---wait)). A note's `attached image:` lines are
 pictures from the contributor: open those the note needs, one at a time
 ([looking at images](../../../AGENTS.md#looking-at-images)).
 

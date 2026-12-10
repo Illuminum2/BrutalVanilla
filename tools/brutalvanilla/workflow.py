@@ -149,6 +149,15 @@ def card_text(block: str, author: str) -> str:
     return "\n".join(head + added + [""] + lines[first_table:]).rstrip() + "\n"
 
 
+def start_point(root: Path) -> list:
+    """The arguments of git switch that come back to where the checkout is: its branch, or its commit in a
+    worktree made detached at the remote's main (docs/workflow.md#0-pull-first-in-a-worktree-of-the-mobs-own)."""
+    branch = git(root, "rev-parse", "--abbrev-ref", "HEAD").stdout.strip()
+    if branch != "HEAD":
+        return [branch]
+    return ["--detach", git(root, "rev-parse", "HEAD").stdout.strip()]
+
+
 def claim(root: Path, mob_id: str, remote: str = REMOTE, base: str = BASE) -> str:
     """Claim an idea: branch mob/<id> from <remote>/<base>, the card in mobs/<id>/, push (the lock),
     draft pull request. Returns the branch name."""
@@ -159,13 +168,13 @@ def claim(root: Path, mob_id: str, remote: str = REMOTE, base: str = BASE) -> st
     if mob_id in claimed(root, remote):
         raise WorkflowError(f"'{mob_id}' is already claimed ({remote}/{branch}); pick another with: "
                             "python tools/assets.py next")
-    start = git(root, "rev-parse", "--abbrev-ref", "HEAD").stdout.strip()
+    start = start_point(root)
     upstream = f"{remote}/{base}"
     has_base = git(root, "rev-parse", "--verify", "--quiet", upstream, check_ok=False).returncode == 0
     git(root, "switch", "-c", branch, upstream if has_base else "HEAD")
 
     def abandon(message):
-        git(root, "switch", "--force", start)
+        git(root, "switch", "--force", *start)
         git(root, "branch", "-D", branch)
         return WorkflowError(message)
 
@@ -244,16 +253,17 @@ def update(root: Path, mob_id: str, reason: str, remote: str = REMOTE, base: str
     earlier = update_branches(root, remote, mob_id)
     still_open = [b for b in earlier if unmerged(root, remote, base, b)]
     if still_open:
-        raise WorkflowError(f"an update of '{mob_id}' is open on {still_open[-1]}; continue it: git switch "
+        raise WorkflowError(f"an update of '{mob_id}' is open on {still_open[-1]}; continue it in its worktree: "
+                            f"git worktree add .worktrees/{mob_id} "
                             f"{still_open[-1]} (docs/workflow.md#continuing-a-mob). If its pull request was closed "
                             "without merging, the owner deletes that branch first")
     number = int(UPDATE_BRANCH.match(earlier[-1]).group(2)) + 1 if earlier else 1
     branch = f"update/{mob_id}-{number}"
-    start = git(root, "rev-parse", "--abbrev-ref", "HEAD").stdout.strip()
+    start = start_point(root)
     git(root, "switch", "-c", branch, upstream)
 
     def abandon(message):
-        git(root, "switch", "--force", start)
+        git(root, "switch", "--force", *start)
         git(root, "branch", "-D", branch)
         return WorkflowError(message)
 
@@ -363,8 +373,8 @@ def ship(root: Path, mob_id: str, remote: str = REMOTE) -> None:
     branch mob/<id>, or on an update's update/<id>-<n>."""
     branch = git(root, "rev-parse", "--abbrev-ref", "HEAD").stdout.strip()
     if mob_of_branch(branch) != mob_id:
-        raise WorkflowError(f"you are on '{branch}'; switch to mob/{mob_id} (or the open update/{mob_id}-<n>) first: "
-                            f"git switch mob/{mob_id}")
+        raise WorkflowError(f"you are on '{branch}'; ship from the mob's worktree on mob/{mob_id} (or the open "
+                            f"update/{mob_id}-<n>): cd .worktrees/{mob_id}")
     refusals = ship_refusals(root, mob_id)
     if refusals:
         raise WorkflowError("not shipped:\n  " + "\n  ".join(refusals))
@@ -449,8 +459,9 @@ def status(root: Path, mob_id: str, remote: str = REMOTE, base: str = BASE) -> l
     if branch is None:
         return lines
     if here != branch:
-        lines.append(f"next: git switch {branch}, git pull, git merge {remote}/{base}, then run status again "
-                     "(docs/workflow.md#0-pull-first)")
+        lines.append(f"next: go into the mob's worktree (cd .worktrees/{mob_id}; or make it from the main checkout: "
+                     f"git worktree add .worktrees/{mob_id} {branch}), git pull, git merge {remote}/{base}, then run "
+                     "status again there (docs/workflow.md#0-pull-first-in-a-worktree-of-the-mobs-own)")
         return lines
     behind = git(root, "rev-list", "--count", f"HEAD..{remote}/{branch}").stdout.strip()
     folder = root / "mobs" / mob_id
@@ -560,8 +571,11 @@ def cmd_claim(args) -> int:
     except WorkflowError as e:
         sys.exit(str(e))
     print(f"claimed {args.mob}: pushed {branch}; the card is mobs/{args.mob}/mob.toml (stage = \"concept\")")
+    print(f"next, in this turn and without asking: start the review page in the background (python tools/assets.py "
+          f"review {args.mob}), give the contributor its address and the mob's basics, and begin the concept stage "
+          f"(skill mob-concept); your turn ends only in notes {args.mob} --wait")
     print("Reminder: a new mob is made in a new agent session; if this session worked on anything else, "
-          "start a new one now (docs/workflow.md).")
+          "say so and ask for a new one (docs/workflow.md).")
     return 0
 
 
@@ -571,6 +585,9 @@ def cmd_update(args) -> int:
     except WorkflowError as e:
         sys.exit(str(e))
     print(f"update of {args.mob} started: pushed {branch}; the mob is as just before Ship, its approvals stand")
+    print(f"next, in this turn: start the review page in the background (python tools/assets.py review {args.mob}), "
+          f"give the contributor its address, and go on with the update (skill mob-update, step 3); your turn ends "
+          f"only in notes {args.mob} --wait")
     print("Reminder: an update is made in a new agent session, like a new mob (docs/workflow.md).")
     return 0
 

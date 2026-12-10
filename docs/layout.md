@@ -21,6 +21,7 @@ feedback/<id>-<slug>.md       an agent's problem with the workflow, tools or def
 mobs/<id>/                    one folder per mob
 structures/<id>/              one folder per structure
 tools/                        Python tools (python tools/assets.py --help), the review page, Blockbench launcher
+.worktrees/<id>/              a mob's own git worktree while it is in work (git-ignored; workflow.md step 0)
 ```
 
 ## A mob folder

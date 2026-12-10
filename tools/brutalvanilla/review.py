@@ -53,6 +53,7 @@ import io
 import json
 import math
 import os
+import random
 import re
 import shutil
 import threading
@@ -1376,7 +1377,8 @@ def wait(folder: Path, timeout_minutes: float, poll: float = 0.25):
     Something is there when a note is in work (new, with further instructions, a revert requested, or one the
     agent has not answered yet), the reviewer approved, shipped, reopened or confirmed since the last wait
     returned (review/handling.json counts the events handed over), or the page's language changed since then;
-    then it returns at once, with all notes in work, and review/waiting is removed: the agent works. Handing
+    a note the last wait handed over and still unanswered does not count while questions are open, so the
+    agent that asked about it waits for the answers. Then it returns at once, with all notes in work, and review/waiting is removed: the agent works. Handing
     over a fresh batch (no note handed over before still unanswered) renews the copy of the mob's sources
     that the answers' diffs start from (take_snapshot). Only while there is nothing to hand over does it touch review/waiting, so the
     page shows the agent listening. A wait of at least MIN_LISTEN that runs out leaves review/waiting saying
@@ -1403,7 +1405,10 @@ def wait(folder: Path, timeout_minutes: float, poll: float = 0.25):
                 accepted = [n["number"] for n in data["notes"] if n["status"] == "accepted"]
                 newly = [n for n in accepted if n not in seen_accepted]
                 language = load_language(folder)
-                if notes or events or newly or (language and language != seen_language):
+                # a note handed over and still unanswered while questions are open waits for their answers
+                asking = set(unanswered_since(data, handled)) if load_questions(folder) else set()
+                fresh = [n for n in notes if n["number"] not in asking]
+                if fresh or events or newly or (language and language != seen_language):
                     numbers = [n["number"] for n in notes]
                     if not unanswered_since(data, handled) or load_snapshot(folder) is None:
                         take_snapshot(folder)
@@ -2238,6 +2243,29 @@ class Handler(BaseHTTPRequestHandler):
 
 def server_path(folder: Path) -> Path:
     return folder / "review" / "server.json"
+
+
+DYNAMIC_PORTS = range(49152, 65536)   # IANA's dynamic range: no service of the machine is registered there
+PORT_TRIES = 20
+
+
+def mob_port(mob_id: str) -> int:
+    """The review page's own port of a mob in the dynamic range: the same at every start, so the reviewer's
+    address keeps working, and most likely another than a page of another mob running beside it."""
+    digest = int.from_bytes(hashlib.sha256(mob_id.encode()).digest()[:4], "big")
+    return DYNAMIC_PORTS[digest % len(DYNAMIC_PORTS)]
+
+
+def serve_free(app: App) -> ThreadingHTTPServer:
+    """A server on the mob's own port, or, where that is taken (another worktree's page), on a free one of
+    the dynamic range."""
+    ports = [mob_port(app.mob_id)] + random.sample(DYNAMIC_PORTS, PORT_TRIES)
+    for port in ports[:-1]:
+        try:
+            return serve(app, port)
+        except OSError:
+            pass
+    return serve(app, ports[-1])
 
 
 def serve(app: App, port: int) -> ThreadingHTTPServer:

@@ -61,21 +61,41 @@ needs or its forms and coats, has issues of its own: labelled
 it) and to `status: shipped` after `ship`; the update's pull request
 closes it ([picking an open issue](#picking-an-open-issue)).
 
-## 0. Pull first
+## 0. Pull first, in a worktree of the mob's own
 
 Every session starts by pulling, before anything is read or changed: the
 guides, skills and tools on `main` change often.
 
+**Each mob is made in a git worktree of its own**, `.worktrees/<id>/`
+inside the repository (git-ignored): its own folder with its own branch,
+files and review page, so several agents can work on different mobs on
+the same machine at the same time. The checkout you cloned, the *main
+checkout*, stays on `main`: there you pull, run `next`, and add or
+remove worktrees, nothing else. Never switch its branch, and never
+change another mob's worktree. Inside a worktree, run every command
+from its root (`cd .worktrees/<id>`) with the main checkout's virtual
+environment active, or call it by path (`../../.venv/bin/python`, on
+Windows `..\..\.venv\Scripts\python`).
+
 ```sh
-git status --short                     # must be empty, or only the mob you are continuing
-git fetch origin
+git status --short                     # in the main checkout: must be empty
+git switch main                        # only if it is not on main
+git pull
 ```
 
-- **A new mob, or an update of a merged one:** `git switch main` and
-  `git pull`, then claim (step 1) or start the update
-  ([updating a merged mob](#updating-a-merged-mob)).
-- **Continuing a claimed mob or an open update:** `git switch` to its
-  branch (`mob/<id>`, or `update/<id>-<n>`; `status <id>` names it) and `git pull`, so
+- **A new mob, or an update of a merged one:** make its worktree from
+  the current `main`, go into it, then claim (step 1) or start the update
+  ([updating a merged mob](#updating-a-merged-mob)) there:
+
+  ```sh
+  git worktree add --detach .worktrees/<id> origin/main
+  cd .worktrees/<id>
+  ```
+
+- **Continuing a claimed mob or an open update:** go into its worktree
+  (`cd .worktrees/<id>`) if it exists, or make one on the mob's branch
+  (`mob/<id>`, or `update/<id>-<n>`; `status <id>` names it) with
+  `git worktree add .worktrees/<id> <branch>`. Then `git pull` there, so
   you have what was pushed from another computer or session. Then take in
   the current tools and guides: `git merge origin/main`. If it says
   "Already up to date", go on. If it merged, read what changed in the
@@ -89,13 +109,18 @@ git fetch origin
 Pull again before `ship`, and whenever the contributor says something
 changed on GitHub.
 
+Once the mob's pull request is merged or closed, remove its worktree
+from the main checkout: `git worktree remove .worktrees/<id>` (its
+reference images go with it; they were never committed).
+
 ## 1. Claim the next idea
 
 ```sh
-git switch main
-git pull                               # step 0, if not done in this session yet
+git pull                               # in the main checkout (step 0), if not done in this session yet
 python tools/assets.py next            # the ideas nobody has claimed, and the free open issues
-python tools/assets.py claim <id>
+git worktree add --detach .worktrees/<id> origin/main
+cd .worktrees/<id>
+python tools/assets.py claim <id>      # in the mob's worktree
 ```
 
 `next` lists two kinds of work: free open issues on merged mobs first
@@ -111,9 +136,17 @@ from the remote's `main`, moves `backlog/<id>.md` to `mobs/<id>/idea.md`
 writes the mob card `mobs/<id>/mob.toml` from the idea with
 `stage = "concept"`, commits and pushes the branch. The push is the lock:
 the remote refuses a second branch of the same name, so if someone claimed
-the idea a moment earlier, `claim` says so and leaves you on `main`; choose
-another idea. Then it opens a **draft pull request** with `gh` if the
+the idea a moment earlier, `claim` says so and leaves the worktree as it
+was; remove it (`git worktree remove .worktrees/<id>` from the main
+checkout) and choose another idea. Then it opens a **draft pull request** with `gh` if the
 GitHub CLI is installed, or prints the address to open one by hand.
+
+**Then go straight on, in the same turn, without asking:** start the
+review page (step 3), write its address and the mob's basics, and begin
+the concept stage with the `mob-concept` skill. The claim is the
+contributor's go-ahead for the concept; from here on they answer on the
+page, and your turn ends only in `notes <id> --wait`
+([your turn ends only in `notes --wait`](../AGENTS.md#your-turn-ends-only-in-notes---wait)).
 
 **Which idea.** If the contributor named a mob, claim that one. Otherwise
 show them `next`'s list in a line or two and let them pick; if they say
@@ -151,8 +184,15 @@ Start the review page as soon as the mob is claimed:
 python tools/assets.py review <id>       # keep it running; it prints http://127.0.0.1:<port>/
 ```
 
+The port is the mob's own, from the dynamic range 49152 to 65535: the
+same at every start, so the address keeps working, and different for
+each mob, so pages of mobs in other worktrees run beside it (when it is
+taken, `review` takes another free port of that range: give the address
+it prints).
+
 Run it in the background, then tell the contributor, in one short
-message: the address it printed (`http://127.0.0.1:<port>/`; the port can
+message that you write while you go on working (never the end of your
+turn): the address it printed (`http://127.0.0.1:<port>/`; the port can
 differ from the default) and the mob's basics: its name and id, the real
 animal, rig, tier, size and habitat from the card, the stage it is at,
 and its issue link. Give the address again whenever the page is started
@@ -209,7 +249,9 @@ Every stage then runs the same loop:
    and only when nothing is left to do: never in the background, and
    never as a quick check while working (`notes <id>` reads the notes).
 
-   **Keep waiting on the page; do not end your turn to wait.** Act on
+   **Keep waiting on the page; do not end your turn to wait.** Your
+   turn ends in `notes <id> --wait`, never in the conversation: whenever
+   you are about to stop, run the wait instead. Act on
    each note or set of answers (step 3), resolve it, then run
    `notes <id> --wait` again, until the approval comes; then go straight
    on to step 5 and the next stage. **Ask only on the page, never in the
@@ -434,8 +476,9 @@ branch it is in work on (`mob/<id>`, or `update/<id>-<n>`), the card's
 stage, what the page approved, Ship, a reopened stage, the open notes,
 the last events, the review page's address if it runs, the pull
 request with its latest reviews and comments (with `gh`), and the next
-step. On another branch it says only where to switch. Then pull as in
-[step 0](#0-pull-first) on that branch, run `status` again, start the
+step. On another branch it says only which branch the mob is on. Then
+go into the mob's worktree and pull as in
+[step 0](#0-pull-first-in-a-worktree-of-the-mobs-own), run `status` again, start the
 review page and give the contributor its address and the mob's basics,
 and go on at the step `status` names, with the skill of that stage.
 
@@ -481,8 +524,9 @@ starts in a new session, on a current `main`; the skill `mob-update` is
 the procedure.
 
 ```sh
-git switch main
-git pull
+git pull                               # in the main checkout, on main
+git worktree add --detach .worktrees/<id> origin/main
+cd .worktrees/<id>
 python tools/assets.py update <id> --reason "A longer tail, as asked in #57"
 python tools/assets.py review <id>
 ```
