@@ -66,6 +66,8 @@ pull request ready; or when the contributor tells you there to stop.
 5. The skill of the stage you are in, and the item's card and idea.
 6. [Reading a reviewer's words](../docs/vocabulary.md) when a note uses
    words like "flat" or "softer".
+7. [Meat](../docs/items/meat.md) for a meat item: the cuts, the flesh
+   ramps and how raw becomes cooked.
 
 ## Skills
 
