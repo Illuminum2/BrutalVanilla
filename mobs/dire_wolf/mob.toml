@@ -4,11 +4,11 @@ rig = "quadruped"
 tier = "signature"
 real_animal = "Dire wolf (Aenocyon dirus), extinct"
 habitat = "Open plains, cold steppe and dry open woodland, in packs"
-size = { length = 1.65, height = 1.2, width = 0.65 }   # blocks, standing, without the tail; the idea had 1.6 x 1.0 x 0.5 (note 2)
+size = { length = 1.65, height = 1.25, width = 0.65 }   # blocks, standing, without the tail; the idea had 1.6 x 1.0 x 0.5 (notes 2 and 5)
 neighbours = ["wolf", "polar_bear"]
-stage = "model"
+stage = "texture"
 source = "script"
-palettes = []
+palettes = ["badger_white", "lynx_cream", "lynx_dark", "goblin_eye", "crocodile_tooth", "crocodile_tongue", "wolf_fur"]
 authors = ["AntonGschwendtner"]
 tools = "build.py with a coding agent"
 

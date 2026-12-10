@@ -67,3 +67,7 @@ With the step: in the walk the head nods once per front step and the shoulders r
 - Place: the idea's `snow` (pale, snowy steppe) is left out: the dire wolf did not live in the snowy north, and `winter` covers the cold season (note 1).
 - Full-sized young: look like adults. Not made.
 - Young: pups are met at dens, with a short broad muzzle, round ears and big paws. `young` made.
+
+## Contributor decisions
+
+- Note 4: a white main coat after the contributor's photo, instead of the idea's grey-brown coat darker than a grey wolf's; the real colour is unknown, but a white wolf stands closer to vanilla's pale wolf, so the size, head and ruff must carry the difference.
