@@ -20,7 +20,9 @@ What the idea leaves open, or what the real animal does differently:
   up), then the hind end drops; it lies on its folded legs, never flat
   on its side for long. It gets up hind end first, then the forelegs.
   Its deep sleep is short, with the head turned back against its flank;
-  the rest of the lying time it chews the cud with the head up.
+  box parts cannot fold the neck that far, so the model turns neck and
+  head to the left and rests the head low beside the left shoulder.
+  The rest of the lying time it chews the cud with the head up.
 - **Chewing the cud** is a slow sideways grind of the lower jaw, about
   one chew a second, with a swallow and a new cud every minute or so.
   With no jaw part it can only show as a small head motion; for now it
@@ -41,7 +43,7 @@ What the idea leaves open, or what the real animal does differently:
 | `breathe` | always | `body` swells and settles |
 | `sway` | standing | `head` drifts to each side and nods; ears follow |
 | `graze` | standing on grass, at random | `head` down, tearing jerk, chewing nods (the loop), up again |
-| `sleep` | night, resting | `body` kneels, then the hind end drops; legs fold; `head` turned back against the flank (the loop); up hind end first |
+| `sleep` | night, resting | `body` kneels, then the hind end drops; legs fold; `neck` and `head` turned to the left, the head low beside the left shoulder (the loop); up hind end first |
 | `ear_flick` | at random | `ear_right` or `ear_left` flicks back |
 | `tail_swish` | at random | `tail` swishes to one side and back |
 
@@ -101,3 +103,13 @@ rise and fall over the hind legs, and the tail swings late and small.
 - **Mobs of their own,** not coats: yak (*Bos grunniens*) and water
   buffalo (*Bubalus bubalis*) have species names of their own; possible
   ideas for the backlog.
+
+In the models (texels): the bull's barrel is 14 x 12 x 24 against the cow's 12 x 11 x 22, on legs
+of the same length (real bulls stand 10 to 15 % taller; the game may scale), its neck 8 x 9 standing
+a texel above the head as the crest, its horns 3 x 2 x 2 with 2 x 2 x 2 tips against 2 x 1 x 1 and
+1 x 2 x 1. The calf is 22 long and 17 high against 34 and 21, on legs 9 long (8 of its 15 texels of
+height under the barrel, 0.53, against 10 of 21, 0.48), its head 6 of 13 long (0.46 against 0.36).
+Its poses are the cow's with every move at its legs' scale (9/11); it kneels at most 30 degrees.
+The Highland coat's forelock and long horns are `coat_highland_*` parts in every model (the calf
+has the forelock only).
+

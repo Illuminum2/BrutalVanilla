@@ -81,6 +81,14 @@ graze = { loop = [0.75, 2.75], claims = ["head"] }    # eight nods: way in 0.75 
   the old advice to keep the loop short, with more than a second of
   chewing left in the way out. Now eight nods, 0.75 to 2.75 s. The hold carries all the
   chewing; nothing in the game needs it short.
+- **A gap behind the lowered head** (cattle, 2026-12). With the neck
+  tipped 45 degrees, a head rotated about its own pivot left gaps of
+  1.1 to 1.3 texels at the neck and 1.5 at the dewlap. The fix was to
+  move the head's pivot where the tipped neck carries it (`on_neck` in
+  `mobs/cattle/build.py`: rotate the head's pivot about the neck's,
+  then add the difference as the head's position) and to lengthen the
+  dewlap into the brisket. The overlaps left are inside the skull and
+  the barrel.
 
 ## Examples
 
