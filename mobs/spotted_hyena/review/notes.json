@@ -1,0 +1,87 @@
+{
+  "events": [
+    {
+      "at": "2026-12-10T14:11:03Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "concept"
+    }
+  ],
+  "mob": "spotted_hyena",
+  "next": 2,
+  "notes": [
+    {
+      "camera": null,
+      "created": "2026-12-10T14:10:56Z",
+      "model": null,
+      "number": 1,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-10T14:05:44Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Cub only"
+              ],
+              "text": ""
+            },
+            "header": "Forms",
+            "kind": "single",
+            "options": [
+              {
+                "description": "young: near-black, plain, large head, short legs",
+                "label": "Cub only",
+                "recommended": true
+              },
+              {
+                "description": "only the adult",
+                "label": "None",
+                "recommended": false
+              }
+            ],
+            "question": "Which forms should the hyena get? Sexes look alike (the female is only larger), so the cub is the only one I suggest."
+          },
+          {
+            "answer": {
+              "picked": [
+                "Keep whoop"
+              ],
+              "text": ""
+            },
+            "header": "Own motion",
+            "kind": "single",
+            "options": [
+              {
+                "description": "",
+                "label": "Keep whoop",
+                "recommended": true
+              },
+              {
+                "description": "tail up and bristling, before driving others off a kill",
+                "label": "Warn instead",
+                "recommended": false
+              },
+              {
+                "description": "",
+                "label": "Both",
+                "recommended": false
+              }
+            ],
+            "question": "Its own motion is the whoop call (head lowered almost to the ground, lifting with each whoop). Keep it?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T14:10:59Z",
+        "change": null,
+        "text": "Kept as in the card: [forms] young (the cub) only, and whoop as the hyena's own motion; warn stays in [planned]."
+      },
+      "stage": "concept",
+      "status": "resolved",
+      "text": ""
+    }
+  ]
+}

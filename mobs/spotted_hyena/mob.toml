@@ -12,5 +12,20 @@ palettes = []
 authors = ["raphael"]
 tools = "build.py with a coding agent"
 
+[animations]
+walk = "Lateral four-beat walk, head low, the heavy shoulders rolling, tail hanging"
+run = "The lope: a slow rocking gallop, head low and forward, tail lifting"
+breathe = "The body widens and settles"
+sway = "The head drifts a little to each side, nods and tilts"
+ear_flick = "A round ear flicks back"
+sniff = "The head lifts and works the air"
+whoop = "The long call: head lowered almost to the ground, lifting a little with each whoop (the loop), then up again"
+eat_ground = "Braced on the forelegs over a kill, tearing and tugging back with the head (the loop)"
+attack = "A lunging bite, ears back, tail up"
+sleep = "Lies down rump first, then flat on its side; slow breathing and an ear twitch (the loop); gets up front first and shakes"
+
+[planned]
+warn = "Tail up and bristling, head low, ears forward, before driving another animal off a kill"
+
 [forms]
-young = "plain dark cub"
+young = "Cub: near-black and plain, with a large head and short legs"
