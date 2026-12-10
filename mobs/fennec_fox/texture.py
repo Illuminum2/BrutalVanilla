@@ -44,9 +44,9 @@ NOSE = """
     d0 d1
     c3 c2
 """
-def fur(p, mottle=0.6):
-    """The sandy coat everywhere: orientation, height, joints."""
-    base = 3.6
+def fur(p, mottle=0.6, paler=0.0):
+    """The sandy coat everywhere: orientation, height, joints; paler lifts it for the kit's lighter, softer coat."""
+    base = 3.6 + paler
     base += (p.ny > 0.5) * 1.0                       # tops
     base -= (p.ny < -0.5) * 1.5                      # bottoms
     base -= (np.abs(p.nx) > 0.5) * 0.3               # sides a little down
@@ -115,13 +115,15 @@ def ear_rim(p):
     return np.isin(p.cube, EARS) & (p.nz < -0.5) & ~inner_ear(p)
 
 
-def paint(model, blink=False, pink_ears=PINK_EARS):
+def paint(model, blink=False, pink_ears=PINK_EARS, form=None):
     """Paint the main texture; with blink=True the same with the eyes shut. pink_ears: note 6's cream rim and pink
     skin inside the ear instead of the sandy rim and pale hairs."""
     sheet = Sheet(model.read())
-    sheet.shade(FUR, break_up(fur, shift=1.0))
+    young = form == "young"
+    paler = 0.6 if young else 0.0                     # the kit's coat: paler and softer (kit.jpg)
+    sheet.shade(FUR, break_up(lambda p: fur(p, paler=paler), shift=0.8 if young else 1.0))
     # The face carries the features' colours: its fur varies less.
-    sheet.shade(FUR, break_up(lambda p: fur(p, mottle=0.0), shift=0.8, speckle=0.0), cubes="skull",
+    sheet.shade(FUR, break_up(lambda p: fur(p, mottle=0.0, paler=paler), shift=0.8, speckle=0.0), cubes="skull",
                 faces=["north", "east", "west"])
     sheet.shade(CREAM, break_up(cream, shift=0.6, speckle=0.03), where=cream_area)
     sheet.shade(FUR, break_up(1.2, shift=0.4, speckle=0.0), where=stripe)
@@ -132,7 +134,8 @@ def paint(model, blink=False, pink_ears=PINK_EARS):
         sheet.shade(PINK, break_up(lambda p: 2.4 + (p.y - 9) / 2, shift=0.4, speckle=0.0), where=ear_skin)
     else:
         sheet.shade(CREAM, break_up(lambda p: 3.2 + (p.y - 9) / 3, shift=0.5, speckle=0.0), where=inner_ear)
-    sheet.feature("skull", "north", LID if blink else EYE, {"d": DARK, "c": CREAM, "f": FUR}, at=(0, 0), mirror=True)
+    eye_row = 1 if young else 0                       # the kit's skull is a texel higher: the eyes sit a row lower
+    sheet.feature("skull", "north", LID if blink else EYE, {"d": DARK, "c": CREAM, "f": FUR}, at=(0, eye_row), mirror=True)
     sheet.feature("muzzle", "north", NOSE, {"c": CREAM, "d": DARK})
     sheet.match_flush()                 # the legs' top rows lie in the body's sides: same colours, no flicker
     if sheet.warnings:

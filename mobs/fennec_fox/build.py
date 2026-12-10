@@ -56,6 +56,11 @@ TAIL_ROOT = (2, 2, 3)
 TAIL_BRUSH = (2, 3, 4)
 TAIL_DROOP = 30        # degrees below level: the tail hangs low behind (side.jpg)
 TIP_DROOP = 10         # degrees the brush hangs further than the root
+SKULL = (4, 3, 3)
+# The forms (behaviour.md, Forms and coats): what differs from the adult. The kit: a rounder head a texel higher,
+# ears a texel shorter (3 x 3 showing 2), a muzzle half as long, a shorter brush. The body, legs and pivots stay, so
+# every animation fits it; the game scales it down.
+FORMS = {None: {}, "young": {"skull": (4, 4, 3), "ear": (3, 3, 1), "muzzle": (2, 2, 1), "brush": (2, 3, 3)}}
 
 LEGS = ("front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left")
 HIND_HIPS = (0, 5, 3)
@@ -115,21 +120,25 @@ POSES = {"alert": ALERT, "crouch": CROUCH, "leap": LEAP, "air": AIR, "land": LAN
 
 def build(form=None, pointed_ears=POINTED_EARS, pink_ears=texture.PINK_EARS):
     mob = Model("fennec_fox")
+    shape = FORMS[form]
+    skull_size, ear_size = shape.get("skull", SKULL), shape.get("ear", EAR)
+    muzzle_size, brush = shape.get("muzzle", MUZZLE), shape.get("brush", TAIL_BRUSH)
+    top = 5 + skull_size[1]                                  # the skull's top
     body = mob.add(Part("body", pivot=(0, 5, 0)))
     body.add(Box("chest", (4, 4, 3))).at((-2, 3, -3))
     body.add(Box("loin", (4, 3, 5))).at((-2, 4, -1))
 
     head = body.add(Part("head", pivot=(0, 6, -3)))          # the neck, at the chest's front top
-    skull = head.add(Box("skull", (4, 3, 3))).at((-2, 5, -5))
+    skull = head.add(Box("skull", skull_size)).at((-2, 5, -5))
     muzzle = head.add(Part("muzzle", pivot=(0, 7, -5), rotation=(-MUZZLE_TIP, 0, 0)))
-    muzzle.add(Box("muzzle", MUZZLE)).attach(skull, "front", align=["bottom"])
-    ear = head.add(Part("ear_right", pivot=(0, 8, -3), rotation=(0, 0, -EAR_SPLAY)))
-    w, h, d = EAR
+    muzzle.add(Box("muzzle", muzzle_size)).attach(skull, "front", align=["bottom"])
+    ear = head.add(Part("ear_right", pivot=(0, top, -3), rotation=(0, 0, -EAR_SPLAY)))
+    w, h, d = ear_size
     if pointed_ears:
-        ear.add(Box("ear_right", (w, h - 1, d))).at((0, 7, -3))
-        ear.add(Box("ear_tip_right", (w - 1, 1, d))).at((0, 7 + h - 1, -3))
+        ear.add(Box("ear_right", (w, h - 1, d))).at((0, top - 1, -3))
+        ear.add(Box("ear_tip_right", (w - 1, 1, d))).at((0, top - 1 + h - 1, -3))
     else:
-        ear.add(Box("ear_right", EAR)).at((0, 7, -3))      # a texel into the skull: no gap under the splayed ear
+        ear.add(Box("ear_right", ear_size)).at((0, top - 1, -3))   # a texel into the skull: no gap under the splayed ear
     head.add(mirror(ear))
 
     front = body.add(Part("front_leg_right", pivot=(1, 4, -2)))
@@ -143,8 +152,8 @@ def build(form=None, pointed_ears=POINTED_EARS, pink_ears=texture.PINK_EARS):
     w, h, length = TAIL_ROOT
     tail.add(Box("tail", TAIL_ROOT)).at((-w // 2, 7 - h, 3))
     tip = tail.add(Part("tail_tip", pivot=(0, 6, 5), rotation=(TIP_DROOP, 0, 0)))
-    w, h, length = TAIL_BRUSH
-    tip.add(Box("tail_tip", TAIL_BRUSH)).at((-w // 2, 7 - h, 5))
+    w, h, length = brush
+    tip.add(Box("tail_tip", brush)).at((-w // 2, 7 - h, 5))
 
     walk(mob)
     run(mob)
@@ -156,8 +165,9 @@ def build(form=None, pointed_ears=POINTED_EARS, pink_ears=texture.PINK_EARS):
     eat_ground(mob)
     sleep(mob)
 
-    mob.add_texture(mob.name, texture.paint(mob, pink_ears=pink_ears))
-    mob.add_texture(f"{mob.name}_blink", texture.paint(mob, blink=True, pink_ears=pink_ears))
+    name = mob.name if form is None else f"{mob.name}_{form}"
+    mob.add_texture(name, texture.paint(mob, pink_ears=pink_ears, form=form))
+    mob.add_texture(f"{name}_blink", texture.paint(mob, blink=True, pink_ears=pink_ears, form=form))
     return mob
 
 
