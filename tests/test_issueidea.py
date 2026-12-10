@@ -91,6 +91,34 @@ class IssueIdea(unittest.TestCase):
     def test_no_form_and_no_id(self):
         self.assertIn("no id to make one from", issueidea.run(self.root, "Just text", "An otter", URL))
 
+    def issue(self, number, body, title="Rhinoceros (rhinoceros)", **changes):
+        """An open mob issue as the GitHub API gives it."""
+        return {"number": number, "title": title, "body": body, "author_association": "OWNER",
+                "html_url": f"https://github.com/o/r/issues/{number}", **changes}
+
+    def test_a_run_covers_every_open_mob_issue(self):
+        issues = [self.issue(7, form()),
+                  self.issue(8, form(Name="Otter", Id="otter"), "Otter (otter)"),
+                  self.issue(9, form(Id="lynx", Tier="rare"), "Lynx (lynx)")]
+        comments, changed = issueidea.sweep(self.root, issues, 8)
+        self.assertEqual(sorted(comments), [7, 8])                   # 9 did not start the run: no complaint
+        self.assertIn("backlog/rhinoceros.md", comments[7])
+        self.assertTrue((self.root / "backlog" / "otter.md").is_file())
+        self.assertFalse((self.root / "backlog" / "lynx.md").exists())
+        self.assertEqual(issueidea.subject(changed), "Backlog: ideas from #7, #8")
+        comments, changed = issueidea.sweep(self.root, issues, 9)    # the next run, started by 9
+        self.assertEqual(list(comments), [9])
+        self.assertIn("Tier: 'rare'", comments[9])
+        self.assertEqual(issueidea.subject(changed), "")
+
+    def test_a_run_skips_strangers_and_pull_requests(self):
+        issues = [self.issue(7, form(), author_association="NONE"),
+                  self.issue(8, form(Name="Otter", Id="otter"), "Otter (otter)", pull_request={})]
+        self.assertEqual(issueidea.sweep(self.root, issues, 7), ({}, []))
+        self.assertEqual(list((self.root / "backlog").iterdir()), [])
+        comments, changed = issueidea.sweep(self.root, [self.issue(7, form())], 7)
+        self.assertEqual(issueidea.subject(changed), "Backlog: Rhinoceros (rhinoceros), from #7")
+
     def test_the_form_and_the_converter_agree(self):
         labels = [line.split("label:", 1)[1].strip()
                   for line in (ROOT / ".github" / "ISSUE_TEMPLATE" / "1-mob.yml").read_text(encoding="utf-8").splitlines()
