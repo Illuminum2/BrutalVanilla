@@ -27,10 +27,18 @@
       "open_notes": [],
       "page_lang": "en",
       "stage": "animated"
+    },
+    {
+      "at": "2026-12-10T14:06:03Z",
+      "committed": "2026-12-10T14:07:48Z",
+      "kind": "ship",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "animated"
     }
   ],
   "mob": "european_herring_gull",
-  "next": 7,
+  "next": 8,
   "notes": [
     {
       "camera": null,
@@ -559,7 +567,11 @@
         "playing": false
       },
       "point": null,
-      "reply": null,
+      "reply": {
+        "at": "2026-12-10T14:02:14Z",
+        "change": "4ff19f211840",
+        "text": "Built both side by side in the open choice: A box feet 2x1x3 (now), B plane feet 2x0x3 at y 0 with the leg 2 -> 3 texels long down to it. The one you take goes into build.py."
+      },
       "selection": [
         {
           "cube": "foot_right",
@@ -575,7 +587,7 @@
         }
       ],
       "stage": "animated",
-      "status": "open",
+      "status": "resolved",
       "text": "Turn both feet into 2D planes and show side by side",
       "version": {
         "built": "2026-12-10T13:59:11Z",
@@ -588,6 +600,39 @@
         "sheet": false,
         "tab": "variants"
       }
+    },
+    {
+      "camera": null,
+      "choice": {
+        "answer": "A",
+        "asked": "2026-12-10T14:02:07Z",
+        "options": [
+          {
+            "file": "options/a.bbmodel",
+            "label": "box feet (now)",
+            "letter": "A"
+          },
+          {
+            "file": "options/b.bbmodel",
+            "label": "flat plane feet",
+            "letter": "B"
+          }
+        ],
+        "question": "Which feet? B makes each foot a 2 x 3 plane at y 0 with the leg 1 texel longer down to it. Note: a plane at y 0 lies in the ground block's top face, so in the game it may flicker against the ground."
+      },
+      "created": "2026-12-10T14:02:39Z",
+      "model": null,
+      "number": 7,
+      "page_lang": "en",
+      "point": null,
+      "reply": {
+        "at": "2026-12-10T14:03:05Z",
+        "change": "df4e01110466",
+        "text": "Took A: the feet stay 2x1x3 boxes; the flat-feet switch is removed from build.py, so the model is the same as before note 6."
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": ""
     }
   ]
 }

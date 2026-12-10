@@ -305,7 +305,7 @@ def build(form=None):
     hip = d["leg"][1] + 1
     leg = Part("leg_right", pivot=(1, hip, 0))
     leg.add(Box("leg_right", d["leg"])).at((1, 1, 0))
-    leg.add(Box("foot_right", d["foot"])).at((1, 0, 1 - d["foot"][2]))
+    leg.add(Box("foot_right", d["foot"])).at((1, 0, 1 - d["foot"][2]))   # a box, not a plane (note 7)
     mob.add(leg)
     mob.add(mirror(leg))
 
