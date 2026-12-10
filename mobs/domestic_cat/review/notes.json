@@ -20,6 +20,13 @@
       "open_notes": [],
       "page_lang": "en",
       "stage": "texture"
+    },
+    {
+      "at": "2026-12-10T13:56:47Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "animated"
     }
   ],
   "mob": "domestic_cat",
@@ -1373,9 +1380,13 @@
         "playing": false
       },
       "point": null,
-      "reply": null,
+      "reply": {
+        "at": "2026-12-10T13:47:38Z",
+        "change": "bd1a4b41c0da",
+        "text": "Smaller by a third: the swivel 45 -> 30 degrees, the second twitch 15 -> 10, the tilt back 8 -> 6 and out 6 -> 4. Same timing (0.45 s)."
+      },
       "stage": "animated",
-      "status": "open",
+      "status": "resolved",
       "text": "The ear flicks are just a bit too intense/turn just a bit too far",
       "version": {
         "built": "2026-12-10T13:44:17Z",
