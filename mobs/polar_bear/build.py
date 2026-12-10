@@ -128,6 +128,7 @@ def poses():
             body=rot(-3, about=hips),
             head=rot(-32) + P(0, -2, -2.5),               # forward of the forelegs: the neck clears them (note 18)
             neck=rot(-10),                                  # bends down with the head, its back end staying in the chest (note 18)
+            nape=rot(-26) + P(0, -0.5, -1.5),               # the filler follows the neck down (note 20)
             front_leg_right=rot(8), front_leg_left=rot(8),
             ear_right=rot(-6), ear_left=rot(-6),
         ),
@@ -172,8 +173,16 @@ def build(form=None):
 
     head = body.add(Part("head", pivot=(0, top - 4, front + 2)))   # the neck's base, inside the chest
     neck_pivot = (0, top - 2, front + 1)
+    # Hidden filler (note 20; docs/mobs/animating.md, clips and gaps): a block on the body, buried at
+    # rest in the chest, the neck and the skull (a buried cube in `joints`, as expected). When the head
+    # goes down and forward to eat, the neck leaves the chest's front; the filler stays and shows as
+    # fur between them instead of an opening; it is a part of its own (step 4) that tilts down with
+    # the head by most of its angle, so it slopes from the chest into the neck. 4 wide, narrower than the neck, so no side lies in its plane.
+    nh = d["neck"][1]
+    nape = body.add(Part("nape", pivot=(0, neck_pivot[1] - 1, front)))   # turns about the chest's front, below its top
+    nape.add(Box("nape_filler", (4, nh - 2, 4))).at((-2, neck_pivot[1] - nh + 1, front - 3))
     neck = head.add(Part("neck", pivot=neck_pivot, rotation=(d["drop"], 0, 0)))
-    nw, nh, nl = d["neck"]
+    nw, _, nl = d["neck"]
     neck.add(Box("neck", d["neck"])).at((-nw // 2, neck_pivot[1] - nh, neck_pivot[2] - nl))
     # The adult's neck meets the skull's back at y 12.3..18.5, inside its 12..19; lowest corner 12.16 (notes 4, 5, 7).
     sw, sh, sl = d["skull"]

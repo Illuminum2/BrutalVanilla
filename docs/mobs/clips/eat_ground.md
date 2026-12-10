@@ -26,6 +26,11 @@ on the ground.
   bent 10 degrees down with the head, and less forward travel (2.5 instead
   of 3.5 texels) cut the neck surface showing from 146 to 59 square
   texels.
+- polar_bear (note 20): still too much. A hidden filler as a part of its
+  own (`nape`, 4 wide, inside the chest, neck and skull at rest, pivot at
+  the chest's front) tilting -26 degrees with the head's -32 fills the
+  opening between chest and neck; the neck's exposed surface out of the
+  chest 59 -> 35 square texels, and what shows is the filler's fur.
 
 ## Examples
 

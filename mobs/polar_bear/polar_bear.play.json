@@ -67,6 +67,7 @@
         "head",
         "hind_leg_left",
         "hind_leg_right",
+        "nape",
         "tail"
       ],
       "anchor": "body"
@@ -201,6 +202,7 @@
         "head",
         "hind_leg_left",
         "hind_leg_right",
+        "nape",
         "neck"
       ],
       "claims": [

@@ -30,7 +30,7 @@
     }
   ],
   "mob": "polar_bear",
-  "next": 20,
+  "next": 23,
   "notes": [
     {
       "camera": null,
@@ -1120,6 +1120,210 @@
         "playing": true,
         "sheet": false,
         "tab": "animated"
+      }
+    },
+    {
+      "attachments": [
+        "8512dd900f665d6d.png"
+      ],
+      "camera": {
+        "animation": "eat_ground",
+        "clock": 0.0,
+        "flat": false,
+        "grid": false,
+        "height": 830,
+        "over": null,
+        "part": null,
+        "pitch": 16.0,
+        "standing": true,
+        "time": 1.9,
+        "width": 1430,
+        "yaw": 69.0,
+        "zoom": 1.44
+      },
+      "created": "2026-12-10T14:53:55Z",
+      "model": "polar_bear.bbmodel",
+      "number": 20,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 114,
+        "frames": 265,
+        "length": 4.4,
+        "playing": false
+      },
+      "point": {
+        "cube": "chest",
+        "face": "north",
+        "part": "body",
+        "pivot": [
+          0.0,
+          15.0,
+          0.0
+        ],
+        "pixel": [
+          529,
+          375
+        ],
+        "position": [
+          -0.53,
+          13.96,
+          -13.19
+        ],
+        "side": "front",
+        "texel": [
+          22,
+          19
+        ]
+      },
+      "reply": null,
+      "stage": "animated",
+      "status": "open",
+      "text": "The neck still seperates way to much on the eat ground animation",
+      "version": {
+        "built": "2026-12-10T14:46:26Z",
+        "hash": "86510a93fd56"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 114,
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "attachments": [
+        "18f6f5b695a24cd8.png"
+      ],
+      "camera": {
+        "animation": "eat_ground",
+        "flat": false,
+        "grid": false,
+        "height": 830,
+        "part": null,
+        "pitch": 11.0,
+        "time": 1.1,
+        "width": 1430,
+        "yaw": 82.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-10T14:58:07Z",
+      "model": "polar_bear.bbmodel",
+      "number": 21,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 66,
+        "frames": 265,
+        "length": 4.4,
+        "playing": true
+      },
+      "point": {
+        "cube": "nape_filler",
+        "face": "west",
+        "part": "body",
+        "pivot": [
+          0.0,
+          15.0,
+          0.0
+        ],
+        "pixel": [
+          555,
+          375
+        ],
+        "position": [
+          -2.0,
+          14.57,
+          -14.68
+        ],
+        "side": "mob's left",
+        "texel": [
+          69,
+          48
+        ]
+      },
+      "reply": null,
+      "stage": "animated",
+      "status": "open",
+      "text": "No it shoulnt stick out above the neck like that, fix it similar to like sheep was fixed",
+      "version": {
+        "built": "2026-12-10T14:55:29Z",
+        "hash": "40c21caa5d53"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 66,
+        "playing": true,
+        "sheet": false,
+        "tab": "variants"
+      }
+    },
+    {
+      "attachments": [
+        "09d227e65720ddcc.png"
+      ],
+      "camera": {
+        "animation": "eat_ground",
+        "flat": false,
+        "grid": false,
+        "height": 830,
+        "part": null,
+        "pitch": 8.0,
+        "time": 1.0833,
+        "width": 1430,
+        "yaw": 87.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-10T15:00:42Z",
+      "model": "polar_bear.bbmodel",
+      "number": 22,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 65,
+        "frames": 265,
+        "length": 4.4,
+        "playing": false
+      },
+      "point": {
+        "cube": "nape_filler",
+        "face": "west",
+        "part": "body/nape",
+        "pivot": [
+          0.0,
+          18.0,
+          -13.0
+        ],
+        "pixel": [
+          531,
+          362
+        ],
+        "position": [
+          -2.0,
+          15.05,
+          -15.9
+        ],
+        "side": "mob's left",
+        "texel": [
+          69,
+          46
+        ]
+      },
+      "reply": null,
+      "stage": "animated",
+      "status": "open",
+      "text": "it still sticks out above on eat ground",
+      "version": {
+        "built": "2026-12-10T14:58:09Z",
+        "hash": "1e752bfcbc37"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 65,
+        "playing": false,
+        "sheet": false,
+        "tab": "variants"
       }
     }
   ]
