@@ -1,0 +1,117 @@
+{
+  "events": [
+    {
+      "at": "2026-12-10T14:54:11Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "concept"
+    }
+  ],
+  "mob": "woolly_mammoth",
+  "next": 3,
+  "notes": [
+    {
+      "camera": null,
+      "created": "2026-12-10T14:53:53Z",
+      "model": null,
+      "number": 1,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-10T14:52:29Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "male",
+                "old",
+                "young"
+              ],
+              "text": ""
+            },
+            "header": "Forms",
+            "kind": "multiple",
+            "options": [
+              {
+                "description": "bull: taller, higher hump, long crossing tusks",
+                "label": "male",
+                "recommended": false
+              },
+              {
+                "description": "worn, broken tusks, grey face",
+                "label": "old",
+                "recommended": false
+              },
+              {
+                "description": "calf: big head, short trunk, no tusks",
+                "label": "young",
+                "recommended": false
+              }
+            ],
+            "question": "Which forms should be made after the main model (the cow)?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T14:54:00Z",
+        "change": null,
+        "text": "Kept all three forms in the card: male, old, young. No change needed."
+      },
+      "stage": "concept",
+      "status": "resolved",
+      "text": ""
+    },
+    {
+      "camera": null,
+      "created": "2026-12-10T14:54:03Z",
+      "model": null,
+      "number": 2,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-10T14:53:56Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "dark",
+                "pale",
+                "moult"
+              ],
+              "text": ""
+            },
+            "header": "Coats",
+            "kind": "multiple",
+            "options": [
+              {
+                "description": "near-black coat",
+                "label": "dark",
+                "recommended": false
+              },
+              {
+                "description": "light sandy-brown coat",
+                "label": "pale",
+                "recommended": false
+              },
+              {
+                "description": "winter wool hanging in ragged patches",
+                "label": "moult",
+                "recommended": false
+              }
+            ],
+            "question": "Which coats should be made?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T14:54:06Z",
+        "change": null,
+        "text": "Kept all three coats in the card: dark, pale, moult. No change needed."
+      },
+      "stage": "concept",
+      "status": "resolved",
+      "text": ""
+    }
+  ]
+}

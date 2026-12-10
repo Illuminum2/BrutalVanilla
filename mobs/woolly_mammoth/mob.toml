@@ -12,6 +12,22 @@ palettes = []
 authors = ["MaxLettner"]
 tools = "build.py with a coding agent"
 
+[animations]
+walk = "Slow four-beat walk, the body rolling and the head nodding; trunk, hair skirt, ears and tail swing late"
+run = "A fast amble in the walk's order, never all feet off the ground; for fleeing and hurrying"
+charge = "The rush after an ignored warning: head low, tusks forward, trunk curled under, ears back"
+breathe = "The barrel widens and settles, slowly; the hair skirt sways with it"
+sway = "The heavy head drifts a little to each side and nods; the trunk tip swings"
+graze = "The head sweeps snow aside with the tusks, then the trunk pulls up grass and brings it to the mouth (the loop)"
+sniff = "The trunk rises in an S and works the air, the head lifted a little"
+warn = "Ears out, head and tusks up, trunk thrown up trumpeting, a step forward and a head shake (the loop)"
+attack = "The head drops and the tusks hook forward and up"
+sleep = "Lies down on its side, legs out; slow breathing (the loop); rocks onto the chest and gets up front first"
+tail_swish = "The short tail swishes at flies, to one side and back"
+
+[planned]
+trumpet = "Head and trunk thrown up, trumpeting"
+
 [forms]
 male = "the bull, a quarter larger, with a higher shoulder hump and much longer tusks that curve round and cross"
 old = "tusks worn and one broken short, grey in the face, a patchy coat"
