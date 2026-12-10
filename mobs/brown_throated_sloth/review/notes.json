@@ -13,10 +13,17 @@
       "open_notes": [],
       "page_lang": "en",
       "stage": "model"
+    },
+    {
+      "at": "2026-12-10T15:09:39Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "texture"
     }
   ],
   "mob": "brown_throated_sloth",
-  "next": 2,
+  "next": 5,
   "notes": [
     {
       "camera": null,
@@ -117,6 +124,197 @@
         "text": "hang stays in [animations] as a new action; no run (one check warning stays); forms male and young, coat pale; green removed from the card."
       },
       "stage": "concept",
+      "status": "resolved",
+      "text": ""
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 839,
+        "part": null,
+        "pitch": 11.0,
+        "time": 0.0,
+        "width": 464,
+        "yaw": 330.0,
+        "zoom": 1.72
+      },
+      "created": "2026-12-10T15:05:33Z",
+      "model": "brown_throated_sloth.bbmodel",
+      "number": 2,
+      "page_lang": "en",
+      "point": {
+        "cube": "skull",
+        "face": "north",
+        "part": "body/head",
+        "pivot": [
+          0.0,
+          4.0,
+          -4.0
+        ],
+        "pixel": [
+          283,
+          458
+        ],
+        "position": [
+          1.46,
+          3.4,
+          -7.0
+        ],
+        "side": "front",
+        "texel": [
+          4,
+          18
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T15:05:50Z",
+        "change": "3f2580b56c36",
+        "evidence": {
+          "region": [
+            251,
+            426,
+            315,
+            490
+          ],
+          "region_changed": 1999,
+          "region_pixels": 4096,
+          "view_changed": 15946,
+          "view_pixels": 389296
+        },
+        "text": "Face no longer white: the mask is now light buff from the coat ramp (marmot_fur steps 5 to 7, c0a882 at the lightest) instead of lynx_cream (up to eae5d7); the muzzle's lip too. Cream is left only on the claws. 16 -> 14 colours."
+      },
+      "stage": "texture",
+      "status": "resolved",
+      "text": "why is the face white it is ugly and not natural",
+      "version": {
+        "built": "2026-12-10T15:01:07Z",
+        "hash": "eb2928436505"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 882,
+        "part": null,
+        "pitch": 34.0,
+        "time": 0.0,
+        "width": 529,
+        "yaw": 78.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-10T15:07:05Z",
+      "model": "brown_throated_sloth.bbmodel",
+      "number": 3,
+      "page_lang": "en",
+      "point": {
+        "cube": "torso",
+        "face": "west",
+        "part": "body",
+        "pivot": [
+          0.0,
+          3.0,
+          0.0
+        ],
+        "pixel": [
+          382,
+          506
+        ],
+        "position": [
+          -3.0,
+          2.27,
+          1.7
+        ],
+        "side": "mob's left",
+        "texel": [
+          19,
+          10
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T15:08:36Z",
+        "change": "a18d9238e52b",
+        "evidence": {
+          "region": [
+            350,
+            474,
+            414,
+            538
+          ],
+          "region_changed": 3734,
+          "region_pixels": 4096,
+          "view_changed": 61902,
+          "view_pixels": 466578
+        },
+        "text": "Redone both (note 4). Pose: belly on the ground (torso y 1..5 -> 0..4, height 6 -> 5); arms 2x2x6 lying forward from the shoulder to the nose (hand claws at z -9, muzzle at -8), hind legs 2x2x4 lying back, all four turned out 15 degrees: 11.6 wide x 15.2 long. Texture: blotches replaced by thin hanging streaks one texel wide and up to 3 long, a step lighter or darker; noise 3 -> 2 texels, shift 1.5 -> 0.8; left side's largest one-colour patch 17 -> 6 texels."
+      },
+      "stage": "texture",
+      "status": "resolved",
+      "text": "What the fuck is tgat???? Redo this cursed pos",
+      "version": {
+        "built": "2026-12-10T15:05:42Z",
+        "hash": "fc958f19b7f0"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": null,
+      "created": "2026-12-10T15:07:39Z",
+      "model": null,
+      "number": 4,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-10T15:07:24Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Both"
+              ],
+              "text": ""
+            },
+            "header": "Redo what",
+            "kind": "single",
+            "options": [
+              {
+                "description": "Repaint the fur: fine hanging streaks, fewer dark blotches",
+                "label": "The side texture",
+                "recommended": false
+              },
+              {
+                "description": "Reopen the model: a low sprawl, belly on the ground, the long arms reaching out",
+                "label": "The pose",
+                "recommended": false
+              },
+              {
+                "description": "Reopen the model for the sprawl, then repaint",
+                "label": "Both",
+                "recommended": true
+              }
+            ],
+            "question": "Note 3: what should I redo? I see two things in your view: the side is painted in blotchy dark patches (the hanging fur came out as blobs, not streaks), and the sloth stands on its legs like a pig, which a sloth cannot do."
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T15:08:36Z",
+        "change": "a18d9238e52b",
+        "text": "Both done: see note 3."
+      },
+      "stage": "texture",
       "status": "resolved",
       "text": ""
     }

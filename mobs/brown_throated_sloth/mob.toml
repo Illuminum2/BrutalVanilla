@@ -6,9 +6,9 @@ real_animal = "Brown-throated three-toed sloth (Bradypus variegatus)"
 habitat = "Jungle canopy: high in the trees of warm wet forest, rarely on the ground"
 size = { length = 0.7, height = 0.4, width = 0.35 }   # blocks, standing
 neighbours = ["panda", "parrot", "ocelot"]
-stage = "model"
+stage = "texture"
 source = "script"
-palettes = []
+palettes = ["marmot_fur", "lynx_cream", "lynx_dark"]
 authors = ["raphael"]
 tools = "build.py with a coding agent"
 

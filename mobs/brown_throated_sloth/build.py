@@ -28,37 +28,44 @@ the dark stripe through each eye.
 Face (front of the skull, 4 wide x 4 high, top row first; E eye in its dark stripe, M muzzle):
   . . . .   y 5..6
   E . . E   y 4..5   eyes at x -2 and +1 (columns 0 and 3), the stripes run back along the sides
-  . M M .   y 3..4   muzzle 2 wide (x -1..1), rows y 3..4, 1 long
-  . M M .   y 2..3   (painted: the nose on the muzzle's top row, the smiling mouth line below)
+  . M M .   y 3..4   muzzle 2 wide (x -1..1), rows y 2..4, 1 long
+  . M M .   y 2..3   (painted: the dark nose on the muzzle's top row, the pale lip below)
 """
 
 from brutalvanilla.build import Box, Model, Part, mirror
 
-ARM = 5         # the arm's length: the shoulder pivot's height
-LEG = 3         # the hind leg's length
+import texture
+
+ARM = 6         # the arm's length, shoulder to wrist, lying forward on the ground
+LEG = 4         # the hind leg's length, hip to heel, lying back on the ground
+SPLAY = 15      # degrees the limbs turn out from the body at rest (note 4: the sprawl)
 
 
 def build(form=None):
     mob = Model("brown_throated_sloth")
 
-    body = mob.add(Part("body", pivot=(0, 3, 0)))
-    torso = body.add(Box("torso", (6, 4, 8))).at((-3, 1, -4))
-    body.add(Box("back", (4, 1, 6))).at((-2, 5, -3))
+    body = mob.add(Part("body", pivot=(0, 2, 0)))
+    torso = body.add(Box("torso", (6, 4, 8))).at((-3, 0, -4))      # the belly on the ground
+    body.add(Box("back", (4, 1, 6))).at((-2, 4, -3))
 
-    head = body.add(Part("head", pivot=(0, 4, -4)))   # the neck, a texel inside the torso
-    skull = head.add(Box("skull", (4, 4, 4))).at((-2, 2, -7))
+    head = body.add(Part("head", pivot=(0, 3, -4)))   # the neck, a texel inside the torso
+    skull = head.add(Box("skull", (4, 4, 4))).at((-2, 1, -7))
     head.add(Box("muzzle", (2, 2, 1))).attach(skull, "front", align=["bottom"])
 
-    arm = Part("front_leg_right")
-    arm_box = arm.add(Box("front_leg_right", (2, ARM, 2))).at((2, 0, -4))
+    # The arm lies forward along the ground from the shoulder, turned out by SPLAY; the claws
+    # hook down in front of the hand.
+    arm = Part("front_leg_right", pivot=(3, 1, -2), rotation=(0, -SPLAY, 0))
+    arm_box = arm.add(Box("front_leg_right", (2, 2, ARM))).at((2, 0, -2 - ARM))
     arm.add(Box("claws_right", (2, 1, 1))).attach(arm_box, "front", align=["bottom"])
-    arm.pivot = arm_box.point("top")
     body.add(arm)
     body.add(mirror(arm))
 
-    leg = Part("hind_leg_right")
-    leg_box = leg.add(Box("hind_leg_right", (2, LEG, 2))).at((1, 0, 1))
-    leg.pivot = leg_box.point("top")
+    # The hind leg lies back along the ground from the hip, turned out the same way.
+    leg = Part("hind_leg_right", pivot=(2, 1, 3), rotation=(0, SPLAY, 0))
+    leg.add(Box("hind_leg_right", (2, 2, LEG))).at((1, 0, 2))
     body.add(leg)
     body.add(mirror(leg))
+
+    mob.add_texture("brown_throated_sloth", texture.paint(mob))
+    mob.add_texture("brown_throated_sloth_blink", texture.paint(mob, blink=True))
     return mob
