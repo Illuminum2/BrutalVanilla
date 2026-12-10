@@ -64,6 +64,33 @@ means = "Clear dark spots where the main coat has few or faint ones"
 kind = "morph"
 means = "Black skin or coat"
 
+[coats.red]
+kind = "morph"
+means = "A red or ginger coat, often with darker stripes"
+replaces = ["ginger", "orange"]
+
+[coats.white]
+kind = "morph"
+means = "All white"
+
+[coats.calico]
+kind = "morph"
+means = "White with patches of black and red"
+replaces = ["tortoiseshell_white"]
+
+[coats.tuxedo]
+kind = "morph"
+means = "Black with a white chest, belly and paws"
+
+[coats.siamese]
+kind = "morph"
+means = "Cream with darker points: face, ears, legs and tail"
+
+[coats.grey]
+kind = "morph"
+means = "Plain blue-grey all over"
+replaces = ["blue"]
+
 [coats.winter]
 kind = "season"
 means = "The winter coat: thicker, often paler or greyer"

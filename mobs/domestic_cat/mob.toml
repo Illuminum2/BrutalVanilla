@@ -12,6 +12,22 @@ palettes = []
 authors = ["Illuminum2"]
 tools = "build.py with a coding agent"
 
+[animations]
+walk = "Lateral four-beat walk, head level and steady, the tail held up with the tip curved forward"
+run = "A gallop: the back flexes and stretches, head low, ears back, the tail streaming behind"
+stalk = "Low and slow on bent legs, head low and forward, the tail low with only its tip twitching"
+breathe = "Chest and rump swell and settle, quick small breaths"
+sway = "The head drifts a little to each side, nods and tilts"
+ear_flick = "An ear flicks back"
+tail_swish = "The tail tip flicks to one side"
+sit = "Sits upright, the tail curled round the front feet; holds it (the loop), stands up"
+groom = "Sits, licks a forepaw and wipes it over the face (the loop), stands up"
+sleep = "Lies down and curls up nose to tail; asleep (the loop); gets up, stretches and yawns"
+eat_ground = "Crouched over the food, head down, chewing with the head tilted (the loop)"
+attack = "The front dips, a forepaw swats and the head bites down"
+pounce = "Crouch, the hind-end wiggle (the loop), a leap with the forepaws reaching, landing on them"
+rub = "Rubs the cheek, then the flank along a leg or a post, tail up (the loop)"
+
 [forms]
 young = "kitten with a large head and ears, short legs and a thin tail"
 

@@ -1,0 +1,143 @@
+{
+  "events": [
+    {
+      "at": "2026-12-10T12:35:15Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "concept"
+    }
+  ],
+  "mob": "domestic_cat",
+  "next": 2,
+  "notes": [
+    {
+      "camera": null,
+      "created": "2026-12-10T12:34:39Z",
+      "model": null,
+      "number": 1,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-10T12:25:14Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "About twice life"
+              ],
+              "text": ""
+            },
+            "header": "Size",
+            "kind": "single",
+            "options": [
+              {
+                "description": "back 8 texels (0.5 block), nose to rump about 13 (0.8), body 4 wide, ear tips about 0.75 block; clearly smaller than our lynx (back 13)",
+                "label": "About twice life",
+                "recommended": true
+              },
+              {
+                "description": "taller and longer-legged, back about 0.6-0.7 block; close to the lynx in length",
+                "label": "Vanilla cat's size",
+                "recommended": false
+              },
+              {
+                "description": "back 4 texels, very few texels for legs and face",
+                "label": "Life size, as the card",
+                "recommended": false
+              }
+            ],
+            "question": "The idea's size (0.7 x 0.4 x 0.25 blocks) is about life size: a real cat is 46 cm nose to rump and 25 cm at the shoulder. At that size the legs would be 1 x 3 texels. Small animals may be up to twice life. Which size?"
+          },
+          {
+            "answer": {
+              "picked": [
+                "Chest and rump"
+              ],
+              "text": ""
+            },
+            "header": "Body",
+            "kind": "single",
+            "options": [
+              {
+                "description": "two boxes, the rump turns at the waist; 13-14 boxes in all, like the lynx's 13",
+                "label": "Chest and rump",
+                "recommended": true
+              },
+              {
+                "description": "as the lynx; sitting and curling are done by tilting the whole body",
+                "label": "One body box",
+                "recommended": false
+              }
+            ],
+            "question": "For sitting, curling up asleep, grooming and the gallop's bending back, I would split the body into two parts: chest and rump (the hind legs and tail hang from the rump). The lynx has one body box. The sand cat would inherit this."
+          },
+          {
+            "answer": {
+              "picked": [
+                "Also pounce and rub now"
+              ],
+              "text": ""
+            },
+            "header": "Animations",
+            "kind": "single",
+            "options": [
+              {
+                "description": "",
+                "label": "As the card",
+                "recommended": true
+              },
+              {
+                "description": "",
+                "label": "Also pounce and rub now",
+                "recommended": false
+              },
+              {
+                "description": "leave groom and attack for later",
+                "label": "Fewer now",
+                "recommended": false
+              }
+            ],
+            "question": "The card lists twelve animations for this pull request (the idea's seven plus the rig's run, eating and the attack, and ear flick and tail-tip flick); pounce and rub are planned for later. Is that the right set?"
+          },
+          {
+            "answer": {
+              "picked": [
+                "All coats and the kitten"
+              ],
+              "text": ""
+            },
+            "header": "Forms and coats",
+            "kind": "single",
+            "options": [
+              {
+                "description": "",
+                "label": "All coats and the kitten",
+                "recommended": true
+              },
+              {
+                "description": "",
+                "label": "Coats now, kitten later",
+                "recommended": false
+              },
+              {
+                "description": "",
+                "label": "Kitten now, coats later",
+                "recommended": false
+              }
+            ],
+            "question": "The idea's seven coats (black, red, white, calico, tuxedo, siamese, grey) and the kitten form are in the card. I added the six new coat names to the variant vocabulary. Make them all in this pull request after the main model?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T12:34:53Z",
+        "change": "e7e5f59edec7",
+        "text": "Taken: about twice life (back 8 texels, nose to rump 13, body 4 wide); chest and rump as two parts; pounce and rub moved from planned into the card's animations (14 now) and into behaviour.md's table; all seven coats and the kitten after the main model."
+      },
+      "stage": "concept",
+      "status": "accepted",
+      "text": ""
+    }
+  ]
+}
