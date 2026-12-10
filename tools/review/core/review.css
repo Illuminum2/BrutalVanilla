@@ -354,15 +354,7 @@ dialog::backdrop { background: rgba(0,0,0,.35); }
 .statusdetail { margin: 0; font-size: 15px; display: flex; flex-direction: column; gap: 2px; }
 .statuscard button.small { align-self: flex-start; font-size: 14px; padding: 4px 12px; }
 
-/* a choice between two options */
-.choicebar { display: flex; gap: var(--s3); align-items: center; flex-wrap: wrap; padding: var(--s3) var(--s4);
-             background: var(--open-soft); border-bottom: 1px solid color-mix(in srgb, var(--open) 40%, transparent); }
-.choicehead { flex: 1 1 260px; min-width: 0; }
-.choicehead h2 { color: var(--open); }
-.choicequestion { margin: 2px 0 0; font-size: 18px; font-weight: 600; }
-.choicebar textarea { flex: 1 1 220px; font: inherit; font-size: 15px; padding: var(--s2); border-radius: 6px; resize: vertical;
-                      border: 1px solid var(--line-strong); background: var(--surface); color: var(--text); }
-.caption.option { top: 112px; font: 700 15px var(--font); color: var(--text); padding: 3px 14px; border-color: var(--open); }
+.statuscard.choice { cursor: pointer; }
 .choicesum { font-size: 15px; }
 .stagetag { margin-left: auto; font-size: 12px; color: var(--muted); }
 
@@ -411,6 +403,31 @@ dialog.compare { max-width: 1400px; width: 96vw; max-height: 96vh; }
   .cmparea { height: 40vh; }
   .comparestage.single .cmparea { height: 62vh; }
   .comparezoom { margin-left: 0; }
+}
+
+/* a choice between two options: their live views in a dialog, as a note's before and after (one camera; side by
+   side, or one over the other: swiped or flipped), the agent's question and the answer */
+.choicehead { min-width: 0; }
+.choicehead h2 { color: var(--open); }
+.choicequestion { margin: 2px 0 0; font-size: 18px; font-weight: 600; }
+.choiceview .dialoghead { align-items: flex-start; gap: var(--s3); }
+.choiceview .animrow { padding: 0 0 var(--s2); }
+.optviews { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: var(--s3); height: min(52vh, 720px); }
+.optviews.swipe, .optviews.flip { grid-template-columns: 1fr; }
+.optviews.swipe .optview, .optviews.flip .optview { grid-area: 1 / 1; }
+.optview { position: relative; display: flex; min-width: 0; min-height: 0; overflow: hidden; border: 1px solid var(--line);
+           border-radius: 6px; }
+.optview.away { visibility: hidden; }
+.optview .stage { cursor: grab; }
+.optview .stage.dragging { cursor: grabbing; }
+.optview .cmplabel { z-index: 1; border-color: var(--open); text-transform: none; }   /* the agent's label as written */
+.choiceview textarea { width: 100%; font: inherit; font-size: 15px; padding: var(--s2); border-radius: 6px; resize: vertical;
+                       margin: var(--s2) 0; border: 1px solid var(--line-strong); background: var(--surface); color: var(--text); }
+.qpill:not([hidden]) ~ .choicepill { bottom: 184px; }    /* both pills: the choice's above the questions' */
+@media (max-width: 760px) {
+  .optviews { grid-template-columns: 1fr; height: auto; }
+  .optview { height: 34vh; }
+  .optviews.swipe .optview, .optviews.flip .optview { height: 52vh; }
 }
 
 /* the agent's questions: a modal card over the page, minimised to a floating pill */

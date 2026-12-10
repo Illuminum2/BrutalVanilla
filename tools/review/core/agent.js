@@ -1,12 +1,12 @@
-// The agent as the page sees it: whether it listens (waits in `notes --wait`) or works, its messages, the live
-// status card at the top of the sidebar, and an open choice between two options shown side by side. What the
-// server's events say of the stages (progress) is read here too.
+// The agent as the page sees it: whether it listens (waits in `notes --wait`) or works, its messages and the live
+// status card at the top of the sidebar (with a choice of two options to make, choice.js). What the server's events
+// say of the stages (progress) is read here too.
 
-import { state, pipeline, tabHas } from "./state.js";
+import { state, pipeline } from "./state.js";
 import { t, tr, stageName } from "./i18n.js";
 import { $, el, api, setStatus } from "./helpers.js";
-import { loadScenes } from "./models.js";
-import { loadNotes, openNotes } from "./notes.js";
+import { openNotes } from "./notes.js";
+import { choiceOpen } from "./choice.js";
 
 // What the events say: the stages approved, shipped, and a reopened stage in work (detour).
 export function progress() {
@@ -123,55 +123,5 @@ export function renderStatus() {
     lines.push(last.of === "ship" ? t("withdrawn_ship", tr(last.text)) : t("withdrawn", stageName(last.stage), tr(last.text)));
   }
   $("statusdetail").replaceChildren(...lines.map((line) => el("span", { textContent: line })));
-  $("showchoice").hidden = !choice || choiceShown();
+  $("showchoice").hidden = !choice || choiceOpen();
 }
-
-// --- two options side by side --------------------------------------------------------------------
-
-// The open choice shows on the stage tabs of the model, instead of the model and anything beside it.
-export function choiceShown() {
-  return Boolean(state.info && state.info.choice && tabHas("model"));
-}
-
-export function optionCaption(i) {
-  const option = state.info.choice.options[i];
-  return "AB"[i] + (option.label ? " · " + tr(option.label) : "");
-}
-
-export function renderChoice() {
-  const shown = choiceShown();
-  $("choicebar").hidden = !shown;
-  document.querySelector(".hint").hidden = shown;                // a click on an option writes no note
-  if (shown) {
-    $("choicequestion").textContent = tr(state.info.choice.question);
-    $("takea").textContent = t("take_a") + (state.info.choice.options[0].label ? ` · ${tr(state.info.choice.options[0].label)}` : "");
-    $("takeb").textContent = t("take_b") + (state.info.choice.options[1].label ? ` · ${tr(state.info.choice.options[1].label)}` : "");
-  }
-  renderStatus();
-}
-
-export function choiceSummary(choice) {
-  const i = { A: 0, B: 1 }[choice.answer];
-  const taken = i === undefined ? t("take_none") : `${"AB"[i]}${choice.options[i].label ? " · " + tr(choice.options[i].label) : ""}`;
-  return el("div", { class: "choicesum" }, el("span", { textContent: tr(choice.question) }), el("b", { textContent: " → " + taken }));
-}
-
-async function answerChoice(answer) {
-  for (const b of ["takea", "takeb", "takenone"]) $(b).disabled = true;
-  try {
-    await api("POST", "/api/choice", { answer, text: $("choicetext").value.trim() });
-    agentWoken();
-    $("choicetext").value = "";
-    setStatus(t("choice_sent"));
-    await pipeline.loadInfo();
-    await Promise.all([loadNotes(), loadScenes()]);
-    setTimeout(loadAgent, 800);
-  } catch (err) {
-    setStatus(err.message);
-  } finally {
-    for (const b of ["takea", "takeb", "takenone"]) $(b).disabled = false;
-  }
-}
-$("takea").addEventListener("click", () => answerChoice("A"));
-$("takeb").addEventListener("click", () => answerChoice("B"));
-$("takenone").addEventListener("click", () => answerChoice("none"));

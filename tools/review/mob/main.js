@@ -8,7 +8,7 @@
 // (`notes --wait`) and on what; the bottom bar says it too. The stages are tabs: each shows its own view
 // of the current model, and a note written on a tab belongs to that stage. A finished stage can be
 // reopened (a detour: one confirm returns to where the mob was), and the agent can offer two options
-// side by side for the reviewer to take one or neither. The agent's questions pop up over the page.
+// in a dialog for the reviewer to take one or neither. The agent's questions pop up over the page.
 // An answered note takes further instructions or a revert request as further rounds of the same note, and
 // shows each answered round's before and after side by side. The page tells the server its language.
 //
@@ -23,7 +23,8 @@ import { shownSlots, loadScenes, loadFrames, requestDraw, buildViewButtons } fro
 import { fillAnimations } from "../core/animation.js";
 import { loadNotes } from "../core/notes.js";
 import { openCompare } from "../core/compare.js";
-import { progress, loadAgent, renderAgent, renderChoice } from "../core/agent.js";
+import { progress, loadAgent, renderAgent } from "../core/agent.js";
+import { renderChoice } from "../core/choice.js";
 import { loadRefs } from "../core/pictures.js";
 import { TEXTS } from "./texts.js";
 import { TABS, LAST_STAGE, reached, renderTabs, showTab, tabOfStage, showStage, restore } from "./stages.js";

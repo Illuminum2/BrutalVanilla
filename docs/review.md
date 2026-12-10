@@ -305,13 +305,22 @@ notes or reopen a stage, then press **Ship** again
 
 ### Two options
 
-Now and then the agent offers two options side by side, when there are
-two genuinely different routes and the choice is yours to make (a
-silhouette, two texture treatments). The page then shows both, **A** and
-**B**, at the same camera on any of the stage tabs (an animation plays in
-both), with the agent's question and **Take A**, **Take B** and
-**Neither**. A note to go with the answer is optional. The answer reaches
-the agent like a note, and the choice view closes.
+Now and then the agent offers two options, when there are two
+genuinely different routes and the choice is yours to make (a
+silhouette, two texture treatments). They pop up in a window over the
+page: both models, live, with the agent's question. Each is named by a
+letter, **A** and **B**, or others the agent picks (a second round may
+be **N** or **M**). Both turn and zoom together (drag, scroll, or the
+standard views), the animation row above them plays both, and parts
+hidden in the part tree are hidden in both. Three ways to look at them,
+as with a note's before and after: **Side by side** (stacked in a narrow
+window), **Swipe** (one over the other, cut at a line you drag) and
+**Flip** (one at a time in the same place; Space or a click switches).
+Answer with **Take** and the letter, or **Neither**; a note to go with
+the answer is optional. **Minimise** (or Escape) closes the window
+without answering, to look at the model: a button floating over the
+page, or the status card, brings it back while the choice is open. The
+answer reaches the agent like a note, and the window closes.
 
 ### Questions
 
@@ -577,14 +586,17 @@ guessing, and keep it to what only the reviewer can decide: a taste, a
 fact about the animal they know, which of two routes; the numbers you
 can measure yourself.
 
-`notes <id> --options A B [--labels "..." "..."] --ask "..."` offers two
-options: two `.bbmodel` files inside the mob's folder, given from the
-repository root or the mob's folder, usually built into the git-ignored
-`mobs/<id>/options/`. The question and labels are English (German in
-`de.json`). One choice is open at a time, kept in `review/choice.json`
-(never committed) until the reviewer answers; the answer is a note in
-`notes.json` with the question, both options and which was taken, which
-you carry out and resolve. Offer two options only when the routes really
+`notes <id> --options A B [--labels "..." "..."] [--letters N M] --ask "..."`
+offers two options: two `.bbmodel` files inside the mob's folder, given
+from the repository root or the mob's folder, usually built into the
+git-ignored `mobs/<id>/options/`. They are named A and B, or by
+`--letters`: two different names of one to three letters or digits, so
+that a later round reads "N or M" and is not confused with the earlier
+A and B. The question and labels are English (German in `de.json`). One
+choice is open at a time, kept in `review/choice.json` (never
+committed) until the reviewer answers; the answer is a note in
+`notes.json` with the question, both options by their letters and which
+was taken, which you carry out and resolve. Offer two options only when the routes really
 differ and the choice is a matter of taste (a silhouette decision, two
 texture treatments), not for small things, and at most about once per
 stage.

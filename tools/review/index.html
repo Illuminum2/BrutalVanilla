@@ -76,18 +76,6 @@
     </div>
   </section>
   <section id="modelpane" class="modelpane" hidden>
-    <div id="choicebar" class="choicebar" hidden>
-      <div class="choicehead">
-        <h2 data-i18n="choice_title">Choose one</h2>
-        <p id="choicequestion" class="choicequestion"></p>
-      </div>
-      <textarea id="choicetext" rows="2"></textarea>
-      <div class="row">
-        <button type="button" id="takea" class="primary" data-i18n="take_a">Take A</button>
-        <button type="button" id="takeb" class="primary" data-i18n="take_b">Take B</button>
-        <button type="button" id="takenone" data-i18n="take_none">Neither</button>
-      </div>
-    </div>
     <div id="nomodel" class="nomodel" hidden>
       <p><span class="spinner"></span> <span data-i18n="no_model">No model yet. This page shows it as soon as the agent builds</span> <code id="nomodelfile"></code>.</p>
     </div>
@@ -292,6 +280,34 @@
   </form>
 </dialog>
 <button type="button" id="qpill" class="qpill" hidden><i></i><span id="qpilltext"></span></button>
+<dialog id="choiceview" class="compare choiceview" aria-labelledby="choicetitle">
+  <div class="dialoghead">
+    <div class="choicehead"><h2 id="choicetitle" data-i18n="choice_title">Choose one</h2><p id="choicequestion" class="choicequestion"></p></div>
+    <button type="button" id="choiceminimise" class="quiet" data-i18n="choice_minimise">Minimise</button>
+  </div>
+  <div class="comparenav">
+    <div class="seg" id="choicemode" role="group">
+      <button type="button" data-mode="pair" data-i18n="cmp_pair">Side by side</button>
+      <button type="button" data-mode="swipe" data-i18n="cmp_swipe">Swipe</button>
+      <button type="button" data-mode="flip" data-i18n="cmp_flip">Flip</button>
+    </div>
+    <div class="seg" id="choiceviews" role="group" aria-label="Standard views"></div>
+  </div>
+  <div id="choiceanim"></div>
+  <div class="optviews pair" id="optviews">
+    <div class="optview" id="optview1"><div class="stage" id="optstage1"><span class="cmplabel left" id="optcap1"></span></div></div>
+    <div class="optview" id="optview2"><div class="stage" id="optstage2"><span class="cmplabel left" id="optcap2"></span></div></div>
+    <button type="button" class="cmpsplit" id="choicesplit" data-i18n-title="choice_split" hidden></button>
+  </div>
+  <p class="comparehint" id="choicehint"></p>
+  <textarea id="choicetext" rows="2"></textarea>
+  <div class="row">
+    <button type="button" id="takea" class="primary"></button>
+    <button type="button" id="takeb" class="primary"></button>
+    <button type="button" id="takenone" data-i18n="take_none">Neither</button>
+  </div>
+</dialog>
+<button type="button" id="choicepill" class="qpill choicepill" hidden><i></i><span id="choicepilltext"></span></button>
 <script type="module" src="/mob/main.js"></script>
 </body>
 </html>

@@ -7,7 +7,8 @@ import { t, stageName } from "../core/i18n.js";
 import { $, setStatus, flash } from "../core/helpers.js";
 import { loadScenes, setCamera, besideScale, requestDraw } from "../core/models.js";
 import { stop, setAnimation, layerShot } from "../core/animation.js";
-import { progress, choiceShown, renderChoice } from "../core/agent.js";
+import { progress } from "../core/agent.js";
+import { renderChoice } from "../core/choice.js";
 import { showSheet, drawSheet, drawMarks, sheetTab, showRefsBeside, showLightbox, caption, refOf, refUrl } from "../core/pictures.js";
 import { Editor } from "../core/editor.js";
 import { mainFile, hasVariants, fillModels, selectModel } from "./variants.js";
@@ -98,6 +99,7 @@ export function showStage() {
 
 for (const b of $("tabs").children) b.addEventListener("click", () => showTab(b.dataset.tab));
 
+// the choice's dialog (core/choice.js) opens over the tab of the choice's stage
 $("showchoice").addEventListener("click", () => {
   const tab = reached(state.info.choice.stage) && state.info.choice.stage !== "concept" ? state.info.choice.stage : "model";
   showTab(tab);
@@ -130,7 +132,7 @@ export function restore(note) {
     return;
   }
   const c = note.camera;
-  if (!c || !state.info.model || choiceShown()) return;
+  if (!c || !state.info.model) return;
   // a note on a variant is seen on the variants tab, or beside the main model before that tab is reached
   const onVariant = note.model && note.model !== mainFile() && state.info.models.includes(note.model);
   const want = onVariant && reached("variants") ? note.model : mainFile();

@@ -7,7 +7,8 @@ import { $, el, api, button, setStatus, ask, flash } from "./helpers.js";
 import { requestDraw } from "./models.js";
 import { describe, openNoteBox } from "./notebox.js";
 import { openCompare, comparing, renderCompare } from "./compare.js";
-import { agentWoken, renderStatus, choiceSummary } from "./agent.js";
+import { agentWoken, renderStatus } from "./agent.js";
+import { choiceSummary } from "./choice.js";
 import { questionsSummary } from "./questions.js";
 import { showLightbox } from "./pictures.js";
 

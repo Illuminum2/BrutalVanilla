@@ -16,13 +16,14 @@ core/               what any review pipeline shares
   page.js           start(): lays the page out (dividers, tiles), builds the rest, redraws texts
   viewer.js         the WebGL viewer and the image fallback
   tiles.js          the windows beside the model as tiles with dividers
-  models.js         the viewers, scenes and frames, drawing, overlays, turning and zooming
+  models.js         the viewers (also a choice's options), scenes and frames, drawing, overlays, turning and zooming
   animation.js      playback, the time bar, what the play data adds (hold, over, ambients)
   notebox.js        the note box and the points a note is on
   attach.js         images attached to a note or to answers
   notes.js          the notes list and the dialog of closed notes
   compare.js        a note's before and after
-  agent.js          the agent's state and messages, the status card, a choice of two options
+  agent.js          the agent's state and messages, the status card
+  choice.js         a choice of two options: their live views in a dialog, the answer
   questions.js      the agent's questions
   pictures.js       the texture sheet, the reference images and the lightbox, marks on them
   markdown.js       inline Markdown and a small Markdown reader whose headings take notes

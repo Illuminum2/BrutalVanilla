@@ -874,6 +874,43 @@ class Choice(unittest.TestCase):
         self.assertEqual((note["text"], note["choice"]["answer"]), ("", "none"))
         self.assertIn("answer: neither option", "\n".join(review.note_text(note, "bear")))
 
+    def test_letters_name_the_options(self):
+        out = run(self.root + ["notes", "bear", "--options", "options/a.bbmodel", "options/b.bbmodel",
+                               "--letters", "N", "M2", "--ask", "Which snout now?"])
+        self.assertIn("N: options/a.bbmodel, M2: options/b.bbmodel", out)
+        self.assertEqual([o["letter"] for o in review.load_choice(self.bear.folder)["options"]], ["N", "M2"])
+        info = json.loads(self.app.handle("GET", "/api/info", {}).body)
+        self.assertEqual([o["letter"] for o in info["choice"]["options"]], ["N", "M2"])
+        self.assertIn("N: options/a.bbmodel  M2: options/b.bbmodel", run(self.root + ["notes", "bear"]))
+        self.assertEqual(self.answer({"answer": "A"}).status, 400)                # not this choice's letter
+        note = json.loads(self.answer({"answer": "M2"}).body)
+        self.assertEqual(note["choice"]["answer"], "M2")
+        lines = "\n".join(review.note_text(note, "bear"))
+        self.assertIn("N: options/a.bbmodel", lines)
+        self.assertIn("answer: took M2 (options/b.bbmodel)", lines)
+
+    def test_letters_must_be_two_short_different_names(self):
+        files = ["options/a.bbmodel", "options/b.bbmodel"]
+        for letters in (["N"], ["N", "M", "O"], ["N", "n"], ["NNNN", "M"], ["", "M"], ["none", "M"], ["N!", "M"],
+                        ["N\n", "M"], ["Ä", "M"]):
+            with self.assertRaises(ValueError, msg=letters):
+                review.offer_choice(self.bear.folder, files, "Which?", letters=letters)
+        self.assertIsNone(review.load_choice(self.bear.folder))
+        with self.assertRaises(SystemExit):
+            run(self.root + ["notes", "bear", "--options", *files, "--letters", "A", "a", "--ask", "Which?"])
+
+    def test_a_choice_without_letters_reads_as_a_and_b(self):
+        review.offer_choice(self.bear.folder, ["options/a.bbmodel", "options/b.bbmodel"], "Which?")
+        path = review.choice_path(self.bear.folder)
+        older = json.loads(path.read_text())
+        for option in older["options"]:
+            del option["letter"]                                   # as written before options had letters
+        path.write_text(json.dumps(older))
+        info = json.loads(self.app.handle("GET", "/api/info", {}).body)
+        self.assertEqual([o["letter"] for o in info["choice"]["options"]], ["A", "B"])
+        note = json.loads(self.answer({"answer": "A"}).body)
+        self.assertIn("answer: took A (options/a.bbmodel)", "\n".join(review.note_text(note, "bear")))
+
     def test_options_must_be_models_inside_the_mob(self):
         (self.bear.root / "outside.bbmodel").write_bytes((self.bear.folder / "bear.bbmodel").read_bytes())
         (self.bear.folder / "options" / "c.txt").write_text("x")

@@ -18,9 +18,10 @@ page can say whether the agent is waiting for the reviewer (listening) or workin
 reopening and its confirm are taken only while it listens. What the last wait handed the agent is in the
 uncommitted review/handling.json, so the page can say what the agent works on.
 
-The agent may offer two options (`notes --options A B --ask "..."`): two models in the mob's folder,
-shown side by side for the reviewer to take one or neither. The open choice is the uncommitted
-review/choice.json; the answer becomes a note in notes.json like any other.
+The agent may offer two options (`notes --options A B [--letters N M] --ask "..."`): two models in the mob's
+folder, shown together in a dialog for the reviewer to take one or neither, each named by its letter (A and B
+unless the agent names them). The open choice is the uncommitted review/choice.json; the answer becomes a note in
+notes.json like any other.
 
 The agent asks the reviewer questions on the page, never in the conversation (`notes --question ...` or
 `--questions-file`): 1 to 4 at once, each single choice, multiple choice or free text. The open set is the
@@ -81,7 +82,8 @@ IN_WORK = ("open", "revert")  # a note the agent has to answer: new, with furthe
 REVISABLE = {"instruction": ("resolved", "accepted", "reverted"), "revert": ("resolved", "accepted")}
 LANGUAGES = {"en": "English", "de": "German"}   # the review page's languages
 SOURCE_SUFFIXES = (".py", ".toml", ".md")     # the mob's hand-written sources: files of these kinds in its folder
-ANSWERS = {"A": 0, "B": 1, "none": None}      # the answers to a choice: which option, or neither
+LETTER = re.compile(r"[A-Za-z0-9]{1,3}")      # the name of a choice's option: A, N, B2 ...
+NEITHER = "none"                              # the answer to a choice that takes neither option
 EVENTS = ("stage_ok", "ship", "reopen", "confirm")
 WITHDRAW = "withdraw"         # the agent took back the reviewer's latest approval or Ship (withdraw_approval)
 UPDATE = "update"             # `update` began a change of a merged mob: as before Ship, the approvals stand
@@ -509,7 +511,8 @@ def choice_path(folder: Path) -> Path:
 
 
 def load_choice(folder: Path):
-    """The open choice: {at, stage, question, options: [{file, label}, {file, label}]}, or None."""
+    """The open choice: {at, stage, question, options: [{file, label, letter}, {file, label, letter}]}, or None.
+    A choice offered before options had letters has none (option_letters)."""
     try:
         data = json.loads(choice_path(folder).read_text(encoding="utf-8"))
     except (OSError, ValueError):
@@ -517,6 +520,11 @@ def load_choice(folder: Path):
     if not isinstance(data, dict) or not isinstance(data.get("options"), list) or len(data["options"]) != 2:
         return None
     return data
+
+
+def option_letters(choice: dict) -> list:
+    """The names of a choice's two options: as offered, or A and B for a choice offered before letters."""
+    return [option.get("letter") or "AB"[i] for i, option in enumerate(choice["options"])]
 
 
 def option_path(folder: Path, name: str) -> Path:
@@ -527,8 +535,9 @@ def option_path(folder: Path, name: str) -> Path:
     return path
 
 
-def offer_choice(folder: Path, files: list, question: str, labels=None) -> dict:
-    """Two options for the reviewer to choose from; files are paths inside the mob's folder. One choice at a time."""
+def offer_choice(folder: Path, files: list, question: str, labels=None, letters=None) -> dict:
+    """Two options for the reviewer to choose from; files are paths inside the mob's folder. One choice at a time.
+    letters: the options' names (default A and B), so that a later round can be "N or M"."""
     question = question.strip()
     if not question:
         raise ValueError("a choice needs a question (--ask)")
@@ -537,6 +546,11 @@ def offer_choice(folder: Path, files: list, question: str, labels=None) -> dict:
     labels = list(labels or [])
     if len(labels) > 2:
         raise ValueError("at most two labels, one per option")
+    letters = list(letters or ("A", "B"))
+    # at most three characters, so never the answer "none"; "a" and "A" would read as the same option
+    if (len(letters) != 2 or not all(isinstance(x, str) and LETTER.fullmatch(x) for x in letters)
+            or letters[0].lower() == letters[1].lower()):
+        raise ValueError("letters: two different names of 1 to 3 letters or digits (e.g. N M)")
     if load_choice(folder):
         raise ValueError("a choice is already open; wait for the reviewer's answer (notes --wait)")
     options, inside = [], folder.resolve()
@@ -547,7 +561,7 @@ def offer_choice(folder: Path, files: list, question: str, labels=None) -> dict:
             raise ValueError(f"{file}: not inside mobs/{folder.name}/")
         name = found[0].relative_to(inside).as_posix()
         bbmodel.load(option_path(folder, name))       # ModelError if it cannot be read
-        options.append({"file": name, "label": labels[i].strip() if i < len(labels) else ""})
+        options.append({"file": name, "label": labels[i].strip() if i < len(labels) else "", "letter": letters[i]})
     if options[0]["file"] == options[1]["file"]:
         raise ValueError("the two options are the same file")
     choice = {"at": now(), "stage": card_stage(folder), "question": question, "options": options}
@@ -556,13 +570,14 @@ def offer_choice(folder: Path, files: list, question: str, labels=None) -> dict:
 
 
 def answer_choice(folder: Path, answer: str, text: str = "", lang=None) -> dict:
-    """The reviewer's answer (A, B or none, with an optional note): a note in notes.json; the choice closes.
-    lang: the page's language when it was sent."""
-    if answer not in ANSWERS:
-        raise ValueError("answer must be A, B or none")
+    """The reviewer's answer (an option's letter or none, with an optional note): a note in notes.json; the choice
+    closes. lang: the page's language when it was sent."""
     choice = load_choice(folder)
     if choice is None:
         raise ValueError("there is no open choice")
+    letters = option_letters(choice)
+    if answer not in letters + [NEITHER]:
+        raise ValueError(f"answer must be {letters[0]}, {letters[1]} or {NEITHER}")
     text = text.strip()
     data = load_notes(folder)
     note = {"number": data["next"], "text": text, "stage": choice["stage"], "created": now(), "model": None,
@@ -1131,12 +1146,15 @@ def _one_point(point: dict) -> str:
 
 
 def choice_text(choice: dict) -> list:
-    index = ANSWERS[choice["answer"]]
+    letters = option_letters(choice)
     lines = [f"    choice: {choice['question']}"]
-    for letter, option in zip("AB", choice["options"]):
+    for letter, option in zip(letters, choice["options"]):
         lines.append(f"      {letter}: {option['file']}" + (f"  ({option['label']})" if option["label"] else ""))
-    lines.append("    answer: neither option" if index is None else f"    answer: took {'AB'[index]} "
-                 f"({choice['options'][index]['file']})")
+    if choice["answer"] == NEITHER:
+        lines.append("    answer: neither option")
+    else:
+        index = letters.index(choice["answer"])
+        lines.append(f"    answer: took {letters[index]} ({choice['options'][index]['file']})")
     return lines
 
 
@@ -1650,22 +1668,22 @@ class App:
         return _json({"stopped": self.mob_id})
 
     def choice_info(self):
-        """The open choice with each option's file time and animations, or None."""
+        """The open choice with each option's letter, file time and animations, or None."""
         choice = load_choice(self.folder)
         if choice is None:
             return None
         options = []
-        for option in choice["options"]:
+        for option, letter in zip(choice["options"], option_letters(choice)):
             try:
                 stamp = option_path(self.folder, option["file"]).stat().st_mtime_ns
                 animations = animation_info(self.model(option["file"]), self.clips(option["file"]))
             except (ValueError, OSError, bbmodel.ModelError):
                 stamp, animations = None, []                 # rebuilt just now, or removed: shown as missing
-            options.append({**option, "stamp": stamp, "animations": animations})
+            options.append({**option, "letter": letter, "stamp": stamp, "animations": animations})
         return {**choice, "options": options}
 
     def answer(self, query, body) -> Reply:
-        """The reviewer's answer to the open choice: answer A, B or none, and an optional text."""
+        """The reviewer's answer to the open choice: answer an option's letter or none, and an optional text."""
         req = _body(body)
         with self.lock:
             note = answer_choice(self.folder, req.get("answer"), str(req.get("text") or ""), self._lang(req))

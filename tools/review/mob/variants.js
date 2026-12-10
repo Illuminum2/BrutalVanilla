@@ -1,12 +1,12 @@
 // The mob's models: the main model, its variants (forms and coats, each a look: a model file with ":coat" for a
 // coat), the model beside it, and the reference inset of the variants tab.
 
-import { state, pipeline, tabHas } from "../core/state.js";
+import { state, pipeline } from "../core/state.js";
 import { t } from "../core/i18n.js";
 import { $, el, query, setStatus } from "../core/helpers.js";
 import * as Viewer from "../core/viewer.js";
 import { WEBGL, drawNow, loadScenes } from "../core/models.js";
-import { choiceShown } from "../core/agent.js";
+import { showAnimationRow } from "../core/animation.js";
 
 Object.assign(state, {
   variant: "",                  // the variant chosen on the variants tab
@@ -37,16 +37,16 @@ for (const box of [$("inset"), $("insetshow")]) {
   for (const kind of ["pointerdown", "pointerup", "click"]) box.addEventListener(kind, (e) => e.stopPropagation());
 }
 
-// The model the inset shows, or "" when it is not shown: hidden, a choice open, or that model already beside.
+// The model the inset shows, or "" when it is not shown: hidden, or that model already beside.
 function insetModel() {
-  if (!state.info || state.tab !== "variants" || !WEBGL || !state.inset || choiceShown()) return "";
+  if (!state.info || state.tab !== "variants" || !WEBGL || !state.inset) return "";
   const other = state.swapped ? state.variant : mainFile();
   return other && other !== state.model && other !== state.compare ? other : "";
 }
 
 function renderInset() {
   const name = insetModel();
-  const could = !state.inset && state.tab === "variants" && WEBGL && !choiceShown() && state.model !== mainFile()
+  const could = !state.inset && state.tab === "variants" && WEBGL && state.model !== mainFile()
     && state.compare !== mainFile();
   $("inset").hidden = !name;
   $("insetshow").hidden = !could;
@@ -73,11 +73,10 @@ export function fillModels() {
   }
   if (!state.info.models.includes(state.compare) || state.compare === state.model) state.compare = "";
   compare.value = state.compare;
-  const choice = choiceShown();
   const modelTab = state.tab !== "concept";
-  $("comparepick").hidden = !modelTab || choice || state.info.models.length < 2;
+  $("comparepick").hidden = !modelTab || state.info.models.length < 2;
   const pick = $("variantpick");
-  pick.hidden = state.tab !== "variants" || choice || !state.info.model;
+  pick.hidden = state.tab !== "variants" || !state.info.model;
   if (!pick.hidden) {
     // two dropdowns: the form (the main model, a form or an old variant) and the coat; a look not built yet is
     // greyed out
@@ -110,12 +109,12 @@ export function fillModels() {
     if (state.info.coats.length) fields.push(el("label", { class: "field" }, el("span", { textContent: t("coat") }), " ", coats));
     pick.replaceChildren(...fields);
   }
-  const shown = Boolean(state.info.model) || choice;
+  const shown = Boolean(state.info.model);
   $("nomodel").hidden = shown;
   $("nomodelfile").textContent = `mobs/${state.info.mob}/${state.info.mob}.bbmodel`;
   $("viewerarea").hidden = !shown;
-  $("animrow").hidden = !shown || !tabHas("play");      // playback is the animation and variants tabs
-  $("pane2").hidden = !state.compare && !choice;
+  showAnimationRow();                                    // playback is the animation and variants tabs
+  $("pane2").hidden = !state.compare;
 }
 
 $("compare").addEventListener("change", (e) => {

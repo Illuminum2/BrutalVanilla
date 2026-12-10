@@ -3,17 +3,17 @@
 // ambients); those controls stay hidden for an animation whose data has none. The kinds of clip and the row's
 // words are the pipeline's (pipeline.clipKinds, its texts).
 
-import { state, pipeline } from "./state.js";
+import { state, pipeline, tabHas } from "./state.js";
 import { t } from "./i18n.js";
 import { $, el, setStatus } from "./helpers.js";
 import { slots, shownSlots, loadFrames, prefetch, requestDraw, drawNow, nextFrame, frameIndex } from "./models.js";
-import { choiceShown } from "./agent.js";
+import { choiceOpen } from "./choice.js";
 
 export const FPS = 60;
 const PLAY_PATH = "M4 2.5v11l9-5.5z", PAUSE_PATH = "M3.5 2.5h3.2v11H3.5zM9.3 2.5h3.2v11H9.3z";
 
-// The animations of the shown model, or of option A while a choice is open.
-export function animations() { return choiceShown() ? state.info.choice.options[0].animations : state.info.animations; }
+// The animations of the shown model, or of a choice's first option while its dialog is open.
+export function animations() { return choiceOpen() ? state.info.choice.options[0].animations : state.info.animations; }
 
 export function currentAnimation() {
   return animations().find((a) => a.name === state.animation) || null;
@@ -42,6 +42,13 @@ export function fillAnimations() {
   $("time").step = 1 / FPS;
   $("time").value = state.time;
   showLayers();
+  showAnimationRow();
+}
+
+// The playback row: on a tab with playback once there is a model; in the choice's dialog where the options have
+// animations.
+export function showAnimationRow() {
+  $("animrow").hidden = choiceOpen() ? !animations().length : !state.info.model || !tabHas("play");
 }
 
 // What the row adds to the chosen animation, as far as the play data allows it for that animation: the clip

@@ -1,15 +1,15 @@
 // The model viewers of the review page, drawn in the browser by viewer.js from the scene the server computes,
 // with the camera of `python tools/assets.py preview <id> --camera ...`, so a note's camera shows the agent the
-// same view; the server looks up clicked points. Here: the viewers (the main model and the one beside it, or the
-// two options of a choice), their scenes and animation frames, drawing, the overlays over them (the axis gizmo,
-// the front mark, the rotation rings, the notes' pins) and turning, zooming and the standard views.
+// same view; the server looks up clicked points. Here: the viewers (the main model and the one beside it, and the
+// two options of a choice in their dialog), their scenes and animation frames, drawing, the overlays over them (the
+// axis gizmo, the front mark, the rotation rings, the notes' pins) and turning, zooming and the standard views.
 
 import { state, pipeline, tabHas } from "./state.js";
 import { t } from "./i18n.js";
 import { $, el, api, query, round2, placeMarkerAt, hideMarker } from "./helpers.js";
 import * as Viewer from "./viewer.js";
 import { FPS, layers, layerShot, currentAnimation, turnSpan, turned } from "./animation.js";
-import { choiceShown, optionCaption } from "./agent.js";
+import { choiceOpen, optionClicked } from "./choice.js";
 import { openModelNote, notePoints } from "./notebox.js";
 import { flashNote } from "./notes.js";
 import { showSheet, sheetTab } from "./pictures.js";
@@ -23,8 +23,15 @@ export const slots = [1, 2].map((n) => ({
   pane: $("pane" + n), stage: $("stage" + n), pins: $("pins" + n), gizmo: $("gizmo" + n), front: $("front" + n),
   rings: $("rings" + n),
   cap: $("cap" + n),
-  model: () => (choiceShown() ? state.info.choice.options[n - 1].file : n === 1 ? state.model : state.compare),
+  model: () => (n === 1 ? state.model : state.compare),
   viewer: null, scene: null, frames: null, framesKey: "", fr: null,
+}));
+
+// The two options of an open choice, one viewer each in the choice's dialog (choice.js), while it is open.
+export const optionSlots = [0, 1].map((i) => ({
+  stage: $("optstage" + (i + 1)),
+  model: () => (choiceOpen() ? state.info.choice.options[i].file : ""),
+  viewer: null, scene: null, frames: null, framesKey: "",
 }));
 
 export const WEBGL = Viewer.GLViewer.supported();
@@ -37,14 +44,16 @@ function renderUrl(model) {
   }, model());
 }
 
-for (const slot of slots) {
+for (const slot of [...slots, ...optionSlots]) {
   slot.viewer = WEBGL ? new Viewer.GLViewer(slot.stage) : new Viewer.ImageViewer(slot.stage, renderUrl(slot.model));
   slot.viewer.onresize = WEBGL ? drawNow : requestDraw;       // a resized canvas is empty until drawn
 }
 
-// The viewers and the pipeline's extra views (pipeline.extraSlots: each a slot as these, with a render() that says
-// first whether it shows); without WebGL the viewers alone.
-export function shownSlots() { return WEBGL ? [...slots, ...pipeline.extraSlots] : slots; }
+// The viewers, the options' and the pipeline's extra views (pipeline.extraSlots: each a slot as these, with a
+// render() that says first whether it shows); without WebGL the viewers and the options'.
+export function shownSlots() {
+  return WEBGL ? [...slots, ...optionSlots, ...pipeline.extraSlots] : [...slots, ...optionSlots];
+}
 
 // Scenes, textures and frames are kept per model file and its time, so switching between the main model and
 // its variants is instant once each was shown.
@@ -186,7 +195,7 @@ export function flatShown() { return tabHas("flat") || state.flat; }
 // adult). A note on it keeps that zoom, so the server's picture and pick are the view the reviewer saw.
 export function besideScale() {
   const main = slots[0].scene, beside = slots[1].scene;
-  if (!state.compare || choiceShown() || !main || !beside || beside.model !== state.compare) return 1;
+  if (!state.compare || !main || !beside || beside.model !== state.compare) return 1;
   return beside.frame.radius / main.frame.radius;
 }
 
@@ -197,8 +206,14 @@ function cameraOf(slot) {
 
 export function drawNow() {
   drawQueued = false;
-  if (!state.info || !(state.info.model || choiceShown()) || !tabHas("model")) return;
+  if (!state.info) return;
   if (!colors) readColors();
+  const options = choiceOpen();
+  if (options) drawOptions();
+  if (!state.info.model || !tabHas("model")) {
+    if (options) showControls();
+    return;
+  }
   const camera = cameraOf(slots[0]);
   for (const slot of slots) {
     if (!slot.model() || !slot.scene) continue;
@@ -215,6 +230,18 @@ export function drawNow() {
     }
   }
   showControls();
+}
+
+// The options of a choice, at the shown camera and both framed as the larger of the two, so that they line up
+// (the swipe of choice.js lays one over the other) and show their sizes as they are.
+function drawOptions() {
+  const shown = optionSlots.filter((slot) => slot.scene && slot.scene.model === slot.model());
+  const frame = shown.map((slot) => slot.scene.frame).reduce((a, b) => (a && a.radius >= b.radius ? a : b), null);
+  for (const slot of shown) {
+    slot.viewer.setPose(slot.frames ? slot.frames.matrices[frameIndex(slot.frames)] : null);
+    slot.viewer.draw({ yaw: state.yaw, pitch: state.pitch, zoom: state.zoom },
+      { grid: state.grid, flat: flatShown(), colors, frame });
+  }
 }
 
 // The camera of a slot as a note keeps it: its size in CSS pixels (at most 2000, as the server allows).
@@ -362,13 +389,11 @@ function drawOverlays(slot) {
   slot.front.hidden = fx < 40 || fy < 60 || fx > fr.width - 40 || fy > fr.height - 30
     || slot.viewer.covers(frontAt, fr.basis.toward);
   Object.assign(slot.front.style, { left: fx + "px", top: fy + "px" });
-  const choice = choiceShown();
-  slot.cap.hidden = !state.compare && !choice && !tabHas("captions");
-  slot.cap.classList.toggle("option", choice);
-  slot.cap.textContent = choice ? optionCaption(slot.n - 1) : pipeline.modelLabel(slot.model());
+  slot.cap.hidden = !state.compare && !tabHas("captions");
+  slot.cap.textContent = pipeline.modelLabel(slot.model());
   slot.pins.textContent = "";
   const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-  for (const note of state.notes && !choice ? state.notes.notes : []) {
+  for (const note of state.notes ? state.notes.notes : []) {
     if (note.status === "accepted" || !note.point || note.model !== slot.model() || !poseMatches(note.camera)) continue;
     for (const point of notePoints(note)) {
       const [x, y] = Viewer.project(fr, point.position);
@@ -386,8 +411,8 @@ function drawOverlays(slot) {
   const marked = p && p.kind === "model"
     ? (p.point ? { model: p.model, camera: p.camera, point: p.point, points: (p.points || []).filter((q) => q.point).map((q) => q.point) } : null)
     : state.markNote;
-  slot.rings.toggleAttribute("hidden", !state.rotation || choice);       // an SVG element has no hidden property
-  if (state.rotation && !choice) drawRings(slot.rings, fr, ringCentre(slot, marked));
+  slot.rings.toggleAttribute("hidden", !state.rotation);       // an SVG element has no hidden property
+  if (state.rotation) drawRings(slot.rings, fr, ringCentre(slot, marked));
   for (const extra of slot.stage.querySelectorAll(".marker.extra")) extra.remove();
   if (marked && marked.model === slot.model() && poseMatches(marked.camera)) {
     const [first, ...others] = notePoints(marked);
@@ -402,8 +427,11 @@ function drawOverlays(slot) {
   }
 }
 
+// The standard views' buttons: over the viewers, and in the choice's dialog.
+const VIEW_BUTTONS = ["viewbuttons", "choiceviews"];
+
 function showControls() {
-  for (const b of $("viewbuttons").children) {
+  for (const b of VIEW_BUTTONS.flatMap((box) => [...$(box).children])) {
     const [yaw, pitch] = state.info.views[b.dataset.view];
     b.classList.toggle("active", yaw === state.yaw && pitch === state.pitch);
   }
@@ -440,8 +468,8 @@ function showControls() {
 let drag = null;
 let zoomRaw = 1;
 
-for (const slot of slots) {
-  const stage = slot.stage;
+// Dragging a viewer turns the camera, the wheel zooms; click(e) gets a click that did not turn it.
+function orbit(stage, click) {
   stage.addEventListener("pointerdown", (e) => {
     if (e.button !== 0) return;
     drag = { x: e.clientX, y: e.clientY, yaw: state.yaw, pitch: state.pitch, moved: false };
@@ -461,10 +489,7 @@ for (const slot of slots) {
     const wasDrag = drag.moved;
     drag = null;
     stage.classList.remove("dragging");
-    if (wasDrag || !slot.scene || choiceShown()) return;     // the options take their note with the answer
-    const r = stage.getBoundingClientRect();
-    if (Editor && Editor.click(slot, e.clientX - r.left, e.clientY - r.top, e)) return;   // a sketch tool took it
-    openModelNote(slot, e.clientX - r.left, e.clientY - r.top, e);
+    if (!wasDrag) click(e);
   });
   stage.addEventListener("pointercancel", () => { drag = null; stage.classList.remove("dragging"); });
   stage.addEventListener("wheel", (e) => {
@@ -475,6 +500,18 @@ for (const slot of slots) {
     requestDraw();
   }, { passive: false });
 }
+
+// A click on a viewer writes a note on what it hit, unless a sketch tool takes it; on an option it may flip the
+// options (the options take their note with the answer).
+for (const slot of slots) {
+  orbit(slot.stage, (e) => {
+    if (!slot.scene) return;
+    const r = slot.stage.getBoundingClientRect();
+    if (Editor && Editor.click(slot, e.clientX - r.left, e.clientY - r.top, e)) return;   // a sketch tool took it
+    openModelNote(slot, e.clientX - r.left, e.clientY - r.top, e);
+  });
+}
+for (const slot of optionSlots) orbit(slot.stage, optionClicked);
 
 export function setCamera(yaw, pitch, zoom) {
   Object.assign(state, { yaw, pitch, zoom });
@@ -489,13 +526,13 @@ $("sheet").addEventListener("click", () => { state.sheet = !state.sheet; showShe
 $("uvlines").addEventListener("change", () => showSheet());
 
 export function buildViewButtons() {
-  const box = $("viewbuttons");
-  box.textContent = "";
-  for (const [name, [yaw, pitch]] of Object.entries(state.info.views)) {
-    const b = el("button", { type: "button", textContent: t("view_" + name) });
-    b.dataset.view = name;
-    b.addEventListener("click", () => setCamera(yaw, pitch, 1));
-    box.append(b);
+  for (const box of VIEW_BUTTONS.map((id) => $(id))) {
+    box.replaceChildren(...Object.entries(state.info.views).map(([name, [yaw, pitch]]) => {
+      const b = el("button", { type: "button", textContent: t("view_" + name) });
+      b.dataset.view = name;
+      b.addEventListener("click", () => setCamera(yaw, pitch, 1));
+      return b;
+    }));
   }
-  if (tabHas("model")) showControls();
+  if (tabHas("model") || choiceOpen()) showControls();
 }

@@ -67,6 +67,9 @@ def add_parsers(sub) -> None:
                    help="with --ask: offer two .bbmodel files inside the mob's folder (e.g. "
                         "mobs/<id>/options/a.bbmodel) side by side; the reviewer takes A, B or neither")
     p.add_argument("--labels", nargs="+", metavar="LABEL", help="with --options: a short label per option")
+    p.add_argument("--letters", nargs=2, metavar=("N", "M"),
+                   help="with --options: the options' names instead of A and B (1 to 3 letters or digits each), "
+                        "e.g. for a later round: N or M")
     p.add_argument("--withdraw", metavar="REASON",
                    help="take back the reviewer's latest approval or Ship (in English: why) when you found a "
                         "problem or must work on the stage again; only before you set the next stage, and before "
@@ -224,10 +227,10 @@ def cmd_notes(args) -> int:
         if not args.ask:
             sys.exit("--options needs --ask \"<the question, in English>\"")
         try:
-            choice = review.offer_choice(folder, args.options, args.ask, args.labels)
+            choice = review.offer_choice(folder, args.options, args.ask, args.labels, args.letters)
         except (ValueError, bbmodel.ModelError) as e:
             sys.exit(str(e))
-        names = ", ".join(f"{letter}: {o['file']}" for letter, o in zip("AB", choice["options"]))
+        names = ", ".join(f"{o['letter']}: {o['file']}" for o in choice["options"])
         print(f"the review page shows the choice ({names}); now wait: python tools/assets.py notes {args.mob} --wait")
         return 0
     if args.ask is not None:
@@ -373,8 +376,8 @@ def _print_state(folder) -> None:
               "now (workflow step 4); no second Ship is needed")
     choice = review.load_choice(folder)
     if choice:
-        print(f"open choice ({choice['at']}), not answered yet: {choice['question']}  "
-              f"A: {choice['options'][0]['file']}  B: {choice['options'][1]['file']}")
+        print(f"open choice ({choice['at']}), not answered yet: {choice['question']}  " + "  ".join(
+            f"{letter}: {option['file']}" for letter, option in zip(review.option_letters(choice), choice["options"])))
     questions = review.load_questions(folder)
     if questions:
         print("\n".join(line[4:] for line in review.questions_text(questions, answered=False)))
