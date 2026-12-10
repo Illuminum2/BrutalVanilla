@@ -336,3 +336,8 @@ means = "Hanging or crouching dead still in ambush, tensed towards the prey (the
 kind = "motion"
 play = "action"
 means = "Rubbing the back, neck or flank against a tree or rock: leaning or standing up against it, the body working up and down or side to side (the loop section)"
+
+[sit]
+kind = "motion"
+play = "action"
+means = "Sitting down on the haunches with the front legs straight and the chest upright, holding it (the loop section), standing up again"

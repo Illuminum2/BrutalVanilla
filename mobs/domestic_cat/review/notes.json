@@ -1,0 +1,1652 @@
+{
+  "events": [
+    {
+      "at": "2026-12-10T12:35:15Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "concept"
+    },
+    {
+      "at": "2026-12-10T12:37:54Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "model"
+    },
+    {
+      "at": "2026-12-10T13:04:18Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "texture"
+    },
+    {
+      "at": "2026-12-10T13:56:47Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "animated"
+    },
+    {
+      "at": "2026-12-10T14:23:46Z",
+      "committed": "2026-12-10T14:32:25Z",
+      "kind": "ship",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "animated"
+    }
+  ],
+  "mob": "domestic_cat",
+  "next": 29,
+  "notes": [
+    {
+      "camera": null,
+      "created": "2026-12-10T12:34:39Z",
+      "model": null,
+      "number": 1,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-10T12:25:14Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "About twice life"
+              ],
+              "text": ""
+            },
+            "header": "Size",
+            "kind": "single",
+            "options": [
+              {
+                "description": "back 8 texels (0.5 block), nose to rump about 13 (0.8), body 4 wide, ear tips about 0.75 block; clearly smaller than our lynx (back 13)",
+                "label": "About twice life",
+                "recommended": true
+              },
+              {
+                "description": "taller and longer-legged, back about 0.6-0.7 block; close to the lynx in length",
+                "label": "Vanilla cat's size",
+                "recommended": false
+              },
+              {
+                "description": "back 4 texels, very few texels for legs and face",
+                "label": "Life size, as the card",
+                "recommended": false
+              }
+            ],
+            "question": "The idea's size (0.7 x 0.4 x 0.25 blocks) is about life size: a real cat is 46 cm nose to rump and 25 cm at the shoulder. At that size the legs would be 1 x 3 texels. Small animals may be up to twice life. Which size?"
+          },
+          {
+            "answer": {
+              "picked": [
+                "Chest and rump"
+              ],
+              "text": ""
+            },
+            "header": "Body",
+            "kind": "single",
+            "options": [
+              {
+                "description": "two boxes, the rump turns at the waist; 13-14 boxes in all, like the lynx's 13",
+                "label": "Chest and rump",
+                "recommended": true
+              },
+              {
+                "description": "as the lynx; sitting and curling are done by tilting the whole body",
+                "label": "One body box",
+                "recommended": false
+              }
+            ],
+            "question": "For sitting, curling up asleep, grooming and the gallop's bending back, I would split the body into two parts: chest and rump (the hind legs and tail hang from the rump). The lynx has one body box. The sand cat would inherit this."
+          },
+          {
+            "answer": {
+              "picked": [
+                "Also pounce and rub now"
+              ],
+              "text": ""
+            },
+            "header": "Animations",
+            "kind": "single",
+            "options": [
+              {
+                "description": "",
+                "label": "As the card",
+                "recommended": true
+              },
+              {
+                "description": "",
+                "label": "Also pounce and rub now",
+                "recommended": false
+              },
+              {
+                "description": "leave groom and attack for later",
+                "label": "Fewer now",
+                "recommended": false
+              }
+            ],
+            "question": "The card lists twelve animations for this pull request (the idea's seven plus the rig's run, eating and the attack, and ear flick and tail-tip flick); pounce and rub are planned for later. Is that the right set?"
+          },
+          {
+            "answer": {
+              "picked": [
+                "All coats and the kitten"
+              ],
+              "text": ""
+            },
+            "header": "Forms and coats",
+            "kind": "single",
+            "options": [
+              {
+                "description": "",
+                "label": "All coats and the kitten",
+                "recommended": true
+              },
+              {
+                "description": "",
+                "label": "Coats now, kitten later",
+                "recommended": false
+              },
+              {
+                "description": "",
+                "label": "Kitten now, coats later",
+                "recommended": false
+              }
+            ],
+            "question": "The idea's seven coats (black, red, white, calico, tuxedo, siamese, grey) and the kitten form are in the card. I added the six new coat names to the variant vocabulary. Make them all in this pull request after the main model?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T12:34:53Z",
+        "change": "e7e5f59edec7",
+        "text": "Taken: about twice life (back 8 texels, nose to rump 13, body 4 wide); chest and rump as two parts; pounce and rub moved from planned into the card's animations (14 now) and into behaviour.md's table; all seven coats and the kitten after the main model."
+      },
+      "stage": "concept",
+      "status": "accepted",
+      "text": ""
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 1017,
+        "part": null,
+        "pitch": 26.0,
+        "time": 0.0,
+        "width": 557,
+        "yaw": 51.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-10T12:40:09Z",
+      "model": "domestic_cat.bbmodel",
+      "number": 2,
+      "page_lang": "en",
+      "point": {
+        "cube": "rump",
+        "face": "up",
+        "part": "body/rump",
+        "pivot": [
+          0.0,
+          6.0,
+          0.0
+        ],
+        "pixel": [
+          258,
+          490
+        ],
+        "position": [
+          0.27,
+          8.0,
+          1.51
+        ],
+        "side": "top",
+        "texel": [
+          6,
+          3
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T12:40:32Z",
+        "change": "585095b89ff5",
+        "evidence": {
+          "region": [
+            226,
+            458,
+            290,
+            522
+          ],
+          "region_changed": 549,
+          "region_pixels": 4096,
+          "view_changed": 981,
+          "view_pixels": 566469
+        },
+        "text": "The back's dark share 69% -> 50% (chest top 11 -> 8 of 16 texels, rump top 13 -> 10 of 20): the dorsal line is now dashed, in step with the stripes, instead of a solid 2-texel band, and the flank stripes reach only over the back's outer columns. A real tabby's back is still the darkest part."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "The back looks too consistently dark",
+      "version": {
+        "built": "2026-12-10T12:39:54Z",
+        "hash": "c822de8f14a7"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 1004,
+        "part": null,
+        "pitch": 23.0,
+        "time": 0.0,
+        "width": 557,
+        "yaw": 2.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-10T12:42:13Z",
+      "model": "domestic_cat.bbmodel",
+      "number": 3,
+      "page_lang": "en",
+      "point": {
+        "cube": "skull",
+        "face": "north",
+        "part": "body/head",
+        "pivot": [
+          0.0,
+          7.0,
+          -4.0
+        ],
+        "pixel": [
+          302,
+          545
+        ],
+        "position": [
+          -1.5,
+          8.56,
+          -7.0
+        ],
+        "side": "front",
+        "texel": [
+          44,
+          5
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T12:42:28Z",
+        "change": "26c65e2b766b",
+        "evidence": {
+          "region": [
+            270,
+            513,
+            334,
+            577
+          ],
+          "region_changed": 387,
+          "region_pixels": 4096,
+          "view_changed": 762,
+          "view_pixels": 559228
+        },
+        "text": "Forehead marks above the eyes: skunk_black step 4 (40373a) -> marmot_fur step 2 (503f35), a dark step of the coat instead of a stripe colour; the face now reads a5 a2 a5 a5 a2 a5 on its top row. Eyes unchanged (amber, goblin_eye step 1)."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "The eyes still look a bit weird, especially with the dark spot above it. Maybe make that slightly lighter to stand out less",
+      "version": {
+        "built": "2026-12-10T12:40:26Z",
+        "hash": "d3e4f02aaefc"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 1004,
+        "part": null,
+        "pitch": 67.0,
+        "time": 0.0,
+        "width": 978,
+        "yaw": 305.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-10T12:43:30Z",
+      "model": "domestic_cat.bbmodel",
+      "number": 4,
+      "page_lang": "en",
+      "point": {
+        "cube": "skull",
+        "face": "up",
+        "part": "body/head",
+        "pivot": [
+          0.0,
+          7.0,
+          -4.0
+        ],
+        "pixel": [
+          686,
+          568
+        ],
+        "position": [
+          -0.48,
+          10.0,
+          -3.82
+        ],
+        "side": "top",
+        "texel": [
+          43,
+          0
+        ]
+      },
+      "points": [
+        {
+          "cube": "skull",
+          "face": "up",
+          "part": "body/head",
+          "pivot": [
+            0.0,
+            7.0,
+            -4.0
+          ],
+          "pixel": [
+            686,
+            568
+          ],
+          "position": [
+            -0.48,
+            10.0,
+            -3.82
+          ],
+          "side": "top",
+          "texel": [
+            43,
+            0
+          ]
+        },
+        {
+          "cube": "skull",
+          "face": "up",
+          "part": "body/head",
+          "pivot": [
+            0.0,
+            7.0,
+            -4.0
+          ],
+          "pixel": [
+            641,
+            618
+          ],
+          "position": [
+            1.47,
+            10.0,
+            -3.66
+          ],
+          "side": "top",
+          "texel": [
+            41,
+            0
+          ]
+        }
+      ],
+      "reply": {
+        "at": "2026-12-10T12:43:46Z",
+        "change": "bc49e53e39d9",
+        "evidence": {
+          "region": [
+            654,
+            536,
+            718,
+            600
+          ],
+          "region_changed": 2862,
+          "region_pixels": 4096,
+          "regions": [
+            {
+              "region": [
+                654,
+                536,
+                718,
+                600
+              ],
+              "region_changed": 2862,
+              "region_pixels": 4096
+            },
+            {
+              "region": [
+                609,
+                586,
+                673,
+                650
+              ],
+              "region_changed": 1697,
+              "region_pixels": 4096
+            }
+          ],
+          "view_changed": 10777,
+          "view_pixels": 981912
+        },
+        "text": "Head top: the two stripes sat off-centre at columns 1 and 3 (skunk_black 5, near-black); now two lines at columns 1 and 4, mirror-placed and in line with the forehead marks, in marmot_fur steps 2-3 instead of stripe colour, so they read as the M running back over the head."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "These two stripes look kinda odd",
+      "version": {
+        "built": "2026-12-10T12:42:21Z",
+        "hash": "c485ee1fe8b8"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 1004,
+        "part": null,
+        "pitch": 29.0,
+        "time": 0.0,
+        "width": 978,
+        "yaw": 356.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-10T12:44:51Z",
+      "model": "domestic_cat.bbmodel",
+      "number": 5,
+      "page_lang": "en",
+      "point": {
+        "cube": "ear_left",
+        "face": "north",
+        "part": "body/head/ear_left",
+        "pivot": [
+          -2.0,
+          10.0,
+          -5.0
+        ],
+        "pixel": [
+          569,
+          521
+        ],
+        "position": [
+          -1.64,
+          10.52,
+          -6.0
+        ],
+        "side": "front",
+        "texel": [
+          53,
+          11
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T12:45:07Z",
+        "change": "4ecf93d86cfb",
+        "evidence": {
+          "region": [
+            537,
+            489,
+            601,
+            553
+          ],
+          "region_changed": 1536,
+          "region_pixels": 4096,
+          "view_changed": 6800,
+          "view_pixels": 981912
+        },
+        "text": "Ear fronts: pink now runs vertically down the inner column (towards the head's middle), crocodile_tongue 2 at the top and 1 below; the outer column is coat (marmot_fur 3-4). Before, the pink and cream lay in the bottom row. Mirrored on both ears."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "The ear textures look a bit odd, maybe try making them vertical on the innter side instead of horizontal",
+      "version": {
+        "built": "2026-12-10T12:43:42Z",
+        "hash": "b376e2328702"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 1004,
+        "part": null,
+        "pitch": 19.0,
+        "time": 0.0,
+        "width": 978,
+        "yaw": 1.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-10T12:46:09Z",
+      "model": "domestic_cat.bbmodel",
+      "number": 6,
+      "page_lang": "en",
+      "point": null,
+      "reply": {
+        "at": "2026-12-10T12:46:26Z",
+        "change": "547fa16eb7f5",
+        "text": "Built both for a side-by-side choice: A vertical (inner column: pale lynx_cream 3 on top, pink crocodile_tongue 1 below; outer column coat), B horizontal (top row coat, bottom row pale outside and pink inside, as before note 5). The main model shows A until you choose."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "Hmm no that ear texture looks bad as well, the upper pixel should be white again. Then show this side by side with the old horizontal ear texture",
+      "version": {
+        "built": "2026-12-10T12:45:15Z",
+        "hash": "5a1fd4288f4c"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": null,
+      "choice": {
+        "answer": "none",
+        "asked": "2026-12-10T12:46:26Z",
+        "options": [
+          {
+            "file": "options/a.bbmodel",
+            "label": "vertical inner ear",
+            "letter": "A"
+          },
+          {
+            "file": "options/b.bbmodel",
+            "label": "horizontal inner ear",
+            "letter": "B"
+          }
+        ],
+        "question": "Which ear front?"
+      },
+      "created": "2026-12-10T12:47:17Z",
+      "model": null,
+      "number": 7,
+      "page_lang": "en",
+      "point": null,
+      "reply": {
+        "at": "2026-12-10T12:47:30Z",
+        "change": null,
+        "text": "Built a second pair with B's ear texture: C ears 2 wide x 1 high (ear tips 12 -> 11 texels), D ears 2x2 as now. For scale: a real cat's ear is about 5-6 cm high on a 9 cm head, about 1.8 texels at this size, so 2 is nearer life; 1 is the lower, vanilla-like look."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "Hmm no, still looks wrong. B looks better still. Try maybe a 2x1 voxel shape instead of 2x2"
+    },
+    {
+      "camera": null,
+      "choice": {
+        "answer": "none",
+        "asked": "2026-12-10T12:47:31Z",
+        "options": [
+          {
+            "file": "options/c.bbmodel",
+            "label": "ears 2x1",
+            "letter": "C"
+          },
+          {
+            "file": "options/d.bbmodel",
+            "label": "ears 2x2",
+            "letter": "D"
+          }
+        ],
+        "question": "Which ear shape, both with the horizontal inner ear?"
+      },
+      "created": "2026-12-10T12:47:50Z",
+      "model": null,
+      "number": 8,
+      "page_lang": "en",
+      "point": null,
+      "reply": {
+        "at": "2026-12-10T12:48:19Z",
+        "change": "09c8fc77788e",
+        "text": "Read as the ear's shape: ears 2x2x1 -> 1x2x1 (1 wide, 2 high), on the skull's outer top corners at x 2..3 and -3..-2, so the gap between them is 4 texels instead of 2. The front shows pale lynx_cream 3 at the tip and pink below. If you meant the inner-ear marking (1 wide x 2 high on the 2x2 ear) instead, say so and I put the 2x2 ear back."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "I meant a vertical 2x1."
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 1004,
+        "part": null,
+        "pitch": 17.0,
+        "time": 0.0,
+        "width": 978,
+        "yaw": 345.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-10T12:48:49Z",
+      "model": "domestic_cat.bbmodel",
+      "number": 9,
+      "page_lang": "en",
+      "point": null,
+      "reply": {
+        "at": "2026-12-10T12:49:01Z",
+        "change": "9009598bf7a7",
+        "text": "Back to the old ears: 2x2x1 boxes again (ear tips at 12), front top row coat (marmot_fur 3-4), bottom row pale lynx_cream 3 outside and pink crocodile_tongue 1 inside, the same as option B."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "No that looks cursed, go back to the old horizontal ears",
+      "version": {
+        "built": "2026-12-10T12:48:10Z",
+        "hash": "4a0940d77339"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 1004,
+        "part": null,
+        "pitch": 17.0,
+        "time": 0.0,
+        "width": 978,
+        "yaw": 348.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-10T12:50:42Z",
+      "model": "domestic_cat.bbmodel",
+      "number": 10,
+      "page_lang": "en",
+      "point": null,
+      "reply": {
+        "at": "2026-12-10T12:51:05Z",
+        "change": null,
+        "text": "I built four ear fronts (2x2, top row first). E: coat, pale / pale, pink (the top inner texel pale too). F: like our lynx, since there is no bobcat in the repository: a dark outer rim, pale hair filling the ear, no pink. G: a pale outer column and a pink inner column. H: coat, pale / pale, pink with a lighter pale on top. E and F come first as a choice; G and H follow."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "Show me some other ear variations you can think of, potentially making the top inner pixel white as well or doing sth similar to what was done for the bobcat",
+      "version": {
+        "built": "2026-12-10T12:48:57Z",
+        "hash": "e5c6e0afbe4d"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": null,
+      "choice": {
+        "answer": "none",
+        "asked": "2026-12-10T12:51:05Z",
+        "options": [
+          {
+            "file": "options/e.bbmodel",
+            "label": "top inner pale",
+            "letter": "E"
+          },
+          {
+            "file": "options/f.bbmodel",
+            "label": "lynx-like rim",
+            "letter": "F"
+          }
+        ],
+        "question": "Which ear front? (G and H come next)"
+      },
+      "created": "2026-12-10T12:51:40Z",
+      "model": null,
+      "number": 11,
+      "page_lang": "en",
+      "point": null,
+      "reply": {
+        "at": "2026-12-10T12:52:13Z",
+        "change": "002fad303fa6",
+        "text": "Two new ears as a choice. I: like the lynx, the 2x2x1 ear box (front: coat over pale and pink) with a flat 1x1 tip on top at its outer back edge, as the lynx's tuft (ear tip 12 -> 13). J: only a flat ear, a plane 2 wide x 3 high at the same place, its inner top texel cleared so it ends in a point; front coat at the tip, pink inside a pale rim."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "Neither, try to copy the lynx ears with the 2d plane as well, and compare it to ears with just a 2D plane"
+    },
+    {
+      "camera": null,
+      "choice": {
+        "answer": "none",
+        "asked": "2026-12-10T12:52:13Z",
+        "options": [
+          {
+            "file": "options/i.bbmodel",
+            "label": "box and flat tip",
+            "letter": "I"
+          },
+          {
+            "file": "options/j.bbmodel",
+            "label": "flat ear only",
+            "letter": "J"
+          }
+        ],
+        "question": "Which ear: the lynx-style box with a flat tip, or a flat ear only?"
+      },
+      "created": "2026-12-10T12:53:20Z",
+      "model": null,
+      "number": 12,
+      "page_lang": "en",
+      "point": null,
+      "reply": {
+        "at": "2026-12-10T12:53:37Z",
+        "change": "bcacf22bf251",
+        "text": "K is J without its middle row: a flat ear 2 wide x 2 high (tip at 12, as the box ears), the inner top texel cleared so it ends in a point; front coat at the tip, then pale outside and pink inside. Offered beside I again."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "Neither, but I looks fine-ish. Remove the middle row of the J ears and compare again"
+    },
+    {
+      "camera": null,
+      "choice": {
+        "answer": "none",
+        "asked": "2026-12-10T12:53:37Z",
+        "options": [
+          {
+            "file": "options/i.bbmodel",
+            "label": "box and flat tip",
+            "letter": "I"
+          },
+          {
+            "file": "options/k.bbmodel",
+            "label": "flat ear 2x2",
+            "letter": "K"
+          }
+        ],
+        "question": "Which ear: the box with a flat tip, or the 2x2 flat ear?"
+      },
+      "created": "2026-12-10T12:54:50Z",
+      "model": null,
+      "number": 13,
+      "page_lang": "en",
+      "point": null,
+      "reply": {
+        "at": "2026-12-10T12:55:03Z",
+        "change": "8f40386d105a",
+        "text": "L is K with its lower row as a box: a 2x1x1 ear box (front: pale outside, pink inside) with a flat 1x1 tip on top at its outer front edge (tip at 12). K unchanged."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "K looks better. Compare K as option K with a new option which is K but with the lower row being voxels"
+    },
+    {
+      "camera": null,
+      "choice": {
+        "answer": "none",
+        "asked": "2026-12-10T12:55:03Z",
+        "options": [
+          {
+            "file": "options/k.bbmodel",
+            "label": "flat ear 2x2",
+            "letter": "K"
+          },
+          {
+            "file": "options/l.bbmodel",
+            "label": "box row and flat tip",
+            "letter": "L"
+          }
+        ],
+        "question": "Which ear: K, the flat 2x2 ear, or L, its lower row as a box?"
+      },
+      "created": "2026-12-10T12:55:49Z",
+      "model": null,
+      "number": 14,
+      "page_lang": "en",
+      "point": null,
+      "reply": {
+        "at": "2026-12-10T12:56:07Z",
+        "change": "8daa353fe93c",
+        "text": "M is close to the vanilla cat's ear shape (built from scratch, not copied): a small box 1 wide x 1 high x 2 deep on each outer top corner of the head, ear tip 12 -> 11; its front is one pink texel, the rest coat. L unchanged."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "Compare L to sth much closer to the normal Minecraft cat ears"
+    },
+    {
+      "attachments": [
+        "495eaaa989c4edd5.png"
+      ],
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 1017,
+        "part": null,
+        "pitch": 42.0,
+        "time": 0.0,
+        "width": 978,
+        "yaw": 34.0,
+        "zoom": 1.11
+      },
+      "created": "2026-12-10T12:55:59Z",
+      "model": "domestic_cat.bbmodel",
+      "number": 15,
+      "page_lang": "en",
+      "point": null,
+      "reply": {
+        "at": "2026-12-10T12:56:15Z",
+        "change": null,
+        "text": "Thanks: option M is that shape, an ear 1 wide x 1 high x 2 deep on each outer top corner of the head, like the vanilla cat's in your picture. The choice L or M is open on the page."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "Minecraft looks like this per default",
+      "version": {
+        "built": "2026-12-10T12:48:57Z",
+        "hash": "e5c6e0afbe4d"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": null,
+      "choice": {
+        "answer": "none",
+        "asked": "2026-12-10T12:56:07Z",
+        "options": [
+          {
+            "file": "options/l.bbmodel",
+            "label": "box row and flat tip",
+            "letter": "L"
+          },
+          {
+            "file": "options/m.bbmodel",
+            "label": "small 1x1x2 ears",
+            "letter": "M"
+          }
+        ],
+        "question": "Which ear: L, or M, the small vanilla-like ears?"
+      },
+      "created": "2026-12-10T12:56:46Z",
+      "model": null,
+      "number": 16,
+      "page_lang": "en",
+      "point": null,
+      "reply": {
+        "at": "2026-12-10T12:57:16Z",
+        "change": "3e0e82fb5a90",
+        "text": "Read as M (there was no N yet). N: the 1x1x2 ears one texel further in, at x 1..2 and -2..-1 (gap between them 4 -> 2), the pink moved from the front to the front texel of each ear's outer side; front and top coat. M is redone with the same pink on the outer side so the two differ only in position."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "Fix option N to be one voxel more inwards, with the pink texture being on the outside."
+    },
+    {
+      "camera": null,
+      "choice": {
+        "answer": "none",
+        "asked": "2026-12-10T12:57:16Z",
+        "options": [
+          {
+            "file": "options/m.bbmodel",
+            "label": "small ears at the edge",
+            "letter": "M"
+          },
+          {
+            "file": "options/n.bbmodel",
+            "label": "small ears one in",
+            "letter": "N"
+          }
+        ],
+        "question": "Which: M, small ears at the head's edge, or N, one texel further in?"
+      },
+      "created": "2026-12-10T13:00:22Z",
+      "model": null,
+      "number": 17,
+      "page_lang": "en",
+      "point": null,
+      "reply": {
+        "at": "2026-12-10T13:00:32Z",
+        "change": "96974204d557",
+        "text": "Both redone: the whole outer side of each ear is pink now, both texels (crocodile_tongue 2 at the front, 1 behind it). M at the head's edge, N one texel in."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "Give me both options with two outer pink pixels, not one"
+    },
+    {
+      "camera": null,
+      "choice": {
+        "answer": "none",
+        "asked": "2026-12-10T13:00:32Z",
+        "options": [
+          {
+            "file": "options/m.bbmodel",
+            "label": "edge, two pink",
+            "letter": "P"
+          },
+          {
+            "file": "options/n.bbmodel",
+            "label": "one in, two pink",
+            "letter": "Q"
+          }
+        ],
+        "question": "Which: P, small ears at the head's edge, or Q, one texel further in (both with two pink texels outside)?"
+      },
+      "created": "2026-12-10T13:01:38Z",
+      "model": null,
+      "number": 18,
+      "page_lang": "en",
+      "point": null,
+      "reply": {
+        "at": "2026-12-10T13:02:00Z",
+        "change": "8eb8cf5f7b38",
+        "text": "Kept the current ears: 2x2x1 boxes at the head's outer corners, front coat over pale and pink. The scripts no longer carry the trial ear shapes; the main model is unchanged by that (build: unchanged)."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "Neither, I'll stay with the current version"
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 1004,
+        "part": null,
+        "pitch": 35.0,
+        "time": 0.0,
+        "width": 978,
+        "yaw": 345.0,
+        "zoom": 1.38
+      },
+      "created": "2026-12-10T13:03:30Z",
+      "model": "domestic_cat.bbmodel",
+      "number": 19,
+      "page_lang": "en",
+      "point": {
+        "cube": "skull",
+        "face": "north",
+        "part": "body/head",
+        "pivot": [
+          0.0,
+          7.0,
+          -4.0
+        ],
+        "pixel": [
+          542,
+          643
+        ],
+        "position": [
+          1.44,
+          9.61,
+          -7.0
+        ],
+        "side": "front",
+        "texel": [
+          41,
+          4
+        ]
+      },
+      "points": [
+        {
+          "cube": "skull",
+          "face": "north",
+          "part": "body/head",
+          "pivot": [
+            0.0,
+            7.0,
+            -4.0
+          ],
+          "pixel": [
+            542,
+            643
+          ],
+          "position": [
+            1.44,
+            9.61,
+            -7.0
+          ],
+          "side": "front",
+          "texel": [
+            41,
+            4
+          ]
+        },
+        {
+          "cube": "skull",
+          "face": "north",
+          "part": "body/head",
+          "pivot": [
+            0.0,
+            7.0,
+            -4.0
+          ],
+          "pixel": [
+            682,
+            621
+          ],
+          "position": [
+            -1.48,
+            9.62,
+            -7.0
+          ],
+          "side": "front",
+          "texel": [
+            44,
+            4
+          ]
+        }
+      ],
+      "reply": {
+        "at": "2026-12-10T13:03:39Z",
+        "change": "0acdbcacf418",
+        "evidence": {
+          "region": [
+            510,
+            611,
+            574,
+            675
+          ],
+          "region_changed": 2711,
+          "region_pixels": 4096,
+          "regions": [
+            {
+              "region": [
+                510,
+                611,
+                574,
+                675
+              ],
+              "region_changed": 2711,
+              "region_pixels": 4096
+            },
+            {
+              "region": [
+                650,
+                589,
+                714,
+                653
+              ],
+              "region_changed": 2720,
+              "region_pixels": 4096
+            }
+          ],
+          "view_changed": 7307,
+          "view_pixels": 981912
+        },
+        "text": "Forehead marks above the eyes: marmot_fur step 2 -> 3 (503f35 -> 685141); the lines they run into over the top of the head lightened with them (average step 2.4 -> 3.0)."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "Slightly lighten these pixels up",
+      "version": {
+        "built": "2026-12-10T12:48:57Z",
+        "hash": "e5c6e0afbe4d"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": "walk",
+        "flat": false,
+        "grid": false,
+        "height": 948,
+        "part": null,
+        "pitch": 16.0,
+        "time": 0.5667,
+        "width": 978,
+        "yaw": 277.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-10T13:33:14Z",
+      "model": "domestic_cat.bbmodel",
+      "number": 20,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 34,
+        "frames": 60,
+        "length": 1.0,
+        "playing": true
+      },
+      "point": {
+        "cube": "tail",
+        "face": "south",
+        "part": "body/rump/tail",
+        "pivot": [
+          0.0,
+          8.0,
+          5.0
+        ],
+        "pixel": [
+          367,
+          262
+        ],
+        "position": [
+          0.58,
+          13.01,
+          6.09
+        ],
+        "side": "back",
+        "texel": [
+          35,
+          14
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T13:40:45Z",
+        "change": "d0c7862630ba",
+        "evidence": {
+          "region": [
+            335,
+            230,
+            399,
+            294
+          ],
+          "region_changed": 3063,
+          "region_pixels": 4096,
+          "view_changed": 49039,
+          "view_pixels": 927144
+        },
+        "text": "The tail is now three sections (1x1x4, 1x1x4, 1x1x3, still 9 texels long in all), each starting one texel inside the one before and turning about the end of that overlap, so a bend no longer opens a slit: joints shows no gap at any tail joint in any animation. At rest it hangs in a J (40 degrees down, then 10 and 25 back up); in the walk it stands up with the tip hooked forward, each section swaying a little later than the one below. The sit, curl, stalk, run and pounce tails were redone for three sections; the colours and rings are as approved."
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": "The tail looks cursed. It should probably be three parts and without a gap in between the pieces",
+      "version": {
+        "built": "2026-12-10T13:18:52Z",
+        "hash": "00d2c8325420"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 34,
+        "playing": true,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": "ear_flick_left",
+        "clock": 0.0,
+        "flat": false,
+        "grid": false,
+        "height": 933,
+        "over": null,
+        "part": null,
+        "pitch": 38.0,
+        "standing": true,
+        "time": 0.0,
+        "width": 978,
+        "yaw": 57.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-10T13:35:33Z",
+      "model": "domestic_cat.bbmodel",
+      "number": 21,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 0,
+        "frames": 22,
+        "length": 0.35,
+        "playing": false
+      },
+      "point": {
+        "cube": "ear_left",
+        "face": "west",
+        "part": "body/head/ear_left",
+        "pivot": [
+          -2.0,
+          10.0,
+          -5.0
+        ],
+        "pixel": [
+          312,
+          484
+        ],
+        "position": [
+          -3.05,
+          11.41,
+          -5.83
+        ],
+        "side": "mob's left",
+        "texel": [
+          61,
+          10
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T13:41:57Z",
+        "change": "e9b709ddbddb",
+        "evidence": {
+          "region": [
+            280,
+            452,
+            344,
+            516
+          ],
+          "region_changed": 785,
+          "region_pixels": 4096,
+          "view_changed": 23377,
+          "view_pixels": 912474
+        },
+        "text": "Changed it from a tilt to a swivel, which is what a cat does: the ear turns about its own upright axis so the opening faces out and back (45 degrees), with a little tilt back (8) and out (6), then a smaller second twitch of 15 degrees; 0.45 s in all. Before it only tipped back over its base, which reads like a nod of the ear. The card's line now says so."
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": "The ear flick goes in the wrong direction I think. It looks odd in general",
+      "version": {
+        "built": "2026-12-10T13:35:29Z",
+        "hash": "8b691e0e15e7"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 0,
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "attachments": [
+        "56183d7db3aa2993.png"
+      ],
+      "camera": {
+        "animation": "ear_flick_left",
+        "clock": 0.0,
+        "flat": false,
+        "grid": false,
+        "height": 933,
+        "over": null,
+        "part": null,
+        "pitch": 5.0,
+        "standing": true,
+        "time": 0.35,
+        "width": 978,
+        "yaw": 89.0,
+        "zoom": 0.84
+      },
+      "created": "2026-12-10T13:42:15Z",
+      "model": "domestic_cat.bbmodel",
+      "number": 22,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 21,
+        "frames": 28,
+        "length": 0.45,
+        "playing": false
+      },
+      "point": {
+        "cube": "tail",
+        "face": "west",
+        "part": "body/rump/tail",
+        "pivot": [
+          0.0,
+          8.0,
+          5.0
+        ],
+        "pixel": [
+          604,
+          469
+        ],
+        "position": [
+          0.0,
+          6.42,
+          6.44
+        ],
+        "side": "mob's left",
+        "texel": [
+          41,
+          13
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T13:46:55Z",
+        "change": "383888c07672",
+        "evidence": {
+          "region": [
+            572,
+            437,
+            636,
+            501
+          ],
+          "region_changed": 2970,
+          "region_pixels": 4096,
+          "view_changed": 60834,
+          "view_pixels": 912474
+        },
+        "text": "Right, the overlap only moved the problem: with the pivot on a whole texel the overlapping texel stuck out on one side. Now the sections no longer overlap (4, 3 and 2 texels, 9 in all as before) and each bends about the edge on the outside of its bend: the bottom edge for the J at rest and the raised tail. That edge stays joined, and the inside of the bend sinks into the section before, so there is neither a gap nor a corner poking out. The first section now hangs at 55 degrees instead of 40 (the others 15 and 25 back up). Bends to the side (the sit and the curled sleep) now go to the cat's right, where the pivot edge is again the outside; the curl is mirrored for it."
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": "The first tail part needs to be bent down a bit more. The tail is not continuous, you overcorrected from the gap before. Now it's clipping",
+      "version": {
+        "built": "2026-12-10T13:41:32Z",
+        "hash": "c80adebe7727"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 21,
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": "ear_flick_left",
+        "clock": 0.0,
+        "flat": false,
+        "grid": false,
+        "height": 933,
+        "over": null,
+        "part": null,
+        "pitch": 22.0,
+        "standing": true,
+        "time": 0.45,
+        "width": 978,
+        "yaw": 32.0,
+        "zoom": 0.84
+      },
+      "created": "2026-12-10T13:44:49Z",
+      "model": "domestic_cat.bbmodel",
+      "number": 23,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 27,
+        "frames": 28,
+        "length": 0.45,
+        "playing": false
+      },
+      "point": null,
+      "reply": {
+        "at": "2026-12-10T13:47:38Z",
+        "change": "bd1a4b41c0da",
+        "text": "Smaller by a third: the swivel 45 -> 30 degrees, the second twitch 15 -> 10, the tilt back 8 -> 6 and out 6 -> 4. Same timing (0.45 s)."
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": "The ear flicks are just a bit too intense/turn just a bit too far",
+      "version": {
+        "built": "2026-12-10T13:44:17Z",
+        "hash": "eea69621fc08"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 27,
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": null,
+      "created": "2026-12-10T13:59:51Z",
+      "model": null,
+      "number": 24,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-10T13:58:39Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Siamese only"
+              ],
+              "text": ""
+            },
+            "header": "Blue eyes",
+            "kind": "single",
+            "options": [
+              {
+                "description": "the Siamese gets blue eyes, every other coat keeps the amber",
+                "label": "Siamese only",
+                "recommended": true
+              },
+              {
+                "description": "white cats are often blue-eyed too",
+                "label": "Siamese and white",
+                "recommended": false
+              },
+              {
+                "description": "the Siamese keeps the amber eyes",
+                "label": "No new ramp",
+                "recommended": false
+              }
+            ],
+            "question": "Now the kitten and the seven coats. All coats can be painted from ramps we already have (black from skunk_black, ginger from squirrel_fur, white from badger_white, grey from lynx_fur_grey, the Siamese points from panda_brown), except one thing: Siamese cats always have blue eyes, and no ramp has an eye blue. Shall I add a small new ramp, cat_eye_blue (3 shades, a deep to a light clear blue), and where should it be used?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T14:14:27Z",
+        "change": "fc736a98f8de",
+        "text": "Added the ramp cat_eye_blue (3 shades: #2c6496, #459dd3, #86cdea; hue 208 to 197 degrees) to style/palettes and the card. Only the Siamese coat uses it, in both forms; every other coat keeps the amber goblin_eye."
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": ""
+    },
+    {
+      "attachments": [
+        "1bd3a052bff8f393.png"
+      ],
+      "camera": {
+        "animation": "ear_flick_left",
+        "clock": 0.0,
+        "flat": false,
+        "grid": false,
+        "height": 872,
+        "over": null,
+        "part": null,
+        "pitch": 42.0,
+        "standing": true,
+        "time": 0.45,
+        "width": 781,
+        "yaw": 357.0,
+        "zoom": 0.84
+      },
+      "created": "2026-12-10T14:06:18Z",
+      "model": "domestic_cat_young.bbmodel:siamese",
+      "number": 25,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 27,
+        "frames": 28,
+        "length": 0.45,
+        "playing": false
+      },
+      "point": null,
+      "reply": {
+        "at": "2026-12-10T14:14:28Z",
+        "change": "fc736a98f8de",
+        "text": "Ears: done as note 26 asks, 1x1x1 nubs at the head's outer top corners. I kept them boxes, not planes: a 1x1 plane disappears when seen from the side, and the 1x1x1 box reads as an ear from every side; say so if you still want planes. Eyes: on the kitten's 4-wide face the only symmetric pair with a gap between is the two outer columns (0 and 3); the inner columns would make one 2-texel bar. So they stay there, one texel each, on row 1 of 3, with the 2x1 muzzle under the middle. The question I am adding may help with the odd look: real kittens all have blue eyes."
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": "Young cats look very cursed. Their ears connect weirdly. Their eyes look a bit odd as well. Posibly use 2D planes for ears for young cats",
+      "version": {
+        "built": "2026-12-10T14:06:14Z",
+        "hash": "c71be41d2266"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 27,
+        "playing": false,
+        "sheet": false,
+        "tab": "variants"
+      }
+    },
+    {
+      "camera": {
+        "animation": "ear_flick_left",
+        "clock": 0.0,
+        "flat": false,
+        "grid": false,
+        "height": 872,
+        "over": null,
+        "part": null,
+        "pitch": 19.0,
+        "standing": true,
+        "time": 0.45,
+        "width": 781,
+        "yaw": 26.0,
+        "zoom": 0.84
+      },
+      "created": "2026-12-10T14:07:39Z",
+      "model": "domestic_cat_young.bbmodel:grey",
+      "number": 26,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 27,
+        "frames": 28,
+        "length": 0.45,
+        "playing": false
+      },
+      "point": null,
+      "reply": {
+        "at": "2026-12-10T14:14:28Z",
+        "change": "fc736a98f8de",
+        "text": "The kitten's ears lost their top row: each is now a 1x1x1 nub (was 1x2x1, and 2x2x1 in the build your picture shows, which made the two ears one wall across the 4-wide head). Its front is the pink opening. The adult's 2x2x1 ears are unchanged."
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": "Remove the top row of voxels of the young cat ears",
+      "version": {
+        "built": "2026-12-10T14:06:50Z",
+        "hash": "29ab0cc0bd67"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 27,
+        "playing": false,
+        "sheet": false,
+        "tab": "variants"
+      }
+    },
+    {
+      "camera": null,
+      "created": "2026-12-10T14:17:33Z",
+      "model": null,
+      "number": 27,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-10T14:14:32Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Blue for all kittens"
+              ],
+              "text": ""
+            },
+            "header": "Kitten eyes",
+            "kind": "single",
+            "options": [
+              {
+                "description": "every coat's kitten has blue eyes, the adults keep their coat's colour",
+                "label": "Blue for all kittens",
+                "recommended": true
+              },
+              {
+                "description": "kittens have the same eyes as their adults (amber, the Siamese blue)",
+                "label": "Keep the coat's colour",
+                "recommended": false
+              }
+            ],
+            "question": "Real kittens are all born with blue eyes; the colour changes to the adult's from about 7 to 12 weeks. Should the kitten form use the new cat_eye_blue for every coat?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T14:19:10Z",
+        "change": "2deba363b3d4",
+        "text": "Every kitten now has cat_eye_blue eyes, in all eight coats; the adults keep their coat's colour (amber, the Siamese blue)."
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": ""
+    },
+    {
+      "camera": {
+        "animation": "run",
+        "clock": 4.4,
+        "flat": false,
+        "grid": false,
+        "height": 865,
+        "over": null,
+        "part": null,
+        "pitch": 6.0,
+        "standing": true,
+        "time": 0.3667,
+        "width": 781,
+        "yaw": 352.0,
+        "zoom": 1.02
+      },
+      "created": "2026-12-10T14:31:22Z",
+      "model": "domestic_cat.bbmodel:grey",
+      "number": 28,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 22,
+        "frames": 24,
+        "length": 0.4,
+        "playing": true
+      },
+      "point": null,
+      "reply": {
+        "at": "2026-12-10T14:31:29Z",
+        "change": null,
+        "text": "Thanks: the grey stays as rebuilt (heron_plumage's six cool steps, mottling 0.4). Your earlier Ship stands; I am shipping now."
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": "Ship",
+      "version": {
+        "built": "2026-12-10T14:26:06Z",
+        "hash": "831c32fbce09"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 22,
+        "playing": true,
+        "sheet": false,
+        "tab": "variants"
+      }
+    }
+  ]
+}
