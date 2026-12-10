@@ -90,3 +90,7 @@ figure in `measure` and makes the gaits agree in the fade.
 The rhinoceros keeps `pitch=0.6` with `heave=0.25` on short pillar legs:
 sink 0.05, slide 0.10, no warning. A little pitch is not always too
 much; measure it.
+
+The hippopotamus's (2026-12) is a trot, not a gallop: the diagonals
+together (0.02 apart), duty 0.42, swing 20, `heave=0.5, pitch=0.8`;
+`measure`: slide 0.03 to 0.06, sink 0.02.

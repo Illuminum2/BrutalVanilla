@@ -135,3 +135,8 @@ ends of the loop lie at the bottom of a breath with no speed and no fade
 is needed), waking to 13.3 s, getting up front first to 16.85 s (the
 hurry stretch), the head shake after it. `ground=True` replaced its
 hand-made tucks of the legs with nothing else changed.
+
+The hippopotamus's (2026-12) uses the rhinoceros's lying poses on legs of
+the same height (pivot 12, body bottom 7), with less pitch in the kneel
+(-14 instead of -18: at -18 the chest went 1.4 texels below the ground)
+and a big yawn of the jaw after getting up.

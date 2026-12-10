@@ -70,3 +70,6 @@ as much high; asked on the page, the owner took the table's row. Now
 breath in 2.5 s, a loop of 5 s. `own_scale` keeps the feet where they
 are (0.01 texel in `measure`), so a small swell in height is safe with
 it.
+
+The hippopotamus's (2026-12): the rhinoceros's figures on a 22-texel
+barrel, one breath in 3 s.

@@ -44,3 +44,7 @@ leaning back 10 degrees. Which sign is "back" depends on how the ear's
 box sits on its pivot: on the rhinoceros it is `+x`, on the bison `-x`.
 Check it in numbers (the ear's tip moved 0.95 texel towards the tail),
 not from the example's signs.
+
+The hippopotamus's (2026-12): a 2x2 ear twirls twice in 0.5 s, back 25
+and out 12, two `twitch`es of 0.18 s at 0.04 and 0.24 s, as a hippo
+throws water off after surfacing.

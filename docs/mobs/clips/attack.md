@@ -53,3 +53,9 @@ by 0.28 s, hooks up to +32 by 0.48 s with a tenth of overshoot
 (`marks = { hit = 0.48 }`), holds to 0.62 s. Head, ears and tail only,
 so it plays over the run that is the charge's rush; no `travel`, since
 the toss goes up, not forward.
+
+The hippopotamus's bite (2026-12), 1.2 s: the jaw opens 55 degrees as
+the head draws back 14 by 0.3 s, then the head lunges 2 texels forward
+and 8 down while the jaw snaps shut by 0.48 s, ease `in` (`marks = { hit
+= 0.48 }`, `travel = { forward = 0.5, from = 0.3, to = 0.48 }`). Head,
+jaw and ears only.
