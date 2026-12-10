@@ -14,7 +14,7 @@ What the idea leaves open, or where the real animal differs:
 
 - The sand cat is barely smaller than a domestic cat (head and body 39 to 52 cm, shoulder 24 to 36 cm, tail 23 to 31 cm, 1.5 to 3.4 kg) but looks lower and wider: short legs, a flat wide skull, ears whose bases sit on the sides of the head. Modelled at about twice life, as the domestic cat, and a little smaller than it.
 - Unlike the domestic cat it does not carry the tail up: the tail is held low and level behind, in the walk too. It is ringed, with a black tip.
-- Listening: it stops, lowers the head close to the ground with the ears turned forward and down, and holds still; then it moves on, stalks, or digs.
+- Listening: it stops and sinks into a low crouch, the head stretched forward and the ears pricked, and holds still; the ears swing to a sound and the head turns and tilts after them; then it moves on, stalks, or digs.
 - Digging: fast scrapes with the forepaws in turn, the nose down at the hole; the same motion digs prey out and digs the day burrow.
 - Hiding: at a threat it drops flat on the ground, chin down and ears flat, and stays motionless; when the threat comes too close it bolts (the game cuts into `run`).
 - It is not aggressive to players and rarely fights; cornered it swats and bites. It catches prey with a short pounce and eats it crouched over it. Resting, it grooms like any cat.
@@ -31,7 +31,7 @@ What the idea leaves open, or where the real animal differs:
 | `sway` | always (ambient) | `head` drifts, nods and tilts a little |
 | `ear_flick` | at random (gesture) | one ear swivels out and back |
 | `tail_swish` | at random (gesture) | `tail_tip` flicks to one side |
-| `listen` | stopping at night, hunting | `body` dips at the front, `head` down near the ground, `ear_*` forward and down; holds still, ears turning a little (loop) |
+| `listen` | stopping at night, hunting | `body` sinks low on the legs, `head` low and forward, `ear_*` pricked; ears then head turn to each side and back (loop) |
 | `dig` | prey under the sand, making the burrow | `body` low at the front, `front_leg_*` scrape in turn, `head` down, `tail` low (loop) |
 | `hide` | a player or predator near | whole body flat on the ground, legs folded, `head` and chin down, `ear_*` flat, `tail` flat; dead still (loop); gets up |
 | `sleep` | by day, in the burrow | lies down, curls up nose to tail; slow breathing (loop); gets up, stretches, yawns |

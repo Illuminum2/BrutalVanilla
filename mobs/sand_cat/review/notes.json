@@ -27,10 +27,17 @@
       "open_notes": [],
       "page_lang": "en",
       "stage": "animated"
+    },
+    {
+      "at": "2026-12-10T15:38:42Z",
+      "kind": "ship",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "animated"
     }
   ],
   "mob": "sand_cat",
-  "next": 10,
+  "next": 11,
   "notes": [
     {
       "camera": null,
@@ -547,6 +554,51 @@
         "playing": false,
         "sheet": false,
         "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": "listen",
+        "flat": false,
+        "grid": false,
+        "height": 862,
+        "part": null,
+        "pitch": 1.0,
+        "time": 2.0333,
+        "width": 781,
+        "yaw": 83.0,
+        "zoom": 0.81
+      },
+      "created": "2026-12-10T15:35:01Z",
+      "model": "sand_cat.bbmodel",
+      "number": 10,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 122,
+        "frames": 253,
+        "length": 4.2,
+        "playing": true
+      },
+      "point": null,
+      "reply": {
+        "at": "2026-12-10T15:36:39Z",
+        "change": "668197a60533",
+        "text": "listen remade, 4.2 -> 5.0 s: no more nose to the ground (head pitch -28 -> -6, it read as sniffing). It sinks into a low crouch (body 1.2 texels down on drawn-up legs), the head stretched forward and the ears pricked; in the hold the ears swing to a sound on the right 0.1 s ahead of the head, which turns 20 deg and tilts 10 deg after them, stays 0.8 s, then the same to the left, then back to the front; one quick flick of the left ear. Loop section 0.9-4.1 s, seam jump none. It now claims body and legs too, so it does not walk on while listening. Young form rebuilt."
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": "The listen animation really doesn't look like listen tbh",
+      "version": {
+        "built": "2026-12-10T15:26:14Z",
+        "hash": "47dd8ec5df4d"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 122,
+        "playing": true,
+        "sheet": false,
+        "tab": "variants"
       }
     }
   ]

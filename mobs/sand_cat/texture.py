@@ -71,10 +71,18 @@ FACES = {
         c3 e1 .. .. e1 c3
         c3 c4 .. .. c4 c3
     """,
+    # the kitten's 4 x 3: its eyes wide apart on row 1 (columns 0 and 3, larger for its face), the
+    # muzzle in front of columns 1-2 of row 2
+    (4, 3): """
+        .. .. .. ..
+        e1 c4 c4 e1
+        c3 .. .. c3
+    """,
 }
 # The muzzle's front: the small pink nose on the top row, the cream mouth under it; its other faces
 # are cream too (pale_area).
-NOSES = {(2, 2): "t1 t1\nc4 c4"}
+NOSES = {(2, 2): "t1 t1\nc4 c4", (2, 1): "c4 c4"}
+NOSE_TOPS = {(2, 1): "t1 t1"}   # the kitten's single-row muzzle: the nose on its top
 # The ear's opening by size, for the right ear seen from the front (column 0 is its outer side): a rim
 # of the coat round the cream hair inside; the ear tipped outwards has its highest point at the top
 # inner corner, the lightest. The bottom row's inner two texels are sunk into the skull.
@@ -83,6 +91,10 @@ EARS_FRONT = {
         f4 f4 f5
         f3 c3 c3
         f3 .. ..
+    """,
+    (2, 2): """
+        f4 f5
+        f3 ..
     """,
 }
 
@@ -183,6 +195,8 @@ def paint(model, blink=False, young=False):
     # the cheek tufts' outer top corner is open, so each reads as a tuft of hair, not a card
     sheet.clear(cubes=RUFFS, where=lambda p: (p.fy == 0) & (np.abs(p.x) > f.half_width + 2.0))
     sheet.feature("muzzle", "north", NOSES[box["muzzle"].size[:2]], {"t": PINK, "c": CREAM})
+    if box["muzzle"].size[:2] in NOSE_TOPS:
+        sheet.feature("muzzle", "up", NOSE_TOPS[box["muzzle"].size[:2]], {"t": PINK})
     sheet.feature("ear_right", "north", EARS_FRONT[box["ear_right"].size[:2]],
                   {"f": GROUND, "c": CREAM}, mirror=True)
     sheet.match_flush()                 # the legs' top rows lie in the body's sides: same colours, no flicker

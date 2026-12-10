@@ -82,7 +82,17 @@ SIZES = {
     "sit_tail": ((-20, 120, 0), (20, 30, 0), (20, 60, 0)),
     "feed_head": -40,
 }
-FORMS = {None: SIZES}
+# The kitten of about two months (the form young): about half the adult's size, the back 4 high against
+# 7 and the body 5 long against 8, 2 wide on legs 1 wide; a large head for it (4 wide, twice the body's
+# width against 1.5, and 3 high, rounder than the adult's flat one), large ears (2x2 on the 4-wide
+# head), short legs (2 below the body) and a short tail (4 against 7). Its darker, clearer markings are
+# painted (texture.paint(young=True)).
+KITTEN = {**SIZES, **dict(chest=(2, 2, 3), rump=(2, 2, 3), belly=2, skull=(4, 3, 3), head_raise=1,
+                          muzzle=(2, 1, 1), ruff=(1, 1, 0), ear=(2, 2, 1), front_leg=(1, 1), hind_leg=(1, 1),
+                          tail=(("tail", 2, 50), ("tail_mid", 1, -10), ("tail_tip", 1, -10)),
+                          # its short legs: sits less upright with the tail straighter, dips its head less
+                          sit=(35, -15), sit_tail=((-20, 120, 0), (0, 0, 0), (0, 60, 0)), feed_head=-25)}
+FORMS = {None: SIZES, "young": KITTEN}
 
 
 # The walk (behaviour.md, Gait): lateral sequence, each foot down 62 % of the cycle.
@@ -139,10 +149,14 @@ def poses(mob, s):
     TAIL_OUT = Pose(tail=rot(-45), tail_mid=rot(5), tail_tip=rot(10))
     TAIL_FLAT = Pose(tail=rot(-25), tail_mid=rot(5), tail_tip=rot(5))
 
-    # Listening: the front dips over the planted forefeet, the head goes down close to the ground, the
-    # nose 1 texel above it, the ears turned forward and down onto the sand.
-    LISTENING = (Pose(body=rot(-6, about=hind) + pos(0, -0.5 * k, 0), head=rot(-28) + pos(0, -0.5 * k, -0.3 * k),
-                      **EARS_FORWARD) | TAIL_LOW)
+    # Listening (animated, note 10): crouched low on drawn-up legs, the head low and stretched forward,
+    # level rather than nose down, the ears pricked forward; then the head turns and tilts towards a sound
+    # on one side, the ears' openings turned to it ahead of the head, and to the other side.
+    low = Pose(body=pos(0, -1.2 * k, 0.3 * k)) | TAIL_LOW | legs(pos(0, 1.2 * k, 0), pos(0, 1.2 * k, 0))
+    LISTENING = low | Pose(head=rot(-6) + pos(0, -0.6 * k, -0.4 * k), **EARS_FORWARD)
+    LISTEN_RIGHT = low | Pose(head=rot(-6, -20, 10) + pos(0, -0.6 * k, -0.4 * k),
+                              ear_right=rot(-15, -30, 0), ear_left=rot(-15, -10, 0))
+    LISTEN_LEFT = LISTEN_RIGHT.mirrored()
 
     # Digging: the front low over the hole, the head down and turned a little to watch it, the ears a
     # little back against the sand; the forepaws scrape in turn (a formula in dig()).
@@ -200,7 +214,7 @@ def poses(mob, s):
     FEEDING = (Pose(body=pos(0, -1.0 * k, 0) + rot(-6, about=hind), head=rot(s["feed_head"]) + pos(0, -0.6 * k, -0.6 * k),
                     ear_right=rot(8), ear_left=rot(8)) | legs(pos(0, 1.0 * k, 0), pos(0, 1.0 * k, 0)))
 
-    return {"listening": LISTENING, "digging": DIGGING, "hiding": HIDING, "sitting": SITTING, "lick": LICK,
+    return {"listening": LISTENING, "listen_right": LISTEN_RIGHT, "listen_left": LISTEN_LEFT, "digging": DIGGING, "hiding": HIDING, "sitting": SITTING, "lick": LICK,
             "wipe": WIPE, "loaf": LOAF, "curled": CURLED, "stretch": STRETCH, "yawn": YAWN, "crouch": CROUCH,
             "leap": LEAP, "air": AIR, "reach": REACH, "land": LAND, "raise": RAISE, "swat": SWAT,
             "feeding": FEEDING, "look_down": LOOK_DOWN, "tail_low": TAIL_LOW, "tail_out": TAIL_OUT}
@@ -360,17 +374,22 @@ def gestures(mob, p, k):
 
 
 def listen(mob, p, k):
-    """Stops and lowers the head close to the ground, the ears forward and down (the way in); holds still
-    while the ears turn a little to one side and the other, homing in on a sound (the loop section); lifts
-    the head again."""
-    anim = mob.animation("listen", 4.2, "once")
-    t = Timeline(anim, planted=LEGS, tolerance=STILL)
-    t.at(0, REST).at(0.6, p["listening"], lag=LATE)
-    t.hold(until=3.4, lag={})
-    t.at(4.0, REST, lag=LATE)
-    for ear, sign in zip(EARS, (-1, 1)):    # the openings turn together, first to the mob's right, then left
-        t.add(ear, "rotation", y=between(wave(12, 2.4, 0.0) * sign * -1, 0.9, 3.3, fade=0.2))
-    t.add("head", "rotation", y=between(wave(4, 2.4, -0.05), 0.9, 3.3, fade=0.2))
+    """Stops and sinks into a low crouch, the head stretched forward and the ears pricked (the way in);
+    holds still, then the ears swing to a sound on the right with the head turning and tilting after
+    them, stays, swings to the left, stays, and comes back to the front (the loop section); rises."""
+    anim = mob.animation("listen", 5.0, "once")
+    t = Timeline(anim, ground=True, tolerance=STILL)
+    ears_first = {"ear_right": -0.1, "ear_left": -0.1}         # the ears lead the head onto the sound
+    t.at(0, REST).at(0.5, p["listening"], lag=LATE)
+    t.hold(until=1.0, lag={})
+    t.at(1.4, p["listen_right"], lag=ears_first)
+    t.hold(until=2.2, lag={})
+    t.at(2.7, p["listen_left"], lag=ears_first)
+    t.hold(until=3.5, lag={})
+    t.at(3.9, p["listening"], lag=ears_first)
+    t.hold(until=4.2, lag={})
+    t.at(4.8, REST, lag=LATE)
+    t.add("ear_left", "rotation", y=twitch(2.0, 12, length=0.25))     # a quick flick at a second rustle
     return t.write()
 
 

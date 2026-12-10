@@ -154,7 +154,7 @@
     },
     "listen": {
       "play": "action",
-      "length": 4.2,
+      "length": 5.0,
       "loops": false,
       "parts": [
         "body",
@@ -170,13 +170,18 @@
         "tail_tip"
       ],
       "claims": [
+        "body",
         "head",
         "ear_right",
-        "ear_left"
+        "ear_left",
+        "front_leg_right",
+        "front_leg_left",
+        "hind_leg_right",
+        "hind_leg_left"
       ],
       "loop": [
-        0.85,
-        3.35
+        0.9,
+        4.1
       ],
       "with": []
     },
