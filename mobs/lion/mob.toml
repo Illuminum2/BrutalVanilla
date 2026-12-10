@@ -6,7 +6,7 @@ real_animal = "Lion (Panthera leo)"
 habitat = "Savanna and dry grassland"
 size = { length = 2, height = 1.2, width = 0.7 }   # blocks, standing
 neighbours = ["ocelot", "wolf"]
-stage = "texture"
+stage = "animated"
 source = "script"
 palettes = ["lion_fur", "bear_fur", "lynx_cream", "lynx_dark", "goblin_eye"]
 authors = ["AntonGschwendtner"]
@@ -25,6 +25,15 @@ eat_ground = "Crouched over the kill, tearing with sideways tugs of the head and
 stalk = "Low and slow towards prey: bent legs, the head below the shoulders, placed steps with pauses"
 pounce = "The end of a stalk: a crouch with the hind end treading (the loop), a short rush and a leap with the front paws reaching, landing on them"
 sleep = "Lies down on the belly, rolls onto its side with the legs out; sleeps breathing slowly (the loop); rolls back, gets up, stretches the forelegs with a wide yawn"
+
+[play]
+roar = { loop = [0.5, 3.0], claims = ["head", "jaw"] }
+attack = { claims = ["ear_right", "ear_left"], marks = { hit = 0.52 } }
+pounce = { loop = [0.6, 1.8], claims = ["ear_right", "ear_left", "tail", "tail_tip"] }
+eat_ground = { loop = [1.0, 3.8], claims = ["head"] }
+sleep = { loop = [4.0, 10.0], hurry = { from = 12.2, to = 13.8, least = 1.2 }, claims = ["body", "head", "jaw", "mane", "ear_right", "ear_left", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "tail_tip"] }
+ear_flick = { every = [3, 10] }
+tail_swish = { every = [4, 12] }
 
 [forms]
 female = "The lioness: no mane, a lighter, leaner build, a smaller head"

@@ -20,10 +20,17 @@
       "open_notes": [],
       "page_lang": "de",
       "stage": "texture"
+    },
+    {
+      "at": "2026-12-10T14:50:06Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "de",
+      "stage": "animated"
     }
   ],
   "mob": "lion",
-  "next": 6,
+  "next": 7,
   "notes": [
     {
       "camera": null,
@@ -360,7 +367,7 @@
         "text": "Tail lower and smoother at the bend: the root 2 lower on the rump (tail top y 18 -> 16), the bend at the tip 20 -> 12 deg, so the boxes' corners barely show there; the tail 50 -> 48 deg down so the tuft still clears the ground (lowest point 1.33). joints: tail_tip - tail overlap 0.96, tail - rump overlap 2.49; no gap. Still 16 boxes."
       },
       "stage": "texture",
-      "status": "resolved",
+      "status": "accepted",
       "text": "put it a little bit lower the edges still look out of the mob",
       "version": {
         "built": "2026-12-10T14:03:32Z",
@@ -370,6 +377,87 @@
         "playing": false,
         "sheet": false,
         "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": "eat_ground",
+        "flat": false,
+        "grid": false,
+        "height": 628,
+        "part": null,
+        "pitch": 9.0,
+        "time": 4.8,
+        "width": 1346,
+        "yaw": 65.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-10T14:40:46Z",
+      "model": "lion.bbmodel",
+      "number": 6,
+      "page_lang": "de",
+      "playback": {
+        "fps": 60,
+        "frame": 288,
+        "frames": 289,
+        "length": 4.8,
+        "playing": false
+      },
+      "point": {
+        "cube": "mane",
+        "face": "north",
+        "part": "body/head/mane",
+        "pivot": [
+          0.0,
+          20.0,
+          -11.0
+        ],
+        "pixel": [
+          538,
+          334
+        ],
+        "position": [
+          -3.59,
+          11.51,
+          -16.0
+        ],
+        "side": "front",
+        "texel": [
+          14,
+          34
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T14:50:01Z",
+        "change": "ada526afc8cc",
+        "evidence": {
+          "region": [
+            506,
+            302,
+            570,
+            366
+          ],
+          "region_changed": 0,
+          "region_pixels": 4096,
+          "view_changed": 0,
+          "view_pixels": 845288
+        },
+        "text": "Eating pose: the mane now swings 12 deg forward against the head's tilt (was 4 deg back) and the head is 40 deg down instead of 45, reaching 2 texels out instead of 0.8. joints over the clip: mane into chest 2.47 -> 0.26 texel, mane into chest mane 1.5 -> 0.17, skull into chest mane 2.22 -> 0.89, mane into the forelegs 2.5 -> 1.35 (only for a moment at 0.62 s, while the legs bend on the way in); no gap over 0.16.",
+        "unverified": "the view did not change around the clicked point: 0/4096 px changed in the 64x64 region (506, 302)-(570, 366) around the clicked point, 0/845288 px in the whole view"
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": "The front of the neck shouldnt clip so awkward on eat ground",
+      "version": {
+        "built": "2026-12-10T14:39:31Z",
+        "hash": "d71a8652e4ea"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 288,
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
       }
     }
   ]
