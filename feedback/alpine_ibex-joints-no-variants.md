@@ -22,3 +22,4 @@ A `--model` option for `joints`, as `measure` and `preview` have.
   error, it looked like a clean run at first. A throwaway script calling `joints.report()` on the
   loaded form found 5 CHECK lines (a gap of 0.53 texel at the head in the walk, 0.57 at the legs in
   flight), fixed in the form's boxes.
+- chicken (2026-12-10): the same; the rooster's and the chick's joints could not be checked, only their walks with `measure --model`.
