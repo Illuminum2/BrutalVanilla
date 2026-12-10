@@ -54,7 +54,7 @@ LEFT_EDGE = (-8, 11, 0)            # the chest's lower left edge: the wallow rol
 HAIR = ("mane", "beard", "shag", "shag_right", "shag_left")
 LATE = {"tail": 0.15, "beard": 0.1, "mane": 0.12, "shag": 0.15, "shag_right": 0.15, "shag_left": 0.15}
 
-# Graze: the head down to the grass, the neck filler half as far (docs/animating.md, a large gap).
+# Graze: the head down to the grass, the neck filler half as far (docs/mobs/animating.md, a large gap).
 GRAZING = Pose(head=rot(-55, about=(0, 15, -16)) + pos(0, -5, 0), neck=rot(-33) + pos(0, 0, -2), beard=rot(45),
                mane=rot(-20), ear_right=rot(0, 0, -10), ear_left=rot(0, 0, 10))
 # Lying down and getting up as cattle do (behaviour.md): down onto the folded forelegs first, the

@@ -1,4 +1,4 @@
-"""Animations as poses and formulas, keyed to what the game plays (docs/animating.md).
+"""Animations as poses and formulas, keyed to what the game plays (docs/mobs/animating.md).
 
     from brutalvanilla.animate import Pose, REST, Timeline, curve, rot, wave
 

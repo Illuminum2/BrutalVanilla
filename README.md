@@ -31,20 +31,20 @@ Building by hand works too.
 6. **Ship** when you are happy on the review page; the project owner
    approves the pull request, and the mob goes into the pack.
 
-The steps and commands: [the workflow](docs/workflow.md).
+The steps and commands: [the workflow](docs/mobs/workflow.md).
 
 ## Guides
 
 | Guide | For |
 |---|---|
 | [Setup](docs/setup.md) | Python, Git, the skills, and optionally Blockbench and its agent bridge, on Windows, Linux and macOS |
-| [Workflow](docs/workflow.md) | From claiming an idea to shipping the mob, step by step |
+| [Workflow](docs/mobs/workflow.md) | From claiming an idea to shipping the mob, step by step |
 | [Contributing](CONTRIBUTING.md) | Pull requests, licence, AI rule and borrowed assets |
 | [Style guide](style/style-guide.md) | The look every asset must match |
-| [Layout](docs/layout.md) | Folders, the mob card and the model rules |
-| [Building](docs/building.md) | The script library that builds a model |
+| [Layout](docs/mobs/layout.md) | The mob's folder, the mob card and the model rules |
+| [Building](docs/mobs/building.md) | The script library that builds a model |
 | [Review](docs/review.md) | The review page, and what the owner checks |
-| [Agent guide](AGENTS.md) | Rules for coding agents |
+| [Agent guide](AGENTS.md) | Rules for coding agents: the pipelines and what they share; the mobs' own is [mobs/AGENTS.md](mobs/AGENTS.md) |
 
 ## Licence
 

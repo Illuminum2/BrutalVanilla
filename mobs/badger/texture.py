@@ -1,4 +1,4 @@
-"""The badger's texture, painted by rules in model space (docs/texturing.md).
+"""The badger's texture, painted by rules in model space (docs/mobs/texturing.md).
 
 Ramps: badger_grey (7 shades, 0 dark .. 6 light) for the grizzled back and flanks and the
 lower head, badger_dark (5) for the legs, belly, chest and the face stripes, badger_white

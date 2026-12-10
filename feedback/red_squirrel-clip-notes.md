@@ -1,7 +1,7 @@
 # Clip notes from the red squirrel (update 1)
 
 What the red squirrel's move to the layered clips taught, one heading per animation name, for the
-clip notes in `docs/clips/` (written here because many branches move at once).
+clip notes in `docs/mobs/clips/` (written here because many branches move at once).
 
 ## breathe
 

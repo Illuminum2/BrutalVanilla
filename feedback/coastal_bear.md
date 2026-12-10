@@ -37,5 +37,5 @@
 
 - `measure --pose` does not apply a Timeline's `planted` legs, so the hind feet of planted poses show 0.35 texel below the ground in stills although the animation keeps them on it; easy to chase for nothing.
 - The first session's `notes --wait` loop was cut off with the session; the forked session found the review page still running and the questions still open, which worked, but `status` does not say whether open questions are waiting.
-- `docs/animating.md` (*Gestures*) and `mobs/bear/build.py` (`gestures`) key the ear flick as `x=twitch(0.05, -18)`; on an ear standing on its back lower edge that tips it forward ([coastal_bear-ear-flick-sign.md](coastal_bear-ear-flick-sign.md)).
+- `docs/mobs/animating.md` (*Gestures*) and `mobs/bear/build.py` (`gestures`) key the ear flick as `x=twitch(0.05, -18)`; on an ear standing on its back lower edge that tips it forward ([coastal_bear-ear-flick-sign.md](coastal_bear-ear-flick-sign.md)).
 - The coastal bear's own pose comments do not all match their numbers: `WATCH` says "ears forward" with `rot(8)`, which tips them back. Left as approved.

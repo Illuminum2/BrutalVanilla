@@ -7,7 +7,7 @@
 
 ## What happened
 
-`docs/animating.md#gestures` and `docs/clips/ear_flick.md` give the flick as
+`docs/mobs/animating.md#gestures` and `docs/mobs/clips/ear_flick.md` give the flick as
 `x=twitch(0.05, -18)` and call it "back". By `docs/vocabulary.md#turns-pitch-yaw-roll` a positive pitch
 tips the top of a part back, so on an upright ear (the beaver's, pivot at its bottom back edge) -18 tips it
 forward: `preview --camera 270,0 --animation ear_flick_right --time 0.1` showed the tip towards the snout.

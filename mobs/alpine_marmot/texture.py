@@ -1,4 +1,4 @@
-"""The marmot's texture, painted by rules in model space (docs/texturing.md).
+"""The marmot's texture, painted by rules in model space (docs/mobs/texturing.md).
 
 Ramps: marmot_fur (8 shades, 0 dark .. 7 light) for the grizzled coat, the dark cap, the paws,
 the tail's tip, the eyes and the nose; bear_muzzle (5 shades) for the pale muzzle and cheeks

@@ -23,5 +23,5 @@ legs here, solved against the turning body) can miss the seam limit by its fit e
 - `Timeline.write()` could fit the channels of a clip with a loop section in `[play]` more tightly
   at the two ends (or put a key at each end), since it cannot know the card; or `check`'s message
   could name the fit tolerance as a cause and the `tolerance=` fix.
-- A sentence under *Actions and loop sections* in `docs/animating.md`: "a fitted channel can miss
+- A sentence under *Actions and loop sections* in `docs/mobs/animating.md`: "a fitted channel can miss
   the 0.2-degree seam limit by its fit error; tighten the timeline's tolerance".

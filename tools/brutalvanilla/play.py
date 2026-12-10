@@ -1,6 +1,6 @@
 """How the game plays a mob's clips: the vocabulary's `play`, the card's [play] table, the rules
 both put on the clips, and the play-data file that carries them to the game side
-(docs/layout.md#the-play-table).
+(docs/mobs/layout.md#the-play-table).
 
 The game adds up the clips that play: a gait (or none, standing) as the carrier, one action at a
 time (once, with an optional loop section the game repeats while it holds the action), and adders
@@ -29,14 +29,14 @@ KEYS = {"loop": ("action",), "base": ("action",), "claims": ("action", "gait"),
 CHANNELS = ("rotation", "position", "scale")
 UNITS = {"rotation": "degrees", "position": "texels", "scale": "of scale"}
 # Rest at the ends is exact up to the rounding of written keys; a loop section closes within what
-# nobody sees (the fit tolerance of docs/animating.md is 0.5 degree, 0.05 texel, 0.002 of scale).
+# nobody sees (the fit tolerance of docs/mobs/animating.md is 0.5 degree, 0.05 texel, 0.002 of scale).
 REST = {"rotation": 1e-3, "position": 1e-4, "scale": 1e-5}
 SEAM = {"rotation": 0.2, "position": 0.02, "scale": 0.002}
 # The pose at the end of a hurry stretch: the game fades the action out over its last 0.15 s, so a
 # few degrees or half a texel off rest pass unseen; a lying or kneeling body is far outside it.
 HURRY_REST = {"rotation": 5.0, "position": 0.5, "scale": 0.02}
 # A loop section (the hold) carries everything the action is about, the ways in and out only get there and
-# back (docs/animating.md#actions-and-loop-sections): a hold shorter than this, or than this share of the
+# back (docs/mobs/animating.md#actions-and-loop-sections): a hold shorter than this, or than this share of the
 # longer way, has most likely left its content in a way or is a sliver.
 HOLD_LEAST = 1.0       # seconds
 HOLD_SHARE = 1 / 3
@@ -91,13 +91,13 @@ def check_table(add, card: dict) -> None:
         return
     if not isinstance(table, dict):
         add("[play] is not a table", "Make it a table of animation = { loop = [start, end], ... } "
-            "(docs/layout.md#the-play-table)")
+            "(docs/mobs/layout.md#the-play-table)")
         card.pop("play")
         return
     for name in list(table):
         entry = table[name]
         if not isinstance(entry, dict):
-            add(f"[play] '{name}' is {entry!r}", "Write it as { key = value, ... } (docs/layout.md#the-play-table)")
+            add(f"[play] '{name}' is {entry!r}", "Write it as { key = value, ... } (docs/mobs/layout.md#the-play-table)")
             table.pop(name)
             continue
         for key in list(entry):
@@ -210,7 +210,7 @@ def check_clips(r, card_path: Path, model_path: Path, card: dict, model, vocabul
         elif expected and animation.loop != expected and warnings is not None:
             advice = (f"Make it {expected}" if expected == "loop" else
                       "Make it once, from rest back to rest, and mark what repeats as its loop section in "
-                      "the card's [play] (docs/animating.md#actions-and-loop-sections)")
+                      "the card's [play] (docs/mobs/animating.md#actions-and-loop-sections)")
             warnings.append(f"{model_path.relative_to(r.root).as_posix()}: {label} is '{animation.loop}', the "
                             f"vocabulary says '{expected}' ({play}). {advice}")
         if entry.get("by_distance"):
@@ -222,7 +222,7 @@ def check_clips(r, card_path: Path, model_path: Path, card: dict, model, vocabul
             warnings.append(f"{card_path.relative_to(r.root).as_posix()}: {label} claims nothing (the model has no "
                             "legs), so every ambient, gesture and action plays on top of it. Name the parts that "
                             f"carry the mob in it: [play] {names[clip]} = {{ claims = [...] }} "
-                            "(docs/animating.md#what-a-gait-claims)")
+                            "(docs/mobs/animating.md#what-a-gait-claims)")
         if play in ("action", "gesture") and animation.loop == "once":
             for end, t, key in (("starts", 0.0, "from"), ("ends", animation.length, "to")):
                 pose = offsets(animation, t)
@@ -309,7 +309,7 @@ def check_clips(r, card_path: Path, model_path: Path, card: dict, model, vocabul
                                 "about into the hold, keep the way in and the way out to getting there and back, "
                                 "and give the hold a full round of what repeats; a wait before a strike is "
                                 "held a full second "
-                                "(docs/animating.md#actions-and-loop-sections)")
+                                "(docs/mobs/animating.md#actions-and-loop-sections)")
 
 
 def moved_channels(animator) -> set:
@@ -398,7 +398,7 @@ def legs(model) -> list:
 
 def play_data(mob_id: str, card: dict, model, vocabulary: dict) -> dict:
     """What the game side needs to play the model's clips, from the card, the vocabulary and the model:
-    the content of mobs/<id>/<id>.play.json (docs/layout.md#the-play-data-file)."""
+    the content of mobs/<id>/<id>.play.json (docs/mobs/layout.md#the-play-data-file)."""
     clips = {}
     carried, leg_parts = gait_claims(card, model, vocabulary), legs(model)
     for animation in model.animations:
@@ -473,7 +473,7 @@ def ambients(clips: dict, clip: str) -> list:
 def heard(clips: dict, clip: str, over: str | None = None, standing: bool = False) -> dict:
     """What plays when the game adds to a clip, and where: {name: the parts on which its keys count}, the
     clip first, then the clip it plays over (one of `under`) and, with `standing`, the ambients. By
-    docs/animating.md#claims: a part an action claims is the action's alone, so a gait under it is quiet
+    docs/mobs/animating.md#claims: a part an action claims is the action's alone, so a gait under it is quiet
     there; a part a gait or an action claims is quiet for every gesture and ambient, and one whose anchor is
     claimed is quiet as a whole (no parts). A gesture's own claims quiet nothing here: nothing is played on
     top of a gesture. KeyError for a clip the play data lacks, ValueError for one that does not play over

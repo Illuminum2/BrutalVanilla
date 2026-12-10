@@ -1,7 +1,7 @@
 # Setup
 
 What you need on Windows, Linux or macOS to make a mob here. Steps 1 and 2
-and the skills (step 8) are all the [workflow](workflow.md) needs: the
+and the skills (step 8) are all the [workflow](mobs/workflow.md) needs: the
 builder, the checks, the previews and the review page are Python. Blockbench
 (steps 3 to 7) is optional, for looking at a model in it and for editing
 one by hand, also through a coding agent.
@@ -156,4 +156,4 @@ cp -R .agents/skills/. .claude/skills/
 ```
 
 An agent without skill support can read the `SKILL.md` files directly;
-[the workflow](workflow.md) names the skill of each stage.
+[the workflow](mobs/workflow.md) names the skill of each stage.

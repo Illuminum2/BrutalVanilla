@@ -1,4 +1,4 @@
-"""The beaver's texture, painted by rules on the model (docs/texturing.md).
+"""The beaver's texture, painted by rules on the model (docs/mobs/texturing.md).
 
 Ramps: bear_fur for the coat, panda_brown for the tail, feet, nose and eyes,
 bear_muzzle for the snout and the teeth.

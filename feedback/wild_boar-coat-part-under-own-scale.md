@@ -10,7 +10,7 @@ now keys the ridge's scale with `curve(anim, "ridge", "scale", y=1.6)`,
 which carries the child along (the same keys as before on the main model,
 where the ridge had no child).
 
-**What would help.** *Coats* in `docs/building.md` warns only about the
+**What would help.** *Coats* in `docs/mobs/building.md` warns only about the
 breath on the body. One line there: a coat part that extends a part which
 some clip scales hangs from that part, and that clip scales it with
 `curve(..., "scale", ...)`, not `own_scale`. `check` could also warn when

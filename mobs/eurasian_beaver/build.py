@@ -143,7 +143,7 @@ def run(mob):
 
 def breathe(mob):
     """Breathing while it stands: the round body widens and narrows, one breath in 2 s, 0 to 2.5 % wide and a third
-    of that high (docs/animating.md#ambients, the medium row: the card's length is 1 block)."""
+    of that high (docs/mobs/animating.md#ambients, the medium row: the card's length is 1 block)."""
     anim = mob.animation("breathe", 4.0, "loop")
     own_scale(anim, "body", x=1.0125 + wave(0.0125, 2.0), y=1.004 + wave(0.004, 2.0))
 

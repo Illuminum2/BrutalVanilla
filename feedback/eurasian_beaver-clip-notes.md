@@ -1,7 +1,7 @@
 # Clip notes from the beaver
 
 What the beaver (quadruped, 1.0 x 0.45 x 0.45 blocks, a low round body on 3-texel legs) taught, one heading
-per animation, to go into `docs/clips/<name>.md` after the merges. Moved from an `idle` and three sleep clips,
+per animation, to go into `docs/mobs/clips/<name>.md` after the merges. Moved from an `idle` and three sleep clips,
 2026-12-06; nobody has looked at it in motion on the review page yet.
 
 ## breathe

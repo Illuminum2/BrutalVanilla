@@ -52,7 +52,7 @@ eyes, the two grazes; then "Ship it".
 - `notes --wait` returns at once while any note is open, so it cannot wait for answers to
   questions asked while a note is open; I polled `notes` in a background loop instead.
 - A second eating animation needed a vocabulary table outside the mob's folder
-  (style/animations.toml), which AGENTS.md forbids and docs/animating.md asks for; the owner
+  (style/animations.toml), which AGENTS.md forbids and docs/mobs/animating.md asks for; the owner
   chose it on the page.
 
 ## Layers pass (2026-12-06)

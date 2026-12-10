@@ -1,4 +1,4 @@
-"""Check a mob folder against docs/layout.md.
+"""Check a mob folder against docs/mobs/layout.md.
 
 Every problem is one line: the file, what is wrong, how to fix it. The model
 rules are the subset of Blockbench's Modded Entity format the game code is
@@ -48,7 +48,7 @@ OPTIONAL_TABLES = ("approved", "animations", "planned", "play", "forms", "coats"
 VOCABULARY = Path("style") / "animations.toml"
 VARIANT_VOCABULARY = Path("style") / "variants.toml"     # the names of [forms] and [coats]
 # Texture warnings, set on the bear before and after the owner asked for more variation
-# (docs/checking.md): a one-colour square this wide, more colours on one face, in all.
+# (docs/mobs/checking.md): a one-colour square this wide, more colours on one face, in all.
 FLAT_SQUARE = 6
 FACE_COLOURS = 7
 TEXTURE_COLOURS = 16
@@ -79,7 +79,7 @@ class Report:
 def check_card(r: Report, card_path: Path, mob_id: str):
     """The mob card; returns it as a dict (fields may be missing) or None if it cannot be read."""
     if not card_path.exists():
-        r.add(card_path, "missing", "Add the mob card as docs/layout.md shows")
+        r.add(card_path, "missing", "Add the mob card as docs/mobs/layout.md shows")
         return None
     try:
         card = tomllib.loads(card_path.read_text(encoding="utf-8"))
@@ -88,7 +88,7 @@ def check_card(r: Report, card_path: Path, mob_id: str):
         return None
     for key in card:
         if key not in CARD_FIELDS and key not in OPTIONAL_FIELDS and key not in OPTIONAL_TABLES:
-            r.add(card_path, f"unknown field '{key}'", "Remove it; docs/layout.md lists the fields")
+            r.add(card_path, f"unknown field '{key}'", "Remove it; docs/mobs/layout.md lists the fields")
     for key, (ok, description) in CARD_FIELDS.items():
         if key not in card:
             r.add(card_path, f"field '{key}' is missing", f"Add it: {description}")
@@ -162,11 +162,11 @@ def load_rig(r: Report, card: dict):
         return None
     for key in ("parts", "animations"):
         if not isinstance(data.get(key), list):
-            r.add(path, f"'{key}' is missing or not a list", "Add it as docs/layout.md shows")
+            r.add(path, f"'{key}' is missing or not a list", "Add it as docs/mobs/layout.md shows")
             return None
     if not isinstance(data.get("wanted", []), list) or not all(
             isinstance(names, list) for names in data.get("wanted_one_of", [])):
-        r.add(path, "'wanted' or 'wanted_one_of' is not a list (of lists)", "Write them as docs/layout.md shows")
+        r.add(path, "'wanted' or 'wanted_one_of' is not a list (of lists)", "Write them as docs/mobs/layout.md shows")
         return None
     return data
 
@@ -199,11 +199,11 @@ def check_vocabulary(r: Report, card_path: Path, card: dict, vocabulary: dict, w
             elif play.vocabulary_name(name, vocabulary) != name:
                 r.add(card_path, f"[{table}] '{name}' is one side of the gesture "
                       f"'{play.vocabulary_name(name, vocabulary)}'", "List the gesture once, under its own name; "
-                      "its clips are <name>_right and <name>_left (docs/animating.md#gestures)")
+                      "its clips are <name>_right and <name>_left (docs/mobs/animating.md#gestures)")
             else:
                 r.add(card_path, f"[{table}] '{name}' is not in the animation vocabulary",
                       f"Use a name from {VOCABULARY.as_posix()}, or add it there with what it means "
-                      "(docs/animating.md#the-vocabulary)")
+                      "(docs/mobs/animating.md#the-vocabulary)")
 
 
 def load_variant_vocabulary(r: Report):
@@ -240,10 +240,10 @@ def check_variant_names(r: Report, card_path: Path, card: dict, vocabulary: dict
             elif kind == "forms":
                 r.add(card_path, f"[forms] '{name}' is not a form of the vocabulary",
                       f"Use one of {', '.join(vocabulary['forms'])} ({where}); a colour is a coat, a body that "
-                      "differs by place is an ecotype, a mob of its own (docs/layout.md#forms-and-coats)")
+                      "differs by place is an ecotype, a mob of its own (docs/mobs/layout.md#forms-and-coats)")
             else:
                 r.add(card_path, f"[coats] '{name}' is not in the variant vocabulary",
-                      f"Use a coat from {where}, or add it there with what it means (docs/layout.md#forms-and-coats)")
+                      f"Use a coat from {where}, or add it there with what it means (docs/mobs/layout.md#forms-and-coats)")
     if warnings is None:
         return
     for name in card.get("variants", {}):
@@ -258,7 +258,7 @@ def check_variant_names(r: Report, card_path: Path, card: dict, vocabulary: dict
             advice = ("a colour is a coat (add the name to the vocabulary), a body that differs is a form (sex, age) "
                       "or an ecotype, a mob of its own with ecotype_of")
         warnings.append(f"{label}: [variants] '{name}' is split into [forms] and [coats] now ({where}, "
-                        f"docs/layout.md#forms-and-coats): {advice}")
+                        f"docs/mobs/layout.md#forms-and-coats): {advice}")
     base = card.get("ecotype_of")
     if isinstance(base, str) and SNAKE.match(base) and not (r.root / "mobs" / base).is_dir():
         warnings.append(f"{label}: ecotype_of names '{base}', which is not in mobs/. Fine while that mob is in a "
@@ -395,7 +395,7 @@ def check_flush(r: Report, path: Path, model, p) -> None:
 
 
 def texture_warnings(model, label: str, p) -> list:
-    """Lines (not problems) for a texture that reads flat or uses too many colours; see docs/checking.md."""
+    """Lines (not problems) for a texture that reads flat or uses too many colours; see docs/mobs/checking.md."""
     pixels = _first_texture(model)
     if pixels is None or pixels.shape[:2] != (model.resolution[1], model.resolution[0]):
         return []
@@ -589,7 +589,7 @@ def check_mob(root: Path, mob_id: str, warnings: list = None) -> list:
         if "idle" in card_animations and warnings is not None:   # a mob from before the ambients
             warnings.append(f"mobs/{mob_id}/mob.toml: 'idle' is the old way to stand, one clip for all of it. When "
                             "the mob's animations are next updated, make the ambients instead ('breathe', and "
-                            "'sway' where it suits the animal) and remove it (docs/animating.md#ambients)")
+                            "'sway' where it suits the animal) and remove it (docs/mobs/animating.md#ambients)")
     if model is not None and (folder / "preview").is_dir():
         check_previews(r, folder / "preview", bbmodel.look(model, mob_id, None, list(card.get("coats", {}))), mob_id)
     if model is not None:
@@ -621,7 +621,7 @@ def check_variants(r: Report, folder: Path, card: dict, rig, ramps: set, main, w
     """Each form of the card that exists, <id>_<form>.bbmodel, and each variant of the old [variants], by the main
     model's rules, with the rig's parts and the main model's animations; then the coats in every model. A form has
     a body of its own (antlers left out, longer horns); an old variant changes the texture and small parts (tufts),
-    so a rig part whose own boxes or pivot differ from the main model's is a warning there (docs/layout.md)."""
+    so a rig part whose own boxes or pivot differ from the main model's is a warning there (docs/mobs/layout.md)."""
     mob_id = folder.name
     main_animations = {a.name for a in main.animations}
     main_parts = {g.name: g for g in main.groups()}
@@ -669,14 +669,14 @@ def check_variants(r: Report, folder: Path, card: dict, rig, ramps: set, main, w
                 warnings.append(f"{path.relative_to(r.root).as_posix()}: the rig's part '{part}' has other boxes or "
                                 "another pivot than in the main model. A variant changes the texture and adds or "
                                 "removes small parts of their own (tufts); a different body is a form or an "
-                                "ecotype (docs/layout.md#forms-and-coats)")
+                                "ecotype (docs/mobs/layout.md#forms-and-coats)")
     check_coats(r, card, models)
 
 
 def check_coats(r: Report, card: dict, models: list) -> None:
     """The coats of the card in the models (path, texture stem, model): a coat's parts are groups named
     coat_<coat>_<part>; once one model has a coat's texture, every model has every coat, <stem>_<coat>, and
-    <stem>_<coat>_blink beside a <stem>_blink (docs/layout.md#forms-and-coats)."""
+    <stem>_<coat>_blink beside a <stem>_blink (docs/mobs/layout.md#forms-and-coats)."""
     coats = [c for c in card.get("coats", {}) if SNAKE.match(c)]
     for path, _, model in models:
         for group in model.groups():
@@ -690,7 +690,7 @@ def check_coats(r: Report, card: dict, models: list) -> None:
         for coat in coats:
             if f"{stem}_{coat}" not in textures[path]:
                 r.add(path, f"no texture '{stem}_{coat}' of the coat '{coat}'",
-                      "Every model has every coat: add it in build.py (docs/building.md#coats) and build again")
+                      "Every model has every coat: add it in build.py (docs/mobs/building.md#coats) and build again")
             elif f"{stem}_blink" in textures[path] and f"{stem}_{coat}_blink" not in textures[path]:
                 r.add(path, f"no texture '{stem}_{coat}_blink' beside '{stem}_blink'",
                       "Give each coat its blink texture as the main one has")

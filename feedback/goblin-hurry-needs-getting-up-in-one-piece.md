@@ -1,6 +1,6 @@
 # The hurry stretch must be one piece, but the old way out had the stretch in the middle of getting up
 
-- Area: guide (`docs/clips/sleep.md`, `docs/animating.md#hurrying-an-action`) / brief
+- Area: guide (`docs/mobs/clips/sleep.md`, `docs/mobs/animating.md#hurrying-an-action`) / brief
 - Mob: goblin, update 1
 - Agent: Claude Code, Claude Opus 5.5
 - Cost: a reordering decided without the owner

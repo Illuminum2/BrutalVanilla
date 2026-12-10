@@ -9,7 +9,7 @@ hanging from the scaled one, so no child of a breathing body can move in that an
 
 What would help: the error names `own_scale` when it is the second writer ("own_scale on 'body'
 keys the position of its children; a pose moving 'front_leg_right' cannot be combined with it"),
-and `docs/animating.md` (Formulas, `own_scale`) says that children keep no position channel of
+and `docs/mobs/animating.md` (Formulas, `own_scale`) says that children keep no position channel of
 their own. Better still, `own_scale` could add its compensation on top of the timeline's positions.
 
 Workaround used: no position offsets on children in a breathing animation (the lying pose dropped

@@ -1,4 +1,4 @@
-"""The skunk's texture, painted by rules in model space (docs/texturing.md).
+"""The skunk's texture, painted by rules in model space (docs/mobs/texturing.md).
 
 Ramps: skunk_black (6 shades, 0 dark .. 5 light) for the coat, eyes and nose; heron_plumage's
 four light shades (4 .. 7, grey to cream white) for the white fur. Light from the top

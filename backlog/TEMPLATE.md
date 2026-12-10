@@ -5,7 +5,7 @@ Issue: <the idea's issue on GitHub; the Mob (owner) form writes this file and th
 ```toml
 # Copy these into mobs/<id>/mob.toml when you claim the idea.
 id = "<id>"                     # the name in snake_case; also the file name: backlog/<id>.md
-name = "<Name>"                 # the species' full common name: "Eurasian lynx", not "Lynx" (docs/layout.md#names)
+name = "<Name>"                 # the species' full common name: "Eurasian lynx", not "Lynx" (docs/mobs/layout.md#names)
 rig = "<rig>"                   # a file in rigs/
 tier = "<tier>"                 # ambient | common | signature
 real_animal = "<Common name (Latin name)>"

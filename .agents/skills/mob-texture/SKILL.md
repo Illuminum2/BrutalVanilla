@@ -10,7 +10,7 @@ calls on the built model (`import texture`, then `texture.paint(model)`).
 Paint the animal, not the rectangles: `sheet.shade(ramp, rule)` hands a
 rule every texel's position, normal, cube, face, `hidden` and `joint`
 distance and 3D noise, so one rule covers every box and both sides
-([texturing](../../../docs/texturing.md) has the calls and examples).
+([texturing](../../../docs/mobs/texturing.md) has the calls and examples).
 Rules in code give the vanilla look reliably and the same result every
 run; templates place the few texels that carry character. The look is set
 by the [style guide](../../../style/style-guide.md#textures).
@@ -52,7 +52,7 @@ there.
 
 Wrap the coat's rule in `break_up` from the start
 (`sheet.shade(FUR, break_up(coat))`,
-[texturing](../../../docs/texturing.md#never-flat-break_up)): the
+[texturing](../../../docs/mobs/texturing.md#never-flat-break_up)): the
 neighbouring steps mixed in by clumped noise, borders between steps
 dithered, a few single texels or tiny clusters a step off. No large
 patterns unless the animal has them; markings at a larger noise scale.
@@ -95,7 +95,7 @@ python tools/assets.py check <id>     # every colour from the card's ramps; no f
 at the turnaround once for how it reads at a distance; for a close look at
 one face use `preview <id> --view front --part <cube>` or `uvmap`. Then
 follow the review loop
-([workflow](../../../docs/workflow.md#3-show-it-ask-change-answer)): a
+([workflow](../../../docs/mobs/workflow.md#3-show-it-ask-change-answer)): a
 critique list per round, each item confirmed changed (read back with
 `ascii_face` or `Sheet.shades`), each note answered with what changed
 ("eye 1 texel lower, at y 3; brow shade 2 -> 1"). Read notes such as
@@ -115,27 +115,32 @@ it hands you, resolve it, and wait again, until the approval comes; then
 go straight on to the next stage. If you find a problem with the stage
 after its approval and before you set the next one, take the approval
 back with `notes <id> --withdraw "<why>"`
-([taking an approval back](../../../docs/workflow.md#taking-an-approval-back)).
+([taking an approval back](../../../docs/mobs/workflow.md#taking-an-approval-back)).
 Run the wait in the foreground, and
 only when nothing is left to do: only while it blocks does the page show
 you waiting and let the contributor approve; at every other moment it
 shows you working. Never run it in the background or as a quick check
 (`notes <id>` reads the notes). A wait that prints `NOTHING YET` is run
-again at once, however long the contributor takes; never end your turn
-to ask in the conversation. A note's `attached image:` lines are
+again at once, however long the contributor takes. Your turn ends only
+in `notes <id> --wait`, never in the conversation: never end it to ask,
+to report or to say the stage is ready; whenever you are about to stop,
+run the wait instead
+([your turn ends only in `notes --wait`](../../../mobs/AGENTS.md#your-turn-ends-only-in-notes---wait)). A note's `attached image:` lines are
 pictures from the contributor: open those the note needs, one at a time
-([looking at images](../../../AGENTS.md#looking-at-images)).
+([looking at images](../../../mobs/AGENTS.md#looking-at-images)).
 
 Offer two options side by side (`notes <id> --options A B --ask "..."`,
 [review](../../../docs/review.md#two-options)) only when there are two
 genuinely different routes and the choice is a matter of taste for the
 contributor (two texture treatments); not for small things, at most about once per stage.
+A second round on the same question names its options anew
+(`--letters N M`), so the answer cannot be mistaken for the first round's.
 
 When a change comes back from the model stage, keep the texture's rules
 as they are: rebuild with `build <id> --compare`, which says per cube how
 much of the texture stayed, and look only at the cubes it lists. A note on an earlier stage's tab, or a reopened stage, is handled at
 that stage and the later ones rebuilt, without approving everything again
-([back to an earlier stage](../../../docs/workflow.md#back-to-an-earlier-stage)).
+([back to an earlier stage](../../../docs/mobs/workflow.md#back-to-an-earlier-stage)).
 
 ## Done when
 

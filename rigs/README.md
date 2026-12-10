@@ -8,7 +8,7 @@ may add its own parts and animations. A rig's `wanted` animations are
 required soon: `check` warns about them for now. Every animation name, the
 rig's and a mob's own, comes from the
 [animation vocabulary](../style/animations.toml). The format and naming rules are in
-[the layout](../docs/layout.md#rig-types-rigsrigtoml). If no rig fits your
+[the layout](../docs/mobs/layout.md#rig-types-rigsrigtoml). If no rig fits your
 mob (a snake, a crab), do not bend one: open a **New rig** issue that describes the body
 plan, the parts every mob of that kind has and the animations they need, and
 a maintainer adds the rig before the mob's model is reviewed.

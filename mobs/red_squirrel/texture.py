@@ -1,4 +1,4 @@
-"""The red squirrel's texture, painted by rules in model space (docs/texturing.md).
+"""The red squirrel's texture, painted by rules in model space (docs/mobs/texturing.md).
 
 Ramps: squirrel_fur (7 shades, 0 dark .. 6 light) for the coat, eyes and nose; squirrel_cream
 (4 shades) for the belly, chest and throat. Light from the top left; tops lighter, bottoms and
@@ -6,7 +6,7 @@ backs darker; darker towards the paws; one shade darker where boxes meet; clumpe
 fur, different on the two sides. The tail is a shade browner than the back with lighter tips in
 clumps, the ear tufts dark.
 
-Coats (docs/building.md#coats): dark paints the coat from squirrel_dark (6 shades, the coat's
+Coats (docs/mobs/building.md#coats): dark paints the coat from squirrel_dark (6 shades, the coat's
 values shifted down to fit), winter from squirrel_grey (7 shades, as the main coat); both keep the
 cream belly and the dark eyes and nose from squirrel_fur. The winter coat's tufts are dark in every
 texture; only that coat shows them.

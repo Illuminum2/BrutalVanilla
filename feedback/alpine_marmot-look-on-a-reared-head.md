@@ -8,7 +8,7 @@
 ## What happened
 
 `lookout` must leave the head unclaimed so that `whistle` plays on it
-(docs/animating.md, Gestures). The guide also says the game turns the
+(docs/mobs/animating.md, Gestures). The guide also says the game turns the
 `head` towards what the mob looks at "on top of every clip, ... quiet while
 an action claims the head". So during the watch the game adds its looking
 to the head of a body reared 80 degrees. A yaw added there is a turn about

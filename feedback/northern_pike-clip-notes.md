@@ -1,6 +1,6 @@
 # Clip notes from the pike (the first fish moved to the layers)
 
-What the pike taught, one heading per animation name, for `docs/clips/<name>.md`
+What the pike taught, one heading per animation name, for `docs/mobs/clips/<name>.md`
 after the merges. Pike: 1.75 blocks long (28 texels), head 4 texels wide, rig `fish`.
 Nothing here has the owner's word yet: these were made without a review round.
 

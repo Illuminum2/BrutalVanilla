@@ -1,6 +1,6 @@
 # Clip notes from the golden eagle (update 1, animations moved to layers)
 
-What this mob taught, per animation name, for the clip notes in `docs/clips/` after the merges.
+What this mob taught, per animation name, for the clip notes in `docs/mobs/clips/` after the merges.
 Not yet seen by the owner on the review page: the update was made without the page.
 
 ## breathe

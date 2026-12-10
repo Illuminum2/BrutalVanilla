@@ -1,4 +1,4 @@
-"""Build a mob's .bbmodel from a Python script (docs/building.md).
+"""Build a mob's .bbmodel from a Python script (docs/mobs/building.md).
 
     from brutalvanilla.build import Model, Part, Box, mirror
 
@@ -430,7 +430,7 @@ class Model:
 
     def add_texture(self, name: str, image) -> None:
         """Embed a texture: a Pillow image or PNG bytes, the size of layout()'s sheet.
-        The first one is the one the cubes use; name the others <model>_blink, <model>_<coat> (docs/building.md#coats)."""
+        The first one is the one the cubes use; name the others <model>_blink, <model>_<coat> (docs/mobs/building.md#coats)."""
         call = f"model '{self.name}'.add_texture({name!r})"
         png = image if isinstance(image, bytes) else _png(image)
         size = Image.open(io.BytesIO(png)).size
@@ -522,10 +522,18 @@ def _takes(function, params) -> bool:
 
 
 def run_script(path, **params) -> Model:
-    """Import a mob's build script and call its build(**params); returns the Model.
+    """Import a mob's build script and call its build(**params); returns the Model."""
+    model = call_script(path, "the Model", **params)
+    if not isinstance(model, Model):
+        raise BuildError(f"{Path(path).name}: build() returned {type(model).__name__}, not a Model")
+    return model
+
+
+def call_script(path, returns: str, **params):
+    """Import a build script and call its build(**params); returns what that returns (`returns` names it).
 
     The script may `import texture` (any sibling module of its folder). Those modules are
-    loaded fresh for this run and dropped afterwards, so one mob's texture.py never
+    loaded fresh for this run and dropped afterwards, so one folder's texture.py never
     stands in for another's. They are compiled into a cache of this run only: Python's
     own __pycache__ would take an edit of the same size within the same second for the
     unchanged file.
@@ -542,13 +550,13 @@ def run_script(path, **params) -> Model:
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
         if not callable(getattr(module, "build", None)):
-            raise BuildError(f"{path.name}: it has no build() function. Define build() returning the Model")
+            raise BuildError(f"{path.name}: it has no build() function. Define build() returning {returns}")
         try:
             model = module.build(**params)
         except TypeError as e:
             if params and not _takes(module.build, params):
                 raise BuildError(f"{path.name}: build() takes no parameter {', '.join(params)}. Give it one with "
-                                 "the main model as default (docs/building.md#forms)") from e
+                                 "the main model as default (docs/mobs/building.md#forms)") from e
             raise
     finally:
         shutil.rmtree(sys.pycache_prefix, ignore_errors=True)
@@ -557,6 +565,4 @@ def run_script(path, **params) -> Model:
         for name in [n for n in sys.modules if ours(n)]:
             del sys.modules[name]
         sys.modules.update(saved)
-    if not isinstance(model, Model):
-        raise BuildError(f"{path.name}: build() returned {type(model).__name__}, not a Model")
     return model

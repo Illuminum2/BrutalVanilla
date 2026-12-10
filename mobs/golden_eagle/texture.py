@@ -1,4 +1,4 @@
-"""The golden eagle's texture, painted by rules in model space (docs/texturing.md).
+"""The golden eagle's texture, painted by rules in model space (docs/mobs/texturing.md).
 
 Ramps (all existing, none new):
   bear_fur (7, 0 dark .. 6 light)        the dark-brown plumage, the tawny wing coverts and trousers

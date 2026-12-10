@@ -6,12 +6,12 @@ description: The model stage of a mob in this repository - plan a part list and 
 # Mob model
 
 Build the model as code in `mobs/<id>/build.py` with the library in
-[building](../../../docs/building.md); never write the `.bbmodel` JSON
+[building](../../../docs/mobs/building.md); never write the `.bbmodel` JSON
 yourself. Agents judge proportions and sides badly from pictures and well
 from numbers, so this stage plans in numbers, checks in numbers, and uses
 images only for what numbers cannot say. The loop with the contributor is
-in [the workflow](../../../docs/workflow.md#3-show-it-ask-change-answer);
-the image budget in [AGENTS.md](../../../AGENTS.md#looking-at-images).
+in [the workflow](../../../docs/mobs/workflow.md#3-show-it-ask-change-answer);
+the image budget in [AGENTS.md](../../../mobs/AGENTS.md#looking-at-images).
 
 ## 1. Part list and proportion sheet, before any box
 
@@ -79,12 +79,12 @@ flicker in the game unless painted alike; the texture stage handles it.
 Once the pivots are set, run
 `python tools/assets.py joints <id> --sweep`: a part that floats, or a
 gap or large exposed area at small angles, means a pivot or overlap to
-fix before anything is animated ([checking](../../../docs/checking.md)).
+fix before anything is animated ([checking](../../../docs/mobs/checking.md)).
 Where `behaviour.md` has a part reach far (a head that goes down to graze
 or drink, a neck that strikes), plan the joint for it now: enough overlap,
 and room in the neighbour for a hidden filler block that closes the gap
 when the part moves away
-([clips and gaps](../../../docs/animating.md#clips-and-gaps)); the
+([clips and gaps](../../../docs/mobs/animating.md#clips-and-gaps)); the
 animation stage adds it when `joints` shows the gap.
 `preview <id> --distance` is the cheapest image: open it to see whether
 the silhouette and head read at 16 and 32 blocks. The review page, running
@@ -94,7 +94,7 @@ turnaround once for the silhouette and against the vanilla neighbour.
 Then add details where they earn their place: flat planes for thin parts
 (ears, an overhanging fur tuft, fins), each in a
 small part of its own whose pivot is the edge it hangs from
-([flat parts](../../../docs/building.md#flat-parts-at-an-angle)). Rotate a
+([flat parts](../../../docs/mobs/building.md#flat-parts-at-an-angle)). Rotate a
 part at rest only where the anatomy rests at an angle. Antlers and horns
 are real 3D boxes, thin branching tines, never planes. Before the
 contributor sees the model, compare its box count and leg thickness with
@@ -105,7 +105,7 @@ simplify, not to add.
 
 Not in this stage: forms and coats are made after the animation stage is
 approved, all in one step
-([variants step](../../../docs/workflow.md#the-variants-step),
+([variants step](../../../docs/mobs/workflow.md#the-variants-step),
 `mob-animation`). Model only the main mob now, but build it so a form
 can change it: measures as names (an antler's length, a horn's curve)
 rather than numbers spread through the script, and parts a form leaves
@@ -124,21 +124,26 @@ it hands you, resolve it, and wait again, until the approval comes; then
 go straight on to the next stage. If you find a problem with the stage
 after its approval and before you set the next one, take the approval
 back with `notes <id> --withdraw "<why>"`
-([taking an approval back](../../../docs/workflow.md#taking-an-approval-back)).
+([taking an approval back](../../../docs/mobs/workflow.md#taking-an-approval-back)).
 Run the wait in the foreground, and
 only when nothing is left to do: only while it blocks does the page show
 you waiting and let the contributor approve; at every other moment it
 shows you working. Never run it in the background or as a quick check
 (`notes <id>` reads the notes). A wait that prints `NOTHING YET` is run
-again at once, however long the contributor takes; never end your turn
-to ask in the conversation. A note's `attached image:` lines are
+again at once, however long the contributor takes. Your turn ends only
+in `notes <id> --wait`, never in the conversation: never end it to ask,
+to report or to say the stage is ready; whenever you are about to stop,
+run the wait instead
+([your turn ends only in `notes --wait`](../../../mobs/AGENTS.md#your-turn-ends-only-in-notes---wait)). A note's `attached image:` lines are
 pictures from the contributor: open those the note needs, one at a time
-([looking at images](../../../AGENTS.md#looking-at-images)).
+([looking at images](../../../mobs/AGENTS.md#looking-at-images)).
 
 Offer two options side by side (`notes <id> --options A B --ask "..."`,
 [review](../../../docs/review.md#two-options)) only when there are two
 genuinely different routes and the choice is a matter of taste for the
 contributor (a silhouette decision); not for small things, at most about once per stage.
+A second round on the same question names its options anew
+(`--letters N M`), so the answer cannot be mistaken for the first round's.
 
 For each round of notes:
 
@@ -152,7 +157,7 @@ For each round of notes:
 Read notes such as "chunky", "cuter" or "more fluffy" with the
 [vocabulary](../../../docs/vocabulary.md). A note on an earlier stage's tab, or a reopened stage, is handled at
 that stage and the later ones rebuilt, without approving everything again
-([back to an earlier stage](../../../docs/workflow.md#back-to-an-earlier-stage)).
+([back to an earlier stage](../../../docs/mobs/workflow.md#back-to-an-earlier-stage)).
 
 A vision model's "looks good" is not a check on proportions or placement;
 quote `measure`. Placement notes often take several rounds; after about
