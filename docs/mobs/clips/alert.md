@@ -46,3 +46,8 @@ alert = { loop = [1.95, 2.95], claims = ["tail", "ear_right", "ear_left"] }
 None the owner has called good yet. The bison's (2 s, the loop 0.45 to
 1.5 s) and the rhinoceros's (3.95 s, two snorts before the loop, the
 loop 1.95 to 2.95 s).
+
+The domestic sheep's (2.9 s, 2026-12): head up and ears forward by
+0.35 s, a stamp of the right forefoot at 0.5, the hind feet and the
+other forefoot planted; the loop 1.0 to 2.2 s holds the pose, claiming
+the ears.

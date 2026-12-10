@@ -47,6 +47,7 @@ graze = { loop = [0.75, 2.75], claims = ["head"] }    # eight nods: way in 0.75 
 | Bison (large, a neck part) | 1.0 s | 55 degrees, the neck 33 | `wave(3, 0.8)` | 1.35 to 3.75, three nods |
 | Rhinoceros (large) | 1.2 s | 27 degrees | `1.5 + wave(1.5, 0.8)`, a sweep `wave(7, 3.2)` | 1.6 to 4.8, one sweep, four nods |
 | Marmot (small) | 0.6 s | 26 degrees | `wave(3, 0.25)` | 0.75 to 2.75, eight nods |
+| Domestic sheep (wool layer, a neck part) | 0.8 s | the neck 55, the head 32 more | `wave(3, 0.5)` | 0.95 to 2.95, four nods |
 
 - The loop section starts after the chewing has faded in (`between`
   fades over 0.15 s) and spans a whole number of nods, at least one
@@ -82,9 +83,32 @@ graze = { loop = [0.75, 2.75], claims = ["head"] }    # eight nods: way in 0.75 
   chewing left in the way out. Now eight nods, 0.75 to 2.75 s. The hold carries all the
   chewing; nothing in the game needs it short.
 
+- **A wool layer opens at the bend** (domestic sheep, 2026-12): the
+  reviewer saw the neck part from the body three times running ("the
+  neck shouldn't separate", "still a big cut", "still a white spot").
+  What closed it: a hidden filler of fleece, `wool_scruff`, a part of
+  the body that turns by about three quarters of the neck's angle
+  (-42 for -55, with a 1 texel drop and slide) and 0.05 s later, plus a
+  woolly neck one texel deeper into the chest. Texels hidden at rest
+  must be painted as the fleece around them, not darkened as a joint:
+  they are exactly what shows when the neck lifts away.
+- **A filler flush with another cube takes its colours** (domestic
+  sheep, 2026-12): the filler's top lay in one plane with the bare
+  neck's top, so `match_flush` copied the neck's skin onto it, and a
+  brown strip showed in the wool when the neck went down ("make those
+  white"). Keep a filler's faces out of every other cube's planes
+  (filler 1 texel lower), and look at it in the pose, not at rest.
+- **The muzzle short of the ground** (domestic sheep, 2026-12): turning
+  the neck alone left the mouth a texel above the grass; the neck moves
+  down and forward with its turn (`rot(-55) + pos(0, -2, -1.5)`), as a
+  real neck slides out of the chest.
+
 ## Examples
 
 None the owner has called good yet. The bison's (`mobs/bison/build.py`,
 with a neck filler) plays over its walk; the rhinoceros's
 (`mobs/white_rhinoceros/build.py`) adds the sweep; the marmot's
 (`mobs/alpine_marmot/build.py`) is the small animal's.
+
+The domestic sheep's (`mobs/domestic_sheep/build.py`, 2026-12) is the
+row above, with the wool filler: graze on a mob with a wool layer.

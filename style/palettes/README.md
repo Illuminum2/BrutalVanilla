@@ -62,3 +62,5 @@ uses ([palette rule](../style-guide.md#textures)).
 | `lynx_dark.hex` | New | Lynx ear tufts, tail tip and spots, 4 near-black warm greys: hue 14° to 26°, saturation 0.10 to 0.17, lightness 0.08 to 0.26 (no pure black) |
 | `lynx_fur_red.hex` | New | Reddish lynx coat (spotted variant), 7 shades: hue 10° to 34°, saturation 0.32 to 0.55, lightness 0.18 to 0.66 |
 | `lynx_fur_grey.hex` | New | Pale grey winter lynx coat (snow variant), 7 shades: hue 220° (cool) to 40° (warm), saturation 0.05 to 0.11, lightness 0.22 to 0.81 |
+| `sheep_wool.hex` | New | Sheep wool, the layer the game tints with the dye colour, 6 near-neutral shades: hue 228° (cool) to 44° (warm), saturation 0.01 to 0.31 (barely tinted, so dyes stay clean), lightness 0.51 to 0.90 |
+| `sheep_skin.hex` | New | Sheep face, ears, legs and shorn skin, pale pinkish beige, 6 shades: hue 354° to 32°, saturation 0.12 to 0.40, lightness 0.31 to 0.84 |

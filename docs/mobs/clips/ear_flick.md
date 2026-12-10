@@ -44,3 +44,6 @@ leaning back 10 degrees. Which sign is "back" depends on how the ear's
 box sits on its pivot: on the rhinoceros it is `+x`, on the bison `-x`.
 Check it in numbers (the ear's tip moved 0.95 texel towards the tail),
 not from the example's signs.
+
+The domestic sheep's (2026-12): a flat ear sticking out sideways, a
+twitch of 20 degrees back and 10 up in 0.4 s, one clip per side.

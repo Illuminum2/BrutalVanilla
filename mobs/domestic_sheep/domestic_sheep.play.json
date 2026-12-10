@@ -1,0 +1,219 @@
+{
+  "format": 2,
+  "id": "domestic_sheep",
+  "clips": {
+    "walk": {
+      "play": "gait",
+      "length": 0.8,
+      "loops": true,
+      "parts": [
+        "body",
+        "front_leg_left",
+        "front_leg_right",
+        "head",
+        "hind_leg_left",
+        "hind_leg_right",
+        "tail"
+      ],
+      "claims": [
+        "body",
+        "front_leg_left",
+        "front_leg_right",
+        "hind_leg_left",
+        "hind_leg_right",
+        "wool_front_leg_left",
+        "wool_front_leg_right",
+        "wool_hind_leg_left",
+        "wool_hind_leg_right"
+      ],
+      "stride": 0.538
+    },
+    "run": {
+      "play": "gait",
+      "length": 0.5,
+      "loops": true,
+      "parts": [
+        "body",
+        "ear_left",
+        "ear_right",
+        "front_leg_left",
+        "front_leg_right",
+        "head",
+        "hind_leg_left",
+        "hind_leg_right",
+        "neck",
+        "tail"
+      ],
+      "claims": [
+        "body",
+        "front_leg_left",
+        "front_leg_right",
+        "hind_leg_left",
+        "hind_leg_right",
+        "wool_front_leg_left",
+        "wool_front_leg_right",
+        "wool_hind_leg_left",
+        "wool_hind_leg_right"
+      ],
+      "stride": 1.193
+    },
+    "breathe": {
+      "play": "ambient",
+      "length": 3.0,
+      "loops": true,
+      "parts": [
+        "body",
+        "front_leg_left",
+        "front_leg_right",
+        "hind_leg_left",
+        "hind_leg_right",
+        "neck",
+        "tail",
+        "wool_scruff"
+      ],
+      "anchor": "body"
+    },
+    "sway": {
+      "play": "ambient",
+      "length": 6.0,
+      "loops": true,
+      "parts": [
+        "head"
+      ],
+      "anchor": "head"
+    },
+    "ear_flick_right": {
+      "of": "ear_flick",
+      "play": "gesture",
+      "length": 0.4,
+      "loops": false,
+      "parts": [
+        "ear_right"
+      ],
+      "claims": [
+        "ear_right"
+      ],
+      "anchor": "ear_right",
+      "every": [
+        3,
+        10
+      ]
+    },
+    "ear_flick_left": {
+      "of": "ear_flick",
+      "play": "gesture",
+      "length": 0.4,
+      "loops": false,
+      "parts": [
+        "ear_left"
+      ],
+      "claims": [
+        "ear_left"
+      ],
+      "anchor": "ear_left",
+      "every": [
+        3,
+        10
+      ]
+    },
+    "tail_swish": {
+      "play": "gesture",
+      "length": 1.4,
+      "loops": false,
+      "parts": [
+        "tail"
+      ],
+      "claims": [
+        "tail"
+      ],
+      "anchor": "tail",
+      "every": [
+        4,
+        12
+      ]
+    },
+    "graze": {
+      "play": "action",
+      "length": 3.7,
+      "loops": false,
+      "parts": [
+        "ear_left",
+        "ear_right",
+        "head",
+        "neck",
+        "wool_scruff"
+      ],
+      "claims": [
+        "head"
+      ],
+      "loop": [
+        0.95,
+        2.95
+      ],
+      "with": [
+        "walk",
+        "run"
+      ]
+    },
+    "sleep": {
+      "play": "action",
+      "length": 15.0,
+      "loops": false,
+      "parts": [
+        "body",
+        "ear_left",
+        "ear_right",
+        "front_leg_left",
+        "front_leg_right",
+        "head",
+        "hind_leg_left",
+        "hind_leg_right",
+        "neck",
+        "wool_scruff"
+      ],
+      "claims": [
+        "body",
+        "neck",
+        "wool_scruff",
+        "head",
+        "ear_right",
+        "ear_left",
+        "front_leg_right",
+        "front_leg_left",
+        "hind_leg_right",
+        "hind_leg_left"
+      ],
+      "loop": [
+        3.2,
+        9.2
+      ],
+      "with": [],
+      "hurry": {
+        "from": 11.0,
+        "to": 13.8,
+        "least": 0.8
+      }
+    },
+    "alert": {
+      "play": "action",
+      "length": 2.9,
+      "loops": false,
+      "parts": [
+        "ear_left",
+        "ear_right",
+        "front_leg_right",
+        "head",
+        "neck"
+      ],
+      "claims": [
+        "ear_right",
+        "ear_left"
+      ],
+      "loop": [
+        1.0,
+        2.2
+      ],
+      "with": []
+    }
+  }
+}
