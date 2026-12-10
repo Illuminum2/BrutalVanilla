@@ -72,36 +72,52 @@ POSES = {"reach": REACH, "hang": HANG, "cling": CLING, "curled": CURLED, "float"
          "swipe_done": SWIPE_DONE, "pull": PULL}
 
 
+# The measures of each form, texels. The young (forms step): a large head on a short body, short limbs.
+SHAPES = {
+    None: dict(torso=((6, 4, 8), (-3, 0, -4)), back=((4, 1, 6), (-2, 4, -3)), neck=(0, 3, -4),
+               skull=((4, 4, 4), (-2, 1, -7)), muzzle=(2, 2, 1), arm=(ARM, (3, 1, -2), 2), leg=(LEG, (2, 1, 3), 1)),
+    "young": dict(torso=((4, 3, 6), (-2, 0, -3)), back=((2, 1, 4), (-1, 3, -2)), neck=(0, 2, -3),
+                  skull=((4, 3, 3), (-2, 1, -5)), muzzle=(2, 1, 1), arm=(4, (2, 1, -1), 1), leg=(3, (1, 1, 2), 0)),
+}
+COATS = (None, "pale")
+
+
 def build(form=None):
+    shape = SHAPES.get(form, SHAPES[None])      # the male has the female's body; only his back differs
     mob = Model("brown_throated_sloth")
 
     body = mob.add(Part("body", pivot=(0, 2, 0)))
-    torso = body.add(Box("torso", (6, 4, 8))).at((-3, 0, -4))      # the belly on the ground
-    body.add(Box("back", (4, 1, 6))).at((-2, 4, -3))
+    body.add(Box("torso", shape["torso"][0])).at(shape["torso"][1])      # the belly on the ground
+    body.add(Box("back", shape["back"][0])).at(shape["back"][1])
 
-    head = body.add(Part("head", pivot=(0, 3, -4)))   # the neck, a texel inside the torso
-    skull = head.add(Box("skull", (4, 4, 4))).at((-2, 1, -7))
-    head.add(Box("muzzle", (2, 2, 1))).attach(skull, "front", align=["bottom"])
+    head = body.add(Part("head", pivot=shape["neck"]))   # the neck, a texel inside the torso
+    skull = head.add(Box("skull", shape["skull"][0])).at(shape["skull"][1])
+    head.add(Box("muzzle", shape["muzzle"])).attach(skull, "front", align=["bottom"])
 
     # The arm lies forward along the ground from the shoulder, turned out by SPLAY; the claws
     # hook down in front of the hand.
-    arm = Part("front_leg_right", pivot=(3, 1, -2), rotation=(0, -SPLAY, 0))
-    arm_box = arm.add(Box("front_leg_right", (2, 2, ARM))).at((2, 0, -2 - ARM))
+    length, shoulder, x = shape["arm"]
+    arm = Part("front_leg_right", pivot=shoulder, rotation=(0, -SPLAY, 0))
+    arm_box = arm.add(Box("front_leg_right", (2, 2, length))).at((x, 0, shoulder[2] - length))
     arm.add(Box("claws_right", (2, 1, 1))).attach(arm_box, "front", align=["bottom"])
     body.add(arm)
     body.add(mirror(arm))
 
     # The hind leg lies back along the ground from the hip, turned out the same way.
-    leg = Part("hind_leg_right", pivot=(2, 1, 3), rotation=(0, SPLAY, 0))
-    leg.add(Box("hind_leg_right", (2, 2, LEG))).at((1, 0, 2))
+    length, hip, x = shape["leg"]
+    leg = Part("hind_leg_right", pivot=hip, rotation=(0, SPLAY, 0))
+    leg.add(Box("hind_leg_right", (2, 2, length))).at((x, 0, hip[2] - 1))
     body.add(leg)
     body.add(mirror(leg))
 
     for make in (walk, breathe, sway, climb, hang, browse, swim, sleep, attack):
         make(mob)
 
-    mob.add_texture("brown_throated_sloth", texture.paint(mob))
-    mob.add_texture("brown_throated_sloth_blink", texture.paint(mob, blink=True))
+    base = f"brown_throated_sloth_{form}" if form else "brown_throated_sloth"
+    for coat in COATS:
+        name = f"{base}_{coat}" if coat else base
+        mob.add_texture(name, texture.paint(mob, form=form, coat=coat))
+        mob.add_texture(f"{name}_blink", texture.paint(mob, blink=True, form=form, coat=coat))
     return mob
 
 
