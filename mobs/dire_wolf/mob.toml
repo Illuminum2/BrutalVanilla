@@ -1,0 +1,22 @@
+id = "dire_wolf"
+name = "Dire wolf"
+rig = "quadruped"
+tier = "signature"
+real_animal = "Dire wolf (Aenocyon dirus), extinct"
+habitat = "Open plains, cold steppe and dry open woodland, in packs"
+size = { length = 1.6, height = 1, width = 0.5 }   # blocks, standing
+neighbours = ["wolf", "polar_bear"]
+stage = "concept"
+source = "script"
+palettes = []
+authors = ["AntonGschwendtner"]
+tools = "build.py with a coding agent"
+
+[forms]
+old = "grey muzzle, a heavier head and neck, scarred, a torn ear"
+young = "pup with a short broad muzzle, round ears and big paws"
+
+[coats]
+dark = "near-black coat; woodland"
+snow = "pale and thicker; snowy steppe"
+winter = "thicker and greyer; the cold season"
