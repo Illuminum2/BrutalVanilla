@@ -12,7 +12,7 @@ import { renderChoice } from "../core/choice.js";
 import { showSheet, drawSheet, drawMarks, sheetTab, showRefsBeside, showLightbox, caption, refOf, refUrl } from "../core/pictures.js";
 import { Editor } from "../core/editor.js";
 import { mainFile, hasVariants, fillModels, selectModel } from "./variants.js";
-import { renderSign } from "./signoff.js";
+import { renderSign } from "../core/signoff.js";
 
 export const STAGES = ["concept", "model", "texture", "animated"];
 export const LAST_STAGE = "animated";  // in this stage the primary button is Ship

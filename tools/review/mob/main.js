@@ -27,9 +27,9 @@ import { progress, loadAgent, renderAgent } from "../core/agent.js";
 import { renderChoice } from "../core/choice.js";
 import { loadRefs } from "../core/pictures.js";
 import { TEXTS } from "./texts.js";
-import { TABS, LAST_STAGE, reached, renderTabs, showTab, tabOfStage, showStage, restore } from "./stages.js";
-import { mainFile, variantLabel, fillModels } from "./variants.js";
-import { renderSign } from "./signoff.js";
+import { TABS, STAGES, LAST_STAGE, reached, renderTabs, showTab, tabOfStage, showStage, restore } from "./stages.js";
+import { mainFile, hasVariants, variantLabel, fillModels } from "./variants.js";
+import { renderSign } from "../core/signoff.js";
 import { renderConcept, loadConcept, describeTarget } from "./concept.js";
 
 start({
@@ -46,6 +46,11 @@ start({
   renderTabs,
   renderSign,
   restore,
+  stages: () => STAGES,
+  lastStage: () => LAST_STAGE,
+  hasVariants,
+  reached,
+  showTab,
   // a note on the model belongs to the stage of the tab it was written on; one on the concept to the concept
   noteStage: (p) => (p.kind !== "model" ? "concept" : state.tab === "variants" ? LAST_STAGE : state.tab),
   modelLabel: variantLabel,

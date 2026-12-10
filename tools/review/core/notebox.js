@@ -301,6 +301,7 @@ $("notebox").addEventListener("submit", async (e) => {
   if (p.kind === "heading") body.target = { kind: "heading", file: p.file, heading: p.heading };
   if (p.kind === "card") body.target = { kind: "card", table: p.table };
   if (p.view) body.view = p.view;
+  Object.assign(body, pipeline.noteFields(p));              // a target of the pipeline's own (an item's texels)
   if (Editor) Object.assign(body, Editor.noteFields(p));    // the sketch, if one goes with this note
   try {
     body.attachments = await noteImages.upload();

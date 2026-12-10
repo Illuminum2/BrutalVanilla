@@ -11,7 +11,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-from . import build, preview, sprite, texture
+from . import build, held, preview, sprite, texture
 from .check import SNAKE, Report
 
 FOLDER = "items"
@@ -24,6 +24,7 @@ STAGES = ("concept",) + PARTS
 HELD = {"handheld": "minecraft:item/handheld",          # tools and weapons, gripped at the lower left
         "handheld_rod": "minecraft:item/handheld_rod",  # rods, held out in front
         "generated": "minecraft:item/generated"}        # everything else, held flat
+HELD_FOLDER = "held"                             # the held models the review page shows; not committed
 SHEET_SCALE = 8
 SPRITE_COLOURS = 12
 
@@ -142,6 +143,34 @@ def build_item(root: Path, item_id: str) -> list:
             done.append((folder / "game" / paths[kind], _write_text(folder / "game" / paths[kind], dumps(data))))
     done.append((folder / "preview" / "icons.png", preview.write(folder / "preview" / "icons.png", sheet(images))))
     return done
+
+
+def write_held(root: Path, item_id: str) -> None:
+    """Write held/<member>.bbmodel, each member's sprite as it is held (held.model), for every sprite that is
+    there and newer than its model or the card; remove those of members that are gone."""
+    folder = Path(root) / FOLDER / item_id
+    try:
+        card = tomllib.loads((folder / CARD).read_text(encoding="utf-8"))
+        wanted = members(card, item_id)
+    except (OSError, tomllib.TOMLDecodeError, TypeError, AttributeError):
+        return
+    preset = card.get("held") if card.get("held") in HELD and "held" in card.get("parts", []) else "generated"
+    for member in wanted:
+        source, path = folder / "game" / game_paths(member)["texture"], folder / HELD_FOLDER / f"{member}.bbmodel"
+        if not source.is_file():
+            path.unlink(missing_ok=True)
+            continue
+        newest = max(source.stat().st_mtime_ns, (folder / CARD).stat().st_mtime_ns)
+        if not path.is_file() or path.stat().st_mtime_ns < newest:
+            try:
+                data = held.model(member, Image.open(source), preset)
+            except (OSError, ValueError):
+                continue
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(data)
+    for path in (folder / HELD_FOLDER).glob("*.bbmodel") if (folder / HELD_FOLDER).is_dir() else []:
+        if path.stem not in wanted:
+            path.unlink()
 
 
 def _write_text(path: Path, text: str) -> bool:

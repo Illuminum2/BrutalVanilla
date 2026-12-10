@@ -1,13 +1,18 @@
-// The sign-off bar at the bottom: Approve a stage, Ship at the end, the confirm that ends a reopened stage, and
+// The sign-off bar at the bottom, for every pipeline: Approve a stage, Ship at the end, the confirm that ends a reopened stage, and
 // Reopen of a finished one, with what the agent is doing meanwhile.
 
-import { state } from "../core/state.js";
-import { t, stageName } from "../core/i18n.js";
-import { $, el, api, setStatus, ask } from "../core/helpers.js";
-import { loadNotes, openNotes } from "../core/notes.js";
-import { progress, whereBack, listening, agentWoken, loadAgent, renderStatus } from "../core/agent.js";
-import { STAGES, LAST_STAGE, reached, renderTabs, showTab } from "./stages.js";
-import { hasVariants } from "./variants.js";
+import { state, pipeline } from "./state.js";
+import { t, stageName } from "./i18n.js";
+import { $, el, api, setStatus, ask } from "./helpers.js";
+import { loadNotes, openNotes } from "./notes.js";
+import { progress, whereBack, listening, agentWoken, loadAgent, renderStatus } from "./agent.js";
+
+// What is the pipeline's: its stages in order, the last of them (where the primary button is Ship), whether
+// variants come after it (the mob's forms and coats), which tabs are reached and how one is shown.
+const stages = () => pipeline.stages();
+const lastStage = () => pipeline.lastStage();
+const hasVariants = () => pipeline.hasVariants();
+const reached = (tab) => pipeline.reached(tab);
 
 state.saving = false;          // an approval or Ship is being sent
 
@@ -19,7 +24,7 @@ function signState() {
   if (done.detour) return "detour";
   if (done.shipped) return "shipped";
   if (state.info.stage !== "concept" && !state.info.model) return "building";
-  if (hasVariants() && state.info.stage === LAST_STAGE && done.approved.includes(LAST_STAGE)) {
+  if (hasVariants() && state.info.stage === lastStage() && done.approved.includes(lastStage())) {
     return state.info.variants.every((v) => v.built) ? "ship" : "variants_building";
   }
   if (done.approved.includes(state.info.stage)) return "waiting";
@@ -28,7 +33,7 @@ function signState() {
 
 // Whether the primary button is Ship: in the last stage, and with variants after its approval (variants step).
 function shipNext() {
-  return state.info.stage === LAST_STAGE && (!hasVariants() || progress().approved.includes(LAST_STAGE));
+  return state.info.stage === lastStage() && (!hasVariants() || progress().approved.includes(lastStage()));
 }
 
 // The stage the bar offers to reopen: the shown tab's, once that stage is finished; after Ship the animation.
@@ -36,11 +41,11 @@ function reopenable() {
   const done = progress();
   if (!state.info || done.detour || state.saving || !listening()) return null;
   const tab = state.tab;
-  if (tab === "variants") return done.shipped ? LAST_STAGE : null;
+  if (tab === "variants") return done.shipped ? lastStage() : null;
   const finished = (stage) => done.shipped || done.approved.includes(stage)
-    || STAGES.indexOf(stage) < STAGES.indexOf(state.info.stage);
+    || stages().indexOf(stage) < stages().indexOf(state.info.stage);
   if (finished(tab)) return tab;
-  return done.shipped ? LAST_STAGE : null;
+  return done.shipped ? lastStage() : null;
 }
 
 export function renderSign() {
@@ -61,7 +66,7 @@ export function renderSign() {
   const again = reopenable();
   $("reopen").hidden = !again;
   if (again) {
-    $("reopen").textContent = progress().shipped && again === LAST_STAGE
+    $("reopen").textContent = progress().shipped && again === lastStage()
       ? t("back_to_animation") : t("reopen_stage", stageName(again));
     $("reopen").dataset.stage = again;
   }
@@ -90,7 +95,7 @@ async function sendEvent(body) {
   } finally {
     state.saving = false;
     renderSign();
-    renderTabs();
+    pipeline.renderTabs();
     renderStatus();
   }
 }
@@ -105,7 +110,7 @@ $("approve").addEventListener("click", async () => {
   const kind = shipNext() ? "ship" : "stage_ok";
   if (open.length && !await ask(t("ask_open", open.length))) return;
   await sendEvent({ kind });
-  if (kind === "stage_ok" && reached("variants")) showTab("variants");     // the variants step comes next
+  if (kind === "stage_ok" && hasVariants() && reached("variants")) pipeline.showTab("variants");     // the variants step comes next
 });
 
 // Reopen a finished stage: a detour. The approvals stay; one confirm later returns to where the mob is now.
@@ -119,7 +124,7 @@ $("reopen").addEventListener("click", () => {
   d.addEventListener("close", async () => {
     if (d.returnValue !== "yes") return;
     await sendEvent({ kind: "reopen", stage, text: $("reopennote").value.trim() });
-    if (reached(state.info.stage)) showTab(state.info.stage);     // the result with every later stage applied
+    if (reached(state.info.stage)) pipeline.showTab(state.info.stage);     // the result with every later stage applied
   }, { once: true });
   d.showModal();
 });

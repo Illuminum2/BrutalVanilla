@@ -6,10 +6,11 @@ format here first, then the tools. The repository's folders are in
 blocks only.
 
 **The pipeline is being built.** The tools so far build and check an
-item's icon and how it is held (`build`, `check`). Claiming an item, its
-review page and shipping it do not exist yet, and neither does the
-placed stage, so there is no workflow to follow and no item to make
-until the owner opens the pipeline.
+item's icon and how it is held (`build`, `check`) and show it on the
+review page (`review`, `notes`). Claiming an item and shipping it do
+not exist yet, and neither does the placed stage, so there is no
+workflow to follow and no item to make until the owner opens the
+pipeline.
 
 ## An item folder
 
@@ -23,6 +24,9 @@ items/<id>/
     models/item/<item>.json     the model: the sprite, and how it is held
     textures/item/<item>.png    the sprite, 16×16
   preview/icons.png   the sprites of all members side by side, enlarged, written by `build`
+  held/<item>.bbmodel the sprite in a hand, for the review page's Held tab; written by `review` (never committed)
+  review/notes.json   the reviewer's notes and approvals from the review page (committed)
+  review/, refs/      the rest of the review page's files and the reference images (never committed)
 ```
 
 `<id>` is `snake_case`. A folder makes one item, `<id>`, or a family of
@@ -75,6 +79,28 @@ of the game's three poses: `handheld` (tools and weapons, gripped at the
 lower left), `handheld_rod` (rods, held out in front) and `generated`
 (everything else, held flat). Without the part `held` an item is
 `generated`. A model of its own in the hand is not built yet.
+
+## The review page
+
+`python tools/assets.py review <id>` starts the page for an item as it
+does for a mob, and `notes <id>` reads, answers and waits for the
+reviewer's notes. Its tabs are the item's stages:
+
+- **Concept:** the card's facts, the references and `concept.md`,
+  whose headings take notes.
+- **Icon:** the chosen member's sprite large, texel by texel, and every
+  member in an inventory slot at the game's size and twice that. A click
+  on a texel writes a note on it (Shift+click adds texels); `notes`
+  names them as `(x, y)`, x from the left and y from the top, as
+  `icon.py` counts them.
+- **Held:** the sprite one texel thick in a right arm, to turn and zoom,
+  with another member beside it if wanted. The pose is the game's own
+  for the card's `held`, seen from outside (third person): the holding
+  arm raised, the hand's offset, and the pose's turn, shift and scale.
+  The arm is a grey box and not part of the item. A click writes a note
+  on a point of the model; its cubes are named `t_<x>_<y>` after the
+  texel they come from. First person, the ground, a frame and the left
+  hand are not shown yet.
 
 ## Rules the checker enforces
 

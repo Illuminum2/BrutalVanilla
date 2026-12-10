@@ -18,3 +18,7 @@ mobs/*/review/source/
 mobs/*/review/changes/
 mobs/*/options/
 .worktrees/
+items/*/held/
+items/*/refs/
+items/*/review/*
+!items/*/review/notes.json

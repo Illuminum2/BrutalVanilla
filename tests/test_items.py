@@ -10,7 +10,7 @@ import numpy as np
 from PIL import Image
 
 import helpers  # noqa: F401  (puts the tools on sys.path)
-from brutalvanilla import cli, items, sprite
+from brutalvanilla import bbmodel, cli, held, items, review, sprite
 from brutalvanilla.build import BuildError
 
 RAMPS = {"test_wood": "3b2a1a\n5c4326\n7d5c34\n", "test_flint": "22252b\n3a3f48\n565c68\n7b8290\n",
@@ -240,6 +240,125 @@ class Check(ItemCase):
         knife = self.knife()
         (knife.root / "mobs" / "knife").mkdir(parents=True)
         self.assertProblem(knife.check(), "'knife' is also a mob")
+
+
+class Held(ItemCase):
+    def test_a_cube_per_texel_and_the_arm(self):
+        knife = self.knife()
+        items.write_held(knife.root, "knife")
+        model = bbmodel.load(knife.folder / "held" / "flint_knife.bbmodel")
+        self.assertEqual(sorted(c.name for c in model.cubes),
+                         sorted(["arm", "t_4_10", "t_5_10", "t_5_9", "t_6_9", "t_6_8", "t_7_8"]))
+        self.assertEqual([g.name for g in model.groups()], ["hold", "item", "arm"])
+        self.assertTrue(all(c.size == (1.0, 1.0, 1.0) for c in model.cubes if c.name != "arm"))
+
+    def test_the_tool_pose_points_forward_and_up(self):
+        """A tool's sprite runs from the grip at its lower left to the tip at its upper right: in the hand the
+        tip is ahead of the grip (-z is the front) and, with the holding arm raised, above it."""
+        knife = self.knife()
+        items.write_held(knife.root, "knife")
+        model = bbmodel.load(knife.folder / "held" / "flint_knife.bbmodel")
+        from brutalvanilla import geometry
+        centre = {cube.name: (matrix @ np.array([*np.add(cube.from_, cube.to) / 2, 1]))[:3]
+                  for cube, matrix in geometry.cube_matrices(model)}
+        grip, tip = centre["t_4_10"], centre["t_7_8"]
+        self.assertLess(tip[2], grip[2])
+        self.assertGreater(tip[1], grip[1])
+
+    def test_only_written_when_the_sprite_or_the_card_is_newer(self):
+        knife = self.knife()
+        items.write_held(knife.root, "knife")
+        path = knife.folder / "held" / "bone_knife.bbmodel"
+        before = path.stat().st_mtime_ns
+        items.write_held(knife.root, "knife")
+        self.assertEqual(path.stat().st_mtime_ns, before)
+        knife.edit_card('bone_knife = { blade = "test_bone" }\n', "")
+        items.write_held(knife.root, "knife")
+        self.assertFalse(path.exists())
+
+    def test_every_pose_is_a_rotation(self):
+        for preset in held.DISPLAY:
+            origin, turn, grow = held.pose(preset)
+            self.assertEqual(len(origin), 3)
+            self.assertAlmostEqual(grow, 1 / held.DISPLAY[preset][2])
+
+
+class ReviewPage(ItemCase):
+    def app(self, knife=None):
+        knife = knife or self.knife()
+        return knife, review.App(knife.root, "knife")
+
+    def call(self, app, method, path, body=None):
+        reply = app.handle(method, path, {}, json.dumps(body).encode() if body is not None else b"")
+        return reply.status, json.loads(reply.body) if reply.content_type.startswith("application/json") else reply.body
+
+    def test_info_names_the_items_stages_and_held_models(self):
+        _, app = self.app()
+        status, info = self.call(app, "GET", "/api/info")
+        self.assertEqual(status, 200)
+        self.assertEqual((info["pipeline"], info["stage"], info["stages"]), ("item", "icon", ["concept", "icon", "held"]))
+        self.assertEqual(info["models"], ["flint_knife.bbmodel", "bone_knife.bbmodel"])
+        self.assertEqual(info["model"], "flint_knife.bbmodel")
+
+    def test_the_page_is_the_items(self):
+        _, app = self.app()
+        status, page = self.call(app, "GET", "/")
+        self.assertEqual(status, 200)
+        self.assertIn(b'src="/item/main.js"', page)
+
+    def test_the_item_and_its_sprites(self):
+        _, app = self.app()
+        _, item = self.call(app, "GET", "/api/item")
+        self.assertEqual([m["id"] for m in item["members"]], ["flint_knife", "bone_knife"])
+        self.assertEqual(item["card"]["held"], "handheld")
+        status, png = self.call(app, "GET", "/sprites/bone_knife.png")
+        self.assertEqual((status, png[:4]), (200, b"\x89PNG"))
+        self.assertEqual(self.call(app, "GET", "/sprites/iron_knife.png")[0], 404)
+
+    def test_before_the_sprite_is_built_there_is_no_model(self):
+        knife = self.knife(built=False)
+        _, app = self.app(knife)
+        _, info = self.call(app, "GET", "/api/info")
+        self.assertEqual((info["model"], info["models"]), (None, []))
+        self.assertEqual(self.call(app, "GET", "/api/item")[1]["members"][0]["stamp"], None)
+
+    def test_a_note_on_texels(self):
+        knife, app = self.app()
+        status, note = self.call(app, "POST", "/api/notes", {"text": "too dark", "stage": "icon", "target": {
+            "kind": "texel", "item": "bone_knife", "texels": [[5, 10], [6, 9], [5, 10]]}})
+        self.assertEqual(status, 201)
+        self.assertEqual(note["target"], {"kind": "texel", "item": "bone_knife", "texels": [[5, 10], [6, 9]]})
+        text = "\n".join(review.note_text(review.load_notes(knife.folder)["notes"][0], "knife"))
+        self.assertIn("the sprite of bone_knife, texels (5, 10), (6, 9) (x from the left, y from the top)", text)
+        review.resolve(knife.folder, 1, "lightened by one step")
+        self.assertEqual(review.load_notes(knife.folder)["notes"][0]["status"], "resolved")
+
+    def test_notes_that_do_not_fit_are_refused(self):
+        _, app = self.app()
+        for body, problem in (
+                ({"text": "x", "stage": "model"}, "stage must be one of concept, icon, held"),
+                ({"text": "x", "stage": "icon", "target": {"kind": "texel", "item": "iron_knife", "texels": [[0, 0]]}},
+                 "the item has no member 'iron_knife'"),
+                ({"text": "x", "stage": "icon", "target": {"kind": "texel", "item": "bone_knife", "texels": [[16, 0]]}},
+                 "texels must be 1 to 20 [x, y] of the sprite")):
+            with self.subTest(problem):
+                status, reply = self.call(app, "POST", "/api/notes", body)
+                self.assertEqual((status, reply["error"]), (400, problem))
+
+    def test_a_note_on_the_concepts_heading(self):
+        knife = self.knife()
+        knife.write("concept.md", "# Knife\n\n## Look\n\nNarrow.\n")
+        _, app = self.app(knife)
+        status, note = self.call(app, "POST", "/api/notes", {"text": "wider", "stage": "concept", "target": {
+            "kind": "heading", "file": "concept.md", "heading": "Look"}})
+        self.assertEqual((status, note["target"]["heading"]), (201, "Look"))
+
+    def test_progress_counts_in_the_items_stages(self):
+        knife, app = self.app()
+        data = review.load_notes(knife.folder)
+        data["events"] += [{"kind": "stage_ok", "stage": "icon", "at": review.now(), "open_notes": []}]
+        review.save_notes(knife.folder, data)
+        self.assertEqual(self.call(app, "GET", "/api/notes")[1]["progress"]["approved"], ["icon"])
 
 
 if __name__ == "__main__":
