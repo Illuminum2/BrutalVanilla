@@ -6,10 +6,17 @@
       "open_notes": [],
       "page_lang": "de",
       "stage": "concept"
+    },
+    {
+      "at": "2026-12-10T13:44:37Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "de",
+      "stage": "model"
     }
   ],
   "mob": "fennec_fox",
-  "next": 2,
+  "next": 3,
   "notes": [
     {
       "camera": null,
@@ -77,6 +84,43 @@
       "stage": "concept",
       "status": "accepted",
       "text": ""
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": true,
+        "grid": false,
+        "height": 697,
+        "part": null,
+        "pitch": 14.0,
+        "time": 0.0,
+        "width": 1346,
+        "yaw": 30.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-10T13:42:29Z",
+      "model": "fennec_fox.bbmodel",
+      "number": 2,
+      "original": "mach es ein bisschen detailierter aber nicht zu viel mehr boxen",
+      "page_lang": "de",
+      "point": null,
+      "reply": {
+        "at": "2026-12-10T13:43:25Z",
+        "change": "817f219fd454",
+        "text": "Boxes 10 -> 12. Body: torso 4x4x7 -> chest 4x4x3 (y 3..7) + loin 4x3x5 (y 4..7): the belly tucked up a texel behind the chest; hind legs 1x4x2 -> 1x5x2 (4 showing, front 3). Tail: one 2x3x6 -> root 2x2x3 hanging 30 deg + brush 2x3x4 hanging 10 deg more, the brush a texel deeper (bushy end). Muzzle: own group tipped 10 deg nose down, the nose bridge slopes. Nose to rump stays 11, overall 0.46 x 0.68 x 0.96 blocks."
+      },
+      "stage": "model",
+      "status": "accepted",
+      "text": "Make it a little more detailed, but not many more boxes",
+      "version": {
+        "built": "2026-12-10T13:41:53Z",
+        "hash": "613b0dbb0768"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "model"
+      }
     }
   ]
 }
