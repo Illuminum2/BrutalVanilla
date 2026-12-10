@@ -12,11 +12,26 @@ palettes = []
 authors = ["AntonGschwendtner"]
 tools = "build.py with a coding agent"
 
+[animations]
+walk = "Short-stepped four-beat walk, the head nodding, ears and tail following"
+trot = "The short bursts when hurrying: diagonal pairs, a bouncing body, ears flapping"
+run = "Panic after a hit: a short gallop, ears back, the tail straight"
+breathe = "The round barrel widens and settles"
+sway = "The head drifts a little to each side and nods"
+graze = "Rooting: snout in the soil, shoving forward in short pushes (the loop); up again"
+sleep = "Down on its knees, then it flops onto its side; asleep with slow breathing and an ear flick (the loop); sits up on the front legs, stands and shakes"
+sniff = "The snout lifts and works the air in quick small nods"
+ear_flick = "An ear flicks back and out"
+tail_swish = "The curled tail flicks to one side and the other"
+
+[planned]
+wallow = "Lying down and rolling in mud on its side, then up and a shake"
+
 [forms]
-male = "the boar, heavier in the shoulders, with small tusks"
-young = "piglet with a large head, a short body and short legs"
+male = "The boar: heavier in the shoulders, with small tusks"
+young = "The piglet: a large head, a short body and short legs; plain pink, not striped"
 
 [coats]
-dark = "black coat; warm places"
-spotted = "pink with dark patches; any farm"
-highland = "thick curly woolly coat; cold places"
+dark = "Near-black skin and coat; warm places"
+spotted = "Pink with dark patches; any farm"
+highland = "Thick, curly woolly coat; cold places"

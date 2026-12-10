@@ -1,0 +1,136 @@
+{
+  "events": [
+    {
+      "at": "2026-12-10T15:18:24Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "de",
+      "stage": "concept"
+    }
+  ],
+  "mob": "domestic_pig",
+  "next": 2,
+  "notes": [
+    {
+      "camera": null,
+      "created": "2026-12-10T15:18:05Z",
+      "model": null,
+      "number": 1,
+      "page_lang": "de",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-10T15:00:02Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Boar (male)",
+                "Piglet (young)"
+              ],
+              "text": ""
+            },
+            "header": "Forms",
+            "kind": "multiple",
+            "options": [
+              {
+                "description": "heavier shoulders, small tusks",
+                "label": "Boar (male)",
+                "recommended": true
+              },
+              {
+                "description": "big head, short body and legs",
+                "label": "Piglet (young)",
+                "recommended": true
+              }
+            ],
+            "question": "Which forms should be made after the main model?"
+          },
+          {
+            "answer": {
+              "picked": [
+                "Dark coat",
+                "Spotted coat",
+                "Woolly coat (highland)"
+              ],
+              "text": ""
+            },
+            "header": "Coats",
+            "kind": "multiple",
+            "options": [
+              {
+                "description": "near-black",
+                "label": "Dark coat",
+                "recommended": true
+              },
+              {
+                "description": "pink with dark patches",
+                "label": "Spotted coat",
+                "recommended": true
+              },
+              {
+                "description": "thick curly wool",
+                "label": "Woolly coat (highland)",
+                "recommended": true
+              }
+            ],
+            "question": "Which coats should be made after the main model?"
+          },
+          {
+            "answer": {
+              "picked": [
+                "Upright, tipped forward"
+              ],
+              "text": ""
+            },
+            "header": "Ears",
+            "kind": "single",
+            "options": [
+              {
+                "description": "like a Large White; reads clearly from far",
+                "label": "Upright, tipped forward",
+                "recommended": true
+              },
+              {
+                "description": "like a Landrace or the black pig",
+                "label": "Floppy, over the eyes",
+                "recommended": false
+              }
+            ],
+            "question": "Which ears should the pink pig have?"
+          },
+          {
+            "answer": {
+              "picked": [
+                "Yes, walk, trot and run"
+              ],
+              "text": ""
+            },
+            "header": "Gaits",
+            "kind": "single",
+            "options": [
+              {
+                "description": "",
+                "label": "Yes, walk, trot and run",
+                "recommended": true
+              },
+              {
+                "description": "",
+                "label": "Only walk and run; trot later",
+                "recommended": false
+              }
+            ],
+            "question": "Make the trot (the short bursts from the idea) now, beside walk and run?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T15:18:18Z",
+        "change": "355e5783a418",
+        "text": "All four taken as answered: forms male and young, coats dark, spotted and highland (all already in the card); upright ears tipped forward, now written in behaviour.md; walk, trot and run are made in this pull request (all three in [animations])."
+      },
+      "stage": "concept",
+      "status": "resolved",
+      "text": ""
+    }
+  ]
+}

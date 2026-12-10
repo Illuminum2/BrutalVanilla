@@ -17,3 +17,5 @@ between calls, every download worked.
 
 On a 429, say that Wikimedia limits the requests, then wait and try
 again once or twice.
+
+Also domestic_pig, concept: the fourth search in a row of `refs --search` got the 429 and the same "is this machine offline?" message; the next search a minute later worked.
