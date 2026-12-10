@@ -6,7 +6,7 @@ real_animal = "Chicken (Gallus gallus domesticus)"
 habitat = "Farmyards and village edges"
 size = { length = 0.5, height = 0.6, width = 0.3 }   # blocks, standing
 neighbours = ["chicken", "parrot"]
-stage = "concept"
+stage = "model"
 source = "script"
 palettes = []
 authors = ["raphael"]

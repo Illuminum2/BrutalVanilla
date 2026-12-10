@@ -6,10 +6,17 @@
       "open_notes": [],
       "page_lang": "en",
       "stage": "concept"
+    },
+    {
+      "at": "2026-12-10T13:36:52Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "model"
     }
   ],
   "mob": "chicken",
-  "next": 2,
+  "next": 3,
   "notes": [
     {
       "camera": null,
@@ -87,8 +94,79 @@
         "text": "Forms male and young and the coat dark are in the card; spotted is out. take_off and land stay in [planned]."
       },
       "stage": "concept",
-      "status": "resolved",
+      "status": "accepted",
       "text": ""
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": true,
+        "grid": false,
+        "height": 882,
+        "part": null,
+        "pitch": 15.0,
+        "time": 0.0,
+        "width": 738,
+        "yaw": 42.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-10T13:35:49Z",
+      "model": "chicken.bbmodel",
+      "number": 2,
+      "page_lang": "en",
+      "point": {
+        "cube": "leg_left",
+        "face": "north",
+        "part": "body/leg_left",
+        "pivot": [
+          -2.0,
+          4.0,
+          0.0
+        ],
+        "pixel": [
+          410,
+          672
+        ],
+        "position": [
+          -1.95,
+          0.37,
+          -1.0
+        ],
+        "side": "front",
+        "texel": [
+          34,
+          17
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T13:36:18Z",
+        "change": "6d90c3262728",
+        "evidence": {
+          "region": [
+            378,
+            640,
+            442,
+            704
+          ],
+          "region_changed": 3637,
+          "region_pixels": 4096,
+          "view_changed": 24256,
+          "view_pixels": 650916
+        },
+        "text": "Each leg is now a thin shank 1x3x1 (was 1x4x2) on a foot 3x1x4: three toes reaching 2 texels forward of the shank and the hind toe 1 behind (the toes get painted in the texture stage). The feet stand 2 texels apart; 13 boxes (was 11), the capercaillie has 14."
+      },
+      "stage": "model",
+      "status": "resolved",
+      "text": "make the feet a bit more realistic",
+      "version": {
+        "built": "2026-12-10T13:34:46Z",
+        "hash": "a092b92a6604"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "model"
+      }
     }
   ]
 }
