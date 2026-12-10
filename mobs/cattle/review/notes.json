@@ -20,10 +20,17 @@
       "open_notes": [],
       "page_lang": "en",
       "stage": "texture"
+    },
+    {
+      "at": "2026-12-10T13:56:48Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "animated"
     }
   ],
   "mob": "cattle",
-  "next": 6,
+  "next": 8,
   "notes": [
     {
       "camera": null,
@@ -413,6 +420,94 @@
       "stage": "texture",
       "status": "accepted",
       "text": ""
+    },
+    {
+      "camera": {
+        "animation": "sleep",
+        "flat": false,
+        "grid": false,
+        "height": 830,
+        "part": null,
+        "pitch": 14.0,
+        "time": 0.0,
+        "width": 1430,
+        "yaw": 132.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-10T13:41:38Z",
+      "model": "cattle.bbmodel",
+      "number": 6,
+      "page_lang": "en",
+      "playback": {
+        "fps": 30,
+        "frame": 0,
+        "frames": 541,
+        "length": 18.0,
+        "playing": false
+      },
+      "point": null,
+      "reply": {
+        "at": "2026-12-10T13:53:41Z",
+        "change": "c64f361a3d05",
+        "text": "The tail now only swings back from its rest line: in the walk its pitch was -3..+3 degrees (the forward half pushed its end about 0.6 texel into the barrel), now -7..-1; trot stays -12..-4 and run -43..-27. The sideways swish swings behind the barrel's back face and does not enter it."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "The tail clips a bit much on movement",
+      "version": {
+        "built": "2026-12-10T13:40:13Z",
+        "hash": "8eba4e5befff"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": "trot",
+        "flat": false,
+        "grid": false,
+        "height": 830,
+        "part": null,
+        "pitch": 18.0,
+        "time": 0.5,
+        "width": 1430,
+        "yaw": 77.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-10T13:43:58Z",
+      "model": "cattle.bbmodel",
+      "number": 7,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 30,
+        "frames": 42,
+        "length": 0.7,
+        "playing": false
+      },
+      "point": null,
+      "reply": {
+        "at": "2026-12-10T13:53:41Z",
+        "change": "c64f361a3d05",
+        "text": "Less tall and head up: legs 12 -> 11 texels, back 22 -> 21 (1.31 blocks, horns 23); the head raised 2 texels against the body (skull 12..19 -> 14..21, its top level with the back; neck 13..20 unchanged). Walk, trot and run measured again: slide 0.02, sink 0.04 texel at most, no warnings. The texture's height rules now count from the belly, so the patches stay as approved."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "Make the main a bit less tall and move the head up",
+      "version": {
+        "built": "2026-12-10T13:40:13Z",
+        "hash": "8eba4e5befff"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 30,
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
     }
   ]
 }

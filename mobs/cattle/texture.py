@@ -32,6 +32,7 @@ HORNS = ("horn_right", "horn_left", "horn_tip_right", "horn_tip_left")
 HOOF_TOP = 2      # the lowest 2 rows of each leg are hoof
 SOCK_TOP = 6      # white up to here on the legs, a ragged edge
 PATCH = 0.60      # noise above this is a white patch on the body
+BELLY = 10        # the barrel's underside (build.py): the height rules are measured from it
 
 
 def shading(p):
@@ -41,7 +42,7 @@ def shading(p):
     s -= (p.ny < -0.5) * 1.5                    # bottoms
     s -= (np.abs(p.nx) > 0.5) * 0.3             # sides
     s -= (p.nz > 0.5) * 0.8                     # backs
-    s += (p.y - 16) / 12                        # lighter up the back, darker to the belly
+    s += (p.y - BELLY - 5) / 12                        # lighter up the back, darker to the belly
     legs = np.isin(p.cube, LEGS)
     s -= legs * np.clip((10 - p.y) / 10, 0, 1) * 0.8   # legs darken downwards
     s -= (p.joint < 1) & ~(legs & (p.y > 10))   # occlusion where boxes meet, not on the legs' top rows
@@ -60,7 +61,7 @@ def is_white(p):
     """Where the coat is white: patches on the flanks, the belly, the socks, the blaze."""
     body = np.isin(p.cube, ("barrel", "neck", "dewlap"))
     patch = body & (p.noise(4.5, seed=7) > PATCH)
-    belly = body & ((p.ny < -0.5) | (p.y < 12 + 1.5 * p.noise(2.0, seed=11)))
+    belly = body & ((p.ny < -0.5) | (p.y < BELLY + 1 + 1.5 * p.noise(2.0, seed=11)))
     legs = np.isin(p.cube, LEGS) & (p.y < SOCK_TOP + 2 * p.noise(1.5, seed=13))
     # the blaze: down the middle of the face and over the forehead, a wobbly edge
     blaze = (p.cube == "skull") & (np.abs(p.x) < 2.2 + 1.2 * p.noise(1.5, seed=17)) & ((p.nz < -0.5) | (p.ny > 0.5))
