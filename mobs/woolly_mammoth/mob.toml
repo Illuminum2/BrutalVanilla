@@ -6,7 +6,7 @@ real_animal = "Woolly mammoth (Mammuthus primigenius), extinct"
 habitat = "Cold steppes, tundra and the edges of the ice, in herds"
 size = { length = 5.5, height = 3.4, width = 2 }   # blocks, standing
 neighbours = ["polar_bear", "camel", "cow"]
-stage = "concept"
+stage = "model"
 source = "script"
 palettes = []
 authors = ["MaxLettner"]
