@@ -9,7 +9,10 @@ its own pipeline ([pipelines](../AGENTS.md#pipelines-find-yours-first)),
 and none of its guides, skills or stages apply here.
 
 **The pipeline is not open yet.** Make an item only when the owner asks
-for it. The stages are the concept, the icon and how it is held; the
+for it, unless its issue says otherwise. Every item has an issue
+labelled `item`, written with the **Item (owner)** form; `claim` sets it
+to `status: concept`, and you keep its `status:` label at the card's
+stage ([the item's issue](../docs/items/workflow.md#the-items-issue)). The stages are the concept, the icon and how it is held; the
 placed stage (a block in the world), an item's own 3D model in the hand
 and updates of a merged item do not exist yet. If a task needs one of
 them, say so and stop; do not build it another way.
