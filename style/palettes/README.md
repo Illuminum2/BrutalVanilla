@@ -62,3 +62,4 @@ uses ([palette rule](../style-guide.md#textures)).
 | `lynx_dark.hex` | New | Lynx ear tufts, tail tip and spots, 4 near-black warm greys: hue 14° to 26°, saturation 0.10 to 0.17, lightness 0.08 to 0.26 (no pure black) |
 | `lynx_fur_red.hex` | New | Reddish lynx coat (spotted variant), 7 shades: hue 10° to 34°, saturation 0.32 to 0.55, lightness 0.18 to 0.66 |
 | `lynx_fur_grey.hex` | New | Pale grey winter lynx coat (snow variant), 7 shades: hue 220° (cool) to 40° (warm), saturation 0.05 to 0.11, lightness 0.22 to 0.81 |
+| `pig_skin.hex` | New | Domestic pig skin, pink, 7 shades: hue 338° (cool mauve) to 14° (warm), saturation 0.16 to 0.64, lightness 0.22 to 0.80 |

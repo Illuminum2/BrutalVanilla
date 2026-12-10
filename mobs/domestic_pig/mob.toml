@@ -6,9 +6,9 @@ real_animal = "Domestic pig (Sus domesticus)"
 habitat = "Farmyards, pastures and the edges of woods near farms"
 size = { length = 1.3, height = 0.9, width = 0.6 }   # blocks, standing
 neighbours = ["pig", "cow"]
-stage = "model"
+stage = "texture"
 source = "script"
-palettes = []
+palettes = ["pig_skin", "boar_tusk"]
 authors = ["AntonGschwendtner"]
 tools = "build.py with a coding agent"
 

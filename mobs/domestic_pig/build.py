@@ -38,6 +38,8 @@ Face (front of the skull, 8 wide x 7 high, rows y 6..12, top row first; E eye, S
 
 from brutalvanilla.build import Box, Model, Part, mirror
 
+import texture
+
 # Measures as names, so the forms (male, young) can change them.
 TORSO = (10, 9, 14)
 SKULL = (8, 7, 5)
@@ -79,4 +81,8 @@ def build(form=None):
     tail = body.add(Part("tail", rotation=(-30, 0, 0)))   # stands out from the rump; the curl is painted
     tail_plane = tail.add(Box("tail", TAIL)).attach(torso, "back", align=["top"], offset={"bottom": 1})
     tail.pivot = tail_plane.point("top")
+
+    name = mob.name if form is None else f"{mob.name}_{form}"
+    mob.add_texture(name, texture.paint(mob, form=form))
+    mob.add_texture(f"{name}_blink", texture.paint(mob, blink=True, form=form))
     return mob
