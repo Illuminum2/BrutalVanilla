@@ -45,72 +45,106 @@ from brutalvanilla.build import Box, Model, Part, mirror
 
 import texture
 
-CHEST = (12, 10, 14)
-CHEST_FRONT = -9          # z of the chest's front face
-LOIN = (10, 8, 7)
-PELVIS = (8, 6, 6)
-NECK = (10, 8, 7)
+# The measures per model (texels, w x h x l), and k: its length against the bull's, which scales every
+# move in texels (strides, lifts). The bull is the main model (the part list above).
+BULL = dict(chest=(12, 10, 14), chest_front=-9, loin=(10, 8, 7), pelvis=(8, 6, 6), neck=(10, 8, 7),
+            skull=(8, 6, 6), muzzle=(6, 5, 5), jaw=(4, 1, 5), fore=(2, 7, 6), fore_back=2, hind=(2, 4, 7),
+            tail=(2, 1, 3), k=1.0, down=1.0)
+# The cow: about 0.8 of the bull's length and height (real: 1.6-2.0 m against 2.0-2.5 m), a slimmer
+# neck, and a flatter, slimmer head: the muzzle as high as the skull's lower part, 4 wide (the bull's 6).
+COW = dict(chest=(10, 8, 12), chest_front=-8, loin=(8, 7, 6), pelvis=(6, 5, 5), neck=(8, 5, 6),
+           skull=(6, 5, 5), muzzle=(4, 4, 4), jaw=(2, 1, 4), fore=(2, 6, 4), fore_back=2, hind=(2, 3, 6),
+           tail=(2, 1, 2), k=0.83, down=1.12)
+# The pup of a few weeks: about half the bull's length, round (the chest nearly as wide as long), a
+# large head on almost no neck, a short snout, small flippers.
+PUP = dict(chest=(8, 6, 7), chest_front=-4, loin=(6, 5, 4), pelvis=(4, 4, 3), neck=(6, 5, 3),
+           skull=(6, 5, 5), muzzle=(4, 3, 2), jaw=(2, 1, 2), fore=(2, 4, 4), fore_back=1, hind=(1, 2, 4),
+           tail=(2, 1, 2), k=0.5, down=0.33)
+MEASURES = {None: BULL, "female": COW, "young": PUP}
 NECK_TILT = 20            # degrees the neck rises forward at rest; the head is turned back level
 FORE_REST = -25           # degrees the fore flippers lie back at rest
-SKULL = (8, 6, 6)
-MUZZLE = (6, 5, 5)
-JAW = (4, 1, 5)
-FORE_FLIPPER = (2, 7, 6)    # note 8: was 2x6x4
-HIND_FLIPPER = (2, 4, 7)
+
+# What the animations need of the model being built, set by build(): the bull's here. down scales
+# how far the neck bends to lay the head on the ground (eating, asleep): the pup's large head on its
+# short neck is nearly there at rest, the cow's flatter head needs a little more (measured: the head's
+# lowest point 0.04 to 0.07 below the ground on every model).
+FIT = {"down": 1.0, "k": 1.0, "chest_back": (0, 0, 5), "hind_root": (0, 2, 15), "shoulder": (6, 8, -4),
+       "fore_ground": 0.39, "loin_to_root": 11, "right_edge": (6, 0, -2)}
 
 
 def build(form=None):
+    """The main model (the bull), or a form: "female" (the cow) or "young" (the white pup)."""
+    m = MEASURES[form]
     mob = Model("grey_seal")
 
-    body = mob.add(Part("body", pivot=(0, 5, -2)))
-    cw, ch, cl = CHEST
-    chest = body.add(Box("chest", CHEST)).at((-cw // 2, 0, CHEST_FRONT))
-    chest_back = CHEST_FRONT + cl
+    cw, ch, cl = m["chest"]
+    chest_front = m["chest_front"]
+    body = mob.add(Part("body", pivot=(0, ch // 2, chest_front + cl // 2)))
+    chest = body.add(Box("chest", m["chest"])).at((-cw // 2, 0, chest_front))
+    chest_back = chest_front + cl
 
-    # The neck leaves the chest's front low, a texel inside it, and rises forward at NECK_TILT; the
-    # head on it is turned back level. Children are placed as if the neck were not turned.
-    neck = body.add(Part("neck", pivot=(0, 6, CHEST_FRONT + 1), rotation=(NECK_TILT, 0, 0)))
-    nw, nh, nl = NECK
-    neck_front = CHEST_FRONT + 1 - nl
-    neck_box = neck.add(Box("neck", NECK)).at((-nw // 2, 2, neck_front))
+    # The neck leaves the chest's front low, a texel inside it, its top level with the chest's, and
+    # rises forward at NECK_TILT; the head on it is turned back level. Children are placed as if the
+    # neck were not turned.
+    nw, nh, nl = m["neck"]
+    neck_low = ch - nh
+    neck = body.add(Part("neck", pivot=(0, neck_low + nh // 2, chest_front + 1), rotation=(NECK_TILT, 0, 0)))
+    neck_front = chest_front + 1 - nl
+    neck_box = neck.add(Box("neck", m["neck"])).at((-nw // 2, neck_low, neck_front))
 
-    head = neck.add(Part("head", pivot=(0, 6, neck_front + 1), rotation=(-NECK_TILT, 0, 0)))
-    skull = head.add(Box("skull", SKULL)).attach(neck_box, "front", inset=1)
-    muzzle = head.add(Box("muzzle", MUZZLE)).attach(skull, "front", align=["bottom"])
+    head = neck.add(Part("head", pivot=(0, neck_low + nh // 2, neck_front + 1), rotation=(-NECK_TILT, 0, 0)))
+    skull = head.add(Box("skull", m["skull"])).attach(neck_box, "front", inset=1)
+    muzzle = head.add(Box("muzzle", m["muzzle"])).attach(skull, "front", align=["bottom"])
     jaw = head.add(Part("jaw"))
-    jaw_box = jaw.add(Box("jaw", JAW)).attach(muzzle, "bottom", align=["front"])
+    jaw_box = jaw.add(Box("jaw", m["jaw"])).attach(muzzle, "bottom", align=["front"])
     jaw.pivot = jaw_box.point("back", "top")
 
-    # Fore flippers: at the chest's sides, a texel inside, 2 texels behind its front; at rest they
-    # lie back along the body (FORE_REST), the tip behind the shoulder.
+    # Fore flippers: at the chest's sides, a texel inside, behind its front; at rest they lie back
+    # along the body (FORE_REST), the tip behind the shoulder.
     fore = Part("front_leg_right", rotation=(FORE_REST, 0, 0))
-    flipper = fore.add(Box("front_leg_right", FORE_FLIPPER)).attach(
-        chest, "right", align=["bottom", "front"], inset=1, offset={"back": 2, "top": 1})
+    flipper = fore.add(Box("front_leg_right", m["fore"])).attach(
+        chest, "right", align=["bottom", "front"], inset=1, offset={"back": m["fore_back"], "top": 1})
     fore.pivot = flipper.point("top")
     body.add(fore)
     body.add(mirror(fore))
 
     # The lower back: loin and pelvis taper towards the tail; the joint is at the chest's back.
-    hips = body.add(Part("hips", pivot=(0, 4, chest_back - 1)))
-    loin = hips.add(Box("loin", LOIN)).attach(chest, "back", align=["bottom"], inset=1)
-    pelvis = hips.add(Box("pelvis", PELVIS)).attach(loin, "back", align=["bottom"], inset=1)
-    pelvis_back = chest_back - 1 + LOIN[2] - 1 + PELVIS[2]
+    lw, lh, ll = m["loin"]
+    hips = body.add(Part("hips", pivot=(0, lh // 2, chest_back - 1)))
+    loin = hips.add(Box("loin", m["loin"])).attach(chest, "back", align=["bottom"], inset=1)
+    pelvis = hips.add(Box("pelvis", m["pelvis"])).attach(loin, "back", align=["bottom"], inset=1)
+    pelvis_back = chest_back - 1 + ll - 1 + m["pelvis"][2]
 
-    tail = hips.add(Part("tail", pivot=(0, 4, pelvis_back - 1)))
-    tail.add(Box("tail", (2, 1, 3))).attach(pelvis, "back", align=["bottom"], inset=1, offset={"top": 4})
+    ph = m["pelvis"][1]
+    tail = hips.add(Part("tail", pivot=(0, ph - 2, pelvis_back - 1)))
+    tail.add(Box("tail", m["tail"])).attach(pelvis, "back", align=["bottom"], inset=1, offset={"top": ph - 2})
 
     # Hind flippers: side by side behind the pelvis, soles facing each other, resting on the ground.
-    hind = Part("hind_leg_right", pivot=(1, 2, pelvis_back - 1))
-    hind.add(Box("hind_leg_right", HIND_FLIPPER)).at((0, 0, pelvis_back - 1))
+    hw, hh, _ = m["hind"]
+    hind = Part("hind_leg_right", pivot=(hw // 2, hh // 2, pelvis_back - 1))
+    hind.add(Box("hind_leg_right", m["hind"])).at((0, 0, pelvis_back - 1))
     hips.add(hind)
     hips.add(mirror(hind))
 
+    # The points the galumph keeps on the ground, read from this model.
+    FIT.update(k=m["k"], down=m["down"], chest_back=(0, 0, chest_back), hind_root=hind.pivot, shoulder=fore.pivot,
+               fore_ground=_lowest(flipper, fore.pivot, FORE_REST), loin_to_root=hind.pivot[2] - hips.pivot[2],
+               right_edge=(cw / 2, 0, body.pivot[2]))
     for animate in (walk, run, swim, breathe, sway, scratch, eat_ground, bask, sleep):
         animate(mob)
 
-    mob.add_texture("grey_seal", texture.paint(mob))
-    mob.add_texture("grey_seal_blink", texture.paint(mob, blink=True))
+    name = mob.name if form is None else f"{mob.name}_{form}"
+    mob.add_texture(name, texture.paint(mob, form=form))
+    mob.add_texture(f"{name}_blink", texture.paint(mob, blink=True, form=form))
     return mob
+
+
+def _lowest(box, pivot, deg):
+    """The lowest y of a box turned by deg about x through pivot."""
+    c, s = math.cos(math.radians(deg)), math.sin(math.radians(deg))
+    ys = [pivot[1] + (y - pivot[1]) * c + (z - pivot[2]) * s
+          for y in (box.from_[1], box.to[1]) for z in (box.from_[2], box.to[2])]
+    return min(ys)
 
 
 # ---------------------------------------------------------------------------------------------
@@ -125,11 +159,6 @@ def build(form=None):
 # body moves as one: the loin never slides into the chest (note 5), and the arch stays small (2 texels) so
 # the joint at the top opens a quarter texel at most.
 
-CHEST_BACK = (0, 0, 5)       # the chest's back lower edge: it rocks nose-up about this point
-HIND_ROOT = (0, 2, 15)       # the hind flippers' pivot line: the hips arch about it
-SHOULDER = (6, 8, -4)        # the fore flippers' pivot at rest
-FORE_GROUND = 0.39           # how far the fore flipper's lowest corner is above the ground at rest
-LOIN_TO_ROOT = 11            # from the hips' joint to the hind flippers' root, along z
 EASE = 0.5                   # how much the lunge eases in and out; above 0.5 a flipper would drift back in the air
 
 
@@ -167,7 +196,10 @@ def _galumph_pose(u, stride, duty, hump, lift, pitch, reach, flipper_lift, hind_
     body_z = stride * (u - moved) - stride * duty / 2   # world position minus the mob's own travel
     p_deg = pitch * rise
     y_lift = lift * rise
-    theta = math.degrees(math.asin(hump * arch / LOIN_TO_ROOT))
+    k = FIT["k"]
+    stride, hump, lift, flipper_lift = stride * k, hump * k, lift * k, flipper_lift * k
+    CHEST_BACK, HIND_ROOT = FIT["chest_back"], FIT["hind_root"]
+    theta = math.degrees(math.asin(hump * arch / FIT["loin_to_root"]))
 
     # Where the chest's rocking carries a point of it, relative to rest: (dy, dz).
     def carried(point):
@@ -179,8 +211,8 @@ def _galumph_pose(u, stride, duty, hump, lift, pitch, reach, flipper_lift, hind_
         return _turned((dy, dz), -p_deg)
 
     # Fore flippers: their angle to the ground held, the tip kept where it is (lifted in the lunge).
-    dy, dz = carried(SHOULDER)
-    ly, lz = local(-dy - FORE_GROUND + flipper_lift * fore_up, -dz)
+    dy, dz = carried(FIT["shoulder"])
+    ly, lz = local(-dy - FIT["fore_ground"] + flipper_lift * fore_up, -dz)
     fore = rot(-p_deg + reach * fore_swing) + pos(0, ly, lz)
 
     # Hips: level in the world (against the chest's rocking), the root of the hind flippers kept on its
@@ -239,10 +271,15 @@ def run(mob):
 # left); +z lifts its right side.
 ALL = ["body", "neck", "head", "jaw", "front_leg_right", "front_leg_left", "hips", "tail",
        "hind_leg_right", "hind_leg_left"]
-RIGHT_EDGE = (6, 0, -2)       # the chest's lower right edge: it rolls onto its right side about this
 
-EAT_DOWN = Pose(neck=rot(-11), head=rot(-6))
-BITE = EAT_DOWN | Pose(head=rot(2), jaw=rot(-18))      # the upper jaw lifts as the lower opens
+def _eat_down():
+    return Pose(neck=rot(-11 * FIT["down"]), head=rot(-6 * FIT["down"]))
+
+
+def _bite():
+    return _eat_down() | Pose(head=rot(2), jaw=rot(-18))      # the upper jaw lifts as the lower opens
+
+
 TOSS = Pose(neck=rot(14), head=rot(22), jaw=rot(-22))
 GULP = Pose(neck=rot(8), head=rot(12))
 
@@ -250,16 +287,21 @@ SCRATCH_REACH = Pose(front_leg_right=rot(55, 0, 6), head=rot(4, -8, -6))
 
 # The banana pose: on the right side, head and hind flippers raised (towards the seal's left, now up).
 _FLIPPERS_BACK = Pose(front_leg_right=rot(-45), front_leg_left=rot(-35))
-BANANA = Pose(body=rot(0, 0, -70, about=RIGHT_EDGE), neck=rot(-8, 24, 0), head=rot(0, 12, 0),
-              hips=rot(0, -12, 0), hind_leg_right=rot(0, -18, 0), hind_leg_left=rot(0, -18, 0)) | _FLIPPERS_BACK
+def _banana():
+    """On the chest's lower right edge (FIT, for the model being built)."""
+    return Pose(body=rot(0, 0, -70, about=FIT["right_edge"]), neck=rot(-8, 24, 0), head=rot(0, 12, 0),
+                hips=rot(0, -12, 0), hind_leg_right=rot(0, -18, 0), hind_leg_left=rot(0, -18, 0)) | _FLIPPERS_BACK
 
-ASLEEP = Pose(neck=rot(-14), head=rot(0)) | _FLIPPERS_BACK
+def _asleep():
+    return Pose(neck=rot(-14 * FIT["down"]), head=rot(0)) | _FLIPPERS_BACK
+
+
 YAWN = Pose(neck=rot(-6), head=rot(16), jaw=rot(-30)) | _FLIPPERS_BACK
 STRETCH = Pose(neck=rot(10), head=rot(8), front_leg_right=rot(25), front_leg_left=rot(25),
                hind_leg_right=rot(-22, 0, 8), hind_leg_left=rot(-22, 0, -8))
 
-POSES = {"eat_down": EAT_DOWN, "bite": BITE, "toss": TOSS, "gulp": GULP, "scratch": SCRATCH_REACH,
-         "banana": BANANA, "asleep": ASLEEP, "yawn": YAWN, "stretch": STRETCH}
+POSES = {"eat_down": _eat_down(), "bite": _bite(), "toss": TOSS, "gulp": GULP, "scratch": SCRATCH_REACH,
+         "banana": _banana(), "asleep": _asleep(), "yawn": YAWN, "stretch": STRETCH}
 CLOSE = {"rotation": 0.15, "position": 0.01, "scale": 0.001}
 
 
@@ -306,10 +348,11 @@ def eat_ground(mob):
     then the head comes back up."""
     anim = mob.animation("eat_ground", 3.8, "once")
     t = Timeline(anim, tolerance=CLOSE)
-    t.at(0, REST).at(0.6, EAT_DOWN)
-    t.at(0.8, BITE).at(1.0, EAT_DOWN, ease="in")
+    eat_down = _eat_down()
+    t.at(0, REST).at(0.6, eat_down)
+    t.at(0.8, _bite()).at(1.0, eat_down, ease="in")
     t.hold(until=1.8)
-    t.at(2.2, TOSS, ease="out").at(2.6, GULP).at(3.0, EAT_DOWN)
+    t.at(2.2, TOSS, ease="out").at(2.6, GULP).at(3.0, eat_down)
     t.at(3.8, REST)
     t.add("head", "rotation", y=between(wave(14, 0.4), 1.0, 1.8, fade=0.05))   # two shakes of the fish
     return t.write()
@@ -320,7 +363,7 @@ def bask(mob):
     slow breaths and a drifting head (the loop section); rolls back onto the belly."""
     anim = mob.animation("bask", 11.0, "once")
     t = Timeline(anim, tolerance=CLOSE, ground=True)
-    t.at(0, REST).at(2.4, BANANA, lag={"neck": 0.3, "head": 0.4, "hips": 0.3, "hind_leg_right": 0.5,
+    t.at(0, REST).at(2.4, _banana(), lag={"neck": 0.3, "head": 0.4, "hips": 0.3, "hind_leg_right": 0.5,
                                          "hind_leg_left": 0.5})
     t.hold(until=8.6, lag={})
     t.at(11.0, REST, lag={"neck": -0.2, "head": -0.2})
@@ -337,7 +380,7 @@ def sleep(mob):
     then a yawn, a stretch and back to rest."""
     anim = mob.animation("sleep", 12.0, "once")
     t = Timeline(anim, tolerance=CLOSE, ground=True)
-    t.at(0, REST).at(2.0, ASLEEP, lag={"head": 0.3})
+    t.at(0, REST).at(2.0, _asleep(), lag={"head": 0.3})
     t.hold(until=8.4, lag={})
     t.at(9.2, YAWN).hold(until=9.6)
     t.at(10.4, STRETCH)

@@ -82,7 +82,9 @@ degrees.
 - Sexes: clearly different. Bulls are larger, dark with pale blotches,
   with a long convex "Roman" nose and a thick scarred neck; cows are
   paler silver-grey with dark blotches and a flatter, slimmer head. The
-  main model is the bull; the form `female` is made.
+  main model is the bull; the form `female` is made. She is 2.4 blocks long
+  (0.83 of the bull), 10 texels high against 12, with a slimmer neck and a
+  4-wide muzzle level with the forehead.
 - Old animals: bulls get more scars; no change a player would see at a
   few blocks beyond the bull's. Not made.
 - Season: the yearly moult fades the coat browner for some weeks; small.
@@ -92,6 +94,7 @@ degrees.
 - Place: Baltic and Atlantic grey seals look alike. Not made.
 - Juvenile at full size: none.
 - Young: the white, woolly pup on the beach for its first three weeks,
-  round, with large dark eyes. The form `young` is made.
+  round, with large dark eyes. The form `young` is made. It is 1.4 blocks
+  long (about half the bull), with a large head on almost no neck.
 - A mob of its own: the harbour seal (*Phoca vitulina*), smaller with a
   short, dog-like face, could be a later idea.
