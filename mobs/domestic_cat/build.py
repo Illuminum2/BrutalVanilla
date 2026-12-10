@@ -42,6 +42,8 @@ Face (front of the skull, 6 wide x 4 high, top row first; E eye, M muzzle in fro
 
 from brutalvanilla.build import Box, Model, Part, mirror
 
+import texture
+
 
 SIZES = {
     "chest": (4, 4, 5),       # w, h, l
@@ -107,4 +109,9 @@ def build(form=None, sizes=SIZES):
     tip = tail.add(Part("tail_tip", rotation=(s["tail_curl"], 0, 0)))
     tip_box = tip.add(Box("tail_tip", s["tail_tip"])).attach(tail_box, "back", align=["top"])
     tip.pivot = tip_box.point("top", "front", "left")
+
+    for coat in texture.COATS:
+        name = mob.name if coat is None else f"{mob.name}_{coat}"
+        mob.add_texture(name, texture.paint(mob, coat=coat))
+        mob.add_texture(f"{name}_blink", texture.paint(mob, blink=True, coat=coat))
     return mob
