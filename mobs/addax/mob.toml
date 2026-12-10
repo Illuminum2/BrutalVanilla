@@ -12,8 +12,19 @@ palettes = []
 authors = ["Daniel Sonnleitner"]
 tools = "build.py with a coding agent"
 
+[animations]
+walk = "Calm four-beat walk over the sand, head nodding"
+trot = "Hurrying away on diagonal pairs, head steady"
+run = "Fleeing at a gallop, neck stretched, ears back; rarely"
+breathe = "The barrel widens and narrows slowly"
+sway = "The head drifts a little to each side and nods, the ears after it"
+graze = "Head down to the grass; tugs, then chewing with the head low (the loop); up again"
+sleep = "Front knees first, then the rump; legs folded under, chin low; slow breathing and an ear twitch (the loop); rump up, front legs up, a stretch, a head shake"
+ear_flick = "An ear flicks back"
+tail_swish = "The thin tufted tail swishes to the side"
+
 [forms]
-young = "calf, sandy brown, without horns"
+young = "Calf: sandy, a larger head and longer legs for its size, no horns"
 
 [coats]
-winter = "grey-brown coat with white legs and rump; the cool season"
+winter = "Grey-brown with long brown hair on head, neck and shoulders; legs and rump stay white; the cool season"

@@ -1,0 +1,60 @@
+{
+  "events": [
+    {
+      "at": "2026-12-10T13:18:01Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "concept"
+    }
+  ],
+  "mob": "addax",
+  "next": 2,
+  "notes": [
+    {
+      "camera": null,
+      "created": "2026-12-10T13:16:47Z",
+      "model": null,
+      "number": 1,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-10T13:16:19Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "young form",
+                "winter coat"
+              ],
+              "text": ""
+            },
+            "header": "Forms and coats",
+            "kind": "multiple",
+            "options": [
+              {
+                "description": "calf: sandy, bigger head, longer legs, no horns",
+                "label": "young form",
+                "recommended": true
+              },
+              {
+                "description": "grey-brown, brown hair on head and neck; legs and rump white",
+                "label": "winter coat",
+                "recommended": false
+              }
+            ],
+            "question": "Which forms and coats should the addax get after the main model? The sexes look alike (both horned), so no female form; old animals look the same."
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T13:16:51Z",
+        "change": null,
+        "text": "Kept both in the card: [forms] young, [coats] winter. They are made after the main model is approved."
+      },
+      "stage": "concept",
+      "status": "accepted",
+      "text": ""
+    }
+  ]
+}
