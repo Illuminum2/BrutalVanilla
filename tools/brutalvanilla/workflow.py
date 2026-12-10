@@ -42,9 +42,9 @@ class Kind:
 
 MOB = Kind("mob", "mobs", "mob.toml", "backlog", "docs/mobs/workflow.md")
 ITEM = Kind("item", items.FOLDER, items.CARD, "backlog/items", "docs/items/workflow.md")
-ITEM_STEPS = {"concept": "write concept.md and settle the card (docs/items/workflow.md#the-concept)",
-              "icon": "draw the sprite in icon.py and build it (docs/items/icons.md)",
-              "held": "settle how it is held: the card's held (docs/items/layout.md#stages)"}
+ITEM_STEPS = {"concept": "write concept.md and settle the card (the item-concept skill)",
+              "icon": "draw the sprite in icon.py and build it (the item-icon skill)",
+              "held": "settle how it is held: the card's held (the item-held skill)"}
 
 
 class WorkflowError(Exception):
@@ -661,7 +661,9 @@ def cmd_claim(args) -> int:
         print(f"claimed {args.mob}: pushed {branch}; the card is items/{args.mob}/item.toml (stage = \"concept\")")
         print(f"next, in this turn and without asking: start the review page in the background (python "
               f"tools/assets.py review {args.mob}), give the contributor its address and the item's basics, and begin "
-              f"the concept stage ({ITEM.guide}); your turn ends only in notes {args.mob} --wait")
+              f"the concept stage (skill item-concept); your turn ends only in notes {args.mob} --wait")
+        print("Reminder: a new item is made in a new agent session; if this session worked on anything else, "
+              f"say so and ask for a new one ({ITEM.guide}).")
         return 0
     print(f"claimed {args.mob}: pushed {branch}; the card is mobs/{args.mob}/mob.toml (stage = \"concept\")")
     print(f"next, in this turn and without asking: start the review page in the background (python tools/assets.py "

@@ -4,10 +4,11 @@ How one item, or one family of items, goes from a backlog idea to a pull
 request the project owner approves. This guide holds for items only; a
 mob has its own, and nothing there applies here.
 
-**The pipeline is not open yet.** The commands below work, but the
-stages have no skills, an item has no issue form, a merged item cannot
-be updated, and the placed stage does not exist. Make an item only when
-the owner asks for it.
+**The pipeline is not open yet.** The commands and the stages' skills
+exist, but an item has no issue form, a merged item cannot be updated,
+and the placed stage does not exist. Make an item only when the owner
+asks for it. The rules for agents are in
+[the item agent guide](../../items/AGENTS.md).
 
 Commands run at the repository root with the virtual environment active
 ([setup](../setup.md)). `<id>` is the item's id, `snake_case`.
@@ -56,6 +57,8 @@ owner's approval of the pull request.
 
 ### The concept
 
+The `item-concept` skill.
+
 Write `concept.md` from `idea.md`: what the item is and does, what it is
 made of, how it should read at 16×16 next to its vanilla neighbours, and
 for a family what differs between the members. Settle the card: `what`,
@@ -64,12 +67,16 @@ for a family what differs between the members. Settle the card: `what`,
 
 ### The icon
 
+The `item-icon` skill.
+
 Choose the ramps (`palettes`, `[roles]`, each member's swaps), draw the
 sprite in `icon.py` and build it ([icons](icons.md)). The reviewer looks
 at it on the Icon tab and writes notes on texels
 ([the review page](layout.md#the-review-page)).
 
 ### Held
+
+The `item-held` skill.
 
 Settle the card's `held`; the Held tab shows the result. Changing it
 needs no build: the page makes the held model again.

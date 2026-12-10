@@ -9,8 +9,8 @@ blocks only.
 item's icon and how it is held (`build`, `check`), show it on the
 review page (`review`, `notes`) and carry it from an idea to a pull
 request (`next`, `claim`, `status`, `ship`: [the workflow](workflow.md)).
-The stages have no skills yet and the placed stage does not exist, so
-make an item only when the owner asks for it.
+The placed stage does not exist yet, and the pipeline is not open: make
+an item only when the owner asks for it.
 
 ## An item folder
 
