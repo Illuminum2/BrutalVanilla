@@ -20,25 +20,35 @@ TRUNK = ["chest", "rump", "hips", "neck"]
 LEGS = ["front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left"]
 FLIPPERS = ["front_flipper_right", "front_flipper_left", "hind_flipper_right", "hind_flipper_left"]
 
-# The eye: one dark texel on each side of the skull, 2 below its top (y 19) and 1 behind its front
-# (z -23), as the model's face grid places it; a darker lid row above it.
-EYE_Y, EYE_Z = 16, -22
+# Per form, from build.py's tables. eye: one dark texel on each side of the skull, 2 rows below its
+# top and 1 behind its front (the bull's skull top 19, front -23), a darker lid row above it;
+# nostril: the whisker pad's front row (z) and the slits' x; whisker: the pad's rows below this y;
+# base: the skin's shade at y 10; bosses: the bull's lit lumps on neck and shoulders; folds: the creases.
+FORMS = {
+    None: dict(eye=(16, -22), nostril=(-26, (-3, 2)), whisker=13, bristle=4, base=3.3, low=1.5, high=5.4, bosses=True, folds=True),
+    # The cow: the same skin, no bosses.
+    "female": dict(eye=(14, -20), nostril=(-24, (-3, 2)), whisker=11, bristle=4, base=3.3, low=1.5, high=5.4, bosses=False, folds=True),
+    # The calf: dark brown and smooth (a calf's skin is covered in short hair and not yet creased),
+    # 1.5 steps darker; the eye 1 row higher on its small skull.
+    "young": dict(eye=(9, -13), nostril=(-16, (-2, 1)), whisker=8, bristle=2, base=1.8, low=0.6, high=3.6, bosses=False, folds=False),
+}
+F = FORMS[None]          # the form being painted: paint() sets it
 
 
 def skin(p):
     # Lighter and warmer overall (note 7): the large areas sit on steps 3 and 4, the warm tans.
-    value = 3.3 + (p.y - 10) / 12
+    value = F["base"] + (p.y - 10) / 12
     value += 0.5 * (p.ny > 0.5) - 1.0 * (p.ny < -0.5) - 0.3 * (p.nz > 0.5)
     value -= 0.8 * (p.joint < 1)
     value -= 0.6 * np.isin(p.cube, LEGS) + 0.9 * np.isin(p.cube, FLIPPERS)
     trunk = np.isin(p.cube, TRUNK)
     # The bull's bosses: a few broad lit lumps on the neck and the front of the chest, no dark rim.
     shoulders = trunk & (p.z < -6) & (p.y > 10)
-    value += shoulders * 0.5 * (p.noise(2.5, 4) > 0.7)
+    value += F["bosses"] * shoulders * 0.5 * (p.noise(2.5, 4) > 0.7)
     # A faint, broad mottling; the skin is smooth, not spotted (notes 5 and 7).
     value += 0.25 * (p.noise(6, 33) - 0.5)
     value += (p.ny > 0.5) * 0.6 * (p.noise(3, 41) - 0.5)
-    return np.clip(value, 1.5, 5.4)
+    return np.clip(value, F["low"], F["high"])
 
 
 def fold(p):
@@ -51,7 +61,7 @@ def fold(p):
     phase = (p.z + 1.5 * p.noise(6, 11)) % 7
     core = phase < 2
     edge = ((phase >= 2) & (phase < 3)) | (phase >= 6)
-    return trunk & (core | edge & (p.grain(13) < 0.5))
+    return F["folds"] & trunk & (core | edge & (p.grain(13) < 0.5))
 
 
 def tusk(p):
@@ -63,32 +73,38 @@ def whisker(p):
     """The bristles on the whisker pad's front and sides, staggered rows below its top row: skin a step
     lighter, no white (note 6)."""
     grid = (np.floor(p.x) + np.floor(p.y) + np.floor(p.z)) % 2 == 0
-    return (p.cube == "muzzle") & (p.ny < 0.5) & (p.y < 13) & grid & (p.grain(7) > 0.25)
+    return (p.cube == "muzzle") & (p.ny < 0.5) & (p.y < F["whisker"]) & grid & (p.grain(7) > 0.25)
 
 
 def eye(p, blink):
     side = np.abs(p.nx) > 0.5
-    here = side & (np.floor(p.y) == EYE_Y) & (np.floor(p.z) == EYE_Z)
+    eye_y, eye_z = F["eye"]
+    here = side & (np.floor(p.y) == eye_y) & (np.floor(p.z) == eye_z)
     return here
 
 
 def lid(p):
     side = np.abs(p.nx) > 0.5
-    return side & (np.floor(p.y) == EYE_Y + 1) & (np.abs(np.floor(p.z) - EYE_Z) <= 1)
+    eye_y, eye_z = F["eye"]
+    return side & (np.floor(p.y) == eye_y + 1) & (np.abs(np.floor(p.z) - eye_z) <= 1)
 
 
 def nostril(p):
     """Two slits on top of the whisker pad, at its front edge."""
-    return (p.cube == "muzzle") & (p.ny > 0.5) & (p.z < -25) & np.isin(np.floor(p.x), (-3, 2))
+    front, xs = F["nostril"]
+    return (p.cube == "muzzle") & (p.ny > 0.5) & (p.z < front + 1) & np.isin(np.floor(p.x), xs)
 
 
-def paint(model, blink=False):
-    """Paint the main texture; with blink=True the same with the eyes shut."""
+def paint(model, form=None, blink=False):
+    """Paint the texture of the main model or a form; with blink=True the same with the eyes shut."""
+    global F
+    F = FORMS[form]
     sheet = Sheet(model.read())
     sheet.shade(SKIN, break_up(skin, shift=0.4, scale=6, speckle=0.01))
     sheet.shade(SKIN, lambda p: np.floor(skin(p)) - 1, where=fold)
-    sheet.shade(TUSK, break_up(tusk, shift=0.4, speckle=0.02), cubes=TUSKS)
-    sheet.shade(SKIN, lambda p: 4 + 0 * p.y, where=whisker)
+    if form != "young":
+        sheet.shade(TUSK, break_up(tusk, shift=0.4, speckle=0.02), cubes=TUSKS)
+    sheet.shade(SKIN, lambda p: F["bristle"] + 0 * p.y, where=whisker)
     sheet.shade(DARK, lambda p: 1 + 0 * p.y, where=nostril)
     sheet.shade(SKIN, lambda p: 1.2 + 0 * p.y, cubes=["skull"], where=lid)
     if blink:

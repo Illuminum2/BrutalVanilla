@@ -45,103 +45,150 @@ from brutalvanilla.build import Box, Model, Part, mirror
 
 import texture
 
-# Measures a form changes (female: shorter, thinner tusks; young: none).
-TUSK = {"length": 9, "width": 2, "tilt": -10}
+# Every box and pivot per form, in texels: (origin, size) for boxes.
+# The bull is the main model (the part list above). The cow is smaller where whole texels allow:
+# 42 long against 47 (0.89; Pacific cows 2.3 to 3.1 m, bulls 2.7 to 3.6), the chest 16 wide and 12
+# high against 18 and 14, the head's top at 17 against 19; slender tusks 1x6x1 (against 2x9x2),
+# their tips 3 above the ground; no neck bosses (texture). The calf of about a year: 27 long (0.57),
+# the chest 10 wide and 8 high, a big head for the body with a short snout (2 deep against 3), no
+# tusks, its belly 2 above the ground.
+BULL = dict(
+    body=(0, 10, 0), chest=((-9, 3, -16), (18, 14, 17)),
+    head=(0, 13, -16), neck=((-7, 6, -19), (14, 11, 5)), skull=((-5, 10, -23), (10, 9, 5)),
+    muzzle=((-5, 8, -26), (10, 6, 3)), jaw=(0, 9, -19), jaw_box=((-4, 7, -23), (8, 3, 5)),
+    tusk=dict(pivot=(3, 9, -24), box=((2, 1, -25), (2, 9, 2)), tilt=-10),
+    fore=(9, 10, -9), fore_box=((7, 1, -11), (4, 9, 5)), fore_flipper=((6, 0, -15), (5, 1, 9)),
+    rear=(0, 10, 1), rump=((-8, 3, 0), (16, 12, 14)), hips=((-6, 3, 13), (12, 8, 8)),
+    hind=(7, 6, 17), hind_box=((5, 1, 15), (4, 5, 4)), hind_flipper=((7, 1, 17), (5, 0, 10), (4, 1, 8)),
+    belly=3, hips_back=(0, 3, 20), lean_about=(-9, 3, -4), scale=1.0)
+COW = dict(
+    body=(0, 9, 0), chest=((-8, 3, -14), (16, 12, 15)),
+    head=(0, 12, -14), neck=((-6, 5, -17), (12, 10, 5)), skull=((-4, 9, -21), (8, 8, 5)),
+    muzzle=((-4, 7, -24), (8, 5, 3)), jaw=(0, 8, -17), jaw_box=((-3, 6, -21), (6, 3, 5)),
+    tusk=dict(pivot=(2, 8, -22), box=((2, 3, -23), (1, 6, 1)), tilt=-10),
+    fore=(8, 9, -8), fore_box=((6, 1, -10), (4, 8, 4)), fore_flipper=((6, 0, -14), (4, 1, 8)),
+    rear=(0, 9, 1), rump=((-7, 3, 0), (14, 11, 12)), hips=((-5, 3, 11), (10, 7, 7)),
+    hind=(6, 6, 15), hind_box=((4, 1, 13), (4, 5, 4)), hind_flipper=((6, 1, 15), (4, 0, 8), (4, 1, 7)),
+    belly=3, hips_back=(0, 3, 18), lean_about=(-8, 3, -4), scale=0.9)
+CALF = dict(
+    body=(0, 6, 0), chest=((-5, 2, -9), (10, 8, 10)),
+    head=(0, 8, -9), neck=((-4, 4, -11), (8, 6, 3)), skull=((-3, 6, -14), (6, 6, 4)),
+    muzzle=((-3, 5, -16), (6, 4, 2)), jaw=(0, 6, -11), jaw_box=((-2, 4, -14), (4, 2, 3)),
+    tusk=None,
+    fore=(4, 6, -5), fore_box=((3, 1, -6), (3, 5, 3)), fore_flipper=((3, 0, -8), (4, 1, 5)),
+    rear=(0, 6, 1), rump=((-4, 2, 0), (8, 7, 7)), hips=((-3, 2, 6), (6, 5, 5)),
+    hind=(3, 5, 10), hind_box=((2, 1, 8), (3, 4, 3)), hind_flipper=((3, 1, 10), (2, 0, 5), (3, 1, 5)),
+    belly=2, hips_back=(0, 2, 11), lean_about=(-5, 2, -2), scale=0.55)
+BODY = {None: BULL, "female": COW, "young": CALF}
 
 # Offsets from rest. +x raises the front of a part (the nose) and swings a leg's foot forward; -x
 # opens the jaw; +z lifts the right side.
 LEGS = ("front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left")
 FORE = ("front_leg_right", "front_leg_left")
-HIND_HIPS = (0, 3, 20)          # the back of the belly on the ground: the body turns about it to rise in front
 # Lateral sequence, as behaviour.md: each hind flipper, then the fore flipper of its side.
 WALK = {"hind_left": (0.0, 0.75), "fore_left": (0.25, 0.75), "hind_right": (0.5, 0.75), "fore_right": (0.75, 0.75)}
 # The pinniped gallop: the hind flippers push nearly together, then the fore flippers land in turn.
 GALLOP = {"hind_left": (0.0, 0.45), "hind_right": (0.05, 0.45), "fore_left": (0.45, 0.45), "fore_right": (0.6, 0.45)}
 CLOSE = {"rotation": 0.15, "position": 0.01, "scale": 0.001}
 
-# Threat: the chest up on the fore flippers, the head raised and tipped back to show the tusks.
-THREAT = Pose(body=rot(8, about=HIND_HIPS), head=rot(22) + pos(0, 0, -1), jaw=rot(-4))
-# The tusk stab: the head up, then driven down with the body lunging after it.
-RAISE = Pose(body=rot(6, about=HIND_HIPS), head=rot(24))
-STAB = Pose(body=pos(0, -0.5, -1.5), head=rot(-6))
-# Rooting: the head down, the whisker pad near the ground, the tusk tips in the sediment.
-ROOTING = Pose(head=rot(-14) + pos(0, -0.5, -1.5), jaw=rot(-3))
-# Bellowing: the head raised, the mouth open under the whiskers.
-BELLOW = Pose(body=rot(4, about=HIND_HIPS), head=rot(26), jaw=rot(-16))
-# Scratching: rolled a little onto the left side, the right fore flipper up at the neck.
-LEAN = Pose(body=rot(0, 0, 10, about=(-9, 3, -4)), head=rot(0, 8, 8) + pos(0, 0, -1),
-            front_leg_right=rot(40, -20, 55))
-# Hauling out: the head reaches up and over the edge, hooks the tusks down on it, and the body heaves up after.
-REACH = Pose(body=rot(14, about=HIND_HIPS), head=rot(30), front_leg_right=rot(25), front_leg_left=rot(25))
-HOOK = Pose(body=rot(16, about=HIND_HIPS), head=rot(-6), front_leg_right=rot(10), front_leg_left=rot(30))
-HEAVE = Pose(body=rot(10, about=HIND_HIPS) + pos(0, 1, -3), head=rot(-14) + pos(0, 0, -1.5), front_leg_right=rot(-20),
-             front_leg_left=rot(-10), body_rear=rot(-6))
-# Asleep: flat on the belly (3 texels down), the flippers spread flat to the sides, the head resting with
-# the chin lifted a little so the tusk tips lie on the ground.
-_SPREAD_RIGHT = Pose(front_leg_right=rot(0, 0, 70), hind_leg_right=rot(0, 0, 60))
-ASLEEP = Pose(body=pos(0, -3, 0), head=rot(8, 0, 3)) | _SPREAD_RIGHT | _SPREAD_RIGHT.mirrored()
-SETTLE = Pose(body=pos(0, -1.5, 0), head=rot(-3)) | _SPREAD_RIGHT.blend(REST, 0.5) | _SPREAD_RIGHT.mirrored().blend(REST, 0.5)
-POSES = {"threat": THREAT, "raise": RAISE, "stab": STAB, "rooting": ROOTING, "bellow": BELLOW, "lean": LEAN,
-         "reach": REACH, "hook": HOOK, "heave": HEAVE, "asleep": ASLEEP, "settle": SETTLE}
+
+def make_poses(f):
+    """The poses for one form: the bull's angles; moves in texels at the form's scale, about its own
+    points (the back of the belly, the left foot of the chest), lying down by its own belly height."""
+    k, hips = f["scale"], f["hips_back"]
+    poses = {
+        # Threat: the chest up on the fore flippers, the head raised and tipped back to show the tusks.
+        "threat": Pose(body=rot(8, about=hips), head=rot(22) + pos(0, 0, -1 * k), jaw=rot(-4)),
+        # The tusk stab: the head up, then driven down with the body lunging after it.
+        "raise": Pose(body=rot(6, about=hips), head=rot(24)),
+        "stab": Pose(body=pos(0, -0.5 * k, -1.5 * k), head=rot(-6)),
+        # Rooting: the head down, the whisker pad near the ground, the tusk tips in the sediment.
+        "rooting": Pose(head=rot(-14) + pos(0, -0.5 * k, -1.5 * k), jaw=rot(-3)),
+        # Bellowing: the head raised, the mouth open under the whiskers.
+        "bellow": Pose(body=rot(4, about=hips), head=rot(26), jaw=rot(-16)),
+        # Scratching: rolled a little onto the left side, the right fore flipper up at the neck.
+        "lean": Pose(body=rot(0, 0, 10, about=f["lean_about"]), head=rot(0, 8, 8) + pos(0, 0, -1 * k),
+                     front_leg_right=rot(40, -20, 55)),
+        # Hauling out: the head reaches up and over the edge, hooks the tusks down on it, the body heaves up after.
+        "reach": Pose(body=rot(14, about=hips), head=rot(30), front_leg_right=rot(25), front_leg_left=rot(25)),
+        "hook": Pose(body=rot(16, about=hips), head=rot(-6), front_leg_right=rot(10), front_leg_left=rot(30)),
+        "heave": Pose(body=rot(10, about=hips) + pos(0, 1 * k, -3 * k), head=rot(-14) + pos(0, 0, -1.5 * k),
+                      front_leg_right=rot(-20), front_leg_left=rot(-10), body_rear=rot(-6)),
+    }
+    # Asleep: flat on the belly, the flippers spread flat to the sides, the head resting with the chin
+    # lifted a little so the tusk tips lie on the ground.
+    spread = Pose(front_leg_right=rot(0, 0, 70), hind_leg_right=rot(0, 0, 60))
+    poses["asleep"] = Pose(body=pos(0, -f["belly"], 0), head=rot(8, 0, 3)) | spread | spread.mirrored()
+    poses["settle"] = (Pose(body=pos(0, -f["belly"] / 2, 0), head=rot(-3)) | spread.blend(REST, 0.5)
+                       | spread.mirrored().blend(REST, 0.5))
+    return poses
 
 
-def front_leg():
+POSES = make_poses(BULL)     # the main model's, for preview and measure --pose
+FIT = {"form": BULL, "poses": POSES}   # the form being built: build() sets it before the animations
+
+
+def front_leg(f):
     """The right fore flipper: a short arm and the flat hand lying on the ground, pointing forward."""
-    leg = Part("front_leg_right", pivot=(9, 10, -9))
-    leg.add(Box("front_leg_right", (4, 9, 5))).at((7, 1, -11))
-    leg.add(Box("front_flipper_right", (5, 1, 9))).at((6, 0, -15))
+    leg = Part("front_leg_right", pivot=f["fore"])
+    leg.add(Box("front_leg_right", f["fore_box"][1])).at(f["fore_box"][0])
+    leg.add(Box("front_flipper_right", f["fore_flipper"][1])).at(f["fore_flipper"][0])
     return leg
 
 
-def hind_leg():
+def hind_leg(f):
     """The right hind leg: a short shank in the hips and the flipper turned forward under the rump."""
-    leg = Part("hind_leg_right", pivot=(7, 6, 17))
-    leg.add(Box("hind_leg_right", (4, 5, 4))).at((5, 1, 15))
-    flipper = leg.add(Part("hind_flipper_right", pivot=(7, 1, 17), rotation=(0, -15, 0)))
-    flipper.add(Box("hind_flipper_right", (4, 1, 8))).at((5, 0, 10))
+    leg = Part("hind_leg_right", pivot=f["hind"])
+    leg.add(Box("hind_leg_right", f["hind_box"][1])).at(f["hind_box"][0])
+    pivot, origin, size = f["hind_flipper"]
+    flipper = leg.add(Part("hind_flipper_right", pivot=pivot, rotation=(0, -15, 0)))
+    flipper.add(Box("hind_flipper_right", size)).at(origin)
     return leg
 
 
-def tusk(tusk_size):
-    """The right tusk, from inside the muzzle down to a texel above the ground, tipped back."""
-    length, width, tilt = tusk_size["length"], tusk_size["width"], tusk_size["tilt"]
-    part = Part("tusk_right", pivot=(3, 9, -24), rotation=(tilt, 0, 0))
-    part.add(Box("tusk_right", (width, length, 2))).at((2, 10 - length, -25))
+def tusk(t):
+    """The right tusk, from inside the muzzle down towards the ground, tipped back."""
+    part = Part("tusk_right", pivot=t["pivot"], rotation=(t["tilt"], 0, 0))
+    part.add(Box("tusk_right", t["box"][1])).at(t["box"][0])
     return part
 
 
 def build(form=None):
+    """The main model (the bull), or a form: "female" (the cow) or "young" (the calf)."""
+    f = BODY[form]
+    FIT.update(form=f, poses=make_poses(f))
     mob = Model("walrus")
 
-    body = mob.add(Part("body", pivot=(0, 10, 0)))
-    body.add(Box("chest", (18, 14, 17))).at((-9, 3, -16))
+    body = mob.add(Part("body", pivot=f["body"]))
+    body.add(Box("chest", f["chest"][1])).at(f["chest"][0])
 
-    head = body.add(Part("head", pivot=(0, 13, -16)))
-    head.add(Box("neck", (14, 11, 5))).at((-7, 6, -19))
-    head.add(Box("skull", (10, 9, 5))).at((-5, 10, -23))
-    head.add(Box("muzzle", (10, 6, 3))).at((-5, 8, -26))
+    head = body.add(Part("head", pivot=f["head"]))
+    for name in ("neck", "skull", "muzzle"):
+        head.add(Box(name, f[name][1])).at(f[name][0])
     # The chin: from the back of the whisker pad to a texel inside the neck, under the skull; it opens
     # about its back edge.
-    jaw = head.add(Part("jaw", pivot=(0, 9, -19)))
-    jaw.add(Box("jaw", (8, 3, 5))).at((-4, 7, -23))
-    right_tusk = head.add(tusk(TUSK))
-    head.add(mirror(right_tusk))
+    jaw = head.add(Part("jaw", pivot=f["jaw"]))
+    jaw.add(Box("jaw", f["jaw_box"][1])).at(f["jaw_box"][0])
+    if f["tusk"]:                      # the calf has none yet
+        right_tusk = head.add(tusk(f["tusk"]))
+        head.add(mirror(right_tusk))
 
-    right = body.add(front_leg())
+    right = body.add(front_leg(f))
     body.add(mirror(right))
 
-    rear = body.add(Part("body_rear", pivot=(0, 10, 1)))
-    rear.add(Box("rump", (16, 12, 14))).at((-8, 3, 0))
-    rear.add(Box("hips", (12, 8, 8))).at((-6, 3, 13))
-    right = rear.add(hind_leg())
+    rear = body.add(Part("body_rear", pivot=f["rear"]))
+    rear.add(Box("rump", f["rump"][1])).at(f["rump"][0])
+    rear.add(Box("hips", f["hips"][1])).at(f["hips"][0])
+    right = rear.add(hind_leg(f))
     rear.add(mirror(right))
 
     for animate in (walk, run, swim, breathe, sway, sniff, eat_ground, sleep, warn, attack, haul_out, scratch,
                     roar):
         animate(mob)
 
-    mob.add_texture("walrus", texture.paint(mob))
-    mob.add_texture("walrus_blink", texture.paint(mob, blink=True))
+    name = "walrus" if form is None else f"walrus_{form}"
+    mob.add_texture(name, texture.paint(mob, form=form))
+    mob.add_texture(f"{name}_blink", texture.paint(mob, form=form, blink=True))
     return mob
 
 
@@ -149,7 +196,7 @@ def walk(mob, length=0.9):
     """The slow lateral-sequence walk on all four flippers: the heavy body rolls over the planted side
     and heaves at each fore flipper's push; the head nods after it."""
     anim = mob.animation("walk", length, "loop")
-    result = gait.walk(mob, anim, WALK, swing=14, body=gait.body_motion(roll=1.2, heave=0.3, surge=0.3, sway=0.15))
+    result = gait.walk(mob, anim, WALK, swing=14, body=gait.body_motion(roll=1.2, heave=0.3 * FIT["form"]["scale"], surge=0.3 * FIT["form"]["scale"], sway=0.15))
     gait.follow(anim, "head", "body", lag=0.08, scale=(-3, 0, 0), source_channel="position", source_axis="y")
     return result
 
@@ -158,7 +205,7 @@ def run(mob, length=0.5):
     """The lumbering gallop: the hind flippers push together, the fore flippers land in turn, the
     body heaves and the head bobs after it."""
     anim = mob.animation("run", length, "loop")
-    result = gait.walk(mob, anim, GALLOP, swing=10, body=gait.body_motion(heave=0.2))
+    result = gait.walk(mob, anim, GALLOP, swing=10, body=gait.body_motion(heave=0.2 * FIT["form"]["scale"]))
     curve(anim, "head", "rotation", x=wave(3, length / 2, -0.05))
     return result
 
@@ -176,7 +223,7 @@ def swim(mob):
         curve(anim, f"hind_flipper_{side}", "rotation", x=-90)
         out = 40 if side == "right" else -40                                  # spread out along the flank
         curve(anim, f"front_leg_{side}", "rotation", x=-60 + wave(4, length, 0.25), z=out)
-        curve(anim, f"front_leg_{side}", "position", x=1 if side == "right" else -1)   # clear of the chest
+        curve(anim, f"front_leg_{side}", "position", x=(1 if side == "right" else -1) * FIT["form"]["scale"])   # clear of the chest
 
 
 def breathe(mob):
@@ -208,7 +255,7 @@ def eat_ground(mob):
     with the chin working, six chews to a sweep (the loop section, 1.2 to 3.0 s); the head comes up."""
     anim = mob.animation("eat_ground", 4.2, "once")
     t = Timeline(anim, tolerance=CLOSE)
-    t.at(0, REST).at(1.0, ROOTING)
+    t.at(0, REST).at(1.0, FIT["poses"]["rooting"])
     t.hold(until=3.2)
     t.at(4.2, REST)
     t.add("head", "rotation", y=between(wave(6, 1.8), 1.05, 3.15))     # full from 1.2 to 3.0: the loop
@@ -222,10 +269,10 @@ def sleep(mob):
     of the head."""
     anim = mob.animation("sleep", 16.0, "once")
     t = Timeline(anim, ground=True, tolerance=CLOSE)
-    t.at(0, REST).at(1.2, SETTLE)
-    t.at(3.0, ASLEEP, ease="in")
+    t.at(0, REST).at(1.2, FIT["poses"]["settle"])
+    t.at(3.0, FIT["poses"]["asleep"], ease="in")
     t.hold(until=10.5)
-    t.at(11.5, ASLEEP | Pose(head=rot(6, 0, 6)))
+    t.at(11.5, FIT["poses"]["asleep"] | Pose(head=rot(6, 0, 6)))
     t.at(14.0, REST)
     t.add("body", "scale", x=between(0.012 + wave(0.012, 3.0), 3.0, 10.0))   # the loop 3.5 to 9.5: two breaths
     t.add("head", "rotation", y=between(wave(8, 0.5), 14.2, 15.8))           # the shake after getting up
@@ -237,7 +284,7 @@ def warn(mob):
     a toss of the head, up and to the side (the loop section, 1.0 to 2.0 s); down again."""
     anim = mob.animation("warn", 3.0, "once")
     t = Timeline(anim, planted=LEGS, tolerance=CLOSE)
-    t.at(0, REST).at(0.6, THREAT, ease="overshoot", amount=0.08)
+    t.at(0, REST).at(0.6, FIT["poses"]["threat"], ease="overshoot", amount=0.08)
     t.hold(until=2.3)
     t.at(3.0, REST)
     toss = lambda f: between(f, 0.85, 2.15)                              # full from 1.0 to 2.0: the loop
@@ -249,8 +296,8 @@ def attack(mob):
     """The head goes up, then the tusks stab down with the body lunging after them; back to rest."""
     anim = mob.animation("attack", 1.4, "once")
     t = Timeline(anim, planted=LEGS)
-    t.at(0, REST).at(0.35, RAISE)
-    t.at(0.55, STAB, ease="in")
+    t.at(0, REST).at(0.35, FIT["poses"]["raise"])
+    t.at(0.55, FIT["poses"]["stab"], ease="in")
     t.hold(until=0.75)
     t.at(1.3, REST)
     return t.write()
@@ -261,9 +308,9 @@ def haul_out(mob):
     body heaves up after it with the fore flippers scrabbling; then it settles."""
     anim = mob.animation("haul_out", 2.6, "once")
     t = Timeline(anim, planted=("hind_leg_right", "hind_leg_left"))
-    t.at(0, REST).at(0.5, REACH)
-    t.at(0.8, HOOK, ease="in")
-    t.at(1.5, HEAVE, lag={"body_rear": 0.15})
+    t.at(0, REST).at(0.5, FIT["poses"]["reach"])
+    t.at(0.8, FIT["poses"]["hook"], ease="in")
+    t.at(1.5, FIT["poses"]["heave"], lag={"body_rear": 0.15})
     t.at(2.4, REST, lag={"body_rear": 0.1})
     return t.write()
 
@@ -273,7 +320,7 @@ def scratch(mob):
     of four strokes and a pause (the loop section, 1.0 to 2.4 s); back onto all four."""
     anim = mob.animation("scratch", 3.4, "once")
     t = Timeline(anim, planted=("front_leg_left", "hind_leg_right", "hind_leg_left"), tolerance=CLOSE)
-    t.at(0, REST).at(0.8, LEAN)
+    t.at(0, REST).at(0.8, FIT["poses"]["lean"])
     t.hold(until=2.6)
     t.at(3.4, REST)
     # Formulas get arrays of times: the burst is on from 1.0 to 2.0 s, starting and ending at 0.
@@ -287,7 +334,7 @@ def roar(mob):
     the call (the loop section, 1.0 to 2.8 s); the head comes down."""
     anim = mob.animation("roar", 3.6, "once")
     t = Timeline(anim, planted=LEGS, tolerance=CLOSE)
-    t.at(0, REST).at(0.6, BELLOW, ease="out")
+    t.at(0, REST).at(0.6, FIT["poses"]["bellow"], ease="out")
     t.hold(until=3.0)
     t.at(3.6, REST)
     pulses = lambda f: between(f, 0.85, 2.95)                            # full from 1.0 to 2.8: the loop

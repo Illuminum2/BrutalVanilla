@@ -623,7 +623,7 @@
         "text": "The skin is darker by 0.6 of a step of walrus_skin (the base of the shading rule 3.9 -> 3.3): the large areas moved from steps 3 and 4 (2139 and 1050 texels) to steps 2 and 3 (2430 and 1484); the lightest step 6 is on 1 texel (was 32), the darkest step 0 on 20 (was 0), only in folds. Same ramp, same folds and pattern; check is clean, no flat area."
       },
       "stage": "animated",
-      "status": "resolved",
+      "status": "accepted",
       "text": "He should be a little bit darker",
       "version": {
         "built": "2026-12-09T09:30:30Z",
