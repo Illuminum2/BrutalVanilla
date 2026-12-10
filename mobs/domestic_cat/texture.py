@@ -30,7 +30,7 @@ PINK = ramp("crocodile_tongue")
 GINGER = ramp("squirrel_fur")
 GINGER_PALE = ramp("squirrel_cream")
 WHITE = ramp("badger_white")
-GREY = ramp("lynx_fur_grey")
+BLUE_GREY = ramp("heron_plumage")[:6]   # its six cool steps; the two lightest turn warm
 POINTS = ramp("panda_brown")
 EYE_BLUE = ramp("cat_eye_blue")
 
@@ -82,6 +82,7 @@ class Coat:
     patches: tuple = ()          # (ramp, middle step, where(p, frame)) painted over the ground in order
     face: list | None = None     # the cheeks and chin of the face features; None: the pale, else the ground
     ears: list | None = None     # the ears' outer hair where a patch covers them; None: the ground
+    clouds: float = 1.0          # how strong the ground's mottling and broken borders are; a plain coat less
 
 
 def _calico_ginger(p, f):
@@ -116,7 +117,7 @@ COATS = {
     "tuxedo": Coat(STRIPE, 2.6, pale=None, nose=STRIPE, patches=((WHITE, 3.0, _tuxedo_white),), face=WHITE),
     "siamese": Coat(GINGER_PALE, 1.6, pale=None, eyes=EYE_BLUE, nose=POINTS, patches=((POINTS, 1.6, _points),),
                     face=POINTS, ears=POINTS),
-    "grey": Coat(GREY, 3.0, pale=None, nose=GREY),
+    "grey": Coat(BLUE_GREY, 2.8, pale=None, nose=BLUE_GREY, clouds=0.4),   # even slate blue-grey, grey nose
 }
 
 # Skull fronts by size (w, h), top row first: the forehead lines of the "M" above the eyes (m, only on
@@ -170,7 +171,7 @@ def fur(p, f, coat, mid=None):
     base -= (p.nz > 0.5) * 0.8                       # backs
     base += (p.y - f.middle) / (6 * f.k)             # lighter along the back, darker towards the paws
     base -= (p.joint < 1) & (p.y > 1)                # occlusion where boxes meet (not at the feet)
-    base += 0.8 * (p.noise(4.0, seed=3) - 0.5)       # broad soft clouds
+    base += 0.8 * coat.clouds * (p.noise(4.0, seed=3) - 0.5)   # broad soft clouds
     return base
 
 
@@ -224,7 +225,7 @@ def paint(model, blink=False, coat=None, young=False):
     sheet = Sheet(model.read())
     f, c = Frame.of(model), COATS[coat]
     box = {b.name: b for b in model.boxes()}
-    sheet.shade(c.ground, break_up(lambda p: fur(p, f, c), shift=1.0))
+    sheet.shade(c.ground, break_up(lambda p: fur(p, f, c), shift=c.clouds, speckle=0.06 * c.clouds))
     for colours, mid, where in c.patches:
         sheet.shade(colours, break_up(lambda p, mid=mid: fur(p, f, c, mid), shift=0.8),
                     where=lambda p, where=where: where(p, f))
