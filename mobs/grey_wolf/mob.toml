@@ -6,7 +6,7 @@ real_animal = "Grey wolf (Canis lupus)"
 habitat = "Forests, taiga and open hills, in packs"
 size = { length = 1.3, height = 0.85, width = 0.4 }   # blocks, standing
 neighbours = ["wolf", "fox"]
-stage = "texture"
+stage = "animated"
 source = "script"
 palettes = ["lynx_fur_grey", "lynx_cream", "lynx_dark", "goblin_eye"]
 authors = ["MaxLettner"]
@@ -22,9 +22,18 @@ ear_flick = "An ear flicks back and up"
 sit = "Sits the dog way, front legs straight; held (the loop); stands up"
 howl = "Head thrown back, ears back, mouth opening slowly; standing or sitting"
 shake = "Shakes the coat from the head back to the tail, ears flapping"
-sleep = "Lies down and curls nose to tail; slow breathing (the loop); gets up, stretches"
+sleep = "Lies down, head on the forepaws, tail round; slow breathing (the loop); gets up front first, stretches"
 eat_ground = "Head down at a kill, tearing tugs (the loop)"
 attack = "A lunging bite: head forward and down, front legs braced, ears back"
+
+[play]
+sit = { loop = [1.0, 4.0], claims = ["body", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail"] }
+howl = { loop = [0.8, 3.8], claims = ["head", "ear_right", "ear_left"] }
+shake = { claims = ["head", "ear_right", "ear_left", "tail"] }
+sleep = { loop = [2.9, 7.7], hurry = { from = 9.2, to = 11.2, least = 1.0 }, claims = ["body", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "ear_right", "ear_left"] }
+eat_ground = { loop = [1.0, 3.0], claims = ["head"] }
+attack = { claims = ["ear_right", "ear_left"], marks = { hit = 0.3 } }
+ear_flick = { every = [3, 10] }
 
 [planned]
 sniff = "Nose to the ground, following a scent"

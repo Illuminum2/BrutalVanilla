@@ -14,7 +14,7 @@ What the idea leaves open:
 - Head carried at or a little below the back line when trotting; the tail hangs low and relaxed, never curled over the back like a dog's.
 - Sits the dog way: haunches down, hind legs folded beside the body, front legs straight, chest up. Sitting is held (a loop) until the game ends it.
 - Howls standing or sitting: the head goes up and back to about 45 degrees, ears back, the jaw opening slowly; no separate jaw part (the head box tilts, the mouth is texture).
-- Sleeps curled on its side, nose tucked to the tail; rests lying sphinx-like with the head on the forepaws before it.
+- Sleeps lying on its belly with the head on the forepaws, tilted, and the tail laid round beside it. A real wolf often curls nose to tail on its side; with rigid box parts that pose sinks parts through each other, so the model lies sphinx-like.
 - Shake starts at the head and runs back to the tail, wet or after getting up.
 - Bites in a lunge: head forward and down, front legs braced.
 
@@ -31,7 +31,7 @@ What the idea leaves open:
 | `sit` | sitting (also the tame wolf's) | hind legs fold, `body` tilts up; held (loop), then up |
 | `howl` | at night, in a pack | `head` up and back, `ear_left`, `ear_right` back, `body` rises a little |
 | `shake` | wet, after waking | `head` then `body` then `tail` twist in turn, ears flap |
-| `sleep` | night | lies down, curls, nose to tail; slow breathing (loop); gets up, stretches, shakes |
+| `sleep` | night | lies down through the sit, head onto the forepaws, tail round; slow breathing (loop); gets up front first, play-bow stretch |
 | `eat_ground` | at a kill or food | `head` down tearing (loop) |
 | `attack` | the bite | `head` lunges forward and down, front legs brace, ears back |
 
