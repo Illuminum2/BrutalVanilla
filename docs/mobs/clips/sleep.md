@@ -112,6 +112,28 @@ to 8.5 (the hurry stretch 7.6 to 8.6, `least = 0.4`), the shake 8.6 to
 - **Shaking the body** (marmot): the shake keys head and tail only. A
   roll of the body would carry the legs, and on legs 2 texels long a
   degree shows as sliding feet.
+- **Which way +y turns the head** (cattle, 2026-12): +y turns the
+  nose to the mob's left. A head turned -70 to lie "on the left" lay
+  4.9 texels inside the barrel. Before you set a yaw, check its sign
+  with `measure --pose`: no head box should be "through each other"
+  with the barrel.
+- **A breath that fades in at the loop's start** (cattle, 2026-12):
+  `between(wave(...), 4.0, 10.4)` fades in from 4.0, so the loop opened
+  on a different frame from the one it closes on. Starting the breath
+  and the head's slow nod at 3.6, before the loop, closed the seam to
+  0.07 degrees.
+- **A neck folded back to the flank** cannot be built from boxes: the
+  neck box sticks out of the barrel's side. The cattle's head lies low
+  beside the left shoulder instead (neck `y` 30, head `y` 60 with the
+  pivot carried along).
+- **Forms** (cattle, 2026-12): make the poses from each model's pivots
+  and scale every offset by its leg length (`poses()` and `fit()` in
+  `mobs/cattle/build.py`). Limit the kneel's angle (30 degrees) for a
+  short body, and give a form its own lying drop. `measure --pose` with
+  `--model <form>` still measures the main model's `POSES`, so check a
+  form's poses in its animation, sampled densely enough to land on them
+  (`measure --model <form> --animation sleep --frames 73`). The calf's
+  and the bull's feet stay within 0.06 of the ground throughout.
 
 ## Examples
 

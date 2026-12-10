@@ -162,6 +162,11 @@ kind = "motion"
 play = "gesture"
 means = "The nose lifts and works the air: a short lift of the head and two or three quick small nods"
 
+[chew]
+kind = "motion"
+play = "gesture"
+means = "Chewing the cud: a few slow sideways grinds of the jaw, or of the muzzle where there is no jaw part, standing or lying; for ruminants"
+
 [fin_flick]
 kind = "motion"
 play = "gesture"

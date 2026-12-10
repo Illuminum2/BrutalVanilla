@@ -17,3 +17,6 @@ between calls, every download worked.
 
 On a 429, say that Wikimedia limits the requests, then wait and try
 again once or twice.
+
+Again for cattle (concept, 2026-12-10): after ten searches and one
+download, the next six `--add` calls failed the same way at once.
