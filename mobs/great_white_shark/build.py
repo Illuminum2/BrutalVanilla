@@ -7,7 +7,7 @@ y BELLY so the pectoral tips and the lower tail lobe stay near y 0.
 Part list (texels, w x h x l), front (-z) to back:
   body              trunk 14x16x24, z -16..8: the deepest part, under the dorsal
     head            skull 12x10x10, z -26..-16; snout 8x6x8, z -34..-26, its top 2 below the skull's
-      jaw           10x4x10, z -28..-18, under the skull: the underslung lower jaw
+      jaw           10x4x10, z -24..-14, under the skull, its front 2 behind the skull's, its back 2 into the trunk (notes 1, 4): the underslung lower jaw
     fin_right/left  pectorals 12x2x6, long and swept back and down, low behind the gills
     fin_top         first dorsal 2x10x8, raked back 25 degrees, over the pectorals
     tail            body 10x11x12, z 6..18, sunk 2 into the trunk; peduncle 6x6x10, z 16..26
@@ -35,10 +35,12 @@ Face (front of the head; N snout, S skull behind, E eye on the skull's side, J j
   S S S S S S S S S S S S   y B+15..B+13  skull top, 2 above the snout
   S S N N N N N N N N S S   y B+13..B+7   snout 8 wide in front of the 12-wide skull
   E S N N N N N N N N S E   y B+10        eyes on the skull's sides, x -6 and +6, z -25
-  J J J J J J J J J J       y B+5..B+1    jaw 10 wide, its front 6 behind the snout tip
+  J J J J J J J J J J       y B+5..B+1    jaw 10 wide, its front 10 behind the snout tip
 """
 
 from brutalvanilla.build import Box, Model, Part, mirror
+
+import texture
 
 BELLY = 2   # y of the belly
 
@@ -69,8 +71,8 @@ def build(form=None):
     head = body.add(Part("head", pivot=(0, b + 9, -16)))
     head.add(Box("skull", SKULL)).at((-6, b + 5, -26))
     head.add(Box("snout", SNOUT)).at((-4, b + 7, -34))
-    jaw = head.add(Part("jaw", pivot=(0, b + 5, -18)))
-    jaw.add(Box("jaw", JAW)).at((-5, b + 1, -28))
+    jaw = head.add(Part("jaw", pivot=(0, b + 5, -16)))
+    jaw.add(Box("jaw", JAW)).at((-5, b + 1, -24))
 
     # pectorals: from low behind the gills, swept back and drooping
     fin = body.add(Part("fin_right", pivot=(6, b + 4, -14), rotation=(0, -PECTORAL_SWEEP, -PECTORAL_DROP)))
@@ -94,4 +96,5 @@ def build(form=None):
     upper.add(Box("lobe_upper", LOBE_UPPER)).at((-1, b + 8, 24))
     lower = tail_fin.add(Part("lobe_lower", pivot=(0, b + 8, 26), rotation=(-LOBE_RAKE, 0, 0)))
     lower.add(Box("lobe_lower", LOBE_LOWER)).at((-1, b - 2, 24))
+    mob.add_texture("great_white_shark", texture.paint(mob))
     return mob

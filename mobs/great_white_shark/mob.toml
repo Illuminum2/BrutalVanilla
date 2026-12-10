@@ -6,9 +6,9 @@ real_animal = "Great white shark (Carcharodon carcharias)"
 habitat = "Open sea and coasts of warm and temperate water"
 size = { length = 4.5, height = 1, width = 0.9 }   # blocks, standing
 neighbours = ["dolphin", "cod"]
-stage = "model"
+stage = "texture"
 source = "script"
-palettes = []
+palettes = ["shark_grey", "badger_white", "crocodile_tongue"]
 authors = ["MaxLettner"]
 tools = "build.py with a coding agent"
 
