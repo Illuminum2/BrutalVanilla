@@ -76,6 +76,11 @@ gait.walk(mob, anim, GALLOP, swing=18, body=gait.body_motion(heave=0.25))
   of fore and hind leg overlapping by 0.22 texel (the shorter fore legs
   swing 37 degrees then); 24 still warned once the body pitched, 22 is
   clean. On short legs set two texels apart, start near 22.
+- **A cat's gallop** (domestic cat, 2026-12): a half-bound, the hind
+  feet 0.06 apart and the fore feet 0.1 apart, duty 0.3, swing 24,
+  `pitch=wave(2.5, RUN, 0.05)`, `heave=wave(0.3 * k, RUN, -0.125)` in
+  a 0.4 s cycle: 2.2 blocks a second, no warning. The same clip keys the
+  kitten on legs 3 texels long, no warning.
 
 ## Examples
 
