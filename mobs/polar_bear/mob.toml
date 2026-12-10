@@ -1,0 +1,41 @@
+id = "polar_bear"
+name = "Polar bear"
+rig = "quadruped"
+tier = "signature"
+real_animal = "Polar bear (Ursus maritimus)"
+habitat = "Sea ice, snowy coasts and tundra"
+size = { length = 2.4, height = 1.4, width = 0.9 }   # blocks, standing
+neighbours = ["polar_bear", "wolf"]
+stage = "animated"
+source = "script"
+palettes = ["polar_fur", "badger_dark", "lynx_cream"]
+authors = ["Daniel Sonnleitner"]
+tools = "build.py with a coding agent"
+
+[forms]
+old = "heavier, scarred muzzle, yellowed coat"
+young = "cub with a round head, short muzzle and short legs"
+
+[animations]
+walk = "Slow rolling four-beat walk, head low on the long neck, swinging"
+run = "A short heavy gallop, head low and stretched; for chasing and fleeing"
+breathe = "The barrel widens and settles, one breath in about 2.5 s"
+sway = "The low head drifts side to side on the long neck"
+sniff = "The head lifts high and the nose works the wind in small nods"
+swim = "Paddles with the forepaws in turn, the hind legs trailing together; only the head and a strip of back above water"
+shake = "Climbing out of water: a twisting shake from the head back to the rump"
+rear = "Rises upright on the hind legs to look and scent over the ice (the loop), drops back heavily"
+attack = "Defending its cub: up on the hind legs, down hard with both forepaws, the head biting forward"
+eat_ground = "Forepaws hold the kill down; the head tears with backward jerks and chews (the loop)"
+sleep = "Lies down on its belly, the muzzle on the forepaws; sleeps breathing slowly (the loop); gets up front first, stretches, shakes"
+
+[planned]
+lurk = "Still-hunting at the water's edge or a breathing hole: crouched low, dead still, head over the water (the loop)"
+pounce = "From the lurk: a lunge with both forepaws slamming down and the head plunging after the seal"
+
+[play]
+rear = { loop = [1.25, 3.65] }
+attack = { claims = ["ear_right", "ear_left"], marks = { hit = 0.68 } }
+eat_ground = { loop = [1.05, 3.45], claims = ["neck", "head"] }
+sleep = { loop = [3.75, 9.75], hurry = { from = 12.3, to = 15.3, least = 1.2 }, claims = ["body", "neck", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "ear_right", "ear_left", "fringe_right", "fringe_left"] }
+sniff = { every = [6, 20] }

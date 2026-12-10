@@ -41,7 +41,9 @@ attack = { claims = ["tail", "ear_right", "ear_left"], marks = { hit = 0.5 }, tr
 
 ## What went wrong before
 
-Nothing recorded yet.
+- polar_bear (2026-12): on a model with a neck box in the head, a half-rear with the
+  head turned back by most of the body's angle drove the skull 1.1 texels into the chest
+  (`joints`); turning it back 12 degrees less cleared it.
 
 ## Examples
 
