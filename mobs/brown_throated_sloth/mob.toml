@@ -6,7 +6,7 @@ real_animal = "Brown-throated three-toed sloth (Bradypus variegatus)"
 habitat = "Jungle canopy: high in the trees of warm wet forest, rarely on the ground"
 size = { length = 0.7, height = 0.4, width = 0.35 }   # blocks, standing
 neighbours = ["panda", "parrot", "ocelot"]
-stage = "texture"
+stage = "animated"
 source = "script"
 palettes = ["marmot_fur", "lynx_cream", "lynx_dark"]
 authors = ["raphael"]
@@ -33,3 +33,9 @@ attack = "A slow sweep of one foreclaw, the head raised"
 [planned]
 hiss = "Head raised, mouth open, when hurt"
 scratch = "A long slow sweep of one claw over the body"
+
+[play]
+hang = { loop = [3.4, 11.4], claims = ["body", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left"] }
+browse = { loop = [1.6, 7.6], claims = ["front_leg_right", "head"] }
+sleep = { loop = [3.0, 9.0], hurry = { from = 9.3, to = 14.0, least = 1.5 }, claims = ["body", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left"] }
+attack = { claims = ["front_leg_right", "head"], marks = { hit = 1.0 } }

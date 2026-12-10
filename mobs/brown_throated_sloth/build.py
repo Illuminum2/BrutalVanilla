@@ -32,6 +32,9 @@ Face (front of the skull, 4 wide x 4 high, top row first; E eye in its dark stri
   . M M .   y 2..3   (painted: the dark nose on the muzzle's top row, the pale lip below)
 """
 
+import numpy as np
+
+from brutalvanilla.animate import REST, Pose, Timeline, between, curve, own_scale, pos, rot, twitch, wave
 from brutalvanilla.build import Box, Model, Part, mirror
 
 import texture
@@ -39,6 +42,34 @@ import texture
 ARM = 6         # the arm's length, shoulder to wrist, lying forward on the ground
 LEG = 4         # the hind leg's length, hip to heel, lying back on the ground
 SPLAY = 15      # degrees the limbs turn out from the body at rest (note 4: the sprawl)
+
+
+def both(**parts):
+    """A pose for the right limbs and their mirror twins."""
+    p = Pose(**parts)
+    return p | p.mirrored()
+
+
+# Poses: offsets from rest. +x lifts a front limb's hand (it lies forward) and lowers a hind foot.
+CENTRE = (0, 2, 0)    # the middle of the torso
+GRIP = 16             # hanging: the claws grip the underside of the block above the mob
+REACH = Pose(front_leg_right=rot(70, 10, 0), front_leg_left=rot(70, -10, 0), head=rot(15))
+# Hanging back down: the body rolled over and lifted, every limb turned up towards the branch.
+HANG = Pose(body=rot(0, 0, 180, about=CENTRE) + pos(0, 6, 0)) | both(
+    front_leg_right=rot(-80, 15, 0), hind_leg_right=rot(80, -15, 0))
+# On a trunk, nose up, belly to the bark in front; the limbs wrap round it.
+CLING = Pose(body=rot(80, about=(0, 0, 4)) + pos(0, 2, 2), head=rot(-50)) | both(
+    front_leg_right=rot(-20, -25, 0), hind_leg_right=rot(20, 25, 0))
+# Asleep on the ground: curled, head tucked to the chest, the arms folded over it.
+CURLED = Pose(head=rot(30) + pos(0, -0.5, 0.5)) | both(
+    front_leg_right=rot(54, 26, 0), hind_leg_right=rot(0, -30, 0))
+# Swimming: afloat, the head up.
+FLOAT = Pose(body=rot(10, about=CENTRE) + pos(0, 1, 0), head=rot(-10))
+SWIPE_UP = Pose(front_leg_right=rot(45, 20, 0), head=rot(-12))
+SWIPE_DONE = Pose(front_leg_right=rot(52, 35, 0), head=rot(-16, 12, 0))   # the head back out of the claw's way
+PULL = Pose(front_leg_right=rot(68, 30, 0), head=rot(-12, 10, 0))      # the arm hooked back to the mouth
+POSES = {"reach": REACH, "hang": HANG, "cling": CLING, "curled": CURLED, "float": FLOAT, "swipe_up": SWIPE_UP,
+         "swipe_done": SWIPE_DONE, "pull": PULL}
 
 
 def build(form=None):
@@ -66,6 +97,165 @@ def build(form=None):
     body.add(leg)
     body.add(mirror(leg))
 
+    for make in (walk, breathe, sway, climb, hang, browse, swim, sleep, attack):
+        make(mob)
+
     mob.add_texture("brown_throated_sloth", texture.paint(mob))
     mob.add_texture("brown_throated_sloth_blink", texture.paint(mob, blink=True))
     return mob
+
+
+# The crawl (behaviour.md): lateral sequence, duty 0.75. The limbs lie flat, so gait.walk (legs hanging
+# from the hip) does not fit: each limb slides back along the body's side while its claws hold the
+# ground (the shoulder working in its socket), then lifts and reaches forward again.
+CRAWL = {"hind_leg_left": 0.0, "front_leg_left": 0.25, "hind_leg_right": 0.5, "front_leg_right": 0.75}
+DUTY = 0.75
+CYCLE = 2.0          # seconds at the natural speed
+REACH_Z = 2.0        # texels each limb travels back along the body while its claws are down
+
+
+def _limb(touchdown, axis):
+    """Position (axis 'z' or 'y') of a limb over the crawl cycle, as a function of time."""
+    def f(t):
+        ph = np.mod(np.asarray(t) / CYCLE - touchdown, 1.0)
+        stance = ph < DUTY
+        q = np.clip((ph - DUTY) / (1 - DUTY), 0, 1)
+        if axis == "z":
+            ease = (1 - np.cos(np.pi * q)) / 2
+            return np.where(stance, -REACH_Z / 2 + REACH_Z * ph / DUTY, REACH_Z / 2 - REACH_Z * ease)
+        return np.where(stance, 0.0, 0.8 * np.sin(np.pi * q))
+    return f
+
+
+def _lift(touchdown, angle):
+    """A limb's pitch while it reaches forward: up off the ground and down again."""
+    def f(t):
+        ph = np.mod(np.asarray(t) / CYCLE - touchdown, 1.0)
+        q = np.clip((ph - DUTY) / (1 - DUTY), 0, 1)
+        return np.where(ph < DUTY, 0.0, angle * np.sin(np.pi * q))
+    return f
+
+
+def walk(mob):
+    """The belly crawl: each limb in turn reaches forward and hooks in, then holds while the body is pulled
+    over it; the head swings a little towards the pulling arm."""
+    anim = mob.animation("walk", CYCLE, "loop")
+    for leg, td in CRAWL.items():
+        curve(anim, leg, "position", y=_limb(td, "y"), z=_limb(td, "z"))
+        curve(anim, leg, "rotation", x=_lift(td, 12 if leg.startswith("front") else -8))
+    curve(anim, "head", "rotation", y=wave(3, CYCLE, 0.1))
+    curve(anim, "body", "rotation", z=wave(1.5, CYCLE, 0.1))
+
+
+def breathe(mob):
+    """Slow breathing, one breath in 3 s: the round body 0 to 3 % wider, a third of that higher."""
+    anim = mob.animation("breathe", 6.0, "loop")
+    own_scale(anim, "body", x=1.015 + wave(0.015, 3.0), y=1.005 + wave(0.005, 3.0))
+
+
+def sway(mob):
+    """The head drifts very slowly: 3 degrees of yaw over 12 s, a nod of 1 over 6 s."""
+    anim = mob.animation("sway", 12.0, "loop")
+    curve(anim, "head", "rotation", x=wave(1, 6.0, 0.2), y=wave(3, 12.0) + wave(0.8, 4.0, 0.3))
+
+
+CLIMB_CYCLE = 3.0
+
+
+def climb(mob):
+    """On a trunk, nose up: one limb at a time lets go, reaches up and grips again, slowly."""
+    anim = mob.animation("climb", CLIMB_CYCLE, "loop")
+    t = Timeline(anim)
+    t.at(0, CLING).hold(until=CLIMB_CYCLE)
+    for leg, td in CRAWL.items():
+        sign = 1 if leg.startswith("front") else -1
+        t.add(leg, "rotation", x=lambda x, td=td, sign=sign: sign * 18 * np.sin(np.pi * np.clip(
+            (np.mod(x / CLIMB_CYCLE - td, 1.0) - DUTY) / (1 - DUTY), 0, 1)))
+    t.add("body", "position", y=wave(0.4, CLIMB_CYCLE / 2, -0.1))
+    t.add("head", "rotation", y=wave(3, CLIMB_CYCLE, 0.1))
+    t.write()
+
+
+HANG_LOOP = (3.4, 11.4)
+
+
+def _look_round(t):
+    """Hanging: the head turns slowly 50 degrees to one side and then the other, starting and ending still."""
+    u = np.clip((np.asarray(t) - HANG_LOOP[0]) / (HANG_LOOP[1] - HANG_LOOP[0]), 0, 1)
+    return 65 * np.sin(2 * np.pi * u) * np.sin(np.pi * u)
+
+
+def hang(mob):
+    """Reaches up to the branch, swings under it back down; hangs, the head turning slowly to look round
+    (the loop: once to each side); then climbs back up and lets itself down to rest."""
+    anim = mob.animation("hang", 14.4, "once")
+    t = Timeline(anim, tolerance={"rotation": 0.15})    # so the long loop section closes
+    t.at(0, REST).at(1.2, REACH, ease="in_out", lag={"head": 0.2})
+    t.at(3.0, HANG, ease="in_out", lag={"head": 0.3}).hold(until=11.8, lag={})
+    t.at(13.0, REACH, ease="in_out", lag={"head": 0.2}).at(14.4, REST, ease="in_out", lag={})
+    t.add("head", "rotation", y=_look_round)
+    t.write()
+
+
+BROWSE_LOOP = (1.6, 7.6)
+
+
+def browse(mob):
+    """One arm reaches out and up, hooks a twig and pulls it to the mouth; chewing in small nods. The loop is
+    two pulls."""
+    anim = mob.animation("browse", 9.0, "once")
+    t = Timeline(anim)
+    out = Pose(front_leg_right=rot(60, -10, 0), head=rot(-10, 10, 0))
+    t.at(0, REST).at(1.6, out, ease="in_out")
+    for start in (1.6, 4.6):
+        t.at(start + 1.4, PULL, ease="in_out").hold(until=start + 2.4).at(start + 3.0, out, ease="in_out")
+    t.at(9.0, REST, ease="in_out", lag={})
+    for start in (1.6, 4.6):
+        t.add("head", "rotation", x=between(wave(2.5, 0.5), start + 1.4, start + 2.4, fade=0.1))
+    t.write()
+
+
+SWIM_CYCLE = 2.4
+
+
+def swim(mob):
+    """A slow front crawl: afloat, the head up, the long arms reaching forward over the water and pulling back
+    in turn; the hind legs trail and kick a little."""
+    anim = mob.animation("swim", SWIM_CYCLE, "loop")
+    t = Timeline(anim)
+    t.at(0, FLOAT).hold(until=SWIM_CYCLE)
+    for leg, phase in (("front_leg_right", 0.0), ("front_leg_left", 0.5)):
+        t.add(leg, "rotation", x=wave(22, SWIM_CYCLE, phase) + 8, y=wave(15, SWIM_CYCLE, phase + 0.25)
+              * (1 if leg.endswith("right") else -1))
+    for leg, phase in (("hind_leg_right", 0.25), ("hind_leg_left", 0.75)):
+        t.add(leg, "rotation", x=wave(8, SWIM_CYCLE, phase))
+    t.add("body", "rotation", z=wave(3, SWIM_CYCLE, 0.05))
+    t.add("head", "rotation", y=wave(2, SWIM_CYCLE, 0.1))
+    t.write()
+
+
+SLEEP_LOOP = (3.0, 9.0)
+
+
+def sleep(mob):
+    """Curls up, head tucked and the arms folded over it (the way in); asleep, breathing slowly (the loop:
+    two breaths of 3 s, 3.0 to 9.0 s); uncurls, lifts the head and stretches the right arm far forward, slowly."""
+    anim = mob.animation("sleep", 14.0, "once")
+    t = Timeline(anim)
+    late = {"head": 0.3}
+    t.at(0, REST).at(2.6, CURLED, ease="in_out", lag=late).hold(until=9.3, lag={})
+    t.at(11.0, Pose(head=rot(-8)), ease="in_out", lag={"front_leg_left": 0.3})
+    stretch = Pose(head=rot(-14), front_leg_right=rot(18, 0, 0) + pos(0, 0, -1))
+    t.at(12.4, stretch, ease="in_out").at(14.0, REST, ease="in_out")
+    t.add("body", "scale", x=between(0.015 + wave(0.015, 3.0, -0.25), 3.0, 9.0, fade=0.01))   # 0 to 3 %, from 0 at rest
+    t.write()
+
+
+def attack(mob):
+    """Hurt or cornered: head raised, one foreclaw lifts and sweeps slowly across in front of it, hooked."""
+    anim = mob.animation("attack", 2.0, "once")
+    t = Timeline(anim)
+    t.at(0, REST).at(0.6, SWIPE_UP, ease="in_out")
+    t.at(1.0, SWIPE_DONE, ease="in").hold(until=1.2)
+    t.at(2.0, REST, ease="in_out", lag={})
+    t.write()
