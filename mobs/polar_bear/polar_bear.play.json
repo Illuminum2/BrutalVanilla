@@ -14,9 +14,9 @@
         "fringe_right",
         "front_leg_left",
         "front_leg_right",
-        "head",
         "hind_leg_left",
         "hind_leg_right",
+        "neck",
         "tail"
       ],
       "claims": [
@@ -40,9 +40,9 @@
         "fringe_right",
         "front_leg_left",
         "front_leg_right",
-        "head",
         "hind_leg_left",
         "hind_leg_right",
+        "neck",
         "tail"
       ],
       "claims": [
@@ -64,10 +64,9 @@
         "fringe_right",
         "front_leg_left",
         "front_leg_right",
-        "head",
         "hind_leg_left",
         "hind_leg_right",
-        "nape",
+        "neck",
         "tail"
       ],
       "anchor": "body"
@@ -77,21 +76,21 @@
       "length": 8.0,
       "loops": true,
       "parts": [
-        "head"
+        "neck"
       ],
-      "anchor": "head"
+      "anchor": "neck"
     },
     "sniff": {
       "play": "gesture",
       "length": 1.1,
       "loops": false,
       "parts": [
-        "head"
+        "neck"
       ],
       "claims": [
-        "head"
+        "neck"
       ],
-      "anchor": "head",
+      "anchor": "neck",
       "every": [
         6,
         20
@@ -109,9 +108,9 @@
         "fringe_right",
         "front_leg_left",
         "front_leg_right",
-        "head",
         "hind_leg_left",
         "hind_leg_right",
+        "neck",
         "tail"
       ],
       "claims": [
@@ -134,9 +133,9 @@
         "fringe_right",
         "front_leg_left",
         "front_leg_right",
-        "head",
         "hind_leg_left",
         "hind_leg_right",
+        "neck",
         "tail"
       ],
       "claims": [],
@@ -154,9 +153,9 @@
         "fringe_right",
         "front_leg_left",
         "front_leg_right",
-        "head",
         "hind_leg_left",
         "hind_leg_right",
+        "neck",
         "tail"
       ],
       "claims": [],
@@ -176,9 +175,9 @@
         "ear_right",
         "front_leg_left",
         "front_leg_right",
-        "head",
         "hind_leg_left",
-        "hind_leg_right"
+        "hind_leg_right",
+        "neck"
       ],
       "claims": [
         "ear_right",
@@ -202,10 +201,10 @@
         "head",
         "hind_leg_left",
         "hind_leg_right",
-        "nape",
         "neck"
       ],
       "claims": [
+        "neck",
         "head"
       ],
       "loop": [
@@ -226,13 +225,14 @@
         "fringe_right",
         "front_leg_left",
         "front_leg_right",
-        "head",
         "hind_leg_left",
         "hind_leg_right",
+        "neck",
         "tail"
       ],
       "claims": [
         "body",
+        "neck",
         "head",
         "front_leg_right",
         "front_leg_left",

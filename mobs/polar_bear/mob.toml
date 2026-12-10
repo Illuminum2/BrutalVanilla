@@ -36,6 +36,6 @@ pounce = "From the lurk: a lunge with both forepaws slamming down and the head p
 [play]
 rear = { loop = [1.25, 3.65] }
 attack = { claims = ["ear_right", "ear_left"], marks = { hit = 0.68 } }
-eat_ground = { loop = [1.05, 3.45], claims = ["head"] }
-sleep = { loop = [3.75, 9.75], hurry = { from = 12.3, to = 15.3, least = 1.2 }, claims = ["body", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "ear_right", "ear_left", "fringe_right", "fringe_left"] }
+eat_ground = { loop = [1.05, 3.45], claims = ["neck", "head"] }
+sleep = { loop = [3.75, 9.75], hurry = { from = 12.3, to = 15.3, least = 1.2 }, claims = ["body", "neck", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "ear_right", "ear_left", "fringe_right", "fringe_left"] }
 sniff = { every = [6, 20] }

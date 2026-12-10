@@ -1256,9 +1256,25 @@
           46
         ]
       },
-      "reply": null,
+      "reply": {
+        "at": "2026-12-10T15:35:40Z",
+        "change": "d7fd92e501d8",
+        "evidence": {
+          "region": [
+            518,
+            345,
+            582,
+            409
+          ],
+          "region_changed": 3182,
+          "region_pixels": 4096,
+          "view_changed": 95415,
+          "view_pixels": 1186900
+        },
+        "text": "One neck piece now: the neck is its own part on the body and carries the head; the filler is gone. It turns about the point where its top leaves the chest's front, so its back end swings down into the chest and no gap opens there; the head turns further on it. Eating: neck 14 degrees, head 20 more on it (34 in all). The neck surface coming out of the chest is 18 square texels (51 before), with no gap at the chest or the skull. The old form shares it; the cub's neck is the adult's scaled to its legs (6x6x4 -> 4x4x3, the same slope)."
+      },
       "stage": "animated",
-      "status": "open",
+      "status": "accepted",
       "text": "Angle the neck exactly here, so that no gap is created",
       "version": {
         "built": "2026-12-10T15:07:51Z",
@@ -1370,9 +1386,47 @@
           ]
         }
       ],
-      "reply": null,
+      "reply": {
+        "at": "2026-12-10T15:35:41Z",
+        "change": "d7fd92e501d8",
+        "evidence": {
+          "region": [
+            523,
+            405,
+            587,
+            469
+          ],
+          "region_changed": 2562,
+          "region_pixels": 4096,
+          "regions": [
+            {
+              "region": [
+                523,
+                405,
+                587,
+                469
+              ],
+              "region_changed": 2562,
+              "region_pixels": 4096
+            },
+            {
+              "region": [
+                530,
+                346,
+                594,
+                410
+              ],
+              "region_changed": 3770,
+              "region_pixels": 4096
+            }
+          ],
+          "view_changed": 120159,
+          "view_pixels": 1186900
+        },
+        "text": "One neck piece now: the neck is its own part on the body and carries the head; the filler is gone. It turns about the point where its top leaves the chest's front, so its back end swings down into the chest and no gap opens there; the head turns further on it. Eating: neck 14 degrees, head 20 more on it (34 in all). The neck surface coming out of the chest is 18 square texels (51 before), with no gap at the chest or the skull. The old form shares it; the cub's neck is the adult's scaled to its legs (6x6x4 -> 4x4x3, the same slope)."
+      },
       "stage": "animated",
-      "status": "open",
+      "status": "accepted",
       "text": "You have two neck pieces. There should only be one. It should move in sync with the head, just to al lesser degree.",
       "version": {
         "built": "2026-12-10T15:13:28Z",

@@ -26,21 +26,15 @@ on the ground.
   bent 10 degrees down with the head, and less forward travel (2.5 instead
   of 3.5 texels) cut the neck surface showing from 146 to 59 square
   texels.
-- polar_bear (note 20): still too much. A hidden filler as a part of its
-  own (`nape`, 4 wide, inside the chest, neck and skull at rest, pivot at
-  the chest's front) tilting -26 degrees with the head's -32 fills the
-  opening between chest and neck; the neck's exposed surface out of the
-  chest 59 -> 35 square texels, and what shows is the filler's fur.
-- polar_bear (notes 21, 22): the reviewer saw that filler stick up above
-  the neck: any filler that turns less than the neck rises above the
-  neck's top line once the neck drops. Fixed as the sheep's wool_scruff:
-  the filler at the neck's slope, its top a texel under the neck's, pivot
-  below and behind the neck's; and most of the lowering moved into the
-  body (front 10 degrees down about the hips, forepaws 24 forward), so the
-  head turns only 22 against the chest. Filler top showing 0; neck newly
-  showing 51 -> 31 square texels; leg tops 3.5 texels into the chest
-  (hidden). Lower the front with the body first; a head that drops a long
-  way against a still chest always opens the neck.
+- polar_bear (notes 20 to 24): fillers did not satisfy the reviewer: one
+  turning less than the neck rose above the neck's top line, and two
+  pieces read as two necks. What worked: one neck box as its own part on
+  the body, carrying the head, pivoted where its top leaves the chest's
+  front (its back end swings down into the chest, no gap); the head turns
+  further on it (neck 14, head 20 more), and the front of the body dips
+  10 degrees about the hips with the forepaws 24 forward. Neck surface
+  newly showing 146 -> 18 square texels. Every other clip's head keys
+  moved to the neck, so they move as before.
 
 ## Examples
 

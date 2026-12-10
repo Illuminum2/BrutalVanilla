@@ -12,10 +12,11 @@ the back as high as the brown bear's, without the hump.
 
 Part list (texels, w x h x l; the brown bear's in brackets):
   body              chest 16x11x14 (14x10x13), rump 14x10x13 (14x10x12): 1 narrower each side, 1 lower (note 17); no shoulders, no hump
-    head            pivot at the neck's base inside the chest
-      neck          neck 10x6x4, a part of its own resting 15 degrees nose down, its end inside the skull
-      skull 8x7x6 (8x7x6), muzzle 4x3x3 on a jaw 4x1x2 (snout 4x4x3): the mouth line
-      ear_right/left  2x2x1 each, on the skull's top corners (as the bear's)
+    neck            pivot where its top leaves the chest's front (notes 23, 24); carries the head
+      neck_slope    neck 6x6x6 (4 showing, 2 back in the chest), resting 15 degrees nose down, its end inside the skull
+      head          pivot at the neck-skull joint
+        skull 8x7x6 (8x7x6), muzzle 4x3x3 on a jaw 4x1x2 (snout 4x4x3): the mouth line
+        ear_right/left  2x2x1 each, on the skull's top corners (as the bear's)
     front_leg_right/left  6x11x6 (6x10x6): 10 below the belly as the bear's
     hind_leg_right/left   6x11x6
     tail            stub 4x3x2 (4x3x2)
@@ -70,7 +71,8 @@ ADULT = dict(
     fringe=(0, 2, 10),
 )
 OLD = {**ADULT, **dict(chest=(18, 11, 14), rump=(16, 10, 13))}   # heavier: 2 wider, the same legs and head
-CUB = dict(chest=(10, 7, 9), rump=(10, 7, 8), leg=(4, 7, 4), neck=(8, 4, 4), drop=0, skull=(6, 6, 5), skull_up=1,
+# The cub's neck is the adult's scaled by its legs (7/11): 6x6x4 -> 4x4x3, the same slope.
+CUB = dict(chest=(10, 7, 9), rump=(10, 7, 8), leg=(4, 7, 4), neck=(4, 4, 3), drop=-15, skull=(6, 6, 5), skull_up=1,
            muzzle=(2, 2, 2), jaw=(2, 1, 1), tail=(2, 2, 2), fringe=(0, 1, 6))
 BODY = {None: ADULT, "old": OLD, "young": CUB}
 
@@ -92,17 +94,17 @@ def poses():
     front_angle = math.degrees(math.asin(min(lie_down / FIT["reach"], 1)))   # lifts the shoulders back by lie_down
     lying = Pose(
         body=P(0, -8, 0),
-        head=rot(-4) + P(0, 3, -1),
+        neck=rot(-4) + P(0, 3, -1),
         front_leg_right=rot(90), front_leg_left=rot(90),
         hind_leg_right=rot(-90), hind_leg_left=rot(-90),
         fringe_right=rot(0, 0, 12), fringe_left=rot(0, 0, -12),
         tail=rot(-15), ear_right=rot(-10), ear_left=rot(-10),
     )
     return {
-        "crouch": Pose(head=rot(10), ear_right=rot(-15), ear_left=rot(-15)),   # head down, ears back: gathering
+        "crouch": Pose(neck=rot(10), ear_right=rot(-15), ear_left=rot(-15)),   # head down, ears back: gathering
         "reared": Pose(
             body=rot(REAR_ANGLE, about=hips),
-            head=rot(-REAR_ANGLE + 30) + P(0, 0, -1.5),     # the nose well up, scenting; drawn out of the chest
+            neck=rot(-REAR_ANGLE + 30) + P(0, 0, -1.5),     # the nose well up, scenting; drawn out of the chest
             hind_leg_right=rot(-REAR_ANGLE), hind_leg_left=rot(-REAR_ANGLE),   # hind legs stay upright
             front_leg_right=rot(-REAR_ANGLE + 25, 0, 4), front_leg_left=rot(-REAR_ANGLE + 28, 0, -4),  # forelegs hang
             tail=rot(-20), fringe_right=rot(0, 0, 14), fringe_left=rot(0, 0, -14),
@@ -111,14 +113,14 @@ def poses():
         # with both forepaws together, the head biting forward; the hind hips stay, the body lunges.
         "half_reared": Pose(
             body=rot(HALF_ANGLE, about=hips),
-            head=rot(-HALF_ANGLE + 26),                       # clear of the chest
+            neck=rot(-HALF_ANGLE + 26),                       # clear of the chest
             hind_leg_right=rot(-HALF_ANGLE), hind_leg_left=rot(-HALF_ANGLE),
             front_leg_right=rot(-HALF_ANGLE + 62, 0, 10), front_leg_left=rot(-HALF_ANGLE + 62, 0, -10),
             ear_right=rot(-20), ear_left=rot(-20),
         ),
         "slam": Pose(
             body=pos(0, 0, -lunge),
-            head=rot(-14) + P(0, -1, -1.5),                   # the bite, forward and down
+            neck=rot(-14) + P(0, -1, -1.5),                   # the bite, forward and down
             hind_leg_right=rot(-12) + P(0, 0.45, 1.5), hind_leg_left=rot(-12) + P(0, 0.45, 1.5),
             front_leg_right=rot(-6) + P(0, 0.5, 0), front_leg_left=rot(-6) + P(0, 0.5, 0),
             ear_right=rot(-20), ear_left=rot(-20),
@@ -126,29 +128,28 @@ def poses():
         # Eating at a kill: the front low, the forepaws forward holding it down, the head down to it.
         "eating": Pose(
             body=rot(-10, about=hips),                       # the front dips: the forepaws reach forward (note 22)
-            head=rot(-22) + P(0, -1, -1.5),                 # with the body's dip the head turns less against the chest (notes 18 to 22)
-            neck=rot(-4),
-            nape=rot(-30) + P(0, -2, -2.5),                 # the filler under the neck, its top under the neck's
+            neck=rot(-14) + P(0, -0.5, -1),                 # the neck turns at the chest's front, less than the head
+            head=rot(-20),                                  # and the head further on it (notes 23, 24)
             front_leg_right=rot(24), front_leg_left=rot(24),
             ear_right=rot(-6), ear_left=rot(-6),
         ),
         # Sleep (behaviour.md): on the belly, forelegs folded forward, hind legs stretched back, the
         # muzzle on the forepaws.
         "lying": lying,
-        "sleeping": lying | Pose(head=rot(-6) + P(0, 3, -1), ear_right=rot(-18, 0, -8), ear_left=rot(-18, 0, 8)),
-        "lying_down": REST.blend(lying, 0.5) | Pose(head=rot(-8) + P(0, 3, -1)),
-        "awake": lying | Pose(head=rot(5) + P(0, 3, -1)),
+        "sleeping": lying | Pose(neck=rot(-6) + P(0, 3, -1), ear_right=rot(-18, 0, -8), ear_left=rot(-18, 0, 8)),
+        "lying_down": REST.blend(lying, 0.5) | Pose(neck=rot(-8) + P(0, 3, -1)),
+        "awake": lying | Pose(neck=rot(5) + P(0, 3, -1)),
         # Getting up: the forelegs straight under the front first, the body turned about the hind hips.
         "front_up": Pose(
             body=rot(front_angle, about=hips) + P(0, -8, 0),
-            head=rot(-front_angle + 6),
+            neck=rot(-front_angle + 6),
             front_leg_right=rot(-front_angle), front_leg_left=rot(-front_angle),
             hind_leg_right=rot(-90 - front_angle), hind_leg_left=rot(-90 - front_angle),
             tail=rot(-10),
         ),
         "stretch": Pose(
             body=rot(-1.5, about=hips),
-            head=rot(16) + P(0, 1, -0.5),
+            neck=rot(16) + P(0, 1, -0.5),
             front_leg_right=rot(28), front_leg_left=rot(28),
             ear_right=rot(-8), ear_left=rot(-8), tail=rot(15),
         ),
@@ -171,19 +172,17 @@ def build(form=None):
     chest = body.add(Box("chest", d["chest"])).at((-d["chest"][0] // 2, belly, front))
     rump = body.add(Box("rump", d["rump"])).attach(chest, "back", align=["bottom"], inset=1)
 
-    head = body.add(Part("head", pivot=(0, top - 4, front + 2)))   # the neck's base, inside the chest
-    neck_pivot = (0, top - 2, front + 1)
-    # Hidden filler (notes 20 to 22; docs/mobs/animating.md, clips and gaps; as the sheep's wool_scruff):
-    # 4 wide, narrower than the neck, at the neck's slope with its top a texel under the neck's, inside
-    # the neck and chest at rest. Its pivot lies below and behind the neck's, in the chest, and it turns
-    # a little less than the head and neck together while eating, so it fills the neck's underside
-    # where it leaves the chest and never rises above the neck's top line.
-    nh = d["neck"][1]
-    nape = body.add(Part("nape", pivot=(0, neck_pivot[1] - 2, neck_pivot[2] + 1), rotation=(d["drop"], 0, 0)))
-    nape.add(Box("nape_filler", (4, nh - 2, 4))).at((-2, neck_pivot[1] - nh + 1, neck_pivot[2] - 4))
-    neck = head.add(Part("neck", pivot=neck_pivot, rotation=(d["drop"], 0, 0)))
-    nw, _, nl = d["neck"]
-    neck.add(Box("neck", d["neck"])).at((-nw // 2, neck_pivot[1] - nh, neck_pivot[2] - nl))
+    # The neck (notes 23, 24): one box, its own part on the body, carrying the head. It turns about
+    # the point where its top leaves the chest's front, so its back end swings down into the chest and
+    # never opens a gap there; the head turns on it about the neck-skull joint. Every animation turns
+    # the neck with the head on it (as the head alone turned before); eating bends both, the neck less.
+    neck_pivot = (0, top - 2, front + 1)                       # the slope's pivot
+    neck = body.add(Part("neck", pivot=(0, top - 3, front)))
+    slope = neck.add(Part("neck_slope", pivot=neck_pivot, rotation=(d["drop"], 0, 0)))
+    nw, nh, nl = d["neck"]
+    # 2 longer than it shows, back into the chest: its end stays inside when the neck turns down
+    slope.add(Box("neck", (nw, nh, nl + 2))).at((-nw // 2, neck_pivot[1] - nh, neck_pivot[2] - nl))
+    head = neck.add(Part("head", pivot=(0, top - 4, front - 2)))  # the neck-skull joint, inside both
     # The adult's neck meets the skull's back at y 12.3..18.5, inside its 12..19; lowest corner 12.16 (notes 4, 5, 7).
     sw, sh, sl = d["skull"]
     skull = head.add(Box("skull", d["skull"])).at((-sw // 2, neck_pivot[1] - sh + d["skull_up"], front - 1 - sl))
@@ -248,7 +247,7 @@ def walk(mob):
     gait.walk(mob, anim, gait.WALK, swing=14, body=gait.body_motion(roll=2.0, pitch=1.0, heave=0.3 * FIT["k"], surge=0.3 * FIT["k"]))
     # The low head nods after each front footfall (0.25, 0.75) and swings once a cycle; ears, tail
     # and the belly fur follow later and smaller.
-    curve(anim, "head", "rotation", x=wave(3, 0.5, -0.1), y=wave(6, 1.0, -0.05), z=wave(2, 1.0, 0.05))
+    curve(anim, "neck", "rotation", x=wave(3, 0.5, -0.1), y=wave(6, 1.0, -0.05), z=wave(2, 1.0, 0.05))
     curve(anim, "tail", "rotation", x=wave(4, 0.5, -0.25), y=wave(8, 1.0, -0.2))
     for ear in ("ear_right", "ear_left"):
         curve(anim, ear, "rotation", x=wave(6, 0.5, -0.3), z=wave(4, 1.0, -0.2))
@@ -266,7 +265,7 @@ def run(mob):
     fur rock at twice the cycle's rate."""
     anim = mob.animation("run", 0.6, "loop")
     gait.walk(mob, anim, GALLOP, swing=18, body=gait.body_motion(heave=0.3 * FIT["k"]))
-    curve(anim, "head", "rotation", x=-6 + wave(-4, 0.3, -0.05))
+    curve(anim, "neck", "rotation", x=-6 + wave(-4, 0.3, -0.05))
     curve(anim, "tail", "rotation", x=10 + wave(5, 0.3, -0.2))
     for ear in ("ear_right", "ear_left"):
         curve(anim, ear, "rotation", x=-18 + wave(4, 0.3, -0.15))
@@ -286,7 +285,7 @@ def breathe(mob):
 def sway(mob):
     """Standing at ease: the low head drifts side to side on the neck and nods a little."""
     anim = mob.animation("sway", 8.0, "loop")
-    curve(anim, "head", "rotation", x=wave(1.5, 4.0, 0.1), y=wave(6, 8.0) + wave(1.5, 2.0, 0.3))
+    curve(anim, "neck", "rotation", x=wave(1.5, 4.0, 0.1), y=wave(6, 8.0) + wave(1.5, 2.0, 0.3))
 
 
 def sniff(mob):
@@ -295,7 +294,7 @@ def sniff(mob):
     anim = mob.animation("sniff", 1.1, "once")
     lift = lambda s: 9 * np.sin(np.pi * np.clip(s / 1.1, 0, 1)) ** 2
     nods = lambda s: 2 * np.sin(2 * np.pi * np.clip(s - 0.3, 0, 0.6) / 0.2)
-    curve(anim, "head", "rotation", x=lambda s: lift(s) + nods(s))
+    curve(anim, "neck", "rotation", x=lambda s: lift(s) + nods(s))
 
 
 SWIM_PERIOD = 1.2
@@ -307,7 +306,7 @@ def swim(mob):
     held up out of the water, rolling a little with each stroke."""
     anim = mob.animation("swim", SWIM_PERIOD, "loop")
     curve(anim, "body", "rotation", x=2 + wave(1, SWIM_PERIOD / 2, -0.1), z=wave(2, SWIM_PERIOD, -0.3))
-    curve(anim, "head", "rotation", x=10 + wave(2, SWIM_PERIOD / 2, -0.2))
+    curve(anim, "neck", "rotation", x=10 + wave(2, SWIM_PERIOD / 2, -0.2))
     for leg, phase in (("front_leg_left", 0.0), ("front_leg_right", 0.5)):
         curve(anim, leg, "rotation", x=12 + wave(32, SWIM_PERIOD, -phase))
     for leg, sign in (("hind_leg_right", 1), ("hind_leg_left", -1)):
@@ -323,7 +322,7 @@ def shaking(t, start, length=1.3, body=4):
     """A shake from the head back to the tail: each part twists side to side, later the further back,
     dying away over `length` seconds."""
     decay = lambda s: np.clip(1 - (s - start) / (length - 0.2), 0, 1)
-    for part, amount, delay in (("head", 14, 0.0), ("body", body, 0.06), ("ear_right", 18, 0.1), ("ear_left", 18, 0.1),
+    for part, amount, delay in (("neck", 14, 0.0), ("body", body, 0.06), ("ear_right", 18, 0.1), ("ear_left", 18, 0.1),
                                 ("fringe_right", 14, 0.2), ("fringe_left", 14, 0.2), ("tail", 12, 0.22)):
         shake_wave = wave(amount, 0.22, -(start + delay) / 0.22)
         t.add(part, "rotation", z=between(lambda s, f=shake_wave: f(s) * decay(s), start, start + length, fade=0.1))
@@ -350,7 +349,7 @@ def rear(mob):
     t.at(1.0, PZ["reared"], ease="in_out", lag=late)
     t.hold(until=3.65, lag={})
     t.at(4.1, REST, ease="in", lag=late)   # falls: speeds up into the ground
-    t.add("head", "rotation", x=between(wave(2.5, 0.25), 1.3, 1.9) + between(wave(2.5, 0.25), 2.5, 3.1))
+    t.add("neck", "rotation", x=between(wave(2.5, 0.25), 1.3, 1.9) + between(wave(2.5, 0.25), 2.5, 3.1))
     t.write()
 
 
@@ -379,7 +378,7 @@ def eat_ground(mob):
     t.at(4.3, REST, lag=late)
     tearing = (0.9, 3.6)
     tear = lambda s: 6 * np.maximum(0, np.sin(2 * np.pi * (s - 0.4) / 0.8)) ** 3
-    t.add("head", "rotation", x=between(lambda s: tear(s) + wave(1.5, 0.4, 0.25)(s), *tearing),
+    t.add("neck", "rotation", x=between(lambda s: tear(s) + wave(1.5, 0.4, 0.25)(s), *tearing),
           y=between(wave(5, 0.8, -0.4), *tearing))
     t.write()
 
@@ -390,7 +389,7 @@ def sleep(mob):
     hurry stretch), stretches the forelegs with a yawn, and shakes."""
     anim = mob.animation("sleep", 19.3, "once")
     t = Timeline(anim, ground=True, tolerance=CLOSE)
-    late = {"head": 0.1, "ear_right": 0.15, "ear_left": 0.15, "tail": 0.2, "fringe_right": 0.2, "fringe_left": 0.2}
+    late = {"neck": 0.1, "ear_right": 0.15, "ear_left": 0.15, "tail": 0.2, "fringe_right": 0.2, "fringe_left": 0.2}
     t.at(0, REST)
     t.at(1.4, PZ["lying_down"], lag=late)
     t.at(2.6, PZ["lying"], ease="in", lag=late)                               # the weight drops onto the belly
@@ -408,7 +407,7 @@ def sleep(mob):
     t.at(17.7, REST, lag=late)
     t.hold(until=19.3, lag={})
     t.add("body", "scale", x=between(wave(0.015, 3.0), *asleep))             # slow breathing, 3 s a breath
-    t.add("head", "rotation", x=between(wave(1, 3.0, -0.1), *asleep),
+    t.add("neck", "rotation", x=between(wave(1, 3.0, -0.1), *asleep),
           y=between(wave(12, 1.6, -wake / 1.6), wake, 12.3))
     t.add("ear_left", "rotation", x=twitch(6.6, -12))
     shaking(t, 18.0)
