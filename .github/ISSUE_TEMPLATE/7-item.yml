@@ -1,0 +1,80 @@
+name: Item (owner)
+description: A new item or item family for the backlog. Its idea file backlog/items/<id>.md is written from this form.
+title: "<Name> (<id>)"
+labels: ["item", "status: free"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        One issue per item, or per family of items that share one drawing. When you open it, a GitHub Action writes
+        `backlog/items/<id>.md` from these fields, links it to this issue and comments here; if a field is missing it
+        says which, and writes the file once you edit the issue. The `status:` label then follows the work
+        ([the item's issue](https://github.com/Illuminum2/BrutalVanilla/blob/main/docs/items/workflow.md#the-items-issue)).
+        Fields and their meaning: [backlog/items/TEMPLATE.md](https://github.com/Illuminum2/BrutalVanilla/blob/main/backlog/items/TEMPLATE.md).
+  - type: input
+    id: name
+    attributes:
+      label: Name
+      placeholder: Steak
+    validations:
+      required: true
+  - type: input
+    id: id
+    attributes:
+      label: Id
+      description: The name in snake_case; also the file name backlog/items/<id>.md. The title should be "<Name> (<id>)".
+      placeholder: meat_steak
+    validations:
+      required: true
+  - type: input
+    id: what
+    attributes:
+      label: What
+      description: What it is and what it is for, in plain words.
+      placeholder: "Steak of meat, raw and cooked: food dropped by the animal, cooked on a fire or in a furnace"
+    validations:
+      required: true
+  - type: input
+    id: neighbours
+    attributes:
+      label: Vanilla neighbours
+      description: The vanilla items it must look right next to, as their ids.
+      placeholder: beef, cooked_beef
+    validations:
+      required: true
+  - type: input
+    id: parts
+    attributes:
+      label: Parts
+      description: "What it has, of: icon, held (docs/items/layout.md#stages). held only if it needs a pose of its own in the hand."
+      placeholder: icon
+    validations:
+      required: true
+  - type: dropdown
+    id: held
+    attributes:
+      label: Held
+      description: "Only when Parts has held: handheld for tools and weapons, handheld_rod for rods, generated for everything else."
+      options: [handheld, handheld_rod, generated]
+  - type: textarea
+    id: drawing
+    attributes:
+      label: Drawing
+      description: "Optional: what the one drawing shows, at which angle and size. Kept as it is in the idea file."
+  - type: textarea
+    id: members
+    attributes:
+      label: Members
+      description: "Optional, for a family: a few words and a markdown table, one row per member with its item id and how it differs. Kept as it is in the idea file; the concept stage writes the members into the card."
+  - type: textarea
+    id: description
+    attributes:
+      label: What it is
+      description: A few sentences on what it is made of, how it is used, what sets it apart from its vanilla neighbours, and for a family what differs between the members.
+    validations:
+      required: true
+  - type: textarea
+    id: references
+    attributes:
+      label: References
+      description: "Optional: one link per line, to photos of the real thing and an encyclopaedia page."

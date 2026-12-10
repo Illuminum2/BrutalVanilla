@@ -84,11 +84,86 @@ class Knife:
         self._dir.cleanup()
 
 
+MEAT_RAMPS = {"test_beef_raw": "5a1010\n8a2020\nb83a3a\n", "test_beef_cooked": "3a2010\n5c3a20\n7d5634\n",
+              "test_bison_raw": "4a0c10\n701a20\n983030\n", "test_bison_cooked": "2e1a10\n4a3020\n664430\n",
+              "test_fat": "c8bc9c\nf0e8d0\n", "test_char": "1a1008\n"}
+MEAT_CARD = '''id = "meat_steak"
+name = "Steak"
+what = "A thick slab of meat, raw and cooked, one per animal"
+neighbours = ["beef", "cooked_beef"]
+palettes = ["test_beef_raw", "test_beef_cooked", "test_bison_raw", "test_bison_cooked", "test_fat", "test_char"]
+parts = ["icon"]
+stage = "icon"
+authors = ["A"]
+tools = "icon.py with a coding agent"
+ids = "{state}_{source}_steak"
+mob_axis = "source"
+
+[roles]
+flesh = "test_beef_raw"
+fat = "test_fat"
+char = "test_char"
+
+[axes.source]
+cattle = { flesh = "test_beef_raw", cooked = "test_beef_cooked" }
+bison = { flesh = "test_bison_raw", cooked = "test_bison_cooked" }
+
+[axes.state]
+raw = { word = "" }
+cooked = { flesh = "@cooked" }
+
+[combinations]
+cattle.raw = "beef"
+cattle.cooked = "cooked_beef"
+'''
+MEAT_SCRIPT = '''from brutalvanilla.sprite import Sprite
+
+LEGEND = {"f": ("flesh", 0), "F": ("flesh", 2), "w": ("fat", 1), "c": ("char", 0)}
+
+
+def build():
+    rows = ["." * 16] * 16
+    rows[6] = "....wwwwww......"
+    rows[7] = "....FFFFFF......"
+    rows[8] = "....ffffff......"
+    grill = ["." * 16] * 16
+    grill[7] = "......c........."
+    grill[9] = "......c........."
+    return Sprite().rows("\\n".join(rows), LEGEND).overlay("cooked", Sprite().rows("\\n".join(grill), LEGEND))
+'''
+
+
+class Steak(Knife):
+    """A temporary repository with the steak family along two axes (source x state), a mob and an idea for
+    its sources, and the knife family beside it."""
+
+    def __init__(self, built: bool = True):
+        super().__init__(built=built)
+        for name, text in MEAT_RAMPS.items():
+            self.write(Path("style") / "palettes" / f"{name}.hex", text)
+        (self.root / "mobs" / "bison").mkdir(parents=True)
+        self.write(Path("backlog") / "cattle.md", "# Cattle\n")
+        self.folder = self.root / "items" / "meat_steak"
+        self.write("item.toml", MEAT_CARD)
+        self.write("concept.md", "A thick slab, raw and cooked.\n")
+        self.write("icon.py", MEAT_SCRIPT)
+        if built:
+            items.build_item(self.root, "meat_steak")
+
+    def check(self, warnings=None) -> list:
+        return items.check_item(self.root, "meat_steak", warnings)
+
+
 class ItemCase(unittest.TestCase):
     def knife(self, **kwargs) -> Knife:
         knife = Knife(**kwargs)
         self.addCleanup(knife.close)
         return knife
+
+    def steak(self, **kwargs) -> Steak:
+        steak = Steak(**kwargs)
+        self.addCleanup(steak.close)
+        return steak
 
     def assertProblem(self, lines: list, text: str) -> None:
         self.assertTrue(any(text in line for line in lines), f"no '{text}' in {lines}")
@@ -240,6 +315,105 @@ class Check(ItemCase):
         knife = self.knife()
         (knife.root / "mobs" / "knife").mkdir(parents=True)
         self.assertProblem(knife.check(), "'knife' is also a mob")
+
+
+class Axes(ItemCase):
+    MEMBERS = {"beef": {"source": "cattle", "state": "raw"}, "cooked_beef": {"source": "cattle", "state": "cooked"},
+               "bison_steak": {"source": "bison", "state": "raw"},
+               "cooked_bison_steak": {"source": "bison", "state": "cooked"}}
+
+    def card(self, steak) -> dict:
+        import tomllib
+        return tomllib.loads((steak.folder / "item.toml").read_text(encoding="utf-8"))
+
+    def test_the_members_are_the_combinations(self):
+        steak = self.steak()
+        card = self.card(steak)
+        self.assertEqual(items.axes(card), {"source": ["cattle", "bison"], "state": ["raw", "cooked"]})
+        self.assertEqual(items.member_values(card, "meat_steak"), self.MEMBERS)
+        self.assertEqual(steak.check(), [])
+
+    def test_a_value_refers_to_the_other_axis_for_its_ramp(self):
+        members = items.members(self.card(self.steak()), "meat_steak")
+        self.assertEqual(members["bison_steak"], {"flesh": "test_bison_raw", "fat": "test_fat", "char": "test_char"})
+        self.assertEqual(members["cooked_bison_steak"]["flesh"], "test_bison_cooked")
+        self.assertEqual(members["cooked_beef"]["flesh"], "test_beef_cooked")
+
+    def test_each_combination_is_built_with_the_overlay_of_its_values(self):
+        steak = self.steak()
+        self.assertEqual(steak.texel("bison_steak", 6, 7), (0x98, 0x30, 0x30, 255))
+        self.assertEqual(steak.texel("cooked_bison_steak", 6, 7), (0x1a, 0x10, 0x08, 255))   # the grill line
+        self.assertEqual(steak.texel("cooked_bison_steak", 7, 7), (0x66, 0x44, 0x30, 255))   # the cooked ramp
+        self.assertEqual(steak.texel("cooked_bison_steak", 6, 9), (0x1a, 0x10, 0x08, 255))   # an overlay may add texels
+        self.assertEqual(steak.texel("bison_steak", 6, 9)[3], 0)
+        self.assertEqual(steak.texel("beef", 4, 8), (0x5a, 0x10, 0x10, 255))
+        names = sorted(p.name for p in (steak.folder / "game" / "models" / "item").iterdir())
+        self.assertEqual(names, sorted(f"{m}.json" for m in self.MEMBERS))
+
+    def test_a_combination_left_out(self):
+        steak = self.steak(built=False)
+        steak.edit_card('cattle.cooked = "cooked_beef"', "cattle.cooked = false")
+        self.assertNotIn("cooked_beef", items.member_values(self.card(steak), "meat_steak"))
+        items.build_item(steak.root, "meat_steak")
+        self.assertEqual(steak.check(), [])
+
+    def test_the_same_value_across_folders(self):
+        steak = self.steak()
+        pelt = MEAT_CARD.split("ids =")[0].replace('"meat_steak"', '"pelt"')
+        steak.write(Path("items") / "pelt" / "item.toml", pelt + 'ids = "{source}_pelt"\n\n[roles]\nfur = "test_fat"\n\n'
+                    '[axes.source]\nbison = {}\nmoose = {}\n')
+        self.assertEqual(items.members_with(steak.root, "source", "bison"),
+                         [("meat_steak", "bison_steak"), ("meat_steak", "cooked_bison_steak"), ("pelt", "bison_pelt")])
+        self.assertEqual(items.members_with(steak.root, "source", "moose"), [("pelt", "moose_pelt")])
+        self.assertEqual(items.members_with(steak.root, "state", "cooked"),
+                         [("meat_steak", "cooked_beef"), ("meat_steak", "cooked_bison_steak")])
+        self.assertEqual(items.members_with(steak.root, "source", "elk"), [])
+
+    def test_the_plain_family_is_unchanged(self):
+        knife = self.knife()
+        card = self.card(knife)
+        self.assertEqual(items.axes(card), {})
+        self.assertEqual(items.member_values(card, "knife"), {"flint_knife": {}, "bone_knife": {}})
+        self.assertEqual(items.members(card, "knife"), {"flint_knife": {"handle": "test_wood", "blade": "test_flint"},
+                                                        "bone_knife": {"handle": "test_wood", "blade": "test_bone"}})
+        self.assertEqual(knife.texel("bone_knife", 6, 9), (0xf0, 0xea, 0xd6, 255))
+        self.assertEqual(knife.check(), [])
+
+    def test_an_overlay_no_value_has(self):
+        steak = self.steak(built=False)
+        steak.write("icon.py", MEAT_SCRIPT.replace('overlay("cooked"', 'overlay("grilled"'))
+        with self.assertRaisesRegex(BuildError, "overlay 'grilled' is not a value of the card's \\[axes\\]"):
+            items.build_item(steak.root, "meat_steak")
+
+    def test_card_rules(self):
+        for old, new, problem in (
+                ('bison = { flesh = "test_bison_raw", cooked = "test_bison_cooked" }', 'bison = { flesh = "test_bison_raw" }',
+                 "[axes.state] cooked swaps flesh for '@cooked', but source bison give(s) no 'cooked'"),
+                ('cooked = { flesh = "@cooked" }', 'cooked = { skin = "test_char" }',
+                 "[axes.state] cooked swaps 'skin', which is not in [roles]"),
+                ('bison = { flesh = "test_bison_raw"', 'bison = { flesh = "test_gold"',
+                 "[axes.source] bison takes 'test_gold' for flesh, which is not in palettes"),
+                ('bison = {', 'moose = {', "[axes.source] 'moose' is no mob: there is neither mobs/moose/ nor backlog/moose.md"),
+                ('mob_axis = "source"', 'mob_axis = "animal"', "mob_axis is 'animal', which is not an axis"),
+                ('cattle.raw = "beef"', 'cattle.boiled = "beef"', "[combinations] cattle has 'boiled', which is not a value"),
+                ('cattle.raw = "beef"', 'cattle.raw = "cooked_beef"',
+                 "source cattle, state raw and source cattle, state cooked both make 'cooked_beef'"),
+                ('ids = "{state}_{source}_steak"', 'ids = "{source}_steak"',
+                 "source bison, state raw and source bison, state cooked both make 'bison_steak'"),
+                ('ids = "{state}_{source}_steak"', 'ids = "{state}_{animal}_steak"', "ids has {animal}, which is not an axis"),
+                ('raw = { word = "" }', 'bison = {}', "value 'bison' is in [axes.source] and [axes.state]"),
+                ('cooked = { flesh = "@cooked" }', 'cooked = { flesh = "@cooked", cooked = "@x" }',
+                 "[axes.state] cooked gives cooked = '@x'"),
+                ('\n[roles]', '\n[members]\nbeef = {}\n\n[roles]', "the card has both [members] and [axes]")):
+            with self.subTest(problem):
+                steak = self.steak()
+                steak.edit_card(old, new)
+                self.assertProblem(steak.check(), problem)
+
+    def test_axis_fields_need_axes(self):
+        knife = self.knife()
+        knife.edit_card('tools = "icon.py with a coding agent"', 'tools = "icon.py with a coding agent"\nids = "{x}"')
+        self.assertProblem(knife.check(), "'ids' is given without [axes]")
 
 
 class Held(ItemCase):

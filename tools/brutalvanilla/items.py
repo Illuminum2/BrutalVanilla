@@ -4,7 +4,9 @@ Every problem is one line: the file, what is wrong, how to fix it.
 """
 import datetime
 import io
+import itertools
 import json
+import re
 import tomllib
 from pathlib import Path
 
@@ -42,8 +44,13 @@ CARD_FIELDS = {   # field -> (type check, description)
     "authors": (lambda v: _names(v) and v != [], "a non-empty list of names"),
     "tools": (_text, "a non-empty string saying how the item was made"),
 }
-OPTIONAL_FIELDS = {"held": (lambda v: v in HELD, "one of " + ", ".join(HELD))}
-OPTIONAL_TABLES = ("approved", "roles", "members")
+OPTIONAL_FIELDS = {"held": (lambda v: v in HELD, "one of " + ", ".join(HELD)),
+                   "ids": (_text, 'a string such as "{state}_{source}_steak"'),
+                   "mob_axis": (lambda v: isinstance(v, str), "the name of an axis whose values are mob ids")}
+OPTIONAL_TABLES = ("approved", "roles", "members", "axes", "combinations")
+WORD = "word"                                    # a value's key for its word in member ids
+REF = "@"                                        # a swap "@<name>": the ramp <name> of the member's other values
+PLACEHOLDER = re.compile(r"\{(\w+)\}")
 
 
 def item_ids(root: Path) -> list:
@@ -63,11 +70,85 @@ def reached(card: dict, stage: str) -> bool:
     return stage in order and card.get("stage") in order and order.index(card["stage"]) >= order.index(stage)
 
 
+def axes(card: dict) -> dict:
+    """The family's axes in the card's order, {axis: [value, ...]}; {} for plain members or an item alone."""
+    return {axis: list(values) for axis, values in card.get("axes", {}).items()}
+
+
+def member_values(card: dict, item_id: str) -> dict:
+    """The items the folder makes, {id: {axis: value}}: with axes, every combination the card does not leave
+    out, the first axis outermost; plain members and an item alone have no values, {id: {}}."""
+    if not card.get("axes"):
+        return {name: {} for name in card.get("members") or {item_id: {}}}
+    return dict(_combinations(card))
+
+
+def _combinations(card: dict) -> list:
+    """(id, {axis: value}) for every combination of the axes that is not left out, ids possibly repeated."""
+    found, named = [], axes(card)
+    for chosen in itertools.product(*named.values()):
+        values = dict(zip(named, chosen))
+        own = card.get("combinations", {})
+        for value in chosen:
+            own = own.get(value) if isinstance(own, dict) else None
+        if own is not False:
+            found.append((own if isinstance(own, str) else rule_id(card, values), values))
+    return found
+
+
+def rule_id(card: dict, values: dict) -> str:
+    """A combination's id by the card's rule `ids`: each {axis} is the value's word (its name unless it gives
+    `word`; an empty word drops out with its underscore)."""
+    words = {axis: card["axes"][axis][value].get(WORD, value) for axis, value in values.items()}
+    text = PLACEHOLDER.sub(lambda m: words.get(m.group(1), m.group(0)), card.get("ids", ""))
+    return re.sub("_+", "_", text).strip("_")
+
+
 def members(card: dict, item_id: str) -> dict:
-    """The items the folder makes, {id: {role: ramp name}}: the family's members, or the item alone."""
+    """The items the folder makes, {id: {role: ramp name}}: the family's members, or the item alone.
+    ValueError names the axis values of a member whose "@" swap finds no ramp."""
     roles = dict(card.get("roles", {}))
+    if card.get("axes"):
+        return {name: ramps(card, values) for name, values in member_values(card, item_id).items()}
     family = card.get("members", {})
     return {name: roles | swaps for name, swaps in family.items()} if family else {item_id: roles}
+
+
+def ramps(card: dict, values: dict) -> dict:
+    """A combination's ramp per role: [roles], then each axis's value's swaps in axis order (a later axis wins).
+    A swap "@<name>" takes the ramp <name> that one of the member's values on the other axes gives."""
+    roles = card.get("roles", {})
+    out = dict(roles)
+    for axis, value in values.items():
+        for role, ramp in card["axes"][axis][value].items():
+            if role in roles:
+                out[role] = _resolve(card, values, axis, role, ramp) if ramp.startswith(REF) else ramp
+    return out
+
+
+def _resolve(card: dict, values: dict, axis: str, role: str, ramp: str) -> str:
+    name = ramp[len(REF):]
+    found = [card["axes"][other][value][name] for other, value in values.items()
+             if other != axis and name in card["axes"][other][value] and name not in card.get("roles", {})]
+    if len(found) != 1:
+        where = ", ".join(f"{other} {value}" for other, value in values.items() if other != axis)
+        problem = f"{where} give(s) no '{name}'" if not found else f"more than one of {where} gives '{name}'"
+        raise ValueError(f"[axes.{axis}] {values[axis]} swaps {role} for '{ramp}', but {problem}")
+    return found[0]
+
+
+def members_with(root: Path, axis: str, value: str) -> list:
+    """Every member, in every item folder, whose value on `axis` is `value` (the same bison in every cut and
+    pelt), as (item id, member id), folder by folder."""
+    found = []
+    for item_id in item_ids(root):
+        try:
+            card = tomllib.loads((Path(root) / FOLDER / item_id / CARD).read_text(encoding="utf-8"))
+            found += [(item_id, member) for member, values in member_values(card, item_id).items()
+                      if values.get(axis) == value]
+        except (OSError, tomllib.TOMLDecodeError, TypeError, AttributeError, KeyError):
+            continue
+    return found
 
 
 def game_paths(member: str) -> dict:
@@ -97,8 +178,14 @@ def run_script(path: Path) -> sprite.Sprite:
 
 
 def render_members(root: Path, card: dict, item_id: str, drawn: sprite.Sprite) -> dict:
-    """{member: image}. The sprite's steps count in the ramps of [roles]; BuildError says what does not fit."""
+    """{member: image}, each with the overlays of its axis values. The sprite's steps count in the ramps of
+    [roles]; BuildError says what does not fit."""
     roles = card.get("roles", {})
+    values = [value for names in axes(card).values() for value in names]
+    for name in drawn.overlays:
+        if name not in values:
+            raise build.BuildError(f"{SCRIPT}: overlay '{name}' is not a value of the card's [axes]. "
+                                   "Name it after the value whose members it is drawn on")
     lengths = {}
     for role, highest in drawn.roles().items():
         if role not in roles:
@@ -107,7 +194,9 @@ def render_members(root: Path, card: dict, item_id: str, drawn: sprite.Sprite) -
         if highest >= lengths[role]:
             raise build.BuildError(f"{SCRIPT}: role '{role}' uses step {highest}, but its ramp {roles[role]} has "
                                    f"steps 0 to {lengths[role] - 1}. Use a step of the ramp")
-    return {member: drawn.render({role: texture.ramp(name, root) for role, name in swaps.items()}, lengths)
+    chosen = member_values(card, item_id)
+    return {member: drawn.render({role: texture.ramp(name, root) for role, name in swaps.items()}, lengths,
+                                 list(chosen[member].values()))
             for member, swaps in members(card, item_id).items()}
 
 
@@ -151,8 +240,8 @@ def write_held(root: Path, item_id: str) -> None:
     folder = Path(root) / FOLDER / item_id
     try:
         card = tomllib.loads((folder / CARD).read_text(encoding="utf-8"))
-        wanted = members(card, item_id)
-    except (OSError, tomllib.TOMLDecodeError, TypeError, AttributeError):
+        wanted = member_values(card, item_id)
+    except (OSError, tomllib.TOMLDecodeError, TypeError, AttributeError, KeyError):
         return
     preset = card.get("held") if card.get("held") in HELD and "held" in card.get("parts", []) else "generated"
     for member in wanted:
@@ -258,18 +347,118 @@ def check_card(r: Report, card_path: Path, item_id: str):
             elif ramp not in palettes:
                 r.add(card_path, f"[members] {member} takes '{ramp}', which is not in palettes",
                       "List the ramp in palettes")
+    for key in ("ids", "mob_axis", "combinations"):
+        if key in card and "axes" not in card:
+            r.add(card_path, f"'{key}' is given without [axes]", "Remove it, or give the family its axes")
+    if "axes" in card and not check_axes(r, card_path, card):
+        return card
     for other in item_ids(r.root):
         if other != item_id:
-            for member in sorted(set(members(card, item_id)) & _members_of(r.root, other)):
+            for member in sorted(set(member_values(card, item_id)) & _members_of(r.root, other)):
                 r.add(card_path, f"'{member}' is also made by items/{other}", "An item id is made by one folder only")
     return card
+
+
+def check_axes(r: Report, card_path: Path, card: dict) -> bool:
+    """A family along axes: its values and their swaps, the left-out and named combinations, the ids and the
+    mob link. Returns whether the members can be made from it (False drops the axes from the card)."""
+    table, roles, palettes = card["axes"], card.get("roles", {}), card.get("palettes", [])
+    value_ok = lambda v: isinstance(v, dict) and all(isinstance(x, str) for x in v.values())
+    if not (isinstance(table, dict) and table and all(
+            isinstance(values, dict) and values and all(value_ok(v) for v in values.values()) for values in table.values())):
+        r.add(card_path, "[axes] is not a table of axes, each a table of values",
+              'Write each value as <value> = { <role> = "<ramp>" } under [axes.<axis>]')
+        card.pop("axes")
+        return False
+    before = len(r.lines)
+    if card.get("members"):
+        r.add(card_path, "the card has both [members] and [axes]", "A family lists its members or has axes, not both")
+    if "ids" not in card:
+        r.add(card_path, "a family with [axes] has no ids", 'Add ids = "..." with {<axis>} where each value\'s word goes')
+    for name in PLACEHOLDER.findall(card.get("ids", "")):
+        if name not in table:
+            r.add(card_path, f"ids has {{{name}}}, which is not an axis", "Use the names of [axes]")
+    refs = {ramp[len(REF):] for values in table.values() for swaps in values.values() for ramp in swaps.values()
+            if ramp.startswith(REF)}
+    seen = {}
+    for axis, values in table.items():
+        if not SNAKE.match(axis):
+            r.add(card_path, f"axis name '{axis}' is not snake_case", "Rename it")
+        for value, swaps in values.items():
+            where = f"[axes.{axis}] {value}"
+            if not SNAKE.match(value):
+                r.add(card_path, f"[axes.{axis}] value '{value}' is not snake_case", "Rename it")
+            if value in seen:
+                r.add(card_path, f"value '{value}' is in [axes.{seen[value]}] and [axes.{axis}]",
+                      "Give the values of a family different names")
+            seen[value] = axis
+            for key, ramp in swaps.items():
+                if key == WORD:
+                    if ramp and not SNAKE.match(ramp):
+                        r.add(card_path, f"{where} has word '{ramp}', which is not snake_case", 'Use snake_case or ""')
+                elif key not in roles and key not in refs:
+                    r.add(card_path, f"{where} swaps '{key}', which is not in [roles]",
+                          f"Use a role of [roles], or refer to it from another axis as \"{REF}{key}\"")
+                elif ramp.startswith(REF) and key not in roles:
+                    r.add(card_path, f"{where} gives {key} = '{ramp}'", "Only a role's swap may use @")
+                elif not ramp.startswith(REF) and ramp not in palettes:
+                    r.add(card_path, f"{where} takes '{ramp}' for {key}, which is not in palettes",
+                          "List the ramp in palettes")
+    _check_combinations(r, card_path, card.get("combinations", {}), list(table.values()), "[combinations]")
+    mob_axis = card.get("mob_axis")
+    if mob_axis is not None and mob_axis not in table:
+        r.add(card_path, f"mob_axis is '{mob_axis}', which is not an axis", "Name an axis of [axes]")
+    for value in table.get(mob_axis, {}) if mob_axis is not None else []:
+        if not ((r.root / "mobs" / value).is_dir() or (r.root / "backlog" / f"{value}.md").is_file()):
+            r.add(card_path, f"[axes.{mob_axis}] '{value}' is no mob: there is neither mobs/{value}/ nor "
+                             f"backlog/{value}.md", "Use the mob's id")
+    if len(r.lines) > before:
+        card.pop("axes")
+        return False
+    made = {}
+    for member, values in _combinations(card):
+        named = ", ".join(f"{axis} {value}" for axis, value in values.items())
+        if not SNAKE.match(member):
+            r.add(card_path, f"{named} makes the id '{member}', which is not snake_case", "Fix ids or [combinations]")
+        if member in made:
+            r.add(card_path, f"{made[member]} and {named} both make '{member}'",
+                  "Give one its own id in [combinations], or put every axis in ids")
+        made[member] = named
+        try:
+            ramps(card, values)
+        except ValueError as e:
+            r.add(card_path, str(e), "Give that ramp in the value of the other axis, or swap a ramp of its own")
+    if not made:
+        r.add(card_path, "[combinations] leaves every combination out", "Keep at least one")
+    if len(r.lines) > before:
+        card.pop("axes")
+        return False
+    return True
+
+
+def _check_combinations(r: Report, card_path: Path, table, rest: list, where: str) -> None:
+    """[combinations], nested by value in axis order; a combination is false (left out) or its own item id."""
+    if not rest:
+        if not (table is False or isinstance(table, str)):
+            r.add(card_path, f"{where} is {table!r}", "Give the combination's own item id, or false to leave it out")
+        return
+    if not isinstance(table, dict):
+        r.add(card_path, f"{where} names {len(rest)} value(s) too few",
+              "Key a combination by one value of each axis, in axis order: <value>.<value> = ...")
+        return
+    for value, inner in table.items():
+        if value not in rest[0]:
+            r.add(card_path, f"{where} has '{value}', which is not a value of its axis",
+                  "Key a combination by one value of each axis, in axis order")
+        else:
+            _check_combinations(r, card_path, inner, rest[1:], f"{where} {value}")
 
 
 def _members_of(root: Path, item_id: str) -> set:
     try:
         card = tomllib.loads((root / FOLDER / item_id / CARD).read_text(encoding="utf-8"))
-        return set(members(card, item_id))
-    except (OSError, tomllib.TOMLDecodeError, TypeError, AttributeError):
+        return set(member_values(card, item_id))
+    except (OSError, tomllib.TOMLDecodeError, TypeError, AttributeError, KeyError):
         return {item_id}
 
 

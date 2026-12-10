@@ -15,6 +15,21 @@ held = "handheld"               # with the part held: handheld | handheld_rod | 
 <item_id> = {}
 ```
 
+## Drawing
+
+Optional: what the one drawing shows, at which angle and size. An idea
+for a cut of meat calls it `## Cut`. Kept as the issue wrote it.
+
+## Members
+
+Optional, for a family: a few words and a table, one row per member with
+its item id and how it differs. Kept as the issue wrote it; the concept
+stage writes the members into the card's `[members]`.
+
+| Member | Item | How it differs |
+|---|---|---|
+| <what> | `<item_id>` | <its colours or material> |
+
 ## What it is
 
 A few sentences: what it is made of, how it is used, what sets it apart

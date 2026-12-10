@@ -57,6 +57,10 @@ own_scale(anim, "body", x=1.01 + wave(0.01, 2.0))     # 0 to 2 % wider, one brea
   2 s with half as much height. The small row asks for a breath in 0.8
   to 1.2 s and height at most a third, so the breath got faster and
   flatter; that goes in the list of what changed.
+- **A box with scale keys already** (domestic cat, 2026-12): the rump
+  was scaled by another clip, and `own_scale` refused it. Breathe on the
+  chest (`body`) alone: 3.5 % wider and a third of that taller, one breath
+  a second; the rump keeps its size and nobody misses it.
 
 ## Examples
 

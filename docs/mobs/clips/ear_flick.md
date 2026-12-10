@@ -34,6 +34,12 @@ for side, sign in (("right", -1), ("left", 1)):
 - **A small pop** (bison, the prototype's run in the game, 2026-12-05):
   the flick showed a slight jump. Its cause is open; write it here when
   it is found.
+- **Cats swivel, they do not tip back** (domestic cat, 2026-12): the
+  bison's back-and-out flick read as "the wrong direction, odd" on a cat.
+  A cat turns the ear's opening out about its own upright axis and back:
+  `y=twitch(0.03, 30 * sign, 0.25) + twitch(0.24, 10 * sign, 0.18)` (two
+  swivels), with `x` 6 and `z` 4 degrees of tip. 45 degrees of yaw was
+  "too intense"; 30 is right on 2x2 ears.
 
 ## Examples
 
