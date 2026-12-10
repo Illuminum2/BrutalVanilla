@@ -16,7 +16,12 @@ tools = "build.py with a coding agent"
 fly = "Fast deep wing beats, four a second, the hands folding on the upstroke, jerky turns"
 walk = "A slow clumsy crawl on wrists and feet, wings folded"
 breathe = "The body widens a little, one breath in 0.6 s"
-take_off = "Lets go of the ceiling, falls head first and opens its wings into flight"
-land = "Brakes with its wings, swings up and over and grips the ceiling; ends hanging"
-sleep = "Hanging upside down, wrapped in its wings; slow breathing (the loop); wakes and loosens the wings"
+take_off = "From the crawl: a crouch, a hop up on the wrists and the first deep beats"
+land = "Onto the ground: wings brake forward, feet down, the wings fold"
+roost = "Brakes, swings up head down and grips the ceiling; hangs wrapped in its wings, asleep (the loop); lets go and drops into flight"
 ear_flick = "One big ear flicks back and returns"
+
+[play]
+fly = { claims = ["body", "wing_right", "wing_left"] }
+roost = { loop = [2.5, 6.5], claims = ["body", "head", "wing_right", "wing_left", "leg_right", "leg_left"] }
+ear_flick = { every = [4, 12] }

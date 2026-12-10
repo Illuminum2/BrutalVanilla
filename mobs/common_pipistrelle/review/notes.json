@@ -20,10 +20,18 @@
       "open_notes": [],
       "page_lang": "en",
       "stage": "texture"
+    },
+    {
+      "at": "2026-12-10T14:49:30Z",
+      "committed": "2026-12-10T14:50:16Z",
+      "kind": "ship",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "animated"
     }
   ],
   "mob": "common_pipistrelle",
-  "next": 2,
+  "next": 3,
   "notes": [
     {
       "camera": {
@@ -95,6 +103,50 @@
         "sheet": false,
         "tab": "model"
       }
+    },
+    {
+      "camera": null,
+      "created": "2026-12-10T14:46:52Z",
+      "model": null,
+      "number": 2,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-10T14:46:47Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "New action roost"
+              ],
+              "text": ""
+            },
+            "header": "Hanging",
+            "kind": "single",
+            "options": [
+              {
+                "description": "A new vocabulary action 'roost': from flight it swings up and grips the ceiling, hangs head down wrapped in its wings asleep (the loop section), then drops back into flight. take_off and land become a hop up from the crawl and a touchdown on the ground; sleep is left out (roost is its sleep).",
+                "label": "New action roost",
+                "recommended": true
+              },
+              {
+                "description": "As vanilla's bat: the clips stay on the ground pose and the game turns the whole bat upside down at the ceiling while it rests. land = brake and feet forward to grip, sleep = wrapped in the wings, take_off = let go into flight. Needs the owner's game code to do the flip (I note it for the owner).",
+                "label": "Game flips the model",
+                "recommended": false
+              }
+            ],
+            "question": "The checker requires land to end and sleep and take_off to start in the rest pose (the bat on the ground), so the hang I planned from the ceiling cannot be built as approved. How should the hanging work?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T14:48:28Z",
+        "change": "6e01d22aab9b",
+        "text": "Done as answered: new vocabulary action roost (fly to fly) in style/animations.toml; sleep is out of the card, take_off and land are now on the ground."
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": ""
     }
   ]
 }
