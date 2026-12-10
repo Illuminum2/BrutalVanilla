@@ -1,0 +1,42 @@
+id = "walrus"
+name = "Walrus"
+rig = "quadruped"
+tier = "signature"
+real_animal = "Walrus (Odobenus rosmarus)"
+habitat = "Arctic coasts and sea ice"
+size = { length = 3, height = 1.2, width = 1.4 }   # blocks, standing
+neighbours = ["polar_bear", "turtle"]
+stage = "animated"
+source = "script"
+palettes = ["walrus_skin", "boar_tusk", "boar_bristle"]
+authors = ["AntonGschwendtner"]
+tools = "build.py with a coding agent"
+
+[play]
+eat_ground = { loop = [1.2, 3.0], claims = ["head", "jaw"] }
+sleep = { loop = [3.5, 9.5], hurry = { from = 11.5, to = 14.0, least = 1.0 }, claims = ["body", "body_rear", "head", "jaw", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "hind_flipper_right", "hind_flipper_left"] }
+warn = { loop = [1.0, 2.0], claims = ["body", "head", "jaw"] }
+attack = { claims = ["head"], marks = { hit = 0.55 } }
+haul_out = { claims = ["body", "body_rear", "head", "front_leg_right", "front_leg_left"] }
+scratch = { loop = [1.0, 2.4], claims = ["body", "head", "front_leg_right", "front_leg_left"] }
+roar = { loop = [1.0, 2.8], claims = ["head", "jaw"] }
+sniff = { every = [8, 25] }
+
+[forms]
+female = "Shorter, thinner tusks, no neck bosses, a smaller body"
+young = "A calf: no tusks, a short snout, dark brown skin"
+
+[animations]
+walk = "Slow lateral-sequence walk on all four flippers, hind flippers turned forward, belly low, the body heaving"
+run = "Lurching half-bound: the hind flippers push together, the chest is thrown forward and both fore flippers land nearly together; the body arches and heaves"
+swim = "Hind flippers and rear body sweep side to side; fore flippers tucked against the sides, steering"
+breathe = "The barrel widens and settles, one breath in about 3 s"
+sway = "The heavy head drifts a little to each side and nods"
+sniff = "The head lifts and nods twice, the whiskers working"
+eat_ground = "Rooting for clams: snout down, sweeping side to side in bursts (the loop)"
+sleep = "Sinks onto its belly, flippers spread flat; slow heavy breaths (the loop); lifts the head and heaves up on the fore flippers"
+warn = "Rises on the fore flippers, head raised and tilted back to show the tusks"
+attack = "Head up, then a downward stab of the tusks with the body lunging after it"
+haul_out = "Hooks the tusks over the ice edge and heaves the body out of the water, fore flippers scrabbling"
+scratch = "Stops, rolls a little onto one side and scratches neck or flank with a fore flipper (the loop)"
+roar = "The bull's bellow: head raised, neck stretched, the mouth opening under the whiskers, the throat swelling"

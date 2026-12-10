@@ -1,0 +1,692 @@
+{
+  "events": [
+    {
+      "at": "2026-12-09T09:04:05Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "de",
+      "stage": "concept"
+    },
+    {
+      "at": "2026-12-09T09:09:07Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "de",
+      "stage": "model"
+    },
+    {
+      "at": "2026-12-09T09:20:27Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "de",
+      "stage": "texture"
+    },
+    {
+      "at": "2026-12-09T10:17:46Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "de",
+      "stage": "animated"
+    },
+    {
+      "at": "2026-12-10T13:47:44Z",
+      "committed": "2026-12-10T13:49:55Z",
+      "kind": "ship",
+      "open_notes": [],
+      "page_lang": "de",
+      "stage": "animated"
+    }
+  ],
+  "mob": "walrus",
+  "next": 11,
+  "notes": [
+    {
+      "camera": null,
+      "created": "2026-12-09T09:00:52Z",
+      "model": null,
+      "number": 1,
+      "page_lang": "de",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-09T08:53:34Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "haul_out",
+                "scratch",
+                "roar"
+              ],
+              "text": ""
+            },
+            "header": "Own motions",
+            "kind": "multiple",
+            "options": [
+              {
+                "description": "Hooks the tusks into the ice edge and heaves itself out of the water (what 'Odobenus' means: tooth-walker). New name.",
+                "label": "haul_out",
+                "recommended": true
+              },
+              {
+                "description": "Stops and scratches neck or flank with a fore flipper, as walruses often do when hauled out. New name (an action).",
+                "label": "scratch",
+                "recommended": false
+              },
+              {
+                "description": "The bull's bellow: neck stretched, head up, mouth opening under the whiskers. Existing name.",
+                "label": "roar",
+                "recommended": false
+              }
+            ],
+            "question": "A signature mob gets motions of its own. Which should the walrus get in this pull request? The ones you leave out go to [planned]. haul_out and scratch are new names: I would add them to the vocabulary."
+          },
+          {
+            "answer": {
+              "picked": [
+                "female",
+                "young"
+              ],
+              "text": ""
+            },
+            "header": "Forms",
+            "kind": "multiple",
+            "options": [
+              {
+                "description": "Cow: shorter, thinner tusks, no neck bosses, about two thirds of the bull's weight.",
+                "label": "female",
+                "recommended": true
+              },
+              {
+                "description": "Calf: no tusks, a short snout, dark brown. Calves stay with the cow for two years or more.",
+                "label": "young",
+                "recommended": true
+              },
+              {
+                "description": "Old bull: paler, almost pink skin, long scarred tusks. Close to the bull already.",
+                "label": "old",
+                "recommended": false
+              }
+            ],
+            "question": "Which forms should the walrus get, after the main bull is approved?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-09T09:02:50Z",
+        "change": "349a1b1e92f6",
+        "text": "All three are in: haul_out, scratch and roar are in the card's [animations] and behaviour.md; haul_out and scratch are new tables in style/animations.toml. For roar the head gets a small jaw under the whisker pad, visible at rest. Forms: female and young stay in the card, old is not made."
+      },
+      "stage": "concept",
+      "status": "accepted",
+      "text": ""
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": true,
+        "grid": false,
+        "height": 697,
+        "part": null,
+        "pitch": 14.0,
+        "time": 0.0,
+        "width": 1346,
+        "yaw": 273.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-09T09:07:14Z",
+      "model": "walrus.bbmodel",
+      "number": 2,
+      "page_lang": "de",
+      "point": null,
+      "reply": {
+        "at": "2026-12-09T09:08:24Z",
+        "change": "aa29d7d79792",
+        "text": "The jaw was a 4x2x4 box hanging below and behind the whisker pad with an empty gap above it. It is now a chin of 8x3x5 (x -4..4, y 7..10, z -23..-18): its front against the back of the pad, its top against the skull, its back a texel inside the neck, its bottom one texel below the pad (7 against 8). The pivot moved to its back edge (0, 9, -19) for opening."
+      },
+      "selection": [
+        {
+          "kind": "group",
+          "part": "body/head/jaw"
+        }
+      ],
+      "stage": "model",
+      "status": "accepted",
+      "text": "The jaw looks cursed",
+      "version": {
+        "built": "2026-12-09T09:07:04Z",
+        "hash": "24112c3c2bc2"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "model"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 697,
+        "part": null,
+        "pitch": 8.0,
+        "time": 0.0,
+        "width": 1346,
+        "yaw": 29.0,
+        "zoom": 1.74
+      },
+      "created": "2026-12-09T09:09:45Z",
+      "model": "walrus.bbmodel",
+      "number": 3,
+      "page_lang": "de",
+      "point": {
+        "cube": "tusk_right",
+        "face": "north",
+        "part": "body/head/tusk_right",
+        "pivot": [
+          3.0,
+          9.0,
+          -25.0
+        ],
+        "pixel": [
+          390,
+          415
+        ],
+        "position": [
+          3.26,
+          9.52,
+          -26.11
+        ],
+        "side": "front",
+        "texel": [
+          108,
+          59
+        ]
+      },
+      "points": [
+        {
+          "cube": "tusk_right",
+          "face": "north",
+          "part": "body/head/tusk_right",
+          "pivot": [
+            3.0,
+            9.0,
+            -25.0
+          ],
+          "pixel": [
+            390,
+            415
+          ],
+          "position": [
+            3.26,
+            9.52,
+            -26.11
+          ],
+          "side": "front",
+          "texel": [
+            108,
+            59
+          ]
+        },
+        {
+          "cube": "tusk_left",
+          "face": "north",
+          "part": "body/head/tusk_left",
+          "pivot": [
+            -3.0,
+            9.0,
+            -25.0
+          ],
+          "pixel": [
+            497,
+            423
+          ],
+          "position": [
+            -2.91,
+            9.53,
+            -26.11
+          ],
+          "side": "front",
+          "texel": [
+            116,
+            59
+          ]
+        }
+      ],
+      "reply": {
+        "at": "2026-12-09T09:10:34Z",
+        "change": "b476d1db4f30",
+        "evidence": {
+          "region": [
+            358,
+            383,
+            422,
+            447
+          ],
+          "region_changed": 763,
+          "region_pixels": 4096,
+          "regions": [
+            {
+              "region": [
+                358,
+                383,
+                422,
+                447
+              ],
+              "region_changed": 763,
+              "region_pixels": 4096
+            },
+            {
+              "region": [
+                465,
+                391,
+                529,
+                455
+              ],
+              "region_changed": 645,
+              "region_pixels": 4096
+            }
+          ],
+          "view_changed": 18873,
+          "view_pixels": 938162
+        },
+        "text": "Both tusks moved 1 texel back (box z -26..-24 -> -25..-23, pivot z -25 -> -24). With the 10 degree tilt their front edge was at z -26.16, 0.16 in front of the whisker pad's face at -26; now it is at -25.16, 0.84 behind it. The tips now end at z -21.63; overall length 47.16 -> 47 texels."
+      },
+      "selection": [
+        {
+          "cube": "tusk_left",
+          "except": [],
+          "kind": "cube",
+          "part": "body/head/tusk_left"
+        },
+        {
+          "cube": "tusk_right",
+          "except": [],
+          "kind": "cube",
+          "part": "body/head/tusk_right"
+        }
+      ],
+      "stage": "texture",
+      "status": "accepted",
+      "text": "Actually move these slightly back so they don't clip out of the model at the front",
+      "version": {
+        "built": "2026-12-09T09:08:01Z",
+        "hash": "2197f2f4eb18"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": null,
+      "created": "2026-12-09T09:10:21Z",
+      "model": null,
+      "number": 4,
+      "page_lang": "de",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-09T09:09:57Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "New ramp walrus_skin"
+              ],
+              "text": ""
+            },
+            "header": "Skin colour",
+            "kind": "single",
+            "options": [
+              {
+                "description": "7 shades, cool dark plum-brown to warm pinkish tan: 312527 4b3534 684640 8b5a4b af7055 c48e6e d6ac8a",
+                "label": "New ramp walrus_skin",
+                "recommended": true
+              },
+              {
+                "description": "The brown bear's fur: more orange, reads as fur rather than skin.",
+                "label": "Reuse bear_fur",
+                "recommended": false
+              },
+              {
+                "description": "Pink-grey and dark; its lightest shade is 8a7168, so the walrus would look dull grey.",
+                "label": "Reuse boar_snout",
+                "recommended": false
+              }
+            ],
+            "question": "No ramp we have fits walrus skin: a wrinkled, nearly hairless cinnamon-brown with a pink cast. Which should the skin use? The tusks would reuse boar_tusk (ivory), the whiskers lynx_cream and the eyes boar_bristle."
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-09T09:12:27Z",
+        "change": "97f4b3feeb73",
+        "text": "Added style/palettes/walrus_skin.hex (7 shades, 312527 to d6ac8a, hue 352 to 27 degrees) with its row in the palettes README; the card's palettes are walrus_skin, boar_tusk, lynx_cream and boar_bristle. The skin uses all 7 shades: most texels are steps 1 and 2 (1618 and 1518), the darkest 0 on 445 (joints, undersides, flippers), the lightest 6 on 19 (lit lumps on top). The whole texture has 15 colours."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": ""
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 697,
+        "part": null,
+        "pitch": 10.0,
+        "time": 0.0,
+        "width": 1346,
+        "yaw": 28.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-09T09:12:31Z",
+      "model": "walrus.bbmodel",
+      "number": 5,
+      "page_lang": "de",
+      "point": null,
+      "reply": {
+        "at": "2026-12-09T09:13:55Z",
+        "change": "045b534da184",
+        "text": "I read it as too busy: too much contrast and speckle in the skin. Changed: the fine wrinkle net is gone; the mottling is 0.3 of a step in clumps 5 texels wide (was 1 step, 2 wide); speckle 3% -> 1.5%, noise shift 0.8 -> 0.6 steps; the creases are only on the flanks, half a step deep and 6 texels apart (were 1 step, 4 apart, also on top); the bosses are a few lit lumps without the dark rim; the skin's range is steps 1 to 5 (was 0.6 to 5.8). The darkest shade is now on 50 texels (was 445), at the joints and under the body. Chest side: 6 -> 5 colours, its largest one-colour patch 15% -> 24%. The tusks are unchanged."
+      },
+      "selection": [
+        {
+          "cube": "tusk_left",
+          "except": [],
+          "kind": "cube",
+          "part": "body/head/tusk_left"
+        },
+        {
+          "cube": "tusk_right",
+          "except": [],
+          "kind": "cube",
+          "part": "body/head/tusk_right"
+        }
+      ],
+      "stage": "texture",
+      "status": "accepted",
+      "text": "The model looks like it has a skin sickness or sth because it's not smooth enough",
+      "version": {
+        "built": "2026-12-09T09:11:35Z",
+        "hash": "40b527a191a9"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 684,
+        "part": null,
+        "pitch": 15.0,
+        "time": 0.0,
+        "width": 1346,
+        "yaw": 39.0,
+        "zoom": 1.32
+      },
+      "created": "2026-12-09T09:14:23Z",
+      "model": "walrus.bbmodel",
+      "number": 6,
+      "page_lang": "de",
+      "point": {
+        "cube": "muzzle",
+        "face": "north",
+        "part": "body/head",
+        "pivot": [
+          0.0,
+          13.0,
+          -16.0
+        ],
+        "pixel": [
+          464,
+          397
+        ],
+        "position": [
+          -0.85,
+          11.69,
+          -26.0
+        ],
+        "side": "front",
+        "texel": [
+          64,
+          78
+        ]
+      },
+      "reply": {
+        "at": "2026-12-09T09:15:01Z",
+        "change": "212bd3a5c251",
+        "evidence": {
+          "region": [
+            432,
+            365,
+            496,
+            429
+          ],
+          "region_changed": 1384,
+          "region_pixels": 4096,
+          "view_changed": 3785,
+          "view_pixels": 920664
+        },
+        "text": "I read it as the cream bristle dots on the whisker pad (your point is on its front; the tusks stay as they are). The dots are now walrus_skin step 4, one step lighter than the pad's step 3, so the pad still has its staggered bristle rows but no white: its front has 2 colours (a3, a4) instead of 5. lynx_cream is no longer used and left the card's palettes; the texture has 13 colours."
+      },
+      "selection": [
+        {
+          "cube": "tusk_left",
+          "except": [],
+          "kind": "cube",
+          "part": "body/head/tusk_left"
+        },
+        {
+          "cube": "tusk_right",
+          "except": [],
+          "kind": "cube",
+          "part": "body/head/tusk_right"
+        }
+      ],
+      "stage": "texture",
+      "status": "accepted",
+      "text": "Remove these white",
+      "version": {
+        "built": "2026-12-09T09:13:29Z",
+        "hash": "0076d4af1988"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "attachments": [
+        "dd974fb885675a8a.png"
+      ],
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 697,
+        "part": null,
+        "pitch": 15.0,
+        "time": 0.0,
+        "width": 1346,
+        "yaw": 39.0,
+        "zoom": 1.32
+      },
+      "created": "2026-12-09T09:14:42Z",
+      "model": "walrus.bbmodel",
+      "number": 7,
+      "page_lang": "de",
+      "point": null,
+      "reply": {
+        "at": "2026-12-09T09:16:41Z",
+        "change": "032542edab9b",
+        "text": "The picture looks like another mod's walrus; our rules forbid copying or deriving from another mod's texture, so I took only its general direction: warmer and lighter, calmer areas, clear folds. Changed: the skin's base is 0.7 of a step lighter, so the large areas sit on the warm tans (steps 3 and 4 now 1855 and 1112 texels; the darkest step 0 is gone, step 1 is on 403, mostly the folds and joints); speckle 1.5% -> 1%, noise shift 0.6 -> 0.4 steps; the folds are now clean lines one texel wide, a step darker than the skin under them, gently wavy, 5 texels apart, round the flanks and over the back, painted without dithering. Largest one-colour patch on the chest's side 18%, 12 colours in the texture. Same ramp walrus_skin."
+      },
+      "selection": [
+        {
+          "cube": "tusk_left",
+          "except": [],
+          "kind": "cube",
+          "part": "body/head/tusk_left"
+        },
+        {
+          "cube": "tusk_right",
+          "except": [],
+          "kind": "cube",
+          "part": "body/head/tusk_right"
+        }
+      ],
+      "stage": "texture",
+      "status": "accepted",
+      "text": "The texture should be closer to sth like this",
+      "version": {
+        "built": "2026-12-09T09:13:29Z",
+        "hash": "0076d4af1988"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 684,
+        "part": null,
+        "pitch": 8.0,
+        "time": 0.0,
+        "width": 1346,
+        "yaw": 104.0,
+        "zoom": 1.61
+      },
+      "created": "2026-12-09T09:18:16Z",
+      "model": "walrus.bbmodel",
+      "number": 8,
+      "page_lang": "de",
+      "point": null,
+      "reply": {
+        "at": "2026-12-09T09:19:16Z",
+        "change": "3c7c8da7f44b",
+        "text": "The folds are wider and fade out: each has a core 2 texels wide (was 1), a step darker than the skin under it, and on each side one texel where about half the texels take that step, so the edge is broken instead of hard. They are 7 texels apart (was 5) so the skin between them stays as wide as before. They now leave out the faces looking forward and back (they made the back of the hips one 7x7 block). Chest side: largest one-colour patch 15%, 5 colours; 12 colours in the texture; check is clean."
+      },
+      "selection": [
+        {
+          "cube": "tusk_left",
+          "except": [],
+          "kind": "cube",
+          "part": "body/head/tusk_left"
+        },
+        {
+          "cube": "tusk_right",
+          "except": [],
+          "kind": "cube",
+          "part": "body/head/tusk_right"
+        }
+      ],
+      "stage": "texture",
+      "status": "accepted",
+      "text": "Make the stripes wider and less harsh transitions between them",
+      "version": {
+        "built": "2026-12-09T09:16:01Z",
+        "hash": "29dcfb6c86d6"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 641,
+        "part": null,
+        "pitch": 24.0,
+        "time": 0.0,
+        "width": 1346,
+        "yaw": 309.0,
+        "zoom": 1.61
+      },
+      "created": "2026-12-09T09:33:16Z",
+      "model": "walrus.bbmodel",
+      "number": 9,
+      "original": "he should be a little bit darker",
+      "page_lang": "de",
+      "point": null,
+      "reply": {
+        "at": "2026-12-09T09:49:52Z",
+        "change": "04950ecfba4f",
+        "text": "The skin is darker by 0.6 of a step of walrus_skin (the base of the shading rule 3.9 -> 3.3): the large areas moved from steps 3 and 4 (2139 and 1050 texels) to steps 2 and 3 (2430 and 1484); the lightest step 6 is on 1 texel (was 32), the darkest step 0 on 20 (was 0), only in folds. Same ramp, same folds and pattern; check is clean, no flat area."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "He should be a little bit darker",
+      "version": {
+        "built": "2026-12-09T09:30:30Z",
+        "hash": "ccdea1a5947d"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": "run",
+        "flat": false,
+        "grid": false,
+        "height": 628,
+        "part": null,
+        "pitch": 3.0,
+        "time": 0.3333,
+        "width": 1346,
+        "yaw": 80.0,
+        "zoom": 0.76
+      },
+      "created": "2026-12-10T13:38:06Z",
+      "model": "walrus.bbmodel",
+      "number": 10,
+      "page_lang": "de",
+      "playback": {
+        "fps": 60,
+        "frame": 20,
+        "frames": 30,
+        "length": 0.5,
+        "playing": true
+      },
+      "point": null,
+      "reply": {
+        "at": "2026-12-10T13:47:29Z",
+        "change": "c7f6aeb56e73",
+        "text": "The run is now a lurching half-bound instead of the gallop: both hind flippers push nearly together (0.00 and 0.03 of the stride), then both fore flippers land nearly together (0.50 and 0.55; before 0.45 and 0.60, one after the other). The stride is 0.6 s (was 0.5). The body rises fast and sags slowly (heave 0.35 texel with a second harmonic), pitches 2.5 degrees nose up on the push and down on landing, and twists 1.2 degrees to one side; the head bobs off the beat. The loop is one stride, so it can only be uneven within the stride. Feet: slide at most 0.09, sink 0.13 texel; no joint problems on the bull, the cow and the calf. The walk keeps its lateral sequence, which is how walruses walk."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "They don't have that gait order, and they don't walk that consistently",
+      "version": {
+        "built": "2026-12-09T09:48:55Z",
+        "hash": "f4233edda821"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 20,
+        "playing": true,
+        "sheet": false,
+        "tab": "animated"
+      }
+    }
+  ]
+}
