@@ -63,8 +63,8 @@ def mantle(p):
 
 
 def wing(p):
-    """The folded inner wing, pale grey, with the white trailing edge (the last chord row on the big
-    faces) that shows as a white line along the folded wing's lower edge."""
+    """The folded inner wing, pale grey; its trailing edge (the last chord row on the big faces, the
+    folded wing's lower edge) is painted a darker grey on top of it."""
     return 4.2 + (p.ny > 0.5) * 0.5 - (p.joint < 1) * 0.7
 
 
@@ -93,10 +93,15 @@ def gonys(p):
 
 def paint(model, blink=False, coat=None):
     sheet = Sheet(model.read())
-    sheet.shade(WHITE, break_up(white, shift=1.0), cubes=["torso", "skull", "tail"])
+    sheet.shade(WHITE, within(break_up(white, shift=1.0), 2, 4), cubes=["torso", "skull", "tail"])
     sheet.shade(GREY, within(break_up(mantle, shift=1.0), 3, 5), cubes="torso", where=lambda p: p.ny > 0.5)
+    # The back of the neck: white on the back's front row, fading through mid grey (note 2). The top
+    # face's rows run from the tail (row 0) to the neck (row 4, under the skull).
+    sheet.shade(WHITE, 3, cubes="torso", faces="up", where=lambda p: (p.fy == 3) & (p.fx >= 1) & (p.fx <= 2))
+    sheet.shade(GREY, 4, cubes="torso", faces="up",
+                where=lambda p: ((p.fy == 3) & ((p.fx == 0) | (p.fx == 3))) | ((p.fy == 2) & (p.fx >= 1) & (p.fx <= 2)))
     sheet.shade(GREY, within(break_up(wing, shift=1.0), 3, 5), cubes=WINGS + HANDS)
-    sheet.shade(WHITE, break_up(lambda p: 3.4 - (p.joint < 1), shift=0.8), cubes=WINGS, where=trailing_edge)
+    sheet.shade(GREY, 2, cubes=WINGS, where=trailing_edge)   # the darker grey lower edge of the folded wing (note 2)
     sheet.shade(BLACK, within(break_up(tip, shift=0.5, speckle=0.0), 1, 2), cubes=HANDS)
     sheet.shade(WHITE, 3, cubes=HANDS, where=mirror_spot)
     # The bill is smooth horn: a small shift; the lower mandible a step darker, the red gonys spot
