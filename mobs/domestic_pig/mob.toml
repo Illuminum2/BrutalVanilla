@@ -6,7 +6,7 @@ real_animal = "Domestic pig (Sus domesticus)"
 habitat = "Farmyards, pastures and the edges of woods near farms"
 size = { length = 1.3, height = 0.9, width = 0.6 }   # blocks, standing
 neighbours = ["pig", "cow"]
-stage = "concept"
+stage = "model"
 source = "script"
 palettes = []
 authors = ["AntonGschwendtner"]

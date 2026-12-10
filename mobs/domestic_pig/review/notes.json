@@ -6,6 +6,13 @@
       "open_notes": [],
       "page_lang": "de",
       "stage": "concept"
+    },
+    {
+      "at": "2026-12-10T15:21:10Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "de",
+      "stage": "model"
     }
   ],
   "mob": "domestic_pig",
@@ -129,7 +136,7 @@
         "text": "All four taken as answered: forms male and young, coats dark, spotted and highland (all already in the card); upright ears tipped forward, now written in behaviour.md; walk, trot and run are made in this pull request (all three in [animations])."
       },
       "stage": "concept",
-      "status": "resolved",
+      "status": "accepted",
       "text": ""
     }
   ]
