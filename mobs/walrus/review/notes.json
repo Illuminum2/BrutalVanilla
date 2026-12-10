@@ -27,6 +27,14 @@
       "open_notes": [],
       "page_lang": "de",
       "stage": "animated"
+    },
+    {
+      "at": "2026-12-10T13:47:44Z",
+      "committed": "2026-12-10T13:49:55Z",
+      "kind": "ship",
+      "open_notes": [],
+      "page_lang": "de",
+      "stage": "animated"
     }
   ],
   "mob": "walrus",
@@ -666,7 +674,7 @@
         "text": "The run is now a lurching half-bound instead of the gallop: both hind flippers push nearly together (0.00 and 0.03 of the stride), then both fore flippers land nearly together (0.50 and 0.55; before 0.45 and 0.60, one after the other). The stride is 0.6 s (was 0.5). The body rises fast and sags slowly (heave 0.35 texel with a second harmonic), pitches 2.5 degrees nose up on the push and down on landing, and twists 1.2 degrees to one side; the head bobs off the beat. The loop is one stride, so it can only be uneven within the stride. Feet: slide at most 0.09, sink 0.13 texel; no joint problems on the bull, the cow and the calf. The walk keeps its lateral sequence, which is how walruses walk."
       },
       "stage": "animated",
-      "status": "resolved",
+      "status": "accepted",
       "text": "They don't have that gait order, and they don't walk that consistently",
       "version": {
         "built": "2026-12-09T09:48:55Z",
