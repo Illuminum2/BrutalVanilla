@@ -20,6 +20,13 @@
       "open_notes": [],
       "page_lang": "de",
       "stage": "texture"
+    },
+    {
+      "at": "2026-12-10T15:10:11Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "de",
+      "stage": "animated"
     }
   ],
   "mob": "capybara",
@@ -283,7 +290,7 @@
         "text": "The rump is as long as the chest now: 8x7x5 -> 8x7x7 (z 1..8), the hind legs moved back with it (z 2..5 -> 4..7). The body is 13 long, the whole capybara 18 -> 20 texels = 1.25 blocks, still within the real animal's 1.06 to 1.34 m; the card's length is 1.25 now. The texture is repainted by the same rules: 12 colours, the rump's largest one-colour square 3x3."
       },
       "stage": "texture",
-      "status": "resolved",
+      "status": "accepted",
       "text": "make this as long as the middle part",
       "version": {
         "built": "2026-12-10T14:53:41Z",

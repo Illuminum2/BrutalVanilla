@@ -45,6 +45,8 @@ Face (front of the head, 6 wide x 6 high, top row first; K skull, M muzzle, N no
   The ears sit behind them on the top corners.
 """
 
+from brutalvanilla import gait
+from brutalvanilla.animate import REST, Pose, Timeline, between, curve, own_scale, pos, rot, twitch, wave
 from brutalvanilla.build import Box, Model, Part, mirror
 
 import texture
@@ -62,6 +64,30 @@ EAR = (2, 2, 1)
 FRONT_LEG = (2, 4, 2)
 HIND_LEG = (2, 4, 3)
 LEG_X = 2                   # inner side of the right legs; the outer side is flush with the body
+
+LEGS = ("front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left")
+EARS = ("ear_right", "ear_left")
+
+# Gaits (behaviour.md, ## Gait). Both begin with the left hind foot landing.
+WALK = {"hind_left": (0.0, 0.68), "fore_left": (0.25, 0.68), "hind_right": (0.5, 0.68), "fore_right": (0.75, 0.68)}
+GALLOP = {"hind_left": (0.0, 0.35), "hind_right": (0.1, 0.35), "fore_left": (0.45, 0.35), "fore_right": (0.55, 0.35)}
+
+# Poses: offsets from rest. +x raises the nose (head) or the front of the body, swings a leg's foot
+# forward and tips an ear back.
+SHOULDERS = (0, 4, -3)      # the front legs' pivots: the capybara sits back about them
+SIT_ANGLE = 16              # the most the body can pitch with the front legs straight and the rump down
+SIT = Pose(
+    body=rot(SIT_ANGLE, about=SHOULDERS),
+    front_leg_right=rot(-SIT_ANGLE), front_leg_left=rot(-SIT_ANGLE),   # straight down, the feet where they stood
+    hind_leg_right=rot(70) + pos(0, 0.5, 0), hind_leg_left=rot(70) + pos(0, 0.5, 0),   # folded forward under it
+    head=rot(-SIT_ANGLE + 4),                                          # the face forward, a little up
+)
+GRAZING = Pose(head=rot(-40) + pos(0, -0.3, -0.8), ear_right=rot(6), ear_left=rot(6))
+ALERT = Pose(head=rot(10), ear_right=rot(-14), ear_left=rot(-14))
+_TUCK = Pose(front_leg_right=pos(-0.3, 3, 0), hind_leg_right=pos(-0.3, 3, 0))
+LYING = Pose(body=pos(0, -3, 0), head=rot(-8), ear_right=rot(14), ear_left=rot(14)) | _TUCK | _TUCK.mirrored()
+WAKING = LYING | Pose(head=rot(4), ear_right=rot(0), ear_left=rot(0))
+POSES = {"sit": SIT, "grazing": GRAZING, "alert": ALERT, "lying": LYING, "waking": WAKING}
 
 
 def build(form=None):
@@ -97,6 +123,124 @@ def build(form=None):
     leg.add(Box("hind_leg_right", HIND_LEG)).at((LEG_X, 0, hind_z))
     body.add(mirror(leg))
 
+    walk(mob)
+    run(mob)
+    swim(mob)
+    breathe(mob)
+    sway(mob)
+    gestures(mob)
+    graze(mob)
+    sit(mob)
+    sleep(mob)
+    alert(mob)
+
     mob.add_texture("capybara", texture.paint(mob))
     mob.add_texture("capybara_blink", texture.paint(mob, blink=True))
     return mob
+
+
+def walk(mob):
+    """The slow lateral-sequence walk: the barrel rolls over its planted legs, the head nods late."""
+    anim = mob.animation("walk", 1.0, "loop")
+    gait.walk(mob, anim, WALK, swing=18, body=gait.body_motion(roll=2, pitch=1, heave=0.25, surge=0.3))
+    curve(anim, "head", "rotation", x=wave(1.5, 0.5, -0.1), y=wave(2, 1.0, -0.05))
+    for ear in EARS:
+        curve(anim, ear, "rotation", x=wave(3, 0.5, -0.3))
+
+
+def run(mob):
+    """The gallop to the water: hind feet one after the other, then the fore feet; head low, ears back."""
+    anim = mob.animation("run", 0.5, "loop")
+    gait.walk(mob, anim, GALLOP, swing=22, body=gait.body_motion(heave=0.25))
+    curve(anim, "head", "rotation", x=-5 + wave(-3, 0.25, -0.05))
+    for ear in EARS:
+        curve(anim, ear, "rotation", x=12 + wave(4, 0.25, -0.2))
+
+
+def swim(mob):
+    """The dog paddle: diagonal pairs of legs stroke in turn; the body rolls a little, the nose is up."""
+    anim = mob.animation("swim", 1.0, "loop")
+    for leg, phase in (("front_leg_right", 0.0), ("hind_leg_left", 0.0), ("front_leg_left", 0.5),
+                       ("hind_leg_right", 0.5)):
+        curve(anim, leg, "rotation", x=wave(30, 1.0, phase))
+    curve(anim, "body", "rotation", z=wave(1.5, 1.0, 0.1))
+    curve(anim, "head", "rotation", x=8 + wave(1.5, 0.5, -0.1))
+    for ear in EARS:
+        curve(anim, ear, "rotation", x=wave(3, 0.5, -0.3))
+
+
+def breathe(mob):
+    """Breathing while it stands: the barrel widens and narrows, one breath in 2 s, 0 to 2.5 % wide and a third
+    of that high (docs/mobs/animating.md#ambients, the medium row: the card's length is 1.25 blocks)."""
+    anim = mob.animation("breathe", 4.0, "loop")
+    own_scale(anim, "body", x=1.0125 + wave(0.0125, 2.0), y=1.004 + wave(0.004, 2.0))
+
+
+def sway(mob):
+    """The head drifts a little to each side and nods; the medium row: yaw 4 degrees over 6 s, nod 1.5 over 3 s."""
+    anim = mob.animation("sway", 6.0, "loop")
+    curve(anim, "head", "rotation", x=wave(1.5, 3.0, 0.1), y=wave(4, 6.0) + wave(1, 2.0, 0.3))
+
+
+def gestures(mob):
+    """An ear flicks back and out, each ear a clip of its own (most often after surfacing)."""
+    for side, sign in (("right", -1), ("left", 1)):
+        anim = mob.animation(f"ear_flick_{side}", 0.4, "once")
+        curve(anim, f"ear_{side}", "rotation", x=twitch(0.05, 18), z=twitch(0.05, 8 * sign))
+
+
+def graze(mob):
+    """The head goes down to the grass, crops and chews in nods (the loop section 0.9 to 3.7 s, seven nods of
+    0.4 s), and comes up. Only the head and the ears, so it plays over the walk."""
+    anim = mob.animation("graze", 4.6, "once")
+    t = Timeline(anim, tolerance={"rotation": 0.15})
+    t.at(0, REST).at(0.7, GRAZING, lag={"ear_right": 0.1, "ear_left": 0.1})
+    t.hold(until=4.0, lag={})
+    t.at(4.6, REST, ease="out")
+    t.add("head", "rotation", x=between(wave(2, 0.4), 0.7, 4.1))
+    t.write()
+
+
+def sit(mob):
+    """Sits back on the haunches, the front legs straight and the feet where they stood; holds it, breathing slowly
+    with a small nod (the loop section 1.3 to 5.3 s, two breaths of 2 s), and gets up."""
+    anim = mob.animation("sit", 6.8, "once")
+    t = Timeline(anim, planted=("front_leg_right", "front_leg_left"), tolerance={"rotation": 0.1})
+    t.at(0, REST).at(1.0, SIT, lag={"head": 0.1, "ear_right": 0.1, "ear_left": 0.1})
+    t.hold(until=5.6, lag={})
+    t.at(6.6, REST)
+    t.add("body", "scale", x=between(0.0125 + wave(0.0125, 2.0), 1.1, 5.6), y=between(0.004 + wave(0.004, 2.0), 1.1, 5.6))
+    t.add("head", "rotation", x=between(wave(1, 4.0, 0.25), 1.1, 5.6))
+    t.write()
+
+
+def sleep(mob):
+    """Sinks onto the belly, the legs tucked under and the chin on the ground. Asleep, the loop section 2.2 to
+    8.2 s: slow breathing, one breath in 3 s, an ear twitch. Then it lifts the head and looks round (waking),
+    gets up (the hurry stretch, 10.0 to 11.2 s) and shakes its head."""
+    anim = mob.animation("sleep", 12.4, "once")
+    t = Timeline(anim, ground=True, tolerance={"rotation": 0.1})
+    t.at(0, REST).at(1.6, LYING, lag={"head": 0.2, "ear_right": 0.2, "ear_left": 0.2})
+    t.hold(until=8.6, lag={})
+    t.at(9.4, WAKING).hold(until=10.0, lag={})
+    t.at(11.2, REST)
+    t.hold(until=12.4, lag={})
+    t.add("body", "scale", x=between(0.015 + wave(0.015, 3.0), 1.8, 8.6), y=between(0.005 + wave(0.005, 3.0), 1.8, 8.6))
+    t.add("ear_right", "rotation", x=twitch(5.0, -12))
+    t.add("head", "rotation", y=between(wave(10, 0.8, 0.5), 9.4, 10.0, fade=0.1),
+          z=between(wave(10, 0.2), 11.3, 12.0, fade=0.15))
+    for ear, delay in (("ear_right", 0.05), ("ear_left", 0.05)):
+        t.add(ear, "rotation", z=between(wave(14, 0.2, -delay), 11.3 + delay, 12.0, fade=0.15))
+    t.write()
+
+
+def alert(mob):
+    """Freezes at a noise: the head comes up and the ears forward, one short bark jerks the head, then it stands
+    still and listens (the loop section 1.0 to 2.0 s) and relaxes."""
+    anim = mob.animation("alert", 2.8, "once")
+    t = Timeline(anim)
+    t.at(0, REST).at(0.35, ALERT, ease="overshoot", amount=0.1)
+    t.hold(until=2.0, lag={})
+    t.at(2.6, REST)
+    t.add("head", "rotation", x=twitch(0.5, 6, length=0.3))
+    t.write()

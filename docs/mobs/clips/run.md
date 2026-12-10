@@ -77,6 +77,11 @@ gait.walk(mob, anim, GALLOP, swing=18, body=gait.body_motion(heave=0.25))
   swing 37 degrees then); 24 still warned once the body pitched, 22 is
   clean. On short legs set two texels apart, start near 22.
 
+- **Short legs** (capybara, 2026-12): on 4-texel legs the bison's
+  gallop table at swing 22 with `heave=0.25` stays clean (slide 0.04,
+  sink 0.10 texel); the stride is only 0.57 blocks a cycle, so the game
+  plays it fast.
+
 ## Examples
 
 None the owner has called good yet. The bison's and the ibex's
