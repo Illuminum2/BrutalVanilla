@@ -54,7 +54,9 @@ def wool_rule(m):
         """The fleece: lighter up the back, darker to the belly, curly locks of a shade either way."""
         base = 3.8 + light(p) * 0.8 + (p.y - m["top"]) / 8
         base += (p.noise(2.5, 3) - 0.5) * 1.2                   # the locks: soft clumps of wool
-        base -= p.joint < 1                                     # where the sleeves meet the body
+        # where the sleeves meet the body; texels hidden at rest show only when a part moves away
+        # (the neck lowered to graze, note 7), so they are painted as the fleece around them
+        base -= (p.joint < 1) & ~p.hidden
         return np.clip(base, 0.6, 5.4)
     return wool
 

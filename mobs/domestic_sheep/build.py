@@ -5,12 +5,13 @@ Part list (texels, width x height x length; x = right, y = up, z = back):
   body              shorn torso 8 x 6 x 12, its pivot in the middle of the torso
     wool_body       the wool over it, 12 x 9 x 14: +2 on the sides, +2 on top, +1 below and in front
     neck            shorn neck 4 x 4 x 4, out of the torso's front, top
-      wool_neck     6 x 6 x 5 around it: the woolly shoulders
+      wool_neck     6 x 6 x 6 around it: the woolly shoulders
       head          pivot at the neck's front top
         skull       6 x 5 x 4
         muzzle      4 x 3 x 3, flush with the skull's underside: the long narrow face
         wool_head   8 x 2 x 4, the woolly poll on top behind the eyes
         ear_right/left   3 x 1 x 2, held out sideways below the poll
+    wool_scruff     6 x 4 x 4, a hidden filler in the chest's wool behind the neck (animation stage)
     tail            2 x 5 x 1, a short (docked) tail hanging against the rump
     front_leg_right/left, hind_leg_right/left   2 x 8 x 2, thin bare legs
       wool_<leg>    4 x 4 x 4 sleeve on the leg's upper half, 2 texels apart
@@ -47,6 +48,10 @@ Face grid, the head from the front (one character a texel; x from the mob's righ
   y 13      . M m m M .          the mouth line along its bottom
 """
 
+import numpy as np
+
+from brutalvanilla import gait
+from brutalvanilla.animate import REST, Pose, Timeline, between, curve, pos, rot, twitch, wave
 from brutalvanilla.build import Box, Model, Part, mirror
 
 import texture
@@ -91,7 +96,17 @@ def build(form=None):
     neck = body.add(Part("neck", pivot=(0, neck_y, z0 + 2)))
     neck_box = neck.add(Box("neck", m["neck"])).at((-nw // 2, neck_y, z0 - nd + 1))
     wool_neck = neck.add(Part("wool_neck", pivot=neck.pivot))
-    wool_neck.add(Box("wool_neck", (nw + 2, nh + 2, nd + 1))).at((-nw // 2 - 1, neck_y - 1, z0 - nd))
+    # one texel deeper than the neck at the back, so the shorn neck's back face never shares a plane
+    # with it when the neck swings down (note 6)
+    wool_neck.add(Box("wool_neck", (nw + 2, nh + 2, nd + 2))).at((-nw // 2 - 1, neck_y - 1, z0 - nd))
+
+    # A hidden filler of wool in the chest's front, behind the woolly neck (docs/mobs/animating.md,
+    # clips and gaps): buried at rest, it turns about half as far as the neck when the head goes down
+    # (graze, sleep), so the wool runs on from the chest to the lowered neck instead of a step (note 6).
+    scruff = body.add(Part("wool_scruff", pivot=(0, neck_y, z0 + 3)))
+    # its top a texel below the bare neck's, so the two never share a plane (match_flush gave it the
+    # neck's skin there, note 9)
+    scruff.add(Box("wool_scruff", (nw + 2, nh, 4))).at((-nw // 2 - 1, neck_y - 1, z0 - front))
 
     # the head at the neck's front top
     sw, sh, sd = m["skull"]
@@ -126,7 +141,185 @@ def build(form=None):
         body.add(part)
         body.add(mirror(part))
 
+    walk(mob)
+    run(mob)
+    breathe(mob)
+    sway(mob)
+    gestures(mob)
+    graze(mob)
+    sleep(mob)
+    alert(mob)
+
     name = mob.name if form is None else f"{mob.name}_{form}"
     mob.add_texture(name, texture.paint(mob, form=form))
     mob.add_texture(f"{name}_blink", texture.paint(mob, blink=True, form=form))
     return mob
+
+
+# ---------------------------------------------------------------------------------------------------
+# Animations (behaviour.md). Turns: on the head and neck +x lifts the nose; on a part hanging below
+# its pivot (legs, tail) +x swings its lower end forward; on an ear held out sideways +y turns the
+# right ear's tip forward (the left's back), +z lifts the right ear's tip (lowers the left's).
+
+LEG = EWE["leg"][1]          # the ewe's leg length: the poses are written for it
+HIPS = (0, 8, 4)             # the hind hips, about which the body kneels
+EARS_LATE = {"ear_right": 0.08, "ear_left": 0.08, "tail": 0.12}
+
+# Transverse gallop (behaviour.md, Gait): the hind feet one after the other, then the fore feet.
+GALLOP = {"hind_left": (0.0, 0.35), "hind_right": (0.1, 0.35), "fore_left": (0.45, 0.35), "fore_right": (0.55, 0.35)}
+
+
+def ears(forward=0.0, up=0.0):
+    """Both ears turned: forward > 0 swings the tips forward, up > 0 lifts them."""
+    return Pose(ear_right=rot(0, forward, up), ear_left=rot(0, -forward, -up))
+
+
+def poses():
+    folded = Pose(front_leg_right=rot(-85), front_leg_left=rot(-85))
+    kneel = folded | Pose(body=rot(-18, about=HIPS), hind_leg_right=rot(18), hind_leg_left=rot(18),
+                          neck=rot(14), head=rot(4))
+    lying = Pose(body=pos(0, -6, 0), front_leg_right=rot(-85), front_leg_left=rot(-85),
+                 hind_leg_right=rot(85), hind_leg_left=rot(85), neck=rot(6))
+    return {
+        # Graze: the neck swings down from deep in the chest, the head tips further so the muzzle
+        # crops at the ground (behaviour.md); the ears hang a little.
+        "grazing": Pose(neck=rot(-55) + pos(0, -2, -1.5), head=rot(-32), wool_scruff=rot(-42) + pos(0, -1, -1)) | ears(0, -12),
+        "look_down": Pose(neck=rot(-12), head=rot(-8), wool_scruff=rot(-6)),
+        "knees_bend": Pose(neck=rot(-12), head=rot(-8), front_leg_right=rot(-40), front_leg_left=rot(-40)),
+        "kneel": kneel,
+        "hocks": Pose(hind_leg_right=rot(60), hind_leg_left=rot(60)),
+        "lying": lying,
+        # Asleep: the head low and turned back along the right flank, the ears drooping.
+        "sleeping": lying | Pose(neck=rot(-10, -70, 0), head=rot(-12, -55, 0), wool_scruff=rot(-5, -35, 0)) | ears(-10, -25),
+        "front_up": Pose(front_leg_right=rot(-25), front_leg_left=rot(-45), neck=rot(8)),
+        # Alert: head high, ears swung forward; the stamp lifts the right forefoot and drops it.
+        "alert": Pose(neck=rot(14), head=rot(10)) | ears(35, 8),
+        "stamp_up": Pose(neck=rot(14), head=rot(10), front_leg_right=rot(22) + pos(0, 1, 0)) | ears(35, 8),
+    }
+
+
+POSES = poses()
+
+
+def walk(mob):
+    """Lateral four-beat walk in small quick steps (behaviour.md, Gait): the head nods a little after
+    each forefoot, the tail swings late and small."""
+    anim = mob.animation("walk", 0.8, "loop")
+    gait.walk(mob, anim, gait.WALK, swing=20, body=gait.body_motion(roll=1.0, pitch=0.6, heave=0.2, surge=0.2))
+    curve(anim, "head", "rotation", x=wave(2.5, 0.4, -0.1))
+    curve(anim, "tail", "rotation", z=wave(5, 0.8, -0.25))
+
+
+def run(mob):
+    """The gallop for fleeing with the flock: head forward and low, ears laid back, the tail up."""
+    anim = mob.animation("run", 0.5, "loop")
+    gait.walk(mob, anim, GALLOP, swing=24, body=gait.body_motion(heave=0.2))
+    curve(anim, "neck", "rotation", x=-6 + wave(-3, 0.25, -0.05))
+    curve(anim, "head", "rotation", x=wave(-2, 0.25, -0.1))
+    curve(anim, "ear_right", "rotation", y=-35 + wave(4, 0.25, -0.2), z=10)
+    curve(anim, "ear_left", "rotation", y=35 - wave(4, 0.25, -0.22), z=-10)
+    curve(anim, "tail", "rotation", x=-25 + wave(6, 0.25, -0.3))
+
+
+def breathe(mob):
+    """Breathing: the torso and the wool over it widen by up to 2.5 %, one breath in 1.5 s (0.3 texel
+    on the 12 wide wool); the parts hanging from them keep their size and place."""
+    anim = mob.animation("breathe", 3.0, "loop")
+    own_scale_with_wool(anim, x=1.0125 + wave(0.0125, 1.5), y=1.004 + wave(0.004, 1.5))
+
+
+def own_scale_with_wool(anim, x, y):
+    """own_scale of the body, but the wool over it swells with it: the body's scale from the
+    formulas, and the inverse scale with the position that keeps each pivot in place on every part
+    hanging from it except wool_body (as animate.own_scale does for all of them)."""
+    body = anim.model.part("body")
+    axes = (x, y, lambda t: 1.0)
+    call = lambda f, t: f(t) if callable(f) else f
+    curve(anim, "body", "scale", *axes)
+    for child in (c for c in body.children if isinstance(c, Part) and c.name != "wool_body"):
+        arm = np.subtract(child.pivot, body.pivot)
+        curve(anim, child.name, "scale", *[lambda t, a=a: 1 / call(a, t) for a in axes])
+        curve(anim, child.name, "position", *[lambda t, a=a, d=d: (1 / call(a, t) - 1) * d for a, d in zip(axes, arm)])
+
+
+def sway(mob):
+    """Standing at ease: the head drifts a little to each side and nods."""
+    anim = mob.animation("sway", 6.0, "loop")
+    curve(anim, "head", "rotation", x=wave(1.5, 3.0, 0.1), y=wave(4, 6.0) + wave(1.2, 1.5, 0.3))
+
+
+def gestures(mob):
+    """An ear flicks back and out; the short tail swishes to one side, back, and a little to the other."""
+    for side, sign in (("right", 1), ("left", -1)):
+        anim = mob.animation(f"ear_flick_{side}", 0.4, "once")
+        curve(anim, f"ear_{side}", "rotation", y=twitch(0.05, -20 * sign), z=twitch(0.05, 10 * sign))
+    anim = mob.animation("tail_swish", 1.4, "once")
+    curve(anim, "tail", "rotation", z=twitch(0.05, 25, length=0.6) + twitch(0.75, -15, length=0.5))
+
+
+def graze(mob):
+    """Head down to the grass, quick cropping tugs and chewing (the loop section, 0.95 to 2.95 s:
+    four tugs), up again. Only neck, head and ears move, so it plays over the walk."""
+    anim = mob.animation("graze", 3.7, "once")
+    t = Timeline(anim, tolerance={"rotation": 0.15})
+    t.at(0, REST).at(0.8, POSES["grazing"], ease="in_out", lag={"ear_right": 0.1, "ear_left": 0.1, "wool_scruff": 0.05})
+    t.hold(until=3.0, lag={})
+    t.at(3.6, REST, ease="in_out", lag={"ear_right": 0.05, "ear_left": 0.05})
+    cropping = (0.8, 3.1)
+    t.add("head", "rotation", x=between(wave(3, 0.5), *cropping))       # a tug at the grass and a chew
+    t.write()
+
+
+def lie_down(t, start):
+    """Lying down as cattle do: a look at the spot, down onto the knees, then the hind end."""
+    t.at(start + 0.3, POSES["look_down"], lag={})
+    t.at(start + 0.6, POSES["knees_bend"], lag={})
+    t.at(start + 1.1, POSES["kneel"], ease="in", lag=EARS_LATE)     # drops onto the knees
+    t.hold(until=start + 1.3, lag={})
+    t.at(start + 1.5, POSES["kneel"] | POSES["hocks"], lag={})
+    t.at(start + 2.0, POSES["lying"], ease="in", lag=EARS_LATE)     # the hind end sinks
+    return start + 2.0
+
+
+def get_up(t, start):
+    """Getting up hind end first, then the forelegs one after the other; returns when it stands."""
+    t.at(start + 0.8, POSES["kneel"] | POSES["hocks"], ease="in_out", lag=EARS_LATE)
+    t.at(start + 1.2, POSES["kneel"], ease="in_out")
+    t.hold(until=start + 1.4, lag={})
+    t.at(start + 2.1, POSES["front_up"], ease="in_out", lag={**EARS_LATE, "front_leg_right": 0.15, "front_leg_left": 0.2})
+    t.at(start + 2.6, REST, ease="in_out", lag={"front_leg_left": 0.15})
+    return start + 2.8
+
+
+def sleep(mob):
+    """Lies down forelegs first, sleeps on its folded legs with the head turned back along the flank
+    (the loop section, 3.2 to 9.2 s: two slow breaths), wakes and lifts the head, gets up hind end
+    first (the hurry stretch) and shakes its head and ears."""
+    anim = mob.animation("sleep", 15.0, "once")
+    t = Timeline(anim, ground=True)
+    t.at(0, REST)
+    lying = lie_down(t, 0)
+    t.at(lying + 0.8, POSES["sleeping"], lag=EARS_LATE)
+    t.hold(until=9.6, lag={})                                            # asleep
+    t.at(10.4, POSES["lying"] | Pose(head=rot(6)), lag=EARS_LATE)       # wakes, the head comes round and up
+    t.hold(until=11.0, lag={})
+    up = get_up(t, 11.0)                                                  # stands at 13.8
+    t.hold(until=15.0, lag={})
+    t.add("body", "scale", x=between(wave(0.015, 3.0), 3.05, 9.35))   # slow breathing, 3 s a breath; the wool with it
+    decay = lambda s: np.clip(1 - (s - up) / 0.9, 0, 1)
+    for part, amount, delay in (("head", 14, 0.0), ("ear_right", 18, 0.06), ("ear_left", 18, 0.06)):
+        shake = wave(amount, 0.2, -delay / 0.2)
+        t.add(part, "rotation", z=between(lambda s, f=shake: f(s) * decay(s), up, up + 1.1, fade=0.1))
+    t.write()
+
+
+def alert(mob):
+    """Freezes at a noise: the head comes up and the ears swing forward, one stamp of the right
+    forefoot, then it stands still listening (the loop section, 1.0 to 2.2 s) and relaxes."""
+    anim = mob.animation("alert", 2.9, "once")
+    t = Timeline(anim, planted=("hind_leg_right", "hind_leg_left", "front_leg_left"))
+    t.at(0, REST).at(0.35, POSES["alert"], ease="out", lag={"tail": 0.1})
+    t.at(0.5, POSES["stamp_up"], ease="out").at(0.62, POSES["alert"], ease="in")   # the stamp
+    t.hold(until=2.2, lag={})
+    t.at(2.8, REST, ease="in_out", lag={"ear_right": 0.05, "ear_left": 0.05})
+    t.write()

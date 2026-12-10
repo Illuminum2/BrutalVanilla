@@ -6,7 +6,7 @@ real_animal = "Domestic sheep (Ovis aries)"
 habitat = "Pastures and hill meadows"
 size = { length = 1.4, height = 1.2, width = 0.75 }   # blocks, standing
 neighbours = ["sheep", "goat"]
-stage = "texture"
+stage = "animated"
 source = "script"
 palettes = ["sheep_wool", "sheep_skin", "skunk_black", "bear_muzzle"]
 authors = ["AntonGschwendtner"]
@@ -33,3 +33,10 @@ alert = "Freezes at a noise: head up, ears forward, a stamp of a forefoot, then 
 [planned]
 trot = "Diagonal trot, for hurrying after the flock"
 shake = "Shakes the whole body, the wool and ears following"
+
+[play]
+graze = { loop = [0.95, 2.95], claims = ["head"] }
+sleep = { loop = [3.2, 9.2], hurry = { from = 11.0, to = 13.8, least = 0.8 }, claims = ["body", "neck", "wool_scruff", "head", "ear_right", "ear_left", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left"] }
+alert = { loop = [1.0, 2.2], claims = ["ear_right", "ear_left"] }
+ear_flick = { every = [3, 10] }
+tail_swish = { every = [4, 12] }
