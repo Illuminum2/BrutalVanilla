@@ -1,0 +1,105 @@
+{
+  "events": [
+    {
+      "at": "2026-12-10T13:51:58Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "de",
+      "stage": "concept"
+    }
+  ],
+  "mob": "lion",
+  "next": 2,
+  "notes": [
+    {
+      "camera": null,
+      "created": "2026-12-10T13:49:55Z",
+      "model": null,
+      "number": 1,
+      "page_lang": "de",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-10T13:47:08Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "pale: white lion"
+              ],
+              "text": ""
+            },
+            "header": "Coats",
+            "kind": "single",
+            "options": [
+              {
+                "description": "Only the main coat",
+                "label": "None",
+                "recommended": true
+              },
+              {
+                "description": "A rare cream-white morph (Timbavati)",
+                "label": "pale: white lion",
+                "recommended": false
+              }
+            ],
+            "question": "Which coats should the lion get? White lions (leucistic) are a rare colour morph; the old form already has a dark mane."
+          },
+          {
+            "answer": {
+              "picked": [
+                "Now"
+              ],
+              "text": ""
+            },
+            "header": "Hunting",
+            "kind": "single",
+            "options": [
+              {
+                "description": "This pull request: the ten animations in the card",
+                "label": "Later (planned)",
+                "recommended": true
+              },
+              {
+                "description": "stalk and pounce in this pull request too",
+                "label": "Now",
+                "recommended": false
+              }
+            ],
+            "question": "Stalking and pouncing (the pride's hunt): make them now, or keep them planned for later?"
+          },
+          {
+            "answer": {
+              "picked": [
+                "On its side"
+              ],
+              "text": ""
+            },
+            "header": "Sleep pose",
+            "kind": "single",
+            "options": [
+              {
+                "description": "Belly first, then rolled onto the side, legs out: how lions rest for hours",
+                "label": "On its side",
+                "recommended": true
+              },
+              {
+                "description": "Sphinx-like, the chin on the forepaws",
+                "label": "On the belly",
+                "recommended": false
+              }
+            ],
+            "question": "How should the lion sleep?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T13:50:16Z",
+        "change": "765769dd3f7c",
+        "text": "Coats: `pale` (the white lion), stalk and pounce now in this pull request, sleep on its side. Card and behaviour.md updated."
+      },
+      "stage": "concept",
+      "status": "accepted",
+      "text": ""
+    }
+  ]
+}

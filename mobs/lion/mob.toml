@@ -12,7 +12,24 @@ palettes = []
 authors = ["AntonGschwendtner"]
 tools = "build.py with a coding agent"
 
+[animations]
+walk = "Slow four-beat cat walk, head low and level, the mane bouncing a little late"
+run = "A rotary gallop in short bursts for chasing and fleeing: head low, ears back, the tail streaming"
+breathe = "The body widens and settles slowly; the mane rocks with it"
+sway = "The heavy head drifts a little to each side and nods, the mane late"
+ear_flick = "A round ear flicks back"
+tail_swish = "The tufted tail tip swishes to one side and back"
+roar = "Head lowered and pushed forward, the belly heaving, the jaw opening wide in pulsing grunts"
+attack = "A short rush, rising on the hind legs, both forepaws striking down, a bite with the jaw open"
+eat_ground = "Crouched over the kill, tearing with sideways tugs of the head and chewing (the loop)"
+stalk = "Low and slow towards prey: bent legs, the head below the shoulders, placed steps with pauses"
+pounce = "The end of a stalk: a crouch with the hind end treading (the loop), a short rush and a leap with the front paws reaching, landing on them"
+sleep = "Lies down on the belly, rolls onto its side with the legs out; sleeps breathing slowly (the loop); rolls back, gets up, stretches the forelegs with a wide yawn"
+
 [forms]
-female = "no mane, lighter build"
-old = "dark full mane, scarred"
-young = "spotted cub"
+female = "The lioness: no mane, a lighter, leaner build, a smaller head"
+old = "A dark, full mane, scars on the face and muzzle, a thinner coat"
+young = "A cub: a large head and paws, short legs, faint rosette spots"
+
+[coats]
+pale = "The white lion: cream-white coat and mane, pale eyes and nose; a rare leucistic morph (Timbavati, South Africa)"
