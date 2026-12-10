@@ -8,9 +8,9 @@ Part list (texels, w x h x l):
   body              chest 6x6x6, rump 6x5x6 (a deeper chest, the back level at y 12)
     neck            4x5x5, short and thick, carried forward with the head low
       head          skull 4x5x4
-        nose        4x4x3, the swollen nose hanging in front of and below the skull
-        jaw         2x1x2 under the nose, for chewing
+        nose        4x3x2, the swollen nose in front of the skull, hanging a little
         horn_right/left   2 boxes each: base 1x3x1, tip 1x3x1 overlapping it by 1 (a lyre: out and back, then the tip in)
+        jaw         2x1x2 under the nose, for chewing; the nostrils on its underside
         ear_right/left    2x2x1 each, at the top corners of the skull
     front_leg_right/left  2x8x2 each
     hind_leg_right/left   2x9x2 each
@@ -18,32 +18,34 @@ Part list (texels, w x h x l):
   17 boxes (the ibex has 25, 10 of them horns).
 
 Proportion sheet (against the body length 12 = chest 6 + rump 6):
-  head 7 long (skull 4 + nose 3) = 0.58; vanilla heads are large against the body (cow 8/18 = 0.44)
+  head 6 long (skull 4 + nose 2) = 0.5; vanilla heads are large against the body (cow 8/18 = 0.44)
   leg 6 visible under the chest, 7 under the rump = 0.5 to 0.58 (the real leg is about half the shoulder height); slimmer than the ibex (3x3): 2x2
-  back y 12 (0.75 block); skull top y 15, nose y 9..13: the head carried low, about at back height
-  head and body z -15..7 = 22 texels = 1.38 blocks (real up to 1.4 m)
+  back y 12 (0.75 block); skull top y 15, nose y 10..13: the head carried low, about at back height
+  head and body z -14..7 = 21 texels = 1.31 blocks (real up to 1.4 m)
 
 Signature features: the swollen hanging nose (a box and a part of its own), the pale lyre horns,
 the slim legs under a barrel body.
 
 Face (front of the skull, 4 wide x 5 high, and the nose in front of it; top row first;
-H horn base, E eye on the skull's side, N nose, O nostril, J jaw):
+H horn base, E eye on the skull's side, N nose, J jaw):
   H . . H     y 14   horn bases at x 1 and -2 (one texel each), z -10
   E . . E     y 13   eyes on the skull's sides at y 13, z -10 (the skull's front two texels)
-  N N N N     y 12   nose 4 wide, y 9..13, 3 long in front of the skull
+  N N N N     y 12   nose 4 wide, y 10..13, 2 long in front of the skull
   N N N N     y 11
-  O N N O     y 10   nostrils on the nose's front at x 1 and -2, pointing down
-  N N N N     y 9
-  . J J .     y 8    jaw 2 wide under the nose
+  N N N N     y 10
+  . J J .     y 9    jaw 2 wide under the nose; the nostrils on its underside's front row, x -1 and 0
 """
 
 from brutalvanilla.build import Box, Model, Part, mirror
+
+import texture
 
 BACK = 12            # top of the body, texels
 CHEST = (6, 6, 6)    # w x h x l
 RUMP = (6, 5, 6)
 FRONT_LEG = (2, 8, 2)
 HIND_LEG = (2, 9, 2)
+NOSE = (4, 3, 2)     # w x h x l; note 2: smaller than the first 4x4x3
 # The horn: base and tip, and their rest angles (pitch back, roll out); the female and young leave it out.
 HORN_BASE, HORN_TIP = (1, 3, 1), (1, 3, 1)
 HORN_TILT, HORN_SPREAD, TIP_BEND = 12, 10, -24
@@ -64,10 +66,11 @@ def build(form=None):
     skull = head.add(Box("skull", (4, 5, 4))).at((-2, 10, -12))
 
     nose = head.add(Part("nose", pivot=(0, 13, -12)))
-    nose.add(Box("nose", (4, 4, 3))).at((-2, 9, -15))
+    nose.add(Box("nose", NOSE)).at((-2, 13 - NOSE[1], -12 - NOSE[2]))
 
-    jaw = head.add(Part("jaw", pivot=(0, 9, -12)))
-    jaw.add(Box("jaw", (2, 1, 2))).at((-1, 8, -14))
+    jaw = head.add(Part("jaw", pivot=(0, 13 - NOSE[1], -12)))
+    jaw.add(Box("jaw", (2, 1, 2))).at((-1, 12 - NOSE[1], -14))
+
 
     if form is None:
         horn = head.add(Part("horn_right", pivot=(1, 15, -10), rotation=(HORN_TILT, 0, -HORN_SPREAD)))
@@ -90,4 +93,8 @@ def build(form=None):
 
     tail = body.add(Part("tail", pivot=(0, BACK, 7)))
     tail.add(Box("tail", (2, 3, 1))).at((-1, BACK - 3, 7))
+
+    name = "saiga_antelope" if form is None else f"saiga_antelope_{form}"
+    mob.add_texture(name, texture.paint(mob, form=form))
+    mob.add_texture(f"{name}_blink", texture.paint(mob, blink=True, form=form))
     return mob

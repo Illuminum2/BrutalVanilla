@@ -13,10 +13,17 @@
       "open_notes": [],
       "page_lang": "de",
       "stage": "model"
+    },
+    {
+      "at": "2026-12-10T14:32:41Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "de",
+      "stage": "texture"
     }
   ],
   "mob": "saiga_antelope",
-  "next": 2,
+  "next": 9,
   "notes": [
     {
       "camera": null,
@@ -114,6 +121,503 @@
       "stage": "concept",
       "status": "accepted",
       "text": ""
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 684,
+        "part": null,
+        "pitch": -1.0,
+        "time": 0.0,
+        "width": 669,
+        "yaw": 13.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-10T14:23:37Z",
+      "model": "saiga_antelope.bbmodel",
+      "number": 2,
+      "page_lang": "de",
+      "point": {
+        "cube": "nose",
+        "face": "north",
+        "part": "body/neck/head/nose",
+        "pivot": [
+          0.0,
+          13.0,
+          -12.0
+        ],
+        "pixel": [
+          287,
+          362
+        ],
+        "position": [
+          -0.08,
+          9.61,
+          -15.0
+        ],
+        "side": "front",
+        "texel": [
+          55,
+          18
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T14:24:05Z",
+        "change": "a14958cc4760",
+        "evidence": {
+          "region": [
+            255,
+            330,
+            319,
+            394
+          ],
+          "region_changed": 1588,
+          "region_pixels": 4096,
+          "view_changed": 14807,
+          "view_pixels": 457596
+        },
+        "text": "Nose 4x4x3 -> 4x3x2 (y 10..13, 2 texels in front of the skull instead of 3); jaw 1 texel higher under it (y 9..10); head length 7 -> 6, head and body 22 -> 21 texels; nostrils still on the nose's lowest row."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "the nose shouldn't be so big",
+      "version": {
+        "built": "2026-12-10T14:21:04Z",
+        "hash": "8e010727c4e2"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 684,
+        "part": null,
+        "pitch": -5.0,
+        "time": 0.0,
+        "width": 1346,
+        "yaw": 346.0,
+        "zoom": 2.43
+      },
+      "created": "2026-12-10T14:24:42Z",
+      "model": "saiga_antelope.bbmodel",
+      "number": 3,
+      "page_lang": "de",
+      "point": {
+        "cube": "jaw",
+        "face": "north",
+        "part": "body/neck/head/jaw",
+        "pivot": [
+          0.0,
+          10.0,
+          -12.0
+        ],
+        "pixel": [
+          784,
+          346
+        ],
+        "position": [
+          0.27,
+          9.38,
+          -14.0
+        ],
+        "side": "front",
+        "texel": [
+          24,
+          24
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T14:25:02Z",
+        "change": "780617b68922",
+        "evidence": {
+          "region": [
+            752,
+            314,
+            816,
+            378
+          ],
+          "region_changed": 250,
+          "region_pixels": 4096,
+          "view_changed": 8376,
+          "view_pixels": 920664
+        },
+        "text": "Nostrils moved from the outer columns to the middle of the nose's lowest row (columns 2 and 3 of 4, y 10), close together just above the jaw."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "The holes of the nose should also be here, not on the side",
+      "version": {
+        "built": "2026-12-10T14:23:53Z",
+        "hash": "9547fe2887b8"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 684,
+        "part": null,
+        "pitch": 10.0,
+        "time": 0.0,
+        "width": 669,
+        "yaw": 2.0,
+        "zoom": 1.94
+      },
+      "created": "2026-12-10T14:26:28Z",
+      "model": "saiga_antelope.bbmodel",
+      "number": 4,
+      "page_lang": "de",
+      "point": {
+        "cube": "nose",
+        "face": "north",
+        "part": "body/neck/head/nose",
+        "pivot": [
+          0.0,
+          13.0,
+          -12.0
+        ],
+        "pixel": [
+          313,
+          418
+        ],
+        "position": [
+          0.18,
+          10.35,
+          -14.0
+        ],
+        "side": "front",
+        "texel": [
+          53,
+          16
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T14:26:48Z",
+        "change": "7435b26a561f",
+        "evidence": {
+          "region": [
+            281,
+            386,
+            345,
+            450
+          ],
+          "region_changed": 3314,
+          "region_pixels": 4096,
+          "view_changed": 5306,
+          "view_pixels": 457596
+        },
+        "text": "Nostrils one row lower: from the nose's lowest row (y 10) to the front of the jaw right under it (y 9, x -1 and 0); the nose's front is plain coat again."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "Can you place them one lower",
+      "version": {
+        "built": "2026-12-10T14:24:52Z",
+        "hash": "976ef9eb9589"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 684,
+        "part": null,
+        "pitch": 6.0,
+        "time": 0.0,
+        "width": 669,
+        "yaw": 58.0,
+        "zoom": 1.94
+      },
+      "created": "2026-12-10T14:27:43Z",
+      "model": "saiga_antelope.bbmodel",
+      "number": 5,
+      "page_lang": "de",
+      "point": {
+        "cube": "skull",
+        "face": "west",
+        "part": "body/neck/head",
+        "pivot": [
+          0.0,
+          12.0,
+          -8.0
+        ],
+        "pixel": [
+          161,
+          260
+        ],
+        "position": [
+          -2.0,
+          13.27,
+          -9.75
+        ],
+        "side": "mob's left",
+        "texel": [
+          44,
+          17
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T14:28:01Z",
+        "change": "d3c311931652",
+        "evidence": {
+          "region": [
+            129,
+            228,
+            193,
+            292
+          ],
+          "region_changed": 1071,
+          "region_pixels": 4096,
+          "view_changed": 1071,
+          "view_pixels": 457596
+        },
+        "text": "The texel behind the eye on both sides: dark lynx_dark 1 -> coat lynx_fur 3, a step darker than the coat around it but no longer the eye's colour; the eye itself stays one dark texel."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "Make this lighter, not the same as eyes",
+      "version": {
+        "built": "2026-12-10T14:26:38Z",
+        "hash": "d633889911f9"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 684,
+        "part": null,
+        "pitch": -4.0,
+        "time": 0.0,
+        "width": 669,
+        "yaw": 9.0,
+        "zoom": 1.94
+      },
+      "created": "2026-12-10T14:30:09Z",
+      "model": "saiga_antelope.bbmodel",
+      "number": 6,
+      "page_lang": "de",
+      "point": {
+        "cube": "jaw",
+        "face": "north",
+        "part": "body/neck/head/jaw",
+        "pivot": [
+          0.0,
+          10.0,
+          -12.0
+        ],
+        "pixel": [
+          267,
+          362
+        ],
+        "position": [
+          0.09,
+          9.19,
+          -14.0
+        ],
+        "side": "front",
+        "texel": [
+          24,
+          24
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T14:30:33Z",
+        "change": "14e107ec8d37",
+        "evidence": {
+          "region": [
+            235,
+            330,
+            299,
+            394
+          ],
+          "region_changed": 2441,
+          "region_pixels": 4096,
+          "view_changed": 2809,
+          "view_pixels": 457596
+        },
+        "text": "Nostrils moved from the jaw's front to its underside: the front row of the jaw's bottom face (x -1 and 0, z -14..-13), seen from below; the jaw's front is coat again (lynx_fur 5)."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "The black shoult be from the bottom, not from the front",
+      "version": {
+        "built": "2026-12-10T14:27:49Z",
+        "hash": "85f27b41a15e"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 697,
+        "part": null,
+        "pitch": -4.0,
+        "time": 0.0,
+        "width": 669,
+        "yaw": 9.0,
+        "zoom": 1.94
+      },
+      "created": "2026-12-10T14:30:31Z",
+      "model": "saiga_antelope.bbmodel",
+      "number": 7,
+      "page_lang": "de",
+      "point": {
+        "cube": "jaw",
+        "face": "north",
+        "part": "body/neck/head/jaw",
+        "pivot": [
+          0.0,
+          10.0,
+          -12.0
+        ],
+        "pixel": [
+          300,
+          357
+        ],
+        "position": [
+          -0.83,
+          9.49,
+          -14.0
+        ],
+        "side": "front",
+        "texel": [
+          25,
+          24
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T14:31:07Z",
+        "change": "b3bfbe1ff034",
+        "evidence": {
+          "region": [
+            268,
+            325,
+            332,
+            389
+          ],
+          "region_changed": 2119,
+          "region_pixels": 4096,
+          "view_changed": 3937,
+          "view_pixels": 466293
+        },
+        "text": "Jaw box removed (16 boxes now; chewing in graze will be small head nods and the nose bobbing, behaviour.md updated). The nostrils are on the nose's underside: the middle two texels of its front row (x -1 and 0, z -14..-13), dark lynx_dark 1."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "And dont make it an extra block, remove this and make it black on the bottom of the head",
+      "version": {
+        "built": "2026-12-10T14:30:21Z",
+        "hash": "052c964d4351"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 697,
+        "part": null,
+        "pitch": -16.0,
+        "time": 0.0,
+        "width": 669,
+        "yaw": 15.0,
+        "zoom": 1.76
+      },
+      "created": "2026-12-10T14:31:57Z",
+      "model": "saiga_antelope.bbmodel",
+      "number": 8,
+      "page_lang": "de",
+      "point": {
+        "cube": "nose",
+        "face": "down",
+        "part": "body/neck/head/nose",
+        "pivot": [
+          0.0,
+          13.0,
+          -12.0
+        ],
+        "pixel": [
+          252,
+          267
+        ],
+        "position": [
+          -0.4,
+          10.0,
+          -13.73
+        ],
+        "side": "underside",
+        "texel": [
+          58,
+          13
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T14:32:26Z",
+        "change": "3cc9b72a72f8",
+        "evidence": {
+          "region": [
+            220,
+            235,
+            284,
+            299
+          ],
+          "region_changed": 2018,
+          "region_pixels": 4096,
+          "view_changed": 4564,
+          "view_pixels": 466293
+        },
+        "text": "Jaw box back (2x1x2 under the nose, y 9, 17 boxes again, chewing by the jaw as before). It is dark only from below: the front row of its underside (x -1 and 0) is lynx_dark 1; its front and sides are coat, and the nose's underside is coat again."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "Revert it so that we still have this small block at the bottom but its only black from the bottom",
+      "version": {
+        "built": "2026-12-10T14:30:47Z",
+        "hash": "54700e8600a2"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
     }
   ]
 }
