@@ -6,7 +6,7 @@ real_animal = "Addax (Addax nasomaculatus)"
 habitat = "Sand desert and dune fields"
 size = { length = 1.6, height = 1.1, width = 0.5 }   # blocks, standing
 neighbours = ["camel", "goat"]
-stage = "texture"
+stage = "animated"
 source = "script"
 palettes = ["lynx_cream", "squirrel_cream", "bear_fur", "panda_brown"]
 authors = ["Daniel Sonnleitner"]
@@ -22,6 +22,12 @@ graze = "Head down to the grass; tugs, then chewing with the head low (the loop)
 sleep = "Front knees first, then the rump; legs folded under, chin low; slow breathing and an ear twitch (the loop); rump up, front legs up, a stretch, a head shake"
 ear_flick = "An ear flicks back"
 tail_swish = "The thin tufted tail swishes to the side"
+
+[play]
+graze = { loop = [1.3, 4.5], claims = ["head"] }
+sleep = { loop = [3.6, 9.6], hurry = { from = 12.4, to = 14.1, least = 1.2 }, claims = ["body", "neck", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "ear_right", "ear_left"] }
+ear_flick = { every = [3, 10] }
+tail_swish = { every = [4, 12] }
 
 [forms]
 young = "Calf: sandy, a larger head and longer legs for its size, no horns"
