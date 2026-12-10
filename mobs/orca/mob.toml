@@ -4,11 +4,11 @@ rig = "fish"
 tier = "signature"
 real_animal = "Orca (Orcinus orca)"
 habitat = "Open sea and cold coasts"
-size = { length = 6.5, height = 1.6, width = 1.5 }   # blocks, standing
+size = { length = 6.5, height = 1.4, width = 1.25 }   # blocks, body without fins (note 2: slimmer than the idea's 1.6 x 1.5)
 neighbours = ["dolphin", "squid"]
-stage = "model"
+stage = "texture"
 source = "script"
-palettes = []
+palettes = ["capercaillie_dark", "badger_white", "heron_plumage"]
 authors = ["raphael"]
 tools = "build.py with a coding agent"
 
