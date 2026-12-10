@@ -112,6 +112,17 @@ to 8.5 (the hurry stretch 7.6 to 8.6, `least = 0.4`), the shake 8.6 to
 - **Shaking the body** (marmot): the shake keys head and tail only. A
   roll of the body would carry the legs, and on legs 2 texels long a
   degree shows as sliding feet.
+- **A curl from two yaws** (domestic cat, 2026-12): a body of a chest
+  and a rump box curls by the rump's yaw (55 degrees) plus the head
+  turned back the other way (-70), the tail wrapping on the head's side;
+  from above it reads as a ring. Lie down in a loaf first (body down by
+  the belly's height, front legs `rot(-90)`, hind legs `rot(90)`, tucked
+  inside), then curl.
+- **The tail through the ground lifts the whole mob** (domestic cat,
+  2026-12): in the loaf the hanging tail reached 2.3 texels below the
+  ground, and `ground=True` lifted the whole cat 2.5 texels to keep it
+  out. Look at the lowest point of every pose with `pose_report`, the
+  tail too; the loaf now holds the tail straight out behind.
 
 ## Examples
 

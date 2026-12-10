@@ -29,7 +29,7 @@ pounce = "Crouch, the hind-end wiggle (the loop), a leap with the forepaws reach
 rub = "Rubs the cheek, then the flank along a leg or a post, tail up (the loop)"
 
 [forms]
-young = "kitten with a large head and ears, short legs and a thin tail"
+young = "kitten with a large head, small ears, blue eyes, short legs and a thin tail"
 
 [coats]
 black = "all black; any village"

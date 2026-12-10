@@ -74,8 +74,9 @@ SIZES = {
 }
 # The kitten of two to three months (the form young): about half the adult's size, the back 4 high
 # against 8 and the body 5 long against 9, 2 wide on legs 1 wide; a large head for it (4 wide, 2
-# times the body's width against 1.5), the adult's ears on it, short legs (2 below the body, as
-# much as the body is deep) and a short thin tail (5 against 9).
+# times the body's width against 1.5), its ears 1x1x1 nubs (notes 25 and 26: taller ones read as a
+# wall across the small head), short legs (2 below the body, as much as the body is deep) and a short
+# thin tail (5 against 9).
 KITTEN = {**SIZES, **dict(chest=(2, 2, 3), rump=(2, 2, 3), belly=2, skull=(4, 3, 3), head_raise=1,
                           muzzle=(2, 1, 1), ear=(1, 1, 1), front_leg=(1, 1), hind_leg=(1, 1),
                           tail=(("tail", 2, 55), ("tail_mid", 2, -15), ("tail_tip", 1, -25)),
@@ -262,11 +263,11 @@ def build(form=None):
     for animate in (walk, run, stalk, breathe, sway, gestures, sit, groom, sleep, eat_ground, attack, pounce, rub):
         animate(mob, p, k)
 
-    name = mob.name if form is None else f"{mob.name}_{form}"
+    name, young = (mob.name if form is None else f"{mob.name}_{form}"), form == "young"
     for coat in texture.COATS:
         coat_name = name if coat is None else f"{name}_{coat}"
-        mob.add_texture(coat_name, texture.paint(mob, coat=coat))
-        mob.add_texture(f"{coat_name}_blink", texture.paint(mob, blink=True, coat=coat))
+        mob.add_texture(coat_name, texture.paint(mob, coat=coat, young=young))
+        mob.add_texture(f"{coat_name}_blink", texture.paint(mob, blink=True, coat=coat, young=young))
     return mob
 
 

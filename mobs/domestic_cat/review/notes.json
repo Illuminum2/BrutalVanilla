@@ -30,7 +30,7 @@
     }
   ],
   "mob": "domestic_cat",
-  "next": 27,
+  "next": 28,
   "notes": [
     {
       "camera": null,
@@ -1547,6 +1547,50 @@
         "sheet": false,
         "tab": "variants"
       }
+    },
+    {
+      "camera": null,
+      "created": "2026-12-10T14:17:33Z",
+      "model": null,
+      "number": 27,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-10T14:14:32Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Blue for all kittens"
+              ],
+              "text": ""
+            },
+            "header": "Kitten eyes",
+            "kind": "single",
+            "options": [
+              {
+                "description": "every coat's kitten has blue eyes, the adults keep their coat's colour",
+                "label": "Blue for all kittens",
+                "recommended": true
+              },
+              {
+                "description": "kittens have the same eyes as their adults (amber, the Siamese blue)",
+                "label": "Keep the coat's colour",
+                "recommended": false
+              }
+            ],
+            "question": "Real kittens are all born with blue eyes; the colour changes to the adult's from about 7 to 12 weeks. Should the kitten form use the new cat_eye_blue for every coat?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T14:19:10Z",
+        "change": "2deba363b3d4",
+        "text": "Every kitten now has cat_eye_blue eyes, in all eight coats; the adults keep their coat's colour (amber, the Siamese blue)."
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": ""
     }
   ]
 }

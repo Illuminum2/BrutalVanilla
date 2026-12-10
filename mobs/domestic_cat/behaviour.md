@@ -62,4 +62,4 @@ With the step: the shoulder blades roll with each front foot, the head stays lev
 - Morphs: the cat's coats are its morphs: brown tabby (main), black, red (ginger tabby), white, calico, tuxedo, siamese, grey. All made, as the idea asks.
 - Place: siamese in warm villages, grey in cold ones; part of the morphs above.
 - Full-sized young: looks like the adult. No coat.
-- Young: kittens are met in villages; large head and ears, short legs, a thin short tail. The form `young`.
+- Young: kittens are met in villages; a large head with small ears (1x1x1, notes 25 and 26), blue eyes in every coat (real kittens until 7 to 12 weeks, note 27), short legs, a thin short tail. The form `young`.

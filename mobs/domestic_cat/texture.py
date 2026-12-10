@@ -218,8 +218,9 @@ def head_lines(p, f):
     return (p.cube == "skull") & (p.ny > 0.5) & (np.abs(np.abs(p.x) - 1.5) < 0.5)
 
 
-def paint(model, blink=False, coat=None):
-    """Paint the main texture or a coat's; with blink=True the same with the eyes shut."""
+def paint(model, blink=False, coat=None, young=False):
+    """Paint the main texture or a coat's; with blink=True the same with the eyes shut. A kitten
+    (young=True) has blue eyes whatever its coat, as real kittens until 7 to 12 weeks (note 27)."""
     sheet = Sheet(model.read())
     f, c = Frame.of(model), COATS[coat]
     box = {b.name: b for b in model.boxes()}
@@ -236,7 +237,7 @@ def paint(model, blink=False, coat=None):
     face_pale = c.face or c.pale or c.ground
     face = FACES[box["skull"].size[:2]].replace("m", "f3" if c.stripes is not None else "..")
     face = face.replace("e", "f3" if blink else "e1")
-    sheet.feature("skull", "north", face, {"f": c.ground, "c": face_pale, "e": c.eyes})
+    sheet.feature("skull", "north", face, {"f": c.ground, "c": face_pale, "e": EYE_BLUE if young else c.eyes})
     sheet.feature("muzzle", "north", NOSES[box["muzzle"].size[:2]], {"c": face_pale, "t": c.nose})
     if box["muzzle"].size[:2] in NOSE_TOPS:
         sheet.feature("muzzle", "up", NOSE_TOPS[box["muzzle"].size[:2]], {"t": c.nose})
