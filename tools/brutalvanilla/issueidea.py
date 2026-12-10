@@ -2,10 +2,14 @@
 
 Run by the GitHub Action idea-from-issue (.github/workflows/idea-from-issue.yml) whenever a `mob` issue is
 opened or edited, so every mob issue has its idea file: it writes backlog/<id>.md from the form, or adds the
-issue's link to an idea that already exists. It prints the comment for the issue (nothing when there is
-nothing to say). Standard library only, so the Action needs no installs.
+issue's link to an idea that already exists. Each run goes through every open mob issue, not only the one that
+started it: GitHub keeps one waiting run of the Action and drops the others, so of several issues opened at
+once only the last starts a run that is sure to happen. Standard library only, so the Action needs no installs.
 
-    ISSUE_BODY=... ISSUE_TITLE=... ISSUE_URL=... python tools/brutalvanilla/issueidea.py
+    python tools/brutalvanilla/issueidea.py <issues.jsonl> <issue number> <comments dir>
+
+<issues.jsonl> has the open mob issues as the GitHub API gives them, one per line. The comment for issue <n>
+goes to <comments dir>/<n>.md, and the commit's subject is printed (nothing when no file changed).
 """
 import json
 import os
@@ -17,6 +21,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 MOB_ID = re.compile(r"^[a-z][a-z0-9]*(_[a-z0-9]+)*$")
 TIERS = ("ambient", "common", "signature")
+TRUSTED = ("OWNER", "MEMBER", "COLLABORATOR")                      # whose issues become idea files
 NO_RESPONSE = "_No response_"
 # the form's labels (.github/ISSUE_TEMPLATE/1-mob.yml) -> the fields here
 FIELDS = {"Name": "name", "Id": "id", "Real animal": "real_animal", "Where it lives": "habitat", "Rig": "rig",
@@ -129,36 +134,70 @@ def link_issue(path: Path, issue_url: str) -> bool:
     return True
 
 
-def run(root: Path, body: str, title: str, issue_url: str) -> str:
-    """Write or link the idea of a mob issue; the comment for the issue, or '' when there is nothing to say."""
+def apply(root: Path, body: str, title: str, issue_url: str) -> tuple:
+    """Write or link the idea of a mob issue: the comment for the issue ('' when there is nothing to say), and
+    whether a file changed."""
     fields = parse_form(body)
     mob_id = fields.get("id") or title_id(title)
     if not mob_id:
         return ("This mob issue has no idea file yet, and no id to make one from. Fill in the **Mob (owner)** "
                 "form's fields (edit the issue), or add `backlog/<id>.md` by hand with a line `Issue: "
-                f"{issue_url}` under its title.")
+                f"{issue_url}` under its title."), False
     for existing in (root / "backlog" / f"{mob_id}.md", root / "mobs" / mob_id / "idea.md"):
         if existing.is_file():
             if link_issue(existing, issue_url):
-                return f"Linked the existing idea `{existing.relative_to(root).as_posix()}` to this issue."
-            return ""
+                return f"Linked the existing idea `{existing.relative_to(root).as_posix()}` to this issue.", True
+            return "", False
     if (root / "mobs" / mob_id).is_dir():
-        return ""                                                    # made before ideas had files
+        return "", False                                             # made before ideas had files
     rigs = sorted(p.stem for p in (root / "rigs").glob("*.toml"))
     try:
         text = idea_text(fields, issue_url, rigs)
     except ValueError as e:
         lines = "\n".join(f"- {line}" for line in str(e).split("\n"))
         return (f"`backlog/{mob_id}.md` could not be written from this issue yet:\n\n{lines}\n\nEdit the issue to "
-                "fix these; the idea file is written as soon as the fields are complete.")
+                "fix these; the idea file is written as soon as the fields are complete."), False
     path = root / "backlog" / f"{mob_id}.md"
     path.write_text(text, encoding="utf-8", newline="\n")
     repo = issue_url.split("/issues/")[0]
     return (f"Wrote the idea [`backlog/{mob_id}.md`]({repo}/blob/main/backlog/{mob_id}.md) from this issue. "
-            f"Claim it with `python tools/assets.py claim {mob_id}`.")
+            f"Claim it with `python tools/assets.py claim {mob_id}`."), True
+
+
+def run(root: Path, body: str, title: str, issue_url: str) -> str:
+    """Write or link the idea of a mob issue; the comment for the issue, or '' when there is nothing to say."""
+    return apply(root, body, title, issue_url)[0]
+
+
+def sweep(root: Path, issues: list, current: int) -> tuple:
+    """Write or link the idea of every open mob issue (the GitHub API's issue objects): the comments by issue
+    number, and the issues whose idea file changed. Only the issue that started the run is told what is still
+    missing; the others hear only of a file written or linked, so that no run repeats a complaint."""
+    comments, changed = {}, []
+    for issue in sorted(issues, key=lambda issue: issue["number"]):
+        if "pull_request" in issue or issue.get("author_association") not in TRUSTED:
+            continue
+        comment, wrote = apply(root, issue.get("body") or "", issue["title"], issue["html_url"])
+        if wrote:
+            changed.append(issue)
+        if comment and (wrote or issue["number"] == current):
+            comments[issue["number"]] = comment
+    return comments, changed
+
+
+def subject(changed: list) -> str:
+    """The commit's subject for the issues whose idea file changed; '' for none."""
+    if len(changed) == 1:
+        return f"Backlog: {changed[0]['title']}, from #{changed[0]['number']}"
+    return "Backlog: ideas from " + ", ".join(f"#{issue['number']}" for issue in changed) if changed else ""
 
 
 if __name__ == "__main__":
-    print(run(Path(os.environ.get("REPO_ROOT") or ROOT), os.environ.get("ISSUE_BODY", ""),
-              os.environ.get("ISSUE_TITLE", ""), os.environ.get("ISSUE_URL", "")))
+    issues_file, current, comments_dir = Path(sys.argv[1]), int(sys.argv[2]), Path(sys.argv[3])
+    open_issues = [json.loads(line) for line in issues_file.read_text(encoding="utf-8").splitlines() if line.strip()]
+    comments, changed = sweep(Path(os.environ.get("REPO_ROOT") or ROOT), open_issues, current)
+    comments_dir.mkdir(parents=True, exist_ok=True)
+    for number, comment in comments.items():
+        (comments_dir / f"{number}.md").write_text(comment + "\n", encoding="utf-8", newline="\n")
+    print(subject(changed))
     sys.exit(0)

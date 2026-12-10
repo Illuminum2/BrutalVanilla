@@ -9,7 +9,8 @@ starts as a **Mob (owner)** issue: when it is opened, a GitHub Action
 (`.github/workflows/idea-from-issue.yml`) writes `backlog/<id>.md` from
 the form's fields, links it to the issue and commits it to `main`; it
 comments on the issue with the file, or with the fields still missing
-(edit the issue and it tries again). An idea written by hand gets its
+(edit the issue and it tries again). Each run goes through every open mob
+issue, so several opened at once all get their file. An idea written by hand gets its
 issue in the same change: open the issue with the title `<Name> (<id>)`
 and the label `mob`, and the Action adds the `Issue:` line to the file.
 
