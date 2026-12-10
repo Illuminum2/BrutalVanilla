@@ -145,7 +145,7 @@ def stages_of(folder: Path) -> tuple:
 
 
 def concept_files(folder: Path) -> tuple:
-    return ("concept.md",) if is_item(folder) else CONCEPT_FILES
+    return ("concept.md", "idea.md") if is_item(folder) else CONCEPT_FILES
 
 
 def model_folder(folder: Path) -> Path:

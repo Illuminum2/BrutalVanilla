@@ -12,11 +12,12 @@ AGENTS.md  CLAUDE.md          guide for coding agents: the pipelines and what th
 .github/                      CI (workflows/) and the issue forms (ISSUE_TEMPLATE/)
 docs/                         what every pipeline shares: this file, setup, review, vocabulary
 docs/mobs/                    the mob pipeline's guides: workflow, layout, building, checking, texturing, animating, clips/
-docs/items/                   the item pipeline's guides: layout, icons (the pipeline is being built)
+docs/items/                   the item pipeline's guides: workflow, layout, icons (the pipeline is not open yet)
 style/style-guide.md          the look every asset must match
 style/palettes/<material>.hex colour ramps, one RRGGBB per line, dark to light
 rigs/<rig>.toml               rig types: required part and animation names
 backlog/<id>.md               mob ideas nobody has started; written from a Mob (owner) issue
+backlog/items/<id>.md         item ideas nobody has started (backlog/items/README.md)
 backlog/concepts/<id>.png     the owner's concept image of an idea, if there is one
 feedback/<id>.md              the agent's feedback note on the whole mob, written right before ship (feedback/README.md)
 feedback/<id>-<slug>.md       an agent's problem with the workflow, tools or definitions, written when it happens

@@ -316,6 +316,8 @@ def check_item(root: Path, item_id: str, warnings: list = None) -> list:
     card = check_card(r, folder / CARD, item_id)
     if card is None or r.lines:
         return r.lines
+    if card["stage"] == "concept":
+        return r.lines
     concept = folder / "concept.md"
     if not concept.exists() or not concept.read_text(encoding="utf-8").strip():
         r.add(concept, "missing or empty", "Write what the item is, what it does and how it should look")

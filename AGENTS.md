@@ -14,7 +14,7 @@ anything else, then read that pipeline's agent guide.
 | Pipeline | You are asked to | Agent guide | Guides | Skills | Assets |
 |---|---|---|---|---|---|
 | Mobs | "continue with the next mob", make, continue or change a mob | [mobs/AGENTS.md](mobs/AGENTS.md) | `docs/mobs/` | `mob-*` | `mobs/<id>/` |
-| Items and blocks | make an item or a block | not open yet: its tools are being built ([layout](docs/items/layout.md)) | `docs/items/` | `item-*` | `items/<id>/` |
+| Items and blocks | make an item or a block | not open yet: only when the owner asks ([workflow](docs/items/workflow.md)) | `docs/items/` | `item-*` | `items/<id>/` |
 
 **Stay in your pipeline.** A guide under `docs/<pipeline>/` and a skill
 named `<pipeline>-...` hold for that pipeline only. Never apply a mob

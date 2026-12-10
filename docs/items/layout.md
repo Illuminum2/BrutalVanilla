@@ -6,17 +6,18 @@ format here first, then the tools. The repository's folders are in
 blocks only.
 
 **The pipeline is being built.** The tools so far build and check an
-item's icon and how it is held (`build`, `check`) and show it on the
-review page (`review`, `notes`). Claiming an item and shipping it do
-not exist yet, and neither does the placed stage, so there is no
-workflow to follow and no item to make until the owner opens the
-pipeline.
+item's icon and how it is held (`build`, `check`), show it on the
+review page (`review`, `notes`) and carry it from an idea to a pull
+request (`next`, `claim`, `status`, `ship`: [the workflow](workflow.md)).
+The stages have no skills yet and the placed stage does not exist, so
+make an item only when the owner asks for it.
 
 ## An item folder
 
 ```
 items/<id>/
   item.toml           the item card (below)
+  idea.md             the backlog entry the item was claimed from
   concept.md          what the item is, what it does and how it should look; written in the concept stage
   icon.py             the script that draws the sprite ([icons](icons.md)); absent for a sprite painted by hand
   game/               the game's files, written by `build`, as they lie under assets/brutalvanilla/ in a pack
@@ -111,7 +112,8 @@ reviewer's notes. Its tabs are the item's stages:
   `palettes`;
 - `held` is given exactly when `parts` has `held`, and `stage` is a
   stage this item has;
-- `concept.md` is there and not empty;
+- `concept.md` is there and not empty, once the card has left the
+  concept stage;
 - from the icon stage on, every member has its three game files; a
   sprite is 16×16, every texel fully there or fully empty, and every
   colour is from one of the card's ramps;

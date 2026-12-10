@@ -7,13 +7,14 @@ lists, never through a shell.
 """
 import json
 import re
+from dataclasses import dataclass
 import shutil
 import subprocess
 import sys
 import tomllib
 from pathlib import Path
 
-from . import check, review
+from . import check, items, review
 
 REMOTE = "origin"
 BASE = "main"
@@ -27,6 +28,23 @@ STATUS_TEXT = 3000                               # characters of a pull request 
 SKILLS = {"concept": "mob-concept", "model": "mob-model", "texture": "mob-texture", "animated": "mob-animation"}
 # The mob's feedback note, feedback/<id>.md, written last before ship: these headings, each with text under it.
 FEEDBACK_HEADINGS = ("What worked well", "What did not work", "Tips and tricks", "Problems found")
+
+
+@dataclass(frozen=True)
+class Kind:
+    """A kind of asset the workflow carries from an idea to a pull request."""
+    name: str          # the word for it, and its branch's prefix: mob/<id>, item/<id>
+    folder: str        # where its assets lie: mobs/<id>/
+    card: str          # its card's file name
+    backlog: str       # where its ideas wait
+    guide: str         # its workflow guide
+
+
+MOB = Kind("mob", "mobs", "mob.toml", "backlog", "docs/mobs/workflow.md")
+ITEM = Kind("item", items.FOLDER, items.CARD, "backlog/items", "docs/items/workflow.md")
+ITEM_STEPS = {"concept": "write concept.md and settle the card (docs/items/workflow.md#the-concept)",
+              "icon": "draw the sprite in icon.py and build it (docs/items/icons.md)",
+              "held": "settle how it is held: the card's held (docs/items/layout.md#stages)"}
 
 
 class WorkflowError(Exception):
@@ -82,16 +100,17 @@ def fetch(root: Path, remote: str) -> None:
     git(root, "fetch", "--prune", remote)
 
 
-def claimed(root: Path, remote: str) -> set:
-    """The ids with a branch mob/<id> on the remote, as of the last fetch."""
-    refs = git(root, "for-each-ref", "--format=%(refname)", f"refs/remotes/{remote}/mob/").stdout.split()
+def claimed(root: Path, remote: str, kind: Kind = MOB) -> set:
+    """The ids with a branch mob/<id> (item/<id> for items) on the remote, as of the last fetch."""
+    refs = git(root, "for-each-ref", "--format=%(refname)", f"refs/remotes/{remote}/{kind.name}/").stdout.split()
     return {ref.rsplit("/", 1)[-1] for ref in refs}
 
 
 def mob_of_branch(branch: str) -> str | None:
     """The mob a branch works on: mob/<id> (a claim) or update/<id>-<n> (an update); None for other branches."""
-    if branch.startswith("mob/"):
-        return branch[4:]
+    for kind in (MOB, ITEM):
+        if branch.startswith(kind.name + "/"):
+            return branch[len(kind.name) + 1:]
     m = UPDATE_BRANCH.match(branch)
     return m.group(1) if m else None
 
@@ -109,9 +128,10 @@ def unmerged(root: Path, remote: str, base: str, branch: str) -> bool:
     return bool(git(root, "rev-list", "--max-count=1", f"{remote}/{base}..{remote}/{branch}").stdout.strip())
 
 
-def merged_mob(root: Path, remote: str, base: str, mob_id: str) -> bool:
-    """Whether the mob is on the remote's base branch, as of the last fetch."""
-    return git(root, "cat-file", "-e", f"{remote}/{base}:mobs/{mob_id}/mob.toml", check_ok=False).returncode == 0
+def merged_mob(root: Path, remote: str, base: str, mob_id: str, kind: Kind = MOB) -> bool:
+    """Whether the mob (or item) is on the remote's base branch, as of the last fetch."""
+    return git(root, "cat-file", "-e", f"{remote}/{base}:{kind.folder}/{mob_id}/{kind.card}",
+               check_ok=False).returncode == 0
 
 
 def read_idea(path: Path) -> tuple:
@@ -126,15 +146,38 @@ def read_idea(path: Path) -> tuple:
         raise WorkflowError(f"{path.name}: its TOML block is not valid ({e})")
 
 
-def ideas(root: Path) -> list:
-    folder = root / "backlog"
+def ideas(root: Path, kind: Kind = MOB) -> list:
+    folder = root / kind.backlog
     return sorted(p.stem for p in folder.glob("*.md") if p.name not in NOT_IDEAS) if folder.is_dir() else []
 
 
-def free_ideas(root: Path, remote: str = REMOTE) -> list:
+def free_ideas(root: Path, remote: str = REMOTE, kind: Kind = MOB) -> list:
     fetch(root, remote)
-    taken = claimed(root, remote)
-    return [i for i in ideas(root) if i not in taken]
+    taken = claimed(root, remote, kind)
+    return [i for i in ideas(root, kind) if i not in taken]
+
+
+def kind_of(root: Path, asset_id: str, remote: str = REMOTE) -> Kind:
+    """Whether the id is an item's: it has a folder in items/, an idea in backlog/items/ or a branch item/<id>,
+    and there is no mob of that id. As of the last fetch."""
+    if (root / MOB.folder / asset_id).is_dir() or (root / MOB.backlog / f"{asset_id}.md").is_file():
+        return MOB
+    item = ((root / ITEM.folder / asset_id).is_dir() or (root / ITEM.backlog / f"{asset_id}.md").is_file()
+            or git(root, "rev-parse", "--verify", "--quiet", f"refs/remotes/{remote}/item/{asset_id}",
+                   check_ok=False).returncode == 0)
+    return ITEM if item else MOB
+
+
+def item_card_text(block: str, author: str) -> str:
+    """The item card: the idea's fields, then what a claim adds, then the idea's tables."""
+    lines = [line for line in block.splitlines() if not line.startswith("# Copy these")]
+    first_table = next((i for i, line in enumerate(lines) if line.startswith("[")), len(lines))
+    added = ['stage = "concept"', "palettes = []", f"authors = [{json.dumps(author)}]",
+             'tools = "icon.py with a coding agent"']
+    head = lines[:first_table]
+    while head and not head[-1].strip():
+        head.pop()
+    return "\n".join(head + added + [""] + lines[first_table:]).rstrip() + "\n"
 
 
 def card_text(block: str, author: str) -> str:
@@ -158,14 +201,14 @@ def start_point(root: Path) -> list:
     return ["--detach", git(root, "rev-parse", "HEAD").stdout.strip()]
 
 
-def claim(root: Path, mob_id: str, remote: str = REMOTE, base: str = BASE) -> str:
+def claim(root: Path, mob_id: str, remote: str = REMOTE, base: str = BASE, kind: Kind = MOB) -> str:
     """Claim an idea: branch mob/<id> from <remote>/<base>, the card in mobs/<id>/, push (the lock),
-    draft pull request. Returns the branch name."""
+    draft pull request. Returns the branch name. An item's is item/<id>, with its card in items/<id>/."""
     if git(root, "status", "--porcelain", "--untracked-files=no").stdout.strip():
         raise WorkflowError("there are uncommitted changes; commit or stash them first")
     fetch(root, remote)
-    branch = f"mob/{mob_id}"
-    if mob_id in claimed(root, remote):
+    branch = f"{kind.name}/{mob_id}"
+    if mob_id in claimed(root, remote, kind):
         raise WorkflowError(f"'{mob_id}' is already claimed ({remote}/{branch}); pick another with: "
                             "python tools/assets.py next")
     start = start_point(root)
@@ -178,25 +221,26 @@ def claim(root: Path, mob_id: str, remote: str = REMOTE, base: str = BASE) -> st
         git(root, "branch", "-D", branch)
         return WorkflowError(message)
 
-    idea = root / "backlog" / f"{mob_id}.md"
+    idea = root / kind.backlog / f"{mob_id}.md"
     if not idea.exists():
-        raise abandon(f"there is no idea backlog/{mob_id}.md on {upstream if has_base else start}; "
+        raise abandon(f"there is no idea {kind.backlog}/{mob_id}.md on {upstream if has_base else start}; "
                       "run: python tools/assets.py next")
     try:
         block, fields = read_idea(idea)
     except WorkflowError as e:
         raise abandon(str(e))
     if fields.get("id") != mob_id:
-        raise abandon(f"backlog/{mob_id}.md says id = {fields.get('id')!r}; make it '{mob_id}'")
+        raise abandon(f"{kind.backlog}/{mob_id}.md says id = {fields.get('id')!r}; make it '{mob_id}'")
     issue = ISSUE_LINE.search(idea.read_text(encoding="utf-8"))
     author = git(root, "config", "user.name", check_ok=False).stdout.strip() or "unknown"
-    folder = root / "mobs" / mob_id
+    folder = root / kind.folder / mob_id
     folder.mkdir(parents=True, exist_ok=True)
-    git(root, "mv", f"backlog/{mob_id}.md", f"mobs/{mob_id}/idea.md")
-    if (root / "backlog" / "concepts" / f"{mob_id}.png").exists():
-        git(root, "mv", f"backlog/concepts/{mob_id}.png", f"mobs/{mob_id}/concept.png")
-    (folder / "mob.toml").write_text(card_text(block, author), encoding="utf-8", newline="\n")
-    git(root, "add", f"mobs/{mob_id}")
+    git(root, "mv", f"{kind.backlog}/{mob_id}.md", f"{kind.folder}/{mob_id}/idea.md")
+    if (root / kind.backlog / "concepts" / f"{mob_id}.png").exists():
+        git(root, "mv", f"{kind.backlog}/concepts/{mob_id}.png", f"{kind.folder}/{mob_id}/concept.png")
+    card = item_card_text(block, author) if kind is ITEM else card_text(block, author)
+    (folder / kind.card).write_text(card, encoding="utf-8", newline="\n")
+    git(root, "add", f"{kind.folder}/{mob_id}")
     git(root, "commit", "-m", f"Claim {mob_id}")
     # The lease with nothing after ':' lets the push only create the branch, never update one.
     pushed = git(root, "push", f"--force-with-lease=refs/heads/{branch}:", "--set-upstream", remote,
@@ -205,7 +249,7 @@ def claim(root: Path, mob_id: str, remote: str = REMOTE, base: str = BASE) -> st
         raise abandon(f"the push of {branch} was refused, so someone else claimed '{mob_id}' first "
                       f"(or the remote cannot be written): {pushed.stderr.strip()}")
     name = fields.get("name", mob_id)
-    body = f"Claims `{mob_id}`. Made by following docs/mobs/workflow.md; ready for review when marked ready."
+    body = f"Claims `{mob_id}`. Made by following {kind.guide}; ready for review when marked ready."
     if issue:
         body += f"\n\nCloses #{issue.group(1)}."
     if not run_gh(root, "pr", "create", "--draft", "--base", base, "--head", branch,
@@ -215,8 +259,7 @@ def claim(root: Path, mob_id: str, remote: str = REMOTE, base: str = BASE) -> st
                                                            if issue else "") + ")")
     if issue and not run_gh(root, "issue", "edit", issue.group(1), "--remove-label", "status: free",
                             "--add-label", "status: concept", "--add-assignee", "@me"):
-        print(f"Set issue #{issue.group(1)} to 'status: concept' and assign yourself on GitHub "
-              "(docs/mobs/workflow.md#the-mobs-issue)")
+        print(f"Set issue #{issue.group(1)} to 'status: concept' and assign yourself on GitHub ({kind.guide})")
     return branch
 
 
@@ -331,13 +374,16 @@ def feedback_refusal(root: Path, mob_id: str) -> str | None:
             + ", each with at least one line (a line such as 'Nothing.' is fine), as feedback/README.md describes")
 
 
-def ship_refusals(root: Path, mob_id: str) -> list:
-    """Why the mob cannot ship yet; empty when it can."""
-    refusals = check.check_mob(root, mob_id)
-    folder = root / "mobs" / mob_id
+def ship_refusals(root: Path, mob_id: str, kind: Kind = MOB) -> list:
+    """Why the mob (or item) cannot ship yet; empty when it can."""
+    refusals = items.check_item(root, mob_id) if kind is ITEM else check.check_mob(root, mob_id)
+    folder = root / kind.folder / mob_id
     if not folder.is_dir():
         return refusals
-    if review.card_stage(folder) == "animated":
+    if kind is ITEM and review.card_stage(folder) != review.stages_of(folder)[-1]:
+        refusals.append(f"the card's stage is '{review.card_stage(folder)}', not the item's last, "
+                        f"'{review.stages_of(folder)[-1]}'; finish the stages first")
+    if kind is MOB and review.card_stage(folder) == "animated":
         for kind, names in (("form", review.form_names(folder)), ("variant", review.variant_names(folder))):
             for name in names:
                 if not (folder / f"{mob_id}_{name}.bbmodel").is_file():
@@ -355,7 +401,7 @@ def ship_refusals(root: Path, mob_id: str) -> list:
         what = "has a revert request; undo that change and answer" if note["status"] == "revert" else "is open; answer"
         refusals.append(f"note #{note['number']} {what} it with: python tools/assets.py notes {mob_id} "
                         f"--resolve {note['number']} --reply \"...\"")
-    done = review.progress(data["events"])
+    done = review.progress(data["events"], review.stages_of(folder))
     if not done["shipped"]:
         refusals.append("the contributor has not pressed Ship on the review page; wait with: "
                         f"python tools/assets.py notes {mob_id} --wait")
@@ -368,47 +414,79 @@ def ship_refusals(root: Path, mob_id: str) -> list:
     return refusals
 
 
-def ship(root: Path, mob_id: str, remote: str = REMOTE) -> None:
+def ship(root: Path, mob_id: str, remote: str = REMOTE, kind: Kind = MOB) -> None:
     """Commit the mob, push it and mark the pull request ready, once ship_refusals() is empty. On the claim's
     branch mob/<id>, or on an update's update/<id>-<n>."""
     branch = git(root, "rev-parse", "--abbrev-ref", "HEAD").stdout.strip()
     if mob_of_branch(branch) != mob_id:
-        raise WorkflowError(f"you are on '{branch}'; ship from the mob's worktree on mob/{mob_id} (or the open "
-                            f"update/{mob_id}-<n>): cd .worktrees/{mob_id}")
-    refusals = ship_refusals(root, mob_id)
+        raise WorkflowError(f"you are on '{branch}'; ship from the {kind.name}'s worktree on {kind.name}/{mob_id}"
+                            + (f" (or the open update/{mob_id}-<n>)" if kind is MOB else "")
+                            + f": cd .worktrees/{mob_id}")
+    refusals = ship_refusals(root, mob_id, kind)
     if refusals:
         raise WorkflowError("not shipped:\n  " + "\n  ".join(refusals))
     remote_url(root, remote)
-    review.mark_shipped(root / "mobs" / mob_id)          # from now on the agent cannot take the Ship back
-    paths = [f"mobs/{mob_id}"] + (["style/palettes"] if (root / "style" / "palettes").is_dir() else [])
+    review.mark_shipped(root / kind.folder / mob_id)     # from now on the agent cannot take the Ship back
+    paths = [f"{kind.folder}/{mob_id}"] + (["style/palettes"] if (root / "style" / "palettes").is_dir() else [])
     paths += [f"feedback/{mob_id}.md"]
     paths += sorted(p.relative_to(root).as_posix() for p in (root / "feedback").glob(f"{mob_id}-*.md"))
     git(root, "add", "--", *paths)
     if git(root, "diff", "--cached", "--quiet", check_ok=False).returncode != 0:
-        git(root, "commit", "-m", f"Ship {mob_id}" if branch.startswith("mob/") else f"Ship the update of {mob_id}")
+        git(root, "commit", "-m", f"Ship {mob_id}" if branch.startswith(kind.name + "/") else f"Ship the update of {mob_id}")
     git(root, "push", remote, f"{branch}:refs/heads/{branch}")
     if not run_gh(root, "pr", "ready", branch):
         print(f"Pushed {branch}. Mark its pull request 'Ready for review' on GitHub.")
 
 
-def where_in_work(root: Path, mob_id: str, remote: str = REMOTE, base: str = BASE) -> tuple:
+def where_in_work(root: Path, mob_id: str, remote: str = REMOTE, base: str = BASE, kind: Kind = MOB) -> tuple:
     """(the branch the mob is in work on, or None; a sentence saying where it is), as of the last fetch: an
     open update, else its claim's branch while unmerged, else nowhere (merged, or neither claimed nor merged)."""
-    still_open = [b for b in update_branches(root, remote, mob_id) if unmerged(root, remote, base, b)]
+    still_open = [b for b in update_branches(root, remote, mob_id) if unmerged(root, remote, base, b)] \
+        if kind is MOB else []
     if still_open:
         return still_open[-1], f"an update is open on {still_open[-1]}"
-    claim_branch = f"mob/{mob_id}"
-    has_claim = mob_id in claimed(root, remote)
-    if merged_mob(root, remote, base, mob_id):
+    claim_branch = f"{kind.name}/{mob_id}"
+    has_claim = mob_id in claimed(root, remote, kind)
+    if merged_mob(root, remote, base, mob_id, kind):
         if has_claim and unmerged(root, remote, base, claim_branch):
             return claim_branch, f"merged into {base}, with later commits on {claim_branch} not merged yet"
+        if kind is ITEM:
+            return None, f"merged into {base}; nothing is in work (updating a merged item is not built yet)"
         return None, f"merged into {base}; nothing is in work (an update starts with: python tools/assets.py " \
                      f"update {mob_id} --reason \"...\")"
     if has_claim:
         return claim_branch, f"claimed, in work on {claim_branch}"
-    if mob_id in ideas(root):
-        return None, "a free idea in backlog/, not claimed yet"
-    raise WorkflowError(f"there is no mob or idea '{mob_id}' (on {remote}/{base} or a branch of {remote})")
+    if mob_id in ideas(root, kind):
+        return None, f"a free idea in {kind.backlog}/, not claimed yet"
+    raise WorkflowError(f"there is no mob, item or idea '{mob_id}' (on {remote}/{base} or a branch of {remote})")
+
+
+def item_next_step(root: Path, item_id: str, pr: dict | None = None) -> str:
+    """What to do next on the item's branch, from its card and review/notes.json (and its pull request)."""
+    folder = root / ITEM.folder / item_id
+    stage, stages = review.card_stage(folder), review.stages_of(folder)
+    data = review.load_notes(folder)
+    done = review.progress(data["events"], stages)
+    notes = review.open_notes(data)
+    wait = f"python tools/assets.py notes {item_id} --wait"
+    if done["detour"]:
+        return (f"stage '{done['detour']['stage']}' is reopened (a detour): change it, build, answer the notes, hand "
+                f"it over and wait for the reviewer's confirm: {wait}")
+    if notes:
+        return f"answer the open notes {', '.join('#' + str(n['number']) for n in notes)}, then wait: {wait}"
+    ships = [e for e in data["events"] if e["kind"] == "ship"]
+    if done["shipped"] and ships and not ships[-1].get("committed"):
+        return f"the reviewer pressed Ship and it is not shipped yet: build, check and ship ({ITEM.guide}#ship)"
+    if done["shipped"]:
+        if pr and (pr.get("reviewDecision") == "CHANGES_REQUESTED" or pr.get("comments") or pr.get("reviews")):
+            return ("shipped; read the owner's review and comments on the pull request and make what they ask "
+                    "for on this branch")
+        return "shipped: the owner reviews and merges the pull request; nothing to do until they ask for changes"
+    if stage in done["approved"] and stage != stages[-1]:
+        following = stages[stages.index(stage) + 1]
+        return (f"stage '{stage}' is approved: commit and push it, then set the card's stage to '{following}' and "
+                f"{ITEM_STEPS[following]}")
+    return f"stage '{stage}' is in work: {ITEM_STEPS.get(stage, ITEM.guide)}, hand it over on the page and wait: {wait}"
 
 
 def next_step(root: Path, mob_id: str, pr: dict | None = None) -> str:
@@ -449,25 +527,25 @@ def next_step(root: Path, mob_id: str, pr: dict | None = None) -> str:
             f"(docs/mobs/workflow.md#3-show-it-ask-change-answer)")
 
 
-def status(root: Path, mob_id: str, remote: str = REMOTE, base: str = BASE) -> list:
+def status(root: Path, mob_id: str, remote: str = REMOTE, base: str = BASE, kind: Kind = MOB) -> list:
     """Where the mob is and what to do next, as lines: its branch, card stage, approvals, notes and pull request.
     Reads only; it fetches the remote."""
     fetch(root, remote)
-    branch, where = where_in_work(root, mob_id, remote, base)
+    branch, where = where_in_work(root, mob_id, remote, base, kind)
     here = git(root, "rev-parse", "--abbrev-ref", "HEAD").stdout.strip()
     lines = [f"{mob_id}: {where}", f"you are on: {here}"]
     if branch is None:
         return lines
     if here != branch:
-        lines.append(f"next: go into the mob's worktree (cd .worktrees/{mob_id}; or make it from the main checkout: "
+        lines.append(f"next: go into its worktree (cd .worktrees/{mob_id}; or make it from the main checkout: "
                      f"git worktree add .worktrees/{mob_id} {branch}), git pull, git merge {remote}/{base}, then run "
-                     "status again there (docs/mobs/workflow.md#0-pull-first-in-a-worktree-of-the-mobs-own)")
+                     f"status again there ({kind.guide})")
         return lines
     behind = git(root, "rev-list", "--count", f"HEAD..{remote}/{branch}").stdout.strip()
-    folder = root / "mobs" / mob_id
+    folder = root / kind.folder / mob_id
     data = review.load_notes(folder)
-    done = review.progress(data["events"])
-    variants = review.form_names(folder) + review.coat_names(folder) + review.variant_names(folder)
+    done = review.progress(data["events"], review.stages_of(folder))
+    variants = [] if kind is ITEM else review.form_names(folder) + review.coat_names(folder) + review.variant_names(folder)
     lines.append(f"card: stage = \"{review.card_stage(folder)}\"; approved on the page: "
                  f"{', '.join(done['approved']) or 'nothing'}; {'shipped' if done['shipped'] else 'not shipped'}"
                  + (f"; forms and coats: {', '.join(variants)}" if variants else ""))
@@ -500,7 +578,7 @@ def status(root: Path, mob_id: str, remote: str = REMOTE, base: str = BASE) -> l
     if behind not in ("", "0"):
         lines.append(f"next: git pull ({behind} commits on {remote}/{branch} are not here yet), then status again")
     else:
-        lines.append("next: " + next_step(root, mob_id, pr))
+        lines.append("next: " + (item_next_step if kind is ITEM else next_step)(root, mob_id, pr))
     return lines
 
 
@@ -538,8 +616,16 @@ def add_parsers(sub) -> None:
 def cmd_next(args) -> int:
     try:
         free = free_ideas(args.root, args.remote)
+        free_items = free_ideas(args.root, args.remote, ITEM)
     except WorkflowError as e:
         sys.exit(str(e))
+    for item_id in free_items:
+        try:
+            fields = read_idea(args.root / ITEM.backlog / f"{item_id}.md")[1]
+        except WorkflowError as e:
+            print(f"item  {item_id}  ({e})")
+            continue
+        print(f"item  {item_id}  {fields.get('name', '')}: {fields.get('what', '')}")
     work = free_work(args.root)
     if work is None:
         print(f"(open issues labelled {' or '.join(WORK_LABELS)} not listed: gh is not installed or failed; see "
@@ -566,10 +652,17 @@ def cmd_next(args) -> int:
 
 
 def cmd_claim(args) -> int:
+    kind = kind_of(args.root, args.mob, args.remote)
     try:
-        branch = claim(args.root, args.mob, args.remote, args.base)
+        branch = claim(args.root, args.mob, args.remote, args.base, kind)
     except WorkflowError as e:
         sys.exit(str(e))
+    if kind is ITEM:
+        print(f"claimed {args.mob}: pushed {branch}; the card is items/{args.mob}/item.toml (stage = \"concept\")")
+        print(f"next, in this turn and without asking: start the review page in the background (python "
+              f"tools/assets.py review {args.mob}), give the contributor its address and the item's basics, and begin "
+              f"the concept stage ({ITEM.guide}); your turn ends only in notes {args.mob} --wait")
+        return 0
     print(f"claimed {args.mob}: pushed {branch}; the card is mobs/{args.mob}/mob.toml (stage = \"concept\")")
     print(f"next, in this turn and without asking: start the review page in the background (python tools/assets.py "
           f"review {args.mob}), give the contributor its address and the mob's basics, and begin the concept stage "
@@ -594,7 +687,7 @@ def cmd_update(args) -> int:
 
 def cmd_status(args) -> int:
     try:
-        print("\n".join(status(args.root, args.mob, args.remote, args.base)))
+        print("\n".join(status(args.root, args.mob, args.remote, args.base, kind_of(args.root, args.mob, args.remote))))
     except WorkflowError as e:
         sys.exit(str(e))
     return 0
@@ -602,7 +695,7 @@ def cmd_status(args) -> int:
 
 def cmd_ship(args) -> int:
     try:
-        ship(args.root, args.mob, args.remote)
+        ship(args.root, args.mob, args.remote, kind_of(args.root, args.mob, args.remote))
     except WorkflowError as e:
         sys.exit(str(e))
     print(f"shipped {args.mob}")
