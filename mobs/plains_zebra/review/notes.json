@@ -1,0 +1,64 @@
+{
+  "events": [
+    {
+      "at": "2026-12-10T14:30:10Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "de",
+      "stage": "concept"
+    }
+  ],
+  "mob": "plains_zebra",
+  "next": 2,
+  "notes": [
+    {
+      "camera": null,
+      "created": "2026-12-10T14:28:41Z",
+      "model": null,
+      "number": 1,
+      "page_lang": "de",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-10T13:57:28Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "The young, plus a coat for the shadow stripes of the southern zebras"
+              ],
+              "text": ""
+            },
+            "header": "Forms",
+            "kind": "single",
+            "options": [
+              {
+                "description": "",
+                "label": "Only the young (foal)",
+                "recommended": false
+              },
+              {
+                "description": "",
+                "label": "The young, plus a coat for the shadow stripes of the southern zebras",
+                "recommended": false
+              },
+              {
+                "description": "",
+                "label": "None for now",
+                "recommended": false
+              }
+            ],
+            "question": "Which forms and coats should the zebra get after the main model?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T14:29:52Z",
+        "change": "b82af8b50499",
+        "text": "Carried out: the card keeps the form young (foal: brown-black stripes, fuzzy coat, longer legs) and gains the place coat shadow, the faint brown shadow stripes of the southern herds, on the rump and haunches. behaviour.md says the same under Forms and coats; style/variants.toml has the new coat shadow (place). No other form or coat: the sexes and ages look alike at a few blocks and the coat does not change with the season. check: 0 problems."
+      },
+      "stage": "concept",
+      "status": "resolved",
+      "text": ""
+    }
+  ]
+}

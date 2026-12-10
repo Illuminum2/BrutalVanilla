@@ -12,5 +12,31 @@ palettes = []
 authors = ["BenjaminGru"]
 tools = "build.py with a coding agent"
 
+[animations]
+walk = "Four-beat lateral-sequence walk, head level; head, mane and tail follow late"
+run = "The herd's bolt: a gallop with the head stretched forward, then a stop and a look back"
+graze = "Head down to the grass, a pull and chewing (the loop), stepping on while it grazes"
+breathe = "The barrel widens and narrows, one breath in 1.75 s"
+sway = "The head drifts slowly a little to each side and nods"
+ear_flick = "An ear flicks back and out"
+tail_swish = "The tufted tail swishes to the side, against flies"
+alert = "Freezes with the head up and the ears forward, still and listening (the loop), then relaxes or bolts"
+sleep = "Stands dozing: head low, one hind hoof rested, ears drooping, breathing slowly (the loop); wakes with a shake"
+
+[planned]
+trot = "Diagonal trot for covering ground between walk and bolt"
+attack = "A bite and a kick with the hind hooves at a threat"
+wallow = "Rolling in dust to groom the coat"
+
+[play]
+graze = { loop = [1.5, 3.5], claims = ["head"] }
+alert = { loop = [1.2, 3.0], claims = ["ear_right", "ear_left", "tail"] }
+sleep = { loop = [4.4, 10.4], claims = ["body", "neck", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "ear_right", "ear_left"] }
+ear_flick = { every = [3, 10] }
+tail_swish = { every = [4, 12] }
+
 [forms]
-young = "brown stripes, fuzzy coat"
+young = "The foal: brown-black stripes and a fuzzy coat, longer legs, a shorter mane"
+
+[coats]
+shadow = "Faint brown shadow stripes between the dark ones, on the rump and the haunches; the southern herds (Burchell's and Chapman's zebra), not the northern ones"
