@@ -51,6 +51,8 @@ S sabre, J jaw; the skull is 8 wide, the muzzle 4 wide and 2 out in front):
 
 from brutalvanilla.build import Box, Model, Part, mirror
 
+import texture
+
 TAIL_HANG = 40      # degrees; the bob at rest, hanging back and down
 
 # The body (texels, w x h x l); a form changes these names.
@@ -101,4 +103,11 @@ def build(form=None):
     tail = body.add(Part("tail", rotation=(TAIL_HANG, 0, 0)))
     bob = tail.add(Box("tail", d["tail"])).attach(rump, "back", align=["top"], inset=1, offset={"bottom": 1})
     tail.pivot = bob.point("front")
+
+    geo = dict(withers=d["withers"], half=cw // 2, belly=d["withers"] - ch, rump_belly=d["hips"] - rh,
+               skull_front=skull.from_[2], skull_bottom=skull.from_[1], tail_pivot=(tail.pivot[1], tail.pivot[2]),
+               tail_hang=TAIL_HANG)
+    name = mob.name if form is None else f"{mob.name}_{form}"
+    mob.add_texture(name, texture.paint(mob, geo))
+    mob.add_texture(f"{name}_blink", texture.paint(mob, geo, blink=True))
     return mob

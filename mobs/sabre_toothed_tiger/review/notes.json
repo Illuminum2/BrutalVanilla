@@ -13,10 +13,17 @@
       "open_notes": [],
       "page_lang": "en",
       "stage": "model"
+    },
+    {
+      "at": "2026-12-10T15:05:46Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "texture"
     }
   ],
   "mob": "sabre_toothed_tiger",
-  "next": 3,
+  "next": 5,
   "notes": [
     {
       "camera": null,
@@ -137,6 +144,148 @@
         "playing": false,
         "sheet": false,
         "tab": "model"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 839,
+        "part": null,
+        "pitch": 4.0,
+        "time": 0.0,
+        "width": 671,
+        "yaw": 348.0,
+        "zoom": 3.53
+      },
+      "created": "2026-12-10T15:00:54Z",
+      "model": "sabre_toothed_tiger.bbmodel",
+      "number": 3,
+      "page_lang": "en",
+      "point": {
+        "cube": "sabre_right",
+        "face": "north",
+        "part": "body/head/sabre_right",
+        "pivot": [
+          2.0,
+          10.0,
+          -18.0
+        ],
+        "pixel": [
+          446,
+          416
+        ],
+        "position": [
+          1.24,
+          9.79,
+          -18.0
+        ],
+        "side": "front",
+        "texel": [
+          79,
+          22
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T15:01:47Z",
+        "change": "cd5209d131ff",
+        "evidence": {
+          "region": [
+            414,
+            384,
+            478,
+            448
+          ],
+          "region_changed": 2112,
+          "region_pixels": 4096,
+          "view_changed": 66786,
+          "view_pixels": 562969
+        },
+        "text": "The sabres now stand out and hang from the mouth: the mouth line across the muzzle's bottom row is dark over its full width (4 texels, was 2), so the sabres come out from under it; the jaw, chin and throat behind them are tawny coat instead of cream; the sabres are a step lighter (boar_tusk 3, root 2). Cream is left on the belly, inner legs, lower cheeks and muzzle sides."
+      },
+      "stage": "texture",
+      "status": "resolved",
+      "text": "the tooths look of the color isa the same as its hair and they are on out of the mouth",
+      "version": {
+        "built": "2026-12-10T14:59:57Z",
+        "hash": "6cd15ece8d0a"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 839,
+        "part": null,
+        "pitch": 9.0,
+        "time": 0.0,
+        "width": 671,
+        "yaw": 354.0,
+        "zoom": 4.22
+      },
+      "created": "2026-12-10T15:04:31Z",
+      "model": "sabre_toothed_tiger.bbmodel",
+      "number": 4,
+      "page_lang": "en",
+      "point": {
+        "cube": "muzzle",
+        "face": "north",
+        "part": "body/head",
+        "pivot": [
+          0.0,
+          13.0,
+          -12.0
+        ],
+        "pixel": [
+          371,
+          485
+        ],
+        "position": [
+          1.13,
+          10.25,
+          -19.0
+        ],
+        "side": "front",
+        "texel": [
+          88,
+          25
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T15:04:53Z",
+        "change": "f0439b32842f",
+        "evidence": {
+          "region": [
+            339,
+            453,
+            403,
+            517
+          ],
+          "region_changed": 1099,
+          "region_pixels": 4096,
+          "view_changed": 11005,
+          "view_pixels": 562969
+        },
+        "text": "The bar is gone: the muzzle's bottom row is cream again in the middle (2 texels) with a dark mouth corner at each end (1 texel each), right over each sabre, so the teeth hang from the corners of the mouth. The nose pad (2 dark texels on the top row) is unchanged."
+      },
+      "stage": "texture",
+      "status": "resolved",
+      "text": "the mouth looks off",
+      "version": {
+        "built": "2026-12-10T15:01:38Z",
+        "hash": "7414bf4cf313"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
       }
     }
   ]
