@@ -31,11 +31,11 @@ SHUT = """
     ..
     f2
 """
-# Skull side, from its front edge back (4 deep, row 0 at y 14): the eye in the second column,
-# row 1; the cheek's dark smudge below it.
+# Skull side, from its front edge back (4 deep, row 0 at y 14): no eye here, the eyes are on the
+# front only (note 9); the cheek's darker smudge stays.
 EYE_SIDE = """
     .. f3 .. ..
-    f4 d0 f3 ..
+    f4 f4 f3 ..
     .. f2 f2 ..
 """
 SHUT_SIDE = """

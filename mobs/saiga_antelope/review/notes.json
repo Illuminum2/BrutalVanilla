@@ -20,10 +20,17 @@
       "open_notes": [],
       "page_lang": "de",
       "stage": "texture"
+    },
+    {
+      "at": "2026-12-10T14:43:59Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "de",
+      "stage": "animated"
     }
   ],
   "mob": "saiga_antelope",
-  "next": 9,
+  "next": 10,
   "notes": [
     {
       "camera": null,
@@ -617,6 +624,77 @@
         "playing": false,
         "sheet": false,
         "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 641,
+        "part": null,
+        "pitch": 19.0,
+        "time": 0.0,
+        "width": 1346,
+        "yaw": 55.0,
+        "zoom": 1.76
+      },
+      "created": "2026-12-10T14:33:10Z",
+      "model": "saiga_antelope.bbmodel",
+      "number": 9,
+      "page_lang": "de",
+      "point": {
+        "cube": "skull",
+        "face": "west",
+        "part": "body/neck/head",
+        "pivot": [
+          0.0,
+          12.0,
+          -8.0
+        ],
+        "pixel": [
+          521,
+          299
+        ],
+        "position": [
+          -2.0,
+          13.32,
+          -10.32
+        ],
+        "side": "mob's left",
+        "texel": [
+          43,
+          17
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T14:41:53Z",
+        "change": "99984b7b2250",
+        "evidence": {
+          "region": [
+            489,
+            267,
+            553,
+            331
+          ],
+          "region_changed": 1362,
+          "region_pixels": 4096,
+          "view_changed": 86033,
+          "view_pixels": 862786
+        },
+        "text": "The eye on each side of the skull is gone: that texel is coat now (lynx_fur 4); the eyes are only on the skull's front (outer columns, y 13), the cheek smudge below stays."
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": "The eyes should only be on the front, color this different",
+      "version": {
+        "built": "2026-12-10T14:32:11Z",
+        "hash": "052c964d4351"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
       }
     }
   ]
