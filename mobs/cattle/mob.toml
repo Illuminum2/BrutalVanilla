@@ -6,7 +6,7 @@ real_animal = "Cattle (Bos taurus)"
 habitat = "Pastures and meadows near farms"
 size = { length = 2, height = 1.4, width = 0.7 }   # blocks, standing
 neighbours = ["cow", "sheep"]
-stage = "concept"
+stage = "model"
 source = "script"
 palettes = []
 authors = ["Daniel Sonnleitner"]
