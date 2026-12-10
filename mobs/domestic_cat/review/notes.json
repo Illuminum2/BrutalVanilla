@@ -30,7 +30,7 @@
     }
   ],
   "mob": "domestic_cat",
-  "next": 24,
+  "next": 27,
   "notes": [
     {
       "camera": null,
@@ -1398,6 +1398,142 @@
         "playing": false,
         "sheet": false,
         "tab": "animated"
+      }
+    },
+    {
+      "camera": null,
+      "created": "2026-12-10T13:59:51Z",
+      "model": null,
+      "number": 24,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-10T13:58:39Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Siamese only"
+              ],
+              "text": ""
+            },
+            "header": "Blue eyes",
+            "kind": "single",
+            "options": [
+              {
+                "description": "the Siamese gets blue eyes, every other coat keeps the amber",
+                "label": "Siamese only",
+                "recommended": true
+              },
+              {
+                "description": "white cats are often blue-eyed too",
+                "label": "Siamese and white",
+                "recommended": false
+              },
+              {
+                "description": "the Siamese keeps the amber eyes",
+                "label": "No new ramp",
+                "recommended": false
+              }
+            ],
+            "question": "Now the kitten and the seven coats. All coats can be painted from ramps we already have (black from skunk_black, ginger from squirrel_fur, white from badger_white, grey from lynx_fur_grey, the Siamese points from panda_brown), except one thing: Siamese cats always have blue eyes, and no ramp has an eye blue. Shall I add a small new ramp, cat_eye_blue (3 shades, a deep to a light clear blue), and where should it be used?"
+          }
+        ]
+      },
+      "reply": null,
+      "stage": "animated",
+      "status": "open",
+      "text": ""
+    },
+    {
+      "attachments": [
+        "1bd3a052bff8f393.png"
+      ],
+      "camera": {
+        "animation": "ear_flick_left",
+        "clock": 0.0,
+        "flat": false,
+        "grid": false,
+        "height": 872,
+        "over": null,
+        "part": null,
+        "pitch": 42.0,
+        "standing": true,
+        "time": 0.45,
+        "width": 781,
+        "yaw": 357.0,
+        "zoom": 0.84
+      },
+      "created": "2026-12-10T14:06:18Z",
+      "model": "domestic_cat_young.bbmodel:siamese",
+      "number": 25,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 27,
+        "frames": 28,
+        "length": 0.45,
+        "playing": false
+      },
+      "point": null,
+      "reply": null,
+      "stage": "animated",
+      "status": "open",
+      "text": "Young cats look very cursed. Their ears connect weirdly. Their eyes look a bit odd as well. Posibly use 2D planes for ears for young cats",
+      "version": {
+        "built": "2026-12-10T14:06:14Z",
+        "hash": "c71be41d2266"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 27,
+        "playing": false,
+        "sheet": false,
+        "tab": "variants"
+      }
+    },
+    {
+      "camera": {
+        "animation": "ear_flick_left",
+        "clock": 0.0,
+        "flat": false,
+        "grid": false,
+        "height": 872,
+        "over": null,
+        "part": null,
+        "pitch": 19.0,
+        "standing": true,
+        "time": 0.45,
+        "width": 781,
+        "yaw": 26.0,
+        "zoom": 0.84
+      },
+      "created": "2026-12-10T14:07:39Z",
+      "model": "domestic_cat_young.bbmodel:grey",
+      "number": 26,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 27,
+        "frames": 28,
+        "length": 0.45,
+        "playing": false
+      },
+      "point": null,
+      "reply": null,
+      "stage": "animated",
+      "status": "open",
+      "text": "Remove the top row of voxels of the young cat ears",
+      "version": {
+        "built": "2026-12-10T14:06:50Z",
+        "hash": "29ab0cc0bd67"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 27,
+        "playing": false,
+        "sheet": false,
+        "tab": "variants"
       }
     }
   ]
