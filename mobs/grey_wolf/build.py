@@ -35,6 +35,8 @@ Face (front of the head, 6 wide x 6 high, top row first; E eye, B brow, M muzzle
 
 from brutalvanilla.build import Box, Model, Part, mirror
 
+import texture
+
 
 LEG = (2, 8, 3)   # slim from the front, as a wolf's legs are; 3 deep from the side
 TAIL = (2, 9, 3)   # 2 wide so it turns about the middle; 3 deep, bushy from the side
@@ -72,4 +74,7 @@ def build(form=None):
     tail = body.add(Part("tail", rotation=(TAIL_HANG, 0, 0)))
     tail.add(Box("tail", TAIL)).at((-1, 12 - TAIL[1], 5))   # hangs from just under the rump's top back edge, 1 into it
     tail.pivot = (0, 12, 6)
+
+    mob.add_texture(mob.name, texture.paint(mob))
+    mob.add_texture(f"{mob.name}_blink", texture.paint(mob, blink=True))
     return mob
