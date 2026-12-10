@@ -105,7 +105,7 @@
     "ear_flick_right": {
       "of": "ear_flick",
       "play": "gesture",
-      "length": 0.35,
+      "length": 0.45,
       "loops": false,
       "parts": [
         "ear_right"
@@ -122,7 +122,7 @@
     "ear_flick_left": {
       "of": "ear_flick",
       "play": "gesture",
-      "length": 0.35,
+      "length": 0.45,
       "loops": false,
       "parts": [
         "ear_left"

@@ -279,11 +279,13 @@ def sway(mob):
 
 
 def gestures(mob):
-    """Short flicks from rest to rest, played by the game at random: an ear flicks back and out; the
-    tail's tip flicks to one side."""
-    for side, sign in (("right", -1), ("left", 1)):
-        anim = mob.animation(f"ear_flick_{side}", 0.35, "once")
-        curve(anim, f"ear_{side}", "rotation", x=twitch(0.05, 18), z=twitch(0.05, 10 * sign))
+    """Short flicks from rest to rest, played by the game at random: an ear swivels its opening out and
+    back with a smaller second twitch after; the tail's tip flicks to one side."""
+    for side, sign in (("right", -1), ("left", 1)):     # a cat swivels the ear: its opening turns out and back
+        anim = mob.animation(f"ear_flick_{side}", 0.45, "once")
+        curve(anim, f"ear_{side}", "rotation", x=twitch(0.03, 8, length=0.25),
+              y=twitch(0.03, 45 * sign, length=0.25) + twitch(0.24, 15 * sign, length=0.18),
+              z=twitch(0.03, 6 * sign, length=0.25))
     anim = mob.animation("tail_swish", 0.6, "once")
     curve(anim, "tail_tip", "rotation", y=twitch(0.05, 20, length=0.5))
 

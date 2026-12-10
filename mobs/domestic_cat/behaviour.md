@@ -29,7 +29,7 @@ What the idea leaves open:
 | `stalk` | approaching prey | legs bent under, body low; `head` low and forward; `tail` low and still, `tail_tip` twitching |
 | `breathe` | always (ambient) | the chest (`body`) swells and settles |
 | `sway` | always (ambient) | `head` drifts, nods and tilts a little |
-| `ear_flick` | at random (gesture) | one ear flicks back |
+| `ear_flick` | at random (gesture) | one ear swivels its opening out and back, then a smaller second twitch |
 | `tail_swish` | at random (gesture) | `tail_tip` flicks to one side |
 | `sit` | ordered to sit, resting | `rump` down, `hind_leg_*` folded, `body` upright, `head` level; `tail` and `tail_tip` curl round the feet (loop: breathing, an ear twitch) |
 | `groom` | resting | sits, lifts `front_leg_right` to the mouth, licks it, wipes it over the face (loop), puts it down, stands |

@@ -1144,9 +1144,25 @@
           14
         ]
       },
-      "reply": null,
+      "reply": {
+        "at": "2026-12-10T13:40:45Z",
+        "change": "d0c7862630ba",
+        "evidence": {
+          "region": [
+            335,
+            230,
+            399,
+            294
+          ],
+          "region_changed": 3063,
+          "region_pixels": 4096,
+          "view_changed": 49039,
+          "view_pixels": 927144
+        },
+        "text": "The tail is now three sections (1x1x4, 1x1x4, 1x1x3, still 9 texels long in all), each starting one texel inside the one before and turning about the end of that overlap, so a bend no longer opens a slit: joints shows no gap at any tail joint in any animation. At rest it hangs in a J (40 degrees down, then 10 and 25 back up); in the walk it stands up with the tip hooked forward, each section swaying a little later than the one below. The sit, curl, stalk, run and pounce tails were redone for three sections; the colours and rings are as approved."
+      },
       "stage": "animated",
-      "status": "open",
+      "status": "resolved",
       "text": "The tail looks cursed. It should probably be three parts and without a gap in between the pieces",
       "version": {
         "built": "2026-12-10T13:18:52Z",
