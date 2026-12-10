@@ -10,12 +10,15 @@ Part list (texels, w x h x l):
                     loins); chest_mane 12x11x7 over the shoulders and down the chest (y 9..20)
     head            skull 8x7x6 (y 12..19), muzzle 6x3x3 (the broad nose), carried low at the shoulder line
       jaw           the lower jaw 4x2x3 under the muzzle, visible at rest; opens for roar, bite, yawn
-      mane          12x11x5 round the back of the skull: the face sticks out 3 + the muzzle 3
+      mane          12x12x5 round the back of the skull: the face sticks out 3 + the muzzle 3; it hangs
+                    1 below the chest as a throat beard (y 8..20)
       ear_right/left  2x2x1 round ears on the skull's top corners, in front of the mane
     front_leg_right/left  plain columns 4x10x4, flush with the body's sides
     hind_leg_right/left   plain columns 4x11x4 (1 into the tucked rump)
     tail            2x2x8, hanging back and down from the rump's top back edge
-      tail_tip      2x2x6, bending further down; the dark tuft 4x4x3 at its end
+      tail_tip      2x2x8, 2 into the tail and bending further down about the middle of that
+                    overlap, so the bend shows no gap (note 2); the dark tuft 2x3x4 at its end,
+                    as wide as the tail and 1 fuller below (note 4: the 4x4x3 tuft looked bulky)
   16 boxes, as the bear.
 
 Proportion sheet (against the body length 23 = chest 12 + rump 11; the closest mobs: bear, lynx):
@@ -39,6 +42,8 @@ Face (front of the skull, 8 wide x 7 high, top row first; E eye, M muzzle, J jaw
 
 from brutalvanilla.build import Box, Model, Part, mirror
 
+import texture
+
 # Measures as names, so a form can change them (female: no mane; young: a big head on short legs).
 BODY_W = 10
 CHEST = (BODY_W, 9, 12)
@@ -48,11 +53,13 @@ LEG_HIND = (4, 11, 4)
 SKULL = (8, 7, 6)
 MUZZLE = (6, 3, 3)
 JAW = (4, 2, 3)
-MANE = (12, 11, 5)
+MANE = (12, 12, 5)
 CHEST_MANE = (12, 11, 7)
 EAR = (2, 2, 1)
-TAIL, TAIL_TIP, TUFT = (2, 2, 8), (2, 2, 6), (4, 4, 3)
-TAIL_DROOP, TIP_BEND = 55, 25   # degrees: the tail hangs back and down, its tip bends further
+TAIL, TAIL_TIP, TUFT = (2, 2, 8), (2, 2, 8), (2, 3, 4)
+TIP_OVERLAP = 2   # texels of the tip inside the tail: the bend's pivot is in the middle of them
+TAIL_DROOP, TIP_BEND = 48, 12   # note 5: a flatter bend, so the boxes' corners barely show at it
+TAIL_ROOT_DROP = 2   # note 5: the root 2 below the rump's top edge   # degrees: the tail hangs back and down, its tip bends further
 
 
 def build(form=None):
@@ -71,7 +78,7 @@ def build(form=None):
     jaw.pivot = jaw_box.point("top", "back")
 
     mane = head.add(Part("mane"))
-    mane_box = mane.add(Box("mane", MANE)).at((-MANE[0] // 2, 9, -16))
+    mane_box = mane.add(Box("mane", MANE)).at((-MANE[0] // 2, 8, -16))
     mane.pivot = mane_box.point("top", "back")
 
     ear = head.add(Part("ear_right"))
@@ -92,11 +99,14 @@ def build(form=None):
         body.add(mirror(leg))
 
     tail = body.add(Part("tail", rotation=(TAIL_DROOP, 0, 0)))
-    root = tail.add(Box("tail", TAIL)).attach(rump, "back", align=["top"], inset=1)
+    root = tail.add(Box("tail", TAIL)).attach(rump, "back", align=["top"], inset=1, offset={"bottom": TAIL_ROOT_DROP})
     tail.pivot = root.point("top", "front")
     tip = tail.add(Part("tail_tip", rotation=(TIP_BEND, 0, 0)))
-    tip_box = tip.add(Box("tail_tip", TAIL_TIP)).attach(root, "back")
-    tip.pivot = tip_box.point("front")
-    tip.add(Box("tuft", TUFT)).attach(tip_box, "back", inset=1)
+    tip_box = tip.add(Box("tail_tip", TAIL_TIP)).attach(root, "back", inset=TIP_OVERLAP)
+    front = tip_box.point("front")
+    tip.pivot = (front[0], front[1], front[2] + TIP_OVERLAP // 2)
+    tip.add(Box("tuft", TUFT)).attach(tip_box, "back", align=["top"], inset=2)   # as wide as the tail, 1 fuller below (note 4)
 
+    mob.add_texture("lion", texture.paint(mob))
+    mob.add_texture("lion_blink", texture.paint(mob, blink=True))
     return mob

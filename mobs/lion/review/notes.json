@@ -13,10 +13,17 @@
       "open_notes": [],
       "page_lang": "de",
       "stage": "model"
+    },
+    {
+      "at": "2026-12-10T14:22:14Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "de",
+      "stage": "texture"
     }
   ],
   "mob": "lion",
-  "next": 2,
+  "next": 6,
   "notes": [
     {
       "camera": null,
@@ -107,6 +114,263 @@
       "stage": "concept",
       "status": "accepted",
       "text": ""
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 697,
+        "part": null,
+        "pitch": 3.0,
+        "time": 0.0,
+        "width": 1346,
+        "yaw": 99.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-10T13:59:29Z",
+      "model": "lion.bbmodel",
+      "number": 2,
+      "page_lang": "de",
+      "point": {
+        "cube": "tail_tip",
+        "face": "west",
+        "part": "body/tail/tail_tip",
+        "pivot": [
+          0.0,
+          17.0,
+          18.0
+        ],
+        "pixel": [
+          900,
+          371
+        ],
+        "position": [
+          -1.0,
+          10.1,
+          14.79
+        ],
+        "side": "mob's left",
+        "texel": [
+          28,
+          44
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T14:00:33Z",
+        "change": "86f479967701",
+        "evidence": {
+          "region": [
+            868,
+            339,
+            932,
+            403
+          ],
+          "region_changed": 1145,
+          "region_pixels": 4096,
+          "view_changed": 31591,
+          "view_pixels": 938162
+        },
+        "text": "Tail tip 2x2x6 -> 2x2x8 and now 2 texels inside the tail; its bend pivot moved to the middle of that overlap (z 18 -> 17). joints: tail_tip - tail overlap 0.32 -> 0.97, contact 2 -> 3.75; no gap at rest. The tail's length is unchanged (tuft still at z 23..26)."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "The tail shouldn't seperate",
+      "version": {
+        "built": "2026-12-10T13:59:25Z",
+        "hash": "5bab6c2391e0"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": null,
+      "created": "2026-12-10T14:00:11Z",
+      "model": null,
+      "number": 3,
+      "page_lang": "de",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-10T14:00:00Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Yes, keep lion_fur"
+              ],
+              "text": ""
+            },
+            "header": "New ramp",
+            "kind": "single",
+            "options": [
+              {
+                "description": "",
+                "label": "Yes, keep lion_fur",
+                "recommended": true
+              },
+              {
+                "description": "e.g. lynx_fur: greyer and browner",
+                "label": "No, reuse an existing ramp",
+                "recommended": false
+              }
+            ],
+            "question": "The coat uses a new ramp, lion_fur: 7 tawny-gold shades, more yellow than the lynx's. May it go into style/palettes/?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T14:00:39Z",
+        "change": null,
+        "text": "lion_fur stays in style/palettes/, with its row in the palettes README."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": ""
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 684,
+        "part": null,
+        "pitch": 18.0,
+        "time": 0.0,
+        "width": 1346,
+        "yaw": 104.0,
+        "zoom": 1.74
+      },
+      "created": "2026-12-10T14:03:10Z",
+      "model": "lion.bbmodel",
+      "number": 4,
+      "page_lang": "de",
+      "point": {
+        "cube": "tail",
+        "face": "west",
+        "part": "body/tail",
+        "pivot": [
+          0.0,
+          18.0,
+          10.0
+        ],
+        "pixel": [
+          1028,
+          359
+        ],
+        "position": [
+          -1.0,
+          11.97,
+          13.46
+        ],
+        "side": "mob's left",
+        "texel": [
+          36,
+          46
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T14:03:50Z",
+        "change": "2b9e6078270b",
+        "evidence": {
+          "region": [
+            996,
+            327,
+            1060,
+            391
+          ],
+          "region_changed": 1782,
+          "region_pixels": 4096,
+          "view_changed": 114469,
+          "view_pixels": 920664
+        },
+        "text": "Tail smoother, no new boxes: the tuft 4x4x3 -> 2x3x4, as wide as the tail and 1 fuller below, so it no longer sticks out 1 on each side; the curve is gentler, tail 55 -> 50 deg down, the tip's bend 25 -> 20 deg. The tuft's lowest point 2.65 -> 2.85 above the ground. joints: tail_tip - tail overlap 0.89, no gap. Still 16 boxes."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "This looks bulky make it smoother without using to much blocks",
+      "version": {
+        "built": "2026-12-10T14:00:19Z",
+        "hash": "0173b5548243"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 697,
+        "part": null,
+        "pitch": 7.0,
+        "time": 0.0,
+        "width": 1346,
+        "yaw": 99.0,
+        "zoom": 1.74
+      },
+      "created": "2026-12-10T14:04:43Z",
+      "model": "lion.bbmodel",
+      "number": 5,
+      "page_lang": "de",
+      "point": {
+        "cube": "tail_tip",
+        "face": "west",
+        "part": "body/tail/tail_tip",
+        "pivot": [
+          0.0,
+          17.0,
+          17.0
+        ],
+        "pixel": [
+          1054,
+          361
+        ],
+        "position": [
+          -1.0,
+          11.03,
+          14.51
+        ],
+        "side": "mob's left",
+        "texel": [
+          12,
+          46
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T14:21:02Z",
+        "change": "0d2879f404af",
+        "evidence": {
+          "region": [
+            1022,
+            329,
+            1086,
+            393
+          ],
+          "region_changed": 3358,
+          "region_pixels": 4096,
+          "view_changed": 142956,
+          "view_pixels": 938162
+        },
+        "text": "Tail lower and smoother at the bend: the root 2 lower on the rump (tail top y 18 -> 16), the bend at the tip 20 -> 12 deg, so the boxes' corners barely show there; the tail 50 -> 48 deg down so the tuft still clears the ground (lowest point 1.33). joints: tail_tip - tail overlap 0.96, tail - rump overlap 2.49; no gap. Still 16 boxes."
+      },
+      "stage": "texture",
+      "status": "resolved",
+      "text": "put it a little bit lower the edges still look out of the mob",
+      "version": {
+        "built": "2026-12-10T14:03:32Z",
+        "hash": "7a768f1852df"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
     }
   ]
 }

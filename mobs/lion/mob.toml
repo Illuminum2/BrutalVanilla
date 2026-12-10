@@ -6,9 +6,9 @@ real_animal = "Lion (Panthera leo)"
 habitat = "Savanna and dry grassland"
 size = { length = 2, height = 1.2, width = 0.7 }   # blocks, standing
 neighbours = ["ocelot", "wolf"]
-stage = "model"
+stage = "texture"
 source = "script"
-palettes = []
+palettes = ["lion_fur", "bear_fur", "lynx_cream", "lynx_dark", "goblin_eye"]
 authors = ["AntonGschwendtner"]
 tools = "build.py with a coding agent"
 
