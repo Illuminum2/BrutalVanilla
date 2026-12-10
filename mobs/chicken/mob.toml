@@ -12,10 +12,24 @@ palettes = []
 authors = ["raphael"]
 tools = "build.py with a coding agent"
 
+[animations]
+walk = "Walking about the yard, the head holding still and snapping forward once per step"
+run = "A short, quick run with the body flat, the neck forward and the wings held out"
+breathe = "The body widens and narrows, about two quick breaths a second"
+eat_ground = "Scrapes backwards with one foot, then the other, steps back and pecks the spot, the head up between pecks (the loop)"
+fly = "Wings beating fast and wide, body tipped up and legs hanging: slows a fall or a short hop up"
+sleep = "Settles onto its belly, legs drawn in and the head drawn back into the shoulders, breathing slowly (the loop); stands, stretches a wing and shakes"
+lay_egg = "Settles onto its belly, the tail pumps with the body strained forward, stands up and cackles with the head up"
+
+[planned]
+take_off = "A crouch and a jump with hard wing beats, up onto a fence or a roost, into fly"
+land = "Wings braking, feet forward, touching down with a dip"
+preen = "Combing the breast and wing feathers with the beak, ending in a shake"
+roar = "The crow: chest out, neck stretched up and forward, beak wide open; the rooster's call, the hen's short egg song"
+
 [forms]
 male = "the rooster, with a large comb and wattles and long curved tail feathers"
 young = "chick, a round ball of yellow down with a short beak"
 
 [coats]
 dark = "brown plumage; warm land"
-spotted = "speckled grey and white; cold land"

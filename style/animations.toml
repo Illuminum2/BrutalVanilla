@@ -307,6 +307,11 @@ kind = "motion"
 play = "action"
 means = "Shaking the head or the whole body; ears, flaps and fur follow"
 
+[lay_egg]
+kind = "motion"
+play = "action"
+means = "Settling onto the belly, straining with the tail pumping while the egg comes, standing up and calling; the egg is the game's"
+
 [bask]
 kind = "motion"
 play = "action"

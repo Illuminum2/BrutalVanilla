@@ -1,0 +1,94 @@
+{
+  "events": [
+    {
+      "at": "2026-12-10T13:33:10Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "concept"
+    }
+  ],
+  "mob": "chicken",
+  "next": 2,
+  "notes": [
+    {
+      "camera": null,
+      "created": "2026-12-10T13:32:54Z",
+      "model": null,
+      "number": 1,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-10T13:31:00Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Rooster (male)",
+                "Chick (young)",
+                "Brown (dark)"
+              ],
+              "text": ""
+            },
+            "header": "Forms and coats",
+            "kind": "multiple",
+            "options": [
+              {
+                "description": "Large comb and wattles, long arched tail feathers",
+                "label": "Rooster (male)",
+                "recommended": true
+              },
+              {
+                "description": "Round ball of yellow down",
+                "label": "Chick (young)",
+                "recommended": true
+              },
+              {
+                "description": "Brown plumage; warm land",
+                "label": "Brown (dark)",
+                "recommended": true
+              },
+              {
+                "description": "Speckled grey and white; cold land",
+                "label": "Speckled (spotted)",
+                "recommended": true
+              }
+            ],
+            "question": "Which forms and coats should the chicken get after the main model (the white hen)? A black coat, as in many breeds, could be added under Other."
+          },
+          {
+            "answer": {
+              "picked": [
+                "Later"
+              ],
+              "text": ""
+            },
+            "header": "Take-off and landing",
+            "kind": "single",
+            "options": [
+              {
+                "description": "Now: walk, run, breathe, eat_ground, fly, sleep, lay_egg; take_off and land stay planned",
+                "label": "Later",
+                "recommended": true
+              },
+              {
+                "description": "Two more animations in this pull request",
+                "label": "Now",
+                "recommended": false
+              }
+            ],
+            "question": "The bird rig wants take_off and land soon. A real hen jumps a few blocks up onto a fence or roost with hard wing beats. Make them now or later?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T13:32:58Z",
+        "change": "3082ce478513",
+        "text": "Forms male and young and the coat dark are in the card; spotted is out. take_off and land stay in [planned]."
+      },
+      "stage": "concept",
+      "status": "resolved",
+      "text": ""
+    }
+  ]
+}
