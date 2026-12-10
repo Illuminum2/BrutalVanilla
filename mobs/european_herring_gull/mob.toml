@@ -8,7 +8,7 @@ size = { length = 0.6, height = 0.5, width = 0.25 }   # blocks, standing
 neighbours = ["chicken", "parrot"]
 stage = "texture"
 source = "script"
-palettes = []
+palettes = ["badger_white", "heron_plumage", "skunk_black", "heron_bill", "capercaillie_red", "crocodile_tongue", "heron_black"]
 authors = ["MaxLettner"]
 tools = "build.py with a coding agent"
 

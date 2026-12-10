@@ -40,6 +40,8 @@ sides, K beak, L lower mandible; centred columns 1-2):
 
 from brutalvanilla.build import Box, Model, Part, mirror
 
+import texture
+
 PERCH = 15            # degrees the body is tipped up about the hips at rest
 FOLD = (0, -90, 90)   # the right wing's rest rotation: spread -> folded along the flank
 SPAN = 1.35           # spread wings stretched along the span (the animation stage)
@@ -75,4 +77,7 @@ def build(form=None):
     tip.add(Box("wing_tip_right", (4, 1, 2))).at((5, 5, -2))
     body.add(wing)
     body.add(mirror(wing))
+
+    mob.add_texture(mob.name, texture.paint(mob))
+    mob.add_texture(f"{mob.name}_blink", texture.paint(mob, blink=True))
     return mob
