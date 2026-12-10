@@ -6,9 +6,9 @@ real_animal = "Common pipistrelle (Pipistrellus pipistrellus)"
 habitat = "Caves, dark overhangs, hollow trees and roof spaces; out over open ground and water at night"
 size = { length = 0.3, height = 0.3, width = 0.3 }   # blocks, standing
 neighbours = ["bat", "parrot"]
-stage = "texture"
+stage = "animated"
 source = "script"
-palettes = []
+palettes = ["bear_fur", "panda_brown"]
 authors = ["raphael"]
 tools = "build.py with a coding agent"
 

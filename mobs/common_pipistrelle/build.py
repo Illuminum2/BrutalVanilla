@@ -36,6 +36,8 @@ on its front top row, D its dark mouth line below):
 
 from brutalvanilla.build import Box, Model, Part, mirror
 
+import texture
+
 SHOULDER = 3          # height of the wing's shoulder above the ground
 ARM, HAND, CHORD = 3, 3, 4
 FOLD = (0, 0, -80)    # the right arm wing at rest: hanging down along the flank, 10 out so it clears the torso
@@ -66,4 +68,5 @@ def build(form=None):
     foot = leg.add(Box("leg_right", (1, 1, 1))).attach(torso, "bottom", align=["right", "back"])
     leg.pivot = (2, 1, 1)   # the foot's top outer front edge, under the hip
     mob.add(mirror(leg))
+    mob.add_texture(mob.name, texture.paint(mob))
     return mob
