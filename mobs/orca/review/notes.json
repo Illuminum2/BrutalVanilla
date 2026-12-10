@@ -1,0 +1,59 @@
+{
+  "events": [
+    {
+      "at": "2026-12-10T13:41:02Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "concept"
+    }
+  ],
+  "mob": "orca",
+  "next": 2,
+  "notes": [
+    {
+      "camera": null,
+      "created": "2026-12-10T13:37:45Z",
+      "model": null,
+      "number": 1,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-10T13:33:20Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "No extra coat"
+              ],
+              "text": ""
+            },
+            "header": "Coat",
+            "kind": "single",
+            "options": [
+              {
+                "description": "Only the classic black and white orca, with its female and calf",
+                "label": "No extra coat",
+                "recommended": true
+              },
+              {
+                "description": "Grey and white with a dark cape and a yellowish tint, in every model",
+                "label": "Antarctic coat",
+                "recommended": false
+              }
+            ],
+            "question": "Antarctic orcas (types B and C) are grey and white with a dark cape and a yellowish film of algae. Make them as an extra coat?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T13:37:52Z",
+        "change": "7ab3207fa07f",
+        "text": "No coat table in the card; behaviour.md now says the Antarctic coat is not made."
+      },
+      "stage": "concept",
+      "status": "accepted",
+      "text": ""
+    }
+  ]
+}

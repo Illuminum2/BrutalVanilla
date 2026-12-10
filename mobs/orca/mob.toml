@@ -15,3 +15,17 @@ tools = "build.py with a coding agent"
 [forms]
 female = "shorter, curved dorsal fin and a smaller body"
 young = "calf with a small fin and yellowish instead of white patches"
+
+[animations]
+swim = "A dolphin kick: the flat fluke beats up and down, the wave growing from the tail stock"
+breathe = "Breath held under water: the body swells by a hair, slowly"
+sway = "Holding its place: the pectorals scull slowly, the fluke drifts up and down"
+fin_flick = "A pectoral fin lifts out and back"
+surface = "Rising nose first to blow, then rolling forward and down, the dorsal fin last"
+breach = "A fast rise, leaving the water near upright, a twist, and a fall on its side"
+spyhop = "Rising upright, head and pectorals out of the water, looking round, then sinking back"
+tail_slap = "Tail stock and fluke rise and slap the water flat, the body tipping forward"
+attack = "A burst at seal or fish: the jaw opens and snaps shut, the head turning into the bite"
+
+[planned]
+rub = "Rubbing its belly and flanks along a pebble beach in the shallows"

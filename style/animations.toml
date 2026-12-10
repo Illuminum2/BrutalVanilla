@@ -262,6 +262,21 @@ kind = "motion"
 play = "action"
 means = "The tail rises and slaps the water flat, the body tips into a dive"
 
+[surface]
+kind = "motion"
+play = "action"
+means = "A diving animal comes up to breathe: rises head first, blows at the top, then rolls forward and down"
+
+[breach]
+kind = "motion"
+play = "action"
+means = "A fast rise through the surface that carries the body clear of the water, then a fall back on its side or back"
+
+[spyhop]
+kind = "motion"
+play = "action"
+means = "Rising upright in the water with the head out to look around, then sinking back"
+
 [death_roll]
 kind = "motion"
 play = "action"
