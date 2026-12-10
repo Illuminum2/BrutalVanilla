@@ -1,0 +1,18 @@
+id = "lion"
+name = "Lion"
+rig = "quadruped"
+tier = "signature"
+real_animal = "Lion (Panthera leo)"
+habitat = "Savanna and dry grassland"
+size = { length = 2, height = 1.2, width = 0.7 }   # blocks, standing
+neighbours = ["ocelot", "wolf"]
+stage = "concept"
+source = "script"
+palettes = []
+authors = ["AntonGschwendtner"]
+tools = "build.py with a coding agent"
+
+[forms]
+female = "no mane, lighter build"
+old = "dark full mane, scarred"
+young = "spotted cub"
