@@ -1,0 +1,22 @@
+id = "domestic_pig"
+name = "Domestic pig"
+rig = "quadruped"
+tier = "common"
+real_animal = "Domestic pig (Sus domesticus)"
+habitat = "Farmyards, pastures and the edges of woods near farms"
+size = { length = 1.3, height = 0.9, width = 0.6 }   # blocks, standing
+neighbours = ["pig", "cow"]
+stage = "concept"
+source = "script"
+palettes = []
+authors = ["AntonGschwendtner"]
+tools = "build.py with a coding agent"
+
+[forms]
+male = "the boar, heavier in the shoulders, with small tusks"
+young = "piglet with a large head, a short body and short legs"
+
+[coats]
+dark = "black coat; warm places"
+spotted = "pink with dark patches; any farm"
+highland = "thick curly woolly coat; cold places"
