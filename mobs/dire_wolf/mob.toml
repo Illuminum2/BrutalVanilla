@@ -12,11 +12,27 @@ palettes = []
 authors = ["AntonGschwendtner"]
 tools = "build.py with a coding agent"
 
+[animations]
+walk = "Lateral four-beat walk, the head nodding a little with each front step"
+trot = "Diagonal trot, its travelling gait: head low and steady, back level, tail straight out"
+run = "A lope, a slow rotary gallop: back flexing, head low, ears back, tail out"
+breathe = "The deep chest swells and settles"
+sway = "The heavy head drifts a little to each side and nods"
+ear_flick = "An ear flicks back and up again"
+sniff = "The nose lifts and works the air in two or three small nods"
+warn = "Head low, ears back, teeth bared, braced on the front legs; holds the stare with growls (the loop)"
+attack = "A lunge and a wide bite, then a pull back on braced legs"
+howl = "Standing, the muzzle raised about 45 degrees, jaw open; one long howl (the loop)"
+eat_ground = "Braced over the kill: tearing bites with a pull back (the loop)"
+sleep = "Lies down curled, the head on the forepaws; slow breathing and an ear twitch (the loop); gets up with a stretch"
+
+[planned]
+shake = "Shakes the coat dry, from the head back to the tail"
+
 [forms]
 old = "grey muzzle, a heavier head and neck, scarred, a torn ear"
 young = "pup with a short broad muzzle, round ears and big paws"
 
 [coats]
 dark = "near-black coat; woodland"
-snow = "pale and thicker; snowy steppe"
 winter = "thicker and greyer; the cold season"

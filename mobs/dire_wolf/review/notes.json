@@ -1,0 +1,95 @@
+{
+  "events": [
+    {
+      "at": "2026-12-10T14:47:56Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "de",
+      "stage": "concept"
+    }
+  ],
+  "mob": "dire_wolf",
+  "next": 2,
+  "notes": [
+    {
+      "camera": null,
+      "created": "2026-12-10T14:47:32Z",
+      "model": null,
+      "number": 1,
+      "page_lang": "de",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-10T14:46:46Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Drop snow"
+              ],
+              "text": ""
+            },
+            "header": "Snow coat",
+            "kind": "single",
+            "options": [
+              {
+                "description": "winter (thicker, greyer) already covers the cold season",
+                "label": "Drop snow",
+                "recommended": true
+              },
+              {
+                "description": "stylised; recorded as a contributor decision",
+                "label": "Keep snow",
+                "recommended": false
+              }
+            ],
+            "question": "The idea's snow coat (pale, snowy steppe) is doubtful: the dire wolf lived in the Americas south of the ice sheets and was rare north of about 42 degrees N, while the grey wolf held the far north. Keep it anyway?"
+          },
+          {
+            "answer": {
+              "picked": [
+                "young",
+                "old",
+                "winter",
+                "dark"
+              ],
+              "text": ""
+            },
+            "header": "Forms and coats",
+            "kind": "multiple",
+            "options": [
+              {
+                "description": "pup: short broad muzzle, round ears, big paws",
+                "label": "young",
+                "recommended": false
+              },
+              {
+                "description": "grey muzzle, scars, a torn ear",
+                "label": "old",
+                "recommended": false
+              },
+              {
+                "description": "thicker and greyer",
+                "label": "winter",
+                "recommended": false
+              },
+              {
+                "description": "near-black, woodland",
+                "label": "dark",
+                "recommended": false
+              }
+            ],
+            "question": "Which forms and coats should be made after the main model?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T14:47:44Z",
+        "change": "104853be2e36",
+        "text": "Dropped the snow coat from the card and behaviour.md (the dire wolf lived south of the ice sheets; winter covers the cold season). To be made after the main model: the forms young and old, the coats winter and dark."
+      },
+      "stage": "concept",
+      "status": "resolved",
+      "text": ""
+    }
+  ]
+}
