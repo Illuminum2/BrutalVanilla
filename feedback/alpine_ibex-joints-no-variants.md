@@ -22,3 +22,7 @@ A `--model` option for `joints`, as `measure` and `preview` have.
   error, it looked like a clean run at first. A throwaway script calling `joints.report()` on the
   loaded form found 5 CHECK lines (a gap of 0.53 texel at the head in the walk, 0.57 at the legs in
   flight), fixed in the form's boxes.
+- spotted_hyena (2026-12-10): the same for the form `spotted_hyena_young.bbmodel`. A throwaway
+  script calling `joints.report()` on `review.load_look(...)` of the form found the cub's head
+  1.06 texels inside its folded forelegs in `sleep`, which `joints spotted_hyena` (the adult) did
+  not show; fixed in the poses.

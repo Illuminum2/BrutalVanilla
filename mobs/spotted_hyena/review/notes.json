@@ -1,0 +1,160 @@
+{
+  "events": [
+    {
+      "at": "2026-12-10T14:11:03Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "concept"
+    },
+    {
+      "at": "2026-12-10T14:17:56Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "model"
+    },
+    {
+      "at": "2026-12-10T14:19:29Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "texture"
+    },
+    {
+      "at": "2026-12-10T14:28:15Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "animated"
+    },
+    {
+      "at": "2026-12-10T14:35:01Z",
+      "committed": "2026-12-10T14:35:48Z",
+      "kind": "ship",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "animated"
+    }
+  ],
+  "mob": "spotted_hyena",
+  "next": 3,
+  "notes": [
+    {
+      "camera": null,
+      "created": "2026-12-10T14:10:56Z",
+      "model": null,
+      "number": 1,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-10T14:05:44Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Cub only"
+              ],
+              "text": ""
+            },
+            "header": "Forms",
+            "kind": "single",
+            "options": [
+              {
+                "description": "young: near-black, plain, large head, short legs",
+                "label": "Cub only",
+                "recommended": true
+              },
+              {
+                "description": "only the adult",
+                "label": "None",
+                "recommended": false
+              }
+            ],
+            "question": "Which forms should the hyena get? Sexes look alike (the female is only larger), so the cub is the only one I suggest."
+          },
+          {
+            "answer": {
+              "picked": [
+                "Keep whoop"
+              ],
+              "text": ""
+            },
+            "header": "Own motion",
+            "kind": "single",
+            "options": [
+              {
+                "description": "",
+                "label": "Keep whoop",
+                "recommended": true
+              },
+              {
+                "description": "tail up and bristling, before driving others off a kill",
+                "label": "Warn instead",
+                "recommended": false
+              },
+              {
+                "description": "",
+                "label": "Both",
+                "recommended": false
+              }
+            ],
+            "question": "Its own motion is the whoop call (head lowered almost to the ground, lifting with each whoop). Keep it?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T14:10:59Z",
+        "change": null,
+        "text": "Kept as in the card: [forms] young (the cub) only, and whoop as the hyena's own motion; warn stays in [planned]."
+      },
+      "stage": "concept",
+      "status": "resolved",
+      "text": ""
+    },
+    {
+      "camera": null,
+      "created": "2026-12-10T14:15:22Z",
+      "model": null,
+      "number": 2,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-10T14:14:44Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Keep this size"
+              ],
+              "text": ""
+            },
+            "header": "Size",
+            "kind": "single",
+            "options": [
+              {
+                "description": "1.69 x 0.94 blocks, larger than the lynx as in life",
+                "label": "Keep this size",
+                "recommended": true
+              },
+              {
+                "description": "about 1.4 x 0.85: shorter body, shoulders at 12",
+                "label": "Shrink to the card",
+                "recommended": false
+              }
+            ],
+            "question": "Size: the idea's card says 1.4 x 0.85 blocks. A real hyena is about 1.3 m long and 0.8 m at the shoulder, larger than a lynx, and our lynx is 1.28 x 1.25 (back at 13 texels). So I built it 1.5 blocks from nose to rump (1.69 with the tail) and 0.94 high to the ear tips, shoulders at 14 texels. Keep that, or shrink to the card?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T14:15:27Z",
+        "change": "7bebf8a73410",
+        "text": "Kept: the card's size is now 1.69 x 0.94 x 0.5 blocks (was 1.4 x 0.85 x 0.5), as measured; measured minus card +0, +0, +0."
+      },
+      "stage": "model",
+      "status": "resolved",
+      "text": ""
+    }
+  ]
+}

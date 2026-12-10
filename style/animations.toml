@@ -321,3 +321,8 @@ means = "Hanging or crouching dead still in ambush, tensed towards the prey (the
 kind = "motion"
 play = "action"
 means = "Rubbing the back, neck or flank against a tree or rock: leaning or standing up against it, the body working up and down or side to side (the loop section)"
+
+[whoop]
+kind = "motion"
+play = "action"
+means = "A long-distance call: the head lowered almost to the ground, lifting a little with each whoop of a series (the loop section), then up again"

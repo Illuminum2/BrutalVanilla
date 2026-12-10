@@ -1,0 +1,39 @@
+id = "spotted_hyena"
+name = "Spotted hyena"
+rig = "quadruped"
+tier = "common"
+real_animal = "Spotted hyena (Crocuta crocuta)"
+habitat = "Savanna and dry open country"
+size = { length = 1.69, height = 0.94, width = 0.5 }   # blocks, standing
+neighbours = ["wolf", "fox"]
+stage = "animated"
+source = "script"
+palettes = ["marmot_fur", "lynx_dark"]
+authors = ["raphael"]
+tools = "build.py with a coding agent"
+
+[animations]
+walk = "Lateral four-beat walk, head low, the heavy shoulders rolling, tail hanging"
+run = "The lope: a slow rocking gallop, head low and forward, tail lifting"
+breathe = "The body widens and settles"
+sway = "The head drifts a little to each side, nods and tilts"
+ear_flick = "A round ear flicks back"
+sniff = "The head lifts and works the air"
+whoop = "The long call: head lowered almost to the ground, lifting a little with each whoop (the loop), then up again"
+eat_ground = "Braced on the forelegs over a kill, tearing and tugging back with the head (the loop)"
+attack = "A lunging bite, ears back, tail up"
+sleep = "Lies down on its belly, the forelegs folded forward, the hind legs out behind, the head low on the paws; slow breathing and an ear twitch (the loop); wakes, looks round, gets up front first and shakes"
+
+[planned]
+warn = "Tail up and bristling, head low, ears forward, before driving another animal off a kill"
+
+[forms]
+young = "Cub: near-black and plain, with a large head and short legs"
+
+[play]
+whoop = { loop = [1.2, 4.8], claims = ["head"] }
+eat_ground = { loop = [1.0, 3.0], claims = ["head"] }
+attack = { claims = ["ear_right", "ear_left"], marks = { hit = 0.3 } }
+sleep = { loop = [3.0, 8.4], hurry = { from = 10.4, to = 13.2, least = 1.0 }, claims = ["body", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "ear_right", "ear_left"] }
+ear_flick = { every = [3, 10] }
+sniff = { every = [6, 20] }
