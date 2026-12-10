@@ -20,10 +20,17 @@
       "open_notes": [],
       "page_lang": "en",
       "stage": "texture"
+    },
+    {
+      "at": "2026-12-10T13:57:39Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "animated"
     }
   ],
   "mob": "european_herring_gull",
-  "next": 6,
+  "next": 7,
   "notes": [
     {
       "camera": null,
@@ -526,6 +533,61 @@
       "stage": "texture",
       "status": "accepted",
       "text": ""
+    },
+    {
+      "camera": {
+        "animation": "walk",
+        "flat": false,
+        "grid": false,
+        "height": 817,
+        "part": null,
+        "pitch": 6.0,
+        "time": 0.3,
+        "width": 776,
+        "yaw": 31.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-10T13:59:32Z",
+      "model": "european_herring_gull.bbmodel",
+      "number": 6,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 18,
+        "frames": 48,
+        "length": 0.8,
+        "playing": false
+      },
+      "point": null,
+      "reply": null,
+      "selection": [
+        {
+          "cube": "foot_right",
+          "except": [],
+          "kind": "cube",
+          "part": "leg_right"
+        },
+        {
+          "cube": "foot_left",
+          "except": [],
+          "kind": "cube",
+          "part": "leg_left"
+        }
+      ],
+      "stage": "animated",
+      "status": "open",
+      "text": "Turn both feet into 2D planes and show side by side",
+      "version": {
+        "built": "2026-12-10T13:59:11Z",
+        "hash": "96546d3ab08c"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 18,
+        "playing": false,
+        "sheet": false,
+        "tab": "variants"
+      }
     }
   ]
 }

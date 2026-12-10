@@ -50,6 +50,14 @@ PERCH = 15            # degrees the body is tipped up about the hips at rest
 FOLD = (0, -90, 90)   # the right wing's rest rotation: spread -> folded along the flank
 SPAN = 1.35           # spread wings stretched along the span: folded at rest they are shorter, as a real wing
 
+# The adult and the young form's chick (texels, w x h x l). sink: how far the skull sits below
+# the torso's top (the chick's head sits low on its round body, without a neck).
+ADULT = dict(leg=(1, 2, 1), foot=(2, 1, 3), torso=(4, 4, 5), skull=(4, 3, 3), sink=0, beak=2, tail=(4, 1, 3),
+             wing=(4, 1, 4), tip=(4, 1, 2), peck=-46, sit=-1.6)
+CHICK = dict(leg=(1, 1, 1), foot=(2, 1, 2), torso=(4, 3, 4), skull=(4, 3, 3), sink=1, beak=1, tail=(4, 1, 2),
+             wing=(2, 1, 2), tip=(1, 1, 1), peck=-28, sit=-0.9)
+# peck: the body's tip forward that brings the bill to the ground; sit: how far the body sinks to sit
+
 WALK_SWING = 22       # degrees each way: a short-legged bird's step
 TUCK = -80            # legs swung back under the tail in flight
 STRIDE = {"left": (0.0, 0.6), "right": (0.5, 0.6)}   # behaviour.md, Gait: alternating, each foot down 60 %
@@ -85,8 +93,15 @@ TOUCH = Pose(body=rot(5), head=rot(-5)) | wings(rot(0, 95, -50))           # fee
 GIVE = Pose(body=rot(-14) + pos(0, -0.5, 0), head=rot(12)) | wings(rot(0, 88, -35), span=1.25)
 
 # Eating: tipped forward about the hips, the bill down to the ground.
-PECK = Pose(body=rot(-46) + pos(0, -0.15, 0), head=rot(-10), tail=rot(10))
-TUG = Pose(body=rot(-38) + pos(0, -0.2, 0), head=rot(12), tail=rot(6), bill=rot(-8))
+def peck(d):
+    return Pose(body=rot(d["peck"]) + pos(0, -0.15, 0), head=rot(-10), tail=rot(10))
+
+
+def tug(d):
+    return Pose(body=rot(d["peck"] + 8) + pos(0, -0.2, 0), head=rot(12), tail=rot(6), bill=rot(-8))
+
+
+PECK, TUG = peck(ADULT), tug(ADULT)
 GULP = Pose(body=rot(-5), head=rot(35), bill=rot(-6))
 
 # The long call: the head dips low, then is thrown up and back, the bill wide open.
@@ -94,8 +109,12 @@ DIP = Pose(body=rot(-12), head=rot(-40), tail=rot(6))
 THROWN = Pose(body=rot(10), head=rot(60) + pos(0, 0.3, 0.3), tail=rot(-6), bill=rot(-30))
 
 # Asleep: sat down on the belly, the head turned back onto the back, the bill in the back feathers.
-ASLEEP = (Pose(body=rot(-PERCH + 3) + pos(0, -1.6, 0) + scale(1.05, 1, 1), head=rot(PERCH, 165, 0) + pos(0, -1.2, 0.8),
-               tail=rot(4)))
+def asleep_pose(d):
+    return Pose(body=rot(-PERCH + 3) + pos(0, d["sit"], 0) + scale(1.05, 1, 1),
+                head=rot(PERCH, 165, 0) + pos(0, 0.75 * d["sit"], 0.8), tail=rot(4))
+
+
+ASLEEP = asleep_pose(ADULT)
 SIDE_STRETCH = (Pose(body=rot(-6, 0, 3), head=rot(6, 0, -3), leg_left=rot(-35) + pos(0, 0.6, 0),
                      wing_left=rot(90, -40, 84) + scale(1.25, 1, 1)))
 PUFFED = Pose(body=scale(1.08, 1, 1))                       # the rousing shake: feathers on end
@@ -215,12 +234,13 @@ def land(mob):
     t.write()
 
 
-def eat_ground(mob):
+def eat_ground(mob, d):
     """Snatching a scrap: a quick peck down, the bill grabs, tugs at it with jerks (the loop section,
     two tugs, 0.25 to 1.45 s), then the head comes up and is thrown back to gulp it down."""
     anim = mob.animation("eat_ground", 3.6, "once")
     t = Timeline(anim, tolerance={"rotation": 0.1, "position": 0.01})      # so the loop section closes
     late = {"tail": 0.06, "wing_right": 0.05, "wing_left": 0.05}
+    PECK, TUG = peck(d), tug(d)
     t.at(0, REST).at(0.25, PECK, ease="in")                     # no lag in the tugs: the loop section closes
     for start in (0.25, 0.85):
         t.at(start + 0.3, TUG, ease="out").at(start + 0.6, PECK, ease="in")
@@ -247,13 +267,14 @@ def call(mob):
     t.write()
 
 
-def sleep(mob):
+def sleep(mob, d):
     """The way in: it shifts its weight, sits down on its belly and turns the head back, tucking the
     bill into the back feathers. Asleep (the loop section, two breaths): slow breathing under puffed
     feathers. The way out, unhurried: the head comes out and looks round, it stands up (the hurry
     stretch), stretches the left wing and leg back, and shakes its feathers right."""
     anim = mob.animation("sleep", 16.5, "once")
     t = Timeline(anim, tolerance={"rotation": 0.1, "position": 0.01, "scale": 0.001})   # so the loop section closes
+    ASLEEP = asleep_pose(d)
     t.at(0, REST).at(1.2, REST.blend(ASLEEP, 0.4), lag={"head": 0.15})
     t.at(2.6, ASLEEP, lag={"head": 0.4}).hold(until=WAKE, lag={})
     t.add("body", "rotation", z=between(wave(2, 0.6), 0.2, 1.4, fade=0.2))
@@ -278,32 +299,38 @@ def sleep(mob):
 
 def build(form=None):
     mob = Model("european_herring_gull")
+    d = ADULT if form is None else CHICK
 
     # Legs at the root, as the golden eagle's: the body tips, the legs stand.
-    leg = Part("leg_right", pivot=(1, 3, 0))
-    leg.add(Box("leg_right", (1, 2, 1))).at((1, 1, 0))
-    leg.add(Box("foot_right", (2, 1, 3))).at((1, 0, -2))
+    hip = d["leg"][1] + 1
+    leg = Part("leg_right", pivot=(1, hip, 0))
+    leg.add(Box("leg_right", d["leg"])).at((1, 1, 0))
+    leg.add(Box("foot_right", d["foot"])).at((1, 0, 1 - d["foot"][2]))
     mob.add(leg)
     mob.add(mirror(leg))
 
-    body = mob.add(Part("body", pivot=(0, 3, 0), rotation=(PERCH, 0, 0)))
-    torso = body.add(Box("torso", (4, 4, 5))).at((-2, 2, -3))
+    w, h, l = d["torso"]
+    body = mob.add(Part("body", pivot=(0, hip, 0), rotation=(PERCH, 0, 0)))
+    body.add(Box("torso", d["torso"])).at((-2, hip - 1, -3 if form is None else -2))
+    top, front, back = hip - 1 + h, -3 if form is None else -2, (-3 if form is None else -2) + l
 
-    head = body.add(Part("head", pivot=(0, 6, -3), rotation=(-PERCH, 0, 0)))   # the neck, at the chest's top
-    skull = head.add(Box("skull", (4, 3, 3))).at((-2, 5, -5))
-    head.add(Box("beak", (2, 1, 2))).attach(skull, "front", align=["bottom"], offset={"top": 1})
-    bill = head.add(Part("bill", pivot=(0, 6, -5)))
-    bill.add(Box("bill", (2, 1, 2))).attach(skull, "front", align=["bottom"])
+    head = body.add(Part("head", pivot=(0, top, front), rotation=(-PERCH, 0, 0)))   # the neck, at the chest's top
+    skull = head.add(Box("skull", d["skull"])).at((-2, top - 1 - d["sink"], front - 2))
+    beak_length = d["beak"]
+    head.add(Box("beak", (2, 1, beak_length))).attach(skull, "front", align=["bottom"], offset={"top": 1})
+    bill = head.add(Part("bill", pivot=(0, top - d["sink"], front - 2)))
+    bill.add(Box("bill", (2, 1, beak_length))).attach(skull, "front", align=["bottom"])
 
-    tail = body.add(Part("tail", pivot=(0, 5, 1)))
-    tail.add(Box("tail", (4, 1, 3))).at((-2, 4, 1))   # 1 into the torso
+    tail = body.add(Part("tail", pivot=(0, top - 1, back - 1)))
+    tail.add(Box("tail", d["tail"])).at((-2, top - 2, back - 1))   # 1 into the torso
 
     # Spread geometry: span along +x from the shoulder, chord back along +z, 1 thick, its top surface
     # level with the torso's top; the shoulder pivot is on the torso's top edge.
-    wing = Part("wing_right", pivot=(2, 6, -2), rotation=FOLD)
-    wing.add(Box("wing_right", (4, 1, 4))).at((1, 5, -2))   # 1 into the shoulder
-    tip = wing.add(Part("wing_tip_right", pivot=(5, 6, -2)))
-    tip.add(Box("wing_tip_right", (4, 1, 2))).at((5, 5, -2))
+    span, chord = d["wing"][0], d["wing"][2]
+    wing = Part("wing_right", pivot=(2, top, front + 1), rotation=FOLD)
+    wing.add(Box("wing_right", d["wing"])).at((1, top - 1, front + 1))   # 1 into the shoulder
+    tip = wing.add(Part("wing_tip_right", pivot=(1 + span, top, front + 1)))
+    tip.add(Box("wing_tip_right", d["tip"])).at((1 + span, top - 1, front + 1))
     body.add(wing)
     body.add(mirror(wing))
 
@@ -314,10 +341,13 @@ def build(form=None):
     fly(mob)
     glide(mob)
     land(mob)
-    eat_ground(mob)
+    eat_ground(mob, d)
     call(mob)
-    sleep(mob)
+    sleep(mob, d)
 
-    mob.add_texture(mob.name, texture.paint(mob))
-    mob.add_texture(f"{mob.name}_blink", texture.paint(mob, blink=True))
+    name = mob.name if form is None else f"{mob.name}_{form}"
+    for coat in (None, "juvenile", "winter"):        # the card's [coats]: a texture each, after the main one
+        coat_name = name if coat is None else f"{name}_{coat}"
+        mob.add_texture(coat_name, texture.paint(mob, coat=coat, form=form))
+        mob.add_texture(f"{coat_name}_blink", texture.paint(mob, blink=True, coat=coat, form=form))
     return mob
