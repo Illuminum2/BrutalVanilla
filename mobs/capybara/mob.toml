@@ -4,11 +4,11 @@ rig = "quadruped"
 tier = "common"
 real_animal = "Capybara (Hydrochoerus hydrochaeris)"
 habitat = "Banks of slow rivers, lakes, swamps and flooded grassland in warm places"
-size = { length = 1.1, height = 0.6, width = 0.45 }   # blocks, standing
+size = { length = 1.25, height = 0.6, width = 0.45 }   # blocks, standing
 neighbours = ["pig", "rabbit", "axolotl"]
-stage = "model"
+stage = "texture"
 source = "script"
-palettes = []
+palettes = ["bear_fur", "badger_dark"]
 authors = ["AntonGschwendtner"]
 tools = "build.py with a coding agent"
 

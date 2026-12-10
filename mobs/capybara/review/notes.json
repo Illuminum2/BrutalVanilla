@@ -13,10 +13,17 @@
       "open_notes": [],
       "page_lang": "de",
       "stage": "model"
+    },
+    {
+      "at": "2026-12-10T14:59:46Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "de",
+      "stage": "texture"
     }
   ],
   "mob": "capybara",
-  "next": 2,
+  "next": 5,
   "notes": [
     {
       "camera": null,
@@ -72,8 +79,221 @@
         "text": "All four stay in the card: female, young, dark and pale. They are made after the main model is approved, in the variants step."
       },
       "stage": "concept",
-      "status": "resolved",
+      "status": "accepted",
       "text": ""
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 684,
+        "part": null,
+        "pitch": 21.0,
+        "time": 0.0,
+        "width": 1346,
+        "yaw": 64.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-10T14:51:19Z",
+      "model": "capybara.bbmodel",
+      "number": 2,
+      "page_lang": "de",
+      "point": {
+        "cube": "skull",
+        "face": "west",
+        "part": "body/head",
+        "pivot": [
+          0.0,
+          7.0,
+          -5.0
+        ],
+        "pixel": [
+          652,
+          364
+        ],
+        "position": [
+          -3.0,
+          7.1,
+          -5.42
+        ],
+        "side": "mob's left",
+        "texel": [
+          14,
+          20
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T14:52:03Z",
+        "change": "e2c41b6aa1c5",
+        "evidence": {
+          "region": [
+            620,
+            332,
+            684,
+            396
+          ],
+          "region_changed": 332,
+          "region_pixels": 4096,
+          "view_changed": 10012,
+          "view_pixels": 920664
+        },
+        "text": "More detail, small steps: a dark brow (bear_fur 1) above each eye at y 9 and a lid line (bear_fur 2) below and behind it; the bare nose pad between the nostrils (badger_dark 2); a mouth corner (bear_fur 1) at the front of each muzzle side, y 5; coarser fur (speckle 6% -> 10%); the legs one more step darker in their lowest 2 texels; a dark nail (badger_dark 0) on the front of each foot; the ears' top rim one step lighter. Still 12 colours, largest one-colour square on the skull side 2x2 -> 1x1."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "a bit more detailed everything but not much",
+      "version": {
+        "built": "2026-12-10T14:50:12Z",
+        "hash": "497d7e9d3bad"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 684,
+        "part": null,
+        "pitch": 24.0,
+        "time": 0.0,
+        "width": 1346,
+        "yaw": 3.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-10T14:53:31Z",
+      "model": "capybara.bbmodel",
+      "number": 3,
+      "page_lang": "de",
+      "point": {
+        "cube": "muzzle",
+        "face": "north",
+        "part": "body/head",
+        "pivot": [
+          0.0,
+          7.0,
+          -5.0
+        ],
+        "pixel": [
+          667,
+          412
+        ],
+        "position": [
+          -0.24,
+          7.45,
+          -12.0
+        ],
+        "side": "front",
+        "texel": [
+          27,
+          17
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T14:53:51Z",
+        "change": "fb126feab1e7",
+        "evidence": {
+          "region": [
+            635,
+            380,
+            699,
+            444
+          ],
+          "region_changed": 973,
+          "region_pixels": 4096,
+          "view_changed": 1035,
+          "view_pixels": 920664
+        },
+        "text": "The nose is smaller: the dark nose pad between the nostrils is gone, so the top row of the muzzle's front has 2 dark texels (the nostrils at x -2 and +1, badger_dark 0) instead of a band of 4; the middle two are fur (bear_fur 3) again."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "the nose looks weird its a little to big",
+      "version": {
+        "built": "2026-12-10T14:51:43Z",
+        "hash": "135a11b36374"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 684,
+        "part": null,
+        "pitch": 3.0,
+        "time": 0.0,
+        "width": 1346,
+        "yaw": 97.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-10T14:57:56Z",
+      "model": "capybara.bbmodel",
+      "number": 4,
+      "page_lang": "de",
+      "point": {
+        "cube": "rump",
+        "face": "west",
+        "part": "body",
+        "pivot": [
+          0.0,
+          6.0,
+          0.0
+        ],
+        "pixel": [
+          846,
+          290
+        ],
+        "position": [
+          -4.0,
+          9.06,
+          4.86
+        ],
+        "side": "mob's left",
+        "texel": [
+          46,
+          5
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T14:58:28Z",
+        "change": "d717beb0cd8c",
+        "evidence": {
+          "region": [
+            814,
+            258,
+            878,
+            322
+          ],
+          "region_changed": 1902,
+          "region_pixels": 4096,
+          "view_changed": 57491,
+          "view_pixels": 920664
+        },
+        "text": "The rump is as long as the chest now: 8x7x5 -> 8x7x7 (z 1..8), the hind legs moved back with it (z 2..5 -> 4..7). The body is 13 long, the whole capybara 18 -> 20 texels = 1.25 blocks, still within the real animal's 1.06 to 1.34 m; the card's length is 1.25 now. The texture is repainted by the same rules: 12 colours, the rump's largest one-colour square 3x3."
+      },
+      "stage": "texture",
+      "status": "resolved",
+      "text": "make this as long as the middle part",
+      "version": {
+        "built": "2026-12-10T14:53:41Z",
+        "hash": "1b3a9ba14ea0"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
     }
   ]
 }

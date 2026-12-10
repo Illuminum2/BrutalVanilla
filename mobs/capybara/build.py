@@ -9,7 +9,7 @@ alpine_marmot (11 boxes). Both the beaver and the boar are within 0.05 blocks of
 their real size, so the capybara is too.
 
 Part list (texels, w x h x l):
-  body              chest 8x6x7, rump 8x7x5 behind it, one texel higher (the rump
+  body              chest 8x6x7, rump 8x7x7 behind it, one texel higher (the rump
                     stands above the shoulders: longer hind legs)
     head            skull 6x6x5 (its back texel sunk in the chest, for grazing),
                     muzzle 4x5x3 (deep and blunt, top one texel below the skull's)
@@ -19,14 +19,15 @@ Part list (texels, w x h x l):
   No tail: the real one is a stub hidden in the fur.
   10 boxes.
 
-Proportion sheet (against the body length 11):
-  head 7 long beyond the chest (4 skull + 3 muzzle) = 0.64; beaver 0.62, boar 0.47:
+Proportion sheet (against the body length 13):
+  head 7 long beyond the chest (4 skull + 3 muzzle) = 0.54; beaver 0.62, boar 0.47:
     the capybara's head is large and long, vanilla heads are large
   head width 6 = 0.75 of the body's 8 (beaver 0.75)
-  body depth 6 to 7 = 0.6 of its length: a barrel
-  legs 4 high, 3 of them below the body = 0.27 of the body length: low, short legs
+  body depth 6 to 7 = 0.5 of its length: a barrel
+  legs 4 high, 3 of them below the body = 0.23 of the body length: low, short legs
   back: shoulders at y 9, rump at y 10; head top 10 with the ears to 12
-  overall 8 x 10 (12 with the ears) x 18 texels
+  overall 8 x 10 (12 with the ears) x 20 texels = 1.25 blocks: longer than the card's
+  1.1 since the rump was made as long as the chest (note 4), within the real 1.06 to 1.34 m
 
 Signature features: the large blunt box head with eyes, ears and nostrils high on it,
 the barrel body with the raised rump, the short legs. The morrillo (the male's dark
@@ -46,10 +47,12 @@ Face (front of the head, 6 wide x 6 high, top row first; K skull, M muzzle, N no
 
 from brutalvanilla.build import Box, Model, Part, mirror
 
+import texture
+
 # Measures by name, so a form can change them.
 BODY_W = 8
 CHEST = (BODY_W, 6, 7)
-RUMP = (BODY_W, 7, 5)
+RUMP = (BODY_W, 7, 7)                # as long as the chest (note 4)
 BELLY_Y = 3                 # underside of the body
 CHEST_Z = -5                # front of the chest
 SKULL = (6, 6, 5)
@@ -94,4 +97,6 @@ def build(form=None):
     leg.add(Box("hind_leg_right", HIND_LEG)).at((LEG_X, 0, hind_z))
     body.add(mirror(leg))
 
+    mob.add_texture("capybara", texture.paint(mob))
+    mob.add_texture("capybara_blink", texture.paint(mob, blink=True))
     return mob
