@@ -53,3 +53,12 @@ warn = { loop = [0.95, 3.65], claims = ["tail", "ear_right", "ear_left"] }    # 
 
 None the owner has called good yet. The bison's paws (`mobs/bison/build.py`,
 `warn`), the rhinoceros's stamps.
+
+The griffon vulture's (2026-12) is a bird's squabble at food: neck low
+and long, wings half raised, tail up, two hops at the rival (a position
+on the body and both legs), the loop from the still threat to the still
+threat. Its first loop started 0.1 s after the threat, while the tail's
+lag was still arriving: `check` refused the seam (0.28 degrees). A
+`hold` with `lag={}` before the loop starts fixed it. Wings going from
+folded to half raised passed 2.5 texels through the body until the way
+in went through a raised pose.

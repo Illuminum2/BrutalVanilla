@@ -51,3 +51,8 @@ is the first: the figures above.
 The rhinoceros's (2026-12) is the figures above. Its old `idle` drifted
 4 degrees over 10 s with a nod of 1.5 over 5 s; asked on the page which
 to keep, the owner took the table's row.
+
+The griffon vulture's (2026-12) is the first bird's: a bird holds its
+head still, but a vulture's long neck drifts. It keys the `neck` (the
+anchor), yaw 3 degrees over 8 s with a 1-degree wave over 2 s, a nod of
+1.5 over 4 s, and the head a little late, half as much.
