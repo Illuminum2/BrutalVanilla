@@ -1,0 +1,16 @@
+id = "ocelot"
+name = "Ocelot"
+rig = "quadruped"
+tier = "common"
+real_animal = "Ocelot (Leopardus pardalis)"
+habitat = "Jungle and dense wet forest"
+size = { length = 1, height = 0.55, width = 0.35 }   # blocks, standing
+neighbours = ["ocelot", "cat"]
+stage = "concept"
+source = "script"
+palettes = []
+authors = ["MaxLettner"]
+tools = "build.py with a coding agent"
+
+[forms]
+young = "kitten with a large head, big paws and blurred markings"
