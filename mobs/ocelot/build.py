@@ -34,6 +34,8 @@ Face (front of the head, 6 wide x 5 high, top row first; E eye, P pupil, W pale,
 
 from brutalvanilla.build import Box, Model, Part, mirror
 
+import texture
+
 
 def build():
     mob = Model("ocelot")
@@ -63,4 +65,7 @@ def build():
     tail = body.add(Part("tail", rotation=(45, 0, 0)))   # held low, back and down
     rod = tail.add(Box("tail", (2, 2, 9))).attach(torso, "back", align=["top"], inset=1)
     tail.pivot = rod.point("top", "front")
+
+    mob.add_texture(mob.name, texture.paint(mob))
+    mob.add_texture(f"{mob.name}_blink", texture.paint(mob, blink=True))
     return mob

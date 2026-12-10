@@ -8,7 +8,7 @@ size = { length = 1, height = 0.55, width = 0.35 }   # blocks, standing
 neighbours = ["ocelot", "cat"]
 stage = "texture"
 source = "script"
-palettes = []
+palettes = ["lynx_fur", "lynx_cream", "lynx_dark", "goblin_eye"]
 authors = ["MaxLettner"]
 tools = "build.py with a coding agent"
 
