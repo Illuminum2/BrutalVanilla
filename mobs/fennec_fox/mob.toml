@@ -6,9 +6,9 @@ real_animal = "Fennec fox (Vulpes zerda)"
 habitat = "Sand desert and dunes"
 size = { length = 0.98, height = 0.68, width = 0.46 }   # blocks, standing, with the ears and the tail; nose to rump 0.69, back 0.44 (about 2x the real fennec, as the skunk); the idea had 0.6 x 0.35 x 0.25
 neighbours = ["fox", "rabbit"]
-stage = "model"
+stage = "texture"
 source = "script"
-palettes = []
+palettes = ["fennec_fur", "lynx_cream", "lynx_dark"]
 authors = ["AntonGschwendtner"]
 tools = "build.py with a coding agent"
 

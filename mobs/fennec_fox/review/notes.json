@@ -13,10 +13,17 @@
       "open_notes": [],
       "page_lang": "de",
       "stage": "model"
+    },
+    {
+      "at": "2026-12-10T13:57:01Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "de",
+      "stage": "texture"
     }
   ],
   "mob": "fennec_fox",
-  "next": 3,
+  "next": 8,
   "notes": [
     {
       "camera": null,
@@ -121,6 +128,225 @@
         "sheet": false,
         "tab": "model"
       }
+    },
+    {
+      "camera": null,
+      "created": "2026-12-10T13:46:17Z",
+      "model": null,
+      "number": 3,
+      "page_lang": "de",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-10T13:46:00Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Yes, new ramp fennec_fur"
+              ],
+              "text": ""
+            },
+            "header": "Coat ramp",
+            "kind": "single",
+            "options": [
+              {
+                "description": "Sandy fawn, lighter and yellower than the lynx",
+                "label": "Yes, new ramp fennec_fur",
+                "recommended": true
+              },
+              {
+                "description": "Greyer and darker than a real fennec",
+                "label": "No, reuse lynx_fur",
+                "recommended": false
+              }
+            ],
+            "question": "The fennec's sandy fawn coat fits no existing ramp: lynx_fur is grey-brown, squirrel_fur and red_deer_coat are red, marmot_fur is dark brown. May I add a new ramp style/palettes/fennec_fur.hex, 7 shades from 5c4433 (dark brown) to f1dcb3 (pale sand)? Belly, face and inner ears would use lynx_cream, nose, eyes and the tail tip lynx_dark."
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T13:47:40Z",
+        "change": "fc6b09d428d6",
+        "text": "Added style/palettes/fennec_fur.hex (7 shades, 5c4433 .. f1dcb3) with its row in the palettes README; card palettes = fennec_fur, lynx_cream, lynx_dark. The texture uses 14 colours."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": ""
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 684,
+        "part": null,
+        "pitch": 28.0,
+        "time": 0.0,
+        "width": 1346,
+        "yaw": 358.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-10T13:50:45Z",
+      "model": "fennec_fox.bbmodel",
+      "number": 4,
+      "original": "Show a side by side with these voxels removed",
+      "page_lang": "de",
+      "point": null,
+      "reply": {
+        "at": "2026-12-10T13:52:12Z",
+        "change": "434e86db2010",
+        "text": "Shown side by side: A square ears (3x4), B pointed ears (3x3 + a 2x1 tip, the selected cells left out). Also fixed in both: the inner ear's pale hairs were on the inner edge, now the sandy rim is on the outer edge and the tip."
+      },
+      "selection": [
+        {
+          "cell": [
+            -3,
+            10,
+            -3
+          ],
+          "cube": "ear_left",
+          "kind": "voxel",
+          "model": [
+            -3.06,
+            9.77,
+            -2.5
+          ],
+          "part": "body/head/ear_left"
+        },
+        {
+          "cell": [
+            2,
+            10,
+            -3
+          ],
+          "cube": "ear_right",
+          "kind": "voxel",
+          "model": [
+            3.06,
+            9.77,
+            -2.5
+          ],
+          "part": "body/head/ear_right"
+        }
+      ],
+      "stage": "texture",
+      "status": "accepted",
+      "text": "Show a side by side with these voxels removed",
+      "version": {
+        "built": "2026-12-10T13:47:26Z",
+        "hash": "21dba73afa5d"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": null,
+      "choice": {
+        "answer": "A",
+        "asked": "2026-12-10T13:52:05Z",
+        "options": [
+          {
+            "file": "options/a.bbmodel",
+            "label": "square ears",
+            "letter": "A"
+          },
+          {
+            "file": "options/b.bbmodel",
+            "label": "pointed ears",
+            "letter": "B"
+          }
+        ],
+        "question": "Which ears? B leaves out the top outer texel of each ear (the cells you selected): a 3x3 ear with a 2x1 tip on its inner side, 2 boxes more (12 -> 14). The inner ear's pale side is fixed in both."
+      },
+      "created": "2026-12-10T13:52:13Z",
+      "model": null,
+      "number": 5,
+      "page_lang": "de",
+      "point": null,
+      "reply": {
+        "at": "2026-12-10T13:52:19Z",
+        "change": null,
+        "text": "Kept A: square 3x4 ears (POINTED_EARS = False in build.py), 12 boxes; the corrected inner ear stays."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": ""
+    },
+    {
+      "attachments": [
+        "587677930e38f50c.png"
+      ],
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 684,
+        "part": null,
+        "pitch": 11.0,
+        "time": 0.0,
+        "width": 1346,
+        "yaw": 338.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-10T13:53:08Z",
+      "model": "fennec_fox.bbmodel",
+      "number": 6,
+      "original": "Show another variation of the ears with colors more like this",
+      "page_lang": "de",
+      "point": null,
+      "reply": {
+        "at": "2026-12-10T13:54:02Z",
+        "change": "b8c48267bcd0",
+        "text": "Shown side by side as C (as now) and D (cream rim, pink inside from crocodile_tongue). The picture's own colours were not used: it looks like another project's art, and the rules allow only the card's ramps."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "Show another variation of the ears with colours more like this",
+      "version": {
+        "built": "2026-12-10T13:51:36Z",
+        "hash": "e4f26dc59350"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": null,
+      "choice": {
+        "answer": "C",
+        "asked": "2026-12-10T13:54:02Z",
+        "options": [
+          {
+            "file": "options/c.bbmodel",
+            "label": "sandy rim, pale inside",
+            "letter": "C"
+          },
+          {
+            "file": "options/d.bbmodel",
+            "label": "cream rim, pink inside",
+            "letter": "D"
+          }
+        ],
+        "question": "Which ear colours? D, after your picture: a cream rim on the outer edge and the tip, bare pink skin inside (from the existing ramp crocodile_tongue, 2 colours more; I did not take colours from the picture itself). C as now: a sandy rim, pale hairs inside. The ear backs stay sandy in both."
+      },
+      "created": "2026-12-10T13:55:28Z",
+      "model": null,
+      "number": 7,
+      "page_lang": "de",
+      "point": null,
+      "reply": {
+        "at": "2026-12-10T13:55:34Z",
+        "change": null,
+        "text": "Kept C: sandy rim, pale hairs inside (PINK_EARS = False); no new ramp in the card, still 14 colours."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": ""
     }
   ]
 }

@@ -41,7 +41,10 @@ Face (front of the skull, 4 wide x 3 high, top row first; E eye, M muzzle in fro
 """
 from brutalvanilla.build import Box, Model, Part, mirror
 
+import texture
+
 EAR = (3, 4, 1)        # w x h x d; a form (young) gives it shorter ears
+POINTED_EARS = False   # note 4: the ear's top outer corner left out (option B): a 3x3 ear and a 2x1 tip above its inner side
 EAR_SPLAY = 15         # degrees each ear leans out from upright at rest
 MUZZLE = (2, 2, 2)     # a form (young) gives it a shorter muzzle
 MUZZLE_TIP = 10        # degrees the muzzle tips nose down
@@ -51,7 +54,7 @@ TAIL_DROOP = 30        # degrees below level: the tail hangs low behind (side.jp
 TIP_DROOP = 10         # degrees the brush hangs further than the root
 
 
-def build(form=None):
+def build(form=None, pointed_ears=POINTED_EARS, pink_ears=texture.PINK_EARS):
     mob = Model("fennec_fox")
     body = mob.add(Part("body", pivot=(0, 5, 0)))
     body.add(Box("chest", (4, 4, 3))).at((-2, 3, -3))
@@ -62,7 +65,12 @@ def build(form=None):
     muzzle = head.add(Part("muzzle", pivot=(0, 7, -5), rotation=(-MUZZLE_TIP, 0, 0)))
     muzzle.add(Box("muzzle", MUZZLE)).attach(skull, "front", align=["bottom"])
     ear = head.add(Part("ear_right", pivot=(0, 8, -3), rotation=(0, 0, -EAR_SPLAY)))
-    ear.add(Box("ear_right", EAR)).at((0, 7, -3))      # a texel into the skull: no gap under the splayed ear
+    w, h, d = EAR
+    if pointed_ears:
+        ear.add(Box("ear_right", (w, h - 1, d))).at((0, 7, -3))
+        ear.add(Box("ear_tip_right", (w - 1, 1, d))).at((0, 7 + h - 1, -3))
+    else:
+        ear.add(Box("ear_right", EAR)).at((0, 7, -3))      # a texel into the skull: no gap under the splayed ear
     head.add(mirror(ear))
 
     front = body.add(Part("front_leg_right", pivot=(1, 4, -2)))
@@ -78,4 +86,7 @@ def build(form=None):
     tip = tail.add(Part("tail_tip", pivot=(0, 6, 5), rotation=(TIP_DROOP, 0, 0)))
     w, h, length = TAIL_BRUSH
     tip.add(Box("tail_tip", TAIL_BRUSH)).at((-w // 2, 7 - h, 5))
+
+    mob.add_texture(mob.name, texture.paint(mob, pink_ears=pink_ears))
+    mob.add_texture(f"{mob.name}_blink", texture.paint(mob, blink=True, pink_ears=pink_ears))
     return mob
