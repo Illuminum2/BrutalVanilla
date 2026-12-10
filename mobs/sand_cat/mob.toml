@@ -1,0 +1,19 @@
+id = "sand_cat"
+name = "Sand cat"
+rig = "quadruped"
+tier = "common"
+real_animal = "Sand cat (Felis margarita)"
+habitat = "Sand and stone desert: dunes and dry flats with sparse scrub"
+size = { length = 0.7, height = 0.4, width = 0.3 }   # blocks, standing
+neighbours = ["cat", "fox"]
+stage = "concept"
+source = "script"
+palettes = []
+authors = ["Illuminum2"]
+tools = "build.py with a coding agent"
+
+[forms]
+young = "kitten with a large head and darker markings"
+
+[coats]
+winter = "thicker, longer and greyer coat; cold desert nights and the cool season"
