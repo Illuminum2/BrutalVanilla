@@ -30,7 +30,13 @@ four roles is usual.
   and needs the contributor's agreement first: ask on the page with the
   ramp's colours. Add it to `style/palettes/` and its table.
 - For a family, give each member its swaps in `[members]`: `bone_knife =
-  { blade = "bone" }`. Ramps of one role should have the same number of
+  { blade = "bone" }`. With `[axes]`, each value gives its swaps
+  instead, and a ramp that depends on two axes (this animal's cooked
+  flesh) is named once in the one value and taken with `"@<name>"` in
+  the other: `bison = { flesh = "meat_bison_raw", cooked =
+  "meat_bison_cooked" }`, `cooked = { flesh = "@cooked" }`
+  ([families along axes](../../../docs/items/layout.md#families-along-axes)).
+  Ramps of one role should have the same number of
   shades; where they do not, a step lands at the same place between
   darkest and lightest
   ([icons](../../../docs/items/icons.md)), so check the built member.
@@ -51,6 +57,9 @@ from character to `(role, step)`.
   has no rule for a sprite's rim yet. Before the first hand-over, ask
   the contributor on the page (one `--question`) whether the sprite gets
   a darker rim like its vanilla neighbours, and draw what they answer.
+- What only the members with one axis value have (grill lines on the
+  cooked, a zebra's stripes) is an overlay named after that value, not
+  a folder of its own ([overlays](../../../docs/items/icons.md#overlays)).
 - Never copy or trace a vanilla sprite; draw the item's own shape.
 
 ## 3. Build and check

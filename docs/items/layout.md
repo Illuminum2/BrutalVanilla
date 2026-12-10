@@ -32,8 +32,9 @@ items/<id>/
 
 `<id>` is `snake_case`. A folder makes one item, `<id>`, or a family of
 items that share one drawing (a knife in flint and in bone): then
-`<item>` is each name in the card's `[members]`. An item id is made by
-one folder only, and no item folder has the id of a mob.
+`<item>` is each member, listed in the card's `[members]` or made from
+its `[axes]` ([families along axes](#families-along-axes)). An item id
+is made by one folder only, and no item folder has the id of a mob.
 
 ## The item card (`item.toml`)
 
@@ -60,6 +61,63 @@ blade = "flint"
 flint_knife = {}
 bone_knife = { blade = "bone" }
 ```
+
+### Families along axes
+
+When the members differ in more than one way (a cut of meat per animal,
+each raw and cooked), the card names the ways, its **axes**, instead of
+listing the members. The members are the combinations of one value of
+each axis. A card has `[members]` or `[axes]`, not both.
+
+```toml
+ids = "{state}_{source}_steak"   # a member's id: each {axis} is its value's word
+mob_axis = "source"              # optional: this axis's values are mob ids
+
+[roles]
+flesh = "meat_beef_raw"          # the ramps the drawing counts its steps in
+fat = "meat_fat_cream"
+
+[axes.source]                    # the first axis: the animal
+cattle = { flesh = "meat_beef_raw", cooked = "meat_beef_cooked" }
+red_deer = { flesh = "meat_venison_raw", fat = "meat_fat_white", cooked = "meat_venison_cooked", word = "venison" }
+
+[axes.state]
+raw = { word = "" }              # an empty word drops out of the id
+cooked = { flesh = "@cooked" }   # the ramp `cooked` of the member's source
+
+[combinations]                   # optional: by one value of each axis, in axis order
+cattle.raw = "beef"              # a combination's own item id (a vanilla id)
+cattle.cooked = "cooked_beef"
+```
+
+This card makes `beef`, `cooked_beef`, `venison_steak` and
+`cooked_venison_steak`.
+
+- **A value** is a table. A key that is a role of `[roles]` swaps that
+  role's ramp. `word` is the value's word in member ids (its name
+  without it; `""` leaves it out). Any other key names a ramp that a
+  value of another axis takes with `"@<key>"`: so an animal gives its
+  raw and its cooked ramp once, and `cooked` takes "this animal's
+  cooked ramp" for every animal.
+- **The ramps of a member** are `[roles]`, then the swaps of its values
+  in axis order; where two axes swap one role, the later axis wins.
+- **The id** follows `ids`: each `{<axis>}` is the value's word, and
+  doubled or outer underscores close up. `[combinations]` gives a
+  combination its own id (`cattle.raw = "beef"`), or leaves it out
+  with `false` (an animal without this cut).
+- **The members' order** is the axes' order, the first axis outermost:
+  `beef`, `cooked_beef`, `venison_steak`, `cooked_venison_steak`.
+- **A value means the same in every folder.** `source = "bison"` in
+  `meat_steak` and in `pelt` is the same bison: the tools find every
+  member with a value across `items/*/` (`items.members_with(root,
+  "source", "bison")`). Name an axis and its values alike in every
+  folder that shares them.
+- **`mob_axis`** links an axis's values to mobs: each value must be a
+  mob's id, a mob in `mobs/` or an idea in `backlog/`.
+- **An overlay** of `icon.py`, named after a value, is drawn on top for
+  every member with that value ([overlays](icons.md#overlays)).
+- The ramps an axis names live once in `style/palettes/` and are listed
+  in `palettes` like every other ramp.
 
 ## Stages
 
@@ -108,14 +166,22 @@ reviewer's notes. Its tabs are the item's stages:
 `python tools/assets.py check <id>` (`--all` checks every mob and item):
 
 - the card has every field above with the right type, its `id` is the
-  folder's, and every ramp in `[roles]` and `[members]` is in
+  folder's, and every ramp in `[roles]`, `[members]` and `[axes]` is in
   `palettes`;
+- with `[axes]`: no `[members]`; `ids` given, naming only axes; axis
+  and value names `snake_case`, and no value name on two axes; each
+  key of a value a role, `word`, or a ramp another axis takes with
+  `@`; every `@` finds exactly one ramp among the member's other
+  values (a miss names the member's axis values); `[combinations]`
+  keyed by real values; every member's id `snake_case` and made by one
+  combination only; each value of `mob_axis` a mob or a backlog idea.
+  `ids`, `mob_axis` and `[combinations]` are refused without `[axes]`;
 - `held` is given exactly when `parts` has `held`, and `stage` is a
   stage this item has;
 - `concept.md` is there and not empty, once the card has left the
   concept stage;
-- from the icon stage on, every member has its three game files; a
-  sprite is 16×16, every texel fully there or fully empty, and every
+- from the icon stage on, every member (every combination of the axes
+  that is not left out) has its three game files; a sprite is 16×16, every texel fully there or fully empty, and every
   colour is from one of the card's ramps;
 - with an `icon.py`, the sprites are exactly what it builds, and the
   game files and `preview/icons.png` are current (`build <id>` writes
