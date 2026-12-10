@@ -6,10 +6,17 @@
       "open_notes": [],
       "page_lang": "en",
       "stage": "concept"
+    },
+    {
+      "at": "2026-12-10T14:10:25Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "model"
     }
   ],
   "mob": "polar_bear",
-  "next": 2,
+  "next": 10,
   "notes": [
     {
       "camera": null,
@@ -60,6 +67,541 @@
       "stage": "concept",
       "status": "accepted",
       "text": ""
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": true,
+        "grid": false,
+        "height": 886,
+        "part": null,
+        "pitch": 20.0,
+        "time": 0.0,
+        "width": 1430,
+        "yaw": 80.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-10T14:02:04Z",
+      "model": "polar_bear.bbmodel",
+      "number": 2,
+      "page_lang": "en",
+      "point": {
+        "cube": "skull",
+        "face": "west",
+        "part": "body/head",
+        "pivot": [
+          0.0,
+          17.0,
+          -11.0
+        ],
+        "pixel": [
+          550,
+          422
+        ],
+        "position": [
+          -3.0,
+          15.06,
+          -18.21
+        ],
+        "side": "mob's left",
+        "texel": [
+          16,
+          49
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T14:03:12Z",
+        "change": "460f8ce9500f",
+        "evidence": {
+          "region": [
+            518,
+            390,
+            582,
+            454
+          ],
+          "region_changed": 796,
+          "region_pixels": 4096,
+          "view_changed": 12467,
+          "view_pixels": 1266980
+        },
+        "text": "Neck joined to the head: neck 8x7x6 -> 8x6x8, so its lowered end now reaches z -19.5, 2.5 texels inside the skull (overlap 0.47 -> 1.93 texels, contact 12 -> 34.5 sq texels). Skull lowered 1 (y 12..18 -> 11..17) to meet the neck's slope; ears moved 2 forward (z -19..-18 -> -21..-20) so they no longer clip the neck. Size unchanged: 14 x 22 x 39."
+      },
+      "stage": "model",
+      "status": "accepted",
+      "text": "The neck shouldnt seperate",
+      "version": {
+        "built": "2026-12-10T14:01:44Z",
+        "hash": "bb3ca1076d41"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "model"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": true,
+        "grid": false,
+        "height": 886,
+        "part": null,
+        "pitch": 9.0,
+        "time": 0.0,
+        "width": 1430,
+        "yaw": 96.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-10T14:03:26Z",
+      "model": "polar_bear.bbmodel",
+      "number": 3,
+      "page_lang": "en",
+      "point": null,
+      "reply": {
+        "at": "2026-12-10T14:04:51Z",
+        "change": "38ba01690df1",
+        "text": "Neck shorter: neck box 8 -> 6 long, head moved 2 back (head front z -27 -> -25), about 3 texels of neck show instead of 5; still 2 inside the skull. Body less blocky: chest 14 -> 12 wide, so the body tapers from the 14-wide hindquarters to the shoulders (see the top view); the front legs stay 6 wide, 1 out from the chest (elbows out), 2 apart. Detail, +3 boxes (12 -> 15; the brown bear has 16): a jaw 4x1x3 under a 4x3x4 muzzle (the mouth line), and belly-fur fringes, 0x2x10 planes along both belly edges between the legs. Size 14 x 22 x 39 -> 14 x 22 x 37 texels (2.31 blocks long; card 2.4)."
+      },
+      "stage": "model",
+      "status": "accepted",
+      "text": "Make it a bit more detailed, the nekc ist also too long and the body too blocky, add at most a few blocks",
+      "version": {
+        "built": "2026-12-10T14:02:57Z",
+        "hash": "6b817f1dd809"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "model"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": true,
+        "grid": false,
+        "height": 886,
+        "part": null,
+        "pitch": -10.0,
+        "time": 0.0,
+        "width": 1430,
+        "yaw": 95.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-10T14:05:01Z",
+      "model": "polar_bear.bbmodel",
+      "number": 4,
+      "page_lang": "en",
+      "point": {
+        "cube": "skull",
+        "face": "west",
+        "part": "body/head",
+        "pivot": [
+          0.0,
+          17.0,
+          -11.0
+        ],
+        "pixel": [
+          548,
+          449
+        ],
+        "position": [
+          -3.0,
+          11.13,
+          -16.09
+        ],
+        "side": "mob's left",
+        "texel": [
+          116,
+          34
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T14:06:17Z",
+        "change": "844cc68b115c",
+        "evidence": {
+          "region": [
+            516,
+            417,
+            580,
+            481
+          ],
+          "region_changed": 1912,
+          "region_pixels": 4096,
+          "view_changed": 9260,
+          "view_pixels": 1266980
+        },
+        "text": "Head raised 1 and joined at the bottom: skull y 11..17 -> 12..19 (6 -> 7 high; vanilla's is 7), neck 6 high. The sloping neck now meets the skull's back at y 12.5..18.9, inside the skull's 12..19, so it no longer pokes out above or below (its lowest corner 12.31, skull bottom 12); before, the skull hung about 2 below the neck's underside. Neck-skull overlap 2.03 -> 2.21 texels, contact 37.5 -> 39. Muzzle and jaw moved up with it (y 13..16 and 12..13); ears on top at y 19..21. Size unchanged: 14 x 22 x 37."
+      },
+      "stage": "model",
+      "status": "accepted",
+      "text": "The head shouldnt be so much seperated at the botom from the neck, place the head a bit higher but make sure the neck doesnt clip",
+      "version": {
+        "built": "2026-12-10T14:04:39Z",
+        "hash": "05deb6590b95"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "model"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": true,
+        "grid": false,
+        "height": 886,
+        "part": null,
+        "pitch": 30.0,
+        "time": 0.0,
+        "width": 1430,
+        "yaw": 309.0,
+        "zoom": 1.44
+      },
+      "created": "2026-12-10T14:05:49Z",
+      "model": "polar_bear.bbmodel",
+      "number": 5,
+      "page_lang": "en",
+      "point": {
+        "cube": "neck",
+        "face": "up",
+        "part": "body/head/neck",
+        "pivot": [
+          0.0,
+          20.0,
+          -12.0
+        ],
+        "pixel": [
+          876,
+          408
+        ],
+        "position": [
+          2.38,
+          18.2,
+          -16.94
+        ],
+        "side": "top",
+        "texel": [
+          79,
+          28
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T14:07:09Z",
+        "change": "98da3211c96d",
+        "evidence": {
+          "region": [
+            844,
+            376,
+            908,
+            440
+          ],
+          "region_changed": 2929,
+          "region_pixels": 4096,
+          "view_changed": 77613,
+          "view_pixels": 1266980
+        },
+        "text": "Neck top shorter: the head moved 1 back (skull z -21..-15 -> -20..-14) and the neck now leaves the chest 1 lower (its top at the chest y 20 -> 19, 2 below the chest's top 21) at a gentler 15 degrees instead of 20; it is 5 long instead of 6. So 1 texel of neck top shows between chest and skull instead of 2, and it still ends inside the skull (meets its back at y 12.3..18.5, inside 12..19; overlap 2.5). The rump is 1 longer (12 -> 13) so the size stays 14 x 22 x 37."
+      },
+      "stage": "model",
+      "status": "accepted",
+      "text": "the top of the neckshould be a bit shorter",
+      "version": {
+        "built": "2026-12-10T14:05:20Z",
+        "hash": "948de77e8b8d"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "model"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": true,
+        "grid": false,
+        "height": 886,
+        "part": null,
+        "pitch": 38.0,
+        "time": 0.0,
+        "width": 1430,
+        "yaw": 258.0,
+        "zoom": 1.44
+      },
+      "created": "2026-12-10T14:06:25Z",
+      "model": "polar_bear.bbmodel",
+      "number": 6,
+      "page_lang": "en",
+      "point": {
+        "cube": "chest",
+        "face": "east",
+        "part": "body",
+        "pivot": [
+          0.0,
+          16.0,
+          0.0
+        ],
+        "pixel": [
+          663,
+          409
+        ],
+        "position": [
+          6.0,
+          18.66,
+          -3.07
+        ],
+        "side": "mob's right",
+        "texel": [
+          3,
+          15
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T14:08:37Z",
+        "change": "d607552db0dd",
+        "evidence": {
+          "region": [
+            631,
+            377,
+            695,
+            441
+          ],
+          "region_changed": 0,
+          "region_pixels": 4096,
+          "view_changed": 47873,
+          "view_pixels": 1266980
+        },
+        "text": "Body in three boxes: shoulders 12x10x9 (y 11..21) over the forelegs, a smaller waist 10x8x9 (y 12..20: 1 lower on top, 1 higher at the belly, 1 narrower each side), hips 14x11x9 (y 11..22) over the hind legs, the widest and highest. Body length stays 25 (z -13..12), legs unchanged. The belly-fur fringes now hang from the waist's lower edges (0x2x8, y 10..12). 15 -> 16 boxes (the brown bear has 16). Size unchanged: 14 x 22 x 37.",
+        "unverified": "the view did not change around the clicked point: 0/4096 px changed in the 64x64 region (631, 377)-(695, 441) around the clicked point, 47873/1266980 px in the whole view"
+      },
+      "stage": "model",
+      "status": "accepted",
+      "text": "Can you seperate the body into three parts, front and back (above the legs)are a bit bigger than the middle",
+      "version": {
+        "built": "2026-12-10T14:06:04Z",
+        "hash": "4b15d4626ecd"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "model"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": true,
+        "grid": false,
+        "height": 886,
+        "part": null,
+        "pitch": -29.0,
+        "time": 0.0,
+        "width": 1430,
+        "yaw": 46.0,
+        "zoom": 1.44
+      },
+      "created": "2026-12-10T14:07:50Z",
+      "model": "polar_bear.bbmodel",
+      "number": 7,
+      "page_lang": "en",
+      "point": {
+        "cube": "neck",
+        "face": "north",
+        "part": "body/head/neck",
+        "pivot": [
+          0.0,
+          19.0,
+          -12.0
+        ],
+        "pixel": [
+          548,
+          353
+        ],
+        "position": [
+          -0.33,
+          11.99,
+          -15.3
+        ],
+        "side": "front",
+        "texel": [
+          33,
+          48
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T14:08:29Z",
+        "change": "d607552db0dd",
+        "evidence": {
+          "region": [
+            516,
+            321,
+            580,
+            385
+          ],
+          "region_changed": 362,
+          "region_pixels": 4096,
+          "view_changed": 5966,
+          "view_pixels": 1266980
+        },
+        "text": "Neck no longer clips through the bottom: it is 5 -> 4 long, so its lowest front corner is at y 11.91 -> 12.17, above the skull's bottom (12), and it ends 1.9 inside the skull (overlap 1.67, contact 37.5). Nothing else moved; size 14 x 22 x 37."
+      },
+      "stage": "model",
+      "status": "accepted",
+      "text": "The neck shouldnt clip thorugh the bottom",
+      "version": {
+        "built": "2026-12-10T14:07:43Z",
+        "hash": "b48da03ffda9"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "model"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": true,
+        "grid": false,
+        "height": 886,
+        "part": null,
+        "pitch": -29.0,
+        "time": 0.0,
+        "width": 1430,
+        "yaw": 46.0,
+        "zoom": 1.44
+      },
+      "created": "2026-12-10T14:07:50Z",
+      "model": "polar_bear.bbmodel",
+      "number": 8,
+      "page_lang": "en",
+      "point": {
+        "cube": "neck",
+        "face": "north",
+        "part": "body/head/neck",
+        "pivot": [
+          0.0,
+          19.0,
+          -12.0
+        ],
+        "pixel": [
+          548,
+          353
+        ],
+        "position": [
+          -0.33,
+          11.99,
+          -15.3
+        ],
+        "side": "front",
+        "texel": [
+          33,
+          48
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T14:08:30Z",
+        "change": "d607552db0dd",
+        "evidence": {
+          "region": [
+            516,
+            321,
+            580,
+            385
+          ],
+          "region_changed": 362,
+          "region_pixels": 4096,
+          "view_changed": 5966,
+          "view_pixels": 1266980
+        },
+        "text": "Neck no longer clips through the bottom: it is 5 -> 4 long, so its lowest front corner is at y 11.91 -> 12.17, above the skull's bottom (12), and it ends 1.9 inside the skull (overlap 1.67, contact 37.5). Nothing else moved; size 14 x 22 x 37."
+      },
+      "stage": "model",
+      "status": "accepted",
+      "text": "The neck shouldnt clip thorugh the bottom",
+      "version": {
+        "built": "2026-12-10T14:07:43Z",
+        "hash": "b48da03ffda9"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "model"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": true,
+        "grid": false,
+        "height": 886,
+        "part": null,
+        "pitch": 23.0,
+        "time": 0.0,
+        "width": 1430,
+        "yaw": 89.0,
+        "zoom": 1.44
+      },
+      "created": "2026-12-10T14:08:02Z",
+      "model": "polar_bear.bbmodel",
+      "number": 9,
+      "page_lang": "en",
+      "point": {
+        "cube": "waist",
+        "face": "west",
+        "part": "body",
+        "pivot": [
+          0.0,
+          16.0,
+          0.0
+        ],
+        "pixel": [
+          835,
+          408
+        ],
+        "position": [
+          -5.0,
+          15.29,
+          -0.65
+        ],
+        "side": "mob's left",
+        "texel": [
+          95,
+          33
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T14:09:25Z",
+        "change": "ca4ad0f03479",
+        "evidence": {
+          "region": [
+            803,
+            376,
+            867,
+            440
+          ],
+          "region_changed": 0,
+          "region_pixels": 4096,
+          "view_changed": 12219,
+          "view_pixels": 1266980
+        },
+        "text": "Waist less reduced: 10x8x9 -> 12x9x9. It is now as wide as the shoulders (12) and 1 narrower than the hips on each side; its belly is level with the shoulders and hips (y 11) and only its top dips 1 below the shoulders (20 vs 21; hips 22). The belly fringes follow it (x +-6, y 9..11). 16 boxes; size 14 x 22 x 37.",
+        "unverified": "the view did not change around the clicked point: 0/4096 px changed in the 64x64 region (803, 376)-(867, 440) around the clicked point, 12219/1266980 px in the whole view"
+      },
+      "stage": "model",
+      "status": "accepted",
+      "text": "The middle shoultn be that much smaller",
+      "version": {
+        "built": "2026-12-10T14:07:43Z",
+        "hash": "b48da03ffda9"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "model"
+      }
     }
   ]
 }
