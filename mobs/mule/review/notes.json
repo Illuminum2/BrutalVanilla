@@ -13,10 +13,17 @@
       "open_notes": [],
       "page_lang": "en",
       "stage": "model"
+    },
+    {
+      "at": "2026-12-11T22:20:17Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "texture"
     }
   ],
   "mob": "mule",
-  "next": 3,
+  "next": 5,
   "notes": [
     {
       "camera": null,
@@ -185,6 +192,89 @@
       "stage": "model",
       "status": "resolved",
       "text": ""
+    },
+    {
+      "camera": null,
+      "created": "2026-12-11T22:11:57Z",
+      "model": null,
+      "number": 3,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-11T22:07:23Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [],
+              "text": "Keep it for now, but simplify the front legs, and make the muscle on the back legs actually look like muscles when viewed from the side shape-wise, take inspo from the red deer"
+            },
+            "header": "Ridge",
+            "kind": "single",
+            "options": [
+              {
+                "description": "",
+                "label": "Keep it",
+                "recommended": false
+              },
+              {
+                "description": "",
+                "label": "Narrower (6 wide)",
+                "recommended": false
+              },
+              {
+                "description": "",
+                "label": "Take it out",
+                "recommended": false
+              }
+            ],
+            "question": "Keep the back ridge (8 wide, 1 high)?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-11T22:12:31Z",
+        "change": "a5fdfd3a9d3d",
+        "text": "Ridge kept (8x1x15). Front legs simplified: upper 4x8x4 -> 3x8x3, now one plain 3x3 column with the shin (knee kept at y 8 for the walk). Hind legs as the red deer's: the column 3x9x5 -> 3x9x3, plus a thigh muscle box 4x8x7 behind it (y 13..21, z 4..11), 1 texel out of the rump's side and 2 below its bottom, so the thigh and gaskin bulge from the side. 21 boxes; check clean, no floating or buried cubes."
+      },
+      "stage": "texture",
+      "status": "resolved",
+      "text": ""
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 1004,
+        "part": null,
+        "pitch": 9.0,
+        "time": 0.0,
+        "width": 387,
+        "yaw": 261.0,
+        "zoom": 1.44
+      },
+      "created": "2026-12-11T22:13:54Z",
+      "model": "mule.bbmodel",
+      "number": 4,
+      "page_lang": "en",
+      "point": null,
+      "reply": {
+        "at": "2026-12-11T22:14:08Z",
+        "change": "53b3ec922dde",
+        "text": "Hind legs now the same as the front legs: a plain 3x3 column (upper 3x10x3 from the hip, shin 3x9x3, the joint at y 8 like the front knee, no step back), plus the one thigh muscle box 4x8x7 per leg. Nothing else changed."
+      },
+      "stage": "texture",
+      "status": "resolved",
+      "text": "Now the hind legs look cursed again, they should effectively be the same as the front legs, just with the added muscle part (one per leg). Nothing else",
+      "version": {
+        "built": "2026-12-11T22:12:21Z",
+        "hash": "490dbe6f34e7"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
     }
   ]
 }
