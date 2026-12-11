@@ -1,0 +1,123 @@
+{
+  "events": [
+    {
+      "at": "2026-12-11T12:24:03Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "concept"
+    }
+  ],
+  "mob": "parrot",
+  "next": 2,
+  "notes": [
+    {
+      "camera": null,
+      "created": "2026-12-11T12:23:42Z",
+      "model": null,
+      "number": 1,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-11T12:22:31Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "indigo"
+              ],
+              "text": ""
+            },
+            "header": "Blue coat",
+            "kind": "single",
+            "options": [
+              {
+                "description": "a new coat name for deep blue plumage",
+                "label": "indigo",
+                "recommended": true
+              },
+              {
+                "description": "a new coat name for deep blue plumage",
+                "label": "cobalt",
+                "recommended": false
+              },
+              {
+                "description": "take 'blue' out of grey's replaced names in style/variants.toml; a blue cat would then not be renamed to grey",
+                "label": "keep blue",
+                "recommended": false
+              }
+            ],
+            "question": "The idea's coat 'blue' (hyacinth macaw, deep blue) clashes with the vocabulary: 'blue' already means the plain blue-grey 'grey' coat (a blue cat). What should the deep blue coat be called?"
+          },
+          {
+            "answer": {
+              "picked": [
+                "blue / indigo (hyacinth macaw)",
+                "green (military macaw)",
+                "cyan (blue-and-yellow macaw)",
+                "grey (cockatiel)"
+              ],
+              "text": ""
+            },
+            "header": "Coats",
+            "kind": "multiple",
+            "options": [
+              {
+                "description": "",
+                "label": "blue / indigo (hyacinth macaw)",
+                "recommended": true
+              },
+              {
+                "description": "",
+                "label": "green (military macaw)",
+                "recommended": true
+              },
+              {
+                "description": "",
+                "label": "cyan (blue-and-yellow macaw)",
+                "recommended": true
+              },
+              {
+                "description": "",
+                "label": "grey (cockatiel)",
+                "recommended": true
+              }
+            ],
+            "question": "Which coats should be made after the main model (all follow vanilla's parrot colours)?"
+          },
+          {
+            "answer": {
+              "picked": [
+                "Make both now"
+              ],
+              "text": ""
+            },
+            "header": "Dance, perch",
+            "kind": "single",
+            "options": [
+              {
+                "description": "11 animations in this pull request",
+                "label": "Make both now",
+                "recommended": true
+              },
+              {
+                "description": "they go to [planned]",
+                "label": "Plan both for later",
+                "recommended": false
+              }
+            ],
+            "question": "dance and perch are new animation names (vanilla's parrot does both). Make them in this pull request, or plan them for later?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-11T12:23:52Z",
+        "change": "f79aa6b4bb05",
+        "text": "Done: the deep blue coat is now 'indigo' (new in style/variants.toml, with green and cyan); all four coats are in the card for after the main model; dance and perch stay in [animations] and are new names in style/animations.toml. The reference images are in now."
+      },
+      "stage": "concept",
+      "status": "resolved",
+      "text": ""
+    }
+  ]
+}

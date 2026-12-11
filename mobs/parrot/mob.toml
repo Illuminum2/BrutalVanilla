@@ -12,8 +12,24 @@ palettes = []
 authors = ["raphael"]
 tools = "build.py with a coding agent"
 
+[animations]
+walk = "A slow rolling waddle on alternating feet, the body tipping over the planted foot"
+breathe = "The body swells and settles, one breath in about 0.8 s"
+sway = "Standing: the head drifts, tilts and nods in small jerks, the tail follows"
+fly = "Flapping flight: fast, shallow wing beats, legs tucked, the tail steering"
+take_off = "A quick crouch, a spring and fast first wing beats"
+land = "Rears up with the tail fanned and wings braking, feet swung forward; touches down and folds its wings"
+eat_held = "Stands on one foot and holds the food to the bill with the other, biting and turning it (the loop)"
+preen = "Bill through the chest, under a wing and along the tail (the loop), then a rousing shake"
+sleep = "Perched on one leg, feathers puffed, the head turned back onto the back; slow breathing (the loop); wakes with a wing-and-leg stretch and a shake"
+dance = "Bobs its head to the beat and sways side to side, stepping in place (the loop)"
+perch = "On a player's shoulder: upright, feet together, the tail hanging straight down, breathing (the loop)"
+
+[planned]
+climb = "Climbing and sidling along a branch, the bill gripping like a third hand"
+
 [coats]
-blue = "deep blue plumage with yellow around the eye and bill, after the hyacinth macaw; jungle"
+indigo = "deep blue plumage with yellow around the eye and bill, after the hyacinth macaw; jungle"
 green = "green plumage with red on the wing, after the military macaw; jungle"
 cyan = "blue above and yellow below, after the blue-and-yellow macaw; jungle"
 grey = "grey plumage with a yellow face and crest, after the cockatiel; jungle"
