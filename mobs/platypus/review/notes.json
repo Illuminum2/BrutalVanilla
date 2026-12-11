@@ -28,10 +28,17 @@
       "open_notes": [],
       "page_lang": "en",
       "stage": "model"
+    },
+    {
+      "at": "2026-12-11T22:13:09Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "texture"
     }
   ],
   "mob": "platypus",
-  "next": 3,
+  "next": 4,
   "notes": [
     {
       "camera": null,
@@ -123,6 +130,48 @@
         "text": "Card size updated: 0.6 x 0.2 x 0.3 -> 0.87 x 0.25 x 0.5 blocks; measured 0.87 x 0.25 x 0.5 (13.9 x 4 x 8 texels), so measured minus card is 0."
       },
       "stage": "model",
+      "status": "resolved",
+      "text": ""
+    },
+    {
+      "camera": null,
+      "created": "2026-12-11T22:12:27Z",
+      "model": null,
+      "number": 3,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-11T22:09:09Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [],
+              "text": "The body can be one voxel longer"
+            },
+            "header": "Model shape",
+            "kind": "single",
+            "options": [
+              {
+                "description": "",
+                "label": "Yes, go on with the texture",
+                "recommended": false
+              },
+              {
+                "description": "",
+                "label": "No, I'll leave notes on the model tab",
+                "recommended": false
+              }
+            ],
+            "question": "Is this model shape right: torso 6x3x6 with a 1-high back 4x1x5, skull 4x3x3 with a flat bill 4x1x3, four equal 2x2x2 feet under the corners, flat tail 4x1x3; 6 x 5 x 12.9 texels overall?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-11T22:12:46Z",
+        "change": "6c08e8498a53",
+        "text": "Body one texel longer: torso 6x3x6 -> 6x3x7, back 4x1x5 -> 4x1x6, tail and hind feet moved back with it. Overall 13.9 x 5 x 6 texels (was 12.9), 0.87 x 0.31 x 0.38 blocks; card size updated. Texture repainted to fit (hind feet and tail by their new place)."
+      },
+      "stage": "texture",
       "status": "resolved",
       "text": ""
     }
