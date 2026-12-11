@@ -6,9 +6,9 @@ real_animal = "Dromedary (Camelus dromedarius)"
 habitat = "Sand and stone desert, dry scrub and oases"
 size = { length = 2.6, height = 2.4, width = 0.9 }   # blocks, standing
 neighbours = ["camel", "horse"]
-stage = "model"
+stage = "texture"
 source = "script"
-palettes = []
+palettes = ["camel_coat", "rhino_hide", "lynx_dark"]
 authors = ["AntonGschwendtner"]
 tools = "build.py with a coding agent"
 

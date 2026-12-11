@@ -54,6 +54,8 @@ Face (front of the skull, 6 wide x 6 high, top row first; E eye on the side, M m
 
 from brutalvanilla.build import Box, Model, Part, mirror
 
+import texture
+
 NECK_DIP = -25     # the lower neck's front down
 NECK_LEAN = 20     # the upper neck against the lower: net -5, its top a little forward
 HEAD_TIP = 5       # the head's nose up against the upper neck: net 0, the head level
@@ -99,4 +101,7 @@ def build(form=None):
     tail = body.add(Part("tail", pivot=(0, 28, 12)))
     tail.add(Box("tail", (2, 12, 2))).at((-1, 16, 11))      # its front half in the rump's back
 
+    name = mob.name if form is None else f"{mob.name}_{form}"
+    mob.add_texture(name, texture.paint(mob, form=form))
+    mob.add_texture(f"{name}_blink", texture.paint(mob, blink=True, form=form))
     return mob

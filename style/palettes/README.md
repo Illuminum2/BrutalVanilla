@@ -88,3 +88,4 @@ uses ([palette rule](../style-guide.md#textures)).
 | `lynx_fur_red.hex` | New | Reddish lynx coat (spotted variant), 7 shades: hue 10° to 34°, saturation 0.32 to 0.55, lightness 0.18 to 0.66 |
 | `lynx_fur_grey.hex` | New | Pale grey winter lynx coat (snow variant), 7 shades: hue 220° (cool) to 40° (warm), saturation 0.05 to 0.11, lightness 0.22 to 0.81 |
 | `sand_cat_fur.hex` | New | Sand cat coat, pale orange sand, 7 shades: hue 18° (cool) to 38° (warm), saturation 0.24 to 0.62, lightness 0.30 to 0.81; paler and more orange than `lynx_fur` |
+| `camel_coat.hex` | New | Dromedary coat, sandy tan, 7 shades: hue 18° (cool) to 39° (warm), saturation 0.26 to 0.50, lightness 0.20 to 0.74; browner and less orange than `sand_cat_fur` |
