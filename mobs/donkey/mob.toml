@@ -6,7 +6,7 @@ real_animal = "Donkey (Equus asinus)"
 habitat = "Dry grassland, savanna and meadows"
 size = { length = 1.9, height = 1.4, width = 0.6 }   # blocks, standing
 neighbours = ["donkey", "horse"]
-stage = "texture"
+stage = "animated"
 source = "script"
 palettes = ["rhino_hide", "ibex_grey", "badger_dark"]
 authors = ["Daniel Sonnleitner"]
@@ -26,6 +26,13 @@ tail_swish = "The tufted tail swishes to one side and back, the tuft late"
 [planned]
 trot = "Diagonal trot, for hurrying"
 wallow = "Lies down and rolls in the dust, gets up and shakes"
+
+[play]
+graze = { loop = [1.5, 3.5], claims = ["head"] }
+roar = { loop = [1.0, 4.6], claims = ["head", "ear_right", "ear_left"] }
+sleep = { loop = [4.2, 10.2], hurry = { from = 12.4, to = 15.5, least = 1.2 }, claims = ["body", "neck", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "ear_right", "ear_left"] }
+ear_flick = { every = [3, 10] }
+tail_swish = { every = [4, 12] }
 
 [forms]
 young = "The foal: long legs, a short body, a big head and a fluffy coat; no saddle or chest"

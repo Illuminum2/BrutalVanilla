@@ -20,10 +20,17 @@
       "open_notes": [],
       "page_lang": "en",
       "stage": "texture"
+    },
+    {
+      "at": "2026-12-11T12:59:16Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "animated"
     }
   ],
   "mob": "donkey",
-  "next": 15,
+  "next": 16,
   "notes": [
     {
       "camera": null,
@@ -1206,6 +1213,54 @@
         "playing": false,
         "sheet": false,
         "tab": "texture"
+      }
+    },
+    {
+      "attachments": [
+        "97add1a76a9b606c.png"
+      ],
+      "camera": {
+        "animation": "sleep",
+        "flat": false,
+        "grid": false,
+        "height": 830,
+        "part": null,
+        "pitch": 19.0,
+        "time": 13.0167,
+        "width": 1430,
+        "yaw": 85.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-11T12:28:38Z",
+      "model": "donkey.bbmodel",
+      "number": 15,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 781,
+        "frames": 1117,
+        "length": 18.6,
+        "playing": false
+      },
+      "point": null,
+      "reply": {
+        "at": "2026-12-11T12:58:07Z",
+        "change": null,
+        "text": "Your note was on an older build (12:25). There the forelegs swung straight forward from under the lying body and came out through the chest: the joint check showed 2 texels through the chest and neck. Getting up is rebuilt: at 12.4-13.2 s the chest lifts 14 degrees about the rump's back edge while the forelegs unfold only part way (still under the chest, 0.2 texel off the ground); at 14.0 s it sits up on straight forelegs (32 degrees); at 15.3 s the hind end rises. No leg passes through the body any more (joints: 0 at those times). Please play it again from about 11 s."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "What is this, the wake up animation part of sleep looks terrible",
+      "version": {
+        "built": "2026-12-11T12:25:08Z",
+        "hash": "1b01d25b7c55"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 781,
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
       }
     }
   ]
