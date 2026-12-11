@@ -16,17 +16,23 @@ PALE = ramp("pike_belly")          # 0 .. 3
 CARAPACE = ["shell", "dome"]
 FLIPPERS = ["front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left"]
 SEAMS_Z = (-2.5, 1.5)              # seams between the vertebral scutes on the dome
-DOME_EDGE = 5                      # the costal scutes start at the dome's side
+COSTAL_SEAMS_Z = (-0.5, 3.5)       # seams between the costal scutes, on the dome's flanks
+VERTEBRAL = 3                      # the vertebral scutes run down the dome's middle, |x| < 3
 
 
 def carapace(p):
-    """Lighter on top and towards the front, dark streaks radiating from each scute's back edge."""
-    value = 3.2 + 0.8 * (p.ny > 0.5) - 0.7 * (np.abs(p.nx) > 0.5) - 1.0 * (p.nz > 0.5) - 0.06 * p.z
+    """Lightest on the dome's crown, a step darker on its flanks and on the rim, darkest on the rim's
+    sides, so the shell reads as rounded; dark streaks radiate from each scute's back edge."""
+    top, side, rim = p.ny > 0.5, np.abs(p.nx) > 0.5, p.cube == "shell"
+    value = 3.4 + 0.8 * top - 0.7 * side - 1.0 * (p.nz > 0.5) - 0.06 * p.z - 0.9 * rim
     angle = np.arctan2(np.abs(p.x), p.z + 9)
     streak = ((angle * 7 + 1.2 * p.noise(3, seed=4)) % 1) < 0.35
-    value = value - 1.3 * (streak & (p.ny > 0.5))
-    seam = (p.ny > 0.5) & (np.any([np.abs(p.z - z) < 0.5 for z in SEAMS_Z], axis=0) & (np.abs(p.x) < DOME_EDGE)
-                           | (p.cube == "shell") & (np.abs(np.abs(p.x) - DOME_EDGE - 0.5) < 0.5))
+    value = value - 1.3 * (streak & (top | side & ~rim))
+    dome = p.cube == "dome"
+    vertebral = top & (np.abs(p.x) < VERTEBRAL)
+    seam = dome & (vertebral & np.any([np.abs(p.z - z) < 0.5 for z in SEAMS_Z], axis=0)
+                   | top & (np.abs(np.abs(p.x) - VERTEBRAL - 0.5) < 0.5)
+                   | ~vertebral & np.any([np.abs(p.z - z) < 0.5 for z in COSTAL_SEAMS_Z], axis=0))
     value = np.where(seam, 0.8, value)
     rim = (p.cube == "shell") & (np.abs(p.nx) > 0.5) & (p.y < 3)    # the shell's lower edge, in shade
     return np.clip(value - 0.8 * rim - 0.7 * (p.joint < 1), 0.8, 5.0)

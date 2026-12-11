@@ -1,11 +1,11 @@
 """The green sea turtle (the main model: the adult female, the one that nests).
 
-Size: card 1.3 x 0.4 x 1.1 blocks -> 21 long, 6 high, 18 wide texels. The shell is 16 long and 14
+Size: card 1.3 x 0.45 x 1.1 blocks -> 21 long, 7 high, 18 wide texels. The shell is 16 long and 14
 wide (1.0 x 0.88 m; a large adult's carapace is about 1.0 x 0.85 m); the head adds 5 in front.
 The front flippers, swept back at rest, reach past the card's width (see measure).
 
 Part list (texels, w x h x l):
-  body                  belly 12x2x14 (the plastron), shell 14x3x16 (the carapace), dome 10x1x12 on it
+  body                  belly 12x2x14 (the plastron), shell 14x2x16 (the carapace's rim), dome 12x3x14 on it
     head                head 6x4x6, 5 in front of the shell, 1 inside it
     front_leg_right/left  flipper 8x1x4, from the shoulder out, swept back 55 degrees, flat on the sand
     hind_leg_right/left   flipper 4x1x5, from the hip back, turned out 25 degrees
@@ -15,9 +15,9 @@ Proportion sheet (against the shell length 16):
   head 6 long = 0.38, 5 of it in front; 6 wide = 0.43 of the shell's width 14: a vanilla-large head
   front flipper 8 = 0.5 (real: about 0.5 of the carapace)
   hind flipper 5 = 0.31, 2 of it past the shell's back
-  height 6 = 0.38: low and flat; the shell's top at y 6, the head's top at y 5
+  height 7 = 0.44: low, but domed: the rim's top at y 4, the dome's at y 7, the head's at y 5
 
-Signature features: the low, wide shell with its dome, the long swept-back front flippers, the
+Signature features: the wide shell, its dome rising 3 above a 2-high rim, the long swept-back front flippers, the
 blunt head with a short beak (painted).
 
 Face (front, 6 wide, top row first; E eye, B beak, M mouth line):
@@ -34,7 +34,7 @@ from brutalvanilla.build import Box, Model, Part, mirror
 
 import texture
 
-SHELL = (14, 3, 16)
+SHELL = (14, 2, 16)
 # The flippers reach further into the belly than they show (front 4, hind 3 texels), so they can
 # slide in and out of their socket in the walk without a gap opening.
 FRONT_FLIPPER = (11, 1, 4)
@@ -61,12 +61,12 @@ NECK = (0, 3, -8)
 
 
 # The body by form: belly, shell, dome and head as (size, corner); the flippers' pivots. The young
-# (a hatchling) has a smaller, flatter shell, so its head and flippers are large against it; the
+# (a hatchling) has a smaller shell, domed as the adult's, so its head and flippers are large against it; the
 # flippers keep their reach, so the walk fits every form. The male has the long tail.
 BODIES = {
-    None: {"belly": ((12, 2, 14), (-6, 0, -7)), "shell": (SHELL, (-7, 2, -8)), "dome": ((10, 1, 12), (-5, 5, -6)),
+    None: {"belly": ((12, 2, 14), (-6, 0, -7)), "shell": (SHELL, (-7, 2, -8)), "dome": ((12, 3, 14), (-6, 4, -7)),
            "head": ((6, 4, 6), (-3, 1, -13)), "neck": NECK, "front": (6, 1, -4), "hind": (4, 1, 6)},
-    "young": {"belly": ((8, 2, 10), (-4, 0, -5)), "shell": ((10, 2, 12), (-5, 2, -6)), "dome": ((6, 1, 8), (-3, 4, -4)),
+    "young": {"belly": ((8, 2, 10), (-4, 0, -5)), "shell": ((10, 1, 12), (-5, 2, -6)), "dome": ((8, 2, 10), (-4, 3, -5)),
               "head": ((6, 4, 5), (-3, 1, -10)), "neck": (0, 3, -6), "front": (4, 1, -3), "hind": (3, 1, 4)},
 }
 BODIES["male"] = BODIES[None]
