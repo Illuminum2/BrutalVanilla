@@ -117,7 +117,7 @@ def antler(p):
 
 def antler_tip(p):
     """The polished tips of the tines: pale bone on the outer third."""
-    end = ~starts(p, "beam_1") & (tip_share(p) < 0.34)
+    end = ~starts(p, "beam_1") & ~starts(p, "beam_2") & (tip_share(p) < 0.34)
     return np.where(end, 1.4 + light(p) * 0.5 - tip_share(p) * 2, np.nan)
 
 

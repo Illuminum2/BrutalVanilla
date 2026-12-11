@@ -8,8 +8,8 @@ deeper in the body than the red deer (22 at the withers here, 1.2 to 1.3 m in li
 Approach: blocky (style guide; owner's rule from PR #72): one box per body part, the body two
 shaped boxes as the red deer's, the muzzle tipped nose-down as the badger's; the mane, belly,
 rump patch, pale band above the hooves and the hooves themselves painted. Only the antlers are
-built in detail: 1-texel tines in 3D. The shovel brow tine many bulls have was tried and left
-out (notes 2 to 5): a plain brow tine on both sides.
+built in detail: 1-texel beams and tines in 3D, the brow tine a plate on edge low over the face
+(the shovel; left out in notes 2 to 5, back at the owner's pass).
 
 Part list (texels, w x h x l):
   body              chest 8x9x11 (the withers at y 19), rump 8x7x9 (top y 18): 8 wide (note 6)
@@ -17,16 +17,17 @@ Part list (texels, w x h x l):
       head          skull 8x6x7; rests 10 degrees back: the face 25 degrees nose-down
         muzzle      6x5x5, broad and blunt, tipped 8 degrees further nose-down (MUZZLE_TIP)
         ear_right/left      3x4x1, short, splayed out
-        antler_right/left   1 texel thick, in 3D (antler()): beam_1 10 back and out, beam_2 9
-                            curving forward, bez 5 forward and up, a back tine 3, two crown
-                            tines 4, a brow tine 1x4x1 over the face
+        antler_right/left   1 texel thick, in 3D (antler()): beam_1 9 back and out, beam_2 8
+                            up and in, beam_3 6 curving forward, the shovel 1x7x2 low over the
+                            face, bez 6 forward and up, a back tine 3, crown tines 4 and 3;
+                            the cow's two thirds as long, 6 boxes a side
     front_leg_right/left   2x14x2 columns, pivot at the shoulder (y 13)
     hind_leg_right/left    2x15x4 columns, pivot at the hip (y 14); deeper than the forelegs, the
                            haunch's thickness without a thigh box
                            (notes 9-11: the thigh stuck out of the rump's side and swung through it)
     every leg 1 texel in from the body's side, so no leg face lies in the body's side plane
     tail            2x4x1
-  26 boxes (red deer 31), 14 of them the antlers, the signature feature.
+  28 boxes (red deer 31), 16 of them the antlers, the signature feature.
 
 Proportion sheet (against the body length 20 = chest 11 + rump 9):
   head 12 long (skull 7 + muzzle 5) = 0.60; red deer 11/21 = 0.52: a reindeer's head is long and
@@ -113,25 +114,31 @@ LATE = {"ear_right": 0.08, "ear_left": 0.08, "tail": 0.12}
 
 
 # The right antler in 3D: every segment a 1-texel column in a part of its own, at its angle (pitch,
-# yaw, roll; -x tips it forward, +y turns it in towards the head's middle, -z out). The beam sweeps
-# back and out, then curves forward, so the antlers form a big C from the side; brow and bez point
-# forward over the face. Rows: name, parent, base (the pivot), size, corner offset from the base
-# (None: the box starts at the base), rotation.
+# yaw, roll; -x tips it forward, +y turns it in towards the head's middle, -z out). A reindeer's:
+# the beam in three stretches, sweeping back and out along the neck (beam_1), turning up (beam_2)
+# and curving forward at the top (beam_3), a big C from the side; the brow tine a plate on edge
+# low over the face (the shovel), the bez above it forward and up, a short back tine at the bend
+# and two crown tines up off the top stretch. Rows: name, parent, base (the pivot), size, corner
+# offset from the base (None: the box starts at the base), rotation.
 ANTLER = (
-    ("beam_1", None, (2, 27, -8), (1, 10, 1), None, (60, 0, -40)),
-    ("brow", "beam_1", (2, 28, -8), (1, 4, 1), (0, -1, 0), (-145, 20, 0)),   # over the face (note 5)
-    ("bez", "beam_1", (2, 30, -8), (1, 6, 1), (0, -1, 0), (-120, 15, 0)),
-    ("back", "beam_1", (2, 35, -8), (1, 3, 1), None, (40, 0, 0)),
-    ("beam_2", "beam_1", (2, 36, -8), (1, 9, 1), None, (-75, 0, 10)),
-    ("crown_1", "beam_2", (2, 43, -8), (1, 4, 1), None, (-40, 20, 0)),
-    ("crown_2", "beam_2", (2, 45, -8), (1, 4, 1), None, (20, -10, 0)),
+    ("beam_1", None, (2, 27, -8), (1, 9, 1), None, (72, 0, -28)),
+    ("brow", "beam_1", (2, 28, -8), (1, 7, 2), (0, -1, -1), (-150, 12, 0)),   # the shovel
+    ("bez", "beam_1", (2, 30, -8), (1, 6, 1), (0, -1, 0), (-112, -8, 0)),
+    ("back", "beam_1", (2, 35, -8), (1, 3, 1), None, (25, 0, 0)),
+    ("beam_2", "beam_1", (2, 35, -8), (1, 8, 1), None, (-62, 0, 24)),
+    ("beam_3", "beam_2", (2, 42, -8), (1, 6, 1), None, (-55, 0, 8)),
+    ("crown_1", "beam_3", (2, 44, -8), (1, 4, 1), None, (60, 0, 0)),
+    ("crown_2", "beam_3", (2, 46, -8), (1, 3, 1), None, (55, 0, 0)),
 )
-# The cow's: shorter beams, a brow tine and one crown tine (the beam's tip the other).
+# The cow's: the same build, thinner and about two thirds as long, the brow a plain tine, one
+# crown tine and no back tine.
 FEMALE_ANTLER = (
-    ("beam_1", None, (2, 27, -8), (1, 7, 1), None, (60, 0, -40)),
-    ("brow", "beam_1", (2, 28, -8), (1, 3, 1), (0, -1, 0), (-145, 20, 0)),
-    ("beam_2", "beam_1", (2, 33, -8), (1, 6, 1), None, (-75, 0, 10)),
-    ("crown_1", "beam_2", (2, 37, -8), (1, 3, 1), None, (-40, 20, 0)),
+    ("beam_1", None, (2, 27, -8), (1, 6, 1), None, (72, 0, -28)),
+    ("brow", "beam_1", (2, 28, -8), (1, 4, 1), (0, -1, 0), (-150, 12, 0)),
+    ("bez", "beam_1", (2, 29, -8), (1, 3, 1), (0, -1, 0), (-112, -8, 0)),
+    ("beam_2", "beam_1", (2, 32, -8), (1, 5, 1), None, (-62, 0, 24)),
+    ("beam_3", "beam_2", (2, 36, -8), (1, 4, 1), None, (-55, 0, 8)),
+    ("crown_1", "beam_3", (2, 38, -8), (1, 3, 1), None, (60, 0, 0)),
 )
 
 
