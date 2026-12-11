@@ -49,12 +49,16 @@ from brutalvanilla.build import Box, Model, Part, mirror
 import texture
 
 SHELL_WIDTH = 6
-BANDS_HEIGHT = 5          # a texel higher than the shields: the dome's step; the underside level (note 4)
-SHIELD_HEIGHT = 4
 SHELL_BOTTOM = 1          # the shell's flat underside; the legs show 1 texel below it (note 3)
-BANDS_LENGTH = 3
 SHIELD_LENGTH = 2
 LEG = (1, 2, 1)           # 1 texel showing below the shields (note 3: legs were a texel too high)
+# The measures a form changes. The young (the pup): a shell a texel lower and a band shorter, so the same head
+# reads larger against it; a short, low snout; small ears; a stub of a tail.
+MEASURES = {
+    None: {"bands_height": 5, "shield_height": 4, "bands_length": 3, "snout": (2, 2, 1), "ear": (1, 2, 1), "tail": (2, 1, 2)},
+    "young": {"bands_height": 4, "shield_height": 3, "bands_length": 2, "snout": (2, 1, 1), "ear": (1, 1, 1), "tail": (2, 1, 1)},
+}
+# BANDS_HEIGHT is a texel higher than the shields: the dome's step; the underside level (note 4).
 EAR_SPLAY = 15            # degrees each ear leans outward
 EAR_BACK = 35             # degrees each ear lies back (note 7)
 TAIL_DROOP = 25
@@ -68,8 +72,6 @@ RUN = 0.36   # seconds a trot cycle: short steps at a high rate
 LEGS = ("front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left")
 FRONT = ("front_leg_right", "front_leg_left")
 HIND = ("hind_leg_right", "hind_leg_left")
-FRONT_HINGE = (0, 5, -1)     # shell_front's pivot: the head turns with the shoulder shield about it
-REAR_HINGE = (0, 5, 2)       # shell_rear's pivot: the tail turns with the hip shield about it
 HIP = (0, 1, 3)              # under the hip shield: the body tips nose-down about here (dig, eat)
 
 # Poses (offsets from rest). On the head, -x tips the snout down. A box shell cannot close into a sphere: rolled
@@ -106,30 +108,32 @@ def leg(name, x, z):
 
 def build(form=None):
     mob = Model("three_banded_armadillo")
+    m = MEASURES[form]
     half = SHELL_WIDTH // 2
-    shield_top = SHELL_BOTTOM + SHIELD_HEIGHT
+    shield_top = SHELL_BOTTOM + m["shield_height"]
+    back = m["bands_length"] - 1           # the bands run z -1 .. back
 
     body = mob.add(Part("body", pivot=(0, SHELL_BOTTOM + 2, 0)))
-    bands = body.add(Box("bands", (SHELL_WIDTH, BANDS_HEIGHT, BANDS_LENGTH))).at((-half, SHELL_BOTTOM, -1))
+    bands = body.add(Box("bands", (SHELL_WIDTH, m["bands_height"], m["bands_length"]))).at((-half, SHELL_BOTTOM, -1))
 
     front = body.add(Part("shell_front", pivot=(0, shield_top, -1)))
-    shoulder = front.add(Box("shoulder_shield", (SHELL_WIDTH, SHIELD_HEIGHT, SHIELD_LENGTH))).attach(bands, "front", align=["bottom"])
-    rear = body.add(Part("shell_rear", pivot=(0, shield_top, BANDS_LENGTH - 1)))
-    hip = rear.add(Box("hip_shield", (SHELL_WIDTH, SHIELD_HEIGHT, SHIELD_LENGTH))).attach(bands, "back", align=["bottom"])
+    shoulder = front.add(Box("shoulder_shield", (SHELL_WIDTH, m["shield_height"], SHIELD_LENGTH))).attach(bands, "front", align=["bottom"])
+    rear = body.add(Part("shell_rear", pivot=(0, shield_top, back)))
+    hip = rear.add(Box("hip_shield", (SHELL_WIDTH, m["shield_height"], SHIELD_LENGTH))).attach(bands, "back", align=["bottom"])
 
     head = body.add(Part("head", pivot=(0, 3, -3)))
     skull = head.add(Box("skull", (4, 3, 2))).attach(shoulder, "front", align=["bottom"])   # flush: no coplanar overlap
-    head.add(Box("snout", (2, 2, 1))).attach(skull, "front", align=["bottom"])
+    head.add(Box("snout", m["snout"])).attach(skull, "front", align=["bottom"])
     ear = head.add(Part("ear_right", pivot=(1, 4, -5), rotation=(EAR_BACK, 0, -EAR_SPLAY)))
-    ear.add(Box("ear_right", (1, 2, 1))).attach(skull, "top", align=["right", "front"])
+    ear.add(Box("ear_right", m["ear"])).attach(skull, "top", align=["right", "front"])
     head.add(mirror(ear))
 
-    for right in (leg("front_leg_right", 1, -2), leg("hind_leg_right", 1, 2)):
+    for right in (leg("front_leg_right", 1, -2), leg("hind_leg_right", 1, back)):
         body.add(right)
         body.add(mirror(right))
 
     tail = body.add(Part("tail", rotation=(TAIL_DROOP, 0, 0)))
-    tail_box = tail.add(Box("tail", (2, 1, 2))).attach(hip, "back", align=["bottom"], offset={"top": 1})   # note 3: 2 -> 1 high
+    tail_box = tail.add(Box("tail", m["tail"])).attach(hip, "back", align=["bottom"], offset={"top": 1})   # note 3: 2 -> 1 high
     tail.pivot = tail_box.point("front", "top")
 
     walk(mob)
@@ -142,8 +146,9 @@ def build(form=None):
     eat_ground(mob)
     sleep(mob)
 
-    mob.add_texture(mob.name, texture.paint(mob))
-    mob.add_texture(f"{mob.name}_blink", texture.paint(mob, blink=True))
+    name = mob.name if form is None else f"{mob.name}_{form}"
+    mob.add_texture(name, texture.paint(mob, form=form))
+    mob.add_texture(f"{name}_blink", texture.paint(mob, blink=True, form=form))
     return mob
 
 

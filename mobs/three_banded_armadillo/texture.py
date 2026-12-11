@@ -22,10 +22,13 @@ CLAW = ramp("capercaillie_horn")
 SHELL = ["bands", "shoulder_shield", "hip_shield"]
 SKIN_CUBES = ["snout", "ear_right", "ear_left", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left"]
 
-# Snout front, 2 x 2: the dark nose pad on the top row, skin below.
+# Snout front, 2 x 2: the dark nose pad on the top row, skin below. The pup's snout is 2 x 1: the nose pad only.
 NOSE = """
     d1 d1
     s1 s1
+"""
+NOSE_YOUNG = """
+    d1 d1
 """
 
 
@@ -35,13 +38,16 @@ def light(p):
     return value + (p.y - 3) / 4 - (p.joint < 1) * 1.0
 
 
-def armour(p):
-    """The shell: yellow-brown with darker seams between the scutes; the middle band darker."""
-    value = 4.2 + light(p)
+def armour(p, young=False):
+    """The shell: yellow-brown with darker seams between the scutes; the middle band darker. The pup's is soft
+    and pale, the seams faint."""
+    value = 4.2 + light(p) + young * 1.6
     seam = p.noise(0.8, seed=5) < 0.3
-    value -= seam * 1.5
+    value -= seam * (0.6 if young else 1.5)
     band = np.floor(p.z + 1)                         # bands z -1..2: 0, 1, 2 front to back
     on_bands = p.cube == "bands"
+    if young:
+        return value + on_bands * 0.4 - on_bands * (band == 1) * 0.8   # two bands only on the pup's short middle
     value += on_bands * (0.6 - (band == 1) * 1.6)    # raised, and three of them
     return value
 
@@ -67,21 +73,22 @@ def within(rule, low, high):
     return lambda p: np.clip(rule(p), low, high - 0.01)
 
 
-def paint(model, blink=False, coat=None):
-    """Paint the main texture; with blink=True the same with the eyes shut."""
+def paint(model, blink=False, coat=None, form=None):
+    """Paint the main texture, or the young's (form="young": a pale soft shell); with blink=True the eyes shut."""
     sheet = Sheet(model.read())
-    sheet.shade(ARMOUR, within(break_up(armour, shift=1.0, speckle=0.04), 1, 7), cubes=SHELL)
+    young = form == "young"
+    sheet.shade(ARMOUR, within(break_up(lambda p: armour(p, young), shift=1.0, speckle=0.04), 1, 7), cubes=SHELL)
     sheet.shade(SKIN, break_up(lambda p: 2.2 - (p.joint < 1), shift=0.8), cubes=SHELL, faces="down")   # the hairy belly
     sheet.shade(SKIN, within(break_up(skin, shift=0.8, speckle=0.03), 0, 4), cubes=SKIN_CUBES + ["skull"])
-    sheet.shade(ARMOUR, within(break_up(head_shield, shift=0.8, speckle=0.03), 1, 7), cubes="skull",
+    sheet.shade(ARMOUR, within(break_up(lambda p: head_shield(p) + young * 1.6, shift=0.8, speckle=0.03), 1, 7), cubes="skull",
                 where=lambda p: (p.ny > 0.5) | (p.y > 3))
-    sheet.shade(ARMOUR, within(break_up(tail, shift=0.6), 1, 7), cubes="tail")
+    sheet.shade(ARMOUR, within(break_up(lambda p: tail(p) + young * 1.6, shift=0.6), 1, 7), cubes="tail")
     # The front claws: the long middle claws the animal walks on, the bottom row of the front legs.
     sheet.shade(CLAW, lambda p: 2 - (np.abs(p.nx) > 0.5), cubes=["front_leg_right", "front_leg_left"],
                 where=lambda p: (p.y < 1) & (p.ny > -0.5))
     # The ears' inner side, facing forward: a shade darker.
     sheet.shade(SKIN, lambda p: 1.2, cubes=["ear_right", "ear_left"], faces="north")
-    sheet.feature("snout", "north", NOSE, {"d": DARK, "s": SKIN})
+    sheet.feature("snout", "north", NOSE_YOUNG if young else NOSE, {"d": DARK, "s": SKIN})
     # The eyes: small, dark, on the skull's sides at the front, in the skin row under the head shield.
     eye = lambda p: (np.abs(p.nx) > 0.5) & (p.z < -4) & (p.y > 2) & (p.y < 3)
     if blink:
