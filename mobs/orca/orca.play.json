@@ -1,0 +1,186 @@
+{
+  "format": 2,
+  "id": "orca",
+  "clips": {
+    "swim": {
+      "play": "gait",
+      "length": 1.2,
+      "loops": true,
+      "parts": [
+        "body",
+        "fin_left",
+        "fin_right",
+        "head",
+        "tail",
+        "tail_fin"
+      ],
+      "claims": [
+        "fin_left",
+        "fin_right",
+        "tail_fin"
+      ]
+    },
+    "breathe": {
+      "play": "ambient",
+      "length": 6.0,
+      "loops": true,
+      "parts": [
+        "body",
+        "fin_left",
+        "fin_right",
+        "fin_top",
+        "head",
+        "tail"
+      ],
+      "anchor": "body"
+    },
+    "sway": {
+      "play": "ambient",
+      "length": 8.0,
+      "loops": true,
+      "parts": [
+        "fin_left",
+        "fin_right",
+        "tail_fin"
+      ],
+      "anchor": "fin_right"
+    },
+    "fin_flick_right": {
+      "of": "fin_flick",
+      "play": "gesture",
+      "length": 0.8,
+      "loops": false,
+      "parts": [
+        "fin_right"
+      ],
+      "claims": [
+        "fin_right"
+      ],
+      "anchor": "fin_right",
+      "every": [
+        6,
+        16
+      ]
+    },
+    "fin_flick_left": {
+      "of": "fin_flick",
+      "play": "gesture",
+      "length": 0.8,
+      "loops": false,
+      "parts": [
+        "fin_left"
+      ],
+      "claims": [
+        "fin_left"
+      ],
+      "anchor": "fin_left",
+      "every": [
+        6,
+        16
+      ]
+    },
+    "surface": {
+      "play": "action",
+      "length": 3.5,
+      "loops": false,
+      "parts": [
+        "body",
+        "head",
+        "tail",
+        "tail_fin"
+      ],
+      "claims": [
+        "body"
+      ],
+      "with": []
+    },
+    "breach": {
+      "play": "action",
+      "length": 3.6,
+      "loops": false,
+      "parts": [
+        "body",
+        "fin_left",
+        "fin_right",
+        "tail",
+        "tail_fin"
+      ],
+      "claims": [
+        "body",
+        "tail",
+        "tail_fin",
+        "fin_right",
+        "fin_left"
+      ],
+      "with": []
+    },
+    "spyhop": {
+      "play": "action",
+      "length": 6.6,
+      "loops": false,
+      "parts": [
+        "body",
+        "fin_left",
+        "fin_right",
+        "head",
+        "tail",
+        "tail_fin"
+      ],
+      "claims": [
+        "body",
+        "head",
+        "tail",
+        "fin_right",
+        "fin_left"
+      ],
+      "loop": [
+        1.6,
+        4.8
+      ],
+      "with": []
+    },
+    "tail_slap": {
+      "play": "action",
+      "length": 2.2,
+      "loops": false,
+      "parts": [
+        "body",
+        "tail",
+        "tail_fin"
+      ],
+      "claims": [
+        "body",
+        "tail",
+        "tail_fin"
+      ],
+      "with": []
+    },
+    "attack": {
+      "play": "action",
+      "length": 1.4,
+      "loops": false,
+      "parts": [
+        "body",
+        "head",
+        "jaw",
+        "tail"
+      ],
+      "claims": [
+        "body",
+        "head",
+        "tail"
+      ],
+      "with": [
+        "swim"
+      ],
+      "marks": {
+        "hit": 0.62
+      },
+      "travel": {
+        "forward": 1.5,
+        "from": 0.25,
+        "to": 0.62
+      }
+    }
+  }
+}
