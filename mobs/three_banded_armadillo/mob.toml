@@ -1,0 +1,16 @@
+id = "three_banded_armadillo"
+name = "Three-banded armadillo"
+rig = "quadruped"
+tier = "common"
+real_animal = "Brazilian three-banded armadillo (Tolypeutes tricinctus)"
+habitat = "Savanna and dry badlands with scrub"
+size = { length = 0.7, height = 0.5, width = 0.45 }   # blocks, standing
+neighbours = ["armadillo", "rabbit"]
+stage = "concept"
+source = "script"
+palettes = []
+authors = ["Illuminum2"]
+tools = "build.py with a coding agent"
+
+[forms]
+young = "pup with a soft pale shell and a short snout"
