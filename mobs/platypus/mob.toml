@@ -1,0 +1,19 @@
+id = "platypus"
+name = "Platypus"
+rig = "quadruped"
+tier = "common"
+real_animal = "Platypus (Ornithorhynchus anatinus)"
+habitat = "Quiet rivers, creeks and pools with earth banks, in forest and wet woodland"
+size = { length = 0.6, height = 0.2, width = 0.3 }   # blocks, standing
+neighbours = ["axolotl", "frog", "turtle"]
+stage = "concept"
+source = "script"
+palettes = []
+authors = ["Illuminum2"]
+tools = "build.py with a coding agent"
+
+[forms]
+young = "puggle with a short soft bill, a round body and a short tail"
+
+[coats]
+shiny = "fur glowing blue-green, as a real platypus looks under ultraviolet light, the bill and feet staying dark; rare, about 1 in 100 anywhere it lives"
