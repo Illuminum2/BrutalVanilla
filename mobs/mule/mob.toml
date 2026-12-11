@@ -8,7 +8,7 @@ size = { length = 2.3, height = 1.55, width = 0.65 }   # blocks, standing
 neighbours = ["mule", "horse", "donkey"]
 stage = "animated"
 source = "script"
-palettes = ["red_deer_coat", "bear_muzzle", "badger_dark"]
+palettes = ["red_deer_coat", "bear_muzzle", "badger_dark", "boar_bristle", "lynx_fur_red", "lynx_fur_grey"]
 authors = ["Illuminum2"]
 tools = "build.py with a coding agent"
 
