@@ -73,10 +73,6 @@ replaces = ["ginger", "orange"]
 kind = "morph"
 means = "All white"
 
-[coats.shiny]
-kind = "morph"
-means = "A rare glowing coat, far rarer than any other morph: the fur lit in a colour the animal shows under ultraviolet light"
-
 [coats.calico]
 kind = "morph"
 means = "White with patches of black and red"
