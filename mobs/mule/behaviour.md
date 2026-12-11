@@ -3,7 +3,7 @@
 ## Summary
 
 - The rework of vanilla's mule: a calm, sure-footed farm animal, saddled, ridden and given a chest as in vanilla.
-- It reads as a horse's body and legs with a donkey's long ears, heavy straight head, short upright mane and thin tail.
+- It reads as a horse's body and legs with a donkey's long ears, heavy straight head, short upright mane, and a horse-like tail only a little thinner (the contributor chose it over the idea's thin tail).
 - Animations: `walk`, `trot`, `run`, `graze`, `sleep` and the kick (`attack`); standing is the rest pose with `breathe` and `sway`, and `ear_flick` and `tail_swish` on top.
 - The long ears are its liveliest part: they follow late in every step and flick on their own.
 - Walk: a four-beat lateral-sequence walk up to about 1.6 blocks per second, a trot up to about 4, a gallop up to about 11.
@@ -32,7 +32,7 @@ Only what the idea leaves open, or the real animal does differently:
 | `breathe` | always (ambient) | `body` widens and narrows, one breath in about 2.5 s |
 | `sway` | always (ambient) | `head` drifts a little to each side and nods |
 | `ear_flick` | at random, every 3 to 10 s | one long ear swivels back and returns |
-| `tail_swish` | at random, every 4 to 12 s | `tail` swishes to one side and back, the tuft late |
+| `tail_swish` | at random, every 4 to 12 s | `tail` swishes to one side and back, `tail_hair` late |
 
 ## Gait
 

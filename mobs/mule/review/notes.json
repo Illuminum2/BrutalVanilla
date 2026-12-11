@@ -6,10 +6,17 @@
       "open_notes": [],
       "page_lang": "en",
       "stage": "concept"
+    },
+    {
+      "at": "2026-12-11T22:02:41Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "model"
     }
   ],
   "mob": "mule",
-  "next": 2,
+  "next": 3,
   "notes": [
     {
       "camera": null,
@@ -110,6 +117,73 @@
       },
       "stage": "concept",
       "status": "accepted",
+      "text": ""
+    },
+    {
+      "camera": null,
+      "created": "2026-12-11T21:57:43Z",
+      "model": null,
+      "number": 2,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-11T21:56:58Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Keep the haired tail"
+              ],
+              "text": ""
+            },
+            "header": "Tail",
+            "kind": "single",
+            "options": [
+              {
+                "description": "2x5x2 dock + 4x10x2 hair",
+                "label": "Keep the haired tail",
+                "recommended": true
+              },
+              {
+                "description": "a thin 2-wide dock with a small tuft at the end, as the idea says",
+                "label": "Donkey-like thin tail",
+                "recommended": false
+              }
+            ],
+            "question": "The idea asks for a thin tail, but a mule's tail is haired from near the dock like a horse's, only somewhat thinner (a bare dock with an end tassel is the donkey's; see the side references). I built it that way: a 2x5 dock and 4x10 hair below, hanging nearly straight. Keep it?"
+          },
+          {
+            "answer": {
+              "picked": [
+                "Set the card to 2.3"
+              ],
+              "text": ""
+            },
+            "header": "Length",
+            "kind": "single",
+            "options": [
+              {
+                "description": "keep the model",
+                "label": "Set the card to 2.3",
+                "recommended": true
+              },
+              {
+                "description": "body 25 -> 22 texels and the neck leaning less",
+                "label": "Shorten the model to 2.1",
+                "recommended": false
+              }
+            ],
+            "question": "Nose to buttock the model is 37 texels = 2.3 blocks; the card says 2.1. The withers are right (24 texels = 1.5 blocks); the extra is the long head and neck reaching forward, about as on a real mule (head-body roughly 2.0 to 2.4 m). Which way?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-11T21:57:55Z",
+        "change": "2bb910e44cf4",
+        "text": "Tail kept: 2x5x2 dock + 4x10x2 hair, 4 degrees back. Card length 2.1 -> 2.3 blocks (model nose to buttock 37 texels = 2.31). behaviour.md and the card's tail lines updated; check clean."
+      },
+      "stage": "model",
+      "status": "resolved",
       "text": ""
     }
   ]
