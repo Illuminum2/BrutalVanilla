@@ -1,0 +1,182 @@
+{
+  "format": 2,
+  "id": "brown_throated_sloth",
+  "clips": {
+    "walk": {
+      "play": "gait",
+      "length": 2.0,
+      "loops": true,
+      "parts": [
+        "body",
+        "front_leg_left",
+        "front_leg_right",
+        "head",
+        "hind_leg_left",
+        "hind_leg_right"
+      ],
+      "claims": [
+        "body",
+        "front_leg_left",
+        "front_leg_right",
+        "hind_leg_left",
+        "hind_leg_right"
+      ],
+      "stride": 0.164
+    },
+    "breathe": {
+      "play": "ambient",
+      "length": 6.0,
+      "loops": true,
+      "parts": [
+        "body",
+        "front_leg_left",
+        "front_leg_right",
+        "head",
+        "hind_leg_left",
+        "hind_leg_right"
+      ],
+      "anchor": "body"
+    },
+    "sway": {
+      "play": "ambient",
+      "length": 12.0,
+      "loops": true,
+      "parts": [
+        "head"
+      ],
+      "anchor": "head"
+    },
+    "climb": {
+      "play": "gait",
+      "length": 3.0,
+      "loops": true,
+      "parts": [
+        "body",
+        "front_leg_left",
+        "front_leg_right",
+        "head",
+        "hind_leg_left",
+        "hind_leg_right"
+      ],
+      "claims": [
+        "body",
+        "front_leg_left",
+        "front_leg_right",
+        "hind_leg_left",
+        "hind_leg_right"
+      ]
+    },
+    "hang": {
+      "play": "action",
+      "length": 14.4,
+      "loops": false,
+      "parts": [
+        "body",
+        "front_leg_left",
+        "front_leg_right",
+        "head",
+        "hind_leg_left",
+        "hind_leg_right"
+      ],
+      "claims": [
+        "body",
+        "head",
+        "front_leg_right",
+        "front_leg_left",
+        "hind_leg_right",
+        "hind_leg_left"
+      ],
+      "loop": [
+        3.4,
+        11.4
+      ],
+      "with": []
+    },
+    "browse": {
+      "play": "action",
+      "length": 9.0,
+      "loops": false,
+      "parts": [
+        "front_leg_right",
+        "head"
+      ],
+      "claims": [
+        "front_leg_right",
+        "head"
+      ],
+      "loop": [
+        1.6,
+        7.6
+      ],
+      "with": []
+    },
+    "swim": {
+      "play": "gait",
+      "length": 2.4,
+      "loops": true,
+      "parts": [
+        "body",
+        "front_leg_left",
+        "front_leg_right",
+        "head",
+        "hind_leg_left",
+        "hind_leg_right"
+      ],
+      "claims": [
+        "body",
+        "front_leg_left",
+        "front_leg_right",
+        "hind_leg_left",
+        "hind_leg_right"
+      ]
+    },
+    "sleep": {
+      "play": "action",
+      "length": 14.0,
+      "loops": false,
+      "parts": [
+        "body",
+        "front_leg_left",
+        "front_leg_right",
+        "head",
+        "hind_leg_left",
+        "hind_leg_right"
+      ],
+      "claims": [
+        "body",
+        "head",
+        "front_leg_right",
+        "front_leg_left",
+        "hind_leg_right",
+        "hind_leg_left"
+      ],
+      "loop": [
+        3.0,
+        9.0
+      ],
+      "with": [],
+      "hurry": {
+        "from": 9.3,
+        "to": 14.0,
+        "least": 1.5
+      }
+    },
+    "attack": {
+      "play": "action",
+      "length": 2.0,
+      "loops": false,
+      "parts": [
+        "front_leg_right",
+        "head"
+      ],
+      "claims": [
+        "front_leg_right",
+        "head"
+      ],
+      "with": [],
+      "marks": {
+        "hit": 1.0
+      }
+    }
+  }
+}
