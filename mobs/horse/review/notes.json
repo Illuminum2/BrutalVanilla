@@ -13,10 +13,17 @@
       "open_notes": [],
       "page_lang": "en",
       "stage": "model"
+    },
+    {
+      "at": "2026-12-11T13:19:10Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "texture"
     }
   ],
   "mob": "horse",
-  "next": 9,
+  "next": 12,
   "notes": [
     {
       "camera": null,
@@ -560,6 +567,140 @@
         "sheet": false,
         "tab": "model"
       }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 882,
+        "part": null,
+        "pitch": -2.0,
+        "time": 0.0,
+        "width": 853,
+        "yaw": 77.0,
+        "zoom": 0.94
+      },
+      "created": "2026-12-11T12:52:09Z",
+      "model": "horse.bbmodel",
+      "number": 9,
+      "original": "was hast du mit dem pferd gemacht du hast es vergewaltigt es sieht aus wie ein capybara auf crack",
+      "page_lang": "en",
+      "point": null,
+      "reply": {
+        "at": "2026-12-11T12:53:11Z",
+        "change": "784ad07d5f00",
+        "text": "The coat was a speckled checker of two shades (break_up dithering half steps), which read as noise. Now whole steps: the flanks one shade (3) with soft clumps of 2 and 4, the top a shade lighter (4), single off texels 4% -> 1%, clumps 3 -> 5 texels across; mane and tail streaks calmer, no speckle; the lower legs no longer darkened. Largest one-colour patch on the chest's side 100 -> 75 texels, 4 colours. Please see the question for what else makes it look like a capybara."
+      },
+      "stage": "texture",
+      "status": "resolved",
+      "text": "What did you do to the horse? It looks terrible, like a capybara on crack.",
+      "version": {
+        "built": "2026-12-11T12:44:05Z",
+        "hash": "a47ac66479a6"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": null,
+      "created": "2026-12-11T13:03:48Z",
+      "model": null,
+      "number": 10,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-11T12:53:11Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "The colour"
+              ],
+              "text": ""
+            },
+            "header": "Capybara",
+            "kind": "multiple",
+            "options": [
+              {
+                "description": "too orange or too brown; say which below",
+                "label": "The colour",
+                "recommended": false
+              },
+              {
+                "description": "make the coat even flatter",
+                "label": "Still too noisy",
+                "recommended": false
+              },
+              {
+                "description": "short neck, boxy body, head: I reopen the model",
+                "label": "The shape",
+                "recommended": false
+              },
+              {
+                "description": "",
+                "label": "Nothing else, the calmer coat is fine",
+                "recommended": false
+              }
+            ],
+            "question": "The coat is calmer now. What else makes it look like a capybara? Pick all that apply:"
+          },
+          {
+            "answer": {
+              "picked": [],
+              "text": "The color an the nose looks off"
+            },
+            "header": "More",
+            "kind": "text",
+            "options": [],
+            "question": "Anything else, in your words?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-11T13:04:48Z",
+        "change": "2a27ffc6c285",
+        "text": "Colour: two built options to choose from (C deep chestnut, D plain brown). Nose: the dark block on the muzzle's front (16 texels of badger_dark) is gone; the coat darkens 0.6 steps more towards the nose, with 2 dark nostril texels and 2 dark lip corners."
+      },
+      "stage": "texture",
+      "status": "resolved",
+      "text": ""
+    },
+    {
+      "camera": null,
+      "choice": {
+        "answer": "C",
+        "asked": "2026-12-11T13:04:47Z",
+        "options": [
+          {
+            "file": "options/c.bbmodel",
+            "label": "deep chestnut, red-brown",
+            "letter": "C"
+          },
+          {
+            "file": "options/d.bbmodel",
+            "label": "plain brown",
+            "letter": "D"
+          }
+        ],
+        "question": "Two colours to choose from; both have the new nose: the coat just darkens towards the nose with two dark nostril texels and dark lip corners, no more black block. C: a deep chestnut, a step darker and redder than before. D: a plain brown, less orange (the bear's fur ramp). Which one?"
+      },
+      "created": "2026-12-11T13:17:29Z",
+      "model": null,
+      "number": 11,
+      "page_lang": "en",
+      "point": null,
+      "reply": {
+        "at": "2026-12-11T13:17:35Z",
+        "change": "1fb242e54180",
+        "text": "C carried out: coat one step darker (COAT_LIFT -0.8) on the red deer's ramp; the main texture is now the same as option C"
+      },
+      "stage": "texture",
+      "status": "resolved",
+      "text": ""
     }
   ]
 }

@@ -6,9 +6,9 @@ real_animal = "Horse (Equus caballus)"
 habitat = "Open grassland, plains and pastures"
 size = { length = 2.2, height = 1.6, width = 0.7 }   # blocks, standing
 neighbours = ["horse", "donkey", "cow"]
-stage = "model"
+stage = "texture"
 source = "script"
-palettes = []
+palettes = ["red_deer_coat", "badger_dark"]
 authors = ["raphael"]
 tools = "build.py with a coding agent"
 
