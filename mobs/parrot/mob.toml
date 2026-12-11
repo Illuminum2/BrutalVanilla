@@ -6,7 +6,7 @@ real_animal = "Scarlet macaw (Ara macao), the main coat; vanilla's other colours
 habitat = "Jungle canopy and forest edges"
 size = { length = 0.5, height = 0.6, width = 0.3 }   # blocks, standing
 neighbours = ["parrot", "chicken"]
-stage = "concept"
+stage = "model"
 source = "script"
 palettes = []
 authors = ["raphael"]

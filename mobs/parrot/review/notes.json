@@ -6,10 +6,17 @@
       "open_notes": [],
       "page_lang": "en",
       "stage": "concept"
+    },
+    {
+      "at": "2026-12-11T12:27:28Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "model"
     }
   ],
   "mob": "parrot",
-  "next": 2,
+  "next": 3,
   "notes": [
     {
       "camera": null,
@@ -118,6 +125,77 @@
       "stage": "concept",
       "status": "resolved",
       "text": ""
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": true,
+        "grid": false,
+        "height": 895,
+        "part": null,
+        "pitch": 9.0,
+        "time": 0.0,
+        "width": 853,
+        "yaw": 61.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-11T12:26:49Z",
+      "model": "parrot.bbmodel",
+      "number": 2,
+      "page_lang": "en",
+      "point": {
+        "cube": "bill",
+        "face": "west",
+        "part": "body/head",
+        "pivot": [
+          0.0,
+          6.0,
+          -3.0
+        ],
+        "pixel": [
+          181,
+          399
+        ],
+        "position": [
+          -1.0,
+          7.9,
+          -4.68
+        ],
+        "side": "mob's left",
+        "texel": [
+          10,
+          13
+        ]
+      },
+      "reply": {
+        "at": "2026-12-11T12:27:21Z",
+        "change": "fd9e98e434e9",
+        "evidence": {
+          "region": [
+            149,
+            367,
+            213,
+            431
+          ],
+          "region_changed": 63,
+          "region_pixels": 4096,
+          "view_changed": 3988,
+          "view_pixels": 763435
+        },
+        "text": "Bill 2x3x2 -> 2x2x2: it now sits flush with the chin (y 5..7 of the skull's 5..9) instead of hanging 1 below; the hook will be painted at its bottom front."
+      },
+      "stage": "model",
+      "status": "resolved",
+      "text": "make his nose smaller",
+      "version": {
+        "built": "2026-12-11T12:26:47Z",
+        "hash": "e6da972b33b6"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "model"
+      }
     }
   ]
 }
