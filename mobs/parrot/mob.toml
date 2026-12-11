@@ -1,0 +1,19 @@
+id = "parrot"
+name = "Parrot"
+rig = "bird"
+tier = "common"
+real_animal = "Scarlet macaw (Ara macao), the main coat; vanilla's other colours follow other parrots"
+habitat = "Jungle canopy and forest edges"
+size = { length = 0.5, height = 0.6, width = 0.3 }   # blocks, standing
+neighbours = ["parrot", "chicken"]
+stage = "concept"
+source = "script"
+palettes = []
+authors = ["raphael"]
+tools = "build.py with a coding agent"
+
+[coats]
+blue = "deep blue plumage with yellow around the eye and bill, after the hyacinth macaw; jungle"
+green = "green plumage with red on the wing, after the military macaw; jungle"
+cyan = "blue above and yellow below, after the blue-and-yellow macaw; jungle"
+grey = "grey plumage with a yellow face and crest, after the cockatiel; jungle"
