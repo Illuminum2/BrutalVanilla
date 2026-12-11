@@ -1,0 +1,229 @@
+{
+  "format": 2,
+  "id": "european_rabbit",
+  "clips": {
+    "walk": {
+      "play": "gait",
+      "length": 0.7,
+      "loops": true,
+      "parts": [
+        "body",
+        "ear_left",
+        "ear_right",
+        "front_leg_left",
+        "front_leg_right",
+        "head",
+        "hind_leg_left",
+        "hind_leg_right",
+        "tail"
+      ],
+      "claims": [
+        "body",
+        "front_leg_left",
+        "front_leg_right",
+        "hind_leg_left",
+        "hind_leg_right"
+      ],
+      "stride": 0.309
+    },
+    "run": {
+      "play": "gait",
+      "length": 0.4,
+      "loops": true,
+      "parts": [
+        "body",
+        "ear_left",
+        "ear_right",
+        "front_leg_left",
+        "front_leg_right",
+        "head",
+        "hind_leg_left",
+        "hind_leg_right",
+        "tail"
+      ],
+      "claims": [
+        "body",
+        "front_leg_left",
+        "front_leg_right",
+        "hind_leg_left",
+        "hind_leg_right"
+      ],
+      "stride": 1.05
+    },
+    "breathe": {
+      "play": "ambient",
+      "length": 1.0,
+      "loops": true,
+      "parts": [
+        "body",
+        "front_leg_left",
+        "front_leg_right",
+        "head",
+        "hind_leg_left",
+        "hind_leg_right",
+        "tail"
+      ],
+      "anchor": "body"
+    },
+    "graze": {
+      "play": "action",
+      "length": 3.1,
+      "loops": false,
+      "parts": [
+        "ear_left",
+        "ear_right",
+        "head"
+      ],
+      "claims": [
+        "head"
+      ],
+      "loop": [
+        0.6,
+        2.6
+      ],
+      "with": [
+        "walk",
+        "run"
+      ]
+    },
+    "sleep": {
+      "play": "action",
+      "length": 11.8,
+      "loops": false,
+      "parts": [
+        "body",
+        "ear_left",
+        "ear_right",
+        "front_leg_left",
+        "front_leg_right",
+        "head",
+        "hind_leg_left",
+        "hind_leg_right"
+      ],
+      "claims": [
+        "body",
+        "head",
+        "ear_right",
+        "ear_left",
+        "front_leg_right",
+        "front_leg_left",
+        "hind_leg_right",
+        "hind_leg_left",
+        "tail"
+      ],
+      "loop": [
+        1.8,
+        7.8
+      ],
+      "with": [],
+      "hurry": {
+        "from": 8.8,
+        "to": 9.5,
+        "least": 0.4
+      }
+    },
+    "lookout": {
+      "play": "action",
+      "length": 4.4,
+      "loops": false,
+      "parts": [
+        "body",
+        "front_leg_left",
+        "front_leg_right",
+        "head",
+        "hind_leg_left",
+        "hind_leg_right",
+        "tail"
+      ],
+      "claims": [
+        "body",
+        "front_leg_right",
+        "front_leg_left",
+        "hind_leg_right",
+        "hind_leg_left",
+        "tail"
+      ],
+      "loop": [
+        0.55,
+        3.95
+      ],
+      "with": []
+    },
+    "alert": {
+      "play": "action",
+      "length": 2.5,
+      "loops": false,
+      "parts": [
+        "body",
+        "ear_left",
+        "ear_right",
+        "front_leg_left",
+        "front_leg_right",
+        "head",
+        "hind_leg_left",
+        "hind_leg_right",
+        "tail"
+      ],
+      "claims": [
+        "ear_right",
+        "ear_left",
+        "tail"
+      ],
+      "loop": [
+        1.0,
+        2.0
+      ],
+      "with": []
+    },
+    "ear_flick_right": {
+      "of": "ear_flick",
+      "play": "gesture",
+      "length": 0.4,
+      "loops": false,
+      "parts": [
+        "ear_right"
+      ],
+      "claims": [
+        "ear_right"
+      ],
+      "anchor": "ear_right",
+      "every": [
+        3,
+        10
+      ]
+    },
+    "ear_flick_left": {
+      "of": "ear_flick",
+      "play": "gesture",
+      "length": 0.4,
+      "loops": false,
+      "parts": [
+        "ear_left"
+      ],
+      "claims": [
+        "ear_left"
+      ],
+      "anchor": "ear_left",
+      "every": [
+        3,
+        10
+      ]
+    },
+    "sniff": {
+      "play": "gesture",
+      "length": 1.0,
+      "loops": false,
+      "parts": [
+        "head"
+      ],
+      "claims": [
+        "head"
+      ],
+      "anchor": "head",
+      "every": [
+        6,
+        20
+      ]
+    }
+  }
+}

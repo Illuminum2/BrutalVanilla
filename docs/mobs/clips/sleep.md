@@ -123,6 +123,10 @@ to 8.5 (the hurry stretch 7.6 to 8.6, `least = 0.4`), the shake 8.6 to
   ground, and `ground=True` lifted the whole cat 2.5 texels to keep it
   out. Look at the lowest point of every pose with `pose_report`, the
   tail too; the loaf now holds the tail straight out behind.
+- **Folded forelegs under a low head** (European rabbit, 2026-12-11):
+  lying flat, legs raised by the body's drop (1.5 texels) went 1.5
+  texels into the skull above them. Fold the forelegs back under the
+  chest (`pos(0, 1.5, 0.8)`) and rest the head a little higher.
 
 ## Examples
 

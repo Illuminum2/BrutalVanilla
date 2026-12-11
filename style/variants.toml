@@ -91,6 +91,10 @@ kind = "morph"
 means = "Plain blue-grey all over"
 replaces = ["blue"]
 
+[coats.salt]
+kind = "morph"
+means = "Grey flecked all over with white and black hairs, salt and pepper"
+
 [coats.winter]
 kind = "season"
 means = "The winter coat: thicker, often paler or greyer"
@@ -112,6 +116,11 @@ replaces = ["autumn_fat"]
 [coats.snow]
 kind = "place"
 means = "Pale and thick, for snowy places"
+
+[coats.gold]
+kind = "place"
+means = "Sandy golden, for deserts and dry sandy ground"
+replaces = ["sandy", "desert"]
 
 [coats.highland]
 kind = "place"
