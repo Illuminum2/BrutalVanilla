@@ -205,6 +205,11 @@ kind = "motion"
 play = "action"
 means = "Neck stretched forward, jaw open, bellowing"
 
+[trumpet]
+kind = "motion"
+play = "action"
+means = "Head and trunk thrown up, calling loudly through the trunk"
+
 [display]
 kind = "motion"
 play = "action"

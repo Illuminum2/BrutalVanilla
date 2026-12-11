@@ -1,0 +1,175 @@
+{
+  "events": [
+    {
+      "at": "2026-12-10T14:54:11Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "concept"
+    },
+    {
+      "at": "2026-12-10T15:01:46Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "model"
+    },
+    {
+      "at": "2026-12-10T15:05:36Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "texture"
+    }
+  ],
+  "mob": "woolly_mammoth",
+  "next": 4,
+  "notes": [
+    {
+      "camera": null,
+      "created": "2026-12-10T14:53:53Z",
+      "model": null,
+      "number": 1,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-10T14:52:29Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "male",
+                "old",
+                "young"
+              ],
+              "text": ""
+            },
+            "header": "Forms",
+            "kind": "multiple",
+            "options": [
+              {
+                "description": "bull: taller, higher hump, long crossing tusks",
+                "label": "male",
+                "recommended": false
+              },
+              {
+                "description": "worn, broken tusks, grey face",
+                "label": "old",
+                "recommended": false
+              },
+              {
+                "description": "calf: big head, short trunk, no tusks",
+                "label": "young",
+                "recommended": false
+              }
+            ],
+            "question": "Which forms should be made after the main model (the cow)?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T14:54:00Z",
+        "change": null,
+        "text": "Kept all three forms in the card: male, old, young. No change needed."
+      },
+      "stage": "concept",
+      "status": "accepted",
+      "text": ""
+    },
+    {
+      "camera": null,
+      "created": "2026-12-10T14:54:03Z",
+      "model": null,
+      "number": 2,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-10T14:53:56Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "dark",
+                "pale",
+                "moult"
+              ],
+              "text": ""
+            },
+            "header": "Coats",
+            "kind": "multiple",
+            "options": [
+              {
+                "description": "near-black coat",
+                "label": "dark",
+                "recommended": false
+              },
+              {
+                "description": "light sandy-brown coat",
+                "label": "pale",
+                "recommended": false
+              },
+              {
+                "description": "winter wool hanging in ragged patches",
+                "label": "moult",
+                "recommended": false
+              }
+            ],
+            "question": "Which coats should be made?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T14:54:06Z",
+        "change": null,
+        "text": "Kept all three coats in the card: dark, pale, moult. No change needed."
+      },
+      "stage": "concept",
+      "status": "accepted",
+      "text": ""
+    },
+    {
+      "camera": null,
+      "created": "2026-12-10T14:59:10Z",
+      "model": null,
+      "number": 3,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-10T14:56:39Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "3.4 blocks, as the card"
+              ],
+              "text": ""
+            },
+            "header": "Height",
+            "kind": "single",
+            "options": [
+              {
+                "description": "as built; the bull form is larger",
+                "label": "2.94 blocks, life size",
+                "recommended": false
+              },
+              {
+                "description": "everything scaled up about 15 %",
+                "label": "3.4 blocks, as the card",
+                "recommended": false
+              }
+            ],
+            "question": "The card says 3.4 blocks high, but that is a bull's height (2.7-3.4 m). A cow stood 2.6-2.9 m; at the elephant bull's scale (3.2 m = 52 texels) she is 47 texels, 2.94 blocks, as built. Which height should the cow have?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T14:59:54Z",
+        "change": "f18a60d56dee",
+        "text": "Scaled everything by 54/47: height 47 -> 54 texels (3.38 blocks), hips 38 -> 44, body 24 -> 28 wide, legs 10x22 -> 12x25, head 18x21x16 -> 20x24x18, overall length with tusks 85 -> 97. Card length 5.5 blocks is met without the tusks (72 texels = 4.5 body and head)."
+      },
+      "stage": "model",
+      "status": "resolved",
+      "text": ""
+    }
+  ]
+}
