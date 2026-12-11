@@ -20,6 +20,13 @@
       "open_notes": [],
       "page_lang": "en",
       "stage": "texture"
+    },
+    {
+      "at": "2026-12-11T13:46:08Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "animated"
     }
   ],
   "mob": "horse",
@@ -316,7 +323,7 @@
         "text": "neck 6x12x9 -> 6x9x6 (shorter and slimmer, as answered in note 6), set 3 texels higher in the chest (base y 18 -> 21) and rising steeper (lean -36 -> -25), so the head stays up as on vanilla's horse: poll 31.6 -> 31.9, muzzle y 18..26; mane 2x12x2 -> 2x9x2"
       },
       "stage": "model",
-      "status": "resolved",
+      "status": "accepted",
       "text": "why is his neck so huge",
       "version": {
         "built": "2026-12-11T12:35:09Z",
@@ -358,7 +365,7 @@
         "text": "Neither option taken; done per note 6 instead: neck 6x12x9 -> 6x9x6 (shorter and slimmer, as answered in note 6), set 3 texels higher in the chest (base y 18 -> 21) and rising steeper (lean -36 -> -25), so the head stays up as on vanilla's horse: poll 31.6 -> 31.9, muzzle y 18..26; mane 2x12x2 -> 2x9x2"
       },
       "stage": "model",
-      "status": "resolved",
+      "status": "accepted",
       "text": ""
     },
     {
@@ -423,7 +430,7 @@
         "text": "neck 6x12x9 -> 6x9x6 (shorter and slimmer, as answered in note 6), set 3 texels higher in the chest (base y 18 -> 21) and rising steeper (lean -36 -> -25), so the head stays up as on vanilla's horse: poll 31.6 -> 31.9, muzzle y 18..26; mane 2x12x2 -> 2x9x2"
       },
       "stage": "model",
-      "status": "resolved",
+      "status": "accepted",
       "text": ""
     },
     {
@@ -485,7 +492,7 @@
         "text": "neck leans further towards the head: lean -25 -> -40 (rises about 50 degrees), and the head is now in line with it (tilt -15 -> 0), so neck and face run in one line at about 40-50 degrees; poll 31.9 -> 30.9, muzzle y 16..24"
       },
       "stage": "model",
-      "status": "resolved",
+      "status": "accepted",
       "text": "make his neck more angeled to his head",
       "version": {
         "built": "2026-12-11T12:38:04Z",
@@ -556,7 +563,7 @@
         "text": "the hole was the neck's top face showing as a step between the skull's back and the mane (4 texels). The skull moved 4 back along the neck (z -19..-12 -> -15..-8), so its back now meets the mane (contact 6) and covers the neck's whole top (skull-neck contact 22.5 -> 30); muzzle and ears moved with it; poll 33"
       },
       "stage": "model",
-      "status": "resolved",
+      "status": "accepted",
       "text": "why is there a hole",
       "version": {
         "built": "2026-12-11T12:39:10Z",
@@ -593,7 +600,7 @@
         "text": "The coat was a speckled checker of two shades (break_up dithering half steps), which read as noise. Now whole steps: the flanks one shade (3) with soft clumps of 2 and 4, the top a shade lighter (4), single off texels 4% -> 1%, clumps 3 -> 5 texels across; mane and tail streaks calmer, no speckle; the lower legs no longer darkened. Largest one-colour patch on the chest's side 100 -> 75 texels, 4 colours. Please see the question for what else makes it look like a capybara."
       },
       "stage": "texture",
-      "status": "resolved",
+      "status": "accepted",
       "text": "What did you do to the horse? It looks terrible, like a capybara on crack.",
       "version": {
         "built": "2026-12-11T12:44:05Z",
@@ -666,7 +673,7 @@
         "text": "Colour: two built options to choose from (C deep chestnut, D plain brown). Nose: the dark block on the muzzle's front (16 texels of badger_dark) is gone; the coat darkens 0.6 steps more towards the nose, with 2 dark nostril texels and 2 dark lip corners."
       },
       "stage": "texture",
-      "status": "resolved",
+      "status": "accepted",
       "text": ""
     },
     {
@@ -699,7 +706,7 @@
         "text": "C carried out: coat one step darker (COAT_LIFT -0.8) on the red deer's ramp; the main texture is now the same as option C"
       },
       "stage": "texture",
-      "status": "resolved",
+      "status": "accepted",
       "text": ""
     }
   ]

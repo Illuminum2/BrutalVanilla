@@ -6,7 +6,7 @@ real_animal = "Horse (Equus caballus)"
 habitat = "Open grassland, plains and pastures"
 size = { length = 2.2, height = 1.6, width = 0.7 }   # blocks, standing
 neighbours = ["horse", "donkey", "cow"]
-stage = "texture"
+stage = "animated"
 source = "script"
 palettes = ["red_deer_coat", "badger_dark"]
 authors = ["raphael"]
@@ -28,6 +28,14 @@ tail_swish = "The long tail swishes to one side and back, against flies"
 [planned]
 wallow = "Lies down and rolls in the dust, gets up and shakes"
 alert = "Head up, ears forward, a snort, before stepping away from a player"
+
+[play]
+graze = { loop = [1.5, 4.2], claims = ["head", "front_leg_right"] }
+rear = { loop = [0.8, 2.0], claims = ["body", "neck", "head", "mane", "tail", "ear_right", "ear_left", "front_leg_right", "front_leg_left", "front_shin_right", "front_shin_left", "hind_leg_right", "hind_leg_left", "hind_shin_right", "hind_shin_left"] }
+leap = { claims = ["body", "neck", "tail", "front_leg_right", "front_leg_left", "front_shin_right", "front_shin_left", "hind_leg_right", "hind_leg_left", "hind_shin_right", "hind_shin_left"] }
+sleep = { loop = [4.0, 10.0], hurry = { from = 11.6, to = 14.2, least = 1.2 }, claims = ["body", "neck", "head", "mane", "tail", "ear_right", "ear_left", "front_leg_right", "front_leg_left", "front_shin_right", "front_shin_left", "hind_leg_right", "hind_leg_left", "hind_shin_right", "hind_shin_left"] }
+ear_flick = { every = [3, 10] }
+tail_swish = { every = [4, 12] }
 
 [forms]
 young = "foal with very long legs, a short body, a short brush of a mane and tail"

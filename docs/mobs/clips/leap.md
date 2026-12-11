@@ -43,7 +43,9 @@ With `ground=True` the crouch bends the legs instead of sinking them and
 the arc is left as it is.
 
 This is a hop on the spot. If the game moves the mob through the air,
-the clip must not lift the body as well; that is not settled yet.
+the clip must not lift the body as well; that is not settled yet. The
+horse's `leap` is the jump under a rider, where vanilla's game lifts the
+horse, so it has the poses only and no arc.
 
 ## What went wrong before
 
@@ -54,3 +56,8 @@ Nothing recorded yet.
 - **ibex** (`mobs/alpine_ibex/build.py`, `leap`): the owner called it "awesome"
   (2026-12-05). A true parabola, five poses, the passive parts (beard,
   ears, tail) lagging by 0.06 to 0.08 s.
+- **horse** (`mobs/horse/build.py`, `leap`): the rider's jump in 1.4 s,
+  no arc: gather (the body up 8 degrees about the hind hips, the hind legs
+  turned back by as much so their feet stay down) at 0.2 s, take-off at
+  0.4, legs tucked (front shins -110, hocks +60) at 0.7, reach at 0.9,
+  front feet down at 1.05.
