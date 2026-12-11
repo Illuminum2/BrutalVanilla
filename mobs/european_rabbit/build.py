@@ -37,6 +37,8 @@ Face (front of the skull, 4 wide x 3 high, top row first; E eye on the side, M m
 
 from brutalvanilla.build import Box, Model, Part, mirror
 
+import texture
+
 EAR = (2, 4, 1)           # width, height, depth
 EAR_TILT = (10, 0, -8)    # right ear: tipped back, splayed out
 HIND_FOOT = 4             # length of the flat hind foot
@@ -70,4 +72,7 @@ def build(form=None):
 
     tail = body.add(Part("tail", pivot=(0, 5, 4), rotation=(-25, 0, 0)))
     tail.add(Box("tail", (2, 2, 2))).at((-1, 4, 3))
+
+    mob.add_texture(mob.name, texture.paint(mob))
+    mob.add_texture(f"{mob.name}_blink", texture.paint(mob, blink=True))
     return mob

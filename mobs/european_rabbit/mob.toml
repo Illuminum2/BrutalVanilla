@@ -6,9 +6,9 @@ real_animal = "European rabbit (Oryctolagus cuniculus)"
 habitat = "Meadows, flower fields, woodland edges, deserts and snowy plains"
 size = { length = 0.5, height = 0.4, width = 0.3 }   # blocks, standing
 neighbours = ["rabbit", "fox", "chicken"]
-stage = "model"
+stage = "texture"
 source = "script"
-palettes = []
+palettes = ["marmot_fur", "badger_white", "skunk_black", "sand_cat_fur", "badger_grey"]
 authors = ["AntonGschwendtner"]
 tools = "build.py with a coding agent"
 
