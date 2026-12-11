@@ -4,40 +4,40 @@ Size: 3.4 x 1.5 x 1.35 blocks (agreed on the page; the card's 4 x 1.6 would outs
 white rhinoceros, 3.45 x 1.69 x 1.25) -> 54 long, 24 high, 22 wide texels.
 
 Approach: blocky, as the style guide asks. A barrel of two boxes on four short pillar legs, a
-big square head of three boxes with its lower jaw as a part of its own (the yawn, the bite,
+big square head of two boxes with its lower jaw as a part of its own (the yawn, the bite,
 chewing), and the "periscope" eyes and small ears on top. Skin folds, pink creases, toes,
 nostrils and the mouth line are painted.
 
 Part list (texels, w x h x l):
   body              chest 22x17x19, rump 20x14x15 a texel in and lower: the back falls a little
                     to the tail (BODY)
-    head            neck 16x12x6 (its back inside the chest), skull 16x9x6, muzzle 18x7x9,
-                    eye bumps 3x2x3 on top of the skull (HEAD)
+    head            skull and neck in one box 16x11x12 (its back inside the chest), muzzle 18x8x9
+                    a texel lower on top, eye bumps 3x2x3 on the skull's top outer edges (HEAD)
       jaw           the lower jaw 18x4x14, as wide as the muzzle, its front under it; the lower
                     canines 2x3x2, hidden inside the muzzle until the jaw opens (JAW)
       ear_right/left  2x2x1, at the back of the skull's top
     front_leg_right/left  a column 6x12x6, its top 5 inside the chest
     hind_leg_right/left   a column 6x12x6, its top 4 inside the rump
     tail            a short flat paddle 2x6x1
-  17 boxes (white rhinoceros 25, bison 23, wild boar 14).
+  16 boxes (white rhinoceros 25, bison 23, wild boar 14).
 
 Proportion sheet (body 34 long, z -17..17):
   back 24 high at the shoulder, 23 over the rump; the belly 7 above the ground: legs show 7 of
   24 = 0.29 (rhino 0.26; real hippo about 0.3)
-  head 23 long from the neck's back, 19 in front of the chest = 0.56 of the body (rhino 0.72
+  head 21 long from the neck's back, 19 in front of the chest = 0.56 of the body (rhino 0.72
   with its long horned head, bison 0.37; vanilla cow 0.33)
   head 16 wide = 0.73 of the body's 22 (rhino 0.78); muzzle 18, wider than the skull
-  the head's top 21 (eye bumps 23) under the back's 24: the head is carried low
+  the head's top 21 (eye bumps 23) under the back's 24: the head is carried low; one flat
+  top from the neck to the muzzle (a texel step), no staircase of boxes (owner pass)
 
 Signature features: the huge square muzzle and the jaw that gapes; eyes, ears and nostrils on
 top of the head; the long low barrel on short legs.
 
-Face. Front of the muzzle, x -9..9, top row first (N nostril, on the top face's front edge):
-  . . . N N . . . . . . . . N N . . .   y 19     nostrils 2 wide at x -6..-4 and 4..6
-  . . . . . . . . . . . . . . . . . .   y 14..18
-  - - - - - - - - - - - - - - - - - -   y 13     the mouth line (the muzzle's bottom edge)
-  the jaw below, y 9..12, its front flush with the muzzle's (z -36)
-Top: eye bumps x 4..7 and -7..-4, y 21..23, z -26..-23 (6 apart, on the skull's outer thirds);
+Face. Front of the muzzle, x -9..9, top row first:
+  . . . . . . . . . . . . . . . . . .   y 13..19  plain (the nostrils are on the top face)
+  - - - - - - - - - - - - - - - - - -   y 12     the mouth line (the muzzle's bottom edge)
+  the jaw below, y 8..11, its front flush with the muzzle's (z -36)
+Top: eye bumps x 5..8 and -8..-5, y 21..23, z -26..-23 (10 apart, their outer sides flush with the skull's);
 ears x 5..7 and -7..-5, y 21..23, z -22..-21.
 Side: the eye on the bump's side; the mouth line runs back to z -22 under the cheek.
 """
@@ -56,20 +56,19 @@ ADULT = dict(
     body_pivot=(0, 16, 0),
     body=(("chest", 22, 7, 24, -17, 2), ("rump", 20, 8, 23, 2, 17)),
     neck=(0, 16, -16),
-    head=(("neck", 16, 10, 22, -21, -15),           # its back 2 inside the chest, clear of the legs
-          ("skull", 16, 12, 21, -27, -21),
-          ("muzzle", 18, 13, 20, -36, -27)),          # the broad square muzzle
-    eye_bump=(3, 2, 3), eye_at=(4, 21, -26),           # the right bump's inner side, bottom, front
-    jaw_hinge=(0, 13, -22), jaw=(18, 9, 13, -36, -22),   # (width, y bottom, y top, z front, z back)
+    head=(("skull", 16, 10, 21, -27, -15),          # skull and neck in one, its back 2 inside the chest
+          ("muzzle", 18, 12, 20, -36, -27)),          # the broad square muzzle, its top a texel lower
+    eye_bump=(3, 2, 3), eye_at=(5, 21, -26),           # the right bump's inner side, bottom, front
+    jaw_hinge=(0, 12, -22), jaw=(18, 8, 12, -36, -22),   # (width, y bottom, y top, z front, z back)
     canine=(2, 3, 2), canine_at=(6, -35),              # inside the muzzle at rest
     ear=(2, 2, 1), ear_at=(5, 21, -22),
     legs={"front": (-10, (6, 12, 6), 4), "hind": (11, (6, 12, 6), 3)},   # (pivot z, size, the right leg's inner x)
     tail_pivot=(0, 20, 17), tail=(2, 6, 1),
-    graze=-28,                                         # the head's pitch that puts the lips on the grass
+    graze=-26,                                         # the head's pitch that puts the lips on the grass
 )
 # The old bull: heavier jowls (the jaw a texel wider each side and a texel deeper) and longer
 # lower canines; the scars are painted.
-OLD = {**ADULT, "jaw": (20, 8, 13, -36, -22), "canine": (2, 4, 2)}
+OLD = {**ADULT, "jaw": (20, 7, 12, -36, -22), "canine": (2, 4, 2), "graze": -24}   # the deeper jaw: less pitch to the grass
 # The calf of a few months: about half the adult's size (the back 13 against 24, the body 18 long
 # against 34), a larger head for its body (10 of 18 in front of the chest against 19 of 34), a
 # short soft muzzle no wider than the skull, no canines, short legs (4 show under the belly).
@@ -77,10 +76,9 @@ CALF = dict(
     body_pivot=(0, 9, 0),
     body=(("chest", 12, 4, 13, -9, 1), ("rump", 10, 5, 12, 1, 9)),
     neck=(0, 9, -8),
-    head=(("neck", 10, 6, 13, -12, -7),
-          ("skull", 10, 7, 13, -15, -11),
+    head=(("skull", 10, 6, 13, -15, -7),
           ("muzzle", 10, 8, 12, -19, -15)),
-    eye_bump=(2, 1, 2), eye_at=(2, 13, -14),
+    eye_bump=(2, 1, 2), eye_at=(3, 13, -14),
     jaw_hinge=(0, 8, -12), jaw=(10, 6, 8, -19, -12),
     canine=None, canine_at=None,
     ear=(1, 2, 1), ear_at=(3, 13, -11),                # behind the eye bump
@@ -185,7 +183,7 @@ def poses(size):
         # Lying down on the belly: onto the knees, down; up again front first.
         "kneel": Pose(body=rot(-14, about=hips), head=rot(16)) | fore(-65, -1.7, "kneel") | hind(14, 0, "kneel"),
         "lying": lying,
-        "asleep": lying | Pose(head=rot(-6)),            # the chin on the ground
+        "asleep": lying | Pose(head=rot(-3)),            # the chin on the ground
         "sitting": Pose(body=rot(22, about=hips) + pos(0, -6 * k, 0), head=rot(-5), tail=rot(-30))
                    | fore(-22, -1.95, "sitting") | hind(60, 0.5, "sitting"),
     }

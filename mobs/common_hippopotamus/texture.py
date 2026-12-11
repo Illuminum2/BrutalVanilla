@@ -25,15 +25,20 @@ LEGS = [f"{end}_leg_{side}" for end in ("front", "hind") for side in ("right", "
 EARS = ["ear_right", "ear_left"]
 BUMPS = ["eye_bump_right", "eye_bump_left"]
 CANINES = ["canine_right", "canine_left"]
-HEAD = ["neck", "skull", "muzzle", "jaw"] + BUMPS
+HEAD = ["skull", "muzzle", "jaw"] + BUMPS
 TRUNK = ["chest", "rump"]
 K = 1.0          # the form's size against the adult's: heights and lengths in the rules are the adult's
 YOUNG = False
 OLD = False
+NECK_Z = -21     # the skull box behind this z is the neck
 
 
 def is_(p, names):
     return np.isin(p.cube, names)
+
+
+def neck(p):
+    return is_(p, ["skull"]) & (p.z > NECK_Z)
 
 
 def fold(p, heights, places):
@@ -57,14 +62,16 @@ def hide(p):
     value -= 1.3 * trunk * (fold(p, [9, 12, 16, 20], [5, 6, 8, 9]) > 0.9)           # in front of the thigh
     value += 0.4 * trunk * (fold(p, [8, 11, 16, 21], [-6, -6, -7, -8]) < -0.4)
     # The neck's heavy folds run round it.
-    value -= 1.2 * is_(p, ["neck"]) * (np.floor(p.z) % (2 if YOUNG else 3) == 0) * (p.noise(2, 5) > 0.3)
+    value -= 1.2 * neck(p) * (np.floor(p.z) % (2 if YOUNG else 3) == 0) * (p.noise(2, 5) > 0.3)
     # Legs: wrinkles at the wrist, a darker foot.
     leg = is_(p, LEGS)
     value -= 0.9 * leg * (np.floor(p.y) == round(4 * K)) * (p.noise(1.5, 8) > 0.4)
     value -= 0.8 * leg * (p.y < 2 * K)
-    # A fine net of wrinkles and a mottle over the large plain boxes.
-    value -= 0.8 * (np.abs(p.noise(3, 21) - 0.5) < 0.03)
-    value += 0.6 * (p.noise(2, 33) - 0.5)
+    # A fine net of wrinkles and a mottle over the large plain boxes; the head calmer, so the
+    # eyes and nostrils read (owner pass).
+    calm = is_(p, HEAD)
+    value -= 0.8 * ~calm * (np.abs(p.noise(3, 21) - 0.5) < 0.03)
+    value += np.where(calm, 0.3, 0.6) * (p.noise(2, 33) - 0.5)
     return np.clip(value, 0.6, 5.7)
 
 
@@ -76,9 +83,9 @@ def pink(p):
     side = np.abs(p.nx) > 0.5
     more = 0.14 if YOUNG else 0.0                     # the calf is pinker
     body = is_(p, TRUNK) & ((p.ny < -0.5) | side & (patch > 0.42 - more + (p.y / K - 7) / 7))
-    neck = is_(p, ["neck", "jaw"]) & (p.ny < -0.5)
+    throat = (neck(p) | is_(p, ["jaw"])) & (p.ny < -0.5)
     inner_leg = is_(p, LEGS) & (p.y > 5 * K) & (p.noise(2, 44) > 0.7 - more)
-    return body | neck | inner_leg          # no pink at the mouth corners (note 7)
+    return body | throat | inner_leg          # no pink at the mouth corners (note 7)
 
 
 def scar(p):
@@ -86,7 +93,7 @@ def scar(p):
     shoulders and neck, different on each side."""
     side = np.abs(p.nx) > 0.5
     band = np.abs((p.z + 0.8 * p.y) % 9 - 4.5) < 0.5
-    return side & is_(p, TRUNK + ["neck"]) & band & (p.noise(2, 61) > 0.62) & (p.y > 10)
+    return side & (is_(p, TRUNK) | neck(p)) & band & (p.noise(2, 61) > 0.62) & (p.y > 10)
 
 
 def pink_value(p):
@@ -97,7 +104,7 @@ def pink_value(p):
 def eye(blink, g):
     """The eye at the front outer corner of each bump, seen from the side and from the front
     (note 5): dark on the side's front texels and the front's outer texel, the lid lighter behind
-    and inside it, a pink rim under it all round where the bump is 2 high."""
+    and inside it, a pink rim under the eye where the bump is 2 high."""
     rim, top = g["eye_rows"]
     def rule(p):
         side = np.abs(p.nx) > 0.5
@@ -105,7 +112,8 @@ def eye(blink, g):
         row, z, x = np.floor(p.y), np.floor(p.z), np.abs(p.x)
         out = np.full(p.y.shape, np.nan)
         if rim is not None:
-            out = np.where((side | front) & (row == rim), 1.5, out)            # the pink rim
+            near = side & (z <= g["eye_z"] + 1) | front & (x > g["eye_x"] - 1)
+            out = np.where(near & (row == rim), 1.5, out)                      # the pink rim under the eye
         if blink:
             out = np.where((side | front) & (row == top), 2.0, out)
         else:
@@ -121,19 +129,20 @@ def eye(blink, g):
 # the last row the front edge: the nostrils sit on their raised pads near the front.
 MUZZLE_TOP = """
     .. .. .. h4 h4 .. .. .. .. .. .. .. .. h4 h4 .. .. ..
-    .. .. .. h1 h0 h4 .. .. .. .. .. .. h4 h0 h1 .. .. ..
-    .. .. .. h4 h4 h4 .. .. .. .. .. .. h4 h4 h4 .. .. ..
+    .. .. .. h4 h1 .. .. .. .. .. .. .. .. h1 h4 .. .. ..
+    .. .. .. h4 h1 .. .. .. .. .. .. .. .. h1 h4 .. .. ..
     .. .. .. .. .. .. .. .. .. .. .. .. .. .. .. .. .. ..
 """
-# The front of the muzzle, 18 x 7: bristle dots, the mouth line a shade darker, pink only in
-# a few texels of the lip (note 3: no stripe across the face).
+# The front of the muzzle, 18 x 8: plain hide over the mouth line, a shade darker (owner pass:
+# the bristle dots and lip spots read as a second pair of eyes and a face).
 MUZZLE_FRONT = """
     .. .. .. .. .. .. .. .. .. .. .. .. .. .. .. .. .. ..
     .. .. .. .. .. .. .. .. .. .. .. .. .. .. .. .. .. ..
-    .. .. h1 .. .. h1 .. .. .. .. .. .. h1 .. .. h1 .. ..
-    .. h1 .. .. h1 .. .. .. .. .. .. .. .. h1 .. .. h1 ..
     .. .. .. .. .. .. .. .. .. .. .. .. .. .. .. .. .. ..
-    .. .. .. p2 .. .. .. .. .. .. .. .. .. .. p2 .. .. ..
+    .. .. .. .. .. .. .. .. .. .. .. .. .. .. .. .. .. ..
+    .. .. .. .. .. .. .. .. .. .. .. .. .. .. .. .. .. ..
+    .. .. .. .. .. .. .. .. .. .. .. .. .. .. .. .. .. ..
+    .. .. .. .. .. .. .. .. .. .. .. .. .. .. .. .. .. ..
     h1 h2 h2 h1 h2 h2 h1 h2 h2 h2 h1 h2 h2 h1 h2 h2 h2 h1
 """
 # The bottom row of each leg's front: four toes with pale nails, 6 wide.
@@ -152,8 +161,8 @@ CALF_MUZZLE_TOP = """
 """
 CALF_MUZZLE_FRONT = """
     .. .. .. .. .. .. .. .. .. ..
-    .. h1 .. .. .. .. .. .. h1 ..
-    .. .. p2 .. .. .. .. p2 .. ..
+    .. .. .. .. .. .. .. .. .. ..
+    .. .. .. .. .. .. .. .. .. ..
     h1 h2 h2 h1 h2 h2 h1 h2 h2 h1
 """
 CALF_EAR = """
@@ -161,20 +170,20 @@ CALF_EAR = """
     p2
 """
 # Per form: the eye's rows (rim, eye) and its front z and outer x, the muzzle's back z (where the
-# inside of the mouth ends), the templates and where the toes sit.
+# inside of the mouth ends) and half width, the templates and where the toes sit.
 GEOMETRY = {
-    "adult": dict(k=1.0, eye_rows=(21, 22), eye_z=-25, eye_x=6, mouth_z=-27, top=(MUZZLE_TOP, (0, 5)),
+    "adult": dict(k=1.0, neck_z=-21, eye_rows=(21, 22), eye_z=-25, eye_x=7, mouth_z=-27, mouth_x=9, top=(MUZZLE_TOP, (0, 5)),
                   front=MUZZLE_FRONT, ear=EAR, toes=(TOES, (0, 11))),
-    "young": dict(k=0.55, eye_rows=(None, 13), eye_z=-14, eye_x=3, mouth_z=-15, top=(CALF_MUZZLE_TOP, (0, 0)),
+    "young": dict(k=0.55, neck_z=-11, eye_rows=(None, 13), eye_z=-14, eye_x=4, mouth_z=-15, mouth_x=5, top=(CALF_MUZZLE_TOP, (0, 0)),
                   front=CALF_MUZZLE_FRONT, ear=CALF_EAR, toes=("t1 h1 t1 h1", (0, 6))),
 }
 
 
 def paint(model, blink=False, form=None):
     """Paint the texture of the main model or a form; with blink=True the same with the eyes shut."""
-    global K, YOUNG, OLD
+    global K, YOUNG, OLD, NECK_Z
     g = GEOMETRY["young" if form == "young" else "adult"]
-    K, YOUNG, OLD = g["k"], form == "young", form == "old"
+    K, YOUNG, OLD, NECK_Z = g["k"], form == "young", form == "old", g["neck_z"]
     sheet = Sheet(model.read())
     sheet.shade(HIDE, break_up(hide, shift=0.7, scale=4, speckle=0.02))
     sheet.shade(PINK, break_up(pink_value, shift=0.4, scale=3, speckle=0.01), where=pink)
@@ -184,7 +193,7 @@ def paint(model, blink=False, form=None):
     sheet.shade(PINK, break_up(lambda p: 1.6 + 0 * p.y, shift=0.8), cubes=["muzzle"], faces="down")
     # Only under the muzzle: behind it the jaw's top shows beside the skull, hide there (note 8).
     sheet.shade(PINK, break_up(lambda p: 2.2 + 0 * p.y, shift=0.8), cubes=["jaw"], faces="up",
-                where=lambda p: p.z < g["mouth_z"])
+                where=lambda p: (p.z < g["mouth_z"]) & (np.abs(p.x) < g["mouth_x"]))   # not the old bull's wider jowls
     if not YOUNG:                       # the calf has no canines yet
         sheet.shade(TUSK, break_up(lambda p: 1.8 + 0.8 * (p.y > 14.5) + 0 * p.y, shift=0.4, speckle=0.0), cubes=CANINES)
     rim, top = g["eye_rows"]
