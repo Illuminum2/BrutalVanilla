@@ -1,0 +1,112 @@
+{
+  "events": [
+    {
+      "at": "2026-12-11T11:32:11Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "concept"
+    }
+  ],
+  "mob": "dromedary",
+  "next": 2,
+  "notes": [
+    {
+      "camera": null,
+      "created": "2026-12-11T11:29:25Z",
+      "model": null,
+      "number": 1,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-11T11:27:53Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Pace"
+              ],
+              "text": ""
+            },
+            "header": "Run gait",
+            "kind": "single",
+            "options": [
+              {
+                "description": "run = the pace; the gallop shows only in dash",
+                "label": "Pace",
+                "recommended": true
+              },
+              {
+                "description": "trot = the pace, run = a gallop: one more clip",
+                "label": "Pace and gallop",
+                "recommended": false
+              }
+            ],
+            "question": "Real dromedaries cover ground fast in a pace (both legs of one side together) and gallop only in a short flight from danger. Which should the run clip be?"
+          },
+          {
+            "answer": {
+              "picked": [
+                "One galloping bound"
+              ],
+              "text": ""
+            },
+            "header": "Dash",
+            "kind": "single",
+            "options": [
+              {
+                "description": "crouch on the hind legs, one long gallop bound, back into the gait",
+                "label": "One galloping bound",
+                "recommended": true
+              },
+              {
+                "description": "a leap clear of the ground, as in vanilla",
+                "label": "Leap",
+                "recommended": false
+              }
+            ],
+            "question": "Real camels do not jump. How should the ridden dash look?"
+          },
+          {
+            "answer": {
+              "picked": [
+                "young",
+                "pale",
+                "dark"
+              ],
+              "text": ""
+            },
+            "header": "Forms, coats",
+            "kind": "multiple",
+            "options": [
+              {
+                "description": "calf: long thin legs, woolly coat, small hump",
+                "label": "young",
+                "recommended": true
+              },
+              {
+                "description": "near-white coat, sand desert",
+                "label": "pale",
+                "recommended": true
+              },
+              {
+                "description": "dark brown coat, stone desert and scrub",
+                "label": "dark",
+                "recommended": true
+              }
+            ],
+            "question": "Which forms and coats should be made after the main model? (Sexes and ages look alike apart from the calf.)"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-11T11:29:37Z",
+        "change": null,
+        "text": "Done as answered; the card already says so: run is the pace (no trot clip), dash is a crouch and one galloping bound, and young, pale and dark stay in [forms] and [coats]. 7 reference images are in; a lying one and a front view are still to come."
+      },
+      "stage": "concept",
+      "status": "accepted",
+      "text": ""
+    }
+  ]
+}
