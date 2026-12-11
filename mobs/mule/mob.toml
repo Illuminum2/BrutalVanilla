@@ -12,8 +12,25 @@ palettes = []
 authors = ["Illuminum2"]
 tools = "build.py with a coding agent"
 
+[animations]
+walk = "Careful four-beat walk, head level with a small nod; the long ears and the thin tail follow late"
+trot = "Two-beat diagonal trot, head steady, ears and tail bouncing; for hurrying or ridden at middle speed"
+run = "Gallop when chased or ridden hard, neck reaching, ears back, tail streaming"
+breathe = "The barrel widens and narrows, one breath in about 2.5 s"
+sway = "The head drifts slowly a little to each side and nods"
+graze = "Neck down to the grass, a pull and chewing (the loop), up again; it may walk on meanwhile"
+sleep = "Lies down front end first, legs folded under, head low; breathes slowly (the loop); gets up front end first and shakes"
+ear_flick = "One long ear swivels back and returns"
+tail_swish = "The thin tail swishes to one side and back, the tuft late"
+attack = "The kick when crowded: weight onto the forelegs, head down, ears back, both hind legs lash back, then down"
+
+[planned]
+rear = "Rises on the hind legs to throw an untamed rider, drops back"
+
 [forms]
-young = "foal with long legs and a short body"
+young = "The foal: long legs, a short body, big ears and a fuzzy coat; no saddle or chest"
 
 [coats]
-dark = "near-black coat with a pale muzzle; any farm"
+dark = "Near-black coat with a pale muzzle; any farm"
+red = "Chestnut (sorrel): red-brown all over, mane and tail the same, pale muzzle; any farm"
+grey = "Grey, paler on the belly and muzzle, darker legs; any farm"

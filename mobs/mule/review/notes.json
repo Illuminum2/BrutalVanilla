@@ -1,0 +1,116 @@
+{
+  "events": [
+    {
+      "at": "2026-12-11T21:52:24Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "concept"
+    }
+  ],
+  "mob": "mule",
+  "next": 2,
+  "notes": [
+    {
+      "camera": null,
+      "created": "2026-12-11T21:50:58Z",
+      "model": null,
+      "number": 1,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-11T21:50:32Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Make it now as attack"
+              ],
+              "text": ""
+            },
+            "header": "Kick",
+            "kind": "single",
+            "options": [
+              {
+                "description": "Listed under [planned], not made in this pull request",
+                "label": "Planned for later",
+                "recommended": true
+              },
+              {
+                "description": "A both-hind-legs kick: weight onto the forelegs, head down, hind legs lash back",
+                "label": "Make it now as attack",
+                "recommended": false
+              },
+              {
+                "description": "",
+                "label": "Leave it out",
+                "recommended": false
+              }
+            ],
+            "question": "The idea says the mule kicks backwards when crowded (real: both hind legs, or a cow-kick to the side), but it is not in the idea's animation list, and vanilla's mule never hurts anything. Make it now?"
+          },
+          {
+            "answer": {
+              "picked": [
+                "Make it now"
+              ],
+              "text": ""
+            },
+            "header": "Trot",
+            "kind": "single",
+            "options": [
+              {
+                "description": "",
+                "label": "Planned for later",
+                "recommended": true
+              },
+              {
+                "description": "",
+                "label": "Make it now",
+                "recommended": false
+              }
+            ],
+            "question": "Mules trot like horses (the horse rework has a trot). The idea does not list one. Make the trot now?"
+          },
+          {
+            "answer": {
+              "picked": [
+                "chestnut",
+                "grey"
+              ],
+              "text": ""
+            },
+            "header": "Coats",
+            "kind": "multiple",
+            "options": [
+              {
+                "description": "",
+                "label": "None, only dark",
+                "recommended": true
+              },
+              {
+                "description": "Sorrel red-brown, mane and tail the same",
+                "label": "chestnut",
+                "recommended": false
+              },
+              {
+                "description": "Grey, paler with age",
+                "label": "grey",
+                "recommended": false
+              }
+            ],
+            "question": "A mule takes its colour from the mare. Main coat: dark reddish brown with a pale tan muzzle; the idea adds 'dark' (near-black, pale muzzle). Which other coats, if any? (Pale dun or spotted: write them under Other.)"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-11T21:51:17Z",
+        "change": "ca1f3d1ee571",
+        "text": "Kick: added as attack (both hind legs lash back, weight on the forelegs). Trot: added to [animations]. Coats: red (chestnut; the vocabulary's name for a red coat) and grey added beside dark. Card and behaviour.md updated; check clean."
+      },
+      "stage": "concept",
+      "status": "accepted",
+      "text": ""
+    }
+  ]
+}
