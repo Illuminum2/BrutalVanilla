@@ -19,7 +19,6 @@
         "hind_leg_right",
         "hind_shin_left",
         "hind_shin_right",
-        "mane",
         "neck",
         "tail",
         "tail_hair"
@@ -53,7 +52,6 @@
         "hind_leg_right",
         "hind_shin_left",
         "hind_shin_right",
-        "mane",
         "neck",
         "tail",
         "tail_hair"
@@ -88,7 +86,6 @@
         "hind_leg_right",
         "hind_shin_left",
         "hind_shin_right",
-        "mane",
         "neck",
         "tail",
         "tail_hair"
@@ -126,10 +123,9 @@
       "length": 8.0,
       "loops": true,
       "parts": [
-        "head",
-        "mane"
+        "head"
       ],
-      "anchor": "mane"
+      "anchor": "head"
     },
     "ear_flick_right": {
       "of": "ear_flick",
@@ -189,7 +185,6 @@
       "loops": false,
       "parts": [
         "head",
-        "mane",
         "neck"
       ],
       "claims": [
@@ -256,7 +251,6 @@
         "hind_leg_right",
         "hind_shin_left",
         "hind_shin_right",
-        "mane",
         "neck",
         "tail"
       ],
@@ -264,7 +258,6 @@
         "body",
         "neck",
         "head",
-        "mane",
         "tail",
         "tail_hair",
         "ear_right",

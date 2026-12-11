@@ -23,8 +23,8 @@ Only what the idea leaves open, or the real animal does differently:
 
 | animation | trigger | parts that move |
 |---|---|---|
-| `walk` | moving slowly, or grazing on the move | four legs, each with a lower leg at the knee or hock (`front_shin_*`, `hind_shin_*`); `body` bob; `neck` and `head` nod a little; `mane`, `ear_left`, `ear_right` and `tail` follow late |
-| `trot` | hurrying, or ridden at middle speed | diagonal leg pairs; `body` bounces; `head` steady; ears, `mane` and `tail` bounce |
+| `walk` | moving slowly, or grazing on the move | four legs, each with a lower leg at the knee or hock (`front_shin_*`, `hind_shin_*`); `body` bob; `neck` and `head` nod a little; `ear_left`, `ear_right` and `tail` follow late; the short upright `mane` moves only with the neck |
+| `trot` | hurrying, or ridden at middle speed | diagonal leg pairs; `body` bounces; `head` steady; ears and `tail` bounce |
 | `run` | fleeing, or ridden at full speed | four legs in a gallop; `body` stretches and gathers; `neck` and `head` reach; ears back; `tail` streams |
 | `graze` | standing or walking on grass, at random | `neck` and `head` down to the grass, a pull and chewing (the loop), up again |
 | `sleep` | night, resting | lies down front end first, legs folded under, head low; slow breathing (the loop); gets up front end first and shakes |

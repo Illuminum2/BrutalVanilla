@@ -30,7 +30,7 @@
     }
   ],
   "mob": "mule",
-  "next": 8,
+  "next": 11,
   "notes": [
     {
       "camera": null,
@@ -197,7 +197,7 @@
         "text": "Tail kept: 2x5x2 dock + 4x10x2 hair, 4 degrees back. Card length 2.1 -> 2.3 blocks (model nose to buttock 37 texels = 2.31). behaviour.md and the card's tail lines updated; check clean."
       },
       "stage": "model",
-      "status": "resolved",
+      "status": "accepted",
       "text": ""
     },
     {
@@ -244,7 +244,7 @@
         "text": "Ridge kept (8x1x15). Front legs simplified: upper 4x8x4 -> 3x8x3, now one plain 3x3 column with the shin (knee kept at y 8 for the walk). Hind legs as the red deer's: the column 3x9x5 -> 3x9x3, plus a thigh muscle box 4x8x7 behind it (y 13..21, z 4..11), 1 texel out of the rump's side and 2 below its bottom, so the thigh and gaskin bulge from the side. 21 boxes; check clean, no floating or buried cubes."
       },
       "stage": "texture",
-      "status": "resolved",
+      "status": "accepted",
       "text": ""
     },
     {
@@ -271,7 +271,7 @@
         "text": "Hind legs now the same as the front legs: a plain 3x3 column (upper 3x10x3 from the hip, shin 3x9x3, the joint at y 8 like the front knee, no step back), plus the one thigh muscle box 4x8x7 per leg. Nothing else changed."
       },
       "stage": "texture",
-      "status": "resolved",
+      "status": "accepted",
       "text": "Now the hind legs look cursed again, they should effectively be the same as the front legs, just with the added muscle part (one per leg). Nothing else",
       "version": {
         "built": "2026-12-11T22:12:21Z",
@@ -342,7 +342,7 @@
         "text": "Nose redone: the four corner dots are gone; now one nostril per side, a slit 2 texels tall in the outer columns (rows 1-2, badger_dark 3 over 1), no lip marks. The rest of the muzzle front is the pale tan."
       },
       "stage": "animated",
-      "status": "resolved",
+      "status": "accepted",
       "text": "Actually the four dots on the front of the muzzle look weird and don't fit a nose",
       "version": {
         "built": "2026-12-11T22:14:03Z",
@@ -421,7 +421,7 @@
         "unverified": "the view did not change around the clicked point: 0/4096 px changed in the 64x64 region (230, 579)-(294, 643) around the clicked point, 0/706805 px in the whole view"
       },
       "stage": "animated",
-      "status": "resolved",
+      "status": "accepted",
       "text": "Could it be that the hind legs bend in the wrong direction when walking etc.?",
       "version": {
         "built": "2026-12-11T22:26:20Z",
@@ -476,8 +476,252 @@
         "text": "Kept: the hock flexes hoof-forward (walk +25, trot +45, gallop +55 degrees)."
       },
       "stage": "animated",
-      "status": "resolved",
+      "status": "accepted",
       "text": ""
+    },
+    {
+      "camera": {
+        "animation": "run",
+        "flat": false,
+        "grid": false,
+        "height": 859,
+        "part": null,
+        "pitch": 17.0,
+        "time": 0.1167,
+        "width": 781,
+        "yaw": 276.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-11T22:38:55Z",
+      "model": "mule.bbmodel",
+      "number": 8,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 7,
+        "frames": 39,
+        "length": 0.65,
+        "playing": false
+      },
+      "point": {
+        "cube": "mane",
+        "face": "east",
+        "part": "body/neck/mane",
+        "pivot": [
+          0.0,
+          31.0,
+          -7.0
+        ],
+        "pixel": [
+          452,
+          293
+        ],
+        "position": [
+          1.0,
+          30.29,
+          -10.02
+        ],
+        "side": "mob's right",
+        "texel": [
+          90,
+          28
+        ]
+      },
+      "reply": {
+        "at": "2026-12-11T22:39:45Z",
+        "change": "0fed79ac3eec",
+        "evidence": {
+          "region": [
+            420,
+            261,
+            484,
+            325
+          ],
+          "region_changed": 225,
+          "region_pixels": 4096,
+          "view_changed": 842,
+          "view_pixels": 670879
+        },
+        "text": "Right: a mule's mane is short and upright, it does not flow. All mane keys removed (walk, trot, run, sway, graze, sleep's shake); the mane now moves only with the neck, in every animation and in the foal."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "Why does the mane move independently of the body? This looks odd. Should be bound to the neck",
+      "version": {
+        "built": "2026-12-11T22:36:35Z",
+        "hash": "8688dcb363ef"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 7,
+        "playing": false,
+        "sheet": false,
+        "tab": "variants"
+      }
+    },
+    {
+      "camera": {
+        "animation": "run",
+        "flat": false,
+        "grid": false,
+        "height": 872,
+        "part": null,
+        "pitch": 19.0,
+        "time": 0.1167,
+        "width": 781,
+        "yaw": 243.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-11T22:39:45Z",
+      "model": "mule.bbmodel",
+      "number": 9,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 7,
+        "frames": 39,
+        "length": 0.65,
+        "playing": false
+      },
+      "point": {
+        "cube": "tail_hair",
+        "face": "east",
+        "part": "body/tail/tail_hair",
+        "pivot": [
+          0.0,
+          20.0,
+          12.0
+        ],
+        "pixel": [
+          87,
+          500
+        ],
+        "position": [
+          2.0,
+          19.64,
+          19.22
+        ],
+        "side": "mob's right",
+        "texel": [
+          72,
+          45
+        ]
+      },
+      "reply": {
+        "at": "2026-12-11T22:40:52Z",
+        "change": "571725998ebc",
+        "evidence": {
+          "region": [
+            55,
+            468,
+            119,
+            532
+          ],
+          "region_changed": 1500,
+          "region_pixels": 4096,
+          "view_changed": 8332,
+          "view_pixels": 681032
+        },
+        "text": "Tail hair 4x10x2 -> 2x9x2: as thick as the dock both ways, so no flat paddle; the tail ends at y 11 (was 10). The foal's was already 2x6x2."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "The tail looks like a paddle, not like hair. So probably make it thinner or shorten the thick bit and don't just make it thick in one direction",
+      "version": {
+        "built": "2026-12-11T22:39:18Z",
+        "hash": "3cbaa1a351cf"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 7,
+        "playing": false,
+        "sheet": false,
+        "tab": "variants"
+      }
+    },
+    {
+      "attachments": [
+        "ed78381b5ce3d0d3.png",
+        "d22546e3391c8942.png"
+      ],
+      "camera": {
+        "animation": "run",
+        "flat": false,
+        "grid": false,
+        "height": 859,
+        "part": null,
+        "pitch": 24.0,
+        "time": 0.1167,
+        "width": 781,
+        "yaw": 70.0,
+        "zoom": 1.24
+      },
+      "created": "2026-12-11T22:42:03Z",
+      "model": "mule.bbmodel",
+      "number": 10,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 7,
+        "frames": 39,
+        "length": 0.65,
+        "playing": false
+      },
+      "point": {
+        "cube": "front_shin_left",
+        "face": "up",
+        "part": "body/front_leg_left/front_shin_left",
+        "pivot": [
+          -3.0,
+          8.0,
+          -9.0
+        ],
+        "pixel": [
+          309,
+          617
+        ],
+        "position": [
+          -2.67,
+          10.13,
+          -11.43
+        ],
+        "side": "top",
+        "texel": [
+          39,
+          41
+        ]
+      },
+      "reply": {
+        "at": "2026-12-11T22:45:08Z",
+        "change": "a9ae2843c53c",
+        "evidence": {
+          "region": [
+            277,
+            585,
+            341,
+            649
+          ],
+          "region_changed": 1152,
+          "region_pixels": 4096,
+          "view_changed": 2088,
+          "view_pixels": 670879
+        },
+        "text": "Knee and hock gap closed: the upper column now reaches 1 below the joint and the lower one 2 above it (overlap 1 -> 1.5 by joints), so the folded knee in the gallop shows no notch; joints: gap 0 and no new penetration at all four. Lying re-fitted for the longer columns: forearm 47 -> 52 degrees, hooves at 0 to 0.03 texel. Walk and gallop feet unchanged (slide at most 0.03 and 0.11)."
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": "Also fix the slight gap that is created at the knee when running",
+      "version": {
+        "built": "2026-12-11T22:40:25Z",
+        "hash": "cd8d5cc9854c"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 7,
+        "playing": false,
+        "sheet": false,
+        "tab": "variants"
+      }
     }
   ]
 }

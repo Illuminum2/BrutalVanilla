@@ -36,7 +36,12 @@ gait.walk(mob, anim, CAT_WALK, swing=22,
 
 ## What went wrong before
 
-Nothing recorded yet.
+- **A hock read as a knee bent the wrong way** (mule, 2026-12): on a
+  hind leg of two plain columns jointed at the hock (y 8), the hock
+  flexing hoof-forward in the swing (+25 degrees) looked like a knee
+  bending backwards to the reviewer. It is right for every hoofed
+  animal (the stifle, the forward-bending joint, sits up in the flank).
+  Say so in the hand-over before the reviewer asks.
 
 ## Examples
 
