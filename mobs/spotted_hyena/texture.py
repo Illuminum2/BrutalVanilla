@@ -19,7 +19,7 @@ LEGS = ["front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left"]
 EARS = ["ear_right", "ear_left"]
 
 # The skull's front, from the face grid in build.py: one dark eye texel at column 1 (and 4 by the
-# mirror), row 1 (y 10); a darker texel of fur under it, the face darkening down to the muzzle.
+# mirror), row 1 (y 14); a darker texel of fur under it, the face darkening down to the muzzle.
 EYE = """
     d0
     f3
@@ -62,9 +62,13 @@ def coat(p):
     return base
 
 
-def face(p):
-    """The head: the coat, darkening from the eyes down to the muzzle."""
-    return coat(p) - np.clip((11 - p.y) * 0.6, 0, 2.5) * (p.nz < -0.5) - (p.y < 8) * 0.8
+def face(low):
+    """The head on a skull whose underside is at y `low`: the coat (as if the skull's underside were at
+    y 6, so the raised head is no lighter), darkening from the eyes down to the muzzle."""
+    def shade(p):
+        up = p.y - low
+        return coat(p) - (low - 6) / 8 - np.clip((5 - up) * 0.6, 0, 2.5) * (p.nz < -0.5) - (up < 2) * 0.8
+    return shade
 
 
 def spots(p):
@@ -105,7 +109,7 @@ def paint(model, blink=False, form=None):
             raise ValueError("\n".join(sheet.warnings))
         return sheet.image
     sheet.shade(FUR, lambda p: np.clip(break_up(coat, shift=1.0)(p), 2, 7))
-    sheet.shade(FUR, lambda p: np.clip(break_up(face, shift=0.8, speckle=0.0)(p), 1, 6), cubes="skull")
+    sheet.shade(FUR, lambda p: np.clip(break_up(face(sheet.cube("skull").from_[1]), shift=0.8, speckle=0.0)(p), 1, 6), cubes="skull")
     sheet.shade(DARK, break_up(lambda p: 1.8 + (p.ny > 0.5) * 0.8, shift=0.6, speckle=0.0), cubes="muzzle")
     sheet.shade(DARK, break_up(lambda p: 2.2 + (p.y - 10) * 0.3, shift=0.5, speckle=0.0), where=spots)
     sheet.shade(DARK, break_up(1.2, shift=0.6, speckle=0.0), cubes="tail", where=brush(model.part("tail").pivot))
