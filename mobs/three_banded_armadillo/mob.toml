@@ -6,9 +6,9 @@ real_animal = "Brazilian three-banded armadillo (Tolypeutes tricinctus)"
 habitat = "Savanna and dry badlands with scrub"
 size = { length = 0.5, height = 0.38, width = 0.38 }   # blocks, standing; twice life (note 2)
 neighbours = ["armadillo", "rabbit"]
-stage = "model"
+stage = "texture"
 source = "script"
-palettes = []
+palettes = ["marmot_fur", "rhino_hide", "lynx_dark", "capercaillie_horn"]
 authors = ["Illuminum2"]
 tools = "build.py with a coding agent"
 

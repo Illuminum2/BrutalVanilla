@@ -14,8 +14,8 @@ Part list (texels, w x h x l):
     shell_rear      hip shield 6x4x2 behind the bands, the same; hinged at their top back edge
     head            skull 4x3x2 (the head shield on top), snout 2x2x1; hangs low, flush in front
                     of the shoulder shield, its top a texel under the shield's
-      ear_right/left  1x2x1, on the skull's front top corners, standing above the shield, splayed
-                      20 degrees outward
+      ear_right/left  1x2x1, on the skull's front top corners, laid back 35 degrees and
+                      splayed 15 degrees outward (note 7)
     front_leg_right/left  1x2x1, a texel in from the shell's side and front, under the shoulder
                     shield, 1 texel inside the shell and 1 showing: slim and mostly hidden, as in life
     hind_leg_right/left   1x2x1, a texel in from the side and from the hip shield's back
@@ -42,6 +42,8 @@ Face (front of the skull, 4 wide x 3 high, top row first; E eye on the skull's s
 
 from brutalvanilla.build import Box, Model, Part, mirror
 
+import texture
+
 SHELL_WIDTH = 6
 BANDS_HEIGHT = 5          # a texel higher than the shields: the dome's step; the underside level (note 4)
 SHIELD_HEIGHT = 4
@@ -49,7 +51,8 @@ SHELL_BOTTOM = 1          # the shell's flat underside; the legs show 1 texel be
 BANDS_LENGTH = 3
 SHIELD_LENGTH = 2
 LEG = (1, 2, 1)           # 1 texel showing below the shields (note 3: legs were a texel too high)
-EAR_SPLAY = 20            # degrees each ear leans outward
+EAR_SPLAY = 15            # degrees each ear leans outward
+EAR_BACK = 35             # degrees each ear lies back (note 7)
 TAIL_DROOP = 25
 
 
@@ -76,7 +79,7 @@ def build(form=None):
     head = body.add(Part("head", pivot=(0, 3, -3)))
     skull = head.add(Box("skull", (4, 3, 2))).attach(shoulder, "front", align=["bottom"])   # flush: no coplanar overlap
     head.add(Box("snout", (2, 2, 1))).attach(skull, "front", align=["bottom"])
-    ear = head.add(Part("ear_right", pivot=(1, 4, -5), rotation=(0, 0, -EAR_SPLAY)))
+    ear = head.add(Part("ear_right", pivot=(1, 4, -5), rotation=(EAR_BACK, 0, -EAR_SPLAY)))
     ear.add(Box("ear_right", (1, 2, 1))).attach(skull, "top", align=["right", "front"])
     head.add(mirror(ear))
 
@@ -87,4 +90,7 @@ def build(form=None):
     tail = body.add(Part("tail", rotation=(TAIL_DROOP, 0, 0)))
     tail_box = tail.add(Box("tail", (2, 1, 2))).attach(hip, "back", align=["bottom"], offset={"top": 1})   # note 3: 2 -> 1 high
     tail.pivot = tail_box.point("front", "top")
+
+    mob.add_texture(mob.name, texture.paint(mob))
+    mob.add_texture(f"{mob.name}_blink", texture.paint(mob, blink=True))
     return mob
