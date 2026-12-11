@@ -1,25 +1,30 @@
 """The reticulated giraffe's texture, painted by rules in model space (docs/texturing.md).
 
-Ramps: red_deer_coat (steps 1-5) for the liver-red patches, lynx_cream (1-4) for the white
-network between them, the pale belly, lower legs and inner ears, lynx_dark (0-2) for the
-hooves, eyes, nostrils, mane and tail tuft.
-The reticulated pattern is a 3D Voronoi net: seed points on a jittered grid, a cream line where
-a texel is almost as near to its second seed as to its first. The lines widen down the legs, so
-the patches break up into the pale stockings, as on the real animal. Tops lighter, bottoms and
-backs darker, one shade darker where boxes meet.
+Ramps: red_deer_coat (steps 2-6) for the chestnut patches, lynx_cream (1-4) for the near-white
+net between them, the pale belly, lower legs and inner ears, lynx_dark (0-2) for the hooves,
+eyes, nostrils, mane and tail tuft.
+The reticulated pattern is a Voronoi net over the model's surface: patch centres spread over the
+visible texels (large on body and neck, smaller on the legs, small on the face), an even net of
+about 1.2 texels where a texel is near the border of two patches, measured along its face. The
+net widens down the legs, so the patches shrink to the knee and give way to pale stockings, and
+on the face and muzzle, so the head is pale with small patches, as on the real animal. Patches
+are whole ramp steps, so each is one flat colour: tops lighter, bottoms and backs darker, one
+shade darker where boxes meet, every third patch a step lighter.
 """
 
 import numpy as np
 
 from brutalvanilla.texture import Sheet, break_up, ramp
 
-PATCH = ramp("red_deer_coat")[1:6]
+PATCH = ramp("red_deer_coat")[2:7]
 CREAM = ramp("lynx_cream")[1:5]
 DARK = ramp("lynx_dark")[:3]
 
-CELL = 7.0          # patch spacing in texels
-LINE = 0.6          # line half-width (second-nearest minus nearest seed distance)
-STOCKING_TOP = 18   # below this height the lines widen into pale legs
+# Patch spacing in texels: large polygons on the body and neck, smaller on the legs, small on the face.
+SPACING = {"chest": 6.0, "rump": 6.0, "neck": 5.5, "neck_upper": 5.0, "skull": 3.0, "muzzle": 3.0, "jaw": 3.0}
+LEG_SPACING = 4.0
+LINE = 0.6          # the net's half-width in texels, measured along the face
+STOCKING_TOP = 20   # below this height the net widens into the pale lower legs
 HOOF_TOP = 1.6
 
 # Skull side (east face, the front the right-hand columns), at (5, 1): a large dark eye.
@@ -38,24 +43,32 @@ NOSE = """
 """
 
 
-def seeds():
-    """The jittered grid of patch centres over the whole model, the same every run."""
-    rng = np.random.default_rng(108)
-    grid = np.stack(np.meshgrid(np.arange(-14, 15, CELL), np.arange(0, 91, CELL), np.arange(-56, 29, CELL),
-                                indexing="ij"), -1).reshape(-1, 3)
-    return grid + rng.uniform(-0.4, 0.4, grid.shape) * CELL
+def seeds(p):
+    """Patch centres on the model's visible surface, at least the local spacing apart, the same
+    every run. Seeds on the surface keep every border at right angles to the face it crosses, so the
+    net is one even width everywhere and closes around every patch, also over a box's edges."""
+    visible = ~p.hidden
+    pos = np.stack([p.x, p.y, p.z], -1)[visible]
+    spacing = np.array([SPACING.get(c, LEG_SPACING) for c in p.cube[visible].astype(str)])
+    chosen = []
+    for i in np.argsort(p.grain(108)[visible], kind="stable"):
+        if not chosen or np.min(np.linalg.norm(pos[chosen] - pos[i], axis=1)) >= spacing[i]:
+            chosen.append(i)
+    return pos[chosen]
 
 
-SEEDS = seeds()
-
-
-def net(p):
-    """Per texel: the gap between the nearest and second-nearest seed, and the nearest seed's index."""
-    pos = np.stack([p.x, p.y, p.z], -1).reshape(-1, 3)
-    dist = np.linalg.norm(pos[:, None, :] - SEEDS[None, :, :], axis=-1)
-    near = np.partition(dist, 1, axis=1)
-    gap = (near[:, 1] - near[:, 0]).reshape(np.shape(p.x))
-    return gap, np.argmin(dist, axis=1).reshape(np.shape(p.x))
+def net(p, seed_points):
+    """Per texel: the distance along its face to the nearest border between two patches, and its patch."""
+    pos = np.stack([p.x, p.y, p.z], -1)
+    dist2 = np.sum((pos[:, None, :] - seed_points[None, :, :]) ** 2, axis=-1)
+    order = np.argsort(dist2, axis=1)[:, :2]
+    rows = np.arange(len(pos))
+    first, second = seed_points[order[:, 0]], seed_points[order[:, 1]]
+    apart = second - first
+    along = apart - np.sum(apart * p.normal, axis=1, keepdims=True) * p.normal   # the part in the face's plane
+    across = np.maximum(np.linalg.norm(along, axis=1), 0.5 * np.linalg.norm(apart, axis=1))
+    gap = (dist2[rows, order[:, 1]] - dist2[rows, order[:, 0]]) / (2 * across)
+    return gap, order[:, 0]
 
 
 def light(p):
@@ -64,28 +77,29 @@ def light(p):
             - (p.nz > 0.5) * 0.5 - (p.joint < 1) * 0.7)
 
 
-# check warns that front_leg_right's west and the rump's east face have 8 colours: there the patches
-# meet the stocking or the pale belly edge, so both ramps meet with their shading; kept, as on the animal.
 def line_width(p):
-    """Wider down the legs, so the lower legs are mostly cream; the belly all cream."""
-    width = LINE + np.clip(STOCKING_TOP - p.y, 0, None) * 0.35
+    """Wider down the legs, so the patches shrink to the knee and the lower legs are pale; wider on
+    the face, so it is pale with small patches, and widest on the muzzle; the belly all cream."""
+    width = (LINE + np.clip(STOCKING_TOP - p.y, 0, None) * 0.3
+             + starts(p, "skull", "jaw") * 0.15 + starts(p, "muzzle") * 0.7)
     return np.where((p.ny < -0.5) & (p.y > 25), 99, width)
 
 
 # Per form: how much lighter the patches are (the old bull's near black-brown, the calf's paler).
-LIFT = {None: 0.0, "female": 0.2, "old": -1.0, "young": 0.7}
+LIFT = {None: 0.0, "female": 0.2, "old": -1.4, "young": 0.6}
 
 
-def patch(p, lift=0.0):
-    """Liver-red inside each cell, each cell a little lighter or darker than its neighbours."""
-    gap, cell = net(p)
+def patch(p, seed_points, lift=0.0):
+    """Even chestnut inside each patch, a patch a touch lighter or darker than its neighbours."""
+    gap, cell = net(p, seed_points)
     head = starts(p, "skull", "muzzle", "jaw")
-    shade = 2.2 + lift + light(p) + (cell % 3 - 1) * 0.3 * ~head - head * 0.4   # the head plainer: an eye sits there
+    shade = np.round(2.3 + lift + light(p) + (cell % 3 == 0) * 0.6 + head * 0.3)   # whole steps: flat patches
     return np.where(gap >= line_width(p), np.clip(shade, 0.3, 4.6), np.nan)
 
 
 def lines(p):
-    return np.clip(2.2 + light(p) * 0.8, 0.3, 3.6)
+    """The net: near white on top and on the sides, a shade darker underneath."""
+    return np.clip(3.3 + light(p) * 0.8, 0.3, 3.6)
 
 
 def starts(p, *names):
@@ -118,12 +132,10 @@ def inner_ear(p):
 
 def paint(model, blink=False, form=None):
     sheet = Sheet(model.read())
-    sheet.shade(CREAM, break_up(lines, shift=0.6, speckle=0.03))   # the net everywhere; the patches over it
-    head = ["skull", "muzzle", "jaw"]
-    body = [c for c in sorted(set(sheet.texels.cube.tolist())) if c not in head]
+    sheet.shade(CREAM, break_up(lines, shift=0.3, speckle=0.0))   # the net everywhere; the patches over it
+    seed_points = seeds(sheet.texels)
     lift = LIFT[form]
-    sheet.shade(PATCH, break_up(lambda p: patch(p, lift), shift=0.8, scale=2, speckle=0.04), cubes=body)
-    sheet.shade(PATCH, break_up(lambda p: patch(p, lift), shift=0.3, scale=2, speckle=0.0), cubes=head)
+    sheet.shade(PATCH, break_up(lambda p: patch(p, seed_points, lift), shift=0.3, scale=2, speckle=0.05))
     sheet.shade(DARK, break_up(mane, shift=0.4, speckle=0.0), cubes=["neck", "neck_upper"])
     sheet.shade(DARK, break_up(hoof, shift=0.3, speckle=0.0), cubes=["front_shin_right", "front_shin_left",
                                                                      "hind_shin_right", "hind_shin_left"])
