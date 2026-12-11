@@ -112,14 +112,14 @@ LAMB = dict(EWE, torso=(6, 4, 8), wool=(1, 1, 1, 1, 1), neck=(2, 3, 3), skull=(4
 
 BODY = {None: EWE, "male": RAM, "young": LAMB}
 
-# The ram's horn on the right side, a thick curl of three boxes, each 3 texels thick: out and back
-# from the head's top, down behind the ear, forward under it beside the cheek. (size, corner) in
-# texels relative to the skull's top back right edge (x the skull's side, y its top, z its back).
-# Each box overlaps the one before by a texel and shares no face plane with it; the ridges are in
-# the texture.
-HORN = [((3, 3, 4), (-1, -1, -2)),      # the base, set into the skull at the poll's edge
-        ((3, 5, 3), (1, -5, 0)),        # down behind the ear
-        ((3, 3, 4), (2, -6, -3))]       # forward under the ear, the tip beside the cheek
+# The ram's horn on the right side, a curl of three boxes, each 2 texels thick across its run: out
+# and back from the head's top, down behind the ear, forward under it beside the cheek. (size,
+# corner) in texels relative to the skull's top back right edge (x the skull's side, y its top, z
+# its back). Each box overlaps the one before by a texel and shares no face plane with it or with
+# the skull, poll, ear and wool; the ridges are in the texture.
+HORN = [((3, 2, 4), (0, 0, -2)),        # the base, on the skull's top over the poll's edge
+        ((2, 6, 2), (2, -5, -1)),       # down behind the ear
+        ((2, 3, 4), (1, -6, -4))]       # forward under the ear, the tip beside the cheek
 
 
 COATS = (None, "dark", "winter")
