@@ -13,13 +13,13 @@ its own on the neck: it stands proud of the neck's crest and reads from far.
 
 Part list (texels, w x h x l):
   body              chest 10x10x11 (the withers), rump 10x9x10: the belly rises a texel to the flank
-    neck            4x13x5, rests leaning forward 30 degrees about its base's middle
+    neck            4x13x6, rests leaning forward 40 degrees about its base's middle (carried low)
                     mane 2x13x3 on the neck's crest: 1 sunk in it, 2 standing out behind it, its
                     top level with the neck's (notes 6, 9, 10)
-      head          skull 6x6x6; rests 10 degrees back, so the face is 20 degrees nose-down
+      head          skull 6x6x6; rests 20 degrees back, so the face is 20 degrees nose-down
         muzzle      4x4x5, tipped 10 degrees further nose-down about its top back edge (MUZZLE_TIP)
           jaw       4x1x5 under the muzzle; only it opens (bray, graze)
-        ear_right/left   3x7x1 each: very long, upright, splayed 15 degrees out
+        ear_right/left   3x7x2 each: very long, splayed 15 degrees out, tipped 12 back
     front_leg_right/left   3x15x3 columns, pivot at the shoulder (y 14), 3 inside the chest
     hind_leg_right/left    3x16x4 columns, pivot at the hip (y 15), deeper for the thigh
     tail            2x7x1 hanging from the rump's top back edge
@@ -56,25 +56,28 @@ from brutalvanilla.build import Box, Model, Part, mirror
 
 import texture
 
-NECK_LEAN = -30   # the neck's top forward
-HEAD_TILT = 10    # the head back against the neck: net 20 degrees nose-down
+NECK_LEAN = -40   # the neck's top forward: carried low, the poll not far above the withers
+HEAD_TILT = 20    # the head back against the neck: net 20 degrees nose-down
+# The clips' neck and head poses were set against a neck leaning 30 degrees; this keeps them where
+# they were (the neck's pose less by the lean's change, the head's more), so only the rest changes.
+RELEAN = NECK_LEAN + 30
 MUZZLE_TIP = -10  # muzzle and jaw further nose-down from the skull, about the muzzle's top back
                   # edge, so its back swings into the skull and no notch opens (notes 11, 12)
 EAR_SPLAY = 15    # each ear out from upright
-EAR_BACK = 0      # each ear tipped back on the head
+EAR_BACK = 12     # each ear tipped back on the head
 
 # The body per form (texels; boxes w x h x l). top: the withers; chest, rump: the body's boxes, the
 # chest's front at front; neck: its box, its base `drop` under the withers, its pivot's z, its length
 # to the poll; mane: its depth (1 sunk in the neck, the rest behind it); skull, muzzle (and the jaw
 # under it, as long), ear; fore, hind: each leg's width and depth, its front z; tail and tuft lengths.
-ADULT = dict(top=22, chest=(10, 10, 11), rump=(10, 9, 10), front=-10, neck=(4, 13, 5), neck_drop=3, neck_z=-7,
-             poll=9, mane=3, skull=(6, 6, 6), muzzle=(4, 4, 5), ear=(3, 7, 1), fore=(3, 3, -9), hind=(3, 4, 6),
+ADULT = dict(top=22, chest=(10, 10, 11), rump=(10, 9, 10), front=-10, neck=(4, 13, 6), neck_drop=3, neck_z=-7,
+             poll=9, mane=3, skull=(6, 6, 6), muzzle=(4, 4, 5), ear=(3, 7, 2), fore=(3, 3, -9), hind=(3, 4, 6),
              tail=7, tuft=4)
 # The foal of a few months: withers 15 (0.68 of the adult's), the body 13 long (0.62), a big head (9
 # long, 0.69 of the body against the adult's 0.52), long legs (9 of the 15 show under the chest
 # against 12 of 22), legs 2 wide, a short fluffy mane, shorter ears and tail.
 FOAL = dict(top=15, chest=(6, 6, 7), rump=(6, 5, 6), front=-7, neck=(4, 9, 3), neck_drop=2, neck_z=-5,
-            poll=6, mane=2, skull=(6, 5, 5), muzzle=(4, 3, 4), ear=(2, 5, 1), fore=(2, 2, -6), hind=(2, 3, 2),
+            poll=6, mane=2, skull=(6, 5, 5), muzzle=(4, 3, 4), ear=(2, 5, 2), fore=(2, 2, -6), hind=(2, 3, 2),
             tail=4, tuft=2)
 BODY = {None: ADULT, "young": FOAL}
 MANE_SKIP = {None: 3, "young": 2}   # texels left off the mane's bottom, buried in the chest at rest
@@ -118,34 +121,35 @@ def poses(form=None):
     k, hips, heel = m["k"], m["hips"], m["heel"]
     at = lambda x, y, z: pos(x * k, y * k, z * k)
     lie = pos(0, -10 * k, 0)
+    held = lambda neck, head: dict(neck=rot(neck - RELEAN), head=rot(head + RELEAN))
     P = {}
     P["ears_back"] = Pose(ear_right=rot(55, 0, -10), ear_left=rot(55, 0, 10))   # laid back along the neck
     # The neck turns down only so far that it still leaves the chest through its front face, above
     # the lower front edge (note 16); the head hangs further down instead. Muzzle 3.5 above the
     # ground on the adult, 2.5 on the foal (its shallow chest needs a flatter neck).
     if form is None:
-        P["graze"] = Pose(neck=rot(-100), head=rot(45))
-        P["graze_pull"] = P["graze"] | Pose(neck=rot(-103), head=rot(51))
+        P["graze"] = Pose(**held(-100, 45))
+        P["graze_pull"] = P["graze"] | Pose(**held(-103, 51))
     else:
-        P["graze"] = Pose(neck=rot(-90), head=rot(40))
-        P["graze_pull"] = P["graze"] | Pose(neck=rot(-93), head=rot(46))
-    P["bray"] = Pose(neck=rot(8), head=rot(38), jaw=rot(-20)) | P["ears_back"]
+        P["graze"] = Pose(**held(-90, 40))
+        P["graze_pull"] = P["graze"] | Pose(**held(-93, 46))
+    P["bray"] = Pose(**held(8, 38), jaw=rot(-20)) | P["ears_back"]
     # Lying down as equids do, front end first: onto the folded forelegs (kneeling, the hind end
     # still up), then the hind end sinks. Folded, the forelegs lie a texel in and the hind legs two
     # out, so the columns pass beside each other under the body. Getting up is the other way round
     # from cattle and deer: the forelegs unfold from under the chest while it lifts, the front end
     # heaves up onto them (sitting), then the hind end rises.
-    P["look_down"] = Pose(neck=rot(-12), head=rot(4))
+    P["look_down"] = Pose(**held(-12, 4))
     P["knees_bend"] = P["look_down"] | folded(rot(-25), rot(0))
-    P["kneel"] = (Pose(body=rot(-25, about=hips), neck=rot(12), head=rot(4), tail=rot(-5))
+    P["kneel"] = (Pose(body=rot(-25, about=hips), **held(12, 4), tail=rot(-5))
                   | folded(rot(-36) + at(-1, 0, 0), rot(12) + at(2, 0, 0)))
     P["hocks_bend"] = P["kneel"] | folded(rot(-36) + at(-1, 0, 0), rot(50) + at(2, 0, 0))
     P["lying"] = Pose(body=lie) | folded(rot(-90) + at(-1, -3, -2), rot(90) + at(2, -3, 1))
-    P["sleeping"] = P["lying"] | Pose(neck=rot(-40), head=rot(25), ear_right=rot(25, 0, 5), ear_left=rot(25, 0, -5))
+    P["sleeping"] = P["lying"] | Pose(**held(-40, 25), ear_right=rot(25, 0, 5), ear_left=rot(25, 0, -5))
     # The front end heaves up a little while the forelegs unfold from under the chest towards the ground.
-    P["push_up"] = (Pose(body=rot(14, about=heel) + lie, neck=rot(5))
+    P["push_up"] = (Pose(body=rot(14, about=heel) + lie, **held(5, 0))
                     | folded(rot(-78) + at(-1, -2, -1), rot(76) + at(2, -3, 1)))
-    P["sitting"] = (Pose(body=rot(32, about=heel) + lie, neck=rot(-18), head=rot(-5))
+    P["sitting"] = (Pose(body=rot(32, about=heel) + lie, **held(-18, -5))
                     | folded(rot(-32) + at(-1, 0, 0), rot(58) + at(2, -3, 1)))
     return P
 

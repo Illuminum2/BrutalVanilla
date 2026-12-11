@@ -28,13 +28,16 @@ DARK = ramp("badger_dark")[:4]     # 0..3
 
 # Per coat: the coat's ramp (6 shades), break_up's shift and speckle, whether the stripe on the
 # front of the back is dark, how ragged the stripe's edges are, and whether white patches go on.
-COATS = {None: (COAT, 1.0, 0.05, True, 0.9, False),
-         "dark": (ramp("boar_bristle")[1:7], 1.0, 0.05, True, 0.9, False),
-         "pale": (ramp("badger_grey")[3:7] + ramp("badger_white")[3:5], 0.9, 0.04, False, 0.9, False),
-         "winter": (ramp("rhino_hide_old")[1:7], 1.5, 0.09, True, 1.8, False),
-         "spotted": (COAT, 1.0, 0.05, True, 0.9, True)}
+# A donkey's coat is short and even: a small shift in large soft clumps and few single texels, so
+# the shading carries the form (owner pass: the coat read speckled).
+COATS = {None: (COAT, 0.4, 0.01, True, 0.9, False),
+         "dark": (ramp("boar_bristle")[1:7], 0.4, 0.01, True, 0.9, False),
+         "pale": (ramp("badger_grey")[3:7] + ramp("badger_white")[3:5], 0.5, 0.015, False, 0.9, False),
+         "winter": (ramp("rhino_hide_old")[1:7], 1.1, 0.04, True, 1.8, False),
+         "spotted": (COAT, 0.4, 0.01, True, 0.9, True)}
+COAT_SCALE = 5        # texels across the coat's clumps
 # Per form: the coat's lift (steps) and extra break_up shift and speckle: the foal paler and fluffier.
-FORMS = {None: (0.0, 0.0, 0.0), "young": (0.4, 0.3, 0.03)}
+FORMS = {None: (0.0, 0.0, 0.0), "young": (0.4, 0.3, 0.02)}
 
 HOOF_TOP = 2          # texels of dark hoof at the foot
 STRIPE_HALF = 1.0     # the dorsal stripe: |x| below this, 2 texels wide
@@ -90,6 +93,8 @@ def pale_rule(p, m):
     """Mealy muzzle and jaw, belly, the inside of the legs, the throat."""
     muzzle = starts(p, "muzzle", "jaw") & ~((p.ny > 0.5) & starts(p, "muzzle"))
     belly = (p.ny < -0.5) & starts(p, "chest", "rump") & (np.abs(p.x) < m["half_width"] - 1)
+    # The pale reaches a texel up the barrel's sides, so it reads from the side too.
+    belly |= (np.abs(p.nx) > 0.5) & starts(p, "chest", "rump") & (p.y < m["rump_bottom"] + 1)
     legs = starts(p, "front_leg", "hind_leg") & inner_leg(p) & (p.y >= HOOF_TOP)
     throat = (p.ny < -0.5) & starts(p, "skull")
     # The skull's front around the muzzle and the front column of its sides below the eye, so the
@@ -171,7 +176,7 @@ def paint(model, m, blink=False, form=None, coat=None):
     fur, shift, speckle, dark_stripe, ragged, spotted = COATS[coat]
     lift, more_shift, more_speckle = FORMS[form]
     shift, speckle = shift + more_shift, speckle + more_speckle
-    sheet.shade(fur, break_up(lambda p: coat_rule(p, m, lift), shift=shift, scale=3, speckle=speckle))
+    sheet.shade(fur, break_up(lambda p: coat_rule(p, m, lift), shift=shift, scale=COAT_SCALE, speckle=speckle))
     if spotted:
         sheet.shade(PALE, break_up(patches, shift=0.4, scale=2, speckle=0.02))
     sheet.shade(PALE, break_up(lambda p: pale_rule(p, m), shift=0.5, scale=2, speckle=0.03))
