@@ -341,3 +341,13 @@ means = "Rubbing the back, neck or flank against a tree or rock: leaning or stan
 kind = "motion"
 play = "action"
 means = "Sitting down on the haunches with the front legs straight and the chest upright, holding it (the loop section), standing up again"
+
+[dance]
+kind = "motion"
+play = "action"
+means = "Dancing to music nearby: the head bobs to the beat, the body sways side to side, the feet step in place (the loop section, held while the music plays), then back to rest"
+
+[perch]
+kind = "motion"
+play = "action"
+means = "Riding on a player's shoulder or settling on a thin perch: gripping with the feet together, the body upright and the tail hanging straight down, held with breathing (the loop section), then leaving it"

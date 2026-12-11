@@ -91,6 +91,18 @@ kind = "morph"
 means = "Plain blue-grey all over"
 replaces = ["blue"]
 
+[coats.green]
+kind = "morph"
+means = "Mostly green plumage, with other colours only in small patches (a red forehead, blue flight feathers)"
+
+[coats.cyan]
+kind = "morph"
+means = "Blue or turquoise above and yellow below"
+
+[coats.indigo]
+kind = "morph"
+means = "Deep blue plumage all over, brighter than the blue-grey of grey"
+
 [coats.winter]
 kind = "season"
 means = "The winter coat: thicker, often paler or greyer"
