@@ -6,10 +6,32 @@
       "open_notes": [],
       "page_lang": "en",
       "stage": "concept"
+    },
+    {
+      "at": "2026-12-11T22:02:38Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "model"
+    },
+    {
+      "at": "2026-12-11T22:02:54Z",
+      "kind": "withdraw",
+      "of": "stage_ok",
+      "open_notes": [],
+      "stage": "model",
+      "text": "The owner says the body still reads flat; reworking it to the beaver's shape at three quarters of its scale"
+    },
+    {
+      "at": "2026-12-11T22:04:02Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "model"
     }
   ],
   "mob": "platypus",
-  "next": 2,
+  "next": 3,
   "notes": [
     {
       "camera": null,
@@ -57,6 +79,50 @@
         "text": "Young form set to a real juvenile: adult proportions, a slightly shorter bill, softer fur (card [forms] and behaviour.md)."
       },
       "stage": "concept",
+      "status": "resolved",
+      "text": ""
+    },
+    {
+      "camera": null,
+      "created": "2026-12-11T21:55:58Z",
+      "model": null,
+      "number": 2,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-11T21:55:30Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Keep it as built and update the card to 0.87 x 0.25 x 0.5"
+              ],
+              "text": ""
+            },
+            "header": "Size",
+            "kind": "single",
+            "options": [
+              {
+                "description": "",
+                "label": "Keep it as built and update the card to 0.87 x 0.25 x 0.5",
+                "recommended": false
+              },
+              {
+                "description": "",
+                "label": "Shrink it toward the card: about 11 texels long (0.7), torso 4 wide",
+                "recommended": false
+              }
+            ],
+            "question": "The card asks for 0.6 x 0.2 x 0.3 blocks. Built: 0.87 long (0.69 bill to rump), 0.25 high, 0.5 wide with the sprawled feet; about 1.7 times life (real about 0.4 m bill to rump), within the style guide's 2x for small animals. At 0.6 the bill, head and tail get only 1 to 2 texels each. Which size?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-11T21:56:03Z",
+        "change": "2a91af499f8d",
+        "text": "Card size updated: 0.6 x 0.2 x 0.3 -> 0.87 x 0.25 x 0.5 blocks; measured 0.87 x 0.25 x 0.5 (13.9 x 4 x 8 texels), so measured minus card is 0."
+      },
+      "stage": "model",
       "status": "resolved",
       "text": ""
     }

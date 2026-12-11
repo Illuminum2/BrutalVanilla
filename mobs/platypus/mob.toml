@@ -4,9 +4,9 @@ rig = "quadruped"
 tier = "common"
 real_animal = "Platypus (Ornithorhynchus anatinus)"
 habitat = "Quiet rivers, creeks and pools with earth banks, in forest and wet woodland"
-size = { length = 0.6, height = 0.2, width = 0.3 }   # blocks, standing
+size = { length = 0.81, height = 0.38, width = 0.5 }   # blocks, standing
 neighbours = ["axolotl", "frog", "turtle"]
-stage = "concept"
+stage = "model"
 source = "script"
 palettes = []
 authors = ["Illuminum2"]
