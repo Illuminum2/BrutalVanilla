@@ -1,0 +1,43 @@
+id = "mule"
+name = "Mule"
+rig = "quadruped"
+tier = "common"
+real_animal = "Mule (Equus asinus × Equus caballus)"
+habitat = "Farms and pastures; bred from a horse and a donkey, not found wild"
+size = { length = 2.3, height = 1.55, width = 0.65 }   # blocks, standing
+neighbours = ["mule", "horse", "donkey"]
+stage = "animated"
+source = "script"
+palettes = ["red_deer_coat", "bear_muzzle", "badger_dark", "boar_bristle", "lynx_fur_red", "lynx_fur_grey"]
+authors = ["Illuminum2"]
+tools = "build.py with a coding agent"
+
+[animations]
+walk = "Careful four-beat walk, head level with a small nod; the long ears and the tail follow late"
+trot = "Two-beat diagonal trot, head steady, ears and tail bouncing; for hurrying or ridden at middle speed"
+run = "Gallop when chased or ridden hard, neck reaching, ears back, tail streaming"
+breathe = "The barrel widens and narrows, one breath in about 2.5 s"
+sway = "The head drifts slowly a little to each side and nods"
+graze = "Neck down to the grass, a pull and chewing (the loop), up again; it may walk on meanwhile"
+sleep = "Lies down front end first, legs folded under, head low; breathes slowly (the loop); gets up front end first and shakes"
+ear_flick = "One long ear swivels back and returns"
+tail_swish = "The tail swishes to one side and back, its long hair late"
+attack = "The kick when crowded: weight onto the forelegs, head down, ears back, both hind legs lash back, then down"
+
+[planned]
+rear = "Rises on the hind legs to throw an untamed rider, drops back"
+
+[play]
+graze = { loop = [1.5, 4.2], claims = ["head"] }
+attack = { claims = ["body", "hind_leg_right", "hind_leg_left", "hind_shin_right", "hind_shin_left", "tail", "ear_right", "ear_left"], marks = { hit = 0.45 } }
+sleep = { loop = [4.0, 10.0], hurry = { from = 11.6, to = 14.2, least = 1.2 }, claims = ["body", "neck", "head", "tail", "tail_hair", "ear_right", "ear_left", "front_leg_right", "front_leg_left", "front_shin_right", "front_shin_left", "hind_leg_right", "hind_leg_left", "hind_shin_right", "hind_shin_left"] }
+ear_flick = { every = [3, 10] }
+tail_swish = { every = [4, 12] }
+
+[forms]
+young = "The foal: long legs, a short body, big ears and a fuzzy coat; no saddle or chest"
+
+[coats]
+dark = "Near-black coat with a pale muzzle; any farm"
+red = "Chestnut (sorrel): red-brown all over, mane and tail the same, pale muzzle; any farm"
+grey = "Grey, paler on the belly and muzzle, darker legs; any farm"

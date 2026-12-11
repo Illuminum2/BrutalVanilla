@@ -1,0 +1,956 @@
+{
+  "events": [
+    {
+      "at": "2026-12-11T21:52:24Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "concept"
+    },
+    {
+      "at": "2026-12-11T22:02:41Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "model"
+    },
+    {
+      "at": "2026-12-11T22:20:17Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "texture"
+    },
+    {
+      "at": "2026-12-11T22:32:51Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "animated"
+    }
+  ],
+  "mob": "mule",
+  "next": 13,
+  "notes": [
+    {
+      "camera": null,
+      "created": "2026-12-11T21:50:58Z",
+      "model": null,
+      "number": 1,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-11T21:50:32Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Make it now as attack"
+              ],
+              "text": ""
+            },
+            "header": "Kick",
+            "kind": "single",
+            "options": [
+              {
+                "description": "Listed under [planned], not made in this pull request",
+                "label": "Planned for later",
+                "recommended": true
+              },
+              {
+                "description": "A both-hind-legs kick: weight onto the forelegs, head down, hind legs lash back",
+                "label": "Make it now as attack",
+                "recommended": false
+              },
+              {
+                "description": "",
+                "label": "Leave it out",
+                "recommended": false
+              }
+            ],
+            "question": "The idea says the mule kicks backwards when crowded (real: both hind legs, or a cow-kick to the side), but it is not in the idea's animation list, and vanilla's mule never hurts anything. Make it now?"
+          },
+          {
+            "answer": {
+              "picked": [
+                "Make it now"
+              ],
+              "text": ""
+            },
+            "header": "Trot",
+            "kind": "single",
+            "options": [
+              {
+                "description": "",
+                "label": "Planned for later",
+                "recommended": true
+              },
+              {
+                "description": "",
+                "label": "Make it now",
+                "recommended": false
+              }
+            ],
+            "question": "Mules trot like horses (the horse rework has a trot). The idea does not list one. Make the trot now?"
+          },
+          {
+            "answer": {
+              "picked": [
+                "chestnut",
+                "grey"
+              ],
+              "text": ""
+            },
+            "header": "Coats",
+            "kind": "multiple",
+            "options": [
+              {
+                "description": "",
+                "label": "None, only dark",
+                "recommended": true
+              },
+              {
+                "description": "Sorrel red-brown, mane and tail the same",
+                "label": "chestnut",
+                "recommended": false
+              },
+              {
+                "description": "Grey, paler with age",
+                "label": "grey",
+                "recommended": false
+              }
+            ],
+            "question": "A mule takes its colour from the mare. Main coat: dark reddish brown with a pale tan muzzle; the idea adds 'dark' (near-black, pale muzzle). Which other coats, if any? (Pale dun or spotted: write them under Other.)"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-11T21:51:17Z",
+        "change": "ca1f3d1ee571",
+        "text": "Kick: added as attack (both hind legs lash back, weight on the forelegs). Trot: added to [animations]. Coats: red (chestnut; the vocabulary's name for a red coat) and grey added beside dark. Card and behaviour.md updated; check clean."
+      },
+      "stage": "concept",
+      "status": "accepted",
+      "text": ""
+    },
+    {
+      "camera": null,
+      "created": "2026-12-11T21:57:43Z",
+      "model": null,
+      "number": 2,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-11T21:56:58Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Keep the haired tail"
+              ],
+              "text": ""
+            },
+            "header": "Tail",
+            "kind": "single",
+            "options": [
+              {
+                "description": "2x5x2 dock + 4x10x2 hair",
+                "label": "Keep the haired tail",
+                "recommended": true
+              },
+              {
+                "description": "a thin 2-wide dock with a small tuft at the end, as the idea says",
+                "label": "Donkey-like thin tail",
+                "recommended": false
+              }
+            ],
+            "question": "The idea asks for a thin tail, but a mule's tail is haired from near the dock like a horse's, only somewhat thinner (a bare dock with an end tassel is the donkey's; see the side references). I built it that way: a 2x5 dock and 4x10 hair below, hanging nearly straight. Keep it?"
+          },
+          {
+            "answer": {
+              "picked": [
+                "Set the card to 2.3"
+              ],
+              "text": ""
+            },
+            "header": "Length",
+            "kind": "single",
+            "options": [
+              {
+                "description": "keep the model",
+                "label": "Set the card to 2.3",
+                "recommended": true
+              },
+              {
+                "description": "body 25 -> 22 texels and the neck leaning less",
+                "label": "Shorten the model to 2.1",
+                "recommended": false
+              }
+            ],
+            "question": "Nose to buttock the model is 37 texels = 2.3 blocks; the card says 2.1. The withers are right (24 texels = 1.5 blocks); the extra is the long head and neck reaching forward, about as on a real mule (head-body roughly 2.0 to 2.4 m). Which way?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-11T21:57:55Z",
+        "change": "2bb910e44cf4",
+        "text": "Tail kept: 2x5x2 dock + 4x10x2 hair, 4 degrees back. Card length 2.1 -> 2.3 blocks (model nose to buttock 37 texels = 2.31). behaviour.md and the card's tail lines updated; check clean."
+      },
+      "stage": "model",
+      "status": "accepted",
+      "text": ""
+    },
+    {
+      "camera": null,
+      "created": "2026-12-11T22:11:57Z",
+      "model": null,
+      "number": 3,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-11T22:07:23Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [],
+              "text": "Keep it for now, but simplify the front legs, and make the muscle on the back legs actually look like muscles when viewed from the side shape-wise, take inspo from the red deer"
+            },
+            "header": "Ridge",
+            "kind": "single",
+            "options": [
+              {
+                "description": "",
+                "label": "Keep it",
+                "recommended": false
+              },
+              {
+                "description": "",
+                "label": "Narrower (6 wide)",
+                "recommended": false
+              },
+              {
+                "description": "",
+                "label": "Take it out",
+                "recommended": false
+              }
+            ],
+            "question": "Keep the back ridge (8 wide, 1 high)?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-11T22:12:31Z",
+        "change": "a5fdfd3a9d3d",
+        "text": "Ridge kept (8x1x15). Front legs simplified: upper 4x8x4 -> 3x8x3, now one plain 3x3 column with the shin (knee kept at y 8 for the walk). Hind legs as the red deer's: the column 3x9x5 -> 3x9x3, plus a thigh muscle box 4x8x7 behind it (y 13..21, z 4..11), 1 texel out of the rump's side and 2 below its bottom, so the thigh and gaskin bulge from the side. 21 boxes; check clean, no floating or buried cubes."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": ""
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 1004,
+        "part": null,
+        "pitch": 9.0,
+        "time": 0.0,
+        "width": 387,
+        "yaw": 261.0,
+        "zoom": 1.44
+      },
+      "created": "2026-12-11T22:13:54Z",
+      "model": "mule.bbmodel",
+      "number": 4,
+      "page_lang": "en",
+      "point": null,
+      "reply": {
+        "at": "2026-12-11T22:14:08Z",
+        "change": "53b3ec922dde",
+        "text": "Hind legs now the same as the front legs: a plain 3x3 column (upper 3x10x3 from the hip, shin 3x9x3, the joint at y 8 like the front knee, no step back), plus the one thigh muscle box 4x8x7 per leg. Nothing else changed."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "Now the hind legs look cursed again, they should effectively be the same as the front legs, just with the added muscle part (one per leg). Nothing else",
+      "version": {
+        "built": "2026-12-11T22:12:21Z",
+        "hash": "490dbe6f34e7"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 1017,
+        "part": null,
+        "pitch": 10.0,
+        "time": 0.0,
+        "width": 781,
+        "yaw": 38.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-11T22:20:34Z",
+      "model": "mule.bbmodel",
+      "number": 5,
+      "page_lang": "en",
+      "point": {
+        "cube": "muzzle",
+        "face": "north",
+        "part": "body/neck/head/muzzle",
+        "pivot": [
+          0.0,
+          28.0,
+          -15.0
+        ],
+        "pixel": [
+          210,
+          473
+        ],
+        "position": [
+          1.29,
+          24.82,
+          -24.33
+        ],
+        "side": "front",
+        "texel": [
+          90,
+          46
+        ]
+      },
+      "reply": {
+        "at": "2026-12-11T22:26:32Z",
+        "change": "487550674479",
+        "evidence": {
+          "region": [
+            178,
+            441,
+            242,
+            505
+          ],
+          "region_changed": 294,
+          "region_pixels": 4096,
+          "view_changed": 683,
+          "view_pixels": 794277
+        },
+        "text": "Nose redone: the four corner dots are gone; now one nostril per side, a slit 2 texels tall in the outer columns (rows 1-2, badger_dark 3 over 1), no lip marks. The rest of the muzzle front is the pale tan."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "Actually the four dots on the front of the muzzle look weird and don't fit a nose",
+      "version": {
+        "built": "2026-12-11T22:14:03Z",
+        "hash": "fc6c00824046"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": "walk",
+        "flat": false,
+        "grid": false,
+        "height": 905,
+        "part": null,
+        "pitch": 11.0,
+        "time": 1.1167,
+        "width": 781,
+        "yaw": 283.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-11T22:27:21Z",
+      "model": "mule.bbmodel",
+      "number": 6,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 67,
+        "frames": 72,
+        "length": 1.2,
+        "playing": false
+      },
+      "point": {
+        "cube": "hind_shin_left",
+        "face": "east",
+        "part": "body/hind_leg_left/hind_shin_left",
+        "pivot": [
+          -3.0,
+          8.0,
+          8.0
+        ],
+        "pixel": [
+          262,
+          611
+        ],
+        "position": [
+          -2.02,
+          7.75,
+          4.08
+        ],
+        "side": "mob's right",
+        "texel": [
+          62,
+          44
+        ]
+      },
+      "reply": {
+        "at": "2026-12-11T22:27:39Z",
+        "change": null,
+        "evidence": {
+          "region": [
+            230,
+            579,
+            294,
+            643
+          ],
+          "region_changed": 0,
+          "region_pixels": 4096,
+          "view_changed": 0,
+          "view_pixels": 706805
+        },
+        "text": "No change yet: the joint at y 8 on the hind leg is the hock, not a knee. On every equine the hock's point faces backwards, and when the foot lifts the hock flexes so the hoof swings forward and up (bend +25 degrees in the walk, +45 trot, +55 gallop); the front knee folds the other way (hoof back). The forward-bending knee of the hind leg (the stifle) sits high in the flank, inside the thigh box. See the question to flip it anyway.",
+        "unverified": "the view did not change around the clicked point: 0/4096 px changed in the 64x64 region (230, 579)-(294, 643) around the clicked point, 0/706805 px in the whole view"
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "Could it be that the hind legs bend in the wrong direction when walking etc.?",
+      "version": {
+        "built": "2026-12-11T22:26:20Z",
+        "hash": "030c24d844d5"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 67,
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": null,
+      "created": "2026-12-11T22:32:03Z",
+      "model": null,
+      "number": 7,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-11T22:27:39Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Keep it (anatomically right)"
+              ],
+              "text": ""
+            },
+            "header": "Hock",
+            "kind": "single",
+            "options": [
+              {
+                "description": "",
+                "label": "Keep it (anatomically right)",
+                "recommended": true
+              },
+              {
+                "description": "",
+                "label": "Flip it",
+                "recommended": false
+              }
+            ],
+            "question": "The hind leg's lower joint is the hock: it bends with the hoof going forward, the opposite of the front knee, as on a real horse or mule. Keep it, or flip it so the hind legs bend like the front ones?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-11T22:32:06Z",
+        "change": null,
+        "text": "Kept: the hock flexes hoof-forward (walk +25, trot +45, gallop +55 degrees)."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": ""
+    },
+    {
+      "camera": {
+        "animation": "run",
+        "flat": false,
+        "grid": false,
+        "height": 859,
+        "part": null,
+        "pitch": 17.0,
+        "time": 0.1167,
+        "width": 781,
+        "yaw": 276.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-11T22:38:55Z",
+      "model": "mule.bbmodel",
+      "number": 8,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 7,
+        "frames": 39,
+        "length": 0.65,
+        "playing": false
+      },
+      "point": {
+        "cube": "mane",
+        "face": "east",
+        "part": "body/neck/mane",
+        "pivot": [
+          0.0,
+          31.0,
+          -7.0
+        ],
+        "pixel": [
+          452,
+          293
+        ],
+        "position": [
+          1.0,
+          30.29,
+          -10.02
+        ],
+        "side": "mob's right",
+        "texel": [
+          90,
+          28
+        ]
+      },
+      "reply": {
+        "at": "2026-12-11T22:39:45Z",
+        "change": "0fed79ac3eec",
+        "evidence": {
+          "region": [
+            420,
+            261,
+            484,
+            325
+          ],
+          "region_changed": 225,
+          "region_pixels": 4096,
+          "view_changed": 842,
+          "view_pixels": 670879
+        },
+        "text": "Right: a mule's mane is short and upright, it does not flow. All mane keys removed (walk, trot, run, sway, graze, sleep's shake); the mane now moves only with the neck, in every animation and in the foal."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "Why does the mane move independently of the body? This looks odd. Should be bound to the neck",
+      "version": {
+        "built": "2026-12-11T22:36:35Z",
+        "hash": "8688dcb363ef"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 7,
+        "playing": false,
+        "sheet": false,
+        "tab": "variants"
+      }
+    },
+    {
+      "camera": {
+        "animation": "run",
+        "flat": false,
+        "grid": false,
+        "height": 872,
+        "part": null,
+        "pitch": 19.0,
+        "time": 0.1167,
+        "width": 781,
+        "yaw": 243.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-11T22:39:45Z",
+      "model": "mule.bbmodel",
+      "number": 9,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 7,
+        "frames": 39,
+        "length": 0.65,
+        "playing": false
+      },
+      "point": {
+        "cube": "tail_hair",
+        "face": "east",
+        "part": "body/tail/tail_hair",
+        "pivot": [
+          0.0,
+          20.0,
+          12.0
+        ],
+        "pixel": [
+          87,
+          500
+        ],
+        "position": [
+          2.0,
+          19.64,
+          19.22
+        ],
+        "side": "mob's right",
+        "texel": [
+          72,
+          45
+        ]
+      },
+      "reply": {
+        "at": "2026-12-11T22:40:52Z",
+        "change": "571725998ebc",
+        "evidence": {
+          "region": [
+            55,
+            468,
+            119,
+            532
+          ],
+          "region_changed": 1500,
+          "region_pixels": 4096,
+          "view_changed": 8332,
+          "view_pixels": 681032
+        },
+        "text": "Tail hair 4x10x2 -> 2x9x2: as thick as the dock both ways, so no flat paddle; the tail ends at y 11 (was 10). The foal's was already 2x6x2."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "The tail looks like a paddle, not like hair. So probably make it thinner or shorten the thick bit and don't just make it thick in one direction",
+      "version": {
+        "built": "2026-12-11T22:39:18Z",
+        "hash": "3cbaa1a351cf"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 7,
+        "playing": false,
+        "sheet": false,
+        "tab": "variants"
+      }
+    },
+    {
+      "attachments": [
+        "ed78381b5ce3d0d3.png",
+        "d22546e3391c8942.png"
+      ],
+      "camera": {
+        "animation": "run",
+        "flat": false,
+        "grid": false,
+        "height": 859,
+        "part": null,
+        "pitch": 24.0,
+        "time": 0.1167,
+        "width": 781,
+        "yaw": 70.0,
+        "zoom": 1.24
+      },
+      "created": "2026-12-11T22:42:03Z",
+      "model": "mule.bbmodel",
+      "number": 10,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 7,
+        "frames": 39,
+        "length": 0.65,
+        "playing": false
+      },
+      "point": {
+        "cube": "front_shin_left",
+        "face": "up",
+        "part": "body/front_leg_left/front_shin_left",
+        "pivot": [
+          -3.0,
+          8.0,
+          -9.0
+        ],
+        "pixel": [
+          309,
+          617
+        ],
+        "position": [
+          -2.67,
+          10.13,
+          -11.43
+        ],
+        "side": "top",
+        "texel": [
+          39,
+          41
+        ]
+      },
+      "reply": {
+        "at": "2026-12-11T22:45:08Z",
+        "change": "a9ae2843c53c",
+        "evidence": {
+          "region": [
+            277,
+            585,
+            341,
+            649
+          ],
+          "region_changed": 1152,
+          "region_pixels": 4096,
+          "view_changed": 2088,
+          "view_pixels": 670879
+        },
+        "text": "Knee and hock gap closed: the upper column now reaches 1 below the joint and the lower one 2 above it (overlap 1 -> 1.5 by joints), so the folded knee in the gallop shows no notch; joints: gap 0 and no new penetration at all four. Lying re-fitted for the longer columns: forearm 47 -> 52 degrees, hooves at 0 to 0.03 texel. Walk and gallop feet unchanged (slide at most 0.03 and 0.11)."
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": "Also fix the slight gap that is created at the knee when running",
+      "version": {
+        "built": "2026-12-11T22:40:25Z",
+        "hash": "cd8d5cc9854c"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 7,
+        "playing": false,
+        "sheet": false,
+        "tab": "variants"
+      }
+    },
+    {
+      "attachments": [
+        "9b8c09a2fcec75ba.png"
+      ],
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 930,
+        "part": null,
+        "pitch": 46.0,
+        "time": 0.0,
+        "width": 839,
+        "yaw": 111.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-11T22:46:25Z",
+      "model": "mule.bbmodel:dark",
+      "number": 11,
+      "page_lang": "en",
+      "point": {
+        "cube": "skull",
+        "face": "south",
+        "part": "body/neck/head",
+        "pivot": [
+          0.0,
+          31.0,
+          -11.0
+        ],
+        "pixel": [
+          316,
+          319
+        ],
+        "position": [
+          0.21,
+          30.92,
+          -12.84
+        ],
+        "side": "back",
+        "texel": [
+          23,
+          48
+        ]
+      },
+      "reply": {
+        "at": "2026-12-11T22:51:37Z",
+        "change": "c20856dc6d2a",
+        "evidence": {
+          "region": [
+            284,
+            287,
+            348,
+            351
+          ],
+          "region_changed": 2842,
+          "region_pixels": 4096,
+          "view_changed": 84334,
+          "view_pixels": 780270
+        },
+        "text": "Shown as options A (before) and B (skull, muzzle and ears 2 texels back over the crest, covering the mane's top end; no new parts). B is built now; A restores the old place."
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": "There is a weird gap here, any ideas on how to fix it without new parts, just by shifting and rotating existing ones? Show me a side by side at the end",
+      "version": {
+        "built": "2026-12-11T22:44:44Z",
+        "hash": "a31af87fc765"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "variants"
+      }
+    },
+    {
+      "attachments": [
+        "d56e534a40ea2d8d.png"
+      ],
+      "camera": {
+        "animation": "run",
+        "flat": false,
+        "grid": false,
+        "height": 1017,
+        "part": null,
+        "pitch": 1.0,
+        "time": 0.1333,
+        "width": 1599,
+        "yaw": 291.0,
+        "zoom": 1.85
+      },
+      "created": "2026-12-11T22:48:37Z",
+      "model": "mule.bbmodel:dark",
+      "number": 12,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 8,
+        "frames": 39,
+        "length": 0.65,
+        "playing": false
+      },
+      "point": {
+        "cube": "front_shin_left",
+        "face": "up",
+        "part": "body/front_leg_left/front_shin_left",
+        "pivot": [
+          -3.0,
+          8.0,
+          -9.0
+        ],
+        "pixel": [
+          1022,
+          781
+        ],
+        "position": [
+          -2.69,
+          10.98,
+          -11.8
+        ],
+        "side": "top",
+        "texel": [
+          41,
+          41
+        ]
+      },
+      "points": [
+        {
+          "cube": "front_shin_left",
+          "face": "up",
+          "part": "body/front_leg_left/front_shin_left",
+          "pivot": [
+            -3.0,
+            8.0,
+            -9.0
+          ],
+          "pixel": [
+            1022,
+            781
+          ],
+          "position": [
+            -2.69,
+            10.98,
+            -11.8
+          ],
+          "side": "top",
+          "texel": [
+            41,
+            41
+          ]
+        },
+        {
+          "cube": "front_leg_left",
+          "face": "north",
+          "part": "body/front_leg_left",
+          "pivot": [
+            -3.0,
+            16.0,
+            -9.0
+          ],
+          "pixel": [
+            1025,
+            852
+          ],
+          "position": [
+            -3.52,
+            8.82,
+            -11.58
+          ],
+          "side": "front",
+          "texel": [
+            90,
+            50
+          ]
+        }
+      ],
+      "reply": {
+        "at": "2026-12-11T22:53:03Z",
+        "change": "fb039c45d6f2",
+        "evidence": {
+          "region": [
+            990,
+            749,
+            1054,
+            813
+          ],
+          "region_changed": 2827,
+          "region_pixels": 4096,
+          "regions": [
+            {
+              "region": [
+                990,
+                749,
+                1054,
+                813
+              ],
+              "region_changed": 2827,
+              "region_pixels": 4096
+            },
+            {
+              "region": [
+                993,
+                820,
+                1057,
+                884
+              ],
+              "region_changed": 3437,
+              "region_pixels": 4096
+            }
+          ],
+          "view_changed": 344387,
+          "view_pixels": 1626183
+        },
+        "text": "You are right, my last change made it worse: the lower column reached 2 above the knee, and when the knee folds that part swings out past the upper. Now the lower column ends exactly at the joint (no part of it above the pivot) and the upper reaches 1 below it to cover the outside of the bend; same on the hocks. joints, run: gap 0, new penetration at most 0.5 at every knee and hock. Feet unchanged; lying still 0 to 0.03 texel."
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": "The leg clips are absolutely not resolved right now, both legs massively clip out of the other leg.",
+      "version": {
+        "built": "2026-12-11T22:44:44Z",
+        "hash": "a31af87fc765"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 8,
+        "playing": false,
+        "sheet": false,
+        "tab": "variants"
+      }
+    }
+  ]
+}

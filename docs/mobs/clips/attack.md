@@ -53,3 +53,9 @@ by 0.28 s, hooks up to +32 by 0.48 s with a tenth of overshoot
 (`marks = { hit = 0.48 }`), holds to 0.62 s. Head, ears and tail only,
 so it plays over the run that is the charge's rush; no `travel`, since
 the toss goes up, not forward.
+
+The mule's hind kick (2026-12), 1.5 s: a gather to 0.25 s (body 4
+degrees nose-down about the shoulders, hind legs forward 12), the lash
+to 0.45 s, ease `in` (body 12 nose-down, both hind legs back 50, hocks
+straight, ears back), held to 0.7 s, back by 1.3 s; front legs planted,
+`marks = { hit = 0.45 }`. It needs the body, so no gait under it.
