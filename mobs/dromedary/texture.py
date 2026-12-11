@@ -24,8 +24,8 @@ COATS = {None: (FUR, 0.0, 1.0), "pale": (CREAM, 0.6, 4 / 6), "dark": (BROWN, -0.
 # Per form, from build.py's SHAPES: the chest pad's z range, the knee heights, the tail's tuft, the
 # eye's place on the skull's side (its front two columns), the coat a step paler and woollier.
 FORMS = {
-    None: dict(pad_z=(-11, -3), knee={"front": 10, "hind": 11}, tuft=20, eye_at=(5, 0), step=0.0, wool=0.03),
-    "young": dict(pad_z=(-7, -2), knee={"front": 6, "hind": 7}, tuft=14, eye_at=(3, 1), step=0.7, wool=0.08),
+    None: dict(pad_z=(-11, -3), knee={"front": 10, "hind": 11}, tuft=20, eye_at=(5, 0), step=0.0, wool=0.02),
+    "young": dict(pad_z=(-7, -2), knee={"front": 6, "hind": 7}, tuft=14, eye_at=(3, 1), step=0.7, wool=0.03),
 }
 
 # Skull side (east; mirrored onto west), its two front columns (fx 5, 6), rows 0 to 3 (head-local
@@ -117,6 +117,17 @@ def coat(p, f):
     return np.clip(base, 0.4, 6.0)
 
 
+def calm(rule, shift, scale, edge=0.35, speckle=0.01, seed=0):
+    """break_up for the short, even coat (owner's gallery note: too speckled): the rule shifted by
+    broad clumped noise and rounded, so each step is a solid soft area; only a band `edge` steps
+    wide at each border is dithered, and a share `speckle` of single texels goes a step either way."""
+    def broken(p):
+        value = rule(p) + shift * (p.noise(scale, seed) - 0.5) + edge * (p.grain(seed) - 0.5)
+        dots = p.grain(seed + 1)
+        return np.floor(value + 0.5) + (dots > 1 - speckle / 2) - (dots < speckle / 2)
+    return broken
+
+
 def pad(p):
     """The broad foot pad: bare grey skin, palest at its top edge."""
     return 2.2 + light(p) * 0.6
@@ -150,7 +161,7 @@ def paint(model, blink=False, form=None, coat_name=None):
     fur, step, span = COATS[coat_name]
     f = FORMS[form]
     step += f["step"]
-    sheet.shade(fur, break_up(lambda p: np.clip(coat(p, f) + step, 0.4, 6.0) * span, shift=0.9 * span, scale=4, speckle=f["wool"]))
+    sheet.shade(fur, calm(lambda p: np.clip(coat(p, f) + step, 0.4, 6.0) * span, shift=0.7 * span, scale=6, speckle=f["wool"]))
     sheet.shade(SKIN, break_up(lambda p: callus(p, f), shift=0.6, speckle=0.0), cubes=pick("front_leg", "front_shin", "hind_leg", "hind_shin", "chest"))
     if pick("front_pad", "hind_pad"):
         sheet.shade(SKIN, break_up(pad, shift=0.5, speckle=0.02), cubes=pick("front_pad", "hind_pad"))
