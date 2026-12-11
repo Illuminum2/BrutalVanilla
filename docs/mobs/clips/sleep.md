@@ -124,6 +124,16 @@ to 8.5 (the hurry stretch 7.6 to 8.6, `least = 0.4`), the shake 8.6 to
   out. Look at the lowest point of every pose with `pose_report`, the
   tail too; the loaf now holds the tail straight out behind.
 
+- **A form with a shallower body floats** (saiga antelope's young,
+  2026-12): the lying pose drops the body a fixed 5.8 texels, so the
+  young's chest (1 texel shallower) lay 1.2 texels above the ground;
+  `ground=True` only lifts, it never lowers. Work the drop out from the
+  form's chest (`BACK - chest height - 0.2`) inside `sleep()`.
+- **A coat's planes in the ground** (saiga's winter mane): planes under
+  the neck went 1.6 texels below the ground lying down, and `ground=True`
+  leaves flat boxes out. Fold them forward (`rot(100) + pos(0, 1, 0)`
+  against a neck at -18) and measure the lying pose with the coat.
+
 ## Examples
 
 None the owner has called good yet. The bison's (`mobs/bison/build.py`,

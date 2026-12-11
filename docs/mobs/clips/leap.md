@@ -49,6 +49,12 @@ the clip must not lift the body as well; that is not settled yet.
 
 Nothing recorded yet.
 
+- **An alarm leap is not a hop between ledges** (saiga antelope, 2026-12):
+  a stiff-legged spring straight up off all four feet, the body level
+  (pitch under 4 degrees), the legs swung only 4 to 12 degrees. The
+  same parabola: 10 texels in 0.62 s (take-off 0.34, touchdown 0.96 s
+  of a 1.4 s clip, `g` = 208 as the ibex's).
+
 ## Examples
 
 - **ibex** (`mobs/alpine_ibex/build.py`, `leap`): the owner called it "awesome"
