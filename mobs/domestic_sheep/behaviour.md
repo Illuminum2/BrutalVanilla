@@ -81,7 +81,12 @@ sourced" marks general knowledge.
   heavier neck is the form `male`, from the idea.
 - **Old:** nothing on the page; an old ewe looks like an adult. Not made.
 - **Season:** wool breeds grow wool all year and do not moult
-  (Wikipedia); the shorn state is the game's. Not made.
+  (Wikipedia); the shorn state is the game's. Not sourced: shorn in
+  spring, a flock goes into winter with most of a year's fleece, at its
+  thickest just before the shearing. Made at the owner's request
+  (2026-12-11, with a reference picture for the look): the coat `winter`,
+  a fleece hanging almost to the ground and wool round the head, in
+  every form.
 - **Morphs:** colours "range from pure white to dark chocolate brown,
   and even spotted or piebald"; dark-faced breeds (Suffolk, Downs) are
   common. The wool colour is the game's dye tint, so the coat `dark` is

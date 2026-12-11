@@ -161,6 +161,9 @@
       "loops": false,
       "parts": [
         "body",
+        "coat_winter_hood",
+        "coat_winter_neck",
+        "coat_winter_skirt",
         "ear_left",
         "ear_right",
         "front_leg_left",

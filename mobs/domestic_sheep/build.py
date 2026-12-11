@@ -20,6 +20,23 @@ Part list (texels, width x height x length; x = right, y = up, z = back):
   covers, so it moves with that part, and the game hides the `wool_*` groups on a shorn sheep and
   tints them with the dye colour. Under the wool the shorn torso, neck and legs are whole.
 
+  Coat winter, the full fleece of a year's growth before the spring shearing (owner's note and
+  reference, 2026-12-11): one big boxy wool volume hanging almost to the ground, so only the hooves
+  show, and the wool round the head, so the face is a small patch in it. Four groups, shown only
+  with that coat, each inside the wool group it thickens, so it goes with the shearing:
+    coat_winter_fleece    in wool_body: 16 x 13 x 19 round the wool (+2 on the sides and behind,
+                          +3 on top and in front, +1 below), the body longer, taller and boxier,
+                          the face close in front of it
+    coat_winter_skirt     in wool_body: the wool hanging from it, 16 x 5 x 19, its sides flush
+                          with the fleece's, so the two read as one volume, down to a texel above
+                          the ground: only the hooves show. Lying down it is lifted into the
+                          fleece (sleep)
+    coat_winter_neck      in wool_neck: 8 x 10 x 8, up behind the head and a texel in front of
+                          the neck's wool, so no bare neck shows and the ears just come out of it
+    coat_winter_hood      in wool_head: 10 x 4 x 6 round the poll, a texel in front of the brow
+                          and wider than the skull, just above the eyes and ears
+  The heights are chosen so no two of these boxes or the wool's share a face plane.
+
 Proportion sheet (ratios of the wool body's length, 14; vanilla sheep: head 6 x 6 x 8 on a body
 16 long, wool 19.5 x 11.5 wide, legs 4 x 12 x 4; ours 2 x 8 x 2 bare, 4 x 4 x 4 with the wool sleeve):
 
@@ -51,7 +68,7 @@ Face grid, the head from the front (one character a texel; x from the mob's righ
 import numpy as np
 
 from brutalvanilla import gait
-from brutalvanilla.animate import REST, Pose, Timeline, between, curve, pos, rot, twitch, wave
+from brutalvanilla.animate import REST, Pose, Timeline, between, curve, pos, rot, scale, twitch, wave
 from brutalvanilla.build import Box, Model, Part, mirror
 
 import texture
@@ -71,16 +88,24 @@ EWE = dict(
     leg_in=1,               # the legs' inset from the torso's front and back
     neck_wool=(2, 2, 2),    # the woolly neck beyond the bare neck: width, height, depth
     horns=False,
+    # Coat winter: the fleece beyond the wool (sides, top, bottom, front, back); the skirt hanging
+    # under it (in from its sides, height); the woolly neck beyond the neck's wool (wider, lower,
+    # higher, forward, longer behind); the hood (w, h, d)
+    winter=dict(fleece=(2, 3, 1, 3, 2), skirt=(0, 5), neck=(2, 1, 3, 1, 1), hood=(10, 4, 6)),
 )
 
 # The ram (form male): the ewe's body (the game scales his larger size), a heavier woolly neck,
 # 8 wide instead of 6, and lateral spiral horns curling back, down and forward round the ears.
-RAM = dict(EWE, neck_wool=(4, 2, 2), horns=True)
+RAM = dict(EWE, neck_wool=(4, 2, 2), horns=True,
+           # in winter the neck's wool stays below the horns' bases and the hood between them, so the
+           # curls still show
+           winter=dict(EWE["winter"], neck=(2, 1, 1, 1, 1), hood=(6, 4, 4)))
 
 # The lamb (form young): a smaller, shorter body on legs as long as the ewe's, so they look long;
 # a larger head against the body; short tight wool, a texel all round and no sleeves on the legs.
 LAMB = dict(EWE, torso=(6, 4, 8), wool=(1, 1, 1, 1, 1), neck=(2, 3, 3), skull=(4, 4, 3),
-            muzzle=(2, 2, 2), poll=(6, 2, 3), ear=(2, 1, 1), tail=(2, 3, 1), sleeve=0)
+            muzzle=(2, 2, 2), poll=(6, 2, 3), ear=(2, 1, 1), tail=(2, 3, 1), sleeve=0,
+            winter=dict(fleece=(1, 1, 0, 1, 1), skirt=(0, 4), neck=(2, 1, 3, 1, 1), hood=(8, 4, 5)))
 
 BODY = {None: EWE, "male": RAM, "young": LAMB}
 
@@ -92,6 +117,23 @@ HORN = [((3, 3, 2), (-1, -1, -2)),      # the base, set into the skull at the po
         ((2, 3, 4), (1, -2, -1)),       # out and back over the ear
         ((2, 5, 3), (2, -6, 1)),        # down behind the ear
         ((2, 2, 4), (3, -5, -2))]       # forward under it, the tip
+
+
+COATS = (None, "dark", "winter")
+
+
+def winter_fleece(wool_body, wool, winter):
+    """Coat winter's fleece round the wool box `wool` and the skirt hanging under it."""
+    side, top, bottom, front, back = winter["fleece"]
+    (x0, y0, z0), (x1, y1, z1) = wool.from_, wool.to
+    fleece = wool_body.add(Part("coat_winter_fleece", pivot=wool_body.pivot))
+    box = fleece.add(Box("coat_winter_fleece", (x1 - x0 + 2 * side, y1 - y0 + top + bottom, z1 - z0 + front + back))).at(
+        (x0 - side, y0 - bottom, z0 - front))
+    inset, height = winter["skirt"]
+    (fx0, fy0, fz0), (fx1, _, fz1) = box.from_, box.to
+    skirt = wool_body.add(Part("coat_winter_skirt", pivot=(0, fy0, (fz0 + fz1) // 2)))
+    skirt.add(Box("coat_winter_skirt", (fx1 - fx0 - 2 * inset, height, fz1 - fz0 - 2 * inset))).at(
+        (fx0 + inset, fy0 - height, fz0 + inset))
 
 
 def build(form=None):
@@ -108,8 +150,9 @@ def build(form=None):
     torso = body.add(Box("torso", m["torso"])).at((-tw // 2, lh, z0))
 
     wool_body = body.add(Part("wool_body", pivot=body.pivot))
-    wool_body.add(Box("wool_body", (tw + 2 * side, th + top + bottom, tl + front + back))).at(
+    wool_box = wool_body.add(Box("wool_body", (tw + 2 * side, th + top + bottom, tl + front + back))).at(
         (-tw // 2 - side, lh - bottom, z0 - front))
+    winter_fleece(wool_body, wool_box, m["winter"])
 
     # the neck comes out of the torso's front, at its top
     nw, nh, nd = m["neck"]
@@ -122,6 +165,10 @@ def build(form=None):
     # with it when the neck swings down (note 6)
     dw, dh, dd = m["neck_wool"]
     wool_neck.add(Box("wool_neck", (nw + dw, nh + dh, nd + dd))).at((-nw // 2 - dw // 2, neck_y - dh // 2, z0 - nd))
+    gw, low, high, fore, aft = m["winter"]["neck"]
+    coat = wool_neck.add(Part("coat_winter_neck", pivot=neck.pivot))
+    coat.add(Box("coat_winter_neck", (nw + dw + gw, nh + dh + low + high, nd + dd + fore + aft))).at(
+        (-nw // 2 - dw // 2 - gw // 2, neck_y - dh // 2 - low, z0 - nd - fore))
 
     # A hidden filler of wool in the chest's front, behind the woolly neck (docs/mobs/animating.md,
     # clips and gaps): buried at rest, it turns about half as far as the neck when the head goes down
@@ -140,6 +187,11 @@ def build(form=None):
     wool_head = head.add(Part("wool_head", pivot=head.pivot))
     pw, ph, pd = m["poll"]
     wool_head.add(Box("wool_head", m["poll"])).at((-pw // 2, neck_y + 1 + sh - 1, head_z - sd + 1))
+    # the winter hood: from the poll's underside, a texel in front of the face, so it hangs over
+    # the brow just above the eyes
+    fw, fh, fd = m["winter"]["hood"]
+    coat = wool_head.add(Part("coat_winter_hood", pivot=head.pivot))
+    coat.add(Box("coat_winter_hood", (fw, fh, fd))).at((-fw // 2, neck_y + 1 + sh - 1, head_z - sd - 1))
 
     # ears out of the skull's sides, below the poll, held out sideways
     ew, eh, ed = m["ear"]
@@ -182,7 +234,7 @@ def build(form=None):
     alert(mob)
 
     name = mob.name if form is None else f"{mob.name}_{form}"
-    for coat in (None, "dark"):
+    for coat in COATS:
         coat_name = name if coat is None else f"{name}_{coat}"
         mob.add_texture(coat_name, texture.paint(mob, form=form, coat=coat))
         mob.add_texture(f"{coat_name}_blink", texture.paint(mob, blink=True, form=form, coat=coat))
@@ -211,10 +263,12 @@ def poses(hips=(0, 8, 4), drop=6.0, turn=-55):
     `turn` degrees back along the flank asleep. Every form has the ewe's legs, 8 long, so the other
     offsets fit them all."""
     folded = Pose(front_leg_right=rot(-85), front_leg_left=rot(-85))
+    # the winter coat's hanging wool is lifted into the fleece as the body goes down, so it never
+    # goes through the ground
     kneel = folded | Pose(body=rot(-18, about=hips), hind_leg_right=rot(18), hind_leg_left=rot(18),
-                          neck=rot(14), head=rot(4))
+                          neck=rot(14), head=rot(4), coat_winter_skirt=pos(0, 5, 0))
     lying = Pose(body=pos(0, -drop, 0), front_leg_right=rot(-85), front_leg_left=rot(-85),
-                 hind_leg_right=rot(85), hind_leg_left=rot(85), neck=rot(6))
+                 hind_leg_right=rot(85), hind_leg_left=rot(85), neck=rot(6), coat_winter_skirt=pos(0, 6, 0))
     return {
         # Graze: the neck swings down from deep in the chest, the head tips further so the muzzle
         # crops at the ground (behaviour.md); the ears hang a little.
@@ -224,8 +278,11 @@ def poses(hips=(0, 8, 4), drop=6.0, turn=-55):
         "kneel": kneel,
         "hocks": Pose(hind_leg_right=rot(60), hind_leg_left=rot(60)),
         "lying": lying,
-        # Asleep: the head low and turned back along the right flank, the ears drooping.
-        "sleeping": lying | Pose(neck=rot(-10, -70, 0), head=rot(-12, turn, 0), wool_scruff=rot(-5, -35, 0)) | ears(-10, -25),
+        # Asleep: the head low and turned back along the right flank, the ears drooping. In the
+        # winter coat the head goes into the fleece: the neck's wool and the hood shrink into it,
+        # so they do not stand out across the back.
+        "sleeping": lying | Pose(neck=rot(-10, -70, 0), head=rot(-12, turn, 0), wool_scruff=rot(-5, -35, 0),
+                                 coat_winter_neck=scale(0.6), coat_winter_hood=scale(0.3)) | ears(-10, -25),
         "front_up": Pose(front_leg_right=rot(-25), front_leg_left=rot(-45), neck=rot(8)),
         # Alert: head high, ears swung forward; the stamp lifts the right forefoot and drops it.
         "alert": Pose(neck=rot(14), head=rot(10)) | ears(35, 8),

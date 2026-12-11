@@ -10,10 +10,18 @@ the shorn skin is smoother, with fine stubble.
 
 Coat dark: the face, ears and legs in skunk_black instead of the skin ramp (a Suffolk-like
 black face); the wool, torso, neck and tail stay as they are, so the dye still shows.
+
+Coat winter: the full fleece's boxes (coat_winter_*) and the wool under them painted calmer and
+lighter than the main coat, in whole shades with soft streaks running down the long wool instead of
+curly locks. The
+other coats' textures leave the winter boxes transparent and are painted on the model without
+them, so the fleece hiding the wool changes nothing on them.
 """
 
 import numpy as np
 
+from brutalvanilla import bbmodel
+from brutalvanilla.modelspace import value_noise
 from brutalvanilla.texture import Sheet, break_up, ramp
 
 WOOL = ramp("sheep_wool")
@@ -21,6 +29,8 @@ SKIN = ramp("sheep_skin")
 DARK = ramp("skunk_black")
 IRIS = ramp("bear_muzzle")
 HORN = ramp("capercaillie_horn")
+
+WINTER = "coat_winter_"
 
 HOOF = 1    # the lowest row of a leg is hoof
 
@@ -39,15 +49,18 @@ NOSE_LAMB = """
 """
 
 
-def is_wool(p):
-    return np.char.startswith(np.asarray(p.cube, dtype=str), "wool_")
+def is_wool(cube):
+    """The wool layer and the winter fleece over it."""
+    return cube.startswith(("wool_", WINTER))
 
 
 def measures(sheet):
-    """Where things are on this model: the back's top, the skull's front and top."""
+    """Where things are on this model: the back's top (the winter fleece's where it has one), the
+    skull's front and top."""
     t = sheet.texels
     skull = t.cube == "skull"
-    return dict(top=float(np.ceil(t.y[t.cube == "wool_body"].max())),
+    back = np.isin(t.cube, ("wool_body", "coat_winter_fleece"))
+    return dict(top=float(np.ceil(t.y[back].max())),
                 skull_front=float(np.floor(t.z[skull].min())),
                 skull_top=float(np.ceil(t.y[skull].max())),
                 half=float(np.ceil(t.x[skull].max())))
@@ -92,6 +105,20 @@ def horn_rule(p):
     return np.clip(base, 0.3, 3.4)
 
 
+def winter_rule(m):
+    def wool(p):
+        """The long winter fleece, calm: whole shades, no dither, lighter than the main coat; soft
+        streaks a shade darker or lighter hanging down it (noise stretched five times along y,
+        sampled per column), more of the darker ones towards the hem."""
+        base = 4.6 + light(p) * 0.6
+        x, z = np.floor(np.abs(p.x)) + 0.5, np.floor(p.z) + 0.5
+        streak = value_noise(x, p.y / 5, z, 1.0, 5) + np.minimum(p.y - m["top"] + 12, 0) / 20
+        base -= streak < 0.35
+        base += (streak > 0.68) & (p.ny < 0.5)
+        return np.clip(base, 0.6, 5.4)
+    return wool
+
+
 def hoof(p):
     return np.where(p.y < HOOF, 1.5 + (p.ny > 0.5) - (p.nz > 0.5), np.nan)
 
@@ -114,15 +141,21 @@ def eye_rule(m, part):
 
 def paint(model, blink=False, form=None, coat=None):
     """Paint a model's texture (coat None: the main one); blink=True closes the eyes."""
-    sheet = Sheet(model.read())
+    built = model.read()
+    if coat != "winter":
+        built = bbmodel.look(built, "", None, ["dark", "winter"])
+    sheet = Sheet(built)
     m = measures(sheet)
     cubes = sorted(set(sheet.texels.cube.tolist()))
-    wool = [c for c in cubes if c.startswith("wool_")]
-    bare = [c for c in cubes if not c.startswith("wool_")]
+    wool = [c for c in cubes if is_wool(c)]
+    bare = [c for c in cubes if not is_wool(c)]
 
     horns = [c for c in bare if c.startswith("horn_")]
     bare = [c for c in bare if c not in horns]
-    sheet.shade(WOOL, break_up(wool_rule(m), shift=0.5, scale=3, speckle=0.015), cubes=wool)
+    if coat == "winter":
+        sheet.shade(WOOL, winter_rule(m), cubes=wool)
+    else:
+        sheet.shade(WOOL, break_up(wool_rule(m), shift=0.5, scale=3, speckle=0.015), cubes=wool)
     face = [c for c in bare if c in ("skull", "muzzle")]
     legs = [c for c in bare if "_leg_" in c]
     ears = [c for c in bare if c.startswith("ear_")]
