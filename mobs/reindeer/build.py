@@ -17,10 +17,11 @@ Part list (texels, w x h x l):
       head          skull 8x6x7; rests 10 degrees back: the face 25 degrees nose-down
         muzzle      6x5x5, broad and blunt, tipped 8 degrees further nose-down (MUZZLE_TIP)
         ear_right/left      3x4x1, short, splayed out
-        antler_right/left   1 texel thick, in 3D (antler()): beam_1 9 back and out, beam_2 8
-                            up and in, beam_3 6 curving forward, the shovel 1x7x2 low over the
-                            face, bez 6 forward and up, a back tine 3, crown tines 4 and 3;
-                            the cow's two thirds as long, 6 boxes a side
+        antler_right/left   1 texel thick, in 3D, set from points (ANTLER, antler()): beam_1
+                            10 back, out and a little up, beam_2 7 up, beam_3 9 arcing forward
+                            to above the burr, the shovel 1x8x2 and the bez 7 forward over the
+                            face, a back tine 4, crown tines 6 and 5 up and back; the cow's two
+                            thirds the size, 6 boxes a side
     front_leg_right/left   2x14x2 columns, pivot at the shoulder (y 13)
     hind_leg_right/left    2x15x4 columns, pivot at the hip (y 14); deeper than the forelegs, the
                            haunch's thickness without a thigh box
@@ -50,11 +51,14 @@ Face (front of the skull, 8 wide x 6 high, top row first; E eye on the side, M m
   (head-local, before the neck's lean and the head's tilt)
 """
 
+import math
+
 import numpy as np
 
 from brutalvanilla import gait
 from brutalvanilla.animate import REST, Pose, Timeline, between, curve, own_scale, pos, rot, twitch, wave
 from brutalvanilla.build import Box, Model, Part, mirror
+from brutalvanilla.geometry import rotation
 
 import texture
 
@@ -113,46 +117,50 @@ POSES = {"graze": GRAZE, "graze_pull": GRAZE_PULL, "look": LOOK, "paw_reach": PA
 LATE = {"ear_right": 0.08, "ear_left": 0.08, "tail": 0.12}
 
 
-# The right antler in 3D: every segment a 1-texel column in a part of its own, at its angle (pitch,
-# yaw, roll; -x tips it forward, +y turns it in towards the head's middle, -z out). A reindeer's:
-# the beam in three stretches, sweeping back and out along the neck (beam_1), turning up (beam_2)
-# and curving forward at the top (beam_3), a big C from the side; the brow tine a plate on edge
-# low over the face (the shovel), the bez above it forward and up, a short back tine at the bend
-# and two crown tines up off the top stretch. Rows: name, parent, base (the pivot), size, corner
-# offset from the base (None: the box starts at the base), rotation.
+# The right antler in 3D, given as points, not angles: every segment a 1-texel column from its root
+# to its tip, both as offsets from the burr in the standing animal's axes (x out to the side, y up,
+# z back; the nose is at -z). antler() turns them into the head's tilted frame and sets each column
+# along its line. A reindeer's, from the side a C that opens to the front: the beam leaves the head
+# going back and a little up (beam_1), turns up (beam_2) and arcs forward (beam_3), its tip above
+# the burr; from the front the two beams lean out and stay apart. The brow tine, a plate on edge
+# (the shovel), and the bez point forward over the face from just above the burr; a short back tine
+# sits at the first bend and two crown tines stand up and back off the top stretch's back edge.
+# Rows: name, root, tip, thickness along the plate (1: a plain column).
+BURR = (2, 27, -7)   # head-local: on the skull's top, behind the eye, in front of the ear
 ANTLER = (
-    ("beam_1", None, (2, 27, -8), (1, 9, 1), None, (72, 0, -28)),
-    ("brow", "beam_1", (2, 28, -8), (1, 7, 2), (0, -1, -1), (-150, 12, 0)),   # the shovel
-    ("bez", "beam_1", (2, 30, -8), (1, 6, 1), (0, -1, 0), (-112, -8, 0)),
-    ("back", "beam_1", (2, 35, -8), (1, 3, 1), None, (25, 0, 0)),
-    ("beam_2", "beam_1", (2, 35, -8), (1, 8, 1), None, (-62, 0, 24)),
-    ("beam_3", "beam_2", (2, 42, -8), (1, 6, 1), None, (-55, 0, 8)),
-    ("crown_1", "beam_3", (2, 44, -8), (1, 4, 1), None, (60, 0, 0)),
-    ("crown_2", "beam_3", (2, 46, -8), (1, 3, 1), None, (55, 0, 0)),
+    ("beam_1", (0, -1, -1), (3, 4, 7), 1),
+    ("beam_2", (3, 4, 7), (5, 11, 7.5), 1),
+    ("beam_3", (5, 11, 7.5), (6, 16, 0), 1),
+    ("brow", (0.3, 0.5, 0.8), (-0.7, 1.5, -6.5), 2),   # the shovel
+    ("bez", (0.8, 1.2, 2), (3, 5, -3.5), 1),
+    ("back", (3, 4, 7), (3.5, 5, 10), 1),
+    ("crown_1", (5.3, 12.7, 5), (5.8, 17, 6.5), 1),
+    ("crown_2", (5.7, 14.3, 2.5), (6.2, 18, 4), 1),
 )
-# The cow's: the same build, thinner and about two thirds as long, the brow a plain tine, one
-# crown tine and no back tine.
-FEMALE_ANTLER = (
-    ("beam_1", None, (2, 27, -8), (1, 6, 1), None, (72, 0, -28)),
-    ("brow", "beam_1", (2, 28, -8), (1, 4, 1), (0, -1, 0), (-150, 12, 0)),
-    ("bez", "beam_1", (2, 29, -8), (1, 3, 1), (0, -1, 0), (-112, -8, 0)),
-    ("beam_2", "beam_1", (2, 32, -8), (1, 5, 1), None, (-62, 0, 24)),
-    ("beam_3", "beam_2", (2, 36, -8), (1, 4, 1), None, (-55, 0, 8)),
-    ("crown_1", "beam_3", (2, 38, -8), (1, 3, 1), None, (60, 0, 0)),
-)
+# The cow's: the same build about two thirds the size, the brow a plain tine, one crown tine and
+# no back tine.
+FEMALE_ANTLER = tuple(
+    (name, tuple(v * 0.65 for v in root), tuple(v * 0.65 for v in tip), 1)
+    for name, root, tip, _ in ANTLER if name not in ("back", "crown_2"))
 
 
 def antler(rows):
-    """A right antler from its rows: the parts nested as the rows say; returns its root part."""
-    parts = {}
-    for name, parent, base, size, offset, rotation in rows:
-        part = Part("antler_right" if parent is None else f"{name}_right", pivot=base, rotation=rotation)
-        corner = base if offset is None else tuple(b + o for b, o in zip(base, offset))
-        part.add(Box(f"{name}_right", size)).at(corner)
-        if parent is not None:
-            parts[parent].add(part)
-        parts[name] = part
-    return parts["beam_1"]
+    """A right antler from its rows: one part per segment, all in the root part antler_right."""
+    to_head = rotation(-(NECK_LEAN + HEAD_TILT), 0, 0)[:3, :3]   # standing axes -> the head's frame
+    burr = np.array(BURR)
+    whole = Part("antler_right", pivot=BURR)
+    for name, root, tip, plate in rows:
+        # Pivots sit on whole texels, so both ends are rounded there and the column aims at the
+        # rounded tip: the next segment starts exactly where this one ends.
+        root, tip = (np.round(burr + to_head @ np.array(point, float)) for point in (root, tip))
+        line = tip - root
+        length = np.linalg.norm(line)
+        dx, dy, dz = line / length
+        # R = Rz . Ry . Rx takes the column's +y to (-sin z cos x, cos z cos x, sin x).
+        turn = (float(np.degrees(np.arcsin(dz))), 0, float(np.degrees(np.arctan2(-dx, dy))))
+        part = whole.add(Part(f"{name}_part_right", pivot=tuple(int(v) for v in root), rotation=turn))
+        part.add(Box(f"{name}_right", (1, math.ceil(length), plate))).at((int(root[0]), int(root[1]), int(root[2]) - plate + 1))
+    return whole
 
 
 # The body per form (texels; w x h x l). front: the chest's front face; chest, rump, neck, skull,
