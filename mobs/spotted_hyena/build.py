@@ -2,14 +2,17 @@
 
 Size: a real hyena stands about 0.8 m at the shoulder and is 1.3 m long (head and body). Our lynx (real
 shoulder 0.65 m) stands 13 texels at the back and is 20.5 long; the hyena, larger in life, keeps that
-relation: shoulders at 14, rump at 12, 25 long from the nose to the rump, 8 wide.
+relation: shoulders at 14, rump at 12, 27 long from the nose to the rump, 8 wide.
 
 Part list (texels, w x h x l):
   body              chest 8x7x9, y 7..14; rump 8x5x6, y 7..12 behind it: the back drops 2 from the
                     shoulders to the rump, the hyena's slope (the ibex's chest-and-rump build)
     head            pivot at the top front of the chest, so the neck and the head go down together
-      neck          a thick neck 6x5x5, 1 into the chest, at rest tipped 25 deg nose down about its top back edge
-      skull 6x6x5 with the muzzle 4x3x2 at its bottom front, the head carried low, its top 2 below the shoulders
+      neck          a thick neck 6x5x7 from the chest's top front edge, at rest tipped 27 deg nose down about
+                    that edge: its top runs on from the back down to the skull's top back edge (y 14 to 12 over
+                    4 texels), its ends buried in the chest and the skull, so it shows no corner or step
+      skull 6x6x5 with the muzzle 4x3x2 at its bottom front, the head carried low, its top 2 below the shoulders,
+                    4 in front of the chest (where the tipped neck's top reaches its height)
       ear_right/left  round ears 2x3x1 on the skull's top outer corners, 1 in from its back (the roundness painted)
     front_leg_right/left, hind_leg_right/left  plain columns 3x8x3, 1 into the body, flush with its
                     sides and ends: 7 below the body
@@ -19,7 +22,7 @@ Part list (texels, w x h x l):
 
 Proportion sheet (against the body length 15 = chest 9 + rump 6; the closest mobs: the lynx, 13 boxes,
 legs 3x3, head 7/12 = 0.58 of the body; the vanilla wolf):
-  head 5 + muzzle 2 = 7 long = 0.47 of the body, 6 wide on the 8-wide body; the neck 3 to 4 more
+  head 5 + muzzle 2 = 7 long = 0.47 of the body, 6 wide on the 8-wide body; the neck 4 more
   legs 7 below the body = 0.47 of it, 3x3 = 3/8 of the body's width (as the lynx)
   shoulders 14, rump 12, skull y 6..12, ear tips 15
 
@@ -43,19 +46,19 @@ from brutalvanilla.build import Box, Model, Part, mirror
 
 import texture
 
-NECK_TILT = -25     # degrees; the neck at rest, nose down
+NECK_TILT = -27     # degrees; the neck at rest, nose down: its top meets the skull's top back edge
 TAIL_HANG = 60      # degrees; the tail at rest, hanging back and down
 
 # The body per form (texels, w x h x l; *_at: a box's left, bottom, front corner). The adult above.
 ADULT = dict(body_pivot=(0, 10, 0), head_pivot=(0, 12, -7), chest=(8, 7, 9), chest_at=(-4, 7, -7), rump=(8, 5, 6),
-             neck=(6, 5, 5), filler=(6, 4, 3), filler_at=(-3, 9, -7), skull=(6, 6, 5), skull_at=(-3, 6, -14),
+             neck=(6, 5, 7), filler=(6, 4, 3), filler_at=(-3, 9, -7), skull=(6, 6, 5), skull_at=(-3, 6, -16),
              muzzle=(4, 3, 2), ear=(2, 3, 1), leg=(3, 8, 3), tail=(2, 2, 6))
 # The cub of a few months (young): shoulders 10 high (0.71 of the adult's 14), the body 10 long and 6
 # wide, legs 2x2 showing 5 (the adult's 7); a larger head for its body (skull 6x5x4 and muzzle 2 on a
-# 6-wide body), the shorter neck, small ears 2x2; the back slopes 1 instead of 2. Its poses are the
+# 6-wide body), the shorter neck (the skull 2 in front of the chest), small ears 2x2; the back slopes 1 instead of 2. Its poses are the
 # adult's at 5/7 (poses()).
 CUB = dict(body_pivot=(0, 7, 1), head_pivot=(0, 8, -4), chest=(6, 5, 6), chest_at=(-3, 5, -4), rump=(6, 4, 4),
-           neck=(4, 4, 3), filler=(4, 3, 2), filler_at=(-2, 6, -4), skull=(6, 5, 4), skull_at=(-3, 4, -9),
+           neck=(4, 4, 5), filler=(4, 3, 2), filler_at=(-2, 6, -4), skull=(6, 5, 4), skull_at=(-3, 4, -10),
            muzzle=(4, 2, 2), ear=(2, 2, 1), leg=(2, 6, 2), tail=(2, 2, 3))
 BODY = {None: ADULT, "young": CUB}
 
@@ -95,12 +98,12 @@ def poses(k=1.0, hips=(0, 8, 6), lie_down=6, front_angle=30):
     lying = Pose(body=pos(0, -lie_down, 0), head=rot(2) + pos(0, 3, 0), tail=rot(-48),
                  ear_right=rot(10), ear_left=rot(10)) | legs(rot(90), rot(-90))
     return {
-        # Whoop: the head and neck down almost to the ground, the front dipping a little onto the
-        # forelegs; the head reaches forward so the skull clears the front legs (the neck filler
-        # closes the chest).
-        "whoop_low": Pose(body=rot(-3, about=hips), head=rot(-32) + at(0, 0, -2.5), ear_right=rot(8), ear_left=rot(8)),
+        # Whoop: the head and neck down almost to the ground (the muzzle about 1 above it), the front
+        # dipping a little onto the forelegs; the head reaches a little forward, the skull well clear of
+        # the front legs (the neck filler closes the chest).
+        "whoop_low": Pose(body=rot(-3, about=hips), head=rot(-25) + at(0, 0, -1), ear_right=rot(8), ear_left=rot(8)),
         # Eating: braced over the kill, the front low, the head down at it.
-        "feeding": Pose(body=at(0, -1.5, 0) + rot(-5, about=hips), head=rot(-30) + at(0, 0.3, -2.5),
+        "feeding": Pose(body=at(0, -1.5, 0) + rot(-5, about=hips), head=rot(-22) + at(0, 0.3, -2.5),
                         ear_right=rot(6), ear_left=rot(6), tail=rot(-10)) | legs(at(0, 1.5, 0), at(0, 1.5, 0)),
         # The bite: the head draws back, then lunges forward and snaps; ears back, the tail up.
         "gather": Pose(head=rot(8) + at(0, 0.3, 0.8), ear_right=rot(16), ear_left=rot(16), tail=rot(-20)),
@@ -145,11 +148,13 @@ def build(form=None):
 
     head = body.add(Part("head", pivot=size["head_pivot"]))   # the neck's root, inside the chest's front
     neck = head.add(Part("neck", rotation=(NECK_TILT, 0, 0)))
-    neck_box = neck.add(Box("neck", size["neck"])).attach(chest, "front", align=["top"], inset=1)
-    neck.pivot = neck_box.point("top", "back")   # tipped about its top: its underside stays clear of the front legs
+    # From the chest's top front edge, tipped about it: the top goes on from the back down to the skull,
+    # the back end sinks into the chest, the front end into the skull, the underside clear of the front legs.
+    neck_box = neck.add(Box("neck", size["neck"])).attach(chest, "front", align=["top"])
+    neck.pivot = neck_box.point("top", "back")
     # A hidden filler in the chest's front: what shows when the head reaches forward and down to eat or whoop.
     head.add(Box("neck_filler", size["filler"])).at(size["filler_at"])
-    skull = head.add(Box("skull", size["skull"])).at(size["skull_at"])   # 1 into the tipped neck's front, its top below the shoulders
+    skull = head.add(Box("skull", size["skull"])).at(size["skull_at"])   # around the tipped neck's front end
     head.add(Box("muzzle", size["muzzle"])).attach(skull, "front", align=["bottom"])
     ear = head.add(Part("ear_right"))
     ear_box = ear.add(Box("ear_right", size["ear"])).attach(skull, "top", align=["right", "back"], offset={"front": 1})

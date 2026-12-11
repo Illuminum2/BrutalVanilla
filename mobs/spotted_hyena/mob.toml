@@ -4,7 +4,7 @@ rig = "quadruped"
 tier = "common"
 real_animal = "Spotted hyena (Crocuta crocuta)"
 habitat = "Savanna and dry open country"
-size = { length = 1.69, height = 0.94, width = 0.5 }   # blocks, standing
+size = { length = 1.81, height = 0.94, width = 0.5 }   # blocks, standing
 neighbours = ["wolf", "fox"]
 stage = "animated"
 source = "script"
