@@ -6,10 +6,17 @@
       "open_notes": [],
       "page_lang": "en",
       "stage": "concept"
+    },
+    {
+      "at": "2026-12-11T12:42:58Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "model"
     }
   ],
   "mob": "horse",
-  "next": 2,
+  "next": 9,
   "notes": [
     {
       "camera": null,
@@ -98,8 +105,461 @@
         "text": "Sleep: lying with the legs folded (behaviour.md, card line). Coats: white, pale, bay, dark, grey (bay added to the variant vocabulary). Legs: each leg gets a lower part with a knee or hock joint, planned for the model stage."
       },
       "stage": "concept",
+      "status": "accepted",
+      "text": ""
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": true,
+        "grid": false,
+        "height": 882,
+        "part": null,
+        "pitch": 15.0,
+        "time": 0.0,
+        "width": 853,
+        "yaw": 107.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-11T12:31:38Z",
+      "model": "horse.bbmodel",
+      "number": 2,
+      "page_lang": "en",
+      "point": {
+        "cube": "neck",
+        "face": "west",
+        "part": "body/neck",
+        "pivot": [
+          0.0,
+          20.0,
+          -11.0
+        ],
+        "pixel": [
+          308,
+          301
+        ],
+        "position": [
+          -3.0,
+          28.36,
+          -13.17
+        ],
+        "side": "mob's left",
+        "texel": [
+          70,
+          12
+        ]
+      },
+      "reply": {
+        "at": "2026-12-11T12:31:50Z",
+        "change": "244faef96fd5",
+        "evidence": {
+          "region": [
+            276,
+            269,
+            340,
+            333
+          ],
+          "region_changed": 539,
+          "region_pixels": 4096,
+          "view_changed": 70536,
+          "view_pixels": 752346
+        },
+        "text": "neck 16 -> 13 texels long (6x13x7); its top now 6.5 above the withers instead of 9.4; head, mane (2x16x2 -> 2x13x2) and ears moved down with it: poll 35 -> 32, overall height 34.8 -> 32.8"
+      },
+      "stage": "model",
+      "status": "accepted",
+      "text": "why is his neck so long make it shorter",
+      "version": {
+        "built": "2026-12-11T12:28:58Z",
+        "hash": "40dfc4673416"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "model"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": true,
+        "grid": false,
+        "height": 882,
+        "part": null,
+        "pitch": -2.0,
+        "time": 0.0,
+        "width": 853,
+        "yaw": 77.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-11T12:34:18Z",
+      "model": "horse.bbmodel",
+      "number": 3,
+      "page_lang": "en",
+      "point": {
+        "cube": "neck",
+        "face": "west",
+        "part": "body/neck",
+        "pivot": [
+          0.0,
+          20.0,
+          -11.0
+        ],
+        "pixel": [
+          260,
+          331
+        ],
+        "position": [
+          -3.0,
+          23.91,
+          -16.49
+        ],
+        "side": "mob's left",
+        "texel": [
+          109,
+          11
+        ]
+      },
+      "reply": {
+        "at": "2026-12-11T12:35:14Z",
+        "change": "908d78f7f065",
+        "evidence": {
+          "region": [
+            228,
+            299,
+            292,
+            363
+          ],
+          "region_changed": 1315,
+          "region_pixels": 4096,
+          "view_changed": 69151,
+          "view_pixels": 752346
+        },
+        "text": "neck now shaped like a real horse's: deep at the base where it joins the chest (7 -> 9 texels front to back), and rising at about 54 degrees instead of 60 (lean -30 -> -36); 12 long. Head tilt -14 -> -4, so the face slopes about 40 degrees down and the muzzle sits at y 17..25, at the withers' height (25) like a relaxed horse; ears upright on the poll (top at y 31)."
+      },
+      "stage": "model",
+      "status": "accepted",
+      "text": "make ist neck more realistic",
+      "version": {
+        "built": "2026-12-11T12:31:45Z",
+        "hash": "b984553b6cd0"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "model"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": true,
+        "grid": false,
+        "height": 882,
+        "part": null,
+        "pitch": -2.0,
+        "time": 0.0,
+        "width": 853,
+        "yaw": 77.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-11T12:36:12Z",
+      "model": "horse.bbmodel",
+      "number": 4,
+      "page_lang": "en",
+      "point": {
+        "cube": "neck",
+        "face": "west",
+        "part": "body/neck",
+        "pivot": [
+          0.0,
+          20.0,
+          -12.0
+        ],
+        "pixel": [
+          305,
+          384
+        ],
+        "position": [
+          -3.0,
+          20.25,
+          -15.36
+        ],
+        "side": "mob's left",
+        "texel": [
+          112,
+          16
+        ]
+      },
+      "reply": {
+        "at": "2026-12-11T12:38:13Z",
+        "change": "b0752d7ad34f",
+        "evidence": {
+          "region": [
+            273,
+            352,
+            337,
+            416
+          ],
+          "region_changed": 2357,
+          "region_pixels": 4096,
+          "view_changed": 76531,
+          "view_pixels": 752346
+        },
+        "text": "neck 6x12x9 -> 6x9x6 (shorter and slimmer, as answered in note 6), set 3 texels higher in the chest (base y 18 -> 21) and rising steeper (lean -36 -> -25), so the head stays up as on vanilla's horse: poll 31.6 -> 31.9, muzzle y 18..26; mane 2x12x2 -> 2x9x2"
+      },
+      "stage": "model",
+      "status": "resolved",
+      "text": "why is his neck so huge",
+      "version": {
+        "built": "2026-12-11T12:35:09Z",
+        "hash": "7be426965e79"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "model"
+      }
+    },
+    {
+      "camera": null,
+      "choice": {
+        "answer": "none",
+        "asked": "2026-12-11T12:36:29Z",
+        "options": [
+          {
+            "file": "options/a.bbmodel",
+            "label": "slim neck 4 wide x 6 deep",
+            "letter": "A"
+          },
+          {
+            "file": "options/b.bbmodel",
+            "label": "neck 6 wide x 6 deep",
+            "letter": "B"
+          }
+        ],
+        "question": "Third round on the neck, so here are two built options. Now it is 6 wide and 9 deep at the base. A: 4 wide x 6 deep (slim, the mane still on top). B: 6 wide x 6 deep (as wide as the head). Same length (12) and angle in both. Which one?"
+      },
+      "created": "2026-12-11T12:36:58Z",
+      "model": null,
+      "number": 5,
+      "page_lang": "en",
+      "point": null,
+      "reply": {
+        "at": "2026-12-11T12:38:14Z",
+        "change": "b0752d7ad34f",
+        "text": "Neither option taken; done per note 6 instead: neck 6x12x9 -> 6x9x6 (shorter and slimmer, as answered in note 6), set 3 texels higher in the chest (base y 18 -> 21) and rising steeper (lean -36 -> -25), so the head stays up as on vanilla's horse: poll 31.6 -> 31.9, muzzle y 18..26; mane 2x12x2 -> 2x9x2"
+      },
+      "stage": "model",
       "status": "resolved",
       "text": ""
+    },
+    {
+      "camera": null,
+      "created": "2026-12-11T12:37:36Z",
+      "model": null,
+      "number": 6,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-11T12:37:09Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Too long",
+                "Too thick front to back"
+              ],
+              "text": ""
+            },
+            "header": "Neck",
+            "kind": "multiple",
+            "options": [
+              {
+                "description": "12 -> 9 texels",
+                "label": "Too long",
+                "recommended": false
+              },
+              {
+                "description": "9 -> 6 deep",
+                "label": "Too thick front to back",
+                "recommended": false
+              },
+              {
+                "description": "6 -> 4 wide",
+                "label": "Too wide",
+                "recommended": false
+              },
+              {
+                "description": "54 -> 65 degrees, the head higher",
+                "label": "Too flat, should rise steeper",
+                "recommended": false
+              }
+            ],
+            "question": "Neither option fit. What makes the neck look huge to you? Pick what to change (any):"
+          },
+          {
+            "answer": {
+              "picked": [],
+              "text": "it should be the vanilla horse but prettier"
+            },
+            "header": "Reference",
+            "kind": "text",
+            "options": [],
+            "question": "Anything else about the neck, e.g. a horse picture or 'like vanilla's horse'?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-11T12:38:14Z",
+        "change": "b0752d7ad34f",
+        "text": "neck 6x12x9 -> 6x9x6 (shorter and slimmer, as answered in note 6), set 3 texels higher in the chest (base y 18 -> 21) and rising steeper (lean -36 -> -25), so the head stays up as on vanilla's horse: poll 31.6 -> 31.9, muzzle y 18..26; mane 2x12x2 -> 2x9x2"
+      },
+      "stage": "model",
+      "status": "resolved",
+      "text": ""
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": true,
+        "grid": false,
+        "height": 882,
+        "part": null,
+        "pitch": -2.0,
+        "time": 0.0,
+        "width": 853,
+        "yaw": 77.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-11T12:39:04Z",
+      "model": "horse.bbmodel",
+      "number": 7,
+      "page_lang": "en",
+      "point": {
+        "cube": "neck",
+        "face": "west",
+        "part": "body/neck",
+        "pivot": [
+          0.0,
+          23.0,
+          -10.0
+        ],
+        "pixel": [
+          347,
+          280
+        ],
+        "position": [
+          -3.0,
+          26.35,
+          -10.25
+        ],
+        "side": "mob's left",
+        "texel": [
+          112,
+          9
+        ]
+      },
+      "reply": {
+        "at": "2026-12-11T12:39:18Z",
+        "change": "5891030bab50",
+        "evidence": {
+          "region": [
+            315,
+            248,
+            379,
+            312
+          ],
+          "region_changed": 257,
+          "region_pixels": 4096,
+          "view_changed": 57911,
+          "view_pixels": 752346
+        },
+        "text": "neck leans further towards the head: lean -25 -> -40 (rises about 50 degrees), and the head is now in line with it (tilt -15 -> 0), so neck and face run in one line at about 40-50 degrees; poll 31.9 -> 30.9, muzzle y 16..24"
+      },
+      "stage": "model",
+      "status": "resolved",
+      "text": "make his neck more angeled to his head",
+      "version": {
+        "built": "2026-12-11T12:38:04Z",
+        "hash": "e92a0df03ac4"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "model"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": true,
+        "grid": false,
+        "height": 882,
+        "part": null,
+        "pitch": -2.0,
+        "time": 0.0,
+        "width": 853,
+        "yaw": 77.0,
+        "zoom": 0.94
+      },
+      "created": "2026-12-11T12:39:26Z",
+      "model": "horse.bbmodel",
+      "number": 8,
+      "page_lang": "en",
+      "point": {
+        "cube": "neck",
+        "face": "up",
+        "part": "body/neck",
+        "pivot": [
+          0.0,
+          23.0,
+          -10.0
+        ],
+        "pixel": [
+          304,
+          246
+        ],
+        "position": [
+          -1.33,
+          28.99,
+          -13.76
+        ],
+        "side": "top",
+        "texel": [
+          106,
+          2
+        ]
+      },
+      "reply": {
+        "at": "2026-12-11T12:39:53Z",
+        "change": "4765c4cd5a6c",
+        "evidence": {
+          "region": [
+            272,
+            214,
+            336,
+            278
+          ],
+          "region_changed": 1865,
+          "region_pixels": 4096,
+          "view_changed": 76100,
+          "view_pixels": 752346
+        },
+        "text": "the hole was the neck's top face showing as a step between the skull's back and the mane (4 texels). The skull moved 4 back along the neck (z -19..-12 -> -15..-8), so its back now meets the mane (contact 6) and covers the neck's whole top (skull-neck contact 22.5 -> 30); muzzle and ears moved with it; poll 33"
+      },
+      "stage": "model",
+      "status": "resolved",
+      "text": "why is there a hole",
+      "version": {
+        "built": "2026-12-11T12:39:10Z",
+        "hash": "6630b5919c20"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "model"
+      }
     }
   ]
 }
