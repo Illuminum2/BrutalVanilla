@@ -1,0 +1,122 @@
+{
+  "events": [
+    {
+      "at": "2026-12-11T11:39:39Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "de",
+      "stage": "concept"
+    }
+  ],
+  "mob": "european_rabbit",
+  "next": 2,
+  "notes": [
+    {
+      "camera": null,
+      "created": "2026-12-11T11:38:16Z",
+      "model": null,
+      "number": 1,
+      "page_lang": "de",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-11T11:37:41Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "alert with a two-foot thump"
+              ],
+              "text": ""
+            },
+            "header": "Thump",
+            "kind": "single",
+            "options": [
+              {
+                "description": "reuse the existing name; both hind feet drum once or twice",
+                "label": "alert with a two-foot thump",
+                "recommended": true
+              },
+              {
+                "description": "a short two-foot thump the game plays on top of standing or the lookout",
+                "label": "new gesture thump",
+                "recommended": false
+              },
+              {
+                "description": "less true to the animal",
+                "label": "one hind foot, as the idea says",
+                "recommended": false
+              }
+            ],
+            "question": "The idea's thump: real rabbits drum both hind feet at once, as part of freezing at a threat. The vocabulary already has `alert` (freeze, head and ears up, a stamp, relax). Which way?"
+          },
+          {
+            "answer": {
+              "picked": [
+                "dark",
+                "snow",
+                "spotted, gold, salt"
+              ],
+              "text": ""
+            },
+            "header": "Coats",
+            "kind": "multiple",
+            "options": [
+              {
+                "description": "black coat, anywhere",
+                "label": "dark",
+                "recommended": true
+              },
+              {
+                "description": "white, snowy places (vanilla's, not the real animal's)",
+                "label": "snow",
+                "recommended": true
+              },
+              {
+                "description": "white with black patches; sandy gold for deserts; grey-flecked",
+                "label": "spotted, gold, salt",
+                "recommended": true
+              },
+              {
+                "description": "only the brown main coat",
+                "label": "none for now",
+                "recommended": false
+              }
+            ],
+            "question": "Which coats should the rabbit get? The idea lists vanilla's rabbit colours. In the wild only brown and near-black are common; spotted and gold come from feral rabbits, and European rabbits never turn white in snow (that is the mountain hare). 'gold' and 'salt' are new names I would add to the vocabulary."
+          },
+          {
+            "answer": {
+              "picked": [
+                "Yes"
+              ],
+              "text": ""
+            },
+            "header": "Young",
+            "kind": "single",
+            "options": [
+              {
+                "description": "",
+                "label": "Yes",
+                "recommended": true
+              },
+              {
+                "description": "",
+                "label": "No",
+                "recommended": false
+              }
+            ],
+            "question": "Make the young form (a kit: round body, large head, short ears)?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-11T11:38:41Z",
+        "change": "f732e5d55a16",
+        "text": "Answers taken: alert with a two-foot thump; all five coats (dark, snow, spotted, gold, salt), with gold and salt added to the variant vocabulary; the young form. The snow coat is recorded under Contributor decisions in behaviour.md. check is clean."
+      },
+      "stage": "concept",
+      "status": "resolved",
+      "text": ""
+    }
+  ]
+}

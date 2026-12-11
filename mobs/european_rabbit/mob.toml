@@ -12,6 +12,20 @@ palettes = []
 authors = ["AntonGschwendtner"]
 tools = "build.py with a coding agent"
 
+[animations]
+walk = "Slow hop while feeding: fore feet one after the other, both hind feet swing past together, back arching"
+run = "Dash away in a long bound, ears laid back, tail up showing the white scut"
+breathe = "The round body widens and narrows fast, about two breaths a second"
+graze = "Head down nibbling the grass, the jaw working fast (the loop), head up again"
+sleep = "Settles flat on the belly, legs tucked, ears laid back, breathing slowly (the loop); gets up and stretches"
+lookout = "Sits up tall on the haunches, forepaws at the chest, head turning in jerks (the loop); drops back down"
+alert = "Freezes low, head and ears up, drums both hind feet on the ground, then relaxes"
+ear_flick = "One long ear flicks back and returns"
+sniff = "The head lifts and the nose works the air in quick small nods"
+
+[planned]
+groom = "Sits up and washes the face with both forepaws, then wipes down the ears"
+
 [forms]
 young = "kit with a round body, a large head and short ears"
 
