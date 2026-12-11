@@ -3,7 +3,7 @@
 ## Summary
 
 - A calm, cautious grazer that stops and stands its ground instead of bolting, and brays loudly with the head stretched out.
-- It reads from far by the big head, very long ears, short upright mane, tufted tail and the dark cross over the withers on a grey-dun coat.
+- It reads from far by the big head, very long ears, short upright mane, tufted tail and the dark mane running on as a stripe onto the back of a grey-dun coat.
 - Animations: walk, run, graze, roar (the bray) and sleep; standing is the rest pose with `breathe` and `sway`, with `ear_flick` and `tail_swish` on top.
 - The game turns the head and each ear on its own; ears and tail follow each step late, the mane does not move.
 - Walk: a four-beat lateral-sequence walk up to about 1.2 blocks per second; it runs only when pushed, in a short gallop.
@@ -73,3 +73,7 @@ nods more than it rolls), the long ears bob late, the tail sways a little.
 - Place: breeds differ (the shaggy Poitou), but no colour of a place; no coat.
 - Juvenile: none; a grown young donkey looks like the adult.
 - Young: the foal, often met with its mother: long legs, short body, big head, fluffy coat; the form `young`.
+
+## Contributor decisions
+
+- The dark cross cut to the mane, 3 texels of dark stripe on the back and a faint line to the tail, no shoulder stripe (note 4); concern: a real grey-dun donkey has the full cross, and the idea names it.

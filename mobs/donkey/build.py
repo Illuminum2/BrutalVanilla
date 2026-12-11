@@ -13,10 +13,11 @@ its own on the neck: it stands proud of the neck's crest and reads from far.
 
 Part list (texels, w x h x l):
   body              chest 10x10x11 (the withers), rump 10x9x10: the belly rises a texel to the flank
-    neck            4x13x7, rests leaning forward 30 degrees about its base's middle
-                    mane 2x14x2 on the neck's back edge, standing 1 proud of its crest
+    neck            4x13x5, rests leaning forward 30 degrees about its base's middle
+                    mane 2x13x3 on the neck's crest: 1 sunk in it, 2 standing out behind it, its
+                    top level with the neck's (notes 6, 9, 10)
       head          skull 6x6x6; rests 10 degrees back, so the face is 20 degrees nose-down
-        muzzle      4x4x5, tipped 10 degrees further nose-down about the skull's front (MUZZLE_TIP)
+        muzzle      4x4x5, tipped 10 degrees further nose-down about its top back edge (MUZZLE_TIP)
           jaw       4x1x5 under the muzzle; only it opens (bray, graze)
         ear_right/left   3x7x1 each: very long, upright, splayed 15 degrees out
     front_leg_right/left   3x15x3 columns, pivot at the shoulder (y 14), 3 inside the chest
@@ -49,11 +50,15 @@ Face (front of the skull, 6 wide x 6 high, top row first; E eye on the side, M m
 
 from brutalvanilla.build import Box, Model, Part, mirror
 
+import texture
+
 WITHERS = 22      # top of the chest (the card, note 3)
 NECK_LEAN = -30   # the neck's top forward
 HEAD_TILT = 10    # the head back against the neck: net 20 degrees nose-down
-MUZZLE_TIP = -10  # muzzle and jaw further nose-down from the skull
+MUZZLE_TIP = -10  # muzzle and jaw further nose-down from the skull, about the muzzle's top back
+                  # edge, so its back swings into the skull and no notch opens (notes 11, 12)
 EAR_SPLAY = 15    # each ear out from upright
+EAR_BACK = 0      # each ear tipped back on the head
 EAR = (3, 7, 1)   # ear width x length x thickness
 
 CHEST = (10, 10, 11)
@@ -74,22 +79,23 @@ def build(form=None):
     # from the bray (neck up) to the graze (neck down).
     neck_base = top - 3
     neck = body.add(Part("neck", pivot=(0, neck_base, -7), rotation=(NECK_LEAN, 0, 0)))
-    neck.add(Box("neck", (4, 13, 7))).at((-2, neck_base - 2, -10))
-    # The upright mane along the neck's back edge, 1 proud of the crest and 1 out the back.
-    neck.add(Box("mane", (2, 14, 2))).at((-1, neck_base - 2, -4))
+    neck.add(Box("neck", (4, 13, 5))).at((-2, neck_base - 2, -10))
+    # The upright mane on the neck's crest, 1 sunk in the neck and 2 standing out behind it along
+    # its whole length, nothing of the neck beside it (note 9); its top level with the neck's (note 10).
+    neck.add(Box("mane", (2, 13, 3))).at((-1, neck_base - 2, -6))
 
     # The head sits on the neck's top, its back over the neck's top edge.
-    poll = neck_base + 10
+    poll = neck_base + 9
     head = neck.add(Part("head", pivot=(0, poll, -7), rotation=(HEAD_TILT, 0, 0)))
     head.add(Box("skull", (6, 6, 6))).at((-3, poll - 3, -12))
-    muzzle = head.add(Part("muzzle", pivot=(0, poll + 1, -12), rotation=(MUZZLE_TIP, 0, 0)))
+    muzzle = head.add(Part("muzzle", pivot=(0, poll + 2, -12), rotation=(MUZZLE_TIP, 0, 0)))
     muzzle.add(Box("muzzle", (4, 4, 5))).at((-2, poll - 2, -17))
     jaw = muzzle.add(Part("jaw", pivot=(0, poll - 2, -12)))
     jaw.add(Box("jaw", (4, 1, 5))).at((-2, poll - 3, -17))
 
     # The long ears stand on the skull's top back corners, one row sunk in the skull so no gap
     # opens under an ear when it turns.
-    ear = head.add(Part("ear_right", pivot=(2, poll + 3, -8), rotation=(0, 0, -EAR_SPLAY)))
+    ear = head.add(Part("ear_right", pivot=(2, poll + 3, -8), rotation=(EAR_BACK, 0, -EAR_SPLAY)))
     ear.add(Box("ear_right", EAR)).at((1, poll + 2, -8))
     head.add(mirror(ear))
 
@@ -107,4 +113,7 @@ def build(form=None):
     tuft = tail.add(Part("tail_tuft", pivot=(0, top - 8, 11)))
     tuft.add(Box("tail_tuft", (2, 4, 2))).at((-1, top - 12, 11))
 
+    name = mob.name if form is None else f"{mob.name}_{form}"
+    mob.add_texture(name, texture.paint(mob, form=form))
+    mob.add_texture(f"{name}_blink", texture.paint(mob, blink=True, form=form))
     return mob

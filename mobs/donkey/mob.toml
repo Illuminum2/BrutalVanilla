@@ -6,9 +6,9 @@ real_animal = "Donkey (Equus asinus)"
 habitat = "Dry grassland, savanna and meadows"
 size = { length = 1.9, height = 1.4, width = 0.6 }   # blocks, standing
 neighbours = ["donkey", "horse"]
-stage = "model"
+stage = "texture"
 source = "script"
-palettes = []
+palettes = ["rhino_hide", "ibex_grey", "badger_dark"]
 authors = ["Daniel Sonnleitner"]
 tools = "build.py with a coding agent"
 
