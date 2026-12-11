@@ -1,0 +1,23 @@
+id = "european_rabbit"
+name = "European rabbit"
+rig = "quadruped"
+tier = "common"
+real_animal = "European rabbit (Oryctolagus cuniculus)"
+habitat = "Meadows, flower fields, woodland edges, deserts and snowy plains"
+size = { length = 0.5, height = 0.4, width = 0.3 }   # blocks, standing
+neighbours = ["rabbit", "fox", "chicken"]
+stage = "concept"
+source = "script"
+palettes = []
+authors = ["AntonGschwendtner"]
+tools = "build.py with a coding agent"
+
+[forms]
+young = "kit with a round body, a large head and short ears"
+
+[coats]
+dark = "black coat; any place it lives"
+snow = "white coat; snowy places"
+spotted = "white with black patches; any place it lives"
+gold = "sandy golden coat; deserts"
+salt = "grey flecked coat; any place it lives"
