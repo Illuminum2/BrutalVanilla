@@ -16,10 +16,12 @@ Part list (texels, w x h x l):
     comb            2 x 1 x 3 on its top, from the front edge
   tail              4 x 4 x 2 on the rump's top, tipped 20 degrees back: the upright tuft
   wing_right/left   1 x 4 x 6 along the flanks, flush with the body's sides
-  leg_right/left    the shank 1 x 3 x 1, 1 texel into the body, flush with its side
-    foot_right/left 3 x 1 x 4 under it: three toes spread 2 texels forward, the hind toe 1
-                    back (painted); the feet stand 2 texels apart
-  13 boxes in 7 parts; the capercaillie, the closest bird, has 14.
+  leg_right/left    the shank 1 x 3 x 1, 1 texel into the body, 1 texel in from its side
+    foot_right/left 1 x 1 x 4 under it: the middle toe 2 texels forward, the hind toe 1 back
+    toe_right/left  1 x 1 x 1 beside the middle toe, a texel behind its tip: the outer toe; the
+                    feet stand 2 texels apart, inside the body's width (owner's note: the 3-wide
+                    slab feet read too wide and too thick)
+  15 boxes in 7 parts; the capercaillie, the closest bird, has 14.
 
 Proportion sheet (against the body length 8, breast front to rump):
   head 3 long + beak 2 = 5, 0.63 of the body; head 4 wide against the body's 6 (0.67, as the
@@ -28,7 +30,7 @@ Proportion sheet (against the body length 8, breast front to rump):
   wings 1 x 4 x 6 make the model 8 wide, as vanilla's chicken.
 
 Signature features: the round body tipped up at the back by the upright tail, the small head held
-high with the red comb and wattles, the thin yellow legs on wide, spread feet.
+high with the red comb and wattles, the thin yellow legs on thin, forked toes.
 
 Face (front of the head, 4 wide x 4 high, top row first; C comb above, K beak, W wattle in front
 of the face below the beak; the eyes sit on the side faces at y 9, 1 texel behind the front edge):
@@ -55,7 +57,8 @@ BODIES = {
                wattle=((2, 2, 1), (-1, 6, -6)), comb=((2, 1, 3), (-1, 11, -5)),
                tail_pivot=(0, 7, 4), tail=((4, 4, 2), (-2, 6, 3)), tail_tilt=20,
                wing_pivot=(3, 8, -2), wing=((1, 4, 6), (3, 4, -2)),
-               leg_pivot=(2, 4, 0), leg=((1, 3, 1), (2, 1, -1)), foot=((3, 1, 4), (1, 0, -3))),
+               leg_pivot=(1, 4, 0), leg=((1, 3, 1), (1, 1, -1)), foot=((1, 1, 4), (1, 0, -3)),
+               toe=((1, 1, 1), (2, 0, -2))),
     # The rooster: a texel taller on longer legs, the head a texel higher, a comb 3 high and 3 long,
     # wattles hanging 3 below the beak, and the tail a plume 4 x 5 x 2 tipped 38 degrees back (the
     # hen's is 4 x 4 x 2 at 20): the contributor's choice A of two tails, made smaller and thinner
@@ -67,7 +70,8 @@ BODIES = {
                  wattle=((2, 3, 1), (-1, 6, -6)), comb=((2, 3, 3), (-1, 12, -5)),
                  tail_pivot=(0, 8, 4), tail=((4, 5, 2), (-2, 7, 3)), tail_tilt=38,
                  wing_pivot=(3, 9, -2), wing=((1, 4, 6), (3, 5, -2)),
-                 leg_pivot=(2, 5, 0), leg=((1, 4, 1), (2, 1, -1)), foot=((3, 1, 4), (1, 0, -3))),
+                 leg_pivot=(1, 5, 0), leg=((1, 4, 1), (1, 1, -1)), foot=((1, 1, 4), (1, 0, -3)),
+                 toe=((1, 1, 1), (2, 0, -2))),
     # The chick of a few weeks: a round ball of down 4 x 3 x 5 with a head as wide as the body, a
     # short beak, a stub of a tail, little wings and short legs; 6 texels high (0.38 blocks: a
     # chick is about 10-15 cm, so this is at the small-animal limit and above it, as vanilla's
@@ -76,7 +80,8 @@ BODIES = {
                   head_pivot=(0, 4, -2), head=((4, 3, 3), (-2, 3, -4)), beak=((2, 1, 1), (-1, 4, -5)),
                   tail_pivot=(0, 3, 3), tail=((2, 1, 1), (-1, 3, 2)), tail_tilt=20,
                   wing_pivot=(2, 4, -1), wing=((1, 2, 3), (2, 2, -1)),
-                  leg_pivot=(1, 2, 0), leg=((1, 2, 1), (1, 0, -1)), foot=((2, 1, 2), (1, 0, -2))),
+                  leg_pivot=(1, 2, 0), leg=((1, 2, 1), (1, 0, -1)), foot=((1, 1, 2), (1, 0, -2)),
+                  toe=((1, 1, 1), (2, 0, -1))),
 }
 
 
@@ -110,6 +115,7 @@ def build(form=None):
     leg = Part("leg_right", pivot=shape["leg_pivot"])
     leg.add(box("leg_right", shape["leg"]))
     leg.add(box("foot_right", shape["foot"]))
+    leg.add(box("toe_right", shape["toe"]))
     body.add(leg)
     body.add(mirror(leg))
 

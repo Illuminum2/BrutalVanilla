@@ -11,7 +11,7 @@ Light from the top left: tops a step lighter, bottoms and backs darker, lighter 
 darker where boxes meet. The wings' lower rows are the flight feathers, a step greyer; the tail
 darkens towards its tip. The face (from the face grid in build.py): the eye is one dark texel on each
 side of the head at y 9, 1 texel behind the front edge, in a patch of red skin reaching to the
-beak. The feet's front faces carry the three toes' dark claws, the
+beak. The toes' front faces carry the dark claws, the middle toe's
 back face the hind toe's. Blink texture: the same sheet with the eye texel in the face's red.
 """
 
@@ -28,8 +28,8 @@ BROWN = ramp("lynx_fur_red")
 CHICK = ramp("chick_down")
 
 WINGS = ["wing_right", "wing_left"]
-LEGS = ["leg_right", "leg_left", "foot_right", "foot_left"]
-FEET = ["foot_right", "foot_left"]
+FEET = ["foot_right", "foot_left", "toe_right", "toe_left"]
+LEGS = ["leg_right", "leg_left"] + FEET
 
 
 def plumage(p, top=8):
@@ -69,11 +69,11 @@ def head_marks(model):
 
 
 def claws(p):
-    """The claws: the front face of each foot, at the three toes' tips; the hind toe's at the back."""
+    """The claws: the front face of each toe box (the middle and the outer toe); the hind toe's at
+    the back of the middle toe."""
     front = p.nz < -0.5
-    back = p.nz > 0.5
-    middle = (np.abs(np.abs(p.x) - 2.5) < 0.4)
-    return front | (back & middle)
+    back = (p.nz > 0.5) & np.isin(p.cube, ["foot_right", "foot_left"])
+    return front | back
 
 
 # Plumage per form and coat: (ramp, offset added to the plumage rule, the tail's ramp and offset).
