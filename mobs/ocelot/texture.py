@@ -4,10 +4,11 @@ Ramps (the lynx's, they fit): lynx_fur (7 shades, 0 dark .. 6 light) for the gol
 lynx_cream (5) for the belly, throat, chin, muzzle and the rims under the eyes, lynx_dark (4) for the
 blotch rims, stripes, spots, tail rings and ear backs, goblin_eye (3, amber) for the eyes.
 
-The markings: on the flanks chains of open blotches (a dark rim round a centre a step darker than the
-coat), drawn out lengthwise in two bands; solid spots on the legs, the top of the back and the crown;
-two dark stripes running back from each eye over the cheek and lines on the forehead; dark rings on
-the tail and a dark tip; black ear backs with the pale spot. Light from the top left; tops lighter,
+The markings: along the upper flank a chain of open rosettes drawn out lengthwise (a dark rim round a
+centre a step darker than the coat, open at the back end), small solid spots below them towards the
+belly; lines of short dashes along the back; solid spots down the legs and on the crown;
+two dark stripes running back from each eye over the cheek and lines on the forehead; even dark rings
+along the whole tail and a dark tip; black ear backs with the pale spot. Light from the top left; tops lighter,
 bottoms and backs darker; one shade darker where boxes meet; clumped noise everywhere, different on
 the two flanks.
 """
@@ -27,8 +28,8 @@ EARS = ["ear_right", "ear_left"]
 # (the body 2 lower, the head 3), its head sits 1 further back, and its tail starts at y 6, z 4 (the
 # adult's at y 9, z 5). Its markings are blurred: the blotch rims and spots a step paler (dark 3 for
 # 2), the blotch centres a step nearer the coat.
-FORMS = {False: {"body_lift": 0, "head_lift": 0, "head_back": 0, "tail_root": (9, 5), "mark": 2, "centre": 2},
-         True: {"body_lift": 2, "head_lift": 3, "head_back": 1, "tail_root": (6, 4), "mark": 3, "centre": 3}}
+FORMS = {False: {"body_lift": 0, "head_lift": 0, "head_back": 0, "tail_root": (9, 5), "tail_tip": 7.5, "body_top": 9, "mark": 2, "centre": 2},
+         True: {"body_lift": 2, "head_lift": 3, "head_back": 1, "tail_root": (6, 4), "tail_tip": 4, "body_top": 8, "mark": 3, "centre": 3}}
 form = FORMS[False]   # set by paint()
 HEAD = ["head", "muzzle", "ear_right", "ear_left"]
 
@@ -97,27 +98,46 @@ def flank(p):
     return (p.cube == "body") & (np.abs(p.nx) > 0.5) & ~cream_area(p)
 
 
+def flank_grid(p):
+    """The flank texel's row counted down from the body's top (0 = top row) and its place in the
+    rosette chain: column within a period of 5 texels along the length, the two flanks shifted by 2
+    so they differ, as on the animal."""
+    row = np.floor(form["body_top"] - height(p))
+    u = np.mod(np.floor(p.z) + np.where(p.x > 0, 2, 0), 5)
+    return row, u
+
+
 def chains(p):
-    """The blotches on the flanks: two bands (y 5..7 and 7..9), the noise stretched lengthwise by
-    sampling it at a third of the length, so the blotches run together into chains."""
-    n = p.noise(1.8, seed=11)
-    band = np.where(height(p) < 7, 0.0, 0.17)              # the two bands differ, so the chains do not line up
-    return flank(p) & ((n + band + np.sin(p.z * 0.9 + height(p) * 2.2) * 0.12) > 0.55)
+    """The centres of the rosettes: one chain of open rosettes, 3 texels high and 4 long, drawn out
+    lengthwise along the upper flank (rows 0 to 2); the centre row a step darker than the coat."""
+    row, u = flank_grid(p)
+    return flank(p) & (row == 1) & (u >= 1) & (u <= 3)
 
 
 def blotch_rim(p):
-    """The dark rim: the chain texels with a non-chain texel above, below or at either end."""
-    inside = chains(p)
-    edge = (height(p) < 4.5) | (height(p) > 8.5) | (np.sin(p.z * 1.6 + (height(p) > 7) * 1.3) > 0.55)
-    return inside & edge
+    """The dark rims: a dash above and a shorter one below each rosette, closed at the front end and
+    open at the back, so the rosettes run on into each other as a chain; below the chain, on the
+    lowest coat row, small solid spots set between the rosettes (the flank's pattern breaks into
+    spots towards the belly)."""
+    row, u = flank_grid(p)
+    top = (row == 0) & (u >= 1) & (u <= 3)
+    front_end = (row == 1) & (u == 0)
+    bottom = (row == 2) & (u >= 1) & (u <= 2)
+    spots_low = (row == 3) & (u == 4)
+    return flank(p) & (top | front_end | bottom | spots_low)
 
 
 def spots(p):
-    """Solid spots on the back, the crown and the legs' outsides."""
-    back = (p.cube == "body") & (p.ny > 0.5)
-    crown = (p.cube == "head") & (p.ny > 0.5)
-    legs = np.isin(p.cube, LEGS) & (height(p) > 0.5) & ~cream_area(p)
-    return (back | crown | legs) & (p.noise(1.3, seed=7) > 0.68)
+    """Solid spots: on the back short dashes along the length in two staggered lines either side of
+    the spine; on the legs' outsides, fronts and backs small spots set diagonally down the leg; on
+    the crown from the noise."""
+    back = (p.cube == "body") & (p.ny > 0.5) & (np.abs(np.abs(p.x) - 1.5) < 0.1) \
+        & (np.mod(np.floor(p.z) + np.where(p.x > 0, 2, 0), 4) < 2)
+    crown = (p.cube == "head") & (p.ny > 0.5) & (p.noise(1.3, seed=7) > 0.68)
+    across = np.where(np.abs(p.nx) > 0.5, np.floor(p.z), np.floor(p.x))
+    legs = np.isin(p.cube, LEGS) & (np.abs(p.ny) < 0.5) & (p.y > 1) \
+        & ~cream_area(p) & (np.mod(np.floor(height(p)) + across, 3) == 0)
+    return back | crown | legs
 
 
 def face_stripes(p):
@@ -130,9 +150,9 @@ def face_stripes(p):
 
 
 def tail_rings(p):
-    """Rings along the tail, closer towards the dark tip; the tail's underside stays pale between them."""
+    """Dark rings one texel wide, every second texel from 2 out from the root, and a dark tip."""
     d = np.hypot(p.y - form["tail_root"][0], p.z - form["tail_root"][1])
-    return (d > 2) & ((np.sin(d * 1.45) > 0.6) | (d > 7.5))
+    return (d > 2) & ((np.mod(np.floor(d), 2) == 1) | (d > form["tail_tip"]))
 
 
 def paint(model, blink=False, young=False):
