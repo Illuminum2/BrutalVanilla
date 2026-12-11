@@ -27,10 +27,18 @@
       "open_notes": [],
       "page_lang": "de",
       "stage": "animated"
+    },
+    {
+      "at": "2026-12-11T12:13:46Z",
+      "committed": "2026-12-11T12:16:45Z",
+      "kind": "ship",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "animated"
     }
   ],
   "mob": "european_rabbit",
-  "next": 4,
+  "next": 7,
   "notes": [
     {
       "camera": null,
@@ -320,6 +328,316 @@
         "playing": false,
         "sheet": false,
         "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": "run",
+        "flat": false,
+        "grid": false,
+        "height": 598,
+        "part": null,
+        "pitch": 40.0,
+        "time": 0.15,
+        "width": 1346,
+        "yaw": 52.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-11T12:04:44Z",
+      "model": "european_rabbit_young.bbmodel",
+      "number": 4,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 9,
+        "frames": 24,
+        "length": 0.4,
+        "playing": true
+      },
+      "point": null,
+      "reply": {
+        "at": "2026-12-11T12:06:23Z",
+        "change": "bfa39091413b",
+        "text": "Young's chest 4x2x2 -> 4x3x2 (y 1..3 -> 1..4), now level with the rump's top at y 4, filling the 4x1x2 outlined. Walk and run feet unchanged (slide at most 0.10, sink at most 0.04 texel); no joint CHECK in any animation; check clean."
+      },
+      "sketch": {
+        "texels": [],
+        "voxels": [
+          {
+            "cube": "chest",
+            "face": "up",
+            "from": [
+              -2,
+              3,
+              -2
+            ],
+            "kind": "outline",
+            "model": {
+              "from": [
+                -2.0,
+                3.0,
+                -2.0
+              ],
+              "to": [
+                2.0,
+                4.0,
+                0.0
+              ]
+            },
+            "part": "body",
+            "size": [
+              4,
+              1,
+              2
+            ]
+          }
+        ]
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": "Try filling those voxels in on the young variant",
+      "version": {
+        "built": "2026-12-11T12:03:32Z",
+        "hash": "8b062690cb59"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 9,
+        "playing": true,
+        "sheet": false,
+        "tab": "variants"
+      }
+    },
+    {
+      "camera": {
+        "animation": "run",
+        "flat": false,
+        "grid": false,
+        "height": 598,
+        "part": null,
+        "pitch": 38.0,
+        "time": 0.25,
+        "width": 1346,
+        "yaw": 243.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-11T12:05:33Z",
+      "model": "european_rabbit_young.bbmodel:salt",
+      "number": 5,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 15,
+        "frames": 24,
+        "length": 0.4,
+        "playing": false
+      },
+      "point": {
+        "cube": "thigh_right",
+        "face": "up",
+        "part": "body/hind_leg_right",
+        "pivot": [
+          2.0,
+          3.0,
+          2.0
+        ],
+        "pixel": [
+          658,
+          348
+        ],
+        "position": [
+          1.88,
+          4.14,
+          1.07
+        ],
+        "side": "top",
+        "texel": [
+          3,
+          11
+        ]
+      },
+      "points": [
+        {
+          "cube": "thigh_right",
+          "face": "up",
+          "part": "body/hind_leg_right",
+          "pivot": [
+            2.0,
+            3.0,
+            2.0
+          ],
+          "pixel": [
+            658,
+            348
+          ],
+          "position": [
+            1.88,
+            4.14,
+            1.07
+          ],
+          "side": "top",
+          "texel": [
+            3,
+            11
+          ]
+        },
+        {
+          "cube": "thigh_left",
+          "face": "up",
+          "part": "body/hind_leg_left",
+          "pivot": [
+            -2.0,
+            3.0,
+            2.0
+          ],
+          "pixel": [
+            599,
+            273
+          ],
+          "position": [
+            -1.87,
+            4.14,
+            1.0
+          ],
+          "side": "top",
+          "texel": [
+            20,
+            11
+          ]
+        }
+      ],
+      "reply": {
+        "at": "2026-12-11T12:10:28Z",
+        "change": "f6a4c08acbb6",
+        "evidence": {
+          "region": [
+            626,
+            316,
+            690,
+            380
+          ],
+          "region_changed": 2527,
+          "region_pixels": 4096,
+          "regions": [
+            {
+              "region": [
+                626,
+                316,
+                690,
+                380
+              ],
+              "region_changed": 2527,
+              "region_pixels": 4096
+            },
+            {
+              "region": [
+                567,
+                241,
+                631,
+                305
+              ],
+              "region_changed": 2161,
+              "region_pixels": 4096
+            }
+          ],
+          "view_changed": 9356,
+          "view_pixels": 804908
+        },
+        "text": "The kit's thighs rose through its back because the feet lifted as high as the adult's on legs a third shorter. The foot lift now scales with the body (walk 1 -> 0.7 texel, run 1.3 -> 0.91 on the young; the adult unchanged). Thigh above the rump's top: walk 0.34 -> 0.07, run 0.11 -> 0.01 texel. Feet: slide at most 0.10, sink at most 0.05 texel, as before. check clean."
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": "Fix the legs slightly so they don't clip through the top of the body",
+      "version": {
+        "built": "2026-12-11T12:05:25Z",
+        "hash": "eb76f314e2e9"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 15,
+        "playing": false,
+        "sheet": false,
+        "tab": "variants"
+      }
+    },
+    {
+      "camera": {
+        "animation": "run",
+        "flat": false,
+        "grid": false,
+        "height": 628,
+        "part": null,
+        "pitch": 27.0,
+        "time": 0.0833,
+        "width": 1346,
+        "yaw": 287.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-11T12:10:50Z",
+      "model": "european_rabbit_young.bbmodel:salt",
+      "number": 6,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 5,
+        "frames": 24,
+        "length": 0.4,
+        "playing": false
+      },
+      "point": {
+        "cube": "skull",
+        "face": "east",
+        "part": "body/head",
+        "pivot": [
+          0.0,
+          4.0,
+          -2.0
+        ],
+        "pixel": [
+          737,
+          302
+        ],
+        "position": [
+          2.0,
+          5.65,
+          -2.71
+        ],
+        "side": "mob's right",
+        "texel": [
+          1,
+          3
+        ]
+      },
+      "reply": {
+        "at": "2026-12-11T12:13:21Z",
+        "change": "71dac6c6d6ff",
+        "evidence": {
+          "region": [
+            705,
+            270,
+            769,
+            334
+          ],
+          "region_changed": 1177,
+          "region_pixels": 4096,
+          "view_changed": 2460,
+          "view_pixels": 845288
+        },
+        "text": "The salt coat's black flecks (skunk_black 1 on about 10 % of texels) are now kept off the skull and the muzzle, on the young and the adult alike: none next to the eyes. They stay on the body, legs, ears and tail. The eye itself is the same dark brown (marmot_fur 0) as on every coat. check clean."
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": "There should be no black spots next to the eyes on the salt variants",
+      "version": {
+        "built": "2026-12-11T12:08:36Z",
+        "hash": "5a076c67fe38"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 5,
+        "playing": false,
+        "sheet": false,
+        "tab": "variants"
       }
     }
   ]

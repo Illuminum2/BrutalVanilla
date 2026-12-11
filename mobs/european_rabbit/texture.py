@@ -32,6 +32,10 @@ NOSE = """
 """
 
 
+# The body being painted, set by paint(): heights from build.py's GEOM, so one rule fits the adult and the kit.
+G = {}
+
+
 def is_(p, word):
     return np.char.find(p.cube.astype(str), word) >= 0
 
@@ -39,18 +43,18 @@ def is_(p, word):
 def shape(p):
     """Light and shadow from orientation, height and joints, around 0: the same for every coat."""
     v = (p.ny > 0.5) * 1.0 - (p.ny < -0.5) * 2.0 - (np.abs(p.nx) > 0.5) * 0.4 - (p.nz > 0.5) * 0.8
-    v = v + (p.y - 4) / 4                                  # lighter along the back, darker to the feet
+    v = v + (p.y - G["mid"]) / 4                           # lighter along the back, darker to the feet
     return v - (p.joint < 1)                               # occlusion where boxes meet
 
 
 def ear_tip(p):
-    return is_(p, "ear") & (p.y > 9.2)
+    return is_(p, "ear") & (p.y > G["ear_top"] - 0.8)
 
 
 def belly(p):
     """The white underside: the body's and head's bottoms, the throat under the skull, the scut's underside."""
     under = (is_(p, "rump") | is_(p, "chest") | is_(p, "skull")) & (p.ny < -0.5)
-    throat = is_(p, "chest") & (p.nz < -0.5) & (p.y < 3.5)
+    throat = is_(p, "chest") & (p.nz < -0.5) & (p.y < G["belly"] + 1.5)
     scut = is_(p, "tail") & (p.ny < 0.3)
     return under | throat | scut
 
@@ -87,9 +91,9 @@ def salt(p):
 
 def patches(p):
     """The spotted coat's black: the ears, a patch round each eye, a stripe down the spine, spots on the flanks."""
-    eye = is_(p, "skull") & (p.y > 4) & (p.z < -2.5) & (np.abs(p.x) > 0.9)
+    eye = is_(p, "skull") & (p.y > G["skull"] + 1) & (p.z < -2.5) & (np.abs(p.x) > 0.9)
     spine = (is_(p, "rump") | is_(p, "chest")) & (np.abs(p.x) < 1.1) & (p.ny > 0.5)
-    spots = (is_(p, "rump") | is_(p, "chest") | is_(p, "thigh")) & (p.noise(1.6, seed=11) > 0.62) & (p.y > 2.5)
+    spots = (is_(p, "rump") | is_(p, "chest") | is_(p, "thigh")) & (p.noise(1.6, seed=11) > 0.62) & (p.y > G["belly"] + 0.5)
     return is_(p, "ear") | eye | spine | spots
 
 
@@ -106,21 +110,25 @@ COATS = {
 
 def eyes(p):
     """The eye texel on each side, and its corner on the skull's front."""
-    return is_(p, "skull") & (p.y > 5) & (p.z < -3) & ((np.abs(p.nx) > 0.5) | (p.nz < -0.5) & (np.abs(p.x) > 1))
+    return is_(p, "skull") & (p.y > G["skull"] + 2) & (p.z < -3) & ((np.abs(p.nx) > 0.5) | (p.nz < -0.5) & (np.abs(p.x) > 1))
 
 
-def paint(model, blink=False, coat=None):
-    """Paint the main texture or a coat's; with blink=True the same with the eyes shut."""
+def paint(model, g, blink=False, coat=None):
+    """Paint the main texture or a coat's on the body `g` (build.py's GEOM); with blink=True the eyes shut."""
+    size, corner = g["ear"]
+    G.update(mid=g["body"][1], ear_top=corner[1] + size[1], belly=g["belly"], skull=g["skull"][1])
     sheet = Sheet(model.read())
     coat_ramp, rule, belly_ramp, belly_value = COATS[coat]
     sheet.shade(coat_ramp, break_up(rule, speckle=0.08))
     if coat == "spotted":
         sheet.shade(BLACK, break_up(lambda p: 2.4 + shape(p) * 0.6, shift=0.8), where=patches)
     if coat == "salt":
-        sheet.shade(BLACK, lambda p: 1.0, where=lambda p: (p.grain(seed=4) > 0.9) & ~belly(p))
+        flecks = lambda p: (p.grain(seed=4) > 0.9) & ~belly(p) & ~is_(p, "skull") & ~is_(p, "muzzle")   # note 6: none by the eyes
+        sheet.shade(BLACK, lambda p: 1.0, where=flecks)
     sheet.shade(belly_ramp, break_up(lambda p: belly_value - (p.joint < 1), shift=1.0), where=belly)
-    sheet.shade(WHITE, break_up(lambda p: 2.6 + (p.ny < -0.5) * -1.0, shift=0.6), cubes="muzzle", faces=["east", "west", "down"])
-    sheet.feature("muzzle", "north", NOSE, {"f": BLACK if coat == "dark" else FUR, "w": WHITE})
+    pale = BLACK if coat == "dark" else WHITE          # a black rabbit's muzzle and chin are black too
+    sheet.shade(pale, break_up(lambda p: 2.6 + (p.ny < -0.5) * -1.0, shift=0.6), cubes="muzzle", faces=["east", "west", "down"])
+    sheet.feature("muzzle", "north", NOSE, {"f": BLACK if coat == "dark" else FUR, "w": pale})
     if coat not in ("snow", "dark"):
         inner = lambda p: is_(p, "ear") & (p.nz < -0.5) & ~ear_tip(p)        # the ears' fronts, paler inside
         sheet.shade(WHITE, break_up(lambda p: 1.4, shift=0.8), where=inner)
