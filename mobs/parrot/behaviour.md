@@ -4,7 +4,7 @@
 
 - A small upright jungle parrot with a hooked bill and a long tail hanging below the perch, curious about players and quick to fly off when chased.
 - Flies with fast, shallow wing beats, takes off with a spring and lands with the tail fanned and the feet swung forward.
-- Standing, it sways and blinks; it holds a seed in one foot to eat, preens, sleeps with its head tucked back, dances to music and rides on a tamed player's shoulder.
+- Standing, it breathes and blinks; it holds a seed in one foot to eat, preens, sleeps with its head tucked back, dances to music and rides on a tamed player's shoulder.
 - Reads from far by the hooked bill, the bare pale face, the long pointed tail and the bright wing colours.
 - Walk: a slow, rolling waddle on alternating feet, the body tipping from side to side; it never runs, it flies.
 
@@ -22,9 +22,10 @@ What the idea leaves open, or what the real macaw does differently:
 - Sleeping: perched, feathers puffed, the head turned back and tucked into
   the back feathers, often on one leg. Waking, it stretches one wing and
   the leg on the same side, then shakes.
-- The idea's "bobs its head" and "idle" are the ambients `breathe` and
-  `sway` plus a blink (a texture swap, `parrot_blink`); the head bobbing
-  to a beat is `dance`.
+- The idea's "bobs its head" and "idle" are the ambient `breathe` plus a
+  blink (a texture swap, `parrot_blink`); no `sway`, since a bird holds
+  its head still (the bird row of the ambients) and the game turns it to
+  look. The head bobbing to a beat is `dance`.
 - `dance` and `perch` are new names in the vocabulary, both actions with
   a loop section the game holds.
 
@@ -34,7 +35,6 @@ What the idea leaves open, or what the real macaw does differently:
 |---|---|---|
 | `walk` | moving on the ground | `leg_right`, `leg_left`; `body` rolls and bobs; `head` steadies; `tail` swings late |
 | `breathe` | always, on top | `body` swells; `head`, `wing_right`, `wing_left`, `tail` keep their size |
-| `sway` | standing | `head` drifts and nods; `tail` follows small |
 | `fly` | in the air | `wing_right`, `wing_left` beat fast and shallow; `body` level, legs tucked; `tail` steers |
 | `take_off` | leaving the ground | `body` crouches; legs push off; wings up, fast first beats |
 | `land` | onto the ground or a perch | `body` rears up, `tail` fans down, wings brake, legs swing forward, wings fold |

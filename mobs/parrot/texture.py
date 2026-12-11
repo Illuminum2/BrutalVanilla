@@ -107,6 +107,9 @@ def paint(model, blink=False, coat=None):
     sheet.shade(WHITE, within(break_up(lambda p: 2.4 + (p.ny > 0.5) * 0.6 - (p.joint < 1) * 0.8, shift=0.6, speckle=0), 2, 3),
                 cubes="bill")
     sheet.shade(BLACK, 1, cubes="bill", where=lambda p: (p.face == "down") | ((p.face != "up") & (p.fy == p.fh - 1)))
+    # The hook: pale horn, its tip (the bottom row) dark
+    sheet.shade(WHITE, within(break_up(lambda p: 2.5 + (p.ny > 0.5) * 0.6, shift=0.6, speckle=0), 2, 3), cubes="hook")
+    sheet.shade(BLACK, 1, cubes="hook", where=lambda p: (p.face == "down") | ((p.face != "up") & (p.fy == p.fh - 1)))
 
     # Legs: dark grey scaled skin, the toes one step lighter at the bottom row
     sheet.shade(BLACK, within(break_up(lambda p: 0.6 + (p.fy >= p.fh - 1) * 0.6 - (p.joint < 1), shift=0.6, speckle=0.03), 0, 1),

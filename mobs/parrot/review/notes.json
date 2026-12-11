@@ -20,10 +20,17 @@
       "open_notes": [],
       "page_lang": "en",
       "stage": "texture"
+    },
+    {
+      "at": "2026-12-11T12:46:18Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "animated"
     }
   ],
   "mob": "parrot",
-  "next": 4,
+  "next": 6,
   "notes": [
     {
       "camera": null,
@@ -245,6 +252,112 @@
         "text": "Kept: parrot_red and parrot_blue stay as they are, listed in style/palettes/README.md."
       },
       "stage": "texture",
+      "status": "resolved",
+      "text": ""
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 839,
+        "part": null,
+        "pitch": 12.0,
+        "time": 0.0,
+        "width": 853,
+        "yaw": 358.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-11T12:33:02Z",
+      "model": "parrot.bbmodel",
+      "number": 4,
+      "original": "make his schnabel better",
+      "page_lang": "en",
+      "point": {
+        "cube": "bill",
+        "face": "north",
+        "part": "body/head",
+        "pivot": [
+          0.0,
+          6.0,
+          -3.0
+        ],
+        "pixel": [
+          424,
+          412
+        ],
+        "position": [
+          0.33,
+          7.8,
+          -4.71
+        ],
+        "side": "front",
+        "texel": [
+          52,
+          13
+        ]
+      },
+      "reply": {
+        "at": "2026-12-11T12:36:57Z",
+        "change": "f427f8fca400",
+        "evidence": {
+          "region": [
+            392,
+            380,
+            456,
+            444
+          ],
+          "region_changed": 0,
+          "region_pixels": 4096,
+          "view_changed": 0,
+          "view_pixels": 715667
+        },
+        "text": "Two bills are up side by side (A: a hook in front, B: tipped down); take one and I build it into the main model.",
+        "unverified": "the view did not change around the clicked point: 0/4096 px changed in the 64x64 region (392, 380)-(456, 444) around the clicked point, 0/715667 px in the whole view"
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": "make his bill better",
+      "version": {
+        "built": "2026-12-11T12:30:08Z",
+        "hash": "8818549d0bfa"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": null,
+      "choice": {
+        "answer": "A",
+        "asked": "2026-12-11T12:36:46Z",
+        "options": [
+          {
+            "file": "options/a.bbmodel",
+            "label": "hook in front",
+            "letter": "A"
+          },
+          {
+            "file": "options/b.bbmodel",
+            "label": "bill tipped down",
+            "letter": "B"
+          }
+        ],
+        "question": "Two bills for note 4. A: the 2x2x2 bill plus a 2x3x1 hook in front of it, from its top to 1 below, the tip dark (as the golden eagle's). B: one 2x2x3 bill tipped 25 degrees down from the forehead. Which reads more like a macaw?"
+      },
+      "created": "2026-12-11T12:43:07Z",
+      "model": null,
+      "number": 5,
+      "page_lang": "en",
+      "point": null,
+      "reply": {
+        "at": "2026-12-11T12:43:43Z",
+        "change": "2ca796736ed7",
+        "text": "Built A into the main model: bill 2x2x2 plus a 2x3x1 hook in front of it (y 4..7, 1 below the chin), pale horn with a dark tip; 9 boxes now. No joint check in eat_held, preen or sleep touches the hook."
+      },
+      "stage": "animated",
       "status": "resolved",
       "text": ""
     }
