@@ -12,5 +12,16 @@ palettes = []
 authors = ["Illuminum2"]
 tools = "build.py with a coding agent"
 
+[animations]
+walk = "Quick short four-beat steps on the front claw tips, the shell rolling a little"
+run = "A fast scurrying trot on diagonals for fleeing"
+breathe = "The shell swells and settles a little"
+sway = "Small: the low head drifts to each side and nods"
+sniff = "The nose lifts and works the air in quick small nods"
+roll_up = "Legs in, shields down, head and tail plug the gap; held shut, a peek out; unrolls"
+dig = "Nose down, the front claws scrape the ground in turn (the loop); up again"
+eat_ground = "Head down, licking up ants in quick small nods (the loop); head up again"
+sleep = "Rolls into a loose ball; slow breathing (the loop); unrolls, a stretch and a head shake"
+
 [forms]
-young = "pup with a soft pale shell and a short snout"
+young = "pup with a soft pale shell, a larger head and a short snout"

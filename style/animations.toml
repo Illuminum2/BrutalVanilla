@@ -327,6 +327,11 @@ kind = "motion"
 play = "action"
 means = "Pressing flat to the ground to escape notice: legs folded, chin, ears and tail down, dead still (the loop section), then getting up; the game cuts into run when it bolts"
 
+[roll_up]
+kind = "motion"
+play = "action"
+means = "Rolling into a closed ball of armour against a threat: legs drawn in, head and tail tucked to plug the opening, held shut (the loop section, with now and then a peek out through the gap), then unrolling and standing up"
+
 [lurk]
 kind = "motion"
 play = "action"

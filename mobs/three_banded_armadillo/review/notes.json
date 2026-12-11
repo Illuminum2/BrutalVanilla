@@ -1,0 +1,64 @@
+{
+  "events": [
+    {
+      "at": "2026-12-11T21:49:32Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "concept"
+    }
+  ],
+  "mob": "three_banded_armadillo",
+  "next": 2,
+  "notes": [
+    {
+      "camera": null,
+      "created": "2026-12-11T21:48:34Z",
+      "model": null,
+      "number": 1,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-11T21:48:26Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Only young (soft pale shell, bigger head)"
+              ],
+              "text": ""
+            },
+            "header": "Forms",
+            "kind": "single",
+            "options": [
+              {
+                "description": "",
+                "label": "Only young (soft pale shell, bigger head)",
+                "recommended": false
+              },
+              {
+                "description": "",
+                "label": "None",
+                "recommended": false
+              },
+              {
+                "description": "",
+                "label": "Young, and I will name a coat",
+                "recommended": false
+              }
+            ],
+            "question": "Which forms and coats should the armadillo get? Sexes look alike, and the species has one colour across its range."
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-11T21:48:40Z",
+        "change": null,
+        "text": "Kept [forms] young only (soft pale shell, larger head, short snout); no [coats]."
+      },
+      "stage": "concept",
+      "status": "accepted",
+      "text": ""
+    }
+  ]
+}
