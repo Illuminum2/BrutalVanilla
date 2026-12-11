@@ -1,0 +1,164 @@
+{
+  "format": 2,
+  "id": "common_pipistrelle",
+  "clips": {
+    "walk": {
+      "play": "gait",
+      "length": 1.2,
+      "loops": true,
+      "parts": [
+        "body",
+        "head",
+        "leg_left",
+        "leg_right",
+        "wing_left",
+        "wing_right"
+      ],
+      "claims": [
+        "leg_left",
+        "leg_right"
+      ],
+      "stride": 0.043
+    },
+    "breathe": {
+      "play": "ambient",
+      "length": 1.2,
+      "loops": true,
+      "parts": [
+        "body",
+        "head",
+        "wing_left",
+        "wing_right"
+      ],
+      "anchor": "body"
+    },
+    "fly": {
+      "play": "gait",
+      "length": 1.0,
+      "loops": true,
+      "parts": [
+        "body",
+        "ear_left",
+        "ear_right",
+        "head",
+        "leg_left",
+        "leg_right",
+        "wing_left",
+        "wing_right",
+        "wing_tip_left",
+        "wing_tip_right"
+      ],
+      "claims": [
+        "body",
+        "leg_left",
+        "leg_right",
+        "wing_left",
+        "wing_right"
+      ]
+    },
+    "take_off": {
+      "play": "action",
+      "length": 1.0,
+      "loops": false,
+      "parts": [
+        "body",
+        "ear_left",
+        "ear_right",
+        "leg_left",
+        "leg_right",
+        "wing_left",
+        "wing_right",
+        "wing_tip_left",
+        "wing_tip_right"
+      ],
+      "claims": [],
+      "with": [],
+      "to": "fly"
+    },
+    "land": {
+      "play": "action",
+      "length": 1.1,
+      "loops": false,
+      "parts": [
+        "body",
+        "ear_left",
+        "ear_right",
+        "leg_left",
+        "leg_right",
+        "wing_left",
+        "wing_right",
+        "wing_tip_left",
+        "wing_tip_right"
+      ],
+      "claims": [],
+      "with": [],
+      "from": "fly"
+    },
+    "roost": {
+      "play": "action",
+      "length": 9.0,
+      "loops": false,
+      "parts": [
+        "body",
+        "ear_left",
+        "ear_right",
+        "head",
+        "leg_left",
+        "leg_right",
+        "wing_left",
+        "wing_right",
+        "wing_tip_left",
+        "wing_tip_right"
+      ],
+      "claims": [
+        "body",
+        "head",
+        "wing_right",
+        "wing_left",
+        "leg_right",
+        "leg_left"
+      ],
+      "loop": [
+        2.5,
+        6.5
+      ],
+      "with": [],
+      "from": "fly",
+      "to": "fly"
+    },
+    "ear_flick_right": {
+      "of": "ear_flick",
+      "play": "gesture",
+      "length": 0.4,
+      "loops": false,
+      "parts": [
+        "ear_right"
+      ],
+      "claims": [
+        "ear_right"
+      ],
+      "anchor": "ear_right",
+      "every": [
+        4,
+        12
+      ]
+    },
+    "ear_flick_left": {
+      "of": "ear_flick",
+      "play": "gesture",
+      "length": 0.4,
+      "loops": false,
+      "parts": [
+        "ear_left"
+      ],
+      "claims": [
+        "ear_left"
+      ],
+      "anchor": "ear_left",
+      "every": [
+        4,
+        12
+      ]
+    }
+  }
+}

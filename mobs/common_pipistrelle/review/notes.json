@@ -1,0 +1,152 @@
+{
+  "events": [
+    {
+      "at": "2026-12-10T14:35:11Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "concept"
+    },
+    {
+      "at": "2026-12-10T14:41:24Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "model"
+    },
+    {
+      "at": "2026-12-10T14:44:23Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "texture"
+    },
+    {
+      "at": "2026-12-10T14:49:30Z",
+      "committed": "2026-12-10T14:50:16Z",
+      "kind": "ship",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "animated"
+    }
+  ],
+  "mob": "common_pipistrelle",
+  "next": 3,
+  "notes": [
+    {
+      "camera": {
+        "animation": null,
+        "flat": true,
+        "grid": false,
+        "height": 839,
+        "part": null,
+        "pitch": 41.0,
+        "time": 0.0,
+        "width": 564,
+        "yaw": 37.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-10T14:39:05Z",
+      "model": "common_pipistrelle.bbmodel",
+      "number": 1,
+      "page_lang": "en",
+      "point": {
+        "cube": "skull",
+        "face": "north",
+        "part": "body/head",
+        "pivot": [
+          0.0,
+          3.0,
+          -2.0
+        ],
+        "pixel": [
+          244,
+          536
+        ],
+        "position": [
+          -0.99,
+          2.51,
+          -4.0
+        ],
+        "side": "front",
+        "texel": [
+          20,
+          3
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T14:39:21Z",
+        "change": "773add1c09b4",
+        "evidence": {
+          "region": [
+            212,
+            504,
+            276,
+            568
+          ],
+          "region_changed": 2069,
+          "region_pixels": 4096,
+          "view_changed": 25840,
+          "view_pixels": 473196
+        },
+        "text": "Added a muzzle box 2x2x1 on the skull's front, bottom flush and centred (x -1..1, y 1..3, z -5..-4): the head is now 3 long instead of 2, 11 boxes in all. The rest of the face is painted in the texture stage: eyes in the skull's top front corners (columns 0 and 3, row 0) above the muzzle, nostrils on the muzzle's top row, a dark mouth line below."
+      },
+      "stage": "model",
+      "status": "resolved",
+      "text": "make the face more detailed",
+      "version": {
+        "built": "2026-12-10T14:36:49Z",
+        "hash": "1ca2ce7d0ead"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "model"
+      }
+    },
+    {
+      "camera": null,
+      "created": "2026-12-10T14:46:52Z",
+      "model": null,
+      "number": 2,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-10T14:46:47Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "New action roost"
+              ],
+              "text": ""
+            },
+            "header": "Hanging",
+            "kind": "single",
+            "options": [
+              {
+                "description": "A new vocabulary action 'roost': from flight it swings up and grips the ceiling, hangs head down wrapped in its wings asleep (the loop section), then drops back into flight. take_off and land become a hop up from the crawl and a touchdown on the ground; sleep is left out (roost is its sleep).",
+                "label": "New action roost",
+                "recommended": true
+              },
+              {
+                "description": "As vanilla's bat: the clips stay on the ground pose and the game turns the whole bat upside down at the ceiling while it rests. land = brake and feet forward to grip, sleep = wrapped in the wings, take_off = let go into flight. Needs the owner's game code to do the flip (I note it for the owner).",
+                "label": "Game flips the model",
+                "recommended": false
+              }
+            ],
+            "question": "The checker requires land to end and sleep and take_off to start in the rest pose (the bat on the ground), so the hang I planned from the ceiling cannot be built as approved. How should the hanging work?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T14:48:28Z",
+        "change": "6e01d22aab9b",
+        "text": "Done as answered: new vocabulary action roost (fly to fly) in style/animations.toml; sleep is out of the card, take_off and land are now on the ground."
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": ""
+    }
+  ]
+}
