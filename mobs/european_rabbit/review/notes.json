@@ -20,10 +20,17 @@
       "open_notes": [],
       "page_lang": "de",
       "stage": "texture"
+    },
+    {
+      "at": "2026-12-11T11:58:27Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "de",
+      "stage": "animated"
     }
   ],
   "mob": "european_rabbit",
-  "next": 2,
+  "next": 4,
   "notes": [
     {
       "camera": null,
@@ -131,6 +138,189 @@
       "stage": "concept",
       "status": "accepted",
       "text": ""
+    },
+    {
+      "camera": {
+        "animation": "sleep",
+        "flat": false,
+        "grid": false,
+        "height": 641,
+        "part": null,
+        "pitch": 24.0,
+        "time": 2.2667,
+        "width": 952,
+        "yaw": 28.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-11T11:50:25Z",
+      "model": "european_rabbit.bbmodel",
+      "number": 2,
+      "page_lang": "de",
+      "playback": {
+        "fps": 60,
+        "frame": 136,
+        "frames": 709,
+        "held": true,
+        "length": 11.8,
+        "playing": true
+      },
+      "point": null,
+      "reply": {
+        "at": "2026-12-11T11:55:32Z",
+        "change": "ae1281c12dab",
+        "text": "Pale eye ring removed on both sides: the four texels (east (1,0) (2,1), west (1,0) (0,1)) were badger_white 3, now the coat's marmot_fur 4 to 5, as the rest of the cheek. The eye stays marmot_fur 0. check clean."
+      },
+      "sketch": {
+        "texels": [
+          {
+            "colour": "67503c",
+            "cube": "skull",
+            "face": "west",
+            "part": "body/head",
+            "ramp": null,
+            "sheet": [
+              24,
+              3
+            ],
+            "step": null,
+            "texel": [
+              1,
+              0
+            ]
+          },
+          {
+            "colour": "67503c",
+            "cube": "skull",
+            "face": "west",
+            "part": "body/head",
+            "ramp": null,
+            "sheet": [
+              23,
+              4
+            ],
+            "step": null,
+            "texel": [
+              0,
+              1
+            ]
+          },
+          {
+            "colour": "67503c",
+            "cube": "skull",
+            "face": "east",
+            "part": "body/head",
+            "ramp": null,
+            "sheet": [
+              17,
+              3
+            ],
+            "step": null,
+            "texel": [
+              1,
+              0
+            ]
+          },
+          {
+            "colour": "67503c",
+            "cube": "skull",
+            "face": "east",
+            "part": "body/head",
+            "ramp": null,
+            "sheet": [
+              18,
+              4
+            ],
+            "step": null,
+            "texel": [
+              2,
+              1
+            ]
+          }
+        ],
+        "voxels": []
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": "These four pixels should be brown-ish as well. Not precisely that shade, just marking which pixels I mean",
+      "version": {
+        "built": "2026-12-11T11:49:36Z",
+        "hash": "365012438958"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 136,
+        "held": true,
+        "playing": true,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": "lookout",
+        "flat": false,
+        "grid": false,
+        "height": 641,
+        "part": null,
+        "pitch": 15.0,
+        "time": 2.45,
+        "width": 952,
+        "yaw": 303.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-11T11:55:50Z",
+      "model": "european_rabbit.bbmodel",
+      "number": 3,
+      "page_lang": "de",
+      "playback": {
+        "fps": 60,
+        "frame": 147,
+        "frames": 265,
+        "held": true,
+        "length": 4.4,
+        "playing": false
+      },
+      "point": null,
+      "reply": {
+        "at": "2026-12-11T11:58:22Z",
+        "change": "36bd1569578e",
+        "text": "Head drawn out of the reared body as on the marmot (NECK_OUT 0.5 -> 1.5 texels along the body) and the forepaws folded closer to the chest (-45 -> -60 degrees). Muzzle into forelegs during the watch: 0.9 -> 0.02 texel; skull into forelegs 0.9 -> 0.12; no gap at the neck; feet still on the ground, loop seam unchanged."
+      },
+      "selection": [
+        {
+          "cube": "muzzle",
+          "except": [],
+          "kind": "cube",
+          "part": "body/head"
+        },
+        {
+          "cube": "front_leg_right",
+          "except": [],
+          "kind": "cube",
+          "part": "body/front_leg_right"
+        },
+        {
+          "cube": "front_leg_left",
+          "except": [],
+          "kind": "cube",
+          "part": "body/front_leg_left"
+        }
+      ],
+      "stage": "animated",
+      "status": "resolved",
+      "text": "The muzzle is glitching through the front legs during lookout, take inspiration from the fix that was used for the marmot",
+      "version": {
+        "built": "2026-12-11T11:55:07Z",
+        "hash": "97ffb067a146"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 147,
+        "held": true,
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
     }
   ]
 }

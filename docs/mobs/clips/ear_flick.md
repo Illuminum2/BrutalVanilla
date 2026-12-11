@@ -40,6 +40,10 @@ for side, sign in (("right", -1), ("left", 1)):
   `y=twitch(0.03, 30 * sign, 0.25) + twitch(0.24, 10 * sign, 0.18)` (two
   swivels), with `x` 6 and `z` 4 degrees of tip. 45 degrees of yaw was
   "too intense"; 30 is right on 2x2 ears.
+- **Which way is back** (European rabbit, 2026-12-11): on an ear that
+  stands up from its pivot, +x tips it back (the squirrel's and the
+  rabbit's `twitch(0.05, 18)`); the example above with -18 tips it
+  forward. Check the sign on your ear.
 
 ## Examples
 

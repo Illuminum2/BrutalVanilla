@@ -81,6 +81,12 @@ gait.walk(mob, anim, GALLOP, swing=18, body=gait.body_motion(heave=0.25))
   `pitch=wave(2.5, RUN, 0.05)`, `heave=wave(0.3 * k, RUN, -0.125)` in
   a 0.4 s cycle: 2.2 blocks a second, no warning. The same clip keys the
   kitten on legs 3 texels long, no warning.
+- **A bound with a long flight** (European rabbit, 2026-12-11): each foot
+  down only 0.25 of a 0.4 s cycle, fore feet at 0.40 and 0.48, swing 28,
+  lift 1.3: slide 0.06, sink 0.04 texel, 1.05 blocks a cycle. The fore
+  legs swing up into a head that hangs low over them (1.4 texels in
+  `joints`): hold the head level and draw it forward (`pos(0, 0.5,
+  -0.4)`), not down; ears laid back 40, the tail up 30.
 
 ## Examples
 

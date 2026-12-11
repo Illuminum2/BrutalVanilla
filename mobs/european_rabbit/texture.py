@@ -3,8 +3,7 @@
 Ramps, all reused:
   marmot_fur (8 shades, 0 dark .. 7 light): the agouti grey-brown coat, finely ticked; the dark
     ear tips and scut top; the eyes and nose
-  badger_white (5): the white belly, throat, chin and scut underside, the pale eye ring and the
-    paler inner ears
+  badger_white (5): the white belly, throat, chin and scut underside and the paler inner ears
   skunk_black (6): the dark coat and the spotted coat's patches
   sand_cat_fur (7): the gold coat
   badger_grey (7): the salt coat, grey flecked with skunk_black
@@ -12,7 +11,7 @@ Light from the top left: tops lighter, bottoms and backs darker, the back lighte
 one shade darker where boxes meet.
 
 Face (from the model stage's grid): the eyes on the skull's sides at y 5..6, z -4..-3, the front
-column, wrapping onto the skull's front corners; the pale ring below and behind each; the muzzle's
+column, wrapping onto the skull's front corners, in the coat's brown all round (note 2: no pale ring); the muzzle's
 top row the nose, its bottom row the white chin.
 """
 
@@ -110,12 +109,6 @@ def eyes(p):
     return is_(p, "skull") & (p.y > 5) & (p.z < -3) & ((np.abs(p.nx) > 0.5) | (p.nz < -0.5) & (np.abs(p.x) > 1))
 
 
-def ring(p):
-    """The pale ring below and behind the eye, on the side."""
-    side = is_(p, "skull") & (np.abs(p.nx) > 0.5)
-    return side & (((p.y > 4) & (p.y < 5) & (p.z < -3)) | ((p.y > 5) & (p.z > -3) & (p.z < -2)))
-
-
 def paint(model, blink=False, coat=None):
     """Paint the main texture or a coat's; with blink=True the same with the eyes shut."""
     sheet = Sheet(model.read())
@@ -129,7 +122,6 @@ def paint(model, blink=False, coat=None):
     sheet.shade(WHITE, break_up(lambda p: 2.6 + (p.ny < -0.5) * -1.0, shift=0.6), cubes="muzzle", faces=["east", "west", "down"])
     sheet.feature("muzzle", "north", NOSE, {"f": BLACK if coat == "dark" else FUR, "w": WHITE})
     if coat not in ("snow", "dark"):
-        sheet.shade(WHITE, lambda p: 3.0, where=ring)
         inner = lambda p: is_(p, "ear") & (p.nz < -0.5) & ~ear_tip(p)        # the ears' fronts, paler inside
         sheet.shade(WHITE, break_up(lambda p: 1.4, shift=0.8), where=inner)
     lid = coat_ramp if coat in ("snow", "dark", "spotted") else FUR
