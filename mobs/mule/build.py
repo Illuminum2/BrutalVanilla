@@ -71,18 +71,19 @@ TAIL_LIFT = -4    # the tail hangs nearly straight down along the buttocks
 # the owner asked for (None takes it out): 2 narrower than the body each side, from behind the mane
 # to 2 short of the croup's end, on top of the body, so the spine stands 1 above the shoulders while
 # legs, neck and head keep their places. neck: width, depth, length showing, its base `neck_drop`
-# under the withers; mane: its depth (1 sunk in the crest); skull, muzzle, ear: boxes; leg: the
+# under the withers; mane: its depth (1 sunk in the crest); poll: how far the skull's back sits
+# behind the crest's front edge, over the mane's top end; skull, muzzle, ear: boxes; leg: the
 # columns' width and their x inset from the body's side, the knee and hock height `joint`;
 # thigh: the thigh and gaskin muscle box behind the hind column (as the red deer's), 1 out of the
 # rump's side and 2 below it (note 3); dock, hair: the tail's boxes.
 ADULT = dict(top=24, chest=(12, 10, 13), rump=(12, 9, 12), front=-13, ridge=(8, 1, (-5, 10)),
-             neck=(6, 7, 11), neck_drop=4, mane=3, skull=(6, 6, 7), muzzle=(4, 5, 6), ear=(2, 6, 1),
+             neck=(6, 7, 11), neck_drop=4, mane=3, poll=2, skull=(6, 6, 7), muzzle=(4, 5, 6), ear=(2, 6, 1),
              leg=(3, 1), joint=8, thigh=(4, 8, 7), dock=(2, 5, 2), hair=(2, 9, 2))
 # The foal of a few months: withers 16 (0.67 of the adult's), the body 16 long (0.64), legs long (10
 # of the 16 under the chest, against 14 of 24), legs 2 wide, a big head (9 long against a body of 16,
 # 0.56), big ears, a short brush of a mane and a short tail.
 FOAL = dict(top=16, chest=(8, 7, 8), rump=(8, 6, 8), front=-8, ridge=(4, 1, (-3, 6)),
-            neck=(4, 5, 7), neck_drop=3, mane=2, skull=(6, 5, 5), muzzle=(4, 4, 4), ear=(2, 5, 1),
+            neck=(4, 5, 7), neck_drop=3, mane=2, poll=1, skull=(6, 5, 5), muzzle=(4, 4, 4), ear=(2, 5, 1),
             leg=(2, 1), joint=6, thigh=(3, 5, 5), dock=(2, 3, 2), hair=(2, 6, 2))
 BODY = {None: ADULT, "young": FOAL}
 COATS = (None, "dark", "red", "grey")
@@ -134,28 +135,32 @@ def build(form=None):
     mw, mh, ml = d["muzzle"]
     ew, eh, el = d["ear"]
     head = neck.add(Part("head", pivot=(0, top, back - 4)))
-    head.add(Box("skull", (sw, sh, sl))).at((-sw // 2, top - sh // 2, back - 1 - sl))
-    snout = back - 1 - sl   # the skull's front
+    # The skull sits `poll` back over the crest, so its back covers the mane's top end and no notch
+    # shows behind the head (note 11).
+    poll = back - 1 + d["poll"]   # the skull's back face
+    head.add(Box("skull", (sw, sh, sl))).at((-sw // 2, top - sh // 2, poll - sl))
+    snout = poll - sl   # the skull's front
     muzzle = head.add(Part("muzzle", pivot=(0, top - sh // 2, snout)))
     muzzle.add(Box("muzzle", (mw, mh, ml))).at((-mw // 2, top - sh // 2, snout - ml))
     ear_x = sw // 2 - ew          # on the skull's back top corners
     ear_top = top - sh // 2 + sh - 1   # one row inside the skull's top
-    ear = head.add(Part("ear_right", pivot=(ear_x + 1, ear_top, back - 3), rotation=(EAR_TIP, 0, -EAR_SPLAY)))
-    ear.add(Box("ear_right", (ew, eh, el))).at((ear_x, ear_top, back - 3))
+    ear = head.add(Part("ear_right", pivot=(ear_x + 1, ear_top, poll - 2), rotation=(EAR_TIP, 0, -EAR_SPLAY)))
+    ear.add(Box("ear_right", (ew, eh, el))).at((ear_x, ear_top, poll - 2))
     head.add(mirror(ear))
 
     w, _ = d["leg"]
     x, joint = m["leg_x"], d["joint"]
     for end, hip, z in (("front", m["fore_hip"], m["fore_z"]), ("hind", m["hind_hip"], m["hind_z"])):
         leg = Part(f"{end}_leg_right", pivot=hip)
-        # The upper column reaches 1 below the joint and the lower one 2 above it, so a folded knee or
-        # hock shows no gap in the gallop (note 10).
+        # The upper column reaches 1 below the joint and covers the outside of the bend; the lower one
+        # ends at the joint, so nothing of it swings out past the upper when the knee or hock folds
+        # (notes 10, 12).
         leg.add(Box(f"{end}_leg_right", (w, hip[1] - joint + 1, w))).at((x, joint - 1, z))
         if end == "hind":
             tw, th, tl = d["thigh"]
             leg.add(Box("thigh_right", (tw, th, tl))).at((m["half"] + 1 - tw, m["rump_bottom"] - 2, z - 2))
         shin = leg.add(Part(f"{end}_shin_right", pivot=(hip[0], joint, hip[2])))
-        shin.add(Box(f"{end}_shin_right", (w, joint + 2, w))).at((x, 0, z))
+        shin.add(Box(f"{end}_shin_right", (w, joint, w))).at((x, 0, z))
         body.add(leg)
         body.add(mirror(leg))
 

@@ -30,7 +30,7 @@
     }
   ],
   "mob": "mule",
-  "next": 11,
+  "next": 13,
   "notes": [
     {
       "camera": null,
@@ -718,6 +718,235 @@
       "view": {
         "fps": 60,
         "frame": 7,
+        "playing": false,
+        "sheet": false,
+        "tab": "variants"
+      }
+    },
+    {
+      "attachments": [
+        "9b8c09a2fcec75ba.png"
+      ],
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 930,
+        "part": null,
+        "pitch": 46.0,
+        "time": 0.0,
+        "width": 839,
+        "yaw": 111.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-11T22:46:25Z",
+      "model": "mule.bbmodel:dark",
+      "number": 11,
+      "page_lang": "en",
+      "point": {
+        "cube": "skull",
+        "face": "south",
+        "part": "body/neck/head",
+        "pivot": [
+          0.0,
+          31.0,
+          -11.0
+        ],
+        "pixel": [
+          316,
+          319
+        ],
+        "position": [
+          0.21,
+          30.92,
+          -12.84
+        ],
+        "side": "back",
+        "texel": [
+          23,
+          48
+        ]
+      },
+      "reply": {
+        "at": "2026-12-11T22:51:37Z",
+        "change": "c20856dc6d2a",
+        "evidence": {
+          "region": [
+            284,
+            287,
+            348,
+            351
+          ],
+          "region_changed": 2842,
+          "region_pixels": 4096,
+          "view_changed": 84334,
+          "view_pixels": 780270
+        },
+        "text": "Shown as options A (before) and B (skull, muzzle and ears 2 texels back over the crest, covering the mane's top end; no new parts). B is built now; A restores the old place."
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": "There is a weird gap here, any ideas on how to fix it without new parts, just by shifting and rotating existing ones? Show me a side by side at the end",
+      "version": {
+        "built": "2026-12-11T22:44:44Z",
+        "hash": "a31af87fc765"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "variants"
+      }
+    },
+    {
+      "attachments": [
+        "d56e534a40ea2d8d.png"
+      ],
+      "camera": {
+        "animation": "run",
+        "flat": false,
+        "grid": false,
+        "height": 1017,
+        "part": null,
+        "pitch": 1.0,
+        "time": 0.1333,
+        "width": 1599,
+        "yaw": 291.0,
+        "zoom": 1.85
+      },
+      "created": "2026-12-11T22:48:37Z",
+      "model": "mule.bbmodel:dark",
+      "number": 12,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 8,
+        "frames": 39,
+        "length": 0.65,
+        "playing": false
+      },
+      "point": {
+        "cube": "front_shin_left",
+        "face": "up",
+        "part": "body/front_leg_left/front_shin_left",
+        "pivot": [
+          -3.0,
+          8.0,
+          -9.0
+        ],
+        "pixel": [
+          1022,
+          781
+        ],
+        "position": [
+          -2.69,
+          10.98,
+          -11.8
+        ],
+        "side": "top",
+        "texel": [
+          41,
+          41
+        ]
+      },
+      "points": [
+        {
+          "cube": "front_shin_left",
+          "face": "up",
+          "part": "body/front_leg_left/front_shin_left",
+          "pivot": [
+            -3.0,
+            8.0,
+            -9.0
+          ],
+          "pixel": [
+            1022,
+            781
+          ],
+          "position": [
+            -2.69,
+            10.98,
+            -11.8
+          ],
+          "side": "top",
+          "texel": [
+            41,
+            41
+          ]
+        },
+        {
+          "cube": "front_leg_left",
+          "face": "north",
+          "part": "body/front_leg_left",
+          "pivot": [
+            -3.0,
+            16.0,
+            -9.0
+          ],
+          "pixel": [
+            1025,
+            852
+          ],
+          "position": [
+            -3.52,
+            8.82,
+            -11.58
+          ],
+          "side": "front",
+          "texel": [
+            90,
+            50
+          ]
+        }
+      ],
+      "reply": {
+        "at": "2026-12-11T22:53:03Z",
+        "change": "fb039c45d6f2",
+        "evidence": {
+          "region": [
+            990,
+            749,
+            1054,
+            813
+          ],
+          "region_changed": 2827,
+          "region_pixels": 4096,
+          "regions": [
+            {
+              "region": [
+                990,
+                749,
+                1054,
+                813
+              ],
+              "region_changed": 2827,
+              "region_pixels": 4096
+            },
+            {
+              "region": [
+                993,
+                820,
+                1057,
+                884
+              ],
+              "region_changed": 3437,
+              "region_pixels": 4096
+            }
+          ],
+          "view_changed": 344387,
+          "view_pixels": 1626183
+        },
+        "text": "You are right, my last change made it worse: the lower column reached 2 above the knee, and when the knee folds that part swings out past the upper. Now the lower column ends exactly at the joint (no part of it above the pivot) and the upper reaches 1 below it to cover the outside of the bend; same on the hocks. joints, run: gap 0, new penetration at most 0.5 at every knee and hock. Feet unchanged; lying still 0 to 0.03 texel."
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": "The leg clips are absolutely not resolved right now, both legs massively clip out of the other leg.",
+      "version": {
+        "built": "2026-12-11T22:44:44Z",
+        "hash": "a31af87fc765"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 8,
         "playing": false,
         "sheet": false,
         "tab": "variants"
