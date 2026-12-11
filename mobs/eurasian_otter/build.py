@@ -1,35 +1,37 @@
 """The Eurasian otter (the main model).
 
-Size: 15 long nose to rump (21 with the tail), 6 high, 6 wide texels: about 0.94 (1.31) x 0.38 x 0.38
+Size: 16 long nose to rump (22 with the tail), 7 high, 6 wide texels: about 1.0 (1.36) x 0.44 x 0.38
 blocks. The card has 1.2 x 0.35 x 0.3 with the tail. The real otter is 0.6 to 0.9 m nose to rump with a
 0.35 to 0.45 m tail and about 0.3 m at the shoulder; the badger (real 0.75 m nose to rump) is 1.1 blocks
 here and the beaver 0.8, so the otter, longer than both in life, stays a little longer than the badger.
 
 Closest mobs (measure): badger 21 cubes, legs 3x4 thick and 2 long, head/body width 0.75, length 0.36;
 beaver 12 cubes, legs 2x2 (front) and 2x4 (hind), 3 long, head/body width 0.75, length 0.62. Vanilla fox:
-head 8x6x6 on a 6x11x6 body, legs 2x6x2. The otter has 11 cubes, fewer than both.
+head 8x6x6 on a 6x11x6 body, legs 2x6x2. The otter has 12 cubes, fewer than both.
 
-Signature features, where the boxes go: the long low tube of a body on short legs, the flat broad head
-with a blunt muzzle (a step down from the skull), and the thick tail that tapers to a point and is held
+Signature features, where the boxes go: the long tube of a body on short legs, nearly as deep as wide, the
+thick neck tapering into the flat broad head with a blunt muzzle (a step down from the skull at each box), and the thick tail that tapers to a point and is held
 low. The pale throat, whiskers, webbed toes and claws are painted.
 
-Proportion sheet (ratios of the torso's length, 10):
-  torso         10 long, 4 high (0.4), 6 wide (0.6): an otter is about three times as long as high
-  head          skull 3 + muzzle 2 = 5 long (0.5), 3 high, 4 wide: head/body width 0.67
+Proportion sheet (ratios of the torso's length, 9):
+  torso         9 long, 5 high (0.56), 6 wide (0.67): a round tube, not a plank
+  head          neck 2 + skull 3 + muzzle 2 = 7 long (0.78); neck 4 high, skull 3, muzzle 2, all 4 wide: the
+                profile steps down from the back to the nose; head/body width 0.67
   legs          2 texels below the belly (0.2), 2x2 columns: short, as the badger's
-  tail          base 3 + tip 3 out of the body (0.6), 4 then 2 wide: the base as wide as the hips' middle
+  tail          base 3 + tip 3 out of the body (0.67), 4x3 then 2x2: the base thick, as the hips' middle
 
 Part list (texels, w x h x l):
-  body              torso 6x4x10 (y 2..6, z -5..5); pivot in its middle
-    head            pivot at the torso's front, y 4
-      skull         4x3x3 (y 3..6, z -8..-5), flat top level with the back
-      muzzle        4x2x2 (y 3..5, z -10..-8), the skull's top row stepping down 1 at the front
-      ear_right     1x1x1 on the skull's side, top, 1 in front of its back (x 2..3, y 5..6, z -7..-6); ear_left mirrored.
+  body              torso 6x5x9 (y 2..7, z -5..4); pivot y 4, z 0
+    head            pivot at the torso's front, y 5
+      neck          4x4x2 (y 3..7, z -7..-5), top level with the back
+      skull         4x3x3 (y 3..6, z -10..-7), a step down from the neck
+      muzzle        4x2x2 (y 3..5, z -12..-10), the skull's top row stepping down 1 at the front
+      ear_right     1x1x1 on the skull's side, top, 1 in front of its back (x 2..3, y 5..6, z -9..-8); ear_left mirrored.
                     Boxes of the head, not parts: they barely move (behaviour.md)
     front_leg_*     2x3x2 (y 0..3, 1 in the torso), flush with the torso's side; pivot at its top middle
     hind_leg_*      2x3x2, the same at the back
-    tail            base 4x2x4 (1 in the torso, y 3..5), hanging 15 degrees; pivot at the rump, y 4
-      tail_tip      2x2x3, a further 10 degrees down; pivot at the base's end
+    tail            base 4x3x4 (1 in the torso, y 3..6), hanging 15 degrees; pivot at the rump, y 5
+      tail_tip      2x2x3, flush with the base's underside, a further 10 degrees down; pivot at the base's end
 
 Face (the front of the head, x -2..2 from the mob's left to its right, y from 6 down; skull row behind):
   y 5..6   E . . E    skull's front row above the muzzle: eyes at the outer columns
@@ -48,7 +50,7 @@ from brutalvanilla.geometry import rotation
 
 import texture
 
-TORSO = (6, 4, 10)
+TORSO = (6, 5, 9)
 LEG = (2, 3, 2)
 TAIL_DROOP = 15     # degrees the tail base hangs at rest
 TIP_DROOP = 10      # further degrees for the tip
@@ -65,7 +67,7 @@ RUN = 0.45   # seconds a bound
 
 # Poses (offsets from rest). On the head, which reaches forward from its pivot, -x tips the muzzle down; on the
 # tail, which reaches back, -x lifts it.
-NECK_OUT = pos(0, 0, -0.5)   # reared, the head is drawn out of the torso a little, so the skull does not sink into it
+NECK_OUT = pos(0, 0, -1.5)   # reared, the head and neck are drawn out of the torso, so the skull does not sink into it
 REAR = 70                    # degrees the body rears for the lookout
 EATING = Pose(head=rot(-28) + pos(0, -0.3, -0.3), tail=rot(-4))   # the muzzle down at the food between the paws
 # Sleep: flat on the belly with the legs drawn up under it, the head tucked round to the left flank, the tail
@@ -94,7 +96,8 @@ def poses(back=5, hip=3):
 POSES = poses()
 
 # The body per form (texels): the cub's torso, muzzle and tail are shorter, so the head is larger against it.
-SIZES = {None: {"torso": 10, "muzzle": 2, "tail": 4, "tip": 3}, "young": {"torso": 7, "muzzle": 1, "tail": 3, "tip": 2}}
+SIZES = {None: {"torso": TORSO[2], "neck": 2, "muzzle": 2, "tail": 4, "tip": 3},
+         "young": {"torso": 7, "neck": 1, "muzzle": 1, "tail": 3, "tip": 2}}
 
 
 def leg(name, torso, end):
@@ -114,8 +117,9 @@ def build(form=None):
     body = mob.add(Part("body", pivot=(0, 4, 0)))
     torso = body.add(Box("torso", (TORSO[0], TORSO[1], size["torso"]))).at((-3, 2, front))
 
-    head = body.add(Part("head", pivot=(0, 4, front)))
-    skull = head.add(Box("skull", (4, 3, 3))).attach(torso, "front", align=["top"])
+    head = body.add(Part("head", pivot=(0, 5, front)))
+    neck = head.add(Box("neck", (4, 4, size["neck"]))).attach(torso, "front", align=["top"])
+    skull = head.add(Box("skull", (4, 3, 3))).attach(neck, "front", align=["bottom"])
     head.add(Box("muzzle", (4, 2, size["muzzle"]))).attach(skull, "front", align=["bottom"])
     head.add(Box("ear_right", (1, 1, 1))).attach(skull, "right", align=["top", "back"], offset={"front": 1})
     head.add(Box("ear_left", (1, 1, 1))).attach(skull, "left", align=["top", "back"], offset={"front": 1})
@@ -124,10 +128,10 @@ def build(form=None):
         right = body.add(leg(f"{name}_right", torso, end))
         body.add(mirror(right))
 
-    tail = body.add(Part("tail", pivot=(0, 4, back), rotation=(TAIL_DROOP, 0, 0)))
-    base = tail.add(Box("tail", (4, 2, size["tail"]))).at((-2, 3, back - 1))
+    tail = body.add(Part("tail", pivot=(0, 5, back), rotation=(TAIL_DROOP, 0, 0)))
+    base = tail.add(Box("tail", (4, 3, size["tail"]))).at((-2, 3, back - 1))
     tip = tail.add(Part("tail_tip", pivot=(0, 4, back - 1 + size["tail"]), rotation=(TIP_DROOP, 0, 0)))
-    tip.add(Box("tail_tip", (2, 2, size["tip"]))).attach(base, "back")
+    tip.add(Box("tail_tip", (2, 2, size["tip"]))).attach(base, "back", align=["bottom"])
     pose = poses(back, mob.part("hind_leg_right").pivot[2])
 
     walk(mob)

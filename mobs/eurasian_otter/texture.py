@@ -15,7 +15,7 @@ CUB = ramp("squirrel_grey")
 CREAM = ramp("lynx_cream")
 DARK = ramp("badger_dark")
 
-HEAD = ["skull", "muzzle"]
+HEAD = ["neck", "skull", "muzzle"]
 LEGS = [f"{end}_leg_{side}" for end in ("front", "hind") for side in ("right", "left")]
 
 # Muzzle front, 4 x 2, from the face grid in build.py: the nose pad in the middle of the top row,
