@@ -57,6 +57,8 @@ gait.walk(mob, anim, GALLOP, swing=18, body=gait.body_motion(heave=0.25))
   sink 0.04 texel at most, no warning, stride 0.5 blocks on legs 2 and 3
   texels long.
 
+- **A running trot** (platypus, 2026-12-11): `gait.TROT`, swing 24 on 2-texel legs, cycle 0.4 s, heave 0.15; slide 0.03, sink 0.02 texel.
+
 ## What went wrong before
 
 - **Pitch in a gallop sinks the fore feet** (bison, 2026-12): with

@@ -34,7 +34,7 @@ dig = { loop = [0.6, 2.2], claims = ["head", "front_leg_right", "front_leg_left"
 
 ## What went wrong before
 
-Nothing yet.
+- **Ground lift with `ground=True`** (platypus, 2026-12-11): tipping the body 10 degrees nose-down took the long bill below the ground, so the whole mob was lifted and the planted hind legs left their sockets (`joints`: gap 1.1 texel). Naming the head in `loose` (the bill is pushed into the earth) and 8 degrees fixed it.
 
 ## Examples
 

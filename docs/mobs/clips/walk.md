@@ -34,6 +34,8 @@ gait.walk(mob, anim, CAT_WALK, swing=22,
 - A tail held up sways slowly with the cycle, each section later than
   the one before (phase -0.2, -0.25, -0.3).
 
+- **Sprawled walk** (platypus, 2026-12-11): legs out at the sides, a lateral sequence with duty 0.7; the body yaws like a lizard's (`body_motion(roll=1.5, yaw=3, heave=0.1, sway=0.15)`, swing 22 on 2-texel legs, cycle 0.8 s), the head follows the body's yaw at -0.7 so the bill keeps pointing ahead, the tail at +1.5 with a 0.1 s lag. Slide 0.01, sink 0.01 texel.
+
 ## What went wrong before
 
 Nothing recorded yet.
