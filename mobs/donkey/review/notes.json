@@ -1,0 +1,144 @@
+{
+  "events": [
+    {
+      "at": "2026-12-11T11:10:00Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "concept"
+    }
+  ],
+  "mob": "donkey",
+  "next": 3,
+  "notes": [
+    {
+      "camera": null,
+      "created": "2026-12-11T11:09:11Z",
+      "model": null,
+      "number": 1,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-11T11:01:23Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "young",
+                "dark",
+                "pale",
+                "winter or spotted"
+              ],
+              "text": ""
+            },
+            "header": "Forms, coats",
+            "kind": "multiple",
+            "options": [
+              {
+                "description": "The foal: long legs, short body, big head, fluffy coat",
+                "label": "young",
+                "recommended": true
+              },
+              {
+                "description": "Dark brown to near-black",
+                "label": "dark",
+                "recommended": true
+              },
+              {
+                "description": "Light grey to white",
+                "label": "pale",
+                "recommended": true
+              },
+              {
+                "description": "Also the shaggier winter coat and/or the pinto coat (say which under Other)",
+                "label": "winter or spotted",
+                "recommended": false
+              }
+            ],
+            "question": "Which forms and coats should the donkey get? They are made after the main model is approved."
+          },
+          {
+            "answer": {
+              "picked": [
+                "Leave for later"
+              ],
+              "text": ""
+            },
+            "header": "Saddle, chest",
+            "kind": "single",
+            "options": [
+              {
+                "description": "Model only the donkey now; the saddle and chest come once the pipeline defines layers (written in feedback)",
+                "label": "Leave for later",
+                "recommended": true
+              },
+              {
+                "description": "Add saddle and chest_left/right groups to the main model now, hidden unless equipped, in the same box style",
+                "label": "Hidden groups",
+                "recommended": false
+              }
+            ],
+            "question": "The idea wants a saddle and a chest as layers, but the pipeline has no rules for layers yet. How should we handle them?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-11T11:09:19Z",
+        "change": "3843c770b458",
+        "text": "Card keeps young, dark and pale; saddle and chest are left for later (behaviour.md). My winter/spotted option was ambiguous, so I'm asking which one in a new question."
+      },
+      "stage": "concept",
+      "status": "accepted",
+      "text": ""
+    },
+    {
+      "camera": null,
+      "created": "2026-12-11T11:09:29Z",
+      "model": null,
+      "number": 2,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-11T11:09:20Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Both"
+              ],
+              "text": ""
+            },
+            "header": "Extra coats",
+            "kind": "single",
+            "options": [
+              {
+                "description": "",
+                "label": "Both",
+                "recommended": false
+              },
+              {
+                "description": "",
+                "label": "winter only",
+                "recommended": false
+              },
+              {
+                "description": "",
+                "label": "spotted only",
+                "recommended": false
+              }
+            ],
+            "question": "You picked 'winter or spotted'. Which of the two coats should the donkey also get?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-11T11:09:39Z",
+        "change": "a4952dad7ea4",
+        "text": "Added both coats to the card: winter (longer, shaggier, cross blurred) and spotted (pinto). Coats now: dark, pale, winter, spotted; form: young."
+      },
+      "stage": "concept",
+      "status": "accepted",
+      "text": ""
+    }
+  ]
+}

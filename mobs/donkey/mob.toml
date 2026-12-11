@@ -12,9 +12,26 @@ palettes = []
 authors = ["Daniel Sonnleitner"]
 tools = "build.py with a coding agent"
 
+[animations]
+walk = "Short steady four-beat walk; head nods, the long ears and the tail follow late"
+run = "Short gallop when chased or hit, head and neck forward, ears back"
+breathe = "The barrel widens and narrows, one breath in about 2 s"
+sway = "The head drifts slowly a little to each side and nods"
+graze = "Neck down to the grass, a pull and chewing (the loop), up again; it may walk on meanwhile"
+roar = "The bray: neck stretched forward, jaw open, ears back, the head pumping with each hee-haw (the loop)"
+sleep = "Lies down front end first, legs folded under, head low; breathing slowly (the loop); gets up front end first, then a shake"
+ear_flick = "One long ear swivels back and returns"
+tail_swish = "The tufted tail swishes to one side and back, the tuft late"
+
+[planned]
+trot = "Diagonal trot, for hurrying"
+wallow = "Lies down and rolls in the dust, gets up and shakes"
+
 [forms]
-young = "foal with long legs, a short body and a fluffy coat"
+young = "The foal: long legs, a short body, a big head and a fluffy coat; no saddle or chest"
 
 [coats]
-dark = "dark brown coat; any place it lives"
-pale = "light grey to white coat; dry places"
+dark = "Dark brown to near-black, the cross faint; any place it lives"
+pale = "Light grey to white, the cross faint or gone; dry places"
+winter = "Longer, shaggier and a little greyer, the cross blurred; the cold months"
+spotted = "Pinto: large white patches on the grey-dun; a morph seen anywhere"
