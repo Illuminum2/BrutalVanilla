@@ -1,0 +1,19 @@
+id = "mule"
+name = "Mule"
+rig = "quadruped"
+tier = "common"
+real_animal = "Mule (Equus asinus × Equus caballus)"
+habitat = "Farms and pastures; bred from a horse and a donkey, not found wild"
+size = { length = 2.1, height = 1.55, width = 0.65 }   # blocks, standing
+neighbours = ["mule", "horse", "donkey"]
+stage = "concept"
+source = "script"
+palettes = []
+authors = ["Illuminum2"]
+tools = "build.py with a coding agent"
+
+[forms]
+young = "foal with long legs and a short body"
+
+[coats]
+dark = "near-black coat with a pale muzzle; any farm"
