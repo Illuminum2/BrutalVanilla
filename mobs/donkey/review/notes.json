@@ -27,10 +27,17 @@
       "open_notes": [],
       "page_lang": "en",
       "stage": "animated"
+    },
+    {
+      "at": "2026-12-11T13:38:14Z",
+      "kind": "ship",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "animated"
     }
   ],
   "mob": "donkey",
-  "next": 16,
+  "next": 17,
   "notes": [
     {
       "camera": null,
@@ -1261,6 +1268,81 @@
         "playing": false,
         "sheet": false,
         "tab": "animated"
+      }
+    },
+    {
+      "attachments": [
+        "6ee867c33321874b.png"
+      ],
+      "camera": {
+        "animation": "graze",
+        "flat": false,
+        "grid": false,
+        "height": 817,
+        "part": null,
+        "pitch": 7.0,
+        "time": 1.7833,
+        "width": 1430,
+        "yaw": 87.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-11T13:20:40Z",
+      "model": "donkey_young.bbmodel",
+      "number": 16,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 107,
+        "frames": 313,
+        "length": 5.2,
+        "playing": false
+      },
+      "point": null,
+      "reply": {
+        "at": "2026-12-11T13:22:57Z",
+        "change": "3063d16e8187",
+        "text": "Foal only (main model unchanged): its graze turns the neck down 90 degrees instead of the adult's 115. With its shallow chest (6 deep) the adult's angle pushed the neck out below the chest's lower front edge (lowest neck point in front of the chest y 6.1, chest bottom 9). Now it leaves at y 9.5, from the front face. The head hangs down further instead (head +40, pull +46), so the muzzle stays 2.5 texels above the ground and clear of the forelegs (0 texels into them)."
+      },
+      "rounds": [
+        {
+          "created": "2026-12-11T13:24:45Z",
+          "kind": "instruction",
+          "page_lang": "en",
+          "reply": {
+            "at": "2026-12-11T13:27:11Z",
+            "change": "975155957012",
+            "text": "Main model too: its graze neck turned down 115 -> 100 degrees, head 50 -> 45 (pull: neck 103, head 51). The neck now leaves the chest through its front face. Its lowest point just in front of the chest is at y 13.2, above the chest's bottom at 12; before, it was 11.4 and lower. Muzzle 3.5 texels above the ground (was 1.8), 0 into the forelegs. Loop seam jump 0.03 degrees. The foal keeps its 90/40 from round 1."
+          },
+          "text": "The same on the main"
+        },
+        {
+          "attachments": [
+            "291171a1c460dc92.png"
+          ],
+          "created": "2026-12-11T13:29:06Z",
+          "kind": "instruction",
+          "page_lang": "en",
+          "reply": {
+            "at": "2026-12-11T13:36:57Z",
+            "change": "a28af20e3f43",
+            "text": "Found it: the clip was the bottom of the mane box. At rest it is buried in the chest; when the neck turns down, it swung up and back through the chest's top, by up to 1.35 texels on the adult and 0.73 on the foal, 3 texels behind the chest's front edge. The mane now starts higher: 3 texels shorter at the bottom on the adult (13 -> 10 long, bottom at rest still 1.6 inside the chest) and 2 on the foal (9 -> 7). It looks the same standing. In both grazes and pulls, nothing of the neck or mane rises above the chest's top any more (0.00 texels). The dark mark still on the front of the back is the 3-texel stripe painted there (note 4), not geometry. Graze angles stay as in round 2. check: 0 problems."
+          },
+          "text": "It still clips, on both"
+        }
+      ],
+      "stage": "animated",
+      "status": "accepted",
+      "text": "on the young model it, the neck shouldnt clip through on the graze animation",
+      "version": {
+        "built": "2026-12-11T13:03:59Z",
+        "hash": "8530c68890e4"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 107,
+        "playing": false,
+        "sheet": false,
+        "tab": "variants"
       }
     }
   ]
