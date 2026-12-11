@@ -51,6 +51,7 @@ import texture
 PERCH = 45            # degrees the body is tipped up about the hips at rest
 TAIL = -50            # degrees the tail is raised against the body line: held a little above level, off the ground, as a macaw on the ground
 FOLD = (0, -90, 90)   # the right wing's rest rotation: spread -> folded along the flank
+COATS = (None, "indigo", "green", "cyan", "grey")
 
 WALK_SWING = 25       # degrees each way: a short-legged bird's waddling step
 STRIDE = {"left": (0.0, 0.70), "right": (0.5, 0.70)}   # behaviour.md, Gait: alternating, each foot down 70 %
@@ -282,6 +283,10 @@ def build():
     # The hook: 2x3x1 in front of the bill, from its top to 1 below it (note 4, option A of two; B was
     # one 2x2x3 bill tipped 25 degrees down)
     head.add(Box("hook", (2, 3, 1))).attach(beak, "front", align=["top"])
+    # The grey coat's crest (cockatiel): a plane standing on the skull's middle, swept back; shown
+    # with that coat only
+    crest = head.add(Part("coat_grey_crest", pivot=(0, 9, -5), rotation=(35, 0, 0)))
+    crest.add(Box("crest", (0, 4, 2))).at((0, 9, -5))
 
     tail = body.add(Part("tail", pivot=(0, 4, 3), rotation=(TAIL, 0, 0)))
     tail.add(Box("tail", (2, 1, 9))).at((-1, 3, 2))   # 1 into the torso
@@ -304,6 +309,8 @@ def build():
     dance(mob)
     perch(mob)
 
-    mob.add_texture(mob.name, texture.paint(mob))
-    mob.add_texture(f"{mob.name}_blink", texture.paint(mob, blink=True))
+    for coat in COATS:                    # the card's [coats]: a texture each, after the main one
+        name = mob.name if coat is None else f"{mob.name}_{coat}"
+        mob.add_texture(name, texture.paint(mob, coat=coat))
+        mob.add_texture(f"{name}_blink", texture.paint(mob, blink=True, coat=coat))
     return mob
