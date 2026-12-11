@@ -30,7 +30,7 @@
     }
   ],
   "mob": "dire_wolf",
-  "next": 7,
+  "next": 10,
   "notes": [
     {
       "camera": null,
@@ -109,7 +109,7 @@
         "text": "Dropped the snow coat from the card and behaviour.md (the dire wolf lived south of the ice sheets; winter covers the cold season). To be made after the main model: the forms young and old, the coats winter and dark."
       },
       "stage": "concept",
-      "status": "resolved",
+      "status": "accepted",
       "text": ""
     },
     {
@@ -153,7 +153,7 @@
         "text": "Card size set to 1.65 x 1.2 x 0.65 blocks. The model measures 0.62 x 1.19 x 1.63 blocks without the tail (10 x 19 x 26 texels; 29.5 long with the tail): shoulders at 15, rump at 14, head top 16, ear tips 19."
       },
       "stage": "model",
-      "status": "resolved",
+      "status": "accepted",
       "text": ""
     },
     {
@@ -202,7 +202,7 @@
         "text": "New ramp style/palettes/wolf_fur.hex (7 shades, hue 270 to 39 deg, lightness 0.17 to 0.68) with its row in the palettes README; the coat uses steps 0 to 5 (step 6 on 1 speckle texel). The texture has 16 colours: wolf_fur 7, lynx_cream 4, lynx_dark 2, goblin_eye 1, crocodile_tooth 1, crocodile_tongue 1."
       },
       "stage": "texture",
-      "status": "resolved",
+      "status": "accepted",
       "text": ""
     },
     {
@@ -232,7 +232,7 @@
         "text": "Main coat now white: badger_white (5 shades, cool grey 8f9096 to warm off-white ece7da) shaded by orientation and height, no saddle, no foreleg stripe, no dark tail tip; the ears' backs and inner ears a warm tinge (lynx_cream 1-4); black nose (lynx_dark 0-1) and a black lip line along the muzzle's sides; eyes dark amber (goblin_eye 0) instead of bright amber. 14 colours, no flat-area warning. The grey-brown wolf_fur ramp stays for a coat in the variants step. Recorded in behaviour.md under Contributor decisions."
       },
       "stage": "texture",
-      "status": "resolved",
+      "status": "accepted",
       "text": "Color according to this",
       "version": {
         "built": "2026-12-10T14:56:20Z",
@@ -303,7 +303,7 @@
         "text": "Black lip lines removed: the muzzle's sides are now coat only (badger_white 2-3). Head 1 texel higher: skull y 10..16 -> 11..17, muzzle y 11..13 -> 12..14, jaw y 10..11 -> 11..12, neck pivot y 13 -> 14, ear tips 19 -> 20; the head still sits 1 into the chest (contact 32 square texels). Overall height 1.19 -> 1.25 blocks; card height set to 1.25."
       },
       "stage": "texture",
-      "status": "resolved",
+      "status": "accepted",
       "text": "REMOVE THOSE black stripes and his head should be 1 px higher",
       "version": {
         "built": "2026-12-10T15:00:15Z",
@@ -374,7 +374,7 @@
         "text": "Muzzle and jaw are now one group 'muzzle', tipped 12 degrees nose-down about the muzzle's top back edge (0, 14, -14), as the badger's: the nose bridge slopes from the forehead (y 14) to y 13.2 at the nose; the nose tip from z -18 to -17.9, the jaw's bottom from y 11 to 10.2. Muzzle and jaw sink 0.4 and 0.5 texels into the skull at the back, no gap; the jaw still opens on its own."
       },
       "stage": "texture",
-      "status": "resolved",
+      "status": "accepted",
       "text": "Can you angle the entire muzzle?",
       "version": {
         "built": "2026-12-10T15:01:25Z",
@@ -385,6 +385,344 @@
         "sheet": false,
         "tab": "texture"
       }
+    },
+    {
+      "camera": {
+        "animation": "eat_ground",
+        "flat": false,
+        "grid": false,
+        "height": 641,
+        "part": null,
+        "pitch": 1.0,
+        "time": 3.6,
+        "width": 1346,
+        "yaw": 5.0,
+        "zoom": 1.23
+      },
+      "created": "2026-12-10T15:30:33Z",
+      "model": "dire_wolf_young.bbmodel",
+      "number": 7,
+      "page_lang": "de",
+      "playback": {
+        "fps": 60,
+        "frame": 216,
+        "frames": 217,
+        "length": 3.6,
+        "playing": false
+      },
+      "point": {
+        "cube": "head",
+        "face": "north",
+        "part": "body/head",
+        "pivot": [
+          0.0,
+          8.0,
+          -6.0
+        ],
+        "pixel": [
+          609,
+          375
+        ],
+        "position": [
+          1.58,
+          5.2,
+          -10.0
+        ],
+        "side": "front",
+        "texel": [
+          6,
+          10
+        ]
+      },
+      "points": [
+        {
+          "cube": "head",
+          "face": "north",
+          "part": "body/head",
+          "pivot": [
+            0.0,
+            8.0,
+            -6.0
+          ],
+          "pixel": [
+            609,
+            375
+          ],
+          "position": [
+            1.58,
+            5.2,
+            -10.0
+          ],
+          "side": "front",
+          "texel": [
+            6,
+            10
+          ]
+        },
+        {
+          "cube": "head",
+          "face": "north",
+          "part": "body/head",
+          "pivot": [
+            0.0,
+            8.0,
+            -6.0
+          ],
+          "pixel": [
+            703,
+            370
+          ],
+          "position": [
+            -1.83,
+            5.38,
+            -10.0
+          ],
+          "side": "front",
+          "texel": [
+            9,
+            10
+          ]
+        }
+      ],
+      "reply": {
+        "at": "2026-12-10T15:34:58Z",
+        "change": "0d5c10fd3c9f",
+        "evidence": {
+          "region": [
+            577,
+            343,
+            641,
+            407
+          ],
+          "region_changed": 346,
+          "region_pixels": 4096,
+          "regions": [
+            {
+              "region": [
+                577,
+                343,
+                641,
+                407
+              ],
+              "region_changed": 346,
+              "region_pixels": 4096
+            },
+            {
+              "region": [
+                671,
+                338,
+                735,
+                402
+              ],
+              "region_changed": 422,
+              "region_pixels": 4096
+            }
+          ],
+          "view_changed": 768,
+          "view_pixels": 862786
+        },
+        "text": "The pink was the inside of the mouth (throat colour) painted 2 texels wide on the pup's skull front under the muzzle, while its jaw is only 2 wide (the adult's 4); it showed beside the jaw. Fixed in the build of 15:30:57 (after this note): the throat and the roof of the mouth are now as wide as each form's jaw (pup |x| < 1), so the pup's face under the muzzle is white coat."
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": "Why is this pink? It should be white",
+      "version": {
+        "built": "2026-12-10T15:27:01Z",
+        "hash": "9d1f0b42d46d"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 216,
+        "playing": false,
+        "sheet": false,
+        "tab": "variants"
+      }
+    },
+    {
+      "camera": {
+        "animation": "eat_ground",
+        "flat": false,
+        "grid": false,
+        "height": 641,
+        "part": null,
+        "pitch": 1.0,
+        "time": 3.6,
+        "width": 1346,
+        "yaw": 5.0,
+        "zoom": 1.23
+      },
+      "created": "2026-12-10T15:31:14Z",
+      "model": "dire_wolf_young.bbmodel",
+      "number": 8,
+      "page_lang": "de",
+      "playback": {
+        "fps": 60,
+        "frame": 216,
+        "frames": 217,
+        "length": 3.6,
+        "playing": false
+      },
+      "point": {
+        "cube": "head",
+        "face": "north",
+        "part": "body/head",
+        "pivot": [
+          0.0,
+          8.0,
+          -6.0
+        ],
+        "pixel": [
+          609,
+          257
+        ],
+        "position": [
+          1.58,
+          9.46,
+          -10.0
+        ],
+        "side": "front",
+        "texel": [
+          6,
+          6
+        ]
+      },
+      "points": [
+        {
+          "cube": "head",
+          "face": "north",
+          "part": "body/head",
+          "pivot": [
+            0.0,
+            8.0,
+            -6.0
+          ],
+          "pixel": [
+            609,
+            257
+          ],
+          "position": [
+            1.58,
+            9.46,
+            -10.0
+          ],
+          "side": "front",
+          "texel": [
+            6,
+            6
+          ]
+        },
+        {
+          "cube": "head",
+          "face": "north",
+          "part": "body/head",
+          "pivot": [
+            0.0,
+            8.0,
+            -6.0
+          ],
+          "pixel": [
+            683,
+            255
+          ],
+          "position": [
+            -1.11,
+            9.53,
+            -10.0
+          ],
+          "side": "front",
+          "texel": [
+            9,
+            6
+          ]
+        }
+      ],
+      "reply": {
+        "at": "2026-12-10T15:35:13Z",
+        "change": "0d5c10fd3c9f",
+        "evidence": {
+          "region": [
+            577,
+            225,
+            641,
+            289
+          ],
+          "region_changed": 0,
+          "region_pixels": 4096,
+          "regions": [
+            {
+              "region": [
+                577,
+                225,
+                641,
+                289
+              ],
+              "region_changed": 0,
+              "region_pixels": 4096
+            },
+            {
+              "region": [
+                651,
+                223,
+                715,
+                287
+              ],
+              "region_changed": 0,
+              "region_pixels": 4096
+            }
+          ],
+          "view_changed": 0,
+          "view_pixels": 862786
+        },
+        "text": "Both are built and shown side by side: A, eyes a texel further out (columns 0-1 and 4-5 of the 6-wide face), amber inwards, the dark line outside, two texels of coat between them; B, one amber texel each at columns 1 and 4, coat all round. The pup gets the one you take.",
+        "unverified": "the view did not change around any of the clicked points: around the clicked points: 1. 0/4096 px changed in the 64x64 region (577, 225)-(641, 289); 2. 0/4096 px changed in the 64x64 region (651, 223)-(715, 287), 0/862786 px in the whole view"
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": "The eyes look really cursed, separate them, either by moving them one pixel outwards with the yellow facing inwards, or by using just 1x1 eye pixels. Show those two options side by side",
+      "version": {
+        "built": "2026-12-10T15:30:57Z",
+        "hash": "4bf9eedd5c8b"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 216,
+        "playing": false,
+        "sheet": false,
+        "tab": "variants"
+      }
+    },
+    {
+      "camera": null,
+      "choice": {
+        "answer": "A",
+        "asked": "2026-12-10T15:34:59Z",
+        "options": [
+          {
+            "file": "options/a.bbmodel",
+            "label": "Eyes out, amber inwards",
+            "letter": "A"
+          },
+          {
+            "file": "options/b.bbmodel",
+            "label": "1x1 eyes",
+            "letter": "B"
+          }
+        ],
+        "question": "The pup's eyes on its 6-wide face: A, each eye a texel further out, the amber inwards and the dark line outside (columns 0-1 and 4-5, two texels of coat between them); B, a single amber texel each (columns 1 and 4) with coat all round. Which?"
+      },
+      "created": "2026-12-10T15:37:13Z",
+      "model": null,
+      "number": 9,
+      "page_lang": "de",
+      "point": null,
+      "reply": {
+        "at": "2026-12-10T15:39:31Z",
+        "change": "108c6888af43",
+        "text": "Option A with the amber outside: each eye at the outer columns of the pup's 6-wide face, amber at columns 0 and 5, the dark line inside it at columns 1 and 4, two texels of coat between (columns 2-3); the blink keeps the dark line with the lid over the amber. Only the young form changed; the main and old models are unchanged."
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": "The left version looks better, but make sure that the yellow is on the outside"
     }
   ]
 }

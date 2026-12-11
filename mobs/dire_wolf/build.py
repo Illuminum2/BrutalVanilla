@@ -46,15 +46,21 @@ from brutalvanilla.build import Box, Model, Part, mirror
 
 import texture
 
-CHEST = (10, 9, 9)
-RUMP = (8, 7, 8)
-SKULL = (8, 6, 6)
-MUZZLE = (6, 2, 4)
-JAW = (4, 1, 4)
-EAR = (2, 3, 1)
-FRONT_LEG = (4, 7, 4)
-HIND_LEG = (3, 8, 3)
-TAIL = (4, 4, 9)
+# The body per form (texels, w x h x l). body: the body's pivot; chest and rump: size and corner; head: the
+# neck pivot; k: the form's size against the adult's, for every move in texels in the poses.
+ADULT = dict(body=(0, 11, 0), chest=((10, 9, 9), (-5, 6, -9)), rump=((8, 7, 8), (-4, 7, 0)), head=(0, 14, -9),
+             skull=(8, 6, 6), muzzle=(6, 2, 4), jaw=(4, 1, 4), ear=(2, 3, 1), front=(4, 7, 4), hind=(3, 8, 3),
+             tail=(4, 4, 9), k=1.0)
+# The old wolf: the same body under a heavier head, the skull a texel deeper (its jaw line lower).
+OLD = {**ADULT, "skull": (8, 7, 6)}
+# The pup of a few months, about 0.6 of the adult: the back 9 high (the adult's 15), the body 11 long
+# (17), a large head for it (the skull 6 wide and as deep as the chest), a short broad muzzle 4x2x2,
+# small round ears 2x2, thick legs for its size (big paws), a short tail.
+PUP = dict(body=(0, 7, 0), chest=((8, 5, 6), (-4, 4, -6)), rump=((6, 4, 5), (-3, 5, 0)), head=(0, 8, -6),
+           skull=(6, 6, 5), muzzle=(4, 2, 2), jaw=(2, 1, 2), ear=(2, 2, 1), front=(3, 5, 3), hind=(2, 6, 2),
+           tail=(2, 2, 5), k=0.65)
+BODY = {None: ADULT, "old": OLD, "young": PUP}
+COATS = (None, "winter", "dark")   # the card's [coats]: textures painted by texture.paint(coat=...)
 MUZZLE_TIP = -12   # degrees nose-down at rest (note 6), as the badger's
 TAIL_HANG = 45   # degrees down from level; steeper, its underside would cut into the hind legs
 
@@ -68,8 +74,8 @@ WALK_CYCLE, TROT_CYCLE, RUN_CYCLE = 1.0, 0.6, 0.5   # seconds
 
 EARS = ("ear_right", "ear_left")
 LEGS = ("front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left")
-HIND_HIPS = (0, 8, 6)     # the hind legs' pivots
-FRONT_HIPS = (0, 7, -7)   # the front legs' pivots
+HIND_HIPS = (0, 8, 6)     # the adult's hind legs' pivots; a form's are read from its model
+FRONT_HIPS = (0, 7, -7)   # the adult's front legs' pivots
 LATE = {"ear_right": 0.05, "ear_left": 0.05, "tail": 0.1}   # the passive parts arrive a little after the rest
 
 
@@ -89,35 +95,45 @@ def ears(offset):
     return Pose(ear_right=offset, ear_left=offset)
 
 
-# warn: the stare before an attack. Head lowered and pushed forward, ears laid back, the lips drawn
-# up (the jaw a little open shows the teeth), the weight forward over braced front legs, the tail
-# held out level.
-THREAT = (Pose(body=rot(-2, about=HIND_HIPS) + pos(0, -0.2, -0.3), head=rot(-14) + pos(0, -1.2, -0.8),
-               jaw=rot(-14), tail=rot(-38)) | ears(rot(32)))
-# attack: gather (the head draws back, the jaw opens wide), the lunge and the snap shut (the hit),
-# the pull back on braced legs with the head twisting, then rest.
-GATHER = (Pose(body=pos(0, -0.4, 0.8), head=rot(6) + pos(0, 0, 0.4), jaw=rot(-30), tail=rot(-20)) | ears(rot(30)))
-LUNGE = (Pose(body=pos(0, -0.1, -1.6), head=rot(-10) + pos(0, -0.4, -1.2), jaw=rot(-4), tail=rot(-28)) | ears(rot(34)))
-PULL = (Pose(body=rot(3, about=HIND_HIPS) + pos(0, -0.3, 1.0), head=rot(-14, 10, 6) + pos(0, -0.5, -0.6),
-             jaw=rot(-4), tail=rot(-22)) | ears(rot(30)))
-# howl: the muzzle raised about 45 degrees, the jaw a little open, the ears back; the body sits back a
-# little onto the hind legs.
-HOWL = (Pose(body=rot(3, about=HIND_HIPS), head=rot(42) + pos(0, 1.2, -1.0), jaw=rot(-12), tail=rot(-8)) | ears(rot(22)))
-HOWL_HIGH = HOWL | Pose(head=rot(48) + pos(0, 1.4, -1.1), jaw=rot(-18))
-# eat_ground: braced over the kill, the front lowered, the head down at it.
-FEEDING = (Pose(body=rot(-4, about=HIND_HIPS), head=rot(-58) + pos(0, -2.4, -1.6), jaw=rot(-10),
-                tail=rot(-6)) | ears(rot(8)))
-# sleep: lies down curled: the hind end first, then the front, the head laid on the forepaws turned
-# a little to the side, the tail brought round the flank.
-LOOK_DOWN = Pose(head=rot(-16))
-SIT = Pose(body=rot(28, about=FRONT_HIPS), head=rot(-24) + pos(0, 0, -0.9)) | legs(rot(-28), rot(55) + pos(0, 0, 1.6))
-LYING = (Pose(body=pos(0, -6, 0), head=rot(-4), tail=rot(-30, 40, 0), front_leg_right=rot(90) + pos(0, 1, 0),
-              hind_leg_right=rot(90) + pos(3, 1, 0))      # the hind legs folded forward along the flanks
-         | Pose(front_leg_right=rot(90) + pos(0, 1, 0), hind_leg_right=rot(90) + pos(3, 1, 0)).mirrored())
-SLEEPING = LYING | Pose(head=rot(-8, 12, 6) + pos(0, -0.2, -0.8)) | ears(rot(14))
-STRETCH = Pose(body=rot(-8, about=HIND_HIPS), head=rot(12), tail=rot(-25)) | legs(rot(70), rot(12))
-POSES = {"threat": THREAT, "gather": GATHER, "lunge": LUNGE, "pull": PULL, "howl": HOWL, "howl_high": HOWL_HIGH,
-         "feeding": FEEDING, "sit": SIT, "lying": LYING, "sleeping": SLEEPING, "stretch": STRETCH}
+def poses(hind_hips=HIND_HIPS, front_hips=FRONT_HIPS, k=1.0):
+    """The action poses for a model whose hips are at these points; every move in texels is scaled by
+    k, the form's size against the adult's (the pup's 0.65)."""
+    def at(x, y, z):
+        return pos(x * k, y * k, z * k)
+
+    HIND, FRONT = hind_hips, front_hips
+    # warn: the stare before an attack. Head lowered and pushed forward, ears laid back, the lips drawn
+    # up (the jaw a little open shows the teeth), the weight forward over braced front legs, the tail
+    # held out level.
+    threat = Pose(body=rot(-2, about=HIND) + at(0, -0.2, -0.3), head=rot(-14) + at(0, -1.2, -0.8),
+                  jaw=rot(-14), tail=rot(-38)) | ears(rot(32))
+    # attack: gather (the head draws back, the jaw opens wide), the lunge and the snap shut (the hit),
+    # the pull back on braced legs with the head twisting, then rest.
+    gather = Pose(body=at(0, -0.4, 0.8), head=rot(6) + at(0, 0, 0.4), jaw=rot(-30), tail=rot(-20)) | ears(rot(30))
+    lunge = Pose(body=at(0, -0.1, -1.6), head=rot(-10) + at(0, -0.4, -1.2), jaw=rot(-4), tail=rot(-28)) | ears(rot(34))
+    pull = Pose(body=rot(3, about=HIND) + at(0, -0.3, 1.0), head=rot(-14, 10, 6) + at(0, -0.5, -0.6),
+                jaw=rot(-4), tail=rot(-22)) | ears(rot(30))
+    # howl: the muzzle raised about 45 degrees, the jaw a little open, the ears back; the body sits back
+    # a little onto the hind legs.
+    howl = Pose(body=rot(3, about=HIND), head=rot(42) + at(0, 1.2, -1.0), jaw=rot(-12), tail=rot(-8)) | ears(rot(22))
+    howl_high = howl | Pose(head=rot(48) + at(0, 1.4, -1.1), jaw=rot(-18))
+    # eat_ground: braced over the kill, the front lowered, the head down at it.
+    feeding = Pose(body=rot(-4, about=HIND), head=rot(-58) + at(0, -2.4, -1.6), jaw=rot(-10), tail=rot(-6)) | ears(rot(8))
+    # sleep: lies down: the hind end first, then the front, the head laid on the forepaws turned a little
+    # to the side, the tail brought round the flank.
+    look_down = Pose(head=rot(-16))
+    sit = Pose(body=rot(28, about=FRONT), head=rot(-24) + at(0, 0, -0.9)) | legs(rot(-28), rot(55) + at(0, 0, 1.6))
+    fold = Pose(front_leg_right=rot(90) + at(0, 1, 0), hind_leg_right=rot(90) + at(3, 1, 0))   # the hind legs along the flanks
+    lying = Pose(body=at(0, -6, 0), head=rot(-4), tail=rot(-30, 40, 0)) | fold | fold.mirrored()
+    sleeping = lying | Pose(head=rot(-8, 12, 6) + at(0, -0.2, -0.8)) | ears(rot(14))
+    stretch = Pose(body=rot(-8, about=HIND), head=rot(12), tail=rot(-25)) | legs(rot(70), rot(12))
+    return {"threat": threat, "gather": gather, "lunge": lunge, "pull": pull, "howl": howl, "howl_high": howl_high,
+            "feeding": feeding, "look_down": look_down, "sit": sit, "lying": lying, "sleeping": sleeping,
+            "stretch": stretch}
+
+
+POSES = poses()     # the adult's, for preview and measure
+PS = dict(POSES)    # the poses of the model being built (build() sets them)
 
 
 def _hip(box):
@@ -128,47 +144,55 @@ def _hip(box):
 
 
 def build(form=None):
+    """The main model (the adult), or a form: "old" (a heavier head, a grey muzzle, scars, a torn ear)
+    or "young" (the pup: about 0.6 of the adult, a large head, a short broad muzzle, round ears)."""
+    d = BODY[form]
     mob = Model("dire_wolf")
 
-    body = mob.add(Part("body", pivot=(0, 11, 0)))
-    chest = body.add(Box("chest", CHEST)).at((-5, 6, -9))
-    rump = body.add(Box("rump", RUMP)).at((-4, 7, 0))
+    body = mob.add(Part("body", pivot=d["body"]))
+    chest = body.add(Box("chest", d["chest"][0])).at(d["chest"][1])
+    rump = body.add(Box("rump", d["rump"][0])).at(d["rump"][1])
 
-    head = body.add(Part("head", pivot=(0, 14, -9)))   # the neck, at the chest's front face inside the skull
-    skull = head.add(Box("head", SKULL)).attach(chest, "front", align=["top"], inset=1, offset={"top": 2})   # note 5: 1 higher
+    head = body.add(Part("head", pivot=d["head"]))   # the neck, at the chest's front face inside the skull
+    skull = head.add(Box("head", d["skull"])).attach(chest, "front", align=["top"], inset=1, offset={"top": 2})   # note 5: 1 higher
     # Muzzle and jaw tipped together nose-down from the muzzle's top back edge (note 6), as the
     # badger's: the bridge of the nose slopes down from the forehead instead of stepping.
     snout = head.add(Part("muzzle", rotation=(MUZZLE_TIP, 0, 0)))
-    muzzle = snout.add(Box("muzzle", MUZZLE)).attach(skull, "front", align=["bottom"], offset={"top": 1})
+    muzzle = snout.add(Box("muzzle", d["muzzle"])).attach(skull, "front", align=["bottom"], offset={"top": 1})
     snout.pivot = muzzle.point("top", "back")
     jaw = snout.add(Part("jaw"))
-    jaw_box = jaw.add(Box("jaw", JAW)).attach(muzzle, "bottom")
+    jaw_box = jaw.add(Box("jaw", d["jaw"])).attach(muzzle, "bottom")
     jaw.pivot = jaw_box.point("top", "back")
 
     ear = head.add(Part("ear_right"))
-    ear_box = ear.add(Box("ear_right", EAR)).attach(skull, "top", align=["right", "back"], offset={"front": 2})
+    ear_box = ear.add(Box("ear_right", d["ear"])).attach(skull, "top", align=["right", "back"], offset={"front": 2})
     ear.pivot = ear_box.point("bottom", "back")
     head.add(mirror(ear))
 
     front = Part("front_leg_right")
-    column = front.add(Box("front_leg_right", FRONT_LEG)).attach(chest, "bottom", align=["right", "front"], inset=1)
+    column = front.add(Box("front_leg_right", d["front"])).attach(chest, "bottom", align=["right", "front"], inset=1)
     front.pivot = _hip(column)
     hind = Part("hind_leg_right")
-    column = hind.add(Box("hind_leg_right", HIND_LEG)).attach(rump, "bottom", align=["right", "back"], inset=1)
+    column = hind.add(Box("hind_leg_right", d["hind"])).attach(rump, "bottom", align=["right", "back"], inset=1)
     hind.pivot = _hip(column)
     for leg in (front, hind):
         body.add(leg)
         body.add(mirror(leg))
 
     tail = body.add(Part("tail", rotation=(TAIL_HANG, 0, 0)))
-    brush = tail.add(Box("tail", TAIL)).attach(rump, "back", align=["top"])
+    brush = tail.add(Box("tail", d["tail"])).attach(rump, "back", align=["top"])
     tail.pivot = brush.point("top", "front")
 
+    PS.clear()
+    PS.update(poses(hind_hips=(0,) + tuple(hind.pivot[1:]), front_hips=(0,) + tuple(front.pivot[1:]), k=d["k"]))
     for animate in (walk, trot, run, breathe, sway, gestures, warn, attack, howl, eat_ground, sleep):
         animate(mob)
 
-    mob.add_texture(mob.name, texture.paint(mob))
-    mob.add_texture(f"{mob.name}_blink", texture.paint(mob, blink=True))
+    name = mob.name if form is None else f"{mob.name}_{form}"
+    for coat in COATS:
+        coat_name = name if coat is None else f"{name}_{coat}"
+        mob.add_texture(coat_name, texture.paint(mob, form=form, coat=coat))
+        mob.add_texture(f"{coat_name}_blink", texture.paint(mob, blink=True, form=form, coat=coat))
     return mob
 
 
@@ -242,7 +266,7 @@ def warn(mob):
     jerking a little forward and the lips quivering (the loop section, two growls), back to rest."""
     anim = mob.animation("warn", 3.4, "once")
     t = Timeline(anim, planted=LEGS, tolerance={"rotation": 0.1, "position": 0.01})
-    t.at(0, REST).at(0.6, THREAT, ease="out", lag=LATE)
+    t.at(0, REST).at(0.6, PS["threat"], ease="out", lag=LATE)
     t.hold(until=2.5, lag={})
     t.at(3.3, REST, ease="in_out", lag=LATE)
     t.add("head", "rotation", x=between(twitch(0.95, -4, length=0.5) + twitch(1.75, -4, length=0.5), 0.8, 2.5, fade=0.05))
@@ -255,9 +279,9 @@ def attack(mob):
     a tug back on braced legs with the head twisting, then rest."""
     anim = mob.animation("attack", 1.3, "once")
     t = Timeline(anim, planted=LEGS)
-    t.at(0, REST).at(0.18, GATHER, ease="out")
-    t.at(0.38, LUNGE, ease="in", lag={"tail": 0.05})            # speeds up into the bite
-    t.at(0.7, PULL, ease="in_out", lag={"tail": 0.05})
+    t.at(0, REST).at(0.18, PS["gather"], ease="out")
+    t.at(0.38, PS["lunge"], ease="in", lag={"tail": 0.05})            # speeds up into the bite
+    t.at(0.7, PS["pull"], ease="in_out", lag={"tail": 0.05})
     t.at(1.2, REST, ease="in_out", lag=LATE)
     return t.write()
 
@@ -267,10 +291,10 @@ def howl(mob):
     rises slowly, the jaw opens wider and narrows at the end; back to rest."""
     anim = mob.animation("howl", 5.0, "once")
     t = Timeline(anim, planted=LEGS, tolerance={"rotation": 0.1, "position": 0.01})
-    t.at(0, REST).at(0.8, HOWL, ease="in_out", lag=LATE)
+    t.at(0, REST).at(0.8, PS["howl"], ease="in_out", lag=LATE)
     t.hold(until=1.0, lag={})
-    t.at(2.6, HOWL_HIGH, ease="in_out", lag={})
-    t.at(3.9, HOWL, ease="in_out", lag={})
+    t.at(2.6, PS["howl_high"], ease="in_out", lag={})
+    t.at(3.9, PS["howl"], ease="in_out", lag={})
     t.at(4.8, REST, ease="in_out", lag=LATE)
     return t.write()
 
@@ -281,7 +305,7 @@ def eat_ground(mob):
     tugs), then up again."""
     anim = mob.animation("eat_ground", 3.6, "once")
     t = Timeline(anim, planted=LEGS, tolerance={"rotation": 0.1, "position": 0.01})
-    t.at(0, REST).at(0.6, FEEDING, lag=LATE)
+    t.at(0, REST).at(0.6, PS["feeding"], lag=LATE)
     t.hold(until=2.8, lag={})
     t.at(3.5, REST, lag={"ear_right": 0.05, "ear_left": 0.05})
     # Each tug starts and ends with no offset and no speed (1 - cos), so the hold's seam is smooth.
@@ -299,16 +323,16 @@ def sleep(mob):
     sit (the card's hurry stretch), slower than it lay down, and stretches, forelegs out, rump high."""
     anim = mob.animation("sleep", 14.5, "once")
     t = Timeline(anim, ground=True, tolerance={"rotation": 0.1, "position": 0.01})
-    t.at(0, REST).at(0.5, LOOK_DOWN)
-    t.at(1.3, SIT, ease="in_out", lag=LATE)                           # the hind end down
-    t.at(2.1, LYING, ease="in", lag=LATE)                             # the front slides down
-    t.at(2.8, SLEEPING, lag=LATE)                                     # the head onto the paws
+    t.at(0, REST).at(0.5, PS["look_down"])
+    t.at(1.3, PS["sit"], ease="in_out", lag=LATE)                           # the hind end down
+    t.at(2.1, PS["lying"], ease="in", lag=LATE)                             # the front slides down
+    t.at(2.8, PS["sleeping"], lag=LATE)                                     # the head onto the paws
     t.hold(until=8.2, lag={})                                         # asleep
-    t.at(8.8, LYING, ease="out", lag={})                              # wakes, the head comes up
+    t.at(8.8, PS["lying"], ease="out", lag={})                              # wakes, the head comes up
     t.hold(until=9.9, lag={})
-    t.at(11.1, SIT, ease="in_out", lag=LATE)                          # up front first
+    t.at(11.1, PS["sit"], ease="in_out", lag=LATE)                          # up front first
     t.at(12.1, REST, ease="in_out", lag=LATE)                         # then the hind end
-    t.at(12.9, STRETCH, ease="in_out", lag=LATE)                      # the stretch
+    t.at(12.9, PS["stretch"], ease="in_out", lag=LATE)                      # the stretch
     t.hold(until=13.3, lag={})
     t.at(14.2, REST, ease="in_out", lag=LATE)
     t.add("body", "scale", x=between(wave(0.02, 2.4, 0.125), 2.8, 8.0))        # slow breathing

@@ -90,3 +90,10 @@ figure in `measure` and makes the gaits agree in the fade.
 The rhinoceros keeps `pitch=0.6` with `heave=0.25` on short pillar legs:
 sink 0.05, slide 0.10, no warning. A little pitch is not always too
 much; measure it.
+
+The dire wolf's lope (2026-12) is a rotary gallop: hind left, hind
+right, fore right, fore left, round the body
+(`{"hind_left": (0.0, 0.3), "hind_right": (0.1, 0.3), "fore_right": (0.45, 0.3), "fore_left": (0.55, 0.3)}`),
+swing 26, cycle 0.5 s, with the bound's once-a-cycle body motion
+(`pitch=wave(2.0, 0.5, 0.05)`, `heave=wave(0.3, 0.5, -0.125)`): slide
+0.06, sink 0.03 texel at most, no warning, on its pup too.
