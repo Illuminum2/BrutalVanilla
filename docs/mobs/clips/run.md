@@ -56,6 +56,10 @@ gait.walk(mob, anim, GALLOP, swing=18, body=gait.body_motion(heave=0.25))
   body highest at 0.375, in the air between). The marmot: slide 0.04,
   sink 0.04 texel at most, no warning, stride 0.5 blocks on legs 2 and 3
   texels long.
+- **The pace** (dromedary, 2026-12): `gait.PACE` (same-side pairs
+  together, duty 0.45) with `swing=24, lift=3, body_motion(roll=4,
+  heave=0.3, sway=0.3)`, 0.75 s: 2.76 blocks a cycle, slide 0.08 texel.
+  The camel's travelling gait; its gallop is only in `dash`.
 
 ## What went wrong before
 

@@ -20,10 +20,17 @@
       "open_notes": [],
       "page_lang": "en",
       "stage": "texture"
+    },
+    {
+      "at": "2026-12-11T12:03:19Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "animated"
     }
   ],
   "mob": "dromedary",
-  "next": 2,
+  "next": 5,
   "notes": [
     {
       "camera": null,
@@ -120,6 +127,178 @@
       },
       "stage": "concept",
       "status": "accepted",
+      "text": ""
+    },
+    {
+      "camera": null,
+      "created": "2026-12-11T11:53:31Z",
+      "model": null,
+      "number": 2,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-11T11:53:13Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Accept it"
+              ],
+              "text": ""
+            },
+            "header": "Folding legs",
+            "kind": "single",
+            "options": [
+              {
+                "description": "",
+                "label": "Accept it",
+                "recommended": false
+              },
+              {
+                "description": "",
+                "label": "Fix it",
+                "recommended": false
+              }
+            ],
+            "question": "While kneeling down and getting up, the folding legs pass up to 3 texels into the underside of the chest and rump for about half a second (the legs tucking under the body, as a real camel's do). Is that acceptable, or should I shift the body during the sink to avoid it?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-11T11:53:36Z",
+        "change": null,
+        "text": "Kept as it is: the folding legs go up to 3 texels into the chest and rump between 2.35 s and 2.8 s of kneel (and the same in sleep), accepted here. No change."
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": ""
+    },
+    {
+      "camera": {
+        "animation": "browse",
+        "clock": 0.0,
+        "flat": false,
+        "grid": false,
+        "height": 628,
+        "over": null,
+        "part": null,
+        "pitch": -17.0,
+        "standing": true,
+        "time": 5.0,
+        "width": 1346,
+        "yaw": 56.0,
+        "zoom": 1.32
+      },
+      "created": "2026-12-11T11:54:28Z",
+      "model": "dromedary.bbmodel",
+      "number": 3,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 300,
+        "frames": 301,
+        "length": 5.0,
+        "playing": false
+      },
+      "point": {
+        "cube": "neck_upper",
+        "face": "down",
+        "part": "body/neck/neck_upper",
+        "pivot": [
+          0.0,
+          26.0,
+          -22.0
+        ],
+        "pixel": [
+          548,
+          308
+        ],
+        "position": [
+          0.56,
+          19.73,
+          -22.12
+        ],
+        "side": "underside",
+        "texel": [
+          96,
+          3
+        ]
+      },
+      "reply": {
+        "at": "2026-12-11T12:02:46Z",
+        "change": "03ad8f0b595a",
+        "evidence": {
+          "region": [
+            516,
+            276,
+            580,
+            340
+          ],
+          "region_changed": 0,
+          "region_pixels": 4096,
+          "view_changed": 0,
+          "view_pixels": 845288
+        },
+        "text": "Neck reverted to the old boxes (lower 6x6x13, upper 4x14x5); the notch under the bend stays, as decided in note 4. Browse now reaches up into a tree: the lower neck lifts 48 degrees, the head tips nose-up, the top reaches 45.3 texels (2.8 blocks, rest 39.8), with two pulls and sideways chewing.",
+        "unverified": "the view did not change around the clicked point: 0/4096 px changed in the 64x64 region (516, 276)-(580, 340) around the clicked point, 0/845288 px in the whole view"
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": "Can you do sth about this gap? Browse also doesn't look like browse btw, if it#s supposed to browse on the ground. Up in trees would fit more I guess",
+      "version": {
+        "built": "2026-12-11T11:45:24Z",
+        "hash": "ef51ac073dd5"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 300,
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": null,
+      "created": "2026-12-11T12:02:39Z",
+      "model": null,
+      "number": 4,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-11T12:01:58Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Leave it"
+              ],
+              "text": ""
+            },
+            "header": "Neck bend",
+            "kind": "single",
+            "options": [
+              {
+                "description": "",
+                "label": "Try a filler",
+                "recommended": false
+              },
+              {
+                "description": "",
+                "label": "Leave it",
+                "recommended": false
+              }
+            ],
+            "question": "The original notch under the neck bend is back (the upper neck's foot shows below the lower neck's front end). Should I try a small filler block hidden inside the bend that only fills that corner, or leave the neck as it is?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-11T12:02:48Z",
+        "change": "03ad8f0b595a",
+        "text": "Left as it is: no filler at the neck bend."
+      },
+      "stage": "animated",
+      "status": "resolved",
       "text": ""
     }
   ]

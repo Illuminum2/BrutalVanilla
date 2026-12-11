@@ -88,6 +88,9 @@ in 0 to 1.6 s, loop 2.0 to 6.0 (two breaths of 2 s, `wave(0.025, 2.0)`
 on the body's width, one tail twitch), waking 6.4 to 7.6, getting up 7.6
 to 8.5 (the hurry stretch 7.6 to 8.6, `least = 0.4`), the shake 8.6 to
 9.5 on head and tail only, where the clip ends.
+- **Camels** (dromedary, 2026-12) sleep in the `kneel` pose with the neck
+  laid forward along the ground; the clip passes the same front-kneeling
+  pose going down and getting up (front first down, hind end first up).
 
 ## What went wrong before
 
