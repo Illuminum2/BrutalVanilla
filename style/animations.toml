@@ -341,3 +341,14 @@ means = "Rubbing the back, neck or flank against a tree or rock: leaning or stan
 kind = "motion"
 play = "action"
 means = "Sitting down on the haunches with the front legs straight and the chest upright, holding it (the loop section), standing up again"
+
+[kneel]
+kind = "motion"
+play = "action"
+means = "Going down onto folded legs to rest awake with the belly or chest on the ground (front knees first or hind end first, as the animal does), holding it (the loop section), getting up again; sleeping in that pose is sleep"
+replaces = ["couch"]
+
+[dash]
+kind = "motion"
+play = "action"
+means = "A sudden burst forward from standing or walking: a crouch on the hind legs, then one long bound, landing into the gait"

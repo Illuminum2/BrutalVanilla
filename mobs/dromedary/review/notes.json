@@ -1,0 +1,1075 @@
+{
+  "events": [
+    {
+      "at": "2026-12-11T11:32:11Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "concept"
+    },
+    {
+      "at": "2026-12-11T11:37:17Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "model"
+    },
+    {
+      "at": "2026-12-11T11:39:35Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "texture"
+    },
+    {
+      "at": "2026-12-11T12:03:19Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "animated"
+    },
+    {
+      "at": "2026-12-11T12:37:36Z",
+      "committed": "2026-12-11T12:39:18Z",
+      "kind": "ship",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "animated"
+    }
+  ],
+  "mob": "dromedary",
+  "next": 8,
+  "notes": [
+    {
+      "camera": null,
+      "created": "2026-12-11T11:29:25Z",
+      "model": null,
+      "number": 1,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-11T11:27:53Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Pace"
+              ],
+              "text": ""
+            },
+            "header": "Run gait",
+            "kind": "single",
+            "options": [
+              {
+                "description": "run = the pace; the gallop shows only in dash",
+                "label": "Pace",
+                "recommended": true
+              },
+              {
+                "description": "trot = the pace, run = a gallop: one more clip",
+                "label": "Pace and gallop",
+                "recommended": false
+              }
+            ],
+            "question": "Real dromedaries cover ground fast in a pace (both legs of one side together) and gallop only in a short flight from danger. Which should the run clip be?"
+          },
+          {
+            "answer": {
+              "picked": [
+                "One galloping bound"
+              ],
+              "text": ""
+            },
+            "header": "Dash",
+            "kind": "single",
+            "options": [
+              {
+                "description": "crouch on the hind legs, one long gallop bound, back into the gait",
+                "label": "One galloping bound",
+                "recommended": true
+              },
+              {
+                "description": "a leap clear of the ground, as in vanilla",
+                "label": "Leap",
+                "recommended": false
+              }
+            ],
+            "question": "Real camels do not jump. How should the ridden dash look?"
+          },
+          {
+            "answer": {
+              "picked": [
+                "young",
+                "pale",
+                "dark"
+              ],
+              "text": ""
+            },
+            "header": "Forms, coats",
+            "kind": "multiple",
+            "options": [
+              {
+                "description": "calf: long thin legs, woolly coat, small hump",
+                "label": "young",
+                "recommended": true
+              },
+              {
+                "description": "near-white coat, sand desert",
+                "label": "pale",
+                "recommended": true
+              },
+              {
+                "description": "dark brown coat, stone desert and scrub",
+                "label": "dark",
+                "recommended": true
+              }
+            ],
+            "question": "Which forms and coats should be made after the main model? (Sexes and ages look alike apart from the calf.)"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-11T11:29:37Z",
+        "change": null,
+        "text": "Done as answered; the card already says so: run is the pace (no trot clip), dash is a crouch and one galloping bound, and young, pale and dark stay in [forms] and [coats]. 7 reference images are in; a lying one and a front view are still to come."
+      },
+      "stage": "concept",
+      "status": "accepted",
+      "text": ""
+    },
+    {
+      "camera": null,
+      "created": "2026-12-11T11:53:31Z",
+      "model": null,
+      "number": 2,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-11T11:53:13Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Accept it"
+              ],
+              "text": ""
+            },
+            "header": "Folding legs",
+            "kind": "single",
+            "options": [
+              {
+                "description": "",
+                "label": "Accept it",
+                "recommended": false
+              },
+              {
+                "description": "",
+                "label": "Fix it",
+                "recommended": false
+              }
+            ],
+            "question": "While kneeling down and getting up, the folding legs pass up to 3 texels into the underside of the chest and rump for about half a second (the legs tucking under the body, as a real camel's do). Is that acceptable, or should I shift the body during the sink to avoid it?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-11T11:53:36Z",
+        "change": null,
+        "text": "Kept as it is: the folding legs go up to 3 texels into the chest and rump between 2.35 s and 2.8 s of kneel (and the same in sleep), accepted here. No change."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": ""
+    },
+    {
+      "camera": {
+        "animation": "browse",
+        "clock": 0.0,
+        "flat": false,
+        "grid": false,
+        "height": 628,
+        "over": null,
+        "part": null,
+        "pitch": -17.0,
+        "standing": true,
+        "time": 5.0,
+        "width": 1346,
+        "yaw": 56.0,
+        "zoom": 1.32
+      },
+      "created": "2026-12-11T11:54:28Z",
+      "model": "dromedary.bbmodel",
+      "number": 3,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 300,
+        "frames": 301,
+        "length": 5.0,
+        "playing": false
+      },
+      "point": {
+        "cube": "neck_upper",
+        "face": "down",
+        "part": "body/neck/neck_upper",
+        "pivot": [
+          0.0,
+          26.0,
+          -22.0
+        ],
+        "pixel": [
+          548,
+          308
+        ],
+        "position": [
+          0.56,
+          19.73,
+          -22.12
+        ],
+        "side": "underside",
+        "texel": [
+          96,
+          3
+        ]
+      },
+      "reply": {
+        "at": "2026-12-11T12:02:46Z",
+        "change": "03ad8f0b595a",
+        "evidence": {
+          "region": [
+            516,
+            276,
+            580,
+            340
+          ],
+          "region_changed": 0,
+          "region_pixels": 4096,
+          "view_changed": 0,
+          "view_pixels": 845288
+        },
+        "text": "Neck reverted to the old boxes (lower 6x6x13, upper 4x14x5); the notch under the bend stays, as decided in note 4. Browse now reaches up into a tree: the lower neck lifts 48 degrees, the head tips nose-up, the top reaches 45.3 texels (2.8 blocks, rest 39.8), with two pulls and sideways chewing.",
+        "unverified": "the view did not change around the clicked point: 0/4096 px changed in the 64x64 region (516, 276)-(580, 340) around the clicked point, 0/845288 px in the whole view"
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "Can you do sth about this gap? Browse also doesn't look like browse btw, if it#s supposed to browse on the ground. Up in trees would fit more I guess",
+      "version": {
+        "built": "2026-12-11T11:45:24Z",
+        "hash": "ef51ac073dd5"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 300,
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": null,
+      "created": "2026-12-11T12:02:39Z",
+      "model": null,
+      "number": 4,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-11T12:01:58Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Leave it"
+              ],
+              "text": ""
+            },
+            "header": "Neck bend",
+            "kind": "single",
+            "options": [
+              {
+                "description": "",
+                "label": "Try a filler",
+                "recommended": false
+              },
+              {
+                "description": "",
+                "label": "Leave it",
+                "recommended": false
+              }
+            ],
+            "question": "The original notch under the neck bend is back (the upper neck's foot shows below the lower neck's front end). Should I try a small filler block hidden inside the bend that only fills that corner, or leave the neck as it is?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-11T12:02:48Z",
+        "change": "03ad8f0b595a",
+        "text": "Left as it is: no filler at the neck bend."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": ""
+    },
+    {
+      "camera": {
+        "animation": "browse",
+        "clock": 0.0,
+        "flat": false,
+        "grid": false,
+        "height": 598,
+        "over": null,
+        "part": null,
+        "pitch": 24.0,
+        "standing": true,
+        "time": 3.23,
+        "width": 1346,
+        "yaw": 74.0,
+        "zoom": 1.32
+      },
+      "created": "2026-12-11T12:08:31Z",
+      "model": "dromedary_young.bbmodel:dark",
+      "number": 5,
+      "page_lang": "en",
+      "playback": {
+        "fps": 30,
+        "frame": 97,
+        "frames": 151,
+        "length": 5.0,
+        "playing": false
+      },
+      "point": null,
+      "reply": {
+        "at": "2026-12-11T12:15:54Z",
+        "change": "213f00d0eb1a",
+        "text": "The calf's eye is now 1 x 1 texel (was 2 x 2 with a dark brow): one dark texel at the skull's front corner, at y 23 to 24 of the 4-high skull, under a lighter brow and with pale fur below, the same on the side and the front face; in every coat and in the blink texture. The adult keeps its 2 x 2 eye."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "The eyes of the young variants are too large",
+      "version": {
+        "built": "2026-12-11T12:06:38Z",
+        "hash": "9bf6b0187e96"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "variants"
+      }
+    },
+    {
+      "camera": {
+        "animation": "browse",
+        "clock": 2.4,
+        "flat": false,
+        "grid": false,
+        "height": 641,
+        "over": null,
+        "part": null,
+        "pitch": 36.0,
+        "standing": true,
+        "time": 3.2167,
+        "width": 1346,
+        "yaw": 61.0,
+        "zoom": 1.32
+      },
+      "created": "2026-12-11T12:12:55Z",
+      "model": "dromedary_young.bbmodel",
+      "number": 6,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 193,
+        "frames": 301,
+        "held": true,
+        "length": 5.0,
+        "playing": true
+      },
+      "point": null,
+      "reply": {
+        "at": "2026-12-11T12:18:37Z",
+        "change": "80c3717ddea9",
+        "text": "The calf's foot pads are now 4 x 1 x 4 (were 4 x 1 x 2): 1 texel out in front of and behind each shin, z -7 to -3 on the front legs and 2 to 6 on the hind legs, as outlined; grey bare skin as the adult's. A camel has broad pads with two toenails rather than hooves, so these are the pads. Its walk still slides at most 0.04 texel."
+      },
+      "sketch": {
+        "texels": [],
+        "voxels": [
+          {
+            "cube": "front_pad_right",
+            "face": "north",
+            "from": [
+              0,
+              0,
+              -7
+            ],
+            "kind": "outline",
+            "model": {
+              "from": [
+                0.0,
+                0.0,
+                -7.0
+              ],
+              "to": [
+                1.0,
+                1.0,
+                -6.0
+              ]
+            },
+            "part": "body/front_leg_right/front_shin_right",
+            "size": [
+              1,
+              1,
+              1
+            ]
+          },
+          {
+            "cube": "front_pad_right",
+            "face": "north",
+            "from": [
+              3,
+              0,
+              -7
+            ],
+            "kind": "outline",
+            "model": {
+              "from": [
+                3.0,
+                0.0,
+                -7.0
+              ],
+              "to": [
+                4.0,
+                1.0,
+                -6.0
+              ]
+            },
+            "part": "body/front_leg_right/front_shin_right",
+            "size": [
+              1,
+              1,
+              1
+            ]
+          },
+          {
+            "cube": "front_shin_right",
+            "face": "north",
+            "from": [
+              1,
+              0,
+              -7
+            ],
+            "kind": "outline",
+            "model": {
+              "from": [
+                1.0,
+                0.0,
+                -7.0
+              ],
+              "to": [
+                3.0,
+                1.0,
+                -6.0
+              ]
+            },
+            "part": "body/front_leg_right/front_shin_right",
+            "size": [
+              2,
+              1,
+              1
+            ]
+          },
+          {
+            "cube": "front_pad_left",
+            "face": "north",
+            "from": [
+              -4,
+              0,
+              -7
+            ],
+            "kind": "outline",
+            "model": {
+              "from": [
+                -4.0,
+                0.0,
+                -7.0
+              ],
+              "to": [
+                -3.0,
+                1.0,
+                -6.0
+              ]
+            },
+            "part": "body/front_leg_left/front_shin_left",
+            "size": [
+              1,
+              1,
+              1
+            ]
+          },
+          {
+            "cube": "front_pad_left",
+            "face": "north",
+            "from": [
+              -1,
+              0,
+              -7
+            ],
+            "kind": "outline",
+            "model": {
+              "from": [
+                -1.0,
+                0.0,
+                -7.0
+              ],
+              "to": [
+                0.0,
+                1.0,
+                -6.0
+              ]
+            },
+            "part": "body/front_leg_left/front_shin_left",
+            "size": [
+              1,
+              1,
+              1
+            ]
+          },
+          {
+            "cube": "front_shin_left",
+            "face": "north",
+            "from": [
+              -3,
+              0,
+              -7
+            ],
+            "kind": "outline",
+            "model": {
+              "from": [
+                -3.0,
+                0.0,
+                -7.0
+              ],
+              "to": [
+                -1.0,
+                1.0,
+                -6.0
+              ]
+            },
+            "part": "body/front_leg_left/front_shin_left",
+            "size": [
+              2,
+              1,
+              1
+            ]
+          },
+          {
+            "cube": "front_pad_left",
+            "face": "south",
+            "from": [
+              -4,
+              0,
+              -4
+            ],
+            "kind": "outline",
+            "model": {
+              "from": [
+                -4.0,
+                0.0,
+                -4.0
+              ],
+              "to": [
+                -3.0,
+                1.0,
+                -3.0
+              ]
+            },
+            "part": "body/front_leg_left/front_shin_left",
+            "size": [
+              1,
+              1,
+              1
+            ]
+          },
+          {
+            "cube": "front_pad_left",
+            "face": "south",
+            "from": [
+              -1,
+              0,
+              -4
+            ],
+            "kind": "outline",
+            "model": {
+              "from": [
+                -1.0,
+                0.0,
+                -4.0
+              ],
+              "to": [
+                0.0,
+                1.0,
+                -3.0
+              ]
+            },
+            "part": "body/front_leg_left/front_shin_left",
+            "size": [
+              1,
+              1,
+              1
+            ]
+          },
+          {
+            "cube": "front_shin_right",
+            "face": "south",
+            "from": [
+              1,
+              0,
+              -4
+            ],
+            "kind": "outline",
+            "model": {
+              "from": [
+                1.0,
+                0.0,
+                -4.0
+              ],
+              "to": [
+                3.0,
+                1.0,
+                -3.0
+              ]
+            },
+            "part": "body/front_leg_right/front_shin_right",
+            "size": [
+              2,
+              1,
+              1
+            ]
+          },
+          {
+            "cube": "front_pad_right",
+            "face": "south",
+            "from": [
+              0,
+              0,
+              -4
+            ],
+            "kind": "outline",
+            "model": {
+              "from": [
+                0.0,
+                0.0,
+                -4.0
+              ],
+              "to": [
+                1.0,
+                1.0,
+                -3.0
+              ]
+            },
+            "part": "body/front_leg_right/front_shin_right",
+            "size": [
+              1,
+              1,
+              1
+            ]
+          },
+          {
+            "cube": "front_pad_right",
+            "face": "south",
+            "from": [
+              3,
+              0,
+              -4
+            ],
+            "kind": "outline",
+            "model": {
+              "from": [
+                3.0,
+                0.0,
+                -4.0
+              ],
+              "to": [
+                4.0,
+                1.0,
+                -3.0
+              ]
+            },
+            "part": "body/front_leg_right/front_shin_right",
+            "size": [
+              1,
+              1,
+              1
+            ]
+          },
+          {
+            "cube": "front_shin_left",
+            "face": "south",
+            "from": [
+              -3,
+              0,
+              -4
+            ],
+            "kind": "outline",
+            "model": {
+              "from": [
+                -3.0,
+                0.0,
+                -4.0
+              ],
+              "to": [
+                -1.0,
+                1.0,
+                -3.0
+              ]
+            },
+            "part": "body/front_leg_left/front_shin_left",
+            "size": [
+              2,
+              1,
+              1
+            ]
+          },
+          {
+            "cube": "hind_pad_left",
+            "face": "south",
+            "from": [
+              -4,
+              0,
+              5
+            ],
+            "kind": "outline",
+            "model": {
+              "from": [
+                -4.0,
+                0.0,
+                5.0
+              ],
+              "to": [
+                -3.0,
+                1.0,
+                6.0
+              ]
+            },
+            "part": "body/hind_leg_left/hind_shin_left",
+            "size": [
+              1,
+              1,
+              1
+            ]
+          },
+          {
+            "cube": "hind_pad_left",
+            "face": "south",
+            "from": [
+              -1,
+              0,
+              5
+            ],
+            "kind": "outline",
+            "model": {
+              "from": [
+                -1.0,
+                0.0,
+                5.0
+              ],
+              "to": [
+                0.0,
+                1.0,
+                6.0
+              ]
+            },
+            "part": "body/hind_leg_left/hind_shin_left",
+            "size": [
+              1,
+              1,
+              1
+            ]
+          },
+          {
+            "cube": "hind_shin_left",
+            "face": "south",
+            "from": [
+              -3,
+              0,
+              5
+            ],
+            "kind": "outline",
+            "model": {
+              "from": [
+                -3.0,
+                0.0,
+                5.0
+              ],
+              "to": [
+                -1.0,
+                1.0,
+                6.0
+              ]
+            },
+            "part": "body/hind_leg_left/hind_shin_left",
+            "size": [
+              2,
+              1,
+              1
+            ]
+          },
+          {
+            "cube": "hind_pad_right",
+            "face": "south",
+            "from": [
+              0,
+              0,
+              5
+            ],
+            "kind": "outline",
+            "model": {
+              "from": [
+                0.0,
+                0.0,
+                5.0
+              ],
+              "to": [
+                1.0,
+                1.0,
+                6.0
+              ]
+            },
+            "part": "body/hind_leg_right/hind_shin_right",
+            "size": [
+              1,
+              1,
+              1
+            ]
+          },
+          {
+            "cube": "hind_pad_right",
+            "face": "south",
+            "from": [
+              3,
+              0,
+              5
+            ],
+            "kind": "outline",
+            "model": {
+              "from": [
+                3.0,
+                0.0,
+                5.0
+              ],
+              "to": [
+                4.0,
+                1.0,
+                6.0
+              ]
+            },
+            "part": "body/hind_leg_right/hind_shin_right",
+            "size": [
+              1,
+              1,
+              1
+            ]
+          },
+          {
+            "cube": "hind_shin_right",
+            "face": "south",
+            "from": [
+              1,
+              0,
+              5
+            ],
+            "kind": "outline",
+            "model": {
+              "from": [
+                1.0,
+                0.0,
+                5.0
+              ],
+              "to": [
+                3.0,
+                1.0,
+                6.0
+              ]
+            },
+            "part": "body/hind_leg_right/hind_shin_right",
+            "size": [
+              2,
+              1,
+              1
+            ]
+          },
+          {
+            "cube": "hind_pad_right",
+            "face": "north",
+            "from": [
+              3,
+              0,
+              2
+            ],
+            "kind": "outline",
+            "model": {
+              "from": [
+                3.0,
+                0.0,
+                2.0
+              ],
+              "to": [
+                4.0,
+                1.0,
+                3.0
+              ]
+            },
+            "part": "body/hind_leg_right/hind_shin_right",
+            "size": [
+              1,
+              1,
+              1
+            ]
+          },
+          {
+            "cube": "hind_shin_right",
+            "face": "north",
+            "from": [
+              2,
+              0,
+              2
+            ],
+            "kind": "outline",
+            "model": {
+              "from": [
+                2.0,
+                0.0,
+                2.0
+              ],
+              "to": [
+                3.0,
+                1.0,
+                3.0
+              ]
+            },
+            "part": "body/hind_leg_right/hind_shin_right",
+            "size": [
+              1,
+              1,
+              1
+            ]
+          },
+          {
+            "cube": "hind_shin_right",
+            "face": "west",
+            "from": [
+              -4,
+              0,
+              2
+            ],
+            "kind": "outline",
+            "model": {
+              "from": [
+                -4.0,
+                0.0,
+                2.0
+              ],
+              "to": [
+                2.0,
+                1.0,
+                3.0
+              ]
+            },
+            "part": "body/hind_leg_right/hind_shin_right",
+            "size": [
+              6,
+              1,
+              1
+            ]
+          }
+        ]
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "You are missing hooves",
+      "version": {
+        "built": "2026-12-11T12:12:49Z",
+        "hash": "bf0ef097699b"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 193,
+        "held": true,
+        "playing": true,
+        "sheet": false,
+        "tab": "variants"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 641,
+        "part": null,
+        "pitch": 33.0,
+        "time": 0.0,
+        "width": 1346,
+        "yaw": 336.0,
+        "zoom": 2.3
+      },
+      "created": "2026-12-11T12:16:44Z",
+      "model": "dromedary_young.bbmodel",
+      "number": 7,
+      "page_lang": "en",
+      "point": null,
+      "reply": {
+        "at": "2026-12-11T12:20:48Z",
+        "change": "eef613bee7f5",
+        "text": "Calf only: the dark top row of the muzzle's front is gone (now coat, only the lip groove's 2 texels dark at the bottom). And, as you asked in the conversation, the calf has no foot pads any more: the 2 x 2 shins run down to the ground, their bottom row painted grey (rhino_hide) as the foot. 19 boxes (was 23); the walk still slides at most 0.04 texel."
+      },
+      "sketch": {
+        "texels": [
+          {
+            "colour": "cfad7d",
+            "cube": "muzzle",
+            "face": "north",
+            "part": "body/neck/neck_upper/head",
+            "ramp": "camel_coat",
+            "sheet": [
+              13,
+              41
+            ],
+            "step": 5,
+            "texel": [
+              1,
+              0
+            ]
+          },
+          {
+            "colour": "be9260",
+            "cube": "muzzle",
+            "face": "north",
+            "part": "body/neck/neck_upper/head",
+            "ramp": "camel_coat",
+            "sheet": [
+              12,
+              41
+            ],
+            "step": 4,
+            "texel": [
+              0,
+              0
+            ]
+          }
+        ],
+        "voxels": []
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "Remove the top dark row the young mobs have",
+      "version": {
+        "built": "2026-12-11T12:12:49Z",
+        "hash": "bf0ef097699b"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "variants"
+      }
+    }
+  ]
+}

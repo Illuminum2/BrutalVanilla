@@ -33,6 +33,11 @@ gait.walk(mob, anim, CAT_WALK, swing=22,
   degree of pitch.
 - A tail held up sways slowly with the cycle, each section later than
   the one before (phase -0.2, -0.25, -0.3).
+- **A pace-like walk** (dromedary, 2026-12): the fore foot of a side 0.12
+  of a cycle after the hind foot, duty 0.65; `swing=18, lift=2`,
+  `body_motion(roll=2.5, heave=0.2, surge=0.2, sway=0.2)` on legs 24
+  texels long: 1.44 blocks a 1.3 s cycle, slide under 0.07 texel. The
+  front knees fold 16 degrees only while the foot is in the air.
 
 ## What went wrong before
 
