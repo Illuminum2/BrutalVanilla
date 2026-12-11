@@ -6,7 +6,7 @@ the ibex in life (shoulder about 0.9 m; our ibex is 17 high at the back), so low
 
 Part list (texels, w x h x l):
   body              chest 6x6x6, rump 6x5x6 (a deeper chest, the back level at y 12)
-    neck            4x4x4, short and thick, rising forward at 30 degrees; the head turned back level
+    neck            4x4x6, short and thick, rising forward at 30 degrees, its ends sunk in chest and skull; the head turned back level
       head          skull 4x5x4
         nose        4x3x2, the swollen nose in front of the skull, hanging a little
         horn_right/left   2 boxes each: base 1x3x1, tip 1x3x1 overlapping it by 1 (a lyre: out and back, then the tip in)
@@ -61,7 +61,7 @@ SHAPES = {
 # The horn: base and tip, and their rest angles (pitch back, roll out); the female and young leave it out.
 HORN_BASE, HORN_TIP = (1, 3, 1), (1, 3, 1)
 HORN_TILT, HORN_SPREAD, TIP_BEND = 12, 10, -24
-NECK = (4, 4, 4)     # w x h x l; owner pass: was 4x5x5 and level
+NECK = (4, 4, 6)     # w x h x l; long enough that both ends stay sunk in chest and skull at the 30-degree lift
 NECK_LIFT = 30   # pitch: the neck's front up (owner pass); poses that lower the neck take it off the neck and give it back to the head
 
 
@@ -81,7 +81,7 @@ def build(form=None):
 
     # The neck rises forward at NECK_LIFT; the head turns back by as much, so it stays level.
     neck = body.add(Part("neck", pivot=(0, 10, -6), rotation=(NECK_LIFT, 0, 0)))
-    neck.add(Box("neck", NECK)).at((-2, 9, -9))
+    neck.add(Box("neck", NECK)).at((-NECK[0] // 2, 9, -10))
 
     head = neck.add(Part("head", pivot=(0, 12, -8), rotation=(-NECK_LIFT, 0, 0)))
     skull = head.add(Box("skull", (4, 5, 4))).at((-2, 10, -12))
@@ -133,9 +133,9 @@ MANE = ("coat_winter_mane", "coat_winter_mane_right", "coat_winter_mane_left")
 def mane(neck):
     """The winter coat's mane: fur planes hanging 3 texels under the neck, front and sides."""
     front = neck.add(Part("coat_winter_mane", pivot=(0, 9, -9)))
-    front.add(Box("coat_winter_mane", (4, 3, 0))).at((-2, 6, -9))
-    side = Part("coat_winter_mane_right", pivot=(2, 9, -7))
-    side.add(Box("coat_winter_mane_right", (0, 3, 4))).at((2, 6, -9))
+    front.add(Box("coat_winter_mane", (NECK[0], 3, 0))).at((-NECK[0] // 2, 6, -9))
+    side = Part("coat_winter_mane_right", pivot=(NECK[0] // 2, 9, -7))
+    side.add(Box("coat_winter_mane_right", (0, 3, 4))).at((NECK[0] // 2, 6, -9))
     neck.add(side)
     neck.add(mirror(side))
 
