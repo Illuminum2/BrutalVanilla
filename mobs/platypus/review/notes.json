@@ -35,10 +35,17 @@
       "open_notes": [],
       "page_lang": "en",
       "stage": "texture"
+    },
+    {
+      "at": "2026-12-11T22:20:47Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "animated"
     }
   ],
   "mob": "platypus",
-  "next": 4,
+  "next": 7,
   "notes": [
     {
       "camera": null,
@@ -174,6 +181,141 @@
       "stage": "texture",
       "status": "resolved",
       "text": ""
+    },
+    {
+      "camera": {
+        "animation": "float",
+        "flat": false,
+        "grid": false,
+        "height": 905,
+        "part": null,
+        "pitch": -3.0,
+        "time": 4.2,
+        "width": 781,
+        "yaw": 68.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-11T22:18:19Z",
+      "model": "platypus.bbmodel",
+      "number": 4,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 252,
+        "frames": 253,
+        "length": 4.2,
+        "playing": false
+      },
+      "point": null,
+      "reply": {
+        "at": "2026-12-11T22:18:35Z",
+        "change": "02bd4f5bbaf9",
+        "text": "The chewing nods were too quick: head nod 3 degrees every 0.4 s -> 2 degrees every 0.8 s (three slow nods in the 2.4 s loop instead of six), seam jump 0.05 degrees."
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": "Why is the head weirdly shaking during float?",
+      "version": {
+        "built": "2026-12-11T22:16:50Z",
+        "hash": "511329639df8"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 252,
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": "graze",
+        "flat": false,
+        "grid": false,
+        "height": 918,
+        "part": null,
+        "pitch": -3.0,
+        "time": 0.0,
+        "width": 781,
+        "yaw": 68.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-11T22:18:40Z",
+      "model": "platypus.bbmodel",
+      "number": 5,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 0,
+        "frames": 253,
+        "length": 4.2,
+        "playing": false
+      },
+      "point": null,
+      "reply": {
+        "at": "2026-12-11T22:18:45Z",
+        "change": null,
+        "text": "Yes: graze is the underwater forage, the only way a platypus feeds (it finds prey with the bill's electroreceptors, eyes shut, on the bottom). Pose: body nose-down 15 degrees, head down 15 more, bill sweeping 16 degrees each way in 0.6 s, hind feet trailing, front paddles holding place. It eats nothing on land, so there is no land version; the name is 'graze' because the vocabulary files rooting over the ground under it. Nothing changed."
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": "Is graze an underwater graze, because it does not fit above ground grazing",
+      "version": {
+        "built": "2026-12-11T22:18:30Z",
+        "hash": "9091fc9cb506"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 0,
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": "float",
+        "flat": false,
+        "grid": false,
+        "height": 905,
+        "part": null,
+        "pitch": 11.0,
+        "time": 1.3667,
+        "width": 781,
+        "yaw": 55.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-11T22:19:35Z",
+      "model": "platypus.bbmodel",
+      "number": 6,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 82,
+        "frames": 253,
+        "length": 4.2,
+        "playing": true
+      },
+      "point": null,
+      "reply": {
+        "at": "2026-12-11T22:19:51Z",
+        "change": "87e46bd85a22",
+        "text": "Why: a platypus brings its food up in cheek pouches and grinds it at the surface, lying flat, so float is when it eats (Wikipedia). Toned down: head nod 2 degrees every 0.8 s -> 1 degree every 1.2 s, two nods in the 2.4 s loop, barely visible. If you want no chewing at all, say so and float becomes plain resting."
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": "Why is it even chewing during float? Chewing is still too fast/intense",
+      "version": {
+        "built": "2026-12-11T22:18:30Z",
+        "hash": "9091fc9cb506"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 82,
+        "playing": true,
+        "sheet": false,
+        "tab": "animated"
+      }
     }
   ]
 }

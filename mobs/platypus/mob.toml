@@ -6,7 +6,7 @@ real_animal = "Platypus (Ornithorhynchus anatinus)"
 habitat = "Quiet rivers, creeks and pools with earth banks, in forest and wet woodland"
 size = { length = 0.87, height = 0.31, width = 0.38 }   # blocks, standing
 neighbours = ["axolotl", "frog", "turtle"]
-stage = "texture"
+stage = "animated"
 source = "script"
 palettes = ["bear_fur", "bear_muzzle", "skunk_black"]
 authors = ["Illuminum2"]
@@ -17,11 +17,16 @@ swim = "Front feet row in turn, the hind feet and tail trailing and steering, ey
 walk = "A slow sprawled four-beat walk, the body swinging side to side, front webbing folded"
 run = "A quick sprawled trot to the water, the tail bouncing"
 breathe = "The flat body widens and narrows"
-sway = "The head drifts a little to each side and nods"
 graze = "Foraging under water: nose-down, the bill swept side to side over the bottom (the loop)"
 float = "Lying flat at the surface after a dive, legs spread, chewing (the loop)"
-dig = "Scraping into an earth bank with the front claws in turn, the hind feet pushing the earth back"
+dig = "Scraping into an earth bank with the front claws in turn, nose down, the hind feet braced"
 sleep = "Curls up with the tail folded under; asleep, breathing slowly (the loop); uncurls and stretches"
+
+[play]
+graze = { loop = [0.9, 3.3], claims = ["body", "head", "tail", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left"] }
+float = { loop = [0.9, 3.3], claims = ["body", "head", "tail", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left"] }
+dig = { loop = [0.6, 2.6], claims = ["body", "head", "front_leg_right", "front_leg_left"] }
+sleep = { loop = [2.6, 6.6], hurry = { from = 9.6, to = 10.6, least = 0.6 }, claims = ["body", "head", "tail", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left"] }
 
 [forms]
 young = "a juvenile just out of the burrow: adult proportions, a slightly shorter bill, softer and fluffier fur"

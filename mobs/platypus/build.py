@@ -37,12 +37,40 @@ Face (front of the head, 4 wide, top row first; E eye on the skull's side, B bil
   B B B B     y 1   bill 4 wide and 1 high, 3 long in front of the skull
 """
 
+from brutalvanilla import gait
+from brutalvanilla.animate import REST, Pose, Timeline, between, curve, own_scale, pos, rot, wave
 from brutalvanilla.build import Box, Model, Part, mirror
 
 import texture
 
 # Measures a form may change (the young: a slightly shorter bill).
 BILL_LENGTH = 3
+
+# Poses: offsets from rest. +x raises the front of the body and the nose, swings a leg's foot
+# forward and raises the tail (it rests 15 degrees down); on a right leg +z spreads the foot out.
+HIND_HIPS = (0, 2, 3)  # the hind legs' pivots: the body tips nose-down about them to dig
+LEGS = ("front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left")
+ALL = ("body", "head", "tail") + LEGS
+# In water: the hind feet trail back and splayed, the tail level, both steering.
+_TRAIL = Pose(hind_leg_right=rot(-70, 0, 20), tail=rot(-15))
+TRAIL = _TRAIL | _TRAIL.mirrored()
+_PADDLE = Pose(front_leg_right=rot(-10, 0, 35))      # the front paddles out to the sides
+SWIMMING = TRAIL | _PADDLE | _PADDLE.mirrored()
+FORAGING = SWIMMING | Pose(body=rot(-15), head=rot(-15))                    # nose-down over the bottom
+_SPREAD = Pose(front_leg_right=rot(15, 0, 60), hind_leg_right=rot(-60, 0, 35))
+FLOATING = Pose(tail=rot(-15), head=rot(4)) | _SPREAD | _SPREAD.mirrored()  # flat on the surface
+DIGGING = Pose(body=rot(-8, about=HIND_HIPS), head=rot(-6))   # the bill pushed into the earth
+# Lying: the belly on the ground, the legs drawn up into the body.
+_TUCK = Pose(front_leg_right=pos(0, 1, 0), hind_leg_right=pos(0, 1, 0))
+LYING = Pose(body=pos(0, -1, 0), tail=rot(-15)) | _TUCK | _TUCK.mirrored()
+CURLED = LYING | Pose(head=rot(-6, -35, 0), tail=rot(-15, 35, 0))
+_REACH = Pose(front_leg_right=rot(30))
+STRETCH = Pose(body=rot(-6, about=HIND_HIPS), head=rot(10)) | _REACH | _REACH.mirrored()
+POSES = {"swimming": SWIMMING, "foraging": FORAGING, "floating": FLOATING, "digging": DIGGING,
+         "lying": LYING, "curled": CURLED, "stretch": STRETCH}
+
+# The walk: a sprawled lateral-sequence walk, three feet down most of the time (behaviour.md, Gait).
+SPRAWL_WALK = {"hind_left": (0.0, 0.7), "fore_left": (0.25, 0.7), "hind_right": (0.5, 0.7), "fore_right": (0.75, 0.7)}
 
 
 def build(form=None):
@@ -72,6 +100,123 @@ def build(form=None):
     tail = body.add(Part("tail", pivot=(0, 2, 3), rotation=(15, 0, 0)))   # the tip rests on the ground
     tail.add(Box("tail", (4, 1, 3))).attach(torso, "back", align=["bottom"], inset=1)
 
+    walk(mob)
+    run(mob)
+    breathe(mob)
+    swim(mob)
+    graze(mob)
+    float_(mob)
+    dig(mob)
+    sleep(mob)
+
     mob.add_texture("platypus", texture.paint(mob))
     mob.add_texture("platypus_blink", texture.paint(mob, blink=True))
     return mob
+
+
+def walk(mob):
+    """The sprawled walk: the body swings from side to side (yaw) and rolls over the planted legs, as a
+    lizard's; the head swings back against it to keep pointing ahead, the tail follows late."""
+    anim = mob.animation("walk", 0.8, "loop")
+    gait.walk(mob, anim, SPRAWL_WALK, swing=22, body=gait.body_motion(roll=1.5, yaw=3, heave=0.1, sway=0.15))
+    gait.follow(anim, "head", "body", lag=0.0, scale=(0, -0.7, 0))
+    gait.follow(anim, "tail", "body", lag=0.1, scale=(0, 1.5, 0.5))
+
+
+def run(mob):
+    """The running trot to the water, on the diagonals; the tail bounces late."""
+    anim = mob.animation("run", 0.4, "loop")
+    gait.walk(mob, anim, gait.TROT, swing=24, body=gait.body_motion(heave=0.15))
+    curve(anim, "head", "rotation", x=2 + wave(-2, 0.2, -0.05))
+    curve(anim, "tail", "rotation", x=-6 + wave(6, 0.2, -0.2))
+
+
+def breathe(mob):
+    """Breathing, the small row (docs/mobs/animating.md#ambients): one breath in 1 s, the body 0 to 4 %
+    wider (a quarter of a texel on its 6) and a third of that higher."""
+    anim = mob.animation("breathe", 2.0, "loop")
+    own_scale(anim, "body", x=1.02 + wave(0.02, 1.0), y=1.007 + wave(0.007, 1.0))
+
+
+def swim(mob):
+    """Rows with the front paddles in turn, a stroke each in 0.8 s; the hind feet trail splayed and the
+    tail steers with small slow beats; the body yaws a little with each stroke."""
+    anim = mob.animation("swim", 0.8, "loop")
+    base = SWIMMING
+    for leg, phase in (("front_leg_right", 0.0), ("front_leg_left", 0.5)):
+        rx, _, rz = base.parts[leg].rotation
+        curve(anim, leg, "rotation", x=rx + wave(40, 0.8, phase), z=rz + wave(8, 0.8, phase + 0.25))
+    for leg in ("hind_leg_right", "hind_leg_left"):
+        rx, ry, rz = base.parts[leg].rotation
+        curve(anim, leg, "rotation", x=rx + wave(4, 0.8, 0.1), z=rz)
+    curve(anim, "body", "rotation", y=wave(2, 0.8, 0.25))
+    curve(anim, "head", "rotation", y=wave(-1.5, 0.8, 0.25))
+    curve(anim, "tail", "rotation", x=-15 + wave(3, 0.8, -0.1), y=wave(6, 0.8, 0.1))
+
+
+def graze(mob):
+    """Foraging on the bottom: nose-down, the bill swept side to side over the gravel, a sweep each way
+    in 0.6 s, the front paddles holding it in place. The loop section (the card's [play]) is 0.9 to 3.3 s:
+    four sweeps, two strokes of the paddles."""
+    anim = mob.animation("graze", 4.2, "once")
+    t = Timeline(anim, tolerance={"rotation": 0.1})
+    t.at(0, REST).at(0.6, FORAGING, lag={"tail": 0.1})
+    t.hold(until=3.6, lag={})
+    t.at(4.1, REST, lag={"tail": 0.1})
+    t.add("head", "rotation", y=between(wave(16, 0.6), 0.6, 3.6))
+    t.add("body", "rotation", z=between(wave(2, 0.6, 0.1), 0.6, 3.6))
+    t.add("front_leg_right", "rotation", x=between(wave(12, 1.2), 0.6, 3.6))
+    t.add("front_leg_left", "rotation", x=between(wave(12, 1.2, 0.5), 0.6, 3.6))
+    t.write()
+
+
+def float_(mob):
+    """Lying flat at the surface after a dive, the feet spread, chewing what it brought up: a faint
+    nod of the head, 1 degree, one in 1.2 s (quicker or larger ones read as shaking). The loop section
+    0.9 to 3.3 s is two nods; the tail sways slowly."""
+    anim = mob.animation("float", 4.2, "once")
+    t = Timeline(anim, tolerance={"rotation": 0.1})
+    t.at(0, REST).at(0.6, FLOATING, lag={"tail": 0.1})
+    t.hold(until=3.6, lag={})
+    t.at(4.1, REST, lag={"tail": 0.1})
+    t.add("head", "rotation", x=between(wave(1, 1.2), 0.6, 3.6))
+    t.add("tail", "rotation", y=between(wave(4, 2.4), 0.6, 3.6))
+    t.write()
+
+
+def dig(mob):
+    """Digging into a bank: the front tips down about the hind hips, the head down, the front claws scrape
+    in turn, a stroke each in 0.4 s, the head bobbing at twice the rate. The loop section 0.6 to 2.6 s is
+    five strokes of each paw; the hind feet stay braced."""
+    anim = mob.animation("dig", 3.3, "once")
+    t = Timeline(anim, planted=("hind_leg_right", "hind_leg_left"), ground=True, loose=("head",),
+                 tolerance={"rotation": 0.1, "position": 0.005})   # so the loop section closes
+    t.at(0, REST).at(0.4, DIGGING, lag={"tail": 0.05})
+    t.hold(until=2.8, lag={})
+    t.at(3.25, REST, lag={"tail": 0.05})
+    t.add("front_leg_right", "rotation", x=between(wave(35, 0.4), 0.4, 2.8, fade=0.1))
+    t.add("front_leg_left", "rotation", x=between(wave(35, 0.4, 0.5), 0.4, 2.8, fade=0.1))
+    t.add("head", "rotation", x=between(wave(3, 0.2), 0.4, 2.8, fade=0.1))
+    t.add("body", "rotation", z=between(wave(2, 0.4), 0.4, 2.8, fade=0.1))
+    t.write()
+
+
+def sleep(mob):
+    """The way in: sinks onto the belly, then curls the head and tail round to one side. Asleep, the loop
+    section 2.6 to 6.6 s: slow breathing, one breath in 2 s. The way out, one after the other: uncurls and
+    looks round (waking); gets up (the hurry stretch, 9.6 to 10.6 s); stretches low in front and shakes."""
+    anim = mob.animation("sleep", 12.8, "once")
+    t = Timeline(anim, ground=True, tolerance={"rotation": 0.1})
+    t.at(0, REST).at(1.0, LYING)
+    t.at(2.0, CURLED, lag={"tail": 0.2})
+    t.hold(until=8.2, lag={})                                            # asleep
+    t.at(9.0, LYING)                                                     # uncurls
+    t.hold(until=9.6, lag={})                                            # and looks round
+    t.at(10.6, REST)                                                     # gets up
+    t.at(11.0, STRETCH).hold(until=11.4, lag={})
+    t.at(11.9, REST).hold(until=12.8, lag={})
+    t.add("body", "scale", x=between(0.02 + wave(0.02, 2.0), 2.2, 8.2), y=between(0.007 + wave(0.007, 2.0), 2.2, 8.2))
+    t.add("head", "rotation", x=between(wave(1, 2.0), 2.2, 8.2), y=between(wave(10, 0.6, 0.5), 9.0, 9.6))
+    for part, amount, delay in (("head", 12, 0.0), ("body", 4, 0.05), ("tail", 10, 0.15)):
+        t.add(part, "rotation", z=between(wave(amount, 0.2, -delay), 12.0 + delay, 12.55 + delay, fade=0.1))
+    t.write()

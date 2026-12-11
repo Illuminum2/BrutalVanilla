@@ -3,7 +3,7 @@
 ## Summary
 
 - A flat, low, dark brown platypus with a broad grey bill and a paddle tail, at home in quiet water and clumsy on land.
-- Animations: swim, walk, run, breathe, sway, graze (the bill swept over the bottom), float, dig and sleep.
+- Animations: swim, walk, run, breathe, graze (the bill swept over the bottom), float, dig and sleep.
 - Reads from far by the flat bill and the flat tail at either end of a low body, the legs sprawled out to the sides.
 - Swimming, only the front feet row, in turn; the hind feet and tail trail and steer.
 - Walk: a slow sprawled four-beat walk with the body swinging side to side, about 0.3 blocks per second; a fast trot to the water.
@@ -22,8 +22,10 @@ What the idea leaves open, or the real animal does differently:
   the knuckles of the front feet with the legs sprawled out, so the body
   swings from side to side and stays close to the ground.
 - It digs its burrow into an earth bank with the front claws, the hind
-  feet pushing the earth back.
+  feet braced.
 - It sleeps curled in the burrow, the tail folded under or over the body.
+- No `sway`: a small animal holds still and moves in jerks (the
+  ambients' small row).
 - Shy: near a player it runs to the water and dives. The game moves it;
   the dive is the `swim`.
 - Males carry a small spur on each hind ankle, under a texel at this
@@ -37,10 +39,9 @@ What the idea leaves open, or the real animal does differently:
 | `walk` | moving on land | four sprawled legs; `body` yaws and rolls over the planted legs; `head` swings against the body; `tail` follows late |
 | `run` | fleeing to the water | four legs in a quick sprawled trot; `body` swings faster; `tail` bounces |
 | `breathe` | always, on top (ambient) | `body` widens and narrows |
-| `sway` | always, on top (ambient) | `head` drifts a little and nods |
 | `graze` | under water, foraging on the bottom | `head` low, sweeping side to side (the loop); `body` tips nose-down; front legs paddle slowly |
 | `float` | at the surface after a dive | `body` flat, legs spread out; `head` nods while chewing (the loop); `tail` flat |
-| `dig` | at an earth bank | front legs scrape in turn; hind legs push back; `head` down; `body` rocks |
+| `dig` | at an earth bank | front legs scrape in turn; hind legs braced; `head` down; `body` tips nose-down and rocks |
 | `sleep` | tired, in a burrow | way in: legs tuck, `body` curls, `tail` folds under; asleep: slow breathing (the loop); way out: uncurls and stretches |
 
 ## Gait

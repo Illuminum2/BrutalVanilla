@@ -63,6 +63,8 @@ graze = { loop = [0.75, 2.75], claims = ["head"] }    # eight nods: way in 0.75 
   ([clips and gaps](../animating.md#clips-and-gaps)); a small animal
   whose head tips 26 degrees does not (`joints`: 0.05 texel).
 
+- **Under water** (platypus, 2026-12-11): the bill swept side to side over the bottom (head yaw `wave(16, 0.6)`), the body nose-down 15 degrees, the front paddles holding it in place (`wave(12, 1.2)`), loop 0.9 to 3.3 s: four sweeps.
+
 ## What went wrong before
 
 - **Eating inside the idle** (marmot, before 2026-12): the old `idle`
