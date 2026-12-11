@@ -4,7 +4,7 @@ rig = "quadruped"
 tier = "common"
 real_animal = "Platypus (Ornithorhynchus anatinus)"
 habitat = "Quiet rivers, creeks and pools with earth banks, in forest and wet woodland"
-size = { length = 0.87, height = 0.31, width = 0.38 }   # blocks, standing
+size = { length = 0.99, height = 0.31, width = 0.38 }   # blocks, standing
 neighbours = ["axolotl", "frog", "turtle"]
 stage = "animated"
 source = "script"
@@ -31,5 +31,3 @@ sleep = { loop = [2.6, 6.6], hurry = { from = 9.6, to = 10.6, least = 0.6 }, cla
 [forms]
 young = "a juvenile just out of the burrow: adult proportions, a slightly shorter bill, softer and fluffier fur"
 
-[coats]
-shiny = "fur glowing blue-green, as a real platypus looks under ultraviolet light, the bill and feet staying dark; rare, about 1 in 100 anywhere it lives"

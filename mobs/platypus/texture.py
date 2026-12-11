@@ -53,8 +53,9 @@ def tail(p):
 
 
 def nostrils(p):
-    """Two nostrils on top of the bill, a texel from its tip, a texel apart."""
-    return np.where((p.ny > 0.5) & (p.z < -7) & (abs(p.x) < 1), 0.5, np.nan)
+    """Two nostrils on top of the bill, on its front row of texels (wherever the tip is, so a shorter
+    bill gets them too), a texel apart."""
+    return np.where((p.ny > 0.5) & (p.z < p.z.min() + 0.5) & (abs(p.x) < 1), 0.5, np.nan)
 
 
 def eye_spot(p, blink):
@@ -66,10 +67,16 @@ def eye_spot(p, blink):
     return eye, spot
 
 
-def paint(model, blink=False):
-    """Paint the texture; with blink=True the same with the eyes shut."""
+def soft(rule):
+    """The young's softer fur: a little lighter, with less contrast between top and flank."""
+    return lambda p: 0.75 * rule(p) + 0.9
+
+
+def paint(model, blink=False, form=None):
+    """Paint the texture; with blink=True the same with the eyes shut. form "young" softens the fur."""
     sheet = Sheet(model.read())
-    sheet.shade(FUR, break_up(coat))
+    young = form == "young"
+    sheet.shade(FUR, break_up(soft(coat) if young else coat, shift=1.0 if young else 1.5))
     sheet.shade(BELLY, break_up(belly, shift=0.8))
     sheet.shade(SKIN, break_up(bill, shift=0.8, speckle=0.04), cubes="bill")
     sheet.shade(SKIN, nostrils, cubes="bill")

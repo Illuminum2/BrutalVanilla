@@ -42,10 +42,18 @@
       "open_notes": [],
       "page_lang": "en",
       "stage": "animated"
+    },
+    {
+      "at": "2026-12-11T22:30:59Z",
+      "committed": "2026-12-11T22:31:36Z",
+      "kind": "ship",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "animated"
     }
   ],
   "mob": "platypus",
-  "next": 7,
+  "next": 10,
   "notes": [
     {
       "camera": null,
@@ -315,6 +323,147 @@
         "playing": true,
         "sheet": false,
         "tab": "animated"
+      }
+    },
+    {
+      "camera": null,
+      "created": "2026-12-11T22:22:36Z",
+      "model": null,
+      "number": 7,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-11T22:21:06Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [],
+              "text": "Ok try it once, and if I don't like it remove the variant and ramp again"
+            },
+            "header": "Shiny ramp",
+            "kind": "single",
+            "options": [
+              {
+                "description": "",
+                "label": "Yes, add platypus_glow",
+                "recommended": false
+              },
+              {
+                "description": "",
+                "label": "Yes, but brighter and more green",
+                "recommended": false
+              },
+              {
+                "description": "",
+                "label": "No, reuse an existing ramp",
+                "recommended": false
+              }
+            ],
+            "question": "The shiny coat needs a glowing blue-green no ramp has. I propose a new ramp 'platypus_glow', 7 shades from deep teal 102a37 through 1f737d and 2ac7b6 to pale mint 63e3b9 (darker cooler, lighter warmer), for the fur; the bill and feet stay dark as in the main coat. Add it?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-11T22:22:39Z",
+        "change": null,
+        "text": "Added platypus_glow (7 shades, hue 200 to 160 degrees, lightness 0.14 to 0.64) and painted the shiny coat with it in both models: see the Variants tab. If you don't like it, say so and I remove the shiny coat and the ramp."
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": ""
+    },
+    {
+      "camera": {
+        "animation": "float",
+        "flat": false,
+        "grid": false,
+        "height": 859,
+        "part": null,
+        "pitch": 25.0,
+        "time": 1.7667,
+        "width": 781,
+        "yaw": 68.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-11T22:23:57Z",
+      "model": "platypus.bbmodel:shiny",
+      "number": 8,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 106,
+        "frames": 253,
+        "held": true,
+        "length": 4.2,
+        "playing": true
+      },
+      "point": null,
+      "reply": {
+        "at": "2026-12-11T22:24:59Z",
+        "change": "431713386cde",
+        "text": "Shiny removed: the coat is gone from the card and from both models, the platypus_glow ramp and the 'shiny' vocabulary entry are deleted. Young a bit smaller: torso 6x3x7 -> 6x3x6 (back 4x1x6 -> 4x1x5) on top of the bill 3 -> 2; young 11.9 texels long against the adult's 13.9 (0.74 vs 0.87 blocks). The game may scale it further; its walk slides 0.02 texel at most."
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": "Yeah no remove shiny again. Btw young should be just a bit smaller",
+      "version": {
+        "built": "2026-12-11T22:21:29Z",
+        "hash": "1c64993c945d"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 106,
+        "held": true,
+        "playing": true,
+        "sheet": false,
+        "tab": "variants"
+      }
+    },
+    {
+      "camera": {
+        "animation": "float",
+        "flat": false,
+        "grid": false,
+        "height": 862,
+        "part": null,
+        "pitch": 16.0,
+        "time": 1.3333,
+        "width": 781,
+        "yaw": 111.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-11T22:28:05Z",
+      "model": "platypus.bbmodel",
+      "number": 9,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 80,
+        "frames": 253,
+        "held": true,
+        "length": 4.2,
+        "playing": true
+      },
+      "point": null,
+      "reply": {
+        "at": "2026-12-11T22:29:20Z",
+        "change": "225b86ff5100",
+        "text": "Tail longer: 4x1x3 (2 texels free) -> 4x1x5 (4 free), resting 15 -> 11 degrees down so its tip stays just off the ground (lowest point y 0). Young: 4x1x4 (3 free). Adult now 15.9 texels long (0.99 blocks, card updated), young 13.9. Walk slide still 0.01 texel; no joint over the limits in any clip of either model."
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": "I feel like the tail is generally wayy too short. Should be 4-5 voxels long imo",
+      "version": {
+        "built": "2026-12-11T22:24:25Z",
+        "hash": "c42c89e6e4e0"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 80,
+        "held": true,
+        "playing": true,
+        "sheet": false,
+        "tab": "variants"
       }
     }
   ]

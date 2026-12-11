@@ -72,12 +72,12 @@ pointed ahead, and the tail swings late.
   is not a form and the spur is under a texel: no `female`.
 - Old: no visible sign of age: none.
 - Season: no seasonal coat: none.
-- Morphs: no colour morphs in the wild; the idea's rare `shiny`, the fur
-  glowing blue-green as under ultraviolet light (the 2020 fluorescence
-  paper), is made as a coat, a new name in the vocabulary.
+- Morphs: no colour morphs in the wild. The idea's rare `shiny` (the fur
+  glowing blue-green as under ultraviolet light) was tried with a new
+  ramp and removed again by the contributor: not made.
 - Place: Tasmanian animals are larger, not differently coloured: none.
 - Juvenile coat: none.
 - Young: juveniles leave the burrow fully furred at about 80 % of
   adult length (Wikipedia): close to a small adult. Made as a real
   juvenile (the contributor's choice over the idea's puggle look): adult
-  proportions, a slightly shorter bill, softer fur.
+  proportions, a slightly shorter bill and torso, softer fur.
