@@ -1,45 +1,47 @@
 """The common hippopotamus: the main model.
 
-Size: 3.4 x 1.5 x 1.35 blocks (agreed on the page; the card's 4 x 1.6 would outsize the heavier
-white rhinoceros, 3.45 x 1.69 x 1.25) -> 54 long, 24 high, 22 wide texels.
+Size: 3.25 x 1.5 x 1.35 blocks (3.4 agreed on the page; the card's 4 x 1.6 would outsize the
+heavier white rhinoceros, 3.45 x 1.69 x 1.25; the owner's pass shortened the head to a quarter of
+the length) -> 52 long, 24 high, 22 wide texels.
 
 Approach: blocky, as the style guide asks. A barrel of two boxes on four short pillar legs, a
-big square head of two boxes with its lower jaw as a part of its own (the yawn, the bite,
-chewing), and the "periscope" eyes and small ears on top. Skin folds, pink creases, toes,
-nostrils and the mouth line are painted.
+head of three boxes growing out of the shoulders (a short thick neck, a narrower skull, the
+broad muzzle) with its lower jaw as a part of its own (the yawn, the bite, chewing), and the
+"periscope" eyes and small ears on top. Skin folds, pink creases, toes, nostrils and the mouth
+line are painted.
 
 Part list (texels, w x h x l):
-  body              chest 22x17x19, rump 20x14x15 a texel in and lower: the back falls a little
+  body              chest 22x17x21, rump 20x15x17 a texel in and lower: the back falls a little
                     to the tail (BODY)
-    head            skull and neck in one box 16x11x12 (its back inside the chest), muzzle 18x8x9
-                    a texel lower on top, eye bumps 3x2x3 on the skull's top outer edges (HEAD)
-      jaw           the lower jaw 18x4x14, as wide as the muzzle, its front under it; the lower
-                    canines 2x3x2, hidden inside the muzzle until the jaw opens (JAW)
-      ear_right/left  2x2x1, at the back of the skull's top
+    head            neck 14x9x4 (its back 2 inside the chest), skull 12x8x5, muzzle 14x6x6;
+                    eye bumps 3x2x3 on the skull's top outer edges (HEAD)
+      jaw           the lower jaw 12x3x11 under the muzzle, a texel in on each side so the
+                    upper lip hangs over it; the lower canines 2x3x2, hidden inside the muzzle
+                    until the jaw opens (JAW)
+      ear_right/left  2x2x1, on the skull's top a texel behind the eye bumps
     front_leg_right/left  a column 6x12x6, its top 5 inside the chest
     hind_leg_right/left   a column 6x12x6, its top 4 inside the rump
     tail            a short flat paddle 2x6x1
-  16 boxes (white rhinoceros 25, bison 23, wild boar 14).
+  17 boxes (white rhinoceros 25, bison 23, wild boar 14).
 
-Proportion sheet (body 34 long, z -17..17):
+Proportion sheet (body 38 long, z -19..19):
   back 24 high at the shoulder, 23 over the rump; the belly 7 above the ground: legs show 7 of
   24 = 0.29 (rhino 0.26; real hippo about 0.3)
-  head 21 long from the neck's back, 19 in front of the chest = 0.56 of the body (rhino 0.72
-  with its long horned head, bison 0.37; vanilla cow 0.33)
-  head 16 wide = 0.73 of the body's 22 (rhino 0.78); muzzle 18, wider than the skull
-  the head's top 21 (eye bumps 23) under the back's 24: the head is carried low; one flat
-  top from the neck to the muzzle (a texel step), no staircase of boxes (owner pass)
+  head 13 in front of the chest = 0.25 of the whole 52 (real hippo about a quarter)
+  from above: chest 22, neck 14, skull 12, muzzle 14 (0.64 of the body): narrow behind the
+  muzzle, the muzzle the head's widest part, all inside the barrel
+  from the side: back 24, neck and skull top 19, muzzle top 17, chin 8 (the knee is at 6): the
+  head carried low, the muzzle with the jaw 9 deep against the body's 17 (0.53)
 
 Signature features: the huge square muzzle and the jaw that gapes; eyes, ears and nostrils on
 top of the head; the long low barrel on short legs.
 
-Face. Front of the muzzle, x -9..9, top row first:
-  . . . . . . . . . . . . . . . . . .   y 13..19  plain (the nostrils are on the top face)
-  - - - - - - - - - - - - - - - - - -   y 12     the mouth line (the muzzle's bottom edge)
-  the jaw below, y 8..11, its front flush with the muzzle's (z -36)
-Top: eye bumps x 5..8 and -8..-5, y 21..23, z -26..-23 (10 apart, their outer sides flush with the skull's);
-ears x 5..7 and -7..-5, y 21..23, z -22..-21.
-Side: the eye on the bump's side; the mouth line runs back to z -22 under the cheek.
+Face. Front of the muzzle, x -7..7, top row first:
+  . . . . . . . . . . . . . .   y 12..16  plain (the nostrils are on the top face)
+  - - - - - - - - - - - - - -   y 11     the mouth line (the muzzle's bottom edge), one even shade
+  the jaw below, y 8..10, x -6..6, its front flush with the muzzle's (z -32)
+Top: eye bumps x 3..6 and -6..-3, y 19..21, z -26..-23 (6 apart, their outer sides flush with the
+skull's); ears x 4..6 and -6..-4, y 19..21, z -22..-21; nostrils x 3 and -4, z -29..-28.
 """
 
 import numpy as np
@@ -54,21 +56,27 @@ import texture
 # the head is built level along -z and turns about the neck pivot.
 ADULT = dict(
     body_pivot=(0, 16, 0),
-    body=(("chest", 22, 7, 24, -17, 2), ("rump", 20, 8, 23, 2, 17)),
-    neck=(0, 16, -16),
-    head=(("skull", 16, 10, 21, -27, -15),          # skull and neck in one, its back 2 inside the chest
-          ("muzzle", 18, 12, 20, -36, -27)),          # the broad square muzzle, its top a texel lower
-    eye_bump=(3, 2, 3), eye_at=(5, 21, -26),           # the right bump's inner side, bottom, front
-    jaw_hinge=(0, 12, -22), jaw=(18, 8, 12, -36, -22),   # (width, y bottom, y top, z front, z back)
-    canine=(2, 3, 2), canine_at=(6, -35),              # inside the muzzle at rest
-    ear=(2, 2, 1), ear_at=(5, 21, -22),
-    legs={"front": (-10, (6, 12, 6), 4), "hind": (11, (6, 12, 6), 3)},   # (pivot z, size, the right leg's inner x)
-    tail_pivot=(0, 20, 17), tail=(2, 6, 1),
-    graze=-26,                                         # the head's pitch that puts the lips on the grass
+    body=(("chest", 22, 7, 24, -19, 2), ("rump", 20, 8, 23, 2, 19)),
+    neck=(0, 15, -20),                                 # at the chest's front: the ears clear it when the head lifts
+    head=(("neck", 14, 10, 19, -21, -17),           # short and thick, 2 inside the chest, 4 under the back
+          ("skull", 12, 11, 19, -26, -21),            # narrower: the eyes and ears ride on it
+          ("muzzle", 14, 11, 17, -32, -26)),          # the widest part of the head, wide and shallow
+    eye_bump=(3, 2, 3), eye_at=(3, 19, -26),           # the right bump's inner side, bottom, front
+    jaw_hinge=(0, 11, -22), jaw=(12, 8, 11, -32, -21),   # (width, y bottom, y top, z front, z back)
+    canine=(2, 3, 2), canine_at=(4, -31),              # inside the muzzle at rest
+    ear=(2, 2, 1), ear_at=(4, 19, -22),                # a texel behind the eye bump
+    legs={"front": (-12, (6, 12, 6), 4), "hind": (13, (6, 12, 6), 3)},   # (pivot z, size, the right leg's inner x)
+    tail_pivot=(0, 20, 19), tail=(2, 6, 1),
+    graze=(-29, 3),                                    # the head's pitch and drop (the neck reaching down) that put the lips on the grass
+    lying_head=(-2, -3),                               # the head's pitch lying down, awake and asleep
+    # The chest 32 in front of the hips: kneeling tips the body a degree less than the calf, and
+    # the forelegs (25 in front) a little higher (texels up, fore and hind).
+    kneel=-13, fold={"kneel": (0.52, 0)},
 )
-# The old bull: heavier jowls (the jaw a texel wider each side and a texel deeper) and longer
+# The old bull: heavier jowls (the jaw as wide as the muzzle and a texel deeper) and longer
 # lower canines; the scars are painted.
-OLD = {**ADULT, "jaw": (20, 7, 12, -36, -22), "canine": (2, 4, 2), "graze": -24}   # the deeper jaw: less pitch to the grass
+OLD = {**ADULT, "jaw": (14, 7, 11, -32, -21), "canine": (2, 4, 2), "graze": (-22, 3),
+       "lying_head": (0, -1)}   # the deeper jaw: less pitch to the grass, the chin higher lying
 # The calf of a few months: about half the adult's size (the back 13 against 24, the body 18 long
 # against 34), a larger head for its body (10 of 18 in front of the chest against 19 of 34), a
 # short soft muzzle no wider than the skull, no canines, short legs (4 show under the belly).
@@ -76,15 +84,17 @@ CALF = dict(
     body_pivot=(0, 9, 0),
     body=(("chest", 12, 4, 13, -9, 1), ("rump", 10, 5, 12, 1, 9)),
     neck=(0, 9, -8),
-    head=(("skull", 10, 6, 13, -15, -7),
-          ("muzzle", 10, 8, 12, -19, -15)),
-    eye_bump=(2, 1, 2), eye_at=(3, 13, -14),
-    jaw_hinge=(0, 8, -12), jaw=(10, 6, 8, -19, -12),
+    head=(("neck", 8, 6, 11, -11, -7),
+          ("skull", 8, 6, 11, -14, -11),
+          ("muzzle", 8, 6, 10, -17, -14)),
+    eye_bump=(2, 1, 2), eye_at=(2, 11, -14),
+    jaw_hinge=(0, 6, -12), jaw=(6, 4, 6, -17, -11),
     canine=None, canine_at=None,
-    ear=(1, 2, 1), ear_at=(3, 13, -11),                # behind the eye bump
+    ear=(1, 2, 1), ear_at=(2, 11, -11),                # behind the eye bump
     legs={"front": (-6, (4, 7, 4), 1), "hind": (6, (4, 7, 4), 1)},
     tail_pivot=(0, 11, 9), tail=(2, 3, 1),
-    graze=-35,
+    graze=(-33, 0),
+    lying_head=(2, 0), kneel=-14,                                     # the chin, low on the short legs, clear of the ground
     # Its folded legs, shorter and thinner than k scales them, need their own heights in the lying poses
     # (texels up, fore and hind; from measure --pose young_<pose>: kneel -0.22 and -0.03, asleep
     # -0.21 and +0.55, sitting -0.14 and +0.87 without them).
@@ -160,7 +170,7 @@ def build(form=None):
 def poses(size):
     k = size["legs"]["front"][1][1] / 12
     hips = (0, size["legs"]["hind"][1][1], size["legs"]["hind"][0])
-    ears_back = Pose(ear_right=rot(30), ear_left=rot(30))
+    ears_back = Pose(ear_right=rot(20), ear_left=rot(20))   # not into the chest, a texel behind them
     fold = size.get("fold", {})
 
     def fore(angle, y, name):
@@ -171,25 +181,26 @@ def poses(size):
         y = y * k + fold.get(name, (0, 0))[1]
         return Pose(hind_leg_right=rot(angle) + pos(0, y, 0), hind_leg_left=rot(angle) + pos(0, y, 0))
 
-    lying = Pose(body=pos(0, -7 * k, 0), head=rot(-2), tail=rot(-10)) | fore(-82, -0.3, "lying") | hind(82, 1, "lying")
+    lying = Pose(body=pos(0, -7 * k, 0), head=rot(size["lying_head"][0]), tail=rot(-10)) | fore(-82, -0.3, "lying") | hind(82, 1, "lying")
     return {
         # Grazing: the lips to the grass.
-        "grazing": Pose(head=rot(size["graze"]), ear_right=rot(8), ear_left=rot(8)),
+        "grazing": Pose(head=rot(size["graze"][0]) + pos(0, -size["graze"][1], 0), ear_right=rot(8), ear_left=rot(8)),
         # The threat yawn: head up, the jaw dropped; the ears laid back.
-        "gape": Pose(head=rot(28), jaw=rot(-85)) | ears_back,
+        "gape": Pose(head=rot(22), jaw=rot(-85), ear_right=rot(8), ear_left=rot(8)),   # the ears half back: a texel off the chest
         # The bite: the jaw open, the head back a little, then a lunge forward and down, the jaw shut.
         "open": Pose(head=rot(14), jaw=rot(-55)) | ears_back,
         "bite": Pose(head=rot(-8) + pos(0, 0, -2 * k), jaw=rot(0)) | ears_back,
         # Lying down on the belly: onto the knees, down; up again front first.
-        "kneel": Pose(body=rot(-14, about=hips), head=rot(16)) | fore(-65, -1.7, "kneel") | hind(14, 0, "kneel"),
+        "kneel": Pose(body=rot(size["kneel"], about=hips), head=rot(16)) | fore(-65, -1.7, "kneel") | hind(14, 0, "kneel"),
         "lying": lying,
-        "asleep": lying | Pose(head=rot(-3)),            # the chin on the ground
+        "asleep": lying | Pose(head=rot(size["lying_head"][1])),            # the chin on the ground
         "sitting": Pose(body=rot(22, about=hips) + pos(0, -6 * k, 0), head=rot(-5), tail=rot(-30))
                    | fore(-22, -1.95, "sitting") | hind(60, 0.5, "sitting"),
     }
 
 
-POSES = poses(ADULT) | {f"young_{name}": pose for name, pose in poses(CALF).items()}   # the calf's for measure --pose
+POSES = (poses(ADULT) | {f"young_{name}": pose for name, pose in poses(CALF).items()}   # the forms' for measure --pose
+         | {f"old_{name}": pose for name, pose in poses(OLD).items()})
 
 # The walk: diagonal couplets, each hind foot just before the opposite forefoot (behaviour.md, Gait).
 WALK = {"hind_left": (0.0, 0.7), "fore_right": (0.08, 0.7), "hind_right": (0.5, 0.7), "fore_left": (0.58, 0.7)}

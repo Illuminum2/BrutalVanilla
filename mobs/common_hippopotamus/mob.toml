@@ -4,7 +4,7 @@ rig = "quadruped"
 tier = "signature"
 real_animal = "Common hippopotamus (Hippopotamus amphibius)"
 habitat = "Rivers, lakes and swamps of warm grassland"
-size = { length = 3.4, height = 1.5, width = 1.35 }   # blocks, standing
+size = { length = 3.25, height = 1.5, width = 1.35 }   # blocks, standing
 neighbours = ["ravager", "turtle"]
 stage = "animated"
 source = "script"
