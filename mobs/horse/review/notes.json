@@ -1,0 +1,105 @@
+{
+  "events": [
+    {
+      "at": "2026-12-11T12:26:25Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "concept"
+    }
+  ],
+  "mob": "horse",
+  "next": 2,
+  "notes": [
+    {
+      "camera": null,
+      "created": "2026-12-11T12:25:59Z",
+      "model": null,
+      "number": 1,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-11T12:21:08Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Lying, legs folded"
+              ],
+              "text": ""
+            },
+            "header": "Sleep",
+            "kind": "single",
+            "options": [
+              {
+                "description": "as the idea says; differs from the zebra's standing doze",
+                "label": "Lying, legs folded",
+                "recommended": true
+              },
+              {
+                "description": "head low, one hind hoof rested; what a horse does most",
+                "label": "Standing doze",
+                "recommended": false
+              }
+            ],
+            "question": "How should the horse sleep? A real horse dozes standing (legs locked, one hind hoof rested) and lies down, legs folded, only for short deep sleep."
+          },
+          {
+            "answer": {
+              "picked": [
+                "Yes, these five"
+              ],
+              "text": ""
+            },
+            "header": "Coats",
+            "kind": "single",
+            "options": [
+              {
+                "description": "",
+                "label": "Yes, these five",
+                "recommended": true
+              },
+              {
+                "description": "write what below",
+                "label": "Change something",
+                "recommended": false
+              }
+            ],
+            "question": "The idea's coat names are not all in the vocabulary. Take these five: white, pale (cream/palomino), bay (brown with black mane, tail and lower legs; a new name), dark (dark brown to black), grey (dappled)?"
+          },
+          {
+            "answer": {
+              "picked": [
+                "Yes, lower legs that bend"
+              ],
+              "text": ""
+            },
+            "header": "Knees",
+            "kind": "single",
+            "options": [
+              {
+                "description": "",
+                "label": "Yes, lower legs that bend",
+                "recommended": true
+              },
+              {
+                "description": "",
+                "label": "No, straight legs like vanilla",
+                "recommended": false
+              }
+            ],
+            "question": "Vanilla's horse legs are straight boxes. For the gallop, the rear and folding the legs, should each leg get a lower part with a knee/hock joint (more boxes, still within the blocky rule)?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-11T12:26:07Z",
+        "change": "311a41da11bb",
+        "text": "Sleep: lying with the legs folded (behaviour.md, card line). Coats: white, pale, bay, dark, grey (bay added to the variant vocabulary). Legs: each leg gets a lower part with a knee or hock joint, planned for the model stage."
+      },
+      "stage": "concept",
+      "status": "resolved",
+      "text": ""
+    }
+  ]
+}
