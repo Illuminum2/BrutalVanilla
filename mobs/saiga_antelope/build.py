@@ -6,7 +6,7 @@ the ibex in life (shoulder about 0.9 m; our ibex is 17 high at the back), so low
 
 Part list (texels, w x h x l):
   body              chest 6x6x6, rump 6x5x6 (a deeper chest, the back level at y 12)
-    neck            4x5x5, short and thick, carried forward with the head low
+    neck            4x4x4, short and thick, rising forward at 30 degrees; the head turned back level
       head          skull 4x5x4
         nose        4x3x2, the swollen nose in front of the skull, hanging a little
         horn_right/left   2 boxes each: base 1x3x1, tip 1x3x1 overlapping it by 1 (a lyre: out and back, then the tip in)
@@ -61,6 +61,8 @@ SHAPES = {
 # The horn: base and tip, and their rest angles (pitch back, roll out); the female and young leave it out.
 HORN_BASE, HORN_TIP = (1, 3, 1), (1, 3, 1)
 HORN_TILT, HORN_SPREAD, TIP_BEND = 12, 10, -24
+NECK = (4, 4, 4)     # w x h x l; owner pass: was 4x5x5 and level
+NECK_LIFT = 30   # pitch: the neck's front up (owner pass); poses that lower the neck take it off the neck and give it back to the head
 
 
 def build(form=None):
@@ -77,10 +79,11 @@ def build(form=None):
     body.add(Box("chest", chest_size)).at((-3, BACK - chest_size[1], -5))
     body.add(Box("rump", rump_size)).at((-3, BACK - rump_size[1], 1))
 
-    neck = body.add(Part("neck", pivot=(0, 10, -5)))
-    neck.add(Box("neck", (4, 5, 5))).at((-2, 8, -9))
+    # The neck rises forward at NECK_LIFT; the head turns back by as much, so it stays level.
+    neck = body.add(Part("neck", pivot=(0, 10, -6), rotation=(NECK_LIFT, 0, 0)))
+    neck.add(Box("neck", NECK)).at((-2, 9, -9))
 
-    head = neck.add(Part("head", pivot=(0, 12, -8)))
+    head = neck.add(Part("head", pivot=(0, 12, -8), rotation=(-NECK_LIFT, 0, 0)))
     skull = head.add(Box("skull", (4, 5, 4))).at((-2, 10, -12))
 
     nose = head.add(Part("nose", pivot=(0, 13, -12)))
@@ -129,10 +132,10 @@ MANE = ("coat_winter_mane", "coat_winter_mane_right", "coat_winter_mane_left")
 
 def mane(neck):
     """The winter coat's mane: fur planes hanging 3 texels under the neck, front and sides."""
-    front = neck.add(Part("coat_winter_mane", pivot=(0, 8, -9)))
-    front.add(Box("coat_winter_mane", (4, 3, 0))).at((-2, 5, -9))
-    side = Part("coat_winter_mane_right", pivot=(2, 8, -7))
-    side.add(Box("coat_winter_mane_right", (0, 3, 4))).at((2, 5, -9))
+    front = neck.add(Part("coat_winter_mane", pivot=(0, 9, -9)))
+    front.add(Box("coat_winter_mane", (4, 3, 0))).at((-2, 6, -9))
+    side = Part("coat_winter_mane_right", pivot=(2, 9, -7))
+    side.add(Box("coat_winter_mane_right", (0, 3, 4))).at((2, 6, -9))
     neck.add(side)
     neck.add(mirror(side))
 
@@ -173,21 +176,21 @@ MANE_LYING = rot(100) + pos(0, 1, 0)   # with the neck's -18 the planes lie near
 
 # Grazing: the body dips a little in front about the hind hips, the neck takes most of the bend and
 # the head the rest; the feet stay put (planted).
-GRAZING = Pose(body=rot(-6, about=HIND_HIPS), neck=rot(-66), head=rot(-18), nose=rot(-6), tail=rot(-4),
+GRAZING = Pose(body=rot(-6, about=HIND_HIPS), neck=rot(-66 - NECK_LIFT), head=rot(-18 + NECK_LIFT), nose=rot(-6), tail=rot(-4),
                # the winter mane swings forward with the neck, clear of the chest and the forelegs
                coat_winter_mane=rot(50), coat_winter_mane_right=rot(50), coat_winter_mane_left=rot(50))
 # Lying on the belly, the legs folded under the body: forelegs back, hind legs forward, slid apart
 # along the body and a little out so they show along the flanks and share no faces.
-LYING = Pose(body=pos(0, -5.8, 0), neck=rot(-18), head=rot(2), nose=rot(-4), tail=rot(6),
+LYING = Pose(body=pos(0, -5.8, 0), neck=rot(-18 - NECK_LIFT), head=rot(2 + NECK_LIFT), nose=rot(-4), tail=rot(6),
              ear_right=rot(0, 0, -12), ear_left=rot(0, 0, 12),
              # the winter mane lies forward on the ground under the chin, out of the ground and the legs
              coat_winter_mane=MANE_LYING, coat_winter_mane_right=MANE_LYING, coat_winter_mane_left=MANE_LYING) | folded(
     rot(-90) + pos(0.5, -0.2, -2.4), rot(90) + pos(0.9, 0.6, 1.8))
-LYING_AWAKE = LYING | Pose(neck=rot(4), head=rot(4))
+LYING_AWAKE = LYING | Pose(neck=rot(4 - NECK_LIFT), head=rot(4 + NECK_LIFT))
 # Antelopes lie down and get up front end last: kneeling in front, the rump still (or already) high.
-KNEEL = Pose(body=rot(-24, about=HIND_HIPS), neck=rot(18), head=rot(4), tail=rot(-8)) | folded(
+KNEEL = Pose(body=rot(-24, about=HIND_HIPS), neck=rot(18 - NECK_LIFT), head=rot(4 + NECK_LIFT), tail=rot(-8)) | folded(
     rot(-62) + pos(-0.25, -1.1, -3.2), rot(24))
-STRETCH = Pose(body=rot(-8, about=HIND_HIPS), neck=rot(12), head=rot(8), tail=rot(-25)) | folded(rot(24) + pos(0, 1.4, 0), rot(8))
+STRETCH = Pose(body=rot(-8, about=HIND_HIPS), neck=rot(12 - NECK_LIFT), head=rot(8 + NECK_LIFT), tail=rot(-25)) | folded(rot(24) + pos(0, 1.4, 0), rot(8))
 # The alarm leap: a short crouch, all four legs push off together and stay stiff, the body level;
 # the head stays level, nose, ears and tail late.
 CROUCH = Pose(body=pos(0, -1.5, 0), neck=rot(-6), head=rot(4)) | legs(pos(0, 1.5, 0), pos(0, 1.5, 0))
@@ -216,8 +219,8 @@ def trot(mob):
     """Hurrying on diagonal pairs, the head low and the nose bouncing on each footfall."""
     anim = mob.animation("trot", 0.6, "loop")
     result = gait.walk(mob, anim, TROT, swing=24, body=gait.body_motion(heave=0.25, pitch=0.4))
-    curve(anim, "neck", "rotation", x=-10 + wave(2, 0.3, -0.1))
-    curve(anim, "head", "rotation", x=3 + wave(2, 0.3, -0.2))
+    curve(anim, "neck", "rotation", x=-10 - NECK_LIFT / 2 + wave(2, 0.3, -0.1))
+    curve(anim, "head", "rotation", x=3 + NECK_LIFT / 2 + wave(2, 0.3, -0.2))
     curve(anim, "nose", "rotation", x=wave(6, 0.3, -0.35))
     curve(anim, "tail", "rotation", x=-10 + wave(5, 0.3, -0.2))
     for ear in EARS:
@@ -229,8 +232,8 @@ def run(mob):
     """Fleeing at a gallop: the head low and forward, ears back, the short tail up; the nose streams."""
     anim = mob.animation("run", 0.45, "loop")
     result = gait.walk(mob, anim, GALLOP, swing=24, body=gait.body_motion(heave=0.25))
-    curve(anim, "neck", "rotation", x=-16 + wave(3, 0.225, -0.3))
-    curve(anim, "head", "rotation", x=6 + wave(3, 0.225, -0.45))
+    curve(anim, "neck", "rotation", x=-16 - NECK_LIFT + wave(3, 0.225, -0.3))
+    curve(anim, "head", "rotation", x=6 + NECK_LIFT + wave(3, 0.225, -0.45))
     curve(anim, "nose", "rotation", x=4 + wave(7, 0.225, -0.5))
     curve(anim, "tail", "rotation", x=-40 + wave(8, 0.225, -0.2))
     for ear in EARS:
