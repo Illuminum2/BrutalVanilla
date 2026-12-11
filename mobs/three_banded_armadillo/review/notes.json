@@ -20,10 +20,17 @@
       "open_notes": [],
       "page_lang": "en",
       "stage": "texture"
+    },
+    {
+      "at": "2026-12-11T22:40:00Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "animated"
     }
   ],
   "mob": "three_banded_armadillo",
-  "next": 8,
+  "next": 12,
   "notes": [
     {
       "camera": null,
@@ -416,6 +423,329 @@
         "playing": false,
         "sheet": false,
         "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": "roll_up",
+        "flat": false,
+        "grid": false,
+        "height": 862,
+        "part": null,
+        "pitch": 8.0,
+        "time": 5.0333,
+        "width": 781,
+        "yaw": 65.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-11T22:31:45Z",
+      "model": "three_banded_armadillo.bbmodel",
+      "number": 8,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 302,
+        "frames": 337,
+        "length": 5.6,
+        "playing": false
+      },
+      "point": null,
+      "reply": {
+        "at": "2026-12-11T22:32:42Z",
+        "change": "fff7860b2c99",
+        "text": "Head in the ball: turned 90 deg down about its pivot (it swung out forward and down while unrolling) -> drawn back 3 texels under the shoulder shield with a 25 deg tuck, so it slides in and out instead of swinging. Ears 55 -> 40 deg back, under the shield. Tail 75 -> 60 deg. Peek: head forward 1 texel and up to -15 deg. Sleep's ball changed the same way. Lowest point in the ball 0.03, peek 0.03, sleep 0.12 texel (nothing in the ground)."
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": "Roll up is kind of cursed, see if you can improve that a bit.",
+      "version": {
+        "built": "2026-12-11T22:29:40Z",
+        "hash": "1489af5ca31e"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 302,
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": "roll_up",
+        "flat": false,
+        "grid": false,
+        "height": 862,
+        "part": null,
+        "pitch": 10.0,
+        "time": 2.15,
+        "width": 781,
+        "yaw": 341.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-11T22:34:01Z",
+      "model": "three_banded_armadillo.bbmodel",
+      "number": 9,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 129,
+        "frames": 337,
+        "length": 5.6,
+        "playing": false
+      },
+      "point": {
+        "cube": "ear_right",
+        "face": "north",
+        "part": "body/head/ear_right",
+        "pivot": [
+          1.0,
+          4.0,
+          -5.0
+        ],
+        "pixel": [
+          343,
+          390
+        ],
+        "position": [
+          1.45,
+          4.5,
+          -1.12
+        ],
+        "side": "front",
+        "texel": [
+          13,
+          15
+        ]
+      },
+      "reply": {
+        "at": "2026-12-11T22:34:31Z",
+        "change": "c064922ce9c2",
+        "evidence": {
+          "region": [
+            311,
+            358,
+            375,
+            422
+          ],
+          "region_changed": 2264,
+          "region_pixels": 4096,
+          "view_changed": 59598,
+          "view_pixels": 673222
+        },
+        "text": "Ears in the ball: 40 -> 50 deg further back (85 in all), flat on the skull and under the shield; head 1 -> 0.5 texel up so they stay under it. Tail 60 -> 95 deg, tucked down and in under the hip shield. Shoulder and hip shields tip in 25 -> 15 deg (sleep's looser ball stays 15). Lowest point in the ball -0.08 texel."
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": "The ear pieces still clip through in rolled up, it should also tuck in the tail more, and it's general body pieces besides the middle should actually tuck in a tiny bit less",
+      "version": {
+        "built": "2026-12-11T22:32:19Z",
+        "hash": "4dc95c9e0057"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 129,
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": "roll_up",
+        "flat": false,
+        "grid": false,
+        "height": 862,
+        "part": null,
+        "pitch": 3.0,
+        "time": 5.6,
+        "width": 781,
+        "yaw": 267.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-11T22:35:25Z",
+      "model": "three_banded_armadillo.bbmodel",
+      "number": 10,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 336,
+        "frames": 337,
+        "length": 5.6,
+        "playing": false
+      },
+      "point": {
+        "cube": "hip_shield",
+        "face": "east",
+        "part": "body/shell_rear",
+        "pivot": [
+          0.0,
+          5.0,
+          2.0
+        ],
+        "pixel": [
+          228,
+          403
+        ],
+        "position": [
+          3.0,
+          4.11,
+          3.65
+        ],
+        "side": "mob's right",
+        "texel": [
+          16,
+          10
+        ]
+      },
+      "points": [
+        {
+          "cube": "hip_shield",
+          "face": "east",
+          "part": "body/shell_rear",
+          "pivot": [
+            0.0,
+            5.0,
+            2.0
+          ],
+          "pixel": [
+            228,
+            403
+          ],
+          "position": [
+            3.0,
+            4.11,
+            3.65
+          ],
+          "side": "mob's right",
+          "texel": [
+            16,
+            10
+          ]
+        },
+        {
+          "cube": "shoulder_shield",
+          "face": "east",
+          "part": "body/shell_front",
+          "pivot": [
+            0.0,
+            5.0,
+            -1.0
+          ],
+          "pixel": [
+            474,
+            383
+          ],
+          "position": [
+            3.0,
+            4.53,
+            -1.79
+          ],
+          "side": "mob's right",
+          "texel": [
+            0,
+            10
+          ]
+        }
+      ],
+      "reply": {
+        "at": "2026-12-11T22:35:46Z",
+        "change": "36d0ba52b392",
+        "evidence": {
+          "region": [
+            196,
+            371,
+            260,
+            435
+          ],
+          "region_changed": 0,
+          "region_pixels": 4096,
+          "regions": [
+            {
+              "region": [
+                196,
+                371,
+                260,
+                435
+              ],
+              "region_changed": 0,
+              "region_pixels": 4096
+            },
+            {
+              "region": [
+                442,
+                351,
+                506,
+                415
+              ],
+              "region_changed": 0,
+              "region_pixels": 4096
+            }
+          ],
+          "view_changed": 0,
+          "view_pixels": 673222
+        },
+        "text": "Shoulder and hip shields in the ball 15 -> 10 deg tipped in (the peek opens the front to 4 deg; sleep's ball also 10). At 5.6 s, the end of roll_up, both are back at 0 (rest). Lowest point in the ball -0.08 texel.",
+        "unverified": "the view did not change around any of the clicked points: around the clicked points: 1. 0/4096 px changed in the 64x64 region (196, 371)-(260, 435); 2. 0/4096 px changed in the 64x64 region (442, 351)-(506, 415), 0/673222 px in the whole view"
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": "These two parts should rotate in just a bit less",
+      "version": {
+        "built": "2026-12-11T22:34:16Z",
+        "hash": "43a8da980ea6"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 336,
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": "roll_up",
+        "flat": false,
+        "grid": false,
+        "height": 862,
+        "part": null,
+        "pitch": 11.0,
+        "time": 2.7833,
+        "width": 781,
+        "yaw": 307.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-11T22:38:26Z",
+      "model": "three_banded_armadillo.bbmodel",
+      "number": 11,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 167,
+        "frames": 337,
+        "length": 5.6,
+        "playing": false
+      },
+      "point": null,
+      "reply": {
+        "at": "2026-12-11T22:39:07Z",
+        "change": "05c82fd6d1aa",
+        "text": "The peek moved out of the hold: way in 0-0.5 s, hold shut and still 0.7-2.7 s (the loop section, was 0.7-4.7), then the way out starts with the peek (3.2-3.8 s) and unrolls by 4.6 s; clip 5.6 -> 4.8 s. Card, behaviour.md and the clip note say the same."
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": "The peak out should probably not be part of the hold loop",
+      "version": {
+        "built": "2026-12-11T22:35:35Z",
+        "hash": "1907ae1275c2"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 167,
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
       }
     }
   ]

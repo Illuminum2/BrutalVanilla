@@ -40,6 +40,10 @@ Face (front of the skull, 4 wide x 3 high, top row first; E eye on the skull's s
   . S S .   y 1
 """
 
+import numpy as np
+
+from brutalvanilla import gait
+from brutalvanilla.animate import REST, Pose, Timeline, between, curve, own_scale, pos, rot, twitch, wave
 from brutalvanilla.build import Box, Model, Part, mirror
 
 import texture
@@ -54,6 +58,43 @@ LEG = (1, 2, 1)           # 1 texel showing below the shields (note 3: legs were
 EAR_SPLAY = 15            # degrees each ear leans outward
 EAR_BACK = 35             # degrees each ear lies back (note 7)
 TAIL_DROOP = 25
+
+# The walk (behaviour.md, Gait): lateral sequence, each foot down 65 % of the cycle; short quick steps.
+WALK = {"hind_left": (0.0, 0.65), "fore_left": (0.25, 0.65), "hind_right": (0.5, 0.65), "fore_right": (0.75, 0.65)}
+# The run: a fast trot on diagonal pairs, beginning with the left hind foot like the walk.
+TROT = {"hind_left": (0.0, 0.45), "fore_right": (0.0, 0.45), "hind_right": (0.5, 0.45), "fore_left": (0.5, 0.45)}
+RUN = 0.36   # seconds a trot cycle: short steps at a high rate
+
+LEGS = ("front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left")
+FRONT = ("front_leg_right", "front_leg_left")
+HIND = ("hind_leg_right", "hind_leg_left")
+FRONT_HINGE = (0, 5, -1)     # shell_front's pivot: the head turns with the shoulder shield about it
+REAR_HINGE = (0, 5, 2)       # shell_rear's pivot: the tail turns with the hip shield about it
+HIP = (0, 1, 3)              # under the hip shield: the body tips nose-down about here (dig, eat)
+
+# Poses (offsets from rest). On the head, -x tips the snout down. A box shell cannot close into a sphere: rolled
+# up, it is the shell's block set down on the ground with nothing below it. The legs draw up inside, the shields
+# tip their lower edges in under the belly (the shoulder shield -x, the hip shield +x, about their top hinges),
+# the head draws back under the shoulder shield with its snout tucked, so its plated top closes the front
+# (note 8: turned 90 degrees down about its own pivot, it swung out forward through the unrolling), and the tail
+# turns down to close the back.
+SHIELDS_SHUT = 10            # degrees each shield tips in, rolled up (notes 9 and 10: 25, then 15, were too much)
+_DRAWN_IN = {leg: pos(0, 2.5, 2 if leg in FRONT else -1.5) for leg in LEGS}   # the legs pulled up and in, inside the bands
+BALL = Pose(
+    body=pos(0, -0.5, 0),                                  # the shell on the ground, its tipped shields just touching
+    shell_front=rot(-SHIELDS_SHUT), shell_rear=rot(SHIELDS_SHUT),
+    head=rot(-25) + pos(0, 0.5, 3),                        # drawn back under the shield, snout tucked
+    tail=rot(95),                                          # tucked down and in under the hip shield (note 9)
+    ear_right=rot(85 - EAR_BACK, 0, EAR_SPLAY), ear_left=rot(85 - EAR_BACK, 0, -EAR_SPLAY),   # ears flat on the skull, under the shield (note 9)
+    **_DRAWN_IN,
+)
+PEEK = BALL | Pose(head=rot(-15) + pos(0, 0.5, 1), shell_front=rot(-4))   # the front opens a little, the snout shows
+CURLED = BALL | Pose(                                      # asleep: the same ball, a little looser
+    shell_front=rot(-SHIELDS_SHUT), shell_rear=rot(SHIELDS_SHUT), head=rot(-25) + pos(0, 1, 2.5), tail=rot(50),
+)
+NOSE_DOWN = Pose(body=rot(10, about=HIP), head=rot(-30))   # front low, snout to the ground
+LICK = Pose(body=rot(6, about=HIP), head=rot(-35))
+POSES = {"ball": BALL, "peek": PEEK, "curled": CURLED, "nose_down": NOSE_DOWN, "lick": LICK}
 
 
 def leg(name, x, z):
@@ -91,6 +132,116 @@ def build(form=None):
     tail_box = tail.add(Box("tail", (2, 1, 2))).attach(hip, "back", align=["bottom"], offset={"top": 1})   # note 3: 2 -> 1 high
     tail.pivot = tail_box.point("front", "top")
 
+    walk(mob)
+    run(mob)
+    breathe(mob)
+    sway(mob)
+    sniff(mob)
+    roll_up(mob)
+    dig(mob)
+    eat_ground(mob)
+    sleep(mob)
+
     mob.add_texture(mob.name, texture.paint(mob))
     mob.add_texture(f"{mob.name}_blink", texture.paint(mob, blink=True))
     return mob
+
+
+def walk(mob):
+    """Quick short steps on the front claw tips; the high shell rolls a little over each planted front foot, the
+    low head nods small and late, the short tail follows."""
+    anim = mob.animation("walk", 0.6, "loop")
+    gait.walk(mob, anim, WALK, swing=26, body=gait.body_motion(roll=1.5, pitch=0.5, heave=0.1))
+    curve(anim, "head", "rotation", x=wave(2, 0.3, -0.1), z=wave(1.5, 0.6, -0.1))
+    curve(anim, "tail", "rotation", y=wave(6, 0.6, -0.25))
+
+
+def run(mob):
+    """The scurry when fleeing: a fast trot on diagonals, the shell bobbing twice a cycle, the head held level and
+    a little low, the tail out behind."""
+    anim = mob.animation("run", RUN, "loop")
+    gait.walk(mob, anim, TROT, swing=30, body=gait.body_motion(pitch=wave(1.5, RUN / 2), heave=wave(0.2, RUN / 2, -0.1)))
+    curve(anim, "head", "rotation", x=-4 + wave(-2, RUN / 2, -0.1))
+    curve(anim, "tail", "rotation", x=-10 + wave(4, RUN / 2, -0.3))
+
+
+def breathe(mob):
+    """A small animal: one breath a second, the shell 2 % wider and a third of that higher; the parts hanging from
+    the body keep their size and place."""
+    anim = mob.animation("breathe", 2.0, "loop")
+    own_scale(anim, "body", x=1.02 + wave(0.02, 1.0), y=1.006 + wave(0.006, 1.0))
+
+
+def sway(mob):
+    """Small: the low head drifts a few degrees to each side and nods."""
+    anim = mob.animation("sway", 6.0, "loop")
+    curve(anim, "head", "rotation", x=wave(1.5, 3.0, 0.1), y=wave(4, 6.0) + wave(1, 1.5, 0.3))
+
+
+def sniff(mob):
+    """A gesture: the snout lifts a little and works the air in three quick small nods, then settles."""
+    anim = mob.animation("sniff", 1.2, "once")
+    t = Timeline(anim)
+    t.at(0, REST).at(0.2, Pose(head=rot(10)), ease="out").hold(until=0.95)
+    t.at(1.2, REST, ease="in_out")
+    t.add("head", "rotation", x=between(wave(3, 0.2), 0.25, 0.9, fade=0.05))
+    t.write()
+
+
+def roll_up(mob):
+    """Shuts into a ball: the legs draw in as the body drops onto the ground, the shoulder and hip shields tip in,
+    the head and tail draw in to plug the front and back (the way in, 0.5 s). Held shut, quite still (the loop
+    section, 0.7 to 2.7 s). The way out begins with a peek: the front opens a crack and the snout shows, a look;
+    then it unrolls and stands, slower than it closed (note 11: the peek is not part of the hold)."""
+    anim = mob.animation("roll_up", 4.8, "once")
+    t = Timeline(anim, ground=True)
+    t.at(0, REST).at(0.5, BALL, ease="in", lag={"tail": 0.05})
+    t.hold(until=2.8, lag={})
+    t.at(3.2, PEEK, ease="out").hold(until=3.8)
+    t.at(4.6, REST, ease="out", lag={"tail": 0.08, "head": 0.05})
+    t.hold(until=4.8, lag={})
+    t.write()
+
+
+def dig(mob):
+    """Nose down at a termite mound: the front low, the front claws scraping down and back in turn (the loop
+    section, at least three strokes of each), the head bobbing with the strokes; up again."""
+    anim = mob.animation("dig", 3.2, "once")
+    t = Timeline(anim, ground=True)   # the body tips about the hind feet (HIP), so they stay put
+    t.at(0, REST).at(0.4, NOSE_DOWN, ease="out").hold(until=2.7)
+    t.at(3.2, REST)
+    for leg_, phase in (("front_leg_right", 0.0), ("front_leg_left", 0.5)):
+        t.add(leg_, "rotation", x=between(wave(30, 0.4, phase), 0.5, 2.6, fade=0.1))
+    t.add("head", "rotation", x=between(wave(3, 0.2), 0.5, 2.6, fade=0.1))
+    t.write()
+
+
+def eat_ground(mob):
+    """Licking up ants: the head goes down to the ground (0.5 s), quick small licking nods (the loop section),
+    the head comes up again."""
+    anim = mob.animation("eat_ground", 3.0, "once")
+    t = Timeline(anim, planted=LEGS, ground=True)
+    t.at(0, REST).at(0.5, LICK, ease="out").hold(until=2.5)
+    t.at(3.0, REST)
+    t.add("head", "rotation", x=between(wave(4, 0.25), 0.6, 2.4, fade=0.1))
+    t.write()
+
+
+def sleep(mob):
+    """Curls into a loose ball (the way in: a look at the spot, the legs drawn in, the shields and head down).
+    Asleep (the loop section): slow breathing, one breath in 2 s. Waking: the head comes out first and looks,
+    then it unrolls, slower than it curled, and ends with a shake of the head."""
+    anim = mob.animation("sleep", 9.0, "once")
+    t = Timeline(anim, ground=True)
+    t.at(0, REST).at(0.4, Pose(head=rot(-12)))
+    t.at(1.4, CURLED, ease="in", lag={"tail": 0.1})
+    t.hold(until=6.0, lag={})
+    t.at(6.6, CURLED | Pose(head=rot(-30) + pos(0, 0.5, 0), shell_front=rot(-5)), ease="out")
+    t.hold(until=7.0)
+    t.at(8.2, REST, lag={"tail": 0.1})
+    t.hold(until=9.0, lag={})
+    t.add("body", "scale", x=between(wave(0.025, 2.0), 1.6, 6.0))
+    t.add("head", "rotation", y=between(wave(10, 0.4), 6.6, 7.0, fade=0.05))
+    decay = lambda s: np.clip(1 - (s - 8.3) / 0.6, 0, 1)
+    t.add("head", "rotation", z=between(lambda s: wave(10, 0.2)(s) * decay(s), 8.3, 9.0, fade=0.05))
+    t.write()

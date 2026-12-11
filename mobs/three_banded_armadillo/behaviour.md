@@ -18,7 +18,9 @@ What the idea leaves open, or the real animal does differently:
   the shields down round the belly, which is how the real animal closes.
 - In the ball the head shield and tail shield fit side by side and plug
   the opening; the legs fold inside. This is the only armadillo that
-  closes fully.
+  closes fully. Box parts cannot make a sphere: the model's ball is the
+  shell set on the ground, the shields tipped in 10 degrees, the head
+  and tail drawn in as plugs.
 - It does not dig burrows (it uses others' or rests in scrub); `dig` is
   shallow scraping at a termite mound or the soil with the front claws.
 - Eating is licking ants and termites off the ground with a long tongue
@@ -38,7 +40,7 @@ What the idea leaves open, or the real animal does differently:
 | `breathe` | always (ambient) | `body` swells and settles a little |
 | `sway` | always (ambient) | `head`: a small drift to each side and a nod |
 | `sniff` | now and then (gesture) | `head` lifts a little and nods quickly, nose working |
-| `roll_up` | threatened, a player running near | legs fold in; `shell_front`, `shell_rear` turn down round the belly; `head` and `tail` tuck into the gap; held shut (the loop), a peek (`head` out a texel, back); unrolls and stands |
+| `roll_up` | threatened, a player running near | legs fold in; `shell_front`, `shell_rear` turn down round the belly; `head` and `tail` tuck into the gap; held shut and still (the loop); a peek (`head` out a texel), then unrolls and stands |
 | `dig` | foraging | `body` tipped nose-down; `front_leg_left`/`front_leg_right` scrape in turn (the loop); `head` low |
 | `eat_ground` | food on the ground | `head` down, small quick licking nods (the loop); `body` tipped a little |
 | `sleep` | at night | settles and rolls into the loose ball; asleep: slow breathing (the loop); unrolls, a stretch, a shake of the head |

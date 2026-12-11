@@ -6,7 +6,7 @@ real_animal = "Brazilian three-banded armadillo (Tolypeutes tricinctus)"
 habitat = "Savanna and dry badlands with scrub"
 size = { length = 0.5, height = 0.38, width = 0.38 }   # blocks, standing; twice life (note 2)
 neighbours = ["armadillo", "rabbit"]
-stage = "texture"
+stage = "animated"
 source = "script"
 palettes = ["marmot_fur", "rhino_hide", "lynx_dark", "capercaillie_horn"]
 authors = ["Illuminum2"]
@@ -18,10 +18,17 @@ run = "A fast scurrying trot on diagonals for fleeing"
 breathe = "The shell swells and settles a little"
 sway = "Small: the low head drifts to each side and nods"
 sniff = "The nose lifts and works the air in quick small nods"
-roll_up = "Legs in, shields down, head and tail plug the gap; held shut, a peek out; unrolls"
+roll_up = "Legs in, shields down, head and tail plug the gap; held shut; a peek out, then unrolls"
 dig = "Nose down, the front claws scrape the ground in turn (the loop); up again"
 eat_ground = "Head down, licking up ants in quick small nods (the loop); head up again"
 sleep = "Rolls into a loose ball; slow breathing (the loop); unrolls, a stretch and a head shake"
+
+[play]
+roll_up = { loop = [0.7, 2.7], claims = ["body", "shell_front", "shell_rear", "head", "tail", "ear_right", "ear_left", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left"] }
+dig = { loop = [1.0, 2.6], claims = ["head", "front_leg_right", "front_leg_left"] }
+eat_ground = { loop = [0.6, 2.4], claims = ["head"] }
+sleep = { loop = [1.8, 5.8], hurry = { from = 7.0, to = 8.2, least = 0.5 }, claims = ["body", "shell_front", "shell_rear", "head", "tail", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left"] }
+sniff = { every = [6, 20] }
 
 [forms]
 young = "pup with a soft pale shell, a larger head and a short snout"
