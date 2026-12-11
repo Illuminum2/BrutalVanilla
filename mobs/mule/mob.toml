@@ -6,7 +6,7 @@ real_animal = "Mule (Equus asinus × Equus caballus)"
 habitat = "Farms and pastures; bred from a horse and a donkey, not found wild"
 size = { length = 2.3, height = 1.55, width = 0.65 }   # blocks, standing
 neighbours = ["mule", "horse", "donkey"]
-stage = "texture"
+stage = "animated"
 source = "script"
 palettes = ["red_deer_coat", "bear_muzzle", "badger_dark"]
 authors = ["Illuminum2"]
@@ -26,6 +26,13 @@ attack = "The kick when crowded: weight onto the forelegs, head down, ears back,
 
 [planned]
 rear = "Rises on the hind legs to throw an untamed rider, drops back"
+
+[play]
+graze = { loop = [1.5, 4.2], claims = ["head"] }
+attack = { claims = ["body", "hind_leg_right", "hind_leg_left", "hind_shin_right", "hind_shin_left", "tail", "ear_right", "ear_left"], marks = { hit = 0.45 } }
+sleep = { loop = [4.0, 10.0], hurry = { from = 11.6, to = 14.2, least = 1.2 }, claims = ["body", "neck", "head", "mane", "tail", "tail_hair", "ear_right", "ear_left", "front_leg_right", "front_leg_left", "front_shin_right", "front_shin_left", "hind_leg_right", "hind_leg_left", "hind_shin_right", "hind_shin_left"] }
+ear_flick = { every = [3, 10] }
+tail_swish = { every = [4, 12] }
 
 [forms]
 young = "The foal: long legs, a short body, big ears and a fuzzy coat; no saddle or chest"

@@ -20,10 +20,17 @@
       "open_notes": [],
       "page_lang": "en",
       "stage": "texture"
+    },
+    {
+      "at": "2026-12-11T22:32:51Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "animated"
     }
   ],
   "mob": "mule",
-  "next": 5,
+  "next": 8,
   "notes": [
     {
       "camera": null,
@@ -275,6 +282,202 @@
         "sheet": false,
         "tab": "texture"
       }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 1017,
+        "part": null,
+        "pitch": 10.0,
+        "time": 0.0,
+        "width": 781,
+        "yaw": 38.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-11T22:20:34Z",
+      "model": "mule.bbmodel",
+      "number": 5,
+      "page_lang": "en",
+      "point": {
+        "cube": "muzzle",
+        "face": "north",
+        "part": "body/neck/head/muzzle",
+        "pivot": [
+          0.0,
+          28.0,
+          -15.0
+        ],
+        "pixel": [
+          210,
+          473
+        ],
+        "position": [
+          1.29,
+          24.82,
+          -24.33
+        ],
+        "side": "front",
+        "texel": [
+          90,
+          46
+        ]
+      },
+      "reply": {
+        "at": "2026-12-11T22:26:32Z",
+        "change": "487550674479",
+        "evidence": {
+          "region": [
+            178,
+            441,
+            242,
+            505
+          ],
+          "region_changed": 294,
+          "region_pixels": 4096,
+          "view_changed": 683,
+          "view_pixels": 794277
+        },
+        "text": "Nose redone: the four corner dots are gone; now one nostril per side, a slit 2 texels tall in the outer columns (rows 1-2, badger_dark 3 over 1), no lip marks. The rest of the muzzle front is the pale tan."
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": "Actually the four dots on the front of the muzzle look weird and don't fit a nose",
+      "version": {
+        "built": "2026-12-11T22:14:03Z",
+        "hash": "fc6c00824046"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": "walk",
+        "flat": false,
+        "grid": false,
+        "height": 905,
+        "part": null,
+        "pitch": 11.0,
+        "time": 1.1167,
+        "width": 781,
+        "yaw": 283.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-11T22:27:21Z",
+      "model": "mule.bbmodel",
+      "number": 6,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 67,
+        "frames": 72,
+        "length": 1.2,
+        "playing": false
+      },
+      "point": {
+        "cube": "hind_shin_left",
+        "face": "east",
+        "part": "body/hind_leg_left/hind_shin_left",
+        "pivot": [
+          -3.0,
+          8.0,
+          8.0
+        ],
+        "pixel": [
+          262,
+          611
+        ],
+        "position": [
+          -2.02,
+          7.75,
+          4.08
+        ],
+        "side": "mob's right",
+        "texel": [
+          62,
+          44
+        ]
+      },
+      "reply": {
+        "at": "2026-12-11T22:27:39Z",
+        "change": null,
+        "evidence": {
+          "region": [
+            230,
+            579,
+            294,
+            643
+          ],
+          "region_changed": 0,
+          "region_pixels": 4096,
+          "view_changed": 0,
+          "view_pixels": 706805
+        },
+        "text": "No change yet: the joint at y 8 on the hind leg is the hock, not a knee. On every equine the hock's point faces backwards, and when the foot lifts the hock flexes so the hoof swings forward and up (bend +25 degrees in the walk, +45 trot, +55 gallop); the front knee folds the other way (hoof back). The forward-bending knee of the hind leg (the stifle) sits high in the flank, inside the thigh box. See the question to flip it anyway.",
+        "unverified": "the view did not change around the clicked point: 0/4096 px changed in the 64x64 region (230, 579)-(294, 643) around the clicked point, 0/706805 px in the whole view"
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": "Could it be that the hind legs bend in the wrong direction when walking etc.?",
+      "version": {
+        "built": "2026-12-11T22:26:20Z",
+        "hash": "030c24d844d5"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 67,
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": null,
+      "created": "2026-12-11T22:32:03Z",
+      "model": null,
+      "number": 7,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-11T22:27:39Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Keep it (anatomically right)"
+              ],
+              "text": ""
+            },
+            "header": "Hock",
+            "kind": "single",
+            "options": [
+              {
+                "description": "",
+                "label": "Keep it (anatomically right)",
+                "recommended": true
+              },
+              {
+                "description": "",
+                "label": "Flip it",
+                "recommended": false
+              }
+            ],
+            "question": "The hind leg's lower joint is the hock: it bends with the hoof going forward, the opposite of the front knee, as on a real horse or mule. Keep it, or flip it so the hind legs bend like the front ones?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-11T22:32:06Z",
+        "change": null,
+        "text": "Kept: the hock flexes hoof-forward (walk +25, trot +45, gallop +55 degrees)."
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": ""
     }
   ]
 }

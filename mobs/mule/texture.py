@@ -31,14 +31,14 @@ SHUT = """
     c1 c1 p1
     p1 p1 p1
 """
-# Muzzle front, 4 wide x 5 high, top row first: the nostrils on the top corners, the dark lips at the
-# bottom corners only (a full line reads as a bar).
+# Muzzle front, 4 wide x 5 high, top row first: one nostril on each side, a slit 2 tall in the outer
+# column, dark at its bottom; no lip marks (four dots read as a face, note 5).
 NOSE = """
     .. .. .. ..
+    d3 .. .. d3
     d1 .. .. d1
     .. .. .. ..
     .. .. .. ..
-    d2 .. .. d2
 """
 
 
