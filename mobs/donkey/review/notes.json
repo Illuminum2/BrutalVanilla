@@ -6,10 +6,17 @@
       "open_notes": [],
       "page_lang": "en",
       "stage": "concept"
+    },
+    {
+      "at": "2026-12-11T11:13:17Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "model"
     }
   ],
   "mob": "donkey",
-  "next": 3,
+  "next": 4,
   "notes": [
     {
       "camera": null,
@@ -137,6 +144,50 @@
         "text": "Added both coats to the card: winter (longer, shaggier, cross blurred) and spotted (pinto). Coats now: dark, pale, winter, spotted; form: young."
       },
       "stage": "concept",
+      "status": "accepted",
+      "text": ""
+    },
+    {
+      "camera": null,
+      "created": "2026-12-11T11:11:44Z",
+      "model": null,
+      "number": 3,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-11T11:11:02Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "22 as the card says"
+              ],
+              "text": ""
+            },
+            "header": "Height",
+            "kind": "single",
+            "options": [
+              {
+                "description": "",
+                "label": "19 at the withers (recommended)",
+                "recommended": false
+              },
+              {
+                "description": "",
+                "label": "22 as the card says",
+                "recommended": false
+              }
+            ],
+            "question": "The card says 1.4 blocks tall (22 texels at the withers), as tall as our red deer stag (22). A real donkey is about 1.0 to 1.2 m at the withers, smaller than a red deer stag (about 1.2 to 1.3 m). Our deer is about 1.1 times life size, so the donkey would be about 19 texels (1.2 blocks) at the withers, with the head and ears reaching about 2.1 blocks. Length stays 1.9 blocks. Which height?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-11T11:12:58Z",
+        "change": "dc14ea44fabe",
+        "text": "Withers 19 -> 22 as the card says; the extra height went into the legs: front 12 -> 15 tall (12 showing under the chest, 0.55 of the withers), hind 13 -> 16. Overall 2.07 -> 2.26 blocks with the ears, length 2.18."
+      },
+      "stage": "model",
       "status": "accepted",
       "text": ""
     }
