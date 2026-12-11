@@ -1,37 +1,38 @@
 """The plains zebra: the main model (the adult stallion).
 
-Size: card 2.3 x 1.4 x 0.6 blocks -> 35.3 long overall (body 22, the muzzle 13 in front of the
-chest), 22 high at the withers, 26 at the poll, 28 at the ears, 10 wide texels. The head is
-carried low and relaxed, the poll 4 texels above the withers (the contributor's choice, note 4).
+Size: card 2.3 x 1.4 x 0.6 blocks -> 38.4 long overall (body 22, the muzzle 15.4 in front of the
+chest), 22 high at the withers, about 29 at the poll, 32 at the ears, 10 wide texels. The head is
+carried low and relaxed, in front of the withers rather than over them (note 4; the owner's pass
+of 2026-12-11 gave the neck back its length, so the poll sits higher than note 4's 1.55 blocks).
 
 Approach: blocky, as the style guide asks. One box per part, the body two shaped boxes as the
-ibex's (a deep chest, a slightly shallower rump), the neck one box set at its lean, the head
-skull + muzzle + jaw as the badger's, so the nose bridge slopes instead of stepping. The mane,
-the stripes, the black muzzle, the hooves and the tail tuft are painted; no box for them.
+ibex's (a deep chest, a slightly shallower rump), the neck one box rising from the chest at its
+lean, the head on the neck's top as the red deer's, skull + muzzle + jaw. The stripes, the black
+muzzle, the hooves and the tail tuft are painted; no box for them.
 
 Part list (texels, w x h x l):
   body              chest 8x9x12 (the withers), rump 8x8x10: the belly rises a texel to the flank
-    neck            6x10x6, rests leaning forward 25 degrees about its base's middle
-      mane          a block 4 wide x 10 long x 1 proud on the crest, the hair painted along it (notes 3, 5, 7, 8)
-      head          skull 6x6x8; rests 7 degrees nose-down against the neck (tilt 18, lean 25)
-        muzzle      4x4x4, tipped 6 degrees further nose-down about the skull's front (MUZZLE_TIP)
+    neck            4x14x6 (the foal's 4x13x6), rests leaning forward 50 degrees about its base's middle
+      mane          a strip 2 wide x 9 long x 1 proud on the crest, from the withers to the poll (notes 3, 6, 8)
+      head          skull 6x6x8 on the neck's top; rests 30 degrees nose-down (lean 50, tilt 20)
+        muzzle      4x4x4, in line with the skull (MUZZLE_TIP)
           jaw       4x1x4 under the muzzle; only it opens
         ear_right/left      2x4x1 each, standing up from the skull's top, splayed 10 degrees out
     front_leg_right/left   3x13x3 columns, pivot at the shoulder (y 13)
     hind_leg_right/left    3x14x3 columns, pivot at the hip (y 14); thigh 4x7x6 on top
     tail            2x8x1 column with a tuft plane 4x5x0 at its end
-  17 boxes in 14 groups (bison 23, red deer 31); the mane is the one flat plane.
+  17 boxes in 14 groups (bison 23, red deer 31); the tail tuft is the one flat plane.
 
 Proportion sheet (against the body length 22 = chest 12 + rump 10):
   head 12 long (skull 8 + muzzle 4) = 0.55; red deer 11/21 = 0.52, bison 11/30 = 0.37
+  neck 14 long = 0.64; red deer 14/21 = 0.67
   leg 13 under the chest = 0.59 of the body length; bison 12/30 = 0.4, red deer 0.57
   leg / withers height 13/22 = 0.59 (a real plains zebra about 0.55 to 0.6)
   body 8 wide and 9 deep; a real zebra is 0.5 m wide to 0.6: 8 to 10 texels
   withers 22, rump 22 (one back line), belly 13 at the chest, 14 at the flank
-  head/body measured 6.93/9 = 0.77 high, 6/8 = 0.75 wide, 8.67/22 = 0.39 long
 
 Signature features: the stripes (painted), the erect striped mane and the black muzzle (painted),
-the horse-like build: a deep barrel, a thick neck carried at about withers height, long slim
+the horse-like build: a deep barrel, a deep neck carried forward and low, long slim
 legs and a tufted tail.
 
 Face (front of the skull, 6 wide x 6 high, top row first; E eye on the side, M muzzle, J jaw):
@@ -51,15 +52,16 @@ from brutalvanilla.build import Box, Model, Part, mirror
 
 import texture
 
-NECK_LEAN = -25   # the neck's top forward: flatter, so the head is carried low and relaxed
-HEAD_TILT = 18    # the head back against the neck: net 7 degrees nose-down, the face near level
-MUZZLE_TIP = 0    # muzzle and jaw level with the skull (note 2: angled forward, not hanging)
+NECK_LEAN = -50   # the neck's top forward, the head carried low and relaxed in front of the withers
+HEAD_TILT = 20    # the head back against the neck: net 30 degrees nose-down (note 2: forward, not hanging)
+MUZZLE_TIP = 0    # muzzle and jaw in line with the skull
+EAR_TIP = 22      # the ears back against the head's tilt, so they stand near upright
 
 
 def build(form=None):
-    # The young form: a shorter body (20 instead of 22 texels) and a longer head (14 instead of 12) on
-    # the same legs, so the legs read longer and the head bigger; the mane stops at the poll (8 instead
-    # of 11 texels up the crest). Its colours are in texture.py.
+    # The young form: a shorter body (20 instead of 22 texels), a shorter neck (13 instead of 14) and
+    # a longer head (14 instead of 12) on the same legs, so the legs read longer and the head bigger;
+    # the mane stops short of the poll (6 instead of 9 texels up the crest). Its colours are in texture.py.
     foal = form == "young"
     mob = Model("plains_zebra")
 
@@ -67,25 +69,31 @@ def build(form=None):
     body.add(Box("chest", (8, 9, 11 if foal else 12))).at((-4, 13, -11 if foal else -12))
     body.add(Box("rump", (8, 8, 9 if foal else 10))).at((-4, 14, 0))
 
-    # The neck turns about the middle of its base, not its front, so its base stays inside the
-    # chest from the alert (neck up) to the graze (neck down).
-    neck = body.add(Part("neck", pivot=(0, 20, -7), rotation=(NECK_LEAN, 0, 0)))
-    neck.add(Box("neck", (6, 10 if foal else 11, 6))).at((-3, 16, -11))
+    # The neck: one box rising from the chest's front at its lean, turning about the middle of its
+    # base, so its base stays inside the chest from the alert (neck up) to the graze (neck down).
+    # 4 wide, narrower than the skull, so their sides never lie in one plane (red deer, note 24).
+    top = 29 if foal else 30                      # the neck's top, where the head sits (the poll)
+    neck = body.add(Part("neck", pivot=(0, 18, -8), rotation=(NECK_LEAN, 0, 0)))
+    neck.add(Box("neck", (4, top - 16, 6))).at((-2, 16, -11))
 
-    # The erect mane: a flat plate in the mob's middle plane, along the neck's crest from the
-    # withers to the poll (note 3). Painted black and white in the texture stage.
-    mane = neck.add(Part("mane", pivot=(0, 16, -5)))
-    mane.add(Box("mane", (4, 8 if foal else 11, 1))).at((-2, 16, -5))
+    # The erect mane: a thin strip lying along the neck's crest, from the withers to the poll (notes
+    # 3, 6, 8); the foal's stops short of the poll. Painted with the neck's stripes.
+    mane = neck.add(Part("mane", pivot=(0, 21, -5)))
+    mane.add(Box("mane", (2, top - (23 if foal else 21), 1))).at((-1, 21, -5))
 
-    head = neck.add(Part("head", pivot=(0, 23, -11), rotation=(HEAD_TILT, 0, 0)))
-    head.add(Box("skull", (6, 6, 9 if foal else 8))).at((-3, 22, -20 if foal else -19))
-    muzzle = head.add(Part("muzzle", pivot=(0, 26, -20 if foal else -19), rotation=(MUZZLE_TIP, 0, 0)))
-    muzzle.add(Box("muzzle", (4, 4, 5 if foal else 4))).at((-2, 23, -24 if foal else -23))
-    jaw = muzzle.add(Part("jaw", pivot=(0, 23, -20 if foal else -19)))
-    jaw.add(Box("jaw", (4, 1, 5 if foal else 4))).at((-2, 22, -24 if foal else -23))
+    # The head sits on the neck's top, as a horse's does: the skull's back covers the end of the
+    # neck, so the two meet in one clean corner at the poll and the throat.
+    length = 9 if foal else 8
+    head = neck.add(Part("head", pivot=(0, top, -8), rotation=(HEAD_TILT, 0, 0)))
+    head.add(Box("skull", (6, 6, length))).at((-3, top - 2, -6 - length))
+    face = -6 - length                            # the skull's front, where the muzzle starts
+    muzzle = head.add(Part("muzzle", pivot=(0, top + 2, face), rotation=(MUZZLE_TIP, 0, 0)))
+    muzzle.add(Box("muzzle", (4, 4, 5 if foal else 4))).at((-2, top - 1, face - (5 if foal else 4)))
+    jaw = muzzle.add(Part("jaw", pivot=(0, top - 1, face)))
+    jaw.add(Box("jaw", (4, 1, 5 if foal else 4))).at((-2, top - 2, face - (5 if foal else 4)))
 
-    ear = head.add(Part("ear_right", pivot=(2, 27, -13), rotation=(-18, 0, -10)))
-    ear.add(Box("ear_right", (2, 4, 1))).at((2, 27, -14))
+    ear = head.add(Part("ear_right", pivot=(2, top + 4, -8), rotation=(EAR_TIP, 0, -10)))
+    ear.add(Box("ear_right", (2, 4, 1))).at((2, top + 3, -9))
     head.add(mirror(ear))
 
     # Legs: the pivot at the real joint, near the column's top, so its top stays in the body.
@@ -132,8 +140,8 @@ ALL_LEGS = ("front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_lef
 EARS_BACK = Pose(ear_right=rot(18, -30, -8), ear_left=rot(18, 30, 8))
 EARS_FORWARD = Pose(ear_right=rot(-14, 0, 20), ear_left=rot(-14, 0, -20))
 EARS_DROOP = Pose(ear_right=rot(10, -12, -35), ear_left=rot(10, 12, 35))
-GRAZE = Pose(neck=rot(-85) + pos(0, -2, -5), head=rot(16))
-GRAZE_PULL = Pose(neck=rot(-81) + pos(0, -2, -5), head=rot(24))
+GRAZE = Pose(neck=rot(-69) + pos(0, -2, -5), head=rot(16))
+GRAZE_PULL = Pose(neck=rot(-65) + pos(0, -2, -5), head=rot(24))
 ALERT = Pose(neck=rot(16), head=rot(-8), tail=rot(-45)) | EARS_FORWARD
 # Dozing: head low, ears drooping, and the near hind hoof rested on its toe (rotated back so the
 # toe stays down, the heel lifts), as zebras stand when they sleep.

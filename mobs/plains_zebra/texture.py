@@ -6,7 +6,7 @@ white and the black for squirrel_cream and squirrel_dark, and the coat shadow us
 the faint brown bands between the stripes.
 White body and legs with near-black stripes that wrap from the flanks over the back and the belly and
 turn horizontal down the legs, as on the real animal; the stripes continue over the head and the neck;
-a black muzzle and jaw, a black-and-white mane along the crest, black ear tips, a black tail tuft.
+a black muzzle and jaw, the mane along the crest banded with the neck's stripes, black ear tips, a black tail tuft.
 Tops lighter, bottoms and backs darker, one shade darker where boxes meet.
 """
 
@@ -19,10 +19,6 @@ BLACK = ramp("skunk_black")[:3]    # 3 steps of the stripes, so a striped face s
 DARK = ramp("badger_dark")[:3]     # hooves and eyes
 CREAM = ramp("squirrel_cream")     # the young form's coat ground, a warm pale brown (4 steps)
 BROWN = ramp("squirrel_dark")      # the young form's brown-black stripes and the coat's shadow stripes
-
-# The stripe pattern: bands about 2 texels wide, bending down the flanks and the legs.
-STRIPE_PERIOD = 4.2
-STRIPE_SHARE = 0.46
 
 
 def starts(p, *names):
@@ -50,52 +46,73 @@ def head(p):
     return starts(p, "skull", "muzzle", "jaw")
 
 
-def neck_axis(p):
-    """Along the neck, whose box rests leaning forward 25 degrees about (0, 20, -7) in build.py: the
-    stripes across the neck follow its own length, so they do not run diagonally on it (note 10)."""
-    return 0.906 * (p.y - 20) - 0.423 * (p.z + 7)
+def unturn(y, z, pivot, angle):
+    """A point's y and z in a part's own frame: the part's rest rotation about x undone."""
+    a = np.radians(angle)
+    dy, dz = y - pivot[1], z - pivot[2]
+    return (pivot[1] + np.cos(a) * dy + np.sin(a) * dz,
+            pivot[2] - np.sin(a) * dy + np.cos(a) * dz)
 
 
-def stripe_coord(p):
-    """Where along the stripe sequence a texel sits: around the barrel and down the flanks, across the
-    neck along its lean, horizontal down the legs (their short axis), denser over the head."""
-    body = p.z + 0.55 * np.abs(p.x) + 1.6 * p.noise(4.5)
-    legs = p.y + 0.9 * p.noise(2.5, seed=3)
-    face = p.z + 0.4 * np.abs(p.x) + 0.8 * p.noise(3.0, seed=5)
-    neck = neck_axis(p) + 0.5 * np.abs(p.x) + 1.2 * p.noise(4.0, seed=7)
-    # At the base the neck's stripes are the body's, bending up into its own axis at the poll, so
-    # the pattern flows across the joint from body to head (note 12).
-    rise = np.clip((p.y - 17.0) / 6.0, 0.0, 1.0)
-    neck = (1.0 - rise) * body + rise * neck
-    # And its top hands the bands on to the head's, so the neck reads as one line from the withers
-    # into the face (note 12).
-    top = np.clip((p.y - 24.0) / 3.0, 0.0, 1.0)
-    neck = (1.0 - top) * neck + top * face
-    return np.where(leg(p), legs, np.where(starts(p, "neck", "mane"), neck,
-                                           np.where(head(p), face, body)))
+class Frames:
+    """The neck's and the head's own axes, read from the model, so their stripes run across them
+    whatever angle they rest at (notes 10, 12)."""
+
+    def __init__(self, model):
+        self.neck = model.part("neck")
+        self.head = model.part("head")
+
+    def neck_along(self, p):
+        return unturn(p.y, p.z, self.neck.pivot, self.neck.rotation[0])[0]
+
+    def head_along(self, p):
+        y, z = unturn(p.y, p.z, self.neck.pivot, self.neck.rotation[0])
+        return unturn(y, z, self.head.pivot, self.head.rotation[0])[1]
 
 
-def stripes(p):
-    """Finer and denser on the neck and the head, as the contributor's photo shows (note 11)."""
-    period = np.where(starts(p, "neck", "mane"), 3.0, STRIPE_PERIOD)
-    return (stripe_coord(p) / period) % 1.0 < STRIPE_SHARE
+# Bands per part, in whole texels: 2 dark and 2 white on the barrel, the neck and the legs; 2 dark
+# and 4 white over the rump and the haunches, where the plains zebra's stripes run broad and wide
+# apart (and the shadow coat's brown band has room in the white); 1 dark and 2 white over the face,
+# where they are finer. No noise: clean, even bands that read from a distance.
+PERIOD, DARK_SHARE = 4.0, 0.5
+RUMP_PERIOD, RUMP_SHARE = 6.0, 0.34
+FACE_PERIOD, FACE_SHARE = 3.0, 0.34
 
 
-def shadow(p):
-    """The coat shadow: a faint brown band in the pale stretch between two dark stripes, on the rump
-    and the haunches, as on the southern herds (Burchell's and Chapman's zebra)."""
-    band = (stripe_coord(p) / STRIPE_PERIOD) % 1.0
-    return (starts(p, "rump", "thigh") & ~stripes(p) & (band > 0.56) & (band < 0.73)
-            & (p.y > 12))
+def stripe_coord(p, frames):
+    """Where along the stripe sequence a texel sits: upright bands around the barrel, meeting in a
+    shallow chevron over the back; on the front of the chest and the back of the rump upright
+    bands from the middle line out; rings across the neck along its lean and across the legs and the
+    haunches; across the head along its length."""
+    body = p.z + 0.25 * np.abs(p.x)
+    ends = (np.abs(p.nz) > 0.5) & starts(p, "chest", "rump")
+    body = np.where(ends, 2 * np.abs(p.x) + 1, body)
+    return np.where(leg(p), p.y,
+                    np.where(starts(p, "neck", "mane"), frames.neck_along(p),
+                             np.where(head(p), frames.head_along(p), body)))
 
 
-def mane(p):
-    """Black and white in narrow bars along the crest, as the mane in the contributor's photo."""
-    return (p.y / 1.5) % 1.0 < 0.5
+def haunch(p):
+    return starts(p, "rump", "thigh")
 
 
-def muzzle(p):
-    return head(p) & (p.nz < -0.5)
+def stripe_band(p, frames):
+    """0..1 across one dark and one white band."""
+    period = np.where(head(p), FACE_PERIOD, np.where(haunch(p), RUMP_PERIOD, PERIOD))
+    return (stripe_coord(p, frames) / period) % 1.0
+
+
+def stripes(p, frames):
+    share = np.where(head(p), FACE_SHARE, np.where(haunch(p), RUMP_SHARE, DARK_SHARE))
+    return stripe_band(p, frames) < share
+
+
+def shadow(p, frames):
+    """The coat shadow: a faint brown band one texel wide in the middle of the white between two
+    dark stripes, on the rump and the haunches, as on the southern herds (Burchell's and Chapman's
+    zebra)."""
+    band = stripe_band(p, frames)
+    return haunch(p) & (band > 0.55) & (band < 0.72)
 
 
 def hoof(p):
@@ -124,20 +141,19 @@ def paint(model, blink=False, form=None, coat=None):
     ground = CREAM if foal else WHITE
     ink = BROWN if foal else BLACK
     fuzz = dict(shift=0.8, scale=2, speckle=0.14) if foal else dict(shift=1.0, scale=3, speckle=0.05)
+    frames = Frames(model)
     sheet = Sheet(model.read())
     cubes = sorted(set(sheet.texels.cube.tolist()))
     pick = lambda *n: [c for c in cubes if c.startswith(n)]
     ground_shade = (lambda p: 1.7 + light(p) * 0.8 + np.clip((p.y - 12) / 16, -0.5, 0.7)) if foal else white
     sheet.shade(ground, break_up(ground_shade, **fuzz))
     if coat == "shadow":
-        sheet.shade(BROWN, break_up(lambda p: (2.6 if foal else 1.2) + light(p) * 0.5,
-                                    shift=0.6, scale=2, speckle=0.05), where=shadow)
-    sheet.shade(ink, break_up(lambda p: 1.6 + light(p) * 0.8, shift=0.6, scale=2, speckle=0.04),
-                where=stripes)
-    sheet.shade(ink, break_up(lambda p: 1.7 + light(p) * 0.7, shift=0.5, scale=2, speckle=0.03),
-                cubes=["mane"], where=mane)
+        sheet.shade(BROWN, break_up(lambda p: (2.6 if foal else 4.0) + light(p) * 0.5,
+                                    shift=0.6, scale=2, speckle=0.05), where=lambda p: shadow(p, frames))
+    sheet.shade(ink, break_up(lambda p: 1.6 + light(p) * 0.8, shift=0.4, scale=2, speckle=0.0),
+                where=lambda p: stripes(p, frames))
     sheet.shade(ink, break_up(lambda p: 1.5 + light(p) * 0.5, shift=0.4, speckle=0.0),
-                cubes=pick("muzzle", "jaw"), where=muzzle)
+                cubes=pick("muzzle", "jaw"))   # the black muzzle, all round
     sheet.shade(ink, break_up(lambda p: 1.4 + light(p) * 0.4, shift=0.4, speckle=0.02),
                 cubes=pick("tail_tuft"))
     sheet.shade(ink, break_up(lambda p: 0.4 + light(p) * 0.3, shift=0.2, speckle=0.0), where=hoof)
