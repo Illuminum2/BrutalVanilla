@@ -1,6 +1,6 @@
 """The dromedary's texture, painted by rules in model space (docs/mobs/texturing.md).
 
-Ramps: camel_coat (7 shades, new) for the coat; rhino_hide (7) for the bare grey skin of the foot
+Ramps: camel_coat (7 shades, new) for the coat (lynx_cream for the pale coat, bear_fur for the dark); rhino_hide (7) for the bare grey skin of the foot
 pads, the knee calluses and the chest pad; lynx_dark (4) for eyes, nostrils and the lip groove.
 A sandy coat, darker towards the belly and on the throat's shaggy hair, the hump's top and the
 muzzle and lower legs paler, as on the real animal; a darker tuft at the tail's end. Tops lighter,
@@ -14,13 +14,19 @@ from brutalvanilla.texture import Sheet, break_up, ramp
 FUR = ramp("camel_coat")
 SKIN = ramp("rhino_hide")
 DARK = ramp("lynx_dark")
+CREAM = ramp("lynx_cream")     # the pale coat: near-white cream
+BROWN = ramp("bear_fur")       # the dark coat: dark brown
 
-COATS = {None: (FUR, 0.0)}
+# Per coat: its ramp, a step on the coat rule (in camel_coat's 7 shades) and how the rule's 0..6
+# maps onto the ramp (a 5-shade ramp takes 4/6 of it).
+COATS = {None: (FUR, 0.0, 1.0), "pale": (CREAM, 0.6, 4 / 6), "dark": (BROWN, -0.6, 1.0)}
 
-CHEST_PAD_FRONT = -11      # the chest pad: the chest's underside behind this z, ahead of the belly
-CHEST_PAD_BACK = -3
-KNEE = {"front": 10, "hind": 11}   # knee heights (build.py): the calluses around them
-TUFT_BELOW = 20            # the tail's tuft: its rows below this y
+# Per form, from build.py's SHAPES: the chest pad's z range, the knee heights, the tail's tuft, the
+# eye's place on the skull's side (its front two columns), the coat a step paler and woollier.
+FORMS = {
+    None: dict(pad_z=(-11, -3), knee={"front": 10, "hind": 11}, tuft=20, eye_at=(5, 0), step=0.0, wool=0.03),
+    "young": dict(pad_z=(-7, -2), knee={"front": 6, "hind": 7}, tuft=14, eye_at=(3, 1), step=0.7, wool=0.08),
+}
 
 # Skull side (east; mirrored onto west), its two front columns (fx 5, 6), rows 0 to 3 (head-local
 # y 41 to 38, the face grid in build.py): a heavy dark brow with the lashes, the eye 2 x 2 with a
@@ -58,6 +64,34 @@ NOSE = """
     d3 .. .. d3
     .. d2 d2 ..
 """
+# The calf's eye (note 5: the adult's was too large on its 4-high skull): one texel at the
+# skull's front corner, on the side's front column and the front's outer column, under a lighter brow.
+CALF_EYE_SIDE = """
+    .. f2
+    .. d0
+    .. f5
+"""
+CALF_SHUT_SIDE = """
+    .. f2
+    .. f2
+    .. f5
+"""
+CALF_EYE = """
+    f2
+    d0
+    f5
+"""
+CALF_SHUT = """
+    f2
+    f2
+    f5
+"""
+# The calf's muzzle front, 2 x 3: only the lip groove at the bottom (note 7: no dark top row).
+CALF_NOSE = """
+    .. ..
+    .. ..
+    d3 d3
+"""
 
 
 def starts(p, *names):
@@ -71,14 +105,15 @@ def light(p):
             - (p.nz > 0.5) * 0.5 - (p.joint < 1) * 0.7)
 
 
-def coat(p):
+def coat(p, f):
     """Fur: darker towards the belly and on the throat, the hump's top, muzzle and lower legs paler."""
-    base = 3.5 + light(p) + np.clip((p.y - 24) / 12, -0.8, 0.6)
+    middle = 24 if f["tuft"] == 20 else 15
+    base = 3.5 + light(p) + np.clip((p.y - middle) / 12, -0.8, 0.6)
     base += starts(p, "hump") * 0.3
     base += starts(p, "muzzle", "jaw") * 0.8
     base += starts(p, "front_shin", "hind_shin") * 0.7
     base -= starts(p, "neck") * (p.ny < -0.5) * 0.6          # the shaggy throat
-    base -= starts(p, "tail") * (p.y < TUFT_BELOW) * 1.6        # the tail's tuft
+    base -= starts(p, "tail") * (p.y < f["tuft"]) * 1.6        # the tail's tuft
     return np.clip(base, 0.4, 6.0)
 
 
@@ -87,14 +122,19 @@ def pad(p):
     return 2.2 + light(p) * 0.6
 
 
-def callus(p):
+def callus(p, f):
     """Bare grey calluses on the front of the knees and under the chest, where it kneels."""
     front = starts(p, "front_leg", "front_shin")
     hind = starts(p, "hind_leg", "hind_shin")
-    knee = np.where(front, KNEE["front"], KNEE["hind"])
+    knee = np.where(front, f["knee"]["front"], f["knee"]["hind"])
     on_knee = (front | hind) & (p.nz < -0.5) & (np.abs(p.y - knee) < 1.5)
-    on_chest = starts(p, "chest") & (p.ny < -0.5) & (p.z > CHEST_PAD_FRONT) & (p.z < CHEST_PAD_BACK) & (np.abs(p.x) < 3)
+    on_chest = starts(p, "chest") & (p.ny < -0.5) & (p.z > f["pad_z"][0]) & (p.z < f["pad_z"][1]) & (np.abs(p.x) < 3)
     return np.where(on_knee | on_chest, 3.0 + light(p) * 0.5, np.nan)
+
+
+def foot(p):
+    """The calf's foot (no pad box): the shin's bottom row, bare grey skin."""
+    return np.where(p.y < 1, 2.6 + light(p) * 0.5, np.nan)
 
 
 def inner_ear(p):
@@ -107,14 +147,25 @@ def paint(model, blink=False, form=None, coat_name=None):
     sheet = Sheet(model.read())
     cubes = sorted(set(sheet.texels.cube.tolist()))
     pick = lambda *n: [c for c in cubes if c.startswith(n)]
-    fur, step = COATS[coat_name]
-    sheet.shade(fur, break_up(lambda p: np.clip(coat(p) + step, 0.4, 6.0), shift=0.9, scale=4, speckle=0.03))
-    sheet.shade(SKIN, break_up(callus, shift=0.6, speckle=0.0), cubes=pick("front_leg", "front_shin", "hind_leg", "hind_shin", "chest"))
-    sheet.shade(SKIN, break_up(pad, shift=0.5, speckle=0.02), cubes=pick("front_pad", "hind_pad"))
-    sheet.shade(fur, break_up(inner_ear, shift=0.4, speckle=0.0), cubes=pick("ear"))
-    sheet.feature("muzzle", "north", NOSE, {"d": DARK})
-    sheet.feature("skull", "north", SHUT if blink else EYE, {"d": DARK, "f": fur}, at=(0, 0), mirror=True)
-    sheet.feature("skull", "east", SHUT_SIDE if blink else EYE_SIDE, {"d": DARK, "f": fur}, at=(5, 0), mirror=True)
+    fur, step, span = COATS[coat_name]
+    f = FORMS[form]
+    step += f["step"]
+    sheet.shade(fur, break_up(lambda p: np.clip(coat(p, f) + step, 0.4, 6.0) * span, shift=0.9 * span, scale=4, speckle=f["wool"]))
+    sheet.shade(SKIN, break_up(lambda p: callus(p, f), shift=0.6, speckle=0.0), cubes=pick("front_leg", "front_shin", "hind_leg", "hind_shin", "chest"))
+    if pick("front_pad", "hind_pad"):
+        sheet.shade(SKIN, break_up(pad, shift=0.5, speckle=0.02), cubes=pick("front_pad", "hind_pad"))
+    else:
+        sheet.shade(SKIN, break_up(foot, shift=0.4, speckle=0.0), cubes=pick("front_shin", "hind_shin"))
+    sheet.shade(fur, break_up(lambda p: inner_ear(p) * span, shift=0.4 * span, speckle=0.0), cubes=pick("ear"))
+    # The face's fur shades on the coat's own ramp: the 7-shade indices of the templates scaled.
+    face = {"d": DARK, "f": fur if span == 1.0 else [fur[min(len(fur) - 1, round(i * span))] for i in range(7)]}
+    sheet.feature("muzzle", "north", NOSE if form is None else CALF_NOSE, {"d": DARK})
+    if form == "young":
+        front, side = (CALF_SHUT, CALF_SHUT_SIDE) if blink else (CALF_EYE, CALF_EYE_SIDE)
+    else:
+        front, side = (SHUT, SHUT_SIDE) if blink else (EYE, EYE_SIDE)
+    sheet.feature("skull", "north", front, face, at=(0, f["eye_at"][1]), mirror=True)   # the same rows as the side
+    sheet.feature("skull", "east", side, face, at=f["eye_at"], mirror=True)
     sheet.match_flush()
     if sheet.warnings:
         raise ValueError("\n".join(sheet.warnings))

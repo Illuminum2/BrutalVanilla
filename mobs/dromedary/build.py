@@ -64,53 +64,91 @@ NECK_DIP = -25     # the lower neck's front down
 NECK_LEAN = 20     # the upper neck against the lower: net -5, its top a little forward
 HEAD_TIP = 5       # the head's nose up against the upper neck: net 0, the head level
 
-# Per leg: name, upper box (size, corner), pivot, knee height, shin box (size, corner), pad corner.
-LEGS = (("front", (3, 14, 4), (3, 10, -10), (4, 24, -8), 10, (3, 11, 2), (3, 0, -9), (2, 0, -10)),
-        ("hind", (3, 13, 4), (2, 10, 6), (3, 23, 8), 11, (3, 12, 2), (2, 0, 7), (1, 0, 6)))
-PAD = (5, 1, 4)
+# The body of each form, in texels: (size, corner) per box, pivots, and per leg: name, upper box
+# (size, corner), pivot, knee height, shin box (size, corner), pad corner. `k` scales the poses'
+# texel amounts (the leg's length against the adult's).
+SHAPES = {
+    None: dict(
+        k=1.0, body=(0, 24, 0), chest=((10, 12, 13), (-5, 18, -13)), rump=((8, 10, 12), (-4, 19, 0)),
+        hump_pivot=(0, 30, -2), hump=((8, 6, 12), (-4, 29, -8)),
+        neck_pivot=(0, 27, -12), neck=((6, 6, 13), (-3, 23, -24)),
+        upper_pivot=(0, 26, -22), upper=((4, 14, 5), (-2, 24, -25)),
+        head_pivot=(0, 37, -22), skull=((6, 6, 7), (-3, 36, -27)), muzzle=((4, 4, 6), (-2, 37, -33)),
+        jaw_pivot=(0, 37, -27), jaw=((4, 2, 6), (-2, 35, -33)),
+        ear_pivot=(2, 42, -21), ear=((2, 3, 1), (2, 41, -21)),
+        legs=(("front", (3, 14, 4), (3, 10, -10), (4, 24, -8), 10, (3, 11, 2), (3, 0, -9), (2, 0, -10)),
+              ("hind", (3, 13, 4), (2, 10, 6), (3, 23, 8), 11, (3, 12, 2), (2, 0, 7), (1, 0, 6))),
+        pad=(5, 1, 4), tail_pivot=(0, 28, 12), tail=((2, 12, 2), (-1, 16, 11))),
+    # The calf: a short body high on very long thin legs, a large head on a thin neck, a small hump
+    # only 2 above the back; shoulder about 1.2 m (back at y 19).
+    "young": dict(
+        k=0.62, body=(0, 15, 0), chest=((6, 7, 8), (-3, 12, -8)), rump=((6, 6, 7), (-3, 13, 0)),
+        hump_pivot=(0, 19, -2), hump=((4, 2, 6), (-2, 18, -5)),
+        neck_pivot=(0, 17, -7), neck=((4, 4, 8), (-2, 14, -14)),
+        upper_pivot=(0, 16, -13), upper=((2, 9, 3), (-1, 15, -15)),
+        head_pivot=(0, 23, -13), skull=((4, 4, 5), (-2, 22, -17)), muzzle=((2, 3, 4), (-1, 23, -21)),
+        jaw_pivot=(0, 23, -17), jaw=((2, 1, 4), (-1, 22, -21)),
+        ear_pivot=(2, 26, -13), ear=((1, 2, 1), (1, 25, -13)),
+        legs=(("front", (2, 9, 2), (1, 6, -6), (2, 15, -5), 6, (2, 7, 2), (1, 0, -6), (0, 0, -7)),
+              ("hind", (2, 8, 2), (1, 6, 3), (2, 14, 4), 7, (2, 8, 2), (1, 0, 3), (0, 0, 2))),
+        pad=None, tail_pivot=(0, 18, 7), tail=((2, 6, 2), (-1, 12, 6))),   # no pads: the shin's foot is painted (contributor)
+}
+COATS = (None, "pale", "dark")
+
+
+def box(part, name, spec):
+    size, corner = spec
+    return part.add(Box(name, size)).at(corner)
 
 
 def build(form=None):
+    """The main model (the adult), or the form "young" (the calf). Every model has the coats "pale"
+    and "dark" as textures."""
+    s = SHAPES[form]
     mob = Model("dromedary")
 
-    body = mob.add(Part("body", pivot=(0, 24, 0)))
-    body.add(Box("chest", (10, 12, 13))).at((-5, 18, -13))
-    body.add(Box("rump", (8, 10, 12))).at((-4, 19, 0))
-    hump = body.add(Part("hump", pivot=(0, 30, -2)))
-    hump.add(Box("hump", (8, 6, 12))).at((-4, 29, -8))
+    body = mob.add(Part("body", pivot=s["body"]))
+    box(body, "chest", s["chest"])
+    box(body, "rump", s["rump"])
+    hump = body.add(Part("hump", pivot=s["hump_pivot"]))
+    box(hump, "hump", s["hump"])
 
-    neck = body.add(Part("neck", pivot=(0, 27, -12), rotation=(NECK_DIP, 0, 0)))
-    neck.add(Box("neck", (6, 6, 13))).at((-3, 23, -24))     # its back 2 inside the chest
-    upper = neck.add(Part("neck_upper", pivot=(0, 26, -22), rotation=(NECK_LEAN, 0, 0)))
-    upper.add(Box("neck_upper", (4, 14, 5))).at((-2, 24, -25))   # its foot 4 inside the lower neck
+    neck = body.add(Part("neck", pivot=s["neck_pivot"], rotation=(NECK_DIP, 0, 0)))
+    box(neck, "neck", s["neck"])                       # its back 2 inside the chest
+    upper = neck.add(Part("neck_upper", pivot=s["upper_pivot"], rotation=(NECK_LEAN, 0, 0)))
+    box(upper, "neck_upper", s["upper"])               # its foot inside the lower neck
 
-    head = upper.add(Part("head", pivot=(0, 37, -22), rotation=(HEAD_TIP, 0, 0)))
-    head.add(Box("skull", (6, 6, 7))).at((-3, 36, -27))      # its bottom 2 over the neck's top
-    head.add(Box("muzzle", (4, 4, 6))).at((-2, 37, -33))
-    jaw = head.add(Part("jaw", pivot=(0, 37, -27)))
-    jaw.add(Box("jaw", (4, 2, 6))).at((-2, 35, -33))
-    ear = head.add(Part("ear_right", pivot=(2, 42, -21), rotation=(0, 0, -15)))
-    ear.add(Box("ear_right", (2, 3, 1))).at((2, 41, -21))   # its bottom row inside the skull
+    head = upper.add(Part("head", pivot=s["head_pivot"], rotation=(HEAD_TIP, 0, 0)))
+    box(head, "skull", s["skull"])                     # its bottom over the neck's top
+    box(head, "muzzle", s["muzzle"])
+    jaw = head.add(Part("jaw", pivot=s["jaw_pivot"]))
+    box(jaw, "jaw", s["jaw"])
+    ear = head.add(Part("ear_right", pivot=s["ear_pivot"], rotation=(0, 0, -15)))
+    box(ear, "ear_right", s["ear"])                    # its bottom row inside the skull
     head.add(mirror(ear))
 
-    for name, upper_size, upper_corner, pivot, knee, shin_size, shin_corner, pad_corner in LEGS:
+    for name, upper_size, upper_corner, pivot, knee, shin_size, shin_corner, pad_corner in s["legs"]:
         leg = Part(f"{name}_leg_right", pivot=pivot)
         leg.add(Box(f"{name}_leg_right", upper_size)).at(upper_corner)
         shin = leg.add(Part(f"{name}_shin_right", pivot=(pivot[0], knee, pivot[2])))
         shin.add(Box(f"{name}_shin_right", shin_size)).at(shin_corner)   # 1 into the column above
-        shin.add(Box(f"{name}_pad_right", PAD)).at(pad_corner)
+        if s["pad"]:
+            shin.add(Box(f"{name}_pad_right", s["pad"])).at(pad_corner)
         body.add(leg)
         body.add(mirror(leg))
 
-    tail = body.add(Part("tail", pivot=(0, 28, 12)))
-    tail.add(Box("tail", (2, 12, 2))).at((-1, 16, 11))      # its front half in the rump's back
+    tail = body.add(Part("tail", pivot=s["tail_pivot"]))
+    box(tail, "tail", s["tail"])                       # its front half in the rump's back
 
+    p = poses(s)
     for animate in (walk, run, breathe, sway, gestures, browse, kneel, sleep, dash):
-        animate(mob)
+        animate(mob, p)
 
     name = mob.name if form is None else f"{mob.name}_{form}"
-    mob.add_texture(name, texture.paint(mob, form=form))
-    mob.add_texture(f"{name}_blink", texture.paint(mob, blink=True, form=form))
+    for coat in COATS:
+        coat_name = name if coat is None else f"{name}_{coat}"
+        mob.add_texture(coat_name, texture.paint(mob, form=form, coat_name=coat))
+        mob.add_texture(f"{coat_name}_blink", texture.paint(mob, blink=True, form=form, coat_name=coat))
     return mob
 
 
@@ -121,8 +159,6 @@ PACE = gait.PACE
 WALK_LENGTH, RUN_LENGTH = 1.3, 0.75
 WALK_KNEE, RUN_KNEE = -16, -30     # the front knee's fold while the foot is in the air
 ALL_LEGS = ("front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left")
-HIND_HIPS = (0, 23, 8)
-FRONT_SHOULDERS = (0, 24, -8)
 LATE = {"ear_right": 0.08, "ear_left": 0.08, "tail": 0.12}
 EARS_LATE = {"ear_right": 0.08, "ear_left": 0.08}
 CLOSE = {"rotation": 0.1, "position": 0.01}
@@ -138,7 +174,7 @@ def in_air(table, role, bend, length):
     return f
 
 
-def walk(mob):
+def walk(mob, p=None):
     """The pace-like walk: the body rolls onto the side whose legs are down, the neck swings forward
     and back with each pair, the head stays steady, tail and ears late."""
     anim = mob.animation("walk", WALK_LENGTH, "loop")
@@ -154,7 +190,7 @@ def walk(mob):
     return result
 
 
-def run(mob):
+def run(mob, p=None):
     """The pace proper: both legs of a side together, a short flight, a strong roll; the neck
     stretched forward and low, the head level, the tail lifted a little and swinging."""
     anim = mob.animation("run", RUN_LENGTH, "loop")
@@ -171,20 +207,20 @@ def run(mob):
     return result
 
 
-def breathe(mob):
+def breathe(mob, p=None):
     """One slow breath in 3 s: the barrel widens about a quarter texel, rises a third as much."""
     anim = mob.animation("breathe", 6.0, "loop")
     own_scale(anim, "body", x=1.0125 + wave(0.0125, 3.0), y=1.004 + wave(0.004, 3.0))
 
 
-def sway(mob):
+def sway(mob, p=None):
     """At ease: the long neck drifts slowly to each side, the head after it and nodding."""
     anim = mob.animation("sway", 10.0, "loop")
     curve(anim, "neck", "rotation", y=wave(3, 10.0) + wave(1, 2.5, 0.3))
     curve(anim, "head", "rotation", x=wave(2, 5.0, 0.2), y=wave(4, 10.0, -0.05))
 
 
-def gestures(mob):
+def gestures(mob, p=None):
     """Ear flicks (one ear back and out) and the tail's swish against flies."""
     for side, out in (("right", -1), ("left", 1)):
         anim = mob.animation(f"ear_flick_{side}", 0.4, "once")
@@ -200,31 +236,42 @@ def legs(front=None, front_shin=None, hind=None, hind_shin=None):
     return right | right.mirrored()
 
 
-# Kneeling (behaviour.md): the front goes down first onto the knees, the hind legs stay straight
-# (FRONT_DOWN); then the hind legs fold and the body sinks onto the chest pad (KNEELING). Getting up
-# passes FRONT_DOWN again: the hind end rises first, then the front.
-FRONT_TILT = -32
-FRONT_DOWN = (Pose(body=rot(FRONT_TILT, about=HIND_HIPS), neck=rot(18), head=rot(10)) |
-              legs(front=rot(-FRONT_TILT), front_shin=rot(-95), hind=rot(-FRONT_TILT)))
-DROP = -16
-KNEELING = (Pose(body=pos(0, DROP, 0), neck=rot(10), head=rot(-6)) |
-            legs(front=rot(70), front_shin=rot(-160), hind=rot(70), hind_shin=rot(-160)))
-# Asleep: the neck laid forward along the ground, the chin down.
-ASLEEP = KNEELING | Pose(neck=rot(-15), neck_upper=rot(-70), head=rot(85), ear_right=rot(25), ear_left=rot(25))
-# Browsing: the neck stretched up into a tree's branches, the nose tipped up (note 3).
-BROWSE = Pose(neck=rot(48), neck_upper=rot(-6), head=rot(-30))
-BROWSE_PULL = BROWSE | Pose(neck=rot(43), head=rot(-20))
-# Dash: a crouch on the hind legs, the push, one long galloping bound, the landing on the fore legs.
-CROUCH = (Pose(body=rot(5, about=FRONT_SHOULDERS), neck=rot(-6), head=rot(-4)) |
-          legs(front=rot(-5), hind=rot(20) + pos(0, 0.5, 0), hind_shin=rot(-30)))
-PUSH = (Pose(body=rot(-6, about=HIND_HIPS), neck=rot(-14), neck_upper=rot(-10), head=rot(20)) |
-        legs(front=rot(40), front_shin=rot(-40), hind=rot(-30)))
-FLIGHT = (Pose(body=pos(0, 2, 0), neck=rot(-12), neck_upper=rot(-10), head=rot(18)) |
-          legs(front=rot(25), front_shin=rot(-60), hind=rot(-20), hind_shin=rot(-30)))
-REACH = (Pose(body=rot(4, about=FRONT_SHOULDERS), neck=rot(-8), neck_upper=rot(-6), head=rot(12)) |
-         legs(front=rot(20), hind=rot(-28)))
-POSES = {"front_down": FRONT_DOWN, "kneeling": KNEELING, "asleep": ASLEEP, "browse": BROWSE, "browse_pull": BROWSE_PULL,
-         "crouch": CROUCH, "push": PUSH, "flight": FLIGHT, "reach": REACH}
+def poses(s):
+    """The poses of a form, from its own measures (SHAPES)."""
+    k = s["k"]
+    (_, _, front_z), (_, hind_y, hind_z) = s["legs"][0][3], s["legs"][1][3]
+    front_y, knee_y = s["legs"][0][3][1], s["legs"][0][4]
+    hind_hips, front_shoulders = (0, hind_y, hind_z), (0, front_y, front_z)
+    # Kneeling (behaviour.md): the front goes down first onto the knees, the hind legs stay
+    # straight (front_down): the body tips about the hips until the knee is 1.5 texels up. Then
+    # the hind legs fold and the body sinks onto the chest pad (kneeling). Getting up passes
+    # front_down again: the hind end rises first, then the front.
+    tilt = -float(np.degrees(np.arcsin((knee_y - 1.5) / (hind_z - front_z))))
+    front_down = (Pose(body=rot(tilt, about=hind_hips), neck=rot(18), head=rot(10)) |
+                  legs(front=rot(-tilt), front_shin=rot(-95), hind=rot(-tilt)))
+    chest_bottom = s["chest"][1][1]
+    drop = -(chest_bottom - 2 * k)
+    kneeling = (Pose(body=pos(0, drop, 0), neck=rot(10), head=rot(-6)) |
+                legs(front=rot(70), front_shin=rot(-160), hind=rot(70), hind_shin=rot(-160)))
+    # Asleep: the neck laid forward along the ground, the chin down.
+    asleep = kneeling | Pose(neck=rot(-15), neck_upper=rot(-70), head=rot(85), ear_right=rot(25), ear_left=rot(25))
+    # Browsing: the neck stretched up into a tree's branches, the nose tipped up (note 3).
+    browse = Pose(neck=rot(48), neck_upper=rot(-6), head=rot(-30))
+    browse_pull = browse | Pose(neck=rot(43), head=rot(-20))
+    # Dash: a crouch on the hind legs, the push, one long galloping bound, the landing on the fore legs.
+    crouch = (Pose(body=rot(5, about=front_shoulders), neck=rot(-6), head=rot(-4)) |
+              legs(front=rot(-5), hind=rot(20) + pos(0, 0.5 * k, 0), hind_shin=rot(-30)))
+    push = (Pose(body=rot(-6, about=hind_hips), neck=rot(-14), neck_upper=rot(-10), head=rot(20)) |
+            legs(front=rot(40), front_shin=rot(-40), hind=rot(-30)))
+    flight = (Pose(body=pos(0, 2 * k, 0), neck=rot(-12), neck_upper=rot(-10), head=rot(18)) |
+              legs(front=rot(25), front_shin=rot(-60), hind=rot(-20), hind_shin=rot(-30)))
+    reach = (Pose(body=rot(4, about=front_shoulders), neck=rot(-8), neck_upper=rot(-6), head=rot(12)) |
+             legs(front=rot(20), hind=rot(-28)))
+    return {"front_down": front_down, "kneeling": kneeling, "asleep": asleep, "browse": browse, "browse_pull": browse_pull,
+            "crouch": crouch, "push": push, "flight": flight, "reach": reach}
+
+
+POSES = poses(SHAPES[None])
 
 
 def chewing(start, end, period=0.6):
@@ -232,15 +279,15 @@ def chewing(start, end, period=0.6):
     return {"y": between(wave(6, period), start, end), "z": between(wave(2, period, 0.25), start, end)}
 
 
-def browse(mob):
+def browse(mob, p=None):
     """At a shrub: the neck reaches up and out (the way in), the head pulls twice and the jaw grinds
     sideways (the loop section 1.2..4.0 s, 2 pulls of 1.4 s, 4 chews of 0.7 s), then back. Legs and body stay free."""
     anim = mob.animation("browse", 5.0, "once")
     t = Timeline(anim, tolerance=CLOSE)
-    t.at(0, REST).at(1.0, BROWSE, ease="in_out", lag=EARS_LATE)
+    t.at(0, REST).at(1.0, p["browse"], ease="in_out", lag=EARS_LATE)
     t.hold(until=1.2, lag={})
     for start in (1.2, 2.6):
-        t.at(start + 0.8, BROWSE_PULL, ease="out").at(start + 1.4, BROWSE, ease="in")
+        t.at(start + 0.8, p["browse_pull"], ease="out").at(start + 1.4, p["browse"], ease="in")
     t.at(4.9, REST, ease="in_out", lag=EARS_LATE)
     t.add("jaw", "rotation", **chewing(1.0, 4.3, period=0.7))     # 4 chews in the loop section 1.2..4.0
     t.write()
@@ -249,16 +296,16 @@ def browse(mob):
 KNEEL_HOLD = (3.2, 7.4)     # the loop section: seven chews of 0.6 s
 
 
-def kneel(mob):
+def kneel(mob, p=None):
     """Front knees down (front first), then the hind legs fold and it sinks onto the chest pad;
     held, chewing (the loop section); up hind end first, then the front."""
     anim = mob.animation("kneel", 10.4, "once")
     t = Timeline(anim, ground=True, tolerance=CLOSE)
-    t.at(0, REST).at(1.2, FRONT_DOWN, ease="in", lag=LATE)
+    t.at(0, REST).at(1.2, p["front_down"], ease="in", lag=LATE)
     t.hold(until=1.6, lag={})
-    t.at(2.8, KNEELING, ease="in_out", lag=LATE)
+    t.at(2.8, p["kneeling"], ease="in_out", lag=LATE)
     t.hold(until=KNEEL_HOLD[1], lag={})
-    t.at(8.6, FRONT_DOWN, ease="in_out", lag=LATE)       # the hind end up first
+    t.at(8.6, p["front_down"], ease="in_out", lag=LATE)       # the hind end up first
     t.hold(until=8.9, lag={})
     t.at(10.2, REST, ease="out", lag=LATE)              # then the front
     t.hold(until=10.4, lag={})
@@ -269,21 +316,21 @@ def kneel(mob):
 ASLEEP_AT, WAKING_AT = 5.0, 11.0     # the loop section: two breaths of 3 s
 
 
-def sleep(mob):
+def sleep(mob, p=None):
     """As kneel down, then the neck laid forward along the ground; slow breathing and an ear twitch
     (the loop section); waking: the neck comes up, then up hind end first, a shake of the head."""
     anim = mob.animation("sleep", 18.0, "once")
     t = Timeline(anim, ground=True, tolerance=CLOSE)
-    t.at(0, REST).at(1.2, FRONT_DOWN, ease="in", lag=LATE)
+    t.at(0, REST).at(1.2, p["front_down"], ease="in", lag=LATE)
     t.hold(until=1.6, lag={})
-    t.at(2.8, KNEELING, ease="in_out", lag=LATE)
+    t.at(2.8, p["kneeling"], ease="in_out", lag=LATE)
     t.hold(until=3.2, lag={})
-    t.at(4.6, ASLEEP, ease="in_out", lag=LATE)
+    t.at(4.6, p["asleep"], ease="in_out", lag=LATE)
     t.hold(until=WAKING_AT, lag={})
     w = WAKING_AT
-    t.at(w + 1.6, KNEELING, ease="in_out", lag=LATE)
+    t.at(w + 1.6, p["kneeling"], ease="in_out", lag=LATE)
     t.hold(until=w + 2.2, lag={})
-    t.at(w + 3.6, FRONT_DOWN, ease="in_out", lag=LATE)
+    t.at(w + 3.6, p["front_down"], ease="in_out", lag=LATE)
     t.hold(until=w + 3.9, lag={})
     t.at(w + 5.4, REST, ease="out", lag=LATE)
     t.hold(until=18.0, lag={})
@@ -298,15 +345,15 @@ def sleep(mob):
     t.write()
 
 
-def dash(mob):
+def dash(mob, p=None):
     """A crouch on the hind legs, the push, one long galloping bound, landing on the fore legs and
     back into the stance. The game moves the mob forward; the clip only lifts the body a little."""
     anim = mob.animation("dash", 1.6, "once")
     t = Timeline(anim, tolerance=CLOSE)
-    t.at(0, REST).at(0.3, CROUCH, ease="out", lag=LATE)
-    t.at(0.5, PUSH, ease="in", lag=LATE)
-    t.at(0.75, FLIGHT, ease="out", lag=LATE)
-    t.at(0.95, REACH, ease="in", lag=LATE)
+    t.at(0, REST).at(0.3, p["crouch"], ease="out", lag=LATE)
+    t.at(0.5, p["push"], ease="in", lag=LATE)
+    t.at(0.75, p["flight"], ease="out", lag=LATE)
+    t.at(0.95, p["reach"], ease="in", lag=LATE)
     t.at(1.45, REST, ease="out", lag=LATE)
     t.hold(until=1.6, lag={})
     t.write()
