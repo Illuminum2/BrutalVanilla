@@ -4,7 +4,7 @@ rig = "quadruped"
 tier = "common"
 real_animal = "Eurasian otter (Lutra lutra)"
 habitat = "Rivers, lakes and coasts with cover"
-size = { length = 1.2, height = 0.35, width = 0.3 }   # blocks, standing
+size = { length = 1.45, height = 0.44, width = 0.38 }   # blocks, standing
 neighbours = ["fox", "axolotl"]
 stage = "animated"
 source = "script"
@@ -27,10 +27,10 @@ eat_ground = "Pins the food with the front paws, bites and chews with the head t
 sleep = "Lies down on the belly and curls head and tail round to the left; slow breathing (the loop); uncurls, stretches, shakes"
 
 [play]
-swim = { claims = ["tail", "tail_tip"] }
-lookout = { loop = [0.8, 4.3], claims = ["body", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "tail_tip"] }
+swim = { claims = ["tail"] }
+lookout = { loop = [0.8, 4.3], claims = ["body", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail"] }
 eat_ground = { loop = [0.7, 2.9], claims = ["head"] }
-sleep = { loop = [2.2, 6.2], hurry = { from = 7.6, to = 8.5, least = 0.5 }, claims = ["body", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "tail_tip"] }
+sleep = { loop = [2.2, 6.2], hurry = { from = 7.6, to = 8.5, least = 0.5 }, claims = ["body", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail"] }
 sniff = { every = [6, 20] }
 
 [planned]

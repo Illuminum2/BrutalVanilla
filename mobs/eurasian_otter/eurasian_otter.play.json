@@ -13,8 +13,7 @@
         "head",
         "hind_leg_left",
         "hind_leg_right",
-        "tail",
-        "tail_tip"
+        "tail"
       ],
       "claims": [
         "body",
@@ -36,8 +35,7 @@
         "head",
         "hind_leg_left",
         "hind_leg_right",
-        "tail",
-        "tail_tip"
+        "tail"
       ],
       "claims": [
         "body",
@@ -59,8 +57,7 @@
         "head",
         "hind_leg_left",
         "hind_leg_right",
-        "tail",
-        "tail_tip"
+        "tail"
       ],
       "claims": [
         "body",
@@ -68,8 +65,7 @@
         "front_leg_right",
         "hind_leg_left",
         "hind_leg_right",
-        "tail",
-        "tail_tip"
+        "tail"
       ]
     },
     "breathe": {
@@ -123,8 +119,7 @@
         "head",
         "hind_leg_left",
         "hind_leg_right",
-        "tail",
-        "tail_tip"
+        "tail"
       ],
       "claims": [
         "body",
@@ -132,8 +127,7 @@
         "front_leg_left",
         "hind_leg_right",
         "hind_leg_left",
-        "tail",
-        "tail_tip"
+        "tail"
       ],
       "loop": [
         0.8,
@@ -172,8 +166,7 @@
         "head",
         "hind_leg_left",
         "hind_leg_right",
-        "tail",
-        "tail_tip"
+        "tail"
       ],
       "claims": [
         "body",
@@ -182,8 +175,7 @@
         "front_leg_left",
         "hind_leg_right",
         "hind_leg_left",
-        "tail",
-        "tail_tip"
+        "tail"
       ],
       "loop": [
         2.2,
