@@ -6,9 +6,9 @@ real_animal = "Scarlet macaw (Ara macao), the main coat; vanilla's other colours
 habitat = "Jungle canopy and forest edges"
 size = { length = 0.5, height = 0.6, width = 0.3 }   # blocks, standing
 neighbours = ["parrot", "chicken"]
-stage = "model"
+stage = "texture"
 source = "script"
-palettes = []
+palettes = ["parrot_red", "goblin_eye", "parrot_blue", "eagle_white", "heron_black"]
 authors = ["raphael"]
 tools = "build.py with a coding agent"
 

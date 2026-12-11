@@ -13,10 +13,17 @@
       "open_notes": [],
       "page_lang": "en",
       "stage": "model"
+    },
+    {
+      "at": "2026-12-11T12:31:58Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "texture"
     }
   ],
   "mob": "parrot",
-  "next": 3,
+  "next": 4,
   "notes": [
     {
       "camera": null,
@@ -196,6 +203,50 @@
         "sheet": false,
         "tab": "model"
       }
+    },
+    {
+      "camera": null,
+      "created": "2026-12-11T12:31:44Z",
+      "model": null,
+      "number": 3,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-11T12:30:19Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Keep both"
+              ],
+              "text": ""
+            },
+            "header": "New ramps",
+            "kind": "single",
+            "options": [
+              {
+                "description": "",
+                "label": "Keep both",
+                "recommended": false
+              },
+              {
+                "description": "",
+                "label": "Change them (say how in a note)",
+                "recommended": false
+              }
+            ],
+            "question": "Two new colour ramps were made for the macaw: parrot_red (scarlet) and parrot_blue (flight feathers). Keep them?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-11T12:31:48Z",
+        "change": null,
+        "text": "Kept: parrot_red and parrot_blue stay as they are, listed in style/palettes/README.md."
+      },
+      "stage": "texture",
+      "status": "resolved",
+      "text": ""
     }
   ]
 }

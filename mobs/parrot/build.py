@@ -40,6 +40,8 @@ face, F bare face, K bill, 2 wide, the skull's bottom 2 rows; the hook's tip pai
 
 from brutalvanilla.build import Box, Model, Part, mirror
 
+import texture
+
 PERCH = 45            # degrees the body is tipped up about the hips at rest
 TAIL = -50            # degrees the tail is raised against the body line: held a little above level, off the ground, as a macaw on the ground
 FOLD = (0, -90, 90)   # the right wing's rest rotation: spread -> folded along the flank
@@ -70,4 +72,7 @@ def build():
     wing.add(Box("wing_right", (7, 1, 4))).at((1, 5, -2))   # 1 into the shoulder
     body.add(wing)
     body.add(mirror(wing))
+
+    mob.add_texture(mob.name, texture.paint(mob))
+    mob.add_texture(f"{mob.name}_blink", texture.paint(mob, blink=True))
     return mob
