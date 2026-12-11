@@ -1,0 +1,20 @@
+id = "dromedary"
+name = "Dromedary"
+rig = "quadruped"
+tier = "signature"
+real_animal = "Dromedary (Camelus dromedarius)"
+habitat = "Sand and stone desert, dry scrub and oases"
+size = { length = 2.6, height = 2.4, width = 0.9 }   # blocks, standing
+neighbours = ["camel", "horse"]
+stage = "concept"
+source = "script"
+palettes = []
+authors = ["AntonGschwendtner"]
+tools = "build.py with a coding agent"
+
+[forms]
+young = "calf with long thin legs, a woolly coat and only a small hump"
+
+[coats]
+pale = "near-white coat; sand desert"
+dark = "dark brown coat; stone desert and scrub"
