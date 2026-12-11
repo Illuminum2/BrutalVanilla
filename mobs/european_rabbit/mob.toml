@@ -6,7 +6,7 @@ real_animal = "European rabbit (Oryctolagus cuniculus)"
 habitat = "Meadows, flower fields, woodland edges, deserts and snowy plains"
 size = { length = 0.5, height = 0.4, width = 0.3 }   # blocks, standing
 neighbours = ["rabbit", "fox", "chicken"]
-stage = "concept"
+stage = "model"
 source = "script"
 palettes = []
 authors = ["AntonGschwendtner"]

@@ -6,6 +6,13 @@
       "open_notes": [],
       "page_lang": "de",
       "stage": "concept"
+    },
+    {
+      "at": "2026-12-11T11:42:53Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "de",
+      "stage": "model"
     }
   ],
   "mob": "european_rabbit",
@@ -115,7 +122,7 @@
         "text": "Answers taken: alert with a two-foot thump; all five coats (dark, snow, spotted, gold, salt), with gold and salt added to the variant vocabulary; the young form. The snow coat is recorded under Contributor decisions in behaviour.md. check is clean."
       },
       "stage": "concept",
-      "status": "resolved",
+      "status": "accepted",
       "text": ""
     }
   ]
