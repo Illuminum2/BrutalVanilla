@@ -47,6 +47,7 @@ graze = { loop = [0.75, 2.75], claims = ["head"] }    # eight nods: way in 0.75 
 | Bison (large, a neck part) | 1.0 s | 55 degrees, the neck 33 | `wave(3, 0.8)` | 1.35 to 3.75, three nods |
 | Rhinoceros (large) | 1.2 s | 27 degrees | `1.5 + wave(1.5, 0.8)`, a sweep `wave(7, 3.2)` | 1.6 to 4.8, one sweep, four nods |
 | Marmot (small) | 0.6 s | 26 degrees | `wave(3, 0.25)` | 0.75 to 2.75, eight nods |
+| Donkey (medium, a neck part) | 1.2 s | neck 100, head back up 45 (foal: 90, 40) | a pull every second, jaw `-3 + wave(3, 0.5)` | 1.5 to 3.5, two pulls |
 
 - The loop section starts after the chewing has faded in (`between`
   fades over 0.15 s) and spans a whole number of nods, at least one
@@ -81,6 +82,23 @@ graze = { loop = [0.75, 2.75], claims = ["head"] }    # eight nods: way in 0.75 
   the old advice to keep the loop short, with more than a second of
   chewing left in the way out. Now eight nods, 0.75 to 2.75 s. The hold carries all the
   chewing; nothing in the game needs it short.
+
+- **A short neck over the forelegs cannot reach the ground** (donkey,
+  2026-12): neck 13 long, its base right above the forelegs. Neck turned
+  down far enough for the muzzle to touch, the head swung back into the
+  forelegs by a texel or two. Scan neck and head angles in numbers (the
+  lowest muzzle point and the depth into the legs below the chest) and
+  take the lowest muzzle that stays clear. Lifting the head back up
+  against the neck is what keeps the muzzle in front of the legs.
+- **The neck must leave the chest through its front face** (donkey,
+  2026-12, note 16): at neck -115 the muzzle came to 1.8 texels above the
+  ground, but the neck's underside came out below the chest's lower front
+  edge, which shows as the neck clipping through the chest's bottom. In
+  the same scan, also print the lowest neck point just in front of the
+  chest and keep it above the chest's bottom: -100 on the adult (neck
+  leaves at y 13.2, chest bottom 12; muzzle 3.5 up), -90 on the foal,
+  whose chest is only 6 deep. A muzzle a few texels above the grass reads
+  fine.
 
 ## Examples
 
