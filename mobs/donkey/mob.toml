@@ -1,0 +1,20 @@
+id = "donkey"
+name = "Donkey"
+rig = "quadruped"
+tier = "common"
+real_animal = "Donkey (Equus asinus)"
+habitat = "Dry grassland, savanna and meadows"
+size = { length = 1.9, height = 1.4, width = 0.6 }   # blocks, standing
+neighbours = ["donkey", "horse"]
+stage = "concept"
+source = "script"
+palettes = []
+authors = ["Daniel Sonnleitner"]
+tools = "build.py with a coding agent"
+
+[forms]
+young = "foal with long legs, a short body and a fluffy coat"
+
+[coats]
+dark = "dark brown coat; any place it lives"
+pale = "light grey to white coat; dry places"
