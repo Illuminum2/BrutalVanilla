@@ -262,6 +262,11 @@ kind = "motion"
 play = "action"
 means = "The tail rises and slaps the water flat, the body tips into a dive"
 
+[float]
+kind = "motion"
+play = "action"
+means = "Lying still and flat at the water's surface, legs spread, often chewing food brought up from a dive (the loop section), then tucking back into the swim"
+
 [death_roll]
 kind = "motion"
 play = "action"

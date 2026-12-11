@@ -12,8 +12,19 @@ palettes = []
 authors = ["Illuminum2"]
 tools = "build.py with a coding agent"
 
+[animations]
+swim = "Front feet row in turn, the hind feet and tail trailing and steering, eyes shut"
+walk = "A slow sprawled four-beat walk, the body swinging side to side, front webbing folded"
+run = "A quick sprawled trot to the water, the tail bouncing"
+breathe = "The flat body widens and narrows"
+sway = "The head drifts a little to each side and nods"
+graze = "Foraging under water: nose-down, the bill swept side to side over the bottom (the loop)"
+float = "Lying flat at the surface after a dive, legs spread, chewing (the loop)"
+dig = "Scraping into an earth bank with the front claws in turn, the hind feet pushing the earth back"
+sleep = "Curls up with the tail folded under; asleep, breathing slowly (the loop); uncurls and stretches"
+
 [forms]
-young = "puggle with a short soft bill, a round body and a short tail"
+young = "a juvenile just out of the burrow: adult proportions, a slightly shorter bill, softer and fluffier fur"
 
 [coats]
 shiny = "fur glowing blue-green, as a real platypus looks under ultraviolet light, the bill and feet staying dark; rare, about 1 in 100 anywhere it lives"

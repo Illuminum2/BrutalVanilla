@@ -1,0 +1,64 @@
+{
+  "events": [
+    {
+      "at": "2026-12-11T21:53:34Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "concept"
+    }
+  ],
+  "mob": "platypus",
+  "next": 2,
+  "notes": [
+    {
+      "camera": null,
+      "created": "2026-12-11T21:52:21Z",
+      "model": null,
+      "number": 1,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-11T21:51:30Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "A real juvenile: adult proportions, slightly shorter bill, softer fur"
+              ],
+              "text": ""
+            },
+            "header": "Young form",
+            "kind": "single",
+            "options": [
+              {
+                "description": "",
+                "label": "Keep the idea's puggle look (rounder, short bill), a stylised young",
+                "recommended": false
+              },
+              {
+                "description": "",
+                "label": "A real juvenile: adult proportions, slightly shorter bill, softer fur",
+                "recommended": false
+              },
+              {
+                "description": "",
+                "label": "No young form: the game scales the adult",
+                "recommended": false
+              }
+            ],
+            "question": "Real juveniles leave the burrow fully furred at about 80% of adult length, close to a small adult; the hairless puggle never leaves the burrow. The idea asks for a puggle look (short soft bill, round body, short tail). Which young form?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-11T21:52:26Z",
+        "change": "5b4b96709741",
+        "text": "Young form set to a real juvenile: adult proportions, a slightly shorter bill, softer fur (card [forms] and behaviour.md)."
+      },
+      "stage": "concept",
+      "status": "resolved",
+      "text": ""
+    }
+  ]
+}
