@@ -35,7 +35,9 @@ Part list (texels, width x height x length; x = right, y = up, z = back):
                           the neck's wool, so no bare neck shows and the ears just come out of it
     coat_winter_hood      in wool_head: 10 x 4 x 6 round the poll, a texel in front of the brow
                           and wider than the skull, just above the eyes and ears
-  The heights are chosen so no two of these boxes or the wool's share a face plane.
+  The heights are chosen so no two of these boxes or the wool's share a face plane. The ram has
+  no winter neck or hood: his fleece starts behind the horns (front 2 behind the wool's, top +4),
+  so the curls frame the face clear of the wool and stay inside the fleece when he sleeps.
 
 Proportion sheet (ratios of the wool body's length, 14; vanilla sheep: head 6 x 6 x 8 on a body
 16 long, wool 19.5 x 11.5 wide, legs 4 x 12 x 4; ours 2 x 8 x 2 bare, 4 x 4 x 4 with the wool sleeve):
@@ -97,9 +99,10 @@ EWE = dict(
 # The ram (form male): the ewe's body (the game scales his larger size), a heavier woolly neck,
 # 8 wide instead of 6, and lateral spiral horns curling back, down and forward round the ears.
 RAM = dict(EWE, neck_wool=(4, 2, 2), horns=True,
-           # in winter the neck's wool stays below the horns' bases and the hood between them, so the
-           # curls still show
-           winter=dict(EWE["winter"], neck=(2, 1, 1, 1, 1), hood=(6, 4, 4)))
+           # in winter no hood and no deeper neck wool, and the fleece starts behind the horns (2
+           # shorter in front than the wool, against the ewe's 3 longer), so the curls frame the
+           # face clear of the wool
+           winter=dict(EWE["winter"], fleece=(2, 4, 1, -2, 2), neck=None, hood=None))
 
 # The lamb (form young): a smaller, shorter body on legs as long as the ewe's, so they look long;
 # a larger head against the body; short tight wool, a texel all round and no sleeves on the legs.
@@ -109,14 +112,14 @@ LAMB = dict(EWE, torso=(6, 4, 8), wool=(1, 1, 1, 1, 1), neck=(2, 3, 3), skull=(4
 
 BODY = {None: EWE, "male": RAM, "young": LAMB}
 
-# The ram's horn on the right side, from the base on the head's top outward and back, down behind
-# the ear and forward under it: (size, corner) in texels relative to the skull's top back right
-# edge (x the skull's side, y its top, z its back). Each piece overlaps the one before and shares
-# no face plane with it.
-HORN = [((3, 3, 2), (-1, -1, -2)),      # the base, set into the skull at the poll's edge
-        ((2, 3, 4), (1, -2, -1)),       # out and back over the ear
-        ((2, 5, 3), (2, -6, 1)),        # down behind the ear
-        ((2, 2, 4), (3, -5, -2))]       # forward under it, the tip
+# The ram's horn on the right side, a thick curl of three boxes, each 3 texels thick: out and back
+# from the head's top, down behind the ear, forward under it beside the cheek. (size, corner) in
+# texels relative to the skull's top back right edge (x the skull's side, y its top, z its back).
+# Each box overlaps the one before by a texel and shares no face plane with it; the ridges are in
+# the texture.
+HORN = [((3, 3, 4), (-1, -1, -2)),      # the base, set into the skull at the poll's edge
+        ((3, 5, 3), (1, -5, 0)),        # down behind the ear
+        ((3, 3, 4), (2, -6, -3))]       # forward under the ear, the tip beside the cheek
 
 
 COATS = (None, "dark", "winter")
@@ -165,10 +168,11 @@ def build(form=None):
     # with it when the neck swings down (note 6)
     dw, dh, dd = m["neck_wool"]
     wool_neck.add(Box("wool_neck", (nw + dw, nh + dh, nd + dd))).at((-nw // 2 - dw // 2, neck_y - dh // 2, z0 - nd))
-    gw, low, high, fore, aft = m["winter"]["neck"]
-    coat = wool_neck.add(Part("coat_winter_neck", pivot=neck.pivot))
-    coat.add(Box("coat_winter_neck", (nw + dw + gw, nh + dh + low + high, nd + dd + fore + aft))).at(
-        (-nw // 2 - dw // 2 - gw // 2, neck_y - dh // 2 - low, z0 - nd - fore))
+    if m["winter"]["neck"]:
+        gw, low, high, fore, aft = m["winter"]["neck"]
+        coat = wool_neck.add(Part("coat_winter_neck", pivot=neck.pivot))
+        coat.add(Box("coat_winter_neck", (nw + dw + gw, nh + dh + low + high, nd + dd + fore + aft))).at(
+            (-nw // 2 - dw // 2 - gw // 2, neck_y - dh // 2 - low, z0 - nd - fore))
 
     # A hidden filler of wool in the chest's front, behind the woolly neck (docs/mobs/animating.md,
     # clips and gaps): buried at rest, it turns about half as far as the neck when the head goes down
@@ -189,9 +193,10 @@ def build(form=None):
     wool_head.add(Box("wool_head", m["poll"])).at((-pw // 2, neck_y + 1 + sh - 1, head_z - sd + 1))
     # the winter hood: from the poll's underside, a texel in front of the face, so it hangs over
     # the brow just above the eyes
-    fw, fh, fd = m["winter"]["hood"]
-    coat = wool_head.add(Part("coat_winter_hood", pivot=head.pivot))
-    coat.add(Box("coat_winter_hood", (fw, fh, fd))).at((-fw // 2, neck_y + 1 + sh - 1, head_z - sd - 1))
+    if m["winter"]["hood"]:
+        fw, fh, fd = m["winter"]["hood"]
+        coat = wool_head.add(Part("coat_winter_hood", pivot=head.pivot))
+        coat.add(Box("coat_winter_hood", (fw, fh, fd))).at((-fw // 2, neck_y + 1 + sh - 1, head_z - sd - 1))
 
     # ears out of the skull's sides, below the poll, held out sideways
     ew, eh, ed = m["ear"]
@@ -257,11 +262,11 @@ def ears(forward=0.0, up=0.0):
     return Pose(ear_right=rot(0, forward, up), ear_left=rot(0, -forward, -up))
 
 
-def poses(hips=(0, 8, 4), drop=6.0, turn=-55):
+def poses(hips=(0, 8, 4), drop=6.0, turn=-55, hood=True):
     """The poses for a model with its hind hips at `hips` (the body kneels about them), lying
     `drop` texels lower (the folded legs or their wool sleeves on the ground), the head turned
-    `turn` degrees back along the flank asleep. Every form has the ewe's legs, 8 long, so the other
-    offsets fit them all."""
+    `turn` degrees back along the flank asleep; hood: the model has the winter coat's hood and neck
+    wool. Every form has the ewe's legs, 8 long, so the other offsets fit them all."""
     folded = Pose(front_leg_right=rot(-85), front_leg_left=rot(-85))
     # the winter coat's hanging wool is lifted into the fleece as the body goes down, so it never
     # goes through the ground
@@ -281,8 +286,9 @@ def poses(hips=(0, 8, 4), drop=6.0, turn=-55):
         # Asleep: the head low and turned back along the right flank, the ears drooping. In the
         # winter coat the head goes into the fleece: the neck's wool and the hood shrink into it,
         # so they do not stand out across the back.
-        "sleeping": lying | Pose(neck=rot(-10, -70, 0), head=rot(-12, turn, 0), wool_scruff=rot(-5, -35, 0),
-                                 coat_winter_neck=scale(0.6), coat_winter_hood=scale(0.3)) | ears(-10, -25),
+        "sleeping": lying | Pose(neck=rot(-10, -70, 0), head=rot(-12, turn, 0), wool_scruff=rot(-5, -35, 0))
+                    | (Pose(coat_winter_neck=scale(0.6), coat_winter_hood=scale(0.3)) if hood else Pose())
+                    | ears(-10, -25),
         "front_up": Pose(front_leg_right=rot(-25), front_leg_left=rot(-45), neck=rot(8)),
         # Alert: head high, ears swung forward; the stamp lifts the right forefoot and drops it.
         "alert": Pose(neck=rot(14), head=rot(10)) | ears(35, 8),
@@ -296,12 +302,12 @@ POSES = poses()   # the ewe's, for preview --pose and measure --pose
 def fit(mob):
     """The poses for the model being built: its own hind hips; the lamb, without wool sleeves,
     lies 0.3 lower on its bare folded legs; the ram turns his head less far back asleep, so the
-    horns rest against the fleece instead of in it."""
+    horns rest against the fleece instead of in it, and has no winter hood."""
     _, y, z = mob.part("hind_leg_right").pivot
     names = {p.name for top in mob.parts for p in top.parts()}
     drop = 6.0 if "wool_front_leg_right" in names else 6.3
-    turn = -30 if "horn_right" in names else -55
-    return poses((0, y, z), drop, turn)
+    turn = -15 if "horn_right" in names else -55
+    return poses((0, y, z), drop, turn, hood="coat_winter_hood" in names)
 
 
 def walk(mob):

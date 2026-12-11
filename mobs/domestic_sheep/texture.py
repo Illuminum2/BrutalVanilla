@@ -97,10 +97,10 @@ def skin_rule(m):
 
 
 def horn_rule(p):
-    """The ram's horn: pale on top, darker under and behind, with ridges across it, a shade
-    either way every other texel along the curl."""
-    base = 2.0 + light(p) * 0.6
-    base += ((np.floor(p.y) + np.floor(p.z)) % 2 - 0.5) * 0.8      # the growth ridges
+    """The ram's horn: pale on top, darker under and behind, with a darker growth ridge across the
+    curl every third texel."""
+    base = 2.2 + light(p) * 0.6
+    base -= ((np.floor(p.y) + np.floor(p.z)) % 3 == 0) * 0.9      # the growth ridges
     base -= (p.joint < 1) * 0.6                                     # the base, where it leaves the head
     return np.clip(base, 0.3, 3.4)
 
@@ -169,7 +169,7 @@ def paint(model, blink=False, form=None, coat=None):
     # the face smoother, so its small faces keep to 3 or 4 shades around the eye and nose
     sheet.shade(FACE, break_up(skin_rule(m), shift=0.35, scale=2, speckle=0.02), cubes=face)
     if horns:
-        sheet.shade(HORN, break_up(horn_rule, shift=0.3, scale=2, speckle=0.02), cubes=horns)
+        sheet.shade(HORN, break_up(horn_rule, shift=0.3, scale=2, speckle=0.0), cubes=horns)
     sheet.shade(DARK, hoof, cubes=legs)
     nose = NOSE_LAMB if form == "young" else NOSE
     if coat == "dark":
