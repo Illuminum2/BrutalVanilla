@@ -35,9 +35,8 @@ Part list (texels, width x height x length; x = right, y = up, z = back):
                           the neck's wool, so no bare neck shows and the ears just come out of it
     coat_winter_hood      in wool_head: 10 x 4 x 6 round the poll, a texel in front of the brow
                           and wider than the skull, just above the eyes and ears
-  The heights are chosen so no two of these boxes or the wool's share a face plane. The ram has
-  no winter neck or hood: his fleece starts behind the horns (front 2 behind the wool's, top +4),
-  so the curls frame the face clear of the wool and stay inside the fleece when he sleeps.
+  The heights are chosen so no two of these boxes or the wool's share a face plane. The ram's
+  are sized round his horns (RAM): the curls stick out of the wool at the sides.
 
 Proportion sheet (ratios of the wool body's length, 14; vanilla sheep: head 6 x 6 x 8 on a body
 16 long, wool 19.5 x 11.5 wide, legs 4 x 12 x 4; ours 2 x 8 x 2 bare, 4 x 4 x 4 with the wool sleeve):
@@ -99,10 +98,12 @@ EWE = dict(
 # The ram (form male): the ewe's body (the game scales his larger size), a heavier woolly neck,
 # 8 wide instead of 6, and lateral spiral horns curling back, down and forward round the ears.
 RAM = dict(EWE, neck_wool=(4, 2, 2), horns=True,
-           # in winter no hood and no deeper neck wool, and the fleece starts behind the horns (2
-           # shorter in front than the wool, against the ewe's 3 longer), so the curls frame the
-           # face clear of the wool
-           winter=dict(EWE["winter"], fleece=(2, 4, 1, -2, 2), neck=None, hood=None))
+           # in winter the wool covers the back and top of his head as on the ewe, and the horns
+           # stick out of it at the sides: the fleece 2 in front of the wool, so the curls' down
+           # pieces stand half out of it; the neck's wool 10 wide and the hood 10 wide, so the base
+           # and the tip of each curl stick out a texel; fleece, neck and hood each end clear of the
+           # horns' faces (fleece top 21 over the base's 20, neck 19, hood 22)
+           winter=dict(EWE["winter"], fleece=(2, 5, 1, 2, 2), neck=(2, 1, 2, 1, 1), hood=(10, 5, 6)))
 
 # The lamb (form young): a smaller, shorter body on legs as long as the ewe's, so they look long;
 # a larger head against the body; short tight wool, a texel all round and no sleeves on the legs.
