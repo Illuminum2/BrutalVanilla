@@ -4,9 +4,9 @@ rig = "quadruped"
 tier = "common"
 real_animal = "Brazilian three-banded armadillo (Tolypeutes tricinctus)"
 habitat = "Savanna and dry badlands with scrub"
-size = { length = 0.7, height = 0.5, width = 0.45 }   # blocks, standing
+size = { length = 0.5, height = 0.38, width = 0.38 }   # blocks, standing; twice life (note 2)
 neighbours = ["armadillo", "rabbit"]
-stage = "concept"
+stage = "model"
 source = "script"
 palettes = []
 authors = ["Illuminum2"]

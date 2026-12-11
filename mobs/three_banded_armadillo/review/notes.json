@@ -6,10 +6,17 @@
       "open_notes": [],
       "page_lang": "en",
       "stage": "concept"
+    },
+    {
+      "at": "2026-12-11T22:19:42Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "model"
     }
   ],
   "mob": "three_banded_armadillo",
-  "next": 2,
+  "next": 7,
   "notes": [
     {
       "camera": null,
@@ -58,6 +65,207 @@
       },
       "stage": "concept",
       "status": "accepted",
+      "text": ""
+    },
+    {
+      "camera": null,
+      "created": "2026-12-11T21:50:17Z",
+      "model": null,
+      "number": 2,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-11T21:49:55Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Twice life: about 0.5 long, 0.38 high, 0.38 wide (8 x 6 x 6 texels), smaller than the marmot"
+              ],
+              "text": ""
+            },
+            "header": "Size",
+            "kind": "single",
+            "options": [
+              {
+                "description": "",
+                "label": "Twice life: about 0.5 long, 0.38 high, 0.38 wide (8 x 6 x 6 texels), smaller than the marmot",
+                "recommended": false
+              },
+              {
+                "description": "",
+                "label": "The card's vanilla size: 0.7 x 0.5 x 0.45 (11 x 8 x 7 texels), as a rework of vanilla's armadillo",
+                "recommended": false
+              }
+            ],
+            "question": "Size before I build: the real animal is about 25 cm head and body, 15 cm high. The card's 0.7 x 0.5 x 0.45 blocks (vanilla armadillo size) is 2.8 times life and larger than our marmot (real 50 cm, model 0.81 long), which the style guide allows only with the owner's word (max 2x for small animals). Which size?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-11T21:52:16Z",
+        "change": "459aeffa8800",
+        "text": "Card size 0.7 x 0.5 x 0.45 -> 0.5 x 0.38 x 0.38 blocks; model 6 wide, 6 high at the shell (8 with ears), 9 nose to rump, 9.7 with tail"
+      },
+      "stage": "model",
+      "status": "resolved",
+      "text": ""
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": true,
+        "grid": false,
+        "height": 961,
+        "part": null,
+        "pitch": 9.0,
+        "time": 0.0,
+        "width": 781,
+        "yaw": 96.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-11T21:58:33Z",
+      "model": "three_banded_armadillo.bbmodel",
+      "number": 3,
+      "page_lang": "en",
+      "point": null,
+      "reply": {
+        "at": "2026-12-11T21:59:28Z",
+        "change": "4c77469b6d34",
+        "text": "Legs 1x3x1 showing 2 -> 1x2x1 showing 1: the shields now hang a texel lower (y 1..5, bands y 2..6), so the dome step stays on top and the shell skirts reach lower; front legs moved under the shoulder shield (z -2..-1). Head moved out flush in front of the shield (skull y 1..4, z -5..-3) to keep no shared planes. Tail 2x2x2 -> 2x1x2, still drooping 25 deg. Overall 0.38 x 0.38 x 0.74 blocks (nose to rump 10 texels)."
+      },
+      "stage": "model",
+      "status": "resolved",
+      "text": "Legs slightly too high, tail slightly too thick",
+      "version": {
+        "built": "2026-12-11T21:56:42Z",
+        "hash": "dd93f072b343"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "model"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": true,
+        "grid": false,
+        "height": 961,
+        "part": null,
+        "pitch": 7.0,
+        "time": 0.0,
+        "width": 781,
+        "yaw": 52.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-11T22:02:05Z",
+      "model": "three_banded_armadillo.bbmodel",
+      "number": 4,
+      "page_lang": "en",
+      "point": null,
+      "reply": {
+        "at": "2026-12-11T22:02:29Z",
+        "change": "b77841173a25",
+        "text": "Bands 6x4x3 at y 2..6 -> 6x5x3 at y 1..6: the middle block now reaches down to the shields' bottom (y 1), so the underside is level along all 7 texels; the top still steps 1 texel up at the bands (shields top y 5, bands y 6). Legs, head and tail unchanged."
+      },
+      "stage": "model",
+      "status": "resolved",
+      "text": "Hmm now the underside is too curved, the middle block should extend downwards almost as far as the other two body blocks",
+      "version": {
+        "built": "2026-12-11T21:59:16Z",
+        "hash": "39e0995dda12"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "model"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": true,
+        "grid": false,
+        "height": 961,
+        "part": null,
+        "pitch": 3.0,
+        "time": 0.0,
+        "width": 781,
+        "yaw": 93.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-11T22:03:50Z",
+      "model": "three_banded_armadillo.bbmodel",
+      "number": 5,
+      "page_lang": "en",
+      "point": null,
+      "reply": {
+        "at": "2026-12-11T22:12:56Z",
+        "change": null,
+        "text": "Kept level, as answered in note 6: bands 6x5x3 at y 1..6, shields 6x4x2 at y 1..5; no change."
+      },
+      "stage": "model",
+      "status": "resolved",
+      "text": "The middle block extends 1-2 blocks too far downwards now",
+      "version": {
+        "built": "2026-12-11T22:02:23Z",
+        "hash": "7064d4dc2921"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "model"
+      }
+    },
+    {
+      "camera": null,
+      "created": "2026-12-11T22:12:49Z",
+      "model": null,
+      "number": 6,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-11T22:04:05Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Keep it level as now"
+              ],
+              "text": ""
+            },
+            "header": "Underside",
+            "kind": "single",
+            "options": [
+              {
+                "description": "",
+                "label": "1 texel above the shields again (bands y 2..6, shields y 1..5)",
+                "recommended": false
+              },
+              {
+                "description": "",
+                "label": "1 texel above, and the middle block a texel shorter on top too (bands y 2..5: no step on the back)",
+                "recommended": false
+              },
+              {
+                "description": "",
+                "label": "Keep it level as now",
+                "recommended": false
+              }
+            ],
+            "question": "Sizes are whole texels, so the middle block's bottom can only sit level with the shields (now: y 1) or 1 texel above them (the build before, which you found too curved: y 2). Which one, or something else?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-11T22:12:57Z",
+        "change": null,
+        "text": "Underside kept level (bands y 1..6)."
+      },
+      "stage": "model",
+      "status": "resolved",
       "text": ""
     }
   ]

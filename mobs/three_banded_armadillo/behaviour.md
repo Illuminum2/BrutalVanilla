@@ -25,8 +25,9 @@ What the idea leaves open, or the real animal does differently:
   (`eat_ground`, the head down and working; no tongue part).
 - The game turns the head to look and the ears to a sound; real ears
   barely flick, so no `ear_flick`.
-- Size: the card's 0.7 x 0.5 blocks keeps vanilla's armadillo size, as
-  a rework should; the real animal is about 0.35 m long with its tail.
+- Size: twice life (note 2), about 0.5 x 0.38 x 0.38 blocks; the real
+  animal is about 0.25 m head and body and 0.15 m high, so it stays
+  smaller than our marmot (real 0.5 m).
 
 ## Animations
 
