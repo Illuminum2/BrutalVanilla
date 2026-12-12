@@ -6,10 +6,18 @@
       "open_notes": [],
       "page_lang": "en",
       "stage": "concept"
+    },
+    {
+      "at": "2026-12-12T11:20:54Z",
+      "committed": "2026-12-12T11:21:15Z",
+      "kind": "ship",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "icon"
     }
   ],
   "mob": "fang",
-  "next": 2,
+  "next": 4,
   "notes": [
     {
       "camera": null,
@@ -82,6 +90,86 @@
       "stage": "concept",
       "status": "resolved",
       "text": ""
+    },
+    {
+      "camera": null,
+      "created": "2026-12-12T11:13:06Z",
+      "model": null,
+      "number": 2,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-12T11:10:55Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Shadow-side rim"
+              ],
+              "text": ""
+            },
+            "header": "Rim",
+            "kind": "single",
+            "options": [
+              {
+                "description": "The lower and right edges one or two steps darker, as on Antler; the lit upper edge stays light.",
+                "label": "Shadow-side rim",
+                "recommended": true
+              },
+              {
+                "description": "A darker edge all round the tooth.",
+                "label": "Full dark rim",
+                "recommended": false
+              },
+              {
+                "description": "Only the shading inside the tooth; the outline is its own edge.",
+                "label": "No rim",
+                "recommended": false
+              }
+            ],
+            "question": "The style guide has no rule yet for a sprite's rim. Vanilla's bone and flint have a darker edge. Should the fang get a darker rim? (Antler took a rim on the shadow side only.)"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-12T11:15:55Z",
+        "change": "4ddd49cf4596",
+        "text": "Drawn with a rim on the shadow side only: the lower and right edges of the crown in crown steps 1 and 0, the root's in root step 0; the upper-left edges stay light."
+      },
+      "stage": "icon",
+      "status": "resolved",
+      "text": ""
+    },
+    {
+      "camera": null,
+      "created": "2026-12-12T11:16:18Z",
+      "model": null,
+      "number": 3,
+      "page_lang": "en",
+      "point": null,
+      "reply": {
+        "at": "2026-12-12T11:18:21Z",
+        "change": "de3aa401e7fa",
+        "text": "Redrawn as a real canine (changes every member): the crown is now pale enamel (crown ramp boar_tusk -> crocodile_tooth), the root a darker, duller ivory (root ramp bear_muzzle -> boar_tusk) instead of the brown that read as a handle. The neck at (7,9) is a straight line across the tooth (x - y = -3), the root as wide as the crown there, with no lip; the root tapers to a point at (2,14). The tooth curves gently: its upper edge flattens towards the tip at (14,1). Sabre and shark overlays redrawn to fit. If something else looks off, say which part: the curve, the root, the colours or the size."
+      },
+      "stage": "icon",
+      "status": "resolved",
+      "target": {
+        "item": "fang",
+        "kind": "texel",
+        "texels": [
+          [
+            7,
+            9
+          ]
+        ]
+      },
+      "text": "make it more realistic it looks off",
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "icon"
+      }
     }
   ]
 }
