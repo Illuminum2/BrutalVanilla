@@ -1,0 +1,9 @@
+id = "tusk"
+name = "Tusk"
+what = "A tusk of ivory: a rare material for carving and trophies"
+neighbours = ["bone", "goat_horn"]
+parts = ["icon"]
+stage = "concept"
+palettes = []
+authors = ["raphael"]
+tools = "icon.py with a coding agent"
