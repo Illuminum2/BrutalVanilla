@@ -1,0 +1,9 @@
+id = "antler"
+name = "Antler"
+what = "A shed or taken antler: a material for tool handles, points and trophies"
+neighbours = ["bone", "stick"]
+parts = ["icon"]
+stage = "concept"
+palettes = []
+authors = ["raphael"]
+tools = "icon.py with a coding agent"
