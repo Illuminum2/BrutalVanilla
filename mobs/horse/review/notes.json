@@ -27,10 +27,18 @@
       "open_notes": [],
       "page_lang": "en",
       "stage": "animated"
+    },
+    {
+      "at": "2026-12-12T10:55:40Z",
+      "committed": "2026-12-12T10:57:20Z",
+      "kind": "ship",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "animated"
     }
   ],
   "mob": "horse",
-  "next": 12,
+  "next": 14,
   "notes": [
     {
       "camera": null,
@@ -708,6 +716,166 @@
       "stage": "texture",
       "status": "accepted",
       "text": ""
+    },
+    {
+      "camera": {
+        "animation": "graze",
+        "flat": false,
+        "grid": false,
+        "height": 750,
+        "part": null,
+        "pitch": 6.0,
+        "time": 3.15,
+        "width": 853,
+        "yaw": 280.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-12T10:45:28Z",
+      "model": "horse.bbmodel",
+      "number": 12,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 189,
+        "frames": 337,
+        "length": 5.6,
+        "playing": true
+      },
+      "point": {
+        "cube": "chest",
+        "face": "north",
+        "part": "body",
+        "pivot": [
+          0.0,
+          20.0,
+          0.0
+        ],
+        "pixel": [
+          565,
+          320
+        ],
+        "position": [
+          1.12,
+          21.77,
+          -14.0
+        ],
+        "side": "front",
+        "texel": [
+          18,
+          17
+        ]
+      },
+      "reply": {
+        "at": "2026-12-12T10:52:52Z",
+        "change": "ed6e940d4975",
+        "evidence": {
+          "region": [
+            533,
+            288,
+            597,
+            352
+          ],
+          "region_changed": 786,
+          "region_pixels": 4096,
+          "view_changed": 25506,
+          "view_pixels": 639750
+        },
+        "text": "The neck slid 9 texels forward out of the chest and touched only its front edge. It now slides 7 forward (graze and the pulls), so its base stays 2.2 texels deep in the chest's front (2.5 on a pull, was 0.2). The head is still 0.9 clear of the forelegs and the muzzle still reaches y 0.8. The foal's graze uses the same pose."
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": "his body and neck do not have a connection right here",
+      "version": {
+        "built": "2026-12-12T10:43:48Z",
+        "hash": "77e8d374d5ef"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 189,
+        "playing": true,
+        "sheet": false,
+        "tab": "variants"
+      }
+    },
+    {
+      "camera": {
+        "animation": "rear",
+        "flat": false,
+        "grid": false,
+        "height": 750,
+        "part": null,
+        "pitch": 2.0,
+        "time": 2.7667,
+        "width": 853,
+        "yaw": 230.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-12T10:47:31Z",
+      "model": "horse.bbmodel",
+      "number": 13,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 166,
+        "frames": 205,
+        "length": 3.4,
+        "playing": false
+      },
+      "point": {
+        "cube": "rump",
+        "face": "down",
+        "part": "body",
+        "pivot": [
+          0.0,
+          20.0,
+          0.0
+        ],
+        "pixel": [
+          320,
+          357
+        ],
+        "position": [
+          1.37,
+          19.1,
+          7.2
+        ],
+        "side": "underside",
+        "texel": [
+          77,
+          4
+        ]
+      },
+      "reply": {
+        "at": "2026-12-12T10:52:52Z",
+        "change": "ed6e940d4975",
+        "evidence": {
+          "region": [
+            288,
+            325,
+            352,
+            389
+          ],
+          "region_changed": 2376,
+          "region_pixels": 4096,
+          "view_changed": 49653,
+          "view_pixels": 639750
+        },
+        "text": "The hind legs were held planted on the ground through the whole clip. When the buck lifted the rump 4.4 texels, the tool pulled the legs down out of it (86 square texels of hidden leg came out). They are not planted any more: the poses already turn them back against the body, so the hooves stay within 0.1 texel of the ground while it rears. In the buck they now kick out behind, still 4 deep in the rump (hooves up to 6 texels off the ground at 2.9 s)."
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": "his legs and body are disconnected",
+      "version": {
+        "built": "2026-12-12T10:43:48Z",
+        "hash": "77e8d374d5ef"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 166,
+        "playing": false,
+        "sheet": false,
+        "tab": "variants"
+      }
     }
   ]
 }

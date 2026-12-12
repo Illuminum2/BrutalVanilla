@@ -64,14 +64,27 @@ LEGS = (
     ("front", (4, 9, 4), (1, 8, -12), (3, 17, -10), 8, (3, 3), (2, -11)),
     ("hind", (3, 9, 5), (1, 10, 6), (3, 19, 8), 10, (3, 3), (1, 7)),
 )
+# The foal (form young): the same leg lengths under a body 4 shorter and 2 shallower, so the legs read
+# very long; the legs a texel slimmer, the cannons spindly; the hind legs 4 further forward with the rump.
+FOAL_LEGS = (
+    ("front", (3, 10, 3), (1, 8, -12), (3, 17, -10), 8, (2, 2), (2, -11)),
+    ("hind", (3, 10, 4), (1, 10, 2), (3, 19, 4), 10, (2, 2), (2, 3)),
+)
 
 
 def build(form=None):
+    """The main model (the adult), or the form "young": the foal, with very long legs, a short body
+    and a short brush of a mane and tail."""
+    foal = form == "young"
     mob = Model("horse")
 
     body = mob.add(Part("body", pivot=(0, 20, 0)))
-    body.add(Box("chest", (12, 11, 14))).at((-6, 14, -14))
-    body.add(Box("rump", (10, 10, 12))).at((-5, 15, 0))
+    if foal:
+        body.add(Box("chest", (10, 9, 11))).at((-5, 16, -14))
+        body.add(Box("rump", (10, 8, 10))).at((-5, 17, -3))
+    else:
+        body.add(Box("chest", (12, 11, 14))).at((-6, 14, -14))
+        body.add(Box("rump", (10, 10, 12))).at((-5, 15, 0))
 
     # The neck turns about the middle of its base, so the base stays in the chest from graze to rear.
     neck = body.add(Part("neck", pivot=(0, NECK_BASE + 2, -10), rotation=(NECK_LEAN, 0, 0)))
@@ -79,7 +92,7 @@ def build(form=None):
     neck.add(Box("neck", (NECK_WIDTH, NECK_LENGTH + 3, NECK_DEPTH))).at((-NECK_WIDTH // 2, NECK_BASE - 3, -7 - NECK_DEPTH))
     top = NECK_BASE + NECK_LENGTH
     mane = neck.add(Part("mane", pivot=(0, top, -7)))
-    mane.add(Box("mane", (2, NECK_LENGTH, 2))).at((-1, NECK_BASE, -8))   # 1 inside the neck's back, 1 proud
+    mane.add(Box("mane", (2, NECK_LENGTH, 2))).at((-1, NECK_BASE, -8))   # 1 inside the neck's back, 1 proud (the foal's brush painted)
 
     head = neck.add(Part("head", pivot=(0, top, -11), rotation=(HEAD_TILT, 0, 0)))
     head.add(Box("skull", (6, 6, 7))).at((-3, top - 3, -15))   # back on the mane: no step on the neck's top (note 8)
@@ -89,7 +102,7 @@ def build(form=None):
     ear.add(Box("ear_right", (2, 3, 1))).at((1, top + 2, -10))   # one row inside the skull's top
     head.add(mirror(ear))
 
-    for end, size, corner, pivot, joint, (sw, sl), (sx, sz) in LEGS:
+    for end, size, corner, pivot, joint, (sw, sl), (sx, sz) in FOAL_LEGS if foal else LEGS:
         x, y, z = corner
         leg = Part(f"{end}_leg_right", pivot=pivot)
         leg.add(Box(f"{end}_leg_right", size)).at(corner)
@@ -98,15 +111,19 @@ def build(form=None):
         body.add(leg)
         body.add(mirror(leg))
 
-    tail = body.add(Part("tail", pivot=(0, 24, 12), rotation=(TAIL_LIFT, 0, 0)))
-    tail.add(Box("tail", (4, 13, 2))).at((-2, 12, 11))   # its top 1 inside the rump's back
+    back = 8 if foal else 12   # the rump's back
+    tail = body.add(Part("tail", pivot=(0, 24, back), rotation=(TAIL_LIFT, 0, 0)))
+    tail.add(Box("tail", (4, 7 if foal else 13, 2))).at((-2, 17 if foal else 12, back - 1))   # its top 1 inside the rump's back
 
     for animate in (walk, trot, run, breathe, sway, gestures, graze, rear, leap, sleep):
         animate(mob)
 
+    # One texture per coat of the card, for every model: the main one and the foal's (building.md).
     name = mob.name if form is None else f"{mob.name}_{form}"
-    mob.add_texture(name, texture.paint(mob, form=form))
-    mob.add_texture(f"{name}_blink", texture.paint(mob, blink=True, form=form))
+    for coat in texture.COATS:
+        coat_name = name if coat is None else f"{name}_{coat}"
+        mob.add_texture(coat_name, texture.paint(mob, form=form, coat=coat))
+        mob.add_texture(f"{coat_name}_blink", texture.paint(mob, blink=True, form=form, coat=coat))
     return mob
 
 
@@ -237,48 +254,63 @@ def legs(front, hind, front_shin=None, hind_shin=None):
     return right | right.mirrored()
 
 
-# Grazing: the long neck down to the grass, the right foreleg a step forward (as horses stand to graze).
-# The short neck (note 6) reaches the grass only by sliding forward and down out of the chest as it
-# turns (its base is 4 deep in the chest at rest): muzzle at y 0.8.
-GRAZE = Pose(neck=rot(-108) + pos(0, -6, -9), head=rot(30), mane=rot(4), front_leg_right=rot(22) + pos(0, -0.5, 0))
-GRAZE_PULL = GRAZE | Pose(neck=rot(-100) + pos(0, -6, -9), head=rot(36))
-# Rearing: the body up about the hind hips, the hind legs under it, the forelegs tucked and pawing.
-REARED = (Pose(body=rot(45, about=HIND_HIPS), neck=rot(-20), head=rot(-10), tail=rot(-35)) | EARS_BACK
-          | legs(rot(40), rot(-45), rot(-90), rot(20)))
-PAW = REARED | legs(rot(10), rot(-45), rot(-60), rot(20))
-# Bucking as it drops back: the front down, the hind legs kicking out behind.
-BUCK = (Pose(body=rot(-14, about=FRONT_HIPS), neck=rot(-10), head=rot(-10), tail=rot(-40)) | EARS_BACK
-        | legs(rot(10), rot(-40), rot(0), rot(10)))
-# The jump under a rider: the game lifts the horse, so the poses only (no arc; clips/leap.md).
-GATHER = Pose(body=rot(8, about=HIND_HIPS), neck=rot(8), head=rot(4)) | legs(rot(10), rot(-8), rot(-30), None)
-TAKE_OFF = Pose(body=rot(20, about=HIND_HIPS), neck=rot(-6), tail=rot(-20)) | legs(rot(40), rot(-35), rot(-100), rot(0))
-TUCKED = Pose(body=rot(0), neck=rot(-10), head=rot(-4), tail=rot(-30)) | legs(rot(45), rot(-10), rot(-110), rot(60))
-REACH = Pose(body=rot(-12, about=FRONT_HIPS), neck=rot(6), head=rot(4), tail=rot(-25)) | legs(rot(25), rot(-30), rot(-10), rot(30))
-LAND = Pose(body=rot(-6, about=FRONT_HIPS), neck=rot(4), tail=rot(-10)) | legs(rot(5), rot(-15), rot(0), rot(10))
-# Lying down, front first: onto the knees, then the hind end sinks; legs folded under (behaviour.md).
-KNEEL = Pose(body=rot(-23, about=HIND_HIPS), neck=rot(14), head=rot(4)) | legs(rot(23), rot(23), rot(-95), None)
-SINK = Pose(body=rot(-10, about=HIND_HIPS) + pos(0, -5, 2), neck=rot(8)) | legs(rot(50), rot(40, -5, 0), rot(-130), rot(-90))
-# Lying: the forearms forward, the cannons folded back under them; the gaskins forward along the
-# belly, the cannons folded back under the hocks (a grid search over the angles for the feet on the
-# ground and the least of the folded legs inside the body).
-LYING_AWAKE = (Pose(body=pos(0, -9, 3), neck=rot(6), head=rot(2), tail=rot(8))
-               | legs(rot(70), rot(50, -10, 0), rot(-150), rot(-120)))
-LYING = LYING_AWAKE | Pose(neck=rot(-14), head=rot(-6), ear_right=rot(-10, -20, 15), ear_left=rot(-10, 20, -15))
-STRETCH = Pose(neck=rot(14), head=rot(10)) | EARS_BACK
-POSES = {"graze": GRAZE, "graze_pull": GRAZE_PULL, "reared": REARED, "paw": PAW, "buck": BUCK, "gather": GATHER,
-         "take_off": TAKE_OFF, "tucked": TUCKED, "reach": REACH, "land": LAND, "kneel": KNEEL, "sink": SINK,
-         "lying_awake": LYING_AWAKE, "lying": LYING, "stretch": STRETCH}
+def make_poses(hind=HIND_HIPS, front=FRONT_HIPS, drop=9):
+    """The action poses for a model with these hip pivots, its body lowered by `drop` lying down
+    (the main model's or a form's, so the poses fit every form)."""
+    # Grazing: the long neck down to the grass, the right foreleg a step forward (as horses stand to graze).
+    # The short neck (note 6) reaches the grass only by sliding forward and down as it turns (its base
+    # is 4 deep in the chest at rest): 7 forward keeps its base 2 deep in the chest's front (note 12)
+    # and the head clear of the forelegs; muzzle at y 0.8.
+    GRAZE = Pose(neck=rot(-108) + pos(0, -6, -7), head=rot(30), mane=rot(4), front_leg_right=rot(22) + pos(0, -0.5, 0))
+    GRAZE_PULL = GRAZE | Pose(neck=rot(-100) + pos(0, -6, -7), head=rot(36))
+    # Rearing: the body up about the hind hips, the hind legs under it, the forelegs tucked and pawing.
+    REARED = (Pose(body=rot(45, about=hind), neck=rot(-20), head=rot(-10), tail=rot(-35)) | EARS_BACK
+              | legs(rot(40), rot(-45), rot(-90), rot(20)))
+    PAW = REARED | legs(rot(10), rot(-45), rot(-60), rot(20))
+    # Bucking as it drops back: the front down, the hind legs kicking out behind.
+    BUCK = (Pose(body=rot(-14, about=front), neck=rot(-10), head=rot(-10), tail=rot(-40)) | EARS_BACK
+            | legs(rot(10), rot(-40), rot(0), rot(10)))
+    # The jump under a rider: the game lifts the horse, so the poses only (no arc; clips/leap.md).
+    GATHER = Pose(body=rot(8, about=hind), neck=rot(8), head=rot(4)) | legs(rot(10), rot(-8), rot(-30), None)
+    TAKE_OFF = Pose(body=rot(20, about=hind), neck=rot(-6), tail=rot(-20)) | legs(rot(40), rot(-35), rot(-100), rot(0))
+    TUCKED = Pose(body=rot(0), neck=rot(-10), head=rot(-4), tail=rot(-30)) | legs(rot(45), rot(-10), rot(-110), rot(60))
+    REACH = Pose(body=rot(-12, about=front), neck=rot(6), head=rot(4), tail=rot(-25)) | legs(rot(25), rot(-30), rot(-10), rot(30))
+    LAND = Pose(body=rot(-6, about=front), neck=rot(4), tail=rot(-10)) | legs(rot(5), rot(-15), rot(0), rot(10))
+    # Lying down, front first: onto the knees, then the hind end sinks; legs folded under (behaviour.md).
+    KNEEL = Pose(body=rot(-23, about=hind), neck=rot(14), head=rot(4)) | legs(rot(23), rot(23), rot(-95), None)
+    SINK = Pose(body=rot(-10, about=hind) + pos(0, -5, 2), neck=rot(8)) | legs(rot(50), rot(40, -5, 0), rot(-130), rot(-90))
+    # Lying: the forearms forward, the cannons folded back under them; the gaskins forward along the
+    # belly, the cannons folded back under the hocks (a grid search over the angles for the feet on the
+    # ground and the least of the folded legs inside the body).
+    LYING_AWAKE = (Pose(body=pos(0, -drop, 3), neck=rot(6), head=rot(2), tail=rot(8))
+                   | legs(rot(70), rot(50, -10, 0), rot(-150), rot(-120)))
+    LYING = LYING_AWAKE | Pose(neck=rot(-14), head=rot(-6), ear_right=rot(-10, -20, 15), ear_left=rot(-10, 20, -15))
+    STRETCH = Pose(neck=rot(14), head=rot(10)) | EARS_BACK
+    return {"graze": GRAZE, "graze_pull": GRAZE_PULL, "reared": REARED, "paw": PAW, "buck": BUCK, "gather": GATHER,
+            "take_off": TAKE_OFF, "tucked": TUCKED, "reach": REACH, "land": LAND, "kneel": KNEEL, "sink": SINK,
+            "lying_awake": LYING_AWAKE, "lying": LYING, "stretch": STRETCH}
+
+
+POSES = make_poses()
+
+
+def poses_of(mob):
+    hind, front = mob.part("hind_leg_right").pivot, mob.part("front_leg_right").pivot
+    return make_poses((0, hind[1], hind[2]), (0, front[1], front[2]))   # the same drop: the legs are as long
+
+
 CLOSE = {"rotation": 0.1, "position": 0.01}   # loop sections close within check's 0.2 degree and 0.02 texel
 
 
 def graze(mob):
     """Neck down to the grass (the way in), pulls and chewing (the loop section: three pulls), up again."""
     anim = mob.animation("graze", 5.6, "once")
+    P = poses_of(mob)
     t = Timeline(anim, planted=("front_leg_left", "hind_leg_right", "hind_leg_left"), tolerance=CLOSE)
-    t.at(0, REST).at(1.3, GRAZE, ease="in_out", lag=LATE)
+    t.at(0, REST).at(1.3, P["graze"], ease="in_out", lag=LATE)
     t.hold(until=1.5, lag={})
     for start in (1.5, 2.4, 3.3):        # a pull every 0.9 s: up in 0.55 s, down in 0.35 s
-        t.at(start + 0.55, GRAZE_PULL, ease="in_out").at(start + 0.9, GRAZE, ease="in_out")
+        t.at(start + 0.55, P["graze_pull"], ease="in_out").at(start + 0.9, P["graze"], ease="in_out")
     t.at(5.4, REST, ease="in_out", lag=LATE)
     t.add("head", "rotation", y=between(wave(2, 0.45), 1.5, 4.2))   # chewing
     t.write()
@@ -288,22 +320,26 @@ def rear(mob):
     """Up on the hind legs pawing (the loop section: two strikes of the forelegs), drops back into a
     buck with both hind hooves kicking out, back to rest: throwing a rider."""
     anim = mob.animation("rear", 3.4, "once")
-    t = Timeline(anim, planted=("hind_leg_right", "hind_leg_left"), tolerance=CLOSE)
-    t.at(0, REST).at(0.6, REARED, ease="out", lag=LATE)
+    P = poses_of(mob)
+    # Not planted: the poses turn the hind legs back against the body, so the hooves stay put while it
+    # rears, and in the buck they leave the ground (planted, they were drawn out of the rump: note 13).
+    t = Timeline(anim, tolerance=CLOSE)
+    t.at(0, REST).at(0.6, P["reared"], ease="out", lag=LATE)
     t.hold(until=0.8, lag={})
     for start in (0.8, 1.4):
-        t.at(start + 0.3, PAW).at(start + 0.6, REARED)
+        t.at(start + 0.3, P["paw"]).at(start + 0.6, P["reared"])
     t.at(2.35, REST, ease="in", lag=LATE)
-    t.at(2.7, BUCK, ease="out", lag=LATE).at(3.3, REST, ease="in_out", lag=LATE)
+    t.at(2.7, P["buck"], ease="out", lag=LATE).at(3.3, REST, ease="in_out", lag=LATE)
     t.write()
 
 
 def leap(mob):
     """The rider's jump: gathers on the hind legs, pushes off, forelegs tucked, reaches and lands front first."""
     anim = mob.animation("leap", 1.4, "once")
+    P = poses_of(mob)
     t = Timeline(anim)
-    t.at(0, REST).at(0.2, GATHER, ease="out").at(0.4, TAKE_OFF, ease="in", lag=LATE)
-    t.at(0.7, TUCKED, lag=LATE).at(0.9, REACH, lag=LATE).at(1.05, LAND, lag=LATE).at(1.35, REST, ease="out")
+    t.at(0, REST).at(0.2, P["gather"], ease="out").at(0.4, P["take_off"], ease="in", lag=LATE)
+    t.at(0.7, P["tucked"], lag=LATE).at(0.9, P["reach"], lag=LATE).at(1.05, P["land"], lag=LATE).at(1.35, REST, ease="out")
     t.write()
 
 
@@ -315,16 +351,17 @@ def sleep(mob):
     breathing and an ear twitch (the loop section); wakes, gets up front first (the hurry stretch),
     then a stretch of the neck and a shake."""
     anim = mob.animation("sleep", 17.0, "once")
+    P = poses_of(mob)
     t = Timeline(anim, ground=True, tolerance=CLOSE)
-    t.at(0, REST).at(1.1, KNEEL, lag=LATE).at(1.7, SINK).at(2.3, LYING_AWAKE, lag=LATE)
+    t.at(0, REST).at(1.1, P["kneel"], lag=LATE).at(1.7, P["sink"]).at(2.3, P["lying_awake"], lag=LATE)
     t.hold(until=2.8, lag={})
-    t.at(3.8, LYING, lag=LATE)
+    t.at(3.8, P["lying"], lag=LATE)
     t.hold(until=WAKING_AT, lag={})
     w = WAKING_AT
-    t.at(w + 1.0, LYING_AWAKE, lag=LATE)
+    t.at(w + 1.0, P["lying_awake"], lag=LATE)
     t.hold(until=w + 1.6, lag={})
-    t.at(w + 2.4, SINK).at(w + 3.2, KNEEL).at(w + 4.2, REST, lag=LATE)       # getting up: 2.6 s
-    t.at(w + 4.8, STRETCH, lag=LATE)
+    t.at(w + 2.4, P["sink"]).at(w + 3.2, P["kneel"]).at(w + 4.2, REST, lag=LATE)       # getting up: 2.6 s
+    t.at(w + 4.8, P["stretch"], lag=LATE)
     t.hold(until=w + 5.3, lag={})
     t.at(w + 5.8, REST, lag=LATE)
     t.hold(until=17.0, lag={})
