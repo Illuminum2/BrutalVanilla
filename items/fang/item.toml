@@ -1,0 +1,9 @@
+id = "fang"
+name = "Fang"
+what = "A large tooth of a predator: a trophy and a small material for points and ornaments"
+neighbours = ["bone", "flint"]
+parts = ["icon"]
+stage = "concept"
+palettes = []
+authors = ["raphael"]
+tools = "icon.py with a coding agent"
