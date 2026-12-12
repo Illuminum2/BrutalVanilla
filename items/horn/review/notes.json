@@ -6,10 +6,18 @@
       "open_notes": [],
       "page_lang": "en",
       "stage": "concept"
+    },
+    {
+      "at": "2026-12-12T11:17:55Z",
+      "committed": "2026-12-12T11:18:14Z",
+      "kind": "ship",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "icon"
     }
   ],
   "mob": "horn",
-  "next": 2,
+  "next": 3,
   "notes": [
     {
       "camera": null,
@@ -57,6 +65,55 @@
         "text": "Kept as concept.md says: each rhino gets its own drawing in this folder (a cone for the white rhino, a flat blade for the woolly rhino); the six others share the curved drawing."
       },
       "stage": "concept",
+      "status": "resolved",
+      "text": ""
+    },
+    {
+      "camera": null,
+      "created": "2026-12-12T11:16:25Z",
+      "model": null,
+      "number": 2,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-12T11:15:28Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Rim on the shadow side"
+              ],
+              "text": ""
+            },
+            "header": "Rim",
+            "kind": "single",
+            "options": [
+              {
+                "description": "A darker rim along the lower and right edges only, as on the antler item; the lit edges stay light.",
+                "label": "Rim on the shadow side",
+                "recommended": true
+              },
+              {
+                "description": "A dark outline around the whole horn, like many vanilla items.",
+                "label": "Rim all around",
+                "recommended": false
+              },
+              {
+                "description": "No rim: the shape is told by its shading alone.",
+                "label": "No rim",
+                "recommended": false
+              }
+            ],
+            "question": "Vanilla's goat horn and bone have a darker rim. Should the horn sprite get one too?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-12T11:16:33Z",
+        "change": null,
+        "text": "Drawn so: every shape has a rim on the shadow side (below and right of the horn), horn step 0 along the body and tip step 0 at the point."
+      },
+      "stage": "icon",
       "status": "resolved",
       "text": ""
     }
