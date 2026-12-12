@@ -1,0 +1,23 @@
+id = "fang"
+name = "Fang"
+what = "A large tooth of a predator: a trophy and a small material for points and ornaments"
+neighbours = ["bone", "flint"]
+parts = ["icon"]
+stage = "icon"
+palettes = ["crocodile_tooth", "boar_tusk", "eagle_white"]
+authors = ["raphael"]
+tools = "icon.py with a coding agent"
+ids = "{source}"
+
+[roles]
+crown = "crocodile_tooth"   # pale enamel, as the crocodile's teeth
+root = "boar_tusk"          # the darker, duller ivory of the root
+
+[axes.source]
+predator = { word = "fang" }   # the shared fang of wolves, bears, big cats, hyena, lynx, orca and crocodile
+great_white_shark = { crown = "eagle_white" }   # a whiter tooth
+sabre_toothed_tiger = {}
+
+[combinations]
+great_white_shark = "shark_tooth"
+sabre_toothed_tiger = "sabre_tooth"
