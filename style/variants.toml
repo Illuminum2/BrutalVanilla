@@ -86,6 +86,10 @@ means = "Black with a white chest, belly and paws"
 kind = "morph"
 means = "Cream with darker points: face, ears, legs and tail"
 
+[coats.bay]
+kind = "morph"
+means = "A brown body with black points: mane, tail and lower legs"
+
 [coats.grey]
 kind = "morph"
 means = "Plain blue-grey all over"
