@@ -6,10 +6,18 @@
       "open_notes": [],
       "page_lang": "en",
       "stage": "concept"
+    },
+    {
+      "at": "2026-12-12T11:00:56Z",
+      "committed": "2026-12-12T11:01:14Z",
+      "kind": "ship",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "icon"
     }
   ],
   "mob": "antler",
-  "next": 2,
+  "next": 3,
   "notes": [
     {
       "camera": null,
@@ -57,6 +65,50 @@
         "text": "Kept: the moose is a member of this family; its shovel is an overlay named moose that fills the gaps between the tines. concept.md already says so."
       },
       "stage": "concept",
+      "status": "resolved",
+      "text": ""
+    },
+    {
+      "camera": null,
+      "created": "2026-12-12T10:56:17Z",
+      "model": null,
+      "number": 2,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-12T10:51:40Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Darker rim on the shadow side"
+              ],
+              "text": ""
+            },
+            "header": "Rim",
+            "kind": "single",
+            "options": [
+              {
+                "description": "Like the vanilla neighbours: the lower/right edge of beam and tines one or two steps darker, the upper/left lit.",
+                "label": "Darker rim on the shadow side",
+                "recommended": true
+              },
+              {
+                "description": "Only the light-to-dark shading across the beam, no extra dark edge.",
+                "label": "No rim",
+                "recommended": false
+              }
+            ],
+            "question": "Vanilla's bone and stick have a darker rim on their shadow side. Should the antler sprite get a darker rim (the darkest beam step along its lower and right edges)?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-12T10:57:05Z",
+        "change": "1722035c8fa3",
+        "text": "Added a rim in beam step 1 on every empty texel right of or below the drawing (e.g. (10,1), (13,6), (3,14)); the drawing is shared, so all three members have it."
+      },
+      "stage": "icon",
       "status": "resolved",
       "text": ""
     }

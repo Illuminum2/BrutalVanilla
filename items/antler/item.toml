@@ -4,13 +4,17 @@ what = "A shed or taken antler: a material for tool handles, points and trophies
 neighbours = ["bone", "stick"]
 parts = ["icon"]
 stage = "icon"
-palettes = []
+palettes = ["boar_bristle", "boar_tusk", "rhino_hide", "bear_muzzle"]
 authors = ["raphael"]
 tools = "icon.py with a coding agent"
 ids = "{source}_antler"
 mob_axis = "source"
 
+[roles]
+beam = "boar_bristle"   # the antler's brown-grey, as on the red deer and reindeer mobs
+tip = "boar_tusk"       # the pale tine tips, as on the mobs
+
 [axes.source]
 red_deer = {}
-reindeer = {}
-moose = {}
+reindeer = { beam = "rhino_hide" }
+moose = { beam = "bear_muzzle", tip = "bear_muzzle" }   # the moose mob's antlers are bear_muzzle
