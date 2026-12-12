@@ -3,7 +3,17 @@ name = "Fang"
 what = "A large tooth of a predator: a trophy and a small material for points and ornaments"
 neighbours = ["bone", "flint"]
 parts = ["icon"]
-stage = "concept"
+stage = "icon"
 palettes = []
 authors = ["raphael"]
 tools = "icon.py with a coding agent"
+ids = "{source}"
+
+[axes.source]
+predator = { word = "fang" }   # the shared fang of wolves, bears, big cats, hyena, lynx, orca and crocodile
+great_white_shark = {}
+sabre_toothed_tiger = {}
+
+[combinations]
+great_white_shark = "shark_tooth"
+sabre_toothed_tiger = "sabre_tooth"

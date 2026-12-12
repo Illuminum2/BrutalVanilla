@@ -1,0 +1,87 @@
+{
+  "events": [
+    {
+      "at": "2026-12-12T11:10:07Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "concept"
+    }
+  ],
+  "mob": "fang",
+  "next": 2,
+  "notes": [
+    {
+      "camera": null,
+      "created": "2026-12-12T11:07:31Z",
+      "model": null,
+      "number": 1,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-12T11:03:38Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "One fang + shark + sabre"
+              ],
+              "text": ""
+            },
+            "header": "Members",
+            "kind": "single",
+            "options": [
+              {
+                "description": "Three items: one shared fang for the ten, plus shark_tooth and sabre_tooth. Stacks, and each item looks different.",
+                "label": "One fang + shark + sabre",
+                "recommended": true
+              },
+              {
+                "description": "Twelve items as in the idea (grey_wolf_fang, bear_fang ...), linked to the drops table; ten look almost the same (check warns 'close').",
+                "label": "One per predator",
+                "recommended": false
+              }
+            ],
+            "question": "The idea leaves open whether every predator gets a fang of its own. Ten of the twelve (wolves, bears, big cats, hyena, lynx, orca, crocodile) would be the same ivory tooth, nearly identical in colour. Which items should this folder make?"
+          },
+          {
+            "answer": {
+              "picked": [
+                "Overlay on the fang"
+              ],
+              "text": ""
+            },
+            "header": "Shark and sabre",
+            "kind": "single",
+            "options": [
+              {
+                "description": "Sabre: the fang made longer and broader. Shark: the fang filled out to a broad, notched triangle. A note for the owner that members with a drawing of their own are missing.",
+                "label": "Overlay on the fang",
+                "recommended": true
+              },
+              {
+                "description": "Shark and sabre are the fang drawing, only in white or ivory.",
+                "label": "Same drawing",
+                "recommended": false
+              },
+              {
+                "description": "Only the fang here; shark tooth and sabre tooth later in folders of their own (the owner decides).",
+                "label": "Leave them out",
+                "recommended": false
+              }
+            ],
+            "question": "The pipeline draws one drawing per folder; a member can only add texels on top of it (an overlay), never remove any. How should the shark tooth and the sabre tooth get their own shape?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-12T11:07:54Z",
+        "change": "787bad9a0e99",
+        "text": "Done: the card makes three items along one axis 'source': fang (value predator, the ten predators), shark_tooth (great_white_shark) and sabre_tooth (sabre_toothed_tiger). Their shapes will be overlays on the fang drawing in the icon stage; the missing 'drawing of its own' is noted for the owner in feedback/fang-member-own-drawing.md."
+      },
+      "stage": "concept",
+      "status": "resolved",
+      "text": ""
+    }
+  ]
+}
