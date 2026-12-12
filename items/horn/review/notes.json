@@ -1,0 +1,64 @@
+{
+  "events": [
+    {
+      "at": "2026-12-12T11:14:38Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "concept"
+    }
+  ],
+  "mob": "horn",
+  "next": 2,
+  "notes": [
+    {
+      "camera": null,
+      "created": "2026-12-12T11:14:03Z",
+      "model": null,
+      "number": 1,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-12T11:12:36Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Own drawings in this folder"
+              ],
+              "text": ""
+            },
+            "header": "Rhino horns",
+            "kind": "single",
+            "options": [
+              {
+                "description": "Each rhino gets a drawing of its own in this folder; the curved drawing is kept for the six others. The rhinos stay in this family, as the drops table needs ('horn').",
+                "label": "Own drawings in this folder",
+                "recommended": true
+              },
+              {
+                "description": "The rhinos use the curved drawing in grey-brown. Simplest, but it does not look like a rhino horn.",
+                "label": "Same drawing, colour only",
+                "recommended": false
+              },
+              {
+                "description": "The rhino horns get a folder of their own later. Needs the owner to change the drops table (the rhinos drop 'horn'), which is outside this item.",
+                "label": "Own item folder",
+                "recommended": false
+              }
+            ],
+            "question": "The rhinoceros horns are a straight cone (white rhino) and a long flat blade (woolly rhino), not curved ridged horns. How should they be made?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-12T11:14:08Z",
+        "change": null,
+        "text": "Kept as concept.md says: each rhino gets its own drawing in this folder (a cone for the white rhino, a flat blade for the woolly rhino); the six others share the curved drawing."
+      },
+      "stage": "concept",
+      "status": "resolved",
+      "text": ""
+    }
+  ]
+}
