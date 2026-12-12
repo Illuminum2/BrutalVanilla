@@ -3,7 +3,14 @@ name = "Antler"
 what = "A shed or taken antler: a material for tool handles, points and trophies"
 neighbours = ["bone", "stick"]
 parts = ["icon"]
-stage = "concept"
+stage = "icon"
 palettes = []
 authors = ["raphael"]
 tools = "icon.py with a coding agent"
+ids = "{source}_antler"
+mob_axis = "source"
+
+[axes.source]
+red_deer = {}
+reindeer = {}
+moose = {}

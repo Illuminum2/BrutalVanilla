@@ -1,0 +1,64 @@
+{
+  "events": [
+    {
+      "at": "2026-12-12T10:50:37Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "concept"
+    }
+  ],
+  "mob": "antler",
+  "next": 2,
+  "notes": [
+    {
+      "camera": null,
+      "created": "2026-12-12T10:48:04Z",
+      "model": null,
+      "number": 1,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-12T10:43:52Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Overlay on the shared drawing"
+              ],
+              "text": ""
+            },
+            "header": "Moose",
+            "kind": "single",
+            "options": [
+              {
+                "description": "Same beam and tines; a moose overlay fills the gaps between the tines into a flat palm. One drawing, the moose stays in this family as the drops table needs.",
+                "label": "Overlay on the shared drawing",
+                "recommended": true
+              },
+              {
+                "description": "No shovel: the moose antler is the deer's drawing in dark brown. Simplest, but it does not read as a moose.",
+                "label": "Same drawing, colour only",
+                "recommended": false
+              },
+              {
+                "description": "moose_antler gets a folder and drawing of its own. Needs the owner to change the drops table (moose drops 'antler'), which is outside this item.",
+                "label": "Own item folder",
+                "recommended": false
+              }
+            ],
+            "question": "The idea says the moose's shovel antler does not fit the deer's drawing. How should the moose member be made?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-12T10:48:12Z",
+        "change": null,
+        "text": "Kept: the moose is a member of this family; its shovel is an overlay named moose that fills the gaps between the tines. concept.md already says so."
+      },
+      "stage": "concept",
+      "status": "resolved",
+      "text": ""
+    }
+  ]
+}
