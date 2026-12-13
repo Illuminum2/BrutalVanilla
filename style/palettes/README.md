@@ -96,3 +96,5 @@ uses ([palette rule](../style-guide.md#textures)).
 | `tiger_fur.hex` | New | Tiger coat, vivid orange, 7 shades: hue 12° (deep red-brown) to 33° (golden), saturation 0.38 to 0.56, lightness 0.15 to 0.64; between `red_deer_coat` and `squirrel_fur` in saturation |
 | `hippo_hide.hex` | New | Common hippopotamus hide, purplish grey-brown, 7 shades: hue 255° (cool violet, darkest) to 25° (warm brown, lightest), saturation 0.09, lightness 0.15 to 0.60; beside `rhino_hide`, cooler and more violet |
 | `hippo_pink.hex` | New | Hippopotamus pink skin (creases, belly, round the eyes and ears, inside the mouth), 5 shades: hue 350° to 18°, saturation 0.20 to 0.36, lightness 0.33 to 0.72; duller than `crocodile_tongue` |
+| `chick_down.hex` | New | Chick down, olive-yellow to pale lemon, 5 shades: hue 54° to 47°, saturation 0.45 to 0.92, lightness 0.37 to 0.81 |
+| `chicken_comb.hex` | New | Chicken comb, wattles and face, 5 shades: hue 352° to 10°, saturation 0.62 to 0.84, lightness 0.23 to 0.61 |

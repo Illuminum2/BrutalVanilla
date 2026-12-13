@@ -386,3 +386,8 @@ means = "Rivals standing side by side and swinging their long necks to strike ea
 kind = "motion"
 play = "gesture"
 means = "Chewing the cud: a few slow sideways grinds of the jaw, or of the muzzle where there is no jaw part, standing or lying; for ruminants"
+
+[lay_egg]
+kind = "motion"
+play = "action"
+means = "Settling onto the belly, straining with the tail pumping while the egg comes, standing up and calling; the egg is the game's"

@@ -57,6 +57,12 @@ gait.walk(mob, anim, GALLOP, swing=18, body=gait.body_motion(heave=0.25))
   sink 0.04 texel at most, no warning, stride 0.5 blocks on legs 2 and 3
   texels long.
 
+Chicken (2026-12): a two-legged grounded run is the walk's alternation
+with shorter contact, `{"left": (0.0, 0.45), "right": (0.5, 0.45)}`,
+0.4 s, swing 32; the posture is a constant pitch given to `body_motion`
+as a function (`pitch=lambda t: -8 + 1.5 * cos(4 pi t / 0.4)`), so the
+legs are solved under the tipped body: slide 0.06, sink 0.02 texel.
+
 ## What went wrong before
 
 - **Pitch in a gallop sinks the fore feet** (bison, 2026-12): with

@@ -64,6 +64,10 @@ quarter of a cycle apart, with two or three feet on the ground at every
 moment. A heavy grazer rolls a little from side to side and nods its
 head twice per cycle, once for each fore foot landing.
 
+- Birds walking (chicken, pigeon, from memory): the head holds still in
+  the air while the body moves under it, then snaps forward as the next
+  foot lands; a forward thrust, not an up-and-down nod.
+
 ## Shape
 
 `gait.walk` with the table of the real footfalls; the body's motion
@@ -185,6 +189,14 @@ curve(anim, "tail", "rotation", x=-4 + wave(3, 0.5, -0.25))                     
   surge by it, so a form with shorter legs (a calf) bobs as much for
   its size.
 - The nod runs at twice the cycle's rate, a little behind the body.
+
+- Chicken (`mobs/chicken/build.py`): `gait.walk` with
+  `{"left": (0.0, 0.65), "right": (0.5, 0.65)}`, 0.8 s, swing 24 on
+  legs 4 long, `body_motion(roll=2, pitch=1, heave=0.25, surge=0.2)`:
+  slide 0.02, sink 0.01 texel. The head bob is a sawtooth on the head's
+  position z, period half the cycle: the head drifts back 1 texel over
+  75 % of each step and snaps forward in the last 25 %, ending as the
+  foot lands; a small `wave(2, 0.4, 0.05)` nod on top.
 
 ## What went wrong before
 
