@@ -1,5 +1,9 @@
 # Palettes
 
+This directory is the source of truth for shared colour ramps. Edit a
+ramp here and check the assets that use it. Consumers can pin copies to
+a reviewed commit.
+
 Colour ramps for our textures, one `.hex` file per material: one `RRGGBB`
 per line, ordered dark to light, nothing else in the file. Blockbench,
 Aseprite and most pixel editors load it as a palette. Every colour in a
