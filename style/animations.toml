@@ -341,3 +341,18 @@ means = "Rubbing the back, neck or flank against a tree or rock: leaning or stan
 kind = "motion"
 play = "action"
 means = "Sitting down on the haunches with the front legs straight and the chest upright, holding it (the loop section), standing up again"
+
+[ear_flap]
+kind = "motion"
+play = "gesture"
+means = "Both large ears fan slowly forward and fall back together, to cool"
+
+[drink]
+kind = "motion"
+play = "action"
+means = "Drinking at water: the head or a trunk goes down, sucking or lapping (the loop), up again"
+
+[douse]
+kind = "motion"
+play = "action"
+means = "Taking up water, mud or dust with the trunk and throwing it over the head and back"

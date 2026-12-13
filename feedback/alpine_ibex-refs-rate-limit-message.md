@@ -19,3 +19,6 @@ On a 429, say that Wikimedia limits the requests, then wait and try
 again once or twice.
 
 Still so for domestic_cat (concept, 2026-12-10, Claude Opus 5.5): after six searches and two downloads, seven `--add` calls in a row failed with the same message; a retry loop with 30 s pauses was needed.
+Seen again on african_bush_elephant (concept, Claude Code, Claude Opus 5.5):
+after eleven searches and four downloads, six `--add` calls in a row failed
+with the same message; a loop with 20 s between calls fetched them all.
