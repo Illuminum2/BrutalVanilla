@@ -108,6 +108,13 @@ legs are solved under the tipped body: slide 0.06, sink 0.02 texel.
   [walk](walk.md). The run is the walk's heave with a longer stride and
   a higher lunge, 1.8 heaves a second; 2.7 read as jittery.
 
+- **Legs too close for a long swing** (saiga antelope, 2026-12): with
+  2x2 legs 6 texels apart, swing 24 in the gallop and the trot gave
+  "overlap by up to 1.1 texels" warnings (walk at 22: 0.42). Putting the
+  legs flush with the body's ends (8 apart) cleared every warning at the
+  same swings: slide 0.07, sink 0.04 at most. The warnings are only in
+  `gait.walk`'s result lines, not in `build` or `measure`: print them.
+
 ## Examples
 
 None the owner has called good yet. The bison's and the ibex's
