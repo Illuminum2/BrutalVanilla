@@ -61,6 +61,9 @@ dips a little, the mouth opens, and the tongue flips out and back in a
 fraction of a second. Then it gulps, often blinking its eyes down to
 help swallow.
 
+From memory: cats crouch over the kill and tear with tugs up and back,
+the head tilted to shear with the side teeth.
+
 ## Shape
 
 **The bears'**, 4.4 s: down to the eating pose by 0.8 s, hold to 3.6 s
@@ -217,6 +220,10 @@ The frog's, 1.2 s, played through once (no loop section):
 
 Claims head, jaw and tongue.
 
+The lynx's, 4 s: into the crouch by 0.6 s, the loop section 1.0 to 3.0 s
+with tugs (`wave(6, 0.5)` pitch, `wave(5, 0.5)` yaw, `wave(8, 1.0)` roll
+on the head), back to rest by 3.9 s. The legs planted.
+
 ## What went wrong before
 
 - **A form's head angle** (domestic cat kitten, 2026-12): the adult's
@@ -271,6 +278,11 @@ Nothing yet from a reviewer.
 - A tongue that leaves a closed mouth pops out of the jaw's face. Open
   the jaw first and lift the tongue into the opening before it extends.
 
+- **The head down into the forelegs** (ocelot, 2026-12): with short legs
+  and a head 42 degrees down, `joints --animation eat_ground` showed the
+  head 1.2 texels into both forelegs. Moved the head 1.9 texels forward
+  in the pose instead of 0.4.
+
 ## Examples
 
 None the owner has called good yet. The domestic cat's
@@ -284,3 +296,6 @@ None approved yet.
 None the owner has called good yet: the brown bear's (`mobs/bear`), the
 polar bear's (`mobs/polar_bear/build.py`, `eat_ground`) and the domestic
 cat's (`mobs/domestic_cat/build.py`, `eat_ground`).
+
+The lynx's and the ocelot's (2026-12), neither called good by the owner
+yet.

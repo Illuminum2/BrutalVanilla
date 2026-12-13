@@ -19,6 +19,9 @@ Scavengers and carnivores test the wind many times an hour without
 stopping what they do: the nose comes up a little and twitches (general
 knowledge).
 
+From memory: a short lift of the head, two or three quick small nods.
+A badger sniffs nose down at the ground instead.
+
 ## Shape
 
 - The otter's 1.2 s: `curve(anim, "head", "rotation", x=between(7 + wave(2, 0.2), 0.0, 1.2,
@@ -60,6 +63,11 @@ curve(anim, "head", "rotation", x=between(6 + wave(2, 0.2), 0.0, 1.2, fade=0.35)
 - The badger dips the nose to the ground instead (`-9 + wave(2.5, 0.2)`);
   which way follows where the animal smells.
 
+One formula on the head's pitch, rest to rest:
+`between(7 + wave(2.5, 0.25), 0.0, 1.2, fade=0.35)` for a cat lifting
+its nose (positive is up); the badger's dips with `-9 + wave(2.5, 0.2)`
+over 1.4 s. `every = [6, 20]` in `[play]`.
+
 ## What went wrong before
 
 Nothing yet.
@@ -71,3 +79,6 @@ Nothing yet.
 ## Examples
 
 None the owner has called good yet.
+
+The badger's and the ocelot's (2026-12), neither called good by the
+owner yet.

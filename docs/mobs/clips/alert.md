@@ -56,3 +56,6 @@ The domestic sheep's (2.9 s, 2026-12): head up and ears forward by
 0.35 s, a stamp of the right forefoot at 0.5, the hind feet and the
 other forefoot planted; the loop 1.0 to 2.2 s holds the pose, claiming
 the ears.
+The ocelot's (2.6 s, the loop 0.5 to 1.9 s) freezes mid-step with the
+right forepaw held up (`rot(24)` and lifted 1 texel, the other three legs
+planted) and claims that leg, so a walk cannot move it during the hold.
