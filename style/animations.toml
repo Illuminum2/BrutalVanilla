@@ -437,3 +437,8 @@ to = "fly"
 means = "From flight up to a ceiling: braking, swinging up and gripping it by the feet; hanging head down, asleep, the loop section; then letting go and dropping back into flight. For bats"
 
 # Core: fighting
+
+[hang]
+kind = "motion"
+play = "action"
+means = "Reaching up to a branch overhead and swinging under it to hang back down by the claws; hanging, the loop section, the head turning slowly; then climbing back up. For sloths"
