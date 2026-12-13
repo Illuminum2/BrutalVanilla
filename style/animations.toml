@@ -371,3 +371,8 @@ means = "Pulling itself out of the water onto ice or a ledge: hooking in with tu
 kind = "motion"
 play = "action"
 means = "Stopping to scratch the neck, flank or head with a fore or hind limb, in bursts (the loop section)"
+
+[flipper_scratch]
+kind = "motion"
+play = "gesture"
+means = "A fore limb scratches the face, neck or belly with its claws in a few quick strokes and returns, the head tilting towards it (a resting seal's flipper)"

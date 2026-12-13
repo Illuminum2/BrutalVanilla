@@ -24,6 +24,11 @@ Depends on the animal (Wikipedia, from memory for the details):
   of the water; the tail trails back (general knowledge; tigers swim well
   and often).
 
+- **Crocodile**, **beaver**: the tail sweeps, the legs lie back.
+- **Seals** (phocids): the hips and hind flippers sweep side to side,
+  the flippers later and wider; the fore flippers lie against the body
+  and only steer (general knowledge).
+
 ## Shape
 
 The otter's 1 s loop, every formula with a period of 1 s so it closes:
@@ -67,6 +72,19 @@ curve(anim, "head", "rotation", x=10 + wave(1.5, 0.6, -0.05))  # nose up
 curve(anim, "tail", "rotation", x=-50, y=wave(6, 1.2, -0.2))   # straight back, swaying
 ```
 
+The grey seal's, a loop of 1.2 s:
+
+```python
+curve(anim, "body", "rotation", y=wave(3, 1.2, 0.5))           # the chest against the sweep
+curve(anim, "neck", "rotation", y=wave(2, 1.2, 0.0))           # holds the head steady
+curve(anim, "hips", "rotation", y=wave(12, 1.2, 0.0))
+curve(anim, "hind_leg_right", "rotation", x=-8, y=wave(18, 1.2, -0.12))   # and the left alike
+curve(anim, "front_leg_right", "rotation", x=-50)              # back against the body
+```
+
+`[play]` adds what drives it to the claims:
+`swim = { claims = ["hips", "hind_leg_right", "hind_leg_left"] }`.
+
 ## What went wrong before
 
 Nothing yet.
@@ -86,3 +104,5 @@ Nothing yet.
 ## Examples
 
 None the owner has called good yet: the otter's and the beaver's (`mobs/<id>/build.py`, `swim`).
+
+None approved by the owner yet.

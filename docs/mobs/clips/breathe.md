@@ -61,6 +61,9 @@ own_scale(anim, "body", x=1.01 + wave(0.01, 2.0))     # 0 to 2 % wider, one brea
   was scaled by another clip, and `own_scale` refused it. Breathe on the
   chest (`body`) alone: 3.5 % wider and a third of that taller, one breath
   a second; the rump keeps its size and nobody misses it.
+- grey_seal (2.6 blocks): one breath in 3 s, every other one deeper,
+  `x=1.012 + wave(0.009, 3.0) + wave(0.003, 6.0, 0.25)`,
+  `y=1.003 + wave(0.003, 3.0)` in a loop of 6 s.
 
 ## Examples
 

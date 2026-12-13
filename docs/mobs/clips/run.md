@@ -93,6 +93,9 @@ gait.walk(mob, anim, GALLOP, swing=18, body=gait.body_motion(heave=0.25))
   fore left 0.57, duty 0.3, 0.5 s, swing 24) measured slide 0.08 and sink
   0.04; a form with shorter legs (the cub) keeps the angles and scales the
   heave by its legs' length.
+- grey_seal (a body-contact galumph, no legs standing): see
+  [walk](walk.md). The run is the walk's heave with a longer stride and
+  a higher lunge, 1.8 heaves a second; 2.7 read as jittery.
 
 ## Examples
 

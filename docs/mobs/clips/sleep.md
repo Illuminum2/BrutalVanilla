@@ -139,6 +139,10 @@ to 8.5 (the hurry stretch 7.6 to 8.6, `least = 0.4`), the shake 8.6 to
 - tiger: in the sit and the stretch on the way up, a tail hanging at rest
   turns into the ground with the body; lift it in those poses (tail −80
   sitting at 25 degrees) rather than raise the body.
+- grey_seal: the contributor asked for the eyes shut while asleep.
+  Nothing lets a clip show the blink texture yet; the card marks
+  `eyes_shut` and `eyes_open` in `sleep` for the game side
+  (feedback/grey_seal-eyes-shut-in-sleep.md).
 
 ## Examples
 

@@ -42,6 +42,10 @@ curve(anim, "beard", "rotation", x=wave(2, 4.0, -0.05))
   design the flicks came at the same moment of every loop, and nothing
   could be quieted on its own under an action. The sway is this clip,
   the flicks are gestures.
+- grey_seal: a seal's head hangs from a `neck` part, so the anchor is
+  the neck: `neck` x `wave(1.2, 4.0, 0.1)`, `head` y
+  `wave(5, 8.0) + wave(1.5, 2.0, 0.3)`. Keep the hind flippers out of
+  it: a second branch would muddle the anchor.
 
 ## Examples
 
