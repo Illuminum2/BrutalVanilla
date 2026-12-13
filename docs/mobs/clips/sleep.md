@@ -236,3 +236,9 @@ turns about the hind hips), lies down by 2.0 s, the head turned back
 along the right flank resting 3 texels into the fleece on purpose; the
 loop 3.2 to 9.2 s is a slow breath of the body; wakes at 10.4, gets up
 hind end first 11.0 to 13.8 (the hurry stretch) and shakes the head.
+The European herring gull's (2026-12): a bird that sits down to sleep.
+The body levels and sinks onto the belly (`pos(0, sit, 0)`, the legs
+hidden inside it), the head turns back 165 degrees of yaw onto the back
+with the bill in the feathers. The sink depends on the legs, so it is a
+per-form number (adult -1.6, chick -0.9); a fixed one put the chick 0.9
+texel under the ground.

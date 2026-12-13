@@ -97,3 +97,6 @@ barrel, one breath in 3 s.
 The domestic sheep's (2026-12): 2.5 % of width and 0.8 % of height on
 the woolly barrel, one breath in 3 s, a loop of 3 s, the other parts
 held still by the inverse scale above.
+The European herring gull's (2026-12): 2 % of width on a 4-wide torso
+(0.16 texel, the floor), one breath in 1.2 s, head and tail scaled back
+by the inverse; the folded wings are not counter-scaled (as the eagle's).

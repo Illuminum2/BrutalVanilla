@@ -73,6 +73,8 @@ left, fore left, hind right, fore right, a quarter cycle apart, with
 each foot down about 0.6 to 0.7 of the cycle (`gait.WALK`). The head
 nods once per forefoot, the body rolls a little onto each foot.
 
+General knowledge: birds walk with the feet half a cycle apart and both down briefly at each step. Many (pigeons, herons, chickens) bob the head; gulls do not, they roll a little over the planted foot.
+
 ## Shape
 
 `gait.walk` with the table of the real footfalls; the body's motion
@@ -215,6 +217,20 @@ anim.add("tail", "rotation", z=wave(5, 0.8, -0.25))      # swings once per cycle
 |---|---|---|---|---|---|
 | Domestic sheep (small steps, 8-texel legs) | 0.8 s | 20 | roll 1, pitch 0.6, heave 0.2, surge 0.2 | 0.54 blocks | slide 0.01, sink 0.01 |
 
+`gait.walk` with a two-leg table and a small body roll; the head counter-rolls to stay level:
+
+```python
+STRIDE = {"left": (0.0, 0.6), "right": (0.5, 0.6)}
+anim = mob.animation("walk", 0.8, "loop")
+gait.walk(mob, anim, STRIDE, swing=22, body=gait.body_motion(roll=3, heave=0.2))
+gait.follow(anim, "head", "body", lag=0.0, scale=(0, 0, -0.8))    # head level
+gait.follow(anim, "tail", "body", lag=0.1, scale=(0, -1.2, 0.5))
+```
+
+- Legs at the root (as the golden eagle), so the body can tip in other clips while the legs stand.
+- Short bird legs (3 texels) take 20 to 25 degrees of swing; slide stayed at 0.02 texel.
+- The same keys fit a form with shorter legs (the gull chick, legs 2): `gait.walk` reads the legs from the model.
+
 ## What went wrong before
 
 Nothing recorded yet.
@@ -275,3 +291,5 @@ None the owner has called good yet. The domestic cat's
 (`mobs/domestic_cat/build.py`, `walk`).
 
 None approved by the owner yet.
+
+None called good by the owner yet.

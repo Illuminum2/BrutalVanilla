@@ -32,6 +32,8 @@ A chicken (from memory): two or three backward scrapes with one foot,
 then the other, a step back, and quick pecks at the scraped spot with the
 head up between them; over and over while it feeds.
 
+General knowledge: a gull snatches a scrap with a quick peck, tugs and shakes it, then throws the head up to gulp it down whole.
+
 ## Shape
 
 The domestic cat's 4.4 s, its feet planted (`Timeline(planted=LEGS)`):
@@ -111,6 +113,12 @@ section 0.4 to 4.4 s, claims `head`, `leg_right`, `leg_left`:
   pecks of 0.6 s: `-30 * sin(pi * c / 0.6) ** 2` on the head's pitch.
 - back to the look pose at 4.4 s, to rest at 5.0 s.
 
+Peck at 0.25 s, two tugs (TUG, PECK every 0.3 s) as the loop section 0.25 to 1.45 s, then GULP with head jerks and back to rest.
+
+- Key the tugs without `lag`: a lagged tail is still moving at the loop's start and the seam does not close (`check`: tail 1.7 degrees).
+- A hold of one tug (0.6 s) is too short: `check` wants at least 1 s and a third of the longer way.
+- Fit the peck's body angle to the legs per form (gull adult -46, chick -28) so the bill reaches the ground and not through it.
+
 ## What went wrong before
 
 - **A form's head angle** (domestic cat kitten, 2026-12): the adult's
@@ -131,9 +139,13 @@ Nothing yet.
 - tiger: the head rests on the outstretched forepaws, 3 texels deep at
   most; accepted as the paws round the kill.
 
+- Gull: first peck put the bill 0.6 texel into the ground; found with `measure --pose peck` (lowest point).
+
 ## Examples
 
 None the owner has called good yet. The domestic cat's
 (`mobs/domestic_cat/build.py`, `eat_ground`).
 
 None approved by the owner yet.
+
+None called good by the owner yet.

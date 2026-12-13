@@ -14,6 +14,8 @@ A chicken cannot fly far: it beats its wings fast and wide to slow a drop
 or to jump a few blocks up onto a fence or roost (from memory). A
 capercaillie's flight is a heavy whirr up to a low branch.
 
+General knowledge: a herring gull beats about three times a second, easy and even, the hand folding down and back on the upstroke; legs tucked back.
+
 ## Shape
 
 A loop of whole wingbeats on top of a spread pose; claim the wings
@@ -32,14 +34,29 @@ wing and its negative on the left:
 
 `[play]` claims the two wings.
 
+Formulas on a beat angle, the golden eagle's with a faster beat:
+
+```python
+beat, length = 0.36, 0.72
+stroke = lambda t: np.sin(angle(t) + 0.2 * np.sin(angle(t)))   # quicker downstroke
+up = lambda t: (1 - np.cos(angle(t))) / 2                     # 0 at 0 s: so take_off and land join
+wing z = s * (-82 - 30 * stroke(t)); wing y = s * (90 - 8 * up(t)); tip z = s * (-8 - 18 * up(t))
+```
+
+- Every term must be 0 at t = 0 where the glide pose has none: `90 - 8 * (1 - up)` left the wing 8 degrees off GLIDE and `check` warned on both `take_off` and `land`.
+
 ## What went wrong before
 
 Nothing recorded yet.
 
 Nothing yet.
 
+- Gull: see the last line of Shape.
+
 ## Examples
 
 None the owner has called good yet. The heron's and the golden eagle's
 are real flight; the common ostrich's (`mobs/common_ostrich/build.py`)
 is the flightless fall.
+
+None called good by the owner yet.
