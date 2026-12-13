@@ -111,3 +111,6 @@ uses ([palette rule](../style-guide.md#textures)).
 | `lion_fur.hex` | New | Lion coat, tawny gold, 7 shades: hue 24° (cool, darkest) to 45° (warm, lightest), saturation 0.34 to 0.56, lightness 0.17 to 0.70; more yellow and saturated than `lynx_fur` |
 | `polar_fur.hex` | New | Polar bear coat, 7 shades from cool blue-grey shadow to warm cream: hue 222° to 47°, saturation 0.01 to 0.57, lightness 0.49 to 0.91; whiter and warmer at the top than `badger_white` and `eagle_white` |
 | `camel_coat.hex` | New | Dromedary coat, sandy tan, 7 shades: hue 18° (cool) to 39° (warm), saturation 0.26 to 0.50, lightness 0.20 to 0.74; browner and less orange than `sand_cat_fur` |
+| `parrot_red.hex` | New | Scarlet macaw red, 6 shades: hue 345° (cool crimson) to 14° (warm orange-red), saturation 0.58 to 0.86, lightness 0.17 to 0.60; brighter and more saturated than `capercaillie_red` |
+| `parrot_blue.hex` | New | Scarlet macaw flight feathers and tail tip, 5 shades: hue 232° (deep, violet-blue) to 203° (light sky blue), saturation 0.52 to 0.70, lightness 0.16 to 0.60; deeper than `cat_eye_blue` |
+| `parrot_green.hex` | New | Military macaw green (parrot's green coat, the blue-and-yellow macaw's crown), 5 shades: hue 160° (cool, blue-green) to 86° (warm, yellow-green), saturation 0.48 to 0.55, lightness 0.14 to 0.51 |

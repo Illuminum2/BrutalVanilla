@@ -453,3 +453,13 @@ replaces = ["couch"]
 kind = "motion"
 play = "action"
 means = "A sudden burst forward from standing or walking: a crouch on the hind legs, then one long bound, landing into the gait"
+
+[dance]
+kind = "motion"
+play = "action"
+means = "Dancing to music nearby: the head bobs to the beat, the body sways side to side, the feet step in place (the loop section, held while the music plays), then back to rest"
+
+[perch]
+kind = "motion"
+play = "action"
+means = "Riding on a player's shoulder or settling on a thin perch: gripping with the feet together, the body upright and the tail hanging straight down, held with breathing (the loop section), then leaving it"

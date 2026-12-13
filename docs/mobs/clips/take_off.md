@@ -11,6 +11,11 @@ heavy ones (vultures, bustards, swans) need a run-up of hops or steps
 with hard beats, or drop off a ledge. The wings go up first, then a
 hard downbeat lifts the bird.
 
+From memory: a crouch, a spring off the legs with the wings raised high,
+a hard first downbeat while the feet are still down, then one or two
+quick beats with the legs trailing. A light bird is airborne in under a
+second; a heavy one takes longer and runs.
+
 ## Shape
 
 Poses on a Timeline, as the golden eagle's, plus the running steps as a formula on the legs:
@@ -37,6 +42,14 @@ glide pose.
   open past level, two quick beats as a formula on top, 1.0 s; the
   hand's lag must arrive inside the clip (end the last pose at 0.95 s
   with a 0.05 s lag).
+
+Poses on a timeline, the parrot's 0.9 s: `CROUCH` 0.15, `RAISED` (wings
+high) 0.3, `PUSH` (first downbeat, body forward and up) 0.45, a beat up
+and down 0.6 and 0.72, `fly`'s frame 0 at the end. The eagle's 1.6 s is
+the same with heavier poses.
+
+- The last key must be exactly `fly`'s first frame, with no lag on it
+  (a lagged part arrives after the clip's end and the timeline refuses).
 
 ## What went wrong before
 
