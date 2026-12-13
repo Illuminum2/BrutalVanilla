@@ -56,6 +56,13 @@ sleep = { loop = [4.0, 10.0], hurry = { from = 12.8, to = 16.6, least = 1.2 }, c
 
 Poses that worked, each on one-box legs:
 
+- **Capybara** (legs tucked, a body two boxes long): the body 3 texels
+  down onto the belly, every leg `pos(-0.3, 3, 0)` (mirrored) so it is
+  drawn into the body and away from its side, the chin onto the ground
+  with the head `rot(-8)`. 12.4 s: way in to 1.6 s, loop 2.2 to 8.2 (two
+  breaths of 3 s), waking to 10.0, getting up 10.0 to 11.2 (the hurry
+  stretch, `least = 0.6`), a head shake to 12.0.
+
 - **Bison**: kneeling is the body pitched about the hind hips
   (`rot(-23, about=HIND_HIPS)`), forelegs folded `rot(-80)`, hind legs
   countering with `rot(23)`.

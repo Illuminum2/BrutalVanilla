@@ -115,6 +115,11 @@ legs are solved under the tipped body: slide 0.06, sink 0.02 texel.
   same swings: slide 0.07, sink 0.04 at most. The warnings are only in
   `gait.walk`'s result lines, not in `build` or `measure`: print them.
 
+- **Short legs** (capybara, 2026-12): on 4-texel legs the bison's
+  gallop table at swing 22 with `heave=0.25` stays clean (slide 0.04,
+  sink 0.10 texel); the stride is only 0.57 blocks a cycle, so the game
+  plays it fast.
+
 ## Examples
 
 None the owner has called good yet. The bison's and the ibex's

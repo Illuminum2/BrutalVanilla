@@ -28,3 +28,7 @@ worked.
 Seen again for grey_seal: after five searches and four downloads, `refs --add` and `--search` answered 429 with the same message.
 Again for cattle (concept, 2026-12-10): after ten searches and one
 download, the next six `--add` calls failed the same way at once.
+Seen again on capybara (concept, Claude Code, Claude Opus 5.5): after
+eight searches, `--search` and `--add` failed with the same message
+three times in the session; a few calls later they worked again. Still
+reads as "offline" and still has no retry.

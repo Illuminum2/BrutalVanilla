@@ -141,6 +141,12 @@ graze = { loop = [0.75, 2.75], claims = ["head"] }    # eight nods: way in 0.75 
   --pose grazing` shows them.
 - **A turtle's bite** (green sea turtle, 2026-12): head down 14 degrees, then bites of 3 degrees with a 0.4-texel tear back, one in 0.6 s, `loop = [0.6, 3.0]`.
 
+- **A short neck pushing into the chest** (capybara, 2026-12): the head
+  pitched 38 degrees about the top of a short neck drove the skull's lower
+  back corner 1.5 texels into the chest. Moving the head 0.8 texel forward
+  and 0.3 down in that pose (`rot(-40) + pos(0, -0.3, -0.8)`) brought it
+  under 1 with no gap and the nose in the grass.
+
 ## Examples
 
 None the owner has called good yet. The bison's (`mobs/bison/build.py`,
