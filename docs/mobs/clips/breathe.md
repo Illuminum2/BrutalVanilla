@@ -100,3 +100,4 @@ held still by the inverse scale above.
 The European herring gull's (2026-12): 2 % of width on a 4-wide torso
 (0.16 texel, the floor), one breath in 1.2 s, head and tail scaled back
 by the inverse; the folded wings are not counter-scaled (as the eagle's).
+A fish that ram-ventilates (white shark, 2026-12) has no body swell: the head widens 0 to 2 % (`scale x=1.01 + wave(0.01, 2.0)`, 0.24 texel on a 12-wide skull) and the jaw opens up to 4 degrees with it, one beat in 2 s, as the pike's.

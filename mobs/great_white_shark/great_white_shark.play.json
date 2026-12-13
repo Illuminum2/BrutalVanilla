@@ -1,0 +1,106 @@
+{
+  "format": 2,
+  "id": "great_white_shark",
+  "clips": {
+    "swim": {
+      "play": "gait",
+      "length": 2.0,
+      "loops": true,
+      "parts": [
+        "body",
+        "fin_left",
+        "fin_right",
+        "head",
+        "tail",
+        "tail_fin"
+      ],
+      "claims": [
+        "fin_left",
+        "fin_right",
+        "pelvic_fin_left",
+        "pelvic_fin_right",
+        "tail_fin"
+      ]
+    },
+    "charge": {
+      "play": "gait",
+      "length": 0.6,
+      "loops": true,
+      "parts": [
+        "body",
+        "fin_left",
+        "fin_right",
+        "head",
+        "jaw",
+        "tail",
+        "tail_fin"
+      ],
+      "claims": [
+        "fin_left",
+        "fin_right",
+        "pelvic_fin_left",
+        "pelvic_fin_right",
+        "tail_fin"
+      ]
+    },
+    "breathe": {
+      "play": "ambient",
+      "length": 4.0,
+      "loops": true,
+      "parts": [
+        "head",
+        "jaw"
+      ],
+      "anchor": "head"
+    },
+    "attack": {
+      "play": "action",
+      "length": 1.5,
+      "loops": false,
+      "parts": [
+        "body",
+        "head",
+        "jaw"
+      ],
+      "claims": [
+        "body",
+        "head"
+      ],
+      "with": [
+        "swim",
+        "charge"
+      ],
+      "marks": {
+        "hit": 0.42
+      },
+      "travel": {
+        "forward": 1.0,
+        "from": 0.3,
+        "to": 0.42
+      }
+    },
+    "warn": {
+      "play": "action",
+      "length": 2.8,
+      "loops": false,
+      "parts": [
+        "fin_left",
+        "fin_right",
+        "head",
+        "jaw",
+        "tail"
+      ],
+      "claims": [
+        "head",
+        "tail",
+        "fin_right",
+        "fin_left"
+      ],
+      "loop": [
+        0.8,
+        2.2
+      ],
+      "with": []
+    }
+  }
+}

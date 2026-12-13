@@ -101,3 +101,4 @@ uses ([palette rule](../style-guide.md#textures)).
 | `sheep_wool.hex` | New | Sheep wool, the layer the game tints with the dye colour, 6 near-neutral shades: hue 228° (cool) to 44° (warm), saturation 0.01 to 0.31 (barely tinted, so dyes stay clean), lightness 0.51 to 0.90 |
 | `sheep_skin.hex` | New | Sheep face, ears, legs and shorn skin, pale pinkish beige, 6 shades: hue 354° to 32°, saturation 0.12 to 0.40, lightness 0.31 to 0.84 |
 | `fennec_fur.hex` | New | Fennec fox coat, sandy fawn, 7 shades: hue 25° (dark, redder and greyer) to 40° (warm light), saturation 0.29 to 0.69, lightness 0.28 to 0.82; lighter and yellower than `lynx_fur`, less red than `squirrel_fur` |
+| `shark_grey.hex` | New | Great white shark back and flanks, 7 shades slate blue-grey to warm grey: hue 218° (cool) to 60° (warm), saturation 0.16 to 0.04, lightness 0.17 to 0.67 |

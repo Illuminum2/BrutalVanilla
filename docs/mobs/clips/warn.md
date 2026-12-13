@@ -73,3 +73,4 @@ drops 85 degrees by 0.8 s, ease `out`; the loop section (0.9 to 3.3 s)
 holds it wide open while the head swings slowly, `wave(10, 2.4)` of yaw;
 the jaw shuts fast first (to -20 in 0.2 s, ease `in`), then the head.
 It claims the jaw and the ears, not the head.
+A fish's threat display (white shark, 2026-12), 2.7 s: the hunch in 0.6 s (head down 8, tail down 8, pectorals dropped 25, the tail and fins 0.08 to 0.1 s late), held to 0.8 s so the lagged parts arrive, then a slow gape to 16 degrees and back as the loop section (0.8 to 2.2 s). A loop section that starts right at the pose's time while some parts lag does not close (`check` caught 1.3 degrees on a fin); start it after the last lag.
