@@ -41,7 +41,9 @@ attack = { claims = ["tail", "ear_right", "ear_left"], marks = { hit = 0.5 }, tr
 
 ## What went wrong before
 
-Nothing recorded yet.
+- tiger: a forepaw swipe raises the paw under the head: it ran 1.6 texels
+  into the skull until the gather pose lifted the head 1.5 texels and back
+  (`joints`).
 
 ## Examples
 

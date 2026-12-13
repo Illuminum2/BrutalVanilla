@@ -89,6 +89,10 @@ gait.walk(mob, anim, GALLOP, swing=18, body=gait.body_motion(heave=0.25))
   functions of time with a second harmonic, so the rise is fast and the
   sag slow; swing 9, slide 0.09, sink 0.13 at most. The loop is one
   stride, so the unevenness has to be inside the stride.
+- tiger: a rotary gallop (hind left 0, hind right 0.1, fore right 0.45,
+  fore left 0.57, duty 0.3, 0.5 s, swing 24) measured slide 0.08 and sink
+  0.04; a form with shorter legs (the cub) keeps the angles and scales the
+  heave by its legs' length.
 
 ## Examples
 
