@@ -103,3 +103,7 @@ rotation, up to 75 degrees, sin squared over the swing), slide 0.11,
 sink 0.11. The young form's shorter legs got the heave and the fold
 scaled by its hip height (0.41): with the full fold its toes dipped 0.84
 texel.
+The otter (2026-12-09), a mustelid half-bound on 2-texel legs: `{"hind_left": (0.0, 0.28),
+"hind_right": (0.05, 0.28), "fore_left": (0.45, 0.25), "fore_right": (0.58, 0.25)}`, 0.45 s,
+swing 26, `body_motion(pitch=wave(3, RUN, 0.05), heave=wave(0.3, RUN, -0.125))`: slide 0.04,
+sink 0.04, no warning; the cub's shorter torso the same.

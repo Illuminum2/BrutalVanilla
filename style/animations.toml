@@ -356,3 +356,8 @@ means = "Drinking at water: the head or a trunk goes down, sucking or lapping (t
 kind = "motion"
 play = "action"
 means = "Taking up water, mud or dust with the trunk and throwing it over the head and back"
+
+[slide]
+kind = "motion"
+play = "action"
+means = "Sliding down a slope of mud or snow on the belly, front legs tucked back, pushing off with the hind feet; at the bottom, up again"

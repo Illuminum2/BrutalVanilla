@@ -79,3 +79,5 @@ it.
   body's scale x `1.01 + wave(0.01, 3.0)`; the legs hang from the root
   (not the body), so only the neck and the tail on the centre line get
   `1 / width` back, and the folded wings ride out on the flanks.
+The otter (2026-12-09, 1.2 blocks, a 6-wide torso): `own_scale(anim, "body", x=1.0125 +
+wave(0.0125, 1.5), y=1.004 + wave(0.004, 1.5))`, a 3 s loop, the medium row's faster end.

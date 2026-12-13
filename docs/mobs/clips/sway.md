@@ -51,3 +51,6 @@ is the first: the figures above.
 The rhinoceros's (2026-12) is the figures above. Its old `idle` drifted
 4 degrees over 10 s with a nod of 1.5 over 5 s; asked on the page which
 to keep, the owner took the table's row.
+
+The otter (2026-12-09): the medium row, `x=wave(1.5, 3.0, 0.1), y=wave(4, 6.0) + wave(1, 2.0,
+0.3)` in 6 s.

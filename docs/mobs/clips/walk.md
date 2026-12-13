@@ -17,6 +17,10 @@ two legs half a cycle apart, both feet down at each change (general
 knowledge). A bird's leg bends backwards at the ankle: the shank folds
 back as the foot lifts and swings out straight before it lands.
 
+General knowledge: most four-legged animals walk in a lateral sequence (a hind foot, then the
+fore foot of the same side), each foot down about 60 to 70 % of the cycle. Mustelids (otter,
+badger) walk this way with the back slightly humped and the head low.
+
 ## Shape
 
 `gait.walk` with the table of the real footfalls; the body's motion
@@ -48,6 +52,12 @@ gait.walk(mob, anim, WALK_GAIT, swing=20, body=gait.body_motion(roll=1.5, heave=
 # -30 * sin(pi * u) ** 2 on foot_<side> rotation x while u, the share of the swing, runs 0..1; 0 while down
 ```
 
+- `gait.walk(mob, anim, gait.WALK, swing=16, body=gait.body_motion(roll=1, pitch=0.6, heave=0.1,
+  surge=0.15))`, 1 s loop: the otter's 2-texel legs (3 tall, 1 in the torso). Slide 0.01 texel,
+  sink 0.02, no warning; the stride is only 0.17 blocks a cycle on legs this short.
+- Head `x=wave(1.5, 0.5, -0.1), y=wave(2, 1.0, 0.5)`; tail `x=wave(2, 0.5, -0.25),
+  y=wave(7, 1.0, -0.2)`, a second tail part a further 0.1 period late.
+
 ## What went wrong before
 
 Nothing recorded yet.
@@ -58,6 +68,8 @@ Nothing recorded yet.
   them forward, and `measure` read slide 1.8 texels and duty 0.69. Shaped
   `sin(pi u) ** 2` (starting slowly) the slide is 0.05 at 30 degrees in the
   walk and 0.11 at 75 in the run.
+
+Nothing yet.
 
 ## Examples
 

@@ -161,3 +161,7 @@ under the belly with the heel behind; then the neck lies forward along
 the ground (-114). Found with `measure --pose` and the posed box corners:
 a 4-deep thigh box turned that far reaches a texel below its pivot's
 path, so the drop had to be 10, not 12.
+The otter (2026-12-09) curls up on its belly as the marmot does, in 10.6 s: with its long head
+(5 texels) yawed 60 degrees round to the flank, the skull sank 1.8 texels into the torso. Moving
+the head out sideways with the turn (`pos(-2.25, 0, 0)` curled, `pos(-1.5, 0, 0)` waking) brought
+it under a texel; look at `joints --animation sleep` for the waking pose too, not only the curled one.
