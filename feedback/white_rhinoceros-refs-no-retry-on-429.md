@@ -25,3 +25,7 @@ seconds, doubling) and retry a few times before failing, and word the
 error as "Commons is rate-limiting; try again in a minute" instead of
 asking whether the machine is offline. Accepting several `--add` files in
 one call, paced by the tool, would also avoid the burst.
+
+Again on the reindeer (2026-12-09): after 9 searches, all 8 `--add` calls in a row failed with the
+same "is this machine offline?" message; a script that waited 20 s before each call and 40 s after
+a 429 fetched all 7 wanted images.

@@ -65,6 +65,12 @@ graze = { loop = [0.75, 2.75], claims = ["head"] }    # eight nods: way in 0.75 
 
 ## What went wrong before
 
+- **A neck too short for the legs** (reindeer, 2026-12): a 9-texel neck
+  on 13-texel forelegs left the muzzle 5 texels above the ground with
+  the neck turned straight down. Sinking the neck into the chest as it
+  tips (`rot(-80) + pos(0, -4, -1)`, its base staying inside the chest)
+  brought the muzzle to the ground with the legs straight, as a deer
+  grazes; check the lowest point with `measure <id> --pose graze`.
 - **Eating inside the idle** (marmot, before 2026-12): the old `idle`
   nibbled, looked round and breathed in one loop of 8 s. Its nibbling
   is this clip with the same pose, times and chewing; the look round
