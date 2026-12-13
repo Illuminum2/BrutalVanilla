@@ -11,6 +11,10 @@ here:
 
 - **Cattle, bison, goats** go down front first: onto the knees, then the
   hind end sinks. They get up hind end first.
+- **Horses and donkeys** (every equid) also go down front first, but get
+  up **front end first**: the forelegs reach out from under the chest,
+  the front end heaves up onto them (a moment sitting, like a dog), then
+  the hind end rises (general knowledge).
 - **Bears** fold the forelegs forward and the hind legs back and lie on
   the belly.
 - **Herons** and other waders sleep standing on one leg, the neck
@@ -194,6 +198,20 @@ to 8.5 (the hurry stretch 7.6 to 8.6, `least = 0.4`), the shake 8.6 to
   leaves flat boxes out. Fold them forward (`rot(100) + pos(0, 1, 0)`
   against a neck at -18) and measure the lying pose with the coat.
 - **No legs to fold** (green sea turtle, 2026-12): the body stays; only the head lowers (10 degrees, 0.6 texel down) and the flippers slacken 6 degrees; the breath is the head's 0.25 texel in and out, 4 s.
+
+- **An equid's front-first rise with one-box legs** (donkey, 2026-12):
+  a folded foreleg (pointing back) cannot swing forward under a lying
+  body; it passes through the ground and `ground=True` draws it up
+  through the chest and neck (`joints` showed 2 texels). Instead lift the
+  chest a little first while the forelegs unfold only part way (`body
+  rot(14)` about the rump's lower back edge, forelegs `rot(-78)`), then
+  sit up on them (`rot(32)` about the same edge, forelegs `rot(-32)`, so
+  they stand upright). Turning about the rump's lower back edge keeps the
+  rump on the ground.
+- **3-wide legs collide when folded** (donkey): the deer's 2-wide folded
+  legs pass each other; on 3-wide ones move the forelegs a texel in and
+  the hind legs two out (`pos(-1, ...)`, `pos(2, ...)`) in every lying
+  pose, kneeling included, or they cross while blending.
 
 ## Examples
 
