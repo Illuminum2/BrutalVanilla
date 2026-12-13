@@ -39,6 +39,12 @@ Each swimmer moves its own way; take it from `behaviour.md`:
   bottom, slow pushes with long floating phases between them
   (Wikipedia "Common hippopotamus": "walk or bounce along the bottom").
 
+- A fish (pike) bends side to side: a wave in yaw from the middle of the
+  body to the tail fin.
+- A whale or dolphin (orca) bends up and down: the flat fluke beats in
+  pitch, the head and front body almost still. From memory and the
+  orca's references; a cruising orca beats about once per 1 to 1.5 s.
+
 ## Shape
 
 The otter's 1 s loop, every formula with a period of 1 s so it closes:
@@ -108,6 +114,23 @@ The hippopotamus's, 1.8 s, a loop, played by time (no stride):
 Keep its cycle starting with the left hind foot like the walk's, so the
 fade from walk to swim at the water's edge keeps the legs in step.
 
+One loop of one beat. The wave grows towards the tail and arrives later
+the further back the part is:
+
+```python
+WAVE = {"body": (1.5, 0.0), "tail": (9, 0.15), "tail_fin": (16, 0.30)}   # amplitude, phase lag
+for part, (amount, lag) in WAVE.items():
+    curve(anim, part, "rotation", x=wave(amount, BEAT, -lag))            # x for a whale, y for a fish
+```
+
+The paired fins are held a little out and barely move; the head bobs a
+hair against the tail (the orca's 0.8 degrees, half a beat off).
+
+```toml
+[play]
+swim = { claims = ["tail_fin", "fin_right", "fin_left"] }
+```
+
 ## What went wrong before
 
 Nothing yet.
@@ -124,8 +147,13 @@ Nothing yet.
   forepaws 1.35 texels into the skull at full reach; a texel of head lift
   in that form clears it (`joints`).
 
+- Orca: a strike that keys the tail fin moves a part `swim` claims, so
+  `check` refuses its `travel`. Let the fluke ride on the bending tail.
+
 ## Examples
 
 None the owner has called good yet: the otter's and the beaver's (`mobs/<id>/build.py`, `swim`).
 
 None approved by the owner yet.
+
+None called good by the owner yet.
