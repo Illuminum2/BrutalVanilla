@@ -289,6 +289,13 @@ instead (`mobs/green_sea_turtle/build.py`, `_front`, `_hind`):
 ## What went wrong before
 
 Nothing recorded yet.
+- **A slow hop as the walk** (European rabbit, 2026-12-11): a rabbit's normal
+  gait is a hop, both hind feet together, the fore feet a tenth of a cycle
+  apart, each foot down more than half the cycle
+  (`hind 0.0/0.6, fore 0.45 and 0.55/0.55`), swing 20, a 0.7 s hop.
+  Pitch and heave as a `wave` of the cycle's length, as in a bound:
+  slide 0.03, sink 0.05 texel at most, stride 0.31 blocks on legs 3 and
+  4 texels long.
 
 - **A shank fold read as a foot still down** (common ostrich, 2026-12):
   `measure` counts a foot as down while its lowest corner moves backwards;

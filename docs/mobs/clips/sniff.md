@@ -22,6 +22,12 @@ knowledge).
 From memory: a short lift of the head, two or three quick small nods.
 A badger sniffs nose down at the ground instead.
 
+General knowledge, not checked against footage here: a rabbit, hare or
+other small grazer that catches a scent raises the nose a little and
+works it, the head bobbing in small quick nods, then lowers it again
+without stopping what it does. The constant nose twitch of a rabbit is
+smaller than a texel and is not modelled.
+
 ## Shape
 
 - The otter's 1.2 s: `curve(anim, "head", "rotation", x=between(7 + wave(2, 0.2), 0.0, 1.2,
@@ -67,6 +73,19 @@ One formula on the head's pitch, rest to rest:
 `between(7 + wave(2.5, 0.25), 0.0, 1.2, fade=0.35)` for a cat lifting
 its nose (positive is up); the badger's dips with `-9 + wave(2.5, 0.2)`
 over 1.4 s. `every = [6, 20]` in `[play]`.
+
+One clip of about 1 s on the head alone:
+
+```python
+anim = mob.animation("sniff", 1.0, "once")
+lift = lambda s: 6 * np.sin(np.pi * np.clip((s - 0.05) / 0.9, 0, 1))      # up 6 degrees and back, rest to rest
+curve(anim, "head", "rotation", x=lambda s: lift(s) + between(wave(2, 0.2), 0.25, 0.8, fade=0.08)(s))
+```
+
+- On a head that reaches forward from its pivot, +x lifts the nose.
+- The nods (2 degrees, 0.2 s) sit inside the lift with their own fade,
+  so the clip starts and ends exactly at rest.
+- `every = [6, 20]` in the card's `[play]`.
 
 ## What went wrong before
 

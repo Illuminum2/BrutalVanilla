@@ -40,6 +40,10 @@ alert = { loop = [1.95, 2.95], claims = ["tail", "ear_right", "ear_left"] }
   way in of 2.3 s; 2026-12): the old advice was a short stretch. A still
   hold is at least 1 s, and the way in only as long as the head coming
   up and the snorts need.
+- **The rabbit's thump** (European rabbit, 2026-12-11): both hind feet
+  drum, not one; twice, 0.27 s apart, before the still hold, each a lift
+  of 0.7 texel and 8 degrees over 0.18 s. A crouch that lowers the body
+  must raise the legs by as much, or the feet sink.
 
 ## Examples
 

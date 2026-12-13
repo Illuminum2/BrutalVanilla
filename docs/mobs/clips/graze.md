@@ -164,6 +164,10 @@ graze = { loop = [0.75, 2.75], claims = ["head"] }    # eight nods: way in 0.75 
   leaves at y 13.2, chest bottom 12; muzzle 3.5 up), -90 on the foal,
   whose chest is only 6 deep. A muzzle a few texels above the grass reads
   fine.
+- **A small grazer that hops while it eats** (European rabbit,
+  2026-12-11): head only, -38 degrees with `pos(0, -0.5, -0.3)` to reach
+  the grass from a short neck, nibbles `wave(3, 0.25)`, loop 0.6 to 2.6 s;
+  the ears follow 0.08 s late. It plays over the slow hop.
 
 ## Examples
 

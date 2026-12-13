@@ -215,6 +215,10 @@ to 8.5 (the hurry stretch 7.6 to 8.6, `least = 0.4`), the shake 8.6 to
   legs pass each other; on 3-wide ones move the forelegs a texel in and
   the hind legs two out (`pos(-1, ...)`, `pos(2, ...)`) in every lying
   pose, kneeling included, or they cross while blending.
+- **Folded forelegs under a low head** (European rabbit, 2026-12-11):
+  lying flat, legs raised by the body's drop (1.5 texels) went 1.5
+  texels into the skull above them. Fold the forelegs back under the
+  chest (`pos(0, 1.5, 0.8)`) and rest the head a little higher.
 
 ## Examples
 
