@@ -112,3 +112,9 @@ body tips 35 degrees about the hips and the neck bends 105; the pecks are
 `wave(-5, 0.45)` on the upper neck in two bouts with a look up between,
 all in the loop section 1.1 to 5.9 s. The loop must start after the
 lagged head has arrived (`check` refused 0.84 degrees at 0.9 s).
+The chamois's (`mobs/alpine_chamois/build.py`) has an upright neck at
+rest: the neck turns -115 degrees and comes 2 texels forward (clear of
+the forelegs, which it hit at -80 with no offset), the head +35; the
+muzzle ends 0.14 texel into the ground. For a seamless loop section the
+tug period divides it (0.6 s into 3.6 s) and the neck sweep is full over
+all of it (`between` from 0.4 s before to 0.4 s after).

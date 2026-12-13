@@ -54,3 +54,7 @@ Nothing recorded yet.
 - **ibex** (`mobs/alpine_ibex/build.py`, `leap`): the owner called it "awesome"
   (2026-12-05). A true parabola, five poses, the passive parts (beard,
   ears, tail) lagging by 0.06 to 0.08 s.
+- **chamois** (`mobs/alpine_chamois/build.py`, `leap`): the ibex's poses
+  and timing, 0.2 s quicker (1.5 s); the height and every position
+  offset scaled by the form's leg length, so the kid (legs 7 against 9)
+  leaps 9.3 texels with the same keys.

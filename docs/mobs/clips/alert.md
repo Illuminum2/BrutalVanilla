@@ -46,3 +46,9 @@ alert = { loop = [1.95, 2.95], claims = ["tail", "ear_right", "ear_left"] }
 None the owner has called good yet. The bison's (2 s, the loop 0.45 to
 1.5 s) and the rhinoceros's (3.95 s, two snorts before the loop, the
 loop 1.95 to 2.95 s).
+
+The chamois's (`mobs/alpine_chamois/build.py`, 3.6 s): two quick
+forefoot stamps (0.6 and 0.9 s, 0.12 s each) right after the way in and
+before the loop 1.4 to 2.8 s; the other three feet planted. Its alarm
+whistle is the separate `whistle` gesture, so the game can lay it over
+`alert` or `run`.
