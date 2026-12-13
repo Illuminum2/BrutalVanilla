@@ -1,0 +1,37 @@
+id = "common_ostrich"
+name = "Common ostrich"
+rig = "bird"
+tier = "common"
+real_animal = "Common ostrich (Struthio camelus)"
+habitat = "Savanna and semi-desert"
+size = { length = 1.6, height = 2.4, width = 0.9 }   # blocks, standing
+neighbours = ["camel", "chicken"]
+stage = "animated"
+source = "script"
+palettes = ["skunk_black", "eagle_white", "crocodile_tongue", "boar_tusk", "panda_brown", "rhino_hide", "bear_muzzle"]
+authors = ["raphael"]
+tools = "build.py with a coding agent"
+
+[animations]
+walk = "A long-legged two-beat walk, the neck bobbing a little"
+run = "Long bounding strides with a flight phase, the neck forward and low, the wings half open"
+breathe = "The body widens and narrows, one breath in 1.5 s"
+graze = "The neck bends to the ground and the head pecks plants and seeds, looking up between pecks (the loop), up again"
+attack = "A forward kick: the leg lifts high in front and strikes down with the big claw"
+warn = "Wings spread and raised, plumage puffed, the neck low and swaying"
+fly = "Cannot fly: the spread wings flap wildly while it falls, the legs dangle"
+sleep = "Sits down on its folded legs, the neck upright, then flat along the ground, breathing slowly (the loop); the neck comes up, it stands and shakes"
+
+[play]
+fly = { claims = ["wing_right", "wing_left"] }
+graze = { loop = [1.1, 5.9], claims = ["body", "neck", "neck_upper", "head"] }
+attack = { claims = ["leg_right", "foot_right"], marks = { hit = 0.45 } }
+warn = { loop = [0.7, 3.1], claims = ["wing_right", "wing_left", "tail"] }
+sleep = { loop = [4.6, 10.6], hurry = { from = 12.4, to = 13.95, least = 0.5 }, claims = ["body", "neck", "neck_upper", "head", "tail", "wing_right", "wing_left", "leg_right", "leg_left", "foot_right", "foot_left"] }
+
+[planned]
+display = "Male: kneels, waves the white wings alternately and twists the neck"
+
+[forms]
+female = "Grey-brown plumage, the wing and tail plumes off-white, a grey neck and legs; her smaller size is the game's scale"
+young = "A chick out of the nest: a large head, a short neck with dark stripes, buff spiky down, short thick legs"
