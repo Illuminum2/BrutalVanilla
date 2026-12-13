@@ -249,3 +249,10 @@ fox's are hidden, instead of sticking out flat; the tail swept round the
 left flank to the nose with its pivot moved out beside the body
 (`tail=rot(-30, -165, 0) + pos(-3, -1, 0)`). `measure --pose` lists the
 folded legs as through the body: expected, they are hidden.
+Lying on the side (lion, 2026-12): down onto the belly first (body
+`pos(0, -belly, 0)`, legs `rot(90)` forward), then the body rolled 78
+degrees about z (`rot(0, 0, 78)`, the right side up) with the legs back
+near rest so they point out sideways; `Timeline(ground=True)` lifts it
+where an edge would sink. Waking rolls back through the belly pose, and
+the hurry stretch must end at rest: holding `REST` 0.4 s before the
+stretch begins kept the end of the hurry within 5 degrees.

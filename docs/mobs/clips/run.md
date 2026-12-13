@@ -140,3 +140,9 @@ The domestic sheep's (2026-12) is a gallop on the `GALLOP` table, swing
 24, heave 0.2, a cycle of 0.5 s: slide at most 0.05 and sink at most
 0.09 texel on every form (ewe, ram, lamb), because the legs are the
 same 8 texels long on all three.
+A rotary gallop (lion, 2026-12): the hind feet a tenth of a cycle apart,
+then the fore feet the other way round, each down 30 %:
+`{"hind_left": (0.0, 0.3), "hind_right": (0.08, 0.3), "fore_right": (0.42, 0.3), "fore_left": (0.52, 0.3)}`,
+0.5 s, swing 24, `heave=0.25` alone: slide 0.12, sink 0.08 at most, no
+warning, on legs 10 and 11 long; the cub's (legs 7 and 8) the same
+clip, slide 0.10.

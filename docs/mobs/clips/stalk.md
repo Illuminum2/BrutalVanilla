@@ -17,6 +17,9 @@ print.
   for the twitching tip; they freeze when the prey looks up (general
   knowledge; the freeze is the game's: it stops the gait).
 
+From memory: a cat creeping up on prey keeps its legs bent, the body and
+head low, the head below the shoulders; it places each foot and pauses.
+
 ## Shape
 
 `gait.walk` with the walk's table and a small swing; the body low by a
@@ -52,6 +55,20 @@ curve(anim, "tail_tip", "rotation", y=wave(8, 1.0) + wave(4, 0.5, 0.2))   # only
   keeps the feet on the ground under it.
 - Two periods on the tip (1.0 and 0.5 s) keep the twitch from ticking.
 
+The walk's footfall table with a small swing and a constant lowered,
+nose-down body, given to the gait tool (never as keys on the body
+afterwards):
+
+```python
+gait.walk(mob, anim, LION_WALK, swing=12,
+          body=gait.body_motion(roll=0.6, pitch=lambda t: -1.0, heave=lambda t: -0.3))
+curve(anim, "head", "position", y=-1.5)
+curve(anim, "head", "rotation", x=-3 + wave(-0.4, 1.0, -0.05))
+```
+
+- The lion: 2.0 s a cycle, swing 12, ears forward 10, the tail low with
+  its tip twitching (`wave(10, 0.5)`).
+
 ## What went wrong before
 
 - **Travel warnings from the heave** (domestic cat, 2026-12): a heave of
@@ -59,7 +76,13 @@ curve(anim, "tail_tip", "rotation", y=wave(8, 1.0) + wave(4, 0.5, 0.2))   # only
   tool warns of travel about that much. It is the intended crouch; the
   boxes' joint stays hidden.
 
+- **The head pushed forward opened a gap** (lion): `head position z -1`
+  pulled the skull 0.82 texel off the chest's front. Lower the head only.
+
 ## Examples
 
 None the owner has called good yet. The domestic cat's
 (`mobs/domestic_cat/build.py`, `stalk`).
+
+The lynx's (`mobs/eurasian_lynx/build.py`) and the lion's; none the owner has
+called good yet.
