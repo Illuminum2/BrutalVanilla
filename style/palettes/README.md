@@ -98,3 +98,5 @@ uses ([palette rule](../style-guide.md#textures)).
 | `hippo_pink.hex` | New | Hippopotamus pink skin (creases, belly, round the eyes and ears, inside the mouth), 5 shades: hue 350° to 18°, saturation 0.20 to 0.36, lightness 0.33 to 0.72; duller than `crocodile_tongue` |
 | `chick_down.hex` | New | Chick down, olive-yellow to pale lemon, 5 shades: hue 54° to 47°, saturation 0.45 to 0.92, lightness 0.37 to 0.81 |
 | `chicken_comb.hex` | New | Chicken comb, wattles and face, 5 shades: hue 352° to 10°, saturation 0.62 to 0.84, lightness 0.23 to 0.61 |
+| `sheep_wool.hex` | New | Sheep wool, the layer the game tints with the dye colour, 6 near-neutral shades: hue 228° (cool) to 44° (warm), saturation 0.01 to 0.31 (barely tinted, so dyes stay clean), lightness 0.51 to 0.90 |
+| `sheep_skin.hex` | New | Sheep face, ears, legs and shorn skin, pale pinkish beige, 6 shades: hue 354° to 32°, saturation 0.12 to 0.40, lightness 0.31 to 0.84 |

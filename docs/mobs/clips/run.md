@@ -131,3 +131,7 @@ sink 0.04, no warning; the cub's shorter torso the same.
 The hippopotamus's (2026-12) is a trot, not a gallop: the diagonals
 together (0.02 apart), duty 0.42, swing 20, `heave=0.5, pitch=0.8`;
 `measure`: slide 0.03 to 0.06, sink 0.02.
+The domestic sheep's (2026-12) is a gallop on the `GALLOP` table, swing
+24, heave 0.2, a cycle of 0.5 s: slide at most 0.05 and sink at most
+0.09 texel on every form (ewe, ram, lamb), because the legs are the
+same 8 texels long on all three.

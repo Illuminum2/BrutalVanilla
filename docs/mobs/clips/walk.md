@@ -68,6 +68,11 @@ head twice per cycle, once for each fore foot landing.
   the air while the body moves under it, then snaps forward as the next
   foot lands; a forward thrust, not an up-and-down nod.
 
+Most hoofed animals walk in a lateral-sequence four-beat walk: hind
+left, fore left, hind right, fore right, a quarter cycle apart, with
+each foot down about 0.6 to 0.7 of the cycle (`gait.WALK`). The head
+nods once per forefoot, the body rolls a little onto each foot.
+
 ## Shape
 
 `gait.walk` with the table of the real footfalls; the body's motion
@@ -197,6 +202,18 @@ curve(anim, "tail", "rotation", x=-4 + wave(3, 0.5, -0.25))                     
   position z, period half the cycle: the head drifts back 1 texel over
   75 % of each step and snaps forward in the last 25 %, ending as the
   foot lands; a small `wave(2, 0.4, 0.05)` nod on top.
+
+```python
+anim = mob.animation("walk", 0.8, "loop")
+gait.walk(mob, anim, gait.WALK, swing=20,
+          body=gait.body_motion(roll=1.0, pitch=0.6, heave=0.2, surge=0.2))
+anim.add("head", "rotation", x=wave(2.5, 0.4, -0.1))     # a nod per forefoot, a little late
+anim.add("tail", "rotation", z=wave(5, 0.8, -0.25))      # swings once per cycle, late
+```
+
+| Mob | Cycle | Swing | Body | Stride | Feet (`measure`) |
+|---|---|---|---|---|---|
+| Domestic sheep (small steps, 8-texel legs) | 0.8 s | 20 | roll 1, pitch 0.6, heave 0.2, surge 0.2 | 0.54 blocks | slide 0.01, sink 0.01 |
 
 ## What went wrong before
 

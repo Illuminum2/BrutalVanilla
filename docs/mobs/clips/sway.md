@@ -60,3 +60,6 @@ The otter (2026-12-09): the medium row, `x=wave(1.5, 3.0, 0.1), y=wave(4, 6.0) +
 0.3)` in 6 s.
 The hippopotamus's (2026-12): the rhinoceros's, slower (9 s loop), the
 drift 5 degrees.
+The domestic sheep's (2026-12): the head nods 1.5 degrees over 3 s and
+drifts 4 degrees side to side over 6 s with a 1.2 degree wobble of
+1.5 s on top, a loop of 6 s.

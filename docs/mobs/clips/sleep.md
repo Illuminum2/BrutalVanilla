@@ -166,6 +166,17 @@ to 8.5 (the hurry stretch 7.6 to 8.6, `least = 0.4`), the shake 8.6 to
   (`measure --model <form> --animation sleep --frames 73`). The calf's
   and the bull's feet stay within 0.06 of the ground throughout.
 
+- **Forms lie at different heights** (domestic sheep, 2026-12): the ewe
+  and the ram lie on the wool sleeves of their folded legs, the lamb has
+  none and floated 0.3 texel with the ewe's drop. Derive the drop and
+  the hips from the model being built (`fit(mob)`), so every form lies
+  on the ground (`measure --model <id>_<form>.bbmodel --animation sleep`:
+  feet 0 to 0.01).
+- **Horns in the flank** (domestic sheep, 2026-12): with the ewe's head
+  turned 125 degrees back, the ram's horns went 1.7 texels into the
+  body. The ram turns the head 30 degrees less; the horns then rest on
+  the fleece.
+
 ## Examples
 
 None the owner has called good yet. The bison's (`mobs/bison/build.py`,
@@ -220,3 +231,8 @@ and a big yawn of the jaw after getting up.
 - Folded hind legs lie beside the belly: a `pos(2, 0, 0)` on the hind
   legs (mirrored) keeps them out of the chest; 3 opened a 1-texel gap at
   the hip.
+The domestic sheep's (2026-12): 15 s, kneels front first (the body
+turns about the hind hips), lies down by 2.0 s, the head turned back
+along the right flank resting 3 texels into the fleece on purpose; the
+loop 3.2 to 9.2 s is a slow breath of the body; wakes at 10.4, gets up
+hind end first 11.0 to 13.8 (the hurry stretch) and shakes the head.

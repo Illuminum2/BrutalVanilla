@@ -54,3 +54,5 @@ not from the example's signs.
 The hippopotamus's (2026-12): a 2x2 ear twirls twice in 0.5 s, back 25
 and out 12, two `twitch`es of 0.18 s at 0.04 and 0.24 s, as a hippo
 throws water off after surfacing.
+The domestic sheep's (2026-12): a flat ear sticking out sideways, a
+twitch of 20 degrees back and 10 up in 0.4 s, one clip per side.

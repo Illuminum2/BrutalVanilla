@@ -65,6 +65,14 @@ own_scale(anim, "body", x=1.01 + wave(0.01, 2.0))     # 0 to 2 % wider, one brea
   `x=1.012 + wave(0.009, 3.0) + wave(0.003, 6.0, 0.25)`,
   `y=1.003 + wave(0.003, 3.0)` in a loop of 6 s.
 
+- **A wool layer on the body** (domestic sheep, 2026-12): `own_scale`
+  on the body and again on its wool part failed ("'wool_body' already
+  has scale keys"), and scaling the body alone also swells the neck, the
+  legs and the tail hanging from it. The sheep scales the body (and so
+  its wool) and gives each child part the inverse scale and the
+  position that keeps it where it was (`(1/a - 1) * arm`), so only the
+  barrel breathes.
+
 ## Examples
 
 None the owner has called good yet. The bison's (`mobs/bison/build.py`)
@@ -86,3 +94,6 @@ The otter (2026-12-09, 1.2 blocks, a 6-wide torso): `own_scale(anim, "body", x=1
 wave(0.0125, 1.5), y=1.004 + wave(0.004, 1.5))`, a 3 s loop, the medium row's faster end.
 The hippopotamus's (2026-12): the rhinoceros's figures on a 22-texel
 barrel, one breath in 3 s.
+The domestic sheep's (2026-12): 2.5 % of width and 0.8 % of height on
+the woolly barrel, one breath in 3 s, a loop of 3 s, the other parts
+held still by the inverse scale above.

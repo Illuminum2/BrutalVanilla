@@ -52,3 +52,7 @@ forefoot stamps (0.6 and 0.9 s, 0.12 s each) right after the way in and
 before the loop 1.4 to 2.8 s; the other three feet planted. Its alarm
 whistle is the separate `whistle` gesture, so the game can lay it over
 `alert` or `run`.
+The domestic sheep's (2.9 s, 2026-12): head up and ears forward by
+0.35 s, a stamp of the right forefoot at 0.5, the hind feet and the
+other forefoot planted; the loop 1.0 to 2.2 s holds the pose, claiming
+the ears.
