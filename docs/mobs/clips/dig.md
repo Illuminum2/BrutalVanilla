@@ -22,6 +22,10 @@ keep the hind legs planted, tip the front down and scrape with the
 forepaws in turn, fast (several strokes a second for a small fox), the
 earth thrown back under the belly. The tail is held up out of the way.
 
+- **Sea turtles** nest in two phases: the front flippers sweep out a
+  body pit, then the hind flippers scoop the egg chamber, one after the
+  other, and finally push sand back (memory, Commons photos).
+
 ## Shape
 
 1. **Way in**, about 0.4 s: the front goes down (the body turned about
@@ -93,6 +97,18 @@ dig = { loop = [0.5, 2.0] }
   the hind feet on their spot under the tipped body.
 - Fade the strokes in and out with `between(..., fade=0.1)` inside the
   way in and out, so the section's ends lie on the steady part.
+
+The green sea turtle's, 7.2 s, poses on a timeline:
+
+1. **Way in**, 0 to 1.6 s: one sweep of the front flippers (yaw 30
+   forward, 15 back), the body tipping 4 degrees nose down.
+2. **Scooping**, the loop section, 1.6 to 4.0 s: hind right then hind
+   left, each `rot(-25, -20, 10)` (lifted, turned in, rolled) and back,
+   0.6 s each way.
+3. **Way out**, 4.0 to 7.2 s: one more scoop, both hind flippers push
+   sand back together, rest.
+
+`dig = { loop = [1.6, 4.0], claims = ["body", "front_leg_right", ...] }`
 
 ## What went wrong before
 

@@ -186,6 +186,7 @@ to 8.5 (the hurry stretch 7.6 to 8.6, `least = 0.4`), the shake 8.6 to
   the neck went 1.6 texels below the ground lying down, and `ground=True`
   leaves flat boxes out. Fold them forward (`rot(100) + pos(0, 1, 0)`
   against a neck at -18) and measure the lying pose with the coat.
+- **No legs to fold** (green sea turtle, 2026-12): the body stays; only the head lowers (10 degrees, 0.6 texel down) and the flippers slacken 6 degrees; the breath is the head's 0.25 texel in and out, 4 s.
 
 ## Examples
 

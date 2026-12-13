@@ -72,6 +72,7 @@ own_scale(anim, "body", x=1.01 + wave(0.01, 2.0))     # 0 to 2 % wider, one brea
   its wool) and gives each child part the inverse scale and the
   position that keeps it where it was (`(1/a - 1) * arm`), so only the
   barrel breathes.
+- **A shell cannot swell** (green sea turtle, 2026-12): a turtle breathes with its limbs and throat, so `breathe` moves the head in and out 0.2 texel (`pos z`) and the front flippers 1.5 degrees, one breath in 4 s, with no scale.
 
 ## Examples
 

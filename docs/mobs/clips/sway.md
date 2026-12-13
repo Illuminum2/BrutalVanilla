@@ -46,6 +46,7 @@ curve(anim, "beard", "rotation", x=wave(2, 4.0, -0.05))
   the neck: `neck` x `wave(1.2, 4.0, 0.1)`, `head` y
   `wave(5, 8.0) + wave(1.5, 2.0, 0.3)`. Keep the hind flippers out of
   it: a second branch would muddle the anchor.
+- **A low reptile** (green sea turtle, 2026-12): head only, yaw 4 degrees over 8 s plus 1 over 2 s, nod 1.5 over 4 s with a 1-degree lowering.
 
 ## Examples
 

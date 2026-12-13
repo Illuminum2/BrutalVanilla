@@ -139,6 +139,7 @@ graze = { loop = [0.75, 2.75], claims = ["head"] }    # eight nods: way in 0.75 
   the chest and the forelegs. Turn them forward with the neck (50
   degrees) in the grazing pose; `measure --model <id>.bbmodel:<coat>
   --pose grazing` shows them.
+- **A turtle's bite** (green sea turtle, 2026-12): head down 14 degrees, then bites of 3 degrees with a 0.4-texel tear back, one in 0.6 s, `loop = [0.6, 3.0]`.
 
 ## Examples
 
