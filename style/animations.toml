@@ -411,3 +411,8 @@ means = "Rising upright in the water with the head out to look around, then sink
 kind = "motion"
 play = "action"
 means = "A loud display call of the whole head and neck (a gull's long call: the head dips, then is thrown up and back with the bill open), then back to rest"
+
+[howl]
+kind = "motion"
+play = "action"
+means = "A long call with the head thrown up and back, the mouth opening slowly; standing or sitting"

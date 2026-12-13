@@ -132,3 +132,7 @@ replaces = ["young"]
 [later.condition]
 means = "A passing state of the coat or skin: mud, wet fur, scars"
 replaces = ["muddy", "wet", "scarred"]
+
+[coats.rusty]
+kind = "place"
+means = "Reddish or tawny, for warm dry land"

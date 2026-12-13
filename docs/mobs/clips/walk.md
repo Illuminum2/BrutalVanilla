@@ -75,6 +75,9 @@ nods once per forefoot, the body rolls a little onto each foot.
 
 General knowledge: birds walk with the feet half a cycle apart and both down briefly at each step. Many (pigeons, herons, chickens) bob the head; gulls do not, they roll a little over the planted foot.
 
+Most quadrupeds walk lateral sequence (hind foot, then the fore foot of the
+same side), each foot down about 65 % of the cycle.
+
 ## Shape
 
 `gait.walk` with the table of the real footfalls; the body's motion
@@ -231,6 +234,10 @@ gait.follow(anim, "tail", "body", lag=0.1, scale=(0, -1.2, 0.5))
 - Short bird legs (3 texels) take 20 to 25 degrees of swing; slide stayed at 0.02 texel.
 - The same keys fit a form with shorter legs (the gull chick, legs 2): `gait.walk` reads the legs from the model.
 
+- Grey wolf, 8-texel legs 2x3: `gait.WALK`, swing 22,
+  `body_motion(roll=1.0, pitch=0.7, heave=0.25, surge=0.2, sway=0.1)`;
+  slide 0.02, sink 0.02. Head nod 1.5 at each fore footfall, tail yaw 8.
+
 ## What went wrong before
 
 Nothing recorded yet.
@@ -293,3 +300,5 @@ None the owner has called good yet. The domestic cat's
 None approved by the owner yet.
 
 None called good by the owner yet.
+
+None approved yet.

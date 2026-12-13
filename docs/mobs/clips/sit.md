@@ -11,6 +11,11 @@ rests on the ground behind the hind feet, the front legs stay straight
 and the chest comes up, the head stays level. A cat wraps its tail round
 its front feet. Standing up is the same backwards, a little quicker.
 
+Dogs and wolves (reference: a sitting wolf, Commons): the rump goes down
+between the hind legs, which fold forward beside the body; the front legs
+stay straight and nearly vertical; the chest is up, the head level. Cats
+sit the same way with the forelegs closer together.
+
 ## Shape
 
 The domestic cat's 6.0 s: down 0 to 1.0 s, the sitting pose held 1.0 to
@@ -38,6 +43,16 @@ SITTING = (Pose(body=rot(SIT_BODY, about=FRONT_SHOULDERS), rump=rot(SIT_RUMP), h
 - Claim the body, rump, legs and the tail's upper sections; leave the
   head, ears and tail tip to the ambients.
 
+- Way in about 0.8 s: the body turns about the front hips
+  (`rot(30, about=FRONT_HIPS)`) with the front feet `planted`; the head
+  turns back by about as much, so it stays level; the hind legs fold
+  forward (`rot(60)`, a texel back so the paws sit under the hips).
+- Hold 3 s: a slow look aside, `between(wave(10, 3.0), ...)` on the head's
+  yaw, and a small tail sweep. Claims the body, the legs and the tail;
+  the head stays free for the game's looking.
+- Way out about 0.8 s, straight back to rest.
+- `Timeline(..., ground=True)` keeps the rump and tail out of the ground.
+
 ## What went wrong before
 
 - **A form's shorter legs** (domestic cat kitten, 2026-12): the adult's
@@ -45,7 +60,18 @@ SITTING = (Pose(body=rot(SIT_BODY, about=FRONT_SHOULDERS), rump=rot(SIT_RUMP), h
   `ground=True` lifted the whole kitten 0.96 texel off the ground to
   make up for it. Keep the angles per form, in the size table.
 
+- Grey wolf: a box body is long, so at 30 degrees the rump sits well behind
+  the hind feet; a steeper body (45+) puts the rump into the ground unless
+  the whole body is lifted. 30 reads as a sit.
+- Grey wolf: the hanging tail turned with the body went 4 texels into the
+  ground; lay it back along the ground (`tail=rot(-65)` on a tail that
+  hangs at -25).
+- Grey wolf: the head pitched back by the full body angle pressed 1.1
+  texels into the chest while it looked aside; move it 0.6 forward and 0.3 up.
+
 ## Examples
 
 None the owner has called good yet. The domestic cat's
 (`mobs/domestic_cat/build.py`, `sit`).
+
+None approved yet.

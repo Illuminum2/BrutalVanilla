@@ -38,6 +38,9 @@ From general knowledge: a meat-eater or omnivore lowers the front and
 the head to the food, bites, tugs it up and back with a twist of the
 head, and chews; it lifts the head to swallow at the end.
 
+Carnivores at a kill: the front lowered, the head down at it, tearing tugs
+up and back with a twist of the head to shear with the side teeth.
+
 ## Shape
 
 The domestic cat's 4.4 s, its feet planted (`Timeline(planted=LEGS)`):
@@ -137,6 +140,12 @@ Peck at 0.25 s, two tugs (TUG, PECK every 0.3 s) as the loop section 0.25 to 1.4
 eat_ground = { loop = [0.75, 2.75], claims = ["head"] }
 ```
 
+- Way in 0.6 s: the body 1.5 texels down and nose down 6 degrees about the
+  hind hips, the head 45 down, all feet `planted`.
+- Hold 2 s: four tugs, head pitch `wave(6, 0.5, -0.25) + 6`, yaw
+  `wave(5, 0.5)`, roll `wave(8, 1.0)`. Claims the head.
+- Way out 0.6 s.
+
 ## What went wrong before
 
 - **A form's head angle** (domestic cat kitten, 2026-12): the adult's
@@ -169,3 +178,5 @@ None the owner has called good yet. The domestic cat's
 None approved by the owner yet.
 
 None called good by the owner yet.
+
+None approved yet.
