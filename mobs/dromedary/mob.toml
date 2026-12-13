@@ -1,0 +1,40 @@
+id = "dromedary"
+name = "Dromedary"
+rig = "quadruped"
+tier = "signature"
+real_animal = "Dromedary (Camelus dromedarius)"
+habitat = "Sand and stone desert, dry scrub and oases"
+size = { length = 2.6, height = 2.4, width = 0.9 }   # blocks, standing
+neighbours = ["camel", "horse"]
+stage = "animated"
+source = "script"
+palettes = ["camel_coat", "rhino_hide", "lynx_dark", "lynx_cream", "bear_fur"]
+authors = ["AntonGschwendtner"]
+tools = "build.py with a coding agent"
+
+[forms]
+young = "calf with long thin legs, a woolly coat and only a small hump"
+
+[coats]
+pale = "near-white coat; sand desert"
+dark = "dark brown coat; stone desert and scrub"
+
+[animations]
+walk = "Pace-like walk, the legs of one side close together, the body rolling to the planted side"
+run = "The pace: both legs of one side together with a short flight, a strong roll, neck stretched forward"
+breathe = "The barrel widens and settles, one slow breath in about 3 s"
+sway = "The long neck drifts slowly to each side and nods, the head after it"
+browse = "Neck reaches up and out to a shrub, the jaw grinding sideways (the loop), back down"
+kneel = "Front knees down, then the hind legs folded, onto the chest pad; chewing (the loop); up hind end first, then front"
+sleep = "Kneels down as in kneel, then lays the neck forward along the ground; slow breathing (the loop); gets up hind end first"
+dash = "Crouch on the hind legs and one long galloping bound forward, under a rider"
+ear_flick = "A small ear flicks back"
+tail_swish = "The thin tail swishes to one side and back, against flies"
+
+[play]
+browse = { loop = [1.2, 4.0], claims = ["neck", "neck_upper", "head", "jaw"] }
+kneel = { loop = [3.2, 7.4], claims = ["body", "neck", "neck_upper", "head", "jaw", "front_leg_right", "front_leg_left", "front_shin_right", "front_shin_left", "hind_leg_right", "hind_leg_left", "hind_shin_right", "hind_shin_left"] }
+sleep = { loop = [5.0, 11.0], hurry = { from = 13.2, to = 16.4, least = 1.2 }, claims = ["body", "neck", "neck_upper", "head", "jaw", "ear_right", "ear_left", "front_leg_right", "front_leg_left", "front_shin_right", "front_shin_left", "hind_leg_right", "hind_leg_left", "hind_shin_right", "hind_shin_left", "tail"] }
+dash = { claims = ["body", "neck", "neck_upper", "head", "front_leg_right", "front_leg_left", "front_shin_right", "front_shin_left", "hind_leg_right", "hind_leg_left", "hind_shin_right", "hind_shin_left"] }
+ear_flick = { every = [3, 10] }
+tail_swish = { every = [4, 12] }

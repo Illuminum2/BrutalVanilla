@@ -34,3 +34,5 @@ three times in the session; a few calls later they worked again. Still
 reads as "offline" and still has no retry.
 
 Still so for donkey (concept, 2026-12-11, Claude Opus 5.5): after eight searches and one download, three `--add` calls in a row failed; a 20 s pause and 6 s between calls fixed it.
+
+Still so for dromedary (concept, 2026-12-11, Claude Opus 5.5): after one search and one download, six `--add` calls and three searches in a row failed with it; 15 to 20 s between calls worked.

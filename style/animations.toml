@@ -442,3 +442,14 @@ means = "From flight up to a ceiling: braking, swinging up and gripping it by th
 kind = "motion"
 play = "action"
 means = "Reaching up to a branch overhead and swinging under it to hang back down by the claws; hanging, the loop section, the head turning slowly; then climbing back up. For sloths"
+
+[kneel]
+kind = "motion"
+play = "action"
+means = "Going down onto folded legs to rest awake with the belly or chest on the ground (front knees first or hind end first, as the animal does), holding it (the loop section), getting up again; sleeping in that pose is sleep"
+replaces = ["couch"]
+
+[dash]
+kind = "motion"
+play = "action"
+means = "A sudden burst forward from standing or walking: a crouch on the hind legs, then one long bound, landing into the gait"

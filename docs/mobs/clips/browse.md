@@ -22,6 +22,11 @@ Browsers with a long neck reach with the head. A sloth reaches with one
 arm instead: it hooks a twig with its claws and pulls it to the mouth,
 then chews.
 
+General knowledge: a browser reaches its neck up or out to the branch,
+pulls with the head and chews. A camel chews with the lower jaw
+grinding from side to side; deer and moose bend only the neck down to a
+shrub or tall grass.
+
 ## Shape
 
 The african_bush_elephant's, 6 s, head and trunk only:
@@ -64,6 +69,20 @@ section 1.6 to 7.6 s with two pulls, each 1.4 s to the mouth, 1 s of
 chewing nods (`wave(2.5, 0.5)` on the head's pitch) and 0.6 s back out;
 then back to rest (1.4 s). Claims the arm and the head only, so the
 other limbs may go on with whatever holds them.
+
+The dromedary's 5.0 s: the neck up and out in 1.0 s (the lower neck
+30 up, the upper neck 8 forward, the head 14 down to stay level), hold;
+the loop section 1.2 to 4.0 s: two pulls of 1.4 s (the head back up 8
+degrees, the neck 3 down) and four chews of 0.7 s on the jaw
+(`y=wave(6, 0.7)`, `z=wave(2, 0.7, 0.25)`, full from 1.0 to 4.3 s so
+both ends of the section match); back to rest by 4.9 s.
+
+The moose's (`mobs/moose/build.py`, `browse`) bends the neck down
+instead, with chewing on the muzzle.
+
+- Claim only the neck, head and jaw: the legs and body stay free, so it
+  plays over standing and the walk.
+- The chew's period must divide the loop section, or the seam jumps.
 
 ## What went wrong before
 
