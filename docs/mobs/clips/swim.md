@@ -60,6 +60,10 @@ Differs by animal; take it from `behaviour.md`:
   together straight back and steer; only the head and a strip of the
   back show (Wikipedia, Polar bear).
 
+A frog (general knowledge): legs stretched out behind in the glide; the
+hind legs draw up and kick back together, the arms swept back along the
+body or paddling a little.
+
 ## Shape
 
 The otter's 1 s loop, every formula with a period of 1 s so it closes:
@@ -184,6 +188,18 @@ The polar bear's, 1.2 s a cycle (both strokes), all formulas:
 - body: `x = 2 + wave(1, 0.6)`, `z = wave(2, 1.2)` (a roll with each
   stroke); head `x = 10 + wave(2, 0.6)`: held up.
 
+The common frog's, 1.4 s a loop:
+
+- 0 to 0.35 s: the glide, hind legs stretched back (hip -165), arms swept
+  back (-50).
+- to 0.85 s: the hind legs draw up (hip -75, heel +20), the arms reach
+  forward (+25), a little ahead of the legs.
+- to 1.15 s: the kick, eased at both ends, the arms paddling back with it.
+- to 1.4 s: the glide again.
+
+The tadpole's tail waves (`wave(25, 0.7)` of yaw); the adult's tail
+group is empty. The card claims `tail` for `swim`.
+
 ## What went wrong before
 
 Nothing yet.
@@ -206,6 +222,11 @@ Nothing yet.
 - polar_bear: trailing hind legs at -62 degrees and a 38-degree stroke
   pushed the legs' tops 2 texels into the body (`joints`); -50 and 32
   brought them to the brown bear's 1.4.
+
+- A kick of 0.14 s, eased only at its end, read as abrupt; 0.3 s eased
+  at both ends was asked for (common frog, note 16).
+- Arms held still read as dead weight; the contributor wanted them to
+  paddle with the kick.
 
 ## Examples
 

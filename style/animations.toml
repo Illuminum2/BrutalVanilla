@@ -421,3 +421,10 @@ means = "A long call with the head thrown up and back, the mouth opening slowly;
 kind = "motion"
 play = "action"
 means = "A long-distance call: the head lowered almost to the ground, lifting a little with each whoop of a series (the loop section), then up again"
+
+[croak]
+kind = "motion"
+play = "gesture"
+means = "A frog's or toad's call: the throat (or vocal sacs) swells and empties a few times, the body pumping, the head tilted up a little; on land or floating"
+
+# Motions: a mob's own animations, reused by name

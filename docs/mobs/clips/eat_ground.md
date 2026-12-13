@@ -56,6 +56,11 @@ From memory: a big cat crouches over the kill, the head down at it,
 tearing with short tugs and shearing with the side teeth, the head
 tilted.
 
+A frog (common frog, general knowledge): it turns to the prey, the head
+dips a little, the mouth opens, and the tongue flips out and back in a
+fraction of a second. Then it gulps, often blinking its eyes down to
+help swallow.
+
 ## Shape
 
 **The bears'**, 4.4 s: down to the eating pose by 0.8 s, hold to 3.6 s
@@ -200,6 +205,18 @@ The lion's (`mobs/lion/build.py`, `eat_ground`), 4.8 s, all legs planted:
    the jaw chewing `wave(5, 0.35) - 5`.
 3. **Way out**, to 4.6 s.
 
+The frog's, 1.2 s, played through once (no loop section):
+
+- 0 to 0.25 s: the jaw drops 35 degrees at the front, the head dips 6.
+- 0.32 s: the tongue rises a texel into the open mouth, still inside.
+- 0.40 s: out, scaled 4 times along its length from its root, and turned
+  up 30 degrees against the open jaw and the dipped head, so it shoots
+  out nearly level.
+- 0.52 s: back in; the jaw shuts by 0.62 s.
+- 0.7 to 1.15 s: the gulp, the jaw's scale y up by 0.35 and back.
+
+Claims head, jaw and tongue.
+
 ## What went wrong before
 
 - **A form's head angle** (domestic cat kitten, 2026-12): the adult's
@@ -247,6 +264,12 @@ Nothing yet from a reviewer.
   texels into the forelegs and chest. Turn the mane part forward against
   the head's tilt (12 degrees; 30 opened a 3-texel gap) and reach the
   head out (2 texels): penetration under 0.3, gaps under 0.2.
+
+- The tongue followed the open jaw and the dipped head down, 43 degrees,
+  and stuck into the ground (common frog, note 17). Turn it up against
+  them.
+- A tongue that leaves a closed mouth pops out of the jaw's face. Open
+  the jaw first and lift the tongue into the opening before it extends.
 
 ## Examples
 

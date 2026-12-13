@@ -153,3 +153,8 @@ then the fore feet the other way round, each down 30 %:
 0.5 s, swing 24, `heave=0.25` alone: slide 0.12, sink 0.08 at most, no
 warning, on legs 10 and 11 long; the cub's (legs 7 and 8) the same
 clip, slide 0.10.
+**A hop** (common frog, 2026-12): a leap of 1.5 blocks in 0.7 s, duty
+0.45, an arc 4.5 texels high, nose up 18 degrees at the push, the hind
+legs stretched straight back (hip -160) at a quarter of the flight and
+folded again by three quarters. Keyed as a timeline like the frog's
+walk ([walk](walk.md)), slide and sink 0.

@@ -101,3 +101,7 @@ The European herring gull's (2026-12): 2 % of width on a 4-wide torso
 (0.16 texel, the floor), one breath in 1.2 s, head and tail scaled back
 by the inverse; the folded wings are not counter-scaled (as the eagle's).
 A fish that ram-ventilates (white shark, 2026-12) has no body swell: the head widens 0 to 2 % (`scale x=1.01 + wave(0.01, 2.0)`, 0.24 texel on a 12-wide skull) and the jaw opens up to 4 degrees with it, one beat in 2 s, as the pike's.
+The common frog's (2026-12): breathing is mostly in the throat (buccal
+pumping), so the jaw's own scale y goes 1 to 1.5 four times in 2 s, and
+the flanks swell 0 to 6 % once in 2 s. Both with `own_scale`, so the
+tongue inside the jaw and the legs keep their size.

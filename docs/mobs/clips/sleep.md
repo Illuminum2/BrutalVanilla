@@ -266,3 +266,8 @@ near rest so they point out sideways; `Timeline(ground=True)` lifts it
 where an edge would sink. Waking rolls back through the belly pose, and
 the hurry stretch must end at rest: holding `REST` 0.4 s before the
 stretch begins kept the end of the hurry within 5 degrees.
+The common frog's (2026-12): a frog does not lie down; it presses flat
+(the body a texel lower, `ground=True` drawing the legs up), the chin
+down 5 degrees. The breathing in the loop is the throat, slower: the
+jaw's scale y up by 0 to 0.2 in 1.6 s. Way in 0.8 s, loop [1.0, 4.2],
+way out 1.8 s (head up, rise), hurry stretch 4.8 to 5.6 s.

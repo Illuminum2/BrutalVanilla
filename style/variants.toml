@@ -140,3 +140,11 @@ means = "Reddish or tawny, for warm dry land"
 [coats.shadow]
 kind = "place"
 means = "Faint paler stripes between the dark ones, the pattern of a southern population"
+
+[coats.warm]
+kind = "place"
+means = "The colour of warm places (swamps, jungle), where vanilla gives the mob a warm variant"
+
+[coats.cold]
+kind = "place"
+means = "The colour of cold places (snow, mountains), where vanilla gives the mob a cold variant"

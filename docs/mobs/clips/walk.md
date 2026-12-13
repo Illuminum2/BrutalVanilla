@@ -78,6 +78,10 @@ General knowledge: birds walk with the feet half a cycle apart and both down bri
 Most quadrupeds walk lateral sequence (hind foot, then the fore foot of the
 same side), each foot down about 65 % of the cycle.
 
+Most four-legged animals walk with a lateral sequence: use `gait.walk`.
+A frog hops even at its slowest: all four feet land together, it sits
+most of the cycle, and pushes off together.
+
 ## Shape
 
 `gait.walk` with the table of the real footfalls; the body's motion
@@ -238,6 +242,20 @@ gait.follow(anim, "tail", "body", lag=0.1, scale=(0, -1.2, 0.5))
   `body_motion(roll=1.0, pitch=0.7, heave=0.25, surge=0.2, sway=0.1)`;
   slide 0.02, sink 0.02. Head nod 1.5 at each fore footfall, tail yaw 8.
 
+**A hop** (common frog): `gait.walk` needs legs that hang straight
+down, one box each, so a hop is a timeline:
+
+- Cycle 0.6 s, duty 0.6, stride 8 texels (0.5 blocks).
+- While it sits, the body slides back linearly by stride x duty / 2 each
+  way, so the planted feet move back exactly as fast as the ground goes
+  by; `read_stride` reads 0.5 back and `measure` shows slide 0.
+- In the air the body travels forward again. Its height is a formula on
+  top: `height * sin(pi * clip((t - off) / air, 0, 1))`, 2.5 texels.
+- Nose up 6 degrees at the push, down as it comes in; arms forward for
+  the landing.
+
+`run` is the same with a longer stride and higher arc (`run.md`).
+
 ## What went wrong before
 
 Nothing recorded yet.
@@ -291,6 +309,11 @@ Nothing yet.
   0.5 to 1 texel into the barrel at every step. Neither `measure` nor
   `joints` named it, because the boxes touch at rest. Now the tail
   only pitches backwards (`x` from -7 to -1).
+
+- A hind foot that hangs from its heel behind the hip drives its toes
+  into the ground when the hip turns forward-down (2 texels on the frog).
+  In a short hop keep the foot level, the heel turned by minus the hip's
+  angle, and stretch only part-way.
 
 ## Examples
 
