@@ -43,7 +43,9 @@ With `ground=True` the crouch bends the legs instead of sinking them and
 the arc is left as it is.
 
 This is a hop on the spot. If the game moves the mob through the air,
-the clip must not lift the body as well; that is not settled yet.
+the clip must not lift the body as well; that is not settled yet. The
+horse's `leap` is the jump under a rider, where vanilla's game lifts the
+horse, so it has the poses only and no arc.
 
 ## What went wrong before
 
@@ -64,3 +66,8 @@ Nothing recorded yet.
   and timing, 0.2 s quicker (1.5 s); the height and every position
   offset scaled by the form's leg length, so the kid (legs 7 against 9)
   leaps 9.3 texels with the same keys.
+- **horse** (`mobs/horse/build.py`, `leap`): the rider's jump in 1.4 s,
+  no arc: gather (the body up 8 degrees about the hind hips, the hind legs
+  turned back by as much so their feet stay down) at 0.2 s, take-off at
+  0.4, legs tucked (front shins -110, hocks +60) at 0.7, reach at 0.9,
+  front feet down at 1.05.
