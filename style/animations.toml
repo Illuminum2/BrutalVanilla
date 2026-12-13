@@ -381,3 +381,8 @@ means = "A fore limb scratches the face, neck or belly with its claws in a few q
 kind = "motion"
 play = "action"
 means = "Rivals standing side by side and swinging their long necks to strike each other with the head"
+
+[chew]
+kind = "motion"
+play = "gesture"
+means = "Chewing the cud: a few slow sideways grinds of the jaw, or of the muzzle where there is no jaw part, standing or lying; for ruminants"

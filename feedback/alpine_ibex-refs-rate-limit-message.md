@@ -26,3 +26,5 @@ Seen again for woolly_rhinoceros (concept): the sixth `--add` in a row
 failed with the same message; a second run of the rest a minute later
 worked.
 Seen again for grey_seal: after five searches and four downloads, `refs --add` and `--search` answered 429 with the same message.
+Again for cattle (concept, 2026-12-10): after ten searches and one
+download, the next six `--add` calls failed the same way at once.

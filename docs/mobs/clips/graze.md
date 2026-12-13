@@ -98,6 +98,14 @@ graze = { loop = [0.75, 2.75], claims = ["head"] }    # eight nods: way in 0.75 
   sweep began at the end of the way in, while the ears' lag of 0.18 s
   was still on its way. Start the loop section (and what repeats in it)
   after the last lag has arrived.
+- **A gap behind the lowered head** (cattle, 2026-12). With the neck
+  tipped 45 degrees, a head rotated about its own pivot left gaps of
+  1.1 to 1.3 texels at the neck and 1.5 at the dewlap. The fix was to
+  move the head's pivot where the tipped neck carries it (`on_neck` in
+  `mobs/cattle/build.py`: rotate the head's pivot about the neck's,
+  then add the difference as the head's position) and to lengthen the
+  dewlap into the brisket. The overlaps left are inside the skull and
+  the barrel.
 
 ## Examples
 

@@ -19,6 +19,12 @@ with no foot down. The body bounces twice per cycle; the head is held
 steadier than in the walk, the tail often lifted a little. Antelopes,
 deer and horses trot; bears and camels do not (they pace).
 
+From memory, not yet checked against references: diagonal pairs land
+together, the left hind with the right fore, then the right hind with
+the left fore. The back stays level; the body bobs once for each pair.
+Cattle trot heavily and briefly: to hurry after the herd, or for a
+few strides when hurt or startled before they break into a gallop.
+
 ## Shape
 
 ```python
@@ -56,6 +62,22 @@ curve(anim, "tail", "rotation", x=-15 + wave(5, half, -0.25))
 - The bounce comes twice per cycle, so the head's and tail's formulas
   run at half the cycle's length.
 - Slide 0.03, sink 0.02 texel, no warning, with heave 0.3 and roll 0.5.
+
+Keyed by `gait.walk` with a table of its own, the left hind foot first.
+The cattle's, 0.7 s:
+
+```python
+TROT = {"hind_left": (0.0, 0.45), "fore_right": (0.0, 0.45), "hind_right": (0.5, 0.45), "fore_left": (0.5, 0.45)}
+gait.walk(mob, anim, TROT, swing=16, body=gait.body_motion(pitch=1.0, heave=0.3 * k))
+curve(anim, "tail", "rotation", x=-8 + wave(4, 0.35, -0.2))     # held a little out, backwards only
+```
+
+- Duty 0.45: below a half, so there is a short moment with no foot down
+  between the pairs.
+- Same swing as the walk. The gait reads by its pairs, not by a
+  bigger stride.
+- Posture as a constant offset, for example tail and ears a little
+  back. It fades with the gait.
 
 ## What went wrong before
 

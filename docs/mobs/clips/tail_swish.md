@@ -37,7 +37,11 @@ curve(anim, "tail", "rotation", z=twitch(0.05, 25, length=0.6) + twitch(0.75, -1
 
 ## What went wrong before
 
-Nothing recorded yet.
+- **A tail flush with the rump** (cattle, 2026-12): a swish about z
+  is fine while the tail hangs clear, but any forward pitch drives it
+  into the barrel's back face. `joints` does not name it, because the
+  boxes touch at rest. Keep the gaits' tail pitch backwards
+  ([walk](walk.md)).
 
 ## Examples
 
