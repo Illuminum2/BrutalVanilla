@@ -53,6 +53,10 @@ warn = { loop = [0.95, 3.65], claims = ["tail", "ear_right", "ear_left"] }    # 
   hangs low pushed the upper arm 2.6 texels into the neck and the chest.
   `rot(18) + pos(0, 0.8, 0)` keeps what sinks inside the chest; the foot
   still lifts at the front.
+- **Neither stamps nor paws** (walrus, 2026-12): the walrus's threat is
+  the head raised with the tusks shown; its loop is a toss of the head
+  up and to the side, 1 s. The body rises in front about the back of the
+  belly (`rot(8, about=...)`), the legs planted.
 
 ## Examples
 

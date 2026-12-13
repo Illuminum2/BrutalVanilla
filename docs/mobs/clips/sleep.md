@@ -165,3 +165,9 @@ The otter (2026-12-09) curls up on its belly as the marmot does, in 10.6 s: with
 (5 texels) yawed 60 degrees round to the flank, the skull sank 1.8 texels into the torso. Moving
 the head out sideways with the turn (`pos(-2.25, 0, 0)` curled, `pos(-1.5, 0, 0)` waking) brought
 it under a texel; look at `joints --animation sleep` for the waking pose too, not only the curled one.
+Went wrong on the walrus (2026-12): a roll onto the side, the legs
+sideways, pushed the box legs through the body in `joints` at every
+angle tried. Lying on the belly with all four flippers spread flat
+(70 and 60 degrees outward, the body 3 texels down) has none, and is how
+walruses also sleep on land. Its loop is two breaths of 3 s as a scale of
+the body, 3.5 to 9.5 s.

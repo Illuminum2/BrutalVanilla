@@ -13,6 +13,11 @@ General knowledge: an otter carries a large fish to the bank, pins it with the f
 eats it head first, chewing with the head turned to the side (the back teeth). A badger snuffles
 along the ground and bites at what it finds.
 
+- **Walrus**: roots in the sea floor for clams, the snout down, sweeping
+  side to side, the whiskers feeling; the clams are sucked out (Wikipedia).
+  On land this reads as rooting in the ground.
+- A bear or badger digs and licks up; a boar roots with the snout.
+
 ## Shape
 
 The domestic cat's 4.4 s, its feet planted (`Timeline(planted=LEGS)`):
@@ -43,6 +48,19 @@ eat_ground = { loop = [0.7, 2.9], claims = ["head"] }
 `Timeline(..., tolerance={"rotation": 0.05, "position": 0.01})` closes the loop section; the
 seam kink is 10 degrees per second.
 
+1. **Way in**, about 1 s: the head down (walrus 14 degrees, with an
+   offset of 1.5 texels forward and 0.5 down so the neck stays out of the
+   chest).
+2. **The loop section**: one sweep of the snout to each side (6 degrees
+   over 1.8 s) with the chin working six times in it (2 degrees, 0.3 s).
+   Ends a whole sweep apart, so the seam has a jump of 0.06 degrees.
+3. **Way out**, about 1 s.
+
+```toml
+[play]
+eat_ground = { loop = [1.2, 3.0], claims = ["head", "jaw"] }
+```
+
 ## What went wrong before
 
 - **A form's head angle** (domestic cat kitten, 2026-12): the adult's
@@ -50,6 +68,12 @@ seam kink is 10 degrees per second.
   puts it on the ground. Keep the angle per form.
 
 Nothing yet.
+
+- **A sweep too wide pushes the neck through the chest** (walrus, 2026-12):
+  a yaw sweep of 12 degrees with the head down was a new penetration in
+  `joints`; 6 degrees and the forward offset cleared it.
+- **The tusks go into the ground** while rooting (walrus): about 1 texel
+  at the tips. Kept on purpose, as digging into the sediment.
 
 ## Examples
 

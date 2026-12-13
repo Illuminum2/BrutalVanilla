@@ -21,6 +21,13 @@ General knowledge: most four-legged animals walk in a lateral sequence (a hind f
 fore foot of the same side), each foot down about 60 to 70 % of the cycle. Mustelids (otter,
 badger) walk this way with the back slightly humped and the head low.
 
+Most quadrupeds walk lateral-sequence: each hind foot is followed by the
+fore foot of the same side, with a duty factor of 0.6 to 0.8 (three feet
+down most of the time). Pinnipeds that walk on all fours (the walrus, sea
+lions) do the same, with the hind flippers turned forward under the body
+and the belly close to the ground; the heavy body rolls over the planted
+side (Wikipedia, walrus and sea lion articles; the rest from memory).
+
 ## Shape
 
 `gait.walk` with the table of the real footfalls; the body's motion
@@ -58,6 +65,19 @@ gait.walk(mob, anim, WALK_GAIT, swing=20, body=gait.body_motion(roll=1.5, heave=
 - Head `x=wave(1.5, 0.5, -0.1), y=wave(2, 1.0, 0.5)`; tail `x=wave(2, 0.5, -0.25),
   y=wave(7, 1.0, -0.2)`, a second tail part a further 0.1 period late.
 
+```python
+WALK = {"hind_left": (0.0, 0.75), "fore_left": (0.25, 0.75),
+        "hind_right": (0.5, 0.75), "fore_right": (0.75, 0.75)}
+result = gait.walk(mob, anim, WALK, swing=14,
+                   body=gait.body_motion(roll=1.2, heave=0.3, surge=0.3, sway=0.15))
+gait.follow(anim, "head", "body", lag=0.06, scale=(-4, 0, 0), source_channel="position", source_axis="y")
+```
+
+- Short, thick legs want a small swing: 14 degrees on 9-texel fore legs
+  (the walrus, 0.9 s cycle).
+- The body's roll is limited by the hind legs' splay: legs under a wide
+  body tip outward with the roll.
+
 ## What went wrong before
 
 Nothing recorded yet.
@@ -70,6 +90,10 @@ Nothing recorded yet.
   walk and 0.11 at 75 in the run.
 
 Nothing yet.
+
+- **Roll 2 splayed the hind legs** (walrus, 2026-12): `gait.walk` warned
+  of a hind leg splay of 5.7 texels. Roll 1.2 removed the warning; slide
+  0.03 to 0.08, sink at most 0.10.
 
 ## Examples
 
