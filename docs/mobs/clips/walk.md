@@ -45,6 +45,14 @@ drawn up under an arched back, then the chest is thrown up and forward
 and the fore flippers reach for the next plant; the hind flippers are
 held up off the ground (grey seal, general knowledge and refs).
 
+- **Most quadrupeds** walk in lateral sequence: a hind foot, then the
+  forefoot of the same side (`gait.WALK`).
+- **The hippopotamus** keeps diagonal couplets at every speed: each hind
+  foot lands just before the opposite forefoot, and its run is a trot
+  (Wikipedia "Common hippopotamus": "hippos trot ... limb movement does
+  not change with speed"). Its table: hind left 0, fore right 0.08, hind
+  right 0.5, fore left 0.58, duty 0.7.
+
 ## Shape
 
 `gait.walk` with the table of the real footfalls; the body's motion
@@ -139,6 +147,11 @@ nose up) are one wave inside the heave, overlapping (the walk: still to 0.25, ar
 back by 0.8 of the chest's pitch and nods 3 to 4 degrees a little after
 it.
 
+The hippopotamus's, 1.2 s: `swing=15` on 12-texel pillar legs,
+`body=gait.body_motion(roll=1.8, pitch=0.6, heave=0.3, surge=0.3)`; the
+head nods 2.5 degrees after each forefoot, the tail swings 8 degrees
+late. `measure`: slide 0.02 to 0.03, sink 0.01 to 0.02 texel.
+
 ## What went wrong before
 
 Nothing recorded yet.
@@ -179,6 +192,12 @@ Nothing yet.
   "continuous circular motion" with no slow-downs: a slow galumph rests
   between heaves. The walk lies still for 0.25 of its cycle after each
   touchdown, the run for 0.1.
+
+- **A neck box touching the front legs inside the chest** (hippopotamus,
+  2026-12): `joints` reported the neck and the forelegs cracking and
+  clipping (1.25 to 2.1 texels) in walk, swim and graze, all inside the
+  chest. Ending the neck's back 2 texels inside the chest, clear of the
+  legs, removed the false joint.
 
 ## Examples
 

@@ -94,3 +94,5 @@ uses ([palette rule](../style-guide.md#textures)).
 | `sand_cat_fur.hex` | New | Sand cat coat, pale orange sand, 7 shades: hue 18° (cool) to 38° (warm), saturation 0.24 to 0.62, lightness 0.30 to 0.81; paler and more orange than `lynx_fur` |
 | `walrus_skin.hex` | New | Walrus skin, wrinkled cinnamon-brown with a pink cast, 7 shades: hue 352° (cool, darkest) to 27° (warm, lightest), saturation 0.14 to 0.48, lightness 0.17 to 0.69; pinker than `bear_fur`, warmer and lighter than `boar_snout` |
 | `tiger_fur.hex` | New | Tiger coat, vivid orange, 7 shades: hue 12° (deep red-brown) to 33° (golden), saturation 0.38 to 0.56, lightness 0.15 to 0.64; between `red_deer_coat` and `squirrel_fur` in saturation |
+| `hippo_hide.hex` | New | Common hippopotamus hide, purplish grey-brown, 7 shades: hue 255° (cool violet, darkest) to 25° (warm brown, lightest), saturation 0.09, lightness 0.15 to 0.60; beside `rhino_hide`, cooler and more violet |
+| `hippo_pink.hex` | New | Hippopotamus pink skin (creases, belly, round the eyes and ears, inside the mouth), 5 shades: hue 350° to 18°, saturation 0.20 to 0.36, lightness 0.33 to 0.72; duller than `crocodile_tongue` |

@@ -58,3 +58,5 @@ to keep, the owner took the table's row.
 
 The otter (2026-12-09): the medium row, `x=wave(1.5, 3.0, 0.1), y=wave(4, 6.0) + wave(1, 2.0,
 0.3)` in 6 s.
+The hippopotamus's (2026-12): the rhinoceros's, slower (9 s loop), the
+drift 5 degrees.

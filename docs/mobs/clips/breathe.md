@@ -84,3 +84,5 @@ it.
   `1 / width` back, and the folded wings ride out on the flanks.
 The otter (2026-12-09, 1.2 blocks, a 6-wide torso): `own_scale(anim, "body", x=1.0125 +
 wave(0.0125, 1.5), y=1.004 + wave(0.004, 1.5))`, a 3 s loop, the medium row's faster end.
+The hippopotamus's (2026-12): the rhinoceros's figures on a 22-texel
+barrel, one breath in 3 s.

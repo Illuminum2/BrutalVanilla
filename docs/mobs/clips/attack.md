@@ -60,3 +60,8 @@ The common ostrich's forward kick (2026-12), 1.3 s: the right leg lifts
 to +70 with the shank folded -70 by 0.3 s (ease out), strikes to +40 by
 0.45 s (ease in, `marks = { hit = 0.45 }`), holds to 0.6 s. It claims
 the kicking leg and foot; the body leans back 8 degrees about the hips.
+The hippopotamus's bite (2026-12), 1.2 s: the jaw opens 55 degrees as
+the head draws back 14 by 0.3 s, then the head lunges 2 texels forward
+and 8 down while the jaw snaps shut by 0.48 s, ease `in` (`marks = { hit
+= 0.48 }`, `travel = { forward = 0.5, from = 0.3, to = 0.48 }`). Head,
+jaw and ears only.

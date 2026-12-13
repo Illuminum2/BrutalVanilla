@@ -118,3 +118,10 @@ the forelegs, which it hit at -80 with no offset), the head +35; the
 muzzle ends 0.14 texel into the ground. For a seamless loop section the
 tug period divides it (0.6 s into 3.6 s) and the neck sweep is full over
 all of it (`between` from 0.4 s before to 0.4 s after).
+The hippopotamus's (2026-12): the head down 28 degrees puts the jaw's
+front on the ground (`measure --pose`: lowest point 0); the lower jaw,
+a part of its own, crops in time with the nods, `-4 + wave(4, 0.8)`.
+Went wrong: a loop section 0.1 s from the end of the formulas' `between`
+window, and the default key fit, left the seam 0.34 degrees open; keep
+0.3 s between the loop's ends and the window's, and fit the timeline at
+0.1 degree.

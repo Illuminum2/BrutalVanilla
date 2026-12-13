@@ -183,3 +183,7 @@ angle tried. Lying on the belly with all four flippers spread flat
 (70 and 60 degrees outward, the body 3 texels down) has none, and is how
 walruses also sleep on land. Its loop is two breaths of 3 s as a scale of
 the body, 3.5 to 9.5 s.
+The hippopotamus's (2026-12) uses the rhinoceros's lying poses on legs of
+the same height (pivot 12, body bottom 7), with less pitch in the kneel
+(-14 instead of -18: at -18 the chest went 1.4 texels below the ground)
+and a big yawn of the jaw after getting up.

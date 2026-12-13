@@ -67,3 +67,9 @@ The common ostrich's (2026-12): wings spread to 75 degrees and lifted,
 the body scaled 1.04 x 1.03 (puffed plumage), the neck low; the hold is
 two neck sways of 1.2 s with a hiss (`twitch(-8)` on the head) each and
 a 0.2 s shiver of the wings. It claims the wings and the tail.
+The hippopotamus's (2026-12): the threat yawn. The head comes up 28
+degrees and the lower jaw (a part of its own, hinged under the ear)
+drops 85 degrees by 0.8 s, ease `out`; the loop section (0.9 to 3.3 s)
+holds it wide open while the head swings slowly, `wave(10, 2.4)` of yaw;
+the jaw shuts fast first (to -20 in 0.2 s, ease `in`), then the head.
+It claims the jaw and the ears, not the head.

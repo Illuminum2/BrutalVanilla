@@ -122,3 +122,6 @@ The otter (2026-12-09), a mustelid half-bound on 2-texel legs: `{"hind_left": (0
 "hind_right": (0.05, 0.28), "fore_left": (0.45, 0.25), "fore_right": (0.58, 0.25)}`, 0.45 s,
 swing 26, `body_motion(pitch=wave(3, RUN, 0.05), heave=wave(0.3, RUN, -0.125))`: slide 0.04,
 sink 0.04, no warning; the cub's shorter torso the same.
+The hippopotamus's (2026-12) is a trot, not a gallop: the diagonals
+together (0.02 apart), duty 0.42, swing 20, `heave=0.5, pitch=0.8`;
+`measure`: slide 0.03 to 0.06, sink 0.02.
