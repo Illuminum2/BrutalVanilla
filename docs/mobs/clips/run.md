@@ -67,6 +67,8 @@ with shorter contact, `{"left": (0.0, 0.45), "right": (0.5, 0.45)}`,
 as a function (`pitch=lambda t: -8 + 1.5 * cos(4 pi t / 0.4)`), so the
 legs are solved under the tipped body: slide 0.06, sink 0.02 texel.
 
+- **A running trot** (platypus, 2026-12-11): `gait.TROT`, swing 24 on 2-texel legs, cycle 0.4 s, heave 0.15; slide 0.03, sink 0.02 texel.
+
 ## What went wrong before
 
 - **Fore and hind legs of a side close together** (fennec, 2026-12): on

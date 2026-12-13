@@ -103,6 +103,8 @@ to 8.5 (the hurry stretch 7.6 to 8.6, `least = 0.4`), the shake 8.6 to
   laid forward along the ground; the clip passes the same front-kneeling
   pose going down and getting up (front first down, hind end first up).
 
+- **Small burrower curled** (platypus, 2026-12-11): body down 1 texel, legs drawn up 1, head `rot(-6, -35, 0)` and tail `rot(-15, 35, 0)` to the same side; breath `wave(0.02, 2.0)`, loop 2.6 to 6.6 s; hurry 9.6 to 10.6 s, least 0.6.
+
 ## What went wrong before
 
 - **Three clips** (`fall_asleep`, `sleep`, `wake_up`; mountain bear,
