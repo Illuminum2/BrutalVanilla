@@ -6,9 +6,20 @@ An action from `fly` down onto the feet ([vocabulary](../../../style/animations.
 
 General knowledge: a gull brakes with the wings forward and the body up, swings the feet forward and touches down, then folds the wings.
 
+From references (Commons, a griffon braking): the body rears up, the
+feet swing forward, the wings brake with forward strokes, the tail
+fans down; after touching down the body gives over the legs and the
+wings fold.
+
 ## Shape
 
 The golden eagle's land, shorter (1.8 s) and with one braking stroke for a lighter bird: GLIDE, FLARE 0.3, BACKBEAT 0.5, TOUCH 0.8, GIVE 1.0, UNFOLD 1.25, REST 1.55. The body and legs come down the last texel before the touchdown so the feet swing clear of the ground.
+
+From the glide pose: flare, a braking stroke, flare again, the feet
+down at about 1 s and planted from then on, a give, the wings folded
+through an opened-out pose. The bird comes down its last 1.5 texels as
+a position on the body and the root legs, so the feet clear the ground
+while they swing forward.
 
 ## What went wrong before
 

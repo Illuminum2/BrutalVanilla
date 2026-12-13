@@ -63,3 +63,7 @@ drift 5 degrees.
 The domestic sheep's (2026-12): the head nods 1.5 degrees over 3 s and
 drifts 4 degrees side to side over 6 s with a 1.2 degree wobble of
 1.5 s on top, a loop of 6 s.
+The griffon vulture's (2026-12) is the first bird's: a bird holds its
+head still, but a vulture's long neck drifts. It keys the `neck` (the
+anchor), yaw 3 degrees over 8 s with a 1-degree wave over 2 s, a nod of
+1.5 over 4 s, and the head a little late, half as much.

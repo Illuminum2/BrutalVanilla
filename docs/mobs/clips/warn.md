@@ -74,3 +74,11 @@ holds it wide open while the head swings slowly, `wave(10, 2.4)` of yaw;
 the jaw shuts fast first (to -20 in 0.2 s, ease `in`), then the head.
 It claims the jaw and the ears, not the head.
 A fish's threat display (white shark, 2026-12), 2.7 s: the hunch in 0.6 s (head down 8, tail down 8, pectorals dropped 25, the tail and fins 0.08 to 0.1 s late), held to 0.8 s so the lagged parts arrive, then a slow gape to 16 degrees and back as the loop section (0.8 to 2.2 s). A loop section that starts right at the pose's time while some parts lag does not close (`check` caught 1.3 degrees on a fin); start it after the last lag.
+The griffon vulture's (2026-12) is a bird's squabble at food: neck low
+and long, wings half raised, tail up, two hops at the rival (a position
+on the body and both legs), the loop from the still threat to the still
+threat. Its first loop started 0.1 s after the threat, while the tail's
+lag was still arriving: `check` refused the seam (0.28 degrees). A
+`hold` with `lag={}` before the loop starts fixed it. Wings going from
+folded to half raised passed 2.5 texels through the body until the way
+in went through a raised pose.

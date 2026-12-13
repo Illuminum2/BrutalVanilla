@@ -41,6 +41,12 @@ head, and chews; it lifts the head to swallow at the end.
 Carnivores at a kill: the front lowered, the head down at it, tearing tugs
 up and back with a twist of the head to shear with the side teeth.
 
+From memory: a raptor stands on its prey and tears with the beak, tug,
+tug, pull up and back; a vulture has no prey under its feet and thrusts
+its long bare neck deep into the carcass instead, the wings half open
+against the others; a carnivore on four legs tears with the head low
+and the forelegs braced. All swallow with the head raised, in jerks.
+
 ## Shape
 
 The domestic cat's 4.4 s, its feet planted (`Timeline(planted=LEGS)`):
@@ -145,6 +151,22 @@ eat_ground = { loop = [0.75, 2.75], claims = ["head"] }
 - Hold 2 s: four tugs, head pitch `wave(6, 0.5, -0.25) + 6`, yaw
   `wave(5, 0.5)`, roll `wave(8, 1.0)`. Claims the head.
 - Way out 0.6 s.
+
+1. **Way in**, about 0.5 s: tipped forward, the head (or neck) down.
+2. **The hold**, the loop section: two rounds of bite with small tugs
+   (a `wave(8, 0.24)` on the head's pitch) and a pull up and back, one
+   every 1.2 s, from the bottom of a bite to the bottom of the next.
+3. **Way out**: the head up to swallow in jerks (a fast `wave` on the
+   neck or head), then rest.
+
+```toml
+[play]
+eat_ground = { loop = [0.72, 3.12], claims = ["neck", "head"] }
+```
+
+- With a neck part, the reach is the neck's: slide it out of the body
+  along its own line (a position offset) as well as tipping it, so the
+  head reaches the ground without tipping the body far.
 
 ## What went wrong before
 
