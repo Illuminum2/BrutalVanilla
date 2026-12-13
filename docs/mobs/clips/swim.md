@@ -53,6 +53,13 @@ half; a white shark or tuna (near thunniform) keeps the front stiff and
 sweeps the rear third and the tail. Big fish beat slowly: a cruising
 white shark about one sweep each way in 2 s at about 1 m/s.
 
+Differs by animal; take it from `behaviour.md`:
+
+- Brown bear: a dog paddle, all four legs in walk order, the head held up.
+- Polar bear: the big forepaws stroke in turn, the hind legs trail
+  together straight back and steer; only the head and a strip of the
+  back show (Wikipedia, Polar bear).
+
 ## Shape
 
 The otter's 1 s loop, every formula with a period of 1 s so it closes:
@@ -168,6 +175,15 @@ curve(anim, "head", "rotation", y=wave(-1, beat))   # the head steadies against 
 - The stiffer the swimmer, the smaller the body's share: pike body 3 of
   18, white shark 2 of 16.
 
+The polar bear's, 1.2 s a cycle (both strokes), all formulas:
+
+- `front_leg_left`, `front_leg_right`: `x = 12 + wave(32, 1.2, -phase)`,
+  phases 0 and 0.5;
+- hind legs: `x = -50 + wave(4, 0.6)`, `z = +-3`: trailing back, a small
+  flutter;
+- body: `x = 2 + wave(1, 0.6)`, `z = wave(2, 1.2)` (a roll with each
+  stroke); head `x = 10 + wave(2, 0.6)`: held up.
+
 ## What went wrong before
 
 Nothing yet.
@@ -186,6 +202,10 @@ Nothing yet.
 
 - Orca: a strike that keys the tail fin moves a part `swim` claims, so
   `check` refuses its `travel`. Let the fluke ride on the bending tail.
+
+- polar_bear: trailing hind legs at -62 degrees and a 38-degree stroke
+  pushed the legs' tops 2 texels into the body (`joints`); -50 and 32
+  brought them to the brown bear's 1.4.
 
 ## Examples
 

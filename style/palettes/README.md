@@ -103,3 +103,4 @@ uses ([palette rule](../style-guide.md#textures)).
 | `fennec_fur.hex` | New | Fennec fox coat, sandy fawn, 7 shades: hue 25° (dark, redder and greyer) to 40° (warm light), saturation 0.29 to 0.69, lightness 0.28 to 0.82; lighter and yellower than `lynx_fur`, less red than `squirrel_fur` |
 | `shark_grey.hex` | New | Great white shark back and flanks, 7 shades slate blue-grey to warm grey: hue 218° (cool) to 60° (warm), saturation 0.16 to 0.04, lightness 0.17 to 0.67 |
 | `lion_fur.hex` | New | Lion coat, tawny gold, 7 shades: hue 24° (cool, darkest) to 45° (warm, lightest), saturation 0.34 to 0.56, lightness 0.17 to 0.70; more yellow and saturated than `lynx_fur` |
+| `polar_fur.hex` | New | Polar bear coat, 7 shades from cool blue-grey shadow to warm cream: hue 222° to 47°, saturation 0.01 to 0.57, lightness 0.49 to 0.91; whiter and warmer at the top than `badger_white` and `eagle_white` |
