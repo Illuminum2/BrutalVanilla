@@ -22,3 +22,6 @@ Still so for domestic_cat (concept, 2026-12-10, Claude Opus 5.5): after six sear
 Seen again on african_bush_elephant (concept, Claude Code, Claude Opus 5.5):
 after eleven searches and four downloads, six `--add` calls in a row failed
 with the same message; a loop with 20 s between calls fetched them all.
+Seen again for woolly_rhinoceros (concept): the sixth `--add` in a row
+failed with the same message; a second run of the rest a minute later
+worked.

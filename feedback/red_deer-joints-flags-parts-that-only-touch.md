@@ -27,3 +27,9 @@ from the other (parent and child, or siblings whose pivots lie in each
 other's boxes), and report the others apart, or not flag a gap whose
 point lies inside a third cube. `--model` as `measure` and `preview`
 have it, and `--animation` taking several names.
+
+Seen again for woolly_rhinoceros: `tail/tail_tuft - body/rump: gap 5
+... CHECK` whenever the tail lifts (the tuft hangs from the tail, not
+the rump), and the throat fur (on the head) against the forelegs and
+chest, which it only touches at rest. Every animation's output had these
+CHECK lines to read past.
