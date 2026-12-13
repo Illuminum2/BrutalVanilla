@@ -34,6 +34,10 @@ head up between them; over and over while it feeds.
 
 General knowledge: a gull snatches a scrap with a quick peck, tugs and shakes it, then throws the head up to gulp it down whole.
 
+From general knowledge: a meat-eater or omnivore lowers the front and
+the head to the food, bites, tugs it up and back with a twist of the
+head, and chews; it lifts the head to swallow at the end.
+
 ## Shape
 
 The domestic cat's 4.4 s, its feet planted (`Timeline(planted=LEGS)`):
@@ -119,6 +123,20 @@ Peck at 0.25 s, two tugs (TUG, PECK every 0.3 s) as the loop section 0.25 to 1.4
 - A hold of one tug (0.6 s) is too short: `check` wants at least 1 s and a third of the longer way.
 - Fit the peck's body angle to the legs per form (gull adult -46, chick -28) so the bill reaches the ground and not through it.
 
+1. **Way in**, 0.5 to 0.6 s: the front low (`body=rot(-10,
+   about=HIND_HIPS)` and a little down), the head about 45 degrees
+   down; `Timeline(..., planted=LEGS)` keeps all four feet on their
+   spot.
+2. **Hold**, the loop section: tugs `x=wave(6, 0.5, -0.25) + 6` and a
+   twist `z=wave(7 to 8, 1.0)`, faded in and out with `between`; at
+   least two seconds, a whole number of the periods.
+3. **Way out**, 0.5 s: the head comes up.
+
+```toml
+[play]
+eat_ground = { loop = [0.75, 2.75], claims = ["head"] }
+```
+
 ## What went wrong before
 
 - **A form's head angle** (domestic cat kitten, 2026-12): the adult's
@@ -140,6 +158,8 @@ Nothing yet.
   most; accepted as the paws round the kill.
 
 - Gull: first peck put the bill 0.6 texel into the ground; found with `measure --pose peck` (lowest point).
+
+Nothing yet from a reviewer.
 
 ## Examples
 

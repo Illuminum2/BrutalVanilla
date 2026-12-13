@@ -17,6 +17,11 @@ head lowered to watch the spot, then the muzzle goes into the hole. A
 burrowing animal (badger, marmot) uses both front paws in turn and keeps
 going for longer.
 
+From general knowledge, not measured: foxes, badgers and other diggers
+keep the hind legs planted, tip the front down and scrape with the
+forepaws in turn, fast (several strokes a second for a small fox), the
+earth thrown back under the belly. The tail is held up out of the way.
+
 ## Shape
 
 1. **Way in**, about 0.4 s: the front goes down (the body turned about
@@ -67,9 +72,33 @@ dig = { loop = [1.2, 3.0], claims = ["head", "front_leg_right"] }   # three stro
 - `PAW_SCRAPE` keeps the hoof 0.4 texel up (`pos(0, 0.4, 0)`), so it
   brushes the ground instead of sinking into it.
 
+The fennec's, 2.6 s:
+
+1. **Way in**, 0.35 s: `body=rot(-10, about=HIND_HIPS)`, head down,
+   tail up, the front legs `pos(0, 1, 0)` so the lowered front does not
+   push them into the ground.
+2. **Hold**, the loop section 0.5 to 2.0 s: each forepaw
+   `-6 + 24 sin(2 pi (t / 0.3 + phase))` degrees, the two half a period
+   apart, with a lift `0.6 max(0, sin(... + 0.25))` texel as the paw
+   comes forward; a small nod of the head at the same rate. Five strokes
+   of each paw: the section is a whole number of periods.
+3. **Way out**, 0.45 s: back to rest.
+
+```toml
+[play]
+dig = { loop = [0.5, 2.0] }
+```
+
+- `Timeline(..., planted=("hind_leg_right", "hind_leg_left"))` keeps
+  the hind feet on their spot under the tipped body.
+- Fade the strokes in and out with `between(..., fade=0.1)` inside the
+  way in and out, so the section's ends lie on the steady part.
+
 ## What went wrong before
 
 Nothing yet.
+
+Nothing yet from a reviewer.
 
 ## Examples
 

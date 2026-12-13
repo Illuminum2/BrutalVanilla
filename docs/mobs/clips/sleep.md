@@ -242,3 +242,10 @@ hidden inside it), the head turns back 165 degrees of yaw onto the back
 with the bill in the feathers. The sink depends on the legs, so it is a
 per-form number (adult -1.6, chick -0.9); a fixed one put the chick 0.9
 texel under the ground.
+The fennec (2026-12), curled on a body of one part: the legs folded
+under it, front back and hind forward (`rot(-85)` and `rot(85)`, pushed
+up and the hind ones a texel back), lie inside the body where a curled
+fox's are hidden, instead of sticking out flat; the tail swept round the
+left flank to the nose with its pivot moved out beside the body
+(`tail=rot(-30, -165, 0) + pos(-3, -1, 0)`). `measure --pose` lists the
+folded legs as through the body: expected, they are hidden.
