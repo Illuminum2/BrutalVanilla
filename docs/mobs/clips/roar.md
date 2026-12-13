@@ -21,6 +21,11 @@ lying, the head lowered a little and pushed forward, the belly pumping;
 the roar is a series of grunts, the mouth opening wide on each, getting
 shorter towards the end.
 
+From memory of big cats: a breath in with the head a little up, then the
+call with the jaw wide and the ears back while the flanks push the air
+out in a few heaves; the head lowers through the call in a tiger, lifts
+in the sabre-toothed tiger as made here.
+
 ## Shape
 
 1. **Way in**, about 0.6 s, ease `out`: the head up (walrus 26 degrees),
@@ -63,6 +68,19 @@ roar = { loop = [0.5, 3.0], claims = ["head", "jaw"] }
 - Claim the head: the game's look-turn would otherwise turn it away
   mid-roar.
 
+The sabre-toothed tiger's, 2.6 s, feet planted:
+
+1. **Inhale**, to 0.4 s: head up 4 degrees, body back 0.4.
+2. **The call**, 0.65 to 1.75 s: jaw open 50 degrees, ears back 22; the
+   head nods `between(wave(2, 0.55), 0.7, 1.75, fade=0.1)` and the body
+   heaves forward and back with the same period.
+3. **Close and settle**, to 2.4 s, the ears 0.08 s late.
+
+```toml
+[play]
+roar = { claims = ["head", "jaw", "ear_right", "ear_left"] }
+```
+
 ## Examples
 
 None the owner has called good yet. The walrus's (`mobs/walrus/build.py`, `roar`).
@@ -80,3 +98,7 @@ None the owner has called good yet. The walrus's (`mobs/walrus/build.py`, `roar`
 - **The jaw as a box looked like a beard** (lion, note 9): the
   contributor asked for a flat plane under the muzzle (4x3, the inside of
   the mouth painted dark on its upper side). It opens as well as the box.
+
+- A jaw that opens wide shows its top face and the muzzle's underside,
+  hidden at rest (sabre-toothed tiger): paint them as the inside of the
+  mouth (dark), or they show in the coat's colour.

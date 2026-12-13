@@ -47,6 +47,7 @@ attack = { claims = ["tail", "ear_right", "ear_left"], marks = { hit = 0.5 }, tr
 - polar_bear (2026-12): on a model with a neck box in the head, a half-rear with the
   head turned back by most of the body's angle drove the skull 1.1 texels into the chest
   (`joints`); turning it back 12 degrees less cleared it.
+- **A grapple before the bite** (sabre-toothed tiger, 2026-12): rear 16 degrees about the hind hips, both forelegs out (55), pull down, then the head stabs with the jaw open; `planted=HIND_LEGS`. The forelegs keyed in the bite pose need lifting by the chest's drop (`pos(0, 1.2, 0)`), or the forepaws go under the ground: check `measure --pose`.
 
 ## Examples
 
