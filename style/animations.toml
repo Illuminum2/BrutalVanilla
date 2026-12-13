@@ -468,3 +468,8 @@ means = "Riding on a player's shoulder or settling on a thin perch: gripping wit
 kind = "motion"
 play = "action"
 means = "Lying still and flat at the water's surface, legs spread, often chewing food brought up from a dive (the loop section), then tucking back into the swim"
+
+[roll_up]
+kind = "motion"
+play = "action"
+means = "Rolling into a closed ball of armour against a threat: legs drawn in, head and tail tucked to plug the opening, held shut (the loop section, with now and then a peek out through the gap), then unrolling and standing up"
