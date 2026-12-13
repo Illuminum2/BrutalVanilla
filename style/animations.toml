@@ -416,3 +416,8 @@ means = "A loud display call of the whole head and neck (a gull's long call: the
 kind = "motion"
 play = "action"
 means = "A long call with the head thrown up and back, the mouth opening slowly; standing or sitting"
+
+[whoop]
+kind = "motion"
+play = "action"
+means = "A long-distance call: the head lowered almost to the ground, lifting a little with each whoop of a series (the loop section), then up again"
