@@ -428,3 +428,12 @@ play = "gesture"
 means = "A frog's or toad's call: the throat (or vocal sacs) swells and empties a few times, the body pumping, the head tilted up a little; on land or floating"
 
 # Motions: a mob's own animations, reused by name
+
+[roost]
+kind = "motion"
+play = "action"
+from = "fly"
+to = "fly"
+means = "From flight up to a ceiling: braking, swinging up and gripping it by the feet; hanging head down, asleep, the loop section; then letting go and dropping back into flight. For bats"
+
+# Core: fighting

@@ -32,11 +32,19 @@ bird 1.5 texels with each, as hops: a position on the body and both
 root legs), a level beat with the legs trailing, ending exactly in the
 glide pose.
 
+- Golden eagle: unfold, crouch with wings raised, two heavy downbeats, 1.6 s.
+- Pipistrelle (a bat): crouch on the wrists, hop up 2 texels as the wings
+  open past level, two quick beats as a formula on top, 1.0 s; the
+  hand's lag must arrive inside the clip (end the last pose at 0.95 s
+  with a 0.05 s lag).
+
 ## What went wrong before
 
 - Gull: a lagged last key ran past the clip's end (`Timeline` refuses); hold the end pose 0.1 s and lengthen the clip.
 
 Nothing yet.
+
+- None yet.
 
 ## Examples
 

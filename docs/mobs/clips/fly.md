@@ -22,6 +22,10 @@ downstroke and sinks on the upstroke, the head stays level. Large birds
 beat slowly (a vulture or eagle about 2 to 3 a second), small birds
 fast.
 
+Large birds beat slowly and deeply (golden eagle about 3 a second);
+small bats 10 to 15 a second (Wikipedia, Bat flight), too fast to read
+at 20 frames a second.
+
 ## Shape
 
 A loop of whole wingbeats on top of a spread pose; claim the wings
@@ -62,6 +66,14 @@ read as heavy (eagle 0.6 s a beat, vulture 0.7 s).
 fly = { claims = ["body", "wing_right", "wing_left"] }
 ```
 
+- A loop of whole beats; at 0 s every part in the pose `take_off` ends
+  in and `land` starts from (the spread pose), so they join.
+- Downstroke and upstroke as one sine on the wing's roll; the hand bends
+  on the upstroke only; the body rises with each downstroke (0.4 texel on
+  a 3-high bat body). Feet at the root get the body's rise too.
+- Erratic flight (bats): two body-roll waves of different period plus a
+  slow yaw, each minus its value at 0 so the clip starts in the spread pose.
+
 ## What went wrong before
 
 Nothing recorded yet.
@@ -70,6 +82,8 @@ Nothing yet.
 
 - Gull: see the last line of Shape.
 
+- None yet.
+
 ## Examples
 
 None the owner has called good yet. The heron's and the golden eagle's
@@ -77,3 +91,6 @@ are real flight; the common ostrich's (`mobs/common_ostrich/build.py`)
 is the flightless fall.
 
 None called good by the owner yet.
+
+- Golden eagle (`mobs/golden_eagle/`): 0.6 s beats, the hand folding on
+  the upstroke. Pipistrelle: 0.25 s beats, slowed from the real 0.07 s.
