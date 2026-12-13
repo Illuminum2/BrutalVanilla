@@ -136,3 +136,7 @@ replaces = ["muddy", "wet", "scarred"]
 [coats.rusty]
 kind = "place"
 means = "Reddish or tawny, for warm dry land"
+
+[coats.shadow]
+kind = "place"
+means = "Faint paler stripes between the dark ones, the pattern of a southern population"
