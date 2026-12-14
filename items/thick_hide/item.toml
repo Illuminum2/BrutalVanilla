@@ -3,16 +3,20 @@ name = "Thick hide"
 what = "The bare, thick skin of a large hairless animal: heavy leather for armour, shields and straps"
 neighbours = ["leather", "rabbit_hide"]
 parts = ["icon"]
-stage = "concept"
-palettes = []
+stage = "icon"
+palettes = ["rhino_hide", "rhino_hide_old", "hippo_hide", "hippo_pink", "crocodile_scales", "bear_muzzle", "walrus_skin", "boar_tusk", "eagle_white", "squirrel_cream"]
 authors = ["Daniel Sonnleitner"]
 tools = "icon.py with a coding agent"
 ids = "{source}_hide"
 mob_axis = "source"
 
-[axes.source]
+[roles]
+hide = "rhino_hide"
+edge = "boar_tusk"   # the cut edge: the paler inner skin
+
+[axes.source]   # hide: the ramp of the mob's skin
 white_rhinoceros = { word = "rhino" }
-african_bush_elephant = { word = "elephant" }
-common_hippopotamus = { word = "hippo" }
-crocodile = {}
-walrus = {}
+african_bush_elephant = { word = "elephant", hide = "rhino_hide_old", edge = "eagle_white" }
+common_hippopotamus = { word = "hippo", hide = "hippo_hide", edge = "hippo_pink" }
+crocodile = { hide = "crocodile_scales", edge = "bear_muzzle" }   # the edge as the mob's belly
+walrus = { hide = "walrus_skin", edge = "squirrel_cream" }

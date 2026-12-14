@@ -8,17 +8,17 @@ One member per animal that drops it (the drops table).
 
 ## Look
 
-A slab of skin folded over once, lying at vanilla leather's angle and a
-little larger. The upper layer lies back over the lower one, and the fold
-is a fat, rounded roll. The cut edge along the lower right is two texels
-deep and paler than the skin: it shows how thick the hide is, which no
-vanilla neighbour does. Light from the top left; a dark crease under the
-upper layer. Leather is a thin, smooth, orange-brown sheet, rabbit hide a
-small furry one; this is heavy, wrinkled and in the animal's own colour.
+One whole skin spread flat, the way vanilla's leather lies: an irregular
+outline with four corner flaps and calm, broad shading, in an outline of
+its own. The cut edge along the bottom is a thin band, paler than the
+skin, over a dark rim: it shows how thick the hide is, which no vanilla neighbour
+does. Light from the top left; a darker rim on the shadow side. Leather
+is thin, smooth and orange-brown, rabbit hide small and furry; this is
+heavy, wrinkled and in the animal's own colour.
 
 ## Family
 
-All share the outline, the fold and the cut edge. Each takes its skin
+All share the outline and the cut edge. Each takes its skin
 colour from its mob. A few texels of surface differ: rhino with one deep
 plate fold, elephant with a net of wrinkles, hippo nearly smooth with a
 pink edge, crocodile with rows of square scales, walrus with short rough
