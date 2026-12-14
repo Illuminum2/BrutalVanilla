@@ -1,0 +1,20 @@
+// The game side of BrutalVanilla: the animation player (anim, plain Java), the game kit (kit, a Fabric mod) and the
+// dev-only test game (lab, a Fabric mod). See README.md.
+
+pluginManagement {
+	repositories {
+		maven {
+			name = 'Fabric'
+			url = 'https://maven.fabricmc.net/'
+		}
+		mavenCentral()
+		gradlePluginPortal()
+	}
+	plugins {
+		id 'net.fabricmc.fabric-loom' version loom_version
+	}
+}
+
+rootProject.name = 'brutalvanilla-game'
+
+include 'anim'
