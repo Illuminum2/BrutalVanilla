@@ -6,6 +6,13 @@
       "open_notes": [],
       "page_lang": "en",
       "stage": "concept"
+    },
+    {
+      "at": "2026-12-14T07:34:30Z",
+      "kind": "ship",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "icon"
     }
   ],
   "mob": "meat_chop",
@@ -197,7 +204,7 @@
         "text": "Three animals got their own cut, raw and cooked alike: the saiga a small round eye on a long bare bone, the chamois a slim eye that runs down the whole bone, the boar a broad eye on a short, thick bone. Ibex, addax, pig, capybara and sheep keep the plain cut. No two chops are flagged as too similar any more (there were 11 such pairs)."
       },
       "stage": "icon",
-      "status": "resolved",
+      "status": "accepted",
       "text": "On similar coloours can you adjust the size of meat/bone or the shape a bit so that its easier to tell the difference",
       "view": {
         "playing": false,
