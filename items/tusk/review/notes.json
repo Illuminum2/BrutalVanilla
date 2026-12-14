@@ -1,0 +1,59 @@
+{
+  "events": [
+    {
+      "at": "2026-12-14T06:56:42Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "concept"
+    }
+  ],
+  "mob": "tusk",
+  "next": 2,
+  "notes": [
+    {
+      "camera": null,
+      "created": "2026-12-14T06:55:40Z",
+      "model": null,
+      "number": 1,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-12T11:21:17Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Shared root, own tip each"
+              ],
+              "text": ""
+            },
+            "header": "Shape",
+            "kind": "single",
+            "options": [
+              {
+                "description": "The drawing is only the thick root at the lower left; each animal's overlay adds its own tip: boar short and hooked, walrus long and straight, elephant long and gently curved, mammoth long and strongly curved. Four silhouettes, one folder, the drops table unchanged.",
+                "label": "Shared root, own tip each",
+                "recommended": true
+              },
+              {
+                "description": "One medium curved tusk for all four; only the ivory colour differs. Simplest, but the boar's and the walrus's shapes are lost.",
+                "label": "One drawing, colour only",
+                "recommended": false
+              }
+            ],
+            "question": "The real tusks differ in shape: the boar's is short and hooked, the walrus's long and straight, the elephant's long with a gentle curve, the mammoth's long and strongly curved. An overlay can only add texels, never erase. How should the members' shapes differ?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-14T06:55:50Z",
+        "change": "b56d62b7713f",
+        "text": "Shared root, own tip each: concept.md's Look and Family now say the drawing is the root and each animal's overlay adds its tip (boar short and hooked, walrus long and straight, elephant long and gently curved, mammoth long and strongly curved)."
+      },
+      "stage": "concept",
+      "status": "resolved",
+      "text": ""
+    }
+  ]
+}

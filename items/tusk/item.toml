@@ -3,7 +3,15 @@ name = "Tusk"
 what = "A tusk of ivory: a rare material for carving and trophies"
 neighbours = ["bone", "goat_horn"]
 parts = ["icon"]
-stage = "concept"
+stage = "icon"
 palettes = []
 authors = ["raphael"]
 tools = "icon.py with a coding agent"
+ids = "{source}_tusk"
+mob_axis = "source"
+
+[axes.source]
+wild_boar = { word = "boar" }
+walrus = {}
+african_bush_elephant = { word = "elephant" }
+woolly_mammoth = { word = "mammoth" }
