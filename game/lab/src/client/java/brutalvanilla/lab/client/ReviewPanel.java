@@ -40,6 +40,13 @@ final class ReviewPanel {
 	private static final int MARGIN = 4;
 	private static final int PADDING = 4;
 	private static final int WIDTH = 150; // a narrow column, so the mob in the middle of the view stays free
+	private static final int GAP = 3;
+	private static final int ROW = 13;
+	private static final int CAP = 11;
+	private static final int CAP_EDGE = 0xFF202020;
+	private static final int CAP_FACE = 0xFF606060;
+	private static final int CAP_YES = 0xFF2E7D32;
+	private static final int CAP_NO = 0xFFB03030;
 	private static final int BACKGROUND = 0xA0000000;
 	private static final int TITLE = 0xFFFFE070;
 	private static final int TEXT = 0xFFFFFFFF;
@@ -96,6 +103,16 @@ final class ReviewPanel {
 		}
 	}
 
+	/** The controls as the panel lists them, two to a row. */
+	private static final List<Control> CONTROLS = List.of(
+			new Control("Scene", CAP_FACE, PREVIOUS, NEXT), new Control("Replay", CAP_FACE, REPLAY),
+			new Control("Yes", CAP_YES, YES), new Control("No", CAP_NO, NO),
+			new Control("Note", CAP_FACE, NOTE), new Control("Hit boxes", CAP_FACE, HIT_BOXES),
+			new Control("Ship", CAP_FACE, SHIP));
+
+	private record Control(String does, int colour, KeyMapping... keys) {
+	}
+
 	private record Line(FormattedCharSequence text, int colour) {
 	}
 
@@ -125,16 +142,43 @@ final class ReviewPanel {
 		if (notice != null) {
 			add(lines, font, notice, GOOD);
 		}
-		add(lines, font, name(PREVIOUS) + " / " + name(NEXT) + " scene, " + name(YES) + " yes, " + name(NO) + " no, "
-				+ name(REPLAY) + " replay, " + name(NOTE) + " note, " + name(HIT_BOXES) + " hit boxes, " + name(SHIP)
-				+ " ship", SOFT);
-		int height = lines.size() * font.lineHeight;
+		int textHeight = lines.size() * font.lineHeight;
+		int rows = (CONTROLS.size() + 1) / 2;
+		int height = textHeight + GAP + rows * ROW;
 		graphics.fill(MARGIN, MARGIN, MARGIN + WIDTH + 2 * PADDING, MARGIN + height + 2 * PADDING, BACKGROUND);
 		int y = MARGIN + PADDING;
 		for (Line line : lines) {
 			graphics.text(font, line.text, MARGIN + PADDING, y, line.colour);
 			y += font.lineHeight;
 		}
+		y += GAP;
+		for (int i = 0; i < CONTROLS.size(); i++) {
+			control(graphics, font, CONTROLS.get(i), MARGIN + PADDING + i % 2 * (WIDTH / 2), y + i / 2 * ROW);
+		}
+	}
+
+	/** One control: its keys as key caps, then what they do. */
+	private static void control(GuiGraphicsExtractor graphics, Font font, Control control, int x, int y) {
+		for (KeyMapping key : control.keys) {
+			String cap = cap(key);
+			int width = Math.max(font.width(cap) + 4, CAP);
+			graphics.fill(x, y, x + width, y + CAP, CAP_EDGE);
+			graphics.fill(x + 1, y + 1, x + width - 1, y + CAP - 2, control.colour);
+			graphics.text(font, cap, x + (width - font.width(cap) + 1) / 2, y + 1, TEXT);
+			x += width + 2;
+		}
+		graphics.text(font, control.does, x + 1, y + 1, SOFT);
+	}
+
+	/** What stands on a key's cap: an arrow for the arrow keys, else the key's name. */
+	private static String cap(KeyMapping key) {
+		return switch (KeyMappingHelper.getBoundKeyOf(key).getValue()) {
+			case InputConstants.KEY_LEFT -> "\u2190";
+			case InputConstants.KEY_RIGHT -> "\u2192";
+			case InputConstants.KEY_UP -> "\u2191";
+			case InputConstants.KEY_DOWN -> "\u2193";
+			default -> name(key);
+		};
 	}
 
 	private static void add(List<Line> lines, Font font, String text, int colour) {

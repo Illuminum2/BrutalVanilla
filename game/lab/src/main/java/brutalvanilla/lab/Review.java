@@ -159,13 +159,10 @@ public final class Review {
 
 	// --- The tester ---------------------------------------------------------------------------------------------
 
-	/** A tester came into the world: they are placed at the scene and told how the review works. */
+	/** A tester came into the world: they are placed at the scene; the panel shows them the keys. */
 	public void join(ServerPlayer player) {
 		tester = player;
 		place();
-		player.sendSystemMessage(Component.literal("Lab review: the panel at the top left shows the scene and its"
-				+ " question. Arrow keys: left and right change the scene, up answers yes, down no. R replays the"
-				+ " scene, N adds a note, H shows or hides the hit boxes, Enter ships.").withStyle(ChatFormatting.GOLD));
 	}
 
 	/** The tester left the world. */
