@@ -1,9 +1,26 @@
 id = "meat_saddle"
 name = "Small game"
-what = "Small game of meat, raw and cooked, one member per animal that has this cut: food dropped by the animal, cooked on a fire or in a furnace"
-neighbours = ["rabbit", "cooked_rabbit"]
+what = "The skinned back half of a small animal with both hind legs, raw or cooked: food dropped by small animals, cooked on a fire or in a furnace"
+neighbours = ["rabbit", "cooked_rabbit", "chicken", "mutton"]
 parts = ["icon"]
 stage = "concept"
 palettes = []
 authors = ["Daniel Sonnleitner"]
 tools = "icon.py with a coding agent"
+ids = "{state}_{source}"
+mob_axis = "source"
+
+[axes.source]   # the animals whose meat in style/drops.toml has "saddle"
+european_rabbit = { word = "rabbit" }
+alpine_marmot = { word = "marmot" }
+eurasian_beaver = { word = "beaver" }
+red_squirrel = { word = "squirrel" }
+three_banded_armadillo = { word = "armadillo" }
+
+[axes.state]
+raw = { word = "" }
+cooked = {}
+
+[combinations]   # the vanilla ids, redrawn
+european_rabbit.raw = "rabbit"
+european_rabbit.cooked = "cooked_rabbit"
