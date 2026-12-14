@@ -19,6 +19,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       full: ${{ steps.diff.outputs.full }}
+      python: ${{ steps.diff.outputs.python }}
       tests: ${{ steps.diff.outputs.tests }}
       behaviour: ${{ steps.diff.outputs.behaviour }}
       game: ${{ steps.diff.outputs.game }}
@@ -26,20 +27,21 @@ jobs:
       mobs: ${{ steps.diff.outputs.mobs }}
       items: ${{ steps.diff.outputs.items }}
       blocks: ${{ steps.diff.outputs.blocks }}
+      drops: ${{ steps.diff.outputs.drops }}
+      previews: ${{ steps.diff.outputs.previews }}
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0
+          fetch-depth: 2
           persist-credentials: false
       - id: diff
         shell: bash
         env:
           EVENT: ${{ github.event_name }}
-          BASE: ${{ github.event.pull_request.base.sha }}
-          HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
           if [ "$EVENT" = "pull_request" ]; then
-            git diff --no-renames --name-only -z "$BASE...$HEAD" | python3 tools/ci_paths.py >> "$GITHUB_OUTPUT"
+            # The checked-out PR merge commit's first parent is the exact base being tested.
+            git diff --no-renames --name-only -z HEAD^1 HEAD | python3 tools/ci_paths.py | tee -a "$GITHUB_OUTPUT"
           else
             python3 tools/ci_paths.py --full < /dev/null >> "$GITHUB_OUTPUT"
           fi
@@ -50,22 +52,27 @@ jobs:
   # Keep the existing check name so branch protection need not change.
   check:
     needs: changes
+    if: ${{ !cancelled() && (github.event_name == 'workflow_dispatch' || !github.event.pull_request.draft) }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
+      - name: Require successful change detection
+        if: needs.changes.result != 'success'
+        run: exit 1
       - uses: actions/checkout@v4
+        if: needs.changes.outputs.python == 'true'
         with:
           persist-credentials: false
       - uses: actions/setup-python@v5
-        if: needs.changes.outputs.tests == 'true' || needs.changes.outputs.behaviour == 'true' || needs.changes.outputs.mobs != '' || needs.changes.outputs.items != '' || needs.changes.outputs.blocks != ''
+        if: needs.changes.outputs.python == 'true'
         with:
           python-version: "3.11"
           cache: pip
       - id: install
-        if: needs.changes.outputs.tests == 'true' || needs.changes.outputs.behaviour == 'true' || needs.changes.outputs.mobs != '' || needs.changes.outputs.items != '' || needs.changes.outputs.blocks != ''
+        if: needs.changes.outputs.python == 'true'
         run: python -m pip install -r requirements.txt
       - name: Python tool tests
-        if: needs.changes.outputs.tests == 'true' || needs.changes.outputs.mobs != '' || needs.changes.outputs.items != '' || needs.changes.outputs.blocks != ''
+        if: needs.changes.outputs.tests == 'true'
         run: python -m unittest discover -s tests
       - name: Check generated assets
         if: needs.changes.outputs.full == 'true' || needs.changes.outputs.mobs != '' || needs.changes.outputs.items != ''
@@ -80,26 +87,33 @@ jobs:
           else
             status=0
             for id in $MOBS; do
-              if [ -f "mobs/$id/mob.toml" ]; then
-                python tools/assets.py check "$id" || status=1
+              if [ -d "mobs/$id" ]; then
+                echo "::group::Check mob $id"
+                time python tools/assets.py check "$id" || status=1
+                echo "::endgroup::"
               fi
             done
             for id in $ITEMS; do
               if [ -d "items/$id" ]; then
-                python tools/assets.py check "$id" || status=1
+                echo "::group::Check item $id"
+                time python tools/assets.py check "$id" || status=1
+                echo "::endgroup::"
               fi
             done
             exit "$status"
           fi
+      - name: Check the drops table
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && needs.changes.outputs.drops == 'true' && needs.changes.outputs.full != 'true' }}
+        run: python tools/assets.py check --drops
       # Don't hide AI validation behind an unrelated asset failure.
       - name: Check the behaviour plans
         if: ${{ !cancelled() && steps.install.outcome == 'success' && needs.changes.outputs.behaviour == 'true' && hashFiles('tools/behaviour_check.py') != '' }}
         run: python tools/behaviour_check.py check
       - name: Render previews of changed mobs
-        if: github.event_name == 'pull_request' && needs.changes.outputs.mobs != ''
+        if: github.event_name == 'pull_request' && needs.changes.outputs.previews != ''
         shell: bash
         env:
-          MOBS: ${{ needs.changes.outputs.mobs }}
+          MOBS: ${{ needs.changes.outputs.previews }}
         run: |
           mkdir -p previews
           for id in $MOBS; do
@@ -109,7 +123,7 @@ jobs:
             fi
           done
       - uses: actions/upload-artifact@v4
-        if: github.event_name == 'pull_request' && needs.changes.outputs.mobs != ''
+        if: github.event_name == 'pull_request' && needs.changes.outputs.previews != ''
         with:
           name: previews
           path: previews/
