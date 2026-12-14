@@ -1,0 +1,128 @@
+{
+  "events": [
+    {
+      "at": "2026-12-14T07:55:24Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "concept"
+    }
+  ],
+  "mob": "meat_tail",
+  "next": 2,
+  "notes": [
+    {
+      "camera": null,
+      "created": "2026-12-14T07:54:59Z",
+      "model": null,
+      "number": 1,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-14T07:54:07Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "A: own shapes"
+              ],
+              "text": ""
+            },
+            "header": "Shape",
+            "kind": "single",
+            "options": [
+              {
+                "description": "The beaver a broad flat paddle, the crocodile a pointed tail with a ridge of scutes",
+                "label": "A: own shapes",
+                "recommended": true
+              },
+              {
+                "description": "Both the same pointed tail, only the colours differ",
+                "label": "B: one shared shape",
+                "recommended": false
+              }
+            ],
+            "question": "Should each animal's tail have its own shape? See the picture 'draft_tails' on the Concept tab, rows A and B."
+          },
+          {
+            "answer": {
+              "picked": [
+                "Dark rim"
+              ],
+              "text": ""
+            },
+            "header": "Dark rim",
+            "kind": "single",
+            "options": [
+              {
+                "description": "",
+                "label": "Dark rim",
+                "recommended": true
+              },
+              {
+                "description": "The edge is just the shaded skin",
+                "label": "No rim",
+                "recommended": false
+              }
+            ],
+            "question": "Should the tail have a dark rim all around, as the chop and the small game have? The drafts have one, in the darkest shade of the skin."
+          },
+          {
+            "answer": {
+              "picked": [
+                "Yes, add them"
+              ],
+              "text": ""
+            },
+            "header": "Crocodile flesh",
+            "kind": "single",
+            "options": [
+              {
+                "description": "Raw 97594f, c9958a, e4bfb2, f2dacf, fcefe5; cooked 8a6c48, bea47d, e2d4b8, f0e6d2, faf5e9",
+                "label": "Yes, add them",
+                "recommended": true
+              },
+              {
+                "description": "Tell me under Other what to change",
+                "label": "No",
+                "recommended": false
+              }
+            ],
+            "question": "The crocodile needs its own flesh colours, which every later crocodile cut would share. May I add the two ramps shown at the lower right of the picture: pale pink raw, creamy white cooked?"
+          },
+          {
+            "answer": {
+              "picked": [
+                "Golden"
+              ],
+              "text": ""
+            },
+            "header": "Cooked fat",
+            "kind": "single",
+            "options": [
+              {
+                "description": "As on the cooked small game",
+                "label": "Golden",
+                "recommended": false
+              },
+              {
+                "description": "As on the cooked chop",
+                "label": "Dull tan",
+                "recommended": false
+              }
+            ],
+            "question": "Which colour should the cooked fat have? It shows most on the beaver, whose tail is nearly all fat. Both are in the last row of the picture."
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-14T07:55:05Z",
+        "change": "1fcfc4f393e8",
+        "text": "Settled: each animal its own shape, a dark rim all around, golden cooked fat, and the two crocodile flesh ramps go into the shared palettes as shown. The concept text says the same; nothing else is open. If it fits, please approve the concept and I build the icons."
+      },
+      "stage": "concept",
+      "status": "accepted",
+      "text": ""
+    }
+  ]
+}

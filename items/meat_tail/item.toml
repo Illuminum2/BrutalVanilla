@@ -1,9 +1,19 @@
 id = "meat_tail"
 name = "Tail"
-what = "Tail of meat, raw and cooked, one member per animal that has this cut: food dropped by the animal, cooked on a fire or in a furnace"
-neighbours = ["rabbit", "cod"]
+what = "A piece of an animal's tail in its skin, the cut face showing, raw or cooked: food dropped by the beaver and the crocodile, cooked on a fire or in a furnace"
+neighbours = ["rabbit", "cooked_rabbit", "cod", "cooked_cod"]
 parts = ["icon"]
 stage = "concept"
 palettes = []
 authors = ["Daniel Sonnleitner"]
 tools = "icon.py with a coding agent"
+ids = "{state}_{source}_tail"
+mob_axis = "source"
+
+[axes.source]   # the animals whose meat in style/drops.toml has "tail"
+eurasian_beaver = { word = "beaver" }
+crocodile = {}
+
+[axes.state]
+raw = { word = "" }
+cooked = {}
