@@ -9,7 +9,7 @@
     }
   ],
   "mob": "meat_bird",
-  "next": 4,
+  "next": 5,
   "notes": [
     {
       "camera": null,
@@ -237,8 +237,39 @@
         "text": "Changed on every member: legs, wing and edge now take the bird's own colours together with the breast, so the whole bird changes per variant and the whole bird changes again when cooked. Only the bone ends stay the same, and the raw chicken keeps its pale yellowish skin. I also made the raw gull's agreed colours a little redder (middle shade 875b5a to 8d4e4e), because raw and cooked gull had become hard to tell apart."
       },
       "stage": "icon",
-      "status": "resolved",
+      "status": "accepted",
       "text": "Dont just change one part of the meat per variant and when cooked, but the whole",
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "icon"
+      }
+    },
+    {
+      "camera": null,
+      "created": "2026-12-14T07:42:10Z",
+      "model": null,
+      "number": 4,
+      "page_lang": "en",
+      "point": null,
+      "reply": {
+        "at": "2026-12-14T07:42:36Z",
+        "change": "36faa6b3592e",
+        "text": "Raw chicken only: its colours now sit at vanilla chicken's peach pink (dark to light 865245 be8773 dfa48e f0c0aa ffe7dc, before a3524d cc887b e5b5a4 f1d1c0 fbe8da), and legs, wing and edge take the same colours instead of the yellowish skin. Your texel (11, 11) is step 1, now be8773. The drawing and the cooked chicken are unchanged; if you want the cooked one closer to vanilla's redder brown too, say so here."
+      },
+      "stage": "icon",
+      "status": "resolved",
+      "target": {
+        "item": "chicken",
+        "kind": "texel",
+        "texels": [
+          [
+            11,
+            11
+          ]
+        ]
+      },
+      "text": "Can you make the normal chicken a bit more like the minecraft chicken in terms of meat color",
       "view": {
         "playing": false,
         "sheet": false,

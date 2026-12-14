@@ -55,7 +55,7 @@ uses ([palette rule](../style-guide.md#textures)).
 | `cooked_mutton.hex` | Vanilla | Sampled from vanilla's `cooked_mutton` item texture, all 9 shades: hue 12° to 19°, saturation 0.29 to 0.53, lightness 0.11 to 0.50 |
 | `chicken.hex` | Vanilla | Sampled from vanilla's `chicken` item texture, all 9 shades (flesh, skin, bone end): hue 12° to 27°, saturation 0.32 to 1.00, lightness 0.40 to 0.93. Anchor of the poultry ramps |
 | `cooked_chicken.hex` | Vanilla | Sampled from vanilla's `cooked_chicken` item texture, all 9 shades: hue 20° to 27°, saturation 0.55 to 0.70, lightness 0.21 to 0.80 |
-| `meat_chicken_raw.hex` | New | Raw chicken flesh, pale pink-cream, at the `chicken` anchor, 5 shades: hue 3° to 25°, saturation 0.36 to 0.80, lightness 0.47 to 0.92 ([meat guide](../../docs/items/meat.md)) |
+| `meat_chicken_raw.hex` | New | Raw chicken flesh, peach pink, at the `chicken` anchor, 5 shades: hue 12° to 19°, saturation 0.32 to 1.00, lightness 0.40 to 0.93 ([meat guide](../../docs/items/meat.md)) |
 | `meat_chicken_cooked.hex` | New | Cooked chicken flesh, golden brown, at the `cooked_chicken` anchor, 5 shades: hue 18° to 38°, saturation 0.50 to 0.58, lightness 0.26 to 0.72 ([meat guide](../../docs/items/meat.md)) |
 | `meat_capercaillie_raw.hex` | New | Raw capercaillie flesh, dark crimson, the darkest of the four whole birds, 5 shades: hue 335° to 3°, saturation 0.46 to 0.52, lightness 0.11 to 0.51 ([meat guide](../../docs/items/meat.md)) |
 | `meat_capercaillie_cooked.hex` | New | Cooked capercaillie flesh, dark brown, 5 shades: hue 0° to 19°, saturation 0.35 to 0.40, lightness 0.09 to 0.36 ([meat guide](../../docs/items/meat.md)) |

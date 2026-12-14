@@ -22,9 +22,9 @@ reads matt: the whole bird browner, darker edges, no wet highlight.
 ## Family
 
 All members share one drawing. Each bird changes colour as a whole, not
-only its breast: chicken pale pink-cream with yellowish skin,
-capercaillie dark crimson, heron red-brown, gull greyed rose-brown. A
-few added texels set single birds apart: the heron's leg bones are
-longer, the capercaillie's breast fuller, the gull's wing longer; raw
-and cooked still share the outline. Cooked turns the whole bird to its
-cooked colour; only the bone stays.
+only its breast: chicken vanilla's peach pink, capercaillie dark
+crimson, heron red-brown, gull greyed rose-brown. A few added texels set
+single birds apart: the heron's leg bones are longer, the capercaillie's
+breast fuller, the gull's wing longer; raw and cooked still share the
+outline. Cooked turns the whole bird to its cooked colour; only the bone
+stays.
