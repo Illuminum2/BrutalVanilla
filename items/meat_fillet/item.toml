@@ -4,16 +4,21 @@ what = "One side of a large fish, skinned on one edge, raw or cooked: food dropp
 neighbours = ["cod", "salmon"]
 parts = ["icon"]
 stage = "icon"
-palettes = []
+palettes = ["meat_pike_raw", "meat_pike_cooked", "meat_shark_raw", "meat_shark_cooked", "pike_scale", "meat_skin_dark"]
 authors = ["MaxLettner"]
 tools = "icon.py with a coding agent"
+
 ids = "{state}_{source}_fillet"
 mob_axis = "source"
 
+[roles]
+flesh = "meat_pike_raw"
+skin = "pike_scale"
+
 [axes.source]
-northern_pike = { word = "pike" }
-great_white_shark = { word = "shark" }
+northern_pike = { word = "pike", cooked = "meat_pike_cooked" }
+great_white_shark = { word = "shark", flesh = "meat_shark_raw", skin = "meat_skin_dark", cooked = "meat_shark_cooked" }
 
 [axes.state]
 raw = { word = "" }
-cooked = {}
+cooked = { flesh = "@cooked" }

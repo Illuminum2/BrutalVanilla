@@ -9,6 +9,51 @@
     }
   ],
   "mob": "meat_fillet",
-  "next": 1,
-  "notes": []
+  "next": 2,
+  "notes": [
+    {
+      "camera": null,
+      "created": "2026-12-14T07:57:49Z",
+      "model": null,
+      "number": 1,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-14T07:57:34Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Darker rim"
+              ],
+              "text": ""
+            },
+            "header": "Rim",
+            "kind": "single",
+            "options": [
+              {
+                "description": "A dark flesh step around the outline; the skin strip below",
+                "label": "Darker rim",
+                "recommended": true
+              },
+              {
+                "description": "No rim; the flesh edge stays light",
+                "label": "Skin strip only",
+                "recommended": false
+              }
+            ],
+            "question": "Should the fillet get a darker rim along its upper edge and cut end, like cod and salmon (the fish cutlet has one), or only the skin strip along the lower edge?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-14T07:58:42Z",
+        "change": null,
+        "text": "Drawn with a darker rim: flesh step 0 along the upper edge and the cut end, the skin strip (skin steps 1 and 3) along the lower edge."
+      },
+      "stage": "icon",
+      "status": "resolved",
+      "text": ""
+    }
+  ]
 }
