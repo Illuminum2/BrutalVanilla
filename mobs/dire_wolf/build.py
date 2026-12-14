@@ -118,7 +118,7 @@ def poses(hind_hips=HIND_HIPS, front_hips=FRONT_HIPS, k=1.0):
     howl = Pose(body=rot(3, about=HIND), head=rot(42) + at(0, 1.2, -1.0), jaw=rot(-12), tail=rot(-8)) | ears(rot(22))
     howl_high = howl | Pose(head=rot(48) + at(0, 1.4, -1.1), jaw=rot(-18))
     # eat_ground: braced over the kill, the front lowered, the head down at it.
-    feeding = Pose(body=rot(-4, about=HIND), head=rot(-58) + at(0, -2.4, -1.6), jaw=rot(-10), tail=rot(-6)) | ears(rot(8))
+    feeding = Pose(body=rot(-6, about=HIND), head=rot(-58) + at(0, -2.2, -2.6), jaw=rot(-10), tail=rot(-6)) | ears(rot(8))
     # sleep: lies down: the hind end first, then the front, the head laid on the forepaws turned a little
     # to the side, the tail brought round the flank.
     look_down = Pose(head=rot(-16))

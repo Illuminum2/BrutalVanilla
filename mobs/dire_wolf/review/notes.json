@@ -30,7 +30,7 @@
     }
   ],
   "mob": "dire_wolf",
-  "next": 10,
+  "next": 11,
   "notes": [
     {
       "camera": null,
@@ -723,6 +723,86 @@
       "stage": "animated",
       "status": "accepted",
       "text": "The left version looks better, but make sure that the yellow is on the outside"
+    },
+    {
+      "camera": {
+        "animation": "eat_ground",
+        "flat": false,
+        "grid": false,
+        "height": 628,
+        "part": null,
+        "pitch": 20.0,
+        "time": 2.1,
+        "width": 1346,
+        "yaw": 59.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-14T06:57:44Z",
+      "model": "dire_wolf.bbmodel:dark",
+      "number": 10,
+      "page_lang": "de",
+      "playback": {
+        "fps": 60,
+        "frame": 126,
+        "frames": 217,
+        "length": 3.6,
+        "playing": true
+      },
+      "point": {
+        "cube": "chest",
+        "face": "west",
+        "part": "body",
+        "pivot": [
+          0.0,
+          11.0,
+          0.0
+        ],
+        "pixel": [
+          623,
+          351
+        ],
+        "position": [
+          -5.0,
+          11.23,
+          -8.71
+        ],
+        "side": "mob's left",
+        "texel": [
+          19,
+          11
+        ]
+      },
+      "reply": {
+        "at": "2026-12-14T07:08:18Z",
+        "change": "deecbc2a7cb7",
+        "evidence": {
+          "region": [
+            591,
+            319,
+            655,
+            383
+          ],
+          "region_changed": 1612,
+          "region_pixels": 4096,
+          "view_changed": 29095,
+          "view_pixels": 845288
+        },
+        "text": "eat_ground for every form and coat: the body now tips 6 degrees nose-down about the hind hips (was 4) and the head sits 1 texel further forward (offset 0, -2.2, -2.6 instead of 0, -2.4, -1.6). joints: the head's new penetration into the chest is 0.07 texel at most (was 0.59 at 3.06 s and 1.6 with the rest overlap); the front legs' tops go 1.36 into the chest, hidden inside it. check: 0 problems."
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": "he should bend a little to the front so the head doesn't clip into the body",
+      "version": {
+        "built": "2026-12-10T15:26:42Z",
+        "hash": "3357a1bc0595"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 126,
+        "playing": true,
+        "sheet": false,
+        "tab": "variants"
+      }
     }
   ]
 }

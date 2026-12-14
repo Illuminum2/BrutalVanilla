@@ -246,9 +246,9 @@ The sabre-toothed tiger's, 6.0 s (after the tiger's in PR #124):
 eat_ground = { loop = [1.8, 3.8], claims = ["body", "head", "jaw", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left"] }
 ```
 
-Dire wolf (2026-12): The dire wolf's, 3.6 s, legs planted: the body tipped 4 degrees nose
+Dire wolf (2026-12): The dire wolf's, 3.6 s, legs planted: the body tipped 6 degrees nose
 down about the hind hips, the head down 58 with a position offset down
-and forward (`rot(-58) + pos(0, -2.4, -1.6)`; without the offset it
+and forward (`rot(-58) + pos(0, -2.2, -2.6)`; without the offset it
 sank 1.3 texels into the chest). The hold 0.7 to 2.7 s is two tugs.
 
 ```python
@@ -335,6 +335,12 @@ Dire wolf (2026-12): - **A faded sine at the seam** (dire wolf, 2026-12): the he
   tipped 9 degrees about the hind hips pushed the planted front legs
   2.4 texels into the chest; 4 degrees and a longer reach of the head
   keep them under a texel.
+- **The head in the chest during the tugs** (dire wolf, note 10): with
+  the head 1.6 forward the tug back and the twist put the back of the
+  skull 0.6 texel into the chest (1.6 with the rest overlap). The head
+  2.6 forward (0.07) and the body 6 degrees down, which the contributor
+  asked for; the front legs' tops then go 1.36 into the chest, hidden
+  inside it.
 
 ## Examples
 
