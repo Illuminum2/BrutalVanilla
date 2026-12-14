@@ -1,9 +1,29 @@
 id = "meat_chop"
 name = "Chop"
-what = "Chop of meat, raw and cooked, one member per animal that has this cut: food dropped by the animal, cooked on a fire or in a furnace"
-neighbours = ["porkchop", "cooked_porkchop"]
+what = "A rib chop of meat with its bone, raw or cooked, dropped by medium-sized animals and cooked on a fire or in a furnace"
+neighbours = ["porkchop", "cooked_porkchop", "mutton", "cooked_mutton"]
 parts = ["icon"]
 stage = "concept"
 palettes = []
 authors = ["Daniel Sonnleitner"]
 tools = "icon.py with a coding agent"
+ids = "{state}_{source}_chop"
+mob_axis = "source"
+
+[axes.source]   # the animals whose meat in style/drops.toml has "chop"
+alpine_ibex = { word = "ibex" }
+alpine_chamois = { word = "chamois" }
+saiga_antelope = { word = "saiga" }
+addax = {}
+domestic_pig = { word = "pork" }
+wild_boar = { word = "boar" }
+capybara = {}
+domestic_sheep = { word = "mutton" }
+
+[axes.state]
+raw = { word = "" }
+cooked = {}
+
+[combinations]
+domestic_pig.raw = "porkchop"
+domestic_pig.cooked = "cooked_porkchop"
