@@ -19,8 +19,8 @@
   (`meat_browning`) for every animal. The contributor rejected that on the sprite ("don't just change
   one part of the meat per variant and when cooked, but the whole"). Now `skin` takes the animal's
   flesh ramp, raw and cooked. I changed only the rows of the four birds there; the sentence under
-  "Raw and cooked" still says bird skin roasts to `meat_browning`, and the chicken's row still names
-  `meat_skin_bird`. The owner should decide before the drumstick and the breast are made.
+  "Raw and cooked" still says bird skin roasts to `meat_browning`, and the shared ramps still list
+  `meat_skin_bird` for raw bird skin, which no item uses now. The owner should decide before the drumstick and the breast are made.
 - A new ramp may go into `style/palettes/` only after the contributor agreed, but the icon cannot
   be built or shown without it, so they agree to hex codes unseen. I first wrote the ramps into the
   folder too early, took them out again before any commit, tuned in a scratch copy of the
