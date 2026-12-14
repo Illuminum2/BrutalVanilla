@@ -97,6 +97,7 @@ uses ([palette rule](../style-guide.md#textures)).
 | `lynx_dark.hex` | New | Lynx ear tufts, tail tip and spots, 4 near-black warm greys: hue 14° to 26°, saturation 0.10 to 0.17, lightness 0.08 to 0.26 (no pure black) |
 | `lynx_fur_red.hex` | New | Reddish lynx coat (spotted variant), 7 shades: hue 10° to 34°, saturation 0.32 to 0.55, lightness 0.18 to 0.66 |
 | `lynx_fur_grey.hex` | New | Pale grey winter lynx coat (snow variant), 7 shades: hue 220° (cool) to 40° (warm), saturation 0.05 to 0.11, lightness 0.22 to 0.81 |
+| `wolf_fur.hex` | New | Dire wolf coat, grizzled grey-brown, 7 shades: hue 270° (cool) to 39° (warm), saturation 0.02 to 0.19, lightness 0.17 to 0.68; between `badger_grey` and `squirrel_grey` |
 | `sand_cat_fur.hex` | New | Sand cat coat, pale orange sand, 7 shades: hue 18° (cool) to 38° (warm), saturation 0.24 to 0.62, lightness 0.30 to 0.81; paler and more orange than `lynx_fur` |
 | `walrus_skin.hex` | New | Walrus skin, wrinkled cinnamon-brown with a pink cast, 7 shades: hue 352° (cool, darkest) to 27° (warm, lightest), saturation 0.14 to 0.48, lightness 0.17 to 0.69; pinker than `bear_fur`, warmer and lighter than `boar_snout` |
 | `tiger_fur.hex` | New | Tiger coat, vivid orange, 7 shades: hue 12° (deep red-brown) to 33° (golden), saturation 0.38 to 0.56, lightness 0.15 to 0.64; between `red_deer_coat` and `squirrel_fur` in saturation |

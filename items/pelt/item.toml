@@ -1,9 +1,43 @@
 id = "pelt"
 name = "Pelt"
-what = "A flat fur pelt taken from a furred animal: the material for warm clothing and bedding"
+what = "A flat fur pelt taken from a furred animal, the material for warm clothing and bedding"
 neighbours = ["leather", "rabbit_hide"]
 parts = ["icon"]
-stage = "concept"
-palettes = []
+stage = "icon"
+palettes = ["badger_dark", "badger_grey", "badger_white", "bear_fur", "bear_muzzle", "boar_bristle", "heron_plumage", "lion_fur", "lynx_cream", "lynx_dark", "lynx_fur", "lynx_fur_grey", "marmot_fur", "panda_brown", "polar_fur", "red_deer_coat", "rhino_hide", "skunk_black", "squirrel_cream", "squirrel_dark", "squirrel_fur", "tiger_fur", "wolf_fur"]
 authors = ["MaxLettner"]
 tools = "icon.py with a coding agent"
+ids = "{source}_pelt"
+mob_axis = "source"
+
+[roles]
+fur = "bear_fur"       # the main coat
+dark = "panda_brown"   # the spine line, the stripes and spots
+pale = "lynx_cream"    # the light marks: skunk stripe, giraffe net, badger grizzle
+
+[axes.source]
+bear = { dark = "bear_fur" }
+polar_bear = { fur = "polar_fur", dark = "polar_fur" }
+grey_wolf = { fur = "lynx_fur_grey", dark = "lynx_dark" }
+dire_wolf = { fur = "wolf_fur", dark = "lynx_dark" }
+eurasian_lynx = { fur = "lynx_fur", dark = "lynx_dark" }
+lion = { fur = "lion_fur", dark = "lion_fur" }
+tiger = { fur = "tiger_fur", dark = "lynx_dark" }
+sabre_toothed_tiger = { fur = "lynx_fur", dark = "lynx_fur_grey" }
+spotted_hyena = { fur = "marmot_fur", dark = "lynx_dark" }
+badger = { fur = "badger_grey", dark = "badger_dark", pale = "badger_white" }
+eurasian_beaver = {}
+alpine_marmot = { fur = "marmot_fur", dark = "bear_muzzle" }
+red_squirrel = { fur = "squirrel_fur", dark = "squirrel_dark", pale = "squirrel_cream" }
+striped_skunk = { fur = "skunk_black", dark = "skunk_black", pale = "heron_plumage" }
+eurasian_otter = { dark = "badger_dark" }
+musk_ox = { fur = "boar_bristle", dark = "boar_bristle" }
+bison = { fur = "panda_brown", dark = "lynx_dark" }
+reindeer = { fur = "marmot_fur", dark = "boar_bristle" }
+red_deer = { fur = "red_deer_coat", dark = "boar_bristle" }
+moose = { dark = "boar_bristle" }
+woolly_mammoth = { fur = "boar_bristle", dark = "rhino_hide" }
+woolly_rhinoceros = { dark = "rhino_hide" }
+grey_seal = { fur = "badger_grey", dark = "badger_dark" }
+plains_zebra = { fur = "badger_white", dark = "skunk_black" }
+reticulated_giraffe = { fur = "red_deer_coat", dark = "lynx_dark" }
