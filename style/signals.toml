@@ -1,70 +1,127 @@
-# The signal vocabulary: everything one mob can send to the mobs around it, and what it means.
-# Draft 1 (docs/behaviour/design.md#5-signals-and-sounds); a proposal, nothing reads it yet.
+# The signal vocabulary: everything one mob can send to the mobs around it, and how they react.
+# Draft 2 (docs/behaviour/design.md#5-signals-and-sounds); a proposal, nothing reads it yet.
 #
 # A signal is what the behaviour library passes from one mob to others; a sound is what the player
 # hears (style/sounds.toml). Behaviour reacts only to signals: no mob listens to audio, so a mob
-# whose sounds are missing still behaves completely. One table per name:
+# whose sounds are missing still behaves completely. One table [signal.<name>] per signal:
 #
 #   sent        when a mob sends it
-#   channel     how it reaches others: "heard" (everything in range, through walls and cover) or
-#               "seen" (needs a line of sight from the receiver to the sender); a list when either
-#               works. Scent, tracks and cover are later channels; a plan must not invent them now
-#   range       the default reach in blocks when no sound sets it; a sound that carries the signal
-#               sets the range by its loud class instead
-#   reaction    the default reaction of a receiver, by the general rules (design.md#2). A plan's
-#               [signals] table changes it for that mob only
-#   relays      whether a receiver sends the same signal on, weaker each time (design.md#7)
+#   channel     how it reaches others: "heard" (everything in range) or "seen" (needs a line of
+#               sight from the receiver to the sender); a list when either works
+#   range       the default reach in blocks; a sound that carries the signal sets the range by its
+#               loud class instead
+#   about       what the signal concerns, filled in by the library when it is sent: "threat" (the
+#               mob or player that was noticed), "attacker" (whoever hurt or caught the sender),
+#               "target" (the one a display is aimed at), "carcass" (the kill or carrion), or ""
+#   kinds       alarms only: the kinds an alarm may carry ("ground", "aerial"), chosen by the
+#               library from the zone the threat is in
+#   relays      whether a receiver sends the same signal on, weaker each time (design.md#8)
+#   reactions   the default reaction of a receiver, keyed by its relation to the sender and to what
+#               the signal is about. A relation that is not listed means "ignore"
 #
-# Who a reaction applies to is named by the roles of the general rules: "prey" (a mob that some mob
-# in range can take, by the derived food web), "predators", "scavengers" (a mob with the carrion
-# source), "kin" (same species), "group" (members of the sender's own group, by `social`). To add a
-# name, look for an existing one first; a new signal needs the owner's word.
+# Relations (design.md#5), worked out per receiver from the derived food web; the first that holds
+# is used, in this order:
+#
+#   about_me        the signal is about the receiver
+#   it_can_take_me  what the signal is about can take the receiver
+#   i_can_take_it   the receiver can take the sender
+#   eats_it         the receiver eats carrion or can take the carcass (food only)
+#   group           the sender is in the receiver's group
+#   kin             same species, another group
+#   other           none of these
+#
+# Reactions, one table [reaction.<name>] each, say what the library does with the receiver. A plan
+# changes a reaction for itself in [reactions.<signal>] (docs/behaviour/plan-format.md#reactions).
+# To add a name, look for an existing one first; a new signal or reaction needs the owner's word.
 
-[alarm]
+[signal.alarm]
 sent = "A threat was noticed"
 channel = ["heard", "seen"]
 range = 16
-reaction = "Prey: alert, look at the sender, then at what it looks at"
+about = "threat"
+kinds = ["ground", "aerial"]
 relays = true
+reactions = { about_me = "give_up", it_can_take_me = "alert", group = "alert", kin = "alert" }
 
-[threat]
-sent = "A warning display aimed at one mob: give way or be attacked"
+[signal.threat]
+sent = "A warning display aimed at one mob or player: give way or be attacked"
 channel = ["seen", "heard"]
 range = 12
-reaction = "The one it is aimed at: give way or answer, by bold and mass; others ignore it"
+about = "target"
 relays = false
+reactions = { about_me = "give_way_or_answer" }
 
-[distress]
-sent = "Caught or hurt"
+[signal.distress]
+sent = "Caught or hurt; the library sends it on every hit, whatever the plan says"
 channel = "heard"
 range = 16
-reaction = "Kin and group: flee, or defend when defence has group; predators and scavengers: come"
+about = "attacker"
 relays = false
+reactions = { it_can_take_me = "alert", i_can_take_it = "come", group = "flee_or_defend", kin = "alert" }
 
-[contact]
-sent = "Keeping a group together"
+[signal.contact]
+sent = "Keeping a group, a pair or a mother and young together"
 channel = "heard"
 range = 16
-reaction = "Group members: move nearer the sender"
+about = ""
 relays = false
+reactions = { group = "move_nearer" }
 
-[courting]
+[signal.courting]
 sent = "Calling for a mate or a rival"
 channel = "heard"
 range = 32
-reaction = "Kin: rivals come, mates come when urge is high, others ignore it"
+about = ""
 relays = false
+reactions = { kin = "answer", group = "answer" }
 
-[food]
+[signal.food]
 sent = "A carcass or a kill lies here"
 channel = "seen"
 range = 16
-reaction = "Scavengers and predators that can take the carcass's mass: come; the weaker give way to the stronger at it"
+about = "carcass"
 relays = false
+reactions = { eats_it = "come_if_heavier" }
 
-[noise]
+[signal.noise]
 sent = "Moving fast, digging, splashing, breaking through brush"
 channel = "heard"
 range = 8
-reaction = "Predators and wary prey: look towards it"
+about = ""
 relays = false
+reactions = { it_can_take_me = "look", i_can_take_it = "look" }
+
+# Reactions
+
+[reaction.ignore]
+means = "Nothing happens"
+
+[reaction.look]
+means = "Turns its head and eyes to the sender for a moment; raises fear a little"
+
+[reaction.alert]
+means = "Raises fear: the mob's alert behaviour scores, looking where the sender looks, and its flee behaviour wins if what the signal is about is near"
+
+[reaction.flee]
+means = "Raises fear to the top: the mob's flee behaviour runs at once, without looking first"
+
+[reaction.give_up]
+means = "A hunter that is seen ends its stalk or chase and walks off"
+
+[reaction.give_way_or_answer]
+means = "By bold and mass against the sender: the bolder or heavier answers with its own warn or defend behaviour, the other gives way"
+
+[reaction.flee_or_defend]
+means = "Defends the sender (its defend behaviour, against the attacker) when its defence has group; otherwise flees"
+
+[reaction.come]
+means = "Comes towards the sender when hungry: a hunter to a hurt animal it can take"
+
+[reaction.come_if_heavier]
+means = "Comes to the carcass when hungry and heavier than whoever is at it; a lighter one stays away"
+
+[reaction.move_nearer]
+means = "Moves towards the sender until within its group distance"
+
+[reaction.answer]
+means = "A rival of the same sex comes or answers with its own call; one of the other sex comes when its urge is high"

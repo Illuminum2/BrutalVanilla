@@ -1,0 +1,66 @@
+# The food source vocabulary: food that is not a mob.
+# Draft 2 (docs/behaviour/design.md#4-the-food-web-is-derived); a proposal, nothing reads it yet.
+#
+# A source is food a place gives at a rate, with no animal behind it. A plan's [[diet]] names the
+# sources it eats with `source = "<name>"`, and a feed behaviour names the one it goes to. One
+# table per name:
+#
+#   means   what it is
+#   where   the zones it is found in; a diet entry may narrow it with its own `where`
+#
+# Taking a real small animal is predation (`takes = "animal"`), not a source. Fish are not mobs to
+# look for: a mob that fishes uses water_catch, which works like the game's own fishing (the
+# water's size and the time waited decide the catch, drawn as a held object). To add a name, look
+# for an existing one first; a new source needs the owner's word.
+
+[grass]
+means = "Grass and low herbs, grazed"
+where = ["ground"]
+
+[browse]
+means = "Leaves, shoots and twigs of shrubs and trees"
+where = ["ground", "tree"]
+
+[fruit]
+means = "Berries, fruit and nuts"
+where = ["ground", "tree"]
+
+[seeds]
+means = "Seeds and grain picked from the ground or from plants"
+where = ["ground", "tree"]
+
+[roots]
+means = "Roots, bulbs and tubers, dug up"
+where = ["ground"]
+
+[water_plants]
+means = "Plants growing in or under water"
+where = ["shallows", "water"]
+
+[seagrass]
+means = "Seagrass and algae on the sea floor"
+where = ["water", "deep"]
+
+[lichen]
+means = "Lichen and moss, also dug from under snow"
+where = ["ground", "cliff"]
+
+[wood]
+means = "Bark and wood, gnawed or felled"
+where = ["ground"]
+
+[insects]
+means = "Insects, grubs and worms, in the ground, on plants or in the air"
+where = ["ground", "air", "shallows", "water"]
+
+[shellfish]
+means = "Clams, mussels and crabs from the bottom"
+where = ["water", "shallows"]
+
+[carrion]
+means = "Dead animals and scraps, of any size; a kill counts once its hunter has left it"
+where = ["ground", "shallows"]
+
+[water_catch]
+means = "Fish and small water animals, caught like the game's fishing: the water and the wait decide"
+where = ["shallows", "water", "deep"]
