@@ -9,7 +9,7 @@
     }
   ],
   "mob": "meat_steak",
-  "next": 3,
+  "next": 4,
   "notes": [
     {
       "camera": null,
@@ -87,6 +87,46 @@
               }
             ],
             "question": "Should the steak sprite get a darker rim around its edge, like vanilla's food sprites?"
+          }
+        ]
+      },
+      "reply": null,
+      "stage": "icon",
+      "status": "open",
+      "text": ""
+    },
+    {
+      "camera": null,
+      "created": "2026-12-14T07:18:53Z",
+      "model": null,
+      "number": 3,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-14T07:18:36Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Spread close pairs"
+              ],
+              "text": ""
+            },
+            "header": "New flesh ramps",
+            "kind": "single",
+            "options": [
+              {
+                "description": "close pairs stay close; they are the guide's estimates",
+                "label": "Accept as they are",
+                "recommended": false
+              },
+              {
+                "description": "I push the warned pairs apart in hue and lightness",
+                "label": "Spread close pairs",
+                "recommended": true
+              }
+            ],
+            "question": "The 16 animals without flesh ramps now have new ones (meat_<meat>_raw/_cooked in style/palettes): bison's built ramps shifted so each middle shade is the meat guide's estimate. Many dark-red animals end up very close (check warns, e.g. moose vs venison, seal vs walrus, mammoth vs rhinos). Do you accept these ramps?"
           }
         ]
       },
