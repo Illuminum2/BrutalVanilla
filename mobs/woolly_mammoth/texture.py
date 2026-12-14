@@ -18,7 +18,16 @@ FUR = ramp("bear_fur")
 DARK = ramp("boar_bristle")
 SKIN = ramp("rhino_hide")
 IVORY = ramp("boar_tusk")
+GREY = ramp("ibex_grey")
+PATCH = ramp("bear_muzzle")
 RAMPS = {"f": FUR, "d": DARK, "s": SKIN}
+
+# The coats (card): the ramp the coat is painted with. moult: the main coat with the pale winter
+# wool hanging from it in ragged patches. The calf's own coat is redder (red_deer_coat).
+COATS = {"dark": "boar_bristle", "pale": "lynx_fur", "moult": None}
+CALF_FUR = "red_deer_coat"
+HEAD = ["skull", "dome", "trunk_1", "trunk_2"]
+FLANKS = ["chest", "rump", "back", "skirt"]
 
 LEGS = [f"{end}_leg_{side}" for end in ("front", "hind") for side in ("right", "left")]
 TUSKS = [f"tusk{seg}_{side}" for seg in ("", "_mid", "_tip") for side in ("right", "left")]
@@ -97,20 +106,45 @@ def within(rule, low, high):
     return lambda p: np.clip(rule(p), low, high + 0.99)
 
 
-def paint(model, blink=False, form=None):
-    """Paint the texture of the main model; with blink=True the same with the eyes shut."""
+def moult(p):
+    """Where the winter wool still hangs: ragged patches on the flanks and back, drawn out
+    downwards like the hair they hang from."""
+    return np.isin(p.cube, FLANKS) & (p.ny > -0.5) & (p.noise(3, 91) > 0.62)
+
+
+def grey_face(p):
+    """The old cow's face: grey hair in clumps over the skull and the trunk's root."""
+    return np.isin(p.cube, HEAD) & (p.ny > -0.5) & (p.noise(1.5, 93) > 0.45)
+
+
+def paint(model, blink=False, form=None, coat=None):
+    """Paint the main model or a form, in its own coat or one of the card's; with blink=True the
+    same with the eyes shut."""
     sheet = Sheet(model.read())
-    sheet.shade(FUR, within(break_up(fur, shift=0.9, scale=3, speckle=0.05), 0, 5))
-    sheet.shade(FUR, within(break_up(fringe, shift=0.4, speckle=0.0), 0, 5))
-    sheet.shade(IVORY, break_up(ivory, shift=0.4, speckle=0.02), cubes=TUSKS)
-    # The trunk's tip: bare dark skin, the two finger-like lips at its end.
+    name = COATS.get(coat) or (CALF_FUR if form == "young" else "bear_fur")
+    fur_ramp = ramp(name)
+    ramps = {**RAMPS, "f": fur_ramp}
+    sheet.shade(fur_ramp, within(break_up(fur, shift=0.9, scale=3, speckle=0.05), 0, 5))
+    sheet.shade(fur_ramp, within(break_up(fringe, shift=0.4, speckle=0.0), 0, 5))
+    if coat == "moult":
+        sheet.shade(PATCH, within(break_up(lambda p: 2.0 + 0.8 * (p.ny > 0.5) + 0.5 * strand(p), shift=0.5, speckle=0.03), 1, 3),
+                    where=moult)
+    if form == "old":
+        sheet.shade(GREY, within(break_up(lambda p: 0.6 + 0.8 * (p.ny > 0.5) + 0 * p.y, shift=0.4, speckle=0.02), 0, 1),
+                    where=grey_face)
+    tusks = [c for c in TUSKS if c in sheet.hidden()]     # the calf has none, the old cow one tip
+    if tusks:
+        sheet.shade(IVORY, break_up(ivory, shift=0.4, speckle=0.02), cubes=tusks)
+    # The trunk's tip: bare dark skin.
     sheet.shade(SKIN, within(break_up(lambda p: 3.4 + 0.6 * (p.ny > 0.5) - 0.6 * (p.ny < -0.5), shift=0.4, speckle=0.02), 3, 4),
                 cubes=["trunk_4"], where=lambda p: p.y < 6)
     sheet.shade(DARK, within(break_up(lambda p: 0.9 + 0.5 * (p.ny > 0.5) + 0 * p.y, shift=0.4), 0, 1), cubes=["tail_tuft"])
     sheet.clear(cubes="tail_tuft", where=lambda p: (p.fy == p.fh - 1) & (p.noise(0.7, 3) < 0.5))
-    spots(sheet, SHUT if blink else EYE, RAMPS)
+    eye_z = -4 if form == "young" else 0          # the calf's skull reaches 4 further forward
+    cells = {(z + eye_z, y): c for (z, y), c in (SHUT if blink else EYE).items()}
+    spots(sheet, cells, ramps)
     for leg in LEGS:
-        sheet.feature(leg, "north", NAILS, RAMPS, at=(0, 24))
+        sheet.feature(leg, "north", NAILS, ramps, at=(0, 24))
     sheet.match_flush()                 # boxes lying in one plane get the same colours: no flicker
     if sheet.warnings:
         raise ValueError("\n".join(sheet.warnings))

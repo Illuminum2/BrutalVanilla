@@ -6,9 +6,9 @@ real_animal = "Woolly mammoth (Mammuthus primigenius), extinct"
 habitat = "Cold steppes, tundra and the edges of the ice, in herds"
 size = { length = 5.5, height = 3.4, width = 2 }   # blocks, standing
 neighbours = ["polar_bear", "camel", "cow"]
-stage = "texture"
+stage = "animated"
 source = "script"
-palettes = ["bear_fur", "boar_bristle", "rhino_hide", "boar_tusk"]
+palettes = ["bear_fur", "boar_bristle", "rhino_hide", "boar_tusk", "lynx_fur", "red_deer_coat", "bear_muzzle", "ibex_grey"]
 authors = ["MaxLettner"]
 tools = "build.py with a coding agent"
 
@@ -24,6 +24,14 @@ warn = "Ears out, head and tusks up, trunk thrown up trumpeting, a step forward 
 attack = "The head drops and the tusks hook forward and up"
 sleep = "Lies down on its side, legs out; slow breathing (the loop); rocks onto the chest and gets up front first"
 tail_swish = "The short tail swishes at flies, to one side and back"
+
+[play]
+graze = { loop = [2.4, 5.5], claims = ["head", "trunk_1", "trunk_2", "trunk_3", "trunk_4"] }
+warn = { loop = [0.9, 3.1], claims = ["ear_right", "ear_left", "trunk_1", "trunk_2", "trunk_3", "trunk_4"] }
+attack = { claims = ["trunk_1", "trunk_2", "trunk_3", "trunk_4"], marks = { hit = 0.55 } }
+sleep = { loop = [4.6, 12.6], hurry = { from = 13.4, to = 18.2, least = 1.5 }, claims = ["body", "head", "tail", "skirt", "trunk_1", "trunk_2", "trunk_3", "trunk_4", "ear_right", "ear_left", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left"] }
+sniff = { every = [6, 16] }
+tail_swish = { every = [4, 12] }
 
 [planned]
 trumpet = "Head and trunk thrown up, trumpeting"
