@@ -1,9 +1,42 @@
 id = "meat_haunch"
 name = "Haunch"
-what = "Haunch of meat, raw and cooked, one member per animal that has this cut: food dropped by the animal, cooked on a fire or in a furnace"
-neighbours = ["mutton", "cooked_mutton"]
+what = "A hind leg of meat on the bone, raw or cooked, one pair per animal that has this cut: food dropped by the animal, cooked on a fire or in a furnace"
+neighbours = ["mutton", "cooked_mutton", "beef", "porkchop"]
 parts = ["icon"]
-stage = "concept"
+stage = "icon"
 palettes = []
 authors = ["raphael"]
 tools = "icon.py with a coding agent"
+ids = "{state}_{source}_haunch"
+mob_axis = "source"
+
+[axes.source]
+bison = {}
+musk_ox = {}
+moose = {}
+red_deer = { word = "venison" }
+reindeer = {}
+alpine_ibex = { word = "ibex" }
+alpine_chamois = { word = "chamois" }
+saiga_antelope = { word = "saiga" }
+addax = {}
+reticulated_giraffe = { word = "giraffe" }
+plains_zebra = { word = "zebra" }
+common_hippopotamus = { word = "hippo" }
+african_bush_elephant = { word = "elephant" }
+woolly_mammoth = { word = "mammoth" }
+white_rhinoceros = { word = "rhino" }
+woolly_rhinoceros = { word = "woolly_rhino" }
+domestic_pig = { word = "pork" }
+wild_boar = { word = "boar" }
+bear = {}
+capybara = {}
+domestic_sheep = {}
+
+[axes.state]
+raw = { word = "" }
+cooked = {}
+
+[combinations]
+domestic_sheep.raw = "mutton"
+domestic_sheep.cooked = "cooked_mutton"
