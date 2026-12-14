@@ -1,0 +1,521 @@
+{
+  "events": [
+    {
+      "at": "2026-12-10T13:23:46Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "concept"
+    },
+    {
+      "at": "2026-12-10T13:31:55Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "model"
+    },
+    {
+      "at": "2026-12-10T13:38:43Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "texture"
+    },
+    {
+      "at": "2026-12-10T13:56:48Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "animated"
+    },
+    {
+      "at": "2026-12-10T14:15:47Z",
+      "committed": "2026-12-10T14:19:08Z",
+      "kind": "ship",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "animated"
+    }
+  ],
+  "mob": "cattle",
+  "next": 8,
+  "notes": [
+    {
+      "camera": null,
+      "created": "2026-12-10T13:21:31Z",
+      "model": null,
+      "number": 1,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-10T13:20:41Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Later (planned)"
+              ],
+              "text": ""
+            },
+            "header": "Chewing",
+            "kind": "single",
+            "options": [
+              {
+                "description": "Chewing nods only inside graze for now; 'chew' waits for a later update",
+                "label": "Later (planned)",
+                "recommended": true
+              },
+              {
+                "description": "Add a small lower-jaw box that is visible at rest, plus a new 'chew' gesture (a few grinding chews) while it stands or lies",
+                "label": "Now, with a jaw box",
+                "recommended": false
+              },
+              {
+                "description": "A new 'chew' gesture made of small head bobs, with no jaw part",
+                "label": "Now, head only",
+                "recommended": false
+              }
+            ],
+            "question": "The idea asks for 'chew' (chewing the cud). Real cattle grind the lower jaw sideways about once a second. The vanilla cow has no jaw, and without a jaw part chewing shows only as a small head bob. 'chew' is not in the animation vocabulary yet. How should it be done?"
+          },
+          {
+            "answer": {
+              "picked": [
+                "male (bull)",
+                "young (calf)"
+              ],
+              "text": ""
+            },
+            "header": "Forms",
+            "kind": "multiple",
+            "options": [
+              {
+                "description": "Crested heavy neck and shoulders, thicker horns, no udder",
+                "label": "male (bull)",
+                "recommended": true
+              },
+              {
+                "description": "Long legs, short body, large head, no horns or udder",
+                "label": "young (calf)",
+                "recommended": true
+              }
+            ],
+            "question": "Which forms should be made after the main cow is approved?"
+          },
+          {
+            "answer": {
+              "picked": [
+                "dark",
+                "spotted",
+                "highland"
+              ],
+              "text": ""
+            },
+            "header": "Coats",
+            "kind": "multiple",
+            "options": [
+              {
+                "description": "Black (as Angus)",
+                "label": "dark",
+                "recommended": true
+              },
+              {
+                "description": "White with black patches (as Holstein)",
+                "label": "spotted",
+                "recommended": true
+              },
+              {
+                "description": "Shaggy red-brown coat, long wide horns",
+                "label": "highland",
+                "recommended": true
+              },
+              {
+                "description": "Cream-white (as Charolais); not in the idea",
+                "label": "pale",
+                "recommended": false
+              }
+            ],
+            "question": "Which coats should be made after the main cow is approved?"
+          },
+          {
+            "answer": {
+              "picked": [
+                "Now"
+              ],
+              "text": ""
+            },
+            "header": "Trot",
+            "kind": "single",
+            "options": [
+              {
+                "description": "Walk and gallop now; trot in a later update",
+                "label": "Later (planned)",
+                "recommended": true
+              },
+              {
+                "description": "Walk, trot (hurrying) and gallop (fleeing) in this pull request",
+                "label": "Now",
+                "recommended": false
+              },
+              {
+                "description": "The run is a heavy trot; no gallop",
+                "label": "Trot instead of gallop",
+                "recommended": false
+              }
+            ],
+            "question": "The idea says it 'trots off heavily when hurt'. The rig asks for a run, which I planned as a short gallop. Should a trot come now as well?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T13:21:50Z",
+        "change": "2716d289851e",
+        "text": "Applied: trot added now (8 -> 9 animations: walk, trot, run, breathe, sway, graze, sleep, ear_flick, tail_swish); chew moved to [planned] and added to the animation vocabulary as a gesture; forms male and young; coats dark, spotted, highland; pale left out. behaviour.md now has the trot (diagonal pairs at 0.00/0.50, duty factor 0.45)."
+      },
+      "stage": "concept",
+      "status": "accepted",
+      "text": ""
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": true,
+        "grid": false,
+        "height": 873,
+        "part": null,
+        "pitch": 17.0,
+        "time": 0.0,
+        "width": 712,
+        "yaw": 52.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-10T13:29:53Z",
+      "model": "cattle.bbmodel",
+      "number": 2,
+      "page_lang": "en",
+      "point": null,
+      "reply": {
+        "at": "2026-12-10T13:30:27Z",
+        "change": "c2e397a050bc",
+        "text": "3 boxes added, 16 -> 19: hips 10x1x6 on the back end (the topline rises from 22 to 23 texels over the hip bones to the tail head); dewlap 2x3x4 under the throat, from y 10 to 13, moving with the neck; tail switch 2x3x2 at the tail's end (y 8..11, 2 deep against the tail's 1). Overall 34 x 23 x 14 texels (2.12 x 1.44 blocks)."
+      },
+      "stage": "model",
+      "status": "accepted",
+      "text": "Add just a bit more detail (max 3 more blocks)",
+      "version": {
+        "built": "2026-12-10T13:25:35Z",
+        "hash": "082b50a588f3"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "model"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": true,
+        "grid": false,
+        "height": 886,
+        "part": null,
+        "pitch": 39.0,
+        "time": 0.0,
+        "width": 1430,
+        "yaw": 124.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-10T13:30:39Z",
+      "model": "cattle.bbmodel",
+      "number": 3,
+      "page_lang": "en",
+      "point": {
+        "cube": "hips",
+        "face": "up",
+        "part": "body",
+        "pivot": [
+          0.0,
+          16.0,
+          0.0
+        ],
+        "pixel": [
+          906,
+          387
+        ],
+        "position": [
+          -1.25,
+          23.0,
+          9.0
+        ],
+        "side": "top",
+        "texel": [
+          12,
+          49
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T13:30:51Z",
+        "change": "d7b8c803f74e",
+        "evidence": {
+          "region": [
+            874,
+            355,
+            938,
+            419
+          ],
+          "region_changed": 706,
+          "region_pixels": 4096,
+          "view_changed": 37438,
+          "view_pixels": 1266980
+        },
+        "text": "Hips box removed: 19 -> 18 boxes; the back is level again at 22 texels, overall 34 x 22 x 14. The hip bones will be painted in the texture stage instead."
+      },
+      "stage": "model",
+      "status": "accepted",
+      "text": "Remove this block",
+      "version": {
+        "built": "2026-12-10T13:30:17Z",
+        "hash": "aef73dd97561"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "model"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 886,
+        "part": null,
+        "pitch": 30.0,
+        "time": 0.0,
+        "width": 712,
+        "yaw": 91.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-10T13:33:48Z",
+      "model": "cattle.bbmodel",
+      "number": 4,
+      "page_lang": "en",
+      "point": {
+        "cube": "neck",
+        "face": "west",
+        "part": "body/neck",
+        "pivot": [
+          0.0,
+          16.0,
+          -8.0
+        ],
+        "pixel": [
+          228,
+          360
+        ],
+        "position": [
+          -3.0,
+          19.74,
+          -11.98
+        ],
+        "side": "mob's left",
+        "texel": [
+          30,
+          39
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T13:35:10Z",
+        "change": "abcab8faaf97",
+        "evidence": {
+          "region": [
+            196,
+            328,
+            260,
+            392
+          ],
+          "region_changed": 2246,
+          "region_pixels": 4096,
+          "view_changed": 7982,
+          "view_pixels": 630832
+        },
+        "text": "Neck 6x7x6 -> 6x5x6: now y 13..18, its top 1 texel below the skull's top (19) instead of 1 above it; 6 wide against the skull's 8. Head pivot y 17 -> 16. The texture stayed the same elsewhere (skull 96%, barrel 99% of texels unchanged)."
+      },
+      "rounds": [
+        {
+          "created": "2026-12-10T13:35:32Z",
+          "kind": "revert",
+          "page_lang": "en",
+          "reply": {
+            "at": "2026-12-10T13:35:47Z",
+            "change": "ca0a74fd7758",
+            "evidence": {
+              "region": [
+                196,
+                328,
+                260,
+                392
+              ],
+              "region_changed": 2246,
+              "region_pixels": 4096,
+              "view_changed": 3575,
+              "view_pixels": 630832
+            },
+            "text": "Reverted: neck 6x5x6 -> 6x7x6 again (y 13..20), head pivot y 16 -> 17, as before the change."
+          },
+          "reverts": 1,
+          "text": "Didnt look as i imaged, looked better before"
+        }
+      ],
+      "stage": "texture",
+      "status": "reverted",
+      "text": "The neck shouldnt be bigger than the head",
+      "version": {
+        "built": "2026-12-10T13:33:40Z",
+        "hash": "6ff6cd83903b"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": null,
+      "created": "2026-12-10T13:38:23Z",
+      "model": null,
+      "number": 5,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-10T13:35:50Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Keep it as it is"
+              ],
+              "text": ""
+            },
+            "header": "Neck",
+            "kind": "single",
+            "options": [
+              {
+                "description": "",
+                "label": "Keep it as it is",
+                "recommended": false
+              },
+              {
+                "description": "",
+                "label": "Lower only the top by 1 (y 19, flush with the skull)",
+                "recommended": false
+              },
+              {
+                "description": "",
+                "label": "Make the head 1 texel taller instead (skull 8x8x5)",
+                "recommended": false
+              }
+            ],
+            "question": "The neck is back as it was. What did you have in mind with 'the neck shouldn't be bigger than the head'? Its top is at y 20, one texel above the skull's top (19)."
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T13:38:26Z",
+        "change": null,
+        "text": "Kept as it is: neck 6x7x6 (y 13..20), skull 8x7x5 (y 12..19)."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": ""
+    },
+    {
+      "camera": {
+        "animation": "sleep",
+        "flat": false,
+        "grid": false,
+        "height": 830,
+        "part": null,
+        "pitch": 14.0,
+        "time": 0.0,
+        "width": 1430,
+        "yaw": 132.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-10T13:41:38Z",
+      "model": "cattle.bbmodel",
+      "number": 6,
+      "page_lang": "en",
+      "playback": {
+        "fps": 30,
+        "frame": 0,
+        "frames": 541,
+        "length": 18.0,
+        "playing": false
+      },
+      "point": null,
+      "reply": {
+        "at": "2026-12-10T13:53:41Z",
+        "change": "c64f361a3d05",
+        "text": "The tail now only swings back from its rest line: in the walk its pitch was -3..+3 degrees (the forward half pushed its end about 0.6 texel into the barrel), now -7..-1; trot stays -12..-4 and run -43..-27. The sideways swish swings behind the barrel's back face and does not enter it."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "The tail clips a bit much on movement",
+      "version": {
+        "built": "2026-12-10T13:40:13Z",
+        "hash": "8eba4e5befff"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": "trot",
+        "flat": false,
+        "grid": false,
+        "height": 830,
+        "part": null,
+        "pitch": 18.0,
+        "time": 0.5,
+        "width": 1430,
+        "yaw": 77.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-10T13:43:58Z",
+      "model": "cattle.bbmodel",
+      "number": 7,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 30,
+        "frames": 42,
+        "length": 0.7,
+        "playing": false
+      },
+      "point": null,
+      "reply": {
+        "at": "2026-12-10T13:53:41Z",
+        "change": "c64f361a3d05",
+        "text": "Less tall and head up: legs 12 -> 11 texels, back 22 -> 21 (1.31 blocks, horns 23); the head raised 2 texels against the body (skull 12..19 -> 14..21, its top level with the back; neck 13..20 unchanged). Walk, trot and run measured again: slide 0.02, sink 0.04 texel at most, no warnings. The texture's height rules now count from the belly, so the patches stay as approved."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "Make the main a bit less tall and move the head up",
+      "version": {
+        "built": "2026-12-10T13:40:13Z",
+        "hash": "8eba4e5befff"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 30,
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    }
+  ]
+}

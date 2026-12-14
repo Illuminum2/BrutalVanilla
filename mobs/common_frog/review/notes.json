@@ -1,0 +1,1590 @@
+{
+  "events": [
+    {
+      "at": "2026-12-10T14:54:12Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "concept"
+    },
+    {
+      "at": "2026-12-10T14:58:11Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "model"
+    },
+    {
+      "at": "2026-12-10T15:33:15Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "texture"
+    },
+    {
+      "at": "2026-12-10T15:45:40Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "animated"
+    },
+    {
+      "at": "2026-12-10T15:53:38Z",
+      "committed": "2026-12-10T15:54:11Z",
+      "kind": "ship",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "animated"
+    }
+  ],
+  "mob": "common_frog",
+  "next": 26,
+  "notes": [
+    {
+      "camera": null,
+      "created": "2026-12-10T14:53:10Z",
+      "model": null,
+      "number": 1,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-10T14:51:14Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "No legs"
+              ],
+              "text": ""
+            },
+            "header": "Tadpole legs",
+            "kind": "single",
+            "options": [
+              {
+                "description": "round body and flat tail, as the idea and vanilla's tadpole",
+                "label": "No legs",
+                "recommended": true
+              },
+              {
+                "description": "two tiny hind legs at the tail's root",
+                "label": "Hind-leg buds",
+                "recommended": false
+              }
+            ],
+            "question": "The tadpole (young form): legless as the idea says, or a late tadpole with small hind-leg buds (as in the tadpole reference)? Either way it only swims."
+          },
+          {
+            "answer": {
+              "picked": [
+                "Gesture"
+              ],
+              "text": ""
+            },
+            "header": "Croak",
+            "kind": "single",
+            "options": [
+              {
+                "description": "plays over sitting or swimming",
+                "label": "Gesture",
+                "recommended": true
+              },
+              {
+                "description": "the frog stops and sits to croak",
+                "label": "Action",
+                "recommended": false
+              }
+            ],
+            "question": "The croak is a new gesture (played on top of sitting or floating, as the real frog calls from the pond). Is a gesture fine, or should it be an action of its own that stops the frog?"
+          },
+          {
+            "answer": {
+              "picked": [
+                "warm",
+                "cold"
+              ],
+              "text": ""
+            },
+            "header": "Coats",
+            "kind": "multiple",
+            "options": [
+              {
+                "description": "pale grey-white, warm swamps and jungle (vanilla's warm frog)",
+                "label": "warm",
+                "recommended": true
+              },
+              {
+                "description": "green, cold places (vanilla's cold frog)",
+                "label": "cold",
+                "recommended": true
+              },
+              {
+                "description": "a near-black morph, now and then in any pond",
+                "label": "dark",
+                "recommended": false
+              }
+            ],
+            "question": "Which coats besides the orange-brown main one? Real common frogs range from olive and yellow to brown, reddish and near-black in one pond."
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T14:53:19Z",
+        "change": "ca63500f4e1f",
+        "text": "Recorded in behaviour.md (Forms and coats): the tadpole has no legs, with empty leg groups, and only swims; croak stays a gesture over sitting or floating; the coats are warm and cold, no dark morph. The card already holds exactly these. Ready for your approval of the concept."
+      },
+      "stage": "concept",
+      "status": "accepted",
+      "text": ""
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 873,
+        "part": null,
+        "pitch": 8.0,
+        "time": 0.0,
+        "width": 1430,
+        "yaw": 52.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-10T15:02:02Z",
+      "model": "common_frog.bbmodel",
+      "number": 2,
+      "page_lang": "en",
+      "point": {
+        "cube": "jaw",
+        "face": "north",
+        "part": "body/head/jaw",
+        "pivot": [
+          0.0,
+          3.0,
+          -1.0
+        ],
+        "pixel": [
+          582,
+          500
+        ],
+        "position": [
+          -0.57,
+          2.36,
+          -4.0
+        ],
+        "side": "front",
+        "texel": [
+          51,
+          12
+        ]
+      },
+      "points": [
+        {
+          "cube": "jaw",
+          "face": "north",
+          "part": "body/head/jaw",
+          "pivot": [
+            0.0,
+            3.0,
+            -1.0
+          ],
+          "pixel": [
+            582,
+            500
+          ],
+          "position": [
+            -0.57,
+            2.36,
+            -4.0
+          ],
+          "side": "front",
+          "texel": [
+            51,
+            12
+          ]
+        },
+        {
+          "cube": "throat",
+          "face": "north",
+          "part": "body/head/jaw/throat",
+          "pivot": [
+            0.0,
+            2.0,
+            -1.0
+          ],
+          "pixel": [
+            538,
+            542
+          ],
+          "position": [
+            0.94,
+            1.3,
+            -4.0
+          ],
+          "side": "front",
+          "texel": [
+            16,
+            17
+          ]
+        }
+      ],
+      "reply": {
+        "at": "2026-12-10T15:03:14Z",
+        "change": "d64da818d39f",
+        "evidence": {
+          "region": [
+            550,
+            468,
+            614,
+            532
+          ],
+          "region_changed": 201,
+          "region_pixels": 4096,
+          "regions": [
+            {
+              "region": [
+                550,
+                468,
+                614,
+                532
+              ],
+              "region_changed": 201,
+              "region_pixels": 4096
+            },
+            {
+              "region": [
+                506,
+                510,
+                570,
+                574
+              ],
+              "region_changed": 1243,
+              "region_pixels": 4096
+            }
+          ],
+          "view_changed": 15279,
+          "view_pixels": 1248390
+        },
+        "text": "The head now tapers down: skull 6 wide (unchanged), jaw 6 -> 4 wide (x -2..2, one texel in on each side) and 3 long (it stopped 1 texel into the body, to avoid flicker against the body's sides), throat 4 -> 2 wide (x -1..1, two texels in from the skull on each side). The skull's underside beside the jaw is painted pale (lip) instead of mouth pink. Size unchanged: 8 x 6 x 8 texels. If you meant shorter from the front instead of narrower, say so and I'll set them back."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "Remove these two mouth layers, the head is smaller anyways. Make the lowest mouth layer two voxels smaller, and the one above one voxel smaller",
+      "version": {
+        "built": "2026-12-10T15:00:22Z",
+        "hash": "b6c437646cb8"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 886,
+        "part": null,
+        "pitch": 18.0,
+        "time": 0.0,
+        "width": 1430,
+        "yaw": 44.0,
+        "zoom": 0.61
+      },
+      "created": "2026-12-10T15:03:35Z",
+      "model": "common_frog.bbmodel",
+      "number": 3,
+      "page_lang": "en",
+      "point": null,
+      "reply": {
+        "at": "2026-12-10T15:04:17Z",
+        "change": "2b6d05006ab2",
+        "text": "Body 4 -> 6 texels wide (x -3..3), now as wide as the head; the arms and hind legs moved out with it. Overall 8 x 6 x 8 -> 10 wide x 6 high x 8 long texels (card width 0.5 -> 0.6 blocks). Height and length unchanged; say if you want it taller or longer too."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "Make the body a bit bigger",
+      "version": {
+        "built": "2026-12-10T15:03:01Z",
+        "hash": "8f40013f3941"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 886,
+        "part": null,
+        "pitch": 7.0,
+        "time": 0.0,
+        "width": 1430,
+        "yaw": 34.0,
+        "zoom": 0.61
+      },
+      "created": "2026-12-10T15:03:56Z",
+      "model": "common_frog.bbmodel",
+      "number": 4,
+      "page_lang": "en",
+      "point": {
+        "cube": "throat",
+        "face": "north",
+        "part": "body/head/jaw/throat",
+        "pivot": [
+          0.0,
+          2.0,
+          -1.0
+        ],
+        "pixel": [
+          647,
+          516
+        ],
+        "position": [
+          0.3,
+          1.22,
+          -4.0
+        ],
+        "side": "front",
+        "texel": [
+          3,
+          17
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T15:04:44Z",
+        "change": "41b3809d8a70",
+        "evidence": {
+          "region": [
+            615,
+            484,
+            679,
+            548
+          ],
+          "region_changed": 1189,
+          "region_pixels": 4096,
+          "view_changed": 2147,
+          "view_pixels": 1266980
+        },
+        "text": "Throat box removed: 13 -> 12 boxes. The jaw's pale underside is now the throat, and breathing and the croak will swell the jaw down instead (behaviour.md updated: breathe, croak, eat_ground and sleep move the jaw). Under the head, the jaw (4 wide, y 2..3) is now the lowest layer, 2 texels above the ground."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "Remove this layer",
+      "version": {
+        "built": "2026-12-10T15:03:47Z",
+        "hash": "3319816766ca"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 873,
+        "part": null,
+        "pitch": 30.0,
+        "time": 0.0,
+        "width": 1430,
+        "yaw": 84.0,
+        "zoom": 0.61
+      },
+      "created": "2026-12-10T15:07:26Z",
+      "model": "common_frog.bbmodel",
+      "number": 5,
+      "page_lang": "en",
+      "point": {
+        "cube": "torso",
+        "face": "west",
+        "part": "body",
+        "pivot": [
+          0.0,
+          3.0,
+          1.0
+        ],
+        "pixel": [
+          803,
+          473
+        ],
+        "position": [
+          -3.0,
+          3.59,
+          3.01
+        ],
+        "side": "mob's left",
+        "texel": [
+          15,
+          6
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T15:09:44Z",
+        "change": "e1f66edca76b",
+        "evidence": {
+          "region": [
+            771,
+            441,
+            835,
+            505
+          ],
+          "region_changed": 0,
+          "region_pixels": 4096,
+          "view_changed": 4075,
+          "view_pixels": 1248390
+        },
+        "text": "The front legs were hidden: they sat at the body's sides (x 2..3, z -1..1), behind the hind thighs and feet. Moved forward under the head, at x 1..3, z -3..-1, and made 1 -> 2 wide (2x3x2, as thick as the hind legs). They now show from the front below the jaw and from the side in front of the hind toes. Their top texel reaches into the jaw, so the arm tucks under the chin. Still 12 boxes, 10 x 6 x 8 texels.",
+        "unverified": "the view did not change around the clicked point: 0/4096 px changed in the 64x64 region (771, 441)-(835, 505) around the clicked point, 4075/1248390 px in the whole view"
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "Add two voxels for front legs",
+      "version": {
+        "built": "2026-12-10T15:04:34Z",
+        "hash": "648b6018c203"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": null,
+      "created": "2026-12-10T15:08:53Z",
+      "model": null,
+      "number": 6,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-10T15:07:41Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [],
+              "text": "There only seem to be back legs, no front legs atm"
+            },
+            "header": "Front legs",
+            "kind": "single",
+            "options": [
+              {
+                "description": "each front leg 1 -> 2 wide (x 1..3), as the marmot's",
+                "label": "Thicker",
+                "recommended": false
+              },
+              {
+                "description": "a flat 2-texel hand at each leg's foot, pointing forward",
+                "label": "Hands",
+                "recommended": false
+              },
+              {
+                "description": "front legs 2 texels taller, the chest raised higher",
+                "label": "Longer",
+                "recommended": false
+              }
+            ],
+            "question": "Note 5, 'add two voxels for front legs': which do you mean? Now each front leg is 1 wide x 3 high x 2 long, under the chest at x 2..3."
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T15:09:39Z",
+        "change": "e1f66edca76b",
+        "text": "Understood: the front legs were there but hidden behind the folded hind legs. Done in note 5."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": ""
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 886,
+        "part": null,
+        "pitch": 0.0,
+        "time": 0.0,
+        "width": 1430,
+        "yaw": 30.0,
+        "zoom": 0.61
+      },
+      "created": "2026-12-10T15:09:08Z",
+      "model": "common_frog.bbmodel",
+      "number": 7,
+      "page_lang": "en",
+      "point": null,
+      "reply": {
+        "at": "2026-12-10T15:09:55Z",
+        "change": null,
+        "text": "This note was written on the build before note 5's change. The front legs now reach a texel further in than before: x 2..3 -> x 1..3 (the inner edge moved in by one, now 2 wide), and they also sit 2 texels further forward, under the head (z -1..1 -> z -3..-1), where they show. Another texel in (x 0..2) would make the two legs touch in the middle. If you'd rather keep them back under the body and only move them in (x 1..2, z -1..1, 1 wide), say so and I'll do that instead."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "Just move the front legs one voxel inwards each",
+      "version": {
+        "built": "2026-12-10T15:04:34Z",
+        "hash": "648b6018c203"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "attachments": [
+        "2333299563acf6d9.png"
+      ],
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 873,
+        "part": null,
+        "pitch": 17.0,
+        "time": 0.0,
+        "width": 712,
+        "yaw": 68.0,
+        "zoom": 0.61
+      },
+      "created": "2026-12-10T15:12:34Z",
+      "model": "common_frog.bbmodel",
+      "number": 9,
+      "page_lang": "en",
+      "point": null,
+      "reply": {
+        "at": "2026-12-10T15:14:31Z",
+        "change": "50f0c5b3b90f",
+        "text": "Hind legs 1 texel back: thigh z 0..4 -> 1..5, foot z -2..4 -> -1..5, hip pivot z 3 -> 4. Front legs redone after the photo: each now comes out of the chest's side under the head (shoulder at x 3, y 3, z -2), with a 1x3x2 arm slanting 20 degrees down and out to a flat 2x1x3 hand on the ground beside the head, fingers forward (x 3..5, z -4..-1). The arm is a part of its own (front_arm_right/left), turned about the wrist, so the hand stays exactly on the ground; the leg still turns at the shoulder for the animations. 14 boxes; overall 10 wide x 6 high x 9 long texels."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "Move the back legs one voxel to the back, redo the front legs completely, similar to this image",
+      "version": {
+        "built": "2026-12-10T15:10:50Z",
+        "hash": "ea5a17d20a08"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 873,
+        "part": null,
+        "pitch": 18.0,
+        "time": 0.0,
+        "width": 1430,
+        "yaw": 93.0,
+        "zoom": 0.61
+      },
+      "created": "2026-12-10T15:14:57Z",
+      "model": "common_frog.bbmodel",
+      "number": 10,
+      "page_lang": "en",
+      "point": {
+        "cube": "front_leg_left",
+        "face": "west",
+        "part": "body/front_leg_left/front_arm_left",
+        "pivot": [
+          -3.0,
+          0.0,
+          -2.0
+        ],
+        "pixel": [
+          652,
+          489
+        ],
+        "position": [
+          -3.17,
+          2.45,
+          -1.75
+        ],
+        "side": "mob's left",
+        "texel": [
+          54,
+          10
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T15:15:18Z",
+        "change": "4b990f85819d",
+        "evidence": {
+          "region": [
+            620,
+            457,
+            684,
+            521
+          ],
+          "region_changed": 1742,
+          "region_pixels": 4096,
+          "view_changed": 4246,
+          "view_pixels": 1248390
+        },
+        "text": "Front legs 1 texel back: arm z -3..-1 -> -2..0, hand z -4..-1 -> -3..0, shoulder pivot z -2 -> -1. To keep the hand from sitting inside the hind toes (they would have shared a texel and flickered), the hind foot is 1 texel shorter at the toes: 6 -> 5 long, z -1..5 -> 0..5, so the toes now end where the hands begin. Overall unchanged: 10 x 6 x 9 texels, 14 boxes."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "Move the front legs back one",
+      "version": {
+        "built": "2026-12-10T15:14:19Z",
+        "hash": "b5e06bd4b743"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 873,
+        "part": null,
+        "pitch": 2.0,
+        "time": 0.0,
+        "width": 1430,
+        "yaw": 182.0,
+        "zoom": 0.61
+      },
+      "created": "2026-12-10T15:15:57Z",
+      "model": "common_frog.bbmodel",
+      "number": 11,
+      "page_lang": "en",
+      "point": null,
+      "reply": {
+        "at": "2026-12-10T15:16:15Z",
+        "change": "989f2ab563d4",
+        "text": "Hind legs 1 texel in on each side: thigh and foot x 3..5 -> 2..4 (the thigh now sunk a texel into the torso's side), hip pivot x 4 -> 3. Across the hind legs 10 -> 8 texels; the hands still reach x 5, so the overall width stays 10. 14 boxes, check clean."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "The back legs are spread too far, move them inwards by one voxel each",
+      "version": {
+        "built": "2026-12-10T15:15:10Z",
+        "hash": "665679cedb7f"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 873,
+        "part": null,
+        "pitch": 24.0,
+        "time": 0.0,
+        "width": 1430,
+        "yaw": 136.0,
+        "zoom": 0.61
+      },
+      "created": "2026-12-10T15:16:46Z",
+      "model": "common_frog.bbmodel",
+      "number": 12,
+      "page_lang": "en",
+      "point": {
+        "cube": "hind_leg_left",
+        "face": "west",
+        "part": "body/hind_leg_left",
+        "pivot": [
+          -3.0,
+          2.0,
+          4.0
+        ],
+        "pixel": [
+          702,
+          530
+        ],
+        "position": [
+          -4.0,
+          2.22,
+          3.99
+        ],
+        "side": "mob's left",
+        "texel": [
+          34,
+          12
+        ]
+      },
+      "points": [
+        {
+          "cube": "hind_leg_left",
+          "face": "west",
+          "part": "body/hind_leg_left",
+          "pivot": [
+            -3.0,
+            2.0,
+            4.0
+          ],
+          "pixel": [
+            702,
+            530
+          ],
+          "position": [
+            -4.0,
+            2.22,
+            3.99
+          ],
+          "side": "mob's left",
+          "texel": [
+            34,
+            12
+          ]
+        },
+        {
+          "cube": "hind_leg_right",
+          "face": "south",
+          "part": "body/hind_leg_right",
+          "pivot": [
+            3.0,
+            2.0,
+            4.0
+          ],
+          "pixel": [
+            866,
+            485
+          ],
+          "position": [
+            3.3,
+            2.07,
+            5.0
+          ],
+          "side": "back",
+          "texel": [
+            11,
+            12
+          ]
+        }
+      ],
+      "reply": {
+        "at": "2026-12-10T15:17:16Z",
+        "change": "abe695ac76cb",
+        "evidence": {
+          "region": [
+            670,
+            498,
+            734,
+            562
+          ],
+          "region_changed": 3458,
+          "region_pixels": 4096,
+          "regions": [
+            {
+              "region": [
+                670,
+                498,
+                734,
+                562
+              ],
+              "region_changed": 3458,
+              "region_pixels": 4096
+            },
+            {
+              "region": [
+                834,
+                453,
+                898,
+                517
+              ],
+              "region_changed": 2748,
+              "region_pixels": 4096
+            }
+          ],
+          "view_changed": 24780,
+          "view_pixels": 1248390
+        },
+        "text": "Hind legs (thigh and foot together) turned 20 degrees out at the hip (yaw, pivot x 3, y 2, z 4): the knees and toes now point forward and out, the heels tuck in behind. The toes reach x 5.3 (was 4); overall 10.6 wide x 6 high x 9.3 long texels. Feet still flat on the ground (y 0), check clean."
+      },
+      "rounds": [
+        {
+          "created": "2026-12-10T15:20:15Z",
+          "kind": "instruction",
+          "page_lang": "en",
+          "reply": {
+            "at": "2026-12-10T15:20:53Z",
+            "change": "e970b7c850cc",
+            "evidence": {
+              "region": [
+                670,
+                498,
+                734,
+                562
+              ],
+              "region_changed": 2713,
+              "region_pixels": 4096,
+              "regions": [
+                {
+                  "region": [
+                    670,
+                    498,
+                    734,
+                    562
+                  ],
+                  "region_changed": 2713,
+                  "region_pixels": 4096
+                },
+                {
+                  "region": [
+                    834,
+                    453,
+                    898,
+                    517
+                  ],
+                  "region_changed": 2459,
+                  "region_pixels": 4096
+                }
+              ],
+              "view_changed": 21920,
+              "view_pixels": 1248390
+            },
+            "text": "Turn out at the hip 20 -> 12 degrees. The legs are now also rolled 15 degrees so the undersides face a little outwards: the outer edge lifts about half a texel, and the inner edge of the foot stays on the ground at y 0. The roll is a part of its own per leg (hind_tilt_right/left), turned about the leg's inner bottom edge, so the hip and heel pivots stay as they are for the animations. Overall 10 x 6 x 9.2 texels, check clean."
+          },
+          "text": "A bit less of an angle in that direction. Add an angle so the underside faces a bit towards the outside"
+        }
+      ],
+      "stage": "texture",
+      "status": "accepted",
+      "text": "Angle the back legs outside, like realistic",
+      "version": {
+        "built": "2026-12-10T15:16:07Z",
+        "hash": "08133f101f9d"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 873,
+        "part": null,
+        "pitch": 14.0,
+        "time": 0.0,
+        "width": 1430,
+        "yaw": 359.0,
+        "zoom": 0.61
+      },
+      "created": "2026-12-10T15:22:06Z",
+      "model": "common_frog.bbmodel",
+      "number": 13,
+      "page_lang": "en",
+      "point": {
+        "cube": "front_leg_right",
+        "face": "north",
+        "part": "body/front_leg_right/front_arm_right",
+        "pivot": [
+          3.0,
+          0.0,
+          -1.0
+        ],
+        "pixel": [
+          637,
+          506
+        ],
+        "position": [
+          2.87,
+          1.59,
+          -2.0
+        ],
+        "side": "front",
+        "texel": [
+          40,
+          11
+        ]
+      },
+      "points": [
+        {
+          "cube": "front_leg_right",
+          "face": "north",
+          "part": "body/front_leg_right/front_arm_right",
+          "pivot": [
+            3.0,
+            0.0,
+            -1.0
+          ],
+          "pixel": [
+            637,
+            506
+          ],
+          "position": [
+            2.87,
+            1.59,
+            -2.0
+          ],
+          "side": "front",
+          "texel": [
+            40,
+            11
+          ]
+        },
+        {
+          "cube": "front_leg_left",
+          "face": "north",
+          "part": "body/front_leg_left/front_arm_left",
+          "pivot": [
+            -3.0,
+            0.0,
+            -1.0
+          ],
+          "pixel": [
+            802,
+            512
+          ],
+          "position": [
+            -3.15,
+            1.34,
+            -2.0
+          ],
+          "side": "front",
+          "texel": [
+            46,
+            11
+          ]
+        }
+      ],
+      "reply": {
+        "at": "2026-12-10T15:22:17Z",
+        "change": "350bfc749112",
+        "evidence": {
+          "region": [
+            605,
+            474,
+            669,
+            538
+          ],
+          "region_changed": 904,
+          "region_pixels": 4096,
+          "regions": [
+            {
+              "region": [
+                605,
+                474,
+                669,
+                538
+              ],
+              "region_changed": 904,
+              "region_pixels": 4096
+            },
+            {
+              "region": [
+                770,
+                480,
+                834,
+                544
+              ],
+              "region_changed": 688,
+              "region_pixels": 4096
+            }
+          ],
+          "view_changed": 2247,
+          "view_pixels": 1248390
+        },
+        "text": "Front arms slant 20 -> 12 degrees out from vertical. The arm's top now sits about 0.6 texel further out under the chest, and the hands stay flat on the ground (x 3..5, z -3..0). Check clean."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "Less of an angle on the front legs",
+      "version": {
+        "built": "2026-12-10T15:20:41Z",
+        "hash": "bf53f3870a36"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 873,
+        "part": null,
+        "pitch": 10.0,
+        "time": 0.0,
+        "width": 1430,
+        "yaw": 41.0,
+        "zoom": 0.61
+      },
+      "created": "2026-12-10T15:23:03Z",
+      "model": "common_frog.bbmodel",
+      "number": 14,
+      "page_lang": "en",
+      "point": null,
+      "reply": {
+        "at": "2026-12-10T15:23:23Z",
+        "change": "732810e95d5c",
+        "text": "Front arms straight down now (slant 12 -> 0 degrees): each arm is an upright 1x3x2 column at x 3..4, z -2..0, against the chest's side, on its flat hand (x 3..5, z -3..0). Check clean."
+      },
+      "selection": [
+        {
+          "kind": "group",
+          "part": "body/front_leg_right/front_arm_right"
+        },
+        {
+          "cube": "front_leg_left",
+          "except": [],
+          "kind": "cube",
+          "part": "body/front_leg_left/front_arm_left"
+        }
+      ],
+      "stage": "texture",
+      "status": "accepted",
+      "text": "The front legs should basically not be angles sideways at all",
+      "version": {
+        "built": "2026-12-10T15:22:12Z",
+        "hash": "f0777133a859"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 873,
+        "part": null,
+        "pitch": 13.0,
+        "time": 0.0,
+        "width": 1430,
+        "yaw": 349.0,
+        "zoom": 0.61
+      },
+      "created": "2026-12-10T15:28:12Z",
+      "model": "common_frog.bbmodel",
+      "number": 15,
+      "page_lang": "en",
+      "point": null,
+      "reply": {
+        "at": "2026-12-10T15:28:47Z",
+        "change": "4f2ac135308e",
+        "text": "Front legs 1 texel in: arm x 3..4 -> 2..3 (its top row now inside the torso's side), hand x 3..5 -> 2..4. Then turned out 6 degrees at the shoulder (the hind legs turn 12), so the hands point a little outwards; no sideways slant. The hands touch the hind toes with about 0.2 texel overlap, not in one plane. Overall 9.5 x 6 x 9.2 texels, check clean."
+      },
+      "rounds": [
+        {
+          "created": "2026-12-10T15:29:49Z",
+          "kind": "instruction",
+          "page_lang": "en",
+          "reply": {
+            "at": "2026-12-10T15:30:05Z",
+            "change": "5e26bcb76257",
+            "text": "Front legs turned out further at the shoulder: 6 -> 10 degrees (the hind legs turn 12). The hands' fronts now reach x 4.3 (was 4.2). Check clean."
+          },
+          "text": "Angle them a little bit more"
+        },
+        {
+          "created": "2026-12-10T15:30:31Z",
+          "kind": "instruction",
+          "page_lang": "en",
+          "reply": {
+            "at": "2026-12-10T15:30:57Z",
+            "change": "701f0049dc26",
+            "text": "Turn on the up axis back to 0. Instead the front legs now roll 8 degrees on the front axis (the hind legs roll 15): arm and hand tilt together about their inner bottom edge, so the undersides face a little outwards. The inner edge of the hand stays on the ground, and the outer edge lifts about 0.3 texel. The tilt is its own part (front_tilt_right/left); the shoulder pivot stays for the animations. Check clean."
+          },
+          "text": "No the angle on the up axis should be zero. I meant angle on the front axis"
+        }
+      ],
+      "selection": [
+        {
+          "cube": "front_leg_right",
+          "except": [],
+          "kind": "cube",
+          "part": "body/front_leg_right/front_arm_right"
+        },
+        {
+          "kind": "group",
+          "part": "body/front_leg_right/front_foot_right"
+        },
+        {
+          "kind": "group",
+          "part": "body/front_leg_left"
+        }
+      ],
+      "stage": "texture",
+      "status": "accepted",
+      "text": "Move the front legs in one voxel. Then angle them outside, just a little not as much as the hind legs",
+      "version": {
+        "built": "2026-12-10T15:23:14Z",
+        "hash": "3bbd75101239"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": "swim",
+        "flat": false,
+        "grid": false,
+        "height": 830,
+        "part": null,
+        "pitch": 23.0,
+        "time": 0.0,
+        "width": 1430,
+        "yaw": 80.0,
+        "zoom": 0.75
+      },
+      "created": "2026-12-10T15:38:40Z",
+      "model": "common_frog.bbmodel",
+      "number": 16,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 0,
+        "frames": 60,
+        "length": 1.0,
+        "playing": false
+      },
+      "point": null,
+      "reply": {
+        "at": "2026-12-10T15:44:06Z",
+        "change": "8b083517eeb6",
+        "text": "Swim slower and with paddling arms: the cycle 1.0 -> 1.4 s. The legs draw up over 0.5 s (was 0.33) and kick back over 0.3 s with an eased start and end (was 0.14 s, eased only at the end), then glide 0.6 s. The front legs now paddle: they reach forward 25 degrees as the hind legs draw up and sweep back to -50 with the kick."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "Dont move the legs back that fast and abrupt and paddle with the front legs as well on the swim",
+      "version": {
+        "built": "2026-12-10T15:38:25Z",
+        "hash": "4e3af1cc7a52"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 0,
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "attachments": [
+        "8e54495bf031c1d6.png"
+      ],
+      "camera": {
+        "animation": "eat_ground",
+        "flat": false,
+        "grid": false,
+        "height": 830,
+        "part": null,
+        "pitch": 13.0,
+        "time": 0.4333,
+        "width": 1430,
+        "yaw": 79.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-10T15:41:42Z",
+      "model": "common_frog.bbmodel",
+      "number": 17,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 26,
+        "frames": 73,
+        "length": 1.2,
+        "playing": false
+      },
+      "point": {
+        "cube": "tongue",
+        "face": "west",
+        "part": "body/head/jaw/tongue",
+        "pivot": [
+          0.0,
+          3.0,
+          -1.0
+        ],
+        "pixel": [
+          461,
+          565
+        ],
+        "position": [
+          -1.0,
+          0.38,
+          -5.37
+        ],
+        "side": "mob's left",
+        "texel": [
+          24,
+          16
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T15:44:05Z",
+        "change": "8b083517eeb6",
+        "evidence": {
+          "region": [
+            429,
+            533,
+            493,
+            597
+          ],
+          "region_changed": 3765,
+          "region_pixels": 4096,
+          "view_changed": 31766,
+          "view_pixels": 1186900
+        },
+        "text": "Tongue turned up 30 degrees against the open jaw: it now shoots out nearly level, still 4x as long (8 texels), and its tip stays above the ground. Before, it pointed 43 degrees down (jaw -35 plus head -8) into the ground."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "The tounge shoulnt stick that much into the ground on eat ground. It should be angled a bit less down so its still long but doesnt dip into the ground that much",
+      "version": {
+        "built": "2026-12-10T15:39:32Z",
+        "hash": "a1a4fbb64514"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 26,
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": "walk",
+        "flat": false,
+        "grid": false,
+        "height": 830,
+        "part": null,
+        "pitch": 27.0,
+        "time": 0.25,
+        "width": 1430,
+        "yaw": 80.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-10T15:48:34Z",
+      "model": "common_frog_young.bbmodel",
+      "number": 18,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 15,
+        "frames": 36,
+        "length": 0.6,
+        "playing": true
+      },
+      "point": null,
+      "reply": {
+        "at": "2026-12-10T15:49:10Z",
+        "change": "69ad7fe8f1bb",
+        "text": "The tadpole no longer hops: its walk and run are now swimming, the tail beating 25 degrees each way (walk every 0.6 s, run every 0.35 s), the body still. The repository wants a form to carry the same clip names as the main model, so they stay, but whichever the game plays, the tadpole swims. Its swim is the tail wave (25 degrees in 0.7 s). The frog's hop is unchanged."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "Tadpoles are only in water and dont walk, they only swim",
+      "version": {
+        "built": "2026-12-10T15:47:38Z",
+        "hash": "3f4ca58df255"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 15,
+        "playing": true,
+        "sheet": false,
+        "tab": "variants"
+      }
+    },
+    {
+      "camera": {
+        "animation": "walk",
+        "flat": false,
+        "grid": false,
+        "height": 787,
+        "part": null,
+        "pitch": 25.0,
+        "time": 0.3167,
+        "width": 1430,
+        "yaw": 62.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-10T15:49:22Z",
+      "model": "common_frog.bbmodel:cold",
+      "number": 19,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 19,
+        "frames": 36,
+        "length": 0.6,
+        "playing": false
+      },
+      "point": null,
+      "reply": {
+        "at": "2026-12-10T15:49:56Z",
+        "change": null,
+        "text": "Cold coat's green muted and darkened: the ramp frog_skin_cold now has saturation 0.22 to 0.27 (was 0.32 to 0.42) and lightness 0.10 to 0.51 (was 0.12 to 0.61). The midtone goes from #358235 to #386138 and the lightest from #A2C374 to #87A064: a mossy green instead of neon."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "Make the green on cold a bit less intense and darker, not so much neon green",
+      "version": {
+        "built": "2026-12-10T15:47:00Z",
+        "hash": "7cca0418ed95"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 19,
+        "playing": false,
+        "sheet": false,
+        "tab": "variants"
+      }
+    },
+    {
+      "camera": {
+        "animation": "eat_ground",
+        "flat": false,
+        "grid": false,
+        "height": 787,
+        "part": null,
+        "pitch": 25.0,
+        "time": 1.2,
+        "width": 1430,
+        "yaw": 62.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-10T15:50:04Z",
+      "model": "common_frog_young.bbmodel:cold",
+      "number": 20,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 72,
+        "frames": 73,
+        "length": 1.2,
+        "playing": false
+      },
+      "point": null,
+      "reply": {
+        "at": "2026-12-10T15:50:58Z",
+        "change": "cb5bc523ecd0",
+        "text": "The tadpole no longer uses the tongue. Its eat_ground is now rasping algae: the head dips 10 degrees and nods 4 degrees five times a second for 0.7 s, the tail waving gently (10 degrees), then back; 1.2 s like the frog's. I also changed its other frog clips. croak: a single tail flick (a tadpole has no voice). sleep: lying still, the head down 4 degrees, the tail stirring now and then, on the frog's timing so the game's loop and hurry fit."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "The tadpole has no eat ground, they dont eat like grown frogs",
+      "version": {
+        "built": "2026-12-10T15:48:50Z",
+        "hash": "8a0ef72c974b"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 72,
+        "playing": false,
+        "sheet": false,
+        "tab": "variants"
+      }
+    },
+    {
+      "camera": {
+        "animation": "eat_ground",
+        "flat": false,
+        "grid": false,
+        "height": 787,
+        "part": null,
+        "pitch": 13.0,
+        "time": 1.2,
+        "width": 1430,
+        "yaw": 60.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-10T15:50:43Z",
+      "model": "common_frog.bbmodel:warm",
+      "number": 21,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 72,
+        "frames": 73,
+        "length": 1.2,
+        "playing": false
+      },
+      "point": null,
+      "reply": {
+        "at": "2026-12-10T15:51:28Z",
+        "change": null,
+        "text": "Warm coat now a muddy grey-brown instead of grey and white. The ramp frog_skin_warm keeps warm hues all through (20 to 40 degrees; before, the dark shades were cool blue-grey). Saturation is 0.10 to 0.20 and the lightest shade 0.85 -> 0.69: the midtone goes from #938D80 to #82725E, the lightest from #E0DDD1 to #C0B5A0."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "The warm colors shouldnt be as intense grey and white and more muddy",
+      "version": {
+        "built": "2026-12-10T15:49:35Z",
+        "hash": "7704f359864e"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 72,
+        "playing": false,
+        "sheet": false,
+        "tab": "variants"
+      }
+    },
+    {
+      "camera": {
+        "animation": "sleep",
+        "flat": false,
+        "grid": false,
+        "height": 830,
+        "part": null,
+        "pitch": 13.0,
+        "time": 3.9,
+        "width": 1430,
+        "yaw": 60.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-10T15:52:21Z",
+      "model": "common_frog_young.bbmodel:cold",
+      "number": 23,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 234,
+        "frames": 373,
+        "length": 6.2,
+        "playing": false
+      },
+      "point": null,
+      "reply": {
+        "at": "2026-12-10T15:53:00Z",
+        "change": "280e7a7632c0",
+        "text": "The tadpole's croak is now an empty clip: nothing moves (before, it was a tail flick). Its eat_ground is empty too (your note 22). The repository's check wants every clip of the main model on a form, so empty clips of those names are the way to leave them out. I wrote this down as feedback for the owner (feedback/common_frog-form-clips.md). The tadpole now moves only in swim, walk and run (tail swimming), breathe and sleep."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "The tadpoles also dont croak",
+      "version": {
+        "built": "2026-12-10T15:51:54Z",
+        "hash": "41baebbebcc5"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 234,
+        "playing": false,
+        "sheet": false,
+        "tab": "variants"
+      }
+    },
+    {
+      "camera": {
+        "animation": "eat_ground",
+        "flat": false,
+        "grid": false,
+        "height": 830,
+        "part": null,
+        "pitch": 13.0,
+        "time": 1.2,
+        "width": 1430,
+        "yaw": 60.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-10T15:52:50Z",
+      "model": "common_frog_young.bbmodel:cold",
+      "number": 24,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 72,
+        "frames": 73,
+        "length": 1.2,
+        "playing": false
+      },
+      "point": null,
+      "reply": {
+        "at": "2026-12-10T15:53:28Z",
+        "change": null,
+        "text": "As you chose in question 25: the tadpole's eat_ground stays as an empty clip (no keys, nothing moves) in every coat, because check requires the name. It only still shows in the page's list."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "The tadpole still has an eat ground animation on some, it shouldnt",
+      "version": {
+        "built": "2026-12-10T15:52:45Z",
+        "hash": "52733a1fbdb8"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 72,
+        "playing": false,
+        "sheet": false,
+        "tab": "variants"
+      }
+    },
+    {
+      "camera": null,
+      "created": "2026-12-10T15:53:24Z",
+      "model": null,
+      "number": 25,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-10T15:53:13Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Keep the empty clips (recommended): check passes, nothing moves, and my feedback file asks the owner to let a form leave clips out"
+              ],
+              "text": ""
+            },
+            "header": "Tadpole clips",
+            "kind": "single",
+            "options": [
+              {
+                "description": "",
+                "label": "Keep the empty clips (recommended): check passes, nothing moves, and my feedback file asks the owner to let a form leave clips out",
+                "recommended": false
+              },
+              {
+                "description": "",
+                "label": "Remove them anyway: check fails and the mob can't ship until the owner changes the rule",
+                "recommended": false
+              }
+            ],
+            "question": "The tadpole's eat_ground (and croak) can't be removed completely: the repository's check refuses a form that lacks any clip of the main frog (tools/brutalvanilla/check.py), and Ship needs check to pass. They are now empty clips, 1.2 s and 1.6 s with no keys, so nothing moves on the tadpole if the game ever plays them; they only still show up in the page's animation list. In every coat they are the same clips (the coats are only textures on one tadpole model). How should I go on?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T15:53:28Z",
+        "change": null,
+        "text": "Keeping the empty clips: the tadpole's eat_ground and croak stay with no keys, check passes. The request to let a form leave clips out is in feedback/common_frog-form-clips.md."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": ""
+    }
+  ]
+}

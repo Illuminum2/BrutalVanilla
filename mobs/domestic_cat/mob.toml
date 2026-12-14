@@ -1,0 +1,52 @@
+id = "domestic_cat"
+name = "Domestic cat"
+rig = "quadruped"
+tier = "common"
+real_animal = "Domestic cat (Felis catus)"
+habitat = "Villages, farms and houses, and as strays at the edge of settlements"
+size = { length = 1.3, height = 0.75, width = 0.375 }   # blocks, standing, with the tail and to the ear tips: about twice life (concept, note 1); nose to rump 0.81
+neighbours = ["cat", "ocelot"]
+stage = "animated"
+source = "script"
+palettes = ["marmot_fur", "skunk_black", "lynx_cream", "goblin_eye", "crocodile_tongue", "squirrel_fur", "squirrel_cream", "badger_white", "heron_plumage", "panda_brown", "cat_eye_blue"]
+authors = ["Illuminum2"]
+tools = "build.py with a coding agent"
+
+[animations]
+walk = "Lateral four-beat walk, head level and steady, the tail held up with the tip curved forward"
+run = "A gallop: the back flexes and stretches, head low, ears back, the tail streaming behind"
+stalk = "Low and slow on bent legs, head low and forward, the tail low with only its tip twitching"
+breathe = "Chest and rump swell and settle, quick small breaths"
+sway = "The head drifts a little to each side, nods and tilts"
+ear_flick = "An ear swivels its opening out and back, twice"
+tail_swish = "The tail tip flicks to one side"
+sit = "Sits upright, the tail curled round the front feet; holds it (the loop), stands up"
+groom = "Sits, licks a forepaw and wipes it over the face (the loop), stands up"
+sleep = "Lies down and curls up nose to tail; asleep (the loop); gets up, stretches and yawns"
+eat_ground = "Crouched over the food, head down, chewing with the head tilted (the loop)"
+attack = "The front dips, a forepaw swats and the head bites down"
+pounce = "Crouch, the hind-end wiggle (the loop), a leap with the forepaws reaching, landing on them"
+rub = "Rubs the cheek, then the flank along a leg or a post, tail up (the loop)"
+
+[forms]
+young = "kitten with a large head, small ears, blue eyes, short legs and a thin tail"
+
+[coats]
+black = "all black; any village"
+red = "ginger tabby; any village"
+white = "all white; any village"
+calico = "white with black and ginger patches; any village"
+tuxedo = "black with a white chest and paws; any village"
+siamese = "cream with a dark face, ears, legs and tail; warm villages"
+grey = "plain blue-grey; cold villages"
+
+[play]
+sit = { loop = [1.0, 5.0], claims = ["body", "rump", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "tail_mid"] }
+groom = { loop = [1.4, 4.9], claims = ["body", "rump", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "tail_mid", "ear_right"] }
+sleep = { loop = [3.2, 9.2], hurry = { from = 10.6, to = 12.4, least = 0.8 }, claims = ["body", "rump", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "tail_mid", "tail_tip", "ear_right", "ear_left"] }
+eat_ground = { loop = [0.9, 2.5], claims = ["head"] }
+attack = { claims = ["ear_right", "ear_left"], marks = { hit = 0.3 } }
+pounce = { loop = [0.6, 1.6], claims = ["ear_right", "ear_left", "tail", "tail_mid", "tail_tip"] }
+rub = { loop = [0.8, 3.9], claims = ["head", "tail", "tail_mid", "tail_tip"] }
+ear_flick = { every = [3, 10] }
+tail_swish = { every = [4, 12] }

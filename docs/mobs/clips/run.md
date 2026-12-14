@@ -56,8 +56,25 @@ gait.walk(mob, anim, GALLOP, swing=18, body=gait.body_motion(heave=0.25))
   body highest at 0.375, in the air between). The marmot: slide 0.04,
   sink 0.04 texel at most, no warning, stride 0.5 blocks on legs 2 and 3
   texels long.
+- **The pace** (dromedary, 2026-12): `gait.PACE` (same-side pairs
+  together, duty 0.45) with `swing=24, lift=3, body_motion(roll=4,
+  heave=0.3, sway=0.3)`, 0.75 s: 2.76 blocks a cycle, slide 0.08 texel.
+  The camel's travelling gait; its gallop is only in `dash`.
+
+Chicken (2026-12): a two-legged grounded run is the walk's alternation
+with shorter contact, `{"left": (0.0, 0.45), "right": (0.5, 0.45)}`,
+0.4 s, swing 32; the posture is a constant pitch given to `body_motion`
+as a function (`pitch=lambda t: -8 + 1.5 * cos(4 pi t / 0.4)`), so the
+legs are solved under the tipped body: slide 0.06, sink 0.02 texel.
+
+- **A running trot** (platypus, 2026-12-11): `gait.TROT`, swing 24 on 2-texel legs, cycle 0.4 s, heave 0.15; slide 0.03, sink 0.02 texel.
 
 ## What went wrong before
+
+- **Fore and hind legs of a side close together** (fennec, 2026-12): on
+  a 7-texel body with the legs 3 texels apart, swing 24 and 22 warned of
+  the legs overlapping (0.65 and 0.36 texel); 18 is clean, slide 0.01,
+  sink 0.04 texel. The walk the same: 25 and 22 warned, 18 clean.
 
 - **Pitch in a gallop sinks the fore feet** (bison, 2026-12): with
   `pitch=1.5, heave=0.4` a forefoot sank 0.99 texel and two legs left
@@ -76,6 +93,44 @@ gait.walk(mob, anim, GALLOP, swing=18, body=gait.body_motion(heave=0.25))
   of fore and hind leg overlapping by 0.22 texel (the shorter fore legs
   swing 37 degrees then); 24 still warned once the body pitched, 22 is
   clean. On short legs set two texels apart, start near 22.
+- **A cat's gallop** (domestic cat, 2026-12): a half-bound, the hind
+  feet 0.06 apart and the fore feet 0.1 apart, duty 0.3, swing 24,
+  `pitch=wave(2.5, RUN, 0.05)`, `heave=wave(0.3 * k, RUN, -0.125)` in
+  a 0.4 s cycle: 2.2 blocks a second, no warning. The same clip keys the
+  kitten on legs 3 texels long, no warning.
+- **A bound with a long flight** (European rabbit, 2026-12-11): each foot
+  down only 0.25 of a 0.4 s cycle, fore feet at 0.40 and 0.48, swing 28,
+  lift 1.3: slide 0.06, sink 0.04 texel, 1.05 blocks a cycle. The fore
+  legs swing up into a head that hangs low over them (1.4 texels in
+  `joints`): hold the head level and draw it forward (`pos(0, 0.5,
+  -0.4)`), not down; ears laid back 40, the tail up 30.
+
+- **A gallop where the animal lurches** (walrus, 2026-12): the reviewer
+  noted that walruses do not hurry with the fore flippers landing in turn,
+  nor so evenly. Its run is now a half-bound, hind pair then fore pair
+  each nearly together (`LURCH`), with body heave, pitch and yaw given as
+  functions of time with a second harmonic, so the rise is fast and the
+  sag slow; swing 9, slide 0.09, sink 0.13 at most. The loop is one
+  stride, so the unevenness has to be inside the stride.
+- tiger: a rotary gallop (hind left 0, hind right 0.1, fore right 0.45,
+  fore left 0.57, duty 0.3, 0.5 s, swing 24) measured slide 0.08 and sink
+  0.04; a form with shorter legs (the cub) keeps the angles and scales the
+  heave by its legs' length.
+- grey_seal (a body-contact galumph, no legs standing): see
+  [walk](walk.md). The run is the walk's heave with a longer stride and
+  a higher lunge, 1.8 heaves a second; 2.7 read as jittery.
+
+- **Legs too close for a long swing** (saiga antelope, 2026-12): with
+  2x2 legs 6 texels apart, swing 24 in the gallop and the trot gave
+  "overlap by up to 1.1 texels" warnings (walk at 22: 0.42). Putting the
+  legs flush with the body's ends (8 apart) cleared every warning at the
+  same swings: slide 0.07, sink 0.04 at most. The warnings are only in
+  `gait.walk`'s result lines, not in `build` or `measure`: print them.
+
+- **Short legs** (capybara, 2026-12): on 4-texel legs the bison's
+  gallop table at swing 22 with `heave=0.25` stays clean (slide 0.04,
+  sink 0.10 texel); the stride is only 0.57 blocks a cycle, so the game
+  plays it fast.
 
 ## Examples
 
@@ -97,3 +152,32 @@ right, fore right, fore left, round the body
 swing 26, cycle 0.5 s, with the bound's once-a-cycle body motion
 (`pitch=wave(2.0, 0.5, 0.05)`, `heave=wave(0.3, 0.5, -0.125)`): slide
 0.06, sink 0.03 texel at most, no warning, on its pup too.
+The common ostrich's (2026-12) is the first biped run: the walk's two
+legs half a cycle apart at duty 0.35, swing 32, a 0.5 s cycle, `heave=0.4`
+and `roll=1`; the shank folds back at the ankle in the swing (`foot_*`
+rotation, up to 75 degrees, sin squared over the swing), slide 0.11,
+sink 0.11. The young form's shorter legs got the heave and the fold
+scaled by its hip height (0.41): with the full fold its toes dipped 0.84
+texel.
+The otter (2026-12-09), a mustelid half-bound on 2-texel legs: `{"hind_left": (0.0, 0.28),
+"hind_right": (0.05, 0.28), "fore_left": (0.45, 0.25), "fore_right": (0.58, 0.25)}`, 0.45 s,
+swing 26, `body_motion(pitch=wave(3, RUN, 0.05), heave=wave(0.3, RUN, -0.125))`: slide 0.04,
+sink 0.04, no warning; the cub's shorter torso the same.
+The hippopotamus's (2026-12) is a trot, not a gallop: the diagonals
+together (0.02 apart), duty 0.42, swing 20, `heave=0.5, pitch=0.8`;
+`measure`: slide 0.03 to 0.06, sink 0.02.
+The domestic sheep's (2026-12) is a gallop on the `GALLOP` table, swing
+24, heave 0.2, a cycle of 0.5 s: slide at most 0.05 and sink at most
+0.09 texel on every form (ewe, ram, lamb), because the legs are the
+same 8 texels long on all three.
+A rotary gallop (lion, 2026-12): the hind feet a tenth of a cycle apart,
+then the fore feet the other way round, each down 30 %:
+`{"hind_left": (0.0, 0.3), "hind_right": (0.08, 0.3), "fore_right": (0.42, 0.3), "fore_left": (0.52, 0.3)}`,
+0.5 s, swing 24, `heave=0.25` alone: slide 0.12, sink 0.08 at most, no
+warning, on legs 10 and 11 long; the cub's (legs 7 and 8) the same
+clip, slide 0.10.
+**A hop** (common frog, 2026-12): a leap of 1.5 blocks in 0.7 s, duty
+0.45, an arc 4.5 texels high, nose up 18 degrees at the push, the hind
+legs stretched straight back (hip -160) at a quarter of the flight and
+folded again by three quarters. Keyed as a timeline like the frog's
+walk ([walk](walk.md)), slide and sink 0.

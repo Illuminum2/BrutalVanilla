@@ -63,8 +63,18 @@ lookout = { loop = [0.6, 4.3], claims = ["body", "front_leg_right", "front_leg_l
 - **Open: the game's looking on the unclaimed head.** The game adds its
   own turn of the head while the head is not claimed. On the reared
   body that turn is the tilting yaw again. Not seen in the game yet.
+- **Sit up about the hip on a long-footed animal** (European rabbit,
+  2026-12-11): rearing about a point under the heels moved the hips
+  3.5 texels back and pushed the long hind feet 1 texel into the ground.
+  With the hip as the point (`SEAT` at the hind legs' pivot) and the hind
+  legs turned back by the body's tilt, the feet stay flat where they were.
 
 ## Examples
 
 None the owner has called good yet. The marmot's
 (`mobs/alpine_marmot/build.py`, `lookout`, `look`) is the only one.
+
+The otter (2026-12-09): reared 70 degrees about a seat a texel in from the rump's back, the head
+`-60`, the forepaws `-55`, the tail `-80` with `pos(0, 0.5, 0)` as a prop. With the watch's first
+turn starting right at the loop's start the seam kinked 157 degrees per second on the head: hold
+still from the loop's start (0.8 s) to 1.0 s before the first turn.

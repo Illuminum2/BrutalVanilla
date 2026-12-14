@@ -1,0 +1,1350 @@
+{
+  "events": [
+    {
+      "at": "2026-12-11T11:10:00Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "concept"
+    },
+    {
+      "at": "2026-12-11T11:13:17Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "model"
+    },
+    {
+      "at": "2026-12-11T12:22:44Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "texture"
+    },
+    {
+      "at": "2026-12-11T12:59:16Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "animated"
+    },
+    {
+      "at": "2026-12-11T13:38:14Z",
+      "committed": "2026-12-11T13:40:00Z",
+      "kind": "ship",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "animated"
+    }
+  ],
+  "mob": "donkey",
+  "next": 17,
+  "notes": [
+    {
+      "camera": null,
+      "created": "2026-12-11T11:09:11Z",
+      "model": null,
+      "number": 1,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-11T11:01:23Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "young",
+                "dark",
+                "pale",
+                "winter or spotted"
+              ],
+              "text": ""
+            },
+            "header": "Forms, coats",
+            "kind": "multiple",
+            "options": [
+              {
+                "description": "The foal: long legs, short body, big head, fluffy coat",
+                "label": "young",
+                "recommended": true
+              },
+              {
+                "description": "Dark brown to near-black",
+                "label": "dark",
+                "recommended": true
+              },
+              {
+                "description": "Light grey to white",
+                "label": "pale",
+                "recommended": true
+              },
+              {
+                "description": "Also the shaggier winter coat and/or the pinto coat (say which under Other)",
+                "label": "winter or spotted",
+                "recommended": false
+              }
+            ],
+            "question": "Which forms and coats should the donkey get? They are made after the main model is approved."
+          },
+          {
+            "answer": {
+              "picked": [
+                "Leave for later"
+              ],
+              "text": ""
+            },
+            "header": "Saddle, chest",
+            "kind": "single",
+            "options": [
+              {
+                "description": "Model only the donkey now; the saddle and chest come once the pipeline defines layers (written in feedback)",
+                "label": "Leave for later",
+                "recommended": true
+              },
+              {
+                "description": "Add saddle and chest_left/right groups to the main model now, hidden unless equipped, in the same box style",
+                "label": "Hidden groups",
+                "recommended": false
+              }
+            ],
+            "question": "The idea wants a saddle and a chest as layers, but the pipeline has no rules for layers yet. How should we handle them?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-11T11:09:19Z",
+        "change": "3843c770b458",
+        "text": "Card keeps young, dark and pale; saddle and chest are left for later (behaviour.md). My winter/spotted option was ambiguous, so I'm asking which one in a new question."
+      },
+      "stage": "concept",
+      "status": "accepted",
+      "text": ""
+    },
+    {
+      "camera": null,
+      "created": "2026-12-11T11:09:29Z",
+      "model": null,
+      "number": 2,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-11T11:09:20Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Both"
+              ],
+              "text": ""
+            },
+            "header": "Extra coats",
+            "kind": "single",
+            "options": [
+              {
+                "description": "",
+                "label": "Both",
+                "recommended": false
+              },
+              {
+                "description": "",
+                "label": "winter only",
+                "recommended": false
+              },
+              {
+                "description": "",
+                "label": "spotted only",
+                "recommended": false
+              }
+            ],
+            "question": "You picked 'winter or spotted'. Which of the two coats should the donkey also get?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-11T11:09:39Z",
+        "change": "a4952dad7ea4",
+        "text": "Added both coats to the card: winter (longer, shaggier, cross blurred) and spotted (pinto). Coats now: dark, pale, winter, spotted; form: young."
+      },
+      "stage": "concept",
+      "status": "accepted",
+      "text": ""
+    },
+    {
+      "camera": null,
+      "created": "2026-12-11T11:11:44Z",
+      "model": null,
+      "number": 3,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-11T11:11:02Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "22 as the card says"
+              ],
+              "text": ""
+            },
+            "header": "Height",
+            "kind": "single",
+            "options": [
+              {
+                "description": "",
+                "label": "19 at the withers (recommended)",
+                "recommended": false
+              },
+              {
+                "description": "",
+                "label": "22 as the card says",
+                "recommended": false
+              }
+            ],
+            "question": "The card says 1.4 blocks tall (22 texels at the withers), as tall as our red deer stag (22). A real donkey is about 1.0 to 1.2 m at the withers, smaller than a red deer stag (about 1.2 to 1.3 m). Our deer is about 1.1 times life size, so the donkey would be about 19 texels (1.2 blocks) at the withers, with the head and ears reaching about 2.1 blocks. Length stays 1.9 blocks. Which height?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-11T11:12:58Z",
+        "change": "dc14ea44fabe",
+        "text": "Withers 19 -> 22 as the card says; the extra height went into the legs: front 12 -> 15 tall (12 showing under the chest, 0.55 of the withers), hind 13 -> 16. Overall 2.07 -> 2.26 blocks with the ears, length 2.18."
+      },
+      "stage": "model",
+      "status": "accepted",
+      "text": ""
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 873,
+        "part": null,
+        "pitch": 54.0,
+        "time": 0.0,
+        "width": 712,
+        "yaw": 206.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-11T12:04:12Z",
+      "model": "donkey.bbmodel",
+      "number": 4,
+      "page_lang": "en",
+      "point": {
+        "cube": "rump",
+        "face": "up",
+        "part": "body",
+        "pivot": [
+          0.0,
+          18.0,
+          0.0
+        ],
+        "pixel": [
+          324,
+          480
+        ],
+        "position": [
+          0.31,
+          22.0,
+          1.55
+        ],
+        "side": "top",
+        "texel": [
+          14,
+          30
+        ]
+      },
+      "points": [
+        {
+          "cube": "rump",
+          "face": "up",
+          "part": "body",
+          "pivot": [
+            0.0,
+            18.0,
+            0.0
+          ],
+          "pixel": [
+            324,
+            480
+          ],
+          "position": [
+            0.31,
+            22.0,
+            1.55
+          ],
+          "side": "top",
+          "texel": [
+            14,
+            30
+          ]
+        },
+        {
+          "cube": "chest",
+          "face": "up",
+          "part": "body",
+          "pivot": [
+            0.0,
+            18.0,
+            0.0
+          ],
+          "pixel": [
+            324,
+            384
+          ],
+          "position": [
+            -3.57,
+            22.0,
+            -6.4
+          ],
+          "side": "top",
+          "texel": [
+            19,
+            7
+          ]
+        },
+        {
+          "cube": "chest",
+          "face": "up",
+          "part": "body",
+          "pivot": [
+            0.0,
+            18.0,
+            0.0
+          ],
+          "pixel": [
+            407,
+            419
+          ],
+          "position": [
+            3.4,
+            22.0,
+            -6.21
+          ],
+          "side": "top",
+          "texel": [
+            12,
+            7
+          ]
+        }
+      ],
+      "reply": {
+        "at": "2026-12-11T12:06:24Z",
+        "change": "c960fb21d984",
+        "evidence": {
+          "region": [
+            292,
+            448,
+            356,
+            512
+          ],
+          "region_changed": 1793,
+          "region_pixels": 4096,
+          "regions": [
+            {
+              "region": [
+                292,
+                448,
+                356,
+                512
+              ],
+              "region_changed": 1793,
+              "region_pixels": 4096
+            },
+            {
+              "region": [
+                292,
+                352,
+                356,
+                416
+              ],
+              "region_changed": 653,
+              "region_pixels": 4096
+            },
+            {
+              "region": [
+                375,
+                387,
+                439,
+                451
+              ],
+              "region_changed": 1028,
+              "region_pixels": 4096
+            }
+          ],
+          "view_changed": 5958,
+          "view_pixels": 621576
+        },
+        "text": "Shoulder stripe removed. The dark stripe now covers only the 3 texels of back behind the neck (z -10..-7, near-black badger_dark 2), running on from the dark mane. From there to the tail it is faint: one coat shade darker (rhino_hide 4 against the back's 5-6), 2 texels wide. Recorded in behaviour.md under Contributor decisions."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "This stripe should be only on the neck and just a little on the back (max 2-3 voxels)",
+      "version": {
+        "built": "2026-12-11T11:14:41Z",
+        "hash": "09b217fcf238"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": null,
+      "created": "2026-12-11T12:05:31Z",
+      "model": null,
+      "number": 5,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-11T12:04:22Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [],
+              "text": "As asked on the neck, and a bit of hair in the midle stripe back (but this only very faint)"
+            },
+            "header": "Cross",
+            "kind": "single",
+            "options": [
+              {
+                "description": "",
+                "label": "As asked: neck + 2-3 texels of back, no shoulder stripe",
+                "recommended": false
+              },
+              {
+                "description": "",
+                "label": "Keep the full cross but fainter (a coat shade, not near-black)",
+                "recommended": false
+              },
+              {
+                "description": "",
+                "label": "Keep the full stripe, make it 1 texel wide and drop the shoulder stripe",
+                "recommended": false
+              }
+            ],
+            "question": "Before I change it: on a real grey-dun donkey the dark dorsal stripe runs from the mane to the tail, and the shoulder stripe crosses it over the withers. That is the 'cross', and the idea names it as part of the main coat. Cutting it to the neck plus 2-3 texels of back removes the cross. What should I do?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-11T12:06:26Z",
+        "change": "c960fb21d984",
+        "text": "Done as you answered: see note 4."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": ""
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 873,
+        "part": null,
+        "pitch": 17.0,
+        "time": 0.0,
+        "width": 1430,
+        "yaw": 270.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-11T12:07:23Z",
+      "model": "donkey.bbmodel",
+      "number": 6,
+      "page_lang": "en",
+      "point": {
+        "cube": "neck",
+        "face": "east",
+        "part": "body/neck",
+        "pivot": [
+          0.0,
+          19.0,
+          -7.0
+        ],
+        "pixel": [
+          770,
+          318
+        ],
+        "position": [
+          2.0,
+          27.61,
+          -7.99
+        ],
+        "side": "mob's right",
+        "texel": [
+          42,
+          10
+        ]
+      },
+      "reply": {
+        "at": "2026-12-11T12:09:36Z",
+        "change": "3b002d9bcc4a",
+        "evidence": {
+          "region": [
+            738,
+            286,
+            802,
+            350
+          ],
+          "region_changed": 2017,
+          "region_pixels": 4096,
+          "view_changed": 46897,
+          "view_pixels": 1248390
+        },
+        "text": "Mane box moved 1 forward: z -4..-2 -> -5..-3, now flush with the neck's back instead of hanging 1 off it. Neck 13 -> 12 long, mane still 14, so it stands 2 above the crest (was 1). Head 1 lower with the neck (poll y 29 -> 28), overall height 2.26 -> 2.21 blocks. From the side the mane now shows as the 2 texels above the crest; along the crest the neck's back is painted dark in the mane's 2 columns, so the line still reads from above and behind."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "Move this one voxel forward",
+      "version": {
+        "built": "2026-12-11T12:05:56Z",
+        "hash": "23d7ff542763"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": null,
+      "created": "2026-12-11T12:08:27Z",
+      "model": null,
+      "number": 7,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-11T12:07:49Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [],
+              "text": "Model: Move the mane box one forward but dont make it one longer, make the neck less long"
+            },
+            "header": "Mane",
+            "kind": "single",
+            "options": [
+              {
+                "description": "",
+                "label": "Paint: the neck's column in front of the mane dark too (the dark band 1 -> 2 texels wide from the side)",
+                "recommended": false
+              },
+              {
+                "description": "",
+                "label": "Model: move the mane box 1 forward and 1 taller, so it stands on the neck's crest instead of hanging off its back",
+                "recommended": false
+              },
+              {
+                "description": "",
+                "label": "Something else (say what under Other)",
+                "recommended": false
+              }
+            ],
+            "question": "Note 6: by 'move this one voxel forward', do you mean the dark mane? The mane box now hangs 1 texel off the back of the neck. Which change?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-11T12:09:39Z",
+        "change": "3b002d9bcc4a",
+        "text": "Done as you answered: see note 6."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": ""
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 873,
+        "part": null,
+        "pitch": 61.0,
+        "time": 0.0,
+        "width": 1430,
+        "yaw": 120.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-11T12:10:26Z",
+      "model": "donkey.bbmodel",
+      "number": 8,
+      "page_lang": "en",
+      "point": {
+        "cube": "neck",
+        "face": "south",
+        "part": "body/neck",
+        "pivot": [
+          0.0,
+          19.0,
+          -7.0
+        ],
+        "pixel": [
+          662,
+          380
+        ],
+        "position": [
+          -1.72,
+          27.01,
+          -7.0
+        ],
+        "side": "back",
+        "texel": [
+          88,
+          10
+        ]
+      },
+      "points": [
+        {
+          "cube": "neck",
+          "face": "south",
+          "part": "body/neck",
+          "pivot": [
+            0.0,
+            19.0,
+            -7.0
+          ],
+          "pixel": [
+            662,
+            380
+          ],
+          "position": [
+            -1.72,
+            27.01,
+            -7.0
+          ],
+          "side": "back",
+          "texel": [
+            88,
+            10
+          ]
+        },
+        {
+          "cube": "neck",
+          "face": "south",
+          "part": "body/neck",
+          "pivot": [
+            0.0,
+            19.0,
+            -7.0
+          ],
+          "pixel": [
+            689,
+            341
+          ],
+          "position": [
+            1.59,
+            26.93,
+            -6.96
+          ],
+          "side": "back",
+          "texel": [
+            91,
+            10
+          ]
+        }
+      ],
+      "reply": {
+        "at": "2026-12-11T12:11:08Z",
+        "change": "fd9dea76cef1",
+        "evidence": {
+          "region": [
+            630,
+            348,
+            694,
+            412
+          ],
+          "region_changed": 622,
+          "region_pixels": 4096,
+          "regions": [
+            {
+              "region": [
+                630,
+                348,
+                694,
+                412
+              ],
+              "region_changed": 622,
+              "region_pixels": 4096
+            },
+            {
+              "region": [
+                657,
+                309,
+                721,
+                373
+              ],
+              "region_changed": 376,
+              "region_pixels": 4096
+            }
+          ],
+          "view_changed": 2230,
+          "view_pixels": 1248390
+        },
+        "text": "Neck 12 -> 10 long (its top y 29 -> 27, neck-local), so behind the head only the mane goes up the last 4 texels to the poll (mane top 31 = skull top 31); the neck's top now sits 2 inside the skull (skull-neck contact 15 sq texels, no gap). Mane unchanged at 2x14x2."
+      },
+      "rounds": [
+        {
+          "created": "2026-12-11T12:11:20Z",
+          "kind": "revert",
+          "page_lang": "en",
+          "reply": {
+            "at": "2026-12-11T12:11:45Z",
+            "change": "25c8729c28b3",
+            "evidence": {
+              "region": [
+                630,
+                348,
+                694,
+                412
+              ],
+              "region_changed": 622,
+              "region_pixels": 4096,
+              "regions": [
+                {
+                  "region": [
+                    630,
+                    348,
+                    694,
+                    412
+                  ],
+                  "region_changed": 622,
+                  "region_pixels": 4096
+                },
+                {
+                  "region": [
+                    657,
+                    309,
+                    721,
+                    373
+                  ],
+                  "region_changed": 376,
+                  "region_pixels": 4096
+                }
+              ],
+              "view_changed": 2230,
+              "view_pixels": 1248390
+            },
+            "text": "Reverted: neck 10 -> 12 long again (top y 27 -> 29, neck-local), as after note 6; mane unchanged at 2x14x2, 2 above the crest."
+          },
+          "reverts": 1,
+          "text": ""
+        }
+      ],
+      "stage": "texture",
+      "status": "reverted",
+      "text": "Cut this so only the mane goes back these two voxels",
+      "version": {
+        "built": "2026-12-11T12:09:11Z",
+        "hash": "ec8ab2e349a7"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 873,
+        "part": null,
+        "pitch": 26.0,
+        "time": 0.0,
+        "width": 1430,
+        "yaw": 245.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-11T12:12:28Z",
+      "model": "donkey.bbmodel",
+      "number": 9,
+      "page_lang": "en",
+      "point": {
+        "cube": "neck",
+        "face": "east",
+        "part": "body/neck",
+        "pivot": [
+          0.0,
+          19.0,
+          -7.0
+        ],
+        "pixel": [
+          762,
+          359
+        ],
+        "position": [
+          2.0,
+          24.48,
+          -6.55
+        ],
+        "side": "mob's right",
+        "texel": [
+          70,
+          12
+        ]
+      },
+      "reply": {
+        "at": "2026-12-11T12:13:32Z",
+        "change": "5c40795e4378",
+        "evidence": {
+          "region": [
+            730,
+            327,
+            794,
+            391
+          ],
+          "region_changed": 2463,
+          "region_pixels": 4096,
+          "view_changed": 7069,
+          "view_pixels": 1248390
+        },
+        "text": "Along the whole neck, the neck's texels beside the mane are cut: neck 4x12x7 -> 4x12x5 (its back at z -5 instead of -3). The mane 2x14x2 -> 2x14x3 sits 1 into the neck and stands 2 out behind it alone, the full length, and still 2 above the crest. Mane sides now show 23 texels each from the side (was 4). No gaps: mane-chest contact 12 sq texels, skull-neck 17."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "All the way of the neck, cut the voxels of the neck that lay east and west of the mane.",
+      "version": {
+        "built": "2026-12-11T12:11:30Z",
+        "hash": "ec8ab2e349a7"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 873,
+        "part": null,
+        "pitch": 20.0,
+        "time": 0.0,
+        "width": 1430,
+        "yaw": 247.0,
+        "zoom": 1.53
+      },
+      "created": "2026-12-11T12:14:16Z",
+      "model": "donkey.bbmodel",
+      "number": 10,
+      "page_lang": "en",
+      "point": {
+        "cube": "neck",
+        "face": "east",
+        "part": "body/neck",
+        "pivot": [
+          0.0,
+          19.0,
+          -7.0
+        ],
+        "pixel": [
+          868,
+          213
+        ],
+        "position": [
+          2.0,
+          27.88,
+          -10.19
+        ],
+        "side": "mob's right",
+        "texel": [
+          12,
+          26
+        ]
+      },
+      "reply": {
+        "at": "2026-12-11T12:14:41Z",
+        "change": "951dab404227",
+        "evidence": {
+          "region": [
+            836,
+            181,
+            900,
+            245
+          ],
+          "region_changed": 494,
+          "region_pixels": 4096,
+          "view_changed": 3303,
+          "view_pixels": 1248390
+        },
+        "text": "Neck 12 -> 13 long (top y 29 -> 30, neck-local); mane 14 -> 13 (top 31 -> 30), so mane and neck now end level, 1 below the skull's top. Head unchanged. Skull-neck contact 17 -> 21 sq texels."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "Make the neck one voxel longer towards the top and the mane one voxel shorter from the top",
+      "version": {
+        "built": "2026-12-11T12:13:07Z",
+        "hash": "9d0cd6ee0b80"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 873,
+        "part": null,
+        "pitch": 1.0,
+        "time": 0.0,
+        "width": 1430,
+        "yaw": 89.0,
+        "zoom": 2.45
+      },
+      "created": "2026-12-11T12:15:55Z",
+      "model": "donkey.bbmodel",
+      "number": 11,
+      "page_lang": "en",
+      "point": {
+        "cube": "skull",
+        "face": "north",
+        "part": "body/neck/head",
+        "pivot": [
+          0.0,
+          28.0,
+          -7.0
+        ],
+        "pixel": [
+          228,
+          114
+        ],
+        "position": [
+          2.75,
+          26.26,
+          -16.63
+        ],
+        "side": "front",
+        "texel": [
+          40,
+          28
+        ]
+      },
+      "reply": {
+        "at": "2026-12-11T12:16:58Z",
+        "change": "0e2a24fab9f2",
+        "evidence": {
+          "region": [
+            196,
+            82,
+            260,
+            146
+          ],
+          "region_changed": 584,
+          "region_pixels": 4096,
+          "view_changed": 66334,
+          "view_pixels": 1248390
+        },
+        "text": "Muzzle tip 10 -> 0 degrees: muzzle and jaw now run in line with the skull, so no notch opens below where they meet (muzzle-skull contact 12 -> 16 sq texels, overlap 0.52 -> 0). The pale now runs from the muzzle onto the skull: its front face around the muzzle and the front column of each side below the eye (rows 3-5) are pale (ibex_grey 1-2), so there is no colour cut either."
+      },
+      "rounds": [
+        {
+          "created": "2026-12-11T12:17:19Z",
+          "kind": "instruction",
+          "page_lang": "en",
+          "reply": {
+            "at": "2026-12-11T12:18:47Z",
+            "change": "5ea06b2c90b0",
+            "evidence": {
+              "region": [
+                196,
+                82,
+                260,
+                146
+              ],
+              "region_changed": 1949,
+              "region_pixels": 4096,
+              "view_changed": 132414,
+              "view_pixels": 1248390
+            },
+            "text": "The muzzle keeps its old angle: instead of tipping only the muzzle, the whole head now tips with it. Head tilt +10 -> 0, so skull, muzzle and jaw are all 30 degrees nose-down in one line (muzzle before: 30). No notch between them (muzzle-skull contact 16 sq texels, overlap 0). The ears are tipped 10 back on the head, so they stand as before. Overall height 2.21 -> 2.16 blocks."
+          },
+          "text": "But still angle it the same as before"
+        }
+      ],
+      "stage": "texture",
+      "status": "accepted",
+      "text": "There shouldnt be a cut here between the muzzle and the skull",
+      "version": {
+        "built": "2026-12-11T12:14:25Z",
+        "hash": "ad765551691a"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 873,
+        "part": null,
+        "pitch": 1.0,
+        "time": 0.0,
+        "width": 1430,
+        "yaw": 100.0,
+        "zoom": 1.54
+      },
+      "created": "2026-12-11T12:19:30Z",
+      "model": "donkey.bbmodel",
+      "number": 12,
+      "page_lang": "en",
+      "point": {
+        "cube": "muzzle",
+        "face": "west",
+        "part": "body/neck/head/muzzle",
+        "pivot": [
+          0.0,
+          29.0,
+          -12.0
+        ],
+        "pixel": [
+          359,
+          339
+        ],
+        "position": [
+          -2.0,
+          21.99,
+          -18.34
+        ],
+        "side": "mob's left",
+        "texel": [
+          68,
+          28
+        ]
+      },
+      "reply": {
+        "at": "2026-12-11T12:20:16Z",
+        "change": "504edbed15b6",
+        "evidence": {
+          "region": [
+            327,
+            307,
+            391,
+            371
+          ],
+          "region_changed": 1003,
+          "region_pixels": 4096,
+          "view_changed": 62346,
+          "view_pixels": 1248390
+        },
+        "text": "Angles back as before: head tilt 0 -> +10 (net 20 degrees nose-down), muzzle tipped 10 further down again (30 net), ears back to upright on the head. To keep note 11's fix, the muzzle now hinges about its top back edge (pivot 1 higher), so its back swings into the skull instead of opening a notch: muzzle-skull overlap 0.69, contact 16 sq texels; jaw-skull overlap 0.74."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "Angle this down like it was before",
+      "version": {
+        "built": "2026-12-11T12:18:30Z",
+        "hash": "b2692ef33afc"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 873,
+        "part": null,
+        "pitch": 1.0,
+        "time": 0.0,
+        "width": 1430,
+        "yaw": 100.0,
+        "zoom": 1.54
+      },
+      "created": "2026-12-11T12:19:31Z",
+      "model": "donkey.bbmodel",
+      "number": 13,
+      "page_lang": "en",
+      "point": {
+        "cube": "muzzle",
+        "face": "west",
+        "part": "body/neck/head/muzzle",
+        "pivot": [
+          0.0,
+          29.0,
+          -12.0
+        ],
+        "pixel": [
+          359,
+          339
+        ],
+        "position": [
+          -2.0,
+          21.99,
+          -18.34
+        ],
+        "side": "mob's left",
+        "texel": [
+          68,
+          28
+        ]
+      },
+      "reply": {
+        "at": "2026-12-11T12:20:23Z",
+        "change": null,
+        "evidence": {
+          "region": [
+            327,
+            307,
+            391,
+            371
+          ],
+          "region_changed": 1003,
+          "region_pixels": 4096,
+          "view_changed": 62346,
+          "view_pixels": 1248390
+        },
+        "text": "Same as note 12 (sent twice a second apart): the muzzle is tipped 10 degrees down again, without the notch."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "Angle this down like it was before",
+      "version": {
+        "built": "2026-12-11T12:18:30Z",
+        "hash": "b2692ef33afc"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 886,
+        "part": null,
+        "pitch": 36.0,
+        "time": 0.0,
+        "width": 1430,
+        "yaw": 61.0,
+        "zoom": 1.54
+      },
+      "created": "2026-12-11T12:20:52Z",
+      "model": "donkey.bbmodel",
+      "number": 14,
+      "page_lang": "en",
+      "point": {
+        "cube": "muzzle",
+        "face": "west",
+        "part": "body/neck/head/muzzle",
+        "pivot": [
+          0.0,
+          30.0,
+          -12.0
+        ],
+        "pixel": [
+          404,
+          448
+        ],
+        "position": [
+          -2.0,
+          24.8,
+          -19.45
+        ],
+        "side": "mob's left",
+        "texel": [
+          68,
+          26
+        ]
+      },
+      "reply": {
+        "at": "2026-12-11T12:21:20Z",
+        "change": "1a947faa7dd0",
+        "evidence": {
+          "region": [
+            372,
+            416,
+            436,
+            480
+          ],
+          "region_changed": 1944,
+          "region_pixels": 4096,
+          "view_changed": 113923,
+          "view_pixels": 1266980
+        },
+        "text": "Muzzle and jaw 1 shorter: 4x4x5 -> 4x4x4 and 4x1x5 -> 4x1x4. The head is 11 -> 10 long (0.52 -> 0.48 of the body; red deer 0.52), nose tip 0.81 texels further back. Width and height unchanged: at 4 wide it is already 2 narrower than the skull."
+      },
+      "rounds": [
+        {
+          "created": "2026-12-11T12:21:50Z",
+          "kind": "revert",
+          "page_lang": "en",
+          "reply": {
+            "at": "2026-12-11T12:22:06Z",
+            "change": "ab05f95a2ea2",
+            "evidence": {
+              "region": [
+                372,
+                416,
+                436,
+                480
+              ],
+              "region_changed": 1944,
+              "region_pixels": 4096,
+              "view_changed": 113923,
+              "view_pixels": 1266980
+            },
+            "text": "Reverted: muzzle 4x4x4 -> 4x4x5 and jaw 4x1x4 -> 4x1x5 again; head 11 long (0.52 of the body)."
+          },
+          "reverts": 1,
+          "text": ""
+        }
+      ],
+      "stage": "texture",
+      "status": "reverted",
+      "text": "Make the muzzle a bit smaller",
+      "version": {
+        "built": "2026-12-11T12:19:50Z",
+        "hash": "719dd44d1e3b"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "attachments": [
+        "97add1a76a9b606c.png"
+      ],
+      "camera": {
+        "animation": "sleep",
+        "flat": false,
+        "grid": false,
+        "height": 830,
+        "part": null,
+        "pitch": 19.0,
+        "time": 13.0167,
+        "width": 1430,
+        "yaw": 85.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-11T12:28:38Z",
+      "model": "donkey.bbmodel",
+      "number": 15,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 781,
+        "frames": 1117,
+        "length": 18.6,
+        "playing": false
+      },
+      "point": null,
+      "reply": {
+        "at": "2026-12-11T12:58:07Z",
+        "change": null,
+        "text": "Your note was on an older build (12:25). There the forelegs swung straight forward from under the lying body and came out through the chest: the joint check showed 2 texels through the chest and neck. Getting up is rebuilt: at 12.4-13.2 s the chest lifts 14 degrees about the rump's back edge while the forelegs unfold only part way (still under the chest, 0.2 texel off the ground); at 14.0 s it sits up on straight forelegs (32 degrees); at 15.3 s the hind end rises. No leg passes through the body any more (joints: 0 at those times). Please play it again from about 11 s."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "What is this, the wake up animation part of sleep looks terrible",
+      "version": {
+        "built": "2026-12-11T12:25:08Z",
+        "hash": "1b01d25b7c55"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 781,
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "attachments": [
+        "6ee867c33321874b.png"
+      ],
+      "camera": {
+        "animation": "graze",
+        "flat": false,
+        "grid": false,
+        "height": 817,
+        "part": null,
+        "pitch": 7.0,
+        "time": 1.7833,
+        "width": 1430,
+        "yaw": 87.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-11T13:20:40Z",
+      "model": "donkey_young.bbmodel",
+      "number": 16,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 107,
+        "frames": 313,
+        "length": 5.2,
+        "playing": false
+      },
+      "point": null,
+      "reply": {
+        "at": "2026-12-11T13:22:57Z",
+        "change": "3063d16e8187",
+        "text": "Foal only (main model unchanged): its graze turns the neck down 90 degrees instead of the adult's 115. With its shallow chest (6 deep) the adult's angle pushed the neck out below the chest's lower front edge (lowest neck point in front of the chest y 6.1, chest bottom 9). Now it leaves at y 9.5, from the front face. The head hangs down further instead (head +40, pull +46), so the muzzle stays 2.5 texels above the ground and clear of the forelegs (0 texels into them)."
+      },
+      "rounds": [
+        {
+          "created": "2026-12-11T13:24:45Z",
+          "kind": "instruction",
+          "page_lang": "en",
+          "reply": {
+            "at": "2026-12-11T13:27:11Z",
+            "change": "975155957012",
+            "text": "Main model too: its graze neck turned down 115 -> 100 degrees, head 50 -> 45 (pull: neck 103, head 51). The neck now leaves the chest through its front face. Its lowest point just in front of the chest is at y 13.2, above the chest's bottom at 12; before, it was 11.4 and lower. Muzzle 3.5 texels above the ground (was 1.8), 0 into the forelegs. Loop seam jump 0.03 degrees. The foal keeps its 90/40 from round 1."
+          },
+          "text": "The same on the main"
+        },
+        {
+          "attachments": [
+            "291171a1c460dc92.png"
+          ],
+          "created": "2026-12-11T13:29:06Z",
+          "kind": "instruction",
+          "page_lang": "en",
+          "reply": {
+            "at": "2026-12-11T13:36:57Z",
+            "change": "a28af20e3f43",
+            "text": "Found it: the clip was the bottom of the mane box. At rest it is buried in the chest; when the neck turns down, it swung up and back through the chest's top, by up to 1.35 texels on the adult and 0.73 on the foal, 3 texels behind the chest's front edge. The mane now starts higher: 3 texels shorter at the bottom on the adult (13 -> 10 long, bottom at rest still 1.6 inside the chest) and 2 on the foal (9 -> 7). It looks the same standing. In both grazes and pulls, nothing of the neck or mane rises above the chest's top any more (0.00 texels). The dark mark still on the front of the back is the 3-texel stripe painted there (note 4), not geometry. Graze angles stay as in round 2. check: 0 problems."
+          },
+          "text": "It still clips, on both"
+        }
+      ],
+      "stage": "animated",
+      "status": "accepted",
+      "text": "on the young model it, the neck shouldnt clip through on the graze animation",
+      "version": {
+        "built": "2026-12-11T13:03:59Z",
+        "hash": "8530c68890e4"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 107,
+        "playing": false,
+        "sheet": false,
+        "tab": "variants"
+      }
+    }
+  ]
+}

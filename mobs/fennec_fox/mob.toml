@@ -1,0 +1,40 @@
+id = "fennec_fox"
+name = "Fennec fox"
+rig = "quadruped"
+tier = "common"
+real_animal = "Fennec fox (Vulpes zerda)"
+habitat = "Sand desert and dunes"
+size = { length = 0.98, height = 0.68, width = 0.46 }   # blocks, standing, with the ears and the tail; nose to rump 0.69, back 0.44 (about 2x the real fennec, as the skunk); the idea had 0.6 x 0.35 x 0.25
+neighbours = ["fox", "rabbit"]
+stage = "animated"
+source = "script"
+palettes = ["fennec_fur", "lynx_cream", "lynx_dark"]
+authors = ["AntonGschwendtner"]
+tools = "build.py with a coding agent"
+
+[animations]
+walk = "A quick, light four-beat walk, head level, ears and tail swinging a little late"
+run = "A light bounding gallop for fleeing: hind feet push off together, head low, ears back, tail streaming out"
+breathe = "The small body widens and settles, a quick breath"
+ear_flick = "One big ear flicks back and returns"
+tail_swish = "The bushy tail swings to one side and back"
+alert = "Listening: freezes, head up and tipped, both ears forward, a front paw lifted; then relaxes"
+pounce = "Crouch, a high hop up and forward with the front paws reaching, landing nose first in the sand"
+dig = "Both forepaws scrape fast in turn, nose down, tail up (the loop)"
+eat_ground = "Head down over the catch, quick bites and tugs (the loop)"
+sleep = "Curls up with the tail over the nose, ears lowered; slow breathing and an ear twitch (the loop); stretches and gets up"
+
+[play]
+alert = { loop = [0.5, 1.7], claims = ["ear_right", "ear_left"] }
+pounce = { loop = [0.45, 1.45], claims = ["ear_right", "ear_left", "tail", "tail_tip"] }
+dig = { loop = [0.5, 2.0] }
+eat_ground = { loop = [0.75, 2.75], claims = ["head"] }
+sleep = { loop = [2.6, 6.6], hurry = { from = 7.7, to = 8.6, least = 0.5 }, claims = ["body", "head", "ear_right", "ear_left", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "tail_tip"] }
+ear_flick = { every = [3, 10] }
+tail_swish = { every = [4, 12] }
+
+[planned]
+trot = "The fox's travelling gait on diagonals, between walk and run"
+
+[forms]
+young = "kit with shorter ears and a short muzzle"

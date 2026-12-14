@@ -1,0 +1,253 @@
+{
+  "format": 2,
+  "id": "reticulated_giraffe",
+  "clips": {
+    "walk": {
+      "play": "gait",
+      "length": 1.6,
+      "loops": true,
+      "parts": [
+        "body",
+        "ear_left",
+        "ear_right",
+        "front_leg_left",
+        "front_leg_right",
+        "head",
+        "hind_leg_left",
+        "hind_leg_right",
+        "neck",
+        "neck_upper",
+        "tail",
+        "tail_tuft"
+      ],
+      "claims": [
+        "body",
+        "front_leg_left",
+        "front_leg_right",
+        "front_shin_left",
+        "front_shin_right",
+        "hind_leg_left",
+        "hind_leg_right",
+        "hind_shin_left",
+        "hind_shin_right"
+      ],
+      "stride": 1.78
+    },
+    "run": {
+      "play": "gait",
+      "length": 1.0,
+      "loops": true,
+      "parts": [
+        "body",
+        "ear_left",
+        "ear_right",
+        "front_leg_left",
+        "front_leg_right",
+        "head",
+        "hind_leg_left",
+        "hind_leg_right",
+        "neck",
+        "neck_upper",
+        "tail",
+        "tail_tuft"
+      ],
+      "claims": [
+        "body",
+        "front_leg_left",
+        "front_leg_right",
+        "front_shin_left",
+        "front_shin_right",
+        "hind_leg_left",
+        "hind_leg_right",
+        "hind_shin_left",
+        "hind_shin_right"
+      ],
+      "stride": 6.155
+    },
+    "breathe": {
+      "play": "ambient",
+      "length": 6.0,
+      "loops": true,
+      "parts": [
+        "body",
+        "front_leg_left",
+        "front_leg_right",
+        "hind_leg_left",
+        "hind_leg_right",
+        "neck",
+        "tail"
+      ],
+      "anchor": "body"
+    },
+    "sway": {
+      "play": "ambient",
+      "length": 8.0,
+      "loops": true,
+      "parts": [
+        "ear_left",
+        "ear_right",
+        "head",
+        "neck_upper"
+      ],
+      "anchor": "neck_upper"
+    },
+    "ear_flick_right": {
+      "of": "ear_flick",
+      "play": "gesture",
+      "length": 0.4,
+      "loops": false,
+      "parts": [
+        "ear_right"
+      ],
+      "claims": [
+        "ear_right"
+      ],
+      "anchor": "ear_right",
+      "every": [
+        3,
+        10
+      ]
+    },
+    "ear_flick_left": {
+      "of": "ear_flick",
+      "play": "gesture",
+      "length": 0.4,
+      "loops": false,
+      "parts": [
+        "ear_left"
+      ],
+      "claims": [
+        "ear_left"
+      ],
+      "anchor": "ear_left",
+      "every": [
+        3,
+        10
+      ]
+    },
+    "tail_swish": {
+      "play": "gesture",
+      "length": 1.4,
+      "loops": false,
+      "parts": [
+        "tail",
+        "tail_tuft"
+      ],
+      "claims": [
+        "tail",
+        "tail_tuft"
+      ],
+      "anchor": "tail",
+      "every": [
+        3,
+        8
+      ]
+    },
+    "browse": {
+      "play": "action",
+      "length": 5.6,
+      "loops": false,
+      "parts": [
+        "head",
+        "jaw",
+        "neck",
+        "neck_upper"
+      ],
+      "claims": [
+        "neck",
+        "neck_upper",
+        "head",
+        "jaw"
+      ],
+      "loop": [
+        1.4,
+        4.2
+      ],
+      "with": [
+        "walk",
+        "run"
+      ]
+    },
+    "drink": {
+      "play": "action",
+      "length": 7.2,
+      "loops": false,
+      "parts": [
+        "body",
+        "front_leg_left",
+        "front_leg_right",
+        "front_shin_left",
+        "front_shin_right",
+        "head",
+        "hind_leg_left",
+        "hind_leg_right",
+        "neck",
+        "neck_upper"
+      ],
+      "claims": [
+        "body",
+        "neck",
+        "neck_upper",
+        "head",
+        "front_leg_right",
+        "front_leg_left",
+        "front_shin_right",
+        "front_shin_left"
+      ],
+      "loop": [
+        3.0,
+        5.4
+      ],
+      "with": []
+    },
+    "sleep": {
+      "play": "action",
+      "length": 20.0,
+      "loops": false,
+      "parts": [
+        "body",
+        "ear_left",
+        "ear_right",
+        "front_leg_left",
+        "front_leg_right",
+        "front_shin_left",
+        "front_shin_right",
+        "head",
+        "hind_leg_left",
+        "hind_leg_right",
+        "hind_shin_left",
+        "hind_shin_right",
+        "neck",
+        "neck_upper",
+        "tail"
+      ],
+      "claims": [
+        "body",
+        "neck",
+        "neck_upper",
+        "head",
+        "ear_right",
+        "ear_left",
+        "tail",
+        "front_leg_right",
+        "front_leg_left",
+        "front_shin_right",
+        "front_shin_left",
+        "hind_leg_right",
+        "hind_leg_left",
+        "hind_shin_right",
+        "hind_shin_left"
+      ],
+      "loop": [
+        6.0,
+        12.0
+      ],
+      "with": [],
+      "hurry": {
+        "from": 14.4,
+        "to": 17.6,
+        "least": 1.6
+      }
+    }
+  }
+}

@@ -1,0 +1,260 @@
+# The drops table: which items each mob drops (docs/items/drops.md). One table per mob id, every mob
+# in mobs/ and backlog/. What is dropped only: how many, how often, food values and cooking are game
+# data of the pack's mods. The owner changes it; a change is decided here first, then the item
+# families follow.
+#
+#   meat      the meat cuts, each raw and cooked: <cut> is made by the family meat_<cut>
+#   other     the other drops of ours: each is an item family's id (items/<id>/ or backlog/items/<id>.md)
+#   vanilla   vanilla items it drops, by vanilla item id; not made by this repository
+#   nothing   true: the mob drops nothing (a decision, unlike a mob without a table)
+#
+# A key left out means none of that kind.
+
+# Large grazers
+
+[cattle]
+meat = ["steak", "ribs", "shank"]
+vanilla = ["leather"]
+
+[bison]
+meat = ["steak", "ribs", "haunch", "shank"]
+other = ["pelt", "horn"]
+
+[musk_ox]
+meat = ["steak", "ribs", "haunch"]
+other = ["pelt", "horn"]
+
+[moose]
+meat = ["steak", "ribs", "haunch", "shank"]
+other = ["pelt", "antler"]
+
+[red_deer]
+meat = ["steak", "ribs", "haunch"]
+other = ["pelt", "antler"]
+
+[reindeer]
+meat = ["steak", "ribs", "haunch"]
+other = ["pelt", "antler"]
+
+[alpine_ibex]
+meat = ["chop", "haunch"]
+other = ["horn"]
+
+[alpine_chamois]
+meat = ["chop", "haunch"]
+other = ["horn"]
+
+[saiga_antelope]
+meat = ["chop", "haunch"]
+other = ["horn"]
+
+[addax]
+meat = ["chop", "haunch"]
+other = ["horn"]
+
+[reticulated_giraffe]
+meat = ["steak", "ribs", "haunch", "shank"]
+other = ["pelt"]
+
+[plains_zebra]
+meat = ["steak", "ribs", "haunch"]
+other = ["pelt"]
+
+[common_hippopotamus]
+meat = ["steak", "ribs", "haunch", "shank"]
+other = ["thick_hide"]
+
+[african_bush_elephant]
+meat = ["steak", "ribs", "haunch", "shank"]
+other = ["thick_hide", "tusk"]
+
+[woolly_mammoth]
+meat = ["steak", "ribs", "haunch", "shank"]
+other = ["pelt", "tusk"]
+
+[white_rhinoceros]
+meat = ["steak", "ribs", "haunch", "shank"]
+other = ["thick_hide", "horn"]
+
+[woolly_rhinoceros]
+meat = ["steak", "ribs", "haunch", "shank"]
+other = ["pelt", "horn"]
+
+# Pigs, bears and other mid-sized animals
+
+[domestic_pig]
+meat = ["chop", "ribs", "haunch"]
+
+[wild_boar]
+meat = ["chop", "ribs", "haunch"]
+other = ["tusk"]
+
+[bear]
+meat = ["steak", "ribs", "haunch"]
+other = ["pelt", "fang"]
+
+[capybara]
+meat = ["chop", "haunch"]
+
+[domestic_sheep]
+meat = ["haunch", "chop"]
+vanilla = ["white_wool"]          # vanilla's sheep drops the wool of its colour
+
+# Small game
+
+[european_rabbit]
+meat = ["saddle"]
+vanilla = ["rabbit_hide", "rabbit_foot"]
+
+[alpine_marmot]
+meat = ["saddle"]
+other = ["pelt"]
+
+[eurasian_beaver]
+meat = ["saddle", "tail"]
+other = ["pelt"]
+
+[red_squirrel]
+meat = ["saddle"]
+other = ["pelt"]
+
+[three_banded_armadillo]
+meat = ["saddle"]
+vanilla = ["armadillo_scute"]     # brushed off, as vanilla
+
+# Birds
+
+[chicken]
+meat = ["bird", "drumstick"]
+vanilla = ["feather", "egg"]      # the egg is laid, as vanilla
+
+[western_capercaillie]
+meat = ["bird", "breast"]
+other = ["large_feather"]
+
+[common_ostrich]
+meat = ["drumstick", "breast", "steak"]
+other = ["large_feather"]
+
+[heron]
+meat = ["bird"]
+other = ["large_feather"]
+
+[european_herring_gull]
+meat = ["bird"]
+other = ["large_feather"]
+
+# Fish and sea animals
+
+[northern_pike]
+meat = ["fillet", "cutlet"]
+
+[great_white_shark]
+meat = ["fillet", "cutlet"]
+other = ["fang"]
+
+[grey_seal]
+meat = ["steak", "blubber"]
+other = ["pelt"]
+
+[walrus]
+meat = ["steak", "ribs", "blubber"]
+other = ["thick_hide", "tusk"]
+
+[orca]
+meat = ["blubber"]
+other = ["fang"]
+
+[crocodile]
+meat = ["tail"]
+other = ["thick_hide", "fang"]
+
+# Predators: no meat
+
+[polar_bear]
+other = ["pelt", "fang"]
+
+[grey_wolf]
+other = ["pelt", "fang"]
+
+[dire_wolf]
+other = ["pelt", "fang"]
+
+[eurasian_lynx]
+other = ["pelt", "fang"]
+
+[lion]
+other = ["pelt", "fang"]
+
+[tiger]
+other = ["pelt", "fang"]
+
+[sabre_toothed_tiger]
+other = ["pelt", "fang"]
+
+[spotted_hyena]
+other = ["pelt", "fang"]
+
+[badger]
+other = ["pelt"]
+
+[striped_skunk]
+other = ["pelt"]
+
+[eurasian_otter]
+other = ["pelt"]
+
+[golden_eagle]
+other = ["large_feather"]
+
+[griffon_vulture]
+other = ["large_feather"]
+
+[parrot]
+other = ["large_feather"]
+
+# Riding and tamed animals: no meat
+
+[horse]
+vanilla = ["leather"]
+
+[donkey]
+vanilla = ["leather"]
+
+[mule]
+vanilla = ["leather"]
+
+[dromedary]
+vanilla = ["leather"]             # vanilla's camel drops nothing
+
+[green_sea_turtle]
+vanilla = ["turtle_scute"]        # shed when a young turtle grows up, as vanilla
+
+# No drops
+
+[goblin]
+nothing = true
+
+[fennec_fox]
+nothing = true
+
+[sand_cat]
+nothing = true
+
+[domestic_cat]
+nothing = true
+
+[common_pipistrelle]
+nothing = true
+
+[common_frog]
+nothing = true
+
+[platypus]
+nothing = true
+
+[brown_throated_sloth]
+nothing = true
+
+[ocelot]
+nothing = true

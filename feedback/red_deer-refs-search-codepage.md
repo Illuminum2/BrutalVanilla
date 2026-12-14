@@ -25,3 +25,7 @@ start-up in `tools/assets.py`) so a title never ends a search, and/or one
 line in the setup guide that a Windows console may need
 `set PYTHONIOENCODING=utf-8`. The JSON and the other output files already
 write UTF-8, so only the console print is affected.
+
+Still happens (walrus, concept, Claude Code with Claude Opus 5.5, 2026-12-09):
+`refs walrus --search "walrus calf mother"` died with the same
+`UnicodeEncodeError: 'charmap'` on a cp1252 console.

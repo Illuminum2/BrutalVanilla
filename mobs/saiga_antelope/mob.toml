@@ -1,0 +1,41 @@
+id = "saiga_antelope"
+name = "Saiga antelope"
+rig = "quadruped"
+tier = "common"
+real_animal = "Saiga antelope (Saiga tatarica)"
+habitat = "Dry steppe and semi-desert"
+size = { length = 1.3, height = 0.75, width = 0.4 }   # blocks, standing
+neighbours = ["goat", "sheep"]
+stage = "animated"
+source = "script"
+palettes = ["lynx_fur", "lynx_cream", "boar_tusk", "lynx_dark"]
+authors = ["AntonGschwendtner"]
+tools = "build.py with a coding agent"
+
+[animations]
+walk = "Four-beat walk, head carried a little low, the nose swinging late"
+trot = "Hurrying on diagonal pairs with the head low and the nose bouncing"
+run = "Fleeing at a gallop, head low and forward, ears back, tail up"
+breathe = "The barrel widens and narrows slowly"
+sway = "The head drifts a little to each side and nods, the nose after it"
+graze = "Head down to the grass; tugs, then chewing with the nose bobbing (the loop); up again"
+sleep = "Folds the forelegs, then the hind legs; chin forward on the ground; slow breathing and an ear twitch (the loop); rump up first, a stretch, a shake"
+leap = "Alarmed: a stiff-legged spring straight up off all four legs, landing ready to run"
+ear_flick = "An ear flicks back"
+tail_swish = "The short tail flicks to the side"
+
+[play]
+graze = { loop = [1.4, 5.4], claims = ["head"] }
+sleep = { loop = [3.6, 9.6], hurry = { from = 12.2, to = 13.9, least = 1.0 }, claims = ["body", "neck", "head", "nose", "jaw", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "ear_right", "ear_left"] }
+ear_flick = { every = [3, 10] }
+tail_swish = { every = [4, 12] }
+
+[planned]
+alert = "Freezes at a noise, head up, ears forward, then relaxes"
+
+[forms]
+female = "No horns, a smaller nose"
+young = "No horns, a short nose, a larger head and long legs"
+
+[coats]
+winter = "Thick near-white coat with a mane on the neck; snowy steppe in winter"

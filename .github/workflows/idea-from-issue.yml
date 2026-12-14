@@ -1,10 +1,11 @@
 name: idea from issue
 
-# Every mob issue has its idea file: when an issue labelled `mob` is opened, edited or labelled, write
-# backlog/<id>.md from the Mob (owner) form (tools/brutalvanilla/issueidea.py), or link an idea that already
-# exists, commit it to main and comment on the issue. Only for issues by the owner and collaborators.
+# Every mob and item issue has its idea file: when an issue labelled `mob` or `item` is opened, edited or
+# labelled, write backlog/<id>.md from the Mob (owner) form, or backlog/items/<id>.md from the Item (owner) form
+# (tools/brutalvanilla/issueidea.py), or link an idea that already exists, commit it to main and comment on the
+# issue. Only for issues by the owner and collaborators.
 #
-# Each run does this for every open mob issue, not only the one that started it: the concurrency group keeps
+# Each run does this for every open mob and item issue, not only the one that started it: the concurrency group keeps
 # one waiting run and drops the others, so of several issues opened at once only the last is sure to get a run.
 
 on:
@@ -22,7 +23,8 @@ concurrency:
 jobs:
   idea:
     if: >-
-      contains(github.event.issue.labels.*.name, 'mob') && github.event.issue.state == 'open' &&
+      (contains(github.event.issue.labels.*.name, 'mob') || contains(github.event.issue.labels.*.name, 'item')) &&
+      github.event.issue.state == 'open' &&
       contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.issue.author_association)
     runs-on: ubuntu-latest
     steps:
@@ -37,16 +39,17 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           ISSUE_NUMBER: ${{ github.event.issue.number }}
         run: |
-          gh api --paginate "repos/$GITHUB_REPOSITORY/issues?labels=mob&state=open&per_page=100" --jq '.[]' \
-            > "$RUNNER_TEMP/issues.jsonl"
+          for label in mob item; do
+            gh api --paginate "repos/$GITHUB_REPOSITORY/issues?labels=$label&state=open&per_page=100" --jq '.[]'
+          done > "$RUNNER_TEMP/issues.jsonl"
           python tools/brutalvanilla/issueidea.py "$RUNNER_TEMP/issues.jsonl" "$ISSUE_NUMBER" "$RUNNER_TEMP/comments" \
             > "$RUNNER_TEMP/subject.txt"
       - name: Commit and push
         run: |
-          if [ -n "$(git status --porcelain backlog mobs)" ]; then
+          if [ -n "$(git status --porcelain backlog mobs items)" ]; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add backlog mobs
+            git add backlog mobs items
             git commit -F "$RUNNER_TEMP/subject.txt"
             git push origin HEAD:main || { git pull --rebase origin main && git push origin HEAD:main; }
           fi

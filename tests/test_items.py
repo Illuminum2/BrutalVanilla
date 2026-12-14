@@ -10,7 +10,7 @@ import numpy as np
 from PIL import Image
 
 import helpers  # noqa: F401  (puts the tools on sys.path)
-from brutalvanilla import bbmodel, cli, held, items, review, sprite
+from brutalvanilla import bbmodel, cli, held, items, review, sheets, sprite
 from brutalvanilla.build import BuildError
 
 RAMPS = {"test_wood": "3b2a1a\n5c4326\n7d5c34\n", "test_flint": "22252b\n3a3f48\n565c68\n7b8290\n",
@@ -84,11 +84,97 @@ class Knife:
         self._dir.cleanup()
 
 
+MEAT_RAMPS = {"test_beef_raw": "5a1010\n8a2020\nb83a3a\n", "test_beef_cooked": "3a2010\n5c3a20\n7d5634\n",
+              "test_bison_raw": "4a0c10\n701a20\n983030\n", "test_bison_cooked": "2e1a10\n4a3020\n664430\n",
+              "test_fat": "c8bc9c\nf0e8d0\n", "test_char": "1a1008\n"}
+MEAT_CARD = '''id = "meat_steak"
+name = "Steak"
+what = "A thick slab of meat, raw and cooked, one per animal"
+neighbours = ["beef", "cooked_beef"]
+palettes = ["test_beef_raw", "test_beef_cooked", "test_bison_raw", "test_bison_cooked", "test_fat", "test_char"]
+parts = ["icon"]
+stage = "icon"
+authors = ["A"]
+tools = "icon.py with a coding agent"
+ids = "{state}_{source}_steak"
+mob_axis = "source"
+
+[roles]
+flesh = "test_beef_raw"
+fat = "test_fat"
+char = "test_char"
+
+[axes.source]
+cattle = { flesh = "test_beef_raw", cooked = "test_beef_cooked" }
+bison = { flesh = "test_bison_raw", cooked = "test_bison_cooked" }
+
+[axes.state]
+raw = { word = "" }
+cooked = { flesh = "@cooked" }
+
+[combinations]
+cattle.raw = "beef"
+cattle.cooked = "cooked_beef"
+'''
+MEAT_SCRIPT = '''from brutalvanilla.sprite import Sprite
+
+LEGEND = {"f": ("flesh", 0), "F": ("flesh", 2), "w": ("fat", 1), "c": ("char", 0)}
+
+
+def build():
+    rows = ["." * 16] * 16
+    rows[6] = "....wwwwww......"
+    rows[7] = "....FFFFFF......"
+    rows[8] = "....ffffff......"
+    grill = ["." * 16] * 16
+    grill[7] = "......c........."
+    grill[9] = "......c........."
+    return Sprite().rows("\\n".join(rows), LEGEND).overlay("cooked", Sprite().rows("\\n".join(grill), LEGEND))
+'''
+
+
+class Steak(Knife):
+    """A temporary repository with the steak family along two axes (source x state), a mob and an idea for
+    its sources, and the knife family beside it."""
+
+    def __init__(self, built: bool = True):
+        super().__init__(built=built)
+        for name, text in MEAT_RAMPS.items():
+            self.write(Path("style") / "palettes" / f"{name}.hex", text)
+        (self.root / "mobs" / "bison").mkdir(parents=True)
+        self.write(Path("backlog") / "cattle.md", "# Cattle\n")
+        self.folder = self.root / "items" / "meat_steak"
+        self.write("item.toml", MEAT_CARD)
+        self.write("concept.md", "A thick slab, raw and cooked.\n")
+        self.write("icon.py", MEAT_SCRIPT)
+        if built:
+            items.build_item(self.root, "meat_steak")
+
+    def check(self, warnings=None) -> list:
+        return items.check_item(self.root, "meat_steak", warnings)
+
+    def add_pelt(self, built: bool = True) -> None:
+        """items/pelt: a family along the axis source (bison, moose) drawn like the raw steak, so its bison
+        member is the raw bison steak's sprite."""
+        card = MEAT_CARD.split("ids =")[0].replace('"meat_steak"', '"pelt"')
+        self.write(Path("items") / "pelt" / "item.toml", card + 'ids = "{source}_pelt"\n\n[roles]\nflesh = "test_beef_raw"\n'
+                   'fat = "test_fat"\nchar = "test_char"\n\n[axes.source]\nbison = { flesh = "test_bison_raw" }\nmoose = {}\n')
+        self.write(Path("items") / "pelt" / "concept.md", "A pelt.\n")
+        self.write(Path("items") / "pelt" / "icon.py", MEAT_SCRIPT.split(".overlay(")[0] + "\n")
+        if built:
+            items.build_item(self.root, "pelt")
+
+
 class ItemCase(unittest.TestCase):
     def knife(self, **kwargs) -> Knife:
         knife = Knife(**kwargs)
         self.addCleanup(knife.close)
         return knife
+
+    def steak(self, **kwargs) -> Steak:
+        steak = Steak(**kwargs)
+        self.addCleanup(steak.close)
+        return steak
 
     def assertProblem(self, lines: list, text: str) -> None:
         self.assertTrue(any(text in line for line in lines), f"no '{text}' in {lines}")
@@ -242,6 +328,241 @@ class Check(ItemCase):
         self.assertProblem(knife.check(), "'knife' is also a mob")
 
 
+class Axes(ItemCase):
+    MEMBERS = {"beef": {"source": "cattle", "state": "raw"}, "cooked_beef": {"source": "cattle", "state": "cooked"},
+               "bison_steak": {"source": "bison", "state": "raw"},
+               "cooked_bison_steak": {"source": "bison", "state": "cooked"}}
+
+    def card(self, steak) -> dict:
+        import tomllib
+        return tomllib.loads((steak.folder / "item.toml").read_text(encoding="utf-8"))
+
+    def test_the_members_are_the_combinations(self):
+        steak = self.steak()
+        card = self.card(steak)
+        self.assertEqual(items.axes(card), {"source": ["cattle", "bison"], "state": ["raw", "cooked"]})
+        self.assertEqual(items.member_values(card, "meat_steak"), self.MEMBERS)
+        self.assertEqual(steak.check(), [])
+
+    def test_a_value_refers_to_the_other_axis_for_its_ramp(self):
+        members = items.members(self.card(self.steak()), "meat_steak")
+        self.assertEqual(members["bison_steak"], {"flesh": "test_bison_raw", "fat": "test_fat", "char": "test_char"})
+        self.assertEqual(members["cooked_bison_steak"]["flesh"], "test_bison_cooked")
+        self.assertEqual(members["cooked_beef"]["flesh"], "test_beef_cooked")
+
+    def test_each_combination_is_built_with_the_overlay_of_its_values(self):
+        steak = self.steak()
+        self.assertEqual(steak.texel("bison_steak", 6, 7), (0x98, 0x30, 0x30, 255))
+        self.assertEqual(steak.texel("cooked_bison_steak", 6, 7), (0x1a, 0x10, 0x08, 255))   # the grill line
+        self.assertEqual(steak.texel("cooked_bison_steak", 7, 7), (0x66, 0x44, 0x30, 255))   # the cooked ramp
+        self.assertEqual(steak.texel("cooked_bison_steak", 6, 9), (0x1a, 0x10, 0x08, 255))   # an overlay may add texels
+        self.assertEqual(steak.texel("bison_steak", 6, 9)[3], 0)
+        self.assertEqual(steak.texel("beef", 4, 8), (0x5a, 0x10, 0x10, 255))
+        names = sorted(p.name for p in (steak.folder / "game" / "models" / "item").iterdir())
+        self.assertEqual(names, sorted(f"{m}.json" for m in self.MEMBERS))
+
+    def test_a_combination_left_out(self):
+        steak = self.steak(built=False)
+        steak.edit_card('cattle.cooked = "cooked_beef"', "cattle.cooked = false")
+        self.assertNotIn("cooked_beef", items.member_values(self.card(steak), "meat_steak"))
+        items.build_item(steak.root, "meat_steak")
+        self.assertEqual(steak.check(), [])
+
+    def test_the_same_value_across_folders(self):
+        steak = self.steak()
+        pelt = MEAT_CARD.split("ids =")[0].replace('"meat_steak"', '"pelt"')
+        steak.write(Path("items") / "pelt" / "item.toml", pelt + 'ids = "{source}_pelt"\n\n[roles]\nfur = "test_fat"\n\n'
+                    '[axes.source]\nbison = {}\nmoose = {}\n')
+        self.assertEqual(items.members_with(steak.root, "source", "bison"),
+                         [("meat_steak", "bison_steak"), ("meat_steak", "cooked_bison_steak"), ("pelt", "bison_pelt")])
+        self.assertEqual(items.members_with(steak.root, "source", "moose"), [("pelt", "moose_pelt")])
+        self.assertEqual(items.members_with(steak.root, "state", "cooked"),
+                         [("meat_steak", "cooked_beef"), ("meat_steak", "cooked_bison_steak")])
+        self.assertEqual(items.members_with(steak.root, "source", "elk"), [])
+
+    def test_the_plain_family_is_unchanged(self):
+        knife = self.knife()
+        card = self.card(knife)
+        self.assertEqual(items.axes(card), {})
+        self.assertEqual(items.member_values(card, "knife"), {"flint_knife": {}, "bone_knife": {}})
+        self.assertEqual(items.members(card, "knife"), {"flint_knife": {"handle": "test_wood", "blade": "test_flint"},
+                                                        "bone_knife": {"handle": "test_wood", "blade": "test_bone"}})
+        self.assertEqual(knife.texel("bone_knife", 6, 9), (0xf0, 0xea, 0xd6, 255))
+        self.assertEqual(knife.check(), [])
+
+    def test_an_overlay_no_value_has(self):
+        steak = self.steak(built=False)
+        steak.write("icon.py", MEAT_SCRIPT.replace('overlay("cooked"', 'overlay("grilled"'))
+        with self.assertRaisesRegex(BuildError, "overlay 'grilled' is not a value of the card's \\[axes\\]"):
+            items.build_item(steak.root, "meat_steak")
+
+    def test_card_rules(self):
+        for old, new, problem in (
+                ('bison = { flesh = "test_bison_raw", cooked = "test_bison_cooked" }', 'bison = { flesh = "test_bison_raw" }',
+                 "[axes.state] cooked swaps flesh for '@cooked', but source bison give(s) no 'cooked'"),
+                ('cooked = { flesh = "@cooked" }', 'cooked = { skin = "test_char" }',
+                 "[axes.state] cooked swaps 'skin', which is not in [roles]"),
+                ('bison = { flesh = "test_bison_raw"', 'bison = { flesh = "test_gold"',
+                 "[axes.source] bison takes 'test_gold' for flesh, which is not in palettes"),
+                ('bison = {', 'moose = {', "[axes.source] 'moose' is no mob: there is neither mobs/moose/ nor backlog/moose.md"),
+                ('mob_axis = "source"', 'mob_axis = "animal"', "mob_axis is 'animal', which is not an axis"),
+                ('cattle.raw = "beef"', 'cattle.boiled = "beef"', "[combinations] cattle has 'boiled', which is not a value"),
+                ('cattle.raw = "beef"', 'cattle.raw = "cooked_beef"',
+                 "source cattle, state raw and source cattle, state cooked both make 'cooked_beef'"),
+                ('ids = "{state}_{source}_steak"', 'ids = "{source}_steak"',
+                 "source bison, state raw and source bison, state cooked both make 'bison_steak'"),
+                ('ids = "{state}_{source}_steak"', 'ids = "{state}_{animal}_steak"', "ids has {animal}, which is not an axis"),
+                ('raw = { word = "" }', 'bison = {}', "value 'bison' is in [axes.source] and [axes.state]"),
+                ('cooked = { flesh = "@cooked" }', 'cooked = { flesh = "@cooked", cooked = "@x" }',
+                 "[axes.state] cooked gives cooked = '@x'"),
+                ('\n[roles]', '\n[members]\nbeef = {}\n\n[roles]', "the card has both [members] and [axes]")):
+            with self.subTest(problem):
+                steak = self.steak()
+                steak.edit_card(old, new)
+                self.assertProblem(steak.check(), problem)
+
+    def test_axis_fields_need_axes(self):
+        knife = self.knife()
+        knife.edit_card('tools = "icon.py with a coding agent"', 'tools = "icon.py with a coding agent"\nids = "{x}"')
+        self.assertProblem(knife.check(), "'ids' is given without [axes]")
+
+
+class Compare(ItemCase):
+    """Members side by side: the grid by two axes, the captions, the sets across folders, the contact sheets and
+    the closeness warning."""
+
+    def test_the_grid_by_two_axes(self):
+        card = items.read_card(self.steak().root, "meat_steak")
+        self.assertEqual(items.grid(card, "meat_steak"), {
+            "down": "source", "across": "state", "rows": ["cattle", "bison"], "columns": ["raw", "cooked"],
+            "cells": [[["beef"], ["cooked_beef"]], [["bison_steak"], ["cooked_bison_steak"]]]})
+        swapped = items.grid(card, "meat_steak", down="state", across="source")
+        self.assertEqual(swapped["cells"], [[["beef"], ["bison_steak"]], [["cooked_beef"], ["cooked_bison_steak"]]])
+        self.assertEqual(items.grid(card, "meat_steak", across="source")["down"], "state")
+        for down, across, problem in (("animal", None, "'animal' is not an axis of meat_steak; it has source, state"),
+                                      ("state", "state", "'state' cannot go both down and across")):
+            with self.subTest(problem), self.assertRaisesRegex(ValueError, problem):
+                items.grid(card, "meat_steak", down, across)
+
+    def test_a_combination_left_out_is_an_empty_cell(self):
+        steak = self.steak(built=False)
+        steak.edit_card('cattle.cooked = "cooked_beef"', "cattle.cooked = false")
+        cells = items.grid(items.read_card(steak.root, "meat_steak"), "meat_steak")["cells"]
+        self.assertEqual(cells[0], [["beef"], []])
+
+    def test_one_axis_lies_across_and_a_third_shares_a_cell(self):
+        card = items.read_card(self.steak().root, "meat_steak")
+        only = items.grid(card, "meat_steak", only={"source": "bison"})
+        self.assertEqual((only["down"], only["across"], only["rows"]), (None, "state", [None]))
+        self.assertEqual(only["cells"], [[["bison_steak"], ["cooked_bison_steak"]]])
+        card["axes"]["cut"] = {"loin": {}, "rump": {}}
+        card["ids"] = "{state}_{source}_{cut}"
+        card.pop("combinations")
+        cell = items.grid(card, "meat_steak", down="source", across="state")["cells"][1][0]
+        self.assertEqual(cell, ["bison_loin", "bison_rump"])
+
+    def test_a_plain_family_is_one_cell(self):
+        card = items.read_card(self.knife().root, "knife")
+        self.assertEqual(items.grid(card, "knife"), {"down": None, "across": None, "rows": [None], "columns": [None],
+                                                     "cells": [[["flint_knife", "bone_knife"]]]})
+
+    def test_captions_name_the_values_and_the_ramps(self):
+        steak = self.steak()
+        caption = items.captions(steak.root, items.read_card(steak.root, "meat_steak"), "meat_steak")["cooked_bison_steak"]
+        self.assertEqual(caption["values"], {"source": "bison", "state": "cooked"})
+        self.assertEqual(caption["ramps"][0], {"role": "flesh", "ramp": "test_bison_cooked",
+                                               "colours": ["2e1a10", "4a3020", "664430"]})
+        self.assertEqual(sheets.caption_lines("cooked_bison_steak", caption)[:4], [
+            ([], "cooked_bison_steak"), ([], "source: bison"), ([], "state: cooked"),
+            (["2e1a10", "4a3020", "664430"], "flesh: test_bison_cooked")])
+        knife = items.captions(steak.root, items.read_card(steak.root, "knife"), "knife")["bone_knife"]
+        self.assertEqual((knife["values"], [r["role"] for r in knife["ramps"]]), ({}, ["handle", "blade"]))
+
+    def test_the_neighbours_are_placeholders_with_their_anchor_ramp(self):
+        steak = self.steak()
+        steak.write(Path("style") / "palettes" / "beef.hex", "4a0a06\nad1d17\n")
+        self.assertEqual(items.neighbours(steak.root, items.read_card(steak.root, "meat_steak")),
+                         [{"id": "beef", "colours": ["4a0a06", "ad1d17"]}, {"id": "cooked_beef", "colours": []}])
+
+    def slots(self, image) -> list:
+        """The top-left corners of the slots on a sheet, row by row: where a slot-grey square of a sprite's size
+        begins (a sprite's top row and left column are empty in the fixtures)."""
+        side = sprite.SIZE * sheets.SCALE
+        grey = (np.array(image.convert("RGB")) == sheets.SLOT).all(axis=-1)
+        return [(y, x) for y, x in zip(*np.nonzero(grey)) if (y == 0 or not grey[y - 1, x]) and (x == 0 or not grey[y, x - 1])
+                and grey[y, x:x + side].all() and grey[y:y + side, x].all()]
+
+    def enlarged(self, image) -> np.ndarray:
+        side = sprite.SIZE * sheets.SCALE
+        on_slot = Image.new("RGBA", image.size, sheets.SLOT + (255,))
+        on_slot.alpha_composite(image)
+        return np.array(on_slot.convert("RGB").resize((side, side), Image.NEAREST))
+
+    def test_the_icons_sheet_is_the_grid(self):
+        steak = self.steak()
+        sheet = Image.open(steak.folder / "preview" / "icons.png").convert("RGB")
+        corners = self.slots(sheet)
+        self.assertEqual(len(corners), 6)                   # four members and the two neighbours' placeholders
+        (top, left), right, below = corners[0], corners[1], corners[2]
+        self.assertEqual((right[0], below[1]), (top, left))  # raw next to cooked, cattle above bison
+        side = sprite.SIZE * sheets.SCALE
+        pixels = np.array(sheet)
+        for (y, x), member in zip(corners, ["beef", "cooked_beef", "bison_steak", "cooked_bison_steak"]):
+            image = Image.open(steak.folder / "game" / "textures" / "item" / f"{member}.png").convert("RGBA")
+            self.assertTrue(np.array_equal(pixels[y:y + side, x:x + side], self.enlarged(image)), member)
+        self.assertEqual(steak.check(), [])
+
+    def test_changed_neighbours_make_the_sheet_out_of_date(self):
+        steak = self.steak()
+        steak.write(Path("items") / "knife" / "item.toml", CARD.replace('neighbours = ["iron_sword", "shears"]', 'neighbours = ["shears"]'))
+        self.assertProblem(items.check_item(steak.root, "knife"), "items/knife/preview/icons.png: missing or out of date")
+
+    def test_a_set_across_folders(self):
+        steak = self.steak()
+        steak.add_pelt()
+        groups = items.set_groups(steak.root, "source", "bison")
+        self.assertEqual([(item_id, laid["cells"]) for item_id, _, laid in groups],
+                         [("meat_steak", [[["bison_steak"], ["cooked_bison_steak"]]]), ("pelt", [[["bison_pelt"]]])])
+        self.assertEqual(items.all_values(steak.root), {"source": ["cattle", "bison", "moose"], "state": ["raw", "cooked"]})
+        self.assertEqual(len(self.slots(items.set_sheet(steak.root, "source", "bison"))), 3)
+        with self.assertRaisesRegex(ValueError, "no item folder has a member with source = elk"):
+            items.set_sheet(steak.root, "source", "elk")
+        with redirect_stdout(io.StringIO()) as out:
+            self.assertEqual(cli.main(["--root", str(steak.root), "build", "meat_steak", "--set", "source=bison"]), 0)
+        self.assertIn("wrote items/meat_steak/preview/work/set_source_bison.png", out.getvalue())
+
+    def test_a_set_is_axis_equals_value(self):
+        self.assertEqual(items.parse_set("source=bison"), ("source", "bison"))
+        for text in ("source", "source=", "Source=bison", "source=bison=x"):
+            with self.subTest(text), self.assertRaisesRegex(ValueError, "a set is <axis>=<value>"):
+                items.parse_set(text)
+
+    def test_the_difference_of_two_sprites(self):
+        steak = self.steak()
+        sprite_of = lambda m: Image.open(steak.folder / "game" / "textures" / "item" / f"{m}.png").convert("RGBA")
+        self.assertEqual(items.difference(sprite_of("beef"), sprite_of("beef")), 0.0)
+        self.assertGreater(items.difference(sprite_of("beef"), sprite_of("cooked_beef")), items.CLOSE)
+        self.assertLess(items.difference(sprite_of("beef"), sprite_of("bison_steak")), items.CLOSE)
+        empty = Image.new("RGBA", (16, 16))
+        self.assertEqual(items.difference(empty, empty), 0.0)
+        self.assertAlmostEqual(items.lab(np.array([255, 255, 255]))[0], 100, places=2)
+
+    def test_close_sprites_warn(self):
+        steak = self.steak()
+        steak.add_pelt()
+        warnings = []
+        self.assertEqual(steak.check(warnings), [])
+        self.assertProblem(warnings, "items/meat_steak: beef and bison_steak differ by dE 6.")
+        self.assertProblem(warnings, "items/meat_steak: bison_steak and items/pelt's bison_pelt differ by dE 0.0")
+        self.assertFalse(any("cooked_beef and" in w and "bison_steak" in w and "cooked_bison" not in w for w in warnings))
+        knife = []
+        self.assertEqual(items.check_item(steak.root, "knife", knife), [])
+        self.assertEqual(knife, [])                          # flint and bone are far apart
+        with redirect_stdout(io.StringIO()) as out:
+            cli.main(["--root", str(steak.root), "check", "--all"])
+        self.assertEqual(out.getvalue().count("bison_steak and items/pelt's bison_pelt"), 1)
+
+
 class Held(ItemCase):
     def test_a_cube_per_texel_and_the_arm(self):
         knife = self.knife()
@@ -352,6 +673,38 @@ class ReviewPage(ItemCase):
         status, note = self.call(app, "POST", "/api/notes", {"text": "wider", "stage": "concept", "target": {
             "kind": "heading", "file": "concept.md", "heading": "Look"}})
         self.assertEqual((status, note["target"]["heading"]), (201, "Look"))
+
+    def test_the_grid_and_captions_on_the_page(self):
+        steak = self.steak()
+        app = review.App(steak.root, "meat_steak")
+        _, item = self.call(app, "GET", "/api/item")
+        self.assertEqual((item["grid"]["down"], item["grid"]["across"]), ("source", "state"))
+        self.assertEqual(item["axes"], {"source": ["cattle", "bison"], "state": ["raw", "cooked"]})
+        self.assertEqual(item["members"][2]["values"], {"source": "bison", "state": "raw"})
+        self.assertEqual(item["members"][2]["ramps"][0]["ramp"], "test_bison_raw")
+        self.assertEqual([n["id"] for n in item["neighbours"]], ["beef", "cooked_beef"])
+        self.assertEqual(item["sets"], {"source": ["cattle", "bison"], "state": ["raw", "cooked"]})
+        reply = app.handle("GET", "/api/item", {"down": "state", "across": "source"})
+        self.assertEqual(json.loads(reply.body)["grid"]["rows"], ["raw", "cooked"])
+        reply = app.handle("GET", "/api/item", {"down": "state", "across": "state"})
+        self.assertEqual(json.loads(reply.body)["grid"]["across"], "source")   # the default beside the axis down
+
+    def test_a_set_on_the_page(self):
+        steak = self.steak()
+        steak.add_pelt()
+        app = review.App(steak.root, "meat_steak")
+        reply = app.handle("GET", "/api/set", {"axis": "source", "value": "bison"})
+        groups = json.loads(reply.body)["groups"]
+        self.assertEqual([(g["item"], g["own"], [m["id"] for m in g["members"]]) for g in groups],
+                         [("meat_steak", True, ["bison_steak", "cooked_bison_steak"]), ("pelt", False, ["bison_pelt"])])
+        self.assertEqual(groups[1]["members"][0]["values"], {"source": "bison"})
+        status, png = self.call(app, "GET", "/sprites/pelt/bison_pelt.png")
+        self.assertEqual((status, png[:4]), (200, b"\x89PNG"))
+        for path in ("/sprites/pelt/beef.png", "/sprites/../pelt/bison_pelt.png", "/sprites/knives/x.png"):
+            self.assertEqual(self.call(app, "GET", path)[0], 404, path)
+        status, reply = self.call(app, "POST", "/api/notes", {"text": "x", "stage": "icon", "target": {
+            "kind": "texel", "item": "bison_pelt", "texels": [[0, 0]]}})
+        self.assertEqual((status, reply["error"]), (400, "the item has no member 'bison_pelt'"))   # notes on its own page
 
     def test_progress_counts_in_the_items_stages(self):
         knife, app = self.app()

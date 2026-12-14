@@ -1,0 +1,240 @@
+{
+  "format": 2,
+  "id": "griffon_vulture",
+  "clips": {
+    "walk": {
+      "play": "gait",
+      "length": 1.0,
+      "loops": true,
+      "parts": [
+        "body",
+        "leg_left",
+        "leg_right",
+        "neck",
+        "tail"
+      ],
+      "claims": [
+        "body",
+        "leg_left",
+        "leg_right"
+      ],
+      "stride": 0.371
+    },
+    "breathe": {
+      "play": "ambient",
+      "length": 3.2,
+      "loops": true,
+      "parts": [
+        "body",
+        "neck",
+        "tail"
+      ],
+      "anchor": "body"
+    },
+    "sway": {
+      "play": "ambient",
+      "length": 8.0,
+      "loops": true,
+      "parts": [
+        "head",
+        "neck"
+      ],
+      "anchor": "neck"
+    },
+    "glide": {
+      "play": "gait",
+      "length": 6.0,
+      "loops": true,
+      "parts": [
+        "body",
+        "head",
+        "leg_left",
+        "leg_right",
+        "neck",
+        "tail",
+        "wing_left",
+        "wing_right",
+        "wing_tip_left",
+        "wing_tip_right"
+      ],
+      "claims": [
+        "body",
+        "leg_left",
+        "leg_right",
+        "wing_left",
+        "wing_right"
+      ]
+    },
+    "fly": {
+      "play": "gait",
+      "length": 1.4,
+      "loops": true,
+      "parts": [
+        "body",
+        "head",
+        "leg_left",
+        "leg_right",
+        "neck",
+        "tail",
+        "wing_left",
+        "wing_right",
+        "wing_tip_left",
+        "wing_tip_right"
+      ],
+      "claims": [
+        "body",
+        "leg_left",
+        "leg_right",
+        "wing_left",
+        "wing_right"
+      ]
+    },
+    "take_off": {
+      "play": "action",
+      "length": 2.2,
+      "loops": false,
+      "parts": [
+        "body",
+        "head",
+        "leg_left",
+        "leg_right",
+        "neck",
+        "tail",
+        "wing_left",
+        "wing_right"
+      ],
+      "claims": [],
+      "with": [],
+      "to": "fly"
+    },
+    "land": {
+      "play": "action",
+      "length": 2.2,
+      "loops": false,
+      "parts": [
+        "body",
+        "head",
+        "leg_left",
+        "leg_right",
+        "neck",
+        "tail",
+        "wing_left",
+        "wing_right"
+      ],
+      "claims": [],
+      "with": [],
+      "from": "fly"
+    },
+    "eat_ground": {
+      "play": "action",
+      "length": 5.72,
+      "loops": false,
+      "parts": [
+        "body",
+        "head",
+        "neck",
+        "tail",
+        "wing_left",
+        "wing_right"
+      ],
+      "claims": [
+        "neck",
+        "head"
+      ],
+      "loop": [
+        0.72,
+        3.12
+      ],
+      "with": []
+    },
+    "warn": {
+      "play": "action",
+      "length": 3.6,
+      "loops": false,
+      "parts": [
+        "body",
+        "head",
+        "leg_left",
+        "leg_right",
+        "neck",
+        "tail",
+        "wing_left",
+        "wing_right",
+        "wing_tip_left",
+        "wing_tip_right"
+      ],
+      "claims": [
+        "neck",
+        "tail",
+        "wing_right",
+        "wing_left"
+      ],
+      "loop": [
+        0.8,
+        2.8
+      ],
+      "with": []
+    },
+    "bask": {
+      "play": "action",
+      "length": 8.6,
+      "loops": false,
+      "parts": [
+        "body",
+        "head",
+        "neck",
+        "tail",
+        "wing_left",
+        "wing_right",
+        "wing_tip_left",
+        "wing_tip_right"
+      ],
+      "claims": [
+        "body",
+        "tail",
+        "wing_right",
+        "wing_left"
+      ],
+      "loop": [
+        1.4,
+        7.4
+      ],
+      "with": []
+    },
+    "sleep": {
+      "play": "action",
+      "length": 19.3,
+      "loops": false,
+      "parts": [
+        "body",
+        "head",
+        "neck",
+        "tail",
+        "wing_left",
+        "wing_right",
+        "wing_tip_left",
+        "wing_tip_right"
+      ],
+      "claims": [
+        "body",
+        "neck",
+        "head",
+        "tail",
+        "wing_right",
+        "wing_left",
+        "leg_right",
+        "leg_left"
+      ],
+      "loop": [
+        3.6,
+        9.6
+      ],
+      "with": [],
+      "hurry": {
+        "from": 12.5,
+        "to": 13.3,
+        "least": 0.4
+      }
+    }
+  }
+}
