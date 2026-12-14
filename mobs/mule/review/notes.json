@@ -30,7 +30,7 @@
     }
   ],
   "mob": "mule",
-  "next": 14,
+  "next": 16,
   "notes": [
     {
       "camera": null,
@@ -980,6 +980,75 @@
         "at": "2026-12-14T17:29:07Z",
         "change": "1c48b5e2468d",
         "text": "Built D: the skull's back sits 1 behind the crest's front edge (poll 1, was 2 in B), so the face is 1 longer than B; the mane's box moved 2 up its slot, its top end behind the skull's back, so no notch shows. The foal got the same: poll 1 kept, mane 1 up. No new parts. check: 0 problems."
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": ""
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 896,
+        "part": null,
+        "pitch": 12.0,
+        "time": 0.0,
+        "width": 660,
+        "yaw": 266.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-14T17:29:26Z",
+      "model": "mule.bbmodel",
+      "number": 14,
+      "page_lang": "en",
+      "point": null,
+      "reply": {
+        "at": "2026-12-14T17:30:26Z",
+        "change": "c0af7f42b21c",
+        "text": "Built both side by side as a choice on the page: 2 = chest and rump as now, 1 = one piece 12x10x25 at the chest's height (in build.py as one_body, off for now). Pick one there."
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": "Show side by side what it would look like if chest and rump were just one piece",
+      "version": {
+        "built": "2026-12-14T17:26:37Z",
+        "hash": "30b110e3fb92"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": null,
+      "choice": {
+        "answer": "1",
+        "asked": "2026-12-14T17:30:25Z",
+        "options": [
+          {
+            "file": "options/two.bbmodel",
+            "label": "chest and rump (now)",
+            "letter": "2"
+          },
+          {
+            "file": "options/one.bbmodel",
+            "label": "one piece",
+            "letter": "1"
+          }
+        ],
+        "question": "Note 14: the body as now (chest 12x10x13 and rump 12x9x12) next to one piece, 12x10x25 at the chest's height, so the belly runs straight back and the hind end is 1 deeper. Everything else, the texture and the animations, are the same. Which one?"
+      },
+      "created": "2026-12-14T18:17:13Z",
+      "model": null,
+      "number": 15,
+      "page_lang": "en",
+      "point": null,
+      "reply": {
+        "at": "2026-12-14T18:18:07Z",
+        "change": "7eb730a2076a",
+        "text": "Built 1: chest and rump are one box, 12x10x25 at the chest's height (the foal 8x7x16 the same way); the belly runs straight back, the hind end 1 deeper. Legs, neck, tail, texture and clips unchanged; the lying pose still clears the ground. check: 0 problems."
       },
       "stage": "animated",
       "status": "resolved",

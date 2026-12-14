@@ -77,13 +77,13 @@ TAIL_LIFT = -4    # the tail hangs nearly straight down along the buttocks
 # columns' width and their x inset from the body's side, the knee and hock height `joint`;
 # thigh: the thigh and gaskin muscle box behind the hind column (as the red deer's), 1 out of the
 # rump's side and 2 below it (note 3); dock, hair: the tail's boxes.
-ADULT = dict(top=24, chest=(12, 10, 13), rump=(12, 9, 12), front=-13, ridge=(8, 1, (-5, 10)),
+ADULT = dict(one_body=True, top=24, chest=(12, 10, 13), rump=(12, 9, 12), front=-13, ridge=(8, 1, (-5, 10)),
              neck=(6, 7, 11), neck_drop=4, mane=3, mane_lift=2, poll=1, skull=(6, 6, 7), muzzle=(4, 5, 6), ear=(2, 6, 1),
              leg=(3, 1), joint=8, thigh=(4, 8, 7), dock=(2, 5, 2), hair=(2, 9, 2))
 # The foal of a few months: withers 16 (0.67 of the adult's), the body 16 long (0.64), legs long (10
 # of the 16 under the chest, against 14 of 24), legs 2 wide, a big head (9 long against a body of 16,
 # 0.56), big ears, a short brush of a mane and a short tail.
-FOAL = dict(top=16, chest=(8, 7, 8), rump=(8, 6, 8), front=-8, ridge=(4, 1, (-3, 6)),
+FOAL = dict(one_body=True, top=16, chest=(8, 7, 8), rump=(8, 6, 8), front=-8, ridge=(4, 1, (-3, 6)),
             neck=(4, 5, 7), neck_drop=3, mane=2, mane_lift=1, poll=1, skull=(6, 5, 5), muzzle=(4, 4, 4), ear=(2, 5, 1),
             leg=(2, 1), joint=6, thigh=(3, 5, 5), dock=(2, 3, 2), hair=(2, 6, 2))
 BODY = {None: ADULT, "young": FOAL}
@@ -114,7 +114,11 @@ def build(form=None):
     mob = Model("mule")
 
     body = mob.add(Part("body", pivot=(0, (m["chest_bottom"] + top_y) // 2, 0)))
-    for name, (w, h, l), z in (("chest", d["chest"], front), ("rump", d["rump"], m["rump_front"])):
+    trunk = (("chest", d["chest"], front), ("rump", d["rump"], m["rump_front"]))
+    if d.get("one_body"):   # note 14 (owner): chest and rump as one box, the chest's height, back to the croup
+        w, h, l = d["chest"]
+        trunk = (("chest", (w, h, m["back"] - front), front),)
+    for name, (w, h, l), z in trunk:
         body.add(Box(name, (w, h, l))).at((-w // 2, top_y - h, z))
     if d["ridge"]:   # a trial (owner): the back's ridge, so the top is not flat from the front
         w, h, (z0, z1) = d["ridge"]
