@@ -6,9 +6,62 @@
       "open_notes": [],
       "page_lang": "en",
       "stage": "concept"
+    },
+    {
+      "at": "2026-12-14T08:13:33Z",
+      "committed": "2026-12-14T08:13:48Z",
+      "kind": "ship",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "icon"
     }
   ],
   "mob": "meat_haunch",
-  "next": 1,
-  "notes": []
+  "next": 2,
+  "notes": [
+    {
+      "camera": null,
+      "created": "2026-12-14T08:11:57Z",
+      "model": null,
+      "number": 1,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-14T08:05:07Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Dark rim"
+              ],
+              "text": ""
+            },
+            "header": "Outline",
+            "kind": "single",
+            "options": [
+              {
+                "description": "The darkest flesh step around the whole outline, also around the fat and the bone (bone's darkest step there)",
+                "label": "Dark rim",
+                "recommended": true
+              },
+              {
+                "description": "Shading only, like the ribs",
+                "label": "No rim",
+                "recommended": false
+              }
+            ],
+            "question": "Should the haunch get a closed dark rim around its outline, as vanilla's food sprites have? The ribs (#240) have none; the chop (#243) has one in the meat's darkest step."
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-14T08:13:27Z",
+        "change": "f2b69920042f",
+        "text": "Drawn with the dark rim: flesh step 0 around the meat and the fat, bone step 0 around the bone."
+      },
+      "stage": "icon",
+      "status": "resolved",
+      "text": ""
+    }
+  ]
 }
