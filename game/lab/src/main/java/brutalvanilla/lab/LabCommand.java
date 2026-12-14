@@ -71,7 +71,8 @@ final class LabCommand {
 			source.sendFailure(Component.literal(e.getMessage()));
 			return 0;
 		}
-		source.sendSuccess(() -> Component.literal(bison.size() + " bison"), false);
+		source.sendSuccess(() -> Component.literal(bison.size() + " bison, phases "
+				+ bison.stream().map(Bison::phase).toList()), false);
 		return bison.size();
 	}
 }

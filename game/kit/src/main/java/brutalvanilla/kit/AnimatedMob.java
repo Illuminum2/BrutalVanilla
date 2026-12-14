@@ -80,7 +80,9 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 	private long hurriedTick = NEVER;
 	/** Clip time of the current action at the last server tick, for its marks; NaN before its first. */
 	private float markTime = Float.NaN;
-	private @Nullable MarkListener markListener;
+	private @Nullable ActionListener listener;
+	/** The phase last reported to the listener. */
+	private Phase reportedPhase = Phase.NONE;
 	private @Nullable Vec3 moveTarget;
 	private float moveSpeed;
 	/** A move that has not arrived by this game tick (twice its time, plus a second) is given up. */
@@ -120,9 +122,11 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 		if (action != null) {
 			travel(action, now);
 			marks(action, now);
+			reportPhase(action, null);
 			if (now / TICKS_PER_SECOND >= actionState().endsAt()) {
 				hurriedTick = entityData.get(DATA_ACTION_HURRY);
 				clearAction();
+				reportPhase(action, hurriedTick == NEVER ? End.PLAYED_OUT : End.HURRIED);
 			}
 		}
 		Request next = waiting;
@@ -176,7 +180,7 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 		float before = markTime;
 		float after = state.playTime(now / TICKS_PER_SECOND);
 		markTime = after;
-		MarkListener listener = markListener;
+		ActionListener listener = this.listener;
 		if (listener == null) {
 			return;
 		}
@@ -278,6 +282,7 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 		if (request.release()) {
 			entityData.set(DATA_ACTION_RELEASE, level().getGameTime());
 		}
+		reportPhase(request.action(), null);
 		if (moveTarget != null && !mayMoveAt(moveSpeed)) {
 			stopMove();
 			getMoveControl().setWait();
@@ -300,29 +305,104 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 
 	@Override
 	public void release() {
-		if (isHeld()) {
+		Clip action = action();
+		if (action != null && isHeld()) {
 			entityData.set(DATA_ACTION_RELEASE, level().getGameTime());
+			reportPhase(action, null);
 		}
 	}
 
 	@Override
 	public void hurry(float budget) {
-		if (action() != null && entityData.get(DATA_ACTION_HURRY) == NEVER) {
+		Clip action = action();
+		if (action != null && mayHurry()) {
 			entityData.set(DATA_ACTION_BUDGET, budget);
 			entityData.set(DATA_ACTION_HURRY, level().getGameTime());
+			reportPhase(action, null);
 		}
 	}
 
 	@Override
 	public void cut() {
+		Clip action = action();
 		entityData.set(DATA_ACTION_CUT, level().getGameTime());
 		waiting = null;
 		clearAction();
+		if (action != null) {
+			reportPhase(action, End.CUT);
+		}
 	}
 
 	@Override
-	public void onMark(@Nullable MarkListener listener) {
-		markListener = listener;
+	public void listen(@Nullable ActionListener listener) {
+		this.listener = listener;
+	}
+
+	/** Server: tells the listener of a change of phase since the last report; {@code end} for a change to none. */
+	private void reportPhase(Clip action, @Nullable End end) {
+		Phase from = reportedPhase;
+		Phase to = phase();
+		if (to == from) {
+			return;
+		}
+		reportedPhase = to;
+		ActionListener listener = this.listener;
+		if (listener != null) {
+			listener.phase(action, from, to, to == Phase.NONE ? end : null);
+		}
+	}
+
+	@Override
+	public Phase phase() {
+		ActionState state = actionState();
+		Clip action = state.clip();
+		if (action == null) {
+			return Phase.NONE;
+		}
+		if (!Double.isNaN(state.hurry())) {
+			return Phase.HURRIED;
+		}
+		if (!Double.isNaN(state.release())) {
+			return Phase.OUT;
+		}
+		float wayIn = action.hasLoop() ? action.loopStart() : action.length();
+		return state.playTime(now()) < wayIn ? Phase.IN : Phase.HOLD;
+	}
+
+	@Override
+	public float secondsLeftIfReleased() {
+		ActionState state = actionState();
+		if (state.clip() == null) {
+			return 0.0F;
+		}
+		double now = now();
+		if (state.held()) {
+			state = new ActionState(state.clip(), state.start(), now, state.hurry(), state.budget(), state.cut());
+		}
+		return (float) Math.max(0, state.endsAt() - now);
+	}
+
+	@Override
+	public float secondsLeftIfHurried(float budget) {
+		ActionState state = actionState();
+		if (state.clip() == null) {
+			return 0.0F;
+		}
+		double now = now();
+		if (Double.isNaN(state.hurry())) {
+			state = new ActionState(state.clip(), state.start(), state.release(), now, budget, state.cut());
+		}
+		return (float) Math.max(0, state.endsAt() - now);
+	}
+
+	@Override
+	public boolean mayHurry() {
+		return action() != null && entityData.get(DATA_ACTION_HURRY) == NEVER;
+	}
+
+	/** Seconds of game time now. */
+	private double now() {
+		return level().getGameTime() / TICKS_PER_SECOND;
 	}
 
 	private void clearAction() {
@@ -476,6 +556,7 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 			Clip action = rig.clips().stream().filter(c -> c.name().equals(name)).findFirst().orElse(null);
 			if (action != null && action.play() == Clip.Play.ACTION && action.hasLoop()) {
 				startAt(action, level().getGameTime() - ticks(action.loopStart()));
+				reportedPhase = phase();
 			}
 		});
 	}

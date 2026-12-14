@@ -1,5 +1,6 @@
 package brutalvanilla.lab;
 
+import brutalvanilla.anim.Clip;
 import brutalvanilla.kit.AnimatedMob;
 import brutalvanilla.lab.gen.BisonPlay;
 import net.minecraft.world.entity.EntityType;
@@ -7,17 +8,29 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.Level;
+import org.jspecify.annotations.Nullable;
 
 /**
  * The bison as a test subject for the game kit: its generated play data and nothing else. It has no goals and no
- * behaviour; the {@code /lab} command and the tests drive it. The marks its actions pass are logged.
+ * behaviour; the {@code /lab} command and the tests drive it. The marks and phase changes of its actions are logged.
  */
 public final class Bison extends AnimatedMob {
 	private static final double MOVEMENT_SPEED = 0.2;
 
 	public Bison(EntityType<? extends Bison> type, Level level) {
 		super(type, level, BisonPlay.RIG);
-		onMark((action, mark) -> LabMod.LOGGER.info("Bison {}: mark {} of {}", getId(), mark, action.name()));
+		listen(new ActionListener() {
+			@Override
+			public void mark(Clip action, String mark) {
+				LabMod.LOGGER.info("Bison {}: mark {} of {}", getId(), mark, action.name());
+			}
+
+			@Override
+			public void phase(Clip action, Phase from, Phase to, @Nullable End end) {
+				LabMod.LOGGER.info("Bison {}: {} {} -> {}{}", getId(), action.name(), from, to,
+						end == null ? "" : " (" + end + ")");
+			}
+		});
 	}
 
 	public static AttributeSupplier.Builder createAttributes() {

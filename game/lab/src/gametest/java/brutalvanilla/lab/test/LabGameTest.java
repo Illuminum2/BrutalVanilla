@@ -2,6 +2,9 @@ package brutalvanilla.lab.test;
 
 import brutalvanilla.anim.Clip;
 import brutalvanilla.kit.AnimatedMob;
+import brutalvanilla.kit.MobAnimation;
+import brutalvanilla.kit.MobAnimation.End;
+import brutalvanilla.kit.MobAnimation.Phase;
 import brutalvanilla.lab.Bison;
 import brutalvanilla.lab.LabMod;
 import brutalvanilla.lab.gen.BisonPlay;
@@ -17,6 +20,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Server game tests of the game kit's server side, on the lab bison: one action at a time with one waiting, the ways
@@ -307,7 +311,12 @@ public final class LabGameTest {
 	public void attackDeliversItsHitMarkOnce(GameTestHelper helper) {
 		Bison bison = spawn(helper);
 		List<Long> hits = new ArrayList<>();
-		bison.onMark((action, mark) -> hits.add(helper.getLevel().getGameTime() - startTick(bison)));
+		bison.listen(new MobAnimation.ActionListener() {
+			@Override
+			public void mark(Clip action, String mark) {
+				hits.add(helper.getLevel().getGameTime() - startTick(bison));
+			}
+		});
 		bison.play("attack");
 		float at = bison.rig().clip("attack").mark("hit");
 		helper.runAfterDelay(AnimatedMob.ticks(bison.rig().clip("attack").length()) + 2, () -> {
@@ -347,6 +356,263 @@ public final class LabGameTest {
 							"sleep restarted from its beginning: " + into + " s in");
 				})
 				.thenSucceed();
+	}
+
+	// --- Phases and early exits, on sleep (loop section 4 to 10 s, hurry stretch 12.8 to 16.6 s, least 1.2 s) -----
+
+	/** Held, sleep reports in, hold at its loop section's start, out at the release and none when it has played out. */
+	@GameTest(maxTicks = 500)
+	public void phasesOfStartHoldAndRelease(GameTestHelper helper) {
+		Bison bison = spawn(helper);
+		Clip sleep = bison.rig().clip("sleep");
+		Events events = Events.on(bison, helper);
+		long start = now(helper);
+		bison.start("sleep");
+		long[] end = {-1};
+		helper.startSequence()
+				.thenExecuteAfter(ticksIntoHold(sleep), () -> {
+					helper.assertTrue(bison.phase() == Phase.HOLD, "not holding: " + bison.phase());
+					end[0] = now(helper) + Math.round(bison.secondsLeftIfReleased() * 20);
+					bison.release();
+				})
+				.thenWaitUntil(() -> helper.assertTrue(bison.action() == null, "sleep still on"))
+				.thenExecute(() -> {
+					events.expect(helper, 0, start, Phase.NONE, Phase.IN, null);
+					events.expect(helper, 1, start + AnimatedMob.ticks(sleep.loopStart()), Phase.IN, Phase.HOLD, null);
+					events.expect(helper, 2, start + ticksIntoHold(sleep), Phase.HOLD, Phase.OUT, null);
+					events.expect(helper, 3, end[0], Phase.OUT, Phase.NONE, End.PLAYED_OUT);
+					events.count(helper, 4);
+				})
+				.thenSucceed();
+	}
+
+	/** Hurried from the hold, sleep ends within max(budget, least), as the query said, with its phases in order. */
+	@GameTest(maxTicks = 300)
+	public void hurryFromTheHoldEndsWithinMaxOfBudgetAndLeast(GameTestHelper helper) {
+		Bison bison = spawn(helper);
+		Clip sleep = bison.rig().clip("sleep");
+		float budget = 0.4F;
+		Events events = Events.on(bison, helper);
+		bison.start("sleep");
+		long[] hurry = {-1};
+		long[] end = {-1};
+		helper.startSequence()
+				.thenExecuteAfter(ticksIntoHold(sleep), () -> {
+					helper.assertTrue(bison.mayHurry(), "a held sleep may not be hurried");
+					hurry[0] = now(helper);
+					end[0] = hurry[0] + Math.round(bison.secondsLeftIfHurried(budget) * 20);
+					bison.hurry(budget);
+					helper.assertFalse(bison.mayHurry(), "a hurried sleep may be hurried again");
+				})
+				.thenWaitUntil(() -> helper.assertTrue(bison.action() == null, "sleep still on"))
+				.thenExecute(() -> {
+					events.expect(helper, 2, hurry[0], Phase.HOLD, Phase.HURRIED, null);
+					events.expect(helper, 3, end[0], Phase.HURRIED, Phase.NONE, End.HURRIED);
+					long took = end[0] - hurry[0];
+					helper.assertTrue(took <= AnimatedMob.ticks(Math.max(budget, sleep.hurryLeast())) + 1,
+							"the hurry took " + took + " ticks");
+				})
+				.thenSucceed();
+	}
+
+	/**
+	 * Hurried on the way in, at half its loop section's start, sleep plays the way in backwards: it ends after
+	 * max(budget, least) * t / loop start, its clip time going down from where it was.
+	 */
+	@GameTest(maxTicks = 200)
+	public void hurryOnTheWayInTakesTheBackwardWay(GameTestHelper helper) {
+		Bison bison = spawn(helper);
+		Clip sleep = bison.rig().clip("sleep");
+		float budget = 0.4F;
+		int into = AnimatedMob.ticks(sleep.loopStart()) / 2;
+		float t = into / 20.0F;
+		long backward = Math.round(Math.min(t, Math.max(budget, sleep.hurryLeast()) * t / sleep.loopStart()) * 20);
+		Events events = Events.on(bison, helper);
+		bison.start("sleep");
+		long[] hurry = {-1};
+		long[] predicted = {-1};
+		float[] times = new float[2];
+		float[] weights = new float[2];
+		helper.startSequence()
+				.thenExecuteAfter(into, () -> {
+					helper.assertTrue(bison.phase() == Phase.IN, "not on the way in: " + bison.phase());
+					hurry[0] = now(helper);
+					predicted[0] = Math.round(bison.secondsLeftIfHurried(budget) * 20);
+					bison.hurry(budget);
+				})
+				.thenExecuteAfter(Math.max(1, (int) backward / 2), () -> {
+					int n = bison.actionState().sample(now(helper) / 20.0, times, weights);
+					helper.assertTrue(n == 1 && times[0] < t, "not playing backwards: clip time " + times[0]
+							+ ", hurried at " + t);
+				})
+				.thenWaitUntil(() -> helper.assertTrue(bison.action() == null, "sleep still on"))
+				.thenExecute(() -> {
+					events.expect(helper, 1, hurry[0], Phase.IN, Phase.HURRIED, null);
+					events.expect(helper, 2, hurry[0] + backward, Phase.HURRIED, Phase.NONE, End.HURRIED);
+					helper.assertTrue(Math.abs(predicted[0] - backward) <= 1, "the query said " + predicted[0]
+							+ " ticks, the backward way takes " + backward);
+				})
+				.thenSucceed();
+	}
+
+	/** A second hurry, with a shorter budget, changes nothing: the first stands. */
+	@GameTest(maxTicks = 300)
+	public void aSecondHurryDoesNotShortenTheFirst(GameTestHelper helper) {
+		Bison bison = spawn(helper);
+		Clip sleep = bison.rig().clip("sleep");
+		bison.start("sleep");
+		helper.startSequence()
+				.thenExecuteAfter(ticksIntoHold(sleep), () -> {
+					bison.hurry(3.0F);
+					float left = bison.secondsLeftIfHurried(0.1F);
+					double endsAt = bison.actionState().endsAt();
+					bison.hurry(0.1F);
+					helper.assertTrue(bison.actionState().endsAt() == endsAt, "the second hurry changed the end");
+					helper.assertTrue(Math.abs(left - (endsAt - now(helper) / 20.0)) < 1e-3,
+							"the query did not keep the first hurry: " + left);
+				})
+				.thenSucceed();
+	}
+
+	/** Asked for on the way in, graze waits behind the hurried sleep and starts once sleep's end is reported. */
+	@GameTest(maxTicks = 200)
+	public void aWaitingActionStartsAfterAnEarlyExit(GameTestHelper helper) {
+		Bison bison = spawn(helper);
+		Clip sleep = bison.rig().clip("sleep");
+		Events events = Events.on(bison, helper);
+		bison.start("sleep");
+		helper.startSequence()
+				.thenExecuteAfter(AnimatedMob.ticks(sleep.loopStart()) / 2, () -> {
+					bison.start("graze");
+					helper.assertTrue(bison.phase() == Phase.HURRIED && bison.hasWaiting(), "graze is not waiting");
+				})
+				.thenWaitUntil(() -> helper.assertTrue(is(bison, "graze"), "graze not started"))
+				.thenExecute(() -> {
+					events.count(helper, 4);
+					Event ended = events.get(2);
+					Event started = events.get(3);
+					helper.assertTrue(ended.action().equals("sleep") && ended.end() == End.HURRIED, "not " + ended);
+					helper.assertTrue(started.action().equals("graze") && started.to() == Phase.IN
+							&& started.tick() >= ended.tick(), "graze " + started + " after " + ended);
+				})
+				.thenSucceed();
+	}
+
+	/** A cut reports the action's end in the call itself. */
+	@GameTest
+	public void cutReportsTheEndAtOnce(GameTestHelper helper) {
+		Bison bison = spawn(helper);
+		Events events = Events.on(bison, helper);
+		bison.start("sleep");
+		bison.cut();
+		events.expect(helper, 1, now(helper), Phase.IN, Phase.NONE, End.CUT);
+		helper.assertTrue(bison.phase() == Phase.NONE, "phase after the cut: " + bison.phase());
+		helper.succeed();
+	}
+
+	/** A played action is out from its start: it never reports the way in or the hold. */
+	@GameTest(maxTicks = 200)
+	public void aPlayedActionIsOutFromItsStart(GameTestHelper helper) {
+		Bison bison = spawn(helper);
+		Events events = Events.on(bison, helper);
+		bison.play("graze");
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(bison.action() == null, "graze still on"))
+				.thenExecute(() -> {
+					events.count(helper, 2);
+					helper.assertTrue(events.get(0).to() == Phase.OUT && events.get(1).end() == End.PLAYED_OUT,
+							"played graze reported " + events.get(0) + ", " + events.get(1));
+				})
+				.thenSucceed();
+	}
+
+	/** A move asked for during sleep's way in hurries it out backwards; the bison walks only once it is over. */
+	@GameTest(maxTicks = 200)
+	public void moveOnTheWayInHurriesTheActionOut(GameTestHelper helper) {
+		Bison bison = spawnForMove(helper);
+		moveDuring(helper, bison, AnimatedMob.ticks(bison.rig().clip("sleep").loopStart()) / 2, false);
+	}
+
+	/** A move asked for while sleep plays out after its release hurries it out; the bison walks once it is over. */
+	@GameTest(maxTicks = 300)
+	public void moveOnTheWayOutHurriesTheActionOut(GameTestHelper helper) {
+		Bison bison = spawnForMove(helper);
+		moveDuring(helper, bison, ticksIntoHold(bison.rig().clip("sleep")), true);
+	}
+
+	/**
+	 * Starts sleep, after {@code ticks} (releasing it first, if {@code release}) asks for a walk: sleep allows no gait,
+	 * so it is hurried, the bison stays put until it is over and then walks.
+	 */
+	private static void moveDuring(GameTestHelper helper, Bison bison, int ticks, boolean release) {
+		bison.start("sleep");
+		Vec3[] from = new Vec3[1];
+		helper.startSequence()
+				.thenExecuteAfter(ticks, () -> {
+					if (release) {
+						bison.release();
+					}
+					from[0] = bison.position();
+					moveAhead(bison, bison.gaitSpeed("walk"));
+				})
+				.thenExecuteAfter(1, () -> helper.assertTrue(bison.phase() == Phase.HURRIED,
+						"the move did not hurry sleep: " + bison.phase()))
+				.thenWaitUntil(() -> helper.assertTrue(bison.action() == null, "sleep still on"))
+				.thenExecute(() -> helper.assertTrue(horizontal(bison.position().subtract(from[0])) < 0.01,
+						"moved during the hurry"))
+				.thenExecuteAfter(30, () -> helper.assertTrue(horizontal(bison.position().subtract(from[0])) > 0.5,
+						"did not walk after sleep"))
+				.thenSucceed();
+	}
+
+	/** A second into sleep's loop section. */
+	private static int ticksIntoHold(Clip sleep) {
+		return AnimatedMob.ticks(sleep.loopStart()) + 20;
+	}
+
+	private static long now(GameTestHelper helper) {
+		return helper.getLevel().getGameTime();
+	}
+
+	private record Event(long tick, String action, Phase from, Phase to, @Nullable End end) {
+	}
+
+	/** Records an animated mob's phase changes with their game ticks. */
+	private static final class Events implements MobAnimation.ActionListener {
+		private final List<Event> events = new ArrayList<>();
+		private final GameTestHelper helper;
+
+		private Events(GameTestHelper helper) {
+			this.helper = helper;
+		}
+
+		static Events on(Bison bison, GameTestHelper helper) {
+			Events events = new Events(helper);
+			bison.listen(events);
+			return events;
+		}
+
+		@Override
+		public void phase(Clip action, Phase from, Phase to, @Nullable End end) {
+			events.add(new Event(now(helper), action.name(), from, to, end));
+		}
+
+		Event get(int i) {
+			return events.get(i);
+		}
+
+		void count(GameTestHelper helper, int n) {
+			helper.assertTrue(events.size() == n, "phase events: " + events);
+		}
+
+		/** Event {@code i} is that change, within one tick of {@code tick}. */
+		void expect(GameTestHelper helper, int i, long tick, Phase from, Phase to, @Nullable End end) {
+			helper.assertTrue(events.size() > i, "no event " + i + ": " + events);
+			Event e = events.get(i);
+			helper.assertTrue(e.from() == from && e.to() == to && e.end() == end && Math.abs(e.tick() - tick) <= 1,
+					"event " + i + " is " + e + ", expected " + from + " -> " + to + " " + end + " at " + tick
+							+ " (all: " + events + ")");
+		}
 	}
 
 	private static boolean is(Bison bison, String action) {

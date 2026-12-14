@@ -22,10 +22,35 @@ public interface MobAnimation {
 	/** Seconds a hurry the kit gives itself may take (the action's {@code least} may make it longer). */
 	float DEFAULT_HURRY = 0.25F;
 
-	/** Called on the server tick an action's clip time passes one of its marks (not once it is hurried). */
-	@FunctionalInterface
-	interface MarkListener {
-		void mark(Clip action, String mark);
+	/**
+	 * Where the current action is. Held: {@link #IN} until its loop section's start, then {@link #HOLD} (round the loop
+	 * section). A clip without a loop section is {@link #IN} until its end and then {@link #HOLD} on its last pose until
+	 * it is released or hurried. Released, whether by {@link #release} or from its start by {@link #play}:
+	 * {@link #OUT}, also while it finishes the current round of its loop section (a played action never is in
+	 * {@link #IN} or {@link #HOLD}). Hurried, from any phase: {@link #HURRIED}.
+	 */
+	enum Phase {
+		NONE, IN, HOLD, OUT, HURRIED
+	}
+
+	/** How an action ended: it played out after a release, its hurry played out, or it was cut. */
+	enum End {
+		PLAYED_OUT, HURRIED, CUT
+	}
+
+	/** Server events of the actions: marks passed and phase changes, each in the tick or call that caused it. */
+	interface ActionListener {
+		/** The action's clip time passed one of its marks (not once it is hurried). */
+		default void mark(Clip action, String mark) {
+		}
+
+		/**
+		 * The action's phase changed from {@code from} to {@code to}: one call per change, in order. {@code end} says how
+		 * it ended when {@code to} is {@link Phase#NONE}, null otherwise. A new action reports {@code NONE} to its first
+		 * phase when it starts, a waiting one in the tick it starts.
+		 */
+		default void phase(Clip action, Phase from, Phase to, @Nullable End end) {
+		}
 	}
 
 	/** Walks straight to {@code target} at {@code blocksPerSecond}; replaces any move under way. */
@@ -51,7 +76,10 @@ public interface MobAnimation {
 	/** Lets the held action play on to its end; nothing if none is held. */
 	void release();
 
-	/** Hurries the action out within {@code budget} seconds (at least its {@code least}); nothing if none plays. */
+	/**
+	 * Hurries the action out within {@code budget} seconds (at least its {@code least}); nothing if none plays or it is
+	 * already hurried (the first hurry stands, also against a shorter budget).
+	 */
 	void hurry(float budget);
 
 	/** Stops the action at once and drops the waiting one; clients freeze it and fade it out. */
@@ -66,8 +94,24 @@ public interface MobAnimation {
 	/** Whether an action waits for the current one to play out. */
 	boolean hasWaiting();
 
-	/** Sets who receives the actions' marks; null for nobody. */
-	void onMark(@Nullable MarkListener listener);
+	/** Sets who receives the actions' marks and phase changes; null for nobody. */
+	void listen(@Nullable ActionListener listener);
+
+	/** The current action's phase. */
+	Phase phase();
+
+	/** Seconds until the action is over if released now (as it stands if it is already leaving); 0 for none. */
+	float secondsLeftIfReleased();
+
+	/**
+	 * Seconds until the action is over if hurried now with {@code budget}, by the same arithmetic the player plays it
+	 * with (its {@code least}, the backward way out of the way in). An action already hurried keeps its hurry, so this
+	 * is its time left. 0 for none.
+	 */
+	float secondsLeftIfHurried(float budget);
+
+	/** Whether {@link #hurry} would change anything: there is an action and it is not hurried yet. */
+	boolean mayHurry();
 
 	/** Locks the ears onto {@code target}, or with null lets them go (a game-driven adder, synced to clients). */
 	void earTarget(@Nullable Entity target);
