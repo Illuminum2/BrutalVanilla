@@ -8,7 +8,7 @@ The game side of BrutalVanilla, as source: what a mob needs to run in Minecraft
 |---|---|
 | `anim/` | The animation player: plays a mob's clips in layers (gait, action, gestures, ambients), the same on server and client, and `PlayData`, the form the generator writes play data in. Plain Java, package `brutalvanilla.anim` |
 | `kit/` | Fabric mod `brutalvanilla-kit`, the generic game side of an animated mob. Server: `MobAnimation` (a move and an action: start, play, release, hurry, cut; marks as events; the `with` rule) on `AnimatedMob`, which syncs the action, keeps one waiting, travels and saves a held action, and its `BodyShape` (below). Client: `AnimatedMobRenderer` and `AnimatedModel` over the generated classes, with head look, ear lock and blinking, and the hit shapes drawn as outlines when the mod turns them on. Carries `anim` in its jar |
-| `lab/` | Dev-only Fabric mod `brutalvanilla-lab`: the bison on the kit, with no behaviour, driven by `/lab` (`walk`, `trot`, `run [blocks]`; `start`, `play <action>`; `release`; `hurry [budget]`; `cut`) on every bison within 32 blocks. It draws the hit shapes always; `/labhitboxes` (or `/labhitboxes false`) turns them off. `/lab review` asks a tester questions about what they see ([Review](#review)). Its GameTests test the kit |
+| `lab/` | Dev-only Fabric mod `brutalvanilla-lab`: the bison on the kit, with no behaviour, in a ready test world with an in-game review of its scenes for a tester and an agent ([Review](#review)); `/lab` drives every bison within 32 blocks by hand. Its GameTests test the kit |
 
 ## Build and test
 
@@ -21,10 +21,10 @@ JAVA_HOME=$(/usr/libexec/java_home -v 25) ./gradlew test
 
 | Command | Does |
 |---|---|
-| `./gradlew test` | JUnit: the player's timing (`anim`) and the bison's play data (`lab`) |
-| `./gradlew :lab:runGameTest` | The kit's server GameTests on the bison |
-| `./gradlew :lab:runClientGameTest` | Renders the bison grazing; the shot goes to `lab/build/run/clientGameTest/screenshots/` |
-| `./gradlew :lab:runClient` | The game with the lab; make a world, `/summon brutalvanilla-lab:bison`, then `/lab ...` |
+| `./gradlew test` | JUnit: the player's timing (`anim`), the bison's play data and the scene files (`lab`) |
+| `./gradlew :lab:runGameTest` | The kit's server GameTests on the bison, and the review's (scenes, stage, records) |
+| `./gradlew :lab:runClientGameTest` | Renders the bison grazing, and opens the lab's world with no input (the review panel's shot); shots go to `lab/build/run/clientGameTest/screenshots/` |
+| `./gradlew :lab:runClient` | The game, straight into the lab's world with its review ([Review](#review)) |
 
 Build output stays in the ignored `build/` folders.
 
@@ -69,47 +69,105 @@ and other projectiles and the spear's reach through one mixin on
 
 ## Review
 
-The lab asks a tester in the game explicit questions and keeps the answers in
-a file an agent can read. Chat and commands only; all of it runs on the server.
+The lab is a review in the game: a tester goes through **scenes** (the bison
+in one situation on a stage made for it) and answers each scene's yes / no
+questions with the arrow keys; an agent reads the answers from files and can
+change the scenes while the game runs. No commands.
+
+### The tester
+
+`./gradlew :lab:runClient` opens the **lab's world** by itself (made the first
+time: superflat, creative, cheats on, always midday and clear, peaceful, no
+mobs but the bison) and skips the first-start screens on the way. In the world
+a panel at the top left shows the scene (`Scene 3 / 11`), what to look at, the
+question, the bison's state (action, phase, gait, box height) and the keys:
+
+| Key | Does |
+|---|---|
+| Left / Right | The scene before / after (builds its stage, puts a fresh bison on it, places you at its camera) |
+| Up / Down | Answers the question yes / no, then the next question, then the next scene |
+| R | Replays the scene from the start, you staying where you are |
+| N | A note to the question shown: type, Enter saves, Escape drops |
+| H | Shows or hides the hit boxes (shown at the start) |
+| Enter, twice | Ship: done with this round |
+
+The keys can be changed under Controls, *Lab review*. The `/lab` command
+(`walk`, `trot`, `run [blocks]`; `start`, `play <action>`; `release`;
+`hurry [budget]`; `cut`; `exit <mode>`) is still there for trying things by
+hand.
+
+### The files
+
+All in `lab-review/` in the game directory (`lab/run/lab-review/` under
+`runClient`):
+
+| File | Holds |
+|---|---|
+| `feedback.jsonl` | Appended, one JSON object per line: `kind` (`answer`, `note`, `ship`), `scene`, `question` and `text` (the question as shown; null for a ship or a note after the scene's last question), `answer` (`yes`, `no` or null), `note`, `time` (UTC, ISO 8601), `player`, and `mob`, the bison at that moment: `action` (or null), `phase` (`none`, `in`, `hold`, `out`, `hurried`), `gait` (`stand` with no move), `boxHeight`, `hitParts`, `playFormat`, `labVersion` |
+| `state.json` | The review now, rewritten when it changes (at most once a second): `updated`, `scene`, `question`, `setUp`, `mob`, `scenes` (`source`, and `error` for a broken scene file), `tester` (`present`, `name`), `answered`, `open`, `shipped`, `notice` |
+| `scenes.json` | The agent's scenes, replacing the lab's own while it is there |
+
+```json
+{"kind":"answer","scene":"asleep","question":"box","text":"Has the box come down with it, ...","answer":"no","note":null,"time":"2026-12-14T09:30:04.873Z","player":"Dev","mob":{"action":"sleep","phase":"hold","gait":"stand","boxHeight":1.4,"hitParts":true,"playFormat":3,"labVersion":"0.1.0"}}
+```
+
+### Scenes
+
+A scene file is a list of scenes (the lab's own:
+`lab/src/main/resources/brutalvanilla/lab/scenes.json`):
+
+```json
+{
+  "id": "stand-up",
+  "title": "Waking under a roof",
+  "what": "The bison sleeps under a roof of slabs too low to stand under, and is woken. ...",
+  "stage": [{"piece": "roof", "height": 1.5, "size": 5}],
+  "setup": ["stand", "start sleep", "wait hold", "wait 20", "release"],
+  "camera": "side",
+  "questions": [{"id": "stays-low", "text": "While the roof was there, did it stay low, ...?"}]
+}
+```
+
+`id` is one word, `title` a few words, `what` says what the tester sees;
+phrase questions so that yes means it looks right. `camera` is `side`
+(default), `front`, `back` or `above`, seen from the bison, which stands on
+the pad's centre facing east. `setup` is lab steps run in order:
+`walk|trot|run [blocks]`, `start|play <action>`, `release`, `hurry [budget]`,
+`cut`, `stand` (ends the move and cuts the action), `wait <ticks>` and
+`wait <phase>` (gives up after 30 s). `stage` is pieces on a 25 by 25 pad of
+flat grass, each with its parameters (blocks; left out, the default):
+
+| Piece | Parameters (default, range) |
+|---|---|
+| `pool` | `size` 5 (1 to 21), `depth` 1 (1 to 2): water around the bison |
+| `roof` | `height` 2 (1 to 8, in half blocks): the slabs' underside above the grass; `size` 5 (1 to 21) |
+| `wall` | `distance` 4 (2 to 11) ahead, `length` 7 (1 to 21), `height` 2 (1 to 6) |
+| `trees` | `count` 4 (1 to 4) placeholder oaks at the pad's corners |
+| `slope` | `rise` 2 (1 to 6) over `length` 6 (2 to 9), from two blocks ahead |
+
+Loading is strict: an unknown field, piece, step or action, a value out of
+range or broken JSON refuses the whole file.
+
+### An agent's review round
+
+`tools/lab.py` (standard library only; `--game <dir>` for another game
+directory than `game/lab/run`):
 
 | Command | Does |
 |---|---|
-| `/lab review [topic]` | Starts a round on the nearest bison within 32 blocks (all questions, or one topic such as `hitbox` or `animation`). Each question's setup runs first, then the question shows in chat with clickable answers (yes, no, skip) and an *add a note* button; an answer moves to the next question; the end says how many were answered and where the file is. One round per player; a new one ends the old |
-| `/lab review stop` | Ends your round |
-| `/lab answer <question> <answer> [note...]` | Records an answer (what the buttons run; a script or the server console can run it too). Without a round it goes to the nearest bison |
-| `/lab note <text...>` | Adds a note alone to the question you answered last |
-| `/lab feedback` | Sums up the file: records per answer, the latest "no" answers with their notes, and the path |
+| `python3 tools/lab.py scenes <file>` | Checks a scene file with the lab's rules and installs it; the running lab picks it up within a second and starts a new round (the tester is told). A refused file is not installed |
+| `python3 tools/lab.py scenes --default` | Removes it: the lab's own scenes again |
+| `python3 tools/lab.py state` | What the review shows now, and a broken scene file's error |
+| `python3 tools/lab.py notes` | The answers, notes and ships not seen yet (remembered in `lab-review/notes.seen`) |
+| `python3 tools/lab.py notes --wait` | Waits up to 1.5 minutes for the next; prints `ARRIVED:` and them, or `NOTHING YET` with exit code 3: run it again |
 
-For the hit shapes: `/summon brutalvanilla-lab:bison`, stand next to it,
-`/lab review hitbox`, then click an answer under each question.
-
-**The file** is `lab-feedback/<mob>.jsonl` in the game directory
-(`lab/run/lab-feedback/bison.jsonl` under `runClient`; the GameTests write to
-`lab/build/run/gameTest/`). One JSON object per line, only ever appended:
-
-| Field | Holds |
-|---|---|
-| `question`, `topic`, `text` | The question's id, its topic and its text as asked |
-| `answer` | One of its answers, `skip`, or `note` for a note added alone (to the question named) |
-| `note` | The tester's note, or null |
-| `time`, `player` | When (UTC, ISO 8601) and who answered |
-| `state` | The bison at that moment: `action` (or null), `phase` (`none`, `in`, `hold`, `out`, `hurried`), `gait` (the lab's move under way, `stand` with none), `boxHeight` (blocks), `hitParts` (whether it has end boxes), `playFormat`, `labVersion` |
-
-```json
-{"question":"hitbox.sleep","topic":"hitbox","text":"The bison is lying asleep now. ...","answer":"no","note":"the box stays too high","time":"2026-12-14T09:30:04.873Z","player":"Dev","state":{"action":"sleep","phase":"hold","gait":"stand","boxHeight":1.4,"hitParts":true,"playFormat":3,"labVersion":"0.1.0"}}
-```
-
-**Adding a question**: add an object to
-`lab/src/main/resources/brutalvanilla/lab/questions.json` with `id` (one word,
-such as `hitbox.sleep`), `topic`, `text` (plain words for a tester who has
-never read the code; phrase it so that "yes" means it looks right), and
-optionally `setup` and `answers` (default `["yes", "no"]`; `skip` is always
-offered). `setup` is a list of lab steps run on the bison in order:
-`walk|trot|run [blocks]`, `start|play <action>`, `release`, `hurry [budget]`,
-`cut`, `stand` (ends the move and cuts the action), `wait <ticks>` and
-`wait <phase>` (gives up after 30 s and asks anyway). Start a setup with
-`stand` so the question does not depend on the one before. An unknown field,
-step or action, or a broken file, stops the game at load with the reason.
+A round: write the scenes for what changed, `scenes <file>`, ask the tester
+to start `./gradlew :lab:runClient` (or tell them the new round is in the
+running game), then `notes --wait` in a loop, answering in the conversation
+as notes come, until a `SHIPPED` line arrives. `state` shows where the tester
+is. Without an installed file the lab's own scenes run; a scene file that
+the lab refuses while running is reported on the panel and in `state.json`,
+and the scenes stay as they were.
 
 ## Licence
 
