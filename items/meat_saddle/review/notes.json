@@ -6,6 +6,13 @@
       "open_notes": [],
       "page_lang": "en",
       "stage": "concept"
+    },
+    {
+      "at": "2026-12-14T07:30:31Z",
+      "kind": "ship",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "icon"
     }
   ],
   "mob": "meat_saddle",
@@ -182,7 +189,7 @@
         "text": "All ten flesh ramps stay as shown; nothing changed."
       },
       "stage": "icon",
-      "status": "resolved",
+      "status": "accepted",
       "text": ""
     }
   ]
