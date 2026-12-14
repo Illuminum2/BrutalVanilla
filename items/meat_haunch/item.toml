@@ -1,0 +1,9 @@
+id = "meat_haunch"
+name = "Haunch"
+what = "Haunch of meat, raw and cooked, one member per animal that has this cut: food dropped by the animal, cooked on a fire or in a furnace"
+neighbours = ["mutton", "cooked_mutton"]
+parts = ["icon"]
+stage = "concept"
+palettes = []
+authors = ["raphael"]
+tools = "icon.py with a coding agent"
