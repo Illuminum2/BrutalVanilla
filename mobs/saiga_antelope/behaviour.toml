@@ -1,0 +1,99 @@
+# Saiga antelope: behaviour plan (docs/behaviour/plan-format.md). Nothing reads it yet.
+# The animal is described in behaviour.md and the card (mob.toml); this file says what the game
+# does with it. Lines marked `# estimate` are general knowledge, not from the card.
+
+archetype = "herd_grazer"
+
+[profile]
+mass = 45                       # the ram; estimate (rams 37 to 51 kg)
+sex = "male"
+kinds = ["mammal", "hoofed"]
+social = { form = "herd", size = [10, 60] }   # estimate; thousands on migration
+active = "day"
+bold = 0.1                      # runs from everything
+defence = ["group"]             # the horns are for rivals, not hunters; estimate
+senses = { sight = "keen", eyes = "side", hearing = "good" }   # open steppe; estimate
+
+[profile.moves]
+ground = { walk = 0.7, trot = 1.7, run = 10.3 }   # run from profile.top
+
+[profile.top]                   # real top speeds in m/s; the top gaits are these scaled (style/profile.toml [speed])
+ground = 22                     # behaviour.md: about 80 km/h
+
+[profile.forms.female]
+sex = "female"
+mass = 30                       # estimate (ewes 21 to 41 kg)
+
+[profile.young]
+mass = 8                        # estimate: a calf in its first weeks (3.5 kg at birth)
+follows = "female"
+months = 8                      # estimate
+defence = []
+
+[[diet]]
+source = "grass"                # grasses, herbs and low shrubs
+
+[seasons]
+rut = "winter"                  # estimate
+migration = ["spring", "autumn"]
+
+[behaviours.graze]
+feed = { action = "graze" }     # feet planted; no gait while grazing
+
+[behaviours.follow_herd]
+hurry = { gait = "trot" }
+
+[behaviours.alert]
+starts = { any = [{ threat_within = 40 }, { signal = "alarm" }] }   # keen eyes; estimate
+ends = { any = [{ threat_gone = 10 }, { threat_within = 20 }] }
+
+[behaviours.flee]
+starts = { any = [{ threat_within = 20 }, { hurt = 5 }, { group_state = "fleeing" }] }
+
+[behaviours.spring_up]
+steps = [                       # the alarm leap: a stiff-legged spring straight up, then away
+  { action = "leap", until = { action_done = true } },
+  { gait = "run", until = { moved = 32 } },
+]
+state = "fleeing"
+sends = "alarm"
+starts = { all = [{ after = "alert" }, { threat_within = 20 }] }
+
+[behaviours.migrate]
+template = "wander"
+move = { gait = "trot" }
+range = 256                     # estimate
+starts = { all = [{ season = "migration" }, { idle = true }] }
+
+[behaviours.sleep]
+hold = { action = "sleep" }
+
+[sounds]
+call    = { how = "A low bleat" }                                   # estimate
+alarm   = { how = "A sharp nasal snort", clip = "leap" }            # estimate
+contact = { how = "A soft bleat, ewe to calf" }                     # estimate
+roar    = { how = "The ram's roar through the swollen nose in the rut", signal = "courting" }   # estimate
+hurt    = { how = "A thin bleat" }
+death   = { how = "A choked bleat" }
+step    = { how = "Light quick hooves on dry steppe" }
+eat     = { how = "Grass cropped, then chewing", clip = "graze" }
+
+[[wish]]
+name = "rut"
+with = { mob = "saiga_antelope" }
+what = "In the winter rut rams roar through the nose, gather a harem and fight with their horns; needs roar and clash clips"
+
+[[wish]]
+name = "migration_route"
+with = { mob = "saiga_antelope" }
+what = "Migration should follow a route across the steppe in great herds; no place or route vocabulary"
+
+[[wish]]
+name = "calving_together"
+with = { mob = "saiga_antelope" }
+what = "Ewes calve together within days in spring; calves lie hidden their first days instead of following"
+
+[[wish]]
+name = "outrun"
+with = { archetype = "pack_hunter" }
+what = "The herd runs as one across open ground and outlasts wolves; the hunters catch calves and the weak"

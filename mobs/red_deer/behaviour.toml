@@ -1,0 +1,119 @@
+# Red deer: behaviour plan (docs/behaviour/plan-format.md). Nothing reads it yet.
+# The animal is described in behaviour.md and the card (mob.toml); this file says what the game
+# does with it. Lines marked `# estimate` are general knowledge, not from the card.
+
+archetype = "herd_grazer"
+
+[profile]
+mass = 190                      # the stag; estimate (stags 160 to 240 kg)
+sex = "male"
+kinds = ["mammal", "hoofed"]
+zones = ["shallows"]            # wades across fords; swims well but has no swim clip
+social = { form = "herd", size = [3, 12] }   # estimate; stags apart from hinds outside the rut
+active = "dusk"
+bold = 0.2                      # freezes, then runs
+defence = ["size", "antlers", "group"]
+senses = { sight = "good", eyes = "side", hearing = "good" }
+
+[profile.moves]
+ground = { walk = 1.1, trot = 2.7, run = 8.2 }   # run from profile.top
+
+[profile.top]                   # real top speeds in m/s; the top gaits are these scaled (style/profile.toml [speed])
+ground = 14                     # estimate: about 50 km/h
+
+[profile.forms.female]
+sex = "female"
+mass = 100                      # estimate (hinds 80 to 120 kg)
+defence = ["group"]             # no antlers
+
+[profile.forms.old]
+mass = 220                      # estimate
+bold = 0.3
+
+[profile.young]
+mass = 15                       # estimate: a calf in its first summer (7 kg at birth)
+follows = "female"
+months = 12                     # estimate
+defence = ["group"]
+
+[[diet]]
+source = "grass"
+
+[[diet]]
+source = "browse"               # estimate: leaves and shoots
+
+[seasons]
+rut = "autumn"
+
+[behaviours.graze]
+feed = { action = "graze" }
+move = { gait = "walk" }        # graze allows walk: it steps on while feeding
+hold = [4, 20]
+
+[behaviours.follow_herd]
+hurry = { gait = "trot" }       # catching up at a trot, not a gallop
+
+[behaviours.alert]
+watch = { action = "alert" }    # neck up, tail up showing the rump patch, a hoof stamp
+
+[behaviours.sleep]
+hold = { action = "sleep" }
+starts = { all = [{ tired_above = 0.6 }, { time_is = "day" }] }   # lies up by day; estimate
+
+[behaviours.roar]
+template = "call"
+call = { action = "roar", gait = "walk" }   # roars while walking on
+state = "courting"
+starts = { all = [{ season = "rut" }, { sex_is = "male" }, { urge_above = 0.5 }, { time_is = "dusk" }] }
+sends = "courting"
+
+[behaviours.fight_rival]
+template = "interact"
+interaction = "clash"
+state = "courting"
+starts = { all = [{ season = "rut" }, { sex_is = "male" }, { urge_above = 0.7 }] }
+
+[[interaction]]
+name = "clash"
+other = { same_species = true, sex = "male", mass_within = 0.3 }
+state = "courting"
+steps = [
+  { self = { action = "roar" }, until = { action_done = true } },
+  { other = { action = "roar" }, until = { action_done = true } },
+  { both = { gait = "walk" }, until = { within = 2 } },
+  { both = { action = "clash" }, until = { time = [4, 10] } },
+  { lighter = { gait = "run" }, until = { moved = 16 } },
+]
+
+[sounds]
+call    = { how = "The hind's and calf's soft nasal bleat" }   # estimate
+alarm   = { how = "One short hoarse bark", clip = "alert" }
+roar    = { how = "Two or three deep bellows, each falling, ending in grunts", clip = "roar", signal = "courting" }
+contact = { how = "A low mew between hind and calf" }   # estimate
+hurt    = { how = "A short hoarse bleat" }
+death   = { how = "A choked bleat" }
+step    = { how = "Light hoof on earth" }
+eat     = { how = "Grass torn, then steady chewing", clip = "graze" }
+
+[reactions.noise]
+it_can_take_me = "alert"        # a running animal nearby alerts the deer, not only turns its head
+
+[[wish]]
+name = "bunch_and_run"
+with = { archetype = "pack_hunter" }
+what = "The herd bunches and runs together; the hunters single out the slowest or a calf"
+
+[[wish]]
+name = "stare_down"
+with = { archetype = "stalker" }
+what = "Hunted mostly as calves and hinds; a deer that has spotted a stalker stares at it and stamps, and the stalker gives up (the alarm is about the hunter)"
+
+[[wish]]
+name = "harem"
+with = { mob = "red_deer" }
+what = "In the rut a stag keeps a group of hinds together, walking round it and roaring; needs an interaction with several others"
+
+[[answer]]
+wish = "alpine_marmot.whistle_heard"
+taken = true
+how = "By the general rule: the marmot's alarm is about a threat that can take the deer too, so the deer alerts"

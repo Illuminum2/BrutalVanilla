@@ -1,0 +1,89 @@
+# Grey heron: behaviour plan (docs/behaviour/plan-format.md). Nothing reads it yet.
+# The animal is described in behaviour.md and the card (mob.toml); this file says what the game
+# does with it. Lines marked `# estimate` are general knowledge, not from the card.
+
+archetype = "flier"
+
+[profile]
+mass = 1.5                      # estimate (1 to 2 kg)
+sex = "any"
+kinds = ["bird"]
+zones = ["shallows"]
+social = { form = "alone" }     # nests in colonies, hunts alone
+active = "any"
+bold = 0.3
+defence = ["beak"]
+senses = { sight = "keen", eyes = "side", hearing = "fair" }
+
+[profile.moves]
+ground = { walk = 0.52 }        # walk from profile.top
+fly = { fly = 6.9 }             # fly from profile.top
+
+[profile.top]                   # real top speeds in m/s; the top gaits are these scaled (style/profile.toml [speed])
+ground = 0.6                    # estimate: a slow wading walk
+fly = 10                        # estimate: slow wingbeats
+
+[profile.young]
+mass = 1                        # estimate: fledgling
+follows = "main"
+months = 3                      # estimate
+
+[[diet]]
+takes = "animal"
+mass = [0.01, 1]                # estimate: fish, frogs, voles, young birds
+where = ["shallows", "ground"]
+how = "strike"
+
+[[diet]]
+source = "water_catch"
+where = ["shallows"]
+
+[behaviours.feed]
+template = "wait_and_strike"
+approach = { gait = "walk" }
+wait = { action = "strike" }
+finish = { action = "eat_ground" }
+source = "water_catch"
+starts = { all = [{ hunger_above = 0.3 }, { in_zone = "shallows" }] }
+
+[behaviours.hunt]
+template = "wait_and_strike"
+approach = { gait = "walk" }
+wait = { action = "strike" }
+finish = { action = "eat_ground" }
+starts = { all = [{ hunger_above = 0.5 }, { prey_within = 2 }] }
+
+[behaviours.flee]
+leave = { action = "take_off" }
+move = { gait = "fly" }
+arrive = { action = "land" }
+sends = "alarm"
+
+[behaviours.preen]
+template = "pastime"
+act = { action = "preen" }
+starts = { idle = true }
+
+[behaviours.sleep]
+hold = { action = "sleep" }
+at = "roost"
+
+[behaviours.fly_to_water]
+template = "fly_to"
+leave = { action = "take_off" }
+move = { gait = "fly" }
+arrive = { action = "land" }
+starts = { all = [{ hunger_above = 0.4 }, { not = { in_zone = "shallows" } }] }
+
+[sounds]
+alarm    = { how = "A harsh croak, 'frank', on taking off", clip = "take_off", loud = "loud" }
+threat   = { how = "Bill clattering" }   # estimate
+call     = { how = "Croaks and bill clatter at the roost" }
+wingbeat = { how = "Slow heavy beats", clip = "take_off" }
+splash   = { how = "The beak into water", clip = "strike" }
+hurt     = { how = "A squawk" }
+
+[[wish]]
+name = "walk_and_peer"
+with = { mob = "heron" }
+what = "A slow wading walk with the neck forward, peering down: there is no such clip, so the heron feeds only by standing and striking"

@@ -1,0 +1,99 @@
+# Domestic sheep: behaviour plan (docs/behaviour/plan-format.md). Nothing reads it yet.
+# The animal is described in behaviour.md and the card (mob.toml); this file says what the game
+# does with it. Lines marked `# estimate` are general knowledge, not from the card.
+
+archetype = "herd_grazer"
+
+[profile]
+mass = 70                       # the ewe; estimate (ewes 45 to 100 kg by breed)
+sex = "female"
+kinds = ["mammal", "hoofed"]
+social = { form = "herd", size = [5, 30] }   # estimate
+active = "day"
+bold = 0.1                      # freezes, stamps, then runs with the flock
+defence = ["group"]             # hornless; safety is the flock
+senses = { sight = "good", eyes = "side", hearing = "good" }   # estimate
+
+[profile.moves]
+ground = { walk = 0.7, run = 6.9 }   # run from profile.top
+
+[profile.top]                   # real top speeds in m/s; the top gaits are these scaled (style/profile.toml [speed])
+ground = 10                     # behaviour.md: a gallop up to about 10 m/s
+
+[profile.forms.male]
+sex = "male"
+mass = 110                      # rams are 50 to 60 percent heavier (behaviour.md)
+defence = ["horns", "group"]    # lateral spiral horns
+bold = 0.3                      # estimate
+
+[profile.young]
+mass = 15                       # estimate: a lamb of a few weeks (3 to 5 kg at birth)
+follows = "main"                # follows the ewe
+months = 12                     # estimate
+
+[[diet]]
+source = "grass"
+
+[behaviours.graze]
+feed = { action = "graze" }
+move = { gait = "walk" }        # crops close and steps on
+
+[behaviours.follow_herd]
+hurry = { gait = "run" }        # no trot yet (planned)
+keep_within = 6                 # the flock keeps tight
+starts = { group_beyond = 6 }
+
+[behaviours.alert]
+watch = { action = "alert" }    # freezes, head high, ears forward, a forefoot stamp
+
+[behaviours.stamp]
+template = "warn"
+display = { action = "alert" }  # cornered, it stamps again
+starts = { all = [{ threat_within = 4 }, { with_young = true }] }   # estimate: a ewe with a lamb
+sends = "threat"
+
+[behaviours.sleep]
+hold = { action = "sleep" }
+starts = { all = [{ tired_above = 0.6 }, { time_is = "night" }] }
+
+[reactions.alarm]
+group = "flee"                  # one alarmed sheep sets the flock off, without looking first
+
+[sounds]
+call    = { how = "A bleat, baa" }
+contact = { how = "The ewe's low rumbling bleat to her lamb, answered by a high one" }   # estimate
+alarm   = { how = "A snort and a stamp", clip = "alert" }                                # estimate
+hurt    = { how = "A short, hurt bleat" }
+death   = { how = "A thin, falling bleat" }
+step    = { how = "Small quick hooves on grass" }
+eat     = { how = "Short cropping pulls, then chewing", clip = "graze" }
+
+[[wish]]
+name = "trot"
+with = { mob = "domestic_sheep" }
+what = "The planned trot for hurrying after the flock; follow_herd hurries at a run until it exists"
+
+[[wish]]
+name = "shake"
+with = { mob = "domestic_sheep" }
+what = "The planned whole-body shake, as a pastime after rain or getting up"
+
+[[wish]]
+name = "chew_cud"
+with = { mob = "domestic_sheep" }
+what = "Chews the cud lying down: needs a chew clip, or a lying hold without sleep"
+
+[[wish]]
+name = "ram_clash"
+with = { mob = "domestic_sheep" }
+what = "Rams back off and run at each other head first in autumn; needs a butt clip for an interaction"   # estimate
+
+[[wish]]
+name = "farm"
+with = { mob = "domestic_sheep" }
+what = "The player as owner: shorn (wool regrows by grazing), dyed, bred with wheat, led on a lead, follows held wheat"
+
+[[wish]]
+name = "bunch_and_run"
+with = { archetype = "pack_hunter" }
+what = "The flock bunches and runs together; the hunters single out a straggler or a lamb"

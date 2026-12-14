@@ -1,0 +1,118 @@
+# Common hippopotamus: behaviour plan (docs/behaviour/plan-format.md). Nothing reads it yet.
+# The animal is described in behaviour.md and the card (mob.toml); this file says what the game
+# does with it. Lines marked `# estimate` are general knowledge, not from the card.
+
+archetype = "bold_grazer"
+
+[profile]
+mass = 1500                     # estimate (adults 1300 to 1800 kg)
+sex = "any"                     # behaviour.md: cows and bulls look alike
+kinds = ["mammal"]
+zones = ["shallows"]
+social = { form = "herd", size = [10, 30] }   # estimate: a pod in a river pool
+active = "night"                # behaviour.md: in the water by day, grazes ashore at night
+bold = 0.9                      # warns with the yawn and charges boats and people
+defence = ["size", "tusks", "group"]   # the long lower canines count as tusks
+senses = { sight = "fair", eyes = "side", hearing = "good" }   # estimate; eyes and ears on top of the head
+
+[profile.moves]
+ground = { walk = 0.5, run = 6.3 }   # run from profile.top
+swim = { swim = 1.9 }           # swim from profile.top
+
+[profile.top]                   # real top speeds in m/s; the top gaits are these scaled (style/profile.toml [speed])
+ground = 8.3                    # behaviour.md: up to a reported 30 km/h
+swim = 2.2                      # estimate: bounces along the bottom
+
+[profile.forms.old]
+mass = 1800                     # estimate: the old bull
+bold = 0.95
+
+[profile.young]
+mass = 100                      # estimate: a calf of a few months (about 50 kg at birth, behaviour.md)
+follows = "main"
+months = 48                     # estimate
+defence = ["group"]
+bold = 0.2
+
+[[diet]]
+source = "grass"
+
+[behaviours.graze]
+feed = { action = "graze", gait = "walk" }   # crops grass walking slowly on
+starts = { all = [{ hunger_above = 0.3 }, { time_is = "night" }] }
+
+[behaviours.wander]
+starts = { all = [{ idle = true }, { time_is = "night" }] }
+
+[behaviours.day_in_water]
+template = "wander"
+move = { gait = "swim" }
+stay_in = ["water", "shallows"]
+range = 16
+starts = { all = [{ idle = true }, { not = { time_is = "night" } }] }
+
+[behaviours.warn]
+display = { action = "warn" }   # the threat yawn, on land and in water
+starts = { threat_within = 12 } # estimate: a bull in its pool warns from further than on land
+
+[behaviours.defend]
+strike = { action = "attack" }
+bluff = 0.2                     # estimate: most charges go through
+
+[behaviours.back_to_water]
+template = "flee"
+move = { gait = "run" }
+into = "water"
+stay = [30, 120]
+starts = { all = [{ not = { in_zone = "water" } }, { fear_above = 0.7 }] }   # on land, frightened: runs for the water, not at the threat
+sends = "alarm"
+
+[behaviours.cross]
+template = "cross_water"
+move = { gait = "swim" }
+starts = { path_through = "water" }
+
+[behaviours.surface]
+template = "surface"
+starts = { air_below = 0.2 }    # behaviour.md: up at least every six minutes
+
+[behaviours.sleep]
+hold = { action = "sleep" }     # on its belly on a bank, chin on the ground
+at = "bank"
+starts = { all = [{ tired_above = 0.6 }, { time_is = "day" }] }
+
+[sounds]
+call    = { how = "A wheezing honk: a deep grunt then a run of snorting honks", loud = "far" }
+threat  = { how = "A rumbling grunt with the jaw open", clip = "warn" }
+alarm   = { how = "A sharp snort" }
+contact = { how = "A low grunt between cow and calf" }   # estimate
+hurt    = { how = "A bellow" }
+death   = { how = "A long groaning bellow" }
+eat     = { how = "Grass cropped with the lips, steady chewing", clip = "graze" }
+step    = { how = "Heavy slaps of the feet" }
+splash  = { how = "A heavy plunge into water" }
+
+[[wish]]
+name = "eye_line"
+with = { mob = "common_hippopotamus" }
+what = "At rest in water it sinks until only eyes, ears and nostrils show (behaviour.md); a resting depth in water, no template or zone says it"
+
+[[wish]]
+name = "tail_swish_and_wallow"
+with = { mob = "common_hippopotamus" }
+what = "Waits for the planned tail_swish gesture and wallow clip; the wallow would be a pastime at the water's edge"
+
+[[wish]]
+name = "pool_territory"
+with = { mob = "common_hippopotamus" }
+what = "A bull holds a stretch of river and yawns, then fights rivals there with gaping bites; needs a territory and a same-species interaction with a jaw-to-jaw clash clip"
+
+[[wish]]
+name = "keep_off_calves"
+with = { archetype = "water_hunter" }
+what = "Adults chase water hunters away from calves; a crocodile gives way to an adult hippo in the water"
+
+[[wish]]
+name = "boats"
+with = { mob = "common_hippopotamus" }
+what = "Charges boats that come into its pool; a boat is not a mob, so the threat cannot be sensed yet"

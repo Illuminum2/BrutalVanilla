@@ -1,0 +1,119 @@
+# Red squirrel: behaviour plan (docs/behaviour/plan-format.md). Nothing reads it yet.
+# The animal is described in behaviour.md and the card (mob.toml); this file says what the game
+# does with it. Lines marked `# estimate` are general knowledge, not from the card.
+#
+# A tree squirrel that forages much on the forest floor in short hops and goes up the nearest
+# trunk from danger; in autumn it buries food to find again in winter.
+
+archetype = "climber"
+
+[profile]
+mass = 0.3                      # estimate (250 to 350 g)
+sex = "any"
+kinds = ["mammal", "rodent"]
+social = { form = "alone" }
+active = "day"
+bold = 0.1
+defence = []
+senses = { sight = "good", eyes = "side", hearing = "good" }   # estimate
+
+[profile.moves]
+ground = { walk = 0.5, run = 4.3 }   # run from profile.top
+climb = { climb = 1.7 }         # climb from profile.top; the clip grips in place and sets no speed
+
+[profile.top]                   # real top speeds in m/s; the top gaits are these scaled (style/profile.toml [speed])
+ground = 5                      # behaviour.md: the dash up to about 5 m/s
+climb = 2                       # estimate: quick up a trunk
+
+[profile.young]
+mass = 0.15                     # estimate: kits out of the drey at about seven weeks
+follows = "main"
+months = 9                      # estimate
+
+[[diet]]
+source = "seeds"                # conifer seeds from cones, beech mast
+where = ["tree", "ground"]
+
+[[diet]]
+source = "fruit"                # hazelnuts, berries
+where = ["tree", "ground"]
+
+[behaviours.feed]               # sits up and turns the food in its paws, nibbling fast
+feed = { action = "eat_held" }
+source = "seeds"
+
+[behaviours.feed_nuts]
+template = "feed"
+feed = { action = "eat_held" }
+source = "fruit"
+starts = { all = [{ hunger_above = 0.3 }, { season = "autumn" }] }
+
+[behaviours.cache]              # scrapes a hole, pushes food in, pats it down
+steps = [{ action = "bury", until = { action_done = true } }]
+state = "feeding"
+starts = { all = [{ season = "autumn" }, { hunger_below = 0.3 }, { now_and_then = 2 }] }
+
+[behaviours.wander]             # short hops with pauses on the forest floor
+template = "wander"
+move = { gait = "walk" }
+range = 24
+starts = { all = [{ idle = true }, { not = { in_zone = "tree" } }] }
+
+[behaviours.scamper]            # about the branches
+template = "wander"
+move = { gait = "climb" }
+stay_in = ["tree"]
+range = 12
+starts = { all = [{ idle = true }, { in_zone = "tree" }] }
+
+[behaviours.alert]              # sits up still, watching; down again with a stamp of a front foot
+template = "alert"
+watch = { action = "alert" }
+starts = { any = [{ threat_within = 24 }, { signal = "alarm" }] }
+ends = { any = [{ threat_gone = 10 }, { threat_within = 12 }] }
+
+[behaviours.flee]               # bounds to the nearest trunk
+template = "flee"
+move = { gait = "run" }
+to = "tree"
+stay = [1, 2]
+starts = { all = [{ threat_within = 12 }, { not = { in_zone = "tree" } }] }
+
+[behaviours.climb]              # and straight up it
+move = { gait = "climb" }
+starts = { any = [{ after = "flee" }, { all = [{ threat_within = 12 }, { not = { in_zone = "tree" } }, { place_within = { place = "tree", blocks = 2 } }] }, { all = [{ tired_above = 0.5 }, { not = { in_zone = "tree" } }] }] }
+
+[behaviours.sleep]              # curled in its drey
+hold = { action = "sleep" }
+starts = { all = [{ tired_above = 0.6 }, { time_is = "night" }] }
+
+[sounds]
+alarm = { how = "A harsh 'chuk-chuk' chatter, the tail jerking", clip = "alert" }   # estimate
+hurt  = { how = "A thin squeal" }                         # estimate
+dig   = { how = "Quick scratching in leaf litter", clip = "bury" }
+eat   = { how = "Fast gnawing at a cone or nut", clip = "eat_held" }
+
+[[wish]]
+name = "find_cache"
+with = { mob = "red_squirrel" }
+what = "Finds its buried food again in winter and eats it; no place or source for a cache it made"
+
+[[wish]]
+name = "drey"
+with = { mob = "red_squirrel" }
+what = "Sleeps and raises young in a drey, a ball nest high in a tree; no place for a nest in a tree (roost is a perch)"
+
+[[wish]]
+name = "alarm_tail_flick"
+with = { mob = "red_squirrel" }
+what = "The alarm flick (gesture tail_swish) should play with alert; it has `every`, so it only plays at random and cannot be named"
+
+[[wish]]
+name = "head_first_down"
+with = { mob = "red_squirrel" }
+what = "Comes down a trunk head first and leaps from crown to crown; the climb template only goes up and has no jump"
+
+[[wish]]
+name = "held_food"
+with = { mob = "red_squirrel" }
+what = "A cone or nut drawn in the paws while eat_held plays"

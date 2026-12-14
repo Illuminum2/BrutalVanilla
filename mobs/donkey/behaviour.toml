@@ -1,0 +1,97 @@
+# Donkey: behaviour plan (docs/behaviour/plan-format.md). Nothing reads it yet.
+# The animal is described in behaviour.md and the card (mob.toml); this file says what the game
+# does with it. Lines marked `# estimate` are general knowledge, not from the card.
+
+archetype = "herd_grazer"
+
+[profile]
+mass = 250                      # estimate (180 to 300 kg by breed)
+sex = "any"                     # jack and jenny look alike
+kinds = ["mammal", "hoofed"]
+social = { form = "herd", size = [2, 8] }   # estimate: small loose groups
+active = "day"                  # estimate
+bold = 0.6                      # freezes and weighs the danger instead of bolting
+defence = ["size"]              # estimate: kicks and bites; no defence name for hooves
+senses = { sight = "good", eyes = "side", hearing = "good" }   # the long ears; estimate
+
+[profile.moves]
+ground = { walk = 0.9, run = 7.6 }   # run from profile.top
+
+[profile.top]                   # real top speeds in m/s; the top gaits are these scaled (style/profile.toml [speed])
+ground = 12                     # estimate: a short gallop when pushed
+
+[profile.young]
+mass = 60                       # estimate: a foal of a few months (20 to 30 kg at birth)
+follows = "main"
+months = 24                     # estimate
+bold = 0.2
+
+[[diet]]
+source = "grass"
+
+[[diet]]
+source = "browse"               # estimate: dry shrubs and bark in poor country
+
+[behaviours.graze]
+feed = { action = "graze" }
+move = { gait = "walk" }        # may walk on slowly while grazing
+
+[behaviours.alert]
+ends = { threat_gone = 10 }     # the freeze: stands head up and weighs it, even when the threat comes close
+hold = [6, 20]
+
+[behaviours.flee]
+starts = { any = [{ hurt = 5 }, { threat_within = 3 }] }   # runs only when chased or hit
+distance = 12                   # and not for long
+time = [4, 8]
+
+[behaviours.bray]
+template = "call"
+call = { action = "roar", gait = "walk" }   # the hee-haw, head pumping; may walk on meanwhile
+state = "resting"
+starts = { any = [{ company_above = 0.6 }, { now_and_then = 15 }] }
+sends = "contact"
+
+[behaviours.bray_at_threat]
+template = "call"
+call = { action = "roar" }
+state = "alert"
+starts = { all = [{ threat_within = 16 }, { after = "alert" }] }   # estimate: brays at an intruder
+sends = "alarm"
+
+[behaviours.sleep]
+hold = { action = "sleep" }     # lying on the chest; goes down front first, up front first
+starts = { all = [{ tired_above = 0.7 }, { time_is = "night" }] }
+
+[sounds]
+roar    = { how = "The bray: a loud hee-haw, several times, each breath in and out", clip = "roar", signal = "contact" }
+alarm   = { how = "A loud snort, then a bray", clip = "roar" }    # estimate
+hurt    = { how = "A short, harsh bray" }                         # estimate
+death   = { how = "A choked, falling bray" }                      # estimate
+step    = { how = "Small hard hooves, steady" }
+eat     = { how = "A pull and chewing", clip = "graze" }
+
+[[wish]]
+name = "rests_standing"
+with = { mob = "donkey" }
+what = "Dozes standing most of the time: needs a standing doze clip (head low, ears slack) for a rest"
+
+[[wish]]
+name = "kick_and_bite"
+with = { mob = "donkey" }
+what = "Faces dogs and wolves and drives them off with kicks and bites: needs a kick clip for warn and defend, and a defence name for hooves"
+
+[[wish]]
+name = "stands_up_to"
+with = { archetype = "pack_hunter" }
+what = "A donkey does not run from a pack; it faces it and brays. The pack should treat it as costly and go for one that runs"   # estimate
+
+[[wish]]
+name = "trot_and_wallow"
+with = { mob = "donkey" }
+what = "The planned trot for hurrying, and the planned wallow (rolls in dust, gets up and shakes) as a pastime"
+
+[[wish]]
+name = "farm"
+with = { mob = "donkey" }
+what = "The player as owner: tamed by riding, saddled, carries a chest, bred with golden carrots or apples, led on a lead"

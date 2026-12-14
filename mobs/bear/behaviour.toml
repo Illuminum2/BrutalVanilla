@@ -1,0 +1,135 @@
+# Brown bear: behaviour plan (docs/behaviour/plan-format.md). Nothing reads it yet.
+# The animal is described in behaviour.md and the card (mob.toml); this file says what the game
+# does with it. Lines marked `# estimate` are general knowledge, not from the card.
+
+archetype = "omnivore"
+
+[profile]
+mass = 250                      # estimate (males 200 to 350 kg in Europe)
+sex = "any"
+kinds = ["mammal", "carnivore"]
+zones = ["shallows"]
+social = { form = "alone" }
+active = "dusk"
+bold = 0.7
+defence = ["size", "claws"]
+senses = { sight = "fair", eyes = "front", hearing = "good" }   # smell is its best sense: scent, later
+
+[profile.moves]
+ground = { walk = 0.5, run = 7.9 }   # run from profile.top
+climb = { climb = 0.43 }        # climb from profile.top
+swim = { swim = 0.86 }          # swim from profile.top
+
+[profile.top]                   # real top speeds in m/s; the top gaits are these scaled (style/profile.toml [speed])
+ground = 13                     # estimate: a charge of about 13 m/s over a short distance
+climb = 0.5                     # estimate: young bears climb; slow
+swim = 1                        # behaviour.md: about 1 m/s
+
+[profile.forms.old]
+mass = 300                      # estimate
+bold = 0.8
+
+[profile.young]
+mass = 10                       # estimate: a cub in its first summer
+follows = "main"
+months = 30                     # estimate: two and a half years with the mother
+defence = []
+
+[[diet]]
+source = "fruit"
+
+[[diet]]
+source = "roots"
+
+[[diet]]
+source = "insects"
+where = ["ground"]
+
+[[diet]]
+source = "carrion"
+
+[[diet]]
+takes = "animal"
+mass = [1, 250]                 # estimate: fish and marmots to deer and calves
+where = ["ground", "shallows"]
+how = "rush"
+prefers = [{ mob = "red_deer" }]
+
+[seasons]
+denning = "winter"              # estimate: November to April
+hyperphagia = "autumn"
+
+[behaviours.forage]
+feed = { action = "eat_ground" }
+source = "fruit"
+
+[behaviours.fish]
+template = "wait_and_strike"
+wait = { action = "pounce" }
+finish = { action = "eat_ground" }
+source = "water_catch"
+starts = { all = [{ hunger_above = 0.4 }, { in_zone = "shallows" }, { season = "autumn" }] }
+
+[behaviours.hunt]
+finish = { action = "attack" }
+
+[behaviours.eat_kill]
+eat = { action = "eat_ground" }
+
+[behaviours.warn]
+display = { action = "rear" }
+
+[behaviours.defend]
+strike = { action = "attack" }
+bluff = 0.5                     # estimate: many charges stop short
+
+[behaviours.sleep]
+hold = { action = "sleep" }
+
+[behaviours.rub]
+template = "pastime"
+act = { action = "rub" }
+at = "tree"
+starts = { all = [{ idle = true }, { now_and_then = 10 }] }
+
+[behaviours.climb]
+template = "climb"
+move = { gait = "climb" }
+to = "tree"
+starts = { any = [{ all = [{ form_is = "young" }, { threat_within = 16 }] }, { all = [{ idle = true }, { now_and_then = 30 }] }] }
+
+[behaviours.cross]
+template = "cross_water"
+move = { gait = "swim" }
+starts = { path_through = "water" }
+
+[behaviours.den]
+template = "hibernate"
+hold = { action = "sleep" }
+at = "den"
+starts = { season = "denning" }
+
+[sounds]
+threat = { how = "Huffs, jaw popping and a low growl", clip = "rear" }
+roar   = { how = "A deep roar at a rival or a threat that stays", signal = "threat", loud = "loud" }
+contact = { how = "A mother's grunt to her cubs" }
+hurt   = { how = "A bawl" }
+death  = { how = "A long groan" }
+eat    = { how = "Chewing and snuffling", clip = "eat_ground" }
+step   = { how = "Heavy soft pads" }
+splash = { how = "A pounce into water", clip = "pounce" }
+
+[[wish]]
+name = "dig_out"
+with = { archetype = "burrower" }
+what = "Digs marmots out of their burrows (template dig_out); there is no dig clip, so this waits for one"
+
+[[wish]]
+name = "salmon_run"
+with = { kind = "fish" }
+what = "Waits at a rapid for leaping fish in autumn; needs a fish mob or the water_catch source to come in runs"
+
+[[answer]]
+wish = "eurasian_lynx.kill_under_cover"
+taken = true
+how = "The bear's carrion diet and the food signal (eats_it, heavier) bring it to a lynx's kill, and the lynx gives way"

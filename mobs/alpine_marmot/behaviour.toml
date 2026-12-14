@@ -1,0 +1,87 @@
+# Alpine marmot: behaviour plan (docs/behaviour/plan-format.md). Nothing reads it yet.
+# The animal is described in behaviour.md and the card (mob.toml); this file says what the game
+# does with it. Lines marked `# estimate` are general knowledge, not from the card.
+
+archetype = "burrower"
+
+[profile]
+mass = 5                        # estimate (4 to 8 kg, heaviest before winter)
+sex = "any"
+kinds = ["mammal", "rodent"]
+zones = ["burrow"]              # lives in its burrow: a refuge
+social = { form = "colony", size = [3, 15] }   # estimate: a family colony
+active = "day"
+bold = 0.1
+defence = ["group"]
+senses = { sight = "good", eyes = "side", hearing = "good" }
+
+[profile.moves]
+ground = { walk = 0.3, run = 3.4 }   # run from profile.top
+
+[profile.top]                   # real top speeds in m/s; the top gaits are these scaled (style/profile.toml [speed])
+ground = 4                      # behaviour.md: 3 to 4 m/s to the burrow
+
+[profile.young]
+mass = 1                        # estimate
+follows = "main"
+months = 24                     # estimate: young stay two winters
+
+[[diet]]
+source = "grass"
+
+[[diet]]
+source = "roots"                # estimate
+
+[[diet]]
+source = "insects"              # estimate: a few, in summer
+where = ["ground"]
+
+[seasons]
+hibernation = ["autumn", "winter"]   # estimate: from October to April
+
+[behaviours.feed]
+feed = { action = "graze", gait = "walk" }
+source = "grass"
+
+[behaviours.sleep]
+hold = { action = "sleep" }
+starts = { all = [{ tired_above = 0.6 }, { time_is = "night" }] }
+
+[behaviours.lookout]
+template = "sentry"
+watch = { action = "lookout" }
+starts = { all = [{ now_and_then = 2 }, { none_running = "lookout" }] }   # one of the colony keeps watch
+
+[behaviours.whistle]
+template = "call"
+call = { gesture = "whistle" }
+starts = { any = [{ threat_within = 32 }, { signal = "alarm" }] }
+sends = "alarm"
+
+[behaviours.alert]
+watch = { action = "lookout" }
+
+[behaviours.hibernate]
+template = "hibernate"
+at = "burrow"
+starts = { season = "hibernation" }
+
+[sounds]
+alarm   = { how = "One sharp whistle for an eagle, a long series for a fox or a walker", clip = "whistle", loud = "far" }
+contact = { how = "Soft chatter in the burrow mouth" }   # estimate
+threat  = { how = "Teeth chattering" }   # estimate
+hurt    = { how = "A shrill squeal" }
+dig     = { how = "Scraping earth" }
+
+[reactions.alarm]
+group = "flee"                  # the colony runs at once, it does not only look
+
+[[wish]]
+name = "whistle_heard"
+with = { kind = "hoofed" }
+what = "Grazers near a colony take the marmot's whistle as their own warning"
+
+[[wish]]
+name = "eagle_or_fox"
+with = { archetype = "raptor" }
+what = "One whistle for a threat from the air, a series for one on the ground; the colony flees into burrows from either (alarm kind aerial or ground)"

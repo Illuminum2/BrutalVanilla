@@ -1,0 +1,88 @@
+# The sound vocabulary: every kind of sound a mob may make, and what it is for.
+# Draft 2 (docs/behaviour/design.md#5-signals-and-sounds); a proposal, nothing reads it yet.
+#
+# Sounds are placeholders: no audio exists yet and none is generated. This file fixes the names a
+# plan's [sounds] table may use, so that every mob calls the same thing by the same name. A kind
+# names what the sound is for, not how it sounds; that is the plan's `how` line. The game's sound id
+# is <mob>.<kind>. Until there is audio a sound plays nothing; in the lab it shows as a caption and
+# a ring of its range. One table per name:
+#
+#   means       what the sound is for
+#   signal      the signal (style/signals.toml) it carries by default, if any. A plan may give its
+#               own sound another signal (a bear's roar carries threat, a stag's courting). The
+#               signal is sent whether or not the audio exists
+#   loud        the range class, which also sets the range of the signal it carries:
+#                 "quiet"   8 blocks
+#                 "normal"  16 blocks
+#                 "loud"    32 blocks
+#                 "far"     64 blocks
+#               a plan may give one of its sounds another class
+#
+# The moment in a clip is the clip's mark `sound` in the card's play data; a clip without the mark
+# sounds at its start. A plan never types a time. To add a name, look for an existing one first; a
+# new kind needs the owner's word.
+
+[call]
+means = "The ordinary voice, made now and then with no message beyond being there"
+loud = "normal"
+
+[alarm]
+means = "A short sharp call at a threat: a bark, a whistle, a shriek, a croak at take-off"
+signal = "alarm"
+loud = "loud"
+
+[threat]
+means = "A warning aimed at one other: a growl, a huff, a hiss, a snort with a stamp, a bill snap"
+signal = "threat"
+loud = "normal"
+
+[roar]
+means = "A long, loud display call: a stag's bellow, a lion's roar, a bear's roar. Give its signal in the plan"
+loud = "far"
+
+[hurt]
+means = "A cry when hit or caught"
+signal = "distress"
+loud = "normal"
+
+[death]
+means = "The last cry when killed"
+signal = "distress"
+loud = "normal"
+
+[contact]
+means = "A soft call that keeps a group, a mother and young or a pair together"
+signal = "contact"
+loud = "quiet"
+
+[court]
+means = "A call to a mate, softer or more varied than a roar: a bleat, a trill, a song, a yowl"
+signal = "courting"
+loud = "normal"
+
+[eat]
+means = "Chewing, tearing, crunching, gulping"
+loud = "quiet"
+
+[step]
+means = "Footfalls; the library plays them from the gait"
+loud = "quiet"
+
+[splash]
+means = "Water broken by a plunge, a strike or a fast wade"
+signal = "noise"
+loud = "normal"
+
+[wingbeat]
+means = "The clatter of wings, loudest when taking off"
+signal = "noise"
+loud = "normal"
+
+[dig]
+means = "Scraping and digging in earth or snow"
+signal = "noise"
+loud = "quiet"
+
+[sleep]
+means = "Breathing or snoring in sleep"
+loud = "quiet"

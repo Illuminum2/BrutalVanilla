@@ -1,0 +1,132 @@
+# Badger: behaviour plan (docs/behaviour/plan-format.md). Nothing reads it yet.
+# The animal is described in behaviour.md and the card (mob.toml); this file says what the game
+# does with it. Lines marked `# estimate` are general knowledge, not from the card.
+
+archetype = "burrower"
+
+[profile]
+mass = 12                       # estimate (7 to 17 kg, heaviest in autumn)
+sex = "any"
+kinds = ["mammal"]
+zones = ["burrow"]              # lives in a sett
+social = { form = "family", size = [2, 8] }   # estimate: a clan sharing one sett
+active = "night"                # out at dusk and through the night (behaviour.md: "at dusk")
+bold = 0.6                      # warns and bites when cornered rather than running far
+defence = ["claws"]
+senses = { sight = "poor", eyes = "front", hearing = "fair" }   # estimate: hunts by nose
+
+[profile.moves]
+ground = { walk = 0.5, run = 5.8 }   # run from profile.top; walk raised to behaviour.md's 0.5 to 1 m/s
+
+[profile.top]                   # real top speeds in m/s; the top gaits are these scaled (style/profile.toml [speed])
+ground = 7                      # estimate: a short run of about 25 km/h
+
+[profile.young]
+mass = 3                        # estimate: cubs out of the sett at about three months
+follows = "main"
+months = 12                     # estimate
+
+[[diet]]
+source = "insects"              # earthworms, beetles, grubs, nosed and dug from the ground
+where = ["ground"]
+
+[[diet]]
+source = "roots"                # estimate: bulbs and tubers dug up
+
+[[diet]]
+source = "fruit"                # estimate: windfalls and berries in autumn
+where = ["ground"]
+
+[[diet]]
+takes = "animal"
+mass = [0.05, 2]                # estimate: mice, young rabbits in their nests
+how = "dig"
+where = ["burrow", "ground"]
+prefers = [{ kind = "rodent" }]
+
+[behaviours.feed]
+feed = { action = "eat_ground" }   # nose down at the ground; eat_ground allows no gait (wish foraging_walk)
+source = "insects"
+home = "den"
+
+[behaviours.wander]
+home = "den"
+
+[behaviours.root_out]           # digs for roots and grubs: the dig clip as foraging
+template = "feed"
+feed = { action = "dig" }
+source = "roots"
+home = "den"
+range = 20
+starts = { all = [{ hunger_above = 0.3 }, { now_and_then = 2 }] }
+
+[behaviours.dig_out]            # digs a rabbit or mouse nest open and takes the young
+template = "dig_out"
+dig = { action = "dig" }
+finish = { action = "attack" }
+starts = { all = [{ hunger_above = 0.5 }, { prey_within = 16 }] }
+
+[behaviours.eat_kill]
+template = "eat_kill"
+eat = { action = "eat_ground" }
+starts = { has_food = true }
+
+[behaviours.alert]
+ends = { any = [{ threat_gone = 10 }, { threat_within = 8 }] }
+
+[behaviours.flee]               # back to the sett only when the sett is close or it was hurt by something heavier
+to = "den"
+starts = { any = [{ all = [{ threat_within = 12 }, { threat_heavier = true }, { place_within = { place = "den", blocks = 16 } }] }, { all = [{ hurt = 5 }, { threat_heavier = true }] }] }
+
+[behaviours.warn]               # fur up, head low, growling: the badger holds its ground
+template = "warn"
+display = { action = "warn" }
+starts = { threat_within = 6 }
+
+[behaviours.defend]
+template = "defend"
+move = { gait = "run" }
+strike = { action = "attack" }
+give_up_beyond = 8
+starts = { any = [{ threat_stays = 3 }, { hurt = 5 }] }
+ends = { beyond = 8 }
+
+[behaviours.sleep]
+hold = { action = "sleep" }
+at = "den"
+starts = { all = [{ tired_above = 0.6 }, { time_is = "day" }] }
+
+[sounds]
+threat  = { how = "A deep growl with a chattering of teeth", clip = "warn" }
+hurt    = { how = "A high scream" }                       # estimate
+contact = { how = "A soft purr or keckering between clan members" }   # estimate
+dig     = { how = "Scraping earth", clip = "dig" }
+eat     = { how = "Snuffling and crunching", clip = "eat_ground" }
+
+[reactions.alarm]
+group = "look"                  # poor-sighted and bold: it looks, it does not freeze or run at once
+
+[[wish]]
+name = "nest_dug_out"
+with = { archetype = "burrower" }
+what = "Badgers dig open the nests of rabbits and other small burrowers and take the young (dig_out); the young inside should be takeable by `dig`"
+
+[[wish]]
+name = "foraging_walk"
+with = { mob = "badger" }
+what = "A slow nose-down foraging shuffle: eat_ground allows no gait, so it eats on the spot; needs eat_ground with walk, or a forage clip"
+
+[[wish]]
+name = "trot"
+with = { mob = "badger" }
+what = "Real badgers travel at a trot (1.5 to 2 m/s). Needs a trot clip"
+
+[[wish]]
+name = "back_into_sett"
+with = { mob = "badger" }
+what = "Backs into its sett facing the threat: the walk played backwards (behaviour.md); no template moves a mob backwards into a refuge"
+
+[[wish]]
+name = "winter_rest"
+with = { mob = "badger" }
+what = "Stays in the sett for days at a time in cold winter weather, but does not hibernate; no template for a torpor shorter than a season"   # estimate

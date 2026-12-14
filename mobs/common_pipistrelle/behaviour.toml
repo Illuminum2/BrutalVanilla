@@ -1,0 +1,105 @@
+# Common pipistrelle: behaviour plan (docs/behaviour/plan-format.md). Nothing reads it yet.
+# The animal is described in behaviour.md and the card (mob.toml); this file says what the game
+# does with it. Lines marked `# estimate` are general knowledge, not from the card.
+# It lives in the air: it feeds on the wing, hangs from a ceiling to sleep (`roost`, fly to fly)
+# and comes to the ground only rarely (`take_off`, `land`, the crawl).
+
+archetype = "flier"
+
+[profile]
+mass = 0.005                    # estimate: 3.5 to 8 g
+sex = "any"
+kinds = ["mammal"]
+zones = ["perch"]               # hangs from ceilings and overhangs
+social = { form = "colony", size = [10, 100] }   # estimate: a roost cluster
+active = "night"
+bold = 0.1
+defence = []
+senses = { sight = "poor", eyes = "side", hearing = "keen" }   # finds its way by ear; see wish echolocation
+
+[profile.moves]
+ground = { walk = 0.17 }        # walk from profile.top; the crawl
+fly = { fly = 5.2 }             # fly from profile.top
+
+[profile.top]                   # real top speeds in m/s; the top gaits are these scaled (style/profile.toml [speed])
+ground = 0.2                    # behaviour.md: the crawl, about 0.2
+fly = 6                         # behaviour.md: about 4 to 6 m/s
+
+[profile.young]
+mass = 0.003                    # estimate: a pup near fledging; pups stay in the roost
+follows = "main"
+months = 1                      # estimate
+
+[[diet]]
+source = "insects"
+where = ["air"]
+
+# It eats insects on the wing and has no eating clip: the flight is the feeding.
+[behaviours]
+feed = false
+
+[behaviours.hawk_insects]
+steps = [{ gait = "fly", until = { time = [20, 60] } }]
+state = "feeding"
+starts = { all = [{ hunger_above = 0.3 }, { in_zone = "air" }] }
+
+# Idle in the air it flits about; idle on the ground it crawls a little.
+[behaviours.wander]
+move = { gait = "fly" }
+starts = { all = [{ idle = true }, { in_zone = "air" }] }
+
+[behaviours.crawl]
+template = "wander"
+move = { gait = "walk" }
+range = 2
+starts = { all = [{ idle = true }, { in_zone = "ground" }] }
+
+# On the ground it gets back into the air as soon as it can.
+[behaviours.get_airborne]
+template = "fly_to"
+leave = { action = "take_off" }
+move = { gait = "fly" }
+distance = [5, 20]
+starts = { all = [{ in_zone = "ground" }, { now_and_then = 1 }] }
+
+[behaviours.flee]
+leave = { action = "take_off" }
+move = { gait = "fly" }
+distance = [20, 60]
+sends = ""                      # a bat gives no alarm others heed
+
+# Worn out far from any roost, it comes down to the ground (rare, as in the real bat).
+[behaviours.come_down]
+template = "fly_to"
+move = { gait = "fly" }
+arrive = { action = "land" }
+distance = [3, 10]
+starts = { all = [{ tired_above = 0.85 }, { place_beyond = { place = "roost", blocks = 48 } }] }
+
+# The hang: swings up to the ceiling, sleeps through the day, lets go into flight.
+[behaviours.sleep]
+hold = { action = "roost" }
+at = "roost"
+wake = "release"                # the roost clip has no hurried way out: it lets go and drops
+starts = { any = [{ tired_above = 0.6 }, { time_is = "day" }] }
+
+[sounds]
+call     = { how = "High twittering squeaks at the roost", loud = "quiet" }
+alarm    = { how = "A sharp angry buzz when disturbed", loud = "quiet" }
+wingbeat = { how = "A faint flutter", loud = "quiet" }
+hurt     = { how = "A thin shriek" }
+
+[[wish]]
+name = "feed_on_the_wing"
+with = { archetype = "flier" }
+what = "A feed template whose feeding is a gait (insects caught in flight, no eating action); the plan uses steps with fly instead"
+
+[[wish]]
+name = "echolocation"
+with = { mob = "common_pipistrelle" }
+what = "It finds insects and its way by echolocation, in the dark; senses have no such class, so sight poor and hearing keen stand in"
+
+[[wish]]
+name = "roost_shared"
+with = { mob = "common_pipistrelle" }
+what = "Pipistrelles share a roost and come out together at dusk; there is no behaviour for leaving the roost as a colony"

@@ -1,0 +1,107 @@
+# Alpine ibex: behaviour plan (docs/behaviour/plan-format.md). Nothing reads it yet.
+# The animal is described in behaviour.md and the card (mob.toml); this file says what the game
+# does with it. Lines marked `# estimate` are general knowledge, not from the card.
+
+archetype = "herd_grazer"
+
+[profile]
+mass = 90                       # the male; estimate (males 65 to 115 kg)
+sex = "male"
+kinds = ["mammal", "hoofed"]
+zones = ["cliff"]               # stands on ledges, hops between rocks
+social = { form = "herd", size = [4, 20] }   # estimate; males and females apart outside the rut
+active = "day"                  # estimate
+bold = 0.2                      # trusts the rock rather than its legs
+defence = ["horns", "group"]
+senses = { sight = "good", eyes = "side", hearing = "good" }
+
+[profile.moves]
+ground = { walk = 0.6, run = 7.6 }   # run from profile.top
+
+[profile.top]                   # real top speeds in m/s; the top gaits are these scaled (style/profile.toml [speed])
+ground = 12                     # estimate
+
+[profile.forms.female]
+sex = "female"
+mass = 40                       # estimate (females 30 to 50 kg)
+
+[profile.forms.old]
+mass = 100                      # estimate
+bold = 0.3
+
+[profile.young]
+mass = 10                       # estimate: a kid in its first summer
+follows = "female"
+months = 24                     # estimate
+defence = ["group"]
+
+[[diet]]
+source = "grass"                # grass and herbs
+
+[[diet]]
+source = "browse"               # estimate: shrubs and twigs, more in winter
+
+[seasons]
+rut = "winter"                  # estimate: December and January
+
+[behaviours.graze]
+feed = { action = "graze" }     # all four feet stay put
+
+[behaviours.flee]
+into = "cliff"                  # flees uphill onto the rock and stays there
+stay = [30, 120]
+
+[behaviours.ledge_hop]
+template = "change_mode"
+act = { action = "leap" }       # one short, sure hop between ledges
+into = "cliff"
+starts = { path_through = "cliff" }
+
+[behaviours.sleep]
+hold = { action = "sleep" }
+at = "ledge"                    # stands and lies on ledges a long time
+
+[behaviours.spar]
+template = "interact"
+interaction = "clash"
+state = "courting"
+starts = { all = [{ season = "rut" }, { sex_is = "male" }, { urge_above = 0.6 }] }
+
+[behaviours.play_spar]
+template = "interact"
+interaction = "clash"
+state = "resting"               # estimate: males spar in play outside the rut too
+starts = { all = [{ sex_is = "male" }, { now_and_then = 20 }] }
+
+[[interaction]]
+name = "clash"
+other = { same_species = true, sex = "male", mass_within = 0.3 }
+state = "courting"
+steps = [
+  { both = { gait = "walk" }, until = { within = 2 } },
+  { both = { action = "clash" }, until = { time = [5, 15] } },   # rears, tilts, drops onto the horns
+  { lighter = { gait = "walk" }, until = { moved = 8 } },        # the loser walks off; no chase on rock
+]
+
+[sounds]
+alarm   = { how = "A sharp whistle through the nose" }        # estimate
+contact = { how = "A soft bleat between nanny and kid" }     # estimate
+hurt    = { how = "A short bleat" }                           # estimate
+death   = { how = "A choked bleat" }                          # estimate
+step    = { how = "Hooves on rock, a stone set rolling" }
+eat     = { how = "Herbs torn, then a sideways chewing", clip = "graze" }
+
+[[wish]]
+name = "chew_on_ledge"
+with = { mob = "alpine_ibex" }
+what = "Stands on a ledge a long time, chewing: needs a standing chew clip (the jaw is a part) for a pastime"
+
+[[wish]]
+name = "rock_refuge"
+with = { archetype = "pack_hunter" }
+what = "An ibex on the cliff zone is out of a pack's reach; the hunt is for one caught low on the slope"
+
+[[wish]]
+name = "clash_sound"
+with = { mob = "alpine_ibex" }
+what = "The crack of horn on horn, heard far over the slope; no sound kind fits it (dig is scraping), so it is left out"
