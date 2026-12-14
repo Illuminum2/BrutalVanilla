@@ -4,8 +4,8 @@ skin running to the upper right. Light from the top left; one closed rim in the 
 Each animal has its own shape, and an overlay cannot erase, so the shared drawing is empty and each
 animal's tail is its overlay: the beaver's a broad flat paddle with rows of scales, the crocodile's a
 point with a ridge of scutes. Raw members get a wet gleam on a texel that is flesh in both.
-Cooked members have their skin roasted brown and a crust along the lower right of the cut face: the card
-swaps the ramps of `skin` and `sear`."""
+Cooked members swap ramps in the card: `skin` to the animal's `roast`, close to the raw skin but warmer,
+and `sear`, the lower right of the cut face, to its `crust`."""
 from brutalvanilla.sprite import Sprite
 
 # skin steps count in crocodile_scales (7 shades); meat_skin_dark has 6, so the beaver's letters are the
