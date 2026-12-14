@@ -22,3 +22,11 @@ member swaps its animal's flesh ramp; skin keeps `meat_skin_dark`, fat
 keeps `meat_fat_blubber`. Orca has no meat strip (blubber only). Cooked
 swaps in the cooked flesh and `meat_fat_cooked` and may add a few
 texels of `meat_browning` on the edges; the silhouette stays the same.
+
+## Crafts into
+
+A blubber block, crafted from these items: one block for all animals,
+the pale blubber colours without the skin and meat, a whitish block in
+the spirit of slime and honey blocks (and the sulfur cube's style). It
+is an asset of its own and needs the placed stage, which the item
+pipeline does not have yet, so it is not made here.

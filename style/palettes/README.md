@@ -71,6 +71,10 @@ uses ([palette rule](../style-guide.md#textures)).
 | `meat_bone.hex` | New | Bone ends in meat cuts, 5 shades from cool grey to warm ivory: hue 219° to 51°, saturation 0.06 to 0.46, lightness 0.46 to 0.92 |
 | `meat_skin_bird.hex` | New | Raw plucked bird skin, pale yellowish, 5 shades: hue 20° to 48°, saturation 0.30 to 0.69, lightness 0.50 to 0.90 |
 | `meat_skin_dark.hex` | New | Dark skin on meat cuts (seal, walrus, orca, shark, beaver tail), near-black to mid grey, 6 shades: hue 225° (cool) to 39° (warm), saturation 0.05 to 0.09, lightness 0.09 to 0.60 |
+| `meat_seal_cooked.hex` | New | Cooked seal flesh, 5 shades: the bison cooked ramp shifted so its middle shade is the meat guide's estimate ([meat guide](../../docs/items/meat.md)) |
+| `meat_seal_raw.hex` | New | Raw seal flesh, 5 shades: the bison raw ramp shifted so its middle shade is the meat guide's estimate ([meat guide](../../docs/items/meat.md)) |
+| `meat_walrus_raw.hex` | New | Raw walrus flesh, 5 shades: hue 346° to 4°, saturation 0.44 to 0.51, lightness 0.10 to 0.44; middle 354°, 0.49, 0.23; built from the meat guide's middle shade with `meat_bison_raw` as the template ([meat guide](../../docs/items/meat.md)) |
+| `meat_walrus_cooked.hex` | New | Cooked walrus flesh, 5 shades: hue 5° to 17°, saturation 0.30 to 0.35, lightness 0.12 to 0.32; middle 12°, 0.30, 0.19; built from the meat guide's middle shade with `meat_bison_cooked` as the template ([meat guide](../../docs/items/meat.md)) |
 | `frog_skin.hex` | New | Common frog skin, orange-brown, 7 shades: hue 8° to 35°, saturation 0.34 to 0.54, lightness 0.13 to 0.65; between `bear_fur` and `squirrel_fur`, less red than the squirrel; the darkest two for blotches, the mask and the pupils |
 | `frog_skin_warm.hex` | New | Common frog warm coat, muddy pale grey-brown, 7 shades: hue 20° to 40°, saturation 0.10 to 0.20, lightness 0.17 to 0.69; greyer and lighter than `rhino_hide` |
 | `frog_skin_cold.hex` | New | Common frog cold coat, muted green, 7 shades: hue 160° (cool, dark) to 85° (warm, light), saturation 0.22 to 0.27, lightness 0.10 to 0.51; greener than `goblin_skin`, darker than `pike_scale`'s top |
