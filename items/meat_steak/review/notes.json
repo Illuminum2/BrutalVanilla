@@ -52,7 +52,7 @@
         "text": "Family section of concept.md: moose, red deer and ostrich get an overlay that paints the fat rim and marbling over with flesh; the overlay is drawn in the icon stage."
       },
       "stage": "concept",
-      "status": "resolved",
+      "status": "accepted",
       "text": ""
     },
     {
@@ -90,9 +90,13 @@
           }
         ]
       },
-      "reply": null,
+      "reply": {
+        "at": "2026-12-14T07:19:28Z",
+        "change": "ea062f518073",
+        "text": "Drawn with a dark rim: the outermost texels are flesh step 0, the fat cap's edge fat step 0."
+      },
       "stage": "icon",
-      "status": "open",
+      "status": "accepted",
       "text": ""
     },
     {
@@ -130,9 +134,13 @@
           }
         ]
       },
-      "reply": null,
+      "reply": {
+        "at": "2026-12-14T07:19:28Z",
+        "change": "ea062f518073",
+        "text": "Moved the middle shades apart: moose darker and more purple, venison redder and lighter, reindeer darkest; musk ox brighter, mammoth darker and redder, rhino lighter and browner, woolly rhino between; bear darker, giraffe lighter, zebra more purple; seal darker, walrus browner and lighter. Every raw pair now differs more than before; the cooked browns still cluster (9 pairs under dE 3, e.g. cooked_beef vs cooked_giraffe_steak, cooked_mammoth vs cooked_walrus), since 17 dark browns cannot all be 10 apart. Tell me on a member if a pair matters."
+      },
       "stage": "icon",
-      "status": "open",
+      "status": "accepted",
       "text": ""
     }
   ]
