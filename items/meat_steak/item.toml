@@ -1,9 +1,38 @@
 id = "meat_steak"
 name = "Steak"
-what = "Steak of meat, raw and cooked, one member per animal that has this cut: food dropped by the animal, cooked on a fire or in a furnace"
-neighbours = ["beef", "cooked_beef"]
+what = "A thick boneless slab of loin meat, raw or cooked, dropped by large animals and cooked on a fire or in a furnace"
+neighbours = ["beef", "cooked_beef", "porkchop", "mutton"]
 parts = ["icon"]
-stage = "concept"
+stage = "icon"
 palettes = []
 authors = ["raphael"]
 tools = "icon.py with a coding agent"
+ids = "{state}_{source}_steak"
+mob_axis = "source"
+
+[axes.source]   # the animals whose meat in style/drops.toml has "steak"
+cattle = {}
+bison = {}
+musk_ox = {}
+moose = {}
+red_deer = { word = "venison" }
+reindeer = {}
+reticulated_giraffe = { word = "giraffe" }
+plains_zebra = { word = "zebra" }
+common_hippopotamus = { word = "hippo" }
+african_bush_elephant = { word = "elephant" }
+woolly_mammoth = { word = "mammoth" }
+white_rhinoceros = { word = "rhino" }
+woolly_rhinoceros = { word = "woolly_rhino" }
+bear = {}
+common_ostrich = { word = "ostrich" }
+grey_seal = { word = "seal" }
+walrus = {}
+
+[axes.state]
+raw = { word = "" }
+cooked = {}
+
+[combinations]
+cattle.raw = "beef"
+cattle.cooked = "cooked_beef"

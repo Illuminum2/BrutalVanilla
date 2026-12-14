@@ -1,0 +1,59 @@
+{
+  "events": [
+    {
+      "at": "2026-12-14T07:16:29Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "concept"
+    }
+  ],
+  "mob": "meat_steak",
+  "next": 2,
+  "notes": [
+    {
+      "camera": null,
+      "created": "2026-12-14T07:16:07Z",
+      "model": null,
+      "number": 1,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-14T07:16:00Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Overlay paints it over"
+              ],
+              "text": ""
+            },
+            "header": "Fat rim on lean meat",
+            "kind": "single",
+            "options": [
+              {
+                "description": "only its colour changes per animal",
+                "label": "Same rim on all",
+                "recommended": false
+              },
+              {
+                "description": "an overlay turns the rim into flesh for lean animals",
+                "label": "Overlay paints it over",
+                "recommended": true
+              }
+            ],
+            "question": "Lean animals (deer, moose, ostrich) have almost no fat, but all members share one drawing. What should their fat rim be?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-14T07:16:13Z",
+        "change": "0a6832a5a3da",
+        "text": "Family section of concept.md: moose, red deer and ostrich get an overlay that paints the fat rim and marbling over with flesh; the overlay is drawn in the icon stage."
+      },
+      "stage": "concept",
+      "status": "resolved",
+      "text": ""
+    }
+  ]
+}
