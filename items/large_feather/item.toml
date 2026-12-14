@@ -1,0 +1,9 @@
+id = "large_feather"
+name = "Large feather"
+what = "A large feather of a big bird: for fletching, ornaments and writing"
+neighbours = ["feather"]
+parts = ["icon"]
+stage = "concept"
+palettes = []
+authors = ["raphael"]
+tools = "icon.py with a coding agent"
