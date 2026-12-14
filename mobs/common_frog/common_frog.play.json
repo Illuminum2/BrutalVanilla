@@ -1,6 +1,11 @@
 {
-  "format": 2,
+  "format": 3,
   "id": "common_frog",
+  "size": {
+    "length": 0.45,
+    "height": 0.3,
+    "width": 0.6
+  },
   "clips": {
     "walk": {
       "play": "gait",

@@ -1,6 +1,11 @@
 {
-  "format": 2,
+  "format": 3,
   "id": "alpine_ibex",
+  "size": {
+    "length": 1.4,
+    "height": 1.0,
+    "width": 0.5
+  },
   "clips": {
     "walk": {
       "play": "gait",

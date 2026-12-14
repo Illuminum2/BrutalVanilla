@@ -1,6 +1,11 @@
 {
-  "format": 2,
+  "format": 3,
   "id": "platypus",
+  "size": {
+    "length": 0.99,
+    "height": 0.31,
+    "width": 0.38
+  },
   "clips": {
     "walk": {
       "play": "gait",

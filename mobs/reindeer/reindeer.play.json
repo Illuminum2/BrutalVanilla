@@ -1,6 +1,11 @@
 {
-  "format": 2,
+  "format": 3,
   "id": "reindeer",
+  "size": {
+    "length": 2,
+    "height": 1.2,
+    "width": 0.6
+  },
   "clips": {
     "walk": {
       "play": "gait",

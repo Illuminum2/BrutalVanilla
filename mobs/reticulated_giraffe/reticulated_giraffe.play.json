@@ -1,6 +1,11 @@
 {
-  "format": 2,
+  "format": 3,
   "id": "reticulated_giraffe",
+  "size": {
+    "length": 3,
+    "height": 5,
+    "width": 0.9
+  },
   "clips": {
     "walk": {
       "play": "gait",

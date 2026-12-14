@@ -1,6 +1,11 @@
 {
-  "format": 2,
+  "format": 3,
   "id": "eurasian_otter",
+  "size": {
+    "length": 1.45,
+    "height": 0.44,
+    "width": 0.38
+  },
   "clips": {
     "walk": {
       "play": "gait",

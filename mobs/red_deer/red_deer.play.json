@@ -1,6 +1,11 @@
 {
-  "format": 2,
+  "format": 3,
   "id": "red_deer",
+  "size": {
+    "length": 2.0,
+    "height": 1.4,
+    "width": 0.7
+  },
   "clips": {
     "walk": {
       "play": "gait",

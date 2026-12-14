@@ -1,6 +1,11 @@
 {
-  "format": 2,
+  "format": 3,
   "id": "ocelot",
+  "size": {
+    "length": 1,
+    "height": 0.55,
+    "width": 0.35
+  },
   "clips": {
     "walk": {
       "play": "gait",

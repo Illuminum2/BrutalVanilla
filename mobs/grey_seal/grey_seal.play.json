@@ -1,6 +1,11 @@
 {
-  "format": 2,
+  "format": 3,
   "id": "grey_seal",
+  "size": {
+    "length": 2.6,
+    "height": 0.8,
+    "width": 0.8
+  },
   "clips": {
     "walk": {
       "play": "gait",

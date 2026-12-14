@@ -1,6 +1,11 @@
 {
-  "format": 2,
+  "format": 3,
   "id": "griffon_vulture",
+  "size": {
+    "length": 1.1,
+    "height": 1,
+    "width": 0.5
+  },
   "clips": {
     "walk": {
       "play": "gait",

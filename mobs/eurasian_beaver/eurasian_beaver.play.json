@@ -1,6 +1,11 @@
 {
-  "format": 2,
+  "format": 3,
   "id": "eurasian_beaver",
+  "size": {
+    "length": 1.0,
+    "height": 0.45,
+    "width": 0.45
+  },
   "clips": {
     "walk": {
       "play": "gait",

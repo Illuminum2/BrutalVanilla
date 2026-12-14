@@ -1,6 +1,11 @@
 {
-  "format": 2,
+  "format": 3,
   "id": "polar_bear",
+  "size": {
+    "length": 2.4,
+    "height": 1.4,
+    "width": 0.9
+  },
   "clips": {
     "walk": {
       "play": "gait",

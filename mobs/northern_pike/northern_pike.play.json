@@ -1,6 +1,11 @@
 {
-  "format": 2,
+  "format": 3,
   "id": "northern_pike",
+  "size": {
+    "length": 1.75,
+    "height": 0.3,
+    "width": 0.25
+  },
   "clips": {
     "swim": {
       "play": "gait",

@@ -49,6 +49,9 @@ owner.
   guides and tools) is under [MIT No Attribution](LICENSE): anyone may
   use, change, share and sell it, for any purpose, without credit and
   without having to use the same licence.
+- **The shared libraries** in `game/anim` and `game/kit` are under the
+  [MIT License](game/LICENSE) instead: the same freedom, but a copy keeps
+  the copyright notice. A mob's own code and data are not part of them.
 - **Your grant.** By submitting a contribution you confirm that you have the
   right to submit it and you license it under that licence. So the All
   Over Again modpack and its mods, like anyone else, may include it,

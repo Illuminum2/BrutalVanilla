@@ -1,6 +1,11 @@
 {
-  "format": 2,
+  "format": 3,
   "id": "saiga_antelope",
+  "size": {
+    "length": 1.3,
+    "height": 0.75,
+    "width": 0.4
+  },
   "clips": {
     "walk": {
       "play": "gait",

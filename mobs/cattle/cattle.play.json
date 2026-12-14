@@ -1,6 +1,11 @@
 {
-  "format": 2,
+  "format": 3,
   "id": "cattle",
+  "size": {
+    "length": 2,
+    "height": 1.4,
+    "width": 0.7
+  },
   "clips": {
     "walk": {
       "play": "gait",

@@ -45,7 +45,7 @@ OPTIONAL_FIELDS = {
     "ecotype_of": (lambda v: isinstance(v, str) and SNAKE.match(v) is not None, "the id of the mob it comes from"),
 }
 DISTANCE_TABLES = ("walk", "trot", "run")   # gaits played by distance walked: an optional table with stride and length
-OPTIONAL_TABLES = ("approved", "animations", "planned", "play", "forms", "coats", "variants") + DISTANCE_TABLES
+OPTIONAL_TABLES = ("approved", "animations", "planned", "play", "hit", "forms", "coats", "variants") + DISTANCE_TABLES
 VOCABULARY = Path("style") / "animations.toml"
 VARIANT_VOCABULARY = Path("style") / "variants.toml"     # the names of [forms] and [coats]
 # Texture warnings, set on the bear before and after the owner asked for more variation
@@ -148,6 +148,7 @@ def check_card(r: Report, card_path: Path, mob_id: str):
                   "length = <seconds> }, both above 0, from the walk tool's result")
             card.pop(table)
     play.check_table(lambda what, fix: r.add(card_path, what, fix), card)
+    play.check_hit(lambda what, fix: r.add(card_path, what, fix), card)
     return card
 
 

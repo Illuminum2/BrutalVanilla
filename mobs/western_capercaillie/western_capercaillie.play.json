@@ -1,6 +1,11 @@
 {
-  "format": 2,
+  "format": 3,
   "id": "western_capercaillie",
+  "size": {
+    "length": 0.8,
+    "height": 0.7,
+    "width": 0.45
+  },
   "clips": {
     "walk": {
       "play": "gait",

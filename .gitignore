@@ -23,3 +23,7 @@ items/*/preview/work/
 items/*/refs/
 items/*/review/*
 !items/*/review/notes.json
+game/.gradle/
+game/**/build/
+game/**/run/
+game/.kotlin/
