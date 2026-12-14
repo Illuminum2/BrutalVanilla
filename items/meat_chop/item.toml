@@ -4,25 +4,31 @@ what = "A rib chop of meat with its bone, raw or cooked, dropped by medium-sized
 neighbours = ["porkchop", "cooked_porkchop", "mutton", "cooked_mutton"]
 parts = ["icon"]
 stage = "icon"
-palettes = []
+palettes = ["meat_addax_cooked", "meat_addax_raw", "meat_boar_cooked", "meat_boar_raw", "meat_bone", "meat_browning", "meat_capybara_cooked", "meat_capybara_raw", "meat_chamois_cooked", "meat_chamois_raw", "meat_fat_cooked", "meat_fat_white", "meat_ibex_cooked", "meat_ibex_raw", "meat_mutton_cooked", "meat_mutton_raw", "meat_pork_cooked", "meat_pork_raw", "meat_saiga_cooked", "meat_saiga_raw"]
 authors = ["Daniel Sonnleitner"]
 tools = "icon.py with a coding agent"
 ids = "{state}_{source}_chop"
 mob_axis = "source"
 
+[roles]
+flesh = "meat_pork_raw"
+fat = "meat_fat_white"
+bone = "meat_bone"
+crust = "meat_browning"   # cooked only
+
 [axes.source]   # the animals whose meat in style/drops.toml has "chop"
-alpine_ibex = { word = "ibex" }
-alpine_chamois = { word = "chamois" }
-saiga_antelope = { word = "saiga" }
-addax = {}
-domestic_pig = { word = "pork" }
-wild_boar = { word = "boar" }
-capybara = {}
-domestic_sheep = { word = "mutton" }
+alpine_ibex = { flesh = "meat_ibex_raw", cooked = "meat_ibex_cooked", word = "ibex" }
+alpine_chamois = { flesh = "meat_chamois_raw", cooked = "meat_chamois_cooked", word = "chamois" }
+saiga_antelope = { flesh = "meat_saiga_raw", cooked = "meat_saiga_cooked", word = "saiga" }
+addax = { flesh = "meat_addax_raw", cooked = "meat_addax_cooked" }
+domestic_pig = { flesh = "meat_pork_raw", cooked = "meat_pork_cooked", word = "pork" }
+wild_boar = { flesh = "meat_boar_raw", cooked = "meat_boar_cooked", word = "boar" }
+capybara = { flesh = "meat_capybara_raw", cooked = "meat_capybara_cooked" }
+domestic_sheep = { flesh = "meat_mutton_raw", cooked = "meat_mutton_cooked", word = "mutton" }
 
 [axes.state]
 raw = { word = "" }
-cooked = {}
+cooked = { flesh = "@cooked", fat = "meat_fat_cooked" }
 
 [combinations]
 domestic_pig.raw = "porkchop"

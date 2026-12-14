@@ -9,6 +9,24 @@
     }
   ],
   "mob": "meat_chop",
-  "next": 1,
-  "notes": []
+  "next": 2,
+  "notes": [
+    {
+      "camera": null,
+      "created": "2026-12-14T07:25:01Z",
+      "model": null,
+      "number": 1,
+      "page_lang": "en",
+      "point": null,
+      "reply": null,
+      "stage": "icon",
+      "status": "open",
+      "text": "Make it look a bit more like minecraft",
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "icon"
+      }
+    }
+  ]
 }
