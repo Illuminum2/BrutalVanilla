@@ -1,9 +1,21 @@
 id = "meat_bird"
 name = "Whole bird"
-what = "Whole bird of meat, raw and cooked, one member per animal that has this cut: food dropped by the animal, cooked on a fire or in a furnace"
-neighbours = ["chicken", "cooked_chicken"]
+what = "A whole plucked bird, raw or cooked, dropped by birds and cooked on a fire or in a furnace"
+neighbours = ["chicken", "cooked_chicken", "rabbit", "cooked_rabbit"]
 parts = ["icon"]
 stage = "concept"
 palettes = []
 authors = ["Daniel Sonnleitner"]
 tools = "icon.py with a coding agent"
+ids = "{state}_{source}"
+mob_axis = "source"
+
+[axes.source]   # the animals whose meat in style/drops.toml has "bird"
+chicken = {}
+western_capercaillie = { word = "capercaillie" }
+heron = {}
+european_herring_gull = { word = "gull" }
+
+[axes.state]
+raw = { word = "" }
+cooked = {}
