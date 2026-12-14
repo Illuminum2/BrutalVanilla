@@ -1,0 +1,57 @@
+name: Behaviour (owner)
+description: A mob's behaviour plan, the plan format or its checker needs a change. Not for game code.
+title: "Behaviour: <what should change>"
+labels: ["behaviour"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        A mob's behaviour is its plan, `mobs/<id>/behaviour.toml`, written in the
+        [plan format](https://github.com/Illuminum2/BrutalVanilla/blob/main/docs/behaviour/plan-format.md) and checked
+        with `python tools/behaviour_check.py check`. What mobs do to each other comes out of the plans together
+        ([cross-mob pass](https://github.com/Illuminum2/BrutalVanilla/blob/main/docs/behaviour/cross-mob.md)), so say
+        which mobs are meant. A motion the mob has no clip for is an **Animations (owner)** issue first; something the
+        game does wrong with a correct plan is a **Game code** issue.
+  - type: dropdown
+    id: scope
+    attributes:
+      label: Scope
+      options:
+        - One mob's plan
+        - Several mobs' plans
+        - Between mobs (who hunts, flees from or signals whom)
+        - The plan format or the checker
+    validations:
+      required: true
+  - type: input
+    id: mobs
+    attributes:
+      label: Mobs
+      description: The ids of the mobs it is about, or "all".
+      placeholder: wolf, reindeer, musk_ox
+  - type: textarea
+    id: wanted
+    attributes:
+      label: What should happen
+      description: What the animal does, in plain words, and when. For the format, what a plan should be able to say.
+      placeholder: A wolf pack takes a lone reindeer, but leaves a musk ox herd that stands in a ring.
+    validations:
+      required: true
+  - type: textarea
+    id: now
+    attributes:
+      label: What happens now
+      description: "Optional: what the plan, the checker's report (`web`, `speeds`) or the lab shows today."
+  - type: textarea
+    id: done
+    attributes:
+      label: How to tell it is done
+      description: The command and the line to look for, or the lab scene and what a reviewer should see.
+      placeholder: "`behaviour_check.py web` lists reindeer under the wolf as 'pursuit, yes' and musk ox as never."
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes
+      description: "Optional: sources on the real animal, limits, what was set aside."

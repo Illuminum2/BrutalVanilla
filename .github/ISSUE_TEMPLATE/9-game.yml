@@ -1,0 +1,67 @@
+name: Game code
+description: The animation player, the game kit, the lab or the generators do something wrong or lack something.
+title: "<part>: <what goes wrong or is wanted>"
+labels: ["game"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        For the code in [`game/`](https://github.com/Illuminum2/BrutalVanilla/blob/main/game/README.md): what plays a
+        mob's animations in the game, the kit a mob is built on (movement, hit boxes) and the lab, the test game with
+        its review panel. A problem with a command in `tools/assets.py` or the review page is a
+        **Tool or docs problem**; a mob's own model, texture or clips are that mob's issue.
+  - type: dropdown
+    id: part
+    attributes:
+      label: Part
+      options:
+        - Animation player (game/anim)
+        - Game kit (game/kit)
+        - Lab and its review panel (game/lab, tools/lab.py)
+        - Generators (tools/bb2java.py, play data)
+        - Not sure
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Kind
+      options:
+        - Something is wrong
+        - Something is missing
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens, or what is wanted
+      description: What you did and what you saw, and the lab scene if it shows there. A log or Gradle error goes in full.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What should happen instead
+    validations:
+      required: true
+  - type: input
+    id: mob
+    attributes:
+      label: Mob
+      description: The mob it shows on, if any.
+      placeholder: bison
+  - type: dropdown
+    id: seen
+    attributes:
+      label: Where it was seen
+      options:
+        - In the game or the lab, by a person
+        - In a test or a build
+        - In the code or the guides only
+    validations:
+      required: true
+  - type: textarea
+    id: done
+    attributes:
+      label: How to tell it is done
+      description: "Optional: the test that should pass, or the lab scene and what a reviewer should see."
