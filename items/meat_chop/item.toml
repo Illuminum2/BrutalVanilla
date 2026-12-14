@@ -4,7 +4,7 @@ what = "A rib chop of meat with its bone, raw or cooked, dropped by medium-sized
 neighbours = ["porkchop", "cooked_porkchop", "mutton", "cooked_mutton"]
 parts = ["icon"]
 stage = "icon"
-palettes = ["meat_addax_cooked", "meat_addax_raw", "meat_boar_cooked", "meat_boar_raw", "meat_bone", "meat_browning", "meat_capybara_cooked", "meat_capybara_raw", "meat_chamois_cooked", "meat_chamois_raw", "meat_fat_cooked", "meat_fat_white", "meat_ibex_cooked", "meat_ibex_raw", "meat_mutton_cooked", "meat_mutton_raw", "meat_pork_cooked", "meat_pork_raw", "meat_saiga_cooked", "meat_saiga_raw"]
+palettes = ["meat_addax_cooked", "meat_addax_raw", "meat_boar_cooked", "meat_boar_raw", "meat_bone", "meat_capybara_cooked", "meat_capybara_raw", "meat_chamois_cooked", "meat_chamois_raw", "meat_fat_cooked", "meat_fat_white", "meat_ibex_cooked", "meat_ibex_raw", "meat_mutton_cooked", "meat_mutton_raw", "meat_pork_cooked", "meat_pork_raw", "meat_saiga_cooked", "meat_saiga_raw"]
 authors = ["Daniel Sonnleitner"]
 tools = "icon.py with a coding agent"
 ids = "{state}_{source}_chop"
@@ -14,7 +14,6 @@ mob_axis = "source"
 flesh = "meat_pork_raw"
 fat = "meat_fat_white"
 bone = "meat_bone"
-crust = "meat_browning"   # cooked only
 
 [axes.source]   # the animals whose meat in style/drops.toml has "chop"
 alpine_ibex = { flesh = "meat_ibex_raw", cooked = "meat_ibex_cooked", word = "ibex" }

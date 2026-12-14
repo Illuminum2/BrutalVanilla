@@ -18,9 +18,13 @@
       "number": 1,
       "page_lang": "en",
       "point": null,
-      "reply": null,
+      "reply": {
+        "at": "2026-12-14T07:27:45Z",
+        "change": "583b9afa1921",
+        "text": "I read it as: shaped and shaded like vanilla's food sprites. Redrawn in all 16 members: the chop now lies on the diagonal and no longer stands upright; one closed dark rim in the meat's darkest step runs round meat and fat (before, the pale rim faded into the slot); the bone slants to the lower left with its own grey rim; fewer streaks in the meat, one small highlight at (10, 6) and the lit edge at the top left; the grill lines use the meat's own darkest step, no longer near-black."
+      },
       "stage": "icon",
-      "status": "open",
+      "status": "resolved",
       "text": "Make it look a bit more like minecraft",
       "view": {
         "playing": false,
