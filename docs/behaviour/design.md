@@ -302,18 +302,23 @@ wake = "hurry"                # how it leaves when something more urgent wins
 ```
 
 **Leaving early.** When the selector picks a more urgent behaviour while
-an action plays, the action is left in one of three ways, named per
+an action plays, the action is left in one of two ways, named per
 behaviour as `wake` (default `release`):
 
 | Way | What happens | For |
 |---|---|---|
 | `release` | The action finishes its round and plays its way out in full | Nothing urgent: stops grazing to walk on |
-| `hurry` | The way out is played fast, within a budget the new behaviour sets, never shorter than the clip's own least time | A sleeper woken by an alarm; a wallower charged |
-| `cut` | The action stops at once and is faded out | Being hit, being grabbed, dying |
+| `hurry` | The way out is played fast, within a budget the new behaviour sets, never shorter than the clip's own least time | A sleeper woken by an alarm or a hit; a wallower charged |
+
+A behaviour never stops an action dead. Only the library does that
+(`cut`), for death and for commands, so an animal is never seen to jump
+from lying to running. The price is that the clip's least time is the
+fastest a mob can react out of that action: a bison wakes in 1.2 seconds,
+not at once. Whoever makes the clip sets that time.
 
 The new behaviour starts when the old action is over, not before; the
-library holds it waiting and reports how long the exit will take, so a
-flee can choose `cut` when a `hurry` would be too slow. An exit works
+library holds it waiting and tells it how long the exit will take. A
+hurry, once given, stands: a second one cannot shorten it. An exit works
 from every phase: an animal hurried while still lying down gets up from
 where it is. The urgency that may wake a mob is a number of the behaviour
 (`wake_above`), so a deep sleeper ignores a `noise` and wakes to an
