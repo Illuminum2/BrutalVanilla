@@ -1,6 +1,11 @@
 {
-  "format": 2,
+  "format": 3,
   "id": "mule",
+  "size": {
+    "length": 2.3,
+    "height": 1.55,
+    "width": 0.65
+  },
   "clips": {
     "walk": {
       "play": "gait",
