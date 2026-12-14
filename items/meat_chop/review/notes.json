@@ -9,7 +9,7 @@
     }
   ],
   "mob": "meat_chop",
-  "next": 5,
+  "next": 6,
   "notes": [
     {
       "camera": null,
@@ -135,7 +135,7 @@
         "text": "The cooked fat is now a dull tan. (14, 6) and the rest of the lower rind went from cb974d (golden) to bca474, the light upper part from ebd9a2 to e2d3ac. The colours come from the vanilla cooked_porkchop ramp instead of meat_fat_cooked. I changed it on all eight cooked chops so they match; other cooked meats (steak, ribs) keep the golden fat for now. The raw ones are unchanged."
       },
       "stage": "icon",
-      "status": "resolved",
+      "status": "accepted",
       "target": {
         "item": "cooked_ibex_chop",
         "kind": "texel",
@@ -160,9 +160,13 @@
       "number": 4,
       "page_lang": "en",
       "point": null,
-      "reply": null,
+      "reply": {
+        "at": "2026-12-14T07:29:25Z",
+        "change": null,
+        "text": "Done with the same change as your note on the ibex, which you could not see yet when you wrote this: (14, 7) and the lower rind went from cb974d to the dull tan bca474, the upper part to e2d3ac, on all eight cooked chops."
+      },
       "stage": "icon",
-      "status": "open",
+      "status": "accepted",
       "target": {
         "item": "cooked_chamois_chop",
         "kind": "texel",
@@ -174,6 +178,27 @@
         ]
       },
       "text": "Shouldnt be as golden",
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "icon"
+      }
+    },
+    {
+      "camera": null,
+      "created": "2026-12-14T07:32:24Z",
+      "model": null,
+      "number": 5,
+      "page_lang": "en",
+      "point": null,
+      "reply": {
+        "at": "2026-12-14T07:33:29Z",
+        "change": "b36b6d5ff33b",
+        "text": "Three animals got their own cut, raw and cooked alike: the saiga a small round eye on a long bare bone, the chamois a slim eye that runs down the whole bone, the boar a broad eye on a short, thick bone. Ibex, addax, pig, capybara and sheep keep the plain cut. No two chops are flagged as too similar any more (there were 11 such pairs)."
+      },
+      "stage": "icon",
+      "status": "resolved",
+      "text": "On similar coloours can you adjust the size of meat/bone or the shape a bit so that its easier to tell the difference",
       "view": {
         "playing": false,
         "sheet": false,

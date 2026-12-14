@@ -12,4 +12,4 @@ Raw reads wet: saturated flesh, one or two highlights. Cooked reads matt: browne
 
 ## Family
 
-Eight animals, each raw and cooked, share one drawing and one outline; each swaps in its own flesh colours. The rind is thin, and an overlay thickens it inwards for the two fat animals, pig and sheep. Cooked swaps in the cooked flesh and fat; the bone stays the same.
+Eight animals, each raw and cooked; each swaps in its own flesh colours, and an animal's raw and cooked chop share one outline. Ibex, addax, pig, capybara and sheep share the plain cut, pig and sheep with a thicker rind. Where colours come close, the cut differs: the saiga has a small eye on a long bone, the chamois a slim one that runs down the bone, the boar a broad one on a short, thick bone. Cooked swaps in the cooked flesh and fat; the bone stays the same.
