@@ -30,7 +30,7 @@
     }
   ],
   "mob": "mule",
-  "next": 13,
+  "next": 14,
   "notes": [
     {
       "camera": null,
@@ -951,6 +951,39 @@
         "sheet": false,
         "tab": "variants"
       }
+    },
+    {
+      "camera": null,
+      "choice": {
+        "answer": "D",
+        "asked": "2026-12-14T17:25:38Z",
+        "options": [
+          {
+            "file": "options/c.bbmodel",
+            "label": "skull as before, mane up to the poll",
+            "letter": "C"
+          },
+          {
+            "file": "options/d.bbmodel",
+            "label": "skull 1 back, mane 2 up",
+            "letter": "D"
+          }
+        ],
+        "question": "Note 11, the head: B closed the gap but read less like a horse. C keeps the skull where it was (the full face length of A) and closes the notch by raising the mane to the poll, as a horse's mane runs; D is halfway (skull 1 back, mane 2 up). Neither adds a part. Which one?"
+      },
+      "created": "2026-12-14T17:26:20Z",
+      "model": null,
+      "number": 13,
+      "page_lang": "en",
+      "point": null,
+      "reply": {
+        "at": "2026-12-14T17:29:07Z",
+        "change": "1c48b5e2468d",
+        "text": "Built D: the skull's back sits 1 behind the crest's front edge (poll 1, was 2 in B), so the face is 1 longer than B; the mane's box moved 2 up its slot, its top end behind the skull's back, so no notch shows. The foal got the same: poll 1 kept, mane 1 up. No new parts. check: 0 problems."
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": ""
     }
   ]
 }

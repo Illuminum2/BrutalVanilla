@@ -71,19 +71,20 @@ TAIL_LIFT = -4    # the tail hangs nearly straight down along the buttocks
 # the owner asked for (None takes it out): 2 narrower than the body each side, from behind the mane
 # to 2 short of the croup's end, on top of the body, so the spine stands 1 above the shoulders while
 # legs, neck and head keep their places. neck: width, depth, length showing, its base `neck_drop`
-# under the withers; mane: its depth (1 sunk in the crest); poll: how far the skull's back sits
+# under the withers; mane: its depth (1 sunk in the crest); mane_lift: how far the mane's box sits up
+# its slot, its top end behind the skull's back (note 11, option D); poll: how far the skull's back sits
 # behind the crest's front edge, over the mane's top end; skull, muzzle, ear: boxes; leg: the
 # columns' width and their x inset from the body's side, the knee and hock height `joint`;
 # thigh: the thigh and gaskin muscle box behind the hind column (as the red deer's), 1 out of the
 # rump's side and 2 below it (note 3); dock, hair: the tail's boxes.
 ADULT = dict(top=24, chest=(12, 10, 13), rump=(12, 9, 12), front=-13, ridge=(8, 1, (-5, 10)),
-             neck=(6, 7, 11), neck_drop=4, mane=3, poll=2, skull=(6, 6, 7), muzzle=(4, 5, 6), ear=(2, 6, 1),
+             neck=(6, 7, 11), neck_drop=4, mane=3, mane_lift=2, poll=1, skull=(6, 6, 7), muzzle=(4, 5, 6), ear=(2, 6, 1),
              leg=(3, 1), joint=8, thigh=(4, 8, 7), dock=(2, 5, 2), hair=(2, 9, 2))
 # The foal of a few months: withers 16 (0.67 of the adult's), the body 16 long (0.64), legs long (10
 # of the 16 under the chest, against 14 of 24), legs 2 wide, a big head (9 long against a body of 16,
 # 0.56), big ears, a short brush of a mane and a short tail.
 FOAL = dict(top=16, chest=(8, 7, 8), rump=(8, 6, 8), front=-8, ridge=(4, 1, (-3, 6)),
-            neck=(4, 5, 7), neck_drop=3, mane=2, poll=1, skull=(6, 5, 5), muzzle=(4, 4, 4), ear=(2, 5, 1),
+            neck=(4, 5, 7), neck_drop=3, mane=2, mane_lift=1, poll=1, skull=(6, 5, 5), muzzle=(4, 4, 4), ear=(2, 5, 1),
             leg=(2, 1), joint=6, thigh=(3, 5, 5), dock=(2, 3, 2), hair=(2, 6, 2))
 BODY = {None: ADULT, "young": FOAL}
 COATS = (None, "dark", "red", "grey")
@@ -129,7 +130,7 @@ def build(form=None):
     back = front + 6        # the neck's back face (its crest)
     # Short and upright: it moves only with the neck, never on its own (note 8).
     mane = neck.add(Part("mane", pivot=(0, top, back)))
-    mane.add(Box("mane", (2, nl, d["mane"]))).at((-1, base, back - 1))   # 1 inside the crest, the rest upright
+    mane.add(Box("mane", (2, nl, d["mane"]))).at((-1, base + d["mane_lift"], back - 1))   # 1 inside the crest, the rest upright
 
     sw, sh, sl = d["skull"]
     mw, mh, ml = d["muzzle"]
