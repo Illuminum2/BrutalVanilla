@@ -84,6 +84,9 @@ jobs:
             fi
           done
           exit $status
+      # The plans are checked together, whatever changed: what one mob does depends on the others' plans.
+      - name: Check the behaviour plans
+        run: python tools/behaviour_check.py check
       - name: Render previews of changed mobs
         if: github.event_name == 'pull_request'
         shell: bash
