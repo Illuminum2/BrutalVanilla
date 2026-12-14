@@ -1,6 +1,11 @@
 {
-  "format": 2,
+  "format": 3,
   "id": "common_ostrich",
+  "size": {
+    "length": 1.6,
+    "height": 2.4,
+    "width": 0.9
+  },
   "clips": {
     "walk": {
       "play": "gait",

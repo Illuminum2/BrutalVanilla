@@ -1,6 +1,11 @@
 {
-  "format": 2,
+  "format": 3,
   "id": "woolly_rhinoceros",
+  "size": {
+    "length": 3.4,
+    "height": 1.8,
+    "width": 1.2
+  },
   "clips": {
     "walk": {
       "play": "gait",

@@ -9,7 +9,7 @@ from a Blockbench .bbmodel or a GeckoLib/Bedrock .geo.json (+ .animation.json).
 
 Generate mode writes <Name>Model.java (part-name constants + createBodyLayer()) and, when the
 input has animations, <Name>Animations.java (one AnimationDefinition constant per animation)
-into --out. When a <name>.play.json (play data, format 2) lies next to the source, it also writes
+into --out. When a <name>.play.json (play data, format 3) lies next to the source, it also writes
 <Name>Play.java, plain Java without Minecraft classes, into --play-out (default --out).
 --check finds every generated file below <dir>, regenerates it in memory from the
 source recorded in its header and exits 1 if any file is stale or missing.
@@ -864,17 +864,18 @@ def clip_name(animation: str) -> str:
 
 
 # --------------------------------------------------------------------------------------------
-# Play data (<name>.play.json, format 2): how a layered player plays each clip. Written by the
+# Play data (<name>.play.json, format 3): how a layered player plays each clip. Written by the
 # asset tool next to the model; emitted as plain Java so server and client code can both read it.
 # --------------------------------------------------------------------------------------------
 
-PLAY_FORMAT = 2
+PLAY_FORMAT = 3
 PLAY_KINDS = ("gait", "action", "gesture", "ambient")
 PLAY_KEYS = {"of", "play", "length", "loops", "parts", "claims", "anchor", "stride", "loop", "with", "marks",
-             "travel", "every", "hurry"}
+             "travel", "every", "hurry", "height"}
 PLAY_REQUIRED = {"gait": {"stride"}, "action": {"with"}, "gesture": {"claims", "anchor", "every"}, "ambient": {"anchor"}}
 PLAY_ONLY = {"stride": "gait", "loop": "action", "with": "action", "travel": "action", "every": "gesture",
-             "hurry": "action"}
+             "hurry": "action", "height": "action"}
+SIZE_KEYS = ("length", "height", "width")  # blocks, standing, from the card
 LENGTH_TOLERANCE = 1e-4  # seconds; keyframe times are written with four decimals
 # How close to rest the pose at the end of an action's hurry stretch must be: the action's weight fades out over
 # its last moments, so what is left there must be small (degrees, model units (texels), scale factor).
@@ -895,6 +896,10 @@ def load_play(path: Path, model: Model) -> dict:
         raise ConversionError(f"{where}: format must be {PLAY_FORMAT}, is {data.get('format')!r}")
     if not isinstance(data.get("id"), str) or not isinstance(data.get("clips"), dict) or not data["clips"]:
         raise ConversionError(f"{where}: needs a string 'id' and a non-empty object 'clips'")
+    size = data.get("size")
+    if not (isinstance(size, dict) and set(size) == set(SIZE_KEYS) and all(
+            isinstance(size[k], (int, float)) and not isinstance(size[k], bool) and size[k] > 0 for k in SIZE_KEYS)):
+        raise ConversionError(f"{where}: size must be {{length, height, width}} in blocks, all above 0, is {size!r}")
     parts = {g.name for g in walk(model.roots)}
     animations = {clip_name(a.name): a for a in model.animations}
     gaits = {n for n, c in data["clips"].items() if isinstance(c, dict) and c.get("play") == "gait"}
@@ -980,6 +985,8 @@ def _check_play_clip(where: str, name: str, clip, parts: set, animations: dict, 
             fail(f"hurry must have loop end ({loop_end:g}) <= from < to <= length")
         if number("hurry.least", hurry["least"]) <= 0:
             fail("hurry.least must be positive")
+    if "height" in clip and number("height", clip["height"]) <= 0:
+        fail("height must be positive")
     if "of" in clip and not isinstance(clip["of"], str):
         fail("of must be a name")
 
@@ -1028,10 +1035,13 @@ def emit_play(play: dict, spec: dict) -> str:
            "",
            f"/** Play data of {jstr(play['id'])} (format {PLAY_FORMAT}): how a layered player plays each clip. */",
            f"public final class {cls} {{",
-           f"    public static final String ID = {jstr(play['id'])};"]
+           f"    public static final String ID = {jstr(play['id'])};",
+           "    /** The mob's size standing, from its card (blocks). */",
+           "    public static final PlayData.Size SIZE = new PlayData.Size("
+           + ", ".join(_jnum(play["size"][k]) for k in SIZE_KEYS) + ");"]
     for name, clip in play["clips"].items():
         c = const_name(name)
-        if c in consts or c in ("ID", "CLIPS"):
+        if c in consts or c in ("ID", "SIZE", "CLIPS", "RIG"):
             raise ConversionError(f"clips {consts.get(c, c)!r} and {name!r} both map to the constant {c}")
         consts[c] = name
         loop = clip.get("loop", [math.nan, math.nan])
@@ -1048,7 +1058,7 @@ def emit_play(play: dict, spec: dict) -> str:
             [f"new PlayData.Travel({_jnum(travel['forward'])}, {_jnum(travel['from'])}, {_jnum(travel['to'])})"
              if travel else "null", _jnum(every[0]), _jnum(every[1]), jstr(clip["of"]) if "of" in clip else "null"],
             [f"new PlayData.Hurry({_jnum(hurry['from'])}, {_jnum(hurry['to'])}, {_jnum(hurry['least'])})"
-             if hurry else "null"]]
+             if hurry else "null", _jnum(clip.get("height", math.nan))]]
         out.append(f"    /** {jstr(name)} ({clip['play']}). */")
         out.append(f"    public static final Clip {c} = new Clip("
                    + ",\n            ".join(", ".join(line) for line in lines) + ");")

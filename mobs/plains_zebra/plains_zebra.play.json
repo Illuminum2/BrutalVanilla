@@ -1,6 +1,11 @@
 {
-  "format": 2,
+  "format": 3,
   "id": "plains_zebra",
+  "size": {
+    "length": 2.3,
+    "height": 1.4,
+    "width": 0.6
+  },
   "clips": {
     "walk": {
       "play": "gait",

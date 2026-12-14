@@ -1,6 +1,11 @@
 {
-  "format": 2,
+  "format": 3,
   "id": "donkey",
+  "size": {
+    "length": 1.9,
+    "height": 1.4,
+    "width": 0.6
+  },
   "clips": {
     "walk": {
       "play": "gait",

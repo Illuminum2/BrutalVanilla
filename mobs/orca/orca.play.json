@@ -1,6 +1,11 @@
 {
-  "format": 2,
+  "format": 3,
   "id": "orca",
+  "size": {
+    "length": 6.5,
+    "height": 1.4,
+    "width": 1.25
+  },
   "clips": {
     "swim": {
       "play": "gait",

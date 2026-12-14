@@ -1,6 +1,11 @@
 {
-  "format": 2,
+  "format": 3,
   "id": "brown_throated_sloth",
+  "size": {
+    "length": 0.7,
+    "height": 0.4,
+    "width": 0.35
+  },
   "clips": {
     "walk": {
       "play": "gait",

@@ -1,6 +1,11 @@
 {
-  "format": 2,
+  "format": 3,
   "id": "walrus",
+  "size": {
+    "length": 3,
+    "height": 1.2,
+    "width": 1.4
+  },
   "clips": {
     "walk": {
       "play": "gait",

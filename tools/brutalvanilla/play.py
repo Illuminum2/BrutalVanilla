@@ -25,7 +25,7 @@ LOOP_MODE = {"base": "loop", "gait": "loop", "action": "once", "gesture": "once"
 # (its claims in [play] add to it); base is no longer written (it is accepted with a warning).
 KEYS = {"loop": ("action",), "base": ("action",), "claims": ("action", "gait"),
         "marks": ("base", "gait", "action", "gesture", "ambient"), "every": ("gesture",), "travel": ("action",),
-        "hurry": ("action",)}
+        "hurry": ("action",), "height": ("action",)}
 CHANNELS = ("rotation", "position", "scale")
 UNITS = {"rotation": "degrees", "position": "texels", "scale": "of scale"}
 # Rest at the ends is exact up to the rounding of written keys; a loop section closes within what
@@ -42,7 +42,7 @@ HOLD_LEAST = 1.0       # seconds
 HOLD_SHARE = 1 / 3
 GESTURE_LENGTH = 2.0   # seconds, the longest a gesture may be
 STRIDE_SPREAD = 0.01   # a card's stride may differ this much (a share) from the one read from the clip
-FILE_FORMAT = 2
+FILE_FORMAT = 3
 
 
 def short(animation) -> str:
@@ -80,6 +80,7 @@ SHAPES = {
     "hurry": (lambda v: isinstance(v, dict) and set(v) == {"from", "to", "least"} and all(map(_number, v.values()))
               and 0 <= v["from"] < v["to"] and v["least"] > 0,
               "{ from = <s>, to = <s>, least = <s> }, 0 <= from < to, least above 0"),
+    "height": (lambda v: _number(v) and v > 0, "the height in blocks while the action holds, above 0"),
 }
 
 
@@ -257,6 +258,10 @@ def check_clips(r, card_path: Path, model_path: Path, card: dict, model, vocabul
             if part not in parts:
                 r.add(card_path, f"[play] '{name}' claims '{part}', which is not a part of the model",
                       "Claim parts of the model only")
+        standing = card.get("size", {}).get("height")
+        if "height" in spec and standing is not None and spec["height"] >= standing:
+            r.add(card_path, f"[play] '{name}' height {spec['height']} is not below the standing height {standing}",
+                  "Give the lower height the mob has while the action holds (lying), or remove it")
         if "hurry" in spec and "loop" not in spec and play in (None, "action"):
             r.add(card_path, f"[play] '{name}' has hurry, but no loop section",
                   "A hurry stretch is a way out after the loop section: mark the loop, or remove hurry")
@@ -427,7 +432,7 @@ def play_data(mob_id: str, card: dict, model, vocabulary: dict) -> dict:
             data["loop"] = spec["loop"]
         if play == "action":
             data["with"] = joins_gaits(carried, animation)
-        for key in ("marks", "travel", "hurry"):
+        for key in ("marks", "travel", "hurry", "height"):
             if key in spec:
                 data[key] = spec[key]
         if play in ("gesture", "ambient") and data["parts"]:
@@ -438,7 +443,11 @@ def play_data(mob_id: str, card: dict, model, vocabulary: dict) -> dict:
             if key in entry:
                 data[key] = entry[key]
         clips[clip] = data
-    return {"format": FILE_FORMAT, "id": mob_id, "clips": clips}
+    data = {"format": FILE_FORMAT, "id": mob_id}
+    if "size" in card:
+        data["size"] = card["size"]
+    data["clips"] = clips
+    return data
 
 
 def section(data: dict):

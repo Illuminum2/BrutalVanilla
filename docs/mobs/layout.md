@@ -147,11 +147,12 @@ any, `name = { key = value, ... }`, the name from `[animations]`:
 | `every = [shortest, longest]` | a gesture | Seconds between two of the gesture, at random in that range; the game may change it. Left out for a gesture only the game starts (a whistle) |
 | `travel = { forward = 1.0, from = 0.2, to = 0.5 }` | an action | The game moves the mob `forward` blocks between `from` and `to` seconds; the clip itself stays in place (a lunge). Only on an action that plays over a gait (its `with` is not empty): the gait moves the feet meanwhile |
 | `hurry = { from = 12.8, to = 16.6, least = 1.2 }` | an action with a loop section | The stretch the game plays, faster, when it must end the action soon (a threat while asleep; a hit cuts the action instead): `from` and `to` in seconds, at the loop section's end or after it, and the shortest time in seconds it may take. A lying action names the getting up alone, without the waking and the shake. Without it the game hurries the whole way out ([animating](animating.md#hurrying-an-action)) |
+| `height = 1.4` | an action | The body's height in blocks while the action holds (lying, wallowing), below the card's standing height. The game lowers the mob's box when the hold starts and raises it again when the action leaves the hold, as soon as there is room to stand. Width and length stay as standing |
 
 `base`, from before the claims, is ignored with a warning. `check`
 refuses a key on the wrong kind of clip, a claimed part the model
 lacks, a mark, a travel or a hurry stretch after the animation's end, a travel on an action with an
-empty `with`, a hurry without a loop section or starting inside it, a hurry stretch whose end is more than
+empty `with`, a `height` not below the card's standing height, a hurry without a loop section or starting inside it, a hurry stretch whose end is more than
 5 degrees, 0.5 texel or 0.02 of scale off rest on any part (the game fades the action out over its last
 0.15 s, which hides that much, not a lying body), and a loop section whose two ends
 differ by more than 0.2 degree, 0.02 texel or 0.002 of scale on any part.
@@ -165,7 +166,8 @@ it), which is yours to judge by eye.
 
 `mobs/<id>/<id>.play.json` carries the clips' data to the game side, so
 nothing is typed twice there: per clip its kind, length, the parts it
-moves, what it claims, a gait's stride, and what `[play]` says. `build <id>` writes it
+moves, what it claims, a gait's stride, and what `[play]` says, plus
+the card's `size`. `build <id>` writes it
 with the model; after a change to the card alone, `python tools/assets.py
 play <id>` writes it again. It is generated: never edit it. `check`
 refuses one that no longer matches the card, the vocabulary and the
@@ -173,14 +175,17 @@ model, and warns about a mob from before it that has none.
 
 ```json
 {
-  "format": 2,
+  "format": 3,
   "id": "bear",
+  "size": { "length": 2.0, "height": 1.4, "width": 0.9 },
   "clips": {
     "walk": { "play": "gait", "length": 1.0, "loops": true, "parts": ["body", "head", "..."],
               "claims": ["body", "front_leg_left", "..."], "stride": 0.62 },
     "breathe": { "play": "ambient", "length": 4.0, "loops": true, "parts": ["body", "head"], "anchor": "body" },
     "graze": { "play": "action", "length": 6.0, "loops": false, "parts": ["head"], "claims": [],
                "loop": [1.6, 4.0], "with": ["walk"] },
+    "sleep": { "play": "action", "length": 12.0, "loops": false, "parts": ["body", "..."], "claims": ["body", "..."],
+               "loop": [3.0, 9.0], "with": [], "height": 0.9 },
     "ear_flick_right": { "of": "ear_flick", "play": "gesture", "length": 0.4, "loops": false,
                          "parts": ["ear_right"], "claims": ["ear_right"], "anchor": "ear_right", "every": [3, 10] }
   }
@@ -205,7 +210,9 @@ model, and warns about a mob from before it that has none.
   action claims it, the whole adder goes quiet.
 - `of` is the vocabulary's name where the clip's differs (one side of a
   gesture); `from` and `to` appear where the vocabulary names them;
-  `loop`, `marks`, `every`, `travel` and `hurry` as `[play]` says.
+  `loop`, `marks`, `every`, `travel`, `hurry` and `height` as `[play]` says.
+- `size`: the card's standing size, which the game sizes the mob's box
+  and hit parts from.
 
 **`[planned]`.** Animations the idea wants that are not made in this
 pull request (the tier is the least a mob gets; a first version may ship

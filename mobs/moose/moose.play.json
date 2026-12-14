@@ -1,6 +1,11 @@
 {
-  "format": 2,
+  "format": 3,
   "id": "moose",
+  "size": {
+    "length": 2.7,
+    "height": 2.1,
+    "width": 0.9
+  },
   "clips": {
     "walk": {
       "play": "gait",

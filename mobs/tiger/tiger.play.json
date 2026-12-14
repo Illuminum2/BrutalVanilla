@@ -1,6 +1,11 @@
 {
-  "format": 2,
+  "format": 3,
   "id": "tiger",
+  "size": {
+    "length": 2.35,
+    "height": 1,
+    "width": 0.6
+  },
   "clips": {
     "walk": {
       "play": "gait",

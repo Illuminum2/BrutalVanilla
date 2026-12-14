@@ -2,6 +2,7 @@ package brutalvanilla.lab;
 
 import brutalvanilla.anim.Clip;
 import brutalvanilla.kit.AnimatedMob;
+import brutalvanilla.kit.BodyShape;
 import brutalvanilla.lab.gen.BisonPlay;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
@@ -16,9 +17,11 @@ import org.jspecify.annotations.Nullable;
  */
 public final class Bison extends AnimatedMob {
 	private static final double MOVEMENT_SPEED = 0.2;
+	/** The hit shape, from the card's size and the actions' heights. */
+	public static final BodyShape SHAPE = BodyShape.of(BisonPlay.SIZE, BisonPlay.CLIPS);
 
 	public Bison(EntityType<? extends Bison> type, Level level) {
-		super(type, level, BisonPlay.RIG);
+		super(type, level, BisonPlay.RIG, SHAPE);
 		if (!level.isClientSide()) {
 			setExit(LabCommand.exit());
 		}

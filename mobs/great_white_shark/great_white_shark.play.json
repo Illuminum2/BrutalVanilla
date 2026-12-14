@@ -1,6 +1,11 @@
 {
-  "format": 2,
+  "format": 3,
   "id": "great_white_shark",
+  "size": {
+    "length": 4.5,
+    "height": 1,
+    "width": 0.9
+  },
   "clips": {
     "swim": {
       "play": "gait",

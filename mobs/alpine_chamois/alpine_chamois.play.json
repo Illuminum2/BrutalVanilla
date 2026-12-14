@@ -1,6 +1,11 @@
 {
-  "format": 2,
+  "format": 3,
   "id": "alpine_chamois",
+  "size": {
+    "length": 1.2,
+    "height": 0.8,
+    "width": 0.4
+  },
   "clips": {
     "walk": {
       "play": "gait",

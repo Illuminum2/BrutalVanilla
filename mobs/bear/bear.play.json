@@ -1,6 +1,11 @@
 {
-  "format": 2,
+  "format": 3,
   "id": "bear",
+  "size": {
+    "length": 2.1,
+    "height": 1.5,
+    "width": 0.9
+  },
   "clips": {
     "walk": {
       "play": "gait",

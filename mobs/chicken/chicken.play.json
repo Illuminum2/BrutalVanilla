@@ -1,6 +1,11 @@
 {
-  "format": 2,
+  "format": 3,
   "id": "chicken",
+  "size": {
+    "length": 0.5,
+    "height": 0.6,
+    "width": 0.3
+  },
   "clips": {
     "walk": {
       "play": "gait",

@@ -1,6 +1,11 @@
 {
-  "format": 2,
+  "format": 3,
   "id": "sand_cat",
+  "size": {
+    "length": 1.05,
+    "height": 0.67,
+    "width": 0.62
+  },
   "clips": {
     "walk": {
       "play": "gait",

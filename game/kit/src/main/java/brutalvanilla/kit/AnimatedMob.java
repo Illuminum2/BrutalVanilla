@@ -5,6 +5,7 @@ import brutalvanilla.anim.AnimPlayer;
 import brutalvanilla.anim.AnimRig;
 import brutalvanilla.anim.Clip;
 import brutalvanilla.anim.Odometer;
+import java.util.List;
 import java.util.Map;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -12,13 +13,16 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
@@ -40,6 +44,12 @@ import org.jspecify.annotations.Nullable;
  * s = speed modifier * movement speed (26.3's {@code LivingEntity.travelInAir}: acceleration 0.98 s^2 per tick,
  * ground friction 0.6 * 0.91), so {@link #speedModifier} inverts that.
  *
+ * <p>Shape: the mob's {@link BodyShape}. Its box is lowered to an action's height when the action's hold starts (the
+ * {@link Phase#HOLD} phase) and stood up again when the hold ends, as a synched fraction of the standing height, so the
+ * box changes only on phase events. Standing up waits until the standing box is free of blocks, so a mob never stands
+ * up into one; until then it keeps the low box. The hit parts of a long body ({@link #hitParts}) are placed anew only
+ * when the box or the body's facing changed since they were last asked for.
+ *
  * <p>Saved: a held action with a loop section; on load it starts as already held, in its loop section, so the mob is
  * synched in it from its first tick and does not play the way in again.
  */
@@ -60,6 +70,9 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 			SynchedEntityData.defineId(AnimatedMob.class, EntityDataSerializers.BYTE);
 	private static final EntityDataAccessor<Integer> DATA_EAR_TARGET =
 			SynchedEntityData.defineId(AnimatedMob.class, EntityDataSerializers.INT);
+	/** The box's height as a fraction of the standing height: 1 standing, lower while an action with a height holds. */
+	private static final EntityDataAccessor<Float> DATA_HEIGHT_SCALE =
+			SynchedEntityData.defineId(AnimatedMob.class, EntityDataSerializers.FLOAT);
 	/** A release, hurry or cut tick that has not happened. */
 	private static final long NEVER = -1;
 	private static final int NO_TARGET = -1;
@@ -71,6 +84,11 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 	private static final String TAG_HELD_ACTION = "HeldAction";
 
 	private final AnimRig rig;
+	private final BodyShape shape;
+	/** The hit parts as last placed, and the box and body facing they were placed for. */
+	private List<AABB> hitParts = List.of();
+	private @Nullable AABB partsBox;
+	private float partsYaw;
 	private @Nullable AnimPlayer animPlayer;
 	private final Odometer odometer = new Odometer();
 	private float earLockWeight;
@@ -91,9 +109,10 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 	/** A move that has not arrived by this game tick (twice its time, plus a second) is given up. */
 	private long moveUntil;
 
-	protected AnimatedMob(EntityType<? extends AnimatedMob> type, Level level, AnimRig rig) {
+	protected AnimatedMob(EntityType<? extends AnimatedMob> type, Level level, AnimRig rig, BodyShape shape) {
 		super(type, level);
 		this.rig = rig;
+		this.shape = shape;
 	}
 
 	/** The mob's clips and their play data. */
@@ -112,6 +131,7 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 		entityData.define(DATA_ACTION_CUT, NEVER);
 		entityData.define(DATA_ACTION_EXIT, (byte) ActionState.Exit.AUTHORED.ordinal());
 		entityData.define(DATA_EAR_TARGET, NO_TARGET);
+		entityData.define(DATA_HEIGHT_SCALE, 1.0F);
 	}
 
 	@Override
@@ -132,6 +152,9 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 				clearAction();
 				reportPhase(action, hurriedTick == NEVER ? End.PLAYED_OUT : End.HURRIED);
 			}
+		}
+		if (reportedPhase != Phase.HOLD) {
+			standUp();
 		}
 		Request next = waiting;
 		if (action() == null && next != null && now > hurriedTick) {
@@ -353,6 +376,7 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 			return;
 		}
 		reportedPhase = to;
+		shapeFor(action, to);
 		ActionListener listener = this.listener;
 		if (listener != null) {
 			listener.phase(action, from, to, to == Phase.NONE ? end : null);
@@ -574,7 +598,72 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 			if (action != null && action.play() == Clip.Play.ACTION && action.hasLoop()) {
 				startAt(action, level().getGameTime() - ticks(action.loopStart()));
 				reportedPhase = phase();
+				shapeFor(action, reportedPhase);
 			}
 		});
+	}
+
+	// --- Shape ------------------------------------------------------------------------------------------------
+
+	/** The mob's hit shape. */
+	public final BodyShape shape() {
+		return shape;
+	}
+
+	@Override
+	protected EntityDimensions getDefaultDimensions(Pose pose) {
+		EntityDimensions standing = super.getDefaultDimensions(pose);
+		float scale = entityData.get(DATA_HEIGHT_SCALE);
+		return scale == 1.0F ? standing : standing.scale(1.0F, scale);
+	}
+
+	@Override
+	public void onSyncedDataUpdated(EntityDataAccessor<?> accessor) {
+		super.onSyncedDataUpdated(accessor);
+		if (DATA_HEIGHT_SCALE.equals(accessor)) {
+			refreshDimensions();
+		}
+	}
+
+	/** Server: lowers the box while an action with a height holds, and stands it up in any other phase. */
+	private void shapeFor(Clip action, Phase phase) {
+		float hold = phase == Phase.HOLD ? shape.holdHeight(action.name()) : Float.NaN;
+		if (Float.isNaN(hold)) {
+			standUp();
+		} else {
+			entityData.set(DATA_HEIGHT_SCALE, hold / shape.height());
+		}
+	}
+
+	/** Server: back to the standing height if the standing box is free of blocks; otherwise it stays low for now. */
+	private void standUp() {
+		if (entityData.get(DATA_HEIGHT_SCALE) == 1.0F) {
+			return;
+		}
+		AABB standing = super.getDefaultDimensions(getPose()).scale(getScale()).makeBoundingBox(position());
+		if (level().noCollision(this, standing)) {
+			entityData.set(DATA_HEIGHT_SCALE, 1.0F);
+		}
+	}
+
+	/**
+	 * The hit-only parts at the ends of a long body, one box each along its facing (none for a short one). Placed anew
+	 * only when the box or the body's facing changed since the last call.
+	 */
+	public final List<AABB> hitParts() {
+		if (!shape.hasParts()) {
+			return List.of();
+		}
+		AABB box = getBoundingBox();
+		if (box != partsBox || yBodyRot != partsYaw) {
+			double offset = shape.partOffset() * box.getXsize() / shape.side();
+			double yaw = Math.toRadians(yBodyRot);
+			double dx = -Math.sin(yaw) * offset;
+			double dz = Math.cos(yaw) * offset;
+			hitParts = List.of(box.move(dx, 0.0, dz), box.move(-dx, 0.0, -dz));
+			partsBox = box;
+			partsYaw = yBodyRot;
+		}
+		return hitParts;
 	}
 }

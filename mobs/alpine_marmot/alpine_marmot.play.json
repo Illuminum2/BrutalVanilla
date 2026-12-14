@@ -1,6 +1,11 @@
 {
-  "format": 2,
+  "format": 3,
   "id": "alpine_marmot",
+  "size": {
+    "length": 0.6,
+    "height": 0.3,
+    "width": 0.3
+  },
   "clips": {
     "walk": {
       "play": "gait",

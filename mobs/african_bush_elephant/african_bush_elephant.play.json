@@ -1,6 +1,11 @@
 {
-  "format": 2,
+  "format": 3,
   "id": "african_bush_elephant",
+  "size": {
+    "length": 5.5,
+    "height": 3.3,
+    "width": 2
+  },
   "clips": {
     "walk": {
       "play": "gait",

@@ -8,9 +8,13 @@ import net.minecraft.client.animation.AnimationDefinition;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
+import net.minecraft.gizmos.GizmoStyle;
+import net.minecraft.gizmos.Gizmos;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -19,12 +23,18 @@ import org.jspecify.annotations.Nullable;
  * entity the server names, fading in and out over {@link #EAR_FADE} with its yaw eased on the entity (render states
  * are shared between entities); while it has weight it locks the ears for the player (no ear gesture starts, a
  * running one fades). With a blink texture the mob blinks ({@link #isBlinking}).
+ *
+ * <p>With {@link #showHitShapes} on, it outlines the mob's collision box and hit parts each frame, without the
+ * debug key; off by default.
  */
 public class AnimatedMobRenderer<T extends AnimatedMob> extends MobRenderer<T, AnimatedRenderState, AnimatedModel> {
 	private static final float EAR_FADE = 0.2F;
 	/** Each window of this many ticks has one blink, starting in its first {@link #BLINK_START_SPREAD} ticks. */
 	private static final int BLINK_CYCLE = 100;
 	private static final int BLINK_START_SPREAD = 60;
+	private static final int COLLISION_BOX_COLOUR = 0xFF40E0FF;
+	private static final int HIT_PART_COLOUR = 0xFFFF9020;
+	private static boolean hitShapesShown;
 	private final Identifier texture;
 	private final @Nullable Identifier blinkTexture;
 	private final long earLocks;
@@ -72,6 +82,27 @@ public class AnimatedMobRenderer<T extends AnimatedMob> extends MobRenderer<T, A
 				state.earLock > 0 ? earLocks : 0L,
 				state.frame);
 		state.blinking = blinkTexture != null && isBlinking(entity.getId(), entity.tickCount);
+		if (hitShapesShown) {
+			outlineHitShapes(entity, partialTicks);
+		}
+	}
+
+	/** Whether every animated mob's hit shapes are outlined. */
+	public static void showHitShapes(boolean shown) {
+		hitShapesShown = shown;
+	}
+
+	public static boolean hitShapesShown() {
+		return hitShapesShown;
+	}
+
+	/** Outlines the collision box and the hit parts where the mob is drawn this frame. */
+	private static void outlineHitShapes(AnimatedMob entity, float partialTicks) {
+		Vec3 offset = entity.getPosition(partialTicks).subtract(entity.position());
+		Gizmos.cuboid(entity.getBoundingBox().move(offset), GizmoStyle.stroke(COLLISION_BOX_COLOUR));
+		for (AABB part : entity.hitParts()) {
+			Gizmos.cuboid(part.move(offset), GizmoStyle.stroke(HIT_PART_COLOUR));
+		}
 	}
 
 	@Override

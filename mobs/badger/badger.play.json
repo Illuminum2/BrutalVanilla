@@ -1,6 +1,11 @@
 {
-  "format": 2,
+  "format": 3,
   "id": "badger",
+  "size": {
+    "length": 1.23,
+    "height": 0.44,
+    "width": 0.5
+  },
   "clips": {
     "walk": {
       "play": "gait",

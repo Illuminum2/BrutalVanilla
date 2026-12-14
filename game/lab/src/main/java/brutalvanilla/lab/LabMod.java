@@ -19,7 +19,7 @@ public final class LabMod implements ModInitializer {
 	public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
 	private static final ResourceKey<EntityType<?>> BISON_KEY = ResourceKey.create(Registries.ENTITY_TYPE, id("bison"));
 	public static final EntityType<Bison> BISON = Registry.register(BuiltInRegistries.ENTITY_TYPE, BISON_KEY,
-			EntityType.Builder.of(Bison::new, MobCategory.CREATURE).sized(1.4F, 1.8F).clientTrackingRange(10)
+			EntityType.Builder.of(Bison::new, MobCategory.CREATURE).sized(Bison.SHAPE.side(), Bison.SHAPE.height()).clientTrackingRange(10)
 					.build(BISON_KEY));
 
 	public static Identifier id(String path) {

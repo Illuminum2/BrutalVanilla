@@ -5,7 +5,7 @@
   "name": "BrutalVanilla lab tests",
   "environment": "*",
   "entrypoints": {
-    "fabric-gametest": ["brutalvanilla.lab.test.LabGameTest"],
+    "fabric-gametest": ["brutalvanilla.lab.test.LabGameTest", "brutalvanilla.lab.test.HitShapeGameTest"],
     "fabric-client-gametest": [
       "brutalvanilla.lab.test.LabClientGameTest",
       "brutalvanilla.lab.test.LabExitClientGameTest"

@@ -1,6 +1,11 @@
 {
-  "format": 2,
+  "format": 3,
   "id": "capybara",
+  "size": {
+    "length": 1.25,
+    "height": 0.6,
+    "width": 0.45
+  },
   "clips": {
     "walk": {
       "play": "gait",

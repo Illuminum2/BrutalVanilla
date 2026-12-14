@@ -1,6 +1,11 @@
 {
-  "format": 2,
+  "format": 3,
   "id": "spotted_hyena",
+  "size": {
+    "length": 1.75,
+    "height": 1.19,
+    "width": 0.5
+  },
   "clips": {
     "walk": {
       "play": "gait",

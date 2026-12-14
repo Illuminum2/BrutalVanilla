@@ -8,7 +8,8 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * A mob's play data as the generator writes it ({@code tools/bb2java.py}, from {@code <mob>.play.json}): one
- * {@link Clip} per clip, as the play file has it, and {@link #rig} to turn them into the player's {@link AnimRig}.
+ * {@link Clip} per clip, as the play file has it, and {@link #rig} to turn them into the player's {@link AnimRig};
+ * the mob's {@link Size} from its card.
  */
 public final class PlayData {
 	private PlayData() {
@@ -16,12 +17,16 @@ public final class PlayData {
 
 	/**
 	 * One clip's play data, as the play file has it. Seconds and blocks; absent values are null, NaN or empty.
-	 * {@code play} is gait, action, gesture or ambient.
+	 * {@code play} is gait, action, gesture or ambient; {@code height} is an action's height while it holds (lying).
 	 */
 	public record Clip(String name, String play, float length, boolean loops, List<String> parts,
 			List<String> claims, @Nullable String anchor, float stride, float loopStart, float loopEnd,
 			List<String> with, Map<String, Float> marks, @Nullable Travel travel, float everyMin, float everyMax,
-			@Nullable String of, @Nullable Hurry hurry) {
+			@Nullable String of, @Nullable Hurry hurry, float height) {
+	}
+
+	/** The mob's size standing, in blocks: {@code length} along its facing, {@code width} across. */
+	public record Size(float length, float height, float width) {
 	}
 
 	/** The server moves the mob {@code forward} blocks between {@code from} and {@code to} seconds. */
