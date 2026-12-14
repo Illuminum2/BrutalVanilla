@@ -1,0 +1,128 @@
+{
+  "events": [
+    {
+      "at": "2026-12-14T07:55:27Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "concept"
+    }
+  ],
+  "mob": "meat_drumstick",
+  "next": 2,
+  "notes": [
+    {
+      "camera": null,
+      "created": "2026-12-14T07:54:35Z",
+      "model": null,
+      "number": 1,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-14T07:52:38Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "As the whole bird"
+              ],
+              "text": ""
+            },
+            "header": "Colours",
+            "kind": "single",
+            "options": [
+              {
+                "description": "The whole leg in the animal's own meat colours, raw and cooked, so it matches the chicken item",
+                "label": "As the whole bird",
+                "recommended": true
+              },
+              {
+                "description": "Raw skin pale yellow on every bird, roasted to one crust brown, as the meat guide says",
+                "label": "Yellowish skin",
+                "recommended": false
+              }
+            ],
+            "question": "How should the skin be coloured? On the whole bird you had each animal change colour as a whole, skin included."
+          },
+          {
+            "answer": {
+              "picked": [
+                "Upper right"
+              ],
+              "text": ""
+            },
+            "header": "Direction",
+            "kind": "single",
+            "options": [
+              {
+                "description": "Like the legs of the whole bird; the haunch will point the other way, so the two stay apart",
+                "label": "Upper right",
+                "recommended": true
+              },
+              {
+                "description": "Like vanilla mutton, the same way as the haunch",
+                "label": "Lower left",
+                "recommended": false
+              }
+            ],
+            "question": "Which way should the bone point?"
+          },
+          {
+            "answer": {
+              "picked": [
+                "Longer, heavier leg"
+              ],
+              "text": ""
+            },
+            "header": "Ostrich",
+            "kind": "single",
+            "options": [
+              {
+                "description": "Bigger meat and a longer, thicker bone than the chicken's",
+                "label": "Longer, heavier leg",
+                "recommended": true
+              },
+              {
+                "description": "Only the colours differ",
+                "label": "Same drawing",
+                "recommended": false
+              }
+            ],
+            "question": "Should the ostrich leg have a shape of its own?"
+          },
+          {
+            "answer": {
+              "picked": [
+                "Dark rim"
+              ],
+              "text": ""
+            },
+            "header": "Rim",
+            "kind": "single",
+            "options": [
+              {
+                "description": "Like the whole bird, the chop and vanilla's food",
+                "label": "Dark rim",
+                "recommended": true
+              },
+              {
+                "description": "Only darker shades towards the lower right",
+                "label": "No rim",
+                "recommended": false
+              }
+            ],
+            "question": "Should the sprite get a closed dark rim, in the darkest shade of the meat and of the bone?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-14T07:54:42Z",
+        "change": "ddeec0ec2fe4",
+        "text": "Carried into concept.md: each leg takes the animal's own meat colours as a whole, the same ones as the whole chicken and the ostrich steak; the bone points to the upper right; the ostrich gets a bigger leg with a longer, thicker bone; a closed dark rim all round."
+      },
+      "stage": "concept",
+      "status": "accepted",
+      "text": ""
+    }
+  ]
+}

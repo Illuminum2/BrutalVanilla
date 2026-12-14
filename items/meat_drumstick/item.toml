@@ -1,9 +1,19 @@
 id = "meat_drumstick"
 name = "Drumstick"
-what = "Drumstick of meat, raw and cooked, one member per animal that has this cut: food dropped by the animal, cooked on a fire or in a furnace"
-neighbours = ["chicken", "cooked_chicken"]
+what = "One leg of a bird, raw or cooked, dropped by chickens and ostriches and cooked on a fire or in a furnace"
+neighbours = ["chicken", "cooked_chicken", "mutton", "cooked_mutton"]
 parts = ["icon"]
 stage = "concept"
 palettes = []
 authors = ["Daniel Sonnleitner"]
 tools = "icon.py with a coding agent"
+ids = "{state}_{source}_drumstick"
+mob_axis = "source"
+
+[axes.source]   # the animals whose meat in style/drops.toml has "drumstick"
+chicken = {}
+common_ostrich = { word = "ostrich" }
+
+[axes.state]
+raw = { word = "" }
+cooked = {}
