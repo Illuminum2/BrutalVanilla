@@ -35,6 +35,13 @@ class ClassifyTests(unittest.TestCase):
     def test_behaviour_plan_only(self):
         self.assert_route(["mobs/reindeer/behaviour.toml"], {"behaviour"})
 
+    def test_behaviour_vocabulary(self):
+        for name in ("archetypes", "conditions", "places", "profile", "signals", "sounds", "sources", "templates"):
+            self.assert_route([f"style/{name}.toml"], {"behaviour"})
+
+    def test_behaviour_ci(self):
+        self.assert_route(["tools/ci_behaviour.py"], {"tests", "behaviour"})
+
     def test_behaviour_docs_route_to_plan_check(self):
         self.assert_route(["docs/behaviour/format.md"], {"behaviour"})
 
@@ -52,7 +59,7 @@ class ClassifyTests(unittest.TestCase):
 
     def test_shared_tools_and_workflow_do_not_rebuild_catalog(self):
         self.assert_route(["tools/brutalvanilla/texture.py", ".github/workflows/check.yml",
-                           "tests/test_ci_paths.py"], {"tests"})
+                           "tests/test_ci_paths.py"], {"tests", "behaviour", "game"})
 
     def test_tooling_and_one_mob_build_only_that_mob(self):
         self.assert_route(["tools/brutalvanilla/check.py", "mobs/reticulated_giraffe/build.py"],

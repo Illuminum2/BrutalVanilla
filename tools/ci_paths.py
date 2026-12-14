@@ -29,7 +29,10 @@ def classify(paths, full=False, root=Path(".")):
     assets = {"mobs": set(), "items": set(), "blocks": set(), "previews": set()}
     palettes, rigs = set(), set()
     for path in paths:
-        if path.startswith("docs/behaviour/") or path == "style/profile.toml":
+        if path.startswith("docs/behaviour/") or path in {
+            "style/archetypes.toml", "style/conditions.toml", "style/places.toml", "style/profile.toml",
+            "style/signals.toml", "style/sounds.toml", "style/sources.toml", "style/templates.toml",
+        }:
             scopes["behaviour"] = True
             continue
         if path.startswith(("docs/", "feedback/", "backlog/", ".github/ISSUE_TEMPLATE/")) or path in {
@@ -49,7 +52,10 @@ def classify(paths, full=False, root=Path(".")):
             continue
         if path in {"tools/bb2java.py", "tools/brutalvanilla/bbmodel.py", "requirements.txt"}:
             scopes.update(tests=True, game=True)
-        if path == "tools/behaviour_check.py":
+        if path == ".github/workflows/check.yml":
+            scopes.update(tests=True, behaviour=True, game=True)
+            continue
+        if path in {"tools/behaviour_check.py", "tools/ci_behaviour.py", "tools/ci_paths.py"}:
             scopes.update(tests=True, behaviour=True)
             continue
         if path.startswith("game/"):

@@ -3,10 +3,13 @@ import shutil
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
+from collections import Counter
 
 from helpers import ROOT
 
 import behaviour_check as bc
+import ci_behaviour
 
 
 def copy_with_plan(mob, plan_text):
@@ -33,6 +36,22 @@ class ExemplarPlans(unittest.TestCase):
         self.assertIn("| Prey row (kg) |", bc.web(ROOT))
         self.assertIn("| Sender, signal (from) |", bc.signals(ROOT))
         self.assertIn("## ", bc.wishes(ROOT))
+
+
+class PlanChanges(unittest.TestCase):
+    def test_removed_plan_and_new_warning(self):
+        base = copy_with_plan("red_deer", "")
+        self.addCleanup(shutil.rmtree, base)
+        root = copy_with_plan("red_deer", "")
+        self.addCleanup(shutil.rmtree, root)
+        (root / "mobs/red_deer/behaviour.toml").unlink()
+        (root / "mobs/new_mob").mkdir()
+        (root / "mobs/new_mob/mob.toml").touch()
+        before = Counter(["known", "resolved"])
+        after = Counter(["known", "new"])
+        with patch.object(ci_behaviour, "warnings", side_effect=[after, before]):
+            self.assertEqual(list(ci_behaviour.regressions(base, root)),
+                             ["error: mobs/red_deer lost its behaviour.toml", "new"])
 
 
 class BrokenPlans(unittest.TestCase):
