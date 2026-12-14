@@ -1,0 +1,98 @@
+# Spotted hyena: behaviour plan (docs/behaviour/plan-format.md). Nothing reads it yet.
+# The animal is described in behaviour.md and the card (mob.toml); this file says what the game
+# does with it. Lines marked `# estimate` are general knowledge, not from the card.
+
+archetype = "pack_hunter"
+
+[profile]
+mass = 60                       # estimate (45 to 80 kg; the female larger)
+sex = "any"                     # sexes look alike
+kinds = ["mammal", "carnivore"]
+social = { form = "family", size = [4, 20] }   # estimate: a clan, met in smaller bands
+active = "night"
+bold = 0.6                      # estimate: bold in numbers, gives way to a lion alone
+defence = ["claws", "group"]
+senses = { sight = "good", eyes = "front", hearing = "keen" }   # estimate: hears a kill from far
+
+[profile.moves]
+ground = { walk = 0.5, run = 2.2 }   # both natural; run is the lope (a gallop would be faster: a wish)
+
+[profile.forms.young]           # the near-black cub: its numbers are profile.young
+
+[profile.young]
+mass = 6                        # estimate: a cub of two months at the den
+follows = "main"
+months = 24                     # estimate
+
+[[diet]]
+takes = "animal"
+mass = [5, 300]                 # estimate: gazelle to wildebeest and zebra
+where = ["ground", "shallows"]
+how = "pursuit"
+prefers = [{ kind = "hoofed" }]
+
+[[diet]]
+source = "carrion"              # bones and all; and other hunters' kills
+
+[behaviours.hunt]
+finish = { action = "attack", gait = "run" }   # bites on the run
+
+[behaviours.eat_kill]
+eat = { action = "eat_ground" }
+
+[behaviours.scavenge]
+template = "feed"
+feed = { action = "eat_ground" }
+source = "carrion"
+starts = { all = [{ hunger_above = 0.3 }, { carcass_within = 32 }] }
+
+[behaviours.defend]
+strike = { action = "attack" }
+
+[behaviours.flee]
+template = "flee"
+move = { gait = "run" }
+starts = { all = [{ threat_heavier = true }, { threat_within = 10 }, { group_beyond = 16 }] }   # alone, it gives way
+
+[behaviours.sleep]
+hold = { action = "sleep" }     # flat on the belly, by day
+starts = { all = [{ tired_above = 0.4 }, { time_is = "day" }] }
+
+[behaviours.whoop]
+template = "call"
+call = { action = "whoop" }     # head low, a series of rising whoops
+starts = { all = [{ time_is = "night" }, { now_and_then = 8 }] }
+sends = "contact"
+
+[reactions.food]
+eats_it = "come"                # comes to any kill, heavier owner or not: steals kills in numbers
+
+[sounds]
+contact = { how = "A series of rising whoops, heard far across the savanna", clip = "whoop", loud = "far" }
+alarm   = { how = "A low, short grunt-growl" }   # estimate
+threat  = { how = "A growl with the brush raised" }
+call    = { how = "The giggle: high cackling when chased off a kill" }
+hurt    = { how = "A yelping squeal" }
+death   = { how = "A wailing cackle" }
+eat     = { how = "Bones cracked and crunched", clip = "eat_ground" }
+step    = { how = "Padding, a rocking rhythm in the lope" }
+
+[[wish]]
+name = "mob_a_kill"
+with = { mob = "lion" }
+what = "Several hyenas crowd a lioness alone at her kill until she leaves it; a male lion they give way to"
+
+[[wish]]
+name = "giggle_when_chased"
+with = { mob = "spotted_hyena" }
+what = "The giggle is made when chased off food; needs a sound tied to giving way rather than the `call` kind"
+
+[[wish]]
+name = "gallop"
+with = { mob = "spotted_hyena" }
+what = "A full gallop for the end of a chase, faster than the lope; waits for a clip"
+
+[[wish]]
+name = "den_and_water"
+with = { mob = "spotted_hyena" }
+what = "Cubs stay at a den; adults rest in shallow water on hot days; needs a den behaviour for young and a rest in the shallows"

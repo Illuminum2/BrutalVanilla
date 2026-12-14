@@ -1,0 +1,88 @@
+# Cattle: behaviour plan (docs/behaviour/plan-format.md). Nothing reads it yet.
+# The animal is described in behaviour.md and the card (mob.toml); this file says what the game
+# does with it. Lines marked `# estimate` are general knowledge, not from the card.
+
+archetype = "herd_grazer"
+
+[profile]
+mass = 600                      # the cow; estimate (cows 450 to 750 kg)
+sex = "female"
+kinds = ["mammal", "hoofed"]
+social = { form = "herd", size = [4, 15] }   # estimate
+active = "day"
+bold = 0.3                      # calm and heavy; trots off rather than bolts
+defence = ["size", "horns", "group"]
+senses = { sight = "fair", eyes = "side", hearing = "good" }   # estimate
+
+[profile.moves]
+ground = { walk = 0.6, trot = 1.2, run = 2.0 }   # the gaits' natural speeds; the real gallop is far faster
+
+[profile.forms.male]
+sex = "male"
+mass = 900                      # estimate (bulls 700 to 1100 kg)
+bold = 0.6                      # a bull holds its ground
+
+[profile.forms.young]          # the calf form of the card; what it is is in [profile.young]
+defence = ["group"]             # no horns
+
+[profile.young]
+mass = 80                       # estimate: a calf of a few months (35 to 45 kg at birth)
+follows = "main"
+months = 24                     # estimate
+
+[[diet]]
+source = "grass"
+
+[behaviours.graze]
+feed = { action = "graze" }
+move = { gait = "walk" }        # a slow step on between tufts
+
+[behaviours.follow_herd]
+hurry = { gait = "trot" }
+
+[behaviours.flee]
+move = { gait = "trot" }        # trots off heavily when hurt
+distance = 12                   # and stops after a few metres
+time = [4, 8]
+
+[behaviours.panic]
+template = "flee"
+move = { gait = "run" }         # a short gallop when it panics
+starts = { any = [{ threat_within = 4 }, { all = [{ hurt = 5 }, { fear_above = 0.8 }] }] }
+distance = 16
+time = [3, 6]
+sends = "alarm"
+
+[behaviours.sleep]
+hold = { action = "sleep" }     # head low beside the left shoulder
+starts = { all = [{ tired_above = 0.6 }, { time_is = "night" }] }
+
+[sounds]
+call    = { how = "A long, low moo" }
+contact = { how = "A soft low moo between cow and calf" }
+alarm   = { how = "A short, rough bellow" }                    # estimate
+roar    = { how = "The bull's deep bellow, rising and long", signal = "courting" }   # no behaviour plays it yet
+hurt    = { how = "A short, hurt moo" }
+death   = { how = "A long, sinking moo" }
+step    = { how = "Heavy hooves on soft ground" }
+eat     = { how = "A tearing jerk, then steady chewing", clip = "graze" }
+
+[[wish]]
+name = "chew_cud"
+with = { mob = "cattle" }
+what = "Chews the cud standing or lying, head up: the planned chew clip, then a pastime after grazing"
+
+[[wish]]
+name = "bull_charge"
+with = { mob = "cattle" }
+what = "A bull paws, lowers its head and charges what stays near the herd: needs a paw display and a butt clip for warn and defend"
+
+[[wish]]
+name = "farm"
+with = { mob = "cattle" }
+what = "The player as owner: milked with a bucket, bred with wheat, led on a lead, follows held wheat"
+
+[[wish]]
+name = "ring_the_calves"                 # estimate: not in behaviour.md
+with = { archetype = "pack_hunter" }
+what = "The herd closes round its calves and faces the pack; the hunt goes for a calf left outside"

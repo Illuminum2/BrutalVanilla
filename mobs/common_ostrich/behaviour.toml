@@ -1,0 +1,105 @@
+# Common ostrich: behaviour plan (docs/behaviour/plan-format.md). Nothing reads it yet.
+# The animal is described in behaviour.md and the card (mob.toml); this file says what the game
+# does with it. Lines marked `# estimate` are general knowledge, not from the card.
+# The play data's `fly` gait is the flapping while it falls; no behaviour plays a fall (wish).
+
+archetype = "herd_grazer"
+
+[profile]
+mass = 115                      # the male; estimate (males 100 to 130 kg)
+sex = "male"
+kinds = ["bird"]
+social = { form = "herd", size = [3, 12] }   # "small groups"; numbers estimate
+active = "day"
+bold = 0.5                      # outruns danger, but kicks when cornered or with chicks
+defence = ["size", "claws"]     # the forward kick with the big toe's claw
+senses = { sight = "keen", eyes = "side", hearing = "fair" }   # estimate: huge eyes, watches the savanna
+
+[profile.moves]
+ground = { walk = 1.0, run = 6.7 }   # the gaits' natural speeds
+
+[profile.forms.female]
+sex = "female"
+mass = 100                      # estimate (females 90 to 110 kg)
+bold = 0.4                      # estimate
+
+[profile.forms.young]          # the chick form of the card; what it is is in [profile.young]
+defence = []
+bold = 0.1
+
+[profile.young]
+mass = 8                        # estimate: a chick of a few weeks walking with the adults
+follows = "main"                # estimate: the male leads the chicks
+months = 18                     # estimate
+defence = []
+bold = 0.1
+
+[[diet]]
+source = "grass"                # pecked plants
+
+[[diet]]
+source = "seeds"
+
+[[diet]]
+source = "insects"
+
+[behaviours.graze]
+feed = { action = "graze" }
+move = { gait = "walk" }        # pecks while walking on
+
+[behaviours.peck_seeds]
+template = "feed"
+source = "seeds"
+feed = { action = "graze", gait = "walk" }
+starts = { hunger_above = 0.4 }
+
+[behaviours.peck_insects]
+template = "feed"
+source = "insects"
+feed = { action = "graze", gait = "walk" }
+starts = { hunger_above = 0.5 }
+
+[behaviours.sleep]
+hold = { action = "sleep" }     # sits on its folded legs; in deep sleep the neck lies flat
+starts = { all = [{ tired_above = 0.6 }, { time_is = "night" }] }
+
+[behaviours.warn]
+template = "warn"
+display = { action = "warn" }   # wings spread and raised, plumage puffed, the neck low and swaying
+starts = { any = [{ all = [{ threat_within = 10 }, { with_young = true }] }, { all = [{ threat_within = 6 }, { not = { threat_heavier = true } }] }] }
+
+[behaviours.kick]
+template = "defend"
+move = { gait = "run" }
+strike = { action = "attack" }  # the forward kick, hit at its mark
+starts = { any = [{ threat_stays = 3 }, { all = [{ hurt = 5 }, { threat_within = 3 }] }] }
+give_up_beyond = 12
+
+[sounds]
+threat  = { how = "A loud hiss with the wings spread", clip = "warn" }
+roar    = { how = "The male's deep booming, like a distant lion's roar", signal = "courting" }   # no behaviour plays it yet
+contact = { how = "A soft whistling between parent and chicks" }   # estimate
+hurt    = { how = "A harsh hiss" }                                   # estimate
+death   = { how = "A choked hiss" }                                  # estimate
+step    = { how = "Heavy two-toed footfalls, thudding when it runs" }
+eat     = { how = "Quick pecks and a gulp", clip = "graze" }
+
+[[wish]]
+name = "fall"
+with = { mob = "common_ostrich" }
+what = "Plays the fly clip (wild flapping, legs dangling) while it falls from a ledge; no condition or template for falling"
+
+[[wish]]
+name = "display"
+with = { mob = "common_ostrich" }
+what = "The male's kneeling courtship dance, waving the white wings and twisting the neck: the planned display clip, with the boom"
+
+[[wish]]
+name = "outrun"
+with = { archetype = "stalker" }
+what = "An ostrich in the open outruns any cat; a stalk must end in a pounce from close, and a missed one is lost"
+
+[[wish]]
+name = "kicks_back"
+with = { archetype = "pack_hunter" }
+what = "A cornered ostrich or one with chicks kicks forward and can kill a hunter; the pack keeps out of reach of the kick"

@@ -1,0 +1,132 @@
+# Reindeer: behaviour plan (docs/behaviour/plan-format.md). Nothing reads it yet.
+# The animal is described in behaviour.md and the card (mob.toml); this file says what the game
+# does with it. Lines marked `# estimate` are general knowledge, not from the card.
+
+archetype = "herd_grazer"
+
+[profile]
+mass = 160                      # the bull; estimate (bulls 90 to 210 kg)
+sex = "male"
+kinds = ["mammal", "hoofed"]
+zones = ["shallows"]            # wades and swims rivers on migration; no swim clip; estimate
+social = { form = "herd", size = [5, 40] }   # estimate; herds run to thousands on migration
+active = "any"                  # active in bouts round the clock, as in the polar summer; estimate
+bold = 0.2
+defence = ["size", "antlers", "group"]
+senses = { sight = "good", eyes = "side", hearing = "good" }   # estimate
+
+[profile.moves]
+ground = { walk = 0.9, trot = 2.5, run = 5.3 }   # the gaits' natural speeds
+
+[profile.forms.female]
+sex = "female"
+mass = 90                       # estimate (cows 80 to 120 kg)
+defence = ["antlers", "group"]  # both sexes carry antlers
+
+[profile.forms.young]           # the card names the calf a form; what differs is in [profile.young]
+
+[profile.young]
+mass = 25                       # estimate: a calf in its first summer (6 kg at birth)
+follows = "female"
+months = 12                     # estimate
+defence = ["group"]
+
+[[diet]]
+source = "lichen"               # also dug from under snow
+
+[[diet]]
+source = "grass"                # grass and sedges
+
+[[diet]]
+source = "browse"               # willow and birch leaves in summer
+
+[seasons]
+rut = "autumn"
+migration = ["spring", "autumn"]
+
+[behaviours.graze]
+feed = { action = "graze", gait = "walk" }
+
+[behaviours.crater]
+template = "feed"               # paws through the snow, then grazes the lichen in the hole
+source = "lichen"
+feed = { action = "dig" }
+hold = [3, 8]
+starts = { all = [{ hunger_above = 0.3 }, { season = "winter" }] }
+
+[behaviours.graze_crater]
+template = "feed"
+source = "lichen"
+feed = { action = "graze" }
+starts = { after = "crater" }
+
+[behaviours.follow_herd]
+move = { gait = "trot" }        # the trot is its travelling gait
+hurry = { gait = "trot" }
+keep_within = 8                 # estimate: a close herd
+
+[behaviours.migrate]
+template = "wander"             # the herd trots on far, day after day
+move = { gait = "trot" }
+range = 256                     # estimate
+starts = { all = [{ season = "migration" }, { idle = true }] }
+
+[behaviours.sleep]
+hold = { action = "sleep" }
+
+[behaviours.fight_rival]
+template = "interact"
+interaction = "spar"
+state = "courting"
+starts = { all = [{ season = "rut" }, { sex_is = "male" }, { urge_above = 0.6 }] }
+
+[[interaction]]
+name = "spar"
+other = { same_species = true, sex = "male", mass_within = 0.3 }
+state = "courting"
+steps = [
+  { both = { gait = "walk" }, until = { within = 2 } },
+  { both = { gait = "walk" }, until = { time = [4, 10] } },   # no clash clip: they push antlers at a walk
+  { lighter = { gait = "run" }, until = { moved = 16 } },
+]
+
+[sounds]
+call    = { how = "A low grunt" }                                   # estimate
+alarm   = { how = "A short snort, the hind legs stiff" }            # estimate
+contact = { how = "Cow and calf grunt back and forth" }             # estimate
+court   = { how = "The bull's deep rapid grunting in the rut" }     # estimate
+hurt    = { how = "A hoarse bleat" }
+death   = { how = "A choked grunt" }
+step    = { how = "Hooves on snow, and the clicking of the knees" }
+dig     = { how = "A hoof scraping through snow", clip = "dig" }
+eat     = { how = "Lichen torn, then chewing", clip = "graze" }
+
+[[wish]]
+name = "clash"
+with = { mob = "reindeer" }
+what = "Bulls in the rut lock antlers and push; needs a clash clip, the spar walks at each other meanwhile"
+
+[[wish]]
+name = "shake_on_rise"
+with = { mob = "reindeer" }
+what = "A shake after getting up and after swimming; needs a shake clip"
+
+[[wish]]
+name = "swim_across"
+with = { mob = "reindeer" }
+what = "Swims rivers and lakes on migration; needs a swim gait and clip"
+
+[[wish]]
+name = "migration_route"
+with = { mob = "reindeer" }
+what = "Migration should follow a route between summer and winter ranges, not a wide wander; no place or route vocabulary"
+
+[[wish]]
+name = "herding"
+with = { mob = "reindeer" }
+what = "Herded reindeer follow a player-herder, can be harnessed and bred by the player; no vocabulary yet"
+
+[[wish]]
+name = "mill"
+with = { archetype = "pack_hunter" }
+what = "The herd bunches and mills in a circle round the calves; the hunters single out a calf or a straggler"

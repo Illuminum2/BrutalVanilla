@@ -1,0 +1,101 @@
+# Sand cat: behaviour plan (docs/behaviour/plan-format.md). Nothing reads it yet.
+# The animal is described in behaviour.md and the card (mob.toml); this file says what the game
+# does with it. Lines marked `# estimate` are general knowledge, not from the card.
+
+archetype = "stalker"
+
+[profile]
+mass = 2.5                      # behaviour.md: 1.5 to 3.4 kg
+sex = "any"                     # males a little larger; the game scales
+kinds = ["mammal", "carnivore"]
+social = { form = "alone" }
+active = "night"
+bold = 0.2                      # presses itself flat, then bolts; fights only cornered
+defence = ["claws"]
+senses = { sight = "good", eyes = "front", hearing = "keen" }   # hunts by ear
+
+[profile.moves]
+ground = { walk = 0.4, stalk = 0.1, run = 2.2 }   # walk and run natural; stalk from behaviour.md (played by time)
+
+[profile.forms.young]           # the kitten: its numbers are profile.young
+
+[profile.young]
+mass = 0.6                      # estimate: a kitten met at the burrow
+follows = "main"
+months = 10                     # estimate
+
+[[diet]]
+takes = "animal"
+mass = [0.01, 2]                # estimate: gerbils, jerboas, lizards, birds, small hares
+where = ["ground"]
+how = "ambush"
+prefers = [{ kind = "rodent" }]
+
+[[diet]]
+takes = "animal"
+mass = [0.01, 0.5]              # estimate: rodents in their burrows
+where = ["burrow"]
+how = "dig"                     # digs prey out of the sand
+
+[behaviours.hunt]
+approach = { gait = "stalk" }
+strike = { action = "pounce" }
+finish = { action = "attack" }
+start_within = 16
+
+[behaviours.dig_prey]
+template = "dig_out"
+dig = { action = "dig" }        # fast scrapes, nose at the hole
+finish = { action = "attack" }
+starts = { hunger_above = 0.5 }
+
+[behaviours.listen]
+steps = [{ action = "listen", until = { any = [{ time = [3, 10] }, { prey_within = 16 }] } }]   # sinks low, ears swing to a sound
+state = "stalking"
+starts = { all = [{ hunger_above = 0.4 }, { time_is = "night" }, { not = { prey_within = 16 } }] }
+
+[behaviours.eat_kill]
+eat = { action = "eat_ground" }
+
+[behaviours.carry]
+to = "burrow"                   # estimate: takes a catch to its burrow
+
+[behaviours.hide]
+template = "alert"
+watch = { action = "hide" }     # flat on the ground, chin and ears down, dead still
+state = "alert"
+starts = { any = [{ threat_within = 20 }, { signal = "alarm" }] }
+ends = { any = [{ threat_gone = 10 }, { threat_within = 6 }] }   # bolts when it comes too close
+sends = ""                      # a hiding cat keeps silent
+
+[behaviours.flee]
+starts = { any = [{ threat_within = 6 }, { hurt = 5 }] }
+
+[behaviours.sleep]
+hold = { action = "sleep" }     # curled up in its burrow by day
+at = "burrow"
+starts = { all = [{ tired_above = 0.4 }, { time_is = "day" }] }
+
+[behaviours.groom]
+template = "pastime"
+act = { action = "groom" }
+starts = { any = [{ after = "eat_kill" }, { now_and_then = 5 }] }
+
+[sounds]
+call    = { how = "A short, rasping bark-like call carried across the sand", loud = "loud" }   # estimate: its mating call
+threat  = { how = "A hiss and a spit" }
+hurt    = { how = "A shrill yowl" }
+death   = { how = "A short wail" }
+dig     = { how = "Quick scraping in sand", clip = "dig" }
+eat     = { how = "Small crunching", clip = "eat_ground" }
+step    = { how = "Silent: furred soles on sand" }
+
+[[wish]]
+name = "dig_own_burrow"
+with = { mob = "sand_cat" }
+what = "Digs its day burrow with the same `dig` clip where none is near; no template makes a burrow"
+
+[[wish]]
+name = "hide_state"
+with = { archetype = "stalker" }
+what = "Lying flat in the open is neither alert nor hiding (a refuge); a public state for keeping still unseen would fit, read by hunters' sight"

@@ -1,0 +1,112 @@
+# Capybara: behaviour plan (docs/behaviour/plan-format.md). Nothing reads it yet.
+# The animal is described in behaviour.md and the card (mob.toml); this file says what the game
+# does with it. Lines marked `# estimate` are general knowledge, not from the card.
+
+archetype = "bank_dweller"
+
+[profile]
+mass = 50                       # estimate (35 to 65 kg); main form is the male
+sex = "male"
+kinds = ["mammal", "rodent"]
+zones = ["shallows"]            # lies in the shallows
+social = { form = "herd", size = [6, 20] }   # estimate: a group led by one male
+active = "dusk"                 # estimate: grazes at dawn and dusk, rests in the heat
+bold = 0.15
+defence = ["group"]
+senses = { sight = "fair", eyes = "side", hearing = "good" }
+
+[profile.moves]
+ground = { walk = 0.2, run = 1.1 }   # natural speeds; the real walk is about 1 block a second (wish below)
+swim = { swim = 1.0 }           # estimate: a slow dog paddle
+
+[profile.forms.female]
+sex = "female"
+mass = 55                       # estimate: females a little heavier (behaviour.md)
+
+[profile.forms.young]           # the card lists young as a form; the young are drawn from profile.young
+                                # (the checker asks for an entry here, see the report)
+
+[profile.young]
+mass = 5                        # estimate: a pup of a few weeks
+follows = "female"
+months = 18                     # estimate
+
+[[diet]]
+source = "grass"
+
+[[diet]]
+source = "water_plants"         # estimate
+
+[behaviours.feed]
+feed = { action = "graze", gait = "walk" }
+source = "grass"
+
+[behaviours.feed_in_water]
+template = "feed"
+feed = { action = "graze", gait = "swim" }
+source = "water_plants"
+starts = { all = [{ hunger_above = 0.3 }, { in_zone = "water" }] }
+
+[behaviours.follow_herd]
+template = "follow_group"
+move = { gait = "walk" }
+hurry = { gait = "run" }
+starts = { group_beyond = 12 }
+
+[behaviours.alert]
+watch = { action = "alert" }    # freezes, head up, the bark
+
+[behaviours.flee]
+move = { gait = "run" }         # gallops for the water; the swim there is cross_water
+
+[behaviours.flee_in_water]
+template = "flee"
+move = { gait = "swim" }
+starts = { all = [{ in_zone = "water" }, { any = [{ threat_within = 10 }, { hurt = 5 }] }] }
+sends = ""
+
+[behaviours.swim]
+template = "cross_water"
+move = { gait = "swim" }
+
+[behaviours.sit]
+template = "pastime"
+act = { action = "sit" }        # on the haunches like a dog, held for long
+hold = [20, 90]
+starts = { idle = true }
+
+[behaviours.sleep]
+hold = { action = "sleep" }
+wake_above = 0.4
+starts = { all = [{ tired_above = 0.6 }, { time_is = "night" }] }
+
+[sounds]
+alarm   = { how = "A short cough-like bark with a jerk of the head", clip = "alert" }
+contact = { how = "Soft clicks and whistles within the group" }   # estimate
+threat  = { how = "A teeth-chattering grunt" }   # estimate
+hurt    = { how = "A squeal" }   # estimate
+eat     = { how = "Grass cropped and chewed" }
+splash  = { how = "A heavy plunge into the water" }
+
+[reactions.alarm]
+group = "flee"                  # at one bark the group runs for the water
+
+[[wish]]
+name = "wallow"
+with = { mob = "capybara" }
+what = "Lying down and rolling in mud on the bank (planned clip wallow), and lying in the shallows to sleep: rest can name a place, not a zone"
+
+[[wish]]
+name = "walk_speed"
+with = { mob = "capybara" }
+what = "The walk clip's natural speed is 0.24 blocks a second; the real walk is about 1. A walk with a longer stride is needed"
+
+[[wish]]
+name = "not_into_their_water"
+with = { archetype = "water_hunter" }
+what = "The capybara flees into water from land hunters; from a hunter in the water it should run onto the bank. There is no test for where the threat is"
+
+[[wish]]
+name = "calm_by_the_player"
+with = { mob = "capybara" }
+what = "Breeding by the player and a calm, tolerant temper near players; no vocabulary for the player as owner yet"

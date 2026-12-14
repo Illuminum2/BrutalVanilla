@@ -1,0 +1,87 @@
+# Sabre-toothed tiger: behaviour plan (docs/behaviour/plan-format.md). Nothing reads it yet.
+# The animal is described in behaviour.md and the card (mob.toml); this file says what the game
+# does with it. Lines marked `# estimate` are general knowledge, not from the card.
+# An extinct cat (Smilodon fatalis): its life is inferred from the skeleton and from living cats.
+
+archetype = "stalker"
+
+[profile]
+mass = 280                      # estimate (S. fatalis about 160 to 280 kg)
+sex = "any"                     # little size difference known between the sexes
+kinds = ["mammal", "carnivore"]
+social = { form = "alone" }     # estimate: whether it lived in groups is disputed
+active = "dusk"                 # estimate
+bold = 0.8                      # warns, then attacks a player who comes close
+defence = ["size", "claws"]
+senses = { sight = "good", eyes = "front", hearing = "good" }
+
+[profile.moves]
+ground = { walk = 0.4, stalk = 0.15, run = 2.7 }   # walk and run natural; stalk has no stride: estimate
+
+[profile.forms.old]
+mass = 260                      # estimate
+bold = 0.7                      # estimate: one sabre broken
+
+[profile.forms.young]           # the cub: its numbers are profile.young
+
+[profile.young]
+mass = 20                       # estimate: a cub of a few months
+follows = "main"
+months = 24                     # estimate: the sabres came in at about a year
+
+[[diet]]
+takes = "animal"
+mass = [100, 1500]              # estimate: horses, bison, camels, young mammoths
+where = ["ground"]
+how = "ambush"
+prefers = [{ kind = "hoofed" }]
+never = [{ kind = "carnivore" }]
+
+[behaviours.hunt]
+approach = { gait = "stalk" }
+strike = { action = "pounce" }  # short and heavy, the hind feet near the ground
+finish = { action = "attack" }  # the grapple, then the stab with the jaw wide
+chase_max = 12                  # gives up the run after a few seconds
+start_within = 20
+
+[behaviours.eat_kill]
+eat = { action = "eat_ground" }
+hold = [30, 90]
+
+[behaviours.flee]
+starts = { all = [{ threat_heavier = true }, { threat_within = 8 }] }   # gives way only to the heavier
+
+[behaviours.sleep]
+hold = { action = "sleep" }
+starts = { all = [{ tired_above = 0.6 }, { time_is = "day" }] }   # estimate
+
+[behaviours.warn]
+template = "warn"
+display = { action = "warn" }   # head low, jaw wide on the sabres, a slow snarl
+starts = { threat_within = 10 }
+
+[behaviours.defend]
+template = "defend"
+move = { gait = "run" }
+strike = { action = "attack" }
+starts = { any = [{ threat_stays = 3 }, { hurt = 5 }] }
+ends = { beyond = 12 }          # the short run again
+
+[behaviours.roar]
+template = "call"
+call = { action = "roar" }
+starts = { all = [{ time_is = "dusk" }, { now_and_then = 15 }] }   # estimate
+sends = "courting"              # the vocabulary's call for a mate or a rival
+
+[sounds]
+roar    = { how = "A deep, rasping roar", clip = "roar", signal = "courting" }   # estimate: no one has heard it
+threat  = { how = "A slow, hoarse snarl through the bared sabres", clip = "warn" }
+hurt    = { how = "A short snarl" }
+death   = { how = "A rasping groan" }
+eat     = { how = "Tearing and crunching", clip = "eat_ground" }
+step    = { how = "Heavy pads" }
+
+[[wish]]
+name = "grapple_big_prey"
+with = { kind = "hoofed" }
+what = "Big prey caught is wrestled down before the bite: the prey stops and struggles a moment; needs an interaction with a struggle clip on the prey's side"

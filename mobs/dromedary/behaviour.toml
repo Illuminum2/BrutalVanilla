@@ -1,0 +1,92 @@
+# Dromedary: behaviour plan (docs/behaviour/plan-format.md). Nothing reads it yet.
+# The animal is described in behaviour.md and the card (mob.toml); this file says what the game
+# does with it. Lines marked `# estimate` are general knowledge, not from the card.
+
+archetype = "herd_grazer"
+
+[profile]
+mass = 500                      # estimate (adults 400 to 600 kg)
+sex = "any"                     # the sexes look alike; no sex form
+kinds = ["mammal", "hoofed"]
+social = { form = "herd", size = [2, 20] }   # estimate
+active = "day"
+bold = 0.4                      # calm, steps away rather than bolting; estimate
+defence = ["size"]              # a bite and a kick; estimate
+senses = { sight = "good", eyes = "side", hearing = "good" }   # estimate
+
+[profile.moves]
+ground = { walk = 1.1, run = 3.7 }   # the gaits' natural speeds; run is the pace
+
+[profile.forms.young]           # the card names the calf a form; what differs is in [profile.young]
+
+[profile.young]
+mass = 60                       # estimate: a calf of a few months (about 35 kg at birth)
+follows = "main"
+months = 36                     # estimate
+
+[[diet]]
+source = "browse"               # thorny shrubs and tree leaves, more than grass
+
+[[diet]]
+source = "grass"
+
+[behaviours.graze]
+source = "browse"
+feed = { action = "browse", gait = "walk" }   # browses as it walks on
+
+[behaviours.graze_low]
+template = "feed"
+source = "grass"
+feed = { action = "browse" }    # no ground-feeding clip; the browse stands in
+starts = { hunger_above = 0.5 }
+
+[behaviours.alert]
+ends = { any = [{ threat_gone = 8 }, { threat_within = 8 }] }   # lets things nearer before it goes
+
+[behaviours.flee]
+starts = { any = [{ threat_within = 8 }, { hurt = 5 }, { group_state = "fleeing" }] }
+
+[behaviours.kneel]
+template = "pastime"
+act = { action = "kneel" }      # kneels on its chest pad and chews the cud for a long while
+hold = [20, 90]
+starts = { all = [{ hunger_below = 0.3 }, { tired_above = 0.3 }] }
+
+[behaviours.sleep]
+hold = { action = "sleep" }
+starts = { all = [{ tired_above = 0.6 }, { time_is = "night" }] }
+
+[sounds]
+call    = { how = "A deep gurgling grumble" }                       # estimate
+alarm   = { how = "A loud bawling roar, mouth open" }               # estimate
+contact = { how = "A soft moan between cow and calf" }              # estimate
+roar    = { how = "The bull's long gargling bellow, the pink dulla blown out of the mouth", signal = "courting" }   # estimate
+hurt    = { how = "A harsh groaning bellow" }
+death   = { how = "A choked groan" }
+step    = { how = "Soft padded feet on sand, almost silent" }
+eat     = { how = "Twigs stripped, then a steady sideways grinding of the jaw", clip = "browse" }
+
+[[wish]]
+name = "dash"
+with = { mob = "dromedary" }
+what = "The dash (one long galloping bound) is played only under a rider; riding has no vocabulary yet, so no behaviour plays it"
+
+[[wish]]
+name = "ride_and_tame"
+with = { mob = "dromedary" }
+what = "Taming, saddling, two riders and breeding by the player, as the vanilla camel it replaces; no vocabulary yet"
+
+[[wish]]
+name = "rut"
+with = { mob = "dromedary" }
+what = "In winter rut the bull blows out the dulla and gargles at rivals; needs a clip (no dulla part or roar clip)"
+
+[[wish]]
+name = "drink"
+with = { mob = "dromedary" }
+what = "Goes days without water, then drinks a very great deal at once at an oasis; there is no thirst drive or drink clip"
+
+[[wish]]
+name = "speed"
+with = { mob = "dromedary" }
+what = "The pace's natural speed (3.7) is below the 6 to 10 blocks a second behaviour.md gives for its travelling pace"

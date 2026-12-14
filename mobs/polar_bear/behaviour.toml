@@ -1,0 +1,122 @@
+# Polar bear: behaviour plan (docs/behaviour/plan-format.md). Nothing reads it yet.
+# The animal is described in behaviour.md and the card (mob.toml); this file says what the game
+# does with it. Lines marked `# estimate` are general knowledge, not from the card.
+
+archetype = "omnivore"
+
+[profile]
+mass = 450                      # estimate (males 350 to 700 kg, females about half)
+sex = "any"                     # behaviour.md: sexes differ by size only; no form
+kinds = ["mammal", "carnivore"]
+zones = ["shallows"]
+social = { form = "alone" }
+active = "any"                  # estimate: the polar day and night
+bold = 0.7                      # leaves a player alone unless its cub is near
+defence = ["size", "claws"]
+senses = { sight = "good", eyes = "front", hearing = "good" }   # estimate; smell is its keenest sense: scent, later
+
+[profile.moves]
+ground = { walk = 0.5, run = 2.1 }   # natural speeds; behaviour.md: walks about 1.5 m/s
+swim   = { swim = 1.5 }         # estimate: about 2 m/s, paddling with the forepaws
+
+[profile.forms.old]
+mass = 500                      # estimate: heavier
+bold = 0.8
+
+[profile.forms.young]           # the card's young form: the same as [profile.young]
+mass = 25
+defence = []
+
+[profile.young]
+mass = 25                       # estimate: a cub in its first spring out of the den
+follows = "main"
+months = 28                     # estimate: about two and a half years with the mother
+defence = []
+
+[[diet]]
+takes = "animal"
+mass = [5, 300]                 # estimate: seals above all, walrus calves, birds, eggs
+where = ["ground", "shallows"]  # takes seals on ice and at the edge, not in open water
+how = "ambush"                  # still-hunting at a breathing hole, or stalking a seal hauled out
+prefers = [{ mob = "grey_seal" }]
+
+[[diet]]
+source = "carrion"              # whale carcasses and other bears' kills
+
+[[diet]]
+source = "fruit"                # estimate: berries in the ice-free summer, little
+
+[behaviours.forage]
+feed = { action = "eat_ground" }
+source = "carrion"
+
+[behaviours.hunt]
+template = "stalk_and_pounce"   # stalks a seal on the ice, head low, and rushes the last metres
+approach = { gait = "walk" }
+strike = { action = "attack" }
+chase = { gait = "run" }
+finish = { action = "attack" }
+starts = { all = [{ hunger_above = 0.6 }, { prey_within = 24 }] }
+ends = { any = [{ spotted = true }, { time = [60, 120] }] }
+
+[behaviours.eat_kill]
+eat = { action = "eat_ground" } # forepaws hold the kill, the head tears
+
+[behaviours.alert]
+template = "alert"
+watch = { action = "rear" }     # up on the hind legs to look and scent over the ice
+starts = { threat_within = 20 }
+ends = { threat_gone = 10 }
+sends = ""                      # a lone bear has no one to warn
+
+[behaviours.warn]
+display = { action = "rear" }   # no threat display clip: rears over the threat; see wish
+starts = { all = [{ with_young = true }, { threat_within = 12 }] }
+
+[behaviours.defend]
+strike = { action = "attack" }  # up, then down hard with both forepaws
+starts = { any = [{ all = [{ with_young = true }, { threat_stays = 4 }] }, { hurt = 5 }] }
+
+[behaviours.sleep]
+hold = { action = "sleep" }
+
+[behaviours.swim]
+template = "cross_water"
+move = { gait = "swim" }
+starts = { path_through = "water" }
+
+[behaviours.shake_off]
+template = "change_mode"
+act = { action = "shake" }      # climbing out of water: a shake from head to rump
+into = "ground"
+starts = { after = "swim" }
+
+[sounds]
+threat  = { how = "A hiss and a low growl with jaw-popping", clip = "rear" }   # estimate
+roar    = { how = "A deep roar at a rival or a threat that stays", signal = "threat", loud = "loud" }   # estimate
+contact = { how = "A mother's chuffing to her cub" }   # estimate
+hurt    = { how = "A bawl" }
+death   = { how = "A long groan" }
+eat     = { how = "Tearing and chewing", clip = "eat_ground" }
+step    = { how = "Soft heavy pads on snow" }
+splash  = { how = "A plunge into water" }
+
+[[wish]]
+name = "still_hunt"
+with = { mob = "polar_bear" }
+what = "Waits crouched and still at a breathing hole or the water's edge, then slams down with both forepaws (wait_and_strike); waits for the planned lurk and pounce clips"
+
+[[wish]]
+name = "breathing_hole"
+with = { mob = "grey_seal" }
+what = "Seals surface at breathing holes and haul out on the ice edge, where the bear waits; a breathing-hole place and the seal's surfacing there would make the still-hunt work"
+
+[[wish]]
+name = "maternity_den"
+with = { mob = "polar_bear" }
+what = "Pregnant females den in a snow drift through winter and come out with cubs in spring; needs a female form or a sex for the den (template hibernate, at den)"
+
+[[wish]]
+name = "threat_display"
+with = { mob = "polar_bear" }
+what = "Its real warning is head low, ears back, hissing and a short rush; needs a warn clip of its own instead of the rear"

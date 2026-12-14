@@ -1,0 +1,132 @@
+# Wild boar: behaviour plan (docs/behaviour/plan-format.md). Nothing reads it yet.
+# The animal is described in behaviour.md and the card (mob.toml); this file says what the game
+# does with it. Lines marked `# estimate` are general knowledge, not from the card.
+
+archetype = "omnivore"
+behaviours.warn = false         # no threat display clip: see the wish warn_display
+
+[profile]
+mass = 100                      # the boar; estimate (boars 75 to 150 kg in Europe)
+sex = "male"
+kinds = ["mammal", "hoofed"]
+social = { form = "family", size = [4, 20] }   # estimate: a sounder of sows and young; boars mostly alone
+active = "night"                # estimate: dusk and night where hunted
+bold = 0.6                      # flees, but charges when crowded or cornered
+defence = ["size", "tusks", "group"]
+senses = { sight = "poor", eyes = "side", hearing = "good" }   # estimate; smell is its best sense: scent, later
+
+[profile.moves]
+ground = { walk = 0.5, run = 3.4, charge = 3.0 }   # natural speeds; charge has no stride: estimate
+
+[profile.forms.female]
+sex = "female"
+mass = 70                       # estimate (sows 50 to 90 kg)
+defence = ["size", "group"]     # no tusks showing
+bold = 0.7                      # estimate: a sow with piglets is the bolder
+
+[profile.forms.old]
+mass = 130                      # estimate
+bold = 0.7
+
+[profile.young]
+mass = 8                        # estimate: a striped piglet of a few weeks
+follows = "female"
+months = 12                     # estimate
+defence = ["group"]
+bold = 0.1
+
+[[diet]]
+source = "roots"
+
+[[diet]]
+source = "fruit"                # acorns, beechnuts and fruit
+
+[[diet]]
+source = "insects"
+where = ["ground"]
+
+[[diet]]
+source = "carrion"
+
+[[diet]]
+takes = "animal"
+mass = [0.02, 2]                # estimate: mice, eggs and young of ground birds, leverets
+where = ["ground"]
+how = "rush"
+
+[seasons]
+mast = "autumn"
+
+[behaviours.forage]
+feed = { action = "graze" }     # rooting: snout in the ground, short shoves
+source = "roots"
+
+[behaviours.mast]
+template = "feed"
+feed = { action = "graze" }
+source = "fruit"
+starts = { all = [{ hunger_above = 0.2 }, { season = "mast" }] }   # acorns and beechnuts in autumn
+
+[behaviours.hunt]
+finish = { action = "attack" }
+start_within = 8                # estimate: only what it stumbles on while rooting
+
+[behaviours.eat_kill]
+eat = { action = "graze" }      # no tearing clip; snout down at the food
+
+[behaviours.alert]
+template = "alert"
+starts = { any = [{ threat_within = 20 }, { signal = "alarm" }] }
+ends = { any = [{ threat_gone = 10 }, { threat_within = 12 }] }
+
+[behaviours.flee]
+template = "flee"
+move = { gait = "run" }         # flight: a rocking gallop, tail straight up
+starts = { any = [{ threat_within = 12 }, { group_state = "fleeing" }] }
+sends = "alarm"
+
+[behaviours.defend]
+move = { gait = "charge" }      # head low, bristles up, a fast trot
+strike = { action = "attack" }  # tusks under the target, ripping up and to the side
+starts = { any = [{ hurt = 5 }, { all = [{ with_young = true }, { threat_within = 8 }] }] }   # cornered, hurt or with piglets
+
+[behaviours.wallow]
+template = "pastime"
+act = { action = "wallow" }
+hold = [10, 40]
+starts = { all = [{ idle = true }, { now_and_then = 15 }] }
+
+[behaviours.sleep]
+hold = { action = "sleep" }
+at = "cover"                    # estimate: a nest of grass in thick cover
+starts = { all = [{ tired_above = 0.6 }, { time_is = "day" }] }
+
+[sounds]
+call    = { how = "Grunting while it roots" }
+contact = { how = "Soft grunts that keep sow and piglets together" }   # estimate
+alarm   = { how = "A loud woofing snort" }   # estimate
+threat  = { how = "Champing jaws and a deep growling grunt" }   # estimate
+hurt    = { how = "A shrill squeal" }
+death   = { how = "A long squeal" }
+eat     = { how = "Snuffling and crunching", clip = "graze" }
+step    = { how = "Quick light trotters" }
+
+[[wish]]
+name = "warn_display"
+with = { mob = "wild_boar" }
+what = "Before a charge it champs its jaws, raises its bristles and stamps; it has no warn clip, so the archetype's warn is dropped and it charges without one"
+
+[[wish]]
+name = "rooted_ground"
+with = { mob = "wild_boar" }
+what = "Rooting turns the soil over in patches; a change to the ground blocks no template says"
+
+[[wish]]
+name = "sounder_defence"
+with = { archetype = "pack_hunter" }
+what = "The sounder bunches round the piglets and a sow charges out at the hunters; the hunters take a piglet at the edge"
+
+[[wish]]
+name = "breeding_and_taming"
+with = { mob = "wild_boar" }
+what = "The wild ancestor of the pig: taming and breeding by the player have no vocabulary yet"

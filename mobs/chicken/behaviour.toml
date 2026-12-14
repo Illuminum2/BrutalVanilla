@@ -1,0 +1,122 @@
+# Chicken: behaviour plan (docs/behaviour/plan-format.md). Nothing reads it yet.
+# The animal is described in behaviour.md and the card (mob.toml); this file says what the game
+# does with it. Lines marked `# estimate` are general knowledge, not from the card.
+# The main form is the hen; the card's `male` is the rooster.
+
+archetype = "flier"
+
+[profile]
+mass = 2.0                      # estimate: a laying hen, 1.5 to 2.5 kg
+sex = "female"
+kinds = ["bird"]
+social = { form = "herd", size = [3, 12] }   # estimate: a yard flock
+active = "day"
+bold = 0.15
+defence = []
+senses = { sight = "fair", eyes = "side", hearing = "fair" }
+
+[profile.moves]
+ground = { walk = 0.4, run = 1.7 }   # natural speeds; the real run reaches 3 to 4 m/s in bursts
+fly = { fly = 2.0 }             # estimate: a flapping hop or a slowed fall, not real flight
+
+[profile.forms.male]
+sex = "male"
+mass = 2.8                      # estimate
+bold = 0.4                      # estimate: a rooster faces down small threats
+
+[profile.forms.young]
+mass = 0.1                      # the card's young form is the chick: same as [profile.young]
+
+[profile.young]
+mass = 0.1                      # estimate: a chick of a few weeks
+follows = "main"
+months = 5                      # estimate
+
+[[diet]]
+source = "seeds"
+where = ["ground"]
+
+[[diet]]
+source = "insects"
+where = ["ground"]
+
+[behaviours.feed]
+template = "feed"
+feed = { action = "eat_ground" }
+source = "seeds"
+
+[behaviours.scratch_for_insects]
+template = "feed"
+feed = { action = "eat_ground" }
+source = "insects"
+starts = { all = [{ hunger_above = 0.2 }, { now_and_then = 2 }] }
+
+[behaviours.follow_flock]
+template = "follow_group"
+move = { gait = "walk" }
+hurry = { gait = "run" }
+starts = { group_beyond = 8 }
+
+# A hen runs a few metres and stops; it does not fly off.
+[behaviours.flee]
+move = { gait = "run" }
+distance = [5, 12]
+sends = "alarm"
+
+# Very close, it flaps up a few blocks onto a fence or a roost instead.
+[behaviours.flutter_up]
+template = "fly_to"
+move = { gait = "fly" }
+distance = [2, 5]
+starts = { all = [{ threat_within = 3 }, { not = { threat_aerial = true } }] }
+sends = "alarm"
+
+[behaviours.lay_egg]
+template = "pastime"
+act = { action = "lay_egg" }
+hold = [2, 4]
+starts = { all = [{ sex_is = "female" }, { form_is = "main" }, { now_and_then = 7 }] }   # the game's egg timer, 5 to 10 minutes; see wish egg_from_the_game
+
+[behaviours.sleep]
+hold = { action = "sleep" }
+at = "roost"
+starts = { any = [{ tired_above = 0.6 }, { time_is = "night" }] }
+
+[sounds]
+call     = { how = "Soft clucking while it scratches about" }
+contact  = { how = "A hen's low clucks to her chicks; the chicks' peeping" }
+alarm    = { how = "A loud cackling 'bok-bok-baGAWK'", loud = "loud" }
+court    = { how = "The cackling egg song after laying", clip = "lay_egg", signal = "" }
+wingbeat = { how = "Fast, hard flapping", clip = "fly" }
+hurt     = { how = "A squawk" }
+sleep    = { how = "Soft purring breaths" }
+
+[[wish]]
+name = "weak_flier"
+with = { mob = "chicken" }
+what = "A chicken's fly is a flapping hop of a few blocks; the food web counts every flier as out of reach of a running hunter, but a fox or cat should catch it by rush. Needs a flag for weak fliers"
+
+[[wish]]
+name = "egg_from_the_game"
+with = { mob = "chicken" }
+what = "lay_egg should play when the game lays an egg; there is no condition for it, so the plan uses now_and_then"
+
+[[wish]]
+name = "take_off_and_land"
+with = { mob = "chicken" }
+what = "The planned take_off (a jump with hard wing beats onto a fence or roost) and land clips, for flutter_up and going to roost"
+
+[[wish]]
+name = "preen"
+with = { mob = "chicken" }
+what = "The planned preen clip, for a pastime while idle"
+
+[[wish]]
+name = "crow"
+with = { mob = "chicken" }
+what = "The planned roar clip: the rooster crows at dawn and at rivals; then a call behaviour for the male form with a roar sound"
+
+[[wish]]
+name = "flock_and_coop"
+with = { mob = "chicken" }
+what = "Breeding with seeds, chicks from eggs and going back to a coop at night are the player's farm; no vocabulary for the player as owner"

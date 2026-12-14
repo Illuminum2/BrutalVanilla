@@ -1,0 +1,107 @@
+# Goblin: behaviour plan (docs/behaviour/plan-format.md). Nothing reads it yet.
+# A creature of the modpack, no real animal: a pack hunter with a club. Alone it is cowardly and
+# keeps its distance; in a group it warns and charges the player; it flees at low health
+# (idea.md, behaviour.md). Lines marked `# estimate` are guesses, not from the card.
+
+archetype = "pack_hunter"
+
+[profile]
+mass = 30                       # estimate: wiry, 1.1 blocks tall
+sex = "any"
+kinds = ["mammal"]              # closest kind; a kind for monsters and people is a wish
+social = { form = "family", size = [3, 8] }   # estimate: a pack of the goblin village
+active = "day"                  # estimate: sleeps at night in the village
+bold = 0.4                      # estimate: cowardly alone, bold in a group (a wish)
+defence = ["claws", "group"]    # the club counts as claws, as the player's weapon does
+senses = { sight = "good", eyes = "front", hearing = "good" }   # estimate: the big ears
+
+[profile.moves]
+ground = { walk = 0.6, stalk = 0.26, run = 2.0 }   # walk and run natural; stalk from behaviour.md
+
+[profile.young]                 # the card has no young and behaviour.md none; the checker requires one
+mass = 10                       # estimate
+follows = "main"
+months = 36                     # estimate
+
+[[diet]]
+takes = "animal"
+mass = [0.5, 30]                # estimate: chickens, rabbits, sheep; nothing in the card says
+where = ["ground"]
+how = "pursuit"
+
+[behaviours.hunt]
+finish = { action = "attack" }  # the overhead club swing
+starts = { all = [{ hunger_above = 0.6 }, { prey_within = 32 }, { not = { group_beyond = 10 } }] }   # only with the pack
+
+[behaviours.eat_kill]
+eat = { action = "eat_held" }   # hunched over food in both hands, the club laid down
+
+[behaviours.warn]
+template = "warn"
+display = { action = "warn" }   # shakes the club and hops: the pack is about to charge
+starts = { all = [{ threat_within = 16 }, { not = { group_beyond = 10 } }] }
+
+[behaviours.defend]
+strike = { action = "attack" }
+starts = { any = [{ all = [{ threat_stays = 3 }, { not = { group_beyond = 10 } }] }, { hurt = 5 }, { signal = "distress" }] }
+ends = { any = [{ beyond = 24 }, { group_beyond = 16 }] }   # the charge breaks when the pack is gone
+
+[behaviours.skulk]
+steps = [{ gait = "stalk", until = { any = [{ time = [5, 15] }, { threat_within = 10 }] } }]   # low and slow, near the player
+state = "stalking"
+starts = { all = [{ threat_within = 24 }, { group_beyond = 16 }] }
+
+[behaviours.flee]
+template = "flee"
+move = { gait = "run" }
+distance = 16
+starts = { any = [{ all = [{ threat_within = 10 }, { group_beyond = 16 }] }, { hurt = 2 }] }   # alone, it keeps its distance; hurt stands in for low health
+sends = "alarm"
+
+[behaviours.sleep]
+hold = { action = "sleep" }     # curled up on its left side, the club beside it
+starts = { all = [{ tired_above = 0.4 }, { time_is = "night" }] }
+
+[sounds]
+call    = { how = "Chattering and muttering in its own tongue" }   # estimate
+alarm   = { how = "A shrill shriek" }   # estimate
+threat  = { how = "Shrieks and jeers while it shakes the club", clip = "warn" }   # estimate
+hurt    = { how = "A squeal" }      # estimate
+death   = { how = "A croaking wail" }   # estimate
+eat     = { how = "Smacking and gnawing", clip = "eat_held" }
+step    = { how = "Quick bare feet" }
+
+[[wish]]
+name = "bold_in_numbers"
+with = { archetype = "pack_hunter" }
+what = "Boldness that rises with the group near; here faked with group_beyond in starts on warn, defend, skulk and flee"
+
+[[wish]]
+name = "flee_low_health"
+with = { mob = "goblin" }
+what = "Flees at low health; no condition tests health, so a recent hit stands in"
+
+[[wish]]
+name = "back_off_walking"
+with = { mob = "goblin" }
+what = "Keeps its distance by walking backwards facing the player (behaviour.md); flee has no facing, so it runs"
+
+[[wish]]
+name = "hostile_to_player"
+with = { mob = "goblin" }
+what = "Charges the player as an enemy, not as food or a threat to itself; here the player counts as a threat it defends against"
+
+[[wish]]
+name = "village"
+with = { mob = "goblin" }
+what = "Lives in and sleeps in its goblin village; needs a village place"
+
+[[wish]]
+name = "monster_kind"
+with = { mob = "goblin" }
+what = "A kind for creatures and people that are not animals, so hunters' diets need not reach it as a mammal"
+
+[[wish]]
+name = "black_goblin"
+with = { mob = "goblin" }
+what = "The black variant deals more damage and has more health (the mod's); a coat, so no profile form"

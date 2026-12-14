@@ -1,0 +1,114 @@
+# European bison: behaviour plan (docs/behaviour/plan-format.md). Nothing reads it yet.
+# The animal is described in behaviour.md and the card (mob.toml); this file says what the game
+# does with it. Lines marked `# estimate` are general knowledge, not from the card.
+
+archetype = "bold_grazer"
+
+[profile]
+mass = 600                      # the bull; estimate (a wild four-year-old 467 kg per behaviour.md; grown bulls more)
+sex = "male"
+kinds = ["mammal", "hoofed"]
+social = { form = "herd", size = [5, 20] }   # cows and calves; bulls apart outside the rut; estimate
+active = "day"
+bold = 0.6                      # paws and warns, then charges
+defence = ["size", "horns", "group"]
+senses = { sight = "fair", eyes = "side", hearing = "good" }   # estimate
+
+[profile.moves]
+ground = { walk = 0.7, trot = 1.4, run = 2.5 }   # the gaits' natural speeds
+
+[profile.forms.female]
+sex = "female"
+mass = 400                      # estimate (a wild four-year-old 341 kg per behaviour.md)
+bold = 0.7                      # a cow with a calf is the quickest to charge; estimate
+
+[profile.forms.old]
+mass = 700                      # estimate
+
+[profile.forms.young]           # the card names the calf a form; what differs is in [profile.young]
+
+[profile.young]
+mass = 90                       # a calf of a few months, about a quarter of a cow (behaviour.md)
+follows = "female"
+months = 36                     # estimate
+defence = ["group"]
+
+[[diet]]
+source = "grass"
+
+[[diet]]
+source = "browse"               # leaves, twigs and bark in the forest; estimate
+
+[seasons]
+rut = ["summer", "autumn"]      # estimate: August to October
+
+[behaviours.graze]
+feed = { action = "graze", gait = "walk" }   # head down, one or two steps
+
+[behaviours.alert]
+watch = { action = "alert" }
+
+[behaviours.warn]
+display = { action = "warn" }   # head low, tail up, a front hoof paws, stroke after stroke
+hold = [3, 10]
+
+[behaviours.defend]
+strike = { action = "attack" }  # the rush, horns low, one upward hook
+
+[behaviours.wallow]
+template = "pastime"            # down on the chest, rolls onto its side and rubs, back up
+act = { action = "wallow" }
+hold = [5, 15]
+starts = { all = [{ idle = true }, { now_and_then = 10 }] }
+
+[behaviours.sleep]
+hold = { action = "sleep" }
+starts = { all = [{ tired_above = 0.6 }, { time_is = "night" }] }
+
+[behaviours.fight_rival]
+template = "interact"
+interaction = "clash"
+state = "courting"
+starts = { all = [{ season = "rut" }, { sex_is = "male" }, { urge_above = 0.7 }] }
+
+[[interaction]]
+name = "clash"
+other = { same_species = true, sex = "male", mass_within = 0.3 }
+state = "courting"
+steps = [
+  { both = { action = "warn" }, until = { action_done = true } },
+  { both = { gait = "walk" }, until = { within = 2 } },
+  { both = { action = "attack" }, until = { time = [3, 8] } },
+  { lighter = { gait = "run" }, until = { moved = 16 } },
+]
+
+[sounds]
+call    = { how = "A low grunt" }                                   # estimate
+alarm   = { how = "A loud snort", clip = "alert" }                  # estimate
+threat  = { how = "A blowing snort with each stroke of the hoof", clip = "warn" }
+roar    = { how = "The bull's deep rumbling bellow in the rut", signal = "courting" }   # estimate
+contact = { how = "A soft grunt, cow to calf" }                     # estimate
+hurt    = { how = "A hoarse bellow" }
+death   = { how = "A choked bellow" }
+step    = { how = "Heavy hooves, the ground thuds" }
+eat     = { how = "Grass torn, then slow chewing", clip = "graze" }
+
+[[wish]]
+name = "face_outward"
+with = { archetype = "pack_hunter" }
+what = "The herd turns to face hunters in a ring, calves inside; a hunter must split one off before it can try"
+
+[[wish]]
+name = "wallow_place"
+with = { mob = "bison" }
+what = "Wallows only on dirt, sand or gravel; no place for a dust bath, so it wallows anywhere now and then"
+
+[[wish]]
+name = "speed"
+with = { mob = "bison" }
+what = "The run's natural speed (2.5) is far below a real bison's gallop; a faster run clip would let it outrun a player"
+
+[[wish]]
+name = "breed"
+with = { mob = "bison" }
+what = "Breeding by the player and anything about the player as owner; no vocabulary yet"

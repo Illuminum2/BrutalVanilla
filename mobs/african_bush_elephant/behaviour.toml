@@ -1,0 +1,99 @@
+# African bush elephant: behaviour plan (docs/behaviour/plan-format.md). Nothing reads it yet.
+# The animal is described in behaviour.md and the card (mob.toml); this file says what the game
+# does with it. Lines marked `# estimate` are general knowledge, not from the card.
+
+archetype = "bold_grazer"
+
+[profile]
+mass = 6000                     # the bull; estimate (bulls 5000 to 7000 kg)
+sex = "male"
+kinds = ["mammal"]              # not hoofed: it walks on padded feet
+zones = ["shallows"]            # drinks and bathes standing in water; estimate
+social = { form = "herd", size = [6, 20] }   # estimate; cows and calves under a matriarch, bulls apart
+active = "any"                  # estimate: feeds day and night in bouts
+bold = 0.8                      # stands, warns with the mock charge, then charges
+defence = ["size", "tusks", "group"]
+senses = { sight = "fair", eyes = "side", hearing = "good" }   # estimate
+
+[profile.moves]
+ground = { walk = 1.5, run = 4.6 }   # the gaits' natural speeds; behaviour.md: about 1.5 and up to 6
+
+[profile.forms.female]
+sex = "female"
+mass = 3000                     # estimate (cows 2500 to 3500 kg)
+
+[profile.forms.old]
+mass = 6500                     # estimate
+bold = 0.9
+
+[profile.forms.young]           # the card's young form: the same as [profile.young]
+mass = 300
+defence = ["group"]
+bold = 0.2
+
+[profile.young]
+mass = 300                      # estimate: a calf of a few months (about 100 kg at birth)
+follows = "female"
+months = 60                     # estimate: stays close to its mother for years
+defence = ["group"]
+bold = 0.2
+
+[[diet]]
+source = "grass"
+
+[[diet]]
+source = "browse"
+
+[[diet]]
+source = "fruit"                # estimate
+
+[behaviours.graze]
+feed = { action = "graze", gait = "walk" }   # graze allows walk: it steps on while feeding
+
+[behaviours.browse]
+template = "feed"
+feed = { action = "browse" }
+source = "browse"
+starts = { all = [{ hunger_above = 0.3 }, { place_within = { place = "tree", blocks = 12 } }] }
+
+[behaviours.warn]
+display = { action = "warn" }   # the mock charge: ears spread, head up, trunk raised, a step and a head shake
+hold = [3, 8]
+
+[behaviours.defend]
+strike = { action = "attack" }
+bluff = 0.6                     # behaviour.md: the mock charge mostly ends there
+
+[behaviours.sleep]
+hold = { action = "sleep" }     # the lying sleep, every few nights; standing dozes look like standing
+starts = { all = [{ tired_above = 0.8 }, { time_is = "night" }] }
+
+[sounds]
+call    = { how = "A low rumble, partly below hearing" }
+contact = { how = "A deep rumble between cows and calves, carrying far", loud = "far" }   # estimate
+alarm   = { how = "A short trumpet blast" }
+roar    = { how = "A loud trumpet with the trunk raised", clip = "warn", signal = "threat", loud = "far" }
+hurt    = { how = "A shrill scream" }
+death   = { how = "A long groaning rumble" }
+eat     = { how = "Grass pulled and knocked on a leg, then slow grinding", clip = "graze" }
+step    = { how = "Heavy soft thuds" }
+
+[[wish]]
+name = "real_charge"
+with = { mob = "african_bush_elephant" }
+what = "A real charge (ears pinned, trunk curled under, head low) differs from the mock charge; needs the planned charge clip, then defend moves in it instead of run"
+
+[[wish]]
+name = "drink_and_douse"
+with = { mob = "african_bush_elephant" }
+what = "Drinks with the trunk and sprays water or dust over its back at the water's edge; waits for the planned drink and douse clips and a drinking source"
+
+[[wish]]
+name = "ring_round_calves"
+with = { mob = "african_bush_elephant" }
+what = "Cows close round the calves at a threat while the matriarch warns and charges; needs a group formation the templates cannot place"
+
+[[wish]]
+name = "give_way_at_water"
+with = { archetype = "bold_grazer" }
+what = "Smaller bold grazers (rhinos, buffalo) give way to an elephant at water and grazing ground; the threat signal by mass may already do it"

@@ -1,0 +1,139 @@
+# Walrus: behaviour plan (docs/behaviour/plan-format.md). Nothing reads it yet.
+# The animal is described in behaviour.md and the card (mob.toml); this file says what the game
+# does with it. Lines marked `# estimate` are general knowledge, not from the card.
+# A bank dweller that warns and defends (archetypes.toml): the bull stands and shows its tusks,
+# the colony stampedes into the water once one of them runs.
+
+archetype = "bank_dweller"
+
+[profile]
+mass = 1200                     # estimate (bulls 800 to 1700 kg); main form is the bull
+sex = "male"
+kinds = ["mammal", "carnivore"] # lives from clams and other bottom animals
+zones = ["shallows"]
+social = { form = "colony", size = [10, 60] }   # estimate: a haul-out
+active = "any"
+bold = 0.6
+defence = ["size", "tusks", "group"]
+senses = { sight = "poor", eyes = "side", hearing = "fair" }   # estimate
+
+[profile.moves]
+ground = { walk = 0.5, run = 0.8 }   # natural speeds; behaviour.md gives up to 1.5 for the lurch
+swim = { swim = 2.0 }           # estimate: cruising
+
+[profile.forms.female]
+sex = "female"
+mass = 800                      # about two thirds of the bull (behaviour.md)
+bold = 0.5
+
+[profile.forms.young]           # the card lists the calf as a form; drawn from profile.young
+                                # (the checker asks for an entry here, see the report)
+
+[profile.young]
+mass = 150                      # estimate: a calf of a few months
+follows = "female"
+months = 72                     # estimate; calves stay with the cow two years or more (behaviour.md)
+defence = []
+bold = 0.1
+
+[[diet]]
+source = "shellfish"            # clams rooted from the seabed
+where = ["water", "shallows"]
+
+[seasons]
+rut = "winter"                  # estimate: bulls display January to April
+
+[behaviours.feed]
+feed = { action = "eat_ground", gait = "swim" }   # rooting on the bottom
+source = "shellfish"
+starts = { all = [{ hunger_above = 0.3 }, { in_zone = "water" }] }
+
+[behaviours.wander]
+move = { gait = "swim" }
+stay_in = ["water"]
+
+[behaviours.follow_colony]
+template = "follow_group"
+move = { gait = "walk" }
+hurry = { gait = "run" }
+keep_within = 16
+starts = { group_beyond = 16 }
+
+[behaviours.alert]
+starts = { any = [{ threat_within = 16 }, { signal = "alarm" }] }
+ends = { any = [{ threat_gone = 10 }, { threat_within = 10 }] }
+
+[behaviours.warn]
+template = "warn"
+display = { action = "warn" }   # rises on the fore flippers, shows the tusks
+starts = { threat_within = 10 }
+
+[behaviours.defend]
+template = "defend"
+move = { gait = "run" }
+strike = { action = "attack" }  # a downward stab of the tusks
+starts = { any = [{ threat_stays = 4 }, { all = [{ hurt = 5 }, { with_young = true }] }] }
+ends = { beyond = 12 }
+
+[behaviours.flee]
+move = { gait = "run" }         # the lurch to the water; the swim there is cross_water
+starts = { any = [{ group_state = "fleeing" }, { all = [{ hurt = 5 }, { not = { with_young = true } }] }] }
+sends = "alarm"
+
+[behaviours.swim]
+template = "cross_water"
+move = { gait = "swim" }
+
+[behaviours.haul_out]
+template = "change_mode"
+act = { action = "haul_out" }   # hooks the tusks over the edge and heaves out
+into = "ground"
+starts = { all = [{ in_zone = "water" }, { tired_above = 0.5 }] }
+
+[behaviours.scratch]
+template = "pastime"
+act = { action = "scratch" }
+starts = { all = [{ idle = true }, { not = { in_zone = "water" } }] }
+
+[behaviours.bellow]
+template = "call"
+call = { action = "roar" }      # the bull's bellow with the head raised
+starts = { all = [{ sex_is = "male" }, { any = [{ all = [{ season = "rut" }, { urge_above = 0.5 }] }, { signal = "threat" }] }] }
+sends = "courting"
+
+[behaviours.sleep]
+hold = { action = "sleep" }     # on its belly, hauled out
+starts = { all = [{ tired_above = 0.6 }, { not = { in_zone = "water" } }] }
+
+[sounds]
+roar    = { how = "A deep bellow, bell-like knocks and whistles of the bull", clip = "roar", signal = "courting", loud = "far" }
+threat  = { how = "A snort and a roar, the tusks shown", clip = "warn" }
+alarm   = { how = "A loud bark as the colony stampedes" }   # estimate
+contact = { how = "Barks and grunts between cow and calf" }   # estimate
+hurt    = { how = "A roaring bellow" }   # estimate
+eat     = { how = "Suction and the crack of shells" }   # estimate
+splash  = { how = "A huge body plunging in", loud = "loud" }
+sleep   = { how = "Heavy snoring breaths", clip = "sleep" }
+
+[reactions.alarm]
+group = "flee"                  # the haul-out stampedes into the water
+
+[[wish]]
+name = "sleep_in_water"
+with = { mob = "walrus" }
+what = "Sleeping upright in the water on its inflated throat sac; no clip yet"
+
+[[wish]]
+name = "stampede_from_bear"
+with = { mob = "polar_bear" }
+what = "A polar bear at a haul-out makes the colony stampede into the water and picks off a calf in the crush; the bulls hold ground once it comes close"
+
+[[wish]]
+name = "tusk_rank"
+with = { mob = "walrus" }
+what = "Bulls with the biggest tusks displace others at the haul-out; a rank interaction by tusk size has no test (mass only)"
+
+[[wish]]
+name = "lurch_speed"
+with = { mob = "walrus" }
+what = "The run clip's natural speed is 0.85; behaviour.md gives a lurch up to about 1.5. A longer stride is needed"

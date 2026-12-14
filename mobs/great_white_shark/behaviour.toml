@@ -1,0 +1,106 @@
+# Great white shark: behaviour plan (docs/behaviour/plan-format.md). Nothing reads it yet.
+# The animal is described in behaviour.md and the card (mob.toml); this file says what the game
+# does with it. Lines marked `# estimate` are general knowledge, not from the card.
+#
+# A fish: it breathes by swimming and never leaves the water. It has no surfacing and no rest
+# (behaviour.md: it never hangs still; see the wish keep_swimming).
+
+archetype = "water_hunter"
+behaviours.surface = false     # gills: it never comes up to breathe
+
+[profile]
+mass = 1100                     # estimate (700 to 2000 kg)
+sex = "any"                     # females are larger only
+kinds = ["fish", "carnivore"]
+zones = ["deep"]
+social = { form = "alone" }
+active = "any"
+bold = 0.9
+defence = ["size", "claws"]     # the teeth
+senses = { sight = "good", eyes = "side", hearing = "good" }   # estimate; hearing stands for the lateral line
+
+[profile.moves]
+swim = { swim = 0.9, charge = 10 }   # behaviour.md: cruise about 0.9; the charge "often quoted 10 m/s, not well measured"
+
+[profile.young]
+mass = 30                       # estimate: a pup of 1.5 m
+follows = "main"                # not so in life: the pups are on their own from birth
+months = 150                    # estimate
+
+[[diet]]
+takes = "animal"
+mass = [5, 1000]                # estimate: fish, seals, sea lions, dolphins
+where = ["water", "deep"]
+how = "ambush"                  # the rush from below
+prefers = [{ kind = "mammal" }]
+
+[[diet]]
+source = "water_catch"
+where = ["water", "deep"]
+
+[behaviours.wander]
+move = { gait = "swim" }
+stay_in = ["water", "deep"]
+range = 64
+
+[behaviours.hunt]
+move = { gait = "charge" }
+finish = { action = "attack", gait = "charge" }
+start_within = 24
+chase_max = 30
+time = [4, 10]
+starts = { all = [{ hunger_above = 0.5 }, { prey_within = 24 }] }
+sends = ""                      # it comes from below, unseen
+
+[behaviours.fish]
+template = "feed"
+feed = { action = "attack", gait = "swim" }
+move = { gait = "swim" }
+source = "water_catch"
+starts = { all = [{ hunger_above = 0.3 }, { not = { prey_within = 24 } }] }
+
+[behaviours.eat_kill]
+eat = { action = "attack" }     # no eating clip: it feeds in bites with the head shake
+hold = [20, 60]
+returns = 2
+
+[behaviours.flee]
+move = { gait = "charge" }
+into = "deep"
+distance = 64
+starts = { all = [{ threat_heavier = true }, { threat_within = 32 }] }   # leaves when orcas come
+
+[behaviours.warn]
+template = "warn"
+display = { action = "warn" }
+starts = { threat_within = 8 }
+
+[behaviours.defend]
+template = "defend"
+move = { gait = "charge" }
+strike = { action = "attack" }
+starts = { any = [{ threat_stays = 4 }, { hurt = 5 }] }
+
+[sounds]
+splash = { how = "The water torn by the strike", clip = "attack", loud = "loud" }
+eat    = { how = "Tearing flesh, the head shaking", clip = "attack" }
+
+[[wish]]
+name = "keep_swimming"
+with = { archetype = "water_hunter" }
+what = "A key or rule for a mob that must keep moving (ram ventilation): no idle standing in water, no rest; now only the plan's lack of a rest says it"
+
+[[wish]]
+name = "circle_and_investigate"
+with = { mob = "great_white_shark" }
+what = "It circles what interests it (a swimmer, a boat, a carcass) before it bites or leaves; no template circles a target"
+
+[[wish]]
+name = "whale_fall"
+with = { mob = "great_white_shark" }
+what = "Carrion in the water: a dead whale or seal that sharks gather at; the source carrion is only on the ground and in the shallows"
+
+[[wish]]
+name = "seals_at_the_colony"
+with = { kind = "mammal" }
+what = "Seals that hunt and rest near the surface off a colony, the shark's prey from below; a seal that sees the shark first makes it give up"

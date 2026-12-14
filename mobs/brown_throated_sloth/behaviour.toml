@@ -1,0 +1,117 @@
+# Brown-throated sloth: behaviour plan (docs/behaviour/plan-format.md). Nothing reads it yet.
+# The animal is described in behaviour.md and the card (mob.toml); this file says what the game
+# does with it. Lines marked `# estimate` are general knowledge, not from the card.
+#
+# Lives in the crowns, slow in everything; on the ground it can only crawl, in water it swims
+# well. It does not run from anything: it climbs, or swipes when it is hurt.
+
+archetype = "climber"
+
+[profile]
+mass = 4.5                      # estimate (3.5 to 6 kg)
+sex = "female"                  # the main model; the male is a form
+kinds = ["mammal"]
+social = { form = "alone" }
+active = "any"                  # estimate: in short bouts, day and night
+bold = 0.4                      # cannot flee; swipes when grabbed
+defence = ["claws"]
+senses = { sight = "poor", eyes = "front", hearing = "poor" }   # estimate
+
+[profile.moves]
+ground = { walk = 0.1 }         # natural speed of the belly crawl; no run
+climb = { climb = 0.1 }         # estimate: about as slow as the crawl
+swim = { swim = 0.3 }           # estimate: swims faster than it crawls
+
+[profile.forms.male]            # the orange shoulder patch
+sex = "male"
+
+[profile.forms.young]           # clings to the mother's belly
+
+[profile.young]
+mass = 0.6                      # estimate: a few weeks old, carried
+follows = "main"
+months = 6                      # estimate: clings to the mother for months
+
+[[diet]]
+source = "browse"               # leaves, pulled to the mouth
+where = ["tree"]
+
+[behaviours.feed]               # one arm reaches out and pulls leaves to the mouth
+feed = { action = "browse" }
+source = "browse"
+hold = [20, 60]                 # estimate: feeds long and slowly
+
+[behaviours.climb]
+move = { gait = "climb" }
+
+[behaviours.hang]               # swings under a branch, back down, and hangs there
+template = "pastime"
+act = { action = "hang" }
+hold = [30, 120]
+starts = { all = [{ idle = true }, { in_zone = "tree" }] }
+
+[behaviours.wander]             # a slow move through the crown
+template = "wander"
+move = { gait = "climb" }
+stay_in = ["tree"]
+range = 12
+starts = { all = [{ now_and_then = 3 }, { in_zone = "tree" }] }
+
+[behaviours.crawl]              # on the ground it drags itself to the nearest trunk
+template = "wander"
+move = { gait = "walk" }
+range = 8
+starts = { all = [{ idle = true }, { in_zone = "ground" }] }
+
+[behaviours.swim]
+template = "cross_water"
+move = { gait = "swim" }
+starts = { path_through = "water" }
+
+[behaviours.defend]             # a slow sweep of a foreclaw, only when grabbed
+template = "defend"
+move = { gait = "walk" }
+strike = { action = "attack" }
+give_up_beyond = 2
+starts = { all = [{ hurt = 5 }, { threat_within = 2 }] }
+ends = { beyond = 2 }
+
+[behaviours.sleep]              # curled into a ball in a fork of the crown
+hold = { action = "sleep" }
+time = [600, 1800]              # estimate: sleeps long
+
+[sounds]
+hurt  = { how = "A high, drawn-out whistle" }             # estimate
+court = { how = "The female's shrill whistled call, 'ai-ee', far through the forest", loud = "loud" }   # estimate
+threat = { how = "A hiss, head raised, mouth open" }      # planned clip hiss
+eat   = { how = "Slow chewing of leaves", clip = "browse" }
+
+[[wish]]
+name = "come_down"
+with = { mob = "brown_throated_sloth" }
+what = "Comes down the trunk about once a week to dung at the foot of its tree, then climbs back; the climb template only goes up, and nothing says down"
+
+[[wish]]
+name = "under_the_branch"
+with = { mob = "brown_throated_sloth" }
+what = "Hangs back down under a branch: the game must put it there, as the bat on a ceiling; no zone or place for the underside of a branch"
+
+[[wish]]
+name = "hiss_and_scratch"
+with = { mob = "brown_throated_sloth" }
+what = "Hisses with the head raised when hurt and scratches itself slowly as a pastime: planned clips hiss and scratch"
+
+[[wish]]
+name = "young_rides"
+with = { mob = "brown_throated_sloth" }
+what = "The young clings to the mother's belly for months rather than following; profile.young has only follows"
+
+[[wish]]
+name = "mating_call"
+with = { mob = "brown_throated_sloth" }
+what = "The female calls a mate with a shrill whistle while hanging; no call clip, so the court sound has no behaviour to play it"
+
+[[wish]]
+name = "taken_from_the_crown"
+with = { archetype = "raptor" }
+what = "A large eagle snatches sloths from the crown; the sloth's only answer is to cling (no flee)"

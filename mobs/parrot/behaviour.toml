@@ -1,0 +1,109 @@
+# Parrot (scarlet macaw): behaviour plan (docs/behaviour/plan-format.md). Nothing reads it yet.
+# The animal is described in behaviour.md and the card (mob.toml); this file says what the game
+# does with it. Lines marked `# estimate` are general knowledge, not from the card.
+# A canopy bird that flies from tree to tree in pairs, holds its food in one foot and never runs.
+# `dance` (to music) and `perch` (on a tamed player's shoulder) are played by no behaviour: their
+# triggers have no vocabulary yet (wishes dance_to_music and shoulder).
+
+archetype = "flier"
+
+[profile]
+mass = 1.0                      # estimate: a scarlet macaw, about 1 kg
+sex = "any"
+kinds = ["bird"]
+zones = ["tree"]                # perches and feeds in the canopy
+social = { form = "pair" }      # pairs, within loose flocks
+active = "day"
+bold = 0.3                      # curious, but flies off when chased
+defence = ["beak"]
+senses = { sight = "good", eyes = "side", hearing = "fair" }
+
+[profile.moves]
+ground = { walk = 0.3 }         # natural speed; it never runs
+fly = { fly = 10.0 }            # estimate: cruising, below the cited 56 km/h
+
+[profile.young]
+mass = 0.9                      # estimate: chicks leave the nest hole at adult size
+follows = "main"
+months = 4                      # estimate
+
+[[diet]]
+source = "fruit"
+where = ["tree", "ground"]      # fruit and nuts
+
+[[diet]]
+source = "seeds"
+where = ["tree", "ground"]
+
+[behaviours.feed]
+template = "feed"
+feed = { action = "eat_held" }
+source = "fruit"
+
+[behaviours.feed_seeds]
+template = "feed"
+feed = { action = "eat_held" }
+source = "seeds"
+starts = { all = [{ hunger_above = 0.4 }, { now_and_then = 3 }] }
+
+[behaviours.preen]
+template = "pastime"
+act = { action = "preen" }
+starts = { idle = true }
+
+# From tree to tree, now and then, the pair together.
+[behaviours.fly_about]
+template = "fly_to"
+leave = { action = "take_off" }
+move = { gait = "fly" }
+arrive = { action = "land" }
+distance = [15, 50]             # place "tree" is a trunk's foot, not a perch in the canopy: no place fits
+starts = { now_and_then = 2 }
+
+[behaviours.flee]
+leave = { action = "take_off" }
+move = { gait = "fly" }
+arrive = { action = "land" }
+into = "tree"
+starts = { any = [{ threat_within = 6 }, { hurt = 5 }] }   # lets a player come close
+
+[behaviours.alert]
+ends = { any = [{ threat_gone = 10 }, { threat_within = 6 }] }
+
+[behaviours.sleep]
+hold = { action = "sleep" }
+at = "roost"
+starts = { any = [{ tired_above = 0.6 }, { time_is = "night" }] }
+
+[sounds]
+call     = { how = "Loud raw squawks and screeches, 'raa-aa'", loud = "far" }
+contact  = { how = "Softer chatter between the pair", loud = "normal" }
+alarm    = { how = "A harsh screech on taking off", clip = "take_off", loud = "far" }
+wingbeat = { how = "Quick shallow beats", clip = "fly", loud = "quiet" }
+eat      = { how = "Cracking a nut, nibbling", clip = "eat_held" }
+hurt     = { how = "A shriek" }
+
+[[wish]]
+name = "dance_to_music"
+with = { mob = "parrot" }
+what = "The dance clip should play while a jukebox plays nearby, as in vanilla; there is no condition for music"
+
+[[wish]]
+name = "shoulder"
+with = { mob = "parrot" }
+what = "Taming with seeds, sitting on the owner's shoulder (the perch clip) and following the owner: no vocabulary for the player as owner"
+
+[[wish]]
+name = "imitate"
+with = { mob = "parrot" }
+what = "Vanilla parrots imitate the sounds of nearby hostile mobs; sounds cannot copy another mob's yet"
+
+[[wish]]
+name = "climb"
+with = { mob = "parrot" }
+what = "The planned climb clip: sidling along a branch with the bill as a third hand, its main way to move in a tree"
+
+[[wish]]
+name = "pair_flies_together"
+with = { mob = "parrot" }
+what = "The pair flies wing to wing and lands together; fly_about has no way to take the partner along"

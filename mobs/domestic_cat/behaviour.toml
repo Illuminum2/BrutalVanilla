@@ -1,0 +1,100 @@
+# Domestic cat: behaviour plan (docs/behaviour/plan-format.md). Nothing reads it yet.
+# The animal is described in behaviour.md and the card (mob.toml); this file says what the game
+# does with it. Lines marked `# estimate` are general knowledge, not from the card.
+
+archetype = "stalker"
+
+[profile]
+mass = 4.5                      # estimate (3 to 6 kg)
+sex = "any"                     # a tom is larger; the game scales, no form
+kinds = ["mammal", "carnivore"]
+social = { form = "alone" }
+active = "dusk"                 # estimate: about at dawn and dusk, naps in between
+bold = 0.3                      # estimate: runs from dogs and big animals, swats when cornered
+defence = ["claws"]
+senses = { sight = "good", eyes = "front", hearing = "good" }
+
+[profile.moves]
+ground = { walk = 0.4, stalk = 0.12, run = 2.2 }   # walk and run natural; stalk from behaviour.md (played by time)
+
+[profile.forms.young]           # the kitten: its numbers are profile.young
+
+[profile.young]
+mass = 0.8                      # estimate: a kitten of two or three months, met in villages
+follows = "main"
+months = 10                     # estimate
+
+[[diet]]
+takes = "animal"
+mass = [0.01, 1]                # estimate: mice, small birds, lizards
+where = ["ground"]
+how = "ambush"
+prefers = [{ kind = "rodent" }]
+
+[behaviours.hunt]
+approach = { gait = "stalk" }
+strike = { action = "pounce" }
+finish = { action = "attack" }  # the swat and the bite at the neck
+start_within = 16               # small prey is seen and heard from closer
+
+[behaviours.eat_kill]
+eat = { action = "eat_ground" }
+
+[behaviours.carry]
+to = "cover"                    # a cat often carries a catch off before eating; home to the village is a wish
+
+[behaviours.sleep]
+hold = { action = "sleep" }     # curled nose to tail; gets up with the cat stretch
+starts = { tired_above = 0.5 }  # sleeps much of the day in short bouts
+
+[behaviours.sit]
+template = "pastime"
+act = { action = "sit" }        # tail round the front feet
+starts = { idle = true }
+
+[behaviours.groom]
+template = "pastime"
+act = { action = "groom" }      # done sitting: paw licked and wiped over the face
+starts = { any = [{ after = "eat_kill" }, { after = "sleep" }, { now_and_then = 3 }] }
+
+[behaviours.rub]
+template = "pastime"
+act = { action = "rub" }        # cheek and flank along a post; along a player's leg is a wish
+at = "tree"
+starts = { now_and_then = 8 }
+
+[sounds]
+call    = { how = "A short mew, now and then" }
+threat  = { how = "A hiss with the back arched, then a low growl" }
+court   = { how = "A drawn-out yowl at night" }   # estimate
+contact = { how = "A soft trill or chirp to its kittens" }   # estimate
+hurt    = { how = "A sharp yelp" }
+death   = { how = "A short wail" }
+eat     = { how = "Small crunching", clip = "eat_ground" }
+sleep   = { how = "A soft purr", clip = "sleep" }
+step    = { how = "Silent pads" }
+
+[[wish]]
+name = "tame"
+with = { mob = "domestic_cat" }
+what = "Tamed by the player with fish; no vocabulary for an owner yet"
+
+[[wish]]
+name = "sit_on_command"
+with = { mob = "domestic_cat" }
+what = "A tamed cat sits on the owner's command and holds `sit`; needs player-as-owner vocabulary"
+
+[[wish]]
+name = "greet_owner"
+with = { mob = "domestic_cat" }
+what = "A tamed cat rubs along its owner's leg, tail up (`rub` with the player as target); here it only rubs a post"
+
+[[wish]]
+name = "breed"
+with = { mob = "domestic_cat" }
+what = "Bred by the player; no vocabulary for it"
+
+[[wish]]
+name = "home_village"
+with = { mob = "domestic_cat" }
+what = "Keeps to a village and sleeps on a bed or a roof; needs a village or bed place"

@@ -1,0 +1,105 @@
+# Tiger: behaviour plan (docs/behaviour/plan-format.md). Nothing reads it yet.
+# The animal is described in behaviour.md and the card (mob.toml); this file says what the game
+# does with it. Lines marked `# estimate` are general knowledge, not from the card.
+
+archetype = "stalker"
+
+[profile]
+mass = 220                      # estimate (males 180 to 300 kg; the male up to half again heavier)
+sex = "any"                     # sexes alike but for size; the game scales
+kinds = ["mammal", "carnivore"]
+social = { form = "alone" }
+active = "dusk"                 # estimate
+bold = 0.7                      # estimate: avoids people, but holds and roars when pressed
+defence = ["size", "claws"]
+senses = { sight = "good", eyes = "front", hearing = "good" }
+
+[profile.moves]
+ground = { walk = 0.5, stalk = 0.2, run = 3.2 }   # walk and run natural; stalk has no stride: estimate
+swim = { swim = 0.8 }           # estimate: no stride; a strong swimmer
+
+[profile.forms.old]
+mass = 190                      # estimate: bonier
+bold = 0.6                      # estimate
+
+[profile.forms.young]           # the cub: its numbers are profile.young
+
+[profile.young]
+mass = 15                       # estimate: a cub of three months following its mother
+follows = "main"
+months = 24                     # estimate
+
+[[diet]]
+takes = "animal"
+mass = [20, 900]                # estimate: deer and boar to gaur and young buffalo
+where = ["ground", "shallows"]
+how = "ambush"
+prefers = [{ kind = "hoofed" }]
+
+[behaviours.hunt]
+approach = { gait = "stalk" }
+strike = { action = "pounce" }  # drags prey down, hind feet near the ground
+finish = { action = "attack" }
+
+[behaviours.eat_kill]
+eat = { action = "eat_ground" } # lying over the kill
+hold = [30, 90]
+returns = 2                     # comes back to a big kill
+
+[behaviours.sleep]
+hold = { action = "sleep" }     # up to 18 hours a day
+starts = { any = [{ tired_above = 0.6 }, { all = [{ time_is = "day" }, { tired_above = 0.3 }] }] }
+
+[behaviours.swim]
+template = "cross_water"
+move = { gait = "swim" }
+
+[behaviours.rub]
+template = "pastime"
+act = { action = "rub" }        # cheek and neck along the bark: marking its range
+at = "tree"
+starts = { now_and_then = 6 }
+
+[behaviours.scratch]
+template = "pastime"
+act = { action = "scratch" }    # rakes its claws down a trunk
+at = "tree"
+starts = { now_and_then = 10 }
+
+[behaviours.roar]
+template = "call"
+call = { action = "roar" }      # seldom, to call over long distances
+starts = { all = [{ time_is = "night" }, { now_and_then = 20 }] }
+sends = "courting"              # the vocabulary's call for a mate or a rival
+
+[behaviours.warn]
+template = "warn"
+display = { action = "roar" }   # the roar as a warning
+starts = { threat_within = 8 }
+
+[behaviours.defend]
+template = "defend"
+move = { gait = "run" }
+strike = { action = "attack" }
+starts = { any = [{ threat_stays = 4 }, { hurt = 5 }] }
+ends = { beyond = 16 }
+
+[sounds]
+roar    = { how = "A long, deep roar heard far through the forest", clip = "roar", signal = "courting" }
+threat  = { how = "A coughing roar and a snarl" }
+contact = { how = "The chuff: a soft puffing snort of greeting" }
+hurt    = { how = "A short snarl" }
+death   = { how = "A rasping groan" }
+eat     = { how = "Tearing and crunching", clip = "eat_ground" }
+step    = { how = "Nearly silent heavy pads" }
+splash  = { how = "Water pushed aside as it wades and swims" }
+
+[[wish]]
+name = "back_into_water"
+with = { mob = "tiger" }
+what = "Lies in water to cool off by day, backing in rump first; needs a resting-in-water clip"
+
+[[wish]]
+name = "spray_mark"
+with = { mob = "tiger" }
+what = "Sprays its marking trees; not animated, and scent is out of scope"

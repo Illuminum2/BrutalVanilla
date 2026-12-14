@@ -1,0 +1,99 @@
+# Striped skunk: behaviour plan (docs/behaviour/plan-format.md). Nothing reads it yet.
+# The animal is described in behaviour.md and the card (mob.toml); this file says what the game
+# does with it. Lines marked `# estimate` are general knowledge, not from the card.
+
+archetype = "burrower"
+
+[profile]
+mass = 2.5                      # estimate (1.5 to 4 kg)
+sex = "any"
+kinds = ["mammal"]
+zones = ["burrow"]              # estimate: dens in a burrow, often one another animal dug
+social = { form = "alone" }
+active = "dusk"
+bold = 0.8                      # fearless: it warns and sprays rather than runs
+defence = ["spray"]
+senses = { sight = "poor", eyes = "front", hearing = "fair" }   # estimate: forages by nose
+
+[profile.moves]
+ground = { walk = 0.3, run = 1.8 }   # natural speeds
+
+[profile.young]
+mass = 0.4                      # estimate: kits following the mother at about two months
+follows = "main"
+months = 10                     # estimate
+
+[[diet]]
+source = "insects"              # grubs, beetles, worms dug and nosed from the ground
+where = ["ground"]
+
+[[diet]]
+source = "fruit"                # estimate: berries and windfalls
+where = ["ground"]
+
+[[diet]]
+source = "carrion"              # estimate
+
+[behaviours.feed]               # nose down, shuffling on as it bites
+feed = { action = "eat_ground", gait = "walk" }
+source = "insects"
+
+[behaviours.forage]
+template = "feed"
+feed = { action = "eat_ground", gait = "walk" }
+source = "fruit"
+home = "burrow"
+range = 24
+starts = { all = [{ hunger_above = 0.3 }, { now_and_then = 3 }] }
+
+[behaviours.alert]
+ends = { any = [{ threat_gone = 10 }, { threat_within = 8 }] }
+
+[behaviours.flee]               # runs only from what comes out of the air (owls), to which a display means nothing
+distance = 16
+starts = { any = [{ all = [{ threat_within = 12 }, { threat_aerial = true }] }, { all = [{ hurt = 5 }, { threat_aerial = true }] }] }
+sends = ""
+
+[behaviours.warn]               # faces the threat, tail up and fanned, stamps the front feet
+template = "warn"
+display = { action = "warn" }
+hold = [3, 8]
+starts = { all = [{ threat_within = 8 }, { not = { threat_aerial = true } }] }
+
+[behaviours.spray]              # a short false charge, then bends into a U and sprays
+template = "defend"
+move = { gait = "run" }
+strike = { action = "spray" }
+bluff = 0.5                     # many charges stop short
+give_up_beyond = 6
+starts = { any = [{ threat_stays = 4 }, { hurt = 5 }] }
+ends = { beyond = 6 }
+
+[behaviours.sleep]
+hold = { action = "sleep" }
+starts = { all = [{ tired_above = 0.6 }, { time_is = "day" }] }
+
+[sounds]
+threat = { how = "Stamping front feet and a hiss; the tail fanned", clip = "warn" }
+hurt   = { how = "A squeal" }                             # estimate
+eat    = { how = "Snuffling and quick bites", clip = "eat_ground" }
+
+[[wish]]
+name = "spray_hit"
+with = { mob = "striped_skunk" }
+what = "The spray reaches a threat about 3 m off without contact; defend lands its strike at the clip's mark hit, which the spray clip lacks and which is a bite's reach. Needs a ranged strike and a hit mark"
+
+[[wish]]
+name = "spray_remembered"
+with = { kind = "carnivore" }
+what = "A hunter that was sprayed, or sees the tail raised and the stamping, gives way and avoids skunks for a time"
+
+[[wish]]
+name = "eggs_and_mice"
+with = { mob = "striped_skunk" }
+what = "Takes mice, eggs and young birds from nests; no kill clip, so no animal diet yet"
+
+[[wish]]
+name = "winter_den"
+with = { mob = "striped_skunk" }
+what = "Stays torpid in a shared den through cold spells in winter, not a true hibernation; no template for it"   # estimate

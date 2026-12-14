@@ -1,0 +1,118 @@
+# Fennec fox: behaviour plan (docs/behaviour/plan-format.md). Nothing reads it yet.
+# The animal is described in behaviour.md and the card (mob.toml); this file says what the game
+# does with it. Lines marked `# estimate` are general knowledge, not from the card.
+
+archetype = "burrower"
+
+[profile]
+mass = 1.2                      # estimate (1 to 1.5 kg)
+sex = "any"                     # alike; the male only a little larger
+kinds = ["mammal", "carnivore"] # lives mainly on insects and small animals
+zones = ["burrow"]              # digs its own den in the sand
+social = { form = "family", size = [2, 10] }   # estimate: a pair with its young
+active = "night"
+bold = 0.2
+defence = []
+senses = { sight = "fair", eyes = "front", hearing = "keen" }   # finds prey under the sand by ear
+
+[profile.moves]
+ground = { walk = 0.3, run = 1.9 }   # natural speeds; the real dash is about 8 blocks a second
+
+[profile.forms.young]           # the kit: shorter ears, a short muzzle
+
+[profile.young]
+mass = 0.4                      # estimate: a kit at the den in spring
+follows = "main"
+months = 9                      # estimate
+
+[[diet]]
+source = "insects"              # beetles, locusts, larvae under the sand
+where = ["ground"]
+
+[[diet]]
+source = "fruit"                # estimate: fruit, leaves and roots, eaten partly for their water
+where = ["ground"]
+
+[[diet]]
+takes = "animal"
+mass = [0.02, 0.2]              # lizards, jerboas, small birds and eggs
+where = ["ground"]
+how = "ambush"
+prefers = [{ kind = "rodent" }]
+
+[behaviours.feed]               # digs insects out of the sand, both forepaws fast
+feed = { action = "dig" }
+source = "insects"
+
+[behaviours.forage]
+template = "feed"
+feed = { action = "eat_ground" }
+source = "fruit"
+home = "burrow"
+range = 20
+starts = { all = [{ hunger_above = 0.3 }, { now_and_then = 3 }] }
+
+[behaviours.hunt]               # stops, listens, then a high pounce, nose first, and digs the prey out
+template = "stalk_and_pounce"
+approach = { gait = "walk" }
+strike = { action = "pounce" }
+chase = { gait = "run" }
+finish = { action = "dig" }
+strike_within = 2
+chase_max = 8
+starts = { all = [{ hunger_above = 0.4 }, { prey_within = 16 }] }
+ends = { any = [{ spotted = true }, { time = [20, 40] }] }
+sends = ""
+
+[behaviours.eat_kill]
+template = "eat_kill"
+eat = { action = "eat_ground" }
+hold = [5, 15]
+starts = { has_food = true }
+
+[behaviours.alert]              # the listening freeze: head tipped, ears forward
+watch = { action = "alert" }
+starts = { any = [{ threat_within = 24 }, { signal = "alarm" }] }
+
+[behaviours.sleep]              # the heat of the day in the den
+hold = { action = "sleep" }
+starts = { all = [{ tired_above = 0.5 }, { time_is = "day" }] }
+
+[sounds]
+alarm   = { how = "A short sharp bark" }                  # estimate
+contact = { how = "Soft whimpers and chatter between the family" }   # estimate
+hurt    = { how = "A high scream" }                       # estimate
+dig     = { how = "Sand thrown back fast", clip = "dig" }
+
+[reactions.alarm]
+group = "flee"
+
+[[wish]]
+name = "listen_first"
+with = { mob = "fennec_fox" }
+what = "Before the pounce it stops and listens, head tipped (alert clip); stalk_and_pounce has no listening step, so the alert clip plays only at threats"
+
+[[wish]]
+name = "trot"
+with = { mob = "fennec_fox" }
+what = "Travels mostly at a trot (planned clip trot); the walk's natural speed is 0.3 blocks a second"
+
+[[wish]]
+name = "dash_speed"
+with = { mob = "fennec_fox" }
+what = "Its dash is about 8 blocks a second; the run's natural speed is 1.9. Needs a faster run clip"
+
+[[wish]]
+name = "sit"
+with = { mob = "fennec_fox" }
+what = "Sits like a dog when it rests awake at the den mouth; needs a sit clip, then a pastime"
+
+[[wish]]
+name = "family_pile"
+with = { mob = "fennec_fox" }
+what = "The family sleeps in a pile in the den; no template places resting mobs against each other"
+
+[[wish]]
+name = "trust_player"
+with = { mob = "fennec_fox" }
+what = "Trust by a player who feeds or breeds it, as vanilla's fox; no vocabulary for the player as keeper"

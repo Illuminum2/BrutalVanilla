@@ -1,0 +1,119 @@
+# Eurasian otter: behaviour plan (docs/behaviour/plan-format.md). Nothing reads it yet.
+# The animal is described in behaviour.md and the card (mob.toml); this file says what the game
+# does with it. Lines marked `# estimate` are general knowledge, not from the card.
+
+archetype = "water_hunter"
+
+[profile]
+mass = 8                        # estimate (7 to 10 kg)
+sex = "any"                     # the male is larger only
+kinds = ["mammal", "carnivore"]
+zones = ["shallows"]
+social = { form = "alone" }     # a mother with her cubs
+active = "dusk"                 # estimate: mostly at dusk and by night
+bold = 0.3
+defence = ["claws"]
+senses = { sight = "fair", eyes = "front", hearing = "good" }   # estimate
+
+[profile.moves]
+ground = { walk = 0.2, run = 1.4 }   # natural speeds; behaviour.md gives up to about 3 for the bound
+swim = { swim = 1.0 }                # behaviour.md: about 1 m/s, faster in short bursts
+
+# The card's form `young` is the cub; it is also the profile's young below. The form is listed
+# because the checker asks for every card form; its mass matches the young's.
+[profile.forms]
+young = { mass = 3, bold = 0.1 }     # estimate
+
+[profile.young]
+mass = 3                        # estimate: a cub following its mother
+follows = "main"
+months = 12                     # behaviour.md: cubs follow the mother for about a year
+
+[[diet]]
+source = "water_catch"
+where = ["water", "shallows"]
+
+[[diet]]
+source = "shellfish"            # estimate: crayfish and crabs
+
+[[diet]]
+takes = "animal"
+mass = [0.02, 2]                # estimate: fish, frogs, water voles, ducklings
+where = ["water", "shallows"]
+how = "pursuit"
+prefers = [{ kind = "fish" }, { kind = "amphibian" }]
+
+[behaviours.wander]
+move = { gait = "swim" }
+stay_in = ["water", "shallows"]
+
+[behaviours.fish]
+template = "feed"
+feed = { action = "eat_ground" }    # small prey is eaten in the water; eat_ground allows no swim gait
+source = "water_catch"
+starts = { all = [{ hunger_above = 0.3 }, { in_zone = "water" }] }
+
+# No clip catches or bites: the kill is the first bite of eating (see the wish catch_bite).
+[behaviours.hunt]
+move = { gait = "swim" }
+finish = { action = "eat_ground" }
+starts = { all = [{ hunger_above = 0.6 }, { prey_within = 12 }] }
+
+[behaviours.carry]
+template = "carry"
+move = { gait = "swim" }
+to = "bank"                     # larger fish go to the bank to be eaten
+starts = { all = [{ has_food = true }, { not = { at_place = "bank" } }] }
+
+[behaviours.eat_kill]
+eat = { action = "eat_ground" }
+hold = [15, 40]
+
+[behaviours.lookout]
+template = "alert"
+watch = { action = "lookout" }
+starts = { any = [{ threat_within = 24 }, { signal = "alarm" }, { signal = "noise" }] }
+ends = { any = [{ threat_gone = 10 }, { threat_within = 10 }] }
+
+[behaviours.flee]
+move = { gait = "run" }
+starts = { any = [{ threat_within = 10 }, { hurt = 5 }] }
+sends = "alarm"
+
+[behaviours.walk_bank]
+template = "wander"
+move = { gait = "walk" }
+home = "bank"
+range = 16
+starts = { all = [{ idle = true }, { not = { in_zone = "water" } }] }
+
+[behaviours.sleep]
+template = "rest"
+hold = { action = "sleep" }
+at = "den"                      # the holt
+wake = "hurry"
+wake_above = 0.4
+starts = { all = [{ tired_above = 0.6 }, { time_is = "day" }] }
+
+[sounds]
+contact = { how = "A high, thin whistle between mother and cubs" }   # estimate
+alarm   = { how = "A sharp huff" }                                    # estimate
+threat  = { how = "A chittering snarl" }                              # estimate
+hurt    = { how = "A squeal" }
+eat     = { how = "Crunching fish, head turned to the side", clip = "eat_ground" }
+splash  = { how = "A quiet slip into the water" }
+
+[[wish]]
+name = "catch_bite"
+with = { mob = "eurasian_otter" }
+what = "A clip for the catch itself, a quick bite or a grab with the front paws in the water; the hunt and the fishing now end in eat_ground, which allows no swim gait"
+
+[[wish]]
+name = "shake"
+with = { mob = "eurasian_otter" }
+what = "The planned clip `shake` after leaving the water, played by a change_mode into ground"
+
+[[wish]]
+name = "slide_and_play"
+with = { mob = "eurasian_otter" }
+what = "The planned `slide` down mud and snow and play, most in cubs; needs the clip and a play behaviour (no template)"

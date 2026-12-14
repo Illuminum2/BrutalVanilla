@@ -1,0 +1,70 @@
+# Ocelot: behaviour plan (docs/behaviour/plan-format.md). Nothing reads it yet.
+# The animal is described in behaviour.md and the card (mob.toml); this file says what the game
+# does with it. Lines marked `# estimate` are general knowledge, not from the card.
+
+archetype = "stalker"
+
+[profile]
+mass = 11                       # estimate (8 to 16 kg)
+sex = "any"                     # males about a fifth larger; the game scales
+kinds = ["mammal", "carnivore"]
+social = { form = "alone" }
+active = "night"                # out at dusk and night
+bold = 0.2                      # shy: freezes, then runs
+defence = ["claws"]
+senses = { sight = "good", eyes = "front", hearing = "good" }
+
+[profile.moves]
+ground = { walk = 0.4, stalk = 0.12, run = 2.4 }   # walk and run natural; stalk has no stride: estimate
+
+[profile.forms.young]           # the kitten: its numbers are profile.young
+
+[profile.young]
+mass = 1.5                      # estimate: a kitten of two months following its mother
+follows = "main"
+months = 18                     # estimate
+
+[[diet]]
+takes = "animal"
+mass = [0.05, 10]               # estimate: rodents, birds and chickens, lizards, small deer fawns
+where = ["ground"]
+how = "ambush"
+prefers = [{ kind = "bird" }]   # the chicken hunter
+
+[behaviours.hunt]
+approach = { gait = "stalk" }
+strike = { action = "pounce" }
+finish = { action = "attack" }
+
+[behaviours.eat_kill]
+eat = { action = "eat_ground" }
+
+[behaviours.sleep]
+hold = { action = "sleep" }
+starts = { all = [{ tired_above = 0.5 }, { time_is = "day" }] }   # lies up by day
+
+[behaviours.freeze]
+template = "alert"
+watch = { action = "alert" }    # stops mid-step, a forepaw lifted, ears forward
+starts = { any = [{ threat_within = 20 }, { signal = "noise" }, { signal = "alarm" }] }
+ends = { any = [{ threat_gone = 6 }, { threat_within = 10 }] }
+sends = ""                      # a shy cat keeps silent
+
+[sounds]
+call    = { how = "A soft mew" }
+threat  = { how = "A hiss and a spit" }
+court   = { how = "A long yowl at night" }   # estimate
+hurt    = { how = "A sharp yowl" }
+death   = { how = "A short wail" }
+eat     = { how = "Small tearing and crunching", clip = "eat_ground" }
+step    = { how = "Silent pads" }
+
+[[wish]]
+name = "climb"
+with = { mob = "ocelot" }
+what = "Climbs a trunk and rests on a branch by day, flees up a tree; waits for the planned `climb` clip and a climb mode"
+
+[[wish]]
+name = "tame_trust"
+with = { mob = "ocelot" }
+what = "Vanilla's trust by fish: a player who holds still with fish is not fled from; needs player-as-owner vocabulary"

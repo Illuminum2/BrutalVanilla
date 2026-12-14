@@ -1,0 +1,117 @@
+# Lion: behaviour plan (docs/behaviour/plan-format.md). Nothing reads it yet.
+# The animal is described in behaviour.md and the card (mob.toml); this file says what the game
+# does with it. Lines marked `# estimate` are general knowledge, not from the card.
+
+archetype = "stalker"
+
+[profile]
+mass = 190                      # estimate (males 150 to 250 kg)
+sex = "male"                    # the main model is the maned male
+kinds = ["mammal", "carnivore"]
+social = { form = "family", size = [3, 15] }   # estimate: a pride
+active = "night"                # rests most of the day
+bold = 0.8                      # roars to hold its ground; seldom gives way
+defence = ["size", "claws", "group"]
+senses = { sight = "good", eyes = "front", hearing = "good" }
+
+[profile.moves]
+ground = { walk = 0.6, stalk = 0.2, run = 3.9 }   # walk and run natural; stalk has no stride: estimate
+
+[profile.forms.female]
+sex = "female"
+mass = 126                      # estimate (lionesses 110 to 170 kg)
+bold = 0.7                      # estimate
+
+[profile.forms.old]
+mass = 180                      # estimate
+bold = 0.9                      # estimate: the dark-maned old male
+
+[profile.forms.young]           # the cub: its numbers are profile.young
+
+[profile.young]
+mass = 15                       # estimate: a cub of three months, seen with the pride
+follows = "female"
+months = 30                     # estimate
+
+[[diet]]
+takes = "animal"
+mass = [30, 600]                # estimate: antelope and zebra to buffalo and young giraffe
+where = ["ground"]
+how = "ambush"
+prefers = [{ kind = "hoofed" }]
+never = [{ kind = "carnivore" }] # kills rival hunters but does not eat them (a wish)
+
+[behaviours.hunt]
+approach = { gait = "stalk" }
+strike = { action = "pounce" }
+finish = { action = "attack" }  # rising on the hind legs, both forepaws down, the bite
+
+[behaviours.eat_kill]
+eat = { action = "eat_ground" }
+hold = [30, 90]                 # a pride stays long at a big kill
+
+[behaviours.carry]
+template = "carry"              # lions eat where they kill
+move = { gait = "walk" }
+to = "cover"
+starts = { all = [{ has_food = true }, { not = { at_place = "cover" } }, { threat_within = 16 }] }   # only drags a kill off when pressed
+
+[behaviours.flee]
+starts = { all = [{ threat_heavier = true }, { threat_within = 8 }] }   # gives way only to the heavier
+
+[behaviours.sleep]
+hold = { action = "sleep" }     # flat on its side for hours
+starts = { any = [{ tired_above = 0.6 }, { all = [{ time_is = "day" }, { tired_above = 0.3 }] }] }
+
+[behaviours.follow_pride]
+template = "follow_group"
+move = { gait = "walk" }
+hurry = { gait = "run" }
+starts = { group_beyond = 20 }
+
+[behaviours.roar]
+template = "call"
+call = { action = "roar" }      # holds its range; other prides answer
+starts = { all = [{ time_is = "dusk" }, { now_and_then = 10 }] }   # estimate: at dusk and in the night
+sends = "courting"              # the vocabulary's call for a mate or a rival
+
+[behaviours.warn]
+template = "warn"
+display = { action = "roar" }   # no own display clip: the roar at a player near
+starts = { threat_within = 12 }
+
+[behaviours.defend]
+template = "defend"
+move = { gait = "run" }
+strike = { action = "attack" }
+starts = { any = [{ threat_stays = 4 }, { hurt = 5 }, { signal = "distress" }] }
+ends = { beyond = 16 }
+
+[sounds]
+roar    = { how = "Deep moans swelling to full roars, ending in grunts", clip = "roar", signal = "courting" }
+threat  = { how = "A deep growl and a coughing snarl" }
+contact = { how = "A soft grunt or puff between the pride" }   # estimate
+hurt    = { how = "A short snarl" }
+death   = { how = "A rasping groan" }
+eat     = { how = "Tearing and growling over the kill", clip = "eat_ground" }
+step    = { how = "Heavy, soft pads" }
+
+[[wish]]
+name = "lioness_hunts"
+with = { mob = "lion" }
+what = "In a pride the lionesses hunt and the male comes to the kill; needs a hunt that starts by form and a share of the kill"
+
+[[wish]]
+name = "pride_hunt"
+with = { mob = "lion" }
+what = "Lionesses fan out round a herd and drive it towards the one in ambush; needs a group hunt interaction"
+
+[[wish]]
+name = "drive_off_hyenas"
+with = { mob = "spotted_hyena" }
+what = "A lion charges hyenas at a kill and they give way; hyenas in numbers mob a lone lioness off hers"
+
+[[wish]]
+name = "rival_male"
+with = { mob = "lion" }
+what = "A strange male is met with roars and a fight; needs an interaction like a rut clash, outside a season"
