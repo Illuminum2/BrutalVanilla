@@ -63,6 +63,10 @@ uses ([palette rule](../style-guide.md#textures)).
 | `cooked_salmon.hex` | Vanilla | Sampled from vanilla's `cooked_salmon` item texture, its 4 orange flesh shades only (skin, fins and eye left out): hue 17° to 21°, saturation 0.56 to 0.69, lightness 0.29 to 0.60 |
 | `meat_bison_raw.hex` | New | Raw bison flesh, deep red, 5 shades: hue 350° (cool) to 8° (warm), saturation 0.56 to 0.62, lightness 0.13 to 0.56; darker and less saturated than `beef` ([meat guide](../../docs/items/meat.md)) |
 | `meat_bison_cooked.hex` | New | Cooked bison flesh, dark brown, 5 shades: hue 10° to 22°, saturation 0.38 to 0.43, lightness 0.11 to 0.39; proposed by `cook meat_bison_raw`, adjusted by hand; a step darker than `cooked_beef` |
+| `meat_capercaillie_raw.hex` | New | Raw capercaillie breast, dark red, 5 shades: hue 344° (cool) to 4° (warm), saturation 0.54 to 0.58, lightness 0.13 to 0.57; a little cooler than `meat_bison_raw` ([meat guide](../../docs/items/meat.md)) |
+| `meat_capercaillie_cooked.hex` | New | Cooked capercaillie, dark brown, 5 shades: hue 10° to 20°, saturation 0.35 to 0.38, lightness 0.11 to 0.43; from `cook meat_capercaillie_raw`, lightened by hand towards the guide's cooked middle shade |
+| `meat_ostrich_raw.hex` | New | Raw ostrich, beef red, 5 shades: hue 354° (cool) to 10° (warm), saturation 0.62 to 0.64, lightness 0.15 to 0.61; a step darker than `beef` |
+| `meat_ostrich_cooked.hex` | New | Cooked ostrich, mid brown, 5 shades: hue 14° to 26°, saturation 0.40 to 0.42, lightness 0.14 to 0.53; from `cook meat_ostrich_raw`, lightened by hand to keep it apart from `meat_capercaillie_cooked` |
 | `meat_fat_white.hex` | New | White and cream fat of meat cuts, 5 shades: hue 346° (pinkish shadow) to 46° (warm cream), saturation 0.14 to 0.61, lightness 0.58 to 0.93 |
 | `meat_fat_yellow.hex` | New | Yellow fat (grass-fed and wild animals, bear, zebra), 5 shades: hue 25° to 48°, saturation 0.25 to 0.76, lightness 0.48 to 0.90 |
 | `meat_fat_blubber.hex` | New | Sea mammal blubber, cream with a pink cast, 5 shades: hue 350° to 36°, saturation 0.20 to 0.66, lightness 0.55 to 0.92 |
