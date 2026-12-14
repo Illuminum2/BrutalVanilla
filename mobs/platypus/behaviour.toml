@@ -1,0 +1,111 @@
+# Platypus: behaviour plan (docs/behaviour/plan-format.md). Nothing reads it yet.
+# The animal is described in behaviour.md and the card (mob.toml); this file says what the game
+# does with it. Lines marked `# estimate` are general knowledge, not from the card.
+# It feeds in the water and only rests on land, in its burrow in the bank.
+
+archetype = "bank_dweller"
+
+[profile]
+mass = 1.5                      # estimate (0.7 to 2.4 kg)
+sex = "any"
+kinds = ["mammal"]
+zones = ["shallows", "burrow"]  # sleeps in its burrow in the bank
+social = { form = "alone" }
+active = "night"                # estimate: dusk and night
+bold = 0.1                      # shy: runs to the water and dives (behaviour.md)
+defence = []                    # the male's venom spur has no defence name (see the report)
+senses = { sight = "poor", eyes = "side", hearing = "fair" }   # eyes and ears shut under water
+
+[profile.moves]
+ground = { walk = 0.3, run = 0.95 }   # run from profile.top; walk raised to behaviour.md's 0.3
+swim = { swim = 0.86 }          # swim from profile.top
+
+[profile.top]                   # real top speeds in m/s; the top gaits are these scaled (style/profile.toml [speed])
+ground = 1.1                    # behaviour.md: 0.2 to 1.1 m/s on a treadmill
+swim = 1                        # estimate: behaviour.md cruises about 0.4
+
+[profile.young]
+mass = 1                        # estimate: out of the burrow at about 80 % of adult length
+follows = "main"
+months = 12                     # estimate
+
+[[diet]]
+source = "insects"              # insect larvae and worms from the bottom
+where = ["water"]
+
+[[diet]]
+source = "shellfish"            # estimate: freshwater shrimp and small crayfish
+where = ["water"]
+
+[behaviours.feed]
+feed = { action = "graze" }     # the bill swept over the bottom
+source = "insects"
+hold = [20, 35]                 # dives of about 35 s (behaviour.md)
+starts = { all = [{ hunger_above = 0.3 }, { in_zone = "water" }] }
+
+[behaviours.chew]
+template = "pastime"
+act = { action = "float" }      # chews the pouched food flat at the surface
+hold = [10, 15]                 # about 13 s between dives (behaviour.md)
+starts = { after = "feed" }
+
+[behaviours.surface]
+template = "surface"
+starts = { air_below = 0.2 }
+
+[behaviours.wander]
+move = { gait = "swim" }
+stay_in = ["water"]
+
+[behaviours.alert]
+sends = ""
+
+[behaviours.flee]
+move = { gait = "run" }         # a quick sprawled trot to the water
+starts = { any = [{ threat_within = 12 }, { hurt = 5 }] }
+sends = ""
+
+[behaviours.flee_in_water]
+template = "flee"
+move = { gait = "swim" }        # dives
+starts = { all = [{ in_zone = "water" }, { any = [{ threat_within = 8 }, { hurt = 5 }] }] }
+sends = ""
+
+[behaviours.dig_burrow]
+template = "pastime"            # closest form: scrapes at an earth bank now and then; digging its own burrow is a wish
+act = { action = "dig" }
+at = "bank"
+hold = [10, 30]
+starts = { all = [{ idle = true }, { now_and_then = 30 }] }
+
+[behaviours.sleep]
+hold = { action = "sleep" }     # curled, tail folded under
+at = "burrow"
+starts = { all = [{ tired_above = 0.6 }, { time_is = "day" }] }
+
+[sounds]
+threat = { how = "A low growl" }   # estimate
+hurt   = { how = "A soft growl and squeak" }   # estimate
+splash = { how = "A small ripple as it dives", loud = "quiet" }
+eat    = { how = "Chewing grit and food at the surface", clip = "float" }
+dig    = { how = "Earth scraped by the front claws", clip = "dig" }
+
+[[wish]]
+name = "venom_spur"
+with = { mob = "platypus" }
+what = "The male's hind-ankle spur is venomous; no defence name fits a sting or spur, and the card has no male form"
+
+[[wish]]
+name = "dig_own_burrow"
+with = { mob = "platypus" }
+what = "Digs its own burrow into an earth bank; no template makes a burrow, so dig plays as a pastime at a bank"
+
+[[wish]]
+name = "walk_to_burrow"
+with = { mob = "platypus" }
+what = "A move from the water to its burrow and back; wander, flee and cross_water cannot say 'leave the water for home'"
+
+[[wish]]
+name = "electric_sense"
+with = { mob = "platypus" }
+what = "It finds prey with its bill by touch and electric sense, eyes shut; there is no sense for it"

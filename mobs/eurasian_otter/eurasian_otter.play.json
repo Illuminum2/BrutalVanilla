@@ -1,0 +1,197 @@
+{
+  "format": 3,
+  "id": "eurasian_otter",
+  "size": {
+    "length": 1.45,
+    "height": 0.44,
+    "width": 0.38
+  },
+  "clips": {
+    "walk": {
+      "play": "gait",
+      "length": 1.0,
+      "loops": true,
+      "parts": [
+        "body",
+        "front_leg_left",
+        "front_leg_right",
+        "head",
+        "hind_leg_left",
+        "hind_leg_right",
+        "tail"
+      ],
+      "claims": [
+        "body",
+        "front_leg_left",
+        "front_leg_right",
+        "hind_leg_left",
+        "hind_leg_right"
+      ],
+      "stride": 0.166
+    },
+    "run": {
+      "play": "gait",
+      "length": 0.45,
+      "loops": true,
+      "parts": [
+        "body",
+        "front_leg_left",
+        "front_leg_right",
+        "head",
+        "hind_leg_left",
+        "hind_leg_right",
+        "tail"
+      ],
+      "claims": [
+        "body",
+        "front_leg_left",
+        "front_leg_right",
+        "hind_leg_left",
+        "hind_leg_right"
+      ],
+      "stride": 0.632
+    },
+    "swim": {
+      "play": "gait",
+      "length": 1.0,
+      "loops": true,
+      "parts": [
+        "body",
+        "front_leg_left",
+        "front_leg_right",
+        "head",
+        "hind_leg_left",
+        "hind_leg_right",
+        "tail"
+      ],
+      "claims": [
+        "body",
+        "front_leg_left",
+        "front_leg_right",
+        "hind_leg_left",
+        "hind_leg_right",
+        "tail"
+      ]
+    },
+    "breathe": {
+      "play": "ambient",
+      "length": 3.0,
+      "loops": true,
+      "parts": [
+        "body",
+        "front_leg_left",
+        "front_leg_right",
+        "head",
+        "hind_leg_left",
+        "hind_leg_right",
+        "tail"
+      ],
+      "anchor": "body"
+    },
+    "sway": {
+      "play": "ambient",
+      "length": 6.0,
+      "loops": true,
+      "parts": [
+        "head"
+      ],
+      "anchor": "head"
+    },
+    "sniff": {
+      "play": "gesture",
+      "length": 1.2,
+      "loops": false,
+      "parts": [
+        "head"
+      ],
+      "claims": [
+        "head"
+      ],
+      "anchor": "head",
+      "every": [
+        6,
+        20
+      ]
+    },
+    "lookout": {
+      "play": "action",
+      "length": 4.9,
+      "loops": false,
+      "parts": [
+        "body",
+        "front_leg_left",
+        "front_leg_right",
+        "head",
+        "hind_leg_left",
+        "hind_leg_right",
+        "tail"
+      ],
+      "claims": [
+        "body",
+        "front_leg_right",
+        "front_leg_left",
+        "hind_leg_right",
+        "hind_leg_left",
+        "tail"
+      ],
+      "loop": [
+        0.8,
+        4.3
+      ],
+      "with": []
+    },
+    "eat_ground": {
+      "play": "action",
+      "length": 3.6,
+      "loops": false,
+      "parts": [
+        "head",
+        "tail"
+      ],
+      "claims": [
+        "head"
+      ],
+      "loop": [
+        0.7,
+        2.9
+      ],
+      "with": [
+        "walk",
+        "run"
+      ]
+    },
+    "sleep": {
+      "play": "action",
+      "length": 10.6,
+      "loops": false,
+      "parts": [
+        "body",
+        "front_leg_left",
+        "front_leg_right",
+        "head",
+        "hind_leg_left",
+        "hind_leg_right",
+        "tail"
+      ],
+      "claims": [
+        "body",
+        "head",
+        "front_leg_right",
+        "front_leg_left",
+        "hind_leg_right",
+        "hind_leg_left",
+        "tail"
+      ],
+      "loop": [
+        2.2,
+        6.2
+      ],
+      "with": [],
+      "hurry": {
+        "from": 7.6,
+        "to": 8.5,
+        "least": 0.5
+      }
+    }
+  }
+}

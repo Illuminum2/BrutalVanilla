@@ -1,6 +1,11 @@
 {
-  "format": 2,
+  "format": 3,
   "id": "white_rhinoceros",
+  "size": {
+    "length": 3.2,
+    "height": 1.7,
+    "width": 1.2
+  },
   "clips": {
     "walk": {
       "play": "gait",

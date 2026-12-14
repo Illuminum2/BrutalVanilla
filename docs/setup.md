@@ -157,3 +157,16 @@ cp -R .agents/skills/. .claude/skills/
 
 An agent without skill support can read the `SKILL.md` files directly;
 [the workflow](mobs/workflow.md) names the skill of each stage.
+
+## Pull request checks
+
+CI runs on Linux. It validates changed mob and item folders, and follows
+changed palette or rig files to the cards that refer to them. It renders a
+preview only for changed model files, and runs the behaviour or game checks
+when their inputs change. Workflow and tool edits run the tool tests rather
+than rebuilding the catalog. There is no separate block generator yet.
+
+For shared tool or vocabulary changes that need a catalog-wide verification,
+use **Actions → check → Run workflow** on the branch. This is the same full
+asset check as `python tools/assets.py check --all`, with the other checks
+where their code is present.

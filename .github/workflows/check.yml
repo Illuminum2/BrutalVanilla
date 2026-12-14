@@ -1,94 +1,119 @@
 name: check
 
-# Runs once a pull request is ready for review (a mob's after `ship`, any other when it is opened ready or
-# marked ready), and on every push to it after that; not while it is a draft, and not on main after the merge.
-# Run it by hand on any branch from the Actions tab (workflow_dispatch): everything, on all systems.
 on:
   pull_request:
     types: [opened, reopened, synchronize, ready_for_review]
-    paths-ignore:
-      - "docs/**"
-      - "feedback/**"
-      - "*.md"
-      - "LICENSE"
   workflow_dispatch:
 
-# A new push cancels the run of the push before it. A draft's runs (which do nothing) are a group of their
-# own: `ship` pushes and marks the pull request ready seconds apart, and the push's run, still a draft's and
-# arriving second, would otherwise cancel the run that marking it ready started.
+permissions:
+  contents: read
+
 concurrency:
   group: check-${{ github.event.pull_request.number || github.ref }}-${{ github.event.pull_request.draft && 'draft' || 'ready' }}
   cancel-in-progress: true
 
 jobs:
-  # What changed: a pull request that changes only mobs (and their feedback and ramps) has its changed mobs
-  # checked on Linux; anything else (tools, tests, rigs, the skills) runs everything, on all systems.
   changes:
     if: github.event_name == 'workflow_dispatch' || !github.event.pull_request.draft
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
-      everything: ${{ steps.diff.outputs.everything }}
+      full: ${{ steps.diff.outputs.full }}
+      python: ${{ steps.diff.outputs.python }}
+      tests: ${{ steps.diff.outputs.tests }}
+      behaviour: ${{ steps.diff.outputs.behaviour }}
+      game: ${{ steps.diff.outputs.game }}
+      has_game: ${{ steps.diff.outputs.has_game }}
       mobs: ${{ steps.diff.outputs.mobs }}
+      items: ${{ steps.diff.outputs.items }}
+      blocks: ${{ steps.diff.outputs.blocks }}
+      drops: ${{ steps.diff.outputs.drops }}
+      previews: ${{ steps.diff.outputs.previews }}
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0
+          fetch-depth: 2
+          persist-credentials: false
       - id: diff
         shell: bash
         env:
           EVENT: ${{ github.event_name }}
-          BASE: ${{ github.base_ref }}
         run: |
-          if [ "$EVENT" != "pull_request" ]; then
-            echo "everything=true" >> "$GITHUB_OUTPUT"
-            exit 0
+          if [ "$EVENT" = "pull_request" ]; then
+            # The checked-out PR merge commit's first parent is the exact base being tested.
+            git diff --no-renames --name-only -z HEAD^1 HEAD | python3 tools/ci_paths.py | tee -a "$GITHUB_OUTPUT"
+          else
+            python3 tools/ci_paths.py --full < /dev/null >> "$GITHUB_OUTPUT"
           fi
-          changed=$(git diff --name-only "origin/$BASE...HEAD")
-          other=$(printf '%s\n' "$changed" | grep -Ev '^(mobs/|feedback/|docs/|backlog/|style/palettes/)|^[^/]*\.md$|^$' || true)
-          mobs=$(printf '%s\n' "$changed" | grep '^mobs/' | cut -d/ -f2 | grep -E '^[a-z0-9_]+$' | sort -u | tr '\n' ' ' || true)
-          echo "everything=$([ -n "$other" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
-          echo "mobs=$mobs" >> "$GITHUB_OUTPUT"
-          echo "outside the mobs: ${other:-nothing}"
-          echo "mobs: ${mobs:-none}"
+          if [ -f game/gradlew ]; then
+            echo "has_game=true" >> "$GITHUB_OUTPUT"
+          fi
 
-  # Linux: the tests, the mobs, and fresh previews of the changed mobs for the reviewer.
+  # Keep the existing check name so branch protection need not change.
   check:
     needs: changes
+    if: ${{ !cancelled() && (github.event_name == 'workflow_dispatch' || !github.event.pull_request.draft) }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
+      - name: Require successful change detection
+        if: needs.changes.result != 'success'
+        run: exit 1
       - uses: actions/checkout@v4
+        if: needs.changes.outputs.python == 'true'
         with:
-          fetch-depth: 0
+          persist-credentials: false
       - uses: actions/setup-python@v5
+        if: needs.changes.outputs.python == 'true'
         with:
           python-version: "3.11"
           cache: pip
-      - run: python -m pip install -r requirements.txt
-      - run: python -m unittest discover -s tests
-      - name: Check the mobs
+      - id: install
+        if: needs.changes.outputs.python == 'true'
+        run: python -m pip install -r requirements.txt
+      - name: Python tool tests
+        if: needs.changes.outputs.tests == 'true'
+        run: python -m unittest discover -s tests
+      - name: Check generated assets
+        if: needs.changes.outputs.full == 'true' || needs.changes.outputs.mobs != '' || needs.changes.outputs.items != ''
         shell: bash
         env:
-          EVERYTHING: ${{ needs.changes.outputs.everything }}
+          FULL: ${{ needs.changes.outputs.full }}
           MOBS: ${{ needs.changes.outputs.mobs }}
+          ITEMS: ${{ needs.changes.outputs.items }}
         run: |
-          if [ "$EVERYTHING" = "true" ]; then
+          if [ "$FULL" = "true" ]; then
             python tools/assets.py check --all
-            exit 0
+          else
+            status=0
+            for id in $MOBS; do
+              if [ -d "mobs/$id" ]; then
+                echo "::group::Check mob $id"
+                time python tools/assets.py check "$id" || status=1
+                echo "::endgroup::"
+              fi
+            done
+            for id in $ITEMS; do
+              if [ -d "items/$id" ]; then
+                echo "::group::Check item $id"
+                time python tools/assets.py check "$id" || status=1
+                echo "::endgroup::"
+              fi
+            done
+            exit "$status"
           fi
-          status=0
-          for id in $MOBS; do
-            if [ -f "mobs/$id/mob.toml" ]; then
-              python tools/assets.py check "$id" || status=1
-            fi
-          done
-          exit $status
+      - name: Check the drops table
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && needs.changes.outputs.drops == 'true' && needs.changes.outputs.full != 'true' }}
+        run: python tools/assets.py check --drops
+      # Don't hide AI validation behind an unrelated asset failure.
+      - name: Check the behaviour plans
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && needs.changes.outputs.behaviour == 'true' && hashFiles('tools/behaviour_check.py') != '' }}
+        run: python tools/behaviour_check.py check
       - name: Render previews of changed mobs
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' && needs.changes.outputs.previews != ''
         shell: bash
         env:
-          MOBS: ${{ needs.changes.outputs.mobs }}
+          MOBS: ${{ needs.changes.outputs.previews }}
         run: |
           mkdir -p previews
           for id in $MOBS; do
@@ -98,28 +123,41 @@ jobs:
             fi
           done
       - uses: actions/upload-artifact@v4
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' && needs.changes.outputs.previews != ''
         with:
           name: previews
           path: previews/
           if-no-files-found: ignore
 
-  # Windows and macOS: the tests only, since only the tools can differ between systems; the mobs are the same
-  # files everywhere and are checked on Linux.
-  other-systems:
+  # The game code: the animation player's and the lab's tests and the GameTests on a headless server, and the
+  # client code compiles. Only when the game code, its generators or the lab's mob (the bison) changed. Nothing
+  # opens a game window, so what the client draws is not checked here.
+  game:
     needs: changes
-    if: needs.changes.outputs.everything == 'true'
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [windows-latest, macos-latest]
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 20
+    if: needs.changes.outputs.game == 'true' && needs.changes.outputs.has_game == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+      # The lab's build generates the bison's classes with tools/bb2java.py.
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
           cache: pip
       - run: python -m pip install -r requirements.txt
-      - run: python -m unittest discover -s tests
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Test the game code
+        working-directory: game
+        run: ./gradlew :anim:test :lab:test :lab:compileClientJava :lab:runGameTest
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: game-test-reports
+          path: |
+            game/*/build/reports/tests/
+            game/lab/build/run/gameTest/logs/
+          if-no-files-found: ignore

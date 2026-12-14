@@ -1,0 +1,139 @@
+# European herring gull: behaviour plan (docs/behaviour/plan-format.md). Nothing reads it yet.
+# The animal is described in behaviour.md and the card (mob.toml); this file says what the game
+# does with it. Lines marked `# estimate` are general knowledge, not from the card.
+# A scavenger of the shore: it walks, floats, glides along the coast looking for scraps and gives
+# the long call.
+
+archetype = "flier"
+
+[profile]
+mass = 1.0                      # estimate: 0.7 to 1.5 kg, males larger
+sex = "any"
+kinds = ["bird"]
+zones = ["shallows", "perch"]   # wet sand and tide pools; cliff ledges and roofs
+social = { form = "colony", size = [10, 200] }   # estimate: flocks on the shore, colonies on cliffs
+active = "day"
+bold = 0.4                      # comes close to people for food
+defence = ["beak", "group"]
+senses = { sight = "keen", eyes = "side", hearing = "fair" }
+
+[profile.moves]
+ground = { walk = 0.86 }        # walk from profile.top
+swim = { swim = 0.86 }          # swim from profile.top
+fly = { fly = 7.6, glide = 6.5 }   # fly from profile.top; glide an estimate
+
+[profile.top]                   # real top speeds in m/s; the top gaits are these scaled (style/profile.toml [speed])
+ground = 1                      # behaviour.md: walks 0.5 to 1
+swim = 1                        # estimate: paddling
+fly = 12                        # estimate: about 40 km/h
+
+[profile.young]
+mass = 0.3                      # estimate: a downy chick walking about the colony
+follows = "main"
+months = 2                      # estimate: to fledging
+
+[[diet]]
+source = "carrion"
+where = ["ground", "shallows"]
+
+[[diet]]
+source = "shellfish"
+where = ["shallows"]
+
+[[diet]]
+source = "insects"
+where = ["ground"]              # worms on wet sand and fields
+
+[behaviours.feed]
+template = "feed"
+feed = { action = "eat_ground" }
+move = { gait = "walk" }
+source = "carrion"
+
+[behaviours.forage_shore]
+template = "feed"
+feed = { action = "eat_ground" }
+move = { gait = "walk" }
+source = "shellfish"
+starts = { all = [{ hunger_above = 0.3 }, { in_zone = "shallows" }] }
+
+[behaviours.pick_worms]
+template = "feed"
+feed = { action = "eat_ground" }
+source = "insects"
+starts = { all = [{ hunger_above = 0.4 }, { now_and_then = 3 }] }
+
+# Glides along the shore on stiff wings, looking for scraps.
+[behaviours.patrol_shore]
+template = "soar"
+move = { gait = "glide" }
+height = 12
+starts = { all = [{ hunger_above = 0.3 }, { time_is = "day" }] }
+
+[behaviours.fly_about]
+template = "fly_to"
+leave = { action = "take_off" }
+move = { gait = "fly" }
+arrive = { action = "land" }
+starts = { now_and_then = 4 }
+
+[behaviours.float]
+template = "wander"
+move = { gait = "swim" }
+range = 16
+stay_in = ["water"]
+starts = { all = [{ idle = true }, { in_zone = "water" }] }
+
+[behaviours.long_call]
+template = "call"
+call = { action = "call" }
+starts = { any = [{ now_and_then = 3 }, { signal = "alarm" }] }
+
+[behaviours.flee]
+leave = { action = "take_off" }
+move = { gait = "fly" }
+arrive = { action = "land" }
+starts = { any = [{ threat_within = 6 }, { hurt = 5 }] }   # lets people come near
+
+[behaviours.alert]
+starts = { any = [{ threat_within = 12 }, { signal = "alarm" }] }
+ends = { any = [{ threat_gone = 10 }, { threat_within = 6 }] }
+
+[behaviours.sleep]
+hold = { action = "sleep" }
+at = "ledge"                    # sleeps on a beach, a ledge or a roof, not on a branch
+starts = { any = [{ tired_above = 0.6 }, { time_is = "night" }] }
+
+[sounds]
+call     = { how = "The long call: a run of loud laughing cries, 'kyow-kyow-kyow'", clip = "call", loud = "far" }
+alarm    = { how = "A sharp 'ha-ha-ha' on taking off", clip = "take_off", loud = "loud" }
+contact  = { how = "Soft mewing 'kee-ow'" }
+threat   = { how = "A low choking call, head bowed" }   # estimate
+wingbeat = { how = "Easy beats", clip = "fly", loud = "quiet" }
+eat      = { how = "Tugging and gulping", clip = "eat_ground" }
+hurt     = { how = "A squawk" }
+
+[[wish]]
+name = "come_to_fishing"
+with = { mob = "european_herring_gull" }
+what = "Gulls gather round a player who fishes and snatch dropped fish; no vocabulary for the player's catch or for stealing"
+
+[[wish]]
+name = "steal_food"
+with = { kind = "carnivore" }
+what = "Gulls chase a hunter or another gull that carries food until it drops it; needs an interaction where the other lets go of its catch"
+
+[[wish]]
+name = "mob_at_colony"
+with = { kind = "carnivore" }
+what = "At the colony gulls swoop and call at a predator near the chicks together; needs a group defend from the air"
+
+[[wish]]
+name = "surface_feeding"
+with = { mob = "european_herring_gull" }
+what = "Picking scraps from the water while floating, or a shallow plunge: there is no clip, so it feeds only on land and in the shallows"
+
+[[wish]]
+name = "preen"
+with = { mob = "european_herring_gull" }
+what = "The planned preen clip, for a pastime while idle"

@@ -341,3 +341,135 @@ means = "Rubbing the back, neck or flank against a tree or rock: leaning or stan
 kind = "motion"
 play = "action"
 means = "Sitting down on the haunches with the front legs straight and the chest upright, holding it (the loop section), standing up again"
+
+[ear_flap]
+kind = "motion"
+play = "gesture"
+means = "Both large ears fan slowly forward and fall back together, to cool"
+
+[drink]
+kind = "motion"
+play = "action"
+means = "Drinking at water: the head or a trunk goes down, sucking or lapping (the loop), up again"
+
+[douse]
+kind = "motion"
+play = "action"
+means = "Taking up water, mud or dust with the trunk and throwing it over the head and back"
+
+[slide]
+kind = "motion"
+play = "action"
+means = "Sliding down a slope of mud or snow on the belly, front legs tucked back, pushing off with the hind feet; at the bottom, up again"
+
+[haul_out]
+kind = "motion"
+play = "action"
+means = "Pulling itself out of the water onto ice or a ledge: hooking in with tusks, teeth or claws, heaving the body up after it"
+
+[scratch]
+kind = "motion"
+play = "action"
+means = "Stopping to scratch the neck, flank or head with a fore or hind limb, in bursts (the loop section)"
+
+[flipper_scratch]
+kind = "motion"
+play = "gesture"
+means = "A fore limb scratches the face, neck or belly with its claws in a few quick strokes and returns, the head tilting towards it (a resting seal's flipper)"
+
+[necking]
+kind = "motion"
+play = "action"
+means = "Rivals standing side by side and swinging their long necks to strike each other with the head"
+
+[chew]
+kind = "motion"
+play = "gesture"
+means = "Chewing the cud: a few slow sideways grinds of the jaw, or of the muzzle where there is no jaw part, standing or lying; for ruminants"
+
+[lay_egg]
+kind = "motion"
+play = "action"
+means = "Settling onto the belly, straining with the tail pumping while the egg comes, standing up and calling; the egg is the game's"
+
+[surface]
+kind = "motion"
+play = "action"
+means = "A diving animal comes up to breathe: rises head first, blows at the top, then rolls forward and down"
+
+[breach]
+kind = "motion"
+play = "action"
+means = "A fast rise through the surface that carries the body clear of the water, then a fall back on its side or back"
+
+[spyhop]
+kind = "motion"
+play = "action"
+means = "Rising upright in the water with the head out to look around, then sinking back"
+
+[call]
+kind = "motion"
+play = "action"
+means = "A loud display call of the whole head and neck (a gull's long call: the head dips, then is thrown up and back with the bill open), then back to rest"
+
+[howl]
+kind = "motion"
+play = "action"
+means = "A long call with the head thrown up and back, the mouth opening slowly; standing or sitting"
+
+[whoop]
+kind = "motion"
+play = "action"
+means = "A long-distance call: the head lowered almost to the ground, lifting a little with each whoop of a series (the loop section), then up again"
+
+[croak]
+kind = "motion"
+play = "gesture"
+means = "A frog's or toad's call: the throat (or vocal sacs) swells and empties a few times, the body pumping, the head tilted up a little; on land or floating"
+
+# Motions: a mob's own animations, reused by name
+
+[roost]
+kind = "motion"
+play = "action"
+from = "fly"
+to = "fly"
+means = "From flight up to a ceiling: braking, swinging up and gripping it by the feet; hanging head down, asleep, the loop section; then letting go and dropping back into flight. For bats"
+
+# Core: fighting
+
+[hang]
+kind = "motion"
+play = "action"
+means = "Reaching up to a branch overhead and swinging under it to hang back down by the claws; hanging, the loop section, the head turning slowly; then climbing back up. For sloths"
+
+[kneel]
+kind = "motion"
+play = "action"
+means = "Going down onto folded legs to rest awake with the belly or chest on the ground (front knees first or hind end first, as the animal does), holding it (the loop section), getting up again; sleeping in that pose is sleep"
+replaces = ["couch"]
+
+[dash]
+kind = "motion"
+play = "action"
+means = "A sudden burst forward from standing or walking: a crouch on the hind legs, then one long bound, landing into the gait"
+
+[dance]
+kind = "motion"
+play = "action"
+means = "Dancing to music nearby: the head bobs to the beat, the body sways side to side, the feet step in place (the loop section, held while the music plays), then back to rest"
+
+[perch]
+kind = "motion"
+play = "action"
+means = "Riding on a player's shoulder or settling on a thin perch: gripping with the feet together, the body upright and the tail hanging straight down, held with breathing (the loop section), then leaving it"
+
+[float]
+kind = "motion"
+play = "action"
+means = "Lying still and flat at the water's surface, legs spread, often chewing food brought up from a dive (the loop section), then tucking back into the swim"
+
+[roll_up]
+kind = "motion"
+play = "action"
+means = "Rolling into a closed ball of armour against a threat: legs drawn in, head and tail tucked to plug the opening, held shut (the loop section, with now and then a peek out through the gap), then unrolling and standing up"

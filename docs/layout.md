@@ -10,7 +10,7 @@ AGENTS.md  CLAUDE.md          guide for coding agents: the pipelines and what th
                               mob-texture, mob-animation), mob-continue and mob-update; for items item-concept,
                               item-icon, item-held and item-continue
 .claude/skills/               the same skills, copied for Claude Code (setup.md)
-.github/                      CI (workflows/) and the issue forms (ISSUE_TEMPLATE/)
+.github/                      CI (workflows/), the issue forms (ISSUE_TEMPLATE/) and the pull request template
 docs/                         what every pipeline shares: this file, setup, review, vocabulary
 docs/mobs/                    the mob pipeline's guides: workflow, layout, building, checking, texturing, animating, clips/
 docs/items/                   the item pipeline's guides: workflow, layout, icons, meat, drops (the pipeline is not open yet)

@@ -61,6 +61,18 @@ own_scale(anim, "body", x=1.01 + wave(0.01, 2.0))     # 0 to 2 % wider, one brea
   was scaled by another clip, and `own_scale` refused it. Breathe on the
   chest (`body`) alone: 3.5 % wider and a third of that taller, one breath
   a second; the rump keeps its size and nobody misses it.
+- grey_seal (2.6 blocks): one breath in 3 s, every other one deeper,
+  `x=1.012 + wave(0.009, 3.0) + wave(0.003, 6.0, 0.25)`,
+  `y=1.003 + wave(0.003, 3.0)` in a loop of 6 s.
+
+- **A wool layer on the body** (domestic sheep, 2026-12): `own_scale`
+  on the body and again on its wool part failed ("'wool_body' already
+  has scale keys"), and scaling the body alone also swells the neck, the
+  legs and the tail hanging from it. The sheep scales the body (and so
+  its wool) and gives each child part the inverse scale and the
+  position that keeps it where it was (`(1/a - 1) * arm`), so only the
+  barrel breathes.
+- **A shell cannot swell** (green sea turtle, 2026-12): a turtle breathes with its limbs and throat, so `breathe` moves the head in and out 0.2 texel (`pos z`) and the front flippers 1.5 degrees, one breath in 4 s, with no scale.
 
 ## Examples
 
@@ -74,3 +86,23 @@ as much high; asked on the page, the owner took the table's row. Now
 breath in 2.5 s, a loop of 5 s. `own_scale` keeps the feet where they
 are (0.01 texel in `measure`), so a small swell in height is safe with
 it.
+
+- **A large bird** (common ostrich, 2026-12): one breath in 3 s, the
+  body's scale x `1.01 + wave(0.01, 3.0)`; the legs hang from the root
+  (not the body), so only the neck and the tail on the centre line get
+  `1 / width` back, and the folded wings ride out on the flanks.
+The otter (2026-12-09, 1.2 blocks, a 6-wide torso): `own_scale(anim, "body", x=1.0125 +
+wave(0.0125, 1.5), y=1.004 + wave(0.004, 1.5))`, a 3 s loop, the medium row's faster end.
+The hippopotamus's (2026-12): the rhinoceros's figures on a 22-texel
+barrel, one breath in 3 s.
+The domestic sheep's (2026-12): 2.5 % of width and 0.8 % of height on
+the woolly barrel, one breath in 3 s, a loop of 3 s, the other parts
+held still by the inverse scale above.
+The European herring gull's (2026-12): 2 % of width on a 4-wide torso
+(0.16 texel, the floor), one breath in 1.2 s, head and tail scaled back
+by the inverse; the folded wings are not counter-scaled (as the eagle's).
+A fish that ram-ventilates (white shark, 2026-12) has no body swell: the head widens 0 to 2 % (`scale x=1.01 + wave(0.01, 2.0)`, 0.24 texel on a 12-wide skull) and the jaw opens up to 4 degrees with it, one beat in 2 s, as the pike's.
+The common frog's (2026-12): breathing is mostly in the throat (buccal
+pumping), so the jaw's own scale y goes 1 to 1.5 four times in 2 s, and
+the flanks swell 0 to 6 % once in 2 s. Both with `own_scale`, so the
+tongue inside the jaw and the legs keep their size.

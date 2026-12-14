@@ -1,6 +1,11 @@
 {
-  "format": 2,
+  "format": 3,
   "id": "striped_skunk",
+  "size": {
+    "length": 0.7,
+    "height": 0.35,
+    "width": 0.3
+  },
   "clips": {
     "walk": {
       "play": "gait",

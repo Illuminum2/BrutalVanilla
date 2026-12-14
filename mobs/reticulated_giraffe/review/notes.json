@@ -1,0 +1,279 @@
+{
+  "events": [
+    {
+      "at": "2026-12-09T09:14:33Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "concept"
+    },
+    {
+      "at": "2026-12-09T09:17:12Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "model"
+    },
+    {
+      "at": "2026-12-09T09:26:32Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "texture"
+    },
+    {
+      "at": "2026-12-09T09:59:48Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "animated"
+    },
+    {
+      "at": "2026-12-09T10:03:12Z",
+      "committed": "2026-12-09T10:05:43Z",
+      "kind": "ship",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "animated"
+    }
+  ],
+  "mob": "reticulated_giraffe",
+  "next": 5,
+  "notes": [
+    {
+      "camera": null,
+      "created": "2026-12-09T09:14:15Z",
+      "model": null,
+      "number": 1,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-09T09:06:59Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "browse + drink"
+              ],
+              "text": ""
+            },
+            "header": "Eating",
+            "kind": "single",
+            "options": [
+              {
+                "description": "realistic: treetops, and the splayed drinking pose",
+                "label": "browse + drink",
+                "recommended": true
+              },
+              {
+                "description": "as the idea says, besides browse",
+                "label": "Keep eat_ground too",
+                "recommended": false
+              }
+            ],
+            "question": "The idea asks for eat_ground, but giraffes almost never eat from the ground: they browse leaves high up, and lower the head only to drink, with the forelegs splayed. I planned browse plus a new drink instead. OK?"
+          },
+          {
+            "answer": {
+              "picked": [
+                "young",
+                "female",
+                "old"
+              ],
+              "text": ""
+            },
+            "header": "Forms",
+            "kind": "multiple",
+            "options": [
+              {
+                "description": "calf: short neck and legs, tufted ossicones",
+                "label": "young",
+                "recommended": true
+              },
+              {
+                "description": "thin tufted ossicones, no forehead bump",
+                "label": "female",
+                "recommended": true
+              },
+              {
+                "description": "near-black patches, bald knobbly ossicones",
+                "label": "old",
+                "recommended": true
+              }
+            ],
+            "question": "Which forms should be made after the main model (a bull)?"
+          },
+          {
+            "answer": {
+              "picked": [
+                "Later"
+              ],
+              "text": ""
+            },
+            "header": "Necking",
+            "kind": "single",
+            "options": [
+              {
+                "description": "in [planned]; keeps this PR smaller",
+                "label": "Later",
+                "recommended": true
+              },
+              {
+                "description": "a signature action of its own",
+                "label": "Now",
+                "recommended": false
+              }
+            ],
+            "question": "Bulls fight by swinging their necks at each other (necking). Make it in this pull request, or keep it planned for later?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-09T09:14:23Z",
+        "change": null,
+        "text": "Kept as planned: browse and drink (eat_ground dropped, new names drink and necking in the vocabulary), forms young, female and old in the card, necking in [planned]."
+      },
+      "stage": "concept",
+      "status": "accepted",
+      "text": ""
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 860,
+        "part": null,
+        "pitch": 10.0,
+        "time": 0.0,
+        "width": 1559,
+        "yaw": 240.0,
+        "zoom": 2.69
+      },
+      "created": "2026-12-09T09:22:34Z",
+      "model": "reticulated_giraffe.bbmodel",
+      "number": 2,
+      "page_lang": "en",
+      "point": {
+        "cube": "chest",
+        "face": "south",
+        "part": "body",
+        "pivot": [
+          0.0,
+          38.0,
+          0.0
+        ],
+        "pixel": [
+          501,
+          345
+        ],
+        "position": [
+          -3.14,
+          43.48,
+          1.0
+        ],
+        "side": "back",
+        "texel": [
+          47,
+          20
+        ]
+      },
+      "reply": {
+        "at": "2026-12-09T09:23:24Z",
+        "change": "7ce3382c7a56",
+        "evidence": {
+          "region": [
+            469,
+            313,
+            533,
+            377
+          ],
+          "region_changed": 4000,
+          "region_pixels": 4096,
+          "view_changed": 79906,
+          "view_pixels": 1340740
+        },
+        "text": "The wall was the chest's back face standing 5 texels above the rump (chest top y 46, rump top y 41). The rump is now a part of its own, 8x13x15 (was 8x11x14), its front top level with the withers at y 46 and sloping 15 degrees down to y 42 at the tail, so no chest face shows above it. The texture stayed: 20 of 24 cubes unchanged."
+      },
+      "stage": "texture",
+      "status": "resolved",
+      "text": "There is a huge rectangular wall here",
+      "version": {
+        "built": "2026-12-09T09:21:00Z",
+        "hash": "57003248c719"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 873,
+        "part": null,
+        "pitch": 33.0,
+        "time": 0.0,
+        "width": 776,
+        "yaw": 248.0,
+        "zoom": 1.49
+      },
+      "created": "2026-12-09T09:23:34Z",
+      "model": "reticulated_giraffe.bbmodel",
+      "number": 3,
+      "page_lang": "en",
+      "point": null,
+      "reply": {
+        "at": "2026-12-09T09:24:39Z",
+        "change": "a6ba4856d81b",
+        "text": "Both are on the page side by side: A the sloping rump (y 46 to 42, belly level at 30), B the old rump (top 41) with the chest tipped 16 degrees forward (back top 40.5, belly drops to 25 behind the front legs). Take A or B there."
+      },
+      "stage": "texture",
+      "status": "resolved",
+      "text": "Show a side by side of this fix and a fix where you leave the back part of the body and instead turn the front forwards a bit",
+      "version": {
+        "built": "2026-12-09T09:22:56Z",
+        "hash": "70381696d3c9"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": null,
+      "choice": {
+        "answer": "A",
+        "asked": "2026-12-09T09:24:30Z",
+        "options": [
+          {
+            "file": "options/a.bbmodel",
+            "label": "Rump slopes"
+          },
+          {
+            "file": "options/b.bbmodel",
+            "label": "Chest tips forward"
+          }
+        ],
+        "question": "A: the current fix, the rump sloping 15 degrees down from the withers (y 46 to 42), belly level at y 30. B: the old rump (top y 41), the chest tipped 16 degrees forward about its front top, so its back top meets the rump at y 40.5; the cost is that the chest's belly drops to y 25 behind the front legs, 5 below the rump's belly. Which one?"
+      },
+      "created": "2026-12-09T09:24:59Z",
+      "model": null,
+      "number": 4,
+      "page_lang": "en",
+      "point": null,
+      "reply": {
+        "at": "2026-12-09T09:25:21Z",
+        "change": "1487232c1c30",
+        "text": "Took A and lowered the hind part: rump slope 15 -> 20 degrees, so its top at the tail is y 41 (was 42) and its belly at the back y 29 (was 30); its front stays flush with the withers at y 46, so no wall comes back. Tail still attached (contact 4.5)."
+      },
+      "stage": "texture",
+      "status": "resolved",
+      "text": "Take A but move the hind part of the body down just a bit"
+    }
+  ]
+}

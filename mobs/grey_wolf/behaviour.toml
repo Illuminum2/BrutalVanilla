@@ -1,0 +1,118 @@
+# Grey wolf: behaviour plan (docs/behaviour/plan-format.md). Nothing reads it yet.
+# The animal is described in behaviour.md and the card (mob.toml); this file says what the game
+# does with it. Lines marked `# estimate` are general knowledge, not from the card.
+
+archetype = "pack_hunter"
+
+[profile]
+mass = 40                       # estimate (30 to 55 kg; males about 20 % heavier)
+sex = "any"
+kinds = ["mammal", "carnivore"]
+social = { form = "family", size = [2, 10] }   # estimate: a pack
+active = "dusk"                 # estimate
+bold = 0.6                      # estimate: wary of people, stands by the pack
+defence = ["claws", "group"]
+senses = { sight = "good", eyes = "front", hearing = "good" }
+
+[profile.moves]
+ground = { walk = 0.6, trot = 1.7, run = 8.5 }   # run from profile.top
+
+[profile.top]                   # real top speeds in m/s; the top gaits are these scaled (style/profile.toml [speed])
+ground = 15                     # behaviour.md: a gallop up to about 15 m/s in bursts
+
+[profile.forms.old]
+mass = 38                       # estimate
+bold = 0.7                      # estimate: the scarred leader
+
+[profile.young]
+mass = 8                        # estimate: a pup of three months out of the den
+follows = "main"
+months = 12                     # estimate
+
+[[diet]]
+takes = "animal"
+mass = [1, 500]                 # estimate: hares and beavers to deer, elk calves and bison calves
+where = ["ground", "shallows"]
+how = "pursuit"
+prefers = [{ kind = "hoofed" }]
+never = [{ kind = "carnivore" }]
+
+[behaviours.follow_pack]
+move = { gait = "trot" }        # the wolf's travel gait, kept up for hours
+
+[behaviours.wander]
+move = { gait = "trot" }
+
+[behaviours.hunt]
+finish = { action = "attack", gait = "run" }   # the bite in a lunge, on the run
+
+[behaviours.eat_kill]
+eat = { action = "eat_ground" }
+hold = [30, 90]
+returns = 1
+
+[behaviours.defend]
+strike = { action = "attack" }
+
+[behaviours.flee]
+template = "flee"
+move = { gait = "run" }
+starts = { all = [{ threat_within = 12 }, { group_beyond = 24 }] }   # a lone wolf gives way
+
+[behaviours.sleep]
+hold = { action = "sleep" }     # sphinx-like, head on the forepaws
+
+[behaviours.sit]
+template = "pastime"
+act = { action = "sit" }        # sits and watches
+starts = { idle = true }
+
+[behaviours.howl]
+template = "call"
+call = { action = "howl" }      # head up and back; the pack gathers to it
+starts = { all = [{ time_is = "night" }, { now_and_then = 10 }] }
+sends = "contact"
+
+[behaviours.shake]
+template = "pastime"
+act = { action = "shake" }
+hold = [1, 2]
+starts = { any = [{ after = "sleep" }, { after = "swim" }] }   # after getting up or coming out of water
+
+[behaviours.swim]
+template = "cross_water"
+move = { gait = "trot" }        # no swim clip: crosses shallow water trotting (a wish)
+
+[sounds]
+contact = { how = "A long rising howl, taken up by the pack", clip = "howl", loud = "far" }
+threat  = { how = "A low growl with bared teeth" }
+alarm   = { how = "A short woof" }  # estimate
+hurt    = { how = "A yelp" }
+death   = { how = "A whine falling away" }
+eat     = { how = "Tearing and bone-crunching", clip = "eat_ground" }
+step    = { how = "Soft pads, quick in the trot" }
+
+[[wish]]
+name = "swim"
+with = { mob = "grey_wolf" }
+what = "Swims across rivers; waits for a `swim` clip and a swim mode"
+
+[[wish]]
+name = "stalk_and_sniff"
+with = { mob = "grey_wolf" }
+what = "A low stalk before the rush and nose-down tracking; waits for the planned `stalk` and `sniff` clips"
+
+[[wish]]
+name = "test_the_herd"
+with = { archetype = "herd_grazer" }
+what = "The pack runs at a herd to make it run, then picks the slowest; a grazer that stands its ground is often left"
+
+[[wish]]
+name = "tame"
+with = { mob = "grey_wolf" }
+what = "Tamed by the player with bones as vanilla's wolf: follows, sits on command, defends its owner; no owner vocabulary"
+
+[[wish]]
+name = "breed"
+with = { mob = "grey_wolf" }
+what = "Bred by the player when tamed; no vocabulary for it"

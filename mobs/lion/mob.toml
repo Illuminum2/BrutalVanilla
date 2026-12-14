@@ -1,0 +1,44 @@
+id = "lion"
+name = "Lion"
+rig = "quadruped"
+tier = "signature"
+real_animal = "Lion (Panthera leo)"
+habitat = "Savanna and dry grassland"
+size = { length = 2, height = 1.2, width = 0.7 }   # blocks, standing
+neighbours = ["ocelot", "wolf"]
+stage = "animated"
+source = "script"
+palettes = ["lion_fur", "bear_fur", "lynx_cream", "lynx_dark", "goblin_eye", "eagle_white"]
+authors = ["AntonGschwendtner"]
+tools = "build.py with a coding agent"
+
+[animations]
+walk = "Slow four-beat cat walk, head low and level, the mane bouncing a little late"
+run = "A rotary gallop in short bursts for chasing and fleeing: head low, ears back, the tail streaming"
+breathe = "The body widens and settles slowly; the mane rocks with it"
+sway = "The heavy head drifts a little to each side and nods, the mane late"
+ear_flick = "A round ear flicks back"
+tail_swish = "The tufted tail tip swishes to one side and back"
+roar = "Head lowered and pushed forward, the belly heaving, the jaw opening wide in pulsing grunts"
+attack = "A short rush, rising on the hind legs, both forepaws striking down, a bite with the jaw open"
+eat_ground = "Crouched over the kill, tearing with sideways tugs of the head and chewing (the loop)"
+stalk = "Low and slow towards prey: bent legs, the head below the shoulders, placed steps with pauses"
+pounce = "The end of a stalk: a crouch with the hind end treading (the loop), a short rush and a leap with the front paws reaching, landing on them"
+sleep = "Lies down on the belly, rolls onto its side with the legs out; sleeps breathing slowly (the loop); rolls back, gets up, stretches the forelegs with a wide yawn"
+
+[play]
+roar = { loop = [0.5, 3.0], claims = ["head", "jaw"] }
+attack = { claims = ["ear_right", "ear_left"], marks = { hit = 0.52 } }
+pounce = { loop = [0.6, 1.8], claims = ["ear_right", "ear_left", "tail", "tail_tip"] }
+eat_ground = { loop = [1.0, 3.8], claims = ["head"] }
+sleep = { loop = [4.0, 10.0], hurry = { from = 12.2, to = 13.8, least = 1.2 }, claims = ["body", "head", "jaw", "mane", "ear_right", "ear_left", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "tail_tip"] }
+ear_flick = { every = [3, 10] }
+tail_swish = { every = [4, 12] }
+
+[forms]
+female = "The lioness: no mane, a lighter, leaner build, a smaller head"
+old = "A dark, full mane, scars on the face and muzzle, a thinner coat"
+young = "A cub: a large head and paws, short legs, faint rosette spots"
+
+[coats]
+pale = "The white lion: a cream-white coat and mane, a white belly, the tail tuft and ear backs still dark; a rare leucistic morph (Timbavati, South Africa)"

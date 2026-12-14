@@ -1,0 +1,112 @@
+# Green sea turtle: behaviour plan (docs/behaviour/plan-format.md). Nothing reads it yet.
+# The animal is described in behaviour.md and the card (mob.toml); this file says what the game
+# does with it. Lines marked `# estimate` are general knowledge, not from the card.
+# Unlike the other bank dwellers it lives in the water and comes onto land only to nest:
+# wander, feed and sleep are in the water, and the archetype's land behaviours are changed to fit.
+
+archetype = "bank_dweller"
+
+[profile]
+mass = 150                      # estimate (110 to 190 kg); main form is the female
+sex = "female"
+kinds = ["reptile"]
+zones = ["shallows"]
+social = { form = "alone" }
+active = "day"                  # estimate: grazes by day, sleeps on the sea floor at night
+bold = 0.3
+defence = ["armour"]
+senses = { sight = "fair", eyes = "side", hearing = "poor" }   # estimate
+
+[profile.moves]
+ground = { walk = 0.17 }        # walk from profile.top; it cannot run
+swim = { swim = 1.7 }           # swim from profile.top
+
+[profile.top]                   # real top speeds in m/s; the top gaits are these scaled (style/profile.toml [speed])
+ground = 0.2                    # behaviour.md: 0.1 to 0.2 with the rests
+swim = 2                        # behaviour.md: bursts of 2 or more; cruises about 0.6
+
+[profile.forms.male]
+sex = "male"
+mass = 150                      # estimate: as the female
+
+[profile.young]
+mass = 0.03                     # estimate: a hatchling
+follows = "main"                # hatchlings follow no one; the field is required (see the wish hatchlings)
+months = 300                    # estimate: grown in about 25 years
+
+[[diet]]
+source = "seagrass"             # seagrass and algae on the sea floor
+
+[seasons]
+nesting = "summer"              # estimate
+
+[behaviours.wander]
+move = { gait = "swim" }
+stay_in = ["water"]
+
+[behaviours.feed]
+feed = { action = "graze", gait = "swim" }   # head dips, the beak tears seagrass
+source = "seagrass"
+
+[behaviours.alert]
+starts = { any = [{ threat_within = 12 }, { signal = "alarm" }] }
+sends = ""                      # turtles give no alarm
+
+[behaviours.flee]
+move = { gait = "walk" }        # on land the haul is all it has
+starts = { all = [{ not = { in_zone = "water" } }, { any = [{ threat_within = 10 }, { hurt = 5 }] }] }
+sends = ""
+
+[behaviours.flee_in_water]
+template = "flee"
+move = { gait = "swim" }
+starts = { all = [{ in_zone = "water" }, { any = [{ threat_within = 8 }, { hurt = 5 }] }] }
+sends = ""
+
+[behaviours.surface]
+template = "surface"            # lifts its head to breathe
+starts = { air_below = 0.2 }
+
+[behaviours.nest]
+template = "pastime"            # closest form: digs at a beach; laying eggs is a wish
+act = { action = "dig" }
+at = "bank"
+hold = [30, 90]
+starts = { all = [{ season = "nesting" }, { sex_is = "female" }, { urge_above = 0.6 }, { time_is = "night" }] }
+
+[behaviours.sleep]
+hold = { action = "sleep" }     # on the sea floor or under a ledge
+wake = "release"                # the clip has no hurried way out
+starts = { any = [{ tired_above = 0.6 }, { time_is = "night" }] }
+
+[sounds]
+threat = { how = "A hiss of breath" }   # estimate
+hurt   = { how = "A gasp" }     # estimate
+eat    = { how = "Seagrass torn", clip = "graze" }
+dig    = { how = "Sand thrown by the flippers", clip = "dig" }
+splash = { how = "A heavy slide into the water" }
+
+[[wish]]
+name = "lay_eggs"
+with = { mob = "green_sea_turtle" }
+what = "Females haul out on their home beach at night in summer, dig and lay eggs, cover them and go back; nest is a pastime at a bank for now, with no eggs and no home beach"
+
+[[wish]]
+name = "hatchlings"
+with = { mob = "green_sea_turtle" }
+what = "Hatchlings dig out and run straight for the sea at night, alone; profile.young cannot say it follows no one or heads for water"
+
+[[wish]]
+name = "bask"
+with = { mob = "green_sea_turtle" }
+what = "Basking hauled out on a sunny beach, flippers spread (planned clip bask)"
+
+[[wish]]
+name = "haul_out"
+with = { mob = "green_sea_turtle" }
+what = "A clip for hauling out of the surf onto the beach and sliding back, for change_mode"
+
+[[wish]]
+name = "breed"
+with = { mob = "green_sea_turtle" }
+what = "Breeding by the player with seagrass, as vanilla's turtle; no vocabulary for the player yet"

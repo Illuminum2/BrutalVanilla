@@ -1,0 +1,125 @@
+# Golden eagle: behaviour plan (docs/behaviour/plan-format.md). Nothing reads it yet.
+# The animal is described in behaviour.md and the card (mob.toml); this file says what the game
+# does with it. Lines marked `# estimate` are general knowledge, not from the card.
+# It sits upright on high rock, soars for most of the day and stoops onto prey in the open,
+# then mantles over it with spread wings.
+
+archetype = "raptor"
+
+[profile]
+mass = 4.5                      # estimate: 3 to 6.5 kg, females larger
+sex = "any"
+kinds = ["bird", "carnivore"]
+zones = ["perch", "cliff"]      # perches on high rock and ledges
+social = { form = "pair" }
+active = "day"
+bold = 0.7
+defence = ["claws", "beak"]
+senses = { sight = "raptor", eyes = "front", hearing = "fair" }
+
+[profile.moves]
+ground = { walk = 0.43 }        # walk from profile.top
+fly = { fly = 7.0, glide = 8.2 }   # glide from profile.top; glide is the top; flapping slower (estimate)
+
+[profile.top]                   # real top speeds in m/s; the top gaits are these scaled (style/profile.toml [speed])
+ground = 0.5                    # estimate: a walk; the hop (run) is planned
+fly = 14                        # behaviour.md: soaring about 45 to 52 km/h
+
+[profile.young]
+mass = 3.5                      # estimate: leaves the nest near adult size
+follows = "main"
+months = 4                      # estimate
+
+[[diet]]
+takes = "animal"
+mass = [0.3, 10]                # estimate: hares, marmots, grouse, foxes, young chamois and deer
+where = ["ground"]
+how = "stoop"
+prefers = [{ kind = "rodent" }]
+
+[[diet]]
+source = "carrion"
+where = ["ground"]              # estimate: carcasses in winter
+
+[behaviours.soar]
+move = { gait = "glide" }
+height = 32
+
+[behaviours.hunt]
+dive = { action = "stoop" }
+finish = { action = "mantle" }
+
+[behaviours.eat_kill]
+eat = { action = "eat_ground" }
+
+[behaviours.feed_carrion]
+template = "feed"
+feed = { action = "eat_ground" }
+move = { gait = "walk" }
+source = "carrion"
+starts = { all = [{ hunger_above = 0.6 }, { carcass_within = 64 }] }
+
+# At its kill it spreads its wings over the prey when something comes near.
+[behaviours.guard_kill]
+template = "warn"
+display = { action = "mantle" }
+starts = { all = [{ has_food = true }, { threat_within = 10 }] }
+
+# Moves between perches, flapping between glides.
+[behaviours.fly_to_perch]
+template = "fly_to"
+leave = { action = "take_off" }
+move = { gait = "fly" }
+arrive = { action = "land" }
+to = "ledge"
+starts = { any = [{ tired_above = 0.5 }, { now_and_then = 5 }] }
+
+[behaviours.flee]
+template = "flee"
+leave = { action = "take_off" }
+move = { gait = "fly" }
+arrive = { action = "land" }
+distance = [40, 120]
+starts = { any = [{ all = [{ threat_within = 16 }, { threat_heavier = true }] }, { hurt = 5 }] }
+sends = ""
+
+[behaviours.preen]
+template = "pastime"
+act = { action = "preen" }
+starts = { idle = true }
+
+[behaviours.sleep]
+hold = { action = "sleep" }
+at = "ledge"
+
+[sounds]
+call     = { how = "A thin yelping 'kya', rarely heard; mostly silent", loud = "normal" }
+alarm    = { how = "A sharp whistled 'kiek'", loud = "loud" }
+wingbeat = { how = "A rush of air in the stoop", clip = "stoop", loud = "normal" }
+eat      = { how = "Tearing", clip = "eat_ground" }
+hurt     = { how = "A harsh scream" }
+
+[[wish]]
+name = "hop"
+with = { mob = "golden_eagle" }
+what = "The planned run clip: two-footed hops with a wing flap, to close on prey that got away or on a carcass"
+
+[[wish]]
+name = "carry_to_nest"
+with = { mob = "golden_eagle" }
+what = "In spring it carries prey to the eyrie for the young; needs a carrying-in-flight clip and young that stay at the nest"
+
+[[wish]]
+name = "pair_display"
+with = { mob = "golden_eagle" }
+what = "The pair's undulating display flight over its territory; needs a flight clip of its own"
+
+[[wish]]
+name = "drive_off_raptors"
+with = { kind = "carnivore" }
+what = "It chases other large birds of prey out of its territory in the air; needs an air-to-air chase"
+
+[[wish]]
+name = "ground_birds_crouch"
+with = { kind = "bird" }
+what = "Grouse and hares crouch or dive into cover at an aerial alarm instead of flying up into the eagle's path; alarm_kind aerial exists for it"

@@ -1,0 +1,94 @@
+# Common frog: behaviour plan (docs/behaviour/plan-format.md). Nothing reads it yet.
+# The animal is described in behaviour.md and the card (mob.toml); this file says what the game
+# does with it. Lines marked `# estimate` are general knowledge, not from the card.
+
+archetype = "bank_dweller"
+
+[profile]
+mass = 0.03                     # estimate (20 to 40 g)
+sex = "any"
+kinds = ["amphibian"]
+zones = ["shallows"]
+social = { form = "alone" }     # meets others only at the spawning pond
+active = "night"                # estimate: hunts at night, calls on spring nights (behaviour.md)
+bold = 0.1
+defence = []
+senses = { sight = "fair", eyes = "side", hearing = "fair" }   # estimate: sees movement well, hears calls
+
+[profile.moves]
+ground = { walk = 0.8, run = 1.7 }   # run from profile.top
+swim = { swim = 0.86 }          # swim from profile.top
+
+[profile.top]                   # real top speeds in m/s; the top gaits are these scaled (style/profile.toml [speed])
+ground = 2                      # estimate: a run of long leaps
+swim = 1                        # estimate: frog kicks
+
+[profile.young]
+mass = 0.002                    # estimate: a tadpole
+follows = "main"                # tadpoles follow no one; the field is required (see the wish tadpole)
+months = 3                      # estimate: tadpole to froglet in about 12 weeks
+
+[[diet]]
+source = "insects"              # slugs, worms and insects, taken by the tongue
+where = ["ground", "shallows"]
+
+[seasons]
+spawning = "spring"
+winter_rest = "winter"          # estimate: winters in pond mud or under logs
+
+[behaviours.feed]
+feed = { action = "eat_ground" }   # the tongue shot
+source = "insects"
+starts = { all = [{ hunger_above = 0.3 }, { not = { time_is = "day" } }] }
+
+[behaviours.wander]
+starts = { all = [{ idle = true }, { not = { time_is = "day" } }] }
+
+[behaviours.alert]
+sends = ""                      # a frog freezes; it gives no alarm
+
+[behaviours.flee]
+move = { gait = "run" }         # the long leap into water; the swim there is cross_water
+starts = { any = [{ threat_within = 6 }, { hurt = 5 }] }
+sends = ""                      # the plop into the water is the splash sound
+
+[behaviours.flee_in_water]
+template = "flee"
+move = { gait = "swim" }        # kicks down to the bottom
+distance = 8
+starts = { all = [{ in_zone = "water" }, { any = [{ threat_within = 6 }, { hurt = 5 }] }] }
+sends = ""
+
+[behaviours.swim]
+template = "cross_water"
+move = { gait = "swim" }
+
+[behaviours.sleep]
+hold = { action = "sleep" }     # presses flat; frogs do not lie down
+starts = { all = [{ tired_above = 0.6 }, { time_is = "day" }] }
+
+[sounds]
+court  = { how = "A quiet low purring croak, mostly floating in the pond on spring nights", clip = "croak", loud = "quiet" }
+splash = { how = "A plop as it leaps into the water", clip = "run" }
+eat    = { how = "A soft snap and gulp", clip = "eat_ground" }
+hurt   = { how = "A thin scream with the mouth open" }   # estimate
+
+[[wish]]
+name = "spring_chorus"
+with = { mob = "common_frog" }
+what = "The croak is a random gesture, so it plays all year; it should call only on spring nights at the pond, answering others (courting). A random gesture cannot be given a season"
+
+[[wish]]
+name = "tadpole"
+with = { mob = "common_frog" }
+what = "The young is a tadpole that only swims and follows no one; profile.young cannot say it lives in water only or follows nobody"
+
+[[wish]]
+name = "winter_in_the_mud"
+with = { mob = "common_frog" }
+what = "It winters in pond mud or under logs: hibernate needs a place, and none fits a pond bottom"
+
+[[wish]]
+name = "small_prey"
+with = { mob = "common_frog" }
+what = "The card says the game plays eat_ground for vanilla's tongue at small slimes; eating small mobs by the tongue has no vocabulary beyond the insects source"

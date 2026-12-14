@@ -1,0 +1,85 @@
+# Plains zebra: behaviour plan (docs/behaviour/plan-format.md). Nothing reads it yet.
+# The animal is described in behaviour.md and the card (mob.toml); this file says what the game
+# does with it. Lines marked `# estimate` are general knowledge, not from the card.
+
+archetype = "herd_grazer"
+
+[profile]
+mass = 300                      # estimate (adults 220 to 320 kg)
+sex = "any"                     # stallion and mare look alike; no sex form
+kinds = ["mammal", "hoofed"]
+social = { form = "family", size = [4, 12] }   # a stallion, his mares and their foals; estimate
+active = "any"                  # grazes and dozes in bouts day and night; estimate
+bold = 0.35                     # stares first, bolts only when pressed; kicks and bites
+defence = ["size", "group"]     # the two-legged kick and the bite; the stallion stands between
+senses = { sight = "good", eyes = "side", hearing = "good" }   # estimate
+
+[profile.moves]
+ground = { walk = 1.2, run = 9.0 }   # run from profile.top
+
+[profile.top]                   # real top speeds in m/s; the top gaits are these scaled (style/profile.toml [speed])
+ground = 16.7                   # behaviour.md: 55 to 65 km/h
+
+[profile.young]
+mass = 70                       # estimate: a foal of a few months (about 33 kg at birth)
+follows = "main"
+months = 18                     # estimate
+
+[[diet]]
+source = "grass"
+
+[behaviours.graze]
+feed = { action = "graze" }
+move = { gait = "walk" }        # the herd keeps stepping on while it eats
+hold = [6, 30]
+
+[behaviours.alert]
+watch = { action = "alert" }    # the freeze: head up, ears forward, a snort
+ends = { any = [{ threat_gone = 10 }, { threat_within = 10 }] }
+
+[behaviours.flee]
+starts = { any = [{ threat_within = 10 }, { hurt = 5 }, { group_state = "fleeing" }] }
+
+[behaviours.lookout]
+template = "sentry"             # herd members take turns watching while the rest graze
+watch = { action = "alert" }
+starts = { all = [{ group_state = "feeding" }, { none_running = "lookout" }, { now_and_then = 2 }] }
+
+[behaviours.sleep]
+hold = { action = "sleep" }     # the standing doze, in short bouts
+time = [30, 120]
+wake = "release"                # it dozes on its feet; no getting up
+
+[sounds]
+call    = { how = "A barking bray, 'kwa-ha, kwa-ha', with a whistling intake" }   # estimate
+alarm   = { how = "A loud two-note snort", clip = "alert" }
+contact = { how = "A soft huffing between mare and foal" }   # estimate
+hurt    = { how = "A shrill squeal" }
+death   = { how = "A choked squeal" }
+step    = { how = "Hoofbeats on dry ground" }
+eat     = { how = "Grass torn, then chewing", clip = "graze" }
+
+[[wish]]
+name = "kick"
+with = { mob = "plains_zebra" }
+what = "The defence is a bite and a two-legged kick with the hind hooves, planned as attack; needs the clip, then a defend behaviour"
+
+[[wish]]
+name = "stallion_guards"
+with = { mob = "plains_zebra" }
+what = "The stallion walks behind his mares, turns to face a threat and comes back to kick at a hunter on a foal"
+
+[[wish]]
+name = "bunch_and_run"
+with = { archetype = "pack_hunter" }
+what = "The family bunches and runs together, foals in the middle; the stallion turns on hunters that close on a foal"
+
+[[wish]]
+name = "graze_together"
+with = { kind = "hoofed" }
+what = "Grazes beside wildebeest and other grazers and takes up their alarms; a mixed herd as one group for alarms"
+
+[[wish]]
+name = "tame"
+with = { mob = "plains_zebra" }
+what = "Zebras are not tamed or ridden; a player who tries should be bitten or kicked off, not taught"

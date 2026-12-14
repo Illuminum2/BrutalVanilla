@@ -1,0 +1,96 @@
+# Reticulated giraffe: behaviour plan (docs/behaviour/plan-format.md). Nothing reads it yet.
+# The animal is described in behaviour.md and the card (mob.toml); this file says what the game
+# does with it. Lines marked `# estimate` are general knowledge, not from the card.
+
+archetype = "herd_grazer"
+
+[profile]
+mass = 1200                     # the bull; estimate (bulls 1100 to 1900 kg)
+sex = "male"
+kinds = ["mammal", "hoofed"]
+social = { form = "herd", size = [3, 15] }   # loose herds that split and join; estimate
+active = "day"
+bold = 0.4                      # its kick can kill a lion; it walks off before it runs
+defence = ["size", "group"]
+senses = { sight = "keen", eyes = "side", hearing = "good" }   # watches far from its height; estimate
+
+[profile.moves]
+ground = { walk = 1.1, run = 8.8 }   # run from profile.top
+
+[profile.top]                   # real top speeds in m/s; the top gaits are these scaled (style/profile.toml [speed])
+ground = 16                     # estimate: about 60 km/h
+
+[profile.forms.female]
+sex = "female"
+mass = 800                      # estimate (cows 700 to 1200 kg)
+
+[profile.forms.old]
+mass = 1400                     # estimate
+bold = 0.5
+
+[profile.young]
+mass = 150                      # estimate: a calf of a few months (about 60 kg at birth)
+follows = "female"
+months = 15                     # estimate
+defence = []                    # calves are the lions' prey
+
+[[diet]]
+source = "browse"               # leaves of trees, almost never from the ground
+
+[behaviours.graze]
+source = "browse"
+feed = { action = "browse", gait = "walk" }   # tugs leaves and walks on to the next branch
+hold = [6, 30]
+
+[behaviours.alert]
+starts = { any = [{ threat_within = 40 }, { signal = "alarm" }] }   # sees far; estimate
+ends = { any = [{ threat_gone = 10 }, { threat_within = 14 }] }
+
+[behaviours.flee]
+starts = { any = [{ threat_within = 14 }, { hurt = 5 }, { group_state = "fleeing" }] }
+
+[behaviours.drink]
+template = "pastime"            # legs splayed, neck down to the water, then a fast rise
+act = { action = "drink" }
+at = "bank"
+hold = [5, 15]
+starts = { all = [{ now_and_then = 20 }, { place_within = { place = "bank", blocks = 48 } }] }
+
+[behaviours.sleep]
+hold = { action = "sleep" }     # sleeps little, in short bouts, neck curled back on the rump
+time = [20, 90]
+starts = { all = [{ tired_above = 0.7 }, { time_is = "night" }] }
+
+[sounds]
+call    = { how = "A low hum at night, almost too low to hear" }   # estimate
+alarm   = { how = "A loud snort" }                                 # estimate
+contact = { how = "A soft bleat, cow to calf" }                    # estimate
+hurt    = { how = "A hoarse bellow" }                              # estimate
+death   = { how = "A choked groan" }
+step    = { how = "Heavy, slow hoof falls" }
+eat     = { how = "Leaves stripped from a branch, then chewing", clip = "browse" }
+
+[[wish]]
+name = "necking"
+with = { mob = "reticulated_giraffe" }
+what = "Bulls fight by swinging their necks and clubbing with the ossicones; needs a necking clip, then an interaction"
+
+[[wish]]
+name = "kick"
+with = { mob = "reticulated_giraffe" }
+what = "A cow defends her calf with a front-hoof kick that can kill a lion; needs a kick clip, then a defend behaviour"
+
+[[wish]]
+name = "drinking_risk"
+with = { archetype = "stalker" }
+what = "At water, legs splayed and head down, a giraffe is slow to rise; the moment hunters wait for"
+
+[[wish]]
+name = "thirst"
+with = { mob = "reticulated_giraffe" }
+what = "Drinks every few days, by thirst; there is no thirst drive, so drink plays now and then near water"
+
+[[wish]]
+name = "lookout_for_others"
+with = { kind = "hoofed" }
+what = "From its height it sees hunters first; other grazers near it could take its alert as their alarm"

@@ -5,6 +5,7 @@ rules are the subset of Blockbench's Modded Entity format the game code is
 made from; a model outside it cannot be taken into the game.
 """
 import datetime
+import math
 import re
 import tomllib
 from collections import Counter
@@ -44,7 +45,7 @@ OPTIONAL_FIELDS = {
     "ecotype_of": (lambda v: isinstance(v, str) and SNAKE.match(v) is not None, "the id of the mob it comes from"),
 }
 DISTANCE_TABLES = ("walk", "trot", "run")   # gaits played by distance walked: an optional table with stride and length
-OPTIONAL_TABLES = ("approved", "animations", "planned", "play", "forms", "coats", "variants") + DISTANCE_TABLES
+OPTIONAL_TABLES = ("approved", "animations", "planned", "play", "hit", "forms", "coats", "variants") + DISTANCE_TABLES
 VOCABULARY = Path("style") / "animations.toml"
 VARIANT_VOCABULARY = Path("style") / "variants.toml"     # the names of [forms] and [coats]
 # Texture warnings, set on the bear before and after the owner asked for more variation
@@ -147,6 +148,7 @@ def check_card(r: Report, card_path: Path, mob_id: str):
                   "length = <seconds> }, both above 0, from the walk tool's result")
             card.pop(table)
     play.check_table(lambda what, fix: r.add(card_path, what, fix), card)
+    play.check_hit(lambda what, fix: r.add(card_path, what, fix), card)
     return card
 
 
@@ -777,11 +779,41 @@ def _animations_alike(have, want) -> bool:
     return True
 
 
+def _parts_alike(have, want) -> bool:
+    """Compare the outliner exactly, except for numerical noise in rest rotations."""
+    if len(have) != len(want):
+        return False
+    for a, b in zip(have, want):
+        if a[:2] != b[:2]:
+            return False
+        # Both entries have the same kind; only their rotation gets a tolerance.
+        angle = 3 if a[0] == "part" else 7
+        if a[:angle] != b[:angle] or any(
+                not math.isclose(x, y, rel_tol=0.0, abs_tol=1e-8)
+                for x, y in zip(a[angle], b[angle], strict=True)):
+            return False
+        if a[0] == "part":
+            if not _parts_alike(a[4], b[4]):
+                return False
+        elif a[angle + 1:] != b[angle + 1:]:
+            return False
+    return True
+
+
 def content_differences(have, want) -> list:
     """Which parts of model_content differ between two models; animations count as the same when they
     play the same (_animations_alike)."""
     a, b = model_content(have), model_content(want)
-    differ = [key for key in b if key != "animations" and a[key] != b[key]]
+    differ = []
+    for key in b:
+        if key == "parts and cubes":
+            same = _parts_alike(a[key], b[key])
+        elif key == "animations":
+            continue
+        else:
+            same = a[key] == b[key]
+        if not same:
+            differ.append(key)
     return differ if _animations_alike(have, want) else differ + ["animations"]
 
 

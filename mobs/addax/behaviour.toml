@@ -1,0 +1,87 @@
+# Addax: behaviour plan (docs/behaviour/plan-format.md). Nothing reads it yet.
+# The animal is described in behaviour.md and the card (mob.toml); this file says what the game
+# does with it. Lines marked `# estimate` are general knowledge, not from the card.
+
+archetype = "herd_grazer"
+
+[profile]
+mass = 110                      # the male; estimate (males 100 to 125 kg)
+sex = "any"                     # sexes alike; the female is only smaller
+kinds = ["mammal", "hoofed"]
+social = { form = "herd", size = [5, 20] }
+active = "dusk"                 # rests in the shade through the heat; estimate: feeds at dusk and night
+bold = 0.1                      # slow, so it leaves early rather than stand
+defence = ["horns", "group"]
+senses = { sight = "keen", eyes = "side", hearing = "good" }   # open dunes; estimate
+
+[profile.moves]
+ground = { walk = 0.7, trot = 1.5, run = 6.9 }   # run from profile.top
+
+[profile.top]                   # real top speeds in m/s; the top gaits are these scaled (style/profile.toml [speed])
+ground = 10                     # estimate: a slow antelope, quick to tire
+
+[profile.young]
+defence = ["group"]
+mass = 20                       # estimate: a calf of a few months (5 to 6 kg at birth)
+follows = "main"
+months = 18                     # estimate
+
+[[diet]]
+source = "grass"                # desert grasses
+
+[[diet]]
+source = "browse"               # estimate: leaves of desert shrubs when grass is dry
+
+[behaviours.graze]
+feed = { action = "graze" }     # feet planted: graze allows no gait
+
+[behaviours.follow_herd]
+hurry = { gait = "trot" }
+
+[behaviours.flee]
+move = { gait = "trot" }        # its usual way to get away
+distance = 24
+
+[behaviours.bolt]
+template = "flee"
+move = { gait = "run" }         # gallops only when pressed hard
+starts = { any = [{ threat_within = 6 }, { hurt = 5 }] }
+time = [6, 12]
+sends = "alarm"
+
+[behaviours.sleep]
+hold = { action = "sleep" }
+starts = { all = [{ tired_above = 0.6 }, { time_is = "night" }] }
+
+[behaviours.shade]
+template = "rest"
+hold = { action = "sleep" }     # lies up through the midday heat
+at = "cover"                    # the nearest thing to shade: rocks or shrubs
+starts = { all = [{ time_is = "day" }, { hunger_below = 0.5 }] }
+time = [120, 600]
+wake = "hurry"
+wake_above = 0.4
+
+[sounds]
+call    = { how = "A low grunt now and then" }                   # estimate
+contact = { how = "A soft grunt between cow and calf" }          # estimate
+alarm   = { how = "A snort as it trots off" }                    # estimate
+hurt    = { how = "A short hoarse bleat" }                       # estimate
+death   = { how = "A choked bleat" }                             # estimate
+step    = { how = "Soft hooves on sand" }
+eat     = { how = "Dry grass torn, then chewing", clip = "graze" }
+
+[[wish]]
+name = "shade"
+with = { mob = "addax" }
+what = "Lies up in shade through the heat: needs a place of shade (rock, tree) apart from cover, and a way to find it by the sun"
+
+[[wish]]
+name = "slow_herd"
+with = { archetype = "pack_hunter" }
+what = "Slow for an antelope and quick to tire at the gallop: a hunt that keeps up should catch one, the calf or the hindmost first"
+
+[[wish]]
+name = "move_in_line"
+with = { mob = "addax" }
+what = "The herd drifts in a loose line across the dunes, one behind the other; follow_group keeps a distance, not a file"

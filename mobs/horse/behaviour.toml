@@ -1,0 +1,88 @@
+# Horse: behaviour plan (docs/behaviour/plan-format.md). Nothing reads it yet.
+# The animal is described in behaviour.md and the card (mob.toml); this file says what the game
+# does with it. Lines marked `# estimate` are general knowledge, not from the card.
+
+archetype = "herd_grazer"
+
+[profile]
+mass = 450                      # estimate (feral horses 350 to 500 kg)
+sex = "any"                     # mare and stallion look alike; no sex form
+kinds = ["mammal", "hoofed"]
+social = { form = "family", size = [3, 8] }   # a band: a stallion, a few mares, their foals; estimate
+active = "any"                  # grazes in bouts day and night; estimate
+bold = 0.3                      # snorts and steps away; kicks only when cornered
+defence = ["size", "group"]     # the kick; estimate
+senses = { sight = "good", eyes = "side", hearing = "good" }   # estimate
+
+[profile.moves]
+ground = { walk = 1.0, trot = 3.1, run = 8.2 }   # run from profile.top
+
+[profile.top]                   # real top speeds in m/s; the top gaits are these scaled (style/profile.toml [speed])
+ground = 14                     # behaviour.md: a gallop up to about 14
+
+[profile.young]
+mass = 80                       # estimate: a foal of a few months (about 45 kg at birth)
+follows = "main"
+months = 24                     # estimate
+
+[[diet]]
+source = "grass"
+
+[behaviours.graze]
+feed = { action = "graze" }     # graze allows no gait: it stands, steps on between bouts
+hold = [6, 30]                  # grazes most of the day
+
+[behaviours.follow_herd]
+hurry = { gait = "trot" }
+
+[behaviours.sleep]
+hold = { action = "sleep" }     # lies down only for short deep sleep
+time = [30, 120]
+
+[behaviours.buck]
+template = "defend"             # cornered: rears, drops back and kicks out behind
+move = { gait = "walk" }
+strike = { action = "rear" }
+starts = { all = [{ hurt = 3 }, { threat_within = 3 }] }
+ends = { beyond = 6 }
+bluff = 0.5
+
+[sounds]
+call    = { how = "A long whinny, rising then falling" }
+alarm   = { how = "A sharp blowing snort through the nose" }
+contact = { how = "A low nicker, mare to foal" }
+threat  = { how = "A squeal with the ears back" }           # estimate
+hurt    = { how = "A shrill squeal" }
+death   = { how = "A choked groan" }
+step    = { how = "Hoofbeats, ringing on stone" }
+eat     = { how = "Grass torn, then steady chewing", clip = "graze" }
+
+[[wish]]
+name = "jump"
+with = { mob = "horse" }
+what = "The leap is the rider's jump; riding has no vocabulary yet, so no behaviour plays it"
+
+[[wish]]
+name = "tame_and_ride"
+with = { mob = "horse" }
+what = "Taming (rear to throw a rider until tame), saddling, riding and breeding by the player, as vanilla; no vocabulary yet"
+
+[[wish]]
+name = "alert_clip"
+with = { mob = "horse" }
+what = "The card describes alert (head up, ears forward, a snort) but the play data has no such clip; alert stands still until it exists"
+
+[[wish]]
+name = "doze_standing"
+with = { mob = "horse" }
+what = "Most rest is a doze standing, one hind hoof rested; needs a clip (sleep is the lying pose)"
+
+[[wish]]
+name = "band_stallion"
+with = { mob = "horse" }
+what = "The stallion herds his mares, walks behind them and drives off rival stallions; needs an interaction with several others"
+
+[[wish]]
+name = "bunch_and_run"
+with = { archetype = "pack_hunter" }
+what = "The band runs together, foals in the middle, the stallion behind; a cornered horse kicks"

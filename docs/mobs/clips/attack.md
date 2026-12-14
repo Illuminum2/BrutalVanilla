@@ -41,7 +41,13 @@ attack = { claims = ["tail", "ear_right", "ear_left"], marks = { hit = 0.5 }, tr
 
 ## What went wrong before
 
-Nothing recorded yet.
+- tiger: a forepaw swipe raises the paw under the head: it ran 1.6 texels
+  into the skull until the gather pose lifted the head 1.5 texels and back
+  (`joints`).
+- polar_bear (2026-12): on a model with a neck box in the head, a half-rear with the
+  head turned back by most of the body's angle drove the skull 1.1 texels into the chest
+  (`joints`); turning it back 12 degrees less cleared it.
+- **A grapple before the bite** (sabre-toothed tiger, 2026-12): rear 16 degrees about the hind hips, both forelegs out (55), pull down, then the head stabs with the jaw open; `planted=HIND_LEGS`. The forelegs keyed in the bite pose need lifting by the chest's drop (`pos(0, 1.2, 0)`), or the forepaws go under the ground: check `measure --pose`.
 
 ## Examples
 
@@ -53,6 +59,17 @@ by 0.28 s, hooks up to +32 by 0.48 s with a tenth of overshoot
 (`marks = { hit = 0.48 }`), holds to 0.62 s. Head, ears and tail only,
 so it plays over the run that is the charge's rush; no `travel`, since
 the toss goes up, not forward.
+
+The common ostrich's forward kick (2026-12), 1.3 s: the right leg lifts
+to +70 with the shank folded -70 by 0.3 s (ease out), strikes to +40 by
+0.45 s (ease in, `marks = { hit = 0.45 }`), holds to 0.6 s. It claims
+the kicking leg and foot; the body leans back 8 degrees about the hips.
+The hippopotamus's bite (2026-12), 1.2 s: the jaw opens 55 degrees as
+the head draws back 14 by 0.3 s, then the head lunges 2 texels forward
+and 8 down while the jaw snaps shut by 0.48 s, ease `in` (`marks = { hit
+= 0.48 }`, `travel = { forward = 0.5, from = 0.3, to = 0.48 }`). Head,
+jaw and ears only.
+The white shark's bite (2026-12), 1.5 s: snout up 10 degrees and jaw open 30 by 0.3 s, the snap with ease `in` at 0.42 s (`marks = { hit = 0.42 }`, `travel` 1 block from 0.3 to 0.42), then two saws of the head (8 degrees, the body 4 against it) and a `settle` back to rest. Keys head, jaw and body only, so it plays over `swim`; a pitched head turns its top back edge up to a texel into the trunk, unseen inside it.
 
 The mule's hind kick (2026-12), 1.5 s: a gather to 0.25 s (body 4
 degrees nose-down about the shoulders, hind legs forward 12), the lash

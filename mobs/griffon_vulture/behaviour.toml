@@ -1,0 +1,129 @@
+# Griffon vulture: behaviour plan (docs/behaviour/plan-format.md). Nothing reads it yet.
+# The animal is described in behaviour.md and the card (mob.toml); this file says what the game
+# does with it. Lines marked `# estimate` are general knowledge, not from the card.
+# A carrion eater that soars for hours, spots a carcass from high up, comes down to it with the
+# others and squabbles there. It does not hunt, so the raptor's hunt and eat_kill are dropped.
+
+archetype = "raptor"
+
+[profile]
+mass = 8.0                      # behaviour.md: 6 to 11 kg
+sex = "any"
+kinds = ["bird", "carnivore"]
+zones = ["perch", "cliff"]      # stands hunched on cliff ledges
+social = { form = "colony", size = [10, 60] }   # estimate: cliff colonies, crowds at a carcass
+active = "day"
+bold = 0.5
+defence = ["size", "beak", "group"]
+senses = { sight = "raptor", eyes = "front", hearing = "fair" }
+
+[profile.moves]
+ground = { walk = 0.43 }        # walk from profile.top
+fly = { fly = 7.0, glide = 8.8 }   # glide from profile.top; glide is the top
+
+[profile.top]                   # real top speeds in m/s; the top gaits are these scaled (style/profile.toml [speed])
+ground = 0.5                    # estimate: a walk; the hop (run) is planned
+fly = 16                        # estimate: soaring; flapping is rare and slow
+
+[profile.young]
+mass = 7                        # estimate: leaves the ledge full-sized after about four months
+follows = "main"
+months = 4
+
+[[diet]]
+source = "carrion"
+where = ["ground"]
+
+[behaviours]
+hunt = false
+eat_kill = false
+
+[behaviours.soar]
+move = { gait = "glide" }
+height = 40
+time = [60, 300]                # soars for hours
+
+# Down to a carcass it spotted, or to one where others have come down. Sends food, which draws
+# the other vultures that see it.
+[behaviours.feed]
+template = "feed"
+feed = { action = "eat_ground" }
+move = { gait = "walk" }
+source = "carrion"
+sends = "food"
+starts = { all = [{ hunger_above = 0.3 }, { any = [{ carcass_within = 96 }, { signal = "food" }] }] }
+
+# At the carcass, the heavier drives the lighter off its place.
+[behaviours.squabble]
+template = "interact"
+interaction = "squabble"
+state = "threatening"
+starts = { all = [{ carcass_within = 4 }, { group_state = "feeding" }, { hunger_above = 0.4 }] }
+
+[[interaction]]
+name = "squabble"
+other = { same_species = true }
+state = "threatening"
+steps = [
+  { heavier = { action = "warn" }, until = { action_done = true } },
+  { lighter = { gait = "walk" }, until = { moved = 3 } },
+]
+
+# Something else coming at its carcass gets the same display.
+[behaviours.guard_carcass]
+template = "warn"
+display = { action = "warn" }
+starts = { all = [{ carcass_within = 4 }, { threat_within = 8 }, { not = { threat_heavier = true } }] }
+
+[behaviours.bask]
+template = "pastime"
+act = { action = "bask" }
+starts = { all = [{ idle = true }, { any = [{ time_is = "dawn" }, { time_is = "day" }] }] }
+
+[behaviours.fly_to_ledge]
+template = "fly_to"
+leave = { action = "take_off" }
+move = { gait = "fly" }
+arrive = { action = "land" }
+to = "ledge"
+starts = { any = [{ tired_above = 0.5 }, { time_is = "dusk" }] }
+
+[behaviours.flee]
+template = "flee"
+leave = { action = "take_off" }
+move = { gait = "fly" }
+arrive = { action = "land" }
+distance = [30, 100]
+starts = { any = [{ all = [{ threat_within = 10 }, { threat_heavier = true }] }, { hurt = 5 }] }
+sends = ""
+
+[behaviours.sleep]
+hold = { action = "sleep" }
+at = "ledge"
+
+[sounds]
+threat   = { how = "Hissing and harsh grunting cackles at the carcass", clip = "warn" }
+call     = { how = "Grunts and wheezes at the colony", loud = "quiet" }
+wingbeat = { how = "Slow heavy beats on taking off", clip = "take_off" }
+eat      = { how = "Tearing and gulping", clip = "eat_ground" }
+hurt     = { how = "A hoarse hiss" }
+
+[[wish]]
+name = "follow_the_descent"
+with = { archetype = "raptor" }
+what = "Vultures watch each other from far: one dropping to a carcass draws all within sight; the food signal's 16 blocks is far too short for a soaring bird"
+
+[[wish]]
+name = "wait_for_the_kill"
+with = { kind = "carnivore" }
+what = "Vultures gather round a kill and wait until the hunter leaves it, then come down; carrion counts a kill once its hunter left, so only the waiting is missing"
+
+[[wish]]
+name = "hop_and_preen"
+with = { mob = "griffon_vulture" }
+what = "The planned run (two-footed hops with half-open wings, at a carcass) and preen clips"
+
+[[wish]]
+name = "drop_from_ledge"
+with = { mob = "griffon_vulture" }
+what = "From a ledge it simply drops into the air; take_off is the hard run-up from flat ground. Needs a ledge take-off clip or a condition to skip take_off"

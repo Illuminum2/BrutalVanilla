@@ -1,0 +1,110 @@
+"""tools/lab.py: notes and their seen marker, waiting for feedback, and the scene check and install."""
+import contextlib
+import io
+import json
+import tempfile
+import threading
+import time
+import unittest
+from pathlib import Path
+
+import helpers  # noqa: F401  (puts tools/ on sys.path)
+import lab
+
+DEFAULT_SCENES = helpers.ROOT / "game" / "lab" / "src" / "main" / "resources" / "brutalvanilla" / "lab" / "scenes.json"
+MOB = {"action": None, "phase": "none", "gait": "stand", "boxHeight": 1.8, "hitParts": True, "playFormat": 1,
+       "labVersion": "1"}
+ANSWER = {"kind": "answer", "scene": "standing", "question": "box-side", "text": "Does the box fit?",
+          "answer": "yes", "note": None, "time": "2026-12-14T10:00:00Z", "player": "Tester", "mob": MOB}
+SHIP = dict(ANSWER, kind="ship", question=None, text=None, answer=None)
+SCENE = {"id": "a", "title": "A", "what": "x", "questions": [{"id": "q", "text": "Fine?"}]}
+
+
+def run(*argv) -> tuple[int, str]:
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        code = lab.main(list(argv))
+    return code, out.getvalue()
+
+
+class LabTest(unittest.TestCase):
+    def setUp(self):
+        self._dir = tempfile.TemporaryDirectory()
+        self.game = Path(self._dir.name)
+        self.folder = self.game / lab.FOLDER
+        self.folder.mkdir()
+
+    def tearDown(self):
+        self._dir.cleanup()
+
+    def append(self, entry: dict) -> None:
+        with (self.folder / "feedback.jsonl").open("a", encoding="utf-8") as f:
+            f.write(json.dumps(entry) + "\n")
+
+    def test_notes_are_shown_once(self):
+        self.append(ANSWER)
+        code, out = run("--game", str(self.game), "notes")
+        self.assertEqual(code, 0)
+        self.assertIn("standing/box-side: YES", out)
+        self.assertEqual(run("--game", str(self.game), "notes")[1].strip(), "No new feedback.")
+        self.append(SHIP)
+        out = run("--game", str(self.game), "notes")[1]
+        self.assertIn("SHIPPED", out)
+        self.assertNotIn("box-side", out)
+
+    def test_wait_returns_when_a_line_arrives(self):
+        writer = threading.Timer(0.3, self.append, [ANSWER])
+        writer.start()
+        started = time.monotonic()
+        code, out = run("--game", str(self.game), "notes", "--wait", "--timeout", "0.5")
+        writer.join()
+        self.assertEqual(code, 0)
+        self.assertTrue(out.startswith("ARRIVED:"), out)
+        self.assertLess(time.monotonic() - started, 5)
+
+    def test_wait_says_nothing_yet_after_the_timeout(self):
+        self.append(ANSWER)
+        run("--game", str(self.game), "notes")
+        code, out = run("--game", str(self.game), "notes", "--wait", "--timeout", "0.01")
+        self.assertEqual(code, lab.NOTHING_YET)
+        self.assertIn("NOTHING YET", out)
+
+    def test_the_labs_own_scenes_pass(self):
+        scenes = lab.check_scenes(DEFAULT_SCENES.read_text(encoding="utf-8"), "scenes.json")
+        self.assertGreaterEqual(len(scenes), 10)
+
+    def test_broken_scenes_are_refused(self):
+        broken = [
+            [],
+            [dict(SCENE, title="")],
+            [dict(SCENE, id="A b")],
+            [dict(SCENE, questions=[])],
+            [SCENE, SCENE],
+            [dict(SCENE, setup=["start fly"])],
+            [dict(SCENE, setup=["wait 0"])],
+            [dict(SCENE, camera="below")],
+            [dict(SCENE, colour="red")],
+            [dict(SCENE, stage=[{"piece": "pool", "depth": 3}])],
+            [dict(SCENE, stage=[{"piece": "roof", "height": 1.25}])],
+            [dict(SCENE, stage=[{"piece": "lava"}])],
+        ]
+        for scenes in broken:
+            with self.subTest(scenes=scenes), self.assertRaises(lab.SceneError):
+                lab.check_scenes(json.dumps(scenes), "test")
+
+    def test_scenes_install_and_default_removes(self):
+        file = self.game / "mine.json"
+        file.write_text(json.dumps([dict(SCENE, stage=[{"piece": "roof", "height": 1.5}],
+                                         setup=["stand", "start sleep", "wait hold"])]), encoding="utf-8")
+        code, out = run("--game", str(self.game), "scenes", str(file))
+        self.assertEqual(code, 0, out)
+        self.assertEqual((self.folder / "scenes.json").read_text(encoding="utf-8"), file.read_text(encoding="utf-8"))
+        file.write_text("[]", encoding="utf-8")
+        self.assertEqual(run("--game", str(self.game), "scenes", str(file))[0], 1)
+        self.assertTrue((self.folder / "scenes.json").exists(), "a refused file must not replace the installed one")
+        run("--game", str(self.game), "scenes", "--default")
+        self.assertFalse((self.folder / "scenes.json").exists())
+
+
+if __name__ == "__main__":
+    unittest.main()

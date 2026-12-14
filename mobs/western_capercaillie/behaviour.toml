@@ -1,0 +1,125 @@
+# Western capercaillie: behaviour plan (docs/behaviour/plan-format.md). Nothing reads it yet.
+# The animal is described in behaviour.md and the card (mob.toml); this file says what the game
+# does with it. Lines marked `# estimate` are general knowledge, not from the card.
+# The main form is the cock; the card's `female` is the hen. A ground bird of old conifer forest
+# that bursts up to a low branch when startled, and whose cocks display at dawn in spring.
+
+archetype = "flier"
+
+[profile]
+mass = 4.0                      # estimate: cocks 3.5 to 5 kg; behaviour.md: the hen is half
+sex = "male"
+kinds = ["bird"]
+zones = ["tree"]                # roosts and escapes into trees
+social = { form = "alone" }     # hens with broods; cocks gather only at the lek
+active = "day"
+bold = 0.4                      # estimate: a displaying cock may stand up to a person
+defence = []
+escape = ["fly"]                # flies only to escape: a short burst up to a low branch
+senses = { sight = "good", eyes = "side", hearing = "good" }
+
+[profile.moves]
+ground = { walk = 0.43 }        # walk from profile.top
+fly = { fly = 9.8 }             # fly from profile.top
+
+[profile.top]                   # real top speeds in m/s; the top gaits are these scaled (style/profile.toml [speed])
+ground = 0.5                    # behaviour.md: 0.2 to 0.5 m/s feeding
+fly = 20                        # behaviour.md: short bursts of 10 to 20 m/s
+
+[profile.forms.female]
+sex = "female"
+mass = 2.0                      # behaviour.md: half the cock's weight
+bold = 0.15
+
+[profile.young]
+mass = 0.3                      # estimate: a chick of a few weeks
+follows = "female"
+months = 4                      # estimate
+
+[seasons]
+lek = "spring"
+
+[[diet]]
+source = "browse"
+where = ["ground", "tree"]      # pine shoots and needles
+
+[[diet]]
+source = "fruit"
+where = ["ground"]              # berries
+
+[[diet]]
+source = "insects"
+where = ["ground"]              # estimate: mostly the chicks
+
+[behaviours.feed]
+template = "feed"
+feed = { action = "graze" }
+move = { gait = "walk" }
+source = "browse"
+
+[behaviours.feed_berries]
+template = "feed"
+feed = { action = "graze" }
+move = { gait = "walk" }
+source = "fruit"
+starts = { all = [{ hunger_above = 0.3 }, { season = "summer" }] }
+
+# Startled, a burst of whirring wingbeats up to a low branch a few blocks away.
+[behaviours.flee]
+leave = { action = "take_off" }
+move = { gait = "fly" }
+arrive = { action = "land" }
+distance = [8, 30]
+into = "tree"
+
+# The cock's display: tail fanned, neck up, at dawn in spring.
+[behaviours.display]
+template = "call"
+call = { action = "display" }
+state = "courting"
+sends = "courting"
+starts = { all = [{ season = "lek" }, { sex_is = "male" }, { time_is = "dawn" }, { urge_above = 0.5 }] }
+
+# Two cocks at the lek face each other in display.
+[behaviours.lek_standoff]
+template = "interact"
+interaction = "lek_standoff"
+state = "courting"
+starts = { all = [{ season = "lek" }, { sex_is = "male" }, { urge_above = 0.7 }] }
+
+[[interaction]]
+name = "lek_standoff"
+other = { same_species = true, sex = "male" }
+state = "courting"
+steps = [
+  { both = { action = "display" }, until = { time = [5, 15] } },
+  { lighter = { gait = "walk" }, until = { moved = 6 } },
+]
+
+[behaviours.sleep]
+hold = { action = "sleep" }
+at = "roost"                    # old trees with horizontal branches
+starts = { any = [{ tired_above = 0.6 }, { time_is = "night" }] }
+
+[sounds]
+court    = { how = "The cock's song: clicks speeding up to a 'pop' like a cork and a whispered grinding", clip = "display" }
+call     = { how = "The hen's soft cackling", loud = "quiet" }
+alarm    = { how = "A loud clatter of wings on bursting up", clip = "take_off", loud = "loud", signal = "alarm" }
+wingbeat = { how = "Heavy whirring beats", clip = "fly" }
+contact  = { how = "The hen's clucks to her chicks" }
+hurt     = { how = "A croak" }
+
+[[wish]]
+name = "lek_fight"
+with = { mob = "western_capercaillie" }
+what = "Lek cocks fight, beating with the wings and pecking; there is no fight clip, so the standoff ends with the lighter walking off"
+
+[[wish]]
+name = "hens_visit_lek"
+with = { mob = "western_capercaillie" }
+what = "Hens come to the lek and choose a cock; needs an interaction with several others"
+
+[[wish]]
+name = "wild_cock"
+with = { mob = "western_capercaillie" }
+what = "Some cocks in spring attack people and dogs that come near; a warn and defend need a threat display and a strike clip it lacks"

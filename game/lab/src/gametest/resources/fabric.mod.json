@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "brutalvanilla-lab-test",
+  "version": "1.0.0",
+  "name": "BrutalVanilla lab tests",
+  "environment": "*",
+  "entrypoints": {
+    "fabric-gametest": ["brutalvanilla.lab.test.LabGameTest", "brutalvanilla.lab.test.HitShapeGameTest",
+      "brutalvanilla.lab.test.ReviewGameTest"],
+    "fabric-client-gametest": [
+      "brutalvanilla.lab.test.LabClientGameTest",
+      "brutalvanilla.lab.test.LabExitClientGameTest",
+      "brutalvanilla.lab.test.LabWorldClientGameTest"
+    ]
+  }
+}

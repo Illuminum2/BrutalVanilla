@@ -1,0 +1,398 @@
+# The archetypes: the behaviours a mob gets by naming one in its plan.
+# Draft 2 (docs/behaviour/design.md#7-inside-one-mob); a proposal, nothing reads it yet.
+#
+# A plan names one archetype (`archetype = "herd_grazer"`) and gets its behaviours. In the plan:
+#
+#   - [behaviours.<name>] with the name of an archetype behaviour changes single keys of it: each
+#     key the plan gives replaces the archetype's key of that name whole (a slot, `starts`, a
+#     number). If the plan gives another `template`, the archetype's entry is dropped and the
+#     plan's stands alone;
+#   - `<name> = false` under [behaviours] drops the behaviour;
+#   - a [behaviours.<name>] with a new name adds a behaviour.
+#
+# One table per archetype:
+#
+#   means         what kind of animal it is, in a line
+#   fill          the slots a plan must fill, as "<behaviour>.<slot>": the archetype leaves them
+#                 empty because the clip differs per mob. Gaits default to walk and run where a
+#                 slot takes a gait and the mob is a ground mob; a mob that lacks one fills it too
+#   behaviours    [<archetype>.behaviours.<name>] tables, written as in a plan
+#                 (docs/behaviour/plan-format.md#behaviours) with their defaults
+#
+# Variety comes from movement modes and single added behaviours, not from more archetypes; keep
+# them to about ten and never more than fourteen. A new archetype needs the owner's word.
+#
+# Every mob of the survey (docs/behaviour/survey.md) and its archetype, 62 mobs:
+#
+#   herd_grazer (14)  addax, alpine_chamois, alpine_ibex, cattle, common_ostrich, domestic_sheep,
+#                     donkey, dromedary, horse, plains_zebra, red_deer, reindeer,
+#                     reticulated_giraffe, saiga_antelope
+#   bold_grazer (7)   african_bush_elephant, bison, common_hippopotamus, moose, musk_ox,
+#                     white_rhinoceros, woolly_rhinoceros
+#   omnivore (3)      bear, polar_bear, wild_boar
+#   stalker (7)       domestic_cat, eurasian_lynx, lion, ocelot, sabre_toothed_tiger, sand_cat, tiger
+#   pack_hunter (3)   goblin, grey_wolf, spotted_hyena
+#   burrower (6)      alpine_marmot, badger, european_rabbit, fennec_fox, striped_skunk,
+#                     three_banded_armadillo
+#   water_hunter (6)  crocodile, eurasian_otter, great_white_shark, grey_seal, northern_pike, orca
+#   bank_dweller (6)  capybara, common_frog, eurasian_beaver, green_sea_turtle, platypus, walrus
+#   flier (6)         chicken, common_pipistrelle, european_herring_gull, heron, parrot,
+#                     western_capercaillie
+#   raptor (2)        golden_eagle, griffon_vulture
+#   climber (2)       brown_throated_sloth, red_squirrel
+#
+# Where the survey had an archetype of one or two mobs, the mob is now a general archetype plus
+# a mode or an added behaviour: cliff grazers and the running bird are herd grazers (the cliff
+# zone, a climb); farm animals are herd grazers (riding and taming are a later slice); the hippo
+# and the walrus warn and defend; the goblin is a pack hunter with a club; the burrowing foragers
+# are burrowers with a dig feed; pond, bank and sea grazers flee into water; every bird that flushes
+# is a flier, the bat too (it feeds on insects in the air).
+
+[herd_grazer]
+means = "A plant eater in a herd that watches, then runs: deer, antelope, horses, sheep"
+fill = ["graze.feed", "sleep.hold"]
+
+[herd_grazer.behaviours.graze]
+template = "feed"
+source = "grass"
+starts = { hunger_above = 0.3 }
+
+[herd_grazer.behaviours.wander]
+template = "wander"
+move = { gait = "walk" }
+starts = { idle = true }
+
+[herd_grazer.behaviours.follow_herd]
+template = "follow_group"
+move = { gait = "walk" }
+hurry = { gait = "run" }
+starts = { group_beyond = 12 }
+
+[herd_grazer.behaviours.alert]
+template = "alert"
+starts = { any = [{ threat_within = 24 }, { signal = "alarm" }] }
+ends = { any = [{ threat_gone = 10 }, { threat_within = 12 }] }
+
+[herd_grazer.behaviours.flee]
+template = "flee"
+move = { gait = "run" }
+starts = { any = [{ threat_within = 12 }, { hurt = 5 }, { group_state = "fleeing" }] }
+sends = "alarm"
+
+[herd_grazer.behaviours.sleep]
+template = "rest"
+wake = "hurry"
+wake_above = 0.4
+starts = { tired_above = 0.6 }
+
+[bold_grazer]
+means = "A large plant eater that stands and warns, then charges: elephants, bison, rhinos"
+fill = ["graze.feed", "warn.display", "defend.strike", "sleep.hold"]
+
+[bold_grazer.behaviours.graze]
+template = "feed"
+source = "grass"
+starts = { hunger_above = 0.3 }
+
+[bold_grazer.behaviours.wander]
+template = "wander"
+move = { gait = "walk" }
+starts = { idle = true }
+
+[bold_grazer.behaviours.follow_herd]
+template = "follow_group"
+move = { gait = "walk" }
+starts = { group_beyond = 16 }
+
+[bold_grazer.behaviours.alert]
+template = "alert"
+starts = { any = [{ threat_within = 16 }, { signal = "alarm" }] }
+ends = { threat_gone = 10 }
+
+[bold_grazer.behaviours.warn]
+template = "warn"
+starts = { threat_within = 10 }
+
+[bold_grazer.behaviours.defend]
+template = "defend"
+move = { gait = "run" }
+starts = { any = [{ threat_stays = 4 }, { hurt = 5 }] }
+ends = { beyond = 16 }
+
+[bold_grazer.behaviours.sleep]
+template = "rest"
+wake = "hurry"
+wake_above = 0.6
+starts = { tired_above = 0.6 }
+
+[omnivore]
+means = "A bold eater of many foods that warns before it fights and takes what is close: bears, boar"
+fill = ["forage.feed", "forage.source", "hunt.finish", "eat_kill.eat", "warn.display", "defend.strike", "sleep.hold"]
+
+[omnivore.behaviours.wander]
+template = "wander"
+move = { gait = "walk" }
+starts = { idle = true }
+
+[omnivore.behaviours.forage]
+template = "feed"
+starts = { hunger_above = 0.3 }
+
+[omnivore.behaviours.hunt]
+template = "chase"
+move = { gait = "run" }
+starts = { all = [{ hunger_above = 0.7 }, { prey_within = 16 }] }
+
+[omnivore.behaviours.eat_kill]
+template = "eat_kill"
+starts = { has_food = true }
+
+[omnivore.behaviours.warn]
+template = "warn"
+starts = { threat_within = 10 }
+
+[omnivore.behaviours.defend]
+template = "defend"
+move = { gait = "run" }
+starts = { any = [{ threat_stays = 4 }, { hurt = 5 }] }
+ends = { beyond = 16 }
+
+[omnivore.behaviours.sleep]
+template = "rest"
+wake = "hurry"
+wake_above = 0.5
+starts = { tired_above = 0.6 }
+
+[stalker]
+means = "A hunter alone or in a pride that stalks unseen and pounces from close: the cats"
+fill = ["hunt.approach", "hunt.strike", "hunt.finish", "eat_kill.eat", "sleep.hold"]
+
+[stalker.behaviours.wander]
+template = "wander"
+move = { gait = "walk" }
+starts = { idle = true }
+
+[stalker.behaviours.hunt]
+template = "stalk_and_pounce"
+chase = { gait = "run" }
+starts = { all = [{ hunger_above = 0.6 }, { prey_within = 24 }] }
+ends = { any = [{ spotted = true }, { time = [60, 90] }] }
+sends = "noise"
+
+[stalker.behaviours.eat_kill]
+template = "eat_kill"
+starts = { has_food = true }
+
+[stalker.behaviours.carry]
+template = "carry"
+move = { gait = "walk" }
+to = "cover"
+starts = { all = [{ has_food = true }, { not = { at_place = "cover" } }] }
+
+[stalker.behaviours.flee]
+template = "flee"
+move = { gait = "run" }
+starts = { any = [{ threat_within = 10 }, { hurt = 5 }] }
+
+[stalker.behaviours.sleep]
+template = "rest"
+wake = "hurry"
+wake_above = 0.4
+starts = { tired_above = 0.6 }
+
+[pack_hunter]
+means = "A hunter in a pack that runs prey down together: wolves, hyenas, goblin bands"
+fill = ["hunt.finish", "eat_kill.eat", "defend.strike", "sleep.hold"]
+
+[pack_hunter.behaviours.wander]
+template = "wander"
+move = { gait = "walk" }
+starts = { idle = true }
+
+[pack_hunter.behaviours.follow_pack]
+template = "follow_group"
+move = { gait = "walk" }
+hurry = { gait = "run" }
+starts = { group_beyond = 16 }
+
+[pack_hunter.behaviours.hunt]
+template = "chase"
+move = { gait = "run" }
+chase_max = 200
+time = [30, 90]
+starts = { all = [{ hunger_above = 0.6 }, { prey_within = 32 }] }
+sends = "noise"
+
+[pack_hunter.behaviours.eat_kill]
+template = "eat_kill"
+starts = { has_food = true }
+
+[pack_hunter.behaviours.defend]
+template = "defend"
+move = { gait = "run" }
+starts = { any = [{ hurt = 5 }, { signal = "distress" }] }
+ends = { beyond = 16 }
+
+[pack_hunter.behaviours.sleep]
+template = "rest"
+wake = "hurry"
+wake_above = 0.4
+starts = { tired_above = 0.6 }
+
+[burrower]
+means = "A small animal that lives from a burrow or den and dashes into it: marmots, rabbits, badgers"
+fill = ["feed.feed", "feed.source", "sleep.hold"]
+
+[burrower.behaviours.feed]
+template = "feed"
+home = "burrow"
+range = 20
+starts = { hunger_above = 0.2 }
+
+[burrower.behaviours.wander]
+template = "wander"
+move = { gait = "walk" }
+home = "burrow"
+range = 20
+starts = { idle = true }
+
+[burrower.behaviours.alert]
+template = "alert"
+starts = { any = [{ threat_within = 32 }, { signal = "alarm" }] }
+ends = { any = [{ threat_gone = 10 }, { threat_within = 12 }] }
+
+[burrower.behaviours.flee]
+template = "flee"
+move = { gait = "run" }
+to = "burrow"
+stay = [10, 60]
+starts = { any = [{ threat_within = 12 }, { hurt = 5 }, { group_state = "fleeing" }] }
+sends = "alarm"
+
+[burrower.behaviours.sleep]
+template = "rest"
+at = "burrow"
+starts = { tired_above = 0.6 }
+
+[water_hunter]
+means = "A hunter that lives in water and takes prey or fish there: crocodiles, otters, seals, pike, sharks"
+fill = ["wander.move", "hunt.move", "hunt.finish", "eat_kill.eat", "flee.move"]
+
+[water_hunter.behaviours.wander]
+template = "wander"
+stay_in = ["water"]
+starts = { idle = true }
+
+[water_hunter.behaviours.hunt]
+template = "chase"
+starts = { all = [{ hunger_above = 0.6 }, { prey_within = 16 }] }
+
+[water_hunter.behaviours.eat_kill]
+template = "eat_kill"
+starts = { has_food = true }
+
+[water_hunter.behaviours.surface]
+template = "surface"
+starts = { air_below = 0.2 }
+
+[water_hunter.behaviours.flee]
+template = "flee"
+into = "water"
+starts = { any = [{ threat_within = 8 }, { hurt = 5 }] }
+
+[bank_dweller]
+means = "A plant or small-food eater at the water's edge that escapes into water: beavers, capybaras, frogs, turtles"
+fill = ["feed.feed", "feed.source", "flee.move", "sleep.hold"]
+
+[bank_dweller.behaviours.feed]
+template = "feed"
+starts = { hunger_above = 0.3 }
+
+[bank_dweller.behaviours.wander]
+template = "wander"
+move = { gait = "walk" }
+starts = { idle = true }
+
+[bank_dweller.behaviours.alert]
+template = "alert"
+starts = { any = [{ threat_within = 20 }, { signal = "alarm" }] }
+ends = { any = [{ threat_gone = 10 }, { threat_within = 10 }] }
+
+[bank_dweller.behaviours.flee]
+template = "flee"
+into = "water"
+starts = { any = [{ threat_within = 10 }, { hurt = 5 }, { group_state = "fleeing" }] }
+sends = "alarm"
+
+[bank_dweller.behaviours.sleep]
+template = "rest"
+wake = "hurry"
+starts = { tired_above = 0.6 }
+
+[flier]
+means = "A bird or bat that feeds on the ground, in water or in the air and flies off from danger"
+fill = ["feed.feed", "feed.source", "flee.move", "sleep.hold"]
+
+[flier.behaviours.feed]
+template = "feed"
+starts = { hunger_above = 0.3 }
+
+[flier.behaviours.wander]
+template = "wander"
+move = { gait = "walk" }
+starts = { idle = true }
+
+[flier.behaviours.alert]
+template = "alert"
+starts = { any = [{ threat_within = 20 }, { signal = "alarm" }] }
+ends = { any = [{ threat_gone = 10 }, { threat_within = 12 }] }
+
+[flier.behaviours.flee]
+template = "flee"
+distance = [30, 100]
+starts = { any = [{ threat_within = 12 }, { hurt = 5 }] }
+sends = "alarm"
+
+[flier.behaviours.sleep]
+template = "rest"
+at = "roost"
+wake = "hurry"
+starts = { tired_above = 0.6 }
+
+[raptor]
+means = "A large bird that soars to find prey or carrion and comes down on it: eagles, vultures"
+fill = ["soar.move", "hunt.dive", "eat_kill.eat", "sleep.hold"]
+
+[raptor.behaviours.soar]
+template = "soar"
+starts = { all = [{ hunger_above = 0.3 }, { time_is = "day" }] }
+
+[raptor.behaviours.hunt]
+template = "stoop"
+starts = { all = [{ hunger_above = 0.5 }, { prey_within = 48 }] }
+
+[raptor.behaviours.eat_kill]
+template = "eat_kill"
+starts = { has_food = true }
+
+[raptor.behaviours.sleep]
+template = "rest"
+at = "roost"
+starts = { any = [{ tired_above = 0.6 }, { time_is = "night" }] }
+
+[climber]
+means = "A small animal that lives in trees and comes down little: squirrels, sloths"
+fill = ["feed.feed", "feed.source", "climb.move", "sleep.hold"]
+
+[climber.behaviours.feed]
+template = "feed"
+starts = { hunger_above = 0.3 }
+
+[climber.behaviours.climb]
+template = "climb"
+to = "tree"
+starts = { any = [{ threat_within = 12 }, { not = { in_zone = "tree" } }] }
+
+[climber.behaviours.sleep]
+template = "rest"
+starts = { tired_above = 0.6 }

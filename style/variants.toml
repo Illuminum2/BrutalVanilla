@@ -132,3 +132,44 @@ replaces = ["young"]
 [later.condition]
 means = "A passing state of the coat or skin: mud, wet fur, scars"
 replaces = ["muddy", "wet", "scarred"]
+
+[coats.rusty]
+kind = "place"
+means = "Reddish or tawny, for warm dry land"
+
+[coats.shadow]
+kind = "place"
+means = "Faint paler stripes between the dark ones, the pattern of a southern population"
+
+[coats.warm]
+kind = "place"
+means = "The colour of warm places (swamps, jungle), where vanilla gives the mob a warm variant"
+
+[coats.cold]
+kind = "place"
+means = "The colour of cold places (snow, mountains), where vanilla gives the mob a cold variant"
+
+[coats.salt]
+kind = "morph"
+means = "Grey flecked all over with white and black hairs, salt and pepper"
+
+[coats.gold]
+kind = "place"
+means = "Sandy golden, for deserts and dry sandy ground"
+replaces = ["sandy", "desert"]
+
+[coats.bay]
+kind = "morph"
+means = "A brown body with black points: mane, tail and lower legs"
+
+[coats.green]
+kind = "morph"
+means = "Mostly green plumage, with other colours only in small patches (a red forehead, blue flight feathers)"
+
+[coats.cyan]
+kind = "morph"
+means = "Blue or turquoise above and yellow below"
+
+[coats.indigo]
+kind = "morph"
+means = "Deep blue plumage all over, brighter than the blue-grey of grey"

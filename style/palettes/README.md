@@ -1,5 +1,9 @@
 # Palettes
 
+This directory is the source of truth for shared colour ramps. Edit a
+ramp here and check the assets that use it. Consumers can pin copies to
+a reviewed commit.
+
 Colour ramps for our textures, one `.hex` file per material: one `RRGGBB`
 per line, ordered dark to light, nothing else in the file. Blockbench,
 Aseprite and most pixel editors load it as a palette. Every colour in a
@@ -27,6 +31,8 @@ uses ([palette rule](../style-guide.md#textures)).
 | `goblin_skin_black.hex` | New | Black goblin skin, near-black olive grey, 6 shades: hue 110° to 70°, saturation 0.06 to 0.12, lightness 0.09 to 0.37 |
 | `marmot_fur.hex` | New | Alpine marmot fur, grizzled grey-brown, 8 shades: hue 16° to 37°, saturation 0.14 to 0.33, lightness 0.13 to 0.63; between `boar_bristle` and `bear_fur` |
 | `crocodile_scales.hex` | New | Olive crocodile scales, 7 shades: hue 93° to 50°, saturation 0.11 to 0.18, lightness 0.17 to 0.49 |
+| `sea_turtle_shell.hex` | New | Green sea turtle carapace, 7 shades dark cool olive to warm tan: hue 66° to 46°, saturation 0.15 to 0.35, lightness 0.13 to 0.53 |
+| `sea_turtle_skin.hex` | New | Sea turtle head and flipper skin, 6 shades cool dark grey to warm grey-tan: hue 180° to 41°, saturation 0.04 to 0.13, lightness 0.16 to 0.53 |
 | `crocodile_tooth.hex` | New | Crocodile teeth and claws, 4 shades: hue 42° to 47°, saturation 0.20 to 0.50, lightness 0.61 to 0.90 |
 | `crocodile_tongue.hex` | New | Crocodile tongue, 4 shades: hue 352° to 9°, saturation 0.28 to 0.46, lightness 0.42 to 0.68 |
 | `ibex_grey.hex` | New | Grey-white hair of an old ibex, 4 shades: hue 228° (cool, darkest) to 43° (warm, lightest), saturation 0.02 to 0.23, lightness 0.53 to 0.85 |
@@ -65,6 +71,10 @@ uses ([palette rule](../style-guide.md#textures)).
 | `meat_bone.hex` | New | Bone ends in meat cuts, 5 shades from cool grey to warm ivory: hue 219° to 51°, saturation 0.06 to 0.46, lightness 0.46 to 0.92 |
 | `meat_skin_bird.hex` | New | Raw plucked bird skin, pale yellowish, 5 shades: hue 20° to 48°, saturation 0.30 to 0.69, lightness 0.50 to 0.90 |
 | `meat_skin_dark.hex` | New | Dark skin on meat cuts (seal, walrus, orca, shark, beaver tail), near-black to mid grey, 6 shades: hue 225° (cool) to 39° (warm), saturation 0.05 to 0.09, lightness 0.09 to 0.60 |
+| `frog_skin.hex` | New | Common frog skin, orange-brown, 7 shades: hue 8° to 35°, saturation 0.34 to 0.54, lightness 0.13 to 0.65; between `bear_fur` and `squirrel_fur`, less red than the squirrel; the darkest two for blotches, the mask and the pupils |
+| `frog_skin_warm.hex` | New | Common frog warm coat, muddy pale grey-brown, 7 shades: hue 20° to 40°, saturation 0.10 to 0.20, lightness 0.17 to 0.69; greyer and lighter than `rhino_hide` |
+| `frog_skin_cold.hex` | New | Common frog cold coat, muted green, 7 shades: hue 160° (cool, dark) to 85° (warm, light), saturation 0.22 to 0.27, lightness 0.10 to 0.51; greener than `goblin_skin`, darker than `pike_scale`'s top |
+| `tadpole_skin.hex` | New | Common frog tadpole, near-black brown, 5 shades: hue 230° (darkest) to 35°, saturation 0.10 to 0.26, lightness 0.08 to 0.35; darker than the bottom of `frog_skin` |
 
 ## Adding a ramp
 
@@ -88,3 +98,19 @@ uses ([palette rule](../style-guide.md#textures)).
 | `lynx_fur_red.hex` | New | Reddish lynx coat (spotted variant), 7 shades: hue 10° to 34°, saturation 0.32 to 0.55, lightness 0.18 to 0.66 |
 | `lynx_fur_grey.hex` | New | Pale grey winter lynx coat (snow variant), 7 shades: hue 220° (cool) to 40° (warm), saturation 0.05 to 0.11, lightness 0.22 to 0.81 |
 | `sand_cat_fur.hex` | New | Sand cat coat, pale orange sand, 7 shades: hue 18° (cool) to 38° (warm), saturation 0.24 to 0.62, lightness 0.30 to 0.81; paler and more orange than `lynx_fur` |
+| `walrus_skin.hex` | New | Walrus skin, wrinkled cinnamon-brown with a pink cast, 7 shades: hue 352° (cool, darkest) to 27° (warm, lightest), saturation 0.14 to 0.48, lightness 0.17 to 0.69; pinker than `bear_fur`, warmer and lighter than `boar_snout` |
+| `tiger_fur.hex` | New | Tiger coat, vivid orange, 7 shades: hue 12° (deep red-brown) to 33° (golden), saturation 0.38 to 0.56, lightness 0.15 to 0.64; between `red_deer_coat` and `squirrel_fur` in saturation |
+| `hippo_hide.hex` | New | Common hippopotamus hide, purplish grey-brown, 7 shades: hue 255° (cool violet, darkest) to 25° (warm brown, lightest), saturation 0.09, lightness 0.15 to 0.60; beside `rhino_hide`, cooler and more violet |
+| `hippo_pink.hex` | New | Hippopotamus pink skin (creases, belly, round the eyes and ears, inside the mouth), 5 shades: hue 350° to 18°, saturation 0.20 to 0.36, lightness 0.33 to 0.72; duller than `crocodile_tongue` |
+| `chick_down.hex` | New | Chick down, olive-yellow to pale lemon, 5 shades: hue 54° to 47°, saturation 0.45 to 0.92, lightness 0.37 to 0.81 |
+| `chicken_comb.hex` | New | Chicken comb, wattles and face, 5 shades: hue 352° to 10°, saturation 0.62 to 0.84, lightness 0.23 to 0.61 |
+| `sheep_wool.hex` | New | Sheep wool, the layer the game tints with the dye colour, 6 near-neutral shades: hue 228° (cool) to 44° (warm), saturation 0.01 to 0.31 (barely tinted, so dyes stay clean), lightness 0.51 to 0.90 |
+| `sheep_skin.hex` | New | Sheep face, ears, legs and shorn skin, pale pinkish beige, 6 shades: hue 354° to 32°, saturation 0.12 to 0.40, lightness 0.31 to 0.84 |
+| `fennec_fur.hex` | New | Fennec fox coat, sandy fawn, 7 shades: hue 25° (dark, redder and greyer) to 40° (warm light), saturation 0.29 to 0.69, lightness 0.28 to 0.82; lighter and yellower than `lynx_fur`, less red than `squirrel_fur` |
+| `shark_grey.hex` | New | Great white shark back and flanks, 7 shades slate blue-grey to warm grey: hue 218° (cool) to 60° (warm), saturation 0.16 to 0.04, lightness 0.17 to 0.67 |
+| `lion_fur.hex` | New | Lion coat, tawny gold, 7 shades: hue 24° (cool, darkest) to 45° (warm, lightest), saturation 0.34 to 0.56, lightness 0.17 to 0.70; more yellow and saturated than `lynx_fur` |
+| `polar_fur.hex` | New | Polar bear coat, 7 shades from cool blue-grey shadow to warm cream: hue 222° to 47°, saturation 0.01 to 0.57, lightness 0.49 to 0.91; whiter and warmer at the top than `badger_white` and `eagle_white` |
+| `camel_coat.hex` | New | Dromedary coat, sandy tan, 7 shades: hue 18° (cool) to 39° (warm), saturation 0.26 to 0.50, lightness 0.20 to 0.74; browner and less orange than `sand_cat_fur` |
+| `parrot_red.hex` | New | Scarlet macaw red, 6 shades: hue 345° (cool crimson) to 14° (warm orange-red), saturation 0.58 to 0.86, lightness 0.17 to 0.60; brighter and more saturated than `capercaillie_red` |
+| `parrot_blue.hex` | New | Scarlet macaw flight feathers and tail tip, 5 shades: hue 232° (deep, violet-blue) to 203° (light sky blue), saturation 0.52 to 0.70, lightness 0.16 to 0.60; deeper than `cat_eye_blue` |
+| `parrot_green.hex` | New | Military macaw green (parrot's green coat, the blue-and-yellow macaw's crown), 5 shades: hue 160° (cool, blue-green) to 86° (warm, yellow-green), saturation 0.48 to 0.55, lightness 0.14 to 0.51 |

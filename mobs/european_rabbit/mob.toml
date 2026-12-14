@@ -1,0 +1,45 @@
+id = "european_rabbit"
+name = "European rabbit"
+rig = "quadruped"
+tier = "common"
+real_animal = "European rabbit (Oryctolagus cuniculus)"
+habitat = "Meadows, flower fields, woodland edges, deserts and snowy plains"
+size = { length = 0.5, height = 0.4, width = 0.3 }   # blocks, standing
+neighbours = ["rabbit", "fox", "chicken"]
+stage = "animated"
+source = "script"
+palettes = ["marmot_fur", "badger_white", "skunk_black", "sand_cat_fur", "badger_grey"]
+authors = ["AntonGschwendtner"]
+tools = "build.py with a coding agent"
+
+[animations]
+walk = "Slow hop while feeding: fore feet one after the other, both hind feet swing past together, back arching"
+run = "Dash away in a long bound, ears laid back, tail up showing the white scut"
+breathe = "The round body widens and narrows fast, about two breaths a second"
+graze = "Head down nibbling the grass, the jaw working fast (the loop), head up again"
+sleep = "Settles flat on the belly, legs tucked, ears laid back, breathing slowly (the loop); gets up and stretches"
+lookout = "Sits up tall on the haunches, forepaws at the chest, head turning in jerks (the loop); drops back down"
+alert = "Freezes low, head and ears up, drums both hind feet on the ground, then relaxes"
+ear_flick = "One long ear flicks back and returns"
+sniff = "The head lifts and the nose works the air in quick small nods"
+
+[play]
+graze = { loop = [0.6, 2.6], claims = ["head"] }
+sleep = { loop = [1.8, 7.8], hurry = { from = 8.8, to = 9.5, least = 0.4 }, claims = ["body", "head", "ear_right", "ear_left", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail"] }
+lookout = { loop = [0.55, 3.95], claims = ["body", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail"] }
+alert = { loop = [1.0, 2.0], claims = ["ear_right", "ear_left", "tail"] }
+ear_flick = { every = [3, 10] }
+sniff = { every = [6, 20] }
+
+[planned]
+groom = "Sits up and washes the face with both forepaws, then wipes down the ears"
+
+[forms]
+young = "kit with a round body, a large head and short ears"
+
+[coats]
+dark = "black coat; any place it lives"
+snow = "white coat; snowy places"
+spotted = "white with black patches; any place it lives"
+gold = "sandy golden coat; deserts"
+salt = "grey flecked coat; any place it lives"
