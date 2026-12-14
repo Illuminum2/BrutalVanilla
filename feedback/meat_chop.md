@@ -7,7 +7,7 @@
 ## What worked well
 
 - `claim`, `refs --add` and the `[axes]` card with `word` and `[combinations]` gave all 16 ids (with
-  `porkchop` and `cooked_porkchop`) at the first try, and `check` confirmed them against the drops table.
+  `porkchop` and `cooked_porkchop`) at the first try, and the drops table check had nothing to say.
 - The `close` warning. The contributor had the same complaint as the number: the pairs it named were the
   ones they asked to have told apart.
 - Asking about the ramps, the similar members and the rim in one `--questions-file`, with a draft already
@@ -42,6 +42,9 @@
 
 ## Problems found
 
+- The drops table is only checked by `check --all`, which had printed nothing after three minutes here and
+  ended without a result. I called `drops.check_drops` from Python instead. A `check <id>` that also
+  compares this item with the drops table, or a `check --items`, would save that.
 - `notes --resolve` still prints the change's path under `mobs/` for an item
   ([fang-notes-prints-mobs-path.md](fang-notes-prints-mobs-path.md)).
 - `item/meat_steak` and `item/meat_ribs` hold different versions of the same ramps; the second to merge
