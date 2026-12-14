@@ -39,7 +39,7 @@ final class ReviewPanel {
 	private static final int SHIP_CONFIRM_TICKS = 100;
 	private static final int MARGIN = 4;
 	private static final int PADDING = 4;
-	private static final int WIDTH = 240;
+	private static final int WIDTH = 150; // a narrow column, so the mob in the middle of the view stays free
 	private static final int BACKGROUND = 0xA0000000;
 	private static final int TITLE = 0xFFFFE070;
 	private static final int TEXT = 0xFFFFFFFF;
