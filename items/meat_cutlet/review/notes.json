@@ -9,6 +9,95 @@
     }
   ],
   "mob": "meat_cutlet",
-  "next": 1,
-  "notes": []
+  "next": 3,
+  "notes": [
+    {
+      "camera": null,
+      "created": "2026-12-14T07:24:09Z",
+      "model": null,
+      "number": 1,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-14T07:10:09Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Add them"
+              ],
+              "text": ""
+            },
+            "header": "New ramps",
+            "kind": "single",
+            "options": [
+              {
+                "description": "Use the four ramps as listed",
+                "label": "Add them",
+                "recommended": true
+              },
+              {
+                "description": "Say what to change",
+                "label": "Change them",
+                "recommended": false
+              }
+            ],
+            "question": "The cutlets need four new flesh ramps (5 shades each, dark to light, hue cooler in the dark shades). Raw pike be7c74 d7aca2 e7cec5 f1e2da f9f1ec (pink-white, mid 16°/0.42/0.84); cooked pike bda893 d7c9b7 eae3d7 f3efe7 f9f7f1 (opaque white, mid 38°/0.30/0.88); raw shark a26767 c19390 d8bbb6 e7d5d0 f2e8e4 (pink-grey, mid 8°/0.30/0.78); cooked shark a79381 c6b8a9 dfd7cd eae5dc f4f1eb (off-white). Bone meat_bone, pike skin pike_scale, shark skin meat_skin_dark, cooked crust meat_browning. Add these ramps?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-14T07:24:19Z",
+        "change": null,
+        "text": "Added the four ramps to style/palettes/ and its README; the icon uses them."
+      },
+      "stage": "icon",
+      "status": "resolved",
+      "text": ""
+    },
+    {
+      "camera": null,
+      "created": "2026-12-14T07:25:34Z",
+      "model": null,
+      "number": 2,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-14T07:24:19Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Skin is the rim"
+              ],
+              "text": ""
+            },
+            "header": "Rim",
+            "kind": "single",
+            "options": [
+              {
+                "description": "Keep it as drawn",
+                "label": "Skin is the rim",
+                "recommended": true
+              },
+              {
+                "description": "A darkest-step outline outside the skin",
+                "label": "Extra dark outline",
+                "recommended": false
+              }
+            ],
+            "question": "Should the sprite get a darker rim like vanilla's cod and salmon? On the cutlet the skin already forms a dark rim around the flesh, so I drew the skin as the outline and nothing outside it."
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-14T07:25:38Z",
+        "change": null,
+        "text": "Kept as drawn: the skin is the rim."
+      },
+      "stage": "icon",
+      "status": "resolved",
+      "text": ""
+    }
+  ]
 }
