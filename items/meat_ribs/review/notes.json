@@ -9,6 +9,97 @@
     }
   ],
   "mob": "meat_ribs",
-  "next": 1,
-  "notes": []
+  "next": 2,
+  "notes": [
+    {
+      "camera": null,
+      "created": "2026-12-14T07:22:17Z",
+      "model": null,
+      "number": 1,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-14T07:18:45Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Yes, add them"
+              ],
+              "text": ""
+            },
+            "header": "New ramps",
+            "kind": "single",
+            "options": [
+              {
+                "description": "Keep them; I can still change single ones by note",
+                "label": "Yes, add them",
+                "recommended": true
+              },
+              {
+                "description": "Tell me in Other what to change first",
+                "label": "No",
+                "recommended": false
+              }
+            ],
+            "question": "Only bison had flesh ramps so far. I made 32 new ones (meat_<animal>_raw and _cooked, 5 shades each) from the middle shades in the meat guide, with bison's ramp as the template; beef and pork sit at the vanilla beef and porkchop anchors. You see them as swatches under each member on the Icon tab. May I add them to style/palettes?"
+          },
+          {
+            "answer": {
+              "picked": [
+                "No rim"
+              ],
+              "text": ""
+            },
+            "header": "Rim",
+            "kind": "single",
+            "options": [
+              {
+                "description": "As now: the edges are shaded by light from the top left, like vanilla beef",
+                "label": "No rim",
+                "recommended": true
+              },
+              {
+                "description": "One texel of the darkest step around the outline",
+                "label": "Darker rim",
+                "recommended": false
+              }
+            ],
+            "question": "Vanilla meats have no dark outline around the sprite; the style guide has no rule for a sprite's rim yet. Should the ribs get a darker rim?"
+          },
+          {
+            "answer": {
+              "picked": [
+                "Fine as is"
+              ],
+              "text": ""
+            },
+            "header": "Similar members",
+            "kind": "single",
+            "options": [
+              {
+                "description": "They follow the guide's colours; the item name tells them apart",
+                "label": "Fine as is",
+                "recommended": true
+              },
+              {
+                "description": "I push the closest pairs further apart in hue and lightness",
+                "label": "Spread them apart",
+                "recommended": false
+              }
+            ],
+            "question": "Most animals are dark red meats, as the guide's table says, so many raw members look nearly alike in a slot (check warns e.g. rhino vs woolly rhino, venison vs reindeer). Is that fine for now?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-14T07:22:28Z",
+        "change": null,
+        "text": "Kept as answered: the 32 new flesh ramps are added to style/palettes with a row each in its README; no rim; the similar dark red members stay as they are."
+      },
+      "stage": "icon",
+      "status": "resolved",
+      "text": ""
+    }
+  ]
 }
