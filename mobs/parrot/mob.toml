@@ -1,0 +1,42 @@
+id = "parrot"
+name = "Parrot"
+rig = "bird"
+tier = "common"
+real_animal = "Scarlet macaw (Ara macao), the main coat; vanilla's other colours follow other parrots"
+habitat = "Jungle canopy and forest edges"
+size = { length = 0.5, height = 0.6, width = 0.3 }   # blocks, standing
+neighbours = ["parrot", "chicken"]
+stage = "animated"
+source = "script"
+palettes = ["parrot_red", "goblin_eye", "parrot_blue", "eagle_white", "heron_black", "parrot_green", "badger_grey"]
+authors = ["raphael"]
+tools = "build.py with a coding agent"
+
+[animations]
+walk = "A slow rolling waddle on alternating feet, the body tipping over the planted foot"
+breathe = "The body swells and settles, one breath in about 0.8 s"
+fly = "Flapping flight: fast, shallow wing beats, legs tucked, the tail steering"
+take_off = "A quick crouch, a spring and fast first wing beats"
+land = "Rears up with the tail fanned and wings braking, feet swung forward; touches down and folds its wings"
+eat_held = "Stands on one foot and holds the food to the bill with the other, biting and turning it (the loop)"
+preen = "Bill through the chest, under a wing and along the tail (the loop), then a rousing shake"
+sleep = "Perched on one leg, feathers puffed, the head turned back onto the back; slow breathing (the loop); wakes with a wing-and-leg stretch and a shake"
+dance = "Bobs its head to the beat and sways side to side, stepping in place (the loop)"
+perch = "On a player's shoulder: upright, feet together, the tail hanging straight down, breathing (the loop)"
+
+[play]
+fly = { claims = ["body", "wing_right", "wing_left"] }
+eat_held = { loop = [0.6, 2.6], claims = ["head", "leg_left"] }
+preen = { loop = [0.5, 4.1], claims = ["head"] }
+sleep = { loop = [2.2, 6.2], hurry = { from = 8.0, to = 9.6, least = 0.5 }, claims = ["body", "head", "tail", "wing_right", "wing_left", "leg_right", "leg_left"] }
+dance = { loop = [0.3, 4.3], claims = ["body", "head"] }
+perch = { loop = [0.6, 3.0], claims = ["body", "tail", "leg_right", "leg_left"] }
+
+[planned]
+climb = "Climbing and sidling along a branch, the bill gripping like a third hand"
+
+[coats]
+indigo = "deep blue plumage with yellow around the eye and bill, after the hyacinth macaw; jungle"
+green = "green plumage with red on the wing, after the military macaw; jungle"
+cyan = "blue above and yellow below, after the blue-and-yellow macaw; jungle"
+grey = "grey plumage with a yellow face and crest, after the cockatiel; jungle"

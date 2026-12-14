@@ -1,0 +1,363 @@
+{
+  "events": [
+    {
+      "at": "2026-12-09T07:37:31Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "de",
+      "stage": "concept"
+    },
+    {
+      "at": "2026-12-09T07:45:17Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "de",
+      "stage": "model"
+    },
+    {
+      "at": "2026-12-09T08:05:18Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "de",
+      "stage": "texture"
+    },
+    {
+      "at": "2026-12-09T08:40:18Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "de",
+      "stage": "animated"
+    },
+    {
+      "at": "2026-12-09T08:48:26Z",
+      "committed": "2026-12-09T08:52:02Z",
+      "kind": "ship",
+      "open_notes": [],
+      "page_lang": "de",
+      "stage": "animated"
+    }
+  ],
+  "mob": "african_bush_elephant",
+  "next": 5,
+  "notes": [
+    {
+      "camera": null,
+      "created": "2026-12-09T07:35:03Z",
+      "model": null,
+      "number": 1,
+      "page_lang": "de",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-09T07:34:23Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "graze and browse"
+              ],
+              "text": ""
+            },
+            "header": "Feeding",
+            "kind": "single",
+            "options": [
+              {
+                "description": "grass with the trunk, and leaves high up",
+                "label": "graze and browse",
+                "recommended": true
+              },
+              {
+                "description": "browse later",
+                "label": "graze only",
+                "recommended": false
+              },
+              {
+                "description": "against the vocabulary",
+                "label": "eat_ground as in the idea",
+                "recommended": false
+              }
+            ],
+            "question": "The idea asks for eat_ground, but the vocabulary keeps that name for meat-eaters. An elephant pulls grass from the ground with its trunk (graze) and strips leaves from trees (browse). Which feeding animations?"
+          },
+          {
+            "answer": {
+              "picked": [
+                "ear_flap (new)"
+              ],
+              "text": ""
+            },
+            "header": "Ears",
+            "kind": "single",
+            "options": [
+              {
+                "description": "both ears fan forward and fall back",
+                "label": "ear_flap (new)",
+                "recommended": true
+              },
+              {
+                "description": "one ear flicks back, as other mobs",
+                "label": "ear_flick",
+                "recommended": false
+              },
+              {
+                "description": "ear_flap and ear_flick",
+                "label": "both",
+                "recommended": false
+              }
+            ],
+            "question": "Elephants fan both ears slowly to cool; ear_flick (one ear back) does not show that. Add a new gesture ear_flap for it?"
+          },
+          {
+            "answer": {
+              "picked": [
+                "none now"
+              ],
+              "text": ""
+            },
+            "header": "Extras now",
+            "kind": "multiple",
+            "options": [
+              {
+                "description": "the trunk sucks water and curls to the mouth (new name)",
+                "label": "drink",
+                "recommended": false
+              },
+              {
+                "description": "throws water or dust over its back (new name)",
+                "label": "douse",
+                "recommended": false
+              },
+              {
+                "description": "the real charge: ears back, trunk curled, head low",
+                "label": "charge",
+                "recommended": false
+              },
+              {
+                "description": "all planned for later",
+                "label": "none now",
+                "recommended": true
+              }
+            ],
+            "question": "The idea also names drinking, spraying water and the mock charge before a real charge. The mock charge is warn and is made now. Which of these should be made now too, not later?"
+          },
+          {
+            "answer": {
+              "picked": [
+                "female",
+                "old",
+                "young"
+              ],
+              "text": ""
+            },
+            "header": "Forms",
+            "kind": "multiple",
+            "options": [
+              {
+                "description": "smaller, thinner tusks",
+                "label": "female",
+                "recommended": true
+              },
+              {
+                "description": "long heavy tusks, torn ears",
+                "label": "old",
+                "recommended": true
+              },
+              {
+                "description": "the calf: big head, no tusks",
+                "label": "young",
+                "recommended": true
+              }
+            ],
+            "question": "Which forms should be made after the main model? No coats: elephants are grey everywhere, and the red soil colour is a condition, not made for now."
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-09T07:35:19Z",
+        "change": "561b8c561db7",
+        "text": "Done as answered: graze and browse instead of eat_ground; the new gesture ear_flap (both ears, in style/animations.toml); drink and douse planned (new vocabulary names), charge and shake planned; forms female, old and young; no coats."
+      },
+      "stage": "concept",
+      "status": "accepted",
+      "text": ""
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": true,
+        "grid": false,
+        "height": 684,
+        "part": null,
+        "pitch": 11.0,
+        "time": 0.0,
+        "width": 1346,
+        "yaw": 46.0,
+        "zoom": 1.74
+      },
+      "created": "2026-12-09T07:43:25Z",
+      "model": "african_bush_elephant.bbmodel",
+      "number": 2,
+      "page_lang": "de",
+      "point": {
+        "cube": "ear_upper_left",
+        "face": "west",
+        "part": "body/head/ear_left",
+        "pivot": [
+          -12.0,
+          48.0,
+          -27.0
+        ],
+        "pixel": [
+          687,
+          235
+        ],
+        "position": [
+          -13.9,
+          40.67,
+          -20.69
+        ],
+        "side": "mob's left",
+        "texel": [
+          171,
+          119
+        ]
+      },
+      "reply": {
+        "at": "2026-12-09T07:44:07Z",
+        "change": "f3133db5ded4",
+        "evidence": {
+          "region": [
+            655,
+            203,
+            719,
+            267
+          ],
+          "region_changed": 0,
+          "region_pixels": 4096,
+          "view_changed": 3153,
+          "view_pixels": 920664
+        },
+        "text": "Ears 3 texels up: top y 48 -> 51 (head top 50, shoulder 52), lobe bottom y 24 -> 27; still seated 0.73 into the chest's side.",
+        "unverified": "the view did not change around the clicked point: 0/4096 px changed in the 64x64 region (655, 203)-(719, 267) around the clicked point, 3153/920664 px in the whole view"
+      },
+      "stage": "model",
+      "status": "accepted",
+      "text": "move the ears a bit up",
+      "version": {
+        "built": "2026-12-09T07:42:01Z",
+        "hash": "651e5ff29d2a"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "model"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 697,
+        "part": null,
+        "pitch": 3.0,
+        "time": 0.0,
+        "width": 1346,
+        "yaw": 50.0,
+        "zoom": 1.05
+      },
+      "created": "2026-12-09T07:48:17Z",
+      "model": "african_bush_elephant.bbmodel",
+      "number": 3,
+      "page_lang": "de",
+      "point": {
+        "cube": "ear_upper_left",
+        "face": "west",
+        "part": "body/head/ear_left",
+        "pivot": [
+          -12.0,
+          51.0,
+          -27.0
+        ],
+        "pixel": [
+          682,
+          259
+        ],
+        "position": [
+          -14.12,
+          42.14,
+          -19.12
+        ],
+        "side": "mob's left",
+        "texel": [
+          173,
+          120
+        ]
+      },
+      "reply": {
+        "at": "2026-12-09T07:49:57Z",
+        "change": "42079582df76",
+        "evidence": {
+          "region": [
+            650,
+            227,
+            714,
+            291
+          ],
+          "region_changed": 3400,
+          "region_pixels": 4096,
+          "view_changed": 14898,
+          "view_pixels": 938162
+        },
+        "text": "Ears now stand apart from the body: the outer side is smooth (no wrinkle net) and mostly shade 5 of rhino_hide_old, against a mean of 3.4 on the chest behind it; a dark rim of shade 2-3 runs along its back and lower edges and the top edge is a step darker; the inner side stays paler with dark veins."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "Make the ears a bit different from the body so they are more recognizable",
+      "version": {
+        "built": "2026-12-09T07:48:08Z",
+        "hash": "9fff0aba66d4"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 684,
+        "part": null,
+        "pitch": 5.0,
+        "time": 0.0,
+        "width": 1346,
+        "yaw": 43.0,
+        "zoom": 1.05
+      },
+      "created": "2026-12-09T07:52:11Z",
+      "model": "african_bush_elephant.bbmodel",
+      "number": 4,
+      "page_lang": "de",
+      "point": null,
+      "reply": {
+        "at": "2026-12-09T07:54:26Z",
+        "change": "0cd570b0bc2d",
+        "text": "Calmer hide: break_up shift 0.8 -> 0.65 in clumps 4 -> 6 texels wide, single off texels 2% -> 1%; the wrinkle net sparser (scale 2.5 -> 5, half the lines); the dust mottling broad and softer (amplitude 1.0 -> 0.9 at scale 3 -> 6). Shade changes between neighbouring texels on the flanks, top and legs: 48% -> 45%; no flat 6x6 block anywhere (check clean)."
+      },
+      "stage": "texture",
+      "status": "resolved",
+      "text": "Can you make it a bit less noisy so it doesn look as random",
+      "version": {
+        "built": "2026-12-09T07:49:39Z",
+        "hash": "01a689ed2f20"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    }
+  ]
+}

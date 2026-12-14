@@ -42,6 +42,11 @@ curve(anim, "beard", "rotation", x=wave(2, 4.0, -0.05))
   design the flicks came at the same moment of every loop, and nothing
   could be quieted on its own under an action. The sway is this clip,
   the flicks are gestures.
+- grey_seal: a seal's head hangs from a `neck` part, so the anchor is
+  the neck: `neck` x `wave(1.2, 4.0, 0.1)`, `head` y
+  `wave(5, 8.0) + wave(1.5, 2.0, 0.3)`. Keep the hind flippers out of
+  it: a second branch would muddle the anchor.
+- **A low reptile** (green sea turtle, 2026-12): head only, yaw 4 degrees over 8 s plus 1 over 2 s, nod 1.5 over 4 s with a 1-degree lowering.
 
 ## Examples
 
@@ -51,3 +56,15 @@ is the first: the figures above.
 The rhinoceros's (2026-12) is the figures above. Its old `idle` drifted
 4 degrees over 10 s with a nod of 1.5 over 5 s; asked on the page which
 to keep, the owner took the table's row.
+
+The otter (2026-12-09): the medium row, `x=wave(1.5, 3.0, 0.1), y=wave(4, 6.0) + wave(1, 2.0,
+0.3)` in 6 s.
+The hippopotamus's (2026-12): the rhinoceros's, slower (9 s loop), the
+drift 5 degrees.
+The domestic sheep's (2026-12): the head nods 1.5 degrees over 3 s and
+drifts 4 degrees side to side over 6 s with a 1.2 degree wobble of
+1.5 s on top, a loop of 6 s.
+The griffon vulture's (2026-12) is the first bird's: a bird holds its
+head still, but a vulture's long neck drifts. It keys the `neck` (the
+anchor), yaw 3 degrees over 8 s with a 1-degree wave over 2 s, a nod of
+1.5 over 4 s, and the head a little late, half as much.

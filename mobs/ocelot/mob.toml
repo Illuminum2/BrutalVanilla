@@ -1,0 +1,44 @@
+id = "ocelot"
+name = "Ocelot"
+rig = "quadruped"
+tier = "common"
+real_animal = "Ocelot (Leopardus pardalis)"
+habitat = "Jungle and dense wet forest"
+size = { length = 1, height = 0.55, width = 0.35 }   # blocks, standing
+neighbours = ["ocelot", "cat"]
+stage = "animated"
+source = "script"
+palettes = ["lynx_fur", "lynx_cream", "lynx_dark", "goblin_eye"]
+authors = ["MaxLettner"]
+tools = "build.py with a coding agent"
+
+[animations]
+walk = "Lateral four-beat cat walk, head low and steady, tail low"
+run = "A bounding gallop to flee or chase: head low, ears back, tail straight out"
+stalk = "Low and slow: bent legs, body and head low, placed steps with pauses"
+breathe = "The body widens and settles"
+sway = "The head drifts a little to each side and tilts"
+ear_flick = "An ear flicks back and returns"
+tail_swish = "The tail tip flicks to one side"
+sniff = "The head lifts and nods twice, working the air"
+alert = "Freezes with a forepaw lifted, head up, ears forward, then puts it down"
+pounce = "Crouch, hind-end wiggle (the loop), a leap with the forepaws reaching, landing on them"
+attack = "The bite after a pounce: the head draws back and snaps forward and down"
+eat_ground = "Crouched over a kill, tearing with the head tilted"
+sleep = "Lies down like a cat, chin on the forepaws, tail curled round; slow breathing (the loop); gets up and stretches"
+
+[planned]
+climb = "Climbing a tree trunk"
+
+[play]
+alert = { loop = [0.5, 1.9], claims = ["front_leg_right", "ear_right", "ear_left"] }
+pounce = { loop = [0.6, 1.6], claims = ["ear_right", "ear_left", "tail"] }
+attack = { claims = ["ear_right", "ear_left"], marks = { hit = 0.3 } }
+eat_ground = { loop = [1.0, 3.0], claims = ["head"] }
+sleep = { loop = [3.0, 8.2], hurry = { from = 10.1, to = 12.4, least = 1.0 }, claims = ["body", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "ear_right", "ear_left"] }
+ear_flick = { every = [3, 10] }
+tail_swish = { every = [4, 12] }
+sniff = { every = [6, 20] }
+
+[forms]
+young = "kitten with a large head, big paws and blurred markings"

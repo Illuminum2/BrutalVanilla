@@ -1,0 +1,42 @@
+id = "cattle"
+name = "Cattle"
+rig = "quadruped"
+tier = "common"
+real_animal = "Cattle (Bos taurus)"
+habitat = "Pastures and meadows near farms"
+size = { length = 2, height = 1.4, width = 0.7 }   # blocks, standing
+neighbours = ["cow", "sheep"]
+stage = "animated"
+source = "script"
+palettes = ["bear_fur", "badger_white", "crocodile_tongue", "badger_dark", "skunk_black", "red_deer_coat"]
+authors = ["Daniel Sonnleitner"]
+tools = "build.py with a coding agent"
+
+[animations]
+walk = "Slow lateral four-beat walk, the head nodding on every front footfall"
+trot = "Heavy diagonal trot for hurrying and for trotting off when hurt"
+run = "Short heavy gallop when hurt: head low, tail up"
+breathe = "The barrel swells and settles, one breath in about 3 s"
+sway = "The head drifts slowly to each side and nods, the ears after it"
+graze = "Head down, a tearing jerk, chewing nods (the loop), head up again"
+sleep = "Kneels on the forelegs, drops the hind end, sleeps with the head low beside the left shoulder (the loop), gets up hind end first"
+ear_flick = "An ear flicks back"
+tail_swish = "The tail swishes to one side and back, against flies"
+
+[play]
+graze = { loop = [1.35, 4.55], claims = ["head"] }
+sleep = { loop = [4.0, 10.0], hurry = { from = 12.8, to = 16.6, least = 1.2 }, claims = ["body", "neck", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "ear_right", "ear_left"] }
+ear_flick = { every = [3, 10] }
+tail_swish = { every = [4, 12] }
+
+[planned]
+chew = "Chewing the cud: a few slow sideways grinds of the head, standing or lying"
+
+[forms]
+male = "The bull: a barrel 14 wide, 12 deep and 24 long against 12, 11, 22; a thick crested neck above the head; thicker horns; a deeper dewlap; no udder"
+young = "The calf: 22 x 17 texels on legs 9 long, a short body (13), a large head, no horns, udder or dewlap"
+
+[coats]
+dark = "Black all over, the muzzle too (as Angus); any pasture"
+spotted = "White with broad black patches and a black head with a white blaze (as Holstein); temperate pastures"
+highland = "Red-brown all over, a forelock over the eyes and long horns sweeping out and up; cold hills"

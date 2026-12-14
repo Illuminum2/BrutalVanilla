@@ -1,0 +1,676 @@
+{
+  "events": [
+    {
+      "at": "2026-12-10T13:42:32Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "de",
+      "stage": "concept"
+    },
+    {
+      "at": "2026-12-10T13:56:59Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "de",
+      "stage": "model"
+    },
+    {
+      "at": "2026-12-10T14:03:36Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "de",
+      "stage": "texture"
+    },
+    {
+      "at": "2026-12-10T14:39:49Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "de",
+      "stage": "animated"
+    },
+    {
+      "at": "2026-12-10T14:50:01Z",
+      "committed": "2026-12-10T14:51:50Z",
+      "kind": "ship",
+      "open_notes": [],
+      "page_lang": "de",
+      "stage": "animated"
+    }
+  ],
+  "mob": "domestic_sheep",
+  "next": 10,
+  "notes": [
+    {
+      "camera": null,
+      "created": "2026-12-10T13:40:07Z",
+      "model": null,
+      "number": 1,
+      "page_lang": "de",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-10T13:39:46Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Dark face and legs"
+              ],
+              "text": ""
+            },
+            "header": "Dark coat",
+            "kind": "single",
+            "options": [
+              {
+                "description": "Like a Suffolk or Blackface: black face, ears and legs, the wool stays light so dyeing still works",
+                "label": "Dark face and legs",
+                "recommended": true
+              },
+              {
+                "description": "Natural chocolate-brown wool; every dye colour then comes out darker and muddier",
+                "label": "Dark brown wool",
+                "recommended": false
+              },
+              {
+                "description": "Leave the coat out; black and brown sheep come from the dye as in vanilla",
+                "label": "No dark coat",
+                "recommended": false
+              }
+            ],
+            "question": "The wool's colour is the game's dye tint, and vanilla already has naturally black and brown sheep as dye colours. What should the coat 'dark' be?"
+          },
+          {
+            "answer": {
+              "picked": [
+                "Short tail"
+              ],
+              "text": ""
+            },
+            "header": "Tail",
+            "kind": "single",
+            "options": [
+              {
+                "description": "A short tail hanging down, as most farm sheep have (docked); it swishes",
+                "label": "Short tail",
+                "recommended": true
+              },
+              {
+                "description": "The natural tail, down to the hocks",
+                "label": "Long tail",
+                "recommended": false
+              },
+              {
+                "description": "As vanilla; then no tail swish",
+                "label": "No tail",
+                "recommended": false
+              }
+            ],
+            "question": "Vanilla's sheep has no tail. Which tail should ours have?"
+          },
+          {
+            "answer": {
+              "picked": [
+                "Ram"
+              ],
+              "text": ""
+            },
+            "header": "Forms",
+            "kind": "multiple",
+            "options": [
+              {
+                "description": "Spiral horns, heavier neck",
+                "label": "Ram",
+                "recommended": true
+              },
+              {
+                "description": "Long legs, larger head, short tight wool",
+                "label": "Lamb",
+                "recommended": true
+              }
+            ],
+            "question": "Which forms should be made after the main model (the ewe)?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T13:40:24Z",
+        "change": "3ebdc462588a",
+        "text": "Done: coat dark = black face, ears and legs over light wool; a short hanging tail (the tail part, with tail_swish); forms: the ram only, the lamb is left out. Card and behaviour.md changed to match."
+      },
+      "stage": "concept",
+      "status": "accepted",
+      "text": ""
+    },
+    {
+      "camera": null,
+      "created": "2026-12-10T13:40:29Z",
+      "model": null,
+      "number": 2,
+      "original": "Doch auch noch lamm bei den Formen",
+      "page_lang": "de",
+      "point": null,
+      "reply": {
+        "at": "2026-12-10T13:40:42Z",
+        "change": "784c5e402a37",
+        "text": "Added: forms are now male (ram) and young (lamb: long legs, a larger head, short tight wool), both made after the main model. Card and behaviour.md changed."
+      },
+      "stage": "concept",
+      "status": "accepted",
+      "text": "Add the lamb to the forms too, after all",
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "concept"
+      }
+    },
+    {
+      "camera": null,
+      "created": "2026-12-10T13:51:46Z",
+      "model": null,
+      "number": 3,
+      "page_lang": "de",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-10T13:50:22Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Keep it"
+              ],
+              "text": ""
+            },
+            "header": "Size",
+            "kind": "single",
+            "options": [
+              {
+                "description": "Near the real ewe, as the ibex and musk ox are kept near theirs; the card's size is changed to match",
+                "label": "Keep it",
+                "recommended": true
+              },
+              {
+                "description": "About 19 texels long and the back at 14: a smaller, shorter-legged sheep",
+                "label": "Shrink to the card",
+                "recommended": false
+              }
+            ],
+            "question": "The model is 1.5 blocks long (1.375 without the tail), the back 1.0 high, the head 1.19, the wool 0.75 wide; the card says 1.2 x 0.9 x 0.5. A real ewe is about 1.2-1.5 m long with the head and 0.7-0.8 m at the withers, plus the wool. Which size?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T13:51:57Z",
+        "change": "d47f37e903b6",
+        "text": "Kept: the card's size is now 1.4 x 1.2 x 0.75 blocks (length without the tail, height to the top of the head, width of the wool); measured 1.375 x 1.19 x 0.75, so measured minus card is -0.03, -0.01, 0."
+      },
+      "stage": "model",
+      "status": "accepted",
+      "text": ""
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 684,
+        "part": null,
+        "pitch": 24.0,
+        "time": 0.0,
+        "width": 1346,
+        "yaw": 63.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-10T14:01:23Z",
+      "model": "domestic_sheep.bbmodel",
+      "number": 4,
+      "page_lang": "de",
+      "point": {
+        "cube": "wool_body",
+        "face": "up",
+        "part": "body/wool_body",
+        "pivot": [
+          0.0,
+          11.0,
+          0.0
+        ],
+        "pixel": [
+          690,
+          286
+        ],
+        "position": [
+          -5.22,
+          16.0,
+          -5.61
+        ],
+        "side": "top",
+        "texel": [
+          25,
+          12
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T14:02:05Z",
+        "change": "a8478fb03c12",
+        "evidence": {
+          "region": [
+            658,
+            254,
+            722,
+            318
+          ],
+          "region_changed": 1121,
+          "region_pixels": 4096,
+          "view_changed": 25896,
+          "view_pixels": 920664
+        },
+        "text": "Calmer wool: the locks are larger, soft clumps (noise scale 1.2 -> 2.5 texels, break_up scale 1.5 -> 3), less dithering (shift 0.9 -> 0.5) and fewer single specks (speckle 5% -> 1.5%). On the wool body: texels that differ from both neighbours 25% -> 18%, largest one-colour square on the flanks 2x2 -> 4x4, colours per flank 5 -> 4."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "Make the body texture less noisy so it looks more wooly",
+      "version": {
+        "built": "2026-12-10T13:59:53Z",
+        "hash": "b450b1b2661b"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 697,
+        "part": null,
+        "pitch": 21.0,
+        "time": 0.0,
+        "width": 1346,
+        "yaw": 20.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-10T14:01:41Z",
+      "model": "domestic_sheep.bbmodel",
+      "number": 5,
+      "page_lang": "de",
+      "point": {
+        "cube": "skull",
+        "face": "north",
+        "part": "body/neck/head",
+        "pivot": [
+          0.0,
+          15.0,
+          -9.0
+        ],
+        "pixel": [
+          658,
+          313
+        ],
+        "position": [
+          -2.47,
+          15.86,
+          -13.0
+        ],
+        "side": "front",
+        "texel": [
+          33,
+          29
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T14:02:46Z",
+        "change": "141b52f5f37b",
+        "evidence": {
+          "region": [
+            626,
+            281,
+            690,
+            345
+          ],
+          "region_changed": 857,
+          "region_pixels": 4096,
+          "view_changed": 19878,
+          "view_pixels": 938162
+        },
+        "text": "Eyes wrapped round the skull's front corners, so they show from the front and the side: each eye now 4 texels instead of 2 (2 on the front face, 2 on the side), at y 16, the dark pupil on the corner and the amber iris beside it on both faces. Skull front row 1: pupil iris . . iris pupil. The blink closes all 4. The skull side's colour warning is gone (8 -> 6 colours)."
+      },
+      "stage": "texture",
+      "status": "accepted",
+      "text": "Put the eyes in the front not just the side and make them a bit bigger",
+      "version": {
+        "built": "2026-12-10T13:59:53Z",
+        "hash": "b450b1b2661b"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": "graze",
+        "flat": false,
+        "grid": false,
+        "height": 628,
+        "part": null,
+        "pitch": 14.0,
+        "time": 2.7167,
+        "width": 1346,
+        "yaw": 75.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-10T14:28:30Z",
+      "model": "domestic_sheep.bbmodel",
+      "number": 6,
+      "original": "The neck shouldbnt seperate as much on graze or when it bends down",
+      "page_lang": "de",
+      "playback": {
+        "fps": 60,
+        "frame": 163,
+        "frames": 223,
+        "length": 3.7,
+        "playing": true
+      },
+      "point": {
+        "cube": "wool_body",
+        "face": "north",
+        "part": "body/wool_body",
+        "pivot": [
+          0.0,
+          11.0,
+          0.0
+        ],
+        "pixel": [
+          616,
+          318
+        ],
+        "position": [
+          1.6,
+          9.94,
+          -7.0
+        ],
+        "side": "front",
+        "texel": [
+          18,
+          20
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T14:33:40Z",
+        "change": "9a2fc7c61d0b",
+        "evidence": {
+          "region": [
+            584,
+            286,
+            648,
+            350
+          ],
+          "region_changed": 1830,
+          "region_pixels": 4096,
+          "view_changed": 4342,
+          "view_pixels": 845288
+        },
+        "text": "Added a hidden wool filler, wool_scruff (6 x 5 x 4), buried in the chest's wool behind the neck: it turns about half as far as the neck (graze -30 degrees against the neck's -55, sleep yaw -35 against -70), so the wool runs from the chest down to the lowered neck instead of the neck hanging off as a separate block. The woolly neck is 1 texel deeper at the back (6x6x5 -> 6x6x6), so the bare neck's back can no longer show through it. joints for graze: gap 0 at every joint; only the skull sinking 1.15 texels into its own throat at the bend remains."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "The neck should not separate as much when grazing or when it bends down",
+      "version": {
+        "built": "2026-12-10T14:25:41Z",
+        "hash": "8b25cbe884e8"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 163,
+        "playing": true,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": "graze",
+        "flat": false,
+        "grid": false,
+        "height": 641,
+        "part": null,
+        "pitch": 39.0,
+        "time": 1.7167,
+        "width": 1346,
+        "yaw": 67.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-10T14:30:59Z",
+      "model": "domestic_sheep.bbmodel",
+      "number": 7,
+      "original": "There is still a big cut here and it should be all white there",
+      "page_lang": "de",
+      "playback": {
+        "fps": 60,
+        "frame": 103,
+        "frames": 223,
+        "length": 3.7,
+        "playing": true
+      },
+      "point": {
+        "cube": "wool_scruff",
+        "face": "up",
+        "part": "body/wool_scruff",
+        "pivot": [
+          0.0,
+          12.0,
+          -3.0
+        ],
+        "pixel": [
+          614,
+          325
+        ],
+        "position": [
+          -1.77,
+          12.94,
+          -8.39
+        ],
+        "side": "top",
+        "texel": [
+          52,
+          26
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T14:35:11Z",
+        "change": "390a8cc009c5",
+        "evidence": {
+          "region": [
+            582,
+            293,
+            646,
+            357
+          ],
+          "region_changed": 3615,
+          "region_pixels": 4096,
+          "view_changed": 14835,
+          "view_pixels": 862786
+        },
+        "text": "The cut is closed further and painted white: the filler now turns -38 degrees with the neck's -55 (was -30), so the step between the chest's wool and the lowered neck is flatter; texels hidden at rest (what shows when the neck goes down) are no longer darkened as joints but painted like the fleece around them, and the filler's top is half a shade lighter, like the back. Repainted: 91% of the filler, 54% of the woolly neck (its hidden faces); the visible fleece elsewhere is 86% or more unchanged. joints for graze: gap 0."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "There is still a big cut here and it should be all white there",
+      "version": {
+        "built": "2026-12-10T14:29:24Z",
+        "hash": "1a58476ff657"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 103,
+        "playing": true,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": "graze",
+        "flat": false,
+        "grid": false,
+        "height": 628,
+        "part": null,
+        "pitch": 24.0,
+        "time": 1.9,
+        "width": 1346,
+        "yaw": 71.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-10T14:35:43Z",
+      "model": "domestic_sheep.bbmodel",
+      "number": 8,
+      "original": "still a white spot",
+      "page_lang": "de",
+      "playback": {
+        "fps": 60,
+        "frame": 114,
+        "frames": 223,
+        "length": 3.7,
+        "playing": false
+      },
+      "point": {
+        "cube": "wool_scruff",
+        "face": "up",
+        "part": "body/wool_scruff",
+        "pivot": [
+          0.0,
+          12.0,
+          -3.0
+        ],
+        "pixel": [
+          605,
+          293
+        ],
+        "position": [
+          -0.57,
+          12.65,
+          -8.38
+        ],
+        "side": "top",
+        "texel": [
+          51,
+          25
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T14:37:22Z",
+        "change": "93aa330989de",
+        "evidence": {
+          "region": [
+            573,
+            261,
+            637,
+            325
+          ],
+          "region_changed": 1918,
+          "region_pixels": 4096,
+          "view_changed": 2067,
+          "view_pixels": 845288
+        },
+        "text": "The white spot was the filler's top, which I had painted half a shade lighter in note 7: that is undone, so it now has the same shades as the fleece around it (84% of the filler unchanged against before note 7's lightening). The filler also turns a little further with the neck, -42 degrees (was -38), so the step is flatter. joints for graze: gap 0 at every joint of the filler; at 1.9 s the wool now runs from the chest to the neck without a lighter or darker patch. If you meant a hole you can see through, please point at it again."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "Still a white spot",
+      "version": {
+        "built": "2026-12-10T14:34:13Z",
+        "hash": "9cb59dd9d97c"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 114,
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": "graze",
+        "flat": false,
+        "grid": false,
+        "height": 628,
+        "part": null,
+        "pitch": 31.0,
+        "time": 1.9,
+        "width": 1346,
+        "yaw": 24.0,
+        "zoom": 6.99
+      },
+      "created": "2026-12-10T14:38:10Z",
+      "model": "domestic_sheep.bbmodel",
+      "number": 9,
+      "original": "make those white they shouldn't be brown beige",
+      "page_lang": "de",
+      "playback": {
+        "fps": 60,
+        "frame": 114,
+        "frames": 223,
+        "length": 3.7,
+        "playing": false
+      },
+      "point": {
+        "cube": "wool_scruff",
+        "face": "up",
+        "part": "body/wool_scruff",
+        "pivot": [
+          0.0,
+          12.0,
+          -3.0
+        ],
+        "pixel": [
+          524,
+          304
+        ],
+        "position": [
+          -0.63,
+          12.35,
+          -8.48
+        ],
+        "side": "top",
+        "texel": [
+          51,
+          25
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T14:39:30Z",
+        "change": "ccd4e6cb1f95",
+        "evidence": {
+          "region": [
+            492,
+            272,
+            556,
+            336
+          ],
+          "region_changed": 3411,
+          "region_pixels": 4096,
+          "view_changed": 164381,
+          "view_pixels": 845288
+        },
+        "text": "The brown-beige strip was the bare neck's skin: the filler's top lay in one plane with the bare neck's top (y 16), and match_flush gave the filler the neck's colours there. The filler is now a texel lower (6x5x4 -> 6x4x4, top at y 15), shares no plane with the neck, and its whole top is wool (shades 4 and 5 of sheep_wool). joints for graze: gap 0 at the filler's joints."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": "Make those white, they should not be brown-beige",
+      "version": {
+        "built": "2026-12-10T14:36:32Z",
+        "hash": "c625f0640823"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 114,
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    }
+  ]
+}

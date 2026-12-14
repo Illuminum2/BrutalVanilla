@@ -1,0 +1,43 @@
+id = "capybara"
+name = "Capybara"
+rig = "quadruped"
+tier = "common"
+real_animal = "Capybara (Hydrochoerus hydrochaeris)"
+habitat = "Banks of slow rivers, lakes, swamps and flooded grassland in warm places"
+size = { length = 1.25, height = 0.6, width = 0.45 }   # blocks, standing
+neighbours = ["pig", "rabbit", "axolotl"]
+stage = "animated"
+source = "script"
+palettes = ["bear_fur", "badger_dark", "boar_bristle", "lynx_fur"]
+authors = ["AntonGschwendtner"]
+tools = "build.py with a coding agent"
+
+[animations]
+walk = "Slow lateral-sequence walk, small head nod and body roll"
+run = "Gallop when fleeing to the water, body low and stretched"
+swim = "Dog paddle with all four feet, body low, only the top of the head above water"
+breathe = "Slow swell of the barrel body"
+sway = "Head drifts and nods slowly while standing"
+ear_flick = "One small round ear flicks back and returns"
+graze = "Forebody tips down, short neck lowered, cropping and chewing grass"
+sit = "Sits on the haunches like a dog, front legs straight, held for a long time"
+sleep = "Lies down on the belly, legs folded, chin on the ground; gets up slowly"
+alert = "Freezes, head up, ears forward, a short bark with a jerk of the head"
+
+[play]
+graze = { loop = [0.9, 3.7], claims = ["head"] }
+sit = { loop = [1.3, 5.3], claims = ["body", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left"] }
+sleep = { loop = [2.2, 8.2], hurry = { from = 10.0, to = 11.2, least = 0.6 }, claims = ["body", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "ear_right", "ear_left"] }
+alert = { loop = [1.0, 2.0], claims = ["ear_right", "ear_left"] }
+ear_flick = { every = [4, 12] }
+
+[planned]
+wallow = "Lying down and rolling in mud on the bank"
+
+[forms]
+female = "No morrillo (the dark bare scent gland on the snout); slightly heavier"
+young = "pup with a large head, a short body and paler, fluffier fur"
+
+[coats]
+dark = "dark chocolate-brown coat; individual variation within any group"
+pale = "sandy yellow-brown coat; individual variation within any group"

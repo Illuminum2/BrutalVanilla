@@ -45,7 +45,8 @@ item/               the item pipeline
   texts.js          the item's texts
   stages.js         the stages as tabs (concept, icon, held), restoring what a note was written on
   members.js        the members of the item's family: the chosen one, the one beside it
-  icon.js           the icon tab: the sprite large and in inventory slots, notes on texels
+  icon.js           the icon tab: the sprite large, the captioned slots in the grid by two axes or a set
+                    across folders, the vanilla neighbours, notes on texels
   concept.js        the concept tab
   item.css          the look of the item's parts
 ```

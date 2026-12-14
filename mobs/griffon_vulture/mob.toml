@@ -1,0 +1,42 @@
+id = "griffon_vulture"
+name = "Griffon vulture"
+rig = "bird"
+tier = "signature"
+real_animal = "Griffon vulture (Gyps fulvus)"
+habitat = "Cliffs, mountains and open dry hills"
+size = { length = 1.1, height = 1, width = 0.5 }   # blocks, standing
+neighbours = ["goat", "parrot"]
+stage = "animated"
+source = "script"
+palettes = ["marmot_fur", "badger_white", "lynx_cream", "boar_tusk", "badger_grey", "red_deer_coat"]
+authors = ["AntonGschwendtner"]
+tools = "build.py with a coding agent"
+
+[animations]
+walk = "Slow rolling stride on alternating feet, the body rolling over the planted foot"
+breathe = "The body widens and narrows; neck and head ride on it"
+sway = "Standing hunched: neck and head drift and nod a little"
+glide = "Soaring on still, spread wings, the finger feathers flexing, banking; the main flight"
+fly = "Heavy flapping flight: slow deep beats, the wing tips folding on the upstroke"
+take_off = "A crouch, two hops of run-up and hard downstrokes, neck forward"
+land = "Rears up, feet swung forward, two braking strokes, touches down and folds the wings"
+eat_ground = "Neck thrust deep into the carcass, tugs and pulls (the loop), swallows with the head up; wings half open"
+warn = "Squabble at food: neck low and forward, wings half raised, tail up, a hop at the rival with the beak open"
+bask = "Spreads its wings wide to the sun, finger feathers apart, tail fanned, holds it (the loop), folds again"
+sleep = "Perched: settles, neck sinks into the ruff, the bill on the chest (the loop); stretches the neck up long, arches the wings and shakes"
+
+[play]
+walk = { claims = ["body"] }
+fly = { claims = ["body", "wing_right", "wing_left"] }
+glide = { claims = ["body", "wing_right", "wing_left"] }
+eat_ground = { loop = [0.72, 3.12], claims = ["neck", "head"] }
+warn = { loop = [0.8, 2.8], claims = ["neck", "tail", "wing_right", "wing_left"] }
+bask = { loop = [1.4, 7.4], claims = ["body", "tail", "wing_right", "wing_left"] }
+sleep = { loop = [3.6, 9.6], hurry = { from = 12.5, to = 13.3, least = 0.4 }, claims = ["body", "neck", "head", "tail", "wing_right", "wing_left", "leg_right", "leg_left"] }
+
+[planned]
+run = "Two-footed hops with half-open wings, the walk's fast form at a carcass"
+preen = "Beak through the chest and wing feathers, then a rousing shake"
+
+[coats]
+juvenile = "Darker, rufous-brown and streaked, a brown ruff of long pointed feathers and a dark bill; birds in their first 5-7 years"

@@ -19,3 +19,7 @@ A way to mark a note as waiting for the open questions (for example
 `--resolve N --pending` or `--wait --after-questions`), so `--wait` blocks
 until the answers come, or a line in review.md saying to resolve such a
 note with a "pending the questions" reply.
+
+Again on the reindeer (2026-12-09): with note 4 open and a question asked about it, `notes --wait`
+returned at once with "ARRIVED: 1 open note(s)" and the unanswered question; waiting for the
+mtime of `review/notes.json` to change was the workaround (also in the bison's lessons).

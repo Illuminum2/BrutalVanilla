@@ -1,0 +1,760 @@
+{
+  "events": [
+    {
+      "at": "2026-12-11T21:49:32Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "concept"
+    },
+    {
+      "at": "2026-12-11T22:19:42Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "model"
+    },
+    {
+      "at": "2026-12-11T22:24:03Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "texture"
+    },
+    {
+      "at": "2026-12-11T22:40:00Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "animated"
+    },
+    {
+      "at": "2026-12-11T22:54:44Z",
+      "committed": "2026-12-11T22:55:19Z",
+      "kind": "ship",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "animated"
+    }
+  ],
+  "mob": "three_banded_armadillo",
+  "next": 12,
+  "notes": [
+    {
+      "camera": null,
+      "created": "2026-12-11T21:48:34Z",
+      "model": null,
+      "number": 1,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-11T21:48:26Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Only young (soft pale shell, bigger head)"
+              ],
+              "text": ""
+            },
+            "header": "Forms",
+            "kind": "single",
+            "options": [
+              {
+                "description": "",
+                "label": "Only young (soft pale shell, bigger head)",
+                "recommended": false
+              },
+              {
+                "description": "",
+                "label": "None",
+                "recommended": false
+              },
+              {
+                "description": "",
+                "label": "Young, and I will name a coat",
+                "recommended": false
+              }
+            ],
+            "question": "Which forms and coats should the armadillo get? Sexes look alike, and the species has one colour across its range."
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-11T21:48:40Z",
+        "change": null,
+        "text": "Kept [forms] young only (soft pale shell, larger head, short snout); no [coats]."
+      },
+      "stage": "concept",
+      "status": "accepted",
+      "text": ""
+    },
+    {
+      "camera": null,
+      "created": "2026-12-11T21:50:17Z",
+      "model": null,
+      "number": 2,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-11T21:49:55Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Twice life: about 0.5 long, 0.38 high, 0.38 wide (8 x 6 x 6 texels), smaller than the marmot"
+              ],
+              "text": ""
+            },
+            "header": "Size",
+            "kind": "single",
+            "options": [
+              {
+                "description": "",
+                "label": "Twice life: about 0.5 long, 0.38 high, 0.38 wide (8 x 6 x 6 texels), smaller than the marmot",
+                "recommended": false
+              },
+              {
+                "description": "",
+                "label": "The card's vanilla size: 0.7 x 0.5 x 0.45 (11 x 8 x 7 texels), as a rework of vanilla's armadillo",
+                "recommended": false
+              }
+            ],
+            "question": "Size before I build: the real animal is about 25 cm head and body, 15 cm high. The card's 0.7 x 0.5 x 0.45 blocks (vanilla armadillo size) is 2.8 times life and larger than our marmot (real 50 cm, model 0.81 long), which the style guide allows only with the owner's word (max 2x for small animals). Which size?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-11T21:52:16Z",
+        "change": "459aeffa8800",
+        "text": "Card size 0.7 x 0.5 x 0.45 -> 0.5 x 0.38 x 0.38 blocks; model 6 wide, 6 high at the shell (8 with ears), 9 nose to rump, 9.7 with tail"
+      },
+      "stage": "model",
+      "status": "resolved",
+      "text": ""
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": true,
+        "grid": false,
+        "height": 961,
+        "part": null,
+        "pitch": 9.0,
+        "time": 0.0,
+        "width": 781,
+        "yaw": 96.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-11T21:58:33Z",
+      "model": "three_banded_armadillo.bbmodel",
+      "number": 3,
+      "page_lang": "en",
+      "point": null,
+      "reply": {
+        "at": "2026-12-11T21:59:28Z",
+        "change": "4c77469b6d34",
+        "text": "Legs 1x3x1 showing 2 -> 1x2x1 showing 1: the shields now hang a texel lower (y 1..5, bands y 2..6), so the dome step stays on top and the shell skirts reach lower; front legs moved under the shoulder shield (z -2..-1). Head moved out flush in front of the shield (skull y 1..4, z -5..-3) to keep no shared planes. Tail 2x2x2 -> 2x1x2, still drooping 25 deg. Overall 0.38 x 0.38 x 0.74 blocks (nose to rump 10 texels)."
+      },
+      "stage": "model",
+      "status": "resolved",
+      "text": "Legs slightly too high, tail slightly too thick",
+      "version": {
+        "built": "2026-12-11T21:56:42Z",
+        "hash": "dd93f072b343"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "model"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": true,
+        "grid": false,
+        "height": 961,
+        "part": null,
+        "pitch": 7.0,
+        "time": 0.0,
+        "width": 781,
+        "yaw": 52.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-11T22:02:05Z",
+      "model": "three_banded_armadillo.bbmodel",
+      "number": 4,
+      "page_lang": "en",
+      "point": null,
+      "reply": {
+        "at": "2026-12-11T22:02:29Z",
+        "change": "b77841173a25",
+        "text": "Bands 6x4x3 at y 2..6 -> 6x5x3 at y 1..6: the middle block now reaches down to the shields' bottom (y 1), so the underside is level along all 7 texels; the top still steps 1 texel up at the bands (shields top y 5, bands y 6). Legs, head and tail unchanged."
+      },
+      "stage": "model",
+      "status": "resolved",
+      "text": "Hmm now the underside is too curved, the middle block should extend downwards almost as far as the other two body blocks",
+      "version": {
+        "built": "2026-12-11T21:59:16Z",
+        "hash": "39e0995dda12"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "model"
+      }
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": true,
+        "grid": false,
+        "height": 961,
+        "part": null,
+        "pitch": 3.0,
+        "time": 0.0,
+        "width": 781,
+        "yaw": 93.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-11T22:03:50Z",
+      "model": "three_banded_armadillo.bbmodel",
+      "number": 5,
+      "page_lang": "en",
+      "point": null,
+      "reply": {
+        "at": "2026-12-11T22:12:56Z",
+        "change": null,
+        "text": "Kept level, as answered in note 6: bands 6x5x3 at y 1..6, shields 6x4x2 at y 1..5; no change."
+      },
+      "stage": "model",
+      "status": "resolved",
+      "text": "The middle block extends 1-2 blocks too far downwards now",
+      "version": {
+        "built": "2026-12-11T22:02:23Z",
+        "hash": "7064d4dc2921"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "model"
+      }
+    },
+    {
+      "camera": null,
+      "created": "2026-12-11T22:12:49Z",
+      "model": null,
+      "number": 6,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-11T22:04:05Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Keep it level as now"
+              ],
+              "text": ""
+            },
+            "header": "Underside",
+            "kind": "single",
+            "options": [
+              {
+                "description": "",
+                "label": "1 texel above the shields again (bands y 2..6, shields y 1..5)",
+                "recommended": false
+              },
+              {
+                "description": "",
+                "label": "1 texel above, and the middle block a texel shorter on top too (bands y 2..5: no step on the back)",
+                "recommended": false
+              },
+              {
+                "description": "",
+                "label": "Keep it level as now",
+                "recommended": false
+              }
+            ],
+            "question": "Sizes are whole texels, so the middle block's bottom can only sit level with the shields (now: y 1) or 1 texel above them (the build before, which you found too curved: y 2). Which one, or something else?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-11T22:12:57Z",
+        "change": null,
+        "text": "Underside kept level (bands y 1..6)."
+      },
+      "stage": "model",
+      "status": "resolved",
+      "text": ""
+    },
+    {
+      "camera": {
+        "animation": null,
+        "flat": false,
+        "grid": false,
+        "height": 961,
+        "part": null,
+        "pitch": 10.0,
+        "time": 0.0,
+        "width": 781,
+        "yaw": 94.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-11T22:21:57Z",
+      "model": "three_banded_armadillo.bbmodel",
+      "number": 7,
+      "page_lang": "en",
+      "point": {
+        "cube": "ear_left",
+        "face": "west",
+        "part": "body/head/ear_left",
+        "pivot": [
+          -1.0,
+          4.0,
+          -5.0
+        ],
+        "pixel": [
+          170,
+          422
+        ],
+        "position": [
+          -2.43,
+          5.01,
+          -4.79
+        ],
+        "side": "mob's left",
+        "texel": [
+          18,
+          15
+        ]
+      },
+      "points": [
+        {
+          "cube": "ear_left",
+          "face": "west",
+          "part": "body/head/ear_left",
+          "pivot": [
+            -1.0,
+            4.0,
+            -5.0
+          ],
+          "pixel": [
+            170,
+            422
+          ],
+          "position": [
+            -2.43,
+            5.01,
+            -4.79
+          ],
+          "side": "mob's left",
+          "texel": [
+            18,
+            15
+          ]
+        },
+        {
+          "cube": "ear_right",
+          "face": "west",
+          "part": "body/head/ear_right",
+          "pivot": [
+            1.0,
+            4.0,
+            -5.0
+          ],
+          "pixel": [
+            201,
+            367
+          ],
+          "position": [
+            1.56,
+            5.54,
+            -4.39
+          ],
+          "side": "mob's left",
+          "texel": [
+            14,
+            15
+          ]
+        }
+      ],
+      "reply": {
+        "at": "2026-12-11T22:22:18Z",
+        "change": "7d3833dcc428",
+        "evidence": {
+          "region": [
+            138,
+            390,
+            202,
+            454
+          ],
+          "region_changed": 2514,
+          "region_pixels": 4096,
+          "regions": [
+            {
+              "region": [
+                138,
+                390,
+                202,
+                454
+              ],
+              "region_changed": 2514,
+              "region_pixels": 4096
+            },
+            {
+              "region": [
+                169,
+                335,
+                233,
+                399
+              ],
+              "region_changed": 2604,
+              "region_pixels": 4096
+            }
+          ],
+          "view_changed": 9135,
+          "view_pixels": 750541
+        },
+        "text": "Ears now lie back 35 deg (was 0) and splay 15 deg outward (was 20); their bottoms sink 0.67 texel into the skull, no contact with the shoulder shield. The ears' front (inner) face is painted a shade darker skin (rhino_hide 1) so they read as ears, not plates."
+      },
+      "stage": "texture",
+      "status": "resolved",
+      "text": "The ear parts look kind of odd and aren't angled backwards enough",
+      "version": {
+        "built": "2026-12-11T22:20:56Z",
+        "hash": "1579cb56e38d"
+      },
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": "roll_up",
+        "flat": false,
+        "grid": false,
+        "height": 862,
+        "part": null,
+        "pitch": 8.0,
+        "time": 5.0333,
+        "width": 781,
+        "yaw": 65.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-11T22:31:45Z",
+      "model": "three_banded_armadillo.bbmodel",
+      "number": 8,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 302,
+        "frames": 337,
+        "length": 5.6,
+        "playing": false
+      },
+      "point": null,
+      "reply": {
+        "at": "2026-12-11T22:32:42Z",
+        "change": "fff7860b2c99",
+        "text": "Head in the ball: turned 90 deg down about its pivot (it swung out forward and down while unrolling) -> drawn back 3 texels under the shoulder shield with a 25 deg tuck, so it slides in and out instead of swinging. Ears 55 -> 40 deg back, under the shield. Tail 75 -> 60 deg. Peek: head forward 1 texel and up to -15 deg. Sleep's ball changed the same way. Lowest point in the ball 0.03, peek 0.03, sleep 0.12 texel (nothing in the ground)."
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": "Roll up is kind of cursed, see if you can improve that a bit.",
+      "version": {
+        "built": "2026-12-11T22:29:40Z",
+        "hash": "1489af5ca31e"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 302,
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": "roll_up",
+        "flat": false,
+        "grid": false,
+        "height": 862,
+        "part": null,
+        "pitch": 10.0,
+        "time": 2.15,
+        "width": 781,
+        "yaw": 341.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-11T22:34:01Z",
+      "model": "three_banded_armadillo.bbmodel",
+      "number": 9,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 129,
+        "frames": 337,
+        "length": 5.6,
+        "playing": false
+      },
+      "point": {
+        "cube": "ear_right",
+        "face": "north",
+        "part": "body/head/ear_right",
+        "pivot": [
+          1.0,
+          4.0,
+          -5.0
+        ],
+        "pixel": [
+          343,
+          390
+        ],
+        "position": [
+          1.45,
+          4.5,
+          -1.12
+        ],
+        "side": "front",
+        "texel": [
+          13,
+          15
+        ]
+      },
+      "reply": {
+        "at": "2026-12-11T22:34:31Z",
+        "change": "c064922ce9c2",
+        "evidence": {
+          "region": [
+            311,
+            358,
+            375,
+            422
+          ],
+          "region_changed": 2264,
+          "region_pixels": 4096,
+          "view_changed": 59598,
+          "view_pixels": 673222
+        },
+        "text": "Ears in the ball: 40 -> 50 deg further back (85 in all), flat on the skull and under the shield; head 1 -> 0.5 texel up so they stay under it. Tail 60 -> 95 deg, tucked down and in under the hip shield. Shoulder and hip shields tip in 25 -> 15 deg (sleep's looser ball stays 15). Lowest point in the ball -0.08 texel."
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": "The ear pieces still clip through in rolled up, it should also tuck in the tail more, and it's general body pieces besides the middle should actually tuck in a tiny bit less",
+      "version": {
+        "built": "2026-12-11T22:32:19Z",
+        "hash": "4dc95c9e0057"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 129,
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": "roll_up",
+        "flat": false,
+        "grid": false,
+        "height": 862,
+        "part": null,
+        "pitch": 3.0,
+        "time": 5.6,
+        "width": 781,
+        "yaw": 267.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-11T22:35:25Z",
+      "model": "three_banded_armadillo.bbmodel",
+      "number": 10,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 336,
+        "frames": 337,
+        "length": 5.6,
+        "playing": false
+      },
+      "point": {
+        "cube": "hip_shield",
+        "face": "east",
+        "part": "body/shell_rear",
+        "pivot": [
+          0.0,
+          5.0,
+          2.0
+        ],
+        "pixel": [
+          228,
+          403
+        ],
+        "position": [
+          3.0,
+          4.11,
+          3.65
+        ],
+        "side": "mob's right",
+        "texel": [
+          16,
+          10
+        ]
+      },
+      "points": [
+        {
+          "cube": "hip_shield",
+          "face": "east",
+          "part": "body/shell_rear",
+          "pivot": [
+            0.0,
+            5.0,
+            2.0
+          ],
+          "pixel": [
+            228,
+            403
+          ],
+          "position": [
+            3.0,
+            4.11,
+            3.65
+          ],
+          "side": "mob's right",
+          "texel": [
+            16,
+            10
+          ]
+        },
+        {
+          "cube": "shoulder_shield",
+          "face": "east",
+          "part": "body/shell_front",
+          "pivot": [
+            0.0,
+            5.0,
+            -1.0
+          ],
+          "pixel": [
+            474,
+            383
+          ],
+          "position": [
+            3.0,
+            4.53,
+            -1.79
+          ],
+          "side": "mob's right",
+          "texel": [
+            0,
+            10
+          ]
+        }
+      ],
+      "reply": {
+        "at": "2026-12-11T22:35:46Z",
+        "change": "36d0ba52b392",
+        "evidence": {
+          "region": [
+            196,
+            371,
+            260,
+            435
+          ],
+          "region_changed": 0,
+          "region_pixels": 4096,
+          "regions": [
+            {
+              "region": [
+                196,
+                371,
+                260,
+                435
+              ],
+              "region_changed": 0,
+              "region_pixels": 4096
+            },
+            {
+              "region": [
+                442,
+                351,
+                506,
+                415
+              ],
+              "region_changed": 0,
+              "region_pixels": 4096
+            }
+          ],
+          "view_changed": 0,
+          "view_pixels": 673222
+        },
+        "text": "Shoulder and hip shields in the ball 15 -> 10 deg tipped in (the peek opens the front to 4 deg; sleep's ball also 10). At 5.6 s, the end of roll_up, both are back at 0 (rest). Lowest point in the ball -0.08 texel.",
+        "unverified": "the view did not change around any of the clicked points: around the clicked points: 1. 0/4096 px changed in the 64x64 region (196, 371)-(260, 435); 2. 0/4096 px changed in the 64x64 region (442, 351)-(506, 415), 0/673222 px in the whole view"
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": "These two parts should rotate in just a bit less",
+      "version": {
+        "built": "2026-12-11T22:34:16Z",
+        "hash": "43a8da980ea6"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 336,
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": "roll_up",
+        "flat": false,
+        "grid": false,
+        "height": 862,
+        "part": null,
+        "pitch": 11.0,
+        "time": 2.7833,
+        "width": 781,
+        "yaw": 307.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-11T22:38:26Z",
+      "model": "three_banded_armadillo.bbmodel",
+      "number": 11,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 167,
+        "frames": 337,
+        "length": 5.6,
+        "playing": false
+      },
+      "point": null,
+      "reply": {
+        "at": "2026-12-11T22:39:07Z",
+        "change": "05c82fd6d1aa",
+        "text": "The peek moved out of the hold: way in 0-0.5 s, hold shut and still 0.7-2.7 s (the loop section, was 0.7-4.7), then the way out starts with the peek (3.2-3.8 s) and unrolls by 4.6 s; clip 5.6 -> 4.8 s. Card, behaviour.md and the clip note say the same."
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": "The peak out should probably not be part of the hold loop",
+      "version": {
+        "built": "2026-12-11T22:35:35Z",
+        "hash": "1907ae1275c2"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 167,
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    }
+  ]
+}

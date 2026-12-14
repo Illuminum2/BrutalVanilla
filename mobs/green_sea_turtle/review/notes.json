@@ -1,0 +1,135 @@
+{
+  "events": [
+    {
+      "at": "2026-12-10T14:25:45Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "concept"
+    },
+    {
+      "at": "2026-12-10T14:27:33Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "model"
+    },
+    {
+      "at": "2026-12-10T14:31:51Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "texture"
+    },
+    {
+      "at": "2026-12-10T14:38:00Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "animated"
+    },
+    {
+      "at": "2026-12-10T14:44:52Z",
+      "committed": "2026-12-10T14:45:37Z",
+      "kind": "ship",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "animated"
+    }
+  ],
+  "mob": "green_sea_turtle",
+  "next": 2,
+  "notes": [
+    {
+      "camera": null,
+      "created": "2026-12-10T14:25:28Z",
+      "model": null,
+      "number": 1,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-10T14:24:53Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "No run"
+              ],
+              "text": ""
+            },
+            "header": "Run",
+            "kind": "single",
+            "options": [
+              {
+                "description": "leave it out; check keeps a warning",
+                "label": "No run",
+                "recommended": true
+              },
+              {
+                "description": "run = the same haul with shorter rests",
+                "label": "Hurried haul",
+                "recommended": false
+              }
+            ],
+            "question": "The quadruped rig wants a run, but a green sea turtle has no faster gait on land than its slow haul (about 0.15 blocks/s). What should we do?"
+          },
+          {
+            "answer": {
+              "picked": [
+                "young",
+                "male"
+              ],
+              "text": ""
+            },
+            "header": "Forms",
+            "kind": "multiple",
+            "options": [
+              {
+                "description": "dark hatchling, big head and flippers",
+                "label": "young",
+                "recommended": true
+              },
+              {
+                "description": "long thick tail past the shell",
+                "label": "male",
+                "recommended": true
+              }
+            ],
+            "question": "Which forms should be made after the main model (the nesting female)?"
+          },
+          {
+            "answer": {
+              "picked": [
+                "No"
+              ],
+              "text": ""
+            },
+            "header": "Coats",
+            "kind": "single",
+            "options": [
+              {
+                "description": "",
+                "label": "Yes",
+                "recommended": false
+              },
+              {
+                "description": "",
+                "label": "No",
+                "recommended": true
+              }
+            ],
+            "question": "Make the coat dark (the near-black East Pacific black turtle)?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-10T14:25:36Z",
+        "change": "84244f1d962b",
+        "text": "Done: no run (the rig's warning stays), forms young and male in the card, no coats."
+      },
+      "stage": "concept",
+      "status": "accepted",
+      "text": ""
+    }
+  ]
+}
