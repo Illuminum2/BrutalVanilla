@@ -4,7 +4,7 @@ what = "A rib chop of meat with its bone, raw or cooked, dropped by medium-sized
 neighbours = ["porkchop", "cooked_porkchop", "mutton", "cooked_mutton"]
 parts = ["icon"]
 stage = "icon"
-palettes = ["meat_addax_cooked", "meat_addax_raw", "meat_boar_cooked", "meat_boar_raw", "meat_bone", "meat_capybara_cooked", "meat_capybara_raw", "meat_chamois_cooked", "meat_chamois_raw", "meat_fat_cooked", "meat_fat_white", "meat_ibex_cooked", "meat_ibex_raw", "meat_mutton_cooked", "meat_mutton_raw", "meat_pork_cooked", "meat_pork_raw", "meat_saiga_cooked", "meat_saiga_raw"]
+palettes = ["cooked_porkchop", "meat_addax_cooked", "meat_addax_raw", "meat_boar_cooked", "meat_boar_raw", "meat_bone", "meat_capybara_cooked", "meat_capybara_raw", "meat_chamois_cooked", "meat_chamois_raw", "meat_fat_white", "meat_ibex_cooked", "meat_ibex_raw", "meat_mutton_cooked", "meat_mutton_raw", "meat_pork_cooked", "meat_pork_raw", "meat_saiga_cooked", "meat_saiga_raw"]
 authors = ["Daniel Sonnleitner"]
 tools = "icon.py with a coding agent"
 ids = "{state}_{source}_chop"
@@ -27,7 +27,7 @@ domestic_sheep = { flesh = "meat_mutton_raw", cooked = "meat_mutton_cooked", wor
 
 [axes.state]
 raw = { word = "" }
-cooked = { flesh = "@cooked", fat = "meat_fat_cooked" }
+cooked = { flesh = "@cooked", fat = "cooked_porkchop" }   # duller than meat_fat_cooked: the contributor wanted it less golden
 
 [combinations]
 domestic_pig.raw = "porkchop"
