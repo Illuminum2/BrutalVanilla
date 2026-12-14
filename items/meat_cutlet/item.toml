@@ -4,7 +4,7 @@ what = "A cross-cut steak of a large fish, raw or cooked: food dropped by pike a
 neighbours = ["cod", "salmon"]
 parts = ["icon"]
 stage = "icon"
-palettes = ["meat_pike_raw", "meat_pike_cooked", "meat_shark_raw", "meat_shark_cooked", "pike_scale", "meat_skin_dark", "meat_bone", "meat_browning"]
+palettes = ["meat_pike_raw", "meat_pike_cooked", "meat_shark_raw", "meat_shark_cooked", "pike_scale", "meat_skin_dark", "meat_bone"]
 authors = ["MaxLettner"]
 tools = "icon.py with a coding agent"
 ids = "{state}_{source}_cutlet"
@@ -14,7 +14,6 @@ mob_axis = "source"
 flesh = "meat_pike_raw"
 skin = "pike_scale"
 bone = "meat_bone"
-crust = "meat_browning"   # the cooked overlay only
 
 [axes.source]
 northern_pike = { word = "pike", cooked = "meat_pike_cooked" }
