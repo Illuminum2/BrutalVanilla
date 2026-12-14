@@ -11,10 +11,10 @@ and `cooked_chicken`, drawn from scratch.
 
 The bird lies on its back at vanilla chicken's angle: a plump, rounded
 body with the breast towards the viewer, both legs up, each ending in a
-bare bone knob. The breast shows the flesh; pale skin covers the legs
-and the edge of the body. Two legs and the full breast tell it from the
-drumstick (one leg) and from rabbit (long and lean). No plate, no
-garnish.
+bare bone knob. The breast is bare and shows the flesh; pale skin covers
+the legs and the edge of the body. A dark rim runs all round. Two legs
+and the full breast tell it from the drumstick (one leg) and from rabbit
+(long and lean). No plate, no garnish.
 
 Raw reads wet: clear flesh, pale yellowish skin, one or two highlights
 on the breast. Cooked reads matt: browner flesh, browned skin, darker
@@ -24,5 +24,7 @@ edges, no wet highlight.
 
 All members share one drawing. Each bird swaps its flesh ramp: chicken
 pale pink-cream, capercaillie dark red, heron dark red-brown, gull a
-little greyer. Cooked swaps in the bird's cooked flesh and turns the
-skin to browning; the bone stays.
+little greyer. A few added texels set single birds apart, such as the
+heron's longer leg bones; raw and cooked still share the outline. Cooked
+swaps in the bird's cooked flesh and turns the skin to browning; the
+bone stays.
