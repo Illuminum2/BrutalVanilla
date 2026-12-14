@@ -63,6 +63,14 @@ uses ([palette rule](../style-guide.md#textures)).
 | `cooked_salmon.hex` | Vanilla | Sampled from vanilla's `cooked_salmon` item texture, its 4 orange flesh shades only (skin, fins and eye left out): hue 17° to 21°, saturation 0.56 to 0.69, lightness 0.29 to 0.60 |
 | `meat_bison_raw.hex` | New | Raw bison flesh, deep red, 5 shades: hue 350° (cool) to 8° (warm), saturation 0.56 to 0.62, lightness 0.13 to 0.56; darker and less saturated than `beef` ([meat guide](../../docs/items/meat.md)) |
 | `meat_bison_cooked.hex` | New | Cooked bison flesh, dark brown, 5 shades: hue 10° to 22°, saturation 0.38 to 0.43, lightness 0.11 to 0.39; proposed by `cook meat_bison_raw`, adjusted by hand; a step darker than `cooked_beef` |
+| `meat_fat_white.hex` | New | White and cream fat of meat cuts, 5 shades: hue 346° (pinkish shadow) to 46° (warm cream), saturation 0.14 to 0.61, lightness 0.58 to 0.93 |
+| `meat_fat_yellow.hex` | New | Yellow fat (grass-fed and wild animals, bear, zebra), 5 shades: hue 25° to 48°, saturation 0.25 to 0.76, lightness 0.48 to 0.90 |
+| `meat_fat_blubber.hex` | New | Sea mammal blubber, cream with a pink cast, 5 shades: hue 350° to 36°, saturation 0.20 to 0.66, lightness 0.55 to 0.92 |
+| `meat_fat_cooked.hex` | New | Cooked fat of every animal, rendered golden, 5 shades: hue 25° to 45°, saturation 0.45 to 0.65, lightness 0.30 to 0.78 |
+| `meat_browning.hex` | New | The crust, grill lines and roasted skin of cooked meat, 5 shades: hue 16° to 28°, saturation 0.45 to 0.60, lightness 0.10 to 0.46; between `cooked_beef` and `cooked_chicken` |
+| `meat_bone.hex` | New | Bone ends in meat cuts, 5 shades from cool grey to warm ivory: hue 219° to 51°, saturation 0.06 to 0.46, lightness 0.46 to 0.92 |
+| `meat_skin_bird.hex` | New | Raw plucked bird skin, pale yellowish, 5 shades: hue 20° to 48°, saturation 0.30 to 0.69, lightness 0.50 to 0.90 |
+| `meat_skin_dark.hex` | New | Dark skin on meat cuts (seal, walrus, orca, shark, beaver tail), near-black to mid grey, 6 shades: hue 225° (cool) to 39° (warm), saturation 0.05 to 0.09, lightness 0.09 to 0.60 |
 | `meat_rabbit_raw.hex` | New | Raw rabbit flesh, pale pink, near vanilla's `rabbit`, 5 shades: hue 7° to 25°, saturation 0.33 to 0.87, lightness 0.39 to 0.91 ([meat guide](../../docs/items/meat.md)) |
 | `meat_rabbit_cooked.hex` | New | Cooked rabbit flesh, golden tan, near vanilla's `cooked_rabbit`, 5 shades: hue 18° to 36°, saturation 0.50 to 0.59, lightness 0.22 to 0.82; hand-built from the meat guide's estimate ([meat guide](../../docs/items/meat.md)) |
 | `meat_marmot_raw.hex` | New | Raw marmot flesh, medium dark red, far darker than `meat_rabbit_raw`, 5 shades: hue 351° to 13°, saturation 0.47 to 0.54, lightness 0.17 to 0.66 ([meat guide](../../docs/items/meat.md)) |
@@ -73,14 +81,6 @@ uses ([palette rule](../style-guide.md#textures)).
 | `meat_squirrel_cooked.hex` | New | Cooked squirrel flesh, light brown, 5 shades: hue 14° to 34°, saturation 0.42 to 0.44, lightness 0.17 to 0.72; hand-built from the meat guide's estimate ([meat guide](../../docs/items/meat.md)) |
 | `meat_armadillo_raw.hex` | New | Raw armadillo flesh, pale pink, pinker than `meat_rabbit_raw`, 5 shades: hue 351° to 18°, saturation 0.36 to 0.70, lightness 0.34 to 0.88 ([meat guide](../../docs/items/meat.md)) |
 | `meat_armadillo_cooked.hex` | New | Cooked armadillo flesh, pale tan, less golden than `meat_rabbit_cooked`, 5 shades: hue 20° to 38°, saturation 0.32 to 0.45, lightness 0.26 to 0.85; hand-built from the meat guide's estimate ([meat guide](../../docs/items/meat.md)) |
-| `meat_fat_white.hex` | New | White and cream fat of meat cuts, 5 shades: hue 346° (pinkish shadow) to 46° (warm cream), saturation 0.14 to 0.61, lightness 0.58 to 0.93 |
-| `meat_fat_yellow.hex` | New | Yellow fat (grass-fed and wild animals, bear, zebra), 5 shades: hue 25° to 48°, saturation 0.25 to 0.76, lightness 0.48 to 0.90 |
-| `meat_fat_blubber.hex` | New | Sea mammal blubber, cream with a pink cast, 5 shades: hue 350° to 36°, saturation 0.20 to 0.66, lightness 0.55 to 0.92 |
-| `meat_fat_cooked.hex` | New | Cooked fat of every animal, rendered golden, 5 shades: hue 25° to 45°, saturation 0.45 to 0.65, lightness 0.30 to 0.78 |
-| `meat_browning.hex` | New | The crust, grill lines and roasted skin of cooked meat, 5 shades: hue 16° to 28°, saturation 0.45 to 0.60, lightness 0.10 to 0.46; between `cooked_beef` and `cooked_chicken` |
-| `meat_bone.hex` | New | Bone ends in meat cuts, 5 shades from cool grey to warm ivory: hue 219° to 51°, saturation 0.06 to 0.46, lightness 0.46 to 0.92 |
-| `meat_skin_bird.hex` | New | Raw plucked bird skin, pale yellowish, 5 shades: hue 20° to 48°, saturation 0.30 to 0.69, lightness 0.50 to 0.90 |
-| `meat_skin_dark.hex` | New | Dark skin on meat cuts (seal, walrus, orca, shark, beaver tail), near-black to mid grey, 6 shades: hue 225° (cool) to 39° (warm), saturation 0.05 to 0.09, lightness 0.09 to 0.60 |
 | `frog_skin.hex` | New | Common frog skin, orange-brown, 7 shades: hue 8° to 35°, saturation 0.34 to 0.54, lightness 0.13 to 0.65; between `bear_fur` and `squirrel_fur`, less red than the squirrel; the darkest two for blotches, the mask and the pupils |
 | `frog_skin_warm.hex` | New | Common frog warm coat, muddy pale grey-brown, 7 shades: hue 20° to 40°, saturation 0.10 to 0.20, lightness 0.17 to 0.69; greyer and lighter than `rhino_hide` |
 | `frog_skin_cold.hex` | New | Common frog cold coat, muted green, 7 shades: hue 160° (cool, dark) to 85° (warm, light), saturation 0.22 to 0.27, lightness 0.10 to 0.51; greener than `goblin_skin`, darker than `pike_scale`'s top |
