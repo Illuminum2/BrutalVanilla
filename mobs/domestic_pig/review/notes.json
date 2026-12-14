@@ -27,10 +27,18 @@
       "open_notes": [],
       "page_lang": "de",
       "stage": "animated"
+    },
+    {
+      "at": "2026-12-14T06:58:58Z",
+      "committed": "2026-12-14T07:01:45Z",
+      "kind": "ship",
+      "open_notes": [],
+      "page_lang": "de",
+      "stage": "animated"
     }
   ],
   "mob": "domestic_pig",
-  "next": 5,
+  "next": 6,
   "notes": [
     {
       "camera": null,
@@ -351,6 +359,86 @@
       "view": {
         "fps": 60,
         "frame": 791,
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": "graze",
+        "flat": false,
+        "grid": false,
+        "height": 628,
+        "part": null,
+        "pitch": 71.0,
+        "time": 1.45,
+        "width": 1346,
+        "yaw": 80.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-14T06:55:10Z",
+      "model": "domestic_pig.bbmodel",
+      "number": 5,
+      "page_lang": "de",
+      "playback": {
+        "fps": 60,
+        "frame": 87,
+        "frames": 151,
+        "length": 2.5,
+        "playing": false
+      },
+      "point": {
+        "cube": "skull",
+        "face": "south",
+        "part": "body/head",
+        "pivot": [
+          0.0,
+          9.0,
+          -6.0
+        ],
+        "pixel": [
+          575,
+          334
+        ],
+        "position": [
+          0.2,
+          9.14,
+          -7.94
+        ],
+        "side": "back",
+        "texel": [
+          22,
+          30
+        ]
+      },
+      "reply": {
+        "at": "2026-12-14T06:58:32Z",
+        "change": "1a5c063ee984",
+        "evidence": {
+          "region": [
+            543,
+            302,
+            607,
+            366
+          ],
+          "region_changed": 1801,
+          "region_pixels": 4096,
+          "view_changed": 3354,
+          "view_pixels": 845288
+        },
+        "text": "Added a neck cube 6 x 6 x 3 (x -3..3, y 7..13, z -7..-4) to the head, behind the skull, flush with its top. At rest it sits inside the torso; at the graze's -30 head pitch the skull's top-back corner stood 1.9 texels in front of the torso with an open wedge behind it, now the neck fills that wedge up to y 13. Same for the boar; the piglet gets 4 x 4 x 2."
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": "the neck cuts out to much on graze maybe make another part",
+      "version": {
+        "built": "2026-12-10T15:39:20Z",
+        "hash": "beb35103c605"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 87,
         "playing": false,
         "sheet": false,
         "tab": "animated"

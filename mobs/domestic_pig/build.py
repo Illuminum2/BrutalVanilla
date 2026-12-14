@@ -78,6 +78,10 @@ def build(form=None):
     head = body.add(Part("head", pivot=size["head"]))
     skull = head.add(Box("skull", size["skull"])).attach(torso, "front", align=["bottom"], offset={"top": 1})
     snout = head.add(Box("snout", size["snout"])).attach(skull, "front", align=["bottom"], offset={"top": 1})
+    # The neck: behind the skull, inside the torso at rest; when the head dips to root (-30) or
+    # lifts, it swings out and fills the wedge that opens between the skull and the torso's front.
+    neck_l = 3 if size["skull"][2] >= 5 else 2
+    head.add(Box("neck", (size["skull"][0] - 2, size["skull"][1] - 1, neck_l))).attach(skull, "back", align=["top"])
     if size["tusks"]:   # a small part of their own, so the head keeps its boxes
         tusks = head.add(Part("tusks", pivot=snout.point("top")))
         for side in ("right", "left"):
