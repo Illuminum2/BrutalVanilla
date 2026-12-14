@@ -30,7 +30,7 @@
     }
   ],
   "mob": "dire_wolf",
-  "next": 11,
+  "next": 12,
   "notes": [
     {
       "camera": null,
@@ -800,6 +800,86 @@
         "fps": 60,
         "frame": 126,
         "playing": true,
+        "sheet": false,
+        "tab": "variants"
+      }
+    },
+    {
+      "camera": {
+        "animation": "eat_ground",
+        "flat": false,
+        "grid": false,
+        "height": 628,
+        "part": null,
+        "pitch": 8.0,
+        "time": 0.6833,
+        "width": 1346,
+        "yaw": 81.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-14T07:09:14Z",
+      "model": "dire_wolf.bbmodel:dark",
+      "number": 11,
+      "page_lang": "de",
+      "playback": {
+        "fps": 60,
+        "frame": 41,
+        "frames": 217,
+        "length": 3.6,
+        "playing": false
+      },
+      "point": {
+        "cube": "chest",
+        "face": "north",
+        "part": "body",
+        "pivot": [
+          0.0,
+          11.0,
+          0.0
+        ],
+        "pixel": [
+          554,
+          324
+        ],
+        "position": [
+          4.15,
+          9.9,
+          -9.28
+        ],
+        "side": "front",
+        "texel": [
+          9,
+          12
+        ]
+      },
+      "reply": {
+        "at": "2026-12-14T07:18:23Z",
+        "change": "9c40de29857c",
+        "evidence": {
+          "region": [
+            522,
+            292,
+            586,
+            356
+          ],
+          "region_changed": 487,
+          "region_pixels": 4096,
+          "view_changed": 595,
+          "view_pixels": 845288
+        },
+        "text": "New part 'neck' for every form: a 6x6x5 block (pup 4x3x3) hidden in the chest's front at rest (joints lists it as buried), pivot at its back. In eat_ground it tilts 36 degrees nose-down and comes 1.4 texels forward (pose neck=rot(-36) + pos(0, -0.2, -1.4)), about half the head's 58, so it fills the space between chest and lowered head. joints: neck to head gap 0, new penetration 0.96 at most; neck to chest gap 0. Its lower edge overlaps the front legs' tops by 1.7 inside the chest, not visible. check: 0 problems."
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": "put by the eat_ground animation another part in the neck so it doesn't looks like it got cuted off",
+      "version": {
+        "built": "2026-12-14T07:05:45Z",
+        "hash": "2d95e436be8c"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 41,
+        "playing": false,
         "sheet": false,
         "tab": "variants"
       }

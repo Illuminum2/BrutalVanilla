@@ -8,6 +8,7 @@ shoulders are at 15 (0.94 m) and its rump at 14.
 Part list (texels, w x h x l):
   body              chest 10x9x9, y 6..15: the deep chest with the neck ruff, 1 above the back (the hackles)
                     rump 8x7x8, y 7..14, behind it: narrower and lower, the back level
+    neck            6x6x5, y 9..15, hidden in the chest's front at rest; tilts out while feeding (note 11)
     head            skull 8x6x6, y 11..17 (note 5), 1 into the chest; muzzle 6x2x4 in front, y 12..14, tipped 12 deg nose-down with the jaw (note 6) (broad, heavy)
       jaw           the lower jaw 4x1x4 under the muzzle, narrower than it, y 11..12, hinged at its top back edge
       ear_right/left  2x3x1 on the skull's top outer corners, upright
@@ -50,7 +51,7 @@ import texture
 # neck pivot; k: the form's size against the adult's, for every move in texels in the poses.
 ADULT = dict(body=(0, 11, 0), chest=((10, 9, 9), (-5, 6, -9)), rump=((8, 7, 8), (-4, 7, 0)), head=(0, 14, -9),
              skull=(8, 6, 6), muzzle=(6, 2, 4), jaw=(4, 1, 4), ear=(2, 3, 1), front=(4, 7, 4), hind=(3, 8, 3),
-             tail=(4, 4, 9), k=1.0)
+             tail=(4, 4, 9), neck=(6, 6, 5), k=1.0)
 # The old wolf: the same body under a heavier head, the skull a texel deeper (its jaw line lower).
 OLD = {**ADULT, "skull": (8, 7, 6)}
 # The pup of a few months, about 0.6 of the adult: the back 9 high (the adult's 15), the body 11 long
@@ -58,7 +59,7 @@ OLD = {**ADULT, "skull": (8, 7, 6)}
 # small round ears 2x2, thick legs for its size (big paws), a short tail.
 PUP = dict(body=(0, 7, 0), chest=((8, 5, 6), (-4, 4, -6)), rump=((6, 4, 5), (-3, 5, 0)), head=(0, 8, -6),
            skull=(6, 6, 5), muzzle=(4, 2, 2), jaw=(2, 1, 2), ear=(2, 2, 1), front=(3, 5, 3), hind=(2, 6, 2),
-           tail=(2, 2, 5), k=0.65)
+           tail=(2, 2, 5), neck=(4, 3, 3), k=0.65)
 BODY = {None: ADULT, "old": OLD, "young": PUP}
 COATS = (None, "winter", "dark")   # the card's [coats]: textures painted by texture.paint(coat=...)
 MUZZLE_TIP = -12   # degrees nose-down at rest (note 6), as the badger's
@@ -118,7 +119,7 @@ def poses(hind_hips=HIND_HIPS, front_hips=FRONT_HIPS, k=1.0):
     howl = Pose(body=rot(3, about=HIND), head=rot(42) + at(0, 1.2, -1.0), jaw=rot(-12), tail=rot(-8)) | ears(rot(22))
     howl_high = howl | Pose(head=rot(48) + at(0, 1.4, -1.1), jaw=rot(-18))
     # eat_ground: braced over the kill, the front lowered, the head down at it.
-    feeding = Pose(body=rot(-6, about=HIND), head=rot(-58) + at(0, -2.2, -2.6), jaw=rot(-10), tail=rot(-6)) | ears(rot(8))
+    feeding = Pose(body=rot(-6, about=HIND), head=rot(-58) + at(0, -2.2, -2.6), neck=rot(-36) + at(0, -0.2, -1.4), jaw=rot(-10), tail=rot(-6)) | ears(rot(8))
     # sleep: lies down: the hind end first, then the front, the head laid on the forepaws turned a little
     # to the side, the tail brought round the flank.
     look_down = Pose(head=rot(-16))
@@ -152,6 +153,13 @@ def build(form=None):
     body = mob.add(Part("body", pivot=d["body"]))
     chest = body.add(Box("chest", d["chest"][0])).at(d["chest"][1])
     rump = body.add(Box("rump", d["rump"][0])).at(d["rump"][1])
+    # The neck (note 11): a filler part of its own, hidden in the chest's front at rest (joints lists
+    # it as buried); while feeding it tilts about its back edge, about half as far as the head, so the
+    # lowered head does not look cut off from the chest.
+    (cw, ch, cl), (cx, cy, cz) = d["chest"]
+    nw, nh, nl = d["neck"]
+    neck = body.add(Part("neck", pivot=(0, cy + ch - nh // 2, cz + nl)))
+    neck.add(Box("neck", d["neck"])).at((-nw // 2, cy + ch - nh, cz))
 
     head = body.add(Part("head", pivot=d["head"]))   # the neck, at the chest's front face inside the skull
     skull = head.add(Box("head", d["skull"])).attach(chest, "front", align=["top"], inset=1, offset={"top": 2})   # note 5: 1 higher

@@ -341,6 +341,11 @@ Dire wolf (2026-12): - **A faded sine at the seam** (dire wolf, 2026-12): the he
   2.6 forward (0.07) and the body 6 degrees down, which the contributor
   asked for; the front legs' tops then go 1.36 into the chest, hidden
   inside it.
+- **The lowered head looks cut off** (dire wolf, note 11): with the head
+  2.6 forward its flat back showed with nothing behind it. A neck filler
+  of its own (6x6x5, hidden in the chest's front, pivot at its back top
+  middle), `neck=rot(-36) + pos(0, -0.2, -1.4)` in the feeding pose,
+  fills it: neck to head gap 0, new penetration 0.96 at most.
 
 ## Examples
 
