@@ -24,9 +24,6 @@ sex = "male"
 mass = 2.8                      # estimate
 bold = 0.4                      # estimate: a rooster faces down small threats
 
-[profile.forms.young]
-mass = 0.1                      # the card's young form is the chick: same as [profile.young]
-
 [profile.young]
 mass = 0.1                      # estimate: a chick of a few weeks
 follows = "main"

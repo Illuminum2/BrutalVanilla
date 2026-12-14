@@ -18,8 +18,6 @@ senses = { sight = "fair", eyes = "front", hearing = "keen" }   # finds prey und
 [profile.moves]
 ground = { walk = 0.3, run = 1.9 }   # natural speeds; the real dash is about 8 blocks a second
 
-[profile.forms.young]           # the kit: shorter ears, a short muzzle
-
 [profile.young]
 mass = 0.4                      # estimate: a kit at the den in spring
 follows = "main"

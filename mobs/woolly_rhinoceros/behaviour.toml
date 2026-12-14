@@ -22,11 +22,6 @@ ground = { walk = 0.4, trot = 1.2, run = 2.6, charge = 3.0 }   # natural speeds;
 mass = 2200                     # estimate
 bold = 0.8
 
-[profile.forms.young]           # the card's young form: the same as [profile.young]
-mass = 150
-defence = []
-bold = 0.2
-
 [profile.young]
 mass = 150                      # estimate: like a living rhino's calf of a few months
 follows = "main"

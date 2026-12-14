@@ -25,8 +25,6 @@ swim = { swim = 0.3 }           # estimate: swims faster than it crawls
 [profile.forms.male]            # the orange shoulder patch
 sex = "male"
 
-[profile.forms.young]           # clings to the mother's belly
-
 [profile.young]
 mass = 0.6                      # estimate: a few weeks old, carried
 follows = "main"

@@ -25,9 +25,6 @@ swim = { swim = 0.6 }           # behaviour.md: about 0.6 cruising
 sex = "male"
 mass = 150                      # estimate: as the female
 
-[profile.forms.young]           # the card lists the hatchling as a form; drawn from profile.young
-                                # (the checker asks for an entry here, see the report)
-
 [profile.young]
 mass = 0.03                     # estimate: a hatchling
 follows = "main"                # hatchlings follow no one; the field is required (see the wish hatchlings)

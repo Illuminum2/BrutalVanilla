@@ -22,10 +22,8 @@ sex = "male"
 mass = 900                      # estimate (bulls 700 to 1100 kg)
 bold = 0.6                      # a bull holds its ground
 
-[profile.forms.young]          # the calf form of the card; what it is is in [profile.young]
-defence = ["group"]             # no horns
-
 [profile.young]
+defence = ["group"]
 mass = 80                       # estimate: a calf of a few months (35 to 45 kg at birth)
 follows = "main"
 months = 24                     # estimate

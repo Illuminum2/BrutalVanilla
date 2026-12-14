@@ -20,13 +20,11 @@ senses = { sight = "good", eyes = "side", hearing = "keen" }   # estimate; keen 
 [profile.moves]
 swim = { swim = 2.0 }           # behaviour.md: cruising 1.5 to 3 blocks a second
 
-# The card's form `young` is the calf; it is also the profile's young below. The form is listed
-# because the checker asks for every card form; its mass matches the young's.
 [profile.forms]
 female = { sex = "female", mass = 3500 }   # estimate
-young = { mass = 400, bold = 0.3 }         # estimate
 
 [profile.young]
+bold = 0.3
 mass = 400                      # estimate: a calf of some months
 follows = "female"
 months = 120                    # estimate; calves stay in their mother's pod for life

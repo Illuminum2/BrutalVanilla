@@ -23,9 +23,6 @@ swim = { swim = 1.0 }           # estimate: a slow dog paddle
 sex = "female"
 mass = 55                       # estimate: females a little heavier (behaviour.md)
 
-[profile.forms.young]           # the card lists young as a form; the young are drawn from profile.young
-                                # (the checker asks for an entry here, see the report)
-
 [profile.young]
 mass = 5                        # estimate: a pup of a few weeks
 follows = "female"

@@ -22,8 +22,6 @@ ground = { walk = 0.4, stalk = 0.15, run = 2.7 }   # walk and run natural; stalk
 mass = 260                      # estimate
 bold = 0.7                      # estimate: one sabre broken
 
-[profile.forms.young]           # the cub: its numbers are profile.young
-
 [profile.young]
 mass = 20                       # estimate: a cub of a few months
 follows = "main"

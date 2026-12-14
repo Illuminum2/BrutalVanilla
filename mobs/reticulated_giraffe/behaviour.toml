@@ -25,8 +25,6 @@ mass = 800                      # estimate (cows 700 to 1200 kg)
 mass = 1400                     # estimate
 bold = 0.5
 
-[profile.forms.young]           # the card names the calf a form; what differs is in [profile.young]
-
 [profile.young]
 mass = 150                      # estimate: a calf of a few months (about 60 kg at birth)
 follows = "female"

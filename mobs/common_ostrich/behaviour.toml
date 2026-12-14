@@ -23,10 +23,6 @@ sex = "female"
 mass = 100                      # estimate (females 90 to 110 kg)
 bold = 0.4                      # estimate
 
-[profile.forms.young]          # the chick form of the card; what it is is in [profile.young]
-defence = []
-bold = 0.1
-
 [profile.young]
 mass = 8                        # estimate: a chick of a few weeks walking with the adults
 follows = "main"                # estimate: the male leads the chicks

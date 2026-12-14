@@ -17,10 +17,8 @@ senses = { sight = "keen", eyes = "side", hearing = "good" }   # open dunes; est
 [profile.moves]
 ground = { walk = 0.7, trot = 1.5, run = 3.6 }   # the gaits' natural speeds
 
-[profile.forms.young]          # the calf form of the card; what it is is in [profile.young]
-defence = ["group"]             # no horns
-
 [profile.young]
+defence = ["group"]
 mass = 20                       # estimate: a calf of a few months (5 to 6 kg at birth)
 follows = "main"
 months = 18                     # estimate

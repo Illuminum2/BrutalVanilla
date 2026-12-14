@@ -26,11 +26,6 @@ mass = 3000                     # estimate (cows 2500 to 3500 kg)
 mass = 6500                     # estimate
 bold = 0.9
 
-[profile.forms.young]           # the card's young form: the same as [profile.young]
-mass = 300
-defence = ["group"]
-bold = 0.2
-
 [profile.young]
 mass = 300                      # estimate: a calf of a few months (about 100 kg at birth)
 follows = "female"

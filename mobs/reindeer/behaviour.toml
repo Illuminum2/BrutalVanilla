@@ -23,8 +23,6 @@ sex = "female"
 mass = 90                       # estimate (cows 80 to 120 kg)
 defence = ["antlers", "group"]  # both sexes carry antlers
 
-[profile.forms.young]           # the card names the calf a form; what differs is in [profile.young]
-
 [profile.young]
 mass = 25                       # estimate: a calf in its first summer (6 kg at birth)
 follows = "female"

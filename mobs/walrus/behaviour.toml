@@ -26,9 +26,6 @@ sex = "female"
 mass = 800                      # about two thirds of the bull (behaviour.md)
 bold = 0.5
 
-[profile.forms.young]           # the card lists the calf as a form; drawn from profile.young
-                                # (the checker asks for an entry here, see the report)
-
 [profile.young]
 mass = 150                      # estimate: a calf of a few months
 follows = "female"

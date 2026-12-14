@@ -17,8 +17,6 @@ senses = { sight = "good", eyes = "side", hearing = "good" }   # estimate
 [profile.moves]
 ground = { walk = 1.0, trot = 3.1, run = 6.3 }   # the gaits' natural speeds
 
-[profile.forms.young]           # the card names the foal a form; what differs is in [profile.young]
-
 [profile.young]
 mass = 80                       # estimate: a foal of a few months (about 45 kg at birth)
 follows = "main"

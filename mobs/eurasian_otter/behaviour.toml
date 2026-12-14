@@ -19,12 +19,8 @@ senses = { sight = "fair", eyes = "front", hearing = "good" }   # estimate
 ground = { walk = 0.2, run = 1.4 }   # natural speeds; behaviour.md gives up to about 3 for the bound
 swim = { swim = 1.0 }                # behaviour.md: about 1 m/s, faster in short bursts
 
-# The card's form `young` is the cub; it is also the profile's young below. The form is listed
-# because the checker asks for every card form; its mass matches the young's.
-[profile.forms]
-young = { mass = 3, bold = 0.1 }     # estimate
-
 [profile.young]
+bold = 0.1
 mass = 3                        # estimate: a cub following its mother
 follows = "main"
 months = 12                     # behaviour.md: cubs follow the mother for about a year

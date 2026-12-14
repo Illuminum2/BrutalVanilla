@@ -21,11 +21,6 @@ ground = { walk = 0.5, run = 1.9 }   # natural speeds; a real musk ox gallops up
 sex = "female"
 mass = 220                      # estimate (cows 180 to 280 kg)
 
-[profile.forms.young]           # the card's young form: the same as [profile.young]
-mass = 40
-defence = ["group"]
-bold = 0.2
-
 [profile.young]
 mass = 40                       # estimate: a calf in its first summer (about 10 kg at birth)
 follows = "female"

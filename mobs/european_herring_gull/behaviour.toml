@@ -22,9 +22,6 @@ ground = { walk = 0.3 }         # natural speed; behaviour.md gives 0.5 to 1
 swim = { swim = 0.6 }           # estimate: paddling
 fly = { fly = 10.0, glide = 9.0 }   # behaviour.md: flight about 10 blocks a second; glide an estimate
 
-[profile.forms.young]
-mass = 0.3                      # the card's young form is the chick: same as [profile.young]
-
 [profile.young]
 mass = 0.3                      # estimate: a downy chick walking about the colony
 follows = "main"

@@ -18,10 +18,8 @@ senses = { sight = "keen", eyes = "side", hearing = "good" }   # watches far dow
 [profile.moves]
 ground = { walk = 0.7, run = 3.6 }   # the gaits' natural speeds; the real animal runs 50 km/h
 
-[profile.forms.young]          # the kid form of the card; what it is is in [profile.young]
-defence = ["group"]             # horn buds only
-
 [profile.young]
+defence = ["group"]
 mass = 8                        # estimate: a kid in its first summer (2 to 3 kg at birth)
 follows = "main"
 months = 12                     # estimate

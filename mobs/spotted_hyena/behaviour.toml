@@ -17,8 +17,6 @@ senses = { sight = "good", eyes = "front", hearing = "keen" }   # estimate: hear
 [profile.moves]
 ground = { walk = 0.5, run = 2.2 }   # both natural; run is the lope (a gallop would be faster: a wish)
 
-[profile.forms.young]           # the near-black cub: its numbers are profile.young
-
 [profile.young]
 mass = 6                        # estimate: a cub of two months at the den
 follows = "main"

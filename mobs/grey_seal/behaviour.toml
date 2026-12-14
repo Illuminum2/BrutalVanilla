@@ -19,13 +19,11 @@ senses = { sight = "good", eyes = "front", hearing = "good" }   # estimate
 ground = { walk = 0.5, run = 1.1 }   # natural speeds, as behaviour.md gives
 swim = { swim = 2.0 }                # behaviour.md: about 2
 
-# The card's form `young` is the white pup; it is also the profile's young below. The form is
-# listed because the checker asks for every card form; its mass matches the young's.
 [profile.forms]
 female = { sex = "female", mass = 155 }   # estimate
-young = { mass = 30, bold = 0.1 }         # estimate: the pup at two weeks
 
 [profile.young]
+bold = 0.1
 mass = 30                       # estimate
 follows = "female"              # in life the pup stays on the beach and is left at about three weeks
 months = 48                     # estimate

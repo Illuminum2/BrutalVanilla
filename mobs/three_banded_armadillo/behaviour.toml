@@ -20,8 +20,6 @@ senses = { sight = "poor", eyes = "side", hearing = "fair" }   # estimate: forag
 [profile.moves]
 ground = { walk = 0.3, run = 0.8 }   # natural speeds
 
-[profile.forms.young]           # the pup with a soft pale shell
-
 [profile.young]
 mass = 0.3                      # estimate: a pup a few weeks old
 follows = "main"

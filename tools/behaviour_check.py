@@ -210,9 +210,13 @@ class Checker:
                 if natural and not natural / SPEED_SLACK <= speed <= natural * SPEED_SLACK:
                     self.warn(f"{key}.{gait}", f"{speed} is far from the gait's natural speed {natural:.1f}")
         forms = p.get("forms", {})
-        for form in self.card.forms - set(forms):
+        if "young" in forms:
+            self.error("profile.forms.young", "the young are described in profile.young only")
+        for form in self.card.forms - {"young"} - set(forms):
             self.error(f"profile.forms.{form}", "the card has this form; state what differs ({} if nothing)")
         for form, f in forms.items():
+            if form == "young":
+                continue
             key = f"profile.forms.{form}"
             if not self.expect(form in self.card.forms, key, "not a form of the card"):
                 continue
@@ -231,7 +235,7 @@ class Checker:
             if "mass" in young:
                 self.check_mass("profile.young.mass", young["mass"])
             if "follows" in young:
-                self.expect(young["follows"] in {"main"} | self.card.forms, "profile.young.follows", "the form it follows: main or a form of the card")
+                self.expect(young["follows"] in {"main"} | self.card.forms - {"young"}, "profile.young.follows", "the form it follows: main or a form of the card")
             self.check_in("profile.young.defence", young.get("defence", []), "defence")
 
     def check_mass(self, key, mass):

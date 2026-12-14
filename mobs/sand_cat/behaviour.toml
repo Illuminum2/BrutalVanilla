@@ -17,8 +17,6 @@ senses = { sight = "good", eyes = "front", hearing = "keen" }   # hunts by ear
 [profile.moves]
 ground = { walk = 0.4, stalk = 0.1, run = 2.2 }   # walk and run natural; stalk from behaviour.md (played by time)
 
-[profile.forms.young]           # the kitten: its numbers are profile.young
-
 [profile.young]
 mass = 0.6                      # estimate: a kitten met at the burrow
 follows = "main"

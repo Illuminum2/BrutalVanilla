@@ -17,8 +17,6 @@ senses = { sight = "good", eyes = "front", hearing = "good" }
 [profile.moves]
 ground = { walk = 0.4, stalk = 0.12, run = 2.4 }   # walk and run natural; stalk has no stride: estimate
 
-[profile.forms.young]           # the kitten: its numbers are profile.young
-
 [profile.young]
 mass = 1.5                      # estimate: a kitten of two months following its mother
 follows = "main"

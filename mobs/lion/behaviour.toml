@@ -26,8 +26,6 @@ bold = 0.7                      # estimate
 mass = 180                      # estimate
 bold = 0.9                      # estimate: the dark-maned old male
 
-[profile.forms.young]           # the cub: its numbers are profile.young
-
 [profile.young]
 mass = 15                       # estimate: a cub of three months, seen with the pride
 follows = "female"

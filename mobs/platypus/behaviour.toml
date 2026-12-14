@@ -20,9 +20,6 @@ senses = { sight = "poor", eyes = "side", hearing = "fair" }   # eyes and ears s
 ground = { walk = 0.2, run = 0.6 }   # natural speeds; behaviour.md gives 0.3 and up to 1
 swim = { swim = 0.4 }           # behaviour.md: about 0.4 cruising
 
-[profile.forms.young]           # the card lists the juvenile as a form; drawn from profile.young
-                                # (the checker asks for an entry here, see the report)
-
 [profile.young]
 mass = 1                        # estimate: out of the burrow at about 80 % of adult length
 follows = "main"

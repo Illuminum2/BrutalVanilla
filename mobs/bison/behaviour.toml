@@ -25,8 +25,6 @@ bold = 0.7                      # a cow with a calf is the quickest to charge; e
 [profile.forms.old]
 mass = 700                      # estimate
 
-[profile.forms.young]           # the card names the calf a form; what differs is in [profile.young]
-
 [profile.young]
 mass = 90                       # a calf of a few months, about a quarter of a cow (behaviour.md)
 follows = "female"

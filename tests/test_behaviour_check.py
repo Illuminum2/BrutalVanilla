@@ -65,6 +65,10 @@ class BrokenPlans(unittest.TestCase):
         found = self.check(self.plan[:start] + self.plan[self.plan.index("[profile.young]"):])
         self.assertIn("profile.forms.old", [k for k, _ in found])
 
+    def test_young_as_a_form_is_caught(self):
+        found = self.check(self.plan.replace("[profile.young]", "[profile.forms.young]\n\n[profile.young]"))
+        self.assertIn("profile.forms.young", [k for k, _ in found])
+
     def test_dropping_a_behaviour_removes_its_required_slot(self):
         start = self.plan.index("[behaviours.sleep]")
         end = self.plan.index("[behaviours.roar]")

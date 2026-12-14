@@ -19,9 +19,6 @@ senses = { sight = "fair", eyes = "side", hearing = "fair" }   # estimate: sees 
 ground = { walk = 0.8, run = 2.1 }   # natural speeds: short hops and long leaps
 swim = { swim = 0.5 }           # estimate: frog kicks
 
-[profile.forms.young]           # the card lists the tadpole as a form; drawn from profile.young
-                                # (the checker asks for an entry here, see the report)
-
 [profile.young]
 mass = 0.002                    # estimate: a tadpole
 follows = "main"                # tadpoles follow no one; the field is required (see the wish tadpole)

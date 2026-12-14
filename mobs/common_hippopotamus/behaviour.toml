@@ -23,11 +23,6 @@ swim   = { swim = 0.8 }         # estimate: bounces slowly along the bottom
 mass = 1800                     # estimate: the old bull
 bold = 0.95
 
-[profile.forms.young]           # the card's young form: the same as [profile.young]
-mass = 100
-defence = ["group"]
-bold = 0.2
-
 [profile.young]
 mass = 100                      # estimate: a calf of a few months (about 50 kg at birth, behaviour.md)
 follows = "main"

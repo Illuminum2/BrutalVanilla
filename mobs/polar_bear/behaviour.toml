@@ -23,10 +23,6 @@ swim   = { swim = 1.5 }         # estimate: about 2 m/s, paddling with the forep
 mass = 500                      # estimate: heavier
 bold = 0.8
 
-[profile.forms.young]           # the card's young form: the same as [profile.young]
-mass = 25
-defence = []
-
 [profile.young]
 mass = 25                       # estimate: a cub in its first spring out of the den
 follows = "main"

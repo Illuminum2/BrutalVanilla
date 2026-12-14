@@ -23,8 +23,6 @@ mass = 110                      # rams are 50 to 60 percent heavier (behaviour.m
 defence = ["horns", "group"]    # lateral spiral horns
 bold = 0.3                      # estimate
 
-[profile.forms.young]          # the lamb form of the card; what it is is in [profile.young]
-
 [profile.young]
 mass = 15                       # estimate: a lamb of a few weeks (3 to 5 kg at birth)
 follows = "main"                # follows the ewe

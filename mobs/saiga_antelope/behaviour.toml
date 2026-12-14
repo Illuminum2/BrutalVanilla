@@ -21,8 +21,6 @@ ground = { walk = 0.7, trot = 1.7, run = 3.2 }   # the gaits' natural speeds
 sex = "female"
 mass = 30                       # estimate (ewes 21 to 41 kg)
 
-[profile.forms.young]           # the card names the calf a form; what differs is in [profile.young]
-
 [profile.young]
 mass = 8                        # estimate: a calf in its first weeks (3.5 kg at birth)
 follows = "female"

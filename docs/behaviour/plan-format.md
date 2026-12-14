@@ -62,7 +62,8 @@ A plan has these top-level keys and nothing else.
 | `forms.<form>` | table | one per card form | what a form of the card (`[forms]` in `mob.toml`) differs in: `sex`, `mass`, `defence`, `bold`; `{}` when nothing | `[profile.forms.female]` |
 | `young` | table | yes | the young: `mass`, `follows` (`main` or a card form), `months` until grown; optional `defence`, `bold` | `{ mass = 15, follows = "female", months = 12 }` |
 
-The young are not a card form; the library draws them by scaling. Give
+The young are described here only. A card may list `young` under its
+forms for its looks; it gets no entry under `forms` in the plan. Give
 the young's mass at an age it is seen following (a few weeks or months),
 not at birth.
 

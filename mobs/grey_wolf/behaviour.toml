@@ -21,8 +21,6 @@ ground = { walk = 0.6, trot = 1.7, run = 3.9 }   # all three natural
 mass = 38                       # estimate
 bold = 0.7                      # estimate: the scarred leader
 
-[profile.forms.young]           # the pup: its numbers are profile.young
-
 [profile.young]
 mass = 8                        # estimate: a pup of three months out of the den
 follows = "main"

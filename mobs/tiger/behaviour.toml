@@ -22,8 +22,6 @@ swim = { swim = 0.8 }           # estimate: no stride; a strong swimmer
 mass = 190                      # estimate: bonier
 bold = 0.6                      # estimate
 
-[profile.forms.young]           # the cub: its numbers are profile.young
-
 [profile.young]
 mass = 15                       # estimate: a cub of three months following its mother
 follows = "main"

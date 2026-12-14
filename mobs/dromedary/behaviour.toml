@@ -17,8 +17,6 @@ senses = { sight = "good", eyes = "side", hearing = "good" }   # estimate
 [profile.moves]
 ground = { walk = 1.1, run = 3.7 }   # the gaits' natural speeds; run is the pace
 
-[profile.forms.young]           # the card names the calf a form; what differs is in [profile.young]
-
 [profile.young]
 mass = 60                       # estimate: a calf of a few months (about 35 kg at birth)
 follows = "main"

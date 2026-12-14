@@ -18,8 +18,6 @@ senses = { sight = "good", eyes = "side", hearing = "good" }
 [profile.moves]
 ground = { walk = 0.4, run = 2.6 }   # natural speeds; the real dash is about 10 blocks a second
 
-[profile.forms.young]           # the kit, out of the burrow at about three weeks
-
 [profile.young]
 mass = 0.3                      # estimate: a kit a few weeks old
 follows = "main"
