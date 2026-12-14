@@ -1,0 +1,89 @@
+# Northern pike: behaviour plan (docs/behaviour/plan-format.md). Nothing reads it yet.
+# The animal is described in behaviour.md and the card (mob.toml); this file says what the game
+# does with it. Lines marked `# estimate` are general knowledge, not from the card.
+#
+# A fish: it never leaves the water and breathes with its gills, so it has no surfacing. Its
+# catch is swallowed whole in the strike, so it has no eating at a kill.
+
+archetype = "water_hunter"
+behaviours.surface = false      # gills
+behaviours.eat_kill = false     # swallows the catch whole in the strike; no eating clip
+
+[profile]
+mass = 5                        # estimate (2 to 10 kg)
+sex = "any"
+kinds = ["fish", "carnivore"]
+social = { form = "alone" }
+active = "day"                  # estimate: hunts by sight, most at dawn and dusk
+bold = 0.4
+defence = []
+senses = { sight = "good", eyes = "front", hearing = "poor" }   # estimate
+
+[profile.moves]
+swim = { swim = 3.4 }           # swim from profile.top; one gait for cruise and burst
+
+[profile.top]                   # real top speeds in m/s; the top gaits are these scaled (style/profile.toml [speed])
+swim = 4                        # estimate: the strike's burst; behaviour.md gives a cruise of about 0.3
+
+[profile.young]
+mass = 0.05                     # estimate: a fry of a few weeks
+follows = "main"                # not so in life: the fry are on their own from hatching
+months = 24                     # estimate
+
+[[diet]]
+takes = "animal"
+mass = [0.01, 2]                # estimate: smaller fish, frogs, ducklings
+where = ["water"]
+how = "strike"
+prefers = [{ kind = "fish" }]
+own_species = true              # estimate: pike take smaller pike
+
+[[diet]]
+source = "water_catch"
+where = ["water"]
+
+[behaviours.wander]
+move = { gait = "swim" }
+range = 16                      # estimate: keeps to its stretch of weeds
+
+# The template wants one clip that waits in its loop and strikes on its way out. The pike has
+# two, lurk (the wait) and attack (the strike); the strike is put in `finish`, which the template
+# means for eating on the spot (see the wish lurk_then_strike).
+[behaviours.hunt]
+template = "wait_and_strike"
+approach = { gait = "swim" }
+wait = { action = "lurk" }
+finish = { action = "attack", gait = "swim" }
+strike_within = 2
+starts = { all = [{ hunger_above = 0.5 }, { prey_within = 8 }] }
+
+[behaviours.fish]
+template = "wait_and_strike"
+approach = { gait = "swim" }
+wait = { action = "lurk" }
+finish = { action = "attack", gait = "swim" }
+source = "water_catch"
+starts = { hunger_above = 0.3 }
+
+[behaviours.flee]
+move = { gait = "swim" }
+distance = 12
+starts = { any = [{ threat_within = 6 }, { hurt = 5 }] }
+
+[sounds]
+splash = { how = "A swirl at the surface as it strikes", clip = "attack" }
+
+[[wish]]
+name = "lurk_then_strike"
+with = { archetype = "water_hunter" }
+what = "wait_and_strike with a wait clip and a separate strike clip (a `strike` slot); now the strike sits in `finish`"
+
+[[wish]]
+name = "out_of_water"
+with = { kind = "fish" }
+what = "Out of water a fish flops and suffocates as vanilla fish do; no template or condition says what a water-only mob does on land"
+
+[[wish]]
+name = "hide_in_weeds"
+with = { mob = "northern_pike" }
+what = "It hangs among weeds; flee and the hunt want a weed bed as a place, which does not exist (cover is out of scope)"

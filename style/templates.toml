@@ -1,0 +1,252 @@
+# The behaviour templates: every kind of behaviour the library knows.
+# Draft 2 (docs/behaviour/design.md#7-inside-one-mob); a proposal, nothing reads it yet.
+#
+# A plan's behaviour (mobs/<id>/behaviour.toml, [behaviours.<name>]) names a template, fills its
+# slots with the mob's clips and changes its numbers. The template scores itself from the drives
+# and what the mob senses; `starts` and `ends` narrow when it may run. One table per template:
+#
+#   slice     the library slice that builds it (design.md#13): "alone" (one mob alone on the
+#             ground), "threat" (threat and defence), "predation", "burrows", "water", "flight",
+#             "climbing". A plan may use any template; it runs once its slice exists
+#   does      what it does, in a line or two
+#   state     the public state it shows by default (style/profile.toml, [state.*]): one name, or a
+#             table keyed by slot (the state while that slot plays) or by phase of a held action
+#             ("in", "hold", "out")
+#   slots     the steps, each { takes, required, means }. `takes` lists what may fill it:
+#             "action", "gesture" or "gait" (style/animations.toml `play`). A plan fills a slot
+#             with { action = "..." }, { gesture = "..." } or { gait = "..." }; an action slot may
+#             add a gait the action allows (its `with` in the play data) and any slot an `until`
+#   numbers   numbers and their defaults; [a, b] is a range the library picks in. Seconds unless
+#             the name says blocks: distance, range, *_within, *_beyond, *_max, keep_within
+#   names     keys that take a name, and of which vocabulary: "source", "place", "zone",
+#             "zones" (a list), "interaction" (a name of the plan's [[interaction]])
+#   needs     the names a behaviour must give (in the plan or its archetype)
+#   sends     the signal it sends by default when it starts; a behaviour's own `sends` replaces it
+#             ("" sends nothing)
+#
+# Keys every behaviour may have, whatever its template (docs/behaviour/plan-format.md):
+# template, state, starts, ends, sends, wake, wake_above. A behaviour no template fits gives
+# `steps` instead of a template. To add a template, look for an existing one first; a new
+# template needs the owner's word.
+
+# Slice "alone": one mob alone on the ground
+
+[wander]
+slice = "alone"
+does = "Moves about at an easy pace, inside a range of its home place or a list of zones"
+state = "moving"
+slots.move = { takes = ["gait"], required = true, means = "The gait it wanders in" }
+numbers = { range = 32 }
+names = { home = "place", stay_in = "zones" }
+
+[follow_group]
+slice = "alone"
+does = "Keeps within a distance of its group or the one it follows, hurrying in a faster gait when left behind"
+state = "moving"
+slots.move = { takes = ["gait"], required = true, means = "The gait it follows in" }
+slots.hurry = { takes = ["gait"], required = false, means = "The faster gait to catch up in" }
+numbers = { keep_within = 12 }
+
+[feed]
+slice = "alone"
+does = "Goes to a food source and plays the feeding action; steps on in the move gait while feeding where the action allows it"
+state = "feeding"
+slots.feed = { takes = ["action"], required = true, means = "The feeding action; its loop is the eating" }
+slots.move = { takes = ["gait"], required = false, means = "The gait to step on in while feeding" }
+numbers = { hold = [4, 20], range = 0 }
+names = { source = "source", home = "place" }
+needs = ["source"]
+
+[rest]
+slice = "alone"
+does = "Lies up or sleeps by tiredness and time of day, at a place if one is named"
+state = { in = "resting", hold = "asleep", out = "resting" }
+slots.hold = { takes = ["action"], required = true, means = "The resting or sleeping action; its loop is the sleep" }
+numbers = { time = [60, 300] }
+names = { at = "place" }
+
+[pastime]
+slice = "alone"
+does = "Plays one action now and then when nothing else is wanted: grooming, preening, rubbing at a tree, basking, sitting"
+state = "resting"
+slots.act = { takes = ["action"], required = true, means = "The action" }
+numbers = { hold = [5, 30] }
+names = { at = "place" }
+
+[alert]
+slice = "alone"
+does = "Stands still facing a threat, watching it, and sends alarm; relaxes when it goes, or hands over to flee"
+state = "alert"
+slots.watch = { takes = ["action"], required = false, means = "The alert action; without one the mob stands still with its ambients" }
+numbers = { hold = [2, 8] }
+sends = "alarm"
+
+[flee]
+slice = "alone"
+does = "Runs from a threat to a distance or for a time, with its group; or to a refuge, a place or a zone, and stays there"
+state = { move = "fleeing", stay = "hiding" }
+slots.leave = { takes = ["action"], required = false, means = "An action that starts the escape: take_off, dive" }
+slots.move = { takes = ["gait"], required = true, means = "The gait it flees in" }
+slots.arrive = { takes = ["action"], required = false, means = "An action that ends it: land" }
+numbers = { distance = 32, time = [10, 20], stay = [10, 60] }
+names = { to = "place", into = "zone" }
+
+[call]
+slice = "alone"
+does = "Plays a call, as an action or as a gesture over whatever plays, and sends its signal"
+state = "resting"
+slots.call = { takes = ["action", "gesture"], required = true, means = "The call" }
+
+# Slice "threat": threat and defence
+
+[warn]
+slice = "threat"
+does = "A threat display aimed at a threat that comes too near; sends threat"
+state = "threatening"
+slots.display = { takes = ["action", "gesture"], required = true, means = "The display" }
+numbers = { hold = [2, 6] }
+sends = "threat"
+
+[defend]
+slice = "threat"
+does = "Charges a threat that stayed after a warning or hurt it, and strikes; with bluff, may stop short"
+state = "attacking"
+slots.move = { takes = ["gait"], required = true, means = "The charge" }
+slots.strike = { takes = ["action"], required = true, means = "The blow; the hit lands at its mark hit" }
+numbers = { give_up_beyond = 16, bluff = 0.0 }
+
+[sentry]
+slice = "threat"
+does = "One of the group holds a lookout while the others feed"
+state = "alert"
+slots.watch = { takes = ["action"], required = true, means = "The lookout action; its loop is the watch" }
+numbers = { hold = [5, 40] }
+
+[interact]
+slice = "threat"
+does = "Starts a named interaction with another mob (design.md#9); the interaction's steps say what both do"
+state = "moving"
+names = { interaction = "interaction" }
+needs = ["interaction"]
+
+# Slice "predation"
+
+[stalk_and_pounce]
+slice = "predation"
+does = "Approaches seen prey in a slow gait, pounces from close, chases briefly and finishes it; gives up when spotted"
+state = { approach = "stalking", strike = "attacking", chase = "attacking", finish = "attacking" }
+slots.approach = { takes = ["gait"], required = true, means = "The stalking gait" }
+slots.strike = { takes = ["action"], required = true, means = "The pounce" }
+slots.chase = { takes = ["gait"], required = false, means = "The gait of a short chase after a missed pounce" }
+slots.finish = { takes = ["action"], required = true, means = "The kill; the hit lands at its mark hit" }
+numbers = { start_within = 24, strike_within = 4, chase_max = 30, time = [60, 90] }
+
+[chase]
+slice = "predation"
+does = "Runs at prey, short (a rush) or long (a pursuit), and finishes it; ends by distance or time"
+state = "attacking"
+slots.move = { takes = ["gait"], required = true, means = "The running gait" }
+slots.finish = { takes = ["action"], required = true, means = "The kill; the hit lands at its mark hit" }
+numbers = { start_within = 16, chase_max = 40, time = [10, 20] }
+
+[wait_and_strike]
+slice = "predation"
+does = "Wades or swims to a spot and waits; strikes at prey or at the water_catch source when it comes within reach"
+state = "feeding"
+slots.approach = { takes = ["gait"], required = false, means = "The gait to the spot" }
+slots.wait = { takes = ["action"], required = true, means = "The wait as its loop, the strike as its way out" }
+slots.finish = { takes = ["action"], required = false, means = "Eating the catch on the spot" }
+numbers = { hold = [10, 60], strike_within = 2 }
+names = { source = "source" }
+
+[eat_kill]
+slice = "predation"
+does = "Eats at its kill or catch for a time; may come back to it later; sends food"
+state = "feeding"
+slots.eat = { takes = ["action"], required = true, means = "The eating action" }
+numbers = { hold = [20, 60], returns = 0 }
+sends = "food"
+
+[carry]
+slice = "predation"
+does = "Carries its kill or catch to a place before eating it"
+state = "carrying"
+slots.move = { takes = ["gait"], required = true, means = "The gait it carries in" }
+names = { to = "place" }
+needs = ["to"]
+
+# Slice "burrows"
+
+[dig_out]
+slice = "burrows"
+does = "Digs at a burrow that holds prey it can take by `dig`, and finishes the prey when it reaches it"
+state = "attacking"
+slots.dig = { takes = ["action"], required = true, means = "The digging action" }
+slots.finish = { takes = ["action"], required = false, means = "The kill" }
+numbers = { hold = [10, 40] }
+
+[hibernate]
+slice = "burrows"
+does = "Goes to a den or burrow and stays asleep in it for a season"
+state = "asleep"
+slots.hold = { takes = ["action"], required = false, means = "The sleep, if the mob is seen; inside a burrow it is not drawn" }
+names = { at = "place" }
+needs = ["at"]
+
+# Slice "water"
+
+[cross_water]
+slice = "water"
+does = "Swims when the way goes through water"
+state = "moving"
+slots.move = { takes = ["gait"], required = true, means = "The swimming gait" }
+
+[surface]
+slice = "water"
+does = "Comes up to breathe when its held breath runs low"
+state = "moving"
+slots.breathe = { takes = ["action"], required = false, means = "The surfacing action" }
+
+[change_mode]
+slice = "water"
+does = "Plays a transition between two movement modes or zones: hauling out, sliding in"
+state = "moving"
+slots.act = { takes = ["action"], required = true, means = "The transition" }
+names = { into = "zone" }
+needs = ["into"]
+
+# Slice "flight"
+
+[fly_to]
+slice = "flight"
+does = "Takes off, flies to a place or a distance away, and lands"
+state = "moving"
+slots.leave = { takes = ["action"], required = false, means = "The take-off" }
+slots.move = { takes = ["gait"], required = true, means = "The flying gait" }
+slots.arrive = { takes = ["action"], required = false, means = "The landing" }
+numbers = { distance = [30, 100] }
+names = { to = "place" }
+
+[soar]
+slice = "flight"
+does = "Circles high on still wings, looking for prey or carrion"
+state = "moving"
+slots.move = { takes = ["gait"], required = true, means = "The soaring gait" }
+numbers = { height = 24, time = [30, 120] }
+
+[stoop]
+slice = "flight"
+does = "Dives from the air onto prey in the open and finishes it on the ground"
+state = "attacking"
+slots.dive = { takes = ["action", "gait"], required = true, means = "The dive" }
+slots.finish = { takes = ["action"], required = false, means = "The kill, or mantling over it" }
+numbers = { start_within = 48 }
+
+# Slice "climbing"
+
+[climb]
+slice = "climbing"
+does = "Climbs a trunk or rock to rest, feed or escape"
+state = "moving"
+slots.move = { takes = ["gait"], required = true, means = "The climbing gait" }
+names = { to = "place" }

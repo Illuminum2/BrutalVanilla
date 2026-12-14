@@ -1,0 +1,66 @@
+# Eurasian lynx: behaviour plan (docs/behaviour/plan-format.md). Nothing reads it yet.
+# The animal is described in behaviour.md and the card (mob.toml); this file says what the game
+# does with it. Lines marked `# estimate` are general knowledge, not from the card.
+
+archetype = "stalker"
+
+[profile]
+mass = 22                       # estimate (males 18 to 30 kg)
+sex = "any"
+kinds = ["mammal", "carnivore"]
+social = { form = "alone" }
+active = "dusk"
+bold = 0.4                      # shy of people, holds its ground over a kill
+defence = ["claws"]
+senses = { sight = "keen", eyes = "front", hearing = "keen" }   # the ear tufts
+
+[profile.moves]
+ground = { walk = 0.5, stalk = 0.3, run = 8.5 }   # run from profile.top; stalk has no stride: estimate
+
+[profile.top]                   # real top speeds in m/s; the top gaits are these scaled (style/profile.toml [speed])
+ground = 15                     # behaviour.md: sprints about 15 m/s over a few bounds
+
+[profile.young]
+mass = 2                        # estimate: a kitten in its first summer
+follows = "main"
+months = 10                     # estimate
+
+[[diet]]
+takes = "animal"
+mass = [1, 60]                  # estimate: hares and marmots to roe deer and red deer calves
+where = ["ground"]
+how = "ambush"
+prefers = [{ kind = "hoofed" }]
+never = [{ kind = "carnivore" }]
+
+[behaviours.hunt]
+approach = { gait = "stalk" }
+strike = { action = "pounce" }
+finish = { action = "attack" }
+
+[behaviours.eat_kill]
+eat = { action = "eat_ground" }
+hold = [30, 90]                 # returns to its kill over days in life; here a longer meal
+returns = 2
+
+[behaviours.sleep]
+hold = { action = "sleep" }
+starts = { all = [{ tired_above = 0.6 }, { time_is = "day" }] }
+
+[sounds]
+threat  = { how = "A hiss and a low growl" }
+court   = { how = "A hoarse, drawn-out mew carried far in late winter", loud = "far" }   # estimate
+hurt    = { how = "A short spit" }
+death   = { how = "A yowl" }
+eat     = { how = "Tearing and crunching", clip = "eat_ground" }
+step    = { how = "Nearly silent pads" }
+
+[[wish]]
+name = "kill_under_cover"
+with = { mob = "red_deer" }
+what = "A hind or calf taken drags the kill a short way and covers it; the herd moves off, not the hunter (the carry here is a start)"
+
+[[wish]]
+name = "stare_back"
+with = { archetype = "herd_grazer" }
+what = "A grazer that stares at a stalker it spotted makes it give up: the alarm's about_me give_up does this; check it holds"

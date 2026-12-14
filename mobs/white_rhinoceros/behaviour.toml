@@ -1,0 +1,96 @@
+# White rhinoceros: behaviour plan (docs/behaviour/plan-format.md). Nothing reads it yet.
+# The animal is described in behaviour.md and the card (mob.toml); this file says what the game
+# does with it. Lines marked `# estimate` are general knowledge, not from the card.
+
+archetype = "bold_grazer"
+
+[profile]
+mass = 2000                     # estimate (cows about 1700 kg, bulls 2000 to 2300 kg)
+sex = "any"                     # the card has no sex forms
+kinds = ["mammal", "hoofed"]
+social = { form = "family", size = [2, 6] }   # estimate: cows with calves and subadults; bulls alone
+active = "any"                  # estimate: grazes by day and night, rests in the heat
+bold = 0.6                      # charges when startled or cornered; many charges are bluffs
+defence = ["size", "horns"]
+senses = { sight = "poor", eyes = "side", hearing = "good" }   # short-sighted; ears turn to every sound
+
+[profile.moves]
+ground = { walk = 0.5, trot = 1.3, run = 7.8 }   # run from profile.top
+
+[profile.top]                   # real top speeds in m/s; the top gaits are these scaled (style/profile.toml [speed])
+ground = 12.5                   # estimate: about 45 km/h
+
+[profile.forms.old]
+mass = 2200                     # estimate
+bold = 0.7
+
+[profile.young]
+mass = 150                      # estimate: a calf of a few months (about 50 kg at birth)
+follows = "main"
+months = 36                     # estimate: stays with its mother until the next calf
+defence = []
+bold = 0.2
+
+[[diet]]
+source = "grass"
+
+[behaviours.graze]
+feed = { action = "graze", gait = "walk" }   # sweeps and crops, a step now and then
+
+[behaviours.follow_herd]
+hurry = { gait = "trot" }       # behaviour.md: it trots when hurrying
+
+[behaviours.alert]
+watch = { action = "alert" }    # head up, ears forward, tail curled, two snorts
+
+[behaviours.warn]
+display = { action = "warn" }   # head low, snort, the forefoot stamps twice
+
+[behaviours.defend]
+strike = { action = "attack" }  # the horn toss
+bluff = 0.5                     # behaviour.md: many real charges stop short
+
+[behaviours.flee]
+template = "flee"
+move = { gait = "run" }
+starts = { all = [{ threat_within = 16 }, { threat_heavier = true }] }   # gives way to what outweighs it; estimate
+sends = "alarm"
+
+[behaviours.wallow]
+template = "pastime"
+act = { action = "wallow" }
+at = "bank"                     # mud at a waterhole; no mud place in the vocabulary, the bank is nearest
+hold = [20, 60]
+starts = { all = [{ idle = true }, { time_is = "day" }, { now_and_then = 15 }] }
+
+[behaviours.sleep]
+hold = { action = "sleep" }
+starts = { all = [{ tired_above = 0.6 }, { time_is = "day" }] }   # estimate: lies up in the midday heat
+
+[reactions.noise]
+other = "alert"                 # short-sighted: any noise near it brings it to the alert
+
+[sounds]
+call    = { how = "A deep huffing grunt" }   # estimate
+contact = { how = "A squeaky panting between cow and calf" }   # estimate
+alarm   = { how = "Two sharp snorts", clip = "alert" }
+threat  = { how = "A snort with a stamp of the forefoot", clip = "warn" }
+hurt    = { how = "A shrill squeal" }
+death   = { how = "A long groan" }
+eat     = { how = "Grass cropped by the square lips, steady chewing", clip = "graze" }
+step    = { how = "Heavy dull footfalls" }
+
+[[wish]]
+name = "dung_midden"
+with = { mob = "white_rhinoceros" }
+what = "A bull marks his ground at dung middens, scraping with the hind feet; needs a scrape clip and a midden place"
+
+[[wish]]
+name = "tickbird_alarm"
+with = { kind = "bird" }
+what = "Birds riding on its back call out at a threat; the rhino alerts at their alarm (it sees poorly)"
+
+[[wish]]
+name = "calf_ahead"
+with = { mob = "white_rhinoceros" }
+what = "The calf walks and runs ahead of its mother, not behind as in most hoofed animals; the young's follow distance and side are not in the format"

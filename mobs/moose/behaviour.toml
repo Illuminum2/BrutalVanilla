@@ -1,0 +1,134 @@
+# Moose: behaviour plan (docs/behaviour/plan-format.md). Nothing reads it yet.
+# The animal is described in behaviour.md and the card (mob.toml); this file says what the game
+# does with it. Lines marked `# estimate` are general knowledge, not from the card.
+
+archetype = "bold_grazer"
+
+[profile]
+mass = 500                      # the bull; estimate (bulls 380 to 700 kg)
+sex = "male"
+kinds = ["mammal", "hoofed"]
+zones = ["shallows"]            # wades into lakes to feed; swims well but has no swim clip
+social = { form = "alone" }
+active = "dusk"
+bold = 0.7                      # warns, then rushes and strikes with a front hoof
+defence = ["size", "antlers"]
+senses = { sight = "poor", eyes = "side", hearing = "good" }   # estimate
+
+[profile.moves]
+ground = { walk = 1.1, trot = 2.8, run = 8.5 }   # run from profile.top
+
+[profile.top]                   # real top speeds in m/s; the top gaits are these scaled (style/profile.toml [speed])
+ground = 15                     # estimate: about 55 km/h
+
+[profile.forms.female]
+sex = "female"
+mass = 350                      # estimate (cows 200 to 490 kg)
+defence = ["size"]              # no antlers; strikes with the front hooves
+bold = 0.8                      # a cow with a calf is the most dangerous; estimate
+
+[profile.forms.old]
+mass = 600                      # estimate
+
+[profile.young]
+mass = 100                      # estimate: a calf in its first summer (15 kg at birth)
+follows = "female"
+months = 12                     # estimate
+defence = []
+
+[[diet]]
+source = "browse"               # shrubs and tall grass, while walking on
+
+[[diet]]
+source = "grass"                # low grass, on its front knees
+
+[[diet]]
+source = "water_plants"
+where = ["shallows"]
+
+[seasons]
+rut = "autumn"
+
+[behaviours.graze]
+source = "browse"
+feed = { action = "browse", gait = "walk" }
+
+[behaviours.graze_low]
+template = "feed"               # kneels on its front knees to reach low grass
+source = "grass"
+feed = { action = "graze" }
+starts = { hunger_above = 0.5 }
+
+[behaviours.wade_feed]
+template = "feed"               # wades in to the belly and feeds on water plants
+source = "water_plants"
+feed = { action = "browse" }
+starts = { all = [{ hunger_above = 0.3 }, { season = "summer" }] }
+
+[behaviours.shake]
+template = "pastime"            # shakes its head after wading
+act = { action = "shake" }
+hold = [1, 2]
+starts = { after = "wade_feed" }
+
+[behaviours.follow_herd]
+starts = { all = [{ with_young = true }, { group_beyond = 16 }] }   # alone: only a calf follows its cow
+
+[behaviours.warn]
+display = { action = "warn" }   # ears flat, head low, hump up, a front hoof stamps
+
+[behaviours.defend]
+strike = { action = "attack" }  # a short rush, then a front hoof strikes down
+
+[behaviours.sleep]
+hold = { action = "sleep" }
+
+[behaviours.fight_rival]
+template = "interact"
+interaction = "spar"
+state = "courting"
+starts = { all = [{ season = "rut" }, { sex_is = "male" }, { urge_above = 0.7 }] }
+
+[[interaction]]
+name = "spar"
+other = { same_species = true, sex = "male", mass_within = 0.3 }
+state = "courting"
+steps = [
+  { both = { action = "warn" }, until = { action_done = true } },
+  { both = { gait = "walk" }, until = { within = 3 } },
+  { both = { action = "thrust" }, until = { time = [4, 10] } },
+  { lighter = { gait = "trot" }, until = { moved = 16 } },
+]
+
+[sounds]
+call    = { how = "A low grunt" }                                    # estimate
+alarm   = { how = "A short bark" }                                   # estimate
+threat  = { how = "A grunt with the ears flat and a stamp", clip = "warn" }
+roar    = { how = "The bull's deep croaking grunt in the rut", signal = "courting" }   # estimate
+court   = { how = "The cow's long wavering moan in the rut" }        # estimate
+contact = { how = "A soft grunt, cow to calf" }                      # estimate
+hurt    = { how = "A hoarse bellow" }
+death   = { how = "A choked grunt" }
+step    = { how = "Heavy hooves, twigs snapping" }
+splash  = { how = "Long legs wading through water" }
+eat     = { how = "Twigs stripped, then chewing", clip = "browse" }
+
+[[wish]]
+name = "rut_call"
+with = { mob = "moose" }
+what = "In the rut the bull grunts and the cow moans to call each other; needs a call clip, then a call behaviour"
+
+[[wish]]
+name = "stand_off_wolves"
+with = { archetype = "pack_hunter" }
+what = "A moose that stands its ground beats a wolf pack; wolves test it and give up unless it runs, then hunt the calf"
+
+[[wish]]
+name = "into_water"
+with = { mob = "moose" }
+what = "Escapes into deep water and swims; needs a swim gait, then a flee into water"
+
+[[wish]]
+name = "thrust_bull_only"
+with = { mob = "moose" }
+what = "The cow keeps the thrust clip but must not play it; only rut bulls spar, by sex_is male above"

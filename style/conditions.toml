@@ -1,0 +1,269 @@
+# The condition vocabulary: every test a plan may use in `starts`, `ends` and a step's `until`.
+# Draft 2 (docs/behaviour/design.md#7-inside-one-mob); a proposal, nothing reads it yet.
+#
+# A condition is a table of one test, `{ hunger_above = 0.6 }`, or a combination:
+#
+#   { any = [ <condition>, ... ] }   one of them holds
+#   { all = [ <condition>, ... ] }   every one holds
+#   { not = <condition> }            it does not hold
+#
+# A table with several tests, `{ hunger_above = 0.6, time_is = "night" }`, means all of them.
+# One table per test:
+#
+#   takes   the type of its argument:
+#             fraction        a number from 0 to 1 (drives, chances)
+#             blocks          a distance in blocks
+#             seconds         a time in seconds
+#             seconds_range   [least, most] seconds; the library picks a time in it each run
+#             minutes         a time in minutes of play
+#             true            the value true (write `idle = true`)
+#             signal, zone, place, state, season, behaviour, form, sex, alarm_kind, time_of_day,
+#             phase           a name: of style/signals.toml, places.toml ([zone.*], [place.*]),
+#                             profile.toml ([state.*], [sex.*]), a [seasons] name of the plan or a
+#                             calendar season, a behaviour of the plan, a form of the card;
+#                             alarm_kind "ground" or "aerial"; time_of_day "day", "night", "dusk",
+#                             "dawn"; phase "in", "hold", "out"
+#             place_distance  { place = <place>, blocks = <blocks> }
+#   group   what it tests, for reading the list
+#   means   one line
+#
+# "The target" is what the behaviour is about: the prey it hunts, the threat it watches or flees,
+# the other mob of an interaction, the place or source it goes to. A threat is any mob or player
+# that can take this mob by the food web (design.md#4). To add a test, look for an existing one
+# first; a new test needs the owner's word.
+
+# Drives
+
+[hunger_above]
+takes = "fraction"
+group = "drives"
+means = "Hunger is above the value"
+
+[hunger_below]
+takes = "fraction"
+group = "drives"
+means = "Hunger is below the value"
+
+[tired_above]
+takes = "fraction"
+group = "drives"
+means = "Tiredness is above the value"
+
+[tired_below]
+takes = "fraction"
+group = "drives"
+means = "Tiredness is below the value"
+
+[fear_above]
+takes = "fraction"
+group = "drives"
+means = "Fear is above the value"
+
+[fear_below]
+takes = "fraction"
+group = "drives"
+means = "Fear is below the value"
+
+[company_above]
+takes = "fraction"
+group = "drives"
+means = "The wish for company (it rises while the mob is away from its group or young) is above the value"
+
+[urge_above]
+takes = "fraction"
+group = "drives"
+means = "The seasonal urge is above the value; the calendar raises it in the plan's seasons"
+
+[idle]
+takes = "true"
+group = "drives"
+means = "No drive is high and no other behaviour wants to run"
+
+# Threat and hurt
+
+[threat_within]
+takes = "blocks"
+group = "threat"
+means = "A threat is sensed within the distance"
+
+[threat_gone]
+takes = "seconds"
+group = "threat"
+means = "No threat has been sensed for this long"
+
+[threat_aerial]
+takes = "true"
+group = "threat"
+means = "The nearest threat is in the air"
+
+[threat_heavier]
+takes = "true"
+group = "threat"
+means = "The nearest threat is heavier than this mob; write { not = { threat_heavier = true } } for lighter"
+
+[threat_stays]
+takes = "seconds"
+group = "threat"
+means = "The threat has stayed within the distance that started this behaviour for this long, after a warning"
+
+[hurt]
+takes = "seconds"
+group = "threat"
+means = "The mob was hit within this many seconds"
+
+[spotted]
+takes = "true"
+group = "threat"
+means = "The target (prey it stalks) is alert and looking at this mob, or an alarm is about this mob"
+
+# Prey and food
+
+[prey_within]
+takes = "blocks"
+group = "prey"
+means = "Prey it can take (by the food web) and can catch in the prey's zone now is sensed within the distance"
+
+[has_food]
+takes = "true"
+group = "prey"
+means = "It holds a catch or stands at its own kill"
+
+[carcass_within]
+takes = "blocks"
+group = "prey"
+means = "A carcass it eats is sensed within the distance"
+
+# Signals
+
+[signal]
+takes = "signal"
+group = "signals"
+means = "The signal was received in the last moment"
+
+[alarm_kind]
+takes = "alarm_kind"
+group = "signals"
+means = "The last alarm received was of this kind"
+
+# Zone and place
+
+[in_zone]
+takes = "zone"
+group = "zone"
+means = "The mob is in this zone now"
+
+[path_through]
+takes = "zone"
+group = "zone"
+means = "The path to the target goes through this zone"
+
+[at_place]
+takes = "place"
+group = "place"
+means = "The mob is at a place of this kind"
+
+[place_within]
+takes = "place_distance"
+group = "place"
+means = "A place of this kind is within the distance"
+
+[place_beyond]
+takes = "place_distance"
+group = "place"
+means = "The nearest place of this kind (its own, if it has one) is further than the distance"
+
+# Time and season
+
+[time_is]
+takes = "time_of_day"
+group = "time"
+means = "The time of day is this"
+
+[season]
+takes = "season"
+group = "time"
+means = "The season is this: one of the plan's [seasons] names or a calendar season"
+
+[now_and_then]
+takes = "minutes"
+group = "time"
+means = "True on average once in this many minutes, for a behaviour that is real but has no other reason to start"
+
+# Group and young
+
+[group_beyond]
+takes = "blocks"
+group = "group"
+means = "The nearest member of its group is further than the distance"
+
+[group_state]
+takes = "state"
+group = "group"
+means = "A member of its group within its sight shows this public state"
+
+[none_running]
+takes = "behaviour"
+group = "group"
+means = "No member of its group within its sight runs this behaviour (one sentry at a time)"
+
+[with_young]
+takes = "true"
+group = "group"
+means = "Young follow this mob now"
+
+[form_is]
+takes = "form"
+group = "self"
+means = "The mob is this form of its card; \"main\" for the main form, \"young\" for the young"
+
+[sex_is]
+takes = "sex"
+group = "self"
+means = "The mob's form has this sex"
+
+# The behaviour itself
+
+[within]
+takes = "blocks"
+group = "behaviour"
+means = "The target is within the distance"
+
+[beyond]
+takes = "blocks"
+group = "behaviour"
+means = "The target is further than the distance"
+
+[at_target]
+takes = "true"
+group = "behaviour"
+means = "The mob has reached where the behaviour's move was going"
+
+[moved]
+takes = "blocks"
+group = "behaviour"
+means = "The mob has moved this far since the behaviour, or the step, began"
+
+[time]
+takes = "seconds_range"
+group = "behaviour"
+means = "The behaviour, or the step, has run for a time picked in the range"
+
+[phase]
+takes = "phase"
+group = "behaviour"
+means = "The behaviour's held action is in this phase"
+
+[action_done]
+takes = "true"
+group = "behaviour"
+means = "The step's action or gesture has played to its end"
+
+[after]
+takes = "behaviour"
+group = "behaviour"
+means = "This behaviour may run only straight after the named one ended"
+
+[air_below]
+takes = "fraction"
+group = "behaviour"
+means = "The breath held under water is below the value (a diver must surface)"

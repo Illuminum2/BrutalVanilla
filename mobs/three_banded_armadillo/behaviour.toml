@@ -1,0 +1,99 @@
+# Three-banded armadillo: behaviour plan (docs/behaviour/plan-format.md). Nothing reads it yet.
+# The animal is described in behaviour.md and the card (mob.toml); this file says what the game
+# does with it. Lines marked `# estimate` are general knowledge, not from the card.
+#
+# A burrower that does not dig burrows: it rests in scrub or another animal's burrow, so its home
+# and refuge are cover, and its escape is to roll into a closed ball.
+
+archetype = "burrower"
+
+[profile]
+mass = 1.2                      # estimate (1 to 1.6 kg)
+sex = "any"                     # alike
+kinds = ["mammal"]
+social = { form = "alone" }
+active = "any"                  # estimate: by night in the wet season, by day in the dry
+bold = 0.3
+defence = ["armour"]            # the only armadillo that closes into a full ball
+senses = { sight = "poor", eyes = "side", hearing = "fair" }   # estimate: forages by nose
+
+[profile.moves]
+ground = { walk = 0.3, run = 1.7 }   # run from profile.top
+
+[profile.top]                   # real top speeds in m/s; the top gaits are these scaled (style/profile.toml [speed])
+ground = 2                      # estimate
+
+[profile.young]
+mass = 0.3                      # estimate: a pup a few weeks old
+follows = "main"
+months = 9                      # estimate
+defence = []                    # the shell is soft for its first weeks
+
+[[diet]]
+source = "insects"              # ants and termites licked from the ground and dug from mounds
+where = ["ground"]
+
+[[diet]]
+source = "fruit"                # estimate: fallen fruit in the dry season
+where = ["ground"]
+
+[behaviours.feed]               # licks ants off the ground
+feed = { action = "eat_ground" }
+source = "insects"
+home = "cover"
+
+[behaviours.dig]                # scrapes at a termite mound or the soil with the front claws
+template = "feed"
+feed = { action = "dig" }
+source = "insects"
+home = "cover"
+range = 20
+starts = { all = [{ hunger_above = 0.3 }, { now_and_then = 2 }] }
+
+[behaviours.wander]
+home = "cover"
+
+[behaviours.flee]               # scurries to cover when there is time
+to = "cover"
+distance = 12
+starts = { all = [{ threat_within = 10 }, { place_within = { place = "cover", blocks = 6 } }] }
+sends = ""
+
+[behaviours.roll_up]            # shuts into a ball where it stands; peeks out, then unrolls
+steps = [{ action = "roll_up", until = { threat_gone = 8 } }]
+state = "hiding"
+starts = { any = [{ threat_within = 4 }, { hurt = 5 }, { all = [{ threat_within = 10 }, { place_beyond = { place = "cover", blocks = 6 } }] }] }
+sends = ""
+
+[behaviours.alert]
+ends = { any = [{ threat_gone = 10 }, { threat_within = 10 }] }
+sends = ""
+
+[behaviours.sleep]              # rolls into a loose ball in thick scrub
+hold = { action = "sleep" }
+at = "cover"
+
+[sounds]
+dig  = { how = "Claws scratching dry soil", clip = "dig" }
+hurt = { how = "A soft grunt" }                           # estimate: it is nearly silent
+eat  = { how = "Quick quiet licking", clip = "eat_ground" }
+
+[[wish]]
+name = "ball_not_opened"
+with = { kind = "carnivore" }
+what = "A hunter that reaches a rolled armadillo paws at the ball and gives up after a time; it cannot bite into it"
+
+[[wish]]
+name = "borrowed_burrow"
+with = { archetype = "burrower" }
+what = "Rests in a burrow another animal dug and left; no way to name a burrow it did not make"
+
+[[wish]]
+name = "brush_and_breed"
+with = { mob = "three_banded_armadillo" }
+what = "The player brushes it for scutes and breeds it, as vanilla's armadillo; no vocabulary for the player as keeper"
+
+[[wish]]
+name = "roll_at_sprint"
+with = { mob = "three_banded_armadillo" }
+what = "Rolls up when a player runs past close by, as vanilla's does; the player is a threat only by the food web"

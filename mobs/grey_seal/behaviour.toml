@@ -1,0 +1,119 @@
+# Grey seal: behaviour plan (docs/behaviour/plan-format.md). Nothing reads it yet.
+# The animal is described in behaviour.md and the card (mob.toml); this file says what the game
+# does with it. Lines marked `# estimate` are general knowledge, not from the card.
+
+archetype = "water_hunter"
+
+[profile]
+mass = 250                      # estimate: a bull (170 to 310 kg)
+sex = "male"
+kinds = ["mammal", "carnivore"]
+zones = ["shallows"]
+social = { form = "colony", size = [5, 60] }   # estimate: hauls out together, hunts alone
+active = "any"
+bold = 0.3                      # curious in water, shy on land
+defence = ["size", "claws"]
+senses = { sight = "good", eyes = "front", hearing = "good" }   # estimate
+
+[profile.moves]
+ground = { walk = 0.5, run = 1.3 }   # run from profile.top
+swim = { swim = 4.3 }           # swim from profile.top
+
+[profile.top]                   # real top speeds in m/s; the top gaits are these scaled (style/profile.toml [speed])
+ground = 1.5                    # estimate: longer heaves; behaviour.md gives about 1.1
+swim = 5                        # estimate: behaviour.md cruises about 2; bursts faster
+
+[profile.forms]
+female = { sex = "female", mass = 155 }   # estimate
+
+[profile.young]
+bold = 0.1
+mass = 30                       # estimate
+follows = "female"              # in life the pup stays on the beach and is left at about three weeks
+months = 48                     # estimate
+
+[[diet]]
+source = "water_catch"
+where = ["water"]
+
+[[diet]]
+takes = "animal"
+mass = [0.1, 10]                # estimate: fish, squid, now and then a seabird
+where = ["water"]
+how = "pursuit"
+prefers = [{ kind = "fish" }]
+
+[behaviours.wander]
+move = { gait = "swim" }
+
+[behaviours.fish]
+template = "feed"
+feed = { action = "eat_ground", gait = "swim" }
+source = "water_catch"
+starts = { all = [{ hunger_above = 0.3 }, { in_zone = "water" }] }
+
+# No bite clip yet (`attack` is planned): the catch is the grab that starts eat_ground.
+[behaviours.hunt]
+move = { gait = "swim" }
+finish = { action = "eat_ground", gait = "swim" }
+
+[behaviours.eat_kill]
+eat = { action = "eat_ground", gait = "swim" }
+
+[behaviours.alert]
+template = "alert"
+starts = { any = [{ threat_within = 20 }, { signal = "alarm" }] }
+ends = { any = [{ threat_gone = 10 }, { threat_within = 10 }] }
+
+[behaviours.flee]
+move = { gait = "run" }         # galumphs to the water
+starts = { any = [{ threat_within = 10 }, { hurt = 5 }, { group_state = "fleeing" }] }
+sends = "alarm"
+
+[behaviours.bask]
+template = "pastime"
+act = { action = "bask" }
+at = "bank"
+hold = [60, 300]
+starts = { all = [{ hunger_below = 0.5 }, { time_is = "day" }] }
+
+[behaviours.sleep]
+template = "rest"
+hold = { action = "sleep" }
+at = "bank"
+wake = "hurry"
+wake_above = 0.4
+starts = { tired_above = 0.6 }
+
+[sounds]
+call    = { how = "A long, wailing moan from the haul-out", loud = "loud" }   # estimate
+contact = { how = "A pup's thin wail; the cow answers" }                       # estimate
+threat  = { how = "A hiss and a growl, mouth open" }                           # estimate
+hurt    = { how = "A snort and a growl" }
+eat     = { how = "A wet gulp", clip = "eat_ground" }
+splash  = { how = "A heavy body sliding into the sea" }
+
+[[wish]]
+name = "hiss_and_bite"
+with = { mob = "grey_seal" }
+what = "The planned clips `hiss` and `attack`: a warn and a defend for a cornered seal and a bull at the haul-out, and the catch for the hunt"
+
+[[wish]]
+name = "haul_out_and_slide_in"
+with = { mob = "grey_seal" }
+what = "Clips to haul out onto rock and slide back in (change_mode); the bask and the sleep now start on the bank with no way of getting there shown"
+
+[[wish]]
+name = "bull_rivals"
+with = { mob = "grey_seal" }
+what = "Bulls hold a stretch of beach in autumn and fight rivals: an interaction once the hiss and the bite exist"
+
+[[wish]]
+name = "pup_left_on_the_beach"
+with = { mob = "grey_seal" }
+what = "The pup stays on the beach while the cow goes to sea, and is left alone at about three weeks; young.follows cannot say this"
+
+[[wish]]
+name = "curious_swimmer"
+with = { mob = "grey_seal" }
+what = "In water it comes to look at boats and swimmers from a few blocks away; no template for coming near out of curiosity"

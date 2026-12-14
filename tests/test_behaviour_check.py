@@ -1,0 +1,145 @@
+"""The behaviour plan checker: the exemplar plans pass, broken plans are caught."""
+import shutil
+import tempfile
+import unittest
+from pathlib import Path
+
+from helpers import ROOT
+
+import behaviour_check as bc
+
+
+def copy_with_plan(mob, plan_text):
+    """A throwaway root with style/ and one mob whose behaviour.toml is plan_text."""
+    root = Path(tempfile.mkdtemp())
+    shutil.copytree(ROOT / "style", root / "style")
+    folder = root / "mobs" / mob
+    folder.mkdir(parents=True)
+    for name in ("mob.toml", f"{mob}.play.json"):
+        shutil.copy(ROOT / "mobs" / mob / name, folder / name)
+    (folder / "behaviour.toml").write_text(plan_text, encoding="utf-8")
+    return root
+
+
+def errors(problems):
+    return [(key, text) for level, _, key, text in problems if level == "error"]
+
+
+class ExemplarPlans(unittest.TestCase):
+    def test_exemplars_have_no_errors(self):
+        self.assertEqual(errors(bc.check(ROOT, [])), [])
+
+    def test_web_signals_and_wishes_run(self):
+        self.assertIn("| Prey row (kg) |", bc.web(ROOT))
+        self.assertIn("| Sender, signal (from) |", bc.signals(ROOT))
+        self.assertIn("## ", bc.wishes(ROOT))
+
+
+class BrokenPlans(unittest.TestCase):
+    def setUp(self):
+        self.plan = (ROOT / "mobs" / "red_deer" / "behaviour.toml").read_text(encoding="utf-8")
+        self.plan = self.plan.split("[[answer]]")[0]    # its wish lives in another plan
+
+    def check(self, text):
+        root = copy_with_plan("red_deer", text)
+        self.addCleanup(shutil.rmtree, root)
+        return errors(bc.check(root, ["red_deer"]))
+
+    def test_copy_passes(self):
+        self.assertEqual(self.check(self.plan), [])
+
+    def test_unknown_action_is_caught(self):
+        found = self.check(self.plan.replace('watch = { action = "alert" }', 'watch = { action = "stare" }'))
+        self.assertIn("behaviours.alert.watch.action", [k for k, _ in found])
+
+    def test_gait_not_allowed_with_action(self):
+        found = self.check(self.plan.replace('call = { action = "roar", gait = "walk" }', 'call = { action = "alert", gait = "walk" }'))
+        self.assertIn("behaviours.roar.call.gait", [k for k, _ in found])
+
+    def test_unknown_condition_is_caught(self):
+        found = self.check(self.plan.replace("{ urge_above = 0.5 }", "{ randy = 0.5 }"))
+        self.assertIn("behaviours.roar.starts.all[2].randy", [k for k, _ in found])
+
+    def test_missing_form_is_caught(self):
+        start = self.plan.index("[profile.forms.old]")
+        found = self.check(self.plan[:start] + self.plan[self.plan.index("[profile.young]"):])
+        self.assertIn("profile.forms.old", [k for k, _ in found])
+
+    def test_young_as_a_form_is_caught(self):
+        found = self.check(self.plan.replace("[profile.young]", "[profile.forms.young]\n\n[profile.young]"))
+        self.assertIn("profile.forms.young", [k for k, _ in found])
+
+    def test_dropping_a_behaviour_removes_its_required_slot(self):
+        start = self.plan.index("[behaviours.sleep]")
+        end = self.plan.index("[behaviours.roar]")
+        text = self.plan[:start] + self.plan[end:]
+        self.assertIn("behaviours.sleep.hold", [k for k, _ in self.check(text)])
+        text = text.replace('archetype = "herd_grazer"', 'archetype = "herd_grazer"\nbehaviours.sleep = false')
+        self.assertEqual(self.check(text), [])
+
+    def test_archetype_slot_left_empty_is_caught(self):
+        start = self.plan.index("[behaviours.graze]")
+        end = self.plan.index("[behaviours.follow_herd]")
+        found = self.check(self.plan[:start] + self.plan[end:])
+        self.assertIn("behaviours.graze.feed", [k for k, _ in found])
+
+
+    def test_top_gait_off_the_scale_is_caught(self):
+        found = self.check(self.plan.replace("run = 8.2", "run = 5.6"))
+        self.assertIn("profile.moves.ground.run", [k for k, _ in found])
+        self.assertIn("scales to 8.22", dict(found)["profile.moves.ground.run"])
+
+    def test_missing_top_is_caught(self):
+        start = self.plan.index("[profile.top]")
+        found = self.check(self.plan[:start] + self.plan[self.plan.index("[profile.forms.female]"):])
+        self.assertIn("profile.top", [k for k, _ in found])
+
+
+class SpeedRule(unittest.TestCase):
+    def setUp(self):
+        self.vocab = bc.Vocab(ROOT)
+
+    def test_reference_is_the_players_sprint(self):
+        self.assertAlmostEqual(self.vocab.game_speed(6.5, "ground"), 5.6)
+
+    def test_linear_below_the_reference(self):
+        self.assertAlmostEqual(self.vocab.game_speed(3.25, "ground"), 2.8)
+
+    def test_compressed_above_the_reference(self):
+        self.assertAlmostEqual(self.vocab.game_speed(26, "ground"), 11.2)
+
+    def test_capped_per_mode(self):
+        self.assertEqual(self.vocab.game_speed(70, "fly"), 16)
+        self.assertEqual(self.vocab.game_speed(70, "ground"), 12)
+
+
+class EscapeFlier(unittest.TestCase):
+    def setUp(self):
+        self.vocab = bc.Vocab(ROOT)
+        self.fox = bc.Row("fox", "main", 6, [], {"ground"}, {"ground": 6.0}, ["mammal"], "alone",
+                          [{"takes": "animal", "mass": [0.1, 5], "where": ["ground"], "how": "rush"}], 0.5)
+
+    def hen(self, escape):
+        return bc.Row("hen", "main", 2, [], {"ground", "air"}, {"ground": 3.4, "fly": 4.3}, ["bird"], "alone",
+                      [], 0.2, escape)
+
+    def test_a_flier_escapes_a_runner(self):
+        self.assertEqual(bc.take(self.fox, self.hen(set()), self.vocab, {})[1], [])
+
+    def test_an_escape_only_flier_is_caught_one_grade_lower(self):
+        how, caught, _, word = bc.take(self.fox, self.hen({"air"}), self.vocab, {})
+        self.assertEqual((how, caught, word), ("rush", ["ground"], "low"))
+
+
+class Merge(unittest.TestCase):
+    def test_false_drops_and_other_template_replaces(self):
+        vocab = bc.Vocab(ROOT)
+        plan = {"archetype": "herd_grazer", "behaviours": {"wander": False, "flee": {"template": "pastime"}}}
+        merged = bc.merged_behaviours(plan, vocab)
+        self.assertNotIn("wander", merged)
+        self.assertEqual(merged["flee"], {"template": "pastime"})
+        self.assertEqual(merged["graze"]["template"], "feed")
+
+
+if __name__ == "__main__":
+    unittest.main()

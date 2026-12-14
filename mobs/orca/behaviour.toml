@@ -1,0 +1,140 @@
+# Orca: behaviour plan (docs/behaviour/plan-format.md). Nothing reads it yet.
+# The animal is described in behaviour.md and the card (mob.toml); this file says what the game
+# does with it. Lines marked `# estimate` are general knowledge, not from the card.
+#
+# A whale: it lives in water only and must come up to breathe (`surface`, every 30 s or so).
+
+archetype = "water_hunter"
+
+[profile]
+mass = 5000                     # estimate: a bull (to 6000 kg)
+sex = "male"
+kinds = ["mammal", "carnivore"]
+zones = ["deep"]
+social = { form = "family", size = [3, 15] }   # estimate: the pod
+active = "any"
+bold = 0.9
+defence = ["size", "claws", "group"]
+senses = { sight = "good", eyes = "side", hearing = "keen" }   # estimate; keen stands for echolocation
+
+[profile.moves]
+swim = { swim = 7.6 }           # swim from profile.top
+
+[profile.top]                   # real top speeds in m/s; the top gaits are these scaled (style/profile.toml [speed])
+swim = 12                       # behaviour.md: bursts up to about 12 m/s
+
+[profile.forms]
+female = { sex = "female", mass = 3500 }   # estimate
+
+[profile.young]
+bold = 0.3
+mass = 400                      # estimate: a calf of some months
+follows = "female"
+months = 120                    # estimate; calves stay in their mother's pod for life
+
+[[diet]]
+takes = "animal"
+mass = [1, 2000]                # estimate: fish, seals, penguins, sharks, whale calves
+where = ["water", "deep"]        # it has no ground mode, so it takes nothing standing in the shallows
+how = "pursuit"
+prefers = [{ kind = "mammal" }]
+
+[[diet]]
+source = "water_catch"
+where = ["water", "deep"]
+
+[behaviours.wander]
+move = { gait = "swim" }
+stay_in = ["water", "deep"]
+range = 96
+
+[behaviours.follow_pod]
+template = "follow_group"
+move = { gait = "swim" }
+keep_within = 24
+starts = { group_beyond = 24 }
+
+[behaviours.hunt]
+move = { gait = "swim" }
+finish = { action = "attack", gait = "swim" }
+chase_max = 200
+time = [30, 90]
+starts = { all = [{ hunger_above = 0.6 }, { prey_within = 32 }] }
+sends = "noise"
+
+[behaviours.fish]
+template = "feed"
+feed = { action = "attack", gait = "swim" }   # no eating clip: a bite at each fish
+move = { gait = "swim" }
+source = "water_catch"
+starts = { all = [{ hunger_above = 0.3 }, { not = { prey_within = 32 } }] }
+
+[behaviours.eat_kill]
+eat = { action = "attack" }     # no eating clip: it tears in bites
+hold = [20, 60]
+
+[behaviours.surface]
+breathe = { action = "surface" }
+
+[behaviours.spyhop]
+template = "alert"
+watch = { action = "spyhop" }
+sends = ""                      # curiosity, not alarm
+starts = { threat_within = 16 }  # a boat or a player near
+ends = { any = [{ threat_gone = 10 }, { time = [5, 15] }] }
+
+[behaviours.breach]
+template = "pastime"
+act = { action = "breach" }
+state = "moving"
+starts = { all = [{ idle = true }, { now_and_then = 8 }] }
+
+[behaviours.tail_slap]
+template = "call"
+call = { action = "tail_slap" }
+state = "moving"
+sends = "noise"
+starts = { all = [{ idle = true }, { now_and_then = 5 }] }
+
+[behaviours.flee]
+move = { gait = "swim" }
+into = "deep"
+distance = 64
+starts = { hurt = 5 }
+
+[sounds]
+call    = { how = "Whistles and pulsed screams, carried far under water", loud = "far" }   # estimate
+contact = { how = "The pod's own calls, kept up while travelling", loud = "loud" }         # estimate
+splash  = { how = "A great crash of water as it falls back", clip = "breach", loud = "far" }
+hurt    = { how = "A sharp squeal" }
+eat     = { how = "Tearing flesh", clip = "attack" }
+
+[[wish]]
+name = "blow"
+with = { mob = "orca" }
+what = "The blow at the surface is the orca's best-known sound; no sound kind fits a breath (sleep is breathing in sleep), so it is not given"
+
+[[wish]]
+name = "porpoise"
+with = { mob = "orca" }
+what = "A burst gait for fast travel and the chase, leaping in arcs (up to about 12 blocks a second); the planned porpoising"
+
+[[wish]]
+name = "rest_in_the_pod"
+with = { mob = "orca" }
+what = "The pod rests by swimming slowly side by side; needs a resting clip, or a rest that keeps a swim gait"
+
+[[wish]]
+name = "beach_rub"
+with = { mob = "orca" }
+what = "The planned clip `rub`: rubbing belly and flanks on a pebble beach in the shallows, a pastime at a place that does not exist yet"
+
+[[wish]]
+name = "stun_with_the_tail"
+with = { archetype = "water_hunter" }
+what = "A feed with a lead-in step (tail_slap, then the bite) to stun fish; now the tail slap is a call that sends noise"
+
+[[wish]]
+name = "wash_off_the_rock"
+with = { kind = "mammal" }
+what = "Seals resting on rock or ice at the water's edge, which a pod washes off with a wave; a pod hunt the chase template does not do together"

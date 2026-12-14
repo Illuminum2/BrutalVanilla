@@ -1,0 +1,71 @@
+# The place and zone vocabulary: where a mob can be.
+# Draft 2 (docs/behaviour/design.md#6-places); a proposal, nothing reads it yet.
+#
+# A zone is the kind of space a mob is in now; it is public (design.md#2) and the food web tests
+# it (design.md#4). The movement modes give their zones (style/profile.toml, [mode.*]); a plan's
+# profile.zones lists only the others. A place is one spot in the world a plan may send a mob to,
+# keep it at, and test for (`at_place`, `place_within`). What a place is in the world (which blocks
+# make cover, where a den is dug) is the library's matter; in the lab a place is a marked block.
+# Cover that hides a mob from sight, scent and tracks come later: no plan assumes them.
+#
+#   [zone.<name>]   means, and `refuge = true` when a hunter can reach a mob in it only by a
+#                   `how` that names it (style/profile.toml, [how.*])
+#   [place.<name>]  means, and `zone`: the zone a mob is in while it is at the place
+#
+# To add a name, look for an existing one first; a new zone or place needs the owner's word.
+
+[zone.ground]
+means = "On the ground, open or among plants"
+
+[zone.water]
+means = "Swimming in water deeper than the mob stands"
+
+[zone.air]
+means = "In the air"
+
+[zone.tree]
+means = "On a trunk or in the branches"
+
+[zone.shallows]
+means = "Wading or standing in water it can stand in; a wader's or a bear's fishing water"
+
+[zone.deep]
+means = "Far below the surface of deep water; whales, sharks"
+
+[zone.burrow]
+means = "Inside a burrow, a den underground or a lodge; not drawn"
+refuge = true
+
+[zone.perch]
+means = "On a perch above the ground that is not a tree: a ledge, a roof, a ceiling"
+
+[zone.cliff]
+means = "On steep rock that a climber of rock can walk"
+
+[place.burrow]
+zone = "burrow"
+means = "A burrow's mouth; going in puts the mob in the burrow zone"
+
+[place.den]
+zone = "burrow"
+means = "A den, a lodge or a holt: a burrow for a large animal, used to sleep, winter or raise young"
+
+[place.cover]
+zone = "ground"
+means = "Thick plants or rocks to lie in. It does not hide the mob yet; it is a place to go to"
+
+[place.bank]
+zone = "ground"
+means = "Dry ground at the edge of water"
+
+[place.tree]
+zone = "ground"
+means = "The foot of a tree trunk: to rub, mark or start climbing"
+
+[place.roost]
+zone = "perch"
+means = "Where a bird or a bat sleeps off the ground: a branch, a ledge, a ceiling"
+
+[place.ledge]
+zone = "cliff"
+means = "A rock ledge to stand, nest or escape on"

@@ -1,0 +1,106 @@
+# Musk ox: behaviour plan (docs/behaviour/plan-format.md). Nothing reads it yet.
+# The animal is described in behaviour.md and the card (mob.toml); this file says what the game
+# does with it. Lines marked `# estimate` are general knowledge, not from the card.
+
+archetype = "bold_grazer"
+
+[profile]
+mass = 350                      # the bull; estimate (bulls 270 to 400 kg)
+sex = "male"
+kinds = ["mammal", "hoofed"]
+social = { form = "herd", size = [8, 20] }   # estimate
+active = "any"                  # estimate: arctic summer has no night; feeds and rests in bouts
+bold = 0.8                      # stands its ground in the herd's ring rather than running
+defence = ["size", "horns", "group"]
+senses = { sight = "good", eyes = "side", hearing = "fair" }   # estimate
+
+[profile.moves]
+ground = { walk = 0.5, run = 9.0 }   # run from profile.top
+
+[profile.top]                   # real top speeds in m/s; the top gaits are these scaled (style/profile.toml [speed])
+ground = 16.7                   # behaviour.md: gallops up to 60 km/h
+
+[profile.forms.female]
+sex = "female"
+mass = 220                      # estimate (cows 180 to 280 kg)
+
+[profile.young]
+mass = 40                       # estimate: a calf in its first summer (about 10 kg at birth)
+follows = "female"
+months = 24                     # estimate
+defence = ["group"]
+bold = 0.2
+
+[[diet]]
+source = "grass"                # grasses and sedges
+
+[[diet]]
+source = "lichen"               # estimate: dug from under snow in winter
+
+[[diet]]
+source = "browse"               # estimate: arctic willow
+
+[seasons]
+rut = "summer"                  # estimate: late summer
+
+[behaviours.graze]
+feed = { action = "graze", gait = "walk" }
+
+[behaviours.warn]
+display = { action = "warn" }   # rubs its face down a foreleg, lowers the head, paws
+
+[behaviours.defend]
+strike = { action = "attack" }  # one head-low butt with an upward hook
+ends = { beyond = 12 }          # estimate: drives a threat off and goes back to the herd
+
+[behaviours.sleep]
+hold = { action = "sleep" }
+
+[behaviours.fight_rival]
+template = "interact"
+interaction = "head_clash"
+state = "courting"
+starts = { all = [{ season = "rut" }, { sex_is = "male" }, { urge_above = 0.7 }] }
+
+[[interaction]]
+name = "head_clash"
+other = { same_species = true, sex = "male", mass_within = 0.3 }
+state = "courting"
+steps = [
+  { self = { action = "warn" }, until = { action_done = true } },
+  { other = { action = "warn" }, until = { action_done = true } },
+  { both = { gait = "walk" }, until = { beyond = 16 } },   # behaviour.md: rivals back off about 20 m
+  { both = { gait = "run" }, until = { within = 2 } },     # and run head-on into each other
+  { both = { action = "attack" }, until = { action_done = true } },
+  { lighter = { gait = "run" }, until = { moved = 16 } },
+]
+
+[sounds]
+call    = { how = "A low grunt" }   # estimate
+threat  = { how = "A snort and a low bellow while it rubs its face", clip = "warn" }
+roar    = { how = "The bull's bellow in the rut", signal = "courting" }   # estimate
+contact = { how = "A soft bleating hum between cow and calf" }   # estimate
+hurt    = { how = "A hoarse bellow" }
+death   = { how = "A groan" }
+eat     = { how = "Grass pulled, steady chewing", clip = "graze" }
+step    = { how = "Muffled hooves on tundra" }
+
+[[wish]]
+name = "defensive_ring"
+with = { mob = "musk_ox" }
+what = "At a threat the herd forms a ring, adults facing out round the calves, bulls in front, and a bull charges out of it and back; needs a group formation the templates cannot place"
+
+[[wish]]
+name = "ring_not_run"
+with = { archetype = "pack_hunter" }
+what = "The herd does not run but stands in its ring; hunters circle it and try to stampede it to cut out a calf"
+
+[[wish]]
+name = "dig_snow"
+with = { mob = "musk_ox" }
+what = "In winter it scrapes snow away with the forefeet to graze under it; waits for the planned dig clip (feed on lichen and grass under snow)"
+
+[[wish]]
+name = "trot"
+with = { mob = "musk_ox" }
+what = "The planned trot, for hurrying between the walk and the gallop"

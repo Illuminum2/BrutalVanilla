@@ -1,0 +1,79 @@
+# Woolly rhinoceros: behaviour plan (docs/behaviour/plan-format.md). Nothing reads it yet.
+# The animal is described in behaviour.md and the card (mob.toml); this file says what the game
+# does with it. Lines marked `# estimate` are general knowledge, not from the card. It is extinct:
+# most of its behaviour is taken from living rhinos (behaviour.md says so where it does).
+
+archetype = "bold_grazer"
+
+[profile]
+mass = 2000                     # estimate (fossil estimates 1500 to 2500 kg)
+sex = "any"                     # behaviour.md: sexes little known; no form
+kinds = ["mammal", "hoofed"]
+social = { form = "alone" }     # estimate: as most living rhinos; a cow with her calf
+active = "any"                  # estimate
+bold = 0.7                      # estimate: warns, then charges
+defence = ["size", "horns"]
+senses = { sight = "poor", eyes = "side", hearing = "good" }   # behaviour.md: it sees poorly
+
+[profile.moves]
+ground = { walk = 0.4, trot = 1.2, run = 7.3, charge = 7.3 }   # charge from profile.top; run as fast as the charge
+
+[profile.top]                   # real top speeds in m/s; the top gaits are these scaled (style/profile.toml [speed])
+ground = 11                     # estimate: as a white rhinoceros
+
+[profile.forms.old]
+mass = 2200                     # estimate
+bold = 0.8
+
+[profile.young]
+mass = 150                      # estimate: like a living rhino's calf of a few months
+follows = "main"
+months = 36                     # estimate
+defence = []
+bold = 0.2
+
+[[diet]]
+source = "grass"                # grasses and sedges of the steppe
+
+[[diet]]
+source = "lichen"               # estimate: moss and low plants under snow
+
+[behaviours.graze]
+feed = { action = "graze", gait = "walk" }   # the snow sweep: the horn swings left and right, then crops
+
+[behaviours.alert]
+watch = { action = "alert" }    # head up, ears forward, tail up, two snorts
+
+[behaviours.warn]
+display = { action = "warn" }   # head low, a snort, the forefoot stamps
+
+[behaviours.defend]
+move = { gait = "charge" }      # head fixed and low, horn level: not the run
+strike = { action = "attack", gait = "charge" }   # the horn hook at the end of the charge
+bluff = 0.4                     # estimate, from living rhinos
+
+[behaviours.flee]
+template = "flee"
+move = { gait = "run" }
+starts = { all = [{ threat_within = 16 }, { threat_heavier = true }] }   # gives way to a mammoth; estimate
+
+[behaviours.sleep]
+hold = { action = "sleep" }
+
+[reactions.noise]
+other = "alert"                 # short-sighted: lifts its head to any noise and snorts
+
+[sounds]
+call    = { how = "A deep huffing grunt" }   # estimate, from living rhinos
+alarm   = { how = "Two snorts", clip = "alert" }
+threat  = { how = "A snort and a stamp", clip = "warn" }
+contact = { how = "A soft squeak between cow and calf" }   # estimate
+hurt    = { how = "A hoarse squeal" }
+death   = { how = "A long groan" }
+eat     = { how = "Snow swept aside, grass cropped, chewing", clip = "graze" }
+step    = { how = "Heavy footfalls muffled in snow" }
+
+[[wish]]
+name = "snow_graze"
+with = { mob = "woolly_rhinoceros" }
+what = "Grazes through snow by sweeping it aside with the horn (the graze clip); a source of grass under snow, apart from lichen, would say it"
