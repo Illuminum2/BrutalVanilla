@@ -30,6 +30,16 @@ pipeline's steps.
 The rest of this page holds for every pipeline. `<folder>` is the
 asset's own folder (a mob's is `mobs/<id>/`).
 
+## Shared sources and worktrees
+
+Author shared assets in their pipeline folders and shared ramps in
+[style/palettes/](style/palettes/). Change the source here before updating
+any downstream copies.
+
+Use the pipeline’s worktree instructions. When a task ends, check for
+local changes, ignored review files and running previews before removing
+its checkout. Keep unfinished work. Search the current checkout only.
+
 ## Language
 
 Everything committed is English: the asset's card and notes, scripts,

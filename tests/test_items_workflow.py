@@ -94,6 +94,9 @@ class Claim(ItemRepos):
         self.assertEqual(items.check_item(self.a, "knife"), [])
         self.assertEqual(workflow.free_ideas(self.b, kind=workflow.ITEM), [])
         self.assertTrue(any("Closes #7" in " ".join(args) for args in self.gh))
+        self.assertEqual(self.gh[1][:3], ("issue", "edit", "7"))
+        self.assertIn("status: concept", self.gh[1])
+        self.assertIn("@me", self.gh[1])
 
     def test_a_second_claim_is_refused(self):
         self.claim()

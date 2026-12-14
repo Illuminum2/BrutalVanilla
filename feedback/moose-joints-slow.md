@@ -19,3 +19,7 @@ Skip pairs of boxes that are far apart, print progress, or say in
 Later pass (2026-12-06, 38 boxes): `joints moose --animation sleep` (18.7 s) took about 3
 minutes and passed the 2 minute shell limit again; `joints` still has no `--model`, so the
 forms were checked from copies of the repository with the form's model over the main one.
+
+Again for cattle (2026-12-10, 18 boxes): `joints cattle --animation sleep` (18 s) together
+with three other clips passed the 2 minute shell limit; sleep and graze alone took about 3
+minutes. Even a mob with few boxes needs it in the background or with a long timeout.

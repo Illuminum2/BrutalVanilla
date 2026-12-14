@@ -1,15 +1,17 @@
-"""A mob issue's backlog idea: the Mob (owner) form's fields become backlog/<id>.md.
+"""A mob or item issue's backlog idea: the Mob (owner) form's fields become backlog/<id>.md, the Item (owner)
+form's backlog/items/<id>.md.
 
-Run by the GitHub Action idea-from-issue (.github/workflows/idea-from-issue.yml) whenever a `mob` issue is
-opened or edited, so every mob issue has its idea file: it writes backlog/<id>.md from the form, or adds the
-issue's link to an idea that already exists. Each run goes through every open mob issue, not only the one that
-started it: GitHub keeps one waiting run of the Action and drops the others, so of several issues opened at
-once only the last starts a run that is sure to happen. Standard library only, so the Action needs no installs.
+Run by the GitHub Action idea-from-issue (.github/workflows/idea-from-issue.yml) whenever a `mob` or `item`
+issue is opened or edited, so every such issue has its idea file: it writes the idea from the form, or adds the
+issue's link to an idea that already exists. Each run goes through every open mob and item issue, not only the
+one that started it: GitHub keeps one waiting run of the Action and drops the others, so of several issues
+opened at once only the last starts a run that is sure to happen. Standard library only, so the Action needs no
+installs.
 
     python tools/brutalvanilla/issueidea.py <issues.jsonl> <issue number> <comments dir>
 
-<issues.jsonl> has the open mob issues as the GitHub API gives them, one per line. The comment for issue <n>
-goes to <comments dir>/<n>.md, and the commit's subject is printed (nothing when no file changed).
+<issues.jsonl> has the open mob and item issues as the GitHub API gives them, one per line. The comment for
+issue <n> goes to <comments dir>/<n>.md, and the commit's subject is printed (nothing when no file changed).
 """
 import json
 import os
@@ -31,14 +33,24 @@ FIELDS = {"Name": "name", "Id": "id", "Real animal": "real_animal", "Where it li
 OLD_FIELDS = {"Variants": "variants", "Ecotype of": "ecotype_of"}            # labels of issues written with an earlier form
 REQUIRED = ("name", "id", "real_animal", "habitat", "rig", "tier", "size", "neighbours", "behaviour", "animations")
 FOOTAGE = "Footage of the animal moving, side view: search for it and note the leg or wing order."
+# the Item (owner) form's labels (.github/ISSUE_TEMPLATE/7-item.yml) -> the fields here; Cut is Drawing's other
+# name, used by the issues of meat cuts
+ITEM_FIELDS = {"Name": "name", "Id": "id", "What": "what", "Vanilla neighbours": "neighbours", "Parts": "parts",
+               "Held": "held", "Drawing": "drawing", "Members": "members", "What it is": "description",
+               "References": "references"}
+ITEM_OTHER_FIELDS = {"Cut": "cut"}
+ITEM_REQUIRED = ("name", "id", "what", "neighbours", "parts", "description")
+ITEM_PARTS = ("icon", "held")                    # the open parts (items.OPEN_PARTS)
+ITEM_HELD = ("handheld", "handheld_rod", "generated")   # items.HELD
+MOB_LABELS, ITEM_LABELS = {**FIELDS, **OLD_FIELDS}, {**ITEM_FIELDS, **ITEM_OTHER_FIELDS}   # what parse_form reads
 
 
-def parse_form(body: str) -> dict:
-    """The answers of an issue form as GitHub writes them into the body (### <label>, then the answer)."""
+def parse_form(body: str, known: dict = MOB_LABELS) -> dict:
+    """The answers of an issue form as GitHub writes them into the body (### <label>, then the answer), for the
+    labels in known (label -> field)."""
     fields, label, lines = {}, None, []
     for line in (body or "").replace("\r\n", "\n").split("\n") + ["### "]:
         if line.startswith("### "):
-            known = {**FIELDS, **OLD_FIELDS}
             if label in known:
                 text = "\n".join(lines).strip()
                 fields[known[label]] = "" if text == NO_RESPONSE else text
@@ -49,7 +61,7 @@ def parse_form(body: str) -> dict:
 
 
 def title_id(title: str):
-    """The id in a mob issue's title, '<Name> (<id>)'."""
+    """The id in a mob or item issue's title, '<Name> (<id>)'."""
     m = re.search(r"\(([a-z][a-z0-9_]*)\)\s*$", title or "")
     return m.group(1) if m else None
 
@@ -114,14 +126,59 @@ def idea_text(fields: dict, issue_url: str, rigs: list) -> str:
         if entries:
             card += ["", f"[{key}]"] + [f"{name} = {q(what)}" for name, what in entries.items()]
     tomllib.loads("\n".join(card))                                   # a slip here is a bug, not the form's
-    references = [line.strip().lstrip("-* ").strip() for line in (fields.get("references") or "").split("\n")]
-    references = [f"<{r}>" if re.match(r"^https?://\S+$", r) else r for r in references if r]
+    references = _references(fields.get("references") or "")
     animations = fields["animations"].strip().rstrip(".")
     return "\n".join([f"# {fields['name']}", "", f"Issue: {issue_url}", "", "```toml",
                       "# Copy these into mobs/<id>/mob.toml when you claim the idea.", *card, "```", "",
                       "## What it does", "", fields["behaviour"].strip(), "",
                       f"Animations wanted, in order of importance: {animations}.", "", "## References", "",
                       *[f"- {r}" for r in references], f"- {FOOTAGE}", ""])
+
+
+def _references(text: str) -> list:
+    """The References field's lines, bare links in <>."""
+    references = [line.strip().lstrip("-* ").strip() for line in text.split("\n")]
+    return [f"<{r}>" if re.match(r"^https?://\S+$", r) else r for r in references if r]
+
+
+def item_idea_text(fields: dict, issue_url: str) -> str:
+    """backlog/items/<id>.md in the layout of backlog/items/TEMPLATE.md; ValueError naming every problem. The
+    Drawing (or Cut) and the Members are kept as they are written, as sections of their own."""
+    problems = [f"{label}: missing" for label, key in ITEM_FIELDS.items()
+                if key in ITEM_REQUIRED and not fields.get(key)]
+    if problems:
+        raise ValueError("\n".join(problems))
+    if not MOB_ID.match(fields["id"]):
+        problems.append(f"Id: {fields['id']!r} must be snake_case, e.g. meat_steak")
+    neighbours = [n.lower() for n in re.split(r"[,\s]+", fields["neighbours"]) if n]
+    if not all(MOB_ID.match(n) for n in neighbours):
+        problems.append("Vanilla neighbours: vanilla item ids, separated by commas, e.g. 'beef, cooked_beef'")
+    parts = [p.lower() for p in re.split(r"[,\s]+", fields["parts"]) if p]
+    if not all(p in ITEM_PARTS for p in parts) or len(set(parts)) != len(parts):
+        problems.append(f"Parts: {fields['parts']!r} must be some of {', '.join(ITEM_PARTS)}, separated by commas")
+    held = (fields.get("held") or "").strip()
+    if held and held not in ITEM_HELD:
+        problems.append(f"Held: {held!r} is not one of {', '.join(ITEM_HELD)}")
+    elif ("held" in parts) != bool(held):
+        problems.append("Held: give it when Parts has held, and only then")
+    if problems:
+        raise ValueError("\n".join(problems))
+    q = lambda text: json.dumps(" ".join(text.split()), ensure_ascii=False)     # a TOML string on one line
+    card = [f'id = {q(fields["id"])}', f'name = {q(fields["name"])}', f'what = {q(fields["what"])}',
+            "neighbours = [" + ", ".join(q(n) for n in neighbours) + "]",
+            "parts = [" + ", ".join(q(p) for p in [p for p in ITEM_PARTS if p in parts]) + "]"]
+    if held:
+        card.append(f"held = {q(held)}")
+    tomllib.loads("\n".join(card))                                   # a slip here is a bug, not the form's
+    sections = [("Drawing", fields.get("drawing")), ("Cut", fields.get("cut")), ("Members", fields.get("members")),
+                ("What it is", fields["description"])]     # the form's order: its prose says "the colours above"
+    text = [f"# {fields['name']}", "", f"Issue: {issue_url}", "", "```toml",
+            "# Copy these into items/<id>/item.toml when you claim the idea.", *card, "```", ""]
+    for heading, body in sections:
+        if body:
+            text += [f"## {heading}", "", body.strip(), ""]
+    references = _references(fields.get("references") or "")
+    return "\n".join(text + ["## References", "", *[f"- {r}" for r in references], ""])
 
 
 def link_issue(path: Path, issue_url: str) -> bool:
@@ -134,50 +191,61 @@ def link_issue(path: Path, issue_url: str) -> bool:
     return True
 
 
-def apply(root: Path, body: str, title: str, issue_url: str) -> tuple:
-    """Write or link the idea of a mob issue: the comment for the issue ('' when there is nothing to say), and
-    whether a file changed."""
-    fields = parse_form(body)
-    mob_id = fields.get("id") or title_id(title)
-    if not mob_id:
-        return ("This mob issue has no idea file yet, and no id to make one from. Fill in the **Mob (owner)** "
-                "form's fields (edit the issue), or add `backlog/<id>.md` by hand with a line `Issue: "
-                f"{issue_url}` under its title."), False
-    for existing in (root / "backlog" / f"{mob_id}.md", root / "mobs" / mob_id / "idea.md"):
+def apply(root: Path, body: str, title: str, issue_url: str, kind: str = "mob") -> tuple:
+    """Write or link the idea of a mob issue, or of an item issue with kind 'item': the comment for the issue
+    ('' when there is nothing to say), and whether a file changed."""
+    item = kind == "item"
+    fields = parse_form(body, ITEM_LABELS if item else MOB_LABELS)
+    backlog, folder = ("backlog/items", "items") if item else ("backlog", "mobs")
+    asset_id = fields.get("id") or title_id(title)
+    if not asset_id:
+        return (f"This {kind} issue has no idea file yet, and no id to make one from. Fill in the "
+                f"**{kind.capitalize()} (owner)** form's fields (edit the issue), or add `{backlog}/<id>.md` by hand "
+                f"with a line `Issue: {issue_url}` under its title."), False
+    for existing in (root / backlog / f"{asset_id}.md", root / folder / asset_id / "idea.md"):
         if existing.is_file():
             if link_issue(existing, issue_url):
                 return f"Linked the existing idea `{existing.relative_to(root).as_posix()}` to this issue.", True
             return "", False
-    if (root / "mobs" / mob_id).is_dir():
+    if (root / folder / asset_id).is_dir():
         return "", False                                             # made before ideas had files
-    rigs = sorted(p.stem for p in (root / "rigs").glob("*.toml"))
     try:
-        text = idea_text(fields, issue_url, rigs)
+        if item:
+            text = item_idea_text(fields, issue_url)
+        else:
+            text = idea_text(fields, issue_url, sorted(p.stem for p in (root / "rigs").glob("*.toml")))
     except ValueError as e:
         lines = "\n".join(f"- {line}" for line in str(e).split("\n"))
-        return (f"`backlog/{mob_id}.md` could not be written from this issue yet:\n\n{lines}\n\nEdit the issue to "
-                "fix these; the idea file is written as soon as the fields are complete."), False
-    path = root / "backlog" / f"{mob_id}.md"
+        return (f"`{backlog}/{asset_id}.md` could not be written from this issue yet:\n\n{lines}\n\nEdit the issue "
+                "to fix these; the idea file is written as soon as the fields are complete."), False
+    path = root / backlog / f"{asset_id}.md"
+    path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(text, encoding="utf-8", newline="\n")
     repo = issue_url.split("/issues/")[0]
-    return (f"Wrote the idea [`backlog/{mob_id}.md`]({repo}/blob/main/backlog/{mob_id}.md) from this issue. "
-            f"Claim it with `python tools/assets.py claim {mob_id}`."), True
+    return (f"Wrote the idea [`{backlog}/{asset_id}.md`]({repo}/blob/main/{backlog}/{asset_id}.md) from this "
+            f"issue. Claim it with `python tools/assets.py claim {asset_id}`."), True
 
 
-def run(root: Path, body: str, title: str, issue_url: str) -> str:
-    """Write or link the idea of a mob issue; the comment for the issue, or '' when there is nothing to say."""
-    return apply(root, body, title, issue_url)[0]
+def run(root: Path, body: str, title: str, issue_url: str, kind: str = "mob") -> str:
+    """Write or link the idea of a mob or item issue; the comment for the issue, or '' when there is nothing to
+    say."""
+    return apply(root, body, title, issue_url, kind)[0]
+
+
+def issue_kind(issue: dict) -> str:
+    """'item' for an issue labelled item, else 'mob' (the Action lists only mob and item issues)."""
+    return "item" if any(label.get("name") == "item" for label in issue.get("labels") or []) else "mob"
 
 
 def sweep(root: Path, issues: list, current: int) -> tuple:
-    """Write or link the idea of every open mob issue (the GitHub API's issue objects): the comments by issue
+    """Write or link the idea of every open mob and item issue (the GitHub API's issue objects): the comments by issue
     number, and the issues whose idea file changed. Only the issue that started the run is told what is still
     missing; the others hear only of a file written or linked, so that no run repeats a complaint."""
     comments, changed = {}, []
     for issue in sorted(issues, key=lambda issue: issue["number"]):
         if "pull_request" in issue or issue.get("author_association") not in TRUSTED:
             continue
-        comment, wrote = apply(root, issue.get("body") or "", issue["title"], issue["html_url"])
+        comment, wrote = apply(root, issue.get("body") or "", issue["title"], issue["html_url"], issue_kind(issue))
         if wrote:
             changed.append(issue)
         if comment and (wrote or issue["number"] == current):

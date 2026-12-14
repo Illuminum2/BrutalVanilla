@@ -1,0 +1,126 @@
+# trot
+
+A gait: diagonal pairs of legs together, between the walk and the run
+([vocabulary](../../../style/animations.toml),
+[the gait changes with speed](../animating.md#the-gait-changes-with-speed)).
+Draft, 2026-12-09, from the red deer and the reindeer.
+
+## What the animal does
+
+General knowledge: deer, horses and most hoofed animals trot on
+diagonal pairs; the body bobs twice a cycle, the head nods less than in
+the walk and is carried a little higher. Caribou and reindeer trot for
+hours on their migrations, so the trot is their travelling gait.
+
+From memory, not yet checked against footage: the diagonal legs move as
+pairs (left hind with right fore, then right hind with left fore), each
+foot down a little under half the cycle, so there are two short moments
+with no foot down. The body bounces twice per cycle; the head is held
+steadier than in the walk, the tail often lifted a little. Antelopes,
+deer and horses trot; bears and camels do not (they pace).
+
+From memory, not yet checked against references: diagonal pairs land
+together, the left hind with the right fore, then the right hind with
+the left fore. The back stays level; the body bobs once for each pair.
+Cattle trot heavily and briefly: to hurry after the herd, or for a
+few strides when hurt or startled before they break into a gallop.
+
+Diagonal pairs land together: dogs, wolves, foxes, horses and deer at
+middle speed. Wolves trot for hours (their travel gait) with the back level
+and the head steady, a little below the back. Bears and cats seldom trot.
+
+From memory, not checked against footage: diagonal pairs land together
+(left hind with right fore), with a short moment in the air between the
+pairs at speed. Antelopes and deer trot with the head carried lower than
+in the walk.
+
+## Shape
+
+```python
+anim = mob.animation("trot", 0.6, "loop")
+gait.walk(mob, anim, gait.TROT, swing=22, lift=1.5, body=gait.body_motion(pitch=0.6, heave=0.2))
+curve(anim, "neck", "rotation", x=6 + wave(1.5, 0.3, -0.1))    # carried a little higher
+curve(anim, "head", "rotation", x=-3 + wave(1.5, 0.3, -0.2))
+```
+
+| Mob | Length | Swing | Stride, speed | Slide |
+|---|---|---|---|---|
+| Red deer (legs 15 and 18 to the pivot) | 0.7 s | 22 | 1.89 blocks, 2.7 blocks/s | 0.07 texel |
+| Reindeer (legs 13 and 14 to the pivot) | 0.6 s | 22 | 1.49 blocks, 2.5 blocks/s | 0.06 texel |
+
+- `gait.TROT` starts with the left hind and right fore down at 0, as the
+  walk's table starts with the left hind, so the game can fade between
+  them.
+- Nods and bobs at half the cycle (two a cycle), the ears and tail late.
+
+Keyed by `gait.walk` with the diagonal pairs, beginning with the left
+hind foot like every gait of the mob. The addax's:
+
+```python
+TROT = {"hind_left": (0.0, 0.45), "fore_right": (0.0, 0.45), "hind_right": (0.5, 0.45), "fore_left": (0.5, 0.45)}
+anim = mob.animation("trot", 0.7, "loop")
+gait.walk(mob, anim, TROT, swing=20, body=gait.body_motion(heave=0.3, roll=0.5))
+half = 0.35
+curve(anim, "neck", "rotation", x=2 + wave(-1.5, half, -0.05))     # against the bounce: the head stays level
+curve(anim, "tail", "rotation", x=-15 + wave(5, half, -0.25))
+```
+
+- Duty 0.45; swing 20 on legs of 10 and 11 texels gives a stride of
+  1.07 blocks, about 1.5 blocks per second at 0.7 s: between the
+  walk's 0.67 and the gallop's 3.6.
+- The bounce comes twice per cycle, so the head's and tail's formulas
+  run at half the cycle's length.
+- Slide 0.03, sink 0.02 texel, no warning, with heave 0.3 and roll 0.5.
+
+Keyed by `gait.walk` with a table of its own, the left hind foot first.
+The cattle's, 0.7 s:
+
+```python
+TROT = {"hind_left": (0.0, 0.45), "fore_right": (0.0, 0.45), "hind_right": (0.5, 0.45), "fore_left": (0.5, 0.45)}
+gait.walk(mob, anim, TROT, swing=16, body=gait.body_motion(pitch=1.0, heave=0.3 * k))
+curve(anim, "tail", "rotation", x=-8 + wave(4, 0.35, -0.2))     # held a little out, backwards only
+```
+
+- Duty 0.45: below a half, so there is a short moment with no foot down
+  between the pairs.
+- Same swing as the walk. The gait reads by its pairs, not by a
+  bigger stride.
+- Posture as a constant offset, for example tail and ears a little
+  back. It fades with the gait.
+
+- `gait.walk(mob, anim, gait.TROT, swing=26, body=gait.body_motion(heave=0.3, roll=0.5))`
+  on the wolf's 8-texel legs: duty 0.45, a short float; slide 0.04, sink 0.03.
+- Cycle 0.6 s; the head held 4 degrees down with a nod of 1 at each
+  footfall, ears a little back, the tail low and swinging.
+
+Keyed by `gait.walk` with a table that begins with the left hind foot,
+like the walk and the gallop:
+
+```python
+TROT = {"hind_left": (0.0, 0.45), "fore_right": (0.0, 0.45), "hind_right": (0.5, 0.45), "fore_left": (0.5, 0.45)}
+anim = mob.animation("trot", 0.6, "loop")
+gait.walk(mob, anim, TROT, swing=24, body=gait.body_motion(heave=0.25, pitch=0.4))
+curve(anim, "neck", "rotation", x=-10 + wave(2, 0.3, -0.1))     # head low, two nods a cycle
+curve(anim, "nose", "rotation", x=wave(6, 0.3, -0.35))          # loose parts bounce late
+```
+
+- Duty 0.45: below a half, so each pair has a moment in the air.
+- The rocking is twice a cycle, once per diagonal pair: formulas on head,
+  nose, ears and tail have half the cycle's period.
+- The posture (head low, ears half back) is a constant offset in the clip.
+
+## What went wrong before
+
+Nothing yet.
+
+- **Legs of one side meeting** (saiga antelope, 2026-12): in a trot the
+  fore and hind foot of one side swing towards each other at the same
+  moment, so the overlap the tool warns about really happens: 1.13 texels
+  with 2x2 legs 6 apart at swing 24. Set them 8 apart (flush with the
+  body's ends).
+
+## Examples
+
+None the owner has called good yet.
+
+None approved yet.

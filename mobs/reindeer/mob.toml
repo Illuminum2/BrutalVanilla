@@ -1,0 +1,39 @@
+id = "reindeer"
+name = "Reindeer"
+rig = "quadruped"
+tier = "common"
+real_animal = "Reindeer (Rangifer tarandus)"
+habitat = "Tundra and open northern forests"
+size = { length = 2, height = 1.2, width = 0.6 }   # blocks, standing
+neighbours = ["horse", "goat"]
+stage = "animated"
+source = "script"
+palettes = ["marmot_fur", "badger_white", "boar_bristle", "boar_tusk"]
+authors = ["raphael"]
+tools = "build.py with a coding agent"
+
+[animations]
+walk = "Four-beat walk, head carried level; head, ears and tail follow late"
+trot = "The steady travelling trot on diagonal pairs, head a little higher"
+run = "Escape gallop of the herd, head forward, tail up"
+breathe = "The deep barrel widens and narrows, one breath in about 2 s"
+sway = "The head drifts slowly a little to each side and nods"
+graze = "Neck down to lichen or grass, pulling and chewing (the loop), up again; it may walk on meanwhile"
+dig = "Cratering: one front hoof paws through the snow (the loop), then the muzzle into the hole"
+sleep = "Lies down front end first, legs folded under, head low; slow breathing (the loop); gets up hind end first and shakes"
+ear_flick = "An ear flicks back"
+tail_swish = "The short tail flicks up and to the side"
+
+[play]
+graze = { loop = [1.5, 3.5], claims = ["head"] }
+dig = { loop = [1.2, 3.0], claims = ["head", "front_leg_right"] }
+sleep = { loop = [4.4, 10.4], hurry = { from = 12.4, to = 16.0, least = 1.2 }, claims = ["body", "neck", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "ear_right", "ear_left"] }
+ear_flick = { every = [3, 10] }
+tail_swish = { every = [4, 12] }
+
+[forms]
+female = "The cow: smaller, with smaller and thinner antlers and no neck mane"
+young = "The calf: plain brown without spots, a larger head, long legs, no antlers"
+
+[coats]
+winter = "Paler and thicker, the neck mane longer and whiter; from autumn to spring"

@@ -1,0 +1,133 @@
+{
+  "format": 2,
+  "id": "green_sea_turtle",
+  "clips": {
+    "walk": {
+      "play": "gait",
+      "length": 2.0,
+      "loops": true,
+      "parts": [
+        "front_leg_left",
+        "front_leg_right",
+        "head",
+        "hind_leg_left",
+        "hind_leg_right"
+      ],
+      "claims": [
+        "body",
+        "front_leg_left",
+        "front_leg_right",
+        "hind_leg_left",
+        "hind_leg_right"
+      ],
+      "stride": 0.193
+    },
+    "swim": {
+      "play": "gait",
+      "length": 2.0,
+      "loops": true,
+      "parts": [
+        "body",
+        "front_leg_left",
+        "front_leg_right",
+        "head",
+        "hind_leg_left",
+        "hind_leg_right"
+      ],
+      "claims": [
+        "body",
+        "front_leg_left",
+        "front_leg_right",
+        "hind_leg_left",
+        "hind_leg_right"
+      ]
+    },
+    "breathe": {
+      "play": "ambient",
+      "length": 4.0,
+      "loops": true,
+      "parts": [
+        "front_leg_left",
+        "front_leg_right",
+        "head"
+      ],
+      "anchor": "head"
+    },
+    "sway": {
+      "play": "ambient",
+      "length": 8.0,
+      "loops": true,
+      "parts": [
+        "head"
+      ],
+      "anchor": "head"
+    },
+    "graze": {
+      "play": "action",
+      "length": 3.6,
+      "loops": false,
+      "parts": [
+        "head"
+      ],
+      "claims": [],
+      "loop": [
+        0.6,
+        3.0
+      ],
+      "with": [
+        "walk",
+        "swim"
+      ]
+    },
+    "dig": {
+      "play": "action",
+      "length": 7.2,
+      "loops": false,
+      "parts": [
+        "body",
+        "front_leg_left",
+        "front_leg_right",
+        "head",
+        "hind_leg_left",
+        "hind_leg_right"
+      ],
+      "claims": [
+        "body",
+        "front_leg_right",
+        "front_leg_left",
+        "hind_leg_right",
+        "hind_leg_left"
+      ],
+      "loop": [
+        1.6,
+        4.0
+      ],
+      "with": []
+    },
+    "sleep": {
+      "play": "action",
+      "length": 12.0,
+      "loops": false,
+      "parts": [
+        "front_leg_left",
+        "front_leg_right",
+        "head",
+        "hind_leg_left",
+        "hind_leg_right"
+      ],
+      "claims": [
+        "body",
+        "head",
+        "front_leg_right",
+        "front_leg_left",
+        "hind_leg_right",
+        "hind_leg_left"
+      ],
+      "loop": [
+        1.8,
+        9.8
+      ],
+      "with": []
+    }
+  }
+}

@@ -1,0 +1,41 @@
+id = "brown_throated_sloth"
+name = "Brown-throated sloth"
+rig = "quadruped"
+tier = "common"
+real_animal = "Brown-throated three-toed sloth (Bradypus variegatus)"
+habitat = "Jungle canopy: high in the trees of warm wet forest, rarely on the ground"
+size = { length = 0.7, height = 0.4, width = 0.35 }   # blocks, standing
+neighbours = ["panda", "parrot", "ocelot"]
+stage = "animated"
+source = "script"
+palettes = ["marmot_fur", "lynx_cream", "lynx_dark", "lynx_fur_grey", "squirrel_fur"]
+authors = ["raphael"]
+tools = "build.py with a coding agent"
+
+[forms]
+male = "a bright orange patch with a dark stripe between the shoulders"
+young = "a small one that clings to the mother's belly, with a large head and short arms"
+
+[coats]
+pale = "lighter, greyer fur; drier forest"
+
+[animations]
+walk = "Belly crawl on the ground: the long front claws hook forward and pull in turn, the hind legs push"
+breathe = "The round body swells slowly, one breath in 3 s"
+sway = "The head drifts very slowly to each side"
+climb = "Up a tree trunk, hugging it: one limb reaches up at a time, slowly"
+hang = "Reaches up to a branch and swings under it, back down; hangs by all four claws with the head turning slowly (the loop); climbs back up"
+browse = "One arm reaches out and pulls leaves to the mouth, chewing in small nods (the loop: two pulls)"
+swim = "A slow front crawl of the long arms, the head held up"
+sleep = "Curls into a ball, head tucked and arms over it; asleep, breathing slowly (the loop); uncurls and stretches one arm"
+attack = "A slow sweep of one foreclaw, the head raised"
+
+[planned]
+hiss = "Head raised, mouth open, when hurt"
+scratch = "A long slow sweep of one claw over the body"
+
+[play]
+hang = { loop = [3.4, 11.4], claims = ["body", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left"] }
+browse = { loop = [1.6, 7.6], claims = ["front_leg_right", "head"] }
+sleep = { loop = [3.0, 9.0], hurry = { from = 9.3, to = 14.0, least = 1.5 }, claims = ["body", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left"] }
+attack = { claims = ["front_leg_right", "head"], marks = { hit = 1.0 } }

@@ -30,7 +30,13 @@ four roles is usual.
   and needs the contributor's agreement first: ask on the page with the
   ramp's colours. Add it to `style/palettes/` and its table.
 - For a family, give each member its swaps in `[members]`: `bone_knife =
-  { blade = "bone" }`. Ramps of one role should have the same number of
+  { blade = "bone" }`. With `[axes]`, each value gives its swaps
+  instead, and a ramp that depends on two axes (this animal's cooked
+  flesh) is named once in the one value and taken with `"@<name>"` in
+  the other: `bison = { flesh = "meat_bison_raw", cooked =
+  "meat_bison_cooked" }`, `cooked = { flesh = "@cooked" }`
+  ([families along axes](../../../docs/items/layout.md#families-along-axes)).
+  Ramps of one role should have the same number of
   shades; where they do not, a step lands at the same place between
   darkest and lightest
   ([icons](../../../docs/items/icons.md)), so check the built member.
@@ -51,6 +57,9 @@ from character to `(role, step)`.
   has no rule for a sprite's rim yet. Before the first hand-over, ask
   the contributor on the page (one `--question`) whether the sprite gets
   a darker rim like its vanilla neighbours, and draw what they answer.
+- What only the members with one axis value have (grill lines on the
+  cooked, a zebra's stripes) is an overlay named after that value, not
+  a folder of its own ([overlays](../../../docs/items/icons.md#overlays)).
 - Never copy or trace a vanilla sprite; draw the item's own shape.
 
 ## 3. Build and check
@@ -60,9 +69,15 @@ python tools/assets.py build <id>     # the sprites, the game files, preview/ico
 python tools/assets.py check <id>
 ```
 
-Look at `preview/icons.png` once: every member side by side. Check each
-member, not only the first: a swap can lose the contrast the first one
-had.
+Look at `preview/icons.png` once: every member in the family's grid
+(first axis down, last across, so raw stands next to cooked), each with
+its id, axis values and ramps as swatches, and the vanilla neighbours
+below as named placeholders. Check each member, not only the first: a
+swap can lose the contrast the first one had. A `check` warning that two
+sprites are close means a reviewer cannot tell them apart in a slot:
+move one's ramps apart, or ask the contributor whether it is wanted. The
+reviewer sees the same grid on the Icon tab, and may open a set across
+folders there (`source: bison`) to compare an animal's cuts.
 
 ## 4. Hand over and refine
 

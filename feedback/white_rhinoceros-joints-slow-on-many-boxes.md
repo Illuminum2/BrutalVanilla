@@ -30,3 +30,8 @@ about a thousand of them. `wallow` (9.6 s, 1,146 poses) took over three
 minutes and `sleep` (19.4 s, 802 poses) over a minute, against 9 s for
 `warn` (137 poses). Sampling at 20 per second alone, or key times only where a
 pose of the timeline is reached, would do.
+
+Seen again for woolly_rhinoceros (25 boxes): `joints --animation graze`
+(7.6 s) took 1 min 50 s; `sleep` (18.9 s) over 5 minutes; all eight
+clips one after another passed the 10-minute limit of a foreground
+command and had to be run in parts.

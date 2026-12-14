@@ -4,14 +4,43 @@ How one item, or one family of items, goes from a backlog idea to a pull
 request the project owner approves. This guide holds for items only; a
 mob has its own, and nothing there applies here.
 
-**The pipeline is not open yet.** The commands and the stages' skills
-exist, but an item has no issue form, a merged item cannot be updated,
-and the placed stage does not exist. Make an item only when the owner
-asks for it. The rules for agents are in
+**The pipeline is not open yet.** The commands, the stages' skills and
+the item's issue exist, but a merged item cannot be updated and the
+placed stage does not exist. Make an item only when the owner asks for
+it, unless its issue says otherwise. The rules for agents are in
 [the item agent guide](../../items/AGENTS.md).
 
 Commands run at the repository root with the virtual environment active
 ([setup](../setup.md)). `<id>` is the item's id, `snake_case`.
+
+## The item's issue
+
+Every item, or family of items, has a GitHub issue labelled `item` and
+titled `<Name> (<id>)`, and every item issue has its idea file: the
+owner adds an item with the **Item (owner)** issue form, and an Action
+writes `backlog/items/<id>.md` from it
+([backlog](../../backlog/items/README.md)). The idea links the issue
+(`Issue:` under the title of `idea.md`). One `status:` label on it says
+where the item is, so anyone can see on GitHub what is free and what is
+in work. Keep it current as the work goes: the agent with `gh`, or the
+contributor on the issue's page. Exactly one `status:` label at a time.
+
+| When | The issue |
+|---|---|
+| Nobody has claimed the idea, or a claim was given up | `status: free`, no assignee |
+| `claim` succeeded | `status: concept`, assigned to the contributor; the pull request description says `Closes #<n>`. `claim` does all three with `gh` and says so if it could not |
+| A stage is approved and the card's `stage` set to the next one | `status: icon` or `status: held` |
+| `ship` marked the pull request ready | `status: shipped` |
+| The owner merges the pull request | closed by itself, through `Closes #<n>` |
+
+```sh
+gh issue edit <n> --remove-label "status: concept" --add-label "status: icon"
+```
+
+An item without the part `held` goes from `status: icon` to
+`status: shipped`. A note on an earlier stage does not change the label:
+it follows the card's `stage`. Comment on the issue only for what others
+should know; the work itself is discussed in the pull request.
 
 ## Pull first, in a worktree of the item's own
 
@@ -31,7 +60,11 @@ python tools/assets.py claim <id>    # in the item's worktree
 `items/<id>/idea.md`, writes the card `items/<id>/item.toml` from the
 idea's fields with `stage = "concept"`, pushes the branch (the push is
 the lock: a second claim of the same id is refused) and opens a draft
-pull request.
+pull request. If the idea has an `Issue:` line, the pull request says
+`Closes #<n>` and the issue is set to `status: concept` and assigned to
+you ([the item's issue](#the-items-issue)). To give up an item, close
+the pull request, delete the branch, and set its issue back to
+`status: free` with no assignee.
 
 ## The stages
 
@@ -52,7 +85,7 @@ python tools/assets.py status <id>           # where the item is and what is nex
 ```
 
 After an approval, commit and push the stage, set the card's `stage` to
-the next one and go on. The reviewer's approval on the page is not the
+the next one, set the issue's `status:` label to it and go on. The reviewer's approval on the page is not the
 owner's approval of the pull request.
 
 ### The concept
@@ -96,5 +129,5 @@ python tools/assets.py ship <id>
 `ship` refuses while `check` finds a problem, a note is open, the card
 is not in the item's last stage, Ship is not pressed or the feedback
 note is missing. Otherwise it commits the item, pushes and marks the
-pull request ready for review. The owner reviews and merges it; never
+pull request ready for review. Set the item's issue to `status: shipped`. The owner reviews and merges it; never
 merge it yourself.
