@@ -29,6 +29,13 @@ public final class PlayData {
 	public record Size(float length, float height, float width) {
 	}
 
+	/**
+	 * A hit part the card shapes, in blocks: its centre {@code along} the body from the mob's centre (+ ahead), its
+	 * {@code bottom} and {@code top} above the feet standing, its {@code width} across and {@code length} along.
+	 */
+	public record HitPart(String name, float along, float bottom, float top, float width, float length) {
+	}
+
 	/** The server moves the mob {@code forward} blocks between {@code from} and {@code to} seconds. */
 	public record Travel(float forward, float from, float to) {
 	}

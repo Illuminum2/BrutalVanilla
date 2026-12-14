@@ -2,22 +2,23 @@
   {
     "id": "standing",
     "title": "Standing",
-    "what": "The bison stands still. The lines drawn around it are its hit boxes: a middle box for the body and two smaller boxes at the head and the rump.",
+    "what": "The bison stands still. The lines drawn around it are its hit boxes (H shows or hides them): the cyan middle box for the body, and two orange boxes, one around the head and one around the rump, both clear of the ground.",
     "setup": ["stand"],
     "questions": [
       {"id": "box-side", "text": "Seen from the side, does the middle box fit the body: about as high as its back, with no big gap above it and no part of the back sticking out of it?"},
       {"id": "box-front", "text": "Walk round to look at it straight from the front. Is the box about as wide as the body, neither much wider nor much narrower?"},
-      {"id": "box-ends", "text": "Does the front box cover the head and the back box the rump, without reaching clearly past them?"}
+      {"id": "box-ends", "text": "Does the front orange box cover the head and the back one the rump, without reaching clearly past them?"},
+      {"id": "head-height", "text": "Seen from the side, does the front orange box sit at the head's height: from about the chin to the tops of the horns, with clear space under it down to the ground?"}
     ]
   },
   {
     "id": "hit-head",
     "title": "Hitting the head",
-    "what": "You face the standing bison's head. Aim at the head and hit it (punch it, or shoot an arrow at it), then aim just past it and hit again.",
+    "what": "You face the standing bison's head. Aim at the head and hit it (punch it, or shoot an arrow at it), then aim just past it, and below it between the chin and the ground, and hit again.",
     "setup": ["stand"],
     "camera": "front",
     "questions": [
-      {"id": "hit", "text": "Did the hit land when you aimed at the head, and miss when you aimed just past it?"}
+      {"id": "hit", "text": "Did the hit land when you aimed at the head, and miss when you aimed just past it or below it?"}
     ]
   },
   {
@@ -37,6 +38,7 @@
     "setup": ["stand", "start sleep", "wait hold"],
     "questions": [
       {"id": "box", "text": "Has the box come down with it, so that it fits the lying body rather than staying at standing height or cutting into the body?"},
+      {"id": "box-ends", "text": "Have the two orange boxes come down with the head and the rump, none of them sticking up above the lying body?"},
       {"id": "pose", "text": "Does the sleeping pose look right, with no twitches and no visible jump where its movement repeats?"}
     ]
   },

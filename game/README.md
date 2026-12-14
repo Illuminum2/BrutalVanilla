@@ -42,30 +42,38 @@ generated is committed. What the generated classes need at run time: `anim`
 ## Body shape
 
 A mob's size is the card's `size` (standing, in blocks), which reaches the
-game through the play data as `<Mob>Play.SIZE`; no size is typed in Java.
-`BodyShape.of(SIZE, CLIPS)` derives what the game uses, the same for every mob:
+game through the play data as `<Mob>Play.SIZE`, and its hit parts the card's
+`[hit]`, as `<Mob>Play.HIT`; nothing is typed in Java.
+`BodyShape.of(SIZE, HIT, CLIPS)` builds what the game uses, the same for every
+mob. How to shape them is in [hitboxes](../docs/mobs/hitboxes.md).
 
 - **One collision box**, square: side `max(width, 0.5)`, height
   `max(height, 0.5)`. The minimum keeps small and thin mobs hittable (a
   standing eagle gets a slightly generous box rather than an exact one).
-- **At most two hit parts**, hit-only copies of the box moved forward and back
-  along the body's facing, so at most three boxes in all. A mob gets them when
-  its length overhangs the box by at least 0.5 at each end (`(length -
-  side) / 2 >= 0.5`), and they sit that overhang away from the centre. Parts
-  never trace the body; they only reach the head and the tail. The bison (2.6
-  x 1.8 x 1.0) gets a 1.0 box and parts 0.8 ahead and behind.
+- **At most two hit parts**, hit-only boxes placed along the body's facing,
+  so at most three boxes in all. The card's `[hit]` shapes them (the bison's
+  head from the chin to the horn tips, clear of the ground, and its rump).
+  Without `[hit]`, a mob gets copies of the box at both ends when its length
+  overhangs the box by at least 0.5 at each end (`(length - side) / 2 >=
+  0.5`), that overhang away from the centre. A part keeps its length on the
+  axis nearest the facing and its width on the other, so it is exact at the
+  four quarter turns.
 - **A lower box while an action holds**: an action with `height` in `[play]`
   (the bison's sleep 1.4, wallow 1.2) lowers the box when its hold starts and
   raises it when the action leaves the hold (a release, a hurry or a cut), as
   soon as the standing box is free of blocks; until then it stays low and
-  tries again each tick.
+  tries again each tick. The parts come down by as much as the box, stopping
+  at the ground, so none sticks up out of the lying body.
 
 Setting up a mob: keep `public static final BodyShape SHAPE =
-BodyShape.of(<Mob>Play.SIZE, <Mob>Play.CLIPS)`, size the entity type with
-`.sized(SHAPE.side(), SHAPE.height())`, and pass `SHAPE` as the last argument
-of the `AnimatedMob` constructor. The parts are hit by the crosshair, arrows
-and other projectiles and the spear's reach through one mixin on
+BodyShape.of(<Mob>Play.SIZE, <Mob>Play.HIT, <Mob>Play.CLIPS)`, size the entity
+type with `.sized(SHAPE.side(), SHAPE.height())`, and pass `SHAPE` as the last
+argument of the `AnimatedMob` constructor. The parts are hit by the crosshair,
+arrows and other projectiles and the spear's reach through one mixin on
 `ProjectileUtil`; nothing else (collision, suffocation, pushing) sees them.
+Vanilla only looks at entities whose box lies within a block of the ray, so a
+part reaches at most 0.9 past the collision box (`tools/assets.py check`
+refuses more).
 
 ## Review
 

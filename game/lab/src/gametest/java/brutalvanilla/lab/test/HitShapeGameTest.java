@@ -25,16 +25,24 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * Server game tests of the hit shape on the lab bison: its size from the card, the box lowered while sleep holds and
- * stood up after, never into a block, and hits on the part at its head end. They run with
- * {@code ./gradlew :lab:runGameTest}.
+ * stood up after, never into a block, hits on its head and rump parts (from the card's {@code [hit]}: the head from
+ * 0.8 to 1.5 above the ground, 0.5 to 1.4 ahead; the rump from 0.7 to 1.45, 0.4 to 1.0 behind), and the parts
+ * following its facing and its lowered body. They run with {@code ./gradlew :lab:runGameTest}.
  */
 public final class HitShapeGameTest {
 	private static final int FLOOR_Y = 1;
 	private static final int FLOOR_SIZE = 8;
 	/** The bison stands here facing south (+z): its head part reaches 1.3 blocks south of it. */
 	private static final Vec3 AT = new Vec3(4.0, 2.0, 3.5);
-	/** Clearly in the head part (0.8 to 1.3 out) and clearly out of the centre box (0.5 out). */
+	/** Clearly in the head part (0.5 to 1.4 out) and clearly out of the centre box (0.5 out). */
 	private static final double HEAD = 1.1;
+	/** Clearly in the rump part (0.4 to 1.0 behind) and out of the centre box. */
+	private static final double RUMP = -0.8;
+	/** Under the head, between the front legs and the chin (0.8): no part there. */
+	private static final double LOW = 0.4;
+	/** At the head's height, and at the rump's. */
+	private static final double HEAD_HEIGHT = 1.2;
+	private static final double RUMP_HEIGHT = 1.1;
 	private static final float EPSILON = 1e-4F;
 	/** Ticks of sleep before its loop section (4.0 s) is reached: still on its way down. */
 	private static final int SLEEP_GOING_DOWN = 70;
@@ -132,6 +140,80 @@ public final class HitShapeGameTest {
 		});
 	}
 
+	/** A pick across the bison under its head misses; at the head's height it hits. Arrows alike. */
+	@GameTest
+	public void headPartDoesNotReachTheGround(GameTestHelper helper) {
+		Bison bison = spawn(helper);
+		Entity viewer = helper.spawn(EntityTypes.ARMOR_STAND, new Vec3(0.5, 2.0, 0.5));
+		helper.assertTrue(pickAcross(helper, viewer, HEAD, LOW) == null, "the pick under the head hit");
+		helper.assertTrue(pickAcross(helper, viewer, HEAD, HEAD_HEIGHT) == bison, "the pick at the head missed");
+		helper.succeed();
+	}
+
+	/** An arrow shot across the bison under its head misses it. */
+	@GameTest(maxTicks = 60)
+	public void arrowUnderTheHeadMisses(GameTestHelper helper) {
+		Bison bison = spawn(helper);
+		shootAcross(helper, HEAD, LOW);
+		helper.runAfterDelay(40, () -> {
+			helper.assertTrue(bison.getHealth() == bison.getMaxHealth(), "an arrow under the head hurt it");
+			helper.succeed();
+		});
+	}
+
+	/** An arrow shot across the bison at its head's height hurts it. */
+	@GameTest(maxTicks = 60)
+	public void arrowAtTheHeadHits(GameTestHelper helper) {
+		Bison bison = spawn(helper);
+		shootAcross(helper, HEAD, HEAD_HEIGHT);
+		helper.succeedWhen(() -> helper.assertTrue(bison.getHealth() < bison.getMaxHealth(), "not hurt yet"));
+	}
+
+	/** A pick across the rump hits; the same pick past the rump's end (1.2 behind) misses. */
+	@GameTest
+	public void pickHitsTheRump(GameTestHelper helper) {
+		Bison bison = spawn(helper);
+		Entity viewer = helper.spawn(EntityTypes.ARMOR_STAND, new Vec3(0.5, 2.0, 0.5));
+		helper.assertTrue(pickAcross(helper, viewer, RUMP, RUMP_HEIGHT) == bison, "the pick at the rump missed");
+		helper.assertTrue(pickAcross(helper, viewer, -1.2, RUMP_HEIGHT) == null, "the pick past the rump hit");
+		helper.assertTrue(pick(viewer, helper.absoluteVec(AT.add(0.0, 0.0, RUMP))) == bison, "the pick down missed");
+		helper.succeed();
+	}
+
+	/** Turned a quarter (facing -x), the head part lies west of the bison, and nothing is left south of it. */
+	@GameTest
+	public void partsFollowTheYaw(GameTestHelper helper) {
+		Bison bison = spawn(helper);
+		Vec3 at = helper.absoluteVec(AT);
+		bison.snapTo(at.x, at.y, at.z, 90.0F, 0.0F);
+		bison.setYBodyRot(90.0F);
+		bison.setYHeadRot(90.0F);
+		Entity viewer = helper.spawn(EntityTypes.ARMOR_STAND, new Vec3(0.5, 2.0, 0.5));
+		helper.assertTrue(pick(viewer, helper.absoluteVec(AT.add(-HEAD, 0.0, 0.0))) == bison, "missed the head, west");
+		helper.assertTrue(pick(viewer, helper.absoluteVec(AT.add(0.0, 0.0, HEAD))) == null, "hit south, where it was");
+		helper.assertTrue(pick(viewer, helper.absoluteVec(AT.add(-RUMP, 0.0, 0.0))) == bison, "missed the rump, east");
+		helper.succeed();
+	}
+
+	/** While sleep holds, both parts lie within the lowered box's height, 0.4 lower than standing. */
+	@GameTest(maxTicks = 200)
+	public void partsStayWithinTheLoweredBody(GameTestHelper helper) {
+		Bison bison = spawn(helper);
+		bison.start("sleep");
+		helper.runAfterDelay(SLEEP_HOLDING, () -> {
+			helper.assertTrue(bison.phase() == Phase.HOLD, "sleep not holding but " + bison.phase());
+			AABB box = bison.getBoundingBox();
+			for (AABB part : bison.hitParts()) {
+				helper.assertTrue(part.maxY <= box.maxY + EPSILON && part.minY >= box.minY - EPSILON,
+						"a part " + part + " sticks out of the lowered box " + box);
+			}
+			AABB head = bison.hitParts().getFirst();
+			helper.assertTrue(Math.abs(head.minY - box.minY - 0.4) < EPSILON
+					&& Math.abs(head.maxY - box.minY - 1.1) < EPSILON, "the head part is not 0.4 to 1.1: " + head);
+			helper.succeed();
+		});
+	}
+
 	private static void assertHeight(GameTestHelper helper, Bison bison, float height, String when) {
 		helper.assertTrue(Math.abs(bison.getBbHeight() - height) < EPSILON,
 				"height " + bison.getBbHeight() + " " + when + ", expected " + height);
@@ -145,6 +227,15 @@ public final class HitShapeGameTest {
 		return hit == null ? null : hit.getEntity();
 	}
 
+	/** What a ray from 3 blocks west of the bison to 3 east picks, {@code along} its body at {@code height}. */
+	private static @Nullable Entity pickAcross(GameTestHelper helper, Entity viewer, double along, double height) {
+		Vec3 from = helper.absoluteVec(AT.add(-3.0, height, along));
+		Vec3 to = helper.absoluteVec(AT.add(3.0, height, along));
+		AABB area = new AABB(from, to).inflate(1.0);
+		EntityHitResult hit = ProjectileUtil.getEntityHitResult(viewer, from, to, area, e -> e instanceof Bison, 100.0);
+		return hit == null ? null : hit.getEntity();
+	}
+
 	/** How many bison a spear's reach straight down onto {@code at} finds. */
 	private static int reach(Entity viewer, Vec3 at) {
 		Vec3 from = at.add(0.0, 4.0, 0.0);
@@ -154,10 +245,22 @@ public final class HitShapeGameTest {
 		return hits.size();
 	}
 
+	/**
+	 * An arrow falling onto {@code at} from 3.2 blocks above: not a whole number of its 1.5-block steps, so no step
+	 * ends exactly on a part's top face (the head part's top is 1.5).
+	 */
 	private static void dropArrow(GameTestHelper helper, Vec3 at) {
-		Vec3 from = helper.absoluteVec(at.add(0.0, 3.0, 0.0));
+		Vec3 from = helper.absoluteVec(at.add(0.0, 3.2, 0.0));
 		Arrow arrow = new Arrow(helper.getLevel(), from.x, from.y, from.z, new ItemStack(Items.ARROW), null);
 		arrow.setDeltaMovement(0.0, -1.5, 0.0);
+		helper.getLevel().addFreshEntity(arrow);
+	}
+
+	/** An arrow shot east across the bison from 2.5 blocks west of it, {@code along} its body at {@code height}. */
+	private static void shootAcross(GameTestHelper helper, double along, double height) {
+		Vec3 from = helper.absoluteVec(AT.add(-2.5, height, along));
+		Arrow arrow = new Arrow(helper.getLevel(), from.x, from.y, from.z, new ItemStack(Items.ARROW), null);
+		arrow.setDeltaMovement(1.5, 0.0, 0.0);
 		helper.getLevel().addFreshEntity(arrow);
 	}
 

@@ -43,6 +43,71 @@ HOLD_SHARE = 1 / 3
 GESTURE_LENGTH = 2.0   # seconds, the longest a gesture may be
 STRIDE_SPREAD = 0.01   # a card's stride may differ this much (a share) from the one read from the clip
 FILE_FORMAT = 3
+# The card's [hit] table: the hit-only parts besides the collision box (docs/mobs/hitboxes.md), in blocks.
+HIT_KEYS = ("along", "bottom", "top", "width", "length")
+HIT_PARTS = 2         # at most, so a mob has 3 boxes at most with its collision box
+HIT_LEAST = 0.5       # the least width, length and height of a part, as of the collision box (BodyShape.MIN_SIDE)
+HIT_MARGIN = 0.25     # how far a part may reach past the card's length or width at each end or side
+# How far a part may reach past the collision box, on any axis at any facing. The game finds the entities a
+# pick or a projectile may hit in an area 1 block around the ray's path (strictly) and clips their parts only;
+# an arrow's own box widens that by 0.25 and its hit margin (up to 0.3) narrows it, to 0.95. 0.9 keeps clear.
+HIT_REACH = 0.9
+
+
+def check_hit(add, card: dict) -> None:
+    """The card's [hit] table, against the rules of docs/mobs/hitboxes.md; `add(what, fix)` reports. Parts that
+    break a rule are dropped from the card, so the play data never carries them."""
+    table = card.get("hit")
+    if table is None:
+        return
+    if not isinstance(table, dict):
+        add("[hit] is not a table", "Make it a table of part = { along = .., bottom = .., top = .., width = .., "
+            "length = .. } (docs/mobs/hitboxes.md)")
+        card.pop("hit")
+        return
+    if len(table) > HIT_PARTS:
+        add(f"[hit] has {len(table)} parts, at most {HIT_PARTS}",
+            "Keep the head and the rump (docs/mobs/hitboxes.md#how-many-boxes)")
+        card.pop("hit")
+        return
+    size = card.get("size")
+    sized = isinstance(size, dict) and set(size) == {"length", "height", "width"} and all(
+        _number(v) and v > 0 for v in size.values())
+    for name in list(table):
+        part = table[name]
+        problem = _hit_problem(part, size if sized else None)
+        if problem:
+            add(f"[hit] '{name}' {problem[0]}", problem[1])
+            table.pop(name)
+
+
+def _hit_problem(part, size: dict | None):
+    """What is wrong with one part of [hit] as (what, fix), or None."""
+    if not (isinstance(part, dict) and set(part) == set(HIT_KEYS) and all(map(_number, part.values()))):
+        return f"is {part!r}", "Write it as { " + ", ".join(f"{k} = <blocks>" for k in HIT_KEYS) + " }"
+    along, bottom, top, width, length = (part[k] for k in HIT_KEYS)
+    if not top > bottom >= 0:
+        return f"runs from {bottom:g} to {top:g}", "bottom and top are heights above the feet, 0 <= bottom < top"
+    if min(width, length, top - bottom) < HIT_LEAST - 1e-9:
+        return (f"is {width:g} wide, {length:g} long and {top - bottom:g} high",
+                f"Make it at least {HIT_LEAST:g} in each: a thinner part is hard to hit "
+                "(docs/mobs/hitboxes.md#small-and-thin-mobs)")
+    if size is None:
+        return None
+    side, height = max(size["width"], HIT_LEAST), max(size["height"], HIT_LEAST)
+    end = abs(along) + length / 2
+    if top > height + 1e-9:
+        return f"reaches up to {top:g}, above the collision box ({height:g})", "Keep top within the card's height"
+    if end > size["length"] / 2 + HIT_MARGIN + 1e-9 or width / 2 > side / 2 + HIT_MARGIN + 1e-9:
+        return (f"reaches {end:g} from the centre and is {width:g} wide, past the card's size",
+                f"Keep it within the card's length and width, {HIT_MARGIN:g} more at most")
+    if end <= side / 2 + 1e-9 and width <= side + 1e-9:
+        return "lies inside the collision box, where it adds nothing", "Remove it"
+    reach = abs(along) + max(width, length) / 2 - side / 2
+    if reach > HIT_REACH + 1e-9:
+        return (f"reaches {reach:g} past the collision box, more than the {HIT_REACH:g} the game can find",
+                "Shorten it, or move it closer to the centre (docs/mobs/hitboxes.md#how-many-boxes)")
+    return None
 
 
 def short(animation) -> str:
@@ -446,6 +511,8 @@ def play_data(mob_id: str, card: dict, model, vocabulary: dict) -> dict:
     data = {"format": FILE_FORMAT, "id": mob_id}
     if "size" in card:
         data["size"] = card["size"]
+    if card.get("hit"):
+        data["hit"] = card["hit"]
     data["clips"] = clips
     return data
 

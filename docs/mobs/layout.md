@@ -104,6 +104,12 @@ winter = "Thicker and greyer; winter"
 `claim` writes the first card from the backlog entry
 ([workflow](workflow.md#1-claim-the-next-idea)).
 
+**`size` and `[hit]`.** `size` is the mob's real size standing; the game
+makes its collision box from it. A long mob may add an optional `[hit]` table
+of at most two hit parts (the head clear of the ground, the rump); without
+it, the game derives them from the size. How to measure them and what
+`check` refuses: [hitboxes](hitboxes.md).
+
 **`source`.** Without the field, a mob with a `build.py` counts as
 `script`. For `script`, `check` builds the model from `build.py` and
 reports any difference from the committed `<id>.bbmodel`, so the two
@@ -213,6 +219,8 @@ model, and warns about a mob from before it that has none.
   `loop`, `marks`, `every`, `travel`, `hurry` and `height` as `[play]` says.
 - `size`: the card's standing size, which the game sizes the mob's box
   and hit parts from.
+- `hit`: the card's `[hit]` as it is, only when the card has one
+  ([hitboxes](hitboxes.md)).
 
 **`[planned]`.** Animations the idea wants that are not made in this
 pull request (the tier is the least a mob gets; a first version may ship

@@ -17,8 +17,8 @@ import org.jspecify.annotations.Nullable;
  */
 public final class Bison extends AnimatedMob {
 	private static final double MOVEMENT_SPEED = 0.2;
-	/** The hit shape, from the card's size and the actions' heights. */
-	public static final BodyShape SHAPE = BodyShape.of(BisonPlay.SIZE, BisonPlay.CLIPS);
+	/** The hit shape, from the card's size and hit parts and the actions' heights. */
+	public static final BodyShape SHAPE = BodyShape.of(BisonPlay.SIZE, BisonPlay.HIT, BisonPlay.CLIPS);
 	/** The gait of the lab's last move. */
 	private String gait = "stand";
 

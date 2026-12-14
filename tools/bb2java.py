@@ -876,6 +876,8 @@ PLAY_REQUIRED = {"gait": {"stride"}, "action": {"with"}, "gesture": {"claims", "
 PLAY_ONLY = {"stride": "gait", "loop": "action", "with": "action", "travel": "action", "every": "gesture",
              "hurry": "action", "height": "action"}
 SIZE_KEYS = ("length", "height", "width")  # blocks, standing, from the card
+HIT_KEYS = ("along", "bottom", "top", "width", "length")  # blocks, a hit part's, from the card's [hit]
+HIT_PARTS = 2
 LENGTH_TOLERANCE = 1e-4  # seconds; keyframe times are written with four decimals
 # How close to rest the pose at the end of an action's hurry stretch must be: the action's weight fades out over
 # its last moments, so what is left there must be small (degrees, model units (texels), scale factor).
@@ -900,12 +902,26 @@ def load_play(path: Path, model: Model) -> dict:
     if not (isinstance(size, dict) and set(size) == set(SIZE_KEYS) and all(
             isinstance(size[k], (int, float)) and not isinstance(size[k], bool) and size[k] > 0 for k in SIZE_KEYS)):
         raise ConversionError(f"{where}: size must be {{length, height, width}} in blocks, all above 0, is {size!r}")
+    _check_hit(where, data.get("hit", {}))
     parts = {g.name for g in walk(model.roots)}
     animations = {clip_name(a.name): a for a in model.animations}
     gaits = {n for n, c in data["clips"].items() if isinstance(c, dict) and c.get("play") == "gait"}
     for name, clip in data["clips"].items():
         _check_play_clip(f"{where}: clip {name!r}", name, clip, parts, animations, gaits)
     return data
+
+
+def _check_hit(where: str, hit) -> None:
+    """The hit parts of a play file: at most two, each a box placed along the body (the asset tool checks them
+    against the mob's size)."""
+    if not isinstance(hit, dict) or len(hit) > HIT_PARTS:
+        raise ConversionError(f"{where}: hit must be an object of at most {HIT_PARTS} parts, is {hit!r}")
+    for name, part in hit.items():
+        if not (isinstance(part, dict) and set(part) == set(HIT_KEYS) and all(
+                isinstance(v, (int, float)) and not isinstance(v, bool) for v in part.values())
+                and 0 <= part["bottom"] < part["top"] and part["width"] > 0 and part["length"] > 0):
+            raise ConversionError(f"{where}: hit part {name!r} must be {{{', '.join(HIT_KEYS)}}} in blocks, "
+                                  f"0 <= bottom < top, width and length above 0, is {part!r}")
 
 
 def _check_play_clip(where: str, name: str, clip, parts: set, animations: dict, gaits: set) -> None:
@@ -1040,10 +1056,14 @@ def emit_play(play: dict, spec: dict) -> str:
            f"    public static final int FORMAT = {PLAY_FORMAT};",
            "    /** The mob's size standing, from its card (blocks). */",
            "    public static final PlayData.Size SIZE = new PlayData.Size("
-           + ", ".join(_jnum(play["size"][k]) for k in SIZE_KEYS) + ");"]
+           + ", ".join(_jnum(play["size"][k]) for k in SIZE_KEYS) + ");",
+           "    /** The hit parts the card shapes ([hit]); empty where the game derives them from the size. */",
+           "    public static final List<PlayData.HitPart> HIT = List.of("
+           + ", ".join(f"new PlayData.HitPart({jstr(name)}, " + ", ".join(_jnum(part[k]) for k in HIT_KEYS) + ")"
+                       for name, part in play.get("hit", {}).items()) + ");"]
     for name, clip in play["clips"].items():
         c = const_name(name)
-        if c in consts or c in ("ID", "FORMAT", "SIZE", "CLIPS", "RIG"):
+        if c in consts or c in ("ID", "FORMAT", "SIZE", "HIT", "CLIPS", "RIG"):
             raise ConversionError(f"clips {consts.get(c, c)!r} and {name!r} both map to the constant {c}")
         consts[c] = name
         loop = clip.get("loop", [math.nan, math.nan])

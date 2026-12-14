@@ -647,8 +647,8 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 	}
 
 	/**
-	 * The hit-only parts at the ends of a long body, one box each along its facing (none for a short one). Placed anew
-	 * only when the box or the body's facing changed since the last call.
+	 * The hit-only parts of the shape (none for a short body), placed along the body's facing at the box's scale and
+	 * height ({@link BodyShape#place}). Placed anew only when the box or the body's facing changed since the last call.
 	 */
 	public final List<AABB> hitParts() {
 		if (!shape.hasParts()) {
@@ -656,11 +656,8 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 		}
 		AABB box = getBoundingBox();
 		if (box != partsBox || yBodyRot != partsYaw) {
-			double offset = shape.partOffset() * box.getXsize() / shape.side();
-			double yaw = Math.toRadians(yBodyRot);
-			double dx = -Math.sin(yaw) * offset;
-			double dz = Math.cos(yaw) * offset;
-			hitParts = List.of(box.move(dx, 0.0, dz), box.move(-dx, 0.0, -dz));
+			hitParts = shape.place((box.minX + box.maxX) / 2.0, box.minY, (box.minZ + box.maxZ) / 2.0, yBodyRot,
+					box.getXsize() / shape.side(), box.getYsize());
 			partsBox = box;
 			partsYaw = yBodyRot;
 		}

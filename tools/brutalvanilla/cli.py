@@ -203,7 +203,10 @@ def _write_play(root: Path, mob_id: str) -> None:
         sys.exit(f"cannot write the play data: {e}")
     if not model.animations:
         return
-    play.check_table(lambda what, fix: print(f"mobs/{mob_id}/mob.toml: {what}. {fix}"), card)
+    def report(what, fix):
+        print(f"mobs/{mob_id}/mob.toml: {what}. {fix}")
+    play.check_table(report, card)
+    play.check_hit(report, card)
     path = play.file_path(folder)
     text = play.dumps(play.play_data(mob_id, card, model, vocabulary))
     unchanged = path.exists() and path.read_text(encoding="utf-8") == text
