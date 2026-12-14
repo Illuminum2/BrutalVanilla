@@ -9,7 +9,7 @@
     }
   ],
   "mob": "meat_saddle",
-  "next": 2,
+  "next": 3,
   "notes": [
     {
       "camera": null,
@@ -134,6 +134,55 @@
       },
       "stage": "concept",
       "status": "accepted",
+      "text": ""
+    },
+    {
+      "camera": null,
+      "created": "2026-12-14T07:29:38Z",
+      "model": null,
+      "number": 2,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-14T07:27:15Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "All fine"
+              ],
+              "text": ""
+            },
+            "header": "New flesh colours",
+            "kind": "single",
+            "options": [
+              {
+                "description": "Keep the ten ramps as shown",
+                "label": "All fine",
+                "recommended": true
+              },
+              {
+                "description": "Say which animal and how under Other or in a note",
+                "label": "Raw ones need changes",
+                "recommended": false
+              },
+              {
+                "description": "Say which animal and how under Other or in a note",
+                "label": "Cooked ones need changes",
+                "recommended": false
+              }
+            ],
+            "question": "The five animals needed new flesh ramps, a raw and a cooked one each (the swatches beside every sprite). Every later cut of these animals uses them. Are they right?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-14T07:29:45Z",
+        "change": null,
+        "text": "All ten flesh ramps stay as shown; nothing changed."
+      },
+      "stage": "icon",
+      "status": "resolved",
       "text": ""
     }
   ]
