@@ -1,0 +1,132 @@
+{
+  "events": [],
+  "mob": "meat_saddle",
+  "next": 2,
+  "notes": [
+    {
+      "camera": null,
+      "created": "2026-12-14T07:24:25Z",
+      "model": null,
+      "number": 1,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-14T07:22:55Z",
+        "items": [
+          {
+            "answer": {
+              "original": "LIke Vanilla, look at VANILLA, check out the Mineraft wiki",
+              "picked": [],
+              "text": "Like vanilla, look at vanilla, check the Minecraft wiki"
+            },
+            "header": "Direction",
+            "kind": "single",
+            "options": [
+              {
+                "description": "The loin ends at the upper right, the two legs point to the lower left, as mutton's bone does",
+                "label": "Legs at the lower left",
+                "recommended": true
+              },
+              {
+                "description": "The loin ends at the upper left, the two legs point to the lower right",
+                "label": "Legs at the lower right",
+                "recommended": false
+              },
+              {
+                "description": "The loin hangs down, the two legs point upwards",
+                "label": "Legs at the top",
+                "recommended": false
+              }
+            ],
+            "question": "Which way should the piece lie? The idea says 'at vanilla rabbit's angle', and I do not look at vanilla's sprite."
+          },
+          {
+            "answer": {
+              "original": "LIke Vanilla, look at VANILLA, check out the Mineraft wiki",
+              "picked": [],
+              "text": "Like vanilla, look at vanilla, check the Minecraft wiki"
+            },
+            "header": "Leg pose",
+            "kind": "single",
+            "options": [
+              {
+                "description": "A clear gap between two legs, so both can be counted at inventory size",
+                "label": "Slightly apart",
+                "recommended": true
+              },
+              {
+                "description": "The legs point in two directions, a V shape",
+                "label": "Splayed wide",
+                "recommended": false
+              },
+              {
+                "description": "The legs touch, only a dark line between them; a more compact piece",
+                "label": "Side by side",
+                "recommended": false
+              }
+            ],
+            "question": "How should the two hind legs lie?"
+          },
+          {
+            "answer": {
+              "original": "LIke Vanilla, look at VANILLA, check out the Mineraft wiki",
+              "picked": [],
+              "text": "Like vanilla, look at vanilla, check the Minecraft wiki"
+            },
+            "header": "Leg ends",
+            "kind": "single",
+            "options": [
+              {
+                "description": "One or two pale texels of bone on each leg",
+                "label": "Short bone ends",
+                "recommended": true
+              },
+              {
+                "description": "No bone visible, the legs end in flesh",
+                "label": "Flesh only",
+                "recommended": false
+              }
+            ],
+            "question": "How should the legs end?"
+          },
+          {
+            "answer": {
+              "picked": [
+                "Rim all around"
+              ],
+              "text": ""
+            },
+            "header": "Rim",
+            "kind": "single",
+            "options": [
+              {
+                "description": "A dark edge in the darkest flesh shade around the whole piece, as the steak in work has",
+                "label": "Rim all around",
+                "recommended": true
+              },
+              {
+                "description": "A darker edge only at the bottom and right, as on our horn and antler",
+                "label": "Shadow side only",
+                "recommended": false
+              },
+              {
+                "description": "Only the shading tells the shape",
+                "label": "No rim",
+                "recommended": false
+              }
+            ],
+            "question": "Should the sprite get a darker rim, as vanilla's meats have?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-14T07:24:59Z",
+        "change": "74639cfdd033",
+        "text": "Looked at raw and cooked rabbit on the Minecraft wiki and rewrote Look in the concept to match: the back lies across the top, two legs hang down with a gap, the large near leg at the right tapers to the lower right, the smaller far leg is at the left. The legs end in flesh, no bone. Dark rim all around. I only looked at the pose: our sprite is drawn from scratch, not traced, as the repository requires."
+      },
+      "stage": "concept",
+      "status": "resolved",
+      "text": ""
+    }
+  ]
+}

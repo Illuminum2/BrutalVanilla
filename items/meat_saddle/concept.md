@@ -10,20 +10,22 @@ scratch.
 
 ## Look
 
-A long, narrow loin lies on the diagonal, cut off straight at the upper
-right. At the lower left it widens into two plump thighs, and the two
-hind legs taper from them to small pale bone ends. The two legs with a
-gap between them are what makes it small game: a haunch has one leg, a
-whole bird has a round body and wings. Light from the top left.
+As vanilla's rabbit lies, and close to its silhouette, but drawn from
+scratch: the back lies across the top, wider than tall, with a shallow
+dip between the rump and the loin. Two legs hang from it with a gap
+between them. The near leg, on the right, is the large one: a plump
+thigh tapering to the lower right. The far leg, on the left, is shorter
+and smaller. Both end in flesh, no bone shows. A dark rim of the flesh's
+own darkest shades runs all around. Light from the top left.
 
-Raw reads wet: one or two highlights on the thighs. Cooked reads matt,
-with a darker crust on the edges.
+Raw reads wet: pale highlights along the back and on the thigh. Cooked
+reads matt, with a darker crust.
 
 ## Family
 
 All ten members share one drawing and one silhouette. Each animal swaps
 its flesh and fat ramps: rabbit and armadillo pale pink, squirrel
 pink-red, marmot and beaver dark red. Fat shows as a strip along the
-loin: thick and yellow on the marmot, thin and white on the beaver and
+back: thick and yellow on the marmot, thin and white on the beaver and
 the armadillo, none on rabbit and squirrel. Cooked swaps in the cooked
-flesh and golden fat; the bone stays.
+flesh and golden fat.
