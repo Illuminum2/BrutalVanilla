@@ -37,3 +37,9 @@ Python 3. The lab runs it at build time (`generateBison`) and writes the
 textures embedded in the `.bbmodel` as PNGs (`extractBisonTextures`); nothing
 generated is committed. What the generated classes need at run time: `anim`
 (`AnimRig`, `PlayData`) and Minecraft's own animation and model classes.
+
+## Licence
+
+`anim` and `kit` are under the [MIT License](LICENSE): a copy keeps the
+notice. The lab and every mob's code and data are under the repository's
+[MIT No Attribution](../LICENSE).

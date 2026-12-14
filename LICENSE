@@ -4,8 +4,10 @@ Copyright 2026 The BrutalVanilla contributors
 
 This licence covers everything in this repository: the models, textures,
 animations, palettes, structures, guides and tools. "Software" below means
-all of it, except files that an ORIGIN.md in their folder names as someone
-else's work: those keep the licence named there.
+all of it, with two exceptions. Files that an ORIGIN.md in their folder
+names as someone else's work keep the licence named there. The shared
+libraries in game/anim and game/kit are under the MIT License in
+game/LICENSE, which asks that copies keep its notice.
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

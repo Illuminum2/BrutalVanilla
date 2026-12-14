@@ -50,4 +50,6 @@ The steps and commands: [the workflow](docs/mobs/workflow.md).
 
 Everything here is under [MIT No Attribution](LICENSE): use it for
 anything, without credit and without having to keep the licence
-([details](CONTRIBUTING.md#licence-and-your-grant)).
+([details](CONTRIBUTING.md#licence-and-your-grant)). The one exception is
+the shared libraries in `game/anim` and `game/kit`: they are under the
+[MIT License](game/LICENSE), which asks that copies keep its notice.
