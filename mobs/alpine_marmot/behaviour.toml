@@ -1,0 +1,111 @@
+# Alpine marmot: behaviour plan. Draft-1 exemplar (docs/behaviour/design.md); nothing reads it yet.
+# The animal is described in behaviour.md and the card (mob.toml); this file only says what the
+# game does with it. Lines marked `# estimate` are general knowledge, not from the card.
+# The whistle is the colony's alarm signal.
+
+archetype = "colony_burrower"
+
+[profile]
+mass = 4.5                      # estimate (3 to 7.5 kg, heaviest in autumn)
+kinds = ["mammal", "rodent"]
+zones = ["ground", "burrow"]
+social = { form = "colony", size = [5, 15] }   # estimate: family groups sharing a burrow system
+active = "day"
+bold = 0.1
+defence = ["group"]             # the warning of the colony, not a fight
+tier = "ambient"
+
+[profile.moves]
+ground = { walk = 0.5, run = 3.5 }   # run from behaviour.md (3 to 4 m/s); walk estimate
+burrow = {}                          # inside: not drawn, not moving (no burrow mode exists yet)
+
+[profile.senses]
+sight = { range = 48, angle = 300 }  # estimate: watches the sky and slopes from the lookout
+hearing = 24                         # estimate
+smell = 8                            # estimate; unused until the scent channel exists
+
+[[diet]]
+source = "grass"                     # grasses and herbs; insects too, not modelled (estimate)
+
+[behaviours.graze]
+template = "feed_at_source"
+source = "grass"
+action = "graze"                # allows walk, run
+state = "feeding"
+hold = [5, 30]
+range_from_burrow = 20          # estimate: grazes near its burrow
+starts = { hunger_above = 0.2 }
+
+[behaviours.wander]
+template = "wander"
+gait = "walk"
+state = "moving"
+range_from_burrow = 20
+starts = { idle = true }
+
+[behaviours.lookout]
+template = "sentry"
+action = "lookout"              # rears up; the head turns in jerks (the loop)
+state = "alert"
+hold = [5, 40]
+one_per_group = true            # one sentry keeps watch while the others graze; estimate
+starts = { group_feeding = true, or_noise = true }
+
+[behaviours.whistle]
+template = "raise_alarm"
+gesture = "whistle"             # a gesture, played over lookout or over standing
+state = "alert"
+starts = { threat_within = 32 } # a threat seen; aerial threats are seen further (no way to say so)
+sends = "alarm"
+
+[behaviours.flee]
+template = "flee_to_refuge"
+gait = "run"                    # the dash to the burrow
+refuge = "burrow"               # into the burrow zone: out of reach of anything that cannot enter it
+state = "fleeing"
+then_state = "hiding"
+stay = [10, 60]                 # seconds in the burrow before it looks out again
+starts = { threat_within = 12, or_signal = "alarm", or_hurt = true }
+sends = "alarm"
+
+[behaviours.sleep]
+template = "rest"
+action = "sleep"
+state = "asleep"
+where = "burrow"                # at night in the burrow; the clip is seen only for a daytime nap
+starts = { time = "night" }
+
+[behaviours.hibernate]
+template = "hibernate"          # winter in the burrow, October to April; estimate. Needs seasons
+where = "burrow"
+state = "asleep"
+
+[sounds]
+alarm   = { how = "One sharp, piercing whistle", at = { clip = "whistle", time = 0.1 }, loud = "far" }
+contact = { how = "A soft chatter between colony members" }   # estimate
+hurt    = { how = "A shrill squeal" }
+death   = { how = "A short squeal" }
+eat     = { how = "Fast nibbling", at = { clip = "graze", time = 0.75 } }
+step    = { how = "Soft patter" }
+
+[signals]
+# Beyond the archetype: the whistle sends alarm far (64 blocks, from its loud class).
+alarm = "From its own colony: flee to the burrow at once, without looking first; from other species: lookout"
+
+[[interaction]]
+name = "greeting"
+roles = { a = "self", b = "same species, same colony, within 2" }
+steps = ["approach", "both: noses together (no clip; plays nothing)", "part"]
+state = "resting"
+
+[[wish]]
+with = "#soaring_raptor"
+what = "Taken from the ground, never from the burrow; the colony whistles once at an eagle and dives"
+
+[[wish]]
+with = "#ambush_hunter"
+what = "Ambushed between burrow and grazing; once the sentry whistles, the hunt is over"
+
+[[wish]]
+with = "#bold_omnivore"
+what = "Dug out of the burrow (bears do this in the Alps); needs a dig clip and a way to reach into the burrow zone"

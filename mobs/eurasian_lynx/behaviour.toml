@@ -1,0 +1,118 @@
+# Eurasian lynx: behaviour plan. Draft-1 exemplar (docs/behaviour/design.md); nothing reads it yet.
+# The animal is described in behaviour.md and the card (mob.toml); this file only says what the
+# game does with it. Lines marked `# estimate` are general knowledge, not from the card.
+# It hunts by the derived food web: no prey species is named.
+
+archetype = "ambush_hunter"
+
+[profile]
+mass = 22                       # estimate (males 18 to 30 kg); the mob is drawn wolf size
+kinds = ["mammal", "cat", "carnivore"]
+zones = ["ground", "tree"]      # estimate: climbs well, rests on rocks and low branches; no climb clip
+social = { form = "alone", size = [1, 1] }
+active = "dusk"
+bold = 0.3                      # shy: gives way to people, holds its ground against smaller animals
+defence = ["bite"]              # teeth and claws
+tier = "common"
+
+[profile.moves]
+ground = { stalk = 0.21, walk = 1.0, run = 12.0 }   # stalk and walk from behaviour.md; run a guess for the game (real sprint about 15 m/s over a few bounds)
+
+[profile.senses]
+sight = { range = 40, angle = 200 }   # estimate: hunts by sight and hearing
+hearing = 40                          # estimate
+smell = 12                            # estimate; unused until the scent channel exists
+
+[[diet]]
+takes = "animal"
+mass = [0.5, 30]                # estimate: hares and marmots up to roe deer and chamois
+where = ["ground"]
+how = "ambush"
+never = ["#armoured"]
+
+[[diet]]
+source = "carrion"
+own_kill_only = true            # returns to its own cached kill; rarely takes another's (estimate)
+
+[behaviours.watch]
+template = "sit_and_watch"      # the card has no sit; it stands still with the ambients
+state = "resting"
+hold = [20, 120]
+starts = { idle = true }
+
+[behaviours.wander]
+template = "wander"
+gait = "walk"
+state = "moving"
+starts = { idle = true, hunger_above = 0.2 }
+
+[behaviours.hunt]
+template = "stalk_and_pounce"
+approach_gait = "stalk"         # slow, low, placed steps
+approach_within = 24            # starts stalking when prey is seen this close
+action = "pounce"               # with = []: the game moves it through the leap
+pounce_within = 4
+finish = "attack"               # the bite; the hit lands at the mark `hit`
+chase_gait = "run"
+chase_max = 30                  # blocks: a cat gives up a long chase
+state = "stalking"
+starts = { hunger_above = 0.6, prey_seen = true }
+ends = { prey_alert_at_self = true, or_chase_beyond = 30, or_time = 90 }   # spotted: gives up
+sends = "noise"                 # the final rush
+
+[behaviours.eat_kill]
+template = "eat_kill"
+action = "eat_ground"
+state = "feeding"
+hold = [20, 60]
+returns = 3                     # comes back to the same kill on later days; estimate
+starts = { has_kill = true }
+sends = "food"
+
+[behaviours.drag_kill]
+template = "carry_prey"
+gait = "walk"
+state = "carrying"
+to = "cover"                    # a place; cover does not exist yet (design.md section 5)
+starts = { has_kill = true, kill_mass_below = 30 }
+
+[behaviours.flee]
+template = "flee"
+gait = "run"
+state = "fleeing"
+starts = { threat_within = 10, or_hurt = true }
+ends = { distance = 30 }
+
+[behaviours.sleep]
+template = "rest"
+action = "sleep"
+state = "asleep"
+hold = [120, 600]
+starts = { tired_above = 0.6, time = "day" }
+
+[sounds]
+call    = { how = "Mostly silent" }
+warn    = { how = "A hiss and a low growl, ears flat" }   # no warn or hiss clip; plays nothing
+court   = { how = "A hoarse, drawn-out yowl, late winter" }   # estimate
+hurt    = { how = "A short spitting snarl" }
+death   = { how = "A choked snarl" }
+eat     = { how = "Tearing and crunching", at = { clip = "eat_ground", time = 1.0 } }
+step    = { how = "Silent on soft paws" }
+
+[signals]
+# Reactions that differ from the default:
+alarm = "When the alarm's subject is this lynx, end the hunt and walk off; otherwise look towards it"
+food = "Gives way at a carcass to anything heavier than itself"
+courting = "Kin of the other sex with urge high: come; kin of the same sex: avoid"
+
+[[wish]]
+with = "#wary_herd_grazer"
+what = "Prey that has seen the stalking lynx stares at it, so the lynx can tell it was spotted and give up"
+
+[[wish]]
+with = "#colony_burrower"
+what = "Ambushed from cover on the way between burrow and grazing; the colony's alarm ends the hunt"
+
+[[wish]]
+with = "#bold_omnivore"
+what = "A larger carnivore takes over the lynx's kill; the lynx gives way and comes back later"

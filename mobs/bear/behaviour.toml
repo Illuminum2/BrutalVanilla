@@ -1,0 +1,177 @@
+# Bear (brown bear): behaviour plan. Draft-1 exemplar (docs/behaviour/design.md); nothing reads it yet.
+# The animal is described in behaviour.md and the card (mob.toml); this file only says what the
+# game does with it. Lines marked `# estimate` are general knowledge, not from the card.
+# Fish come from the water_catch source; no fish mob is looked for.
+
+archetype = "bold_omnivore"
+
+[profile]
+mass = 250                      # estimate (females 150, males 200 to 400 kg)
+forms = { old = { mass = 300 } }   # estimate
+kinds = ["mammal", "carnivore", "bear"]
+zones = ["ground", "shallows", "water", "tree"]
+social = { form = "alone", size = [1, 1] }   # a mother with cubs is a family; no cub form exists
+active = "any"
+bold = 0.8                      # warns (rear) rather than flees; attacks when a player stays
+defence = ["size", "bite"]
+tier = "common"
+
+[profile.moves]
+ground = { walk = 1.25, run = 9.0 }   # walk from behaviour.md; run estimate (real up to about 13 m/s)
+water = { swim = 1.0 }                # behaviour.md
+tree = { climb = 0.7 }                # behaviour.md (clip speed)
+
+[profile.senses]
+sight = { range = 20, angle = 220 }   # estimate: poor-ish sight
+hearing = 32                          # estimate
+smell = 64                            # estimate: its best sense; unused until the scent channel exists
+
+[[diet]]
+source = "water_catch"
+where = ["shallows"]
+how = "wait_and_pounce"
+
+[[diet]]
+source = "berries"
+[[diet]]
+source = "grass"                # spring grazing; estimate. No graze clip: plays eat_ground
+[[diet]]
+source = "roots"                # estimate. No dig clip
+[[diet]]
+source = "carrion"
+takes_over = true               # drives smaller predators off their kills
+
+[[diet]]
+takes = "animal"
+mass = [2, 120]                 # estimate: marmots, calves and hinds; rarely a full stag
+where = ["ground", "shallows"]
+how = "rush"
+
+[behaviours.wander]
+template = "wander"
+gait = "walk"
+state = "moving"
+starts = { idle = true }
+
+[behaviours.forage]
+template = "feed_at_source"
+source = ["berries", "grass", "carrion"]
+action = "eat_ground"
+state = "feeding"
+hold = [10, 60]
+starts = { hunger_above = 0.3 }
+
+[behaviours.fish]
+template = "fish_at_source"
+source = "water_catch"
+action = "pounce"               # waiting low in the current is the loop; the leap pins the fish
+state = "feeding"
+hold = [10, 90]
+starts = { hunger_above = 0.3, in_zone = "shallows", water = "flowing" }   # salmon streams; estimate
+then = "carry_catch"
+
+[behaviours.carry_catch]
+template = "carry_prey"
+gait = "walk"
+state = "carrying"
+to = "bank"
+then = "eat_catch"
+
+[behaviours.eat_catch]
+template = "eat_kill"
+action = "eat_ground"
+state = "feeding"
+hold = [8, 20]
+
+[behaviours.hunt]
+template = "rush_prey"          # no stalk: a short charge at prey that is close
+chase_gait = "run"
+chase_max = 40
+finish = "attack"               # the swipe; the hit at the mark `hit`
+state = "attacking"
+starts = { hunger_above = 0.7, prey_within = 16 }
+ends = { or_chase_beyond = 40, or_time = 20 }
+sends = "noise"
+
+[behaviours.warn]
+template = "warn_display"
+action = "rear"                 # the warning; with = []
+state = "displaying"
+hold = [2, 6]
+starts = { threat_within = 10, threat_mass_below = 400 }
+sends = "threat"
+
+[behaviours.defend]
+template = "defend"
+gait = "run"
+finish = "attack"
+state = "attacking"
+starts = { threat_stays_after = "warn", or_hurt = true }
+ends = { threat_beyond = 16 }
+
+[behaviours.rub]
+template = "mark_at_tree"
+action = "rub"
+state = "displaying"
+hold = [4, 12]
+starts = { at_place = "tree_trunk", idle = true }
+
+[behaviours.climb]
+template = "climb_tree"
+gait = "climb"
+state = "moving"
+starts = { rare = true }        # brown bears climb little; no reason modelled
+mode = "climb"
+
+[behaviours.swim]
+template = "cross_water"
+gait = "swim"
+state = "moving"
+starts = { path_through = "water" }
+
+[behaviours.sleep]
+template = "rest"
+action = "sleep"
+state = "asleep"
+hold = [120, 900]
+starts = { tired_above = 0.6 }
+
+[behaviours.hibernate]
+template = "hibernate"          # winter in a den; estimate. Needs seasons and a den place
+state = "asleep"
+where = "den"
+
+[sounds]
+warn  = { how = "A loud huff and a jaw pop at the top of the rear", at = { clip = "rear", time = 1.25 } }
+roar  = { how = "A deep growling roar when charging" }   # estimate; the roar's courting signal is wrong here
+hurt  = { how = "A bawl" }
+death = { how = "A long groan" }
+eat   = { how = "Wet tearing and crunching", at = { clip = "eat_ground", time = 1.05 } }
+splash = { how = "Heavy plunge of both front paws", at = { clip = "pounce", time = 2.0 } }   # time: after the loop; a guess
+step  = { how = "Heavy padded footfalls" }
+sleep = { how = "Slow deep breathing, a snore" }
+contact = { how = "A mother's low grunt to her cubs" }   # estimate; no cub form yet
+
+[signals]
+# Reactions that differ from the default:
+food = "Comes to any carcass in range, takes it over from anything lighter"
+alarm = "Ignores it"
+distress = "Comes if hungry and the sender is within its diet"
+
+[[interaction]]
+name = "take_over_kill"
+roles = { a = "self", b = "any mob in state feeding at a carcass, mass below self" }
+starts = { signal = "food" }    # the bear's side; b agrees by its own selector (give way)
+steps = ["approach (walk)", "a: rear (threat at b)", "b: give way", "a: eat_kill"]
+
+[[wish]]
+with = "#ambush_hunter"
+what = "A lynx at a kill gives way when the bear comes, and comes back when it has gone"
+
+[[wish]]
+with = "#colony_burrower"
+what = "The bear can dig a marmot out of its burrow; needs a dig clip and reach into the burrow zone"
+
+[[wish]]
+with = "bear"
+what = "A mother with one to three cubs that follow her and climb when threatened; needs a cub form"

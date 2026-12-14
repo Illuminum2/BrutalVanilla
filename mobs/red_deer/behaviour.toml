@@ -1,0 +1,125 @@
+# Red deer: behaviour plan. Draft-1 exemplar (docs/behaviour/design.md); nothing reads it yet.
+# The animal is described in behaviour.md and the card (mob.toml); this file only says what the
+# game does with it. Lines marked `# estimate` are general knowledge, not from the card.
+
+archetype = "wary_herd_grazer"
+
+[profile]
+mass = 190                      # the stag; estimate (stags 160 to 240 kg)
+forms = { female = { mass = 100 }, old = { mass = 220 } }   # estimate
+kinds = ["mammal", "hoofed", "deer"]
+zones = ["ground", "shallows"]  # wades across fords; swims well but has no swim clip
+social = { form = "herd", size = [3, 12] }   # estimate; stags apart from hinds outside the rut
+active = "dusk"
+bold = 0.2                      # freezes, then runs; a stag in the rut is bolder (see [behaviours.roar])
+defence = ["size", "horns", "group"]   # antlers count as horns; the hind has none
+tier = "common"
+
+[profile.moves]                 # blocks per second, one entry per gait of the card
+ground = { walk = 1.5, trot = 3.0, run = 8.0 }   # walk and run from behaviour.md; trot estimate
+
+[profile.senses]
+sight = { range = 32, angle = 300 }   # estimate: wide field of view, good at movement
+hearing = 32                          # estimate
+smell = 40                            # estimate; unused until the scent channel exists
+
+[[diet]]
+source = "grass"
+
+[[diet]]
+source = "browse"               # estimate: leaves and shoots; no browse clip, plays graze
+
+[behaviours.graze]
+template = "feed_at_source"
+source = "grass"
+action = "graze"                # allows walk, trot, run: it steps on while feeding
+state = "feeding"
+hold = [4, 20]
+starts = { hunger_above = 0.3 }
+
+[behaviours.wander]
+template = "wander"
+gait = "walk"
+state = "moving"
+starts = { idle = true }
+
+[behaviours.follow_herd]
+template = "follow_group"
+gait = "walk"
+hurry_gait = "trot"             # catching up
+state = "moving"
+starts = { group_further_than = 12 }
+
+[behaviours.alert]
+template = "freeze_and_watch"
+action = "alert"                # with = []: the deer stands still
+state = "alert"
+hold = [2, 8]
+starts = { threat_within = 24, or_signal = "alarm" }
+sends = "alarm"                 # seen: the raised tail shows the rump patch; heard: the bark
+ends = { threat_gone = true, or_threat_within = 12 }   # relaxes, or hands over to flee
+
+[behaviours.flee]
+template = "flee"
+gait = "run"
+state = "fleeing"
+starts = { threat_within = 12, or_signal = "alarm", or_kin_state = "fleeing", or_hurt = true }
+sends = "alarm"
+ends = { distance = 40, or_time = 15 }
+sneaking_player_factor = 0.5    # a sneaking player gets to half the distance (behaviour.md)
+
+[behaviours.sleep]
+template = "rest"
+action = "sleep"
+state = "asleep"
+hold = [60, 300]
+starts = { tired_above = 0.6, time = "day" }   # crepuscular: lies up by day; estimate
+
+[behaviours.roar]
+template = "call_out"
+action = "roar"                 # allows walk: roars while walking on
+state = "displaying"
+forms = ["main", "old"]         # the stag models; not the hind (no way to say "male")
+hold = [3, 10]
+starts = { urge_above = 0.5, time = "dusk" }   # behaviour.md: autumn once there are seasons
+sends = "courting"
+
+[sounds]
+call    = { how = "The hind's and calf's soft nasal bleat" }   # estimate
+alarm   = { how = "One short hoarse bark", at = { clip = "alert", time = 0.6 } }   # time: the hoof stamp; a guess, the card has no mark
+roar    = { how = "Two or three deep bellows, each falling, ending in grunts", at = { clip = "roar", time = 0.9 } }
+contact = { how = "A low mew between hind and calf" }   # estimate
+hurt    = { how = "A short hoarse bleat" }
+death   = { how = "A choked bleat" }
+step    = { how = "Light hoof on earth" }
+eat     = { how = "Grass torn, then steady chewing", at = { clip = "graze", time = 1.5 } }
+
+[signals]
+# Beyond the archetype: the stag's roar carries courting (from its sound). Reactions that differ:
+courting = "Stags with urge high come and answer with roar; hinds with urge high come; others ignore it"
+noise = "Look towards it; if the noise is a run, alert"
+
+[[interaction]]
+name = "clash"
+roles = { a = "self, male, urge high", b = "same species, male, urge high, mass within 30 %" }
+steps = ["roar in turn (each answers the other)", "parallel walk (walk, side by side)", "face", "both: clash (held 4 to 10 s)", "weaker: give way (flee, short)"]
+action = "clash"
+state = "displaying"
+
+[[interaction]]
+name = "harem"
+roles = { a = "self, male, urge high", b = "same species, female, within 24" }
+steps = ["a: keeps b's group together, walking round it", "a: roar at intervals"]
+state = "displaying"
+
+[[wish]]
+with = "#pursuit_pack_hunter"
+what = "The herd bunches and runs together; the hunters single out the slowest or a calf"
+
+[[wish]]
+with = "#ambush_hunter"
+what = "Hunted mostly as calves and hinds; a deer that has spotted a stalker stares at it and stamps, and the stalker gives up (the alarm is about the hunter)"
+
+[[wish]]
+with = "alpine_marmot"
+what = "Taken up: the marmot's whistle alerts deer in range by the general alarm rule"

@@ -1,0 +1,70 @@
+# The signal vocabulary: everything one mob can send to the mobs around it, and what it means.
+# Draft 1 (docs/behaviour/design.md#5-signals-and-sounds); a proposal, nothing reads it yet.
+#
+# A signal is what the behaviour library passes from one mob to others; a sound is what the player
+# hears (style/sounds.toml). Behaviour reacts only to signals: no mob listens to audio, so a mob
+# whose sounds are missing still behaves completely. One table per name:
+#
+#   sent        when a mob sends it
+#   channel     how it reaches others: "heard" (everything in range, through walls and cover) or
+#               "seen" (needs a line of sight from the receiver to the sender); a list when either
+#               works. Scent, tracks and cover are later channels; a plan must not invent them now
+#   range       the default reach in blocks when no sound sets it; a sound that carries the signal
+#               sets the range by its loud class instead
+#   reaction    the default reaction of a receiver, by the general rules (design.md#2). A plan's
+#               [signals] table changes it for that mob only
+#   relays      whether a receiver sends the same signal on, weaker each time (design.md#7)
+#
+# Who a reaction applies to is named by the roles of the general rules: "prey" (a mob that some mob
+# in range can take, by the derived food web), "predators", "scavengers" (a mob with the carrion
+# source), "kin" (same species), "group" (members of the sender's own group, by `social`). To add a
+# name, look for an existing one first; a new signal needs the owner's word.
+
+[alarm]
+sent = "A threat was noticed"
+channel = ["heard", "seen"]
+range = 16
+reaction = "Prey: alert, look at the sender, then at what it looks at"
+relays = true
+
+[threat]
+sent = "A warning display aimed at one mob: give way or be attacked"
+channel = ["seen", "heard"]
+range = 12
+reaction = "The one it is aimed at: give way or answer, by bold and mass; others ignore it"
+relays = false
+
+[distress]
+sent = "Caught or hurt"
+channel = "heard"
+range = 16
+reaction = "Kin and group: flee, or defend when defence has group; predators and scavengers: come"
+relays = false
+
+[contact]
+sent = "Keeping a group together"
+channel = "heard"
+range = 16
+reaction = "Group members: move nearer the sender"
+relays = false
+
+[courting]
+sent = "Calling for a mate or a rival"
+channel = "heard"
+range = 32
+reaction = "Kin: rivals come, mates come when urge is high, others ignore it"
+relays = false
+
+[food]
+sent = "A carcass or a kill lies here"
+channel = "seen"
+range = 16
+reaction = "Scavengers and predators that can take the carcass's mass: come; the weaker give way to the stronger at it"
+relays = false
+
+[noise]
+sent = "Moving fast, digging, splashing, breaking through brush"
+channel = "heard"
+range = 8
+reaction = "Predators and wary prey: look towards it"
+relays = false

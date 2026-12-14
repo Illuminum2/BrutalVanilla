@@ -1,0 +1,119 @@
+# Grey heron: behaviour plan. Draft-1 exemplar (docs/behaviour/design.md); nothing reads it yet.
+# The animal is described in behaviour.md and the card (mob.toml); this file only says what the
+# game does with it. Lines marked `# estimate` are general knowledge, not from the card.
+# Fish come from the water_catch source; no fish mob is looked for.
+
+archetype = "wading_fisher"
+
+[profile]
+mass = 1.5                      # estimate (1 to 2 kg)
+kinds = ["bird", "wader"]
+zones = ["ground", "shallows", "air", "perch"]   # perch: rests and nests in tree tops (estimate); no perch clip
+social = { form = "alone", size = [1, 1] }       # feeds alone; nests in colonies (estimate)
+active = "any"                  # fishes by day and at dusk; estimate
+bold = 0.3                      # takes off when a player comes near
+defence = ["bite"]              # the dagger beak; estimate
+tier = "common"
+
+[profile.moves]
+ground = { walk = 1.0 }         # stalking 0.2 to 0.4, a brisk wade up to 1 (behaviour.md); herons do not run
+air = { fly = 10.0 }            # behaviour.md
+
+[profile.senses]
+sight = { range = 32, angle = 280 }   # estimate
+hearing = 16                          # estimate
+smell = 0                             # birds: none that matters
+
+[[diet]]
+source = "water_catch"
+where = ["shallows"]
+how = "wait_and_strike"
+
+[[diet]]
+takes = "animal"
+mass = [0.01, 0.5]              # estimate: frogs, voles, ducklings
+where = ["ground", "shallows"]
+how = "wait_and_strike"
+
+[behaviours.fish]
+template = "fish_at_source"
+source = "water_catch"
+approach_gait = "walk"          # wades in slowly
+action = "strike"               # the wait is the loop; the strike ends it; with = []
+state = "feeding"
+hold = [10, 60]                 # seconds waited before a strike; the source decides the catch
+starts = { hunger_above = 0.2, in_zone = "shallows" }
+sends = "noise"                 # the splash of the strike
+
+[behaviours.swallow]
+template = "eat_catch"
+action = "eat_ground"           # a fish on the ground, turned head first and swallowed
+state = "feeding"
+starts = { catch_too_big_to_swallow_at_once = true }   # otherwise strike's head toss swallows it
+
+[behaviours.wade]
+template = "wander"
+gait = "walk"
+state = "moving"
+stay_in = ["shallows", "ground"]
+starts = { idle = true }
+
+[behaviours.preen]
+template = "groom"
+action = "preen"                # allows walk
+state = "resting"
+hold = [8, 30]
+starts = { idle = true, hunger_below = 0.3 }
+
+[behaviours.take_off]
+template = "change_mode"
+action = "take_off"             # ends in fly
+from_mode = "ground"
+to_mode = "fly"
+state = "fleeing"
+starts = { threat_within = 14, or_signal = "alarm", or_hurt = true }
+sends = "alarm"
+
+[behaviours.fly_off]
+template = "fly_to"
+gait = "fly"
+state = "moving"
+to = "other shallows"           # estimate: 30 to 100 blocks along the water
+starts = { after = "take_off" }
+
+[behaviours.land]
+template = "change_mode"
+action = "land"                 # starts from fly
+from_mode = "fly"
+to_mode = "ground"
+state = "moving"
+starts = { at_target = true }
+
+[behaviours.sleep]
+template = "rest"
+action = "sleep"                # on one leg
+state = "asleep"
+starts = { tired_above = 0.6, time = "day" }   # estimate: rests in the middle of the day and at night
+
+[sounds]
+alarm    = { how = "A harsh, loud 'fraank' as it takes off", at = { clip = "take_off", time = 0.3 } }   # estimate
+call     = { how = "A harsh croak in flight" }   # estimate
+warn     = { how = "A rattling bill snap, the neck drawn back" }   # no clip; plays nothing
+hurt     = { how = "A hoarse squawk" }
+death    = { how = "A hoarse squawk" }
+splash   = { how = "A sharp splash of the bill entering water", at = { clip = "strike", time = 2.1 } }   # time: the end of the wait loop, a guess
+wingbeat = { how = "Slow, deep, heavy beats", at = { clip = "take_off", time = 0.6 } }
+eat      = { how = "A gulp", at = { clip = "eat_ground", time = 4.6 } }
+
+[signals]
+# Reactions that differ from the default:
+alarm = "Take off if the threat is on the ground within 20; otherwise stand tall and watch"
+noise = "Freeze, then look"
+
+[[wish]]
+with = "#wading_fisher"
+what = "Two herons keep a distance of about 20 blocks along the water; the newcomer is chased off with the neck stretched"
+
+[[wish]]
+with = "#ambush_hunter"
+what = "Taken on the bank, never in the air or on a perch; a heron that sees a stalker takes off"
