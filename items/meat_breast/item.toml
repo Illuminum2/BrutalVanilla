@@ -1,0 +1,9 @@
+id = "meat_breast"
+name = "Breast"
+what = "Breast of meat, raw and cooked, one member per animal that has this cut: food dropped by the animal, cooked on a fire or in a furnace"
+neighbours = ["chicken", "beef"]
+parts = ["icon"]
+stage = "concept"
+palettes = []
+authors = ["MaxLettner"]
+tools = "icon.py with a coding agent"
