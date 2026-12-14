@@ -6,6 +6,13 @@
       "open_notes": [],
       "page_lang": "en",
       "stage": "concept"
+    },
+    {
+      "at": "2026-12-14T07:43:05Z",
+      "kind": "ship",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "icon"
     }
   ],
   "mob": "meat_bird",
@@ -258,7 +265,7 @@
         "text": "Raw chicken only: its colours now sit at vanilla chicken's peach pink (dark to light 865245 be8773 dfa48e f0c0aa ffe7dc, before a3524d cc887b e5b5a4 f1d1c0 fbe8da), and legs, wing and edge take the same colours instead of the yellowish skin. Your texel (11, 11) is step 1, now be8773. The drawing and the cooked chicken are unchanged; if you want the cooked one closer to vanilla's redder brown too, say so here."
       },
       "stage": "icon",
-      "status": "resolved",
+      "status": "accepted",
       "target": {
         "item": "chicken",
         "kind": "texel",
