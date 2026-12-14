@@ -53,7 +53,15 @@ public final class GroundRoutine {
 		return reason;
 	}
 
-	public boolean walking() {
+	public String gait() {
+		if (mob.isMoving()) {
+			var gait = mob.rig().gaitFor(plan.feed().stepSpeed());
+			return gait == null ? "stand" : gait.name();
+		}
+		return walking() ? plan.wander().gait() : "stand";
+	}
+
+	private boolean walking() {
 		return !mob.getNavigation().isDone();
 	}
 

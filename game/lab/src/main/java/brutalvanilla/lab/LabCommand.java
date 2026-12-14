@@ -25,7 +25,6 @@ import net.minecraft.world.phys.AABB;
  */
 final class LabCommand {
 	private static final double RANGE = 32.0;
-	private static final double DEFAULT_BLOCKS = 8.0;
 	private static final List<String> EXITS = Arrays.stream(ActionState.Exit.values())
 			.map(e -> e.name().toLowerCase(Locale.ROOT)).toList();
 	/** How the actions of bison made from now on are left; kept until the game closes. */
@@ -37,10 +36,10 @@ final class LabCommand {
 	static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
 		var lab = Commands.literal("lab");
 		lab.then(Commands.literal("auto").executes(c -> each(c, b -> b.automatic("live"))));
-		lab.then(Commands.literal("manual").executes(c -> each(c, Bison::manual)));
+		lab.then(Commands.literal("manual").executes(c -> each(c, Bison::manual, false)));
 		for (String gait : Step.GAITS) {
 			lab.then(Commands.literal(gait)
-					.executes(c -> move(c, gait, DEFAULT_BLOCKS))
+					.executes(c -> move(c, gait, Step.DEFAULT_BLOCKS))
 					.then(Commands.argument("blocks", FloatArgumentType.floatArg(0.5F))
 							.executes(c -> move(c, gait, FloatArgumentType.getFloat(c, "blocks")))));
 		}

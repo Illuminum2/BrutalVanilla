@@ -95,7 +95,7 @@ public final class Bison extends AnimatedMob {
 	/** Server: the gait of the lab's move under way, {@code stand} with none. */
 	String gait() {
 		if (routine != null) {
-			return routine.walking() || isMoving() ? BisonPlan.PLAN.wander().gait() : "stand";
+			return routine.gait();
 		}
 		return isMoving() ? gait : "stand";
 	}

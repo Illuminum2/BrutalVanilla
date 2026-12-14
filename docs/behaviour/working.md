@@ -39,8 +39,15 @@ selection in `GroundPlan`, movement and action timing in `GroundRoutine`,
 and plan validation and generation in `tools/ground_plan.py`. Use the
 existing checker for the vocabulary and archetype merge. Add a negative
 test naming the invalid key. Never add a species switch to the selector.
-Group movement, threats and alarm waking, seasonal interactions, sounds
-and saved drives are outside this first routine.
+Sound playback is outside this first routine.
+
+## High-priority follow-ups
+
+- [ ] [Perception, threats and defence](https://github.com/Illuminum2/BrutalVanilla/issues/263). Test interruption, alarm waking and recovery.
+- [ ] Herd coordination and social behaviour. Check separation, regrouping and responses to signals.
+- [ ] Seasonal interactions and rival fights. Exercise the bison plan's two-animal clash during the rut.
+- [ ] Persistent drives and environmental preferences. Check needs across reloads and choices between suitable places.
+- [ ] Automatic game integration for additional species. Run a second mob from its plan without copying bison-specific Java.
 
 ## Reproduce a decision
 

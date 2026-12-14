@@ -26,8 +26,8 @@ class SceneTest {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = {"auto", "auto sleep", "expect", "expect sleepy"})
-	void rejectsUnknownConditionsAndActions(String step) {
+	@ValueSource(strings = {"auto", "auto sleep", "expect", "expect sleepy", "wait 2147483648", "walk Infinity", "hurry 1e40"})
+	void rejectsInvalidSteps(String step) {
 		assertThrows(IllegalArgumentException.class, () -> Step.parse(step));
 	}
 

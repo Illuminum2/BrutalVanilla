@@ -24,7 +24,7 @@ record Step(String verb, String argument) {
 	/** The bison's actions, by name. */
 	static final List<String> ACTIONS = BisonPlay.RIG.clips().stream()
 			.filter(c -> c.play() == Clip.Play.ACTION).map(Clip::name).toList();
-	private static final double DEFAULT_BLOCKS = 8.0;
+	static final double DEFAULT_BLOCKS = 8.0;
 	private static final List<String> PHASES = Arrays.stream(Phase.values())
 			.map(p -> p.name().toLowerCase(Locale.ROOT)).toList();
 
@@ -42,7 +42,7 @@ record Step(String verb, String argument) {
 			case "walk", "trot", "run", "hurry" -> argument.isEmpty() || isNumber(argument);
 			case "start", "play" -> ACTIONS.contains(argument);
 			case "release", "cut", "stand" -> argument.isEmpty();
-			case "wait" -> PHASES.contains(argument) || argument.matches("[1-9][0-9]*");
+			case "wait" -> PHASES.contains(argument) || isTicks(argument);
 			default -> false;
 		};
 		if (!valid) {
@@ -52,9 +52,18 @@ record Step(String verb, String argument) {
 		return step;
 	}
 
+	private static boolean isTicks(String text) {
+		try {
+			return text.matches("[1-9][0-9]{0,9}") && Integer.parseInt(text) > 0;
+		} catch (NumberFormatException e) {
+			return false;
+		}
+	}
+
 	private static boolean isNumber(String text) {
 		try {
-			return Float.parseFloat(text) >= 0.0F;
+			double value = Double.parseDouble(text);
+			return value >= 0 && value <= Float.MAX_VALUE;
 		} catch (NumberFormatException e) {
 			return false;
 		}
