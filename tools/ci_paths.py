@@ -29,11 +29,14 @@ def classify(paths, full=False, root=Path(".")):
     assets = {"mobs": set(), "items": set(), "blocks": set(), "previews": set()}
     palettes, rigs = set(), set()
     for path in paths:
-        if path.startswith("docs/behaviour/") or path in {
+        if path.startswith("docs/behaviour/"):
+            scopes["behaviour"] = True
+            continue
+        if path in {
             "style/archetypes.toml", "style/conditions.toml", "style/places.toml", "style/profile.toml",
             "style/signals.toml", "style/sounds.toml", "style/sources.toml", "style/templates.toml",
         }:
-            scopes["behaviour"] = True
+            scopes.update(behaviour=True, game=True)
             continue
         if path.startswith(("docs/", "feedback/", "backlog/", ".github/ISSUE_TEMPLATE/")) or path in {
             ".github/pull_request_template.md", "LICENSE",
@@ -52,10 +55,10 @@ def classify(paths, full=False, root=Path(".")):
             continue
         if path in {"tools/bb2java.py", "tools/brutalvanilla/bbmodel.py", "requirements.txt"}:
             scopes.update(tests=True, game=True)
-        if path == ".github/workflows/check.yml":
+        if path in {".github/workflows/check.yml", "tools/ground_plan.py", "tools/behaviour_check.py"}:
             scopes.update(tests=True, behaviour=True, game=True)
             continue
-        if path in {"tools/behaviour_check.py", "tools/ci_behaviour.py", "tools/ci_paths.py"}:
+        if path in {"tools/ci_behaviour.py", "tools/ci_paths.py"}:
             scopes.update(tests=True, behaviour=True)
             continue
         if path.startswith("game/"):
@@ -68,6 +71,8 @@ def classify(paths, full=False, root=Path(".")):
                 continue
             if family == "mobs" and subpath == "behaviour.toml":
                 scopes["behaviour"] = True
+                if name == "bison":
+                    scopes["game"] = True
             elif family == "mobs" and subpath.endswith(".play.json"):
                 scopes["game"] = True
                 scopes["behaviour"] = True

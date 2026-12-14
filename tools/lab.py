@@ -142,6 +142,10 @@ def _step(text: str, at: str, known: list[str]) -> None:
     verb, argument = words[0], words[1] if len(words) == 2 else ""
     if len(words) > 2:
         valid = False
+    elif verb == "auto":
+        valid = argument in ("day", "night", "morning", "idle", "live")
+    elif verb == "expect":
+        valid = argument == "awake" or argument in known
     elif verb in GAITS or verb == "hurry":
         valid = not argument or _non_negative(argument)
     elif verb in ("start", "play"):

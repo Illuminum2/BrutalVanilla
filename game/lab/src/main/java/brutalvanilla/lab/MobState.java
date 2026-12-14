@@ -16,9 +16,11 @@ import org.jspecify.annotations.Nullable;
  * @param hitParts   whether it has hit boxes at the head and the rump
  * @param playFormat the format of the play data it was built from
  * @param labVersion the lab's version
+ * @param behaviour the selected behaviour or {@code manual}
+ * @param reason     why the mob chose it
  */
 public record MobState(@Nullable String action, String phase, String gait, double boxHeight, boolean hitParts,
-		int playFormat, String labVersion) {
+		int playFormat, String labVersion, String behaviour, String reason) {
 	private static final double BOX_PRECISION = 1000.0;
 	private static final String LAB_VERSION = FabricLoader.getInstance().getModContainer(LabMod.MOD_ID).orElseThrow()
 			.getMetadata().getVersion().getFriendlyString();
@@ -27,7 +29,7 @@ public record MobState(@Nullable String action, String phase, String gait, doubl
 		Clip action = bison.action();
 		return new MobState(action == null ? null : action.name(), bison.phase().name().toLowerCase(Locale.ROOT),
 				bison.gait(), Math.round(bison.getBbHeight() * BOX_PRECISION) / BOX_PRECISION,
-				!bison.hitParts().isEmpty(), BisonPlay.FORMAT, LAB_VERSION);
+				!bison.hitParts().isEmpty(), BisonPlay.FORMAT, LAB_VERSION, bison.behaviour(), bison.reason());
 	}
 
 	/** One line for the panel, such as {@code sleep, hold, stand, box 1.4}. */

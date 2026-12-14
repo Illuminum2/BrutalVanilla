@@ -9,6 +9,16 @@ def generator = new File(repo, 'tools/bb2java.py')
 def generatedMain = layout.buildDirectory.dir('generated/bison/main')
 def generatedClient = layout.buildDirectory.dir('generated/bison/client')
 def generatedTextures = layout.buildDirectory.dir('generated/bison/resources')
+def generatedPlan = layout.buildDirectory.dir('generated/bison/plan')
+
+tasks.register('generatePlan', Exec) {
+	def compiler = new File(repo, 'tools/ground_plan.py')
+	inputs.files(compiler, new File(repo, 'tools/behaviour_check.py'),
+			fileTree(new File(repo, 'style')) { include '*.toml' },
+			fileTree(new File(repo, 'mobs')) { include '*/behaviour.toml', 'bison/mob.toml', 'bison/bison.play.json' })
+	outputs.dir(generatedPlan)
+	commandLine 'python3', compiler, 'bison', generatedPlan.get().file('brutalvanilla/lab/gen/BisonPlan.java').asFile
+}
 
 tasks.register('generateBison', Exec) {
 	description = 'Generates the bison model, keyframes and play data classes from mobs/bison/.'
@@ -37,6 +47,7 @@ tasks.register('extractBisonTextures') {
 sourceSets {
 	main {
 		java.srcDir(files(generatedMain).builtBy('generateBison'))
+		java.srcDir(files(generatedPlan).builtBy('generatePlan'))
 		resources.srcDir(files(generatedTextures).builtBy('extractBisonTextures'))
 	}
 	client {

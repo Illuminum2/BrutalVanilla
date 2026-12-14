@@ -27,7 +27,7 @@ import net.minecraft.world.phys.AABB;
  * test run's game directory ({@code lab/build/run/gameTest/lab-review-test/<test>/}): scenes build their stage and set
  * up the bison, answers, notes and ships are appended with the bison's state, the state file follows, and a changed
  * scene file is picked up while a broken one is reported and ignored. The review is ticked by hand, so each test runs
- * in one tick.
+ * in one tick except for the routine, which needs the entity's own ticks.
  */
 public final class ReviewGameTest {
 	private static final String PAD = "brutalvanilla-lab-test:pad";
@@ -138,6 +138,84 @@ public final class ReviewGameTest {
 		helper.assertValueEqual(feedback(folder).getLast().get("kind").getAsString(), "ship", "kind");
 		tick(review);
 		helper.assertTrue(json(folder.resolve("state.json")).get("shipped").getAsBoolean(), "not shipped in state");
+		review.close();
+		helper.succeed();
+	}
+
+	/** Runs the very same scene as the panel twice, with a fresh animal on replay. */
+	@GameTest(structure = PAD, maxTicks = 3800)
+	public void autonomousRoutine(GameTestHelper helper) {
+		Review review = new Review(helper.getLevel(), helper.absolutePos(CENTRE), folder("routine"));
+		for (int left = review.view().scene().count(); left > 0 && !review.view().scene().id().equals("routine"); left--) {
+			review.previous();
+		}
+		helper.assertValueEqual(review.view().scene().id(), "routine", "scene");
+		Bison first = only(helper);
+		helper.startSequence()
+				.thenWaitUntil(() -> awaitRoutine(helper, review))
+				.thenExecute(() -> {
+					review.replay();
+					helper.assertTrue(first.isRemoved() && !review.view().setUp(), "replay kept the old scene");
+				})
+				.thenWaitUntil(() -> awaitRoutine(helper, review))
+				.thenExecute(review::close)
+				.thenSucceed();
+	}
+
+	private static void awaitRoutine(GameTestHelper helper, Review review) {
+		review.tick();
+		Review.View view = review.view();
+		helper.assertTrue(view.setUp(), view.notice() == null ? view.mob().line() : view.notice());
+	}
+
+	/** Moving, a voluntary pastime and taking control back while the shape is low. */
+	@GameTest(structure = PAD, maxTicks = 400)
+	public void wanderAndWallow(GameTestHelper helper) {
+		Path folder = folder("wander");
+		write(folder.resolve("scenes.json"), """
+				[{"id":"wander", "title":"Walk", "what":"Grass", "setup":["auto morning"],
+				  "questions":[{"id":"q", "text":"Fine?"}]}]
+				""");
+		Review review = new Review(helper.getLevel(), helper.absolutePos(CENTRE), folder);
+		Bison bison = only(helper);
+		var start = bison.position();
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(bison.position().distanceTo(start) > 0.3,
+						"wander: " + bison.reason() + " " + bison.position() + " " + bison.getRemovalReason()))
+				.thenExecute(() -> {
+					bison.manual();
+					bison.automatic("idle");
+				})
+				.thenWaitUntil(() -> helper.assertTrue(bison.behaviour().equals("wallow")
+						&& bison.getBbHeight() < Bison.SHAPE.height(), "wallow: " + bison.reason() + " " + bison.getRemovalReason()))
+				.thenExecute(() -> {
+					bison.manual();
+					helper.assertTrue(bison.action() == null && !bison.isMoving()
+							&& Math.abs(bison.getBbHeight() - Bison.SHAPE.height()) < 0.001, "manual takeover");
+					review.close();
+				})
+				.thenSucceed();
+	}
+
+	/** An impossible expectation stops the setup and leaves a diagnostic until replay. */
+	@GameTest(structure = PAD)
+	public void failedExpectation(GameTestHelper helper) {
+		Path folder = folder("expectation");
+		write(folder.resolve("scenes.json"), """
+				[{"id":"wrong", "title":"Wrong", "what":"Standing", "setup":["stand", "expect sleep", "start sleep"],
+				  "questions":[{"id":"q", "text":"Fine?"}]}]
+				""");
+		Review review = new Review(helper.getLevel(), helper.absolutePos(CENTRE), folder);
+		for (int i = 0; i < 610; i++) {
+			review.tick();
+		}
+		Review.View view = review.view();
+		String failure = view.notice();
+		helper.assertTrue(!view.setUp() && view.mob().action() == null && failure != null
+				&& failure.contains("wrong tick") && failure.contains("expect sleep") && failure.contains("manual"),
+				"missing diagnostic: " + failure);
+		review.replay();
+		helper.assertTrue(review.view().notice() == null, "stale failure");
 		review.close();
 		helper.succeed();
 	}

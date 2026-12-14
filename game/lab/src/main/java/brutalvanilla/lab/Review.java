@@ -34,7 +34,7 @@ import org.jspecify.annotations.Nullable;
  * constructor and {@link #tick}. Everything but {@link #published()} and {@link #submit} runs on the server thread.
  */
 public final class Review {
-	/** A wait in a setup gives up after 30 s, and the setup goes on. */
+	/** After 30 s a wait gives way to the next step, but a failed expectation stops the setup. */
 	private static final int WAIT_LIMIT = 600;
 	/** How often the scene file and stray bison are checked, and the state file written at most. */
 	private static final int CHECK_TICKS = 20;
@@ -59,6 +59,7 @@ public final class Review {
 	private @Nullable Bison bison;
 	private int step;
 	private int stepTicks;
+	private @Nullable String failure;
 	private final Set<String> answered = new HashSet<>();
 	private boolean shipped;
 	private @Nullable ServerPlayer tester;
@@ -267,7 +268,7 @@ public final class Review {
 		return new View(new SceneView(scene.id(), scene.title(), scene.what(), sceneIndex + 1, scenes.size()),
 				question, step == scene.setup().size(), MobState.of(bison), new ScenesView(source, error),
 				new TesterView(tester != null, tester == null ? null : tester.getName().getString()), done,
-				total - done, shipped, ticks < noticeUntil ? notice : null);
+				total - done, shipped, failure != null ? failure : ticks < noticeUntil ? notice : null);
 	}
 
 	private String currentId() {
@@ -280,12 +281,15 @@ public final class Review {
 		questionIndex = 0;
 		step = 0;
 		stepTicks = 0;
+		failure = null;
 		Scene scene = scenes.get(index);
 		if (bison != null) {
 			bison.discard();
 		}
 		Stage.build(level, centre, scene.stage());
 		bison = LabMod.BISON.create(level, EntitySpawnReason.COMMAND);
+		// A distant player joining the level must not despawn the subject mid-scene.
+		bison.setPersistenceRequired();
 		bison.snapTo(centre.getX() + 0.5, centre.getY() + 1.0, centre.getZ() + 0.5, BISON_YAW, 0.0F);
 		bison.setYBodyRot(BISON_YAW);
 		bison.setYHeadRot(BISON_YAW);
@@ -313,10 +317,16 @@ public final class Review {
 	/** Runs the setup as far as its waits allow. */
 	private void runSetup() {
 		List<Step> setup = scenes.get(sceneIndex).setup();
-		while (step < setup.size()) {
+		while (failure == null && step < setup.size()) {
 			Step next = setup.get(step);
 			if (next.isWait() && !next.over(bison, stepTicks)) {
 				if (++stepTicks < WAIT_LIMIT) {
+					return;
+				}
+				if (next.verb().equals("expect")) {
+					MobState state = MobState.of(bison);
+					failure = currentId() + " tick " + ticks + ": " + next + ", got " + state.line()
+							+ " (" + state.behaviour() + ", " + state.reason() + ")";
 					return;
 				}
 				tell("The setup gave up on '" + next + "' and went on.");

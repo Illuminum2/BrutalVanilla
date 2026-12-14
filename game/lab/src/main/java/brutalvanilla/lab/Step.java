@@ -12,7 +12,8 @@ import java.util.Locale;
  * One step of a scene's setup, in the words of {@code /lab}: {@code walk|trot|run [blocks]}, {@code start|play
  * <action>}, {@code release}, {@code hurry [budget]}, {@code cut}; {@code stand} (ends the move and cuts the action);
  * and {@code wait <ticks>} or {@code wait <phase>} (until the action reaches {@code in}, {@code hold}, {@code out},
- * {@code hurried} or {@code none}).
+ * {@code hurried} or {@code none}). An {@code auto} step sets the animal's starting conditions. An {@code expect}
+ * step checks the resulting action without asking the animal to play it.
  *
  * @param verb     the command, such as {@code start}
  * @param argument its argument, empty without one
@@ -36,6 +37,8 @@ record Step(String verb, String argument) {
 		Step step = new Step(words[0], words.length == 2 ? words[1] : "");
 		String argument = step.argument;
 		boolean valid = switch (step.verb) {
+			case "auto" -> List.of("day", "night", "morning", "idle", "live").contains(argument);
+			case "expect" -> ACTIONS.contains(argument) || argument.equals("awake");
 			case "walk", "trot", "run", "hurry" -> argument.isEmpty() || isNumber(argument);
 			case "start", "play" -> ACTIONS.contains(argument);
 			case "release", "cut", "stand" -> argument.isEmpty();
@@ -58,11 +61,19 @@ record Step(String verb, String argument) {
 	}
 
 	boolean isWait() {
-		return verb.equals("wait");
+		return verb.equals("wait") || verb.equals("expect");
 	}
 
 	/** Server: does the step on the bison; a wait does nothing. */
 	void apply(Bison bison) {
+		if (isWait()) {
+			return;
+		}
+		if (verb.equals("auto")) {
+			bison.automatic(argument);
+			return;
+		}
+		bison.manual();
 		switch (verb) {
 			case "walk", "trot", "run" -> bison.moveAhead(verb,
 					argument.isEmpty() ? DEFAULT_BLOCKS : Double.parseDouble(argument));
@@ -82,6 +93,15 @@ record Step(String verb, String argument) {
 
 	/** Server: whether a wait is over after this many ticks on it. */
 	boolean over(Bison bison, int ticks) {
+		if (verb.equals("expect")) {
+			Clip action = bison.action();
+			if (argument.equals("awake")) {
+				return !bison.behaviour().equals("sleep") && (action == null || !action.name().equals("sleep"))
+						&& Math.abs(bison.getBbHeight() - Bison.SHAPE.height()) < 0.001;
+			}
+			return action != null && action.name().equals(argument)
+					&& (Float.isNaN(action.loopStart()) || bison.phase() == Phase.HOLD);
+		}
 		return PHASES.contains(argument)
 				? bison.phase().name().toLowerCase(Locale.ROOT).equals(argument)
 				: ticks >= Integer.parseInt(argument);

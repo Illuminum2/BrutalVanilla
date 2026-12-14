@@ -82,6 +82,8 @@ class LabTest(unittest.TestCase):
             [SCENE, SCENE],
             [dict(SCENE, setup=["start fly"])],
             [dict(SCENE, setup=["wait 0"])],
+            [dict(SCENE, setup=["auto sleep"])],
+            [dict(SCENE, setup=["expect sleepy"])],
             [dict(SCENE, camera="below")],
             [dict(SCENE, colour="red")],
             [dict(SCENE, stage=[{"piece": "pool", "depth": 3}])],

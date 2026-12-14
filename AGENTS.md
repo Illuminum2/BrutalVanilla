@@ -1,9 +1,9 @@
 # Agent guide
 
 You are a coding agent helping a contributor make an asset for
-**BrutalVanilla**, a vanilla+ Minecraft modpack. This repository holds
-the assets only, the game code lives elsewhere. The [README](README.md)
-says more.
+**BrutalVanilla**, a vanilla+ Minecraft modpack. For a behaviour or game
+issue, start with [working on behaviour](docs/behaviour/working.md) and
+the [game kit](game/README.md). The asset workflows below are for art.
 
 ## Pipelines: find yours first
 

@@ -107,5 +107,15 @@
     "questions": [
       {"id": "feet", "text": "Do its legs keep pace with the ground, without sliding or skating?"}
     ]
+  },
+  {
+    "id": "routine",
+    "title": "Grazing, sleep and waking",
+    "what": "A hungry bison on grass gets tired at night, then wakes in the morning. Replay to start again.",
+    "setup": ["auto day", "expect graze", "wait 30", "auto night", "expect sleep", "wait 40", "auto morning", "expect awake"],
+    "questions": [
+      {"id": "settle", "text": "Does it finish grazing smoothly before lying down?"},
+      {"id": "wake", "text": "Does it rise to its full height without a jump?"}
+    ]
   }
 ]
