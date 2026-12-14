@@ -1,9 +1,19 @@
 id = "meat_cutlet"
 name = "Fish cutlet"
-what = "Fish cutlet of meat, raw and cooked, one member per animal that has this cut: food dropped by the animal, cooked on a fire or in a furnace"
+what = "A cross-cut steak of a large fish, raw or cooked: food dropped by pike and shark"
 neighbours = ["cod", "salmon"]
 parts = ["icon"]
-stage = "concept"
+stage = "icon"
 palettes = []
 authors = ["MaxLettner"]
 tools = "icon.py with a coding agent"
+ids = "{state}_{source}_cutlet"
+mob_axis = "source"
+
+[axes.source]
+northern_pike = { word = "pike" }
+great_white_shark = { word = "shark" }
+
+[axes.state]
+raw = { word = "" }
+cooked = {}
