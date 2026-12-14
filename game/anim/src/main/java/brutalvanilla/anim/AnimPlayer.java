@@ -24,7 +24,7 @@ import org.jspecify.annotations.Nullable;
  * changes, the old one plays its way out if it was released or hurried; if it was held, or the entity's cut came
  * after its start, it is frozen and fades over {@link #CUT_FADE}. An action claims its play data's claims with its
  * weight times a ramp over the first and last {@link #CLAIM_RAMP} seconds of the clip (while hurried, its weight,
- * which falls in real time).</li>
+ * which falls in real time; leaving directly, its eased weight, over {@link #HURRY_CLAIM_SHARE} of a hurry).</li>
  * <li><b>Adders:</b> ambients loop with a phase of their own per entity; gestures play every {@code everyMin..everyMax}
  * seconds unless a part they claim is taken (claimed by a carrier, an action, another gesture or a game-driven lock),
  * and fade over {@link #GESTURE_FADE} when a carrier claim, an action claim or a lock arrives on one of their parts.
@@ -50,6 +50,11 @@ import org.jspecify.annotations.Nullable;
 public final class AnimPlayer {
 	/** Seconds over which an action's claim rises at its clip's start and falls at its end. */
 	public static final float CLAIM_RAMP = 0.15F;
+	/**
+	 * Share of a direct hurry's time (see {@link ActionState.Exit}) over which its claims fall to 0, eased like its
+	 * pose: the gaits and ambients take their parts back before the pose has blended out.
+	 */
+	public static final float HURRY_CLAIM_SHARE = 0.6F;
 	/** Seconds over which a gait's weight moves from 0 to 1 or back. */
 	public static final float GAIT_FADE = 0.25F;
 	/** A gait shifts up above this factor times the geometric mean of two gaits' natural speeds, down below 1 / it. */
@@ -285,7 +290,7 @@ public final class AnimPlayer {
 			raw = state;
 			// Joined late, a hurry already under way is posed where it stands; otherwise it starts when seen.
 			double hurry = late || Double.isNaN(state.hurry()) ? state.hurry() : Math.max(state.hurry(), now);
-			local = new ActionState(state.clip(), state.start(), state.release(), hurry, state.budget(), state.cut());
+			local = state.withHurry(hurry, state.budget());
 		}
 
 		/** The entity's state of this action at {@code now}: a hurry not seen before crossfades from now. */
@@ -296,7 +301,7 @@ public final class AnimPlayer {
 			double hurry = Double.isNaN(raw.hurry()) && !Double.isNaN(state.hurry())
 					? Math.max(state.hurry(), now) : local.hurry();
 			raw = state;
-			local = new ActionState(state.clip(), state.start(), state.release(), hurry, state.budget(), state.cut());
+			local = state.withHurry(hurry, state.budget());
 		}
 
 		/** Share of its weight shown at {@code now}: ramping in from when it was first seen, if after its start. */
@@ -377,6 +382,15 @@ public final class AnimPlayer {
 			Clip clip = rig.clips().get(a.clip);
 			float hurriedAt = a.local.hurry() <= now ? a.local.hurriedAt() : Float.NaN;
 			float in = a.cut ? 1.0F : a.seenIn(now);
+			if (!a.cut && a.local.direct()) {
+				// Leaving straight to no action: one frozen sample; its claim falls with it, faster while hurried.
+				a.claim = a.samples == 0 ? 0.0F
+						: a.local.directWeight(now, HURRY_CLAIM_SHARE) * Math.min(ramp(a.times[0], clip.length()), in);
+				if (a.samples > 0) {
+					a.weights[0] *= in;
+				}
+				continue;
+			}
 			float claim = 0;
 			for (int s = 0; s < a.samples; s++) {
 				// While hurried the weight falls in real time; the clip-time ramp stays where the hurry found it.

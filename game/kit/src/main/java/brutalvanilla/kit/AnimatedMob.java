@@ -33,7 +33,8 @@ import org.jspecify.annotations.Nullable;
  * client that starts tracking mid-action, and changes made in one tick arrive in one packet. Game time rather than the
  * entity's tick count, because a client's tick count of an entity starts when it starts tracking it. The client plays
  * the action as a function of these values and the time, so it needs no events. The ear lock's target (an entity id,
- * -1 for none) is synched too.
+ * -1 for none) is synched too, and so is how actions are left ({@link ActionState.Exit}, a variant to compare, as its
+ * ordinal), so server and clients time and pose an exit alike.
  *
  * <p>Speeds: on flat ground a mob moved by its move control covers {@link #GROUND_SPEED} * s^2 blocks per second for
  * s = speed modifier * movement speed (26.3's {@code LivingEntity.travelInAir}: acceleration 0.98 s^2 per tick,
@@ -55,6 +56,8 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 			SynchedEntityData.defineId(AnimatedMob.class, EntityDataSerializers.FLOAT);
 	private static final EntityDataAccessor<Long> DATA_ACTION_CUT =
 			SynchedEntityData.defineId(AnimatedMob.class, EntityDataSerializers.LONG);
+	private static final EntityDataAccessor<Byte> DATA_ACTION_EXIT =
+			SynchedEntityData.defineId(AnimatedMob.class, EntityDataSerializers.BYTE);
 	private static final EntityDataAccessor<Integer> DATA_EAR_TARGET =
 			SynchedEntityData.defineId(AnimatedMob.class, EntityDataSerializers.INT);
 	/** A release, hurry or cut tick that has not happened. */
@@ -107,6 +110,7 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 		entityData.define(DATA_ACTION_HURRY, NEVER);
 		entityData.define(DATA_ACTION_BUDGET, 0.0F);
 		entityData.define(DATA_ACTION_CUT, NEVER);
+		entityData.define(DATA_ACTION_EXIT, (byte) ActionState.Exit.AUTHORED.ordinal());
 		entityData.define(DATA_EAR_TARGET, NO_TARGET);
 	}
 
@@ -154,10 +158,13 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 		}
 	}
 
-	/** Server: the action's forward travel, spread evenly over the ticks of its window; none once hurried. */
+	/**
+	 * Server: the action's forward travel, spread evenly over the ticks of its window; none once hurried or leaving
+	 * directly (its pose no longer plays).
+	 */
 	private void travel(Clip action, long now) {
 		Clip.Travel travel = action.travel();
-		if (travel == null || entityData.get(DATA_ACTION_HURRY) != NEVER) {
+		if (travel == null || entityData.get(DATA_ACTION_HURRY) != NEVER || actionState().direct()) {
 			return;
 		}
 		int from = ticks(travel.from());
@@ -170,11 +177,11 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 
 	/**
 	 * Server: tells the listener of each mark the clip time passed since the last tick: on the way in, round the loop
-	 * section, and after a release; none once hurried.
+	 * section, and after a release; none once hurried or leaving directly.
 	 */
 	private void marks(Clip action, long now) {
 		ActionState state = actionState();
-		if (action.marks().isEmpty() || !Double.isNaN(state.hurry())) {
+		if (action.marks().isEmpty() || !Double.isNaN(state.hurry()) || state.direct()) {
 			return;
 		}
 		float before = markTime;
@@ -377,7 +384,7 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 		}
 		double now = now();
 		if (state.held()) {
-			state = new ActionState(state.clip(), state.start(), now, state.hurry(), state.budget(), state.cut());
+			state = state.withRelease(now);
 		}
 		return (float) Math.max(0, state.endsAt() - now);
 	}
@@ -390,7 +397,7 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 		}
 		double now = now();
 		if (Double.isNaN(state.hurry())) {
-			state = new ActionState(state.clip(), state.start(), state.release(), now, budget, state.cut());
+			state = state.withHurry(now, budget);
 		}
 		return (float) Math.max(0, state.endsAt() - now);
 	}
@@ -475,7 +482,17 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 	public ActionState actionState() {
 		return new ActionState(action(), seconds(entityData.get(DATA_ACTION_START)),
 				seconds(entityData.get(DATA_ACTION_RELEASE)), seconds(entityData.get(DATA_ACTION_HURRY)),
-				entityData.get(DATA_ACTION_BUDGET), seconds(entityData.get(DATA_ACTION_CUT)));
+				entityData.get(DATA_ACTION_BUDGET), seconds(entityData.get(DATA_ACTION_CUT)), exit());
+	}
+
+	/** How this mob's actions are left (synched); applies to the current action from now on. */
+	public ActionState.Exit exit() {
+		return ActionState.Exit.values()[entityData.get(DATA_ACTION_EXIT)];
+	}
+
+	/** Server: sets how this mob's actions are left, a variant to compare ({@code AUTHORED} by default). */
+	public void setExit(ActionState.Exit exit) {
+		entityData.set(DATA_ACTION_EXIT, (byte) exit.ordinal());
 	}
 
 	private static double seconds(long tick) {

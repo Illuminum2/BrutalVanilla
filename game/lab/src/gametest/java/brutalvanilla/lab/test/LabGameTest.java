@@ -1,5 +1,6 @@
 package brutalvanilla.lab.test;
 
+import brutalvanilla.anim.ActionState.Exit;
 import brutalvanilla.anim.Clip;
 import brutalvanilla.kit.AnimatedMob;
 import brutalvanilla.kit.MobAnimation;
@@ -565,6 +566,166 @@ public final class LabGameTest {
 				.thenSucceed();
 	}
 
+	// --- Direct exits (a variant to compare, see ActionState.Exit) --------------------------------------------
+
+	/** Hurried from the hold in direct_hurry, sleep blends out in max(budget, least), as the query said. */
+	@GameTest(maxTicks = 300)
+	public void directHurryFromTheHoldTakesMaxOfBudgetAndLeast(GameTestHelper helper) {
+		directHurry(helper, Exit.DIRECT_HURRY, false);
+	}
+
+	/** Hurried on the way in in direct_hurry, sleep blends out in max(budget, least), not the backward way. */
+	@GameTest(maxTicks = 200)
+	public void directHurryOnTheWayInTakesMaxOfBudgetAndLeast(GameTestHelper helper) {
+		directHurry(helper, Exit.DIRECT_HURRY, true);
+	}
+
+	/** As {@link #directHurryFromTheHoldTakesMaxOfBudgetAndLeast}, in direct_all. */
+	@GameTest(maxTicks = 300)
+	public void directAllHurryFromTheHoldTakesMaxOfBudgetAndLeast(GameTestHelper helper) {
+		directHurry(helper, Exit.DIRECT_ALL, false);
+	}
+
+	/** As {@link #directHurryOnTheWayInTakesMaxOfBudgetAndLeast}, in direct_all. */
+	@GameTest(maxTicks = 200)
+	public void directAllHurryOnTheWayInTakesMaxOfBudgetAndLeast(GameTestHelper helper) {
+		directHurry(helper, Exit.DIRECT_ALL, true);
+	}
+
+	/**
+	 * Sleep in {@code exit}, hurried with a 0.4 s budget half way through its way in or a second into its hold: it ends
+	 * max(budget, least) later, within a tick of the query, and meanwhile shows the pose it was hurried in, frozen,
+	 * with its weight falling.
+	 */
+	private static void directHurry(GameTestHelper helper, Exit exit, boolean onTheWayIn) {
+		Bison bison = spawn(helper);
+		bison.setExit(exit);
+		Clip sleep = bison.rig().clip("sleep");
+		int ticks = onTheWayIn ? AnimatedMob.ticks(sleep.loopStart()) / 2 : ticksIntoHold(sleep);
+		float budget = 0.4F;
+		int takes = AnimatedMob.ticks(Math.max(budget, sleep.hurryLeast()));
+		Events events = Events.on(bison, helper);
+		bison.start("sleep");
+		long[] hurry = {-1};
+		float[] at = {Float.NaN};
+		float[] times = new float[2];
+		float[] weights = new float[2];
+		helper.startSequence()
+				.thenExecuteAfter(ticks, () -> {
+					hurry[0] = now(helper);
+					at[0] = bison.actionState().playTime(hurry[0] / 20.0);
+					long predicted = Math.round(bison.secondsLeftIfHurried(budget) * 20);
+					helper.assertTrue(Math.abs(predicted - takes) <= 1, "the query said " + predicted + " ticks, not "
+							+ takes);
+					bison.hurry(budget);
+				})
+				.thenExecuteAfter(takes / 2, () -> {
+					int n = bison.actionState().sample(now(helper) / 20.0, times, weights);
+					helper.assertTrue(n == 1 && times[0] == at[0] && weights[0] > 0 && weights[0] < 1,
+							"not blending from the frozen pose at " + at[0] + ": " + n + " samples, clip time "
+									+ times[0] + ", weight " + weights[0]);
+				})
+				.thenWaitUntil(() -> helper.assertTrue(bison.action() == null, "sleep still on"))
+				.thenExecute(() -> {
+					events.expect(helper, events.size() - 2, hurry[0], onTheWayIn ? Phase.IN : Phase.HOLD,
+							Phase.HURRIED, null);
+					events.expect(helper, events.size() - 1, hurry[0] + takes, Phase.HURRIED, Phase.NONE, End.HURRIED);
+				})
+				.thenSucceed();
+	}
+
+	/**
+	 * Released from the hold in direct_all, sleep ends after its way out (loop end to length) from the release, without
+	 * finishing the loop round, as the query said.
+	 */
+	@GameTest(maxTicks = 400)
+	public void directReleaseEndsAfterTheWayOut(GameTestHelper helper) {
+		Bison bison = spawn(helper);
+		bison.setExit(Exit.DIRECT_ALL);
+		Clip sleep = bison.rig().clip("sleep");
+		int wayOut = AnimatedMob.ticks(sleep.length() - sleep.loopEnd());
+		Events events = Events.on(bison, helper);
+		bison.start("sleep");
+		long[] release = {-1};
+		helper.startSequence()
+				.thenExecuteAfter(ticksIntoHold(sleep), () -> {
+					release[0] = now(helper);
+					long predicted = Math.round(bison.secondsLeftIfReleased() * 20);
+					helper.assertTrue(Math.abs(predicted - wayOut) <= 1, "the query said " + predicted + " ticks, not "
+							+ wayOut);
+					bison.release();
+				})
+				.thenWaitUntil(() -> helper.assertTrue(bison.action() == null, "sleep still on"))
+				.thenExecute(() -> {
+					events.expect(helper, 2, release[0], Phase.HOLD, Phase.OUT, null);
+					events.expect(helper, 3, release[0] + wayOut, Phase.OUT, Phase.NONE, End.PLAYED_OUT);
+					events.count(helper, 4);
+				})
+				.thenSucceed();
+	}
+
+	/** In direct_hurry, graze asked for during sleep's hold waits and starts once sleep has blended out. */
+	@GameTest(maxTicks = 300)
+	public void directHurryWaitingActionStartsWhenTheExitIsOver(GameTestHelper helper) {
+		Bison bison = spawn(helper);
+		bison.setExit(Exit.DIRECT_HURRY);
+		Clip sleep = bison.rig().clip("sleep");
+		int takes = AnimatedMob.ticks(Math.max(MobAnimation.DEFAULT_HURRY, sleep.hurryLeast()));
+		Events events = Events.on(bison, helper);
+		bison.start("sleep");
+		long[] asked = {-1};
+		helper.startSequence()
+				.thenExecuteAfter(ticksIntoHold(sleep), () -> {
+					asked[0] = now(helper);
+					bison.start("graze");
+					helper.assertTrue(bison.phase() == Phase.HURRIED && bison.hasWaiting(), "graze is not waiting");
+				})
+				.thenWaitUntil(() -> helper.assertTrue(is(bison, "graze"), "graze not started"))
+				.thenExecute(() -> {
+					events.expect(helper, 3, asked[0] + takes, Phase.HURRIED, Phase.NONE, End.HURRIED);
+					Event started = events.get(4);
+					helper.assertTrue(started.action().equals("graze") && started.to() == Phase.IN
+							&& started.tick() >= events.get(3).tick(), "graze " + started + " after " + events.get(3));
+				})
+				.thenSucceed();
+	}
+
+	/** In direct_hurry, a walk asked for during sleep's hold hurries it; the bison walks once it has blended out. */
+	@GameTest(maxTicks = 300)
+	public void directHurryWaitingMoveStartsWhenTheExitIsOver(GameTestHelper helper) {
+		Bison bison = spawnForMove(helper);
+		bison.setExit(Exit.DIRECT_HURRY);
+		moveDuring(helper, bison, ticksIntoHold(bison.rig().clip("sleep")), false);
+	}
+
+	/** Hurried in direct_hurry before its travel and its hit mark, the attack neither travels nor hits. */
+	@GameTest(maxTicks = 60)
+	public void directHurryStopsTravelAndMarks(GameTestHelper helper) {
+		Bison bison = spawnForMove(helper);
+		bison.setExit(Exit.DIRECT_HURRY);
+		List<String> marks = new ArrayList<>();
+		bison.listen(new MobAnimation.ActionListener() {
+			@Override
+			public void mark(Clip action, String mark) {
+				marks.add(mark);
+			}
+		});
+		Vec3[] from = new Vec3[1];
+		helper.startSequence()
+				.thenExecuteAfter(SETTLE_TICKS, () -> {
+					from[0] = bison.position();
+					bison.play("attack");
+				})
+				.thenExecuteAfter(2, () -> bison.hurry(MobAnimation.DEFAULT_HURRY))
+				.thenWaitUntil(() -> helper.assertTrue(bison.action() == null, "attack still on"))
+				.thenExecute(() -> {
+					helper.assertTrue(marks.isEmpty(), "marks after the hurry: " + marks);
+					helper.assertTrue(horizontal(bison.position().subtract(from[0])) < 0.05,
+							"travelled after the hurry: " + bison.position().subtract(from[0]));
+				})
+				.thenSucceed();
+	}
+
 	/** A second into sleep's loop section. */
 	private static int ticksIntoHold(Clip sleep) {
 		return AnimatedMob.ticks(sleep.loopStart()) + 20;
@@ -595,6 +756,10 @@ public final class LabGameTest {
 		@Override
 		public void phase(Clip action, Phase from, Phase to, @Nullable End end) {
 			events.add(new Event(now(helper), action.name(), from, to, end));
+		}
+
+		int size() {
+			return events.size();
 		}
 
 		Event get(int i) {

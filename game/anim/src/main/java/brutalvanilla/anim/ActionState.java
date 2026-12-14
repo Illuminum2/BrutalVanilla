@@ -19,6 +19,11 @@ import org.jspecify.annotations.Nullable;
  * start}. Past the stretch's start, or without a loop section, the rest of the clip (up to the stretch's end, if not
  * past it) in {@code max(budget, least)}. In every case the weight goes to 0 over the last
  * {@link AnimPlayer#CLAIM_RAMP} of the hurried time, in real time.</li>
+ * <li><b>Direct</b> (a variant to compare, chosen by {@link Exit}): the action plays none of its clip on the way out;
+ * from the pose where it was left, frozen, its weight falls to 0 with {@link #ease}, so the mob blends straight to
+ * its pose with no action. Hurried: over {@code max(budget, least)} seconds, never longer than the clip has left at
+ * normal speed. Released from its loop section: over the clip's way out (loop end to length); a release before the
+ * loop section (or of a clip without one, or a played action) is as authored.</li>
  * <li><b>Cut</b>: {@code cut} is the time of the entity's last cut; an action that started before it is frozen and
  * faded by the player ({@link AnimPlayer#CUT_FADE}).</li>
  * </ul>
@@ -29,14 +34,39 @@ import org.jspecify.annotations.Nullable;
  * @param hurry when it was hurried, NaN if not
  * @param budget seconds the hurried way out may take
  * @param cut when the entity's last action was cut, NaN for never
+ * @param exit how the action is left
  */
 public record ActionState(@Nullable Clip clip, double start, double release, double hurry, float budget,
-		double cut) {
+		double cut, Exit exit) {
 	/** Seconds over which a hurried action crossfades from its pose to its loop section's end. */
 	public static final float HURRY_BLEND = 0.1F;
 
 	/** No action, and none was cut. */
 	public static final ActionState NONE = new ActionState(null, 0, Double.NaN, Double.NaN, 0, Double.NaN);
+
+	/**
+	 * How an action is left. {@link #AUTHORED}: release and hurry play the clip's way out as above. {@link #DIRECT_HURRY}:
+	 * a hurry blends straight to no action, a release is as authored. {@link #DIRECT_ALL}: a release from the loop
+	 * section blends straight to no action too.
+	 */
+	public enum Exit {
+		AUTHORED, DIRECT_HURRY, DIRECT_ALL
+	}
+
+	/** An action left as authored. */
+	public ActionState(@Nullable Clip clip, double start, double release, double hurry, float budget, double cut) {
+		this(clip, start, release, hurry, budget, cut, Exit.AUTHORED);
+	}
+
+	/** This action released at {@code at}. */
+	public ActionState withRelease(double at) {
+		return new ActionState(clip, start, at, hurry, budget, cut, exit);
+	}
+
+	/** This action hurried at {@code at} with {@code budget}. */
+	public ActionState withHurry(double at, float budget) {
+		return new ActionState(clip, start, release, at, budget, cut, exit);
+	}
 
 	/** Whether there is an action that is neither released nor hurried. */
 	public boolean held() {
@@ -54,7 +84,10 @@ public record ActionState(@Nullable Clip clip, double start, double release, dou
 			return start;
 		}
 		if (!Double.isNaN(hurry)) {
-			return hurry + hurryDuration(playTime(hurry));
+			return hurry + (hurriedDirect() ? directHurryDuration() : hurryDuration(playTime(hurry)));
+		}
+		if (releasedDirect()) {
+			return release + wayOut();
 		}
 		if (!Double.isNaN(release)) {
 			return release + Math.max(0, clip.length() - playTime(release));
@@ -69,6 +102,10 @@ public record ActionState(@Nullable Clip clip, double start, double release, dou
 	public int sample(double now, float[] times, float[] weights) {
 		if (clip == null) {
 			return 0;
+		}
+		if (direct()) {
+			float weight = directWeight(now, 1.0F);
+			return put(times, weights, 0, directFrom(), weight, weight > 0);
 		}
 		float length = clip.length();
 		if (Double.isNaN(hurry)) {
@@ -99,6 +136,67 @@ public record ActionState(@Nullable Clip clip, double start, double release, dou
 	/** Clip time at which the action was hurried, NaN if it was not. For the player's claim during a hurry. */
 	public float hurriedAt() {
 		return Double.isNaN(hurry) || clip == null ? Float.NaN : playTime(hurry);
+	}
+
+	/** Whether the action is leaving by a blend straight to no action (see {@link Exit}). */
+	public boolean direct() {
+		return hurriedDirect() || releasedDirect();
+	}
+
+	/**
+	 * Weight of a direct exit's pose at {@code now}, 1 falling to 0; a hurry's fall takes only {@code share} of its
+	 * time (the player's claims fall faster than the pose). 1 for an action not leaving directly.
+	 */
+	public float directWeight(double now, float share) {
+		float weight = 1.0F;
+		if (releasedDirect()) {
+			double at = Double.isNaN(hurry) ? now : Math.min(now, hurry);
+			weight = fall((float) (at - release), wayOut());
+		}
+		if (hurriedDirect()) {
+			weight *= fall((float) (now - hurry), share * directHurryDuration());
+		}
+		return weight;
+	}
+
+	/** Ease-in-out of a direct exit, 0 to 1 over {@code x} from 0 to 1 (smoothstep). */
+	public static float ease(float x) {
+		float c = Math.clamp(x, 0.0F, 1.0F);
+		return c * c * (3.0F - 2.0F * c);
+	}
+
+	private static float fall(float elapsed, float duration) {
+		return duration <= 0 ? 0.0F : 1.0F - ease(elapsed / duration);
+	}
+
+	private boolean hurriedDirect() {
+		return clip != null && !Double.isNaN(hurry) && exit != Exit.AUTHORED;
+	}
+
+	/** Released from its loop section in {@link Exit#DIRECT_ALL}, and not hurried before the release. */
+	private boolean releasedDirect() {
+		return clip != null && exit == Exit.DIRECT_ALL && !Double.isNaN(release) && clip.hasLoop()
+				&& !(hurry < release) && clip.heldTime((float) (release - start)) >= clip.loopStart();
+	}
+
+	/** Clip time of the pose a direct exit blends from: where the release or else the hurry left it. */
+	private float directFrom() {
+		return playTime(releasedDirect() ? release : hurry);
+	}
+
+	/** The clip's way out: its loop section's end to its length. */
+	private float wayOut() {
+		return clip.length() - clip.loopEnd();
+	}
+
+	/**
+	 * Seconds a direct hurry takes: {@code max(budget, least)}, never longer than what is left at normal speed (of the
+	 * clip, or of a direct release under way).
+	 */
+	private float directHurryDuration() {
+		float b = Math.max(Math.max(0, budget), clip.hurryLeast());
+		float left = releasedDirect() ? (float) (release + wayOut() - hurry) : clip.length() - playTime(hurry);
+		return Math.min(Math.max(0, left), b);
 	}
 
 	/** Clip time at {@code at} by the start and release alone (before any hurry). */

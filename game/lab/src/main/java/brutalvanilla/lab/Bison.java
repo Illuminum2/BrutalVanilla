@@ -19,6 +19,9 @@ public final class Bison extends AnimatedMob {
 
 	public Bison(EntityType<? extends Bison> type, Level level) {
 		super(type, level, BisonPlay.RIG);
+		if (!level.isClientSide()) {
+			setExit(LabCommand.exit());
+		}
 		listen(new ActionListener() {
 			@Override
 			public void mark(Clip action, String mark) {

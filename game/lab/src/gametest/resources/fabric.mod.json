@@ -6,6 +6,9 @@
   "environment": "*",
   "entrypoints": {
     "fabric-gametest": ["brutalvanilla.lab.test.LabGameTest"],
-    "fabric-client-gametest": ["brutalvanilla.lab.test.LabClientGameTest"]
+    "fabric-client-gametest": [
+      "brutalvanilla.lab.test.LabClientGameTest",
+      "brutalvanilla.lab.test.LabExitClientGameTest"
+    ]
   }
 }

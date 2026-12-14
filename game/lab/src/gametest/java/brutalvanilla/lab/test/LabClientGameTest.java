@@ -65,7 +65,7 @@ public final class LabClientGameTest implements FabricClientGameTest {
 	}
 
 	/** Moves the player to the feet position and turns the eyes towards the target. */
-	private static void tpLooking(TestServerContext server, double x, double y, double z, double tx, double ty,
+	static void tpLooking(TestServerContext server, double x, double y, double z, double tx, double ty,
 			double tz) {
 		double dx = tx - x;
 		double dy = ty - (y + EYE_HEIGHT);
