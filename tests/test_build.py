@@ -20,6 +20,28 @@ def target() -> Box:
     return Box("target", (10, 8, 6)).at((-5, 2, -3))
 
 
+class RestRotationComparison(unittest.TestCase):
+    @staticmethod
+    def model(angle, origin=(0, 0, 0), cube_angle=0):
+        model = Model("precision_test", (16, 16))
+        part = model.add(Part("head", pivot=origin, rotation=(angle, 0, 0)))
+        part.add(Box("tip", (1, 2, 1))).at((0, 0, 0))
+        parsed = model.read()
+        parsed.cubes[0].rotation = (cube_angle, 0, 0)
+        return parsed
+
+    def test_roundoff_in_rotations_is_ignored(self):
+        a = self.model(30, cube_angle=10)
+        b = self.model(30 + 1e-12, cube_angle=10 - 1e-12)
+        self.assertEqual(check.content_differences(a, b), [])
+
+    def test_real_geometry_changes_still_fail(self):
+        original = self.model(30)
+        for edited in (self.model(30.001), self.model(30, cube_angle=0.001),
+                       self.model(30, origin=(1, 0, 0))):
+            self.assertEqual(check.content_differences(original, edited), ["parts and cubes"])
+
+
 class Attach(unittest.TestCase):
     def test_each_face_centred(self):
         t = target()
