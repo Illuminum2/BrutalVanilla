@@ -1,0 +1,14 @@
+{
+  "events": [
+    {
+      "at": "2026-12-14T07:23:17Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "concept"
+    }
+  ],
+  "mob": "meat_chop",
+  "next": 1,
+  "notes": []
+}
