@@ -6,10 +6,17 @@
       "open_notes": [],
       "page_lang": "en",
       "stage": "concept"
+    },
+    {
+      "at": "2026-12-14T08:02:20Z",
+      "kind": "ship",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "icon"
     }
   ],
   "mob": "meat_tail",
-  "next": 2,
+  "next": 6,
   "notes": [
     {
       "camera": null,
@@ -123,6 +130,146 @@
       "stage": "concept",
       "status": "accepted",
       "text": ""
+    },
+    {
+      "camera": null,
+      "created": "2026-12-14T07:57:58Z",
+      "model": null,
+      "number": 2,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-14T07:56:27Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [],
+              "text": "It shouldnt be completely the same as the skin"
+            },
+            "header": "Raw and cooked",
+            "kind": "single",
+            "options": [
+              {
+                "description": "The cut face alone shows it",
+                "label": "Fine as is",
+                "recommended": false
+              },
+              {
+                "description": "A few crust-brown texels on the cooked meat",
+                "label": "Browned cut face",
+                "recommended": false
+              },
+              {
+                "description": "Crust on the cut face and scorched patches on the cooked skin, stronger difference",
+                "label": "Browned skin too",
+                "recommended": false
+              }
+            ],
+            "question": "Raw and cooked differ only on the cut face, since the skin keeps its colour. Is the cooked tail easy enough to tell from the raw one in a slot? It matters most on the crocodile, which goes from pale pink to creamy white."
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-14T07:59:15Z",
+        "change": "7f7c0756e81b",
+        "text": "I read it as: the cooked tail should not have exactly the same skin as the raw one. The skin is now roasted brown on both cooked tails (the crust colours, meat_browning), and the cooked cut face has a brown crust along its lower right edge. The raw tails keep their grey and olive skin. If you meant something else, or want the cooked skin less brown so that some grey or olive stays, add it here."
+      },
+      "stage": "icon",
+      "status": "accepted",
+      "text": ""
+    },
+    {
+      "camera": null,
+      "created": "2026-12-14T08:00:02Z",
+      "model": null,
+      "number": 3,
+      "page_lang": "en",
+      "point": null,
+      "reply": {
+        "at": "2026-12-14T08:00:23Z",
+        "change": "77d08a995d0e",
+        "text": "The cooked crocodile's skin is now a warm olive, close to the raw scales but a little browner and more golden: (8, 6) and the rest of its skin moved from the crust brown to an existing ramp, sea_turtle_shell, at the same steps. The crust on its cut face is one brown shade now. I changed only the crocodile; the cooked beaver keeps its roasted brown skin. If you want that one closer to its raw grey as well, add it here."
+      },
+      "stage": "icon",
+      "status": "accepted",
+      "target": {
+        "item": "cooked_crocodile_tail",
+        "kind": "texel",
+        "texels": [
+          [
+            8,
+            6
+          ]
+        ]
+      },
+      "text": "Keep the color more similar to the raw",
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "icon"
+      }
+    },
+    {
+      "camera": null,
+      "created": "2026-12-14T08:00:51Z",
+      "model": null,
+      "number": 4,
+      "page_lang": "en",
+      "point": null,
+      "reply": {
+        "at": "2026-12-14T08:01:07Z",
+        "change": "3e7ea928158d",
+        "text": "The brown crust on the crocodile's cut face is now a light gold: (9, 11), (8, 12), (8, 13) and (5 to 7, 14) went from brown 8d4f25 to ddbc78, the same golden fat colour as at the top of the cut face. Only the cooked crocodile changed. Its skin stays the warm olive from your note before."
+      },
+      "stage": "icon",
+      "status": "accepted",
+      "target": {
+        "item": "cooked_crocodile_tail",
+        "kind": "texel",
+        "texels": [
+          [
+            9,
+            11
+          ]
+        ]
+      },
+      "text": "It shouldnt be as brown",
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "icon"
+      }
+    },
+    {
+      "camera": null,
+      "created": "2026-12-14T08:01:34Z",
+      "model": null,
+      "number": 5,
+      "page_lang": "en",
+      "point": null,
+      "reply": {
+        "at": "2026-12-14T08:01:50Z",
+        "change": "876d36361190",
+        "text": "The cooked beaver's skin is now a dark grey-brown, close to the raw grey but a little warmer: (9, 5) and the whole skin moved from the crust brown to an existing ramp, boar_bristle, at the same steps. The cut face is unchanged; its lower right edge still has the small brown crust. If you want that golden as on the crocodile, add it here."
+      },
+      "stage": "icon",
+      "status": "accepted",
+      "target": {
+        "item": "cooked_beaver_tail",
+        "kind": "texel",
+        "texels": [
+          [
+            9,
+            5
+          ]
+        ]
+      },
+      "text": "Make it more similar to the raw on the tail color",
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "icon"
+      }
     }
   ]
 }

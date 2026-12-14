@@ -127,7 +127,7 @@ rule (below). Fat names the shared ramp.
 | domestic_sheep | mutton | red | red-pink | 0°, 0.56, 0.50 | mid brown | 20°, 0.40, 0.36 | white (thick) | The `mutton` anchor itself |
 | european_rabbit | rabbit | white | pale pink | 12°, 0.50, 0.72 | pale golden tan | 30°, 0.44, 0.60 | white (almost none) | The `rabbit` anchor itself |
 | alpine_marmot | marmot | red | medium dark red | 2°, 0.46, 0.44 | brown | 20°, 0.36, 0.34 | yellow (very thick, winter fat) | Wild rodent: much darker than rabbit |
-| eurasian_beaver | beaver | red | dark red | 356°, 0.52, 0.36 | dark brown | 16°, 0.36, 0.28 | white (the tail is almost all fat; dark skin from `meat_skin_dark`) | Dark like other wild game, far from rabbit |
+| eurasian_beaver | beaver | red | dark red | **built** 356°, 0.56, 0.32 | dark brown | **built** 15°, 0.38, 0.27 | white (the tail is almost all fat; dark skin from `meat_skin_dark`) | Dark like other wild game, far from rabbit |
 | red_squirrel | squirrel | white | pink-red | 6°, 0.44, 0.56 | light brown | 26°, 0.38, 0.46 | white (almost none) | Darker than rabbit |
 | three_banded_armadillo | armadillo | white | pale pink, like pork | 4°, 0.48, 0.68 | pale tan | 30°, 0.38, 0.60 | white (thin) | Next to `porkchop` |
 | chicken | chicken | white | pale pink-cream, yellowish skin | 18°, 0.55, 0.78 | golden brown | 32°, 0.55, 0.52 | yellow (under the skin; skin `meat_skin_bird`) | The `chicken` anchor itself |
@@ -140,7 +140,7 @@ rule (below). Fat names the shared ramp.
 | grey_seal | seal | dark | near-black red, the darkest | 352°, 0.50, 0.20 | black-brown | 12°, 0.30, 0.17 | blubber | Sea mammal: near-black, far below beef |
 | walrus | walrus | dark | near-black red, lighter than seal | 354°, 0.48, 0.23 | black-brown | 12°, 0.30, 0.19 | blubber | A step lighter than seal |
 | orca | orca | white | its ramp is the blubber, cream | 20°, 0.50, 0.84 | golden, shrunken | 36°, 0.55, 0.62 | blubber (skin `meat_skin_dark`) | Blubber only: pale like fat |
-| crocodile | crocodile | white | pale pinkish white, like chicken | 14°, 0.42, 0.80 | white | 38°, 0.30, 0.88 | white (little; skin from `crocodile_scales`) | Next to `chicken` |
+| crocodile | crocodile | white | pale pinkish white, like chicken | **built** 16°, 0.48, 0.80 | creamy white | **built** 40°, 0.42, 0.80 | white (little; skin from `crocodile_scales`) | Next to `chicken` |
 
 ## Shared ramps
 

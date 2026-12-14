@@ -3,17 +3,24 @@ name = "Tail"
 what = "A piece of an animal's tail in its skin, the cut face showing, raw or cooked: food dropped by the beaver and the crocodile, cooked on a fire or in a furnace"
 neighbours = ["rabbit", "cooked_rabbit", "cod", "cooked_cod"]
 parts = ["icon"]
-stage = "concept"
-palettes = []
+stage = "icon"
+palettes = ["boar_bristle", "crocodile_scales", "meat_beaver_cooked", "meat_beaver_raw", "meat_bone", "meat_browning", "meat_crocodile_cooked", "meat_crocodile_raw", "meat_fat_cooked", "meat_fat_white", "meat_skin_dark", "sea_turtle_shell"]
 authors = ["Daniel Sonnleitner"]
 tools = "icon.py with a coding agent"
 ids = "{state}_{source}_tail"
 mob_axis = "source"
 
-[axes.source]   # the animals whose meat in style/drops.toml has "tail"
-eurasian_beaver = { word = "beaver" }
-crocodile = {}
+[roles]
+flesh = "meat_crocodile_raw"
+fat = "meat_fat_white"
+bone = "meat_bone"
+skin = "crocodile_scales"
+sear = "meat_crocodile_raw"   # the cut face's lower edge: as the cut face when raw, crust when cooked
+
+[axes.source]   # the animals whose meat in style/drops.toml has "tail"; roast is the cooked skin, close to the raw one but warmer, crust the cooked `sear`
+eurasian_beaver = { flesh = "meat_beaver_raw", skin = "meat_skin_dark", sear = "meat_fat_white", cooked = "meat_beaver_cooked", roast = "boar_bristle", crust = "meat_browning", word = "beaver" }
+crocodile = { flesh = "meat_crocodile_raw", skin = "crocodile_scales", sear = "meat_crocodile_raw", cooked = "meat_crocodile_cooked", roast = "sea_turtle_shell", crust = "meat_fat_cooked" }
 
 [axes.state]
 raw = { word = "" }
-cooked = {}
+cooked = { flesh = "@cooked", fat = "meat_fat_cooked", skin = "@roast", sear = "@crust" }

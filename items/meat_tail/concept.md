@@ -26,5 +26,7 @@ flesh:
 - **Crocodile:** tapers to a point, a ridge of scutes along the upper
   edge, olive skin. The cut face is pale pinkish flesh, white when cooked.
 
-Cooked swaps the flesh and fat ramps, the fat turning golden; skin and
-bone keep theirs.
+Cooked swaps the flesh and fat ramps, the fat turning golden. The skin
+stays close to the raw one but warmer (dark grey-brown on the beaver,
+golden olive on the crocodile), and the lower edge of the cut face gets a
+crust. Bone keeps its ramp.
