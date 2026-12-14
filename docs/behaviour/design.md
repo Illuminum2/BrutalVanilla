@@ -280,6 +280,45 @@ enforces it: grazing while walking on works because `graze` allows
 hurried out first. How long a held action lasts comes from the clip's
 loop and the behaviour's `until`; no behaviour times a clip by hand.
 
+**Phases.** An action that is held has three phases, and the library
+tells a behaviour which one it is in and when it changes:
+
+| Phase | What plays | Example: `sleep` |
+|---|---|---|
+| way in | The clip up to its loop section | Lies down, lowers the head |
+| hold | The loop section, round and round | Asleep, breathing |
+| way out | From the loop section to the clip's end | Lifts the head, stands up |
+
+A behaviour's public state and its effects belong to a phase, not to the
+whole action: a mob lying down is not yet `asleep`, and its senses are
+dulled only in the hold. A slot may say so:
+
+```toml
+[behaviours.sleep]
+template = "rest"
+state = { in = "resting", hold = "asleep", out = "resting" }
+hold = { action = "sleep", until = { any = [{ tired_below = 0.1 }, { time_is = "day" }] } }
+wake = "hurry"                # how it leaves when something more urgent wins
+```
+
+**Leaving early.** When the selector picks a more urgent behaviour while
+an action plays, the action is left in one of three ways, named per
+behaviour as `wake` (default `release`):
+
+| Way | What happens | For |
+|---|---|---|
+| `release` | The action finishes its round and plays its way out in full | Nothing urgent: stops grazing to walk on |
+| `hurry` | The way out is played fast, within a budget the new behaviour sets, never shorter than the clip's own least time | A sleeper woken by an alarm; a wallower charged |
+| `cut` | The action stops at once and is faded out | Being hit, being grabbed, dying |
+
+The new behaviour starts when the old action is over, not before; the
+library holds it waiting and reports how long the exit will take, so a
+flee can choose `cut` when a `hurry` would be too slow. An exit works
+from every phase: an animal hurried while still lying down gets up from
+where it is. The urgency that may wake a mob is a number of the behaviour
+(`wake_above`), so a deep sleeper ignores a `noise` and wakes to an
+`alarm`.
+
 ## 8. Bounds
 
 General rules must not run away *(owner agreed)*. These are settings of
