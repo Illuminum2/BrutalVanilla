@@ -6,10 +6,18 @@
       "open_notes": [],
       "page_lang": "en",
       "stage": "concept"
+    },
+    {
+      "at": "2026-12-14T07:49:30Z",
+      "committed": "2026-12-14T07:49:45Z",
+      "kind": "ship",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "icon"
     }
   ],
   "mob": "pelt",
-  "next": 3,
+  "next": 4,
   "notes": [
     {
       "camera": null,
@@ -88,9 +96,57 @@
           }
         ]
       },
-      "reply": null,
+      "reply": {
+        "at": "2026-12-14T07:09:56Z",
+        "change": "91cd41207182",
+        "text": "Darker rim all round now: the lit top and left edges went from fur step 3 to step 2, e.g. (6, 1) to (8, 1), (3, 6) to (3, 9) and (1, 3). The shadow side stays at step 1. This changes every member."
+      },
       "stage": "icon",
-      "status": "open",
+      "status": "resolved",
+      "text": ""
+    },
+    {
+      "camera": null,
+      "created": "2026-12-14T07:23:50Z",
+      "model": null,
+      "number": 3,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-14T07:09:40Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Keep as the mobs are"
+              ],
+              "text": ""
+            },
+            "header": "Close pairs",
+            "kind": "single",
+            "options": [
+              {
+                "description": "Every pelt keeps its mob's real coat; the drop source tells them apart in game",
+                "label": "Keep as the mobs are",
+                "recommended": true
+              },
+              {
+                "description": "I change the fur or dark ramp of one in each pair to a nearby existing ramp, even where the mob does not use it",
+                "label": "Push them apart",
+                "recommended": false
+              }
+            ],
+            "question": "Many of these mobs share one coat ramp (bear_fur on bear, beaver, otter, moose, rhino), so check finds 14 pairs under its 'hard to tell apart' line, such as otter and moose, or musk ox and mammoth. Should the pairs be pushed apart?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-14T07:23:53Z",
+        "change": null,
+        "text": "Kept: every pelt keeps its mob's coat ramps, and the close-pair warnings stay as they are."
+      },
+      "stage": "icon",
+      "status": "resolved",
       "text": ""
     }
   ]
