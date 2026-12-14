@@ -1,0 +1,482 @@
+package brutalvanilla.kit;
+
+import brutalvanilla.anim.ActionState;
+import brutalvanilla.anim.AnimPlayer;
+import brutalvanilla.anim.AnimRig;
+import brutalvanilla.anim.Clip;
+import brutalvanilla.anim.Odometer;
+import java.util.Map;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.Nullable;
+
+/**
+ * A mob played by the animation player ({@link AnimPlayer}) from its play data ({@link AnimRig}). The server side is
+ * {@link MobAnimation}; the client side is the player, the odometer its gaits are played by and the eased ear lock,
+ * read by the kit's renderer.
+ *
+ * <p>The action reaches clients as synched values, together its {@link ActionState}: which clip (its index in the rig
+ * plus one, 0 for none), the game ticks it started, was released ({@code -1} while held) and was hurried ({@code -1}
+ * if not), the hurry's budget in seconds, and the tick of the last cut ({@code -1} for never). Synched data reaches a
+ * client that starts tracking mid-action, and changes made in one tick arrive in one packet. Game time rather than the
+ * entity's tick count, because a client's tick count of an entity starts when it starts tracking it. The client plays
+ * the action as a function of these values and the time, so it needs no events. The ear lock's target (an entity id,
+ * -1 for none) is synched too.
+ *
+ * <p>Speeds: on flat ground a mob moved by its move control covers {@link #GROUND_SPEED} * s^2 blocks per second for
+ * s = speed modifier * movement speed (26.3's {@code LivingEntity.travelInAir}: acceleration 0.98 s^2 per tick,
+ * ground friction 0.6 * 0.91), so {@link #speedModifier} inverts that.
+ *
+ * <p>Saved: a held action with a loop section; on load it starts as already held, in its loop section, so the mob is
+ * synched in it from its first tick and does not play the way in again.
+ */
+public abstract class AnimatedMob extends PathfinderMob implements MobAnimation {
+	private static final EntityDataAccessor<Byte> DATA_ACTION =
+			SynchedEntityData.defineId(AnimatedMob.class, EntityDataSerializers.BYTE);
+	private static final EntityDataAccessor<Long> DATA_ACTION_START =
+			SynchedEntityData.defineId(AnimatedMob.class, EntityDataSerializers.LONG);
+	private static final EntityDataAccessor<Long> DATA_ACTION_RELEASE =
+			SynchedEntityData.defineId(AnimatedMob.class, EntityDataSerializers.LONG);
+	private static final EntityDataAccessor<Long> DATA_ACTION_HURRY =
+			SynchedEntityData.defineId(AnimatedMob.class, EntityDataSerializers.LONG);
+	private static final EntityDataAccessor<Float> DATA_ACTION_BUDGET =
+			SynchedEntityData.defineId(AnimatedMob.class, EntityDataSerializers.FLOAT);
+	private static final EntityDataAccessor<Long> DATA_ACTION_CUT =
+			SynchedEntityData.defineId(AnimatedMob.class, EntityDataSerializers.LONG);
+	private static final EntityDataAccessor<Integer> DATA_EAR_TARGET =
+			SynchedEntityData.defineId(AnimatedMob.class, EntityDataSerializers.INT);
+	/** A release, hurry or cut tick that has not happened. */
+	private static final long NEVER = -1;
+	private static final int NO_TARGET = -1;
+	public static final double TICKS_PER_SECOND = 20.0;
+	/** Blocks per second per squared speed on flat ground: 20 * 0.98 / (1 - 0.6 * 0.91). */
+	public static final double GROUND_SPEED = 20.0 * 0.98 / (1.0 - 0.6 * 0.91);
+	/** Closer than this, a move has arrived. */
+	private static final double ARRIVED = 0.2;
+	private static final String TAG_HELD_ACTION = "HeldAction";
+
+	private final AnimRig rig;
+	private @Nullable AnimPlayer animPlayer;
+	private final Odometer odometer = new Odometer();
+	private float earLockWeight;
+	private float earYaw;
+	private double lastFrame = Double.NaN;
+
+	/** The action asked for while another plays; it starts once that one has played out. */
+	private @Nullable Request waiting;
+	/** Game tick the last action left by a hurry (or {@link #NEVER}): the waiting one starts on a later tick. */
+	private long hurriedTick = NEVER;
+	/** Clip time of the current action at the last server tick, for its marks; NaN before its first. */
+	private float markTime = Float.NaN;
+	private @Nullable MarkListener markListener;
+	private @Nullable Vec3 moveTarget;
+	private float moveSpeed;
+	/** A move that has not arrived by this game tick (twice its time, plus a second) is given up. */
+	private long moveUntil;
+
+	protected AnimatedMob(EntityType<? extends AnimatedMob> type, Level level, AnimRig rig) {
+		super(type, level);
+		this.rig = rig;
+	}
+
+	/** The mob's clips and their play data. */
+	public final AnimRig rig() {
+		return rig;
+	}
+
+	@Override
+	protected void defineSynchedData(SynchedEntityData.Builder entityData) {
+		super.defineSynchedData(entityData);
+		entityData.define(DATA_ACTION, (byte) 0);
+		entityData.define(DATA_ACTION_START, 0L);
+		entityData.define(DATA_ACTION_RELEASE, NEVER);
+		entityData.define(DATA_ACTION_HURRY, NEVER);
+		entityData.define(DATA_ACTION_BUDGET, 0.0F);
+		entityData.define(DATA_ACTION_CUT, NEVER);
+		entityData.define(DATA_EAR_TARGET, NO_TARGET);
+	}
+
+	@Override
+	public void tick() {
+		super.tick();
+		long now = level().getGameTime();
+		if (level().isClientSide()) {
+			animPlayer().tick(now / TICKS_PER_SECOND, actionState());
+			return;
+		}
+		Clip action = action();
+		if (action != null) {
+			travel(action, now);
+			marks(action, now);
+			if (now / TICKS_PER_SECOND >= actionState().endsAt()) {
+				hurriedTick = entityData.get(DATA_ACTION_HURRY);
+				clearAction();
+			}
+		}
+		Request next = waiting;
+		if (action() == null && next != null && now > hurriedTick) {
+			waiting = null;
+			begin(next);
+		}
+	}
+
+	/** Server, before the move control: carries out the move, hurrying out an action that does not allow its gait. */
+	@Override
+	protected void customServerAiStep(ServerLevel level) {
+		super.customServerAiStep(level);
+		Vec3 target = moveTarget;
+		if (target == null) {
+			return;
+		}
+		if (Math.hypot(target.x - getX(), target.z - getZ()) < ARRIVED || level.getGameTime() > moveUntil) {
+			stopMove();
+			getMoveControl().setWait();
+		} else if (mayMoveAt(moveSpeed)) {
+			getMoveControl().setWantedPosition(target.x, getY(), target.z, speedModifier(moveSpeed));
+		} else {
+			hurry(DEFAULT_HURRY);
+		}
+	}
+
+	/** Server: the action's forward travel, spread evenly over the ticks of its window; none once hurried. */
+	private void travel(Clip action, long now) {
+		Clip.Travel travel = action.travel();
+		if (travel == null || entityData.get(DATA_ACTION_HURRY) != NEVER) {
+			return;
+		}
+		int from = ticks(travel.from());
+		int to = ticks(travel.to());
+		long elapsed = now - entityData.get(DATA_ACTION_START);
+		if (elapsed > from && elapsed <= to) {
+			move(MoverType.SELF, heading().scale(travel.forward() / (to - from)));
+		}
+	}
+
+	/**
+	 * Server: tells the listener of each mark the clip time passed since the last tick: on the way in, round the loop
+	 * section, and after a release; none once hurried.
+	 */
+	private void marks(Clip action, long now) {
+		ActionState state = actionState();
+		if (action.marks().isEmpty() || !Double.isNaN(state.hurry())) {
+			return;
+		}
+		float before = markTime;
+		float after = state.playTime(now / TICKS_PER_SECOND);
+		markTime = after;
+		MarkListener listener = markListener;
+		if (listener == null) {
+			return;
+		}
+		for (Map.Entry<String, Float> mark : action.marks().entrySet()) {
+			if (passed(action, before, after, mark.getValue())) {
+				listener.mark(action, mark.getKey());
+			}
+		}
+	}
+
+	/** Whether clip time went past {@code mark} from {@code before} (NaN: the action's first tick) to {@code after}. */
+	private static boolean passed(Clip action, float before, float after, float mark) {
+		if (Float.isNaN(before)) {
+			return mark <= after;
+		}
+		if (after >= before) {
+			return mark > before && mark <= after;
+		}
+		// Round the loop section: from before to its end, then from its start to after.
+		return mark > before && mark <= action.loopEnd() || mark >= action.loopStart() && mark <= after;
+	}
+
+	/** Client: feeds the odometer the gaits are played by; vanilla's walk animation is updated as before. */
+	@Override
+	protected void updateWalkAnimation(float distance) {
+		super.updateWalkAnimation(distance);
+		odometer.step(distance);
+	}
+
+	/** Client: a mob that rides or is dead does not walk. */
+	@Override
+	public void calculateEntityAnimation(boolean useY) {
+		super.calculateEntityAnimation(useY);
+		if (isPassenger() || !isAlive()) {
+			odometer.step(0.0F);
+		}
+	}
+
+	/** Both sides: no vanilla body turn while an action with an empty {@code with} plays (a lying body stays put). */
+	@Override
+	protected void tickHeadTurn(float yBodyRotT) {
+		Clip action = action();
+		if (action == null || !action.with().isEmpty()) {
+			super.tickHeadTurn(yBodyRotT);
+		}
+	}
+
+	public static int ticks(float seconds) {
+		return Math.round(seconds * (float) TICKS_PER_SECOND);
+	}
+
+	// --- Actions (server) -------------------------------------------------------------------------------------
+
+	/** An action asked for, and whether it is released at its start (played once through). */
+	private record Request(Clip action, boolean release) {
+	}
+
+	@Override
+	public void start(String action) {
+		request(new Request(rig.clip(action), false));
+	}
+
+	@Override
+	public void play(String action) {
+		request(new Request(rig.clip(action), true));
+	}
+
+	/**
+	 * With none playing it starts now. The action already held goes on unchanged (released, if played). Otherwise
+	 * the one playing is hurried out (a hurry already given stands) and this one waits, replacing any waiting one; it
+	 * then starts on a later tick than the hurry, so every client sees the hurry before the new action.
+	 */
+	private void request(Request request) {
+		if (request.action().play() != Clip.Play.ACTION) {
+			throw new IllegalArgumentException(request.action().name() + " is a " + request.action().play()
+					+ ", not an action");
+		}
+		Clip current = action();
+		if (current == null && level().getGameTime() > hurriedTick) {
+			waiting = null;
+			begin(request);
+		} else if (current == request.action() && isHeld()) {
+			waiting = null;
+			if (request.release()) {
+				release();
+			}
+		} else {
+			hurry(DEFAULT_HURRY);
+			waiting = request;
+		}
+	}
+
+	/**
+	 * Starts what was asked for now. A move at a gait the action does not allow ends: the mob does not move during it
+	 * (the move would otherwise hurry it out at once).
+	 */
+	private void begin(Request request) {
+		startAt(request.action(), level().getGameTime());
+		if (request.release()) {
+			entityData.set(DATA_ACTION_RELEASE, level().getGameTime());
+		}
+		if (moveTarget != null && !mayMoveAt(moveSpeed)) {
+			stopMove();
+			getMoveControl().setWait();
+		}
+	}
+
+	/** Starts the action held as if it had started at {@code tick} (earlier for one already going on). */
+	private void startAt(Clip action, long tick) {
+		entityData.set(DATA_ACTION, (byte) (rig.indexOf(action) + 1));
+		entityData.set(DATA_ACTION_START, tick);
+		entityData.set(DATA_ACTION_RELEASE, NEVER);
+		entityData.set(DATA_ACTION_HURRY, NEVER);
+		markTime = Float.NaN;
+	}
+
+	@Override
+	public boolean hasWaiting() {
+		return waiting != null;
+	}
+
+	@Override
+	public void release() {
+		if (isHeld()) {
+			entityData.set(DATA_ACTION_RELEASE, level().getGameTime());
+		}
+	}
+
+	@Override
+	public void hurry(float budget) {
+		if (action() != null && entityData.get(DATA_ACTION_HURRY) == NEVER) {
+			entityData.set(DATA_ACTION_BUDGET, budget);
+			entityData.set(DATA_ACTION_HURRY, level().getGameTime());
+		}
+	}
+
+	@Override
+	public void cut() {
+		entityData.set(DATA_ACTION_CUT, level().getGameTime());
+		waiting = null;
+		clearAction();
+	}
+
+	@Override
+	public void onMark(@Nullable MarkListener listener) {
+		markListener = listener;
+	}
+
+	private void clearAction() {
+		entityData.set(DATA_ACTION, (byte) 0);
+		entityData.set(DATA_ACTION_RELEASE, NEVER);
+		entityData.set(DATA_ACTION_HURRY, NEVER);
+	}
+
+	// --- Moves (server) ---------------------------------------------------------------------------------------
+
+	/** Speed modifier for the move control or navigation that makes the mob cover {@code blocksPerSecond}. */
+	public double speedModifier(float blocksPerSecond) {
+		return Math.sqrt(blocksPerSecond / GROUND_SPEED) / getAttributeBaseValue(Attributes.MOVEMENT_SPEED);
+	}
+
+	@Override
+	public float gaitSpeed(String gait) {
+		return rig.clip(gait).naturalSpeed();
+	}
+
+	@Override
+	public boolean mayMoveAt(float blocksPerSecond) {
+		Clip action = action();
+		Clip gait = rig.gaitFor(blocksPerSecond);
+		return action == null || gait != null && action.with().contains(gait.name());
+	}
+
+	@Override
+	public void move(Vec3 target, float blocksPerSecond) {
+		getNavigation().stop();
+		moveTarget = target;
+		moveSpeed = blocksPerSecond;
+		moveUntil = level().getGameTime() + 2L * ticks((float) (target.distanceTo(position()) / blocksPerSecond))
+				+ (long) TICKS_PER_SECOND;
+	}
+
+	@Override
+	public void stopMove() {
+		moveTarget = null;
+	}
+
+	@Override
+	public boolean isMoving() {
+		return moveTarget != null;
+	}
+
+	/** Unit vector the mob faces, horizontal. */
+	public Vec3 heading() {
+		float yaw = getYRot() * Mth.DEG_TO_RAD;
+		return new Vec3(-Mth.sin(yaw), 0, Mth.cos(yaw));
+	}
+
+	@Override
+	public void earTarget(@Nullable Entity target) {
+		int id = target == null ? NO_TARGET : target.getId();
+		if (entityData.get(DATA_EAR_TARGET) != id) {
+			entityData.set(DATA_EAR_TARGET, id);
+		}
+	}
+
+	// --- Synched state (both sides) ---------------------------------------------------------------------------
+
+	@Override
+	public @Nullable Clip action() {
+		int id = entityData.get(DATA_ACTION);
+		return id == 0 ? null : rig.clips().get(id - 1);
+	}
+
+	/** The current action and how it is leaving, times in seconds of game time (synched). */
+	public ActionState actionState() {
+		return new ActionState(action(), seconds(entityData.get(DATA_ACTION_START)),
+				seconds(entityData.get(DATA_ACTION_RELEASE)), seconds(entityData.get(DATA_ACTION_HURRY)),
+				entityData.get(DATA_ACTION_BUDGET), seconds(entityData.get(DATA_ACTION_CUT)));
+	}
+
+	private static double seconds(long tick) {
+		return tick == NEVER ? Double.NaN : tick / TICKS_PER_SECOND;
+	}
+
+	@Override
+	public boolean isHeld() {
+		return actionState().held();
+	}
+
+	/** Id of the entity the ears are locked onto, -1 for none (synched). */
+	public int earTargetId() {
+		return entityData.get(DATA_EAR_TARGET);
+	}
+
+	// --- Client bookkeeping -----------------------------------------------------------------------------------
+
+	/** Client: this mob's animation player, made on first use. */
+	public AnimPlayer animPlayer() {
+		if (animPlayer == null) {
+			animPlayer = new AnimPlayer(rig, getUUID().getLeastSignificantBits());
+		}
+		return animPlayer;
+	}
+
+	/** Client: blocks walked, for the gaits' distance clocks. */
+	public double walkedDistance(float partialTick) {
+		return odometer.distance(partialTick);
+	}
+
+	/** Client: smoothed speed in blocks per second. */
+	public float walkSpeed(float partialTick) {
+		return odometer.speed(partialTick) * (float) TICKS_PER_SECOND;
+	}
+
+	/**
+	 * Client, once per frame: moves the ear lock on to {@code now} seconds. Its weight rises to 1 while the ears have
+	 * a target and falls to 0 without one, over {@code fade} seconds; their yaw eases towards {@code targetYaw}
+	 * (degrees from the body's heading, NaN without a target: kept, so ears whose lock ends turn back from where they
+	 * point) over about the same time.
+	 */
+	public void updateEarLock(double now, float fade, float targetYaw) {
+		float dt = Double.isNaN(lastFrame) ? Float.POSITIVE_INFINITY : (float) Math.max(0, now - lastFrame);
+		lastFrame = now;
+		float step = dt / fade;
+		earLockWeight = Mth.clamp(earLockWeight + (earTargetId() == NO_TARGET ? -step : step), 0.0F, 1.0F);
+		if (!Float.isNaN(targetYaw)) {
+			earYaw += Mth.wrapDegrees(targetYaw - earYaw) * Math.min(1.0F, step);
+		}
+	}
+
+	/** Client: the ear lock's weight, 0 to 1, from the last {@link #updateEarLock}. */
+	public float earLockWeight() {
+		return earLockWeight;
+	}
+
+	/** Client: the ear lock's eased yaw in degrees from the body's heading, from the last {@link #updateEarLock}. */
+	public float earYaw() {
+		return earYaw;
+	}
+
+	// --- Save -------------------------------------------------------------------------------------------------
+
+	@Override
+	protected void addAdditionalSaveData(ValueOutput output) {
+		super.addAdditionalSaveData(output);
+		Clip action = action();
+		if (action != null && action.hasLoop() && isHeld()) {
+			output.putString(TAG_HELD_ACTION, action.name());
+		}
+	}
+
+	@Override
+	protected void readAdditionalSaveData(ValueInput input) {
+		super.readAdditionalSaveData(input);
+		input.getString(TAG_HELD_ACTION).ifPresent(name -> {
+			Clip action = rig.clips().stream().filter(c -> c.name().equals(name)).findFirst().orElse(null);
+			if (action != null && action.play() == Clip.Play.ACTION && action.hasLoop()) {
+				startAt(action, level().getGameTime() - ticks(action.loopStart()));
+			}
+		});
+	}
+}

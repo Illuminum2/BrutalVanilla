@@ -17,4 +17,4 @@ pluginManagement {
 
 rootProject.name = 'brutalvanilla-game'
 
-include 'anim'
+include 'anim', 'kit'

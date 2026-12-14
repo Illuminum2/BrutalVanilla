@@ -102,7 +102,7 @@ public record ActionState(@Nullable Clip clip, double start, double release, dou
 	}
 
 	/** Clip time at {@code at} by the start and release alone (before any hurry). */
-	float playTime(double at) {
+	public float playTime(double at) {
 		float elapsed = (float) Math.max(0, at - start);
 		if (Double.isNaN(release) || at < release) {
 			return clip.heldTime(elapsed);

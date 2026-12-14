@@ -1,4 +1,8 @@
-// Settings every project shares; anim/, kit/ and lab/ have their own build files.
+// Settings every project shares; anim/, kit/ and lab/ add their own in their build files.
+
+plugins {
+	id 'net.fabricmc.fabric-loom' apply false // version from settings.gradle (loom_version)
+}
 
 subprojects {
 	group = 'brutalvanilla'
@@ -12,6 +16,29 @@ subprojects {
 		tasks.withType(JavaCompile).configureEach {
 			it.options.release = 25
 			it.options.encoding = 'UTF-8'
+		}
+	}
+}
+
+// The Fabric mods: Minecraft, Loader and Fabric API, main and client source sets, version into fabric.mod.json.
+configure(subprojects.findAll { it.name in ['kit', 'lab'] }) { p ->
+	apply plugin: 'net.fabricmc.fabric-loom'
+
+	loom {
+		splitEnvironmentSourceSets()
+	}
+
+	dependencies {
+		minecraft "com.mojang:minecraft:${p.minecraft_version}"
+		implementation "net.fabricmc:fabric-loader:${p.loader_version}"
+		implementation "net.fabricmc.fabric-api:fabric-api:${p.fabric_api_version}"
+	}
+
+	processResources {
+		def v = p.version
+		inputs.property 'version', v
+		filesMatching('fabric.mod.json') {
+			expand 'version': v
 		}
 	}
 }

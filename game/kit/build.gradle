@@ -1,0 +1,16 @@
+// The game kit: the generic game side of an animated mob (action sync, moves, the client model and renderer).
+// Shares the root's Fabric setup; the animation player (anim/) is built into its jar.
+
+dependencies {
+	api project(':anim')
+	include project(':anim')
+}
+
+loom {
+	mods {
+		register('brutalvanilla-kit') {
+			sourceSet sourceSets.main
+			sourceSet sourceSets.client
+		}
+	}
+}
