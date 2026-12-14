@@ -3,7 +3,7 @@
   "id": "brutalvanilla-lab",
   "version": "${version}",
   "name": "BrutalVanilla lab",
-  "description": "Dev only: the bison on the game kit, driven by the /lab command, for trying animations in play.",
+  "description": "Dev only: the bison on the game kit in a ready test world, with an in-game review of its scenes for testers and agents.",
   "license": "MIT-0",
   "environment": "*",
   "entrypoints": {

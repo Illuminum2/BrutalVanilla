@@ -9,7 +9,8 @@
       "brutalvanilla.lab.test.ReviewGameTest"],
     "fabric-client-gametest": [
       "brutalvanilla.lab.test.LabClientGameTest",
-      "brutalvanilla.lab.test.LabExitClientGameTest"
+      "brutalvanilla.lab.test.LabExitClientGameTest",
+      "brutalvanilla.lab.test.LabWorldClientGameTest"
     ]
   }
 }

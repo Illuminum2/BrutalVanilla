@@ -1,9 +1,10 @@
 package brutalvanilla.lab;
 
 import net.fabricmc.api.ModInitializer;
-import java.util.List;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -15,7 +16,10 @@ import net.minecraft.world.entity.MobCategory;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-/** The lab: registers the bison, the {@code /lab} command that drives it and the review questions about it. */
+/**
+ * The lab: registers the bison and the {@code /lab} command that drives it by hand, and runs the review in the lab's
+ * world ({@link LabWorld}, {@link Review}).
+ */
 public final class LabMod implements ModInitializer {
 	public static final String MOD_ID = "brutalvanilla-lab";
 	public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
@@ -31,9 +35,25 @@ public final class LabMod implements ModInitializer {
 	@Override
 	public void onInitialize() {
 		FabricDefaultAttributeRegistry.register(BISON, Bison.createAttributes());
-		List<Question> questions = Question.load();
 		CommandRegistrationCallback.EVENT.register((dispatcher, registries, environment) ->
-				LabCommand.register(dispatcher, questions));
-		ServerTickEvents.END_SERVER_TICK.register(server -> Review.tick());
+				LabCommand.register(dispatcher));
+		ServerLifecycleEvents.SERVER_STARTED.register(server -> {
+			if (LabWorld.isLab(server)) {
+				LabWorld.prepare(server);
+				Review.start(server);
+			}
+		});
+		ServerLifecycleEvents.SERVER_STOPPING.register(server -> Review.stop());
+		ServerTickEvents.END_SERVER_TICK.register(server -> Review.tickRunning());
+		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
+			if (Review.running() != null) {
+				Review.running().join(handler.getPlayer());
+			}
+		});
+		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
+			if (Review.running() != null) {
+				Review.running().leave(handler.getPlayer());
+			}
+		});
 	}
 }

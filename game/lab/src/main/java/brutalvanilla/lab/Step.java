@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * One step of a question's setup, in the words of {@code /lab}: {@code walk|trot|run [blocks]}, {@code start|play
+ * One step of a scene's setup, in the words of {@code /lab}: {@code walk|trot|run [blocks]}, {@code start|play
  * <action>}, {@code release}, {@code hurry [budget]}, {@code cut}; {@code stand} (ends the move and cuts the action);
  * and {@code wait <ticks>} or {@code wait <phase>} (until the action reaches {@code in}, {@code hold}, {@code out},
  * {@code hurried} or {@code none}).

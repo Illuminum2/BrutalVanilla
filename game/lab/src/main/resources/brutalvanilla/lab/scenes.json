@@ -1,0 +1,109 @@
+[
+  {
+    "id": "standing",
+    "title": "Standing",
+    "what": "The bison stands still. The lines drawn around it are its hit boxes: a middle box for the body and two smaller boxes at the head and the rump.",
+    "setup": ["stand"],
+    "questions": [
+      {"id": "box-side", "text": "Seen from the side, does the middle box fit the body: about as high as its back, with no big gap above it and no part of the back sticking out of it?"},
+      {"id": "box-front", "text": "Walk round to look at it straight from the front. Is the box about as wide as the body, neither much wider nor much narrower?"},
+      {"id": "box-ends", "text": "Does the front box cover the head and the back box the rump, without reaching clearly past them?"}
+    ]
+  },
+  {
+    "id": "hit-head",
+    "title": "Hitting the head",
+    "what": "You face the standing bison's head. Aim at the head and hit it (punch it, or shoot an arrow at it), then aim just past it and hit again.",
+    "setup": ["stand"],
+    "camera": "front",
+    "questions": [
+      {"id": "hit", "text": "Did the hit land when you aimed at the head, and miss when you aimed just past it?"}
+    ]
+  },
+  {
+    "id": "hit-rump",
+    "title": "Hitting the rump",
+    "what": "You face the standing bison's rump. Aim at the rump and hit it, then aim just past it and hit again.",
+    "setup": ["stand"],
+    "camera": "back",
+    "questions": [
+      {"id": "hit", "text": "Did the hit land when you aimed at the rump, and miss when you aimed just past it?"}
+    ]
+  },
+  {
+    "id": "asleep",
+    "title": "Asleep",
+    "what": "The bison lies asleep. Watch it for a while.",
+    "setup": ["stand", "start sleep", "wait hold"],
+    "questions": [
+      {"id": "box", "text": "Has the box come down with it, so that it fits the lying body rather than staying at standing height or cutting into the body?"},
+      {"id": "pose", "text": "Does the sleeping pose look right, with no twitches and no visible jump where its movement repeats?"}
+    ]
+  },
+  {
+    "id": "sleep-in",
+    "title": "Lying down",
+    "what": "The bison lies down to sleep. Replay the scene to watch it again.",
+    "setup": ["stand", "start sleep"],
+    "questions": [
+      {"id": "natural", "text": "Does the way down look natural, with no jumps, snaps or legs passing through the body?"}
+    ]
+  },
+  {
+    "id": "sleep-hurry",
+    "title": "Woken in a hurry",
+    "what": "The bison falls asleep and is woken in a hurry two seconds later. Replay the scene to watch it again.",
+    "setup": ["stand", "start sleep", "wait hold", "wait 40", "hurry"],
+    "questions": [
+      {"id": "quick", "text": "Did it get up quickly yet still naturally, without snapping into the standing pose?"}
+    ]
+  },
+  {
+    "id": "wallowing",
+    "title": "Wallowing",
+    "what": "The bison wallows: it rolls in the dust.",
+    "setup": ["stand", "start wallow", "wait hold"],
+    "questions": [
+      {"id": "box", "text": "Does the box fit it while it wallows, rather than staying at standing height or cutting into the body?"}
+    ]
+  },
+  {
+    "id": "stand-up",
+    "title": "Waking under a roof",
+    "what": "The bison sleeps under a roof of slabs too low to stand under, and is woken. After a while, break the slabs above its back.",
+    "stage": [{"piece": "roof", "height": 1.5, "size": 5}],
+    "setup": ["stand", "start sleep", "wait hold", "wait 20", "release"],
+    "questions": [
+      {"id": "stays-low", "text": "While the roof was there, did it stay low, without standing up into the slabs?"},
+      {"id": "gets-up", "text": "Once you broke the slabs, did it get up as soon as there was room?"}
+    ]
+  },
+  {
+    "id": "walk",
+    "title": "Walking",
+    "what": "The bison walks ten blocks ahead. Replay the scene to watch it again.",
+    "setup": ["stand", "walk 10"],
+    "questions": [
+      {"id": "feet", "text": "Do its legs keep pace with the ground, without sliding or skating?"},
+      {"id": "box", "text": "Does the box move with the body as it walks?"}
+    ]
+  },
+  {
+    "id": "trot",
+    "title": "Trotting",
+    "what": "The bison trots ten blocks ahead. Replay the scene to watch it again.",
+    "setup": ["stand", "trot 10"],
+    "questions": [
+      {"id": "feet", "text": "Do its legs keep pace with the ground, without sliding or skating?"}
+    ]
+  },
+  {
+    "id": "run",
+    "title": "Running",
+    "what": "The bison runs ten blocks ahead. Replay the scene to watch it again.",
+    "setup": ["stand", "run 10"],
+    "questions": [
+      {"id": "feet", "text": "Do its legs keep pace with the ground, without sliding or skating?"}
+    ]
+  }
+]
