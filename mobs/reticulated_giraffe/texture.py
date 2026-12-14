@@ -61,7 +61,8 @@ def net(p, seed_points):
     """Per texel: the distance along its face to the nearest border between two patches, and its patch."""
     pos = np.stack([p.x, p.y, p.z], -1)
     dist2 = np.sum((pos[:, None, :] - seed_points[None, :, :]) ** 2, axis=-1)
-    order = np.argsort(dist2, axis=1)[:, :2]
+    # For equal distances, keep seed order; SIMD and scalar quicksort can pick different borders.
+    order = np.argsort(dist2, axis=1, kind="stable")[:, :2]
     rows = np.arange(len(pos))
     first, second = seed_points[order[:, 0]], seed_points[order[:, 1]]
     apart = second - first

@@ -25,20 +25,28 @@ def _load(root: Path, mob_id: str):
 
 
 def cmd_check(args) -> int:
-    if args.all == bool(args.mob):
-        sys.exit("give one id or --all")
-    ids = check.mob_ids(args.root) if args.all else [] if _is_item(args.root, args.mob) else [args.mob]
-    item_ids = items.item_ids(args.root) if args.all else [args.mob] if not ids else []
+    if sum((args.all, args.drops, bool(args.mob))) != 1:
+        sys.exit("give one id, --all, or --drops")
+    ids, item_ids = [], []
+    if args.all:
+        ids = check.mob_ids(args.root)
+        item_ids = items.item_ids(args.root)
+    elif args.mob:
+        (item_ids if _is_item(args.root, args.mob) else ids).append(args.mob)
     problems, warnings = [], []
     for mob_id in ids:
+        if args.all:
+            print(f"Checking mob {mob_id}", flush=True)
         problems += check.check_mob(args.root, mob_id, warnings)
     for item_id in item_ids:
+        if args.all:
+            print(f"Checking item {item_id}", flush=True)
         problems += items.check_item(args.root, item_id, warnings)
-    if args.all:
+    if args.all or args.drops:
         problems += drops.check_drops(args.root, warnings)
     for line in problems + [f"warning: {w}" for w in dict.fromkeys(warnings)]:
         print(line)
-    checked = " and ".join(f"{len(n)} {what}(s)" for n, what in ((ids, "mob"), (item_ids, "item")) if n) or "0 mob(s)"
+    checked = " and ".join(f"{len(n)} {what}(s)" for n, what in ((ids, "mob"), (item_ids, "item")) if n) or ("drop table" if args.drops else "0 mob(s)")
     print(f"{len(problems)} problem(s) in {checked}" + (f"; {len(set(warnings))} warning(s)" if warnings else ""))
     return 1 if problems else 0
 
@@ -227,6 +235,7 @@ def main(argv=None) -> int:
     p = sub.add_parser("check", help="check a mob or an item (or all) against its layout guide")
     p.add_argument("mob", nargs="?")
     p.add_argument("--all", action="store_true")
+    p.add_argument("--drops", action="store_true", help="check the drop table without rebuilding assets")
     p.set_defaults(run=cmd_check)
     p = sub.add_parser(
         "preview", help="render images into mobs/<id>/preview/",
