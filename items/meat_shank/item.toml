@@ -1,9 +1,27 @@
 id = "meat_shank"
 name = "Shank"
-what = "Shank of meat, raw and cooked, one member per animal that has this cut: food dropped by the animal, cooked on a fire or in a furnace"
+what = "A cross-cut slice of a large animal's lower leg, raw or cooked: food dropped by the animal"
 neighbours = ["beef", "bone"]
 parts = ["icon"]
-stage = "concept"
+stage = "icon"
 palettes = []
 authors = ["MaxLettner"]
 tools = "icon.py with a coding agent"
+
+ids = "{state}_{source}_shank"
+mob_axis = "source"
+
+[axes.source]
+cattle = { word = "beef" }
+bison = { word = "bison" }
+moose = { word = "moose" }
+reticulated_giraffe = { word = "giraffe" }
+common_hippopotamus = { word = "hippo" }
+african_bush_elephant = { word = "elephant" }
+woolly_mammoth = { word = "mammoth" }
+white_rhinoceros = { word = "rhino" }
+woolly_rhinoceros = { word = "woolly_rhino" }
+
+[axes.state]
+raw = { word = "" }
+cooked = {}
