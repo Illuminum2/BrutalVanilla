@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "brutalvanilla-lab",
+  "version": "${version}",
+  "name": "BrutalVanilla lab",
+  "description": "Dev only: the bison on the game kit, driven by the /lab command, for trying animations in play.",
+  "license": "MIT-0",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["brutalvanilla.lab.LabMod"],
+    "client": ["brutalvanilla.lab.client.LabClient"]
+  },
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~26.3",
+    "java": ">=25",
+    "fabric-api": "*",
+    "brutalvanilla-kit": "*"
+  }
+}

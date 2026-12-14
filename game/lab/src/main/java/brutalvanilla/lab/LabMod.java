@@ -1,0 +1,34 @@
+package brutalvanilla.lab;
+
+import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobCategory;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+/** The lab: registers the bison and the {@code /lab} command that drives it. */
+public final class LabMod implements ModInitializer {
+	public static final String MOD_ID = "brutalvanilla-lab";
+	public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
+	private static final ResourceKey<EntityType<?>> BISON_KEY = ResourceKey.create(Registries.ENTITY_TYPE, id("bison"));
+	public static final EntityType<Bison> BISON = Registry.register(BuiltInRegistries.ENTITY_TYPE, BISON_KEY,
+			EntityType.Builder.of(Bison::new, MobCategory.CREATURE).sized(1.4F, 1.8F).clientTrackingRange(10)
+					.build(BISON_KEY));
+
+	public static Identifier id(String path) {
+		return Identifier.fromNamespaceAndPath(MOD_ID, path);
+	}
+
+	@Override
+	public void onInitialize() {
+		FabricDefaultAttributeRegistry.register(BISON, Bison.createAttributes());
+		CommandRegistrationCallback.EVENT.register((dispatcher, registries, environment) -> LabCommand.register(dispatcher));
+	}
+}

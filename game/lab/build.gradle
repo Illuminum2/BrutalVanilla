@@ -1,0 +1,84 @@
+// The lab: a dev-only mod with the bison on the game kit, for runClient and the GameTests. Never shipped.
+// The bison's Java classes and textures are generated at build time from mobs/bison/ (tools/bb2java.py).
+
+evaluationDependsOn(':kit')
+def kit = project(':kit')
+def repo = rootDir.parentFile
+def mob = new File(repo, 'mobs/bison/bison.bbmodel')
+def generator = new File(repo, 'tools/bb2java.py')
+def generatedMain = layout.buildDirectory.dir('generated/bison/main')
+def generatedClient = layout.buildDirectory.dir('generated/bison/client')
+def generatedTextures = layout.buildDirectory.dir('generated/bison/resources')
+
+tasks.register('generateBison', Exec) {
+	description = 'Generates the bison model, keyframes and play data classes from mobs/bison/.'
+	inputs.files(mob, new File(repo, 'mobs/bison/bison.play.json'), generator)
+	outputs.dirs(generatedMain, generatedClient)
+	commandLine 'python3', generator, mob, '--root', repo,
+			'--package', 'brutalvanilla.lab.client.gen', '--out', generatedClient.get().asFile,
+			'--play-package', 'brutalvanilla.lab.gen', '--play-out', generatedMain.get().asFile
+	standardOutput = new ByteArrayOutputStream()
+}
+
+tasks.register('extractBisonTextures') {
+	description = 'Writes the textures embedded in the bison model as PNGs.'
+	inputs.file(mob)
+	outputs.dir(generatedTextures)
+	doLast {
+		def out = generatedTextures.get().dir('assets/brutalvanilla-lab/textures/entity').asFile
+		project.delete(out)
+		out.mkdirs()
+		new groovy.json.JsonSlurper().parse(mob).textures.each { t ->
+			new File(out, "${t.name}.png").bytes = Base64.decoder.decode(t.source.substring(t.source.indexOf(',') + 1))
+		}
+	}
+}
+
+sourceSets {
+	main {
+		java.srcDir(files(generatedMain).builtBy('generateBison'))
+		resources.srcDir(files(generatedTextures).builtBy('extractBisonTextures'))
+	}
+	client {
+		java.srcDir(files(generatedClient).builtBy('generateBison'))
+	}
+}
+
+fabricApi {
+	configureTests {
+		createSourceSet = true
+		modId = 'brutalvanilla-lab-test'
+		eula = true // Agrees to the Minecraft EULA for test runs.
+	}
+}
+
+dependencies {
+	implementation kit
+	clientImplementation kit.sourceSets.client.output
+	testImplementation platform('org.junit:junit-bom:5.12.2')
+	testImplementation 'org.junit.jupiter:junit-jupiter'
+	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+test {
+	useJUnitPlatform()
+}
+
+loom {
+	mods {
+		register('brutalvanilla-kit') {
+			sourceSet kit.sourceSets.main
+			sourceSet kit.sourceSets.client
+		}
+		register('brutalvanilla-lab') {
+			sourceSet sourceSets.main
+			sourceSet sourceSets.client
+		}
+	}
+	runs {
+		// The screenshot is rendering evidence, so the graphics backend is pinned rather than left to the game's order.
+		named('clientGameTest') {
+			programArgs '--graphicsBackend', 'opengl'
+		}
+	}
+}
