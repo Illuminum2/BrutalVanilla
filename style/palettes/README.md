@@ -55,6 +55,8 @@ uses ([palette rule](../style-guide.md#textures)).
 | `cooked_mutton.hex` | Vanilla | Sampled from vanilla's `cooked_mutton` item texture, all 9 shades: hue 12° to 19°, saturation 0.29 to 0.53, lightness 0.11 to 0.50 |
 | `chicken.hex` | Vanilla | Sampled from vanilla's `chicken` item texture, all 9 shades (flesh, skin, bone end): hue 12° to 27°, saturation 0.32 to 1.00, lightness 0.40 to 0.93. Anchor of the poultry ramps |
 | `cooked_chicken.hex` | Vanilla | Sampled from vanilla's `cooked_chicken` item texture, all 9 shades: hue 20° to 27°, saturation 0.55 to 0.70, lightness 0.21 to 0.80 |
+| `meat_chicken_raw.hex` | New | Raw chicken flesh, peach pink, at the `chicken` anchor, 5 shades: hue 12° to 19°, saturation 0.32 to 1.00, lightness 0.40 to 0.93 ([meat guide](../../docs/items/meat.md)) |
+| `meat_chicken_cooked.hex` | New | Cooked chicken flesh, golden brown, at the `cooked_chicken` anchor, 5 shades: hue 18° to 38°, saturation 0.50 to 0.58, lightness 0.26 to 0.72 ([meat guide](../../docs/items/meat.md)) |
 | `rabbit.hex` | Vanilla | Sampled from vanilla's `rabbit` item texture, all 7 shades: hue 12° to 26°, saturation 0.32 to 0.96, lightness 0.40 to 0.91. Anchor of the small game ramps |
 | `cooked_rabbit.hex` | Vanilla | Sampled from vanilla's `cooked_rabbit` item texture, all 7 shades: hue 21° to 25°, saturation 0.54 to 0.63, lightness 0.21 to 0.77 |
 | `cod.hex` | Vanilla | Sampled from vanilla's `cod` item texture, 5 shades, the black eye left out: hue 23° to 35°, saturation 0.32 to 0.43, lightness 0.29 to 0.76. Anchor of the fish ramps |
@@ -63,6 +65,8 @@ uses ([palette rule](../style-guide.md#textures)).
 | `cooked_salmon.hex` | Vanilla | Sampled from vanilla's `cooked_salmon` item texture, its 4 orange flesh shades only (skin, fins and eye left out): hue 17° to 21°, saturation 0.56 to 0.69, lightness 0.29 to 0.60 |
 | `meat_bison_raw.hex` | New | Raw bison flesh, deep red, 5 shades: hue 350° (cool) to 8° (warm), saturation 0.56 to 0.62, lightness 0.13 to 0.56; darker and less saturated than `beef` ([meat guide](../../docs/items/meat.md)) |
 | `meat_bison_cooked.hex` | New | Cooked bison flesh, dark brown, 5 shades: hue 10° to 22°, saturation 0.38 to 0.43, lightness 0.11 to 0.39; proposed by `cook meat_bison_raw`, adjusted by hand; a step darker than `cooked_beef` |
+| `meat_ostrich_cooked.hex` | New | Cooked ostrich flesh, 5 shades: the bison cooked ramp shifted so its middle shade is the meat guide's estimate ([meat guide](../../docs/items/meat.md)) |
+| `meat_ostrich_raw.hex` | New | Raw ostrich flesh, 5 shades: the bison raw ramp shifted so its middle shade is the meat guide's estimate ([meat guide](../../docs/items/meat.md)) |
 | `meat_fat_white.hex` | New | White and cream fat of meat cuts, 5 shades: hue 346° (pinkish shadow) to 46° (warm cream), saturation 0.14 to 0.61, lightness 0.58 to 0.93 |
 | `meat_fat_yellow.hex` | New | Yellow fat (grass-fed and wild animals, bear, zebra), 5 shades: hue 25° to 48°, saturation 0.25 to 0.76, lightness 0.48 to 0.90 |
 | `meat_fat_blubber.hex` | New | Sea mammal blubber, cream with a pink cast, 5 shades: hue 350° to 36°, saturation 0.20 to 0.66, lightness 0.55 to 0.92 |

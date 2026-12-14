@@ -130,7 +130,7 @@ rule (below). Fat names the shared ramp.
 | eurasian_beaver | beaver | red | dark red | 356°, 0.52, 0.36 | dark brown | 16°, 0.36, 0.28 | white (the tail is almost all fat; dark skin from `meat_skin_dark`) | Dark like other wild game, far from rabbit |
 | red_squirrel | squirrel | white | pink-red | 6°, 0.44, 0.56 | light brown | 26°, 0.38, 0.46 | white (almost none) | Darker than rabbit |
 | three_banded_armadillo | armadillo | white | pale pink, like pork | 4°, 0.48, 0.68 | pale tan | 30°, 0.38, 0.60 | white (thin) | Next to `porkchop` |
-| chicken | chicken | white | pale pink-cream, yellowish skin | 18°, 0.55, 0.78 | golden brown | 32°, 0.55, 0.52 | yellow (under the skin; skin `meat_skin_bird`) | The `chicken` anchor itself |
+| chicken | chicken | white | peach pink | **built** 16°, 0.56, 0.72 | golden brown | **built** 30°, 0.54, 0.50 | yellow (under the skin; the whole bird's skin takes the flesh ramp) | The `chicken` anchor itself |
 | western_capercaillie | capercaillie | red | dark red breast | 352°, 0.46, 0.36 | dark brown | 16°, 0.36, 0.30 | yellow (thin) | Wild game bird: much darker than chicken |
 | common_ostrich | ostrich | red | beef red, no marbling | 0°, 0.60, 0.40 | mid brown | 20°, 0.40, 0.31 | none | A red-meat bird: next to beef, not chicken |
 | heron | heron | red | dark red-brown | 356°, 0.40, 0.36 | dark grey-brown | 16°, 0.30, 0.30 | yellow (thin) | Wild bird: darker and duller than chicken |
