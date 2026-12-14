@@ -1,0 +1,68 @@
+[
+  {
+    "id": "hitbox.stand-side",
+    "topic": "hitbox",
+    "text": "The lines drawn around the bison are its hit boxes. Stand beside it and look at it from the side. Does the middle box fit the body: about as high as its back, with no big gap above it and no part of the back sticking out of it?",
+    "setup": ["stand"]
+  },
+  {
+    "id": "hitbox.stand-front",
+    "topic": "hitbox",
+    "text": "Now look at the standing bison straight from the front. Is the box about as wide as the body, neither much wider nor much narrower?",
+    "setup": ["stand"]
+  },
+  {
+    "id": "hitbox.ends",
+    "topic": "hitbox",
+    "text": "Look at the two boxes at the front and the back end of the standing bison. Does the front one cover the head and the back one the rump, without reaching clearly past them?",
+    "setup": ["stand"]
+  },
+  {
+    "id": "hitbox.sleep",
+    "topic": "hitbox",
+    "text": "The bison is lying asleep now. Has the box come down with it, so that it fits the lying body rather than staying at standing height or cutting into the body?",
+    "setup": ["stand", "start sleep", "wait hold"]
+  },
+  {
+    "id": "hitbox.wallow",
+    "topic": "hitbox",
+    "text": "The bison is wallowing now (rolling in the dust). Does the box fit it while it wallows, rather than staying at standing height or cutting into the body?",
+    "setup": ["stand", "start wallow", "wait hold"]
+  },
+  {
+    "id": "hitbox.hit-head",
+    "topic": "hitbox",
+    "text": "Aim at the bison's head and hit it (punch it, or shoot an arrow at it). Did the hit land when you aimed at the head, and miss when you aimed just past it?",
+    "setup": ["stand"]
+  },
+  {
+    "id": "hitbox.hit-rump",
+    "topic": "hitbox",
+    "text": "Aim at the bison's rump and hit it the same way. Did the hit land when you aimed at the rump, and miss when you aimed just past it?",
+    "setup": ["stand"]
+  },
+  {
+    "id": "hitbox.stand-up",
+    "topic": "hitbox",
+    "text": "The bison is asleep. Put a block just above its back, then wake it with /lab release, and remove the block after a while. Did it stay low while the block was there and get up as soon as there was room, without ever standing up into the block?",
+    "setup": ["stand", "start sleep", "wait hold"]
+  },
+  {
+    "id": "animation.sleep-in",
+    "topic": "animation",
+    "text": "Watch the bison lie down to sleep. Does the way down look natural, with no jumps, snaps or legs passing through the body?",
+    "setup": ["stand", "start sleep"]
+  },
+  {
+    "id": "animation.sleep-hold",
+    "topic": "animation",
+    "text": "Watch the sleeping bison for a while. Does the sleeping pose look right, with no twitches and no visible jump where its movement repeats?",
+    "setup": ["stand", "start sleep", "wait hold"]
+  },
+  {
+    "id": "animation.sleep-hurry",
+    "topic": "animation",
+    "text": "The bison was just woken in a hurry. Did it get up quickly yet still naturally, without snapping into the standing pose?",
+    "setup": ["stand", "start sleep", "wait hold", "wait 40", "hurry"]
+  }
+]

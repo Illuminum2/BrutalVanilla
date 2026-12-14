@@ -1036,12 +1036,14 @@ def emit_play(play: dict, spec: dict) -> str:
            f"/** Play data of {jstr(play['id'])} (format {PLAY_FORMAT}): how a layered player plays each clip. */",
            f"public final class {cls} {{",
            f"    public static final String ID = {jstr(play['id'])};",
+           "    /** The play data format these classes were written from. */",
+           f"    public static final int FORMAT = {PLAY_FORMAT};",
            "    /** The mob's size standing, from its card (blocks). */",
            "    public static final PlayData.Size SIZE = new PlayData.Size("
            + ", ".join(_jnum(play["size"][k]) for k in SIZE_KEYS) + ");"]
     for name, clip in play["clips"].items():
         c = const_name(name)
-        if c in consts or c in ("ID", "SIZE", "CLIPS", "RIG"):
+        if c in consts or c in ("ID", "FORMAT", "SIZE", "CLIPS", "RIG"):
             raise ConversionError(f"clips {consts.get(c, c)!r} and {name!r} both map to the constant {c}")
         consts[c] = name
         loop = clip.get("loop", [math.nan, math.nan])

@@ -1,7 +1,9 @@
 package brutalvanilla.lab;
 
 import net.fabricmc.api.ModInitializer;
+import java.util.List;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -13,7 +15,7 @@ import net.minecraft.world.entity.MobCategory;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-/** The lab: registers the bison and the {@code /lab} command that drives it. */
+/** The lab: registers the bison, the {@code /lab} command that drives it and the review questions about it. */
 public final class LabMod implements ModInitializer {
 	public static final String MOD_ID = "brutalvanilla-lab";
 	public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
@@ -29,6 +31,9 @@ public final class LabMod implements ModInitializer {
 	@Override
 	public void onInitialize() {
 		FabricDefaultAttributeRegistry.register(BISON, Bison.createAttributes());
-		CommandRegistrationCallback.EVENT.register((dispatcher, registries, environment) -> LabCommand.register(dispatcher));
+		List<Question> questions = Question.load();
+		CommandRegistrationCallback.EVENT.register((dispatcher, registries, environment) ->
+				LabCommand.register(dispatcher, questions));
+		ServerTickEvents.END_SERVER_TICK.register(server -> Review.tick());
 	}
 }
