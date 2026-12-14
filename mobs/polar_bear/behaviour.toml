@@ -16,8 +16,12 @@ defence = ["size", "claws"]
 senses = { sight = "good", eyes = "front", hearing = "good" }   # estimate; smell is its keenest sense: scent, later
 
 [profile.moves]
-ground = { walk = 0.5, run = 2.1 }   # natural speeds; behaviour.md: walks about 1.5 m/s
-swim   = { swim = 1.5 }         # estimate: about 2 m/s, paddling with the forepaws
+ground = { walk = 0.5, run = 7.3 }   # run from profile.top
+swim = { swim = 2.6 }           # swim from profile.top
+
+[profile.top]                   # real top speeds in m/s; the top gaits are these scaled (style/profile.toml [speed])
+ground = 11.1                   # behaviour.md: a gallop up to about 40 km/h
+swim = 3                        # behaviour.md: about 2 to 3 m/s
 
 [profile.forms.old]
 mass = 500                      # estimate: heavier

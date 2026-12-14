@@ -16,8 +16,12 @@ defence = ["claws"]             # estimate: a strong bite when cornered
 senses = { sight = "poor", eyes = "side", hearing = "good" }   # estimate
 
 [profile.moves]
-ground = { walk = 0.1, run = 0.4 }   # natural speeds; behaviour.md gives about 0.6 for the walk (wish below)
-swim = { swim = 0.7 }           # estimate
+ground = { walk = 0.5, run = 1.7 }   # run from profile.top; walk raised to behaviour.md's 0.6 waddle
+swim = { swim = 1.7 }           # swim from profile.top
+
+[profile.top]                   # real top speeds in m/s; the top gaits are these scaled (style/profile.toml [speed])
+ground = 2                      # estimate: a clumsy gallop to the water
+swim = 2                        # estimate
 
 [profile.young]
 mass = 4                        # estimate: a kit of a few months
@@ -89,11 +93,6 @@ what = "Builds a lodge and a dam from felled wood and mud, raising the water; no
 name = "fell_trees"
 with = { mob = "eurasian_beaver" }
 what = "The fell action should leave a gnawed or felled trunk; feed cannot change the world"
-
-[[wish]]
-name = "walk_speed"
-with = { mob = "eurasian_beaver" }
-what = "The walk clip's natural speed is 0.13 blocks a second, the run 0.37; behaviour.md gives a 0.6 waddle. Longer strides are needed"
 
 [[wish]]
 name = "slap_heard"

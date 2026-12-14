@@ -15,7 +15,10 @@ defence = ["size", "horns", "group"]
 senses = { sight = "fair", eyes = "side", hearing = "good" }   # estimate
 
 [profile.moves]
-ground = { walk = 0.6, trot = 1.2, run = 2.0 }   # the gaits' natural speeds; the real gallop is far faster
+ground = { walk = 0.6, trot = 1.2, run = 6.9 }   # run from profile.top
+
+[profile.top]                   # real top speeds in m/s; the top gaits are these scaled (style/profile.toml [speed])
+ground = 10                     # behaviour.md: 8 to 10 m/s at most
 
 [profile.forms.male]
 sex = "male"

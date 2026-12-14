@@ -16,7 +16,10 @@ defence = []
 senses = { sight = "fair", eyes = "front", hearing = "keen" }   # finds prey under the sand by ear
 
 [profile.moves]
-ground = { walk = 0.3, run = 1.9 }   # natural speeds; the real dash is about 8 blocks a second
+ground = { walk = 0.3, run = 6.3 }   # run from profile.top
+
+[profile.top]                   # real top speeds in m/s; the top gaits are these scaled (style/profile.toml [speed])
+ground = 8.3                    # behaviour.md: near 30 km/h in a short dash
 
 [profile.young]
 mass = 0.4                      # estimate: a kit at the den in spring
@@ -93,12 +96,7 @@ what = "Before the pounce it stops and listens, head tipped (alert clip); stalk_
 [[wish]]
 name = "trot"
 with = { mob = "fennec_fox" }
-what = "Travels mostly at a trot (planned clip trot); the walk's natural speed is 0.3 blocks a second"
-
-[[wish]]
-name = "dash_speed"
-with = { mob = "fennec_fox" }
-what = "Its dash is about 8 blocks a second; the run's natural speed is 1.9. Needs a faster run clip"
+what = "Travels mostly at a trot (planned clip trot)"
 
 [[wish]]
 name = "sit"

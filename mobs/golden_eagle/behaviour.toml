@@ -18,8 +18,12 @@ defence = ["claws", "beak"]
 senses = { sight = "raptor", eyes = "front", hearing = "fair" }
 
 [profile.moves]
-ground = { walk = 0.4 }         # natural speed; the hop (run) is planned, not made
-fly = { fly = 10.0, glide = 13.0 }   # glide: behaviour.md cites 45 to 52 km/h soaring; fly an estimate
+ground = { walk = 0.43 }        # walk from profile.top
+fly = { fly = 7.0, glide = 8.2 }   # glide from profile.top; glide is the top; flapping slower (estimate)
+
+[profile.top]                   # real top speeds in m/s; the top gaits are these scaled (style/profile.toml [speed])
+ground = 0.5                    # estimate: a walk; the hop (run) is planned
+fly = 14                        # behaviour.md: soaring about 45 to 52 km/h
 
 [profile.young]
 mass = 3.5                      # estimate: leaves the nest near adult size

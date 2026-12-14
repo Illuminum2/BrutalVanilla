@@ -18,6 +18,7 @@
 #   [eyes.<name>]       sense classes for profile.senses.eyes: field of view in degrees
 #   [hearing.<name>]    sense classes for profile.senses.hearing: range in blocks
 #   [season.<name>]     the calendar's seasons, which a plan's [seasons] names map to
+#   [speed]             the rule that turns a real top speed into a game speed
 #   [player]            the player's profile, a row of the food web like any mob's
 #
 # To add a name, look for an existing one first; a new name needs the owner's word.
@@ -180,11 +181,11 @@ means = "Climbing trunks and branches"
 
 [how.rush]
 means = "A short charge at close prey, without a stalk"
-catch = "faster than 0.8 times the prey's top speed in that zone; 1.5 times when the prey has a refuge the hunter cannot enter"
+catch = "faster than 0.8 times the prey's top speed in that zone; 1.5 times when the prey has a refuge the hunter cannot enter; a prey that flies only to escape (profile.escape) is no refuge but one appeal grade lower"
 
 [how.pursuit]
 means = "A long chase, often by a group"
-catch = "at least the prey's top speed in that zone; 1.5 times when the prey has a refuge the hunter cannot enter"
+catch = "at least the prey's top speed in that zone; 1.5 times when the prey has a refuge the hunter cannot enter; a prey that flies only to escape (profile.escape) is no refuge but one appeal grade lower"
 
 [how.ambush]
 means = "An unseen approach or a wait, then a pounce from close"
@@ -261,6 +262,20 @@ means = "Autumn"
 
 [season.winter]
 means = "Winter"
+
+# The speed rule (docs/behaviour/plan-format.md#choosing-numbers). A plan states each mode's real
+# top speed in m/s (profile.top); the fastest gait of that mode in profile.moves must be the game
+# speed this rule gives, in blocks a second. Real speeds would make most mobs absurdly fast, so the
+# scale is set against the player: the reference speed maps to the player's sprint (player.moves
+# ground.run). At or below it the scale is linear; above it the game speed grows with the real
+# speed to the power `exponent`, so a fast animal stays fast without leaving the player behind; a
+# mode never exceeds its cap. Slower gaits are authored freely below the top.
+[speed]
+reference = 6.5                 # m/s that map to the player's sprint
+exponent = 0.5                  # compression above the reference: game = sprint * (real / reference) ** exponent
+cap = { ground = 12, swim = 10, fly = 16, climb = 4 }   # the most any mob gets per mode
+tolerance = 0.05                # a top gait may be this fraction off the scaled value
+rising = ["walk", "trot", "run"]   # where a mode has these gaits, their speeds rise in this order
 
 # The player, seen by every mob as a mob is (design.md#2). Its gaits are the game's: walk,
 # sprint and swim. It can take anything, from any distance, which makes it a threat to every mob

@@ -20,7 +20,10 @@ defence = ["size", "claws"]     # the teeth
 senses = { sight = "good", eyes = "side", hearing = "good" }   # estimate; hearing stands for the lateral line
 
 [profile.moves]
-swim = { swim = 0.9, charge = 10 }   # behaviour.md: cruise about 0.9; the charge "often quoted 10 m/s, not well measured"
+swim = { swim = 0.9, charge = 6.9 }   # charge from profile.top; swim is behaviour.md's cruise of about 0.9
+
+[profile.top]                   # real top speeds in m/s; the top gaits are these scaled (style/profile.toml [speed])
+swim = 10                       # behaviour.md: the charge, often quoted 10 m/s
 
 [profile.young]
 mass = 30                       # estimate: a pup of 1.5 m

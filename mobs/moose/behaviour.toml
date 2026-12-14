@@ -16,7 +16,10 @@ defence = ["size", "antlers"]
 senses = { sight = "poor", eyes = "side", hearing = "good" }   # estimate
 
 [profile.moves]
-ground = { walk = 1.1, trot = 2.8, run = 4.6 }   # the gaits' natural speeds
+ground = { walk = 1.1, trot = 2.8, run = 8.5 }   # run from profile.top
+
+[profile.top]                   # real top speeds in m/s; the top gaits are these scaled (style/profile.toml [speed])
+ground = 15                     # estimate: about 55 km/h
 
 [profile.forms.female]
 sex = "female"

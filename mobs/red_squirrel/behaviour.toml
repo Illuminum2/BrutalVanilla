@@ -18,8 +18,12 @@ defence = []
 senses = { sight = "good", eyes = "side", hearing = "good" }   # estimate
 
 [profile.moves]
-ground = { walk = 0.5, run = 1.5 }   # natural speeds; the real dash is about 5 blocks a second
-climb = { climb = 1.0 }         # behaviour.md's guess; the clip grips in place and sets no speed
+ground = { walk = 0.5, run = 4.3 }   # run from profile.top
+climb = { climb = 1.7 }         # climb from profile.top; the clip grips in place and sets no speed
+
+[profile.top]                   # real top speeds in m/s; the top gaits are these scaled (style/profile.toml [speed])
+ground = 5                      # behaviour.md: the dash up to about 5 m/s
+climb = 2                       # estimate: quick up a trunk
 
 [profile.young]
 mass = 0.15                     # estimate: kits out of the drey at about seven weeks
@@ -103,11 +107,6 @@ what = "Sleeps and raises young in a drey, a ball nest high in a tree; no place 
 name = "alarm_tail_flick"
 with = { mob = "red_squirrel" }
 what = "The alarm flick (gesture tail_swish) should play with alert; it has `every`, so it only plays at random and cannot be named"
-
-[[wish]]
-name = "dash_speed"
-with = { mob = "red_squirrel" }
-what = "The real dash is about 5 blocks a second; the run's natural speed is 1.5. Needs a faster bound clip"
 
 [[wish]]
 name = "head_first_down"

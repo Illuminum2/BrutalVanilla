@@ -15,7 +15,10 @@ defence = ["claws"]
 senses = { sight = "keen", eyes = "front", hearing = "keen" }   # the ear tufts
 
 [profile.moves]
-ground = { walk = 0.5, stalk = 0.3, run = 2.8 }   # walk and run natural; stalk has no stride: estimate
+ground = { walk = 0.5, stalk = 0.3, run = 8.5 }   # run from profile.top; stalk has no stride: estimate
+
+[profile.top]                   # real top speeds in m/s; the top gaits are these scaled (style/profile.toml [speed])
+ground = 15                     # behaviour.md: sprints about 15 m/s over a few bounds
 
 [profile.young]
 mass = 2                        # estimate: a kitten in its first summer

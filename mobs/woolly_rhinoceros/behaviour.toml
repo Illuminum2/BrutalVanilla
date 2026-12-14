@@ -16,7 +16,10 @@ defence = ["size", "horns"]
 senses = { sight = "poor", eyes = "side", hearing = "good" }   # behaviour.md: it sees poorly
 
 [profile.moves]
-ground = { walk = 0.4, trot = 1.2, run = 2.6, charge = 3.0 }   # natural speeds; charge has no stride: estimate
+ground = { walk = 0.4, trot = 1.2, run = 7.3, charge = 7.3 }   # charge from profile.top; run as fast as the charge
+
+[profile.top]                   # real top speeds in m/s; the top gaits are these scaled (style/profile.toml [speed])
+ground = 11                     # estimate: as a white rhinoceros
 
 [profile.forms.old]
 mass = 2200                     # estimate

@@ -20,7 +20,10 @@ defence = []
 senses = { sight = "good", eyes = "front", hearing = "poor" }   # estimate
 
 [profile.moves]
-swim = { swim = 0.3 }           # behaviour.md: real pike cruise around 0.3 m/s
+swim = { swim = 3.4 }           # swim from profile.top; one gait for cruise and burst
+
+[profile.top]                   # real top speeds in m/s; the top gaits are these scaled (style/profile.toml [speed])
+swim = 4                        # estimate: the strike's burst; behaviour.md gives a cruise of about 0.3
 
 [profile.young]
 mass = 0.05                     # estimate: a fry of a few weeks
@@ -74,11 +77,6 @@ splash = { how = "A swirl at the surface as it strikes", clip = "attack" }
 name = "lurk_then_strike"
 with = { archetype = "water_hunter" }
 what = "wait_and_strike with a wait clip and a separate strike clip (a `strike` slot); now the strike sits in `finish`"
-
-[[wish]]
-name = "burst_gait"
-with = { mob = "northern_pike" }
-what = "A fast-start gait or a speed for the strike's burst (several m/s); its only gait cruises at 0.3, so the food web sees a slow fish"
 
 [[wish]]
 name = "out_of_water"

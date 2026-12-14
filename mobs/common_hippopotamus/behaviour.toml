@@ -16,8 +16,12 @@ defence = ["size", "tusks", "group"]   # the long lower canines count as tusks
 senses = { sight = "fair", eyes = "side", hearing = "good" }   # estimate; eyes and ears on top of the head
 
 [profile.moves]
-ground = { walk = 0.5, run = 2.1 }   # natural speeds; behaviour.md: about 1 m/s walk, trot from 2 m/s
-swim   = { swim = 0.8 }         # estimate: bounces slowly along the bottom
+ground = { walk = 0.5, run = 6.3 }   # run from profile.top
+swim = { swim = 1.9 }           # swim from profile.top
+
+[profile.top]                   # real top speeds in m/s; the top gaits are these scaled (style/profile.toml [speed])
+ground = 8.3                    # behaviour.md: up to a reported 30 km/h
+swim = 2.2                      # estimate: bounces along the bottom
 
 [profile.forms.old]
 mass = 1800                     # estimate: the old bull

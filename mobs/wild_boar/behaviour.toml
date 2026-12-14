@@ -16,7 +16,10 @@ defence = ["size", "tusks", "group"]
 senses = { sight = "poor", eyes = "side", hearing = "good" }   # estimate; smell is its best sense: scent, later
 
 [profile.moves]
-ground = { walk = 0.5, run = 3.4, charge = 3.0 }   # natural speeds; charge has no stride: estimate
+ground = { walk = 0.5, run = 7.3, charge = 7.3 }   # run from profile.top; charge as fast as the run
+
+[profile.top]                   # real top speeds in m/s; the top gaits are these scaled (style/profile.toml [speed])
+ground = 11                     # estimate: about 40 km/h
 
 [profile.forms.female]
 sex = "female"

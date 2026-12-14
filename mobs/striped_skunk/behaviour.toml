@@ -16,7 +16,10 @@ defence = ["spray"]
 senses = { sight = "poor", eyes = "front", hearing = "fair" }   # estimate: forages by nose
 
 [profile.moves]
-ground = { walk = 0.3, run = 1.8 }   # natural speeds
+ground = { walk = 0.3, run = 3.9 }   # run from profile.top
+
+[profile.top]                   # real top speeds in m/s; the top gaits are these scaled (style/profile.toml [speed])
+ground = 4.5                    # estimate: about 16 km/h
 
 [profile.young]
 mass = 0.4                      # estimate: kits following the mother at about two months

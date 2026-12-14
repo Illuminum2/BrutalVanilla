@@ -19,8 +19,12 @@ defence = ["beak"]
 senses = { sight = "good", eyes = "side", hearing = "fair" }
 
 [profile.moves]
-ground = { walk = 0.3 }         # natural speed; it never runs
-fly = { fly = 10.0 }            # estimate: cruising, below the cited 56 km/h
+ground = { walk = 0.3 }         # walk from profile.top; it never runs
+fly = { fly = 8.7 }             # fly from profile.top
+
+[profile.top]                   # real top speeds in m/s; the top gaits are these scaled (style/profile.toml [speed])
+ground = 0.35                   # behaviour.md: a waddle, about 0.3
+fly = 15.6                      # behaviour.md: up to about 56 km/h
 
 [profile.young]
 mass = 0.9                      # estimate: chicks leave the nest hole at adult size

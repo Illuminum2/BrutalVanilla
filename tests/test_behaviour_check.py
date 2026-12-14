@@ -84,6 +84,53 @@ class BrokenPlans(unittest.TestCase):
         self.assertIn("behaviours.graze.feed", [k for k, _ in found])
 
 
+    def test_top_gait_off_the_scale_is_caught(self):
+        found = self.check(self.plan.replace("run = 8.2", "run = 5.6"))
+        self.assertIn("profile.moves.ground.run", [k for k, _ in found])
+        self.assertIn("scales to 8.22", dict(found)["profile.moves.ground.run"])
+
+    def test_missing_top_is_caught(self):
+        start = self.plan.index("[profile.top]")
+        found = self.check(self.plan[:start] + self.plan[self.plan.index("[profile.forms.female]"):])
+        self.assertIn("profile.top", [k for k, _ in found])
+
+
+class SpeedRule(unittest.TestCase):
+    def setUp(self):
+        self.vocab = bc.Vocab(ROOT)
+
+    def test_reference_is_the_players_sprint(self):
+        self.assertAlmostEqual(self.vocab.game_speed(6.5, "ground"), 5.6)
+
+    def test_linear_below_the_reference(self):
+        self.assertAlmostEqual(self.vocab.game_speed(3.25, "ground"), 2.8)
+
+    def test_compressed_above_the_reference(self):
+        self.assertAlmostEqual(self.vocab.game_speed(26, "ground"), 11.2)
+
+    def test_capped_per_mode(self):
+        self.assertEqual(self.vocab.game_speed(70, "fly"), 16)
+        self.assertEqual(self.vocab.game_speed(70, "ground"), 12)
+
+
+class EscapeFlier(unittest.TestCase):
+    def setUp(self):
+        self.vocab = bc.Vocab(ROOT)
+        self.fox = bc.Row("fox", "main", 6, [], {"ground"}, {"ground": 6.0}, ["mammal"], "alone",
+                          [{"takes": "animal", "mass": [0.1, 5], "where": ["ground"], "how": "rush"}], 0.5)
+
+    def hen(self, escape):
+        return bc.Row("hen", "main", 2, [], {"ground", "air"}, {"ground": 3.4, "fly": 4.3}, ["bird"], "alone",
+                      [], 0.2, escape)
+
+    def test_a_flier_escapes_a_runner(self):
+        self.assertEqual(bc.take(self.fox, self.hen(set()), self.vocab, {})[1], [])
+
+    def test_an_escape_only_flier_is_caught_one_grade_lower(self):
+        how, caught, _, word = bc.take(self.fox, self.hen({"air"}), self.vocab, {})
+        self.assertEqual((how, caught, word), ("rush", ["ground"], "low"))
+
+
 class Merge(unittest.TestCase):
     def test_false_drops_and_other_template_replaces(self):
         vocab = bc.Vocab(ROOT)

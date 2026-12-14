@@ -18,8 +18,12 @@ defence = ["armour"]
 senses = { sight = "fair", eyes = "side", hearing = "poor" }   # estimate
 
 [profile.moves]
-ground = { walk = 0.1 }         # natural speed of the haul; it cannot run (behaviour.md)
-swim = { swim = 0.6 }           # behaviour.md: about 0.6 cruising
+ground = { walk = 0.17 }        # walk from profile.top; it cannot run
+swim = { swim = 1.7 }           # swim from profile.top
+
+[profile.top]                   # real top speeds in m/s; the top gaits are these scaled (style/profile.toml [speed])
+ground = 0.2                    # behaviour.md: 0.1 to 0.2 with the rests
+swim = 2                        # behaviour.md: bursts of 2 or more; cruises about 0.6
 
 [profile.forms.male]
 sex = "male"

@@ -15,11 +15,16 @@ social = { form = "alone" }     # hens with broods; cocks gather only at the lek
 active = "day"
 bold = 0.4                      # estimate: a displaying cock may stand up to a person
 defence = []
+escape = ["fly"]                # flies only to escape: a short burst up to a low branch
 senses = { sight = "good", eyes = "side", hearing = "good" }
 
 [profile.moves]
-ground = { walk = 0.2 }         # natural speed 0.25; behaviour.md: 0.2 to 0.5 m/s feeding
-fly = { fly = 12.0 }            # estimate: short bursts of 10 to 20 m/s
+ground = { walk = 0.43 }        # walk from profile.top
+fly = { fly = 9.8 }             # fly from profile.top
+
+[profile.top]                   # real top speeds in m/s; the top gaits are these scaled (style/profile.toml [speed])
+ground = 0.5                    # behaviour.md: 0.2 to 0.5 m/s feeding
+fly = 20                        # behaviour.md: short bursts of 10 to 20 m/s
 
 [profile.forms.female]
 sex = "female"
@@ -103,11 +108,6 @@ alarm    = { how = "A loud clatter of wings on bursting up", clip = "take_off", 
 wingbeat = { how = "Heavy whirring beats", clip = "fly" }
 contact  = { how = "The hen's clucks to her chicks" }
 hurt     = { how = "A croak" }
-
-[[wish]]
-name = "weak_flier"
-with = { mob = "western_capercaillie" }
-what = "Its flight is a short burst up to a low branch; the food web counts every flier as out of reach of a running hunter, but a fox or lynx catches it on the ground. Needs a flag for weak fliers"
 
 [[wish]]
 name = "lek_fight"

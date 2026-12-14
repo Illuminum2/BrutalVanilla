@@ -15,7 +15,10 @@ defence = ["size", "horns", "group"]
 senses = { sight = "good", eyes = "side", hearing = "fair" }   # estimate
 
 [profile.moves]
-ground = { walk = 0.5, run = 1.9 }   # natural speeds; a real musk ox gallops up to 60 km/h: see wish
+ground = { walk = 0.5, run = 9.0 }   # run from profile.top
+
+[profile.top]                   # real top speeds in m/s; the top gaits are these scaled (style/profile.toml [speed])
+ground = 16.7                   # behaviour.md: gallops up to 60 km/h
 
 [profile.forms.female]
 sex = "female"
@@ -98,6 +101,6 @@ with = { mob = "musk_ox" }
 what = "In winter it scrapes snow away with the forefeet to graze under it; waits for the planned dig clip (feed on lichen and grass under snow)"
 
 [[wish]]
-name = "gallop_speed"
+name = "trot"
 with = { mob = "musk_ox" }
-what = "Gallops up to 60 km/h (behaviour.md); the run clip's natural speed is 1.9 blocks a second. Needs a faster run, and the planned trot for hurrying"
+what = "The planned trot, for hurrying between the walk and the gallop"

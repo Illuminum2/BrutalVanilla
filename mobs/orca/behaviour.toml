@@ -18,7 +18,10 @@ defence = ["size", "claws", "group"]
 senses = { sight = "good", eyes = "side", hearing = "keen" }   # estimate; keen stands for echolocation
 
 [profile.moves]
-swim = { swim = 2.0 }           # behaviour.md: cruising 1.5 to 3 blocks a second
+swim = { swim = 7.6 }           # swim from profile.top
+
+[profile.top]                   # real top speeds in m/s; the top gaits are these scaled (style/profile.toml [speed])
+swim = 12                       # behaviour.md: bursts up to about 12 m/s
 
 [profile.forms]
 female = { sex = "female", mass = 3500 }   # estimate

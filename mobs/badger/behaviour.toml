@@ -16,7 +16,10 @@ defence = ["claws"]
 senses = { sight = "poor", eyes = "front", hearing = "fair" }   # estimate: hunts by nose
 
 [profile.moves]
-ground = { walk = 0.1, run = 1.2 }   # natural speeds; the walk is far below a real badger's
+ground = { walk = 0.5, run = 5.8 }   # run from profile.top; walk raised to behaviour.md's 0.5 to 1 m/s
+
+[profile.top]                   # real top speeds in m/s; the top gaits are these scaled (style/profile.toml [speed])
+ground = 7                      # estimate: a short run of about 25 km/h
 
 [profile.young]
 mass = 3                        # estimate: cubs out of the sett at about three months
@@ -116,7 +119,7 @@ what = "A slow nose-down foraging shuffle: eat_ground allows no gait, so it eats
 [[wish]]
 name = "trot"
 with = { mob = "badger" }
-what = "Real badgers travel at a trot (1.5 to 2 m/s); the walk's natural speed is 0.1 blocks a second. Needs a trot clip"
+what = "Real badgers travel at a trot (1.5 to 2 m/s). Needs a trot clip"
 
 [[wish]]
 name = "back_into_sett"

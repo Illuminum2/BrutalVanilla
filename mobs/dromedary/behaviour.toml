@@ -15,7 +15,10 @@ defence = ["size"]              # a bite and a kick; estimate
 senses = { sight = "good", eyes = "side", hearing = "good" }   # estimate
 
 [profile.moves]
-ground = { walk = 1.1, run = 3.7 }   # the gaits' natural speeds; run is the pace
+ground = { walk = 1.1, run = 6.9 }   # run from profile.top; run is the pace
+
+[profile.top]                   # real top speeds in m/s; the top gaits are these scaled (style/profile.toml [speed])
+ground = 10                     # behaviour.md: the pace, 6 to 10
 
 [profile.young]
 mass = 60                       # estimate: a calf of a few months (about 35 kg at birth)
@@ -83,8 +86,3 @@ what = "In winter rut the bull blows out the dulla and gargles at rivals; needs 
 name = "drink"
 with = { mob = "dromedary" }
 what = "Goes days without water, then drinks a very great deal at once at an oasis; there is no thirst drive or drink clip"
-
-[[wish]]
-name = "speed"
-with = { mob = "dromedary" }
-what = "The pace's natural speed (3.7) is below the 6 to 10 blocks a second behaviour.md gives for its travelling pace"

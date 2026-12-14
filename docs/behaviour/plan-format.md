@@ -19,7 +19,7 @@ says what its entries mean.
 
 | File | Holds |
 |---|---|
-| `style/profile.toml` | kinds, defences (with their appeal), social forms, active times, sexes, public states, movement modes, catch methods (`how`), sense classes, calendar seasons, and the player's profile |
+| `style/profile.toml` | kinds, defences (with their appeal), social forms, active times, sexes, public states, movement modes, catch methods (`how`), sense classes, calendar seasons, the speed rule, and the player's profile |
 | `style/places.toml` | zones (where an animal can be) and places (named spots a behaviour goes to) |
 | `style/sources.toml` | food that is not another mob: grass, fruit, carrion, water_catch, ... |
 | `style/conditions.toml` | the tests in `starts`, `ends` and `until`, and what each takes |
@@ -53,7 +53,9 @@ A plan has these top-level keys and nothing else.
 | `sex` | `male`, `female`, `any` | yes | the main form's sex; `any` when the card does not tell sexes apart | `"male"` |
 | `kinds` | list of kinds | yes | what predators and diets select on | `["mammal", "hoofed"]` |
 | `zones` | list of zones | no | zones it uses beyond those its moves give (each mode gives one: ground, water, air, tree) | `["shallows"]` |
-| `moves` | table of modes | yes | per mode (`ground`, `swim`, `fly`, `climb`), each gait of the play data and its speed in blocks a second | `ground = { walk = 1.1, run = 5.6 }` |
+| `moves` | table of modes | yes | per mode (`ground`, `swim`, `fly`, `climb`), each gait of the play data and its speed in blocks a second; the fastest gait of a mode is its `top` scaled ([speeds](#choosing-numbers)) | `ground = { walk = 1.1, trot = 2.7, run = 8.2 }` |
+| `top` | table of modes | yes | per mode of `moves`, the real animal's top speed in m/s, with a comment giving the source (`behaviour.md`, the card) or `# estimate` | `[profile.top]` `ground = 14   # estimate` |
+| `escape` | list of modes | no | modes of `moves` it uses only for a short escape, such as a chicken's flapping hop: in the food web they neither put it out of a chasing hunter's reach nor count as a refuge; a `rush` or `pursuit` takes it one appeal grade lower, an `ambush` as usual | `["fly"]` |
 | `senses` | table | yes | `sight` (poor..raptor), `eyes` (front, side), `hearing` (poor..keen) | `{ sight = "good", eyes = "side", hearing = "good" }` |
 | `social` | table | yes | `form` (alone, pair, family, herd, colony) and, for family, herd and colony, `size = [least, most]` | `{ form = "herd", size = [3, 12] }` |
 | `active` | day, night, dusk, any | yes | when it is about | `"dusk"` |
@@ -221,12 +223,23 @@ A wish is also where something goes that needs a clip the mob lacks.
 
 - **Mass**: the real animal's, in kilograms, adult and of the main form.
   Mark it `# estimate` unless `behaviour.md` or the card gives it.
-- **Speeds**: start from the gait's natural speed in the play data: its
-  `stride` divided by its `length`, rounded to 0.1. The checker warns
-  when a speed is more than 1.5 times off it (a faster speed makes the
-  feet slide). Gaits without a stride (fly, swim, climb, glide, stalk,
-  charge) need an estimate. A gait's natural speed may be far below the
-  real animal's; keep it and write a wish rather than invent a speed.
+- **Speeds** follow one rule for every mob, set in `[speed]` of
+  [style/profile.toml](../../style/profile.toml). Real speeds would make
+  most mobs absurdly fast, so they are scaled against the player: state
+  each mode's real top speed in m/s in `profile.top`, and give the mode's
+  fastest gait the game speed the rule makes of it. A real 6.5 m/s is the
+  player's sprint (5.6 blocks a second); slower, the scale is linear
+  (`game = real * 5.6 / 6.5`); faster, it is compressed
+  (`game = 5.6 * (real / 6.5) ** 0.5`, so 15 m/s is 8.5 and 22 m/s is
+  10.3); no mob passes the cap of its mode (ground 12, swim 10, fly 16,
+  climb 4). Round to 0.1, or to 0.01 below 1; the checker allows 5 %.
+  The top is what the animal does in that mode as it is played: a bird
+  that only walks on the ground states its walking speed there. Slower
+  gaits are authored below the top, walk, trot and run in rising order;
+  a stalk or crawl may sit anywhere below. A clip plays by distance
+  travelled, so a game speed far from the clip's natural speed (`stride`
+  over `length`) is no error: `speeds` lists the clips that need
+  re-timing. The young run at 0.7 of the top.
 - **Senses**: pick classes, not ranges. Eyes `side` for prey with eyes on
   the side of the head, `front` for hunters and owls.
 - **Bold**: about 0.1 for animals that always run, 0.5 for those that hold
@@ -247,18 +260,25 @@ python3 tools/behaviour_check.py check [<id> ...]   # all plans, or the named on
 python3 tools/behaviour_check.py web                # the derived food web
 python3 tools/behaviour_check.py wishes             # the wish ledger
 python3 tools/behaviour_check.py signals            # who reacts to which signal
+python3 tools/behaviour_check.py speeds             # each mode's top gait against its clip
 ```
 
 `check` prints one line per problem (`error:` or `warning:`, the file and
 the key) and a summary; it exits non-zero when there is an error. A plan
 is done when it has no errors. Warnings are for a person to read: a clip
-no behaviour plays, a speed far off the clip's, a sound clip without its
-mark.
+no behaviour plays, a sound clip without its mark.
+
+`speeds` prints one table: per mob and mode the top gait, the real and
+the game speed, the clip's natural speed and the playback factor (game
+over natural), largest factor first. A clip with a large factor plays
+fast to keep its feet on the ground and may need re-timing; gaits without
+a stride come last.
 
 `check` checks that every key and name is in a vocabulary, required
 profile fields and template slots are filled after the merge, every clip
 exists with the right `play`, an action's gait is allowed by its `with`,
 conditions take the right arguments, every card form is in the profile,
+each mode's top gait matches its real top speed by the speed rule,
 and a wish answered exists. It does not check whether the behaviours make
 sense together (two behaviours that start on the same condition, a
 behaviour that can never start), whether the numbers are realistic, or

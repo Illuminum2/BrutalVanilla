@@ -15,7 +15,10 @@ defence = ["size", "group"]     # the two-legged kick and the bite; the stallion
 senses = { sight = "good", eyes = "side", hearing = "good" }   # estimate
 
 [profile.moves]
-ground = { walk = 1.2, run = 4.4 }   # the gaits' natural speeds
+ground = { walk = 1.2, run = 9.0 }   # run from profile.top
+
+[profile.top]                   # real top speeds in m/s; the top gaits are these scaled (style/profile.toml [speed])
+ground = 16.7                   # behaviour.md: 55 to 65 km/h
 
 [profile.young]
 mass = 70                       # estimate: a foal of a few months (about 33 kg at birth)

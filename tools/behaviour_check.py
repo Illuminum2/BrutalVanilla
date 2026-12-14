@@ -6,6 +6,8 @@
     behaviour_check.py web                the derived food web as a markdown table, then odd pairs
     behaviour_check.py wishes             the ledger of every wish and the plans it fits
     behaviour_check.py signals            for each signal a plan sends, who reacts and how
+    behaviour_check.py speeds             each mode's top gait: real and game speed, the clip's
+                                          natural speed and the playback factor between them
 
 Standard library only. Nothing here runs behaviour; it reads files and reports.
 """
@@ -18,8 +20,8 @@ ROOT = Path(__file__).resolve().parents[1]
 
 PLAN_KEYS = {"archetype", "profile", "diet", "seasons", "behaviours", "sounds", "reactions",
              "interaction", "wish", "answer", "scenario"}
-PROFILE_REQUIRED = {"mass", "sex", "kinds", "moves", "senses", "social", "active", "bold", "defence", "young"}
-PROFILE_KEYS = PROFILE_REQUIRED | {"zones", "forms"}
+PROFILE_REQUIRED = {"mass", "sex", "kinds", "moves", "top", "senses", "social", "active", "bold", "defence", "young"}
+PROFILE_KEYS = PROFILE_REQUIRED | {"zones", "forms", "escape"}
 FORM_KEYS = {"sex", "mass", "defence", "bold"}
 YOUNG_KEYS = {"mass", "follows", "months", "defence", "bold"}
 COMMON_KEYS = {"template", "state", "starts", "ends", "sends", "wake", "wake_above", "steps"}
@@ -38,7 +40,7 @@ REFUGE_ZONES = {"burrow", "water", "deep", "tree", "air", "cliff"}
 ZONE_MODE = {"shallows": "ground", "cliff": "ground", "deep": "swim", "perch": "fly"}
 GROUPED = {"family", "herd", "colony"}
 YOUNG_SPEED = 0.7          # a young animal's top speed against its parent's (estimate)
-SPEED_SLACK = 1.5          # a plan's gait speed may differ from the natural speed by this factor
+GRADES = ["yes", "low", "hungry only"]
 
 
 def load_toml(path):
@@ -62,9 +64,17 @@ class Vocab:
         self.templates = load_toml(style / "templates.toml")
         self.archetypes = load_toml(style / "archetypes.toml")
         self.mode_zone = {m: v["zone"] for m, v in self.profile["mode"].items()}
+        self.speed = self.profile["speed"]
 
     def names(self, part):
         return set(self.profile[part])
+
+    def game_speed(self, real, mode):
+        """A real top speed in m/s as the game's in blocks a second, by the [speed] rule."""
+        sprint = self.profile["player"]["moves"]["ground"]["run"]
+        ratio = real / self.speed["reference"]
+        game = sprint * (ratio if ratio <= 1 else ratio ** self.speed["exponent"])
+        return min(game, self.speed["cap"][mode])
 
 
 class Card:
@@ -193,22 +203,9 @@ class Checker:
                 self.check_in(f"profile.senses.{sense}", [senses.get(sense)], sense)
             for key in set(senses) - {"sight", "eyes", "hearing"}:
                 self.error(f"profile.senses.{key}", "not a sense (smell comes with scent, later)")
-        gaits = self.card.of("gait")
-        for mode, speeds in p.get("moves", {}).items():
-            key = f"profile.moves.{mode}"
-            if not self.expect(mode in self.vocab.mode_zone, key, f"{mode!r} is not a movement mode"):
-                continue
-            if not self.expect(isinstance(speeds, dict) and speeds, key, "needs at least one gait and its speed"):
-                continue
-            for gait, speed in speeds.items():
-                if not self.expect(gait in gaits, f"{key}.{gait}", "not a gait of the play data"):
-                    continue
-                self.played.add(gait)
-                if not self.expect(isinstance(speed, (int, float)) and speed > 0, f"{key}.{gait}", "speed must be blocks per second"):
-                    continue
-                natural = self.card.natural_speed(gait)
-                if natural and not natural / SPEED_SLACK <= speed <= natural * SPEED_SLACK:
-                    self.warn(f"{key}.{gait}", f"{speed} is far from the gait's natural speed {natural:.1f}")
+        self.check_moves(p.get("moves", {}), p.get("top", {}))
+        for mode in p.get("escape", []):
+            self.expect(mode in p.get("moves", {}), f"profile.escape.{mode}", "not a mode of profile.moves")
         forms = p.get("forms", {})
         if "young" in forms:
             self.error("profile.forms.young", "the young are described in profile.young only")
@@ -237,6 +234,31 @@ class Checker:
             if "follows" in young:
                 self.expect(young["follows"] in {"main"} | self.card.forms - {"young"}, "profile.young.follows", "the form it follows: main or a form of the card")
             self.check_in("profile.young.defence", young.get("defence", []), "defence")
+
+    def check_moves(self, moves, top):
+        """Each gait is played; each mode's fastest gait is its real top speed scaled (the [speed] rule)."""
+        gaits = self.card.of("gait")
+        for mode in set(top) - set(moves):
+            self.error(f"profile.top.{mode}", "not a mode of profile.moves")
+        for mode, speeds in moves.items():
+            key = f"profile.moves.{mode}"
+            if not self.expect(mode in self.vocab.mode_zone, key, f"{mode!r} is not a movement mode"):
+                continue
+            if not self.expect(isinstance(speeds, dict) and speeds, key, "needs at least one gait and its speed"):
+                continue
+            for gait, speed in speeds.items():
+                if self.expect(gait in gaits, f"{key}.{gait}", "not a gait of the play data"):
+                    self.played.add(gait)
+                self.expect(isinstance(speed, (int, float)) and speed > 0, f"{key}.{gait}", "speed must be blocks per second")
+            rising = [speeds[g] for g in self.vocab.speed["rising"] if g in speeds]
+            self.expect(rising == sorted(rising), key, f"{', '.join(self.vocab.speed['rising'])} must rise in speed")
+            real = top.get(mode)
+            if not self.expect(isinstance(real, (int, float)) and real > 0, f"profile.top.{mode}", "the real top speed in m/s is missing"):
+                continue
+            gait, speed = max(speeds.items(), key=lambda gs: gs[1])
+            expected = self.vocab.game_speed(real, mode)
+            self.expect(abs(speed - expected) <= self.vocab.speed["tolerance"] * expected, f"{key}.{gait}",
+                        f"the top gait is {speed}; {real} m/s scales to {expected:.2f}")
 
     def check_mass(self, key, mass):
         self.expect(isinstance(mass, (int, float)) and mass > 0, key, "kilograms, a positive number")
@@ -534,9 +556,10 @@ def _parses(root, mob):
 class Row:
     """One row of the food web: a mob's form, its young, or the player."""
 
-    def __init__(self, species, form, mass, defence, zones, speeds, kinds, social, diet, bold):
+    def __init__(self, species, form, mass, defence, zones, speeds, kinds, social, diet, bold, escape=frozenset()):
         self.species, self.form, self.mass, self.defence = species, form, mass, defence
         self.zones, self.speeds, self.kinds, self.social, self.diet, self.bold = zones, speeds, kinds, social, diet, bold
+        self.escape = escape          # zones it reaches only for a short escape (profile.escape)
 
     @property
     def name(self):
@@ -555,14 +578,16 @@ def rows_of(species, plan, vocab):
     p = plan.get("profile", {})
     zones, speeds = zones_of(p, vocab), top_speeds(p)
     social, kinds, diet = p.get("social", {}).get("form", "alone"), p.get("kinds", []), plan.get("diet", [])
-    rows = [Row(species, "main", p.get("mass", 0), p.get("defence", []), zones, speeds, kinds, social, diet, p.get("bold", 0.5))]
+    escape = {vocab.mode_zone[m] for m in p.get("escape", []) if m in vocab.mode_zone}
+    rows = [Row(species, "main", p.get("mass", 0), p.get("defence", []), zones, speeds, kinds, social, diet,
+                p.get("bold", 0.5), escape)]
     for form, f in p.get("forms", {}).items():
         rows.append(Row(species, form, f.get("mass", p.get("mass", 0)), f.get("defence", p.get("defence", [])),
-                        zones, speeds, kinds, social, diet, f.get("bold", p.get("bold", 0.5))))
+                        zones, speeds, kinds, social, diet, f.get("bold", p.get("bold", 0.5)), escape))
     young = p.get("young")
     if young:
         rows.append(Row(species, "young", young.get("mass", 0), young.get("defence", []), zones,
-                        {m: s * YOUNG_SPEED for m, s in speeds.items()}, kinds, social, [], young.get("bold", 0.1)))
+                        {m: s * YOUNG_SPEED for m, s in speeds.items()}, kinds, social, [], young.get("bold", 0.1), escape))
     return rows
 
 
@@ -591,9 +616,9 @@ def catches(a, b, d, zone, vocab):
         return False
     if how == "ambush":
         return mine >= 0.5 * theirs
-    if "air" in b.zones and "air" not in a.zones:
+    if "air" in b.zones - b.escape and "air" not in a.zones:
         return False                      # a flier takes off from a hunter that runs it down
-    refuge = (b.zones & REFUGE_ZONES) - a.zones
+    refuge = (b.zones & REFUGE_ZONES) - b.escape - a.zones
     need = {"rush": 0.8, "pursuit": 1.0}[how]
     return mine >= (1.5 if refuge else need) * theirs
 
@@ -605,7 +630,7 @@ def matches(selector, b, archetypes):
 
 
 def take(a, b, vocab, archetypes):
-    """How hunter row a can take prey row b: None, or (how, zones caught in, zones in range, appeal)."""
+    """How hunter row a can take prey row b: None, or (how, zones caught in, zones in range, grade)."""
     best = None
     for d in a.diet:
         if d.get("takes") != "animal":
@@ -628,14 +653,18 @@ def take(a, b, vocab, archetypes):
             appeal *= 0.5
         if any(matches(s, b, archetypes) for s in d.get("prefers", [])):
             appeal = min(1.0, appeal * 1.5)
-        found = (d["how"], caught, sorted(reach), appeal)
-        if best is None or (found[1], found[3]) > (best[1], best[3]):
+        # a short escape flight costs a chasing hunter one grade; an ambush is over before it
+        worse = d["how"] in ("rush", "pursuit") and bool(b.escape - a.zones)
+        found = (caught, appeal, (d["how"], caught, sorted(reach), grade(appeal, worse)))
+        if best is None or found[:2] > best[:2]:
             best = found
-    return best
+    return best and best[2]
 
 
-def appeal_word(appeal):
-    return "yes" if appeal >= 0.4 else "low" if appeal >= 0.15 else "hungry only"
+def grade(appeal, worse=False):
+    """The appeal as a word; `worse` gives the next lower one."""
+    i = 0 if appeal >= 0.4 else 1 if appeal >= 0.15 else 2
+    return GRADES[min(i + worse, len(GRADES) - 1)]
 
 
 def web_rows(root, vocab):
@@ -659,8 +688,8 @@ def web(root):
             if t is None:
                 cells.append("-")
                 continue
-            how, caught, reach, appeal = t
-            cells.append(f"{how}, {appeal_word(appeal)} ({', '.join(caught)})" if caught else f"never caught ({', '.join(reach)})")
+            how, caught, reach, word = t
+            cells.append(f"{how}, {word} ({', '.join(caught)})" if caught else f"never caught ({', '.join(reach)})")
             odd += odd_pair(a, b, t, rows, vocab, archetypes)
         out.append(f"| {b.name} ({b.mass:g}) | " + " | ".join(cells) + " |")
     for a in hunters:
@@ -674,12 +703,12 @@ def web(root):
 
 
 def odd_pair(a, b, t, rows, vocab, archetypes):
-    how, caught, reach, appeal = t
+    how, caught, reach, word = t
     lines = []
     if not caught:
         lines.append(f"{a.name} takes {b.name} by mass and zone ({', '.join(reach)}) but never catches it by {how}")
         return lines
-    if b.mass > a.mass and appeal_word(appeal) == "yes":
+    if b.mass > a.mass and word == "yes":
         lines.append(f"{a.name} takes {b.name}, heavier than itself, with appeal yes")
     if "carnivore" in b.kinds and a.species != "player":
         lines.append(f"{a.name} takes {b.name}, a carnivore")
@@ -687,7 +716,7 @@ def odd_pair(a, b, t, rows, vocab, archetypes):
             r.species == b.species and take(r, a, vocab, archetypes) for r in rows if r.form == "main"):
         lines.append(f"{a.name} and {b.name} can take each other")
     if b.species == "player":
-        lines.append(f"{a.name} takes the player ({how}, {appeal_word(appeal)})")
+        lines.append(f"{a.name} takes the player ({how}, {word})")
     return lines
 
 
@@ -810,8 +839,29 @@ def signals(root):
     return "\n".join(out)
 
 
+# Speeds against the clips (plan-format.md#choosing-numbers)
+
+def speeds(root):
+    """Each mode's top gait with its real and game speed and the clip's natural speed, by playback factor."""
+    vocab = Vocab(root)
+    found = []
+    for mob in plan_ids(root):
+        p = load_toml(root / "mobs" / mob / "behaviour.toml").get("profile", {})
+        card = Card(root / "mobs" / mob)
+        for mode, gaits in p.get("moves", {}).items():
+            gait, game = max(gaits.items(), key=lambda gs: gs[1])
+            natural = card.natural_speed(gait)
+            found.append((mob, mode, gait, p.get("top", {}).get(mode), game, natural, natural and game / natural))
+    found.sort(key=lambda f: -(f[6] or 0))
+    out = ["| Mob | Mode | Top gait | Real m/s | Game blocks/s | Natural | Factor |", "|---|---|---|---|---|---|---|"]
+    for mob, mode, gait, real, game, natural, factor in found:
+        out.append(f"| {mob} | {mode} | {gait} | {real} | {game:g} | "
+                   + (f"{natural:.2f} | {factor:.1f} |" if natural else "- | - |"))
+    return "\n".join(out)
+
+
 def main(argv):
-    if not argv or argv[0] not in ("check", "web", "wishes", "signals"):
+    if not argv or argv[0] not in ("check", "web", "wishes", "signals", "speeds"):
         print(__doc__.strip())
         return 2
     command, args = argv[0], argv[1:]
@@ -822,7 +872,7 @@ def main(argv):
         errors = sum(1 for p in problems if p[0] == "error")
         print(f"{len(args) or len(plan_ids(ROOT))} plans: {errors} errors, {len(problems) - errors} warnings")
         return 1 if errors else 0
-    print({"web": web, "wishes": wishes, "signals": signals}[command](ROOT))
+    print({"web": web, "wishes": wishes, "signals": signals, "speeds": speeds}[command](ROOT))
     return 0
 
 

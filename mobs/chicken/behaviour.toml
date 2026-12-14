@@ -13,11 +13,16 @@ social = { form = "herd", size = [3, 12] }   # estimate: a yard flock
 active = "day"
 bold = 0.15
 defence = []
+escape = ["fly"]                # flies only to escape: a flapping hop of a few blocks
 senses = { sight = "fair", eyes = "side", hearing = "fair" }
 
 [profile.moves]
-ground = { walk = 0.4, run = 1.7 }   # natural speeds; the real run reaches 3 to 4 m/s in bursts
-fly = { fly = 2.0 }             # estimate: a flapping hop or a slowed fall, not real flight
+ground = { walk = 0.4, run = 3.4 }   # run from profile.top
+fly = { fly = 4.3 }             # fly from profile.top
+
+[profile.top]                   # real top speeds in m/s; the top gaits are these scaled (style/profile.toml [speed])
+ground = 4                      # behaviour.md: 3 to 4 m/s in short bursts
+fly = 5                         # estimate: a flapping hop of a few blocks, not real flight
 
 [profile.forms.male]
 sex = "male"
@@ -87,11 +92,6 @@ court    = { how = "The cackling egg song after laying", clip = "lay_egg", signa
 wingbeat = { how = "Fast, hard flapping", clip = "fly" }
 hurt     = { how = "A squawk" }
 sleep    = { how = "Soft purring breaths" }
-
-[[wish]]
-name = "weak_flier"
-with = { mob = "chicken" }
-what = "A chicken's fly is a flapping hop of a few blocks; the food web counts every flier as out of reach of a running hunter, but a fox or cat should catch it by rush. Needs a flag for weak fliers"
 
 [[wish]]
 name = "egg_from_the_game"

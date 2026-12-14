@@ -16,7 +16,10 @@ defence = ["group"]             # the thump warns the warren
 senses = { sight = "good", eyes = "side", hearing = "good" }
 
 [profile.moves]
-ground = { walk = 0.4, run = 2.6 }   # natural speeds; the real dash is about 10 blocks a second
+ground = { walk = 0.4, run = 7.3 }   # run from profile.top
+
+[profile.top]                   # real top speeds in m/s; the top gaits are these scaled (style/profile.toml [speed])
+ground = 11                     # estimate: a dash of about 40 km/h
 
 [profile.young]
 mass = 0.3                      # estimate: a kit a few weeks old
@@ -66,11 +69,6 @@ kin = "flee"
 name = "zigzag"
 with = { mob = "european_rabbit" }
 what = "Flees in a zigzag, the white scut flashing; the game makes it by turning the mob, and the flee template has no key for it"
-
-[[wish]]
-name = "dash_speed"
-with = { mob = "european_rabbit" }
-what = "The real dash is about 10 blocks a second; the run's natural speed is 2.6. Needs a faster bound clip"
 
 [[wish]]
 name = "groom"

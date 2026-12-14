@@ -16,9 +16,14 @@ defence = ["size", "claws"]
 senses = { sight = "fair", eyes = "front", hearing = "good" }   # smell is its best sense: scent, later
 
 [profile.moves]
-ground = { walk = 0.5, run = 1.9 }   # natural speeds; a real bear charges far faster: see wish
-climb  = { climb = 0.4 }        # estimate: young bears climb; slow
-swim   = { swim = 1.0 }         # behaviour.md: about 1 m/s
+ground = { walk = 0.5, run = 7.9 }   # run from profile.top
+climb = { climb = 0.43 }        # climb from profile.top
+swim = { swim = 0.86 }          # swim from profile.top
+
+[profile.top]                   # real top speeds in m/s; the top gaits are these scaled (style/profile.toml [speed])
+ground = 13                     # estimate: a charge of about 13 m/s over a short distance
+climb = 0.5                     # estimate: young bears climb; slow
+swim = 1                        # behaviour.md: about 1 m/s
 
 [profile.forms.old]
 mass = 300                      # estimate
@@ -113,11 +118,6 @@ death  = { how = "A long groan" }
 eat    = { how = "Chewing and snuffling", clip = "eat_ground" }
 step   = { how = "Heavy soft pads" }
 splash = { how = "A pounce into water", clip = "pounce" }
-
-[[wish]]
-name = "charge_speed"
-with = { mob = "bear" }
-what = "A bear charges at about 13 m/s over a short distance; its run clip's natural speed is 1.9 blocks a second, so it catches nothing that runs. Needs a faster run or a charge gait"
 
 [[wish]]
 name = "dig_out"

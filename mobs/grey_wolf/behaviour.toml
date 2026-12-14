@@ -15,7 +15,10 @@ defence = ["claws", "group"]
 senses = { sight = "good", eyes = "front", hearing = "good" }
 
 [profile.moves]
-ground = { walk = 0.6, trot = 1.7, run = 3.9 }   # all three natural
+ground = { walk = 0.6, trot = 1.7, run = 8.5 }   # run from profile.top
+
+[profile.top]                   # real top speeds in m/s; the top gaits are these scaled (style/profile.toml [speed])
+ground = 15                     # behaviour.md: a gallop up to about 15 m/s in bursts
 
 [profile.forms.old]
 mass = 38                       # estimate

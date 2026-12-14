@@ -15,7 +15,10 @@ defence = ["size", "horns"]
 senses = { sight = "poor", eyes = "side", hearing = "good" }   # short-sighted; ears turn to every sound
 
 [profile.moves]
-ground = { walk = 0.5, trot = 1.3, run = 2.8 }   # the gaits' natural speeds
+ground = { walk = 0.5, trot = 1.3, run = 7.8 }   # run from profile.top
+
+[profile.top]                   # real top speeds in m/s; the top gaits are these scaled (style/profile.toml [speed])
+ground = 12.5                   # estimate: about 45 km/h
 
 [profile.forms.old]
 mass = 2200                     # estimate

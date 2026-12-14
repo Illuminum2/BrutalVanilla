@@ -15,7 +15,10 @@ defence = ["size", "horns", "group"]
 senses = { sight = "fair", eyes = "side", hearing = "good" }   # estimate
 
 [profile.moves]
-ground = { walk = 0.7, trot = 1.4, run = 2.5 }   # the gaits' natural speeds
+ground = { walk = 0.7, trot = 1.4, run = 8.2 }   # run from profile.top
+
+[profile.top]                   # real top speeds in m/s; the top gaits are these scaled (style/profile.toml [speed])
+ground = 14                     # behaviour.md: gallops up to roughly 14 m/s
 
 [profile.forms.female]
 sex = "female"
@@ -100,11 +103,6 @@ what = "The herd turns to face hunters in a ring, calves inside; a hunter must s
 name = "wallow_place"
 with = { mob = "bison" }
 what = "Wallows only on dirt, sand or gravel; no place for a dust bath, so it wallows anywhere now and then"
-
-[[wish]]
-name = "speed"
-with = { mob = "bison" }
-what = "The run's natural speed (2.5) is far below a real bison's gallop; a faster run clip would let it outrun a player"
 
 [[wish]]
 name = "breed"

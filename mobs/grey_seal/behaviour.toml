@@ -16,8 +16,12 @@ defence = ["size", "claws"]
 senses = { sight = "good", eyes = "front", hearing = "good" }   # estimate
 
 [profile.moves]
-ground = { walk = 0.5, run = 1.1 }   # natural speeds, as behaviour.md gives
-swim = { swim = 2.0 }                # behaviour.md: about 2
+ground = { walk = 0.5, run = 1.3 }   # run from profile.top
+swim = { swim = 4.3 }           # swim from profile.top
+
+[profile.top]                   # real top speeds in m/s; the top gaits are these scaled (style/profile.toml [speed])
+ground = 1.5                    # estimate: longer heaves; behaviour.md gives about 1.1
+swim = 5                        # estimate: behaviour.md cruises about 2; bursts faster
 
 [profile.forms]
 female = { sex = "female", mass = 155 }   # estimate

@@ -15,7 +15,10 @@ defence = ["size"]              # estimate: kicks and bites; no defence name for
 senses = { sight = "good", eyes = "side", hearing = "good" }   # the long ears; estimate
 
 [profile.moves]
-ground = { walk = 0.9, run = 4.1 }   # the gaits' natural speeds
+ground = { walk = 0.9, run = 7.6 }   # run from profile.top
+
+[profile.top]                   # real top speeds in m/s; the top gaits are these scaled (style/profile.toml [speed])
+ground = 12                     # estimate: a short gallop when pushed
 
 [profile.young]
 mass = 60                       # estimate: a foal of a few months (20 to 30 kg at birth)

@@ -16,7 +16,10 @@ defence = ["size", "tusks", "group"]
 senses = { sight = "fair", eyes = "side", hearing = "good" }   # estimate
 
 [profile.moves]
-ground = { walk = 1.5, run = 4.6 }   # the gaits' natural speeds; behaviour.md: about 1.5 and up to 6
+ground = { walk = 1.5, run = 5.2 }   # run from profile.top
+
+[profile.top]                   # real top speeds in m/s; the top gaits are these scaled (style/profile.toml [speed])
+ground = 6                      # behaviour.md: the amble up to about 6
 
 [profile.forms.female]
 sex = "female"

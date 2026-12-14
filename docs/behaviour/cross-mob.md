@@ -35,6 +35,8 @@ fixed in one place.
    hind's 5.6; rabbit run 2.6 against about 10). Proposed: a plan states
    the speeds the animal is meant to have, and the lab reports clips whose
    natural speed is far from it. Until then the web cannot be tuned.
+   *Resolved 2026-12-14:* plans state real top speeds (`profile.top`),
+   scaled by one rule against the player; `speeds` lists the clips to re-time.
 2. **Where animals live is not in the web.** The tiger takes 76
    rows, the polar bear 70, the ocelot 53, the golden eagle 50. Spawning is separate by
    decision, so in play most of these pairs never meet. The report should
@@ -43,6 +45,7 @@ fixed in one place.
 3. **A flier is never caught on the ground.** Chicken and capercaillie
    count as safe from every ground hunter because they have a `fly` mode.
    Proposed: a move mode can be marked as an escape only (short, low).
+   *Resolved 2026-12-14:* `profile.escape`, set for both.
 4. **Threats are weighed by mass only.** A skunk or badger gives way to
    anything heavier although its `bold` says otherwise. Proposed: weigh
    `bold` and defences into who gives way.

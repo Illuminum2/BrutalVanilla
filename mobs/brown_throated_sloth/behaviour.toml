@@ -18,9 +18,14 @@ defence = ["claws"]
 senses = { sight = "poor", eyes = "front", hearing = "poor" }   # estimate
 
 [profile.moves]
-ground = { walk = 0.1 }         # natural speed of the belly crawl; no run
-climb = { climb = 0.1 }         # estimate: about as slow as the crawl
-swim = { swim = 0.3 }           # estimate: swims faster than it crawls
+ground = { walk = 0.06 }        # walk from profile.top; the belly crawl; no run
+climb = { climb = 0.26 }        # climb from profile.top
+swim = { swim = 0.43 }          # swim from profile.top
+
+[profile.top]                   # real top speeds in m/s; the top gaits are these scaled (style/profile.toml [speed])
+ground = 0.07                   # behaviour.md: 0.05 to 0.07 m/s on the ground
+climb = 0.3                     # estimate: slow, but faster than the crawl
+swim = 0.5                      # estimate: swims faster than it crawls
 
 [profile.forms.male]            # the orange shoulder patch
 sex = "male"

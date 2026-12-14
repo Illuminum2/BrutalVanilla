@@ -16,8 +16,12 @@ defence = ["size", "armour", "claws"]
 senses = { sight = "good", eyes = "front", hearing = "fair" }   # estimate
 
 [profile.moves]
-ground = { walk = 0.4, run = 1.0 }   # natural speeds; behaviour.md gives about 0.8 for the walk
-swim = { swim = 1.5 }                # estimate: no stride
+ground = { walk = 0.4, run = 3.4 }   # run from profile.top
+swim = { swim = 6.2 }           # swim from profile.top
+
+[profile.top]                   # real top speeds in m/s; the top gaits are these scaled (style/profile.toml [speed])
+ground = 4                      # estimate: a short gallop or high-walk dash
+swim = 8                        # estimate: a burst of about 30 km/h
 
 [profile.forms]
 old = { mass = 600, bold = 0.9 }     # estimate: the big old male
@@ -115,7 +119,7 @@ what = "Clips for hauling out onto the bank and sliding back in (change_mode); t
 [[wish]]
 name = "lunge_speed"
 with = { mob = "crocodile" }
-what = "A lunge gait or speed out of the water: the run's natural 1.0 is so slow the food web says it never catches a grazer standing in the shallows by ambush"
+what = "A lunge out of the water: the food web counts the shallows as ground, where its run (3.4) is too slow to ambush a deer or moose standing at the edge"
 
 [[wish]]
 name = "drink_at_the_edge"

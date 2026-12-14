@@ -16,8 +16,12 @@ defence = ["claws"]
 senses = { sight = "fair", eyes = "front", hearing = "good" }   # estimate
 
 [profile.moves]
-ground = { walk = 0.2, run = 1.4 }   # natural speeds; behaviour.md gives up to about 3 for the bound
-swim = { swim = 1.0 }                # behaviour.md: about 1 m/s, faster in short bursts
+ground = { walk = 0.5, run = 2.6 }   # run from profile.top; walk raised to behaviour.md's 0.5 to 1 m/s
+swim = { swim = 2.6 }           # swim from profile.top
+
+[profile.top]                   # real top speeds in m/s; the top gaits are these scaled (style/profile.toml [speed])
+ground = 3                      # behaviour.md: bounds at up to about 3 m/s
+swim = 3                        # estimate: behaviour.md: about 1 m/s, faster in short bursts
 
 [profile.young]
 bold = 0.1

@@ -18,9 +18,14 @@ defence = ["beak", "group"]
 senses = { sight = "keen", eyes = "side", hearing = "fair" }
 
 [profile.moves]
-ground = { walk = 0.3 }         # natural speed; behaviour.md gives 0.5 to 1
-swim = { swim = 0.6 }           # estimate: paddling
-fly = { fly = 10.0, glide = 9.0 }   # behaviour.md: flight about 10 blocks a second; glide an estimate
+ground = { walk = 0.86 }        # walk from profile.top
+swim = { swim = 0.86 }          # swim from profile.top
+fly = { fly = 7.6, glide = 6.5 }   # fly from profile.top; glide an estimate
+
+[profile.top]                   # real top speeds in m/s; the top gaits are these scaled (style/profile.toml [speed])
+ground = 1                      # behaviour.md: walks 0.5 to 1
+swim = 1                        # estimate: paddling
+fly = 12                        # estimate: about 40 km/h
 
 [profile.young]
 mass = 0.3                      # estimate: a downy chick walking about the colony

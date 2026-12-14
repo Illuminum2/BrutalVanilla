@@ -15,7 +15,10 @@ defence = ["group"]             # the horns are for rivals, not hunters; estimat
 senses = { sight = "keen", eyes = "side", hearing = "good" }   # open steppe; estimate
 
 [profile.moves]
-ground = { walk = 0.7, trot = 1.7, run = 3.2 }   # the gaits' natural speeds
+ground = { walk = 0.7, trot = 1.7, run = 10.3 }   # run from profile.top
+
+[profile.top]                   # real top speeds in m/s; the top gaits are these scaled (style/profile.toml [speed])
+ground = 22                     # behaviour.md: about 80 km/h
 
 [profile.forms.female]
 sex = "female"
@@ -94,8 +97,3 @@ what = "Ewes calve together within days in spring; calves lie hidden their first
 name = "outrun"
 with = { archetype = "pack_hunter" }
 what = "The herd runs as one across open ground and outlasts wolves; the hunters catch calves and the weak"
-
-[[wish]]
-name = "speed"
-with = { mob = "saiga_antelope" }
-what = "The run's natural speed (3.2) is far below a real saiga's (up to about 20 blocks a second); a faster run clip is needed for it to outrun hunters"

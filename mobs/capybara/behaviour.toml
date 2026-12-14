@@ -16,8 +16,12 @@ defence = ["group"]
 senses = { sight = "fair", eyes = "side", hearing = "good" }
 
 [profile.moves]
-ground = { walk = 0.2, run = 1.1 }   # natural speeds; the real walk is about 1 block a second (wish below)
-swim = { swim = 1.0 }           # estimate: a slow dog paddle
+ground = { walk = 0.9, run = 6.8 }   # run from profile.top; walk raised to the real walk of about 1
+swim = { swim = 1.3 }           # swim from profile.top
+
+[profile.top]                   # real top speeds in m/s; the top gaits are these scaled (style/profile.toml [speed])
+ground = 9.7                    # estimate: about 35 km/h in a dash to water
+swim = 1.5                      # estimate: a slow dog paddle
 
 [profile.forms.female]
 sex = "female"
@@ -92,11 +96,6 @@ group = "flee"                  # at one bark the group runs for the water
 name = "wallow"
 with = { mob = "capybara" }
 what = "Lying down and rolling in mud on the bank (planned clip wallow), and lying in the shallows to sleep: rest can name a place, not a zone"
-
-[[wish]]
-name = "walk_speed"
-with = { mob = "capybara" }
-what = "The walk clip's natural speed is 0.24 blocks a second; the real walk is about 1. A walk with a longer stride is needed"
 
 [[wish]]
 name = "not_into_their_water"

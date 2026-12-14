@@ -16,7 +16,10 @@ defence = ["claws", "group"]    # the club counts as claws, as the player's weap
 senses = { sight = "good", eyes = "front", hearing = "good" }   # estimate: the big ears
 
 [profile.moves]
-ground = { walk = 0.6, stalk = 0.26, run = 2.0 }   # walk and run natural; stalk from behaviour.md
+ground = { walk = 0.6, stalk = 0.26, run = 5.8 }   # run from profile.top; stalk from behaviour.md
+
+[profile.top]                   # real top speeds in m/s; the top gaits are these scaled (style/profile.toml [speed])
+ground = 7                      # estimate: a monster; a little faster than the player's sprint
 
 [profile.young]                 # the card has no young and behaviour.md none; the checker requires one
 mass = 10                       # estimate

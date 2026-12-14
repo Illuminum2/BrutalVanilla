@@ -15,7 +15,10 @@ defence = ["size", "group"]     # the kick; estimate
 senses = { sight = "good", eyes = "side", hearing = "good" }   # estimate
 
 [profile.moves]
-ground = { walk = 1.0, trot = 3.1, run = 6.3 }   # the gaits' natural speeds
+ground = { walk = 1.0, trot = 3.1, run = 8.2 }   # run from profile.top
+
+[profile.top]                   # real top speeds in m/s; the top gaits are these scaled (style/profile.toml [speed])
+ground = 14                     # behaviour.md: a gallop up to about 14
 
 [profile.young]
 mass = 80                       # estimate: a foal of a few months (about 45 kg at birth)

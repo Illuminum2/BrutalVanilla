@@ -17,8 +17,12 @@ defence = []                    # the male's venom spur has no defence name (see
 senses = { sight = "poor", eyes = "side", hearing = "fair" }   # eyes and ears shut under water
 
 [profile.moves]
-ground = { walk = 0.2, run = 0.6 }   # natural speeds; behaviour.md gives 0.3 and up to 1
-swim = { swim = 0.4 }           # behaviour.md: about 0.4 cruising
+ground = { walk = 0.3, run = 0.95 }   # run from profile.top; walk raised to behaviour.md's 0.3
+swim = { swim = 0.86 }          # swim from profile.top
+
+[profile.top]                   # real top speeds in m/s; the top gaits are these scaled (style/profile.toml [speed])
+ground = 1.1                    # behaviour.md: 0.2 to 1.1 m/s on a treadmill
+swim = 1                        # estimate: behaviour.md cruises about 0.4
 
 [profile.young]
 mass = 1                        # estimate: out of the burrow at about 80 % of adult length

@@ -16,8 +16,12 @@ defence = []
 senses = { sight = "fair", eyes = "side", hearing = "fair" }   # estimate: sees movement well, hears calls
 
 [profile.moves]
-ground = { walk = 0.8, run = 2.1 }   # natural speeds: short hops and long leaps
-swim = { swim = 0.5 }           # estimate: frog kicks
+ground = { walk = 0.8, run = 1.7 }   # run from profile.top
+swim = { swim = 0.86 }          # swim from profile.top
+
+[profile.top]                   # real top speeds in m/s; the top gaits are these scaled (style/profile.toml [speed])
+ground = 2                      # estimate: a run of long leaps
+swim = 1                        # estimate: frog kicks
 
 [profile.young]
 mass = 0.002                    # estimate: a tadpole

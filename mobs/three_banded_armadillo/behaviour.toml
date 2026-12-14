@@ -18,7 +18,10 @@ defence = ["armour"]            # the only armadillo that closes into a full bal
 senses = { sight = "poor", eyes = "side", hearing = "fair" }   # estimate: forages by nose
 
 [profile.moves]
-ground = { walk = 0.3, run = 0.8 }   # natural speeds
+ground = { walk = 0.3, run = 1.7 }   # run from profile.top
+
+[profile.top]                   # real top speeds in m/s; the top gaits are these scaled (style/profile.toml [speed])
+ground = 2                      # estimate
 
 [profile.young]
 mass = 0.3                      # estimate: a pup a few weeks old

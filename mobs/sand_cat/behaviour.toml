@@ -15,7 +15,10 @@ defence = ["claws"]
 senses = { sight = "good", eyes = "front", hearing = "keen" }   # hunts by ear
 
 [profile.moves]
-ground = { walk = 0.4, stalk = 0.1, run = 2.2 }   # walk and run natural; stalk from behaviour.md (played by time)
+ground = { walk = 0.4, stalk = 0.1, run = 7.3 }   # run from profile.top; stalk from behaviour.md (played by time)
+
+[profile.top]                   # real top speeds in m/s; the top gaits are these scaled (style/profile.toml [speed])
+ground = 11                     # behaviour.md: sprints up to about 30 to 40 km/h
 
 [profile.young]
 mass = 0.6                      # estimate: a kitten met at the burrow

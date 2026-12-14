@@ -16,7 +16,10 @@ defence = ["size", "claws"]     # the forward kick with the big toe's claw
 senses = { sight = "keen", eyes = "side", hearing = "fair" }   # estimate: huge eyes, watches the savanna
 
 [profile.moves]
-ground = { walk = 1.0, run = 6.7 }   # the gaits' natural speeds
+ground = { walk = 1.0, run = 9.7 }   # run from profile.top
+
+[profile.top]                   # real top speeds in m/s; the top gaits are these scaled (style/profile.toml [speed])
+ground = 19.4                   # estimate: about 70 km/h
 
 [profile.forms.female]
 sex = "female"

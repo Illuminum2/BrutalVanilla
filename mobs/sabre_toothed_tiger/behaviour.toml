@@ -16,7 +16,10 @@ defence = ["size", "claws"]
 senses = { sight = "good", eyes = "front", hearing = "good" }
 
 [profile.moves]
-ground = { walk = 0.4, stalk = 0.15, run = 2.7 }   # walk and run natural; stalk has no stride: estimate
+ground = { walk = 0.4, stalk = 0.15, run = 7.6 }   # run from profile.top; stalk has no stride: estimate
+
+[profile.top]                   # real top speeds in m/s; the top gaits are these scaled (style/profile.toml [speed])
+ground = 12                     # estimate: heavy; a short rush
 
 [profile.forms.old]
 mass = 260                      # estimate
