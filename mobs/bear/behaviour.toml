@@ -1,177 +1,135 @@
-# Bear (brown bear): behaviour plan. Draft-1 exemplar (docs/behaviour/design.md); nothing reads it yet.
-# The animal is described in behaviour.md and the card (mob.toml); this file only says what the
-# game does with it. Lines marked `# estimate` are general knowledge, not from the card.
-# Fish come from the water_catch source; no fish mob is looked for.
+# Brown bear: behaviour plan (docs/behaviour/plan-format.md). Nothing reads it yet.
+# The animal is described in behaviour.md and the card (mob.toml); this file says what the game
+# does with it. Lines marked `# estimate` are general knowledge, not from the card.
 
-archetype = "bold_omnivore"
+archetype = "omnivore"
 
 [profile]
-mass = 250                      # estimate (females 150, males 200 to 400 kg)
-forms = { old = { mass = 300 } }   # estimate
-kinds = ["mammal", "carnivore", "bear"]
-zones = ["ground", "shallows", "water", "tree"]
-social = { form = "alone", size = [1, 1] }   # a mother with cubs is a family; no cub form exists
-active = "any"
-bold = 0.8                      # warns (rear) rather than flees; attacks when a player stays
-defence = ["size", "bite"]
-tier = "common"
+mass = 250                      # estimate (males 200 to 350 kg in Europe)
+sex = "any"
+kinds = ["mammal", "carnivore"]
+zones = ["shallows"]
+social = { form = "alone" }
+active = "dusk"
+bold = 0.7
+defence = ["size", "claws"]
+senses = { sight = "fair", eyes = "front", hearing = "good" }   # smell is its best sense: scent, later
 
 [profile.moves]
-ground = { walk = 1.25, run = 9.0 }   # walk from behaviour.md; run estimate (real up to about 13 m/s)
-water = { swim = 1.0 }                # behaviour.md
-tree = { climb = 0.7 }                # behaviour.md (clip speed)
+ground = { walk = 0.5, run = 1.9 }   # natural speeds; a real bear charges far faster: see wish
+climb  = { climb = 0.4 }        # estimate: young bears climb; slow
+swim   = { swim = 1.0 }         # behaviour.md: about 1 m/s
 
-[profile.senses]
-sight = { range = 20, angle = 220 }   # estimate: poor-ish sight
-hearing = 32                          # estimate
-smell = 64                            # estimate: its best sense; unused until the scent channel exists
+[profile.forms.old]
+mass = 300                      # estimate
+bold = 0.8
+
+[profile.young]
+mass = 10                       # estimate: a cub in its first summer
+follows = "main"
+months = 30                     # estimate: two and a half years with the mother
+defence = []
 
 [[diet]]
-source = "water_catch"
-where = ["shallows"]
-how = "wait_and_pounce"
+source = "fruit"
 
 [[diet]]
-source = "berries"
+source = "roots"
+
 [[diet]]
-source = "grass"                # spring grazing; estimate. No graze clip: plays eat_ground
-[[diet]]
-source = "roots"                # estimate. No dig clip
+source = "insects"
+where = ["ground"]
+
 [[diet]]
 source = "carrion"
-takes_over = true               # drives smaller predators off their kills
 
 [[diet]]
 takes = "animal"
-mass = [2, 120]                 # estimate: marmots, calves and hinds; rarely a full stag
+mass = [1, 250]                 # estimate: fish and marmots to deer and calves
 where = ["ground", "shallows"]
 how = "rush"
+prefers = [{ mob = "red_deer" }]
 
-[behaviours.wander]
-template = "wander"
-gait = "walk"
-state = "moving"
-starts = { idle = true }
+[seasons]
+denning = "winter"              # estimate: November to April
+hyperphagia = "autumn"
 
 [behaviours.forage]
-template = "feed_at_source"
-source = ["berries", "grass", "carrion"]
-action = "eat_ground"
-state = "feeding"
-hold = [10, 60]
-starts = { hunger_above = 0.3 }
+feed = { action = "eat_ground" }
+source = "fruit"
 
 [behaviours.fish]
-template = "fish_at_source"
+template = "wait_and_strike"
+wait = { action = "pounce" }
+finish = { action = "eat_ground" }
 source = "water_catch"
-action = "pounce"               # waiting low in the current is the loop; the leap pins the fish
-state = "feeding"
-hold = [10, 90]
-starts = { hunger_above = 0.3, in_zone = "shallows", water = "flowing" }   # salmon streams; estimate
-then = "carry_catch"
-
-[behaviours.carry_catch]
-template = "carry_prey"
-gait = "walk"
-state = "carrying"
-to = "bank"
-then = "eat_catch"
-
-[behaviours.eat_catch]
-template = "eat_kill"
-action = "eat_ground"
-state = "feeding"
-hold = [8, 20]
+starts = { all = [{ hunger_above = 0.4 }, { in_zone = "shallows" }, { season = "autumn" }] }
 
 [behaviours.hunt]
-template = "rush_prey"          # no stalk: a short charge at prey that is close
-chase_gait = "run"
-chase_max = 40
-finish = "attack"               # the swipe; the hit at the mark `hit`
-state = "attacking"
-starts = { hunger_above = 0.7, prey_within = 16 }
-ends = { or_chase_beyond = 40, or_time = 20 }
-sends = "noise"
+finish = { action = "attack" }
+
+[behaviours.eat_kill]
+eat = { action = "eat_ground" }
 
 [behaviours.warn]
-template = "warn_display"
-action = "rear"                 # the warning; with = []
-state = "displaying"
-hold = [2, 6]
-starts = { threat_within = 10, threat_mass_below = 400 }
-sends = "threat"
+display = { action = "rear" }
 
 [behaviours.defend]
-template = "defend"
-gait = "run"
-finish = "attack"
-state = "attacking"
-starts = { threat_stays_after = "warn", or_hurt = true }
-ends = { threat_beyond = 16 }
-
-[behaviours.rub]
-template = "mark_at_tree"
-action = "rub"
-state = "displaying"
-hold = [4, 12]
-starts = { at_place = "tree_trunk", idle = true }
-
-[behaviours.climb]
-template = "climb_tree"
-gait = "climb"
-state = "moving"
-starts = { rare = true }        # brown bears climb little; no reason modelled
-mode = "climb"
-
-[behaviours.swim]
-template = "cross_water"
-gait = "swim"
-state = "moving"
-starts = { path_through = "water" }
+strike = { action = "attack" }
+bluff = 0.5                     # estimate: many charges stop short
 
 [behaviours.sleep]
-template = "rest"
-action = "sleep"
-state = "asleep"
-hold = [120, 900]
-starts = { tired_above = 0.6 }
+hold = { action = "sleep" }
 
-[behaviours.hibernate]
-template = "hibernate"          # winter in a den; estimate. Needs seasons and a den place
-state = "asleep"
-where = "den"
+[behaviours.rub]
+template = "pastime"
+act = { action = "rub" }
+at = "tree"
+starts = { all = [{ idle = true }, { now_and_then = 10 }] }
+
+[behaviours.climb]
+template = "climb"
+move = { gait = "climb" }
+to = "tree"
+starts = { any = [{ all = [{ form_is = "young" }, { threat_within = 16 }] }, { all = [{ idle = true }, { now_and_then = 30 }] }] }
+
+[behaviours.cross]
+template = "cross_water"
+move = { gait = "swim" }
+starts = { path_through = "water" }
+
+[behaviours.den]
+template = "hibernate"
+hold = { action = "sleep" }
+at = "den"
+starts = { season = "denning" }
 
 [sounds]
-warn  = { how = "A loud huff and a jaw pop at the top of the rear", at = { clip = "rear", time = 1.25 } }
-roar  = { how = "A deep growling roar when charging" }   # estimate; the roar's courting signal is wrong here
-hurt  = { how = "A bawl" }
-death = { how = "A long groan" }
-eat   = { how = "Wet tearing and crunching", at = { clip = "eat_ground", time = 1.05 } }
-splash = { how = "Heavy plunge of both front paws", at = { clip = "pounce", time = 2.0 } }   # time: after the loop; a guess
-step  = { how = "Heavy padded footfalls" }
-sleep = { how = "Slow deep breathing, a snore" }
-contact = { how = "A mother's low grunt to her cubs" }   # estimate; no cub form yet
-
-[signals]
-# Reactions that differ from the default:
-food = "Comes to any carcass in range, takes it over from anything lighter"
-alarm = "Ignores it"
-distress = "Comes if hungry and the sender is within its diet"
-
-[[interaction]]
-name = "take_over_kill"
-roles = { a = "self", b = "any mob in state feeding at a carcass, mass below self" }
-starts = { signal = "food" }    # the bear's side; b agrees by its own selector (give way)
-steps = ["approach (walk)", "a: rear (threat at b)", "b: give way", "a: eat_kill"]
+threat = { how = "Huffs, jaw popping and a low growl", clip = "rear" }
+roar   = { how = "A deep roar at a rival or a threat that stays", signal = "threat", loud = "loud" }
+contact = { how = "A mother's grunt to her cubs" }
+hurt   = { how = "A bawl" }
+death  = { how = "A long groan" }
+eat    = { how = "Chewing and snuffling", clip = "eat_ground" }
+step   = { how = "Heavy soft pads" }
+splash = { how = "A pounce into water", clip = "pounce" }
 
 [[wish]]
-with = "#ambush_hunter"
-what = "A lynx at a kill gives way when the bear comes, and comes back when it has gone"
+name = "charge_speed"
+with = { mob = "bear" }
+what = "A bear charges at about 13 m/s over a short distance; its run clip's natural speed is 1.9 blocks a second, so it catches nothing that runs. Needs a faster run or a charge gait"
 
 [[wish]]
-with = "#colony_burrower"
-what = "The bear can dig a marmot out of its burrow; needs a dig clip and reach into the burrow zone"
+name = "dig_out"
+with = { archetype = "burrower" }
+what = "Digs marmots out of their burrows (template dig_out); there is no dig clip, so this waits for one"
 
 [[wish]]
-with = "bear"
-what = "A mother with one to three cubs that follow her and climb when threatened; needs a cub form"
+name = "salmon_run"
+with = { kind = "fish" }
+what = "Waits at a rapid for leaping fish in autumn; needs a fish mob or the water_catch source to come in runs"
+
+[[answer]]
+wish = "eurasian_lynx.kill_under_cover"
+taken = true
+how = "The bear's carrion diet and the food signal (eats_it, heavier) bring it to a lynx's kill, and the lynx gives way"

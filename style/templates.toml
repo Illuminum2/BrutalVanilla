@@ -62,7 +62,7 @@ slice = "alone"
 does = "Lies up or sleeps by tiredness and time of day, at a place if one is named"
 state = { in = "resting", hold = "asleep", out = "resting" }
 slots.hold = { takes = ["action"], required = true, means = "The resting or sleeping action; its loop is the sleep" }
-numbers = { hold = [60, 300] }
+numbers = { time = [60, 300] }
 names = { at = "place" }
 
 [pastime]

@@ -1,0 +1,826 @@
+#!/usr/bin/env python3
+"""Check mob behaviour plans and derive what they mean together (docs/behaviour/plan-format.md).
+
+    behaviour_check.py check [<id> ...]   every plan, or the named ones, against the vocabularies
+                                          and the mob's card and play data
+    behaviour_check.py web                the derived food web as a markdown table, then odd pairs
+    behaviour_check.py wishes             the ledger of every wish and the plans it fits
+    behaviour_check.py signals            for each signal a plan sends, who reacts and how
+
+Standard library only. Nothing here runs behaviour; it reads files and reports.
+"""
+import json
+import sys
+import tomllib
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+PLAN_KEYS = {"archetype", "profile", "diet", "seasons", "behaviours", "sounds", "reactions",
+             "interaction", "wish", "answer", "scenario"}
+PROFILE_REQUIRED = {"mass", "sex", "kinds", "moves", "senses", "social", "active", "bold", "defence", "young"}
+PROFILE_KEYS = PROFILE_REQUIRED | {"zones", "forms"}
+FORM_KEYS = {"sex", "mass", "defence", "bold"}
+YOUNG_KEYS = {"mass", "follows", "months", "defence", "bold"}
+COMMON_KEYS = {"template", "state", "starts", "ends", "sends", "wake", "wake_above", "steps"}
+SLOT_KEYS = {"action", "gesture", "gait", "until"}
+PHASES = {"in", "hold", "out"}
+WAKES = {"release", "hurry"}
+TIMES_OF_DAY = {"day", "night", "dusk", "dawn"}
+ALARM_KINDS = {"ground", "aerial"}
+ROLES = {"self", "other", "both", "lighter", "heavier"}
+OTHER_KEYS = {"same_species", "mob", "kind", "sex", "state", "mass_within", "same_group"}
+LOUD = {"quiet", "normal", "loud", "far"}
+RELATIONS = ["about_me", "it_can_take_me", "i_can_take_it", "eats_it", "group", "kin", "other"]
+# Zones a prey can escape into when its hunter cannot follow.
+REFUGE_ZONES = {"burrow", "water", "deep", "tree", "air", "cliff"}
+# Zones that are not a mode's own, and the mode whose speed counts in them.
+ZONE_MODE = {"shallows": "ground", "cliff": "ground", "deep": "swim", "perch": "fly"}
+GROUPED = {"family", "herd", "colony"}
+YOUNG_SPEED = 0.7          # a young animal's top speed against its parent's (estimate)
+SPEED_SLACK = 1.5          # a plan's gait speed may differ from the natural speed by this factor
+
+
+def load_toml(path):
+    with open(path, "rb") as f:
+        return tomllib.load(f)
+
+
+class Vocab:
+    """The names a plan may use, from style/."""
+
+    def __init__(self, root):
+        style = root / "style"
+        sig = load_toml(style / "signals.toml")
+        self.signals, self.reactions = sig["signal"], sig["reaction"]
+        self.sounds = load_toml(style / "sounds.toml")
+        self.conditions = load_toml(style / "conditions.toml")
+        self.sources = load_toml(style / "sources.toml")
+        places = load_toml(style / "places.toml")
+        self.zones, self.places = places["zone"], places["place"]
+        self.profile = load_toml(style / "profile.toml")
+        self.templates = load_toml(style / "templates.toml")
+        self.archetypes = load_toml(style / "archetypes.toml")
+        self.mode_zone = {m: v["zone"] for m, v in self.profile["mode"].items()}
+
+    def names(self, part):
+        return set(self.profile[part])
+
+
+class Card:
+    """What a mob's card and play data say it can play."""
+
+    def __init__(self, folder):
+        mob = folder.name
+        card = load_toml(folder / "mob.toml")
+        self.forms = set(card.get("forms", {}))
+        self.clips = {}
+        play = folder / f"{mob}.play.json"
+        if play.exists():
+            for name, clip in json.loads(play.read_text(encoding="utf-8"))["clips"].items():
+                self.clips.setdefault(clip.get("of", name), clip)
+
+    def of(self, kind):
+        return {n for n, c in self.clips.items() if c["play"] == kind}
+
+    def natural_speed(self, gait):
+        clip = self.clips.get(gait, {})
+        return clip["stride"] / clip["length"] if "stride" in clip else None
+
+
+def plan_ids(root):
+    return sorted(p.parent.name for p in (root / "mobs").glob("*/behaviour.toml"))
+
+
+def merged_behaviours(plan, vocab):
+    """The plan's behaviours over its archetype's: key by key, `name = false` drops one."""
+    base = vocab.archetypes.get(plan.get("archetype"), {}).get("behaviours", {})
+    own = plan.get("behaviours", {})
+    out = {}
+    for name in list(base) + [n for n in own if n not in base]:
+        mine = own.get(name)
+        if mine is False:
+            continue
+        if mine is None:
+            out[name] = dict(base[name])
+        elif name in base and mine.get("template", base[name].get("template")) == base[name].get("template"):
+            out[name] = {**base[name], **mine}
+        else:
+            out[name] = dict(mine)
+    return out
+
+
+class Checker:
+    """Checks one plan; collects problems as (level, file, key, text)."""
+
+    def __init__(self, root, vocab, mob, mobs):
+        self.root, self.vocab, self.mob, self.mobs = root, vocab, mob, mobs
+        self.folder = root / "mobs" / mob
+        self.file = f"mobs/{mob}/behaviour.toml"
+        self.problems = []
+        self.card = Card(self.folder)
+        self.played = set()
+
+    def error(self, key, text):
+        self.problems.append(("error", self.file, key, text))
+
+    def warn(self, key, text):
+        self.problems.append(("warning", self.file, key, text))
+
+    def run(self):
+        try:
+            plan = load_toml(self.folder / "behaviour.toml")
+        except tomllib.TOMLDecodeError as e:
+            self.error("", f"not valid TOML: {e}")
+            return self.problems
+        self.plan = plan
+        for key in plan:
+            if key not in PLAN_KEYS:
+                self.error(key, "not a section of a plan")
+        if plan.get("archetype") not in self.vocab.archetypes:
+            self.error("archetype", f"{plan.get('archetype')!r} is not in style/archetypes.toml")
+        self.check_profile(plan.get("profile", {}))
+        self.check_diet(plan.get("diet", []))
+        self.seasons = set(plan.get("seasons", {})) | self.vocab.names("season")
+        for name, value in plan.get("seasons", {}).items():
+            for s in value if isinstance(value, list) else [value]:
+                self.expect(s in self.vocab.names("season"), f"seasons.{name}", f"{s!r} is not a calendar season")
+        own = plan.get("behaviours", {})
+        for name, value in own.items():
+            if value is False and name not in self.vocab.archetypes.get(plan.get("archetype"), {}).get("behaviours", {}):
+                self.error(f"behaviours.{name}", "dropped, but the archetype has no behaviour of that name")
+        self.behaviours = merged_behaviours(plan, self.vocab)
+        self.interactions = {i.get("name"): i for i in plan.get("interaction", [])}
+        for name, b in self.behaviours.items():
+            self.check_behaviour(f"behaviours.{name}", b)
+        self.check_sounds(plan.get("sounds", {}))
+        self.check_reactions(plan.get("reactions", {}))
+        for i, inter in enumerate(plan.get("interaction", [])):
+            self.check_interaction(f"interaction[{i}]", inter)
+        self.check_wishes(plan)
+        self.check_coverage()
+        return self.problems
+
+    def expect(self, ok, key, text):
+        if not ok:
+            self.error(key, text)
+        return ok
+
+    # Profile and diet
+
+    def check_profile(self, p):
+        for key in PROFILE_REQUIRED - set(p):
+            self.error(f"profile.{key}", "missing")
+        for key in set(p) - PROFILE_KEYS:
+            self.error(f"profile.{key}", "not a profile field")
+        self.check_mass("profile.mass", p.get("mass"))
+        self.check_in("profile.sex", [p["sex"]] if "sex" in p else [], "sex")
+        self.check_in("profile.kinds", p.get("kinds", []), "kind")
+        self.check_in("profile.defence", p.get("defence", []), "defence")
+        self.check_in("profile.zones", p.get("zones", []), None, self.vocab.zones)
+        if "bold" in p:
+            self.check_fraction("profile.bold", p["bold"])
+        if "active" in p:
+            self.check_in("profile.active", [p["active"]], "active")
+        social = p.get("social", {})
+        if "social" in p and self.check_in("profile.social.form", [social.get("form")], "social"):
+            sized = self.vocab.profile["social"][social["form"]]["sized"]
+            if sized != ("size" in social):
+                self.error("profile.social.size", "needed for family, herd and colony" if sized else "only for family, herd and colony")
+        senses = p.get("senses", {})
+        if "senses" in p:
+            for sense in ("sight", "eyes", "hearing"):
+                self.check_in(f"profile.senses.{sense}", [senses.get(sense)], sense)
+            for key in set(senses) - {"sight", "eyes", "hearing"}:
+                self.error(f"profile.senses.{key}", "not a sense (smell comes with scent, later)")
+        gaits = self.card.of("gait")
+        for mode, speeds in p.get("moves", {}).items():
+            key = f"profile.moves.{mode}"
+            if not self.expect(mode in self.vocab.mode_zone, key, f"{mode!r} is not a movement mode"):
+                continue
+            if not self.expect(isinstance(speeds, dict) and speeds, key, "needs at least one gait and its speed"):
+                continue
+            for gait, speed in speeds.items():
+                if not self.expect(gait in gaits, f"{key}.{gait}", "not a gait of the play data"):
+                    continue
+                self.played.add(gait)
+                if not self.expect(isinstance(speed, (int, float)) and speed > 0, f"{key}.{gait}", "speed must be blocks per second"):
+                    continue
+                natural = self.card.natural_speed(gait)
+                if natural and not natural / SPEED_SLACK <= speed <= natural * SPEED_SLACK:
+                    self.warn(f"{key}.{gait}", f"{speed} is far from the gait's natural speed {natural:.1f}")
+        forms = p.get("forms", {})
+        for form in self.card.forms - set(forms):
+            self.error(f"profile.forms.{form}", "the card has this form; state what differs ({} if nothing)")
+        for form, f in forms.items():
+            key = f"profile.forms.{form}"
+            if not self.expect(form in self.card.forms, key, "not a form of the card"):
+                continue
+            for k in set(f) - FORM_KEYS:
+                self.error(f"{key}.{k}", "a form may set only sex, mass, defence and bold")
+            self.check_in(f"{key}.sex", [f["sex"]] if "sex" in f else [], "sex")
+            self.check_in(f"{key}.defence", f.get("defence", []), "defence")
+            if "mass" in f:
+                self.check_mass(f"{key}.mass", f["mass"])
+        young = p.get("young", {})
+        if "young" in p:
+            for k in {"mass", "follows", "months"} - set(young):
+                self.error(f"profile.young.{k}", "missing")
+            for k in set(young) - YOUNG_KEYS:
+                self.error(f"profile.young.{k}", "not a field of young")
+            if "mass" in young:
+                self.check_mass("profile.young.mass", young["mass"])
+            if "follows" in young:
+                self.expect(young["follows"] in {"main"} | self.card.forms, "profile.young.follows", "the form it follows: main or a form of the card")
+            self.check_in("profile.young.defence", young.get("defence", []), "defence")
+
+    def check_mass(self, key, mass):
+        self.expect(isinstance(mass, (int, float)) and mass > 0, key, "kilograms, a positive number")
+
+    def check_fraction(self, key, value):
+        return self.expect(isinstance(value, (int, float)) and 0 <= value <= 1, key, "a number from 0 to 1")
+
+    def check_in(self, key, names, part, table=None):
+        table = self.vocab.profile.get(part, {}) if table is None else table
+        ok = True
+        for name in names:
+            if name not in table:
+                self.error(key, f"{name!r} is not in the vocabulary")
+                ok = False
+        return ok
+
+    def check_diet(self, diet):
+        if not diet:
+            self.error("diet", "missing: a plan eats something")
+        for i, d in enumerate(diet):
+            key = f"diet[{i}]"
+            if "source" in d:
+                self.expect(d["source"] in self.vocab.sources, key, f"{d['source']!r} is not in style/sources.toml")
+                for k in set(d) - {"source", "where"}:
+                    self.error(f"{key}.{k}", "a source entry has only source and where")
+            elif d.get("takes") == "animal":
+                for k in {"mass", "where", "how"} - set(d):
+                    self.error(f"{key}.{k}", "missing")
+                for k in set(d) - {"takes", "mass", "where", "how", "never", "prefers", "own_species"}:
+                    self.error(f"{key}.{k}", "not a field of an animal diet")
+                m = d.get("mass")
+                self.expect(isinstance(m, list) and len(m) == 2 and 0 < m[0] < m[1], f"{key}.mass", "[least, most] kilograms")
+                self.check_in(f"{key}.how", [d.get("how")], "how")
+                for r, entries in (("never", d.get("never", [])), ("prefers", d.get("prefers", []))):
+                    for e in entries:
+                        self.check_selector(f"{key}.{r}", e)
+            else:
+                self.error(key, "either source = <source> or takes = \"animal\"")
+            self.check_in(f"{key}.where", d.get("where", []), None, self.vocab.zones)
+
+    def check_selector(self, key, e):
+        if not self.expect(isinstance(e, dict) and len(e) == 1, key, "one of { mob }, { kind }, { defence }, { archetype }"):
+            return
+        (k, v), = e.items()
+        if k == "mob":
+            self.expect((self.root / "mobs" / v).is_dir(), key, f"no mob {v!r}")
+        elif k in ("kind", "defence"):
+            self.check_in(key, [v], k)
+        elif k == "archetype":
+            self.expect(v in self.vocab.archetypes, key, f"{v!r} is not an archetype")
+        else:
+            self.error(key, f"{k!r}: one of mob, kind, defence, archetype")
+
+    # Behaviours
+
+    def check_behaviour(self, key, b):
+        tname = b.get("template")
+        if tname is None:
+            if not self.expect("steps" in b, key, "needs a template or steps"):
+                return
+            template = {"slots": {}, "numbers": {}, "names": {}, "state": None}
+        else:
+            if not self.expect(tname in self.vocab.templates, f"{key}.template", f"{tname!r} is not in style/templates.toml"):
+                return
+            template = self.vocab.templates[tname]
+        slots, numbers, names = template.get("slots", {}), template.get("numbers", {}), template.get("names", {})
+        for k in set(b) - COMMON_KEYS - set(slots) - set(numbers) - set(names):
+            self.error(f"{key}.{k}", f"not a key of the template {tname}")
+        for slot, spec in slots.items():
+            if slot in b:
+                self.check_slot(f"{key}.{slot}", b[slot], spec["takes"])
+            elif spec["required"]:
+                self.error(f"{key}.{slot}", f"the template {tname} needs this slot filled")
+        for n, default in numbers.items():
+            if n in b:
+                self.check_number(f"{key}.{n}", b[n], default)
+        for n, vocab in names.items():
+            if n in b:
+                self.check_name(f"{key}.{n}", b[n], vocab)
+        for n in template.get("needs", []):
+            if n not in b:
+                self.error(f"{key}.{n}", f"the template {tname} needs this")
+        if "state" in b:
+            self.check_state(f"{key}.state", b["state"], set(slots))
+        for c in ("starts", "ends"):
+            if c in b:
+                self.check_condition(f"{key}.{c}", b[c])
+        if "sends" in b and b["sends"] != "":
+            self.expect(b["sends"] in self.vocab.signals, f"{key}.sends", f"{b['sends']!r} is not in style/signals.toml")
+        if "wake" in b:
+            self.expect(b["wake"] in WAKES, f"{key}.wake", "release or hurry")
+        if "wake_above" in b:
+            self.check_fraction(f"{key}.wake_above", b["wake_above"])
+        for i, step in enumerate(b.get("steps", [])):
+            self.check_slot(f"{key}.steps[{i}]", step, ["action", "gesture", "gait"])
+
+    def check_slot(self, key, value, takes, card=True):
+        if not self.expect(isinstance(value, dict), key, "a table: { action }, { gesture } or { gait }"):
+            return
+        for k in set(value) - SLOT_KEYS:
+            self.error(f"{key}.{k}", "a slot has action, gesture, gait and until")
+        kinds = [k for k in ("action", "gesture", "gait") if k in value]
+        if not self.expect(kinds, key, "names no action, gesture or gait"):
+            return
+        main = kinds[0]
+        if not self.expect(main in takes, key, f"takes {' or '.join(takes)}, not {main}"):
+            return
+        if kinds[1:] not in ([], ["gait"]) or (main != "action" and len(kinds) > 1):
+            self.error(key, "one action, gesture or gait; an action may add a gait")
+        if card:
+            for kind in kinds:
+                name = value[kind]
+                clip = self.card.clips.get(name)
+                if self.expect(clip is not None and clip["play"] == kind, f"{key}.{kind}", f"{name!r} is not a {kind} of the play data"):
+                    self.played.add(name)
+            if main == "action" and "gait" in value and value["action"] in self.card.clips:
+                allowed = self.card.clips[value["action"]].get("with", [])
+                self.expect(value["gait"] in allowed, f"{key}.gait", f"{value['action']} allows only {allowed or 'no gait'}")
+        if "until" in value:
+            self.check_condition(f"{key}.until", value["until"])
+
+    def check_number(self, key, value, default):
+        if isinstance(value, list):
+            self.expect(len(value) == 2 and all(isinstance(v, (int, float)) for v in value) and value[0] <= value[1], key, "[least, most]")
+        else:
+            self.expect(isinstance(value, (int, float)) and not isinstance(value, bool), key, "a number or [least, most]")
+
+    def check_name(self, key, value, vocab):
+        if vocab == "zones":
+            for z in value if isinstance(value, list) else [value]:
+                self.expect(z in self.vocab.zones, key, f"{z!r} is not a zone")
+        elif vocab == "interaction":
+            self.expect(value in self.interactions, key, f"no [[interaction]] named {value!r}")
+        else:
+            table = {"source": self.vocab.sources, "place": self.vocab.places, "zone": self.vocab.zones}[vocab]
+            self.expect(value in table, key, f"{value!r} is not a {vocab}")
+
+    def check_state(self, key, state, slots):
+        states = self.vocab.profile["state"]
+        if isinstance(state, str):
+            self.expect(state in states, key, f"{state!r} is not a public state")
+            return
+        for k, v in state.items():
+            self.expect(k in slots | PHASES | {"stay"}, f"{key}.{k}", "keyed by a slot or a phase (in, hold, out)")
+            self.expect(v in states, f"{key}.{k}", f"{v!r} is not a public state")
+
+    def check_condition(self, key, cond):
+        if not self.expect(isinstance(cond, dict) and cond, key, "a table of tests"):
+            return
+        for test, arg in cond.items():
+            k = f"{key}.{test}"
+            if test in ("any", "all"):
+                if self.expect(isinstance(arg, list) and arg, k, "a list of conditions"):
+                    for i, c in enumerate(arg):
+                        self.check_condition(f"{k}[{i}]", c)
+            elif test == "not":
+                self.check_condition(k, arg)
+            elif self.expect(test in self.vocab.conditions, k, "not in style/conditions.toml"):
+                self.check_argument(k, arg, self.vocab.conditions[test]["takes"])
+
+    def check_argument(self, key, arg, takes):
+        number = isinstance(arg, (int, float)) and not isinstance(arg, bool)
+        names = {"signal": self.vocab.signals, "zone": self.vocab.zones, "place": self.vocab.places,
+                 "state": self.vocab.profile["state"], "season": self.seasons, "sex": self.vocab.profile["sex"],
+                 "behaviour": self.behaviours, "form": self.card.forms | {"main", "young"},
+                 "alarm_kind": ALARM_KINDS, "time_of_day": TIMES_OF_DAY, "phase": PHASES}
+        if takes == "fraction":
+            self.check_fraction(key, arg)
+        elif takes in ("blocks", "seconds", "minutes"):
+            self.expect(number and arg >= 0, key, f"{takes}, a number")
+        elif takes == "seconds_range":
+            self.check_number(key, arg if isinstance(arg, list) else None, None)
+        elif takes == "true":
+            self.expect(arg is True, key, "true")
+        elif takes == "place_distance":
+            ok = isinstance(arg, dict) and set(arg) == {"place", "blocks"}
+            if self.expect(ok, key, "{ place, blocks }"):
+                self.expect(arg["place"] in self.vocab.places, key, f"{arg['place']!r} is not a place")
+        else:
+            self.expect(arg in names[takes], key, f"{arg!r} is not a {takes}")
+
+    # Sounds, reactions, interactions, wishes
+
+    def check_sounds(self, sounds):
+        for kind, s in sounds.items():
+            key = f"sounds.{kind}"
+            if not self.expect(kind in self.vocab.sounds, key, "not in style/sounds.toml"):
+                continue
+            for k in set(s) - {"how", "clip", "signal", "loud"}:
+                self.error(f"{key}.{k}", "a sound has how, clip, signal and loud (its moment is the clip's mark sound)")
+            self.expect("how" in s, f"{key}.how", "missing")
+            if "clip" in s:
+                clip = self.card.clips.get(s["clip"])
+                if self.expect(clip is not None, f"{key}.clip", f"{s['clip']!r} is not a clip of the play data"):
+                    if "sound" not in clip.get("marks", {}):
+                        self.warn(f"{key}.clip", f"{s['clip']} has no mark sound yet; it sounds at the clip's start")
+            if "signal" in s and s["signal"] != "":
+                self.expect(s["signal"] in self.vocab.signals, f"{key}.signal", f"{s['signal']!r} is not a signal")
+            if "loud" in s:
+                self.expect(s["loud"] in LOUD, f"{key}.loud", "quiet, normal, loud or far")
+
+    def check_reactions(self, reactions):
+        for signal, table in reactions.items():
+            key = f"reactions.{signal}"
+            if not self.expect(signal in self.vocab.signals, key, "not a signal"):
+                continue
+            for relation, reaction in table.items():
+                self.expect(relation in RELATIONS, f"{key}.{relation}", "not a relation")
+                self.expect(reaction in self.vocab.reactions, f"{key}.{relation}", f"{reaction!r} is not a reaction")
+
+    def check_interaction(self, key, inter):
+        for k in {"name", "other", "steps"} - set(inter):
+            self.error(f"{key}.{k}", "missing")
+        for k in set(inter) - {"name", "other", "steps", "state"}:
+            self.error(f"{key}.{k}", "an interaction has name, other, steps and state")
+        other = inter.get("other", {})
+        for k in set(other) - OTHER_KEYS:
+            self.error(f"{key}.other.{k}", f"one of {', '.join(sorted(OTHER_KEYS))}")
+        same = other.get("same_species", False)
+        if "state" in inter:
+            self.check_state(f"{key}.state", inter["state"], set())
+        for i, step in enumerate(inter.get("steps", [])):
+            k = f"{key}.steps[{i}]"
+            roles = set(step) - {"until"}
+            if not self.expect(roles and roles <= ROLES, k, "names one or more roles: self, other, both, lighter, heavier"):
+                continue
+            for role in roles:
+                self.check_slot(f"{k}.{role}", step[role], ["action", "gesture", "gait"], card=role == "self" or same)
+            if "until" in step:
+                self.check_condition(f"{k}.until", step["until"])
+
+    def check_wishes(self, plan):
+        names = set()
+        for i, w in enumerate(plan.get("wish", [])):
+            key = f"wish[{i}]"
+            for k in {"name", "with", "what"} - set(w):
+                self.error(f"{key}.{k}", "missing")
+            if w.get("name") in names:
+                self.error(f"{key}.name", "used twice")
+            names.add(w.get("name"))
+            if "with" in w:
+                self.check_target(f"{key}.with", w["with"])
+        for i, a in enumerate(plan.get("answer", [])):
+            key = f"answer[{i}]"
+            for k in {"wish", "taken", "how"} - set(a):
+                self.error(f"{key}.{k}", "missing")
+            mob, _, name = str(a.get("wish", "")).partition(".")
+            wishes = self.mobs.get(mob, {}).get("wish", [])
+            self.expect(any(w.get("name") == name for w in wishes), f"{key}.wish", f"no wish {a.get('wish')!r} (write <mob>.<wish name>)")
+
+    def check_target(self, key, target):
+        if not self.expect(isinstance(target, dict) and len(target) == 1, key, "one of { mob }, { kind }, { archetype }"):
+            return
+        (k, v), = target.items()
+        if k == "mob":
+            self.expect((self.root / "mobs" / v).is_dir(), key, f"no mob {v!r}")
+        elif k == "kind":
+            self.check_in(key, [v], "kind")
+        elif k == "archetype":
+            self.expect(v in self.vocab.archetypes, key, f"{v!r} is not an archetype")
+        else:
+            self.error(key, f"{k!r}: one of mob, kind, archetype")
+
+    def check_coverage(self):
+        for name, clip in sorted(self.card.clips.items()):
+            if clip["play"] in ("action", "gesture") and "every" not in clip and name not in self.played:
+                self.warn(f"clip {name}", f"the card's {clip['play']} {name} is played by no behaviour")
+            if clip["play"] == "gait" and name not in self.played:
+                self.warn(f"clip {name}", f"the gait {name} is in no profile.moves")
+
+
+def check(root, ids):
+    vocab = Vocab(root)
+    all_ids = plan_ids(root)
+    mobs = {m: load_toml(root / "mobs" / m / "behaviour.toml") for m in all_ids if _parses(root, m)}
+    problems = []
+    for mob in ids or all_ids:
+        if not (root / "mobs" / mob / "behaviour.toml").exists():
+            problems.append(("error", f"mobs/{mob}", "", "has no behaviour.toml"))
+            continue
+        problems += Checker(root, vocab, mob, mobs).run()
+    return problems
+
+
+def _parses(root, mob):
+    try:
+        load_toml(root / "mobs" / mob / "behaviour.toml")
+        return True
+    except tomllib.TOMLDecodeError:
+        return False
+
+
+# The derived food web (design.md#4)
+
+class Row:
+    """One row of the food web: a mob's form, its young, or the player."""
+
+    def __init__(self, species, form, mass, defence, zones, speeds, kinds, social, diet, bold):
+        self.species, self.form, self.mass, self.defence = species, form, mass, defence
+        self.zones, self.speeds, self.kinds, self.social, self.diet, self.bold = zones, speeds, kinds, social, diet, bold
+
+    @property
+    def name(self):
+        return self.species if self.form == "main" else f"{self.species}.{self.form}"
+
+
+def zones_of(profile, vocab):
+    return {vocab.mode_zone[m] for m in profile.get("moves", {}) if m in vocab.mode_zone} | set(profile.get("zones", []))
+
+
+def top_speeds(profile):
+    return {mode: max(gaits.values()) for mode, gaits in profile.get("moves", {}).items() if gaits}
+
+
+def rows_of(species, plan, vocab):
+    p = plan.get("profile", {})
+    zones, speeds = zones_of(p, vocab), top_speeds(p)
+    social, kinds, diet = p.get("social", {}).get("form", "alone"), p.get("kinds", []), plan.get("diet", [])
+    rows = [Row(species, "main", p.get("mass", 0), p.get("defence", []), zones, speeds, kinds, social, diet, p.get("bold", 0.5))]
+    for form, f in p.get("forms", {}).items():
+        rows.append(Row(species, form, f.get("mass", p.get("mass", 0)), f.get("defence", p.get("defence", [])),
+                        zones, speeds, kinds, social, diet, f.get("bold", p.get("bold", 0.5))))
+    young = p.get("young")
+    if young:
+        rows.append(Row(species, "young", young.get("mass", 0), young.get("defence", []), zones,
+                        {m: s * YOUNG_SPEED for m, s in speeds.items()}, kinds, social, [], young.get("bold", 0.1)))
+    return rows
+
+
+def player_row(vocab):
+    p = vocab.profile["player"]
+    return Row("player", "main", p["mass"], p["defence"], zones_of(p, vocab), top_speeds(p), p["kinds"],
+               p["social"]["form"], p["diet"], p["bold"])
+
+
+def zone_mode(zone, vocab):
+    return {z: m for m, z in vocab.mode_zone.items()}.get(zone) or ZONE_MODE.get(zone)
+
+
+def catches(a, b, d, zone, vocab):
+    """Whether hunter row a takes prey row b in this zone by its diet entry d's `how`."""
+    how = d["how"]
+    if zone == "burrow":
+        return how == "dig"
+    if how in ("strike", "shoot", "dig"):
+        return how != "dig"
+    if how == "stoop":
+        return "fly" in a.speeds and zone in ("ground", "shallows", "water")
+    mode = zone_mode(zone, vocab)
+    mine, theirs = a.speeds.get(mode, 0), b.speeds.get(mode, 0)
+    if mine == 0:
+        return False
+    if how == "ambush":
+        return mine >= 0.5 * theirs
+    if "air" in b.zones and "air" not in a.zones:
+        return False                      # a flier takes off from a hunter that runs it down
+    refuge = (b.zones & REFUGE_ZONES) - a.zones
+    need = {"rush": 0.8, "pursuit": 1.0}[how]
+    return mine >= (1.5 if refuge else need) * theirs
+
+
+def matches(selector, b, archetypes):
+    (k, v), = selector.items()
+    return {"mob": b.species == v, "kind": v in b.kinds, "defence": v in b.defence,
+            "archetype": archetypes.get(b.species) == v}[k]
+
+
+def take(a, b, vocab, archetypes):
+    """How hunter row a can take prey row b: None, or (how, zones caught in, zones in range, appeal)."""
+    best = None
+    for d in a.diet:
+        if d.get("takes") != "animal":
+            continue
+        if b.species == a.species and not d.get("own_species"):
+            continue
+        lo, hi = d["mass"]
+        if not lo <= b.mass <= hi or any(matches(s, b, archetypes) for s in d.get("never", [])):
+            continue
+        reach = (set(d["where"]) | ({"burrow"} if d["how"] == "dig" else set())) & b.zones
+        if not reach:
+            continue
+        caught = sorted(z for z in reach if catches(a, b, d, z, vocab))
+        appeal = 1.0
+        for defence in b.defence:
+            appeal *= vocab.profile["defence"][defence]["appeal"]
+        if b.social in GROUPED:
+            appeal *= 0.8
+        if b.mass > a.mass:
+            appeal *= 0.5
+        if any(matches(s, b, archetypes) for s in d.get("prefers", [])):
+            appeal = min(1.0, appeal * 1.5)
+        found = (d["how"], caught, sorted(reach), appeal)
+        if best is None or (found[1], found[3]) > (best[1], best[3]):
+            best = found
+    return best
+
+
+def appeal_word(appeal):
+    return "yes" if appeal >= 0.4 else "low" if appeal >= 0.15 else "hungry only"
+
+
+def web_rows(root, vocab):
+    plans = {m: load_toml(root / "mobs" / m / "behaviour.toml") for m in plan_ids(root)}
+    rows = [r for m, plan in plans.items() for r in rows_of(m, plan, vocab)] + [player_row(vocab)]
+    archetypes = {m: plan.get("archetype") for m, plan in plans.items()}
+    return plans, rows, archetypes
+
+
+def web(root):
+    vocab = Vocab(root)
+    plans, rows, archetypes = web_rows(root, vocab)
+    hunters = [r for r in rows if r.form == "main" and any(d.get("takes") == "animal" for d in r.diet)]
+    out = ["| Prey row (kg) | " + " | ".join(h.name for h in hunters) + " |",
+           "|---|" + "---|" * len(hunters)]
+    odd = []
+    for b in rows:
+        cells = []
+        for a in hunters:
+            t = take(a, b, vocab, archetypes)
+            if t is None:
+                cells.append("-")
+                continue
+            how, caught, reach, appeal = t
+            cells.append(f"{how}, {appeal_word(appeal)} ({', '.join(caught)})" if caught else f"never caught ({', '.join(reach)})")
+            odd += odd_pair(a, b, t, rows, vocab, archetypes)
+        out.append(f"| {b.name} ({b.mass:g}) | " + " | ".join(cells) + " |")
+    for a in hunters:
+        if not any(take(a, b, vocab, archetypes) for b in rows):
+            odd.append(f"{a.name} can take no row of any plan")
+    out += ["", "Odd pairs (rules: a pair in range that is never caught; prey heavier than the hunter with "
+            "appeal yes; a carnivore as prey; two that can take each other; a hunter that takes the player; "
+            "a hunter that takes nothing):", ""]
+    out += [f"- {line}" for line in odd] or ["- none"]
+    return "\n".join(out)
+
+
+def odd_pair(a, b, t, rows, vocab, archetypes):
+    how, caught, reach, appeal = t
+    lines = []
+    if not caught:
+        lines.append(f"{a.name} takes {b.name} by mass and zone ({', '.join(reach)}) but never catches it by {how}")
+        return lines
+    if b.mass > a.mass and appeal_word(appeal) == "yes":
+        lines.append(f"{a.name} takes {b.name}, heavier than itself, with appeal yes")
+    if "carnivore" in b.kinds and a.species != "player":
+        lines.append(f"{a.name} takes {b.name}, a carnivore")
+    if b.form == "main" and a.species < b.species and any(
+            r.species == b.species and take(r, a, vocab, archetypes) for r in rows if r.form == "main"):
+        lines.append(f"{a.name} and {b.name} can take each other")
+    if b.species == "player":
+        lines.append(f"{a.name} takes the player ({how}, {appeal_word(appeal)})")
+    return lines
+
+
+# The wish ledger (design.md#10)
+
+def wishes(root):
+    vocab = Vocab(root)
+    plans = {m: load_toml(root / "mobs" / m / "behaviour.toml") for m in plan_ids(root)}
+    answers = {a["wish"]: (m, a) for m, p in plans.items() for a in p.get("answer", [])}
+    by_target = {}
+    for mob, plan in plans.items():
+        for w in plan.get("wish", []):
+            (k, v), = w["with"].items()
+            by_target.setdefault((k, v), []).append((mob, w))
+    out = []
+    for (k, v), items in sorted(by_target.items()):
+        fits = sorted(m for m, p in plans.items() if
+                      (k == "mob" and m == v) or (k == "archetype" and p.get("archetype") == v)
+                      or (k == "kind" and v in p.get("profile", {}).get("kinds", [])))
+        out.append(f"## {k} {v}: fits {', '.join(fits) or 'no plan yet'}")
+        out.append("")
+        for mob, w in items:
+            ref = f"{mob}.{w['name']}"
+            answer = answers.get(ref)
+            state = f"answered by {answer[0]}: {'taken up' if answer[1]['taken'] else 'not taken up'}, {answer[1]['how']}" if answer else "open"
+            out.append(f"- **{ref}**: {w['what']} ({state})")
+        out.append("")
+    return "\n".join(out).rstrip()
+
+
+# Signals: who reacts by the default rules (design.md#5)
+
+def signals_sent(plan, vocab):
+    sent = {"distress": "hurt (the library)"}
+    for name, b in merged_behaviours(plan, vocab).items():
+        signal = b.get("sends", vocab.templates.get(b.get("template"), {}).get("sends", ""))
+        if signal:
+            sent.setdefault(signal, f"behaviour {name}")
+    for kind, s in plan.get("sounds", {}).items():
+        signal = s.get("signal", vocab.sounds.get(kind, {}).get("signal", ""))
+        if signal:
+            sent.setdefault(signal, f"sound {kind}")
+    return sent
+
+
+def can_take(hunter_rows, prey_rows, vocab, archetypes):
+    return any((t := take(a, b, vocab, archetypes)) and t[1] for a in hunter_rows for b in prey_rows)
+
+
+def eats_carrion(plan):
+    return any(d.get("source") == "carrion" for d in plan.get("diet", []))
+
+
+def relations(signal, s, r, about, by_species, plans, vocab, archetypes):
+    """Every relation the receiver r has to a signal of sender s about species `about` (or None),
+    in precedence order."""
+    rows, found = by_species, []
+    if about == r:
+        found.append("about_me")
+    elif about and can_take(rows[about], rows[r], vocab, archetypes):
+        found.append("it_can_take_me")
+    if signal == "food":
+        if eats_carrion(plans.get(r, {})) or can_take(rows[r], rows[s], vocab, archetypes):
+            found.append("eats_it")
+    elif r != s and can_take(rows[r], rows[s], vocab, archetypes):
+        found.append("i_can_take_it")
+    if r == s:
+        grouped = plans[r].get("profile", {}).get("social", {}).get("form") in GROUPED | {"pair"}
+        found.append("group" if grouped else "kin")
+    return found + ["other"]
+
+
+def reaction_to(signal, relations_found, plan, vocab):
+    """The plan's own reaction for the first relation it names, else the default's, else ignore."""
+    own = plan.get("reactions", {}).get(signal, {})
+    default = vocab.signals[signal]["reactions"]
+    for table in (own, default):
+        for rel in relations_found:
+            if rel in table:
+                return table[rel], rel
+    return "ignore", relations_found[0]
+
+
+def by_mass(reaction, receiver, sender):
+    heavier = receiver.mass > sender.mass
+    if reaction == "come_if_heavier":
+        return "comes (heavier)" if heavier else "stays away (not heavier)"
+    if reaction == "give_way_or_answer":
+        return "answers (heavier)" if heavier else "gives way (not heavier)"
+    return reaction
+
+
+def signals(root):
+    vocab = Vocab(root)
+    plans, rows, archetypes = web_rows(root, vocab)
+    by_species = {}
+    for row in rows:
+        by_species.setdefault(row.species, []).append(row)
+    out = ["| Sender, signal (from) | Receiver | Reaction (relation; about) |", "|---|---|---|"]
+    for s, plan in plans.items():
+        for signal, source in signals_sent(plan, vocab).items():
+            about_kind = vocab.signals[signal]["about"]
+            if about_kind in ("threat", "attacker"):
+                abouts = [h for h in by_species if h != s and can_take(by_species[h], by_species[s], vocab, archetypes)]
+            elif about_kind == "target":
+                abouts = [r for r in plans if r != s]
+            else:
+                abouts = [None]
+            for r, rplan in plans.items():
+                found = {}
+                for about in abouts:
+                    found_relations = relations(signal, s, r, about, by_species, plans, vocab, archetypes)
+                    reaction, rel = reaction_to(signal, found_relations, rplan, vocab)
+                    reaction = by_mass(reaction, by_species[r][0], by_species[s][0])
+                    found.setdefault((reaction, rel), []).append(about or "-")
+                text = "; ".join(f"{reaction} ({rel}; {', '.join(a)})" if a != ["-"] else f"{reaction} ({rel})"
+                                 for (reaction, rel), a in found.items() if reaction != "ignore")
+                if text:
+                    out.append(f"| {s} {signal} ({source}) | {r} | {text} |")
+    return "\n".join(out)
+
+
+def main(argv):
+    if not argv or argv[0] not in ("check", "web", "wishes", "signals"):
+        print(__doc__.strip())
+        return 2
+    command, args = argv[0], argv[1:]
+    if command == "check":
+        problems = check(ROOT, args)
+        for level, file, key, text in problems:
+            print(f"{level}: {file} {key}: {text}")
+        errors = sum(1 for p in problems if p[0] == "error")
+        print(f"{len(args) or len(plan_ids(ROOT))} plans: {errors} errors, {len(problems) - errors} warnings")
+        return 1 if errors else 0
+    print({"web": web, "wishes": wishes, "signals": signals}[command](ROOT))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
