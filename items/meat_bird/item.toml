@@ -1,0 +1,9 @@
+id = "meat_bird"
+name = "Whole bird"
+what = "Whole bird of meat, raw and cooked, one member per animal that has this cut: food dropped by the animal, cooked on a fire or in a furnace"
+neighbours = ["chicken", "cooked_chicken"]
+parts = ["icon"]
+stage = "concept"
+palettes = []
+authors = ["Daniel Sonnleitner"]
+tools = "icon.py with a coding agent"
