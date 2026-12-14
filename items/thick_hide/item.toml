@@ -7,3 +7,12 @@ stage = "concept"
 palettes = []
 authors = ["Daniel Sonnleitner"]
 tools = "icon.py with a coding agent"
+ids = "{source}_hide"
+mob_axis = "source"
+
+[axes.source]
+white_rhinoceros = { word = "rhino" }
+african_bush_elephant = { word = "elephant" }
+common_hippopotamus = { word = "hippo" }
+crocodile = {}
+walrus = {}

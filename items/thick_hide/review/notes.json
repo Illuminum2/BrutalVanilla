@@ -1,0 +1,82 @@
+{
+  "events": [
+    {
+      "at": "2026-12-14T06:54:22Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "concept"
+    }
+  ],
+  "mob": "thick_hide",
+  "next": 2,
+  "notes": [
+    {
+      "camera": null,
+      "created": "2026-12-14T06:53:52Z",
+      "model": null,
+      "number": 1,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-14T06:52:33Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Own surface each"
+              ],
+              "text": ""
+            },
+            "header": "Surface",
+            "kind": "single",
+            "options": [
+              {
+                "description": "Rhino: one deep plate fold. Elephant: a net of wrinkles. Hippo: nearly smooth. Crocodile: rows of scales. Walrus: short creases. Rhino and elephant are both grey, so this also tells them apart.",
+                "label": "Own surface each",
+                "recommended": true
+              },
+              {
+                "description": "The same few wrinkles on four members and scales on the crocodile only. Rhino and elephant would then differ only slightly in colour.",
+                "label": "Shared, crocodile scaled",
+                "recommended": false
+              }
+            ],
+            "question": "Should each animal's hide have its own surface, or should they share one?"
+          },
+          {
+            "answer": {
+              "picked": [
+                "Pale cut edge"
+              ],
+              "text": ""
+            },
+            "header": "Cut edge",
+            "kind": "single",
+            "options": [
+              {
+                "description": "A two-texel edge along the lower right, paler than the skin, like the cut side of thick leather.",
+                "label": "Pale cut edge",
+                "recommended": true
+              },
+              {
+                "description": "The same thick edge in the skin's own darker shades: quieter, closer to vanilla leather.",
+                "label": "Dark edge",
+                "recommended": false
+              }
+            ],
+            "question": "How should the thickness of the hide show?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-14T06:53:58Z",
+        "change": null,
+        "text": "Both are in the concept as written: each animal gets its own surface texels on the shared outline (under Family), and the cut edge along the lower right is two texels deep and paler than the skin (under Look). Nothing else changed. If the concept fits, approve the stage and I start drawing."
+      },
+      "stage": "concept",
+      "status": "accepted",
+      "text": ""
+    }
+  ]
+}
