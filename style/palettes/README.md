@@ -63,6 +63,38 @@ uses ([palette rule](../style-guide.md#textures)).
 | `cooked_salmon.hex` | Vanilla | Sampled from vanilla's `cooked_salmon` item texture, its 4 orange flesh shades only (skin, fins and eye left out): hue 17° to 21°, saturation 0.56 to 0.69, lightness 0.29 to 0.60 |
 | `meat_bison_raw.hex` | New | Raw bison flesh, deep red, 5 shades: hue 350° (cool) to 8° (warm), saturation 0.56 to 0.62, lightness 0.13 to 0.56; darker and less saturated than `beef` ([meat guide](../../docs/items/meat.md)) |
 | `meat_bison_cooked.hex` | New | Cooked bison flesh, dark brown, 5 shades: hue 10° to 22°, saturation 0.38 to 0.43, lightness 0.11 to 0.39; proposed by `cook meat_bison_raw`, adjusted by hand; a step darker than `cooked_beef` |
+| `meat_bear_cooked.hex` | New | Cooked bear flesh, 5 shades: the bison cooked ramp shifted so its middle shade is the meat guide's estimate ([meat guide](../../docs/items/meat.md)) |
+| `meat_bear_raw.hex` | New | Raw bear flesh, 5 shades: the bison raw ramp shifted so its middle shade is the meat guide's estimate ([meat guide](../../docs/items/meat.md)) |
+| `meat_beef_cooked.hex` | New | Cooked beef flesh, 5 shades: the bison cooked ramp shifted so its middle shade is the meat guide's estimate ([meat guide](../../docs/items/meat.md)) |
+| `meat_beef_raw.hex` | New | Raw beef flesh, 5 shades: the bison raw ramp shifted so its middle shade is the meat guide's estimate ([meat guide](../../docs/items/meat.md)) |
+| `meat_elephant_cooked.hex` | New | Cooked elephant flesh, 5 shades: the bison cooked ramp shifted so its middle shade is the meat guide's estimate ([meat guide](../../docs/items/meat.md)) |
+| `meat_elephant_raw.hex` | New | Raw elephant flesh, 5 shades: the bison raw ramp shifted so its middle shade is the meat guide's estimate ([meat guide](../../docs/items/meat.md)) |
+| `meat_giraffe_cooked.hex` | New | Cooked giraffe flesh, 5 shades: the bison cooked ramp shifted so its middle shade is the meat guide's estimate ([meat guide](../../docs/items/meat.md)) |
+| `meat_giraffe_raw.hex` | New | Raw giraffe flesh, 5 shades: the bison raw ramp shifted so its middle shade is the meat guide's estimate ([meat guide](../../docs/items/meat.md)) |
+| `meat_hippo_cooked.hex` | New | Cooked hippo flesh, 5 shades: the bison cooked ramp shifted so its middle shade is the meat guide's estimate ([meat guide](../../docs/items/meat.md)) |
+| `meat_hippo_raw.hex` | New | Raw hippo flesh, 5 shades: the bison raw ramp shifted so its middle shade is the meat guide's estimate ([meat guide](../../docs/items/meat.md)) |
+| `meat_mammoth_cooked.hex` | New | Cooked mammoth flesh, 5 shades: the bison cooked ramp shifted so its middle shade is the meat guide's estimate ([meat guide](../../docs/items/meat.md)) |
+| `meat_mammoth_raw.hex` | New | Raw mammoth flesh, 5 shades: the bison raw ramp shifted so its middle shade is the meat guide's estimate ([meat guide](../../docs/items/meat.md)) |
+| `meat_moose_cooked.hex` | New | Cooked moose flesh, 5 shades: the bison cooked ramp shifted so its middle shade is the meat guide's estimate ([meat guide](../../docs/items/meat.md)) |
+| `meat_moose_raw.hex` | New | Raw moose flesh, 5 shades: the bison raw ramp shifted so its middle shade is the meat guide's estimate ([meat guide](../../docs/items/meat.md)) |
+| `meat_musk_ox_cooked.hex` | New | Cooked musk ox flesh, 5 shades: the bison cooked ramp shifted so its middle shade is the meat guide's estimate ([meat guide](../../docs/items/meat.md)) |
+| `meat_musk_ox_raw.hex` | New | Raw musk ox flesh, 5 shades: the bison raw ramp shifted so its middle shade is the meat guide's estimate ([meat guide](../../docs/items/meat.md)) |
+| `meat_ostrich_cooked.hex` | New | Cooked ostrich flesh, 5 shades: the bison cooked ramp shifted so its middle shade is the meat guide's estimate ([meat guide](../../docs/items/meat.md)) |
+| `meat_ostrich_raw.hex` | New | Raw ostrich flesh, 5 shades: the bison raw ramp shifted so its middle shade is the meat guide's estimate ([meat guide](../../docs/items/meat.md)) |
+| `meat_reindeer_cooked.hex` | New | Cooked reindeer flesh, 5 shades: the bison cooked ramp shifted so its middle shade is the meat guide's estimate ([meat guide](../../docs/items/meat.md)) |
+| `meat_reindeer_raw.hex` | New | Raw reindeer flesh, 5 shades: the bison raw ramp shifted so its middle shade is the meat guide's estimate ([meat guide](../../docs/items/meat.md)) |
+| `meat_rhino_cooked.hex` | New | Cooked rhino flesh, 5 shades: the bison cooked ramp shifted so its middle shade is the meat guide's estimate ([meat guide](../../docs/items/meat.md)) |
+| `meat_rhino_raw.hex` | New | Raw rhino flesh, 5 shades: the bison raw ramp shifted so its middle shade is the meat guide's estimate ([meat guide](../../docs/items/meat.md)) |
+| `meat_seal_cooked.hex` | New | Cooked seal flesh, 5 shades: the bison cooked ramp shifted so its middle shade is the meat guide's estimate ([meat guide](../../docs/items/meat.md)) |
+| `meat_seal_raw.hex` | New | Raw seal flesh, 5 shades: the bison raw ramp shifted so its middle shade is the meat guide's estimate ([meat guide](../../docs/items/meat.md)) |
+| `meat_venison_cooked.hex` | New | Cooked venison flesh, 5 shades: the bison cooked ramp shifted so its middle shade is the meat guide's estimate ([meat guide](../../docs/items/meat.md)) |
+| `meat_venison_raw.hex` | New | Raw venison flesh, 5 shades: the bison raw ramp shifted so its middle shade is the meat guide's estimate ([meat guide](../../docs/items/meat.md)) |
+| `meat_walrus_cooked.hex` | New | Cooked walrus flesh, 5 shades: the bison cooked ramp shifted so its middle shade is the meat guide's estimate ([meat guide](../../docs/items/meat.md)) |
+| `meat_walrus_raw.hex` | New | Raw walrus flesh, 5 shades: the bison raw ramp shifted so its middle shade is the meat guide's estimate ([meat guide](../../docs/items/meat.md)) |
+| `meat_woolly_rhino_cooked.hex` | New | Cooked woolly rhino flesh, 5 shades: the bison cooked ramp shifted so its middle shade is the meat guide's estimate ([meat guide](../../docs/items/meat.md)) |
+| `meat_woolly_rhino_raw.hex` | New | Raw woolly rhino flesh, 5 shades: the bison raw ramp shifted so its middle shade is the meat guide's estimate ([meat guide](../../docs/items/meat.md)) |
+| `meat_zebra_cooked.hex` | New | Cooked zebra flesh, 5 shades: the bison cooked ramp shifted so its middle shade is the meat guide's estimate ([meat guide](../../docs/items/meat.md)) |
+| `meat_zebra_raw.hex` | New | Raw zebra flesh, 5 shades: the bison raw ramp shifted so its middle shade is the meat guide's estimate ([meat guide](../../docs/items/meat.md)) |
 | `meat_fat_white.hex` | New | White and cream fat of meat cuts, 5 shades: hue 346° (pinkish shadow) to 46° (warm cream), saturation 0.14 to 0.61, lightness 0.58 to 0.93 |
 | `meat_fat_yellow.hex` | New | Yellow fat (grass-fed and wild animals, bear, zebra), 5 shades: hue 25° to 48°, saturation 0.25 to 0.76, lightness 0.48 to 0.90 |
 | `meat_fat_blubber.hex` | New | Sea mammal blubber, cream with a pink cast, 5 shades: hue 350° to 36°, saturation 0.20 to 0.66, lightness 0.55 to 0.92 |

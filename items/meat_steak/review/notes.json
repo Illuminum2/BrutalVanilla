@@ -9,7 +9,7 @@
     }
   ],
   "mob": "meat_steak",
-  "next": 2,
+  "next": 3,
   "notes": [
     {
       "camera": null,
@@ -53,6 +53,46 @@
       },
       "stage": "concept",
       "status": "resolved",
+      "text": ""
+    },
+    {
+      "camera": null,
+      "created": "2026-12-14T07:17:20Z",
+      "model": null,
+      "number": 2,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-14T07:17:03Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Dark rim"
+              ],
+              "text": ""
+            },
+            "header": "Dark rim",
+            "kind": "single",
+            "options": [
+              {
+                "description": "the outermost texels one or two steps darker than the flesh",
+                "label": "Dark rim",
+                "recommended": true
+              },
+              {
+                "description": "the edge is just the shaded flesh",
+                "label": "No rim",
+                "recommended": false
+              }
+            ],
+            "question": "Should the steak sprite get a darker rim around its edge, like vanilla's food sprites?"
+          }
+        ]
+      },
+      "reply": null,
+      "stage": "icon",
+      "status": "open",
       "text": ""
     }
   ]
