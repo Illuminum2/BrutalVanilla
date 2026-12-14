@@ -30,6 +30,7 @@ jobs:
     outputs:
       everything: ${{ steps.diff.outputs.everything }}
       mobs: ${{ steps.diff.outputs.mobs }}
+      game: ${{ steps.diff.outputs.game }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -42,6 +43,7 @@ jobs:
         run: |
           if [ "$EVENT" != "pull_request" ]; then
             echo "everything=true" >> "$GITHUB_OUTPUT"
+            echo "game=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           changed=$(git diff --name-only "origin/$BASE...HEAD")
@@ -49,6 +51,9 @@ jobs:
           mobs=$(printf '%s\n' "$changed" | grep '^mobs/' | cut -d/ -f2 | grep -E '^[a-z0-9_]+$' | sort -u | tr '\n' ' ' || true)
           echo "everything=$([ -n "$other" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
           echo "mobs=$mobs" >> "$GITHUB_OUTPUT"
+          game=$(printf '%s\n' "$changed" | grep -E '^(game/|mobs/bison/|tools/bb2java\.py$|tools/brutalvanilla/play\.py$|\.github/workflows/)' || true)
+          echo "game=$([ -n "$game" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          echo "game: ${game:+yes}"
           echo "outside the mobs: ${other:-nothing}"
           echo "mobs: ${mobs:-none}"
 
@@ -102,6 +107,39 @@ jobs:
         with:
           name: previews
           path: previews/
+          if-no-files-found: ignore
+
+  # The game code: the animation player's and the lab's tests and the GameTests on a headless server, and the
+  # client code compiles. Only when the game code, its generators or the lab's mob (the bison) changed. Nothing
+  # opens a game window, so what the client draws is not checked here.
+  game:
+    needs: changes
+    if: needs.changes.outputs.game == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      # The lab's build generates the bison's classes with tools/bb2java.py.
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: python -m pip install -r requirements.txt
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Test the game code
+        working-directory: game
+        run: ./gradlew :anim:test :lab:test :lab:compileClientJava :lab:runGameTest
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: game-test-reports
+          path: |
+            game/*/build/reports/tests/
+            game/lab/build/run/gameTest/logs/
           if-no-files-found: ignore
 
   # Windows and macOS: the tests only, since only the tools can differ between systems; the mobs are the same
