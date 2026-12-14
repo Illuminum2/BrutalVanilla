@@ -23,8 +23,8 @@ edges, no wet highlight.
 ## Family
 
 All members share one drawing. Each bird swaps its flesh ramp: chicken
-pale pink-cream, capercaillie dark red, heron dark red-brown, gull a
-little greyer. A few added texels set single birds apart, such as the
-heron's longer leg bones; raw and cooked still share the outline. Cooked
-swaps in the bird's cooked flesh and turns the skin to browning; the
-bone stays.
+pale pink-cream, capercaillie dark crimson, heron red-brown, gull greyed
+rose-brown. A few added texels set single birds apart: the heron's leg
+bones are longer, the capercaillie's breast fuller, the gull's wing
+longer; raw and cooked still share the outline. Cooked swaps in the
+bird's cooked flesh and turns the skin to browning; the bone stays.

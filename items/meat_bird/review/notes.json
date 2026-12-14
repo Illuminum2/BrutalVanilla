@@ -9,7 +9,7 @@
     }
   ],
   "mob": "meat_bird",
-  "next": 2,
+  "next": 3,
   "notes": [
     {
       "camera": null,
@@ -109,6 +109,119 @@
       },
       "stage": "concept",
       "status": "accepted",
+      "text": ""
+    },
+    {
+      "camera": null,
+      "created": "2026-12-14T07:38:05Z",
+      "model": null,
+      "number": 2,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-14T07:37:37Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Yes, add them"
+              ],
+              "text": ""
+            },
+            "header": "Chicken flesh",
+            "kind": "single",
+            "options": [
+              {
+                "description": "You see them on the sprite next and can still ask for changes there.",
+                "label": "Yes, add them",
+                "recommended": true
+              },
+              {
+                "description": "Say in a text under Other or in a note what should differ.",
+                "label": "Change them first",
+                "recommended": false
+              }
+            ],
+            "question": "New flesh ramps for the chicken, dark to light. Raw, pale pink-cream, at vanilla's chicken: a3524d cc887b e5b5a4 f1d1c0 fbe8da. Cooked, golden brown: 633521 93572f c4803b d3a364 e1c38e. All of this bird's meat cuts will share them. May I add them to the shared palettes?"
+          },
+          {
+            "answer": {
+              "picked": [
+                "Yes, add them"
+              ],
+              "text": ""
+            },
+            "header": "Capercaillie flesh",
+            "kind": "single",
+            "options": [
+              {
+                "description": "You see them on the sprite next and can still ask for changes there.",
+                "label": "Yes, add them",
+                "recommended": true
+              },
+              {
+                "description": "Say in a text under Other or in a note what should differ.",
+                "label": "Change them first",
+                "recommended": false
+              }
+            ],
+            "question": "New flesh ramps for the capercaillie, dark to light. Raw, dark crimson, the darkest of the four: 290f1a 491827 702332 95323c be4c46. Cooked, dark brown: 1f0f0f 351b18 4b2820 64392b 814e37. All of this bird's meat cuts will share them. May I add them to the shared palettes?"
+          },
+          {
+            "answer": {
+              "picked": [
+                "Yes, add them"
+              ],
+              "text": ""
+            },
+            "header": "Heron flesh",
+            "kind": "single",
+            "options": [
+              {
+                "description": "You see them on the sprite next and can still ask for changes there.",
+                "label": "Yes, add them",
+                "recommended": true
+              },
+              {
+                "description": "Say in a text under Other or in a note what should differ.",
+                "label": "Change them first",
+                "recommended": false
+              }
+            ],
+            "question": "New flesh ramps for the heron, dark to light. Raw, red-brown, warmer and lighter than the capercaillie: 3d1a1d 672828 954237 ba5e45 cb8f72. Cooked, mid brown: 351e18 563324 7c4d31 9d673f b98550. All of this bird's meat cuts will share them. May I add them to the shared palettes?"
+          },
+          {
+            "answer": {
+              "picked": [
+                "Yes, add them"
+              ],
+              "text": ""
+            },
+            "header": "Gull flesh",
+            "kind": "single",
+            "options": [
+              {
+                "description": "You see them on the sprite next and can still ask for changes there.",
+                "label": "Yes, add them",
+                "recommended": true
+              },
+              {
+                "description": "Say in a text under Other or in a note what should differ.",
+                "label": "Change them first",
+                "recommended": false
+              }
+            ],
+            "question": "New flesh ramps for the gull, dark to light. Raw, greyed rose-brown, the dullest: 3b2b2f 604346 875b5a a57b73 c1a495. Cooked, grey-brown, lighter than the guide's estimate so it stays apart from the capercaillie: 322824 514038 705b4c 907760 a99479. All of this bird's meat cuts will share them. May I add them to the shared palettes?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-14T07:38:33Z",
+        "change": "77f7a2d40bc5",
+        "text": "Added the eight ramps as shown to the shared palettes, and built the sprites with them."
+      },
+      "stage": "concept",
+      "status": "resolved",
       "text": ""
     }
   ]
