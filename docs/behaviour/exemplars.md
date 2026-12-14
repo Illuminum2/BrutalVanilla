@@ -314,3 +314,222 @@ match: `armoured` is a `defence`, not a kind.
 - No field for "comes back later" (the lynx's return to its cached kill after the bear left).
 - The draft's bounds (kills per area and day) are library settings; no plan field touches them,
   which is right.
+
+
+## Draft 2
+
+The five plans rewritten to draft 2 ([plan format](plan-format.md)) and
+checked by `tools/behaviour_check.py`. Below is its output, unedited, then
+what is still wrong.
+
+### check
+
+```
+warning: mobs/alpine_marmot/behaviour.toml sounds.alarm.clip: whistle has no mark sound yet; it sounds at the clip's start
+warning: mobs/bear/behaviour.toml sounds.threat.clip: rear has no mark sound yet; it sounds at the clip's start
+warning: mobs/bear/behaviour.toml sounds.eat.clip: eat_ground has no mark sound yet; it sounds at the clip's start
+warning: mobs/bear/behaviour.toml sounds.splash.clip: pounce has no mark sound yet; it sounds at the clip's start
+warning: mobs/eurasian_lynx/behaviour.toml sounds.eat.clip: eat_ground has no mark sound yet; it sounds at the clip's start
+warning: mobs/heron/behaviour.toml sounds.alarm.clip: take_off has no mark sound yet; it sounds at the clip's start
+warning: mobs/heron/behaviour.toml sounds.wingbeat.clip: take_off has no mark sound yet; it sounds at the clip's start
+warning: mobs/heron/behaviour.toml sounds.splash.clip: strike has no mark sound yet; it sounds at the clip's start
+warning: mobs/red_deer/behaviour.toml sounds.alarm.clip: alert has no mark sound yet; it sounds at the clip's start
+warning: mobs/red_deer/behaviour.toml sounds.roar.clip: roar has no mark sound yet; it sounds at the clip's start
+warning: mobs/red_deer/behaviour.toml sounds.eat.clip: graze has no mark sound yet; it sounds at the clip's start
+5 plans: 0 errors, 11 warnings
+```
+
+The warnings are all sound clips without a mark `sound` (none exists yet).
+No clip is unplayed: every action, gesture and gait of the five cards is in
+some behaviour or in `moves`.
+
+### web
+
+| Prey row (kg) | bear | eurasian_lynx | heron | player |
+|---|---|---|---|---|
+| alpine_marmot (5) | rush, yes (ground) | ambush, yes (ground) | - | shoot, yes (ground) |
+| alpine_marmot.young (1) | rush, yes (ground) | ambush, yes (ground) | strike, yes (ground) | shoot, yes (ground) |
+| bear (250) | - | - | - | shoot, low (ground, shallows, tree, water) |
+| bear.old (300) | - | - | - | shoot, low (ground, shallows, tree, water) |
+| bear.young (10) | - | - | - | shoot, yes (ground, shallows, tree, water) |
+| eurasian_lynx (22) | never caught (ground) | - | - | shoot, yes (ground) |
+| eurasian_lynx.young (2) | rush, yes (ground) | - | - | shoot, yes (ground) |
+| heron (1.5) | never caught (ground, shallows) | ambush, yes (ground) | - | shoot, yes (air, ground, shallows) |
+| heron.young (1) | never caught (ground, shallows) | ambush, yes (ground) | - | shoot, yes (air, ground, shallows) |
+| red_deer (190) | never caught (ground, shallows) | - | - | shoot, hungry only (ground, shallows) |
+| red_deer.female (100) | never caught (ground, shallows) | - | - | shoot, low (ground, shallows) |
+| red_deer.old (220) | never caught (ground, shallows) | - | - | shoot, hungry only (ground, shallows) |
+| red_deer.young (15) | never caught (ground, shallows) | ambush, yes (ground) | - | shoot, yes (ground, shallows) |
+| player (70) | never caught (ground, shallows) | - | - | - |
+
+Odd pairs (rules: a pair in range that is never caught; prey heavier than the hunter with appeal yes; a carnivore as prey; two that can take each other; a hunter that takes the player; a hunter that takes nothing):
+
+- bear takes eurasian_lynx by mass and zone (ground) but never catches it by rush
+- bear takes eurasian_lynx.young, a carnivore
+- bear takes heron by mass and zone (ground, shallows) but never catches it by rush
+- bear takes heron.young by mass and zone (ground, shallows) but never catches it by rush
+- bear takes red_deer by mass and zone (ground, shallows) but never catches it by rush
+- bear takes red_deer.female by mass and zone (ground, shallows) but never catches it by rush
+- bear takes red_deer.old by mass and zone (ground, shallows) but never catches it by rush
+- bear takes red_deer.young by mass and zone (ground, shallows) but never catches it by rush
+- bear takes player by mass and zone (ground, shallows) but never catches it by rush
+
+### signals
+
+Rows are only reactions other than ignore. In brackets: the relation the
+reaction came from, then the species the signal is about (for alarm and
+distress, every hunter that can take the sender).
+
+| Sender, signal (from) | Receiver | Reaction (relation; about) |
+|---|---|---|
+| alpine_marmot distress (hurt (the library)) | alpine_marmot | alert (it_can_take_me; bear, eurasian_lynx, heron, player) |
+| alpine_marmot distress (hurt (the library)) | bear | come (i_can_take_it; bear, eurasian_lynx, heron); alert (it_can_take_me; player) |
+| alpine_marmot distress (hurt (the library)) | eurasian_lynx | alert (it_can_take_me; bear, player); come (i_can_take_it; eurasian_lynx, heron) |
+| alpine_marmot distress (hurt (the library)) | heron | come (i_can_take_it; bear, heron); alert (it_can_take_me; eurasian_lynx, player) |
+| alpine_marmot distress (hurt (the library)) | red_deer | alert (it_can_take_me; eurasian_lynx, player) |
+| alpine_marmot alarm (behaviour alert) | alpine_marmot | flee (group; bear, eurasian_lynx, heron, player) |
+| alpine_marmot alarm (behaviour alert) | bear | give_up (about_me; bear); alert (it_can_take_me; player) |
+| alpine_marmot alarm (behaviour alert) | eurasian_lynx | alert (it_can_take_me; bear, player); give_up (about_me; eurasian_lynx) |
+| alpine_marmot alarm (behaviour alert) | heron | alert (it_can_take_me; eurasian_lynx, player); give_up (about_me; heron) |
+| alpine_marmot alarm (behaviour alert) | red_deer | alert (it_can_take_me; eurasian_lynx, player) |
+| alpine_marmot contact (sound contact) | alpine_marmot | move_nearer (group) |
+| alpine_marmot threat (sound threat) | bear | answers (heavier) (about_me; bear) |
+| alpine_marmot threat (sound threat) | eurasian_lynx | answers (heavier) (about_me; eurasian_lynx) |
+| alpine_marmot threat (sound threat) | heron | gives way (not heavier) (about_me; heron) |
+| alpine_marmot threat (sound threat) | red_deer | answers (heavier) (about_me; red_deer) |
+| alpine_marmot noise (sound dig) | bear | look (i_can_take_it) |
+| alpine_marmot noise (sound dig) | eurasian_lynx | look (i_can_take_it) |
+| alpine_marmot noise (sound dig) | heron | look (i_can_take_it) |
+| bear distress (hurt (the library)) | alpine_marmot | alert (it_can_take_me; player) |
+| bear distress (hurt (the library)) | bear | alert (it_can_take_me; player) |
+| bear distress (hurt (the library)) | eurasian_lynx | alert (it_can_take_me; player) |
+| bear distress (hurt (the library)) | heron | alert (it_can_take_me; player) |
+| bear distress (hurt (the library)) | red_deer | alert (it_can_take_me; player) |
+| bear food (behaviour eat_kill) | bear | stays away (not heavier) (eats_it) |
+| bear threat (behaviour warn) | alpine_marmot | gives way (not heavier) (about_me; alpine_marmot) |
+| bear threat (behaviour warn) | eurasian_lynx | gives way (not heavier) (about_me; eurasian_lynx) |
+| bear threat (behaviour warn) | heron | gives way (not heavier) (about_me; heron) |
+| bear threat (behaviour warn) | red_deer | gives way (not heavier) (about_me; red_deer) |
+| eurasian_lynx distress (hurt (the library)) | alpine_marmot | alert (it_can_take_me; bear, player) |
+| eurasian_lynx distress (hurt (the library)) | bear | come (i_can_take_it; bear); alert (it_can_take_me; player) |
+| eurasian_lynx distress (hurt (the library)) | eurasian_lynx | alert (it_can_take_me; bear, player) |
+| eurasian_lynx distress (hurt (the library)) | heron | alert (it_can_take_me; player) |
+| eurasian_lynx distress (hurt (the library)) | red_deer | alert (it_can_take_me; player) |
+| eurasian_lynx noise (behaviour hunt) | bear | look (i_can_take_it) |
+| eurasian_lynx food (behaviour eat_kill) | bear | comes (heavier) (eats_it) |
+| eurasian_lynx threat (sound threat) | alpine_marmot | gives way (not heavier) (about_me; alpine_marmot) |
+| eurasian_lynx threat (sound threat) | bear | answers (heavier) (about_me; bear) |
+| eurasian_lynx threat (sound threat) | heron | gives way (not heavier) (about_me; heron) |
+| eurasian_lynx threat (sound threat) | red_deer | answers (heavier) (about_me; red_deer) |
+| eurasian_lynx courting (sound court) | eurasian_lynx | answer (kin) |
+| heron distress (hurt (the library)) | alpine_marmot | alert (it_can_take_me; eurasian_lynx, player) |
+| heron distress (hurt (the library)) | bear | alert (it_can_take_me; player) |
+| heron distress (hurt (the library)) | eurasian_lynx | come (i_can_take_it; eurasian_lynx); alert (it_can_take_me; player) |
+| heron distress (hurt (the library)) | heron | alert (it_can_take_me; eurasian_lynx, player) |
+| heron distress (hurt (the library)) | red_deer | alert (it_can_take_me; eurasian_lynx, player) |
+| heron alarm (behaviour alert) | alpine_marmot | alert (it_can_take_me; eurasian_lynx, player) |
+| heron alarm (behaviour alert) | bear | alert (it_can_take_me; player) |
+| heron alarm (behaviour alert) | eurasian_lynx | give_up (about_me; eurasian_lynx); alert (it_can_take_me; player) |
+| heron alarm (behaviour alert) | heron | alert (it_can_take_me; eurasian_lynx, player) |
+| heron alarm (behaviour alert) | red_deer | alert (it_can_take_me; eurasian_lynx, player) |
+| heron threat (sound threat) | alpine_marmot | answers (heavier) (about_me; alpine_marmot) |
+| heron threat (sound threat) | bear | answers (heavier) (about_me; bear) |
+| heron threat (sound threat) | eurasian_lynx | answers (heavier) (about_me; eurasian_lynx) |
+| heron threat (sound threat) | red_deer | answers (heavier) (about_me; red_deer) |
+| heron noise (sound wingbeat) | eurasian_lynx | look (i_can_take_it) |
+| red_deer distress (hurt (the library)) | alpine_marmot | alert (it_can_take_me; eurasian_lynx, player) |
+| red_deer distress (hurt (the library)) | bear | alert (it_can_take_me; player) |
+| red_deer distress (hurt (the library)) | eurasian_lynx | come (i_can_take_it; eurasian_lynx); alert (it_can_take_me; player) |
+| red_deer distress (hurt (the library)) | heron | alert (it_can_take_me; eurasian_lynx, player) |
+| red_deer distress (hurt (the library)) | red_deer | alert (it_can_take_me; eurasian_lynx, player) |
+| red_deer alarm (behaviour alert) | alpine_marmot | alert (it_can_take_me; eurasian_lynx, player) |
+| red_deer alarm (behaviour alert) | bear | alert (it_can_take_me; player) |
+| red_deer alarm (behaviour alert) | eurasian_lynx | give_up (about_me; eurasian_lynx); alert (it_can_take_me; player) |
+| red_deer alarm (behaviour alert) | heron | alert (it_can_take_me; eurasian_lynx, player) |
+| red_deer alarm (behaviour alert) | red_deer | alert (it_can_take_me; eurasian_lynx, player) |
+| red_deer courting (behaviour roar) | red_deer | answer (group) |
+| red_deer contact (sound contact) | red_deer | move_nearer (group) |
+
+### wishes
+
+#### archetype burrower: fits alpine_marmot
+
+- **bear.dig_out**: Digs marmots out of their burrows (template dig_out); there is no dig clip, so this waits for one (open)
+
+#### archetype herd_grazer: fits red_deer
+
+- **eurasian_lynx.stare_back**: A grazer that stares at a stalker it spotted makes it give up: the alarm's about_me give_up does this; check it holds (open)
+
+#### archetype pack_hunter: fits no plan yet
+
+- **red_deer.bunch_and_run**: The herd bunches and runs together; the hunters single out the slowest or a calf (open)
+
+#### archetype raptor: fits no plan yet
+
+- **alpine_marmot.eagle_or_fox**: One whistle for a threat from the air, a series for one on the ground; the colony flees into burrows from either (alarm kind aerial or ground) (open)
+
+#### archetype stalker: fits eurasian_lynx
+
+- **red_deer.stare_down**: Hunted mostly as calves and hinds; a deer that has spotted a stalker stares at it and stamps, and the stalker gives up (the alarm is about the hunter) (open)
+
+#### kind fish: fits no plan yet
+
+- **bear.salmon_run**: Waits at a rapid for leaping fish in autumn; needs a fish mob or the water_catch source to come in runs (open)
+
+#### kind hoofed: fits red_deer
+
+- **alpine_marmot.whistle_heard**: Grazers near a colony take the marmot's whistle as their own warning (answered by red_deer: taken up, By the general rule: the marmot's alarm is about a threat that can take the deer too, so the deer alerts)
+
+#### mob bear: fits bear
+
+- **bear.charge_speed**: A bear charges at about 13 m/s over a short distance; its run clip's natural speed is 1.9 blocks a second, so it catches nothing that runs. Needs a faster run or a charge gait (open)
+
+#### mob heron: fits heron
+
+- **heron.walk_and_peer**: A slow wading walk with the neck forward, peering down: there is no such clip, so the heron feeds only by standing and striking (open)
+
+#### mob red_deer: fits red_deer
+
+- **eurasian_lynx.kill_under_cover**: A hind or calf taken drags the kill a short way and covers it; the herd moves off, not the hunter (the carry here is a start) (answered by bear: taken up, The bear's carrion diet and the food signal (eats_it, heavier) bring it to a lynx's kill, and the lynx gives way)
+- **red_deer.harem**: In the rut a stag keeps a group of hinds together, walking round it and roaring; needs an interaction with several others (open)
+
+### Still wrong
+
+Pairs in the web:
+
+- **The bear catches nothing that runs.** Its run clip's natural speed is
+  1.9 blocks a second against the hind's 5.6, so every deer row and the
+  lynx are "never caught". A real bear charges at about 13 m/s (estimate).
+  Kept honest in the plan and raised as the bear's wish `charge_speed`:
+  it needs a faster run clip or a charge gait, not a made-up speed.
+- **The bear takes marmots in the open** (rush, 1.9 against 1.5 x 1.2, the
+  burrow counted as a refuge). Real bears mostly dig marmots out; that
+  needs a dig clip (wish `dig_out`).
+- **The bear takes the lynx's kittens**: allowed by mass, real but rare;
+  the odd-pair rule flags it as a carnivore taken. Left as is.
+- **The lynx takes the hind no more.** Its prey mass is now 1 to 60 kg, so
+  calves are its red deer; real lynx take hinds now and then, but with
+  120 kg it also took the 70 kg player. The web has no way to say "rarely"
+  short of the appeal; the player row is the reason for the lower bound.
+- **The player row's appeal** (hungry only for a stag) means nothing for
+  the player; it is shown only because the player is a hunter row too.
+- **Young rows move at 0.7 of the adult** (an estimate in the checker, not
+  a plan field), and a fledgling heron is taken to fly.
+
+Reactions:
+
+- **Threat by mass alone.** `give_way_or_answer` compares masses, so a
+  red deer "answers" a marmot's or a lynx's threat. A shy deer (bold 0.2)
+  would give way; the rule should weigh `bold` too.
+- **Same-species food.** A bear "stays away" from its own kill's food
+  signal because it is not heavier than itself; the sender should be left
+  out of its own signal.
+- **Distress brings the lighter hunters.** A hurt marmot brings the bear
+  and the lynx (`come`, i_can_take_it) and the heron about the young; real
+  enough for the bear, but the heron answers as if it could take an adult.
+  The relation is by species, not by the row (adult or young) that calls.
+- **Alarm as give_up.** A lynx that is the subject of a deer's or heron's
+  alarm gives up (`about_me`): that is the `stare_down` wish working by the
+  default rule. The marmot's colony now flees on its alarm (its plan's
+  `group = "flee"` wins over the default `it_can_take_me = alert`, see the
+  rule in the plan format).
