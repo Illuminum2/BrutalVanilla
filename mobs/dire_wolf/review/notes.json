@@ -524,7 +524,7 @@
         "text": "The pink was the inside of the mouth (throat colour) painted 2 texels wide on the pup's skull front under the muzzle, while its jaw is only 2 wide (the adult's 4); it showed beside the jaw. Fixed in the build of 15:30:57 (after this note): the throat and the roof of the mouth are now as wide as each form's jaw (pup |x| < 1), so the pup's face under the muzzle is white coat."
       },
       "stage": "animated",
-      "status": "resolved",
+      "status": "accepted",
       "text": "Why is this pink? It should be white",
       "version": {
         "built": "2026-12-10T15:27:01Z",
@@ -677,7 +677,7 @@
         "unverified": "the view did not change around any of the clicked points: around the clicked points: 1. 0/4096 px changed in the 64x64 region (577, 225)-(641, 289); 2. 0/4096 px changed in the 64x64 region (651, 223)-(715, 287), 0/862786 px in the whole view"
       },
       "stage": "animated",
-      "status": "resolved",
+      "status": "accepted",
       "text": "The eyes look really cursed, separate them, either by moving them one pixel outwards with the yellow facing inwards, or by using just 1x1 eye pixels. Show those two options side by side",
       "version": {
         "built": "2026-12-10T15:30:57Z",
@@ -721,7 +721,7 @@
         "text": "Option A with the amber outside: each eye at the outer columns of the pup's 6-wide face, amber at columns 0 and 5, the dark line inside it at columns 1 and 4, two texels of coat between (columns 2-3); the blink keeps the dark line with the lid over the amber. Only the young form changed; the main and old models are unchanged."
       },
       "stage": "animated",
-      "status": "resolved",
+      "status": "accepted",
       "text": "The left version looks better, but make sure that the yellow is on the outside"
     }
   ]
