@@ -14,6 +14,7 @@
 - Update 1: (the size-up to 58 x 12 x 16 texels, by Claude Code, Claude Fable 5.2, as a subagent with nobody on the review page while it worked) saving `measure --pose` for every pose in `POSES`, `measure --animation` and `joints` before the first edit, then diffing them after, showed in numbers what the new size changed: the flat pose's feet 1.2 texels under the ground, the tucked front legs 2.2 below the belly, the hind legs 1.6 in the wider tail root.
 - Update 1: `gait.walk` takes the swing in degrees, so both gaits followed the longer legs with no change to the script: stride 0.40 -> 0.47 and 0.52 -> 0.60 blocks, slide at most 0.03 texel.
 - Update 1: `update` made the branch, the event and the draft pull request in one command from inside a git worktree, although `main` is checked out elsewhere.
+- Update 2: the #269 selector check and `measure --animation run` answered the whole update in numbers; the contributor shipped without notes.
 
 ## What did not work
 
@@ -28,6 +29,7 @@
 - Update 1: which sign and axis spreads a leg that is already turned 78 degrees back took three builds to find (roll either way made it worse, yaw +8 on the right leg was it); `vocabulary.md` gives the signs for a part at rest only.
 - Update 1: as the session that ran this update reports, the review page offered the owner no approval while no agent was waiting on it (this run was told not to block on `notes --wait`); an update handed over by an agent that has already finished cannot be approved until some agent waits again.
 - Update 1: the skill wants the reason settled with the contributor in the conversation and the questions on the page; a delegated run has neither, so every open point became a call of the agent's (listed on the page with `--ask`).
+- Update 2: (run timing for #253) a longer dash swing pushed the forelegs deeper into the jaw (1.14 -> 1.93 texels at swing 30); a smaller swing with a shorter duty (25, 0.35) and the head reaching 0.6 texel forward in the run brought it back to 1.16. The jaw sits beside the forelegs at rest, so any longer stride meets it.
 
 ## Tips and tricks
 
@@ -38,6 +40,7 @@
 - Update 1: to size a mob up, choose each part's new size separately (nearest whole texel, widths even) and keep the rules that tie parts together (the head 1 below the belly, each tail part a texel inside the one before and one lower): then offsets such as the flat pose's 1.05 for head and tail tip stay as they were.
 - Update 1: rotations and scales do not change with size; only `pos(...)` offsets, `about=` points and constants like `DROP` do. Search the script for those first.
 - Update 1: a part made wider can swallow a neighbour in a pose that was clean before (the tail root, 6 -> 8 wide, took the tucked hind legs); check the poses' `at joints` lines against the saved ones, not only `through each other`.
+- Update 2: stride is about 2 * leg * tan(swing) / (16 * duty) blocks, so a shorter duty lengthens the stride without turning the legs further; pick swing and duty from that, then the clip length from stride / plan speed.
 
 ## Problems found
 
@@ -47,3 +50,5 @@
 - Update 1: `behaviour.md` says the walk is about 0.8 blocks per second; the play data gives 0.47 blocks in 1.2 s, 0.39 per second (0.33 before the update). Left as it was.
 - Update 1: `measure --pose flat` called a foot 0.05 above the ground "on the ground" in the model before the update and "lifted" after it, at the same height.
 - Update 1: after the size-up the hind legs sink 1.08 texels into the tail root in `attack`, and the front legs 1.28 (walk) and 1.17 (run) into the back of the jaw, a little over the aim of 1 as before; `joints` marks them CHECK and `check` passes.
+- Update 2: `joints` marks the tongue 0.7 texel off the torso in `run` (the head reaches forward); the tongue is hidden in the shut mouth. The forelegs still cut 1.16 texels into the jaw, as before (1.14).
+

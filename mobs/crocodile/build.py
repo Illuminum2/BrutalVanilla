@@ -75,7 +75,8 @@ SPLAY = {"hind_leg_right": 8, "hind_leg_left": -8}
 TUCKED = Pose(**{leg: rot(-78, SPLAY.get(leg, 0), 0) for leg in LEGS}, jaw=rot(-6))
 POSES = {"gather": GATHER, "strike": STRIKE, "snap": SNAP, "hiss": HISS, "flat": FLAT, "gaping": GAPING,
          "asleep": ASLEEP, "yawn": YAWN, "bite": BITE, "toss": TOSS, "tucked": TUCKED}
-DASH = {"hind_left": (0.0, 0.5), "fore_right": (0.0, 0.5), "hind_right": (0.5, 0.5), "fore_left": (0.5, 0.5)}
+DASH = {"hind_left": (0.0, 0.35), "fore_right": (0.0, 0.35), "hind_right": (0.5, 0.35), "fore_left": (0.5, 0.35)}
+RUN = 0.335   # seconds a dash stride: with swing 25, near the plan's 3.4 blocks/s (#253)
 # The loop sections must close within check's 0.2 degree, 0.02 texel and 0.002 of scale.
 CLOSE = {"rotation": 0.15, "position": 0.01, "scale": 0.001}
 
@@ -204,12 +205,13 @@ def hiss(mob):
 
 def run(mob):
     """A short dash in the high walk: diagonal legs together, the tail whipping behind."""
-    anim = mob.animation("run", 0.6, "loop")
-    result = gait.walk(mob, anim, DASH, swing=19, body=gait.body_motion(yaw=2, heave=0.2))
-    curve(anim, "head", "rotation", x=3, y=wave(2, 0.6, 0.45))
-    curve(anim, "tail", "rotation", y=wave(7, 0.6, -0.1))
-    curve(anim, "tail_mid", "rotation", y=wave(10, 0.6, -0.25))
-    curve(anim, "tail_tip", "rotation", y=wave(12, 0.6, -0.4))
+    anim = mob.animation("run", RUN, "loop")
+    result = gait.walk(mob, anim, DASH, swing=25, body=gait.body_motion(yaw=2, heave=0.2))
+    curve(anim, "head", "rotation", x=3, y=wave(2, RUN, 0.45))
+    curve(anim, "head", "position", z=-0.6)   # neck stretched: the jaw clears the reaching forelegs
+    curve(anim, "tail", "rotation", y=wave(7, RUN, -0.1))
+    curve(anim, "tail_mid", "rotation", y=wave(10, RUN, -0.25))
+    curve(anim, "tail_tip", "rotation", y=wave(12, RUN, -0.4))
     return result
 
 

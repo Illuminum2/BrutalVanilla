@@ -125,7 +125,7 @@
     },
     "run": {
       "play": "gait",
-      "length": 0.6,
+      "length": 0.335,
       "loops": true,
       "parts": [
         "body",
@@ -145,7 +145,7 @@
         "hind_leg_left",
         "hind_leg_right"
       ],
-      "stride": 0.604
+      "stride": 1.139
     },
     "eat_ground": {
       "play": "action",
