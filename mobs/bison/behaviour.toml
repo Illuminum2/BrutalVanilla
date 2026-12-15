@@ -1,4 +1,4 @@
-# European bison: behaviour plan (docs/behaviour/plan-format.md). Nothing reads it yet.
+# European bison: behaviour plan (docs/behaviour/plan-format.md). The lab runs the solitary ground routines.
 # The animal is described in behaviour.md and the card (mob.toml); this file says what the game
 # does with it. Lines marked `# estimate` are general knowledge, not from the card.
 

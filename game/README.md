@@ -8,11 +8,11 @@ The game side of BrutalVanilla, as source: what a mob needs to run in Minecraft
 |---|---|
 | `anim/` | The animation player: plays a mob's clips in layers (gait, action, gestures, ambients), the same on server and client, and `PlayData`, the form the generator writes play data in. Plain Java, package `brutalvanilla.anim` |
 | `kit/` | Fabric mod `brutalvanilla-kit`, the generic game side of an animated mob. Server: `MobAnimation` (a move and an action: start, play, release, hurry, cut; marks as events; the `with` rule) on `AnimatedMob`, which syncs the action, keeps one waiting, travels and saves a held action, and its `BodyShape` (below). Client: `AnimatedMobRenderer` and `AnimatedModel` over the generated classes, with head look, ear lock and blinking, and the hit shapes drawn as outlines when the mod turns them on. Carries `anim` in its jar |
-| `lab/` | Dev-only Fabric mod `brutalvanilla-lab`: the bison on the kit, with no behaviour, in a ready test world with an in-game review of its scenes for a tester and an agent ([Review](#review)); `/lab` drives every bison within 32 blocks by hand. Its GameTests test the kit |
+| `lab/` | Dev-only Fabric mod `brutalvanilla-lab` with the [reference bison](../docs/behaviour/working.md), server GameTests and an in-game [review](#review). Use `/lab auto` for live autonomous behaviour and `/lab manual` to take back control within 32 blocks. |
 
 ## Build and test
 
-Needs a JDK 25. Gradle comes from the wrapper here.
+Needs JDK 25 and Python 3.11 or newer. Gradle comes from the wrapper here.
 
 ```sh
 cd game
@@ -142,7 +142,9 @@ phrase questions so that yes means it looks right. `camera` is `side`
 the pad's centre facing east. `setup` is lab steps run in order:
 `walk|trot|run [blocks]`, `start|play <action>`, `release`, `hurry [budget]`,
 `cut`, `stand` (ends the move and cuts the action), `wait <ticks>` and
-`wait <phase>` (gives up after 30 s). `stage` is pieces on a 25 by 25 pad of
+`wait <phase>` (gives up after 30 s). For [behaviour scenes](../docs/behaviour/working.md#reproduce-a-decision)
+use `auto day|night|morning|idle|live` and `expect <action>|awake`.
+`stage` is pieces on a 25 by 25 pad of
 flat grass, each with its parameters (blocks; left out, the default):
 
 | Piece | Parameters (default, range) |

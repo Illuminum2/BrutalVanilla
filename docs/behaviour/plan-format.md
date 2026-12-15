@@ -4,8 +4,8 @@ A behaviour plan, `mobs/<id>/behaviour.toml`, says what the game does with a
 mob: what it is (profile), what it eats (diet), what it does (behaviours),
 what it sounds like (sounds) and what it would like from other mobs
 (wishes). It is written against the [design](design.md) (draft 2) and the
-vocabularies in `style/`. Nothing in the game reads plans yet; the checker
-does.
+vocabularies in `style/`. The checker reads all plans. The lab runs the
+[solitary ground routines](working.md) of the bison.
 
 To write a plan you need this page, the vocabularies and one example plan
 (`mobs/red_deer/behaviour.toml` is the fullest). Read the mob's

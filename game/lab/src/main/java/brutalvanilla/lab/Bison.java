@@ -3,6 +3,8 @@ package brutalvanilla.lab;
 import brutalvanilla.anim.Clip;
 import brutalvanilla.kit.AnimatedMob;
 import brutalvanilla.kit.BodyShape;
+import brutalvanilla.kit.GroundRoutine;
+import brutalvanilla.lab.gen.BisonPlan;
 import brutalvanilla.lab.gen.BisonPlay;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
@@ -12,8 +14,7 @@ import net.minecraft.world.level.Level;
 import org.jspecify.annotations.Nullable;
 
 /**
- * The bison as a test subject for the game kit: its generated play data and nothing else. It has no goals and no
- * behaviour; the {@code /lab} command and the tests drive it. The marks and phase changes of its actions are logged.
+ * The reference grazer. Starts under manual control so the animation review can isolate a single clip.
  */
 public final class Bison extends AnimatedMob {
 	private static final double MOVEMENT_SPEED = 0.2;
@@ -21,6 +22,8 @@ public final class Bison extends AnimatedMob {
 	public static final BodyShape SHAPE = BodyShape.of(BisonPlay.SIZE, BisonPlay.HIT, BisonPlay.CLIPS);
 	/** The gait of the lab's last move. */
 	private String gait = "stand";
+	private @Nullable GroundRoutine routine;
+	private @Nullable Boolean night;
 
 	public Bison(EntityType<? extends Bison> type, Level level) {
 		super(type, level, BisonPlay.RIG, SHAPE);
@@ -41,6 +44,48 @@ public final class Bison extends AnimatedMob {
 		});
 	}
 
+	/** Server: live time and drives, or controlled inputs for a scene. */
+	public void automatic(String setting) {
+		if (routine == null) {
+			stopMove();
+			cut();
+			long seed = setting.equals("live") ? getUUID().getLeastSignificantBits() : 1;
+			routine = new GroundRoutine(BisonPlan.PLAN, this, seed);
+		}
+		night = setting.equals("live") ? null : setting.equals("night");
+		switch (setting) {
+			case "day" -> routine.drives(0.8, 0, false);
+			case "night" -> routine.drives(0, 0.9, false);
+			case "morning" -> routine.drives(0, 0, false);
+			case "idle" -> routine.drives(0, 0, true);
+			case "live" -> {}
+			default -> throw new IllegalArgumentException("Unknown setting " + setting);
+		}
+	}
+
+	public void manual() {
+		if (routine != null) {
+			routine.stop();
+			routine = null;
+		}
+	}
+
+	public String behaviour() {
+		return routine == null ? "manual" : routine.behaviour();
+	}
+
+	public String reason() {
+		return routine == null ? "manual" : routine.reason();
+	}
+
+	@Override
+	public void tick() {
+		super.tick();
+		if (routine != null) {
+			routine.tick(night == null ? level().isDarkOutside() : night);
+		}
+	}
+
 	/** Server: moves straight ahead at the gait's natural speed. */
 	void moveAhead(String gait, double blocks) {
 		this.gait = gait;
@@ -49,6 +94,9 @@ public final class Bison extends AnimatedMob {
 
 	/** Server: the gait of the lab's move under way, {@code stand} with none. */
 	String gait() {
+		if (routine != null) {
+			return routine.gait();
+		}
 		return isMoving() ? gait : "stand";
 	}
 

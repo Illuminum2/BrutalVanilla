@@ -6,7 +6,6 @@ scenes.json. This tool reads the first two and installs the third, checked with 
 """
 import argparse
 import json
-import math
 import re
 import sys
 import time
@@ -142,6 +141,10 @@ def _step(text: str, at: str, known: list[str]) -> None:
     verb, argument = words[0], words[1] if len(words) == 2 else ""
     if len(words) > 2:
         valid = False
+    elif verb == "auto":
+        valid = argument in ("day", "night", "morning", "idle", "live")
+    elif verb == "expect":
+        valid = argument == "awake" or argument in known
     elif verb in GAITS or verb == "hurry":
         valid = not argument or _non_negative(argument)
     elif verb in ("start", "play"):
@@ -149,7 +152,7 @@ def _step(text: str, at: str, known: list[str]) -> None:
     elif verb in ("release", "cut", "stand"):
         valid = not argument
     elif verb == "wait":
-        valid = argument in PHASES or re.fullmatch(r"[1-9][0-9]*", argument) is not None
+        valid = argument in PHASES or (re.fullmatch(r"[1-9][0-9]{0,9}", argument) and int(argument) <= 2147483647)
     else:
         valid = False
     if not valid:
@@ -161,7 +164,7 @@ def _non_negative(text: str) -> bool:
         number = float(text)
     except ValueError:
         return False
-    return math.isfinite(number) and number >= 0
+    return 0 <= number <= 3.4028234663852886e38  # Java Float.MAX_VALUE
 
 
 # --- Commands ---------------------------------------------------------------------------------------------------

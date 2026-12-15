@@ -25,6 +25,12 @@ class SceneTest {
 		assertEquals(Scene.Camera.FRONT, byId(scenes, "hit-head").camera());
 	}
 
+	@ParameterizedTest
+	@ValueSource(strings = {"auto", "auto sleep", "expect", "expect sleepy", "wait 2147483648", "walk Infinity", "hurry 1e40"})
+	void rejectsInvalidSteps(String step) {
+		assertThrows(IllegalArgumentException.class, () -> Step.parse(step));
+	}
+
 	/** Stage, setup and camera are optional: none, none and the side. */
 	@Test
 	void minimalSceneHasDefaults() {
