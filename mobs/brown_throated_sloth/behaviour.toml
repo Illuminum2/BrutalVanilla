@@ -80,8 +80,8 @@ starts = { all = [{ hurt = 5 }, { threat_within = 2 }] }
 ends = { beyond = 2 }
 
 [behaviours.sleep]              # curled into a ball in a fork of the crown
-hold = { action = "sleep" }
-time = [600, 1800]              # estimate: sleeps long
+lie = { action = "sleep" }
+hold = [600, 1800]              # estimate: sleeps long
 
 [sounds]
 hurt  = { how = "A high, drawn-out whistle" }             # estimate

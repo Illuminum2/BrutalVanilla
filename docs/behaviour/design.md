@@ -174,7 +174,7 @@ receiver's relation is one of:
 | Signal | Sent when | Default reaction |
 |---|---|---|
 | `alarm` | A threat was noticed | `it_can_take_me`: alert, then look where the sender looks, flee if near. `about_me`: the hunter knows it is seen and gives up a stalk |
-| `threat` | A warning display, aimed at one mob | `about_me`: give way or answer, by `bold` and mass |
+| `threat` | A warning display, aimed at one mob | `about_me`: give way or answer, by mass, `bold` and defence |
 | `distress` | Caught or hurt | `group`: flee, or defend if `defence` has `group`. `i_can_take_it` and carrion eaters: come |
 | `contact` | Keeping a group together | `group`: move nearer |
 | `courting` | Calling for a mate or a rival | `kin`: rivals come or answer |

@@ -62,7 +62,7 @@ starts = { any = [{ all = [{ threat_within = 10 }, { group_beyond = 16 }] }, { h
 sends = "alarm"
 
 [behaviours.sleep]
-hold = { action = "sleep" }     # curled up on its left side, the club beside it
+lie = { action = "sleep" }      # curled up on its left side, the club beside it
 starts = { all = [{ tired_above = 0.4 }, { time_is = "night" }] }
 
 [sounds]

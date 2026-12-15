@@ -73,7 +73,7 @@ starts = { any = [{ threat_stays = 4 }, { hurt = 5 }] }
 ends = { beyond = 6 }
 
 [behaviours.sleep]
-hold = { action = "sleep" }
+lie = { action = "sleep" }
 starts = { all = [{ tired_above = 0.6 }, { time_is = "day" }] }
 
 [sounds]

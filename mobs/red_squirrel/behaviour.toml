@@ -84,7 +84,7 @@ move = { gait = "climb" }
 starts = { any = [{ after = "flee" }, { all = [{ threat_within = 12 }, { not = { in_zone = "tree" } }, { place_within = { place = "tree", blocks = 2 } }] }, { all = [{ tired_above = 0.5 }, { not = { in_zone = "tree" } }] }] }
 
 [behaviours.sleep]              # curled in its drey
-hold = { action = "sleep" }
+lie = { action = "sleep" }
 starts = { all = [{ tired_above = 0.6 }, { time_is = "night" }] }
 
 [sounds]

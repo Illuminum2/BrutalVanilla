@@ -84,7 +84,7 @@ strike = { action = "attack" }
 bluff = 0.5                     # estimate: many charges stop short
 
 [behaviours.sleep]
-hold = { action = "sleep" }
+lie = { action = "sleep" }
 
 [behaviours.rub]
 template = "pastime"

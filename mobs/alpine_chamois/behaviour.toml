@@ -58,7 +58,7 @@ into = "cliff"
 starts = { path_through = "cliff" }
 
 [behaviours.sleep]
-hold = { action = "sleep" }
+lie = { action = "sleep" }
 at = "ledge"                    # estimate: lies up on a ledge with a view
 
 [sounds]

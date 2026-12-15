@@ -12,7 +12,8 @@
 #   state     the public state it shows by default (style/profile.toml, [state.*]): one name, or a
 #             table keyed by slot (the state while that slot plays) or by phase of a held action
 #             ("in", "hold", "out")
-#   slots     the steps, each { takes, required, means }. `takes` lists what may fill it:
+#   slots     the steps, each { takes, required, means } and optionally `needs`, the names a
+#             behaviour must give when it fills that slot. `takes` lists what may fill it:
 #             "action", "gesture" or "gait" (style/animations.toml `play`). A plan fills a slot
 #             with { action = "..." }, { gesture = "..." } or { gait = "..." }; an action slot may
 #             add a gait the action allows (its `with` in the play data) and any slot an `until`
@@ -61,8 +62,8 @@ needs = ["source"]
 slice = "alone"
 does = "Lies up or sleeps by tiredness and time of day, at a place if one is named"
 state = { in = "resting", hold = "asleep", out = "resting" }
-slots.hold = { takes = ["action"], required = true, means = "The resting or sleeping action; its loop is the sleep" }
-numbers = { time = [60, 300] }
+slots.lie = { takes = ["action"], required = true, means = "The resting or sleeping action; its loop is the sleep" }
+numbers = { hold = [60, 300] }
 names = { at = "place" }
 
 [pastime]
@@ -87,6 +88,7 @@ does = "Runs from a threat to a distance or for a time, with its group; or to a 
 state = { move = "fleeing", stay = "hiding" }
 slots.leave = { takes = ["action"], required = false, means = "An action that starts the escape: take_off, dive" }
 slots.move = { takes = ["gait"], required = true, means = "The gait it flees in" }
+slots.then = { takes = ["gait"], required = false, needs = ["into"], means = "The gait it goes on in once it is in the into zone, or from the start when it is there already: run, then swim" }
 slots.arrive = { takes = ["action"], required = false, means = "An action that ends it: land" }
 numbers = { distance = 32, time = [10, 20], stay = [10, 60] }
 names = { to = "place", into = "zone" }
@@ -154,7 +156,8 @@ slice = "predation"
 does = "Wades or swims to a spot and waits; strikes at prey or at the water_catch source when it comes within reach"
 state = "feeding"
 slots.approach = { takes = ["gait"], required = false, means = "The gait to the spot" }
-slots.wait = { takes = ["action"], required = true, means = "The wait as its loop, the strike as its way out" }
+slots.wait = { takes = ["action"], required = true, means = "The wait as its loop, the strike as its way out unless strike is filled" }
+slots.strike = { takes = ["action"], required = false, means = "The strike as a clip of its own, played from the wait (the pike's lurk, then attack)" }
 slots.finish = { takes = ["action"], required = false, means = "Eating the catch on the spot" }
 numbers = { hold = [10, 60], strike_within = 2 }
 names = { source = "source" }

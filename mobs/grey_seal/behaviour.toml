@@ -79,7 +79,7 @@ starts = { all = [{ hunger_below = 0.5 }, { time_is = "day" }] }
 
 [behaviours.sleep]
 template = "rest"
-hold = { action = "sleep" }
+lie = { action = "sleep" }
 at = "bank"
 wake = "hurry"
 wake_above = 0.4

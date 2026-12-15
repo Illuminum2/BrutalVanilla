@@ -54,13 +54,8 @@ sends = ""                      # turtles give no alarm
 
 [behaviours.flee]
 move = { gait = "walk" }        # on land the haul is all it has
-starts = { all = [{ not = { in_zone = "water" } }, { any = [{ threat_within = 10 }, { hurt = 5 }] }] }
-sends = ""
-
-[behaviours.flee_in_water]
-template = "flee"
-move = { gait = "swim" }
-starts = { all = [{ in_zone = "water" }, { any = [{ threat_within = 8 }, { hurt = 5 }] }] }
+then = { gait = "swim" }
+starts = { any = [{ threat_within = 10 }, { hurt = 5 }] }
 sends = ""
 
 [behaviours.surface]
@@ -75,7 +70,7 @@ hold = [30, 90]
 starts = { all = [{ season = "nesting" }, { sex_is = "female" }, { urge_above = 0.6 }, { time_is = "night" }] }
 
 [behaviours.sleep]
-hold = { action = "sleep" }     # on the sea floor or under a ledge
+lie = { action = "sleep" }      # on the sea floor or under a ledge
 wake = "release"                # the clip has no hurried way out
 starts = { any = [{ tired_above = 0.6 }, { time_is = "night" }] }
 
