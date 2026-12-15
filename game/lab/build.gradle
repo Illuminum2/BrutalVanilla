@@ -19,6 +19,12 @@ def generatedSheepClient = layout.buildDirectory.dir('generated/domestic_sheep/c
 def generatedSheepTextures = layout.buildDirectory.dir('generated/domestic_sheep/resources')
 def generatedSheepPlan = layout.buildDirectory.dir('generated/domestic_sheep/plan')
 
+def zebraMob = new File(repo, 'mobs/plains_zebra/plains_zebra.bbmodel')
+def generatedZebraMain = layout.buildDirectory.dir('generated/plains_zebra/main')
+def generatedZebraClient = layout.buildDirectory.dir('generated/plains_zebra/client')
+def generatedZebraTextures = layout.buildDirectory.dir('generated/plains_zebra/resources')
+def generatedZebraPlan = layout.buildDirectory.dir('generated/plains_zebra/plan')
+
 def mob = new File(repo, 'mobs/bison/bison.bbmodel')
 
 tasks.register('generatePlan', Exec) {
@@ -36,6 +42,15 @@ tasks.register('generateSheepPlan', Exec) {
 	outputs.dir(generatedSheepPlan)
 	commandLine 'python3', compiler, 'domestic_sheep',
 			generatedSheepPlan.get().file('brutalvanilla/lab/gen/DomesticSheepPlan.java').asFile
+}
+
+tasks.register('generatePlainsZebraPlan', Exec) {
+	inputs.files(compiler, new File(repo, 'tools/behaviour_check.py'),
+			fileTree(new File(repo, 'style')) { include '*.toml' },
+			fileTree(new File(repo, 'mobs')) { include '*/behaviour.toml', 'plains_zebra/mob.toml', 'plains_zebra/plains_zebra.play.json' })
+	outputs.dir(generatedZebraPlan)
+	commandLine 'python3', compiler, 'plains_zebra',
+			generatedZebraPlan.get().file('brutalvanilla/lab/gen/PlainsZebraPlan.java').asFile
 }
 
 tasks.register('generateBison', Exec) {
@@ -58,6 +73,16 @@ tasks.register('generateDomesticSheep', Exec) {
 	standardOutput = new ByteArrayOutputStream()
 }
 
+tasks.register('generatePlainsZebra', Exec) {
+	description = 'Generates the plains zebra model, keyframes and play data classes from mobs/plains_zebra/.'
+	inputs.files(zebraMob, new File(repo, 'mobs/plains_zebra/plains_zebra.play.json'), generator)
+	outputs.dirs(generatedZebraMain, generatedZebraClient)
+	commandLine 'python3', generator, zebraMob, '--root', repo, '--name', 'PlainsZebra',
+			'--package', 'brutalvanilla.lab.client.gen', '--out', generatedZebraClient.get().asFile,
+			'--play-package', 'brutalvanilla.lab.gen', '--play-out', generatedZebraMain.get().asFile
+	standardOutput = new ByteArrayOutputStream()
+}
+
 tasks.register('extractBisonTextures') {
 	description = 'Writes the textures embedded in the bison model as PNGs.'
 	inputs.file(mob)
@@ -67,6 +92,20 @@ tasks.register('extractBisonTextures') {
 		project.delete(out)
 		out.mkdirs()
 		new groovy.json.JsonSlurper().parse(mob).textures.each { t ->
+			new File(out, "${t.name}.png").bytes = Base64.decoder.decode(t.source.substring(t.source.indexOf(',') + 1))
+		}
+	}
+}
+
+tasks.register('extractPlainsZebraTextures') {
+	description = 'Writes the textures embedded in the plains zebra model as PNGs.'
+	inputs.file(zebraMob)
+	outputs.dir(generatedZebraTextures)
+	doLast {
+		def out = generatedZebraTextures.get().dir('assets/brutalvanilla-lab/textures/entity').asFile
+		project.delete(out)
+		out.mkdirs()
+		new groovy.json.JsonSlurper().parse(zebraMob).textures.each { t ->
 			new File(out, "${t.name}.png").bytes = Base64.decoder.decode(t.source.substring(t.source.indexOf(',') + 1))
 		}
 	}
@@ -92,12 +131,16 @@ sourceSets {
 		java.srcDir(files(generatedSheepMain).builtBy('generateDomesticSheep'))
 		java.srcDir(files(generatedPlan).builtBy('generatePlan'))
 		java.srcDir(files(generatedSheepPlan).builtBy('generateSheepPlan'))
+		java.srcDir(files(generatedZebraMain).builtBy('generatePlainsZebra'))
+		java.srcDir(files(generatedZebraPlan).builtBy('generatePlainsZebraPlan'))
 		resources.srcDir(files(generatedTextures).builtBy('extractBisonTextures'))
 		resources.srcDir(files(generatedSheepTextures).builtBy('extractDomesticSheepTextures'))
+		resources.srcDir(files(generatedZebraTextures).builtBy('extractPlainsZebraTextures'))
 	}
 	client {
 		java.srcDir(files(generatedClient).builtBy('generateBison'))
 		java.srcDir(files(generatedSheepClient).builtBy('generateDomesticSheep'))
+		java.srcDir(files(generatedZebraClient).builtBy('generatePlainsZebra'))
 	}
 }
 

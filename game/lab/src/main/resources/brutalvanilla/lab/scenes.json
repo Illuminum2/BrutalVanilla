@@ -195,5 +195,36 @@
       {"id": "settle", "text": "Does it finish grazing smoothly before lying down?"},
       {"id": "wake", "text": "Does it rise to its full height without a jump?"}
     ]
+  },
+  {
+    "id": "zebra-wander",
+    "title": "Plains zebra: wandering",
+    "mob": "plains_zebra",
+    "what": "The zebra wanders on the grass at its walking pace. Replay to watch it again.",
+    "setup": ["auto morning"],
+    "questions": [
+      {"id": "walk", "text": "Does it walk with an even four-beat gait, without sliding or skating?"}
+    ]
+  },
+  {
+    "id": "zebra-graze",
+    "title": "Plains zebra: grazing",
+    "mob": "plains_zebra",
+    "what": "A hungry zebra grazes on the grass, stepping on between mouthfuls. Replay to watch it again.",
+    "setup": ["auto day", "expect graze", "wait hold", "wait 20"],
+    "questions": [
+      {"id": "graze", "text": "Does it tear grass in short steps, without sliding or standing still?"}
+    ]
+  },
+  {
+    "id": "zebra-routine",
+    "title": "Plains zebra: dozing and waking",
+    "mob": "plains_zebra",
+    "what": "A tired zebra dozes on its feet, then wakes and stands at full height. Replay to start again.",
+    "setup": ["auto night", "expect sleep", "wait 20", "auto morning", "release", "expect awake"],
+    "questions": [
+      {"id": "rest", "text": "Does it settle into the doze smoothly and wake with a shake?"},
+      {"id": "wake", "text": "Does it stand at full height again after waking?"}
+    ]
   }
 ]

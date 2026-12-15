@@ -36,6 +36,7 @@ class ClassifyTests(unittest.TestCase):
         self.assert_route(["mobs/reindeer/behaviour.toml"], {"behaviour"})
         self.assert_route(["mobs/bison/behaviour.toml"], {"behaviour", "game"})
         self.assert_route(["mobs/domestic_sheep/behaviour.toml"], {"behaviour", "game"})
+        self.assert_route(["mobs/plains_zebra/behaviour.toml"], {"behaviour", "game"})
         self.assert_route(["tools/ground_plan.py"], {"behaviour", "game", "tests"})
 
     def test_behaviour_vocabulary(self):

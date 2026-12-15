@@ -4,13 +4,15 @@ import brutalvanilla.anim.AnimRig;
 import brutalvanilla.anim.Clip;
 import brutalvanilla.lab.gen.BisonPlay;
 import brutalvanilla.lab.gen.DomesticSheepPlay;
+import brutalvanilla.lab.gen.PlainsZebraPlay;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
 
 /** The species the lab can show: each one's id, generated play data and play format. */
 public enum LabSpecies {
 	BISON("bison", BisonPlay.RIG, BisonPlay.FORMAT),
-	DOMESTIC_SHEEP("domestic_sheep", DomesticSheepPlay.RIG, DomesticSheepPlay.FORMAT);
+	DOMESTIC_SHEEP("domestic_sheep", DomesticSheepPlay.RIG, DomesticSheepPlay.FORMAT),
+	PLAINS_ZEBRA("plains_zebra", PlainsZebraPlay.RIG, PlainsZebraPlay.FORMAT);
 
 	private final String id;
 	private final AnimRig rig;

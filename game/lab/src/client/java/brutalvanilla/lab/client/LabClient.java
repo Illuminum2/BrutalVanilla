@@ -6,8 +6,11 @@ import brutalvanilla.lab.client.gen.BisonAnimations;
 import brutalvanilla.lab.client.gen.BisonModel;
 import brutalvanilla.lab.client.gen.DomesticSheepAnimations;
 import brutalvanilla.lab.client.gen.DomesticSheepModel;
+import brutalvanilla.lab.client.gen.PlainsZebraAnimations;
+import brutalvanilla.lab.client.gen.PlainsZebraModel;
 import brutalvanilla.lab.gen.BisonPlay;
 import brutalvanilla.lab.gen.DomesticSheepPlay;
+import brutalvanilla.lab.gen.PlainsZebraPlay;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry;
@@ -21,8 +24,11 @@ public final class LabClient implements ClientModInitializer {
 	private static final ModelLayerLocation BISON_LAYER = new ModelLayerLocation(LabMod.id("bison"), "main");
 	private static final ModelLayerLocation DOMESTIC_SHEEP_LAYER = new ModelLayerLocation(LabMod.id("domestic_sheep"),
 			"main");
+	private static final ModelLayerLocation PLAINS_ZEBRA_LAYER = new ModelLayerLocation(LabMod.id("plains_zebra"),
+			"main");
 	private static final float BISON_SHADOW = 1.0F;
 	private static final float DOMESTIC_SHEEP_SHADOW = 0.7F;
+	private static final float PLAINS_ZEBRA_SHADOW = 0.9F;
 
 	@Override
 	public void onInitializeClient() {
@@ -35,6 +41,11 @@ public final class LabClient implements ClientModInitializer {
 				DOMESTIC_SHEEP_LAYER, DomesticSheepPlay.RIG, DomesticSheepAnimations.BY_NAME,
 				LabMod.id("textures/entity/domestic_sheep.png"),
 				LabMod.id("textures/entity/domestic_sheep_blink.png"), DOMESTIC_SHEEP_SHADOW));
+		ModelLayerRegistry.registerModelLayer(PLAINS_ZEBRA_LAYER, PlainsZebraModel::createBodyLayer);
+		EntityRendererRegistry.register(LabMod.PLAINS_ZEBRA, context -> new AnimatedMobRenderer<>(context,
+				PLAINS_ZEBRA_LAYER, PlainsZebraPlay.RIG, PlainsZebraAnimations.BY_NAME,
+				LabMod.id("textures/entity/plains_zebra.png"),
+				LabMod.id("textures/entity/plains_zebra_blink.png"), PLAINS_ZEBRA_SHADOW));
 		AnimatedMobRenderer.showHitShapes(true);
 		AutoWorld.register();
 		ReviewPanel.register();

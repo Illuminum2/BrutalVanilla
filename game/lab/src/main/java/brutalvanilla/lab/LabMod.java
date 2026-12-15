@@ -30,6 +30,8 @@ public final class LabMod implements ModInitializer {
 	public static final EntityType<Bison> BISON = register("bison", Bison::new, Bison.SHAPE);
 	public static final EntityType<DomesticSheep> DOMESTIC_SHEEP = register("domestic_sheep", DomesticSheep::new,
 			DomesticSheep.SHAPE);
+	public static final EntityType<PlainsZebra> PLAINS_ZEBRA = register("plains_zebra", PlainsZebra::new,
+			PlainsZebra.SHAPE);
 
 	public static Identifier id(String path) {
 		return Identifier.fromNamespaceAndPath(MOD_ID, path);
@@ -49,6 +51,7 @@ public final class LabMod implements ModInitializer {
 		EntityType<? extends LabMob> type = switch (species) {
 			case BISON -> BISON;
 			case DOMESTIC_SHEEP -> DOMESTIC_SHEEP;
+			case PLAINS_ZEBRA -> PLAINS_ZEBRA;
 		};
 		LabMob mob = type.create(level, EntitySpawnReason.COMMAND);
 		if (mob == null) {
@@ -61,6 +64,7 @@ public final class LabMod implements ModInitializer {
 	public void onInitialize() {
 		FabricDefaultAttributeRegistry.register(BISON, Bison.createAttributes());
 		FabricDefaultAttributeRegistry.register(DOMESTIC_SHEEP, DomesticSheep.createAttributes());
+		FabricDefaultAttributeRegistry.register(PLAINS_ZEBRA, PlainsZebra.createAttributes());
 		CommandRegistrationCallback.EVENT.register((dispatcher, registries, environment) ->
 				LabCommand.register(dispatcher));
 		ServerLifecycleEvents.SERVER_STARTED.register(server -> {

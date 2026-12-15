@@ -16,6 +16,7 @@ GAME_DIR = ROOT / "game" / "lab" / "run"
 PLAYS = {
     "bison": ROOT / "mobs" / "bison" / "bison.play.json",
     "domestic_sheep": ROOT / "mobs" / "domestic_sheep" / "domestic_sheep.play.json",
+    "plains_zebra": ROOT / "mobs" / "plains_zebra" / "plains_zebra.play.json",
 }
 FOLDER = "lab-review"
 SEEN = "notes.seen"           # the agent's marker in the folder: how many feedback lines it has seen
