@@ -110,7 +110,7 @@ def build(form=None):
     body.add(leg)
     body.add(mirror(leg))
 
-    for make in (walk, breathe, sway, climb, hang, browse, swim, sleep, attack):
+    for make in (walk, breathe, sway, lambda m: climb(m, shape["arm"][0]), hang, browse, swim, sleep, attack):
         make(mob)
 
     base = f"brown_throated_sloth_{form}" if form else "brown_throated_sloth"
@@ -126,19 +126,19 @@ def build(form=None):
 # ground (the shoulder working in its socket), then lifts and reaches forward again.
 CRAWL = {"hind_leg_left": 0.0, "front_leg_left": 0.25, "hind_leg_right": 0.5, "front_leg_right": 0.75}
 DUTY = 0.75
-CYCLE = 2.0          # seconds at the natural speed
+CYCLE = 2.7          # seconds: the 0.164-block stride at the plan's 0.06 blocks/s (#253)
 REACH_Z = 2.0        # texels each limb travels back along the body while its claws are down
 
 
-def _limb(touchdown, axis):
+def _limb(touchdown, axis, cycle=CYCLE, reach=REACH_Z):
     """Position (axis 'z' or 'y') of a limb over the crawl cycle, as a function of time."""
     def f(t):
-        ph = np.mod(np.asarray(t) / CYCLE - touchdown, 1.0)
+        ph = np.mod(np.asarray(t) / cycle - touchdown, 1.0)
         stance = ph < DUTY
         q = np.clip((ph - DUTY) / (1 - DUTY), 0, 1)
         if axis == "z":
             ease = (1 - np.cos(np.pi * q)) / 2
-            return np.where(stance, -REACH_Z / 2 + REACH_Z * ph / DUTY, REACH_Z / 2 - REACH_Z * ease)
+            return np.where(stance, -reach / 2 + reach * ph / DUTY, reach / 2 - reach * ease)
         return np.where(stance, 0.0, 0.8 * np.sin(np.pi * q))
     return f
 
@@ -175,11 +175,16 @@ def sway(mob):
     curve(anim, "head", "rotation", x=wave(1, 6.0, 0.2), y=wave(3, 12.0) + wave(0.8, 4.0, 0.3))
 
 
-CLIMB_CYCLE = 3.0
+# The climb's claws slide down along the body while they grip, so they hold still on the bark at one speed:
+# CLIMB_REACH / (DUTY * CLIMB_CYCLE) = 4.17 texels, 0.26 blocks a second, the plan's climb (#253).
+CLIMB_CYCLE = 1.28
+CLIMB_REACH = 4.0
 
 
-def climb(mob):
-    """On a trunk, nose up: one limb at a time lets go, reaches up and grips again, slowly."""
+def climb(mob, arm=ARM):
+    """On a trunk, nose up: one limb at a time lets go, reaches up and grips again; a gripping limb slides
+    down along the body as the body climbs past it, as far as the arm is long (the young's short limbs
+    would part from the head and each other, so it climbs slower: 0.17 blocks a second)."""
     anim = mob.animation("climb", CLIMB_CYCLE, "loop")
     t = Timeline(anim)
     t.at(0, CLING).hold(until=CLIMB_CYCLE)
@@ -187,7 +192,7 @@ def climb(mob):
         sign = 1 if leg.startswith("front") else -1
         t.add(leg, "rotation", x=lambda x, td=td, sign=sign: sign * 18 * np.sin(np.pi * np.clip(
             (np.mod(x / CLIMB_CYCLE - td, 1.0) - DUTY) / (1 - DUTY), 0, 1)))
-    t.add("body", "position", y=wave(0.4, CLIMB_CYCLE / 2, -0.1))
+        t.add(leg, "position", z=_limb(td, "z", CLIMB_CYCLE, CLIMB_REACH * arm / ARM))
     t.add("head", "rotation", y=wave(3, CLIMB_CYCLE, 0.1))
     t.write()
 
