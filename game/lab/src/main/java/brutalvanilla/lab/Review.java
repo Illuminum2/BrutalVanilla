@@ -38,6 +38,8 @@ public final class Review {
 	/** How often the scene file and stray animals are checked, and the state file written at most. */
 	private static final int CHECK_TICKS = 20;
 	private static final int NOTICE_TICKS = 100;
+	/** Marks the review's own animals, so one the tester summons is left alone. */
+	private static final String TAG = "brutalvanilla_lab_review";
 	private static final float ANIMAL_YAW = -90.0F;
 	private static final double EYE_HEIGHT = 1.62;
 	private static final double LOOK_HEIGHT = 0.9;
@@ -67,6 +69,8 @@ public final class Review {
 	private int ticks;
 	/** When the scene shown started. */
 	private int sceneStart;
+	/** The first step of the scene's setup that was given up or could not be done. */
+	private @Nullable String problem;
 	private @Nullable Decision lastDecision;
 	private @Nullable String lastState;
 	private int lastStateWrite = -CHECK_TICKS;
@@ -284,9 +288,9 @@ public final class Review {
 				total - done, shipped, failure != null ? failure : ticks < noticeUntil ? notice : null);
 	}
 
-	/** Why the scene's setup stopped at a failed expectation, null if it did not. */
+	/** What went wrong in the scene's setup: a failed expectation, or else a step given up or impossible; or null. */
 	public @Nullable String failure() {
-		return failure;
+		return failure != null ? failure : problem;
 	}
 
 	/** Appends what the animal has chosen to the decision log if that changed. */
@@ -316,6 +320,7 @@ public final class Review {
 		step = 0;
 		stepTicks = 0;
 		failure = null;
+		problem = null;
 		sceneStart = ticks;
 		lastDecision = null;
 		Scene scene = scenes.get(index);
@@ -327,6 +332,7 @@ public final class Review {
 		animal = LabMobs.create(scene.mob(), level);
 		// A distant player joining the level must not despawn the subject mid-scene.
 		animal.setPersistenceRequired();
+		animal.addTag(TAG);
 		animal.manual();
 		animal.snapTo(centre.getX() + 0.5, centre.getY() + 1.0, centre.getZ() + 0.5, ANIMAL_YAW, 0.0F);
 		animal.setYBodyRot(ANIMAL_YAW);
@@ -367,20 +373,28 @@ public final class Review {
 							+ " (" + state.behaviour() + ", " + state.reason() + ")";
 					return;
 				}
-				tell("The setup gave up on '" + next + "' and went on.");
+				report("The setup gave up on '" + next + "' and went on.");
 			}
 			try {
 				next.apply(animal);
 			} catch (IllegalArgumentException e) {
-				tell("The setup could not '" + next + "': " + e.getMessage());
+				report("The setup could not '" + next + "': " + e.getMessage());
 			}
 			step++;
 			stepTicks = 0;
 		}
 	}
 
+	private void report(String message) {
+		if (problem == null) {
+			problem = message;
+		}
+		tell(message);
+	}
+
 	private void removeStrays() {
-		level.getEntitiesOfClass(LabAnimal.class, Stage.bounds(centre), b -> b != animal)
+		level.getEntitiesOfClass(LabAnimal.class, Stage.bounds(centre),
+						b -> b != animal && b.entityTags().contains(TAG))
 				.forEach(LabAnimal::discard);
 	}
 

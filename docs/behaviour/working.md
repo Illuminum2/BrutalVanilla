@@ -115,8 +115,8 @@ fresh animal.
 `expect` needs the mob to have a clip of that name. `behaves <behaviour>`
 waits for the routine's choice instead, so it also works for a mob without
 a clip for it (the musk ox has none for `alert`). The lab's own scenes
-follow the bison's habits: a mob that rests at any hour sleeps through the
-morning of `routine` and fails it. Write that mob its own scene.
+follow the bison's habits: a mob that rests at other hours (musk ox,
+horse, red deer) fails `routine`. Write that mob its own scene.
 
 For example, with `auto day` hunger starts at 0.8. Raising
 `behaviours.graze.starts.hunger_above` above that should postpone

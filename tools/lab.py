@@ -71,15 +71,13 @@ def own_scenes(of_kind: str | None, mob: str) -> tuple[list[dict], list[str]]:
     """The lab's own scenes of a kind for a mob, and why each of the others cannot run on it."""
     chosen, left_out = [], []
     clips(mob, "--mob")
-    plan = " ".join(compile_plan(ROOT, mob)[0].values())
+    plan = compile_plan(ROOT, mob)[0]
     for scene in json.loads(DEFAULT_SCENES.read_text(encoding="utf-8")):
         if of_kind not in (None, kind(scene)):
             continue
         scene["mob"] = mob
-        awaited = [step.split()[1] for step in scene.get("setup", []) if step.startswith("behaves ")]
-        missing = [name for name in awaited if f'"{name}"' not in plan]
-        if missing:
-            left_out.append(f"{scene['id']}: the plan of {mob} has no {', '.join(missing)}")
+        if "threats" not in plan and any(step.split()[0] == "threat" for step in scene.get("setup", [])):
+            left_out.append(f"{scene['id']}: the lab runs no threat response of {mob}")
             continue
         try:
             chosen += check_scenes(json.dumps([scene]), scene["id"])
@@ -236,7 +234,7 @@ def state(folder: Path) -> int:
         print(f"Question {question['number']} / {question['count']}: {question['id']}: {question['text']}")
     else:
         print("All questions of this scene are answered.")
-    print(f"{mob['mob']}: action {mob['action']}, phase {mob['phase']}, gait {mob['gait']}, box {mob['boxHeight']}"
+    print(f"{mob.get('mob', DEFAULT_MOB)}: action {mob['action']}, phase {mob['phase']}, gait {mob['gait']}, box {mob['boxHeight']}"
           + ("" if s["setUp"] else " (setting up)"))
     print(f"Chose {mob['behaviour']}: {mob['reason']}")
     print(f"Answered {s['answered']}, open {s['open']}" + (", SHIPPED" if s["shipped"] else ""))

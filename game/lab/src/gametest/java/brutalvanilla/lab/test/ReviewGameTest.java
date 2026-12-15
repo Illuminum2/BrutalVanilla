@@ -2,7 +2,9 @@ package brutalvanilla.lab.test;
 
 import brutalvanilla.anim.Clip;
 import brutalvanilla.lab.Bison;
+import brutalvanilla.lab.LabAnimal;
 import brutalvanilla.lab.Review;
+import brutalvanilla.lab.Species;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import java.io.IOException;
@@ -329,6 +331,27 @@ public final class ReviewGameTest {
 			review.close();
 			helper.succeed();
 		});
+	}
+
+	/** A step the setup gives up on is a failure to whoever runs the scenes, and a summoned animal stays. */
+	@GameTest(structure = PAD, maxTicks = 800)
+	public void reportsStepsGivenUpAndLeavesSummonedAnimals(GameTestHelper helper) {
+		Path folder = folder("given-up");
+		write(folder.resolve("scenes.json"), """
+				[{"id":"stuck", "title":"Stuck", "what":"Nothing starts", "setup":["stand", "wait hold"],
+				  "questions":[{"id":"q", "text":"Fine?"}]}]
+				""");
+		Review review = new Review(helper.getLevel(), helper.absolutePos(CENTRE), folder);
+		LabAnimal summoned = helper.spawn(Species.CATTLE, CENTRE.above().east(3));
+		helper.onEachTick(review::tick);
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(review.failure() != null, "no failure yet"))
+				.thenExecute(() -> {
+					helper.assertTrue(review.failure().contains("wait hold"), review.failure());
+					helper.assertFalse(summoned.isRemoved(), "the summoned animal was removed");
+					review.close();
+				})
+				.thenSucceed();
 	}
 
 	/** Another mob than the bison goes through a scene: the musk ox, which has no clip for being alert. */

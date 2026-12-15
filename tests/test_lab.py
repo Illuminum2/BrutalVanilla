@@ -117,7 +117,9 @@ class LabTest(unittest.TestCase):
     def test_scenes_awaiting_a_response_the_mob_lacks_are_left_out(self):
         chosen, left_out = lab.own_scenes("behaviour", "cattle")
         self.assertEqual([scene["id"] for scene in chosen], ["routine", "neighbour"])
-        self.assertIn("threat-wakes: the plan of cattle has no alert", left_out)
+        chosen, _ = lab.own_scenes("behaviour", "woolly_rhinoceros")   # it has the clips, but not the responses
+        self.assertEqual([scene["id"] for scene in chosen], ["routine", "neighbour"])
+        self.assertIn("threat-wakes: the lab runs no threat response of cattle", left_out)
 
     def test_scenes_install_and_default_removes(self):
         file = self.game / "mine.json"
