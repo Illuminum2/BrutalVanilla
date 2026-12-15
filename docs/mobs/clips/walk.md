@@ -357,6 +357,13 @@ Nothing yet.
 - **Flat flippers in `gait.walk`** (green sea turtle, 2026-12): not
   possible; see Shape.
 
+- **A walk too short for its speed** (eurasian beaver, 2026-12-15,
+  #268): swing 10 kept the legs apart but gave a stride of 0.11 blocks,
+  4.7 cycles/s at the plan's 0.5 blocks/s. Swing 18 in 0.4 s: stride
+  0.20, natural speed 0.49, 2.5 cycles/s; the hind foot brushes the
+  lifting fore foot by 0.28 texel (`joints`), slide 0.02, sink 0.01.
+  Set each gait's length to its stride over the plan's speed.
+
 ## Examples
 
 None the owner has called good yet. The domestic cat's
