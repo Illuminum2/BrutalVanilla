@@ -63,9 +63,10 @@ SABRE_TILT = -15    # degrees; the sabres at rest, the tips back (note 7)
 # The walk (behaviour.md, Gait): lateral sequence, each foot down 68 % of the cycle.
 CAT_WALK = {"hind_left": (0.0, 0.68), "fore_left": (0.25, 0.68), "hind_right": (0.5, 0.68), "fore_right": (0.75, 0.68)}
 # The run, a rotary gallop (the tiger's): the hind feet land a tenth apart, then the fore feet in the
-# order that goes round; it begins with the left hind foot like the walk.
+# order that goes round; it begins with the left hind foot like the walk. Each foot is down 30 % of the
+# stride, longer than the hyena's 28: a heavy cat.
 GALLOP = {"hind_left": (0.0, 0.3), "hind_right": (0.1, 0.3), "fore_right": (0.45, 0.3), "fore_left": (0.57, 0.3)}
-RUN = 0.55                                 # seconds a gallop stride: a heavier, shorter rush than the tiger's 0.5
+RUN = 0.26                                 # seconds a gallop stride: with swing 30 a 1.99 block stride, the plan's 7.6 blocks/s (#253)
 EARS = ("ear_right", "ear_left")
 LEGS = ("front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left")
 FRONT_LEGS = ("front_leg_right", "front_leg_left")
@@ -280,7 +281,7 @@ def run(mob):
     """The rush: a rotary gallop, the body flexing once a stride, the head low and level, the ears
     back, the bob lifted out behind."""
     anim = mob.animation("run", RUN, "loop")
-    result = gait.walk(mob, anim, GALLOP, swing=22,
+    result = gait.walk(mob, anim, GALLOP, swing=30,
                        body=gait.body_motion(pitch=wave(2.0, RUN, 0.05), heave=wave(0.3 * K(), RUN, -0.125)))
     curve(anim, "head", "rotation", x=-6 + wave(-2.0, RUN, 0.0))
     for ear in EARS:
