@@ -91,7 +91,7 @@ refuses more).
 
 ## Review
 
-The lab is a review in the game: a tester goes through **scenes** (the bison
+The lab is a review in the game: a tester goes through **scenes** (one animal
 in one situation on a stage made for it) and answers each scene's yes / no
 questions with the arrow keys; an agent reads the answers from files and can
 change the scenes while the game runs. No commands.
@@ -100,13 +100,14 @@ change the scenes while the game runs. No commands.
 
 `./gradlew :lab:runClient` opens the **lab's world** by itself (made the first
 time: superflat, creative, cheats on, always midday and clear, peaceful, no
-mobs but the bison) and skips the first-start screens on the way. In the world
+mobs but the scene's) and skips the first-start screens on the way. In the world
 a panel at the top left shows the scene (`Scene 3 / 11`), what to look at, the
-question, the bison's state (action, phase, gait, box height) and the keys:
+question, the animal's state (action, phase, gait, box height), what its
+routine chose and why, and the keys:
 
 | Key | Does |
 |---|---|
-| Left / Right | The scene before / after (builds its stage, puts a fresh bison on it, places you at its camera) |
+| Left / Right | The scene before / after (builds its stage, puts a fresh animal on it, places you at its camera) |
 | Up / Down | Answers the question yes / no, then the next question, then the next scene |
 | R | Replays the scene from the start, you staying where you are |
 | N | A note to the question shown: type, Enter saves, Escape drops |
@@ -125,12 +126,13 @@ All in `lab-review/` in the game directory (`lab/run/lab-review/` under
 
 | File | Holds |
 |---|---|
-| `feedback.jsonl` | Appended, one JSON object per line: `kind` (`answer`, `note`, `ship`), `scene`, `question` and `text` (the question as shown; null for a ship or a note after the scene's last question), `answer` (`yes`, `no` or null), `note`, `time` (UTC, ISO 8601), `player`, and `mob`, the bison at that moment: `action` (or null), `phase` (`none`, `in`, `hold`, `out`, `hurried`), `gait` (`stand` with no move), `boxHeight`, `hitParts`, `playFormat`, `labVersion` |
+| `feedback.jsonl` | Appended, one JSON object per line: `kind` (`answer`, `note`, `ship`), `scene`, `question` and `text` (the question as shown; null for a ship or a note after the scene's last question), `answer` (`yes`, `no` or null), `note`, `time` (UTC, ISO 8601), `player`, and `mob`, the animal at that moment: `mob` (its id), `behaviour` and `reason`, `action` (or null), `phase` (`none`, `in`, `hold`, `out`, `hurried`), `gait` (`stand` with no move), `boxHeight`, `hitParts`, `playFormat`, `labVersion` |
 | `state.json` | The review now, rewritten when it changes (at most once a second): `updated`, `scene`, `question`, `setUp`, `mob`, `scenes` (`source`, and `error` for a broken scene file), `tester` (`present`, `name`), `answered`, `open`, `shipped`, `notice` |
+| `decisions.jsonl` | What the animal chose, a line per change, started afresh with each review: `scene`, `mob`, `tick` (in the scene), `behaviour`, `reason`, `action` |
 | `scenes.json` | The agent's scenes, replacing the lab's own while it is there |
 
 ```json
-{"kind":"answer","scene":"asleep","question":"box","text":"Has the box come down with it, ...","answer":"no","note":null,"time":"2026-12-14T09:30:04.873Z","player":"Dev","mob":{"action":"sleep","phase":"hold","gait":"stand","boxHeight":1.4,"hitParts":true,"playFormat":3,"labVersion":"0.1.0"}}
+{"kind":"answer","scene":"asleep","question":"box","text":"Has the box come down with it, ...","answer":"no","note":null,"time":"2026-12-14T09:30:04.873Z","player":"Dev","mob":{"mob":"bison","action":"sleep","phase":"hold","gait":"stand","boxHeight":1.4,"hitParts":true,"playFormat":3,"labVersion":"0.1.0","behaviour":"manual","reason":"manual"}}
 ```
 
 ### Scenes
@@ -142,7 +144,7 @@ A scene file is a list of scenes (the lab's own:
 {
   "id": "stand-up",
   "title": "Waking under a roof",
-  "what": "The bison sleeps under a roof of slabs too low to stand under, and is woken. ...",
+  "what": "The animal sleeps under a roof of slabs too low to stand under, and is woken. ...",
   "stage": [{"piece": "roof", "height": 1.5, "size": 5}],
   "setup": ["stand", "start sleep", "wait hold", "wait 20", "release"],
   "camera": "side",
@@ -150,24 +152,26 @@ A scene file is a list of scenes (the lab's own:
 }
 ```
 
-`id` is one word, `title` a few words, `what` says what the tester sees;
+`id` is one word, `title` a few words, `mob` the id of any mob the lab
+registers (the bison without it; steps are checked against its clips), `what` says what the tester sees;
 phrase questions so that yes means it looks right. `camera` is `side`
-(default), `front`, `back` or `above`, seen from the bison, which stands on
+(default), `front`, `back` or `above`, seen from the animal, which stands on
 the pad's centre facing east. `setup` is lab steps run in order:
 `walk|trot|run [blocks]`, `start|play <action>`, `release`, `hurry [budget]`,
 `cut`, `stand` (ends the move and cuts the action), `wait <ticks>` and
 `wait <phase>` (gives up after 30 s). For [behaviour scenes](../docs/behaviour/working.md#reproduce-a-decision)
 use `auto day|night|morning|idle|live` and `expect <action>|awake|calm`
-(`calm`: no threat response runs). Stand-ins for threat scenes:
+(`calm`: no threat response runs), or
+`behaves <behaviour>` for the routine's choice whether or not a clip plays. Stand-ins for threat scenes:
 `threat <blocks>` puts a wolf, `neighbour <blocks>` a sheep, that far ahead
-(1 to 24) facing the bison; `approach|retreat <blocks>` walks the wolf to
-that distance (a wait); `hit` has it bite the bison; `remove` takes it away.
+(1 to 24) facing the animal; `approach|retreat <blocks>` walks the wolf to
+that distance (a wait); `hit` has it bite the animal; `remove` takes it away.
 `stage` is pieces on a 25 by 25 pad of
 flat grass, each with its parameters (blocks; left out, the default):
 
 | Piece | Parameters (default, range) |
 |---|---|
-| `pool` | `size` 5 (1 to 21), `depth` 1 (1 to 2): water around the bison |
+| `pool` | `size` 5 (1 to 21), `depth` 1 (1 to 2): water around the animal |
 | `roof` | `height` 2 (1 to 8, in half blocks): the slabs' underside above the grass; `size` 5 (1 to 21) |
 | `wall` | `distance` 4 (2 to 11) ahead, `length` 7 (1 to 21), `height` 2 (1 to 6) |
 | `trees` | `count` 4 (1 to 4) placeholder oaks at the pad's corners |
@@ -184,11 +188,14 @@ directory than `game/lab/run`):
 | Command | Does |
 |---|---|
 | `python3 tools/lab.py scenes <file>` | Checks a scene file with the lab's rules and installs it; the running lab picks it up within a second and starts a new round (the tester is told). A refused file is not installed |
+| `python3 tools/lab.py scenes --kind art\|behaviour --mob <id>` | Installs the lab's own scenes of that kind on that mob, saying which its clips leave out. A scene is about behaviour if its setup has an `auto` step |
+| `python3 tools/lab.py run [<file>] [--kind ...] [--mob <id>] [--verbose]` | Runs scenes in the test server without the game's window (about 15 s; the whole GameTest suite runs along). Prints each scene's outcome and the decisions behind a failure; exit code 1 if one failed. Needs Java 25 |
 | `python3 tools/lab.py scenes --default` | Removes it: the lab's own scenes again |
 | `python3 tools/lab.py state` | What the review shows now, and a broken scene file's error |
 | `python3 tools/lab.py notes` | The answers, notes and ships not seen yet (remembered in `lab-review/notes.seen`) |
 | `python3 tools/lab.py notes --wait` | Waits up to 1.5 minutes for the next; prints `ARRIVED:` and them, or `NOTHING YET` with exit code 3: run it again |
 
+Before a round, `run` the scenes: a tester only answers what a test cannot.
 A round: write the scenes for what changed, `scenes <file>`, ask the tester
 to start `./gradlew :lab:runClient` (or tell them the new round is in the
 running game), then `notes --wait` in a loop, answering in the conversation
