@@ -35,6 +35,12 @@
       "open_notes": [],
       "page_lang": "en",
       "stage": "animated"
+    },
+    {
+      "at": "2026-12-15T14:08:19Z",
+      "kind": "update",
+      "stage": "animated",
+      "text": "Re-time the run to its plan speed (7.3 blocks/s), as listed in #253"
     }
   ],
   "mob": "sand_cat",
