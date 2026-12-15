@@ -293,6 +293,70 @@ public final class ReviewGameTest {
 				.thenSucceed();
 	}
 
+	/**
+	 * Runs the scene file named by {@value #SCENES_ENV}, every scene to the end of its setup, and writes the outcomes
+	 * next to the decision log for {@code tools/lab.py run}. Passes without one: the outcomes are the agent's to read.
+	 */
+	@GameTest(structure = PAD, maxTicks = 100_000, padding = THREAT_PADDING)
+	public void givenScenes(GameTestHelper helper) {
+		String file = System.getenv(SCENES_ENV);
+		if (file == null || file.isEmpty()) {
+			helper.succeed();
+			return;
+		}
+		openWalls(helper);
+		Path folder = folder("given");
+		write(folder.resolve("scenes.json"), read(Path.of(file)));
+		Review review = new Review(helper.getLevel(), helper.absolutePos(CENTRE), folder);
+		helper.assertTrue(review.view().scenes().error() == null, "scene file: " + review.view().scenes().error());
+		StringBuilder outcomes = new StringBuilder();
+		helper.onEachTick(() -> {
+			review.tick();
+			Review.View view = review.view();
+			if (!view.setUp() && review.failure() == null) {
+				return;
+			}
+			JsonObject outcome = new JsonObject();
+			outcome.addProperty("scene", view.scene().id());
+			outcome.addProperty("mob", view.mob().mob());
+			outcome.addProperty("failure", review.failure());
+			outcomes.append(outcome).append('\n');
+			if (view.scene().number() < view.scene().count()) {
+				review.next();
+				return;
+			}
+			write(folder.resolve("outcomes.jsonl"), outcomes.toString());
+			review.close();
+			helper.succeed();
+		});
+	}
+
+	/** Another mob than the bison goes through a scene: the musk ox, which has no clip for being alert. */
+	@GameTest(structure = PAD, maxTicks = 2400, padding = THREAT_PADDING)
+	public void muskOxAnswersTheWolfInAScene(GameTestHelper helper) {
+		openWalls(helper);
+		Path folder = folder("musk-ox");
+		write(folder.resolve("scenes.json"), """
+				[{"id":"wolf", "title":"Wolf", "what":"A wolf comes", "mob":"musk_ox",
+				  "setup":["auto day", "expect graze", "threat 20", "approach 7", "expect warn", "expect attack"],
+				  "questions":[{"id":"q", "text":"Fine?"}]}]
+				""");
+		Review review = new Review(helper.getLevel(), helper.absolutePos(CENTRE), folder);
+		helper.startSequence()
+				.thenWaitUntil(() -> awaitRoutine(helper, review))
+				.thenExecute(() -> {
+					helper.assertValueEqual(review.view().mob().mob(), "musk_ox", "mob");
+					List<String> chosen = read(folder.resolve("decisions.jsonl")).lines()
+							.map(line -> JsonParser.parseString(line).getAsJsonObject().get("behaviour").getAsString())
+							.toList();
+					helper.assertTrue(chosen.indexOf("graze") >= 0 && chosen.indexOf("graze") < chosen.indexOf("warn")
+							&& chosen.indexOf("warn") < chosen.indexOf("defend"), "decision log: " + chosen);
+					review.close();
+				})
+				.thenSucceed();
+	}
+
+	private static final String SCENES_ENV = "LAB_SCENES";
 	private static final int THREAT_PADDING = 32;
 
 	@SafeVarargs
@@ -423,6 +487,14 @@ public final class ReviewGameTest {
 	private static void write(Path file, String text) {
 		try {
 			Files.writeString(file, text, StandardCharsets.UTF_8);
+		} catch (IOException e) {
+			throw new UncheckedIOException(e);
+		}
+	}
+
+	private static String read(Path file) {
+		try {
+			return Files.readString(file, StandardCharsets.UTF_8);
 		} catch (IOException e) {
 			throw new UncheckedIOException(e);
 		}

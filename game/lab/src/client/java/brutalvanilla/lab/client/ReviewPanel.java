@@ -132,7 +132,10 @@ final class ReviewPanel {
 		} else {
 			add(lines, font, "All questions of this scene are answered.", GOOD);
 		}
-		add(lines, font, "Bison: " + view.mob().line() + (view.setUp() ? "" : " (setting up)"), SOFT);
+		add(lines, font, view.mob().mob() + ": " + view.mob().line() + (view.setUp() ? "" : " (setting up)"), SOFT);
+		if (!view.mob().behaviour().equals("manual")) {
+			add(lines, font, "Chose " + view.mob().behaviour() + ": " + view.mob().reason(), SOFT);
+		}
 		add(lines, font, "Answered " + view.answered() + ", open " + view.open()
 				+ (view.shipped() ? ", shipped" : ""), view.shipped() ? GOOD : SOFT);
 		if (view.scenes().error() != null) {

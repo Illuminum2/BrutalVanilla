@@ -17,17 +17,17 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.phys.AABB;
 
 /**
- * {@code /lab}: drives every bison within {@value #RANGE} blocks, the smallest driver of the kit's server interface.
+ * {@code /lab}: drives every lab animal within {@value #RANGE} blocks, the smallest driver of the kit's server interface.
  * {@code walk|trot|run [blocks]} moves it straight ahead at the gait's natural speed; {@code start|play <action>},
  * {@code release}, {@code hurry [budget]} and {@code cut} work its action. {@code exit authored|direct_hurry|direct_all}
- * sets how actions are left ({@link ActionState.Exit}), for these bison and every bison made later in this session.
+ * sets how actions are left ({@link ActionState.Exit}), for these animals and every one made later in this session.
  * The review needs none of these; they are for trying things by hand.
  */
 final class LabCommand {
 	private static final double RANGE = 32.0;
 	private static final List<String> EXITS = Arrays.stream(ActionState.Exit.values())
 			.map(e -> e.name().toLowerCase(Locale.ROOT)).toList();
-	/** How the actions of bison made from now on are left; kept until the game closes. */
+	/** How the actions of animals made from now on are left; kept until the game closes. */
 	private static ActionState.Exit exit = ActionState.Exit.AUTHORED;
 
 	private LabCommand() {
@@ -36,7 +36,7 @@ final class LabCommand {
 	static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
 		var lab = Commands.literal("lab");
 		lab.then(Commands.literal("auto").executes(c -> each(c, b -> b.automatic("live"))));
-		lab.then(Commands.literal("manual").executes(c -> each(c, Bison::manual, false)));
+		lab.then(Commands.literal("manual").executes(c -> each(c, LabAnimal::manual, false)));
 		for (String gait : Step.GAITS) {
 			lab.then(Commands.literal(gait)
 					.executes(c -> move(c, gait, Step.DEFAULT_BLOCKS))
@@ -59,14 +59,14 @@ final class LabCommand {
 
 	private static com.mojang.brigadier.builder.RequiredArgumentBuilder<CommandSourceStack, String> action() {
 		return Commands.argument("action", StringArgumentType.word())
-				.suggests((c, builder) -> SharedSuggestionProvider.suggest(Step.ACTIONS, builder));
+				.suggests((c, builder) -> SharedSuggestionProvider.suggest(LabMobs.actions(), builder));
 	}
 
 	private static String action(CommandContext<CommandSourceStack> context) {
 		return StringArgumentType.getString(context, "action");
 	}
 
-	/** How the actions of a bison made now are left. */
+	/** How the actions of an animal made now are left. */
 	static ActionState.Exit exit() {
 		return exit;
 	}
@@ -86,16 +86,16 @@ final class LabCommand {
 		return each(context, b -> b.moveAhead(gait, blocks));
 	}
 
-	private static int each(CommandContext<CommandSourceStack> context, Consumer<Bison> command) {
+	private static int each(CommandContext<CommandSourceStack> context, Consumer<LabAnimal> command) {
 		return each(context, command, true);
 	}
 
-	private static int each(CommandContext<CommandSourceStack> context, Consumer<Bison> command, boolean manual) {
+	private static int each(CommandContext<CommandSourceStack> context, Consumer<LabAnimal> command, boolean manual) {
 		CommandSourceStack source = context.getSource();
-		List<Bison> bison = source.getLevel().getEntitiesOfClass(Bison.class,
+		List<LabAnimal> animals = source.getLevel().getEntitiesOfClass(LabAnimal.class,
 				AABB.ofSize(source.getPosition(), 2 * RANGE, 2 * RANGE, 2 * RANGE));
 		try {
-			for (Bison animal : bison) {
+			for (LabAnimal animal : animals) {
 				if (manual) {
 					animal.manual();
 				}
@@ -105,8 +105,8 @@ final class LabCommand {
 			source.sendFailure(Component.literal(e.getMessage()));
 			return 0;
 		}
-		source.sendSuccess(() -> Component.literal(bison.size() + " bison, phases "
-				+ bison.stream().map(Bison::phase).toList()), false);
-		return bison.size();
+		source.sendSuccess(() -> Component.literal(animals.size() + " animals, phases "
+				+ animals.stream().map(LabAnimal::phase).toList()), false);
+		return animals.size();
 	}
 }

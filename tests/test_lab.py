@@ -100,6 +100,25 @@ class LabTest(unittest.TestCase):
             with self.subTest(scenes=scenes), self.assertRaises(lab.SceneError):
                 lab.check_scenes(json.dumps(scenes), "test")
 
+    def test_scenes_for_another_mob_are_checked_against_its_clips(self):
+        lab.check_scenes(json.dumps([dict(SCENE, mob="musk_ox", setup=["start warn", "behaves alert"])]), "test")
+        for mob, step in (("musk_ox", "start wallow"), ("unicorn", "stand"), ("musk_ox", "behaves Alert")):
+            with self.subTest(mob=mob, step=step), self.assertRaises(lab.SceneError):
+                lab.check_scenes(json.dumps([dict(SCENE, mob=mob, setup=[step])]), "test")
+
+    def test_the_labs_own_scenes_install_by_kind_and_mob(self):
+        code, out = run("--game", str(self.game), "scenes", "--kind", "behaviour", "--mob", "musk_ox")
+        self.assertEqual(code, 0, out)
+        installed = json.loads((self.folder / "scenes.json").read_text(encoding="utf-8"))
+        self.assertEqual({scene["mob"] for scene in installed}, {"musk_ox"})
+        self.assertIn("threat-approaches", [scene["id"] for scene in installed])
+        self.assertNotIn("standing", [scene["id"] for scene in installed])
+
+    def test_scenes_awaiting_a_response_the_mob_lacks_are_left_out(self):
+        chosen, left_out = lab.own_scenes("behaviour", "cattle")
+        self.assertEqual([scene["id"] for scene in chosen], ["routine", "neighbour"])
+        self.assertIn("threat-wakes: the plan of cattle has no alert", left_out)
+
     def test_scenes_install_and_default_removes(self):
         file = self.game / "mine.json"
         file.write_text(json.dumps([dict(SCENE, stage=[{"piece": "roof", "height": 1.5}],
