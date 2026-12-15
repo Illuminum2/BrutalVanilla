@@ -34,7 +34,7 @@
     },
     "run": {
       "play": "gait",
-      "length": 0.36,
+      "length": 0.186,
       "loops": true,
       "parts": [
         "body",
@@ -57,7 +57,7 @@
         "hind_leg_right",
         "rump"
       ],
-      "stride": 0.773
+      "stride": 1.357
     },
     "stalk": {
       "play": "gait",
