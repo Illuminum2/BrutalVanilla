@@ -132,6 +132,14 @@ legs are solved under the tipped body: slide 0.06, sink 0.02 texel.
   sink 0.10 texel); the stride is only 0.57 blocks a cycle, so the game
   plays it fast.
 
+- **A short stride played far too fast** (eurasian beaver, 2026-12-15,
+  #268): swing 9.5 on 3-texel legs gave a stride of 0.19 blocks, so the
+  game galloped 9.1 cycles/s at the plan's 1.7 blocks/s and the walk and
+  run speeds sat so close that the walk speed picked the run. Duty 0.3
+  and swing 22 in 0.3 s: stride 0.53, natural speed 1.76, 3.2 cycles/s;
+  slide 0.08, sink 0.09 texel, the legs of a side meet by 0.07 texel in
+  `joints` although `gait.walk` warns of 0.9.
+
 ## Examples
 
 None the owner has called good yet. The bison's and the ibex's
