@@ -86,6 +86,14 @@
       "kind": "update",
       "stage": "animated",
       "text": "Ground gait timing for #253 (#266)"
+    },
+    {
+      "at": "2026-12-15T07:52:31Z",
+      "committed": "2026-12-15T07:53:46Z",
+      "kind": "ship",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "animated"
     }
   ],
   "mob": "badger",
@@ -2783,9 +2791,13 @@
         "playing": true
       },
       "point": null,
-      "reply": null,
+      "reply": {
+        "at": "2026-12-15T07:50:43Z",
+        "change": "1671d0fd4dac",
+        "text": "Done, with the body lunge you chose: the body surges 0.65 texel forward in each leap and falls back over the planted pair. Each foot is now down 0.3 of the cycle instead of 0.25, so the legs no longer double back in the air. Stride 0.76 -> 1.0 block, cycle 0.13 -> 0.17 s, so 7.6 -> 5.8 bounds a second at full speed (a real badger about 4). Feet: slide 0.09 to 0.11, sink 0.03 to 0.04 texel. The game still picks the walk below 1.55 blocks/s and the run above 1.87. The concern stays: the legs move up to 1.3 texels in their sockets, and at each hind touchdown the hind claws dip 1.2 texels into the torso (0.7 before), under the belly fur. Recorded under Contributor decisions in behaviour.md."
+      },
       "stage": "animated",
-      "status": "open",
+      "status": "resolved",
       "text": "Do the run differently like in real life, it doesnt work like this because its only 0.13s or is it sopuse do to look that fast",
       "version": {
         "built": "2026-12-15T07:29:51Z",
@@ -2844,9 +2856,13 @@
           }
         ]
       },
-      "reply": null,
+      "reply": {
+        "at": "2026-12-15T07:50:52Z",
+        "change": "1671d0fd4dac",
+        "text": "Body lunge made, see note 35: stride 1.0 block, 5.8 bounds a second at full speed, slide 0.11 and sink 0.04 texel at most. Please play Run on the Animated tab; write a note, or press Ship if walk and run are good."
+      },
       "stage": "animated",
-      "status": "open",
+      "status": "resolved",
       "text": ""
     }
   ]
