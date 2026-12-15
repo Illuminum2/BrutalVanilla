@@ -3,10 +3,10 @@
 ## Summary
 
 - A heavy-fronted, sloping-backed scavenger and hunter of the savanna that lives in clans, is out at night and steals kills.
-- First version: walk, run (the lope), eating a kill on the ground, sleep, the bite, and its own `whoop` call; standing is `breathe` and `sway` with an ear flick and a sniff.
+- First version: walk, run (the gallop), eating a kill on the ground, sleep, the bite, and its own `whoop` call; standing is `breathe` and `sway` with an ear flick and a sniff.
 - Reads from far by the back sloping down from high shoulders to a low rump, the big head on a thick neck, the round ears, dark spots on a sandy coat and the short tail with a black brush.
 - Blinking is a texture swap; turning the head and ears to a sound is the game's.
-- Walk: a lateral four-beat walk with the head carried low; running speed is the rocking lope, a slow gallop, about 25 degrees of leg swing.
+- Walk: a lateral four-beat walk with the head carried low; running is a transverse gallop at the plan's 9 blocks/s, 34 degrees of leg swing.
 
 ## Behaviour
 
@@ -35,7 +35,7 @@ What the idea leaves open:
 | animation | trigger | parts that move |
 |---|---|---|
 | `walk` | moving | four legs; `body` rolls a little; `head` low, nodding with the front steps; `ear_left`, `ear_right`, `tail` follow |
-| `run` | chasing, fleeing | four legs in a lope (slow gallop); `body` rocks fore and aft; `head` low and forward; `tail` lifts |
+| `run` | chasing, fleeing | four legs in a transverse gallop; `body` rocks fore and aft; `head` low and forward; `tail` lifts |
 | `breathe` | always (ambient) | `body` widens and settles |
 | `sway` | always (ambient) | `head` drifts, nods and tilts a little |
 | `ear_flick` | at random (gesture) | one ear flicks back |
@@ -50,8 +50,8 @@ What the idea leaves open:
 - Walking speed: lateral-sequence walk, about 1-1.5 m/s. Its usual way to
   travel is the lope, a slow rocking canter at about 10 km/h (2.8 m/s),
   kept up for hours; the full gallop reaches about 50-60 km/h in a chase
-  (Wikipedia, general knowledge). `run` is the lope; a separate gallop
-  and the trot are left out. The game sets its own speeds.
+  (Wikipedia, general knowledge). `run` is that gallop, at the plan's
+  9 blocks/s (#253); the lope and the trot are left out.
 - Unsure: whether it paces (same-side pairs) at walking speed; footage
   will decide, the lateral walk is the default.
 
@@ -64,6 +64,17 @@ What the idea leaves open:
 
 With the step: the heavy shoulders roll with each front foot, the head
 nods a little with it, the tail swings slightly behind.
+
+Gallop (`run`), a transverse gallop (no footage measured); the short duty
+and a 34 degree swing give a 2.11 block stride, so the clip travels the
+plan's 9 blocks/s at 4.3 strides a second:
+
+| leg | touch-down (0-1) | duty factor |
+|---|---|---|
+| `hind_leg_left` | 0.00 | 0.28 |
+| `hind_leg_right` | 0.10 | 0.28 |
+| `front_leg_left` | 0.45 | 0.28 |
+| `front_leg_right` | 0.55 | 0.28 |
 
 ## Forms and coats
 

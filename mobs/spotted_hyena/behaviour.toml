@@ -15,7 +15,7 @@ defence = ["claws", "group"]
 senses = { sight = "good", eyes = "front", hearing = "keen" }   # estimate: hears a kill from far
 
 [profile.moves]
-ground = { walk = 0.5, run = 9.0 }   # run from profile.top; run is the lope clip; a gallop is a wish
+ground = { walk = 0.5, run = 9.0 }   # run from profile.top; run is the gallop clip
 
 [profile.top]                   # real top speeds in m/s; the top gaits are these scaled (style/profile.toml [speed])
 ground = 16.7                   # behaviour.md: the gallop, 50 to 60 km/h
@@ -87,11 +87,6 @@ what = "Several hyenas crowd a lioness alone at her kill until she leaves it; a 
 name = "giggle_when_chased"
 with = { mob = "spotted_hyena" }
 what = "The giggle is made when chased off food; needs a sound tied to giving way rather than the `call` kind"
-
-[[wish]]
-name = "gallop"
-with = { mob = "spotted_hyena" }
-what = "A full gallop for the end of a chase, faster than the lope; waits for a clip"
 
 [[wish]]
 name = "den_and_water"

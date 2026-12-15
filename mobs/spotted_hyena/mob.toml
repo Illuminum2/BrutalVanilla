@@ -14,7 +14,7 @@ tools = "build.py with a coding agent"
 
 [animations]
 walk = "Lateral four-beat walk, head low, the heavy shoulders rolling, tail hanging"
-run = "The lope: a slow rocking gallop, head low and forward, tail lifting"
+run = "The gallop of a chase, head low and forward, tail lifting"
 breathe = "The body widens and settles"
 sway = "The head drifts a little to each side, nods and tilts"
 ear_flick = "A round ear flicks back"
