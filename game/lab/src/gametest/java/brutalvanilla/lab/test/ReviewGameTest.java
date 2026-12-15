@@ -12,15 +12,21 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Comparator;
 import java.util.List;
+import java.util.function.Consumer;
 import java.util.stream.Stream;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.animal.sheep.Sheep;
+import net.minecraft.world.entity.animal.wolf.Wolf;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * The review on its own pad (the test structure {@code pad}, as large as a stage) and in its own folder under the
@@ -160,6 +166,167 @@ public final class ReviewGameTest {
 				.thenWaitUntil(() -> awaitRoutine(helper, review))
 				.thenExecute(review::close)
 				.thenSucceed();
+	}
+
+	// --- Threats: the lab's own scenes, spaced so no stand-in strays into another test's pad ----------------------
+
+	@GameTest(structure = PAD, maxTicks = 1200, padding = THREAT_PADDING)
+	public void neighbourIsNoThreat(GameTestHelper helper) {
+		runScene(helper, "neighbour", bison -> {});
+	}
+
+	/** Alert, then a warning, then a charge whose strike lands. */
+	@GameTest(structure = PAD, maxTicks = 2400, padding = THREAT_PADDING)
+	public void threatApproachingWhileGrazingIsWarnedThenCharged(GameTestHelper helper) {
+		runScene(helper, "threat-approaches", bison -> {
+			Wolf wolf = wolf(helper, bison);
+			helper.assertTrue(wolf.getHealth() < wolf.getMaxHealth(), "the strike has not landed");
+		});
+	}
+
+	@GameTest(structure = PAD, maxTicks = 1200, padding = THREAT_PADDING)
+	public void hitIsAnsweredAtOnce(GameTestHelper helper) {
+		runScene(helper, "threat-hits", bison -> {});
+	}
+
+	/** The warning ends when the wolf leaves, is never started again, and grazing comes back. */
+	@GameTest(structure = PAD, maxTicks = 2400, padding = THREAT_PADDING)
+	public void retreatEndsTheWarningAndGrazingResumes(GameTestHelper helper) {
+		int[] warnings = {0};
+		boolean[] warning = {false};
+		runScene(helper, "threat-retreats", bison -> {}, bison -> {
+			boolean now = bison.action() != null && bison.action().name().equals("warn");
+			if (now && !warning[0]) {
+				warnings[0]++;
+			}
+			warning[0] = now;
+			helper.assertTrue(warnings[0] <= 1, "the warning started again");
+		});
+	}
+
+	@GameTest(structure = PAD, maxTicks = 2400, padding = THREAT_PADDING)
+	public void vanishedThreatLeavesNothingStuck(GameTestHelper helper) {
+		runScene(helper, "threat-vanishes", bison -> {});
+	}
+
+	@GameTest(structure = PAD, maxTicks = 2400, padding = THREAT_PADDING)
+	public void nearThreatWakesTheSleeper(GameTestHelper helper) {
+		runScene(helper, "threat-wakes", bison -> {});
+	}
+
+	/** A wolf to its side: the body turns to it before the warning starts. */
+	@GameTest(structure = PAD, maxTicks = 1200, padding = THREAT_PADDING)
+	public void turnsToFaceTheThreatBeforeWarning(GameTestHelper helper) {
+		Path folder = folder("facing");
+		write(folder.resolve("scenes.json"), """
+				[{"id":"side", "title":"Side", "what":"A wolf", "setup":["auto day", "expect graze", "threat 12"],
+				  "questions":[{"id":"q", "text":"Fine?"}]}]
+				""");
+		Review review = new Review(helper.getLevel(), helper.absolutePos(CENTRE), folder);
+		Bison bison = only(helper);
+		helper.startSequence()
+				.thenWaitUntil(() -> awaitRoutine(helper, review))
+				.thenExecute(() -> {
+					Wolf wolf = wolf(helper, bison);
+					Vec3 side = bison.position().add(bison.heading().yRot((float) Math.PI / 2).scale(7));
+					wolf.setPos(side.x, wolf.getY(), side.z);
+				})
+				.thenWaitUntil(() -> helper.assertTrue(bison.action() != null
+						&& bison.action().name().equals("warn"), "no warning: " + bison.reason()))
+				.thenExecute(() -> {
+					Wolf wolf = wolf(helper, bison);
+					double bearing = Math.toDegrees(Math.atan2(wolf.getZ() - bison.getZ(), wolf.getX() - bison.getX()))
+							- 90;
+					double off = Math.abs(Mth.wrapDegrees(bearing - bison.getYRot()));
+					helper.assertTrue(off <= 25, "warns " + off + " degrees off the wolf");
+					review.close();
+				})
+				.thenSucceed();
+	}
+
+	/** A sleeper sleeps through its own alarm and gets up to a neighbour's (fear 0.75 above wake_above 0.6). */
+	@GameTest(structure = PAD, maxTicks = 1200, padding = THREAT_PADDING)
+	public void neighboursAlarmWakesTheSleeper(GameTestHelper helper) {
+		Path folder = folder("alarm-wakes");
+		write(folder.resolve("scenes.json"), """
+				[{"id":"asleep", "title":"Asleep", "what":"Sleeping", "setup":["auto night", "expect sleep"],
+				  "questions":[{"id":"q", "text":"Fine?"}]}]
+				""");
+		Review review = new Review(helper.getLevel(), helper.absolutePos(CENTRE), folder);
+		Bison bison = only(helper);
+		Sheep neighbour = helper.spawn(EntityTypes.SHEEP, CENTRE.above().north(4));
+		helper.startSequence()
+				.thenWaitUntil(() -> awaitRoutine(helper, review))
+				.thenExecute(() -> bison.hear("alarm", bison))
+				.thenIdle(40)
+				.thenExecute(() -> {
+					helper.assertValueEqual(bison.behaviour(), "sleep", "after its own alarm");
+					bison.hear("alarm", neighbour);
+				})
+				.thenWaitUntil(() -> helper.assertValueEqual(bison.behaviour(), "alert", "after a neighbour's alarm"))
+				.thenExecute(review::close)
+				.thenSucceed();
+	}
+
+	/** #251: a mob does not answer its own alarm, but a neighbour's alerts it until the threat is long gone. */
+	@GameTest(structure = PAD, maxTicks = 1200, padding = THREAT_PADDING)
+	public void ownAlarmIsIgnoredANeighboursIsHeard(GameTestHelper helper) {
+		Path folder = folder("alarm");
+		write(folder.resolve("scenes.json"), """
+				[{"id":"calm", "title":"Calm", "what":"Grazing", "setup":["auto day", "expect graze"],
+				  "questions":[{"id":"q", "text":"Fine?"}]}]
+				""");
+		Review review = new Review(helper.getLevel(), helper.absolutePos(CENTRE), folder);
+		Bison bison = only(helper);
+		Sheep neighbour = helper.spawn(EntityTypes.SHEEP, CENTRE.above().north(4));
+		helper.startSequence()
+				.thenWaitUntil(() -> awaitRoutine(helper, review))
+				.thenExecute(() -> bison.hear("alarm", bison))
+				.thenIdle(40)
+				.thenExecute(() -> {
+					helper.assertValueEqual(bison.behaviour(), "graze", "after its own alarm");
+					bison.hear("alarm", neighbour);
+				})
+				.thenWaitUntil(() -> helper.assertValueEqual(bison.behaviour(), "alert", "after a neighbour's alarm"))
+				.thenWaitUntil(() -> helper.assertValueEqual(bison.behaviour(), "graze", "after the alarm faded"))
+				.thenExecute(review::close)
+				.thenSucceed();
+	}
+
+	private static final int THREAT_PADDING = 32;
+
+	@SafeVarargs
+	private static void runScene(GameTestHelper helper, String id, Consumer<Bison> after, Consumer<Bison>... each) {
+		openWalls(helper);
+		Review review = new Review(helper.getLevel(), helper.absolutePos(CENTRE), folder(id));
+		for (int left = review.view().scene().count(); left > 0 && !review.view().scene().id().equals(id); left--) {
+			review.previous();
+		}
+		helper.assertValueEqual(review.view().scene().id(), id, "scene");
+		Bison bison = only(helper);
+		helper.startSequence()
+				.thenWaitUntil(() -> {
+					for (Consumer<Bison> check : each) {
+						check.accept(bison);
+					}
+					awaitRoutine(helper, review);
+				})
+				.thenWaitUntil(() -> after.accept(bison))
+				.thenExecute(review::close)
+				.thenSucceed();
+	}
+
+	/** Takes down the test's barrier walls, which would hide a stand-in beyond the pad from the bison. */
+	private static void openWalls(GameTestHelper helper) {
+		BlockPos.betweenClosedStream(helper.getBounds().inflate(1))
+				.filter(pos -> helper.getLevel().getBlockState(pos).is(Blocks.BARRIER))
+				.forEach(pos -> helper.getLevel().setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState()));
+	}
+
+	private static Wolf wolf(GameTestHelper helper, Bison bison) {
+		List<Wolf> wolves = helper.getLevel().getEntitiesOfClass(Wolf.class, bison.getBoundingBox().inflate(26));
+		helper.assertTrue(wolves.size() == 1, "wolves: " + wolves.size());
+		return wolves.getFirst();
 	}
 
 	private static void awaitRoutine(GameTestHelper helper, Review review) {

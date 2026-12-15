@@ -34,6 +34,30 @@ night restriction, hold ranges in seconds and pastime interval in minutes.
 A step while grazing must be allowed by the clip. Timings for entering and
 leaving poses come from play data. Drive rates are provisional.
 
+Threats come before the routine. Every 10 ticks one sensing pass finds
+the nearest threat in sight within the alert distance. A threat is a
+player who can be hurt, or an entity type in the kit's tag
+`brutalvanilla-kit:threats` (the wolf, as a stand-in until the food web
+says who can take whom). The responses are the plan's `alert`, `warn` and
+`defend`. The alert watches a threat within `threat_within`, or answers a
+neighbour's alarm, until it has been gone for `threat_gone`. It sends one
+alarm when it first senses a threat itself and never answers its own. A
+heard alarm gives fear 0.75 and is not passed on. The
+warning faces the threat first, then holds for `hold`. Once a warning has
+run its hold, it is not repeated while the threat stays within its
+distance. After `threat_stays` there, or within `hurt` of a hit, the mob
+charges at the `defend` gait and strikes once. The hit lands at the
+strike's `hit` mark, and another warning comes before the next charge. It
+gives up beyond `beyond`. Fear rises with nearness (1 on a hit) and fades
+in 10 seconds. A sleeper gets up by its `wake` once fear passes
+`wake_above`, or when it is hit. `behaviour` and `reason` in the review
+state say which response runs and why. A mob whose plan has a threat
+behaviour the routine cannot run (`flee`) keeps all of them deferred.
+The profile's `bold` and `defence` do not change the response yet (design
+§14 leaves `bold` open). Sight angles, hearing, dulled senses while asleep,
+the `threat` signal and bluffing are not modelled either. A plan's `hurt`
+may be at most 5 seconds, because the game forgets the attacker then.
+
 For a new library capability, start with a failing scenario. Keep shared
 selection in `GroundPlan`, movement and action timing in `GroundRoutine`,
 and plan validation and generation in `tools/ground_plan.py`. Use the
@@ -43,7 +67,7 @@ Sound playback is outside this first routine.
 
 ## High-priority follow-ups
 
-- [ ] [Perception, threats and defence](https://github.com/Illuminum2/BrutalVanilla/issues/263). Test interruption, alarm waking and recovery.
+- [x] [Perception, threats and defence](https://github.com/Illuminum2/BrutalVanilla/issues/263). Test interruption, alarm waking and recovery.
 - [ ] Herd coordination and social behaviour. Check separation, regrouping and responses to signals.
 - [ ] Seasonal interactions and rival fights. Exercise the bison plan's two-animal clash during the rut.
 - [ ] Persistent drives and environmental preferences. Check needs across reloads and choices between suitable places.
@@ -65,3 +89,9 @@ For example, with `auto day` hunger starts at 0.8. Raising
 `behaviours.graze.starts.hunger_above` above that should postpone
 feeding. A unit test can compare choices at exactly the same inputs.
 The in-game hunger drive continues to rise while the animal waits.
+
+For threats, the `threat-*` scenes put a stand-in wolf ahead of the
+bison (`threat 20`), walk it in or out (`approach 7`, `retreat 22`), let it
+bite (`hit`) or take it away (`remove`). `neighbour 5` puts a sheep, which
+is no threat. `expect alert`, `expect warn` and `expect attack` wait for
+each response, and `expect calm` waits until none runs.

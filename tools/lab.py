@@ -27,6 +27,7 @@ QUESTION_FIELDS = {"id", "text"}
 CAMERAS = ["side", "front", "back", "above"]
 PHASES = ["none", "in", "hold", "out", "hurried"]
 GAITS = ["walk", "trot", "run"]
+STAND_IN_RANGE = 24  # Step.STAND_IN_RANGE: the farthest a stand-in is placed or walked
 # piece: parameter: (default, least, most, step)
 PIECES = {
     "pool": {"size": (5, 1, 21, 1), "depth": (1, 1, 2, 1)},
@@ -144,7 +145,11 @@ def _step(text: str, at: str, known: list[str]) -> None:
     elif verb == "auto":
         valid = argument in ("day", "night", "morning", "idle", "live")
     elif verb == "expect":
-        valid = argument == "awake" or argument in known
+        valid = argument in ("awake", "calm") or argument in known
+    elif verb in ("threat", "neighbour", "approach", "retreat"):
+        valid = _non_negative(argument) and 1 <= float(argument) <= STAND_IN_RANGE
+    elif verb in ("hit", "remove"):
+        valid = not argument
     elif verb in GAITS or verb == "hurry":
         valid = not argument or _non_negative(argument)
     elif verb in ("start", "play"):
