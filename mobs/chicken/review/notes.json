@@ -35,6 +35,20 @@
       "open_notes": [],
       "page_lang": "en",
       "stage": "animated"
+    },
+    {
+      "at": "2026-12-15T08:26:15Z",
+      "kind": "update",
+      "stage": "animated",
+      "text": "Re-time the run to the plan's 3.4 blocks/s, as #253 lists (factor 2.0)"
+    },
+    {
+      "at": "2026-12-15T08:34:15Z",
+      "committed": "2026-12-15T08:34:55Z",
+      "kind": "ship",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "animated"
     }
   ],
   "mob": "chicken",
