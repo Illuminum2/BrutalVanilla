@@ -23,6 +23,8 @@
 - **The review page's revert.** When the contributor disliked the slimmer neck (note 4),
   "revert" with the diff that `notes` names undid it in one step.
 
+Update 1: the #269 selector check and `measure --animation run` answered the whole update in numbers; the contributor shipped without notes.
+
 ## What did not work
 
 - **The texture stage's colour count.** The first texture had 23 colours, then 20, against
@@ -56,6 +58,8 @@
   - `ascii` has no `--model`, so counting a form's or a coat's colours needed a throwaway
     script.
 
+Update 1: nothing blocked; the musk ox's numbers (swing 34, duty 0.28) carried over, only the clip length was set from stride / plan speed (0.42 s for 6.9 blocks/s).
+
 ## Tips and tricks
 
 - **A lowered head needs its pivot carried by the neck.**
@@ -81,6 +85,8 @@
   - The forelock is a plane tipped 15 degrees off the face, so it has no coplanar faces.
 - **Commit before a long check.** Then a timeout or a lost session costs nothing.
 
+Update 1: to tell new `joints` CHECK lines from old ones, rebuild `git show HEAD:` build.py and diff the CHECK lines with the numbers stripped; the longer gallop swing removed one (hind_leg_left in the barrel) and added none.
+
 ## Problems found
 
 - `measure --pose --model <form>` uses the main model's `POSES`
@@ -91,3 +97,5 @@
   ([problem file](cattle-break-up-speckle-past-ramp.md)).
 - The style guide's Exceptions table is empty, while the idea backlog holds reworks of
   vanilla mobs ([problem file](cattle-rework-exception-missing.md)).
+
+Update 1: `check` still warns that the skull's north face uses 9 colours, and `behaviour_check` that graze has no mark sound; both were there before and are not part of this update.
