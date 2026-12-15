@@ -357,6 +357,21 @@ Nothing yet.
 - **Flat flippers in `gait.walk`** (green sea turtle, 2026-12): not
   possible; see Shape.
 
+- **A folded wing's pitch only twisted it** (common pipistrelle, update 1
+  for #253, 2026-12): the crawl's wrists were keyed as rotation x of the
+  folded arm wing. Blockbench turns x first, about the wing's own span, so
+  with the wing folded down that twists it about its front edge and the
+  wrist (the front bottom corner, under the shoulder) never moves: it slid
+  the whole stance (0.51 texel), and `measure` does not see it, because a
+  wing is no leg. A yaw (rotation y) would carry the wrist but swings the
+  4-long plate like a pendulum, its back corner 0.69 texel into the ground
+  at 10 degrees. The fix: keep the twist for the look and move the wing
+  along the flank by position z, 0.75 of the stride over the stance
+  (slide 0.03). Check a part that stands on the ground but is not a leg
+  with `gait.contacts(model, "walk", {part: (touchdown, duty)}, stride)` and
+  follow the real contact point, not the lowest corner, which jumps between
+  the ends of a long edge.
+
 ## Examples
 
 None the owner has called good yet. The domestic cat's
