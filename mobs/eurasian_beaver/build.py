@@ -68,8 +68,13 @@ POSES = {"sit": SIT, "tail_up": TAIL_UP, "tail_down": TAIL_DOWN, "stand": STAND,
          "stretch": STRETCH, "sniff": SNIFF}
 
 # The gallop: the hind feet land just after one another, then the front feet.
-GALLOP = {"hind_left": (0.0, 0.35), "hind_right": (0.1, 0.35), "fore_left": (0.45, 0.35), "fore_right": (0.55, 0.35)}
+GALLOP = {"hind_left": (0.0, 0.3), "hind_right": (0.1, 0.3), "fore_left": (0.45, 0.3), "fore_right": (0.55, 0.3)}
 
+
+# Cycle lengths in s: each gait's stride over its length is its natural speed, the plan's walk 0.5 and run
+# 1.7 blocks/s (behaviour.toml), so the game plays both at their own cadence.
+WALK = 0.4
+RUN = 0.3
 
 COATS = (None, "dark")
 
@@ -121,24 +126,24 @@ def build(form=None):
 
 def walk(mob):
     """A slow waddle: the body rolls over its planted legs; head, tail and ears follow late."""
-    anim = mob.animation("walk", 0.8, "loop")
-    # 10 degrees is the widest swing at which the front and hind legs do not meet. The sway goes
-    # against the roll, so the short legs stay nearly upright.
-    gait.walk(mob, anim, gait.WALK, swing=10, body=gait.body_motion(roll=3, yaw=1, heave=0.1, sway=-0.25))
-    curve(anim, "head", "rotation", x=wave(2, 0.4, -0.1), y=wave(3, 0.8, -0.05))
-    curve(anim, "tail", "rotation", x=wave(2, 0.4, -0.25), y=wave(8, 0.8, -0.2))
+    anim = mob.animation("walk", WALK, "loop")
+    # At 18 degrees the hind foot lands just behind the lifting fore foot (they brush by 0.3 texel, as the
+    # hind foot steps into the fore track); the sway goes against the roll, so the short legs stay upright.
+    gait.walk(mob, anim, gait.WALK, swing=18, body=gait.body_motion(roll=3, yaw=1, heave=0.1, sway=-0.25))
+    curve(anim, "head", "rotation", x=wave(2, WALK / 2, -0.1), y=wave(3, WALK, -0.05))
+    curve(anim, "tail", "rotation", x=wave(2, WALK / 2, -0.25), y=wave(8, WALK, -0.2))
     for ear in ("ear_right", "ear_left"):
-        curve(anim, ear, "rotation", x=wave(4, 0.4, -0.3))
+        curve(anim, ear, "rotation", x=wave(4, WALK / 2, -0.3))
 
 
 def run(mob):
     """The clumsy gallop to the water: hind feet, then front feet; the tail bounces behind."""
-    anim = mob.animation("run", 0.5, "loop")
-    gait.walk(mob, anim, GALLOP, swing=9.5, body=gait.body_motion(heave=0.25))
-    curve(anim, "head", "rotation", x=4 + wave(4, 0.5, -0.05))
-    curve(anim, "tail", "rotation", x=-8 + wave(8, 0.5, -0.25))
+    anim = mob.animation("run", RUN, "loop")
+    gait.walk(mob, anim, GALLOP, swing=22, body=gait.body_motion(heave=0.25))
+    curve(anim, "head", "rotation", x=4 + wave(4, RUN, -0.05))
+    curve(anim, "tail", "rotation", x=-8 + wave(8, RUN, -0.25))
     for ear in ("ear_right", "ear_left"):
-        curve(anim, ear, "rotation", x=-10 + wave(5, 0.5, -0.2))
+        curve(anim, ear, "rotation", x=-10 + wave(5, RUN, -0.2))
 
 
 def breathe(mob):
