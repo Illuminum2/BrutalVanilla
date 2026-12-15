@@ -41,6 +41,14 @@
       "kind": "update",
       "stage": "animated",
       "text": "Re-time the walk to its plan speed of 0.06 blocks/s and give climb and swim their natural speed, as listed in #253"
+    },
+    {
+      "at": "2026-12-15T12:56:00Z",
+      "committed": "2026-12-15T12:56:39Z",
+      "kind": "ship",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "animated"
     }
   ],
   "mob": "brown_throated_sloth",
