@@ -26,8 +26,11 @@ files alone and follow the repository's review rules.
 
 ## What runs today
 
-Only the bison is wired to the lab. Other species can be checked for
-compatibility without claiming that they run. The server chooses between
+The lab automatically registers plans that compile with the solitary ground
+templates. Summon one with `/summon brutalvanilla-lab:cattle` on grass.
+Additional animals start automatically and answer threats where their plan
+compiles them (the musk ox). The review panel, its scenes and manual
+commands still drive the reference bison. The server chooses between
 one grass feed, wander, rest and an optional pastime. It reads the ground
 speeds, walking radius, hunger and tiredness thresholds, optional day or
 night restriction, hold ranges in seconds and pastime interval in minutes.
@@ -71,7 +74,18 @@ Sound playback is outside this first routine.
 - [ ] Herd coordination and social behaviour. Check separation, regrouping and responses to signals.
 - [ ] Seasonal interactions and rival fights. Exercise the bison plan's two-animal clash during the rut.
 - [ ] Persistent drives and environmental preferences. Check needs across reloads and choices between suitable places.
-- [ ] Automatic game integration for additional species. Run a second mob from its plan without copying bison-specific Java.
+- [x] Generate lab entities for compatible plans and test cattle on the server.
+
+## AI issue batches
+
+The first batch covers wander, grass feed and rest for cattle, domestic
+sheep, donkey, horse, musk ox, plains zebra, red deer and woolly rhinoceros
+([#270](https://github.com/Illuminum2/BrutalVanilla/issues/270) through
+[#277](https://github.com/Illuminum2/BrutalVanilla/issues/277)). After
+adding a template, run `cd game && ./gradlew :lab:generateSpecies --rerun-tasks`.
+Compare the compiled routines and deferred names with existing game issues.
+Open one issue per newly supported species and routine set. Leave the
+other behaviours deferred until their templates run.
 
 ## Reproduce a decision
 

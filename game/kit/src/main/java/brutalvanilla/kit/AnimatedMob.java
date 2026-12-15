@@ -451,7 +451,7 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 
 	@Override
 	public float gaitSpeed(String gait) {
-		return rig.clip(gait).naturalSpeed();
+		return rig.gaitSpeed(rig.clip(gait));
 	}
 
 	@Override

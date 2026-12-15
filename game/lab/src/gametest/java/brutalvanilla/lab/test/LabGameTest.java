@@ -8,15 +8,18 @@ import brutalvanilla.kit.MobAnimation.End;
 import brutalvanilla.kit.MobAnimation.Phase;
 import brutalvanilla.lab.Bison;
 import brutalvanilla.lab.LabMod;
+import brutalvanilla.lab.Species;
 import brutalvanilla.lab.gen.BisonPlay;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.storage.TagValueOutput;
@@ -48,6 +51,33 @@ public final class LabGameTest {
 	private static final int WALLOW_IN_LOOP = 100;
 	/** Ticks a hurry of wallow from its loop section takes at least: its play data's {@code least}, 1.6 s. */
 	private static final int WALLOW_LEAST = Math.round(BisonPlay.WALLOW.hurry().least() * 20);
+
+	@GameTest(maxTicks = 450)
+	public void cattleStartTheirOwnRoutine(GameTestHelper helper) {
+		helper.setBlock(2, FLOOR_Y, 2, Blocks.GRASS_BLOCK);
+		var cow = helper.spawnWithNoFreeWill(Species.CATTLE, POS);
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(cow.action() != null
+						&& (cow.action().name().equals("graze") || cow.action().name().equals("sleep")),
+						"cattle did not start feeding or resting"))
+				.thenSucceed();
+	}
+
+	/** A generated animal's threat plan runs to the end: its alarm, its warning and a charge whose strike lands. */
+	@GameTest(structure = "brutalvanilla-lab-test:pad", maxTicks = 1200, padding = 32)
+	public void muskOxStrikesAThreatThatStays(GameTestHelper helper) {
+		BlockPos centre = new BlockPos(12, 3, 12);
+		var ox = helper.spawnWithNoFreeWill(Species.MUSK_OX, centre);
+		var wolf = helper.spawnWithNoFreeWill(EntityTypes.WOLF, centre.south(6));
+		boolean[] warned = {false};
+		helper.startSequence()
+				.thenWaitUntil(() -> {
+					warned[0] |= ox.action() != null && ox.action().name().equals("warn");
+					helper.assertTrue(wolf.getHealth() < wolf.getMaxHealth(), "the strike has not landed");
+				})
+				.thenExecute(() -> helper.assertTrue(warned[0], "struck without a warning"))
+				.thenSucceed();
+	}
 
 	/** A held action released plays on to its end (from its play data), and clears there, not before. */
 	@GameTest(maxTicks = 300)

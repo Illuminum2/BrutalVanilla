@@ -33,11 +33,25 @@ Build output stays in the ignored `build/` folders.
 `tools/bb2java.py` turns a mob's `<mob>.bbmodel` and `<mob>.play.json` into
 three classes: the model geometry and the keyframes (client) and the play data
 (both sides, a `PlayData.Clip` per clip, the rig as `RIG` and the play data
-format as `FORMAT`). It needs only
-Python 3. The lab runs it at build time (`generateBison`) and writes the
-textures embedded in the `.bbmodel` as PNGs (`extractBisonTextures`); nothing
-generated is committed. What the generated classes need at run time: `anim`
+format as `FORMAT`). The lab runs `generateSpecies` at build time with
+Python 3.11+. It compiles compatible plans, generates server and client
+registration and extracts base and blink textures. Generated files stay
+under `lab/build/generated/species`. What the generated classes need at run time: `anim`
 (`AnimRig`, `PlayData`) and Minecraft's own animation and model classes.
+
+## Gait previews and selection
+
+From the repository root, run `python tools/gait_preview.py heron .scratch/heron`.
+Each animated WebP shows the requested gait. The file name includes the
+target speed and the gait selected from rest. Pull requests changing a
+model, plan or play file include these previews. CI compares mismatches
+against the base revision. It does not simulate hysteresis or pathfinding.
+
+A generated class exposes a rig per planned mode, e.g. `HeronPlay.FLY_RIG`.
+`RIG` defaults to ground or the first available mode. Mode rigs keep the
+same clip indices. Strided gaits advance by distance. Other gaits use
+elapsed seconds and their plan speeds for selection. Mode changes and
+navigation in air and water remain the controller's responsibility.
 
 ## Body shape
 

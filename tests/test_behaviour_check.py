@@ -29,6 +29,14 @@ def errors(problems):
 
 
 class ExemplarPlans(unittest.TestCase):
+    def test_gait_selection(self):
+        card = bc.Card(ROOT / "mobs/bison")
+        targets = bc.load_toml(ROOT / "mobs/bison/behaviour.toml")["profile"]["moves"]["ground"]
+        for gait, speed in targets.items():
+            self.assertEqual(card.gait_for(targets, speed), gait)
+        self.assertEqual(card.gait_for(targets, 100), "run")
+        self.assertEqual(card.gait_for({"walk": 1}, 100), "walk")
+
     def test_exemplars_have_no_errors(self):
         self.assertEqual(errors(bc.check(ROOT, [])), [])
 
