@@ -32,6 +32,12 @@
       "kind": "ship",
       "open_notes": [],
       "stage": "animated"
+    },
+    {
+      "at": "2026-12-15T07:23:53Z",
+      "kind": "update",
+      "stage": "animated",
+      "text": "Ground gait timing for #253"
     }
   ],
   "mob": "eurasian_beaver",
