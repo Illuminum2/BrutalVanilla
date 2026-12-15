@@ -83,7 +83,7 @@
     },
     "run": {
       "play": "gait",
-      "length": 0.6,
+      "length": 0.375,
       "loops": true,
       "parts": [
         "beard",
@@ -108,7 +108,7 @@
         "hind_leg_left",
         "hind_leg_right"
       ],
-      "stride": 1.487
+      "stride": 3.08
     },
     "breathe": {
       "play": "ambient",
