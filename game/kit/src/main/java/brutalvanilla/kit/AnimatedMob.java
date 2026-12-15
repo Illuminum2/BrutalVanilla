@@ -486,6 +486,10 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 		return new Vec3(-Mth.sin(yaw), 0, Mth.cos(yaw));
 	}
 
+	/** Server: a signal from a neighbour, such as an alarm; a mob with a routine passes it on to it. */
+	public void hear(String signal, Entity from) {
+	}
+
 	@Override
 	public void earTarget(@Nullable Entity target) {
 		int id = target == null ? NO_TARGET : target.getId();

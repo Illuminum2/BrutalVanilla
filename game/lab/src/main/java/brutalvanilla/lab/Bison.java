@@ -6,6 +6,7 @@ import brutalvanilla.kit.BodyShape;
 import brutalvanilla.kit.GroundRoutine;
 import brutalvanilla.lab.gen.BisonPlan;
 import brutalvanilla.lab.gen.BisonPlay;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
@@ -34,6 +35,9 @@ public final class Bison extends AnimatedMob {
 			@Override
 			public void mark(Clip action, String mark) {
 				LabMod.LOGGER.info("Bison {}: mark {} of {}", getId(), mark, action.name());
+				if (routine != null) {
+					routine.mark(mark);
+				}
 			}
 
 			@Override
@@ -60,6 +64,13 @@ public final class Bison extends AnimatedMob {
 			case "idle" -> routine.drives(0, 0, true);
 			case "live" -> {}
 			default -> throw new IllegalArgumentException("Unknown setting " + setting);
+		}
+	}
+
+	@Override
+	public void hear(String signal, Entity from) {
+		if (routine != null) {
+			routine.hear(signal, from);
 		}
 	}
 
@@ -103,6 +114,7 @@ public final class Bison extends AnimatedMob {
 	public static AttributeSupplier.Builder createAttributes() {
 		return Mob.createMobAttributes()
 				.add(Attributes.MAX_HEALTH, 40.0)
+				.add(Attributes.ATTACK_DAMAGE, 6.0)
 				.add(Attributes.MOVEMENT_SPEED, MOVEMENT_SPEED);
 	}
 }

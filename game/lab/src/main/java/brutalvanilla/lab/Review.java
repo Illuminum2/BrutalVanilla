@@ -252,6 +252,7 @@ public final class Review {
 		if (bison != null) {
 			bison.discard();
 		}
+		StandIn.removeAll(level, Stage.bounds(centre).inflate(Step.STAND_IN_RANGE));
 		tester = null;
 		writeState(true);
 	}
@@ -286,6 +287,7 @@ public final class Review {
 		if (bison != null) {
 			bison.discard();
 		}
+		StandIn.removeAll(level, Stage.bounds(centre).inflate(Step.STAND_IN_RANGE));
 		Stage.build(level, centre, scene.stage());
 		bison = LabMod.BISON.create(level, EntitySpawnReason.COMMAND);
 		// A distant player joining the level must not despawn the subject mid-scene.

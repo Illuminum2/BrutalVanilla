@@ -143,7 +143,11 @@ the pad's centre facing east. `setup` is lab steps run in order:
 `walk|trot|run [blocks]`, `start|play <action>`, `release`, `hurry [budget]`,
 `cut`, `stand` (ends the move and cuts the action), `wait <ticks>` and
 `wait <phase>` (gives up after 30 s). For [behaviour scenes](../docs/behaviour/working.md#reproduce-a-decision)
-use `auto day|night|morning|idle|live` and `expect <action>|awake`.
+use `auto day|night|morning|idle|live` and `expect <action>|awake|calm`
+(`calm`: no threat response runs). Stand-ins for threat scenes:
+`threat <blocks>` puts a wolf, `neighbour <blocks>` a sheep, that far ahead
+(1 to 24) facing the bison; `approach|retreat <blocks>` walks the wolf to
+that distance (a wait); `hit` has it bite the bison; `remove` takes it away.
 `stage` is pieces on a 25 by 25 pad of
 flat grass, each with its parameters (blocks; left out, the default):
 

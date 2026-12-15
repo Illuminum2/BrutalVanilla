@@ -117,5 +117,62 @@
       {"id": "settle", "text": "Does it finish grazing smoothly before lying down?"},
       {"id": "wake", "text": "Does it rise to its full height without a jump?"}
     ]
+  },
+  {
+    "id": "neighbour",
+    "title": "A sheep close by",
+    "what": "The bison grazes; a sheep stands five blocks ahead. A sheep is no threat to it.",
+    "setup": ["auto day", "expect graze", "neighbour 5", "wait 100", "expect calm", "expect graze"],
+    "questions": [
+      {"id": "ignores", "text": "Did it graze on without looking up at the sheep?"}
+    ]
+  },
+  {
+    "id": "threat-approaches",
+    "title": "A wolf comes while it grazes",
+    "what": "The bison grazes. A wolf walks in from twenty blocks to seven and stays.",
+    "setup": ["auto day", "expect graze", "threat 20", "approach 14", "expect alert", "approach 7", "expect warn", "expect attack"],
+    "questions": [
+      {"id": "alert", "text": "At about sixteen blocks, did it stop grazing, lift its head and turn to the wolf?"},
+      {"id": "warn", "text": "At about ten blocks, did it paw and warn facing the wolf?"},
+      {"id": "charge", "text": "When the wolf stayed after the warning, did it run at it and strike once?"}
+    ]
+  },
+  {
+    "id": "threat-hits",
+    "title": "A wolf bites at once",
+    "what": "The bison grazes; a wolf appears three blocks ahead and bites.",
+    "setup": ["auto day", "expect graze", "threat 3", "hit", "expect attack"],
+    "questions": [
+      {"id": "strike", "text": "Did it leave grazing quickly and strike the wolf without a long warning?"}
+    ]
+  },
+  {
+    "id": "threat-retreats",
+    "title": "The wolf backs off",
+    "what": "A wolf comes to seven blocks, is warned off and walks away to twenty-two blocks.",
+    "setup": ["auto day", "expect graze", "threat 12", "expect alert", "approach 7", "expect warn", "retreat 22", "expect calm", "expect graze"],
+    "questions": [
+      {"id": "stops", "text": "Did it stop warning when the wolf left, without starting the warning again?"},
+      {"id": "recovers", "text": "Some seconds after the wolf had gone, did it settle and graze again?"}
+    ]
+  },
+  {
+    "id": "threat-vanishes",
+    "title": "The wolf vanishes",
+    "what": "A wolf six blocks away is warned, then removed: the bison must not stay stuck warning at nothing.",
+    "setup": ["auto day", "expect graze", "threat 6", "expect warn", "remove", "expect calm", "expect graze"],
+    "questions": [
+      {"id": "unstuck", "text": "Did it stop warning, watch a while and go back to grazing?"}
+    ]
+  },
+  {
+    "id": "threat-wakes",
+    "title": "A wolf at a sleeper",
+    "what": "The bison sleeps. A wolf walks up from twelve blocks to four.",
+    "setup": ["auto night", "expect sleep", "threat 12", "approach 4", "expect alert"],
+    "questions": [
+      {"id": "wakes", "text": "Did it sleep on while the wolf was far, and get up quickly when it came near?"}
+    ]
   }
 ]
