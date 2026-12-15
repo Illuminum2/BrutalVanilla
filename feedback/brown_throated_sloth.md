@@ -14,6 +14,7 @@
   read from the keys, so the crawl could be keyed freely and still checked (slide at most 0.09 texel).
 - `build --compare` after the model change in the texture stage, and comparing the main model's
   texture bytes after adding the forms and the coat: it caught that the eye stripe had moved a row.
+- Update 1: `behaviour_check.py speeds` gave the walk's target (0.08 -> 0.06 blocks/s); the stride stayed and the cycle followed as stride / plan speed (2.0 -> 2.7 s). The climb got a stance slide copied from the crawl's `_limb()`, with a `cycle` and `reach` argument, and the contributor shipped at the first hand-over.
 
 ## What did not work
 
@@ -26,6 +27,7 @@
   built on stretched value noise came out as dark blotches: two of the three texture notes.
 - The rig wants `run`; a sloth has no faster gait, so one `check` warning stays (agreed in the
   concept).
+- Update 1: the climb and the swim have no stride in `play.json`, so `speeds` cannot show them, and `measure` does not measure a climb's claws: the climb's speed had to be checked with a script ([problem file](brown_throated_sloth-climb-speed-unmeasured.md)). The swim has no contact at all, so it has no natural speed to set.
 
 ## Tips and tricks
 
@@ -41,6 +43,7 @@
   not `1.0 + ...`.
 - Hanging fur streaks: a hash per texel column (`hash_noise(seed, floor(x), floor(z), floor(y / 3))`)
   on the side faces, one step up or down, gives thin streaks; smooth noise stretched in y gives blobs.
+- Update 1: a limb's position key is in its parent's frame, so in a climb (the body pitched 80 degrees nose up) the crawl's z slide moves the claws down the trunk as it is. The slide has to scale with the form's arm: the young's head and limbs parted at the full 4 texels (three `joints` CHECKs), at 4 x 4/6 one gap of 0.50 texel is left.
 
 ## Problems found
 
@@ -48,3 +51,4 @@
   `'str' object has no attribute 'length'`); the lesson in my notes said names.
 - `check` asks `[play]` hurry stretches to end at rest within 5 degrees, so a sleep that ends with a
   stretch after waking must put the whole way out into the stretch (here 9.3 to 14.0 s).
+- Update 1: the climb's speed is not measured by any tool: [problem file](brown_throated_sloth-climb-speed-unmeasured.md).
