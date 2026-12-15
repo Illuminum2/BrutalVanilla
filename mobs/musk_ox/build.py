@@ -218,7 +218,8 @@ def scale(mob):
 
 
 # Transverse gallop (behaviour.md, Gait): hind feet close together, then the fore feet, a flight.
-GALLOP = {"hind_left": (0.0, 0.35), "hind_right": (0.1, 0.35), "fore_left": (0.45, 0.35), "fore_right": (0.55, 0.35)}
+GALLOP = {"hind_left": (0.0, 0.28), "hind_right": (0.1, 0.28), "fore_left": (0.45, 0.28), "fore_right": (0.55, 0.28)}
+RUN = 0.29   # seconds a gallop stride: with swing 34, near the plan's 9 blocks/s (#253)
 
 
 def walk(mob):
@@ -235,12 +236,12 @@ def walk(mob):
 def run(mob):
     """The gallop for fleeing, chasing and the charge's rush: head low and level, the skirts flaring
     out and flapping, the beard streaming back."""
-    anim = mob.animation("run", 0.6, "loop")
-    gait.walk(mob, anim, GALLOP, swing=18, body=gait.body_motion(heave=0.25 * scale(mob)))   # pitch sinks a forefoot (run.md)
-    curve(anim, "head", "rotation", x=-8 + wave(-4, 0.3, -0.05))
-    curve(anim, "beard", "rotation", x=30 + wave(8, 0.3, -0.25))
-    curve(anim, "skirt_right", "rotation", z=12 + wave(8, 0.3, -0.3))
-    curve(anim, "skirt_left", "rotation", z=-12 - wave(8, 0.3, -0.35))
+    anim = mob.animation("run", RUN, "loop")
+    gait.walk(mob, anim, GALLOP, swing=34, body=gait.body_motion(heave=0.25 * scale(mob)))   # pitch sinks a forefoot (run.md)
+    curve(anim, "head", "rotation", x=-8 + wave(-4, RUN / 2, -0.05))
+    curve(anim, "beard", "rotation", x=36 + wave(8, RUN / 2, -0.25))
+    curve(anim, "skirt_right", "rotation", z=12 + wave(8, RUN / 2, -0.3))
+    curve(anim, "skirt_left", "rotation", z=-12 - wave(8, RUN / 2, -0.35))
 
 
 def breathe(mob):
