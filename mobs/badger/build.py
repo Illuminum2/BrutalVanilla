@@ -64,6 +64,9 @@ two rows deep (the eye), white behind it under the ears, the white cheek below a
 (notes 27, 29, 31).
 """
 
+import tomllib
+from pathlib import Path
+
 import numpy as np
 
 from brutalvanilla import gait
@@ -240,20 +243,30 @@ def bend_neck(timeline, start, end):
     timeline.add("neck", "position", x=part_way(-0.75), z=part_way(-0.75))
 
 
+# The game picks a gait by its natural speed (stride / cycle) and turns the legs by distance, one cycle
+# per stride (#266): each cycle is set so the gait plays at its own rate at behaviour.toml's speed.
+SPEED = tomllib.loads((Path(__file__).parent / "behaviour.toml").read_text())["profile"]["moves"]["ground"]   # blocks/s
+WALK_STRIDE = 0.19                  # blocks per cycle
+RUN_STRIDE = 0.76                  # swing about 35 degrees each way on the 2-texel legs
+RUN_DUTY = 0.25   # shorter makes the gait tool's swing curve reverse in the air
+
+
 def walk(mob):
     """Slow lateral-sequence walk (behaviour.md, Gait), the rolling waddle as body roll the
     legs are solved under (more roll makes the short legs splay over 4 degrees)."""
-    anim = mob.animation("walk", 1.0, "loop")
-    gait.walk(mob, anim, gait.WALK, swing=18,
+    cycle = round(WALK_STRIDE / SPEED["walk"], 4)   # the gait tool keys to 0.1 ms
+    anim = mob.animation("walk", cycle, "loop")
+    gait.walk(mob, anim, gait.WALK, stride=WALK_STRIDE,
               body=gait.body_motion(roll=1.5, pitch=0.3, heave=0.11, surge=0.15))
     # The head stays low and swings a little against the roll, nods after each front
     # footfall (0.25, 0.75); ears, tail and flank fur follow later and smaller.
-    curve(anim, "head", "rotation", x=wave(1.5, 0.5, -0.1), y=wave(4, 1.0, 0.5), z=wave(2, 1.0, 0.45))
-    curve(anim, "tail", "rotation", x=wave(3, 0.5, -0.3), y=wave(9, 1.0, -0.2))
+    half = cycle / 2
+    curve(anim, "head", "rotation", x=wave(1.5, half, -0.1), y=wave(4, cycle, 0.5), z=wave(2, cycle, 0.45))
+    curve(anim, "tail", "rotation", x=wave(3, half, -0.3), y=wave(9, cycle, -0.2))
     for ear in ("ear_right", "ear_left"):
-        curve(anim, ear, "rotation", x=wave(4, 0.5, -0.35))
-    curve(anim, "fringe_right", "rotation", z=wave(6, 1.0, -0.2))
-    curve(anim, "fringe_left", "rotation", z=wave(6, 1.0, -0.25))
+        curve(anim, ear, "rotation", x=wave(4, half, -0.35))
+    curve(anim, "fringe_right", "rotation", z=wave(6, cycle, -0.2))
+    curve(anim, "fringe_left", "rotation", z=wave(6, cycle, -0.25))
 
 
 def breathe(mob):
@@ -321,20 +334,22 @@ def warn(mob):
     own_scale(anim, "body", x=1 + 0.07 * swell, y=1 + 0.05 * swell)
 
 
-GALLOP = {"hind_left": (0.0, 0.25), "hind_right": (0.1, 0.25), "fore_left": (0.45, 0.25), "fore_right": (0.55, 0.25)}
+GALLOP = {"hind_left": (0.0, RUN_DUTY), "hind_right": (0.1, RUN_DUTY), "fore_left": (0.45, RUN_DUTY), "fore_right": (0.55, RUN_DUTY)}
 
 
 def run(mob):
     """The bounding gallop of a fleeing badger: the hind feet land close together with the front
     up, then the front feet with the rump up, off the ground in between; head level."""
-    anim = mob.animation("run", 0.5, "loop")
-    gait.walk(mob, anim, GALLOP, swing=29, body=gait.body_motion(heave=0.22, pitch=wave(2, 0.5, 0.1)))
-    curve(anim, "head", "rotation", x=2 + wave(-3, 0.5, 0.05))
-    curve(anim, "tail", "rotation", x=-18 + wave(6, 0.5, -0.1))
+    cycle = round(RUN_STRIDE / SPEED["run"], 4)
+    anim = mob.animation("run", cycle, "loop")
+    gait.walk(mob, anim, GALLOP, stride=RUN_STRIDE, body=gait.body_motion(heave=0.22, pitch=wave(2, cycle, 0.1)))
+    curve(anim, "head", "rotation", x=2 + wave(-3, cycle, 0.05))
+    curve(anim, "head", "position", y=0.25, z=-0.5)   # up and forward, clear of the front paws reaching under it
+    curve(anim, "tail", "rotation", x=-18 + wave(6, cycle, -0.1))
     for ear, phase in (("ear_right", 0.0), ("ear_left", -0.04)):
-        curve(anim, ear, "rotation", x=15 + wave(4, 0.5, phase))
-    curve(anim, "fringe_right", "rotation", z=12 + wave(7, 0.5, -0.1))
-    curve(anim, "fringe_left", "rotation", z=-12 + wave(7, 0.5, 0.35))
+        curve(anim, ear, "rotation", x=15 + wave(4, cycle, phase))
+    curve(anim, "fringe_right", "rotation", z=12 + wave(7, cycle, -0.1))
+    curve(anim, "fringe_left", "rotation", z=-12 + wave(7, cycle, 0.35))
 
 
 def eat_ground(mob):
