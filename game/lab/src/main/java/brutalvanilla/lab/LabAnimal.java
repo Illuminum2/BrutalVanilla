@@ -106,7 +106,7 @@ public abstract class LabAnimal extends AnimatedMob {
 	}
 
 	/** Server: the gait of the lab's move under way, {@code stand} with none. */
-	String gait() {
+	public String gait() {
 		if (routine != null) {
 			return routine.gait();
 		}
