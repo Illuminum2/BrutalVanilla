@@ -15,6 +15,8 @@ clips byte-identical after every step. `joints` and `measure --animation` (foot 
 seam) were enough to refit `pounce` and `swim` to the bear's shorter legs without opening a picture
 for each try.
 
+Update 3: the musk ox's recipe (swing up, duty 0.35 -> 0.28, cycle from stride / plan speed) and the #269 selector check made the retime one change: run 1.93 -> 7.90 blocks/s, feet slide <= 0.09 texel, walk untouched.
+
 ## What did not work
 
 Update 1: three loop sections in plain holds failed the seam check at the default fit (`bear-loop-section-needs-close-fit.md`); nothing says where the trunk is for `climb` and `rub` (`bear-climb-placement-unspecified.md`).
@@ -28,6 +30,8 @@ the page offers no approval while no agent waits on it (`notes --wait`), which t
 not to use. In the worktree, compound shell commands that mention git were refused by the
 isolation guard, so many small steps went through scripts.
 
+Update 3: the musk ox's numbers (swing 34) did not carry over: on the bear they opened new 0.5-0.6 texel gaps between the legs and the flank fringes, and the stride came out longer than expected (2.72 blocks). Swing 30 kept the same `joints` CHECK lines as before the change. A `notes --wait` or mtime loop that runs longer than about 90 s moves into the background and blocks Ship on the page.
+
 ## Tips and tricks
 
 Update 1: to get up front first on one-box legs, turn the body about the hind hips by asin(rise / hip distance) (26 degrees for 7 texels over 16) and key the forelegs at minus that angle, and the hind legs at -90 minus it. A neck ruff between folded forelegs has no free place; fold it against the chest. Every degree of body pitch on a 16-texel hip distance costs about 0.3 texel of foreleg, which `ground=True` draws into the chest.
@@ -40,6 +44,8 @@ with short fur can cut its planes back to one row with transparent texels instea
 When porting a clip to shorter legs, scale the leg offsets by the leg ratio (10/12) and pull the body
 pitch down: the pin's 7 degrees put the forelegs 2.6 texels into the chest, 3 degrees 1.8.
 
+Update 3: build once with HEAD's build.py and once with the new one, and diff `joints --animation run` CHECK lines, to tell new contacts from old ones. Phase in `wave()` is in fractions of a period, so lags stay the same when the cycle is shortened (`wave(a, RUN / 2, phase)`).
+
 ## Problems found
 
 Update 1: `joints` reports the legs of every clip (the approved walk included) 1.1 to 1.5 texels into the body at the ends of a swing, so its CHECK on a box leg's own joint tells little; a plane hidden inside a leg box (the ruff) is also flagged as penetration.
@@ -50,3 +56,5 @@ would have caught it. The eyes are painted with the ramp's darkest step, so on t
 coat they nearly vanish. `preview --camera -40,10` fails to parse (the value starts with a minus);
 `--camera=-40,10` works and writes `camera_m40_10_1.png`. The coastal bear's swim and pounce had no
 clip notes in `docs/mobs/clips/`, so nothing told how a legged swimmer's planes should move.
+
+Update 3: the head and the swinging forelegs touch about 1 texel in the gallop (0.79 before); they never touch at rest, so `joints` reports a gap of 1.3-1.6 and a CHECK that tells little.
