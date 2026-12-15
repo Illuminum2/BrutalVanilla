@@ -8,7 +8,7 @@ The game side of BrutalVanilla, as source: what a mob needs to run in Minecraft
 |---|---|
 | `anim/` | The animation player: plays a mob's clips in layers (gait, action, gestures, ambients), the same on server and client, and `PlayData`, the form the generator writes play data in. Plain Java, package `brutalvanilla.anim` |
 | `kit/` | Fabric mod `brutalvanilla-kit`, the generic game side of an animated mob. Server: `MobAnimation` (a move and an action: start, play, release, hurry, cut; marks as events; the `with` rule) on `AnimatedMob`, which syncs the action, keeps one waiting, travels and saves a held action, and its `BodyShape` (below). Client: `AnimatedMobRenderer` and `AnimatedModel` over the generated classes, with head look, ear lock and blinking, and the hit shapes drawn as outlines when the mod turns them on. Carries `anim` in its jar |
-| `lab/` | Dev-only Fabric mod `brutalvanilla-lab` with the [reference bison](../docs/behaviour/working.md), the domestic sheep and the plains zebra, server GameTests and an in-game [review](#review). Use `/lab auto` for live autonomous behaviour and `/lab manual` to take back control within 32 blocks. |
+| `lab/` | Dev-only Fabric mod `brutalvanilla-lab` with the [reference bison](../docs/behaviour/working.md), the domestic sheep, the plains zebra and the red deer, server GameTests and an in-game [review](#review). Use `/lab auto` for live autonomous behaviour and `/lab manual` to take back control within 32 blocks. |
 
 ## Build and test
 
@@ -22,7 +22,7 @@ JAVA_HOME=$(/usr/libexec/java_home -v 25) ./gradlew test
 | Command | Does |
 |---|---|
 | `./gradlew test` | JUnit: the player's timing (`anim`), the species' play data and the scene files (`lab`) |
-| `./gradlew :lab:runGameTest` | The kit's server GameTests on the bison, the domestic sheep and the plains zebra, and the review's (scenes, stage, records) |
+| `./gradlew :lab:runGameTest` | The kit's server GameTests on the bison and the lab species, and the review's (scenes, stage, records) |
 | `./gradlew :lab:runClientGameTest` | Renders the bison grazing, and opens the lab's world with no input (the review panel's shot); shots go to `lab/build/run/clientGameTest/screenshots/` |
 | `./gradlew :lab:runClient` | The game, straight into the lab's world with its review ([Review](#review)) |
 
@@ -137,14 +137,14 @@ A scene file is a list of scenes (the lab's own:
 ```
 
 `id` is one word, `title` a few words, `what` says what the tester sees;
-`mob` is `bison` (default), `domestic_sheep` or `plains_zebra`;
+`mob` is `bison` (default), `domestic_sheep`, `plains_zebra` or `red_deer`;
 phrase questions so that yes means it looks right. `camera` is `side`
 (default), `front`, `back` or `above`, seen from the bison, which stands on
 the pad's centre facing east. `setup` is lab steps run in order:
 `walk|trot|run [blocks]`, `start|play <action>`, `release`, `hurry [budget]`,
 `cut`, `stand` (ends the move and cuts the action), `wait <ticks>` and
 `wait <phase>` (gives up after 30 s). For [behaviour scenes](../docs/behaviour/working.md#reproduce-a-decision)
-use `auto day|night|morning|idle|live` and `expect <action>|awake|calm`
+use `auto day|tired|night|morning|idle|live` and `expect <action>|awake|calm`
 (`calm`: no threat response runs). Stand-ins for threat scenes:
 `threat <blocks>` puts a wolf, `neighbour <blocks>` a sheep, that far ahead
 (1 to 24) facing the bison; `approach|retreat <blocks>` walks the wolf to

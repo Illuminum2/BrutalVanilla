@@ -25,6 +25,12 @@ def generatedZebraClient = layout.buildDirectory.dir('generated/plains_zebra/cli
 def generatedZebraTextures = layout.buildDirectory.dir('generated/plains_zebra/resources')
 def generatedZebraPlan = layout.buildDirectory.dir('generated/plains_zebra/plan')
 
+def deerMob = new File(repo, 'mobs/red_deer/red_deer.bbmodel')
+def generatedDeerMain = layout.buildDirectory.dir('generated/red_deer/main')
+def generatedDeerClient = layout.buildDirectory.dir('generated/red_deer/client')
+def generatedDeerTextures = layout.buildDirectory.dir('generated/red_deer/resources')
+def generatedDeerPlan = layout.buildDirectory.dir('generated/red_deer/plan')
+
 def mob = new File(repo, 'mobs/bison/bison.bbmodel')
 
 tasks.register('generatePlan', Exec) {
@@ -51,6 +57,15 @@ tasks.register('generatePlainsZebraPlan', Exec) {
 	outputs.dir(generatedZebraPlan)
 	commandLine 'python3', compiler, 'plains_zebra',
 			generatedZebraPlan.get().file('brutalvanilla/lab/gen/PlainsZebraPlan.java').asFile
+}
+
+tasks.register('generateRedDeerPlan', Exec) {
+	inputs.files(compiler, new File(repo, 'tools/behaviour_check.py'),
+			fileTree(new File(repo, 'style')) { include '*.toml' },
+			fileTree(new File(repo, 'mobs')) { include '*/behaviour.toml', 'red_deer/mob.toml', 'red_deer/red_deer.play.json' })
+	outputs.dir(generatedDeerPlan)
+	commandLine 'python3', compiler, 'red_deer',
+			generatedDeerPlan.get().file('brutalvanilla/lab/gen/RedDeerPlan.java').asFile
 }
 
 tasks.register('generateBison', Exec) {
@@ -83,6 +98,16 @@ tasks.register('generatePlainsZebra', Exec) {
 	standardOutput = new ByteArrayOutputStream()
 }
 
+tasks.register('generateRedDeer', Exec) {
+	description = 'Generates the red deer model, keyframes and play data classes from mobs/red_deer/.'
+	inputs.files(deerMob, new File(repo, 'mobs/red_deer/red_deer.play.json'), generator)
+	outputs.dirs(generatedDeerMain, generatedDeerClient)
+	commandLine 'python3', generator, deerMob, '--root', repo, '--name', 'RedDeer',
+			'--package', 'brutalvanilla.lab.client.gen', '--out', generatedDeerClient.get().asFile,
+			'--play-package', 'brutalvanilla.lab.gen', '--play-out', generatedDeerMain.get().asFile
+	standardOutput = new ByteArrayOutputStream()
+}
+
 tasks.register('extractBisonTextures') {
 	description = 'Writes the textures embedded in the bison model as PNGs.'
 	inputs.file(mob)
@@ -111,6 +136,20 @@ tasks.register('extractPlainsZebraTextures') {
 	}
 }
 
+tasks.register('extractRedDeerTextures') {
+	description = 'Writes the textures embedded in the red deer model as PNGs.'
+	inputs.file(deerMob)
+	outputs.dir(generatedDeerTextures)
+	doLast {
+		def out = generatedDeerTextures.get().dir('assets/brutalvanilla-lab/textures/entity').asFile
+		project.delete(out)
+		out.mkdirs()
+		new groovy.json.JsonSlurper().parse(deerMob).textures.each { t ->
+			new File(out, "${t.name}.png").bytes = Base64.decoder.decode(t.source.substring(t.source.indexOf(',') + 1))
+		}
+	}
+}
+
 tasks.register('extractDomesticSheepTextures') {
 	description = 'Writes the textures embedded in the domestic sheep model as PNGs.'
 	inputs.file(sheepMob)
@@ -133,14 +172,18 @@ sourceSets {
 		java.srcDir(files(generatedSheepPlan).builtBy('generateSheepPlan'))
 		java.srcDir(files(generatedZebraMain).builtBy('generatePlainsZebra'))
 		java.srcDir(files(generatedZebraPlan).builtBy('generatePlainsZebraPlan'))
+		java.srcDir(files(generatedDeerMain).builtBy('generateRedDeer'))
+		java.srcDir(files(generatedDeerPlan).builtBy('generateRedDeerPlan'))
 		resources.srcDir(files(generatedTextures).builtBy('extractBisonTextures'))
 		resources.srcDir(files(generatedSheepTextures).builtBy('extractDomesticSheepTextures'))
 		resources.srcDir(files(generatedZebraTextures).builtBy('extractPlainsZebraTextures'))
+		resources.srcDir(files(generatedDeerTextures).builtBy('extractRedDeerTextures'))
 	}
 	client {
 		java.srcDir(files(generatedClient).builtBy('generateBison'))
 		java.srcDir(files(generatedSheepClient).builtBy('generateDomesticSheep'))
 		java.srcDir(files(generatedZebraClient).builtBy('generatePlainsZebra'))
+		java.srcDir(files(generatedDeerClient).builtBy('generateRedDeer'))
 	}
 }
 

@@ -68,6 +68,7 @@ public abstract class LabMob extends AnimatedMob {
 		night = setting.equals("live") ? null : setting.equals("night");
 		switch (setting) {
 			case "day" -> routine.drives(0.8, 0, false);
+			case "tired" -> routine.drives(0, 0.9, false);
 			case "night" -> routine.drives(0, 0.9, false);
 			case "morning" -> routine.drives(0, 0, false);
 			case "idle" -> routine.drives(0, 0, true);

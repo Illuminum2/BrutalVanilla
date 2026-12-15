@@ -226,5 +226,36 @@
       {"id": "rest", "text": "Does it settle into the doze smoothly and wake with a shake?"},
       {"id": "wake", "text": "Does it stand at full height again after waking?"}
     ]
+  },
+  {
+    "id": "deer-wander",
+    "title": "Red deer: wandering",
+    "mob": "red_deer",
+    "what": "The red deer wanders on the grass at its walking pace. Replay to watch it again.",
+    "setup": ["auto morning"],
+    "questions": [
+      {"id": "walk", "text": "Does it walk with a light four-beat gait, without sliding or skating?"}
+    ]
+  },
+  {
+    "id": "deer-graze",
+    "title": "Red deer: grazing",
+    "mob": "red_deer",
+    "what": "A hungry deer grazes on the grass, stepping on between mouthfuls. Replay to watch it again.",
+    "setup": ["auto day", "expect graze", "wait hold", "wait 20"],
+    "questions": [
+      {"id": "graze", "text": "Does it tear grass while stepping on, without sliding or freezing?"}
+    ]
+  },
+  {
+    "id": "deer-routine",
+    "title": "Red deer: resting by day",
+    "mob": "red_deer",
+    "what": "A tired deer stays awake at night, then lies down to sleep in the day and wakes. Replay to start again.",
+    "setup": ["auto night", "wait 30", "auto tired", "expect sleep", "wait 20", "auto morning", "release", "expect awake"],
+    "questions": [
+      {"id": "rest", "text": "Did it stay awake at night, then lie down calmly in the day?"},
+      {"id": "wake", "text": "Does it get up hind end first and stand at full height again?"}
+    ]
   }
 ]

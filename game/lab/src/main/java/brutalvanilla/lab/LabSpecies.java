@@ -5,6 +5,7 @@ import brutalvanilla.anim.Clip;
 import brutalvanilla.lab.gen.BisonPlay;
 import brutalvanilla.lab.gen.DomesticSheepPlay;
 import brutalvanilla.lab.gen.PlainsZebraPlay;
+import brutalvanilla.lab.gen.RedDeerPlay;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
 
@@ -12,7 +13,8 @@ import org.jspecify.annotations.Nullable;
 public enum LabSpecies {
 	BISON("bison", BisonPlay.RIG, BisonPlay.FORMAT),
 	DOMESTIC_SHEEP("domestic_sheep", DomesticSheepPlay.RIG, DomesticSheepPlay.FORMAT),
-	PLAINS_ZEBRA("plains_zebra", PlainsZebraPlay.RIG, PlainsZebraPlay.FORMAT);
+	PLAINS_ZEBRA("plains_zebra", PlainsZebraPlay.RIG, PlainsZebraPlay.FORMAT),
+	RED_DEER("red_deer", RedDeerPlay.RIG, RedDeerPlay.FORMAT);
 
 	private final String id;
 	private final AnimRig rig;

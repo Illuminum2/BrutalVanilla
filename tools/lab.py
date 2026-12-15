@@ -17,6 +17,7 @@ PLAYS = {
     "bison": ROOT / "mobs" / "bison" / "bison.play.json",
     "domestic_sheep": ROOT / "mobs" / "domestic_sheep" / "domestic_sheep.play.json",
     "plains_zebra": ROOT / "mobs" / "plains_zebra" / "plains_zebra.play.json",
+    "red_deer": ROOT / "mobs" / "red_deer" / "red_deer.play.json",
 }
 FOLDER = "lab-review"
 SEEN = "notes.seen"           # the agent's marker in the folder: how many feedback lines it has seen
@@ -156,7 +157,7 @@ def _step(text: str, at: str, known: list[str], known_gaits: list[str]) -> None:
     if len(words) > 2:
         valid = False
     elif verb == "auto":
-        valid = argument in ("day", "night", "morning", "idle", "live")
+        valid = argument in ("day", "tired", "night", "morning", "idle", "live")
     elif verb == "expect":
         valid = argument in ("awake", "calm") or argument in known
     elif verb in ("threat", "neighbour", "approach", "retreat"):

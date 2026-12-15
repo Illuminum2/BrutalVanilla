@@ -49,7 +49,7 @@ record Step(String verb, String argument) {
 		String argument = step.argument;
 		List<String> actions = species.actions();
 		boolean valid = switch (step.verb) {
-			case "auto" -> List.of("day", "night", "morning", "idle", "live").contains(argument);
+			case "auto" -> List.of("day", "tired", "night", "morning", "idle", "live").contains(argument);
 			case "expect" -> actions.contains(argument) || argument.equals("awake") || argument.equals("calm");
 			case "threat", "neighbour", "approach", "retreat" -> isNumber(argument)
 					&& Double.parseDouble(argument) >= 1 && Double.parseDouble(argument) <= STAND_IN_RANGE;

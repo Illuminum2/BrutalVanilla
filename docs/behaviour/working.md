@@ -14,7 +14,7 @@ files alone and follow the repository's review rules.
    shows what compiles and what is deferred. If the checker passes but
    the compiler rejects a field, report the missing runtime support.
    Keep the intended behaviour in the plan.
-3. For bison, domestic_sheep or plains_zebra, with Java 25 and Python 3.11+ on PATH, run from the repo root
+3. For bison, domestic_sheep, plains_zebra or red_deer, with Java 25 and Python 3.11+ on PATH, run from the repo root
 
    ```sh
    (cd game && ./gradlew :lab:test :lab:runGameTest)
@@ -26,7 +26,7 @@ files alone and follow the repository's review rules.
 
 ## What runs today
 
-Only the bison, the domestic sheep and the plains zebra are wired to the lab. Other species can be checked for
+Only the bison, the domestic sheep, the plains zebra and the red deer are wired to the lab. Other species can be checked for
 compatibility without claiming that they run. The server chooses between
 one grass feed, wander, rest and an optional pastime. It reads the ground
 speeds, walking radius, hunger and tiredness thresholds, optional day or
@@ -78,8 +78,8 @@ Sound playback is outside this first routine.
 Use the built-in `routine` scene in the review panel or its
 [setup](../../game/lab/src/main/resources/brutalvanilla/lab/scenes.json)
 as an example. A controlled scene uses a fixed seed. `auto day` starts
-hungry, `auto night` tired, `auto morning` rested and `auto idle` with
-a pastime due. These are inputs. Use `expect graze`, `expect sleep` or
+hungry, `auto night` tired at night, `auto tired` tired by day,
+`auto morning` rested and `auto idle` with a pastime due. These are inputs. Use `expect graze`, `expect sleep` or
 `expect wallow` to check the actual action reaches its hold, and
 `expect awake` to check the animal has stood up. A failed expectation
 stops setup after 600 ticks. Inspect `notice`, `mob.behaviour` and

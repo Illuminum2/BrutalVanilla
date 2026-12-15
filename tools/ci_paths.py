@@ -6,7 +6,7 @@ from pathlib import Path
 
 
 # The mobs the lab builds and runs; their plan, model and play data belong to the game checks too.
-LAB_MOBS = ("bison", "domestic_sheep", "plains_zebra")
+LAB_MOBS = ("bison", "domestic_sheep", "plains_zebra", "red_deer")
 
 
 def dependent_assets(root, palettes, rigs):

@@ -8,9 +8,12 @@ import brutalvanilla.lab.client.gen.DomesticSheepAnimations;
 import brutalvanilla.lab.client.gen.DomesticSheepModel;
 import brutalvanilla.lab.client.gen.PlainsZebraAnimations;
 import brutalvanilla.lab.client.gen.PlainsZebraModel;
+import brutalvanilla.lab.client.gen.RedDeerAnimations;
+import brutalvanilla.lab.client.gen.RedDeerModel;
 import brutalvanilla.lab.gen.BisonPlay;
 import brutalvanilla.lab.gen.DomesticSheepPlay;
 import brutalvanilla.lab.gen.PlainsZebraPlay;
+import brutalvanilla.lab.gen.RedDeerPlay;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry;
@@ -26,9 +29,11 @@ public final class LabClient implements ClientModInitializer {
 			"main");
 	private static final ModelLayerLocation PLAINS_ZEBRA_LAYER = new ModelLayerLocation(LabMod.id("plains_zebra"),
 			"main");
+	private static final ModelLayerLocation RED_DEER_LAYER = new ModelLayerLocation(LabMod.id("red_deer"), "main");
 	private static final float BISON_SHADOW = 1.0F;
 	private static final float DOMESTIC_SHEEP_SHADOW = 0.7F;
 	private static final float PLAINS_ZEBRA_SHADOW = 0.9F;
+	private static final float RED_DEER_SHADOW = 0.8F;
 
 	@Override
 	public void onInitializeClient() {
@@ -46,6 +51,11 @@ public final class LabClient implements ClientModInitializer {
 				PLAINS_ZEBRA_LAYER, PlainsZebraPlay.RIG, PlainsZebraAnimations.BY_NAME,
 				LabMod.id("textures/entity/plains_zebra.png"),
 				LabMod.id("textures/entity/plains_zebra_blink.png"), PLAINS_ZEBRA_SHADOW));
+		ModelLayerRegistry.registerModelLayer(RED_DEER_LAYER, RedDeerModel::createBodyLayer);
+		EntityRendererRegistry.register(LabMod.RED_DEER, context -> new AnimatedMobRenderer<>(context,
+				RED_DEER_LAYER, RedDeerPlay.RIG, RedDeerAnimations.BY_NAME,
+				LabMod.id("textures/entity/red_deer.png"),
+				LabMod.id("textures/entity/red_deer_blink.png"), RED_DEER_SHADOW));
 		AnimatedMobRenderer.showHitShapes(true);
 		AutoWorld.register();
 		ReviewPanel.register();
