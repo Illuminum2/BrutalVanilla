@@ -36,7 +36,7 @@
     },
     "run": {
       "play": "gait",
-      "length": 0.6,
+      "length": 0.305,
       "loops": true,
       "parts": [
         "body",
@@ -59,7 +59,7 @@
         "hind_leg_left",
         "hind_leg_right"
       ],
-      "stride": 1.156
+      "stride": 2.411
     },
     "breathe": {
       "play": "ambient",

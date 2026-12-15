@@ -257,20 +257,21 @@ def walk(mob):
 
 # Transverse gallop (behaviour.md, Gait): the hind feet close together, then the fore feet, a flight;
 # it begins with the left hind foot like the walk.
-GALLOP = {"hind_left": (0.0, 0.35), "hind_right": (0.1, 0.35), "fore_left": (0.45, 0.35), "fore_right": (0.55, 0.35)}
+GALLOP = {"hind_left": (0.0, 0.28), "hind_right": (0.1, 0.28), "fore_left": (0.45, 0.28), "fore_right": (0.55, 0.28)}
+RUN = 0.305  # seconds a gallop stride: with swing 30, near the plan's 7.9 blocks/s (#253)
 
 
 def run(mob):
     """A heavy gallop, head low: the body heaves, head, ears and fur rock at twice the cycle's rate."""
-    anim = mob.animation("run", 0.6, "loop")
-    gait.walk(mob, anim, GALLOP, swing=18, body=gait.body_motion(heave=0.3))   # a pitch here sinks a forefoot
-    curve(anim, "head", "rotation", x=-8 + wave(-4, 0.3, -0.05))
-    curve(anim, "tail", "rotation", x=10 + wave(5, 0.3, -0.2))
+    anim = mob.animation("run", RUN, "loop")
+    gait.walk(mob, anim, GALLOP, swing=30, body=gait.body_motion(heave=0.3))   # a pitch here sinks a forefoot
+    curve(anim, "head", "rotation", x=-8 + wave(-4, RUN / 2, -0.05))
+    curve(anim, "tail", "rotation", x=10 + wave(5, RUN / 2, -0.2))
     for ear in ("ear_right", "ear_left"):
-        curve(anim, ear, "rotation", x=-18 + wave(4, 0.3, -0.15))
-    curve(anim, "ruff", "rotation", x=60 + wave(6, 0.3, -0.25))   # streams forward-up, clear of the forelegs
+        curve(anim, ear, "rotation", x=-18 + wave(4, RUN / 2, -0.15))
+    curve(anim, "ruff", "rotation", x=60 + wave(6, RUN / 2, -0.25))   # streams forward-up, clear of the forelegs
     for plane, sign in (("fringe_right", 1), ("fringe_left", -1)):
-        curve(anim, plane, "rotation", z=sign * 10 + wave(8 * sign, 0.3, -0.25 - PLANE_LAG[plane]))
+        curve(anim, plane, "rotation", z=sign * 10 + wave(8 * sign, RUN / 2, -0.25 - PLANE_LAG[plane]))
 
 
 def breathe(mob):
