@@ -48,7 +48,7 @@ What the idea leaves open, or the real animal does differently:
 
 - Walk: lateral sequence, the hind foot landing about a quarter cycle before the front foot of the same side, up to about 1.3 blocks per second (real walk about 1 to 1.5 m/s).
 - Trot: diagonal pairs, about 2 to 4 blocks per second; the caribou's sustained travelling gait.
-- Run: a gallop from about 5 blocks per second, with a moment off the ground. Speeds are general knowledge and estimates, not measurements; the game sets its own.
+- Run: a transverse gallop at the plan's 9.1 blocks per second, with a moment off the ground. Speeds are general knowledge and estimates, not measurements; the game sets its own.
 
 | leg | touch-down (0-1) | duty factor |
 |---|---|---|
@@ -58,3 +58,16 @@ What the idea leaves open, or the real animal does differently:
 | `front_leg_right` | 0.75 | 0.65 |
 
 With the step: the neck and head nod after each front footfall, the body rolls slightly, the ears bounce late and the tail sways a little.
+
+Gallop (`run`), a transverse gallop as galloping reindeer use: the fore
+feet land in the same order as the hind ones, left then right. Each foot
+is down 28 % of the stride and the legs swing 30 degrees each way, so the
+stride is 3.25 blocks and the clip travels the plan's 9.1 blocks/s at 2.8
+strides a second (#253):
+
+| leg | touch-down (0-1) | duty factor |
+|---|---|---|
+| `hind_leg_left` | 0.00 | 0.28 |
+| `hind_leg_right` | 0.10 | 0.28 |
+| `front_leg_left` | 0.35 | 0.28 |
+| `front_leg_right` | 0.45 | 0.28 |
