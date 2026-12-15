@@ -14,7 +14,7 @@ files alone and follow the repository's review rules.
    shows what compiles and what is deferred. If the checker passes but
    the compiler rejects a field, report the missing runtime support.
    Keep the intended behaviour in the plan.
-3. For bison, with Java 25 and Python 3.11+ on PATH, run from the repo root
+3. For bison or domestic_sheep, with Java 25 and Python 3.11+ on PATH, run from the repo root
 
    ```sh
    (cd game && ./gradlew :lab:test :lab:runGameTest)
@@ -26,7 +26,7 @@ files alone and follow the repository's review rules.
 
 ## What runs today
 
-Only the bison is wired to the lab. Other species can be checked for
+Only the bison and the domestic sheep are wired to the lab. Other species can be checked for
 compatibility without claiming that they run. The server chooses between
 one grass feed, wander, rest and an optional pastime. It reads the ground
 speeds, walking radius, hunger and tiredness thresholds, optional day or

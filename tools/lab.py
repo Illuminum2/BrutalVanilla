@@ -13,7 +13,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 GAME_DIR = ROOT / "game" / "lab" / "run"
-PLAY = ROOT / "mobs" / "bison" / "bison.play.json"
+PLAYS = {
+    "bison": ROOT / "mobs" / "bison" / "bison.play.json",
+    "domestic_sheep": ROOT / "mobs" / "domestic_sheep" / "domestic_sheep.play.json",
+}
 FOLDER = "lab-review"
 SEEN = "notes.seen"           # the agent's marker in the folder: how many feedback lines it has seen
 WAIT_MINUTES = 1.5            # under the two minutes after which agent shells (Claude Code's) stop a command
@@ -22,11 +25,10 @@ POLL_SECONDS = 0.5
 
 # The lab's rules for a scene file (game/lab: Scene, Stage, Step); keep the two in step.
 WORD = re.compile(r"[a-z0-9_.-]+")
-SCENE_FIELDS = {"id", "title", "what", "stage", "setup", "questions", "camera"}
+SCENE_FIELDS = {"id", "title", "what", "mob", "stage", "setup", "questions", "camera"}
 QUESTION_FIELDS = {"id", "text"}
 CAMERAS = ["side", "front", "back", "above"]
 PHASES = ["none", "in", "hold", "out", "hurried"]
-GAITS = ["walk", "trot", "run"]
 STAND_IN_RANGE = 24  # Step.STAND_IN_RANGE: the farthest a stand-in is placed or walked
 # piece: parameter: (default, least, most, step)
 PIECES = {
@@ -42,10 +44,16 @@ class SceneError(ValueError):
     """A scene file the lab would refuse; the message starts with where the problem is."""
 
 
-def actions() -> list[str]:
-    """The bison's actions, from its play data."""
-    clips = json.loads(PLAY.read_text(encoding="utf-8"))["clips"]
+def actions(mob: str = "bison") -> list[str]:
+    """The species' actions, from its play data."""
+    clips = json.loads(PLAYS[mob].read_text(encoding="utf-8"))["clips"]
     return [name for name, clip in clips.items() if clip.get("play") == "action"]
+
+
+def gaits(mob: str = "bison") -> list[str]:
+    """The species' gaits, from its play data."""
+    clips = json.loads(PLAYS[mob].read_text(encoding="utf-8"))["clips"]
+    return [name for name, clip in clips.items() if clip.get("play") == "gait"]
 
 
 def check_scenes(text: str, where: str) -> list[dict]:
@@ -56,7 +64,6 @@ def check_scenes(text: str, where: str) -> list[dict]:
         raise SceneError(f"{where}: not JSON: {e}") from e
     if not isinstance(scenes, list) or not scenes:
         raise SceneError(f"{where}: must be a list of at least one scene")
-    known = actions()
     ids = set()
     for n, scene in enumerate(scenes, 1):
         at = f"{where}, scene {n}"
@@ -68,12 +75,17 @@ def check_scenes(text: str, where: str) -> list[dict]:
         at += f" ({scene_id})"
         _text(scene, "title", at)
         _text(scene, "what", at)
+        mob = _word(scene, "mob", at) if "mob" in scene else "bison"
+        if mob not in PLAYS:
+            raise SceneError(f"{at}: unknown mob {mob}; mobs are {sorted(PLAYS)}")
+        known = actions(mob)
+        known_gaits = gaits(mob)
         for item, item_at in _list(scene, "stage", at, False):
             _piece(item, item_at)
         for item, item_at in _list(scene, "setup", at, False):
             if not isinstance(item, str) or not item.strip():
                 raise SceneError(f"{item_at} must be a text")
-            _step(item, item_at, known)
+            _step(item, item_at, known, known_gaits)
         question_ids = set()
         for item, item_at in _list(scene, "questions", at, True):
             _object(item, item_at, QUESTION_FIELDS)
@@ -137,7 +149,7 @@ def _piece(value, at: str) -> None:
             raise SceneError(f"{at}: {param} must be from {least} to {most} in steps of {step}, was {number}")
 
 
-def _step(text: str, at: str, known: list[str]) -> None:
+def _step(text: str, at: str, known: list[str], known_gaits: list[str]) -> None:
     words = text.split()
     verb, argument = words[0], words[1] if len(words) == 2 else ""
     if len(words) > 2:
@@ -150,7 +162,9 @@ def _step(text: str, at: str, known: list[str]) -> None:
         valid = _non_negative(argument) and 1 <= float(argument) <= STAND_IN_RANGE
     elif verb in ("hit", "remove"):
         valid = not argument
-    elif verb in GAITS or verb == "hurry":
+    elif verb in ("walk", "trot", "run"):
+        valid = verb in known_gaits and (not argument or _non_negative(argument))
+    elif verb == "hurry":
         valid = not argument or _non_negative(argument)
     elif verb in ("start", "play"):
         valid = argument in known
@@ -188,7 +202,7 @@ def state(folder: Path) -> int:
         print(f"Question {question['number']} / {question['count']}: {question['id']}: {question['text']}")
     else:
         print("All questions of this scene are answered.")
-    print(f"Bison: action {mob['action']}, phase {mob['phase']}, gait {mob['gait']}, box {mob['boxHeight']}"
+    print(f"Mob: action {mob['action']}, phase {mob['phase']}, gait {mob['gait']}, box {mob['boxHeight']}"
           + ("" if s["setUp"] else " (setting up)"))
     print(f"Answered {s['answered']}, open {s['open']}" + (", SHIPPED" if s["shipped"] else ""))
     print(f"Scenes: {s['scenes']['source']}" + (f"; BROKEN FILE: {s['scenes']['error']}"
@@ -237,14 +251,14 @@ def _seen(folder: Path) -> int:
 
 def _describe(entry: dict) -> str:
     mob = entry["mob"]
-    bison = f"(bison: {mob['action']}, {mob['phase']}, {mob['gait']}, box {mob['boxHeight']})"
+    state = f"(mob: {mob['action']}, {mob['phase']}, {mob['gait']}, box {mob['boxHeight']})"
     where = entry["scene"] + (f"/{entry['question']}" if entry["question"] else "")
     if entry["kind"] == "ship":
         return f"{entry['time']} SHIPPED by {entry['player']}: the tester is done with this round."
     if entry["kind"] == "answer":
-        return f"{entry['time']} {where}: {entry['answer'].upper()} to \"{entry['text']}\" {bison}"
+        return f"{entry['time']} {where}: {entry['answer'].upper()} to \"{entry['text']}\" {state}"
     about = f" on \"{entry['text']}\"" if entry["text"] else ""
-    return f"{entry['time']} {where}: NOTE{about}: {entry['note']} {bison}"
+    return f"{entry['time']} {where}: NOTE{about}: {entry['note']} {state}"
 
 
 def scenes(folder: Path, file: str | None, default: bool) -> int:

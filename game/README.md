@@ -8,7 +8,7 @@ The game side of BrutalVanilla, as source: what a mob needs to run in Minecraft
 |---|---|
 | `anim/` | The animation player: plays a mob's clips in layers (gait, action, gestures, ambients), the same on server and client, and `PlayData`, the form the generator writes play data in. Plain Java, package `brutalvanilla.anim` |
 | `kit/` | Fabric mod `brutalvanilla-kit`, the generic game side of an animated mob. Server: `MobAnimation` (a move and an action: start, play, release, hurry, cut; marks as events; the `with` rule) on `AnimatedMob`, which syncs the action, keeps one waiting, travels and saves a held action, and its `BodyShape` (below). Client: `AnimatedMobRenderer` and `AnimatedModel` over the generated classes, with head look, ear lock and blinking, and the hit shapes drawn as outlines when the mod turns them on. Carries `anim` in its jar |
-| `lab/` | Dev-only Fabric mod `brutalvanilla-lab` with the [reference bison](../docs/behaviour/working.md), server GameTests and an in-game [review](#review). Use `/lab auto` for live autonomous behaviour and `/lab manual` to take back control within 32 blocks. |
+| `lab/` | Dev-only Fabric mod `brutalvanilla-lab` with the [reference bison](../docs/behaviour/working.md) and the domestic sheep, server GameTests and an in-game [review](#review). Use `/lab auto` for live autonomous behaviour and `/lab manual` to take back control within 32 blocks. |
 
 ## Build and test
 
@@ -21,8 +21,8 @@ JAVA_HOME=$(/usr/libexec/java_home -v 25) ./gradlew test
 
 | Command | Does |
 |---|---|
-| `./gradlew test` | JUnit: the player's timing (`anim`), the bison's play data and the scene files (`lab`) |
-| `./gradlew :lab:runGameTest` | The kit's server GameTests on the bison, and the review's (scenes, stage, records) |
+| `./gradlew test` | JUnit: the player's timing (`anim`), the species' play data and the scene files (`lab`) |
+| `./gradlew :lab:runGameTest` | The kit's server GameTests on the bison and the domestic sheep, and the review's (scenes, stage, records) |
 | `./gradlew :lab:runClientGameTest` | Renders the bison grazing, and opens the lab's world with no input (the review panel's shot); shots go to `lab/build/run/clientGameTest/screenshots/` |
 | `./gradlew :lab:runClient` | The game, straight into the lab's world with its review ([Review](#review)) |
 
@@ -111,7 +111,7 @@ All in `lab-review/` in the game directory (`lab/run/lab-review/` under
 
 | File | Holds |
 |---|---|
-| `feedback.jsonl` | Appended, one JSON object per line: `kind` (`answer`, `note`, `ship`), `scene`, `question` and `text` (the question as shown; null for a ship or a note after the scene's last question), `answer` (`yes`, `no` or null), `note`, `time` (UTC, ISO 8601), `player`, and `mob`, the bison at that moment: `action` (or null), `phase` (`none`, `in`, `hold`, `out`, `hurried`), `gait` (`stand` with no move), `boxHeight`, `hitParts`, `playFormat`, `labVersion` |
+| `feedback.jsonl` | Appended, one JSON object per line: `kind` (`answer`, `note`, `ship`), `scene`, `question` and `text` (the question as shown; null for a ship or a note after the scene's last question), `answer` (`yes`, `no` or null), `note`, `time` (UTC, ISO 8601), `player`, and `mob`, the lab mob at that moment: `action` (or null), `phase` (`none`, `in`, `hold`, `out`, `hurried`), `gait` (`stand` with no move), `boxHeight`, `hitParts`, `playFormat`, `labVersion` |
 | `state.json` | The review now, rewritten when it changes (at most once a second): `updated`, `scene`, `question`, `setUp`, `mob`, `scenes` (`source`, and `error` for a broken scene file), `tester` (`present`, `name`), `answered`, `open`, `shipped`, `notice` |
 | `scenes.json` | The agent's scenes, replacing the lab's own while it is there |
 
@@ -137,6 +137,7 @@ A scene file is a list of scenes (the lab's own:
 ```
 
 `id` is one word, `title` a few words, `what` says what the tester sees;
+`mob` is `bison` (default) or `domestic_sheep`;
 phrase questions so that yes means it looks right. `camera` is `side`
 (default), `front`, `back` or `above`, seen from the bison, which stands on
 the pad's centre facing east. `setup` is lab steps run in order:

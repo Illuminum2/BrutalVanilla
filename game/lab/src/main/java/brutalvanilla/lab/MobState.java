@@ -1,13 +1,12 @@
 package brutalvanilla.lab;
 
 import brutalvanilla.anim.Clip;
-import brutalvanilla.lab.gen.BisonPlay;
 import java.util.Locale;
 import net.fabricmc.loader.api.FabricLoader;
 import org.jspecify.annotations.Nullable;
 
 /**
- * What the bison is doing at a moment, as the panel shows it and the review files keep it.
+ * What a lab mob is doing at a moment, as the panel shows it and the review files keep it.
  *
  * @param action     the action it plays, null with none
  * @param phase      the action's phase: {@code none}, {@code in}, {@code hold}, {@code out} or {@code hurried}
@@ -25,11 +24,11 @@ public record MobState(@Nullable String action, String phase, String gait, doubl
 	private static final String LAB_VERSION = FabricLoader.getInstance().getModContainer(LabMod.MOD_ID).orElseThrow()
 			.getMetadata().getVersion().getFriendlyString();
 
-	static MobState of(Bison bison) {
-		Clip action = bison.action();
-		return new MobState(action == null ? null : action.name(), bison.phase().name().toLowerCase(Locale.ROOT),
-				bison.gait(), Math.round(bison.getBbHeight() * BOX_PRECISION) / BOX_PRECISION,
-				!bison.hitParts().isEmpty(), BisonPlay.FORMAT, LAB_VERSION, bison.behaviour(), bison.reason());
+	static MobState of(LabMob mob) {
+		Clip action = mob.action();
+		return new MobState(action == null ? null : action.name(), mob.phase().name().toLowerCase(Locale.ROOT),
+				mob.gait(), Math.round(mob.getBbHeight() * BOX_PRECISION) / BOX_PRECISION,
+				!mob.hitParts().isEmpty(), mob.playFormat(), LAB_VERSION, mob.behaviour(), mob.reason());
 	}
 
 	/** One line for the panel, such as {@code sleep, hold, stand, box 1.4}. */

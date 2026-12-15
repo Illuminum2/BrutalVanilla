@@ -3,7 +3,7 @@
   "id": "brutalvanilla-lab",
   "version": "${version}",
   "name": "BrutalVanilla lab",
-  "description": "Dev only: the bison on the game kit in a ready test world, with an in-game review of its scenes for testers and agents.",
+  "description": "Dev only: the lab's mobs on the game kit in a ready test world, with an in-game review of its scenes for testers and agents.",
   "license": "MIT-0",
   "environment": "*",
   "entrypoints": {

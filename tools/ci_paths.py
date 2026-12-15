@@ -5,6 +5,10 @@ import tomllib
 from pathlib import Path
 
 
+# The mobs the lab builds and runs; their plan, model and play data belong to the game checks too.
+LAB_MOBS = ("bison", "domestic_sheep")
+
+
 def dependent_assets(root, palettes, rigs):
     """Expand shared data edits only to cards that declare those inputs."""
     for family, card_name in (("mobs", "mob.toml"), ("items", "item.toml")):
@@ -71,7 +75,7 @@ def classify(paths, full=False, root=Path(".")):
                 continue
             if family == "mobs" and subpath == "behaviour.toml":
                 scopes["behaviour"] = True
-                if name == "bison":
+                if name in LAB_MOBS:
                     scopes["game"] = True
             elif family == "mobs" and subpath.endswith(".play.json"):
                 scopes["game"] = True
@@ -91,7 +95,7 @@ def classify(paths, full=False, root=Path(".")):
     if palettes or rigs:
         for family, name in dependent_assets(root, palettes, rigs):
             assets[family].add(name)
-    if "bison" in assets["mobs"]:
+    if set(LAB_MOBS) & assets["mobs"]:
         scopes["game"] = True
     return scopes, assets
 

@@ -13,7 +13,7 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * The scenes' other animals, which the setup places and moves: a wolf as the threat (in the kit's threat tag) and a
- * sheep as a neighbour that is none. They stand still without their own minds and face the bison.
+ * sheep as a neighbour that is none. They stand still without their own minds and face the lab mob.
  */
 final class StandIn {
 	static final String TAG = "brutalvanilla_lab_stand_in";
@@ -25,10 +25,10 @@ final class StandIn {
 	private StandIn() {
 	}
 
-	/** Puts a fresh one of the type {@code blocks} ahead of the bison, replacing one already there. */
-	static void place(Bison bison, EntityType<? extends Mob> type, double blocks) {
-		ServerLevel level = (ServerLevel) bison.level();
-		all(bison).stream().filter(m -> m.getType() == type).forEach(Mob::discard);
+	/** Puts a fresh one of the type {@code blocks} ahead of the lab mob, replacing one already there. */
+	static void place(LabMob subject, EntityType<? extends Mob> type, double blocks) {
+		ServerLevel level = (ServerLevel) subject.level();
+		all(subject).stream().filter(m -> m.getType() == type).forEach(Mob::discard);
 		Mob mob = type.create(level, EntitySpawnReason.COMMAND);
 		if (mob == null) {
 			throw new IllegalArgumentException("cannot make a " + type);
@@ -36,31 +36,31 @@ final class StandIn {
 		mob.setNoAi(true);
 		mob.setPersistenceRequired();
 		mob.addTag(TAG);
-		Vec3 at = bison.position().add(bison.heading().scale(blocks));
+		Vec3 at = subject.position().add(subject.heading().scale(blocks));
 		mob.snapTo(at.x, at.y, at.z, 0.0F, 0.0F);
 		level.addFreshEntity(mob);
-		face(mob, bison);
+		face(mob, subject);
 	}
 
 	/** The threat, null without one. */
-	static @Nullable Mob threat(Bison bison) {
-		return all(bison).stream().filter(m -> m.getType() == EntityTypes.WOLF).findFirst().orElse(null);
+	static @Nullable Mob threat(LabMob subject) {
+		return all(subject).stream().filter(m -> m.getType() == EntityTypes.WOLF).findFirst().orElse(null);
 	}
 
-	/** Walks the threat one tick's way to {@code blocks} from the bison; true once there or without a threat. */
-	static boolean walk(Bison bison, double blocks) {
-		Mob threat = threat(bison);
+	/** Walks the threat one tick's way to {@code blocks} from the lab mob; true once there or without a threat. */
+	static boolean walk(LabMob subject, double blocks) {
+		Mob threat = threat(subject);
 		if (threat == null) {
 			return true;
 		}
-		Vec3 away = threat.position().subtract(bison.position()).multiply(1, 0, 1);
+		Vec3 away = threat.position().subtract(subject.position()).multiply(1, 0, 1);
 		double now = away.length();
 		if (Math.abs(now - blocks) <= PACE) {
 			return true;
 		}
-		Vec3 to = bison.position().add(away.normalize().scale(now + Mth.clamp(blocks - now, -PACE, PACE)));
+		Vec3 to = subject.position().add(away.normalize().scale(now + Mth.clamp(blocks - now, -PACE, PACE)));
 		threat.setPos(to.x, threat.getY(), to.z);
-		face(threat, bison);
+		face(threat, subject);
 		return false;
 	}
 
@@ -69,13 +69,14 @@ final class StandIn {
 		level.getEntitiesOfClass(Mob.class, box, m -> m.entityTags().contains(TAG)).forEach(Mob::discard);
 	}
 
-	private static List<Mob> all(Bison bison) {
-		return bison.level().getEntitiesOfClass(Mob.class, bison.getBoundingBox().inflate(SEARCH),
+	private static List<Mob> all(LabMob subject) {
+		return subject.level().getEntitiesOfClass(Mob.class, subject.getBoundingBox().inflate(SEARCH),
 				m -> m.entityTags().contains(TAG));
 	}
 
-	private static void face(Mob mob, Bison bison) {
-		float yaw = (float) (Mth.atan2(bison.getZ() - mob.getZ(), bison.getX() - mob.getX()) * Mth.RAD_TO_DEG) - 90.0F;
+	private static void face(Mob mob, LabMob subject) {
+		float yaw = (float) (Mth.atan2(subject.getZ() - mob.getZ(), subject.getX() - mob.getX()) * Mth.RAD_TO_DEG)
+				- 90.0F;
 		mob.setYRot(yaw);
 		mob.setYBodyRot(yaw);
 		mob.setYHeadRot(yaw);

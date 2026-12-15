@@ -174,5 +174,26 @@
     "questions": [
       {"id": "wakes", "text": "Did it sleep on while the wolf was far, and get up quickly when it came near?"}
     ]
+  },
+  {
+    "id": "sheep-wander",
+    "title": "Sheep: wandering",
+    "mob": "domestic_sheep",
+    "what": "The sheep wanders on the grass at its walking pace. Replay to watch it again.",
+    "setup": ["auto morning"],
+    "questions": [
+      {"id": "walk", "text": "Does it walk in small quick steps, without sliding or skating?"}
+    ]
+  },
+  {
+    "id": "sheep-routine",
+    "title": "Sheep: grazing, sleep and waking",
+    "mob": "domestic_sheep",
+    "what": "A hungry sheep on grass grazes, then at night lies down to sleep and wakes in the morning. Replay to start again.",
+    "setup": ["auto day", "expect graze", "wait 30", "auto night", "expect sleep", "wait 40", "auto morning", "expect awake"],
+    "questions": [
+      {"id": "settle", "text": "Does it finish grazing smoothly before lying down?"},
+      {"id": "wake", "text": "Does it rise to its full height without a jump?"}
+    ]
   }
 ]

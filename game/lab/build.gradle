@@ -1,23 +1,41 @@
-// The lab: a dev-only mod with the bison on the game kit, for runClient and the GameTests. Never shipped.
-// The bison's Java classes and textures are generated at build time from mobs/bison/ (tools/bb2java.py).
+// The lab: a dev-only mod with the bison and the domestic sheep on the game kit, for runClient and the
+// GameTests. Never shipped. Their Java classes and textures are generated at build time from mobs/<id>/
+// (tools/bb2java.py and tools/ground_plan.py).
 
 evaluationDependsOn(':kit')
 def kit = project(':kit')
 def repo = rootDir.parentFile
-def mob = new File(repo, 'mobs/bison/bison.bbmodel')
 def generator = new File(repo, 'tools/bb2java.py')
+def compiler = new File(repo, 'tools/ground_plan.py')
+
 def generatedMain = layout.buildDirectory.dir('generated/bison/main')
 def generatedClient = layout.buildDirectory.dir('generated/bison/client')
 def generatedTextures = layout.buildDirectory.dir('generated/bison/resources')
 def generatedPlan = layout.buildDirectory.dir('generated/bison/plan')
 
+def sheepMob = new File(repo, 'mobs/domestic_sheep/domestic_sheep.bbmodel')
+def generatedSheepMain = layout.buildDirectory.dir('generated/domestic_sheep/main')
+def generatedSheepClient = layout.buildDirectory.dir('generated/domestic_sheep/client')
+def generatedSheepTextures = layout.buildDirectory.dir('generated/domestic_sheep/resources')
+def generatedSheepPlan = layout.buildDirectory.dir('generated/domestic_sheep/plan')
+
+def mob = new File(repo, 'mobs/bison/bison.bbmodel')
+
 tasks.register('generatePlan', Exec) {
-	def compiler = new File(repo, 'tools/ground_plan.py')
 	inputs.files(compiler, new File(repo, 'tools/behaviour_check.py'),
 			fileTree(new File(repo, 'style')) { include '*.toml' },
 			fileTree(new File(repo, 'mobs')) { include '*/behaviour.toml', 'bison/mob.toml', 'bison/bison.play.json' })
 	outputs.dir(generatedPlan)
 	commandLine 'python3', compiler, 'bison', generatedPlan.get().file('brutalvanilla/lab/gen/BisonPlan.java').asFile
+}
+
+tasks.register('generateSheepPlan', Exec) {
+	inputs.files(compiler, new File(repo, 'tools/behaviour_check.py'),
+			fileTree(new File(repo, 'style')) { include '*.toml' },
+			fileTree(new File(repo, 'mobs')) { include '*/behaviour.toml', 'domestic_sheep/mob.toml', 'domestic_sheep/domestic_sheep.play.json' })
+	outputs.dir(generatedSheepPlan)
+	commandLine 'python3', compiler, 'domestic_sheep',
+			generatedSheepPlan.get().file('brutalvanilla/lab/gen/DomesticSheepPlan.java').asFile
 }
 
 tasks.register('generateBison', Exec) {
@@ -27,6 +45,16 @@ tasks.register('generateBison', Exec) {
 	commandLine 'python3', generator, mob, '--root', repo,
 			'--package', 'brutalvanilla.lab.client.gen', '--out', generatedClient.get().asFile,
 			'--play-package', 'brutalvanilla.lab.gen', '--play-out', generatedMain.get().asFile
+	standardOutput = new ByteArrayOutputStream()
+}
+
+tasks.register('generateDomesticSheep', Exec) {
+	description = 'Generates the domestic sheep model, keyframes and play data classes from mobs/domestic_sheep/.'
+	inputs.files(sheepMob, new File(repo, 'mobs/domestic_sheep/domestic_sheep.play.json'), generator)
+	outputs.dirs(generatedSheepMain, generatedSheepClient)
+	commandLine 'python3', generator, sheepMob, '--root', repo, '--name', 'DomesticSheep',
+			'--package', 'brutalvanilla.lab.client.gen', '--out', generatedSheepClient.get().asFile,
+			'--play-package', 'brutalvanilla.lab.gen', '--play-out', generatedSheepMain.get().asFile
 	standardOutput = new ByteArrayOutputStream()
 }
 
@@ -44,14 +72,32 @@ tasks.register('extractBisonTextures') {
 	}
 }
 
+tasks.register('extractDomesticSheepTextures') {
+	description = 'Writes the textures embedded in the domestic sheep model as PNGs.'
+	inputs.file(sheepMob)
+	outputs.dir(generatedSheepTextures)
+	doLast {
+		def out = generatedSheepTextures.get().dir('assets/brutalvanilla-lab/textures/entity').asFile
+		project.delete(out)
+		out.mkdirs()
+		new groovy.json.JsonSlurper().parse(sheepMob).textures.each { t ->
+			new File(out, "${t.name}.png").bytes = Base64.decoder.decode(t.source.substring(t.source.indexOf(',') + 1))
+		}
+	}
+}
+
 sourceSets {
 	main {
 		java.srcDir(files(generatedMain).builtBy('generateBison'))
+		java.srcDir(files(generatedSheepMain).builtBy('generateDomesticSheep'))
 		java.srcDir(files(generatedPlan).builtBy('generatePlan'))
+		java.srcDir(files(generatedSheepPlan).builtBy('generateSheepPlan'))
 		resources.srcDir(files(generatedTextures).builtBy('extractBisonTextures'))
+		resources.srcDir(files(generatedSheepTextures).builtBy('extractDomesticSheepTextures'))
 	}
 	client {
 		java.srcDir(files(generatedClient).builtBy('generateBison'))
+		java.srcDir(files(generatedSheepClient).builtBy('generateDomesticSheep'))
 	}
 }
 

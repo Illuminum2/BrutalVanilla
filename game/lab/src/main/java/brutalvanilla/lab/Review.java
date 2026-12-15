@@ -18,7 +18,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
@@ -56,7 +55,7 @@ public final class Review {
 	private @Nullable String fileStamp;
 	private int sceneIndex;
 	private int questionIndex;
-	private @Nullable Bison bison;
+	private @Nullable LabMob mob;
 	private int step;
 	private int stepTicks;
 	private @Nullable String failure;
@@ -240,7 +239,7 @@ public final class Review {
 			}
 			removeStrays();
 		}
-		if (bison == null || bison.isRemoved()) {
+		if (mob == null || mob.isRemoved()) {
 			show(sceneIndex, false);
 		}
 		runSetup();
@@ -249,8 +248,8 @@ public final class Review {
 
 	/** Removes the bison and writes the state once more, with no tester. */
 	public void close() {
-		if (bison != null) {
-			bison.discard();
+		if (mob != null) {
+			mob.discard();
 		}
 		StandIn.removeAll(level, Stage.bounds(centre).inflate(Step.STAND_IN_RANGE));
 		tester = null;
@@ -267,7 +266,7 @@ public final class Review {
 		int done = (int) scenes.stream().flatMap(s -> s.questions().stream().map(q -> key(s, q)))
 				.filter(answered::contains).count();
 		return new View(new SceneView(scene.id(), scene.title(), scene.what(), sceneIndex + 1, scenes.size()),
-				question, step == scene.setup().size(), MobState.of(bison), new ScenesView(source, error),
+				question, step == scene.setup().size(), MobState.of(mob), new ScenesView(source, error),
 				new TesterView(tester != null, tester == null ? null : tester.getName().getString()), done,
 				total - done, shipped, failure != null ? failure : ticks < noticeUntil ? notice : null);
 	}
@@ -284,18 +283,18 @@ public final class Review {
 		stepTicks = 0;
 		failure = null;
 		Scene scene = scenes.get(index);
-		if (bison != null) {
-			bison.discard();
+		if (mob != null) {
+			mob.discard();
 		}
 		StandIn.removeAll(level, Stage.bounds(centre).inflate(Step.STAND_IN_RANGE));
 		Stage.build(level, centre, scene.stage());
-		bison = LabMod.BISON.create(level, EntitySpawnReason.COMMAND);
+		mob = LabMod.spawn(scene.mob(), level);
 		// A distant player joining the level must not despawn the subject mid-scene.
-		bison.setPersistenceRequired();
-		bison.snapTo(centre.getX() + 0.5, centre.getY() + 1.0, centre.getZ() + 0.5, BISON_YAW, 0.0F);
-		bison.setYBodyRot(BISON_YAW);
-		bison.setYHeadRot(BISON_YAW);
-		level.addFreshEntity(bison);
+		mob.setPersistenceRequired();
+		mob.snapTo(centre.getX() + 0.5, centre.getY() + 1.0, centre.getZ() + 0.5, BISON_YAW, 0.0F);
+		mob.setYBodyRot(BISON_YAW);
+		mob.setYHeadRot(BISON_YAW);
+		level.addFreshEntity(mob);
 		removeStrays();
 		if (place) {
 			place();
@@ -321,12 +320,12 @@ public final class Review {
 		List<Step> setup = scenes.get(sceneIndex).setup();
 		while (failure == null && step < setup.size()) {
 			Step next = setup.get(step);
-			if (next.isWait() && !next.over(bison, stepTicks)) {
+			if (next.isWait() && !next.over(mob, stepTicks)) {
 				if (++stepTicks < WAIT_LIMIT) {
 					return;
 				}
 				if (next.verb().equals("expect")) {
-					MobState state = MobState.of(bison);
+					MobState state = MobState.of(mob);
 					failure = currentId() + " tick " + ticks + ": " + next + ", got " + state.line()
 							+ " (" + state.behaviour() + ", " + state.reason() + ")";
 					return;
@@ -334,7 +333,7 @@ public final class Review {
 				tell("The setup gave up on '" + next + "' and went on.");
 			}
 			try {
-				next.apply(bison);
+				next.apply(mob);
 			} catch (IllegalArgumentException e) {
 				tell("The setup could not '" + next + "': " + e.getMessage());
 			}
@@ -344,8 +343,8 @@ public final class Review {
 	}
 
 	private void removeStrays() {
-		level.getEntitiesOfClass(Bison.class, Stage.bounds(centre), b -> b != bison)
-				.forEach(Bison::discard);
+		level.getEntitiesOfClass(LabMob.class, Stage.bounds(centre), b -> b != mob)
+				.forEach(LabMob::discard);
 	}
 
 	/**
@@ -410,7 +409,7 @@ public final class Review {
 			@Nullable String note) {
 		Entry entry = new Entry(kind, currentId(), question == null ? null : question.id(),
 				question == null ? null : question.text(), answer, note, Instant.now().toString(),
-				tester == null ? null : tester.getName().getString(), MobState.of(bison));
+				tester == null ? null : tester.getName().getString(), MobState.of(mob));
 		try {
 			folder.append(entry);
 			return true;

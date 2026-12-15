@@ -17,30 +17,33 @@ import java.util.Set;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * A scene of a review: the bison in one situation on its stage, and the yes / no questions a tester answers about it.
- * {@code what} tells the tester what they are looking at; {@code setup} (lab steps) puts the bison in the situation;
- * {@code camera} is where the tester is placed, seen from the bison. The lab's scenes are data: its own in
- * {@code scenes.json} next to this class, or an agent's file that replaces them.
+ * A scene of a review: one species of the lab in a situation on its stage, and the yes / no questions a tester
+ * answers about it. {@code what} tells the tester what they are looking at; {@code setup} (lab steps) puts the mob
+ * in the situation; {@code camera} is where the tester is placed, seen from the mob. The lab's scenes are data: its
+ * own in {@code scenes.json} next to this class, or an agent's file that replaces them.
  *
  * @param id        one word, unique in the file
  * @param title     a few words, shown at the top of the panel
  * @param what      what to look at, shown under the title
+ * @param mob       the species shown, {@code bison} without a {@code mob} field
  * @param stage     the pieces on the flat grass, none for just grass
- * @param setup     the steps that put the bison in the situation, in order
+ * @param setup     the steps that put the mob in the situation, in order
  * @param questions at least one; answered in order
  * @param camera    where the tester starts watching from
  */
-record Scene(String id, String title, String what, List<Stage.Piece> stage, List<Step> setup,
+record Scene(String id, String title, String what, LabSpecies mob, List<Stage.Piece> stage, List<Step> setup,
 		List<Scene.Question> questions, Camera camera) {
 	private static final String FILE = "scenes.json";
-	private static final Set<String> FIELDS = Set.of("id", "title", "what", "stage", "setup", "questions", "camera");
+	private static final List<String> FIELDS = List.of("id", "title", "what", "mob", "stage", "setup", "questions",
+			"camera");
 	private static final Set<String> QUESTION_FIELDS = Set.of("id", "text");
+	private static final String DEFAULT_MOB = "bison";
 
 	/** A yes / no question about a scene, its id unique in the scene. */
 	record Question(String id, String text) {
 	}
 
-	/** Where the tester stands, from the bison (which faces +x): beside it, ahead of it, behind it, or above. */
+	/** Where the tester stands, from the mob (which faces +x): beside it, ahead of it, behind it, or above. */
 	enum Camera {
 		SIDE(0, 0, -8), FRONT(8, 0, 0), BACK(-8, 0, 0), ABOVE(-6, 5, -6);
 
@@ -83,15 +86,21 @@ record Scene(String id, String title, String what, List<Stage.Piece> stage, List
 	}
 
 	private static Scene scene(JsonElement element, String at) {
-		JsonObject object = Json.object(element, at, FIELDS);
+		JsonObject object = Json.object(element, at, Set.copyOf(FIELDS));
 		String id = Json.word(object, "id", at);
 		at += " (" + id + ")";
 		String title = Json.text(object, "title", at);
 		String what = Json.text(object, "what", at);
+		String mobId = object.has("mob") ? Json.word(object, "mob", at) : DEFAULT_MOB;
+		LabSpecies mob = LabSpecies.byId(mobId);
+		if (mob == null) {
+			throw new IllegalArgumentException(at + ": unknown mob " + mobId + "; mobs are "
+					+ Arrays.stream(LabSpecies.values()).map(LabSpecies::id).toList());
+		}
 		List<Stage.Piece> stage = Json.list(object, "stage", at, false, Stage::piece);
 		List<Step> setup = Json.list(object, "setup", at, false, (item, where) -> {
 			try {
-				return Step.parse(Json.text(item, where));
+				return Step.parse(Json.text(item, where), mob);
 			} catch (IllegalArgumentException e) {
 				throw new IllegalArgumentException(where + ": " + e.getMessage(), e);
 			}
@@ -103,7 +112,7 @@ record Scene(String id, String title, String what, List<Stage.Piece> stage, List
 				throw new IllegalArgumentException(at + ": question id " + question.id + " is used twice");
 			}
 		}
-		return new Scene(id, title, what, stage, setup, questions, camera(object, at));
+		return new Scene(id, title, what, mob, stage, setup, questions, camera(object, at));
 	}
 
 	private static Question question(JsonElement element, String at) {
