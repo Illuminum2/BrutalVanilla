@@ -57,7 +57,8 @@ import texture
 # Gaits (behaviour.md, Gait), each beginning with the left hind foot.
 WALK = {"hind_left": (0.0, 0.68), "fore_left": (0.25, 0.68), "hind_right": (0.5, 0.68), "fore_right": (0.75, 0.68)}
 TROT = {"hind_left": (0.0, 0.45), "fore_right": (0.0, 0.45), "hind_right": (0.5, 0.45), "fore_left": (0.5, 0.45)}
-GALLOP = {"hind_left": (0.0, 0.38), "hind_right": (0.1, 0.38), "fore_left": (0.45, 0.38), "fore_right": (0.55, 0.38)}
+GALLOP = {"hind_left": (0.0, 0.28), "hind_right": (0.1, 0.28), "fore_left": (0.45, 0.28), "fore_right": (0.55, 0.28)}
+RUN = 0.42   # seconds a gallop stride: with swing 34, near the plan's 6.9 blocks/s (#253)
 
 # Poses (offsets from rest). On the head +x lifts the nose; on a hanging part (legs, tail) +x swings
 # the lower end forward; +y turns the nose to the mob's left. The neck is a filler half inside the
@@ -277,13 +278,13 @@ def trot(mob):
 
 def run(mob):
     """The short heavy gallop of a panic: head low and level, tail up, ears back."""
-    anim = mob.animation("run", 0.6, "loop")
-    gait.walk(mob, anim, GALLOP, swing=19, body=gait.body_motion(heave=0.25 * FIT["k"]))
-    curve(anim, "head", "rotation", x=-8 + wave(-5, 0.3, -0.05))
-    curve(anim, "neck", "rotation", x=-3 + wave(-2, 0.3, -0.05))
-    curve(anim, "tail", "rotation", x=-35 + wave(8, 0.3, -0.2))
+    anim = mob.animation("run", RUN, "loop")
+    gait.walk(mob, anim, GALLOP, swing=34, body=gait.body_motion(heave=0.25 * FIT["k"]))
+    curve(anim, "head", "rotation", x=-8 + wave(-5, RUN / 2, -0.05))
+    curve(anim, "neck", "rotation", x=-3 + wave(-2, RUN / 2, -0.05))
+    curve(anim, "tail", "rotation", x=-35 + wave(8, RUN / 2, -0.2))
     for ear in ("ear_right", "ear_left"):
-        curve(anim, ear, "rotation", x=-20 + wave(4, 0.3, -0.15))
+        curve(anim, ear, "rotation", x=-20 + wave(4, RUN / 2, -0.15))
 
 
 def breathe(mob):

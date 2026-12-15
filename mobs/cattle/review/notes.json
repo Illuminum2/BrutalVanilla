@@ -41,6 +41,14 @@
       "kind": "update",
       "stage": "animated",
       "text": "Ground gait timing for #253"
+    },
+    {
+      "at": "2026-12-15T12:35:31Z",
+      "committed": "2026-12-15T12:36:27Z",
+      "kind": "ship",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "animated"
     }
   ],
   "mob": "cattle",
