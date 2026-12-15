@@ -148,7 +148,11 @@ EARS = ("ear_right", "ear_left")
 
 # Gaits (behaviour.md, ## Gait). Both begin with the left hind foot landing.
 WALK = {"hind_left": (0.0, 0.68), "fore_left": (0.25, 0.68), "hind_right": (0.5, 0.68), "fore_right": (0.75, 0.68)}
-GALLOP = {"hind_left": (0.0, 0.35), "hind_right": (0.1, 0.35), "fore_left": (0.45, 0.35), "fore_right": (0.55, 0.35)}
+GALLOP = {"hind_left": (0.0, 0.30), "hind_right": (0.1, 0.30), "fore_left": (0.45, 0.30), "fore_right": (0.55, 0.30)}
+# Cycle times and swings, set so the walk and the gallop read apart at the plan speeds 0.9 and 6.8 blocks/s
+# (#267, #253): natural speeds 0.64 and 2.37 blocks/s, so the game splits them near 1.23.
+WALK_S, WALK_SWING = 0.55, 26
+RUN_S, RUN_SWING = 0.4, 31
 
 
 def build(form=None):
@@ -205,20 +209,20 @@ def build(form=None):
 
 def walk(mob):
     """The slow lateral-sequence walk: the barrel rolls over its planted legs, the head nods late."""
-    anim = mob.animation("walk", 1.0, "loop")
-    gait.walk(mob, anim, WALK, swing=18, body=gait.body_motion(roll=2, pitch=1, heave=0.25, surge=0.3))
-    curve(anim, "head", "rotation", x=wave(1.5, 0.5, -0.1), y=wave(2, 1.0, -0.05))
+    anim = mob.animation("walk", WALK_S, "loop")
+    gait.walk(mob, anim, WALK, swing=WALK_SWING, body=gait.body_motion(roll=2, pitch=1, heave=0.25, surge=0.3))
+    curve(anim, "head", "rotation", x=wave(1.5, WALK_S / 2, -0.1), y=wave(2, WALK_S, -0.05))
     for ear in EARS:
-        curve(anim, ear, "rotation", x=wave(3, 0.5, -0.3))
+        curve(anim, ear, "rotation", x=wave(3, WALK_S / 2, -0.3))
 
 
 def run(mob):
     """The gallop to the water: hind feet one after the other, then the fore feet; head low, ears back."""
-    anim = mob.animation("run", 0.5, "loop")
-    gait.walk(mob, anim, GALLOP, swing=22, body=gait.body_motion(heave=0.25))
-    curve(anim, "head", "rotation", x=-5 + wave(-3, 0.25, -0.05))
+    anim = mob.animation("run", RUN_S, "loop")
+    gait.walk(mob, anim, GALLOP, swing=RUN_SWING, body=gait.body_motion(heave=0.25))
+    curve(anim, "head", "rotation", x=-5 + wave(-3, RUN_S / 2, -0.05))
     for ear in EARS:
-        curve(anim, ear, "rotation", x=12 + wave(4, 0.25, -0.2))
+        curve(anim, ear, "rotation", x=12 + wave(4, RUN_S / 2, -0.2))
 
 
 def swim(mob):
