@@ -188,7 +188,7 @@ def run(mob):
     forward and low, the head level; the wings half open for balance; the body bounces once a step."""
     anim = mob.animation("run", RUN, "loop")
     size = mob.part("leg_right").pivot[1] / MALE["hip"][1]   # the chick's shorter legs bounce less
-    result = gait.walk(mob, anim, RUN_GAIT, swing=RUN_SWING, lift=3,
+    result = gait.walk(mob, anim, RUN_GAIT, swing=RUN_SWING, lift=max(2, 3 * size),
                        body=gait.body_motion(heave=0.4 * size, roll=1))
     fold_ankles(anim, RUN_GAIT, RUN, RUN_FOLD * size)   # the chick's long toes would dip in a deep fold
     t = Timeline(anim)
