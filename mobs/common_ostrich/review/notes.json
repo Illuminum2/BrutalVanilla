@@ -35,6 +35,12 @@
       "open_notes": [],
       "page_lang": "en",
       "stage": "animated"
+    },
+    {
+      "at": "2026-12-15T12:23:59Z",
+      "kind": "update",
+      "stage": "animated",
+      "text": "Re-time the run to its plan speed (9.7 blocks/s), as listed in #253"
     }
   ],
   "mob": "common_ostrich",
