@@ -21,6 +21,8 @@
 - The git-diff check of the main `.bbmodel` after the variants (from the bison's lessons): a
   per-key JSON comparison showed only the textures list grew, so the approved model stayed.
 
+Update 1: `behaviour_check.py speeds` gave the target (run 5.28 -> 9.14 blocks/s, factor 1.7 -> 1.0); the existing gallop was already transverse, so swing 26 -> 30 and duty 0.30 -> 0.28 at a 0.355 s cycle was enough, feet slide 0.17 and sink 0.09 at most on all three forms, and the contributor shipped at the first hand-over.
+
 ## What did not work
 
 - Commons rate-limited every `refs --add` after a few searches
@@ -37,6 +39,8 @@
   after the third round settled it (a plain tine). A first plate that small would not have read as
   a shovel at all, so on a mob this size the feature may simply not survive the blocky style.
 
+Update 1: rebuilding with today's tools also rewrote `sleep` and `dig` (keyframes resampled, at most 0.08 degrees apart) and re-encoded the textures (same pixels); a per-pose comparison against `git show HEAD:` was needed to tell this from a real change.
+
 ## Tips and tricks
 
 - A short neck on long legs: let the neck sink into the chest as it tips in the graze pose
@@ -52,6 +56,8 @@
 - On the review page, a texel-template eye or nose must fit the form's smaller face: the calf
   needed its own 4-wide nose and the eye one column further forward (`at=(3, 1)`).
 
+Update 1: the stride follows from swing and duty (span = stride x duty), so one trial build with the new swing and duty gives the stride, and the cycle is stride / plan speed; replace every hard-coded cycle length in the clip's `wave()` calls with the one constant.
+
 ## Problems found
 
 - `joints --animation` reports `neck - front_leg` penetration above 1 texel (CHECK) in walk, run,
@@ -61,3 +67,5 @@
   that ends on a stroke's reversal; it is the motion itself, but the tool cannot tell. A note in
   `docs/animating.md` that a loop on a reversal shows a kink by design would save a round of
   doubt.
+
+Update 1: the forelegs touch the neck 1.09 texels at the run's furthest reach (`joints` CHECK); the approved run already did 1.05, so nothing new.
