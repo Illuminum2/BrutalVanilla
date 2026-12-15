@@ -57,7 +57,7 @@ hurry = { gait = "trot" }       # catching up at a trot, not a gallop
 watch = { action = "alert" }    # neck up, tail up showing the rump patch, a hoof stamp
 
 [behaviours.sleep]
-hold = { action = "sleep" }
+lie = { action = "sleep" }
 starts = { all = [{ tired_above = 0.6 }, { time_is = "day" }] }   # lies up by day; estimate
 
 [behaviours.roar]

@@ -45,7 +45,7 @@ eat = { action = "eat_ground" }
 to = "cover"                    # a cat often carries a catch off before eating; home to the village is a wish
 
 [behaviours.sleep]
-hold = { action = "sleep" }     # curled nose to tail; gets up with the cat stretch
+lie = { action = "sleep" }      # curled nose to tail; gets up with the cat stretch
 starts = { tired_above = 0.5 }  # sleeps much of the day in short bouts
 
 [behaviours.sit]

@@ -307,6 +307,9 @@ class Checker:
                     self.error(f"{key}.{k}", "missing")
                 for k in set(d) - {"takes", "mass", "where", "how", "never", "prefers", "own_species"}:
                     self.error(f"{key}.{k}", "not a field of an animal diet")
+                if "ground" not in self.plan.get("profile", {}).get("moves", {}):
+                    for z in {"ground", "shallows"} & set(d.get("where", [])):
+                        self.error(f"{key}.where", f"{z}: it has no ground mode, so it cannot take what stands there")
                 m = d.get("mass")
                 self.expect(isinstance(m, list) and len(m) == 2 and 0 < m[0] < m[1], f"{key}.mass", "[least, most] kilograms")
                 self.check_in(f"{key}.how", [d.get("how")], "how")
@@ -318,11 +321,11 @@ class Checker:
             self.check_in(f"{key}.where", d.get("where", []), None, self.vocab.zones)
 
     def check_selector(self, key, e):
-        if not self.expect(isinstance(e, dict) and len(e) == 1, key, "one of { mob }, { kind }, { defence }, { archetype }"):
+        if not self.expect(isinstance(e, dict) and len(e) == 1, key, "one of { mob }, { kind }, { defence }, { archetype }; mob may be \"player\""):
             return
         (k, v), = e.items()
         if k == "mob":
-            self.expect((self.root / "mobs" / v).is_dir(), key, f"no mob {v!r}")
+            self.expect(v == "player" or (self.root / "mobs" / v).is_dir(), key, f"no mob {v!r} (or \"player\")")
         elif k in ("kind", "defence"):
             self.check_in(key, [v], k)
         elif k == "archetype":
@@ -348,6 +351,8 @@ class Checker:
         for slot, spec in slots.items():
             if slot in b:
                 self.check_slot(f"{key}.{slot}", b[slot], spec["takes"])
+                for n in spec.get("needs", []):
+                    self.expect(n in b, f"{key}.{n}", f"needed with the slot {slot}")
             elif spec["required"]:
                 self.error(f"{key}.{slot}", f"the template {tname} needs this slot filled")
         for n, default in numbers.items():
@@ -632,6 +637,8 @@ def catches(a, b, d, zone, vocab):
         return "fly" in a.speeds and zone in ("ground", "shallows", "water")
     mode = zone_mode(zone, vocab)
     mine, theirs = a.speeds.get(mode, 0), b.speeds.get(mode, 0)
+    if zone == "shallows" and how == "ambush":
+        mine = max(mine, a.speeds.get("swim", 0))     # it lunges from the water at what stands at the edge
     if mine == 0:
         return False
     if how == "ambush":
@@ -790,18 +797,18 @@ def eats_carrion(plan):
     return any(d.get("source") == "carrion" for d in plan.get("diet", []))
 
 
-def relations(signal, s, r, about, by_species, plans, vocab, archetypes):
-    """Every relation the receiver r has to a signal of sender s about species `about` (or None),
-    in precedence order."""
+def relations(signal, s, sender, r, about, by_species, plans, vocab, archetypes):
+    """Every relation the receiver r has to a signal of species s, sent by its rows `sender`, about
+    species `about` (or None), in precedence order."""
     rows, found = by_species, []
     if about == r:
         found.append("about_me")
     elif about and can_take(rows[about], rows[r], vocab, archetypes):
         found.append("it_can_take_me")
     if signal == "food":
-        if eats_carrion(plans.get(r, {})) or can_take(rows[r], rows[s], vocab, archetypes):
+        if eats_carrion(plans.get(r, {})) or can_take(rows[r], sender, vocab, archetypes):
             found.append("eats_it")
-    elif r != s and can_take(rows[r], rows[s], vocab, archetypes):
+    elif r != s and can_take(rows[r], sender, vocab, archetypes):
         found.append("i_can_take_it")
     if r == s:
         grouped = plans[r].get("profile", {}).get("social", {}).get("form") in GROUPED | {"pair"}
@@ -820,12 +827,18 @@ def reaction_to(signal, relations_found, plan, vocab):
     return "ignore", relations_found[0]
 
 
-def by_mass(reaction, receiver, sender):
+def weighed(reaction, receiver, sender):
     heavier = receiver.mass > sender.mass
     if reaction == "come_if_heavier":
         return "comes (heavier)" if heavier else "stays away (not heavier)"
     if reaction == "give_way_or_answer":
-        return "answers (heavier)" if heavier else "gives way (not heavier)"
+        if heavier:
+            return "answers (heavier)"
+        # a bolder animal with a weapon of its own stands its ground (the skunk, the badger)
+        armed = set(receiver.defence) - {"group"}
+        if armed and receiver.bold >= sender.bold:
+            return "answers (bolder, " + ", ".join(sorted(armed)) + ")"
+        return "gives way (not heavier)"
     return reaction
 
 
@@ -838,25 +851,37 @@ def signals(root):
     out = ["| Sender, signal (from) | Receiver | Reaction (relation; about) |", "|---|---|---|"]
     for s, plan in plans.items():
         for signal, source in signals_sent(plan, vocab).items():
-            about_kind = vocab.signals[signal]["about"]
-            if about_kind in ("threat", "attacker"):
-                abouts = [h for h in by_species if h != s and can_take(by_species[h], by_species[s], vocab, archetypes)]
-            elif about_kind == "target":
-                abouts = [r for r in plans if r != s]
-            else:
-                abouts = [None]
-            for r, rplan in plans.items():
-                found = {}
-                for about in abouts:
-                    found_relations = relations(signal, s, r, about, by_species, plans, vocab, archetypes)
-                    reaction, rel = reaction_to(signal, found_relations, rplan, vocab)
-                    reaction = by_mass(reaction, by_species[r][0], by_species[s][0])
-                    found.setdefault((reaction, rel), []).append(about or "-")
-                text = "; ".join(f"{reaction} ({rel}; {', '.join(a)})" if a != ["-"] else f"{reaction} ({rel})"
-                                 for (reaction, rel), a in found.items() if reaction != "ignore")
-                if text:
-                    out.append(f"| {s} {signal} ({source}) | {r} | {text} |")
+            # distress tells which row is caught: a calf's reads unlike a bull's
+            senders = [[row] for row in by_species[s]] if signal == "distress" else [by_species[s]]
+            for sender in senders:
+                out += signal_rows(signal, source, s, sender, plans, by_species, vocab, archetypes)
     return "\n".join(out)
+
+
+def signal_rows(signal, source, s, sender, plans, by_species, vocab, archetypes):
+    about_kind = vocab.signals[signal]["about"]
+    if about_kind in ("threat", "attacker"):
+        abouts = [h for h in by_species if h != s and can_take(by_species[h], sender, vocab, archetypes)]
+    elif about_kind == "target":
+        abouts = [r for r in plans if r != s]
+    else:
+        abouts = [None]
+    name = sender[0].name if len(sender) == 1 else s
+    out = []
+    for r, rplan in plans.items():
+        found = {}
+        for about in abouts:
+            found_relations = relations(signal, s, sender, r, about, by_species, plans, vocab, archetypes)
+            reaction, rel = reaction_to(signal, found_relations, rplan, vocab)
+            reaction = weighed(reaction, by_species[r][0], sender[0])
+            found.setdefault((reaction, rel), []).append(about or "-")
+        text = "; ".join(f"{reaction} ({rel}; {', '.join(a)})" if a != ["-"] else f"{reaction} ({rel})"
+                         for (reaction, rel), a in found.items() if reaction != "ignore")
+        # the sender itself never receives its own signal: the same species means its other members
+        receiver = f"{r} (others)" if r == s else r
+        if text:
+            out.append(f"| {name} {signal} ({source}) | {receiver} | {text} |")
+    return out
 
 
 # Speeds against the clips (plan-format.md#choosing-numbers)

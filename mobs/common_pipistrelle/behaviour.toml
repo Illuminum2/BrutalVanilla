@@ -78,7 +78,7 @@ starts = { all = [{ tired_above = 0.85 }, { place_beyond = { place = "roost", bl
 
 # The hang: swings up to the ceiling, sleeps through the day, lets go into flight.
 [behaviours.sleep]
-hold = { action = "roost" }
+lie = { action = "roost" }
 at = "roost"
 wake = "release"                # the roost clip has no hurried way out: it lets go and drops
 starts = { any = [{ tired_above = 0.6 }, { time_is = "day" }] }

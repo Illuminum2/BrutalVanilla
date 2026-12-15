@@ -56,7 +56,7 @@ move = { gait = "run" }
 starts = { all = [{ threat_heavier = true }, { threat_within = 10 }, { group_beyond = 16 }] }   # alone, it gives way
 
 [behaviours.sleep]
-hold = { action = "sleep" }     # flat on the belly, by day
+lie = { action = "sleep" }      # flat on the belly, by day
 starts = { all = [{ tired_above = 0.4 }, { time_is = "day" }] }
 
 [behaviours.whoop]

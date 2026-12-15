@@ -48,23 +48,17 @@ starts = { all = [{ idle = true }, { not = { time_is = "day" } }] }
 sends = ""                      # a frog freezes; it gives no alarm
 
 [behaviours.flee]
-move = { gait = "run" }         # the long leap into water; the swim there is cross_water
+move = { gait = "run" }         # the long leap into water
+then = { gait = "swim" }        # kicks down to the bottom
 starts = { any = [{ threat_within = 6 }, { hurt = 5 }] }
 sends = ""                      # the plop into the water is the splash sound
-
-[behaviours.flee_in_water]
-template = "flee"
-move = { gait = "swim" }        # kicks down to the bottom
-distance = 8
-starts = { all = [{ in_zone = "water" }, { any = [{ threat_within = 6 }, { hurt = 5 }] }] }
-sends = ""
 
 [behaviours.swim]
 template = "cross_water"
 move = { gait = "swim" }
 
 [behaviours.sleep]
-hold = { action = "sleep" }     # presses flat; frogs do not lie down
+lie = { action = "sleep" }      # presses flat; frogs do not lie down
 starts = { all = [{ tired_above = 0.6 }, { time_is = "day" }] }
 
 [sounds]

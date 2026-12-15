@@ -64,7 +64,7 @@ hold = [5, 15]
 starts = { all = [{ idle = true }, { now_and_then = 10 }] }
 
 [behaviours.sleep]
-hold = { action = "sleep" }
+lie = { action = "sleep" }
 starts = { all = [{ tired_above = 0.6 }, { time_is = "night" }] }
 
 [behaviours.fight_rival]

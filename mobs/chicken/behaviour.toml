@@ -80,7 +80,7 @@ hold = [2, 4]
 starts = { all = [{ sex_is = "female" }, { form_is = "main" }, { now_and_then = 7 }] }   # the game's egg timer, 5 to 10 minutes; see wish egg_from_the_game
 
 [behaviours.sleep]
-hold = { action = "sleep" }
+lie = { action = "sleep" }
 at = "roost"
 starts = { any = [{ tired_above = 0.6 }, { time_is = "night" }] }
 

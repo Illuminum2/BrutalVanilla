@@ -53,7 +53,7 @@ hold = [30, 90]
 starts = { all = [{ threat_heavier = true }, { threat_within = 8 }] }   # gives way only to the heavier
 
 [behaviours.sleep]
-hold = { action = "sleep" }
+lie = { action = "sleep" }
 starts = { all = [{ tired_above = 0.6 }, { time_is = "day" }] }   # estimate
 
 [behaviours.warn]

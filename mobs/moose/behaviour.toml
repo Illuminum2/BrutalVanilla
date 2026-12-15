@@ -81,7 +81,7 @@ display = { action = "warn" }   # ears flat, head low, hump up, a front hoof sta
 strike = { action = "attack" }  # a short rush, then a front hoof strikes down
 
 [behaviours.sleep]
-hold = { action = "sleep" }
+lie = { action = "sleep" }
 
 [behaviours.fight_rival]
 template = "interact"

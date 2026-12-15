@@ -57,8 +57,8 @@ hold = [5, 15]
 starts = { all = [{ now_and_then = 20 }, { place_within = { place = "bank", blocks = 48 } }] }
 
 [behaviours.sleep]
-hold = { action = "sleep" }     # sleeps little, in short bouts, neck curled back on the rump
-time = [20, 90]
+lie = { action = "sleep" }      # sleeps little, in short bouts, neck curled back on the rump
+hold = [20, 90]
 starts = { all = [{ tired_above = 0.7 }, { time_is = "night" }] }
 
 [sounds]
