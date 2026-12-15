@@ -31,7 +31,7 @@ mass = 150                      # estimate: as the female
 
 [profile.young]
 mass = 0.03                     # estimate: a hatchling
-follows = "main"                # hatchlings follow no one; the field is required (see the wish hatchlings)
+care = "none"                   # hatchlings are on their own
 months = 300                    # estimate: grown in about 25 years
 
 [[diet]]
@@ -94,7 +94,7 @@ what = "Females haul out on their home beach at night in summer, dig and lay egg
 [[wish]]
 name = "hatchlings"
 with = { mob = "green_sea_turtle" }
-what = "Hatchlings dig out and run straight for the sea at night, alone; profile.young cannot say it follows no one or heads for water"
+what = "Hatchlings dig out and run straight for the sea at night; profile.young cannot say it heads for water"
 
 [[wish]]
 name = "bask"

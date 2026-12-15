@@ -24,7 +24,9 @@ PLAN_KEYS = {"archetype", "profile", "diet", "seasons", "behaviours", "sounds", 
 PROFILE_REQUIRED = {"mass", "sex", "kinds", "moves", "top", "senses", "social", "active", "bold", "defence", "young"}
 PROFILE_KEYS = PROFILE_REQUIRED | {"zones", "forms", "escape"}
 FORM_KEYS = {"sex", "mass", "defence", "bold"}
-YOUNG_KEYS = {"mass", "follows", "months", "defence", "bold"}
+YOUNG_KEYS = {"mass", "care", "follows", "months", "defence", "bold"}
+# How a parent of its own species cares for the young; a player as owner is another matter (#252).
+YOUNG_CARE = {"follow", "carried", "none"}
 COMMON_KEYS = {"template", "state", "starts", "ends", "sends", "wake", "wake_above", "steps"}
 SLOT_KEYS = {"action", "gesture", "gait", "until"}
 PHASES = {"in", "hold", "out"}
@@ -235,14 +237,20 @@ class Checker:
                 self.check_mass(f"{key}.mass", f["mass"])
         young = p.get("young", {})
         if "young" in p:
-            for k in {"mass", "follows", "months"} - set(young):
+            for k in {"mass", "months"} - set(young):
                 self.error(f"profile.young.{k}", "missing")
+            care = young.get("care", "follow")
+            if self.expect(care in YOUNG_CARE, "profile.young.care", "follow, carried or none"):
+                if care == "none":
+                    self.expect("follows" not in young, "profile.young.follows", "young on their own have no parent to follow")
+                elif "follows" not in young:
+                    self.error("profile.young.follows", "missing: the form that cares for it")
             for k in set(young) - YOUNG_KEYS:
                 self.error(f"profile.young.{k}", "not a field of young")
             if "mass" in young:
                 self.check_mass("profile.young.mass", young["mass"])
             if "follows" in young:
-                self.expect(young["follows"] in {"main"} | self.card.forms - {"young"}, "profile.young.follows", "the form it follows: main or a form of the card")
+                self.expect(young["follows"] in {"main"} | self.card.forms - {"young"}, "profile.young.follows", "the form that cares for it: main or a form of the card")
             self.check_in("profile.young.defence", young.get("defence", []), "defence")
 
     def check_moves(self, moves, top):
@@ -426,6 +434,8 @@ class Checker:
                         self.check_condition(f"{k}[{i}]", c)
             elif test == "not":
                 self.check_condition(k, arg)
+            elif test == "with_young" and self.plan.get("profile", {}).get("young", {}).get("care") == "none":
+                self.error(k, "its young are on their own (profile.young.care = none)")
             elif self.expect(test in self.vocab.conditions, k, "not in style/conditions.toml"):
                 self.check_argument(k, arg, self.vocab.conditions[test]["takes"])
 

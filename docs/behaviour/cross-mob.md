@@ -105,8 +105,8 @@ an alarm from the air, and smaller bold grazers giving way at water.
   laying an egg, burying food.
 - `flee.move` is one gait. Bank dwellers run, then swim; the squirrel
   runs, then climbs. All of them worked around it with a second behaviour.
-- `profile.young` must follow a parent. Fish fry, tadpoles and seal pups
-  do not, and a carried young (sloth) cannot be said.
+- ~~`profile.young` must follow a parent.~~ Answered by `young.care`
+  (`follow`, `carried`, `none`); not yet rendered or run in the game.
 - No thirst and no water as a goal; no shade, mud wallow or midden place.
 - Group shapes: a ring round the calves, a line, milling.
 
