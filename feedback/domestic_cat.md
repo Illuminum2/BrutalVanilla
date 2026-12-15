@@ -19,6 +19,7 @@
   angle overrides.
 - Comparing the old and new texture pixel by pixel after refactoring texture.py
   for forms caught three texels that changed silently (the tail tip rule).
+- Update 1: `behaviour_check.py speeds` gave the target (run 2.21 -> 7.77 blocks/s, factor 3.6 -> 1.0); one scripted sweep of swing (24-36) and duty (0.30-0.22) over both forms gave each stride, and the cycle followed as stride / plan speed (34 degrees, 0.22, 0.215 s). The contributor shipped at the first hand-over.
 
 ## What did not work
 
@@ -43,6 +44,7 @@
 - texture.py written for one form used absolute coordinates (the back's height,
   the tail's root); the kitten needed a refactor to read them from the boxes.
   Writing them relative from the start would have saved it.
+- Update 1: `measure --animation run` misread the right hind foot's touchdown at duty 0.22 and printed a false slide of 5.49 texels ([problem file](domestic_cat-measure-misreads-short-duty.md)). Also, rebuilding main's own build.py with today's tools already changes the PNG bytes (same pixels) and a few groom/sleep keys by under 0.3 degrees, so a diff of the bbmodel is not only the update's change.
 
 ## Tips and tricks
 
@@ -64,6 +66,7 @@
   hue and less mottling (`clouds` 0.4 here).
 - In a loop of shell commands that run Python, give each `</dev/null`, or the
   first one swallows the loop's input.
+- Update 1: make the run's swing a constant (`RUN_SWING`) and sweep it with the duty from a script that loads build.py, sets the constants and calls `run()` on `body(FORMS[form])`: the `gait.walk` result's stride and overlap warnings for every pair and form in one run. Measure the feet with `gait.contacts(bbmodel.load(...), 'run', table, stride)` and the real table, not `measure`'s read one.
 
 ## Problems found
 
@@ -75,3 +78,4 @@
 - The kitten's tail touches the hind legs at rest, so `joints` lists
   `hind_leg - tail` pairs as joints with gaps up to 1.2 texels in walk and sleep,
   though they are no joint.
+- Update 1: the kitten's left hind leg-tail pair (no joint, they touch at rest) shows a gap of 0.51 texel in the run, one over the CHECK limit (0.32 on main); the adult has no CHECK. Playing the run in the game at 7.9 blocks/s (4.7 bounds a second) is left for the owner's lab.

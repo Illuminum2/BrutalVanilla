@@ -27,7 +27,7 @@ swim = 4                        # estimate: the strike's burst; behaviour.md giv
 
 [profile.young]
 mass = 0.05                     # estimate: a fry of a few weeks
-follows = "main"                # not so in life: the fry are on their own from hatching
+care = "none"                   # the fry are on their own from hatching
 months = 24                     # estimate
 
 [[diet]]

@@ -47,6 +47,9 @@ public final class LabGameTest {
 	private static final int MEASURE_TICKS = 30;
 	private static final double SPEED_TOLERANCE = 0.1;
 	private static final double MOVE_BLOCKS = 5.0;
+	/** The gait tests' track, the pad's full size: a gallop must not arrive before the measurement ends. */
+	private static final int GAIT_FLOOR_SIZE = 25;
+	private static final double GAIT_BLOCKS = 20.0;
 	/** Ticks of wallow before its loop section (4.25 s) is reached. */
 	private static final int WALLOW_IN_LOOP = 100;
 	/** Ticks a hurry of wallow from its loop section takes at least: its play data's {@code least}, 1.6 s. */
@@ -284,28 +287,28 @@ public final class LabGameTest {
 		helper.fail("a gait was started as an action");
 	}
 
-	@GameTest(maxTicks = 60)
+	@GameTest(structure = "brutalvanilla-lab-test:pad", maxTicks = 60, padding = 32)
 	public void walksAtItsNaturalSpeed(GameTestHelper helper) {
 		measureGait(helper, "walk");
 	}
 
-	@GameTest(maxTicks = 60)
+	@GameTest(structure = "brutalvanilla-lab-test:pad", maxTicks = 60, padding = 32)
 	public void trotsAtItsNaturalSpeed(GameTestHelper helper) {
 		measureGait(helper, "trot");
 	}
 
-	@GameTest(maxTicks = 60)
+	@GameTest(structure = "brutalvanilla-lab-test:pad", maxTicks = 60, padding = 32)
 	public void runsAtItsNaturalSpeed(GameTestHelper helper) {
 		measureGait(helper, "run");
 	}
 
 	/** A straight move at the gait's natural speed covers it within {@value #SPEED_TOLERANCE} of that speed. */
 	private static void measureGait(GameTestHelper helper, String gait) {
-		Bison bison = spawnForMove(helper);
+		Bison bison = spawnForMove(helper, GAIT_FLOOR_SIZE);
 		float expected = bison.gaitSpeed(gait);
 		Vec3[] from = new Vec3[1];
 		helper.startSequence()
-				.thenExecuteAfter(SETTLE_TICKS, () -> moveAhead(bison, expected))
+				.thenExecuteAfter(SETTLE_TICKS, () -> moveAhead(bison, GAIT_BLOCKS, expected))
 				.thenExecuteAfter(MEASURE_FROM, () -> from[0] = bison.position())
 				.thenExecuteAfter(MEASURE_TICKS, () -> {
 					double measured = horizontal(bison.position().subtract(from[0])) / (MEASURE_TICKS / 20.0);
@@ -820,7 +823,11 @@ public final class LabGameTest {
 	}
 
 	private static void moveAhead(Bison bison, float blocksPerSecond) {
-		bison.move(bison.position().add(bison.heading().scale(MOVE_BLOCKS)), blocksPerSecond);
+		moveAhead(bison, MOVE_BLOCKS, blocksPerSecond);
+	}
+
+	private static void moveAhead(Bison bison, double blocks, float blocksPerSecond) {
+		bison.move(bison.position().add(bison.heading().scale(blocks)), blocksPerSecond);
 	}
 
 	private static Bison spawn(GameTestHelper helper) {
@@ -830,7 +837,11 @@ public final class LabGameTest {
 
 	/** The bison on the movement floor, facing south (+z). */
 	private static Bison spawnForMove(GameTestHelper helper) {
-		placeFloor(helper, MOVE_FLOOR_SIZE);
+		return spawnForMove(helper, MOVE_FLOOR_SIZE);
+	}
+
+	private static Bison spawnForMove(GameTestHelper helper, int floorSize) {
+		placeFloor(helper, floorSize);
 		Bison bison = helper.spawnWithNoFreeWill(LabMod.BISON, MOVE_START);
 		Vec3 at = helper.absoluteVec(MOVE_START);
 		bison.snapTo(at.x, at.y, at.z, 0.0F, 0.0F);

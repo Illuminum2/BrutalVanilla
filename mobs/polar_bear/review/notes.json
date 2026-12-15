@@ -35,6 +35,20 @@
       "open_notes": [],
       "page_lang": "en",
       "stage": "animated"
+    },
+    {
+      "at": "2026-12-15T12:25:08Z",
+      "kind": "update",
+      "stage": "animated",
+      "text": "Ground gait timing for #253"
+    },
+    {
+      "at": "2026-12-15T12:28:25Z",
+      "committed": "2026-12-15T12:29:27Z",
+      "kind": "ship",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "animated"
     }
   ],
   "mob": "polar_bear",

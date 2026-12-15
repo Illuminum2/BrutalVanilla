@@ -6,7 +6,7 @@
 - In the trees it climbs trunks and hangs back-down under a branch; on the ground it can only drag itself on its belly.
 - Its own motions: hanging under a branch, pulling leaves to its mouth with one arm, and a slow swipe of a foreclaw when hurt.
 - It swims surprisingly well, with a slow front crawl of the long arms.
-- Walk: a belly crawl in four beats, the long front claws hooking forward one at a time, about 0.1 blocks per second.
+- Walk: a belly crawl in four beats, the long front claws hooking forward one at a time, 0.06 blocks per second (stride 0.164 blocks in 2.7 s).
 
 ## Behaviour
 
@@ -53,6 +53,14 @@ What the idea leaves open, or the real animal does differently:
 | `front_leg_left` | 0.25 | 0.75 |
 | `hind_leg_right` | 0.50 | 0.75 |
 | `front_leg_right` | 0.75 | 0.75 |
+
+- Climb: the walk's footfall order and duty, 1.28 s a cycle; a gripping
+  limb slides 4 texels down along the body, so the claws hold still on
+  the bark at 0.26 blocks per second, the plan's climb (the young's
+  shorter slide: 0.17). The game plays the climb by time, so the claws
+  match the bark only at that speed.
+- Swim: played by time, with no contact to match; the stroke (2.4 s)
+  has no natural speed. The plan's swim is 0.43 blocks per second.
 
 With the step: the body rolls towards the pulling arm and the head swings
 a little towards it; nothing else moves.

@@ -25,7 +25,7 @@ swim = 1                        # estimate: frog kicks
 
 [profile.young]
 mass = 0.002                    # estimate: a tadpole
-follows = "main"                # tadpoles follow no one; the field is required (see the wish tadpole)
+care = "none"                   # tadpoles live on their own
 months = 3                      # estimate: tadpole to froglet in about 12 weeks
 
 [[diet]]
@@ -75,7 +75,7 @@ what = "The croak is a random gesture, so it plays all year; it should call only
 [[wish]]
 name = "tadpole"
 with = { mob = "common_frog" }
-what = "The young is a tadpole that only swims and follows no one; profile.young cannot say it lives in water only or follows nobody"
+what = "The young is a tadpole that only swims; profile.young cannot say it lives in water only"
 
 [[wish]]
 name = "winter_in_the_mud"

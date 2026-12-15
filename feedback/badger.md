@@ -13,6 +13,7 @@
 - A `--question` with options got an answer within seconds, three times.
 - `joints` and `build --compare` proved that a box added late changed nothing already approved.
 - Update 1: (Claude Code, Claude Fable 5.2, one session without the contributor at the page; the whole mob made about three quarters of its size.) `gait.walk` took legs of an odd width, whose hip cannot sit in the middle on whole texels, without a warning and with the feet within 0.03 texel (walk) and 0.14 (run). `measure`'s "measured minus card" line and the stride in the play data's diff gave the old and new sizes with no arithmetic of my own. `update` did branch, event, push and draft pull request in one command.
+- Update 2: (Claude Code, Claude Opus 5.5, one session; #266, the ground gaits timed to the plan's speeds, then note 35's body lunge.) The issue's own check script made the goal a single PASS line; I kept a copy in a scratch file and ran it after every build. `gait.walk(..., stride=)` let each clip's length follow from the stride and the plan speed, so the page now plays walk and run as the game will. The result lines' `swing deg` and `down at` columns, from a throwaway script, compared a dozen surge settings in a minute each without a build. The contributor's question was answered within a minute and a half of asking.
 
 ## What did not work
 
@@ -26,6 +27,7 @@
   `build` keys every animation again even when one pose changed. `build --animation <name>` would help.
 - `Timeline(planted=...)` on all four legs of a 7 second animation was too slow to use here.
 - Update 1: `texture.py`'s rules are thresholds in model coordinates (`p.y >= 6`, `p.z < -9`), so a resize meant rewriting about fifteen numbers by hand, and `build --compare` could only say "0 of 0 cubes of the same size unchanged": nothing tells whether the smaller texture still follows the approved one. `joints` has no baseline: of its CHECK lines I could not tell new from old until I ran it on the merged model in another checkout (the earlier [badger-compare-old-animation](badger-compare-old-animation.md) again). `joints badger --sweep` together with the per-animation runs took over two minutes. `preview --pose` refuses `--camera`, so a pose from an angle had to be a frame of the animation that holds it. The run was made with the owner away and the agent told not to block on `notes --wait`: the workflow and the `mob-update` skill have no such path, and the agent that ran me reports that the page offers no approval or Ship while no agent waits, so the owner could not sign off until one did.
+- Update 2: at duty 0.18 the gait tool's swing curve doubled back in the air, `read_stride` took that for the stance and wrote 0.171 instead of 1.0 blocks into the play data ([badger-gait-swing-reverses-at-low-duty](badger-gait-swing-reverses-at-low-duty.md)). A clip length that is not a whole 0.1 ms failed the build: `gait.walk` rounds its last key past the end. A surge as `wave(..., cycle / 2, ...)` shifted every touchdown `measure` reports by half a cycle at duty 0.25 (the same misreading), so the stride the game gets was wrong until the duty was 0.3. `joints` still has no baseline: telling the run's new CHECK lines from old meant putting `main`'s `.bbmodel` in place and back by hand. Each build took a minute, so most tuning was done in a scratch script.
 
 ## Tips and tricks
 
@@ -39,6 +41,7 @@
 - In `sleep`, write every formula so it is 0 at 0 s; then the three sleep animations join exactly.
 - Time one animation by replacing the others in `build.py` with empty functions from a throwaway script.
 - Update 1: to resize a mob, shrink box by box in whole texels and write the old ratios next to the new in the proportion sheet; scale every `pos()` in the poses and every texel amount of `body_motion`, leave the `rot()` angles. The stride follows the leg length, not the body: legs 3 -> 2 gave 0.68 of the stride on a body of 0.78, and 2 degrees more swing (16 -> 18, 26 -> 29) brought it to 0.78. A leg of an odd width gets its pivot by hand (`part.pivot = ...`), since `point()` refuses the half texel; name the hip's measures (`HIP`, `BODY_PIVOT_Y`) so the shake's foot compensation follows them. Look at what now lies under what: the claws came to sit a texel under the back of the skull, and every pose that lowers the chest (dig, stretch) pushed them into it by up to 1.4 texel until the paws' lift and the head were eased.
+- Update 2: the game turns the legs once per stride of distance (`AnimPlayer`), so the cadence at a speed is speed / stride and a clip's length only moves the gait selector (natural speed = stride / length, `Clip.naturalSpeed`). Set each gait's length to stride / plan speed (read from `behaviour.toml`) and the page plays it at that speed. On legs of 2 texels, a stride longer than about 0.8 blocks needs a body surge: `surge=wave(A, cycle / 2, phase)`, back during each pair's stance, with the phase tuned in steps of 0.01 until no foot sinks (-0.33 here, as the pairs are 0.45 of a cycle apart, not 0.5).
 
 ## Problems found
 
@@ -47,6 +50,7 @@
 - `measure --pose` shows a pose without the feet that `build.py` solves later, so it reports feet below
   the ground that the animation does not have.
 - Update 1: `joints --animation attack` marks a gap of 0.91 between the skull and a front leg as CHECK though the point lies inside the torso, where nothing shows. `behaviour.md`'s summary said "about 12 degrees of leg swing" while `build.py` had 16. `texture.py` placed the eyes "in the outer column of each stripe" where `build.py`'s face grid has them in the inner one. `update` prints its reminder about a new session also in one. The virtual environment has no pytest, so the tests could not be run from it.
+- Update 2: `gait.cycle`'s swing reverses twice inside the swing at every duty below 1/3 (feedback file above); the merged run (duty 0.25) had it too, unseen. `read_stride` and `measure`'s contacts rely on the stance being the longest backward run of the foot, which a surge or that reversal breaks without a warning. Joints CHECK lines for the run: hind claws 1.24 into the torso at touchdown, flank fur 1.11 from the hind claws; left as they are, with the contributor's decision recorded in `behaviour.md`.
 
 ## Owner pass (2026-12-03)
 

@@ -209,7 +209,7 @@ means = "No member of its group within its sight runs this behaviour (one sentry
 [with_young]
 takes = "true"
 group = "group"
-means = "Young follow this mob now"
+means = "Young follow this mob or ride on it now"
 
 [form_is]
 takes = "form"

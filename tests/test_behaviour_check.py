@@ -145,6 +145,29 @@ class BrokenPlans(unittest.TestCase):
         found = self.check(self.plan[:start] + self.plan[self.plan.index("[profile.young]"):])
         self.assertIn("profile.forms.old", [k for k, _ in found])
 
+    def test_young_care(self):
+        follow = 'follows = "female"'
+        self.assertIn(follow, self.plan)
+        cases = {
+            "": [],
+            'care = "follow"\n': [],
+            'care = "carried"\n': [],
+            'care = "fostered"\n': ["profile.young.care"],
+        }
+        for care, keys in cases.items():
+            with self.subTest(care=care):
+                self.assertEqual([k for k, _ in self.check(self.plan.replace(follow, care + follow))], keys)
+        alone = self.plan.replace(follow, 'care = "none"')
+        self.assertEqual(self.check(alone), [])
+        self.assertIn("profile.young.follows", [k for k, _ in self.check(self.plan.replace(follow, 'care = "none"\n' + follow))])
+        self.assertIn("profile.young.follows", [k for k, _ in self.check(self.plan.replace(follow, 'care = "carried"'))])
+        self.assertIn("profile.young.follows", [k for k, _ in self.check(self.plan.replace(follow, 'follows = "player"'))])
+
+    def test_with_young_needs_cared_young(self):
+        plan = self.plan.replace('follows = "female"', 'care = "none"').replace(
+            "{ urge_above = 0.5 }", "{ with_young = true }")
+        self.assertTrue(any(k.endswith(".with_young") for k, _ in self.check(plan)))
+
     def test_rest_says_hold(self):
         self.assertEqual(self.check(self.plan.replace('[behaviours.sleep]', '[behaviours.sleep]\nhold = [30, 120]')), [])
         found = self.check(self.plan.replace('[behaviours.sleep]', '[behaviours.sleep]\ntime = [30, 120]'))
