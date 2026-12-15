@@ -21,6 +21,8 @@ import org.jspecify.annotations.Nullable;
 public final class Grazer extends AnimatedMob {
 	private final GroundPlan plan;
 	private @Nullable GroundRoutine routine;
+	/** Day or night for a controlled run; null follows the world's time. */
+	private @Nullable Boolean night;
 
 	private Grazer(EntityType<Grazer> type, Level level, AnimRig rig, BodyShape shape, GroundPlan plan) {
 		super(type, level, rig, shape);
@@ -44,6 +46,24 @@ public final class Grazer extends AnimatedMob {
 		return type;
 	}
 
+	public @Nullable GroundRoutine routine() {
+		return routine;
+	}
+
+	/** Controlled inputs for a repeatable run: a fixed seed, the drives, and day or night. */
+	public void automatic(String setting) {
+		if (routine == null) {
+			routine = new GroundRoutine(plan, this, 1);
+		}
+		night = setting.equals("night");
+		switch (setting) {
+			case "day" -> routine.drives(0.8, 0, false);
+			case "night" -> routine.drives(0, 0.9, false);
+			case "morning" -> routine.drives(0, 0, false);
+			default -> throw new IllegalArgumentException("Unknown setting " + setting);
+		}
+	}
+
 	@Override
 	public void hear(String signal, Entity from) {
 		if (routine != null) {
@@ -58,7 +78,7 @@ public final class Grazer extends AnimatedMob {
 			if (routine == null) {
 				routine = new GroundRoutine(plan, this, getUUID().getLeastSignificantBits());
 			}
-			routine.tick(level().isDarkOutside());
+			routine.tick(night == null ? level().isDarkOutside() : night);
 		}
 	}
 }
