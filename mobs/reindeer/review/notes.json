@@ -35,6 +35,12 @@
       "open_notes": [],
       "page_lang": "en",
       "stage": "animated"
+    },
+    {
+      "at": "2026-12-15T08:37:27Z",
+      "kind": "update",
+      "stage": "animated",
+      "text": "Re-time the run to the plan's 9.1 blocks/s, as #253 lists (factor 1.7)"
     }
   ],
   "mob": "reindeer",
