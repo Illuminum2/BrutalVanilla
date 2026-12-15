@@ -59,8 +59,9 @@ LEGS = ("front_leg_right", "front_leg_left") + HIND
 
 # The run (behaviour.md, Gait): a half-bound. The hind feet land almost together and push off, a moment in the
 # air, then the fore feet land one after the other. It begins with the left hind foot landing, like the walk.
-BOUND = {"hind_left": (0.0, 0.28), "hind_right": (0.05, 0.28), "fore_left": (0.45, 0.25), "fore_right": (0.58, 0.25)}
+BOUND = {"hind_left": (0.0, 0.25), "hind_right": (0.05, 0.25), "fore_left": (0.45, 0.23), "fore_right": (0.58, 0.23)}
 RUN = 0.45   # seconds a bound
+WALK = 0.65  # seconds a walk cycle
 
 # Poses (offsets from rest). On the head, which reaches forward from its pivot, -x tips the muzzle down; on the
 # tail, which reaches back, -x lifts it.
@@ -148,10 +149,10 @@ def build(form=None):
 def walk(mob):
     """Lateral-sequence walk (behaviour.md, Gait), the long body dipping a little onto each fore foot; the head
     nods small and low, the tail swings late behind."""
-    anim = mob.animation("walk", 1.0, "loop")
-    gait.walk(mob, anim, gait.WALK, swing=16, body=gait.body_motion(roll=1, pitch=0.6, heave=0.1, surge=0.15))
-    curve(anim, "head", "rotation", x=wave(1.5, 0.5, -0.1), y=wave(2, 1.0, 0.5))
-    curve(anim, "tail", "rotation", x=wave(2, 0.5, -0.25), y=wave(9, 1.0, -0.25))
+    anim = mob.animation("walk", WALK, "loop")
+    gait.walk(mob, anim, gait.WALK, swing=22, body=gait.body_motion(roll=1, pitch=0.6, heave=0.1, surge=0.15))
+    curve(anim, "head", "rotation", x=wave(1.5, WALK / 2, -0.1), y=wave(2, WALK, 0.5))
+    curve(anim, "tail", "rotation", x=wave(2, WALK / 2, -0.25), y=wave(9, WALK, -0.25))
 
 
 def run(mob):
@@ -159,7 +160,7 @@ def run(mob):
     The body rocks once a bound (nose up as the hind feet push, down onto the fore feet) and is highest in the air
     between; the head is held level against the rocking, the tail waves up and down behind, late."""
     anim = mob.animation("run", RUN, "loop")
-    gait.walk(mob, anim, BOUND, swing=26,
+    gait.walk(mob, anim, BOUND, swing=32,
               body=gait.body_motion(pitch=wave(3, RUN, 0.05), heave=wave(0.3, RUN, -0.125)))
     curve(anim, "head", "rotation", x=-3 + wave(-3, RUN, 0.0))
     curve(anim, "tail", "rotation", x=-6 + wave(11, RUN, -0.25))
