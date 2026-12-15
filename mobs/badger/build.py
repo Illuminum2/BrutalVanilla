@@ -247,8 +247,9 @@ def bend_neck(timeline, start, end):
 # per stride (#266): each cycle is set so the gait plays at its own rate at behaviour.toml's speed.
 SPEED = tomllib.loads((Path(__file__).parent / "behaviour.toml").read_text())["profile"]["moves"]["ground"]   # blocks/s
 WALK_STRIDE = 0.19                  # blocks per cycle
-RUN_STRIDE = 0.76                  # swing about 35 degrees each way on the 2-texel legs
-RUN_DUTY = 0.25   # shorter makes the gait tool's swing curve reverse in the air
+RUN_STRIDE = 1.0                   # with the lunge (RUN_SURGE): swing about 42 degrees each way on the 2-texel legs
+RUN_DUTY = 0.3    # shorter makes the gait tool's swing curve reverse in the air
+RUN_SURGE = 0.65  # texels: the body lunges forward in each leap and falls back over the planted pair (note 35)
 
 
 def walk(mob):
@@ -342,7 +343,11 @@ def run(mob):
     up, then the front feet with the rump up, off the ground in between; head level."""
     cycle = round(RUN_STRIDE / SPEED["run"], 4)
     anim = mob.animation("run", cycle, "loop")
-    gait.walk(mob, anim, GALLOP, stride=RUN_STRIDE, body=gait.body_motion(heave=0.22, pitch=wave(2, cycle, 0.1)))
+    # The lunge, twice a cycle: back (surge +) fastest near the middle of each pair's stance (0.165, 0.665;
+    # the pairs are 0.45 apart, so one wave fits both only roughly: -0.33 keeps every foot from sinking).
+    lunge = wave(RUN_SURGE, cycle / 2, -0.33)
+    gait.walk(mob, anim, GALLOP, stride=RUN_STRIDE,
+              body=gait.body_motion(heave=0.15, pitch=wave(2, cycle, 0.1), surge=lunge))
     curve(anim, "head", "rotation", x=2 + wave(-3, cycle, 0.05))
     curve(anim, "head", "position", y=0.25, z=-0.5)   # up and forward, clear of the front paws reaching under it
     curve(anim, "tail", "rotation", x=-18 + wave(6, cycle, -0.1))
