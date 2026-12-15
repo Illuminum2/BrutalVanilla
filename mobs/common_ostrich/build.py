@@ -142,8 +142,8 @@ def build(form=None):
 
 # Gaits (behaviour.md, Gait): left and right half a cycle apart, each with the same foot landing first.
 WALK_GAIT = {"left": (0.0, 0.6), "right": (0.5, 0.6)}
-RUN_GAIT = {"left": (0.0, 0.35), "right": (0.5, 0.35)}
-WALK_SWING, RUN_SWING = 20, 32   # degrees each way: long light legs
+RUN_GAIT = {"left": (0.0, 0.3), "right": (0.5, 0.3)}
+WALK_SWING, RUN_SWING = 20, 36   # degrees each way: long light legs
 WALK_FOLD, RUN_FOLD = 30, 75   # degrees the shank folds back at most in the swing
 
 
@@ -178,7 +178,7 @@ def walk(mob):
     return result
 
 
-RUN = 0.5   # seconds a cycle: two long strides
+RUN = 0.45   # seconds a cycle: two long strides, about 2.2 a second as in the real bird
 RUNNING = Pose(neck=rot(-38), neck_upper=rot(18), head=rot(18), tail=rot(-12),
                wing_right=rot(0, 0, 28), wing_left=rot(0, 0, -28))
 
@@ -188,7 +188,7 @@ def run(mob):
     forward and low, the head level; the wings half open for balance; the body bounces once a step."""
     anim = mob.animation("run", RUN, "loop")
     size = mob.part("leg_right").pivot[1] / MALE["hip"][1]   # the chick's shorter legs bounce less
-    result = gait.walk(mob, anim, RUN_GAIT, swing=RUN_SWING, lift=2,
+    result = gait.walk(mob, anim, RUN_GAIT, swing=RUN_SWING, lift=max(2, 3 * size),
                        body=gait.body_motion(heave=0.4 * size, roll=1))
     fold_ankles(anim, RUN_GAIT, RUN, RUN_FOLD * size)   # the chick's long toes would dip in a deep fold
     t = Timeline(anim)
