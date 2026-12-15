@@ -12,6 +12,7 @@
 Standard library only. Nothing here runs behaviour; it reads files and reports.
 """
 import json
+import math
 import sys
 import tomllib
 from pathlib import Path
@@ -96,6 +97,15 @@ class Card:
     def natural_speed(self, gait):
         clip = self.clips.get(gait, {})
         return clip["stride"] / clip["length"] if "stride" in clip else None
+
+    def gait_for(self, targets, speed):
+        """AnimRig's initial band, with play order breaking equal-speed ties."""
+        speeds = {g: self.natural_speed(g) or targets[g] for g in self.clips if g in targets}
+        ordered = sorted(speeds, key=speeds.get)
+        for slow, fast in zip(ordered, ordered[1:]):
+            if speed <= math.sqrt(speeds[slow] * speeds[fast]):
+                return slow
+        return ordered[-1]
 
 
 def plan_ids(root):

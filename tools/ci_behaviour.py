@@ -4,7 +4,7 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-from behaviour_check import ROOT, plan_ids
+from behaviour_check import ROOT, Card, load_toml, plan_ids
 
 
 def warnings(root):
@@ -13,7 +13,17 @@ def warnings(root):
     if result.returncode:
         print(result.stdout)
         raise SystemExit(result.returncode)
-    return Counter(line for line in result.stdout.splitlines() if line.startswith("warning: "))
+    found = Counter(line for line in result.stdout.splitlines() if line.startswith("warning: "))
+    # Use the same selection rule on both revisions, including the first PR adding this check.
+    for mob in plan_ids(root):
+        folder = root / "mobs" / mob
+        card = Card(folder)
+        for mode, targets in load_toml(folder / "behaviour.toml")["profile"]["moves"].items():
+            for gait, speed in targets.items():
+                selected = card.gait_for(targets, speed)
+                if selected != gait:
+                    found[f"{mob}: profile.moves.{mode}.{gait} selects {selected}"] += 1
+    return found
 
 
 def regressions(base, root):

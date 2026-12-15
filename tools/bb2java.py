@@ -871,10 +871,10 @@ def clip_name(animation: str) -> str:
 PLAY_FORMAT = 3
 PLAY_KINDS = ("gait", "action", "gesture", "ambient")
 PLAY_KEYS = {"of", "play", "length", "loops", "parts", "claims", "anchor", "stride", "loop", "with", "marks",
-             "travel", "every", "hurry", "height"}
-PLAY_REQUIRED = {"gait": {"stride"}, "action": {"with"}, "gesture": {"claims", "anchor", "every"}, "ambient": {"anchor"}}
+             "travel", "every", "hurry", "height", "from", "to"}
+PLAY_REQUIRED = {"gait": set(), "action": {"with"}, "gesture": {"claims", "anchor"}, "ambient": {"anchor"}}
 PLAY_ONLY = {"stride": "gait", "loop": "action", "with": "action", "travel": "action", "every": "gesture",
-             "hurry": "action", "height": "action"}
+             "hurry": "action", "height": "action", "from": "action", "to": "action"}
 SIZE_KEYS = ("length", "height", "width")  # blocks, standing, from the card
 HIT_KEYS = ("along", "bottom", "top", "width", "length")  # blocks, a hit part's, from the card's [hit]
 HIT_PARTS = 2
@@ -906,6 +906,10 @@ def load_play(path: Path, model: Model) -> dict:
     parts = {g.name for g in walk(model.roots)}
     animations = {clip_name(a.name): a for a in model.animations}
     gaits = {n for n, c in data["clips"].items() if isinstance(c, dict) and c.get("play") == "gait"}
+    plan = path.with_name("behaviour.toml")
+    if plan.is_file():
+        import tomllib
+        data["moves"] = tomllib.loads(plan.read_text())["profile"]["moves"]
     for name, clip in data["clips"].items():
         _check_play_clip(f"{where}: clip {name!r}", name, clip, parts, animations, gaits)
     return data
@@ -951,6 +955,11 @@ def _check_play_clip(where: str, name: str, clip, parts: set, animations: dict, 
     if unknown:
         fail(f"unknown key(s) {', '.join(sorted(unknown))}")
     missing = ({"length", "loops", "parts"} | PLAY_REQUIRED[play]) - set(clip)
+    if play == "gait" and name in ("walk", "trot", "run") and "stride" not in clip:
+        missing.add("stride")
+    for key in ("from", "to"):
+        if key in clip and clip[key] not in gaits:
+            fail(f"{key} must name a gait")
     if missing:
         fail(f"a {play} needs {', '.join(sorted(missing))}")
     for key, only in PLAY_ONLY.items():
@@ -1084,10 +1093,18 @@ def emit_play(play: dict, spec: dict) -> str:
         out.append(f"    /** {jstr(name)} ({clip['play']}). */")
         out.append(f"    public static final Clip {c} = new Clip("
                    + ",\n            ".join(", ".join(line) for line in lines) + ");")
+    modes = play.get("moves", {})
+    rigs = []
+    default = "PlayData.rig(CLIPS)"
+    if modes:
+        for mode, names in modes.items():
+            items = ", ".join(f"{jstr(k)}, {_jnum(v)}" for k, v in names.items())
+            rigs.append(f"    public static final AnimRig {mode.upper()}_RIG = PlayData.rig(CLIPS).forGaits(Map.of({items}));")
+        default = ("ground" if "ground" in modes else next(iter(modes))).upper() + "_RIG"
     out += ["    /** Every clip, in the play file's order. */",
             f"    public static final List<Clip> CLIPS = List.of({', '.join(consts)});",
             "    /** The animation player's rig of these clips. */",
-            "    public static final AnimRig RIG = PlayData.rig(CLIPS);",
+            *rigs, f"    public static final AnimRig RIG = {default};",
             "",
             f"    private {cls}() {{",
             "    }",

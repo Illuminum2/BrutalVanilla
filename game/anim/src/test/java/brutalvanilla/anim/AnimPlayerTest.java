@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.fail;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 
@@ -306,6 +307,20 @@ final class AnimPlayerTest {
 		double trot = driver.millis(TROT) / (TROT.length() * 1000.0);
 		double diff = Math.abs(walk - trot);
 		assertTrue(diff <= 0.005 || diff >= 0.995, "walk at phase " + walk + ", trot at " + trot);
+	}
+
+	@Test
+	void timedGaitUsesSecondsAndOnlyItsOwnMode() {
+		Clip swim = Clip.gait("swim", 1, Float.NaN, List.of("body"), List.of("body"));
+		AnimRig rig = AnimRig.of(List.of(WALK, swim));
+		AnimRig water = rig.forGaits(Map.of("swim", 3.0F));
+		assertTrue(water.gaitFor(0.5F) == swim);
+		assertTrue(rig.forGaits(Map.of("walk", 1.0F)).gaitFor(3) == WALK);
+		AnimFrame frame = new AnimFrame(8);
+		AnimPlayer player = new AnimPlayer(water, 1);
+		player.update(0, true, ActionState.NONE, 0, 3, 0, frame);
+		player.update(1.25, true, ActionState.NONE, 12, 3, 0, frame);
+		assertTrue(frame.millisOf(water.indexOf(swim)) == 250);
 	}
 
 	/** Alone, a gait's phase advances by the distance over its stride. */

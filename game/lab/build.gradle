@@ -1,57 +1,25 @@
-// The lab: a dev-only mod with the bison on the game kit, for runClient and the GameTests. Never shipped.
-// The bison's Java classes and textures are generated at build time from mobs/bison/ (tools/bb2java.py).
-
+// Generate the playable ground plans, models and textures together.
 evaluationDependsOn(':kit')
 def kit = project(':kit')
 def repo = rootDir.parentFile
-def mob = new File(repo, 'mobs/bison/bison.bbmodel')
-def generator = new File(repo, 'tools/bb2java.py')
-def generatedMain = layout.buildDirectory.dir('generated/bison/main')
-def generatedClient = layout.buildDirectory.dir('generated/bison/client')
-def generatedTextures = layout.buildDirectory.dir('generated/bison/resources')
-def generatedPlan = layout.buildDirectory.dir('generated/bison/plan')
+def generated = layout.buildDirectory.dir('generated/species')
 
-tasks.register('generatePlan', Exec) {
-	def compiler = new File(repo, 'tools/ground_plan.py')
-	inputs.files(compiler, new File(repo, 'tools/behaviour_check.py'),
+tasks.register('generateSpecies', Exec) {
+	inputs.files(fileTree(new File(repo, 'tools')) { include 'lab_species.py', 'ground_plan.py', 'behaviour_check.py', 'bb2java.py' },
 			fileTree(new File(repo, 'style')) { include '*.toml' },
-			fileTree(new File(repo, 'mobs')) { include '*/behaviour.toml', 'bison/mob.toml', 'bison/bison.play.json' })
-	outputs.dir(generatedPlan)
-	commandLine 'python3', compiler, 'bison', generatedPlan.get().file('brutalvanilla/lab/gen/BisonPlan.java').asFile
-}
-
-tasks.register('generateBison', Exec) {
-	description = 'Generates the bison model, keyframes and play data classes from mobs/bison/.'
-	inputs.files(mob, new File(repo, 'mobs/bison/bison.play.json'), generator)
-	outputs.dirs(generatedMain, generatedClient)
-	commandLine 'python3', generator, mob, '--root', repo,
-			'--package', 'brutalvanilla.lab.client.gen', '--out', generatedClient.get().asFile,
-			'--play-package', 'brutalvanilla.lab.gen', '--play-out', generatedMain.get().asFile
-	standardOutput = new ByteArrayOutputStream()
-}
-
-tasks.register('extractBisonTextures') {
-	description = 'Writes the textures embedded in the bison model as PNGs.'
-	inputs.file(mob)
-	outputs.dir(generatedTextures)
-	doLast {
-		def out = generatedTextures.get().dir('assets/brutalvanilla-lab/textures/entity').asFile
-		project.delete(out)
-		out.mkdirs()
-		new groovy.json.JsonSlurper().parse(mob).textures.each { t ->
-			new File(out, "${t.name}.png").bytes = Base64.decoder.decode(t.source.substring(t.source.indexOf(',') + 1))
-		}
-	}
+			fileTree(new File(repo, 'mobs')) { include '*/behaviour.toml', '*/mob.toml', '*/*.play.json', '*/*.bbmodel' })
+	outputs.dir(generated)
+	doFirst { project.delete(generated) }
+	commandLine 'python3', new File(repo, 'tools/lab_species.py'), generated.get().asFile
 }
 
 sourceSets {
 	main {
-		java.srcDir(files(generatedMain).builtBy('generateBison'))
-		java.srcDir(files(generatedPlan).builtBy('generatePlan'))
-		resources.srcDir(files(generatedTextures).builtBy('extractBisonTextures'))
+		java.srcDir(files(generated.map { it.dir('main') }).builtBy('generateSpecies'))
+		resources.srcDir(files(generated.map { it.dir('resources') }).builtBy('generateSpecies'))
 	}
 	client {
-		java.srcDir(files(generatedClient).builtBy('generateBison'))
+		java.srcDir(files(generated.map { it.dir('client') }).builtBy('generateSpecies'))
 	}
 }
 
