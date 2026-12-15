@@ -26,4 +26,5 @@ items/*/review/*
 game/.gradle/
 game/**/build/
 game/**/run/
+game/**/logs/
 game/.kotlin/

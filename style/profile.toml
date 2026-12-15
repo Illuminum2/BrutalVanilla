@@ -189,7 +189,7 @@ catch = "at least the prey's top speed in that zone; 1.5 times when the prey has
 
 [how.ambush]
 means = "An unseen approach or a wait, then a pounce from close"
-catch = "at least half the prey's top speed: the pounce closes the gap before the prey gets going"
+catch = "at least half the prey's top speed: the pounce closes the gap before the prey gets going; in the shallows a hunter that swims lunges from the water at its swim speed"
 
 [how.stoop]
 means = "A dive from the air"

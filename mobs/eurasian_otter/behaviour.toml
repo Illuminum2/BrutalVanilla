@@ -89,7 +89,7 @@ starts = { all = [{ idle = true }, { not = { in_zone = "water" } }] }
 
 [behaviours.sleep]
 template = "rest"
-hold = { action = "sleep" }
+lie = { action = "sleep" }
 at = "den"                      # the holt
 wake = "hurry"
 wake_above = 0.4

@@ -183,3 +183,16 @@ clip, slide 0.10.
 legs stretched straight back (hip -160) at a quarter of the flight and
 folded again by three quarters. Keyed as a timeline like the frog's
 walk ([walk](walk.md)), slide and sink 0.
+
+**A lunge for stride on very short legs** (badger, 2026-12-15, #266): the
+game turns the legs once per stride of distance, so at the plan's 5.8
+blocks/s a 0.61-block bound cycled 9.5 times a second; the clip's length
+only moves the gait selector (natural speed = stride / length), so set it
+to stride / plan speed. On 2-texel legs a duty under 1/3 makes the
+swing double back in the air, and `read_stride` then writes a wrong
+stride (0.171 for 1.0). What worked: duty 0.3, `stride=1.0`, and the body
+surging forward in each leap, `surge=wave(0.65, cycle / 2, -0.33)` with
+`heave=0.15, pitch=wave(2, cycle, 0.1)`: 5.8 bounds a second, slide 0.11,
+sink 0.04 texel, no warning. Tune the surge's phase in steps of 0.01 (the
+pairs are 0.45 of a cycle apart, not 0.5): at -0.30 and -0.35 a foot sank
+0.17 and 0.24. The hind claws dip 1.2 texels into the torso at touchdown.

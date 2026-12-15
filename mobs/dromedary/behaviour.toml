@@ -54,7 +54,7 @@ hold = [20, 90]
 starts = { all = [{ hunger_below = 0.3 }, { tired_above = 0.3 }] }
 
 [behaviours.sleep]
-hold = { action = "sleep" }
+lie = { action = "sleep" }
 starts = { all = [{ tired_above = 0.6 }, { time_is = "night" }] }
 
 [sounds]

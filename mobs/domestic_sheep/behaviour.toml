@@ -53,7 +53,7 @@ starts = { all = [{ threat_within = 4 }, { with_young = true }] }   # estimate: 
 sends = "threat"
 
 [behaviours.sleep]
-hold = { action = "sleep" }
+lie = { action = "sleep" }
 starts = { all = [{ tired_above = 0.6 }, { time_is = "night" }] }
 
 [reactions.alarm]

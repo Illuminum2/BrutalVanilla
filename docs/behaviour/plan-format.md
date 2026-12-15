@@ -62,12 +62,21 @@ A plan has these top-level keys and nothing else.
 | `bold` | 0 to 1 | yes | 0 runs from everything, 1 stands its ground | `0.2` |
 | `defence` | list of defences | yes | what makes it costly to take; each lowers its appeal to hunters; may be `[]` | `["size", "antlers", "group"]` |
 | `forms.<form>` | table | one per card form | what a form of the card (`[forms]` in `mob.toml`) differs in: `sex`, `mass`, `defence`, `bold`; `{}` when nothing | `[profile.forms.female]` |
-| `young` | table | yes | the young: `mass`, `follows` (`main` or a card form), `months` until grown; optional `defence`, `bold` | `{ mass = 15, follows = "female", months = 12 }` |
+| `young` | table | yes | the young: `mass`, `months` until grown, `care` (`follow`, the default, `carried` or `none`), `follows` (`main` or a card form, the parent that cares for it; not with `care = "none"`); optional `defence`, `bold` | `{ mass = 15, follows = "female", months = 12 }` |
 
 The young are described here only. A card may list `young` under its
 forms for its looks; it gets no entry under `forms` in the plan. Give
 the young's mass at an age it is seen following (a few weeks or months),
 not at birth.
+
+`care` says how a parent of its own species looks after the young at
+that age: `follow` walks or swims after the `follows` form (a bison calf),
+`carried` rides on it (a sloth's young on its mother's belly) and `none`
+lives on its own (fish fry, tadpoles, a weaned seal pup). Young with
+`care = "none"` have no `follows`, and their plan may not use the
+condition `with_young`. A player who tames, rides or breeds a mob is its
+owner, not its parent, and is never named here (the player as owner,
+[#252](https://github.com/Illuminum2/BrutalVanilla/issues/252)).
 
 ### `[[diet]]`
 
@@ -76,11 +85,11 @@ Each entry is either a source or animals.
 | Field | Type | Meaning | Example |
 |---|---|---|---|
 | `source` | source | food that is not a mob | `"grass"` |
-| `where` | list of zones | for a source: only there; for animals: where it takes them (required) | `["shallows"]` |
+| `where` | list of zones | for a source: only there; for animals: where it takes them (required); `ground` and `shallows` only for a hunter with a ground mode | `["shallows"]` |
 | `takes` | `"animal"` | it takes other mobs | |
 | `mass` | `[least, most]` kg | the prey it takes, by mass (required for animals) | `[1, 60]` |
 | `how` | catch method | rush, pursuit, ambush, stoop, dig, strike (see `style/profile.toml`) | `"ambush"` |
-| `never` | list of selectors | never takes these, though they fit: `{ mob }`, `{ kind }`, `{ defence }`, `{ archetype }` | `[{ kind = "carnivore" }]` |
+| `never` | list of selectors | never takes these, though they fit: `{ mob }` (a mob, or `"player"`), `{ kind }`, `{ defence }`, `{ archetype }` | `[{ kind = "carnivore" }]` |
 | `prefers` | list of selectors | takes these first | `[{ kind = "hoofed" }]` |
 | `own_species` | bool | takes its own young or kind; off unless set | |
 

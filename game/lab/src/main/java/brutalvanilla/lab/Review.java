@@ -18,7 +18,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
@@ -26,7 +25,7 @@ import org.jspecify.annotations.Nullable;
  * A review on one stage: a tester goes through the scenes and answers their questions yes or no, with notes, and ships
  * when done; an agent reads what they said in the review's folder ({@link ReviewFolder}) and may replace the scenes
  * with its own file there, which the review picks up within a second (a broken file is reported and the scenes stay).
- * Showing a scene builds its stage, puts a fresh bison on it, places the tester at the scene's camera and runs the
+ * Showing a scene builds its stage, puts a fresh animal on it, places the tester at the scene's camera and runs the
  * setup, its waits over the following ticks. A new scene file starts a new round: the counts and the ship start over.
  *
  * <p>In the lab's world one review runs ({@link #start}); the client's keys act on it through {@link #submit} and its
@@ -36,10 +35,12 @@ import org.jspecify.annotations.Nullable;
 public final class Review {
 	/** After 30 s a wait gives way to the next step, but a failed expectation stops the setup. */
 	private static final int WAIT_LIMIT = 600;
-	/** How often the scene file and stray bison are checked, and the state file written at most. */
+	/** How often the scene file and stray animals are checked, and the state file written at most. */
 	private static final int CHECK_TICKS = 20;
 	private static final int NOTICE_TICKS = 100;
-	private static final float BISON_YAW = -90.0F;
+	/** Marks the review's own animals, so one the tester summons is left alone. */
+	private static final String TAG = "brutalvanilla_lab_review";
+	private static final float ANIMAL_YAW = -90.0F;
 	private static final double EYE_HEIGHT = 1.62;
 	private static final double LOOK_HEIGHT = 0.9;
 	private static final String DEFAULT_SOURCE = "default";
@@ -56,7 +57,7 @@ public final class Review {
 	private @Nullable String fileStamp;
 	private int sceneIndex;
 	private int questionIndex;
-	private @Nullable Bison bison;
+	private @Nullable LabAnimal animal;
 	private int step;
 	private int stepTicks;
 	private @Nullable String failure;
@@ -66,6 +67,11 @@ public final class Review {
 	private @Nullable String notice;
 	private int noticeUntil;
 	private int ticks;
+	/** When the scene shown started. */
+	private int sceneStart;
+	/** The first step of the scene's setup that was given up or could not be done. */
+	private @Nullable String problem;
+	private @Nullable Decision lastDecision;
 	private @Nullable String lastState;
 	private int lastStateWrite = -CHECK_TICKS;
 
@@ -75,7 +81,7 @@ public final class Review {
 	 * @param scene    the scene shown
 	 * @param question the question to answer, null once the scene's are all answered
 	 * @param setUp    whether the scene's setup has run through
-	 * @param mob      the bison's state
+	 * @param mob      the animal's state
 	 * @param scenes   where the scenes come from, and the problem with the agent's file if it is broken
 	 * @param tester   whether a tester is in the world, and who
 	 * @param answered questions answered in this round
@@ -107,11 +113,20 @@ public final class Review {
 			@Nullable String answer, @Nullable String note, String time, @Nullable String player, MobState mob) {
 	}
 
+	/** A change of what the animal has chosen, {@code tick} ticks into the scene; a line of the decision log. */
+	private record Decision(String scene, String mob, int tick, String behaviour, String reason,
+			@Nullable String action) {
+		boolean sameChoice(@Nullable Decision other) {
+			return other != null && behaviour.equals(other.behaviour) && reason.equals(other.reason);
+		}
+	}
+
 	/** Builds the review's first scene on the pad whose centre grass block is {@code centre}. */
 	public Review(ServerLevel level, BlockPos centre, Path folder) {
 		this.level = level;
 		this.centre = centre;
 		this.folder = new ReviewFolder(folder);
+		this.folder.clearDecisions();
 		loadScenes();
 		show(0, false);
 	}
@@ -230,7 +245,7 @@ public final class Review {
 
 	// --- The round ------------------------------------------------------------------------------------------------
 
-	/** Server, each tick: checks the scene file, keeps the bison, runs the setup and writes the state. */
+	/** Server, each tick: checks the scene file, keeps the animal, runs the setup and writes the state. */
 	public void tick() {
 		ticks++;
 		if (ticks % CHECK_TICKS == 0) {
@@ -240,17 +255,18 @@ public final class Review {
 			}
 			removeStrays();
 		}
-		if (bison == null || bison.isRemoved()) {
+		if (animal == null || animal.isRemoved()) {
 			show(sceneIndex, false);
 		}
+		logDecision();
 		runSetup();
 		writeState(false);
 	}
 
-	/** Removes the bison and writes the state once more, with no tester. */
+	/** Removes the animal and writes the state once more, with no tester. */
 	public void close() {
-		if (bison != null) {
-			bison.discard();
+		if (animal != null) {
+			animal.discard();
 		}
 		StandIn.removeAll(level, Stage.bounds(centre).inflate(Step.STAND_IN_RANGE));
 		tester = null;
@@ -267,35 +283,61 @@ public final class Review {
 		int done = (int) scenes.stream().flatMap(s -> s.questions().stream().map(q -> key(s, q)))
 				.filter(answered::contains).count();
 		return new View(new SceneView(scene.id(), scene.title(), scene.what(), sceneIndex + 1, scenes.size()),
-				question, step == scene.setup().size(), MobState.of(bison), new ScenesView(source, error),
+				question, step == scene.setup().size(), MobState.of(animal), new ScenesView(source, error),
 				new TesterView(tester != null, tester == null ? null : tester.getName().getString()), done,
 				total - done, shipped, failure != null ? failure : ticks < noticeUntil ? notice : null);
+	}
+
+	/** What went wrong in the scene's setup: a failed expectation, or else a step given up or impossible; or null. */
+	public @Nullable String failure() {
+		return failure != null ? failure : problem;
+	}
+
+	/** Appends what the animal has chosen to the decision log if that changed. */
+	private void logDecision() {
+		MobState state = MobState.of(animal);
+		Decision now = new Decision(currentId(), state.mob(), ticks - sceneStart, state.behaviour(), state.reason(),
+				state.action());
+		if (now.sameChoice(lastDecision)) {
+			return;
+		}
+		lastDecision = now;
+		try {
+			folder.logDecision(now);
+		} catch (IOException e) {
+			LabMod.LOGGER.warn("Could not write the decision log: {}", e.getMessage());
+		}
 	}
 
 	private String currentId() {
 		return scenes.isEmpty() ? "" : scenes.get(sceneIndex).id();
 	}
 
-	/** Builds the scene's stage, puts a fresh bison on it and starts the setup; with {@code place}, the tester too. */
+	/** Builds the scene's stage, puts a fresh animal on it and starts the setup; with {@code place}, the tester too. */
 	private void show(int index, boolean place) {
 		sceneIndex = index;
 		questionIndex = 0;
 		step = 0;
 		stepTicks = 0;
 		failure = null;
+		problem = null;
+		sceneStart = ticks;
+		lastDecision = null;
 		Scene scene = scenes.get(index);
-		if (bison != null) {
-			bison.discard();
+		if (animal != null) {
+			animal.discard();
 		}
 		StandIn.removeAll(level, Stage.bounds(centre).inflate(Step.STAND_IN_RANGE));
 		Stage.build(level, centre, scene.stage());
-		bison = LabMod.BISON.create(level, EntitySpawnReason.COMMAND);
+		animal = LabMobs.create(scene.mob(), level);
 		// A distant player joining the level must not despawn the subject mid-scene.
-		bison.setPersistenceRequired();
-		bison.snapTo(centre.getX() + 0.5, centre.getY() + 1.0, centre.getZ() + 0.5, BISON_YAW, 0.0F);
-		bison.setYBodyRot(BISON_YAW);
-		bison.setYHeadRot(BISON_YAW);
-		level.addFreshEntity(bison);
+		animal.setPersistenceRequired();
+		animal.addTag(TAG);
+		animal.manual();
+		animal.snapTo(centre.getX() + 0.5, centre.getY() + 1.0, centre.getZ() + 0.5, ANIMAL_YAW, 0.0F);
+		animal.setYBodyRot(ANIMAL_YAW);
+		animal.setYHeadRot(ANIMAL_YAW);
+		level.addFreshEntity(animal);
 		removeStrays();
 		if (place) {
 			place();
@@ -303,7 +345,7 @@ public final class Review {
 		runSetup();
 	}
 
-	/** Places the tester at the scene's camera, looking at the bison. */
+	/** Places the tester at the scene's camera, looking at the animal. */
 	private void place() {
 		if (tester == null) {
 			return;
@@ -321,31 +363,39 @@ public final class Review {
 		List<Step> setup = scenes.get(sceneIndex).setup();
 		while (failure == null && step < setup.size()) {
 			Step next = setup.get(step);
-			if (next.isWait() && !next.over(bison, stepTicks)) {
+			if (next.isWait() && !next.over(animal, stepTicks)) {
 				if (++stepTicks < WAIT_LIMIT) {
 					return;
 				}
-				if (next.verb().equals("expect")) {
-					MobState state = MobState.of(bison);
+				if (next.isCheck()) {
+					MobState state = MobState.of(animal);
 					failure = currentId() + " tick " + ticks + ": " + next + ", got " + state.line()
 							+ " (" + state.behaviour() + ", " + state.reason() + ")";
 					return;
 				}
-				tell("The setup gave up on '" + next + "' and went on.");
+				report("The setup gave up on '" + next + "' and went on.");
 			}
 			try {
-				next.apply(bison);
+				next.apply(animal);
 			} catch (IllegalArgumentException e) {
-				tell("The setup could not '" + next + "': " + e.getMessage());
+				report("The setup could not '" + next + "': " + e.getMessage());
 			}
 			step++;
 			stepTicks = 0;
 		}
 	}
 
+	private void report(String message) {
+		if (problem == null) {
+			problem = message;
+		}
+		tell(message);
+	}
+
 	private void removeStrays() {
-		level.getEntitiesOfClass(Bison.class, Stage.bounds(centre), b -> b != bison)
-				.forEach(Bison::discard);
+		level.getEntitiesOfClass(LabAnimal.class, Stage.bounds(centre),
+						b -> b != animal && b.entityTags().contains(TAG))
+				.forEach(LabAnimal::discard);
 	}
 
 	/**
@@ -405,12 +455,12 @@ public final class Review {
 		}
 	}
 
-	/** Appends a record with the bison's state now; false, with the tester told, if that failed. */
+	/** Appends a record with the animal's state now; false, with the tester told, if that failed. */
 	private boolean record(String kind, Scene.@Nullable Question question, @Nullable String answer,
 			@Nullable String note) {
 		Entry entry = new Entry(kind, currentId(), question == null ? null : question.id(),
 				question == null ? null : question.text(), answer, note, Instant.now().toString(),
-				tester == null ? null : tester.getName().getString(), MobState.of(bison));
+				tester == null ? null : tester.getName().getString(), MobState.of(animal));
 		try {
 			folder.append(entry);
 			return true;

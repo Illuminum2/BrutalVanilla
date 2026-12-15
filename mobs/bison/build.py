@@ -324,7 +324,8 @@ def walk(mob):
 
 
 # Transverse gallop (behaviour.md, Gait): hind feet close together, then the fore feet, a flight.
-GALLOP = {"hind_left": (0.0, 0.35), "hind_right": (0.1, 0.35), "fore_left": (0.45, 0.35), "fore_right": (0.55, 0.35)}
+GALLOP = {"hind_left": (0.0, 0.28), "hind_right": (0.1, 0.28), "fore_left": (0.45, 0.28), "fore_right": (0.55, 0.28)}
+RUN = 0.375   # seconds a gallop stride: with swing 30, near the plan's 8.2 blocks/s (#253)
 
 
 def trot(mob):
@@ -345,17 +346,17 @@ def trot(mob):
 def run(mob):
     """The gallop for chasing, fleeing and the charge's rush: the heavy front rocks, the head low and
     level, the tail up, the hair streaming back."""
-    anim = mob.animation("run", 0.6, "loop")
-    gait.walk(mob, anim, GALLOP, swing=18, body=gait.body_motion(heave=0.25 * FIT["scale"]))   # a pitch here sinks a forefoot (0.7 texel at 1 degree)
-    C(anim, "head", "rotation", x=-8 + wave(-5, 0.3, -0.05))
-    C(anim, "tail", "rotation", x=-35 + wave(8, 0.3, -0.2))
+    anim = mob.animation("run", RUN, "loop")
+    gait.walk(mob, anim, GALLOP, swing=30, body=gait.body_motion(heave=0.25 * FIT["scale"]))   # a pitch here sinks a forefoot (0.7 texel at 1 degree)
+    C(anim, "head", "rotation", x=-8 + wave(-5, RUN / 2, -0.05))
+    C(anim, "tail", "rotation", x=-35 + wave(8, RUN / 2, -0.2))
     for ear in ("ear_right", "ear_left"):
-        C(anim, ear, "rotation", x=-20 + wave(4, 0.3, -0.15))
-    C(anim, "beard", "rotation", x=30 + wave(8, 0.3, -0.25))
-    C(anim, "mane", "rotation", x=-10 + wave(5, 0.3, -0.3))
-    C(anim, "shag", "rotation", x=-10 + wave(6, 0.3, -0.35))
-    C(anim, "shag_right", "rotation", z=8 + wave(6, 0.6, -0.3))
-    C(anim, "shag_left", "rotation", z=-8 + wave(6, 0.6, -0.35))
+        C(anim, ear, "rotation", x=-20 + wave(4, RUN / 2, -0.15))
+    C(anim, "beard", "rotation", x=30 + wave(8, RUN / 2, -0.25))
+    C(anim, "mane", "rotation", x=8 + wave(5, RUN / 2, -0.3))   # forward: the longer swing reaches the mane
+    C(anim, "shag", "rotation", x=-10 + wave(6, RUN / 2, -0.35))
+    C(anim, "shag_right", "rotation", z=8 + wave(6, RUN, -0.3))
+    C(anim, "shag_left", "rotation", z=-8 + wave(6, RUN, -0.35))
 
 
 def breathe(mob):

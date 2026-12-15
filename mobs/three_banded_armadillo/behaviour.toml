@@ -70,7 +70,7 @@ ends = { any = [{ threat_gone = 10 }, { threat_within = 10 }] }
 sends = ""
 
 [behaviours.sleep]              # rolls into a loose ball in thick scrub
-hold = { action = "sleep" }
+lie = { action = "sleep" }
 at = "cover"
 
 [sounds]

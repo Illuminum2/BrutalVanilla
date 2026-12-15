@@ -76,7 +76,7 @@ watch = { action = "alert" }
 starts = { any = [{ threat_within = 24 }, { signal = "alarm" }] }
 
 [behaviours.sleep]              # the heat of the day in the den
-hold = { action = "sleep" }
+lie = { action = "sleep" }
 starts = { all = [{ tired_above = 0.5 }, { time_is = "day" }] }
 
 [sounds]

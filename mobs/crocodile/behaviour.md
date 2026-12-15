@@ -50,7 +50,9 @@ What the idea leaves open, or the real animal does differently:
 
 - Walking speed: a lateral-sequence walk (hind foot, then the fore foot of
   the same side). Hurrying is a short dash with diagonal legs together
-  (duty factor 0.50).
+  (duty factor 0.35, a short moment with all feet off the ground); with a
+  25 degree swing it covers 1.14 blocks a stride, so the clip travels the
+  plan's 3.4 blocks/s at 3 strides a second (#253).
 - Speeds and duty factors are estimated from general knowledge.
 
 | leg | touch-down (0-1) | duty factor |

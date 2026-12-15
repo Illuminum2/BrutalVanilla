@@ -50,15 +50,15 @@ time = [6, 12]
 sends = "alarm"
 
 [behaviours.sleep]
-hold = { action = "sleep" }
+lie = { action = "sleep" }
 starts = { all = [{ tired_above = 0.6 }, { time_is = "night" }] }
 
 [behaviours.shade]
 template = "rest"
-hold = { action = "sleep" }     # lies up through the midday heat
+lie = { action = "sleep" }      # lies up through the midday heat
 at = "cover"                    # the nearest thing to shade: rocks or shrubs
 starts = { all = [{ time_is = "day" }, { hunger_below = 0.5 }] }
-time = [120, 600]
+hold = [120, 600]
 wake = "hurry"
 wake_above = 0.4
 

@@ -78,7 +78,7 @@ strike = { action = "attack" }  # up, then down hard with both forepaws
 starts = { any = [{ all = [{ with_young = true }, { threat_stays = 4 }] }, { hurt = 5 }] }
 
 [behaviours.sleep]
-hold = { action = "sleep" }
+lie = { action = "sleep" }
 
 [behaviours.swim]
 template = "cross_water"

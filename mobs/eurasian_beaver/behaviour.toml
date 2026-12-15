@@ -49,14 +49,9 @@ starts = { all = [{ hunger_above = 0.4 }, { not = { time_is = "day" } }] }
 
 [behaviours.flee]
 move = { gait = "run" }         # a clumsy gallop to the water
+then = { gait = "swim" }
 arrive = { action = "tail_slap" }   # slaps the surface and dives
 sends = "alarm"
-
-[behaviours.flee_in_water]
-template = "flee"
-move = { gait = "swim" }
-starts = { all = [{ in_zone = "water" }, { any = [{ threat_within = 10 }, { hurt = 5 }] }] }
-sends = ""
 
 [behaviours.slap_alarm]
 template = "call"
@@ -69,7 +64,7 @@ template = "cross_water"
 move = { gait = "swim" }
 
 [behaviours.sleep]
-hold = { action = "sleep" }     # curled on its belly
+lie = { action = "sleep" }      # curled on its belly
 at = "den"                      # the lodge
 starts = { all = [{ tired_above = 0.6 }, { time_is = "day" }] }
 

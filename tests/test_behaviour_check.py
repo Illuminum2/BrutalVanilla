@@ -46,6 +46,59 @@ class ExemplarPlans(unittest.TestCase):
         self.assertIn("## ", bc.wishes(ROOT))
 
 
+class OtherPlans(unittest.TestCase):
+    def check(self, mob, old, new):
+        plan = (ROOT / "mobs" / mob / "behaviour.toml").read_text(encoding="utf-8").split("[[answer]]")[0]
+        self.assertIn(old, plan)
+        root = copy_with_plan(mob, plan.replace(old, new))
+        self.addCleanup(shutil.rmtree, root)
+        return [k for k, _ in errors(bc.check(root, [mob]))]
+
+    def test_strike_slot(self):
+        found = self.check("northern_pike", 'strike = { action = "attack", gait = "swim" }\nstrike_within',
+                           'strike = { gait = "swim" }\nstrike_within')
+        self.assertIn("behaviours.hunt.strike", found)
+
+    def test_flee_then_needs_into(self):
+        self.assertEqual(self.check("capybara", 'then = { gait = "swim" }', 'then = { gait = "swim" }'), [])
+        found = self.check("cattle", "[behaviours.flee]", '[behaviours.flee]\nthen = { gait = "walk" }')
+        self.assertIn("behaviours.flee.into", found)
+
+    def test_player_in_never(self):
+        self.assertEqual(self.check("great_white_shark", '{ mob = "player" }', '{ mob = "player" }'), [])
+        self.assertIn("diet[0].never", self.check("great_white_shark", '{ mob = "player" }', '{ mob = "nobody" }'))
+
+    def test_water_only_hunter_in_the_shallows(self):
+        found = self.check("orca", 'where = ["water", "deep"]', 'where = ["water", "deep", "shallows"]')
+        self.assertIn("diet[0].where", found)
+
+
+class Web(unittest.TestCase):
+    def setUp(self):
+        self.vocab = bc.Vocab(ROOT)
+        _, rows, self.archetypes = bc.web_rows(ROOT, self.vocab)
+        self.rows = {r.name: r for r in rows}
+
+    def take(self, hunter, prey):
+        return bc.take(self.rows[hunter], self.rows[prey], self.vocab, self.archetypes)
+
+    def test_crocodile_lunges_at_the_edge(self):
+        self.assertEqual(self.take("crocodile", "red_deer.female")[1], ["shallows"])
+
+    def test_shark_leaves_the_player_alone(self):
+        self.assertIsNone(self.take("great_white_shark", "player"))
+
+    def test_bold_armed_receiver_answers(self):
+        skunk, bear, rabbit = self.rows["striped_skunk"], self.rows["bear"], self.rows["european_rabbit"]
+        self.assertTrue(bc.weighed("give_way_or_answer", skunk, bear).startswith("answers"))
+        self.assertTrue(bc.weighed("give_way_or_answer", rabbit, bear).startswith("gives way"))
+
+    def test_distress_per_row_and_sender_skipped(self):
+        report = bc.signals(ROOT)
+        self.assertIn("| bison.young distress", report)
+        self.assertIn("| bison (others) |", report)
+
+
 class PlanChanges(unittest.TestCase):
     def test_removed_plan_and_new_warning(self):
         base = copy_with_plan("red_deer", "")
@@ -92,6 +145,34 @@ class BrokenPlans(unittest.TestCase):
         found = self.check(self.plan[:start] + self.plan[self.plan.index("[profile.young]"):])
         self.assertIn("profile.forms.old", [k for k, _ in found])
 
+    def test_young_care(self):
+        follow = 'follows = "female"'
+        self.assertIn(follow, self.plan)
+        cases = {
+            "": [],
+            'care = "follow"\n': [],
+            'care = "carried"\n': [],
+            'care = "fostered"\n': ["profile.young.care"],
+        }
+        for care, keys in cases.items():
+            with self.subTest(care=care):
+                self.assertEqual([k for k, _ in self.check(self.plan.replace(follow, care + follow))], keys)
+        alone = self.plan.replace(follow, 'care = "none"')
+        self.assertEqual(self.check(alone), [])
+        self.assertIn("profile.young.follows", [k for k, _ in self.check(self.plan.replace(follow, 'care = "none"\n' + follow))])
+        self.assertIn("profile.young.follows", [k for k, _ in self.check(self.plan.replace(follow, 'care = "carried"'))])
+        self.assertIn("profile.young.follows", [k for k, _ in self.check(self.plan.replace(follow, 'follows = "player"'))])
+
+    def test_with_young_needs_cared_young(self):
+        plan = self.plan.replace('follows = "female"', 'care = "none"').replace(
+            "{ urge_above = 0.5 }", "{ with_young = true }")
+        self.assertTrue(any(k.endswith(".with_young") for k, _ in self.check(plan)))
+
+    def test_rest_says_hold(self):
+        self.assertEqual(self.check(self.plan.replace('[behaviours.sleep]', '[behaviours.sleep]\nhold = [30, 120]')), [])
+        found = self.check(self.plan.replace('[behaviours.sleep]', '[behaviours.sleep]\ntime = [30, 120]'))
+        self.assertIn("behaviours.sleep.time", [k for k, _ in found])
+
     def test_young_as_a_form_is_caught(self):
         found = self.check(self.plan.replace("[profile.young]", "[profile.forms.young]\n\n[profile.young]"))
         self.assertIn("profile.forms.young", [k for k, _ in found])
@@ -100,7 +181,7 @@ class BrokenPlans(unittest.TestCase):
         start = self.plan.index("[behaviours.sleep]")
         end = self.plan.index("[behaviours.roar]")
         text = self.plan[:start] + self.plan[end:]
-        self.assertIn("behaviours.sleep.hold", [k for k, _ in self.check(text)])
+        self.assertIn("behaviours.sleep.lie", [k for k, _ in self.check(text)])
         text = text.replace('archetype = "herd_grazer"', 'archetype = "herd_grazer"\nbehaviours.sleep = false')
         self.assertEqual(self.check(text), [])
 

@@ -60,7 +60,7 @@ starts = { all = [{ threat_within = 16 }, { after = "alert" }] }   # estimate: b
 sends = "alarm"
 
 [behaviours.sleep]
-hold = { action = "sleep" }     # lying on the chest; goes down front first, up front first
+lie = { action = "sleep" }      # lying on the chest; goes down front first, up front first
 starts = { all = [{ tired_above = 0.7 }, { time_is = "night" }] }
 
 [sounds]

@@ -153,7 +153,7 @@ def compile_plan(root, mob):
             step = speed(gait, "move.gait") if gait else "0F"
             value = f"new Feed({action('feed', 'hold', ['gait'])}, {starts['hunger_above']}, {step})"
         elif kind == "rest":
-            only(b, common + ["hold", "time", "wake", "wake_above"])
+            only(b, common + ["lie", "hold", "wake", "wake_above"])
             tests = starts.get("all", [starts])
             require("all" not in starts or set(starts) == {"all"}, "starts", "expected a single all group")
             conditions = {k: v for t in tests for k, v in t.items()}
@@ -163,7 +163,7 @@ def compile_plan(root, mob):
             time = conditions.get("time_is", "any").upper()
             # Without wake_above only a hit wakes it (fear 1).
             hurry = str(b.get("wake", "release") == "hurry").lower()
-            value = (f"new Rest({action('hold', 'time')}, {conditions['tired_above']}, Time.{time}, "
+            value = (f"new Rest({action('lie', 'hold')}, {conditions['tired_above']}, Time.{time}, "
                      f"{hurry}, {b.get('wake_above', 1.0)})")
         else:
             only(b, common + ["act", "hold"])

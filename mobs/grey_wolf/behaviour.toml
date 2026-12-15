@@ -60,7 +60,7 @@ move = { gait = "run" }
 starts = { all = [{ threat_within = 12 }, { group_beyond = 24 }] }   # a lone wolf gives way
 
 [behaviours.sleep]
-hold = { action = "sleep" }     # sphinx-like, head on the forepaws
+lie = { action = "sleep" }      # sphinx-like, head on the forepaws
 
 [behaviours.sit]
 template = "pastime"

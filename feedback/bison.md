@@ -14,6 +14,8 @@
 - Update 60: `build <id> --compare` plus a comparison of the keyframes against the file from `main` showed that the main model's 23 boxes, texture per cube and 14 animations stayed as they were while the script was restructured for forms; `build` printing `unchanged` made every later refactor safe.
 - Update 60: `Timeline(ground=True)` and reading the hind hips and the chest's edge from the model let the lying, kneeling and wallow poses fit a narrower cow and a much smaller calf without a pose of their own.
 
+Update 2: the #269 selector check, `measure --animation run` and a rebuild of HEAD's build.py to compare against answered the update in numbers; the contributor shipped without notes.
+
 ## What did not work
 
 - Update 49: `measure <id> --animation trot` and `--animation run` print no slide: they read only the card's `[walk]` table, though the card now has `[trot]` and `[run]` tables. The figures had to come from `gait.walk`'s result, printed by wrapping `gait.walk` in a throwaway script.
@@ -23,6 +25,8 @@
 - Update 60: the review page shows whatever is built on disk, so the owner pressed Ship on a second round that was built but not yet committed or handed over, and the page offers no approval while no agent waits on it: an orchestrator had to hold `notes --wait` open for the working agent.
 - Update 60: `check --all` takes about ten minutes for 20 mobs, longer than a default command timeout.
 - Update 60: the first old bull followed the issue's 'grey face and beard' although the sources did not support it; I built it and wrote the doubt into `behaviour.md` instead of raising it before building. The owner found it odd and it was redone.
+
+Update 2: swing 34 (the musk ox's) pushed the forelegs 3 texels into the mane and sank a forefoot 0.16; swing 30 and duty 0.28 gave a 3.08 block stride (0.375 s for 8.2 blocks/s).
 
 ## Tips and tricks
 
@@ -35,6 +39,8 @@
 - Update 60: keep a form's leg length and the chest's underside where the main model's are when the real size allows it (the cow at 0.90): every pose and gait then fits unchanged.
 - Update 60: a face feature (`sheet.feature` at a fixed cell) is hidden behind the muzzle on a smaller skull; `paint` refuses with the cell, so shrink the muzzle or the eye grid for the form.
 
+Update 2: to tell the gait change from tool drift, compare against a fresh build of `git show HEAD:` build.py, not the committed bbmodel; the committed one also differs in texture sources and a few warn and sleep keyframes.
+
 ## Problems found
 
 - Update 49: `measure --animation <name>` should use the card's `[trot]` and `[run]` tables for slide, as it uses `[walk]`.
@@ -44,3 +50,5 @@
 - Update 60: there is no committed preview of a form or a coat; a reviewer on GitHub sees only the main model's turnaround.
 - Update 60: the size of a young animal has no rule yet (which age, how it is derived); the calf's 0.65 of the cow's height is worked out from weights, not from a measured height.
 - Update 60: not verified in this update: `joints` on the forms, the forms' animations beyond eight still frames of the calf, and the second half of both Wikipedia pages.
+
+Update 2: `behaviour_check` warns that alert, warn and graze have no mark sound; that was there before and is not part of this update.

@@ -59,7 +59,7 @@ feed = { action = "graze", gait = "walk" }
 starts = { hunger_above = 0.5 }
 
 [behaviours.sleep]
-hold = { action = "sleep" }     # sits on its folded legs; in deep sleep the neck lies flat
+lie = { action = "sleep" }      # sits on its folded legs; in deep sleep the neck lies flat
 starts = { all = [{ tired_above = 0.6 }, { time_is = "night" }] }
 
 [behaviours.warn]

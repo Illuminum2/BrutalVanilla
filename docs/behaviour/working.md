@@ -14,23 +14,34 @@ files alone and follow the repository's review rules.
    shows what compiles and what is deferred. If the checker passes but
    the compiler rejects a field, report the missing runtime support.
    Keep the intended behaviour in the plan.
-3. For bison, with Java 25 and Python 3.11+ on PATH, run from the repo root
+3. With Java 25 and Python 3.11+ on PATH, run the behaviour scenes on the
+   mob from the repo root, without opening the game:
 
    ```sh
-   (cd game && ./gradlew :lab:test :lab:runGameTest)
+   python3 tools/lab.py run --kind behaviour --mob <id> --verbose
    ```
 
-   The build generates the plan from TOML. Never edit generated classes.
-   Use [the lab](../../game/README.md#review) to judge motion. Report
+   It prints what the animal chose, when and why, and whether each
+   scene's expectations held. Write a [scene](#reproduce-a-decision) for
+   your change and run it with `python3 tools/lab.py run <file>`. Once it
+   is right, keep it as a GameTest in `ReviewGameTest`.
+4. Run `(cd game && ./gradlew :lab:test :lab:runGameTest)`. The build
+   generates the plan from TOML. Never edit generated classes. Report
    the changed decision, the scenario, checks and what remains untested.
+5. Ask a person only what they alone can judge: whether it looks natural,
+   reads clearly and feels right to play with. Never ask them to confirm
+   what a test or the decision log already shows, such as whether a hit
+   lands, a box has the right size or a response starts at its distance.
+   Show them [the scenes](../../game/README.md#review) of that kind only:
+   `python3 tools/lab.py scenes --kind behaviour --mob <id>`.
 
 ## What runs today
 
 The lab automatically registers plans that compile with the solitary ground
 templates. Summon one with `/summon brutalvanilla-lab:cattle` on grass.
 Additional animals start automatically and answer threats where their plan
-compiles them (the musk ox). The review panel, its scenes and manual
-commands still drive the reference bison. The server chooses between
+compiles them (the musk ox). The review, its scenes and `/lab` work on
+every one of them. The server chooses between
 one grass feed, wander, rest and an optional pastime. It reads the ground
 speeds, walking radius, hunger and tiredness thresholds, optional day or
 night restriction, hold ranges in seconds and pastime interval in minutes.
@@ -96,8 +107,16 @@ hungry, `auto night` tired, `auto morning` rested and `auto idle` with
 a pastime due. These are inputs. Use `expect graze`, `expect sleep` or
 `expect wallow` to check the actual action reaches its hold, and
 `expect awake` to check the animal has stood up. A failed expectation
-stops setup after 600 ticks. Inspect `notice`, `mob.behaviour` and
-`mob.reason` in the review state. Replay creates a fresh animal.
+stops setup after 600 ticks. `"mob": "<id>"` in a scene names its animal,
+the bison without one. `lab-review/decisions.jsonl` has every change of
+`behaviour` and `reason` with its tick in the scene. Replay creates a
+fresh animal.
+
+`expect` needs the mob to have a clip of that name. `behaves <behaviour>`
+waits for the routine's choice instead, so it also works for a mob without
+a clip for it (the musk ox has none for `alert`). The lab's own scenes
+follow the bison's habits: a mob that rests at other hours (musk ox,
+horse, red deer) fails `routine`. Write that mob its own scene.
 
 For example, with `auto day` hunger starts at 0.8. Raising
 `behaviours.graze.starts.hunger_above` above that should postpone
@@ -105,7 +124,7 @@ feeding. A unit test can compare choices at exactly the same inputs.
 The in-game hunger drive continues to rise while the animal waits.
 
 For threats, the `threat-*` scenes put a stand-in wolf ahead of the
-bison (`threat 20`), walk it in or out (`approach 7`, `retreat 22`), let it
+animal (`threat 20`), walk it in or out (`approach 7`, `retreat 22`), let it
 bite (`hit`) or take it away (`remove`). `neighbour 5` puts a sheep, which
-is no threat. `expect alert`, `expect warn` and `expect attack` wait for
+is no threat. `behaves alert`, `expect warn` and `expect attack` wait for
 each response, and `expect calm` waits until none runs.

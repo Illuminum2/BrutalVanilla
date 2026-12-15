@@ -62,13 +62,8 @@ sends = ""
 
 [behaviours.flee]
 move = { gait = "run" }         # a quick sprawled trot to the water
+then = { gait = "swim" }        # dives
 starts = { any = [{ threat_within = 12 }, { hurt = 5 }] }
-sends = ""
-
-[behaviours.flee_in_water]
-template = "flee"
-move = { gait = "swim" }        # dives
-starts = { all = [{ in_zone = "water" }, { any = [{ threat_within = 8 }, { hurt = 5 }] }] }
 sends = ""
 
 [behaviours.dig_burrow]
@@ -79,7 +74,7 @@ hold = [10, 30]
 starts = { all = [{ idle = true }, { now_and_then = 30 }] }
 
 [behaviours.sleep]
-hold = { action = "sleep" }     # curled, tail folded under
+lie = { action = "sleep" }      # curled, tail folded under
 at = "burrow"
 starts = { all = [{ tired_above = 0.6 }, { time_is = "day" }] }
 

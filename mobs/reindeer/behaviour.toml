@@ -73,7 +73,7 @@ range = 256                     # estimate
 starts = { all = [{ season = "migration" }, { idle = true }] }
 
 [behaviours.sleep]
-hold = { action = "sleep" }
+lie = { action = "sleep" }
 
 [behaviours.fight_rival]
 template = "interact"

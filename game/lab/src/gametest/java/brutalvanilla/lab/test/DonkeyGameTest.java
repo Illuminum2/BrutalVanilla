@@ -27,13 +27,13 @@ public final class DonkeyGameTest {
 		Grazer donkey = spawn(helper, Blocks.GRASS_BLOCK, "morning");
 		Vec3[] from = {null};
 		helper.startSequence()
-				.thenWaitUntil(() -> helper.assertTrue(donkey.routine().behaviour().equals("wander"),
-						"not wandering: " + donkey.routine().reason()))
+				.thenWaitUntil(() -> helper.assertTrue(donkey.behaviour().equals("wander"),
+						"not wandering: " + donkey.reason()))
 				.thenExecuteAfter(10, () -> from[0] = donkey.position())
 				.thenExecuteAfter(20, () -> {
 					double speed = Math.hypot(donkey.getX() - from[0].x, donkey.getZ() - from[0].z);
 					helper.assertTrue(Math.abs(speed - WALK) <= SPEED_TOLERANCE, "wandered at " + speed + " blocks/s");
-					helper.assertTrue(donkey.routine().gait().equals("walk"), "gait " + donkey.routine().gait());
+					helper.assertTrue(donkey.gait().equals("walk"), "gait " + donkey.gait());
 				})
 				.thenSucceed();
 	}

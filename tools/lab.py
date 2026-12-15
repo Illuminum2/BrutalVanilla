@@ -1,19 +1,27 @@
-"""The lab's review, from the agent's side: python tools/lab.py state|notes|scenes ... (see --help).
+"""The lab's review, from the agent's side: python tools/lab.py state|notes|scenes|run ... (see --help).
 
 The lab (game/lab, run with ./gradlew :lab:runClient) keeps its review in <game dir>/lab-review/: the tester's
 answers, notes and ships in feedback.jsonl, the review's state now in state.json, and the agent's scenes, if any, in
-scenes.json. This tool reads the first two and installs the third, checked with the lab's own rules.
+scenes.json. This tool reads the first two and installs the third, checked with the lab's own rules. It also runs scenes
+without the game's window, printing what the animal chose and whether each scene's expectations held.
 """
 import argparse
 import json
+import os
 import re
+import subprocess
 import sys
 import time
 from pathlib import Path
 
+from ground_plan import compile_plan
+
 ROOT = Path(__file__).resolve().parents[1]
 GAME_DIR = ROOT / "game" / "lab" / "run"
-PLAY = ROOT / "mobs" / "bison" / "bison.play.json"
+DEFAULT_SCENES = ROOT / "game/lab/src/main/resources/brutalvanilla/lab/scenes.json"
+RUN_FOLDER = ROOT / "game/lab/build/run/gameTest/lab-review-test/given"     # ReviewGameTest.givenScenes
+DEFAULT_MOB = "bison"
+KINDS = ["art", "behaviour"]
 FOLDER = "lab-review"
 SEEN = "notes.seen"           # the agent's marker in the folder: how many feedback lines it has seen
 WAIT_MINUTES = 1.5            # under the two minutes after which agent shells (Claude Code's) stop a command
@@ -22,7 +30,7 @@ POLL_SECONDS = 0.5
 
 # The lab's rules for a scene file (game/lab: Scene, Stage, Step); keep the two in step.
 WORD = re.compile(r"[a-z0-9_.-]+")
-SCENE_FIELDS = {"id", "title", "what", "stage", "setup", "questions", "camera"}
+SCENE_FIELDS = {"id", "title", "what", "stage", "setup", "questions", "camera", "mob"}
 QUESTION_FIELDS = {"id", "text"}
 CAMERAS = ["side", "front", "back", "above"]
 PHASES = ["none", "in", "hold", "out", "hurried"]
@@ -42,10 +50,40 @@ class SceneError(ValueError):
     """A scene file the lab would refuse; the message starts with where the problem is."""
 
 
-def actions() -> list[str]:
-    """The bison's actions, from its play data."""
-    clips = json.loads(PLAY.read_text(encoding="utf-8"))["clips"]
-    return [name for name, clip in clips.items() if clip.get("play") == "action"]
+def clips(mob: str, at: str) -> dict[str, str]:
+    """How each of a lab mob's clips plays, by name; SceneError for a mob the lab does not have."""
+    play = ROOT / "mobs" / mob / f"{mob}.play.json"
+    if not play.exists() or not (play.parent / "behaviour.toml").exists():
+        raise SceneError(f"{at}: no lab mob {mob}: it needs play data and a behaviour plan")
+    try:
+        compile_plan(ROOT, mob)
+    except ValueError as e:
+        raise SceneError(f"{at}: no lab mob {mob}: its plan does not compile: {e}") from e
+    return {name: clip.get("play") for name, clip in json.loads(play.read_text(encoding="utf-8"))["clips"].items()}
+
+
+def kind(scene: dict) -> str:
+    """A scene is about behaviour if its setup lets the animal's routine decide, else about the art."""
+    return "behaviour" if any(step.split()[0] == "auto" for step in scene.get("setup", [])) else "art"
+
+
+def own_scenes(of_kind: str | None, mob: str) -> tuple[list[dict], list[str]]:
+    """The lab's own scenes of a kind for a mob, and why each of the others cannot run on it."""
+    chosen, left_out = [], []
+    clips(mob, "--mob")
+    plan = compile_plan(ROOT, mob)[0]
+    for scene in json.loads(DEFAULT_SCENES.read_text(encoding="utf-8")):
+        if of_kind not in (None, kind(scene)):
+            continue
+        scene["mob"] = mob
+        if "threats" not in plan and any(step.split()[0] == "threat" for step in scene.get("setup", [])):
+            left_out.append(f"{scene['id']}: the lab runs no threat response of {mob}")
+            continue
+        try:
+            chosen += check_scenes(json.dumps([scene]), scene["id"])
+        except SceneError as e:
+            left_out.append(str(e))
+    return chosen, left_out
 
 
 def check_scenes(text: str, where: str) -> list[dict]:
@@ -56,7 +94,7 @@ def check_scenes(text: str, where: str) -> list[dict]:
         raise SceneError(f"{where}: not JSON: {e}") from e
     if not isinstance(scenes, list) or not scenes:
         raise SceneError(f"{where}: must be a list of at least one scene")
-    known = actions()
+    known = {}
     ids = set()
     for n, scene in enumerate(scenes, 1):
         at = f"{where}, scene {n}"
@@ -68,12 +106,15 @@ def check_scenes(text: str, where: str) -> list[dict]:
         at += f" ({scene_id})"
         _text(scene, "title", at)
         _text(scene, "what", at)
+        mob = _word(scene, "mob", at) if "mob" in scene else DEFAULT_MOB
+        if mob not in known:
+            known[mob] = clips(mob, at)
         for item, item_at in _list(scene, "stage", at, False):
             _piece(item, item_at)
         for item, item_at in _list(scene, "setup", at, False):
             if not isinstance(item, str) or not item.strip():
                 raise SceneError(f"{item_at} must be a text")
-            _step(item, item_at, known)
+            _step(item, item_at, known[mob])
         question_ids = set()
         for item, item_at in _list(scene, "questions", at, True):
             _object(item, item_at, QUESTION_FIELDS)
@@ -137,7 +178,8 @@ def _piece(value, at: str) -> None:
             raise SceneError(f"{at}: {param} must be from {least} to {most} in steps of {step}, was {number}")
 
 
-def _step(text: str, at: str, known: list[str]) -> None:
+def _step(text: str, at: str, mob_clips: dict[str, str]) -> None:
+    known = [name for name, play in mob_clips.items() if play == "action"]
     words = text.split()
     verb, argument = words[0], words[1] if len(words) == 2 else ""
     if len(words) > 2:
@@ -150,7 +192,11 @@ def _step(text: str, at: str, known: list[str]) -> None:
         valid = _non_negative(argument) and 1 <= float(argument) <= STAND_IN_RANGE
     elif verb in ("hit", "remove"):
         valid = not argument
-    elif verb in GAITS or verb == "hurry":
+    elif verb == "behaves":
+        valid = bool(re.fullmatch(r"[a-z][a-z0-9_]*", argument))
+    elif verb in GAITS:
+        valid = mob_clips.get(verb) == "gait" and (not argument or _non_negative(argument))
+    elif verb == "hurry":
         valid = not argument or _non_negative(argument)
     elif verb in ("start", "play"):
         valid = argument in known
@@ -188,8 +234,9 @@ def state(folder: Path) -> int:
         print(f"Question {question['number']} / {question['count']}: {question['id']}: {question['text']}")
     else:
         print("All questions of this scene are answered.")
-    print(f"Bison: action {mob['action']}, phase {mob['phase']}, gait {mob['gait']}, box {mob['boxHeight']}"
+    print(f"{mob.get('mob', DEFAULT_MOB)}: action {mob['action']}, phase {mob['phase']}, gait {mob['gait']}, box {mob['boxHeight']}"
           + ("" if s["setUp"] else " (setting up)"))
+    print(f"Chose {mob['behaviour']}: {mob['reason']}")
     print(f"Answered {s['answered']}, open {s['open']}" + (", SHIPPED" if s["shipped"] else ""))
     print(f"Scenes: {s['scenes']['source']}" + (f"; BROKEN FILE: {s['scenes']['error']}"
                                                  if s["scenes"]["error"] else ""))
@@ -237,17 +284,63 @@ def _seen(folder: Path) -> int:
 
 def _describe(entry: dict) -> str:
     mob = entry["mob"]
-    bison = f"(bison: {mob['action']}, {mob['phase']}, {mob['gait']}, box {mob['boxHeight']})"
+    animal = f"({mob.get('mob', DEFAULT_MOB)}: {mob['action']}, {mob['phase']}, {mob['gait']}, box {mob['boxHeight']})"
     where = entry["scene"] + (f"/{entry['question']}" if entry["question"] else "")
     if entry["kind"] == "ship":
         return f"{entry['time']} SHIPPED by {entry['player']}: the tester is done with this round."
     if entry["kind"] == "answer":
-        return f"{entry['time']} {where}: {entry['answer'].upper()} to \"{entry['text']}\" {bison}"
+        return f"{entry['time']} {where}: {entry['answer'].upper()} to \"{entry['text']}\" {animal}"
     about = f" on \"{entry['text']}\"" if entry["text"] else ""
-    return f"{entry['time']} {where}: NOTE{about}: {entry['note']} {bison}"
+    return f"{entry['time']} {where}: NOTE{about}: {entry['note']} {animal}"
 
 
-def scenes(folder: Path, file: str | None, default: bool) -> int:
+def run(file: str | None, of_kind: str | None, mob: str, verbose: bool) -> int:
+    """Runs scenes in the lab's test server and prints each one's decisions and whether its expectations held."""
+    if file:
+        text = Path(file).read_text(encoding="utf-8")
+        try:
+            chosen = check_scenes(text, Path(file).name)
+        except SceneError as e:
+            print(f"Not run: {e}")
+            return 1
+    else:
+        try:
+            chosen, left_out = own_scenes(of_kind, mob)
+        except SceneError as e:
+            print(f"Not run: {e}")
+            return 1
+        for reason in left_out:
+            print(f"LEFT OUT {reason}")
+        if not chosen:
+            return 1
+    outcomes = RUN_FOLDER / "outcomes.jsonl"
+    outcomes.unlink(missing_ok=True)
+    given = ROOT / "game/lab/build/given-scenes.json"
+    given.parent.mkdir(parents=True, exist_ok=True)
+    given.write_text(json.dumps(chosen), encoding="utf-8")
+    gradle = subprocess.run([str(ROOT / "game" / ("gradlew.bat" if os.name == "nt" else "gradlew")), ":lab:runGameTest"],
+                            cwd=ROOT / "game", env=dict(os.environ, LAB_SCENES=str(given)),
+                            capture_output=True, text=True)
+    if not outcomes.exists():
+        print("The scenes did not run. The end of the build's output:")
+        print("\n".join((gradle.stdout + gradle.stderr).splitlines()[-40:]))
+        return 1
+    decisions = [json.loads(line) for line in (RUN_FOLDER / "decisions.jsonl").read_text("utf-8").splitlines()]
+    failed = 0
+    for line in outcomes.read_text(encoding="utf-8").splitlines():
+        outcome = json.loads(line)
+        failed += outcome["failure"] is not None
+        print(f"{'FAILED' if outcome['failure'] else 'ok'} {outcome['mob']} {outcome['scene']}")
+        for d in decisions if verbose or outcome["failure"] else []:
+            if d["scene"] == outcome["scene"]:
+                print(f"  {d['tick'] / 20:6.1f} s  {d['behaviour']}: {d['reason']}")
+        if outcome["failure"]:
+            print(f"  {outcome['failure']}")
+    print(f"{len(chosen) - failed} of {len(chosen)} scenes ok. Decisions: {RUN_FOLDER / 'decisions.jsonl'}")
+    return 1 if failed else 0
+
+
+def scenes(folder: Path, file: str | None, default: bool, of_kind: str | None, mob: str | None) -> int:
     target = folder / "scenes.json"
     if default:
         if target.exists():
@@ -256,10 +349,17 @@ def scenes(folder: Path, file: str | None, default: bool) -> int:
         else:
             print("The lab already shows its own scenes.")
         return 0
-    source = Path(file)
-    text = source.read_text(encoding="utf-8")
     try:
-        checked = check_scenes(text, source.name)
+        if file:
+            text = Path(file).read_text(encoding="utf-8")
+            checked = check_scenes(text, Path(file).name)
+        else:
+            checked, left_out = own_scenes(of_kind, mob or DEFAULT_MOB)
+            text = json.dumps(checked, indent=2)
+            for reason in left_out:
+                print(f"LEFT OUT {reason}")
+            if not checked:
+                return 1
     except SceneError as e:
         print(f"Not installed: {e}")
         return 1
@@ -281,16 +381,32 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--timeout", type=float, default=WAIT_MINUTES,
                    help=f"with --wait: minutes (default {WAIT_MINUTES:g}); then NOTHING YET, exit {NOTHING_YET}")
     p = sub.add_parser("scenes", help="check a scene file and install it for the lab, or go back to the lab's own")
-    group = p.add_mutually_exclusive_group(required=True)
+    _own_scenes_arguments(p)
+    group = p.add_mutually_exclusive_group()
     group.add_argument("file", nargs="?", help="the scene file to check and install")
     group.add_argument("--default", action="store_true", help="remove the installed file")
+    p = sub.add_parser("run", help="run scenes without the game's window (Java 25) and print what the animal chose")
+    p.add_argument("file", nargs="?", help="the scene file to run; without one, the lab's own scenes")
+    p.add_argument("--verbose", action="store_true", help="print the decisions of passing scenes too")
+    _own_scenes_arguments(p)
     args = parser.parse_args(argv)
+    if args.command in ("scenes", "run") and args.file and (args.kind or args.mob):
+        parser.error("--kind and --mob choose from the lab's own scenes, not from a file")
+    if args.command == "scenes" and not (args.file or args.default or args.kind or args.mob):
+        parser.error("name a scene file, or use --kind, --mob or --default")
     folder = args.game / FOLDER
     if args.command == "state":
         return state(folder)
     if args.command == "notes":
         return notes(folder, args.wait, args.timeout)
-    return scenes(folder, args.file, args.default)
+    if args.command == "run":
+        return run(args.file, args.kind, args.mob or DEFAULT_MOB, args.verbose)
+    return scenes(folder, args.file, args.default, args.kind, args.mob)
+
+
+def _own_scenes_arguments(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("--kind", choices=KINDS, help="only the lab's own scenes about this")
+    parser.add_argument("--mob", help=f"run the lab's own scenes on this mob (default {DEFAULT_MOB})")
 
 
 if __name__ == "__main__":

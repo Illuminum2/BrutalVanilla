@@ -44,7 +44,7 @@ What the idea leaves open, or what the real animal does differently:
 | `leg_left` | 0.00 | 0.60 |
 | `leg_right` | 0.50 | 0.60 |
 
-Run: same phases, duty factor about 0.35.
+Run: same phases, duty factor about 0.30, about 2.2 cycles a second.
 
 With the step: the body rocks a little over the planted foot; the neck bobs forward slightly; the tail plumes and wings follow late and small.
 

@@ -100,7 +100,7 @@ hold = [10, 40]
 starts = { all = [{ idle = true }, { now_and_then = 15 }] }
 
 [behaviours.sleep]
-hold = { action = "sleep" }
+lie = { action = "sleep" }
 at = "cover"                    # estimate: a nest of grass in thick cover
 starts = { all = [{ tired_above = 0.6 }, { time_is = "day" }] }
 
