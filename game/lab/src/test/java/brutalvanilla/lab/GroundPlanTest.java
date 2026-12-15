@@ -30,7 +30,7 @@ class GroundPlanTest {
 		assertNull(later.choose(0.8, 0, false, true, false));
 	}
 
-	/** The bison's plan: alert within 16, warn within 10, charge 4 s after a warning or 5 s after a hit, up to 16. */
+	/** The bison's plan: alert within 16, warn within 10, charge 1 s after a warning or 5 s after a hit, up to 16. */
 	@Test
 	void threatResponsesByDistanceWarningAndHit() {
 		double none = Double.POSITIVE_INFINITY;
@@ -40,8 +40,8 @@ class GroundPlanTest {
 		assertEquals(Response.ALERT, PLAN.respond(15, 0, never, false, false, 0, false));
 		assertEquals(Response.ALERT, PLAN.respond(none, never, never, true, false, 0, false), "a neighbour's alarm");
 		assertEquals(Response.WARN, PLAN.respond(9, 0, never, false, false, 0, true));
-		assertEquals(Response.ALERT, PLAN.respond(9, 0, never, false, true, 79, true), "warned, not yet stayed");
-		assertEquals(Response.DEFEND, PLAN.respond(9, 0, never, false, true, 80, true), "stayed 4 s");
+		assertEquals(Response.ALERT, PLAN.respond(9, 0, never, false, true, 19, true), "warned, not yet stayed");
+		assertEquals(Response.DEFEND, PLAN.respond(9, 0, never, false, true, 20, true), "stayed 1 s");
 		assertEquals(Response.DEFEND, PLAN.respond(15, 0, 99, false, false, 0, true), "hit 5 s ago");
 		assertEquals(Response.ALERT, PLAN.respond(17, 0, 0, false, false, 0, true), "hit, but beyond 16");
 		assertEquals(Response.ALERT, PLAN.respond(none, 199, never, false, false, 0, true), "watching the last place");

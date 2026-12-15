@@ -31,7 +31,7 @@ class GroundPlanTests(unittest.TestCase):
     def test_threat_responses_and_wake_come_from_the_plan(self):
         routines, deferred = ground_plan.compile_plan(ROOT, "bison")
         self.assertIn('new Alert("alert", "alert", 16, true, true, 200)', routines["threats"])
-        self.assertIn('new Defend("defend", "attack", 8.2F, 80, 100, 16)', routines["threats"])
+        self.assertIn('new Defend("defend", "attack", 8.2F, 20, 100, 16)', routines["threats"])
         self.assertIn("Time.NIGHT, true, 0.6)", routines["rest"])
         self.assertNotIn("defend", deferred)
         _, deferred = ground_plan.compile_plan(ROOT, "red_deer")

@@ -398,14 +398,21 @@ public final class GroundRoutine {
 					mob.start(warn.clip());
 				}
 			}
-			case DEFEND -> defend(threats.defend(), target, action);
+			case DEFEND -> {
+				if (defend(threats.defend(), target, action)) {
+					think(threats);
+				}
+			}
 		}
 	}
 
-	/** Out of any other action, run at the threat, then one strike; a new warning before the next. */
-	private void defend(GroundPlan.Defend defend, @Nullable LivingEntity target, @Nullable Clip action) {
+	/**
+	 * Out of any other action, run at the threat, then one strike; a new warning before the next. True once the
+	 * strike is over, so the next response is chosen at once (no alert in between).
+	 */
+	private boolean defend(GroundPlan.Defend defend, @Nullable LivingEntity target, @Nullable Clip action) {
 		if (action != null && action.name().equals(defend.strike())) {
-			return;
+			return false;
 		}
 		if (struck) {
 			struck = false;
@@ -413,14 +420,14 @@ public final class GroundRoutine {
 			stayed = 0;
 			answeredHit = mob.getLastHurtByMobTimestamp();
 			response = Response.ALERT;
-			return;
+			return true;
 		}
 		if (action != null) {
 			mob.hurry(MobAnimation.DEFAULT_HURRY);
-			return;
+			return false;
 		}
 		if (target == null) {
-			return;
+			return false;
 		}
 		if (mob.distanceTo(target) <= reach(target)) {
 			mob.stopMove();
@@ -430,6 +437,7 @@ public final class GroundRoutine {
 		} else if (!mob.isMoving() || mob.tickCount % THINK == 0) {
 			mob.move(target.position(), defend.speed());
 		}
+		return false;
 	}
 
 	/** Centre to centre, where the strike's travel meets the other's side. */
