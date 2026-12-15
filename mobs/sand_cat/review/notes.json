@@ -41,6 +41,14 @@
       "kind": "update",
       "stage": "animated",
       "text": "Re-time the run to its plan speed (7.3 blocks/s), as listed in #253"
+    },
+    {
+      "at": "2026-12-15T14:12:56Z",
+      "committed": "2026-12-15T14:13:57Z",
+      "kind": "ship",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "animated"
     }
   ],
   "mob": "sand_cat",
