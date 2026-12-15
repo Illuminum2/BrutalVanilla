@@ -367,3 +367,10 @@ None approved by the owner yet.
 None called good by the owner yet.
 
 None approved yet.
+
+- **Timed to the plan's speed** (badger, 2026-12-15, #266): the walk's
+  length is its stride over `behaviour.toml`'s walking speed (0.19 / 0.5 =
+  0.38 s), so the page plays it as the game does at that speed, and the
+  game picks walk or run by the clips' natural speeds (stride / length).
+  Swing 18 -> 24 degrees on 2-texel legs: 3.6 -> 2.6 steps a second at 0.5
+  blocks/s; slide 0.04, sink 0.01 texel.
