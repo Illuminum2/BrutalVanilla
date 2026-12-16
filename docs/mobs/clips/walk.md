@@ -383,6 +383,13 @@ Nothing yet.
   lifting fore foot by 0.28 texel (`joints`), slide 0.02, sink 0.01.
   Set each gait's length to its stride over the plan's speed.
 
+- **A hock read as a knee bent the wrong way** (mule, 2026-12): on a
+  hind leg of two plain columns jointed at the hock (y 8), the hock
+  flexing hoof-forward in the swing (+25 degrees) looked like a knee
+  bending backwards to the reviewer. It is right for every hoofed
+  animal (the stifle, the forward-bending joint, sits up in the flank).
+  Say so in the hand-over before the reviewer asks.
+
 ## Examples
 
 None the owner has called good yet. The domestic cat's
