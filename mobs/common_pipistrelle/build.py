@@ -229,4 +229,5 @@ def build(form=None):
     roost(mob)
     ear_flick(mob)
     mob.add_texture(mob.name, texture.paint(mob))
+    mob.add_texture(f"{mob.name}_blink", texture.paint(mob, blink=True))
     return mob
