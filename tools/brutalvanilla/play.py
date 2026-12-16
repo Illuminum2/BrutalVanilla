@@ -25,7 +25,7 @@ LOOP_MODE = {"base": "loop", "gait": "loop", "action": "once", "gesture": "once"
 # (its claims in [play] add to it); base is no longer written (it is accepted with a warning).
 KEYS = {"loop": ("action",), "base": ("action",), "claims": ("action", "gait"),
         "marks": ("base", "gait", "action", "gesture", "ambient"), "every": ("gesture",), "travel": ("action",),
-        "hurry": ("action",), "height": ("action",)}
+        "hurry": ("action",), "height": ("action",), "hit": ("action",)}
 CHANNELS = ("rotation", "position", "scale")
 UNITS = {"rotation": "degrees", "position": "texels", "scale": "of scale"}
 # Rest at the ends is exact up to the rounding of written keys; a loop section closes within what
@@ -55,8 +55,14 @@ HIT_REACH = 0.9
 
 
 def check_hit(add, card: dict) -> None:
-    """The card's [hit] table, against the rules of docs/mobs/hitboxes.md; `add(what, fix)` reports. Parts that
-    break a rule are dropped from the card, so the play data never carries them."""
+    """The card's [hit] table and the places its actions give the parts ([play] hit), against the rules of
+    docs/mobs/hitboxes.md; `add(what, fix)` reports. Parts and places that break a rule are dropped from the card,
+    so the play data never carries them."""
+    _check_parts(add, card)
+    _check_held(add, card)
+
+
+def _check_parts(add, card: dict) -> None:
     table = card.get("hit")
     if table is None:
         return
@@ -79,6 +85,37 @@ def check_hit(add, card: dict) -> None:
         if problem:
             add(f"[hit] '{name}' {problem[0]}", problem[1])
             table.pop(name)
+
+
+def _check_held(add, card: dict) -> None:
+    """[play] hit: a [hit] part's place while an action holds, the card's part with the keys given changed. It
+    is checked as a part of [hit] is, against the height the action holds at."""
+    table = card.get("hit") or {}
+    size = card.get("size")
+    sized = isinstance(size, dict) and set(size) == {"length", "height", "width"} and all(
+        _number(v) and v > 0 for v in size.values())
+    plays = card.get("play")
+    for action, spec in (plays.items() if isinstance(plays, dict) else ()):
+        if not isinstance(spec, dict) or "hit" not in spec:
+            continue
+        if "loop" not in spec:
+            add(f"[play] '{action}' has hit, but no loop section",
+                "A part's place holds while the action holds: mark the loop, or remove hit")
+            spec.pop("hit")
+            continue
+        held = dict(size, height=spec.get("height", size["height"])) if sized else None
+        for name in list(spec["hit"]):
+            if name not in table:
+                add(f"[play] '{action}' hit names '{name}', which is not a part of [hit]",
+                    "Name a part of the card's [hit] (docs/mobs/hitboxes.md#head-down)")
+                spec["hit"].pop(name)
+                continue
+            problem = _hit_problem({**table[name], **spec["hit"][name]}, held)
+            if problem:
+                add(f"[play] '{action}' hit '{name}' {problem[0]}", problem[1])
+                spec["hit"].pop(name)
+        if not spec["hit"]:
+            spec.pop("hit")
 
 
 def _hit_problem(part, size: dict | None):
@@ -146,6 +183,10 @@ SHAPES = {
               and 0 <= v["from"] < v["to"] and v["least"] > 0,
               "{ from = <s>, to = <s>, least = <s> }, 0 <= from < to, least above 0"),
     "height": (lambda v: _number(v) and v > 0, "the height in blocks while the action holds, above 0"),
+    "hit": (lambda v: isinstance(v, dict) and v and all(
+        isinstance(p, dict) and p and set(p) <= set(HIT_KEYS) and all(map(_number, p.values())) for p in v.values()),
+        "a table of part = { bottom = .., top = .. }: a [hit] part's place while the action holds, any of "
+        + ", ".join(HIT_KEYS)),
 }
 
 
@@ -500,6 +541,9 @@ def play_data(mob_id: str, card: dict, model, vocabulary: dict) -> dict:
         for key in ("marks", "travel", "hurry", "height"):
             if key in spec:
                 data[key] = spec[key]
+        held = {n: {**card["hit"][n], **part} for n, part in spec.get("hit", {}).items() if n in card.get("hit", {})}
+        if held:
+            data["hit"] = held
         if play in ("gesture", "ambient") and data["parts"]:
             data["anchor"] = anchor(model, data["parts"])
         if "every" in spec:

@@ -43,6 +43,10 @@ public final class HitShapeGameTest {
 	/** At the head's height, and at the rump's. */
 	private static final double HEAD_HEIGHT = 1.2;
 	private static final double RUMP_HEIGHT = 1.1;
+	/** At the grazing head's height: the card's graze puts the head part from 0.05 to 1.0 while it holds. */
+	private static final double GRAZING_HEIGHT = 0.5;
+	/** Ticks of graze well into its loop section (1.35 s to 3.75 s). */
+	private static final int GRAZE_HOLDING = 60;
 	private static final float EPSILON = 1e-4F;
 	/** Ticks of sleep before its loop section (4.0 s) is reached: still on its way down. */
 	private static final int SLEEP_GOING_DOWN = 70;
@@ -88,6 +92,33 @@ public final class HitShapeGameTest {
 			assertHeight(helper, bison, 1.8F, "while graze holds");
 			helper.succeed();
 		});
+	}
+
+	/**
+	 * While graze holds, a pick across at the grazing head's height hits and one at the standing head's height misses;
+	 * once released, the head part is back at standing height.
+	 */
+	@GameTest(maxTicks = 100)
+	public void headPartFollowsTheGrazingHead(GameTestHelper helper) {
+		Bison bison = spawn(helper);
+		Entity viewer = helper.spawn(EntityTypes.ARMOR_STAND, new Vec3(0.5, 2.0, 0.5));
+		bison.start("graze");
+		helper.startSequence()
+				.thenExecuteAfter(GRAZE_HOLDING, () -> {
+					helper.assertTrue(bison.phase() == Phase.HOLD, "graze not holding but " + bison.phase());
+					helper.assertTrue(pickAcross(helper, viewer, HEAD, GRAZING_HEIGHT) == bison,
+							"the pick at the grazing head missed");
+					helper.assertTrue(pickAcross(helper, viewer, HEAD, HEAD_HEIGHT) == null,
+							"the pick at the standing head's height hit while grazing");
+					bison.release();
+				})
+				.thenExecuteAfter(1, () -> {
+					helper.assertTrue(pickAcross(helper, viewer, HEAD, HEAD_HEIGHT) == bison,
+							"the pick at the head missed after the release");
+					helper.assertTrue(pickAcross(helper, viewer, HEAD, GRAZING_HEIGHT) == null,
+							"the pick under the head hit after the release");
+				})
+				.thenSucceed();
 	}
 
 	/** Released under a slab that leaves room lying but not standing, the box stays low until the slab is gone. */

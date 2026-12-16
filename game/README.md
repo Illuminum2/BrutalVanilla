@@ -78,6 +78,11 @@ mob. How to shape them is in [hitboxes](../docs/mobs/hitboxes.md).
   soon as the standing box is free of blocks; until then it stays low and
   tries again each tick. The parts come down by as much as the box, stopping
   at the ground, so none sticks up out of the lying body.
+- **A part moved while an action holds**: an action with `hit` in `[play]`
+  (the bison's graze and warn lower the head part) gives that part its own
+  place when its hold starts and its standing place back when the action
+  leaves the hold. The server sets it on the phase event and syncs it to
+  clients; it is never placed per tick, and not lowered with the box.
 
 Setting up a mob: keep `public static final BodyShape SHAPE =
 BodyShape.of(<Mob>Play.SIZE, <Mob>Play.HIT, <Mob>Play.CLIPS)`, size the entity

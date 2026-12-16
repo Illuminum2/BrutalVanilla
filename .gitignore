@@ -28,3 +28,6 @@ game/**/build/
 game/**/run/
 game/**/logs/
 game/.kotlin/
+
+# graphify knowledge graph (local)
+graphify-out/

@@ -85,6 +85,59 @@ class Rules(unittest.TestCase):
         self.assertEqual(problems({"tail": tail}, size)[0], [])
 
 
+class HeadDown(unittest.TestCase):
+    """[play] hit: a part's place while an action holds, the card's part with the keys given changed."""
+
+    def held(self, spec, hit=None):
+        card = {"size": dict(BISON), "hit": hit if hit is not None else {"head": dict(HEAD)},
+                "play": {"graze": {"loop": [1.0, 2.0], **spec}}}
+        found = []
+        play.check_hit(lambda what, fix: found.append(what), card)
+        return found, card["play"]["graze"].get("hit")
+
+    def test_grazing_head_passes(self):
+        self.assertEqual(self.held({"hit": {"head": {"bottom": 0.05, "top": 1.0}}}),
+                         ([], {"head": {"bottom": 0.05, "top": 1.0}}))
+
+    def test_unknown_key_is_refused(self):
+        card = {"play": {"graze": {"hit": {"head": {"high": 1.0}}}}}
+        found = []
+        play.check_table(lambda what, fix: found.append(what), card)
+        self.assertEqual(found, ["[play] 'graze' hit is {'head': {'high': 1.0}}"])
+
+    def test_names_a_part_of_hit(self):
+        self.assertEqual(self.held({"hit": {"neck": {"top": 1.0}}}),
+                         (["[play] 'graze' hit names 'neck', which is not a part of [hit]"], None))
+        self.assertEqual(self.held({"hit": {"head": {"top": 1.0}}}, hit={})[0],
+                         ["[play] 'graze' hit names 'head', which is not a part of [hit]"])
+
+    def test_needs_a_loop(self):
+        card = {"size": dict(BISON), "hit": {"head": dict(HEAD)}, "play": {"attack": {"hit": {"head": {"top": 1}}}}}
+        found = []
+        play.check_hit(lambda what, fix: found.append(what), card)
+        self.assertEqual(found, ["[play] 'attack' has hit, but no loop section"])
+        self.assertNotIn("hit", card["play"]["attack"])
+
+    def test_merged_part_keeps_the_rules(self):
+        self.assertIn("0.3 high", self.held({"hit": {"head": {"bottom": 0.7, "top": 1.0}}})[0][0])
+        # Lying at 1.2, the part's top must stay within the lowered box.
+        self.assertIn("above the collision box (1.2)", self.held({"height": 1.2, "hit": {"head": {"top": 1.3}}})[0][0])
+
+    def test_play_data_carries_the_whole_part(self):
+        bear = BearCopy()
+        self.addCleanup(bear.close)
+        bear.edit_card("[approved]", "[hit]\nhead = { along = 0.7, bottom = 0.6, top = 1.4, width = 0.8, "
+                       "length = 0.7 }\n\n[approved]")
+        card = tomllib.loads(bear.card())
+        vocabulary = tomllib.loads((bear.root / check.VOCABULARY).read_text(encoding="utf-8"))
+        model = bbmodel.load(bear.folder / "bear.bbmodel")
+        card["play"] = {"rear": {"loop": [0.5, 1.0], "hit": {"head": {"bottom": 0.1, "top": 0.9}}}}
+        play.check_hit(lambda what, fix: self.fail(what), card)
+        data = play.play_data("bear", card, model, vocabulary)
+        self.assertEqual(data["clips"]["rear"]["hit"], {"head": {"along": 0.7, "bottom": 0.1, "top": 0.9,
+                                                                 "width": 0.8, "length": 0.7}})
+
+
 class OnTheCard(unittest.TestCase):
     def setUp(self):
         self.bear = BearCopy()
@@ -124,6 +177,13 @@ class Generated(unittest.TestCase):
         java = bb2java.emit_play({**self.PLAY, "hit": {"head": HEAD, "rump": RUMP}}, self.SPEC)
         self.assertIn('HIT = List.of(new PlayData.HitPart("head", 0.95F, 0.8F, 1.5F, 0.9F, 0.9F), '
                       'new PlayData.HitPart("rump", -0.7F, 0.7F, 1.45F, 0.9F, 0.6F));', java)
+
+    def test_clip_carries_its_held_parts(self):
+        clip = {"play": "action", "length": 4.0, "loops": False, "parts": [], "with": [], "loop": [1.0, 2.0],
+                "hit": {"head": {**HEAD, "bottom": 0.05, "top": 1.0}}}
+        java = bb2java.emit_play({**self.PLAY, "hit": {"head": HEAD}, "clips": {"graze": clip}}, self.SPEC)
+        self.assertIn('Float.NaN,\n            List.of(new PlayData.HitPart("head", 0.95F, 0.05F, 1.0F, 0.9F, 0.9F)));',
+                      java)
 
     def test_no_parts_is_an_empty_list(self):
         self.assertIn("HIT = List.of();", bb2java.emit_play(self.PLAY, self.SPEC))

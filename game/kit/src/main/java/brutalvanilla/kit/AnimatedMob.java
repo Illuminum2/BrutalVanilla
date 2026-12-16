@@ -47,8 +47,10 @@ import org.jspecify.annotations.Nullable;
  * <p>Shape: the mob's {@link BodyShape}. Its box is lowered to an action's height when the action's hold starts (the
  * {@link Phase#HOLD} phase) and stood up again when the hold ends, as a synched fraction of the standing height, so the
  * box changes only on phase events. Standing up waits until the standing box is free of blocks, so a mob never stands
- * up into one; until then it keeps the low box. The hit parts of a long body ({@link #hitParts}) are placed anew only
- * when the box or the body's facing changed since they were last asked for.
+ * up into one; until then it keeps the low box. An action that gives hit parts their own places (a head lowered to
+ * graze) moves them when its hold starts and back when it ends, synched as that action. The hit parts of a long body
+ * ({@link #hitParts}) are placed anew only when the box, the body's facing or that action changed since they were
+ * last asked for.
  *
  * <p>Saved: a held action with a loop section; on load it starts as already held, in its loop section, so the mob is
  * synched in it from its first tick and does not play the way in again.
@@ -73,6 +75,9 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 	/** The box's height as a fraction of the standing height: 1 standing, lower while an action with a height holds. */
 	private static final EntityDataAccessor<Float> DATA_HEIGHT_SCALE =
 			SynchedEntityData.defineId(AnimatedMob.class, EntityDataSerializers.FLOAT);
+	/** The action holding that gives hit parts their own places, as its index + 1; 0 for none. */
+	private static final EntityDataAccessor<Byte> DATA_PARTS_ACTION =
+			SynchedEntityData.defineId(AnimatedMob.class, EntityDataSerializers.BYTE);
 	/** A release, hurry or cut tick that has not happened. */
 	private static final long NEVER = -1;
 	private static final int NO_TARGET = -1;
@@ -89,6 +94,7 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 	private List<AABB> hitParts = List.of();
 	private @Nullable AABB partsBox;
 	private float partsYaw;
+	private byte partsAction;
 	private @Nullable AnimPlayer animPlayer;
 	private final Odometer odometer = new Odometer();
 	private float earLockWeight;
@@ -132,6 +138,7 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 		entityData.define(DATA_ACTION_EXIT, (byte) ActionState.Exit.AUTHORED.ordinal());
 		entityData.define(DATA_EAR_TARGET, NO_TARGET);
 		entityData.define(DATA_HEIGHT_SCALE, 1.0F);
+		entityData.define(DATA_PARTS_ACTION, (byte) 0);
 	}
 
 	@Override
@@ -629,8 +636,13 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 		}
 	}
 
-	/** Server: lowers the box while an action with a height holds, and stands it up in any other phase. */
+	/**
+	 * Server: lowers the box while an action with a height holds, and stands it up in any other phase; gives the hit
+	 * parts the places the action has for them while it holds, and their own in any other phase.
+	 */
 	private void shapeFor(Clip action, Phase phase) {
+		boolean moves = phase == Phase.HOLD && shape.movesParts(action.name());
+		entityData.set(DATA_PARTS_ACTION, (byte) (moves ? rig.indexOf(action) + 1 : 0));
 		float hold = phase == Phase.HOLD ? shape.holdHeight(action.name()) : Float.NaN;
 		if (Float.isNaN(hold)) {
 			standUp();
@@ -652,18 +664,22 @@ public abstract class AnimatedMob extends PathfinderMob implements MobAnimation 
 
 	/**
 	 * The hit-only parts of the shape (none for a short body), placed along the body's facing at the box's scale and
-	 * height ({@link BodyShape#place}). Placed anew only when the box or the body's facing changed since the last call.
+	 * height, where the action holding has them ({@link BodyShape#place}). Placed anew only when the box, the body's
+	 * facing or that action changed since the last call.
 	 */
 	public final List<AABB> hitParts() {
 		if (!shape.hasParts()) {
 			return List.of();
 		}
 		AABB box = getBoundingBox();
-		if (box != partsBox || yBodyRot != partsYaw) {
+		byte action = entityData.get(DATA_PARTS_ACTION);
+		if (box != partsBox || yBodyRot != partsYaw || action != partsAction) {
 			hitParts = shape.place((box.minX + box.maxX) / 2.0, box.minY, (box.minZ + box.maxZ) / 2.0, yBodyRot,
-					box.getXsize() / shape.side(), box.getYsize());
+					box.getXsize() / shape.side(), box.getYsize(),
+					action == 0 ? null : rig.clips().get(action - 1).name());
 			partsBox = box;
 			partsYaw = yBodyRot;
+			partsAction = action;
 		}
 		return hitParts;
 	}

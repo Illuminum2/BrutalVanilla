@@ -66,6 +66,9 @@ One line per part, at most two. The name is free (`head`, `rump`, `tail`).
 | `width` | Across the body |
 | `length` | Along the body |
 
+An action can move a part while it holds: `hit` in its `[play]` line
+([head down](#head-down)).
+
 `check` refuses:
 
 - more than two parts;
@@ -127,6 +130,29 @@ and keeps at least 0.5 of height. No part ever sticks up out of the lying
 body, because `top` is never above the standing box. The parts are moved
 when the hold starts and ends, never per tick.
 
+## Head down
+
+An action with a loop section can give a part its own place while it holds,
+with `hit` in its `[play]` line. Give only the keys that change; the others
+stay as `[hit]` has them:
+
+```toml
+graze = { loop = [1.35, 3.75], claims = ["head"], hit = { head = { bottom = 0.05, top = 1.0 } } }
+```
+
+The game moves the part when the hold starts and back when the action
+leaves the hold (a release, a hurry or a cut), never per tick, so measure
+the part in the hold: where the head's cubes lie through the loop section
+(in Blockbench, at a few of its frames), rounded to the nearest 0.05. The
+ways in and out keep the standing place. `check` holds the part to the rules of
+`[hit]`, with the action's `height` as the box's height if it has one,
+and refuses a `hit` on an action without a loop section or naming a part
+`[hit]` lacks. A part placed this way lies as written: it does not come
+down with a lowered box.
+
+A gait cannot move a part. The bison's run carries its head 0.1 below its
+part, which is close enough.
+
 ## What not to do
 
 - **No boxes for legs, tails, wings, horns, ears, beards.** They are thin and
@@ -152,6 +178,7 @@ when the hold starts and ends, never per tick.
 | Hitting the head | A hit on the head lands; just past it, or under it between chin and ground, misses |
 | Hitting the rump | A hit on the rump lands; just past it misses |
 | Asleep, Wallowing | The cyan box is down at the lying body; the orange boxes came down with it, none sticking up |
+| Grazing, Warning | The front orange box sits on the lowered head; a hit on it lands, one where the head stood misses |
 | Walking | The boxes move with the body and turn with it |
 
 ## Worked example: the bison
@@ -186,6 +213,10 @@ at 1.0, so `along = -0.7`, `length = 0.6`; `bottom = 0.7`, `top = 1.45`,
 | Standing | 0.5 to 1.4 ahead, 0.8 to 1.5 high | 0.4 to 1.0 behind, 0.7 to 1.45 high |
 | Asleep (box 1.4, down 0.4) | 0.4 to 1.1 high | 0.3 to 1.05 high |
 | Wallowing (box 1.2, down 0.6) | 0.2 to 0.9 high | 0.1 to 0.85 high |
+| Grazing (`hit`) | 0.05 to 1.0 high | as standing |
+| Warning (`hit`) | 0.55 to 1.35 high | as standing |
 
-While the head is low (a graze, a warning, the charge) it drops out of the
-head part: the parts follow the lying actions only, not the head's moves.
+The graze and the warning hold the head low, so their `[play]` lines give
+the head part those places ([head down](#head-down)). The charge's run
+keeps the head at 0.7 to 1.5, and the strike has no hold: both keep the
+standing part.
