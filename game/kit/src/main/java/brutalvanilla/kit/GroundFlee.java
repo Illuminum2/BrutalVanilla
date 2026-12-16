@@ -20,6 +20,7 @@ public final class GroundFlee {
 	private static final int CLIMB = 7;
 	private static final int SECOND = 20;
 	private static final int NEVER = Integer.MAX_VALUE / 2;
+	private static final String NO_WAY = "; no way away yet";
 
 	/**
 	 * The plan's flee row.
@@ -150,8 +151,12 @@ public final class GroundFlee {
 		}
 		int range = (int) Math.ceil(plan.distance());
 		Vec3 to = LandRandomPos.getPosAway(mob, range, CLIMB, threat.position());
-		if (to == null || !mob.getNavigation().moveTo(to.x, to.y, to.z, mob.speedModifier(plan.speed()))) {
-			reason = "no way away from " + name(threat);
+		boolean blocked = to == null || !mob.getNavigation().moveTo(to.x, to.y, to.z, mob.speedModifier(plan.speed()));
+		// Keeps why it flees in front, for the decision log.
+		if (blocked && !reason.endsWith(NO_WAY)) {
+			reason += NO_WAY;
+		} else if (!blocked && reason.endsWith(NO_WAY)) {
+			reason = reason.substring(0, reason.length() - NO_WAY.length());
 		}
 	}
 
