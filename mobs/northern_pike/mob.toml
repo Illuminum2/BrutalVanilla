@@ -12,6 +12,9 @@ palettes = ["pike_scale", "pike_belly", "pike_fin"]
 authors = ["MaxLettner"]
 tools = "build.py with a coding agent"
 
+[hit]   # blocks: the hit parts besides the collision box (docs/mobs/hitboxes.md)
+head = { along = 0.55, bottom = 0, top = 0.5, width = 0.5, length = 0.7 }
+
 [animations]
 swim = "Cruising: a wave from the middle of the body to the tail"
 breathe = "The gill beat, one in two seconds: the head widens a little, the jaw working with it"

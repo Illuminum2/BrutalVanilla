@@ -144,7 +144,16 @@
         0.5,
         4.55
       ],
-      "with": []
+      "with": [],
+      "hit": {
+        "head": {
+          "along": 0.95,
+          "bottom": 0.15,
+          "top": 1.05,
+          "width": 0.8,
+          "length": 1
+        }
+      }
     },
     "attack": {
       "play": "action",

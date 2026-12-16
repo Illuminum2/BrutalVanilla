@@ -29,7 +29,7 @@ alert = { loop = [0.5, 1.7], claims = ["ear_right", "ear_left"] }
 pounce = { loop = [0.45, 1.45], claims = ["ear_right", "ear_left", "tail", "tail_tip"] }
 dig = { loop = [0.5, 2.0] }
 eat_ground = { loop = [0.75, 2.75], claims = ["head"] }
-sleep = { loop = [2.6, 6.6], hurry = { from = 7.7, to = 8.6, least = 0.5 }, claims = ["body", "head", "ear_right", "ear_left", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "tail_tip"] }
+sleep = { loop = [2.6, 6.6], height = 0.5, hurry = { from = 7.7, to = 8.6, least = 0.5 }, claims = ["body", "head", "ear_right", "ear_left", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "tail_tip"] }
 ear_flick = { every = [3, 10] }
 tail_swish = { every = [4, 12] }
 

@@ -26,7 +26,7 @@ tail_swish = "The curled tail flicks to one side and the other"
 
 [play]
 graze = { loop = [0.7, 1.9], claims = ["head"] }
-sleep = { loop = [2.8, 8.8], hurry = { from = 10.4, to = 13.5, least = 1.2 }, claims = ["body", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "ear_right", "ear_left"] }
+sleep = { loop = [2.8, 8.8], height = 0.7, hurry = { from = 10.4, to = 13.5, least = 1.2 }, claims = ["body", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "ear_right", "ear_left"] }
 ear_flick = { every = [3, 10] }
 tail_swish = { every = [4, 12] }
 sniff = { every = [6, 20] }

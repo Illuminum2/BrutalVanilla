@@ -258,7 +258,8 @@
         "from": 2.35,
         "to": 3.0,
         "least": 0.3
-      }
+      },
+      "height": 0.5
     },
     "sleep": {
       "play": "action",
@@ -301,7 +302,8 @@
         "from": 10.6,
         "to": 12.4,
         "least": 0.8
-      }
+      },
+      "height": 0.5
     },
     "eat_ground": {
       "play": "action",
