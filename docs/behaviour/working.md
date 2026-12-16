@@ -82,6 +82,13 @@ state say which response runs and why. A mob whose plan has a threat
 behaviour the routine cannot run keeps all of them deferred, and
 `tools/ground_plan.py` names the keys they wait for.
 
+A response hurries out the action it interrupts. An alert gives it 0.6 s,
+so a grazer that only starts to watch does not snap its head up. This
+number is provisional: no plan sets it. `warn`, `defend` and `flee` give
+it 0.25 s, and so does a sleeper's wake, whose clip has its own longer
+`least`. A hurry once given stands, so a response that follows an alert
+waits for the rest of the 0.6 s.
+
 A solitary `flee` (the donkey) starts with a threat within
 `threat_within` or within `hurt` of a hit, one flight per hit. An action
 is hurried out first, so a sleeper gets up before it runs. It runs away in
