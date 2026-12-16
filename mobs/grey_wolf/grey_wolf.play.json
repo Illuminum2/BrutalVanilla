@@ -248,7 +248,8 @@
         "from": 9.2,
         "to": 11.2,
         "least": 1.0
-      }
+      },
+      "height": 0.5
     },
     "eat_ground": {
       "play": "action",
