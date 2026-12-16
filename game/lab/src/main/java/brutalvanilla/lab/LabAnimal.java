@@ -6,9 +6,12 @@ import brutalvanilla.kit.AnimatedMob;
 import brutalvanilla.kit.BodyShape;
 import brutalvanilla.kit.GroundPlan;
 import brutalvanilla.kit.GroundRoutine;
+import brutalvanilla.kit.Needs;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -21,6 +24,8 @@ public abstract class LabAnimal extends AnimatedMob {
 	private String gait = "stand";
 	private @Nullable GroundRoutine routine;
 	private @Nullable Boolean night;
+	/** Loaded drives waiting for the routine to start. */
+	private @Nullable Needs saved;
 
 	LabAnimal(EntityType<? extends LabAnimal> type, Level level, AnimRig rig, BodyShape shape, GroundPlan plan) {
 		super(type, level, rig, shape);
@@ -57,6 +62,10 @@ public abstract class LabAnimal extends AnimatedMob {
 			cut();
 			long seed = setting.equals("live") ? getUUID().getLeastSignificantBits() : 1;
 			routine = new GroundRoutine(plan, this, seed);
+			if (saved != null) {
+				routine.restore(saved);
+				saved = null;
+			}
 		}
 		night = setting.equals("live") ? null : setting.equals("night");
 		switch (setting) {
@@ -69,7 +78,9 @@ public abstract class LabAnimal extends AnimatedMob {
 		}
 	}
 
+	/** Manual control forgets the drives, so the next routine starts afresh. */
 	public void manual() {
+		saved = null;
 		if (routine != null) {
 			routine.stop();
 			routine = null;
@@ -89,6 +100,31 @@ public abstract class LabAnimal extends AnimatedMob {
 
 	public String reason() {
 		return routine == null ? "manual" : routine.reason();
+	}
+
+	/** Server: the routine's drives, or the loaded ones it will start with; null with neither. */
+	public @Nullable Needs needs() {
+		return routine == null ? saved : routine.needs();
+	}
+
+	@Override
+	protected void addAdditionalSaveData(ValueOutput output) {
+		super.addAdditionalSaveData(output);
+		Needs needs = needs();
+		if (needs != null) {
+			needs.save(output);
+		}
+	}
+
+	@Override
+	protected void readAdditionalSaveData(ValueInput input) {
+		super.readAdditionalSaveData(input);
+		Needs needs = Needs.load(input);
+		if (routine == null) {
+			saved = needs;
+		} else if (needs != null) {
+			routine.restore(needs);
+		}
 	}
 
 	@Override

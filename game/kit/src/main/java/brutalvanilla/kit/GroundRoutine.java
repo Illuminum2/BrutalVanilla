@@ -74,6 +74,16 @@ public final class GroundRoutine {
 		tired = random.nextDouble();
 	}
 
+	public Needs needs() {
+		return new Needs(hunger, tired);
+	}
+
+	/** Takes up saved drives, leaving the choice under way and its timing alone. */
+	public void restore(Needs needs) {
+		hunger = needs.hunger();
+		tired = needs.tired();
+	}
+
 	/** Set the drives for a repeatable observation. Let the kit play out any action it interrupts. */
 	public void drives(double hunger, double tired, boolean pastimeDue) {
 		this.hunger = hunger;
