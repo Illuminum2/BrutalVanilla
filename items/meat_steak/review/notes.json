@@ -1,0 +1,155 @@
+{
+  "events": [
+    {
+      "at": "2026-12-14T07:16:29Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "concept"
+    },
+    {
+      "at": "2026-12-14T07:29:24Z",
+      "committed": "2026-12-14T07:29:47Z",
+      "kind": "ship",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "icon"
+    }
+  ],
+  "mob": "meat_steak",
+  "next": 4,
+  "notes": [
+    {
+      "camera": null,
+      "created": "2026-12-14T07:16:07Z",
+      "model": null,
+      "number": 1,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-14T07:16:00Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Overlay paints it over"
+              ],
+              "text": ""
+            },
+            "header": "Fat rim on lean meat",
+            "kind": "single",
+            "options": [
+              {
+                "description": "only its colour changes per animal",
+                "label": "Same rim on all",
+                "recommended": false
+              },
+              {
+                "description": "an overlay turns the rim into flesh for lean animals",
+                "label": "Overlay paints it over",
+                "recommended": true
+              }
+            ],
+            "question": "Lean animals (deer, moose, ostrich) have almost no fat, but all members share one drawing. What should their fat rim be?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-14T07:16:13Z",
+        "change": "0a6832a5a3da",
+        "text": "Family section of concept.md: moose, red deer and ostrich get an overlay that paints the fat rim and marbling over with flesh; the overlay is drawn in the icon stage."
+      },
+      "stage": "concept",
+      "status": "accepted",
+      "text": ""
+    },
+    {
+      "camera": null,
+      "created": "2026-12-14T07:17:20Z",
+      "model": null,
+      "number": 2,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-14T07:17:03Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Dark rim"
+              ],
+              "text": ""
+            },
+            "header": "Dark rim",
+            "kind": "single",
+            "options": [
+              {
+                "description": "the outermost texels one or two steps darker than the flesh",
+                "label": "Dark rim",
+                "recommended": true
+              },
+              {
+                "description": "the edge is just the shaded flesh",
+                "label": "No rim",
+                "recommended": false
+              }
+            ],
+            "question": "Should the steak sprite get a darker rim around its edge, like vanilla's food sprites?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-14T07:19:28Z",
+        "change": "ea062f518073",
+        "text": "Drawn with a dark rim: the outermost texels are flesh step 0, the fat cap's edge fat step 0."
+      },
+      "stage": "icon",
+      "status": "accepted",
+      "text": ""
+    },
+    {
+      "camera": null,
+      "created": "2026-12-14T07:18:53Z",
+      "model": null,
+      "number": 3,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-14T07:18:36Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Spread close pairs"
+              ],
+              "text": ""
+            },
+            "header": "New flesh ramps",
+            "kind": "single",
+            "options": [
+              {
+                "description": "close pairs stay close; they are the guide's estimates",
+                "label": "Accept as they are",
+                "recommended": false
+              },
+              {
+                "description": "I push the warned pairs apart in hue and lightness",
+                "label": "Spread close pairs",
+                "recommended": true
+              }
+            ],
+            "question": "The 16 animals without flesh ramps now have new ones (meat_<meat>_raw/_cooked in style/palettes): bison's built ramps shifted so each middle shade is the meat guide's estimate. Many dark-red animals end up very close (check warns, e.g. moose vs venison, seal vs walrus, mammoth vs rhinos). Do you accept these ramps?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-14T07:19:28Z",
+        "change": "ea062f518073",
+        "text": "Moved the middle shades apart: moose darker and more purple, venison redder and lighter, reindeer darkest; musk ox brighter, mammoth darker and redder, rhino lighter and browner, woolly rhino between; bear darker, giraffe lighter, zebra more purple; seal darker, walrus browner and lighter. Every raw pair now differs more than before; the cooked browns still cluster (9 pairs under dE 3, e.g. cooked_beef vs cooked_giraffe_steak, cooked_mammoth vs cooked_walrus), since 17 dark browns cannot all be 10 apart. Tell me on a member if a pair matters."
+      },
+      "stage": "icon",
+      "status": "accepted",
+      "text": ""
+    }
+  ]
+}
