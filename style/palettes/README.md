@@ -71,6 +71,10 @@ uses ([palette rule](../style-guide.md#textures)).
 | `cooked_salmon.hex` | Vanilla | Sampled from vanilla's `cooked_salmon` item texture, its 4 orange flesh shades only (skin, fins and eye left out): hue 17° to 21°, saturation 0.56 to 0.69, lightness 0.29 to 0.60 |
 | `meat_bison_raw.hex` | New | Raw bison flesh, deep red, 5 shades: hue 350° (cool) to 8° (warm), saturation 0.56 to 0.62, lightness 0.13 to 0.56; darker and less saturated than `beef` ([meat guide](../../docs/items/meat.md)) |
 | `meat_bison_cooked.hex` | New | Cooked bison flesh, dark brown, 5 shades: hue 10° to 22°, saturation 0.38 to 0.43, lightness 0.11 to 0.39; proposed by `cook meat_bison_raw`, adjusted by hand; a step darker than `cooked_beef` |
+| `meat_pike_raw.hex` | New | Raw pike flesh, translucent white with a pink cast, 5 shades: hue 6° to 26°, saturation 0.36 to 0.50, lightness 0.60 to 0.95; paler than `cod` ([meat guide](../../docs/items/meat.md)) |
+| `meat_pike_cooked.hex` | New | Cooked pike flesh, opaque cream to golden, 5 shades: hue 30° to 44°, saturation 0.46 to 0.62, lightness 0.54 to 0.92; warmer than `cook meat_pike_raw --kind white` proposes, so it reads apart from raw without grill lines |
+| `meat_shark_raw.hex` | New | Raw shark flesh, pale pink-grey, 5 shades: hue 0° to 18°, saturation 0.24 to 0.34, lightness 0.52 to 0.92; greyer than pike |
+| `meat_shark_cooked.hex` | New | Cooked shark flesh, light tan, 5 shades: hue 27° to 39°, saturation 0.40 to 0.58, lightness 0.46 to 0.89; warmer than `cook meat_shark_raw --kind white` proposes, so it reads apart from raw without grill lines |
 | `meat_bear_cooked.hex` | New | Cooked bear flesh, 5 shades: the bison cooked ramp shifted so its middle shade is the meat guide's estimate ([meat guide](../../docs/items/meat.md)) |
 | `meat_bear_raw.hex` | New | Raw bear flesh, 5 shades: the bison raw ramp shifted so its middle shade is the meat guide's estimate ([meat guide](../../docs/items/meat.md)) |
 | `meat_beef_cooked.hex` | New | Cooked beef flesh, 5 shades: the bison cooked ramp shifted so its middle shade is the meat guide's estimate ([meat guide](../../docs/items/meat.md)) |
