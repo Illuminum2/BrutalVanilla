@@ -71,7 +71,8 @@ HOP = {"hind_left": (0.0, 0.6), "hind_right": (0.0, 0.6), "fore_left": (0.45, 0.
 WALK = 0.7      # seconds a hop
 # The run: a bound with a long flight, each foot down a quarter of the cycle.
 BOUND = {"hind_left": (0.0, 0.25), "hind_right": (0.0, 0.25), "fore_left": (0.4, 0.25), "fore_right": (0.48, 0.25)}
-RUN = 0.4       # seconds a bound
+RUN = 0.195     # seconds a bound: the stride over the plan's 7.3 blocks/s (#253)
+RUN_SWING = 38  # the bound's own swing; the hop keeps 20
 
 HIND = ("hind_leg_right", "hind_leg_left")
 FRONT = ("front_leg_right", "front_leg_left")
@@ -184,10 +185,10 @@ def walk(mob, P):
 def run(mob, P):
     """The dash: a bound with a long flight, the ears laid back, the scut up showing its white."""
     anim = mob.animation("run", RUN, "loop")
-    result = gait.walk(mob, anim, BOUND, swing=28, lift=1.3 * P["k"],
+    result = gait.walk(mob, anim, BOUND, swing=RUN_SWING, lift=1.3 * P["k"],
                        body=gait.body_motion(pitch=wave(4, RUN, 0.05), heave=wave(0.3, RUN, -0.125)))
     curve(anim, "head", "rotation", x=wave(-3, RUN, 0.0))
-    curve(anim, "head", "position", y=0.5 * P["k"], z=-0.4 * P["k"])            # stretched out ahead, clear of the reaching forepaws
+    curve(anim, "head", "position", y=0.7 * P["k"], z=-0.4 * P["k"])            # stretched out ahead, clear of the reaching forepaws
     for ear in EARS:
         curve(anim, ear, "rotation", x=40 + wave(4, RUN, -0.15))
     curve(anim, "tail", "rotation", x=-30 + wave(6, RUN, -0.12))
