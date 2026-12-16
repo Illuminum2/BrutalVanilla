@@ -21,6 +21,8 @@ DARK = ramp("badger_dark")[:3]     # hooves and eyes
 CREAM = ramp("squirrel_cream")     # the young form's coat ground, a warm pale brown (4 steps)
 BROWN = ramp("squirrel_dark")      # the young form's brown-black stripes and the coat's shadow stripes
 
+LID = {False: ramp("badger_white"), True: CREAM}   # the shut eyelid's ramp, its darkest step: adult, foal
+
 
 def starts(p, *names):
     cube = p.cube.astype(str)
@@ -117,6 +119,10 @@ NECK = (18, 19, 22, 23, 26, 27)
 # Head: rings round the skull, counted in rows from its front (behind them the muzzle is black);
 # on the forehead a lengthwise line down the middle as well (x cells -1 and 0).
 FACE = (1, 2, 5, 6)
+# The eye, two texels long in the white between the head's rings, and the ring texels before and
+# behind it, left white so the dark eye stands alone instead of joining the stripes (#347).
+EYE = (3, 4)
+EYE_RING = (2, 5)
 
 
 def cell(v):
@@ -203,9 +209,12 @@ def ear_inside(p):
     return (p.nz < -0.5) & (p.fy > 0)
 
 
-def eye(p):
-    """A dark eye two texels long on the skull's side, one texel in from its top."""
-    return (np.abs(p.nx) > 0.5) & (p.fy == 1) & (p.fx >= 1) & (p.fx <= 2)
+def eye_cells(p, frames, rows):
+    """Texels of the skull's sides one texel below its top, at these rows from the skull's front.
+    Counted along the head, not across the face: the two sides' columns run opposite ways."""
+    _, along = frames.in_head(p)
+    return ((np.abs(p.nx) > 0.5) & (p.fy == 1)
+            & np.isin(cell(along - frames.head_front()), rows))
 
 
 def paint(model, blink=False, form=None, coat=None):
@@ -236,7 +245,9 @@ def paint(model, blink=False, form=None, coat=None):
                 cubes=pick("ear"), where=ear)
     sheet.shade(ground, break_up(lambda p: 2.6 + light(p) * 0.4, shift=0.3, speckle=0.0),
                 cubes=pick("ear"), where=ear_inside)
-    sheet.shade(ground if blink else DARK, lambda p: np.where(eye(p), 2.4 if blink else 1.0, np.nan),
+    sheet.shade(ground, lambda p: np.where(eye_cells(p, frames, EYE_RING), 3.0, np.nan), cubes=pick("skull"))
+    # Open near black, shut a lid in the coat's own shade: darker than the ring, far lighter than the eye.
+    sheet.shade(LID[foal] if blink else DARK, lambda p: np.where(eye_cells(p, frames, EYE), 0.0, np.nan),
                 cubes=pick("skull"))
     sheet.match_flush()
     if sheet.warnings:
