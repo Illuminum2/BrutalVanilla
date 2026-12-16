@@ -39,8 +39,9 @@ from brutalvanilla.build import Box, Model, Part, mirror
 
 import texture
 
+DUTY, SWING, RUN_S = 0.3, 48, 0.34   # run: duty, swing and seconds a stride, near the plan's 5.8 blocks/s (#253)
 LEAN = 20   # the hunch: degrees the body tips forward about the hips
-RUN = {"left": (0.0, 0.4), "right": (0.5, 0.4)}   # a run: each foot down 40 % of the cycle, a short flight
+RUN = {"left": (0.0, DUTY), "right": (0.5, DUTY)}   # a run: each foot down DUTY of the cycle, a short flight
 
 # Poses (offsets from rest). +x tips a part's top backwards, so on a hanging arm it swings the hand forward.
 WINDUP = Pose(body=rot(8), head=rot(-6), arm_right=rot(145, 0, -30), arm_left=rot(25, 0, -10),
@@ -153,8 +154,8 @@ def walk(mob):
 
 def run(mob):
     """Charge or flee: wider steps, a deeper lean, the body swinging harder."""
-    anim, _ = strides(mob, "run", RUN, swing=38, length=0.6, lean=12)
-    curve(anim, "body", "rotation", x=-12 + wave(2, 0.3, 0.1), y=wave(6, 0.6, 0.05))
+    anim, _ = strides(mob, "run", RUN, swing=SWING, length=RUN_S, lean=12)
+    curve(anim, "body", "rotation", x=-12 + wave(2, RUN_S / 2, 0.1), y=wave(6, RUN_S, 0.05))
 
 
 def breathe(mob):
