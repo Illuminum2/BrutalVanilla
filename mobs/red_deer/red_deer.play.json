@@ -224,7 +224,16 @@
         1.2,
         3.0
       ],
-      "with": []
+      "with": [],
+      "hit": {
+        "head": {
+          "along": 0.7,
+          "bottom": 1.6,
+          "top": 2.1,
+          "width": 0.5,
+          "length": 0.7
+        }
+      }
     },
     "roar": {
       "play": "action",
@@ -271,7 +280,16 @@
         1.65,
         4.05
       ],
-      "with": []
+      "with": [],
+      "hit": {
+        "head": {
+          "along": 0.8,
+          "bottom": 0.6,
+          "top": 1.5,
+          "width": 0.5,
+          "length": 1.05
+        }
+      }
     },
     "sleep": {
       "play": "action",

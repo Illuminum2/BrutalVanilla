@@ -6,6 +6,15 @@
     "height": 1.19,
     "width": 0.5
   },
+  "hit": {
+    "head": {
+      "along": 0.65,
+      "bottom": 0.5,
+      "top": 1,
+      "width": 0.5,
+      "length": 0.85
+    }
+  },
   "clips": {
     "walk": {
       "play": "gait",
@@ -150,7 +159,16 @@
         1.2,
         4.8
       ],
-      "with": []
+      "with": [],
+      "hit": {
+        "head": {
+          "along": 0.65,
+          "bottom": 0.1,
+          "top": 0.8,
+          "width": 0.5,
+          "length": 0.85
+        }
+      }
     },
     "eat_ground": {
       "play": "action",
@@ -174,7 +192,16 @@
         1.0,
         3.0
       ],
-      "with": []
+      "with": [],
+      "hit": {
+        "head": {
+          "along": 0.65,
+          "bottom": 0,
+          "top": 0.75,
+          "width": 0.5,
+          "length": 0.85
+        }
+      }
     },
     "attack": {
       "play": "action",
@@ -233,6 +260,16 @@
         "from": 10.4,
         "to": 13.2,
         "least": 1.0
+      },
+      "height": 0.5,
+      "hit": {
+        "head": {
+          "along": 0.65,
+          "bottom": 0,
+          "top": 0.5,
+          "width": 0.5,
+          "length": 0.85
+        }
       }
     }
   }

@@ -204,7 +204,16 @@
       "with": [
         "walk",
         "run"
-      ]
+      ],
+      "hit": {
+        "head": {
+          "along": 0.75,
+          "bottom": 1.5,
+          "top": 2.15,
+          "width": 0.5,
+          "length": 1.05
+        }
+      }
     },
     "sleep": {
       "play": "action",

@@ -12,6 +12,10 @@ palettes = ["red_deer_coat", "lynx_cream", "lynx_dark"]
 authors = ["MaxLettner"]
 tools = "build.py with a coding agent"
 
+[hit]   # blocks: the hit parts besides the collision box (docs/mobs/hitboxes.md)
+head = { along = 1.1, bottom = 3.75, top = 4.8, width = 0.5, length = 1.45 }
+rump = { along = -0.65, bottom = 1.8, top = 2.55, width = 0.5, length = 0.5 }
+
 [animations]
 walk = "Slow lateral walk, the legs of one side swinging almost together, the neck pumping with each step"
 run = "Long-striding gallop, the neck pumping strongly, tail curled up"
@@ -24,9 +28,9 @@ ear_flick = "An ear flicks"
 tail_swish = "The long tufted tail swings at flies"
 
 [play]
-browse = { loop = [1.4, 4.2], claims = ["neck", "neck_upper", "head", "jaw"] }
-drink = { loop = [3.0, 5.4], claims = ["body", "neck", "neck_upper", "head", "front_leg_right", "front_leg_left", "front_shin_right", "front_shin_left"] }
-sleep = { loop = [6.0, 12.0], hurry = { from = 14.4, to = 17.6, least = 1.6 }, claims = ["body", "neck", "neck_upper", "head", "ear_right", "ear_left", "tail", "front_leg_right", "front_leg_left", "front_shin_right", "front_shin_left", "hind_leg_right", "hind_leg_left", "hind_shin_right", "hind_shin_left"] }
+browse = { loop = [1.4, 4.2], hit = { head = { bottom = 4.45, top = 5.1 } }, claims = ["neck", "neck_upper", "head", "jaw"] }
+drink = { loop = [3.0, 5.4], hit = { head = { bottom = 0, top = 1.05 } }, claims = ["body", "neck", "neck_upper", "head", "front_leg_right", "front_leg_left", "front_shin_right", "front_shin_left"] }
+sleep = { loop = [6.0, 12.0], height = 1.25, hit = { rump = { bottom = 0.15, top = 0.95 } }, hurry = { from = 14.4, to = 17.6, least = 1.6 }, claims = ["body", "neck", "neck_upper", "head", "ear_right", "ear_left", "tail", "front_leg_right", "front_leg_left", "front_shin_right", "front_shin_left", "hind_leg_right", "hind_leg_left", "hind_shin_right", "hind_shin_left"] }
 ear_flick = { every = [3, 10] }
 tail_swish = { every = [3, 8] }
 

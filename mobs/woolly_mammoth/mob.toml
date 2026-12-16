@@ -12,6 +12,10 @@ palettes = ["bear_fur", "boar_bristle", "rhino_hide", "boar_tusk", "lynx_fur", "
 authors = ["MaxLettner"]
 tools = "build.py with a coding agent"
 
+[hit]   # blocks: the hit parts besides the collision box (docs/mobs/hitboxes.md)
+head = { along = 1.75, bottom = 1.9, top = 3.4, width = 1.25, length = 1.6 }
+rump = { along = -1.35, bottom = 0.9, top = 2.75, width = 1.9, length = 0.8 }
+
 [animations]
 walk = "Slow four-beat walk, the body rolling and the head nodding; trunk, hair skirt, ears and tail swing late"
 run = "A fast amble in the walk's order, never all feet off the ground; for fleeing and hurrying"
@@ -27,9 +31,9 @@ tail_swish = "The short tail swishes at flies, to one side and back"
 
 [play]
 graze = { loop = [2.4, 5.5], claims = ["head", "trunk_1", "trunk_2", "trunk_3", "trunk_4"] }
-warn = { loop = [0.9, 3.1], claims = ["ear_right", "ear_left", "trunk_1", "trunk_2", "trunk_3", "trunk_4"] }
+warn = { loop = [0.9, 3.1], hit = { head = { bottom = 1.85, top = 3.6, along = 1.9, length = 1.9 } }, claims = ["ear_right", "ear_left", "trunk_1", "trunk_2", "trunk_3", "trunk_4"] }
 attack = { claims = ["trunk_1", "trunk_2", "trunk_3", "trunk_4"], marks = { hit = 0.55 } }
-sleep = { loop = [4.6, 12.6], hurry = { from = 13.4, to = 18.2, least = 1.5 }, claims = ["body", "head", "tail", "skirt", "trunk_1", "trunk_2", "trunk_3", "trunk_4", "ear_right", "ear_left", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left"] }
+sleep = { loop = [4.6, 12.6], height = 1.9, hit = { head = { bottom = 0.35, top = 1.65 }, rump = { bottom = 0, top = 1.9 } }, hurry = { from = 13.4, to = 18.2, least = 1.5 }, claims = ["body", "head", "tail", "skirt", "trunk_1", "trunk_2", "trunk_3", "trunk_4", "ear_right", "ear_left", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left"] }
 sniff = { every = [6, 16] }
 tail_swish = { every = [4, 12] }
 

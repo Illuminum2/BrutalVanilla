@@ -269,7 +269,16 @@
         0.8,
         2.0
       ],
-      "with": []
+      "with": [],
+      "hit": {
+        "head": {
+          "along": 0.6,
+          "bottom": 2.15,
+          "top": 2.8,
+          "width": 0.5,
+          "length": 0.6
+        }
+      }
     },
     "leap": {
       "play": "action",

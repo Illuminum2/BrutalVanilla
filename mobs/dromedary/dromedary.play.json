@@ -6,6 +6,15 @@
     "height": 2.4,
     "width": 0.9
   },
+  "hit": {
+    "head": {
+      "along": 1,
+      "bottom": 1.9,
+      "top": 2.4,
+      "width": 0.5,
+      "length": 1.25
+    }
+  },
   "clips": {
     "walk": {
       "play": "gait",
@@ -169,7 +178,16 @@
       "with": [
         "walk",
         "run"
-      ]
+      ],
+      "hit": {
+        "head": {
+          "along": 1,
+          "bottom": 2.3,
+          "top": 2.85,
+          "width": 0.5,
+          "length": 1.25
+        }
+      }
     },
     "kneel": {
       "play": "action",
@@ -208,7 +226,17 @@
         3.2,
         7.4
       ],
-      "with": []
+      "with": [],
+      "height": 1.2,
+      "hit": {
+        "head": {
+          "along": 1,
+          "bottom": 0.7,
+          "top": 1.2,
+          "width": 0.5,
+          "length": 1.25
+        }
+      }
     },
     "sleep": {
       "play": "action",
@@ -257,6 +285,16 @@
         "from": 13.2,
         "to": 16.4,
         "least": 1.2
+      },
+      "height": 1.2,
+      "hit": {
+        "head": {
+          "along": 1,
+          "bottom": 0.1,
+          "top": 0.6,
+          "width": 0.5,
+          "length": 1.25
+        }
       }
     },
     "dash": {

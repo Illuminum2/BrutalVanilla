@@ -12,6 +12,10 @@ palettes = ["rhino_hide", "rhino_hide_old", "boar_tusk", "boar_bristle"]
 authors = ["Daniel Sonnleitner"]
 tools = "build.py with a coding agent"
 
+[hit]   # blocks: the hit parts besides the collision box (docs/mobs/hitboxes.md)
+head = { along = 1.25, bottom = 0.3, top = 1.55, width = 0.9, length = 1.4 }
+rump = { along = -0.85, bottom = 0.6, top = 1.6, width = 1.1, length = 0.6 }
+
 [animations]
 walk = "Slow four-beat walk with a heavy head nod; ears and tail swing late"
 trot = "Diagonal trot for hurrying, the tail curled over the rump"
@@ -28,8 +32,8 @@ ear_flick = "An ear flicks back"
 tail_swish = "The tail swishes at flies, to one side and back"
 
 [play]
-graze = { loop = [1.6, 4.8], claims = ["head"] }
-alert = { loop = [1.95, 2.95], claims = ["tail", "ear_right", "ear_left"] }
+graze = { loop = [1.6, 4.8], hit = { head = { bottom = 0.05, top = 1.6 } }, claims = ["head"] }
+alert = { loop = [1.95, 2.95], hit = { head = { bottom = 0.65, top = 1.85 } }, claims = ["tail", "ear_right", "ear_left"] }
 warn = { loop = [0.95, 3.65], claims = ["tail", "ear_right", "ear_left"] }
 attack = { claims = ["tail", "ear_right", "ear_left"], marks = { hit = 0.48 } }
 wallow = { loop = [3.7, 6.1], height = 1.25, hurry = { from = 6.4, to = 9.55, least = 1.6 }, claims = ["body", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "ear_right", "ear_left"] }
