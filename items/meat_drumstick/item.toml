@@ -1,0 +1,23 @@
+id = "meat_drumstick"
+name = "Drumstick"
+what = "One leg of a bird, raw or cooked, dropped by chickens and ostriches and cooked on a fire or in a furnace"
+neighbours = ["chicken", "cooked_chicken", "mutton", "cooked_mutton"]
+parts = ["icon"]
+stage = "icon"
+palettes = ["meat_chicken_raw", "meat_chicken_cooked", "meat_ostrich_raw", "meat_ostrich_cooked", "meat_bone"]
+authors = ["Daniel Sonnleitner"]
+tools = "icon.py with a coding agent"
+ids = "{state}_{source}_drumstick"
+mob_axis = "source"
+
+[roles]
+flesh = "meat_chicken_raw"   # the whole leg, skin included: as on meat_bird, it changes colour as one
+bone = "meat_bone"
+
+[axes.source]   # the animals whose meat in style/drops.toml has "drumstick"
+chicken = { flesh = "meat_chicken_raw", cooked = "meat_chicken_cooked" }
+common_ostrich = { flesh = "meat_ostrich_raw", cooked = "meat_ostrich_cooked", word = "ostrich" }
+
+[axes.state]
+raw = { word = "" }
+cooked = { flesh = "@cooked" }
