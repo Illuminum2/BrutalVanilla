@@ -12,6 +12,10 @@ palettes = ["rhino_hide_old", "boar_tusk", "boar_bristle"]
 authors = ["AntonGschwendtner"]
 tools = "build.py with a coding agent"
 
+[hit]   # blocks: the hit parts besides the collision box (docs/mobs/hitboxes.md)
+head = { along = 1.7, bottom = 1.9, top = 3.1, width = 1.1, length = 1.55 }
+rump = { along = -1.35, bottom = 1.25, top = 3.05, width = 1.6, length = 0.8 }
+
 [forms]
 female = "Smaller, with thinner, shorter tusks and a more angular forehead"
 old = "Long, heavy tusks, torn ears and sunken temples"
@@ -32,10 +36,10 @@ tail_swish = "The thin tail swishes at flies, to one side and back"
 
 [play]
 graze = { loop = [1.0, 4.1], claims = ["head", "trunk_1", "trunk_2", "trunk_3", "trunk_4"] }
-browse = { loop = [1.2, 4.7], claims = ["head", "trunk_1", "trunk_2", "trunk_3", "trunk_4"] }
-warn = { loop = [0.9, 3.1], claims = ["ear_right", "ear_left", "trunk_1", "trunk_2", "trunk_3", "trunk_4"] }
+browse = { loop = [1.2, 4.7], hit = { head = { bottom = 1.85, top = 3.3 } }, claims = ["head", "trunk_1", "trunk_2", "trunk_3", "trunk_4"] }
+warn = { loop = [0.9, 3.1], hit = { head = { bottom = 1.85, top = 3.35, along = 1.85, length = 1.8 } }, claims = ["ear_right", "ear_left", "trunk_1", "trunk_2", "trunk_3", "trunk_4"] }
 attack = { claims = ["trunk_1", "trunk_2", "trunk_3", "trunk_4"], marks = { hit = 0.55 } }
-sleep = { loop = [4.6, 12.6], hurry = { from = 13.4, to = 18.2, least = 1.5 }, claims = ["body", "head", "tail", "trunk_1", "trunk_2", "trunk_3", "trunk_4", "ear_right", "ear_left", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left"] }
+sleep = { loop = [4.6, 12.6], height = 1.8, hit = { rump = { bottom = 0.15, top = 1.8 } }, hurry = { from = 13.4, to = 18.2, least = 1.5 }, claims = ["body", "head", "tail", "trunk_1", "trunk_2", "trunk_3", "trunk_4", "ear_right", "ear_left", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left"] }
 ear_flap = { every = [3, 10] }
 tail_swish = { every = [4, 12] }
 

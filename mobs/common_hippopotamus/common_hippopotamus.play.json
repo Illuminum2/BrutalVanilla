@@ -6,6 +6,22 @@
     "height": 1.5,
     "width": 1.35
   },
+  "hit": {
+    "head": {
+      "along": 1.3,
+      "bottom": 0.5,
+      "top": 1.3,
+      "width": 0.9,
+      "length": 1.35
+    },
+    "rump": {
+      "along": -0.9,
+      "bottom": 0.5,
+      "top": 1.45,
+      "width": 1.25,
+      "length": 0.55
+    }
+  },
   "clips": {
     "walk": {
       "play": "gait",
@@ -158,7 +174,16 @@
         "walk",
         "swim",
         "run"
-      ]
+      ],
+      "hit": {
+        "head": {
+          "along": 1.3,
+          "bottom": 0,
+          "top": 1.05,
+          "width": 0.9,
+          "length": 1.35
+        }
+      }
     },
     "warn": {
       "play": "action",
@@ -183,7 +208,16 @@
         "walk",
         "swim",
         "run"
-      ]
+      ],
+      "hit": {
+        "head": {
+          "along": 1.3,
+          "bottom": 0.1,
+          "top": 1.45,
+          "width": 0.9,
+          "length": 1.35
+        }
+      }
     },
     "attack": {
       "play": "action",
@@ -251,7 +285,8 @@
         "from": 13.3,
         "to": 16.3,
         "least": 1.2
-      }
+      },
+      "height": 1.1
     }
   }
 }

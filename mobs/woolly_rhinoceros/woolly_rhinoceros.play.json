@@ -248,7 +248,16 @@
         "trot",
         "run",
         "charge"
-      ]
+      ],
+      "hit": {
+        "head": {
+          "along": 1.3,
+          "bottom": 0.5,
+          "top": 2,
+          "width": 1,
+          "length": 1.5
+        }
+      }
     },
     "warn": {
       "play": "action",
@@ -338,7 +347,7 @@
         "head": {
           "along": 1.25,
           "bottom": 0,
-          "top": 1.1,
+          "top": 1.35,
           "width": 1,
           "length": 1.4
         }

@@ -204,7 +204,8 @@
         "from": 10.4,
         "to": 14.2,
         "least": 1.2
-      }
+      },
+      "height": 0.5
     },
     "warn": {
       "play": "action",
