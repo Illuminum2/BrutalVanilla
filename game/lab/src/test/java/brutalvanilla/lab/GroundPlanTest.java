@@ -25,7 +25,7 @@ class GroundPlanTest {
 	void changingTheThresholdChangesTheChoice() {
 		var feed = PLAN.feed();
 		var later = new GroundPlan(PLAN.wander(), new GroundPlan.Feed(feed.action(), 0.9, feed.stepSpeed()),
-				PLAN.rest(), PLAN.pastime(), PLAN.threats());
+				PLAN.rest(), PLAN.pastime(), PLAN.threats(), PLAN.follow());
 		assertSame(feed.action(), PLAN.choose(0.8, 0, false, true, false));
 		assertNull(later.choose(0.8, 0, false, true, false));
 	}

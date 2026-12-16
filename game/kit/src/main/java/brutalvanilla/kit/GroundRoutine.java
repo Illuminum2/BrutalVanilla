@@ -64,6 +64,8 @@ public final class GroundRoutine {
 	private boolean struck;
 	/** The hit a strike already answered, so one hit starts one charge. */
 	private int answeredHit = -1;
+	/** Walking back to its group ({@link GroundPlan.Follow}). */
+	private boolean following;
 
 	public GroundRoutine(GroundPlan plan, AnimatedMob mob, long seed) {
 		this.plan = plan;
@@ -91,6 +93,9 @@ public final class GroundRoutine {
 				case DEFEND -> threats.defend().name();
 			};
 		}
+		if (following) {
+			return plan.follow().name();
+		}
 		if (current != null) {
 			return current.name();
 		}
@@ -107,7 +112,10 @@ public final class GroundRoutine {
 					: plan.feed().stepSpeed());
 			return gait == null ? "stand" : gait.name();
 		}
-		return walking() ? plan.wander().gait() : "stand";
+		if (!walking()) {
+			return "stand";
+		}
+		return following ? plan.follow().gait() : plan.wander().gait();
 	}
 
 	private boolean walking() {
@@ -120,6 +128,7 @@ public final class GroundRoutine {
 		mob.cut();
 		mob.earTarget(null);
 		response = null;
+		following = false;
 	}
 
 	/** A signal from a neighbour. A mob never answers its own signal. */
@@ -167,6 +176,9 @@ public final class GroundRoutine {
 		nextWalk -= THINK;
 		if (!mob.onGround() || mob.isInWater()) {
 			reason = "waiting for dry ground";
+			return;
+		}
+		if (regroup()) {
 			return;
 		}
 		boolean grass = grassAt(mob.blockPosition());
@@ -281,6 +293,7 @@ public final class GroundRoutine {
 			}
 			mob.getNavigation().stop();
 			walkLeft = 0;
+			following = false;
 		}
 		Clip action = mob.action();
 		if (response == Response.WARN && action != null && action.name().equals(threats.warn().action().clip())) {
@@ -459,6 +472,65 @@ public final class GroundRoutine {
 			off -= turn;
 		}
 		return Math.abs(off) <= FACING;
+	}
+
+	// --- Group -----------------------------------------------------------------------------------------------
+
+	/**
+	 * Once idle, before a new feed, rest or wander: walks back to its group when left behind, until a member is
+	 * within keep_within. True while it does, and on the think it stops, so the routine chooses nothing else.
+	 */
+	private boolean regroup() {
+		GroundPlan.Follow follow = plan.follow();
+		if (follow == null) {
+			return false;
+		}
+		AnimatedMob mate = nearestMember(follow.sight());
+		double nearest = mate == null ? Double.POSITIVE_INFINITY : mob.distanceTo(mate);
+		if (following && follow.regrouped(nearest)) {
+			following = false;
+			mob.getNavigation().stop();
+			reason = mate == null ? "lost sight of its group"
+					: String.format(Locale.ROOT, "group at %.1f, within %s", nearest, follow.keepWithin());
+			// Stands for one think, so the decision log shows why it stopped before the routine chooses again.
+			return true;
+		}
+		if (!following && !follow.leftBehind(nearest)) {
+			return false;
+		}
+		// Re-path every two seconds, as the one it follows may move.
+		if (following && !mob.getNavigation().isDone() && mob.tickCount % (2 * SECOND) >= THINK) {
+			return true;
+		}
+		if (!mob.getNavigation().moveTo(mate, mob.speedModifier(follow.speed()))) {
+			following = false;
+			reason = "no path to its group";
+			return false;
+		}
+		if (!following) {
+			following = true;
+			walkLeft = 0;
+			reason = String.format(Locale.ROOT, "group at %.1f, beyond %s", nearest, follow.beyond());
+		}
+		return true;
+	}
+
+	/**
+	 * The nearest member of its group in sight, null with none.
+	 * shortcut: a member is any other animal of its species, as the format does not yet say how a group forms (#327).
+	 */
+	private @Nullable AnimatedMob nearestMember(double sight) {
+		AnimatedMob nearest = null;
+		double best = sight;
+		for (AnimatedMob other : mob.level().getEntitiesOfClass(AnimatedMob.class, mob.getBoundingBox().inflate(sight),
+				o -> o != mob && o.isAlive() && o.getType() == mob.getType())) {
+			double d = mob.distanceTo(other);
+			if (d <= best && mob.hasLineOfSight(other)) {
+				nearest = other;
+				best = d;
+			}
+		}
+		return nearest;
 	}
 
 	private boolean grassAt(BlockPos feet) {
