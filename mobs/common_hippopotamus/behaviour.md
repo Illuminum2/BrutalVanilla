@@ -61,14 +61,16 @@ What the idea leaves open, or what the real animal does differently:
 | `hind_leg_right` | 0.50 | 0.70 |
 | `front_leg_left` | 0.58 | 0.70 |
 
-Trot (`run`), the diagonals together; the duty factor is a guess:
+Trot (`run`), the diagonals together; the duty factor is a guess, shortened
+from 0.42 so the stride (2.66 blocks in 0.42 s) plays near the plan's
+6.3 blocks/s (#253):
 
 | leg | touch-down (0-1) | duty factor |
 |---|---|---|
-| `hind_leg_left` | 0.00 | 0.42 |
-| `front_leg_right` | 0.02 | 0.42 |
-| `hind_leg_right` | 0.50 | 0.42 |
-| `front_leg_left` | 0.52 | 0.42 |
+| `hind_leg_left` | 0.00 | 0.30 |
+| `front_leg_right` | 0.02 | 0.30 |
+| `hind_leg_right` | 0.50 | 0.30 |
+| `front_leg_left` | 0.52 | 0.30 |
 
 `swim`: the same diagonal order as the walk, slower and with long
 suspended phases after each push, as in footage of hippos on a river bed

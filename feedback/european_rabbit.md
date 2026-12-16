@@ -20,6 +20,7 @@
   coats, with no new ramp.
 - The marmot's `look()` and its clip note (draw the reared head out of
   the body) applied directly to the contributor's lookout note.
+- Update 1: (run timing for #253) the #269 selector check, `measure --animation run` and `gait.walk`'s result per form answered the whole update in numbers; the contributor shipped without notes.
 
 ## What did not work
 
@@ -33,6 +34,7 @@
 - Python string-replace edits on build.py were fragile: one put pose
   offsets inside a comment, and `build` ran fine with them silently
   missing. Only `measure --pose` showed it.
+- Update 1: `measure` reads only the main model, so the kit's feet had to be checked by capturing `run()`'s `gait.walk` result from `build.build("young")` (and from HEAD's build.py) in a script.
 
 ## Tips and tricks
 
@@ -51,6 +53,7 @@
 - To check one coat cheaply, render `preview --camera ... --size 240x200
   --model <id>.bbmodel:<coat>` for each and compose them in one small
   sheet: one image instead of six.
+- Update 1: stride grows about with sin(swing) / duty; swing 28 -> 38 at duty 0.25 took the bound from 1.05 to 1.43 blocks, then the clip length is stride / plan speed (0.195 s). Raising the head 0.2 k in the run kept the longer forepaw reach out of the skull (0.91, main 0.92); moving it forward did nothing.
 
 ## Problems found
 
@@ -62,3 +65,4 @@
   `POSES`, and prints figures that fit neither model.
 - `check` on 2 models × 6 coats × blink took over 2 minutes; a
   foreground command timed out and went to the background.
+- Update 1: none new; the forepaw-to-skull contact in the run is still marked CHECK by `joints`, as on main.

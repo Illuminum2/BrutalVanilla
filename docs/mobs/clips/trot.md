@@ -34,6 +34,12 @@ From memory, not checked against footage: diagonal pairs land together
 pairs at speed. Antelopes and deer trot with the head carried lower than
 in the walk.
 
+Dire wolf (2026-12): From general knowledge of dogs and wolves, not measured: a two-beat
+gait, the left hind and right fore foot landing together, then the
+other pair, each foot down a little under half the cycle. It is the
+long-distance gait of canids, horses and deer; the back and the head
+stay level, much steadier than in the walk. Bears do not trot.
+
 ## Shape
 
 ```python
@@ -109,9 +115,51 @@ curve(anim, "nose", "rotation", x=wave(6, 0.3, -0.35))          # loose parts bo
   nose, ears and tail have half the cycle's period.
 - The posture (head low, ears half back) is a constant offset in the clip.
 
+Dire wolf (2026-12): Keyed by `gait.walk` with `gait.TROT`, which begins with the left hind
+foot like `WALK`. The dire wolf's:
+
+```python
+anim = mob.animation("trot", 0.6, "loop")
+gait.walk(mob, anim, gait.TROT, swing=24, body=gait.body_motion(heave=0.2, roll=0.6))
+curve(anim, "head", "rotation", x=-10 + wave(-1, 0.3, -0.05))   # carried low and still
+curve(anim, "tail", "rotation", x=-25 + wave(3, 0.3, -0.25), y=wave(4, 0.6, -0.25))
+```
+
+- Swing 24 on legs 7 and 8 texels long, a little more than the walk's
+  20: stride 0.94 blocks per 0.6 s (1.6 blocks per second, between the
+  walk's 0.54 and the lope's 3.0).
+- Little body motion: heave 0.2 and roll 0.6. The steadiness is the
+  look of the trot.
+- The posture (head low, tail out, ears a little back) is a constant
+  offset; the head's nod at twice the cycle is a degree at most.
+
+### Domestic pig
+
+From general knowledge, not measured: dogs, horses, deer and pigs trot
+on diagonal pairs (left hind with right fore), each pair landing
+together, with a short moment of suspension at a brisk trot. A farm pig
+trots in short bursts when it hurries to food, its upright ears flapping
+with every step.
+
+Keyed by `gait.walk` with a table that starts with the left hind foot,
+as every gait of the mob, so the fade from the walk keeps the legs in
+step:
+
+```python
+PIG_TROT = {"hind_left": (0.0, 0.45), "fore_right": (0.0, 0.45), "hind_right": (0.5, 0.45), "fore_left": (0.5, 0.45)}
+anim = mob.animation("trot", 0.5, "loop")
+gait.walk(mob, anim, PIG_TROT, swing=24, body=gait.body_motion(pitch=1.0, heave=0.5))
+```
+
+- Duty about 0.45 per foot; the pig's cycle 0.5 s, swing 24 degrees
+  (walk 18): stride 0.73 blocks against the walk's 0.38.
+- The bounce is the body's `heave` at twice the cycle's rate; ears and
+  tail ride on it at that rate (`wave(..., 0.25, phase)`), a later
+  phase for the ears so they flap after the body.
+- The posture of hurrying (tail a little up) is a constant offset.
+
 ## What went wrong before
 
-Nothing yet.
 
 - **Legs of one side meeting** (saiga antelope, 2026-12): in a trot the
   fore and hind foot of one side swing towards each other at the same
@@ -119,8 +167,42 @@ Nothing yet.
   with 2x2 legs 6 apart at swing 24. Set them 8 apart (flush with the
   body's ends).
 
+A gait: the two-beat gait between walk and run, for hurrying
+([vocabulary](../../../style/animations.toml)). Draft, 2026-12, from the
+mule.
+
+## What the animal does
+
+Hoofed animals with long legs trot on diagonal pairs (left hind with
+right fore), with a short float between the beats (memory). The head
+stays nearly still; it nods in the walk and the gallop, not in the trot.
+
+## Shape
+
+Keyed like the walk with `gait.walk` and its own table, never the
+walk's with a longer stride, starting with the left hind as the walk
+and the run do:
+
+```python
+TROT = {"hind_left": (0.0, 0.42), "fore_right": (0.0, 0.42), "hind_right": (0.5, 0.42), "fore_left": (0.5, 0.42)}
+result = gait.walk(mob, anim, TROT, swing=22, lift=3, body=gait.body_motion(heave=0.5, roll=0.5))
+```
+
+Duty 0.42 gives the float. The mule: 0.7 s a cycle, knees folding 60
+and hocks 45 degrees in the air only (zero while the foot is down, so
+it cannot slide); slide at most 0.14, sink 0.04 texel. Ears, mane and
+tail bounce on each beat (a wave of half the cycle, late).
+
+## What went wrong before
+
+Nothing recorded yet.
+
 ## Examples
 
 None the owner has called good yet.
 
 None approved yet.
+
+Dire wolf (2026-12): None the owner has called good yet. The dire wolf's
+(`mobs/dire_wolf/build.py`, `trot`): slide 0.04, sink 0.05 texel at
+most, no warning; the same numbers on its pup at 0.65 of the size.

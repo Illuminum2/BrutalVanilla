@@ -54,7 +54,13 @@ BEAT = 0.25           # s per wing beat: 4 a second (the real 10-15 slowed, beha
 CRAWL = {"hind_left": (0.0, 0.75), "hind_right": (0.5, 0.75)}          # behaviour.md, Gait: the feet
 WRISTS = {"wing_left": (0.25, 0.75), "wing_right": (0.75, 0.75)}        # and the wrists between them
 CRAWL_LEGS = {"hind_left": "leg_left", "hind_right": "leg_right"}
-WRIST_SWING = 14      # degrees each way: the folded wing turns at the shoulder, the wrist 0.7 texel fore and aft
+CRAWL_SPEED = 0.17    # blocks/s: behaviour.toml's ground walk (#253); the clip must cover it
+CRAWL_CYCLE = 0.5     # s per crawl cycle, 2 a second: the feet's swing stays under 30 degrees
+CRAWL_STRIDE = CRAWL_SPEED * CRAWL_CYCLE                                 # blocks per cycle
+WRIST_SWING = 14      # degrees each way the folded wing twists about its front edge (the forearm): the look
+# The twist leaves the wrist (the wing's front bottom corner, under the shoulder) where it is, so the wing
+# also slides along the flank: back over the stance as far as the ground goes, 0.75 of the stride.
+WRIST_REACH = 0.75 * CRAWL_STRIDE * 16 / 2                               # texels each way, 0.51
 
 
 def both(**right):
@@ -88,27 +94,28 @@ POSES = {"crouch": CROUCH, "hop": HOP, "touch": TOUCH, "spread": SPREAD, "hang":
 
 def walk(mob):
     """The crawl (behaviour.md, Gait): a lateral sequence on the wrists and the feet, each down 75 %."""
-    anim = mob.animation("walk", 1.2, "loop")
-    result = gait.walk(mob, anim, CRAWL, swing=14, legs=CRAWL_LEGS, lift=0.5, body=gait.body_motion(roll=3, heave=0.1))
+    anim = mob.animation("walk", CRAWL_CYCLE, "loop")
+    result = gait.walk(mob, anim, CRAWL, stride=CRAWL_STRIDE, legs=CRAWL_LEGS, lift=0.5, body=gait.body_motion(roll=3, heave=0.1))
     # The wrists are the folded wings, which rest turned, so the gait tool cannot key them: each goes
-    # from forward to back while down (linear, so it does not slide much) and swings forward lifted.
+    # from forward to back while down (linear, at the ground's speed) and swings forward lifted.
     for part, (touchdown, duty) in WRISTS.items():
         sign = 1 if part.endswith("right") else -1
 
         def phase(t, td=touchdown):
             return (np.asarray(t) / anim.length - td) % 1
 
-        def swing(t, d=duty):
+        def shape(t, d=duty):
             f = phase(t)
-            down = WRIST_SWING * (1 - 2 * f / d)
-            back = -WRIST_SWING + 2 * WRIST_SWING * (1 - np.cos(np.pi * (f - d) / (1 - d))) / 2
+            down = 1 - 2 * f / d                     # +1 forward at touchdown to -1 back at lift-off, linear
+            back = -1 + (1 - np.cos(np.pi * (f - d) / (1 - d)))
             return np.where(f < d, down, back)
 
         def lift(t, d=duty, s=sign):
             f = phase(t)
             return np.where(f < d, 0.0, s * 12 * np.sin(np.pi * (f - d) / (1 - d)))
 
-        curve(anim, part, "rotation", x=swing, z=lift)
+        curve(anim, part, "rotation", x=lambda t: WRIST_SWING * shape(t), z=lift)
+        curve(anim, part, "position", z=lambda t: -WRIST_REACH * shape(t))
     gait.follow(anim, "head", "body", lag=0.08, scale=(0, 0, -0.6))
     return result
 
