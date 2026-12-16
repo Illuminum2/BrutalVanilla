@@ -29,11 +29,11 @@ class BodyShapeTest {
 		assertTrue(Float.isNaN(BISON.holdHeight("graze")), "graze has no height");
 	}
 
-	/** Standing, facing +z: the head part from the chin (0.8) to the horn tips (1.5), ahead of the box. */
+	/** Standing, facing +z: the head part from the chin (0.8) to the horn tips (1.5), ahead of the box to the muzzle. */
 	@Test
 	void headPartStandsAboveTheGround() {
 		AABB head = BISON.place(0.0, 0.0, 0.0, 0.0F, 1.0, 1.8).getFirst();
-		assertBox(new AABB(-0.45, 0.8, 0.5, 0.45, 1.5, 1.4), head);
+		assertBox(new AABB(-0.45, 0.8, 0.45, 0.45, 1.5, 1.65), head);
 		AABB rump = BISON.place(0.0, 0.0, 0.0, 0.0F, 1.0, 1.8).getLast();
 		assertBox(new AABB(-0.45, 0.7, -1.0, 0.45, 1.45, -0.4), rump);
 	}
@@ -41,7 +41,7 @@ class BodyShapeTest {
 	/** A quarter turn (facing -x) turns the part's length onto x; feet elsewhere move it with them. */
 	@Test
 	void partsFollowTheYaw() {
-		assertBox(new AABB(-1.4, 10.8, 4.55, -0.5, 11.5, 5.45), BISON.place(0.0, 10.0, 5.0, 90.0F, 1.0, 1.8).getFirst());
+		assertBox(new AABB(-1.65, 10.8, 4.55, -0.45, 11.5, 5.45), BISON.place(0.0, 10.0, 5.0, 90.0F, 1.0, 1.8).getFirst());
 		assertBox(new AABB(0.4, 0.7, -0.45, 1.0, 1.45, 0.45), BISON.place(0.0, 0.0, 0.0, 90.0F, 1.0, 1.8).getLast());
 		assertBox(new AABB(-0.45, 0.7, -1.0, 0.45, 1.45, -0.4),
 				BISON.place(0.0, 0.0, 0.0, 360.0F, 1.0, 1.8).getLast());
@@ -51,10 +51,10 @@ class BodyShapeTest {
 	@Test
 	void betweenQuarterTurnsTheCentreIsExact() {
 		AABB head = BISON.place(0.0, 0.0, 0.0, 30.0F, 1.0, 1.8).getFirst();
-		assertEquals(-Math.sin(Math.toRadians(30.0)) * 0.95, head.getCenter().x, PLACED);
-		assertEquals(Math.cos(Math.toRadians(30.0)) * 0.95, head.getCenter().z, PLACED);
+		assertEquals(-Math.sin(Math.toRadians(30.0)) * 1.05, head.getCenter().x, PLACED);
+		assertEquals(Math.cos(Math.toRadians(30.0)) * 1.05, head.getCenter().z, PLACED);
 		assertEquals(0.9, head.getXsize(), PLACED);
-		assertEquals(0.9, head.getZsize(), PLACED);
+		assertEquals(1.2, head.getZsize(), PLACED);
 		AABB rump = BISON.place(0.0, 0.0, 0.0, 60.0F, 1.0, 1.8).getLast();
 		assertEquals(0.6, rump.getXsize(), PLACED);
 		assertEquals(0.9, rump.getZsize(), PLACED);
@@ -64,7 +64,7 @@ class BodyShapeTest {
 	@Test
 	void partsComeDownWithTheBody() {
 		List<AABB> parts = BISON.place(0.0, 0.0, 0.0, 0.0F, 1.0, 1.4);
-		assertBox(new AABB(-0.45, 0.4, 0.5, 0.45, 1.1, 1.4), parts.getFirst());
+		assertBox(new AABB(-0.45, 0.4, 0.45, 0.45, 1.1, 1.65), parts.getFirst());
 		assertBox(new AABB(-0.45, 0.3, -1.0, 0.45, 1.05, -0.4), parts.getLast());
 	}
 
@@ -74,9 +74,9 @@ class BodyShapeTest {
 		assertTrue(BISON.movesParts("graze"));
 		assertTrue(!BISON.movesParts("sleep"), "sleep lowers the box, it gives no part a place");
 		List<AABB> grazing = BISON.place(0.0, 0.0, 0.0, 0.0F, 1.0, 1.8, "graze");
-		assertBox(new AABB(-0.45, 0.05, 0.5, 0.45, 1.0, 1.4), grazing.getFirst());
+		assertBox(new AABB(-0.45, 0.05, 0.45, 0.45, 1.0, 1.65), grazing.getFirst());
 		assertBox(BISON.place(0.0, 0.0, 0.0, 0.0F, 1.0, 1.8).getLast(), grazing.getLast());
-		assertBox(new AABB(-0.45, 0.55, 0.5, 0.45, 1.35, 1.4), BISON.place(0.0, 0.0, 0.0, 0.0F, 1.0, 1.8, "warn")
+		assertBox(new AABB(-0.45, 0.55, 0.45, 0.45, 1.35, 1.65), BISON.place(0.0, 0.0, 0.0, 0.0F, 1.0, 1.8, "warn")
 				.getFirst());
 		assertBox(BISON.place(0.0, 0.0, 0.0, 0.0F, 1.0, 1.8).getFirst(),
 				BISON.place(0.0, 0.0, 0.0, 0.0F, 1.0, 1.8, "sleep").getFirst());
@@ -90,7 +90,7 @@ class BodyShapeTest {
 				head.length());
 		BodyShape shape = BodyShape.of(BisonPlay.SIZE, BisonPlay.HIT, List.of(clip("wallow", 1.2F, onTheGround)));
 		List<AABB> parts = shape.place(0.0, 0.0, 0.0, 0.0F, 1.0, 1.2, "wallow");
-		assertBox(new AABB(-0.45, 0.0, 0.5, 0.45, 0.6, 1.4), parts.getFirst());
+		assertBox(new AABB(-0.45, 0.0, 0.45, 0.45, 0.6, 1.65), parts.getFirst());
 		assertBox(new AABB(-0.45, 0.1, -1.0, 0.45, 0.85, -0.4), parts.getLast());
 	}
 
@@ -107,7 +107,7 @@ class BodyShapeTest {
 	/** A smaller mob of the same card (scale 0.5) has its parts at half the distances and heights. */
 	@Test
 	void partsScaleWithTheMob() {
-		assertBox(new AABB(-0.225, 0.4, 0.25, 0.225, 0.75, 0.7), BISON.place(0.0, 0.0, 0.0, 0.0F, 0.5, 0.9).getFirst());
+		assertBox(new AABB(-0.225, 0.4, 0.225, 0.225, 0.75, 0.825), BISON.place(0.0, 0.0, 0.0, 0.0F, 0.5, 0.9).getFirst());
 	}
 
 	/** A standing eagle (0.9 long, 0.8 high, 0.5 wide) overhangs its box too little for parts: one box. */
@@ -126,15 +126,20 @@ class BodyShapeTest {
 		assertEquals(BodyShape.MIN_HEIGHT, shape.height());
 	}
 
-	/** Without [hit], a long body gets a copy of the box at each end, the overhang away: as high as the box. */
+	/**
+	 * Without [hit], a long body gets a part at each end, from the end back to the box and as high as the box; a copy
+	 * of the box, the overhang away, where the overhang is shorter than the box's side.
+	 */
 	@Test
-	void longBodyWithoutCardPartsGetsCopiesOfTheBox() {
+	void longBodyWithoutCardPartsGetsPartsToItsEnds() {
 		BodyShape fish = BodyShape.of(new PlayData.Size(1.75F, 0.3F, 0.25F), List.of(), List.of());
 		assertEquals(BodyShape.MIN_SIDE, fish.side());
 		assertEquals(3, fish.boxes());
-		float overhang = (1.75F - BodyShape.MIN_SIDE) / 2.0F;
-		assertBox(new AABB(-0.25, 0.0, overhang - 0.25, 0.25, 0.5, overhang + 0.25),
-				fish.place(0.0, 0.0, 0.0, 0.0F, 1.0, 0.5).getFirst());
+		assertBox(new AABB(-0.25, 0.0, 0.25, 0.25, 0.5, 0.875), fish.place(0.0, 0.0, 0.0, 0.0F, 1.0, 0.5).getFirst());
+		BodyShape orca = BodyShape.of(new PlayData.Size(6.5F, 1.4F, 1.25F), List.of(), List.of());
+		assertBox(new AABB(-0.625, 0.0, 0.625, 0.625, 1.4, 3.25), orca.place(0.0, 0.0, 0.0, 0.0F, 1.0, 1.4).getFirst());
+		assertBox(new AABB(-0.625, 0.0, -3.25, 0.625, 1.4, -0.625), orca.place(0.0, 0.0, 0.0, 0.0F, 1.0, 1.4).getLast());
+		assertTrue(3.25 - 0.625 <= BodyShape.REACH, "the orca's ends are past the reach");
 		BodyShape cow = BodyShape.of(new PlayData.Size(2.0F, 1.4F, 0.7F), List.of(),
 				List.of(clip("sleep", 0.9F)));
 		AABB lying = cow.place(0.0, 0.0, 0.0, 0.0F, 1.0, 0.9).getLast();

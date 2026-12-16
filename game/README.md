@@ -67,9 +67,10 @@ mob. How to shape them is in [hitboxes](../docs/mobs/hitboxes.md).
 - **At most two hit parts**, hit-only boxes placed along the body's facing,
   so at most three boxes in all. The card's `[hit]` shapes them (the bison's
   head from the chin to the horn tips, clear of the ground, and its rump).
-  Without `[hit]`, a mob gets copies of the box at both ends when its length
-  overhangs the box by at least 0.5 at each end (`(length - side) / 2 >=
-  0.5`), that overhang away from the centre. A part keeps its length on the
+  Without `[hit]`, a mob gets a part as wide and high as the box at both ends
+  when its length overhangs the box by at least 0.5 at each end (`(length -
+  side) / 2 >= 0.5`), from the end back to the box (a copy of the box where
+  the overhang is shorter than its side). A part keeps its length on the
   axis nearest the facing and its width on the other, so it is exact at the
   four quarter turns.
 - **A lower box while an action holds**: an action with `height` in `[play]`
@@ -90,9 +91,10 @@ type with `.sized(SHAPE.side(), SHAPE.height())`, and pass `SHAPE` as the last
 argument of the `AnimatedMob` constructor. The parts are hit by the crosshair,
 arrows and other projectiles and the spear's reach through one mixin on
 `ProjectileUtil`; nothing else (collision, suffocation, pushing) sees them.
-Vanilla only looks at entities whose box lies within a block of the ray, so a
-part reaches at most 0.9 past the collision box (`tools/assets.py check`
-refuses more).
+Vanilla only looks at entities whose box lies within a block of the ray; the
+same mixin widens that search by two more blocks, so a part reaches at most
+2.9 past the collision box (`BodyShape.REACH`; `tools/assets.py check`
+refuses more, for the card's parts and the derived ones).
 
 ## Review
 
