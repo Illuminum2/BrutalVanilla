@@ -35,6 +35,12 @@
       "open_notes": [],
       "page_lang": "de",
       "stage": "animated"
+    },
+    {
+      "at": "2026-12-16T06:48:18Z",
+      "kind": "update",
+      "stage": "animated",
+      "text": "Ground gait timing for #253"
     }
   ],
   "mob": "common_hippopotamus",
