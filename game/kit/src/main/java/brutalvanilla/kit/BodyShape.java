@@ -146,7 +146,7 @@ public final class BodyShape {
 	 * corners are off by at most half the difference of length and width.
 	 *
 	 * <p>A lower box (an action holding) lowers the parts by as much as the box came down: they move with the body
-	 * and never stick up out of it. A part stops at the ground and keeps at least {@link #MIN_HEIGHT}; the derived
+	 * unless given their own held position. A part stops at the ground and keeps at least {@link #MIN_HEIGHT}; the derived
 	 * copies stay as high as the box.
 	 *
 	 * <p>While {@code holding} (an action, or null) holds, a part it gives a place to lies there instead, as written:

@@ -74,7 +74,7 @@ public final class WoollyRhinocerosGameTest {
 		float standing = rhino.getBbHeight();
 		helper.startSequence()
 				.thenWaitUntil(() -> helper.assertTrue(isAsleep(rhino), "not asleep by day"))
-				// shortcut: woolly_rhinoceros.play.json gives sleep no hold height, so the box does not lower; assert it once it does
+				.thenExecute(() -> helper.assertTrue(rhino.getBbHeight() < standing, "unexpected sleep height " + rhino.getBbHeight()))
 				.thenWaitUntil(() -> helper.assertTrue(rhino.action() == null, "sleep hold did not end"))
 				.thenWaitUntil(() -> helper.assertTrue(rhino.getBbHeight() == standing,
 						"height " + rhino.getBbHeight() + " after waking, standing " + standing))

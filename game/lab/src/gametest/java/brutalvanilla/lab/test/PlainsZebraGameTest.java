@@ -65,6 +65,7 @@ public final class PlainsZebraGameTest {
 		float standing = zebra.getBbHeight();
 		helper.startSequence()
 				.thenWaitUntil(() -> helper.assertTrue(isAsleep(zebra), "not asleep at night"))
+				.thenExecute(() -> helper.assertTrue(zebra.getBbHeight() == standing, "unexpected sleep height " + zebra.getBbHeight()))
 				// No hour ends its rest, so the test does: set rested, then released.
 				.thenExecute(() -> {
 					zebra.automatic("morning");
@@ -74,6 +75,7 @@ public final class PlainsZebraGameTest {
 						"not standing again: " + zebra.action() + ", height " + zebra.getBbHeight()))
 				.thenExecute(() -> zebra.automatic("tired"))
 				.thenWaitUntil(() -> helper.assertTrue(isAsleep(zebra), "not asleep by day"))
+				.thenExecute(() -> helper.assertTrue(zebra.getBbHeight() == standing, "unexpected sleep height " + zebra.getBbHeight()))
 				.thenExecute(() -> {
 					zebra.automatic("morning");
 					zebra.release();

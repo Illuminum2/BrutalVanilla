@@ -57,8 +57,9 @@ class Rules(unittest.TestCase):
         self.assertIn("0.4 wide", problems({"head": part(width=0.4)})[0][0])
         self.assertIn("0.4 high", problems({"head": part(bottom=1.1)})[0][0])
 
-    def test_within_the_card_height(self):
-        self.assertIn("above the collision box", problems({"head": part(top=1.9)})[0][0])
+    def test_head_can_rise_above_the_back_within_reach(self):
+        self.assertEqual(problems({"head": part(bottom=1.6, top=2.1)})[0], [])
+        self.assertIn("more than the", problems({"head": part(top=4.8)})[0][0])
 
     def test_within_the_card_length_and_width(self):
         self.assertIn("past the card's size", problems({"head": part(along=1.3, length=0.8)})[0][0])

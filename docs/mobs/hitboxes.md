@@ -74,7 +74,7 @@ An action can move a part while it holds: `hit` in its `[play]` line
 - more than two parts;
 - `top` not above `bottom`, or `bottom` below 0;
 - a part under 0.5 in width, length or height;
-- a `top` above the collision box (the card's `height`);
+- a held override above the lowered height of an action that gives one;
 - a part reaching past the card's length or width by more than 0.35 (the
   model's mass may sit off the centre a little: the bison's is 0.31 toward
   the head, which is why its head part reaches 1.65 against half a length of
@@ -127,8 +127,9 @@ An action with a `height` in `[play]` (sleep, wallow) lowers the collision box
 while it holds and raises it when the mob gets up. The parts come down with
 the body by as much as the box: asleep at 1.4, the bison's 1.8 box comes down
 0.4, and so do its head and rump parts. A part does not go below the ground
-and keeps at least 0.5 of height. No part ever sticks up out of the lying
-body, because `top` is never above the standing box. The parts are moved
+and keeps at least 0.5 of height. A raised head can reach above the back
+within the same search distance. Give it an explicit lower place for
+sleep or it will still stick up after the body drops. The parts are moved
 when the hold starts and ends, never per tick.
 
 ## Head down

@@ -133,7 +133,7 @@ def _check_held(add, card: dict) -> None:
                     "Name a part of the card's [hit] (docs/mobs/hitboxes.md#head-down)")
                 spec["hit"].pop(name)
                 continue
-            problem = _hit_problem({**table[name], **spec["hit"][name]}, held)
+            problem = _hit_problem({**table[name], **spec["hit"][name]}, held, "height" in spec)
             if problem:
                 add(f"[play] '{action}' hit '{name}' {problem[0]}", problem[1])
                 spec["hit"].pop(name)
@@ -141,7 +141,7 @@ def _check_held(add, card: dict) -> None:
             spec.pop("hit")
 
 
-def _hit_problem(part, size: dict | None):
+def _hit_problem(part, size: dict | None, lowered=False):
     """What is wrong with one part of [hit] as (what, fix), or None."""
     if not (isinstance(part, dict) and set(part) == set(HIT_KEYS) and all(map(_number, part.values()))):
         return f"is {part!r}", "Write it as { " + ", ".join(f"{k} = <blocks>" for k in HIT_KEYS) + " }"
@@ -156,14 +156,14 @@ def _hit_problem(part, size: dict | None):
         return None
     side, height = max(size["width"], HIT_LEAST), max(size["height"], HIT_LEAST)
     end = abs(along) + length / 2
-    if top > height + 1e-9:
+    if lowered and top > height + 1e-9:
         return f"reaches up to {top:g}, above the collision box ({height:g})", "Keep top within the card's height"
     if end > size["length"] / 2 + HIT_MARGIN + 1e-9 or width / 2 > side / 2 + HIT_MARGIN + 1e-9:
         return (f"reaches {end:g} from the centre and is {width:g} wide, past the card's size",
                 f"Keep it within the card's length and width, {HIT_MARGIN:g} more at most")
-    if end <= side / 2 + 1e-9 and width <= side + 1e-9:
+    if end <= side / 2 + 1e-9 and width <= side + 1e-9 and top <= height + 1e-9:
         return "lies inside the collision box, where it adds nothing", "Remove it"
-    reach = abs(along) + max(width, length) / 2 - side / 2
+    reach = max(top - height, abs(along) + max(width, length) / 2 - side / 2)
     if reach > HIT_REACH + 1e-9:
         return (f"reaches {reach:g} past the collision box, more than the {HIT_REACH:g} the game can find",
                 "Shorten it, or move it closer to the centre (docs/mobs/hitboxes.md#how-many-boxes)")

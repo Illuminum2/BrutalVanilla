@@ -74,6 +74,7 @@ public final class MuskOxGameTest {
 		float standing = ox.getBbHeight();
 		helper.startSequence()
 				.thenWaitUntil(() -> helper.assertTrue(isAction(ox, "sleep") && ox.phase() == Phase.HOLD, "not asleep"))
+				.thenExecute(() -> helper.assertTrue(ox.getBbHeight() < standing, "unexpected sleep height " + ox.getBbHeight()))
 				.thenWaitUntil(() -> helper.assertTrue(ox.action() == null, "still asleep"))
 				.thenWaitUntil(() -> helper.assertTrue(ox.getBbHeight() == standing,
 						"height " + ox.getBbHeight() + " after waking, standing " + standing))

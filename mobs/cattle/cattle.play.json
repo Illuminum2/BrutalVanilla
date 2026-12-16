@@ -195,7 +195,16 @@
         "walk",
         "trot",
         "run"
-      ]
+      ],
+      "hit": {
+        "head": {
+          "along": 0.95,
+          "bottom": 0.1,
+          "top": 0.7,
+          "width": 0.6,
+          "length": 0.8
+        }
+      }
     },
     "sleep": {
       "play": "action",
@@ -235,7 +244,16 @@
         "to": 16.6,
         "least": 1.2
       },
-      "height": 0.9
+      "height": 0.9,
+      "hit": {
+        "head": {
+          "along": 0.9,
+          "bottom": 0.15,
+          "top": 0.8,
+          "width": 0.6,
+          "length": 0.85
+        }
+      }
     }
   }
 }

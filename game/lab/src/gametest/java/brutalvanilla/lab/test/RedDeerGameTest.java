@@ -69,6 +69,7 @@ public final class RedDeerGameTest {
 					deer.automatic("tired");
 				})
 				.thenWaitUntil(() -> helper.assertTrue(isAsleep(deer), "not asleep by day"))
+				.thenExecute(() -> helper.assertTrue(deer.getBbHeight() < standing, "unexpected sleep height " + deer.getBbHeight()))
 				.thenExecute(() -> deer.automatic("night"))
 				.thenWaitUntil(() -> helper.assertTrue(deer.action() == null && deer.getBbHeight() == standing,
 						"not standing again: " + deer.action() + ", height " + deer.getBbHeight()))

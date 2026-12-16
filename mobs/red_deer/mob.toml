@@ -12,6 +12,10 @@ palettes = ["red_deer_coat", "boar_bristle", "bear_muzzle", "boar_tusk", "bear_f
 authors = ["BenjaminGru"]
 tools = "build.py with a coding agent"
 
+[hit]
+head = { along = 0.7, bottom = 1.35, top = 2.05, width = 0.5, length = 0.7 }
+rump = { along = -0.5, bottom = 0.75, top = 1.35, width = 0.65, length = 0.5 }
+
 [animations]
 walk = "Light four-beat walk, head high; head, ears and tail follow late"
 trot = "Diagonal trot for hurrying, the head carried higher than in the run, the tail a little raised"
@@ -27,11 +31,11 @@ ear_flick = "An ear flicks back"
 tail_swish = "The short tail flicks to the side and up"
 
 [play]
-graze = { loop = [1.5, 3.5], claims = ["head"] }
+graze = { loop = [1.5, 3.5], hit = { head = { along = 0.85, bottom = 0.25, top = 0.85, length = 0.7 } }, claims = ["head"] }
 alert = { loop = [1.2, 3.0], claims = ["ear_right", "ear_left", "tail"] }
 roar = { loop = [0.9, 3.6] }
 clash = { loop = [1.65, 4.05], claims = ["head"] }
-sleep = { loop = [4.4, 10.4], hurry = { from = 12.4, to = 16.2, least = 1.2 }, claims = ["body", "neck", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "ear_right", "ear_left"] }
+sleep = { loop = [4.4, 10.4], height = 0.75, hit = { head = { along = 0.95, bottom = 0, top = 0.5, length = 0.8 } }, hurry = { from = 12.4, to = 16.2, least = 1.2 }, claims = ["body", "neck", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "ear_right", "ear_left"] }
 ear_flick = { every = [3, 10] }
 tail_swish = { every = [4, 12] }
 
