@@ -80,3 +80,22 @@ wrote no feedback note. Lines of the second pass begin with "6 Dec".
 - 6 Dec: a beard plane fixed to the head (the ruff) cannot fold away: with the head down to eat or
   the chin on the paws it goes 1.5 texels into the forelegs (`joints`). Making it a part of its
   own would let poses fold it; that is a model change this pass was not to make.
+
+## Update 1: the run re-timed for #253
+
+- The domestic cat (PR #300) and sand cat (PR #306) recipe did not carry over as it was: at duty
+  0.22 the stride reader caught the wrong run on three legs and play.json got 0.115 blocks
+  (`feedback/eurasian_lynx-short-duty-stride.md`). Duty 0.25 reads cleanly on all four legs.
+- To try combinations fast, load build.py with `tools` and the mob folder on `sys.path`, set
+  `BOUND`, `RUN` and `RUN_SWING` on the module, call `build()` and pass the result to
+  `gait.read_stride` and `gait.contacts` (the gait table's keys `hind_left`, `fore_left` must be
+  mapped to the part names `hind_leg_left`, `front_leg_left` for `contacts`).
+- Swing 30 over 34: feet while down slide at most 0.10 texels instead of 0.13, and the stride
+  1.845 blocks over 0.217 s gives 8.50 blocks/s (factor 3.1 -> 1.0). `joints` flags one run
+  pose (front right leg 1.21 into the body) where the old run flagged two (1.14, 1.11).
+- After Ship the left hind foot still sank 0.24 texel (main 0.10): the 0.25-texel heave at the new stride.
+  Halving it to 0.12 gives 0.13 (0 would give 0.06 but a stiff body). Check `contacts` sink, not only
+  `joints`, before the first hand-over. Once shipped, the page took a second `--ask` but no new Ship came;
+  the fix rides on the already-ready PR.
+- The contributor shipped at the first hand-over. Playing the run in the game at 8.5 blocks/s
+  (4.6 bounds a second) is left for the owner's lab.
