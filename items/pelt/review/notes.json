@@ -1,0 +1,153 @@
+{
+  "events": [
+    {
+      "at": "2026-12-14T07:07:18Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "concept"
+    },
+    {
+      "at": "2026-12-14T07:49:30Z",
+      "committed": "2026-12-14T07:49:45Z",
+      "kind": "ship",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "icon"
+    }
+  ],
+  "mob": "pelt",
+  "next": 4,
+  "notes": [
+    {
+      "camera": null,
+      "created": "2026-12-14T07:06:45Z",
+      "model": null,
+      "number": 1,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-14T07:06:18Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [],
+              "text": "keep them and pull because they already exist"
+            },
+            "header": "Members without a mob",
+            "kind": "single",
+            "options": [
+              {
+                "description": "Keep both members; in the icon stage use the nearest existing coat ramps (grey wolf's for the dire wolf, musk ox's for the mammoth) until their mobs exist",
+                "label": "Keep them, pick ramps",
+                "recommended": true
+              },
+              {
+                "description": "Leave the two out; add them when their mobs are made",
+                "label": "Drop them for now",
+                "recommended": false
+              }
+            ],
+            "question": "dire_wolf and woolly_mammoth are backlog ideas without a mob yet, so they have no coat ramps to take. What should I do with their pelts?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-14T07:07:01Z",
+        "change": null,
+        "text": "Kept both. Their mobs are in open pull requests (#187 dire wolf, #190 woolly mammoth), not on main yet, so pulling doesn't bring them in. In the icon stage I'll use their ramps from those branches: the mammoth's bear_fur and boar_bristle are already on main, and for the dire wolf I'll copy wolf_fur.hex unchanged from its branch so the two merge cleanly."
+      },
+      "stage": "concept",
+      "status": "resolved",
+      "text": ""
+    },
+    {
+      "camera": null,
+      "created": "2026-12-14T07:07:40Z",
+      "model": null,
+      "number": 2,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-14T07:07:29Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Darker rim"
+              ],
+              "text": ""
+            },
+            "header": "Rim",
+            "kind": "single",
+            "options": [
+              {
+                "description": "The outer texels one or two steps darker than the fur next to them",
+                "label": "Darker rim",
+                "recommended": true
+              },
+              {
+                "description": "The fur runs to the edge; only the light from the top left shades it",
+                "label": "No rim",
+                "recommended": false
+              }
+            ],
+            "question": "Should the pelt sprite get a darker rim (one step darker on its outer edge texels), like vanilla leather and rabbit hide?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-14T07:09:56Z",
+        "change": "91cd41207182",
+        "text": "Darker rim all round now: the lit top and left edges went from fur step 3 to step 2, e.g. (6, 1) to (8, 1), (3, 6) to (3, 9) and (1, 3). The shadow side stays at step 1. This changes every member."
+      },
+      "stage": "icon",
+      "status": "resolved",
+      "text": ""
+    },
+    {
+      "camera": null,
+      "created": "2026-12-14T07:23:50Z",
+      "model": null,
+      "number": 3,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-14T07:09:40Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Keep as the mobs are"
+              ],
+              "text": ""
+            },
+            "header": "Close pairs",
+            "kind": "single",
+            "options": [
+              {
+                "description": "Every pelt keeps its mob's real coat; the drop source tells them apart in game",
+                "label": "Keep as the mobs are",
+                "recommended": true
+              },
+              {
+                "description": "I change the fur or dark ramp of one in each pair to a nearby existing ramp, even where the mob does not use it",
+                "label": "Push them apart",
+                "recommended": false
+              }
+            ],
+            "question": "Many of these mobs share one coat ramp (bear_fur on bear, beaver, otter, moose, rhino), so check finds 14 pairs under its 'hard to tell apart' line, such as otter and moose, or musk ox and mammoth. Should the pairs be pushed apart?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-14T07:23:53Z",
+        "change": null,
+        "text": "Kept: every pelt keeps its mob's coat ramps, and the close-pair warnings stay as they are."
+      },
+      "stage": "icon",
+      "status": "resolved",
+      "text": ""
+    }
+  ]
+}
