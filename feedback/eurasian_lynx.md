@@ -93,5 +93,9 @@ wrote no feedback note. Lines of the second pass begin with "6 Dec".
 - Swing 30 over 34: feet while down slide at most 0.10 texels instead of 0.13, and the stride
   1.845 blocks over 0.217 s gives 8.50 blocks/s (factor 3.1 -> 1.0). `joints` flags one run
   pose (front right leg 1.21 into the body) where the old run flagged two (1.14, 1.11).
+- After Ship the left hind foot still sank 0.24 texel (main 0.10): the 0.25-texel heave at the new stride.
+  Halving it to 0.12 gives 0.13 (0 would give 0.06 but a stiff body). Check `contacts` sink, not only
+  `joints`, before the first hand-over. Once shipped, the page took a second `--ask` but no new Ship came;
+  the fix rides on the already-ready PR.
 - The contributor shipped at the first hand-over. Playing the run in the game at 8.5 blocks/s
   (4.6 bounds a second) is left for the owner's lab.
