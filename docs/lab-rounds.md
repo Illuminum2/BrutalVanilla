@@ -37,3 +37,13 @@ A forced pose tests presentation. It does not show that the AI chose it.
 Check [hitboxes](mobs/hitboxes.md) against the held pose before changing
 a card. A standing sleeper may legitimately keep its height. Blinking
 while awake and staying closed during sleep are separate observations.
+
+## Check pose coverage before a review
+
+Run `python3 tools/lab.py shapes` for all exported play files, even for
+mobs without playable AI. Heights include the 0.5 block minimum.
+`sleep=standing` or `wallow=standing` means the box will not lower.
+`parts=automatic` means the game derives the ends from the size.
+Check these against the model and document intentional exceptions.
+The art round checks declared hold heights in game with `expect`.
+It cannot tell whether the declaration fits the model.

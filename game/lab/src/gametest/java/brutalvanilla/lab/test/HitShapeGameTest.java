@@ -1,8 +1,11 @@
 package brutalvanilla.lab.test;
 
 import brutalvanilla.kit.MobAnimation.Phase;
+import brutalvanilla.kit.AnimatedMob;
 import brutalvanilla.lab.Bison;
+import brutalvanilla.lab.Grazer;
 import brutalvanilla.lab.LabMod;
+import brutalvanilla.lab.Species;
 import brutalvanilla.lab.gen.BisonPlay;
 import java.util.Collection;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
@@ -10,6 +13,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.entity.projectile.arrow.Arrow;
 import net.minecraft.world.item.ItemStack;
@@ -26,15 +30,17 @@ import org.jspecify.annotations.Nullable;
 /**
  * Server game tests of the hit shape on the lab bison: its size from the card, the box lowered while sleep holds and
  * stood up after, never into a block, hits on its head and rump parts (from the card's {@code [hit]}: the head from
- * 0.8 to 1.5 above the ground, 0.5 to 1.4 ahead; the rump from 0.7 to 1.45, 0.4 to 1.0 behind), and the parts
- * following its facing and its lowered body. They run with {@code ./gradlew :lab:runGameTest}.
+ * 0.8 to 1.5 above the ground, 0.45 to 1.65 ahead; the rump from 0.7 to 1.45, 0.4 to 1.0 behind), and the parts
+ * following its facing and its lowered body; and hits on the far end of the woolly rhinoceros, the longest lab mob,
+ * whose head part reaches 1.2 past its box, and of one as large as the orca's reach.
+ * They run with {@code ./gradlew :lab:runGameTest}.
  */
 public final class HitShapeGameTest {
 	private static final int FLOOR_Y = 1;
 	private static final int FLOOR_SIZE = 8;
-	/** The bison stands here facing south (+z): its head part reaches 1.3 blocks south of it. */
+	/** The bison stands here facing south (+z): its head part reaches 1.65 blocks south of it. */
 	private static final Vec3 AT = new Vec3(4.0, 2.0, 3.5);
-	/** Clearly in the head part (0.5 to 1.4 out) and clearly out of the centre box (0.5 out). */
+	/** Clearly in the head part (0.45 to 1.65 out) and clearly out of the centre box (0.5 out). */
 	private static final double HEAD = 1.1;
 	/** Clearly in the rump part (0.4 to 1.0 behind) and out of the centre box. */
 	private static final double RUMP = -0.8;
@@ -52,6 +58,13 @@ public final class HitShapeGameTest {
 	private static final int SLEEP_GOING_DOWN = 70;
 	/** Ticks of sleep well into its loop section. */
 	private static final int SLEEP_HOLDING = 90;
+	/**
+	 * The woolly rhinoceros's head part (3.4 long, a box 1.2 wide: 0.6 to 1.8 ahead) just short of its end,
+	 * 1.15 past the box: beyond the block around a ray within which vanilla looks for entities.
+	 */
+	private static final double RHINO_TIP = 1.75;
+	/** A rhinoceros this much larger reaches 2.64 past its box, as far as the orca's 2.625. */
+	private static final double ORCA_SCALE = 2.2;
 
 	/** The box is the card's width (1.0) and height (1.8). */
 	@GameTest
@@ -245,6 +258,35 @@ public final class HitShapeGameTest {
 		});
 	}
 
+	/** A pick, a spear's reach and an arrow straight down onto the far end of the rhinoceros's head hit it. */
+	@GameTest(maxTicks = 60)
+	public void longestMobIsHitAtItsFarEnd(GameTestHelper helper) {
+		Grazer rhino = spawnRhino(helper);
+		Entity viewer = helper.spawn(EntityTypes.ARMOR_STAND, new Vec3(0.5, 2.0, 0.5));
+		Vec3 tip = helper.absoluteVec(AT.add(0.0, 0.0, RHINO_TIP));
+		helper.assertTrue(pickDown(viewer, tip, 4.0) == rhino, "the pick missed the far end");
+		helper.assertTrue(pickDown(viewer, tip.add(0.0, 0.0, 0.1), 4.0) == null, "the pick hit past the end");
+		helper.assertTrue(reachDown(viewer, tip) == 1, "the reach missed the far end");
+		dropArrow(helper, AT.add(0.0, 0.0, RHINO_TIP));
+		helper.succeedWhen(() -> helper.assertTrue(rhino.getHealth() < rhino.getMaxHealth(), "not hurt yet"));
+	}
+
+	/** Scaled up to reach as far past its box as the orca, the rhinoceros is still picked at its far end. */
+	@GameTest
+	public void orcaReachIsFound(GameTestHelper helper) {
+		Grazer rhino = spawnRhino(helper);
+		rhino.getAttribute(Attributes.SCALE).setBaseValue(ORCA_SCALE);
+		rhino.refreshDimensions();
+		Entity viewer = helper.spawn(EntityTypes.ARMOR_STAND, new Vec3(0.5, 2.0, 0.5));
+		double tip = RHINO_TIP * ORCA_SCALE;
+		double past = tip - rhino.getBbWidth() / 2.0;
+		helper.assertTrue(past > 2.5, "the far end is only " + past + " past the box");
+		Vec3 at = helper.absoluteVec(AT.add(0.0, 0.0, tip));
+		helper.assertTrue(pickDown(viewer, at, 6.0) == rhino, "the pick missed the far end, " + past + " past the box");
+		helper.assertTrue(reachDown(viewer, at) == 1, "the reach missed the far end");
+		helper.succeed();
+	}
+
 	private static void assertHeight(GameTestHelper helper, Bison bison, float height, String when) {
 		helper.assertTrue(Math.abs(bison.getBbHeight() - height) < EPSILON,
 				"height " + bison.getBbHeight() + " " + when + ", expected " + height);
@@ -265,6 +307,32 @@ public final class HitShapeGameTest {
 		AABB area = new AABB(from, to).inflate(1.0);
 		EntityHitResult hit = ProjectileUtil.getEntityHitResult(viewer, from, to, area, e -> e instanceof Bison, 100.0);
 		return hit == null ? null : hit.getEntity();
+	}
+
+	/** What a ray from {@code above} blocks above {@code at} straight down to it picks, of the animated mobs. */
+	private static @Nullable Entity pickDown(Entity viewer, Vec3 at, double above) {
+		Vec3 from = at.add(0.0, above, 0.0);
+		EntityHitResult hit = ProjectileUtil.getEntityHitResult(viewer, from, at, new AABB(from, at).inflate(1.0),
+				e -> e instanceof AnimatedMob, 100.0);
+		return hit == null ? null : hit.getEntity();
+	}
+
+	/** How many animated mobs a spear's reach from 6 blocks above {@code at} straight down to it finds. */
+	private static int reachDown(Entity viewer, Vec3 at) {
+		Vec3 from = at.add(0.0, 6.0, 0.0);
+		return ProjectileUtil.getManyEntityHitResult(viewer.level(), viewer, from, at, new AABB(from, at).inflate(1.0),
+				e -> e instanceof AnimatedMob, 0.0F, ClipContext.Block.COLLIDER, false, true).size();
+	}
+
+	/** The woolly rhinoceros at the bison's place, facing south (+z). */
+	private static Grazer spawnRhino(GameTestHelper helper) {
+		floor(helper);
+		Grazer rhino = helper.spawnWithNoFreeWill(Species.WOOLLY_RHINOCEROS, AT);
+		Vec3 at = helper.absoluteVec(AT);
+		rhino.snapTo(at.x, at.y, at.z, 0.0F, 0.0F);
+		rhino.setYBodyRot(0.0F);
+		rhino.setYHeadRot(0.0F);
+		return rhino;
 	}
 
 	/** How many bison a spear's reach straight down onto {@code at} finds. */
@@ -297,16 +365,20 @@ public final class HitShapeGameTest {
 
 	/** The bison on the floor, facing south (+z). */
 	private static Bison spawn(GameTestHelper helper) {
-		for (int x = 0; x < FLOOR_SIZE; x++) {
-			for (int z = 0; z < FLOOR_SIZE; z++) {
-				helper.setBlock(x, FLOOR_Y, z, Blocks.STONE);
-			}
-		}
+		floor(helper);
 		Bison bison = helper.spawnWithNoFreeWill(LabMod.BISON, AT);
 		Vec3 at = helper.absoluteVec(AT);
 		bison.snapTo(at.x, at.y, at.z, 0.0F, 0.0F);
 		bison.setYBodyRot(0.0F);
 		bison.setYHeadRot(0.0F);
 		return bison;
+	}
+
+	private static void floor(GameTestHelper helper) {
+		for (int x = 0; x < FLOOR_SIZE; x++) {
+			for (int z = 0; z < FLOOR_SIZE; z++) {
+				helper.setBlock(x, FLOOR_Y, z, Blocks.STONE);
+			}
+		}
 	}
 }

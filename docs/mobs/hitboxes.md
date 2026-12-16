@@ -26,15 +26,14 @@ reasons:
   near its path. One or two extra boxes are cheap; a chain of them along the
   body is not.
 - **The pick's reach.** The game only looks at a mob whose collision box lies
-  within a block of the ray (strictly; an arrow's own size and hit margin
-  bring that to 0.95). A part further out is never found. So no part may
-  reach more than **0.9** past the collision box, on any side, at any facing.
-  `check` works this out as `|along| + max(width, length) / 2 - side / 2`
-  and refuses more.
-
-A long mob's very tip can lie further out than that (the bison's muzzle, 0.2
-past its head part). That is fine: nobody aims at the last finger's width of
-a nose.
+  near enough to the ray: vanilla looks within a block, the kit within three
+  (strictly; an arrow's own size and hit margin bring that to 2.95). A part
+  further out is never found. So no part may reach more than **2.9** past the
+  collision box, on any side, at any facing: enough for the orca's 2.6, and
+  within the 3 blocks the server allows a hit past the player's reach to the
+  collision box. `check` works this out as
+  `|along| + max(width, length) / 2 - side / 2` and refuses more, for the
+  card's parts and the derived ones alike.
 
 ## When a mob gets parts
 
@@ -44,16 +43,17 @@ cub, a chicken, a frog): its body barely sticks out of the box.
 **Parts are worth it** when the body sticks out of the box by at least 0.5 at
 each end: `(length - width) / 2 >= 0.5` (a bison, a horse, a crocodile).
 
-Without a `[hit]` table such a mob gets plain copies of the collision box,
-moved forward and back by that overhang. They are as high as the whole box
-and reach the ground, so a shot under the head still hits. Write `[hit]` to
-fix that.
+Without a `[hit]` table such a mob gets a part at each end, as wide and as
+high as the collision box, from the end of its length back to the box (a copy
+of the box, moved by the overhang, where the overhang is shorter than the
+box's side). They reach the ground, so a shot under the head still hits.
+Write `[hit]` to fix that.
 
 ## The card's `[hit]`
 
 ```toml
 [hit]   # blocks: the hit parts besides the collision box (docs/mobs/hitboxes.md)
-head = { along = 0.95, bottom = 0.8, top = 1.5, width = 0.9, length = 0.9 }   # chin to horn tips
+head = { along = 1.05, bottom = 0.8, top = 1.5, width = 0.9, length = 1.2 }   # chin to horn tips, to the muzzle
 rump = { along = -0.7, bottom = 0.7, top = 1.45, width = 0.9, length = 0.6 }  # hindquarters to the back
 ```
 
@@ -74,13 +74,14 @@ An action can move a part while it holds: `hit` in its `[play]` line
 - more than two parts;
 - `top` not above `bottom`, or `bottom` below 0;
 - a part under 0.5 in width, length or height;
-- a `top` above the collision box (the card's `height`);
-- a part reaching past the card's length or width by more than 0.25 (the
+- a held override above the lowered height of an action that gives one;
+- a part reaching past the card's length or width by more than 0.35 (the
   model's mass may sit off the centre a little: the bison's is 0.31 toward
-  the head, which is why its head part reaches 1.4 against half a length of
+  the head, which is why its head part reaches 1.65 against half a length of
   1.3);
 - a part entirely inside the collision box, which adds nothing;
-- a part reaching more than 0.9 past the collision box (above).
+- a part reaching more than 2.9 past the collision box (above); without
+  `[hit]`, a derived part too.
 
 After a change to `[hit]`, write the play data again: `python
 tools/assets.py play <id>`.
@@ -101,7 +102,7 @@ z along the body (the mob faces -z, so `along = -z / 16`).
    what lies outside it needs a part.
 2. **The head part.** `bottom` is the chin (the head's lowest cube, not the
    beard or the mane); `top` the top of the head, or the horn tips. Its front
-   is the muzzle, or 0.9 past the collision box if the muzzle lies further
+   is the muzzle, or 2.9 past the collision box if the muzzle lies further
    out. Its back is the collision box's front face (`width / 2`); let it
    overlap the box a little rather than leave a gap. `width` is the head's
    width with the horns.
@@ -126,8 +127,9 @@ An action with a `height` in `[play]` (sleep, wallow) lowers the collision box
 while it holds and raises it when the mob gets up. The parts come down with
 the body by as much as the box: asleep at 1.4, the bison's 1.8 box comes down
 0.4, and so do its head and rump parts. A part does not go below the ground
-and keeps at least 0.5 of height. No part ever sticks up out of the lying
-body, because `top` is never above the standing box. The parts are moved
+and keeps at least 0.5 of height. A raised head can reach above the back
+within the same search distance. Give it an explicit lower place for
+sleep or it will still stick up after the body drops. The parts are moved
 when the hold starts and ends, never per tick.
 
 ## Head down
@@ -161,8 +163,8 @@ part, which is close enough.
   rump, not a fit of every cube.
 - **Do not reach to the ground under a head** that is carried high: that is
   what the derived copies do, and what `[hit]` is for.
-- **Do not push a part past the reach** to cover a long snout or a tail tip;
-  `check` refuses it, and the game would never find it.
+- **Do not push a part past the reach** (2.9) to cover a long snout or a tail
+  tip; `check` refuses it, and the game would never find it.
 - **Do not change the card's `size` to move the collision box.** The size is
   the mob's real size; shape the parts instead.
 
@@ -201,16 +203,15 @@ From `measure bison` (texels, the mob faces -z):
 | Rump, width | rump | x -7 to 7 | 0.88 |
 | Whole model | | z -26 to 16 | centre 0.31 toward the head |
 
-The head part runs from the box's front face (0.5) to the reach limit (0.5 +
-0.9 = 1.4), so `along = 0.95`, `length = 0.9`; the muzzle's last 0.2 stays
-out. From the chin to the horn tips, `bottom = 0.8`, `top = 1.5`; `width =
-0.9`. The rump part runs from 0.4 behind (a little into the box) to the tail
-at 1.0, so `along = -0.7`, `length = 0.6`; `bottom = 0.7`, `top = 1.45`,
-`width = 0.9`.
+The head part runs from a little into the box (0.45) to the muzzle (1.63,
+rounded to 1.65), so `along = 1.05`, `length = 1.2`. From the chin to the
+horn tips, `bottom = 0.8`, `top = 1.5`; `width = 0.9`. The rump part runs
+from 0.4 behind (a little into the box) to the tail at 1.0, so `along =
+-0.7`, `length = 0.6`; `bottom = 0.7`, `top = 1.45`, `width = 0.9`.
 
 | | Head part | Rump part |
 |---|---|---|
-| Standing | 0.5 to 1.4 ahead, 0.8 to 1.5 high | 0.4 to 1.0 behind, 0.7 to 1.45 high |
+| Standing | 0.45 to 1.65 ahead, 0.8 to 1.5 high | 0.4 to 1.0 behind, 0.7 to 1.45 high |
 | Asleep (box 1.4, down 0.4) | 0.4 to 1.1 high | 0.3 to 1.05 high |
 | Wallowing (box 1.2, down 0.6) | 0.2 to 0.9 high | 0.1 to 0.85 high |
 | Grazing (`hit`) | 0.05 to 1.0 high | as standing |

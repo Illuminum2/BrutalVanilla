@@ -7,7 +7,7 @@ The game side of BrutalVanilla, as source: what a mob needs to run in Minecraft
 | Folder | What it is |
 |---|---|
 | `anim/` | The animation player: plays a mob's clips in layers (gait, action, gestures, ambients), the same on server and client, and `PlayData`, the form the generator writes play data in. Plain Java, package `brutalvanilla.anim` |
-| `kit/` | Fabric mod `brutalvanilla-kit`, the generic game side of an animated mob. Server: `MobAnimation` (a move and an action: start, play, release, hurry, cut; marks as events; the `with` rule) on `AnimatedMob`, which syncs the action, keeps one waiting, travels and saves a held action, and its `BodyShape` (below). Client: `AnimatedMobRenderer` and `AnimatedModel` over the generated classes, with head look, ear lock and blinking, and the hit shapes drawn as outlines when the mod turns them on. Carries `anim` in its jar |
+| `kit/` | Fabric mod `brutalvanilla-kit`, the generic game side of an animated mob. Server: `MobAnimation` (a move and an action: start, play, release, hurry, cut; marks as events; the `with` rule) on `AnimatedMob`, which syncs the action, keeps one waiting, travels and saves a held action, and its `BodyShape` (below). Client: `AnimatedMobRenderer` and `AnimatedModel` over the generated classes, with head look, ear lock and blinking (eyes shut while sleep holds), and the hit shapes drawn as outlines when the mod turns them on. Carries `anim` in its jar |
 | `lab/` | Dev-only Fabric mod `brutalvanilla-lab` with the [reference bison](../docs/behaviour/working.md), server GameTests and an in-game [review](#review). Use `/lab auto` for live autonomous behaviour and `/lab manual` to take back control within 32 blocks. |
 
 ## Build and test
@@ -67,9 +67,10 @@ mob. How to shape them is in [hitboxes](../docs/mobs/hitboxes.md).
 - **At most two hit parts**, hit-only boxes placed along the body's facing,
   so at most three boxes in all. The card's `[hit]` shapes them (the bison's
   head from the chin to the horn tips, clear of the ground, and its rump).
-  Without `[hit]`, a mob gets copies of the box at both ends when its length
-  overhangs the box by at least 0.5 at each end (`(length - side) / 2 >=
-  0.5`), that overhang away from the centre. A part keeps its length on the
+  Without `[hit]`, a mob gets a part as wide and high as the box at both ends
+  when its length overhangs the box by at least 0.5 at each end (`(length -
+  side) / 2 >= 0.5`), from the end back to the box (a copy of the box where
+  the overhang is shorter than its side). A part keeps its length on the
   axis nearest the facing and its width on the other, so it is exact at the
   four quarter turns.
 - **A lower box while an action holds**: an action with `height` in `[play]`
@@ -90,9 +91,10 @@ type with `.sized(SHAPE.side(), SHAPE.height())`, and pass `SHAPE` as the last
 argument of the `AnimatedMob` constructor. The parts are hit by the crosshair,
 arrows and other projectiles and the spear's reach through one mixin on
 `ProjectileUtil`; nothing else (collision, suffocation, pushing) sees them.
-Vanilla only looks at entities whose box lies within a block of the ray, so a
-part reaches at most 0.9 past the collision box (`tools/assets.py check`
-refuses more).
+Vanilla only looks at entities whose box lies within a block of the ray; the
+same mixin widens that search by two more blocks, so a part reaches at most
+2.9 past the collision box (`BodyShape.REACH`; `tools/assets.py check`
+refuses more, for the card's parts and the derived ones).
 
 ## Review
 

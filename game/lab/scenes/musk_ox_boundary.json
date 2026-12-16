@@ -1,0 +1,51 @@
+[
+  {
+    "id": "musk-ox-boundary",
+    "mob": "musk_ox",
+    "title": "A wolf at the alert edge, twice",
+    "what": "The musk ox grazes. A wolf stands at seventeen blocks, just outside the alert distance of sixteen, then steps in to fifteen and on to nine, inside the warning distance of ten. It backs off to seventeen as soon as the warning starts, before the four seconds that bring a charge. The musk ox settles and grazes again, and the wolf comes the same way a second time.",
+    "setup": [
+      "auto day",
+      "expect graze",
+      "threat 17",
+      "wait 40",
+      "expect calm",
+      "approach 15",
+      "behaves alert",
+      "approach 9",
+      "expect warn",
+      "retreat 17",
+      "expect calm",
+      "expect graze",
+      "approach 15",
+      "behaves alert",
+      "approach 9",
+      "expect warn",
+      "retreat 17",
+      "expect calm",
+      "expect graze"
+    ],
+    "questions": [
+      {
+        "id": "outside",
+        "text": "With the wolf at seventeen blocks, did it go on grazing?"
+      },
+      {
+        "id": "alert",
+        "text": "When the wolf stepped in to fifteen blocks, did it stop grazing and turn to watch it?"
+      },
+      {
+        "id": "warn",
+        "text": "Inside ten blocks, did it warn the wolf instead of charging?"
+      },
+      {
+        "id": "recovers",
+        "text": "After the wolf backed off, did it stop warning, watch a while and graze again?"
+      },
+      {
+        "id": "repeat",
+        "text": "On the second approach, did it alert and warn the same way, again without charging?"
+      }
+    ]
+  }
+]

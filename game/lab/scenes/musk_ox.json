@@ -1,0 +1,13 @@
+[
+  {
+    "id": "musk_ox-routine",
+    "title": "Musk ox: grazing, a nap by day, waking",
+    "what": "A hungry musk ox grazes on grass, then gets tired by day and lies down: it rests at any hour. It gets up on its own after one to five minutes. Replay to start again.",
+    "mob": "musk_ox",
+    "setup": ["auto day", "expect graze", "wait 30", "auto tired", "expect sleep"],
+    "questions": [
+      {"id": "settle", "text": "Does it finish grazing smoothly before lying down?"},
+      {"id": "wake", "text": "When it gets up, does it rise to its full height without a jump?"}
+    ]
+  }
+]
