@@ -71,6 +71,13 @@ death   = { how = "A choked, falling bray" }                      # estimate
 step    = { how = "Small hard hooves, steady" }
 eat     = { how = "A pull and chewing", clip = "graze" }
 
+[owner]
+tame = { by = "ride" }
+breed = { items = ["minecraft:golden_carrot", "minecraft:golden_apple"], tamed = true }
+lead = true
+ride = { saddle = true }
+carry = ["chest"]
+
 [[wish]]
 name = "rests_standing"
 with = { mob = "donkey" }
@@ -90,8 +97,3 @@ what = "A donkey does not run from a pack; it faces it and brays. The pack shoul
 name = "trot_and_wallow"
 with = { mob = "donkey" }
 what = "The planned trot for hurrying, and the planned wallow (rolls in dust, gets up and shakes) as a pastime"
-
-[[wish]]
-name = "farm"
-with = { mob = "donkey" }
-what = "The player as owner: tamed by riding, saddled, carries a chest, bred with golden carrots or apples, led on a lead"

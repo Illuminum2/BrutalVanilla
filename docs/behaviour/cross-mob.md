@@ -104,9 +104,9 @@ an alarm from the air, and smaller bold grazers giving way at water.
 
 **Many plans**
 
-- The player as owner: taming, riding, breeding, commands, shoulder,
-  brushing. No vocabulary; every domestic and tameable mob has wishes.
-  This is the largest hole and needs its own slice.
+- ~~The player as owner: taming, riding, breeding, commands, shoulder,
+  brushing.~~ Answered by `[owner]`; not yet run in the game. Eggs, a
+  coop, a harness and a herder stay wishes.
 - Clips described on cards but missing from play data.
 - No template changes blocks: dams and lodges, digging a burrow, rooting,
   laying an egg, burying food.
@@ -149,5 +149,5 @@ an alarm from the air, and smaller bold grazers giving way at water.
 3. Young that live apart or are carried.
 4. The five named interactions and the kill-stealing rule, as the first
    hand-written and emergent cross-mob cases.
-5. The player as owner, as its own slice.
+5. The player as owner, as its own slice. *Done 2026-12-16.*
 6. Block-changing templates, with the burrows slice.

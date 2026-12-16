@@ -13,6 +13,7 @@ Standard library only. Nothing here runs behaviour; it reads files and reports.
 """
 import json
 import math
+import re
 import sys
 import tomllib
 from pathlib import Path
@@ -20,12 +21,12 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
 PLAN_KEYS = {"archetype", "profile", "diet", "seasons", "behaviours", "sounds", "reactions",
-             "interaction", "wish", "answer", "scenario"}
+             "interaction", "wish", "answer", "scenario", "owner"}
 PROFILE_REQUIRED = {"mass", "sex", "kinds", "moves", "top", "senses", "social", "active", "bold", "defence", "young"}
 PROFILE_KEYS = PROFILE_REQUIRED | {"zones", "forms", "escape"}
 FORM_KEYS = {"sex", "mass", "defence", "bold"}
 YOUNG_KEYS = {"mass", "care", "follows", "months", "defence", "bold"}
-# How a parent of its own species cares for the young; a player as owner is another matter (#252).
+# How a parent of its own species cares for the young; a player as owner is [owner] (#252).
 YOUNG_CARE = {"follow", "carried", "none"}
 COMMON_KEYS = {"template", "state", "starts", "ends", "sends", "wake", "wake_above", "steps"}
 SLOT_KEYS = {"action", "gesture", "gait", "until"}
@@ -44,6 +45,11 @@ ZONE_MODE = {"shallows": "ground", "cliff": "ground", "deep": "swim", "perch": "
 GROUPED = {"family", "herd", "colony"}
 YOUNG_SPEED = 0.7          # a young animal's top speed against its parent's (estimate)
 GRADES = ["yes", "low", "hungry only"]
+OWNER_KEYS = {"tame", "refuse", "tempt", "breed", "lead", "dye", "ride", "carry", "commands", "shoulder",
+              "greet", "defends_owner", "yield"}
+# what only a tamed mob does
+OWNER_TAMED = {"commands", "shoulder", "greet", "defends_owner"}
+ITEM_ID = re.compile(r"[a-z0-9_.-]+:[a-z0-9_/.-]+")
 
 
 def load_toml(path):
@@ -66,6 +72,7 @@ class Vocab:
         self.profile = load_toml(style / "profile.toml")
         self.templates = load_toml(style / "templates.toml")
         self.archetypes = load_toml(style / "archetypes.toml")
+        self.owner = load_toml(style / "owner.toml")
         self.mode_zone = {m: v["zone"] for m, v in self.profile["mode"].items()}
         self.speed = self.profile["speed"]
 
@@ -179,6 +186,7 @@ class Checker:
         self.check_reactions(plan.get("reactions", {}))
         for i, inter in enumerate(plan.get("interaction", [])):
             self.check_interaction(f"interaction[{i}]", inter)
+        self.check_owner(plan.get("owner", {}))
         self.check_wishes(plan)
         self.check_coverage()
         return self.problems
@@ -464,6 +472,75 @@ class Checker:
                 self.expect(arg["place"] in self.vocab.places, key, f"{arg['place']!r} is not a place")
         else:
             self.expect(arg in names[takes], key, f"{arg!r} is not a {takes}")
+
+    # The player as owner
+
+    def check_owner(self, o):
+        for k in set(o) - OWNER_KEYS:
+            self.error(f"owner.{k}", f"one of {', '.join(sorted(OWNER_KEYS))}")
+        tame = o.get("tame", {})
+        by = tame.get("by")
+        if "tame" in o and self.expect(by in self.vocab.owner["tame"], "owner.tame.by", f"{by!r} is not in style/owner.toml"):
+            for k in set(tame) - {"by", "items", "chance"}:
+                self.error(f"owner.tame.{k}", "tame has by, items and chance")
+            if self.vocab.owner["tame"][by]["items"]:
+                self.check_items("owner.tame.items", tame.get("items"))
+            else:
+                self.expect("items" not in tame and "chance" not in tame, "owner.tame", f"tamed by {by}: no items or chance")
+            if "chance" in tame:
+                self.check_fraction("owner.tame.chance", tame["chance"])
+        if "refuse" in o:
+            self.expect(by in ("ride", "never"), "owner.refuse", "only with tame.by ride or never")
+            self.check_slot("owner.refuse", o["refuse"], ["action"])
+        for k in OWNER_TAMED & set(o):
+            self.expect(by not in (None, "never"), f"owner.{k}", "only for a mob that can be tamed")
+        if "tempt" in o:
+            self.check_items("owner.tempt", o["tempt"])
+        breed = o.get("breed", {})
+        if "breed" in o:
+            for k in set(breed) - {"items", "tamed"}:
+                self.error(f"owner.breed.{k}", "breed has items and tamed")
+            self.check_items("owner.breed.items", breed.get("items"))
+            if breed.get("tamed"):
+                self.expect(by not in (None, "never"), "owner.breed.tamed", "only for a mob that can be tamed")
+        for k in ("lead", "dye", "defends_owner"):
+            if k in o:
+                self.expect(isinstance(o[k], bool), f"owner.{k}", "true or false")
+        ride = o.get("ride", {})
+        if "ride" in o:
+            for k in set(ride) - {"seats", "saddle", "jump", "sprint"}:
+                self.error(f"owner.ride.{k}", "ride has seats, saddle, jump and sprint")
+            seats = ride.get("seats", 1)
+            self.expect(isinstance(seats, int) and not isinstance(seats, bool) and seats >= 1, "owner.ride.seats", "a whole number, 1 or more")
+            if "saddle" in ride:
+                self.expect(isinstance(ride["saddle"], bool), "owner.ride.saddle", "true or false")
+            for slot in ("jump", "sprint"):
+                if slot in ride:
+                    self.check_slot(f"owner.ride.{slot}", ride[slot], ["action"])
+        if "carry" in o:
+            self.expect("ride" in o, "owner.carry", "only for a mob that is ridden")
+            self.check_in("owner.carry", o["carry"], None, self.vocab.owner["carry"])
+        for name, slot in o.get("commands", {}).items():
+            if self.expect(name in self.vocab.owner["command"], f"owner.commands.{name}", "not a command of style/owner.toml"):
+                self.check_slot(f"owner.commands.{name}", slot, ["action"])
+        for k in ("shoulder", "greet"):
+            if k in o:
+                self.check_slot(f"owner.{k}", o[k], ["action"])
+        for i, y in enumerate(o.get("yield", [])):
+            key = f"owner.yield[{i}]"
+            for k in {"item", "by"} - set(y):
+                self.error(f"{key}.{k}", "missing")
+            for k in set(y) - {"item", "by", "regrows"}:
+                self.error(f"{key}.{k}", "a yield has item, by and regrows")
+            self.check_items(key, [y[k] for k in ("item", "by") if k in y])
+            if "regrows" in y:
+                self.check_in(f"{key}.regrows", [y["regrows"]], None, self.vocab.owner["regrow"])
+
+    def check_items(self, key, items):
+        if not self.expect(isinstance(items, list) and items, key, "a list of item ids"):
+            return
+        for item in items:
+            self.expect(isinstance(item, str) and ITEM_ID.fullmatch(item), key, f"{item!r} is not an item id (minecraft:wheat)")
 
     # Sounds, reactions, interactions, wishes
 

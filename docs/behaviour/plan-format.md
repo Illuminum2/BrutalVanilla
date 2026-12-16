@@ -2,8 +2,8 @@
 
 A behaviour plan, `mobs/<id>/behaviour.toml`, says what the game does with a
 mob: what it is (profile), what it eats (diet), what it does (behaviours),
-what it sounds like (sounds) and what it would like from other mobs
-(wishes). It is written against the [design](design.md) (draft 2) and the
+what it sounds like (sounds), what the player can do with it as its owner
+(owner) and what it would like from other mobs (wishes). It is written against the [design](design.md) (draft 2) and the
 vocabularies in `style/`. The checker reads all plans. The lab runs the
 [solitary ground routines](working.md) of the bison.
 
@@ -27,6 +27,7 @@ says what its entries mean.
 | `style/archetypes.toml` | the archetypes: ready sets of behaviours a plan starts from |
 | `style/signals.toml` | signals, their default reactions by relation, and the reactions |
 | `style/sounds.toml` | sound kinds, their default signal and loudness |
+| `style/owner.toml` | how a mob is tamed, the owner's commands, what a ridden mob carries, what brings a yield back |
 
 ## Sections
 
@@ -42,6 +43,7 @@ A plan has these top-level keys and nothing else.
 | `[sounds]` | table | no | the sounds it makes, by kind |
 | `[reactions.<signal>]` | tables | no | reactions that differ from the signal's defaults |
 | `[[interaction]]` | list of tables | no | named two-animal sequences (a fight, a greeting) |
+| `[owner]` | table | no | what the player does with it as owner: taming, riding, breeding, commands |
 | `[[wish]]` | list of tables | no | what it wants from other mobs, for their plans to take up |
 | `[[answer]]` | list of tables | no | its answer to another plan's wish |
 
@@ -75,8 +77,8 @@ that age: `follow` walks or swims after the `follows` form (a bison calf),
 lives on its own (fish fry, tadpoles, a weaned seal pup). Young with
 `care = "none"` have no `follows`, and their plan may not use the
 condition `with_young`. A player who tames, rides or breeds a mob is its
-owner, not its parent, and is never named here (the player as owner,
-[#252](https://github.com/Illuminum2/BrutalVanilla/issues/252)).
+owner, not its parent, and is never named here but in
+[`[owner]`](#owner).
 
 ### `[[diet]]`
 
@@ -205,6 +207,35 @@ A named sequence between two animals, started by a behaviour with
 
 Clips for `other` (and `both`, `lighter`, `heavier`) are checked against
 this mob's play data only when `other.same_species = true`.
+
+### `[owner]`
+
+What the player can do with the mob as its owner or keeper. Every key is
+optional; a mob without `[owner]` is wild. Items are the game's item ids
+(`minecraft:wheat`); the checker checks only their form. Slots are
+`{ action = "<clip>" }`, checked against the play data like a
+behaviour's.
+
+| Key | Type | Meaning | Example |
+|---|---|---|---|
+| `tame` | table | how it is tamed: `by` (`feed`, `trust`, `ride`, `never`), `items` (for feed and trust), `chance` per item (0 to 1) | `{ by = "feed", items = ["minecraft:bone"], chance = 0.33 }` |
+| `refuse` | slot | what it does to a player it does not accept as rider or owner; only with `by = "ride"` or `"never"` | `{ action = "rear" }` |
+| `tempt` | items | it follows a player holding these | `["minecraft:wheat"]` |
+| `breed` | table | `items` that make two of them breed; `tamed = true` when only tamed ones do | `{ items = ["minecraft:wheat"] }` |
+| `lead` | bool | it can be led on a lead | `true` |
+| `dye` | bool | its coat can be dyed | `true` |
+| `ride` | table | `seats` (1 by default), `saddle` (needs one), `jump` and `sprint` slots played under a rider | `{ saddle = true, jump = { action = "leap" } }` |
+| `carry` | list | what it carries besides riders (`chest`); only with `ride` | `["chest"]` |
+| `commands` | table | per command of `style/owner.toml`, the slot it holds | `{ sit = { action = "sit" } }` |
+| `shoulder` | slot | it sits on its owner's shoulder | `{ action = "perch" }` |
+| `greet` | slot | what it does to its owner when near | `{ action = "rub" }` |
+| `defends_owner` | bool | it attacks what hurts its owner | `true` |
+| `[[owner.yield]]` | list | what the player takes from it: `item`, `by` (the tool), optional `regrows` (`graze`) | `item = "minecraft:milk_bucket"`, `by = "minecraft:bucket"` |
+
+`commands`, `shoulder`, `greet`, `defends_owner` and `breed.tamed` need a
+mob that can be tamed: `tame` given and not `never`. A tamed mob follows
+its owner unless told to sit. A mob ridden without taming (the
+dromedary) has `ride` and no `tame`. The game does not run `[owner]` yet.
 
 ### `[[wish]]` and `[[answer]]`
 

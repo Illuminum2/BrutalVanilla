@@ -59,6 +59,9 @@ death   = { how = "A choked squeal" }
 step    = { how = "Hoofbeats on dry ground" }
 eat     = { how = "Grass torn, then chewing", clip = "graze" }
 
+[owner]
+tame = { by = "never" }
+
 [[wish]]
 name = "kick"
 with = { mob = "plains_zebra" }
@@ -82,4 +85,4 @@ what = "Grazes beside wildebeest and other grazers and takes up their alarms; a 
 [[wish]]
 name = "tame"
 with = { mob = "plains_zebra" }
-what = "Zebras are not tamed or ridden; a player who tries should be bitten or kicked off, not taught"
+what = "A player who tries to ride it is bitten or kicked off: needs a bite or kick clip for owner.refuse"

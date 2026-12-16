@@ -93,6 +93,10 @@ wingbeat = { how = "Fast, hard flapping", clip = "fly" }
 hurt     = { how = "A squawk" }
 sleep    = { how = "Soft purring breaths" }
 
+[owner]
+tempt = ["minecraft:wheat_seeds", "minecraft:melon_seeds", "minecraft:pumpkin_seeds", "minecraft:beetroot_seeds"]
+breed = { items = ["minecraft:wheat_seeds", "minecraft:melon_seeds", "minecraft:pumpkin_seeds", "minecraft:beetroot_seeds"] }
+
 [[wish]]
 name = "egg_from_the_game"
 with = { mob = "chicken" }
@@ -116,4 +120,4 @@ what = "The planned roar clip: the rooster crows at dawn and at rivals; then a c
 [[wish]]
 name = "flock_and_coop"
 with = { mob = "chicken" }
-what = "Breeding with seeds, chicks from eggs and going back to a coop at night are the player's farm; no vocabulary for the player as owner"
+what = "Chicks from eggs and going back to a coop at night are the player's farm; no vocabulary for eggs or a coop"

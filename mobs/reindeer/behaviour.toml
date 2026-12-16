@@ -102,6 +102,9 @@ step    = { how = "Hooves on snow, and the clicking of the knees" }
 dig     = { how = "A hoof scraping through snow", clip = "dig" }
 eat     = { how = "Lichen torn, then chewing", clip = "graze" }
 
+[owner]
+breed = { items = ["minecraft:wheat"] }   # estimate
+
 [[wish]]
 name = "clash"
 with = { mob = "reindeer" }
@@ -125,7 +128,7 @@ what = "Migration should follow a route between summer and winter ranges, not a 
 [[wish]]
 name = "herding"
 with = { mob = "reindeer" }
-what = "Herded reindeer follow a player-herder, can be harnessed and bred by the player; no vocabulary yet"
+what = "Herded reindeer follow a player-herder and can be harnessed; no vocabulary for a herder or a harness"
 
 [[wish]]
 name = "mill"

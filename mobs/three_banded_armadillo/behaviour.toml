@@ -78,6 +78,14 @@ dig  = { how = "Claws scratching dry soil", clip = "dig" }
 hurt = { how = "A soft grunt" }                           # estimate: it is nearly silent
 eat  = { how = "Quick quiet licking", clip = "eat_ground" }
 
+[owner]
+tempt = ["minecraft:spider_eye"]
+breed = { items = ["minecraft:spider_eye"] }
+
+[[owner.yield]]
+item = "minecraft:armadillo_scute"
+by = "minecraft:brush"
+
 [[wish]]
 name = "ball_not_opened"
 with = { kind = "carnivore" }
@@ -87,11 +95,6 @@ what = "A hunter that reaches a rolled armadillo paws at the ball and gives up a
 name = "borrowed_burrow"
 with = { archetype = "burrower" }
 what = "Rests in a burrow another animal dug and left; no way to name a burrow it did not make"
-
-[[wish]]
-name = "brush_and_breed"
-with = { mob = "three_banded_armadillo" }
-what = "The player brushes it for scutes and breeds it, as vanilla's armadillo; no vocabulary for the player as keeper"
 
 [[wish]]
 name = "roll_at_sprint"
