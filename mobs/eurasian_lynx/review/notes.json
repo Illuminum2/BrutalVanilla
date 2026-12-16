@@ -30,6 +30,12 @@
       "kind": "ship",
       "open_notes": [],
       "stage": "animated"
+    },
+    {
+      "at": "2026-12-16T06:51:57Z",
+      "kind": "update",
+      "stage": "animated",
+      "text": "Re-time the run to its plan speed (8.5 blocks/s), as listed in #253"
     }
   ],
   "mob": "eurasian_lynx",
