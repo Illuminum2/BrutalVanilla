@@ -1,4 +1,4 @@
-"""The lab's review, from the agent's side: python tools/lab.py state|notes|scenes|run ... (see --help).
+"""The lab's review, from the agent's side: python tools/lab.py state|notes|scenes|run|shapes ... (see --help).
 
 The lab (game/lab, run with ./gradlew :lab:runClient) keeps its review in <game dir>/lab-review/: the tester's
 answers, notes and ships in feedback.jsonl, the review's state now in state.json, and the agent's scenes, if any, in
@@ -14,6 +14,7 @@ import sys
 import time
 from pathlib import Path
 
+import behaviour_check as bc
 from ground_plan import compile_plan
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -67,6 +68,25 @@ def kind(scene: dict) -> str:
     return "behaviour" if any(step.split()[0] == "auto" for step in scene.get("setup", [])) else "art"
 
 
+def routine(mob: str, wake: bool) -> list[str]:
+    """Use the plan's rest hours. Unrestricted sleepers wake when their sampled hold ends."""
+    vocab = bc.Vocab(ROOT)
+    plan = bc.load_toml(ROOT / "mobs" / mob / "behaviour.toml")
+    rest = next(b for b in bc.merged_behaviours(plan, vocab).values() if b["template"] == "rest")
+    starts = rest["starts"]
+    hours = next((t["time_is"] for t in starts.get("all", [starts]) if "time_is" in t), None)
+    tired = "auto tired" if hours == "day" else "auto night"
+    setup = ["auto day", "expect graze", "wait 30", tired, "expect sleep"]
+    if not wake:
+        return setup
+    if hours:
+        return setup + ["wait 40", "auto night" if hours == "day" else "auto morning", "expect awake"]
+    hold = rest.get("hold", vocab.templates["rest"]["numbers"]["hold"])
+    ticks = round(20 * (hold[-1] if isinstance(hold, list) else hold))
+    # Each lab step times out after 600 ticks. Allow a further 600 ticks for the exit.
+    return setup + ["wait 500"] * (ticks // 500) + ["expect awake"]
+
+
 def own_scenes(of_kind: str | None, mob: str) -> tuple[list[dict], list[str]]:
     """The lab's own scenes of a kind for a mob, and why each of the others cannot run on it."""
     chosen, left_out = [], []
@@ -76,6 +96,9 @@ def own_scenes(of_kind: str | None, mob: str) -> tuple[list[dict], list[str]]:
         if of_kind not in (None, kind(scene)):
             continue
         scene["mob"] = mob
+        if scene["id"] == "routine":
+            scene["setup"] = routine(mob, wake=True)
+            scene["what"] = "Watch it finish grazing, sleep at its rest time and wake. Replay to start again."
         if "threats" not in plan and any(step.split()[0] == "threat" for step in scene.get("setup", [])):
             left_out.append(f"{scene['id']}: the lab runs no threat response of {mob}")
             continue
@@ -326,9 +349,12 @@ def run(file: str | None, of_kind: str | None, mob: str, verbose: bool) -> int:
         print("\n".join((gradle.stdout + gradle.stderr).splitlines()[-40:]))
         return 1
     decisions = [json.loads(line) for line in (RUN_FOLDER / "decisions.jsonl").read_text("utf-8").splitlines()]
+    results = [json.loads(line) for line in outcomes.read_text(encoding="utf-8").splitlines()]
+    if [r["scene"] for r in results] != [s["id"] for s in chosen]:
+        print("Incomplete or unexpected scene outcomes.")
+        return 1
     failed = 0
-    for line in outcomes.read_text(encoding="utf-8").splitlines():
-        outcome = json.loads(line)
+    for outcome in results:
         failed += outcome["failure"] is not None
         print(f"{'FAILED' if outcome['failure'] else 'ok'} {outcome['mob']} {outcome['scene']}")
         for d in decisions if verbose or outcome["failure"] else []:
@@ -337,7 +363,10 @@ def run(file: str | None, of_kind: str | None, mob: str, verbose: bool) -> int:
         if outcome["failure"]:
             print(f"  {outcome['failure']}")
     print(f"{len(chosen) - failed} of {len(chosen)} scenes ok. Decisions: {RUN_FOLDER / 'decisions.jsonl'}")
-    return 1 if failed else 0
+    if gradle.returncode and not failed:
+        print("The game build failed despite passing scenes.")
+        print("\n".join((gradle.stdout + gradle.stderr).splitlines()[-40:]))
+    return 1 if failed or gradle.returncode else 0
 
 
 def scenes(folder: Path, file: str | None, default: bool, of_kind: str | None, mob: str | None) -> int:
@@ -371,10 +400,32 @@ def scenes(folder: Path, file: str | None, default: bool, of_kind: str | None, m
     return 0
 
 
+def shapes() -> None:
+    """List held poses needing a look, including mobs whose AI cannot run yet."""
+    for path in sorted((ROOT / "mobs").glob("*/*.play.json")):
+        data = json.loads(path.read_text(encoding="utf-8"))
+        size = data["size"]
+        # BodyShape floors both dimensions and derives parts on long bodies.
+        height = max(0.5, size["height"])
+        long_body = size["length"] - max(0.5, size["width"]) >= 1
+        parts = "custom" if data.get("hit") else "automatic" if long_body else "none"
+        poses = []
+        for name, clip in data["clips"].items():
+            if "loop" not in clip:
+                continue
+            if name in ("sleep", "wallow", "sit", "kneel", "roll_up") or "height" in clip:
+                held = max(0.5, clip.get("height", height))
+                poses.append(f"{name}={held:g}" if held < height else f"{name}=standing")
+            if name in ("graze", "eat_ground", "drink") and not clip.get("hit"):
+                poses.append(f"{name}=no part override")
+        print(f"{data['id']}  standing={height:g}  parts={parts}  {'  '.join(poses)}".rstrip())
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="lab.py", description=__doc__.splitlines()[0])
     parser.add_argument("--game", type=Path, default=GAME_DIR, help=f"the lab's game directory (default {GAME_DIR})")
     sub = parser.add_subparsers(dest="command", required=True)
+    sub.add_parser("shapes", help="show standing and held heights and hit part coverage for all play files")
     sub.add_parser("state", help="what the review shows now: scene, question, bison, counts, scene file")
     p = sub.add_parser("notes", help="the tester's answers, notes and ships not seen yet")
     p.add_argument("--wait", action="store_true", help="wait until one arrives (prints ARRIVED:)")
@@ -395,6 +446,9 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "scenes" and not (args.file or args.default or args.kind or args.mob):
         parser.error("name a scene file, or use --kind, --mob or --default")
     folder = args.game / FOLDER
+    if args.command == "shapes":
+        shapes()
+        return 0
     if args.command == "state":
         return state(folder)
     if args.command == "notes":

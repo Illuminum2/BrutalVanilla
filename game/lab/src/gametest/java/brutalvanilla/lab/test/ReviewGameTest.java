@@ -298,7 +298,8 @@ public final class ReviewGameTest {
 
 	/**
 	 * Runs the scene file named by {@value #SCENES_ENV}, every scene to the end of its setup, and writes the outcomes
-	 * next to the decision log for {@code tools/lab.py run}. Passes without one: the outcomes are the agent's to read.
+	 * next to the decision log for {@code tools/lab.py run}. Without a file there is nothing to check.
+	 * A failed setup fails the test after recording all outcomes.
 	 */
 	@GameTest(structure = PAD, maxTicks = 100_000, padding = THREAT_PADDING)
 	public void givenScenes(GameTestHelper helper) {
@@ -313,6 +314,7 @@ public final class ReviewGameTest {
 		Review review = new Review(helper.getLevel(), helper.absolutePos(CENTRE), folder);
 		helper.assertTrue(review.view().scenes().error() == null, "scene file: " + review.view().scenes().error());
 		StringBuilder outcomes = new StringBuilder();
+		StringBuilder failures = new StringBuilder();
 		helper.onEachTick(() -> {
 			review.tick();
 			Review.View view = review.view();
@@ -323,6 +325,9 @@ public final class ReviewGameTest {
 			outcome.addProperty("scene", view.scene().id());
 			outcome.addProperty("mob", view.mob().mob());
 			outcome.addProperty("failure", review.failure());
+			if (review.failure() != null) {
+				failures.append(review.failure()).append('\n');
+			}
 			outcomes.append(outcome).append('\n');
 			if (view.scene().number() < view.scene().count()) {
 				review.next();
@@ -330,6 +335,7 @@ public final class ReviewGameTest {
 			}
 			write(folder.resolve("outcomes.jsonl"), outcomes.toString());
 			review.close();
+			helper.assertTrue(failures.isEmpty(), failures.toString());
 			helper.succeed();
 		});
 	}

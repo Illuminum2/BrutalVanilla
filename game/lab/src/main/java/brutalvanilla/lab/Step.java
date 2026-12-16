@@ -161,8 +161,12 @@ record Step(String verb, String argument) {
 				return !animal.behaviour().equals("sleep") && (action == null || !action.name().equals("sleep"))
 						&& Math.abs(animal.getBbHeight() - animal.shape().height()) < 0.001;
 			}
-			return action != null && action.name().equals(argument)
-					&& (Float.isNaN(action.loopStart()) || animal.phase() == Phase.HOLD);
+			if (action == null || !action.name().equals(argument)) {
+				return false;
+			}
+			float height = animal.shape().holdHeight(argument);
+			return Float.isNaN(action.loopStart()) || animal.phase() == Phase.HOLD
+					&& (Float.isNaN(height) || Math.abs(animal.getBbHeight() - height) < 0.001);
 		}
 		return PHASES.contains(argument)
 				? animal.phase().name().toLowerCase(Locale.ROOT).equals(argument)
