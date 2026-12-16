@@ -79,6 +79,9 @@ def own_scenes(of_kind: str | None, mob: str) -> tuple[list[dict], list[str]]:
         if "threats" not in plan and any(step.split()[0] == "threat" for step in scene.get("setup", [])):
             left_out.append(f"{scene['id']}: the lab runs no threat response of {mob}")
             continue
+        if "follow_group" not in plan and any(step.split()[0] == "herdmate" for step in scene.get("setup", [])):
+            left_out.append(f"{scene['id']}: the lab runs no regrouping of {mob}")
+            continue
         try:
             chosen += check_scenes(json.dumps([scene]), scene["id"])
         except SceneError as e:
@@ -188,7 +191,7 @@ def _step(text: str, at: str, mob_clips: dict[str, str]) -> None:
         valid = argument in ("day", "night", "tired", "morning", "idle", "live")
     elif verb == "expect":
         valid = argument in ("awake", "calm") or argument in known
-    elif verb in ("threat", "neighbour", "approach", "retreat"):
+    elif verb in ("threat", "neighbour", "herdmate", "approach", "retreat"):
         valid = _non_negative(argument) and 1 <= float(argument) <= STAND_IN_RANGE
     elif verb in ("hit", "remove"):
         valid = not argument

@@ -19,7 +19,8 @@ import net.minecraft.world.entity.Mob;
  * step checks the resulting action without asking the animal to play it ({@code awake}: standing; {@code calm}: no
  * threat response). Stand-ins ({@link StandIn}): {@code threat|neighbour <blocks>} puts a wolf or a sheep that far
  * ahead, {@code approach|retreat <blocks>} walks the wolf to that distance (a wait), {@code hit} has it hit the animal,
- * {@code remove} takes it away.
+ * {@code remove} takes it away, and {@code herdmate <blocks>} puts another of its own species that far ahead, which
+ * stands still.
  * {@code behaves <behaviour>} waits until the routine has chosen that behaviour, whether or not a clip plays for it.
  *
  * @param verb     the command, such as {@code start}
@@ -46,7 +47,7 @@ record Step(String verb, String argument) {
 		boolean valid = switch (step.verb) {
 			case "auto" -> List.of("day", "night", "tired", "morning", "idle", "live").contains(argument);
 			case "expect" -> actions.contains(argument) || argument.equals("awake") || argument.equals("calm");
-			case "threat", "neighbour", "approach", "retreat" -> isNumber(argument)
+			case "threat", "neighbour", "herdmate", "approach", "retreat" -> isNumber(argument)
 					&& Double.parseDouble(argument) >= 1 && Double.parseDouble(argument) <= STAND_IN_RANGE;
 			case "hit", "remove" -> argument.isEmpty();
 			case "walk", "trot", "run" -> (argument.isEmpty() || isNumber(argument))
@@ -105,6 +106,7 @@ record Step(String verb, String argument) {
 			case "auto" -> animal.automatic(argument);
 			case "threat" -> StandIn.place(animal, EntityTypes.WOLF, Double.parseDouble(argument));
 			case "neighbour" -> StandIn.place(animal, EntityTypes.SHEEP, Double.parseDouble(argument));
+			case "herdmate" -> StandIn.herdmate(animal, Double.parseDouble(argument));
 			case "hit" -> {
 				Mob threat = StandIn.threat(animal);
 				if (threat == null) {

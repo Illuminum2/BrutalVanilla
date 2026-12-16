@@ -48,6 +48,19 @@ night restriction, hold ranges in seconds and pastime interval in minutes.
 A step while grazing must be allowed by the clip. Timings for entering and
 leaving poses come from play data. Drive rates are provisional.
 
+A plan's `follow_group` regroups it. Once idle, before choosing a new
+feed, rest or wander, it walks in the `move` gait towards the nearest
+member it can see when that one is further than `group_beyond`, until a
+member is within `keep_within`. It sees as far as its
+`profile.senses.sight` range; with no member in sight it counts as alone
+and stays. A member is, for now, any other animal of its species: the
+format does not say how a group forms, so kin from another herd count
+too. `hurry` is compiled but not played. A plan whose `social.form` is
+`alone` keeps an inherited `follow_group` deferred. With `keep_within`
+equal to `group_beyond` (cattle, sheep), a wander step out again starts
+another regrouping at once, so the `herd-regroup` scene shows a second,
+short one ([#327](https://github.com/Illuminum2/BrutalVanilla/issues/327)).
+
 Threats come before the routine. Every 10 ticks one sensing pass finds
 the nearest threat in sight within the alert distance. A threat is a
 player who can be hurt, or an entity type in the kit's tag
@@ -82,7 +95,7 @@ Sound playback is outside this first routine.
 ## High-priority follow-ups
 
 - [x] [Perception, threats and defence](https://github.com/Illuminum2/BrutalVanilla/issues/263). Test interruption, alarm waking and recovery.
-- [ ] Herd coordination and social behaviour. Check separation, regrouping and responses to signals.
+- [ ] Herd coordination and social behaviour. Check separation, regrouping and responses to signals. Regrouping by `follow_group` runs ([#327](https://github.com/Illuminum2/BrutalVanilla/issues/327)); group membership, hurrying and signals do not.
 - [ ] Seasonal interactions and rival fights. Exercise the bison plan's two-animal clash during the rut.
 - [ ] Persistent drives and environmental preferences. Check needs across reloads and choices between suitable places.
 - [x] Generate lab entities for compatible plans and test cattle on the server.
