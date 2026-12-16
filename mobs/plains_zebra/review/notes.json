@@ -41,6 +41,13 @@
       "kind": "update",
       "stage": "animated",
       "text": "Eyes legible against the stripes, open and closed, on every form and coat, and a natural short hurried waking, from #347"
+    },
+    {
+      "at": "2026-12-16T21:55:37Z",
+      "kind": "ship",
+      "open_notes": [],
+      "page_lang": "de",
+      "stage": "animated"
     }
   ],
   "mob": "plains_zebra",
