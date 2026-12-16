@@ -20,5 +20,16 @@
       {"id": "settle", "text": "Does it lie down smoothly?"},
       {"id": "wake", "text": "Does it rise to its full height without a jump?"}
     ]
+  },
+  {
+    "id": "horse-routine",
+    "title": "Horse: grazing, sleep at any hour",
+    "mob": "horse",
+    "what": "A hungry horse grazes where it stands, gets tired at night and sleeps; morning does not wake it, it gets up when it has slept enough, after up to two minutes. Replay to start again.",
+    "setup": ["auto day", "expect graze", "wait 30", "auto night", "expect sleep", "auto morning", "wait 40", "behaves sleep", "wait 500", "wait 500", "wait 500", "wait 500", "expect awake"],
+    "questions": [
+      {"id": "settle", "text": "Does it finish grazing smoothly before lying down?"},
+      {"id": "wake", "text": "Does it rise to its full height without a jump?"}
+    ]
   }
 ]
