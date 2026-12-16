@@ -140,8 +140,10 @@ ALL_LEGS = ("front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_lef
 EARS_BACK = Pose(ear_right=rot(18, -30, -8), ear_left=rot(18, 30, 8))
 EARS_FORWARD = Pose(ear_right=rot(-14, 0, 20), ear_left=rot(-14, 0, -20))
 EARS_DROOP = Pose(ear_right=rot(10, -12, -35), ear_left=rot(10, 12, 35))
-GRAZE = Pose(neck=rot(-69) + pos(0, -2, -5), head=rot(16))
-GRAZE_PULL = Pose(neck=rot(-65) + pos(0, -2, -5), head=rot(24))
+# The neck slides only 2.5 texels out of the chest, just enough to clear the front legs: more makes it
+# look far longer than at rest (note 13).
+GRAZE = Pose(neck=rot(-78) + pos(0, 0, -2.5), head=rot(25))
+GRAZE_PULL = Pose(neck=rot(-74) + pos(0, 0, -2.5), head=rot(33))
 ALERT = Pose(neck=rot(16), head=rot(-8), tail=rot(-45)) | EARS_FORWARD
 # Dozing: head low, ears drooping, and the near hind hoof rested on its toe (rotated back so the
 # toe stays down, the heel lifts), as zebras stand when they sleep.
