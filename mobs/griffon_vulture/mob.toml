@@ -32,7 +32,7 @@ glide = { claims = ["body", "wing_right", "wing_left"] }
 eat_ground = { loop = [0.72, 3.12], claims = ["neck", "head"] }
 warn = { loop = [0.8, 2.8], claims = ["neck", "tail", "wing_right", "wing_left"] }
 bask = { loop = [1.4, 7.4], claims = ["body", "tail", "wing_right", "wing_left"] }
-sleep = { loop = [3.6, 9.6], hurry = { from = 12.5, to = 13.3, least = 0.4 }, claims = ["body", "neck", "head", "tail", "wing_right", "wing_left", "leg_right", "leg_left"] }
+sleep = { loop = [3.6, 9.6], height = 0.8, hurry = { from = 12.5, to = 13.3, least = 0.4 }, claims = ["body", "neck", "head", "tail", "wing_right", "wing_left", "leg_right", "leg_left"] }
 
 [planned]
 run = "Two-footed hops with half-open wings, the walk's fast form at a carcass"

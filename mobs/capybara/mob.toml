@@ -27,7 +27,7 @@ alert = "Freezes, head up, ears forward, a short bark with a jerk of the head"
 [play]
 graze = { loop = [0.9, 3.7], claims = ["head"] }
 sit = { loop = [1.3, 5.3], claims = ["body", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left"] }
-sleep = { loop = [2.2, 8.2], hurry = { from = 10.0, to = 11.2, least = 0.6 }, claims = ["body", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "ear_right", "ear_left"] }
+sleep = { loop = [2.2, 8.2], height = 0.5, hurry = { from = 10.0, to = 11.2, least = 0.6 }, claims = ["body", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "ear_right", "ear_left"] }
 alert = { loop = [1.0, 2.0], claims = ["ear_right", "ear_left"] }
 ear_flick = { every = [4, 12] }
 
