@@ -1,0 +1,34 @@
+[
+  {
+    "id": "wallow-control",
+    "title": "Wallowing undisturbed",
+    "what": "Control: the bison has a pastime due and no threat comes. It wallows, finishes on its own and stands again.",
+    "mob": "bison",
+    "setup": ["auto idle", "expect wallow", "expect calm", "expect awake", "wait none", "wait 40"],
+    "questions": [
+      {"id": "finishes", "text": "Did it roll, rub and get back up by itself, without being cut short?"}
+    ]
+  },
+  {
+    "id": "wallow-alert",
+    "title": "A wolf in sight while it wallows",
+    "what": "The bison wallows. A wolf appears fourteen blocks ahead: inside alert range (16), outside warning range (10). Then the wolf is removed.",
+    "mob": "bison",
+    "setup": ["auto idle", "expect wallow", "threat 14", "behaves alert", "expect awake", "remove", "expect calm", "expect awake"],
+    "questions": [
+      {"id": "interrupted", "text": "Did it get up quickly from the wallow and turn to watch the wolf?"},
+      {"id": "recovers", "text": "Some seconds after the wolf had gone, did it settle again?"}
+    ]
+  },
+  {
+    "id": "wallow-warn",
+    "title": "A wolf close by while it wallows",
+    "what": "The bison wallows. A wolf appears six blocks ahead, inside warning range. It is removed once the bison warns.",
+    "mob": "bison",
+    "setup": ["auto idle", "expect wallow", "threat 6", "expect warn", "remove", "expect calm", "expect awake"],
+    "questions": [
+      {"id": "warns", "text": "Did it get up from the wallow, face the wolf and paw a warning?"},
+      {"id": "recovers", "text": "After the wolf had gone, did it stop warning and settle?"}
+    ]
+  }
+]
