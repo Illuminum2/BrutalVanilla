@@ -65,7 +65,8 @@ public final class DonkeyGameTest {
 		helper.startSequence()
 				.thenWaitUntil(() -> helper.assertTrue(donkey.action() != null
 						&& donkey.action().name().equals("sleep") && donkey.phase() == Phase.HOLD, "not asleep"))
-				// shortcut: donkey.play.json gives sleep no hold height, so the box does not lower; assert it once it does
+				.thenWaitUntil(() -> helper.assertTrue(donkey.getBbHeight() < standing,
+						"height " + donkey.getBbHeight() + " asleep, standing " + standing))
 				.thenExecute(() -> donkey.automatic("morning"))
 				.thenWaitUntil(() -> helper.assertTrue(donkey.action() == null, "still asleep in the morning"))
 				.thenWaitUntil(() -> helper.assertTrue(donkey.getBbHeight() == standing,
