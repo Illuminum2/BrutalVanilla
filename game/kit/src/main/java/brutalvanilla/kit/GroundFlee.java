@@ -11,8 +11,8 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * Server-side solitary escape of one ground animal from a threat (#352): when a flight starts, where it runs and when
- * it ends. It owns the mob's navigation while {@link #fleeing()}. {@link GroundRoutine} calls {@link #consider} once
- * the mob is on its feet and {@link #tick} every tick while it flees.
+ * it ends. It owns the mob's navigation while {@link #fleeing()}. It is not wired into {@link GroundRoutine}; the
+ * integration (#355) calls {@link #consider} on a think tick and {@link #tick} every tick while it flees.
  * Group panic, refuges and water are not handled.
  */
 public final class GroundFlee {
