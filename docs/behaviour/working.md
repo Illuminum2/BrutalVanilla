@@ -103,8 +103,9 @@ other behaviours deferred until their templates run.
 Use the built-in `routine` scene in the review panel or its
 [setup](../../game/lab/src/main/resources/brutalvanilla/lab/scenes.json)
 as an example. A controlled scene uses a fixed seed. `auto day` starts
-hungry, `auto night` tired, `auto morning` rested and `auto idle` with
-a pastime due. These are inputs. Use `expect graze`, `expect sleep` or
+hungry, `auto night` tired at night, `auto tired` tired by day,
+`auto morning` rested and `auto idle` with a pastime due. These are
+inputs. Use `expect graze`, `expect sleep` or
 `expect wallow` to check the actual action reaches its hold, and
 `expect awake` to check the animal has stood up. A failed expectation
 stops setup after 600 ticks. `"mob": "<id>"` in a scene names its animal,
