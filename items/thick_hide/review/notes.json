@@ -1,0 +1,181 @@
+{
+  "events": [
+    {
+      "at": "2026-12-14T06:54:22Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "concept"
+    },
+    {
+      "at": "2026-12-14T07:01:14Z",
+      "committed": "2026-12-14T07:10:57Z",
+      "kind": "ship",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "icon"
+    }
+  ],
+  "mob": "thick_hide",
+  "next": 5,
+  "notes": [
+    {
+      "camera": null,
+      "created": "2026-12-14T06:53:52Z",
+      "model": null,
+      "number": 1,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-14T06:52:33Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Own surface each"
+              ],
+              "text": ""
+            },
+            "header": "Surface",
+            "kind": "single",
+            "options": [
+              {
+                "description": "Rhino: one deep plate fold. Elephant: a net of wrinkles. Hippo: nearly smooth. Crocodile: rows of scales. Walrus: short creases. Rhino and elephant are both grey, so this also tells them apart.",
+                "label": "Own surface each",
+                "recommended": true
+              },
+              {
+                "description": "The same few wrinkles on four members and scales on the crocodile only. Rhino and elephant would then differ only slightly in colour.",
+                "label": "Shared, crocodile scaled",
+                "recommended": false
+              }
+            ],
+            "question": "Should each animal's hide have its own surface, or should they share one?"
+          },
+          {
+            "answer": {
+              "picked": [
+                "Pale cut edge"
+              ],
+              "text": ""
+            },
+            "header": "Cut edge",
+            "kind": "single",
+            "options": [
+              {
+                "description": "A two-texel edge along the lower right, paler than the skin, like the cut side of thick leather.",
+                "label": "Pale cut edge",
+                "recommended": true
+              },
+              {
+                "description": "The same thick edge in the skin's own darker shades: quieter, closer to vanilla leather.",
+                "label": "Dark edge",
+                "recommended": false
+              }
+            ],
+            "question": "How should the thickness of the hide show?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-14T06:53:58Z",
+        "change": null,
+        "text": "Both are in the concept as written: each animal gets its own surface texels on the shared outline (under Family), and the cut edge along the lower right is two texels deep and paler than the skin (under Look). Nothing else changed. If the concept fits, approve the stage and I start drawing."
+      },
+      "stage": "concept",
+      "status": "accepted",
+      "text": ""
+    },
+    {
+      "camera": null,
+      "created": "2026-12-14T06:55:09Z",
+      "model": null,
+      "number": 2,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-14T06:54:43Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Darker rim, shadow side"
+              ],
+              "text": ""
+            },
+            "header": "Rim",
+            "kind": "single",
+            "options": [
+              {
+                "description": "The darkest skin shade along the right and bottom, softer at the top left: reads clearly in a slot.",
+                "label": "Darker rim, shadow side",
+                "recommended": true
+              },
+              {
+                "description": "A closed dark outline, as vanilla's older item sprites have.",
+                "label": "Darker rim all around",
+                "recommended": false
+              },
+              {
+                "description": "Only the shading separates the hide from the slot.",
+                "label": "No rim",
+                "recommended": false
+              }
+            ],
+            "question": "Should the hide get a darker rim around its outline, as vanilla's leather and rabbit hide have?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-14T06:57:39Z",
+        "change": null,
+        "text": "The drawing has it: the darkest skin shade (hide step 0) runs along the right side, (14, 6) and (15, 7) to (15, 11), and along the bottom of the roll and the cut edge, rows 12 to 14. The upper left has no rim, only the lit step 5."
+      },
+      "stage": "icon",
+      "status": "accepted",
+      "text": ""
+    },
+    {
+      "camera": null,
+      "created": "2026-12-14T06:58:31Z",
+      "model": null,
+      "number": 3,
+      "page_lang": "en",
+      "point": null,
+      "reply": {
+        "at": "2026-12-14T06:59:20Z",
+        "change": "33dbb014bc42",
+        "text": "Redrawn for all five. The folded block is gone: it is now one skin spread flat like leather, with an irregular outline, four corner flaps and calmer shading (hide steps 3 to 5, lit at the top left). The outline is my own, not vanilla's. The thickness stays as the pale cut edge along the bottom, two texels deep (edge steps 2 and 1), with the darker rim on the right and bottom. This replaces the fold from the approved concept, so I changed Look and Family in concept.md to match. Rhino and elephant still measure slightly close (9.6, the checker wants 10): say so if you cannot tell them apart in the slots."
+      },
+      "stage": "icon",
+      "status": "accepted",
+      "text": "Make it more inspired by minecraft leather",
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "icon"
+      }
+    },
+    {
+      "camera": null,
+      "created": "2026-12-14T07:00:15Z",
+      "model": null,
+      "number": 4,
+      "page_lang": "en",
+      "point": null,
+      "reply": {
+        "at": "2026-12-14T07:00:33Z",
+        "change": "33c22b85b7c8",
+        "text": "The pale edge is now one texel deep instead of two, on all five hides: edge step 2 stays, the darker step 1 under it is gone, and the dark rim follows directly. The skin grew down by that row, so the hide keeps its size. Two texels was the only other whole step, so there is nothing in between; if one looks too thin, I can keep two under the corner flaps only. Rhino and elephant now measure 8.7 (the checker wants 10), a little closer than before."
+      },
+      "stage": "icon",
+      "status": "accepted",
+      "text": "Make the edge on the bottom a little bit smaller",
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "icon"
+      }
+    }
+  ]
+}
