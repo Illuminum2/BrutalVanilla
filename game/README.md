@@ -165,7 +165,7 @@ the pad's centre facing east. `setup` is lab steps run in order:
 `walk|trot|run [blocks]`, `start|play <action>`, `release`, `hurry [budget]`,
 `cut`, `stand` (ends the move and cuts the action), `wait <ticks>` and
 `wait <phase>` (gives up after 30 s). For [behaviour scenes](../docs/behaviour/working.md#reproduce-a-decision)
-use `auto day|night|morning|idle|live` and `expect <action>|awake|calm`
+use `auto day|night|nap|morning|idle|live` and `expect <action>|awake|calm`
 (`calm`: no threat response runs), or
 `behaves <behaviour>` for the routine's choice whether or not a clip plays. Stand-ins for threat scenes:
 `threat <blocks>` puts a wolf, `neighbour <blocks>` a sheep, that far ahead

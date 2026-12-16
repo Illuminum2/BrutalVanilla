@@ -185,7 +185,7 @@ def _step(text: str, at: str, mob_clips: dict[str, str]) -> None:
     if len(words) > 2:
         valid = False
     elif verb == "auto":
-        valid = argument in ("day", "night", "morning", "idle", "live")
+        valid = argument in ("day", "night", "nap", "morning", "idle", "live")
     elif verb == "expect":
         valid = argument in ("awake", "calm") or argument in known
     elif verb in ("threat", "neighbour", "approach", "retreat"):

@@ -44,7 +44,7 @@ record Step(String verb, String argument) {
 		Step step = new Step(words[0], words.length == 2 ? words[1] : "");
 		String argument = step.argument;
 		boolean valid = switch (step.verb) {
-			case "auto" -> List.of("day", "night", "morning", "idle", "live").contains(argument);
+			case "auto" -> List.of("day", "night", "nap", "morning", "idle", "live").contains(argument);
 			case "expect" -> actions.contains(argument) || argument.equals("awake") || argument.equals("calm");
 			case "threat", "neighbour", "approach", "retreat" -> isNumber(argument)
 					&& Double.parseDouble(argument) >= 1 && Double.parseDouble(argument) <= STAND_IN_RANGE;
