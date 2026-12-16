@@ -139,7 +139,7 @@ WALK = {"hind_left": (0.0, 0.65), "fore_left": (0.25, 0.65), "hind_right": (0.5,
 TROT = {"hind_left": (0.0, 0.42), "fore_right": (0.0, 0.42), "hind_right": (0.5, 0.42), "fore_left": (0.5, 0.42)}   # diagonal pairs
 # Transverse gallop: the hind feet land one after the other, then the fore feet; the left hind first,
 # as in the walk and the trot, so the legs agree while the game fades from one gait to the next.
-GALLOP = {"hind_left": (0.0, 0.3), "hind_right": (0.1, 0.3), "fore_left": (0.35, 0.3), "fore_right": (0.45, 0.3)}
+GALLOP = {"hind_left": (0.0, 0.28), "hind_right": (0.1, 0.28), "fore_left": (0.35, 0.28), "fore_right": (0.45, 0.28)}
 ALL_LEGS = ("front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left")
 HIND_HIPS = (0, 19, 8)
 # In the air the front knee folds (the hoof back, -x) and the hock flexes (the hoof forward, +x).
@@ -196,9 +196,9 @@ def trot(mob):
 def run(mob):
     """A gallop: the body rocks once a stride, the neck reaches and nods with it, mane and tail stream,
     ears back."""
-    length = 0.6
+    length = 0.53
     anim = mob.animation("run", length, "loop")
-    result = gait.walk(mob, anim, GALLOP, swing=28, lift=3,
+    result = gait.walk(mob, anim, GALLOP, swing=30, lift=3,
                        body=gait.body_motion(pitch=wave(3, length, 0.1), heave=wave(0.5, length, 0.35)))
     joints_in_air(anim, GALLOP, length, 80, 50)
     curve(anim, "neck", "rotation", x=-12 + wave(6, length, 0.2))

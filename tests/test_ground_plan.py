@@ -27,3 +27,28 @@ class GroundPlanTests(unittest.TestCase):
         routines, _ = ground_plan.compile_plan(ROOT, "red_deer")
         self.assertIn("Time.DAY", routines["rest"])
         self.assertNotIn("pastime", routines)
+
+    def test_threat_responses_and_wake_come_from_the_plan(self):
+        routines, deferred = ground_plan.compile_plan(ROOT, "bison")
+        self.assertIn('new Alert("alert", "alert", 16, true, true, 200)', routines["threats"])
+        self.assertIn('new Defend("defend", "attack", 8.2F, 20, 100, 16)', routines["threats"])
+        self.assertIn("Time.NIGHT, true, 0.6)", routines["rest"])
+        self.assertNotIn("defend", deferred)
+        _, deferred = ground_plan.compile_plan(ROOT, "red_deer")
+        self.assertIn("threat responses (wait for flee)", deferred)
+
+    def test_unsupported_threat_key_names_the_mob_and_key(self):
+        plan = ROOT / "mobs/bison/behaviour.toml"
+        load = bc.load_toml
+        for behaviour, field, value, key in [
+            ("defend", "bluff", 0.5, "behaviours.defend.bluff"),
+            ("warn", "starts", {"hurt": 3}, "behaviours.warn.starts"),
+            ("alert", "ends", {"beyond": 3}, "behaviours.alert.ends"),
+            ("defend", "starts", {"hurt": 8}, "behaviours.defend.starts.hurt"),
+        ]:
+            changed = bc.load_toml(plan)
+            changed["behaviours"][behaviour][field] = value
+            with self.subTest(key=key), \
+                    patch.object(bc, "load_toml", lambda p, c=changed: c if p == plan else load(p)), \
+                    self.assertRaisesRegex(ValueError, f"bison/behaviour.toml {key}"):
+                ground_plan.compile_plan(ROOT, "bison")

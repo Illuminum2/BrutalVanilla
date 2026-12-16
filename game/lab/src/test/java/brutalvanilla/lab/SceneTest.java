@@ -22,13 +22,15 @@ class SceneTest {
 				asleep.setup());
 		assertEquals(Scene.Camera.SIDE, asleep.camera());
 		assertEquals("roof", byId(scenes, "stand-up").stage().getFirst().name());
-		assertEquals(Scene.Camera.FRONT, byId(scenes, "hit-head").camera());
+		assertEquals(Scene.Camera.FRONT, parse("[{\"id\": \"a\", \"title\": \"A\", \"what\": \"x\", \"camera\": \"front\","
+				+ " \"questions\": [{\"id\": \"q\", \"text\": \"?\"}]}]").getFirst().camera());
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = {"auto", "auto sleep", "expect", "expect sleepy", "wait 2147483648", "walk Infinity", "hurry 1e40"})
+	@ValueSource(strings = {"auto", "auto sleep", "expect", "expect sleepy", "wait 2147483648", "walk Infinity", "hurry 1e40",
+			"threat", "threat 0.5", "approach 25", "hit wolf", "remove 1", "expect calmly", "behaves", "behaves Graze"})
 	void rejectsInvalidSteps(String step) {
-		assertThrows(IllegalArgumentException.class, () -> Step.parse(step));
+		assertThrows(IllegalArgumentException.class, () -> Step.parse(step, LabMobs.rig("bison")));
 	}
 
 	/** Stage, setup and camera are optional: none, none and the side. */
@@ -40,6 +42,16 @@ class SceneTest {
 		assertTrue(scene.setup().isEmpty());
 		assertEquals(Scene.Camera.SIDE, scene.camera());
 		assertEquals(List.of(new Scene.Question("q", "Fine?")), scene.questions());
+	}
+
+	/** A scene may name another mob of the lab; its steps are checked against that mob's clips. */
+	@Test
+	void sceneNamesItsMob() {
+		String scene = "[{\"id\": \"a\", \"title\": \"A\", \"what\": \"x\", \"mob\": \"%s\", \"setup\": [\"start %s\"],"
+				+ " \"questions\": [{\"id\": \"q\", \"text\": \"?\"}]}]";
+		assertEquals("musk_ox", parse(scene.formatted("musk_ox", "warn")).getFirst().mob());
+		assertThrows(IllegalArgumentException.class, () -> parse(scene.formatted("musk_ox", "wallow")));
+		assertThrows(IllegalArgumentException.class, () -> parse(scene.formatted("unicorn", "sleep")));
 	}
 
 	/** Broken files fail at load, each with a message naming the problem. */

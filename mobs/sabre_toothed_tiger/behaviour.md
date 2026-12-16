@@ -5,7 +5,7 @@
 - A heavy ambush cat of the cold plains: stalks low through cover, bursts out over a few blocks and wrestles big prey down before it bites.
 - Signature tier: stalk, pounce, a grapple-and-bite attack with a very wide gape, a snarling warn that bares the sabres, a roar, eating over the kill and a cat's sleep.
 - Reads from far by the bear-like forequarters, the back sloping down to low hindquarters, the bobbed tail and two long sabres below the chin.
-- Walk: a lateral four-beat walk at about 1 block per second, head low; the run is a short gallop it gives up after a few seconds.
+- Walk: a lateral four-beat walk at about 1 block per second, head low; the run is a short rotary gallop at the plan's 7.6 blocks/s, 30 degrees of leg swing, that it gives up after a few seconds.
 
 ## Behaviour
 
@@ -64,6 +64,19 @@ What the idea leaves open:
 
 With the step: the heavy shoulders roll with each front foot, the head
 nods a little and stays low, the short tail bobs.
+
+Gallop (`run`), a rotary gallop like the tiger's (no footage: Smilodon
+is extinct). Heavier and shorter than a lion's: each foot stays down
+longer (duty 0.30, the hyena's is 0.28) and the legs reach less far
+(30 degrees of swing), so the stride is 1.99 blocks and the clip
+travels the plan's 7.6 blocks/s at 3.8 strides a second (#253):
+
+| leg | touch-down (0-1) | duty factor |
+|---|---|---|
+| `hind_leg_left` | 0.00 | 0.30 |
+| `hind_leg_right` | 0.10 | 0.30 |
+| `front_leg_right` | 0.45 | 0.30 |
+| `front_leg_left` | 0.57 | 0.30 |
 
 ## Forms and coats
 

@@ -64,7 +64,7 @@ hold = [20, 60]
 starts = { all = [{ idle = true }, { time_is = "day" }, { now_and_then = 15 }] }
 
 [behaviours.sleep]
-hold = { action = "sleep" }
+lie = { action = "sleep" }
 starts = { all = [{ tired_above = 0.6 }, { time_is = "day" }] }   # estimate: lies up in the midday heat
 
 [reactions.noise]

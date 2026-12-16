@@ -2,7 +2,7 @@
   {
     "id": "standing",
     "title": "Standing",
-    "what": "The bison stands still. The lines drawn around it are its hit boxes (H shows or hides them): the cyan middle box for the body, and two orange boxes, one around the head and one around the rump, both clear of the ground.",
+    "what": "The animal stands still. The lines drawn around it are its hit boxes (H shows or hides them): the cyan middle box for the body, and two orange boxes, one around the head and one around the rump, both clear of the ground.",
     "setup": ["stand"],
     "questions": [
       {"id": "box-side", "text": "Seen from the side, does the middle box fit the body: about as high as its back, with no big gap above it and no part of the back sticking out of it?"},
@@ -12,29 +12,9 @@
     ]
   },
   {
-    "id": "hit-head",
-    "title": "Hitting the head",
-    "what": "You face the standing bison's head. Aim at the head and hit it (punch it, or shoot an arrow at it), then aim just past it, and below it between the chin and the ground, and hit again.",
-    "setup": ["stand"],
-    "camera": "front",
-    "questions": [
-      {"id": "hit", "text": "Did the hit land when you aimed at the head, and miss when you aimed just past it or below it?"}
-    ]
-  },
-  {
-    "id": "hit-rump",
-    "title": "Hitting the rump",
-    "what": "You face the standing bison's rump. Aim at the rump and hit it, then aim just past it and hit again.",
-    "setup": ["stand"],
-    "camera": "back",
-    "questions": [
-      {"id": "hit", "text": "Did the hit land when you aimed at the rump, and miss when you aimed just past it?"}
-    ]
-  },
-  {
     "id": "asleep",
     "title": "Asleep",
-    "what": "The bison lies asleep. Watch it for a while.",
+    "what": "The animal lies asleep. Watch it for a while.",
     "setup": ["stand", "start sleep", "wait hold"],
     "questions": [
       {"id": "box", "text": "Has the box come down with it, so that it fits the lying body rather than staying at standing height or cutting into the body?"},
@@ -45,7 +25,7 @@
   {
     "id": "sleep-in",
     "title": "Lying down",
-    "what": "The bison lies down to sleep. Replay the scene to watch it again.",
+    "what": "The animal lies down to sleep. Replay the scene to watch it again.",
     "setup": ["stand", "start sleep"],
     "questions": [
       {"id": "natural", "text": "Does the way down look natural, with no jumps, snaps or legs passing through the body?"}
@@ -54,7 +34,7 @@
   {
     "id": "sleep-hurry",
     "title": "Woken in a hurry",
-    "what": "The bison falls asleep and is woken in a hurry two seconds later. Replay the scene to watch it again.",
+    "what": "The animal falls asleep and is woken in a hurry two seconds later. Replay the scene to watch it again.",
     "setup": ["stand", "start sleep", "wait hold", "wait 40", "hurry"],
     "questions": [
       {"id": "quick", "text": "Did it get up quickly yet still naturally, without snapping into the standing pose?"}
@@ -63,16 +43,35 @@
   {
     "id": "wallowing",
     "title": "Wallowing",
-    "what": "The bison wallows: it rolls in the dust.",
+    "what": "The animal wallows: it rolls in the dust.",
     "setup": ["stand", "start wallow", "wait hold"],
     "questions": [
       {"id": "box", "text": "Does the box fit it while it wallows, rather than staying at standing height or cutting into the body?"}
     ]
   },
   {
+    "id": "grazing",
+    "title": "Grazing",
+    "what": "The bison grazes with its head down at the grass. Aim where the head was when standing and hit, then aim at the lowered head and hit it (R replays the scene).",
+    "setup": ["stand", "start graze", "wait hold"],
+    "questions": [
+      {"id": "head-box", "text": "Has the front orange box come down with the head, so that it sits on the lowered head and not above it?"},
+      {"id": "hit", "text": "Did the hit miss where the head was when standing, and land on the lowered head?"}
+    ]
+  },
+  {
+    "id": "warning",
+    "title": "Warning",
+    "what": "The bison warns: head low, pawing the ground.",
+    "setup": ["stand", "start warn", "wait hold"],
+    "questions": [
+      {"id": "head-box", "text": "Does the front orange box sit on the lowered head, from about the chin to the tops of the horns?"}
+    ]
+  },
+  {
     "id": "stand-up",
     "title": "Waking under a roof",
-    "what": "The bison sleeps under a roof of slabs too low to stand under, and is woken. After a while, break the slabs above its back.",
+    "what": "The animal sleeps under a roof of slabs too low to stand under, and is woken. After a while, break the slabs above its back.",
     "stage": [{"piece": "roof", "height": 1.5, "size": 5}],
     "setup": ["stand", "start sleep", "wait hold", "wait 20", "release"],
     "questions": [
@@ -83,7 +82,7 @@
   {
     "id": "walk",
     "title": "Walking",
-    "what": "The bison walks ten blocks ahead. Replay the scene to watch it again.",
+    "what": "The animal walks ten blocks ahead. Replay the scene to watch it again.",
     "setup": ["stand", "walk 10"],
     "questions": [
       {"id": "feet", "text": "Do its legs keep pace with the ground, without sliding or skating?"},
@@ -93,7 +92,7 @@
   {
     "id": "trot",
     "title": "Trotting",
-    "what": "The bison trots ten blocks ahead. Replay the scene to watch it again.",
+    "what": "The animal trots ten blocks ahead. Replay the scene to watch it again.",
     "setup": ["stand", "trot 10"],
     "questions": [
       {"id": "feet", "text": "Do its legs keep pace with the ground, without sliding or skating?"}
@@ -102,7 +101,7 @@
   {
     "id": "run",
     "title": "Running",
-    "what": "The bison runs ten blocks ahead. Replay the scene to watch it again.",
+    "what": "The animal runs ten blocks ahead. Replay the scene to watch it again.",
     "setup": ["stand", "run 10"],
     "questions": [
       {"id": "feet", "text": "Do its legs keep pace with the ground, without sliding or skating?"}
@@ -111,11 +110,68 @@
   {
     "id": "routine",
     "title": "Grazing, sleep and waking",
-    "what": "A hungry bison on grass gets tired at night, then wakes in the morning. Replay to start again.",
+    "what": "A hungry animal on grass gets tired at night, then wakes in the morning. Replay to start again.",
     "setup": ["auto day", "expect graze", "wait 30", "auto night", "expect sleep", "wait 40", "auto morning", "expect awake"],
     "questions": [
       {"id": "settle", "text": "Does it finish grazing smoothly before lying down?"},
       {"id": "wake", "text": "Does it rise to its full height without a jump?"}
+    ]
+  },
+  {
+    "id": "neighbour",
+    "title": "A sheep close by",
+    "what": "The animal grazes; a sheep stands five blocks ahead. A sheep is no threat to it.",
+    "setup": ["auto day", "expect graze", "neighbour 5", "wait 100", "expect calm", "expect graze"],
+    "questions": [
+      {"id": "ignores", "text": "Did it graze on without looking up at the sheep?"}
+    ]
+  },
+  {
+    "id": "threat-approaches",
+    "title": "A wolf comes while it grazes",
+    "what": "The animal grazes. A wolf walks in from twenty blocks to seven and stays.",
+    "setup": ["auto day", "expect graze", "threat 20", "approach 14", "behaves alert", "approach 7", "expect warn", "expect attack"],
+    "questions": [
+      {"id": "alert", "text": "At about sixteen blocks, did it stop grazing, lift its head and turn to the wolf?"},
+      {"id": "warn", "text": "At about ten blocks, did it paw and warn facing the wolf?"},
+      {"id": "charge", "text": "When the wolf stayed after the warning, did it run at it and strike once?"}
+    ]
+  },
+  {
+    "id": "threat-hits",
+    "title": "A wolf bites at once",
+    "what": "The animal grazes; a wolf appears three blocks ahead and bites.",
+    "setup": ["auto day", "expect graze", "threat 3", "hit", "expect attack"],
+    "questions": [
+      {"id": "strike", "text": "Did it leave grazing quickly and strike the wolf without a long warning?"}
+    ]
+  },
+  {
+    "id": "threat-retreats",
+    "title": "The wolf backs off",
+    "what": "A wolf comes to seven blocks, is warned off and walks away to twenty-two blocks.",
+    "setup": ["auto day", "expect graze", "threat 12", "behaves alert", "approach 7", "expect warn", "retreat 22", "expect calm", "expect graze"],
+    "questions": [
+      {"id": "stops", "text": "Did it stop warning when the wolf left, without starting the warning again?"},
+      {"id": "recovers", "text": "Some seconds after the wolf had gone, did it settle and graze again?"}
+    ]
+  },
+  {
+    "id": "threat-vanishes",
+    "title": "The wolf vanishes",
+    "what": "A wolf six blocks away is warned, then removed: the animal must not stay stuck warning at nothing.",
+    "setup": ["auto day", "expect graze", "threat 6", "expect warn", "remove", "expect calm", "expect graze"],
+    "questions": [
+      {"id": "unstuck", "text": "Did it stop warning, watch a while and go back to grazing?"}
+    ]
+  },
+  {
+    "id": "threat-wakes",
+    "title": "A wolf at a sleeper",
+    "what": "The animal sleeps. A wolf walks up from twelve blocks to four.",
+    "setup": ["auto night", "expect sleep", "threat 12", "approach 4", "behaves alert"],
+    "questions": [
+      {"id": "wakes", "text": "Did it sleep on while the wolf was far, and get up quickly when it came near?"}
     ]
   }
 ]

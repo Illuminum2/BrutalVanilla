@@ -55,16 +55,18 @@ What the idea leaves open, or the real animal does differently:
   (Wikipedia). Running: a gallop of up to about 40 km/h in short bursts;
   it overheats fast, so runs are short. The switch is above about
   2.5 m/s, a guess. Footfall order from general knowledge of bears, not
-  timed from footage.
+  timed from footage. The gallop is a 0.36 s stride of 2.6 blocks (swing
+  30), so it matches the plan's 7.3 blocks per second at about 2.8 strides
+  a second (#253).
 - Swimming: about 2 to 3 m/s; the forepaws stroke in turn, about 1.2 s
   a full cycle (both strokes), played by time; a guess.
 
 | leg | walk touch-down (0-1) | walk duty | run touch-down | run duty |
 |---|---|---|---|---|
-| `hind_leg_left` | 0.00 | 0.65 | 0.00 | 0.35 |
-| `front_leg_left` | 0.25 | 0.65 | 0.45 | 0.35 |
-| `hind_leg_right` | 0.50 | 0.65 | 0.10 | 0.35 |
-| `front_leg_right` | 0.75 | 0.65 | 0.55 | 0.35 |
+| `hind_leg_left` | 0.00 | 0.65 | 0.00 | 0.28 |
+| `front_leg_left` | 0.25 | 0.65 | 0.45 | 0.28 |
+| `hind_leg_right` | 0.50 | 0.65 | 0.10 | 0.28 |
+| `front_leg_right` | 0.75 | 0.65 | 0.55 | 0.28 |
 
 With the step: the body dips onto each front foot and rolls a little
 toward the planted side (the rolling gait), the low head nods after

@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.function.Predicate;
 import org.jspecify.annotations.Nullable;
@@ -28,7 +29,10 @@ public final class AnimRig {
 	private final int[] gestures;
 	private final int[] ambients;
 
-	private AnimRig(List<Clip> clips) {
+	private final Map<String, Float> targets;
+
+	private AnimRig(List<Clip> clips, Map<String, Float> targets) {
+		this.targets = Map.copyOf(targets);
 		this.clips = List.copyOf(clips);
 		parts = partsOf(clips);
 		if (parts.size() > MAX_PARTS) {
@@ -47,15 +51,23 @@ public final class AnimRig {
 			claimMasks[c] = mask(clip.claims());
 			anchors[c] = clip.anchor() == null ? -1 : parts.indexOf(clip.anchor());
 			switch (clip.play()) {
-				case GAIT -> gaitList.add(c);
-				case GESTURE -> gestureList.add(c);
+				case GAIT -> {
+					if (targets.isEmpty() || targets.containsKey(clip.name())) {
+						gaitList.add(c);
+					}
+				}
+				case GESTURE -> {
+					if (!Float.isNaN(clip.everyMin())) {
+						gestureList.add(c);
+					}
+				}
 				case AMBIENT -> ambientList.add(c);
 				case ACTION -> {
 				}
 			}
 		}
 
-		gaitList.sort(Comparator.comparingDouble(c -> clips.get(c).naturalSpeed()));
+		gaitList.sort(Comparator.comparingDouble(c -> gaitSpeed(clips.get(c))));
 		gaits = gaitList.stream().mapToInt(Integer::intValue).toArray();
 		gestures = gestureList.stream().mapToInt(Integer::intValue).toArray();
 		ambients = ambientList.stream().mapToInt(Integer::intValue).toArray();
@@ -66,7 +78,16 @@ public final class AnimRig {
 		if (clips.stream().map(Clip::name).distinct().count() != clips.size()) {
 			throw new IllegalArgumentException("clip names must be distinct");
 		}
-		return new AnimRig(clips);
+		return new AnimRig(clips, Map.of());
+	}
+
+	/** Limit selection to one movement mode while retaining every keyframe index. */
+	public AnimRig forGaits(Map<String, Float> speeds) {
+		return new AnimRig(clips, speeds);
+	}
+
+	public float gaitSpeed(Clip clip) {
+		return Float.isNaN(clip.stride()) ? targets.getOrDefault(clip.name(), 1.0F) : clip.naturalSpeed();
 	}
 
 	/** All clips, in index order. */
@@ -122,7 +143,7 @@ public final class AnimRig {
 
 	/** Geometric mean of the natural speeds of gait {@code g} and the next one: their band boundary. */
 	float meanSpeed(int g) {
-		return (float) Math.sqrt(clips.get(gaits[g]).naturalSpeed() * clips.get(gaits[g + 1]).naturalSpeed());
+		return (float) Math.sqrt(gaitSpeed(clips.get(gaits[g])) * gaitSpeed(clips.get(gaits[g + 1])));
 	}
 
 	/** Bit mask of the named parts that this rig knows; unknown parts are left out. */

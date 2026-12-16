@@ -67,14 +67,16 @@ What the idea leaves open, or what the real animal does differently:
 | `hind_leg_right` | 0.50 | 0.65 |
 | `front_leg_right` | 0.75 | 0.65 |
 
-Gallop (`run`), swing 18 degrees:
+Gallop (`run`), swing 30 degrees; the short duty gives a 3.1 block
+stride, so the clip travels the plan's 8.2 blocks/s at 2.7 strides a
+second (#253):
 
 | leg | touch-down (0-1) | duty factor |
 |---|---|---|
-| `hind_leg_left` | 0.00 | 0.35 |
-| `hind_leg_right` | 0.10 | 0.35 |
-| `front_leg_left` | 0.45 | 0.35 |
-| `front_leg_right` | 0.55 | 0.35 |
+| `hind_leg_left` | 0.00 | 0.28 |
+| `hind_leg_right` | 0.10 | 0.28 |
+| `front_leg_left` | 0.45 | 0.28 |
+| `front_leg_right` | 0.55 | 0.28 |
 
 Trot (`trot`), swing 15 degrees: the diagonal pairs land together, at
 0.00 and 0.50, duty factor 0.45.

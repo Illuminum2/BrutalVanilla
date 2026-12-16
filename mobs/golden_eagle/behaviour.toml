@@ -89,7 +89,7 @@ act = { action = "preen" }
 starts = { idle = true }
 
 [behaviours.sleep]
-hold = { action = "sleep" }
+lie = { action = "sleep" }
 at = "ledge"
 
 [sounds]

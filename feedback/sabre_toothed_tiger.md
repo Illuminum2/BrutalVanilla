@@ -12,6 +12,8 @@
 - `joints --animation` found the head and the sabres sinking into the forepaws in `eat_ground` and `sleep` before the contributor saw them.
 - Comparing the main model's JSON with the last commit after adding forms and coats showed that a changed `break_up` default (`shift`) had changed the approved texture; caught and undone before the hand-over.
 
+Update 1: `behaviour_check.py speeds` gave the target in numbers (run 2.66 -> 7.64 blocks/s, factor 2.9 -> 1.0), and the hyena's update (#284) showed how to try swing/duty pairs by a throwaway script before any rebuild; swing 30 at duty 0.30 was clean at the first try (slide 0.16, sink 0.05 at most) and the contributor shipped it at the first hand-over.
+
 ## What did not work
 
 - Two ideas from `next` (dire_wolf, capybara) were claimed by others within minutes of the list; `claim` refused cleanly, but the contributor had to choose twice.
@@ -19,6 +21,8 @@
 - A leg of odd width has no whole-texel pivot for `point("top")` ([sabre_toothed_tiger-odd-leg-pivot.md](sabre_toothed_tiger-odd-leg-pivot.md)).
 - `joints` has no `--model`, so the forms' joints were checked with a script around `joints.report(review.load_look(...))` (as alpine_ibex-joints-no-variants.md says).
 - `--resolve` refused the note "make him thinner" because the clicked point lay mid-chest and did not change; `--force` was needed for a change that showed only at the sides.
+
+Update 1: the page had no language before it was opened; the first `--ask` went out in German (the conversation's language) and had to be sent again once the page chose English, as in the hyena's update.
 
 ## Tips and tricks
 
@@ -28,6 +32,10 @@
 - A lying pose with forelegs laid forward: the head must rise by the paws' depth, and a form with a scaled pose needs one fixed head height of its own (`head_floor` in `P()`), not the adult's lift scaled or added to.
 - A loop section's seam that keeps a tiny jump: a finer `Timeline(tolerance=...)` closes it.
 
+Update 1: `joints.report` needs a loaded model (`bbmodel.load` of a saved `.bbmodel`), not the builder's `Model`; save the trial build to a temporary file first. Comparing against `git show origin/main:<file>` told a new CHECK from one the approved clip already had.
+
 ## Problems found
 
 - `break_up`'s default `shift` is 1.5; passing `shift=1.0` "to keep the default" silently changed the approved texture. Nothing warns that the main model's texture changed when forms and coats are added; `build --compare` would show it, but the variants step does not ask for it.
+
+Update 1: the forelegs cut 1.37 texels into the chest at the furthest back-swing of the run (`joints` CHECK); the approved run already did 1.3 at swing 22, so the cut comes from the leg's place under the chest, not from the speed. `notes --wait --timeout` counts minutes, not seconds.

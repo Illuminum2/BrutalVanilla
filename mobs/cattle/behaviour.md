@@ -67,14 +67,16 @@ What the idea leaves open, or what the real animal does differently:
 Trot (`trot`): the diagonal pairs land together, at 0.00 and 0.50,
 duty factor 0.45.
 
-Gallop (`run`):
+Gallop (`run`); the short duty and a 34 degree swing give a 2.9 block
+stride, so the clip travels the plan's 6.9 blocks/s at 2.4 strides a
+second (#253):
 
 | leg | touch-down (0-1) | duty factor |
 |---|---|---|
-| `hind_leg_left` | 0.00 | 0.38 |
-| `hind_leg_right` | 0.10 | 0.38 |
-| `front_leg_left` | 0.45 | 0.38 |
-| `front_leg_right` | 0.55 | 0.38 |
+| `hind_leg_left` | 0.00 | 0.28 |
+| `hind_leg_right` | 0.10 | 0.28 |
+| `front_leg_left` | 0.45 | 0.28 |
+| `front_leg_right` | 0.55 | 0.28 |
 
 With the step: the head dips after each front footfall (two nods per
 stride), the barrel rolls a little towards the leg in swing, the hips

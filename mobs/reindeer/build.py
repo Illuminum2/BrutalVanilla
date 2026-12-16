@@ -71,7 +71,10 @@ WALK = {"hind_left": (0.0, 0.65), "fore_left": (0.25, 0.65), "hind_right": (0.5,
 # Gallop: the hind pair lands close together, then the fore pair, then a moment off the ground
 # (deer in general, as the red deer's). The left hind lands first in every gait, so the legs agree
 # while the game fades from one gait to the next.
-GALLOP = {"hind_left": (0.0, 0.3), "hind_right": (0.1, 0.3), "fore_left": (0.35, 0.3), "fore_right": (0.45, 0.3)}
+# A transverse gallop: the fore feet land in the same order as the hind (left, then right), as in
+# galloping reindeer; each foot is down 28 % of the stride.
+GALLOP = {"hind_left": (0.0, 0.28), "hind_right": (0.1, 0.28), "fore_left": (0.35, 0.28), "fore_right": (0.45, 0.28)}
+RUN = 0.355                                # seconds a gallop stride: with swing 30 a 3.25 block stride, the plan's 9.1 blocks/s (#253)
 ALL_LEGS = ("front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left")
 HIND_HIPS = (0, 14, 7)
 
@@ -276,14 +279,14 @@ def trot(mob):
 
 def run(mob):
     """Escape gallop: the body rocking once a stride, head forward, tail up, ears back."""
-    anim = mob.animation("run", 0.5, "loop")
-    result = gait.walk(mob, anim, GALLOP, swing=26, lift=1.5,
-                       body=gait.body_motion(pitch=wave(2.5, 0.5, 0.1), heave=wave(0.3, 0.5, 0.35)))
-    curve(anim, "neck", "rotation", x=-10 + wave(5, 0.5, 0.2))
-    curve(anim, "head", "rotation", x=-4 + wave(3, 0.5, 0.3))
-    curve(anim, "tail", "rotation", x=-55 + wave(8, 0.5, 0.4))
-    curve(anim, "ear_right", "rotation", x=20 + wave(3, 0.5, 0.4), y=-35, z=-10)
-    curve(anim, "ear_left", "rotation", x=20 + wave(3, 0.5, 0.4), y=35, z=10)
+    anim = mob.animation("run", RUN, "loop")
+    result = gait.walk(mob, anim, GALLOP, swing=30, lift=1.5,
+                       body=gait.body_motion(pitch=wave(2.5, RUN, 0.1), heave=wave(0.3, RUN, 0.35)))
+    curve(anim, "neck", "rotation", x=-10 + wave(5, RUN, 0.2))
+    curve(anim, "head", "rotation", x=-4 + wave(3, RUN, 0.3))
+    curve(anim, "tail", "rotation", x=-55 + wave(8, RUN, 0.4))
+    curve(anim, "ear_right", "rotation", x=20 + wave(3, RUN, 0.4), y=-35, z=-10)
+    curve(anim, "ear_left", "rotation", x=20 + wave(3, RUN, 0.4), y=35, z=10)
     return result
 
 

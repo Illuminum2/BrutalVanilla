@@ -68,6 +68,32 @@ class BodyShapeTest {
 		assertBox(new AABB(-0.45, 0.3, -1.0, 0.45, 1.05, -0.4), parts.getLast());
 	}
 
+	/** While graze holds, the head part lies at the grass as the card's graze has it; the rump stays. */
+	@Test
+	void grazeLowersTheHeadPart() {
+		assertTrue(BISON.movesParts("graze"));
+		assertTrue(!BISON.movesParts("sleep"), "sleep lowers the box, it gives no part a place");
+		List<AABB> grazing = BISON.place(0.0, 0.0, 0.0, 0.0F, 1.0, 1.8, "graze");
+		assertBox(new AABB(-0.45, 0.05, 0.5, 0.45, 1.0, 1.4), grazing.getFirst());
+		assertBox(BISON.place(0.0, 0.0, 0.0, 0.0F, 1.0, 1.8).getLast(), grazing.getLast());
+		assertBox(new AABB(-0.45, 0.55, 0.5, 0.45, 1.35, 1.4), BISON.place(0.0, 0.0, 0.0, 0.0F, 1.0, 1.8, "warn")
+				.getFirst());
+		assertBox(BISON.place(0.0, 0.0, 0.0, 0.0F, 1.0, 1.8).getFirst(),
+				BISON.place(0.0, 0.0, 0.0, 0.0F, 1.0, 1.8, "sleep").getFirst());
+	}
+
+	/** An action that lowers the box and places a part: the placed part lies as written, the others come down. */
+	@Test
+	void placedPartIsNotLoweredWithTheBox() {
+		PlayData.HitPart head = BisonPlay.HIT.getFirst();
+		PlayData.HitPart onTheGround = new PlayData.HitPart(head.name(), head.along(), 0.0F, 0.6F, head.width(),
+				head.length());
+		BodyShape shape = BodyShape.of(BisonPlay.SIZE, BisonPlay.HIT, List.of(clip("wallow", 1.2F, onTheGround)));
+		List<AABB> parts = shape.place(0.0, 0.0, 0.0, 0.0F, 1.0, 1.2, "wallow");
+		assertBox(new AABB(-0.45, 0.0, 0.5, 0.45, 0.6, 1.4), parts.getFirst());
+		assertBox(new AABB(-0.45, 0.1, -1.0, 0.45, 0.85, -0.4), parts.getLast());
+	}
+
 	/** A part lowered into the ground stops there and keeps the least height. */
 	@Test
 	void loweredPartStopsAtTheGround() {
@@ -117,9 +143,9 @@ class BodyShapeTest {
 		assertEquals(3, whale.boxes());
 	}
 
-	private static PlayData.Clip clip(String name, float height) {
+	private static PlayData.Clip clip(String name, float height, PlayData.HitPart... hit) {
 		return new PlayData.Clip(name, "action", 4.0F, false, List.of(), List.of(), null, Float.NaN, Float.NaN,
-				Float.NaN, List.of(), Map.of(), null, Float.NaN, Float.NaN, null, null, height);
+				Float.NaN, List.of(), Map.of(), null, Float.NaN, Float.NaN, null, null, height, List.of(hit));
 	}
 
 	private static void assertBox(AABB expected, AABB actual) {

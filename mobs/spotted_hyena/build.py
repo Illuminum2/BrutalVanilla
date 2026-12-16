@@ -69,10 +69,10 @@ BODY = {None: ADULT, "young": CUB}
 
 # The walk (behaviour.md, Gait): lateral sequence, each foot down 65 % of the cycle.
 WALK = {"hind_left": (0.0, 0.65), "fore_left": (0.25, 0.65), "hind_right": (0.5, 0.65), "fore_right": (0.75, 0.65)}
-# The lope, a slow transverse gallop: the hind feet land one after the other, then the fore feet; it
-# begins with the left hind foot like the walk.
-LOPE = {"hind_left": (0.0, 0.35), "hind_right": (0.1, 0.35), "fore_left": (0.45, 0.35), "fore_right": (0.55, 0.35)}
-RUN = 0.5            # seconds per lope cycle
+# The run, a transverse gallop: the hind feet land one after the other, then the fore feet; it begins
+# with the left hind foot like the walk. Each foot is down 28 % of the stride.
+GALLOP = {"hind_left": (0.0, 0.28), "hind_right": (0.1, 0.28), "fore_left": (0.45, 0.28), "fore_right": (0.55, 0.28)}
+RUN = 0.235          # seconds per gallop stride: with swing 34 a 2.11 block stride, the plan's 9 blocks/s (#253)
 EARS = ("ear_right", "ear_left")
 LEGS = ("front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left")
 LATE = {"ear_right": 0.05, "ear_left": 0.05, "tail": 0.1}   # the passive parts arrive a little after the rest
@@ -204,10 +204,10 @@ def walk(mob):
 
 
 def run(mob):
-    """The lope, a slow rocking gallop: the head low and forward, the ears back, the tail lifted; head
-    and tail rock with the strides."""
+    """The gallop of a chase: the head low and forward, the ears back, the tail lifted; head and tail
+    rock with the strides."""
     anim = mob.animation("run", RUN, "loop")
-    result = gait.walk(mob, anim, LOPE, swing=22, body=gait.body_motion(heave=0.25))
+    result = gait.walk(mob, anim, GALLOP, swing=34, body=gait.body_motion(heave=0.25))
     curve(anim, "head", "rotation", x=-6 + wave(-4, RUN / 2, -0.05))
     for ear in EARS:
         curve(anim, ear, "rotation", x=14 + wave(4, RUN / 2, -0.15))

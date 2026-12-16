@@ -76,7 +76,7 @@
     },
     "run": {
       "play": "gait",
-      "length": 0.6,
+      "length": 0.53,
       "loops": true,
       "parts": [
         "body",
@@ -106,7 +106,7 @@
         "hind_shin_left",
         "hind_shin_right"
       ],
-      "stride": 3.79
+      "stride": 4.329
     },
     "breathe": {
       "play": "ambient",

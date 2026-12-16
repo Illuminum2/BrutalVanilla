@@ -139,8 +139,9 @@ def build(form=None):
 # the capercaillie's, scaled to a lighter, quicker bird.
 
 BIPED = {"left": (0.0, 0.65), "right": (0.5, 0.65)}      # behaviour.md's walk table
-BIPED_RUN = {"left": (0.0, 0.45), "right": (0.5, 0.45)}  # the grounded run: shorter contact
-WALK, RUN = 0.8, 0.4   # cycle lengths, seconds
+BIPED_RUN = {"left": (0.0, 0.4), "right": (0.5, 0.4)}    # the run: shorter contact, a moment in the air
+WALK, RUN = 0.8, 0.25  # cycle lengths, seconds; the run 4 strides a second, the plan's 3.4 blocks/s (#253)
+RUN_SWING = 36         # with duty 0.4 a 0.85 block stride, longer than the walk's 0.34
 
 
 def smooth(t, start, end):
@@ -192,15 +193,21 @@ def walk_anim(mob):
 RUN_PITCH = -8   # the body flatter, nose down, while running
 
 
+def run_rock(t):
+    """The body's small nose-down rock onto each footfall, twice a stride."""
+    return 1.0 * np.cos(4 * np.pi * np.asarray(t, float) / RUN)
+
+
 def run_anim(mob):
-    """The short grounded run: the same alternation, shorter contact, the body tipped nose down,
-    the neck forward, the wings held out a little and fluttering."""
+    """The short run: the same alternation with longer, quicker strides and shorter contact, the
+    body tipped nose down and level, the neck forward and the head steady, the wings held out a
+    little and fluttering."""
     anim = mob.animation("run", RUN, "loop")
-    gait.walk(mob, anim, BIPED_RUN, swing=32,
-              body=gait.body_motion(pitch=lambda t: RUN_PITCH + 1.5 * np.cos(4 * np.pi * np.asarray(t, float) / RUN),
+    gait.walk(mob, anim, BIPED_RUN, swing=RUN_SWING,
+              body=gait.body_motion(pitch=lambda t: RUN_PITCH + run_rock(t),
                                     roll=1.5, heave=0.3))
-    curve(anim, "head", "rotation", x=-RUN_PITCH + wave(-3, RUN / 2, 0.05))
-    curve(anim, "head", "position", z=-0.6 + wave(0.2, RUN / 2, 0.1))
+    curve(anim, "head", "rotation", x=lambda t: -RUN_PITCH - run_rock(t))   # level and steady: undoes the body's rock
+    curve(anim, "head", "position", z=-0.6)
     curve(anim, "wing_right", "rotation", z=14 + wave(5, RUN / 2, 0.2))
     curve(anim, "wing_left", "rotation", z=-(14 + wave(5, RUN / 2, 0.2)))
     curve(anim, "tail", "rotation", x=-6 + wave(3, RUN / 2, 0.15))

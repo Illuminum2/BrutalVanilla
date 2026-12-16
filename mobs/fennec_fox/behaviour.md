@@ -52,7 +52,10 @@ What the idea leaves open, or the real animal does otherwise:
 - Running: a bound or half-bound, hind feet landing almost together.
   I found no measured speeds for the fennec: about 0.5 m/s walking and
   near 30 km/h (8 blocks per second) in a short dash are estimates from
-  other small foxes. The game sets its own speeds.
+  other small foxes. The game sets its own speeds. The run's half-bound
+  keeps each foot down a quarter of the cycle; with a 30 degree swing it
+  covers 1.32 blocks a bound, so the clip travels the plan's 6.3 blocks/s
+  at 4.8 bounds a second (#253).
 
 | leg | touch-down (0-1) | duty factor |
 |---|---|---|

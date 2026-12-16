@@ -11,6 +11,20 @@ from pathlib import Path
 
 import behaviour_check as bc
 
+THREAT = ("alert", "warn", "defend")
+
+
+def tests_in(condition):
+    """Every test name in a condition, through any, all and not."""
+    for k, v in condition.items():
+        if k in ("any", "all"):
+            for c in v:
+                yield from tests_in(c)
+        elif k == "not":
+            yield from tests_in(v)
+        else:
+            yield k
+
 
 def compile_plan(root, mob):
     for level, file, key, text in bc.check(root, [mob]):
@@ -22,6 +36,12 @@ def compile_plan(root, mob):
     clips = bc.Card(folder).clips
     routines, deferred = {}, []
     quote = json.dumps
+    behaviours = bc.merged_behaviours(plan, vocab)
+    # Threat responses run together or not at all: a flee the routine cannot run defers the alert that hands over to it.
+    threats = {n for n, b in behaviours.items() if b.get("template") in THREAT or any(
+        vocab.conditions.get(t, {}).get("group") == "threat" for t in tests_in(b.get("starts", {})))}
+    run_threats = all(behaviours[n].get("template") in THREAT for n in threats)
+    threat = {}
 
     def require(ok, field, message):
         if not ok:
@@ -43,14 +63,69 @@ def compile_plan(root, mob):
         require("loop" in clips[clip], slot + ".action", f"{clip} needs a hold loop")
         return f"new Action({quote(name)}, {quote(clip)}, {duration(field)})"
 
+    def any_of(condition, allowed, field):
+        tests = condition.get("any") if set(condition) == {"any"} else [condition]
+        merged = {}
+        for test in tests:
+            require(isinstance(test, dict) and len(test) == 1 and set(test) <= set(allowed)
+                    and not set(test) & set(merged), field, f"expected any of {', '.join(allowed)}")
+            merged.update(test)
+        return merged
+
+    def positive(value, field):
+        require(isinstance(value, (int, float)) and 0 < value < math.inf, field, "expected a positive number")
+        return value
+
     def speed(gait, field):
         value = plan["profile"]["moves"].get("ground", {}).get(gait, 0)
         require(math.isfinite(value) and value > 0, field, f"{gait} needs a positive profile.moves.ground speed")
         return f"{value}F"
 
-    for name, b in bc.merged_behaviours(plan, vocab).items():
+    for name, b in behaviours.items():
         key = f"behaviours.{name}"
         kind = b.get("template")
+        if kind in THREAT and run_threats:
+            require(kind not in threat, "template", f"only one {kind} supported")
+            defaults = vocab.templates[kind]["numbers"]
+            starts = b.get("starts", {})
+            common = ["template", "starts"]
+            if kind == "alert":
+                only(b, common + ["watch", "ends", "sends"])
+                tests = any_of(starts, ["threat_within", "signal"], "starts")
+                require(tests.get("signal", "alarm") == "alarm", "starts.signal", "only alarm is heard")
+                within = positive(tests.get("threat_within"), "starts.threat_within")
+                gone = positive(any_of(b.get("ends", {}), ["threat_gone"], "ends").get("threat_gone"), "ends.threat_gone")
+                sends = b.get("sends", vocab.templates[kind]["sends"])
+                require(sends in ("alarm", ""), "sends", "only alarm can be sent")
+                clip = None
+                if "watch" in b:
+                    only(b["watch"], ["action"], "watch.")
+                    clip = b["watch"]["action"]
+                    require("loop" in clips[clip], "watch.action", f"{clip} needs a hold loop")
+                threat[kind] = (f"new Alert({quote(name)}, {quote(clip) if clip else 'null'}, {within}, "
+                                f"{str('signal' in tests).lower()}, {str(sends == 'alarm').lower()}, {round(gone * 20)})")
+            elif kind == "warn":
+                only(b, common + ["display", "hold"])
+                within = positive(any_of(starts, ["threat_within"], "starts").get("threat_within"), "starts.threat_within")
+                require("action" in b["display"], "display", "only an action display is supported")
+                threat[kind] = f"new Warn({action('display', 'hold')}, {within})"
+            else:
+                only(b, common + ["move", "strike", "ends", "give_up_beyond", "bluff"])
+                require(b.get("bluff", 0) == 0, "bluff", "bluffing is not supported")
+                tests = any_of(starts, ["threat_stays", "hurt"], "starts")
+                ends = any_of(b.get("ends", {"beyond": b.get("give_up_beyond", defaults["give_up_beyond"])}),
+                              ["beyond"], "ends")
+                only(b["move"], ["gait"], "move.")
+                only(b["strike"], ["action"], "strike.")
+                strike = b["strike"]["action"]
+                require(clips[strike].get("play") == "action", "strike.action", f"{strike} is not an action")
+                stays = round(positive(tests["threat_stays"], "starts.threat_stays") * 20) if "threat_stays" in tests else "Integer.MAX_VALUE"
+                # The game forgets who hit a mob after 5 s.
+                require(tests.get("hurt", 0) <= 5, "starts.hurt", "at most 5 s: the game forgets the attacker then")
+                hurt = round(positive(tests["hurt"], "starts.hurt") * 20) if "hurt" in tests else 0
+                threat[kind] = (f"new Defend({quote(name)}, {quote(strike)}, {speed(b['move']['gait'], 'move.gait')}, "
+                                f"{stays}, {hurt}, {positive(ends.get('beyond'), 'ends.beyond')})")
+            continue
         if kind not in ("wander", "feed", "rest", "pastime"):
             deferred.append(name)
             continue
@@ -78,7 +153,7 @@ def compile_plan(root, mob):
             step = speed(gait, "move.gait") if gait else "0F"
             value = f"new Feed({action('feed', 'hold', ['gait'])}, {starts['hunger_above']}, {step})"
         elif kind == "rest":
-            only(b, common + ["hold", "time", "wake", "wake_above"])
+            only(b, common + ["lie", "hold", "wake", "wake_above"])
             tests = starts.get("all", [starts])
             require("all" not in starts or set(starts) == {"all"}, "starts", "expected a single all group")
             conditions = {k: v for t in tests for k, v in t.items()}
@@ -86,7 +161,10 @@ def compile_plan(root, mob):
                     and conditions.get("time_is", "night") in ("day", "night")
                     and len(conditions) == sum(map(len, tests)), "starts", "expected tired_above and optional day or night")
             time = conditions.get("time_is", "any").upper()
-            value = f"new Rest({action('hold', 'time')}, {conditions['tired_above']}, Time.{time})"
+            # Without wake_above only a hit wakes it (fear 1).
+            hurry = str(b.get("wake", "release") == "hurry").lower()
+            value = (f"new Rest({action('lie', 'hold')}, {conditions['tired_above']}, Time.{time}, "
+                     f"{hurry}, {b.get('wake_above', 1.0)})")
         else:
             only(b, common + ["act", "hold"])
             tests = starts.get("all", [])
@@ -100,6 +178,13 @@ def compile_plan(root, mob):
     for kind in ("wander", "feed", "rest"):
         if kind not in routines:
             raise ValueError(f"mobs/{mob}/behaviour.toml: missing {kind} routine")
+    if threat:
+        key = "behaviours"
+        require("alert" in threat, "alert", "warn and defend need an alert")
+        routines["threats"] = f"new Threats({threat['alert']}, {threat.get('warn', 'null')}, {threat.get('defend', 'null')})"
+    elif threats:
+        waits = sorted({behaviours[n].get("template", n) for n in threats} - set(THREAT))
+        deferred.append(f"threat responses (wait for {', '.join(waits)})")
     return routines, deferred
 
 
@@ -113,12 +198,15 @@ def main():
         routines, deferred = compile_plan(bc.ROOT, mob)
     except ValueError as error:
         raise SystemExit(str(error))
-    print(f"{mob}: {', '.join(routines)}. Deferred: {', '.join(deferred)} (including threat wakes).")
+    print(f"{mob}: {', '.join(routines)}. Deferred: {', '.join(deferred)}.")
     if len(sys.argv) > 2:
-        out = Path(sys.argv[2])
-        out.parent.mkdir(parents=True, exist_ok=True)
-        args = ",\n\t\t\t".join(routines.get(k, "null") for k in ("wander", "feed", "rest", "pastime"))
-        out.write_text(f"""// Generated by tools/ground_plan.py from mobs/{mob}/behaviour.toml.
+        write_plan(Path(sys.argv[2]), mob, routines)
+
+
+def write_plan(out, mob, routines):
+    out.parent.mkdir(parents=True, exist_ok=True)
+    args = ",\n\t\t\t".join(routines.get(k, "null") for k in ("wander", "feed", "rest", "pastime", "threats"))
+    out.write_text(f"""// Generated by tools/ground_plan.py from mobs/{mob}/behaviour.toml.
 package brutalvanilla.lab.gen;
 
 import brutalvanilla.kit.GroundPlan;

@@ -80,10 +80,24 @@
       "open_notes": [],
       "page_lang": "en",
       "stage": "animated"
+    },
+    {
+      "at": "2026-12-15T07:04:54Z",
+      "kind": "update",
+      "stage": "animated",
+      "text": "Ground gait timing for #253 (#266)"
+    },
+    {
+      "at": "2026-12-15T07:52:31Z",
+      "committed": "2026-12-15T07:53:46Z",
+      "kind": "ship",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "animated"
     }
   ],
   "mob": "badger",
-  "next": 35,
+  "next": 37,
   "notes": [
     {
       "camera": {
@@ -2750,6 +2764,105 @@
       },
       "stage": "animated",
       "status": "accepted",
+      "text": ""
+    },
+    {
+      "camera": {
+        "animation": "run",
+        "flat": false,
+        "grid": false,
+        "height": 817,
+        "part": null,
+        "pitch": 10.0,
+        "time": 0.0333,
+        "width": 1244,
+        "yaw": 64.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-15T07:36:50Z",
+      "model": "badger.bbmodel",
+      "number": 35,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 2,
+        "frames": 8,
+        "length": 0.131,
+        "playing": true
+      },
+      "point": null,
+      "reply": {
+        "at": "2026-12-15T07:50:43Z",
+        "change": "1671d0fd4dac",
+        "text": "Done, with the body lunge you chose: the body surges 0.65 texel forward in each leap and falls back over the planted pair. Each foot is now down 0.3 of the cycle instead of 0.25, so the legs no longer double back in the air. Stride 0.76 -> 1.0 block, cycle 0.13 -> 0.17 s, so 7.6 -> 5.8 bounds a second at full speed (a real badger about 4). Feet: slide 0.09 to 0.11, sink 0.03 to 0.04 texel. The game still picks the walk below 1.55 blocks/s and the run above 1.87. The concern stays: the legs move up to 1.3 texels in their sockets, and at each hind touchdown the hind claws dip 1.2 texels into the torso (0.7 before), under the belly fur. Recorded under Contributor decisions in behaviour.md."
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": "Do the run differently like in real life, it doesnt work like this because its only 0.13s or is it sopuse do to look that fast",
+      "version": {
+        "built": "2026-12-15T07:29:51Z",
+        "hash": "1c03762a5cbc"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 2,
+        "playing": true,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": null,
+      "created": "2026-12-15T07:40:29Z",
+      "model": null,
+      "number": 36,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-15T07:39:20Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Body lunge"
+              ],
+              "text": ""
+            },
+            "header": "Run cadence",
+            "kind": "single",
+            "options": [
+              {
+                "description": "7.6 bounds a second at full speed, clean (slide 0.16, sink 0.04 texel); slower runs play slower.",
+                "label": "Keep it",
+                "recommended": true
+              },
+              {
+                "description": "The body surges forward in each leap: stride 1.0 block, about 5.8 bounds a second, but the legs slide about 0.8 texel in their sockets.",
+                "label": "Body lunge",
+                "recommended": false
+              },
+              {
+                "description": "Reopen the model and make the legs 3 texels long: about 5 bounds a second, but the badger's approved shape changes and the walk changes too.",
+                "label": "Longer legs",
+                "recommended": false
+              },
+              {
+                "description": "Keep the clip and ask the owner (issue #253) to lower the badger's run speed: at 3 blocks a second it is 4 bounds a second, like the real animal.",
+                "label": "Slower top speed",
+                "recommended": false
+              }
+            ],
+            "question": "About note 35. Yes, the run is meant to look that fast on the page: it plays at the badger's top speed, 5.8 blocks a second. The legs turn once per stride, so the cycle there is 0.76 / 5.8 = 0.13 s, 7.6 bounds a second; when the badger runs slower in the game, the same clip plays slower. A real badger at that speed takes only about 4 bounds a second, because each bound covers much more ground (its body stretches forward in the air). The model's legs are only 2 texels long. Swinging them further makes the paws hit the body, and a body lunge only works by sliding the legs 0.8 to 1.9 texels in their sockets (I tried both in numbers). Which do you want?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-15T07:50:52Z",
+        "change": "1671d0fd4dac",
+        "text": "Body lunge made, see note 35: stride 1.0 block, 5.8 bounds a second at full speed, slide 0.11 and sink 0.04 texel at most. Please play Run on the Animated tab; write a note, or press Ship if walk and run are good."
+      },
+      "stage": "animated",
+      "status": "resolved",
       "text": ""
     }
   ]

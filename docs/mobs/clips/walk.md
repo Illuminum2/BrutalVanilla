@@ -371,6 +371,12 @@ Nothing yet.
   with `gait.contacts(model, "walk", {part: (touchdown, duty)}, stride)` and
   follow the real contact point, not the lowest corner, which jumps between
   the ends of a long edge.
+- **A walk too short for its speed** (eurasian beaver, 2026-12-15,
+  #268): swing 10 kept the legs apart but gave a stride of 0.11 blocks,
+  4.7 cycles/s at the plan's 0.5 blocks/s. Swing 18 in 0.4 s: stride
+  0.20, natural speed 0.49, 2.5 cycles/s; the hind foot brushes the
+  lifting fore foot by 0.28 texel (`joints`), slide 0.02, sink 0.01.
+  Set each gait's length to its stride over the plan's speed.
 
 ## Examples
 
@@ -382,3 +388,10 @@ None approved by the owner yet.
 None called good by the owner yet.
 
 None approved yet.
+
+- **Timed to the plan's speed** (badger, 2026-12-15, #266): the walk's
+  length is its stride over `behaviour.toml`'s walking speed (0.19 / 0.5 =
+  0.38 s), so the page plays it as the game does at that speed, and the
+  game picks walk or run by the clips' natural speeds (stride / length).
+  Swing 18 -> 24 degrees on 2-texel legs: 3.6 -> 2.6 steps a second at 0.5
+  blocks/s; slide 0.04, sink 0.01 texel.

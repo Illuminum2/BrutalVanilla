@@ -46,8 +46,8 @@ watch = { action = "alert" }
 starts = { all = [{ group_state = "feeding" }, { none_running = "lookout" }, { now_and_then = 2 }] }
 
 [behaviours.sleep]
-hold = { action = "sleep" }     # the standing doze, in short bouts
-time = [30, 120]
+lie = { action = "sleep" }      # the standing doze, in short bouts
+hold = [30, 120]
 wake = "release"                # it dozes on its feet; no getting up
 
 [sounds]

@@ -44,7 +44,7 @@ feed = { action = "graze", gait = "walk" }
 source = "grass"
 
 [behaviours.sleep]
-hold = { action = "sleep" }
+lie = { action = "sleep" }
 starts = { all = [{ tired_above = 0.6 }, { time_is = "night" }] }
 
 [behaviours.lookout]

@@ -17,7 +17,7 @@ import org.jspecify.annotations.Nullable;
  * <li><b>Carrier:</b> standing (no clip) or a gait, chosen by speed bands with hysteresis ({@link #GAIT_HYSTERESIS}).
  * Every gait has its own weight, moving towards 1 for the chosen gait and 0 for the others over {@link #GAIT_FADE};
  * the weights are normalised to the moving weight, which rises with speed and is full from {@link #MOVING_FULL} of
- * the slowest gait's natural speed. All gaits share one phase, advanced by the distance walked over the weighted mean
+ * the slowest gait's speed. Timed gaits follow the clock. Strided gaits share a phase advanced by distance over the mean
  * of the playing gaits' strides, so crossfading legs stay in step. A gait is blocked by the actions that leave it out
  * of their {@code with}: it plays with its weight times {@code 1 - blocked}, and claims its support with that.</li>
  * <li><b>Action:</b> one at a time from the entity's {@link ActionState}, plus actions still leaving. When the action
@@ -466,15 +466,20 @@ public final class AnimPlayer {
 
 		float sum = 0;
 		float strides = 0;
+		float distanceShare = 0;
 		for (int g = 0; g < gaits.length; g++) {
 			float target = g == gait ? 1.0F : 0.0F;
 			gaitShares[g] = dt / GAIT_FADE >= 1 ? target
 					: gaitShares[g] + Math.clamp(target - gaitShares[g], -dt / GAIT_FADE, dt / GAIT_FADE);
 			sum += gaitShares[g];
-			strides += gaitShares[g] * rig.clips().get(gaits[g]).stride();
+			float stride = rig.clips().get(gaits[g]).stride();
+			if (!Float.isNaN(stride)) {
+				strides += gaitShares[g] * stride;
+				distanceShare += gaitShares[g];
+			}
 		}
 
-		float stride = strides / sum;
+		float stride = distanceShare > 0 ? strides / distanceShare : 1;
 		phase = Double.isNaN(lastDistance) ? distance / stride : phase + (distance - lastDistance) / stride;
 		phase -= Math.floor(phase);
 		lastDistance = distance;
@@ -514,14 +519,15 @@ public final class AnimPlayer {
 	}
 
 	private float naturalSpeed(int g) {
-		return rig.clips().get(rig.gaits()[g]).naturalSpeed();
+		return rig.gaitSpeed(rig.clips().get(rig.gaits()[g]));
 	}
 
 	private void addGait(int clip, float weight, AnimFrame out) {
 		if (weight <= 0) {
 			return;
 		}
-		float t = (float) (phase * rig.clips().get(clip).length());
+		Clip gait = rig.clips().get(clip);
+		float t = (float) (Float.isNaN(gait.stride()) ? lastFrame % gait.length() : phase * gait.length());
 		long claims = rig.claimMask(clip);
 		for (int p : rig.clipParts(clip)) {
 			float factor = (claims & 1L << p) != 0 ? 1.0F : 1.0F - actionClaims[p];

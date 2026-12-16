@@ -54,7 +54,7 @@ strike = { action = "attack" }  # one head-low butt with an upward hook
 ends = { beyond = 12 }          # estimate: drives a threat off and goes back to the herd
 
 [behaviours.sleep]
-hold = { action = "sleep" }
+lie = { action = "sleep" }
 
 [behaviours.fight_rival]
 template = "interact"

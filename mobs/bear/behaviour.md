@@ -72,7 +72,9 @@ What the idea leaves open:
   tenth of a cycle apart, then the fore feet (from memory; bears also
   amble or pace in between, not made).
 - Speeds: a real brown bear walks about 1 to 1.5 m/s (general knowledge,
-  not measured). The game sets its own speeds.
+  not measured). The game sets its own speeds. The gallop is a 0.305 s
+  stride of 2.4 blocks (swing 30), so it matches the plan's 7.9 blocks per
+  second at about 3.3 strides a second (#253).
 - Climbing is played by time: each 0.9 s cycle has two pulls of about 5
   texels, so the feet match the trunk at about 0.7 blocks per second.
 - Swimming: a paddle at about 1 m/s, the legs in walk order, 1.2 s a
@@ -80,10 +82,10 @@ What the idea leaves open:
 
 | leg | walk touch-down (0-1) | walk duty | run touch-down | run duty |
 |---|---|---|---|---|
-| `hind_leg_left` | 0.00 | 0.65 | 0.00 | 0.35 |
-| `front_leg_left` | 0.25 | 0.65 | 0.45 | 0.35 |
-| `hind_leg_right` | 0.50 | 0.65 | 0.10 | 0.35 |
-| `front_leg_right` | 0.75 | 0.65 | 0.55 | 0.35 |
+| `hind_leg_left` | 0.00 | 0.65 | 0.00 | 0.28 |
+| `front_leg_left` | 0.25 | 0.65 | 0.45 | 0.28 |
+| `hind_leg_right` | 0.50 | 0.65 | 0.10 | 0.28 |
+| `front_leg_right` | 0.75 | 0.65 | 0.55 | 0.28 |
 
 With the step: the body dips onto each front foot (the gait tool's bob),
 the head nods after each front footfall and swings once per cycle, and

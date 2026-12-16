@@ -98,7 +98,7 @@ starts = { any = [{ all = [{ threat_within = 10 }, { threat_heavier = true }] },
 sends = ""
 
 [behaviours.sleep]
-hold = { action = "sleep" }
+lie = { action = "sleep" }
 at = "ledge"
 
 [sounds]

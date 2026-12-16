@@ -17,12 +17,13 @@ public final class PlayData {
 
 	/**
 	 * One clip's play data, as the play file has it. Seconds and blocks; absent values are null, NaN or empty.
-	 * {@code play} is gait, action, gesture or ambient; {@code height} is an action's height while it holds (lying).
+	 * {@code play} is gait, action, gesture or ambient; {@code height} is an action's height while it holds (lying),
+	 * {@code hit} the places it gives hit parts while it holds (a head lowered to graze), by the parts' names.
 	 */
 	public record Clip(String name, String play, float length, boolean loops, List<String> parts,
 			List<String> claims, @Nullable String anchor, float stride, float loopStart, float loopEnd,
 			List<String> with, Map<String, Float> marks, @Nullable Travel travel, float everyMin, float everyMax,
-			@Nullable String of, @Nullable Hurry hurry, float height) {
+			@Nullable String of, @Nullable Hurry hurry, float height, List<HitPart> hit) {
 	}
 
 	/** The mob's size standing, in blocks: {@code length} along its facing, {@code width} across. */

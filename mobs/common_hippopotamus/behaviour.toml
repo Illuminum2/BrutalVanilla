@@ -77,7 +77,7 @@ template = "surface"
 starts = { air_below = 0.2 }    # behaviour.md: up at least every six minutes
 
 [behaviours.sleep]
-hold = { action = "sleep" }     # on its belly on a bank, chin on the ground
+lie = { action = "sleep" }      # on its belly on a bank, chin on the ground
 at = "bank"
 starts = { all = [{ tired_above = 0.6 }, { time_is = "day" }] }
 

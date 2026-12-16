@@ -24,6 +24,7 @@ public final class LabClient implements ClientModInitializer {
 		EntityRendererRegistry.register(LabMod.BISON, context -> new AnimatedMobRenderer<>(context, BISON_LAYER,
 				BisonPlay.RIG, BisonAnimations.BY_NAME, LabMod.id("textures/entity/bison.png"),
 				LabMod.id("textures/entity/bison_blink.png"), BISON_SHADOW));
+		SpeciesRenderers.register();
 		AnimatedMobRenderer.showHitShapes(true);
 		AutoWorld.register();
 		ReviewPanel.register();

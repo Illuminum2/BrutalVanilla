@@ -14,25 +14,63 @@ files alone and follow the repository's review rules.
    shows what compiles and what is deferred. If the checker passes but
    the compiler rejects a field, report the missing runtime support.
    Keep the intended behaviour in the plan.
-3. For bison, with Java 25 and Python 3.11+ on PATH, run from the repo root
+3. With Java 25 and Python 3.11+ on PATH, run the behaviour scenes on the
+   mob from the repo root, without opening the game:
 
    ```sh
-   (cd game && ./gradlew :lab:test :lab:runGameTest)
+   python3 tools/lab.py run --kind behaviour --mob <id> --verbose
    ```
 
-   The build generates the plan from TOML. Never edit generated classes.
-   Use [the lab](../../game/README.md#review) to judge motion. Report
+   It prints what the animal chose, when and why, and whether each
+   scene's expectations held. Write a [scene](#reproduce-a-decision) for
+   your change and run it with `python3 tools/lab.py run <file>`. Once it
+   is right, keep it as a GameTest in `ReviewGameTest`.
+4. Run `(cd game && ./gradlew :lab:test :lab:runGameTest)`. The build
+   generates the plan from TOML. Never edit generated classes. Report
    the changed decision, the scenario, checks and what remains untested.
+5. Ask a person only what they alone can judge: whether it looks natural,
+   reads clearly and feels right to play with. Never ask them to confirm
+   what a test or the decision log already shows, such as whether a hit
+   lands, a box has the right size or a response starts at its distance.
+   Show them [the scenes](../../game/README.md#review) of that kind only:
+   `python3 tools/lab.py scenes --kind behaviour --mob <id>`.
 
 ## What runs today
 
-Only the bison is wired to the lab. Other species can be checked for
-compatibility without claiming that they run. The server chooses between
+The lab automatically registers plans that compile with the solitary ground
+templates. Summon one with `/summon brutalvanilla-lab:cattle` on grass.
+Additional animals start automatically and answer threats where their plan
+compiles them (the musk ox). The review, its scenes and `/lab` work on
+every one of them. The server chooses between
 one grass feed, wander, rest and an optional pastime. It reads the ground
 speeds, walking radius, hunger and tiredness thresholds, optional day or
 night restriction, hold ranges in seconds and pastime interval in minutes.
 A step while grazing must be allowed by the clip. Timings for entering and
 leaving poses come from play data. Drive rates are provisional.
+
+Threats come before the routine. Every 10 ticks one sensing pass finds
+the nearest threat in sight within the alert distance. A threat is a
+player who can be hurt, or an entity type in the kit's tag
+`brutalvanilla-kit:threats` (the wolf, as a stand-in until the food web
+says who can take whom). The responses are the plan's `alert`, `warn` and
+`defend`. The alert watches a threat within `threat_within`, or answers a
+neighbour's alarm, until it has been gone for `threat_gone`. It sends one
+alarm when it first senses a threat itself and never answers its own. A
+heard alarm gives fear 0.75 and is not passed on. The
+warning faces the threat first, then holds for `hold`. Once a warning has
+run its hold, it is not repeated while the threat stays within its
+distance. After `threat_stays` there, or within `hurt` of a hit, the mob
+charges at the `defend` gait and strikes once. The hit lands at the
+strike's `hit` mark, and another warning comes before the next charge. It
+gives up beyond `beyond`. Fear rises with nearness (1 on a hit) and fades
+in 10 seconds. A sleeper gets up by its `wake` once fear passes
+`wake_above`, or when it is hit. `behaviour` and `reason` in the review
+state say which response runs and why. A mob whose plan has a threat
+behaviour the routine cannot run (`flee`) keeps all of them deferred.
+The profile's `bold` and `defence` do not change the response yet (design
+§14 leaves `bold` open). Sight angles, hearing, dulled senses while asleep,
+the `threat` signal and bluffing are not modelled either. A plan's `hurt`
+may be at most 5 seconds, because the game forgets the attacker then.
 
 For a new library capability, start with a failing scenario. Keep shared
 selection in `GroundPlan`, movement and action timing in `GroundRoutine`,
@@ -43,11 +81,22 @@ Sound playback is outside this first routine.
 
 ## High-priority follow-ups
 
-- [ ] [Perception, threats and defence](https://github.com/Illuminum2/BrutalVanilla/issues/263). Test interruption, alarm waking and recovery.
+- [x] [Perception, threats and defence](https://github.com/Illuminum2/BrutalVanilla/issues/263). Test interruption, alarm waking and recovery.
 - [ ] Herd coordination and social behaviour. Check separation, regrouping and responses to signals.
 - [ ] Seasonal interactions and rival fights. Exercise the bison plan's two-animal clash during the rut.
 - [ ] Persistent drives and environmental preferences. Check needs across reloads and choices between suitable places.
-- [ ] Automatic game integration for additional species. Run a second mob from its plan without copying bison-specific Java.
+- [x] Generate lab entities for compatible plans and test cattle on the server.
+
+## AI issue batches
+
+The first batch covers wander, grass feed and rest for cattle, domestic
+sheep, donkey, horse, musk ox, plains zebra, red deer and woolly rhinoceros
+([#270](https://github.com/Illuminum2/BrutalVanilla/issues/270) through
+[#277](https://github.com/Illuminum2/BrutalVanilla/issues/277)). After
+adding a template, run `cd game && ./gradlew :lab:generateSpecies --rerun-tasks`.
+Compare the compiled routines and deferred names with existing game issues.
+Open one issue per newly supported species and routine set. Leave the
+other behaviours deferred until their templates run.
 
 ## Reproduce a decision
 
@@ -58,10 +107,24 @@ hungry, `auto night` tired, `auto morning` rested and `auto idle` with
 a pastime due. These are inputs. Use `expect graze`, `expect sleep` or
 `expect wallow` to check the actual action reaches its hold, and
 `expect awake` to check the animal has stood up. A failed expectation
-stops setup after 600 ticks. Inspect `notice`, `mob.behaviour` and
-`mob.reason` in the review state. Replay creates a fresh animal.
+stops setup after 600 ticks. `"mob": "<id>"` in a scene names its animal,
+the bison without one. `lab-review/decisions.jsonl` has every change of
+`behaviour` and `reason` with its tick in the scene. Replay creates a
+fresh animal.
+
+`expect` needs the mob to have a clip of that name. `behaves <behaviour>`
+waits for the routine's choice instead, so it also works for a mob without
+a clip for it (the musk ox has none for `alert`). The lab's own scenes
+follow the bison's habits: a mob that rests at other hours (musk ox,
+horse, red deer) fails `routine`. Write that mob its own scene.
 
 For example, with `auto day` hunger starts at 0.8. Raising
 `behaviours.graze.starts.hunger_above` above that should postpone
 feeding. A unit test can compare choices at exactly the same inputs.
 The in-game hunger drive continues to rise while the animal waits.
+
+For threats, the `threat-*` scenes put a stand-in wolf ahead of the
+animal (`threat 20`), walk it in or out (`approach 7`, `retreat 22`), let it
+bite (`hit`) or take it away (`remove`). `neighbour 5` puts a sheep, which
+is no threat. `behaves alert`, `expect warn` and `expect attack` wait for
+each response, and `expect calm` waits until none runs.

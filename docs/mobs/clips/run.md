@@ -132,6 +132,14 @@ legs are solved under the tipped body: slide 0.06, sink 0.02 texel.
   sink 0.10 texel); the stride is only 0.57 blocks a cycle, so the game
   plays it fast.
 
+- **A short stride played far too fast** (eurasian beaver, 2026-12-15,
+  #268): swing 9.5 on 3-texel legs gave a stride of 0.19 blocks, so the
+  game galloped 9.1 cycles/s at the plan's 1.7 blocks/s and the walk and
+  run speeds sat so close that the walk speed picked the run. Duty 0.3
+  and swing 22 in 0.3 s: stride 0.53, natural speed 1.76, 3.2 cycles/s;
+  slide 0.08, sink 0.09 texel, the legs of a side meet by 0.07 texel in
+  `joints` although `gait.walk` warns of 0.9.
+
 ## Examples
 
 None the owner has called good yet. The bison's and the ibex's
@@ -175,3 +183,16 @@ clip, slide 0.10.
 legs stretched straight back (hip -160) at a quarter of the flight and
 folded again by three quarters. Keyed as a timeline like the frog's
 walk ([walk](walk.md)), slide and sink 0.
+
+**A lunge for stride on very short legs** (badger, 2026-12-15, #266): the
+game turns the legs once per stride of distance, so at the plan's 5.8
+blocks/s a 0.61-block bound cycled 9.5 times a second; the clip's length
+only moves the gait selector (natural speed = stride / length), so set it
+to stride / plan speed. On 2-texel legs a duty under 1/3 makes the
+swing double back in the air, and `read_stride` then writes a wrong
+stride (0.171 for 1.0). What worked: duty 0.3, `stride=1.0`, and the body
+surging forward in each leap, `surge=wave(0.65, cycle / 2, -0.33)` with
+`heave=0.15, pitch=wave(2, cycle, 0.1)`: 5.8 bounds a second, slide 0.11,
+sink 0.04 texel, no warning. Tune the surge's phase in steps of 0.01 (the
+pairs are 0.45 of a cycle apart, not 0.5): at -0.30 and -0.35 a foot sank
+0.17 and 0.24. The hind claws dip 1.2 texels into the torso at touchdown.

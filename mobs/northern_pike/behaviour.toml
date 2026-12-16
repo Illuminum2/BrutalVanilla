@@ -27,7 +27,7 @@ swim = 4                        # estimate: the strike's burst; behaviour.md giv
 
 [profile.young]
 mass = 0.05                     # estimate: a fry of a few weeks
-follows = "main"                # not so in life: the fry are on their own from hatching
+care = "none"                   # the fry are on their own from hatching
 months = 24                     # estimate
 
 [[diet]]
@@ -46,14 +46,11 @@ where = ["water"]
 move = { gait = "swim" }
 range = 16                      # estimate: keeps to its stretch of weeds
 
-# The template wants one clip that waits in its loop and strikes on its way out. The pike has
-# two, lurk (the wait) and attack (the strike); the strike is put in `finish`, which the template
-# means for eating on the spot (see the wish lurk_then_strike).
 [behaviours.hunt]
 template = "wait_and_strike"
 approach = { gait = "swim" }
 wait = { action = "lurk" }
-finish = { action = "attack", gait = "swim" }
+strike = { action = "attack", gait = "swim" }
 strike_within = 2
 starts = { all = [{ hunger_above = 0.5 }, { prey_within = 8 }] }
 
@@ -61,7 +58,7 @@ starts = { all = [{ hunger_above = 0.5 }, { prey_within = 8 }] }
 template = "wait_and_strike"
 approach = { gait = "swim" }
 wait = { action = "lurk" }
-finish = { action = "attack", gait = "swim" }
+strike = { action = "attack", gait = "swim" }
 source = "water_catch"
 starts = { hunger_above = 0.3 }
 
@@ -72,11 +69,6 @@ starts = { any = [{ threat_within = 6 }, { hurt = 5 }] }
 
 [sounds]
 splash = { how = "A swirl at the surface as it strikes", clip = "attack" }
-
-[[wish]]
-name = "lurk_then_strike"
-with = { archetype = "water_hunter" }
-what = "wait_and_strike with a wait clip and a separate strike clip (a `strike` slot); now the strike sits in `finish`"
 
 [[wish]]
 name = "out_of_water"
