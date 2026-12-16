@@ -84,6 +84,33 @@ public final class NeedsGameTest {
 				.thenSucceed();
 	}
 
+	/**
+	 * Saved in the middle of a flight, the donkey keeps its drives but not the flight: it senses the wolf afresh, and
+	 * once that is gone grazes as its hunger asks (#355).
+	 */
+	@GameTest(structure = PAD, maxTicks = 900, padding = 32)
+	public void reloadedInAFlightRecovers(GameTestHelper helper) {
+		grass(helper);
+		LabAnimal donkey = helper.spawnWithNoFreeWill(Species.DONKEY, CENTRE);
+		donkey.automatic("day");
+		Mob wolf = helper.spawnWithNoFreeWill(EntityTypes.WOLF, CENTRE.add(0, 0, 2));
+		LabAnimal[] copy = {null};
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(donkey.behaviour().equals("flee") && donkey.gait().equals("run"),
+						donkey.behaviour() + " at " + donkey.gait()))
+				.thenExecute(() -> {
+					double hunger = donkey.needs().hunger();
+					copy[0] = reload(helper, donkey);
+					helper.assertTrue(copy[0].needs().hunger() == hunger, "hunger " + copy[0].needs().hunger());
+				})
+				.thenWaitUntil(() -> helper.assertTrue(copy[0].behaviour().equals("flee")
+						|| copy[0].behaviour().equals("alert"), "after the load " + copy[0].behaviour()))
+				.thenExecute(wolf::discard)
+				.thenWaitUntil(() -> helper.assertTrue(copy[0].behaviour().equals("graze"),
+						"not back to grazing: " + copy[0].behaviour() + ", " + copy[0].reason()))
+				.thenSucceed();
+	}
+
 	/** A save without the drives, with one of them or with a broken one loads, and the routine draws its own. */
 	@GameTest(structure = PAD, maxTicks = 40, padding = 32)
 	public void oldSaveStartsWithFreshNeeds(GameTestHelper helper) {

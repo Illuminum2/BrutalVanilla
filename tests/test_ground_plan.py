@@ -35,12 +35,46 @@ class GroundPlanTests(unittest.TestCase):
         self.assertIn("Time.NIGHT, true, 0.6)", routines["rest"])
         self.assertNotIn("defend", deferred)
         _, deferred = ground_plan.compile_plan(ROOT, "red_deer")
-        self.assertIn("threat responses (wait for flee)", deferred)
+        self.assertIn("threat responses (wait for flee.starts.group_state)", deferred)
 
     def test_solitary_flee_compiles_for_the_donkey(self):
-        """#355: its alert and flee run, and only the calls wait for their template."""
-        _, deferred = ground_plan.compile_plan(ROOT, "donkey")
-        self.assertEqual({"bray", "bray_at_threat"}, set(deferred))
+        """#355: its alert and flee run; the calls wait for their template, and alert.hold is named as not played."""
+        routines, deferred = ground_plan.compile_plan(ROOT, "donkey")
+        self.assertEqual({"bray", "bray_at_threat", "alert.hold (ends.threat_gone decides)"}, set(deferred))
+        self.assertEqual('new Threats(new Alert("alert", null, 24, true, true, 200), null, null, new Flee('
+                         'new GroundFlee.Plan("flee", "run", 7.6F, 3, 100, 12, new Duration(80, 160)), true))',
+                         routines["threats"])
+
+    def compiled_with(self, mob, behaviour, changes):
+        plan = ROOT / "mobs" / mob / "behaviour.toml"
+        load = bc.load_toml
+        changed = load(plan)
+        changed["behaviours"].setdefault(behaviour, {}).update(changes)
+        with patch.object(bc, "load_toml", lambda p: changed if p == plan else load(p)):
+            return ground_plan.compile_plan(ROOT, mob)
+
+    def test_unsupported_flee_defers_the_threat_responses_and_names_the_key(self):
+        for behaviour, changes, key in [
+            ("flee", {"starts": {"any": [{"hurt": 5}, {"group_state": "fleeing"}]}}, "flee.starts.group_state"),
+            ("flee", {"starts": {"all": [{"hurt": 5}, {"threat_within": 3}]}}, "flee.starts.all"),
+            ("flee", {"into": "water"}, "flee.into"),
+            ("warn", {"template": "warn", "display": {"action": "roar"}, "starts": {"threat_within": 8}},
+             "warn beside flee"),
+            ("panic", {"template": "flee", "move": {"gait": "run"}, "starts": {"hurt": 5}}, "only one flee runs"),
+        ]:
+            with self.subTest(key=key):
+                routines, deferred = self.compiled_with("donkey", behaviour, changes)
+                self.assertNotIn("threats", routines)
+                self.assertTrue(any(d.startswith("threat responses") and key in d for d in deferred), deferred)
+
+    def test_broken_flee_value_names_the_mob_and_key(self):
+        for changes, key in [
+            ({"distance": 2}, "behaviours.flee.distance"),
+            ({"starts": {"hurt": 8}}, "behaviours.flee.starts.hurt"),
+            ({"time": [8, 4]}, "behaviours.flee.time"),
+        ]:
+            with self.subTest(key=key), self.assertRaisesRegex(ValueError, f"donkey/behaviour.toml.*{key}"):
+                self.compiled_with("donkey", "flee", changes)
 
     def test_call_at_a_threat_does_not_hold_back_the_responses(self):
         plan = ROOT / "mobs/bison/behaviour.toml"
@@ -54,7 +88,6 @@ class GroundPlanTests(unittest.TestCase):
         self.assertIn("snort", deferred)
         _, deferred = ground_plan.compile_plan(ROOT, "donkey")
         self.assertIn("bray_at_threat", deferred)
-        self.assertIn("threat responses (wait for flee)", deferred)
 
     def test_unsupported_threat_key_names_the_mob_and_key(self):
         plan = ROOT / "mobs/bison/behaviour.toml"

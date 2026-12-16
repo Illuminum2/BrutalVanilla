@@ -112,6 +112,53 @@ public final class DonkeyGameTest {
 		helper.runAfterDelay(150, helper::succeed);
 	}
 
+	/** A hit from outside threat_within starts one flight, not a second one within the 5 s the hit counts. */
+	@GameTest(structure = PAD, maxTicks = 500, padding = 32)
+	public void fleesOnceFromAHit(GameTestHelper helper) {
+		Grazer donkey = spawn(helper, Blocks.STONE, "morning", EDGE);
+		Mob wolf = wolf(helper, 5);
+		int[] flights = {0};
+		boolean[] before = {false};
+		helper.onEachTick(() -> {
+			boolean now = donkey.behaviour().equals("flee");
+			flights[0] += now && !before[0] ? 1 : 0;
+			before[0] = now;
+		});
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(donkey.behaviour().equals("alert"), "chose " + donkey.behaviour()))
+				.thenExecute(() -> donkey.hurtServer(helper.getLevel(), donkey.damageSources().mobAttack(wolf), 1.0F))
+				.thenWaitUntil(() -> helper.assertTrue(donkey.behaviour().equals("flee") && donkey.reason().startsWith("hit by"),
+						donkey.behaviour() + ", " + donkey.reason()))
+				.thenWaitUntil(() -> helper.assertTrue(donkey.behaviour().equals("alert"), "then " + donkey.behaviour()))
+				.thenExecuteFor(120, () -> helper.assertTrue(flights[0] == 1, flights[0] + " flights from one hit"))
+				.thenSucceed();
+	}
+
+	/** Asleep with a wolf beside it, it gets up where it lies and only then runs: a lying body never slides. */
+	@GameTest(structure = PAD, maxTicks = 700, padding = 32)
+	public void getsUpBeforeItFlees(GameTestHelper helper) {
+		Grazer donkey = spawn(helper, Blocks.STONE, "night", EDGE);
+		Vec3[] lay = {null};
+		helper.onEachTick(() -> {
+			if (lay[0] != null && donkey.action() != null) {
+				helper.assertTrue(donkey.position().distanceTo(lay[0]) < 0.1, "slid while " + donkey.phase());
+			}
+		});
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(donkey.behaviour().equals("sleep") && donkey.phase() == Phase.HOLD,
+						"not asleep"))
+				.thenExecute(() -> {
+					lay[0] = donkey.position();
+					wolf(helper, 2);
+				})
+				.thenWaitUntil(() -> helper.assertTrue(donkey.behaviour().equals("flee"), "chose " + donkey.behaviour()))
+				.thenExecute(() -> helper.assertTrue(donkey.action() != null, "ran without getting up"))
+				.thenWaitUntil(() -> helper.assertTrue(donkey.gait().equals("run") && donkey.action() == null,
+						"gait " + donkey.gait()))
+				.thenWaitUntil(() -> helper.assertTrue(donkey.position().distanceTo(lay[0]) > 3, "did not get away"))
+				.thenSucceed();
+	}
+
 	/** A wolf without a mind of its own, {@code blocks} from {@link #EDGE} towards the near side of the pad. */
 	private static Mob wolf(GameTestHelper helper, double blocks) {
 		return helper.spawnWithNoFreeWill(EntityTypes.WOLF, EDGE.add(0, 0, blocks));
