@@ -36,6 +36,20 @@
       "kind": "update",
       "stage": "animated",
       "text": "Animations from #78: the move to the layered animation system"
+    },
+    {
+      "at": "2026-12-15T14:16:53Z",
+      "kind": "update",
+      "stage": "animated",
+      "text": "Ground gait timing for #253"
+    },
+    {
+      "at": "2026-12-15T14:20:15Z",
+      "committed": "2026-12-15T14:21:00Z",
+      "kind": "ship",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "animated"
     }
   ],
   "mob": "alpine_ibex",

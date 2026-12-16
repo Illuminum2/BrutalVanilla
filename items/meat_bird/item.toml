@@ -1,0 +1,26 @@
+id = "meat_bird"
+name = "Whole bird"
+what = "A whole plucked bird, raw or cooked, dropped by birds and cooked on a fire or in a furnace"
+neighbours = ["chicken", "cooked_chicken", "rabbit", "cooked_rabbit"]
+parts = ["icon"]
+stage = "icon"
+palettes = ["meat_chicken_raw", "meat_chicken_cooked", "meat_capercaillie_raw", "meat_capercaillie_cooked", "meat_heron_raw", "meat_heron_cooked", "meat_gull_raw", "meat_gull_cooked", "meat_bone"]
+authors = ["Daniel Sonnleitner"]
+tools = "icon.py with a coding agent"
+ids = "{state}_{source}"
+mob_axis = "source"
+
+[roles]
+flesh = "meat_chicken_raw"   # the breast
+skin = "meat_chicken_raw"    # legs, wing and the edge of the body: the same ramp, so the whole bird changes
+bone = "meat_bone"           # the leg ends
+
+[axes.source]   # the animals whose meat in style/drops.toml has "bird"
+chicken = { flesh = "meat_chicken_raw", skin = "meat_chicken_raw", cooked = "meat_chicken_cooked" }
+western_capercaillie = { flesh = "meat_capercaillie_raw", skin = "meat_capercaillie_raw", cooked = "meat_capercaillie_cooked", word = "capercaillie" }
+heron = { flesh = "meat_heron_raw", skin = "meat_heron_raw", cooked = "meat_heron_cooked" }
+european_herring_gull = { flesh = "meat_gull_raw", skin = "meat_gull_raw", cooked = "meat_gull_cooked", word = "gull" }
+
+[axes.state]
+raw = { word = "" }
+cooked = { flesh = "@cooked", skin = "@cooked" }

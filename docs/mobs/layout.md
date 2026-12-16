@@ -154,6 +154,7 @@ any, `name = { key = value, ... }`, the name from `[animations]`:
 | `travel = { forward = 1.0, from = 0.2, to = 0.5 }` | an action | The game moves the mob `forward` blocks between `from` and `to` seconds; the clip itself stays in place (a lunge). Only on an action that plays over a gait (its `with` is not empty): the gait moves the feet meanwhile |
 | `hurry = { from = 12.8, to = 16.6, least = 1.2 }` | an action with a loop section | The stretch the game plays, faster, when it must end the action soon (a threat while asleep; a hit cuts the action instead): `from` and `to` in seconds, at the loop section's end or after it, and the shortest time in seconds it may take. A lying action names the getting up alone, without the waking and the shake. Without it the game hurries the whole way out ([animating](animating.md#hurrying-an-action)) |
 | `height = 1.4` | an action | The body's height in blocks while the action holds (lying, wallowing), below the card's standing height. The game lowers the mob's box when the hold starts and raises it again when the action leaves the hold, as soon as there is room to stand. Width and length stay as standing |
+| `hit = { head = { bottom = 0.05, top = 1.0 } }` | an action with a loop section | Where a part of the card's `[hit]` lies while the action holds (the head lowered to graze): any of its keys, the others as `[hit]` has them. The game moves the part when the hold starts and back when the action leaves the hold. The part is checked as `[hit]` is, against `height` if the action has one, and is not lowered with the box ([hitboxes](hitboxes.md#head-down)) |
 
 `base`, from before the claims, is ignored with a warning. `check`
 refuses a key on the wrong kind of clip, a claimed part the model
@@ -216,7 +217,8 @@ model, and warns about a mob from before it that has none.
   action claims it, the whole adder goes quiet.
 - `of` is the vocabulary's name where the clip's differs (one side of a
   gesture); `from` and `to` appear where the vocabulary names them;
-  `loop`, `marks`, `every`, `travel`, `hurry` and `height` as `[play]` says.
+  `loop`, `marks`, `every`, `travel`, `hurry` and `height` as `[play]` says;
+  `hit` with each part whole, its keys from `[hit]` where `[play]` leaves them out.
 - `size`: the card's standing size, which the game sizes the mob's box
   and hit parts from.
 - `hit`: the card's `[hit]` as it is, only when the card has one

@@ -67,15 +67,11 @@ death   = { how = "A choked groan" }
 step    = { how = "Soft padded feet on sand, almost silent" }
 eat     = { how = "Twigs stripped, then a steady sideways grinding of the jaw", clip = "browse" }
 
-[[wish]]
-name = "dash"
-with = { mob = "dromedary" }
-what = "The dash (one long galloping bound) is played only under a rider; riding has no vocabulary yet, so no behaviour plays it"
-
-[[wish]]
-name = "ride_and_tame"
-with = { mob = "dromedary" }
-what = "Taming, saddling, two riders and breeding by the player, as the vanilla camel it replaces; no vocabulary yet"
+[owner]
+tempt = ["minecraft:cactus"]                # no taming: as vanilla's camel, saddled at once
+breed = { items = ["minecraft:cactus"] }
+lead = true
+ride = { seats = 2, saddle = true, sprint = { action = "dash" } }   # one long galloping bound
 
 [[wish]]
 name = "rut"

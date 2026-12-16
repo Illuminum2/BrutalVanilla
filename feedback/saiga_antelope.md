@@ -18,6 +18,8 @@
 - The change diffs `--resolve` records made the revert in note 8 (jaw removed, then wanted back)
   quick to undo exactly.
 
+Update 1: the #269 selector check, `measure --animation run` and `joints` on all forms against the committed files answered the update in numbers; the contributor shipped without notes.
+
 ## What did not work
 
 - The gait tool's overlap warnings show nowhere in `build`, `check` or `measure`; I found them
@@ -31,6 +33,8 @@
   three sketched options after the second round would have saved two rounds.
 - My first build had the texture at 17 colours because `break_up` pushes values one step beyond
   the rule's clip; I narrowed the clip ranges three times before it fit.
+
+Update 1: the committed bbmodels' embedded PNGs differ from a fresh build byte for byte, though the decoded pixels are identical; the diff looks like a texture change when it is only encoding.
 
 ## Tips and tricks
 
@@ -47,9 +51,13 @@
 - Small texture notes on the face: read the clicked point's coordinates in `notes`, then
   `ascii --cube <cube> --face <face>` to find the texel before changing a template.
 
+Update 1: a sweep of `gait.walk` on a fresh `build()` with a throwaway animation (swing 24-34, duty 0.33-0.25) gave every stride with its slide and sink in one run; swing 30 and duty 0.28 gave 2.07 blocks, 0.2 s for 10.3 blocks/s.
+
 ## Problems found
 
 - `ascii` refuses `--model`, so coats and forms cannot be read back as text.
 - `build`, `check` and `measure` drop `gait.walk`'s warnings.
 - `joints --animation run` flags a 0.68-texel "gap" between a horn and an ear, two parts that only
   touch at rest by accident and are no joint; such pairs could be left out or marked.
+
+Update 1: `joints.report` needs a model loaded from a bbmodel (`bbmodel.load`), not the builder's `Model`; the builder one fails with `no attribute 'cubes'`.

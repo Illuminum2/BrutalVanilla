@@ -50,6 +50,25 @@
     ]
   },
   {
+    "id": "grazing",
+    "title": "Grazing",
+    "what": "The bison grazes with its head down at the grass. Aim where the head was when standing and hit, then aim at the lowered head and hit it (R replays the scene).",
+    "setup": ["stand", "start graze", "wait hold"],
+    "questions": [
+      {"id": "head-box", "text": "Has the front orange box come down with the head, so that it sits on the lowered head and not above it?"},
+      {"id": "hit", "text": "Did the hit miss where the head was when standing, and land on the lowered head?"}
+    ]
+  },
+  {
+    "id": "warning",
+    "title": "Warning",
+    "what": "The bison warns: head low, pawing the ground.",
+    "setup": ["stand", "start warn", "wait hold"],
+    "questions": [
+      {"id": "head-box", "text": "Does the front orange box sit on the lowered head, from about the chin to the tops of the horns?"}
+    ]
+  },
+  {
     "id": "stand-up",
     "title": "Waking under a roof",
     "what": "The animal sleeps under a roof of slabs too low to stand under, and is woken. After a while, break the slabs above its back.",

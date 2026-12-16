@@ -50,7 +50,7 @@ What the idea leaves open, or the real animal does differently:
 - Walk: hind foot, then the front foot of the same side (a
   lateral-sequence walk), up to about 1.5 blocks per second.
 - Run: a gallop, the two hind feet one after the other, then the two front
-  feet; each foot is down for 0.35 of the cycle (hind 0.00 and 0.10, front
+  feet; each foot is down for 0.28 of the cycle (hind 0.00 and 0.10, front
   0.45 and 0.55).
 - Speeds and duty factors are estimates, not measurements.
 
@@ -63,3 +63,14 @@ What the idea leaves open, or the real animal does differently:
 
 With the step: the head nods a little after each front footfall, the body
 rolls slightly, and the tail and beard swing late.
+
+Gallop (`run`), swing 30 degrees; the short duty gives a 2.1 block
+stride, so the clip travels the plan's 7.6 blocks/s at 3.6 strides a
+second (#253):
+
+| leg | touch-down (0-1) | duty factor |
+|---|---|---|
+| `hind_leg_left` | 0.00 | 0.28 |
+| `hind_leg_right` | 0.10 | 0.28 |
+| `front_leg_left` | 0.45 | 0.28 |
+| `front_leg_right` | 0.55 | 0.28 |

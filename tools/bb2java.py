@@ -871,10 +871,10 @@ def clip_name(animation: str) -> str:
 PLAY_FORMAT = 3
 PLAY_KINDS = ("gait", "action", "gesture", "ambient")
 PLAY_KEYS = {"of", "play", "length", "loops", "parts", "claims", "anchor", "stride", "loop", "with", "marks",
-             "travel", "every", "hurry", "height", "from", "to"}
+             "travel", "every", "hurry", "height", "from", "to", "hit"}
 PLAY_REQUIRED = {"gait": set(), "action": {"with"}, "gesture": {"claims", "anchor"}, "ambient": {"anchor"}}
 PLAY_ONLY = {"stride": "gait", "loop": "action", "with": "action", "travel": "action", "every": "gesture",
-             "hurry": "action", "height": "action", "from": "action", "to": "action"}
+             "hurry": "action", "height": "action", "from": "action", "to": "action", "hit": "action"}
 SIZE_KEYS = ("length", "height", "width")  # blocks, standing, from the card
 HIT_KEYS = ("along", "bottom", "top", "width", "length")  # blocks, a hit part's, from the card's [hit]
 HIT_PARTS = 2
@@ -912,6 +912,11 @@ def load_play(path: Path, model: Model) -> dict:
         data["moves"] = tomllib.loads(plan.read_text())["profile"]["moves"]
     for name, clip in data["clips"].items():
         _check_play_clip(f"{where}: clip {name!r}", name, clip, parts, animations, gaits)
+        if "hit" in clip:  # the place of a part of hit while the action holds
+            _check_hit(f"{where}: clip {name!r}", clip["hit"])
+            if not set(clip["hit"]) <= set(data.get("hit", {})) or "loop" not in clip:
+                raise ConversionError(f"{where}: clip {name!r}: hit must name parts of the play file's hit, "
+                                      f"and the clip needs a loop, is {clip['hit']!r}")
     return data
 
 
@@ -1067,9 +1072,7 @@ def emit_play(play: dict, spec: dict) -> str:
            "    public static final PlayData.Size SIZE = new PlayData.Size("
            + ", ".join(_jnum(play["size"][k]) for k in SIZE_KEYS) + ");",
            "    /** The hit parts the card shapes ([hit]); empty where the game derives them from the size. */",
-           "    public static final List<PlayData.HitPart> HIT = List.of("
-           + ", ".join(f"new PlayData.HitPart({jstr(name)}, " + ", ".join(_jnum(part[k]) for k in HIT_KEYS) + ")"
-                       for name, part in play.get("hit", {}).items()) + ");"]
+           "    public static final List<PlayData.HitPart> HIT = " + _jhit(play.get("hit", {})) + ";"]
     for name, clip in play["clips"].items():
         c = const_name(name)
         if c in consts or c in ("ID", "FORMAT", "SIZE", "HIT", "CLIPS", "RIG"):
@@ -1089,7 +1092,8 @@ def emit_play(play: dict, spec: dict) -> str:
             [f"new PlayData.Travel({_jnum(travel['forward'])}, {_jnum(travel['from'])}, {_jnum(travel['to'])})"
              if travel else "null", _jnum(every[0]), _jnum(every[1]), jstr(clip["of"]) if "of" in clip else "null"],
             [f"new PlayData.Hurry({_jnum(hurry['from'])}, {_jnum(hurry['to'])}, {_jnum(hurry['least'])})"
-             if hurry else "null", _jnum(clip.get("height", math.nan))]]
+             if hurry else "null", _jnum(clip.get("height", math.nan))],
+            [_jhit(clip.get("hit", {}))]]
         out.append(f"    /** {jstr(name)} ({clip['play']}). */")
         out.append(f"    public static final Clip {c} = new Clip("
                    + ",\n            ".join(", ".join(line) for line in lines) + ");")
@@ -1110,6 +1114,11 @@ def emit_play(play: dict, spec: dict) -> str:
             "    }",
             "}", ""]
     return "\n".join(out)
+
+
+def _jhit(hit: dict) -> str:
+    return "List.of(" + ", ".join(f"new PlayData.HitPart({jstr(name)}, " + ", ".join(_jnum(part[k]) for k in HIT_KEYS)
+                                  + ")" for name, part in hit.items()) + ")"
 
 
 def _jnum(x: float) -> str:

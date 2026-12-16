@@ -103,8 +103,9 @@ other behaviours deferred until their templates run.
 Use the built-in `routine` scene in the review panel or its
 [setup](../../game/lab/src/main/resources/brutalvanilla/lab/scenes.json)
 as an example. A controlled scene uses a fixed seed. `auto day` starts
-hungry, `auto night` tired, `auto morning` rested and `auto idle` with
-a pastime due. These are inputs. Use `expect graze`, `expect sleep` or
+hungry, `auto night` tired at night, `auto tired` tired by day,
+`auto morning` rested and `auto idle` with a pastime due. These are
+inputs. Use `expect graze`, `expect sleep` or
 `expect wallow` to check the actual action reaches its hold, and
 `expect awake` to check the animal has stood up. A failed expectation
 stops setup after 600 ticks. `"mob": "<id>"` in a scene names its animal,
@@ -116,7 +117,9 @@ fresh animal.
 waits for the routine's choice instead, so it also works for a mob without
 a clip for it (the musk ox has none for `alert`). The lab's own scenes
 follow the bison's habits: a mob that rests at other hours (musk ox,
-horse, red deer) fails `routine`. Write that mob its own scene.
+horse, plains zebra, red deer) fails `routine`. Write that mob its own
+scene, as for the
+[plains zebra and the red deer](../../game/lab/src/gametest/resources/brutalvanilla/lab/test/rest-hours-scenes.json).
 
 For example, with `auto day` hunger starts at 0.8. Raising
 `behaviours.graze.starts.hunger_above` above that should postpone

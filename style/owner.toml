@@ -1,0 +1,39 @@
+# The owner vocabulary: the words a plan's [owner] uses for what a mob does with the player as its
+# owner or keeper: taming, tempting, breeding, the lead, riding, commands, the shoulder, greeting,
+# defending the owner and what it yields (#252). A proposal; the game does not run it yet.
+#
+# A plan's [owner] says what the player can do with the mob; its clips are checked against the
+# play data like a behaviour's. Items are the game's item ids (`minecraft:wheat`); the checker
+# checks only their form. One table per name:
+#
+#   [tame.<name>]     owner.tame.by: how the player tames it; `items` says whether it takes items
+#   [command.<name>]  owner.commands: what a tamed mob does on the owner's word, with its clip
+#   [carry.<name>]    owner.carry: what a ridden mob can carry besides its riders
+#   [regrow.<name>]   owner.yield.regrows: what brings a yield back
+#
+# To add a name, look for an existing one first; a new name needs the owner's word.
+
+[tame.feed]
+means = "Fed the items until tame, each with the chance `chance` (a wolf with bones)"
+items = true
+
+[tame.trust]
+means = "Fed the items, or held still with them near, until it trusts the player and no longer flees; it does not follow (an ocelot)"
+items = true
+
+[tame.ride]
+means = "Mounted again and again until tame; until then it throws the rider, with `refuse` (a horse)"
+items = false
+
+[tame.never]
+means = "Cannot be tamed; a player who tries is refused, with `refuse` if it has a clip for it (a zebra)"
+items = false
+
+[command.sit]
+means = "Sits where it is and holds there until told to follow again"
+
+[carry.chest]
+means = "A chest on its back, opened by its owner"
+
+[regrow.graze]
+means = "Comes back after the mob has grazed (wool)"

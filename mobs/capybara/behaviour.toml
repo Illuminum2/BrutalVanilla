@@ -87,6 +87,9 @@ splash  = { how = "A heavy plunge into the water" }
 [reactions.alarm]
 group = "flee"                  # at one bark the group runs for the water
 
+[owner]
+breed = { items = ["minecraft:wheat"] }   # estimate
+
 [[wish]]
 name = "wallow"
 with = { mob = "capybara" }
@@ -100,4 +103,4 @@ what = "The capybara flees into water from land hunters; from a hunter in the wa
 [[wish]]
 name = "calm_by_the_player"
 with = { mob = "capybara" }
-what = "Breeding by the player and a calm, tolerant temper near players; no vocabulary for the player as owner yet"
+what = "A calm, tolerant temper near players; nothing in the plan can say it of the player alone"

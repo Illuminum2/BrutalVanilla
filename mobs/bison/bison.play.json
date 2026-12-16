@@ -209,7 +209,16 @@
         "walk",
         "trot",
         "run"
-      ]
+      ],
+      "hit": {
+        "head": {
+          "along": 0.95,
+          "bottom": 0.05,
+          "top": 1.0,
+          "width": 0.9,
+          "length": 0.9
+        }
+      }
     },
     "alert": {
       "play": "action",
@@ -258,7 +267,16 @@
         0.75,
         2.75
       ],
-      "with": []
+      "with": [],
+      "hit": {
+        "head": {
+          "along": 0.95,
+          "bottom": 0.55,
+          "top": 1.35,
+          "width": 0.9,
+          "length": 0.9
+        }
+      }
     },
     "attack": {
       "play": "action",

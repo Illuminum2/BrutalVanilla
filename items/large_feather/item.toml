@@ -1,0 +1,28 @@
+id = "large_feather"
+name = "Large feather"
+what = "A large feather of a big bird: a material for fletching, ornaments and quills"
+neighbours = ["feather"]
+parts = ["icon"]
+stage = "icon"
+palettes = ["capercaillie_dark", "capercaillie_white", "boar_tusk", "bear_fur", "eagle_white", "panda_brown", "skunk_black", "heron_plumage", "heron_black", "badger_white", "parrot_red", "parrot_blue"]
+ids = "{source}_feather"
+mob_axis = "source"
+authors = ["raphael"]
+tools = "icon.py with a coding agent"
+
+[roles]
+vane = "capercaillie_dark"
+mark = "capercaillie_white"   # a pale or dark tip or base
+shaft = "boar_tusk"
+
+[axes.source]
+western_capercaillie = { word = "capercaillie" }   # the mob's dark plumage, white tip
+golden_eagle = { word = "eagle", vane = "bear_fur", mark = "eagle_white" }   # white base
+griffon_vulture = { word = "vulture", vane = "panda_brown", mark = "panda_brown" }   # dark brown-black
+common_ostrich = { vane = "skunk_black", mark = "eagle_white" }   # black plume, white end
+heron = { vane = "heron_plumage", mark = "heron_black" }   # grey, black tip
+european_herring_gull = { word = "gull", vane = "badger_white", mark = "skunk_black", shaft = "badger_white" }
+parrot = { vane = "parrot_red", mark = "parrot_blue" }   # the scarlet main coat, blue tip
+
+[combinations]
+common_ostrich = "ostrich_plume"   # a soft plume, not a stiff flight feather

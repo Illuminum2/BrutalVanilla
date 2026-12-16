@@ -1,0 +1,288 @@
+{
+  "events": [
+    {
+      "at": "2026-12-14T07:35:10Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "concept"
+    },
+    {
+      "at": "2026-12-14T07:43:05Z",
+      "committed": "2026-12-14T07:44:06Z",
+      "kind": "ship",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "icon"
+    }
+  ],
+  "mob": "meat_bird",
+  "next": 5,
+  "notes": [
+    {
+      "camera": null,
+      "created": "2026-12-14T07:29:25Z",
+      "model": null,
+      "number": 1,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-14T07:26:56Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Bare breast"
+              ],
+              "text": ""
+            },
+            "header": "Telling the birds apart",
+            "kind": "single",
+            "options": [
+              {
+                "description": "The breast shows the bird's own flesh (pale for chicken, dark red for the wild birds), skin only on the legs and the edge. Uses the ramps the meat guide plans.",
+                "label": "Bare breast",
+                "recommended": true
+              },
+              {
+                "description": "The skin stays closed, as on a real plucked bird, and the wild birds get a darker skin. Needs extra skin ramps, raw and cooked, and departs from the meat guide.",
+                "label": "Own skin per bird",
+                "recommended": false
+              },
+              {
+                "description": "Closed skin in one colour; only a little flesh shows at the neck and the leg joints.",
+                "label": "Accept the likeness",
+                "recommended": false
+              }
+            ],
+            "question": "A plucked bird is mostly skin, so with one skin for all, the four birds would look almost the same in a slot. What should carry the difference?"
+          },
+          {
+            "answer": {
+              "picked": [
+                "Small additions per bird"
+              ],
+              "text": ""
+            },
+            "header": "Shape",
+            "kind": "single",
+            "options": [
+              {
+                "description": "One shared bird, plus a few texels for one animal, for example longer leg bones for the heron. Raw and cooked still share the outline.",
+                "label": "Small additions per bird",
+                "recommended": true
+              },
+              {
+                "description": "Exactly one outline for all four; I spread the heron's and gull's colours apart instead.",
+                "label": "Colour only",
+                "recommended": false
+              }
+            ],
+            "question": "Heron and gull have nearly the same flesh colour. Should the birds also differ a little in shape?"
+          },
+          {
+            "answer": {
+              "picked": [
+                "Dark rim all round"
+              ],
+              "text": ""
+            },
+            "header": "Rim",
+            "kind": "single",
+            "options": [
+              {
+                "description": "The darkest step of the skin or flesh along the whole edge, as the steak in work has it.",
+                "label": "Dark rim all round",
+                "recommended": true
+              },
+              {
+                "description": "Darker only along the lower and right edge, the upper left stays lit.",
+                "label": "Shadow side only",
+                "recommended": false
+              },
+              {
+                "description": "Only shading, no darker edge.",
+                "label": "No rim",
+                "recommended": false
+              }
+            ],
+            "question": "Should the sprite get a darker rim, as its vanilla neighbours have?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-14T07:29:33Z",
+        "change": "863400397300",
+        "text": "Carried into concept.md: the breast is bare and shows each bird's own flesh, skin only on the legs and the edge; a dark rim all round; one shared bird with a few added texels for single birds (the heron's longer leg bones first; the others when the drawing shows what reads)."
+      },
+      "stage": "concept",
+      "status": "accepted",
+      "text": ""
+    },
+    {
+      "camera": null,
+      "created": "2026-12-14T07:38:05Z",
+      "model": null,
+      "number": 2,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-14T07:37:37Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Yes, add them"
+              ],
+              "text": ""
+            },
+            "header": "Chicken flesh",
+            "kind": "single",
+            "options": [
+              {
+                "description": "You see them on the sprite next and can still ask for changes there.",
+                "label": "Yes, add them",
+                "recommended": true
+              },
+              {
+                "description": "Say in a text under Other or in a note what should differ.",
+                "label": "Change them first",
+                "recommended": false
+              }
+            ],
+            "question": "New flesh ramps for the chicken, dark to light. Raw, pale pink-cream, at vanilla's chicken: a3524d cc887b e5b5a4 f1d1c0 fbe8da. Cooked, golden brown: 633521 93572f c4803b d3a364 e1c38e. All of this bird's meat cuts will share them. May I add them to the shared palettes?"
+          },
+          {
+            "answer": {
+              "picked": [
+                "Yes, add them"
+              ],
+              "text": ""
+            },
+            "header": "Capercaillie flesh",
+            "kind": "single",
+            "options": [
+              {
+                "description": "You see them on the sprite next and can still ask for changes there.",
+                "label": "Yes, add them",
+                "recommended": true
+              },
+              {
+                "description": "Say in a text under Other or in a note what should differ.",
+                "label": "Change them first",
+                "recommended": false
+              }
+            ],
+            "question": "New flesh ramps for the capercaillie, dark to light. Raw, dark crimson, the darkest of the four: 290f1a 491827 702332 95323c be4c46. Cooked, dark brown: 1f0f0f 351b18 4b2820 64392b 814e37. All of this bird's meat cuts will share them. May I add them to the shared palettes?"
+          },
+          {
+            "answer": {
+              "picked": [
+                "Yes, add them"
+              ],
+              "text": ""
+            },
+            "header": "Heron flesh",
+            "kind": "single",
+            "options": [
+              {
+                "description": "You see them on the sprite next and can still ask for changes there.",
+                "label": "Yes, add them",
+                "recommended": true
+              },
+              {
+                "description": "Say in a text under Other or in a note what should differ.",
+                "label": "Change them first",
+                "recommended": false
+              }
+            ],
+            "question": "New flesh ramps for the heron, dark to light. Raw, red-brown, warmer and lighter than the capercaillie: 3d1a1d 672828 954237 ba5e45 cb8f72. Cooked, mid brown: 351e18 563324 7c4d31 9d673f b98550. All of this bird's meat cuts will share them. May I add them to the shared palettes?"
+          },
+          {
+            "answer": {
+              "picked": [
+                "Yes, add them"
+              ],
+              "text": ""
+            },
+            "header": "Gull flesh",
+            "kind": "single",
+            "options": [
+              {
+                "description": "You see them on the sprite next and can still ask for changes there.",
+                "label": "Yes, add them",
+                "recommended": true
+              },
+              {
+                "description": "Say in a text under Other or in a note what should differ.",
+                "label": "Change them first",
+                "recommended": false
+              }
+            ],
+            "question": "New flesh ramps for the gull, dark to light. Raw, greyed rose-brown, the dullest: 3b2b2f 604346 875b5a a57b73 c1a495. Cooked, grey-brown, lighter than the guide's estimate so it stays apart from the capercaillie: 322824 514038 705b4c 907760 a99479. All of this bird's meat cuts will share them. May I add them to the shared palettes?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-14T07:38:33Z",
+        "change": "77f7a2d40bc5",
+        "text": "Added the eight ramps as shown to the shared palettes, and built the sprites with them."
+      },
+      "stage": "concept",
+      "status": "accepted",
+      "text": ""
+    },
+    {
+      "camera": null,
+      "created": "2026-12-14T07:39:43Z",
+      "model": null,
+      "number": 3,
+      "page_lang": "en",
+      "point": null,
+      "reply": {
+        "at": "2026-12-14T07:40:28Z",
+        "change": "057874a8fd80",
+        "text": "Changed on every member: legs, wing and edge now take the bird's own colours together with the breast, so the whole bird changes per variant and the whole bird changes again when cooked. Only the bone ends stay the same, and the raw chicken keeps its pale yellowish skin. I also made the raw gull's agreed colours a little redder (middle shade 875b5a to 8d4e4e), because raw and cooked gull had become hard to tell apart."
+      },
+      "stage": "icon",
+      "status": "accepted",
+      "text": "Dont just change one part of the meat per variant and when cooked, but the whole",
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "icon"
+      }
+    },
+    {
+      "camera": null,
+      "created": "2026-12-14T07:42:10Z",
+      "model": null,
+      "number": 4,
+      "page_lang": "en",
+      "point": null,
+      "reply": {
+        "at": "2026-12-14T07:42:36Z",
+        "change": "36faa6b3592e",
+        "text": "Raw chicken only: its colours now sit at vanilla chicken's peach pink (dark to light 865245 be8773 dfa48e f0c0aa ffe7dc, before a3524d cc887b e5b5a4 f1d1c0 fbe8da), and legs, wing and edge take the same colours instead of the yellowish skin. Your texel (11, 11) is step 1, now be8773. The drawing and the cooked chicken are unchanged; if you want the cooked one closer to vanilla's redder brown too, say so here."
+      },
+      "stage": "icon",
+      "status": "accepted",
+      "target": {
+        "item": "chicken",
+        "kind": "texel",
+        "texels": [
+          [
+            11,
+            11
+          ]
+        ]
+      },
+      "text": "Can you make the normal chicken a bit more like the minecraft chicken in terms of meat color",
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "icon"
+      }
+    }
+  ]
+}

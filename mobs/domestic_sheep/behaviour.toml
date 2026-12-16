@@ -68,6 +68,17 @@ death   = { how = "A thin, falling bleat" }
 step    = { how = "Small quick hooves on grass" }
 eat     = { how = "Short cropping pulls, then chewing", clip = "graze" }
 
+[owner]
+tempt = ["minecraft:wheat"]
+breed = { items = ["minecraft:wheat"] }
+lead = true
+dye = true
+
+[[owner.yield]]
+item = "minecraft:white_wool"
+by = "minecraft:shears"
+regrows = "graze"
+
 [[wish]]
 name = "trot"
 with = { mob = "domestic_sheep" }
@@ -87,11 +98,6 @@ what = "Chews the cud lying down: needs a chew clip, or a lying hold without sle
 name = "ram_clash"
 with = { mob = "domestic_sheep" }
 what = "Rams back off and run at each other head first in autumn; needs a butt clip for an interaction"   # estimate
-
-[[wish]]
-name = "farm"
-with = { mob = "domestic_sheep" }
-what = "The player as owner: shorn (wool regrows by grazing), dyed, bred with wheat, led on a lead, follows held wheat"
 
 [[wish]]
 name = "bunch_and_run"

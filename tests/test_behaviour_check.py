@@ -68,6 +68,14 @@ class OtherPlans(unittest.TestCase):
         self.assertEqual(self.check("great_white_shark", '{ mob = "player" }', '{ mob = "player" }'), [])
         self.assertIn("diet[0].never", self.check("great_white_shark", '{ mob = "player" }', '{ mob = "nobody" }'))
 
+    def test_owner(self):
+        self.assertIn("owner.tame.by", self.check("horse", 'tame = { by = "ride" }', 'tame = { by = "whistle" }'))
+        self.assertIn("owner.refuse", self.check("horse", 'tame = { by = "ride" }', 'tame = { by = "feed", items = ["minecraft:apple"] }'))
+        self.assertIn("owner.ride.jump.action", self.check("horse", '{ action = "leap" }', '{ action = "fly" }'))
+        self.assertIn("owner.breed.items", self.check("cattle", 'items = ["minecraft:wheat"]', 'items = ["wheat"]'))
+        self.assertIn("owner.commands", self.check("grey_wolf", 'tame = { by = "feed", items = ["minecraft:bone"], chance = 0.33 }\n', ""))
+        self.assertIn("owner.carry", self.check("donkey", "ride = { saddle = true }\n", ""))
+
     def test_water_only_hunter_in_the_shallows(self):
         found = self.check("orca", 'where = ["water", "deep"]', 'where = ["water", "deep", "shallows"]')
         self.assertIn("diet[0].where", found)

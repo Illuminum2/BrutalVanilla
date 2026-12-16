@@ -45,7 +45,9 @@ import texture
 GAIT = {"hind_left": (0.0, 0.62), "fore_left": (0.25, 0.62), "hind_right": (0.5, 0.62), "fore_right": (0.75, 0.62)}
 
 # A gallop: the hind feet land one after the other, then the front feet (behaviour.md, Gait).
-GALLOP = {"hind_left": (0.0, 0.35), "hind_right": (0.1, 0.35), "fore_left": (0.45, 0.35), "fore_right": (0.55, 0.35)}
+RUN_DUTY, RUN_SWING = 0.28, 30   # a short duty and a long reach: a longer stride (#253)
+GALLOP = {"hind_left": (0.0, RUN_DUTY), "hind_right": (0.1, RUN_DUTY), "fore_left": (0.45, RUN_DUTY), "fore_right": (0.55, RUN_DUTY)}
+RUN = 0.275   # seconds a gallop stride: near the plan's 7.6 blocks/s (#253)
 
 # Poses (offsets from rest). On head, neck and body +x lifts the nose; on a leg +x swings the foot
 # forward. Turning the body about a hip and the legs there back by the same angle keeps those feet put.
@@ -278,16 +280,16 @@ FEET = ("front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left")
 
 def run(mob):
     """Fleeing uphill at a gallop: head held level, horns back, ears back, tail up."""
-    anim = mob.animation("run", 0.5, "loop")
-    result = gait.walk(mob, anim, GALLOP, swing=21, body=gait.body_motion(heave=0.3, pitch=lambda t: 2 * np.sin(2 * np.pi * (t / 0.5 + 0.1))))
-    C(anim, "neck", "rotation", x=-6 + wave(3, 0.5, -0.3))
-    C(anim, "head", "rotation", x=4 + wave(3, 0.5, -0.45))
-    C(anim, "beard", "rotation", x=-25 + wave(10, 0.5, -0.3))
-    C(anim, "tail", "rotation", x=-35 + wave(8, 0.5, -0.2))
+    anim = mob.animation("run", RUN, "loop")
+    result = gait.walk(mob, anim, GALLOP, swing=RUN_SWING, body=gait.body_motion(heave=0.3, pitch=lambda t: 2 * np.sin(2 * np.pi * (t / RUN + 0.1))))
+    C(anim, "neck", "rotation", x=-6 + wave(3, RUN, -0.3))
+    C(anim, "head", "rotation", x=4 + wave(3, RUN, -0.45))
+    C(anim, "beard", "rotation", x=-25 + wave(10, RUN, -0.3))
+    C(anim, "tail", "rotation", x=-35 + wave(8, RUN, -0.2))
     for ear in ("ear_right", "ear_left"):
-        C(anim, ear, "rotation", x=-12 + wave(5, 0.5, -0.2))
+        C(anim, ear, "rotation", x=-12 + wave(5, RUN, -0.2))
     for plane in ("coat_winter_ruff", "coat_winter_ruff_right", "coat_winter_ruff_left"):
-        C(anim, plane, "rotation", x=-10 + wave(6, 0.5, -0.25))
+        C(anim, plane, "rotation", x=-10 + wave(6, RUN, -0.25))
     return result
 
 

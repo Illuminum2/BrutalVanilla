@@ -60,12 +60,10 @@ death   = { how = "A short wail" }
 eat     = { how = "Small tearing and crunching", clip = "eat_ground" }
 step    = { how = "Silent pads" }
 
+[owner]
+tame = { by = "trust", items = ["minecraft:cod", "minecraft:salmon"], chance = 0.33 }   # a player who holds still with fish is not fled from
+
 [[wish]]
 name = "climb"
 with = { mob = "ocelot" }
 what = "Climbs a trunk and rests on a branch by day, flees up a tree; waits for the planned `climb` clip and a climb mode"
-
-[[wish]]
-name = "tame_trust"
-with = { mob = "ocelot" }
-what = "Vanilla's trust by fish: a player who holds still with fish is not fled from; needs player-as-owner vocabulary"

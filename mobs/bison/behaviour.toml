@@ -95,6 +95,9 @@ death   = { how = "A choked bellow" }
 step    = { how = "Heavy hooves, the ground thuds" }
 eat     = { how = "Grass torn, then slow chewing", clip = "graze" }
 
+[owner]
+breed = { items = ["minecraft:wheat"] }   # estimate
+
 [[wish]]
 name = "face_outward"
 with = { archetype = "pack_hunter" }
@@ -104,8 +107,3 @@ what = "The herd turns to face hunters in a ring, calves inside; a hunter must s
 name = "wallow_place"
 with = { mob = "bison" }
 what = "Wallows only on dirt, sand or gravel; no place for a dust bath, so it wallows anywhere now and then"
-
-[[wish]]
-name = "breed"
-with = { mob = "bison" }
-what = "Breeding by the player and anything about the player as owner; no vocabulary yet"
