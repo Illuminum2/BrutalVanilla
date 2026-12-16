@@ -32,7 +32,7 @@ import org.jspecify.annotations.Nullable;
  * stood up after, never into a block, hits on its head and rump parts (from the card's {@code [hit]}: the head from
  * 0.8 to 1.5 above the ground, 0.45 to 1.65 ahead; the rump from 0.7 to 1.45, 0.4 to 1.0 behind), and the parts
  * following its facing and its lowered body; and hits on the far end of the woolly rhinoceros, the longest lab mob,
- * whose derived head part reaches 1.1 past its box, and of one as large as the orca's reach.
+ * whose head part reaches 1.2 past its box, and of one as large as the orca's reach.
  * They run with {@code ./gradlew :lab:runGameTest}.
  */
 public final class HitShapeGameTest {
@@ -59,12 +59,12 @@ public final class HitShapeGameTest {
 	/** Ticks of sleep well into its loop section. */
 	private static final int SLEEP_HOLDING = 90;
 	/**
-	 * The woolly rhinoceros's head part (3.4 long, a box 1.2 wide: derived, 0.5 to 1.7 ahead) just short of its end,
-	 * 1.05 past the box: beyond the block around a ray within which vanilla looks for entities.
+	 * The woolly rhinoceros's head part (3.4 long, a box 1.2 wide: 0.6 to 1.8 ahead) just short of its end,
+	 * 1.15 past the box: beyond the block around a ray within which vanilla looks for entities.
 	 */
-	private static final double RHINO_TIP = 1.65;
+	private static final double RHINO_TIP = 1.75;
 	/** A rhinoceros this much larger reaches 2.64 past its box, as far as the orca's 2.625. */
-	private static final double ORCA_SCALE = 2.4;
+	private static final double ORCA_SCALE = 2.2;
 
 	/** The box is the card's width (1.0) and height (1.8). */
 	@GameTest
