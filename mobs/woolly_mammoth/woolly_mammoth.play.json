@@ -1,6 +1,11 @@
 {
-  "format": 2,
+  "format": 3,
   "id": "woolly_mammoth",
+  "size": {
+    "length": 5.5,
+    "height": 3.4,
+    "width": 2
+  },
   "clips": {
     "walk": {
       "play": "gait",

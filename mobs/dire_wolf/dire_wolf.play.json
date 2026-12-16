@@ -1,6 +1,11 @@
 {
-  "format": 2,
+  "format": 3,
   "id": "dire_wolf",
+  "size": {
+    "length": 1.65,
+    "height": 1.25,
+    "width": 0.65
+  },
   "clips": {
     "walk": {
       "play": "gait",
