@@ -25,6 +25,10 @@
   opening an image.
 - Writing the poses as `poses(k)` with the rises scaled by the form's
   length kept one set of actions for all three models.
+- Update 1 (#349): the painter needed two changed lines for all three
+  forms, because the eye was already placed by the form's measures and not
+  by texel. `build --compare` confirmed every cube of the awake texture
+  unchanged.
 
 ## What did not work
 
@@ -43,6 +47,12 @@
 - A rate limit (HTTP 429) came after six `refs --search` calls, still
   reported as "is this machine offline?". A small script with pauses
   between the downloads worked.
+- Update 1 (#349): the review page and `preview` cannot show a blink
+  texture, so the pairs needed a script
+  ([orca-review-page-shows-no-blink](orca-review-page-shows-no-blink.md)).
+  The first `notes --wait` after `update` returned at once with "accepted by
+  the reviewer: #1, #2", notes accepted before the first Ship; a second
+  wait blocked as expected.
 
 ## Tips and tricks
 
@@ -62,6 +72,11 @@
   and compare `elements`, `outliner`, textures and animations after; here
   all four stayed equal.
 - Read `joints` output whole (or grep for `CHECK`), never through `head`.
+- Update 1 (#349): prove a blink texture by decoding the textures of
+  `git show origin/main:<model>` and the new model: awake equal, blink
+  different in 4 texels per form, 2 on each side of the skull. On near-black
+  skin shut both texels to one middle step (0 and 4 -> 2): the glint is what
+  is seen of the open eye, so its going out is the blink.
 
 ## Problems found
 
@@ -72,3 +87,7 @@
   are not checked by any command, and `check` does not run joints.
 - `docs/mobs/clips/` had no notes for `swim` and `fin_flick` although the
   pike made both; this pull request adds them.
+- Update 1 (#349): a fresh build of main's unchanged `build.py` no longer
+  gives the committed models: `spyhop` is sampled at slightly different key
+  times (at most 0.07 degrees and 0.01 texels off), so the rebuild carries
+  that small change too.
