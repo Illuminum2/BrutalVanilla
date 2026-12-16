@@ -1,0 +1,176 @@
+{
+  "events": [
+    {
+      "at": "2026-12-14T07:09:17Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "concept"
+    },
+    {
+      "at": "2026-12-14T07:50:35Z",
+      "committed": "2026-12-14T07:50:55Z",
+      "kind": "ship",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "icon"
+    }
+  ],
+  "mob": "meat_cutlet",
+  "next": 5,
+  "notes": [
+    {
+      "camera": null,
+      "created": "2026-12-14T07:24:09Z",
+      "model": null,
+      "number": 1,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-14T07:10:09Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Add them"
+              ],
+              "text": ""
+            },
+            "header": "New ramps",
+            "kind": "single",
+            "options": [
+              {
+                "description": "Use the four ramps as listed",
+                "label": "Add them",
+                "recommended": true
+              },
+              {
+                "description": "Say what to change",
+                "label": "Change them",
+                "recommended": false
+              }
+            ],
+            "question": "The cutlets need four new flesh ramps (5 shades each, dark to light, hue cooler in the dark shades). Raw pike be7c74 d7aca2 e7cec5 f1e2da f9f1ec (pink-white, mid 16°/0.42/0.84); cooked pike bda893 d7c9b7 eae3d7 f3efe7 f9f7f1 (opaque white, mid 38°/0.30/0.88); raw shark a26767 c19390 d8bbb6 e7d5d0 f2e8e4 (pink-grey, mid 8°/0.30/0.78); cooked shark a79381 c6b8a9 dfd7cd eae5dc f4f1eb (off-white). Bone meat_bone, pike skin pike_scale, shark skin meat_skin_dark, cooked crust meat_browning. Add these ramps?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-14T07:24:19Z",
+        "change": null,
+        "text": "Added the four ramps to style/palettes/ and its README; the icon uses them."
+      },
+      "stage": "icon",
+      "status": "resolved",
+      "text": ""
+    },
+    {
+      "camera": null,
+      "created": "2026-12-14T07:25:34Z",
+      "model": null,
+      "number": 2,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-14T07:24:19Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Skin is the rim"
+              ],
+              "text": ""
+            },
+            "header": "Rim",
+            "kind": "single",
+            "options": [
+              {
+                "description": "Keep it as drawn",
+                "label": "Skin is the rim",
+                "recommended": true
+              },
+              {
+                "description": "A darkest-step outline outside the skin",
+                "label": "Extra dark outline",
+                "recommended": false
+              }
+            ],
+            "question": "Should the sprite get a darker rim like vanilla's cod and salmon? On the cutlet the skin already forms a dark rim around the flesh, so I drew the skin as the outline and nothing outside it."
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-14T07:25:38Z",
+        "change": null,
+        "text": "Kept as drawn: the skin is the rim."
+      },
+      "stage": "icon",
+      "status": "resolved",
+      "text": ""
+    },
+    {
+      "camera": null,
+      "created": "2026-12-14T07:49:25Z",
+      "model": null,
+      "number": 3,
+      "page_lang": "en",
+      "point": null,
+      "reply": {
+        "at": "2026-12-14T07:49:36Z",
+        "change": "1ebe03ea967b",
+        "text": "Removed the grill-line overlay; cooked now only swaps the flesh ramp (meat_browning is no longer used)."
+      },
+      "stage": "icon",
+      "status": "resolved",
+      "text": "remove the brown stripes on cooked items",
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "icon"
+      }
+    },
+    {
+      "camera": null,
+      "created": "2026-12-14T07:49:48Z",
+      "model": null,
+      "number": 4,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-14T07:49:36Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Warmer cooked"
+              ],
+              "text": ""
+            },
+            "header": "Raw vs cooked",
+            "kind": "single",
+            "options": [
+              {
+                "description": "Shift both cooked ramps a step towards tan/golden (more saturation)",
+                "label": "Warmer cooked",
+                "recommended": true
+              },
+              {
+                "description": "Accept the close look",
+                "label": "Keep as is",
+                "recommended": false
+              }
+            ],
+            "question": "Without the grill lines, raw and cooked are close: check measures dE 6.5 (pike) and 7.7 (shark), and under 10 is hard to tell apart in a slot. Should I move the ramps further apart?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-14T07:50:30Z",
+        "change": null,
+        "text": "Both cooked flesh ramps are warmer and more saturated, a little darker in the dark steps: pike cooked c08a54 d5ae7b e5cda4 f0e1c2 f7f1de, shark cooked a47146 c8996a dbbb94 e9d4b4 f3e8d3. Raw vs cooked now passes the check (dE 10 or more). Only the ramps changed, not the drawing."
+      },
+      "stage": "icon",
+      "status": "resolved",
+      "text": ""
+    }
+  ]
+}

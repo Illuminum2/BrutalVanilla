@@ -125,11 +125,11 @@ rule (below). Fat names the shared ramp.
 | bear | bear | red | dark red | 358°, 0.54, 0.35 | dark brown | 16°, 0.38, 0.27 | yellow (very thick) | Large and wild: darker than beef |
 | capybara | capybara | white | pink-red, like dark pork | **built** 355°, 0.46, 0.61 | tan | **built** 30°, 0.40, 0.49 | white (thin) | A step darker than pork |
 | domestic_sheep | mutton | red | red-pink | **built** 1°, 0.70, 0.49 | mid brown | **built** 12°, 0.45, 0.39 | white (thick) | The `mutton` anchor itself |
-| european_rabbit | rabbit | white | pale pink | 12°, 0.50, 0.72 | pale golden tan | 30°, 0.44, 0.60 | white (almost none) | The `rabbit` anchor itself |
-| alpine_marmot | marmot | red | medium dark red | 2°, 0.46, 0.44 | brown | 20°, 0.36, 0.34 | yellow (very thick, winter fat) | Wild rodent: much darker than rabbit |
+| european_rabbit | rabbit | white | pale pink | **built** 12°, 0.52, 0.72 | pale golden tan | **built** 28°, 0.50, 0.58 | white (almost none) | The `rabbit` anchor itself |
+| alpine_marmot | marmot | red | medium dark red | **built** 2°, 0.52, 0.42 | brown | **built** 20°, 0.40, 0.33 | yellow (very thick, winter fat) | Wild rodent: much darker than rabbit |
 | eurasian_beaver | beaver | red | dark red | **built** 356°, 0.56, 0.32 | dark brown | **built** 15°, 0.38, 0.27 | white (the tail is almost all fat; dark skin from `meat_skin_dark`) | Dark like other wild game, far from rabbit |
-| red_squirrel | squirrel | white | pink-red | 6°, 0.44, 0.56 | light brown | 26°, 0.38, 0.46 | white (almost none) | Darker than rabbit |
-| three_banded_armadillo | armadillo | white | pale pink, like pork | 4°, 0.48, 0.68 | pale tan | 30°, 0.38, 0.60 | white (thin) | Next to `porkchop` |
+| red_squirrel | squirrel | white | pink-red | **built** 6°, 0.48, 0.55 | light brown | **built** 25°, 0.42, 0.46 | white (almost none) | Darker than rabbit |
+| three_banded_armadillo | armadillo | white | pale pink, like pork | **built** 4°, 0.52, 0.66 | pale tan | **built** 30°, 0.36, 0.62 | white (thin) | Next to `porkchop` |
 | chicken | chicken | white | peach pink | **built** 16°, 0.56, 0.72 | golden brown | **built** 30°, 0.54, 0.50 | yellow (under the skin; the whole bird's skin takes the flesh ramp) | The `chicken` anchor itself |
 | western_capercaillie | capercaillie | red | dark red breast | **built** 348°, 0.52, 0.29 | dark brown | **built** 11°, 0.40, 0.21 | yellow (thin) | Wild game bird: much darker than chicken |
 | common_ostrich | ostrich | red | beef red, no marbling | 0°, 0.60, 0.40 | mid brown | 20°, 0.40, 0.31 | none | A red-meat bird: next to beef, not chicken |

@@ -1,0 +1,42 @@
+id = "meat_steak"
+name = "Steak"
+what = "A thick boneless slab of loin meat, raw or cooked, dropped by large animals and cooked on a fire or in a furnace"
+neighbours = ["beef", "cooked_beef", "porkchop", "mutton"]
+parts = ["icon"]
+stage = "icon"
+palettes = ["meat_bear_cooked", "meat_bear_raw", "meat_beef_cooked", "meat_beef_raw", "meat_bison_cooked", "meat_bison_raw", "meat_elephant_cooked", "meat_elephant_raw", "meat_fat_blubber", "meat_fat_white", "meat_giraffe_cooked", "meat_giraffe_raw", "meat_hippo_cooked", "meat_hippo_raw", "meat_mammoth_cooked", "meat_mammoth_raw", "meat_moose_cooked", "meat_moose_raw", "meat_musk_ox_cooked", "meat_musk_ox_raw", "meat_ostrich_cooked", "meat_ostrich_raw", "meat_reindeer_cooked", "meat_reindeer_raw", "meat_rhino_cooked", "meat_rhino_raw", "meat_seal_cooked", "meat_seal_raw", "meat_venison_cooked", "meat_venison_raw", "meat_walrus_cooked", "meat_walrus_raw", "meat_woolly_rhino_cooked", "meat_woolly_rhino_raw", "meat_zebra_cooked", "meat_zebra_raw"]
+authors = ["raphael"]
+tools = "icon.py with a coding agent"
+ids = "{state}_{source}_steak"
+mob_axis = "source"
+
+[roles]
+flesh = "meat_beef_raw"
+fat = "meat_fat_white"
+
+[axes.source]   # the animals whose meat in style/drops.toml has "steak"
+cattle = { flesh = "meat_beef_raw", fat = "meat_fat_white", cooked = "meat_beef_cooked" }
+bison = { flesh = "meat_bison_raw", fat = "meat_fat_white", cooked = "meat_bison_cooked" }
+musk_ox = { flesh = "meat_musk_ox_raw", fat = "meat_fat_white", cooked = "meat_musk_ox_cooked" }
+moose = { flesh = "meat_moose_raw", fat = "meat_fat_white", cooked = "meat_moose_cooked" }
+red_deer = { flesh = "meat_venison_raw", fat = "meat_fat_white", cooked = "meat_venison_cooked", word = "venison" }
+reindeer = { flesh = "meat_reindeer_raw", fat = "meat_fat_white", cooked = "meat_reindeer_cooked" }
+reticulated_giraffe = { flesh = "meat_giraffe_raw", fat = "meat_fat_white", cooked = "meat_giraffe_cooked", word = "giraffe" }
+plains_zebra = { flesh = "meat_zebra_raw", fat = "meat_fat_white", cooked = "meat_zebra_cooked", word = "zebra" }
+common_hippopotamus = { flesh = "meat_hippo_raw", fat = "meat_fat_white", cooked = "meat_hippo_cooked", word = "hippo" }
+african_bush_elephant = { flesh = "meat_elephant_raw", fat = "meat_fat_white", cooked = "meat_elephant_cooked", word = "elephant" }
+woolly_mammoth = { flesh = "meat_mammoth_raw", fat = "meat_fat_white", cooked = "meat_mammoth_cooked", word = "mammoth" }
+white_rhinoceros = { flesh = "meat_rhino_raw", fat = "meat_fat_white", cooked = "meat_rhino_cooked", word = "rhino" }
+woolly_rhinoceros = { flesh = "meat_woolly_rhino_raw", fat = "meat_fat_white", cooked = "meat_woolly_rhino_cooked", word = "woolly_rhino" }
+bear = { flesh = "meat_bear_raw", fat = "meat_fat_white", cooked = "meat_bear_cooked" }
+common_ostrich = { flesh = "meat_ostrich_raw", fat = "meat_fat_white", cooked = "meat_ostrich_cooked", word = "ostrich" }
+grey_seal = { flesh = "meat_seal_raw", fat = "meat_fat_blubber", cooked = "meat_seal_cooked", word = "seal" }
+walrus = { flesh = "meat_walrus_raw", fat = "meat_fat_blubber", cooked = "meat_walrus_cooked" }
+
+[axes.state]
+raw = { word = "" }
+cooked = { flesh = "@cooked", fat = "@cooked" }
+
+[combinations]
+cattle.raw = "beef"
+cattle.cooked = "cooked_beef"

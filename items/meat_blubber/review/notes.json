@@ -1,0 +1,217 @@
+{
+  "events": [
+    {
+      "at": "2026-12-14T08:04:15Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "concept"
+    },
+    {
+      "at": "2026-12-14T08:15:43Z",
+      "committed": "2026-12-14T08:16:06Z",
+      "kind": "ship",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "icon"
+    }
+  ],
+  "mob": "meat_blubber",
+  "next": 4,
+  "notes": [
+    {
+      "camera": null,
+      "created": "2026-12-14T08:07:24Z",
+      "model": null,
+      "number": 1,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-14T08:06:56Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Dark rim"
+              ],
+              "text": ""
+            },
+            "header": "Rim",
+            "kind": "single",
+            "options": [
+              {
+                "description": "Keep the edges as the shading gives them",
+                "label": "No rim",
+                "recommended": true
+              },
+              {
+                "description": "Add a rim one step darker than each material along the outline",
+                "label": "Dark rim",
+                "recommended": false
+              }
+            ],
+            "question": "Should the blubber sprite get a darker rim around its outline, like its vanilla neighbours? The first draft has none: only the lower and right edges are darker from the shading."
+          },
+          {
+            "answer": {
+              "picked": [
+                "Fine"
+              ],
+              "text": ""
+            },
+            "header": "Seal vs walrus",
+            "kind": "single",
+            "options": [
+              {
+                "description": "Same cut of similar animals; the name tells them apart",
+                "label": "Fine",
+                "recommended": true
+              },
+              {
+                "description": "Move them apart, e.g. a thicker meat strip on walrus or a different fat ramp",
+                "label": "Tell apart",
+                "recommended": false
+              }
+            ],
+            "question": "Seal and walrus blubber look almost the same (check: dE 3 raw, 1 cooked), because they share skin and fat and differ only in the thin meat strip. Is that fine?"
+          },
+          {
+            "answer": {
+              "picked": [
+                "Agree"
+              ],
+              "text": ""
+            },
+            "header": "Ramps",
+            "kind": "single",
+            "options": [
+              {
+                "description": "Keep the copied ramps",
+                "label": "Agree",
+                "recommended": true
+              },
+              {
+                "description": "Say what to change",
+                "label": "Change them",
+                "recommended": false
+              }
+            ],
+            "question": "I added four flesh ramps that other open pull requests already made: meat_seal_raw and meat_seal_cooked (from Steak) and meat_walrus_raw and meat_walrus_cooked (from Ribs). They are copied as they are, so all cuts match. Agree?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-14T08:07:42Z",
+        "change": "0aeeed7e7439",
+        "text": "Rim: every outline texel is now step 0 of its material (skin, fat or meat), in all 6 members. Seal and walrus stay as they are; the four copied ramps stay."
+      },
+      "stage": "icon",
+      "status": "resolved",
+      "text": ""
+    },
+    {
+      "camera": null,
+      "created": "2026-12-14T08:11:51Z",
+      "model": null,
+      "number": 2,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-14T08:09:26Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [],
+              "text": "the item as well as the cube icon, because the block will be crafted from these items"
+            },
+            "header": "Block",
+            "kind": "single",
+            "options": [
+              {
+                "description": "Redraw the 16x16 icon as a cube seen from above at an angle, a soft translucent-looking block of blubber (pale fat with a darker core and skin), in the spirit of slime and honey blocks but drawn from scratch; placing it comes when the placed stage exists",
+                "label": "Cube icon now",
+                "recommended": true
+              },
+              {
+                "description": "Stop the icon here and leave the item until the pipeline has a placed stage",
+                "label": "Wait for placed",
+                "recommended": false
+              },
+              {
+                "description": "Keep the cut-of-meat slab as the item and make the block a separate idea later",
+                "label": "Keep the slab",
+                "recommended": false
+              }
+            ],
+            "question": "You want blubber as a block like slime and honey. The item pipeline cannot make a placed block yet (no placed stage). What should I do now?"
+          },
+          {
+            "answer": {
+              "picked": [],
+              "text": "check out the minecraft wiki to see what I mean, just use it as stye inspiration"
+            },
+            "header": "Sulfur cube",
+            "kind": "text",
+            "options": [],
+            "question": "What do you mean by the sulfur cube style? Describe what you like about it (shape, how the inside shows through, the edges, the colours), so I draw that and not a copy."
+          },
+          {
+            "answer": {
+              "picked": [],
+              "text": "One block, it should mostly keep the core blubber appearence/colors without the dark parts. So kinda like a whiteish slime bock"
+            },
+            "header": "Members",
+            "kind": "single",
+            "options": [
+              {
+                "description": "Seal, walrus and orca, each raw and cooked",
+                "label": "Keep 6 members",
+                "recommended": false
+              },
+              {
+                "description": "A single blubber block; the card loses its axes",
+                "label": "One block",
+                "recommended": false
+              },
+              {
+                "description": "Three blocks, no cooked ones",
+                "label": "Per animal, raw only",
+                "recommended": false
+              }
+            ],
+            "question": "As a block, should it still be one per animal (seal, walrus, orca) and raw/cooked, or one blubber block for all?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-14T08:12:02Z",
+        "change": "17b3b0cbdfba",
+        "text": "The 6 items stay as they are. The block (one whitish blubber block, crafted from them, slime/honey and sulfur cube style) is written down in concept.md under Crafts into. It needs the placed stage, which the item pipeline does not have yet, so it becomes its own asset when that stage exists; I did not draw a stand-in. Approve the icon when you are happy with the 6 sprites."
+      },
+      "stage": "icon",
+      "status": "resolved",
+      "text": ""
+    },
+    {
+      "camera": null,
+      "created": "2026-12-14T08:14:52Z",
+      "model": null,
+      "number": 3,
+      "page_lang": "en",
+      "point": null,
+      "reply": {
+        "at": "2026-12-14T08:15:01Z",
+        "change": null,
+        "text": "There is no block icon, and I cannot make one in this pipeline. A block shows in the inventory as its 3D block model, made from the block's texture, and that is the placed stage, which the item pipeline does not have yet (items/AGENTS.md: a task that needs it stops there and is not built another way). A flat 16x16 drawing of a cube would be a stand-in the game does not use. The block is recorded in concept.md under Crafts into, for when the placed stage exists. Here you can approve the 6 item sprites, or leave notes on them."
+      },
+      "stage": "icon",
+      "status": "resolved",
+      "text": "Where is the block icon?",
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "icon"
+      }
+    }
+  ]
+}
