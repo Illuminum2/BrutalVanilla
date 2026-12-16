@@ -41,6 +41,14 @@
       "kind": "update",
       "stage": "animated",
       "text": "Ground gait timing for #253"
+    },
+    {
+      "at": "2026-12-16T06:56:33Z",
+      "committed": "2026-12-16T06:58:33Z",
+      "kind": "ship",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "animated"
     }
   ],
   "mob": "common_hippopotamus",

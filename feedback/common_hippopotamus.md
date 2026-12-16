@@ -21,6 +21,7 @@
 - Asking the size on the page before building: the card's 4 x 1.6 blocks would have made the
   hippo larger than the heavier rhinoceros; the contributor took 3.4 x 1.5 x 1.35 at once.
 - `ascii --cube ... --face ...` to read faces as numbers instead of opening pictures.
+- Update 1 (#253): the #269 selector check, `measure --animation run` and `joints.report` against a fresh build of HEAD answered the update in numbers; swing 30 and duty 0.3 gave the plan's 6.3 blocks/s at once. The contributor shipped without notes.
 
 ## What did not work
 
@@ -39,6 +40,7 @@
   in between went out in the wrong language and had to be repeated.
 - The merge of main stopped on the move of `docs/clips/` to `docs/mobs/clips/` with my two new
   notes; git placed them right, but the rule to abort and ask cost a round on the page.
+- Update 1 (#253): at the longer stride the old body heave (0.5 texel) sank the forefeet 0.7 texel; a shorter duty made it worse, not better. Halving heave and pitch fixed it.
 
 ## Tips and tricks
 
@@ -55,6 +57,7 @@
 - For forms with a body of their own: one size table per form, `poses(size)` scaling positions
   by the leg length, and per-form corrections for folded legs measured with
   `POSES |= {f"young_{n}": p ...}` and `measure --model <form> --pose young_<n>`.
+- Update 1 (#253): when a faster trot sinks the feet, try the `body_motion` heave before the swing or the duty; sweep it with `measure --animation run`.
 
 ## Problems found
 
@@ -64,3 +67,4 @@
 - `check` warns about more than 7 colours on a flank where two materials (hide and pink) meet
   plus a painted crease; the rule counts a second material as excess. Explained in
   `texture.py`.
+- Update 1 (#253): `measure` has no `--form`; the forms' feet are measured with `--model common_hippopotamus_<form>.bbmodel`.
