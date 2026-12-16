@@ -171,6 +171,8 @@ graze = { loop = [0.75, 2.75], claims = ["head"] }    # eight nods: way in 0.75 
   the grass from a short neck, nibbles `wave(3, 0.25)`, loop 0.6 to 2.6 s;
   the ears follow 0.08 s late. It plays over the slow hop.
 
+- **A push that starts fast at the loop's start kinks the seam** (domestic pig, 2026-12): the shoves keyed with `ease="out"` right after the held pose gave a head speed jump of 66 degrees per second across the seam (`measure --animation graze`); `in_out` on the shove brought it to 15.
+
 ## Examples
 
 None the owner has called good yet. The bison's (`mobs/bison/build.py`,

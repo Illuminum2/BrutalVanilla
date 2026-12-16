@@ -255,7 +255,8 @@ def build(form=None):
 EARS_LATE = {"ear_right": 0.08, "ear_left": 0.08, "tail": 0.12}
 
 # Transverse gallop (behaviour.md, Gait): the hind feet one after the other, then the fore feet.
-GALLOP = {"hind_left": (0.0, 0.35), "hind_right": (0.1, 0.35), "fore_left": (0.45, 0.35), "fore_right": (0.55, 0.35)}
+GALLOP = {"hind_left": (0.0, 0.28), "hind_right": (0.1, 0.28), "fore_left": (0.45, 0.28), "fore_right": (0.55, 0.28)}
+RUN = 0.3     # seconds a gallop stride: with swing 34, near the plan's 6.9 blocks/s (#253)
 
 
 def ears(forward=0.0, up=0.0):
@@ -322,13 +323,13 @@ def walk(mob):
 
 def run(mob):
     """The gallop for fleeing with the flock: head forward and low, ears laid back, the tail up."""
-    anim = mob.animation("run", 0.5, "loop")
-    gait.walk(mob, anim, GALLOP, swing=24, body=gait.body_motion(heave=0.2))
-    curve(anim, "neck", "rotation", x=-6 + wave(-3, 0.25, -0.05))
-    curve(anim, "head", "rotation", x=wave(-2, 0.25, -0.1))
-    curve(anim, "ear_right", "rotation", y=-35 + wave(4, 0.25, -0.2), z=10)
-    curve(anim, "ear_left", "rotation", y=35 - wave(4, 0.25, -0.22), z=-10)
-    curve(anim, "tail", "rotation", x=-25 + wave(6, 0.25, -0.3))
+    anim = mob.animation("run", RUN, "loop")
+    gait.walk(mob, anim, GALLOP, swing=34, body=gait.body_motion(heave=0.2))
+    curve(anim, "neck", "rotation", x=-6 + wave(-3, RUN / 2, -0.05))
+    curve(anim, "head", "rotation", x=wave(-2, RUN / 2, -0.1))
+    curve(anim, "ear_right", "rotation", y=-35 + wave(4, RUN / 2, -0.2), z=10)
+    curve(anim, "ear_left", "rotation", y=35 - wave(4, RUN / 2, -0.22), z=-10)
+    curve(anim, "tail", "rotation", x=-25 + wave(6, RUN / 2, -0.3))
 
 
 def breathe(mob):

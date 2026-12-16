@@ -1,0 +1,116 @@
+{
+  "events": [
+    {
+      "at": "2026-12-14T08:04:39Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "concept"
+    },
+    {
+      "at": "2026-12-14T08:12:03Z",
+      "committed": "2026-12-14T08:12:23Z",
+      "kind": "ship",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "icon"
+    }
+  ],
+  "mob": "meat_shank",
+  "next": 3,
+  "notes": [
+    {
+      "camera": null,
+      "created": "2026-12-14T08:05:33Z",
+      "model": null,
+      "number": 1,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-14T08:05:27Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Copy from meat_ribs"
+              ],
+              "text": ""
+            },
+            "header": "Flesh ramps",
+            "kind": "single",
+            "options": [
+              {
+                "description": "the newer set; identical files merge cleanly with ribs",
+                "label": "Copy from meat_ribs",
+                "recommended": true
+              },
+              {
+                "description": "the older, darker set",
+                "label": "Copy from meat_steak",
+                "recommended": false
+              },
+              {
+                "description": "I stop the icon stage until the ramps are on main",
+                "label": "Wait until one merges",
+                "recommended": false
+              }
+            ],
+            "question": "The animal flesh ramps (moose, giraffe, hippo, elephant, mammoth, rhino, woolly rhino, and beef) are not on main yet. They exist on two unmerged branches, item/meat_steak and item/meat_ribs, both by raphael, but with different colours (ribs is newer and a step lighter, e.g. moose mid a53f4a vs c74d4d). Bison matches on both. Which should the shank use?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-14T08:05:41Z",
+        "change": null,
+        "text": "Copied the 16 beef, moose, giraffe, hippo, elephant, mammoth, rhino and woolly rhino ramps unchanged from item/meat_ribs; bison is already on main."
+      },
+      "stage": "icon",
+      "status": "resolved",
+      "text": ""
+    },
+    {
+      "camera": null,
+      "created": "2026-12-14T08:08:08Z",
+      "model": null,
+      "number": 2,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-14T08:05:41Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Yes, darker rim"
+              ],
+              "text": ""
+            },
+            "header": "Rim",
+            "kind": "single",
+            "options": [
+              {
+                "description": "the outer texels a step or two darker",
+                "label": "Yes, darker rim",
+                "recommended": true
+              },
+              {
+                "description": "the fat rim is the edge",
+                "label": "No rim",
+                "recommended": false
+              }
+            ],
+            "question": "Does the shank sprite get a darker rim (one texel, the darkest flesh or fat step around the outside), like vanilla's meats?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-14T08:09:18Z",
+        "change": "e83ea1412385",
+        "text": "Drawn with a one-texel outline in flesh step 0 around the whole slice (rows 2 to 13)."
+      },
+      "stage": "icon",
+      "status": "resolved",
+      "text": ""
+    }
+  ]
+}

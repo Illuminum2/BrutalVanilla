@@ -288,6 +288,25 @@ instead (`mobs/green_sea_turtle/build.py`, `_front`, `_hind`):
 
 - **Sprawled walk** (platypus, 2026-12-11): legs out at the sides, a lateral sequence with duty 0.7; the body yaws like a lizard's (`body_motion(roll=1.5, yaw=3, heave=0.1, sway=0.15)`, swing 22 on 2-texel legs, cycle 0.8 s), the head follows the body's yaw at -0.7 so the bill keeps pointing ahead, the tail at +1.5 with a 0.1 s lag. Slide 0.01, sink 0.01 texel.
 
+### Domestic pig
+
+Most quadrupeds walk a lateral sequence (hind foot, then the fore foot
+of the same side), each foot down more than half the cycle. Vanilla
+trots every quadruped instead; keep the real gait.
+
+The wild boar's and the domestic pig's, heavy and short-legged:
+
+```python
+PIG_WALK = {"hind_left": (0.0, 0.65), "fore_left": (0.25, 0.65), "hind_right": (0.5, 0.65), "fore_right": (0.75, 0.65)}
+anim = mob.animation("walk", 1.0, "loop")
+gait.walk(mob, anim, PIG_WALK, swing=18, body=gait.body_motion(roll=1.5, pitch=1.0, heave=0.3, surge=0.3))
+curve(anim, "head", "rotation", x=wave(3, 0.5, -0.1))     # the nod after each front footfall
+```
+
+- Swing 18 to 20 degrees on short, thick legs; duty 0.6 (boar) to 0.65
+  (pig). Ears and tail follow at twice the cycle's rate with a later
+  phase.
+
 ## What went wrong before
 
 Nothing recorded yet.
@@ -357,12 +376,33 @@ Nothing yet.
 - **Flat flippers in `gait.walk`** (green sea turtle, 2026-12): not
   possible; see Shape.
 
+- **A folded wing's pitch only twisted it** (common pipistrelle, update 1
+  for #253, 2026-12): the crawl's wrists were keyed as rotation x of the
+  folded arm wing. Blockbench turns x first, about the wing's own span, so
+  with the wing folded down that twists it about its front edge and the
+  wrist (the front bottom corner, under the shoulder) never moves: it slid
+  the whole stance (0.51 texel), and `measure` does not see it, because a
+  wing is no leg. A yaw (rotation y) would carry the wrist but swings the
+  4-long plate like a pendulum, its back corner 0.69 texel into the ground
+  at 10 degrees. The fix: keep the twist for the look and move the wing
+  along the flank by position z, 0.75 of the stride over the stance
+  (slide 0.03). Check a part that stands on the ground but is not a leg
+  with `gait.contacts(model, "walk", {part: (touchdown, duty)}, stride)` and
+  follow the real contact point, not the lowest corner, which jumps between
+  the ends of a long edge.
 - **A walk too short for its speed** (eurasian beaver, 2026-12-15,
   #268): swing 10 kept the legs apart but gave a stride of 0.11 blocks,
   4.7 cycles/s at the plan's 0.5 blocks/s. Swing 18 in 0.4 s: stride
   0.20, natural speed 0.49, 2.5 cycles/s; the hind foot brushes the
   lifting fore foot by 0.28 texel (`joints`), slide 0.02, sink 0.01.
   Set each gait's length to its stride over the plan's speed.
+
+- **A hock read as a knee bent the wrong way** (mule, 2026-12): on a
+  hind leg of two plain columns jointed at the hock (y 8), the hock
+  flexing hoof-forward in the swing (+25 degrees) looked like a knee
+  bending backwards to the reviewer. It is right for every hoofed
+  animal (the stifle, the forward-bending joint, sits up in the flank).
+  Say so in the hand-over before the reviewer asks.
 
 ## Examples
 

@@ -74,8 +74,10 @@ looks round.
 
 With the step: the body dips onto each footfall and sways a little to the
 standing leg, the arms swing opposite the legs and late, the head nods
-after each footfall and the ears flap after it. The run: stride 1.22 blocks
-per 0.6 s cycle, so the game plays 0.49 s of `run` per block.
+after each footfall and the ears flap after it. The run: each foot down
+30 % of the cycle and a 48 degree swing give a 2.0 block stride per 0.34 s
+cycle, so the clip travels the plan's 5.8 blocks/s at 2.9 strides a second
+(#253).
 
 The stalk is played by time, not by distance: each foot down 70 % of the
 cycle, stride 0.414 blocks per 1.6 s cycle, so its feet match the ground

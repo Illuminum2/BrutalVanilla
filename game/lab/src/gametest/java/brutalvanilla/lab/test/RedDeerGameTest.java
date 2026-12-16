@@ -63,13 +63,20 @@ public final class RedDeerGameTest {
 	public void sleepsOnlyByDayAndStandsUpAfter(GameTestHelper helper) {
 		Grazer deer = spawn(helper, Blocks.STONE, "night");
 		float standing = deer.getBbHeight();
+		helper.assertTrue(deer.hitParts().stream().anyMatch(part -> part.maxY > deer.getY() + 2.0),
+				"no part reaches the raised head");
 		helper.startSequence()
 				.thenExecuteAfter(100, () -> {
 					helper.assertTrue(deer.action() == null, "asleep at night");
 					deer.automatic("tired");
 				})
 				.thenWaitUntil(() -> helper.assertTrue(isAsleep(deer), "not asleep by day"))
-				.thenExecute(() -> deer.automatic("night"))
+				.thenExecute(() -> helper.assertTrue(deer.getBbHeight() < standing, "unexpected sleep height " + deer.getBbHeight()))
+				.thenExecute(() -> {
+					helper.assertTrue(deer.hitParts().stream().allMatch(part -> part.maxY <= deer.getY() + deer.getBbHeight()),
+							"a part is still above the sleeping deer");
+					deer.automatic("night");
+				})
 				.thenWaitUntil(() -> helper.assertTrue(deer.action() == null && deer.getBbHeight() == standing,
 						"not standing again: " + deer.action() + ", height " + deer.getBbHeight()))
 				.thenSucceed();

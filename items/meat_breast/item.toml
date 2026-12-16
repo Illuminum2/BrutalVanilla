@@ -1,0 +1,25 @@
+id = "meat_breast"
+name = "Breast"
+what = "The boneless breast of a large bird, raw or cooked: food dropped by the bird"
+neighbours = ["chicken", "beef", "cooked_chicken"]
+parts = ["icon"]
+stage = "icon"
+palettes = ["meat_capercaillie_raw", "meat_capercaillie_cooked", "meat_ostrich_raw", "meat_ostrich_cooked", "meat_fat_yellow", "meat_fat_cooked", "meat_skin_bird", "meat_browning"]
+authors = ["MaxLettner"]
+tools = "icon.py with a coding agent"
+ids = "{state}_{source}_breast"
+mob_axis = "source"
+
+[roles]
+flesh = "meat_capercaillie_raw"
+fat = "meat_fat_yellow"      # thin yellow fat under a game bird's skin
+skin = "meat_skin_bird"
+crust = "meat_browning"      # the cooked overlay's browning
+
+[axes.source]
+western_capercaillie = { word = "capercaillie", cooked = "meat_capercaillie_cooked" }
+common_ostrich = { word = "ostrich", flesh = "meat_ostrich_raw", cooked = "meat_ostrich_cooked" }   # no skin or fat on the cut
+
+[axes.state]
+raw = { word = "" }
+cooked = { flesh = "@cooked", fat = "meat_fat_cooked", skin = "meat_browning" }   # a bird's skin roasts to browning

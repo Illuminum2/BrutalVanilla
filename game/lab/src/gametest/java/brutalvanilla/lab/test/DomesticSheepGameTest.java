@@ -65,6 +65,7 @@ public final class DomesticSheepGameTest {
 		float standing = sheep.getBbHeight();
 		helper.startSequence()
 				.thenWaitUntil(() -> helper.assertTrue(isAsleep(sheep), "not asleep at night"))
+				.thenExecute(() -> helper.assertTrue(sheep.getBbHeight() < standing, "unexpected sleep height " + sheep.getBbHeight()))
 				.thenExecute(() -> sheep.automatic("morning"))
 				.thenWaitUntil(() -> helper.assertTrue(sheep.action() == null && sheep.getBbHeight() == standing,
 						"not standing again: " + sheep.action() + ", height " + sheep.getBbHeight()))

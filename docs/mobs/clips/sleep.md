@@ -222,6 +222,14 @@ to 8.5 (the hurry stretch 7.6 to 8.6, `least = 0.4`), the shake 8.6 to
   texels into the skull above them. Fold the forelegs back under the
   chest (`pos(0, 1.5, 0.8)`) and rest the head a little higher.
 
+- **A neighbour's lying angles do not carry over** (mule, 2026-12):
+  the horse's folded-leg angles left the mule's front hooves 1.9 texels
+  up and the hind ones 2 below, on legs only 1 texel different. Swap
+  the pose in the script and read `measure --pose lying_awake` in a
+  loop, a few angles at a time: four tries brought all hooves to 0 to
+  0.23 texel. `measure --pose` reads the main model's `POSES`, so a
+  form's own poses are checked through `--animation sleep`'s foot table.
+
 ## Examples
 
 None the owner has called good yet. The bison's (`mobs/bison/build.py`,
@@ -245,6 +253,11 @@ is needed), waking to 13.3 s, getting up front first to 16.85 s (the
 hurry stretch), the head shake after it. `ground=True` replaced its
 hand-made tucks of the legs with nothing else changed.
 
+The dire wolf's (2026-12) is the lynx's shape on a dog: sit, slide down,
+the head on the forepaws turned aside, the hind legs folded forward
+along the flanks (3 texels out, so they do not cut through the 10-wide
+chest). Legs drawn into the body while lying down and getting up reach
+2 texels, as on the lynx (1.9) and the bison (3.0).
 The common ostrich (2026-12) sits on its folded legs: the body sinks 10
 texels, the thigh turns -58 and the shank +140 so the shank lies flat
 under the belly with the heel behind; then the neck lies forward along

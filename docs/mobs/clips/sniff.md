@@ -28,6 +28,10 @@ works it, the head bobbing in small quick nods, then lowers it again
 without stopping what it does. The constant nose twitch of a rabbit is
 smaller than a texel and is not modelled.
 
+Dire wolf (2026-12): From general knowledge: a dog or wolf lifts its nose a little and takes
+several quick short sniffs, the head bobbing slightly with each; a
+badger dips the nose to the ground instead.
+
 ## Shape
 
 - The otter's 1.2 s: `curve(anim, "head", "rotation", x=between(7 + wave(2, 0.2), 0.0, 1.2,
@@ -87,6 +91,52 @@ curve(anim, "head", "rotation", x=lambda s: lift(s) + between(wave(2, 0.2), 0.25
   so the clip starts and ends exactly at rest.
 - `every = [6, 20]` in the card's `[play]`.
 
+Dire wolf (2026-12): The head alone, rest to rest. The dire wolf's, 1.2 s:
+
+```python
+anim = mob.animation("sniff", 1.2, "once")
+curve(anim, "head", "rotation", x=between(7 + wave(2, 0.2), 0.0, 1.2, fade=0.35))
+```
+
+- The nose up 7 degrees with small nods of 2 at 5 per second; the badger
+  takes the nose down 9 instead (`-9 + wave(2.5, 0.2)` over 1.4 s).
+- `every = [6, 20]`.
+## A trunk
+
+A mammoth or an elephant smells with the trunk, not the head (from
+memory): it raises the trunk forward and up into an S, the tip turned to
+the wind and twitching; the head lifts only a little. Woolly mammoth
+(2026-12), 2 s:
+
+```python
+for part, angle in (("trunk_1", 55), ("trunk_2", 35), ("trunk_3", -40)):
+    curve(anim, part, "rotation", x=twitch(0.05, angle, length=1.8))
+curve(anim, "trunk_4", "rotation", x=twitch(0.05, 30, length=1.8), z=between(wave(8, 0.25), 0.6, 1.3, fade=0.1))
+curve(anim, "head", "rotation", x=twitch(0.1, 6, length=1.7))
+```
+
+- The S: root and second segment forward and up, the third back, the tip
+  forward again.
+- The tip's twitching is about z, so it does not fight the lift's x: one
+  channel, one source (a second curve on the same channel is refused).
+- `every = [6, 16]`.
+
+### Domestic pig
+
+From memory: pigs and boars lift the snout a little and work it in two
+or three quick small nods, often while standing near something new (a
+player); the head comes back down after it.
+
+One clip of 1 s, head only, rest to rest:
+
+```python
+lift = Curve(lambda t: 8 * np.sin(np.pi * np.clip(t, 0, 1)) ** 2)    # up 8 degrees and down again
+curve(anim, "head", "rotation", x=lift + between(wave(2, 0.25), 0.2, 0.8, fade=0.1))
+```
+
+The wild boar lifts 6 degrees, the domestic pig 8. `every = [6, 20]` in
+`[play]`.
+
 ## What went wrong before
 
 Nothing yet.
@@ -101,3 +151,5 @@ None the owner has called good yet.
 
 The badger's and the ocelot's (2026-12), neither called good by the
 owner yet.
+
+Dire wolf (2026-12): None the owner has called good yet: the badger's and the dire wolf's.

@@ -18,8 +18,8 @@ import org.jspecify.annotations.Nullable;
  *
  * <p>At most two hit-only parts, so three boxes in all, never a chain tracing the body. The card shapes them
  * ({@code [hit]}: the head above the ground, the rump); without that, a long body that sticks out of the box by
- * {@code (length - side) / 2 >= }{@link #MIN_OVERHANG} at each end gets a copy of the box at each end along its
- * facing, and a shorter one none, as vanilla's single boxes leave it.
+ * {@code (length - side) / 2 >= }{@link #MIN_OVERHANG} at each end gets a part as high as the box at each end along
+ * its facing, from the end back to the box, and a shorter one none, as vanilla's single boxes leave it.
  *
  * <p>An action with a height ({@code height} in the card's {@code [play]}) lowers the box to it while it holds; the
  * parts come down with the body by as much, stopping at the ground ({@link #place}). An action can also give a part
@@ -32,6 +32,14 @@ public final class BodyShape {
 	public static final float MIN_HEIGHT = 0.5F;
 	/** The least overhang of the body beyond the centre box, at each end, that gets derived parts. */
 	public static final float MIN_OVERHANG = 0.5F;
+	/**
+	 * The most a part may reach past the collision box, on any side at any facing: where a ray is clipped against
+	 * entities, the kit searches this much further for them than vanilla's block, less a margin
+	 * ({@code ProjectileUtilMixin}). It stays within the 3 blocks the server allows a hit past the player's reach to
+	 * the collision box. {@code tools/assets.py check} refuses a part, the card's or a derived one, that reaches
+	 * further.
+	 */
+	public static final float REACH = 2.9F;
 
 	private final float side;
 	private final float height;
@@ -71,14 +79,20 @@ public final class BodyShape {
 		return new BodyShape(side, height, parts, Map.copyOf(holdHeights), Map.copyOf(holdParts));
 	}
 
-	/** A copy of the box at each end of a body that overhangs it by at least {@link #MIN_OVERHANG}; else none. */
+	/**
+	 * At each end of a body that overhangs the box by at least {@link #MIN_OVERHANG}, a part as wide and high as the
+	 * box from the end back to the box, so no gap is left on a body longer than three boxes; a copy of the box where
+	 * the overhang is shorter than its side. Else none.
+	 */
 	private static List<PlayData.HitPart> derivedParts(float length, float side, float height) {
 		float overhang = (length - side) / 2.0F;
 		if (overhang < MIN_OVERHANG) {
 			return List.of();
 		}
-		return List.of(new PlayData.HitPart("head", overhang, 0.0F, height, side, side),
-				new PlayData.HitPart("rump", -overhang, 0.0F, height, side, side));
+		float partLength = Math.max(overhang, side);
+		float along = (length - partLength) / 2.0F;
+		return List.of(new PlayData.HitPart("head", along, 0.0F, height, side, partLength),
+				new PlayData.HitPart("rump", -along, 0.0F, height, side, partLength));
 	}
 
 	/** The side of the collision box, for the entity type's width. */
@@ -132,7 +146,7 @@ public final class BodyShape {
 	 * corners are off by at most half the difference of length and width.
 	 *
 	 * <p>A lower box (an action holding) lowers the parts by as much as the box came down: they move with the body
-	 * and never stick up out of it. A part stops at the ground and keeps at least {@link #MIN_HEIGHT}; the derived
+	 * unless given their own held position. A part stops at the ground and keeps at least {@link #MIN_HEIGHT}; the derived
 	 * copies stay as high as the box.
 	 *
 	 * <p>While {@code holding} (an action, or null) holds, a part it gives a place to lies there instead, as written:

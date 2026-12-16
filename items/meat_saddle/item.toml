@@ -1,0 +1,31 @@
+id = "meat_saddle"
+name = "Small game"
+what = "The skinned back half of a small animal with both hind legs, raw or cooked: food dropped by small animals, cooked on a fire or in a furnace"
+neighbours = ["rabbit", "cooked_rabbit", "chicken", "mutton"]
+parts = ["icon"]
+stage = "icon"
+palettes = ["meat_armadillo_cooked", "meat_armadillo_raw", "meat_beaver_cooked", "meat_beaver_raw", "meat_browning", "meat_fat_cooked", "meat_fat_white", "meat_fat_yellow", "meat_marmot_cooked", "meat_marmot_raw", "meat_rabbit_cooked", "meat_rabbit_raw", "meat_squirrel_cooked", "meat_squirrel_raw"]
+authors = ["Daniel Sonnleitner"]
+tools = "icon.py with a coding agent"
+ids = "{state}_{source}"
+mob_axis = "source"
+
+[roles]
+flesh = "meat_rabbit_raw"
+fat = "meat_fat_white"
+crust = "meat_browning"
+
+[axes.source]   # the animals whose meat in style/drops.toml has "saddle"
+european_rabbit = { flesh = "meat_rabbit_raw", fat = "meat_fat_white", cooked = "meat_rabbit_cooked", word = "rabbit" }
+alpine_marmot = { flesh = "meat_marmot_raw", fat = "meat_fat_yellow", cooked = "meat_marmot_cooked", word = "marmot" }
+eurasian_beaver = { flesh = "meat_beaver_raw", fat = "meat_fat_white", cooked = "meat_beaver_cooked", word = "beaver" }
+red_squirrel = { flesh = "meat_squirrel_raw", fat = "meat_fat_white", cooked = "meat_squirrel_cooked", word = "squirrel" }
+three_banded_armadillo = { flesh = "meat_armadillo_raw", fat = "meat_fat_white", cooked = "meat_armadillo_cooked", word = "armadillo" }
+
+[axes.state]
+raw = { word = "" }
+cooked = { flesh = "@cooked", fat = "meat_fat_cooked" }
+
+[combinations]   # the vanilla ids, redrawn
+european_rabbit.raw = "rabbit"
+european_rabbit.cooked = "cooked_rabbit"

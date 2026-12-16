@@ -35,6 +35,20 @@
       "open_notes": [],
       "page_lang": "en",
       "stage": "animated"
+    },
+    {
+      "at": "2026-12-16T07:46:21Z",
+      "kind": "update",
+      "stage": "animated",
+      "text": "Ground gait timing for #253"
+    },
+    {
+      "at": "2026-12-16T07:53:04Z",
+      "committed": "2026-12-16T07:53:47Z",
+      "kind": "ship",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "animated"
     }
   ],
   "mob": "european_rabbit",
