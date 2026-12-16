@@ -1,0 +1,111 @@
+{
+  "events": [
+    {
+      "at": "2026-12-14T07:01:16Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "concept"
+    },
+    {
+      "at": "2026-12-14T07:07:59Z",
+      "committed": "2026-12-14T07:08:11Z",
+      "kind": "ship",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "icon"
+    }
+  ],
+  "mob": "large_feather",
+  "next": 3,
+  "notes": [
+    {
+      "camera": null,
+      "created": "2026-12-14T07:01:09Z",
+      "model": null,
+      "number": 1,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-14T07:00:59Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "One, scarlet"
+              ],
+              "text": ""
+            },
+            "header": "Parrot feather",
+            "kind": "single",
+            "options": [
+              {
+                "description": "parrot_feather in red with a blue tip, after the main coat",
+                "label": "One, scarlet",
+                "recommended": true
+              },
+              {
+                "description": "five parrot feathers, one in each coat's colour",
+                "label": "One per coat",
+                "recommended": false
+              }
+            ],
+            "question": "The parrot has several coats (scarlet main, indigo, green, cyan, grey). Which parrot feathers should the family make?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-14T07:01:12Z",
+        "change": null,
+        "text": "Kept one parrot_feather: red with a blue tip, after the scarlet main coat. concept.md already says so."
+      },
+      "stage": "concept",
+      "status": "resolved",
+      "text": ""
+    },
+    {
+      "camera": null,
+      "created": "2026-12-14T07:04:07Z",
+      "model": null,
+      "number": 2,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-14T07:01:46Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Darker rim"
+              ],
+              "text": ""
+            },
+            "header": "Rim",
+            "kind": "single",
+            "options": [
+              {
+                "description": "the edge texels one or two steps darker, so it reads on any slot",
+                "label": "Darker rim",
+                "recommended": true
+              },
+              {
+                "description": "the vane's own shading only, softer",
+                "label": "No rim",
+                "recommended": false
+              }
+            ],
+            "question": "Should the feather sprite get a darker rim (one ramp step darker along its edge), as many vanilla item sprites have?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-14T07:06:50Z",
+        "change": "f521345cb0e0",
+        "text": "Drew a darker rim: vane step 0 along both edges of the vane."
+      },
+      "stage": "icon",
+      "status": "resolved",
+      "text": ""
+    }
+  ]
+}
