@@ -380,9 +380,12 @@ public final class ReviewGameTest {
 				.thenSucceed();
 	}
 
-	/** The zebra (rests at any hour) and the red deer (by day) have their own scenes: {@code routine} rests at night. */
-	@GameTest(structure = PAD, maxTicks = 4800, padding = THREAT_PADDING)
-	public void zebraAndDeerRestAtTheirOwnHours(GameTestHelper helper) {
+	/**
+	 * The zebra and the horse (rest at any hour) and the red deer (by day) have their own scenes: {@code routine} rests
+	 * at night.
+	 */
+	@GameTest(structure = PAD, maxTicks = 9600, padding = THREAT_PADDING)
+	public void zebraHorseAndDeerRestAtTheirOwnHours(GameTestHelper helper) {
 		Path folder = folder("rest-hours");
 		try (InputStream scenes = ReviewGameTest.class.getResourceAsStream("rest-hours-scenes.json")) {
 			Files.copy(scenes, folder.resolve("scenes.json"));

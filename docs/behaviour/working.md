@@ -119,7 +119,7 @@ a clip for it (the musk ox has none for `alert`). The lab's own scenes
 follow the bison's habits: a mob that rests at other hours (musk ox,
 horse, plains zebra, red deer) fails `routine`. Write that mob its own
 scene, as for the
-[plains zebra and the red deer](../../game/lab/src/gametest/resources/brutalvanilla/lab/test/rest-hours-scenes.json).
+[plains zebra, the horse and the red deer](../../game/lab/src/gametest/resources/brutalvanilla/lab/test/rest-hours-scenes.json).
 
 For example, with `auto day` hunger starts at 0.8. Raising
 `behaviours.graze.starts.hunger_above` above that should postpone

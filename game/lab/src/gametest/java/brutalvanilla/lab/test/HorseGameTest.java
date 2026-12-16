@@ -85,6 +85,15 @@ public final class HorseGameTest {
 				.thenSucceed();
 	}
 
+	/** Tired by day, it sleeps too: its rest time is any hour. */
+	@GameTest(structure = PAD, maxTicks = 800, padding = 32)
+	public void tiredByDaySleeps(GameTestHelper helper) {
+		Grazer horse = spawn(helper, Blocks.STONE, "tired");
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(isSleeping(horse) && horse.phase() == Phase.HOLD, "not asleep by day"))
+				.thenSucceed();
+	}
+
 	private static Grazer spawn(GameTestHelper helper, Block floor, String setting) {
 		for (int x = 0; x < PAD_SIZE; x++) {
 			for (int z = 0; z < PAD_SIZE; z++) {
