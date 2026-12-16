@@ -1,0 +1,24 @@
+[
+  {
+    "id": "zebra-routine",
+    "title": "Plains zebra: grazing, dozing and waking",
+    "mob": "plains_zebra",
+    "what": "A hungry zebra grazes, then gets tired and dozes. It rests at any hour, so it wakes by itself, after up to two minutes. Replay to start again.",
+    "setup": ["auto day", "expect graze", "wait 30", "auto night", "expect sleep", "wait 500", "wait 500", "wait 500", "wait 500", "expect awake"],
+    "questions": [
+      {"id": "settle", "text": "Does it finish grazing smoothly before it dozes?"},
+      {"id": "wake", "text": "Does it wake without a jump?"}
+    ]
+  },
+  {
+    "id": "deer-routine",
+    "title": "Red deer: resting by day",
+    "mob": "red_deer",
+    "what": "A tired deer stays up at night, lies down to sleep once it is day, and gets up when night falls. Replay to start again.",
+    "setup": ["auto night", "wait 60", "expect awake", "auto tired", "expect sleep", "wait 40", "auto night", "expect awake"],
+    "questions": [
+      {"id": "settle", "text": "Does it lie down smoothly?"},
+      {"id": "wake", "text": "Does it rise to its full height without a jump?"}
+    ]
+  }
+]
