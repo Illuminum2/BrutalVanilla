@@ -12,6 +12,10 @@ palettes = ["bear_fur", "badger_white", "crocodile_tongue", "badger_dark", "skun
 authors = ["Daniel Sonnleitner"]
 tools = "build.py with a coding agent"
 
+[hit]   # blocks: the hit parts besides the collision box (docs/mobs/hitboxes.md)
+head = { along = 0.85, bottom = 0.8, top = 1.4, width = 0.6, length = 0.8 }    # neck and head to the box's top; horn tips and muzzle tip just past it
+rump = { along = -0.55, bottom = 0.6, top = 1.3, width = 0.75, length = 0.5 }  # hindquarters to the back
+
 [animations]
 walk = "Slow lateral four-beat walk, the head nodding on every front footfall"
 trot = "Heavy diagonal trot for hurrying and for trotting off when hurt"
@@ -25,7 +29,7 @@ tail_swish = "The tail swishes to one side and back, against flies"
 
 [play]
 graze = { loop = [1.35, 4.55], claims = ["head"] }
-sleep = { loop = [4.0, 10.0], hurry = { from = 12.8, to = 16.6, least = 1.2 }, claims = ["body", "neck", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "ear_right", "ear_left"] }
+sleep = { loop = [4.0, 10.0], height = 0.9, hurry = { from = 12.8, to = 16.6, least = 1.2 }, claims = ["body", "neck", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "ear_right", "ear_left"] }
 ear_flick = { every = [3, 10] }
 tail_swish = { every = [4, 12] }
 
