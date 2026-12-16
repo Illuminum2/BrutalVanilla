@@ -193,7 +193,7 @@ def run(mob):
     """The bounding gallop for chasing and fleeing: the hind feet push off almost together, the head
     held low and level, the ears back, the stub tail up; head and tail rock with the bounds."""
     anim = mob.animation("run", RUN, "loop")
-    result = gait.walk(mob, anim, BOUND, swing=RUN_SWING, body=gait.body_motion(heave=0.25))
+    result = gait.walk(mob, anim, BOUND, swing=RUN_SWING, body=gait.body_motion(heave=0.12))  # heave halved: 0.25 sank the left hind foot 0.24 texel at this stride
     curve(anim, "head", "rotation", x=-6 + wave(-4, RUN / 2, -0.05))
     for ear in EARS:
         curve(anim, ear, "rotation", x=18 + wave(4, RUN / 2, -0.15))
