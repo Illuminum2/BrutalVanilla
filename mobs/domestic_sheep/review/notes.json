@@ -35,6 +35,12 @@
       "open_notes": [],
       "page_lang": "de",
       "stage": "animated"
+    },
+    {
+      "at": "2026-12-16T07:06:05Z",
+      "kind": "update",
+      "stage": "animated",
+      "text": "Ground gait timing for #253"
     }
   ],
   "mob": "domestic_sheep",
