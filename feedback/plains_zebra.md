@@ -28,6 +28,9 @@
 - The `[play]` loop sections in the card are checked against the clips
   (`check` refuses a loop that does not close), so the card and the
   actions cannot drift apart.
+- Update 1: `notes --render` drew note 13 from the reviewer's own camera,
+  and `measure --pose` compared eleven candidate graze poses in minutes:
+  it named the pose that kept the neck out of the front legs.
 
 ## What did not work
 
@@ -49,6 +52,11 @@
   two different `--size` values were the way around it.
 - `notes --ask` with a long message: no preview, no edit, and the page
   keeps every message, so a typo costs a second message.
+- Update 1: the first clear ring round the eyes left its corners striped.
+  A stripe meeting the eye at a corner still read as one dark patch in the
+  game's shading, so the corners had to be cleared as well.
+- Update 1: a message sent with `--ask` still cannot be corrected, only
+  followed by another; one wrong sentence about the waking needed that.
 
 ## Tips and tricks
 
@@ -71,6 +79,13 @@
 - Read `measure --animation` for a *pose* the same way as for a clip: the
   "at joints" list (chest-skull 2.9 texels deeper at rest) is normal for
   a big neck turn and does not need fixing; "through each other" does.
+- Update 1: the tip above about a `pos()` of 5 texels on the neck has a
+  price: it pulls the neck's hidden base out of the chest, 13 texels of
+  neck instead of 7 at rest, and reads as a far longer neck. Slide it only
+  as far as the front legs need (2.5 here) and turn it further.
+- Update 1: an animal that sleeps standing needs a `hurry` stretch too. The
+  stretch is the head coming up alone, at least 0.6 s, not the whole way
+  out with its shake.
 
 ## Problems found
 
@@ -83,3 +98,8 @@
 - The `--pose` preview accepts only `--view`, not `--camera`, so a pose
   cannot be checked from an angle (the graze pose had to be judged from
   the side where the forelegs hide it).
+- Update 1: `review/de.json` is not committed, so an update of a merged mob
+  starts with every text untranslated (31 here) as soon as the page is
+  opened in German.
+- Update 1: the foal's graze still puts its muzzle 0.9 texels into the
+  ground (1.5 before); `measure --pose` says so but `check` does not.
