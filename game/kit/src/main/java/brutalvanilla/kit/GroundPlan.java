@@ -4,7 +4,8 @@ import java.util.Random;
 import org.jspecify.annotations.Nullable;
 
 /** Compiled once per species. Only the routine's changing drives and timers belong on each animal. */
-public record GroundPlan(Wander wander, Feed feed, Rest rest, @Nullable Pastime pastime, @Nullable Threats threats) {
+public record GroundPlan(Wander wander, Feed feed, Rest rest, @Nullable Pastime pastime, @Nullable Threats threats,
+		@Nullable Follow follow) {
 	public record Duration(int minTicks, int maxTicks) {
 		public int sample(Random random) {
 			return random.nextInt(minTicks, maxTicks + 1);
@@ -23,6 +24,25 @@ public record GroundPlan(Wander wander, Feed feed, Rest rest, @Nullable Pastime 
 		}
 	}
 	public record Pastime(Action action, double minutes) {}
+
+	/**
+	 * Regrouping ({@code follow_group}): starts when the nearest member it can see is further than {@code beyond}
+	 * ({@code group_beyond}), walks in {@code gait} until one is within {@code keepWithin}. A member is seen within
+	 * {@code sight} blocks ({@code profile.senses.sight}); with none in sight it is alone and stays.
+	 * shortcut: {@code hurry} is carried but not played, as no distance tells walking from hurrying yet (#327).
+	 */
+	public record Follow(String name, String gait, float speed, @Nullable String hurry, double beyond,
+			double keepWithin, double sight) {
+		/** {@code nearest}: to the nearest member in sight, infinite with none. */
+		public boolean leftBehind(double nearest) {
+			return nearest > beyond && nearest <= sight;
+		}
+
+		/** True once a member is near enough again, or none is in sight any more. */
+		public boolean regrouped(double nearest) {
+			return nearest <= keepWithin || nearest > sight;
+		}
+	}
 
 	/** Watches a threat within {@code within} (or on a neighbour's alarm) until none was sensed for {@code goneTicks}. */
 	public record Alert(String name, @Nullable String clip, double within, boolean hearsAlarm, boolean sendsAlarm,

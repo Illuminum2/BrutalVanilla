@@ -1,0 +1,34 @@
+[
+  {
+    "id": "deer-rests-by-day",
+    "title": "Red deer: tired by day, rests until night",
+    "mob": "red_deer",
+    "what": "A tired deer by day lies down to sleep. When night falls it gets up, still tired: its rest window has ended. Replay to start again.",
+    "setup": ["auto tired", "expect sleep", "wait 40", "auto night", "expect awake", "wait 100", "expect awake"],
+    "questions": [{"id": "wake", "text": "Does it get up smoothly when night falls?"}]
+  },
+  {
+    "id": "deer-awake-at-night",
+    "title": "Red deer: tired at night, stays up",
+    "mob": "red_deer",
+    "what": "The same tired deer at night does not lie down. Replay to start again.",
+    "setup": ["auto night", "wait 200", "expect awake", "behaves wander"],
+    "questions": [{"id": "up", "text": "Does it stay on its feet?"}]
+  },
+  {
+    "id": "donkey-rests-at-night",
+    "title": "Donkey: tired at night, rests until day",
+    "mob": "donkey",
+    "what": "A tired donkey at night lies down to sleep. When day comes it gets up, still tired: its rest window has ended. Replay to start again.",
+    "setup": ["auto night", "expect sleep", "wait 40", "auto tired", "expect awake", "wait 100", "expect awake"],
+    "questions": [{"id": "wake", "text": "Does it get up smoothly when day comes?"}]
+  },
+  {
+    "id": "donkey-awake-by-day",
+    "title": "Donkey: tired by day, stays up",
+    "mob": "donkey",
+    "what": "The same tired donkey by day does not lie down. Replay to start again.",
+    "setup": ["auto tired", "wait 200", "expect awake", "behaves wander"],
+    "questions": [{"id": "up", "text": "Does it stay on its feet?"}]
+  }
+]

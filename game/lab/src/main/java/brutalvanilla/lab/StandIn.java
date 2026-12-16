@@ -13,7 +13,8 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * The scenes' other animals, which the setup places and moves: a wolf as the threat (in the kit's threat tag) and a
- * sheep as a neighbour that is none. They stand still without their own minds and face the animal.
+ * sheep as a neighbour that is none, or another of its own species as a herdmate. They stand still without their own
+ * minds and face the animal.
  */
 final class StandIn {
 	static final String TAG = "brutalvanilla_lab_stand_in";
@@ -34,12 +35,21 @@ final class StandIn {
 			throw new IllegalArgumentException("cannot make a " + type);
 		}
 		mob.setNoAi(true);
+		if (mob instanceof LabAnimal other) {
+			other.manual();
+		}
 		mob.setPersistenceRequired();
 		mob.addTag(TAG);
 		Vec3 at = animal.position().add(animal.heading().scale(blocks));
 		mob.snapTo(at.x, at.y, at.z, 0.0F, 0.0F);
 		level.addFreshEntity(mob);
 		face(mob, animal);
+	}
+
+	/** Puts another of the animal's own species {@code blocks} ahead, as the group it may have to follow. */
+	@SuppressWarnings("unchecked")
+	static void herdmate(LabAnimal animal, double blocks) {
+		place(animal, (EntityType<? extends Mob>) animal.getType(), blocks);
 	}
 
 	/** The threat, null without one. */
