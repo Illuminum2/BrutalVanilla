@@ -6,7 +6,8 @@
   "environment": "*",
   "entrypoints": {
     "fabric-gametest": ["brutalvanilla.lab.test.LabGameTest", "brutalvanilla.lab.test.HitShapeGameTest",
-      "brutalvanilla.lab.test.ReviewGameTest", "brutalvanilla.lab.test.DonkeyGameTest"],
+      "brutalvanilla.lab.test.ReviewGameTest", "brutalvanilla.lab.test.DonkeyGameTest",
+      "brutalvanilla.lab.test.WoollyRhinocerosGameTest"],
     "fabric-client-gametest": [
       "brutalvanilla.lab.test.LabClientGameTest",
       "brutalvanilla.lab.test.LabExitClientGameTest",
