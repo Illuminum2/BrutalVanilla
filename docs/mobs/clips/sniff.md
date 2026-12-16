@@ -101,6 +101,25 @@ curve(anim, "head", "rotation", x=between(7 + wave(2, 0.2), 0.0, 1.2, fade=0.35)
 - The nose up 7 degrees with small nods of 2 at 5 per second; the badger
   takes the nose down 9 instead (`-9 + wave(2.5, 0.2)` over 1.4 s).
 - `every = [6, 20]`.
+## A trunk
+
+A mammoth or an elephant smells with the trunk, not the head (from
+memory): it raises the trunk forward and up into an S, the tip turned to
+the wind and twitching; the head lifts only a little. Woolly mammoth
+(2026-12), 2 s:
+
+```python
+for part, angle in (("trunk_1", 55), ("trunk_2", 35), ("trunk_3", -40)):
+    curve(anim, part, "rotation", x=twitch(0.05, angle, length=1.8))
+curve(anim, "trunk_4", "rotation", x=twitch(0.05, 30, length=1.8), z=between(wave(8, 0.25), 0.6, 1.3, fade=0.1))
+curve(anim, "head", "rotation", x=twitch(0.1, 6, length=1.7))
+```
+
+- The S: root and second segment forward and up, the third back, the tip
+  forward again.
+- The tip's twitching is about z, so it does not fight the lift's x: one
+  channel, one source (a second curve on the same channel is refused).
+- `every = [6, 16]`.
 
 ## What went wrong before
 
