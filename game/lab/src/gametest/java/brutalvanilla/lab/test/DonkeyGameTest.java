@@ -5,6 +5,8 @@ import brutalvanilla.lab.Grazer;
 import brutalvanilla.lab.Species;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
@@ -18,6 +20,8 @@ public final class DonkeyGameTest {
 	private static final int PAD_SIZE = 25;
 	private static final int FLOOR_Y = 1;
 	private static final Vec3 CENTRE = new Vec3(12.5, 2.0, 12.5);
+	/** Near one side, so a flight has the length of the pad ahead of it. */
+	private static final Vec3 EDGE = new Vec3(12.5, 2.0, 19.5);
 	private static final double WALK = 0.9;
 	private static final double SPEED_TOLERANCE = 0.25;
 
@@ -74,13 +78,56 @@ public final class DonkeyGameTest {
 				.thenSucceed();
 	}
 
+	/**
+	 * A wolf 2 blocks off, inside the plan's threat_within of 3: the donkey flees, really gains ground on it, stops on
+	 * its own, and once the wolf is gone goes back to its routine (#355).
+	 */
+	@GameTest(structure = PAD, maxTicks = 900, padding = 32)
+	public void fleesANearThreatAndRecovers(GameTestHelper helper) {
+		Grazer donkey = spawn(helper, Blocks.GRASS_BLOCK, "morning", EDGE);
+		Mob wolf = wolf(helper, 2);
+		double near = donkey.distanceTo(wolf);
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(donkey.behaviour().equals("flee"),
+						"not fleeing: " + donkey.behaviour() + ", " + donkey.reason()))
+				.thenWaitUntil(() -> helper.assertTrue(donkey.gait().equals("run"), "gait " + donkey.gait()))
+				.thenWaitUntil(() -> helper.assertTrue(!donkey.behaviour().equals("flee"), "still fleeing"))
+				.thenExecute(() -> {
+					double far = donkey.distanceTo(wolf);
+					helper.assertTrue(far >= near + 3, "only got from " + near + " to " + far + " blocks away");
+					wolf.discard();
+				})
+				.thenWaitUntil(() -> helper.assertTrue(donkey.behaviour().equals("wander")
+						|| donkey.behaviour().equals("graze"), "not back to its routine: " + donkey.behaviour()))
+				.thenSucceed();
+	}
+
+	/** The control: a wolf 4 blocks off, outside threat_within, never starts a flight. */
+	@GameTest(structure = PAD, maxTicks = 200, padding = 32)
+	public void doesNotFleeAThreatFurtherOff(GameTestHelper helper) {
+		// On stone it has nowhere to wander, so it cannot walk into the 3 blocks by itself.
+		Grazer donkey = spawn(helper, Blocks.STONE, "morning", EDGE);
+		wolf(helper, 4);
+		helper.onEachTick(() -> helper.assertFalse(donkey.behaviour().equals("flee"), "fled: " + donkey.reason()));
+		helper.runAfterDelay(150, helper::succeed);
+	}
+
+	/** A wolf without a mind of its own, {@code blocks} from {@link #EDGE} towards the near side of the pad. */
+	private static Mob wolf(GameTestHelper helper, double blocks) {
+		return helper.spawnWithNoFreeWill(EntityTypes.WOLF, EDGE.add(0, 0, blocks));
+	}
+
 	private static Grazer spawn(GameTestHelper helper, Block floor, String setting) {
+		return spawn(helper, floor, setting, CENTRE);
+	}
+
+	private static Grazer spawn(GameTestHelper helper, Block floor, String setting, Vec3 at) {
 		for (int x = 0; x < PAD_SIZE; x++) {
 			for (int z = 0; z < PAD_SIZE; z++) {
 				helper.setBlock(x, FLOOR_Y, z, floor);
 			}
 		}
-		Grazer donkey = helper.spawnWithNoFreeWill(Species.DONKEY, CENTRE);
+		Grazer donkey = helper.spawnWithNoFreeWill(Species.DONKEY, at);
 		donkey.automatic(setting);
 		return donkey;
 	}

@@ -37,6 +37,11 @@ class GroundPlanTests(unittest.TestCase):
         _, deferred = ground_plan.compile_plan(ROOT, "red_deer")
         self.assertIn("threat responses (wait for flee)", deferred)
 
+    def test_solitary_flee_compiles_for_the_donkey(self):
+        """#355: its alert and flee run, and only the calls wait for their template."""
+        _, deferred = ground_plan.compile_plan(ROOT, "donkey")
+        self.assertEqual({"bray", "bray_at_threat"}, set(deferred))
+
     def test_unsupported_threat_key_names_the_mob_and_key(self):
         plan = ROOT / "mobs/bison/behaviour.toml"
         load = bc.load_toml
