@@ -130,11 +130,11 @@ rule (below). Fat names the shared ramp.
 | eurasian_beaver | beaver | red | dark red | **built** 356°, 0.56, 0.32 | dark brown | **built** 15°, 0.38, 0.27 | white (the tail is almost all fat; dark skin from `meat_skin_dark`) | Dark like other wild game, far from rabbit |
 | red_squirrel | squirrel | white | pink-red | 6°, 0.44, 0.56 | light brown | 26°, 0.38, 0.46 | white (almost none) | Darker than rabbit |
 | three_banded_armadillo | armadillo | white | pale pink, like pork | 4°, 0.48, 0.68 | pale tan | 30°, 0.38, 0.60 | white (thin) | Next to `porkchop` |
-| chicken | chicken | white | pale pink-cream, yellowish skin | 18°, 0.55, 0.78 | golden brown | 32°, 0.55, 0.52 | yellow (under the skin; skin `meat_skin_bird`) | The `chicken` anchor itself |
-| western_capercaillie | capercaillie | red | dark red breast | 352°, 0.46, 0.36 | dark brown | 16°, 0.36, 0.30 | yellow (thin) | Wild game bird: much darker than chicken |
+| chicken | chicken | white | peach pink | **built** 16°, 0.56, 0.72 | golden brown | **built** 30°, 0.54, 0.50 | yellow (under the skin; the whole bird's skin takes the flesh ramp) | The `chicken` anchor itself |
+| western_capercaillie | capercaillie | red | dark red breast | **built** 348°, 0.52, 0.29 | dark brown | **built** 11°, 0.40, 0.21 | yellow (thin) | Wild game bird: much darker than chicken |
 | common_ostrich | ostrich | red | beef red, no marbling | 0°, 0.60, 0.40 | mid brown | 20°, 0.40, 0.31 | none | A red-meat bird: next to beef, not chicken |
-| heron | heron | red | dark red-brown | 356°, 0.40, 0.36 | dark grey-brown | 16°, 0.30, 0.30 | yellow (thin) | Wild bird: darker and duller than chicken |
-| european_herring_gull | gull | red | dark red-brown, greyer | 354°, 0.36, 0.35 | dark grey-brown | 16°, 0.28, 0.30 | yellow (thin) | A little greyer than heron |
+| heron | heron | red | dark red-brown | **built** 7°, 0.46, 0.40 | mid brown | **built** 22°, 0.43, 0.34 | yellow (thin) | Wild bird: darker and duller than chicken |
+| european_herring_gull | gull | red | dark red-brown, greyer | **built** 0°, 0.29, 0.43 | grey-brown | **built** 25°, 0.19, 0.37 | yellow (thin) | A little greyer than heron |
 | northern_pike | pike | white | translucent white, a pink cast | 16°, 0.40, 0.86 | opaque white | 40°, 0.30, 0.90 | none (skin from `pike_scale`) | Paler than `cod`, white fish |
 | great_white_shark | shark | white | pale pink-grey | 8°, 0.30, 0.80 | off-white | 36°, 0.24, 0.86 | none (grey skin `meat_skin_dark`) | Greyer than pike |
 | grey_seal | seal | dark | near-black red, the darkest | 352°, 0.50, 0.20 | black-brown | 12°, 0.30, 0.17 | blubber | Sea mammal: near-black, far below beef |

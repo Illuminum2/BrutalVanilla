@@ -55,6 +55,14 @@ uses ([palette rule](../style-guide.md#textures)).
 | `cooked_mutton.hex` | Vanilla | Sampled from vanilla's `cooked_mutton` item texture, all 9 shades: hue 12° to 19°, saturation 0.29 to 0.53, lightness 0.11 to 0.50 |
 | `chicken.hex` | Vanilla | Sampled from vanilla's `chicken` item texture, all 9 shades (flesh, skin, bone end): hue 12° to 27°, saturation 0.32 to 1.00, lightness 0.40 to 0.93. Anchor of the poultry ramps |
 | `cooked_chicken.hex` | Vanilla | Sampled from vanilla's `cooked_chicken` item texture, all 9 shades: hue 20° to 27°, saturation 0.55 to 0.70, lightness 0.21 to 0.80 |
+| `meat_chicken_raw.hex` | New | Raw chicken flesh, peach pink, at the `chicken` anchor, 5 shades: hue 12° to 19°, saturation 0.32 to 1.00, lightness 0.40 to 0.93 ([meat guide](../../docs/items/meat.md)) |
+| `meat_chicken_cooked.hex` | New | Cooked chicken flesh, golden brown, at the `cooked_chicken` anchor, 5 shades: hue 18° to 38°, saturation 0.50 to 0.58, lightness 0.26 to 0.72 ([meat guide](../../docs/items/meat.md)) |
+| `meat_capercaillie_raw.hex` | New | Raw capercaillie flesh, dark crimson, the darkest of the four whole birds, 5 shades: hue 335° to 3°, saturation 0.46 to 0.52, lightness 0.11 to 0.51 ([meat guide](../../docs/items/meat.md)) |
+| `meat_capercaillie_cooked.hex` | New | Cooked capercaillie flesh, dark brown, 5 shades: hue 0° to 19°, saturation 0.35 to 0.40, lightness 0.09 to 0.36 ([meat guide](../../docs/items/meat.md)) |
+| `meat_heron_raw.hex` | New | Raw heron flesh, dark red-brown, warmer and lighter than the capercaillie's, 5 shades: hue 355° to 20°, saturation 0.40 to 0.46, lightness 0.17 to 0.62 ([meat guide](../../docs/items/meat.md)) |
+| `meat_heron_cooked.hex` | New | Cooked heron flesh, warm mid brown, 5 shades: hue 12° to 30°, saturation 0.38 to 0.43, lightness 0.15 to 0.52 ([meat guide](../../docs/items/meat.md)) |
+| `meat_gull_raw.hex` | New | Raw herring gull flesh, greyed rose-brown, the least saturated of the birds, 5 shades: hue 345° to 15°, saturation 0.24 to 0.32, lightness 0.20 to 0.66 ([meat guide](../../docs/items/meat.md)) |
+| `meat_gull_cooked.hex` | New | Cooked herring gull flesh, grey-brown, 5 shades: hue 17° to 34°, saturation 0.16 to 0.22, lightness 0.17 to 0.57 ([meat guide](../../docs/items/meat.md)) |
 | `rabbit.hex` | Vanilla | Sampled from vanilla's `rabbit` item texture, all 7 shades: hue 12° to 26°, saturation 0.32 to 0.96, lightness 0.40 to 0.91. Anchor of the small game ramps |
 | `cooked_rabbit.hex` | Vanilla | Sampled from vanilla's `cooked_rabbit` item texture, all 7 shades: hue 21° to 25°, saturation 0.54 to 0.63, lightness 0.21 to 0.77 |
 | `cod.hex` | Vanilla | Sampled from vanilla's `cod` item texture, 5 shades, the black eye left out: hue 23° to 35°, saturation 0.32 to 0.43, lightness 0.29 to 0.76. Anchor of the fish ramps |
