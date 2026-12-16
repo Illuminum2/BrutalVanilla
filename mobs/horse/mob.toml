@@ -12,6 +12,10 @@ palettes = ["red_deer_coat", "badger_dark", "badger_white", "sand_cat_fur", "squ
 authors = ["raphael"]
 tools = "build.py with a coding agent"
 
+[hit]   # blocks: the hit parts besides the collision box (docs/mobs/hitboxes.md)
+head = { along = 0.85, bottom = 1.1, top = 1.6, width = 0.5, length = 0.8 }   # neck and head up to the box's top; the muzzle tip is past it
+rump = { along = -0.55, bottom = 0.6, top = 1.55, width = 0.6, length = 0.6 } # thighs to the croup
+
 [animations]
 walk = "Four-beat lateral-sequence walk; the head nods with each front footfall, mane, ears and tail follow late"
 trot = "Two-beat diagonal trot, head steady, mane and tail bouncing"
@@ -33,7 +37,7 @@ alert = "Head up, ears forward, a snort, before stepping away from a player"
 graze = { loop = [1.5, 4.2], claims = ["head", "front_leg_right"] }
 rear = { loop = [0.8, 2.0], claims = ["body", "neck", "head", "mane", "tail", "ear_right", "ear_left", "front_leg_right", "front_leg_left", "front_shin_right", "front_shin_left", "hind_leg_right", "hind_leg_left", "hind_shin_right", "hind_shin_left"] }
 leap = { claims = ["body", "neck", "tail", "front_leg_right", "front_leg_left", "front_shin_right", "front_shin_left", "hind_leg_right", "hind_leg_left", "hind_shin_right", "hind_shin_left"] }
-sleep = { loop = [4.0, 10.0], hurry = { from = 11.6, to = 14.2, least = 1.2 }, claims = ["body", "neck", "head", "mane", "tail", "ear_right", "ear_left", "front_leg_right", "front_leg_left", "front_shin_right", "front_shin_left", "hind_leg_right", "hind_leg_left", "hind_shin_right", "hind_shin_left"] }
+sleep = { loop = [4.0, 10.0], height = 1.1, hurry = { from = 11.6, to = 14.2, least = 1.2 }, claims = ["body", "neck", "head", "mane", "tail", "ear_right", "ear_left", "front_leg_right", "front_leg_left", "front_shin_right", "front_shin_left", "hind_leg_right", "hind_leg_left", "hind_shin_right", "hind_shin_left"] }
 ear_flick = { every = [3, 10] }
 tail_swish = { every = [4, 12] }
 

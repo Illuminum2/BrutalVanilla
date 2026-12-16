@@ -6,6 +6,22 @@
     "height": 1.6,
     "width": 0.7
   },
+  "hit": {
+    "head": {
+      "along": 0.85,
+      "bottom": 1.1,
+      "top": 1.6,
+      "width": 0.5,
+      "length": 0.8
+    },
+    "rump": {
+      "along": -0.55,
+      "bottom": 0.6,
+      "top": 1.55,
+      "width": 0.6,
+      "length": 0.6
+    }
+  },
   "clips": {
     "walk": {
       "play": "gait",
@@ -326,7 +342,8 @@
         "from": 11.6,
         "to": 14.2,
         "least": 1.2
-      }
+      },
+      "height": 1.1
     }
   }
 }
