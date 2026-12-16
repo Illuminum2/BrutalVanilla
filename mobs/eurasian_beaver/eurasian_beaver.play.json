@@ -105,7 +105,10 @@
         1.3,
         5.7
       ],
-      "with": []
+      "with": [],
+      "marks": {
+        "sound": 1.45
+      }
     },
     "fell": {
       "play": "action",
@@ -173,7 +176,10 @@
       "claims": [
         "tail"
       ],
-      "with": []
+      "with": [],
+      "marks": {
+        "sound": 0.5
+      }
     },
     "sleep": {
       "play": "action",

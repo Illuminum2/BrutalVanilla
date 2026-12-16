@@ -30,9 +30,10 @@ walk = { claims = ["body"] }
 fly = { claims = ["body", "wing_right", "wing_left"] }
 glide = { claims = ["body", "wing_right", "wing_left"] }
 preen = { loop = [0.625, 3.875], claims = ["head"] }
-eat_ground = { loop = [0.72, 3.12], claims = ["head"] }
+eat_ground = { loop = [0.72, 3.12], claims = ["head"], marks = { sound = 1.15 } }
 mantle = { loop = [1.4, 5.4], claims = ["body", "wing_right", "wing_left"] }
 sleep = { loop = [3.6, 9.6], hurry = { from = 12.5, to = 13.3, least = 0.4 }, claims = ["body", "head", "tail", "wing_right", "wing_left", "leg_right", "leg_left"] }
+stoop = { marks = { sound = 1.8 } }
 
 [planned]
 run = "Two-footed hops with a half-opened wing flap, the walk's fast form"

@@ -34,8 +34,8 @@ tail_swish = "The short tail flicks to one side and back"
 
 [play]
 graze = { loop = [1.6, 4.3], hit = { head = { bottom = 0, top = 1.1 } }, claims = ["head", "front_leg_right", "front_leg_left", "front_shin_right", "front_shin_left"] }
-browse = { loop = [1.4, 4.2], hit = { head = { bottom = 0.65, top = 1.7, along = 0.9, length = 1.05 } }, claims = ["head"] }
-warn = { loop = [0.65, 2.85], hit = { head = { bottom = 0.85, top = 1.9 } }, claims = ["tail", "ear_right", "ear_left"] }
+browse = { loop = [1.4, 4.2], hit = { head = { bottom = 0.65, top = 1.7, along = 0.9, length = 1.05 } }, claims = ["head"], marks = { sound = 1.65 } }
+warn = { loop = [0.65, 2.85], hit = { head = { bottom = 0.85, top = 1.9 } }, claims = ["tail", "ear_right", "ear_left"], marks = { sound = 1.2 } }
 attack = { claims = ["tail", "ear_right", "ear_left"], marks = { hit = 0.55 } }
 thrust = { claims = ["tail", "ear_right", "ear_left"] }
 shake = { claims = ["head"] }

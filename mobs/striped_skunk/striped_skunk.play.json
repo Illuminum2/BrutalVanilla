@@ -104,7 +104,10 @@
       "with": [
         "walk",
         "run"
-      ]
+      ],
+      "marks": {
+        "sound": 0.7
+      }
     },
     "sleep": {
       "play": "action",
@@ -171,7 +174,10 @@
         0.6,
         2.6
       ],
-      "with": []
+      "with": [],
+      "marks": {
+        "sound": 0.8
+      }
     },
     "spray": {
       "play": "action",

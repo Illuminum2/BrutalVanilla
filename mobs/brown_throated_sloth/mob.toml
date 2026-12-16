@@ -36,6 +36,6 @@ scratch = "A long slow sweep of one claw over the body"
 
 [play]
 hang = { loop = [3.4, 11.4], claims = ["body", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left"] }
-browse = { loop = [1.6, 7.6], claims = ["front_leg_right", "head"] }
+browse = { loop = [1.6, 7.6], claims = ["front_leg_right", "head"], marks = { sound = 2.7 } }
 sleep = { loop = [3.0, 9.0], hurry = { from = 9.3, to = 14.0, least = 1.5 }, claims = ["body", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left"] }
 attack = { claims = ["front_leg_right", "head"], marks = { hit = 1.0 } }

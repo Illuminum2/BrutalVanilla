@@ -28,7 +28,7 @@ ear_flick = "An ear flicks back"
 tail_swish = "The tail swishes to one side and back, against flies"
 
 [play]
-graze = { loop = [1.35, 4.55], hit = { head = { along = 0.95, bottom = 0.1, top = 0.7, length = 0.8 } }, claims = ["head"] }
+graze = { loop = [1.35, 4.55], hit = { head = { along = 0.95, bottom = 0.1, top = 0.7, length = 0.8 } }, claims = ["head"], marks = { sound = 2.45 } }
 sleep = { loop = [4.0, 10.0], hit = { head = { along = 0.9, bottom = 0.15, top = 0.8, length = 0.85 } }, height = 0.9, hurry = { from = 12.8, to = 16.6, least = 1.2 }, claims = ["body", "neck", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "ear_right", "ear_left"] }
 ear_flick = { every = [3, 10] }
 tail_swish = { every = [4, 12] }

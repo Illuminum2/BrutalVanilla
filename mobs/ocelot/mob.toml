@@ -34,7 +34,7 @@ climb = "Climbing a tree trunk"
 alert = { loop = [0.5, 1.9], claims = ["front_leg_right", "ear_right", "ear_left"] }
 pounce = { loop = [0.6, 1.6], claims = ["ear_right", "ear_left", "tail"] }
 attack = { claims = ["ear_right", "ear_left"], marks = { hit = 0.3 } }
-eat_ground = { loop = [1.0, 3.0], claims = ["head"] }
+eat_ground = { loop = [1.0, 3.0], claims = ["head"], marks = { sound = 1.2 } }
 sleep = { loop = [3.0, 8.2], hurry = { from = 10.1, to = 12.4, least = 1.0 }, claims = ["body", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "ear_right", "ear_left"] }
 ear_flick = { every = [3, 10] }
 tail_swish = { every = [4, 12] }

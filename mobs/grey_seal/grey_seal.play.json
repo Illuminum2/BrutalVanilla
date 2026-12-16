@@ -177,6 +177,9 @@
         "run",
         "swim"
       ],
+      "marks": {
+        "sound": 2.55
+      },
       "hit": {
         "head": {
           "along": 0.95,

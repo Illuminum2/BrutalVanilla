@@ -165,7 +165,10 @@
       "with": [
         "walk",
         "run"
-      ]
+      ],
+      "marks": {
+        "sound": 2.35
+      }
     },
     "browse": {
       "play": "action",
@@ -232,6 +235,9 @@
         "walk",
         "run"
       ],
+      "marks": {
+        "sound": 0.2
+      },
       "hit": {
         "head": {
           "along": 1.85,

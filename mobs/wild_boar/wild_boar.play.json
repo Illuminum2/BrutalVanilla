@@ -192,7 +192,10 @@
         0.7,
         2.7
       ],
-      "with": []
+      "with": [],
+      "marks": {
+        "sound": 0.85
+      }
     },
     "attack": {
       "play": "action",

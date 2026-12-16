@@ -31,13 +31,13 @@ swim = "A dog paddle, the front a little up, head held up, all four legs paddlin
 pounce = "Fishing: waiting low in the current, watching the water (the loop), a leap forward, front paws pin the fish, the head plunges to bite"
 
 [play]
-rear = { loop = [1.25, 3.65], hit = { head = { bottom = 1.5, top = 2, along = 0.4, length = 0.5 } } }
+rear = { loop = [1.25, 3.65], hit = { head = { bottom = 1.5, top = 2, along = 0.4, length = 0.5 } }, marks = { sound = 0.9 } }
 attack = { claims = ["ear_right", "ear_left"], marks = { hit = 0.68 } }
-eat_ground = { loop = [1.05, 3.45], hit = { head = { bottom = 0.1, top = 0.8 } }, claims = ["head"] }
+eat_ground = { loop = [1.05, 3.45], hit = { head = { bottom = 0.1, top = 0.8 } }, claims = ["head"], marks = { sound = 1.3 } }
 rub = { loop = [1.55, 4.75], claims = ["body", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "ruff"] }
 sleep = { loop = [3.75, 9.75], height = 1, hit = { head = { bottom = 0.3, top = 0.8 } }, hurry = { from = 12.3, to = 15.3, least = 1.2 }, claims = ["body", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "ear_right", "ear_left", "ruff", "fringe_right", "fringe_left"] }
 ear_flick = { every = [3, 10] }
-pounce = { loop = [0.75, 1.85], hit = { head = { bottom = 0.3, top = 0.9 } }, claims = ["head"] }
+pounce = { loop = [0.75, 1.85], hit = { head = { bottom = 0.3, top = 0.9 } }, claims = ["head"], marks = { sound = 2.7 } }
 
 [forms]
 old = "A grey muzzle and grey hairs round the eyes, three healed scars (a cheek, two over the left shoulder), a patchier coat"

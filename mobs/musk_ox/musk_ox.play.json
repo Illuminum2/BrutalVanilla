@@ -118,6 +118,9 @@
         "walk",
         "run"
       ],
+      "marks": {
+        "sound": 1.7
+      },
       "hit": {
         "head": {
           "along": 0.95,
@@ -145,6 +148,9 @@
         4.55
       ],
       "with": [],
+      "marks": {
+        "sound": 3.05
+      },
       "hit": {
         "head": {
           "along": 0.95,

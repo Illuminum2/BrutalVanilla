@@ -34,8 +34,8 @@ warn = "Tail up and bristling, head low, ears forward, before driving another an
 young = "Cub: near-black and plain, with a large head and short legs"
 
 [play]
-whoop = { loop = [1.2, 4.8], hit = { head = { bottom = 0.1, top = 0.8 } }, claims = ["head"] }
-eat_ground = { loop = [1.0, 3.0], hit = { head = { bottom = 0, top = 0.75 } }, claims = ["head"] }
+whoop = { loop = [1.2, 4.8], hit = { head = { bottom = 0.1, top = 0.8 } }, claims = ["head"], marks = { sound = 1.45 } }
+eat_ground = { loop = [1.0, 3.0], hit = { head = { bottom = 0, top = 0.75 } }, claims = ["head"], marks = { sound = 1.2 } }
 attack = { claims = ["ear_right", "ear_left"], marks = { hit = 0.3 } }
 sleep = { loop = [3.0, 8.4], height = 0.5, hit = { head = { bottom = 0, top = 0.5 } }, hurry = { from = 10.4, to = 13.2, least = 1.0 }, claims = ["body", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "ear_right", "ear_left"] }
 ear_flick = { every = [3, 10] }

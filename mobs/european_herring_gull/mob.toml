@@ -34,11 +34,12 @@ sleep = "Sits down, turns the head back and tucks the bill into the back feather
 [play]
 walk = { claims = ["body"] }
 swim = { claims = ["body"] }
-fly = { claims = ["body", "wing_right", "wing_left"] }
+fly = { claims = ["body", "wing_right", "wing_left"], marks = { sound = 0.0 } }
 glide = { claims = ["body", "wing_right", "wing_left"] }
-eat_ground = { loop = [0.25, 1.45], claims = ["head"] }
-call = { loop = [0.95, 2.95], claims = ["head", "bill"] }
+eat_ground = { loop = [0.25, 1.45], claims = ["head"], marks = { sound = 0.85 } }
+call = { loop = [0.95, 2.95], claims = ["head", "bill"], marks = { sound = 1.05 } }
 sleep = { loop = [3.0, 9.0], hurry = { from = 11.4, to = 12.2, least = 0.4 }, claims = ["body", "head", "tail", "wing_right", "wing_left", "leg_right", "leg_left"] }
+take_off = { marks = { sound = 0.5 } }
 
 [planned]
 preen = "Combs the breast and wings with the bill, then a rousing shake"

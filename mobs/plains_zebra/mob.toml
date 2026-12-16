@@ -33,8 +33,8 @@ attack = "A bite and a kick with the hind hooves at a threat"
 wallow = "Rolling in dust to groom the coat"
 
 [play]
-graze = { loop = [1.5, 3.5], hit = { head = { along = 1, bottom = 0.25, top = 0.9, length = 1 } }, claims = ["head"] }
-alert = { loop = [1.2, 3.0], claims = ["ear_right", "ear_left", "tail"] }
+graze = { loop = [1.5, 3.5], hit = { head = { along = 1, bottom = 0.25, top = 0.9, length = 1 } }, claims = ["head"], marks = { sound = 2.2 } }
+alert = { loop = [1.2, 3.0], claims = ["ear_right", "ear_left", "tail"], marks = { sound = 0.3 } }
 sleep = { loop = [2.0, 10.0], hit = { head = { along = 1, bottom = 0.85, top = 1.55, length = 1 } }, claims = ["body", "neck", "head", "mane", "tail", "ear_right", "ear_left", "hind_leg_right"] }
 ear_flick = { every = [3, 10] }
 tail_swish = { every = [4, 12] }
