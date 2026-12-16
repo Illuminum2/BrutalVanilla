@@ -43,6 +43,12 @@
       "open_notes": [],
       "page_lang": "en",
       "stage": "animated"
+    },
+    {
+      "at": "2026-12-16T07:27:29Z",
+      "kind": "update",
+      "stage": "animated",
+      "text": "Ground gait timing for #253"
     }
   ],
   "mob": "goblin",
