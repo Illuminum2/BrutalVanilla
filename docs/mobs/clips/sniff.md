@@ -28,6 +28,10 @@ works it, the head bobbing in small quick nods, then lowers it again
 without stopping what it does. The constant nose twitch of a rabbit is
 smaller than a texel and is not modelled.
 
+Dire wolf (2026-12): From general knowledge: a dog or wolf lifts its nose a little and takes
+several quick short sniffs, the head bobbing slightly with each; a
+badger dips the nose to the ground instead.
+
 ## Shape
 
 - The otter's 1.2 s: `curve(anim, "head", "rotation", x=between(7 + wave(2, 0.2), 0.0, 1.2,
@@ -87,6 +91,17 @@ curve(anim, "head", "rotation", x=lambda s: lift(s) + between(wave(2, 0.2), 0.25
   so the clip starts and ends exactly at rest.
 - `every = [6, 20]` in the card's `[play]`.
 
+Dire wolf (2026-12): The head alone, rest to rest. The dire wolf's, 1.2 s:
+
+```python
+anim = mob.animation("sniff", 1.2, "once")
+curve(anim, "head", "rotation", x=between(7 + wave(2, 0.2), 0.0, 1.2, fade=0.35))
+```
+
+- The nose up 7 degrees with small nods of 2 at 5 per second; the badger
+  takes the nose down 9 instead (`-9 + wave(2.5, 0.2)` over 1.4 s).
+- `every = [6, 20]`.
+
 ## What went wrong before
 
 Nothing yet.
@@ -101,3 +116,5 @@ None the owner has called good yet.
 
 The badger's and the ocelot's (2026-12), neither called good by the
 owner yet.
+
+Dire wolf (2026-12): None the owner has called good yet: the badger's and the dire wolf's.

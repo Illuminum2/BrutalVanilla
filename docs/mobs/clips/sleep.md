@@ -245,6 +245,11 @@ is needed), waking to 13.3 s, getting up front first to 16.85 s (the
 hurry stretch), the head shake after it. `ground=True` replaced its
 hand-made tucks of the legs with nothing else changed.
 
+The dire wolf's (2026-12) is the lynx's shape on a dog: sit, slide down,
+the head on the forepaws turned aside, the hind legs folded forward
+along the flanks (3 texels out, so they do not cut through the 10-wide
+chest). Legs drawn into the body while lying down and getting up reach
+2 texels, as on the lynx (1.9) and the bison (3.0).
 The common ostrich (2026-12) sits on its folded legs: the body sinks 10
 texels, the thigh turns -58 and the shank +140 so the shank lies flat
 under the belly with the heel behind; then the neck lies forward along
