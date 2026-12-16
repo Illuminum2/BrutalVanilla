@@ -57,15 +57,11 @@ death   = { how = "A choked groan" }
 step    = { how = "Hoofbeats, ringing on stone" }
 eat     = { how = "Grass torn, then steady chewing", clip = "graze" }
 
-[[wish]]
-name = "jump"
-with = { mob = "horse" }
-what = "The leap is the rider's jump; riding has no vocabulary yet, so no behaviour plays it"
-
-[[wish]]
-name = "tame_and_ride"
-with = { mob = "horse" }
-what = "Taming (rear to throw a rider until tame), saddling, riding and breeding by the player, as vanilla; no vocabulary yet"
+[owner]
+tame = { by = "ride" }
+refuse = { action = "rear" }              # throws the rider until tame
+breed = { items = ["minecraft:golden_carrot", "minecraft:golden_apple"], tamed = true }
+ride = { saddle = true, jump = { action = "leap" } }
 
 [[wish]]
 name = "alert_clip"

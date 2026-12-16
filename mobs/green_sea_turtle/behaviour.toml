@@ -81,6 +81,10 @@ eat    = { how = "Seagrass torn", clip = "graze" }
 dig    = { how = "Sand thrown by the flippers", clip = "dig" }
 splash = { how = "A heavy slide into the water" }
 
+[owner]
+tempt = ["minecraft:seagrass"]
+breed = { items = ["minecraft:seagrass"] }
+
 [[wish]]
 name = "lay_eggs"
 with = { mob = "green_sea_turtle" }
@@ -100,8 +104,3 @@ what = "Basking hauled out on a sunny beach, flippers spread (planned clip bask)
 name = "haul_out"
 with = { mob = "green_sea_turtle" }
 what = "A clip for hauling out of the surf onto the beach and sliding back, for change_mode"
-
-[[wish]]
-name = "breed"
-with = { mob = "green_sea_turtle" }
-what = "Breeding by the player with seagrass, as vanilla's turtle; no vocabulary for the player yet"

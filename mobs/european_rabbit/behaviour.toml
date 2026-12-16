@@ -65,6 +65,10 @@ eat   = { how = "Fast quiet nibbling", clip = "graze" }
 group = "flee"                  # a thump sends the warren underground at once
 kin = "flee"
 
+[owner]
+tempt = ["minecraft:carrot", "minecraft:golden_carrot", "minecraft:dandelion"]
+breed = { items = ["minecraft:carrot", "minecraft:golden_carrot", "minecraft:dandelion"] }
+
 [[wish]]
 name = "zigzag"
 with = { mob = "european_rabbit" }
@@ -79,8 +83,3 @@ what = "Sits up and washes the face with both forepaws (planned clip groom), as 
 name = "thump_heard"
 with = { archetype = "burrower" }
 what = "Other burrowers near a warren take the rabbit's thump as their own warning"
-
-[[wish]]
-name = "breeding_by_player"
-with = { mob = "european_rabbit" }
-what = "The player breeds rabbits with carrots or dandelions, as vanilla; no vocabulary for the player as keeper"

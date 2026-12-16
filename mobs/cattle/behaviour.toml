@@ -68,6 +68,15 @@ death   = { how = "A long, sinking moo" }
 step    = { how = "Heavy hooves on soft ground" }
 eat     = { how = "A tearing jerk, then steady chewing", clip = "graze" }
 
+[owner]
+tempt = ["minecraft:wheat"]
+breed = { items = ["minecraft:wheat"] }
+lead = true
+
+[[owner.yield]]
+item = "minecraft:milk_bucket"
+by = "minecraft:bucket"
+
 [[wish]]
 name = "chew_cud"
 with = { mob = "cattle" }
@@ -77,11 +86,6 @@ what = "Chews the cud standing or lying, head up: the planned chew clip, then a 
 name = "bull_charge"
 with = { mob = "cattle" }
 what = "A bull paws, lowers its head and charges what stays near the herd: needs a paw display and a butt clip for warn and defend"
-
-[[wish]]
-name = "farm"
-with = { mob = "cattle" }
-what = "The player as owner: milked with a bucket, bred with wheat, led on a lead, follows held wheat"
 
 [[wish]]
 name = "ring_the_calves"                 # estimate: not in behaviour.md
