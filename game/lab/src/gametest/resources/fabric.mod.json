@@ -7,6 +7,7 @@
   "entrypoints": {
     "fabric-gametest": ["brutalvanilla.lab.test.LabGameTest", "brutalvanilla.lab.test.HitShapeGameTest",
       "brutalvanilla.lab.test.ReviewGameTest", "brutalvanilla.lab.test.DonkeyGameTest",
+      "brutalvanilla.lab.test.CattleHerdGameTest",
       "brutalvanilla.lab.test.DomesticSheepGameTest", "brutalvanilla.lab.test.PlainsZebraGameTest",
       "brutalvanilla.lab.test.RedDeerGameTest"],
     "fabric-client-gametest": [
