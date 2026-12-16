@@ -8,7 +8,7 @@
     "fabric-gametest": ["brutalvanilla.lab.test.LabGameTest", "brutalvanilla.lab.test.HitShapeGameTest",
       "brutalvanilla.lab.test.ReviewGameTest", "brutalvanilla.lab.test.DonkeyGameTest",
       "brutalvanilla.lab.test.DomesticSheepGameTest", "brutalvanilla.lab.test.PlainsZebraGameTest",
-      "brutalvanilla.lab.test.RedDeerGameTest"],
+      "brutalvanilla.lab.test.RedDeerGameTest", "brutalvanilla.lab.test.CattleGameTest"],
     "fabric-client-gametest": [
       "brutalvanilla.lab.test.LabClientGameTest",
       "brutalvanilla.lab.test.LabExitClientGameTest",
