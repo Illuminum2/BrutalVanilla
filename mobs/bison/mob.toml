@@ -13,7 +13,7 @@ authors = ["raphael"]
 tools = "build.py with a coding agent"
 
 [hit]   # blocks: the hit parts besides the collision box (docs/mobs/hitboxes.md)
-head = { along = 0.95, bottom = 0.8, top = 1.5, width = 0.9, length = 0.9 }   # chin to horn tips
+head = { along = 1.05, bottom = 0.8, top = 1.5, width = 0.9, length = 1.2 }   # chin to horn tips, to the muzzle
 rump = { along = -0.7, bottom = 0.7, top = 1.45, width = 0.9, length = 0.6 }  # hindquarters to the back
 
 [animations]
