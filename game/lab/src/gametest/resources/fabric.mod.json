@@ -7,16 +7,19 @@
   "entrypoints": {
     "fabric-gametest": ["brutalvanilla.lab.test.LabGameTest", "brutalvanilla.lab.test.HitShapeGameTest",
       "brutalvanilla.lab.test.ReviewGameTest", "brutalvanilla.lab.test.DonkeyGameTest",
+      "brutalvanilla.lab.test.CattleHerdGameTest",
       "brutalvanilla.lab.test.DomesticSheepGameTest", "brutalvanilla.lab.test.PlainsZebraGameTest",
       "brutalvanilla.lab.test.RedDeerGameTest", "brutalvanilla.lab.test.CattleGameTest",
       "brutalvanilla.lab.test.HorseGameTest",
       "brutalvanilla.lab.test.MuskOxGameTest",
-      "brutalvanilla.lab.test.WoollyRhinocerosGameTest"],
+      "brutalvanilla.lab.test.WoollyRhinocerosGameTest",
+      "brutalvanilla.lab.test.NeedsGameTest"],
     "fabric-client-gametest": [
       "brutalvanilla.lab.test.LabClientGameTest",
       "brutalvanilla.lab.test.LabExitClientGameTest",
       "brutalvanilla.lab.test.LabEyesClientGameTest",
-      "brutalvanilla.lab.test.LabWorldClientGameTest"
+      "brutalvanilla.lab.test.LabWorldClientGameTest",
+      "brutalvanilla.lab.test.NeedsReloadClientGameTest"
     ]
   }
 }

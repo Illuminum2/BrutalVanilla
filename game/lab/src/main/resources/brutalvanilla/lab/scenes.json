@@ -175,5 +175,15 @@
     "questions": [
       {"id": "wakes", "text": "Did it sleep on while the wolf was far, and get up quickly when it came near?"}
     ]
+  },
+  {
+    "id": "herd-regroup",
+    "title": "Left behind by its herd",
+    "what": "The animal is rested and fed. Another of its kind stands twenty blocks ahead and does not move.",
+    "setup": ["auto morning", "herdmate 20", "behaves follow_herd", "wait 400"],
+    "questions": [
+      {"id": "follows", "text": "Did it soon turn and walk towards the other at an easy pace, without running?"},
+      {"id": "stops", "text": "Did it stop a little way short of the other, not walk right up to it, and then go on as before?"}
+    ]
   }
 ]

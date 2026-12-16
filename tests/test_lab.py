@@ -116,10 +116,12 @@ class LabTest(unittest.TestCase):
 
     def test_scenes_awaiting_a_response_the_mob_lacks_are_left_out(self):
         chosen, left_out = lab.own_scenes("behaviour", "cattle")
-        self.assertEqual([scene["id"] for scene in chosen], ["routine", "neighbour"])
-        chosen, _ = lab.own_scenes("behaviour", "woolly_rhinoceros")   # it has the clips, but not the responses
-        self.assertEqual([scene["id"] for scene in chosen], ["routine", "neighbour"])
+        self.assertEqual([scene["id"] for scene in chosen], ["routine", "neighbour", "herd-regroup"])
         self.assertIn("threat-wakes: the lab runs no threat response of cattle", left_out)
+        # it has the clips, but not the responses, and lives alone, so it does not regroup
+        chosen, left_out = lab.own_scenes("behaviour", "woolly_rhinoceros")
+        self.assertEqual([scene["id"] for scene in chosen], ["routine", "neighbour"])
+        self.assertIn("herd-regroup: the lab runs no regrouping of woolly_rhinoceros", left_out)
 
     def test_plan_hours_apply_to_full_routine(self):
         deer = lab.routine("red_deer", wake=True)

@@ -52,3 +52,27 @@ class GroundPlanTests(unittest.TestCase):
                     patch.object(bc, "load_toml", lambda p, c=changed: c if p == plan else load(p)), \
                     self.assertRaisesRegex(ValueError, f"bison/behaviour.toml {key}"):
                 ground_plan.compile_plan(ROOT, "bison")
+
+    def test_regrouping_comes_from_the_plan_and_its_archetype(self):
+        routines, _ = ground_plan.compile_plan(ROOT, "cattle")
+        self.assertEqual('new Follow("follow_herd", "walk", 0.6F, "trot", 12, 12, 24)', routines["follow_group"])
+        routines, _ = ground_plan.compile_plan(ROOT, "domestic_sheep")   # its own keep_within, sight good
+        self.assertEqual('new Follow("follow_herd", "walk", 0.7F, "run", 6, 6, 32)', routines["follow_group"])
+        routines, deferred = ground_plan.compile_plan(ROOT, "woolly_rhinoceros")
+        self.assertNotIn("follow_group", routines)
+        self.assertIn("follow_herd (social.form is alone)", deferred)
+
+    def test_regrouping_that_could_not_work_names_the_key(self):
+        plan = ROOT / "mobs/cattle/behaviour.toml"
+        load = bc.load_toml
+        for field, value, key in [
+            ("keep_within", 20, "behaviours.follow_herd.keep_within"),
+            ("starts", {"group_beyond": 30}, "behaviours.follow_herd.starts.group_beyond"),
+            ("starts", {"idle": True}, "behaviours.follow_herd.starts"),
+        ]:
+            changed = bc.load_toml(plan)
+            changed["behaviours"]["follow_herd"][field] = value
+            with self.subTest(key=key), \
+                    patch.object(bc, "load_toml", lambda p, c=changed: c if p == plan else load(p)), \
+                    self.assertRaisesRegex(ValueError, f"cattle/behaviour.toml {key}"):
+                ground_plan.compile_plan(ROOT, "cattle")
