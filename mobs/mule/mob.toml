@@ -12,6 +12,9 @@ palettes = ["red_deer_coat", "bear_muzzle", "badger_dark", "boar_bristle", "lynx
 authors = ["Illuminum2"]
 tools = "build.py with a coding agent"
 
+[hit]   # blocks: the hit parts besides the collision box (docs/mobs/hitboxes.md)
+head = { along = 0.9, bottom = 1.4, top = 2.1, width = 0.5, length = 1.2 }
+
 [animations]
 walk = "Careful four-beat walk, head level with a small nod; the long ears and the tail follow late"
 trot = "Two-beat diagonal trot, head steady, ears and tail bouncing; for hurrying or ridden at middle speed"
@@ -28,9 +31,9 @@ attack = "The kick when crowded: weight onto the forelegs, head down, ears back,
 rear = "Rises on the hind legs to throw an untamed rider, drops back"
 
 [play]
-graze = { loop = [1.5, 4.2], claims = ["head"] }
+graze = { loop = [1.5, 4.2], hit = { head = { bottom = 0.1, top = 0.95 } }, claims = ["head"] }
 attack = { claims = ["body", "hind_leg_right", "hind_leg_left", "hind_shin_right", "hind_shin_left", "tail", "ear_right", "ear_left"], marks = { hit = 0.45 } }
-sleep = { loop = [4.0, 10.0], hurry = { from = 11.6, to = 14.2, least = 1.2 }, claims = ["body", "neck", "head", "tail", "tail_hair", "ear_right", "ear_left", "front_leg_right", "front_leg_left", "front_shin_right", "front_shin_left", "hind_leg_right", "hind_leg_left", "hind_shin_right", "hind_shin_left"] }
+sleep = { loop = [4.0, 10.0], height = 1, hit = { head = { bottom = 0.5, top = 1 } }, hurry = { from = 11.6, to = 14.2, least = 1.2 }, claims = ["body", "neck", "head", "tail", "tail_hair", "ear_right", "ear_left", "front_leg_right", "front_leg_left", "front_shin_right", "front_shin_left", "hind_leg_right", "hind_leg_left", "hind_shin_right", "hind_shin_left"] }
 ear_flick = { every = [3, 10] }
 tail_swish = { every = [4, 12] }
 

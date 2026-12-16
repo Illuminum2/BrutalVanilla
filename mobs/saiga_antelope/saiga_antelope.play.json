@@ -231,7 +231,8 @@
         "from": 12.2,
         "to": 13.9,
         "least": 1.0
-      }
+      },
+      "height": 0.5
     },
     "leap": {
       "play": "action",

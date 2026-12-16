@@ -12,6 +12,9 @@ palettes = ["marmot_fur", "lynx_dark"]
 authors = ["raphael"]
 tools = "build.py with a coding agent"
 
+[hit]   # blocks: the hit parts besides the collision box (docs/mobs/hitboxes.md)
+head = { along = 0.65, bottom = 0.5, top = 1, width = 0.5, length = 0.85 }
+
 [animations]
 walk = "Lateral four-beat walk, head low, the heavy shoulders rolling, tail hanging"
 run = "The gallop of a chase, head low and forward, tail lifting"
@@ -31,9 +34,9 @@ warn = "Tail up and bristling, head low, ears forward, before driving another an
 young = "Cub: near-black and plain, with a large head and short legs"
 
 [play]
-whoop = { loop = [1.2, 4.8], claims = ["head"] }
-eat_ground = { loop = [1.0, 3.0], claims = ["head"] }
+whoop = { loop = [1.2, 4.8], hit = { head = { bottom = 0.1, top = 0.8 } }, claims = ["head"] }
+eat_ground = { loop = [1.0, 3.0], hit = { head = { bottom = 0, top = 0.75 } }, claims = ["head"] }
 attack = { claims = ["ear_right", "ear_left"], marks = { hit = 0.3 } }
-sleep = { loop = [3.0, 8.4], hurry = { from = 10.4, to = 13.2, least = 1.0 }, claims = ["body", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "ear_right", "ear_left"] }
+sleep = { loop = [3.0, 8.4], height = 0.5, hit = { head = { bottom = 0, top = 0.5 } }, hurry = { from = 10.4, to = 13.2, least = 1.0 }, claims = ["body", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "ear_right", "ear_left"] }
 ear_flick = { every = [3, 10] }
 sniff = { every = [6, 20] }

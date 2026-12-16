@@ -34,7 +34,7 @@ warn = { loop = [0.8, 2.5], claims = ["jaw", "tail", "ear_right", "ear_left"] }
 attack = { claims = ["jaw", "tail", "ear_right", "ear_left"], marks = { hit = 0.38 } }
 howl = { loop = [1.0, 3.9], claims = ["head", "jaw", "tail", "ear_right", "ear_left"] }
 eat_ground = { loop = [0.7, 2.7], claims = ["head", "jaw"] }
-sleep = { loop = [3.0, 7.8], hurry = { from = 9.9, to = 12.1, least = 1.0 }, claims = ["body", "head", "muzzle", "jaw", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "ear_right", "ear_left"] }
+sleep = { loop = [3.0, 7.8], height = 0.55, hurry = { from = 9.9, to = 12.1, least = 1.0 }, claims = ["body", "head", "muzzle", "jaw", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "ear_right", "ear_left"] }
 ear_flick = { every = [3, 10] }
 sniff = { every = [6, 20] }
 

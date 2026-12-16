@@ -6,6 +6,22 @@
     "height": 1.4,
     "width": 1.25
   },
+  "hit": {
+    "head": {
+      "along": 1.85,
+      "bottom": 0.2,
+      "top": 1.2,
+      "width": 1.1,
+      "length": 2.55
+    },
+    "rump": {
+      "along": -1.65,
+      "bottom": 0.1,
+      "top": 1.25,
+      "width": 1,
+      "length": 2.15
+    }
+  },
   "clips": {
     "swim": {
       "play": "gait",
@@ -142,7 +158,16 @@
         1.6,
         4.8
       ],
-      "with": []
+      "with": [],
+      "hit": {
+        "head": {
+          "along": 1.2,
+          "bottom": 3.05,
+          "top": 4.3,
+          "width": 1.1,
+          "length": 1.2
+        }
+      }
     },
     "tail_slap": {
       "play": "action",

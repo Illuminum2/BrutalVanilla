@@ -6,6 +6,15 @@
     "height": 1.2,
     "width": 1.4
   },
+  "hit": {
+    "head": {
+      "along": 1.15,
+      "bottom": 0.4,
+      "top": 1.2,
+      "width": 0.9,
+      "length": 1
+    }
+  },
   "clips": {
     "walk": {
       "play": "gait",
@@ -176,6 +185,16 @@
         "from": 11.5,
         "to": 14.0,
         "least": 1.0
+      },
+      "height": 0.95,
+      "hit": {
+        "head": {
+          "along": 1.15,
+          "bottom": 0.2,
+          "top": 0.95,
+          "width": 0.9,
+          "length": 1
+        }
       }
     },
     "warn": {
@@ -200,7 +219,16 @@
         1.0,
         2.0
       ],
-      "with": []
+      "with": [],
+      "hit": {
+        "head": {
+          "along": 1.15,
+          "bottom": 0.7,
+          "top": 1.7,
+          "width": 0.9,
+          "length": 1
+        }
+      }
     },
     "attack": {
       "play": "action",
@@ -266,7 +294,16 @@
         1.0,
         2.4
       ],
-      "with": []
+      "with": [],
+      "hit": {
+        "head": {
+          "along": 1.15,
+          "bottom": 0.35,
+          "top": 1.35,
+          "width": 0.9,
+          "length": 1
+        }
+      }
     },
     "roar": {
       "play": "action",
@@ -289,7 +326,16 @@
         1.0,
         2.8
       ],
-      "with": []
+      "with": [],
+      "hit": {
+        "head": {
+          "along": 1.15,
+          "bottom": 0.5,
+          "top": 1.5,
+          "width": 0.9,
+          "length": 1
+        }
+      }
     }
   }
 }
