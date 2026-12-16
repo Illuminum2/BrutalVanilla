@@ -12,6 +12,7 @@
     "fabric-client-gametest": [
       "brutalvanilla.lab.test.LabClientGameTest",
       "brutalvanilla.lab.test.LabExitClientGameTest",
+      "brutalvanilla.lab.test.LabEyesClientGameTest",
       "brutalvanilla.lab.test.LabWorldClientGameTest"
     ]
   }
