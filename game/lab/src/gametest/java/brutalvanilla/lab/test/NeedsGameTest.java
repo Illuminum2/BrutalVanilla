@@ -11,6 +11,8 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.storage.TagValueOutput;
@@ -56,6 +58,29 @@ public final class NeedsGameTest {
 					helper.assertTrue(first[0].equals("graze"), "the hungry donkey chose " + first[0]);
 					helper.assertTrue(first[1].equals("sleep"), "the tired horse chose " + first[1]);
 				})
+				.thenSucceed();
+	}
+
+	/**
+	 * Saved while answering a threat, it keeps its drives, senses the threat afresh after the load, and once that is
+	 * gone takes up the routine its drives ask for (#355). The response itself is not saved.
+	 */
+	@GameTest(structure = PAD, maxTicks = 700, padding = 32)
+	public void reloadedUnderThreatAnswersAgainThenRecovers(GameTestHelper helper) {
+		grass(helper);
+		LabAnimal ox = helper.spawnWithNoFreeWill(Species.MUSK_OX, CENTRE);
+		ox.automatic("day");
+		// Within the musk ox's alert and outside its warning.
+		Mob wolf = helper.spawnWithNoFreeWill(EntityTypes.WOLF, CENTRE.add(0, 0, 11));
+		LabAnimal[] copy = {null};
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(ox.behaviour().equals("alert"), "chose " + ox.behaviour()))
+				.thenExecute(() -> copy[0] = reload(helper, ox))
+				.thenWaitUntil(() -> helper.assertTrue(copy[0].behaviour().equals("alert"),
+						"after the load " + copy[0].behaviour() + ", " + copy[0].reason()))
+				.thenExecute(wolf::discard)
+				.thenWaitUntil(() -> helper.assertTrue(copy[0].behaviour().equals("graze"),
+						"not back to grazing: " + copy[0].behaviour() + ", " + copy[0].reason()))
 				.thenSucceed();
 	}
 

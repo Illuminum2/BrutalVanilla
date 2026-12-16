@@ -42,6 +42,20 @@ class GroundPlanTests(unittest.TestCase):
         _, deferred = ground_plan.compile_plan(ROOT, "donkey")
         self.assertEqual({"bray", "bray_at_threat"}, set(deferred))
 
+    def test_call_at_a_threat_does_not_hold_back_the_responses(self):
+        plan = ROOT / "mobs/bison/behaviour.toml"
+        changed = bc.load_toml(plan)
+        changed["behaviours"]["snort"] = {"template": "call", "call": {"action": "alert"},
+                                          "starts": {"threat_within": 12}}
+        load = bc.load_toml
+        with patch.object(bc, "load_toml", lambda p: changed if p == plan else load(p)):
+            routines, deferred = ground_plan.compile_plan(ROOT, "bison")
+        self.assertIn("threats", routines)
+        self.assertIn("snort", deferred)
+        _, deferred = ground_plan.compile_plan(ROOT, "donkey")
+        self.assertIn("bray_at_threat", deferred)
+        self.assertIn("threat responses (wait for flee)", deferred)
+
     def test_unsupported_threat_key_names_the_mob_and_key(self):
         plan = ROOT / "mobs/bison/behaviour.toml"
         load = bc.load_toml

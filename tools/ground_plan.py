@@ -38,7 +38,8 @@ def compile_plan(root, mob):
     quote = json.dumps
     behaviours = bc.merged_behaviours(plan, vocab)
     # Threat responses run together or not at all: a flee the routine cannot run defers the alert that hands over to it.
-    threats = {n for n, b in behaviours.items() if b.get("template") in THREAT or any(
+    # A call at a threat only adds its sound, so it is deferred on its own.
+    threats = {n for n, b in behaviours.items() if b.get("template") in THREAT or b.get("template") != "call" and any(
         vocab.conditions.get(t, {}).get("group") == "threat" for t in tests_in(b.get("starts", {})))}
     run_threats = all(behaviours[n].get("template") in THREAT for n in threats)
     threat = {}
