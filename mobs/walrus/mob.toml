@@ -12,14 +12,17 @@ palettes = ["walrus_skin", "boar_tusk", "boar_bristle"]
 authors = ["AntonGschwendtner"]
 tools = "build.py with a coding agent"
 
+[hit]   # blocks: the hit parts besides the collision box (docs/mobs/hitboxes.md)
+head = { along = 1.15, bottom = 0.4, top = 1.2, width = 0.9, length = 1 }
+
 [play]
 eat_ground = { loop = [1.2, 3.0], claims = ["head", "jaw"] }
-sleep = { loop = [3.5, 9.5], hurry = { from = 11.5, to = 14.0, least = 1.0 }, claims = ["body", "body_rear", "head", "jaw", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "hind_flipper_right", "hind_flipper_left"] }
-warn = { loop = [1.0, 2.0], claims = ["body", "head", "jaw"] }
+sleep = { loop = [3.5, 9.5], height = 0.95, hit = { head = { bottom = 0.2, top = 0.95 } }, hurry = { from = 11.5, to = 14.0, least = 1.0 }, claims = ["body", "body_rear", "head", "jaw", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "hind_flipper_right", "hind_flipper_left"] }
+warn = { loop = [1.0, 2.0], hit = { head = { bottom = 0.7, top = 1.7 } }, claims = ["body", "head", "jaw"] }
 attack = { claims = ["head"], marks = { hit = 0.55 } }
 haul_out = { claims = ["body", "body_rear", "head", "front_leg_right", "front_leg_left"] }
-scratch = { loop = [1.0, 2.4], claims = ["body", "head", "front_leg_right", "front_leg_left"] }
-roar = { loop = [1.0, 2.8], claims = ["head", "jaw"] }
+scratch = { loop = [1.0, 2.4], hit = { head = { bottom = 0.35, top = 1.35 } }, claims = ["body", "head", "front_leg_right", "front_leg_left"] }
+roar = { loop = [1.0, 2.8], hit = { head = { bottom = 0.5, top = 1.5 } }, claims = ["head", "jaw"] }
 sniff = { every = [8, 25] }
 
 [forms]
