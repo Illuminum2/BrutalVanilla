@@ -19,7 +19,8 @@
     "questions": [
       {"id": "box", "text": "Has the box come down with it, so that it fits the lying body rather than staying at standing height or cutting into the body?"},
       {"id": "box-ends", "text": "Have the two orange boxes come down with the head and the rump, none of them sticking up above the lying body?"},
-      {"id": "pose", "text": "Does the sleeping pose look right, with no twitches and no visible jump where its movement repeats?"}
+      {"id": "pose", "text": "Does the sleeping pose look right, with no twitches and no visible jump where its movement repeats?"},
+      {"id": "eyes", "text": "Do its eyes stay shut the whole time it sleeps, without blinking open?"}
     ]
   },
   {
@@ -37,7 +38,8 @@
     "what": "The animal falls asleep and is woken in a hurry two seconds later. Replay the scene to watch it again.",
     "setup": ["stand", "start sleep", "wait hold", "wait 40", "hurry"],
     "questions": [
-      {"id": "quick", "text": "Did it get up quickly yet still naturally, without snapping into the standing pose?"}
+      {"id": "quick", "text": "Did it get up quickly yet still naturally, without snapping into the standing pose?"},
+      {"id": "eyes", "text": "Did its eyes open as it got up, and does it blink now and then once standing?"}
     ]
   },
   {

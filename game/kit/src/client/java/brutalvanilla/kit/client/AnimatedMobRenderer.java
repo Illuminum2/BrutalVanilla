@@ -1,7 +1,9 @@
 package brutalvanilla.kit.client;
 
 import brutalvanilla.anim.AnimRig;
+import brutalvanilla.anim.Clip;
 import brutalvanilla.kit.AnimatedMob;
+import brutalvanilla.kit.MobAnimation.Phase;
 import java.util.Map;
 import java.util.Set;
 import net.minecraft.client.animation.AnimationDefinition;
@@ -22,7 +24,8 @@ import org.jspecify.annotations.Nullable;
  * resulting frame into the render state, with the ear lock: a game-driven adder that turns the ears towards the
  * entity the server names, fading in and out over {@link #EAR_FADE} with its yaw eased on the entity (render states
  * are shared between entities); while it has weight it locks the ears for the player (no ear gesture starts, a
- * running one fades). With a blink texture the mob blinks ({@link #isBlinking}).
+ * running one fades). With a blink texture the mob blinks ({@link #isBlinking}), and keeps its eyes shut while it
+ * holds its {@value #SLEEP} action ({@link #eyesShut}).
  *
  * <p>With {@link #showHitShapes} on, it outlines the mob's collision box and hit parts each frame, without the
  * debug key; off by default.
@@ -32,6 +35,8 @@ public class AnimatedMobRenderer<T extends AnimatedMob> extends MobRenderer<T, A
 	/** Each window of this many ticks has one blink, starting in its first {@link #BLINK_START_SPREAD} ticks. */
 	private static final int BLINK_CYCLE = 100;
 	private static final int BLINK_START_SPREAD = 60;
+	/** The action asleep; other low poses (wallow, rest) blink as usual. */
+	private static final String SLEEP = "sleep";
 	private static final int COLLISION_BOX_COLOUR = 0xFF40E0FF;
 	private static final int HIT_PART_COLOUR = 0xFFFF9020;
 	private static boolean hitShapesShown;
@@ -81,7 +86,8 @@ public class AnimatedMobRenderer<T extends AnimatedMob> extends MobRenderer<T, A
 				entity.walkSpeed(partialTicks),
 				state.earLock > 0 ? earLocks : 0L,
 				state.frame);
-		state.blinking = blinkTexture != null && isBlinking(entity.getId(), entity.tickCount);
+		state.blinking = blinkTexture != null
+				&& eyesShut(entity.action(), entity.phase(), entity.getId(), entity.tickCount);
 		if (hitShapesShown) {
 			outlineHitShapes(entity, partialTicks);
 		}
@@ -108,6 +114,14 @@ public class AnimatedMobRenderer<T extends AnimatedMob> extends MobRenderer<T, A
 	@Override
 	public Identifier getTextureLocation(AnimatedRenderState state) {
 		return state.blinking && blinkTexture != null ? blinkTexture : texture;
+	}
+
+	/**
+	 * Whether a mob's eyes are shut at {@code tick}: through the hold of its {@value #SLEEP} action, else while it
+	 * blinks. A release, hurry or cut ends the hold, so the eyes open as it wakes.
+	 */
+	public static boolean eyesShut(@Nullable Clip action, Phase phase, int entityId, int tick) {
+		return phase == Phase.HOLD && action != null && SLEEP.equals(action.name()) || isBlinking(entityId, tick);
 	}
 
 	/** Whether a mob blinks at {@code tick}: one blink of 3 or 4 ticks per cycle, spread by entity id. */
