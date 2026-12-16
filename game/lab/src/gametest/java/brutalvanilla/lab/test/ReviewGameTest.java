@@ -8,6 +8,7 @@ import brutalvanilla.lab.Species;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -377,6 +378,33 @@ public final class ReviewGameTest {
 					review.close();
 				})
 				.thenSucceed();
+	}
+
+	/** The zebra (rests at any hour) and the red deer (by day) have their own scenes: {@code routine} rests at night. */
+	@GameTest(structure = PAD, maxTicks = 4800, padding = THREAT_PADDING)
+	public void zebraAndDeerRestAtTheirOwnHours(GameTestHelper helper) {
+		Path folder = folder("rest-hours");
+		try (InputStream scenes = ReviewGameTest.class.getResourceAsStream("rest-hours-scenes.json")) {
+			Files.copy(scenes, folder.resolve("scenes.json"));
+		} catch (IOException e) {
+			throw new UncheckedIOException(e);
+		}
+		Review review = new Review(helper.getLevel(), helper.absolutePos(CENTRE), folder);
+		helper.assertTrue(review.view().scenes().error() == null, "scene file: " + review.view().scenes().error());
+		helper.onEachTick(() -> {
+			review.tick();
+			Review.View view = review.view();
+			helper.assertTrue(review.failure() == null, "given up: " + review.failure());
+			if (!view.setUp()) {
+				return;
+			}
+			if (view.scene().number() < view.scene().count()) {
+				review.next();
+				return;
+			}
+			review.close();
+			helper.succeed();
+		});
 	}
 
 	private static final String SCENES_ENV = "LAB_SCENES";
