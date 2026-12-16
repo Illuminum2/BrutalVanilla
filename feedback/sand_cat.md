@@ -20,6 +20,7 @@
   would not have produced.
 - `ascii --stats` and `ascii --cube skull --face north` checked the face and the colour count
   without a picture each time.
+- Update 1: the domestic cat's update for #253 (PR #300) was a near-exact recipe: the same table with duty 0.22 and `RUN_SWING = 34` gave stride 1.36 blocks on the first build, and the cycle followed as stride / plan speed (0.186 s). `behaviour_check.py speeds` went from 2.15 to 7.30 blocks/s (factor 3.4 -> 1.0); the contributor shipped at the first hand-over.
 
 ## What did not work
 
@@ -37,6 +38,7 @@
   approach; the owner must resolve that overlap at merge. Clip notes for the clips copied from it
   (walk, stalk, pounce, groom, eat_ground, run, sleep) were not extended here, since the cat's
   branch adds or changes the same files.
+- Update 1: `measure --animation run` again read the right hind foot as down at 0.55 (the fore foot's touchdown) at duty 0.22 and printed a false slide of 4.43 texels, the problem the domestic cat's update filed (`feedback/domestic_cat-measure-misreads-short-duty.md`, PR #300). Rebuilding main's build.py with today's tools also changes the textures' bytes and a few listen, sleep and groom keys, so the bbmodel diff is not only the update's change; rebuilding main's script into the same file showed only `run` differs from that.
 
 ## Tips and tricks
 
@@ -55,6 +57,7 @@
   to each side; nose to the ground reads as sniffing (docs/mobs/clips/listen.md).
 - A reviewer note whose sketch places a part (here 1x1 tufts) is easiest to place with the
   sketch's cube coordinates: they are `attach` positions in `build.py` terms.
+- Update 1: to check a short-duty gallop's feet, load build.py with its folder on `sys.path` (it imports texture), call `build(form)`, and pass the model with the real table to `gait.contacts(m, 'run', table, stride)`; for `joints.report` pass `m.read()`, not the builder model. The kitten's stride (0.99 blocks) comes from `gait.read_stride` over the three legs `measure` reads right.
 
 ## Problems found
 
@@ -65,3 +68,4 @@
 - `docs/mobs/clips/alert.md` says not to key a head turn because the game turns the head to a
   noise; a listening scan to both sides is a reasonable exception, but the guide has no word on
   when a scan is fine. Recorded in `listen.md`.
+- Update 1: no CHECK in `joints` for the run in either form; feet while down slide at most 0.08 texels (kitten 0.10) and sink at most 0.05. Playing the run in the game at 7.3 blocks/s (5.4 bounds a second) is left for the owner's lab.
