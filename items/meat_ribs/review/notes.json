@@ -1,0 +1,239 @@
+{
+  "events": [
+    {
+      "at": "2026-12-14T07:16:19Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "concept"
+    },
+    {
+      "at": "2026-12-14T07:54:46Z",
+      "committed": "2026-12-14T07:55:03Z",
+      "kind": "ship",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "icon"
+    }
+  ],
+  "mob": "meat_ribs",
+  "next": 5,
+  "notes": [
+    {
+      "camera": null,
+      "created": "2026-12-14T07:22:17Z",
+      "model": null,
+      "number": 1,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-14T07:18:45Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Yes, add them"
+              ],
+              "text": ""
+            },
+            "header": "New ramps",
+            "kind": "single",
+            "options": [
+              {
+                "description": "Keep them; I can still change single ones by note",
+                "label": "Yes, add them",
+                "recommended": true
+              },
+              {
+                "description": "Tell me in Other what to change first",
+                "label": "No",
+                "recommended": false
+              }
+            ],
+            "question": "Only bison had flesh ramps so far. I made 32 new ones (meat_<animal>_raw and _cooked, 5 shades each) from the middle shades in the meat guide, with bison's ramp as the template; beef and pork sit at the vanilla beef and porkchop anchors. You see them as swatches under each member on the Icon tab. May I add them to style/palettes?"
+          },
+          {
+            "answer": {
+              "picked": [
+                "No rim"
+              ],
+              "text": ""
+            },
+            "header": "Rim",
+            "kind": "single",
+            "options": [
+              {
+                "description": "As now: the edges are shaded by light from the top left, like vanilla beef",
+                "label": "No rim",
+                "recommended": true
+              },
+              {
+                "description": "One texel of the darkest step around the outline",
+                "label": "Darker rim",
+                "recommended": false
+              }
+            ],
+            "question": "Vanilla meats have no dark outline around the sprite; the style guide has no rule for a sprite's rim yet. Should the ribs get a darker rim?"
+          },
+          {
+            "answer": {
+              "picked": [
+                "Fine as is"
+              ],
+              "text": ""
+            },
+            "header": "Similar members",
+            "kind": "single",
+            "options": [
+              {
+                "description": "They follow the guide's colours; the item name tells them apart",
+                "label": "Fine as is",
+                "recommended": true
+              },
+              {
+                "description": "I push the closest pairs further apart in hue and lightness",
+                "label": "Spread them apart",
+                "recommended": false
+              }
+            ],
+            "question": "Most animals are dark red meats, as the guide's table says, so many raw members look nearly alike in a slot (check warns e.g. rhino vs woolly rhino, venison vs reindeer). Is that fine for now?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-14T07:22:28Z",
+        "change": null,
+        "text": "Kept as answered: the 32 new flesh ramps are added to style/palettes with a row each in its README; no rim; the similar dark red members stay as they are."
+      },
+      "stage": "icon",
+      "status": "accepted",
+      "text": ""
+    },
+    {
+      "camera": null,
+      "created": "2026-12-14T07:32:12Z",
+      "model": null,
+      "number": 2,
+      "page_lang": "en",
+      "point": null,
+      "reply": {
+        "at": "2026-12-14T07:32:47Z",
+        "change": "5f6907ecb9b9",
+        "text": "Redrew the shared drawing (every member changes): the four bones now have different lengths (tips at rows 2, 3, 4 and 5) and become single bone lines (bone step 1) inside the meat at x 4, 7, 10, 13 instead of full columns; the meat bulges up between them (flesh steps 3-4); marbling texels of fat step 3 at (12,7), (3,8), (9,9), (5,10), (2,12); the lower edge is a ragged fat rim (fat steps 1-2). Cooked: the crust follows the new upper edge."
+      },
+      "stage": "icon",
+      "status": "accepted",
+      "text": "make it a bit more natural and detailed",
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "icon"
+      }
+    },
+    {
+      "camera": null,
+      "created": "2026-12-14T07:33:51Z",
+      "model": null,
+      "number": 3,
+      "page_lang": "en",
+      "point": null,
+      "reply": {
+        "at": "2026-12-14T07:34:04Z",
+        "change": null,
+        "text": "Asked two questions on the page (what looks wrong, which layout) so the next drawing changes the right thing."
+      },
+      "stage": "icon",
+      "status": "accepted",
+      "text": "it look worse make it better",
+      "view": {
+        "playing": false,
+        "sheet": false,
+        "tab": "icon"
+      }
+    },
+    {
+      "camera": null,
+      "created": "2026-12-14T07:34:47Z",
+      "model": null,
+      "number": 4,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-14T07:34:04Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Bones look like a fence",
+                "Meat looks messy",
+                "The first version was better"
+              ],
+              "text": ""
+            },
+            "header": "What is wrong",
+            "kind": "multiple",
+            "options": [
+              {
+                "description": "Too long, too straight, too evenly spaced",
+                "label": "Bones look like a fence",
+                "recommended": false
+              },
+              {
+                "description": "The marbling and bone lines inside the meat are noise at 16x16",
+                "label": "Meat looks messy",
+                "recommended": false
+              },
+              {
+                "description": "The rack's outline or how it lies in the slot",
+                "label": "Shape / layout",
+                "recommended": false
+              },
+              {
+                "description": "Go back to it and improve from there",
+                "label": "The first version was better",
+                "recommended": false
+              }
+            ],
+            "question": "So I change the right thing: what looks worse in the current ribs? Pick all that apply."
+          },
+          {
+            "answer": {
+              "picked": [
+                "Flat rack, diagonal"
+              ],
+              "text": ""
+            },
+            "header": "Layout",
+            "kind": "single",
+            "options": [
+              {
+                "description": "Short bone ends sticking out above a slab of meat",
+                "label": "Bones up (as now)",
+                "recommended": false
+              },
+              {
+                "description": "A BBQ-style rack lying from lower left to upper right, the bones across it, ends peeking out on both long edges",
+                "label": "Flat rack, diagonal",
+                "recommended": true
+              },
+              {
+                "description": "A curved rack like a rib cage section, bones fanning out",
+                "label": "Curved arc",
+                "recommended": false
+              }
+            ],
+            "question": "Which layout should the ribs have?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-14T07:38:37Z",
+        "change": "6d88835239f4",
+        "text": "Redrew the whole drawing (every member) as a flat rack lying from the lower left to the upper right, cleaner like the first version: four ribs, each a single bone column that peeks out 2 texels above (bone steps 4 and 3) and 1 below (bone step 1); on the meat each rib is a ridge of flesh steps 4-3 with a darker groove (flesh steps 2-1) right of it; no marbling or bone lines inside the meat; a fat rim (fat step 2) along the lower edge. Cooked: crust (browning step 2) on the top texel of each ridge and meat block."
+      },
+      "stage": "icon",
+      "status": "accepted",
+      "text": ""
+    }
+  ]
+}

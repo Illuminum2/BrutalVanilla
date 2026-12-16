@@ -1,0 +1,95 @@
+{
+  "events": [
+    {
+      "at": "2026-12-14T07:56:49Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "concept"
+    },
+    {
+      "at": "2026-12-14T07:58:49Z",
+      "committed": "2026-12-14T07:59:14Z",
+      "kind": "ship",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "icon"
+    }
+  ],
+  "mob": "meat_breast",
+  "next": 2,
+  "notes": [
+    {
+      "camera": null,
+      "created": "2026-12-14T07:57:45Z",
+      "model": null,
+      "number": 1,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-14T07:57:38Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Yes"
+              ],
+              "text": ""
+            },
+            "header": "Flesh ramps",
+            "kind": "single",
+            "options": [
+              {
+                "description": "add the four ramps",
+                "label": "Yes",
+                "recommended": true
+              },
+              {
+                "description": "say how in Other",
+                "label": "Change them",
+                "recommended": false
+              }
+            ],
+            "question": "Four new flesh ramps, 5 shades each, darkest first. Capercaillie raw (dark red, a little cooler than bison): 340e18 611a27 8f2833 b53638 cd5e56. Capercaillie cooked (dark brown): 271511 42261f 5e382c 784c3a 956046. Ostrich raw (beef red, a step darker than beef): 3e0f13 71191c a72925 d13e2e d9725e. Ostrich cooked (mid brown): 2b1712 4b2b20 6c402d 88543a a86d48. Fat, skin and browning use the existing shared ramps (meat_fat_yellow, meat_fat_cooked, meat_skin_bird, meat_browning). OK to add them?"
+          },
+          {
+            "answer": {
+              "picked": [
+                "Shadow side only"
+              ],
+              "text": ""
+            },
+            "header": "Rim",
+            "kind": "single",
+            "options": [
+              {
+                "description": "darker rim on the lower and right edges, as fang and horn",
+                "label": "Shadow side only",
+                "recommended": true
+              },
+              {
+                "description": "a dark rim on every edge",
+                "label": "All round",
+                "recommended": false
+              },
+              {
+                "description": "",
+                "label": "No rim",
+                "recommended": false
+              }
+            ],
+            "question": "Should the sprite get a darker rim like its vanilla neighbours?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-14T07:58:44Z",
+        "change": "1ae052a64b8f",
+        "text": "Added the four ramps (style/palettes, with rows in the README) and drew a dark rim on the shadow side only. Cooked ostrich was later lightened to 321c15 563325 7b4b32 9c6340 b98055 so it stays apart from cooked capercaillie."
+      },
+      "stage": "icon",
+      "status": "resolved",
+      "text": ""
+    }
+  ]
+}

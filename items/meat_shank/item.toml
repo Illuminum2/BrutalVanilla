@@ -1,0 +1,33 @@
+id = "meat_shank"
+name = "Shank"
+what = "A cross-cut slice of a large animal's lower leg, raw or cooked: food dropped by the animal"
+neighbours = ["beef", "bone"]
+parts = ["icon"]
+stage = "icon"
+palettes = ["meat_beef_raw", "meat_beef_cooked", "meat_bison_raw", "meat_bison_cooked", "meat_moose_raw", "meat_moose_cooked", "meat_giraffe_raw", "meat_giraffe_cooked", "meat_hippo_raw", "meat_hippo_cooked", "meat_elephant_raw", "meat_elephant_cooked", "meat_mammoth_raw", "meat_mammoth_cooked", "meat_rhino_raw", "meat_rhino_cooked", "meat_woolly_rhino_raw", "meat_woolly_rhino_cooked", "meat_fat_white", "meat_fat_yellow", "meat_fat_cooked", "meat_bone", "meat_browning"]
+authors = ["MaxLettner"]
+tools = "icon.py with a coding agent"
+
+ids = "{state}_{source}_shank"
+mob_axis = "source"
+
+[roles]
+flesh = "meat_beef_raw"
+fat = "meat_fat_white"
+bone = "meat_bone"
+crust = "meat_browning"
+
+[axes.source]
+cattle = { word = "beef", flesh = "meat_beef_raw", cooked = "meat_beef_cooked" }
+bison = { word = "bison", flesh = "meat_bison_raw", fat = "meat_fat_yellow", cooked = "meat_bison_cooked" }
+moose = { word = "moose", flesh = "meat_moose_raw", cooked = "meat_moose_cooked" }
+reticulated_giraffe = { word = "giraffe", flesh = "meat_giraffe_raw", fat = "meat_fat_yellow", cooked = "meat_giraffe_cooked" }
+common_hippopotamus = { word = "hippo", flesh = "meat_hippo_raw", cooked = "meat_hippo_cooked" }
+african_bush_elephant = { word = "elephant", flesh = "meat_elephant_raw", fat = "meat_fat_yellow", cooked = "meat_elephant_cooked" }
+woolly_mammoth = { word = "mammoth", flesh = "meat_mammoth_raw", cooked = "meat_mammoth_cooked" }
+white_rhinoceros = { word = "rhino", flesh = "meat_rhino_raw", cooked = "meat_rhino_cooked" }
+woolly_rhinoceros = { word = "woolly_rhino", flesh = "meat_woolly_rhino_raw", cooked = "meat_woolly_rhino_cooked" }
+
+[axes.state]
+raw = { word = "" }
+cooked = { flesh = "@cooked", fat = "meat_fat_cooked" }

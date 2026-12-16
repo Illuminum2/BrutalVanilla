@@ -1,10 +1,12 @@
 # Feedback: goblin
 
 - Agent: Claude Code, Claude Opus 5.5
-- Sessions: update 1: 3 (the first version was shipped without a feedback note); the third moved the animations to the layers and the black skin to a coat, working alone from the owner's brief
-- Rounds: update 1: no notes; one question answered (the taunt's name), shipped after the second session's handover; the layers pass had no review page and no notes
+- Sessions: update 2: 1; update 1: 3 (the first version was shipped without a feedback note); the third moved the animations to the layers and the black skin to a coat, working alone from the owner's brief
+- Rounds: update 2: no notes; update 1: no notes; one question answered (the taunt's name), shipped after the second session's handover; the layers pass had no review page and no notes
 
 ## What worked well
+
+- Update 2: one change to the run's swing, duty and length (48, 0.3, 0.34 s) reached 5.87 blocks/s at the first build; the #269 selector check, `measure --animation run`, `gait.contacts` and a `joints.report` diff against HEAD answered it in numbers, and the contributor shipped without notes.
 
 - Update 1: `joints <id> --animation <name>` gave every arm that sank into the head or chest with its time and point, so each was fixed in one pose.
 - Update 1: asking for the taunt's name with a `--question` (`warn` exists and means the same) cost the contributor one click and kept `style/animations.toml` unchanged.
@@ -14,6 +16,8 @@
 
 ## What did not work
 
+- Update 2: `measure --model` accepts only the card's own models, so the old run's feet had to be measured with `gait.contacts` on a copy of HEAD's bbmodel.
+
 - Update 1: building and checking is slow, over a minute with ten animations ([goblin-curve-fit-is-slow.md](goblin-curve-fit-is-slow.md)).
 - Update 1: nothing in the tools says what a sitting or lying mob rests on. The first version sat propped up on its hands with its backside 1.3 texels in the air, and the lowest point of the whole mob was still exactly 0. `measure` prints foot heights only; the lowest point of every part would have shown it.
 - Update 1: `joints` marks the club as a gap with `CHECK` (up to 10 texels) in every animation in which it is laid down on purpose.
@@ -22,6 +26,8 @@
 - Update 1: a loop section's ends on a peak of a motion read as a large seam kink though the loop is continuous ([goblin-seam-kink-at-a-peak.md](goblin-seam-kink-at-a-peak.md)).
 
 ## Tips and tricks
+
+- Update 2: the run's body sway had its wave periods written as numbers (0.3, 0.6 s); tie them to the clip length so a new length keeps one sway per stride.
 
 - Update 1: check sitting and lying poses part by part: the part that should carry the weight must be at 0, not just any part.
 - Update 1: to lie down without a slide, hold the edge the body rests on still from one sample to the next and take the place where it ends as the sleep pose's place (`grounded()` in `mobs/goblin/build.py`). A lying position blended in directly slides by several texels.
@@ -33,6 +39,8 @@
 - Update 1: to join an old three-clip sleep, keep its poses and times and only move the parts of the way out around the getting up; the joins are then the old clips' own end poses.
 
 ## Problems found
+
+- Update 2: `behaviour_check` warns that warn and eat_held have no mark sound; both were there before and are not part of this update.
 
 - Update 1: the card still has the old `[variants]` table; that is #61, not part of this update.
 - Update 1: `check` warns that the face (skull north) has 8 colours, one over the limit. The texture is the approved one and was not touched. (Fixed in the layers pass: two texels from shade 5 to 4.)

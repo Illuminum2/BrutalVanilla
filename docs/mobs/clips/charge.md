@@ -55,6 +55,17 @@ RUSH = {"body": (3, 0.0), "tail": (18, 0.15), "tail_fin": (24, 0.30)}
 - Sweeping the pectorals back and also raising them (z) pushed their
   root a texel into the body; the sweep alone stayed within 1 texel.
 
+## A trunk and tusks
+
+An elephant's real charge (not the mock charge, which is `warn`), from
+memory: the ears flat back, the trunk curled under out of the way, the
+head low with the tusks forward. Woolly mammoth (2026-12): the run's
+footfall table, swing and period keyed again under `charge`, so the game
+fades between them; head held at -14, trunk segments curled back (-10,
+-45, -50, -20 from root to tip) with a small swing, tail up at -40. The
+copied legs measure the same feet as the run (slide 0.14, sink 0.12
+texel).
+
 ## What went wrong before
 
 - **Not played by distance** (woolly rhinoceros, 2026-12): the

@@ -68,6 +68,10 @@ From memory of big cats: it lies on its belly over the kill like a
 sphinx, the forepaws round it, and tears with tugs up and back, the head
 tilted to shear with the side teeth.
 
+Dire wolf (2026-12): From general knowledge of wolves and cats: the animal stands braced over
+the food, the front lowered, the head down; it bites, then tears with a
+tug of the head back and up, often twisted to shear with the side teeth.
+
 ## Shape
 
 **The bears'**, 4.4 s: down to the eating pose by 0.8 s, hold to 3.6 s
@@ -242,6 +246,20 @@ The sabre-toothed tiger's, 6.0 s (after the tiger's in PR #124):
 eat_ground = { loop = [1.8, 3.8], claims = ["body", "head", "jaw", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left"] }
 ```
 
+Dire wolf (2026-12): The dire wolf's, 3.6 s, legs planted: the body tipped 6 degrees nose
+down about the hind hips, the head down 58 with a position offset down
+and forward (`rot(-58) + pos(0, -2.2, -2.6)`; without the offset it
+sank 1.3 texels into the chest). The hold 0.7 to 2.7 s is two tugs.
+
+```python
+tug = lambda period, amount: lambda t: amount * (1 - np.cos(2 * np.pi * (t - 0.7) / period)) / 2
+t.add("head", "rotation", x=between(tug(1.0, 12), 0.7, 2.7, fade=0.05), z=between(wave(6, 1.0, -0.7), 0.7, 2.7, fade=0.2))
+t.add("jaw", "rotation", x=between(tug(0.5, -14), 0.7, 2.7, fade=0.05))
+```
+
+- A `1 - cos` shape starts and ends each tug with no offset and no
+  speed, so the loop section's seam is smooth.
+
 ## What went wrong before
 
 - **A form's head angle** (domestic cat kitten, 2026-12): the adult's
@@ -310,6 +328,25 @@ Nothing yet from a reviewer.
   form with a scaled pose, give the lying head one fixed height of its
   own instead of the adult's lift scaled or added to.
 
+Dire wolf (2026-12): - **A faded sine at the seam** (dire wolf, 2026-12): the head's
+  `wave(7, 1.0) + 7` faded in and out at the hold's ends kinked the seam
+  by 19.6 degrees per second; the `1 - cos` tug brought it to 7.4.
+- **Lowering the chest draws the front legs in** (dire wolf): the body
+  tipped 9 degrees about the hind hips pushed the planted front legs
+  2.4 texels into the chest; 4 degrees and a longer reach of the head
+  keep them under a texel.
+- **The head in the chest during the tugs** (dire wolf, note 10): with
+  the head 1.6 forward the tug back and the twist put the back of the
+  skull 0.6 texel into the chest (1.6 with the rest overlap). The head
+  2.6 forward (0.07) and the body 6 degrees down, which the contributor
+  asked for; the front legs' tops then go 1.36 into the chest, hidden
+  inside it.
+- **The lowered head looks cut off** (dire wolf, note 11): with the head
+  2.6 forward its flat back showed with nothing behind it. A neck filler
+  of its own (6x6x5, hidden in the chest's front, pivot at its back top
+  middle), `neck=rot(-36) + pos(0, -0.2, -1.4)` in the feeding pose,
+  fills it: neck to head gap 0, new penetration 0.96 at most.
+
 ## Examples
 
 None the owner has called good yet. The domestic cat's
@@ -326,3 +363,6 @@ cat's (`mobs/domestic_cat/build.py`, `eat_ground`).
 
 The lynx's and the ocelot's (2026-12), neither called good by the owner
 yet.
+
+Dire wolf (2026-12): None the owner has called good yet. The lynx's (`mobs/eurasian_lynx`)
+crouches; the dire wolf's (`mobs/dire_wolf/build.py`) stands braced.

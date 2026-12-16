@@ -70,3 +70,9 @@ and 8 down while the jaw snaps shut by 0.48 s, ease `in` (`marks = { hit
 = 0.48 }`, `travel = { forward = 0.5, from = 0.3, to = 0.48 }`). Head,
 jaw and ears only.
 The white shark's bite (2026-12), 1.5 s: snout up 10 degrees and jaw open 30 by 0.3 s, the snap with ease `in` at 0.42 s (`marks = { hit = 0.42 }`, `travel` 1 block from 0.3 to 0.42), then two saws of the head (8 degrees, the body 4 against it) and a `settle` back to rest. Keys head, jaw and body only, so it plays over `swim`; a pitched head turns its top back edge up to a texel into the trunk, unseen inside it.
+
+The mule's hind kick (2026-12), 1.5 s: a gather to 0.25 s (body 4
+degrees nose-down about the shoulders, hind legs forward 12), the lash
+to 0.45 s, ease `in` (body 12 nose-down, both hind legs back 50, hocks
+straight, ears back), held to 0.7 s, back by 1.3 s; front legs planted,
+`marks = { hit = 0.45 }`. It needs the body, so no gait under it.

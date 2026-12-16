@@ -123,6 +123,24 @@ class LabTest(unittest.TestCase):
         self.assertEqual([scene["id"] for scene in chosen], ["routine", "neighbour"])
         self.assertIn("herd-regroup: the lab runs no regrouping of woolly_rhinoceros", left_out)
 
+    def test_plan_hours_apply_to_full_routine(self):
+        deer = lab.routine("red_deer", wake=True)
+        self.assertIn("auto tired", deer)
+        self.assertEqual(deer[-2:], ["auto night", "expect awake"])
+        self.assertEqual(lab.routine("donkey", wake=True)[-2:], ["auto morning", "expect awake"])
+        horse = lab.routine("horse", wake=True)
+        self.assertNotIn("auto morning", horse)
+        self.assertEqual(horse[-1], "expect awake")
+        self.assertGreaterEqual(sum(int(s.split()[1]) for s in horse if s.startswith("wait ")) + 600, 120 * 20)
+
+    def test_shapes_report_shows_effective_heights(self):
+        code, out = run("shapes")
+        self.assertEqual(code, 0)
+        bison = next(line for line in out.splitlines() if line.startswith("bison "))
+        self.assertIn("parts=custom", bison)
+        self.assertIn("sleep=1.4", bison)
+        self.assertIn("wallow=1.2", bison)
+
     def test_scenes_install_and_default_removes(self):
         file = self.game / "mine.json"
         file.write_text(json.dumps([dict(SCENE, stage=[{"piece": "roof", "height": 1.5}],

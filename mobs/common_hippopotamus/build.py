@@ -205,7 +205,9 @@ POSES = (poses(ADULT) | {f"young_{name}": pose for name, pose in poses(CALF).ite
 # The walk: diagonal couplets, each hind foot just before the opposite forefoot (behaviour.md, Gait).
 WALK = {"hind_left": (0.0, 0.7), "fore_right": (0.08, 0.7), "hind_right": (0.5, 0.7), "fore_left": (0.58, 0.7)}
 # The run: a trot, the diagonals together, a short flight phase.
-TROT = {"hind_left": (0.0, 0.42), "fore_right": (0.02, 0.42), "hind_right": (0.5, 0.42), "fore_left": (0.52, 0.42)}
+RUN_DUTY, RUN_SWING = 0.3, 30   # a short duty and a long reach: a longer stride (#253)
+TROT = {"hind_left": (0.0, RUN_DUTY), "fore_right": (0.02, RUN_DUTY), "hind_right": (0.5, RUN_DUTY), "fore_left": (0.52, RUN_DUTY)}
+RUN = 0.42   # seconds a trot stride: near the plan's 6.3 blocks/s (#253)
 # Under water: the walk's order, slow, long suspended phases between the pushes.
 BOUNCE = {"hind_left": (0.0, 0.35), "fore_right": (0.08, 0.35), "hind_right": (0.5, 0.35), "fore_left": (0.58, 0.35)}
 EARS = ("ear_right", "ear_left")
@@ -236,12 +238,12 @@ def swim(mob):
 def run(mob):
     """The trot, for fleeing and the charge's rush: the body heaves, the head low and forward,
     the ears back, the tail stiff."""
-    anim = mob.animation("run", 0.6, "loop")
-    gait.walk(mob, anim, TROT, swing=20, body=gait.body_motion(heave=0.5, pitch=0.8))
-    curve(anim, "head", "rotation", x=-6 + wave(3, 0.3, 0.1))
-    curve(anim, "tail", "rotation", z=wave(10, 0.6, -0.2))
+    anim = mob.animation("run", RUN, "loop")
+    gait.walk(mob, anim, TROT, swing=RUN_SWING, body=gait.body_motion(heave=0.25, pitch=0.4))   # half the old heave: more sank the forefeet 0.7 texel at this stride
+    curve(anim, "head", "rotation", x=-6 + wave(3, RUN / 2, 0.1))
+    curve(anim, "tail", "rotation", z=wave(10, RUN, -0.2))
     for ear in EARS:
-        curve(anim, ear, "rotation", x=25 + wave(4, 0.3, -0.15))
+        curve(anim, ear, "rotation", x=25 + wave(4, RUN / 2, -0.15))
 
 
 def breathe(mob):

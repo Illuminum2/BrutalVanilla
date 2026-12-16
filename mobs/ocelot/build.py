@@ -44,7 +44,10 @@ import texture
 CAT_WALK = {"hind_left": (0.0, 0.65), "fore_left": (0.25, 0.65), "hind_right": (0.5, 0.65), "fore_right": (0.75, 0.65)}
 # The run, a bounding gallop: the hind feet land almost together and push off, a flight, then the
 # fore feet one after the other; it begins with the left hind foot like the walk.
-BOUND = {"hind_left": (0.0, 0.3), "hind_right": (0.06, 0.3), "fore_left": (0.45, 0.3), "fore_right": (0.57, 0.3)}
+# Swing, duty and cycle set for the plan speed of 7.3 blocks/s (#253): the stride over the cycle.
+BOUND = {"hind_left": (0.0, 0.25), "hind_right": (0.06, 0.25), "fore_left": (0.45, 0.25), "fore_right": (0.57, 0.25)}
+RUN = 0.214        # seconds per gallop cycle
+RUN_SWING = 36     # hip angle each way in the gallop
 EARS = ("ear_right", "ear_left")
 LEGS = ("front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left")
 LATE = {"ear_right": 0.05, "ear_left": 0.05, "tail": 0.1}   # the passive parts arrive a little after the rest
@@ -199,12 +202,12 @@ def stalk(mob):
 def run(mob):
     """The bounding gallop for fleeing and chasing: the hind feet push off almost together, the head
     low, the ears back, the tail straight out behind, rocking with the bounds."""
-    anim = mob.animation("run", 0.4, "loop")
-    result = gait.walk(mob, anim, BOUND, swing=26, body=gait.body_motion(heave=0.2))
-    curve(anim, "head", "rotation", x=-6 + wave(-4, 0.2, -0.05))
+    anim = mob.animation("run", RUN, "loop")
+    result = gait.walk(mob, anim, BOUND, swing=RUN_SWING, body=gait.body_motion(heave=0.2))
+    curve(anim, "head", "rotation", x=-6 + wave(-4, RUN / 2, -0.05))
     for ear in EARS:
-        curve(anim, ear, "rotation", x=18 + wave(4, 0.2, -0.15))
-    curve(anim, "tail", "rotation", x=-40 + wave(6, 0.2, -0.2))
+        curve(anim, ear, "rotation", x=18 + wave(4, RUN / 2, -0.15))
+    curve(anim, "tail", "rotation", x=-40 + wave(6, RUN / 2, -0.2))
     return result
 
 
