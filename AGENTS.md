@@ -5,6 +5,28 @@ You are a coding agent helping a contributor make an asset for
 issue, start with [working on behaviour](docs/behaviour/working.md) and
 the [game kit](game/README.md). The asset workflows below are for art.
 
+## Game and behaviour work
+
+Start with the [open game issues](https://github.com/Illuminum2/BrutalVanilla/issues?q=is%3Aissue+is%3Aopen+label%3Agame+no%3Aassignee).
+Check the issue, linked work and open PRs for the same change. A review,
+art update or umbrella issue does not reserve every task on that animal.
+
+1. For a single task, assign yourself on GitHub and check the assignment
+   before editing. A comment alone is easy to miss. If you cannot assign
+   yourself, ask a maintainer. On a shared tracker take a specific child
+   issue. Keep existing contributors' assignments.
+2. Start from current main and open a draft against main with the first
+   push. Put `Closes #123` in the description for each issue fully solved.
+   For partial work use `Refs #123` and name the remaining work on the issue.
+3. Before handing over, check the base, linked issues, conflicts and CI on
+   the latest push. Resolve conflicts, rerun affected tests, give the lab
+   replay and say what nobody saw in game. Mark ready and check the new
+   run. A skipped draft run does not count. Leave merging to the maintainer.
+   If interrupted, leave a draft with the exact next step and blocker.
+   Release the assignment if you are handing it back.
+
+For a quick in-game pass use the [lab rounds](docs/lab-rounds.md).
+
 ## Pipelines: find yours first
 
 Each kind of asset has its own pipeline: its own agent guide, guides,

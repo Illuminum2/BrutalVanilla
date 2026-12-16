@@ -30,4 +30,5 @@ Everything here is English.
 
 ## Issues
 
-<!-- "Closes #n" for what this finishes; "Follow-up: #n" for what it leaves open. -->
+<!-- Assign yourself on the task. Use Closes #123 for a finished issue and Refs #123 for partial work.
+Check the base is main, include the replay command for game work, and check CI again after marking ready. -->
