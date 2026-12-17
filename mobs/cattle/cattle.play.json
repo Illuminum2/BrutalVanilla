@@ -196,6 +196,9 @@
         "trot",
         "run"
       ],
+      "marks": {
+        "sound": 2.45
+      },
       "hit": {
         "head": {
           "along": 0.95,

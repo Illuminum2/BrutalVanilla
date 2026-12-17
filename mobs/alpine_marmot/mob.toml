@@ -27,6 +27,7 @@ graze = { loop = [0.75, 2.75], claims = ["head"] }
 sleep = { loop = [2.0, 6.0], hurry = { from = 7.6, to = 8.6, least = 0.4 }, claims = ["body", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail"] }
 lookout = { loop = [0.6, 4.3], claims = ["body", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail"] }
 tail_swish = { every = [6, 20] }
+whistle = { marks = { sound = 0.2 } }
 
 [coats]
 pale = "Paler, greyer-blond fur; high rocky slopes near the snow"

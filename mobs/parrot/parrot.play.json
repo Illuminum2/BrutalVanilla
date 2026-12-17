@@ -56,7 +56,10 @@
         "leg_right",
         "wing_left",
         "wing_right"
-      ]
+      ],
+      "marks": {
+        "sound": 0.0
+      }
     },
     "take_off": {
       "play": "action",
@@ -73,6 +76,9 @@
       ],
       "claims": [],
       "with": [],
+      "marks": {
+        "sound": 0.7
+      },
       "to": "fly"
     },
     "land": {
@@ -110,7 +116,10 @@
         0.6,
         2.6
       ],
-      "with": []
+      "with": [],
+      "marks": {
+        "sound": 0.75
+      }
     },
     "preen": {
       "play": "action",

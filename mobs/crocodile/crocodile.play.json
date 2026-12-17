@@ -110,7 +110,8 @@
       ],
       "with": [],
       "marks": {
-        "hit": 0.58
+        "hit": 0.58,
+        "sound": 0.58
       }
     },
     "hiss": {
@@ -138,6 +139,9 @@
         4.2
       ],
       "with": [],
+      "marks": {
+        "sound": 0.1
+      },
       "hit": {
         "head": {
           "along": 1,
@@ -194,6 +198,9 @@
         3.9
       ],
       "with": [],
+      "marks": {
+        "sound": 1.35
+      },
       "hit": {
         "head": {
           "along": 1,

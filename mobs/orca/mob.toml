@@ -38,7 +38,7 @@ rub = "Rubbing its belly and flanks along a pebble beach in the shallows"
 swim = { claims = ["tail_fin", "fin_right", "fin_left"] }
 fin_flick = { every = [6, 16] }
 spyhop = { loop = [1.6, 4.8], hit = { head = { bottom = 3.05, top = 4.3, along = 1.2, length = 1.2 } }, claims = ["body", "head", "tail", "fin_right", "fin_left"] }
-breach = { claims = ["body", "tail", "tail_fin", "fin_right", "fin_left"] }
+breach = { claims = ["body", "tail", "tail_fin", "fin_right", "fin_left"], marks = { sound = 2.35 } }
 surface = { claims = ["body"] }
 tail_slap = { claims = ["body", "tail", "tail_fin"] }
-attack = { claims = ["body", "head", "tail"], marks = { hit = 0.62 }, travel = { forward = 1.5, from = 0.25, to = 0.62 } }
+attack = { claims = ["body", "head", "tail"], marks = { hit = 0.62, sound = 0.62 }, travel = { forward = 1.5, from = 0.25, to = 0.62 } }

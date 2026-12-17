@@ -24,10 +24,10 @@ ear_flick = "One long ear flicks back and returns"
 sniff = "The head lifts and the nose works the air in quick small nods"
 
 [play]
-graze = { loop = [0.6, 2.6], claims = ["head"] }
+graze = { loop = [0.6, 2.6], claims = ["head"], marks = { sound = 0.7 } }
 sleep = { loop = [1.8, 7.8], hurry = { from = 8.8, to = 9.5, least = 0.4 }, claims = ["body", "head", "ear_right", "ear_left", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail"] }
 lookout = { loop = [0.55, 3.95], claims = ["body", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail"] }
-alert = { loop = [1.0, 2.0], claims = ["ear_right", "ear_left", "tail"] }
+alert = { loop = [1.0, 2.0], claims = ["ear_right", "ear_left", "tail"], marks = { sound = 0.5 } }
 ear_flick = { every = [3, 10] }
 sniff = { every = [6, 20] }
 

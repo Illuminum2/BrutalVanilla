@@ -218,6 +218,9 @@
         4.2
       ],
       "with": [],
+      "marks": {
+        "sound": 1.9
+      },
       "hit": {
         "head": {
           "along": 1.1,

@@ -205,6 +205,9 @@
         "trot",
         "run"
       ],
+      "marks": {
+        "sound": 2.2
+      },
       "hit": {
         "head": {
           "along": 0.85,
@@ -237,6 +240,9 @@
         3.0
       ],
       "with": [],
+      "marks": {
+        "sound": 0.3
+      },
       "hit": {
         "head": {
           "along": 0.7,
@@ -267,7 +273,10 @@
         "walk",
         "trot",
         "run"
-      ]
+      ],
+      "marks": {
+        "sound": 1.15
+      }
     },
     "clash": {
       "play": "action",

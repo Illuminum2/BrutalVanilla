@@ -144,6 +144,9 @@
       "claims": [
         "head"
       ],
+      "marks": {
+        "sound": 0.2
+      },
       "anchor": "head"
     },
     "alert": {
@@ -190,7 +193,10 @@
         1.2,
         4.8
       ],
-      "with": []
+      "with": [],
+      "marks": {
+        "sound": 1.3
+      }
     },
     "sleep": {
       "play": "action",

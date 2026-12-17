@@ -30,9 +30,9 @@ sleep = "Sinks onto its belly, legs out; asleep with the jaws nearly shut, only 
 
 [play]
 swim = { claims = ["tail", "tail_mid", "tail_tip"] }
-attack = { claims = ["head", "jaw"], marks = { hit = 0.58 } }
-hiss = { loop = [1.0, 4.2], hit = { head = { bottom = 0.15, top = 0.95 } }, claims = ["head", "jaw"] }
-eat_ground = { loop = [0.5, 3.9], hit = { head = { bottom = 0.1, top = 1.05 } }, claims = ["head", "jaw"] }
+attack = { claims = ["head", "jaw"], marks = { hit = 0.58, sound = 0.58 } }
+hiss = { loop = [1.0, 4.2], hit = { head = { bottom = 0.15, top = 0.95 } }, claims = ["head", "jaw"], marks = { sound = 0.1 } }
+eat_ground = { loop = [0.5, 3.9], hit = { head = { bottom = 0.1, top = 1.05 } }, claims = ["head", "jaw"], marks = { sound = 1.35 } }
 death_roll = { claims = ["body", "head", "jaw", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "tail_mid", "tail_tip"] }
 bask = { loop = [4.4, 9.4], height = 0.5, hit = { head = { bottom = 0, top = 0.5 } }, hurry = { from = 9.6, to = 12.6, least = 1.0 }, claims = ["body", "head", "jaw", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "tail_mid", "tail_tip"] }
 sleep = { loop = [3.2, 11.2], height = 0.5, hurry = { from = 15.2, to = 17.0, least = 1.0 }, claims = ["body", "head", "jaw", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "tail_mid", "tail_tip"] }
