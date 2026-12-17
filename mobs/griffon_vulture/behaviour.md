@@ -47,6 +47,8 @@ What the idea leaves open, or what the real animal does differently:
 - Walk: alternating steps, slow and rolling. Hurrying at a carcass:
   two-footed hops with half-open wings (`run`, planned). Ground speeds
   are not documented; the game sets them.
+- The walk's timing: a stride of 0.37 blocks in 0.86 s, about 1.2 strides
+  a second at the plan's 0.43 blocks/s (#253).
 
 | leg | touch-down (0-1) | duty factor |
 |---|---|---|
