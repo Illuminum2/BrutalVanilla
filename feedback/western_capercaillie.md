@@ -99,3 +99,4 @@ earlier stages left no feedback note.
   be). Left as it was, for the owner to decide.
 - 6 December: `joints` has no `--model`
   ([alpine_ibex-joints-no-variants.md](alpine_ibex-joints-no-variants.md)).
+- #253 (PR #405): the walk was 1.7 times too slow for its plan: swing 22 -> 28 degrees, cycle 1.0 -> 0.73 s, stride 0.25 -> 0.32 blocks, 0.44 blocks/s. The head's nod and swing had the old cycle written in as numbers; they now use `WALK`. Feet slide 0.02 and sink 0.02 texel in both forms. Not seen in game.

@@ -9,7 +9,7 @@
   "clips": {
     "walk": {
       "play": "gait",
-      "length": 2.0,
+      "length": 1.15,
       "loops": true,
       "parts": [
         "front_leg_left",
