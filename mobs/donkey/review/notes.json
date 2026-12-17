@@ -41,6 +41,14 @@
       "kind": "update",
       "stage": "animated",
       "text": "Lying down: legs bend at the joints and the belly rests on the ground, as asked in #346"
+    },
+    {
+      "at": "2026-12-17T15:14:08Z",
+      "committed": "2026-12-17T15:17:59Z",
+      "kind": "ship",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "animated"
     }
   ],
   "mob": "donkey",
