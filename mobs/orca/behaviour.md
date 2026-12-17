@@ -15,7 +15,7 @@ What the idea leaves open, or the real orca does differently:
 - The body bends up and down, never side to side: `body` (with the dorsal fin), `tail` (the rear third, the tail stock) and `tail_fin` (the flat fluke). The head and front body stay steady; the head barely moves on the body, it has no neck to speak of.
 - `head` is short, from just behind the eye, with a `jaw` for the bite. The game's look-at turns it only a few degrees.
 - It breathes only at the surface, every 30 s or so: `surface` is the breath. Underwater the chest does not work, so `breathe` stays tiny.
-- No blinking needed for the tier, and its eye is a small dot in the black; none planned.
+- It blinks: `orca_blink`, `orca_female_blink` and `orca_young_blink` shut the real eye, the small dark dot with its glint in the black below the white patch; the patch is skin and never changes. The blink is all the closed eye is for so far: it has no `sleep` animation, and swimming or lying at the surface to breathe is not sleep.
 - Beached on land it lies still; no flopping like vanilla fish.
 
 ## Animations
