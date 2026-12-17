@@ -102,9 +102,16 @@ Author shared assets in their pipeline folders and shared ramps in
 [style/palettes/](style/palettes/). Change the source here before updating
 any downstream copies.
 
-Use the pipeline’s worktree instructions. When a task ends, check for
-local changes, ignored review files and running previews before removing
-its checkout. Keep unfinished work. Search the current checkout only.
+Work only in this task's checkout. Assume every other local worktree,
+including the main checkout, may have an active agent. Unless the user
+explicitly asks you to act there, do not search its files, edit, pull,
+switch branches, stash, clean, remove it or stop its processes. If a
+branch is in use, coordinate with its owner or start a separate branch
+from `origin/main`. Never force a checkout or prune other worktrees.
+
+Follow the pipeline's worktree instructions within that boundary. Before
+removing your own checkout, check for local changes, ignored review files
+and running previews. Keep unfinished work.
 
 ## Language
 
