@@ -32,7 +32,7 @@ can still graze a little later.
 
 ## Cases
 
-Times are seconds into the scene, from the run at `4cc03749`.
+Times are seconds into the scene. The traces were identical at `4cc03749` and `b8e4949d` (after #360 and #369 merged).
 
 | Scene | Mob, rest window | Setup in short | Expected, and recovery | Actual trace |
 |---|---|---|---|---|
@@ -67,7 +67,7 @@ be observed once they do and what is missing. None of them is faked here.
   threat; members keep `keep_within` of each other while running; after
   `threat_gone` they stop, regroup and return to feeding or rest.
 - **Missing:** `flee` is deferred for every lab herd animal
-  (`threat responses (wait for flee)` in `ground_plan.py`); #360 adds
+  (`threat responses (wait for flee)` in `ground_plan.py`); #360 added
   solitary flight for the donkey only. The lab has no herdmate that runs a
   routine: `herdmate` stand-ins have no AI. Needs group escape
   ([#381](https://github.com/Illuminum2/BrutalVanilla/issues/381)) and a
