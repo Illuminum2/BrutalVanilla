@@ -115,7 +115,8 @@ legs are solved under the tipped body: slide 0.06, sink 0.02 texel.
 - tiger: a rotary gallop (hind left 0, hind right 0.1, fore right 0.45,
   fore left 0.57, duty 0.3, 0.5 s, swing 24) measured slide 0.08 and sink
   0.04; a form with shorter legs (the cub) keeps the angles and scales the
-  heave by its legs' length.
+  heave by its legs' length. At the plan's 8.5 blocks/s (#253): duty 0.25,
+  swing 30, 0.28 s, slide 0.12, sink 0.07.
 - grey_seal (a body-contact galumph, no legs standing): see
   [walk](walk.md). The run is the walk's heave with a longer stride and
   a higher lunge, 1.8 heaves a second; 2.7 read as jittery.
@@ -185,7 +186,8 @@ then the fore feet the other way round, each down 30 %:
 `{"hind_left": (0.0, 0.3), "hind_right": (0.08, 0.3), "fore_right": (0.42, 0.3), "fore_left": (0.52, 0.3)}`,
 0.5 s, swing 24, `heave=0.25` alone: slide 0.12, sink 0.08 at most, no
 warning, on legs 10 and 11 long; the cub's (legs 7 and 8) the same
-clip, slide 0.10.
+clip, slide 0.10. At the plan's 8.5 blocks/s (#253): swing 30, 0.28 s,
+duty still 0.30, slide 0.22, sink 0.14; duty 0.25 sank a foot 0.31.
 **A hop** (common frog, 2026-12): a leap of 1.5 blocks in 0.7 s, duty
 0.45, an arc 4.5 texels high, nose up 18 degrees at the push, the hind
 legs stretched straight back (hip -160) at a quarter of the flight and
