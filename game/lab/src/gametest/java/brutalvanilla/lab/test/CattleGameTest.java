@@ -20,7 +20,7 @@ public final class CattleGameTest {
 	private static final Vec3 CENTRE = new Vec3(12.5, 2.0, 12.5);
 	private static final double WALK = 0.6;
 	private static final double SPEED_TOLERANCE = 0.25;
-	private static final float SLEEP_HEIGHT = 0.9F;
+	private static final float SLEEP_HEIGHT = 0.7F;
 
 	/** Rested and not hungry on grass (it only wanders towards grass), it wanders at the plan's walk. */
 	@GameTest(structure = PAD, maxTicks = 300, padding = 32)

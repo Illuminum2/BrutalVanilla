@@ -53,6 +53,10 @@ What the idea leaves open:
 - Speeds: a lion walks about 1 to 1.4 m/s and sprints up to about
   15 m/s for a few hundred metres (general knowledge, not measured). The
   game sets its own speeds.
+- The `run` gallop: hind feet down at 0.00 and 0.08, fore feet at 0.42
+  (right) and 0.52 (left), each down 30 % of the cycle, swing 30; 2.39
+  blocks per 0.28 s (8.5 blocks per second, the plan speed; re-timed in
+  #253).
 
 | leg | touch-down (0-1) | duty factor |
 |---|---|---|

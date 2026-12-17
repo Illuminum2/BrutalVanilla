@@ -166,7 +166,7 @@ LION_WALK = {"hind_left": (0.0, 0.65), "fore_left": (0.25, 0.65), "hind_right": 
 # The run, a rotary gallop: the hind feet one after the other, then the fore feet the other way
 # round (right, then left), each down 30 %; it begins with the left hind foot like the walk.
 GALLOP = {"hind_left": (0.0, 0.3), "hind_right": (0.08, 0.3), "fore_right": (0.42, 0.3), "fore_left": (0.52, 0.3)}
-WALK_T, RUN_T = 1.2, 0.5   # seconds per cycle
+WALK_T, RUN_T = 1.2, 0.28   # seconds per cycle; the run's with swing 30 a 2.39 block stride, the plan's 8.5 blocks/s (#253)
 EARS = ("ear_right", "ear_left")
 LEGS = ("front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left")
 HIND_LEGS = ("hind_leg_right", "hind_leg_left")
@@ -268,7 +268,7 @@ def run(mob):
     """The rotary gallop: head low and forward, ears back, the tail streaming out behind, its tip
     whipping; head and mane rock with the bounds."""
     anim = mob.animation("run", RUN_T, "loop")
-    result = gait.walk(mob, anim, GALLOP, swing=24, body=gait.body_motion(heave=0.25))
+    result = gait.walk(mob, anim, GALLOP, swing=30, body=gait.body_motion(heave=0.25))
     half = RUN_T / 2
     curve(anim, "head", "rotation", x=-8 + wave(-4, half, -0.05))
     curve(anim, "mane", "rotation", x=wave(4, half, -0.2))

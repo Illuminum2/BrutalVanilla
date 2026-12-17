@@ -56,8 +56,8 @@ TIGER_WALK = {"hind_left": (0.0, 0.65), "fore_left": (0.25, 0.65), "hind_right":
 # The run, a rotary gallop (behaviour.md, Gait): the hind feet land a tenth apart, then the fore
 # feet in the order that goes round (right after right, left last); it begins with the left hind
 # foot like the walk.
-GALLOP = {"hind_left": (0.0, 0.3), "hind_right": (0.1, 0.3), "fore_right": (0.45, 0.3), "fore_left": (0.57, 0.3)}
-RUN = 0.5                                  # seconds a gallop stride
+GALLOP = {"hind_left": (0.0, 0.25), "hind_right": (0.1, 0.25), "fore_right": (0.45, 0.25), "fore_left": (0.57, 0.25)}
+RUN = 0.28                                 # seconds a gallop stride: with swing 30 a 2.38 block stride, the plan's 8.5 blocks/s (#253)
 EARS = ("ear_right", "ear_left")
 TAILS = ("tail", "tail_mid", "tail_tip")
 LEGS = ("front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left")
@@ -298,7 +298,7 @@ def run(mob):
     """The rush: a rotary gallop, the body flexing once a stride, the head low and level, the ears
     back, the tail out behind for balance, rocking with the stride."""
     anim = mob.animation("run", RUN, "loop")
-    result = gait.walk(mob, anim, GALLOP, swing=24,
+    result = gait.walk(mob, anim, GALLOP, swing=30,
                        body=gait.body_motion(pitch=wave(2.0, RUN, 0.05), heave=wave(0.3 * K(), RUN, -0.125)))
     curve(anim, "head", "rotation", x=-6 + wave(-2.0, RUN, 0.0))
     for ear in EARS:
