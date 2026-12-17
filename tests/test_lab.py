@@ -118,6 +118,12 @@ class LabTest(unittest.TestCase):
         chosen, left_out = lab.own_scenes("behaviour", "cattle")
         self.assertEqual([scene["id"] for scene in chosen], ["routine", "neighbour", "herd-regroup"])
         self.assertIn("threat-wakes: the lab runs no threat response of cattle", left_out)
+        # the donkey watches and runs, the musk ox warns and charges
+        chosen, _ = lab.own_scenes("behaviour", "donkey")
+        self.assertEqual([scene["id"] for scene in chosen], ["routine", "neighbour", "threat-wakes", "flee-near",
+                                                             "flee-hit", "flee-asleep", "herd-regroup"])
+        _, left_out = lab.own_scenes("behaviour", "musk_ox")
+        self.assertIn("flee-near: the lab runs no flight of musk_ox", left_out)
         # it has the clips, but not the responses, and lives alone, so it does not regroup
         chosen, left_out = lab.own_scenes("behaviour", "woolly_rhinoceros")
         self.assertEqual([scene["id"] for scene in chosen], ["routine", "neighbour"])

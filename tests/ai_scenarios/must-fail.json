@@ -1,0 +1,12 @@
+[
+  {
+    "id": "deer-sleeps-at-night-wrong",
+    "title": "Wrong on purpose: red deer asleep at night",
+    "mob": "red_deer",
+    "what": "A deliberately wrong expectation. The deer rests by day, so a tired deer at night stays awake and expect sleep must time out after 600 ticks.",
+    "setup": ["auto night", "expect sleep"],
+    "questions": [
+      {"id": "awake", "text": "Did it stay awake?"}
+    ]
+  }
+]

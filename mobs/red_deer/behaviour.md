@@ -67,8 +67,11 @@ What the idea leaves open, or the real animal does differently:
   4 m/s).
 - Run: a gallop from about 4 blocks per second, with long leaps and a
   moment off the ground, the left hind foot landing first as in the walk
-  and the trot. Speeds are general knowledge and estimates, not
-  measurements; the game sets its own.
+  and the trot: hind feet down at 0.00 and 0.10, front feet at 0.35 and
+  0.45, each down 28 % of the cycle, swing 26; 3.57 blocks per 0.435 s
+  (8.2 blocks per second, the plan speed; re-timed in #253).
+  Speeds are general knowledge and estimates, not measurements; the
+  game sets its own.
 
 | leg | touch-down (0-1) | duty factor |
 |---|---|---|

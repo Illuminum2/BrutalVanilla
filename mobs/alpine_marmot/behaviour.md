@@ -53,7 +53,9 @@ What the idea leaves open:
   together, the fore feet one after the other), about 3 to 4 m/s when
   fleeing (general knowledge, not measured). The game sets its speeds.
   The run's table: both hind feet at 0.00, the left fore foot at 0.45,
-  the right at 0.55, each down 30 % of the cycle.
+  the right at 0.55, each down 25 % of the cycle; a bound of 0.65
+  blocks in 0.19 s, about 5 bounds a second at the plan's 3.4 blocks/s
+  (#253).
 
 The walk:
 
