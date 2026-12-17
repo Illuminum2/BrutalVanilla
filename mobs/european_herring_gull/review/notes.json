@@ -35,6 +35,12 @@
       "open_notes": [],
       "page_lang": "en",
       "stage": "animated"
+    },
+    {
+      "at": "2026-12-17T13:37:57Z",
+      "kind": "update",
+      "stage": "animated",
+      "text": "Re-time the walk to the plan speed (0.32 -> 0.86 blocks/s), as listed in #253"
     }
   ],
   "mob": "european_herring_gull",
