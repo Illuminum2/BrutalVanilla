@@ -22,8 +22,8 @@ report that before claiming anything.
 1. **Core AI first.** Get mobs wandering, feeding, resting and recovering
    in game. Take the first free core child in #375, starting with #376
    (coverage), #377 (food), #378 (rest places), #379 (replays). Include
-   new core blockers as they appear. Once #385 is released, wire and
-   verify ready core work before extensions. Track what runs in the lab
+   new core blockers as they appear. Check open rows on #385 even
+   when it has an assignee and a PR. Track what runs in the lab
    separately from what validates or compiles.
 2. **Collaborate.** Help unblock core PRs with a requested review, failing
    case or missing replay. Then take an unclaimed part of a shared issue
@@ -34,14 +34,20 @@ report that before claiming anything.
    If nothing is available, report the blocker on the relevant issue
    instead of starting unrelated work.
 
+For any `collaboration` issue, check individual claims before applying
+the exclusive rules below. A coordinator, an assignee or an existing PR
+does not reserve other parts. Claim one named part at a time by comment,
+refresh to check for overlap and follow the issue's branch and PR rules.
+Never take the whole issue or remove `help wanted` while a part is open.
+
 ## Game and behaviour work
 
-1. Read the child, its comments and linked PRs. For a queue child, check
+1. Read the child, comments and linked PRs. For exclusive work only, check
    `status: free`, no assignee, no competing claim or PR and no unmet
    dependency. Assign yourself, remove `status: free`, refresh and verify
    sole ownership. If taken, return to the queue. If you cannot assign
    yourself, ask a maintainer. Comment with branch, starting SHA and files.
-2. Start from current main and open a draft against main with the first
+2. Unless contributing to a shared PR, open a draft from main with the first
    push. Put `Closes #123` in the description for each issue fully solved.
    For partial work use `Refs #123` and name the remaining work on the issue.
 3. Before handing over, check the base, linked issues, conflicts and CI on
@@ -55,18 +61,11 @@ For a quick in-game pass use the [lab rounds](docs/lab-rounds.md).
 
 ## Reserved AI files
 
-For #375, edit only the files your child lists. Check the merge state of
-**both #360 and #369**. Until both merge, #355 owns the following files.
-A closed PR without a merge does not release them. After both merge, only
-the designated #385 integrator may change them for this batch.
-
-- `tools/ground_plan.py`, `tools/lab.py`, `tests/test_ground_plan.py`,
-  `tests/test_lab.py`, `docs/behaviour/working.md`
-- `GroundPlan.java`, `GroundRoutine.java`, `Step.java`, `scenes.json`
-- `DonkeyPlanTest.java`, `DonkeyGameTest.java`, `NeedsGameTest.java`,
-  `GrazeExit.java`, `MuskOxGameTest.java`
-
-Leave shared registration, generators and build files to integration.
+For #375, edit only the files your child lists. #360 and #369 merged.
+The file ownership table on #385 now governs shared integration files.
+Claim one open row in a comment. Only the coordinator opens the single
+integration PR and pushes to its branch. Others post tested commit SHAs
+from their own branches for the coordinator to cherry-pick.
 Never edit generated output. Check your diff against the child's file list.
 If a boundary blocks you, name the needed change on the child and test
 your part independently. Follow the [shared work rules](CONTRIBUTING.md#shared-work).
