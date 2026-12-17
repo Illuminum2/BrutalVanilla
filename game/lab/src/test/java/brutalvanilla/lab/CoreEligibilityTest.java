@@ -35,8 +35,8 @@ import org.junit.jupiter.api.Test;
  * examples of GroundFoodTest and GroundRestPlaceTest. Each input is copied from the file named beside it, or taken
  * from the plans the compiler generates; nothing here reads the world (FoodAndPlaceGameTest does).
  *
- * <p>Two tests pin gaps in plan data rather than in the code: the bear's {@code fish} feeds on a source its diet
- * lacks, and eight plans rest at a place whose zone their profile never reaches. Both are reported on #385.
+ * <p>One test pins a gap in plan data rather than in the code: eight plans rest at a place whose zone their profile
+ * never reaches (reported on #385). The bear's fishing, once outside its diet, is fixed by the owner's decision there.
  */
 class CoreEligibilityTest {
 	// style/sources.toml
@@ -61,9 +61,11 @@ class CoreEligibilityTest {
 			"red_deer", List.of(new Diet("grass", null), new Diet("browse", null)),
 			"woolly_rhinoceros", List.of(new Diet("grass", null), new Diet("lichen", null)));
 
-	// mobs/bear/behaviour.toml: fruit, roots, insects only on the ground, carrion (the takes entry is not a source)
+	// mobs/bear/behaviour.toml: fruit, roots, insects only on the ground, carrion, water_catch only in the shallows
+	// (the takes entry is not a source)
 	static final GroundFood BEAR = new GroundFood(List.of(new Diet("fruit", null), new Diet("roots", null),
-			new Diet("insects", Set.of("ground")), new Diet("carrion", null)));
+			new Diet("insects", Set.of("ground")), new Diet("carrion", null),
+			new Diet("water_catch", Set.of("shallows"))));
 
 	/**
 	 * Unchanged grass behaviour: every lab species grazes as GroundRoutine.grassAt did, grass block or not, even
@@ -123,15 +125,20 @@ class CoreEligibilityTest {
 	}
 
 	/**
-	 * Plan gap: mobs/bear/behaviour.toml behaviours.fish has source = "water_catch", which its [[diet]] lacks
-	 * (behaviour_check passes it). GroundFood correctly refuses it even in the shallows with fish seen, so the
-	 * bear's autumn fishing can never start until the plan adds the source or the checker refuses the plan.
+	 * The bear's behaviours.fish feeds on water_catch, which its [[diet]] once lacked, so the fishing could never
+	 * start (#385; the owner added it). It fishes standing in the shallows, where it sees a catch; not on the bank,
+	 * and not swimming in open water, which water_catch would otherwise allow.
 	 */
 	@Test
-	void bearFishIsOutsideItsDiet() {
-		var fish = BEAR.decide(WATER_CATCH, "shallows", List.of(new GroundFood.Observation("water_catch", "shallows")));
-		assertFalse(fish.eligible());
-		assertEquals("water_catch not in its diet", fish.reason());
+	void bearFishesOnlyInTheShallows() {
+		var shallows = BEAR.decide(WATER_CATCH, "shallows",
+				List.of(new GroundFood.Observation("water_catch", "shallows")));
+		assertTrue(shallows.eligible(), shallows.reason());
+		assertEquals("no water_catch here", BEAR.decide(WATER_CATCH, "shallows", List.of()).reason());
+		assertEquals("water_catch not in ground", BEAR.decide(WATER_CATCH, "ground",
+				List.of(new GroundFood.Observation("water_catch", "ground"))).reason());
+		assertEquals("its diet takes water_catch only in shallows", BEAR.decide(WATER_CATCH, "water",
+				List.of(new GroundFood.Observation("water_catch", "water"))).reason());
 	}
 
 	// style/places.toml: each place the catalogue rests at, with its zone
