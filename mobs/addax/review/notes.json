@@ -404,7 +404,7 @@
       },
       "selection": [],
       "stage": "animated",
-      "status": "resolved",
+      "status": "accepted",
       "text": "On run the legs should snap back a bit slower to the front",
       "version": {
         "built": "2026-12-17T14:06:42Z",
@@ -459,7 +459,7 @@
         "text": "Kept as you chose: the run stays at the plan's 6.9 blocks/s (duty 0.25, swing 24, cycle 0.333 s, stride 2.3 blocks); the forward swing peaks at about 600 deg/s, as it would in game at that speed with any timing. No change."
       },
       "stage": "animated",
-      "status": "resolved",
+      "status": "accepted",
       "text": ""
     }
   ]
