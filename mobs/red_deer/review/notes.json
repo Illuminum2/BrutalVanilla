@@ -64,6 +64,14 @@
       "kind": "update",
       "stage": "animated",
       "text": "Lying down: legs bend at the joints and the belly rests on the ground, as asked in #346"
+    },
+    {
+      "at": "2026-12-17T07:08:31Z",
+      "committed": "2026-12-17T07:11:35Z",
+      "kind": "ship",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "animated"
     }
   ],
   "mob": "red_deer",
@@ -2087,9 +2095,13 @@
         "playing": false
       },
       "point": null,
-      "reply": null,
+      "reply": {
+        "at": "2026-12-17T07:04:18Z",
+        "change": "f25347cf24c3",
+        "text": "The hind legs now fold under the rump instead of swinging out behind it. As they fold, the hip moves forward, so the hock stays under the rump: at most z 10.7, the rump ends at z 11 (before: z 13 to 16). Lying, the upper hind leg points 25 degrees back (was 40). On the way down and when getting up, 10 degrees back (was 40), the shin folded 56 degrees forward. Your frame at 13.03 s now shows the hind legs folded under the haunch. Every foot stays within 0.03 texel of the ground in these poses. Nothing goes through anything in the poses; on the move, the hind shin touches the rump by 0.42 texel at 12.9 s (was 0.51). Walk unchanged."
+      },
       "stage": "animated",
-      "status": "open",
+      "status": "accepted",
       "text": "The hind legs shouldnt move that far back when laying down or standing up",
       "version": {
         "built": "2026-12-16T10:02:08Z",
