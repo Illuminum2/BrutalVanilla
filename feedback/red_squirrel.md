@@ -6,6 +6,7 @@
 
 ## What worked well
 
+- Update 1: duty 0.3 -> 0.25, swing 26 -> 32 and cycle 0.4 -> 0.2 s took the run from 1.47 to 4.34 blocks/s (#253, plan 4.3); stride 0.59 -> 0.87 blocks, 5 bounds a second; body motion unchanged.
 - Update 1: one shared pose (`CURLED`) for the end of `fall_asleep`, all of `sleep` and the start of `wake_up`. The whole sleep pose could be replaced late by changing that pose, and the joins stayed exact (0.0 difference).
 - Update 1: a `--question` with two options settled whether an approved motion may be changed, in one answer.
 - Update 1: `gait.walk`'s result lines showed at once which amount made the run's feet sink, without building the model.
@@ -24,6 +25,7 @@
 
 ## Tips and tricks
 
+- Update 1: sweep duty and swing first, then set the cycle to stride / plan speed. Duty 0.22 with swing 36 still kept the feet clean (slide 0.09, sink 0.05) on these legs.
 - Update 1: try sleep poses in a throwaway script that calls `render.camera_view(model, id, yaw, pitch, offsets=pose.offsets(model))` for a few poses in one sheet. It takes seconds, a build takes minutes.
 - Update 1: for a tail folded over the back, let the body lie flat first and move the tail's base about a texel forward; the tail then reaches over the head without raising the body.
 - Update 1: parts of the same width that fold onto each other share their side planes. A scale of 1.03 to 1.06 across, in that pose only, keeps them apart.

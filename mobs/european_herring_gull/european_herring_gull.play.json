@@ -9,7 +9,7 @@
   "clips": {
     "walk": {
       "play": "gait",
-      "length": 0.8,
+      "length": 0.44,
       "loops": true,
       "parts": [
         "body",
@@ -23,7 +23,7 @@
         "leg_left",
         "leg_right"
       ],
-      "stride": 0.256
+      "stride": 0.377
     },
     "breathe": {
       "play": "ambient",

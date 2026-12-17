@@ -60,7 +60,8 @@ What the idea leaves open, or the real animal does differently:
   lateral-sequence walk), up to about 1.5 blocks per second.
 - The real animal trots when it hurries, from about 2 blocks per second:
   diagonal pairs (duty 0.42). It rarely gallops; `run` is that gallop
-  (duty 0.32).
+  (duty 0.28, swing 21; 3.72 blocks per 0.438 s, the plan's 8.5 blocks
+  per second; re-timed in #253).
 - Speeds and duty factors are estimates, not measurements.
 
 | leg | touch-down (0-1) | duty factor |
