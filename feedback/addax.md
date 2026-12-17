@@ -6,6 +6,7 @@
 
 ## What worked well
 
+- Gait update (#253): duty 0.35 -> 0.25, swing 21 -> 24 and cycle 0.4 -> 0.333 s took the run from 3.61 to 6.91 blocks/s (plan 6.9); stride 1.44 -> 2.3 blocks, 3 strides a second; body motion unchanged.
 - Building from the closest mob: the ibex's `build.py` and `texture.py`
   were a near-complete template for a horned bovid (gait tables, the
   graze and sleep timelines, the side-eye placement by position). The
@@ -38,6 +39,7 @@
 
 ## Tips and tricks
 
+- Gait update (#253): swing 25 gave a 2.39-block stride but a hind foot sank 0.15 texel; 24 kept it at 0.13 (the calf 0.15).
 - For a form with another body, keep one `SHAPES = {None: ..., "young":
   ...}` table of boxes and pivots, and compute the poses from it
   (hips from the hind leg, the lying drop from the belly's height, the
