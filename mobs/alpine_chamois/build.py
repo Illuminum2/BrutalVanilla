@@ -58,7 +58,8 @@ COATS = (None, "winter")
 
 # Lateral-sequence walk and a rotary gallop (behaviour.md, Gait): touchdown and duty factor per leg.
 GAIT = {"hind_left": (0.0, 0.62), "fore_left": (0.25, 0.62), "hind_right": (0.5, 0.62), "fore_right": (0.75, 0.62)}
-GALLOP = {"hind_left": (0.0, 0.3), "hind_right": (0.08, 0.3), "fore_left": (0.45, 0.3), "fore_right": (0.55, 0.3)}
+GALLOP = {"hind_left": (0.0, 0.28), "hind_right": (0.08, 0.28), "fore_left": (0.45, 0.28), "fore_right": (0.55, 0.28)}
+RUN = 0.225   # seconds a gallop stride: with swing 30 a 1.85 block stride, the plan's 8.2 blocks/s (#253)
 
 FEET = ("front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left")
 EAR_BACK = 18
@@ -189,13 +190,13 @@ def walk(mob):
 
 def run(mob):
     """Fleeing uphill at a gallop in long bounds: head level, ears back, tail up."""
-    anim = mob.animation("run", 0.45, "loop")
-    result = gait.walk(mob, anim, GALLOP, swing=28, body=gait.body_motion(heave=0.3, pitch=lambda t: 2 * np.sin(2 * np.pi * (t / 0.45 + 0.1))))
-    curve(anim, "neck", "rotation", x=-10 + wave(3, 0.45, -0.3))
-    curve(anim, "head", "rotation", x=6 + wave(3, 0.45, -0.45))
-    curve(anim, "tail", "rotation", x=-40 + wave(8, 0.45, -0.2))
+    anim = mob.animation("run", RUN, "loop")
+    result = gait.walk(mob, anim, GALLOP, swing=30, body=gait.body_motion(heave=0.25, pitch=lambda t: 2 * np.sin(2 * np.pi * (t / RUN + 0.1))))
+    curve(anim, "neck", "rotation", x=-10 + wave(3, RUN, -0.3))
+    curve(anim, "head", "rotation", x=6 + wave(3, RUN, -0.45))
+    curve(anim, "tail", "rotation", x=-40 + wave(8, RUN, -0.2))
     for ear in ("ear_right", "ear_left"):
-        curve(anim, ear, "rotation", x=EAR_BACK + wave(5, 0.45, -0.2))
+        curve(anim, ear, "rotation", x=EAR_BACK + wave(5, RUN, -0.2))
     return result
 
 
