@@ -59,14 +59,15 @@ general knowledge, not measured; the game sets its own.
 | `hind_leg_right` | 0.50 | 0.70 |
 | `front_leg_right` | 0.75 | 0.65 |
 
-Run (the clumsy gallop, near a half-bound), 0.4 s a bound:
+Run (the clumsy gallop, near a half-bound), 0.24 s a bound of 0.93 blocks,
+about 4 bounds a second at the plan's 3.9 blocks/s (#253):
 
 | leg | touch-down (0-1) | duty factor |
 |---|---|---|
-| `hind_leg_left` | 0.00 | 0.30 |
-| `hind_leg_right` | 0.05 | 0.30 |
-| `front_leg_left` | 0.45 | 0.30 |
-| `front_leg_right` | 0.55 | 0.30 |
+| `hind_leg_left` | 0.00 | 0.25 |
+| `hind_leg_right` | 0.05 | 0.25 |
+| `front_leg_left` | 0.45 | 0.25 |
+| `front_leg_right` | 0.55 | 0.25 |
 
 The duty factors are a guess for a slow walk and a gallop. In the walk, with the step: the body
 rolls toward the planted hind leg, the rump bobs twice per cycle, the
