@@ -7,7 +7,9 @@ absent), what a compiled plan defers and a rejected plan's first rejection.
 Then the count per class and per reason. A declared routine is not a running
 one, and the first rejection can hide others behind it.
 """
+import os
 import re
+import sys
 from collections import Counter
 
 import behaviour_check as bc
@@ -64,8 +66,11 @@ def cover(root, mob, problems):
         key, text = found["key"] or "", found["text"]
         moves = plan["profile"]["moves"]
         name = key.split(".")[1] if key.startswith("behaviours.") else None
-        other = {g for m, speeds in moves.items() if m != "ground" for g in speeds} - set(moves.get("ground", {}))
-        away = "ground" not in moves or bool(set(gaits(behaviours.get(name, {}))) & other)
+        ground = set(moves.get("ground", {}))
+        other = {g for m, speeds in moves.items() if m != "ground" for g in speeds} - ground
+        # A flier with no wander on a ground gait (the eagle) gets around by another mode, whatever stops it first.
+        walks = any(b.get("template") == "wander" and set(gaits(b)) & ground for b in behaviours.values())
+        away = not ground or bool(set(gaits(behaviours.get(name, {}))) & other) or bool(other and not walks)
         row.update({"class": "other locomotion" if away else "unsupported ground",
                     "rejection": str(error), "reason": reason(key, text, behaviours)})
         return row
@@ -94,6 +99,10 @@ def coverage(root):
 
 
 def main():
+    # shortcut: compile_plan's only() names the first of several unsupported fields in set order, which follows the
+    # hash seed; pin the seed until ground_plan sorts them (that file is frozen for #375).
+    if os.environ.get("PYTHONHASHSEED") != "0":
+        os.execve(sys.executable, [sys.executable, *sys.argv], {**os.environ, "PYTHONHASHSEED": "0"})
     print(report(coverage(bc.ROOT)))
 
 

@@ -39,6 +39,8 @@ class RoutineCoverageTests(unittest.TestCase):
         row = cover("great_white_shark")                                          # no ground mode at all
         self.assertEqual("other locomotion", row["class"])
         self.assertEqual("absent", row["routines"]["rest"])
+        row = cover("golden_eagle")                                               # flies; no wander on the ground
+        self.assertEqual(("other locomotion", "absent"), (row["class"], row["routines"]["wander"]))
 
     def test_checker_error_is_invalid_data(self):
         row = cover("bison", lambda p: p["behaviours"]["graze"].update(template="no_such_template"))
