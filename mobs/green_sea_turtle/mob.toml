@@ -22,8 +22,8 @@ dig = "The nest: front flippers sweep a pit, hind flippers scoop in turn (the lo
 sleep = "Settles flat with slack flippers and head down; slow breaths (the loop); stirs and lifts its head"
 
 [play]
-graze = { loop = [0.6, 3.0] }
-dig = { loop = [1.6, 4.0], claims = ["body", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left"] }
+graze = { loop = [0.6, 3.0], marks = { sound = 0.75 } }
+dig = { loop = [1.6, 4.0], claims = ["body", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left"], marks = { sound = 1.8 } }
 sleep = { loop = [1.8, 9.8], claims = ["body", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left"] }
 
 [planned]

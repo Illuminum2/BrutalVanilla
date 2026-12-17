@@ -42,7 +42,7 @@
     },
     "run": {
       "play": "gait",
-      "length": 0.5,
+      "length": 0.28,
       "loops": true,
       "parts": [
         "body",
@@ -64,7 +64,7 @@
         "hind_leg_left",
         "hind_leg_right"
       ],
-      "stride": 1.925
+      "stride": 2.389
     },
     "stalk": {
       "play": "gait",
@@ -193,6 +193,9 @@
         3.0
       ],
       "with": [],
+      "marks": {
+        "sound": 0.55
+      },
       "hit": {
         "head": {
           "along": 0.8,
@@ -292,6 +295,9 @@
         3.8
       ],
       "with": [],
+      "marks": {
+        "sound": 1.25
+      },
       "hit": {
         "head": {
           "along": 0.8,

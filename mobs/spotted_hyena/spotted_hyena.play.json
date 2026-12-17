@@ -160,6 +160,9 @@
         4.8
       ],
       "with": [],
+      "marks": {
+        "sound": 1.45
+      },
       "hit": {
         "head": {
           "along": 0.65,
@@ -193,6 +196,9 @@
         3.0
       ],
       "with": [],
+      "marks": {
+        "sound": 1.2
+      },
       "hit": {
         "head": {
           "along": 0.65,

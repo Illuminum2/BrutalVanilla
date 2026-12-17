@@ -188,6 +188,9 @@
         "walk",
         "run"
       ],
+      "marks": {
+        "sound": 2.2
+      },
       "hit": {
         "head": {
           "along": 1.1,

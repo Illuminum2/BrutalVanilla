@@ -25,9 +25,9 @@ preen = "Combs the breast, the left wing, the breast and the right wing in turn 
 
 [play]
 fly = { claims = ["wing_right", "wing_left"] }
-take_off = { claims = ["body", "wing_right", "wing_left"] }
+take_off = { claims = ["body", "wing_right", "wing_left"], marks = { sound = 0.75 } }
 land = { claims = ["body", "wing_right", "wing_left"] }
-strike = { loop = [1.0, 2.0], claims = ["head"] }
+strike = { loop = [1.0, 2.0], claims = ["head"], marks = { sound = 2.1 } }
 eat_ground = { loop = [2.2, 4.2], claims = ["head"] }
 sleep = { loop = [3.4, 11.4], hurry = { from = 14.3, to = 16.35, least = 0.6 }, claims = ["body", "head", "tail", "wing_right", "wing_left", "leg_right", "leg_left"] }
 preen = { loop = [1.0, 8.8], claims = ["head"] }

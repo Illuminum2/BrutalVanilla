@@ -25,6 +25,6 @@ attack = "The strike: a slow S-bend, then one burst with the jaw open"
 
 [play]
 swim = { claims = ["tail_fin", "fin_right", "fin_left", "pelvic_fin_right", "pelvic_fin_left"] }
-attack = { claims = ["body", "tail", "head"], marks = { hit = 0.72 }, travel = { forward = 0.5, from = 0.45, to = 0.6 } }
+attack = { claims = ["body", "tail", "head"], marks = { hit = 0.72, sound = 0.72 }, travel = { forward = 0.5, from = 0.45, to = 0.6 } }
 lurk = { loop = [1.0, 3.0], claims = ["fin_right", "fin_left", "pelvic_fin_right", "pelvic_fin_left", "tail"] }
 fin_flick = { every = [4, 12] }

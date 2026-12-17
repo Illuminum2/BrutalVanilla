@@ -23,9 +23,10 @@ sleep = "Presses flat, legs drawn tight and eyes shut, breathing slower (the loo
 
 [play]
 swim = { claims = ["tail"] }
-eat_ground = { claims = ["head", "jaw", "tongue"] }
-croak = { every = [10, 40] }
+eat_ground = { claims = ["head", "jaw", "tongue"], marks = { sound = 0.6 } }
+croak = { every = [10, 40], marks = { sound = 0.4 } }
 sleep = { loop = [1.0, 4.2], hurry = { from = 4.8, to = 5.6, least = 0.4 }, claims = ["body", "head", "jaw", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left"] }
+run = { marks = { sound = 0.0 } }
 
 [forms]
 young = "the tadpole, a round body with a flat tail and no legs, swimming only"

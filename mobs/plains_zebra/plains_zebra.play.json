@@ -167,6 +167,9 @@
         "walk",
         "run"
       ],
+      "marks": {
+        "sound": 2.2
+      },
       "hit": {
         "head": {
           "along": 1,
@@ -200,7 +203,10 @@
       "with": [
         "walk",
         "run"
-      ]
+      ],
+      "marks": {
+        "sound": 0.3
+      }
     },
     "sleep": {
       "play": "action",
@@ -231,6 +237,11 @@
         10.0
       ],
       "with": [],
+      "hurry": {
+        "from": 11.4,
+        "to": 12.4,
+        "least": 0.6
+      },
       "hit": {
         "head": {
           "along": 1,

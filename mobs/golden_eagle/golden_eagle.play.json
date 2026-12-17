@@ -119,6 +119,9 @@
       ],
       "claims": [],
       "with": [],
+      "marks": {
+        "sound": 1.8
+      },
       "from": "fly",
       "to": "fly"
     },
@@ -198,7 +201,10 @@
         0.72,
         3.12
       ],
-      "with": []
+      "with": [],
+      "marks": {
+        "sound": 1.15
+      }
     },
     "sleep": {
       "play": "action",

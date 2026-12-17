@@ -1,20 +1,46 @@
 # Agent guide
 
-You are a coding agent helping a contributor make an asset for
+You are a coding agent helping a contributor work on
 **BrutalVanilla**, a vanilla+ Minecraft modpack. For a behaviour or game
 issue, start with [working on behaviour](docs/behaviour/working.md) and
 the [game kit](game/README.md). The asset workflows below are for art.
 
+## Choosing the next issue
+
+For **“continue with the next issue”** or an open request for work, pick
+the first available task below and start it. A specific request takes
+precedence. “Next mob” follows the mob pipeline. `assets.py next` lists art
+work and cannot pick the next game issue.
+
+Read the [live queue](https://github.com/Illuminum2/BrutalVanilla/issues/375)
+and its comments, then check open PRs including drafts. Finish your current
+claim or requested review first. Use the live order, even when GitHub shows
+newer issues first. Skip claimed or blocked work and take the next independent
+task. Recheck from the top after every task. If you cannot check GitHub,
+report that before claiming anything.
+
+1. **Core AI first.** Get mobs wandering, feeding, resting and recovering
+   in game. Take the first free core child in #375, starting with #376
+   (coverage), #377 (food), #378 (rest places), #379 (replays). Include
+   new core blockers as they appear. Once #385 is released, wire and
+   verify ready core work before extensions. Track what runs in the lab
+   separately from what validates or compiles.
+2. **Collaborate.** Help unblock core PRs with a requested review, failing
+   case or missing replay. Then take an unclaimed part of a shared issue
+   labelled `collaboration` and `help wanted`. Check the checklist and
+   coordinate with the owner. Never claim the whole tracker.
+3. **Extensions last.** Only when the earlier work is covered, take the
+   first independent extension in #375, in order from #380 through #384.
+   If nothing is available, report the blocker on the relevant issue
+   instead of starting unrelated work.
+
 ## Game and behaviour work
 
-Start with the [open game issues](https://github.com/Illuminum2/BrutalVanilla/issues?q=is%3Aissue+is%3Aopen+label%3Agame+no%3Aassignee).
-Check the issue, linked work and open PRs for the same change. A review,
-art update or umbrella issue does not reserve every task on that animal.
-
-1. For a single task, assign yourself on GitHub and check the assignment
-   before editing. A comment alone is easy to miss. If you cannot assign
-   yourself, ask a maintainer. On a shared tracker take a specific child
-   issue. Keep existing contributors' assignments.
+1. Read the child, its comments and linked PRs. For a queue child, check
+   `status: free`, no assignee, no competing claim or PR and no unmet
+   dependency. Assign yourself, remove `status: free`, refresh and verify
+   sole ownership. If taken, return to the queue. If you cannot assign
+   yourself, ask a maintainer. Comment with branch, starting SHA and files.
 2. Start from current main and open a draft against main with the first
    push. Put `Closes #123` in the description for each issue fully solved.
    For partial work use `Refs #123` and name the remaining work on the issue.
@@ -26,6 +52,24 @@ art update or umbrella issue does not reserve every task on that animal.
    Release the assignment if you are handing it back.
 
 For a quick in-game pass use the [lab rounds](docs/lab-rounds.md).
+
+## Reserved AI files
+
+For #375, edit only the files your child lists. Check the merge state of
+**both #360 and #369**. Until both merge, #355 owns the following files.
+A closed PR without a merge does not release them. After both merge, only
+the designated #385 integrator may change them for this batch.
+
+- `tools/ground_plan.py`, `tools/lab.py`, `tests/test_ground_plan.py`,
+  `tests/test_lab.py`, `docs/behaviour/working.md`
+- `GroundPlan.java`, `GroundRoutine.java`, `Step.java`, `scenes.json`
+- `DonkeyPlanTest.java`, `DonkeyGameTest.java`, `NeedsGameTest.java`,
+  `GrazeExit.java`, `MuskOxGameTest.java`
+
+Leave shared registration, generators and build files to integration.
+Never edit generated output. Check your diff against the child's file list.
+If a boundary blocks you, name the needed change on the child and test
+your part independently. Follow the [shared work rules](CONTRIBUTING.md#shared-work).
 
 ## Pipelines: find yours first
 

@@ -92,7 +92,8 @@
         "charge"
       ],
       "marks": {
-        "hit": 0.42
+        "hit": 0.42,
+        "sound": 0.42
       },
       "travel": {
         "forward": 1.0,

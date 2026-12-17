@@ -92,7 +92,10 @@
         "walk",
         "run",
         "fly"
-      ]
+      ],
+      "marks": {
+        "sound": 3.25
+      }
     },
     "attack": {
       "play": "action",
@@ -139,7 +142,10 @@
       "with": [
         "walk",
         "run"
-      ]
+      ],
+      "marks": {
+        "sound": 0.4
+      }
     },
     "fly": {
       "play": "gait",

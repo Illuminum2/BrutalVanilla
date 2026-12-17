@@ -82,7 +82,10 @@
       "with": [
         "walk",
         "swim"
-      ]
+      ],
+      "marks": {
+        "sound": 0.75
+      }
     },
     "dig": {
       "play": "action",
@@ -107,7 +110,10 @@
         1.6,
         4.0
       ],
-      "with": []
+      "with": [],
+      "marks": {
+        "sound": 1.8
+      }
     },
     "sleep": {
       "play": "action",

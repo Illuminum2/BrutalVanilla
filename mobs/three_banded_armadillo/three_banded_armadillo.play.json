@@ -148,7 +148,10 @@
         1.0,
         2.6
       ],
-      "with": []
+      "with": [],
+      "marks": {
+        "sound": 2.55
+      }
     },
     "eat_ground": {
       "play": "action",
@@ -169,7 +172,10 @@
         0.6,
         2.4
       ],
-      "with": []
+      "with": [],
+      "marks": {
+        "sound": 0.7
+      }
     },
     "sleep": {
       "play": "action",

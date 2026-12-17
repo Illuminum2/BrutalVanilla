@@ -245,6 +245,7 @@ def build(form=None):
 
     name = "orca" if form is None else f"orca_{form}"
     mob.add_texture(name, texture.paint(mob, m, young=form == "young"))
+    mob.add_texture(f"{name}_blink", texture.paint(mob, m, young=form == "young", blink=True))
     P = poses(m["length"] / 102)
     for make in (swim, breathe, sway, fin_flick):
         make(mob)

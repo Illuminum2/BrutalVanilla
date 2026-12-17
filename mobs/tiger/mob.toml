@@ -35,10 +35,10 @@ scratch = "Stands up at a trunk, forepaws high, and rakes the claws down the bar
 [play]
 pounce = { loop = [0.75, 1.95], hit = { head = { bottom = 0.2, top = 0.7 } }, claims = ["ear_right", "ear_left", "tail", "tail_mid", "tail_tip"] }
 attack = { claims = ["ear_right", "ear_left", "jaw"], marks = { hit = 0.5 } }
-eat_ground = { loop = [1.8, 3.8], hit = { head = { bottom = 0.05, top = 0.55 } }, claims = ["body", "head", "jaw", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left"] }
+eat_ground = { loop = [1.8, 3.8], hit = { head = { bottom = 0.05, top = 0.55 } }, claims = ["body", "head", "jaw", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left"], marks = { sound = 2.3 } }
 sleep = { loop = [4.0, 10.0], height = 0.7, hurry = { from = 12.8, to = 15.1, least = 1.2 }, claims = ["body", "head", "jaw", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "tail_mid", "tail_tip", "ear_right", "ear_left"] }
 rub = { loop = [1.4, 3.0], claims = ["body", "head"] }
-roar = { claims = ["head", "jaw", "ear_right", "ear_left"] }
+roar = { claims = ["head", "jaw", "ear_right", "ear_left"], marks = { sound = 0.5 } }
 scratch = { loop = [1.5, 2.5], hit = { head = { bottom = 1.35, top = 1.85, along = 0.3, length = 0.5 } }, claims = ["body", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left"] }
 ear_flick = { every = [3, 10] }
 tail_swish = { every = [4, 12] }

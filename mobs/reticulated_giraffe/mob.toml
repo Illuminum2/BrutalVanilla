@@ -28,7 +28,7 @@ ear_flick = "An ear flicks"
 tail_swish = "The long tufted tail swings at flies"
 
 [play]
-browse = { loop = [1.4, 4.2], hit = { head = { bottom = 4.45, top = 5.1 } }, claims = ["neck", "neck_upper", "head", "jaw"] }
+browse = { loop = [1.4, 4.2], hit = { head = { bottom = 4.45, top = 5.1 } }, claims = ["neck", "neck_upper", "head", "jaw"], marks = { sound = 2.2 } }
 drink = { loop = [3.0, 5.4], hit = { head = { bottom = 0, top = 1.05 } }, claims = ["body", "neck", "neck_upper", "head", "front_leg_right", "front_leg_left", "front_shin_right", "front_shin_left"] }
 sleep = { loop = [6.0, 12.0], height = 1.25, hit = { rump = { bottom = 0.15, top = 0.95 } }, hurry = { from = 14.4, to = 17.6, least = 1.6 }, claims = ["body", "neck", "neck_upper", "head", "ear_right", "ear_left", "tail", "front_leg_right", "front_leg_left", "front_shin_right", "front_shin_left", "hind_leg_right", "hind_leg_left", "hind_shin_right", "hind_shin_left"] }
 ear_flick = { every = [3, 10] }

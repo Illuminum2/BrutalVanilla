@@ -92,7 +92,10 @@
         1.75,
         4.95
       ],
-      "with": []
+      "with": [],
+      "marks": {
+        "sound": 2.65
+      }
     },
     "take_off": {
       "play": "action",
@@ -112,6 +115,9 @@
         "wing_left"
       ],
       "with": [],
+      "marks": {
+        "sound": 0.5
+      },
       "to": "fly"
     },
     "fly": {
@@ -133,7 +139,10 @@
         "leg_right",
         "wing_left",
         "wing_right"
-      ]
+      ],
+      "marks": {
+        "sound": 0.15
+      }
     },
     "land": {
       "play": "action",

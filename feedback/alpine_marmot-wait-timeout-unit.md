@@ -18,3 +18,5 @@ the page showed the agent waiting, and the wait ended with the answers.)
 
 Refuse a value over, say, 30 minutes with a message that names the unit, or
 call the flag `--timeout-minutes`.
+
+Again on the orca (2026-12-16): `--timeout 540`, meant as seconds, announced a wait of 540 minutes.
