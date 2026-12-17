@@ -27,6 +27,12 @@ art update or umbrella issue does not reserve every task on that animal.
 
 For a quick in-game pass use the [lab rounds](docs/lab-rounds.md).
 
+## Shared work
+
+Check issues labelled `collaboration` and `help wanted` as well as
+`status: free`. Read the [claim and batch rules](CONTRIBUTING.md#shared-work)
+before editing. An assignee on a shared tracker owns only their listed part.
+
 ## Pipelines: find yours first
 
 Each kind of asset has its own pipeline: its own agent guide, guides,
