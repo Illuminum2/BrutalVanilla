@@ -102,6 +102,9 @@ def compile_plan(root, mob):
         require(isinstance(value, (int, float)) and 0 < value < math.inf, field, "expected a positive number")
         return value
 
+    # Its moves' zones and profile.zones: a source or place outside them could never be reached.
+    reach = bc.zones_of(plan["profile"], vocab)
+
     def java_set(names):
         return f"Set.of({', '.join(map(quote, sorted(names)))})"
 
@@ -113,12 +116,14 @@ def compile_plan(root, mob):
         require(own is None or set(own) <= where, "source", f"its diet takes {source} where the source never is")
         zones = set(own or where)
         require(zones & WALKED, "source", f"{source} only in {', '.join(sorted(zones))}, where the ground routine never goes")
+        require(zones & WALKED & reach, "source", f"{source} only in {', '.join(sorted(zones))}, none of them its zones")
         return (f"new GroundFood.Source({quote(source)}, {java_set(where)}), new GroundFood(List.of("
                 f"new GroundFood.Diet({quote(source)}, {java_set(own) if own else 'null'})))")
 
     def rest_place(place):
         zone = vocab.places[place]["zone"]
         require(zone in WALKED, "at", f"{place} is in {zone}, where the ground routine never goes")
+        require(zone in reach, "at", f"{place} is in {zone}, not one of its zones (profile.zones)")
         return f"new GroundRestPlace({quote(place)}, {quote(zone)})"
 
     def speed(gait, field):
