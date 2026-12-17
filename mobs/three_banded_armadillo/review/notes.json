@@ -35,6 +35,20 @@
       "open_notes": [],
       "page_lang": "en",
       "stage": "animated"
+    },
+    {
+      "at": "2026-12-17T13:46:11Z",
+      "kind": "update",
+      "stage": "animated",
+      "text": "Run at the plan's speed (1.7 blocks/s), as listed in #253"
+    },
+    {
+      "at": "2026-12-17T13:49:01Z",
+      "committed": "2026-12-17T13:49:50Z",
+      "kind": "ship",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "animated"
     }
   ],
   "mob": "three_banded_armadillo",

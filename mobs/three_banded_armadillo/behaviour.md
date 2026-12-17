@@ -50,7 +50,8 @@ What the idea leaves open, or the real animal does differently:
 - Walking speed: a lateral-sequence four-beat walk in short quick steps,
   the front feet on the tips of the long middle claws, the hind feet flat.
   Hurrying (`run`): a fast trot on diagonals, short steps at a high rate;
-  it does not bound. Unsure: I found no measured footfall study, so the
+  it does not bound; the legs swing 40 degrees each way, a 0.38 block
+  stride about 4.4 times a second, the plan's 1.7 blocks/s (#253). Unsure: I found no measured footfall study, so the
   walk's order is the common small-mammal one, not observed.
 - Speeds: not measured for this species; a guess of walk below about
   1 block/s, run above. The game sets its own speeds.
