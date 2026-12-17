@@ -90,6 +90,7 @@ POSES = {"stretched": STRETCHED, "push": PUSH, "kicked": KICKED | ARMS_BACK, "dr
 
 
 COATS = (None, "warm", "cold")
+RUN = 0.88   # seconds a long leap: 1.5 blocks at the plan's 1.7 blocks per second (#253)
 
 
 def build(form=None):
@@ -104,7 +105,7 @@ def build(form=None):
         # Note 18: the tadpole only swims. A form carries the main model's clips (docs/mobs/building.md, Forms), so
         # its walk and run are swimming too: the tail beats, nothing hops (they are never played on land).
         # Same lengths as the adult's clips, since the play data (loop sections, hurry) is read from the main model.
-        for name, length, period in (("walk", 0.6, 0.6), ("run", 0.7, 0.35)):
+        for name, length, period in (("walk", 0.6, 0.6), ("run", RUN, RUN / 2)):
             curve(mob.animation(name, length, "loop"), "tail", "rotation", y=wave(25, period))
         # Notes 22 and 23: a tadpole neither eats as the frog does nor croaks. check wants every clip of the main
         # model on a form, so those two are empty clips of the adult's lengths: nothing moves.
@@ -229,8 +230,9 @@ def walk(mob):
 
 
 def run(mob):
-    """The long leap away into water: about 1.5 blocks a leap, more of the cycle in the air, higher and steeper."""
-    hop(mob, "run", 0.7, 0.45, 24, 4.5, 18, push=(-25, 0), reach=(-160, -15))
+    """The long leap away into water: about 1.5 blocks a leap, 0.39 s of it in the air, higher and steeper, then a
+    sit of 0.49 s."""
+    hop(mob, "run", RUN, 0.56, 24, 4.5, 18, push=(-25, 0), reach=(-160, -15))
 
 
 def swim(mob):
