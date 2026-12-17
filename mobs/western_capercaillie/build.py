@@ -234,14 +234,18 @@ POSES = {"crouch": CROUCH, "display": DISPLAY, "low": LOW, "forage": FORAGE, "pe
          "flying": FLYING}
 
 
+WALK = 0.73          # one walk cycle, seconds
+WALK_SWING = 28       # degrees each way: with the 0.73 s cycle a 0.32 block stride, the plan's 0.43 blocks/s (#253)
+
+
 def walk_anim(mob):
     """The strut of behaviour.md: two legs half a cycle apart, the head held still."""
-    anim = mob.animation("walk", 1.0, "loop")
-    gait.walk(mob, anim, gait.BIPED_WALK, swing=22,
+    anim = mob.animation("walk", WALK, "loop")
+    gait.walk(mob, anim, gait.BIPED_WALK, swing=WALK_SWING,
               body=gait.body_motion(roll=1.5, pitch=1.0, heave=0.2, surge=0.2))
-    nod = wave(1.5, 0.5, 0.1)
-    curve(anim, "head", "rotation", x=nod, y=wave(3, 1.0, -0.1))
-    curve(anim, "head", "position", z=wave(0.6, 0.5, 0.0))
+    nod = wave(1.5, WALK / 2, 0.1)
+    curve(anim, "head", "rotation", x=nod, y=wave(3, WALK, -0.1))
+    curve(anim, "head", "position", z=wave(0.6, WALK / 2, 0.0))
     # The fan bobs up and down with each step, a little after the body: about 7 degrees in all.
     gait.follow(anim, "tail", "body", lag=0.08, scale=(-30, 0, 0), source_channel="position",
                 source_axis="y")

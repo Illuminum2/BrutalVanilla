@@ -47,9 +47,9 @@ HIND_REACH = 4
 HIND_WIDTH = 4
 HIND_TURN = 25        # degrees the hind flippers are turned out at rest
 
-# The haul: one heave in 2 s. All four flippers are planted from 0 to DUTY of the cycle while
+# The haul: one heave in 1.15 s, the plan's 0.17 blocks/s (#253). All four flippers are planted from 0 to DUTY of the cycle while
 # their tips go back STRIDE texels in a straight line; then they lift and reach forward again.
-HAUL = 2.0
+HAUL = 1.15
 DUTY = 0.7
 STRIDE = 4.0
 LIFT_FRONT = 25       # degrees the front flippers roll up while reaching forward
