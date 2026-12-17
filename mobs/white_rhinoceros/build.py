@@ -185,18 +185,19 @@ def trot(mob):
 
 # A gallop: the hind feet close together, then the fore feet; like every gait here it begins with
 # the left hind foot. The order is from memory, not footage.
-GALLOP = {"hind_left": (0.0, 0.35), "hind_right": (0.12, 0.35), "fore_left": (0.48, 0.35), "fore_right": (0.6, 0.35)}
+GALLOP = {"hind_left": (0.0, 0.28), "hind_right": (0.12, 0.28), "fore_left": (0.48, 0.28), "fore_right": (0.6, 0.28)}
+RUN = 0.35   # seconds a gallop stride: with swing 28, near the plan's 7.8 blocks/s (#253)
 
 
 def run(mob):
     """The gallop, for chasing, fleeing and the rush of a charge: the body rocks, the head level,
     the ears back, the tail curled up."""
-    anim = mob.animation("run", 0.55, "loop")
-    gait.walk(mob, anim, GALLOP, swing=20, body=gait.body_motion(heave=0.25, pitch=0.6))
-    curve(anim, "head", "rotation", x=-2 + wave(4, 0.55, 0.5))
-    curve(anim, "tail", "rotation", x=-105 + wave(6, 0.55, -0.2))
+    anim = mob.animation("run", RUN, "loop")
+    gait.walk(mob, anim, GALLOP, swing=28, body=gait.body_motion(heave=0.25, pitch=0.6))
+    curve(anim, "head", "rotation", x=-2 + wave(4, RUN, 0.5))
+    curve(anim, "tail", "rotation", x=-105 + wave(6, RUN, -0.2))
     for ear in ("ear_right", "ear_left"):
-        curve(anim, ear, "rotation", x=28 + wave(4, 0.55, -0.15))
+        curve(anim, ear, "rotation", x=28 + wave(4, RUN, -0.15))
 
 
 def breathe(mob):
