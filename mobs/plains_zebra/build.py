@@ -19,7 +19,7 @@ Part list (texels, w x h x l):
           jaw       4x1x4 under the muzzle; only it opens
         ear_right/left      2x4x1 each, standing up from the skull's top, splayed 10 degrees out
     front_leg_right/left   3x13x3 columns, pivot at the shoulder (y 13)
-    hind_leg_right/left    3x14x3 columns, pivot at the hip (y 14); thigh 4x7x6 on the flank (y 12..19)
+    hind_leg_right/left    3x14x3 columns, pivot at the hip (y 14); thigh 4x6x5 on the flank (y 13..19)
     tail            2x8x1 column with a tuft plane 4x5x0 at its end
   17 boxes in 14 groups (bison 23, red deer 31); the tail tuft is the one flat plane.
 
@@ -104,7 +104,7 @@ def build(form=None):
 
     hind = Part("hind_leg_right", pivot=(3, 14, 7))
     hind.add(Box("hind_leg_right", (3, 15, 3))).at((1, 0, 6))   # the top texel inside the rump
-    hind.add(Box("thigh_right", (4, 7, 6))).at((1, 12, 3))   # high on the flank, as the red deer's (note 14)
+    hind.add(Box("thigh_right", (4, 6, 5))).at((1, 13, 4))   # high on the flank, as the red deer's (notes 14, 15)
     body.add(hind)
     body.add(mirror(hind))
 

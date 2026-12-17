@@ -976,7 +976,7 @@
         }
       ],
       "stage": "animated",
-      "status": "resolved",
+      "status": "accepted",
       "text": "Thighs need to be a lot higher, check out the red deer for example",
       "version": {
         "built": "2026-12-17T13:58:57Z",
@@ -1015,7 +1015,11 @@
         "playing": true
       },
       "point": null,
-      "reply": null,
+      "reply": {
+        "at": "2026-12-17T14:58:09Z",
+        "change": "a3af245f469c",
+        "text": "Thighs smaller: 4x7x6 -> 4x6x5, one voxel less tall and one less to the front. The top stays at y 19 on the flank, the bottom rises 12 -> 13, the front moves back z 3 -> 4 (the back stays at z 9). Thigh/rump overlap 3 texels, contact 25 square texels (was 30); in the run no thigh cuts into the rump (new penetration 0). Feet unchanged: walk slide 0.07, run slide 0.13, sink 0.10 texel at most. Same for the foal. check: 0 problems."
+      },
       "selection": [
         {
           "cube": "thigh_right",
@@ -1031,7 +1035,7 @@
         }
       ],
       "stage": "animated",
-      "status": "open",
+      "status": "resolved",
       "text": "Can you make the thigs a bit smaller, one voxel less tall and one voxel less to the front",
       "version": {
         "built": "2026-12-17T14:51:56Z",
