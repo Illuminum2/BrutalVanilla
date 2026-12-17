@@ -34,7 +34,7 @@ wallow = "Lies down and rolls in the dust, gets up and shakes"
 [play]
 graze = { loop = [1.5, 3.5], hit = { head = { along = 0.8, bottom = 0.45, top = 0.95, length = 0.75 } }, claims = ["head"] }
 roar = { loop = [1.0, 4.6], hit = { head = { bottom = 1.5, top = 2.15, along = 0.75, length = 1.05 } }, claims = ["head", "ear_right", "ear_left"] }
-sleep = { loop = [4.2, 10.2], hit = { head = { along = 0.9, bottom = 0.3, top = 0.8, length = 0.8 } }, height = 0.8, hurry = { from = 12.4, to = 15.5, least = 1.2 }, claims = ["body", "neck", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "ear_right", "ear_left"] }
+sleep = { loop = [4.2, 10.2], hit = { head = { along = 0.9, bottom = 0.3, top = 0.8, length = 0.8 } }, height = 0.8, hurry = { from = 12.4, to = 15.5, least = 1.2 }, claims = ["body", "neck", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "front_shin_right", "front_shin_left", "hind_shin_right", "hind_shin_left", "tail", "tail_tuft", "ear_right", "ear_left"] }
 ear_flick = { every = [3, 10] }
 tail_swish = { every = [4, 12] }
 

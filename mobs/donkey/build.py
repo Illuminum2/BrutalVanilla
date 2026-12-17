@@ -20,11 +20,13 @@ Part list (texels, w x h x l):
         muzzle      4x4x5, tipped 10 degrees further nose-down about its top back edge (MUZZLE_TIP)
           jaw       4x1x5 under the muzzle; only it opens (bray, graze)
         ear_right/left   3x7x2 each: very long, splayed 15 degrees out, tipped 12 back
-    front_leg_right/left   3x15x3 columns, pivot at the shoulder (y 14), 3 inside the chest
-    hind_leg_right/left    3x16x4 columns, pivot at the hip (y 15), deeper for the thigh
+    front_leg_right/left   3x9x3 columns, pivot at the shoulder (y 14), 3 inside the chest
+      front_shin_right/left  3x7x3 below the knee (y 6), a texel up into the leg (#346)
+    hind_leg_right/left    3x9x4 columns, pivot at the hip (y 15), deeper for the thigh
+      hind_shin_right/left   3x8x4 below the hock (y 7), a texel up into the leg (#346)
     tail            2x7x1 hanging from the rump's top back edge
       tail_tuft     2x4x2 the tuft at its end, swings late
-  15 boxes (red deer 31 with antlers, 17 for the hind; vanilla cow 10).
+  19 boxes (red deer 35 with antlers, 21 for the hind; vanilla cow 10).
 
 Proportion sheet (against the body length 21 = chest 11 + rump 10):
   head 11 long (skull 6 + muzzle 5) = 0.52; red deer 0.52, cow 0.33: a donkey's head is big
@@ -72,13 +74,13 @@ EAR_BACK = 12     # each ear tipped back on the head
 # under it, as long), ear; fore, hind: each leg's width and depth, its front z; tail and tuft lengths.
 ADULT = dict(top=22, chest=(10, 10, 11), rump=(10, 9, 10), front=-10, neck=(4, 13, 6), neck_drop=3, neck_z=-7,
              poll=9, mane=3, skull=(6, 6, 6), muzzle=(4, 4, 5), ear=(3, 7, 2), fore=(3, 3, -9), hind=(3, 4, 6),
-             tail=7, tuft=4)
+             tail=7, tuft=4, knee=6, hock=7)
 # The foal of a few months: withers 15 (0.68 of the adult's), the body 13 long (0.62), a big head (9
 # long, 0.69 of the body against the adult's 0.52), long legs (9 of the 15 show under the chest
 # against 12 of 22), legs 2 wide, a short fluffy mane, shorter ears and tail.
 FOAL = dict(top=15, chest=(6, 6, 7), rump=(6, 5, 6), front=-7, neck=(4, 9, 3), neck_drop=2, neck_z=-5,
             poll=6, mane=2, skull=(6, 5, 5), muzzle=(4, 3, 4), ear=(2, 5, 2), fore=(2, 2, -6), hind=(2, 3, 2),
-            tail=4, tuft=2)
+            tail=4, tuft=2, knee=5, hock=6)
 BODY = {None: ADULT, "young": FOAL}
 MANE_SKIP = {None: 3, "young": 2}   # texels left off the mane's bottom, buried in the chest at rest
 COATS = (None, "dark", "pale", "winter", "spotted")
@@ -89,6 +91,7 @@ WALK = {"hind_left": (0.0, 0.65), "fore_left": (0.25, 0.65), "hind_right": (0.5,
 # left hind lands first, as in the walk.
 GALLOP = {"hind_left": (0.0, 0.32), "hind_right": (0.1, 0.32), "fore_left": (0.42, 0.32), "fore_right": (0.52, 0.32)}
 ALL_LEGS = ("front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left")
+SHINS = ("front_shin_right", "front_shin_left", "hind_shin_right", "hind_shin_left")
 LATE = {"ear_right": 0.08, "ear_left": 0.08, "tail": 0.12, "tail_tuft": 0.2}
 
 
@@ -107,17 +110,27 @@ def measures(d):
     return m
 
 
-def folded(front, hind):
-    """Both sides' legs from the right ones."""
+def folded(front, hind, front_shin=None, hind_shin=None):
+    """Both sides' legs from the right ones; the shins bend at the knee (front) and hock (hind)."""
     right = Pose(front_leg_right=front, hind_leg_right=hind)
+    if front_shin is not None:
+        right = right | Pose(front_shin_right=front_shin)
+    if hind_shin is not None:
+        right = right | Pose(hind_shin_right=hind_shin)
     return right | right.mirrored()
+
+
+def reach(top, length, height):
+    """Degrees from straight down that bring a column hanging from `top` down to `height`."""
+    return float(np.degrees(np.arccos(np.clip((top - height) / length, -1, 1))))
 
 
 def poses(form=None):
     """The poses for a form: its points to turn about, and every move in texels at its leg length (k).
     On body, neck and head +x lifts the nose; on a leg +x swings the foot forward; on an ear +x tips
     it back; on the jaw -x opens it."""
-    m = measures(BODY[form])
+    d = BODY[form]
+    m = measures(d)
     k, hips, heel = m["k"], m["hips"], m["heel"]
     at = lambda x, y, z: pos(x * k, y * k, z * k)
     lie = pos(0, -10 * k, 0)
@@ -134,23 +147,59 @@ def poses(form=None):
         P["graze"] = Pose(**held(-90, 40))
         P["graze_pull"] = P["graze"] | Pose(**held(-93, 46))
     P["bray"] = Pose(**held(8, 38), jaw=rot(-20)) | P["ears_back"]
-    # Lying down as equids do, front end first: onto the folded forelegs (kneeling, the hind end
-    # still up), then the hind end sinks. Folded, the forelegs lie a texel in and the hind legs two
-    # out, so the columns pass beside each other under the body. Getting up is the other way round
-    # from cattle and deer: the forelegs unfold from under the chest while it lifts, the front end
-    # heaves up onto them (sitting), then the hind end rises.
+    # Lying down as equids do, front end first (#346): the knees bend, the body tips forward about
+    # the hind hips onto the knees (kneeling, the hind end still up, the shins back along the
+    # ground), then the hocks bend and the hind end sinks until the belly rests on the ground.
+    # Lying, the forearms reach forward and down from inside the chest, the knees just ahead of it
+    # and the shins folded back beneath; the hind legs fold beside the belly, the thigh on the flank,
+    # the hock under the rump and the shin forward along the ground. Folded, the forelegs lie a
+    # texel in and the hind legs two out, so they pass beside each other. Getting up is the other
+    # way round from cattle and deer: the forelegs unfold forward while the chest lifts, the front
+    # end heaves up onto them (sitting), then the hind end rises.
+    # On a shin +x swings the foot forward from the knee or hock.
+    fore, hind = m["fore_hip"], m["hind_hip"]
+    up_fore, up_hind = fore[1] - d["knee"], hind[1] - d["hock"]   # the columns above the joints
+    # A shin lying flat reaches below its joint by the leg's depth in front of the pivot (folded
+    # back, the forelegs) or behind it (folded forward, the hind legs); the knees a fifth of a texel
+    # higher, so the corner of the leg above stays clear too.
+    fore_half, hind_half = d["fore"][1] // 2 + 0.2, d["hind"][1] - d["hind"][1] // 2
+    # Kneeling: the tip about the hind hips that sets the knees a shin's half depth above the ground,
+    # the upper forelegs upright, the hind legs standing.
+    dy, dz = fore[1] - hips[1], fore[2] - hips[2]
+    tip = float(np.degrees(np.arctan2(dz, dy) + np.arccos((up_fore + fore_half - hips[1]) / np.hypot(dy, dz))))
+    lie = pos(0, -m["chest_bottom"], 0)                            # the belly on the ground
+    # Lying, the leg's top moved up into the body (and the hind leg's forward), so the column slopes
+    # to its joint just off the ground.
+    rise_fore, rise_hind, ahead = 6 * k, 4 * k, 5 * k
+    fore_lie = reach(fore[1] - m["chest_bottom"] + rise_fore, up_fore, fore_half)
+    hind_lie = reach(hind[1] - m["chest_bottom"] + rise_hind, up_hind, hind_half)
     P["look_down"] = Pose(**held(-12, 4))
-    P["knees_bend"] = P["look_down"] | folded(rot(-25), rot(0))
-    P["kneel"] = (Pose(body=rot(-25, about=hips), **held(12, 4), tail=rot(-5))
-                  | folded(rot(-36) + at(-1, 0, 0), rot(12) + at(2, 0, 0)))
-    P["hocks_bend"] = P["kneel"] | folded(rot(-36) + at(-1, 0, 0), rot(50) + at(2, 0, 0))
-    P["lying"] = Pose(body=lie) | folded(rot(-90) + at(-1, -3, -2), rot(90) + at(2, -3, 1))
-    P["sleeping"] = P["lying"] | Pose(**held(-40, 25), ear_right=rot(25, 0, 5), ear_left=rot(25, 0, -5))
-    # The front end heaves up a little while the forelegs unfold from under the chest towards the ground.
-    P["push_up"] = (Pose(body=rot(14, about=heel) + lie, **held(5, 0))
-                    | folded(rot(-78) + at(-1, -2, -1), rot(76) + at(2, -3, 1)))
-    P["sitting"] = (Pose(body=rot(32, about=heel) + lie, **held(-18, -5))
-                    | folded(rot(-32) + at(-1, 0, 0), rot(58) + at(2, -3, 1)))
+    P["knees_bend"] = P["look_down"] | Pose(body=rot(-5, about=hips)) | folded(rot(12), rot(5), front_shin=rot(-50))
+    P["kneel"] = (Pose(body=rot(-tip, about=hips), **held(12, 4), tail=rot(-5))
+                  | folded(rot(tip) + at(-1, 0, 0), rot(tip) + at(2, 0, 0), front_shin=rot(-90)))
+    P["hocks_bend"] = (Pose(body=rot(-tip / 2, about=hips) + pos(0, -m["chest_bottom"] / 3, 0), **held(8, 4), tail=rot(-5))
+                       | folded(rot(fore_lie * 0.8) + at(-1, 1.5, -1), rot(-hind_lie / 2) + at(2, 3.3, -2),
+                                front_shin=rot(-90 - fore_lie), hind_shin=rot(hind_lie)))
+    # Lying and getting up, the tail lies back from the rump, the tuft down on the ground; turned
+    # back by as much as the body tips nose-up, so it stays there.
+    tail_down = lambda tilt: dict(tail=rot(-42 - tilt), tail_tuft=rot(20))
+    P["lying"] = (Pose(body=lie, **tail_down(0))
+                  | folded(rot(fore_lie) + pos(-k, rise_fore, 0), rot(-hind_lie) + pos(2 * k, rise_hind, -ahead),
+                           front_shin=rot(-90 - fore_lie), hind_shin=rot(90 + hind_lie)))
+    P["sleeping"] = P["lying"] | Pose(**held(-40 if form is None else -36, 25), ear_right=rot(25, 0, 5), ear_left=rot(25, 0, -5))
+    # The front end heaves up a little while the forelegs unfold forward, the hooves planted ahead.
+    P["push_up"] = (Pose(body=rot(14, about=heel) + lie, **held(5, 0), **tail_down(15))
+                    | folded(rot(50) + pos(-k, 3 * k, 0), rot(-hind_lie - 14) + pos(2 * k, rise_hind - 1.5 * k, -ahead),
+                             front_shin=rot(-20), hind_shin=rot(90 + hind_lie)))
+    # Sitting, the forelegs stand straight down from the shoulders to the ground.
+    def height(point, tilt):
+        """A body point's height lying, with the body tipped nose-up by `tilt` about the heel."""
+        a = np.radians(tilt)
+        return heel[1] - m["chest_bottom"] + (point[1] - heel[1]) * np.cos(a) - (point[2] - heel[2]) * np.sin(a)
+    sit_rise = float((fore[1] - height(fore, 32)) / np.cos(np.radians(32)))
+    P["sitting"] = (Pose(body=rot(32, about=heel) + lie, **held(-18, -5), **tail_down(40))
+                    | folded(rot(-32) + pos(-k, sit_rise, 0), rot(-hind_lie - 32) + pos(2 * k, rise_hind - 3.75 * k, -ahead),
+                             front_shin=rot(0), hind_shin=rot(90 + hind_lie)))
     return P
 
 
@@ -201,9 +250,16 @@ def build(form=None):
     head.add(mirror(ear))
 
     # Legs: the pivot is near the column's top, so its top stays in the body when it swings.
-    for name, (lw, ld, lz), hip in (("front_leg", d["fore"], m["fore_hip"]), ("hind_leg", d["hind"], m["hind_hip"])):
+    # Each column splits at the knee (front) or hock (hind) into the leg above and a shin below that
+    # bends lying down and getting up (#346); the shin reaches a texel up into the leg, so the joint
+    # shows no gap when it bends.
+    for name, (lw, ld, lz), hip, joint in (("front_leg", d["fore"], m["fore_hip"], d["knee"]),
+                                           ("hind_leg", d["hind"], m["hind_hip"], d["hock"])):
+        shin_name = name.replace("_leg", "_shin")
         leg = Part(f"{name}_right", pivot=hip)
-        leg.add(Box(f"{name}_right", (lw, hip[1] + 1, ld))).at((1, 0, lz))
+        leg.add(Box(f"{name}_right", (lw, hip[1] + 1 - joint, ld))).at((1, joint, lz))
+        shin = leg.add(Part(f"{shin_name}_right", pivot=(hip[0], joint, hip[2])))
+        shin.add(Box(f"{shin_name}_right", (lw, joint + 1, ld))).at((1, 0, lz))
         body.add(leg)
         body.add(mirror(leg))
 
@@ -331,7 +387,7 @@ def sleep(mob, P):
     t.hold(until=10.8, lag={})                                  # asleep
     t.at(11.6, P["lying"], lag=LATE)                                 # wakes, the head comes up
     t.hold(until=12.4, lag={})
-    t.at(13.2, P["push_up"], ease="in_out", lag={"front_leg_left": 0.15})   # forelegs unfold, the chest lifts
+    t.at(13.2, P["push_up"], ease="in_out", lag={"front_leg_left": 0.15, "front_shin_left": 0.15})   # forelegs unfold, the chest lifts
     t.at(14.0, P["sitting"], ease="in_out", lag=LATE)                # heaves the front end up onto them
     t.hold(until=14.3, lag={})
     t.at(15.3, REST, ease="in_out", lag=LATE)                   # the hind end up; stands at 15.5
