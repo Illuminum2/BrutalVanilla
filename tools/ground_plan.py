@@ -16,6 +16,8 @@ THREAT = ("alert", "warn", "defend", "flee")
 WALKED = {"ground", "cliff"}
 FLEE_KEYS = {"template", "starts", "move", "distance", "time", "sends"}
 FLEE_STARTS = {"threat_within", "hurt"}
+# A feed that waits for one of these is deferred while a plain hunger feed runs (owner, #375).
+FEED_GATES = {"season", "time_is", "after"}
 
 
 def tests_in(condition):
@@ -58,7 +60,7 @@ def compile_plan(root, mob):
     plan = bc.load_toml(folder / "behaviour.toml")
     vocab = bc.Vocab(root)
     clips = bc.Card(folder).clips
-    routines, deferred = {}, []
+    routines, deferred, gated = {}, [], []
     quote = json.dumps
     behaviours = bc.merged_behaviours(plan, vocab)
     # Threat responses run together or not at all: a flee the routine cannot run defers the alert that hands over to it.
@@ -202,6 +204,11 @@ def compile_plan(root, mob):
         if kind not in ("wander", "feed", "rest", "pastime", "follow_group"):
             deferred.append(name)
             continue
+        gates = sorted(FEED_GATES & set(tests_in(b.get("starts", {})))) if kind == "feed" else []
+        if gates:
+            gated.append(f"{key}.starts.{gates[0]}")
+            deferred.append(f"{name} (starts.{gates[0]}: only plain hunger feeds run)")
+            continue
         require(kind not in routines, "template", f"only one {kind} supported")
         defaults = vocab.templates[kind]["numbers"]
         starts = b.get("starts", {})
@@ -275,6 +282,8 @@ def compile_plan(root, mob):
                 continue
         routines[kind] = value
 
+    if "feed" not in routines and gated:
+        raise ValueError(f"mobs/{mob}/behaviour.toml {gated[0]}: no plain hunger feed runs while it waits")
     for kind in ("wander", "feed", "rest"):
         if kind not in routines:
             raise ValueError(f"mobs/{mob}/behaviour.toml: missing {kind} routine")
