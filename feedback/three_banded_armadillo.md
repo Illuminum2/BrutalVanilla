@@ -1,7 +1,7 @@
 # Feedback: three_banded_armadillo
 
 - Agent: Claude Code (Claude Opus 5.5), as a subagent of an orchestrating session
-- Sessions: 1
+- Sessions: 1, update 1: 1
 - Rounds: concept 2 (forms question, size question), model 4 (plus one change request relayed through the conversation), texture 1, animated 4, variants 0
 
 ## What worked well
@@ -11,6 +11,7 @@
 - Asking the size as a `--question` with the numbers (card 2.8 times life against the style guide's 2 times) settled it in one answer before any box was built.
 - `check`'s loop-section seam test caught three loop sections that did not close (dig, sleep), each with the part and the size of the jump.
 - The marmot (`mobs/alpine_marmot/build.py`) was a good template for a small quadruped: breathe, sleep and the gait tables carried over almost directly.
+- Update 1: `speeds` reads the rebuilt play.json at once and `gait.walk` reads the legs again, so a longer swing kept the feet planted with no other change; the contributor shipped at the first hand-over.
 
 ## What did not work
 
@@ -19,6 +20,7 @@
 - `roll_up`: turning the shields 75 to 90 degrees about their top hinges folds them into the bands instead of round the belly; the ball took four rounds (notes 8 to 11). A box shell cannot close; the ball has to be designed as "shell on the ground with plugs" from the start (now in `docs/mobs/clips/roll_up.md`).
 - The main checkout's first `git pull` failed while other agents fetched at the same time ([three_banded_armadillo-parallel-pull.md](three_banded_armadillo-parallel-pull.md)).
 - Long `notes --wait` loops in one shell call get moved to the background by the harness after about 3 minutes; single 90-second waits per call avoid that.
+- Update 1: the run's stride is not in any file for the pup, and `measure` has no `--form`; `--model three_banded_armadillo_young.bbmodel` measured it, with the adult's ground speed.
 
 ## Tips and tricks
 
@@ -28,6 +30,7 @@
 - A peek or similar event belongs in the way out, not in the hold: the owner wants the loop section still.
 - To keep a texture at 16 colours, clip each rule into a few steps of its ramp (`np.clip(rule(p), low, high - 0.01)`) and count the steps used with `ascii` before reducing anything else.
 - A form with other measures: a `MEASURES` dict per form in `build.py`, and a smaller nose template where the form's snout is shorter (`feature` refuses a template that does not fit).
+- Update 1: speed scales with stride over cycle, so one estimate (stride by the swing's sine, then cycle = stride / plan speed) landed the run in one try: 40 degrees at 0.22 s gave 1.74, 0.225 s gave 1.70.
 
 ## Problems found
 
@@ -35,3 +38,4 @@
 - `joints --model <form>.bbmodel` printed nothing for the young form (no joints listed), so the form's joints were not checked by the tool; I checked them with `measure --model ... --pose`.
 - `preview --scale 3` on a `--part` close-up made the image smaller, not larger; `--zoom` on `--camera` works.
 - The idea calls the mob a rework of vanilla's armadillo; the style guide says a rework needs the owner's approval listed under Exceptions, and that table is empty. Not mine to add; the owner may want to list it.
+- Update 1: the run was 2.1 times too slow for its plan (#253): swing 30 -> 40 degrees and cycle 0.36 -> 0.225 s made the stride 0.29 -> 0.38 blocks, 1.70 blocks/s; feet slide 0.06 and sink 0.03 texel in both forms, no new joint CHECK. Not seen in game.
