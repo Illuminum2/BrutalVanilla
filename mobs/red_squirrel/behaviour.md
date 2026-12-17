@@ -64,7 +64,9 @@ What the idea leaves open, or the real animal does differently:
   feet land together, ahead of where the front feet were. Running: a
   full bound with a flight phase. Speeds are general knowledge, not
   measured: hopping about 1 m/s, the dash up to about 5 m/s. The game
-  sets its own speeds.
+  sets its own speeds. The dash: each foot down 25 % of the cycle, a
+  bound of 0.87 blocks in 0.2 s, 5 bounds a second at the plan's 4.3
+  blocks/s (#253).
 
 | leg | touch-down (0-1) | duty factor |
 |---|---|---|
