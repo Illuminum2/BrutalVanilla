@@ -67,7 +67,8 @@ WALK = {"hind_left": (0.0, 0.65), "fore_left": (0.25, 0.65), "hind_right": (0.5,
 # Gallop: the hind pair lands close together, then the fore pair, then a moment off the ground
 # (a guess from footage of deer in general, not measured). The left hind lands first, as in the
 # walk and the trot, so the legs agree while the game fades from one gait to the next.
-GALLOP = {"hind_left": (0.0, 0.3), "hind_right": (0.1, 0.3), "fore_left": (0.35, 0.3), "fore_right": (0.45, 0.3)}
+GALLOP = {"hind_left": (0.0, 0.28), "hind_right": (0.1, 0.28), "fore_left": (0.35, 0.28), "fore_right": (0.45, 0.28)}
+RUN = 0.435   # seconds a gallop stride: with swing 26 a 3.57 block stride, the plan's 8.2 blocks/s (#253)
 ALL_LEGS = ("front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left")
 HIND_HIPS = (0, 18, 9)
 
@@ -271,14 +272,14 @@ def trot(mob):
 
 def run(mob):
     """Escape gallop: long leaps, the body rocking once a stride, neck low and forward, tail up, ears back."""
-    anim = mob.animation("run", 0.6, "loop")
+    anim = mob.animation("run", RUN, "loop")
     result = gait.walk(mob, anim, GALLOP, swing=26, lift=1.5,
-                       body=gait.body_motion(pitch=wave(2.5, 0.6, 0.1), heave=wave(0.3, 0.6, 0.35)))
-    curve(anim, "neck", "rotation", x=-20 + wave(5, 0.6, 0.2))
-    curve(anim, "head", "rotation", x=-4 + wave(3, 0.6, 0.3))
-    curve(anim, "tail", "rotation", x=-55 + wave(8, 0.6, 0.4))
-    curve(anim, "ear_right", "rotation", x=20 + wave(3, 0.6, 0.4), y=-35, z=-10)
-    curve(anim, "ear_left", "rotation", x=20 + wave(3, 0.6, 0.4), y=35, z=10)
+                       body=gait.body_motion(pitch=wave(2.5, RUN, 0.1), heave=wave(0.3, RUN, 0.35)))
+    curve(anim, "neck", "rotation", x=-20 + wave(5, RUN, 0.2))
+    curve(anim, "head", "rotation", x=-4 + wave(3, RUN, 0.3))
+    curve(anim, "tail", "rotation", x=-55 + wave(8, RUN, 0.4))
+    curve(anim, "ear_right", "rotation", x=20 + wave(3, RUN, 0.4), y=-35, z=-10)
+    curve(anim, "ear_left", "rotation", x=20 + wave(3, RUN, 0.4), y=35, z=10)
     return result
 
 
