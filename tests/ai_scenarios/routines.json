@@ -1,0 +1,72 @@
+[
+  {
+    "id": "cattle-night-cycle",
+    "title": "Cattle: feed, sleep at night, wake, feed again",
+    "mob": "cattle",
+    "what": "A hungry cow grazes, gets tired at night and sleeps, wakes in the morning and, hungry again, goes back to grazing.",
+    "setup": ["auto day", "expect graze", "wait 30", "auto night", "expect sleep", "wait 40", "auto morning", "expect awake", "auto day", "expect graze"],
+    "questions": [
+      {"id": "resume", "text": "After waking, does it go back to grazing without a jump?"}
+    ]
+  },
+  {
+    "id": "deer-day-cycle",
+    "title": "Red deer: feed, sleep by day, wake at night, feed again",
+    "mob": "red_deer",
+    "what": "A hungry deer grazes, gets tired by day and sleeps, wakes when night falls and, hungry again, grazes.",
+    "setup": ["auto day", "expect graze", "wait 30", "auto tired", "expect sleep", "wait 40", "auto night", "expect awake", "auto day", "expect graze"],
+    "questions": [
+      {"id": "resume", "text": "After waking, does it go back to grazing without a jump?"}
+    ]
+  },
+  {
+    "id": "zebra-any-hour-cycle",
+    "title": "Plains zebra: feed, doze at any hour, wake by itself, feed again",
+    "mob": "plains_zebra",
+    "what": "A hungry zebra grazes, gets tired and dozes. Morning does not wake it: it gets up when its hold ends, after up to two minutes, then grazes when hungry.",
+    "setup": ["auto day", "expect graze", "wait 30", "auto night", "expect sleep", "auto morning", "wait 40", "behaves sleep", "wait 500", "wait 500", "wait 500", "wait 500", "expect awake", "auto day", "expect graze"],
+    "questions": [
+      {"id": "resume", "text": "After waking, does it go back to grazing without a jump?"}
+    ]
+  },
+  {
+    "id": "cattle-regroup-then-feed",
+    "title": "Cattle: regroup with a herdmate, then feed",
+    "mob": "cattle",
+    "what": "A rested cow sees another twenty blocks ahead, beyond group_beyond (12) and within sight (24). It walks towards it, stops, and grazes once hungry.",
+    "setup": ["auto morning", "herdmate 20", "behaves follow_herd", "wait 400", "auto day", "expect graze"],
+    "questions": [
+      {"id": "follows", "text": "Did it walk to the other at an easy pace and stop short of it?"}
+    ]
+  },
+  {
+    "id": "sheep-close-short-regroups",
+    "title": "Domestic sheep: a herdmate already close",
+    "mob": "domestic_sheep",
+    "what": "A rested sheep has another four blocks ahead, within keep_within (6), so it starts by wandering, not regrouping. Each wander step past six blocks starts a short regroup back to within six (keep_within equals group_beyond, #327). It grazes when hungry.",
+    "setup": ["auto morning", "herdmate 4", "wait 400", "auto day", "expect graze"],
+    "questions": [
+      {"id": "stays", "text": "Did it keep close to the other with only short steps back, never a long walk?"}
+    ]
+  },
+  {
+    "id": "cattle-isolated",
+    "title": "Cattle: alone, nobody to regroup with",
+    "mob": "cattle",
+    "what": "A rested cow with no other of its kind in sight counts as alone. It wanders and grazes when hungry.",
+    "setup": ["auto morning", "wait 400", "auto day", "expect graze"],
+    "questions": [
+      {"id": "calm", "text": "Did it go about its routine without searching for others?"}
+    ]
+  },
+  {
+    "id": "rhino-solitary-ignores-herdmate",
+    "title": "Woolly rhinoceros: solitary, ignores another rhino",
+    "mob": "woolly_rhinoceros",
+    "what": "A rested rhino sees another twenty blocks ahead. Its social form is alone, so follow_group stays deferred and it does not walk over. It grazes when hungry.",
+    "setup": ["auto morning", "herdmate 20", "wait 400", "auto day", "expect graze"],
+    "questions": [
+      {"id": "ignores", "text": "Did it ignore the other rhino?"}
+    ]
+  }
+]
