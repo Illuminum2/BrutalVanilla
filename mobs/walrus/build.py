@@ -203,7 +203,7 @@ def walk(mob, length=0.9):
     return result
 
 
-def run(mob, length=0.6):
+def run(mob, length=0.44):
     """The lurch: the hind flippers push together and the body heaves up and forward, nose up; the fore
     flippers land together and the body drops onto them, nose down. Uneven within the stride: a fast
     rise, a slower sag, a little twist to one side, the head bobbing off the beat."""
@@ -214,7 +214,7 @@ def run(mob, length=0.6):
     heave = lambda t: k * (0.35 * np.sin(2 * np.pi * (u(t) - 0.05)) + 0.12 * np.sin(4 * np.pi * (u(t) - 0.05)))
     pitch = lambda t: 2.5 * np.sin(2 * np.pi * u(t)) + 0.8 * np.sin(4 * np.pi * u(t) + 0.6)
     yaw = lambda t: 1.2 * np.sin(2 * np.pi * u(t) + 0.6)
-    result = gait.walk(mob, anim, LURCH, swing=9, body=gait.body_motion(heave=heave, pitch=pitch, yaw=yaw))
+    result = gait.walk(mob, anim, LURCH, swing=10, body=gait.body_motion(heave=heave, pitch=pitch, yaw=yaw))
     curve(anim, "head", "rotation", x=lambda t: -2.5 * np.sin(2 * np.pi * (u(t) - 0.12)) + 1.2 * np.sin(4 * np.pi * u(t) + 1.0))
     return result
 
