@@ -90,7 +90,7 @@ def white(p):
     return 2.9 + Y(p) / 20 + 0.6 * (p.ny > 0.5) - 0.5 * (p.ny < -0.5) - 0.7 * (p.joint < 1)
 
 
-def paint(mob, measures=MAIN, young=False):
+def paint(mob, measures=MAIN, young=False, blink=False):
     global form
     form = measures
     sheet = Sheet(mob.read())
@@ -111,8 +111,10 @@ def paint(mob, measures=MAIN, young=False):
     ez = int(round(float(np.interp(EYE_Z, MAIN["anchors"], form["anchors"]))))
     ey = int(round(EYE_Y * form["h"] / MAIN["h"]))
     eye = lambda p, dz: (p.cube == "skull") & (np.abs(p.nx) > 0.5) & (np.floor(p.z) == ez + dz) & (np.floor(p.y) == ey)
-    sheet.shade(BLACK, 0, where=lambda p: eye(p, 0))
-    sheet.shade(BLACK, 4, where=lambda p: eye(p, 1))
+    # blink: the black lid over both texels, between the two of the open eye: the dark texel gets
+    # lighter and the glint goes out; the white patch above is skin, not the eye, and stays
+    sheet.shade(BLACK, 2 if blink else 0, where=lambda p: eye(p, 0))
+    sheet.shade(BLACK, 2 if blink else 4, where=lambda p: eye(p, 1))
     # inside the mouth, seen only while the jaw is open (attack): the roof, the tongue side of the
     # jaw and the melon's underside, dark
     mouth = lambda p: p.hidden & (((p.cube == "skull") & (p.ny < -0.5) & (Z(p) < -30)) | ((p.cube == "jaw") & (p.ny > 0.5))

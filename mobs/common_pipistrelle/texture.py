@@ -20,6 +20,10 @@ EARS = ["ear_right", "ear_left"]
 EYE = """
     b0
 """
+# The eye shut: a lid a step darker than the fur around it.
+SHUT = """
+    a2
+"""
 # Muzzle front, 2 x 2: two nostrils on the top row, the mouth line below.
 NOSE = """
     b0 b0
@@ -46,7 +50,8 @@ def muzzle(p):
     return 1.6 + (p.ny > 0.5) * 0.6 - (p.joint < 1) * 0.6
 
 
-def paint(model):
+def paint(model, blink=False):
+    """Paint the main texture; with blink=True the same with the eyes shut."""
     sheet = Sheet(model.read())
     sheet.shade(FUR, lambda p: np.clip(break_up(coat)(p), 1, 6), cubes=["torso", "skull"])
     sheet.shade(SKIN, lambda p: np.clip(break_up(skin, shift=0.8, speckle=0.04)(p), 0, 3), cubes=WINGS + EARS
@@ -54,7 +59,7 @@ def paint(model):
     sheet.shade(SKIN, lambda p: np.clip(break_up(muzzle, shift=0.6)(p), 0, 3), cubes="muzzle")
     ramps = {"a": FUR, "b": SKIN}
     sheet.feature("muzzle", "north", NOSE, ramps)
-    sheet.feature("skull", "north", EYE, ramps, at=(0, 0), mirror=True)
+    sheet.feature("skull", "north", SHUT if blink else EYE, ramps, at=(0, 0), mirror=True)
     sheet.match_flush()
     if sheet.warnings:
         raise ValueError("\n".join(sheet.warnings))

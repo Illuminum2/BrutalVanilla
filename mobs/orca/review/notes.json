@@ -35,6 +35,20 @@
       "open_notes": [],
       "page_lang": "en",
       "stage": "animated"
+    },
+    {
+      "at": "2026-12-16T20:48:59Z",
+      "kind": "update",
+      "stage": "animated",
+      "text": "Blink textures for base, female and young, from #349"
+    },
+    {
+      "at": "2026-12-16T20:56:27Z",
+      "committed": "2026-12-16T20:57:35Z",
+      "kind": "ship",
+      "open_notes": [],
+      "page_lang": "de",
+      "stage": "animated"
     }
   ],
   "mob": "orca",
