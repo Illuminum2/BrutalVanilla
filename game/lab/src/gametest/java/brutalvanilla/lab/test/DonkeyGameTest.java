@@ -184,8 +184,9 @@ public final class DonkeyGameTest {
 	}
 
 	/**
-	 * Hit while its head comes up to watch: the hurry given stands, so it runs once that is over. The response is
-	 * chosen every 10 ticks, so the flight waits for the last 2 or so of the 12, not for another choice.
+	 * Hit while its head comes up to watch: the hurry given stands, so it turns to flee once that is over. The
+	 * response is chosen every 10 ticks, so the flight waits for the last 2 or so of the 12, not for another choice.
+	 * When it then runs depends on how soon a random point away is found (#385), so only that it runs is checked.
 	 */
 	@GameTest(structure = PAD, maxTicks = 300, padding = 32)
 	public void runsOnceItsHeadIsUpWhenHitMeanwhile(GameTestHelper helper) {
@@ -197,9 +198,11 @@ public final class DonkeyGameTest {
 				.thenExecute(() -> wolf[0] = wolf(helper, 5))
 				.thenWaitUntil(() -> exit.assertLeaving("alert"))
 				.thenExecute(() -> donkey.hurtServer(helper.getLevel(), donkey.damageSources().mobAttack(wolf[0]), 1.0F))
-				.thenWaitUntil(() -> helper.assertTrue(donkey.gait().equals("run"), "gait " + donkey.gait()))
+				.thenWaitUntil(() -> helper.assertTrue(donkey.behaviour().equals("flee") && !isGrazing(donkey),
+						"chose " + donkey.behaviour()))
 				.thenExecute(() -> helper.assertTrue(exit.since() <= GrazeExit.ALERT + 4,
-						"ran only " + exit.since() + " ticks after it began to look up"))
+						"head up to flee only " + exit.since() + " ticks after it began to look up"))
+				.thenWaitUntil(() -> helper.assertTrue(donkey.gait().equals("run"), "gait " + donkey.gait()))
 				.thenSucceed();
 	}
 
