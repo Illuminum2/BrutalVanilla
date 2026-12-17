@@ -31,7 +31,9 @@ import net.minecraft.world.phys.AABB;
  * <li>{@code wall}: stone bricks across the bison's way, {@code distance} ahead, {@code length} long and
  *     {@code height} high;
  * <li>{@code trees}: {@code count} placeholder oaks at the pad's corners;
- * <li>{@code slope}: a hill ahead of the bison, from two blocks ahead, rising {@code rise} over {@code length}.
+ * <li>{@code slope}: a hill ahead of the bison, from two blocks ahead, rising {@code rise} over {@code length};
+ * <li>{@code browse}, {@code fruit}, {@code ledge}: a square of {@link Marks} on the grass, {@code size} wide, its
+ *     middle {@code distance} ahead, that stands for this food or place.
  * </ul>
  */
 final class Stage {
@@ -44,6 +46,8 @@ final class Stage {
 	private static final int TREE_SPOT = 8;
 	private static final int[][] TREE_SPOTS = {{TREE_SPOT, TREE_SPOT}, {-TREE_SPOT, TREE_SPOT},
 			{TREE_SPOT, -TREE_SPOT}, {-TREE_SPOT, -TREE_SPOT}};
+	/** The pieces {@link Marks} has a block for; named here, as scenes are also read without the game. */
+	private static final List<String> MARKS = List.of("browse", "fruit", "ledge");
 	private static final Map<String, Map<String, Param>> PIECES = pieces();
 	private static final int TRUNK = 4;
 	private static final int SLOPE_WIDTH = 7;
@@ -71,6 +75,9 @@ final class Stage {
 				"height", new Param(2, 1, 6, 1)));
 		pieces.put("trees", params("count", new Param(4, 1, TREE_SPOTS.length, 1)));
 		pieces.put("slope", params("rise", new Param(2, 1, 6, 1), "length", new Param(6, 2, HALF - 3, 1)));
+		for (String mark : MARKS) {
+			pieces.put(mark, params("size", new Param(5, 1, 9, 1), "distance", new Param(0, 0, 8, 1)));
+		}
 		return pieces;
 	}
 
@@ -166,7 +173,8 @@ final class Stage {
 						}
 					}
 				}
-				default -> throw new IllegalStateException("no piece " + piece.name);
+				default -> square(piece.get("size"), (x, z) -> set(level, centre, piece.get("distance") + x, 1, z,
+						Marks.BLOCKS.get(piece.name).defaultBlockState()));
 			}
 		}
 	}

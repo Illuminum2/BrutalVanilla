@@ -1,0 +1,171 @@
+package brutalvanilla.lab.test;
+
+import brutalvanilla.kit.MobAnimation.Phase;
+import brutalvanilla.lab.Grazer;
+import brutalvanilla.lab.Species;
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * Feeding on a plan's own source and resting at its place (#385), on the lab's carpet marks: green for browse, red for
+ * fruit, gray for a ledge. The grass lies under every mark, so a wrong choice would find it.
+ */
+public final class FoodAndPlaceGameTest {
+	private static final String PAD = "brutalvanilla-lab-test:pad";
+	private static final int PAD_SIZE = 25;
+	private static final int FLOOR_Y = 1;
+	private static final Vec3 CENTRE = new Vec3(12.5, 2.0, 12.5);
+	private static final Block BROWSE = Blocks.CARPET.green();
+	private static final Block FRUIT = Blocks.CARPET.red();
+	private static final Block LEDGE = Blocks.CARPET.gray();
+
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 32)
+	public void giraffeBrowsesThenReleases(GameTestHelper helper) {
+		feedsThenReleases(helper, Species.RETICULATED_GIRAFFE, BROWSE, "browse");
+	}
+
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 32)
+	public void bearEatsFruitThenReleases(GameTestHelper helper) {
+		feedsThenReleases(helper, Species.BEAR, FRUIT, "eat_ground");
+	}
+
+	/** Grass is no substitute for browse, nor is fruit: hungry on both, the giraffe only walks and says why. */
+	@GameTest(structure = PAD, maxTicks = 400, padding = 32)
+	public void giraffeEatsNeitherGrassNorFruit(GameTestHelper helper) {
+		Grazer giraffe = spawn(helper, Species.RETICULATED_GIRAFFE, FRUIT, "day");
+		boolean[] said = {false};
+		helper.onEachTick(() -> {
+			helper.assertTrue(giraffe.action() == null, "ate: " + giraffe.reason());
+			said[0] |= giraffe.reason().contains("hungry but no browse here");
+		});
+		helper.runAfterDelay(300, () -> {
+			helper.assertTrue(said[0], "never said what it lacks: " + giraffe.reason());
+			helper.succeed();
+		});
+	}
+
+	/** With its browse taken away while it feeds, it stops. */
+	@GameTest(structure = PAD, maxTicks = 400, padding = 32)
+	public void giraffeStopsWhenItsBrowseIsGone(GameTestHelper helper) {
+		Grazer giraffe = spawn(helper, Species.RETICULATED_GIRAFFE, BROWSE, "day");
+		boolean[] left = {false};
+		helper.onEachTick(() -> left[0] |= giraffe.reason().equals("left browse"));
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(plays(giraffe, "browse") && giraffe.phase() == Phase.HOLD,
+						"not browsing: " + giraffe.reason()))
+				.thenExecute(() -> mark(helper, Blocks.AIR))
+				.thenWaitUntil(() -> helper.assertTrue(giraffe.action() == null, "still browsing"))
+				.thenExecute(() -> helper.assertTrue(left[0], "stopped for another reason: " + giraffe.reason()))
+				.thenSucceed();
+	}
+
+	/** Tired off its ledge, the ibex stays up, says why, and grazes when hungry without breaking off to rest. */
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 32)
+	public void ibexStaysUpWithoutALedgeAndStillGrazes(GameTestHelper helper) {
+		Grazer ibex = spawn(helper, Species.ALPINE_IBEX, Blocks.AIR, "night");
+		boolean[] said = {false};
+		helper.onEachTick(() -> {
+			helper.assertFalse(plays(ibex, "sleep"), "slept without a ledge");
+			helper.assertFalse(ibex.reason().equals("time to rest"), "left its food for a rest it cannot take");
+			said[0] |= ibex.reason().contains("tired but no ledge seen");
+		});
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(said[0], "never said what it lacks: " + ibex.reason()))
+				.thenWaitUntil(() -> helper.assertTrue(plays(ibex, "graze") && ibex.phase() == Phase.HOLD,
+						"not grazing: " + ibex.reason()))
+				.thenWaitUntil(() -> helper.assertTrue(ibex.action() == null, "graze not released"))
+				.thenSucceed();
+	}
+
+	@GameTest(structure = PAD, maxTicks = 400, padding = 32)
+	public void ibexSleepsOnItsLedge(GameTestHelper helper) {
+		sleepsOnTheLedge(helper, Species.ALPINE_IBEX);
+	}
+
+	@GameTest(structure = PAD, maxTicks = 400, padding = 32)
+	public void chamoisSleepsOnItsLedge(GameTestHelper helper) {
+		sleepsOnTheLedge(helper, Species.ALPINE_CHAMOIS);
+	}
+
+	/** On a ledge it is in the cliff zone, and style/sources.toml has grass on the ground only. */
+	@GameTest(structure = PAD, maxTicks = 300, padding = 32)
+	public void ibexFindsNoGrassOnALedge(GameTestHelper helper) {
+		Grazer ibex = spawn(helper, Species.ALPINE_IBEX, LEDGE, "day");
+		helper.onEachTick(() -> helper.assertFalse(plays(ibex, "graze"), "grazed on a ledge"));
+		helper.runAfterDelay(200, helper::succeed);
+	}
+
+	/** The ledge goes while it lies down: it gets up again rather than sleep there, and goes on to graze. */
+	@GameTest(structure = PAD, maxTicks = 800, padding = 32)
+	public void losingTheLedgeBeforeSleepGetsTheIbexUp(GameTestHelper helper) {
+		Grazer ibex = spawn(helper, Species.ALPINE_IBEX, LEDGE, "night");
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(plays(ibex, "sleep") && ibex.phase() == Phase.IN, "not lying down"))
+				.thenExecute(() -> mark(helper, Blocks.AIR))
+				.thenExecuteAfter(1, () -> helper.assertTrue(!ibex.isHeld() && ibex.reason().equals("no ledge seen"),
+						"lies on: " + ibex.reason()))
+				.thenWaitUntil(() -> {
+					helper.assertFalse(plays(ibex, "sleep") && ibex.phase() == Phase.HOLD, "slept without a ledge");
+					helper.assertTrue(plays(ibex, "graze"), "not up and grazing: " + ibex.reason());
+				})
+				.thenSucceed();
+	}
+
+	/** Once asleep it sleeps on: no plan wakes it for a lost place. */
+	@GameTest(structure = PAD, maxTicks = 600, padding = 32)
+	public void losingTheLedgeAsleepDoesNotWakeTheIbex(GameTestHelper helper) {
+		Grazer ibex = spawn(helper, Species.ALPINE_IBEX, LEDGE, "night");
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(plays(ibex, "sleep") && ibex.phase() == Phase.HOLD, "not asleep"))
+				.thenExecute(() -> mark(helper, Blocks.AIR))
+				.thenExecuteAfter(100, () -> helper.assertTrue(plays(ibex, "sleep") && ibex.isHeld(),
+						"woke: " + ibex.reason()))
+				.thenSucceed();
+	}
+
+	private static void feedsThenReleases(GameTestHelper helper, EntityType<Grazer> type, Block food, String clip) {
+		Grazer mob = spawn(helper, type, food, "day");
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(plays(mob, clip) && mob.phase() == Phase.HOLD,
+						"not feeding: " + mob.reason()))
+				.thenWaitUntil(() -> helper.assertTrue(mob.action() == null, clip + " not released"))
+				.thenExecute(() -> helper.assertTrue(mob.needs().hunger() < 0.3, "still hungry " + mob.needs()))
+				.thenSucceed();
+	}
+
+	private static void sleepsOnTheLedge(GameTestHelper helper, EntityType<Grazer> type) {
+		Grazer mob = spawn(helper, type, LEDGE, "night");
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(plays(mob, "sleep") && mob.phase() == Phase.HOLD,
+						"not asleep: " + mob.reason()))
+				.thenSucceed();
+	}
+
+	private static Grazer spawn(GameTestHelper helper, EntityType<Grazer> type, Block mark, String setting) {
+		for (int x = 0; x < PAD_SIZE; x++) {
+			for (int z = 0; z < PAD_SIZE; z++) {
+				helper.setBlock(x, FLOOR_Y, z, Blocks.GRASS_BLOCK);
+			}
+		}
+		mark(helper, mark);
+		Grazer mob = helper.spawnWithNoFreeWill(type, CENTRE);
+		mob.automatic(setting);
+		return mob;
+	}
+
+	private static void mark(GameTestHelper helper, Block mark) {
+		for (int x = 0; x < PAD_SIZE; x++) {
+			for (int z = 0; z < PAD_SIZE; z++) {
+				helper.setBlock(x, FLOOR_Y + 1, z, mark);
+			}
+		}
+	}
+
+	private static boolean plays(Grazer mob, String clip) {
+		return mob.action() != null && mob.action().name().equals(clip);
+	}
+}

@@ -15,7 +15,7 @@
       "brutalvanilla.lab.test.HorseGameTest",
       "brutalvanilla.lab.test.MuskOxGameTest",
       "brutalvanilla.lab.test.WoollyRhinocerosGameTest",
-      "brutalvanilla.lab.test.NeedsGameTest"],
+      "brutalvanilla.lab.test.NeedsGameTest", "brutalvanilla.lab.test.FoodAndPlaceGameTest"],
     "fabric-client-gametest": [
       "brutalvanilla.lab.test.LabClientGameTest",
       "brutalvanilla.lab.test.LabExitClientGameTest",

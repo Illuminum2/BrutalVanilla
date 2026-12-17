@@ -12,6 +12,8 @@ from pathlib import Path
 import behaviour_check as bc
 
 THREAT = ("alert", "warn", "defend", "flee")
+# The zones a ground gait walks in (style/places.toml); the routine waits out water and never climbs, digs or flies.
+WALKED = {"ground", "cliff"}
 FLEE_KEYS = {"template", "starts", "move", "distance", "time", "sends"}
 FLEE_STARTS = {"threat_within", "hurt"}
 
@@ -72,7 +74,7 @@ def compile_plan(root, mob):
             raise ValueError(f"mobs/{mob}/behaviour.toml {key}.{field}: {message}")
 
     def only(table, allowed, prefix=""):
-        for field in table.keys() - set(allowed):
+        for field in sorted(table.keys() - set(allowed)):
             require(False, prefix + field, "not supported by the solitary ground routine")
 
     def duration(field):
@@ -99,6 +101,25 @@ def compile_plan(root, mob):
     def positive(value, field):
         require(isinstance(value, (int, float)) and 0 < value < math.inf, field, "expected a positive number")
         return value
+
+    def java_set(names):
+        return f"Set.of({', '.join(map(quote, sorted(names)))})"
+
+    def food(source):
+        """What GroundFood decides from: the source with its zones, and the plan's diet entry for it."""
+        entries = [d for d in plan["diet"] if d.get("source") == source]
+        require(len(entries) == 1, "source", f"{source} needs one [[diet]] entry, not {len(entries)}")
+        where, own = set(vocab.sources[source]["where"]), entries[0].get("where")
+        require(own is None or set(own) <= where, "source", f"its diet takes {source} where the source never is")
+        zones = set(own or where)
+        require(zones & WALKED, "source", f"{source} only in {', '.join(sorted(zones))}, where the ground routine never goes")
+        return (f"new GroundFood.Source({quote(source)}, {java_set(where)}), new GroundFood(List.of("
+                f"new GroundFood.Diet({quote(source)}, {java_set(own) if own else 'null'})))")
+
+    def rest_place(place):
+        zone = vocab.places[place]["zone"]
+        require(zone in WALKED, "at", f"{place} is in {zone}, where the ground routine never goes")
+        return f"new GroundRestPlace({quote(place)}, {quote(zone)})"
 
     def speed(gait, field):
         value = plan["profile"]["moves"].get("ground", {}).get(gait, 0)
@@ -190,7 +211,7 @@ def compile_plan(root, mob):
             value = f"new Wander({quote(name)}, {quote(gait)}, {speed(gait, 'move.gait')}, {radius})"
         elif kind == "feed":
             only(b, common + ["source", "feed", "move", "hold"])
-            require(b["source"] == "grass", "source", "only grass is available")
+            eaten = food(b["source"])
             require(set(starts) == {"hunger_above"}, "starts", "expected hunger_above")
             only(b.get("move", {}), ["gait"], "move.")
             gait = b.get("move", {}).get("gait", b["feed"].get("gait"))
@@ -198,9 +219,14 @@ def compile_plan(root, mob):
                 require(b["feed"].get("gait", gait) == gait, "move.gait", "conflicts with feed.gait")
                 require(gait in clips[b["feed"]["action"]].get("with", []), "move.gait", "not allowed while feeding")
             step = speed(gait, "move.gait") if gait else "0F"
-            value = f"new Feed({action('feed', 'hold', ['gait'])}, {starts['hunger_above']}, {step})"
+            value = f"new Feed({action('feed', 'hold', ['gait'])}, {starts['hunger_above']}, {step}, {eaten})"
+            if b["source"] != "grass":
+                deferred.append(f"{name}.source (eats {b['source']} it stands at; going to it waits)")
         elif kind == "rest":
-            only(b, common + ["lie", "hold", "wake", "wake_above"])
+            only(b, common + ["lie", "hold", "wake", "wake_above", "at"])
+            place = rest_place(b["at"]) if "at" in b else "GroundRestPlace.ANYWHERE"
+            if "at" in b:
+                deferred.append(f"{name}.at (rests at a {b['at']} it stands at; going to it waits)")
             tests = starts.get("all", [starts])
             require("all" not in starts or set(starts) == {"all"}, "starts", "expected a single all group")
             conditions = {k: v for t in tests for k, v in t.items()}
@@ -211,7 +237,7 @@ def compile_plan(root, mob):
             # Without wake_above only a hit wakes it (fear 1).
             hurry = str(b.get("wake", "release") == "hurry").lower()
             value = (f"new Rest({action('lie', 'hold')}, {conditions['tired_above']}, Time.{time}, "
-                     f"{hurry}, {b.get('wake_above', 1.0)})")
+                     f"{hurry}, {b.get('wake_above', 1.0)}, {place})")
         elif kind == "follow_group":
             only(b, common + ["move", "hurry", "keep_within"])
             only(b["move"], ["gait"], "move.")
@@ -230,13 +256,18 @@ def compile_plan(root, mob):
             value = (f"new Follow({quote(name)}, {quote(gait)}, {speed(gait, 'move.gait')}, "
                      f"{quote(hurry) if hurry else 'null'}, {beyond}, {keep}, {sight})")
         else:
-            only(b, common + ["act", "hold"])
-            tests = starts.get("all", [])
-            require(set(starts) == {"all"} and len(tests) == 2 and {"idle": True} in tests,
-                    "starts", "expected idle and now_and_then")
-            minutes = next((t["now_and_then"] for t in tests if set(t) == {"now_and_then"}), 0)
-            require(minutes > 0 and math.isfinite(minutes), "starts.now_and_then", "expected positive minutes")
-            value = f"new Pastime({action('act', 'hold')}, {minutes})"
+            try:
+                only(b, common + ["act", "hold"])
+                tests = starts.get("all", [])
+                require(set(starts) == {"all"} and len(tests) == 2 and {"idle": True} in tests,
+                        "starts", "expected idle and now_and_then")
+                minutes = next((t["now_and_then"] for t in tests if set(t) == {"now_and_then"}), 0)
+                require(minutes > 0 and math.isfinite(minutes), "starts.now_and_then", "expected positive minutes")
+                value = f"new Pastime({action('act', 'hold')}, {minutes})"
+            except ValueError as error:
+                # A pastime is optional: one that cannot run is named, and does not hold back feeding and rest.
+                deferred.append(f"{name} ({str(error).split(f'{key}.', 1)[1]})")
+                continue
         routines[kind] = value
 
     for kind in ("wander", "feed", "rest"):
@@ -273,8 +304,12 @@ def write_plan(out, mob, routines):
 package brutalvanilla.lab.gen;
 
 import brutalvanilla.kit.GroundFlee;
+import brutalvanilla.kit.GroundFood;
 import brutalvanilla.kit.GroundPlan;
 import brutalvanilla.kit.GroundPlan.*;
+import brutalvanilla.kit.GroundRestPlace;
+import java.util.List;
+import java.util.Set;
 
 public final class {out.stem} {{
 \tpublic static final GroundPlan PLAN = new GroundPlan(
