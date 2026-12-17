@@ -98,7 +98,8 @@ GAIT = {"hind_left": (0.0, 0.64), "fore_left": (0.25, 0.64), "hind_right": (0.5,
 TROT = {"hind_left": (0.0, 0.42), "fore_right": (0.02, 0.42), "hind_right": (0.5, 0.42), "fore_left": (0.52, 0.42)}   # diagonal pairs
 # Gallop: the hind feet land one after the other, then the fore feet (a guess from deer in general, not measured);
 # the left hind foot first, as in the walk and the trot, so the legs agree while the game fades between them.
-GALLOP = {"hind_left": (0.0, 0.32), "hind_right": (0.1, 0.32), "fore_left": (0.4, 0.32), "fore_right": (0.5, 0.32)}
+GALLOP = {"hind_left": (0.0, 0.28), "hind_right": (0.1, 0.28), "fore_left": (0.4, 0.28), "fore_right": (0.5, 0.28)}
+RUN = 0.438   # seconds a gallop stride: with swing 21 a 3.72 block stride, the plan's 8.5 blocks/s (#253)
 ALL_LEGS = ("front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left")
 HIND_HIPS = (0, 23, 9)
 WALK_KNEE = -18   # the front knee's fold in the walk, while the foot is in the air (note 14)
@@ -296,14 +297,14 @@ def trot(mob):
 
 def run(mob):
     """A gallop: the body rocks once a stride, neck low and forward, ears back."""
-    anim = mob.animation("run", 0.7, "loop")
-    result = gait.walk(mob, anim, GALLOP, swing=21, lift=3, body=gait.body_motion(pitch=wave(2, 0.7, 0.1), heave=wave(0.3, 0.7, 0.35)))
-    curve(anim, "neck", "rotation", x=-10 + wave(4, 0.7, 0.2))
-    curve(anim, "head", "rotation", x=6 + wave(3, 0.7, 0.3))
-    curve(anim, "bell", "rotation", x=-10 + wave(12, 0.7, 0.05))
-    curve(anim, "tail", "rotation", x=-25 + wave(6, 0.7, 0.4))
+    anim = mob.animation("run", RUN, "loop")
+    result = gait.walk(mob, anim, GALLOP, swing=21, lift=3, body=gait.body_motion(pitch=wave(2, RUN, 0.1), heave=wave(0.3, RUN, 0.35)))
+    curve(anim, "neck", "rotation", x=-10 + wave(4, RUN, 0.2))
+    curve(anim, "head", "rotation", x=6 + wave(3, RUN, 0.3))
+    curve(anim, "bell", "rotation", x=-10 + wave(12, RUN, 0.05))
+    curve(anim, "tail", "rotation", x=-25 + wave(6, RUN, 0.4))
     for ear, sign in (("ear_right", 1), ("ear_left", -1)):
-        curve(anim, ear, "rotation", x=wave(4, 0.7, 0.3), y=-35 * sign, z=-10 * sign)
+        curve(anim, ear, "rotation", x=wave(4, RUN, 0.3), y=-35 * sign, z=-10 * sign)
     return result
 
 

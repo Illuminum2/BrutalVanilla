@@ -35,13 +35,16 @@ page or guide that goes wrong. Every backlog mob already has its own issue
 ## Shared work
 
 - Claim an exclusive `status: free` issue by assigning yourself and removing
-  that label. On a `collaboration` tracker, claim only a listed part. If it
-  has child issues, claim a free child and leave the parent unassigned.
+  that label. On a `collaboration` issue, claim one open part at a time
+  by comment, even if a coordinator is assigned. Never claim the whole
+  tracker. Check child issues for open parts too.
 - Check comments and open PRs. Comment with your scope, files and branch,
   refresh and resolve any overlap before editing. Keep the checklist current.
   Leave `collaboration` until complete. Remove `help wanted` when the last
   part is taken and restore it when work becomes available.
-- Use one draft PR per contributor per related batch, or per independent AI
+- When an issue specifies one shared PR, only its coordinator opens it.
+  Others post tested commit SHAs from their own branches for inclusion.
+- Otherwise use one draft PR per contributor per related batch, or per independent AI
   component. Keep related follow-ups together. Never push to another
   contributor's branch. Link partial work with `Refs #123`. Close the tracker
   only after all parts are verified, including any combined review it requires.

@@ -22,6 +22,7 @@ author shipped the mob without a feedback note.
 - Update 1: (the winter coat; Claude Code, Claude Fable 5.2, one session as a subagent in a worktree, no notes) a coat as one more row of `COATS` in `texture.py` and one name in `build.py`'s loop was the whole change; `check` ("every model has every coat", each with its blink) and `build` for the two forms covered the rest, and a comparison of the old and new `.bbmodel` JSON showed elements, animations and the earlier textures untouched.
 - Update 1: `preview --camera ... --model red_deer.bbmodel:<coat>` at 360x300, three coats pasted side by side, answered "does it read differently" with one small picture.
 - Update 2: splitting each leg into leg and shin at the knee and hock, as the sheep's #346 commit did, was a few lines in `build.py` and two names in `texture.py`; `measure --pose` for the in-between poses (added to `POSES`) and a throwaway script printing each leg's lowest point fitted every pose's feet to within 0.03 texel before the clip was built.
+- Run re-time (#253): duty 0.30 -> 0.28 and cycle 0.6 -> 0.435 s took the run from 5.55 to 8.20 blocks/s (plan 8.2); the swing stays 26, because 28 already warns of overlapping legs.
 
 ## What did not work
 
@@ -61,4 +62,4 @@ author shipped the mob without a feedback note.
 - Update 1: `update` reminds that an update starts in a new session but cannot tell; in a git worktree `git switch main` (the skill's step 1) is not possible while the main checkout has `main`, and `update` works from `origin/main` anyway, so the skill's step could say so.
 - Update 1: marking a pull request ready right after a push starts two CI runs, and the draft one can cancel the real one (reported by the orchestrator; see the pull request's checks).
 - Update 2: `measure --pose` reports feet and overlaps but not how far a part reaches beyond the body's outline at rest (a hock behind the rump); such a line would have caught note 35 before the reviewer did.
-
+- Run re-time (#253): rebuilding unchanged main on Windows moves 16 keys each in `clash` and `sleep` (curves differ by 0.08 at most) and recompresses some form textures (no texel differs), so a run-only change shows up in other clips too.

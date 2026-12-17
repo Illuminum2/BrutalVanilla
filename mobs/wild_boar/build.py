@@ -245,18 +245,19 @@ def charge(mob):
 
 # A boar gallops on short legs: the hind feet land close together, then the front feet, then all
 # four are gathered under it in the air.
-GALLOP = {"hind_left": (0.0, 0.3), "hind_right": (0.12, 0.3), "fore_left": (0.45, 0.3), "fore_right": (0.57, 0.3)}
+GALLOP = {"hind_left": (0.0, 0.25), "hind_right": (0.12, 0.25), "fore_left": (0.45, 0.25), "fore_right": (0.57, 0.25)}
+RUN, RUN_SWING = 0.24, 32   # seconds a gallop stride: a 1.7 block stride, the plan's 7.3 blocks/s (#253)
 
 
 def run(mob):
     """Flight: a gallop rocking from the hind feet to the front feet, the tail straight up, the head
     level (the head-low rush with the bristles up is charge)."""
-    anim = mob.animation("run", 0.4, "loop")
-    result = gait.walk(mob, anim, GALLOP, swing=30, body=gait.body_motion(pitch=wave(2.5, 0.4, 0.1), heave=0.25))
-    curve(anim, "head", "rotation", x=3 + wave(-4, 0.4, 0.05))
-    curve(anim, "tail", "rotation", x=-140 + wave(6, 0.4, -0.2), z=wave(5, 0.4))
+    anim = mob.animation("run", RUN, "loop")
+    result = gait.walk(mob, anim, GALLOP, swing=RUN_SWING, body=gait.body_motion(pitch=wave(2.5, RUN, 0.1), heave=0.25))
+    curve(anim, "head", "rotation", x=3 + wave(-4, RUN, 0.05))
+    curve(anim, "tail", "rotation", x=-140 + wave(6, RUN, -0.2), z=wave(5, RUN))
     for ear, phase in zip(EARS, (-0.2, -0.25)):
-        curve(anim, ear, "rotation", x=20 + wave(8, 0.4, phase))
+        curve(anim, ear, "rotation", x=20 + wave(8, RUN, phase))
     return result
 
 

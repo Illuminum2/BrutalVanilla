@@ -44,7 +44,7 @@ What the idea leaves open, or what the real animal does differently:
 | `leg_left` | 0.00 | 0.60 |
 | `leg_right` | 0.50 | 0.60 |
 
-With the step: the body rolls slightly over the planted foot, the head stays level and steady, the tail rocks late and small.
+With the step: the body rolls slightly over the planted foot, the head stays level and steady, the tail rocks late and small. The legs swing 32 degrees each way, a 0.38 block stride a little over twice a second, the plan's 0.86 blocks/s (#253).
 
 ## Forms and coats
 
