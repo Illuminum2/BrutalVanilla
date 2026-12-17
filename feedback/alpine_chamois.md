@@ -15,6 +15,7 @@
   tug period did not divide the section (0.5 s into 3.6 s) before anyone played it.
 - `check`'s colour count warning (20 > 16) with a per-ramp count of the used shades made the
   texture's ramp ranges easy to narrow.
+- Run re-time (#253): swing 28 -> 30, duty 0.30 -> 0.28, heave 0.3 -> 0.25 and cycle 0.45 -> 0.225 s took the run from 3.59 to 8.19 blocks/s (plan 8.2).
 
 ## What did not work
 
@@ -27,6 +28,7 @@
   the first; comparing a form and a coat needs a copy in between.
 - `--model` wants the bare file name; a path (`mobs/<id>/<id>_young.bbmodel`) is refused with
   "is not a model file name", which reads like the file is wrong.
+- Run re-time (#253): `gait.walk` warns that fore and hind legs overlap by 0.3 texel (2.4 on the kid), but it compares extremes that never come together. Frame by frame the adult keeps 2.8 texels clear and the kid touches by 0.13, as before (0.11).
 
 ## Tips and tricks
 
@@ -40,6 +42,7 @@
   the kid keeps the adult's width for that reason.
 - Four ramps reused (bear_fur, badger_white, panda_brown, skunk_black) cover summer, winter and the
   kid without a new ramp: winter swaps the coat to panda_brown and the dark parts to skunk_black.
+- Run re-time (#253): the kid shares the swing and sets its limit. At swing 34 its legs overlap by 0.5 texel, at 30 no more than before.
 
 ## Problems found
 
