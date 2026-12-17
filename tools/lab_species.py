@@ -9,6 +9,36 @@ import behaviour_check as bc
 from ground_plan import compile_plan, write_plan
 
 
+def write_classes(mob, server, client, textures, server_package, client_package):
+    """Writes a mob's play data, model and animation classes and its texture with the blink pair, if it has one.
+    Returns the classes' name prefix and whether there is a pair."""
+    source = Path("mobs") / mob / f"{mob}.bbmodel"
+    name = java.default_name(source)
+    spec = dict(source=str(source), name=name, package=client_package)
+    for folder in (client, server):
+        if folder == server:
+            spec.update(package=server_package, play=str(java.play_path(source)))
+        for file, text in java.generate(spec, bc.ROOT, java.Log(quiet=True)).items():
+            (folder / file).write_text(text)
+    found = set()
+    for texture in json.loads((bc.ROOT / source).read_text())["textures"]:
+        if texture["name"] in (mob, mob + "_blink"):
+            found.add(texture["name"])
+            (textures / (texture["name"] + ".png")).write_bytes(base64.b64decode(texture["source"].split(",")[1]))
+    return name, mob + "_blink" in found
+
+
+def fixtures(out, mobs):
+    """Classes and textures of mobs the lab does not register, for its tests only."""
+    server = out / "java/brutalvanilla/lab/test/gen/play"
+    client = out / "java/brutalvanilla/lab/test/gen"
+    textures = out / "resources/assets/brutalvanilla-lab-test/textures/entity"
+    for folder in (server, client, textures):
+        folder.mkdir(parents=True, exist_ok=True)
+    for mob in mobs:
+        write_classes(mob, server, client, textures, "brutalvanilla.lab.test.gen.play", "brutalvanilla.lab.test.gen")
+
+
 def generate(out):
     main = out / "main/brutalvanilla/lab"
     client = out / "client/brutalvanilla/lab/client"
@@ -25,22 +55,11 @@ def generate(out):
             print(f"Skipping {mob}: {error}")
             continue
         print(f"{mob}: deferred {', '.join(deferred)}")
-        source = Path("mobs") / mob / f"{mob}.bbmodel"
-        name = java.default_name(source)
+        name, paired = write_classes(mob, main / "gen", client / "gen", textures,
+                                     "brutalvanilla.lab.gen", "brutalvanilla.lab.client.gen")
         write_plan(main / "gen" / f"{name}Plan.java", mob, routines)
-        spec = dict(source=str(source), name=name, package="brutalvanilla.lab.client.gen")
-        for folder in (client, main):
-            if folder == main:
-                spec.update(package="brutalvanilla.lab.gen", play=str(java.play_path(source)))
-            for file, text in java.generate(spec, bc.ROOT, java.Log(quiet=True)).items():
-                (folder / "gen" / file).write_text(text)
-        found = set()
-        for texture in json.loads((bc.ROOT / source).read_text())["textures"]:
-            if texture["name"] in (mob, mob + "_blink"):
-                found.add(texture["name"])
-                (textures / (texture["name"] + ".png")).write_bytes(base64.b64decode(texture["source"].split(",")[1]))
         # Without the pair the renderer gets null and never swaps, so no missing texture can flash.
-        blink = f'LabMod.id("textures/entity/{mob}_blink.png")' if mob + "_blink" in found else "null"
+        blink = f'LabMod.id("textures/entity/{mob}_blink.png")' if paired else "null"
         rigs.append(f'            Map.entry("{mob}", {name}Play.RIG)')
         if mob == "bison":
             continue
@@ -99,4 +118,7 @@ final class SpeciesRenderers {
 
 
 if __name__ == "__main__":
-    generate(Path(sys.argv[1]))
+    if sys.argv[1] == "--fixtures":
+        fixtures(Path(sys.argv[2]), sys.argv[3:])
+    else:
+        generate(Path(sys.argv[1]))

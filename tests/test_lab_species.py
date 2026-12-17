@@ -58,6 +58,19 @@ class LabSpeciesTests(unittest.TestCase):
         self.assertIn("Set.of(DonkeyPlan.PLAN.rest().action().clip())", call)
         self.assertIn('new Rest(new Action("sleep", "graze"', plan)
 
+    def test_mobs_the_lab_does_not_register_get_their_pair_for_the_tests(self):
+        """The orca (no sleep in its plan) and the pipistrelle (asleep in its roost), as the client's eye test uses them."""
+        with tempfile.TemporaryDirectory() as folder:
+            out = Path(folder)
+            lab_species.fixtures(out, ["orca", "common_pipistrelle"])
+            pictures = {p.name: p.read_bytes() for p in out.rglob("*.png")}
+            classes = {p.name for p in out.rglob("*.java")}
+        self.assertEqual({"orca.png", "orca_blink.png", "common_pipistrelle.png", "common_pipistrelle_blink.png"},
+                         set(pictures))
+        self.assertNotEqual(pictures["orca.png"], pictures["orca_blink.png"])
+        self.assertNotEqual(pictures["common_pipistrelle.png"], pictures["common_pipistrelle_blink.png"])
+        self.assertLessEqual({"OrcaModel.java", "OrcaPlay.java", "CommonPipistrelleModel.java"}, classes)
+
 
 if __name__ == "__main__":
     unittest.main()
