@@ -6,6 +6,7 @@
 
 ## What worked well
 
+- Gait update: duty 0.3 -> 0.25, swing 30 -> 32 and cycle 0.4 -> 0.24 s took the run from 3.39 to 7.23 blocks/s (#253, plan 7.3); stride 1.36 -> 1.74 blocks; slide 0.11, sink 0.06 texel at most; body motion unchanged; the charge keeps its own timing.
 - Update 1: `joints <id> --animation <name>` named the clips in the lying poses (the skull in a front leg by 1.5 texels, the head in the chest by 1.4) with the time and the point, so each was one changed pose.
 - Update 1: `measure --frames 140` shows the feet between the keyframes; standing feet stay within 0.1 texel of the ground.
 - Update 1: one `--question` with two options settled whether to touch an approved motion, and the answer came while other work was running.
@@ -32,6 +33,7 @@
 
 ## Tips and tricks
 
+- Gait update: give the run its own `RUN` constant and tie every `wave` period in `run` to it, so a later retime is one number.
 - Update 1: a one-box leg has no knee. When the animal lies down, let the body rest on the folded legs (body 1 texel higher, legs 1 texel lower) so less of them disappears in the belly. While it rolls onto its side the lower legs still go up to 3 texels into the body.
 - Update 1: fix a clip that `fall_asleep`, `sleep` and `wake_up` share in their common pose, not in one animation: the joins then stay exact.
 - Update 1: lying on the side, draw the lower front leg back and put the upper one forward; the other way round the head lies on the lower leg.
