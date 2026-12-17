@@ -8,6 +8,7 @@ This note covers the owner's pass of 3 December 2026 (the first ship had no feed
 
 ## What worked well
 
+- Update 1: duty 0.3 -> 0.25, swing 22 -> 24 and cycle 0.4 -> 0.19 s took the run from 1.25 to 3.44 blocks/s (#253, plan 3.4); stride 0.5 -> 0.65 blocks, about 5 bounds a second; body motion unchanged.
 - `check` after `git merge origin/main` named exactly what each `[variants]` line becomes (coat `pale`, `dark`, `autumn`), and `docs/mobs/building.md#coats` with `bbmodel.coat_of` made the coat-only part `coat_autumn_belly` a few lines in `build.py`.
 - `build --compare` listed which cubes changed size, so the texture needed only the renamed cubes (`torso`, `belly`) and one shifted tail fade, no retuning.
 - `joints --animation lookout` gave the numbers for note 7 (skull 0.66, muzzle 0.57 texels into the torso) and confirmed the fix (0, no gap at the neck) without opening more images.
@@ -33,6 +34,7 @@ This note covers the owner's pass of 3 December 2026 (the first ship had no feed
 
 ## Tips and tricks
 
+- Update 1: duty 0.22 makes the short legs swing back in the air (`measure` read a stride of 0.04, hover up to 1.26 texels); 0.25 is the floor for this run.
 - For a turn about the world's vertical on a part whose parent is pitched (a reared body), build the rotation as `Rx(-body) . Ry(turn) . Rx(body + head pitch)` with `geometry.rotation` and decompose it into ZYX Euler angles; `look(turn)` in `mobs/alpine_marmot/build.py` is ten lines.
 - When the body is reared, draw the head out along the body's length (`pos(0, 0, -1)` on the head) rather than changing the neck's boxes: it removed all sinking without touching the model.
 - Filling a neck notch the beaver's way, with one narrow back box that starts inside the skull, replaces a staircase of withers and nape boxes and also covers the neck when the head lifts.
