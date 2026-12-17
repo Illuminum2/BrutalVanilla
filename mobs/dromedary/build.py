@@ -156,7 +156,7 @@ def build(form=None):
 # foot; the run is the pace proper, same-side pairs together with a short flight.
 WALK = {"hind_left": (0.0, 0.65), "fore_left": (0.12, 0.65), "hind_right": (0.5, 0.65), "fore_right": (0.62, 0.65)}
 PACE = gait.PACE
-WALK_LENGTH, RUN_LENGTH = 1.3, 0.75
+WALK_LENGTH, RUN_LENGTH = 1.3, 0.4   # run: stride 2.76 blocks, the plan's 6.9 blocks/s (#253)
 WALK_KNEE, RUN_KNEE = -16, -30     # the front knee's fold while the foot is in the air
 ALL_LEGS = ("front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left")
 LATE = {"ear_right": 0.08, "ear_left": 0.08, "tail": 0.12}
