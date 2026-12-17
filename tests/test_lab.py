@@ -160,6 +160,13 @@ class LabTest(unittest.TestCase):
         self.assertEqual(["auto night", "expect sleep"], ibex[:2])            # it starts on its ledge
         self.assertEqual(["expect awake", "auto day", "expect graze"], ibex[-3:])
 
+    def test_several_feeds_show_the_one_the_routine_chooses(self):
+        """The highest hunger threshold wins; a feed that also waits for a season is not one to choose."""
+        feed, _ = lab.basics("moose")       # browse above 0.3, grass above 0.5, water plants in summer
+        self.assertEqual(("grass", 0.5), (feed["source"], feed["starts"]["hunger_above"]))
+        self.assertEqual([], lab.marks("moose"))
+        self.assertEqual("grass", lab.basics("common_ostrich")[0]["source"])    # no piece for seeds or insects
+
     def test_shapes_report_shows_effective_heights(self):
         code, out = run("shapes")
         self.assertEqual(code, 0)

@@ -8,6 +8,7 @@ import brutalvanilla.kit.MobAnimation.Phase;
 import java.util.List;
 import java.util.Locale;
 import java.util.Random;
+import java.util.stream.Collectors;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
@@ -50,6 +51,8 @@ public final class GroundRoutine {
 	private final GroundSite site;
 	private final BlockPos home;
 	private final Random random;
+	/** The feed it chose last. */
+	private GroundPlan.Feed feed;
 	private double hunger;
 	private double tired;
 	private int nextChoice;
@@ -78,6 +81,7 @@ public final class GroundRoutine {
 
 	public GroundRoutine(GroundPlan plan, AnimatedMob mob, GroundSite site, long seed) {
 		this.plan = plan;
+		feed = plan.feed();
 		this.mob = mob;
 		this.site = site;
 		home = mob.blockPosition();
@@ -135,7 +139,7 @@ public final class GroundRoutine {
 		}
 		if (mob.isMoving()) {
 			var gait = mob.rig().gaitFor(response == Response.DEFEND ? plan.threats().defend().speed()
-					: plan.feed().stepSpeed());
+					: feed.stepSpeed());
 			return gait == null ? "stand" : gait.name();
 		}
 		if (!walking()) {
@@ -210,20 +214,21 @@ public final class GroundRoutine {
 		if (regroup()) {
 			return;
 		}
-		GroundFood.Decision food = food(mob.blockPosition());
+		GroundPlan.Feed meal = plan.feedFor(hunger, f -> food(f, mob.blockPosition()).eligible());
 		String noRest = noRestHere();
 		GroundPlan.Pastime pastime = plan.pastime();
 		if (pastime != null && random.nextDouble() < THINK / (pastime.minutes() * 60 * SECOND)) {
 			pastimeDue = true;
 		}
-		Action choice = plan.choose(hunger, tired, night, food.eligible(), noRest == null, pastimeDue && !walking());
+		Action choice = plan.choose(hunger, tired, night, meal, noRest == null, pastimeDue && !walking());
 		if (choice != null) {
 			mob.getNavigation().stop();
 			walkLeft = 0;
 			current = choice;
 			holdLeft = choice.hold().sample(random);
-			if (choice == plan.feed().action()) {
-				reason = "hungry on " + plan.feed().source().name();
+			if (meal != null && choice == meal.action()) {
+				feed = meal;
+				reason = "hungry on " + feed.source().name();
 			} else if (choice == plan.rest().action()) {
 				reason = "tired at rest time";
 			} else {
@@ -236,20 +241,22 @@ public final class GroundRoutine {
 			if (noRest != null && plan.wantsRest(tired, night)) {
 				reason += ", tired but " + noRest;
 			}
-			if (!food.eligible() && hunger > plan.feed().hungerAbove()) {
-				reason += ", hungry but " + food.reason();
+			if (meal == null && hunger > plan.feeds().stream().mapToDouble(GroundPlan.Feed::hungerAbove).min().orElseThrow()) {
+				reason += ", hungry but " + plan.feeds().stream().filter(f -> hunger > f.hungerAbove())
+						.map(f -> food(f, mob.blockPosition()).reason()).collect(Collectors.joining(" and "));
 			}
 		}
 	}
 
 	private void continueAction(boolean night) {
-		boolean feeding = current == plan.feed().action();
+		boolean feeding = current == feed.action();
 		boolean sleeping = current == plan.rest().action();
 		if (!mob.isHeld()) {
 			return;
 		}
 		String noRest = noRestHere();
-		boolean rest = plan.choose(hunger, tired, night, feeding, noRest == null, false) == plan.rest().action();
+		GroundPlan.Feed meal = feeding && hunger > feed.hungerAbove() ? feed : null;
+		boolean rest = plan.choose(hunger, tired, night, meal, noRest == null, false) == plan.rest().action();
 		if (mob.isInWater() || (sleeping ? !plan.rest().allowed(night) : rest)) {
 			reason = mob.isInWater() ? "water" : sleeping ? "rest time ended" : "time to rest";
 			mob.stopMove();
@@ -263,16 +270,16 @@ public final class GroundRoutine {
 			}
 			return;
 		}
-		if (feeding && holdLeft % THINK == 0 && !food(mob.blockPosition()).eligible()) {
-			reason = "left " + plan.feed().source().name();
+		if (feeding && holdLeft % THINK == 0 && !food(feed, mob.blockPosition()).eligible()) {
+			reason = "left " + feed.source().name();
 			mob.stopMove();
 			mob.release();
 			return;
 		}
-		if (feeding && holdLeft == 2 * SECOND && plan.feed().stepSpeed() > 0) {
+		if (feeding && holdLeft == 2 * SECOND && feed.stepSpeed() > 0) {
 			var target = mob.position().add(mob.heading());
-			if (food(BlockPos.containing(target)).eligible() && mob.mayMoveAt(plan.feed().stepSpeed())) {
-				mob.move(target, plan.feed().stepSpeed());
+			if (food(feed, BlockPos.containing(target)).eligible() && mob.mayMoveAt(feed.stepSpeed())) {
+				mob.move(target, feed.stepSpeed());
 			}
 		}
 		if (--holdLeft <= 0) {
@@ -605,13 +612,13 @@ public final class GroundRoutine {
 		return nearest;
 	}
 
-	/** Whether its feed's source may be eaten at these feet. */
-	private GroundFood.Decision food(BlockPos feet) {
+	/** Whether this feed's source may be eaten at these feet. */
+	private GroundFood.Decision food(GroundPlan.Feed feed, BlockPos feet) {
 		GroundRestPlace.Observation at = site.place(mob.level(), feet);
 		String zone = at == null ? GroundSite.GROUND : at.zone();
 		List<GroundFood.Observation> seen = site.food(mob.level(), feet).stream()
 				.map(source -> new GroundFood.Observation(source, zone)).toList();
-		return plan.feed().diet().decide(plan.feed().source(), zone, seen);
+		return feed.diet().decide(feed.source(), zone, seen);
 	}
 
 	/** Why it may not rest where it stands, null where it may. */

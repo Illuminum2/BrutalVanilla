@@ -71,10 +71,15 @@ def kind(scene: dict) -> str:
 
 
 def basics(mob: str) -> tuple[dict, dict]:
-    """A compiled plan's one feed and one rest."""
+    """A compiled plan's feed and its one rest. Of several feeds the one it chooses on that feed's own food at the
+    hunger of `auto day`: the highest threshold, first in plan order among equals (GroundPlan.feedFor). One with other
+    starts than hunger is not compiled, and one whose food has no stage piece cannot be shown."""
     plan = bc.load_toml(ROOT / "mobs" / mob / "behaviour.toml")
     behaviours = bc.merged_behaviours(plan, bc.Vocab(ROOT)).values()
-    return tuple(next(b for b in behaviours if b.get("template") == kind) for kind in ("feed", "rest"))
+    feeds = [b for b in behaviours if b.get("template") == "feed" and set(b["starts"]) == {"hunger_above"}
+             and (b["source"] == "grass" or b["source"] in PIECES)]
+    return (max(feeds, key=lambda b: b["starts"]["hunger_above"]),
+            next(b for b in behaviours if b.get("template") == "rest"))
 
 
 def marks(mob: str) -> list[dict]:

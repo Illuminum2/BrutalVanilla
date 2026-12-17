@@ -42,7 +42,7 @@ templates. Summon one with `/summon brutalvanilla-lab:cattle` on grass.
 Additional animals start automatically and answer threats where their plan
 compiles them (the musk ox and the donkey). The review, its scenes and `/lab` work on
 every one of them. The server chooses between
-one feed, wander, rest and an optional pastime. It reads the ground
+its feeds, wander, rest and an optional pastime. It reads the ground
 speeds, walking radius, hunger and tiredness thresholds, optional day or
 night restriction, hold ranges in seconds and pastime interval in minutes.
 A step while grazing must be allowed by the clip. Timings for entering and
@@ -59,8 +59,12 @@ on and its `reason` says what it lacks. It never looks for either, only comes
 by them. The compiler names this under deferred (`sleep.at`, `graze.source`).
 A ledge lost before the sleep starts gets the animal up. Lost later it sleeps
 on, as no plan says otherwise. A source or place only in a zone the routine
-never walks (`tree`, `water`, `burrow`, `perch`) is refused, and so is a plan
-with two feeds until it is decided which one wins. A pastime that cannot run
+never walks (`tree`, `water`, `burrow`, `perch`) is refused. Of several
+feeds the routine takes, among those whose hunger threshold is passed and
+whose source is here, the one with the highest threshold, the first in plan
+order among equals; with none it does not feed (#375). Only the food of the
+feed it chose ends its bout. The compiler still refuses a plan with two
+feeds until it emits them. A pastime that cannot run
 is deferred by its key and does not hold back the rest of the plan. To run a
 new source or place in the lab, add its mark to `Marks`, `Stage` and
 `tools/lab.py`; `tests/test_lab.py` fails for a compiled plan without one.
