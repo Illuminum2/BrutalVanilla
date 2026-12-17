@@ -36,6 +36,11 @@ public final class GroundRoutine {
 	private static final double ALARM_FEAR = 0.75;
 	/** Fear fades from 1 to nothing in ten seconds. */
 	private static final double FEAR_FADE = 1.0 / (10 * SECOND);
+	/**
+	 * Seconds an action may take to end when the mob only starts to watch, so a grazer does not snap its head up.
+	 * Provisional: no plan has a value for it. Anything more urgent takes {@link MobAnimation#DEFAULT_HURRY}.
+	 */
+	private static final float ALERT_HURRY = 0.6F;
 	/** Degrees a tick the body turns to face a threat, and how near it must face before a display. */
 	private static final float TURN = 15.0F;
 	private static final float FACING = 20.0F;
@@ -307,7 +312,7 @@ public final class GroundRoutine {
 				return;
 			}
 			reason = String.format(Locale.ROOT, "woken: fear %.2f above %s", fear, plan.rest().wakeAbove());
-			leave(plan.rest().hurry());
+			leave(plan.rest().hurry(), MobAnimation.DEFAULT_HURRY);
 		}
 		Response next = plan.respond(distance, sinceSensed, sinceHurt, alarm, warned, stayed, response != null);
 		if (next == response) {
@@ -315,7 +320,7 @@ public final class GroundRoutine {
 		}
 		if (response == null) {
 			if (current != null) {
-				leave(true);
+				leave(true, next == Response.ALERT ? ALERT_HURRY : MobAnimation.DEFAULT_HURRY);
 			}
 			mob.getNavigation().stop();
 			walkLeft = 0;
@@ -397,15 +402,15 @@ public final class GroundRoutine {
 		return mob.getLastHurtByMob() == null || at <= answeredHit ? NEVER : mob.tickCount - at;
 	}
 
-	/** Leaves the routine's walk and action: hurried, or released if it is held. */
-	private void leave(boolean hurry) {
+	/** Leaves the routine's walk and action: hurried within {@code budget} seconds, or released if it is held. */
+	private void leave(boolean hurry, float budget) {
 		mob.getNavigation().stop();
 		mob.stopMove();
 		walkLeft = 0;
 		current = null;
 		if (mob.action() != null) {
 			if (hurry || !mob.isHeld()) {
-				mob.hurry(MobAnimation.DEFAULT_HURRY);
+				mob.hurry(budget);
 			} else {
 				mob.release();
 			}
