@@ -35,10 +35,24 @@
       "open_notes": [],
       "page_lang": "de",
       "stage": "animated"
+    },
+    {
+      "at": "2026-12-16T09:13:09Z",
+      "kind": "update",
+      "stage": "animated",
+      "text": "Eyes legible against the stripes, open and closed, on every form and coat, and a natural short hurried waking, from #347"
+    },
+    {
+      "at": "2026-12-16T21:55:37Z",
+      "committed": "2026-12-16T21:59:19Z",
+      "kind": "ship",
+      "open_notes": [],
+      "page_lang": "de",
+      "stage": "animated"
     }
   ],
   "mob": "plains_zebra",
-  "next": 13,
+  "next": 14,
   "notes": [
     {
       "camera": null,
@@ -834,6 +848,87 @@
         "playing": false,
         "sheet": false,
         "tab": "texture"
+      }
+    },
+    {
+      "camera": {
+        "animation": "graze",
+        "flat": false,
+        "grid": false,
+        "height": 990,
+        "part": null,
+        "pitch": 13.0,
+        "time": 1.2,
+        "width": 818,
+        "yaw": 94.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-16T21:47:55Z",
+      "model": "plains_zebra.bbmodel:shadow",
+      "number": 13,
+      "original": "giga langer nacken != gut",
+      "page_lang": "de",
+      "playback": {
+        "fps": 60,
+        "frame": 72,
+        "frames": 313,
+        "length": 5.2,
+        "playing": true
+      },
+      "point": {
+        "cube": "neck",
+        "face": "west",
+        "part": "body/neck",
+        "pivot": [
+          0.0,
+          18.0,
+          -8.0
+        ],
+        "pixel": [
+          284,
+          537
+        ],
+        "position": [
+          -2.0,
+          14.54,
+          -16.2
+        ],
+        "side": "mob's left",
+        "texel": [
+          53,
+          14
+        ]
+      },
+      "reply": {
+        "at": "2026-12-16T21:51:34Z",
+        "change": "af25717c1d97",
+        "evidence": {
+          "region": [
+            252,
+            505,
+            316,
+            569
+          ],
+          "region_changed": 2448,
+          "region_pixels": 4096,
+          "view_changed": 39568,
+          "view_pixels": 809820
+        },
+        "text": "Grazing: the neck no longer slides out of the chest. The pose pushed it 5 texels forward and 2 down; now 2.5 forward and none down, turned 78 instead of 69 degrees, the head 25 instead of 16 degrees back. The neck shows 10.1 instead of 13.1 texels (6.8 standing). All the way in (6.8) it would sink 1 texel into the front legs. Same for the foal, 13.0 -> 10.4. No parts run through each other; check: 0 problems. The neck's own length (14 texels) is unchanged: the owner set it on 2026-12-11. If it is also too long standing, press Further instructions and I will suggest it as a separate update."
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": "A hugely long neck is not good",
+      "version": {
+        "built": "2026-12-16T09:28:33Z",
+        "hash": "808e1dc07cd5"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 72,
+        "playing": true,
+        "sheet": false,
+        "tab": "variants"
       }
     }
   ]
