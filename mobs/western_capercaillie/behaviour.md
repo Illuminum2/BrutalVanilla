@@ -45,4 +45,4 @@ What the idea leaves open, and what the real bird does:
 | `leg_left` | 0.00 | 0.6 |
 | `leg_right` | 0.50 | 0.6 |
 
-With the step the body dips onto each planted foot, the head bobs forward as a foot plants and back as it pushes off, and the tail and folded wings follow late and small.
+With the step the body dips onto each planted foot, the head bobs forward as a foot plants and back as it pushes off, and the tail and folded wings follow late and small. The legs swing 28 degrees each way, a 0.32 block stride in 0.73 s, the plan's 0.43 blocks/s (#253).
