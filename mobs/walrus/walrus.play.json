@@ -181,6 +181,9 @@
         9.5
       ],
       "with": [],
+      "marks": {
+        "sound": 3.5
+      },
       "hurry": {
         "from": 11.5,
         "to": 14.0,
@@ -220,6 +223,9 @@
         2.0
       ],
       "with": [],
+      "marks": {
+        "sound": 0.2
+      },
       "hit": {
         "head": {
           "along": 1.15,
@@ -327,6 +333,9 @@
         2.8
       ],
       "with": [],
+      "marks": {
+        "sound": 1.2
+      },
       "hit": {
         "head": {
           "along": 1.15,

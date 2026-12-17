@@ -43,8 +43,12 @@
         "body",
         "front_leg_left",
         "front_leg_right",
+        "front_shin_left",
+        "front_shin_right",
         "hind_leg_left",
-        "hind_leg_right"
+        "hind_leg_right",
+        "hind_shin_left",
+        "hind_shin_right"
       ],
       "stride": 0.572
     },
@@ -67,8 +71,12 @@
         "body",
         "front_leg_left",
         "front_leg_right",
+        "front_shin_left",
+        "front_shin_right",
         "hind_leg_left",
-        "hind_leg_right"
+        "hind_leg_right",
+        "hind_shin_left",
+        "hind_shin_right"
       ],
       "stride": 0.864
     },
@@ -92,8 +100,12 @@
         "body",
         "front_leg_left",
         "front_leg_right",
+        "front_shin_left",
+        "front_shin_right",
         "hind_leg_left",
-        "hind_leg_right"
+        "hind_leg_right",
+        "hind_shin_left",
+        "hind_shin_right"
       ],
       "stride": 2.898
     },
@@ -109,7 +121,8 @@
         "hind_leg_left",
         "hind_leg_right",
         "neck",
-        "tail"
+        "tail",
+        "udder"
       ],
       "anchor": "body"
     },
@@ -196,6 +209,9 @@
         "trot",
         "run"
       ],
+      "marks": {
+        "sound": 2.45
+      },
       "hit": {
         "head": {
           "along": 0.95,
@@ -216,11 +232,16 @@
         "ear_right",
         "front_leg_left",
         "front_leg_right",
+        "front_shin_left",
+        "front_shin_right",
         "head",
         "hind_leg_left",
         "hind_leg_right",
+        "hind_shin_left",
+        "hind_shin_right",
         "neck",
-        "tail"
+        "tail",
+        "udder"
       ],
       "claims": [
         "body",
@@ -230,6 +251,12 @@
         "front_leg_left",
         "hind_leg_right",
         "hind_leg_left",
+        "front_shin_right",
+        "front_shin_left",
+        "hind_shin_right",
+        "hind_shin_left",
+        "udder",
+        "dewlap",
         "tail",
         "ear_right",
         "ear_left"
@@ -244,14 +271,14 @@
         "to": 16.6,
         "least": 1.2
       },
-      "height": 0.9,
+      "height": 0.7,
       "hit": {
         "head": {
-          "along": 0.9,
-          "bottom": 0.15,
-          "top": 0.8,
+          "along": 0.85,
+          "bottom": 0,
+          "top": 0.65,
           "width": 0.6,
-          "length": 0.85
+          "length": 1.0
         }
       }
     }

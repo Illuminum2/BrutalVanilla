@@ -155,6 +155,9 @@
       "claims": [
         "head"
       ],
+      "marks": {
+        "sound": 0.2
+      },
       "anchor": "head"
     },
     "tail_swish": {

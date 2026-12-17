@@ -5,6 +5,10 @@ description: Change a mob that is already merged - start an update branch with `
 
 # Update a merged mob
 
+For one fix across several merged mobs, use
+[bulk updates](../../../docs/mobs/workflow.md#bulk-updates) instead of the
+single-mob steps below.
+
 An update is a small pull request of its own for a mob that is on
 `main`: the mob opens on the review page as it was just before Ship, the
 contributor says what to change with notes, and Ship ends it. The

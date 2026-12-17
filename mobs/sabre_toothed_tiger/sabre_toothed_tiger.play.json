@@ -247,6 +247,9 @@
         3.5
       ],
       "with": [],
+      "marks": {
+        "sound": 1.45
+      },
       "hit": {
         "head": {
           "along": 0.7,
@@ -278,7 +281,10 @@
         "ear_right",
         "ear_left"
       ],
-      "with": []
+      "with": [],
+      "marks": {
+        "sound": 0.5
+      }
     },
     "eat_ground": {
       "play": "action",
@@ -310,6 +316,9 @@
         3.8
       ],
       "with": [],
+      "marks": {
+        "sound": 2.3
+      },
       "hit": {
         "head": {
           "along": 0.7,

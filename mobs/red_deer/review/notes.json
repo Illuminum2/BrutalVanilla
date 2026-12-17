@@ -58,10 +58,24 @@
       "open_notes": [],
       "page_lang": "en",
       "stage": "animated"
+    },
+    {
+      "at": "2026-12-16T09:27:22Z",
+      "kind": "update",
+      "stage": "animated",
+      "text": "Lying down: legs bend at the joints and the belly rests on the ground, as asked in #346"
+    },
+    {
+      "at": "2026-12-17T07:08:31Z",
+      "committed": "2026-12-17T07:11:35Z",
+      "kind": "ship",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "animated"
     }
   ],
   "mob": "red_deer",
-  "next": 35,
+  "next": 36,
   "notes": [
     {
       "camera": null,
@@ -2058,38 +2072,47 @@
     },
     {
       "camera": {
-        "animation": null,
+        "animation": "sleep",
         "flat": false,
         "grid": false,
-        "height": 1010,
+        "height": 817,
         "part": null,
-        "pitch": 30.0,
-        "time": 0.0,
-        "width": 1598,
-        "yaw": 45.0,
+        "pitch": 13.0,
+        "time": 13.0333,
+        "width": 1430,
+        "yaw": 96.0,
         "zoom": 1.0
       },
-      "created": "2026-12-04T09:23:55Z",
+      "created": "2026-12-17T06:53:44Z",
       "model": "red_deer.bbmodel",
-      "number": 34,
+      "number": 35,
       "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 782,
+        "frames": 1141,
+        "length": 19.0,
+        "playing": false
+      },
       "point": null,
       "reply": {
-        "at": "2026-12-04T09:24:00Z",
-        "change": null,
-        "text": "Shipping: preview, check, feedback note, ship, then the PR comment."
+        "at": "2026-12-17T07:04:18Z",
+        "change": "f25347cf24c3",
+        "text": "The hind legs now fold under the rump instead of swinging out behind it. As they fold, the hip moves forward, so the hock stays under the rump: at most z 10.7, the rump ends at z 11 (before: z 13 to 16). Lying, the upper hind leg points 25 degrees back (was 40). On the way down and when getting up, 10 degrees back (was 40), the shin folded 56 degrees forward. Your frame at 13.03 s now shows the hind legs folded under the haunch. Every foot stays within 0.03 texel of the ground in these poses. Nothing goes through anything in the poses; on the move, the hind shin touches the rump by 0.42 texel at 12.9 s (was 0.51). Walk unchanged."
       },
       "stage": "animated",
-      "status": "resolved",
-      "text": "Ship it",
+      "status": "accepted",
+      "text": "The hind legs shouldnt move that far back when laying down or standing up",
       "version": {
-        "built": "2026-12-04T09:20:04Z",
-        "hash": "62e02340e028"
+        "built": "2026-12-16T10:02:08Z",
+        "hash": "15596d48f3ef"
       },
       "view": {
+        "fps": 60,
+        "frame": 782,
         "playing": false,
         "sheet": false,
-        "tab": "animated"
+        "tab": "variants"
       }
     }
   ]

@@ -24,6 +24,7 @@
   forelegs and the warn's stamp into the neck before the contributor saw
   them. The `--question` on the page settled the joints that remain
   (folded legs, leg tops) in one click each.
+- Update 1: swing 20 -> 26, duty 0.35 -> 0.28 and cycle 0.55 -> 0.32 s took the run from 2.59 to 7.29 blocks/s (#253, plan 7.3), body motion unchanged.
 - `build --compare` after the two small model changes in the animation
   stage (the throat fur) showed the texture stayed 99-100 %.
 
@@ -35,6 +36,7 @@
   ([woolly_rhinoceros-questions-file-schema.md](woolly_rhinoceros-questions-file-schema.md)).
 - Commons rate-limited `refs --add` after five downloads (a line added
   to `alpine_ibex-refs-rate-limit-message.md`).
+- Update 1: rebuilding unchanged `main` on Windows moves a few keys of `warn` (0.15 degrees at most) and re-encodes the same texture pixels, so both show in the model's diff.
 - `charge` is a gait but not `by_distance`, so its feet are not checked
   ([woolly_rhinoceros-charge-not-by-distance.md](woolly_rhinoceros-charge-not-by-distance.md)).
 - `measure --pose` on a form's model measures the main model's poses;
@@ -63,6 +65,7 @@
   that the main `.bbmodel` comes out "unchanged" after the refactor. Put
   the forms' poses into `POSES` under names of their own so `measure
   --pose` can check them.
+- Update 1: sweep swing and duty on every form: at swing 28 only the calf's legs overlap (0.13 texel); 26 is clean on all three.
 - Run `joints` per clip into files, in parts. The whole set does not fit
   in one foreground command.
 - Fewer colours per face: a skin patch painted one shade per face
@@ -76,4 +79,5 @@
   clip made. I wrote one for `charge` only.
 - The `charge` vocabulary entry lacks `by_distance` (above), so a
   `charge` clip is played by time.
+- Update 1: the plan wants the `charge` at 7.3 blocks/s like the run, but `speeds` does not list it, so its timing stays unchecked.
 - `measure --pose` silently ignores `--model` for the poses (above).

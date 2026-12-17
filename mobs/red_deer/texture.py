@@ -73,7 +73,7 @@ def light(p):
 def coat_rule(p, lift=0.0):
     """Fur: darker towards the belly and down the legs, a greyer, darker face and neck."""
     base = 3.0 + lift + light(p) + np.clip((p.y - 16) / 8, -0.8, 0.8)
-    leg = starts(p, "front_leg", "hind_leg")
+    leg = starts(p, "front_leg", "hind_leg", "front_shin", "hind_shin")
     base -= leg * np.clip((10 - p.y) / 8, 0, 1) * 1.2              # dark stockings
     base -= starts(p, "skull", "muzzle", "jaw") * 0.6
     base -= starts(p, "neck") * 0.4
@@ -172,7 +172,7 @@ def paint(model, blink=False, form=None, coat=None):
     antlers = pick("beam", "brow", "bez", "trez", "crown")
     sheet.shade(ANTLER, break_up(antler, shift=0.5, speckle=0.03), cubes=antlers)
     sheet.shade(BONE, break_up(antler_tip, shift=0.3, speckle=0.0), cubes=antlers)
-    sheet.shade(DARK, break_up(hoof, shift=0.4, speckle=0.0), cubes=pick("front_leg", "hind_leg"))
+    sheet.shade(DARK, break_up(hoof, shift=0.4, speckle=0.0), cubes=pick("front_leg", "hind_leg", "front_shin", "hind_shin"))
     sheet.shade(DARK, ear_rim, cubes=pick("ear"))
     sheet.shade(PALE, inner_ear, cubes=pick("ear"))
     sheet.feature("muzzle", "north", NOSE, {"d": DARK, "p": PALE})

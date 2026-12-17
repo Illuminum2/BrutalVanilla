@@ -102,7 +102,10 @@
         "leg_right",
         "wing_left",
         "wing_right"
-      ]
+      ],
+      "marks": {
+        "sound": 0.1
+      }
     },
     "sleep": {
       "play": "action",
@@ -161,6 +164,9 @@
         3.4
       ],
       "with": [],
+      "marks": {
+        "sound": 4.8
+      },
       "height": 0.5
     }
   }

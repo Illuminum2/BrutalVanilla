@@ -25,9 +25,9 @@ ear_flick = "An ear twitches back"
 tail_swish = "The alarm flick: the tail jerks up in quick waves, section after section"
 
 [play]
-eat_held = { loop = [0.75, 2.75], claims = ["body", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail_mid"] }
-bury = { loop = [0.35, 2.9], claims = ["body", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left"] }
-alert = { loop = [0.6, 2.0], claims = ["body", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail_mid"] }
+eat_held = { loop = [0.75, 2.75], claims = ["body", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail_mid"], marks = { sound = 0.8 } }
+bury = { loop = [0.35, 2.9], claims = ["body", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left"], marks = { sound = 0.6 } }
+alert = { loop = [0.6, 2.0], claims = ["body", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail_mid"], marks = { sound = 0.15 } }
 sleep = { loop = [2.7, 8.7], hurry = { from = 11.4, to = 12.55, least = 0.5 }, claims = ["body", "head", "ear_right", "ear_left", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "tail_mid", "tail_tip"] }
 ear_flick = { every = [3, 10] }
 tail_swish = { every = [4, 12] }

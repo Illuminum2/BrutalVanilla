@@ -63,6 +63,10 @@ What the idea leaves open:
   footfall order is from cats in general, not checked on a tiger). The
   game sets its own speeds. The phases and duty factor below are an
   estimate for a slow cat walk, not measured on a tiger.
+- The `run` gallop: hind feet down at 0.00 and 0.10, fore feet at 0.45
+  (right) and 0.57 (left), each down 25 % of the cycle, swing 30; 2.384
+  blocks per 0.28 s (8.5 blocks per second, the plan speed; re-timed in
+  #253).
 
 | leg | touch-down (0-1) | duty factor |
 |---|---|---|

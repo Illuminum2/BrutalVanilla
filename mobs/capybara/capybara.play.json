@@ -236,7 +236,10 @@
         "walk",
         "run",
         "swim"
-      ]
+      ],
+      "marks": {
+        "sound": 0.5
+      }
     }
   }
 }

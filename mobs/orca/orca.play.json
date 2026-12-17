@@ -133,7 +133,10 @@
         "fin_right",
         "fin_left"
       ],
-      "with": []
+      "with": [],
+      "marks": {
+        "sound": 2.35
+      }
     },
     "spyhop": {
       "play": "action",
@@ -204,7 +207,8 @@
         "swim"
       ],
       "marks": {
-        "hit": 0.62
+        "hit": 0.62,
+        "sound": 0.62
       },
       "travel": {
         "forward": 1.5,

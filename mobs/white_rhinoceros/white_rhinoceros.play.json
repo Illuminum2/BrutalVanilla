@@ -73,7 +73,7 @@
     },
     "run": {
       "play": "gait",
-      "length": 0.55,
+      "length": 0.35,
       "loops": true,
       "parts": [
         "body",
@@ -93,7 +93,7 @@
         "hind_leg_left",
         "hind_leg_right"
       ],
-      "stride": 1.548
+      "stride": 2.724
     },
     "breathe": {
       "play": "ambient",
@@ -190,6 +190,9 @@
         "trot",
         "run"
       ],
+      "marks": {
+        "sound": 2.15
+      },
       "hit": {
         "head": {
           "along": 1.25,
@@ -224,6 +227,9 @@
         "trot",
         "run"
       ],
+      "marks": {
+        "sound": 0.95
+      },
       "hit": {
         "head": {
           "along": 1.25,
@@ -254,7 +260,10 @@
         0.95,
         3.65
       ],
-      "with": []
+      "with": [],
+      "marks": {
+        "sound": 1.4
+      }
     },
     "attack": {
       "play": "action",

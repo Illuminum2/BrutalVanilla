@@ -517,6 +517,18 @@ is for the contributor to decide, so tell them on the page. Then:
    (`gh pr comment`). Resolving the conversations and approving are the
    owner's.
 
+## Bulk updates
+
+For one fix across several merged mobs, follow the
+[shared work rules](../../CONTRIBUTING.md#shared-work). Start one branch
+from current `origin/main` and open one draft PR listing the affected mobs.
+Skip the single-mob `update` and `ship` commands, which manage their own PR.
+Keep the usual review and checks for each mob. Run `python tools/assets.py
+play <id>` when play data changes and `python tools/assets.py check <id>`
+for each mob. Prefer one commit per mob. Record visual checks for animation
+changes and any untested cases in the PR. Mark it ready on GitHub once the
+batch is complete. Split only where review or ownership needs it.
+
 ## Updating a merged mob
 
 A merged mob is changed by an update: its own branch and pull request,

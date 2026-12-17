@@ -71,8 +71,14 @@ jobs:
       - name: Python tool tests
         if: needs.changes.outputs.tests == 'true'
         run: python -m unittest discover -s tests
+      - name: Check sound-only updates
+        id: marks
+        if: github.event_name == 'pull_request' && needs.changes.outputs.mobs != ''
+        env:
+          MOBS: ${{ needs.changes.outputs.mobs }}
+        run: python tools/ci_sound.py $MOBS >> "$GITHUB_OUTPUT"
       - name: Check generated assets
-        if: needs.changes.outputs.full == 'true' || needs.changes.outputs.mobs != '' || needs.changes.outputs.items != ''
+        if: steps.marks.outputs.sound != 'true' && (needs.changes.outputs.full == 'true' || needs.changes.outputs.mobs != '' || needs.changes.outputs.items != '')
         shell: bash
         env:
           FULL: ${{ needs.changes.outputs.full }}
@@ -115,7 +121,7 @@ jobs:
             python tools/behaviour_check.py check
           fi
       - name: Render previews of changed mobs
-        if: github.event_name == 'pull_request' && needs.changes.outputs.previews != ''
+        if: steps.marks.outputs.sound != 'true' && github.event_name == 'pull_request' && needs.changes.outputs.previews != ''
         shell: bash
         env:
           MOBS: ${{ needs.changes.outputs.previews }}
@@ -131,7 +137,7 @@ jobs:
             fi
           done
       - uses: actions/upload-artifact@v4
-        if: github.event_name == 'pull_request' && needs.changes.outputs.previews != ''
+        if: steps.marks.outputs.sound != 'true' && github.event_name == 'pull_request' && needs.changes.outputs.previews != ''
         with:
           name: previews
           path: previews/

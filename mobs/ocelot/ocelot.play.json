@@ -260,7 +260,10 @@
         1.0,
         3.0
       ],
-      "with": []
+      "with": [],
+      "marks": {
+        "sound": 1.2
+      }
     },
     "sleep": {
       "play": "action",

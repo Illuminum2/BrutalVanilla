@@ -25,10 +25,11 @@ ear_flick = "An ear flicks back"
 tail_swish = "The short tail flicks to the side"
 
 [play]
-graze = { loop = [1.4, 5.4], claims = ["head"] }
+graze = { loop = [1.4, 5.4], claims = ["head"], marks = { sound = 1.8 } }
 sleep = { loop = [3.6, 9.6], height = 0.5, hurry = { from = 12.2, to = 13.9, least = 1.0 }, claims = ["body", "neck", "head", "nose", "jaw", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "ear_right", "ear_left"] }
 ear_flick = { every = [3, 10] }
 tail_swish = { every = [4, 12] }
+leap = { marks = { sound = 0.4 } }
 
 [planned]
 alert = "Freezes at a noise, head up, ears forward, then relaxes"

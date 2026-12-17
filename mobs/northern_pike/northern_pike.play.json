@@ -117,7 +117,8 @@
         "swim"
       ],
       "marks": {
-        "hit": 0.72
+        "hit": 0.72,
+        "sound": 0.72
       },
       "travel": {
         "forward": 0.5,
