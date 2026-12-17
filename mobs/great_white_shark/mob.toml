@@ -26,5 +26,5 @@ warn = "The threat display: back hunched, pectorals dropped, a slow gape"
 [play]
 swim = { claims = ["tail_fin", "fin_right", "fin_left", "pelvic_fin_right", "pelvic_fin_left"] }
 charge = { claims = ["tail_fin", "fin_right", "fin_left", "pelvic_fin_right", "pelvic_fin_left"] }
-attack = { claims = ["body", "head"], marks = { hit = 0.42 }, travel = { forward = 1.0, from = 0.3, to = 0.42 } }
+attack = { claims = ["body", "head"], marks = { hit = 0.42, sound = 0.42 }, travel = { forward = 1.0, from = 0.3, to = 0.42 } }
 warn = { loop = [0.8, 2.2], hit = { head = { bottom = 0.05, top = 1.05 } }, claims = ["head", "tail", "fin_right", "fin_left"] }

@@ -216,7 +216,10 @@
         0.6,
         2.2
       ],
-      "with": []
+      "with": [],
+      "marks": {
+        "sound": 0.7
+      }
     },
     "hide": {
       "play": "action",
@@ -326,7 +329,10 @@
         0.9,
         2.5
       ],
-      "with": []
+      "with": [],
+      "marks": {
+        "sound": 1.9
+      }
     },
     "pounce": {
       "play": "action",

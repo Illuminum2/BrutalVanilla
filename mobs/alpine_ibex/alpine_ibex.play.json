@@ -163,7 +163,10 @@
         1.2,
         5.2
       ],
-      "with": []
+      "with": [],
+      "marks": {
+        "sound": 2.95
+      }
     },
     "sleep": {
       "play": "action",

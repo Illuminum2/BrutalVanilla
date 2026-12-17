@@ -158,7 +158,10 @@
       "with": [
         "walk",
         "run"
-      ]
+      ],
+      "marks": {
+        "sound": 1.75
+      }
     },
     "sleep": {
       "play": "action",

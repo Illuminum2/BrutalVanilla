@@ -25,8 +25,8 @@ sleep = "Rolls into a loose ball; slow breathing (the loop); unrolls, a stretch 
 
 [play]
 roll_up = { loop = [0.7, 2.7], claims = ["body", "shell_front", "shell_rear", "head", "tail", "ear_right", "ear_left", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left"] }
-dig = { loop = [1.0, 2.6], claims = ["head", "front_leg_right", "front_leg_left"] }
-eat_ground = { loop = [0.6, 2.4], claims = ["head"] }
+dig = { loop = [1.0, 2.6], claims = ["head", "front_leg_right", "front_leg_left"], marks = { sound = 2.55 } }
+eat_ground = { loop = [0.6, 2.4], claims = ["head"], marks = { sound = 0.7 } }
 sleep = { loop = [1.8, 5.8], hurry = { from = 7.0, to = 8.2, least = 0.5 }, claims = ["body", "shell_front", "shell_rear", "head", "tail", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left"] }
 sniff = { every = [6, 20] }
 

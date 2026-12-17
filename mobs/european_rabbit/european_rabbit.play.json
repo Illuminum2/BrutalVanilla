@@ -89,7 +89,10 @@
       "with": [
         "walk",
         "run"
-      ]
+      ],
+      "marks": {
+        "sound": 0.7
+      }
     },
     "sleep": {
       "play": "action",
@@ -178,7 +181,10 @@
         1.0,
         2.0
       ],
-      "with": []
+      "with": [],
+      "marks": {
+        "sound": 0.5
+      }
     },
     "ear_flick_right": {
       "of": "ear_flick",

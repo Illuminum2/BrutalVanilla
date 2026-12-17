@@ -35,7 +35,7 @@ ear_flick = "A small ear flicks back"
 tail_swish = "The thin tail swishes to one side and back, against flies"
 
 [play]
-browse = { loop = [1.2, 4.0], hit = { head = { bottom = 2.3, top = 2.85 } }, claims = ["neck", "neck_upper", "head", "jaw"] }
+browse = { loop = [1.2, 4.0], hit = { head = { bottom = 2.3, top = 2.85 } }, claims = ["neck", "neck_upper", "head", "jaw"], marks = { sound = 1.85 } }
 kneel = { loop = [3.2, 7.4], height = 1.2, hit = { head = { bottom = 0.7, top = 1.2 } }, claims = ["body", "neck", "neck_upper", "head", "jaw", "front_leg_right", "front_leg_left", "front_shin_right", "front_shin_left", "hind_leg_right", "hind_leg_left", "hind_shin_right", "hind_shin_left"] }
 sleep = { loop = [5.0, 11.0], height = 1.2, hit = { head = { bottom = 0.1, top = 0.6 } }, hurry = { from = 13.2, to = 16.4, least = 1.2 }, claims = ["body", "neck", "neck_upper", "head", "jaw", "ear_right", "ear_left", "front_leg_right", "front_leg_left", "front_shin_right", "front_shin_left", "hind_leg_right", "hind_leg_left", "hind_shin_right", "hind_shin_left", "tail"] }
 dash = { claims = ["body", "neck", "neck_upper", "head", "front_leg_right", "front_leg_left", "front_shin_right", "front_shin_left", "hind_leg_right", "hind_leg_left", "hind_shin_right", "hind_shin_left"] }

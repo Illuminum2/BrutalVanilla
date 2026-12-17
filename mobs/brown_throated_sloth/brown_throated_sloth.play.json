@@ -113,7 +113,10 @@
         1.6,
         7.6
       ],
-      "with": []
+      "with": [],
+      "marks": {
+        "sound": 2.7
+      }
     },
     "swim": {
       "play": "gait",
