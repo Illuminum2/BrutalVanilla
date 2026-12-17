@@ -128,11 +128,6 @@ def calm(rule, shift, scale, edge=0.35, speckle=0.01, seed=0):
     return broken
 
 
-def pad(p):
-    """The broad foot pad: bare grey skin, palest at its top edge."""
-    return 2.2 + light(p) * 0.6
-
-
 def callus(p, f):
     """Bare grey calluses on the front of the knees and under the chest, where it kneels."""
     front = starts(p, "front_leg", "front_shin")
@@ -144,7 +139,7 @@ def callus(p, f):
 
 
 def foot(p):
-    """The calf's foot (no pad box): the shin's bottom row, bare grey skin."""
+    """The foot pad: the shin's bottom row, bare grey skin."""
     return np.where(p.y < 1, 2.6 + light(p) * 0.5, np.nan)
 
 
@@ -163,10 +158,7 @@ def paint(model, blink=False, form=None, coat_name=None):
     step += f["step"]
     sheet.shade(fur, calm(lambda p: np.clip(coat(p, f) + step, 0.4, 6.0) * span, shift=0.7 * span, scale=6, speckle=f["wool"]))
     sheet.shade(SKIN, break_up(lambda p: callus(p, f), shift=0.6, speckle=0.0), cubes=pick("front_leg", "front_shin", "hind_leg", "hind_shin", "chest"))
-    if pick("front_pad", "hind_pad"):
-        sheet.shade(SKIN, break_up(pad, shift=0.5, speckle=0.02), cubes=pick("front_pad", "hind_pad"))
-    else:
-        sheet.shade(SKIN, break_up(foot, shift=0.4, speckle=0.0), cubes=pick("front_shin", "hind_shin"))
+    sheet.shade(SKIN, break_up(foot, shift=0.4, speckle=0.0), cubes=pick("front_shin", "hind_shin"))
     sheet.shade(fur, break_up(lambda p: inner_ear(p) * span, shift=0.4 * span, speckle=0.0), cubes=pick("ear"))
     # The face's fur shades on the coat's own ramp: the 7-shade indices of the templates scaled.
     face = {"d": DARK, "f": fur if span == 1.0 else [fur[min(len(fur) - 1, round(i * span))] for i in range(7)]}
