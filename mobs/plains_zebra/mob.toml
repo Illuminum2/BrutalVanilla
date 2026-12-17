@@ -35,7 +35,7 @@ wallow = "Rolling in dust to groom the coat"
 [play]
 graze = { loop = [1.5, 3.5], hit = { head = { along = 1, bottom = 0.25, top = 0.9, length = 1 } }, claims = ["head"] }
 alert = { loop = [1.2, 3.0], claims = ["ear_right", "ear_left", "tail"] }
-sleep = { loop = [2.0, 10.0], hit = { head = { along = 1, bottom = 0.85, top = 1.55, length = 1 } }, claims = ["body", "neck", "head", "mane", "tail", "ear_right", "ear_left", "hind_leg_right"] }
+sleep = { loop = [2.0, 10.0], hurry = { from = 11.4, to = 12.4, least = 0.6 }, hit = { head = { along = 1, bottom = 0.85, top = 1.55, length = 1 } }, claims = ["body", "neck", "head", "mane", "tail", "ear_right", "ear_left", "hind_leg_right"] }
 ear_flick = { every = [3, 10] }
 tail_swish = { every = [4, 12] }
 

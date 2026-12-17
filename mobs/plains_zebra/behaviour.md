@@ -31,7 +31,7 @@ Only what the idea leaves open, or the real animal does differently:
 | `ear_flick` | at random, every 3 to 10 s | one ear flicks back and out |
 | `tail_swish` | at random, every 4 to 12 s | `tail` swishes to one side and back |
 | `alert` | a player near, while standing | `neck` and `head` up; `ear_left`, `ear_right` forward; `tail` up; still and listening (the loop); then relaxes or bolts |
-| `sleep` | night, or resting while the herd stands | head low, one hind hoof rested on its toe, ears drooping; slow breathing (the loop); wakes with a shake of the head and body |
+| `sleep` | night, or resting while the herd stands | head low, one hind hoof rested on its toe, ears drooping; slow breathing (the loop); wakes with a shake of the head and body; startled, the head just comes up in 0.6 s |
 
 ## Gait
 
