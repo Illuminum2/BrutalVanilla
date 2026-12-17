@@ -25,7 +25,7 @@ import org.jspecify.annotations.Nullable;
  * entity the server names, fading in and out over {@link #EAR_FADE} with its yaw eased on the entity (render states
  * are shared between entities); while it has weight it locks the ears for the player (no ear gesture starts, a
  * running one fades). With a blink texture the mob blinks ({@link #isBlinking}), and keeps its eyes shut while it
- * holds its {@value #SLEEP} action ({@link #eyesShut}).
+ * holds an action it sleeps in ({@link #eyesShut}).
  *
  * <p>With {@link #showHitShapes} on, it outlines the mob's collision box and hit parts each frame, without the
  * debug key; off by default.
@@ -35,13 +35,12 @@ public class AnimatedMobRenderer<T extends AnimatedMob> extends MobRenderer<T, A
 	/** Each window of this many ticks has one blink, starting in its first {@link #BLINK_START_SPREAD} ticks. */
 	private static final int BLINK_CYCLE = 100;
 	private static final int BLINK_START_SPREAD = 60;
-	/** The action asleep; other low poses (wallow, rest) blink as usual. */
-	private static final String SLEEP = "sleep";
 	private static final int COLLISION_BOX_COLOUR = 0xFF40E0FF;
 	private static final int HIT_PART_COLOUR = 0xFFFF9020;
 	private static boolean hitShapesShown;
 	private final Identifier texture;
 	private final @Nullable Identifier blinkTexture;
+	private final Set<String> sleepActions;
 	private final long earLocks;
 
 	/**
@@ -49,13 +48,16 @@ public class AnimatedMobRenderer<T extends AnimatedMob> extends MobRenderer<T, A
 	 * @param rig the play data's rig
 	 * @param keyframes the generated keyframes of each clip, by name
 	 * @param blinkTexture the texture with the eyes shut, null for a mob that does not blink
+	 * @param sleepActions the actions whose hold is sleep, from the plan's rest behaviour; other low poses (wallow)
+	 *     blink as usual
 	 */
 	public AnimatedMobRenderer(EntityRendererProvider.Context context, ModelLayerLocation layer, AnimRig rig,
 			Map<String, AnimationDefinition> keyframes, Identifier texture, @Nullable Identifier blinkTexture,
-			float shadowRadius) {
+			Set<String> sleepActions, float shadowRadius) {
 		super(context, new AnimatedModel(context.bakeLayer(layer), rig, keyframes), shadowRadius);
 		this.texture = texture;
 		this.blinkTexture = blinkTexture;
+		this.sleepActions = Set.copyOf(sleepActions);
 		earLocks = rig.mask(Set.of(AnimatedModel.EAR_RIGHT, AnimatedModel.EAR_LEFT));
 	}
 
@@ -87,7 +89,7 @@ public class AnimatedMobRenderer<T extends AnimatedMob> extends MobRenderer<T, A
 				state.earLock > 0 ? earLocks : 0L,
 				state.frame);
 		state.blinking = blinkTexture != null
-				&& eyesShut(entity.action(), entity.phase(), entity.getId(), entity.tickCount);
+				&& eyesShut(sleepActions, entity.action(), entity.phase(), entity.getId(), entity.tickCount);
 		if (hitShapesShown) {
 			outlineHitShapes(entity, partialTicks);
 		}
@@ -117,11 +119,13 @@ public class AnimatedMobRenderer<T extends AnimatedMob> extends MobRenderer<T, A
 	}
 
 	/**
-	 * Whether a mob's eyes are shut at {@code tick}: through the hold of its {@value #SLEEP} action, else while it
-	 * blinks. A release, hurry or cut ends the hold, so the eyes open as it wakes.
+	 * Whether a mob's eyes are shut at {@code tick}: through the hold of one of its {@code sleepActions}, else
+	 * while it blinks. A release, hurry or cut ends the hold, so the eyes open as it wakes.
 	 */
-	public static boolean eyesShut(@Nullable Clip action, Phase phase, int entityId, int tick) {
-		return phase == Phase.HOLD && action != null && SLEEP.equals(action.name()) || isBlinking(entityId, tick);
+	public static boolean eyesShut(Set<String> sleepActions, @Nullable Clip action, Phase phase, int entityId,
+			int tick) {
+		return phase == Phase.HOLD && action != null && sleepActions.contains(action.name())
+				|| isBlinking(entityId, tick);
 	}
 
 	/** Whether a mob blinks at {@code tick}: one blink of 3 or 4 ticks per cycle, spread by entity id. */

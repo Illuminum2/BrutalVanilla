@@ -5,6 +5,7 @@
   "name": "BrutalVanilla lab tests",
   "environment": "*",
   "entrypoints": {
+    "client": ["brutalvanilla.lab.test.EyesFixtures"],
     "fabric-gametest": ["brutalvanilla.lab.test.LabGameTest", "brutalvanilla.lab.test.HitShapeGameTest",
       "brutalvanilla.lab.test.ReviewGameTest", "brutalvanilla.lab.test.DonkeyGameTest",
       "brutalvanilla.lab.test.CattleHerdGameTest",

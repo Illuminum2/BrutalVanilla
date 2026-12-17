@@ -23,7 +23,7 @@ public final class LabClientGameTest implements FabricClientGameTest {
 	private static final int SETTLE_TICKS = 10;
 	/** Into graze's loop section (its head is down by then). */
 	private static final int GRAZE_TICKS = 60;
-	private static final double EYE_HEIGHT = 1.62;
+	static final double EYE_HEIGHT = 1.62;
 
 	@Override
 	public void runTest(ClientGameTestContext context) {

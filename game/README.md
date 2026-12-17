@@ -23,7 +23,7 @@ JAVA_HOME=$(/usr/libexec/java_home -v 25) ./gradlew test
 |---|---|
 | `./gradlew test` | JUnit: the player's timing (`anim`), the bison's play data and the scene files (`lab`) |
 | `./gradlew :lab:runGameTest` | The kit's server GameTests on the bison, and the review's (scenes, stage, records) |
-| `./gradlew :lab:runClientGameTest` | Renders the bison grazing, and opens the lab's world with no input (the review panel's shot); shots go to `lab/build/run/clientGameTest/screenshots/` |
+| `./gradlew :lab:runClientGameTest` | Renders the bison grazing, checks every mob's blink pair and the eyes awake, asleep and waking (also on the orca and the pipistrelle, which only the tests build), and opens the lab's world with no input (the review panel's shot); shots go to `lab/build/run/clientGameTest/screenshots/` |
 | `./gradlew :lab:runClient` | The game, straight into the lab's world with its review ([Review](#review)) |
 
 Build output stays in the ignored `build/` folders.
