@@ -46,9 +46,20 @@ class GroundPlanTests(unittest.TestCase):
             ("moose", "graze", {"source": "water_plants"}, "graze.source: water_plants only in shallows"),
             ("cattle", "sleep", {"at": "den"}, "sleep.at: den is in burrow"),
             ("cattle", "sleep", {"at": "roost"}, "sleep.at: roost is in perch"),
+            ("cattle", "sleep", {"at": "ledge"}, "sleep.at: ledge is in cliff, not one of its zones"),   # cliff is walked
         ]:
             with self.subTest(text=text), self.assertRaisesRegex(ValueError, f"{mob}/behaviour.toml behaviours.{text}"):
                 self.compiled_with(mob, behaviour, changes)
+
+    def test_food_outside_its_zones_names_the_key(self):
+        plan = ROOT / "mobs/cattle/behaviour.toml"
+        load = bc.load_toml
+        changed = load(plan)
+        changed["diet"].append({"source": "lichen", "where": ["cliff"]})
+        changed["behaviours"]["graze"]["source"] = "lichen"
+        with patch.object(bc, "load_toml", lambda p: changed if p == plan else load(p)), \
+                self.assertRaisesRegex(ValueError, "cattle/behaviour.toml behaviours.graze.source: lichen only in cliff, none"):
+            ground_plan.compile_plan(ROOT, "cattle")
 
     def test_competing_feeds_still_reject_the_plan(self):
         """Nobody has decided which of two feeds wins, so a moose is not run on the first one alone."""
