@@ -52,6 +52,9 @@ What the idea leaves open, or the real animal does differently:
   (2001, platypus on a treadmill, about 0.2 to 1.1 m/s): walk at low
   speeds, running trot when fast. The order of the footfalls is
   estimated, not measured.
+- The running trot: diagonal pairs, each down 45 % of the cycle; a
+  stride of 0.31 blocks in 0.33 s, about 3 strides a second at the
+  plan's 0.95 blocks/s (#253).
 - Swimming: alternate strokes of the front feet, about 0.4 blocks per
   second cruising (estimated).
 
