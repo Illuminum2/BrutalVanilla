@@ -124,8 +124,21 @@ def update_branches(root: Path, remote: str, mob_id: str) -> list:
 
 
 def unmerged(root: Path, remote: str, base: str, branch: str) -> bool:
-    """Whether the remote's branch has commits its base does not (its pull request is not merged)."""
-    return bool(git(root, "rev-list", "--max-count=1", f"{remote}/{base}..{remote}/{branch}").stdout.strip())
+    """Whether the remote's branch has work its base does not (its pull request is not merged): commits the base
+    lacks, unless a pull request merged the branch exactly as it stands. A squash or rebase merge puts new commits
+    on the base, so the branch's own commits never reach it (#406). Without gh this cannot be asked, and the branch
+    counts as unmerged."""
+    if not git(root, "rev-list", "--max-count=1", f"{remote}/{base}..{remote}/{branch}").stdout.strip():
+        return False
+    return not merged_as_it_stands(root, remote, branch)
+
+
+def merged_as_it_stands(root: Path, remote: str, branch: str) -> bool:
+    """Whether a merged pull request on GitHub had the remote branch's current tip as its head. A commit pushed
+    after the merge is not merged, so the branch is still in work then."""
+    tip = git(root, "rev-parse", f"{remote}/{branch}").stdout.strip()
+    pulls = gh_json(root, "pr", "list", "--head", branch, "--state", "merged", "--json", "headRefOid", "--limit", "20")
+    return any(isinstance(p, dict) and p.get("headRefOid") == tip for p in pulls or [])
 
 
 def merged_mob(root: Path, remote: str, base: str, mob_id: str, kind: Kind = MOB) -> bool:
@@ -299,7 +312,8 @@ def update(root: Path, mob_id: str, reason: str, remote: str = REMOTE, base: str
         raise WorkflowError(f"an update of '{mob_id}' is open on {still_open[-1]}; continue it in its worktree: "
                             f"git worktree add .worktrees/{mob_id} "
                             f"{still_open[-1]} (docs/mobs/workflow.md#continuing-a-mob). If its pull request was closed "
-                            "without merging, the owner deletes that branch first")
+                            "without merging, the owner deletes that branch first. If it was merged, gh must be "
+                            "installed and logged in to see that (gh auth status)")
     number = int(UPDATE_BRANCH.match(earlier[-1]).group(2)) + 1 if earlier else 1
     branch = f"update/{mob_id}-{number}"
     start = start_point(root)
