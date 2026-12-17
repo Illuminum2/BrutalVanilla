@@ -271,7 +271,8 @@ def trot(mob):
 # A gallop: the hind feet close together, then the fore feet; like every gait here it begins with
 # the left hind foot. The order is from memory (living rhinos), not footage.
 GALLOP = {"hind_left": (0.0, 0.35), "hind_right": (0.12, 0.35), "fore_left": (0.48, 0.35), "fore_right": (0.6, 0.35)}
-RUN = 0.55
+RUN_GALLOP = {leg: (down, 0.28) for leg, (down, _) in GALLOP.items()}   # the run's feet are down more briefly
+RUN = 0.32   # seconds a gallop stride: with swing 26, near the plan's 7.3 blocks/s (#253)
 CHARGE = 0.5
 
 
@@ -279,7 +280,7 @@ def run(mob):
     """The gallop for chasing and fleeing: the body rocks, the head rises and falls with the
     stride, ears back, the tail up."""
     anim = mob.animation("run", RUN, "loop")
-    gait.walk(mob, anim, GALLOP, swing=20, body=gait.body_motion(heave=0.25 * FIT["k"], pitch=0.6))
+    gait.walk(mob, anim, RUN_GALLOP, swing=26, body=gait.body_motion(heave=0.25 * FIT["k"], pitch=0.6))
     curve(anim, "head", "rotation", x=2 + wave(6, RUN / 2, 0.5))
     curve(anim, "tail", "rotation", x=-95 + wave(6, RUN / 2, -0.2))
     for ear in ("ear_right", "ear_left"):
