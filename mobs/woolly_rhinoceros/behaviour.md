@@ -55,6 +55,10 @@ What the idea leaves open, or what the real animal does differently:
   for its shorter legs: walk about 1 block/s, walk to trot near
   1.5 blocks/s, trot to gallop near 4 blocks/s; the charge is the same
   gallop. The game sets its own.
+- The `run` gallop: hind feet down at 0.00 and 0.12, fore feet at 0.48 and
+  0.60, each down 28 % of the cycle, swing 26; 2.333 blocks per 0.32 s
+  (7.3 blocks per second, the plan speed; re-timed in #253). The `charge`
+  keeps its own timing (35 %, swing 21, 0.5 s).
 
 | leg | touch-down (0-1) | duty factor |
 |---|---|---|

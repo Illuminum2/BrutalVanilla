@@ -152,7 +152,9 @@ figure in `measure` and makes the gaits agree in the fade.
 
 The rhinoceros keeps `pitch=0.6` with `heave=0.25` on short pillar legs:
 sink 0.05, slide 0.10, no warning. A little pitch is not always too
-much; measure it.
+much; measure it. At the plan's speed (#253) both rhinoceroses run at duty
+0.28, swing 28 (white) and 26 (woolly): slide 0.17, sink 0.11 at most; duty
+0.25 sank a foot 0.21 to 0.29.
 
 The dire wolf's lope (2026-12) is a rotary gallop: hind left, hind
 right, fore right, fore left, round the body
