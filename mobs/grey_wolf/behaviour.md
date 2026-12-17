@@ -39,6 +39,7 @@ What the idea leaves open:
 
 - Walk: lateral sequence, about 1 m/s. Trot: diagonal pairs, the long-distance gait, about 2-3 m/s. Gallop: rotary (the lead changes sides front to back), up to about 15 m/s in bursts. Speeds from general knowledge, not measured; the game sets its own.
 - The trot's phases: each diagonal pair together, the pairs half a cycle apart, duty about 0.4 (a short float).
+- The gallop's phases: left hind 0.00, right hind 0.10, right fore 0.42, left fore 0.52, each down 25 % of the cycle; a stride of 2.2 blocks in 0.26 s, about 4 strides a second at the plan's 8.5 blocks/s (#253).
 
 | leg | touch-down (0-1) | duty factor |
 |---|---|---|
