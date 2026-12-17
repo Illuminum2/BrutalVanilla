@@ -97,7 +97,9 @@ def folded(front, hind, front_shin=None, hind_shin=None):
 # sinks until the chest rests on the ground. Kneeling, the forearms stand upright on the knees
 # with the shins back along the ground. Lying, the forearms reach forward under the chest, the
 # knees just ahead of it and the shins folded back beneath; the hind legs fold at the hock beside
-# the belly, the thigh on the flank and the shin forward along the ground.
+# the belly, the thigh on the flank and the shin forward along the ground. The hind legs fold
+# with the hip moved forward, so the hock stays under the rump and never swings out behind it
+# (note 35).
 # On a shin +x swings the foot forward from the knee or hock.
 KNEEL_TIP = 17.6     # the body's tip about the hind hips that puts the knees a texel above the ground
 LIE_DROP = 12        # the chest's underside, 12 up at rest, on the ground
@@ -106,9 +108,9 @@ KNEES_BEND = LOOK_DOWN | Pose(body=rot(-6, about=HIND_HIPS)) | folded(rot(16), r
 KNEEL = (Pose(body=rot(-KNEEL_TIP, about=HIND_HIPS), neck=rot(10), head=rot(4), tail=rot(-5))
          | folded(rot(KNEEL_TIP), rot(KNEEL_TIP), front_shin=rot(-90)))
 HOCKS_BEND = (Pose(body=rot(-10, about=HIND_HIPS) + pos(0, -3.85, 0), neck=rot(8), head=rot(4), tail=rot(-5))
-              | folded(rot(48), rot(-40), front_shin=rot(-138), hind_shin=rot(70)))
+              | folded(rot(48), rot(-10) + pos(1, 3, -3), front_shin=rot(-138), hind_shin=rot(56)))
 LYING = (Pose(body=pos(0, -LIE_DROP, 0))
-         | folded(rot(50) + pos(2, 3.8, 4), rot(-40) + pos(2, 4.05, -4), front_shin=rot(-140), hind_shin=rot(125)))
+         | folded(rot(50) + pos(2, 3.8, 4), rot(-25) + pos(2, 5, -4), front_shin=rot(-140), hind_shin=rot(115)))
 # Asleep: the neck laid forward and down, the chin resting on the ground; the ears a little
 # less splayed, clear of the neck.
 SLEEPING = LYING | Pose(neck=rot(-80), head=rot(86), ear_right=rot(0, 0, 15), ear_left=rot(0, 0, -15))
