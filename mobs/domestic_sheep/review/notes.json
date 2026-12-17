@@ -55,6 +55,14 @@
       "kind": "update",
       "stage": "animated",
       "text": "Sleep: legs bend at the knees and the belly rests on the ground, as asked in #346"
+    },
+    {
+      "at": "2026-12-17T15:21:15Z",
+      "committed": "2026-12-17T15:23:12Z",
+      "kind": "ship",
+      "open_notes": [],
+      "page_lang": "de",
+      "stage": "animated"
     }
   ],
   "mob": "domestic_sheep",
