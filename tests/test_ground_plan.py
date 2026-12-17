@@ -28,11 +28,46 @@ class GroundPlanTests(unittest.TestCase):
         self.assertIn("Time.DAY", routines["rest"])
         self.assertNotIn("pastime", routines)
 
+    def test_source_and_rest_place_come_from_the_plan_and_the_vocabularies(self):
+        routines, deferred = ground_plan.compile_plan(ROOT, "reticulated_giraffe")
+        self.assertIn('new GroundFood.Source("browse", Set.of("ground", "tree"))', routines["feed"])
+        self.assertIn('new GroundFood.Diet("browse", null)', routines["feed"])
+        self.assertIn("graze.source (eats browse it stands at; going to it waits)", deferred)
+        routines, deferred = ground_plan.compile_plan(ROOT, "alpine_ibex")
+        self.assertIn('new GroundRestPlace("ledge", "cliff")', routines["rest"])
+        self.assertIn("sleep.at (rests at a ledge it stands at; going to it waits)", deferred)
+        routines, deferred = ground_plan.compile_plan(ROOT, "cattle")
+        self.assertIn("GroundRestPlace.ANYWHERE", routines["rest"])
+        self.assertFalse([d for d in deferred if ".source" in d or ".at" in d])
+
+    def test_food_and_places_the_ground_routine_never_reaches_name_the_key(self):
+        for mob, behaviour, changes, text in [
+            ("cattle", "graze", {"source": "browse"}, "graze.source: browse needs one"),                # not in its diet
+            ("moose", "graze", {"source": "water_plants"}, "graze.source: water_plants only in shallows"),
+            ("cattle", "sleep", {"at": "den"}, "sleep.at: den is in burrow"),
+            ("cattle", "sleep", {"at": "roost"}, "sleep.at: roost is in perch"),
+        ]:
+            with self.subTest(text=text), self.assertRaisesRegex(ValueError, f"{mob}/behaviour.toml behaviours.{text}"):
+                self.compiled_with(mob, behaviour, changes)
+
+    def test_competing_feeds_still_reject_the_plan(self):
+        """Nobody has decided which of two feeds wins, so a moose is not run on the first one alone."""
+        with self.assertRaisesRegex(ValueError, "moose/behaviour.toml behaviours.graze_low.template: only one feed"):
+            ground_plan.compile_plan(ROOT, "moose")
+
+    def test_a_pastime_that_cannot_run_is_deferred_by_its_key(self):
+        routines, deferred = ground_plan.compile_plan(ROOT, "bear")
+        self.assertNotIn("pastime", routines)
+        self.assertIn("rub (at: not supported by the solitary ground routine)", deferred)
+        routines, deferred = self.compiled_with("bison", "wallow", {"starts": {"idle": True}})
+        self.assertNotIn("pastime", routines)
+        self.assertIn("wallow (starts: expected idle and now_and_then)", deferred)
+
     def test_threat_responses_and_wake_come_from_the_plan(self):
         routines, deferred = ground_plan.compile_plan(ROOT, "bison")
         self.assertIn('new Alert("alert", "alert", 16, true, true, 200)', routines["threats"])
         self.assertIn('new Defend("defend", "attack", 8.2F, 20, 100, 16)', routines["threats"])
-        self.assertIn("Time.NIGHT, true, 0.6)", routines["rest"])
+        self.assertIn("Time.NIGHT, true, 0.6, ", routines["rest"])
         self.assertNotIn("defend", deferred)
         _, deferred = ground_plan.compile_plan(ROOT, "red_deer")
         self.assertIn("threat responses (wait for flee.starts.group_state)", deferred)

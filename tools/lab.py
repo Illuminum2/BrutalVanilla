@@ -44,6 +44,8 @@ PIECES = {
     "wall": {"distance": (4, 2, 11, 1), "length": (7, 1, 21, 1), "height": (2, 1, 6, 1)},
     "trees": {"count": (4, 1, 4, 1)},
     "slope": {"rise": (2, 1, 6, 1), "length": (6, 2, 9, 1)},
+    # Marks.BLOCKS: carpets that stand for a food or a place
+    **dict.fromkeys(["browse", "fruit", "ledge"], {"size": (5, 1, 9, 1), "distance": (0, 0, 8, 1)}),
 }
 
 
@@ -68,23 +70,41 @@ def kind(scene: dict) -> str:
     return "behaviour" if any(step.split()[0] == "auto" for step in scene.get("setup", [])) else "art"
 
 
-def routine(mob: str, wake: bool) -> list[str]:
-    """Use the plan's rest hours. Unrestricted sleepers wake when their sampled hold ends."""
-    vocab = bc.Vocab(ROOT)
+def basics(mob: str) -> tuple[dict, dict]:
+    """A compiled plan's one feed and one rest."""
     plan = bc.load_toml(ROOT / "mobs" / mob / "behaviour.toml")
-    rest = next(b for b in bc.merged_behaviours(plan, vocab).values() if b["template"] == "rest")
+    behaviours = bc.merged_behaviours(plan, bc.Vocab(ROOT)).values()
+    return tuple(next(b for b in behaviours if b.get("template") == kind) for kind in ("feed", "rest"))
+
+
+def marks(mob: str) -> list[dict]:
+    """The stage its routine needs: its food around it unless that is grass, and the place it rests at under it."""
+    feed, rest = basics(mob)
+    food = [] if feed["source"] == "grass" else [{"piece": feed["source"], "size": 9}]
+    return food + ([{"piece": rest["at"], "size": 3}] if "at" in rest else [])
+
+
+def routine(mob: str, wake: bool) -> list[str]:
+    """Use the plan's rest hours. Unrestricted sleepers wake when their sampled hold ends. An animal that rests at a
+    place starts there and feeds last, as it can walk off its place but not look for it."""
+    vocab = bc.Vocab(ROOT)
+    feed, rest = basics(mob)
     starts = rest["starts"]
     hours = next((t["time_is"] for t in starts.get("all", [starts]) if "time_is" in t), None)
     tired = "auto tired" if hours == "day" else "auto night"
-    setup = ["auto day", "expect graze", "wait 30", tired, "expect sleep"]
+    eat = ["auto day", f"expect {feed['feed']['action']}"]
+    setup = [tired, f"expect {rest['lie']['action']}"]
+    last = eat if "at" in rest else []
+    if not last:
+        setup = [*eat, "wait 30", *setup]
     if not wake:
         return setup
     if hours:
-        return setup + ["wait 40", "auto night" if hours == "day" else "auto morning", "expect awake"]
+        return setup + ["wait 40", "auto night" if hours == "day" else "auto morning", "expect awake", *last]
     hold = rest.get("hold", vocab.templates["rest"]["numbers"]["hold"])
     ticks = round(20 * (hold[-1] if isinstance(hold, list) else hold))
     # Each lab step times out after 600 ticks. Allow a further 600 ticks for the exit.
-    return setup + ["wait 500"] * (ticks // 500) + ["expect awake"]
+    return setup + ["wait 500"] * (ticks // 500) + ["expect awake", *last]
 
 
 def own_scenes(of_kind: str | None, mob: str) -> tuple[list[dict], list[str]]:
@@ -98,7 +118,10 @@ def own_scenes(of_kind: str | None, mob: str) -> tuple[list[dict], list[str]]:
         scene["mob"] = mob
         if scene["id"] == "routine":
             scene["setup"] = routine(mob, wake=True)
-            scene["what"] = "Watch it finish grazing, sleep at its rest time and wake. Replay to start again."
+            scene["stage"] = marks(mob)
+            if scene["setup"][0] != "auto day":       # it does not feed before it lies down
+                scene["questions"] = [q for q in scene["questions"] if q["id"] != "settle"]
+            scene["what"] = "Watch it feed, sleep at its rest time and wake. Replay to start again."
         if "threats" not in plan and any(step.split()[0] == "threat" for step in scene.get("setup", [])):
             left_out.append(f"{scene['id']}: the lab runs no threat response of {mob}")
             continue

@@ -14,11 +14,13 @@ public record GroundPlan(Wander wander, Feed feed, Rest rest, @Nullable Pastime 
 
 	public record Action(String name, String clip, Duration hold) {}
 	public record Wander(String name, String gait, float speed, double radius) {}
-	public record Feed(Action action, double hungerAbove, float stepSpeed) {}
+	/** {@code source}: what it eats, where {@code diet} allows it. */
+	public record Feed(Action action, double hungerAbove, float stepSpeed, GroundFood.Source source, GroundFood diet) {}
 	public enum Time { ANY, DAY, NIGHT }
 
-	/** {@code hurry}: how it gets up when fear passes {@code wakeAbove} (a hit is fear 1). */
-	public record Rest(Action action, double tiredAbove, Time time, boolean hurry, double wakeAbove) {
+	/** {@code hurry}: how it gets up when fear passes {@code wakeAbove} (a hit is fear 1). {@code at}: only there. */
+	public record Rest(Action action, double tiredAbove, Time time, boolean hurry, double wakeAbove,
+			GroundRestPlace at) {
 		boolean allowed(boolean night) {
 			return time == Time.ANY || time == (night ? Time.NIGHT : Time.DAY);
 		}
@@ -56,16 +58,32 @@ public record GroundPlan(Wander wander, Feed feed, Rest rest, @Nullable Pastime 
 	public record Threats(Alert alert, @Nullable Warn warn, @Nullable Defend defend, @Nullable Flee flee) {}
 	public enum Response { ALERT, WARN, DEFEND, FLEE }
 
-	/** Score only eligible drives. Once feeding or resting, finish the bout before scoring again. */
-	public @Nullable Action choose(double hunger, double tired, boolean night, boolean grass, boolean pastimeDue) {
-		boolean hungry = grass && hunger > feed.hungerAbove;
-		if (tired > rest.tiredAbove && rest.allowed(night) && (!hungry || tired >= hunger)) {
+	/** The choice of an animal that stands where it may rest. */
+	public @Nullable Action choose(double hunger, double tired, boolean night, boolean food, boolean pastimeDue) {
+		return choose(hunger, tired, night, food, true, pastimeDue);
+	}
+
+	/**
+	 * Score only eligible drives. Once feeding or resting, finish the bout before scoring again.
+	 *
+	 * @param food      its source may be eaten here ({@link GroundFood})
+	 * @param restPlace it stands where its rest needs it to ({@link GroundRestPlace})
+	 */
+	public @Nullable Action choose(double hunger, double tired, boolean night, boolean food, boolean restPlace,
+			boolean pastimeDue) {
+		boolean hungry = food && hunger > feed.hungerAbove;
+		if (restPlace && wantsRest(tired, night) && (!hungry || tired >= hunger)) {
 			return rest.action;
 		}
 		if (hungry) {
 			return feed.action;
 		}
 		return pastimeDue && pastime != null ? pastime.action : null;
+	}
+
+	/** Tired enough at an hour it rests, wherever it stands. */
+	boolean wantsRest(double tired, boolean night) {
+		return tired > rest.tiredAbove && rest.allowed(night);
 	}
 
 	/**

@@ -139,6 +139,27 @@ class LabTest(unittest.TestCase):
         self.assertEqual(horse[-1], "expect awake")
         self.assertGreaterEqual(sum(int(s.split()[1]) for s in horse if s.startswith("wait ")) + 600, 120 * 20)
 
+    def test_routine_lays_out_the_food_and_place_of_every_lab_mob(self):
+        """Each compiled plan's source and place has a mark, or its animal could never eat or rest in the lab."""
+        ran = 0
+        for mob in lab.bc.plan_ids(lab.ROOT):
+            try:
+                lab.compile_plan(lab.ROOT, mob)
+            except ValueError:
+                continue
+            ran += 1
+            with self.subTest(mob=mob):
+                lab.check_scenes(json.dumps([dict(SCENE, mob=mob, stage=lab.marks(mob),
+                                                  setup=lab.routine(mob, wake=True))]), mob)
+        self.assertGreater(ran, 9)
+        self.assertEqual([], lab.marks("cattle"))
+        self.assertEqual(["browse"], [m["piece"] for m in lab.marks("reticulated_giraffe")])
+        self.assertIn("expect browse", lab.routine("reticulated_giraffe", wake=True))
+        self.assertEqual(["ledge"], [m["piece"] for m in lab.marks("alpine_ibex")])
+        ibex = lab.routine("alpine_ibex", wake=True)
+        self.assertEqual(["auto night", "expect sleep"], ibex[:2])            # it starts on its ledge
+        self.assertEqual(["expect awake", "auto day", "expect graze"], ibex[-3:])
+
     def test_shapes_report_shows_effective_heights(self):
         code, out = run("shapes")
         self.assertEqual(code, 0)

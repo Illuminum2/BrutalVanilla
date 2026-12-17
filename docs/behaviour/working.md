@@ -42,11 +42,28 @@ templates. Summon one with `/summon brutalvanilla-lab:cattle` on grass.
 Additional animals start automatically and answer threats where their plan
 compiles them (the musk ox and the donkey). The review, its scenes and `/lab` work on
 every one of them. The server chooses between
-one grass feed, wander, rest and an optional pastime. It reads the ground
+one feed, wander, rest and an optional pastime. It reads the ground
 speeds, walking radius, hunger and tiredness thresholds, optional day or
 night restriction, hold ranges in seconds and pastime interval in minutes.
 A step while grazing must be allowed by the clip. Timings for entering and
 leaving poses come from play data. Drive rates are provisional.
+
+A feed eats its plan's `source` (`GroundFood`), and a rest with `at` starts
+only at that place (`GroundRestPlace`). Both judge what `GroundSite` reports
+at the animal's feet. The kit knows the grass block only. The lab adds marks:
+a green carpet stands for browse, a red one for fruit and a gray one for a
+ledge. They are stand-ins and settle nothing about the game's blocks. A
+marked place also gives its zone, so an ibex on a ledge is in the cliff zone
+and finds no grass there. When the food or place is missing the animal wanders
+on and its `reason` says what it lacks. It never looks for either, only comes
+by them. The compiler names this under deferred (`sleep.at`, `graze.source`).
+A ledge lost before the sleep starts gets the animal up. Lost later it sleeps
+on, as no plan says otherwise. A source or place only in a zone the routine
+never walks (`tree`, `water`, `burrow`, `perch`) is refused, and so is a plan
+with two feeds until it is decided which one wins. A pastime that cannot run
+is deferred by its key and does not hold back the rest of the plan. To run a
+new source or place in the lab, add its mark to `Marks`, `Stage` and
+`tools/lab.py`; `tests/test_lab.py` fails for a compiled plan without one.
 
 A plan's `follow_group` regroups it. Once idle, before choosing a new
 feed, rest or wander, it walks in the `move` gait towards the nearest
