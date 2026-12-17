@@ -30,8 +30,8 @@ class RoutineCoverageTests(unittest.TestCase):
     def test_rejected_ground_plan_keys_its_reason_by_template(self):
         row = cover("moose")
         self.assertEqual("unsupported ground", row["class"])
-        self.assertEqual("feed.source: only grass is available", row["reason"])
-        self.assertIn("behaviours.graze.source", row["rejection"])
+        self.assertEqual("feed.template: only one feed supported", row["reason"])
+        self.assertIn("behaviours.graze_low.template", row["rejection"])
         self.assertEqual("declared", row["routines"]["feed"])   # declared, never running
 
     def test_swimming_and_missing_ground_are_other_locomotion(self):

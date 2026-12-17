@@ -7,9 +7,7 @@ absent), what a compiled plan defers and a rejected plan's first rejection.
 Then the count per class and per reason. A declared routine is not a running
 one, and the first rejection can hide others behind it.
 """
-import os
 import re
-import sys
 from collections import Counter
 
 import behaviour_check as bc
@@ -99,10 +97,6 @@ def coverage(root):
 
 
 def main():
-    # shortcut: compile_plan's only() names the first of several unsupported fields in set order, which follows the
-    # hash seed; pin the seed until ground_plan sorts them (that file is frozen for #375).
-    if os.environ.get("PYTHONHASHSEED") != "0":
-        os.execve(sys.executable, [sys.executable, *sys.argv], {**os.environ, "PYTHONHASHSEED": "0"})
     print(report(coverage(bc.ROOT)))
 
 
