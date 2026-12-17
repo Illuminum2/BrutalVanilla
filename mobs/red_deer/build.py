@@ -18,13 +18,15 @@ Part list (texels, w x h x l):
         antler_right/left   1 texel thick, in 3D (ANTLER): lower beam 1x8x1 back and out, upper
                             beam 1x7x1 curving in, brow 1x6x1, bez 1x4x1, trez 1x5x1 forward,
                             up and in, crown tines 1x4x1 forward and back: each its own part
-    front_leg_right/left   2x16x2 columns, pivot at the shoulder (y 15); shoulder 3x5x3 on top
-    hind_leg_right/left    2x19x2 columns, pivot at the hip (y 18); thigh 3x7x6 on top
+    front_leg_right/left   2x10x2 columns, pivot at the shoulder (y 15); shoulder 3x5x3 on top
+      front_shin_right/left  2x7x2 below the knee (y 6), a texel up into the leg (#346)
+    hind_leg_right/left    2x12x2 columns, pivot at the hip (y 18); thigh 3x7x6 on top
+      hind_shin_right/left   2x8x2 below the hock (y 7), a texel up into the leg (#346)
                            (the muscles, 1 out of the body's side and 2 below it: note 22)
     tail            2x4x1
-  31 boxes (ibex 25), 14 of them the antlers, the signature feature.
-  Forms: female (no antlers, neck 4x14x5: 17 boxes), old (antlers spread wider, a second brow
-  tine and a third crown tine: 35 boxes). Coat highland: greyer, the mane painted further up the
+  35 boxes (ibex 25), 14 of them the antlers, the signature feature.
+  Forms: female (no antlers, neck 4x14x5: 21 boxes), old (antlers spread wider, a second brow
+  tine and a third crown tine: 39 boxes). Coat highland: greyer, the mane painted further up the
   neck (note 33: no mane box). Coat winter: grey-brown, the mane darker and two columns
   further up the neck, painted as the highland's; no coat-only parts.
 
@@ -80,24 +82,42 @@ STAMP_UP = ALERT | Pose(front_leg_right=rot(18) + pos(0, 2, 0))
 ROAR = Pose(neck=rot(-10), head=rot(45), jaw=rot(-25)) | EARS_BACK
 
 
-def folded(front, hind):
-    """Both sides' legs from the right ones."""
+def folded(front, hind, front_shin=None, hind_shin=None):
+    """Both sides' legs from the right ones; the shins bend at the knee (front) and hock (hind)."""
     right = Pose(front_leg_right=front, hind_leg_right=hind)
+    if front_shin is not None:
+        right = right | Pose(front_shin_right=front_shin)
+    if hind_shin is not None:
+        right = right | Pose(hind_shin_right=hind_shin)
     return right | right.mirrored()
 
 
-# Lying down as deer do, front end first: onto the folded forelegs (kneeling, the hind end still
-# up), then the hind end sinks. On the belly the forelegs lie folded back under the chest and the
-# hind legs forward along the belly, outside the forelegs, so the columns do not cross.
+# Lying down as deer do, front end first (#346): the knees bend, the body tips forward about the
+# hind hips onto the knees (kneeling, the hind end still up), then the hocks bend and the hind end
+# sinks until the chest rests on the ground. Kneeling, the forearms stand upright on the knees
+# with the shins back along the ground. Lying, the forearms reach forward under the chest, the
+# knees just ahead of it and the shins folded back beneath; the hind legs fold at the hock beside
+# the belly, the thigh on the flank and the shin forward along the ground. The hind legs fold
+# with the hip moved forward, so the hock stays under the rump and never swings out behind it
+# (note 35).
+# On a shin +x swings the foot forward from the knee or hock.
+KNEEL_TIP = 17.6     # the body's tip about the hind hips that puts the knees a texel above the ground
+LIE_DROP = 12        # the chest's underside, 12 up at rest, on the ground
 LOOK_DOWN = Pose(neck=rot(-12), head=rot(4))
-KNEES_BEND = LOOK_DOWN | folded(rot(-25), rot(0))
-KNEEL = Pose(body=rot(-25, about=HIND_HIPS), neck=rot(12), head=rot(4), tail=rot(-5)) | folded(rot(-36) + pos(-0.5, 0, 0), rot(25))
-HOCKS_BEND = KNEEL | folded(rot(-36) + pos(-0.5, 0, 0), rot(60) + pos(1.5, 0, 0))
-LYING = Pose(body=pos(0, -10, 0)) | folded(rot(-90) + pos(-1.5, -4, -2), rot(90) + pos(1.5, -6, 1))
+KNEES_BEND = LOOK_DOWN | Pose(body=rot(-6, about=HIND_HIPS)) | folded(rot(16), rot(6), front_shin=rot(-63))
+KNEEL = (Pose(body=rot(-KNEEL_TIP, about=HIND_HIPS), neck=rot(10), head=rot(4), tail=rot(-5))
+         | folded(rot(KNEEL_TIP), rot(KNEEL_TIP), front_shin=rot(-90)))
+HOCKS_BEND = (Pose(body=rot(-10, about=HIND_HIPS) + pos(0, -3.85, 0), neck=rot(8), head=rot(4), tail=rot(-5))
+              | folded(rot(48), rot(-10) + pos(1, 3, -3), front_shin=rot(-138), hind_shin=rot(56)))
+LYING = (Pose(body=pos(0, -LIE_DROP, 0))
+         | folded(rot(50) + pos(2, 3.8, 4), rot(-25) + pos(2, 5, -4), front_shin=rot(-140), hind_shin=rot(115)))
 # Asleep: the neck laid forward and down, the chin resting on the ground; the ears a little
 # less splayed, clear of the neck.
-SLEEPING = LYING | Pose(neck=rot(-90), head=rot(104) + pos(0, 0.43, -0.94), ear_right=rot(0, 0, 15), ear_left=rot(0, 0, -15))
-FRONT_UP = Pose(neck=rot(10), head=rot(-4)) | Pose(front_leg_right=rot(-25), front_leg_left=rot(-45))
+SLEEPING = LYING | Pose(neck=rot(-80), head=rot(86), ear_right=rot(0, 0, 15), ear_left=rot(0, 0, -15))
+# Getting up, the hind end already up: the right foreleg plants its hoof forward, the knee still
+# bent; the left comes up off its knee, folded.
+FRONT_UP = (Pose(body=rot(-8, about=HIND_HIPS), neck=rot(10), head=rot(-4), front_leg_right=rot(20), front_shin_right=rot(-72),
+                 front_leg_left=rot(40), front_shin_left=rot(-110), hind_leg_right=rot(8), hind_leg_left=rot(8)))
 # The stretch after getting up: the forelegs reach forward, the chest goes down, the neck long.
 STRETCH = Pose(body=rot(-8, about=HIND_HIPS), neck=rot(-14), head=rot(14), tail=rot(-30)) | folded(rot(20) + pos(0, 2.3, 0), rot(8))
 # Clash: stags in the rut, antlers locked. The head goes down so the antlers point forward, the
@@ -107,7 +127,7 @@ ENGAGE = LOWER | Pose(body=rot(-4, about=HIND_HIPS) + pos(0, 0, -1), neck=rot(-5
 PUSH = ENGAGE | Pose(body=rot(-5, about=HIND_HIPS) + pos(0, 0, -1.6), neck=rot(-54))
 BRACE = ENGAGE | Pose(body=rot(-3, about=HIND_HIPS) + pos(0, 0, -0.4), neck=rot(-46))
 POSES = {"graze": GRAZE, "graze_pull": GRAZE_PULL, "alert": ALERT, "stamp_up": STAMP_UP, "roar": ROAR,
-         "kneel": KNEEL, "lying": LYING, "sleeping": SLEEPING, "front_up": FRONT_UP, "stretch": STRETCH,
+         "knees_bend": KNEES_BEND, "kneel": KNEEL, "hocks": HOCKS_BEND, "lying": LYING, "sleeping": SLEEPING, "front_up": FRONT_UP, "stretch": STRETCH,
          "lower": LOWER, "push": PUSH, "brace": BRACE}
 LATE = {"ear_right": 0.08, "ear_left": 0.08, "tail": 0.12}
 
@@ -115,6 +135,9 @@ LATE = {"ear_right": 0.08, "ear_left": 0.08, "tail": 0.12}
 # the upper leg (name, size, corner): a small shoulder in front, the thigh behind (note 22).
 LEGS = (("front_leg", -9, 16, 15, ("shoulder", (3, 5, 3), (2, 10, -9))),
         ("hind_leg", 8, 19, 18, ("thigh", (3, 7, 6), (2, 11, 5))))
+# The knee (front) and hock (hind) heights in texels, where each leg bends (#346); a real red
+# deer's knee is about 0.4 of the shoulder's height, its hock a little higher.
+JOINT = {"front_leg": 6, "hind_leg": 7}
 
 # The right antler in 3D (note 26): every segment a 1x1 column in a part of its own, set at its
 # angle (pitch, yaw, roll; on a tine -x tips it forward and +y turns it in towards the head's middle).
@@ -171,8 +194,15 @@ def build(form=None):
 
     for name, front, height, hip, muscle in LEGS:
         # The pivot at the real joint, near the column's top, so its top stays in the body (note 8).
+        # Each column splits at the knee (front) or hock (hind) into the leg above and a shin below
+        # that bends for lying down and getting up (#346); the shin reaches a texel up into the leg,
+        # so the joint shows no gap when it bends.
+        joint = JOINT[name]
+        shin_name = name.replace("_leg", "_shin")
         leg = Part(f"{name}_right", pivot=(3, hip, front + 1))
-        leg.add(Box(f"{name}_right", (2, height, 2))).at((2, 0, front))
+        leg.add(Box(f"{name}_right", (2, height - joint, 2))).at((2, joint, front))
+        shin = leg.add(Part(f"{shin_name}_right", pivot=(3, joint, front + 1)))
+        shin.add(Box(f"{shin_name}_right", (2, joint + 1, 2))).at((2, 0, front))
         # The upper leg's muscle, 1 out of the body's side and 2 below it (note 22).
         label, size, corner = muscle
         leg.add(Box(f"{label}_right", size)).at(corner)
@@ -356,8 +386,9 @@ def sleep(mob):
     t.at(13.5, HOCKS_BEND, ease="in_out", lag=LATE)             # hind end up first
     t.at(14.0, KNEEL, ease="in_out")
     t.hold(until=14.4, lag={})
-    t.at(15.4, FRONT_UP, ease="in_out", lag={**LATE, "front_leg_right": 0.25, "front_leg_left": 0.3})
-    t.at(16.0, REST, ease="in_out", lag={"front_leg_left": 0.2})   # stands at 16.2
+    t.at(15.4, FRONT_UP, ease="in_out", lag={**LATE, "front_leg_right": 0.25, "front_leg_left": 0.3,
+                                                         "front_shin_right": 0.25, "front_shin_left": 0.3})
+    t.at(16.0, REST, ease="in_out", lag={"front_leg_left": 0.2, "front_shin_left": 0.2})   # stands at 16.2
     t.at(16.8, STRETCH, ease="in_out", lag=LATE)
     t.hold(until=17.1, lag={})
     t.at(17.6, REST, ease="in_out", lag=LATE)
