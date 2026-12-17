@@ -62,8 +62,10 @@ public final class GroundRoutine {
 	private int stayed;
 	private int warnLeft;
 	private boolean struck;
-	/** The hit a strike already answered, so one hit starts one charge. */
+	/** The hit a strike or a flight already answered, so one hit starts one response. */
 	private int answeredHit = -1;
+	/** Null without a flee in the plan. */
+	private final @Nullable GroundFlee flee;
 	/** Walking back to its group ({@link GroundPlan.Follow}). */
 	private boolean following;
 
@@ -74,6 +76,8 @@ public final class GroundRoutine {
 		random = new Random(seed);
 		hunger = random.nextDouble();
 		tired = random.nextDouble();
+		flee = plan.threats() == null || plan.threats().flee() == null ? null
+				: new GroundFlee(plan.threats().flee().run(), mob, random);
 	}
 
 	public Needs needs() {
@@ -101,6 +105,7 @@ public final class GroundRoutine {
 				case ALERT -> threats.alert().name();
 				case WARN -> threats.warn().action().name();
 				case DEFEND -> threats.defend().name();
+				case FLEE -> threats.flee().run().name();
 			};
 		}
 		if (following) {
@@ -113,10 +118,13 @@ public final class GroundRoutine {
 	}
 
 	public String reason() {
-		return reason;
+		return flee != null && flee.fleeing() ? flee.reason() : reason;
 	}
 
 	public String gait() {
+		if (flee != null && response == Response.FLEE) {
+			return flee.gait();
+		}
 		if (mob.isMoving()) {
 			var gait = mob.rig().gaitFor(response == Response.DEFEND ? plan.threats().defend().speed()
 					: plan.feed().stepSpeed());
@@ -133,6 +141,9 @@ public final class GroundRoutine {
 	}
 
 	public void stop() {
+		if (flee != null) {
+			flee.stop();
+		}
 		mob.getNavigation().stop();
 		mob.stopMove();
 		mob.cut();
@@ -276,6 +287,11 @@ public final class GroundRoutine {
 
 	private void think(Threats threats) {
 		sense(threats.alert().within());
+		if (flee != null && flee.fleeing()) {
+			// It runs its distance or time; an alarm meanwhile tells it nothing new.
+			heard = false;
+			return;
+		}
 		int sinceHurt = sinceHurt();
 		if (warned && (threats.warn() == null || distance > threats.warn().within())) {
 			warned = false;
@@ -333,9 +349,11 @@ public final class GroundRoutine {
 			case WARN -> String.format(Locale.ROOT, "%s at %.1f, within %s", what, distance, threats.warn().within());
 			case DEFEND -> sinceHurt < threats.defend().hurtTicks() ? "hit by " + what
 					: String.format(Locale.ROOT, "%s stayed %d s after the warning", what, stayed / SECOND);
+			case FLEE -> "getting away from " + what;
 		};
-		if (starting && !alarm && distance <= threats.alert().within() && threats.alert().sendsAlarm()) {
-			// Once, when it first senses the threat itself: a passed-on alarm is not passed on again.
+		if (next == Response.FLEE && threats.flee().sendsAlarm()
+				|| starting && !alarm && distance <= threats.alert().within() && threats.alert().sendsAlarm()) {
+			// The alert's once, when it first senses the threat itself: a passed-on alarm is not passed on again.
 			double range = threats.alert().within();
 			mob.level().getEntitiesOfClass(AnimatedMob.class, mob.getBoundingBox().inflate(range), o -> o != mob)
 					.forEach(o -> o.hear(ALARM, mob));
@@ -426,7 +444,31 @@ public final class GroundRoutine {
 					think(threats);
 				}
 			}
+			case FLEE -> {
+				boolean ran = flee.fleeing();
+				if (!flee(flee, target, action)) {
+					response = Response.ALERT;
+					think(threats);
+					if (ran && response == Response.ALERT) {
+						reason = flee.reason();
+					}
+				}
+			}
 		}
+	}
+
+	/** Out of any action first (a lying animal gets up before it runs), then the flight; false once it is over. */
+	private boolean flee(GroundFlee flee, @Nullable LivingEntity target, @Nullable Clip action) {
+		if (flee.fleeing()) {
+			return flee.tick();
+		}
+		if (action != null) {
+			mob.hurry(MobAnimation.DEFAULT_HURRY);
+			return true;
+		}
+		// Also when it finds nothing left to run from, such as a dead attacker: else it would ask again each tick.
+		answeredHit = mob.getLastHurtByMobTimestamp();
+		return flee.consider(target);
 	}
 
 	/**

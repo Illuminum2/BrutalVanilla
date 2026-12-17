@@ -40,7 +40,7 @@ files alone and follow the repository's review rules.
 The lab automatically registers plans that compile with the solitary ground
 templates. Summon one with `/summon brutalvanilla-lab:cattle` on grass.
 Additional animals start automatically and answer threats where their plan
-compiles them (the musk ox). The review, its scenes and `/lab` work on
+compiles them (the musk ox and the donkey). The review, its scenes and `/lab` work on
 every one of them. The server chooses between
 one grass feed, wander, rest and an optional pastime. It reads the ground
 speeds, walking radius, hunger and tiredness thresholds, optional day or
@@ -65,8 +65,8 @@ Threats come before the routine. Every 10 ticks one sensing pass finds
 the nearest threat in sight within the alert distance. A threat is a
 player who can be hurt, or an entity type in the kit's tag
 `brutalvanilla-kit:threats` (the wolf, as a stand-in until the food web
-says who can take whom). The responses are the plan's `alert`, `warn` and
-`defend`. The alert watches a threat within `threat_within`, or answers a
+says who can take whom). The responses are the plan's `alert`, `warn`,
+`defend` and `flee`. The alert watches a threat within `threat_within`, or answers a
 neighbour's alarm, until it has been gone for `threat_gone`. It sends one
 alarm when it first senses a threat itself and never answers its own. A
 heard alarm gives fear 0.75 and is not passed on. The
@@ -79,7 +79,21 @@ gives up beyond `beyond`. Fear rises with nearness (1 on a hit) and fades
 in 10 seconds. A sleeper gets up by its `wake` once fear passes
 `wake_above`, or when it is hit. `behaviour` and `reason` in the review
 state say which response runs and why. A mob whose plan has a threat
-behaviour the routine cannot run (`flee`) keeps all of them deferred.
+behaviour the routine cannot run keeps all of them deferred, and
+`tools/ground_plan.py` names the keys they wait for.
+
+A solitary `flee` (the donkey) starts with a threat within
+`threat_within` or within `hurt` of a hit, one flight per hit. An action
+is hurried out first, so a sleeper gets up before it runs. It runs away in
+the `move` gait until the threat is `distance` off or `time` has run,
+whichever comes first, sends its signal as it starts, and then watches as
+the alert does. Deferred are `group_state`, a refuge or water, the `leave`
+and `arrive` actions, a second flee, and a flee beside a `warn` or
+`defend`: the format does not say which of those wins. An alert's `hold`
+is checked but not played: `ends.threat_gone` decides, and the format does
+not say what `hold` adds. A flight is not saved; after a reload the animal
+senses the threat afresh.
+
 The profile's `bold` and `defence` do not change the response yet (design
 §14 leaves `bold` open). Sight angles, hearing, dulled senses while asleep,
 the `threat` signal and bluffing are not modelled either. A plan's `hurt`
@@ -144,4 +158,6 @@ For threats, the `threat-*` scenes put a stand-in wolf ahead of the
 animal (`threat 20`), walk it in or out (`approach 7`, `retreat 22`), let it
 bite (`hit`) or take it away (`remove`). `neighbour 5` puts a sheep, which
 is no threat. `behaves alert`, `expect warn` and `expect attack` wait for
-each response, and `expect calm` waits until none runs.
+each response, and `expect calm` waits until none runs. The `flee-*`
+scenes do the same for an animal that runs: `python3 tools/lab.py scenes
+--kind behaviour --mob donkey`.

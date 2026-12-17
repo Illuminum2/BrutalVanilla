@@ -14,6 +14,7 @@
 - `gait.walk` with `body_motion`: the lateral-sequence walk came out at
   slide 0.01, sink 0.01 texel on the first try, and the same clip fitted
   the cub's shorter legs without a change (slide 0.10 at most in its run).
+- Update 1: swing 24 -> 30 and cycle 0.5 -> 0.28 s at the same duty took the run from 3.85 to 8.53 blocks/s (#253, plan 8.5), body motion unchanged.
 - `check`'s seam and hurry messages named the part and the degrees, so
   each fix was one edit.
 - `joints --animation` found the mane swinging into the chest in
@@ -56,9 +57,11 @@
 - A head part with a big mane box: the mane hangs below the skull, so a
   head lowered 40 degrees swings it back into the forelegs; turn the mane
   forward about 12 degrees against the head in that pose.
+- Update 1: the lion's gallop sinks its feet at a short duty, unlike the tiger's: swing 30 sank 0.14 texel at duty 0.30, 0.19 at 0.28 and 0.31 at 0.25. Duty 0.30 was kept.
 
 ## Problems found
 
+- Update 1: the leg tops dip 1.61 texels into the rump (was 1.53); mane and chest are as before.
 - `notes --render` printed only the notes' summary and wrote
   `preview/work/note_4.png` without saying so; I found the file by
   listing the folder.

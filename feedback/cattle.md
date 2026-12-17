@@ -25,6 +25,8 @@
 
 Update 1: the #269 selector check and `measure --animation run` answered the whole update in numbers; the contributor shipped without notes.
 
+Update 2 (#346, lying down with bending legs; Claude Code, Claude Opus 5.5, one session, no change notes): working each leg out from where its knee, hock or hoof stands on the ground (two-bone solve in `poses()`) put every hoof within 0.12 texel of the ground through all of `sleep` on the first build, for the cow, the bull and the calf alike. The red deer's and donkey's notes on #346 saved the search for a pose.
+
 ## What did not work
 
 - **The texture stage's colour count.** The first texture had 23 colours, then 20, against
@@ -60,6 +62,8 @@ Update 1: the #269 selector check and `measure --animation run` answered the who
 
 Update 1: nothing blocked; the musk ox's numbers (swing 34, duty 0.28) carried over, only the clip length was set from stride / plan speed (0.42 s for 6.9 blocks/s).
 
+Update 2: `update` refused to start because the squash-merged update 1 still counts as open ([problem file](cattle-squash-merged-update-open.md)). `measure --pose` still reads the cow's poses for the forms, so a throwaway script measured the bull and calf.
+
 ## Tips and tricks
 
 - **A lowered head needs its pivot carried by the neck.**
@@ -87,6 +91,8 @@ Update 1: nothing blocked; the musk ox's numbers (swing 34, duty 0.28) carried o
 
 Update 1: to tell new `joints` CHECK lines from old ones, rebuild `git show HEAD:` build.py and diff the CHECK lines with the numbers stripped; the longer gallop swing removed one (hind_leg_left in the barrel) and added none.
 
+Update 2: 4-thick legs lie with the knee 2 texels up. What hangs below the belly (udder, the bull's dewlap) has to be a part of its own that is pressed up, or `ground=True` lifts the whole mob and the belly floats again. The shin's sides lie in the leg's: move bent shins and legs 0.15 texel out so they do not flicker. Exclude the knee from the texture's joint shading and the standing look stays pixel for pixel the same.
+
 ## Problems found
 
 - `measure --pose --model <form>` uses the main model's `POSES`
@@ -99,3 +105,5 @@ Update 1: to tell new `joints` CHECK lines from old ones, rebuild `git show HEAD
   vanilla mobs ([problem file](cattle-rework-exception-missing.md)).
 
 Update 1: `check` still warns that the skull's north face uses 9 colours, and `behaviour_check` that graze has no mark sound; both were there before and are not part of this update.
+
+Update 2: while grazing, the neck slides 3 texels down and 3 forward out of the barrel, which reads as a detached neck in the lab (seen at `f5b8a36`); `joints` shows no gap, only 124 texels of the neck's faces coming into view. Not part of this update. A change to a card's sleep `height` also needs `SLEEP_HEIGHT` in the lab's `CattleGameTest`, which no guide says.
