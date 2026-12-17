@@ -66,6 +66,24 @@ class GroundPlanTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "moose/behaviour.toml behaviours.graze_low.template: only one feed"):
             ground_plan.compile_plan(ROOT, "moose")
 
+    def test_a_gated_feed_is_deferred_while_a_plain_feed_runs(self):
+        """Owner, #375: a feed waiting for a season, a time or another behaviour does not hold back the plain one."""
+        routines, deferred = ground_plan.compile_plan(ROOT, "wild_boar")
+        self.assertIn('new Action("forage"', routines["feed"])
+        self.assertIn("mast (starts.season: only plain hunger feeds run)", deferred)
+        for gate, starts in [
+            ("season", {"all": [{"hunger_above": 0.3}, {"season": "summer"}]}),
+            ("time_is", {"all": [{"hunger_above": 0.3}, {"not": {"time_is": "day"}}]}),
+            ("after", {"after": "graze"}),
+        ]:
+            with self.subTest(gate=gate):
+                routines, deferred = self.compiled_with(
+                    "cattle", "browse", {"template": "feed", "source": "grass", "feed": {"action": "graze"}, "starts": starts})
+                self.assertIn('new Action("graze"', routines["feed"])
+                self.assertIn(f"browse (starts.{gate}: only plain hunger feeds run)", deferred)
+                with self.assertRaisesRegex(ValueError, f"cattle/behaviour.toml behaviours.graze.starts.{gate}: no plain"):
+                    self.compiled_with("cattle", "graze", {"starts": starts})
+
     def test_a_pastime_that_cannot_run_is_deferred_by_its_key(self):
         routines, deferred = ground_plan.compile_plan(ROOT, "bear")
         self.assertNotIn("pastime", routines)
