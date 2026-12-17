@@ -60,6 +60,7 @@ HOP = {"fore_left": (0.0, 0.45), "fore_right": (0.08, 0.45), "hind_left": (0.55,
 # swing (they are 1 texel apart), but those ends never meet in this gait: joints --animation walk
 # finds no penetration between them.
 SWING = 20
+RUN, RUN_DUTY, RUN_SWING = 0.2, 0.25, 32   # the bound: stride 0.87 blocks in 0.2 s, the plan's 4.3 blocks/s (#253)
 
 # Poses (offsets from rest). The body sits back about the hind feet; on the head, which reaches
 # forward from its pivot, -x tips the muzzle down, +x up. The tail is turned back by most of the
@@ -248,15 +249,16 @@ def eat_held(mob):
 
 def run(mob):
     """The dash: a full bound, the body stretching and bunching, the tail streaming out behind."""
-    anim = mob.animation("run", 0.4, "loop")
-    bound = {"fore_left": (0.0, 0.3), "fore_right": (0.06, 0.3), "hind_left": (0.5, 0.3), "hind_right": (0.53, 0.3)}
+    anim = mob.animation("run", RUN, "loop")
+    d = RUN_DUTY
+    bound = {"fore_left": (0.0, d), "fore_right": (0.06, d), "hind_left": (0.5, d), "hind_right": (0.53, d)}
     # little heave, feet lifted higher: with more heave the swinging front feet dip into the ground
-    gait.walk(mob, anim, bound, swing=SWING + 6, lift=1.3, body=gait.body_motion(pitch=3, heave=0.1))
-    curve(anim, "head", "rotation", x=wave(-3, 0.2, -0.05))
+    gait.walk(mob, anim, bound, swing=RUN_SWING, lift=1.3, body=gait.body_motion(pitch=3, heave=0.1))
+    curve(anim, "head", "rotation", x=wave(-3, RUN / 2, -0.05))
     for i, (part, rest) in enumerate(zip(TAIL_PARTS, (35, 20, -25))):   # back, flatter behind
-        curve(anim, part, "rotation", x=lambda t, r=rest, i=i: r + wave(5 + 3 * i, 0.2, -0.12 - 0.05 * i)(t))
+        curve(anim, part, "rotation", x=lambda t, r=rest, i=i: r + wave(5 + 3 * i, RUN / 2, -0.12 - 0.05 * i)(t))
     for side in ("right", "left"):
-        curve(anim, f"ear_{side}", "rotation", x=-15 + wave(4, 0.2, -0.15))
+        curve(anim, f"ear_{side}", "rotation", x=-15 + wave(4, RUN / 2, -0.15))
 
 
 def bury(mob):
