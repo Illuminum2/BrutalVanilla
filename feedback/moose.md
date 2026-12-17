@@ -10,6 +10,7 @@
 - `measure` on bison and ibex, and reading the red deer's script, gave clear targets (legs 2x2 at 22 high, so 3x3 at the moose's 34).
 - `measure --pose` with "lowest point" found feet and the dewlap in the ground before anyone saw them, also with `--model` for a form.
 - `gait.walk` made trot and gallop with at most 0.09 texel of slide on the first try.
+- Run re-time (#253): duty 0.32 -> 0.28 and cycle 0.7 -> 0.438 s took the run from 4.63 to 8.50 blocks/s (plan 8.5) at the same swing of 21; a larger swing only added overlap warnings.
 
 ## What did not work
 
