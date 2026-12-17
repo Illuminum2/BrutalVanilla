@@ -111,6 +111,54 @@ public final class NeedsGameTest {
 				.thenSucceed();
 	}
 
+	/** A day sleeper grazes, sleeps by day, wakes when night ends its rest time and grazes again (#379, #385). */
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 32)
+	public void daySleeperWakesAtNightfallAndGrazesAgain(GameTestHelper helper) {
+		grass(helper);
+		LabAnimal deer = helper.spawnWithNoFreeWill(Species.RED_DEER, CENTRE);
+		deer.automatic("day");
+		helper.startSequence()
+				.thenWaitUntil(() -> expectHeld(helper, deer, "graze"))
+				.thenExecute(() -> deer.automatic("tired"))
+				.thenWaitUntil(() -> expectHeld(helper, deer, "sleep"))
+				.thenExecute(() -> deer.automatic("night"))
+				.thenWaitUntil(() -> expectAwake(helper, deer))
+				.thenExecute(() -> deer.automatic("day"))
+				.thenWaitUntil(() -> expectHeld(helper, deer, "graze"))
+				.thenSucceed();
+	}
+
+	/**
+	 * A sleeper at any hour is not woken by the morning; once its hold ends it gets up and grazes again (#379, #385).
+	 * The plan's hold lasts 30 to 120 s, so the test ends it with a release.
+	 */
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 32)
+	public void anyHourSleeperWakesWhenItsHoldEndsAndGrazesAgain(GameTestHelper helper) {
+		grass(helper);
+		LabAnimal zebra = helper.spawnWithNoFreeWill(Species.PLAINS_ZEBRA, CENTRE);
+		zebra.automatic("day");
+		helper.startSequence()
+				.thenWaitUntil(() -> expectHeld(helper, zebra, "graze"))
+				.thenExecute(() -> zebra.automatic("night"))
+				.thenWaitUntil(() -> expectHeld(helper, zebra, "sleep"))
+				.thenExecute(() -> zebra.automatic("morning"))
+				.thenExecuteAfter(100, () -> expectHeld(helper, zebra, "sleep"))
+				.thenExecute(zebra::release)
+				.thenWaitUntil(() -> expectAwake(helper, zebra))
+				.thenExecute(() -> zebra.automatic("day"))
+				.thenWaitUntil(() -> expectHeld(helper, zebra, "graze"))
+				.thenSucceed();
+	}
+
+	private static void expectHeld(GameTestHelper helper, LabAnimal animal, String behaviour) {
+		helper.assertTrue(animal.behaviour().equals(behaviour) && animal.isHeld(),
+				"not holding " + behaviour + ": " + animal.behaviour() + ", " + animal.reason());
+	}
+
+	private static void expectAwake(GameTestHelper helper, LabAnimal animal) {
+		helper.assertTrue(!animal.behaviour().equals("sleep"), "still asleep: " + animal.reason());
+	}
+
 	/** A save without the drives, with one of them or with a broken one loads, and the routine draws its own. */
 	@GameTest(structure = PAD, maxTicks = 40, padding = 32)
 	public void oldSaveStartsWithFreshNeeds(GameTestHelper helper) {
