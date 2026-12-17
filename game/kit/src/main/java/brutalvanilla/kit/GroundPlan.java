@@ -50,8 +50,11 @@ public record GroundPlan(Wander wander, Feed feed, Rest rest, @Nullable Pastime 
 	public record Warn(Action action, double within) {}
 	/** Charges after a threat stayed {@code staysTicks} past a finished warning, or after a hit; gives up beyond. */
 	public record Defend(String name, String strike, float speed, int staysTicks, int hurtTicks, double beyond) {}
-	public record Threats(Alert alert, @Nullable Warn warn, @Nullable Defend defend) {}
-	public enum Response { ALERT, WARN, DEFEND }
+	/** A solitary flight ({@link GroundFlee}); {@code sendsAlarm} as it starts. */
+	public record Flee(GroundFlee.Plan run, boolean sendsAlarm) {}
+	/** shortcut: no plan runs a flee beside a warn or defend, as the format does not say which wins (#355). */
+	public record Threats(Alert alert, @Nullable Warn warn, @Nullable Defend defend, @Nullable Flee flee) {}
+	public enum Response { ALERT, WARN, DEFEND, FLEE }
 
 	/** Score only eligible drives. Once feeding or resting, finish the bout before scoring again. */
 	public @Nullable Action choose(double hunger, double tired, boolean night, boolean grass, boolean pastimeDue) {
@@ -80,6 +83,10 @@ public record GroundPlan(Wander wander, Feed feed, Rest rest, @Nullable Pastime 
 			int stayed, boolean alerted) {
 		if (threats == null) {
 			return null;
+		}
+		Flee flee = threats.flee;
+		if (flee != null && distance < Double.POSITIVE_INFINITY && flee.run.starts(distance, sinceHurt)) {
+			return Response.FLEE;
 		}
 		Defend defend = threats.defend;
 		if (defend != null && distance <= defend.beyond

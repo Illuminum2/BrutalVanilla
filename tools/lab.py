@@ -102,6 +102,9 @@ def own_scenes(of_kind: str | None, mob: str) -> tuple[list[dict], list[str]]:
         if "threats" not in plan and any(step.split()[0] == "threat" for step in scene.get("setup", [])):
             left_out.append(f"{scene['id']}: the lab runs no threat response of {mob}")
             continue
+        if "behaves flee" in scene.get("setup", []) and "new Flee(" not in plan["threats"]:
+            left_out.append(f"{scene['id']}: the lab runs no flight of {mob}")
+            continue
         if "follow_group" not in plan and any(step.split()[0] == "herdmate" for step in scene.get("setup", [])):
             left_out.append(f"{scene['id']}: the lab runs no regrouping of {mob}")
             continue
