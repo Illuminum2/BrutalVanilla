@@ -55,8 +55,9 @@ TAIL_HANG = -25   # degrees: the tail's tip swung back from hanging straight dow
 WOLF_WALK = gait.WALK                                  # lateral sequence, each foot down 65 %
 WOLF_TROT = gait.TROT                                  # diagonal pairs, each down 45 %: a short float
 # The rotary gallop: the hind feet land one after the other, then the fore feet in the turning
-# order (left hind, right hind, right fore, left fore), each down 30 %, a flight after the fore feet.
-GALLOP = {"hind_left": (0.0, 0.3), "hind_right": (0.1, 0.3), "fore_right": (0.42, 0.3), "fore_left": (0.52, 0.3)}
+# order (left hind, right hind, right fore, left fore), each down 25 %, a flight after the fore feet.
+GALLOP = {"hind_left": (0.0, 0.25), "hind_right": (0.1, 0.25), "fore_right": (0.42, 0.25), "fore_left": (0.52, 0.25)}
+RUN, RUN_SWING = 0.26, 32   # seconds a gallop stride: a 2.2 block stride, the plan's 8.5 blocks/s (#253)
 EARS = ("ear_right", "ear_left")
 LEGS = ("front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left")
 LATE = {"ear_right": 0.05, "ear_left": 0.05, "tail": 0.1}   # the passive parts arrive a little after the rest
@@ -190,12 +191,12 @@ def trot(mob, pose):
 def run(mob, pose):
     """The rotary gallop: the body pitches and heaves with the bounds, the head low and level, the
     ears back, the tail streaming out behind."""
-    anim = mob.animation("run", 0.45, "loop")
-    result = gait.walk(mob, anim, GALLOP, swing=30, body=gait.body_motion(heave=0.2, pitch=0.5))
-    curve(anim, "head", "rotation", x=-8 + wave(-4, 0.45, -0.05))
+    anim = mob.animation("run", RUN, "loop")
+    result = gait.walk(mob, anim, GALLOP, swing=RUN_SWING, body=gait.body_motion(heave=0.2, pitch=0.5))
+    curve(anim, "head", "rotation", x=-8 + wave(-4, RUN, -0.05))
     for ear in EARS:
-        curve(anim, ear, "rotation", x=22 + wave(4, 0.45, -0.15))
-    curve(anim, "tail", "rotation", x=-40 + wave(8, 0.45, -0.2))
+        curve(anim, ear, "rotation", x=22 + wave(4, RUN, -0.15))
+    curve(anim, "tail", "rotation", x=-40 + wave(8, RUN, -0.2))
     return result
 
 
