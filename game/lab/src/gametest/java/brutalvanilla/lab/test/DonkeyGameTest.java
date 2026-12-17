@@ -159,6 +159,50 @@ public final class DonkeyGameTest {
 				.thenSucceed();
 	}
 
+	/** Only watching a wolf 5 blocks off, it lifts its head out of the grass in 0.6 s, not at a snap. */
+	@GameTest(structure = PAD, maxTicks = 300, padding = 32)
+	public void liftsItsHeadWithoutASnapToWatch(GameTestHelper helper) {
+		leavesGrazing(helper, 5, "alert", GrazeExit.ALERT);
+	}
+
+	/** The control: a wolf it runs from still gets its head up in 0.25 s. */
+	@GameTest(structure = PAD, maxTicks = 300, padding = 32)
+	public void liftsItsHeadAtOnceToFlee(GameTestHelper helper) {
+		leavesGrazing(helper, 2, "flee", GrazeExit.URGENT);
+	}
+
+	private static void leavesGrazing(GameTestHelper helper, double blocks, String behaviour, int ticks) {
+		Grazer donkey = spawn(helper, Blocks.GRASS_BLOCK, "day", EDGE);
+		GrazeExit exit = new GrazeExit(helper, donkey);
+		helper.startSequence()
+				.thenWaitUntil(exit::assertHeadDown)
+				.thenExecute(() -> wolf(helper, blocks))
+				.thenWaitUntil(() -> exit.assertLeaving(behaviour))
+				.thenWaitUntil(() -> helper.assertFalse(isGrazing(donkey), "still grazing"))
+				.thenExecuteAfter(1, () -> exit.assertTook(ticks))
+				.thenSucceed();
+	}
+
+	/**
+	 * Hit while its head comes up to watch: the hurry given stands, so it runs once that is over. The response is
+	 * chosen every 10 ticks, so the flight waits for the last 2 or so of the 12, not for another choice.
+	 */
+	@GameTest(structure = PAD, maxTicks = 300, padding = 32)
+	public void runsOnceItsHeadIsUpWhenHitMeanwhile(GameTestHelper helper) {
+		Grazer donkey = spawn(helper, Blocks.GRASS_BLOCK, "day", EDGE);
+		GrazeExit exit = new GrazeExit(helper, donkey);
+		Mob[] wolf = {null};
+		helper.startSequence()
+				.thenWaitUntil(exit::assertHeadDown)
+				.thenExecute(() -> wolf[0] = wolf(helper, 5))
+				.thenWaitUntil(() -> exit.assertLeaving("alert"))
+				.thenExecute(() -> donkey.hurtServer(helper.getLevel(), donkey.damageSources().mobAttack(wolf[0]), 1.0F))
+				.thenWaitUntil(() -> helper.assertTrue(donkey.gait().equals("run"), "gait " + donkey.gait()))
+				.thenExecute(() -> helper.assertTrue(exit.since() <= GrazeExit.ALERT + 4,
+						"ran only " + exit.since() + " ticks after it began to look up"))
+				.thenSucceed();
+	}
+
 	/** A wolf without a mind of its own, {@code blocks} from {@link #EDGE} towards the near side of the pad. */
 	private static Mob wolf(GameTestHelper helper, double blocks) {
 		return helper.spawnWithNoFreeWill(EntityTypes.WOLF, EDGE.add(0, 0, blocks));
