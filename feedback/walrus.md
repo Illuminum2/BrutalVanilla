@@ -79,3 +79,4 @@
   same camera also overwrite one file.
 - The review server shows no error when the tools change under it (see
   above).
+- #253 (PR #405): the lurch was 1.5 times too slow for its plan: swing 9 -> 10 degrees, cycle 0.6 -> 0.44 s, stride 0.51 -> 0.57 blocks, 1.28 blocks/s. The hind right sink grows with the swing (0.13 at 9, 0.15 at 10, 0.16 at 11 degrees) and does not move with the body's heave, pitch or yaw, so the swing stays small and the cycle carries most of the change. Not seen in game.
