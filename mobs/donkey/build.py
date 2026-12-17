@@ -89,7 +89,10 @@ COATS = (None, "dark", "pale", "winter", "spotted")
 WALK = {"hind_left": (0.0, 0.65), "fore_left": (0.25, 0.65), "hind_right": (0.5, 0.65), "fore_right": (0.75, 0.65)}
 # Gallop: the hind pair lands close together, then the fore pair, then a moment off the ground; the
 # left hind lands first, as in the walk.
-GALLOP = {"hind_left": (0.0, 0.32), "hind_right": (0.1, 0.32), "fore_left": (0.42, 0.32), "fore_right": (0.52, 0.32)}
+RUN_DUTY, RUN_SWING = 0.25, 28
+GALLOP = {"hind_left": (0.0, RUN_DUTY), "hind_right": (0.1, RUN_DUTY), "fore_left": (0.42, RUN_DUTY),
+          "fore_right": (0.52, RUN_DUTY)}
+RUN_LENGTH = 0.48   # run: stride 3.63 blocks, the plan's 7.6 blocks/s (#253)
 ALL_LEGS = ("front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left")
 SHINS = ("front_shin_right", "front_shin_left", "hind_shin_right", "hind_shin_left")
 LATE = {"ear_right": 0.08, "ear_left": 0.08, "tail": 0.12, "tail_tuft": 0.2}
@@ -304,15 +307,15 @@ def walk(mob):
 def run(mob):
     """Short gallop when chased: the body rocks once a stride, head and neck forward, ears back,
     the tail out behind."""
-    anim = mob.animation("run", 0.6, "loop")
-    result = gait.walk(mob, anim, GALLOP, swing=24, lift=1.5,
-                       body=gait.body_motion(pitch=wave(2, 0.6, 0.1), heave=wave(0.3, 0.6, 0.35)))
-    curve(anim, "neck", "rotation", x=-15 + wave(5, 0.6, 0.2))
-    curve(anim, "head", "rotation", x=-2 + wave(3, 0.6, 0.3))
-    curve(anim, "tail", "rotation", x=-35 + wave(8, 0.6, 0.4))
-    curve(anim, "tail_tuft", "rotation", x=-15 + wave(10, 0.6, 0.25))
-    curve(anim, "ear_right", "rotation", x=35 + wave(4, 0.6, 0.4), z=-5)
-    curve(anim, "ear_left", "rotation", x=35 + wave(4, 0.6, 0.4), z=5)
+    anim = mob.animation("run", RUN_LENGTH, "loop")
+    result = gait.walk(mob, anim, GALLOP, swing=RUN_SWING, lift=1.5,
+                       body=gait.body_motion(pitch=wave(2, RUN_LENGTH, 0.1), heave=wave(0.3, RUN_LENGTH, 0.35)))
+    curve(anim, "neck", "rotation", x=-15 + wave(5, RUN_LENGTH, 0.2))
+    curve(anim, "head", "rotation", x=-2 + wave(3, RUN_LENGTH, 0.3))
+    curve(anim, "tail", "rotation", x=-35 + wave(8, RUN_LENGTH, 0.4))
+    curve(anim, "tail_tuft", "rotation", x=-15 + wave(10, RUN_LENGTH, 0.25))
+    curve(anim, "ear_right", "rotation", x=35 + wave(4, RUN_LENGTH, 0.4), z=-5)
+    curve(anim, "ear_left", "rotation", x=35 + wave(4, RUN_LENGTH, 0.4), z=5)
     return result
 
 
