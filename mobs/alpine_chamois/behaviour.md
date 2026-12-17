@@ -39,7 +39,7 @@ What the idea leaves open, or the real animal does differently:
 ## Gait
 
 - Walk: lateral sequence (hind foot, then the front foot of the same side), up to about 2 blocks per second.
-- Run: a rotary gallop with long bounds above about 3 blocks per second; hind feet 0.00 and 0.08, front feet 0.45 and 0.55, each down about 0.3 of the cycle. Real top speed is about 50 km/h; speeds and duty factors are estimates.
+- Run: a rotary gallop with long bounds above about 3 blocks per second; hind feet 0.00 and 0.08, front feet 0.45 and 0.55, each down 0.28 of the cycle, swing 30; 1.85 blocks per 0.225 s (8.2 blocks per second, the plan speed; re-timed in #253). Real top speed is about 50 km/h; speeds and duty factors are estimates.
 
 | leg | touch-down (0-1) | duty factor |
 |---|---|---|
