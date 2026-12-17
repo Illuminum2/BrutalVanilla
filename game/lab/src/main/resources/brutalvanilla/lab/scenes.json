@@ -177,6 +177,37 @@
     ]
   },
   {
+    "id": "flee-near",
+    "title": "A wolf comes too close",
+    "mob": "donkey",
+    "what": "The animal grazes and watches a wolf twelve blocks ahead. The wolf is then suddenly two blocks away, and at last gone.",
+    "setup": ["auto day", "expect graze", "threat 12", "behaves alert", "wait 40", "threat 2", "behaves flee", "behaves alert", "wait 40", "remove", "expect calm", "expect graze"],
+    "questions": [
+      {"id": "runs", "text": "Did it only watch the far wolf, and run away from the near one at a natural gallop, without sliding or turning on the spot?"},
+      {"id": "stops", "text": "Did it stop by itself some way off, look back at the wolf, and graze again once it was gone?"}
+    ]
+  },
+  {
+    "id": "flee-hit",
+    "title": "A wolf hurts it and it runs",
+    "mob": "donkey",
+    "what": "The animal grazes; a wolf five blocks ahead, too far off to run from, hurts it.",
+    "setup": ["auto day", "expect graze", "threat 5", "hit", "behaves flee", "behaves alert", "wait 40", "remove", "expect calm"],
+    "questions": [
+      {"id": "runs", "text": "Did it lift its head out of the grass quickly and run, without a snap?"}
+    ]
+  },
+  {
+    "id": "flee-asleep",
+    "title": "A wolf beside a sleeper",
+    "mob": "donkey",
+    "what": "The animal sleeps. A wolf appears two blocks away.",
+    "setup": ["auto night", "expect sleep", "threat 2", "behaves flee", "expect awake", "behaves alert", "remove", "expect calm"],
+    "questions": [
+      {"id": "up", "text": "Did it get up on its feet first and only then run?"}
+    ]
+  },
+  {
     "id": "herd-regroup",
     "title": "Left behind by its herd",
     "what": "The animal is rested and fed. Another of its kind stands twenty blocks ahead and does not move.",

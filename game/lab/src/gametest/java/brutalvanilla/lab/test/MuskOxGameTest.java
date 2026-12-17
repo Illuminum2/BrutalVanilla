@@ -5,6 +5,7 @@ import brutalvanilla.lab.Grazer;
 import brutalvanilla.lab.Species;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
@@ -78,6 +79,30 @@ public final class MuskOxGameTest {
 				.thenWaitUntil(() -> helper.assertTrue(ox.action() == null, "still asleep"))
 				.thenWaitUntil(() -> helper.assertTrue(ox.getBbHeight() == standing,
 						"height " + ox.getBbHeight() + " after waking, standing " + standing))
+				.thenSucceed();
+	}
+
+	/** Only watching a wolf 11.5 blocks off, it lifts its head out of the grass in 0.6 s, not at a snap. */
+	@GameTest(structure = PAD, maxTicks = 300, padding = 32)
+	public void liftsItsHeadWithoutASnapToWatch(GameTestHelper helper) {
+		leavesGrazing(helper, 11.5, "alert", GrazeExit.ALERT);
+	}
+
+	/** The control: a wolf near enough to warn still gets its head up in 0.25 s. */
+	@GameTest(structure = PAD, maxTicks = 300, padding = 32)
+	public void liftsItsHeadAtOnceToWarn(GameTestHelper helper) {
+		leavesGrazing(helper, 6, "warn", GrazeExit.URGENT);
+	}
+
+	private static void leavesGrazing(GameTestHelper helper, double blocks, String behaviour, int ticks) {
+		Grazer ox = spawn(helper, Blocks.GRASS_BLOCK, "day");
+		GrazeExit exit = new GrazeExit(helper, ox);
+		helper.startSequence()
+				.thenWaitUntil(exit::assertHeadDown)
+				.thenExecute(() -> helper.spawnWithNoFreeWill(EntityTypes.WOLF, CENTRE.add(0, 0, blocks)))
+				.thenWaitUntil(() -> exit.assertLeaving(behaviour))
+				.thenWaitUntil(() -> helper.assertFalse(isAction(ox, "graze"), "still grazing"))
+				.thenExecuteAfter(1, () -> exit.assertTook(ticks))
 				.thenSucceed();
 	}
 
