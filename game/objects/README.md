@@ -126,6 +126,22 @@ Missing slots take the default:
 | `needles.max_width` | odd: widest fan, in blocks |
 | `needles.tip_lift`, `needles.lift_chance` | blocks a long fan's tip turns up, and how often |
 
+Optional keys; each default reproduces the fir's output:
+
+| Parameter | Default | |
+|---|---|---|
+| `crown.prune` | none | open-ground self-pruning: `[[age, blocks], ...]`, extra bare trunk above `open` by age |
+| `crown.collar` | `false` | needles on the four faces of the last log when no tier reached it (no bare log under the leader) |
+| `boughs.spacing` | none | factor on the tier spacing over the share of the seed's grown height, `[[h, factor], ...]` |
+| `boughs.broad_gap` | `[2, 3]` | integer range: tiers between broad tiers (the first gap takes the minimum) |
+| `boughs.short_reach` | `[0.55, 0.65]` | reach of the short fans just below a broad tier |
+| `boughs.between_reach` | `0.8` | reach of the intermediate fan in a three-tier interval |
+| `boughs.roots` | `nearest` | `nearest`: each trunk face roots its nearest bough (every tier a cross); `own`: only a bough within 45° of the face, so a tier keeps 1–3 boughs |
+| `needles.width` | `max_width` | fan width over relative crown height, `[[h, width], ...]` |
+| `needles.droop`, `needles.droop_chance` | `0`, `0` | blocks a long fan's outer end steps down (needles only), and how often |
+| `variation.height`, `variation.radius` | `[0.86, 1.14]`, `[0.9, 1.08]` | per-seed scale of height and radius |
+| `variation.asymmetry` | `[0, 0]` | per-seed shortening of the boughs on one side (no wind or direction input), up to 0.9 |
+
 The fir has a straight log column and a two-block needle leader. From
 the skirt up, each log carries four flat fans. Each seed keeps its height
 and radius scales (86–114% and 90–108%) as it grows. The first two broad

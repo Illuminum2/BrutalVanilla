@@ -5,6 +5,11 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayDeque;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -14,7 +19,10 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 
-/** The fir across ages (081, 083): kept trunk, kept bough identities, connected fans, the preview's proportions. */
+/**
+ * The fir across ages (081, 083): kept trunk, kept bough identities, connected fans, the preview's proportions; and the
+ * optional conifer keys on top of it.
+ */
 class TreeGrowthTest {
 	private static final long SEED = 482917362L;
 	private static final long[] SEEDS = {SEED, 1, 2, 3, 42, -7, 9007199254740993L, Long.MIN_VALUE, Long.MAX_VALUE};
@@ -150,6 +158,126 @@ class TreeGrowthTest {
 			assertFalse(occupied.contains(Geometry.key(attachment.x() + attachment.face().dx,
 					attachment.y() + attachment.face().dy, attachment.z() + attachment.face().dz)), "face exposed");
 		}
+	}
+
+	@Test
+	void explicitDefaultsOfTheOptionalKeysReproduceTheFir() {
+		String defaults = "{\"crown\": {\"collar\": false}, \"boughs\": {\"broad_gap\": [2, 3], "
+				+ "\"short_reach\": [0.55, 0.65], \"between_reach\": 0.8, \"roots\": \"nearest\"}, "
+				+ "\"needles\": {\"droop\": 0, \"droop_chance\": 0}, \"variation\": {\"height\": [0.86, 1.14], "
+				+ "\"radius\": [0.9, 1.08], \"asymmetry\": [0, 0]}}";
+		for (long seed : SEEDS) {
+			for (double age : AGES) {
+				assertEquals(fir(seed, age, Map.of()).blocks(), variant(defaults, seed, age).blocks());
+			}
+		}
+	}
+
+	@Test
+	void pruningBaresTheLowerTrunkWithAge() {
+		String prune = "{\"crown\": {\"prune\": [[0.5, 0], [1, 3]]}}";
+		for (long seed : SEEDS) {
+			assertEquals(fir(seed, 0.25, Map.of()).blocks(), variant(prune, seed, 0.25).blocks(), "young: unchanged");
+			GeneratedObject old = variant(prune, seed, 1.0);
+			assertEquals(4, old.measures().get("clearance"));
+			assertTrue(tiers(old).values().stream().allMatch(y -> y >= 4), "no needles below the pruned trunk");
+		}
+	}
+
+	@Test
+	void theCollarCoversTheTopLog() {
+		for (long seed : SEEDS) {
+			for (double age : AGES) {
+				GeneratedObject tree = variant("{\"crown\": {\"collar\": true}, \"boughs\": {\"tier_spacing\": [2, 3]}}",
+						seed, age);
+				Set<Long> occupied = cells(tree, java.util.stream.IntStream.range(0, tree.blocks().size()).boxed()
+						.toList());
+				int top = tree.blocks().stream().filter(block -> block.role().equals("wood")).mapToInt(Block::y)
+						.max().getAsInt();
+				if (top >= tree.measures().get("clearance")) {
+					for (Face face : Face.HORIZONTAL) {
+						assertTrue(occupied.contains(Geometry.key(face.dx, top, face.dz)), "top log covered, seed "
+								+ seed + " at " + age);
+					}
+				}
+			}
+		}
+	}
+
+	@Test
+	void ownRootsLeaveTrunkFacesOpen() {
+		int open = 0;
+		for (long seed : SEEDS) {
+			GeneratedObject tree = variant("{\"boughs\": {\"per_tier\": [1, 2], \"roots\": \"own\"}}", seed, 1.0);
+			Set<Long> needles = cells(tree, tree.tree().foliage());
+			int top = tree.measures().get("height") - 3;
+			for (int y = tree.measures().get("clearance"); y <= top; y++) {
+				for (Face face : Face.HORIZONTAL) {
+					open += needles.contains(Geometry.key(face.dx, y, face.dz)) ? 0 : 1;
+				}
+			}
+			assertTrue(everyBoughConnected(tree), "seed " + seed);
+		}
+		assertTrue(open > 0, "with own roots some tiers show the trunk");
+	}
+
+	@Test
+	void droopingTipsAreConnectedNeedles() {
+		boolean changed = false;
+		for (long seed : SEEDS) {
+			for (double age : AGES) {
+				GeneratedObject tree = variant("{\"needles\": {\"droop\": 2, \"droop_chance\": 1}}", seed, age);
+				assertTrue(everyBoughConnected(tree), "seed " + seed + " at " + age);
+				Set<Integer> foliage = new HashSet<>(tree.tree().foliage());
+				for (int i = 0; i < tree.blocks().size(); i++) {
+					Block block = tree.blocks().get(i);
+					assertEquals(foliage.contains(i) ? "foliage" : "wood", block.role());
+					assertTrue(foliage.contains(i) || block.x() == 0 && block.z() == 0, "only the trunk is wood");
+				}
+				changed |= !tree.blocks().equals(fir(seed, age, Map.of()).blocks());
+			}
+		}
+		assertTrue(changed, "droop changes some trees");
+	}
+
+	@Test
+	void asymmetryShortensOneSideOnly() {
+		boolean changed = false;
+		for (long seed : SEEDS) {
+			GeneratedObject tree = variant("{\"variation\": {\"asymmetry\": [0.5, 0.5]}}", seed, 1.0);
+			assertEquals(fir(seed, 1.0, Map.of()).measures().get("height"), tree.measures().get("height"));
+			changed |= !tree.blocks().equals(fir(seed, 1.0, Map.of()).blocks());
+		}
+		assertTrue(changed);
+	}
+
+	private static boolean everyBoughConnected(GeneratedObject tree) {
+		List<Branch> branches = tree.tree().branches();
+		Set<Long> trunk = cells(tree, branches.getFirst().blocks());
+		return branches.subList(1, branches.size()).stream().allMatch(bough -> connected(tree, bough.blocks(), trunk));
+	}
+
+	/** The fir with {@code changes} merged into its parameters, one level deep. */
+	private static GeneratedObject variant(String changes, long seed, double age) {
+		JsonObject definition;
+		try (InputStream in = TreeGrowthTest.class.getResourceAsStream("/brutalvanilla/objects/definitions/fir.json")) {
+			definition = JsonParser.parseString(new String(in.readAllBytes(), StandardCharsets.UTF_8))
+					.getAsJsonObject();
+		} catch (IOException e) {
+			throw new AssertionError(e);
+		}
+		definition.addProperty("id", "test:fir");
+		JsonObject parameters = definition.getAsJsonObject("parameters");
+		JsonParser.parseString(changes).getAsJsonObject().entrySet().forEach(group -> {
+			JsonObject target = parameters.has(group.getKey()) ? parameters.getAsJsonObject(group.getKey())
+					: new JsonObject();
+			group.getValue().getAsJsonObject().entrySet().forEach(e -> target.add(e.getKey(), e.getValue()));
+			parameters.add(group.getKey(), target);
+		});
+		GeneratedObject tree = new Generator(Definitions.of(List.of(DefinitionReader.read(definition, ""))))
+				.generate(new GenerationRequest("test:fir", seed, age, Map.of(), Form.STANDING, null));
+		assertNotNull(tree.tree());
+		return tree;
 	}
 
 	/** Each bough with blocks and the height of its tier. */

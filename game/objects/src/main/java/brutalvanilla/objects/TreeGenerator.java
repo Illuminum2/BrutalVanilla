@@ -26,7 +26,7 @@ final class TreeGenerator {
 	private static final double JITTER = 0.05;
 	/** Half a fan's width where it is narrow: one block straight out, a stair of two on a diagonal. */
 	private static final double NARROW = 0.75;
-	/** Fans at least this long may lift their tip. */
+	/** Fans at least this long may lift or hang their tip. */
 	private static final double LONG = 2.5;
 
 	private TreeGenerator() {
@@ -36,8 +36,8 @@ final class TreeGenerator {
 			double age) {
 		long seed = request.seed();
 		Rng proportions = Rng.of(seed, "proportions");
-		double radius = p.radius().at(age) * proportions.range(0.9, 1.08);
-		double heightScale = proportions.range(0.86, 1.14);
+		double radius = p.radius().at(age) * proportions.range(p.radiusSpread());
+		double heightScale = proportions.range(p.heightSpread());
 		int height = (int) Math.max(1, Math.round(p.height().at(age) * heightScale));
 		int clearance = clearance(p, stand(p, request), age);
 		String needles = definition.role("needles");
@@ -56,7 +56,11 @@ final class TreeGenerator {
 			foliage.add(leader);
 		}
 		List<Branch> branches = new ArrayList<>();
-		branches.add(new Branch(TRUNK, null, List.copyOf(trunk)));
+		// The seed's weak side, where boughs fall short of the profile.
+		double weak = Rng.of(seed, "asymmetry").range(p.asymmetry());
+		double weakSide = Rng.of(seed, "asymmetry side").nextDouble() * TAU;
+		double grown = p.height().at(1) * heightScale;
+		boolean topTier = false;
 
 		double rotation = Rng.of(seed, "rotation").nextDouble() * TAU;
 		int nextWide = 1;
@@ -65,20 +69,25 @@ final class TreeGenerator {
 			Rng tierRng = Rng.of(seed, "tier", tier);
 			int boughs = tierRng.range(p.perTier());
 			int spacing = tierRng.range(p.tierSpacing());
+			if (p.spacing() != null) {
+				spacing = (int) Math.max(1, Math.round(spacing * p.spacing().at(y / grown)));
+			}
 			rotation += (0.5 + tierRng.range(-STAGGER, STAGGER)) * TAU / boughs;
 			boolean wide = tier == nextWide;
 			if (wide) {
-				nextWide += tier == 1 ? 2 : tierRng.range(2, 3);
+				nextWide += tier == 1 ? p.broadGap().min() : tierRng.range(p.broadGap());
 			}
 			if (y >= clearance) {
 				double crown = (double) (y - clearance) / Math.max(1, height - 1 - clearance);
 				double local = radius * p.profile().at(crown);
+				double width = p.width() == null ? p.maxWidth() : p.width().at(crown);
 				// Short fans between the broad ones keep the trunk covered without closing the outer gaps.
 				if (y == trunkTop) {
 					// Only the four roots touch the leader, leaving its corners open.
 					local = 0;
+					topTier = true;
 				} else if (!wide) {
-					local *= nextWide - tier == 2 ? 0.8 : tierRng.range(0.55, 0.65);
+					local *= nextWide - tier == 2 ? p.betweenReach() : tierRng.range(p.shortReach());
 				}
 				List<Bough> tierBoughs = new ArrayList<>();
 				for (int slot = 0; slot < boughs; slot++) {
@@ -86,9 +95,12 @@ final class TreeGenerator {
 					double reach = boughRng.range(p.reach());
 					double angle = rotation + (slot + boughRng.range(-JITTER, JITTER)) * TAU / boughs;
 					boolean lift = boughRng.chance(p.liftChance());
-					double length = radius < 0.5 ? 0 : reach * local + 0.5;
-					tierBoughs.add(new Bough("b" + tier + "." + slot, angle, length, lift,
-							(p.maxWidth() - 1) / 2.0 + 0.25));
+					double shortfall = weak * (1 + StrictMath.cos(angle - weakSide)) / 2;
+					double length = radius < 0.5 ? 0 : reach * local * (1 - shortfall) + 0.5;
+					int droop = p.droop() > 0 && Rng.of(seed, "droop", tier, slot).chance(p.droopChance()) ? p.droop()
+							: 0;
+					tierBoughs.add(new Bough("b" + tier + "." + slot, angle, length, lift, (width - 1) / 2.0 + 0.25,
+							droop));
 				}
 				addTier(geometry, p, y, tierBoughs, needles);
 				for (Bough bough : tierBoughs) {
@@ -98,6 +110,17 @@ final class TreeGenerator {
 			}
 			y += spacing;
 		}
+		if (p.collar() && !topTier && trunkTop >= clearance && radius >= 0.5) {
+			// No tier reached the top log: give it the needles a tier would, so no bare log shows under the leader.
+			for (Face face : Face.HORIZONTAL) {
+				int collar = geometry.add(face.dx, trunkTop, face.dz, needles, Orientation.NONE, TRUNK, null);
+				if (collar >= 0) {
+					trunk.add(collar);
+					foliage.add(collar);
+				}
+			}
+		}
+		branches.addFirst(new Branch(TRUNK, null, List.copyOf(trunk)));
 
 		Map<String, Integer> measures = geometry.measures();
 		measures.put("clearance", clearance);
@@ -121,12 +144,20 @@ final class TreeGenerator {
 		return stand;
 	}
 
-	/** Blocks below the lowest needles: young trees keep the open skirt, which rises in a stand as they mature. */
+	/**
+	 * Blocks below the lowest needles: young trees keep the open skirt, which rises in a stand as they mature and,
+	 * with {@code prune}, in the open as they age.
+	 */
 	private static int clearance(ConiferParameters p, String stand, double age) {
 		int open = p.clearance().get(ConiferParameters.OPEN);
 		double t = (age - p.skirtRise().min()) / (p.skirtRise().max() - p.skirtRise().min());
 		t = Math.clamp(t, 0.0, 1.0);
-		return (int) Math.round(open + (p.clearance().get(stand) - open) * t);
+		int clearance = (int) Math.round(open + (p.clearance().get(stand) - open) * t);
+		if (p.prune() != null) {
+			// Old trees shed their lowest boughs in the open too.
+			clearance = Math.max(clearance, open + (int) Math.round(p.prune().at(age)));
+		}
+		return clearance;
 	}
 
 	/**
@@ -146,7 +177,7 @@ final class TreeGenerator {
 					best = gap;
 				}
 			}
-			if (nearest != null) {
+			if (nearest != null && (!p.ownRoots() || best <= TAU / 8 + 1e-9)) {
 				roots.computeIfAbsent(nearest, bough -> new ArrayList<>()).add(new int[] {face.dx, face.dz});
 			}
 		}
@@ -174,6 +205,24 @@ final class TreeGenerator {
 					bough.blocks.add(geometry.add(tip.x(), y + up, tip.z(), role, Orientation.NONE, bough.id,
 							null));
 				}
+			}
+		}
+		for (Bough bough : boughs) {
+			droop(geometry, bough, y, role);
+		}
+	}
+
+	/** Hang a long drooping fan's outer edge: the tip by the full droop, each block further in by one less. */
+	private static void droop(Geometry geometry, Bough bough, int y, String role) {
+		if (bough.droop == 0 || bough.length < LONG) {
+			return;
+		}
+		for (int index : List.copyOf(bough.blocks)) {
+			Block block = geometry.block(index);
+			int hang = block.y() != y ? 0 : bough.droop - (int) (bough.length - bough.along(block.x(), block.z()));
+			for (int down = 1; down <= hang && y - down >= 0 && !geometry.occupied(block.x(), y - down, block.z()); down++) {
+				bough.blocks.add(geometry.add(block.x(), y - down, block.z(), role, Orientation.NONE, bough.id,
+						null));
 			}
 		}
 	}
@@ -222,17 +271,20 @@ final class TreeGenerator {
 		final double length;
 		final boolean lift;
 		final double wide;
+		/** Blocks its outer edge hangs. */
+		final int droop;
 		/** Its block indices as they are placed. */
 		final List<Integer> blocks = new ArrayList<>();
 		private final double ux;
 		private final double uz;
 
-		Bough(String id, double angle, double length, boolean lift, double wide) {
+		Bough(String id, double angle, double length, boolean lift, double wide, int droop) {
 			this.id = id;
 			this.angle = angle;
 			this.length = length;
 			this.lift = lift;
 			this.wide = wide;
+			this.droop = droop;
 			this.ux = StrictMath.cos(angle);
 			this.uz = StrictMath.sin(angle);
 		}
