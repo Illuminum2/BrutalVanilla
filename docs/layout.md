@@ -8,12 +8,13 @@ README.md  CONTRIBUTING.md  LICENSE
 AGENTS.md  CLAUDE.md          guide for coding agents: the pipelines and what they share (CLAUDE.md imports AGENTS.md)
 .agents/skills/               the skills, named <pipeline>-<what>: for mobs one per stage (mob-concept, mob-model,
                               mob-texture, mob-animation), mob-continue and mob-update; for items item-concept,
-                              item-icon, item-held and item-continue
+                              item-icon, item-held and item-continue; for objects object-tree
 .claude/skills/               the same skills, copied for Claude Code (setup.md)
 .github/                      CI (workflows/), the issue forms (ISSUE_TEMPLATE/) and the pull request template
 docs/                         what every pipeline shares: this file, setup, review, vocabulary
 docs/mobs/                    the mob pipeline's guides: workflow, layout, building, checking, texturing, animating, clips/
 docs/items/                   the item pipeline's guides: workflow, layout, icons, meat, drops (the pipeline is not open yet)
+docs/objects/                 the object library's guides: trees (building) and checking-trees
 style/style-guide.md          the look every asset must match
 style/palettes/<material>.hex colour ramps, one RRGGBB per line, dark to light
 style/drops.toml              which items each mob drops (docs/items/drops.md)
