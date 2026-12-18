@@ -168,8 +168,9 @@ LEAP = Pose(body=rot(18, about=HIND_HIPS) + pos(0, 1, -LEAP_LUNGE / 2), head=rot
             front_leg_right=rot(40, 0, 8), front_leg_left=rot(46, 0, -8),   # forelegs reaching forward, out past the head
             hind_leg_right=rot(-18), hind_leg_left=rot(-18), ear_right=rot(-20), ear_left=rot(-20), tail=rot(10),
             ruff=rot(60))
-PIN = Pose(body=rot(-3, about=HIND_HIPS) + pos(0, 0, -LEAP_LUNGE), head=rot(-40) + pos(0, -0.5, -2.5),
-           front_leg_right=rot(24), front_leg_left=rot(20),   # paws ahead on the fish
+PIN = Pose(body=rot(-11, about=HIND_HIPS) + pos(0, 0, -LEAP_LUNGE),
+           head=rot(-20) + pos(0, 0.38, 0.81),   # its top back edge stays in the chest, as in EATING; no about=, which the poses before would take over
+           front_leg_right=rot(24) + pos(0, 0, 0.5), front_leg_left=rot(20) + pos(0, 0, 0.5),   # paws ahead on the fish
            hind_leg_right=rot(-8) + pos(0, 0, LEAP_LUNGE / 2), hind_leg_left=rot(-8) + pos(0, 0, LEAP_LUNGE / 2),
            ear_right=rot(-12), ear_left=rot(-12), ruff=rot(35))
 COATS = (None, "coastal", "dark")   # the card's [coats]: textures painted by texture.paint(coat=...)
