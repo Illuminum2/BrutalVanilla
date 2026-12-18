@@ -75,6 +75,12 @@
       "open_notes": [],
       "page_lang": "en",
       "stage": "animated"
+    },
+    {
+      "at": "2026-12-18T12:45:19Z",
+      "kind": "update",
+      "stage": "animated",
+      "text": "Close the gap between neck and body in eat_ground, seen in the game lab (#385)"
     }
   ],
   "mob": "bear",
