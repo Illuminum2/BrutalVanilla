@@ -101,6 +101,24 @@ class Web(unittest.TestCase):
         self.assertTrue(bc.weighed("give_way_or_answer", skunk, bear).startswith("answers"))
         self.assertTrue(bc.weighed("give_way_or_answer", rabbit, bear).startswith("gives way"))
 
+    def test_noise_relations_are_against_the_sender(self):
+        # owner on #383: for noise, predator/prey relations are evaluated against the sender
+        plans, rows, archetypes = bc.web_rows(ROOT, self.vocab)
+        by = {}
+        for row in rows:
+            by.setdefault(row.species, []).append(row)
+        wolf_noise = bc.relations("noise", "grey_wolf", by["grey_wolf"], "red_deer", None, by, plans, self.vocab, archetypes)
+        self.assertIn("it_can_take_me", wolf_noise)
+        self.assertEqual(bc.reaction_to("noise", wolf_noise, plans["red_deer"], self.vocab), ("alert", "it_can_take_me"))
+        marmot_noise = bc.relations("noise", "alpine_marmot", by["alpine_marmot"], "grey_wolf", None, by, plans, self.vocab, archetypes)
+        self.assertEqual(marmot_noise, ["i_can_take_it", "other"])
+
+    def test_an_ignored_alarm_triggers_nothing(self):
+        # owner on #383: an ignored alarm does not satisfy a behaviour's signal trigger, so the report leaves it out
+        plans = bc.web_rows(ROOT, self.vocab)[0]
+        self.assertEqual(bc.reaction_to("alarm", ["other"], plans["red_deer"], self.vocab), ("ignore", "other"))
+        self.assertNotIn("ignore", bc.signals(ROOT))
+
     def test_distress_per_row_and_sender_skipped(self):
         report = bc.signals(ROOT)
         self.assertIn("| bison.young distress", report)

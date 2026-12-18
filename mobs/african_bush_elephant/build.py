@@ -251,7 +251,7 @@ GAIT = {"hind_left": (0.0, 0.7), "fore_left": (0.22, 0.7), "hind_right": (0.5, 0
 # The fast amble: the same order, the stance under half the cycle, never all feet off the ground.
 AMBLE = {"hind_left": (0.0, 0.45), "fore_left": (0.18, 0.45), "hind_right": (0.5, 0.45), "fore_right": (0.68, 0.45)}
 WALK = 1.06       # s per cycle: the stride of 1.59 blocks at 1.5 blocks per second
-RUN = 0.66        # 3.0 blocks at about 4.5 blocks per second
+RUN, RUN_SWING = 0.63, 24   # s per cycle, degrees of leg swing: 3.3 blocks at the plan's 5.2 blocks per second (#253)
 
 
 def swinging(anim, period, amount, phase):
@@ -277,7 +277,7 @@ def run(mob):
     """The fast amble, for fleeing, chasing and the rush after a warning: head up, ears out, the
     trunk swinging hard, the tail up."""
     anim = mob.animation("run", RUN, "loop")
-    gait.walk(mob, anim, AMBLE, swing=22, body=gait.body_motion(heave=0.25))
+    gait.walk(mob, anim, AMBLE, swing=RUN_SWING, body=gait.body_motion(heave=0.25))
     curve(anim, "head", "rotation", x=6 + wave(2, RUN / 2, -0.1))
     swinging(anim, RUN / 2, 7, -0.15)
     curve(anim, "tail", "rotation", x=-35 + wave(6, RUN / 2, -0.2), z=wave(8, RUN, -0.2))
