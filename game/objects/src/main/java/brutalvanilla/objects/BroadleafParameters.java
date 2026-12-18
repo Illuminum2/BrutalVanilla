@@ -14,14 +14,17 @@ import java.util.Set;
  * @param height height in blocks by age
  * @param radius crown radius in blocks by age
  * @param leader the trunk's height as a share of the tree's height, by age
+ * @param heightSpread how far a tree's height strays from the species', as a share of it
  * @param lean the most a trunk leans, in blocks sideways per block up
  * @param flareAge the age from which the trunk has root flares
  * @param flareRoots root flares around the base, of four sides
  * @param clearance blocks below the lowest limb and leaves by age, for each stand; {@code open} is the default
+ * @param gap blocks the leaves keep above the clearance once it is high enough to walk under, so the lowest limbs show
  * @param profile a limb's reach as a share of the crown radius by its fraction up the live crown
  * @param envelope the leaf crown's radius as a share of its widest, by its fraction up the leaf crown
  * @param proportion the leaf crown's height as a share of its width
  * @param fusion how closed the leaf crown is: 1 one closed shell, 0 loose clumps with sky between
+ * @param clefts deep clefts between the leaf crown's lobes on a wide crown
  * @param lowest the height of the lowest limb tier
  * @param tierSpacing blocks between limb tiers
  * @param perTier limbs per tier
@@ -37,11 +40,11 @@ import java.util.Set;
  * @param leafRadius blocks the leaf crown reaches past a limb's end, by age
  * @param roughness the share of a leaf crown's outermost leaves that are missing
  */
-public record BroadleafParameters(Curve height, Curve radius, Curve leader, double lean, double flareAge,
-		IntRange flareRoots, Map<String, Curve> clearance, Curve profile, Curve envelope, double proportion,
-		double fusion, int lowest, IntRange tierSpacing,
-		IntRange perTier, Range reach, Range rise, double riseJitter, double bend, Range splitAt, Range splitAngle,
-		double deadAge, double deadChance, IntRange stub, Curve leafRadius, double roughness) implements ShapeParameters {
+public record BroadleafParameters(Curve height, Curve radius, Curve leader, double heightSpread, double lean,
+		double flareAge, IntRange flareRoots, Map<String, Curve> clearance, int gap, Curve profile, Curve envelope,
+		double proportion, double fusion, IntRange clefts, int lowest, IntRange tierSpacing, IntRange perTier,
+		Range reach, Range rise, double riseJitter, double bend, Range splitAt, Range splitAngle, double deadAge,
+		double deadChance, IntRange stub, Curve leafRadius, double roughness) implements ShapeParameters {
 
 	/** The stand of the open form, used for an empty environment. */
 	public static final String OPEN = "open";
@@ -58,9 +61,11 @@ public record BroadleafParameters(Curve height, Curve radius, Curve leader, doub
 
 		String trunkPath = Fields.at(path, "trunk");
 		JsonObject trunk = f.object(f.required(json, "trunk", path), trunkPath);
-		f.only(trunk, trunkPath, Set.of("leader", "lean", "flare_age", "flare_roots"));
+		f.only(trunk, trunkPath, Set.of("leader", "height_spread", "lean", "flare_age", "flare_roots"));
 		Curve leader = byAge(f, f.required(trunk, "leader", trunkPath), Fields.at(trunkPath, "leader"), 0.1, 1,
 				false);
+		double heightSpread = f.number(f.required(trunk, "height_spread", trunkPath),
+				Fields.at(trunkPath, "height_spread"), 0, 0.4);
 		double lean = f.number(f.required(trunk, "lean", trunkPath), Fields.at(trunkPath, "lean"), 0, 0.3);
 		double flareAge = f.number(f.required(trunk, "flare_age", trunkPath), Fields.at(trunkPath, "flare_age"), 0,
 				1);
@@ -69,7 +74,8 @@ public record BroadleafParameters(Curve height, Curve radius, Curve leader, doub
 
 		String crownPath = Fields.at(path, "crown");
 		JsonObject crown = f.object(f.required(json, "crown", path), crownPath);
-		f.only(crown, crownPath, Set.of("clearance", "profile", "envelope", "proportion", "fusion"));
+		f.only(crown, crownPath, Set.of("clearance", "gap", "profile", "envelope", "proportion", "fusion",
+				"clefts"));
 		String clearancePath = Fields.at(crownPath, "clearance");
 		JsonObject stands = f.object(f.required(crown, "clearance", crownPath), clearancePath);
 		Map<String, Curve> clearance = new LinkedHashMap<>();
@@ -79,6 +85,7 @@ public record BroadleafParameters(Curve height, Curve radius, Curve leader, doub
 		if (!clearance.containsKey(OPEN)) {
 			throw f.error(Fields.at(clearancePath, OPEN), "missing field open: the clearance of the open form");
 		}
+		int gap = f.integer(f.required(crown, "gap", crownPath), Fields.at(crownPath, "gap"), 0, 8);
 		Curve profile = ConiferParameters.profile(f, f.required(crown, "profile", crownPath),
 				Fields.at(crownPath, "profile"));
 		Curve envelope = ConiferParameters.profile(f, f.required(crown, "envelope", crownPath),
@@ -86,6 +93,7 @@ public record BroadleafParameters(Curve height, Curve radius, Curve leader, doub
 		double proportion = f.number(f.required(crown, "proportion", crownPath), Fields.at(crownPath, "proportion"),
 				0.2, 4);
 		double fusion = f.number(f.required(crown, "fusion", crownPath), Fields.at(crownPath, "fusion"), 0, 1);
+		IntRange clefts = f.intRange(f.required(crown, "clefts", crownPath), Fields.at(crownPath, "clefts"), 0, 6);
 
 		String limbsPath = Fields.at(path, "limbs");
 		JsonObject limbs = f.object(f.required(json, "limbs", path), limbsPath);
@@ -120,9 +128,9 @@ public record BroadleafParameters(Curve height, Curve radius, Curve leader, doub
 		double roughness = f.number(f.required(leaves, "roughness", leavesPath), Fields.at(leavesPath, "roughness"),
 				0, 0.8);
 
-		return new BroadleafParameters(growth.height(), growth.radius(), leader, lean, flareAge, flareRoots,
-				clearance, profile, envelope, proportion, fusion, lowest, tierSpacing, perTier, reach, rise, riseJitter,
-				bend, splitAt, splitAngle, deadAge, deadChance, stub, leafRadius, roughness);
+		return new BroadleafParameters(growth.height(), growth.radius(), leader, heightSpread, lean, flareAge,
+				flareRoots, clearance, gap, profile, envelope, proportion, fusion, clefts, lowest, tierSpacing, perTier,
+				reach, rise, riseJitter, bend, splitAt, splitAngle, deadAge, deadChance, stub, leafRadius, roughness);
 	}
 
 	/** Pairs {@code [age, value]} from age 0 to 1, values in [{@code min}, {@code max}], never falling if asked. */

@@ -1,47 +1,56 @@
 {
   "version": 1,
-  "id": "aoa:tall_birch",
+  "id": "aoa:white_oak",
   "family": "tree",
   "shape": "broadleaf",
   "parameters": {
     "growth": [
       {
-        "age": 0,
+        "age": 0.0,
         "height": 1,
         "radius": 0
       },
       {
         "age": 0.25,
-        "height": 8,
-        "radius": 1.2
+        "height": 7,
+        "radius": 2.5
       },
       {
         "age": 0.65,
-        "height": 17,
-        "radius": 3.2
+        "height": 13,
+        "radius": 6.5
       },
       {
-        "age": 1,
-        "height": 22,
-        "radius": 4
+        "age": 1.0,
+        "height": 20,
+        "radius": 8.5
       }
     ],
     "trunk": {
+      "height_spread": 0.1,
       "leader": [
         [
           0,
-          0.9
+          0.85
+        ],
+        [
+          0.25,
+          0.7
+        ],
+        [
+          0.65,
+          0.7
         ],
         [
           1,
-          0.9
+          0.72
         ]
       ],
-      "lean": 0.12,
-      "flare_age": 1,
+      "lean": 0.1,
+      "flare_age": 0.85,
       "flare_roots": [
-        0,
-        0
+        1,
+        3
       ]
     },
     "crown": {
@@ -57,11 +66,11 @@
           ],
           [
             0.65,
-            7
+            3
           ],
           [
             1,
-            10
+            4
           ]
         ],
         "sheltered_stand": [
@@ -71,96 +80,101 @@
           ],
           [
             0.25,
-            3
+            2
           ],
           [
             0.65,
-            9
+            5
           ],
           [
             1,
-            12
+            6
           ]
         ]
       },
+      "gap": 1,
       "profile": [
         [
           0,
-          0.6
-        ],
-        [
-          0.35,
           1
         ],
         [
-          0.7,
-          0.8
+          0.25,
+          0.95
+        ],
+        [
+          0.6,
+          0.6
         ],
         [
           1,
-          0.3
+          0.35
         ]
       ],
       "envelope": [
         [
           0,
-          0.5
+          0.65
         ],
         [
-          0.3,
-          0.9
+          0.25,
+          0.95
         ],
         [
-          0.55,
+          0.5,
           1
         ],
         [
-          0.8,
-          0.75
+          0.75,
+          0.85
         ],
         [
           1,
-          0.3
+          0.4
         ]
       ],
-      "proportion": 1.4,
-      "fusion": 0.65
+      "proportion": 0.85,
+      "fusion": 1,
+      "clefts": [
+        3,
+        4
+      ]
     },
     "limbs": {
       "lowest": 1,
       "tier_spacing": [
-        2,
-        3
+        1,
+        2
       ],
       "per_tier": [
         1,
-        1
+        3
       ],
       "reach": [
-        0.9,
-        1.2
+        0.75,
+        1.0
       ],
       "rise": [
-        45,
-        65
+        20,
+        50
       ],
       "rise_jitter": 8,
-      "bend": 3,
+      "bend": 4,
       "split_at": [
-        4,
-        6
+        3,
+        5
       ],
       "split_angle": [
-        25,
-        40
+        30,
+        50
       ]
     },
     "dead": {
-      "age": 0.9,
-      "chance": 0.3,
+      "age": 0.85,
+      "chance": 0.5,
       "stub": [
-        1,
-        2
+        2,
+        4
       ]
     },
     "leaves": {
@@ -171,18 +185,18 @@
         ],
         [
           0.25,
-          1.6
+          2.6
         ],
         [
           0.65,
-          1.8
+          2.7
         ],
         [
           1,
-          2.0
+          2.9
         ]
       ],
-      "roughness": 0.5
+      "roughness": 0.4
     }
   },
   "materials": {
@@ -195,14 +209,14 @@
   },
   "fallen": {
     "length": [
-      7,
-      14
+      4,
+      9
     ],
     "branches": "broken",
     "variants": {
       "fresh": 0.25,
-      "weathered": 0.45,
-      "decayed": 0.3
+      "weathered": 0.5,
+      "decayed": 0.25
     },
     "attachments": [
       "moss",

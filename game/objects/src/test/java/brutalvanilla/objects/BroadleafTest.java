@@ -18,9 +18,12 @@ import java.util.Objects;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 
-/** The broadleaf shape with the oak: kept trunk and limbs across ages, connected wood and leaves, the clearance. */
+/** The broadleaf shape with the oaks: kept trunk and limbs across ages, connected wood and leaves, the clearance. */
 class BroadleafTest {
-	private static final String OAK = "aoa:oak";
+	private static final String OAK = "aoa:white_oak";
+	private static final List<String> OAKS = List.of(OAK, "aoa:english_oak");
+	private static final List<String> SPECIES = List.of(OAK, "aoa:english_oak", "aoa:silver_birch", "aoa:aspen",
+			"aoa:poplar");
 	private static final long SEED = 482917362L;
 	private static final long[] SEEDS = {SEED, 1, 2, 3, 42, -7, 9007199254740993L, Long.MIN_VALUE, Long.MAX_VALUE};
 	private static final double[] AGES = {0.25, 0.45, 0.65, 0.85, 1.0};
@@ -29,8 +32,9 @@ class BroadleafTest {
 	@Test
 	void replaysMatch() {
 		Examples.checkReplayAges(OAK, SEED);
-		Examples.checkReplayAges("aoa:birch", SEED);
-		Examples.checkReplayAges("aoa:tall_birch", SEED);
+		Examples.checkReplayAges("aoa:english_oak", SEED);
+		Examples.checkReplayAges("aoa:silver_birch", SEED);
+		Examples.checkReplayAges("aoa:aspen", SEED);
 		Examples.checkReplayAges("aoa:poplar", SEED);
 	}
 
@@ -112,27 +116,87 @@ class BroadleafTest {
 	}
 
 	@Test
-	void matureOaksAreWalkableUnderAndOldOnesWiderThanTall() {
-		int wider = 0;
-		for (long seed : SEEDS) {
-			assertTrue(oak(seed, 0.65, Map.of()).measures().get("clearance") >= 3, "seed " + seed);
-			GeneratedObject old = oak(seed, 1.0, Map.of());
-			if (old.measures().get("width") >= old.measures().get("height")) {
-				wider++;
+	void matureOaksAreWalkableUnder() {
+		for (String species : OAKS) {
+			for (long seed : SEEDS) {
+				assertTrue(generate(species, seed, 0.65).measures().get("clearance") >= 3, species + " seed " + seed);
 			}
 		}
-		assertTrue(wider > SEEDS.length / 2, "most old oaks are wider than tall");
+	}
+
+	@Test
+	void eachSpeciesKeepsItsCrownProportion() {
+		// The leaf crown's height over the tree's width, the median of many old trees: a ball, a dome, an upright
+		// ellipse, an ovoid and a column.
+		Map<String, double[]> bounds = Map.of(OAK, new double[] {0.7, 0.95}, "aoa:english_oak",
+				new double[] {0.35, 0.55}, "aoa:silver_birch", new double[] {1.6, 2.5}, "aoa:aspen",
+				new double[] {1.1, 1.6}, "aoa:poplar", new double[] {2.8, 4.5});
+		for (Map.Entry<String, double[]> entry : bounds.entrySet()) {
+			double[] ratios = new double[30];
+			for (int i = 0; i < ratios.length; i++) {
+				GeneratedObject tree = generate(entry.getKey(), SEED + i, 1.0);
+				int low = Integer.MAX_VALUE;
+				int high = Integer.MIN_VALUE;
+				for (Block block : tree.blocks()) {
+					if (block.role().equals("foliage")) {
+						low = Math.min(low, block.y());
+						high = Math.max(high, block.y());
+					}
+				}
+				ratios[i] = (high - low + 1.0) / tree.measures().get("width");
+			}
+			java.util.Arrays.sort(ratios);
+			double median = ratios[ratios.length / 2];
+			assertTrue(median >= entry.getValue()[0] && median <= entry.getValue()[1],
+					entry.getKey() + ": median crown proportion " + median);
+		}
+	}
+
+	@Test
+	void mostOldOaksHaveAtLeastTwoClefts() {
+		for (String species : OAKS) {
+			JsonObject json = bundled(species);
+			json.getAsJsonObject("parameters").getAsJsonObject("crown").add("clefts",
+					JsonParser.parseString("[0, 0]"));
+			Generator uncut = new Generator(Definitions.of(List.of(DefinitionReader.read(json, ""))));
+			int cleft = 0;
+			int trees = 0;
+			for (int i = 0; i < 20; i++) {
+				for (double age : new double[] {0.85, 1.0}) {
+					Set<Long> removed = leaves(uncut.generate(
+							new GenerationRequest(species, SEED + i, age, Map.of(), Form.STANDING, null)));
+					removed.removeAll(leaves(generate(species, SEED + i, age)));
+					// A cleft is a run of missing leaves; a single block is not one.
+					int clefts = 0;
+					Set<Long> rest = new HashSet<>(removed);
+					while (!rest.isEmpty()) {
+						Set<Long> run = reach(Set.of(rest.iterator().next()), removed);
+						rest.removeAll(run);
+						if (run.size() >= 6) {
+							clefts++;
+						}
+					}
+					trees++;
+					if (clefts >= 2) {
+						cleft++;
+					}
+				}
+			}
+			assertTrue(cleft >= trees * 0.8, species + ": " + cleft + " of " + trees + " old trees have two clefts");
+		}
 	}
 
 	@Test
 	void anOpenStandOaksLeavesStayHighEnoughToWalkUnder() {
 		Map<Double, Integer> lowest = Map.of(0.65, 3, 0.85, 3, 1.0, 4);
-		for (long seed : SEEDS) {
-			for (Map.Entry<Double, Integer> entry : lowest.entrySet()) {
-				for (Block block : oak(seed, entry.getKey(), Map.of()).blocks()) {
-					if (block.role().equals("foliage")) {
-						assertTrue(block.y() >= entry.getValue(),
-								"seed " + seed + " at " + entry.getKey() + ": leaf at y " + block.y());
+		for (String species : OAKS) {
+			for (long seed : SEEDS) {
+				for (Map.Entry<Double, Integer> entry : lowest.entrySet()) {
+					for (Block block : generate(species, seed, entry.getKey()).blocks()) {
+						if (block.role().equals("foliage")) {
+							assertTrue(block.y() >= entry.getValue(), species + " seed " + seed + " at "
+									+ entry.getKey() + ": leaf at y " + block.y());
+						}
 					}
 				}
 			}
@@ -141,7 +205,7 @@ class BroadleafTest {
 
 	@Test
 	void noLivingWoodShowsFromAbove() {
-		for (String species : List.of(OAK, "aoa:birch", "aoa:tall_birch", "aoa:poplar")) {
+		for (String species : SPECIES) {
 			for (int i = 0; i < 20; i++) {
 				for (double age : AGES) {
 					GeneratedObject object = generate(species, SEED + i, age);
@@ -161,55 +225,57 @@ class BroadleafTest {
 
 	@Test
 	void anOaksCrownSeenFromAboveIsOneBlobWithFewHoles() {
-		for (int i = 0; i < 20; i++) {
-			for (double age : new double[] {0.65, 0.85, 1.0}) {
-				Set<Long> columns = new HashSet<>();
-				for (Block block : generate(OAK, SEED + i, age).blocks()) {
-					if (block.role().equals("foliage")) {
-						columns.add(Geometry.key(block.x(), 0, block.z()));
-					}
-				}
-				int[] box = {Integer.MAX_VALUE, Integer.MIN_VALUE, Integer.MAX_VALUE, Integer.MIN_VALUE};
-				for (long key : columns) {
-					box[0] = Math.min(box[0], unpack(key, 42) - 1);
-					box[1] = Math.max(box[1], unpack(key, 42) + 1);
-					box[2] = Math.min(box[2], unpack(key, 0) - 1);
-					box[3] = Math.max(box[3], unpack(key, 0) + 1);
-				}
-				Set<Long> empty = new HashSet<>();
-				for (int x = box[0]; x <= box[1]; x++) {
-					for (int z = box[2]; z <= box[3]; z++) {
-						long key = Geometry.key(x, 0, z);
-						if (!columns.contains(key)) {
-							empty.add(key);
+		// Notches at the clefts open to the rim and are no holes; the wider English oak may enclose a few more gaps.
+		Map<String, Integer> most = Map.of(OAK, 2, "aoa:english_oak", 4);
+		for (String species : OAKS) {
+			for (int i = 0; i < 20; i++) {
+				for (double age : new double[] {0.65, 0.85, 1.0}) {
+					Set<Long> columns = new HashSet<>();
+					for (Block block : generate(species, SEED + i, age).blocks()) {
+						if (block.role().equals("foliage")) {
+							columns.add(Geometry.key(block.x(), 0, block.z()));
 						}
 					}
+					int[] box = {Integer.MAX_VALUE, Integer.MIN_VALUE, Integer.MAX_VALUE, Integer.MIN_VALUE};
+					for (long key : columns) {
+						box[0] = Math.min(box[0], unpack(key, 42) - 1);
+						box[1] = Math.max(box[1], unpack(key, 42) + 1);
+						box[2] = Math.min(box[2], unpack(key, 0) - 1);
+						box[3] = Math.max(box[3], unpack(key, 0) + 1);
+					}
+					Set<Long> empty = new HashSet<>();
+					for (int x = box[0]; x <= box[1]; x++) {
+						for (int z = box[2]; z <= box[3]; z++) {
+							long key = Geometry.key(x, 0, z);
+							if (!columns.contains(key)) {
+								empty.add(key);
+							}
+						}
+					}
+					String where = species + " seed " + (SEED + i) + " at " + age;
+					assertEquals(columns, reach(Set.of(columns.iterator().next()), columns),
+							where + ": crown in pieces");
+					int holes = empty.size() - reach(Set.of(Geometry.key(box[0], 0, box[2])), empty).size();
+					assertTrue(holes <= most.get(species), where + ": " + holes + " holes");
 				}
-				String where = "seed " + (SEED + i) + " at " + age;
-				assertEquals(columns, reach(Set.of(columns.iterator().next()), columns), where + ": crown in pieces");
-				int holes = empty.size() - reach(Set.of(Geometry.key(box[0], 0, box[2])), empty).size();
-				assertTrue(holes <= 2, where + ": " + holes + " holes");
 			}
 		}
 	}
 
 	@Test
 	void anOaksLeavesAreOneMassWithoutAFloatingTier() {
-		for (int i = 0; i < 20; i++) {
-			for (double age : AGES) {
-				Set<Long> leaves = new HashSet<>();
-				for (Block block : generate(OAK, SEED + i, age).blocks()) {
-					if (block.role().equals("foliage")) {
-						leaves.add(Geometry.key(block.x(), block.y(), block.z()));
+		for (String species : OAKS) {
+			for (int i = 0; i < 20; i++) {
+				for (double age : AGES) {
+					Set<Long> leaves = leaves(generate(species, SEED + i, age));
+					// A few leaves may sit apart on a limb under the crown; a tier would be dozens.
+					Set<Long> rest = new HashSet<>(leaves);
+					while (!rest.isEmpty()) {
+						Set<Long> mass = reach(Set.of(rest.iterator().next()), leaves);
+						rest.removeAll(mass);
+						assertTrue(mass.size() < 10 || mass.size() >= leaves.size() * 0.98, species + " seed "
+								+ (SEED + i) + " at " + age + ": a separate mass of " + mass.size() + " leaves");
 					}
-				}
-				// A few leaves may sit apart on a limb under the crown; a tier would be dozens.
-				Set<Long> rest = new HashSet<>(leaves);
-				while (!rest.isEmpty()) {
-					Set<Long> mass = reach(Set.of(rest.iterator().next()), leaves);
-					rest.removeAll(mass);
-					assertTrue(mass.size() < 10 || mass.size() >= leaves.size() * 0.98,
-							"seed " + (SEED + i) + " at " + age + ": a separate mass of " + mass.size() + " leaves");
 				}
 			}
 		}
@@ -226,7 +292,7 @@ class BroadleafTest {
 
 	@Test
 	void aFallingClearanceIsRejectedWithItsPath() {
-		JsonObject json = bundledOak();
+		JsonObject json = bundled(OAK);
 		json.getAsJsonObject("parameters").getAsJsonObject("crown").getAsJsonObject("clearance")
 				.add("open", JsonParser.parseString("[[0, 2], [1, 1]]"));
 		ObjectException e = assertThrows(ObjectException.class, () -> DefinitionReader.read(json, ""));
@@ -242,8 +308,9 @@ class BroadleafTest {
 		return Examples.BUNDLED.generate(new GenerationRequest(species, seed, age, Map.of(), Form.STANDING, null));
 	}
 
-	private static JsonObject bundledOak() {
-		try (var in = BroadleafTest.class.getResourceAsStream("/brutalvanilla/objects/definitions/oak.json")) {
+	private static JsonObject bundled(String species) {
+		String path = "/brutalvanilla/objects/definitions/" + species.substring(species.indexOf(':') + 1) + ".json";
+		try (var in = BroadleafTest.class.getResourceAsStream(path)) {
 			return JsonParser.parseReader(new InputStreamReader(Objects.requireNonNull(in), StandardCharsets.UTF_8))
 					.getAsJsonObject();
 		} catch (java.io.IOException e) {
@@ -271,6 +338,17 @@ class BroadleafTest {
 	/** The height where a limb leaves the trunk. */
 	private static int base(GeneratedObject object, Branch limb) {
 		return object.blocks().get(limb.blocks().getFirst()).y();
+	}
+
+	/** The cells of the foliage. */
+	private static Set<Long> leaves(GeneratedObject object) {
+		Set<Long> cells = new HashSet<>();
+		for (Block block : object.blocks()) {
+			if (block.role().equals("foliage")) {
+				cells.add(Geometry.key(block.x(), block.y(), block.z()));
+			}
+		}
+		return cells;
 	}
 
 	private static List<Integer> all(GeneratedObject object) {
