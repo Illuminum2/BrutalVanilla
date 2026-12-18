@@ -45,7 +45,7 @@ PIECES = {
     "trees": {"count": (4, 1, 4, 1)},
     "slope": {"rise": (2, 1, 6, 1), "length": (6, 2, 9, 1)},
     # Marks.BLOCKS: carpets that stand for a food or a place
-    **dict.fromkeys(["browse", "fruit", "roots", "ledge", "cover", "burrow", "den"],
+    **dict.fromkeys(["browse", "fruit", "roots", "insects", "seeds", "ledge", "cover", "burrow", "den"],
                     {"size": (5, 1, 9, 1), "distance": (0, 0, 8, 1)}),
 }
 
