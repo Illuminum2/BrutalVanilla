@@ -2,6 +2,9 @@ package brutalvanilla.objects;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -25,13 +28,17 @@ final class StiltGenerator {
 	/** How far a root strays from its golden-angle direction, in radians. */
 	private static final double ROOT_JITTER = 0.25;
 	/** How far a root turns sideways along its length, in radians. */
-	private static final double ROOT_BEND = 0.4;
+	private static final double ROOT_BEND = 0.2;
+	/** The smallest turn between two roots, in radians. */
+	private static final double ROOT_GAP = TreeGenerator.TAU / 10;
 	/** How often a crook steps towards the tree's lean rather than any side. */
 	private static final double LEAN_STEP = 0.65;
-	/** The leaf clump's underside, as a share of its radius. */
-	private static final double UNDERSIDE = 0.6;
-	/** The share of a clump's radius from which its rim may be ragged. */
-	private static final double SOLID = 0.5;
+	/** The main crown's radius over the trunk, as a share of the crown's radius. */
+	private static final double CROWN = 0.55;
+	/** The share of a clump's radius inside which no leaf is left out. */
+	private static final double SOLID = 0.6;
+	/** How much less often a leaf is left out on the crown's upper side than on its underside. */
+	private static final double UPPER_RAGGED = 0.3;
 	/** The stands a request may name; the tree is the same in each. */
 	private static final List<String> STANDS = List.of(ConiferParameters.OPEN, "sheltered_stand");
 	/** Path samples per block of a path's extent. */
@@ -51,16 +58,21 @@ final class StiltGenerator {
 		int crown = (int) Math.ceil(p.padHeight());
 		int height = Math.max(base + 2, (int) Math.round(p.height().at(age) * heightScale));
 		int trunkTop = Math.max(base, height - 1 - crown);
+		int highestRoot = base;
+		for (StiltParameters.RootGeneration generation : p.generations()) {
+			highestRoot = Math.max(highestRoot, base + generation.emerge().max());
+		}
 		double lean = Rng.of(seed, "lean").nextDouble() * TreeGenerator.TAU;
 
 		Tree tree = new Tree(definition, seed);
-		List<int[]> column = tree.trunk(p, base, trunkTop, lean);
+		List<int[]> column = tree.trunk(p, base, trunkTop, Math.max(trunkTop, highestRoot), lean);
 		tree.roots(p, age, base, trunkTop, column);
+		double padRadius = p.padRadius().at(age);
+		int[] top = column.get(trunkTop - base);
 		List<Pad> pads = new ArrayList<>();
-		int[] top = column.getLast();
-		pads.add(new Pad(TreeGenerator.TRUNK, top[0], trunkTop, top[1], p.padRadius().at(age)));
+		pads.add(new Pad(TreeGenerator.TRUNK, top[0], trunkTop + 0.5, top[1], Math.max(padRadius, CROWN * radius)));
 		tree.limbs(p, age, radius, base, trunkTop, height, lean, column, pads);
-		tree.leaves(p, age, height, pads);
+		tree.leaves(p, pads);
 
 		Map<String, Integer> measures = tree.geometry.measures();
 		measures.put("rise", base);
@@ -85,8 +97,16 @@ final class StiltGenerator {
 		}
 	}
 
-	/** A leaf clump around a point, carried by a branch. */
-	private record Pad(String branch, int x, int y, int z, double radius) {
+	/** A leaf clump around a point, carried by a branch; its height is the clump's centre. */
+	private record Pad(String branch, int x, double y, int z, double radius) {
+	}
+
+	/** A root as drawn for a seed, before it is checked against the roots that came before it. */
+	private record Root(String id, int order, double appear, int emerge, double spread, double angle, double bend) {
+	}
+
+	/** One wood block of a path, lying along the axis of the step that reached it. */
+	private record Step(int x, int y, int z, Orientation axis) {
 	}
 
 	/** The tree as it is built: its blocks, and each branch's blocks in the order the branches were made. */
@@ -105,25 +125,32 @@ final class StiltGenerator {
 
 		/**
 		 * The trunk from its base up; a crook steps one block sideways, mostly towards the lean, along a lying log.
-		 * Each crook is drawn for its height alone, so a taller tree keeps the trunk below.
+		 * Each crook is drawn for its height alone, so a taller tree keeps the trunk below. The column is followed
+		 * up to {@code limit} without wood above the trunk's top, so roots can be laid out before the trunk reaches
+		 * their height.
 		 *
 		 * @return the position {x, z} of the upright log at each height from the base
 		 */
-		List<int[]> trunk(StiltParameters p, int base, int trunkTop, double lean) {
+		List<int[]> trunk(StiltParameters p, int base, int trunkTop, int limit, double lean) {
 			Face leanFace = nearest(lean);
 			List<int[]> column = new ArrayList<>();
 			int x = 0;
 			int z = 0;
-			for (int y = base; y <= trunkTop; y++) {
+			for (int y = base; y <= limit; y++) {
 				column.add(new int[] {x, z});
-				add(x, y, z, "trunk", Orientation.Y, TreeGenerator.TRUNK);
+				if (y <= trunkTop) {
+					add(x, y, z, "trunk", Orientation.Y, TreeGenerator.TRUNK);
+				}
 				Rng rng = Rng.of(seed, "crook", y);
-				if (y > base && y < trunkTop && rng.chance(p.crook())) {
+				if (y > base && rng.chance(p.crook())) {
 					Face face = rng.chance(LEAN_STEP) ? leanFace : Face.HORIZONTAL[rng.range(0, 3)];
 					int nx = x + face.dx;
 					int nz = z + face.dz;
 					if (Math.abs(nx) <= p.wander() && Math.abs(nz) <= p.wander()) {
-						add(nx, y, nz, "trunk", face.dx != 0 ? Orientation.X : Orientation.Z, TreeGenerator.TRUNK);
+						if (y < trunkTop) {
+							add(nx, y, nz, "trunk", face.dx != 0 ? Orientation.X : Orientation.Z,
+									TreeGenerator.TRUNK);
+						}
 						x = nx;
 						z = nz;
 					}
@@ -134,12 +161,14 @@ final class StiltGenerator {
 
 		/**
 		 * Each root leaves the trunk at its height, arches out and down to the ground at its spread and goes on into
-		 * the bed. A root that has appeared but whose height the trunk has not reached yet shows nothing.
+		 * the bed. Roots are taken in the order they appear; one that would turn too close to an earlier root or lie
+		 * against it away from the trunk is never grown, so the roots stay single arches with air between them. A
+		 * root that has appeared but whose height the trunk has not reached yet shows nothing.
 		 */
 		void roots(StiltParameters p, double age, int base, int trunkTop, List<int[]> column) {
 			double angle0 = Rng.of(seed, "roots").nextDouble() * TreeGenerator.TAU;
-			int n = 0;
-			for (int k = 0; k < p.generations().size(); k++) {
+			List<Root> drawn = new ArrayList<>();
+			for (int k = 0, n = 0; k < p.generations().size(); k++) {
 				StiltParameters.RootGeneration generation = p.generations().get(k);
 				int count = Rng.of(seed, "generation", k).range(generation.count());
 				for (int j = 0; j < count; j++, n++) {
@@ -149,25 +178,51 @@ final class StiltGenerator {
 					double spread = rng.range(generation.spread());
 					double angle = angle0 + n * GOLDEN + rng.range(-ROOT_JITTER, ROOT_JITTER);
 					double bend = rng.range(-ROOT_BEND, ROOT_BEND);
-					if (age < appear) {
-						continue;
+					drawn.add(new Root("r" + k + "." + j, n, appear, emerge, spread, angle, bend));
+				}
+			}
+			drawn.sort(Comparator.comparingDouble(Root::appear).thenComparingInt(Root::order));
+			List<Root> grown = new ArrayList<>();
+			Set<Long> near = new HashSet<>();
+			for (Root root : drawn) {
+				if (root.appear() > age) {
+					break;
+				}
+				if (grown.stream().anyMatch(other -> TreeGenerator.angleBetween(other.angle(), root.angle())
+						< ROOT_GAP)) {
+					continue;
+				}
+				int[] start = column.get(root.emerge() - base);
+				List<Step> steps = trace(new int[] {start[0], root.emerge(), start[1]}, t -> {
+					double a = root.angle() + root.bend() * t;
+					return new double[] {start[0] + StrictMath.cos(a) * root.spread() * t,
+							root.emerge() * (1 - StrictMath.pow(t, p.arch())),
+							start[1] + StrictMath.sin(a) * root.spread() * t};
+				}, root.spread() + root.emerge());
+				Step foot = steps.getLast();
+				for (int down = 1; down <= p.rootDepth(); down++) {
+					steps.add(new Step(foot.x(), -down, foot.z(), Orientation.Y));
+				}
+				List<Step> free = steps.stream()
+						.filter(s -> Math.max(Math.abs(s.x() - start[0]), Math.abs(s.z() - start[1])) > 1).toList();
+				if (free.stream().anyMatch(s -> near.contains(Geometry.key(s.x(), s.y(), s.z())))) {
+					continue;
+				}
+				grown.add(root);
+				for (Step s : free) {
+					for (int dx = -1; dx <= 1; dx++) {
+						for (int dy = -1; dy <= 1; dy++) {
+							for (int dz = -1; dz <= 1; dz++) {
+								near.add(Geometry.key(s.x() + dx, s.y() + dy, s.z() + dz));
+							}
+						}
 					}
-					String id = "r" + k + "." + j;
-					branches.put(id, new ArrayList<>());
-					if (emerge > trunkTop) {
-						continue;
-					}
-					int[] start = column.get(emerge - base);
-					int[] foot = path(id, "root", new int[] {start[0], emerge, start[1]}, t -> {
-						double a = angle + bend * t;
-						return new double[] {start[0] + StrictMath.cos(a) * spread * t,
-								emerge * (1 - StrictMath.pow(t, p.arch())), start[1] + StrictMath.sin(a) * spread * t};
-					}, spread + emerge);
-					for (int down = 1; down <= p.rootDepth(); down++) {
-						add(foot[0], -down, foot[2], "root", Orientation.Y, id);
-					}
+				}
+				branches.put(root.id(), new ArrayList<>());
+				if (root.emerge() <= trunkTop) {
+					place(root.id(), "root", steps);
 					if (p.buttress()) {
-						buttress(id);
+						buttress(root.id());
 					}
 				}
 			}
@@ -185,13 +240,15 @@ final class StiltGenerator {
 
 		/**
 		 * Limbs from the lowest up, one per height, turning by the golden angle. A limb rises as it reaches out and
-		 * levels off, or sinks at its tip by the droop; its clump sits at the tip.
+		 * levels off, or sinks at its tip by the droop; its clump sits at the tip. A limb reaches no further than its
+		 * clump can fuse with the crown over the trunk.
 		 */
 		void limbs(StiltParameters p, double age, double radius, int base, int trunkTop, int height, double lean,
 				List<int[]> column, List<Pad> pads) {
 			double rotation = Rng.of(seed, "limbs").nextDouble() * TreeGenerator.TAU;
 			double shed = base + p.shed().at(age) * (trunkTop - base);
 			double padRadius = p.padRadius().at(age);
+			double crown = pads.getFirst().radius();
 			int y = base + Rng.of(seed, "first limb").range(p.firstLimb());
 			for (int i = 0; y < trunkTop; i++) {
 				Rng rng = Rng.of(seed, "limb", i);
@@ -202,66 +259,72 @@ final class StiltGenerator {
 				double padScale = rng.range(0.8, 1.15);
 				String id = "b" + i;
 				branches.put(id, new ArrayList<>());
-				double length = reach * radius * p.profile().at((double) (y - base) / Math.max(1, trunkTop - base));
+				double pad = padRadius * padScale;
+				double length = Math.min(crown + 0.7 * pad,
+						reach * radius * p.profile().at((double) (y - base) / Math.max(1, trunkTop - base)));
 				if (y >= shed && length >= 1) {
 					int[] start = column.get(y - base);
 					int y0 = y;
 					double gain = Math.clamp(tipY - y0, 0, height - 2 - y0);
-					int[] tip = path(id, "branch", new int[] {start[0], y0, start[1]}, t -> {
+					List<Step> steps = trace(new int[] {start[0], y0, start[1]}, t -> {
 						double out = length * t;
 						return new double[] {start[0] + StrictMath.cos(angle) * out,
 								y0 + gain * (1 - (1 - t) * (1 - t)) - p.droop() * t * t * t,
 								start[1] + StrictMath.sin(angle) * out};
 					}, length + gain + p.droop());
-					pads.add(new Pad(id, tip[0], tip[1], tip[2], padRadius * padScale));
+					place(id, "branch", steps);
+					Step tip = steps.getLast();
+					pads.add(new Pad(id, tip.x(), tip.y() + 0.5, tip.z(), pad));
 				}
 				y += spacing;
 			}
 		}
 
 		/**
-		 * Clumps are flattened domes over their branch with a narrower underside and, where the species hangs, a
-		 * ragged rim below; a cell belongs to the first clump that reaches it. Only cells joined to wood through other
-		 * leaves are kept, so nothing floats.
+		 * The crown is the union of rounded clumps, the one over the trunk and one at each limb's tip, flattened to
+		 * the species' height and made lumpy by a coarse noise. Leaves near a clump's surface are left out now and
+		 * then, mostly underneath, and a few leaves hang below the underside. A leaf belongs to the clump it lies
+		 * deepest in. Only leaves joined to wood through other leaves are kept, so nothing floats.
 		 */
-		void leaves(StiltParameters p, double age, int height, List<Pad> pads) {
-			double hang = p.hang().at(age);
-			double tall = p.padHeight() + 0.5;
+		void leaves(StiltParameters p, List<Pad> pads) {
 			Map<Long, String> owner = new LinkedHashMap<>();
+			Map<Long, Double> depth = new HashMap<>();
 			Map<Long, int[]> cells = new LinkedHashMap<>();
 			for (Pad pad : pads) {
-				int reach = (int) Math.ceil(pad.radius);
-				for (int dy = -1 - (int) Math.ceil(hang); dy <= Math.ceil(p.padHeight()); dy++) {
-					for (int dx = -reach; dx <= reach; dx++) {
-						for (int dz = -reach; dz <= reach; dz++) {
-							int x = pad.x + dx;
-							int y = pad.y + dy;
-							int z = pad.z + dz;
-							double out = StrictMath.sqrt(dx * dx + dz * dz) / Math.max(0.5, pad.radius);
-							double extent;
-							if (dy >= 0) {
-								extent = StrictMath.sqrt(out * out + (dy / tall) * (dy / tall));
-							} else if (dy == -1 && out <= UNDERSIDE) {
-								extent = out / UNDERSIDE;
-							} else if (-1 - dy < hang && out > UNDERSIDE && out <= 1) {
-								extent = out;
-							} else {
+				double tall = Math.min(pad.radius(), p.padHeight() + 0.5);
+				int across = (int) Math.ceil(pad.radius() * (1 + p.lumps()));
+				int up = (int) Math.ceil(tall * (1 + p.lumps()));
+				for (int y = (int) Math.floor(pad.y()) - up; y <= (int) Math.ceil(pad.y()) + up; y++) {
+					for (int x = pad.x() - across; x <= pad.x() + across; x++) {
+						for (int z = pad.z() - across; z <= pad.z() + across; z++) {
+							if (y < 0 || geometry.occupied(x, y, z)) {
 								continue;
 							}
-							if (extent > 1 || y < 0 || y >= height || geometry.occupied(x, y, z)) {
+							double dx = (x - pad.x()) / pad.radius();
+							double dz = (z - pad.z()) / pad.radius();
+							double dy = (y - pad.y()) / tall;
+							double bump = 1 + p.lumps() * (2 * Rng.of(seed, "lump", Math.floorDiv(x, 2),
+									Math.floorDiv(y, 2), Math.floorDiv(z, 2)).nextDouble() - 1);
+							double extent = StrictMath.sqrt(dx * dx + dy * dy + dz * dz) / bump;
+							if (extent > 1) {
 								continue;
 							}
 							double rim = (extent - SOLID) / (1 - SOLID);
-							if (rim > 0 && Rng.of(seed, "leaf", x, y, z).chance(p.ragged() * rim)) {
+							double ragged = p.ragged() * rim * (y < pad.y() ? 1 : UPPER_RAGGED);
+							if (rim > 0 && Rng.of(seed, "leaf", x, y, z).chance(ragged)) {
 								continue;
 							}
 							long key = Geometry.key(x, y, z);
-							owner.putIfAbsent(key, pad.branch);
+							if (extent < depth.getOrDefault(key, Double.MAX_VALUE)) {
+								depth.put(key, extent);
+								owner.put(key, pad.branch());
+							}
 							cells.putIfAbsent(key, new int[] {x, y, z});
 						}
 					}
 				}
 			}
+			hang(p, owner, cells);
 			ArrayDeque<int[]> open = new ArrayDeque<>();
 			Set<Long> kept = new LinkedHashSet<>();
 			for (Map.Entry<Long, int[]> cell : cells.entrySet()) {
@@ -295,15 +358,40 @@ final class StiltGenerator {
 			}
 		}
 
+		/** Now and then a short strand of leaves hangs from a leaf with air below it. */
+		private void hang(StiltParameters p, Map<Long, String> owner, Map<Long, int[]> cells) {
+			Map<Long, int[]> strands = new LinkedHashMap<>();
+			for (Map.Entry<Long, int[]> cell : cells.entrySet()) {
+				int[] c = cell.getValue();
+				if (cells.containsKey(Geometry.key(c[0], c[1] - 1, c[2]))) {
+					continue;
+				}
+				Rng rng = Rng.of(seed, "hang", c[0], c[1], c[2]);
+				if (!rng.chance(p.hangChance())) {
+					continue;
+				}
+				int length = rng.range(p.hangLength());
+				for (int y = c[1] - 1; y >= Math.max(0, c[1] - length); y--) {
+					long key = Geometry.key(c[0], y, c[2]);
+					if (geometry.occupied(c[0], y, c[2]) || cells.containsKey(key)) {
+						break;
+					}
+					strands.putIfAbsent(key, new int[] {c[0], y, c[2]});
+					owner.putIfAbsent(key, owner.get(cell.getKey()));
+				}
+			}
+			cells.putAll(strands);
+		}
+
 		/**
-		 * Wood along a curve from the block {@code from}, sampled finely and joined face to face. Each step goes along
-		 * one axis: sideways first on the way down, so a root bows outwards, and upwards first on the way up, so a
-		 * limb climbs before it levels. Taken positions are passed through.
+		 * The blocks along a curve from the block {@code from}, sampled finely and joined face to face. Each step goes
+		 * along one axis: sideways first on the way down, so a root bows outwards, and upwards first on the way up,
+		 * so a limb climbs before it levels.
 		 *
 		 * @param extent the curve's rough length in blocks, which sets the sampling
-		 * @return the last position reached
 		 */
-		private int[] path(String branch, String slot, int[] from, DoubleFunction<double[]> curve, double extent) {
+		private static List<Step> trace(int[] from, DoubleFunction<double[]> curve, double extent) {
+			List<Step> steps = new ArrayList<>();
 			int[] at = from.clone();
 			int samples = (int) Math.ceil(extent * SAMPLES) + 1;
 			for (int s = 1; s <= samples; s++) {
@@ -320,17 +408,21 @@ final class StiltGenerator {
 					} else if (Math.abs(dx) >= Math.abs(dz) && dx != 0) {
 						at[0] += Integer.signum(dx);
 						axis = Orientation.X;
-					} else if (dz != 0) {
+					} else {
 						at[2] += Integer.signum(dz);
 						axis = Orientation.Z;
-					} else {
-						at[1] += Integer.signum(dy);
-						axis = Orientation.Y;
 					}
-					add(at[0], at[1], at[2], slot, axis, branch);
+					steps.add(new Step(at[0], at[1], at[2], axis));
 				}
 			}
-			return at;
+			return steps;
+		}
+
+		/** Lays wood along steps; taken positions are passed through. */
+		private void place(String branch, String slot, List<Step> steps) {
+			for (Step step : steps) {
+				add(step.x(), step.y(), step.z(), slot, step.axis(), branch);
+			}
 		}
 
 		/** Adds a wood block of a slot; below the ground it offers no surface. */

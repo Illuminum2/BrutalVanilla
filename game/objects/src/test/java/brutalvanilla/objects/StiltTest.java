@@ -14,6 +14,7 @@ import java.io.InputStreamReader;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayDeque;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -36,7 +37,7 @@ class StiltTest {
 
 	@Test
 	void theTrunkStandsOnRootsThatReachIntoTheBed() {
-		int[] heights = {7, 11, 13};
+		int[] heights = {7, 11, 14};
 		for (int i = 0; i < AGES.length; i++) {
 			assertEquals(heights[i], mangrove(SEED, AGES[i]).measures().get("height"), "height at " + AGES[i]);
 		}
@@ -50,14 +51,44 @@ class StiltTest {
 				assertEquals(rise, trunk.stream().mapToInt(Block::y).min().orElseThrow());
 				List<Branch> roots = tree.tree().branches().stream().filter(branch -> branch.id().startsWith("r"))
 						.toList();
-				assertTrue(roots.size() >= 3, roots.size() + " roots at " + age);
+				int fewest = age < 0.5 ? 2 : age < 1 ? 3 : 4;
+				assertTrue(roots.size() >= fewest && roots.size() <= 7, roots.size() + " roots at " + age);
 				for (Branch root : roots) {
 					assertTrue(root.blocks().stream().anyMatch(i -> tree.blocks().get(i).y() == -1),
 							root.id() + " reaches the bed");
 					assertTrue(root.blocks().stream().allMatch(i -> tree.blocks().get(i).role().equals("root")));
 				}
+				assertRootsApart(tree, roots);
 			}
 		}
+	}
+
+	/** Away from the trunk no root block touches another root's, not even at an edge or a corner. */
+	private static void assertRootsApart(GeneratedObject tree, List<Branch> roots) {
+		Map<Long, String> owner = new HashMap<>();
+		for (Branch root : roots) {
+			for (Block b : awayFromTheTrunk(tree, root)) {
+				owner.put(Geometry.key(b.x(), b.y(), b.z()), root.id());
+			}
+		}
+		for (Branch root : roots) {
+			for (Block b : awayFromTheTrunk(tree, root)) {
+				for (int dx = -1; dx <= 1; dx++) {
+					for (int dy = -1; dy <= 1; dy++) {
+						for (int dz = -1; dz <= 1; dz++) {
+							String other = owner.get(Geometry.key(b.x() + dx, b.y() + dy, b.z() + dz));
+							assertTrue(other == null || other.equals(root.id()), root.id() + " touches " + other);
+						}
+					}
+				}
+			}
+		}
+	}
+
+	/** A root's blocks more than two blocks out from the origin, beyond where the trunk can wander. */
+	private static List<Block> awayFromTheTrunk(GeneratedObject tree, Branch root) {
+		return root.blocks().stream().map(tree.blocks()::get)
+				.filter(b -> Math.max(Math.abs(b.x()), Math.abs(b.z())) > 2).toList();
 	}
 
 	@Test
