@@ -198,24 +198,26 @@ wider than it is tall. `fallen` works as for the conifer.
 
 | Parameter | |
 |---|---|
-| `growth` | as for the conifer: `[{age, height, radius}]`, height to the top of the highest plate, radius of a plate |
-| `stands` | limb reach factor per stand; `open` is required |
+| `growth` | as for the conifer: `[{age, height, radius}]`, height to the top of the disc, the disc's least radius |
+| `stands` | limb reach and disc radius factor per stand; `open` is required |
 | `trunk.lean` | range: the trunk's sideways offset at the fork per block of its height |
 | `trunk.fork` | range: where the trunk forks, as a share of the old height |
-| `limbs.count` | integer range, at most 4: limbs from the fork, one per trunk face |
-| `limbs.reach` | range: a limb end's distance from the fork, as a share of the old plate radius |
-| `limbs.drop` | integer range: blocks a limb's end sits below the highest one |
-| `limbs.leader` | whether a leader climbs from the fork to a plate at the canopy's centre |
-| `limbs.spur_age`, `limbs.spur_chance` | from which age, and how often, a limb carries a spur to a second, smaller plate |
-| `plates.thickness` | integer range, 1–3: a plate's layers |
-| `plates.size` | range: a plate's radius as a share of the radius by age |
-| `plates.dome` | blocks each layer draws in from the layer below |
-| `plates.ragged` | how far a plate's edge draws in between its lobes, as a share of its radius |
+| `limbs.count` | integer range, at most 6: limbs fanning from the fork, spread evenly around it |
+| `limbs.reach` | range, 0–1: a limb end's distance from the fork, as a share of the old disc radius |
+| `disc.pull` | 0–1: how far the disc's centre moves from the limb ends' centroid towards the fork |
+| `disc.bays` | 0–3: the deepest bay in the disc's rim, in blocks |
+| `disc.tilt` | 0–1: the chance that the disc's top steps up across one side instead of rising in the middle |
+| `disc.hang` | 0–1: the chance that a rim block of a broad disc has a single leaf hanging under it |
 
-The acacia has a leaning trunk that forks into a few limbs, each ending in a
-flat plate of leaves. The old tree's skeleton is drawn once per seed and a
-younger tree shows the part below its height, so it keeps its trunk and limbs
-as it grows. `fallen` works as for the conifer.
+The acacia is an umbrella thorn: a short leaning trunk forks low into limbs
+that fan up and out under one thin, nearly round disc of leaves, much wider
+than the tree is tall. Each limb ends just under the disc and sends two twigs
+along its underside towards its neighbours. The disc is flat underneath, two
+layers thick with a one-layer rim, and rises by a block towards the middle
+(or across one side when tilted). The old tree's skeleton is drawn once per
+seed and a younger tree shows the part below its height, so it keeps its
+trunk and limbs as it grows; a young tree is a small flat-topped tuft on one
+stem. `fallen` works as for the conifer.
 
 ### tree / stilt
 

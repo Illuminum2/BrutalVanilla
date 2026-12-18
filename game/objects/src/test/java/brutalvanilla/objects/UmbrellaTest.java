@@ -22,7 +22,7 @@ import java.util.Set;
 import java.util.function.Consumer;
 import org.junit.jupiter.api.Test;
 
-/** The umbrella shape through the acacia: a kept skeleton, connected wood, plates on the limbs, an open underside. */
+/** The umbrella shape through the acacia: a kept skeleton, connected wood, one round disc, an open underside. */
 class UmbrellaTest {
 	private static final long SEED = 482917362L;
 	private static final long[] SEEDS = {SEED, 1, 2, 3, 42, -7, 9007199254740993L, Long.MIN_VALUE, Long.MAX_VALUE};
@@ -82,7 +82,7 @@ class UmbrellaTest {
 			int height = old.measures().get("height");
 			assertTrue(height >= 9 && height <= 12, "old height " + height + ", seed " + seed);
 			assertTrue(old.measures().get("width") > height, "wider than tall, seed " + seed);
-			assertTrue(old.measures().get("clearance") >= 5, "walkable under the plates, seed " + seed);
+			assertTrue(old.measures().get("clearance") >= 5, "walkable under the disc, seed " + seed);
 		}
 		GeneratedObject shoot = acacia(SEED, 0.0, Map.of());
 		assertEquals(List.of(new Block(0, 0, 0, "foliage", Orientation.NONE)), shoot.blocks());
@@ -100,31 +100,99 @@ class UmbrellaTest {
 	}
 
 	@Test
-	void fromAboveTheOldCanopyIsOnePiece() {
+	void fromAboveTheCanopyIsOneRoundDiscWithoutHoles() {
 		for (long seed : SEEDS) {
-			for (double age : new double[] {0.75, 0.85, 1.0}) {
+			for (double age : new double[] {0.65, 0.85, 1.0}) {
+				String where = ", seed " + seed + " at " + age;
 				GeneratedObject acacia = acacia(seed, age, Map.of());
 				Set<Long> shade = new HashSet<>();
+				int minX = Integer.MAX_VALUE;
+				int maxX = Integer.MIN_VALUE;
+				int minZ = Integer.MAX_VALUE;
+				int maxZ = Integer.MIN_VALUE;
+				double sumX = 0;
+				double sumZ = 0;
 				for (int index : acacia.tree().foliage()) {
 					Block leaf = acacia.blocks().get(index);
-					shade.add(Geometry.key(leaf.x(), 0, leaf.z()));
+					if (shade.add(Geometry.key(leaf.x(), 0, leaf.z()))) {
+						sumX += leaf.x();
+						sumZ += leaf.z();
+					}
+					minX = Math.min(minX, leaf.x());
+					maxX = Math.max(maxX, leaf.x());
+					minZ = Math.min(minZ, leaf.z());
+					maxZ = Math.max(maxZ, leaf.z());
 				}
 				Block first = acacia.blocks().get(acacia.tree().foliage().getFirst());
-				assertEquals(shade, reach(shade, first.x(), 0, first.z()), "one canopy, seed " + seed
-						+ " at " + age);
+				assertEquals(shade, reach(shade, first.x(), 0, first.z()), "one piece" + where);
+
+				// A hole is an open cell in the bounding box that no open path reaches from the box's border.
+				Set<Long> open = new HashSet<>();
+				for (int x = minX - 1; x <= maxX + 1; x++) {
+					for (int z = minZ - 1; z <= maxZ + 1; z++) {
+						if (!shade.contains(Geometry.key(x, 0, z))) {
+							open.add(Geometry.key(x, 0, z));
+						}
+					}
+				}
+				assertEquals(open, reach(open, minX - 1, 0, minZ - 1), "no holes" + where);
+
+				double ratio = (maxX - minX + 1.0) / (maxZ - minZ + 1.0);
+				assertTrue(ratio >= 0.75 && ratio <= 1.33, "round, width to depth " + ratio + where);
+				double centreX = sumX / shade.size();
+				double centreZ = sumZ / shade.size();
+				double radius = 0;
+				for (int index : acacia.tree().foliage()) {
+					Block leaf = acacia.blocks().get(index);
+					radius = Math.max(radius, Math.hypot(leaf.x() - centreX, leaf.z() - centreZ) + 0.5);
+				}
+				double filled = shade.size() / (Math.PI * radius * radius);
+				assertTrue(filled >= 0.7, "fills its circle, " + filled + where);
+			}
+		}
+	}
+
+	@Test
+	void noWoodShowsFromAboveAndTheLimbsShowFromTheSide() {
+		for (long seed : SEEDS) {
+			for (double age : AGES) {
+				GeneratedObject acacia = acacia(seed, age, Map.of());
+				Map<Long, Integer> canopyTop = new HashMap<>();
+				for (int index : acacia.tree().foliage()) {
+					Block leaf = acacia.blocks().get(index);
+					canopyTop.merge(Geometry.key(leaf.x(), 0, leaf.z()), leaf.y(), Math::max);
+				}
+				for (Block block : acacia.blocks()) {
+					if (block.role().equals("wood")) {
+						assertTrue(canopyTop.getOrDefault(Geometry.key(block.x(), 0, block.z()), -1) > block.y(),
+								"wood under leaves at " + block + ", seed " + seed + " at " + age);
+					}
+				}
+			}
+			GeneratedObject old = acacia(seed, 1.0, Map.of());
+			int clearance = old.measures().get("clearance");
+			long limbs = old.tree().branches().stream().filter(branch -> branch.id().startsWith("b0.")).count();
+			assertTrue(limbs >= 3 && limbs <= 5, limbs + " limbs, seed " + seed);
+			for (Branch branch : old.tree().branches()) {
+				if (branch.id().startsWith("b0.")) {
+					long below = branch.blocks().stream().filter(index -> old.blocks().get(index).y() < clearance)
+							.count();
+					assertTrue(below >= 2, branch.id() + " shows under the disc, seed " + seed);
+				}
 			}
 		}
 	}
 
 	@Test
 	void invalidParametersNameTheirPath() {
-		expect(json -> limbs(json).add("count", JsonParser.parseString("[2, 5]")), "parameters.limbs.count[1]");
+		expect(json -> limbs(json).add("count", JsonParser.parseString("[3, 7]")), "parameters.limbs.count[1]");
 		expect(json -> json.getAsJsonObject("parameters").getAsJsonObject("stands").remove("open"),
 				"parameters.stands.open");
 		expect(json -> limbs(json).addProperty("spread", 1), "parameters.limbs.spread");
-		expect(json -> json.getAsJsonObject("parameters").getAsJsonObject("plates").addProperty("ragged", 2),
-				"parameters.plates.ragged");
-		expect(json -> limbs(json).addProperty("spur_chance", -0.1), "parameters.limbs.spur_chance");
+		expect(json -> json.getAsJsonObject("parameters").getAsJsonObject("disc").addProperty("bays", 4),
+				"parameters.disc.bays");
+		expect(json -> json.getAsJsonObject("parameters").getAsJsonObject("disc").remove("pull"),
+				"parameters.disc.pull");
 	}
 
 	private static JsonObject limbs(JsonObject json) {
@@ -195,7 +263,7 @@ class UmbrellaTest {
 	private static boolean nearWood(GeneratedObject object, Block leaf, int distance) {
 		for (Block block : object.blocks()) {
 			if (block.role().equals("wood") && Math.abs(block.x() - leaf.x()) <= distance
-					&& Math.abs(block.z() - leaf.z()) <= distance && Math.abs(block.y() - leaf.y()) <= 2) {
+					&& Math.abs(block.z() - leaf.z()) <= distance && Math.abs(block.y() - leaf.y()) <= 3) {
 				return true;
 			}
 		}

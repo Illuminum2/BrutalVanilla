@@ -8,26 +8,20 @@ import java.util.Set;
 /**
  * The parameters of an umbrella tree ({@code tree}, {@code umbrella}); see the README for each field.
  *
- * @param height height in blocks by age, to the top of the highest plate
- * @param radius a plate's radius in blocks by age
- * @param stands the limbs' reach factor for each stand; {@code open} is the default
+ * @param height height in blocks by age, to the top of the disc
+ * @param radius the disc's least radius in blocks by age
+ * @param stands the limbs' reach and the disc's radius factor for each stand; {@code open} is the default
  * @param lean the trunk's sideways offset at the fork per block of its height
  * @param fork where the trunk forks, as a fraction of the old height
  * @param limbs limbs from the fork
- * @param reach how far a limb's end lies from the fork, as a fraction of the old plate radius
- * @param drop blocks a limb's end sits below the highest one
- * @param leader whether a leader climbs from the fork to a plate at the canopy's centre
- * @param spurAge the age from which a limb may carry a spur to a second, smaller plate
- * @param spurChance the chance that a limb carries a spur
- * @param thickness a plate's layers
- * @param size a plate's radius as a fraction of the radius by age
- * @param dome blocks each layer of a plate draws in from the layer below
- * @param ragged how far a plate's edge draws in between its lobes, as a fraction of its radius
+ * @param reach how far a limb's end lies from the fork, as a fraction of the old disc radius
+ * @param pull how far the disc's centre moves from the limb ends' centroid towards the fork, 0 to 1
+ * @param bays the deepest bay in the disc's rim, in blocks
+ * @param tilt the chance that the disc's top steps up across one side instead of rising in the middle
+ * @param hang the chance that a rim block has a single leaf hanging under it
  */
 public record UmbrellaParameters(Curve height, Curve radius, Map<String, Double> stands, Range lean, Range fork,
-		IntRange limbs, Range reach, IntRange drop, boolean leader, double spurAge, double spurChance,
-		IntRange thickness, Range size, double dome, double ragged)
-		implements ShapeParameters {
+		IntRange limbs, Range reach, double pull, double bays, double tilt, double hang) implements ShapeParameters {
 
 	/** The stand of the open form, used for an empty environment. */
 	public static final String OPEN = "open";
@@ -37,7 +31,7 @@ public record UmbrellaParameters(Curve height, Curve radius, Map<String, Double>
 	}
 
 	static UmbrellaParameters read(Fields f, JsonObject json, String path) {
-		f.only(json, path, Set.of("growth", "stands", "trunk", "limbs", "plates"));
+		f.only(json, path, Set.of("growth", "stands", "trunk", "limbs", "disc"));
 
 		Growth growth = Growth.read(f, f.required(json, "growth", path), Fields.at(path, "growth"));
 
@@ -59,26 +53,19 @@ public record UmbrellaParameters(Curve height, Curve radius, Map<String, Double>
 
 		String limbsPath = Fields.at(path, "limbs");
 		JsonObject limbs = f.object(f.required(json, "limbs", path), limbsPath);
-		f.only(limbs, limbsPath, Set.of("count", "reach", "drop", "leader", "spur_age", "spur_chance"));
-		// Each limb leaves the fork through its own trunk face, so there are at most four.
-		IntRange count = f.intRange(f.required(limbs, "count", limbsPath), Fields.at(limbsPath, "count"), 1, 4);
-		Range reach = f.range(f.required(limbs, "reach", limbsPath), Fields.at(limbsPath, "reach"), 0, 3);
-		IntRange drop = f.intRange(f.required(limbs, "drop", limbsPath), Fields.at(limbsPath, "drop"), 0, 8);
-		boolean leader = f.bool(f.required(limbs, "leader", limbsPath), Fields.at(limbsPath, "leader"));
-		double spurAge = f.number(f.required(limbs, "spur_age", limbsPath), Fields.at(limbsPath, "spur_age"), 0, 1);
-		double spurChance = f.number(f.required(limbs, "spur_chance", limbsPath), Fields.at(limbsPath,
-				"spur_chance"), 0, 1);
+		f.only(limbs, limbsPath, Set.of("count", "reach"));
+		IntRange count = f.intRange(f.required(limbs, "count", limbsPath), Fields.at(limbsPath, "count"), 1, 6);
+		Range reach = f.range(f.required(limbs, "reach", limbsPath), Fields.at(limbsPath, "reach"), 0, 1);
 
-		String platesPath = Fields.at(path, "plates");
-		JsonObject plates = f.object(f.required(json, "plates", path), platesPath);
-		f.only(plates, platesPath, Set.of("thickness", "size", "dome", "ragged"));
-		IntRange thickness = f.intRange(f.required(plates, "thickness", platesPath),
-				Fields.at(platesPath, "thickness"), 1, 3);
-		Range size = f.range(f.required(plates, "size", platesPath), Fields.at(platesPath, "size"), 0.25, 2);
-		double dome = f.number(f.required(plates, "dome", platesPath), Fields.at(platesPath, "dome"), 0, 3);
-		double ragged = f.number(f.required(plates, "ragged", platesPath), Fields.at(platesPath, "ragged"), 0, 1);
+		String discPath = Fields.at(path, "disc");
+		JsonObject disc = f.object(f.required(json, "disc", path), discPath);
+		f.only(disc, discPath, Set.of("pull", "bays", "tilt", "hang"));
+		double pull = f.number(f.required(disc, "pull", discPath), Fields.at(discPath, "pull"), 0, 1);
+		double bays = f.number(f.required(disc, "bays", discPath), Fields.at(discPath, "bays"), 0, 3);
+		double tilt = f.number(f.required(disc, "tilt", discPath), Fields.at(discPath, "tilt"), 0, 1);
+		double hang = f.number(f.required(disc, "hang", discPath), Fields.at(discPath, "hang"), 0, 1);
 
-		return new UmbrellaParameters(growth.height(), growth.radius(), stands, lean, fork, count, reach, drop,
-				leader, spurAge, spurChance, thickness, size, dome, ragged);
+		return new UmbrellaParameters(growth.height(), growth.radius(), stands, lean, fork, count, reach, pull, bays,
+				tilt, hang);
 	}
 }
