@@ -1,22 +1,239 @@
 package brutalvanilla.objects;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayDeque;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 
-/** The rainforest shape: registered, not built yet. */
+/** The rainforest shape with the jungle tree: sizes by age, kept trunk and limbs, carried foliage, a data variant. */
 class RainforestTest {
+	private static final String JUNGLE = "aoa:jungle_tree";
+	private static final long SEED = 482917362L;
+	private static final long[] SEEDS = {SEED, 1, 2, 3, 42, -7, 9007199254740993L, Long.MIN_VALUE, Long.MAX_VALUE};
+	private static final double[] AGES = {0.1, 0.25, 0.45, 0.65, 0.85, 1.0};
+	private static final Generator BUNDLED = new Generator(Definitions.bundled());
+
 	@Test
-	void theShapeIsRegisteredButNotBuilt() {
-		String json = "{\"version\": 1, \"id\": \"test:rainforest\", \"family\": \"tree\", "
-				+ "\"shape\": \"rainforest\", \"parameters\": {}}";
-		Definition definition = DefinitionReader.read(JsonParser.parseString(json), "");
-		Generator generator = new Generator(Definitions.of(List.of(definition)));
-		ObjectException e = assertThrows(ObjectException.class,
-				() -> generator.generate(GenerationRequest.of("test:rainforest", 1, 0.65)));
-		assertEquals(ObjectException.UNSUPPORTED_SHAPE, e.code());
+	void replays() {
+		Examples.checkReplayAges(JUNGLE, SEED);
+	}
+
+	@Test
+	void aPoleGrowsIntoACanopyTreeAndThenAnEmergentGiant() {
+		for (long seed : SEEDS) {
+			GeneratedObject young = tree(seed, 0.25, Map.of());
+			GeneratedObject mature = tree(seed, 0.65, Map.of());
+			GeneratedObject old = tree(seed, 1.0, Map.of());
+			assertTrue(between(young.measures().get("height"), 6, 10), "young height, seed " + seed);
+			assertTrue(young.measures().get("width") <= 7, "young width, seed " + seed);
+			assertTrue(between(mature.measures().get("height"), 18, 24), "mature height, seed " + seed);
+			assertTrue(between(mature.measures().get("width"), 11, 22), "mature width, seed " + seed);
+			assertTrue(between(old.measures().get("height"), 28, 34), "old height, seed " + seed);
+			assertTrue(between(old.measures().get("width"), 17, 28), "old width, seed " + seed);
+			assertTrue(old.blocks().size() < 800, "old block count " + old.blocks().size() + ", seed " + seed);
+		}
+		GeneratedObject shoot = tree(SEED, 0.0, Map.of());
+		assertEquals(List.of(new Block(0, 0, 0, "foliage", Orientation.NONE)), shoot.blocks());
+	}
+
+	@Test
+	void onlyOldGiantsGetAThickBaseAndOnlyOldTreesRootFins() {
+		for (long seed : SEEDS) {
+			GeneratedObject mature = tree(seed, 0.65, Map.of());
+			assertEquals(1, logsAt(mature, 1), "mature trunk at y = 1, seed " + seed);
+			assertFalse(hasRole(mature, "root"), "mature roots, seed " + seed);
+			GeneratedObject old = tree(seed, 1.0, Map.of());
+			assertEquals(4, logsAt(old, 1), "old trunk at y = 1, seed " + seed);
+			assertTrue(hasRole(old, "root"), "old roots, seed " + seed);
+		}
+	}
+
+	@Test
+	void olderTreesKeepTheTrunkAndTheStartOfEverySurvivingLimb() {
+		for (long seed : SEEDS) {
+			for (int i = 1; i < AGES.length; i++) {
+				GeneratedObject younger = tree(seed, AGES[i - 1], Map.of());
+				GeneratedObject older = tree(seed, AGES[i], Map.of());
+				Map<Long, Block> olderBlocks = new HashMap<>();
+				for (Block block : older.blocks()) {
+					olderBlocks.put(Geometry.key(block.x(), block.y(), block.z()), block);
+				}
+				for (int index : younger.tree().branches().getFirst().blocks()) {
+					Block log = younger.blocks().get(index);
+					if (log.role().equals("wood")) {
+						Block kept = olderBlocks.get(Geometry.key(log.x(), log.y(), log.z()));
+						assertTrue(kept != null && kept.role().equals("wood"), "trunk log " + log + " at " + AGES[i]
+								+ ", seed " + seed);
+					}
+				}
+				Map<String, Branch> olderLimbs = new HashMap<>();
+				for (Branch branch : older.tree().branches()) {
+					olderLimbs.put(branch.id(), branch);
+				}
+				for (Branch limb : younger.tree().branches()) {
+					Branch kept = olderLimbs.get(limb.id());
+					if (limb.id().startsWith("b") && !limb.blocks().isEmpty() && kept != null
+							&& !kept.blocks().isEmpty()) {
+						assertEquals(younger.blocks().get(limb.blocks().getFirst()),
+								older.blocks().get(kept.blocks().getFirst()), limb.id() + " at " + AGES[i] + ", seed "
+										+ seed);
+					}
+				}
+			}
+		}
+	}
+
+	@Test
+	void woodHangsTogetherAndCarriesEveryLeafCloseBy() {
+		for (long seed : SEEDS) {
+			for (double age : AGES) {
+				GeneratedObject tree = tree(seed, age, Map.of());
+				Map<Long, Block> wood = new HashMap<>();
+				Set<Long> all = new HashSet<>();
+				for (Block block : tree.blocks()) {
+					long key = Geometry.key(block.x(), block.y(), block.z());
+					all.add(key);
+					if (!block.role().equals("foliage")) {
+						wood.put(key, block);
+					}
+				}
+				Block foot = new Block(0, 0, 0, "wood", Orientation.Y);
+				assertEquals(wood.size(), reach(foot, wood.keySet()).size(), "wood connected at " + age + ", seed "
+						+ seed);
+				assertEquals(all.size(), reach(foot, all).size(), "leaves connected at " + age + ", seed " + seed);
+				for (int index : tree.tree().foliage()) {
+					Block leaf = tree.blocks().get(index);
+					boolean near = wood.values().stream().anyMatch(log -> Math.abs(log.x() - leaf.x()) <= 4
+							&& Math.abs(log.z() - leaf.z()) <= 4 && Math.abs(log.y() - leaf.y()) <= 2);
+					assertTrue(near, "leaf " + leaf + " far from wood at " + age + ", seed " + seed);
+				}
+			}
+		}
+	}
+
+	@Test
+	void everyBlockIsInOneBranchAndLimbsHangFromTheTrunk() {
+		GeneratedObject old = tree(SEED, 1.0, Map.of());
+		List<Branch> branches = old.tree().branches();
+		assertEquals("trunk", branches.getFirst().id());
+		Set<Integer> seen = new HashSet<>();
+		for (Branch branch : branches) {
+			if (branch != branches.getFirst()) {
+				assertEquals("trunk", branch.parent());
+			}
+			for (int index : branch.blocks()) {
+				assertTrue(seen.add(index), "block " + index + " in two branches");
+			}
+		}
+		assertEquals(old.blocks().size(), seen.size());
+	}
+
+	@Test
+	void aShelteredStandHoldsTheCrownHigher() {
+		for (long seed : SEEDS) {
+			int open = tree(seed, 1.0, Map.of()).measures().get("crown_base");
+			int sheltered = tree(seed, 1.0, Map.of("stand", "sheltered_stand")).measures().get("crown_base");
+			assertTrue(sheltered > open, "seed " + seed);
+		}
+		ObjectException e = assertThrows(ObjectException.class, () -> tree(SEED, 0.65, Map.of("slope", "steep")));
+		assertEquals(ObjectException.INVALID_ENVIRONMENT, e.code());
+		assertEquals("environment.slope", e.path());
+	}
+
+	@Test
+	void anUnderstoryTreeIsData() {
+		JsonObject json = jungle();
+		JsonObject parameters = json.getAsJsonObject("parameters");
+		json.addProperty("id", "test:understory");
+		parameters.add("growth", JsonParser.parseString("[{\"age\": 0, \"height\": 1, \"radius\": 0}, "
+				+ "{\"age\": 0.5, \"height\": 6, \"radius\": 2}, {\"age\": 1, \"height\": 11, \"radius\": 3.5}]"));
+		parameters.getAsJsonObject("trunk").remove("bole");
+		parameters.remove("buttresses");
+		parameters.getAsJsonObject("crown").add("depth", JsonParser.parseString("[[0, 0.6], [1, 0.55]]"));
+		parameters.getAsJsonObject("foliage").add("pad_radius", JsonParser.parseString("[1.5, 2.5]"));
+		Generator generator = new Generator(Definitions.of(List.of(DefinitionReader.read(json, ""))));
+		for (long seed : SEEDS) {
+			GeneratedObject tree = generator.generate(new GenerationRequest("test:understory", seed, 1.0, Map.of(),
+					Form.STANDING, null));
+			assertTrue(between(tree.measures().get("height"), 9, 13), "seed " + seed);
+			assertTrue(tree.measures().get("width") <= 11, "seed " + seed);
+			assertEquals(1, logsAt(tree, 0), "seed " + seed);
+		}
+	}
+
+	@Test
+	void parametersAreCheckedWithTheirPaths() {
+		JsonObject json = jungle();
+		json.getAsJsonObject("parameters").getAsJsonObject("crown").getAsJsonObject("stands").remove("open");
+		ObjectException e = assertThrows(ObjectException.class, () -> DefinitionReader.read(json, ""));
+		assertEquals("parameters.crown.stands.open", e.path());
+
+		JsonObject extra = jungle();
+		extra.getAsJsonObject("parameters").getAsJsonObject("limbs").addProperty("spin", 1);
+		e = assertThrows(ObjectException.class, () -> DefinitionReader.read(extra, ""));
+		assertEquals(ObjectException.INVALID_DEFINITION, e.code());
+
+		JsonObject reach = jungle();
+		reach.getAsJsonObject("parameters").getAsJsonObject("limbs").add("reach", JsonParser.parseString("[1, 0.5]"));
+		e = assertThrows(ObjectException.class, () -> DefinitionReader.read(reach, ""));
+		assertEquals("parameters.limbs.reach", e.path());
+	}
+
+	@Test
+	void theFallenFormWorks() {
+		GeneratedObject log = BUNDLED.generate(new GenerationRequest(JUNGLE, SEED, null, Map.of(), Form.FALLEN, null));
+		assertFalse(log.blocks().isEmpty());
+	}
+
+	private static GeneratedObject tree(long seed, double age, Map<String, String> environment) {
+		return BUNDLED.generate(new GenerationRequest(JUNGLE, seed, age, environment, Form.STANDING, null));
+	}
+
+	private static JsonObject jungle() {
+		var stream = RainforestTest.class.getResourceAsStream("/brutalvanilla/objects/definitions/jungle_tree.json");
+		return JsonParser.parseReader(new InputStreamReader(stream, StandardCharsets.UTF_8)).getAsJsonObject();
+	}
+
+	private static boolean between(int value, int min, int max) {
+		return value >= min && value <= max;
+	}
+
+	private static long logsAt(GeneratedObject tree, int y) {
+		return tree.blocks().stream().filter(b -> b.y() == y && b.role().equals("wood")).count();
+	}
+
+	private static boolean hasRole(GeneratedObject tree, String role) {
+		return tree.blocks().stream().anyMatch(b -> b.role().equals(role));
+	}
+
+	/** The cells of {@code cells} face-connected to {@code from}. */
+	private static Set<Long> reach(Block from, Set<Long> cells) {
+		Set<Long> reached = new HashSet<>();
+		ArrayDeque<int[]> open = new ArrayDeque<>();
+		open.add(new int[] {from.x(), from.y(), from.z()});
+		reached.add(Geometry.key(from.x(), from.y(), from.z()));
+		while (!open.isEmpty()) {
+			int[] cell = open.poll();
+			for (Face face : Face.values()) {
+				int[] next = {cell[0] + face.dx, cell[1] + face.dy, cell[2] + face.dz};
+				long key = Geometry.key(next[0], next[1], next[2]);
+				if (cells.contains(key) && reached.add(key)) {
+					open.add(next);
+				}
+			}
+		}
+		return reached;
 	}
 }
