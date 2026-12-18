@@ -34,13 +34,14 @@
       "split_at": [3, 5],
       "split_angle": [30, 50]
     },
-    "dead": { "age": 0.85, "chance": 0.5 },
+    "dead": { "age": 0.85, "chance": 0.5, "stub": [2, 4] },
     "leaves": {
       "radius": [[0, 1], [0.25, 2.0], [0.65, 2.5], [1, 2.9]],
       "flatness": 0.75,
       "underside": 0.7,
       "lift": 0,
-      "roughness": 0.4
+      "roughness": 0.4,
+      "inner": 0.95
     }
   },
   "materials": {

@@ -18,12 +18,12 @@
       {
         "age": 0.65,
         "height": 17,
-        "radius": 2.8
+        "radius": 3.2
       },
       {
         "age": 1,
         "height": 22,
-        "radius": 3.5
+        "radius": 4
       }
     ],
     "trunk": {
@@ -105,16 +105,16 @@
     "limbs": {
       "lowest": 1,
       "tier_spacing": [
-        1,
-        2
+        2,
+        3
       ],
       "per_tier": [
         1,
         1
       ],
       "reach": [
-        0.7,
-        1.0
+        0.9,
+        1.2
       ],
       "rise": [
         45,
@@ -133,7 +133,11 @@
     },
     "dead": {
       "age": 0.9,
-      "chance": 0.3
+      "chance": 0.3,
+      "stub": [
+        1,
+        2
+      ]
     },
     "leaves": {
       "radius": [
@@ -147,17 +151,18 @@
         ],
         [
           0.65,
-          1.6
+          1.8
         ],
         [
           1,
-          1.8
+          2.0
         ]
       ],
-      "flatness": 1.1,
+      "flatness": 1.0,
       "underside": 0.7,
       "lift": 0,
-      "roughness": 0.6
+      "roughness": 0.6,
+      "inner": 0
     }
   },
   "materials": {

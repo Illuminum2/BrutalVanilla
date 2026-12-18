@@ -27,16 +27,22 @@ final class BroadleafGenerator {
 	private static final double FORK_TURN = 0.35;
 	/** A dead limb is one of the main limbs this many tiers above the lowest living one. */
 	private static final int DEAD_TIERS = 2;
-	/** Shortest and longest stub a dead limb keeps once its outer part has broken off. */
-	private static final int DEAD_MIN = 2;
-	private static final int DEAD_MAX = 4;
 	/** How much of the bottom of a leaf mass the noise may eat into, as a share of the roughness. */
 	private static final double RAGGED = 0.5;
 	/** How far above the top log a lobe's centre, or a limb, may rise: no lobe stands out above the dome. */
-	private static final int LOBE_RISE = 2;
-	/** Where along a limb its inner leaf mass sits, and how big it is against the mass at its end. */
+	private static final int LOBE_RISE = 1;
+	/** Blocks a lobe near the trunk sits above one at the crown's rim, and how far its centre may stray up or down. */
+	private static final double LOBE_STEP = 2.0;
+	private static final double LOBE_JITTER = 0.7;
+	/** Once a crown is high enough to walk under, its leaves keep this many blocks above the lowest limbs. */
+	private static final int WALK_HEIGHT = 3;
+	private static final int LEAF_GAP = 1;
+	/** How much a leaf mass narrows above its centre, so its top is domed rather than flat. */
+	private static final double DOME = 0.6;
+	/** Where along a limb its inner leaf mass sits. */
 	private static final double INNER_AT = 0.6;
-	private static final double INNER_SCALE = 0.8;
+	/** How much smaller a leaf mass is when it is pushed up off a limb low in the crown. */
+	private static final double LOW_SCALE = 0.75;
 	/** Fewest face neighbours a leaf block needs: lone leaves read as noise. */
 	private static final int LEAF_NEIGHBOURS = 2;
 
@@ -195,22 +201,44 @@ final class BroadleafGenerator {
 			double leafRadius = p.leafRadius().at(age);
 			Map<Long, Leaf> candidates = new LinkedHashMap<>();
 			double crownTop = top + LOBE_RISE;
-			mass(geometry, candidates, TreeGenerator.TRUNK, trunkX(top), top, trunkZ(top), leafRadius, clearance,
+			int floor = clearance >= WALK_HEIGHT ? clearance + LEAF_GAP : clearance;
+			// The limbs carry the crown's top: the leader's mass sits no higher than the highest limb's end.
+			int centre = top;
+			int highest = Integer.MIN_VALUE;
+			for (Limb limb : limbs) {
+				if (!limb.bare && !limb.cells.isEmpty()) {
+					highest = Math.max(highest, limb.cells.getLast().y);
+				}
+			}
+			if (highest != Integer.MIN_VALUE) {
+				centre = Math.min(top, highest);
+			}
+			mass(geometry, candidates, TreeGenerator.TRUNK, trunkX(centre), centre, trunkZ(centre), leafRadius, floor,
 					crownTop);
+			double farthest = 1;
+			for (Limb limb : limbs) {
+				if (!limb.bare && !limb.cells.isEmpty()) {
+					farthest = Math.max(farthest, spread(limb.cells.getLast()));
+				}
+			}
 			for (Limb limb : limbs) {
 				if (!limb.bare && !limb.cells.isEmpty()) {
 					Cell tip = limb.cells.getLast();
-					mass(geometry, candidates, limb.id, tip.x, tip.y, tip.z, leafRadius * limb.massScale, clearance,
-							crownTop);
+					// Lobes step up toward the trunk and stray a little, so the crown is one lumpy, stepped canopy
+					// rather than a flat layer of plates.
+					double step = LOBE_STEP * (1 - spread(tip) / farthest)
+							+ Rng.of(seed, "lobe", limb.id.hashCode()).range(-LOBE_JITTER, LOBE_JITTER);
+					mass(geometry, candidates, limb.id, tip.x, tip.y + (int) Math.round(step), tip.z,
+							leafRadius * limb.massScale, floor, crownTop);
 				}
 			}
 			// An inner mass part-way along each main limb joins its end's mass to the core, so the crown reads as
 			// one lobed dome rather than separate clumps.
 			for (Limb limb : limbs) {
-				if (!limb.bare && limb.parentLimb == null && limb.cells.size() >= 4) {
+				if (p.inner() > 0 && !limb.bare && limb.parentLimb == null && limb.cells.size() >= 4) {
 					Cell inner = limb.cells.get((int) (limb.cells.size() * INNER_AT));
 					mass(geometry, candidates, limb.id, inner.x, inner.y, inner.z,
-							leafRadius * limb.massScale * INNER_SCALE, clearance, crownTop);
+							leafRadius * limb.massScale * p.inner(), floor, crownTop);
 				}
 			}
 			Map<String, List<Integer>> owned = new LinkedHashMap<>();
@@ -243,7 +271,7 @@ final class BroadleafGenerator {
 			Cell base = dead.cells.getFirst();
 			int dx = base.x - trunkX(base.y);
 			int dz = base.z - trunkZ(base.y);
-			int length = Rng.of(seed, "stub").range(DEAD_MIN, DEAD_MAX);
+			int length = Rng.of(seed, "stub").range(p.stub());
 			List<Cell> cells = new ArrayList<>();
 			for (int i = 0; i < length; i++) {
 				cells.add(new Cell(base.x + i * dx, base.y, base.z + i * dz, dx != 0 ? Orientation.X : Orientation.Z));
@@ -359,15 +387,22 @@ final class BroadleafGenerator {
 
 		/**
 		 * Adds a leaf mass's cells around a point of a limb to {@code candidates}, keeping cells already claimed. Its
-		 * centre sits no higher than {@code crownTop}.
+		 * centre sits no higher than {@code crownTop}. A mass that would hang below the clearance is smaller and sits
+		 * higher, as far as its limb's tip stays inside it, so the crown stays clear to walk under.
 		 */
 		private void mass(Geometry geometry, Map<Long, Leaf> candidates, String branch, int tx, int ty, int tz,
 				double radius, int clearance, double crownTop) {
+			double vertical = Math.max(0.6, radius * p.flatness());
+			double cy = Math.min(ty + p.lift(), crownTop);
+			if (cy - p.underside() * vertical < clearance) {
+				radius *= LOW_SCALE;
+				vertical = Math.max(0.6, radius * p.flatness());
+				double reach = p.underside() * vertical;
+				cy = Math.max(cy, Math.min(clearance + reach, ty + reach));
+			}
 			if (radius < 0.5) {
 				return;
 			}
-			double vertical = Math.max(0.6, radius * p.flatness());
-			double cy = Math.min(ty + p.lift(), crownTop);
 			int reach = (int) Math.ceil(radius);
 			int reachY = (int) Math.ceil(vertical);
 			for (int y = (int) Math.floor(cy) - reachY; y <= (int) Math.ceil(cy) + reachY; y++) {
@@ -382,13 +417,19 @@ final class BroadleafGenerator {
 						// The noise only eats into the ellipsoid's outer shell, so corners are always cut, the top
 						// stays domed and even a small mass keeps its core.
 						double noise = p.roughness() * Rng.of(seed, "leaf", x, y, z).nextDouble();
-						boolean inside = (dx * dx + dy * dy + dz * dz) * (1 + noise) <= 1;
+						double across = (dx * dx + dz * dz) * (1 + DOME * Math.max(0, dy));
+						boolean inside = (across + dy * dy) * (1 + noise) <= 1;
 						if (inside && dy >= -p.underside() - noise * RAGGED && !geometry.occupied(x, y, z)) {
 							candidates.putIfAbsent(Geometry.key(x, y, z), new Leaf(x, y, z, branch));
 						}
 					}
 				}
 			}
+		}
+
+		/** A cell's horizontal distance from the trunk at its height. */
+		private double spread(Cell cell) {
+			return Math.hypot(cell.x - trunkX(cell.y), cell.z - trunkZ(cell.y));
 		}
 
 		private static int neighbours(Geometry geometry, Map<Long, Leaf> candidates, Leaf leaf) {

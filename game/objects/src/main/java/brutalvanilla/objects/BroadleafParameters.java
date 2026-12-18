@@ -30,17 +30,19 @@ import java.util.Set;
  * @param splitAngle degrees between a limb and its fork
  * @param deadAge the age from which a limb may have died
  * @param deadChance the chance that an old tree has a dead limb
+ * @param stub logs a dead limb keeps once its outer part has broken off
  * @param leafRadius the horizontal radius of a leaf mass by age
  * @param flatness a leaf mass's height as a share of its width
  * @param underside how far a leaf mass reaches below its centre, as a share of its vertical radius
  * @param lift blocks a leaf mass's centre sits above its limb's tip
  * @param roughness how far the leaf mass's edge strays, as a share of its radius
+ * @param inner the size of the leaf mass part-way along each main limb against the one at its end; 0 for none
  */
 public record BroadleafParameters(Curve height, Curve radius, Curve leader, double lean, double flareAge,
 		IntRange flareRoots, Map<String, Curve> clearance, Curve profile, int lowest, IntRange tierSpacing,
 		IntRange perTier, Range reach, Range rise, double riseJitter, double bend, Range splitAt, Range splitAngle,
-		double deadAge, double deadChance, Curve leafRadius, double flatness, double underside, double lift,
-		double roughness) implements ShapeParameters {
+		double deadAge, double deadChance, IntRange stub, Curve leafRadius, double flatness, double underside,
+		double lift, double roughness, double inner) implements ShapeParameters {
 
 	/** The stand of the open form, used for an empty environment. */
 	public static final String OPEN = "open";
@@ -101,13 +103,14 @@ public record BroadleafParameters(Curve height, Curve radius, Curve leader, doub
 
 		String deadPath = Fields.at(path, "dead");
 		JsonObject dead = f.object(f.required(json, "dead", path), deadPath);
-		f.only(dead, deadPath, Set.of("age", "chance"));
+		f.only(dead, deadPath, Set.of("age", "chance", "stub"));
 		double deadAge = f.number(f.required(dead, "age", deadPath), Fields.at(deadPath, "age"), 0, 1);
 		double deadChance = f.number(f.required(dead, "chance", deadPath), Fields.at(deadPath, "chance"), 0, 1);
+		IntRange stub = f.intRange(f.required(dead, "stub", deadPath), Fields.at(deadPath, "stub"), 1, 6);
 
 		String leavesPath = Fields.at(path, "leaves");
 		JsonObject leaves = f.object(f.required(json, "leaves", path), leavesPath);
-		f.only(leaves, leavesPath, Set.of("radius", "flatness", "underside", "lift", "roughness"));
+		f.only(leaves, leavesPath, Set.of("radius", "flatness", "underside", "lift", "roughness", "inner"));
 		Curve leafRadius = byAge(f, f.required(leaves, "radius", leavesPath), Fields.at(leavesPath, "radius"), 0, 8,
 				false);
 		double flatness = f.number(f.required(leaves, "flatness", leavesPath), Fields.at(leavesPath, "flatness"), 0.2,
@@ -117,10 +120,11 @@ public record BroadleafParameters(Curve height, Curve radius, Curve leader, doub
 		double lift = f.number(f.required(leaves, "lift", leavesPath), Fields.at(leavesPath, "lift"), -2, 4);
 		double roughness = f.number(f.required(leaves, "roughness", leavesPath), Fields.at(leavesPath, "roughness"),
 				0, 0.8);
+		double inner = f.number(f.required(leaves, "inner", leavesPath), Fields.at(leavesPath, "inner"), 0, 1.5);
 
 		return new BroadleafParameters(growth.height(), growth.radius(), leader, lean, flareAge, flareRoots,
 				clearance, profile, lowest, tierSpacing, perTier, reach, rise, riseJitter, bend, splitAt, splitAngle,
-				deadAge, deadChance, leafRadius, flatness, underside, lift, roughness);
+				deadAge, deadChance, stub, leafRadius, flatness, underside, lift, roughness, inner);
 	}
 
 	/** Pairs {@code [age, value]} from age 0 to 1, values in [{@code min}, {@code max}], never falling if asked. */

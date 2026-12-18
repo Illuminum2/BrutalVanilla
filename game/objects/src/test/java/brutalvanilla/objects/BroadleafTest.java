@@ -125,6 +125,21 @@ class BroadleafTest {
 	}
 
 	@Test
+	void anOpenStandOaksLeavesStayHighEnoughToWalkUnder() {
+		Map<Double, Integer> lowest = Map.of(0.65, 3, 0.85, 3, 1.0, 4);
+		for (long seed : SEEDS) {
+			for (Map.Entry<Double, Integer> entry : lowest.entrySet()) {
+				for (Block block : oak(seed, entry.getKey(), Map.of()).blocks()) {
+					if (block.role().equals("foliage")) {
+						assertTrue(block.y() >= entry.getValue(),
+								"seed " + seed + " at " + entry.getKey() + ": leaf at y " + block.y());
+					}
+				}
+			}
+		}
+	}
+
+	@Test
 	void aStandRaisesTheCrownAndUnknownEnvironmentsFail() {
 		GeneratedObject stand = oak(SEED, 0.65, Map.of("stand", "sheltered_stand"));
 		assertTrue(stand.measures().get("clearance") > oak(SEED, 0.65, Map.of()).measures().get("clearance"));
