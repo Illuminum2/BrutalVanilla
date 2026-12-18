@@ -6,6 +6,7 @@
 
 ## What worked well
 
+- Gait update: the solved galumph took a new stride and length with no other change: 10 texels in 0.55 s -> 11 in 0.53 s, 1.14 -> 1.30 blocks/s (#253, plan 1.3); slide 0.02, sink 0 in all three forms.
 - `measure --animation` with per-leg down-at, duty, slide, sink and hover
   was the one reliable way to tell whether a body-contact gait was right.
   It caught a touchdown read at 0.83 instead of 0 and a stride 20 % off

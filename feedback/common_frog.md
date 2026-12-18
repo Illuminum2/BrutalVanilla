@@ -6,6 +6,7 @@
 
 ## What worked well
 
+- Gait update: cycle 0.7 -> 0.88 s with duty 0.45 -> 0.56 took the run from 2.14 to 1.70 blocks/s (#253, plan 1.7); slide 0.03, sink 0.
 - `measure`'s per-leg slide and sink, on a walk that is not made by
   `gait.walk`: it read the planted feet of a hand-keyed hop correctly and
   showed the 1 to 2 texel toe sink that the picture did not.
@@ -41,6 +42,7 @@
 
 ## Tips and tricks
 
+- Gait update: to slow a hop, lengthen the sit and keep the stride and the air time (here 0.39 s). The leap stays the same and does not turn into slow motion.
 - A frog: body 6x3x5 with the head the torso's width, the jaw as the
   throat (its own scale for breathing and croaking, no throat box), hind
   legs as thigh plus a long flat foot folded beside the body.
@@ -64,6 +66,7 @@
 
 ## Problems found
 
+- Gait update: `measure common_frog --animation run --model common_frog_young.bbmodel` ends in a numpy traceback (`zero-size array to reduction operation minimum`): the tadpole has no legs. `check` passes it.
 - `check` requires every main-model clip on a form
   (`tools/brutalvanilla/check.py`, `check_variants`), but the guides say
   nothing about a form that cannot do an action. Empty clips pass, which
