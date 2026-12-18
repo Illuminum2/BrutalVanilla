@@ -369,6 +369,71 @@ class Update(Repos):
         self.merge("update/red_fox-1")
         self.assertEqual(workflow.update(self.b, "red_fox", "Darker fur"), "update/red_fox-2")
 
+    def squash(self, branch):
+        """What the owner does on GitHub with a squash merge: one new commit on main, the branch left behind."""
+        run(self.a, "switch", "main")
+        run(self.a, "pull", "origin", "main")
+        run(self.a, "merge", "--squash", f"origin/{branch}")
+        run(self.a, "commit", "-m", f"{branch} (squashed)")
+        run(self.a, "push", "origin", "main")
+
+    def merged_pull(self, branch, into="main"):
+        """gh as it answers once a pull request of the branch, at its current tip, was merged into a branch. Like gh,
+        it lists the pull requests into every branch unless --base names one."""
+        tip = workflow.git(self.remote, "rev-parse", branch).stdout.strip()
+
+        def gh_json(root, *args):
+            if args[:2] == ("pr", "list") and args[args.index("--head") + 1] == branch \
+                    and ("--base" not in args or args[args.index("--base") + 1] == into):
+                return [{"headRefOid": tip}]
+            return []
+        return mock.patch.object(workflow, "gh_json", gh_json)
+
+    def shipped_update(self, reason):
+        workflow.update(self.a, "red_fox", reason)
+        self.press_ship()
+        workflow.ship(self.a, "red_fox")
+
+    def test_a_squash_merged_update_is_not_open(self):
+        # #406: the branch's own commits never reach main, but its pull request was merged as it stands.
+        self.shipped_update("A longer tail")
+        self.squash("update/red_fox-1")
+        run(self.b, "switch", "main")
+        run(self.b, "pull", "origin", "main")
+        with self.merged_pull("update/red_fox-1"):
+            self.assertEqual(workflow.update(self.b, "red_fox", "Darker fur"), "update/red_fox-2")
+
+    def test_an_update_merged_only_into_another_branch_stays_open(self):
+        # The same tip, but main never received it.
+        self.shipped_update("A longer tail")
+        run(self.b, "switch", "main")
+        run(self.b, "pull", "origin", "main")
+        with self.merged_pull("update/red_fox-1", into="staging"):
+            with self.assertRaisesRegex(workflow.WorkflowError, "open on update/red_fox-1; continue it"):
+                workflow.update(self.b, "red_fox", "Darker fur")
+
+    def test_a_squash_merged_update_counts_as_open_without_gh(self):
+        self.shipped_update("A longer tail")
+        self.squash("update/red_fox-1")
+        run(self.b, "switch", "main")
+        run(self.b, "pull", "origin", "main")
+        with self.assertRaisesRegex(workflow.WorkflowError, "If it was merged, gh must be installed and logged in"):
+            workflow.update(self.b, "red_fox", "Darker fur")
+
+    def test_a_commit_after_the_squash_merge_keeps_the_update_open(self):
+        self.shipped_update("A longer tail")
+        with self.merged_pull("update/red_fox-1"):      # the tip gh knows as merged
+            self.squash("update/red_fox-1")
+            run(self.a, "switch", "update/red_fox-1")
+            (self.folder / "later.txt").write_text("after the merge\n", encoding="utf-8")
+            run(self.a, "add", ".")
+            run(self.a, "commit", "-m", "Later work")
+            run(self.a, "push", "origin", "update/red_fox-1")
+            run(self.b, "switch", "main")
+            run(self.b, "pull", "origin", "main")
+            with self.assertRaisesRegex(workflow.WorkflowError, "open on update/red_fox-1; continue it"):
+                workflow.update(self.b, "red_fox", "Darker fur")
+
     def test_refused_before_the_mob_is_merged(self):
         workflow.claim(self.a, "badger")
         with self.assertRaisesRegex(workflow.WorkflowError, "'badger' is not merged yet; it is in work on mob/badger"):
@@ -388,6 +453,12 @@ class Status(Update):
 
     def test_merged(self):
         self.assertIn("red_fox: merged into main; nothing is in work", self.text(self.a))
+
+    def test_a_squash_merged_update_leaves_nothing_in_work(self):
+        self.shipped_update("A longer tail")
+        self.squash("update/red_fox-1")
+        with self.merged_pull("update/red_fox-1"):
+            self.assertIn("red_fox: merged into main; nothing is in work", self.text(self.b))
 
     def test_an_open_update_elsewhere(self):
         workflow.update(self.a, "red_fox", "A longer tail")

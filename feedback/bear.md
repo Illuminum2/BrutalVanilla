@@ -31,6 +31,7 @@ not to use. In the worktree, compound shell commands that mention git were refus
 isolation guard, so many small steps went through scripts.
 
 Update 3: the musk ox's numbers (swing 34) did not carry over: on the bear they opened new 0.5-0.6 texel gaps between the legs and the flank fringes, and the stride came out longer than expected (2.72 blocks). Swing 30 kept the same `joints` CHECK lines as before the change. A `notes --wait` or mtime loop that runs longer than about 90 s moves into the background and blocks Ship on the page.
+- #253 climb: a 5-texel slide of the whole leg along the body (the sloth's way) pulled the forelegs into the head and 2.6 texels off the flank fringes (`joints`); the body's roll also biased the paws' speed by +4 % (forelegs) and -6 % (hind legs). Swinging the leg 13 degrees either side from the shoulder, with only a 1.6-texel slide, and dropping the heave and roll put every paw at 0.42-0.43 blocks/s with `joints` at main's level or below.
 
 ## Tips and tricks
 
@@ -45,6 +46,7 @@ When porting a clip to shorter legs, scale the leg offsets by the leg ratio (10/
 pitch down: the pin's 7 degrees put the forelegs 2.6 texels into the chest, 3 degrees 1.8.
 
 Update 3: build once with HEAD's build.py and once with the new one, and diff `joints --animation run` CHECK lines, to tell new contacts from old ones. Phase in `wave()` is in fractions of a period, so lags stay the same when the cycle is shortened (`wave(a, RUN / 2, phase)`).
+- #253 climb: for a paw that falls evenly while its leg pitches, set the pitch to `asin(sin(up) - (sin(up) - sin(down)) * k) - rest`, with `k` going 0 to 1 over the grip; the leftover travel is a slide along the body.
 
 ## Problems found
 
@@ -58,3 +60,4 @@ coat they nearly vanish. `preview --camera -40,10` fails to parse (the value sta
 clip notes in `docs/mobs/clips/`, so nothing told how a legged swimmer's planes should move.
 
 Update 3: the head and the swinging forelegs touch about 1 texel in the gallop (0.79 before); they never touch at rest, so `joints` reports a gap of 1.3-1.6 and a CHECK that tells little.
+- #253 climb: still no tool measures a climb's speed (`speeds` keeps showing `-`); checked with the throwaway script described in [the sloth's problem file](brown_throated_sloth-climb-speed-unmeasured.md).
