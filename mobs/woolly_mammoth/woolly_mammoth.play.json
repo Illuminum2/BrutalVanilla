@@ -1,0 +1,338 @@
+{
+  "format": 3,
+  "id": "woolly_mammoth",
+  "size": {
+    "length": 5.5,
+    "height": 3.4,
+    "width": 2
+  },
+  "hit": {
+    "head": {
+      "along": 1.75,
+      "bottom": 1.9,
+      "top": 3.4,
+      "width": 1.25,
+      "length": 1.6
+    },
+    "rump": {
+      "along": -1.35,
+      "bottom": 0.9,
+      "top": 2.75,
+      "width": 1.9,
+      "length": 0.8
+    }
+  },
+  "clips": {
+    "walk": {
+      "play": "gait",
+      "length": 0.9,
+      "loops": true,
+      "parts": [
+        "body",
+        "ear_left",
+        "ear_right",
+        "front_leg_left",
+        "front_leg_right",
+        "head",
+        "hind_leg_left",
+        "hind_leg_right",
+        "skirt",
+        "tail",
+        "trunk_1",
+        "trunk_2",
+        "trunk_3",
+        "trunk_4"
+      ],
+      "claims": [
+        "body",
+        "front_leg_left",
+        "front_leg_right",
+        "hind_leg_left",
+        "hind_leg_right"
+      ],
+      "stride": 1.43
+    },
+    "run": {
+      "play": "gait",
+      "length": 0.6,
+      "loops": true,
+      "parts": [
+        "body",
+        "ear_left",
+        "ear_right",
+        "front_leg_left",
+        "front_leg_right",
+        "head",
+        "hind_leg_left",
+        "hind_leg_right",
+        "skirt",
+        "tail",
+        "trunk_1",
+        "trunk_2",
+        "trunk_3",
+        "trunk_4"
+      ],
+      "claims": [
+        "body",
+        "front_leg_left",
+        "front_leg_right",
+        "hind_leg_left",
+        "hind_leg_right"
+      ],
+      "stride": 2.718
+    },
+    "charge": {
+      "play": "gait",
+      "length": 0.6,
+      "loops": true,
+      "parts": [
+        "body",
+        "front_leg_left",
+        "front_leg_right",
+        "head",
+        "hind_leg_left",
+        "hind_leg_right",
+        "skirt",
+        "tail",
+        "trunk_1",
+        "trunk_2",
+        "trunk_3",
+        "trunk_4"
+      ],
+      "claims": [
+        "body",
+        "front_leg_left",
+        "front_leg_right",
+        "hind_leg_left",
+        "hind_leg_right"
+      ]
+    },
+    "breathe": {
+      "play": "ambient",
+      "length": 8.0,
+      "loops": true,
+      "parts": [
+        "back",
+        "body",
+        "front_leg_left",
+        "front_leg_right",
+        "head",
+        "hind_leg_left",
+        "hind_leg_right",
+        "skirt",
+        "tail"
+      ],
+      "anchor": "body"
+    },
+    "sway": {
+      "play": "ambient",
+      "length": 8.0,
+      "loops": true,
+      "parts": [
+        "head",
+        "skirt",
+        "trunk_1",
+        "trunk_3",
+        "trunk_4"
+      ],
+      "anchor": "skirt"
+    },
+    "tail_swish": {
+      "play": "gesture",
+      "length": 1.5,
+      "loops": false,
+      "parts": [
+        "tail"
+      ],
+      "claims": [
+        "tail"
+      ],
+      "anchor": "tail",
+      "every": [
+        4,
+        12
+      ]
+    },
+    "sniff": {
+      "play": "gesture",
+      "length": 2.0,
+      "loops": false,
+      "parts": [
+        "head",
+        "trunk_1",
+        "trunk_2",
+        "trunk_3",
+        "trunk_4"
+      ],
+      "claims": [
+        "head",
+        "trunk_1",
+        "trunk_2",
+        "trunk_3",
+        "trunk_4"
+      ],
+      "anchor": "head",
+      "every": [
+        6,
+        16
+      ]
+    },
+    "graze": {
+      "play": "action",
+      "length": 6.6,
+      "loops": false,
+      "parts": [
+        "ear_left",
+        "ear_right",
+        "head",
+        "trunk_1",
+        "trunk_2",
+        "trunk_3",
+        "trunk_4"
+      ],
+      "claims": [
+        "head",
+        "trunk_1",
+        "trunk_2",
+        "trunk_3",
+        "trunk_4"
+      ],
+      "loop": [
+        2.4,
+        5.5
+      ],
+      "with": [
+        "walk",
+        "run",
+        "charge"
+      ]
+    },
+    "warn": {
+      "play": "action",
+      "length": 4.0,
+      "loops": false,
+      "parts": [
+        "ear_left",
+        "ear_right",
+        "head",
+        "trunk_1",
+        "trunk_2",
+        "trunk_3",
+        "trunk_4"
+      ],
+      "claims": [
+        "ear_right",
+        "ear_left",
+        "trunk_1",
+        "trunk_2",
+        "trunk_3",
+        "trunk_4"
+      ],
+      "loop": [
+        0.9,
+        3.1
+      ],
+      "with": [
+        "walk",
+        "run",
+        "charge"
+      ],
+      "hit": {
+        "head": {
+          "along": 1.9,
+          "bottom": 1.85,
+          "top": 3.6,
+          "width": 1.25,
+          "length": 1.9
+        }
+      }
+    },
+    "attack": {
+      "play": "action",
+      "length": 1.4,
+      "loops": false,
+      "parts": [
+        "head",
+        "trunk_1",
+        "trunk_2",
+        "trunk_3"
+      ],
+      "claims": [
+        "trunk_1",
+        "trunk_2",
+        "trunk_3",
+        "trunk_4"
+      ],
+      "with": [
+        "walk",
+        "run",
+        "charge"
+      ],
+      "marks": {
+        "hit": 0.55
+      }
+    },
+    "sleep": {
+      "play": "action",
+      "length": 19.8,
+      "loops": false,
+      "parts": [
+        "body",
+        "ear_right",
+        "front_leg_left",
+        "front_leg_right",
+        "head",
+        "hind_leg_left",
+        "hind_leg_right",
+        "tail",
+        "trunk_1",
+        "trunk_2",
+        "trunk_3",
+        "trunk_4"
+      ],
+      "claims": [
+        "body",
+        "head",
+        "tail",
+        "skirt",
+        "trunk_1",
+        "trunk_2",
+        "trunk_3",
+        "trunk_4",
+        "ear_right",
+        "ear_left",
+        "front_leg_right",
+        "front_leg_left",
+        "hind_leg_right",
+        "hind_leg_left"
+      ],
+      "loop": [
+        4.6,
+        12.6
+      ],
+      "with": [],
+      "hurry": {
+        "from": 13.4,
+        "to": 18.2,
+        "least": 1.5
+      },
+      "height": 1.9,
+      "hit": {
+        "head": {
+          "along": 1.75,
+          "bottom": 0.35,
+          "top": 1.65,
+          "width": 1.25,
+          "length": 1.6
+        },
+        "rump": {
+          "along": -1.35,
+          "bottom": 0,
+          "top": 1.9,
+          "width": 1.9,
+          "length": 0.8
+        }
+      }
+    }
+  }
+}

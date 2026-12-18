@@ -89,8 +89,10 @@ FORMS = {None: SIZES, "young": KITTEN}
 CAT_WALK = {"hind_left": (0.0, 0.65), "fore_left": (0.25, 0.65), "hind_right": (0.5, 0.65), "fore_right": (0.75, 0.65)}
 # The run, a half-bound gallop: the hind feet land close together and push off, a flight, then the
 # fore feet one after the other; it begins with the left hind foot like the walk.
-GALLOP = {"hind_left": (0.0, 0.3), "hind_right": (0.06, 0.3), "fore_left": (0.45, 0.3), "fore_right": (0.55, 0.3)}
-RUN = 0.4          # seconds per gallop cycle
+# Swing, duty and cycle set for the plan speed of 7.9 blocks/s (#253): the stride over the cycle.
+GALLOP = {"hind_left": (0.0, 0.22), "hind_right": (0.06, 0.22), "fore_left": (0.45, 0.22), "fore_right": (0.55, 0.22)}
+RUN = 0.215        # seconds per gallop cycle
+RUN_SWING = 34     # hip angle each way in the gallop
 EARS = ("ear_right", "ear_left")
 LEGS = ("front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left")
 STILL = {"rotation": 0.1, "position": 0.01}   # tighter key fits for the far poses, so planted feet stay put
@@ -292,7 +294,7 @@ def run(mob, p, k):
     """The half-bound gallop: the back rocks once a stride, the head low and level, the ears back,
     the tail streaming out behind and rocking with the bounds."""
     anim = mob.animation("run", RUN, "loop")
-    result = gait.walk(mob, anim, GALLOP, swing=24,
+    result = gait.walk(mob, anim, GALLOP, swing=RUN_SWING,
                        body=gait.body_motion(pitch=wave(2.5, RUN, 0.05), heave=wave(0.3 * k, RUN, -0.125)))
     curve(anim, "head", "rotation", x=-6 + wave(-2.5, RUN, 0.0))
     for ear in EARS:

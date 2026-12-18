@@ -28,10 +28,10 @@ attack = "A lunging bite: head forward and down, front legs braced, ears back"
 
 [play]
 sit = { loop = [1.0, 4.0], claims = ["body", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail"] }
-howl = { loop = [0.8, 3.8], claims = ["head", "ear_right", "ear_left"] }
+howl = { loop = [0.8, 3.8], claims = ["head", "ear_right", "ear_left"], marks = { sound = 0.6 } }
 shake = { claims = ["head", "ear_right", "ear_left", "tail"] }
-sleep = { loop = [2.9, 7.7], hurry = { from = 9.2, to = 11.2, least = 1.0 }, claims = ["body", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "ear_right", "ear_left"] }
-eat_ground = { loop = [1.0, 3.0], claims = ["head"] }
+sleep = { loop = [2.9, 7.7], height = 0.5, hurry = { from = 9.2, to = 11.2, least = 1.0 }, claims = ["body", "head", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "ear_right", "ear_left"] }
+eat_ground = { loop = [1.0, 3.0], claims = ["head"], marks = { sound = 1.2 } }
 attack = { claims = ["ear_right", "ear_left"], marks = { hit = 0.3 } }
 ear_flick = { every = [3, 10] }
 

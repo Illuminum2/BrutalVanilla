@@ -63,7 +63,7 @@ strike = { action = "attack" }
 bluff = 0.6                     # behaviour.md: the mock charge mostly ends there
 
 [behaviours.sleep]
-hold = { action = "sleep" }     # the lying sleep, every few nights; standing dozes look like standing
+lie = { action = "sleep" }      # the lying sleep, every few nights; standing dozes look like standing
 starts = { all = [{ tired_above = 0.8 }, { time_is = "night" }] }
 
 [sounds]

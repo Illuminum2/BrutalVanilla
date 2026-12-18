@@ -13,7 +13,8 @@ import java.nio.file.StandardOpenOption;
 /**
  * The review's files for an agent, in one folder ({@code lab-review/} under the game directory): the testers' answers,
  * notes and ships in {@code feedback.jsonl} (one JSON object per line, only ever appended), the review's state now in
- * {@code state.json} (replaced whole), and the agent's scenes in {@code scenes.json}, which replace the lab's own.
+ * {@code state.json} (replaced whole), what the animal chose and why, change by change, in
+ * {@code decisions.jsonl} (started afresh with each review), and the agent's scenes in {@code scenes.json}, which replace the lab's own.
  */
 final class ReviewFolder {
 	static final String NAME = "lab-review";
@@ -39,10 +40,32 @@ final class ReviewFolder {
 		return dir.resolve("state.json");
 	}
 
+	Path decisions() {
+		return dir.resolve("decisions.jsonl");
+	}
+
 	/** Appends one record to the feedback file. */
 	void append(Object entry) throws IOException {
+		append(feedback(), entry);
+	}
+
+	/** Appends one record to the decision log. */
+	void logDecision(Object decision) throws IOException {
+		append(decisions(), decision);
+	}
+
+	/** Starts the decision log afresh. */
+	void clearDecisions() {
+		try {
+			Files.deleteIfExists(decisions());
+		} catch (IOException e) {
+			LabMod.LOGGER.warn("Could not clear the decision log: {}", e.getMessage());
+		}
+	}
+
+	private void append(Path file, Object entry) throws IOException {
 		Files.createDirectories(dir);
-		Files.writeString(feedback(), LINE.toJson(entry) + "\n", StandardCharsets.UTF_8, StandardOpenOption.CREATE,
+		Files.writeString(file, LINE.toJson(entry) + "\n", StandardCharsets.UTF_8, StandardOpenOption.CREATE,
 				StandardOpenOption.APPEND);
 	}
 

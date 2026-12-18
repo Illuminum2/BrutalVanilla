@@ -65,7 +65,10 @@
         "hind_tilt_left",
         "hind_tilt_right"
       ],
-      "stride": 1.5
+      "stride": 1.5,
+      "marks": {
+        "sound": 0.0
+      }
     },
     "swim": {
       "play": "gait",
@@ -132,7 +135,10 @@
         "walk",
         "run",
         "swim"
-      ]
+      ],
+      "marks": {
+        "sound": 0.6
+      }
     },
     "croak": {
       "play": "gesture",
@@ -148,6 +154,9 @@
         "jaw",
         "tongue"
       ],
+      "marks": {
+        "sound": 0.4
+      },
       "anchor": "head",
       "every": [
         10,

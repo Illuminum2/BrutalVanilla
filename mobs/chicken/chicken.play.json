@@ -29,7 +29,7 @@
     },
     "run": {
       "play": "gait",
-      "length": 0.4,
+      "length": 0.25,
       "loops": true,
       "parts": [
         "body",
@@ -45,7 +45,7 @@
         "leg_left",
         "leg_right"
       ],
-      "stride": 0.668
+      "stride": 0.846
     },
     "breathe": {
       "play": "ambient",
@@ -102,7 +102,10 @@
         "leg_right",
         "wing_left",
         "wing_right"
-      ]
+      ],
+      "marks": {
+        "sound": 0.1
+      }
     },
     "sleep": {
       "play": "action",
@@ -135,7 +138,8 @@
         "from": 5.9,
         "to": 7.1,
         "least": 0.5
-      }
+      },
+      "height": 0.5
     },
     "lay_egg": {
       "play": "action",
@@ -159,7 +163,11 @@
         1.0,
         3.4
       ],
-      "with": []
+      "with": [],
+      "marks": {
+        "sound": 4.8
+      },
+      "height": 0.5
     }
   }
 }

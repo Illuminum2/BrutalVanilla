@@ -51,10 +51,11 @@ watch = { action = "alert" }
 
 [behaviours.warn]
 display = { action = "warn" }   # head low, tail up, a front hoof paws, stroke after stroke
-hold = [3, 10]
+hold = [2, 4]                   # a few strokes; longer read as hesitation in the lab
 
 [behaviours.defend]
 strike = { action = "attack" }  # the rush, horns low, one upward hook
+starts = { any = [{ threat_stays = 1 }, { hurt = 5 }] }   # charges soon after the warning is ignored
 
 [behaviours.wallow]
 template = "pastime"            # down on the chest, rolls onto its side and rubs, back up
@@ -63,7 +64,7 @@ hold = [5, 15]
 starts = { all = [{ idle = true }, { now_and_then = 10 }] }
 
 [behaviours.sleep]
-hold = { action = "sleep" }
+lie = { action = "sleep" }
 starts = { all = [{ tired_above = 0.6 }, { time_is = "night" }] }
 
 [behaviours.fight_rival]
@@ -94,6 +95,9 @@ death   = { how = "A choked bellow" }
 step    = { how = "Heavy hooves, the ground thuds" }
 eat     = { how = "Grass torn, then slow chewing", clip = "graze" }
 
+[owner]
+breed = { items = ["minecraft:wheat"] }   # estimate
+
 [[wish]]
 name = "face_outward"
 with = { archetype = "pack_hunter" }
@@ -103,8 +107,3 @@ what = "The herd turns to face hunters in a ring, calves inside; a hunter must s
 name = "wallow_place"
 with = { mob = "bison" }
 what = "Wallows only on dirt, sand or gravel; no place for a dust bath, so it wallows anywhere now and then"
-
-[[wish]]
-name = "breed"
-with = { mob = "bison" }
-what = "Breeding by the player and anything about the player as owner; no vocabulary yet"

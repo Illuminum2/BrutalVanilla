@@ -6,6 +6,7 @@
 
 ## What worked well
 
+- Gait update: duty 0.3 -> 0.25, swing 30 -> 32 and cycle 0.45 -> 0.26 s took the run from 3.88 to 8.56 blocks/s (#253, plan 8.5); stride 1.75 -> 2.23 blocks; slide 0.16, sink 0.08 texel at most; body motion unchanged.
 - Starting from the lynx (same size class, same rig, owner's blocky rework) gave working numbers for
   breathing, sway, ear flicks, the bite, eating and the sleep timeline at once; the "start from a mob
   like yours" advice saved most of the animation stage.
@@ -30,6 +31,7 @@
 
 ## Tips and tricks
 
+- Gait update: the stride scales about with sin(swing) / duty, so the new cycle can be worked out from the old natural speed before building: one build was enough.
 - Write the build from a `MEASURES` table per form from the start (chest, rump, head, muzzle, ear,
   leg, tail) and derive every pivot and pose point (hips, body drop, head pivot, tail pivot) from
   it; poses become a function `poses(front_hips, hind_hips, drop, ...)`. Adding forms then needs

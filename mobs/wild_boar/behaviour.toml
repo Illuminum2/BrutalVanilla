@@ -100,7 +100,7 @@ hold = [10, 40]
 starts = { all = [{ idle = true }, { now_and_then = 15 }] }
 
 [behaviours.sleep]
-hold = { action = "sleep" }
+lie = { action = "sleep" }
 at = "cover"                    # estimate: a nest of grass in thick cover
 starts = { all = [{ tired_above = 0.6 }, { time_is = "day" }] }
 
@@ -113,6 +113,10 @@ hurt    = { how = "A shrill squeal" }
 death   = { how = "A long squeal" }
 eat     = { how = "Snuffling and crunching", clip = "graze" }
 step    = { how = "Quick light trotters" }
+
+[owner]
+tempt = ["minecraft:carrot", "minecraft:potato", "minecraft:beetroot"]   # as vanilla's pig
+breed = { items = ["minecraft:carrot", "minecraft:potato", "minecraft:beetroot"] }
 
 [[wish]]
 name = "warn_display"
@@ -132,4 +136,4 @@ what = "The sounder bunches round the piglets and a sow charges out at the hunte
 [[wish]]
 name = "breeding_and_taming"
 with = { mob = "wild_boar" }
-what = "The wild ancestor of the pig: taming and breeding by the player have no vocabulary yet"
+what = "Taming the wild ancestor of the pig: how is open (vanilla's pig is not tamed)"

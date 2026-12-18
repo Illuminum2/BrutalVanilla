@@ -1,16 +1,49 @@
 package brutalvanilla.kit;
 
+import brutalvanilla.anim.Clip;
 import brutalvanilla.kit.GroundPlan.Action;
+import brutalvanilla.kit.GroundPlan.Response;
+import brutalvanilla.kit.GroundPlan.Threats;
 import brutalvanilla.kit.MobAnimation.Phase;
+import java.util.Locale;
 import java.util.Random;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.TagKey;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.Blocks;
 import org.jspecify.annotations.Nullable;
 
 /** Server-side, one ground animal. The kit owns action timing, poses and synchronization. */
 public final class GroundRoutine {
+	/**
+	 * What every ground mob takes for a threat: a player who can be hurt, or a type in this tag.
+	 * shortcut: one list for every species, until the food web says who can take whom.
+	 */
+	public static final TagKey<EntityType<?>> THREATS = TagKey.create(Registries.ENTITY_TYPE,
+			Identifier.fromNamespaceAndPath("brutalvanilla-kit", "threats"));
+	public static final String ALARM = "alarm";
 	private static final int THINK = 10;
 	private static final int SECOND = 20;
+	private static final int NEVER = Integer.MAX_VALUE / 2;
+	/** The fear a neighbour's alarm gives: it wakes a sleeper whose wake_above is lower. */
+	private static final double ALARM_FEAR = 0.75;
+	/** Fear fades from 1 to nothing in ten seconds. */
+	private static final double FEAR_FADE = 1.0 / (10 * SECOND);
+	/**
+	 * Seconds an action may take to end when the mob only starts to watch, so a grazer does not snap its head up.
+	 * Provisional: no plan has a value for it. Anything more urgent takes {@link MobAnimation#DEFAULT_HURRY}.
+	 */
+	private static final float ALERT_HURRY = 0.6F;
+	/** Degrees a tick the body turns to face a threat, and how near it must face before a display. */
+	private static final float TURN = 15.0F;
+	private static final float FACING = 20.0F;
 	private final GroundPlan plan;
 	private final AnimatedMob mob;
 	private final BlockPos home;
@@ -24,6 +57,22 @@ public final class GroundRoutine {
 	private int holdLeft;
 	private boolean pastimeDue;
 	private String reason = "settling";
+	private @Nullable Response response;
+	private @Nullable LivingEntity threat;
+	private double distance = Double.POSITIVE_INFINITY;
+	private int sinceSensed = NEVER;
+	private double fear;
+	private boolean heard;
+	private boolean warned;
+	private int stayed;
+	private int warnLeft;
+	private boolean struck;
+	/** The hit a strike or a flight already answered, so one hit starts one response. */
+	private int answeredHit = -1;
+	/** Null without a flee in the plan. */
+	private final @Nullable GroundFlee flee;
+	/** Walking back to its group ({@link GroundPlan.Follow}). */
+	private boolean following;
 
 	public GroundRoutine(GroundPlan plan, AnimatedMob mob, long seed) {
 		this.plan = plan;
@@ -32,6 +81,18 @@ public final class GroundRoutine {
 		random = new Random(seed);
 		hunger = random.nextDouble();
 		tired = random.nextDouble();
+		flee = plan.threats() == null || plan.threats().flee() == null ? null
+				: new GroundFlee(plan.threats().flee().run(), mob, random);
+	}
+
+	public Needs needs() {
+		return new Needs(hunger, tired);
+	}
+
+	/** Takes up saved drives, leaving the choice under way and its timing alone. */
+	public void restore(Needs needs) {
+		hunger = needs.hunger();
+		tired = needs.tired();
 	}
 
 	/** Set the drives for a repeatable observation. Let the kit play out any action it interrupts. */
@@ -43,6 +104,18 @@ public final class GroundRoutine {
 	}
 
 	public String behaviour() {
+		Threats threats = plan.threats();
+		if (response != null && threats != null) {
+			return switch (response) {
+				case ALERT -> threats.alert().name();
+				case WARN -> threats.warn().action().name();
+				case DEFEND -> threats.defend().name();
+				case FLEE -> threats.flee().run().name();
+			};
+		}
+		if (following) {
+			return plan.follow().name();
+		}
 		if (current != null) {
 			return current.name();
 		}
@@ -50,15 +123,22 @@ public final class GroundRoutine {
 	}
 
 	public String reason() {
-		return reason;
+		return flee != null && flee.fleeing() ? flee.reason() : reason;
 	}
 
 	public String gait() {
+		if (flee != null && response == Response.FLEE) {
+			return flee.gait();
+		}
 		if (mob.isMoving()) {
-			var gait = mob.rig().gaitFor(plan.feed().stepSpeed());
+			var gait = mob.rig().gaitFor(response == Response.DEFEND ? plan.threats().defend().speed()
+					: plan.feed().stepSpeed());
 			return gait == null ? "stand" : gait.name();
 		}
-		return walking() ? plan.wander().gait() : "stand";
+		if (!walking()) {
+			return "stand";
+		}
+		return following ? plan.follow().gait() : plan.wander().gait();
 	}
 
 	private boolean walking() {
@@ -66,15 +146,41 @@ public final class GroundRoutine {
 	}
 
 	public void stop() {
+		if (flee != null) {
+			flee.stop();
+		}
 		mob.getNavigation().stop();
 		mob.stopMove();
 		mob.cut();
+		mob.earTarget(null);
+		response = null;
+		following = false;
+	}
+
+	/** A signal from a neighbour. A mob never answers its own signal. */
+	public void hear(String signal, Entity from) {
+		if (from != mob && signal.equals(ALARM) && plan.threats() != null && plan.threats().alert().hearsAlarm()) {
+			heard = true;
+			fear = Math.max(fear, ALARM_FEAR);
+		}
+	}
+
+	/** The strike's {@code hit} mark lands on the threat if it is still within reach. */
+	public void mark(String mark) {
+		LivingEntity target = threat;
+		if (mark.equals("hit") && response == Response.DEFEND && target != null && target.isAlive()
+				&& mob.distanceTo(target) <= reach(target) + 1) {
+			mob.doHurtTarget((ServerLevel) mob.level(), target);
+		}
 	}
 
 	public void tick(boolean night) {
 		// Provisional lab rates: a minute to work up an appetite, half a day to tire.
 		hunger = Math.min(1, hunger + 1.0 / (60 * SECOND));
 		tired = Math.min(1, tired + 1.0 / (600 * SECOND));
+		if (plan.threats() != null && threats(plan.threats(), night)) {
+			return;
+		}
 		if (current != null) {
 			if (mob.action() != null) {
 				continueAction(night);
@@ -82,6 +188,9 @@ public final class GroundRoutine {
 			}
 			current = null;
 			nextChoice = 0;
+		}
+		if (mob.action() != null) {
+			return;
 		}
 		if (walkLeft > 0 && --walkLeft == 0) {
 			mob.getNavigation().stop();
@@ -93,6 +202,9 @@ public final class GroundRoutine {
 		nextWalk -= THINK;
 		if (!mob.onGround() || mob.isInWater()) {
 			reason = "waiting for dry ground";
+			return;
+		}
+		if (regroup()) {
 			return;
 		}
 		boolean grass = grassAt(mob.blockPosition());
@@ -157,6 +269,325 @@ public final class GroundRoutine {
 			mob.stopMove();
 			mob.release();
 		}
+	}
+
+	// --- Threats ---------------------------------------------------------------------------------------------
+
+	/** True while answering a threat, which then owns the mob. Decides on think ticks, acts each tick. */
+	private boolean threats(Threats threats, boolean night) {
+		sinceSensed = Math.min(sinceSensed + 1, NEVER);
+		fear = Math.max(0, fear - FEAR_FADE);
+		if (warned) {
+			stayed++;
+		}
+		if (mob.tickCount % THINK == 0) {
+			think(threats);
+		}
+		if (response == null) {
+			return false;
+		}
+		act(threats);
+		return true;
+	}
+
+	private void think(Threats threats) {
+		sense(threats.alert().within());
+		if (flee != null && flee.fleeing()) {
+			// It runs its distance or time; an alarm meanwhile tells it nothing new.
+			heard = false;
+			return;
+		}
+		int sinceHurt = sinceHurt();
+		if (warned && (threats.warn() == null || distance > threats.warn().within())) {
+			warned = false;
+			stayed = 0;
+		}
+		boolean alarm = heard;
+		heard = false;
+		if (alarm) {
+			sinceSensed = 0;
+		}
+		if (response == null && current == plan.rest().action() && mob.action() != null) {
+			if (!(fear > plan.rest().wakeAbove()) && sinceHurt >= NEVER) {
+				return;
+			}
+			reason = String.format(Locale.ROOT, "woken: fear %.2f above %s", fear, plan.rest().wakeAbove());
+			leave(plan.rest().hurry(), MobAnimation.DEFAULT_HURRY);
+		}
+		Response next = plan.respond(distance, sinceSensed, sinceHurt, alarm, warned, stayed, response != null);
+		if (next == response) {
+			return;
+		}
+		if (response == null) {
+			if (current != null) {
+				leave(true, next == Response.ALERT ? ALERT_HURRY : MobAnimation.DEFAULT_HURRY);
+			}
+			mob.getNavigation().stop();
+			walkLeft = 0;
+			following = false;
+		}
+		Clip action = mob.action();
+		if (response == Response.WARN && action != null && action.name().equals(threats.warn().action().clip())) {
+			mob.release();
+		}
+		if (response == Response.DEFEND) {
+			mob.stopMove();
+			struck = false;
+		}
+		boolean starting = response == null;
+		response = next;
+		if (next == null) {
+			reason = "no threat for " + threats.alert().goneTicks() / SECOND + " s";
+			mob.earTarget(null);
+			if (action != null && action.name().equals(threats.alert().clip())) {
+				mob.release();
+			}
+			nextChoice = 0;
+			return;
+		}
+		mob.earTarget(threat);
+		String what = threat == null ? "nothing" : EntityType.getKey(threat.getType()).getPath();
+		reason = switch (next) {
+			case ALERT -> distance <= threats.alert().within()
+					? String.format(Locale.ROOT, "%s at %.1f, within %s", what, distance, threats.alert().within())
+					: alarm ? "alarm from a neighbour" : String.format(Locale.ROOT, "watching where the %s was", what);
+			case WARN -> String.format(Locale.ROOT, "%s at %.1f, within %s", what, distance, threats.warn().within());
+			case DEFEND -> sinceHurt < threats.defend().hurtTicks() ? "hit by " + what
+					: String.format(Locale.ROOT, "%s stayed %d s after the warning", what, stayed / SECOND);
+			case FLEE -> "getting away from " + what;
+		};
+		if (next == Response.FLEE && threats.flee().sendsAlarm()
+				|| starting && !alarm && distance <= threats.alert().within() && threats.alert().sendsAlarm()) {
+			// The alert's once, when it first senses the threat itself: a passed-on alarm is not passed on again.
+			double range = threats.alert().within();
+			mob.level().getEntitiesOfClass(AnimatedMob.class, mob.getBoundingBox().inflate(range), o -> o != mob)
+					.forEach(o -> o.hear(ALARM, mob));
+		}
+	}
+
+	/** One bounded pass: the nearest threat in sight within range, or the mob that hit it. */
+	private void sense(double range) {
+		LivingEntity nearest = null;
+		double best = range;
+		for (LivingEntity other : mob.level().getEntitiesOfClass(LivingEntity.class,
+				mob.getBoundingBox().inflate(range), this::isThreat)) {
+			double d = mob.distanceTo(other);
+			if (d <= best && mob.hasLineOfSight(other)) {
+				nearest = other;
+				best = d;
+			}
+		}
+		LivingEntity attacker = mob.getLastHurtByMob();
+		if (sinceHurt() < NEVER && attacker != null && attacker.isAlive()) {
+			nearest = attacker;
+			fear = 1;
+		}
+		threat = nearest;
+		distance = nearest == null ? Double.POSITIVE_INFINITY : mob.distanceTo(nearest);
+		if (nearest != null) {
+			sinceSensed = 0;
+			fear = Math.max(fear, 1 - distance / range);
+		}
+	}
+
+	private boolean isThreat(LivingEntity other) {
+		return other != mob && other.isAlive() && (other instanceof Player player
+				? !player.isCreative() && !player.isSpectator()
+				: other.typeHolder().is(THREATS));
+	}
+
+	/** Ticks since a hit no strike has answered yet; NEVER without one. */
+	private int sinceHurt() {
+		int at = mob.getLastHurtByMobTimestamp();
+		return mob.getLastHurtByMob() == null || at <= answeredHit ? NEVER : mob.tickCount - at;
+	}
+
+	/** Leaves the routine's walk and action: hurried within {@code budget} seconds, or released if it is held. */
+	private void leave(boolean hurry, float budget) {
+		mob.getNavigation().stop();
+		mob.stopMove();
+		walkLeft = 0;
+		current = null;
+		if (mob.action() != null) {
+			if (hurry || !mob.isHeld()) {
+				mob.hurry(budget);
+			} else {
+				mob.release();
+			}
+		}
+	}
+
+	private void act(Threats threats) {
+		LivingEntity target = threat;
+		Clip action = mob.action();
+		switch (response) {
+			case ALERT -> {
+				if (target != null) {
+					face(target);
+				}
+				String clip = threats.alert().clip();
+				if (clip != null && action == null && !mob.hasWaiting()) {
+					mob.start(clip);
+				}
+			}
+			case WARN -> {
+				var warn = threats.warn().action();
+				if (action != null && action.name().equals(warn.clip())) {
+					if (mob.phase() == Phase.HOLD && --warnLeft <= 0) {
+						mob.release();
+						warned = true;
+						stayed = 0;
+					}
+				} else if (target != null && face(target) && !mob.hasWaiting()
+						&& (action == null || !action.with().isEmpty())) {
+					warnLeft = warn.hold().sample(random);
+					mob.start(warn.clip());
+				}
+			}
+			case DEFEND -> {
+				if (defend(threats.defend(), target, action)) {
+					think(threats);
+				}
+			}
+			case FLEE -> {
+				boolean ran = flee.fleeing();
+				if (!flee(flee, target, action)) {
+					response = Response.ALERT;
+					think(threats);
+					if (ran && response == Response.ALERT) {
+						reason = flee.reason();
+					}
+				}
+			}
+		}
+	}
+
+	/** Out of any action first (a lying animal gets up before it runs), then the flight; false once it is over. */
+	private boolean flee(GroundFlee flee, @Nullable LivingEntity target, @Nullable Clip action) {
+		if (flee.fleeing()) {
+			return flee.tick();
+		}
+		if (action != null) {
+			mob.hurry(MobAnimation.DEFAULT_HURRY);
+			return true;
+		}
+		// Also when it finds nothing left to run from, such as a dead attacker: else it would ask again each tick.
+		answeredHit = mob.getLastHurtByMobTimestamp();
+		return flee.consider(target);
+	}
+
+	/**
+	 * Out of any other action, run at the threat, then one strike; a new warning before the next. True once the
+	 * strike is over, so the next response is chosen at once (no alert in between).
+	 */
+	private boolean defend(GroundPlan.Defend defend, @Nullable LivingEntity target, @Nullable Clip action) {
+		if (action != null && action.name().equals(defend.strike())) {
+			return false;
+		}
+		if (struck) {
+			struck = false;
+			warned = false;
+			stayed = 0;
+			answeredHit = mob.getLastHurtByMobTimestamp();
+			response = Response.ALERT;
+			return true;
+		}
+		if (action != null) {
+			mob.hurry(MobAnimation.DEFAULT_HURRY);
+			return false;
+		}
+		if (target == null) {
+			return false;
+		}
+		if (mob.distanceTo(target) <= reach(target)) {
+			mob.stopMove();
+			face(target);
+			mob.play(defend.strike());
+			struck = true;
+		} else if (!mob.isMoving() || mob.tickCount % THINK == 0) {
+			mob.move(target.position(), defend.speed());
+		}
+		return false;
+	}
+
+	/** Centre to centre, where the strike's travel meets the other's side. */
+	private double reach(Entity target) {
+		return (mob.getBbWidth() + target.getBbWidth()) / 2 + 1.0;
+	}
+
+	/** Turns the body towards the target, unless a lying action holds it; true once facing it. */
+	private boolean face(Entity target) {
+		mob.getLookControl().setLookAt(target);
+		float want = (float) (Mth.atan2(target.getZ() - mob.getZ(), target.getX() - mob.getX()) * Mth.RAD_TO_DEG)
+				- 90.0F;
+		float off = Mth.wrapDegrees(want - mob.getYRot());
+		Clip action = mob.action();
+		if (action == null || !action.with().isEmpty()) {
+			float turn = Mth.clamp(off, -TURN, TURN);
+			mob.setYRot(mob.getYRot() + turn);
+			mob.setYBodyRot(mob.getYRot());
+			off -= turn;
+		}
+		return Math.abs(off) <= FACING;
+	}
+
+	// --- Group -----------------------------------------------------------------------------------------------
+
+	/**
+	 * Once idle, before a new feed, rest or wander: walks back to its group when left behind, until a member is
+	 * within keep_within. True while it does, and on the think it stops, so the routine chooses nothing else.
+	 */
+	private boolean regroup() {
+		GroundPlan.Follow follow = plan.follow();
+		if (follow == null) {
+			return false;
+		}
+		AnimatedMob mate = nearestMember(follow.sight());
+		double nearest = mate == null ? Double.POSITIVE_INFINITY : mob.distanceTo(mate);
+		if (following && follow.regrouped(nearest)) {
+			following = false;
+			mob.getNavigation().stop();
+			reason = mate == null ? "lost sight of its group"
+					: String.format(Locale.ROOT, "group at %.1f, within %s", nearest, follow.keepWithin());
+			// Stands for one think, so the decision log shows why it stopped before the routine chooses again.
+			return true;
+		}
+		if (!following && !follow.leftBehind(nearest)) {
+			return false;
+		}
+		// Re-path every two seconds, as the one it follows may move.
+		if (following && !mob.getNavigation().isDone() && mob.tickCount % (2 * SECOND) >= THINK) {
+			return true;
+		}
+		if (!mob.getNavigation().moveTo(mate, mob.speedModifier(follow.speed()))) {
+			following = false;
+			reason = "no path to its group";
+			return false;
+		}
+		if (!following) {
+			following = true;
+			walkLeft = 0;
+			reason = String.format(Locale.ROOT, "group at %.1f, beyond %s", nearest, follow.beyond());
+		}
+		return true;
+	}
+
+	/**
+	 * The nearest member of its group in sight, null with none.
+	 * shortcut: a member is any other animal of its species, as the format does not yet say how a group forms (#327).
+	 */
+	private @Nullable AnimatedMob nearestMember(double sight) {
+		AnimatedMob nearest = null;
+		double best = sight;
+		for (AnimatedMob other : mob.level().getEntitiesOfClass(AnimatedMob.class, mob.getBoundingBox().inflate(sight),
+				o -> o != mob && o.isAlive() && o.getType() == mob.getType())) {
+			double d = mob.distanceTo(other);
+			if (d <= best && mob.hasLineOfSight(other)) {
+				nearest = other;
+				best = d;
+			}
+		}
+		return nearest;
 	}
 
 	private boolean grassAt(BlockPos feet) {

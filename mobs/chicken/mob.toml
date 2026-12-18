@@ -23,9 +23,9 @@ lay_egg = "Settles onto its belly, the tail pumps with the body strained forward
 
 [play]
 eat_ground = { loop = [0.4, 4.4], claims = ["head", "leg_right", "leg_left"] }
-fly = { claims = ["wing_right", "wing_left"] }
-sleep = { loop = [1.4, 5.4], hurry = { from = 5.9, to = 7.1, least = 0.5 }, claims = ["body", "head", "tail", "wing_right", "wing_left", "leg_right", "leg_left"] }
-lay_egg = { loop = [1.0, 3.4], claims = ["body", "head", "tail", "leg_right", "leg_left"] }
+fly = { claims = ["wing_right", "wing_left"], marks = { sound = 0.1 } }
+sleep = { loop = [1.4, 5.4], height = 0.5, hurry = { from = 5.9, to = 7.1, least = 0.5 }, claims = ["body", "head", "tail", "wing_right", "wing_left", "leg_right", "leg_left"] }
+lay_egg = { loop = [1.0, 3.4], height = 0.5, claims = ["body", "head", "tail", "leg_right", "leg_left"], marks = { sound = 4.8 } }
 
 [planned]
 take_off = "A crouch and a jump with hard wing beats, up onto a fence or a roost, into fly"

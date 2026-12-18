@@ -50,7 +50,7 @@
 
 [herd_grazer]
 means = "A plant eater in a herd that watches, then runs: deer, antelope, horses, sheep"
-fill = ["graze.feed", "sleep.hold"]
+fill = ["graze.feed", "sleep.lie"]
 
 [herd_grazer.behaviours.graze]
 template = "feed"
@@ -87,7 +87,7 @@ starts = { tired_above = 0.6 }
 
 [bold_grazer]
 means = "A large plant eater that stands and warns, then charges: elephants, bison, rhinos"
-fill = ["graze.feed", "warn.display", "defend.strike", "sleep.hold"]
+fill = ["graze.feed", "warn.display", "defend.strike", "sleep.lie"]
 
 [bold_grazer.behaviours.graze]
 template = "feed"
@@ -127,7 +127,7 @@ starts = { tired_above = 0.6 }
 
 [omnivore]
 means = "A bold eater of many foods that warns before it fights and takes what is close: bears, boar"
-fill = ["forage.feed", "forage.source", "hunt.finish", "eat_kill.eat", "warn.display", "defend.strike", "sleep.hold"]
+fill = ["forage.feed", "forage.source", "hunt.finish", "eat_kill.eat", "warn.display", "defend.strike", "sleep.lie"]
 
 [omnivore.behaviours.wander]
 template = "wander"
@@ -165,7 +165,7 @@ starts = { tired_above = 0.6 }
 
 [stalker]
 means = "A hunter alone or in a pride that stalks unseen and pounces from close: the cats"
-fill = ["hunt.approach", "hunt.strike", "hunt.finish", "eat_kill.eat", "sleep.hold"]
+fill = ["hunt.approach", "hunt.strike", "hunt.finish", "eat_kill.eat", "sleep.lie"]
 
 [stalker.behaviours.wander]
 template = "wander"
@@ -202,7 +202,7 @@ starts = { tired_above = 0.6 }
 
 [pack_hunter]
 means = "A hunter in a pack that runs prey down together: wolves, hyenas, goblin bands"
-fill = ["hunt.finish", "eat_kill.eat", "defend.strike", "sleep.hold"]
+fill = ["hunt.finish", "eat_kill.eat", "defend.strike", "sleep.lie"]
 
 [pack_hunter.behaviours.wander]
 template = "wander"
@@ -241,7 +241,7 @@ starts = { tired_above = 0.6 }
 
 [burrower]
 means = "A small animal that lives from a burrow or den and dashes into it: marmots, rabbits, badgers"
-fill = ["feed.feed", "feed.source", "sleep.hold"]
+fill = ["feed.feed", "feed.source", "sleep.lie"]
 
 [burrower.behaviours.feed]
 template = "feed"
@@ -302,7 +302,7 @@ starts = { any = [{ threat_within = 8 }, { hurt = 5 }] }
 
 [bank_dweller]
 means = "A plant or small-food eater at the water's edge that escapes into water: beavers, capybaras, frogs, turtles"
-fill = ["feed.feed", "feed.source", "flee.move", "sleep.hold"]
+fill = ["feed.feed", "feed.source", "flee.move", "sleep.lie"]
 
 [bank_dweller.behaviours.feed]
 template = "feed"
@@ -331,7 +331,7 @@ starts = { tired_above = 0.6 }
 
 [flier]
 means = "A bird or bat that feeds on the ground, in water or in the air and flies off from danger"
-fill = ["feed.feed", "feed.source", "flee.move", "sleep.hold"]
+fill = ["feed.feed", "feed.source", "flee.move", "sleep.lie"]
 
 [flier.behaviours.feed]
 template = "feed"
@@ -361,7 +361,7 @@ starts = { tired_above = 0.6 }
 
 [raptor]
 means = "A large bird that soars to find prey or carrion and comes down on it: eagles, vultures"
-fill = ["soar.move", "hunt.dive", "eat_kill.eat", "sleep.hold"]
+fill = ["soar.move", "hunt.dive", "eat_kill.eat", "sleep.lie"]
 
 [raptor.behaviours.soar]
 template = "soar"
@@ -382,7 +382,7 @@ starts = { any = [{ tired_above = 0.6 }, { time_is = "night" }] }
 
 [climber]
 means = "A small animal that lives in trees and comes down little: squirrels, sloths"
-fill = ["feed.feed", "feed.source", "climb.move", "sleep.hold"]
+fill = ["feed.feed", "feed.source", "climb.move", "sleep.lie"]
 
 [climber.behaviours.feed]
 template = "feed"

@@ -1,0 +1,134 @@
+{
+  "events": [
+    {
+      "at": "2026-12-14T06:56:42Z",
+      "kind": "stage_ok",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "concept"
+    },
+    {
+      "at": "2026-12-14T07:08:03Z",
+      "committed": "2026-12-14T07:08:14Z",
+      "kind": "ship",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "icon"
+    }
+  ],
+  "mob": "tusk",
+  "next": 3,
+  "notes": [
+    {
+      "camera": null,
+      "created": "2026-12-14T06:55:40Z",
+      "model": null,
+      "number": 1,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-12T11:21:17Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Shared root, own tip each"
+              ],
+              "text": ""
+            },
+            "header": "Shape",
+            "kind": "single",
+            "options": [
+              {
+                "description": "The drawing is only the thick root at the lower left; each animal's overlay adds its own tip: boar short and hooked, walrus long and straight, elephant long and gently curved, mammoth long and strongly curved. Four silhouettes, one folder, the drops table unchanged.",
+                "label": "Shared root, own tip each",
+                "recommended": true
+              },
+              {
+                "description": "One medium curved tusk for all four; only the ivory colour differs. Simplest, but the boar's and the walrus's shapes are lost.",
+                "label": "One drawing, colour only",
+                "recommended": false
+              }
+            ],
+            "question": "The real tusks differ in shape: the boar's is short and hooked, the walrus's long and straight, the elephant's long with a gentle curve, the mammoth's long and strongly curved. An overlay can only add texels, never erase. How should the members' shapes differ?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-14T06:55:50Z",
+        "change": "b56d62b7713f",
+        "text": "Shared root, own tip each: concept.md's Look and Family now say the drawing is the root and each animal's overlay adds its tip (boar short and hooked, walrus long and straight, elephant long and gently curved, mammoth long and strongly curved)."
+      },
+      "stage": "concept",
+      "status": "resolved",
+      "text": ""
+    },
+    {
+      "camera": null,
+      "created": "2026-12-14T07:07:49Z",
+      "model": null,
+      "number": 2,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-14T06:57:28Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Darker rim on the shadow side"
+              ],
+              "text": ""
+            },
+            "header": "Rim",
+            "kind": "single",
+            "options": [
+              {
+                "description": "Like the antler and the vanilla neighbours: lower/right edge darkest, upper/left lit.",
+                "label": "Darker rim on the shadow side",
+                "recommended": true
+              },
+              {
+                "description": "Only the light-to-dark shading across the tusk.",
+                "label": "No rim",
+                "recommended": false
+              }
+            ],
+            "question": "Vanilla's bone has a darker rim on its shadow side. Should the tusk get one too (the darkest ivory step along its lower and right edges), as the antler did?"
+          },
+          {
+            "answer": {
+              "picked": [
+                "Use the proposed ramps"
+              ],
+              "text": ""
+            },
+            "header": "Ivory colours",
+            "kind": "single",
+            "options": [
+              {
+                "description": "Four existing ramps, one per animal; you can change one on the Icon tab later.",
+                "label": "Use the proposed ramps",
+                "recommended": true
+              },
+              {
+                "description": "Mammoth = capercaillie_horn (grey-olive 5c574b..b3ab93) instead of brown bear_muzzle.",
+                "label": "Mammoth greyer",
+                "recommended": false
+              }
+            ],
+            "question": "Which existing ramps for the four ivories? Proposed: boar = boar_tusk (the boar mob's tusks, 7d6f58..e8dfc4), walrus = crocodile_tooth (whiter, b0a488..f2ecd8), elephant = squirrel_cream (warm ivory, b29476..f2e9cf), mammoth = bear_muzzle (brown-stained, 765742..d1b789). No new ramp needed."
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-14T07:07:52Z",
+        "change": null,
+        "text": "Both as drawn: the darker rim (ivory step 0) on the lower and right edges, and the four proposed ramps (boar_tusk, crocodile_tooth, squirrel_cream, bear_muzzle). Nothing changed."
+      },
+      "stage": "icon",
+      "status": "resolved",
+      "text": ""
+    }
+  ]
+}

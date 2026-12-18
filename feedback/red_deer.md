@@ -8,6 +8,7 @@ author shipped the mob without a feedback note.
 - Sessions: 1 (interrupted once by an API rate limit)
 - Rounds: one plan question set, then 12 notes on the animated tab (body 5, antlers 2, mane 4, ship 1), four side-by-side choices
 - Layers (6 Dec): one session run without a reviewer on the page (no notes, no questions); checked with `measure`, `joints`, `check` and `preview` only
+- Update 2 (#346, lying down with bending legs): Claude Code, Claude Opus 5.5, one session; one note on the animated tab
 
 ## What worked well
 
@@ -20,6 +21,8 @@ author shipped the mob without a feedback note.
 - Layers: `measure`'s "down at" column showed the old gallop starting with the right hind foot, the one thing no check catches.
 - Update 1: (the winter coat; Claude Code, Claude Fable 5.2, one session as a subagent in a worktree, no notes) a coat as one more row of `COATS` in `texture.py` and one name in `build.py`'s loop was the whole change; `check` ("every model has every coat", each with its blink) and `build` for the two forms covered the rest, and a comparison of the old and new `.bbmodel` JSON showed elements, animations and the earlier textures untouched.
 - Update 1: `preview --camera ... --model red_deer.bbmodel:<coat>` at 360x300, three coats pasted side by side, answered "does it read differently" with one small picture.
+- Update 2: splitting each leg into leg and shin at the knee and hock, as the sheep's #346 commit did, was a few lines in `build.py` and two names in `texture.py`; `measure --pose` for the in-between poses (added to `POSES`) and a throwaway script printing each leg's lowest point fitted every pose's feet to within 0.03 texel before the clip was built.
+- Run re-time (#253): duty 0.30 -> 0.28 and cycle 0.6 -> 0.435 s took the run from 5.55 to 8.20 blocks/s (plan 8.2); the swing stays 26, because 28 already warns of overlapping legs.
 
 ## What did not work
 
@@ -33,6 +36,7 @@ author shipped the mob without a feedback note.
 - Update 1: `ascii` and its ramp steps cannot compare coats painted from different ramps (main step 2.9 of `red_deer_coat`, highland 3.1 of `bear_fur`, winter 4.5 of `boar_bristle` say nothing against each other); I wrote a throwaway script for mean lightness and saturation over the flank and the mane's texel count.
 - Update 1: `preview --camera --model red_deer.bbmodel:winter` refuses a coat that is built but not yet in the card ("'winter' is not a coat in the card"), so the card's line had to be written before the first look.
 - Update 1: the update's reason is fixed when `update` runs, before the animal is looked up: mine promised "a brighter rump patch", which the sources then did not support, and it stays in the notes' update event (the pull request text was corrected by hand).
+- Update 2: with the chest on the ground, any leg folded inside the body's width goes through the chest or rump; I tuned angles for two rounds before seeing that no angle fixes it and the folded legs must move out beside the body. My first fit then let the hocks swing 2 to 5 texels behind the rump on the way down and up; the reviewer caught it (note 35), nothing I measured did. `measure --animation`, `joints` and `check` each took over two minutes, past the shell's limit.
 
 ## Tips and tricks
 
@@ -47,6 +51,7 @@ author shipped the mob without a feedback note.
 - Update 1: read the earlier notes in `review/notes.json` before adding a coat part: a mane box for the highland coat had been built and removed at the reviewer's word ("only texture the neck"), so the winter mane is painted too.
 - Update 1: a seasonal coat that keeps lightness and changes saturation still reads at once: flank saturation 0.46 (main), 0.35 (highland), 0.22 (winter) at lightness 0.32 to 0.33. Markings carry the rest: mane on 16, 26 and 35 of the neck sides' 66 texels.
 - Update 1: a coat from a ramp the mob already uses for its dark parts costs no colours (winter has 11 against 16), but check what else sits on the same steps: the antlers use `boar_bristle` 4 and 5, the winter coat's main steps.
+- Update 2: a grid search over (hip angle, shin fold, pivot offset) with `animate.penetration` on `geometry.cube_matrices` corners, keeping only fits with no new overlap and the shin resting on the ground, found the folded legs in 30 s; bound the result to the body's outline (hock z within the rump) or it picks legs that stick out. Move the hip forward as the hind leg folds: an 11-texel hip-to-hock column cannot fold upright under a 9-texel lying body. A 2-thick shin lying back needs its knee pivot a texel above the ground; the kneeling tip follows from that (17.6 degrees here). Dropping the body 2 deeper sinks the sleeping chin the same 2: refit the neck and head too, or `ground=True` lifts the whole mob and the belly floats again.
 
 ## Problems found
 
@@ -56,3 +61,5 @@ author shipped the mob without a feedback note.
 - Layers: `check` and `build` accept a gallop whose cycle starts with another foot than the walk's; nothing warns.
 - Update 1: `update` reminds that an update starts in a new session but cannot tell; in a git worktree `git switch main` (the skill's step 1) is not possible while the main checkout has `main`, and `update` works from `origin/main` anyway, so the skill's step could say so.
 - Update 1: marking a pull request ready right after a push starts two CI runs, and the draft one can cancel the real one (reported by the orchestrator; see the pull request's checks).
+- Update 2: `measure --pose` reports feet and overlaps but not how far a part reaches beyond the body's outline at rest (a hock behind the rump); such a line would have caught note 35 before the reviewer did.
+- Run re-time (#253): rebuilding unchanged main on Windows moves 16 keys each in `clash` and `sleep` (curves differ by 0.08 at most) and recompresses some form textures (no texel differs), so a run-only change shows up in other clips too.

@@ -43,7 +43,7 @@ What the idea leaves open, and what the real bird does:
 | `leg_left` | 0.00 | 0.65 |
 | `leg_right` | 0.50 | 0.65 |
 
-With the step the body dips onto each planted foot and rolls a little over it, the head holds and then snaps forward as the other foot lands, and the tail and folded wings follow late and small. In the run the duty factor drops to about 0.45.
+With the step the body dips onto each planted foot and rolls a little over it, the head holds and then snaps forward as the other foot lands, and the tail and folded wings follow late and small. In the run the duty factor drops to 0.4, so both feet are off the ground for a moment between steps, and the strides get longer and quicker: 36 degrees of leg swing, a 0.85 block stride four times a second, the plan's 3.4 blocks/s (#253). The body stays level and the head steady, as a running bird holds it.
 
 ## Forms and coats
 

@@ -49,6 +49,9 @@ What the idea leaves open:
   hunting ocelot walks about 0.3 m/s, travels at 0.8-1.4 km/h on
   average and sprints briefly (general knowledge, not measured); the
   game sets the speeds, the clips match their feet to the ground.
+  The `run` bound: hind feet down at 0.00 and 0.06, fore feet at 0.45
+  and 0.57, each down 25 % of the cycle, swing 36; 1.562 blocks per
+  0.214 s (7.3 blocks per second, the plan speed; re-timed in #253).
 
 | leg | touch-down (0-1) | duty factor |
 |---|---|---|

@@ -25,7 +25,7 @@ LOOP_MODE = {"base": "loop", "gait": "loop", "action": "once", "gesture": "once"
 # (its claims in [play] add to it); base is no longer written (it is accepted with a warning).
 KEYS = {"loop": ("action",), "base": ("action",), "claims": ("action", "gait"),
         "marks": ("base", "gait", "action", "gesture", "ambient"), "every": ("gesture",), "travel": ("action",),
-        "hurry": ("action",), "height": ("action",)}
+        "hurry": ("action",), "height": ("action",), "hit": ("action",)}
 CHANNELS = ("rotation", "position", "scale")
 UNITS = {"rotation": "degrees", "position": "texels", "scale": "of scale"}
 # Rest at the ends is exact up to the rounding of written keys; a loop section closes within what
@@ -47,18 +47,50 @@ FILE_FORMAT = 3
 HIT_KEYS = ("along", "bottom", "top", "width", "length")
 HIT_PARTS = 2         # at most, so a mob has 3 boxes at most with its collision box
 HIT_LEAST = 0.5       # the least width, length and height of a part, as of the collision box (BodyShape.MIN_SIDE)
-HIT_MARGIN = 0.25     # how far a part may reach past the card's length or width at each end or side
-# How far a part may reach past the collision box, on any axis at any facing. The game finds the entities a
-# pick or a projectile may hit in an area 1 block around the ray's path (strictly) and clips their parts only;
-# an arrow's own box widens that by 0.25 and its hit margin (up to 0.3) narrows it, to 0.95. 0.9 keeps clear.
-HIT_REACH = 0.9
+# How far a part may reach past the card's length or width at each end or side: the model's mass may sit off the
+# centre (the bison's 0.31 toward the head), and a part is rounded to 0.05.
+HIT_MARGIN = 0.35
+# How far a part may reach past the collision box, on any axis at any facing (BodyShape.REACH). The game finds the
+# entities a pick or a projectile may hit in an area 1 block around the ray's path (strictly), which the kit widens
+# by 2 more, and clips their parts only; an arrow's own box widens that by 0.25 and its hit margin (up to 0.3)
+# narrows it, to 2.95. 2.9 keeps clear.
+HIT_REACH = 2.9
+HIT_OVERHANG = 0.5    # the least overhang of the body past the collision box, at each end, that gets derived parts
 
 
 def check_hit(add, card: dict) -> None:
-    """The card's [hit] table, against the rules of docs/mobs/hitboxes.md; `add(what, fix)` reports. Parts that
-    break a rule are dropped from the card, so the play data never carries them."""
+    """The card's [hit] table and the places its actions give the parts ([play] hit), against the rules of
+    docs/mobs/hitboxes.md; `add(what, fix)` reports. Parts and places that break a rule are dropped from the card,
+    so the play data never carries them."""
+    _check_parts(add, card)
+    _check_held(add, card)
+
+
+def derived_parts(size: dict) -> dict:
+    """The parts the game gives a card of `size` without [hit] (BodyShape.derivedParts): one at each end of a body
+    that overhangs the collision box by at least HIT_OVERHANG, from the end back to the box's face (or a copy of the
+    box, if the overhang is shorter than its side), as high as the box."""
+    side, height = max(size["width"], HIT_LEAST), max(size["height"], HIT_LEAST)
+    overhang = (size["length"] - side) / 2
+    if overhang < HIT_OVERHANG:
+        return {}
+    length = max(overhang, side)
+    along = size["length"] / 2 - length / 2
+    part = {"bottom": 0.0, "top": height, "width": side, "length": length}
+    return {"head": {"along": along, **part}, "rump": {"along": -along, **part}}
+
+
+def _check_parts(add, card: dict) -> None:
     table = card.get("hit")
+    size = card.get("size")
+    sized = isinstance(size, dict) and set(size) == {"length", "height", "width"} and all(
+        _number(v) and v > 0 for v in size.values())
     if table is None:
+        for name, part in (derived_parts(size) if sized else {}).items():
+            problem = _hit_problem(part, size)
+            if problem:
+                add(f"the derived '{name}' part {problem[0]}",
+                    "Write a [hit] table whose parts the game can find (docs/mobs/hitboxes.md#the-cards-hit)")
         return
     if not isinstance(table, dict):
         add("[hit] is not a table", "Make it a table of part = { along = .., bottom = .., top = .., width = .., "
@@ -70,9 +102,6 @@ def check_hit(add, card: dict) -> None:
             "Keep the head and the rump (docs/mobs/hitboxes.md#how-many-boxes)")
         card.pop("hit")
         return
-    size = card.get("size")
-    sized = isinstance(size, dict) and set(size) == {"length", "height", "width"} and all(
-        _number(v) and v > 0 for v in size.values())
     for name in list(table):
         part = table[name]
         problem = _hit_problem(part, size if sized else None)
@@ -81,7 +110,38 @@ def check_hit(add, card: dict) -> None:
             table.pop(name)
 
 
-def _hit_problem(part, size: dict | None):
+def _check_held(add, card: dict) -> None:
+    """[play] hit: a [hit] part's place while an action holds, the card's part with the keys given changed. It
+    is checked as a part of [hit] is, against the height the action holds at."""
+    table = card.get("hit") or {}
+    size = card.get("size")
+    sized = isinstance(size, dict) and set(size) == {"length", "height", "width"} and all(
+        _number(v) and v > 0 for v in size.values())
+    plays = card.get("play")
+    for action, spec in (plays.items() if isinstance(plays, dict) else ()):
+        if not isinstance(spec, dict) or "hit" not in spec:
+            continue
+        if "loop" not in spec:
+            add(f"[play] '{action}' has hit, but no loop section",
+                "A part's place holds while the action holds: mark the loop, or remove hit")
+            spec.pop("hit")
+            continue
+        held = dict(size, height=spec.get("height", size["height"])) if sized else None
+        for name in list(spec["hit"]):
+            if name not in table:
+                add(f"[play] '{action}' hit names '{name}', which is not a part of [hit]",
+                    "Name a part of the card's [hit] (docs/mobs/hitboxes.md#head-down)")
+                spec["hit"].pop(name)
+                continue
+            problem = _hit_problem({**table[name], **spec["hit"][name]}, held, "height" in spec)
+            if problem:
+                add(f"[play] '{action}' hit '{name}' {problem[0]}", problem[1])
+                spec["hit"].pop(name)
+        if not spec["hit"]:
+            spec.pop("hit")
+
+
+def _hit_problem(part, size: dict | None, lowered=False):
     """What is wrong with one part of [hit] as (what, fix), or None."""
     if not (isinstance(part, dict) and set(part) == set(HIT_KEYS) and all(map(_number, part.values()))):
         return f"is {part!r}", "Write it as { " + ", ".join(f"{k} = <blocks>" for k in HIT_KEYS) + " }"
@@ -96,14 +156,14 @@ def _hit_problem(part, size: dict | None):
         return None
     side, height = max(size["width"], HIT_LEAST), max(size["height"], HIT_LEAST)
     end = abs(along) + length / 2
-    if top > height + 1e-9:
+    if lowered and top > height + 1e-9:
         return f"reaches up to {top:g}, above the collision box ({height:g})", "Keep top within the card's height"
     if end > size["length"] / 2 + HIT_MARGIN + 1e-9 or width / 2 > side / 2 + HIT_MARGIN + 1e-9:
         return (f"reaches {end:g} from the centre and is {width:g} wide, past the card's size",
                 f"Keep it within the card's length and width, {HIT_MARGIN:g} more at most")
-    if end <= side / 2 + 1e-9 and width <= side + 1e-9:
+    if end <= side / 2 + 1e-9 and width <= side + 1e-9 and top <= height + 1e-9:
         return "lies inside the collision box, where it adds nothing", "Remove it"
-    reach = abs(along) + max(width, length) / 2 - side / 2
+    reach = max(top - height, abs(along) + max(width, length) / 2 - side / 2)
     if reach > HIT_REACH + 1e-9:
         return (f"reaches {reach:g} past the collision box, more than the {HIT_REACH:g} the game can find",
                 "Shorten it, or move it closer to the centre (docs/mobs/hitboxes.md#how-many-boxes)")
@@ -146,6 +206,10 @@ SHAPES = {
               and 0 <= v["from"] < v["to"] and v["least"] > 0,
               "{ from = <s>, to = <s>, least = <s> }, 0 <= from < to, least above 0"),
     "height": (lambda v: _number(v) and v > 0, "the height in blocks while the action holds, above 0"),
+    "hit": (lambda v: isinstance(v, dict) and v and all(
+        isinstance(p, dict) and p and set(p) <= set(HIT_KEYS) and all(map(_number, p.values())) for p in v.values()),
+        "a table of part = { bottom = .., top = .. }: a [hit] part's place while the action holds, any of "
+        + ", ".join(HIT_KEYS)),
 }
 
 
@@ -500,6 +564,9 @@ def play_data(mob_id: str, card: dict, model, vocabulary: dict) -> dict:
         for key in ("marks", "travel", "hurry", "height"):
             if key in spec:
                 data[key] = spec[key]
+        held = {n: {**card["hit"][n], **part} for n, part in spec.get("hit", {}).items() if n in card.get("hit", {})}
+        if held:
+            data["hit"] = held
         if play in ("gesture", "ambient") and data["parts"]:
             data["anchor"] = anchor(model, data["parts"])
         if "every" in spec:

@@ -12,6 +12,9 @@ palettes = ["lion_fur", "bear_fur", "lynx_cream", "lynx_dark", "goblin_eye", "ea
 authors = ["AntonGschwendtner"]
 tools = "build.py with a coding agent"
 
+[hit]   # blocks: the hit parts besides the collision box (docs/mobs/hitboxes.md)
+head = { along = 0.8, bottom = 0.5, top = 1.2, width = 0.5, length = 1.05 }
+
 [animations]
 walk = "Slow four-beat cat walk, head low and level, the mane bouncing a little late"
 run = "A rotary gallop in short bursts for chasing and fleeing: head low, ears back, the tail streaming"
@@ -27,11 +30,11 @@ pounce = "The end of a stalk: a crouch with the hind end treading (the loop), a 
 sleep = "Lies down on the belly, rolls onto its side with the legs out; sleeps breathing slowly (the loop); rolls back, gets up, stretches the forelegs with a wide yawn"
 
 [play]
-roar = { loop = [0.5, 3.0], claims = ["head", "jaw"] }
+roar = { loop = [0.5, 3.0], hit = { head = { bottom = 0.35, top = 1.1 } }, claims = ["head", "jaw"], marks = { sound = 0.55 } }
 attack = { claims = ["ear_right", "ear_left"], marks = { hit = 0.52 } }
-pounce = { loop = [0.6, 1.8], claims = ["ear_right", "ear_left", "tail", "tail_tip"] }
-eat_ground = { loop = [1.0, 3.8], claims = ["head"] }
-sleep = { loop = [4.0, 10.0], hurry = { from = 12.2, to = 13.8, least = 1.2 }, claims = ["body", "head", "jaw", "mane", "ear_right", "ear_left", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "tail_tip"] }
+pounce = { loop = [0.6, 1.8], hit = { head = { bottom = 0.3, top = 1 } }, claims = ["ear_right", "ear_left", "tail", "tail_tip"] }
+eat_ground = { loop = [1.0, 3.8], hit = { head = { bottom = 0, top = 0.75 } }, claims = ["head"], marks = { sound = 1.25 } }
+sleep = { loop = [4.0, 10.0], height = 1, hit = { head = { bottom = 0.15, top = 0.85 } }, hurry = { from = 12.2, to = 13.8, least = 1.2 }, claims = ["body", "head", "jaw", "mane", "ear_right", "ear_left", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "tail_tip"] }
 ear_flick = { every = [3, 10] }
 tail_swish = { every = [4, 12] }
 

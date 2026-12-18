@@ -34,7 +34,7 @@ months = 60                     # estimate
 [[diet]]
 takes = "animal"
 mass = [1, 500]                 # estimate: fish and birds to antelope, zebra and wildebeest
-where = ["water", "shallows"]   # the edge: what drinks or crosses (see the wish lunge_speed)
+where = ["water", "shallows"]   # the edge: what drinks or crosses, taken by a lunge from the water
 how = "ambush"
 prefers = [{ kind = "hoofed" }]
 
@@ -93,7 +93,7 @@ starts = { all = [{ time_is = "day" }, { hunger_below = 0.6 }] }
 
 [behaviours.sleep]
 template = "rest"
-hold = { action = "sleep" }
+lie = { action = "sleep" }
 at = "bank"
 wake = "hurry"
 wake_above = 0.6
@@ -115,11 +115,6 @@ what = "A clip of the crocodile floating still with only eyes and nostrils out; 
 name = "haul_out_and_slide_in"
 with = { mob = "crocodile" }
 what = "Clips for hauling out onto the bank and sliding back in (change_mode); the bask and the sleep now start on the bank with no way of getting there shown"
-
-[[wish]]
-name = "lunge_speed"
-with = { mob = "crocodile" }
-what = "A lunge out of the water: the food web counts the shallows as ground, where its run (3.4) is too slow to ambush a deer or moose standing at the edge"
 
 [[wish]]
 name = "drink_at_the_edge"

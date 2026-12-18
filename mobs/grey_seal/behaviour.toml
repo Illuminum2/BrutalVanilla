@@ -29,7 +29,7 @@ female = { sex = "female", mass = 155 }   # estimate
 [profile.young]
 bold = 0.1
 mass = 30                       # estimate
-follows = "female"              # in life the pup stays on the beach and is left at about three weeks
+care = "none"                   # weaned and left at about three weeks
 months = 48                     # estimate
 
 [[diet]]
@@ -79,7 +79,7 @@ starts = { all = [{ hunger_below = 0.5 }, { time_is = "day" }] }
 
 [behaviours.sleep]
 template = "rest"
-hold = { action = "sleep" }
+lie = { action = "sleep" }
 at = "bank"
 wake = "hurry"
 wake_above = 0.4
@@ -111,7 +111,7 @@ what = "Bulls hold a stretch of beach in autumn and fight rivals: an interaction
 [[wish]]
 name = "pup_left_on_the_beach"
 with = { mob = "grey_seal" }
-what = "The pup stays on the beach while the cow goes to sea, and is left alone at about three weeks; young.follows cannot say this"
+what = "The pup stays on the beach while the cow goes to sea, and is left alone at about three weeks; young.care cannot say the weeks on the beach before"
 
 [[wish]]
 name = "curious_swimmer"

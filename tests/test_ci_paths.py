@@ -29,12 +29,12 @@ class ClassifyTests(unittest.TestCase):
     def test_mob_art(self):
         self.assert_route(
             ["mobs/reindeer/build.py", "mobs/reindeer/reindeer.bbmodel"],
-            {"behaviour"}, mobs={"reindeer"}, previews={"reindeer"},
+            {"behaviour", "game"}, mobs={"reindeer"}, previews={"reindeer"},
         )
 
     def test_behaviour_plan_only(self):
-        self.assert_route(["mobs/reindeer/behaviour.toml"], {"behaviour"})
-        self.assert_route(["mobs/bison/behaviour.toml"], {"behaviour", "game"})
+        self.assert_route(["mobs/reindeer/behaviour.toml"], {"behaviour", "game"}, previews={"reindeer"})
+        self.assert_route(["mobs/bison/behaviour.toml"], {"behaviour", "game"}, previews={"bison"})
         self.assert_route(["tools/ground_plan.py"], {"behaviour", "game", "tests"})
 
     def test_behaviour_vocabulary(self):
@@ -51,7 +51,7 @@ class ClassifyTests(unittest.TestCase):
         self.assert_route(["game/lab/build.gradle"], {"game"})
 
     def test_play_metadata(self):
-        self.assert_route(["mobs/reindeer/reindeer.play.json"], {"game", "behaviour"})
+        self.assert_route(["mobs/reindeer/reindeer.play.json"], {"game", "behaviour"}, previews={"reindeer"})
 
     def test_mixed_mob_and_item(self):
         self.assert_route(

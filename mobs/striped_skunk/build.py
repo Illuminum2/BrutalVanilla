@@ -59,8 +59,9 @@ SHUFFLE = {"hind_left": (0.0, 0.70), "fore_left": (0.25, 0.65), "hind_right": (0
 SWING = 22                # short legs: a little more swing than a heavy mob's for a busy, shuffling step
 # The run (behaviour.md, Gait): a clumsy gallop near a half-bound. The hind feet land almost together, the left
 # first, as every gait of the skunk begins; a moment later the fore feet one after the other.
-GALLOP = {"hind_left": (0.0, 0.3), "hind_right": (0.05, 0.3), "fore_left": (0.45, 0.3), "fore_right": (0.55, 0.3)}
-RUN = 0.4                 # seconds a bound
+RUN_DUTY, RUN_SWING = 0.25, 26
+GALLOP = {"hind_left": (0.0, RUN_DUTY), "hind_right": (0.05, RUN_DUTY), "fore_left": (0.45, RUN_DUTY), "fore_right": (0.55, RUN_DUTY)}
+RUN = 0.24                # seconds a bound: stride 0.92 blocks, the plan's 3.9 blocks/s (#253)
 
 # Poses (offsets from rest). On the head and chest, which reach forward from their pivots, -x tips
 # the front down, +x up; on a leg +x swings the foot forward; on the tail -x lifts the far end; +y
@@ -162,7 +163,7 @@ def run(mob):
     feet land one after the other. The body rocks once a bound, nose up as the hind feet push and down onto the
     fore feet; the low head is held against the rocking, the tail streams out behind, each section later."""
     anim = mob.animation("run", RUN, "loop")
-    result = gait.walk(mob, anim, GALLOP, swing=24,
+    result = gait.walk(mob, anim, GALLOP, swing=RUN_SWING,
                        body=gait.body_motion(pitch=wave(2, RUN, 0.05), heave=wave(0.3, RUN, -0.125)))
     curve(anim, "head", "rotation", x=wave(-2, RUN, 0.0))
     for i, (part, raised) in enumerate(zip(TAIL_PARTS, (-8, -4, -12))):   # nearly level out behind, rippling

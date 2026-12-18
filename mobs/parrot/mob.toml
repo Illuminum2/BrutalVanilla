@@ -25,12 +25,13 @@ dance = "Bobs its head to the beat and sways side to side, stepping in place (th
 perch = "On a player's shoulder: upright, feet together, the tail hanging straight down, breathing (the loop)"
 
 [play]
-fly = { claims = ["body", "wing_right", "wing_left"] }
-eat_held = { loop = [0.6, 2.6], claims = ["head", "leg_left"] }
+fly = { claims = ["body", "wing_right", "wing_left"], marks = { sound = 0.0 } }
+eat_held = { loop = [0.6, 2.6], claims = ["head", "leg_left"], marks = { sound = 0.75 } }
 preen = { loop = [0.5, 4.1], claims = ["head"] }
 sleep = { loop = [2.2, 6.2], hurry = { from = 8.0, to = 9.6, least = 0.5 }, claims = ["body", "head", "tail", "wing_right", "wing_left", "leg_right", "leg_left"] }
 dance = { loop = [0.3, 4.3], claims = ["body", "head"] }
 perch = { loop = [0.6, 3.0], claims = ["body", "tail", "leg_right", "leg_left"] }
+take_off = { marks = { sound = 0.7 } }
 
 [planned]
 climb = "Climbing and sidling along a branch, the bill gripping like a third hand"

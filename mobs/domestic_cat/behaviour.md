@@ -42,7 +42,7 @@ What the idea leaves open:
 ## Gait
 
 - Walk: lateral sequence (a hind foot, then the fore foot of the same side), as in all cats. Trot at middle speed, a gallop (half-bound: the hind feet land close together, the fore feet one after the other) when running. The trot is left out; `run` is the gallop.
-- Speeds (general knowledge, not measured): walk about 0.6 m/s, trot about 1.5 m/s, gallop from about 2.5 m/s up to 13 m/s in a sprint. The game sets its own speeds. The clips' natural speeds, stride over cycle: `walk` 0.37 blocks in 1.0 s (0.37 blocks/s, swing 22 degrees), `run` 0.88 blocks in 0.4 s (2.2 blocks/s, swing 24).
+- Speeds (general knowledge, not measured): walk about 0.6 m/s, trot about 1.5 m/s, gallop from about 2.5 m/s up to 13 m/s in a sprint. The game sets its own speeds. The clips' natural speeds, stride over cycle: `walk` 0.37 blocks in 1.0 s (0.37 blocks/s, swing 22 degrees), `run` 1.67 blocks in 0.215 s (7.8 blocks/s, swing 34, each foot down 22 % of the cycle; re-timed to the plan speed in #253).
 - `stalk` is played by time: its feet stay planted when the mob moves 0.24 blocks per 2.0 s cycle, 0.12 blocks/s (swing 14 degrees, the body 1.5 texels low on legs drawn up into it).
 
 | leg | touch-down (0-1) | duty factor |

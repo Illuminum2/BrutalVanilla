@@ -1,0 +1,20 @@
+id = "tusk"
+name = "Tusk"
+what = "A tusk of ivory: a rare material for carving and trophies"
+neighbours = ["bone", "goat_horn"]
+parts = ["icon"]
+stage = "icon"
+palettes = ["boar_tusk", "crocodile_tooth", "squirrel_cream", "bear_muzzle"]
+authors = ["raphael"]
+tools = "icon.py with a coding agent"
+ids = "{source}_tusk"
+mob_axis = "source"
+
+[roles]
+ivory = "boar_tusk"   # the wild boar mob's tusks
+
+[axes.source]
+wild_boar = { word = "boar" }
+walrus = { ivory = "crocodile_tooth" }   # whiter
+african_bush_elephant = { word = "elephant", ivory = "squirrel_cream" }   # warm ivory
+woolly_mammoth = { word = "mammoth", ivory = "bear_muzzle" }   # brown-stained

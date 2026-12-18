@@ -34,6 +34,7 @@ public final class LabMod implements ModInitializer {
 
 	@Override
 	public void onInitialize() {
+		Species.register();
 		FabricDefaultAttributeRegistry.register(BISON, Bison.createAttributes());
 		CommandRegistrationCallback.EVENT.register((dispatcher, registries, environment) ->
 				LabCommand.register(dispatcher));

@@ -73,7 +73,7 @@ sends = ""                      # a hiding cat keeps silent
 starts = { any = [{ threat_within = 6 }, { hurt = 5 }] }
 
 [behaviours.sleep]
-hold = { action = "sleep" }     # curled up in its burrow by day
+lie = { action = "sleep" }      # curled up in its burrow by day
 at = "burrow"
 starts = { all = [{ tired_above = 0.4 }, { time_is = "day" }] }
 

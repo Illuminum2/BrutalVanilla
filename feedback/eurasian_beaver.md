@@ -6,6 +6,8 @@
 
 ## What worked well
 
+- Update 1: the issue's own check script and the selector numbers it printed (natural speeds, down- and upshift) made the target exact before anything was built: the natural speed of each gait set to the plan's speed.
+- Update 1: `joints --animation` reports legs that are apart at rest when they meet, which gave the real overlap behind `gait.walk`'s warning.
 - The warnings of `check` listed every missing animation, the old name `gnaw` and the old variant, so they worked as the checklist.
 - `measure --pose` found the teeth 1 texel and the tail 0.41 texel below the ground before the contributor saw them.
 - `gait.walk` warned that the front and hind legs met in the run at a swing of 10 degrees; 9.5 cleared it.
@@ -16,6 +18,7 @@
 
 ## What did not work
 
+- Update 1: `gait.walk`'s overlap warning compares each leg's extreme angles, not the cycle; it reported 0.56 to 1.4 texels where the legs meet by 0.28 and 0.07 ([problem](eurasian_beaver-gait-overlap-pessimistic.md)).
 - In a new checkout the first `notes --wait` handed over the old approvals and Ship and ended with "commit and push the update now". The new animations had not been looked at. docs/mobs/workflow.md explains that these events are history, but the tool's last line says the opposite.
 - `status` said "Ship pressed and not shipped yet", although the owner had asked for changes.
 - `notes --wait` kept saying "commit and push the update now" while a question about shipping was still unanswered.
@@ -28,6 +31,8 @@
 
 ## Tips and tricks
 
+- Update 1: pick each gait's stride from the animal's cadence at the plan speed (about 2.5 cycles/s walking, 3 galloping for a 20 kg animal), then set the clip length to stride / plan speed. Beaver: walk 0.11 -> 0.20 blocks in 0.4 s (0.49 blocks/s), run 0.19 -> 0.53 blocks in 0.3 s (1.76 blocks/s); at 0.5 and 1.7 blocks/s that is 2.5 and 3.2 cycles/s, was 4.7 and 9.1.
+- Update 1: give formulas in a gait clip their periods as fractions of a length constant (`WALK / 2`), so a new length does not break the loop.
 - For an animal with short legs, lower the body by the leg height minus 1 and raise the legs by the same amount, 0.3 texel inwards: it lies on its belly with the legs hidden and no flicker.
 - `own_scale` and a timeline both key the position of the legs. For breathing in a pose with moved legs, add a small scale to the body on the timeline.
 - A question with "Yes, ship it" and "No, I will write notes" gives a clear answer after a change request.
@@ -37,6 +42,7 @@
 
 ## Problems found
 
+- Update 1: the run's head-to-front-leg "joint" (the skull and the front leg only touch at an edge at rest) shows a gap of 0.57 texel in the new gallop (was 0.39); it is two parts swinging apart, not a crack.
 - `joints` still marks the neck in `fell` (gap 0.57 texel), the same joint in `eat_held` (0.56), and the head and legs in the sleep pose. The contributor was told about the first and the last and chose to ship.
 - `measure` checks foot sliding for `walk` only, not for `run` and `trot`. (Layers pass: it measures `run` now too.)
 - Layers pass: nothing checks where a hurry stretch starts against the loop's pose, so a 38-degree crossfade passes silently.

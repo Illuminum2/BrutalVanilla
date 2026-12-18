@@ -17,6 +17,7 @@
   measured "around the body from the spine", one formula painted the stripes over the back and
   down both flanks, and the forms and coats needed only the model's measures passed in.
 - `Timeline(planted=...)` for rub, roar and scratch: the feet stay put without hand work.
+- Update 1: swing 24 -> 30, duty 0.30 -> 0.25 and cycle 0.5 -> 0.28 s took the run from 3.19 to 8.51 blocks/s (#253, plan 8.5), body motion unchanged.
 - The Variants tab with a form and a coat in two dropdowns: one hand-over covered 3 models × 3
   coats.
 
@@ -31,6 +32,7 @@
 - `joints` has no `--model`, so the forms could not be checked with it; my first loop over the forms
   printed nothing because the argument error went into a grep
   ([tiger-joints-has-no-model-option.md](tiger-joints-has-no-model-option.md)).
+- Update 1: `gait.walk` warns that the cub's legs overlap by 3.3 texels, but it compares extremes that never come together. Frame by frame it is 0.95 texel (1.06 before).
 - At claim time there were no ideas to claim: the idea Action runs had been cancelled
   ([tiger-idea-action-runs-cancelled.md](tiger-idea-action-runs-cancelled.md)).
 - A question asked on a wrong premise (the card's size, which includes the tail) could not be taken
@@ -61,9 +63,11 @@
   forelegs a texel further back and lift the head a texel where a pose already lifts it.
 - To find a slow build, time each animation function on the built model in a scratch script. The
   walk, the run and every planted timeline took 12 to 19 s each; the rest took under 2.
+- Update 1: on the cub a shorter duty lowers the leg overlap: at swing 30 it is 1.44 texels with duty 0.28 and 0.95 with 0.25, because the forelegs have left the ground before the hind legs reach forward.
 
 ## Problems found
 
+- Update 1: the longer swing opens the gap between head and forelegs, which only touch at rest, from 0.53 to 0.78 texel. The leg tops dip 1.41 texels into the chest (was 1.29).
 - `joints` cannot load a form's model (no `--model`), while `measure` and `preview` can.
 - `measure --model <form> --pose <name>` poses a form with build.py's `POSES` as written, not as
   the form's build scales them, so its numbers are for a pose the form never plays.

@@ -21,6 +21,10 @@ winter = "Autumn to early spring: the fresh full coat, darker, near black-brown"
 moult = "Spring and early summer: pale ragged patches of shed underwool hanging from the coat"
 summer = "High and late summer: the guard hair bleached by the sun, a lighter brown; between them the moult"
 
+[hit]
+head = { along = 0.95, bottom = 0.55, top = 1.15, width = 0.8, length = 1 }
+rump = { along = -0.6, bottom = 0.45, top = 1.3, width = 0.9, length = 0.5 }
+
 [animations]
 walk = "Slow lateral four-beat walk, the head nodding with each forefoot, the hair skirt swinging late"
 run = "Gallop for fleeing, chasing and the charge's rush: head low, the skirt swinging back"
@@ -36,7 +40,7 @@ trot = "Diagonal trot, for hurrying"
 dig = "Scrapes snow away with the forefeet in turn, nose down, to graze under it"
 
 [play]
-graze = { loop = [1.35, 3.75], claims = ["head"] }
-warn = { loop = [0.5, 4.55], claims = ["head"] }
+graze = { loop = [1.35, 3.75], hit = { head = { along = 0.95, bottom = 0, top = 0.9, length = 1 } }, claims = ["head"], marks = { sound = 1.7 } }
+warn = { loop = [0.5, 4.55], hit = { head = { bottom = 0.15, top = 1.05 } }, claims = ["head"], marks = { sound = 3.05 } }
 attack = { marks = { hit = 0.5 }, travel = { forward = 1.0, from = 0.2, to = 0.5 } }
-sleep = { loop = [4.0, 10.0], hurry = { from = 12.8, to = 16.6, least = 1.2 }, claims = ["body", "neck", "head", "beard", "skirt_right", "skirt_left", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left"] }
+sleep = { loop = [4.0, 10.0], height = 1.0, hit = { head = { along = 0.95, bottom = 0.1, top = 0.75, length = 1 } }, hurry = { from = 12.8, to = 16.6, least = 1.2 }, claims = ["body", "neck", "head", "beard", "skirt_right", "skirt_left", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left"] }

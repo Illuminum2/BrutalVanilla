@@ -41,7 +41,7 @@ DARK = ramp("badger_dark")
 BLACK = ramp("skunk_black")
 RED = ramp("red_deer_coat")
 
-LEGS = ("front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left")
+LEGS = tuple(f"{end}_{part}_{side}" for end in ("front", "hind") for part in ("leg", "shin") for side in ("right", "left"))
 HORN_PREFIX = ("horn_", "coat_highland_horn", "coat_highland_tip")
 FRINGE = "coat_highland_fringe"
 HOOF_TOP = 2      # the lowest 2 rows of each leg are hoof
@@ -69,7 +69,8 @@ def shading(p):
     s += (p.y - G["belly"] - 5) / 12            # lighter up the back, darker to the belly
     legs = np.isin(p.cube, LEGS)
     s -= legs * np.clip((G["leg"] - 1 - p.y) / (G["leg"] - 1), 0, 1) * 0.8   # legs darken downwards
-    s -= (p.joint < 1) & ~(legs & (p.y > G["leg"] - 1))   # occlusion where boxes meet, not on the legs' top rows
+    s -= (p.joint < 1) & ~(legs & ((p.y > G["leg"] - 1) | (p.y < G["leg"] - 2)))
+    # occlusion where boxes meet, not on the legs' top rows nor at the knees and hocks
     return s
 
 

@@ -63,10 +63,11 @@ public record Clip(String name, Play play, float length, boolean loops, Set<Stri
 			throw new IllegalArgumentException("clip " + name + ": loop section must be 0 <= start < end <= length "
 					+ length + " or absent, was " + loopStart + ".." + loopEnd);
 		}
-		if (play == Play.GAIT && !(stride > 0)) {
+		if (play == Play.GAIT && !Float.isNaN(stride) && !(stride > 0)) {
 			throw new IllegalArgumentException("gait " + name + " needs a positive stride, was " + stride);
 		}
-		if (play == Play.GESTURE && !(0 <= everyMin && everyMin <= everyMax)) {
+		if (play == Play.GESTURE && !(Float.isNaN(everyMin) && Float.isNaN(everyMax))
+				&& !(0 <= everyMin && everyMin <= everyMax)) {
 			throw new IllegalArgumentException("gesture " + name + ": need 0 <= every min <= max, was " + everyMin
 					+ ".." + everyMax);
 		}

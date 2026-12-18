@@ -97,7 +97,7 @@ steps = [
 ]
 
 [behaviours.sleep]
-hold = { action = "sleep" }
+lie = { action = "sleep" }
 at = "roost"                    # old trees with horizontal branches
 starts = { any = [{ tired_above = 0.6 }, { time_is = "night" }] }
 

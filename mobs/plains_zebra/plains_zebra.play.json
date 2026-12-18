@@ -6,6 +6,22 @@
     "height": 1.4,
     "width": 0.6
   },
+  "hit": {
+    "head": {
+      "along": 0.9,
+      "bottom": 1.25,
+      "top": 1.9,
+      "width": 0.5,
+      "length": 1.2
+    },
+    "rump": {
+      "along": -0.5,
+      "bottom": 0.8,
+      "top": 1.4,
+      "width": 0.6,
+      "length": 0.5
+    }
+  },
   "clips": {
     "walk": {
       "play": "gait",
@@ -150,7 +166,19 @@
       "with": [
         "walk",
         "run"
-      ]
+      ],
+      "marks": {
+        "sound": 2.2
+      },
+      "hit": {
+        "head": {
+          "along": 1,
+          "bottom": 0.25,
+          "top": 0.9,
+          "width": 0.5,
+          "length": 1
+        }
+      }
     },
     "alert": {
       "play": "action",
@@ -175,7 +203,10 @@
       "with": [
         "walk",
         "run"
-      ]
+      ],
+      "marks": {
+        "sound": 0.3
+      }
     },
     "sleep": {
       "play": "action",
@@ -205,7 +236,21 @@
         2.0,
         10.0
       ],
-      "with": []
+      "with": [],
+      "hurry": {
+        "from": 11.4,
+        "to": 12.4,
+        "least": 0.6
+      },
+      "hit": {
+        "head": {
+          "along": 1,
+          "bottom": 0.85,
+          "top": 1.55,
+          "width": 0.5,
+          "length": 1
+        }
+      }
     }
   }
 }

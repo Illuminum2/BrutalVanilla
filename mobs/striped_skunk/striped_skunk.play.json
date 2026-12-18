@@ -37,7 +37,7 @@
     },
     "run": {
       "play": "gait",
-      "length": 0.4,
+      "length": 0.24,
       "loops": true,
       "parts": [
         "body",
@@ -59,7 +59,7 @@
         "hind_leg_right",
         "waist"
       ],
-      "stride": 0.714
+      "stride": 0.927
     },
     "breathe": {
       "play": "ambient",
@@ -104,7 +104,10 @@
       "with": [
         "walk",
         "run"
-      ]
+      ],
+      "marks": {
+        "sound": 0.7
+      }
     },
     "sleep": {
       "play": "action",
@@ -171,7 +174,10 @@
         0.6,
         2.6
       ],
-      "with": []
+      "with": [],
+      "marks": {
+        "sound": 0.8
+      }
     },
     "spray": {
       "play": "action",

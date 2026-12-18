@@ -1,0 +1,47 @@
+package brutalvanilla.kit;
+
+import org.jspecify.annotations.Nullable;
+
+/**
+ * The place a rest behaviour requires ({@code behaviours.<rest>.at}, #378): whether what the mob observes now meets
+ * it. It only judges an observation and never moves the mob, so finding or reaching a place stays deferred. It is
+ * separate from tiredness and time ({@link GroundPlan#choose}): rest may start only when both pass.
+ * It is not wired into {@link GroundRoutine}; the integration (#385) builds one per species and asks
+ * {@link #refuses} when rest is chosen and again when the sleep starts.
+ *
+ * @param place the plan's {@code at}, null when it may rest anywhere
+ * @param zone  the zone {@code style/places.toml} gives that place, null with no place
+ */
+public record GroundRestPlace(@Nullable String place, @Nullable String zone) {
+	public static final GroundRestPlace ANYWHERE = new GroundRestPlace(null, null);
+
+	public GroundRestPlace {
+		if ((place == null) != (zone == null)) {
+			throw new IllegalArgumentException("a rest place needs its zone, and only a place has one: " + place);
+		}
+	}
+
+	/**
+	 * What the mob observes now: the kind of marked lab place it stands at and the zone it is in.
+	 * shortcut: in the lab a place is a marked block (style/places.toml); the marking is the integration's input.
+	 */
+	public record Observation(String place, String zone) {}
+
+	/** Null when the requirement passes, else why not, for the decision log. {@code seen} is null with no place. */
+	public @Nullable String refuses(@Nullable Observation seen) {
+		if (place == null) {
+			return null;
+		}
+		if (seen == null) {
+			return "no " + place + " seen";
+		}
+		if (!seen.place().equals(place)) {
+			return "at " + seen.place() + ", needs " + place;
+		}
+		return seen.zone().equals(zone) ? null : "in " + seen.zone() + ", " + place + " needs " + zone;
+	}
+
+	public boolean passes(@Nullable Observation seen) {
+		return refuses(seen) == null;
+	}
+}

@@ -34,7 +34,7 @@
     },
     "run": {
       "play": "gait",
-      "length": 0.35,
+      "length": 0.21,
       "loops": true,
       "parts": [
         "body",
@@ -55,7 +55,7 @@
         "hind_leg_left",
         "hind_leg_right"
       ],
-      "stride": 0.664
+      "stride": 1.317
     },
     "breathe": {
       "play": "ambient",
@@ -192,7 +192,10 @@
         0.5,
         2.0
       ],
-      "with": []
+      "with": [],
+      "marks": {
+        "sound": 0.6
+      }
     },
     "eat_ground": {
       "play": "action",
@@ -255,7 +258,8 @@
         "from": 7.7,
         "to": 8.6,
         "least": 0.5
-      }
+      },
+      "height": 0.5
     }
   }
 }

@@ -14,3 +14,5 @@
 ## What would help
 
 Print the path from the asset's own folder (`items/<id>/` for an item).
+
+Also seen with `thick_hide` (2026-12-14): `notes thick_hide --resolve 3` printed `mobs/thick_hide/review/changes/...`.

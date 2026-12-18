@@ -6,6 +6,15 @@
     "height": 1,
     "width": 0.6
   },
+  "hit": {
+    "head": {
+      "along": 0.7,
+      "bottom": 0.45,
+      "top": 0.95,
+      "width": 0.6,
+      "length": 0.9
+    }
+  },
   "clips": {
     "walk": {
       "play": "gait",
@@ -35,7 +44,7 @@
     },
     "run": {
       "play": "gait",
-      "length": 0.5,
+      "length": 0.28,
       "loops": true,
       "parts": [
         "body",
@@ -57,7 +66,7 @@
         "hind_leg_left",
         "hind_leg_right"
       ],
-      "stride": 1.597
+      "stride": 2.384
     },
     "stalk": {
       "play": "gait",
@@ -211,7 +220,16 @@
         0.75,
         1.95
       ],
-      "with": []
+      "with": [],
+      "hit": {
+        "head": {
+          "along": 0.7,
+          "bottom": 0.2,
+          "top": 0.7,
+          "width": 0.6,
+          "length": 0.9
+        }
+      }
     },
     "attack": {
       "play": "action",
@@ -263,7 +281,19 @@
         1.8,
         3.8
       ],
-      "with": []
+      "with": [],
+      "marks": {
+        "sound": 2.3
+      },
+      "hit": {
+        "head": {
+          "along": 0.7,
+          "bottom": 0.05,
+          "top": 0.55,
+          "width": 0.6,
+          "length": 0.9
+        }
+      }
     },
     "sleep": {
       "play": "action",
@@ -306,7 +336,8 @@
         "from": 12.8,
         "to": 15.1,
         "least": 1.2
-      }
+      },
+      "height": 0.7
     },
     "rub": {
       "play": "action",
@@ -353,7 +384,10 @@
         "ear_right",
         "ear_left"
       ],
-      "with": []
+      "with": [],
+      "marks": {
+        "sound": 0.5
+      }
     },
     "scratch": {
       "play": "action",
@@ -384,7 +418,16 @@
         1.5,
         2.5
       ],
-      "with": []
+      "with": [],
+      "hit": {
+        "head": {
+          "along": 0.3,
+          "bottom": 1.35,
+          "top": 1.85,
+          "width": 0.6,
+          "length": 0.5
+        }
+      }
     }
   }
 }

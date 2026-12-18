@@ -58,13 +58,8 @@ starts = { group_beyond = 12 }
 watch = { action = "alert" }    # freezes, head up, the bark
 
 [behaviours.flee]
-move = { gait = "run" }         # gallops for the water; the swim there is cross_water
-
-[behaviours.flee_in_water]
-template = "flee"
-move = { gait = "swim" }
-starts = { all = [{ in_zone = "water" }, { any = [{ threat_within = 10 }, { hurt = 5 }] }] }
-sends = ""
+move = { gait = "run" }         # gallops for the water
+then = { gait = "swim" }
 
 [behaviours.swim]
 template = "cross_water"
@@ -77,7 +72,7 @@ hold = [20, 90]
 starts = { idle = true }
 
 [behaviours.sleep]
-hold = { action = "sleep" }
+lie = { action = "sleep" }
 wake_above = 0.4
 starts = { all = [{ tired_above = 0.6 }, { time_is = "night" }] }
 
@@ -92,6 +87,9 @@ splash  = { how = "A heavy plunge into the water" }
 [reactions.alarm]
 group = "flee"                  # at one bark the group runs for the water
 
+[owner]
+breed = { items = ["minecraft:wheat"] }   # estimate
+
 [[wish]]
 name = "wallow"
 with = { mob = "capybara" }
@@ -105,4 +103,4 @@ what = "The capybara flees into water from land hunters; from a hunter in the wa
 [[wish]]
 name = "calm_by_the_player"
 with = { mob = "capybara" }
-what = "Breeding by the player and a calm, tolerant temper near players; no vocabulary for the player as owner yet"
+what = "A calm, tolerant temper near players; nothing in the plan can say it of the player alone"

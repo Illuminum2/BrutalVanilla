@@ -24,11 +24,11 @@ sleep = "Roosting on its belly, legs drawn in, the head drawn into the shoulders
 
 [play]
 graze = { loop = [1.0, 5.0], claims = ["head"] }
-display = { loop = [1.75, 4.95], claims = ["head", "tail", "tail_outer_left", "tail_left", "tail_right", "tail_outer_right", "wing_right", "wing_left"] }
-take_off = { claims = ["wing_right", "wing_left"] }
-fly = { claims = ["wing_right", "wing_left"] }
+display = { loop = [1.75, 4.95], claims = ["head", "tail", "tail_outer_left", "tail_left", "tail_right", "tail_outer_right", "wing_right", "wing_left"], marks = { sound = 2.65 } }
+take_off = { claims = ["wing_right", "wing_left"], marks = { sound = 0.5 } }
+fly = { claims = ["wing_right", "wing_left"], marks = { sound = 0.15 } }
 land = { claims = ["wing_right", "wing_left"] }
-sleep = { loop = [1.6, 5.6], hurry = { from = 6.8, to = 8.2, least = 0.5 }, claims = ["body", "head", "tail", "wing_right", "wing_left", "leg_right", "leg_left"] }
+sleep = { loop = [1.6, 5.6], height = 0.5, hurry = { from = 6.8, to = 8.2, least = 0.5 }, claims = ["body", "head", "tail", "wing_right", "wing_left", "leg_right", "leg_left"] }
 
 [forms]
 female = "The hen: three quarters of the cock's length, brown with black and silver barring, an orange-buff breast and throat, buff below; no beard, a short rounded rufous tail with black bars that is not fanned"

@@ -70,8 +70,10 @@ FRONT_HIPS = (0, 4, -2)
 LATERAL = {"hind_left": (0.0, 0.62), "fore_left": (0.25, 0.62), "hind_right": (0.5, 0.62), "fore_right": (0.75, 0.62)}
 SWING = 18                # 25 and 22 overlapped the fore and hind leg of a side (only 3 texels apart); 18 is clean
 # The run: a half-bound, the hind feet landing together, the fore feet a tenth of a cycle apart (as the marmot's).
-HALF_BOUND = {"hind_left": (0.0, 0.3), "hind_right": (0.0, 0.3), "fore_left": (0.45, 0.3), "fore_right": (0.55, 0.3)}
-RUN = 0.35                # seconds a bound: small and quick
+# Swing 30 and duty 0.25 give a 1.32-block bound, so 0.21 s a bound travels the plan's 6.3 blocks/s (#253).
+HALF_BOUND = {"hind_left": (0.0, 0.25), "hind_right": (0.0, 0.25), "fore_left": (0.45, 0.25), "fore_right": (0.55, 0.25)}
+RUN = 0.21                # seconds a bound: stride / plan speed, 4.8 bounds a second
+RUN_SWING = 30            # the run's own swing: the fore and hind legs are half a cycle apart, so they never meet
 
 
 def legs(front=None, hind=None):
@@ -188,7 +190,7 @@ def run(mob):
     """The half-bound when it flees: the hind feet push off together, the fore feet land one after the other. The body
     rocks once a bound, the head is held low against it, the ears lie back and the tail streams out behind."""
     anim = mob.animation("run", RUN, "loop")
-    result = gait.walk(mob, anim, HALF_BOUND, swing=SWING,
+    result = gait.walk(mob, anim, HALF_BOUND, swing=RUN_SWING,
                        body=gait.body_motion(pitch=wave(2.5, RUN, 0.05), heave=wave(0.3, RUN, -0.125)))
     curve(anim, "head", "rotation", x=-6 + wave(-2.5, RUN, 0.0))
     for side, sign in (("right", -1), ("left", 1)):

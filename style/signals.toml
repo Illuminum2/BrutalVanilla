@@ -17,7 +17,8 @@
 #               library from the zone the threat is in
 #   relays      whether a receiver sends the same signal on, weaker each time (design.md#8)
 #   reactions   the default reaction of a receiver, keyed by its relation to the sender and to what
-#               the signal is about. A relation that is not listed means "ignore"
+#               the signal is about. A relation that is not listed means "ignore". The sender never
+#               receives its own signal
 #
 # Relations (design.md#5), worked out per receiver from the derived food web; the first that holds
 # is used, in this order:
@@ -109,7 +110,7 @@ means = "Raises fear to the top: the mob's flee behaviour runs at once, without 
 means = "A hunter that is seen ends its stalk or chase and walks off"
 
 [reaction.give_way_or_answer]
-means = "By bold and mass against the sender: the bolder or heavier answers with its own warn or defend behaviour, the other gives way"
+means = "By mass, bold and defence against the sender: the heavier, or one at least as bold with a defence besides group, answers with its own warn or defend behaviour; the other gives way"
 
 [reaction.flee_or_defend]
 means = "Defends the sender (its defend behaviour, against the attacker) when its defence has group; otherwise flees"

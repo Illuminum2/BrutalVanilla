@@ -62,6 +62,17 @@ What the idea leaves open, or the real animal does differently:
 With the step: the head nods a little after each front footfall, the nose
 swings late, the short tail barely moves.
 
+Gallop (`run`), swing 30 degrees; the short duty gives a 2.1 block
+stride, so the clip travels the plan's 10.3 blocks/s at 5 strides a
+second (#253):
+
+| leg | touch-down (0-1) | duty factor |
+|---|---|---|
+| `hind_leg_left` | 0.00 | 0.28 |
+| `hind_leg_right` | 0.10 | 0.28 |
+| `front_leg_left` | 0.45 | 0.28 |
+| `front_leg_right` | 0.55 | 0.28 |
+
 ## Forms and coats
 
 - Sexes: only males have horns, and their nose is larger. Made: `female`.

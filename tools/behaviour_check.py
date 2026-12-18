@@ -12,6 +12,8 @@
 Standard library only. Nothing here runs behaviour; it reads files and reports.
 """
 import json
+import math
+import re
 import sys
 import tomllib
 from pathlib import Path
@@ -19,11 +21,13 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
 PLAN_KEYS = {"archetype", "profile", "diet", "seasons", "behaviours", "sounds", "reactions",
-             "interaction", "wish", "answer", "scenario"}
+             "interaction", "wish", "answer", "scenario", "owner"}
 PROFILE_REQUIRED = {"mass", "sex", "kinds", "moves", "top", "senses", "social", "active", "bold", "defence", "young"}
 PROFILE_KEYS = PROFILE_REQUIRED | {"zones", "forms", "escape"}
 FORM_KEYS = {"sex", "mass", "defence", "bold"}
-YOUNG_KEYS = {"mass", "follows", "months", "defence", "bold"}
+YOUNG_KEYS = {"mass", "care", "follows", "months", "defence", "bold"}
+# How a parent of its own species cares for the young; a player as owner is [owner] (#252).
+YOUNG_CARE = {"follow", "carried", "none"}
 COMMON_KEYS = {"template", "state", "starts", "ends", "sends", "wake", "wake_above", "steps"}
 SLOT_KEYS = {"action", "gesture", "gait", "until"}
 PHASES = {"in", "hold", "out"}
@@ -41,6 +45,11 @@ ZONE_MODE = {"shallows": "ground", "cliff": "ground", "deep": "swim", "perch": "
 GROUPED = {"family", "herd", "colony"}
 YOUNG_SPEED = 0.7          # a young animal's top speed against its parent's (estimate)
 GRADES = ["yes", "low", "hungry only"]
+OWNER_KEYS = {"tame", "refuse", "tempt", "breed", "lead", "dye", "ride", "carry", "commands", "shoulder",
+              "greet", "defends_owner", "yield"}
+# what only a tamed mob does
+OWNER_TAMED = {"commands", "shoulder", "greet", "defends_owner"}
+ITEM_ID = re.compile(r"[a-z0-9_.-]+:[a-z0-9_/.-]+")
 
 
 def load_toml(path):
@@ -63,6 +72,7 @@ class Vocab:
         self.profile = load_toml(style / "profile.toml")
         self.templates = load_toml(style / "templates.toml")
         self.archetypes = load_toml(style / "archetypes.toml")
+        self.owner = load_toml(style / "owner.toml")
         self.mode_zone = {m: v["zone"] for m, v in self.profile["mode"].items()}
         self.speed = self.profile["speed"]
 
@@ -96,6 +106,15 @@ class Card:
     def natural_speed(self, gait):
         clip = self.clips.get(gait, {})
         return clip["stride"] / clip["length"] if "stride" in clip else None
+
+    def gait_for(self, targets, speed):
+        """AnimRig's initial band, with play order breaking equal-speed ties."""
+        speeds = {g: self.natural_speed(g) or targets[g] for g in self.clips if g in targets}
+        ordered = sorted(speeds, key=speeds.get)
+        for slow, fast in zip(ordered, ordered[1:]):
+            if speed <= math.sqrt(speeds[slow] * speeds[fast]):
+                return slow
+        return ordered[-1]
 
 
 def plan_ids(root):
@@ -167,6 +186,7 @@ class Checker:
         self.check_reactions(plan.get("reactions", {}))
         for i, inter in enumerate(plan.get("interaction", [])):
             self.check_interaction(f"interaction[{i}]", inter)
+        self.check_owner(plan.get("owner", {}))
         self.check_wishes(plan)
         self.check_coverage()
         return self.problems
@@ -225,14 +245,20 @@ class Checker:
                 self.check_mass(f"{key}.mass", f["mass"])
         young = p.get("young", {})
         if "young" in p:
-            for k in {"mass", "follows", "months"} - set(young):
+            for k in {"mass", "months"} - set(young):
                 self.error(f"profile.young.{k}", "missing")
+            care = young.get("care", "follow")
+            if self.expect(care in YOUNG_CARE, "profile.young.care", "follow, carried or none"):
+                if care == "none":
+                    self.expect("follows" not in young, "profile.young.follows", "young on their own have no parent to follow")
+                elif "follows" not in young:
+                    self.error("profile.young.follows", "missing: the form that cares for it")
             for k in set(young) - YOUNG_KEYS:
                 self.error(f"profile.young.{k}", "not a field of young")
             if "mass" in young:
                 self.check_mass("profile.young.mass", young["mass"])
             if "follows" in young:
-                self.expect(young["follows"] in {"main"} | self.card.forms - {"young"}, "profile.young.follows", "the form it follows: main or a form of the card")
+                self.expect(young["follows"] in {"main"} | self.card.forms - {"young"}, "profile.young.follows", "the form that cares for it: main or a form of the card")
             self.check_in("profile.young.defence", young.get("defence", []), "defence")
 
     def check_moves(self, moves, top):
@@ -289,6 +315,9 @@ class Checker:
                     self.error(f"{key}.{k}", "missing")
                 for k in set(d) - {"takes", "mass", "where", "how", "never", "prefers", "own_species"}:
                     self.error(f"{key}.{k}", "not a field of an animal diet")
+                if "ground" not in self.plan.get("profile", {}).get("moves", {}):
+                    for z in {"ground", "shallows"} & set(d.get("where", [])):
+                        self.error(f"{key}.where", f"{z}: it has no ground mode, so it cannot take what stands there")
                 m = d.get("mass")
                 self.expect(isinstance(m, list) and len(m) == 2 and 0 < m[0] < m[1], f"{key}.mass", "[least, most] kilograms")
                 self.check_in(f"{key}.how", [d.get("how")], "how")
@@ -300,11 +329,11 @@ class Checker:
             self.check_in(f"{key}.where", d.get("where", []), None, self.vocab.zones)
 
     def check_selector(self, key, e):
-        if not self.expect(isinstance(e, dict) and len(e) == 1, key, "one of { mob }, { kind }, { defence }, { archetype }"):
+        if not self.expect(isinstance(e, dict) and len(e) == 1, key, "one of { mob }, { kind }, { defence }, { archetype }; mob may be \"player\""):
             return
         (k, v), = e.items()
         if k == "mob":
-            self.expect((self.root / "mobs" / v).is_dir(), key, f"no mob {v!r}")
+            self.expect(v == "player" or (self.root / "mobs" / v).is_dir(), key, f"no mob {v!r} (or \"player\")")
         elif k in ("kind", "defence"):
             self.check_in(key, [v], k)
         elif k == "archetype":
@@ -330,6 +359,8 @@ class Checker:
         for slot, spec in slots.items():
             if slot in b:
                 self.check_slot(f"{key}.{slot}", b[slot], spec["takes"])
+                for n in spec.get("needs", []):
+                    self.expect(n in b, f"{key}.{n}", f"needed with the slot {slot}")
             elif spec["required"]:
                 self.error(f"{key}.{slot}", f"the template {tname} needs this slot filled")
         for n, default in numbers.items():
@@ -416,6 +447,8 @@ class Checker:
                         self.check_condition(f"{k}[{i}]", c)
             elif test == "not":
                 self.check_condition(k, arg)
+            elif test == "with_young" and self.plan.get("profile", {}).get("young", {}).get("care") == "none":
+                self.error(k, "its young are on their own (profile.young.care = none)")
             elif self.expect(test in self.vocab.conditions, k, "not in style/conditions.toml"):
                 self.check_argument(k, arg, self.vocab.conditions[test]["takes"])
 
@@ -439,6 +472,75 @@ class Checker:
                 self.expect(arg["place"] in self.vocab.places, key, f"{arg['place']!r} is not a place")
         else:
             self.expect(arg in names[takes], key, f"{arg!r} is not a {takes}")
+
+    # The player as owner
+
+    def check_owner(self, o):
+        for k in set(o) - OWNER_KEYS:
+            self.error(f"owner.{k}", f"one of {', '.join(sorted(OWNER_KEYS))}")
+        tame = o.get("tame", {})
+        by = tame.get("by")
+        if "tame" in o and self.expect(by in self.vocab.owner["tame"], "owner.tame.by", f"{by!r} is not in style/owner.toml"):
+            for k in set(tame) - {"by", "items", "chance"}:
+                self.error(f"owner.tame.{k}", "tame has by, items and chance")
+            if self.vocab.owner["tame"][by]["items"]:
+                self.check_items("owner.tame.items", tame.get("items"))
+            else:
+                self.expect("items" not in tame and "chance" not in tame, "owner.tame", f"tamed by {by}: no items or chance")
+            if "chance" in tame:
+                self.check_fraction("owner.tame.chance", tame["chance"])
+        if "refuse" in o:
+            self.expect(by in ("ride", "never"), "owner.refuse", "only with tame.by ride or never")
+            self.check_slot("owner.refuse", o["refuse"], ["action"])
+        for k in OWNER_TAMED & set(o):
+            self.expect(by not in (None, "never"), f"owner.{k}", "only for a mob that can be tamed")
+        if "tempt" in o:
+            self.check_items("owner.tempt", o["tempt"])
+        breed = o.get("breed", {})
+        if "breed" in o:
+            for k in set(breed) - {"items", "tamed"}:
+                self.error(f"owner.breed.{k}", "breed has items and tamed")
+            self.check_items("owner.breed.items", breed.get("items"))
+            if breed.get("tamed"):
+                self.expect(by not in (None, "never"), "owner.breed.tamed", "only for a mob that can be tamed")
+        for k in ("lead", "dye", "defends_owner"):
+            if k in o:
+                self.expect(isinstance(o[k], bool), f"owner.{k}", "true or false")
+        ride = o.get("ride", {})
+        if "ride" in o:
+            for k in set(ride) - {"seats", "saddle", "jump", "sprint"}:
+                self.error(f"owner.ride.{k}", "ride has seats, saddle, jump and sprint")
+            seats = ride.get("seats", 1)
+            self.expect(isinstance(seats, int) and not isinstance(seats, bool) and seats >= 1, "owner.ride.seats", "a whole number, 1 or more")
+            if "saddle" in ride:
+                self.expect(isinstance(ride["saddle"], bool), "owner.ride.saddle", "true or false")
+            for slot in ("jump", "sprint"):
+                if slot in ride:
+                    self.check_slot(f"owner.ride.{slot}", ride[slot], ["action"])
+        if "carry" in o:
+            self.expect("ride" in o, "owner.carry", "only for a mob that is ridden")
+            self.check_in("owner.carry", o["carry"], None, self.vocab.owner["carry"])
+        for name, slot in o.get("commands", {}).items():
+            if self.expect(name in self.vocab.owner["command"], f"owner.commands.{name}", "not a command of style/owner.toml"):
+                self.check_slot(f"owner.commands.{name}", slot, ["action"])
+        for k in ("shoulder", "greet"):
+            if k in o:
+                self.check_slot(f"owner.{k}", o[k], ["action"])
+        for i, y in enumerate(o.get("yield", [])):
+            key = f"owner.yield[{i}]"
+            for k in {"item", "by"} - set(y):
+                self.error(f"{key}.{k}", "missing")
+            for k in set(y) - {"item", "by", "regrows"}:
+                self.error(f"{key}.{k}", "a yield has item, by and regrows")
+            self.check_items(key, [y[k] for k in ("item", "by") if k in y])
+            if "regrows" in y:
+                self.check_in(f"{key}.regrows", [y["regrows"]], None, self.vocab.owner["regrow"])
+
+    def check_items(self, key, items):
+        if not self.expect(isinstance(items, list) and items, key, "a list of item ids"):
+            return
+        for item in items:
+            self.expect(isinstance(item, str) and ITEM_ID.fullmatch(item), key, f"{item!r} is not an item id (minecraft:wheat)")
 
     # Sounds, reactions, interactions, wishes
 
@@ -612,6 +714,8 @@ def catches(a, b, d, zone, vocab):
         return "fly" in a.speeds and zone in ("ground", "shallows", "water")
     mode = zone_mode(zone, vocab)
     mine, theirs = a.speeds.get(mode, 0), b.speeds.get(mode, 0)
+    if zone == "shallows" and how == "ambush":
+        mine = max(mine, a.speeds.get("swim", 0))     # it lunges from the water at what stands at the edge
     if mine == 0:
         return False
     if how == "ambush":
@@ -770,18 +874,21 @@ def eats_carrion(plan):
     return any(d.get("source") == "carrion" for d in plan.get("diet", []))
 
 
-def relations(signal, s, r, about, by_species, plans, vocab, archetypes):
-    """Every relation the receiver r has to a signal of sender s about species `about` (or None),
-    in precedence order."""
+def relations(signal, s, sender, r, about, by_species, plans, vocab, archetypes):
+    """Every relation the receiver r has to a signal of species s, sent by its rows `sender`, about
+    species `about` (or None), in precedence order."""
     rows, found = by_species, []
     if about == r:
         found.append("about_me")
     elif about and can_take(rows[about], rows[r], vocab, archetypes):
         found.append("it_can_take_me")
+    # noise is about nobody: its predator/prey relations are against the sender (owner, #383)
+    elif signal == "noise" and r != s and can_take(sender, rows[r], vocab, archetypes):
+        found.append("it_can_take_me")
     if signal == "food":
-        if eats_carrion(plans.get(r, {})) or can_take(rows[r], rows[s], vocab, archetypes):
+        if eats_carrion(plans.get(r, {})) or can_take(rows[r], sender, vocab, archetypes):
             found.append("eats_it")
-    elif r != s and can_take(rows[r], rows[s], vocab, archetypes):
+    elif r != s and can_take(rows[r], sender, vocab, archetypes):
         found.append("i_can_take_it")
     if r == s:
         grouped = plans[r].get("profile", {}).get("social", {}).get("form") in GROUPED | {"pair"}
@@ -800,12 +907,18 @@ def reaction_to(signal, relations_found, plan, vocab):
     return "ignore", relations_found[0]
 
 
-def by_mass(reaction, receiver, sender):
+def weighed(reaction, receiver, sender):
     heavier = receiver.mass > sender.mass
     if reaction == "come_if_heavier":
         return "comes (heavier)" if heavier else "stays away (not heavier)"
     if reaction == "give_way_or_answer":
-        return "answers (heavier)" if heavier else "gives way (not heavier)"
+        if heavier:
+            return "answers (heavier)"
+        # a bolder animal with a weapon of its own stands its ground (the skunk, the badger)
+        armed = set(receiver.defence) - {"group"}
+        if armed and receiver.bold >= sender.bold:
+            return "answers (bolder, " + ", ".join(sorted(armed)) + ")"
+        return "gives way (not heavier)"
     return reaction
 
 
@@ -818,25 +931,37 @@ def signals(root):
     out = ["| Sender, signal (from) | Receiver | Reaction (relation; about) |", "|---|---|---|"]
     for s, plan in plans.items():
         for signal, source in signals_sent(plan, vocab).items():
-            about_kind = vocab.signals[signal]["about"]
-            if about_kind in ("threat", "attacker"):
-                abouts = [h for h in by_species if h != s and can_take(by_species[h], by_species[s], vocab, archetypes)]
-            elif about_kind == "target":
-                abouts = [r for r in plans if r != s]
-            else:
-                abouts = [None]
-            for r, rplan in plans.items():
-                found = {}
-                for about in abouts:
-                    found_relations = relations(signal, s, r, about, by_species, plans, vocab, archetypes)
-                    reaction, rel = reaction_to(signal, found_relations, rplan, vocab)
-                    reaction = by_mass(reaction, by_species[r][0], by_species[s][0])
-                    found.setdefault((reaction, rel), []).append(about or "-")
-                text = "; ".join(f"{reaction} ({rel}; {', '.join(a)})" if a != ["-"] else f"{reaction} ({rel})"
-                                 for (reaction, rel), a in found.items() if reaction != "ignore")
-                if text:
-                    out.append(f"| {s} {signal} ({source}) | {r} | {text} |")
+            # distress tells which row is caught: a calf's reads unlike a bull's
+            senders = [[row] for row in by_species[s]] if signal == "distress" else [by_species[s]]
+            for sender in senders:
+                out += signal_rows(signal, source, s, sender, plans, by_species, vocab, archetypes)
     return "\n".join(out)
+
+
+def signal_rows(signal, source, s, sender, plans, by_species, vocab, archetypes):
+    about_kind = vocab.signals[signal]["about"]
+    if about_kind in ("threat", "attacker"):
+        abouts = [h for h in by_species if h != s and can_take(by_species[h], sender, vocab, archetypes)]
+    elif about_kind == "target":
+        abouts = [r for r in plans if r != s]
+    else:
+        abouts = [None]
+    name = sender[0].name if len(sender) == 1 else s
+    out = []
+    for r, rplan in plans.items():
+        found = {}
+        for about in abouts:
+            found_relations = relations(signal, s, sender, r, about, by_species, plans, vocab, archetypes)
+            reaction, rel = reaction_to(signal, found_relations, rplan, vocab)
+            reaction = weighed(reaction, by_species[r][0], sender[0])
+            found.setdefault((reaction, rel), []).append(about or "-")
+        text = "; ".join(f"{reaction} ({rel}; {', '.join(a)})" if a != ["-"] else f"{reaction} ({rel})"
+                         for (reaction, rel), a in found.items() if reaction != "ignore")
+        # the sender itself never receives its own signal: the same species means its other members
+        receiver = f"{r} (others)" if r == s else r
+        if text:
+            out.append(f"| {name} {signal} ({source}) | {receiver} | {text} |")
+    return out
 
 
 # Speeds against the clips (plan-format.md#choosing-numbers)

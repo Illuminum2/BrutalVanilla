@@ -6,6 +6,22 @@
     "height": 3.3,
     "width": 2
   },
+  "hit": {
+    "head": {
+      "along": 1.7,
+      "bottom": 1.9,
+      "top": 3.1,
+      "width": 1.1,
+      "length": 1.55
+    },
+    "rump": {
+      "along": -1.35,
+      "bottom": 1.25,
+      "top": 3.05,
+      "width": 1.6,
+      "length": 0.8
+    }
+  },
   "clips": {
     "walk": {
       "play": "gait",
@@ -149,7 +165,10 @@
       "with": [
         "walk",
         "run"
-      ]
+      ],
+      "marks": {
+        "sound": 2.35
+      }
     },
     "browse": {
       "play": "action",
@@ -176,7 +195,16 @@
       "with": [
         "walk",
         "run"
-      ]
+      ],
+      "hit": {
+        "head": {
+          "along": 1.7,
+          "bottom": 1.85,
+          "top": 3.3,
+          "width": 1.1,
+          "length": 1.55
+        }
+      }
     },
     "warn": {
       "play": "action",
@@ -206,7 +234,19 @@
       "with": [
         "walk",
         "run"
-      ]
+      ],
+      "marks": {
+        "sound": 0.2
+      },
+      "hit": {
+        "head": {
+          "along": 1.85,
+          "bottom": 1.85,
+          "top": 3.35,
+          "width": 1.1,
+          "length": 1.8
+        }
+      }
     },
     "attack": {
       "play": "action",
@@ -275,6 +315,16 @@
         "from": 13.4,
         "to": 18.2,
         "least": 1.5
+      },
+      "height": 1.8,
+      "hit": {
+        "rump": {
+          "along": -1.35,
+          "bottom": 0.15,
+          "top": 1.8,
+          "width": 1.6,
+          "length": 0.8
+        }
       }
     }
   }

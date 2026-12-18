@@ -33,7 +33,7 @@
     },
     "run": {
       "play": "gait",
-      "length": 0.4,
+      "length": 0.24,
       "loops": true,
       "parts": [
         "body",
@@ -53,7 +53,7 @@
         "hind_leg_left",
         "hind_leg_right"
       ],
-      "stride": 1.357
+      "stride": 1.736
     },
     "charge": {
       "play": "gait",
@@ -192,7 +192,10 @@
         0.7,
         2.7
       ],
-      "with": []
+      "with": [],
+      "marks": {
+        "sound": 0.85
+      }
     },
     "attack": {
       "play": "action",
@@ -254,7 +257,8 @@
         "from": 10.4,
         "to": 13.5,
         "least": 1.2
-      }
+      },
+      "height": 0.7
     },
     "wallow": {
       "play": "action",
@@ -292,7 +296,8 @@
         "from": 5.55,
         "to": 7.65,
         "least": 1.0
-      }
+      },
+      "height": 0.85
     }
   }
 }

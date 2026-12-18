@@ -115,7 +115,8 @@ legs are solved under the tipped body: slide 0.06, sink 0.02 texel.
 - tiger: a rotary gallop (hind left 0, hind right 0.1, fore right 0.45,
   fore left 0.57, duty 0.3, 0.5 s, swing 24) measured slide 0.08 and sink
   0.04; a form with shorter legs (the cub) keeps the angles and scales the
-  heave by its legs' length.
+  heave by its legs' length. At the plan's 8.5 blocks/s (#253): duty 0.25,
+  swing 30, 0.28 s, slide 0.12, sink 0.07.
 - grey_seal (a body-contact galumph, no legs standing): see
   [walk](walk.md). The run is the walk's heave with a longer stride and
   a higher lunge, 1.8 heaves a second; 2.7 read as jittery.
@@ -132,6 +133,14 @@ legs are solved under the tipped body: slide 0.06, sink 0.02 texel.
   sink 0.10 texel); the stride is only 0.57 blocks a cycle, so the game
   plays it fast.
 
+- **A short stride played far too fast** (eurasian beaver, 2026-12-15,
+  #268): swing 9.5 on 3-texel legs gave a stride of 0.19 blocks, so the
+  game galloped 9.1 cycles/s at the plan's 1.7 blocks/s and the walk and
+  run speeds sat so close that the walk speed picked the run. Duty 0.3
+  and swing 22 in 0.3 s: stride 0.53, natural speed 1.76, 3.2 cycles/s;
+  slide 0.08, sink 0.09 texel, the legs of a side meet by 0.07 texel in
+  `joints` although `gait.walk` warns of 0.9.
+
 ## Examples
 
 None the owner has called good yet. The bison's and the ibex's
@@ -144,8 +153,16 @@ figure in `measure` and makes the gaits agree in the fade.
 
 The rhinoceros keeps `pitch=0.6` with `heave=0.25` on short pillar legs:
 sink 0.05, slide 0.10, no warning. A little pitch is not always too
-much; measure it.
+much; measure it. At the plan's speed (#253) both rhinoceroses run at duty
+0.28, swing 28 (white) and 26 (woolly): slide 0.17, sink 0.11 at most; duty
+0.25 sank a foot 0.21 to 0.29.
 
+The dire wolf's lope (2026-12) is a rotary gallop: hind left, hind
+right, fore right, fore left, round the body
+(`{"hind_left": (0.0, 0.3), "hind_right": (0.1, 0.3), "fore_right": (0.45, 0.3), "fore_left": (0.55, 0.3)}`),
+swing 26, cycle 0.5 s, with the bound's once-a-cycle body motion
+(`pitch=wave(2.0, 0.5, 0.05)`, `heave=wave(0.3, 0.5, -0.125)`): slide
+0.06, sink 0.03 texel at most, no warning, on its pup too.
 The common ostrich's (2026-12) is the first biped run: the walk's two
 legs half a cycle apart at duty 0.35, swing 32, a 0.5 s cycle, `heave=0.4`
 and `roll=1`; the shank folds back at the ankle in the swing (`foot_*`
@@ -169,9 +186,23 @@ then the fore feet the other way round, each down 30 %:
 `{"hind_left": (0.0, 0.3), "hind_right": (0.08, 0.3), "fore_right": (0.42, 0.3), "fore_left": (0.52, 0.3)}`,
 0.5 s, swing 24, `heave=0.25` alone: slide 0.12, sink 0.08 at most, no
 warning, on legs 10 and 11 long; the cub's (legs 7 and 8) the same
-clip, slide 0.10.
+clip, slide 0.10. At the plan's 8.5 blocks/s (#253): swing 30, 0.28 s,
+duty still 0.30, slide 0.22, sink 0.14; duty 0.25 sank a foot 0.31.
 **A hop** (common frog, 2026-12): a leap of 1.5 blocks in 0.7 s, duty
 0.45, an arc 4.5 texels high, nose up 18 degrees at the push, the hind
 legs stretched straight back (hip -160) at a quarter of the flight and
 folded again by three quarters. Keyed as a timeline like the frog's
 walk ([walk](walk.md)), slide and sink 0.
+
+**A lunge for stride on very short legs** (badger, 2026-12-15, #266): the
+game turns the legs once per stride of distance, so at the plan's 5.8
+blocks/s a 0.61-block bound cycled 9.5 times a second; the clip's length
+only moves the gait selector (natural speed = stride / length), so set it
+to stride / plan speed. On 2-texel legs a duty under 1/3 makes the
+swing double back in the air, and `read_stride` then writes a wrong
+stride (0.171 for 1.0). What worked: duty 0.3, `stride=1.0`, and the body
+surging forward in each leap, `surge=wave(0.65, cycle / 2, -0.33)` with
+`heave=0.15, pitch=wave(2, cycle, 0.1)`: 5.8 bounds a second, slide 0.11,
+sink 0.04 texel, no warning. Tune the surge's phase in steps of 0.01 (the
+pairs are 0.45 of a cycle apart, not 0.5): at -0.30 and -0.35 a foot sank
+0.17 and 0.24. The hind claws dip 1.2 texels into the torso at touchdown.

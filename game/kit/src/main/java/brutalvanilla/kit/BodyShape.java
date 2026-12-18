@@ -4,7 +4,9 @@ import brutalvanilla.anim.PlayData;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 import net.minecraft.world.phys.AABB;
+import org.jspecify.annotations.Nullable;
 
 /**
  * A mob's hit shape, from its card (size, {@code [hit]}) and its actions' heights ({@link PlayData}), never typed per
@@ -16,11 +18,12 @@ import net.minecraft.world.phys.AABB;
  *
  * <p>At most two hit-only parts, so three boxes in all, never a chain tracing the body. The card shapes them
  * ({@code [hit]}: the head above the ground, the rump); without that, a long body that sticks out of the box by
- * {@code (length - side) / 2 >= }{@link #MIN_OVERHANG} at each end gets a copy of the box at each end along its
- * facing, and a shorter one none, as vanilla's single boxes leave it.
+ * {@code (length - side) / 2 >= }{@link #MIN_OVERHANG} at each end gets a part as high as the box at each end along
+ * its facing, from the end back to the box, and a shorter one none, as vanilla's single boxes leave it.
  *
  * <p>An action with a height ({@code height} in the card's {@code [play]}) lowers the box to it while it holds; the
- * parts come down with the body by as much, stopping at the ground ({@link #place}).
+ * parts come down with the body by as much, stopping at the ground ({@link #place}). An action can also give a part
+ * its own place while it holds ({@code hit} in {@code [play]}: the head lowered to graze), as written.
  */
 public final class BodyShape {
 	/** The least side of a box: small and thin mobs get this, so they can be hit. */
@@ -29,17 +32,29 @@ public final class BodyShape {
 	public static final float MIN_HEIGHT = 0.5F;
 	/** The least overhang of the body beyond the centre box, at each end, that gets derived parts. */
 	public static final float MIN_OVERHANG = 0.5F;
+	/**
+	 * The most a part may reach past the collision box, on any side at any facing: where a ray is clipped against
+	 * entities, the kit searches this much further for them than vanilla's block, less a margin
+	 * ({@code ProjectileUtilMixin}). It stays within the 3 blocks the server allows a hit past the player's reach to
+	 * the collision box. {@code tools/assets.py check} refuses a part, the card's or a derived one, that reaches
+	 * further.
+	 */
+	public static final float REACH = 2.9F;
 
 	private final float side;
 	private final float height;
 	private final List<PlayData.HitPart> parts;
 	private final Map<String, Float> holdHeights;
+	/** Per action, the places it gives parts while it holds, by the parts' names. */
+	private final Map<String, Map<String, PlayData.HitPart>> holdParts;
 
-	private BodyShape(float side, float height, List<PlayData.HitPart> parts, Map<String, Float> holdHeights) {
+	private BodyShape(float side, float height, List<PlayData.HitPart> parts, Map<String, Float> holdHeights,
+			Map<String, Map<String, PlayData.HitPart>> holdParts) {
 		this.side = side;
 		this.height = height;
 		this.parts = parts;
 		this.holdHeights = holdHeights;
+		this.holdParts = holdParts;
 	}
 
 	/**
@@ -50,23 +65,34 @@ public final class BodyShape {
 		float side = Math.max(size.width(), MIN_SIDE);
 		float height = Math.max(size.height(), MIN_HEIGHT);
 		Map<String, Float> holdHeights = new HashMap<>();
+		Map<String, Map<String, PlayData.HitPart>> holdParts = new HashMap<>();
 		for (PlayData.Clip clip : clips) {
 			if (!Float.isNaN(clip.height())) {
 				holdHeights.put(clip.name(), Math.max(clip.height(), MIN_HEIGHT));
 			}
+			if (!clip.hit().isEmpty()) {
+				holdParts.put(clip.name(), clip.hit().stream()
+						.collect(Collectors.toUnmodifiableMap(PlayData.HitPart::name, part -> part)));
+			}
 		}
 		List<PlayData.HitPart> parts = hit.isEmpty() ? derivedParts(size.length(), side, height) : List.copyOf(hit);
-		return new BodyShape(side, height, parts, Map.copyOf(holdHeights));
+		return new BodyShape(side, height, parts, Map.copyOf(holdHeights), Map.copyOf(holdParts));
 	}
 
-	/** A copy of the box at each end of a body that overhangs it by at least {@link #MIN_OVERHANG}; else none. */
+	/**
+	 * At each end of a body that overhangs the box by at least {@link #MIN_OVERHANG}, a part as wide and high as the
+	 * box from the end back to the box, so no gap is left on a body longer than three boxes; a copy of the box where
+	 * the overhang is shorter than its side. Else none.
+	 */
 	private static List<PlayData.HitPart> derivedParts(float length, float side, float height) {
 		float overhang = (length - side) / 2.0F;
 		if (overhang < MIN_OVERHANG) {
 			return List.of();
 		}
-		return List.of(new PlayData.HitPart("head", overhang, 0.0F, height, side, side),
-				new PlayData.HitPart("rump", -overhang, 0.0F, height, side, side));
+		float partLength = Math.max(overhang, side);
+		float along = (length - partLength) / 2.0F;
+		return List.of(new PlayData.HitPart("head", along, 0.0F, height, side, partLength),
+				new PlayData.HitPart("rump", -along, 0.0F, height, side, partLength));
 	}
 
 	/** The side of the collision box, for the entity type's width. */
@@ -100,6 +126,16 @@ public final class BodyShape {
 		return h == null ? Float.NaN : h;
 	}
 
+	/** Whether {@code action} gives any part its own place while it holds. */
+	public boolean movesParts(String action) {
+		return holdParts.containsKey(action);
+	}
+
+	/** {@code place(x, y, z, yaw, scale, boxHeight, null)}: the parts with no action holding that moves one. */
+	public List<AABB> place(double x, double y, double z, float yaw, double scale, double boxHeight) {
+		return place(x, y, z, yaw, scale, boxHeight, null);
+	}
+
 	/**
 	 * The parts in the world, for a mob whose feet are at {@code x, y, z}, whose body faces {@code yaw} degrees
 	 * (Minecraft's: 0 is +z, 90 is -x), at {@code scale} (its box's side over {@link #side}) and whose box is now
@@ -110,22 +146,29 @@ public final class BodyShape {
 	 * corners are off by at most half the difference of length and width.
 	 *
 	 * <p>A lower box (an action holding) lowers the parts by as much as the box came down: they move with the body
-	 * and never stick up out of it. A part stops at the ground and keeps at least {@link #MIN_HEIGHT}; the derived
+	 * unless given their own held position. A part stops at the ground and keeps at least {@link #MIN_HEIGHT}; the derived
 	 * copies stay as high as the box.
+	 *
+	 * <p>While {@code holding} (an action, or null) holds, a part it gives a place to lies there instead, as written:
+	 * not lowered with the box.
 	 */
-	public List<AABB> place(double x, double y, double z, float yaw, double scale, double boxHeight) {
+	public List<AABB> place(double x, double y, double z, float yaw, double scale, double boxHeight,
+			@Nullable String holding) {
+		Map<String, PlayData.HitPart> held = holding == null ? Map.of() : holdParts.getOrDefault(holding, Map.of());
 		double radians = Math.toRadians(yaw);
 		double forwardX = -Math.sin(radians);
 		double forwardZ = Math.cos(radians);
 		boolean lengthOnZ = Math.abs(forwardZ) >= Math.abs(forwardX);
 		double drop = height * scale - boxHeight;
-		return parts.stream().map(part -> {
+		return parts.stream().map(standing -> {
+			PlayData.HitPart part = held.getOrDefault(standing.name(), standing);
+			double lower = part == standing ? drop : 0.0;
 			double cx = x + forwardX * part.along() * scale;
 			double cz = z + forwardZ * part.along() * scale;
 			double halfX = (lengthOnZ ? part.width() : part.length()) * scale / 2.0;
 			double halfZ = (lengthOnZ ? part.length() : part.width()) * scale / 2.0;
-			double bottom = Math.max(0.0, part.bottom() * scale - drop);
-			double top = Math.max(part.top() * scale - drop, MIN_HEIGHT * scale);
+			double bottom = Math.max(0.0, part.bottom() * scale - lower);
+			double top = Math.max(part.top() * scale - lower, MIN_HEIGHT * scale);
 			return new AABB(cx - halfX, y + bottom, cz - halfZ, cx + halfX, y + top, cz + halfZ);
 		}).toList();
 	}

@@ -54,14 +54,16 @@ What the idea leaves open, or what the real animal does differently:
 | `hind_leg_right` | 0.50 | 0.65 |
 | `front_leg_right` | 0.75 | 0.65 |
 
-Gallop (`run`), unsure of the exact phases (no footage measured):
+Gallop (`run`), unsure of the exact phases (no footage measured); the short
+duty and a 34 degree swing give a 2.65 block stride, so the clip travels
+the plan's 9 blocks/s at 3.4 strides a second (#253):
 
 | leg | touch-down (0-1) | duty factor |
 |---|---|---|
-| `hind_leg_left` | 0.00 | 0.35 |
-| `hind_leg_right` | 0.10 | 0.35 |
-| `front_leg_left` | 0.45 | 0.35 |
-| `front_leg_right` | 0.55 | 0.35 |
+| `hind_leg_left` | 0.00 | 0.28 |
+| `hind_leg_right` | 0.10 | 0.28 |
+| `front_leg_left` | 0.45 | 0.28 |
+| `front_leg_right` | 0.55 | 0.28 |
 
 With the step: the body dips onto each forefoot, the head nods after it,
 and the hair skirt swings late and small, side to side.

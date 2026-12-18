@@ -47,8 +47,9 @@ What the idea leaves open, or the real animal does differently:
 
 - Land: a symmetrical "butterfly" haul, typical of green sea turtles
   (loggerheads alternate instead): front pair together, hind pair
-  together, nearly in phase, then a rest. About 1 heave per 2 s,
-  0.1-0.2 blocks per second with the rests.
+  together, nearly in phase, then a rest. In the game one heave in
+  1.15 s, the flipper tips going back 0.19 blocks: the plan's 0.17
+  blocks per second (#253).
 - Water: front flippers beat together, about one stroke in 2 s cruising
   at about 0.6 blocks per second; bursts of 2 or more are short.
 - Duty factor on land is a rough estimate: the flippers stay planted

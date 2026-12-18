@@ -110,6 +110,9 @@
       ],
       "claims": [],
       "with": [],
+      "marks": {
+        "sound": 0.55
+      },
       "to": "fly"
     },
     "land": {
@@ -150,7 +153,10 @@
         0.72,
         3.12
       ],
-      "with": []
+      "with": [],
+      "marks": {
+        "sound": 1.2
+      }
     },
     "warn": {
       "play": "action",
@@ -178,7 +184,10 @@
         0.8,
         2.8
       ],
-      "with": []
+      "with": [],
+      "marks": {
+        "sound": 1.2
+      }
     },
     "bask": {
       "play": "action",
@@ -239,7 +248,8 @@
         "from": 12.5,
         "to": 13.3,
         "least": 0.4
-      }
+      },
+      "height": 0.8
     }
   }
 }

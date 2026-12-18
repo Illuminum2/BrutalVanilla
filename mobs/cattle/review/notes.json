@@ -35,10 +35,38 @@
       "open_notes": [],
       "page_lang": "en",
       "stage": "animated"
+    },
+    {
+      "at": "2026-12-15T12:31:59Z",
+      "kind": "update",
+      "stage": "animated",
+      "text": "Ground gait timing for #253"
+    },
+    {
+      "at": "2026-12-15T12:35:31Z",
+      "committed": "2026-12-15T12:36:27Z",
+      "kind": "ship",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "animated"
+    },
+    {
+      "at": "2026-12-17T12:49:41Z",
+      "kind": "update",
+      "stage": "animated",
+      "text": "Knees and hocks that bend when lying down and getting up, the belly on the ground (#346)"
+    },
+    {
+      "at": "2026-12-17T13:16:25Z",
+      "committed": "2026-12-17T13:18:12Z",
+      "kind": "ship",
+      "open_notes": [],
+      "page_lang": "de",
+      "stage": "animated"
     }
   ],
   "mob": "cattle",
-  "next": 8,
+  "next": 9,
   "notes": [
     {
       "camera": null,
@@ -516,6 +544,55 @@
         "sheet": false,
         "tab": "animated"
       }
+    },
+    {
+      "camera": null,
+      "created": "2026-12-17T13:16:02Z",
+      "model": null,
+      "number": 8,
+      "page_lang": "de",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-17T13:12:15Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Review page"
+              ],
+              "text": ""
+            },
+            "header": "Where you looked",
+            "kind": "single",
+            "options": [
+              {
+                "description": "Played sleep on this page only",
+                "label": "Review page",
+                "recommended": false
+              },
+              {
+                "description": "Also watched it in the game's lab",
+                "label": "Page and lab",
+                "recommended": false
+              },
+              {
+                "description": "Have not watched the new sleep clip",
+                "label": "Not yet",
+                "recommended": false
+              }
+            ],
+            "question": "You said it fits. Where have you watched lying down, resting and getting up?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-17T13:16:09Z",
+        "change": null,
+        "text": "Noted: lying down, resting and getting up were watched on the review page, not in the game. The pull request says so; nothing in the model changed."
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": ""
     }
   ]
 }

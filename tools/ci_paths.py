@@ -55,7 +55,7 @@ def classify(paths, full=False, root=Path(".")):
             continue
         if path in {"tools/bb2java.py", "tools/brutalvanilla/bbmodel.py", "requirements.txt"}:
             scopes.update(tests=True, game=True)
-        if path in {".github/workflows/check.yml", "tools/ground_plan.py", "tools/behaviour_check.py"}:
+        if path in {".github/workflows/check.yml", "tools/ground_plan.py", "tools/lab_species.py", "tools/behaviour_check.py"}:
             scopes.update(tests=True, behaviour=True, game=True)
             continue
         if path in {"tools/ci_behaviour.py", "tools/ci_paths.py"}:
@@ -69,17 +69,14 @@ def classify(paths, full=False, root=Path(".")):
             family, name, subpath = m.groups()
             if subpath.startswith(("review/", "preview/")) or subpath in {"idea.md", "behaviour.md"}:
                 continue
-            if family == "mobs" and subpath == "behaviour.toml":
-                scopes["behaviour"] = True
-                if name == "bison":
-                    scopes["game"] = True
-            elif family == "mobs" and subpath.endswith(".play.json"):
-                scopes["game"] = True
-                scopes["behaviour"] = True
+            if family == "mobs" and (subpath == "behaviour.toml" or subpath.endswith(".play.json")):
+                scopes.update(behaviour=True, game=True)
+                assets["previews"].add(name)
             else:
                 assets[family].add(name)
                 if family == "mobs":
                     if subpath.endswith(".bbmodel"):
+                        scopes["game"] = True
                         assets["previews"].add(name)
                     # The cross-mob plan checker reads cards, model clips, and play data.
                     if subpath == "mob.toml" or subpath.endswith(".bbmodel"):

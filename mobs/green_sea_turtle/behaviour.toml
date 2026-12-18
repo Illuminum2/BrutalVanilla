@@ -31,7 +31,7 @@ mass = 150                      # estimate: as the female
 
 [profile.young]
 mass = 0.03                     # estimate: a hatchling
-follows = "main"                # hatchlings follow no one; the field is required (see the wish hatchlings)
+care = "none"                   # hatchlings are on their own
 months = 300                    # estimate: grown in about 25 years
 
 [[diet]]
@@ -54,13 +54,8 @@ sends = ""                      # turtles give no alarm
 
 [behaviours.flee]
 move = { gait = "walk" }        # on land the haul is all it has
-starts = { all = [{ not = { in_zone = "water" } }, { any = [{ threat_within = 10 }, { hurt = 5 }] }] }
-sends = ""
-
-[behaviours.flee_in_water]
-template = "flee"
-move = { gait = "swim" }
-starts = { all = [{ in_zone = "water" }, { any = [{ threat_within = 8 }, { hurt = 5 }] }] }
+then = { gait = "swim" }
+starts = { any = [{ threat_within = 10 }, { hurt = 5 }] }
 sends = ""
 
 [behaviours.surface]
@@ -75,7 +70,7 @@ hold = [30, 90]
 starts = { all = [{ season = "nesting" }, { sex_is = "female" }, { urge_above = 0.6 }, { time_is = "night" }] }
 
 [behaviours.sleep]
-hold = { action = "sleep" }     # on the sea floor or under a ledge
+lie = { action = "sleep" }      # on the sea floor or under a ledge
 wake = "release"                # the clip has no hurried way out
 starts = { any = [{ tired_above = 0.6 }, { time_is = "night" }] }
 
@@ -86,6 +81,10 @@ eat    = { how = "Seagrass torn", clip = "graze" }
 dig    = { how = "Sand thrown by the flippers", clip = "dig" }
 splash = { how = "A heavy slide into the water" }
 
+[owner]
+tempt = ["minecraft:seagrass"]
+breed = { items = ["minecraft:seagrass"] }
+
 [[wish]]
 name = "lay_eggs"
 with = { mob = "green_sea_turtle" }
@@ -94,7 +93,7 @@ what = "Females haul out on their home beach at night in summer, dig and lay egg
 [[wish]]
 name = "hatchlings"
 with = { mob = "green_sea_turtle" }
-what = "Hatchlings dig out and run straight for the sea at night, alone; profile.young cannot say it follows no one or heads for water"
+what = "Hatchlings dig out and run straight for the sea at night; profile.young cannot say it heads for water"
 
 [[wish]]
 name = "bask"
@@ -105,8 +104,3 @@ what = "Basking hauled out on a sunny beach, flippers spread (planned clip bask)
 name = "haul_out"
 with = { mob = "green_sea_turtle" }
 what = "A clip for hauling out of the surf onto the beach and sliding back, for change_mode"
-
-[[wish]]
-name = "breed"
-with = { mob = "green_sea_turtle" }
-what = "Breeding by the player with seagrass, as vanilla's turtle; no vocabulary for the player yet"

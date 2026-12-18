@@ -1,35 +1,43 @@
 package brutalvanilla.lab;
 
+import brutalvanilla.anim.AnimRig;
 import brutalvanilla.anim.Clip;
 import brutalvanilla.kit.MobAnimation;
 import brutalvanilla.kit.MobAnimation.Phase;
-import brutalvanilla.lab.gen.BisonPlay;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.Mob;
 
 /**
  * One step of a scene's setup, in the words of {@code /lab}: {@code walk|trot|run [blocks]}, {@code start|play
  * <action>}, {@code release}, {@code hurry [budget]}, {@code cut}; {@code stand} (ends the move and cuts the action);
  * and {@code wait <ticks>} or {@code wait <phase>} (until the action reaches {@code in}, {@code hold}, {@code out},
  * {@code hurried} or {@code none}). An {@code auto} step sets the animal's starting conditions. An {@code expect}
- * step checks the resulting action without asking the animal to play it.
+ * step checks the resulting action without asking the animal to play it ({@code awake}: standing; {@code calm}: no
+ * threat response). Stand-ins ({@link StandIn}): {@code threat|neighbour <blocks>} puts a wolf or a sheep that far
+ * ahead, {@code approach|retreat <blocks>} walks the wolf to that distance (a wait), {@code hit} has it hit the animal,
+ * {@code remove} takes it away, and {@code herdmate <blocks>} puts another of its own species that far ahead, which
+ * stands still.
+ * {@code behaves <behaviour>} waits until the routine has chosen that behaviour, whether or not a clip plays for it.
  *
  * @param verb     the command, such as {@code start}
  * @param argument its argument, empty without one
  */
 record Step(String verb, String argument) {
-	/** The gaits the lab moves the bison at. */
+	/** The gaits the lab moves an animal at. */
 	static final List<String> GAITS = List.of("walk", "trot", "run");
-	/** The bison's actions, by name. */
-	static final List<String> ACTIONS = BisonPlay.RIG.clips().stream()
-			.filter(c -> c.play() == Clip.Play.ACTION).map(Clip::name).toList();
 	static final double DEFAULT_BLOCKS = 8.0;
+	/** The farthest a stand-in is placed or walked from the animal, in blocks. */
+	static final double STAND_IN_RANGE = 24.0;
 	private static final List<String> PHASES = Arrays.stream(Phase.values())
 			.map(p -> p.name().toLowerCase(Locale.ROOT)).toList();
 
 	/** Reads a step such as {@code "start sleep"}; throws {@link IllegalArgumentException} for one the lab cannot do. */
-	static Step parse(String text) {
+	static Step parse(String text, AnimRig rig) {
+		List<String> actions = actions(rig);
 		String[] words = text.strip().split("\\s+");
 		if (words.length > 2) {
 			throw new IllegalArgumentException("step '" + text + "' has more than one argument");
@@ -37,19 +45,30 @@ record Step(String verb, String argument) {
 		Step step = new Step(words[0], words.length == 2 ? words[1] : "");
 		String argument = step.argument;
 		boolean valid = switch (step.verb) {
-			case "auto" -> List.of("day", "night", "morning", "idle", "live").contains(argument);
-			case "expect" -> ACTIONS.contains(argument) || argument.equals("awake");
-			case "walk", "trot", "run", "hurry" -> argument.isEmpty() || isNumber(argument);
-			case "start", "play" -> ACTIONS.contains(argument);
+			case "auto" -> List.of("day", "night", "tired", "morning", "idle", "live").contains(argument);
+			case "expect" -> actions.contains(argument) || argument.equals("awake") || argument.equals("calm");
+			case "threat", "neighbour", "herdmate", "approach", "retreat" -> isNumber(argument)
+					&& Double.parseDouble(argument) >= 1 && Double.parseDouble(argument) <= STAND_IN_RANGE;
+			case "hit", "remove" -> argument.isEmpty();
+			case "walk", "trot", "run" -> (argument.isEmpty() || isNumber(argument))
+					&& rig.clips().stream().anyMatch(c -> c.play() == Clip.Play.GAIT && c.name().equals(step.verb));
+			case "hurry" -> argument.isEmpty() || isNumber(argument);
+			case "behaves" -> argument.matches("[a-z][a-z0-9_]*");
+			case "start", "play" -> actions.contains(argument);
 			case "release", "cut", "stand" -> argument.isEmpty();
 			case "wait" -> PHASES.contains(argument) || isTicks(argument);
 			default -> false;
 		};
 		if (!valid) {
-			throw new IllegalArgumentException("step '" + text + "' is not a lab step (actions: " + ACTIONS
+			throw new IllegalArgumentException("step '" + text + "' is not a lab step (actions: " + actions
 					+ ", phases: " + PHASES + ")");
 		}
 		return step;
+	}
+
+	/** The names of a rig's actions. */
+	static List<String> actions(AnimRig rig) {
+		return rig.clips().stream().filter(c -> c.play() == Clip.Play.ACTION).map(Clip::name).toList();
 	}
 
 	private static boolean isTicks(String text) {
@@ -69,31 +88,58 @@ record Step(String verb, String argument) {
 		}
 	}
 
-	boolean isWait() {
-		return verb.equals("wait") || verb.equals("expect");
+	/** Whether the step fails the scene when its time runs out, rather than being given up. */
+	boolean isCheck() {
+		return verb.equals("expect") || verb.equals("behaves");
 	}
 
-	/** Server: does the step on the bison; a wait does nothing. */
-	void apply(Bison bison) {
+	boolean isWait() {
+		return verb.equals("wait") || isCheck() || verb.equals("approach") || verb.equals("retreat");
+	}
+
+	/** Server: does the step on the animal; a wait does nothing. */
+	void apply(LabAnimal animal) {
 		if (isWait()) {
 			return;
 		}
-		if (verb.equals("auto")) {
-			bison.automatic(argument);
-			return;
-		}
-		bison.manual();
 		switch (verb) {
-			case "walk", "trot", "run" -> bison.moveAhead(verb,
+			case "auto" -> animal.automatic(argument);
+			case "threat" -> StandIn.place(animal, EntityTypes.WOLF, Double.parseDouble(argument));
+			case "neighbour" -> StandIn.place(animal, EntityTypes.SHEEP, Double.parseDouble(argument));
+			case "herdmate" -> StandIn.herdmate(animal, Double.parseDouble(argument));
+			case "hit" -> {
+				Mob threat = StandIn.threat(animal);
+				if (threat == null) {
+					throw new IllegalArgumentException("there is no threat to hit");
+				}
+				animal.hurtServer((ServerLevel) animal.level(), animal.damageSources().mobAttack(threat), 1.0F);
+			}
+			case "remove" -> {
+				Mob threat = StandIn.threat(animal);
+				if (threat != null) {
+					threat.discard();
+				}
+			}
+			default -> {
+				manualStep(animal);
+				return;
+			}
+		}
+	}
+
+	private void manualStep(LabAnimal animal) {
+		animal.manual();
+		switch (verb) {
+			case "walk", "trot", "run" -> animal.moveAhead(verb,
 					argument.isEmpty() ? DEFAULT_BLOCKS : Double.parseDouble(argument));
-			case "start" -> bison.start(argument);
-			case "play" -> bison.play(argument);
-			case "release" -> bison.release();
-			case "hurry" -> bison.hurry(argument.isEmpty() ? MobAnimation.DEFAULT_HURRY : Float.parseFloat(argument));
-			case "cut" -> bison.cut();
+			case "start" -> animal.start(argument);
+			case "play" -> animal.play(argument);
+			case "release" -> animal.release();
+			case "hurry" -> animal.hurry(argument.isEmpty() ? MobAnimation.DEFAULT_HURRY : Float.parseFloat(argument));
+			case "cut" -> animal.cut();
 			case "stand" -> {
-				bison.stopMove();
-				bison.cut();
+				animal.stopMove();
+				animal.cut();
 			}
 			default -> {
 			}
@@ -101,18 +147,31 @@ record Step(String verb, String argument) {
 	}
 
 	/** Server: whether a wait is over after this many ticks on it. */
-	boolean over(Bison bison, int ticks) {
+	boolean over(LabAnimal animal, int ticks) {
+		if (verb.equals("approach") || verb.equals("retreat")) {
+			return StandIn.walk(animal, Double.parseDouble(argument));
+		}
+		if (verb.equals("behaves")) {
+			return animal.behaviour().equals(argument);
+		}
 		if (verb.equals("expect")) {
-			Clip action = bison.action();
-			if (argument.equals("awake")) {
-				return !bison.behaviour().equals("sleep") && (action == null || !action.name().equals("sleep"))
-						&& Math.abs(bison.getBbHeight() - Bison.SHAPE.height()) < 0.001;
+			Clip action = animal.action();
+			if (argument.equals("calm")) {
+				return !List.of("alert", "warn", "defend", "flee").contains(animal.behaviour());
 			}
-			return action != null && action.name().equals(argument)
-					&& (Float.isNaN(action.loopStart()) || bison.phase() == Phase.HOLD);
+			if (argument.equals("awake")) {
+				return !animal.behaviour().equals("sleep") && (action == null || !action.name().equals("sleep"))
+						&& Math.abs(animal.getBbHeight() - animal.shape().height()) < 0.001;
+			}
+			if (action == null || !action.name().equals(argument)) {
+				return false;
+			}
+			float height = animal.shape().holdHeight(argument);
+			return Float.isNaN(action.loopStart()) || animal.phase() == Phase.HOLD
+					&& (Float.isNaN(height) || Math.abs(animal.getBbHeight() - height) < 0.001);
 		}
 		return PHASES.contains(argument)
-				? bison.phase().name().toLowerCase(Locale.ROOT).equals(argument)
+				? animal.phase().name().toLowerCase(Locale.ROOT).equals(argument)
 				: ticks >= Integer.parseInt(argument);
 	}
 

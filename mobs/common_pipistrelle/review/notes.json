@@ -28,6 +28,34 @@
       "open_notes": [],
       "page_lang": "en",
       "stage": "animated"
+    },
+    {
+      "at": "2026-12-15T07:48:52Z",
+      "kind": "update",
+      "stage": "animated",
+      "text": "Walk timing for #253: the crawl moves at the plan's 0.17 blocks/s"
+    },
+    {
+      "at": "2026-12-15T07:58:33Z",
+      "committed": "2026-12-15T07:59:08Z",
+      "kind": "ship",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "animated"
+    },
+    {
+      "at": "2026-12-16T09:04:29Z",
+      "kind": "update",
+      "stage": "animated",
+      "text": "Add the missing blink texture, as asked in #348"
+    },
+    {
+      "at": "2026-12-16T09:08:15Z",
+      "committed": "2026-12-16T09:08:44Z",
+      "kind": "ship",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "animated"
     }
   ],
   "mob": "common_pipistrelle",

@@ -50,8 +50,9 @@ import texture
 MARMOT_WALK = {"hind_left": (0.0, 0.65), "fore_left": (0.25, 0.65), "hind_right": (0.5, 0.65), "fore_right": (0.75, 0.65)}
 # The run (behaviour.md, Gait): a half-bound. Both hind feet land together and push off, a moment in the air, then
 # the fore feet land one after the other. It begins with the left hind foot landing, like the walk.
-MARMOT_BOUND = {"hind_left": (0.0, 0.3), "hind_right": (0.0, 0.3), "fore_left": (0.45, 0.3), "fore_right": (0.55, 0.3)}
-RUN = 0.4   # seconds a bound
+RUN_DUTY, RUN_SWING = 0.25, 24   # under 0.25 the short legs swing back in the air
+MARMOT_BOUND = {"hind_left": (0.0, RUN_DUTY), "hind_right": (0.0, RUN_DUTY), "fore_left": (0.45, RUN_DUTY), "fore_right": (0.55, RUN_DUTY)}
+RUN = 0.19   # seconds a bound: stride 0.65 blocks, the plan's 3.4 blocks/s (#253)
 
 # Poses (offsets from rest). On the head, which reaches forward from its pivot, -x tips the muzzle down.
 NECK_OUT = pos(0, 0, -1)  # reared, the head is drawn out of the body along its length, so the skull does not sink into the torso (note 7)
@@ -136,7 +137,7 @@ def run(mob):
     the other. The body rocks once a cycle (nose up as the hind feet push, down onto the fore feet) and is highest
     in the air between; the head is held low and level against the rocking, the tail bobs up behind, late."""
     anim = mob.animation("run", RUN, "loop")
-    gait.walk(mob, anim, MARMOT_BOUND, swing=22,
+    gait.walk(mob, anim, MARMOT_BOUND, swing=RUN_SWING,
               body=gait.body_motion(pitch=wave(2.5, RUN, 0.05), heave=wave(0.3, RUN, -0.125)))
     curve(anim, "head", "rotation", x=-6 + wave(-2.5, RUN, 0.0))
     curve(anim, "tail", "rotation", x=-12 + wave(10, RUN, -0.3))

@@ -1,6 +1,7 @@
 package brutalvanilla.kit.mixin;
 
 import brutalvanilla.kit.AnimatedMob;
+import brutalvanilla.kit.BodyShape;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
@@ -12,17 +13,38 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.ModifyArg;
 
 /**
  * Lets the hit parts of an animated mob ({@link AnimatedMob#hitParts}) be hit where vanilla clips a ray against an
  * entity's box: the crosshair and melee pick, projectiles, and the reach of spears. Where vanilla clips an entity's
  * box, the parts are clipped too, with the same margin, and the nearest hit counts. The entity search areas there are
- * inflated by a block, which covers parts that stick out of the box by up to a block.
+ * inflated by a block by vanilla's callers, which covers parts that stick out of the box by 0.9 (an arrow's margin
+ * keeps 0.05 of it); the kit widens them by {@link #WIDER}, so a part may reach {@link BodyShape#REACH}.
  */
 @Mixin(ProjectileUtil.class)
 abstract class ProjectileUtilMixin {
+	/** How much further than vanilla the entities are searched: what {@link BodyShape#REACH} needs beyond 0.9. */
+	private static final double WIDER = BodyShape.REACH - 0.9;
 	private static final String CLIP = "Lnet/minecraft/world/phys/AABB;clip(Lnet/minecraft/world/phys/Vec3;"
 			+ "Lnet/minecraft/world/phys/Vec3;)Ljava/util/Optional;";
+
+	/** The entities each of the three clips below looks at: those near enough for a part to be on the ray. */
+	@ModifyArg(method = {"getEntityHitResult(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/phys/Vec3;"
+			+ "Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/phys/AABB;Ljava/util/function/Predicate;D)"
+			+ "Lnet/minecraft/world/phys/EntityHitResult;",
+			"getEntityHitResult(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/Entity;"
+			+ "Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/phys/AABB;"
+			+ "Ljava/util/function/Predicate;F)Lnet/minecraft/world/phys/EntityHitResult;",
+			"getManyEntityHitResult(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/Entity;"
+			+ "Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/phys/AABB;"
+			+ "Ljava/util/function/Predicate;FLnet/minecraft/world/level/ClipContext$Block;ZZ)Ljava/util/Collection;"},
+			at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/Level;getEntities("
+					+ "Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/phys/AABB;Ljava/util/function/Predicate;)"
+					+ "Ljava/util/List;"), index = 1)
+	private static AABB brutalvanilla$searchWider(AABB area) {
+		return area.inflate(WIDER);
+	}
 
 	/** The pick of what the crosshair is on and of a melee hit. */
 	@WrapOperation(method = "getEntityHitResult(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/phys/Vec3;"

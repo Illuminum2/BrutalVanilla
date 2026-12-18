@@ -9,7 +9,7 @@
   "clips": {
     "walk": {
       "play": "gait",
-      "length": 1.0,
+      "length": 0.38,
       "loops": true,
       "parts": [
         "body",
@@ -31,11 +31,11 @@
         "hind_leg_left",
         "hind_leg_right"
       ],
-      "stride": 0.138
+      "stride": 0.19
     },
     "run": {
       "play": "gait",
-      "length": 0.5,
+      "length": 0.1724,
       "loops": true,
       "parts": [
         "body",
@@ -57,7 +57,7 @@
         "hind_leg_left",
         "hind_leg_right"
       ],
-      "stride": 0.61
+      "stride": 0.999
     },
     "breathe": {
       "play": "ambient",
@@ -126,7 +126,10 @@
         0.825,
         3.225
       ],
-      "with": []
+      "with": [],
+      "marks": {
+        "sound": 0.9
+      }
     },
     "warn": {
       "play": "action",
@@ -159,7 +162,10 @@
         0.825,
         3.025
       ],
-      "with": []
+      "with": [],
+      "marks": {
+        "sound": 0.3
+      }
     },
     "eat_ground": {
       "play": "action",
@@ -182,7 +188,10 @@
         0.65,
         3.55
       ],
-      "with": []
+      "with": [],
+      "marks": {
+        "sound": 0.8
+      }
     },
     "attack": {
       "play": "action",

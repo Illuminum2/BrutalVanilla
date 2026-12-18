@@ -43,7 +43,7 @@ What the idea leaves open, or what the real animal does differently:
 | `breathe` | always | `body` swells and settles |
 | `sway` | standing | `head` drifts to each side and nods; ears follow |
 | `graze` | standing on grass, at random | `head` down, tearing jerk, chewing nods (the loop), up again |
-| `sleep` | night, resting | `body` kneels, then the hind end drops; legs fold; `neck` and `head` turned to the left, the head low beside the left shoulder (the loop); up hind end first |
+| `sleep` | night, resting | `body` kneels, then the hind end drops; legs bend at knee and hock (`*_shin_*`), the belly rests on the ground; `neck` and `head` turned to the left, the chin on the ground beside the left shoulder (the loop); up hind end first |
 | `ear_flick` | at random | `ear_right` or `ear_left` flicks back |
 | `tail_swish` | at random | `tail` swishes to one side and back |
 
@@ -67,14 +67,16 @@ What the idea leaves open, or what the real animal does differently:
 Trot (`trot`): the diagonal pairs land together, at 0.00 and 0.50,
 duty factor 0.45.
 
-Gallop (`run`):
+Gallop (`run`); the short duty and a 34 degree swing give a 2.9 block
+stride, so the clip travels the plan's 6.9 blocks/s at 2.4 strides a
+second (#253):
 
 | leg | touch-down (0-1) | duty factor |
 |---|---|---|
-| `hind_leg_left` | 0.00 | 0.38 |
-| `hind_leg_right` | 0.10 | 0.38 |
-| `front_leg_left` | 0.45 | 0.38 |
-| `front_leg_right` | 0.55 | 0.38 |
+| `hind_leg_left` | 0.00 | 0.28 |
+| `hind_leg_right` | 0.10 | 0.28 |
+| `front_leg_left` | 0.45 | 0.28 |
+| `front_leg_right` | 0.55 | 0.28 |
 
 With the step: the head dips after each front footfall (two nods per
 stride), the barrel rolls a little towards the leg in swing, the hips
@@ -109,7 +111,8 @@ of the same length (real bulls stand 10 to 15 % taller; the game may scale), its
 a texel above the head as the crest, its horns 3 x 2 x 2 with 2 x 2 x 2 tips against 2 x 1 x 1 and
 1 x 2 x 1. The calf is 22 long and 17 high against 34 and 21, on legs 9 long (8 of its 15 texels of
 height under the barrel, 0.53, against 10 of 21, 0.48), its head 6 of 13 long (0.46 against 0.36).
-Its poses are the cow's with every move at its legs' scale (9/11); it kneels at most 30 degrees.
+Each form's lying down is worked out from its own knee (cow and bull 5, calf 4), hock (6, 5) and
+belly heights, so all three rest the belly on the ground (#346).
 The Highland coat's forelock and long horns are `coat_highland_*` parts in every model (the calf
 has the forelock only).
 

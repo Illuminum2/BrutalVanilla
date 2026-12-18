@@ -49,10 +49,16 @@ fixed in one place.
 4. **Threats are weighed by mass only.** A skunk or badger gives way to
    anything heavier although its `bold` says otherwise. Proposed: weigh
    `bold` and defences into who gives way.
+   *Resolved 2026-12-15:* a receiver no heavier than the sender still answers when it
+   is at least as bold and has a defence besides `group`.
 5. **The player cannot be left out of a diet.** `never` names mob
    folders, so the shark takes the player by default.
+   *Resolved 2026-12-15:* `never` takes `{ mob = "player" }`; the shark uses it.
 6. **A water-only hunter takes land animals standing in the shallows.**
    The orca's plan removed shallows by hand; the checker should flag it.
+   *Resolved 2026-12-15:* the checker flags `ground` or `shallows` in the diet of a
+   hunter with no ground mode. An ambush in the shallows counts the
+   hunter's swim speed, so the crocodile takes a deer at the water's edge.
 7. **Rows no mob hunts:** elephant, giraffe and both rhinos as adults,
    orca, shark, the pipistrelle and frog spawn. The first six are meant.
    The last two are too light for any diet range; bats and tadpoles need a
@@ -64,9 +70,10 @@ Nearly all of the 9420 rows come from four defaults: `distress` to alert
 (3438), `alarm` to alert (2424), `threat` to give way (1336) or answer
 (1104). Findings:
 
-- A sender reacts to its own signal. It should be skipped.
-- `distress` relations are judged by species, not by row, so a calf's
-  distress reads like a bull's.
+- ~~A sender reacts to its own signal.~~ The sender is skipped; its own
+  species in the report means its other members.
+- ~~`distress` relations are judged by species, not by row.~~ The report
+  gives `distress` per row, so a calf's reads unlike a bull's.
 - Alarms cross species through the default only. Mixed herds (zebra with
   ostrich and giraffe) and the beaver's tail slap for other bank dwellers
   are wishes, and want an `alarm` rule by archetype.
@@ -97,26 +104,27 @@ an alarm from the air, and smaller bold grazers giving way at water.
 
 **Many plans**
 
-- The player as owner: taming, riding, breeding, commands, shoulder,
-  brushing. No vocabulary; every domestic and tameable mob has wishes.
-  This is the largest hole and needs its own slice.
+- ~~The player as owner: taming, riding, breeding, commands, shoulder,
+  brushing.~~ Answered by `[owner]`; not yet run in the game. Eggs, a
+  coop, a harness and a herder stay wishes.
 - Clips described on cards but missing from play data.
 - No template changes blocks: dams and lodges, digging a burrow, rooting,
   laying an egg, burying food.
-- `flee.move` is one gait. Bank dwellers run, then swim; the squirrel
-  runs, then climbs. All of them worked around it with a second behaviour.
-- `profile.young` must follow a parent. Fish fry, tadpoles and seal pups
-  do not, and a carried young (sloth) cannot be said.
+- ~~`flee.move` is one gait.~~ `flee.then` names the gait in the `into`
+  zone: run, then swim. The squirrel's climb waits with climbing.
+- ~~`profile.young` must follow a parent.~~ Answered by `young.care`
+  (`follow`, `carried`, `none`); not yet rendered or run in the game.
 - No thirst and no water as a goal; no shade, mud wallow or midden place.
 - Group shapes: a ring round the calves, a line, milling.
 
 **A few plans**
 
-- `wait_and_strike` wants one clip; the pike has `lurk` and `attack`.
+- ~~`wait_and_strike` wants one clip.~~ It has a `strike` slot; the pike
+  uses `lurk` and `attack`.
 - `soar` and `stoop` have no take-off and no landing; `soar` takes one
   gait; nothing brings a bird down to a carcass.
 - `alert` has one slot; a random gesture cannot be tied to a behaviour or
-  a season; `rest` says `time` where the other templates say `hold`.
+  a season. (`rest` now says `hold` for its time, and `lie` for its clip.)
 - No condition for health, sex, falling, or the threat's zone (fleeing
   into water from a crocodile).
 - Fish: no rule for keeping moving or for being out of water; fleeing
@@ -137,9 +145,9 @@ an alarm from the air, and smaller bold grazers giving way at water.
    Everything in the web depends on it.
 2. The small fixes: sender skips its own signal, distress by row, the
    player in `never`, the escape-only flight mode, `bold` in threats,
-   `rest.hold`, a `strike` slot, two-gait `flee`.
+   `rest.hold`, a `strike` slot, two-gait `flee`. *Done 2026-12-15.*
 3. Young that live apart or are carried.
 4. The five named interactions and the kill-stealing rule, as the first
    hand-written and emergent cross-mob cases.
-5. The player as owner, as its own slice.
+5. The player as owner, as its own slice. *Done 2026-12-16.*
 6. Block-changing templates, with the burrows slice.

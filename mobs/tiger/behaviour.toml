@@ -49,7 +49,7 @@ hold = [30, 90]
 returns = 2                     # comes back to a big kill
 
 [behaviours.sleep]
-hold = { action = "sleep" }     # up to 18 hours a day
+lie = { action = "sleep" }      # up to 18 hours a day
 starts = { any = [{ tired_above = 0.6 }, { all = [{ time_is = "day" }, { tired_above = 0.3 }] }] }
 
 [behaviours.swim]

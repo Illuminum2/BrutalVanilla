@@ -12,6 +12,10 @@ palettes = ["badger_grey", "badger_dark", "badger_white"]
 authors = ["Daniel Sonnleitner"]
 tools = "build.py with a coding agent"
 
+[hit]   # blocks: the hit parts besides the collision box (docs/mobs/hitboxes.md)
+head = { along = 0.95, bottom = 0.2, top = 0.7, width = 0.5, length = 1.2 }
+rump = { along = -0.7, bottom = 0, top = 0.5, width = 0.6, length = 0.65 }
+
 [animations]
 walk = "A slow galumph: planted, the back arches; then the chest lunges up and forward and the fore flippers reach; hind flippers held up"
 run = "A faster galumph: longer heaves, a higher lunge"
@@ -26,9 +30,9 @@ sleep = "Settles flat, head down, slow breaths (the loop); a yawn and a stretch,
 [play]
 swim = { claims = ["hips", "hind_leg_right", "hind_leg_left"] }
 flipper_scratch = { every = [15, 45] }
-eat_ground = { loop = [0.6, 3.0], claims = ["neck", "head", "jaw"] }
-bask = { loop = [3.0, 8.6], hurry = { from = 8.6, to = 11.0, least = 1.0 }, claims = ["body", "neck", "head", "jaw", "front_leg_right", "front_leg_left", "hips", "tail", "hind_leg_right", "hind_leg_left"] }
-sleep = { loop = [2.4, 8.4], marks = { eyes_shut = 2.0, eyes_open = 8.8 }, hurry = { from = 9.6, to = 12.0, least = 1.0 }, claims = ["body", "neck", "head", "jaw", "front_leg_right", "front_leg_left", "hips", "tail", "hind_leg_right", "hind_leg_left"] }
+eat_ground = { loop = [0.6, 3.0], hit = { head = { bottom = 0, top = 1.05 } }, claims = ["neck", "head", "jaw"], marks = { sound = 2.55 } }
+bask = { loop = [3.0, 8.6], hit = { head = { bottom = 0.35, top = 1.2 } }, hurry = { from = 8.6, to = 11.0, least = 1.0 }, claims = ["body", "neck", "head", "jaw", "front_leg_right", "front_leg_left", "hips", "tail", "hind_leg_right", "hind_leg_left"] }
+sleep = { loop = [2.4, 8.4], hit = { head = { bottom = 0, top = 0.6 } }, marks = { eyes_shut = 2.0, eyes_open = 8.8 }, hurry = { from = 9.6, to = 12.0, least = 1.0 }, claims = ["body", "neck", "head", "jaw", "front_leg_right", "front_leg_left", "hips", "tail", "hind_leg_right", "hind_leg_left"] }
 
 [planned]
 hiss = "Threat: head raised, mouth wide open, growling"

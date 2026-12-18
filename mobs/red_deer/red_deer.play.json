@@ -6,6 +6,22 @@
     "height": 1.4,
     "width": 0.7
   },
+  "hit": {
+    "head": {
+      "along": 0.7,
+      "bottom": 1.35,
+      "top": 2.05,
+      "width": 0.5,
+      "length": 0.7
+    },
+    "rump": {
+      "along": -0.5,
+      "bottom": 0.75,
+      "top": 1.35,
+      "width": 0.65,
+      "length": 0.5
+    }
+  },
   "clips": {
     "walk": {
       "play": "gait",
@@ -27,8 +43,12 @@
         "body",
         "front_leg_left",
         "front_leg_right",
+        "front_shin_left",
+        "front_shin_right",
         "hind_leg_left",
-        "hind_leg_right"
+        "hind_leg_right",
+        "hind_shin_left",
+        "hind_shin_right"
       ],
       "stride": 1.137
     },
@@ -52,14 +72,18 @@
         "body",
         "front_leg_left",
         "front_leg_right",
+        "front_shin_left",
+        "front_shin_right",
         "hind_leg_left",
-        "hind_leg_right"
+        "hind_leg_right",
+        "hind_shin_left",
+        "hind_shin_right"
       ],
       "stride": 1.893
     },
     "run": {
       "play": "gait",
-      "length": 0.6,
+      "length": 0.435,
       "loops": true,
       "parts": [
         "body",
@@ -77,10 +101,14 @@
         "body",
         "front_leg_left",
         "front_leg_right",
+        "front_shin_left",
+        "front_shin_right",
         "hind_leg_left",
-        "hind_leg_right"
+        "hind_leg_right",
+        "hind_shin_left",
+        "hind_shin_right"
       ],
-      "stride": 3.33
+      "stride": 3.567
     },
     "breathe": {
       "play": "ambient",
@@ -176,7 +204,19 @@
         "walk",
         "trot",
         "run"
-      ]
+      ],
+      "marks": {
+        "sound": 2.2
+      },
+      "hit": {
+        "head": {
+          "along": 0.85,
+          "bottom": 0.25,
+          "top": 0.85,
+          "width": 0.5,
+          "length": 0.7
+        }
+      }
     },
     "alert": {
       "play": "action",
@@ -199,7 +239,19 @@
         1.2,
         3.0
       ],
-      "with": []
+      "with": [],
+      "marks": {
+        "sound": 0.3
+      },
+      "hit": {
+        "head": {
+          "along": 0.7,
+          "bottom": 1.6,
+          "top": 2.1,
+          "width": 0.5,
+          "length": 0.7
+        }
+      }
     },
     "roar": {
       "play": "action",
@@ -221,7 +273,10 @@
         "walk",
         "trot",
         "run"
-      ]
+      ],
+      "marks": {
+        "sound": 1.15
+      }
     },
     "clash": {
       "play": "action",
@@ -246,7 +301,16 @@
         1.65,
         4.05
       ],
-      "with": []
+      "with": [],
+      "hit": {
+        "head": {
+          "along": 0.8,
+          "bottom": 0.6,
+          "top": 1.5,
+          "width": 0.5,
+          "length": 1.05
+        }
+      }
     },
     "sleep": {
       "play": "action",
@@ -258,9 +322,13 @@
         "ear_right",
         "front_leg_left",
         "front_leg_right",
+        "front_shin_left",
+        "front_shin_right",
         "head",
         "hind_leg_left",
         "hind_leg_right",
+        "hind_shin_left",
+        "hind_shin_right",
         "neck",
         "tail"
       ],
@@ -272,6 +340,10 @@
         "front_leg_left",
         "hind_leg_right",
         "hind_leg_left",
+        "front_shin_right",
+        "front_shin_left",
+        "hind_shin_right",
+        "hind_shin_left",
         "tail",
         "ear_right",
         "ear_left"
@@ -285,6 +357,16 @@
         "from": 12.4,
         "to": 16.2,
         "least": 1.2
+      },
+      "height": 0.75,
+      "hit": {
+        "head": {
+          "along": 0.95,
+          "bottom": 0,
+          "top": 0.5,
+          "width": 0.5,
+          "length": 0.8
+        }
       }
     }
   }

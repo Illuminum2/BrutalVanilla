@@ -60,7 +60,7 @@ move = { gait = "run" }
 starts = { all = [{ threat_within = 12 }, { group_beyond = 24 }] }   # a lone wolf gives way
 
 [behaviours.sleep]
-hold = { action = "sleep" }     # sphinx-like, head on the forepaws
+lie = { action = "sleep" }      # sphinx-like, head on the forepaws
 
 [behaviours.sit]
 template = "pastime"
@@ -92,6 +92,12 @@ death   = { how = "A whine falling away" }
 eat     = { how = "Tearing and bone-crunching", clip = "eat_ground" }
 step    = { how = "Soft pads, quick in the trot" }
 
+[owner]
+tame = { by = "feed", items = ["minecraft:bone"], chance = 0.33 }
+breed = { items = ["minecraft:beef", "minecraft:porkchop", "minecraft:mutton", "minecraft:chicken", "minecraft:rabbit"], tamed = true }
+commands = { sit = { action = "sit" } }
+defends_owner = true
+
 [[wish]]
 name = "swim"
 with = { mob = "grey_wolf" }
@@ -106,13 +112,3 @@ what = "A low stalk before the rush and nose-down tracking; waits for the planne
 name = "test_the_herd"
 with = { archetype = "herd_grazer" }
 what = "The pack runs at a herd to make it run, then picks the slowest; a grazer that stands its ground is often left"
-
-[[wish]]
-name = "tame"
-with = { mob = "grey_wolf" }
-what = "Tamed by the player with bones as vanilla's wolf: follows, sits on command, defends its owner; no owner vocabulary"
-
-[[wish]]
-name = "breed"
-with = { mob = "grey_wolf" }
-what = "Bred by the player when tamed; no vocabulary for it"

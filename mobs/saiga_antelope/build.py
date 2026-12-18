@@ -144,7 +144,9 @@ def mane(neck):
 # them keep the legs in step.
 WALK = {"hind_left": (0.0, 0.6), "fore_left": (0.25, 0.6), "hind_right": (0.5, 0.6), "fore_right": (0.75, 0.6)}
 TROT = {"hind_left": (0.0, 0.45), "fore_right": (0.0, 0.45), "hind_right": (0.5, 0.45), "fore_left": (0.5, 0.45)}
-GALLOP = {"hind_left": (0.0, 0.33), "hind_right": (0.1, 0.33), "fore_left": (0.45, 0.33), "fore_right": (0.55, 0.33)}
+RUN_DUTY, RUN_SWING = 0.28, 30   # a short duty and a long reach: a 2.07 block stride (#253)
+GALLOP = {"hind_left": (0.0, RUN_DUTY), "hind_right": (0.1, RUN_DUTY), "fore_left": (0.45, RUN_DUTY), "fore_right": (0.55, RUN_DUTY)}
+RUN = 0.2   # seconds a gallop stride: the plan's 10.3 blocks/s at 5 strides a second (#253)
 
 # Points that stay put when the body turns (at rest): the hind hips, the front hips.
 HIND_HIPS, FRONT_HIPS = (0, 9, 6), (0, 8, -4)
@@ -230,14 +232,14 @@ def trot(mob):
 
 def run(mob):
     """Fleeing at a gallop: the head low and forward, ears back, the short tail up; the nose streams."""
-    anim = mob.animation("run", 0.45, "loop")
-    result = gait.walk(mob, anim, GALLOP, swing=24, body=gait.body_motion(heave=0.25))
-    curve(anim, "neck", "rotation", x=-16 - NECK_LIFT + wave(3, 0.225, -0.3))
-    curve(anim, "head", "rotation", x=6 + NECK_LIFT + wave(3, 0.225, -0.45))
-    curve(anim, "nose", "rotation", x=4 + wave(7, 0.225, -0.5))
-    curve(anim, "tail", "rotation", x=-40 + wave(8, 0.225, -0.2))
+    anim = mob.animation("run", RUN, "loop")
+    result = gait.walk(mob, anim, GALLOP, swing=RUN_SWING, body=gait.body_motion(heave=0.25))
+    curve(anim, "neck", "rotation", x=-16 - NECK_LIFT + wave(3, RUN / 2, -0.3))
+    curve(anim, "head", "rotation", x=6 + NECK_LIFT + wave(3, RUN / 2, -0.45))
+    curve(anim, "nose", "rotation", x=4 + wave(7, RUN / 2, -0.5))
+    curve(anim, "tail", "rotation", x=-40 + wave(8, RUN / 2, -0.2))
     for ear in EARS:
-        curve(anim, ear, "rotation", x=EAR_BACK + 6 + wave(5, 0.225, -0.2))
+        curve(anim, ear, "rotation", x=EAR_BACK + 6 + wave(5, RUN / 2, -0.2))
     return result
 
 

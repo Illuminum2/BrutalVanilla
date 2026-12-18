@@ -76,7 +76,7 @@ watch = { action = "alert" }
 starts = { any = [{ threat_within = 24 }, { signal = "alarm" }] }
 
 [behaviours.sleep]              # the heat of the day in the den
-hold = { action = "sleep" }
+lie = { action = "sleep" }
 starts = { all = [{ tired_above = 0.5 }, { time_is = "day" }] }
 
 [sounds]
@@ -87,6 +87,10 @@ dig     = { how = "Sand thrown back fast", clip = "dig" }
 
 [reactions.alarm]
 group = "flee"
+
+[owner]
+tame = { by = "trust", items = ["minecraft:sweet_berries", "minecraft:glow_berries"] }   # trusts who breeds it, as vanilla's fox
+breed = { items = ["minecraft:sweet_berries", "minecraft:glow_berries"] }
 
 [[wish]]
 name = "listen_first"
@@ -107,8 +111,3 @@ what = "Sits like a dog when it rests awake at the den mouth; needs a sit clip, 
 name = "family_pile"
 with = { mob = "fennec_fox" }
 what = "The family sleeps in a pile in the den; no template places resting mobs against each other"
-
-[[wish]]
-name = "trust_player"
-with = { mob = "fennec_fox" }
-what = "Trust by a player who feeds or breeds it, as vanilla's fox; no vocabulary for the player as keeper"

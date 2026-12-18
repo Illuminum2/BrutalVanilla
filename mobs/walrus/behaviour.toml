@@ -103,7 +103,7 @@ starts = { all = [{ sex_is = "male" }, { any = [{ all = [{ season = "rut" }, { u
 sends = "courting"
 
 [behaviours.sleep]
-hold = { action = "sleep" }     # on its belly, hauled out
+lie = { action = "sleep" }      # on its belly, hauled out
 starts = { all = [{ tired_above = 0.6 }, { not = { in_zone = "water" } }] }
 
 [sounds]

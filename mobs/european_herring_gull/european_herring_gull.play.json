@@ -9,7 +9,7 @@
   "clips": {
     "walk": {
       "play": "gait",
-      "length": 0.8,
+      "length": 0.44,
       "loops": true,
       "parts": [
         "body",
@@ -23,7 +23,7 @@
         "leg_left",
         "leg_right"
       ],
-      "stride": 0.256
+      "stride": 0.377
     },
     "breathe": {
       "play": "ambient",
@@ -69,6 +69,9 @@
       ],
       "claims": [],
       "with": [],
+      "marks": {
+        "sound": 0.5
+      },
       "to": "fly"
     },
     "fly": {
@@ -92,7 +95,10 @@
         "leg_right",
         "wing_left",
         "wing_right"
-      ]
+      ],
+      "marks": {
+        "sound": 0.0
+      }
     },
     "glide": {
       "play": "gait",
@@ -152,7 +158,10 @@
         0.25,
         1.45
       ],
-      "with": []
+      "with": [],
+      "marks": {
+        "sound": 0.85
+      }
     },
     "call": {
       "play": "action",
@@ -172,7 +181,10 @@
         0.95,
         2.95
       ],
-      "with": []
+      "with": [],
+      "marks": {
+        "sound": 1.05
+      }
     },
     "sleep": {
       "play": "action",

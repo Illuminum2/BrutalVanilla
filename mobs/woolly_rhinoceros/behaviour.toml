@@ -58,7 +58,7 @@ move = { gait = "run" }
 starts = { all = [{ threat_within = 16 }, { threat_heavier = true }] }   # gives way to a mammoth; estimate
 
 [behaviours.sleep]
-hold = { action = "sleep" }
+lie = { action = "sleep" }
 
 [reactions.noise]
 other = "alert"                 # short-sighted: lifts its head to any noise and snorts

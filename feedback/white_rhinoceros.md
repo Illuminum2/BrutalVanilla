@@ -10,6 +10,7 @@
 - `measure --animation` and the foot-height table caught feet sinking up to 3.4 texels while the rhino lay down, which no picture showed clearly.
 - The owner's request said which rename, split and addition was wanted, and `check` then listed the gaps after `git merge origin/main`, so the list to work through was short.
 - Questions on the page with two options (the hide colour, the grey ramp) got an answer in one round.
+- Update 1: swing 20 -> 28, duty 0.35 -> 0.28 and cycle 0.55 -> 0.35 s took the run from 2.81 to 7.78 blocks/s (#253, plan 7.8), body motion unchanged.
 
 ## What did not work
 
@@ -17,6 +18,7 @@
 - `build` takes about 75 s with twelve animations and runs again for the form, so each small change costs minutes.
 - Wikimedia Commons answered 429 to the reference downloads ([problem file](white_rhinoceros-refs-no-retry-on-429.md)).
 - The vocabulary and forms changed on `main` after this mob was shipped, so the woolly and muddy variants were built and then dropped.
+- Update 1: rebuilding unchanged `main` on Windows moves a few keys of `warn` (0.33 degrees at most, inside the fit's tolerance), so a run-only update also shows `warn` in the model's diff.
 - I offered the contributor to merge the pull request when they asked, although AGENTS.md forbids it. I read the rule again when I continued the mob and told them the owner merges it.
 
 ## Tips and tricks
@@ -24,10 +26,12 @@
 - Lying down and getting up: fold the legs with a short upward tuck (a sin² bump on the leg's position) during each transition, or the feet sink. The same tuck table, scaled in time, served the wallow, falling asleep and waking up.
 - Make the sleep pose the end of `fall_asleep` and the start of `wake_up` as one named pose in `POSES`, and measure it on its own (`measure --pose`) for the chin's height.
 - A looser fit, `Timeline(anim, tolerance={"rotation": 1.5, "position": 0.12})`, for fast or one-off motion cuts the build time and is not visible.
+- Update 1: sweep swing and duty with slide and sink printed per pair. Sink does not change evenly: swing 26 at duty 0.28 sank 0.19, swing 28 only 0.11, and duty 0.25 sank 0.25 or more. Swing 30 made the legs of a side overlap.
 - Do `git merge origin/main` and `check` before the variants step, not only at the start of a session.
 
 ## Problems found
 
+- Update 1: the longer swing pushes the leg tops deeper into the body (2.65 texels at most, was 2.01) and opens the neck's contact with a foreleg by 0.8 texel. No leg comes away from its socket.
 - `joints` and `build` scale badly with many boxes and long animations (above).
 - `preview --model` renders of two models with the same camera write to the same file name, so the second one silently replaces the first.
 - `measure --animation trot` and `run` do not print the foot contacts although the card has their `[trot]` and `[run]` tables; only `walk` is recognised.

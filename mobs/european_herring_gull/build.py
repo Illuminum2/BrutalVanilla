@@ -58,7 +58,7 @@ CHICK = dict(leg=(1, 1, 1), foot=(2, 1, 2), torso=(4, 3, 4), skull=(4, 3, 3), si
              wing=(2, 1, 2), tip=(1, 1, 1), peck=-28, sit=-0.9)
 # peck: the body's tip forward that brings the bill to the ground; sit: how far the body sinks to sit
 
-WALK_SWING = 22       # degrees each way: a short-legged bird's step
+WALK_SWING = 32       # degrees each way: with the 0.44 s cycle a 0.38 block stride, the plan's 0.86 blocks/s (#253)
 TUCK = -80            # legs swung back under the tail in flight
 STRIDE = {"left": (0.0, 0.6), "right": (0.5, 0.6)}   # behaviour.md, Gait: alternating, each foot down 60 %
 WAKE = 9.0            # sleep: the way out begins
@@ -130,7 +130,7 @@ POSES = {"level": LEVEL, "glide": GLIDE, "flare": FLARE, "unfold": UNFOLD, "rais
 def walk(mob):
     """A bipedal walk (behaviour.md, Gait): the body rolls a little over the planted foot, the head
     holds level and still (gulls do not bob the head), the tail rocks late and small."""
-    anim = mob.animation("walk", 0.8, "loop")
+    anim = mob.animation("walk", 0.44, "loop")
     result = gait.walk(mob, anim, STRIDE, swing=WALK_SWING, body=gait.body_motion(roll=3, heave=0.2))
     gait.follow(anim, "head", "body", lag=0.0, scale=(0, 0, -0.8))       # the head stays level
     gait.follow(anim, "tail", "body", lag=0.1, scale=(0, -1.2, 0.5))

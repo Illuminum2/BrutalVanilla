@@ -45,7 +45,7 @@ eat = { action = "eat_ground" }
 to = "cover"                    # a cat often carries a catch off before eating; home to the village is a wish
 
 [behaviours.sleep]
-hold = { action = "sleep" }     # curled nose to tail; gets up with the cat stretch
+lie = { action = "sleep" }      # curled nose to tail; gets up with the cat stretch
 starts = { tired_above = 0.5 }  # sleeps much of the day in short bouts
 
 [behaviours.sit]
@@ -60,7 +60,7 @@ starts = { any = [{ after = "eat_kill" }, { after = "sleep" }, { now_and_then = 
 
 [behaviours.rub]
 template = "pastime"
-act = { action = "rub" }        # cheek and flank along a post; along a player's leg is a wish
+act = { action = "rub" }        # cheek and flank along a post; along the owner's leg is owner.greet
 at = "tree"
 starts = { now_and_then = 8 }
 
@@ -75,25 +75,12 @@ eat     = { how = "Small crunching", clip = "eat_ground" }
 sleep   = { how = "A soft purr", clip = "sleep" }
 step    = { how = "Silent pads" }
 
-[[wish]]
-name = "tame"
-with = { mob = "domestic_cat" }
-what = "Tamed by the player with fish; no vocabulary for an owner yet"
-
-[[wish]]
-name = "sit_on_command"
-with = { mob = "domestic_cat" }
-what = "A tamed cat sits on the owner's command and holds `sit`; needs player-as-owner vocabulary"
-
-[[wish]]
-name = "greet_owner"
-with = { mob = "domestic_cat" }
-what = "A tamed cat rubs along its owner's leg, tail up (`rub` with the player as target); here it only rubs a post"
-
-[[wish]]
-name = "breed"
-with = { mob = "domestic_cat" }
-what = "Bred by the player; no vocabulary for it"
+[owner]
+tame = { by = "feed", items = ["minecraft:cod", "minecraft:salmon"], chance = 0.33 }
+tempt = ["minecraft:cod", "minecraft:salmon"]
+breed = { items = ["minecraft:cod", "minecraft:salmon"], tamed = true }
+commands = { sit = { action = "sit" } }
+greet = { action = "rub" }               # along its owner's leg, tail up
 
 [[wish]]
 name = "home_village"

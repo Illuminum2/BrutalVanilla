@@ -12,6 +12,10 @@ palettes = ["capercaillie_dark", "badger_white", "heron_plumage", "squirrel_crea
 authors = ["raphael"]
 tools = "build.py with a coding agent"
 
+[hit]   # blocks: the hit parts besides the collision box (docs/mobs/hitboxes.md)
+head = { along = 1.85, bottom = 0.2, top = 1.2, width = 1.1, length = 2.55 }
+rump = { along = -1.65, bottom = 0.1, top = 1.25, width = 1, length = 2.15 }
+
 [forms]
 female = "shorter, curved dorsal fin and a smaller body"
 young = "calf with a small fin and yellowish instead of white patches"
@@ -33,8 +37,8 @@ rub = "Rubbing its belly and flanks along a pebble beach in the shallows"
 [play]
 swim = { claims = ["tail_fin", "fin_right", "fin_left"] }
 fin_flick = { every = [6, 16] }
-spyhop = { loop = [1.6, 4.8], claims = ["body", "head", "tail", "fin_right", "fin_left"] }
-breach = { claims = ["body", "tail", "tail_fin", "fin_right", "fin_left"] }
+spyhop = { loop = [1.6, 4.8], hit = { head = { bottom = 3.05, top = 4.3, along = 1.2, length = 1.2 } }, claims = ["body", "head", "tail", "fin_right", "fin_left"] }
+breach = { claims = ["body", "tail", "tail_fin", "fin_right", "fin_left"], marks = { sound = 2.35 } }
 surface = { claims = ["body"] }
 tail_slap = { claims = ["body", "tail", "tail_fin"] }
-attack = { claims = ["body", "head", "tail"], marks = { hit = 0.62 }, travel = { forward = 1.5, from = 0.25, to = 0.62 } }
+attack = { claims = ["body", "head", "tail"], marks = { hit = 0.62, sound = 0.62 }, travel = { forward = 1.5, from = 0.25, to = 0.62 } }

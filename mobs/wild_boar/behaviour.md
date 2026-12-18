@@ -63,15 +63,16 @@ What the idea leaves open:
 | `hind_leg_right` | 0.50 | 0.60 |
 | `front_leg_right` | 0.75 | 0.60 |
 
-The gallop (`run`; each foot down 30 % of the cycle, all four in the air
-after the second front foot):
+The gallop (`run`; each foot down 25 % of the cycle, all four in the air
+after the second front foot; a stride of 1.74 blocks in 0.24 s, about 4
+strides a second at the plan's 7.3 blocks/s, #253):
 
 | leg | touch-down (0-1) | duty factor |
 |---|---|---|
-| `hind_leg_left` | 0.00 | 0.30 |
-| `hind_leg_right` | 0.12 | 0.30 |
-| `front_leg_left` | 0.45 | 0.30 |
-| `front_leg_right` | 0.57 | 0.30 |
+| `hind_leg_left` | 0.00 | 0.25 |
+| `hind_leg_right` | 0.12 | 0.25 |
+| `front_leg_left` | 0.45 | 0.25 |
+| `front_leg_right` | 0.57 | 0.25 |
 
 Lying down and getting up follow the pig family: down on the knees first,
 the rump after; up on the front legs first (sitting), the rump after.

@@ -6,6 +6,15 @@
     "height": 0.3,
     "width": 0.25
   },
+  "hit": {
+    "head": {
+      "along": 0.55,
+      "bottom": 0,
+      "top": 0.5,
+      "width": 0.5,
+      "length": 0.7
+    }
+  },
   "clips": {
     "swim": {
       "play": "gait",
@@ -108,7 +117,8 @@
         "swim"
       ],
       "marks": {
-        "hit": 0.72
+        "hit": 0.72,
+        "sound": 0.72
       },
       "travel": {
         "forward": 0.5,

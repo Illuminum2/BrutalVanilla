@@ -18,6 +18,7 @@ between calls, every download worked.
 On a 429, say that Wikimedia limits the requests, then wait and try
 again once or twice.
 
+Also domestic_pig, concept: the fourth search in a row of `refs --search` got the 429 and the same "is this machine offline?" message; the next search a minute later worked.
 Still so for domestic_cat (concept, 2026-12-10, Claude Opus 5.5): after six searches and two downloads, seven `--add` calls in a row failed with the same message; a retry loop with 30 s pauses was needed.
 Seen again on african_bush_elephant (concept, Claude Code, Claude Opus 5.5):
 after eleven searches and four downloads, six `--add` calls in a row failed
@@ -38,3 +39,5 @@ Still so for donkey (concept, 2026-12-11, Claude Opus 5.5): after eight searches
 Still so for dromedary (concept, 2026-12-11, Claude Opus 5.5): after one search and one download, six `--add` calls and three searches in a row failed with it; 15 to 20 s between calls worked.
 
 platypus, stage concept (Claude Code, Claude Opus 5.5): the same, with other agents fetching from Commons in parallel on this machine; a search right after the first few failed with 429 too. Pausing 20 s and 6 to 8 s between calls worked.
+
+Still so for mule (concept, 2026-12-11, Claude Opus 5.5): `--search` hit 429 after six searches (with other agents searching at the same time); sleeps of 6 to 20 s between calls got through.

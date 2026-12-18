@@ -23,8 +23,8 @@ warn = "Faces the threat, tail up and fanned, stamps the front feet in turn and 
 spray = "Bends into a U, tail straight up, head looking back at the threat (the loop: holds while it sprays)"
 
 [play]
-eat_ground = { loop = [0.45, 3.45], claims = ["head"] }
+eat_ground = { loop = [0.45, 3.45], claims = ["head"], marks = { sound = 0.7 } }
 sleep = { loop = [2.6, 6.6], hurry = { from = 7.6, to = 8.6, least = 0.5 }, claims = ["body", "waist", "chest", "head", "ear_right", "ear_left", "front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left", "tail", "tail_mid", "tail_tip"] }
-warn = { loop = [0.6, 2.6], claims = ["tail", "tail_mid", "tail_tip"] }
+warn = { loop = [0.6, 2.6], claims = ["tail", "tail_mid", "tail_tip"], marks = { sound = 0.8 } }
 spray = { loop = [1.4, 3.2], claims = ["head", "tail", "tail_mid", "tail_tip"] }
 sniff = { every = [6, 20] }

@@ -1,0 +1,26 @@
+id = "meat_blubber"
+name = "Blubber"
+what = "A slab of blubber cut through the skin, raw or cooked, one pair per sea mammal that has this cut: food dropped by the animal, cooked on a fire or in a furnace"
+neighbours = ["porkchop", "cooked_porkchop", "slime_ball"]
+parts = ["icon"]
+stage = "icon"
+palettes = ["meat_browning", "meat_fat_blubber", "meat_fat_cooked", "meat_seal_cooked", "meat_seal_raw", "meat_skin_dark", "meat_walrus_cooked", "meat_walrus_raw"]
+authors = ["MaxLettner"]
+tools = "icon.py with a coding agent"
+ids = "{state}_{source}_blubber"
+mob_axis = "source"
+
+[roles]
+skin = "meat_skin_dark"
+fat = "meat_fat_blubber"
+flesh = "meat_walrus_raw"
+crust = "meat_browning"   # cooked only
+
+[axes.source]
+grey_seal = { word = "seal", flesh = "meat_seal_raw", cooked = "meat_seal_cooked" }
+walrus = { flesh = "meat_walrus_raw", cooked = "meat_walrus_cooked" }
+orca = { flesh = "meat_fat_blubber", cooked = "meat_fat_cooked" }   # blubber only: no meat strip
+
+[axes.state]
+raw = { word = "" }
+cooked = { flesh = "@cooked", fat = "meat_fat_cooked" }

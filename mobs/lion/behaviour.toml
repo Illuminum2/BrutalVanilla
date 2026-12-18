@@ -61,7 +61,7 @@ starts = { all = [{ has_food = true }, { not = { at_place = "cover" } }, { threa
 starts = { all = [{ threat_heavier = true }, { threat_within = 8 }] }   # gives way only to the heavier
 
 [behaviours.sleep]
-hold = { action = "sleep" }     # flat on its side for hours
+lie = { action = "sleep" }      # flat on its side for hours
 starts = { any = [{ tired_above = 0.6 }, { all = [{ time_is = "day" }, { tired_above = 0.3 }] }] }
 
 [behaviours.follow_pride]

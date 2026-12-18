@@ -12,6 +12,7 @@ mob's first sessions shipped without a feedback note.
 
 ## What worked well
 
+- Gait update: duty 0.3 -> 0.25, swing 24 -> 26 and cycle 0.4 -> 0.24 s took the run from 1.78 to 3.86 blocks/s (#253, plan 3.9); stride 0.71 -> 0.93 blocks; slide 0.04, sink 0.05 texel at most; body motion unchanged.
 - `ascii --cube <c> --face <f>` was enough to see what read as odd on the tail without opening
   pictures: the white streaks sat on different columns on each section (edges, then middle, then a
   lopsided 3x2 patch), and their counts went straight into the page message.
@@ -50,6 +51,7 @@ mob's first sessions shipped without a feedback note.
 
 ## Tips and tricks
 
+- Gait update: on these short legs the shorter duty and two more degrees of swing kept the feet clean, so the stride grew by a third before the cycle had to shrink.
 - Where two boxes of a chain overlap (tail sections, waist and chest), the overlapping texels of
   both show in turn as the parts move. Give both the same colour, and paint them flat (one shade
   per face direction) because `break_up` noise differs between the two boxes. The faces turned

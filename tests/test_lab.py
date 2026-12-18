@@ -87,6 +87,9 @@ class LabTest(unittest.TestCase):
             [dict(SCENE, setup=["hurry 1e40"])],
             [dict(SCENE, setup=["auto sleep"])],
             [dict(SCENE, setup=["expect sleepy"])],
+            [dict(SCENE, setup=["threat 0.5"])],
+            [dict(SCENE, setup=["approach 25"])],
+            [dict(SCENE, setup=["hit wolf"])],
             [dict(SCENE, camera="below")],
             [dict(SCENE, colour="red")],
             [dict(SCENE, stage=[{"piece": "pool", "depth": 3}])],
@@ -96,6 +99,53 @@ class LabTest(unittest.TestCase):
         for scenes in broken:
             with self.subTest(scenes=scenes), self.assertRaises(lab.SceneError):
                 lab.check_scenes(json.dumps(scenes), "test")
+
+    def test_scenes_for_another_mob_are_checked_against_its_clips(self):
+        lab.check_scenes(json.dumps([dict(SCENE, mob="musk_ox", setup=["start warn", "behaves alert"])]), "test")
+        for mob, step in (("musk_ox", "start wallow"), ("unicorn", "stand"), ("musk_ox", "behaves Alert")):
+            with self.subTest(mob=mob, step=step), self.assertRaises(lab.SceneError):
+                lab.check_scenes(json.dumps([dict(SCENE, mob=mob, setup=[step])]), "test")
+
+    def test_the_labs_own_scenes_install_by_kind_and_mob(self):
+        code, out = run("--game", str(self.game), "scenes", "--kind", "behaviour", "--mob", "musk_ox")
+        self.assertEqual(code, 0, out)
+        installed = json.loads((self.folder / "scenes.json").read_text(encoding="utf-8"))
+        self.assertEqual({scene["mob"] for scene in installed}, {"musk_ox"})
+        self.assertIn("threat-approaches", [scene["id"] for scene in installed])
+        self.assertNotIn("standing", [scene["id"] for scene in installed])
+
+    def test_scenes_awaiting_a_response_the_mob_lacks_are_left_out(self):
+        chosen, left_out = lab.own_scenes("behaviour", "cattle")
+        self.assertEqual([scene["id"] for scene in chosen], ["routine", "neighbour", "herd-regroup"])
+        self.assertIn("threat-wakes: the lab runs no threat response of cattle", left_out)
+        # the donkey watches and runs, the musk ox warns and charges
+        chosen, _ = lab.own_scenes("behaviour", "donkey")
+        self.assertEqual([scene["id"] for scene in chosen], ["routine", "neighbour", "threat-wakes", "flee-near",
+                                                             "flee-hit", "flee-asleep", "herd-regroup"])
+        _, left_out = lab.own_scenes("behaviour", "musk_ox")
+        self.assertIn("flee-near: the lab runs no flight of musk_ox", left_out)
+        # it has the clips, but not the responses, and lives alone, so it does not regroup
+        chosen, left_out = lab.own_scenes("behaviour", "woolly_rhinoceros")
+        self.assertEqual([scene["id"] for scene in chosen], ["routine", "neighbour"])
+        self.assertIn("herd-regroup: the lab runs no regrouping of woolly_rhinoceros", left_out)
+
+    def test_plan_hours_apply_to_full_routine(self):
+        deer = lab.routine("red_deer", wake=True)
+        self.assertIn("auto tired", deer)
+        self.assertEqual(deer[-2:], ["auto night", "expect awake"])
+        self.assertEqual(lab.routine("donkey", wake=True)[-2:], ["auto morning", "expect awake"])
+        horse = lab.routine("horse", wake=True)
+        self.assertNotIn("auto morning", horse)
+        self.assertEqual(horse[-1], "expect awake")
+        self.assertGreaterEqual(sum(int(s.split()[1]) for s in horse if s.startswith("wait ")) + 600, 120 * 20)
+
+    def test_shapes_report_shows_effective_heights(self):
+        code, out = run("shapes")
+        self.assertEqual(code, 0)
+        bison = next(line for line in out.splitlines() if line.startswith("bison "))
+        self.assertIn("parts=custom", bison)
+        self.assertIn("sleep=1.4", bison)
+        self.assertIn("wallow=1.2", bison)
 
     def test_scenes_install_and_default_removes(self):
         file = self.game / "mine.json"
