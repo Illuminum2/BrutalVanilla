@@ -49,6 +49,8 @@ What the idea leaves open, or the real animal does differently:
 - Run: a gallop from about 2.5 blocks per second, top speed far higher;
   giraffes have no trot. Each foot is down about 0.3 of the cycle; I am
   unsure of the exact footfall order and will take it from footage.
+- The gallop's timing: a stride of 6.2 blocks in 0.7 s, about 1.4 strides a
+  second at the plan's 8.8 blocks/s (#253).
 
 | leg | touch-down (0-1) | duty factor |
 |---|---|---|

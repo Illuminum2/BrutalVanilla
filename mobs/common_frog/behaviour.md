@@ -50,7 +50,8 @@ What the idea leaves open:
 
 - Walk: short hops of 0.5 blocks, 0.6 s a hop (natural speed 0.83
   blocks per second), sitting 60 % of the cycle. Run: leaps of
-  1.5 blocks, 0.7 s a leap (2.1 blocks per second), sitting 45 %. The
+  1.5 blocks, 0.88 s a leap (1.7 blocks per second, the plan's speed,
+  #253), sitting 56 %: 0.39 s in the air, then 0.49 s on the ground. The
   game switches between them by speed. Hop lengths are scaled from the
   real frog's 0.3 m hops and 0.7 m leaps.
 - Both are a hop: all four feet land together and push off together,
@@ -67,10 +68,10 @@ The walk and the run (0 = all feet land):
 
 | leg | touch-down (0-1) | duty factor (walk / run) |
 |---|---|---|
-| `front_leg_right` | 0.00 | 0.60 / 0.45 |
-| `front_leg_left` | 0.00 | 0.60 / 0.45 |
-| `hind_leg_right` | 0.00 | 0.60 / 0.45 |
-| `hind_leg_left` | 0.00 | 0.60 / 0.45 |
+| `front_leg_right` | 0.00 | 0.60 / 0.56 |
+| `front_leg_left` | 0.00 | 0.60 / 0.56 |
+| `hind_leg_right` | 0.00 | 0.60 / 0.56 |
+| `hind_leg_left` | 0.00 | 0.60 / 0.56 |
 
 In the air: the nose goes up at the push (6 degrees in the walk, 18 in
 the run) and down as it comes in. The arms swing forward for the

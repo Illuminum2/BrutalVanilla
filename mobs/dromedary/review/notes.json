@@ -38,7 +38,7 @@
     }
   ],
   "mob": "dromedary",
-  "next": 8,
+  "next": 9,
   "notes": [
     {
       "camera": null,
@@ -1069,6 +1069,77 @@
         "playing": false,
         "sheet": false,
         "tab": "variants"
+      }
+    },
+    {
+      "camera": {
+        "animation": "walk",
+        "flat": false,
+        "grid": false,
+        "height": 910,
+        "part": null,
+        "pitch": 4.0,
+        "time": 1.1167,
+        "width": 1559,
+        "yaw": 63.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-17T14:43:50Z",
+      "model": "dromedary.bbmodel",
+      "number": 8,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 67,
+        "frames": 78,
+        "length": 1.3,
+        "playing": true
+      },
+      "point": null,
+      "reply": {
+        "at": "2026-12-17T14:53:50Z",
+        "change": "51a6d99f12d4",
+        "text": "Pads removed: the four 5x1x4 pad boxes are gone (23 -> 19 boxes, as the calf). The shin already ran down to the ground inside the pad (front 3x11x2 from y 0, hind 3x12x2 from y 0), so it now shows its full length down to y 0, one voxel more than before, and its bottom row is painted grey (rhino_hide, the calf's foot rule). Legs still 24 (front) and 23 (hind) texels to the ground; walk slide 0.07, run slide 0.10 texel at most, sink 0.04 at most. check: 0 problems."
+      },
+      "selection": [
+        {
+          "cube": "hind_pad_left",
+          "except": [],
+          "kind": "cube",
+          "part": "body/hind_leg_left/hind_shin_left"
+        },
+        {
+          "cube": "hind_pad_right",
+          "except": [],
+          "kind": "cube",
+          "part": "body/hind_leg_right/hind_shin_right"
+        },
+        {
+          "cube": "front_pad_left",
+          "except": [],
+          "kind": "cube",
+          "part": "body/front_leg_left/front_shin_left"
+        },
+        {
+          "cube": "front_pad_right",
+          "except": [],
+          "kind": "cube",
+          "part": "body/front_leg_right/front_shin_right"
+        }
+      ],
+      "stage": "animated",
+      "status": "accepted",
+      "text": "Remove the pads, just extend the shins down by one voxel and make that row grey",
+      "version": {
+        "built": "2026-12-17T14:15:38Z",
+        "hash": "0e7ab1486417"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 67,
+        "playing": true,
+        "sheet": false,
+        "tab": "animated"
       }
     }
   ]

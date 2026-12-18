@@ -21,6 +21,8 @@
 
 Update 1: the #269 selector check, `measure --animation run --model <form>.bbmodel` and a `joints.report` diff against HEAD answered the whole update in numbers; the contributor shipped without notes.
 
+Update 2: splitting each leg at the wool sleeve's lower edge into leg and shin let the knees and hocks bend without moving the sleeves; `measure --animation sleep` (hooves within 0.05 texel in every frame, all three forms) answered the update in numbers, and the contributor shipped without notes.
+
 ## What did not work
 
 - A wool layer is not described anywhere in the guides: what the game
@@ -41,6 +43,8 @@ Update 1: the #269 selector check, `measure --animation run --model <form>.bbmod
   2-minute shell limit; per animation it is fast.
 
 Update 1: nothing blocked. The cattle's gallop numbers (swing 34, duty 0.28) carried over; only the clip length was set from stride / plan speed (0.3 s for 6.9 blocks/s). Today's tools resample the graze and sleep eases slightly differently (same values, key times shifted about 0.01 s) and re-encode the textures (same pixels), so those show in the bbmodel diff without a change to them.
+
+Update 2: the review page sat unopened for a while, and German was selected after the handover, so the 21 card texts needed `review/de.json` before the page read fully in German. `missing_german` in `tools/brutalvanilla/review.py` lists them all; the `--ask` warning shows only five.
 
 ## Tips and tricks
 
@@ -63,6 +67,8 @@ Update 1: nothing blocked. The cattle's gallop numbers (swing 34, duty 0.28) car
 
 Update 1: `joints.report` returns its lines and prints nothing, so a script must print them; the 14 run CHECK lines on the ewe (9 on the lamb) are the approved run's, none deeper.
 
+Update 2: let the shin reach one texel up into the leg so the bent joint shows no gap, and fit each form's lying pose to its own span and sleeves (the bare-legged lamb lies lower).
+
 ## Problems found
 
 - `joints --sweep` prints nothing through the CLI (see its file).
@@ -74,3 +80,5 @@ Update 1: `joints.report` returns its lines and prints nothing, so a script must
   a one-number `--size`, which names neither option.
 
 Update 1: `behaviour_check` still warns that alert and graze have no mark sound; both were there before and are not part of this update.
+
+Update 2: none found in the sleep change; the gradle build needs Java 25 and a `python3` on PATH on this Windows machine.

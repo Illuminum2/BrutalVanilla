@@ -73,7 +73,9 @@ What the idea leaves open, or the real animal does differently:
 With the step: the body rolls towards the side whose legs are planted
 (the camel's sway), the neck swings a little forward and back with
 each pair, the head stays steady, and the tail swings late. The run
-uses the tool's `PACE` table (same-side pairs at 0 and 0.5, duty 0.45).
+uses the tool's `PACE` table (same-side pairs at 0 and 0.5, duty 0.45):
+a stride of 2.74 blocks in 0.397 s, 2.5 strides a second at the plan's
+6.9 blocks/s (#253).
 
 ## Forms and coats
 

@@ -52,7 +52,7 @@
     }
   ],
   "mob": "plains_zebra",
-  "next": 14,
+  "next": 16,
   "notes": [
     {
       "camera": null,
@@ -100,7 +100,7 @@
         "text": "Carried out: the card keeps the form young (foal: brown-black stripes, fuzzy coat, longer legs) and gains the place coat shadow, the faint brown shadow stripes of the southern herds, on the rump and haunches. behaviour.md says the same under Forms and coats; style/variants.toml has the new coat shadow (place). No other form or coat: the sexes and ages look alike at a few blocks and the coat does not change with the season. check: 0 problems."
       },
       "stage": "concept",
-      "status": "resolved",
+      "status": "accepted",
       "text": ""
     },
     {
@@ -163,7 +163,7 @@
         "text": "Muzzle angled forward: MUZZLE_TIP -6 -> 0 degrees, so the muzzle's front face stands level with the skull instead of hanging 6 degrees nose-down; the muzzle is still 4x4x4 in front of the skull (z -23..-19) and the overall length stays 39.5 texels = 2.47 blocks. check: 0 problems."
       },
       "stage": "model",
-      "status": "resolved",
+      "status": "accepted",
       "text": "the muzzle looks odd. Angle the nose forward.",
       "version": {
         "built": "2026-12-10T14:33:10Z",
@@ -235,7 +235,7 @@
         "text": "Mane added: a flat plate in the mob's middle plane, 12 texels along the neck's crest and 3 deep, from the withers (y 20.7) to above the poll (y 31.3), in its own part 'mane' inside the neck so it follows the neck. Boxes 16 -> 17, groups 13 -> 14; it is the model's highest point at 1.96 blocks (the ears 29.1, the withers 22). check: 0 problems."
       },
       "stage": "model",
-      "status": "resolved",
+      "status": "accepted",
       "text": "the neck looks goofy. There is a kind of mane there.",
       "version": {
         "built": "2026-12-10T14:33:10Z",
@@ -293,7 +293,7 @@
         "text": "Head lowered and the neck flattened, as chosen: neck lean 35 -> 25 degrees, neck box 11 -> 10 texels tall, the head moved down 3 texels. Poll 27.6 -> 26.0 texels = 1.73 -> 1.62 blocks (about 1.55 as offered; another texel down would put the neck's crest under the withers line), ear tips 29.6 -> 28.3 = 1.77, muzzle 19.6..24.0 = 1.22..1.50, mane top 27.6 = 1.72. Overall 2.32 -> 2.21 blocks long, 1.77 high, 0.62 wide. check: 0 problems."
       },
       "stage": "model",
-      "status": "resolved",
+      "status": "accepted",
       "text": ""
     },
     {
@@ -356,7 +356,7 @@
         "unverified": "the view did not change around the clicked point: 0/4096 px changed in the 64x64 region (600, 228)-(664, 292) around the clicked point, 2672/819234 px in the whole view"
       },
       "stage": "model",
-      "status": "resolved",
+      "status": "accepted",
       "text": "falsches schräg. längs nach nicht nach oben",
       "version": {
         "built": "2026-12-10T14:38:23Z",
@@ -414,7 +414,7 @@
         "text": "Carried out as the answer says: mane 6 wide x 10 long x 1 proud, lying on the crest (see note 5). check: 0 problems; overall 2.21 blocks long, 1.77 high, 0.62 wide."
       },
       "stage": "model",
-      "status": "resolved",
+      "status": "accepted",
       "text": ""
     },
     {
@@ -476,7 +476,7 @@
         "text": "The mane is a block now, not a plane: 4 wide x 10 long x 2 texels proud of the crest (was 6 x 10 x 1), so it reads from the top and the side; the hair itself (black and white stripes) is painted down its middle in the texture stage, the block is otherwise the neck's own colour. From the withers (y 17.2) to the poll (y 27.1), the model's highest point now, 0.06 blocks above the ears (28.3 was the ears' top, now the mane is at 27.1 and the ears 28.3). 17 boxes, check: 0 problems."
       },
       "stage": "model",
-      "status": "resolved",
+      "status": "accepted",
       "text": "nein, keine fläche es soll eine horizontale  block sein wo in der mitte eine art mähne ist",
       "version": {
         "built": "2026-12-10T14:41:57Z",
@@ -548,7 +548,7 @@
         "text": "Mane thinner: 2 -> 1 texel proud of the crest (4 wide x 11 long, following the neck that is now 1 texel taller), so it lies on the neck instead of standing off it; its stripes are 2 texels apart as before. check: 0 problems."
       },
       "stage": "texture",
-      "status": "resolved",
+      "status": "accepted",
       "text": "thinner mane",
       "version": {
         "built": "2026-12-10T14:43:51Z",
@@ -620,7 +620,7 @@
         "text": "Neck-to-head connection: the neck box is 11 tall instead of 10, its top 1 texel further into the skull. The skull-neck joint's contact 15 -> 25.5 square texels (+70%), its overlap 1.23 -> 1.20, so the head no longer meets the neck at a bare edge. Head, muzzle and ears unchanged, overall still 2.21 blocks long, 1.77 high. check: 0 problems."
       },
       "stage": "texture",
-      "status": "resolved",
+      "status": "accepted",
       "text": "better connection to the head",
       "version": {
         "built": "2026-12-10T14:47:09Z",
@@ -691,7 +691,7 @@
         "text": "Neck stripes laid along the neck's own axis: the stripe coordinate on the neck and the mane is now taken along the neck's lean (25 degrees about (0, 20, -7)) instead of along the world's z, so the bands cross the neck perpendicular to its length and no longer run diagonally down it. Body, legs and head unchanged; period still 4.2 texels, 46% black; 8 colours; check: 0 problems."
       },
       "stage": "texture",
-      "status": "resolved",
+      "status": "accepted",
       "text": "nicht schträg dieses teil",
       "version": {
         "built": "2026-12-10T14:48:25Z",
@@ -766,7 +766,7 @@
         "text": "Neck and mane stripes finer, as in your photo: the stripe period on the neck and the mane is 4.2 -> 3.0 texels (46% black unchanged), so the neck carries about 4 bands instead of 3, and the mane's bars are 2 -> 1.5 texels apart, reading as a fine black-and-white brush. The body and the legs keep the 4.2 period. 8 colours, check: 0 problems. If the photo means something else on the neck, say which part."
       },
       "stage": "texture",
-      "status": "resolved",
+      "status": "accepted",
       "text": "like this (the attached photo)",
       "version": {
         "built": "2026-12-10T14:49:28Z",
@@ -838,7 +838,7 @@
         "text": "Body-to-head transition: on the neck the stripe coordinate starts as the body's at the neck's base (y 17), bends into the neck's own axis over 6 texels (y 23), and hands on to the head's coordinate over its top 3 texels (y 24 to 27), so the bands run unbroken from the withers into the face instead of breaking at the shoulder or under the jaw; the rows within a texel of a joint are a step darker on both boxes. 8 colours, check: 0 problems."
       },
       "stage": "texture",
-      "status": "resolved",
+      "status": "accepted",
       "text": "make a nice connection / transition from the body to the head",
       "version": {
         "built": "2026-12-10T14:50:15Z",
@@ -917,7 +917,7 @@
         "text": "Grazing: the neck no longer slides out of the chest. The pose pushed it 5 texels forward and 2 down; now 2.5 forward and none down, turned 78 instead of 69 degrees, the head 25 instead of 16 degrees back. The neck shows 10.1 instead of 13.1 texels (6.8 standing). All the way in (6.8) it would sink 1 texel into the front legs. Same for the foal, 13.0 -> 10.4. No parts run through each other; check: 0 problems. The neck's own length (14 texels) is unchanged: the owner set it on 2026-12-11. If it is also too long standing, press Further instructions and I will suggest it as a separate update."
       },
       "stage": "animated",
-      "status": "resolved",
+      "status": "accepted",
       "text": "A hugely long neck is not good",
       "version": {
         "built": "2026-12-16T09:28:33Z",
@@ -929,6 +929,124 @@
         "playing": true,
         "sheet": false,
         "tab": "variants"
+      }
+    },
+    {
+      "camera": {
+        "animation": "walk",
+        "flat": false,
+        "grid": false,
+        "height": 910,
+        "part": null,
+        "pitch": 8.0,
+        "time": 0.0833,
+        "width": 1559,
+        "yaw": 270.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-17T14:40:13Z",
+      "model": "plains_zebra.bbmodel",
+      "number": 14,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 5,
+        "frames": 60,
+        "length": 1.0,
+        "playing": true
+      },
+      "point": null,
+      "reply": {
+        "at": "2026-12-17T14:55:20Z",
+        "change": "18637c8da226",
+        "text": "Thighs raised 5 texels, to sit as the red deer's: the 4x7x6 thigh now spans y 12..19 (was 7..14, hanging under the rump), so it covers the lower flank beside the rump (y 14..22), 2 texels below its bottom and 3 under its top, as the deer's (thigh 11..18 beside a rump 13..21); it stands 1 texel proud of the flank. The hip pivot (y 14) and the leg column are unchanged, so walk and run keep their feet: walk slide 0.07, run slide 0.13, sink 0.10 texel at most. joints: the thighs no longer cut into the rump in the run (its two thigh CHECKs are gone, 6 -> 4); deepest new penetration of a thigh in any clip 0.11. Same for the foal. check: 0 problems."
+      },
+      "selection": [
+        {
+          "cube": "thigh_right",
+          "except": [],
+          "kind": "cube",
+          "part": "body/hind_leg_right"
+        },
+        {
+          "cube": "thigh_left",
+          "except": [],
+          "kind": "cube",
+          "part": "body/hind_leg_left"
+        }
+      ],
+      "stage": "animated",
+      "status": "accepted",
+      "text": "Thighs need to be a lot higher, check out the red deer for example",
+      "version": {
+        "built": "2026-12-17T13:58:57Z",
+        "hash": "15bb23c268b1"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 5,
+        "playing": true,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": {
+        "animation": "walk",
+        "flat": false,
+        "grid": false,
+        "height": 910,
+        "part": null,
+        "pitch": 3.0,
+        "time": 0.6667,
+        "width": 1559,
+        "yaw": 103.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-17T14:53:03Z",
+      "model": "plains_zebra.bbmodel",
+      "number": 15,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 40,
+        "frames": 60,
+        "length": 1.0,
+        "playing": true
+      },
+      "point": null,
+      "reply": {
+        "at": "2026-12-17T14:58:09Z",
+        "change": "a3af245f469c",
+        "text": "Thighs smaller: 4x7x6 -> 4x6x5, one voxel less tall and one less to the front. The top stays at y 19 on the flank, the bottom rises 12 -> 13, the front moves back z 3 -> 4 (the back stays at z 9). Thigh/rump overlap 3 texels, contact 25 square texels (was 30); in the run no thigh cuts into the rump (new penetration 0). Feet unchanged: walk slide 0.07, run slide 0.13, sink 0.10 texel at most. Same for the foal. check: 0 problems."
+      },
+      "selection": [
+        {
+          "cube": "thigh_right",
+          "except": [],
+          "kind": "cube",
+          "part": "body/hind_leg_right"
+        },
+        {
+          "cube": "thigh_left",
+          "except": [],
+          "kind": "cube",
+          "part": "body/hind_leg_left"
+        }
+      ],
+      "stage": "animated",
+      "status": "accepted",
+      "text": "Can you make the thigs a bit smaller, one voxel less tall and one voxel less to the front",
+      "version": {
+        "built": "2026-12-17T14:51:56Z",
+        "hash": "0785244867a5"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 40,
+        "playing": true,
+        "sheet": false,
+        "tab": "animated"
       }
     }
   ]

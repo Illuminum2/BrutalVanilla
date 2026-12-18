@@ -6,6 +6,7 @@
 
 ## What worked well
 
+- Gait update: swing 32 -> 37 and cycle 0.45 -> 0.385 s took the run from 1.94 to 2.61 blocks/s (#253, plan 2.6); stride 0.87 -> 1.0 block; slide 0.06, sink 0.05 texel at most in both forms; footfall order and body motion unchanged.
 - `claim` did everything at once: branch, idea moved, card, draft pull request, issue assigned and labelled.
 - `notes --questions-file` put both concept questions (the slide for later, the cub) up at once; one answer
   round settled them.

@@ -77,7 +77,7 @@ def light(p):
 def coat_rule(p, m, lift=0.0):
     """Grey-dun: lighter on the back, darker towards the belly and down the outside of the legs."""
     base = 3.0 + lift + light(p) + np.clip((p.y - (m["top"] - 4)) / (8 * m["k"]), -0.8, 0.8)
-    leg = starts(p, "front_leg", "hind_leg")
+    leg = starts(p, "front_leg", "hind_leg", "front_shin", "hind_shin")
     base -= leg * np.clip((m["chest_bottom"] - p.y) / (m["chest_bottom"] - 2), 0, 1) * 0.9
     base -= starts(p, "neck") * 0.2
     return np.clip(base, 0.6, 5.0)
@@ -95,14 +95,14 @@ def pale_rule(p, m):
     belly = (p.ny < -0.5) & starts(p, "chest", "rump") & (np.abs(p.x) < m["half_width"] - 1)
     # The pale reaches a texel up the barrel's sides, so it reads from the side too.
     belly |= (np.abs(p.nx) > 0.5) & starts(p, "chest", "rump") & (p.y < m["rump_bottom"] + 1)
-    legs = starts(p, "front_leg", "hind_leg") & inner_leg(p) & (p.y >= HOOF_TOP)
+    legs = starts(p, "front_leg", "hind_leg", "front_shin", "hind_shin") & inner_leg(p) & (p.y >= HOOF_TOP)
     throat = (p.ny < -0.5) & starts(p, "skull")
     # The skull's front around the muzzle and the front column of its sides below the eye, so the
     # pale runs from the muzzle onto the skull without a cut (note 11).
     front_column = ((p.face == "east") & (p.fx == p.fw - 1)) | ((p.face == "west") & (p.fx == 0))
     around = starts(p, "skull") & (((p.face == "north") & (p.fy > 0)) | front_column & (p.fy >= 3))
     area = muzzle | belly | legs | throat | around
-    value = 2.2 + light(p) * 0.6 - starts(p, "front_leg", "hind_leg") * 0.4
+    value = 2.2 + light(p) * 0.6 - starts(p, "front_leg", "hind_leg", "front_shin", "hind_shin") * 0.4
     return np.where(area, np.clip(value, 0.4, 3.0), np.nan)
 
 
@@ -130,7 +130,7 @@ def faint_stripe(p, m, ragged=0.9, lift=0.0, everywhere=False):
 def patches(p):
     """The spotted coat's white patches: large clumps of 3D noise on body, neck and legs, the head
     and tail left whole."""
-    body = starts(p, "chest", "rump", "neck", "front_leg", "hind_leg") & (p.y >= HOOF_TOP)
+    body = starts(p, "chest", "rump", "neck", "front_leg", "hind_leg", "front_shin", "hind_shin") & (p.y >= HOOF_TOP)
     n = p.noise(4.5, seed=21)
     return np.where(body & (n > 0.6), 2.4 + light(p) * 0.5 + (n > 0.68) * 0.4, np.nan)
 
@@ -188,7 +188,7 @@ def paint(model, m, blink=False, form=None, coat=None):
         sheet.shade(DARK, break_up(mane, shift=0.5, scale=2, speckle=0.04 + more_speckle), cubes="mane")
     else:
         sheet.shade(fur, break_up(grey_mane, shift=0.5, scale=2, speckle=0.04), cubes="mane")
-    sheet.shade(DARK, break_up(hoof, shift=0.3, speckle=0.0), cubes=pick("front_leg", "hind_leg"))
+    sheet.shade(DARK, break_up(hoof, shift=0.3, speckle=0.0), cubes=pick("front_leg", "hind_leg", "front_shin", "hind_shin"))
     sheet.shade(DARK, break_up(tuft, shift=0.6, scale=1.5, speckle=0.05), cubes="tail_tuft")
     sheet.shade(PALE, break_up(inner_ear, shift=0.4, speckle=0.0), cubes=ears)
     sheet.shade(DARK, ear_dark, cubes=ears)

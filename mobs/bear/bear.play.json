@@ -260,7 +260,7 @@
     },
     "climb": {
       "play": "gait",
-      "length": 0.9,
+      "length": 1.0,
       "loops": true,
       "parts": [
         "body",
