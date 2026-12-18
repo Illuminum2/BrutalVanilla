@@ -9,13 +9,13 @@ through a JSON process. Nothing here places anything in a world.
 - `Definitions` loads definitions (`bundled()`, or `load(dir)`); `Generator` turns a
   `GenerationRequest` into a `GeneratedObject`. Errors are `ObjectException`s with
   a code and a path.
-- Shapes: `TreeGenerator` (tree / conifer, standing), `RainforestGenerator` (tree /
-  rainforest, standing), `UmbrellaGenerator` (tree / umbrella, standing),
-  `StiltGenerator` (tree / stilt, standing),
-  `FallenTreeGenerator` (the fallen form of a tree with a
-  `fallen` block), `BoulderGenerator` (boulder / rounded). The tree shapes
-  `broadleaf` and `shrub` are registered with placeholders that
-  are not built yet ([Adding a shape](#adding-a-shape)).
+- Shapes: `TreeGenerator` (tree / conifer, standing), `BroadleafGenerator` (tree /
+  broadleaf, standing), `RainforestGenerator` (tree / rainforest, standing),
+  `UmbrellaGenerator` (tree / umbrella, standing), `StiltGenerator` (tree / stilt,
+  standing), `FallenTreeGenerator` (the fallen form of a tree with a `fallen`
+  block), `BoulderGenerator` (boulder / rounded). The tree shape `shrub` is
+  registered with a placeholder that is not built yet
+  ([Adding a shape](#adding-a-shape)).
 - `review/` is the only JSON boundary: `ReviewJson` (request and object encoding)
   and `ReviewProcess` (the NDJSON process).
 - Resources in `src/main/resources/brutalvanilla/objects/`: `roles.json` (the slots
@@ -244,6 +244,40 @@ stem. `fallen` works as for the conifer.
 The mangrove has a short, crooked trunk raised on arching roots; later root
 generations leave the trunk higher up and reach further out. Its limbs end in
 leaf clumps that join into one crown. It has no `fallen` block.
+
+### tree / broadleaf
+
+| Parameter | |
+|---|---|
+| `growth` | `[{age, height, radius}]` from age 0 to 1, as for the conifer; `radius` is the limbs' crown radius |
+| `trunk.leader` | the trunk's height as a share of the tree's, `[[age, share], ...]` |
+| `trunk.lean` | the most the trunk steps sideways per block up |
+| `trunk.flare_age`, `trunk.flare_roots` | the age from which root flares show, and how many of the four sides get one |
+| `crown.clearance` | `[[age, blocks], ...]` per stand, never falling: no limb leaves the trunk and no leaf hangs below it (limbs below are shed). Once 3 or more, leaves keep one more block clear so the tree can be walked under; `open` is required |
+| `crown.profile` | a limb's reach as a share of the crown radius, over its fraction up the live crown |
+| `crown.envelope` | the leaf crown's radius as a share of its widest, over its fraction up the leaf crown (a dome, an ovoid, a spindle) |
+| `crown.proportion` | the leaf crown's height as a share of its width, 0.2–4 |
+| `crown.fusion` | 0–1: 1 is one closed leaf shell, lower loses two-block clumps of it so the crown reads as loose masses |
+| `limbs.lowest`, `limbs.tier_spacing`, `limbs.per_tier` | height of the lowest tier, blocks between tiers, limbs per tier |
+| `limbs.reach` | a limb's length as a share of the local crown radius |
+| `limbs.rise`, `limbs.rise_jitter`, `limbs.bend` | degrees above level where a limb leaves the trunk (at the crown's base and its top), how far that strays, and degrees it levels out per block |
+| `limbs.split_at`, `limbs.split_angle` | where along a limb it forks once, in blocks, and the angle of the fork |
+| `dead.age`, `dead.chance`, `dead.stub` | from which age, and how likely, one low limb below the leaf crown is dead: a bare stub of `stub` logs |
+| `leaves.radius` | blocks the leaf crown reaches past a limb's end, by age |
+| `leaves.roughness` | 0–0.8: half this share of the crown's outermost leaves is missing |
+
+Each limb walks out from a trunk face along a fixed path that levels out as it
+goes and may fork once. One leaf crown covers the leader's top and every living
+limb's end: an envelope centred a little off the trunk toward the limb ends,
+whose outline bulges at each limb end and sinks in the bays between, and whose
+top rises 1–2 blocks over each limb end. Its leaves are a shell two blocks thick
+on the top and sides and open underneath, so the limbs show from below. Every
+living log is covered from straight above, every limb end and the leader's top
+by at least two leaves; leaves not touching the wood through other leaves are
+dropped. A young crown has at least three layers. The bundled species differ by
+parameters only: `oak` (a broad dome about half as high as wide, fusion 1),
+`birch` and `tall_birch` (a small airy ovoid high on the trunk, fusion 0.65) and
+`poplar` (a narrow spindle, fusion 0.75).
 
 ### boulder / rounded
 
