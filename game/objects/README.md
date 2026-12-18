@@ -169,30 +169,39 @@ fragments.
 |---|---|
 | `growth` | as for the conifer: `[{age, height, radius}]`, height including the top pad, radius of the crown |
 | `trunk.lean` | range: sideways drift per block of height, drawn per seed |
-| `trunk.thick_from`, `trunk.thick_chance` | optional: the age from which the trunk is 2x2 from the ground to just above the old crown base, where limbs and fins leave from it, and the share of seeds that thicken (1 unless given); without `thick_from` the trunk stays 1x1 |
-| `buttresses` | optional: root fins from `from_age`, full from `full_age` (1 unless given), `count`, `length` and `height` (integer ranges), at most one per side; they start as two small fins, 2 high at the trunk, and grow to the full set, falling in steps to 1 at the tip |
+| `trunk.thick_from`, `trunk.thick_chance` | optional: the age from which the trunk is 2x2 from the ground to just above the old crown base, where limbs leave from it, and the share of seeds that thicken (1 unless given); without `thick_from` the trunk stays 1x1 |
+| `trunk.giant_from`, `trunk.giant_chance` | optional, with `thick_from`: the age from which some thick trunks get a 3x3 foot (4 high) and limbs 15 % longer, and the share of all seeds that do (at most `thick_chance`) |
+| `buttresses` | optional: the root foot from `from_age`, full from `full_age` (1 unless given), `count`, `length` and `height` (integer ranges), fins at most one per side. A collar of root rings the trunk at the ground, its corners from mid-way and a second layer against the trunk as it grows; the fins grow out of it, as wide as the trunk at the stem with a sloping flank on each side, narrowing and falling in steps to a 1-wide plate at the tip. They start as two short fins and grow to the full set |
 | `crown.depth` | the crown's share of the height over age, `[[age, share], ...]`; the bole below is bare |
 | `crown.stands` | crown depth factor per stand; `open` is required |
 | `crown.profile` | limb reach factor over where it leaves the trunk, `[[h, factor], ...]` from crown base 0 to top 1 |
 | `crown.dome` | blocks the outer pads sit lower than the top, per block of reach |
+| `crown.bare` | optional integer, 0 unless given: blocks of bare limb between the crown base and the canopy's underside; the limb tips end above it |
+| `crown.spread` | optional, 0.1 unless given: how far a seed's height and crown radius each stray from `growth`, as a share |
 | `crown.asymmetry` | range: how much longer the limbs on one side are, drawn per seed |
 | `limbs.start` | trunk height of the lowest limb tier |
 | `limbs.tier_spacing`, `limbs.per_tier` | integer ranges: blocks between tiers, limbs per tier |
 | `limbs.reach` | range: limb reach as a share of the crown radius |
 | `limbs.fork_chance` | chance a long limb forks into two tips |
+| `limbs.elbow` | optional `{out, up}`, 0.45 and 0.7 unless given: where a limb flattens, as shares of its reach and its rise |
 | `foliage.pad_radius` | range: leaf pad radius from the youngest crown to the widest |
-| `foliage.inner_pad` | elbow pad of a long limb as a share of its tip pad; 0 for none |
+| `foliage.inner_pad` | pad of a long limb half way from its elbow to its tip, as a share of its tip pad; 0 for none |
 | `foliage.depth` | leaf layers where the pads overlap most; one at the rim |
 | `foliage.ragged`, `foliage.holes` | how far the rim strays (share of a pad's reach); chance a thick canopy column stays open |
+| `foliage.hang` | optional, 0.3 unless given: chance a thin rim column hangs a block or two lower; at 0 no column reaches more than a block below its neighbours |
 
-The kapok (Ceiba pentandra) has a tall bare bole under a high, flat crown.
-Limbs climb out, flatten at an elbow and end near the crown top; the pads at
-their tips, at long limbs' elbows and on the trunk top fuse into one canopy.
-Plank buttresses start at mid-life and are full from age 0.85; the oldest trees
-of some seeds get a 2x2 trunk. Every branch log has a leaf above it, and no leaf
-hangs to the ground. `cacao.json` (Theobroma cacao) is the same shape as data: a
-small understory tree whose short stem forks low into a dense, low, rounded crown
-wider than it is tall. `fallen` works as for the conifer.
+The kapok (Ceiba pentandra) has a tall bare bole under a high, wide, flat dome.
+Its limbs leave at about 0.6 of the height, run out nearly level and rise to the
+outer pads, so a few blocks of bare limb show under the canopy; the pads on the
+outer limbs and on the trunk top fuse into one piece. A root collar appears at
+0.45, rings the trunk from 0.65 and swells into a buttressed foot with four fins
+by 0.85. About half the seeds get a 2x2 trunk from 0.85, and about 8 % a 3x3 foot
+and a wider crown at 0.95. Every trunk and branch log has a leaf above it, and no
+leaf hangs to the ground. `cacao.json` (Theobroma cacao) is the same shape as
+data: a small understory tree whose 2-3 block stem forks low into a dense,
+rounded to upright head about 7-9 wide and nearly as tall, with no hanging
+leaves; its size varies by about a quarter per seed. `fallen` works as for the
+conifer.
 
 ### tree / umbrella
 
