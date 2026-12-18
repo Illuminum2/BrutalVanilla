@@ -10,7 +10,7 @@ import org.jspecify.annotations.Nullable;
 /**
  * The parameters of a rainforest tree ({@code tree}, {@code rainforest}). In the definition they are grouped as
  * {@code growth}, {@code trunk} (lean, optional thick_from, thick_chance, giant_from and giant_chance), optional
- * {@code buttresses}, {@code crown} (depth, stands, profile, dome, optional bare and spread, asymmetry),
+ * {@code buttresses}, {@code crown} (depth, stands, profile, dome, optional bare, spread and sapling_until, asymmetry),
  * {@code limbs} (start, tier_spacing, per_tier, reach, fork_chance, optional elbow) and {@code foliage} (pad_radius,
  * inner_pad, depth, ragged, holes, optional hang).
  *
@@ -28,6 +28,8 @@ import org.jspecify.annotations.Nullable;
  * @param dome blocks the outer pads sit lower than the top, per block of reach
  * @param bare blocks of bare limb between the crown base and the canopy's underside
  * @param spread how far a seed's height and crown radius each stray from the growth curve, as a share
+ * @param saplingUntil the age below which the tree is a sapling: a short stem in a small tuft of leaves; 0 for
+ *     none
  * @param asymmetry how much longer the limbs on one side of the crown are than on the other, drawn per seed
  * @param limbStart the trunk height of the lowest limb tier
  * @param tierSpacing blocks between limb tiers
@@ -47,7 +49,7 @@ import org.jspecify.annotations.Nullable;
 public record RainforestParameters(Curve height, Curve radius, Range lean, @Nullable Double thickFrom,
 		double thickChance, @Nullable Double giantFrom, double giantChance, @Nullable Buttresses buttresses,
 		Curve crownDepth, Map<String, Double> stands, Curve profile, double dome, int bare, double spread,
-		Range asymmetry, int limbStart, IntRange tierSpacing, IntRange perTier, Range reach, double forkChance,
+		double saplingUntil, Range asymmetry, int limbStart, IntRange tierSpacing, IntRange perTier, Range reach, double forkChance,
 		double elbowOut, double elbowUp, Range padRadius, double innerPad, int depth, double ragged, double holes,
 		double hang) implements ShapeParameters {
 
@@ -73,8 +75,11 @@ public record RainforestParameters(Curve height, Curve radius, Range lean, @Null
 	 * @param count fins of an old tree; the first fins show two
 	 * @param length blocks a full fin reaches out from the trunk
 	 * @param height blocks a full fin rises against the trunk
+	 * @param small the share of trees that never thicken whose foot stays a low collar with a stub or two
+	 * @param medium the share of trees that never thicken whose fins stay shorter and lower
 	 */
-	public record Buttresses(double fromAge, double fullAge, IntRange count, IntRange length, IntRange height) {
+	public record Buttresses(double fromAge, double fullAge, IntRange count, IntRange length, IntRange height,
+			double small, double medium) {
 	}
 
 	static RainforestParameters read(Fields f, JsonObject json, String path) {
@@ -108,7 +113,8 @@ public record RainforestParameters(Curve height, Curve radius, Range lean, @Null
 
 		String crownPath = Fields.at(path, "crown");
 		JsonObject crown = f.object(f.required(json, "crown", path), crownPath);
-		f.only(crown, crownPath, Set.of("depth", "stands", "profile", "dome", "bare", "spread", "asymmetry"));
+		f.only(crown, crownPath,
+				Set.of("depth", "stands", "profile", "dome", "bare", "spread", "sapling_until", "asymmetry"));
 		Curve crownDepth = ConiferParameters.profile(f, f.required(crown, "depth", crownPath),
 				Fields.at(crownPath, "depth"));
 		String standsPath = Fields.at(crownPath, "stands");
@@ -126,6 +132,8 @@ public record RainforestParameters(Curve height, Curve radius, Range lean, @Null
 		int bare = crown.has("bare") ? f.integer(crown.get("bare"), Fields.at(crownPath, "bare"), 0, 16) : 0;
 		double spread = crown.has("spread") ? f.number(crown.get("spread"), Fields.at(crownPath, "spread"), 0, 0.4)
 				: SPREAD;
+		double saplingUntil = crown.has("sapling_until")
+				? f.number(crown.get("sapling_until"), Fields.at(crownPath, "sapling_until"), 0, 1) : 0;
 		Range asymmetry = f.range(f.required(crown, "asymmetry", crownPath), Fields.at(crownPath, "asymmetry"), 0,
 				0.6);
 
@@ -163,20 +171,21 @@ public record RainforestParameters(Curve height, Curve radius, Range lean, @Null
 		double hang = foliage.has("hang") ? f.number(foliage.get("hang"), Fields.at(foliagePath, "hang"), 0, 1) : HANG;
 
 		return new RainforestParameters(growth.height(), growth.radius(), lean, thickFrom, thickChance, giantFrom,
-				giantChance, buttresses,
-				crownDepth, stands, profile, dome, bare, spread, asymmetry, limbStart, tierSpacing, perTier, reach, forkChance,
-				elbowOut, elbowUp, padRadius, innerPad, depth, ragged, holes, hang);
+				giantChance, buttresses, crownDepth, stands, profile, dome, bare, spread, saplingUntil, asymmetry, limbStart,
+				tierSpacing, perTier, reach, forkChance, elbowOut, elbowUp, padRadius, innerPad, depth, ragged, holes, hang);
 	}
 
 	private static Buttresses buttresses(Fields f, JsonElement json, String path) {
 		JsonObject fins = f.object(json, path);
-		f.only(fins, path, Set.of("from_age", "full_age", "count", "length", "height"));
+		f.only(fins, path, Set.of("from_age", "full_age", "count", "length", "height", "small", "medium"));
 		double fromAge = f.number(f.required(fins, "from_age", path), Fields.at(path, "from_age"), 0, 1);
 		double fullAge = fins.has("full_age")
 				? f.number(fins.get("full_age"), Fields.at(path, "full_age"), fromAge, 1) : 1;
+		double small = fins.has("small") ? f.number(fins.get("small"), Fields.at(path, "small"), 0, 1) : 0;
+		double medium = fins.has("medium") ? f.number(fins.get("medium"), Fields.at(path, "medium"), 0, 1 - small) : 0;
 		return new Buttresses(fromAge, fullAge,
 				f.intRange(f.required(fins, "count", path), Fields.at(path, "count"), 1, 4),
 				f.intRange(f.required(fins, "length", path), Fields.at(path, "length"), 1, 6),
-				f.intRange(f.required(fins, "height", path), Fields.at(path, "height"), 1, 12));
+				f.intRange(f.required(fins, "height", path), Fields.at(path, "height"), 1, 12), small, medium);
 	}
 }

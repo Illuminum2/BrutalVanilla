@@ -17,9 +17,12 @@
       "giant_from": 0.95,
       "giant_chance": 0.08
     },
-    "buttresses": { "from_age": 0.45, "full_age": 0.85, "count": [4, 4], "length": [4, 5], "height": [3, 4] },
+    "buttresses": {
+      "from_age": 0.45, "full_age": 0.85, "count": [4, 4], "length": [4, 5], "height": [3, 4],
+      "small": 0.33, "medium": 0.33
+    },
     "crown": {
-      "depth": [[0, 0.6], [0.25, 0.5], [0.65, 0.45], [1, 0.45]],
+      "depth": [[0, 0.6], [0.25, 0.5], [0.65, 0.45], [1, 0.5]],
       "stands": { "open": 1.0, "sheltered_stand": 0.8 },
       "profile": [[0, 1], [0.6, 0.8], [1, 0.4]],
       "dome": 0.2,
@@ -28,7 +31,7 @@
     },
     "limbs": {
       "start": 3,
-      "tier_spacing": [2, 2],
+      "tier_spacing": [2, 3],
       "per_tier": [1, 2],
       "reach": [0.75, 1.0],
       "fork_chance": 0.5,
