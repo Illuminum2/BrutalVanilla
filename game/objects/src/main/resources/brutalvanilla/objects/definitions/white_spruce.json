@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "id": "aoa:white_spruce",
+  "family": "tree",
+  "shape": "conifer",
+  "parameters": {
+    "growth": [
+      { "age": 0.00, "height": 1,  "radius": 0 },
+      { "age": 0.25, "height": 6,  "radius": 1.4 },
+      { "age": 0.65, "height": 14, "radius": 3 },
+      { "age": 1.00, "height": 18, "radius": 3.5 }
+    ],
+    "crown": {
+      "leader": 2,
+      "clearance": { "open": 1, "sheltered_stand": 4 },
+      "skirt_rise": [0.25, 0.65],
+      "profile": [[0, 1], [0.5, 0.64], [0.8, 0.34], [1, 0]]
+    },
+    "boughs": {
+      "tier_spacing": [1, 1],
+      "per_tier": [4, 4],
+      "reach": [0.9, 1]
+    },
+    "needles": { "shape": "fan", "max_width": 3, "tip_lift": 0, "lift_chance": 0.0 }
+  },
+  "materials": {
+    "trunk": "wood",
+    "surface": "bark",
+    "needles": "foliage",
+    "exposed": "exposed_wood",
+    "rotten": "rotten_wood"
+  },
+  "fallen": {
+    "length": [5, 11],
+    "branches": "broken",
+    "variants": {
+      "fresh": 0.25,
+      "weathered": 0.50,
+      "decayed": 0.25
+    },
+    "attachments": ["moss", "shelf_mushrooms", "lichen"]
+  }
+}
