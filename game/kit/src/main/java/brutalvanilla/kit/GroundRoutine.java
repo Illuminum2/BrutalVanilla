@@ -385,7 +385,9 @@ public final class GroundRoutine {
 		reason = switch (next) {
 			case ALERT -> distance <= threats.alert().within()
 					? String.format(Locale.ROOT, "%s at %.1f, within %s", what, distance, threats.alert().within())
-					: alarm ? "alarm from a neighbour" : String.format(Locale.ROOT, "watching where the %s was", what);
+					: alarm ? "alarm from a neighbour"
+					: threat == null ? "watching, no threat in sight"
+					: String.format(Locale.ROOT, "watching where the %s was", what);
 			case WARN -> String.format(Locale.ROOT, "%s at %.1f, within %s", what, distance, threats.warn().within());
 			case DEFEND -> sinceHurt < threats.defend().hurtTicks() ? "hit by " + what
 					: String.format(Locale.ROOT, "%s stayed %d s after the warning", what, stayed / SECOND);

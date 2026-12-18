@@ -209,7 +209,9 @@ public final class ReviewGameTest {
 
 	@GameTest(structure = PAD, maxTicks = 2400, padding = THREAT_PADDING)
 	public void vanishedThreatLeavesNothingStuck(GameTestHelper helper) {
-		runScene(helper, "threat-vanishes", bison -> {});
+		boolean[] said = {false};
+		runScene(helper, "threat-vanishes", bison -> helper.assertTrue(said[0], "never said it sees no threat"),
+				bison -> said[0] |= bison.reason().equals("watching, no threat in sight"));
 	}
 
 	@GameTest(structure = PAD, maxTicks = 2400, padding = THREAT_PADDING)
