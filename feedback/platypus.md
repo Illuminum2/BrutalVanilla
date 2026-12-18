@@ -23,6 +23,7 @@
 
 ## Tips and tricks
 
+- Gait update (#253): the run's head and tail bob at half the stride, so their `wave` periods follow `RUN / 2`; a re-timed trot needs both changed, or they drift against the feet.
 - For a low animal, give the body a back box over the torso and compare the section (width over height) and height over length with the closest mob; "flat" in an idea means low on the legs, only a bill or tail is flat.
 - A long bill or snout and `Timeline(ground=True)`: name the head in `loose`, or the bill dipping below y 0 lifts the whole mob and pulls planted legs out of their sockets.
 - A resting tail angled down: keep its lowest corner at or above y 0 (`measure` "lowest point"), or every `ground=True` action starts off the rest pose. With a tail 5 long, 1 high and pivoted at its top edge, 11 degrees is the most.

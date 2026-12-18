@@ -282,17 +282,41 @@ def bury(mob):
     t.write()
 
 
+# The climb's paws hold the bark: a gripping leg slides down along the body (z, towards the tail) as the
+# body climbs past it, CLIMB_REACH in CLIMB_DUTY * CLIMB_CYCLE: 27.2 texels a second, 1.7 blocks, the
+# plan's climb (#253). The body is pitched 85 degrees, so the slide is a little longer than the paw's fall.
+CLIMB_CYCLE = 0.2       # five strides a second, in short bursts
+CLIMB_DUTY = 0.5
+CLIMB_REACH = 1.7 * 16 * CLIMB_DUTY * CLIMB_CYCLE / math.cos(math.radians(5))
+
+
 def climb(mob):
-    """On the trunk: legs gripping in short bursts, the tail hanging down. Played by time; the game turns the head."""
+    """On the trunk: legs gripping in short quick strides, a gripping paw sliding down along the body as the
+    game moves the squirrel up, so it holds the bark at the plan's climb; the tail hangs down. Played by time;
+    the game turns the head. The body no longer rolls: that moved the gripping paws on the bark."""
     anim = mob.animation("climb", 1.2, "loop")
     t = Timeline(anim)
     t.at(0, CLING).hold(until=1.2)
-    for i, (part, phase) in enumerate((("front_leg_right", 0), ("hind_leg_left", 0.1),
-                                       ("front_leg_left", 0.5), ("hind_leg_right", 0.6))):
-        t.add(part, "rotation", x=wave(14, 0.6, phase))
-    t.add("body", "rotation", z=wave(3, 1.2))
+    for part, td in (("front_leg_right", 0), ("hind_leg_left", 0.1), ("front_leg_left", 0.5),
+                     ("hind_leg_right", 0.6)):
+        t.add(part, "rotation", x=lambda x, td=td: 14 * np.sin(np.pi * _climb_reach(x, td)))   # reaches up
+        t.add(part, "position", z=lambda x, td=td: _climb_slide(x, td))
     t.add("tail_tip", "rotation", x=wave(5, 1.2, -0.1))
     t.write()
+
+
+def _climb_reach(x, td):
+    """0 while the paw grips, then 0 to 1 over the reach up."""
+    ph = np.mod(np.asarray(x) / CLIMB_CYCLE - td, 1.0)
+    return np.clip((ph - CLIMB_DUTY) / (1 - CLIMB_DUTY), 0, 1)
+
+
+def _climb_slide(x, td):
+    """A paw's position along the body: steady down while it grips, eased back up over the reach."""
+    ph = np.mod(np.asarray(x) / CLIMB_CYCLE - td, 1.0)
+    back = (1 - np.cos(np.pi * _climb_reach(x, td))) / 2
+    return np.where(ph < CLIMB_DUTY, -CLIMB_REACH / 2 + CLIMB_REACH * ph / CLIMB_DUTY,
+                    CLIMB_REACH / 2 - CLIMB_REACH * back)
 
 
 def alert(mob):

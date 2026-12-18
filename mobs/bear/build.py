@@ -136,7 +136,14 @@ RUBBING = Pose(
 # Climbing: the body upright against the trunk in front of it, the forelegs hugging it above,
 # the hind legs gripping below; lifted clear of the ground.
 CLIMB_ANGLE = 90                                                         # upright against the trunk
-CLIMB_CYCLE = 0.9                                                        # two pulls a cycle
+# The climb's paws hold the bark: while a paw grips, its leg swings down from the shoulder and slides a
+# little down along the body, so the paw moves down past the body at one speed, CLIMB_TRAVEL in
+# CLIMB_DUTY * CLIMB_CYCLE = 6.88 texels a second, 0.43 blocks, the plan's climb (#253).
+CLIMB_CYCLE = 1.0                                                        # two pulls a cycle
+CLIMB_DUTY = 0.65                                                        # the walk's: each paw grips 0.65 s
+CLIMB_TRAVEL = 0.43 * 16 * CLIMB_DUTY * CLIMB_CYCLE                     # texels a paw moves down while it grips
+CLIMB_SWEEP = 13                                                         # degrees either side of the cling pose
+CLIMB_PAW = 10                                                           # texels from the shoulder or hip to the paw
 CLINGING = Pose(
     body=rot(CLIMB_ANGLE, about=HIND_HIPS) + pos(0, -1, 0),
     head=rot(-6),                                                       # the nose up the trunk
@@ -380,18 +387,43 @@ def rub(mob):
 
 def climb(mob):
     """Up a trunk, hugging it: the forelegs reach up in turn and pull, the hind legs push up after
-    them, the body heaving with each pull; the head looks up the trunk."""
+    them. A gripping paw holds the bark at the plan's climb: its leg swings down and slides a little
+    down along the body as the body climbs past it (the body no longer heaves or rolls: either moved
+    the gripping paws on the bark). The head looks up the trunk."""
     c = CLIMB_CYCLE
     anim = mob.animation("climb", c, "loop")
     t = Timeline(anim)
     t.at(0, CLINGING).hold(until=c)
-    for leg, phase in (("front_leg_right", 0.0), ("front_leg_left", 0.5), ("hind_leg_left", 0.15),
-                       ("hind_leg_right", 0.65)):
-        t.add(leg, "rotation", x=wave(16, c, phase))
-    t.add("body", "position", y=wave(0.8, c / 2, -0.1))
-    t.add("body", "rotation", z=wave(2.5, c, 0.05))
+    for leg, td in (("front_leg_right", 0.0), ("front_leg_left", 0.5), ("hind_leg_left", 0.15),
+                    ("hind_leg_right", 0.65)):
+        rest = CLINGING.move(leg).rotation[0]
+        pitch, slide = _climb_paw(td, rest)
+        t.add(leg, "rotation", x=pitch)
+        t.add(leg, "position", z=slide)
     t.add("head", "rotation", x=wave(2, c / 2, -0.2))
     t.write()
+
+
+def _climb_paw(td, rest):
+    """(pitch, slide) of a leg over the climb, as functions of time: while the paw grips, the leg
+    pitches from CLIMB_SWEEP up to CLIMB_SWEEP down of its cling pose (rest), the paw's height following
+    the sine so that it falls evenly, and slides down along the body (z, towards the rump) by the rest of
+    CLIMB_TRAVEL; over the reach up it eases back (no lift off the bark: drawn in, the leg would sink into
+    the chest)."""
+    up, down = (math.sin(math.radians(rest + s * CLIMB_SWEEP)) for s in (1, -1))
+    slide = CLIMB_TRAVEL - CLIMB_PAW * (up - down)
+    def phase(x):
+        ph = np.mod(np.asarray(x) / CLIMB_CYCLE - td, 1.0)
+        grip = np.clip(ph / CLIMB_DUTY, 0, 1)
+        reach = np.clip((ph - CLIMB_DUTY) / (1 - CLIMB_DUTY), 0, 1)
+        k = np.where(ph < CLIMB_DUTY, grip, 1 - (1 - np.cos(np.pi * reach)) / 2)   # 0 up to 1 down, eased back
+        return k
+    def pitch(x):
+        k = phase(x)
+        return np.degrees(np.arcsin(up - (up - down) * k)) - rest
+    def slide_z(x):
+        return slide * (phase(x) - 0.5)
+    return pitch, slide_z
 
 
 def sleep(mob):

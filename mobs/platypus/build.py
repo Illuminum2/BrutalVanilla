@@ -77,6 +77,7 @@ POSES = {"swimming": SWIMMING, "foraging": FORAGING, "floating": FLOATING, "digg
 
 # The walk: a sprawled lateral-sequence walk, three feet down most of the time (behaviour.md, Gait).
 SPRAWL_WALK = {"hind_left": (0.0, 0.7), "fore_left": (0.25, 0.7), "hind_right": (0.5, 0.7), "fore_right": (0.75, 0.7)}
+RUN, RUN_SWING = 0.33, 30   # seconds a trot stride: a 0.31 block stride, the plan's 0.95 blocks/s (#253)
 
 
 def build(form=None):
@@ -132,10 +133,10 @@ def walk(mob):
 
 def run(mob):
     """The running trot to the water, on the diagonals; the tail bounces late."""
-    anim = mob.animation("run", 0.4, "loop")
-    gait.walk(mob, anim, gait.TROT, swing=24, body=gait.body_motion(heave=0.15))
-    curve(anim, "head", "rotation", x=2 + wave(-2, 0.2, -0.05))
-    curve(anim, "tail", "rotation", x=-6 + wave(6, 0.2, -0.2))
+    anim = mob.animation("run", RUN, "loop")
+    gait.walk(mob, anim, gait.TROT, swing=RUN_SWING, body=gait.body_motion(heave=0.15))
+    curve(anim, "head", "rotation", x=2 + wave(-2, RUN / 2, -0.05))
+    curve(anim, "tail", "rotation", x=-6 + wave(6, RUN / 2, -0.2))
 
 
 def breathe(mob):

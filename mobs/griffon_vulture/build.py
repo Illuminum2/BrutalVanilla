@@ -68,6 +68,7 @@ FINGERS = 4           # the finger plane's length past the hand; the separate pr
 BEAK = (2, 2, 2)
 
 WALK_SWING = 18       # degrees each way: a heavy short-legged bird's step (the eagle: 20)
+WALK = 0.86           # seconds a stride: a 0.37 block stride, the plan's 0.43 blocks/s (#253)
 SPAN = 1.3            # spread wings stretched along the span: folded at rest they are shorter, as a real wing
 DIP = 8               # in flight the body is 8 degrees nose down
 TUCK = -85            # legs swung back under the tail in flight
@@ -152,7 +153,7 @@ POSES = {"level": LEVEL, "glide": GLIDE, "flare": FLARE, "backbeat": BACKBEAT, "
 def walk(mob):
     """A slow rolling stride on alternating feet (behaviour.md, Gait): the body rolls over the planted
     foot, the neck holds the head steady against it, the tail follows late and small."""
-    anim = mob.animation("walk", 1.0, "loop")
+    anim = mob.animation("walk", WALK, "loop")
     result = gait.walk(mob, anim, STRIDE, swing=WALK_SWING, body=gait.body_motion(roll=3, heave=0.25))
     gait.follow(anim, "neck", "body", lag=0.0, scale=(0, 0, -0.8))        # the head stays level
     gait.follow(anim, "tail", "body", lag=0.12, scale=(0, -1.2, 0.5))

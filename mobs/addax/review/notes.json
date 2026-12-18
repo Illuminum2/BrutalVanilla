@@ -38,7 +38,7 @@
     }
   ],
   "mob": "addax",
-  "next": 6,
+  "next": 8,
   "notes": [
     {
       "camera": null,
@@ -371,6 +371,96 @@
         "sheet": false,
         "tab": "texture"
       }
+    },
+    {
+      "camera": {
+        "animation": "run",
+        "flat": false,
+        "grid": false,
+        "height": 910,
+        "part": null,
+        "pitch": 2.0,
+        "time": 0.1333,
+        "width": 1559,
+        "yaw": 84.0,
+        "zoom": 1.0
+      },
+      "created": "2026-12-17T14:41:56Z",
+      "model": "addax.bbmodel",
+      "number": 6,
+      "page_lang": "en",
+      "playback": {
+        "fps": 60,
+        "frame": 8,
+        "frames": 20,
+        "length": 0.333,
+        "playing": false
+      },
+      "point": null,
+      "reply": {
+        "at": "2026-12-17T14:55:50Z",
+        "change": null,
+        "text": "Left as it is, as you chose in note 7: the forward swing's speed follows from the plan's 6.9 blocks/s and the leg's length (about 600 deg/s; main's run played at that speed in game gives 590). Lower duty (0.2) broke the foot contacts, higher duty (0.3) at the right cycle gave the same 580 deg/s. Run unchanged: slide 0.09, sink 0.13 texel at most."
+      },
+      "selection": [],
+      "stage": "animated",
+      "status": "accepted",
+      "text": "On run the legs should snap back a bit slower to the front",
+      "version": {
+        "built": "2026-12-17T14:06:42Z",
+        "hash": "94b0177a7f29"
+      },
+      "view": {
+        "fps": 60,
+        "frame": 8,
+        "playing": false,
+        "sheet": false,
+        "tab": "animated"
+      }
+    },
+    {
+      "camera": null,
+      "created": "2026-12-17T14:55:20Z",
+      "model": null,
+      "number": 7,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-17T14:54:00Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Keep it"
+              ],
+              "text": ""
+            },
+            "header": "Run swing",
+            "kind": "single",
+            "options": [
+              {
+                "description": "The run stays at the plan's 6.9 blocks/s; this is how it looks in game either way",
+                "label": "Keep it",
+                "recommended": true
+              },
+              {
+                "description": "Lower the addax's run speed in its plan, e.g. real top speed 10 -> 7 m/s (about 5.8 instead of 6.9 blocks/s; the literature only calls it slow). The forward swing slows in the same proportion, about 16 %; a clearly slower swing needs a much slower run",
+                "label": "Slower plan run",
+                "recommended": false
+              }
+            ],
+            "question": "Note 6: the legs swing forward at about 600 degrees a second in the run. That speed is set by the plan's run speed (6.9 blocks/s) and the addax's short legs, not by the clip's timing. While a foot is down it sweeps back at speed / leg length whatever the duty or swing. I tried duty 0.2, 0.3 and swings 22 to 25: at 6.9 blocks/s the forward swing stays at 550 to 600 deg/s, and duty 0.2 breaks the foot contacts. Main's old run looked slower on this page only because it covered 3.6 blocks/s; the game plays it 1.9 times faster at the plan's speed, which gives the same 590 deg/s. What should change?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-17T14:55:50Z",
+        "change": null,
+        "text": "Kept as you chose: the run stays at the plan's 6.9 blocks/s (duty 0.25, swing 24, cycle 0.333 s, stride 2.3 blocks); the forward swing peaks at about 600 deg/s, as it would in game at that speed with any timing. No change."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": ""
     }
   ]
 }
