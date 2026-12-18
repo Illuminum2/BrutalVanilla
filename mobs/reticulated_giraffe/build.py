@@ -74,7 +74,7 @@ LEG_SIZE = (2, 3)   # column width x depth
 WALK = {"hind_left": (0.0, 0.7), "fore_left": (0.12, 0.7), "hind_right": (0.5, 0.7), "fore_right": (0.62, 0.7)}
 # Gallop: the hind feet one after the other, then the fore feet (unsure of the exact order; behaviour.md).
 GALLOP = {"hind_left": (0.0, 0.3), "hind_right": (0.1, 0.3), "fore_left": (0.4, 0.3), "fore_right": (0.5, 0.3)}
-WALK_TIME, RUN_TIME = 1.6, 1.0
+WALK_TIME, RUN_TIME = 1.6, 0.7   # run: a 6.2 block stride, the plan's 8.8 blocks/s (#253)
 HIND_HIPS = (0, 36, 10)
 FRONT_LEGS = ("front_leg_right", "front_leg_left")
 HIND_LEGS = ("hind_leg_right", "hind_leg_left")

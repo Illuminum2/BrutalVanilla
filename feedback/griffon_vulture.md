@@ -35,6 +35,7 @@
 
 ## Tips and tricks
 
+- Gait update (#253): a 20 % speed gap on a slow bird walk is closed by the cycle alone (1.0 to 0.86 s); the stride and swing stay, and the slide does not change.
 - A long neck that pulls in and stretches: one neck part with most of its box inside the torso
   at rest (3 of 5 texels), its top a texel under the back so the inside end does not come through
   the back when the neck tips; stretch it with a position along its own line, not only a rotation.

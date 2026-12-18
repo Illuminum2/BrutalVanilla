@@ -37,6 +37,7 @@
 
 ## Tips and tricks
 
+- Gait update (#253): every `wave` in the run already used `RUN_TIME`, so re-timing the gallop was one constant; a long-legged gallop keeps its stride and only shortens the cycle (1.0 to 0.7 s), still under 1.5 strides a second.
 - A two-box body whose back slopes: put the rear box in a part of its
   own, its pivot at its front top level with the front box's top, and
   pitch it down; no wall shows and the belly stays nearly level.
