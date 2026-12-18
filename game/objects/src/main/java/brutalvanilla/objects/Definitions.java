@@ -81,8 +81,7 @@ public final class Definitions {
 	public Definition get(String id) {
 		Definition definition = byId.get(id);
 		if (definition == null) {
-			throw new ObjectException(ObjectException.UNKNOWN_DEFINITION, "no definition " + id + "; loaded: "
-					+ byId.keySet(), "definition");
+			throw new ObjectException(ObjectException.UNKNOWN_DEFINITION, "no definition " + id, "definition");
 		}
 		return definition;
 	}
