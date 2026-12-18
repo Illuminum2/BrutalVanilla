@@ -20,7 +20,7 @@ through a JSON process. Nothing here places anything in a world.
   and `ReviewProcess` (the NDJSON process).
 - Resources in `src/main/resources/brutalvanilla/objects/`: `roles.json` (the slots
   of each family and their default roles), `definitions/` (one file per
-  species: the conifers, `jungle_tree.json`, `acacia.json`, `mangrove.json`, `mixed_boulder.json`). The build generates `definitions/index.json`, the list of
+  species: the conifers, `kapok.json`, `cacao.json`, `acacia.json`, `mangrove.json`, `mixed_boulder.json`). The build generates `definitions/index.json`, the list of
   the folder's files that `bundled()` reads from the classpath (also inside a jar).
 
 ## Determinism
@@ -169,8 +169,8 @@ fragments.
 |---|---|
 | `growth` | as for the conifer: `[{age, height, radius}]`, height including the top pad, radius of the crown |
 | `trunk.lean` | range: sideways drift per block of height, drawn per seed |
-| `trunk.bole` | optional: `from_age` and `height` (integer range) of the flared 2x2 foot of old giants; without it the trunk stays 1x1 |
-| `buttresses` | optional: root fins from `from_age`, `count`, `length` and `height` (integer ranges), at most one per side |
+| `trunk.thick_from`, `trunk.thick_chance` | optional: the age from which the trunk is 2x2 from the ground to just above the old crown base, where limbs and fins leave from it, and the share of seeds that thicken (1 unless given); without `thick_from` the trunk stays 1x1 |
+| `buttresses` | optional: root fins from `from_age`, full from `full_age` (1 unless given), `count`, `length` and `height` (integer ranges), at most one per side; they start as two small fins, 2 high at the trunk, and grow to the full set, falling in steps to 1 at the tip |
 | `crown.depth` | the crown's share of the height over age, `[[age, share], ...]`; the bole below is bare |
 | `crown.stands` | crown depth factor per stand; `open` is required |
 | `crown.profile` | limb reach factor over where it leaves the trunk, `[[h, factor], ...]` from crown base 0 to top 1 |
@@ -185,10 +185,14 @@ fragments.
 | `foliage.depth` | leaf layers where the pads overlap most; one at the rim |
 | `foliage.ragged`, `foliage.holes` | how far the rim strays (share of a pad's reach); chance a thick canopy column stays open |
 
-The jungle tree has a tall bare bole under a high, flat crown. Limbs climb
-out, flatten at an elbow and end near the crown top; the pads at their tips,
-at long limbs' elbows and on the trunk top fuse into one canopy. Old trees
-grow root fins and a flared 2x2 foot. `fallen` works as for the conifer.
+The kapok (Ceiba pentandra) has a tall bare bole under a high, flat crown.
+Limbs climb out, flatten at an elbow and end near the crown top; the pads at
+their tips, at long limbs' elbows and on the trunk top fuse into one canopy.
+Plank buttresses start at mid-life and are full from age 0.85; the oldest trees
+of some seeds get a 2x2 trunk. Every branch log has a leaf above it, and no leaf
+hangs to the ground. `cacao.json` (Theobroma cacao) is the same shape as data: a
+small understory tree whose short stem forks low into a dense, low, rounded crown
+wider than it is tall. `fallen` works as for the conifer.
 
 ### tree / umbrella
 

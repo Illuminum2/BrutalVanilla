@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "id": "aoa:cacao",
+  "family": "tree",
+  "shape": "rainforest",
+  "parameters": {
+    "growth": [
+      { "age": 0.00, "height": 1,  "radius": 0 },
+      { "age": 0.25, "height": 3,  "radius": 1.2 },
+      { "age": 0.65, "height": 6,  "radius": 2.8 },
+      { "age": 1.00, "height": 8,  "radius": 3.3 }
+    ],
+    "trunk": {
+      "lean": [0, 0.08]
+    },
+    "crown": {
+      "depth": [[0, 0.7], [1, 0.75]],
+      "stands": { "open": 1.0, "sheltered_stand": 0.8 },
+      "profile": [[0, 1], [0.6, 0.85], [1, 0.5]],
+      "dome": 0.25,
+      "asymmetry": [0, 0.25]
+    },
+    "limbs": {
+      "start": 2,
+      "tier_spacing": [1, 2],
+      "per_tier": [2, 3],
+      "reach": [0.7, 1.0],
+      "fork_chance": 0.3
+    },
+    "foliage": { "pad_radius": [1.5, 2.2], "inner_pad": 0, "depth": 2, "ragged": 0.2, "holes": 0.03 }
+  },
+  "materials": {
+    "trunk": "wood",
+    "surface": "bark",
+    "leaves": "foliage",
+    "branch": "branch",
+    "root": "root",
+    "exposed": "exposed_wood",
+    "rotten": "rotten_wood"
+  },
+  "fallen": {
+    "length": [3, 7],
+    "branches": "broken",
+    "variants": { "fresh": 0.3, "weathered": 0.45, "decayed": 0.25 },
+    "attachments": ["moss", "vines", "shelf_mushrooms"]
+  }
+}
