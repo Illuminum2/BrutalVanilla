@@ -79,6 +79,7 @@ KICKED = Pose(hind_leg_right=rot(-165), hind_leg_left=rot(-165), hind_foot_right
 DRAWN = Pose(hind_leg_right=rot(-75), hind_leg_left=rot(-75), hind_foot_right=rot(20), hind_foot_left=rot(20))   # swim: drawn up
 ARMS_BACK = Pose(front_leg_right=rot(-50), front_leg_left=rot(-50))   # swimming: the arms swept back (the stroke's end)
 ARMS_FORWARD = Pose(front_leg_right=rot(25), front_leg_left=rot(25))  # the arms reaching forward as the legs draw up
+KICK = 0.47   # seconds the swim's kick: the plan's 0.86 blocks/s (#253)
 OPEN = Pose(jaw=rot(-35))                                           # the mouth open, the jaw dropped at the front
 TONGUE_UP = OPEN | Pose(tongue=pos(0, 1, 0))                        # the tongue lifted into the open mouth
 # Note 17: the tongue turned up 30 degrees against the open jaw and the dipped head, so it shoots out long but
@@ -237,13 +238,14 @@ def run(mob):
 
 def swim(mob):
     """Frog kicks: from the glide, legs stretched out behind and arms swept back, the hind legs draw up while the
-    arms reach forward, then the legs kick back as the arms paddle back (note 16: both strokes unhurried, the kick
-    0.3 s). The tadpole's tail (the young form) waves; the adult has none."""
+    arms reach forward, then the legs kick back as the arms paddle back (note 16: both strokes unhurried). The kick
+    takes KICK, so the feet push back past the body as fast as the game moves it (#253). The tadpole's tail (the
+    young form) waves; the adult has none."""
     anim = mob.animation("swim", 1.4, "loop")
     t = Timeline(anim)
     t.at(0, KICKED | ARMS_BACK).hold(until=0.35)
     t.at(0.85, DRAWN | ARMS_FORWARD, lag={"front_leg_right": -0.05, "front_leg_left": -0.05})   # drawn up
-    t.at(1.15, KICKED | ARMS_BACK, ease="in_out")       # the kick and the paddle
+    t.at(0.85 + KICK, KICKED | ARMS_BACK, ease="in_out")   # the kick and the paddle
     t.at(1.4, KICKED | ARMS_BACK)
     t.write()
     curve(anim, "tail", "rotation", y=wave(25, 0.7))

@@ -52,7 +52,7 @@
     }
   ],
   "mob": "brown_throated_sloth",
-  "next": 5,
+  "next": 6,
   "notes": [
     {
       "camera": null,
@@ -344,6 +344,50 @@
         "text": "Both done: see note 3."
       },
       "stage": "texture",
+      "status": "resolved",
+      "text": ""
+    },
+    {
+      "camera": null,
+      "created": "2026-12-18T13:17:03Z",
+      "model": null,
+      "number": 5,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-18T13:15:29Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Yes, it fits"
+              ],
+              "text": ""
+            },
+            "header": "Swim",
+            "kind": "single",
+            "options": [
+              {
+                "description": "Keep the swim as it is now",
+                "label": "Yes, it fits",
+                "recommended": true
+              },
+              {
+                "description": "Tell me what looks wrong",
+                "label": "Not yet",
+                "recommended": false
+              }
+            ],
+            "question": "The swim now crawls at the game's speed of 0.43 blocks/s (it was 0.05): the same front crawl with the arms in turn and the hind legs trailing, but each arm now sweeps 75 degrees either way (was 22) and a cycle takes 1.2 s (was 2.4). With the old small stroke it would need 3.6 strokes a second. Only the swim changed (Animations tab, swim). Does it look right?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-18T13:17:15Z",
+        "change": null,
+        "text": "Kept: the swim at 0.43 blocks/s, the front crawl with the arms in turn at 75 degrees, 1.2 s a cycle (#253, PR #420)."
+      },
+      "stage": "animated",
       "status": "resolved",
       "text": ""
     }

@@ -120,7 +120,7 @@
     },
     "swim": {
       "play": "gait",
-      "length": 2.4,
+      "length": 1.2,
       "loops": true,
       "parts": [
         "body",
