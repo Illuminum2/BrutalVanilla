@@ -13,7 +13,7 @@
     ],
     "stands": { "open": 1.0, "sheltered_stand": 0.75 },
     "trunk": { "lean": [0.2, 0.5], "fork": [0.25, 0.3] },
-    "limbs": { "count": [3, 5], "reach": [0.72, 0.85] },
+    "limbs": { "count": [4, 6], "reach": [0.72, 0.85] },
     "disc": { "pull": 0.3, "bays": 1.6, "bumps": [2, 4], "hang": 0.04 }
   },
   "materials": {

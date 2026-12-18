@@ -222,13 +222,15 @@ The acacia is an umbrella thorn: a short leaning trunk forks low, at about a
 quarter to a third of the height, into limbs that fan up and out in a V under
 one thin, nearly round disc of leaves, as wide as the tree is tall or wider.
 The limbs end just under the disc and span several blocks between the fork and
-the disc, so the fan shows from the side. Where two neighbouring limbs leave a
-wide gap, the first forks halfway up and a twig climbs into the gap. The disc
-is flat underneath, one layer at the rim and two inside, with a few low bumps
-of a third over the limb ends. The old tree's skeleton is drawn once per seed
-and a younger tree shows the part below its height, so it keeps its trunk and
-limbs as it grows; a young tree is a small flat tuft on one stem. `fallen`
-works as for the conifer.
+the disc, so the fan shows from the side; each forks once in its outer half,
+where a twig turns off to one side and climbs to the disc too. The disc is
+flat on top apart from a few low bumps over the limb ends, one layer at the
+rim and two inside; under a broad disc, small pads of leaves hang along the
+limbs' upper ends, clear of the rim, so the crown's underside steps down
+towards the fork. The old tree's skeleton is drawn once per seed and a younger
+tree shows the part below its height, so it keeps its trunk and limbs as it
+grows; a young tree is a small tuft with a cap on one stem. `fallen` works as
+for the conifer.
 
 ### tree / stilt
 
