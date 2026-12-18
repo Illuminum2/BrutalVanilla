@@ -48,6 +48,9 @@ What the idea leaves open, or the real animal does differently:
 - Walking speed: lateral-sequence walk (hind foot, then the fore foot of
   the same side). Hurrying: a gallop, hind feet, then front feet.
 - Speeds are general knowledge and estimated, not measured.
+- Swimming: the game swims it at the plan's 1.7 blocks/s. Each hind foot
+  sweeps 44 degrees either way, 2.5 strokes a second, in turn, and pushes
+  back past the body as fast as the game moves it (#253).
 
 | leg | touch-down (0-1) | duty factor |
 |---|---|---|

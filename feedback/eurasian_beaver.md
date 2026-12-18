@@ -6,6 +6,7 @@
 
 ## What worked well
 
+- #253 swim: hind feet 25 -> 44 degrees either way and one stroke in 1.0 -> 0.4 s took the paddle from 0.42 to 1.72 blocks/s (plan 1.7). The contributor took it at the first look.
 - Update 1: the issue's own check script and the selector numbers it printed (natural speeds, down- and upshift) made the target exact before anything was built: the natural speed of each gait set to the plan's speed.
 - Update 1: `joints --animation` reports legs that are apart at rest when they meet, which gave the real overlap behind `gait.walk`'s warning.
 - The warnings of `check` listed every missing animation, the old name `gnaw` and the old variant, so they worked as the checklist.
@@ -31,6 +32,7 @@
 
 ## Tips and tricks
 
+- #253 swim: a swim has no stride in `play.json` (the vocabulary gives `swim` no `by_distance`), so `speeds` keeps showing `-`; `gait.read_stride(model, 'animation.<id>.swim', driving_legs) / length` gives the paddle speed, the backward speed of the foot's lowest corner during the power stroke.
 - Update 1: pick each gait's stride from the animal's cadence at the plan speed (about 2.5 cycles/s walking, 3 galloping for a 20 kg animal), then set the clip length to stride / plan speed. Beaver: walk 0.11 -> 0.20 blocks in 0.4 s (0.49 blocks/s), run 0.19 -> 0.53 blocks in 0.3 s (1.76 blocks/s); at 0.5 and 1.7 blocks/s that is 2.5 and 3.2 cycles/s, was 4.7 and 9.1.
 - Update 1: give formulas in a gait clip their periods as fractions of a length constant (`WALK / 2`), so a new length does not break the loop.
 - For an animal with short legs, lower the body by the leg height minus 1 and raise the legs by the same amount, 0.3 texel inwards: it lies on its belly with the legs hidden and no flicker.
@@ -42,6 +44,7 @@
 
 ## Problems found
 
+- #253 swim: at the forward end of the stroke the hind foot meets the tucked front foot (0.6 -> 1.0 texel); no new `joints` CHECK.
 - Update 1: the run's head-to-front-leg "joint" (the skull and the front leg only touch at an edge at rest) shows a gap of 0.57 texel in the new gallop (was 0.39); it is two parts swinging apart, not a crack.
 - `joints` still marks the neck in `fell` (gap 0.57 texel), the same joint in `eat_held` (0.56), and the head and legs in the sleep pose. The contributor was told about the first and the last and chose to ship.
 - `measure` checks foot sliding for `walk` only, not for `run` and `trot`. (Layers pass: it measures `run` now too.)

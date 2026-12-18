@@ -75,6 +75,7 @@ GALLOP = {"hind_left": (0.0, 0.3), "hind_right": (0.1, 0.3), "fore_left": (0.45,
 # 1.7 blocks/s (behaviour.toml), so the game plays both at their own cadence.
 WALK = 0.4
 RUN = 0.3
+STROKE, STROKE_SWING = 0.4, 44   # seconds a paddle stroke, degrees each way: the plan's 1.7 blocks/s (#253)
 
 COATS = (None, "dark")
 
@@ -193,15 +194,16 @@ def eat_held(mob):
 
 
 def swim(mob):
-    """Swims low: hind feet paddle in turn, front paws tucked back, the tail steers."""
-    anim = mob.animation("swim", 1.0, "loop")
-    curve(anim, "body", "rotation", y=wave(3, 1), z=wave(2, 1, 0.1))
-    curve(anim, "head", "rotation", x=8 + wave(1.5, 0.5), y=wave(-2, 1))
-    curve(anim, "hind_leg_right", "rotation", x=-25 + wave(25, 1))
-    curve(anim, "hind_leg_left", "rotation", x=-25 + wave(25, 1, 0.5))
+    """Swims low: hind feet paddle in turn, front paws tucked back, the tail steers. The hind feet push back
+    past the body as fast as the game moves it (#253)."""
+    anim = mob.animation("swim", STROKE, "loop")
+    curve(anim, "body", "rotation", y=wave(3, STROKE), z=wave(2, STROKE, 0.1))
+    curve(anim, "head", "rotation", x=8 + wave(1.5, STROKE / 2), y=wave(-2, STROKE))
+    curve(anim, "hind_leg_right", "rotation", x=-25 + wave(STROKE_SWING, STROKE))
+    curve(anim, "hind_leg_left", "rotation", x=-25 + wave(STROKE_SWING, STROKE, 0.5))
     for paw in ("front_leg_right", "front_leg_left"):
-        curve(anim, paw, "rotation", x=-35 + wave(2, 1))
-    curve(anim, "tail", "rotation", x=-12 + wave(3, 1, -0.1), y=wave(10, 1, -0.2))
+        curve(anim, paw, "rotation", x=-35 + wave(2, STROKE))
+    curve(anim, "tail", "rotation", x=-12 + wave(3, STROKE, -0.1), y=wave(10, STROKE, -0.2))
 
 
 def tail_slap(mob):

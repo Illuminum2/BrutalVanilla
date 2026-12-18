@@ -52,7 +52,7 @@
     }
   ],
   "mob": "eurasian_otter",
-  "next": 3,
+  "next": 4,
   "notes": [
     {
       "camera": null,
@@ -118,7 +118,7 @@
         "text": "Slide planned for later: added the name 'slide' to style/animations.toml and to [planned] beside shake; this pull request makes the nine animations in [animations]. The cub stays in [forms] as 'young', made after the main model."
       },
       "stage": "concept",
-      "status": "resolved",
+      "status": "accepted",
       "text": ""
     },
     {
@@ -180,7 +180,7 @@
         "text": "Face and front closer to a real otter: the pale bib on the chest's front was 6 texels wide beside the head (a cream band at muzzle height); now only the middle 4 columns below the head (y 2..4, ragged sides), the shoulders beside the head brown as on the real animal. The nose pad (2 texels) is framed by lighter fur (bear_fur 3) on the muzzle's top row, so it no longer runs into the eyes. Feet: near-black badger_dark -> dark brown bear_fur 0..1, as real otter feet are brown. Lips and chin stay cream (lynx_cream 2)."
       },
       "stage": "texture",
-      "status": "resolved",
+      "status": "accepted",
       "text": "make him more realistic",
       "version": {
         "built": "2026-12-09T09:14:28Z",
@@ -191,6 +191,50 @@
         "sheet": false,
         "tab": "texture"
       }
+    },
+    {
+      "camera": null,
+      "created": "2026-12-18T08:13:48Z",
+      "model": null,
+      "number": 3,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-18T08:13:25Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Yes, it fits"
+              ],
+              "text": ""
+            },
+            "header": "Swim",
+            "kind": "single",
+            "options": [
+              {
+                "description": "Keep the swim as it is now",
+                "label": "Yes, it fits",
+                "recommended": true
+              },
+              {
+                "description": "Five strokes a second looks too fast; tell me what you would like instead",
+                "label": "Too frantic",
+                "recommended": false
+              }
+            ],
+            "question": "The swim now paddles at the game's speed of 2.6 blocks/s (it was 0.33): each hind foot sweeps 41 degrees either way, five strokes a second, in turn, front paws tucked; body and tail undulate once per two strokes. Only the swim changed (Animations tab, swim). Does it look right?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-18T08:13:54Z",
+        "change": null,
+        "text": "Kept: the swim at 2.6 blocks/s, hind feet 41 degrees either way, five strokes a second (#253, PR #416)."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": ""
     }
   ]
 }

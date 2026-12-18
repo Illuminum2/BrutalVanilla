@@ -56,7 +56,10 @@ What the idea leaves open, or the real animal does differently:
   stride of 0.31 blocks in 0.33 s, about 3 strides a second at the
   plan's 0.95 blocks/s (#253).
 - Swimming: alternate strokes of the front feet, about 0.4 blocks per
-  second cruising (estimated).
+  second cruising (estimated). The game swims it at the plan's 0.86
+  blocks/s: each front foot sweeps 45 degrees either way, two strokes a
+  second, and pushes back past the body as fast as the game moves it
+  (#253).
 
 | leg | touch-down (0-1) | duty factor |
 |---|---|---|

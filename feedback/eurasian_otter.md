@@ -6,6 +6,7 @@
 
 ## What worked well
 
+- #253 swim: hind feet 25 -> 41 degrees either way and one stroke in 1.0 -> 0.2 s took the paddle from 0.33 to 2.59 blocks/s (plan 2.6); body and tail now wave over two strokes (0.4 s loop). The contributor took it at the first look.
 - Gait update: swing 32 -> 37 and cycle 0.45 -> 0.385 s took the run from 1.94 to 2.61 blocks/s (#253, plan 2.6); stride 0.87 -> 1.0 block; slide 0.06, sink 0.05 texel at most in both forms; footfall order and body motion unchanged.
 - `claim` did everything at once: branch, idea moved, card, draft pull request, issue assigned and labelled.
 - `notes --questions-file` put both concept questions (the slide for later, the cub) up at once; one answer
@@ -35,6 +36,7 @@ Update 1: nothing blocked; the first try at a shorter duty (0.22/0.20 with swing
 
 ## Tips and tricks
 
+- #253 swim: a swim has no stride in `play.json` (the vocabulary gives `swim` no `by_distance`), so `speeds` keeps showing `-`; `gait.read_stride(model, 'animation.<id>.swim', driving_legs) / length` gives the paddle speed, the backward speed of the foot's lowest corner during the power stroke.
 - Do not pipe `review <id>` through `grep` (e.g. to drop a warning): the output is block-buffered and the
   address line does not appear; `ss -ltnp | grep python` finds the port.
 - In a worktree without its own `.venv`, run the main checkout's `.venv/bin/python` from the worktree's root;
@@ -50,6 +52,7 @@ Update 1: to move a gait's natural speed, change swing and duty (stride) togethe
 
 ## Problems found
 
+- #253 swim: the faster, wider paddle pushes the hind legs a little deeper into the body (0.57 -> 0.71 texel) and tail (0.44 -> 0.68) at the stroke's ends; no new `joints` CHECK.
 - The `idea from issue` Action left #103 to #114 without idea files although it ran for them (cancelled and
   successful runs, nothing on `main`): see the problem file above.
 - `joints` cannot check a form or coat model (`--model` is missing), as the ibex noted.
