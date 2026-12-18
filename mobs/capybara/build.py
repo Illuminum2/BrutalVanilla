@@ -148,11 +148,12 @@ EARS = ("ear_right", "ear_left")
 
 # Gaits (behaviour.md, ## Gait). Both begin with the left hind foot landing.
 WALK = {"hind_left": (0.0, 0.68), "fore_left": (0.25, 0.68), "hind_right": (0.5, 0.68), "fore_right": (0.75, 0.68)}
-GALLOP = {"hind_left": (0.0, 0.30), "hind_right": (0.1, 0.30), "fore_left": (0.45, 0.30), "fore_right": (0.55, 0.30)}
-# Cycle times and swings, set so the walk and the gallop read apart at the plan speeds 0.9 and 6.8 blocks/s
-# (#267, #253): natural speeds 0.64 and 2.37 blocks/s, so the game splits them near 1.23.
+GALLOP = {"hind_left": (0.0, 0.25), "hind_right": (0.1, 0.25), "fore_left": (0.45, 0.25), "fore_right": (0.55, 0.25)}
+# Cycle times and swings, set so the walk and the gallop read apart (#267) and the gallop's natural speed
+# meets the plan's 6.8 blocks/s (#253): walk 0.64 blocks/s at 1.8 cycles/s, gallop 6.93 at 4.8 bounds/s.
+# The gallop gets its long stride from a wide swing and a short duty, not only from a fast cycle.
 WALK_S, WALK_SWING = 0.55, 26
-RUN_S, RUN_SWING = 0.4, 31
+RUN_S, RUN_SWING = 0.21, 40
 
 
 def build(form=None):
