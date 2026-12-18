@@ -1,0 +1,37 @@
+/* The objects review: a header of choices, the grid of objects, and beside it the selected one and its blocks. */
+:root { --bg: #f3f4f6; --surface: #ffffff; --text: #1a1e26; --muted: #5b6372; --line: #dadee5;
+        --accent: #3352c9; --error: #b1500d; }
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { display: flex; flex-direction: column; font: 14px system-ui, sans-serif; color: var(--text);
+       background: var(--bg); }
+header { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; padding: 8px 14px;
+         background: var(--surface); border-bottom: 1px solid var(--line); }
+h1 { font-size: 16px; margin: 0; }
+h2 { font-size: 13px; margin: 10px 0 4px; color: var(--muted); text-transform: uppercase; }
+#count { width: 4em; }
+#regenerate { background: var(--accent); color: #fff; border: 0; border-radius: 4px; padding: 5px 12px; }
+#status { color: var(--muted); }
+#status.error { color: var(--error); }
+.lang { margin-left: auto; }
+.lang button.on { font-weight: bold; }
+main { flex: 1; display: flex; min-height: 0; }
+aside { width: 340px; padding: 0 12px 12px; overflow: auto; background: var(--surface);
+        border-left: 1px solid var(--line); }
+footer { padding: 4px 14px; color: var(--muted); font-size: 12px; }
+
+/* A view is one WebGL canvas behind a grid of cells; each cell's rectangle shows one object. */
+.view { position: relative; display: grid; gap: 6px; padding: 6px; user-select: none; }
+.view > canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+#grid { flex: 1; }
+#detail { height: 300px; }
+#blocks { grid-template-columns: repeat(3, 1fr); grid-auto-rows: 90px; }
+.cell { position: relative; border: 1px solid var(--line); border-radius: 4px; cursor: pointer; min-height: 0; }
+.cell.selected { border: 2px solid var(--accent); }
+.cell .label { position: absolute; left: 4px; bottom: 2px; font-size: 11px; color: var(--muted);
+               font-family: ui-monospace, monospace; }
+.cell.failed .label { color: var(--error); }
+#info { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; margin: 8px 0; font-size: 12px; }
+#info dt { color: var(--muted); }
+#info dd { margin: 0; font-family: ui-monospace, monospace; word-break: break-all; }
+#info dd.bad { color: var(--error); }

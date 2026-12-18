@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "id": "aoa:mixed_boulder",
+  "family": "boulder",
+  "shape": "rounded",
+  "parameters": { "fractured": true },
+  "materials": { "mass": "bed", "vein": "vein" }
+}
