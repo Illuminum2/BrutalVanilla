@@ -5,11 +5,15 @@
 // transparent. The painting is a sketch that goes with the next note on these texels: the reviewer's proposal,
 // never written into the texture. The pipeline draws its texture, then calls draw() for the marks on top.
 //
-//   const painter = flatPaint({ canvas, size: 16, host, onNote(cells, paint, e), onChange, sample(x, y) })
+//   const painter = flatPaint({ canvas, size: 16, host, onNote(cells, paint, e), onChange, sample(x, y), cellAt(e) })
+//                                    cellAt: the texel under a pointer event, [x, y] or null, where the canvas is
+//                                    not one flat square of texels (a block's faces in 3D); a null press is left
+//                                    to the pipeline
 //   painter.draw(ctx, cell, shown)   the paint and selection over the texture; shown: a saved note's paint
 //   painter.setRamps(first)          the ramps shown first in the palette (the texture's own), [{name, colours}]
 //   painter.reset()                  forget the paint and selection (another texture is shown)
-//   painter.take()                   the paint for a note, [{x, y, colour, ramp, step}], and forget it
+//   painter.take(keep)               the paint for a note, [{x, y, colour, ramp, step}], and forget it; keep(p):
+//                                    only the paint it passes
 
 import { TEXT, t } from "./i18n.js";
 import { el, api, setStatus } from "./helpers.js";
@@ -43,7 +47,7 @@ Object.assign(TEXT.de, {
 const TOOLS = ["note", "select", "paint", "erase"];
 const UNDO_STEPS = 100;
 
-export function flatPaint({ canvas, size, host, onNote, onChange, sample }) {
+export function flatPaint({ canvas, size, host, onNote, onChange, sample, cellAt }) {
   const fp = {
     tool: "note",
     paint: new Map(),         // "x,y" -> {x, y, colour: RRGGBB or null (transparent), ramp, step}
@@ -167,6 +171,7 @@ export function flatPaint({ canvas, size, host, onNote, onChange, sample }) {
   function changed() { render(); }
 
   function at(e) {
+    if (cellAt) return cellAt(e);
     const box = canvas.getBoundingClientRect();
     const x = Math.floor((e.clientX - box.left) / box.width * size);
     const y = Math.floor((e.clientY - box.top) / box.height * size);
@@ -204,9 +209,10 @@ export function flatPaint({ canvas, size, host, onNote, onChange, sample }) {
 
   canvas.addEventListener("pointerdown", (e) => {
     if (fp.tool === "note" || e.button !== 0) return;
+    const cell = at(e);
+    if (!cell) return;
     e.preventDefault();
     canvas.setPointerCapture(e.pointerId);
-    const cell = at(e);
     if (fp.tool === "select") {
       fp.drag = { from: cell, to: cell, mode: e.altKey ? "remove" : e.shiftKey ? "add" : "replace" };
     } else if (fp.tool === "paint" && e.altKey) {
@@ -220,6 +226,7 @@ export function flatPaint({ canvas, size, host, onNote, onChange, sample }) {
   canvas.addEventListener("pointermove", (e) => {
     if (!fp.drag) return;
     const cell = at(e);
+    if (!cell) return;
     if (fp.drag.from) {
       fp.drag.to = cell;
       onChange();
@@ -335,9 +342,9 @@ export function flatPaint({ canvas, size, host, onNote, onChange, sample }) {
       fp.history = [];
       render();
     },
-    take() {
-      const paint = [...fp.paint.values()];
-      if (paint.length) { remember(); fp.paint.clear(); render(); }
+    take(keep = () => true) {
+      const paint = [...fp.paint.values()].filter(keep);
+      if (paint.length) { remember(); for (const p of paint) fp.paint.delete(key(p.x, p.y)); render(); }
       return paint;
     },
     get painted() { return fp.paint.size > 0; },

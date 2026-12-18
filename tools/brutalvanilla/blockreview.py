@@ -47,6 +47,7 @@ class BlockApp(App):
         return _json({
             "card": card, "views": blocks.views(card),
             "textures": blocks.texture_files(self.root, self.mob_id, card) if card.get("model") in blocks.KINDS else [],
+            "size": blocks.block_size(card["model"]) if card.get("model") in blocks.KINDS else None,   # texels
             "regions": blocks.sheet_regions(card, self.mob_id, neighbours) if card.get("model") in blocks.KINDS else [],
             "jar": str(jar) if jar else None, "env": vanilla.JAR_ENV,
             "missing": [n for n in neighbours if blocks.vanilla_faces(self.root, n) is None],
@@ -70,7 +71,7 @@ class BlockApp(App):
 
     def _target(self, target) -> dict:
         """A note on texels of one of the block's textures ({kind: texel, item: the texture's name, texels, paint}),
-        as an item's on its sprite; anything else as the mob's."""
+        as an item's on its sprite, with the faces that show the texture; anything else as the mob's."""
         if not (isinstance(target, dict) and target.get("kind") == "texel"):
             return super()._target(target)
         name = target.get("item")
@@ -81,6 +82,9 @@ class BlockApp(App):
                 isinstance(c, list) and len(c) == 2 and all(isinstance(v, int) and 0 <= v < sprite.SIZE for v in c)
                 for c in texels)):
             raise ValueError(f"texels must be 1 to {sprite.SIZE * sprite.SIZE} [x, y] of the texture")
-        found = {"kind": "texel", "item": name, "texels": [list(c) for c in dict.fromkeys(map(tuple, texels))]}
+        card = blocks.read_card(self.root, self.mob_id)
+        faces = next(x["faces"] for x in blocks.texture_files(self.root, self.mob_id, card) if x["name"] == name)
+        found = {"kind": "texel", "item": name, "faces": faces,
+                 "texels": [list(c) for c in dict.fromkeys(map(tuple, texels))]}
         paint = _paint(target.get("paint"))
         return {**found, "paint": paint} if paint else found

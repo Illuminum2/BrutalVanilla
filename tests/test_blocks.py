@@ -202,6 +202,7 @@ class PageTest(BlockTest):
         block = json.loads(self.get("/api/block").body)
         self.assertEqual([(t["name"], t["faces"]) for t in block["textures"]],
                          [("test_log", ["north", "east", "south", "west"]), ("test_log_top", ["up", "down"])])
+        self.assertEqual(block["size"], [16, 16, 16])
         self.assertTrue(self.get("/textures/test_log_top.png").body.startswith(b"\x89PNG"))
         self.assertEqual(self.app.handle("GET", "/textures/stone.png", {}).status, 404)
 
@@ -212,6 +213,8 @@ class PageTest(BlockTest):
         self.assertEqual(reply.status, 201, reply.body)
         note = json.loads((self.folder("test_log") / "review" / "notes.json").read_text())["notes"][-1]
         self.assertEqual((note["target"]["item"], note["target"]["texels"], note["target"]["paint"]), ("test_log", [[3, 4], [4, 4]], paint))
+        self.assertEqual(note["target"]["faces"], ["north", "east", "south", "west"])
+        self.assertTrue(review._point_text(note).startswith("the texture test_log (north, east, south, west), texels (3, 4), (4, 4)"))
         for bad in ({**target, "item": "stone"}, {**target, "texels": [[16, 0]]}):
             reply = self.app.handle("POST", "/api/notes", {}, json.dumps({"text": "x", "target": bad}).encode())
             self.assertEqual(reply.status, 400, bad)

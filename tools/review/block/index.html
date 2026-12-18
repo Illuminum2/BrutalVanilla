@@ -68,14 +68,23 @@
     <div id="noface" class="nomodel" hidden><p><span class="spinner"></span> <span data-i18n="no_face">No textures yet. This page shows them as soon as the agent builds them.</span></p></div>
     <div id="facearea" class="facearea">
       <div class="facebig">
-        <div class="toggles facetoggles">
-          <button type="button" id="facegrid" class="toggle" aria-pressed="true" data-i18n="grid">Texel grid</button>
+        <div class="facetools">
+          <div class="toggles facetoggles">
+            <button type="button" id="facegrid" class="toggle" aria-pressed="true" data-i18n="grid">Texel grid</button>
+            <button type="button" id="facesheet" class="toggle" aria-pressed="false" data-i18n="sheet">Texture sheet</button>
+          </div>
+          <div class="toggles facetoggles" id="faceturns">
+            <button type="button" id="faceleft" class="toggle" data-i18n-title="face_turn_left" title="Turn left">⟲ 90°</button>
+            <button type="button" id="faceright" class="toggle" data-i18n-title="face_turn_right" title="Turn right">90° ⟳</button>
+            <button type="button" id="faceup" class="toggle" data-i18n-title="face_tilt_up" title="See more of the top">▲</button>
+            <button type="button" id="facedown" class="toggle" data-i18n-title="face_tilt_down" title="See more of the bottom">▼</button>
+          </div>
         </div>
+        <p id="faceflat" class="muted" hidden data-i18n="face_flat">This kind of block is shown as its texture sheet only.</p>
         <div id="facestage" class="flatpaint">
-          <canvas id="facecanvas" class="facecanvas" width="512" height="512"></canvas>
+          <canvas id="facecanvas" class="facecanvas" width="640" height="560"></canvas>
         </div>
-        <p id="facecaption" class="facecaption"></p>
-        <p class="muted" data-i18n="face_hint">Click a texel to write a note on it; Shift+click adds more texels. Select, paint and erase sketch a change to go with a note.</p>
+        <p class="muted" id="facehint"></p>
       </div>
       <div class="faceside">
         <h3 data-i18n="face_textures">The block's textures</h3>

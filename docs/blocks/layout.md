@@ -59,9 +59,12 @@ python tools/assets.py review fir_log    # the review page
 ## The review page
 
 Three tabs: **Concept** (the card, the colour roles, what each part of the
-texture sheet is, concept.md), **Texture** (each of the block's textures flat
-and large, with the same note, select, paint and erase tools as an item's
-sprite, and the texture tiled three by three; it needs no WebGL) and **Placed**
+texture sheet is, concept.md), **Texture** (the block in 3D, turned by dragging
+or by the turn buttons, with the same note, select, paint and erase tools as
+an item's sprite on its faces; the Texture sheet toggle shows every texture
+flat instead, with the same sketch; beside it the texture tiled three by
+three; drawn on a 2D canvas, so it needs no WebGL; a cross shows the sheet
+only) and **Placed**
 (the chosen built view; the view picker is in the header, and any other view
 can be shown beside it, with the 3D sketch tools where the browser has WebGL;
 without it the placed tab shows the server's render and says so). The placed tab opens as soon as the textures are

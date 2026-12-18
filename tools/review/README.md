@@ -49,6 +49,15 @@ item/               the item pipeline
                     across folders, the vanilla neighbours, notes on texels
   concept.js        the concept tab
   item.css          the look of the item's parts
+block/              the block pipeline (its page is block/index.html)
+  main.js           the entry: hands the core what is the block's own, loads the block, watches it
+  texts.js          the block's texts
+  stages.js         the stages as tabs (concept, texture, placed), restoring what a note was written on
+  faces.js          the texture tab: the block turned on a 2D canvas (no WebGL needed) or its textures flat as a
+                    sheet, one sketch on both with the flat painter (core/flatpaint.js), notes on texels
+  views.js          the built views (a wall, a floor, beside vanilla blocks ...) on the placed tab
+  concept.js        the concept tab
+  block.css         the look of the block's parts
 ```
 
 The modules import each other by name. A module's own setup at load

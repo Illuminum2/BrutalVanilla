@@ -1178,7 +1178,9 @@ def _texel_text(target: dict) -> str:
     else:
         xs, ys = [x for x, _ in texels], [y for _, y in texels]
         where = f"{len(texels)} within ({min(xs)}, {min(ys)}) to ({max(xs)}, {max(ys)})"
-    text = (f"the sprite of {target['item']}, texel" + ("s " if len(texels) > 1 else " ") + where
+    of = (f"the texture {target['item']} ({', '.join(target['faces'])})" if target.get("faces")   # a block's
+          else f"the sprite of {target['item']}")
+    text = (of + ", texel" + ("s " if len(texels) > 1 else " ") + where
             + " (x from the left, y from the top)")
     paint = target.get("paint") or []
     if paint:
