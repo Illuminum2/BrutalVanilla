@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Objects review</title>
+  <link rel="stylesheet" href="objects.css">
+  <script type="module" src="main.js"></script>
+</head>
+<body>
+  <header>
+    <h1 data-t="title">Objects</h1>
+    <label><span data-t="definition">Definition</span> <select id="definition"></select></label>
+    <label><span data-t="age">Age</span>
+      <select id="age">
+        <option value="0.25" data-t="age_young">young (0.25)</option>
+        <option value="0.65" data-t="age_mature" selected>mature (0.65)</option>
+        <option value="1.0" data-t="age_old">old (1.0)</option>
+      </select>
+    </label>
+    <label><span data-t="count">Count</span> <input id="count" type="number" min="1" max="64" value="9"></label>
+    <button type="button" id="regenerate" data-t="regenerate">Regenerate</button>
+    <span id="status"></span>
+    <span class="lang"><button type="button" id="lang-en">EN</button><button type="button" id="lang-de">DE</button></span>
+  </header>
+  <main>
+    <section id="grid" class="view"></section>
+    <aside>
+      <h2 data-t="selected">Selected</h2>
+      <div id="detail" class="view"></div>
+      <dl id="info"></dl>
+      <h2 data-t="blocks">Blocks</h2>
+      <div id="blocks" class="view"></div>
+    </aside>
+  </main>
+  <footer data-t="hint">Drag to turn · scroll to zoom · click an object to replay it</footer>
+</body>
+</html>
