@@ -17,12 +17,12 @@ import java.util.Map;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 
-/** The rainforest shape with the jungle tree: sizes by age, kept trunk and limbs, carried foliage, a data variant. */
+/** The rainforest shape with the kapok: sizes by age, kept trunk and limbs, carried foliage; cacao as a data variant. */
 class RainforestTest {
-	private static final String JUNGLE = "aoa:jungle_tree";
-	private static final String UNDERSTORY = "aoa:jungle_understory";
-	/** The jungle tree's {@code trunk.thick_from}: limbs keep their start on either side of it, not across it. */
-	private static final double THICK_FROM = 0.8;
+	private static final String KAPOK = "aoa:kapok";
+	private static final String CACAO = "aoa:cacao";
+	/** The kapok's {@code trunk.thick_from}: limbs keep their start on either side of it, not across it. */
+	private static final double THICK_FROM = 0.95;
 	private static final long SEED = 482917362L;
 	private static final long[] SEEDS = {SEED, 1, 2, 3, 42, -7, 9007199254740993L, Long.MIN_VALUE, Long.MAX_VALUE};
 	private static final double[] AGES = {0.1, 0.25, 0.45, 0.65, 0.85, 1.0};
@@ -30,8 +30,8 @@ class RainforestTest {
 
 	@Test
 	void replays() {
-		Examples.checkReplayAges(JUNGLE, SEED);
-		Examples.checkReplayAges(UNDERSTORY, SEED);
+		Examples.checkReplayAges(KAPOK, SEED);
+		Examples.checkReplayAges(CACAO, SEED);
 	}
 
 	@Test
@@ -53,23 +53,32 @@ class RainforestTest {
 	}
 
 	@Test
-	void finsShowFromMidLifeAndOnlyOldTreesGetAThickTrunk() {
+	void finsShowFromMidLifeAndOnlySomeOldTreesGetAThickTrunk() {
+		int thick = 0;
 		for (long seed : SEEDS) {
 			GeneratedObject young = tree(seed, 0.45, Map.of());
 			assertFalse(hasRole(young, "root"), "young roots, seed " + seed);
 			GeneratedObject mature = tree(seed, 0.65, Map.of());
 			assertEquals(1, logsAt(mature, 1), "mature trunk at y = 1, seed " + seed);
-			assertEquals(2, mature.tree().branches().stream().filter(b -> b.id().startsWith("root")).count(),
-					"mature fins, seed " + seed);
+			assertTrue(fins(mature) >= 2, "mature fins, seed " + seed);
 			assertTrue(mature.blocks().stream().anyMatch(b -> b.role().equals("root") && b.y() == 1),
 					"mature fins rise against the trunk, seed " + seed);
+			GeneratedObject aged = tree(seed, 0.85, Map.of());
+			assertEquals(1, logsAt(aged, 1), "trunk at 0.85, seed " + seed);
+			assertEquals(4L, fins(aged), "fins at 0.85, seed " + seed);
+			assertTrue(aged.blocks().stream().anyMatch(b -> b.role().equals("root") && b.y() == 3),
+					"fins at 0.85 at least four high, seed " + seed);
 			GeneratedObject old = tree(seed, 1.0, Map.of());
-			assertEquals(4, logsAt(old, 1), "old trunk at y = 1, seed " + seed);
-			assertEquals(4, logsAt(old, old.measures().get("crown_base")), "old trunk at the crown base, seed "
-					+ seed);
-			assertTrue(old.tree().branches().stream().filter(b -> b.id().startsWith("root")).count() >= 3,
-					"old fins, seed " + seed);
+			long trunk = logsAt(old, 1);
+			assertTrue(trunk == 1 || trunk == 4, "old trunk at y = 1, seed " + seed);
+			if (trunk == 4) {
+				thick++;
+				assertEquals(4, logsAt(old, old.measures().get("crown_base")), "old thick trunk at the crown base, "
+						+ "seed " + seed);
+			}
+			assertEquals(4L, fins(old), "old fins, seed " + seed);
 		}
+		assertTrue(thick > 0 && thick < SEEDS.length, "thick old trunks " + thick);
 	}
 
 	@Test
@@ -166,42 +175,36 @@ class RainforestTest {
 	}
 
 	@Test
-	void theUnderstoryTreeIsASlenderLeaningTreeByData() {
-		int leaning = 0;
+	void theCacaoIsALowSpreadingTreeByDataWithNoBareLimbOnTop() {
 		for (long seed : SEEDS) {
-			GeneratedObject tree = BUNDLED.generate(new GenerationRequest(UNDERSTORY, seed, 1.0, Map.of(),
+			GeneratedObject tree = BUNDLED.generate(new GenerationRequest(CACAO, seed, 1.0, Map.of(),
 					Form.STANDING, null));
-			assertTrue(between(tree.measures().get("height"), 8, 12), "height, seed " + seed);
-			assertTrue(between(tree.measures().get("width"), 4, 8), "width, seed " + seed);
+			assertTrue(between(tree.measures().get("height"), 6, 9), "height, seed " + seed);
+			assertTrue(between(tree.measures().get("width"), 7, 11), "width, seed " + seed);
+			assertTrue(tree.measures().get("crown_base") <= 3, "the stem forks low, seed " + seed);
 			assertEquals(1, logsAt(tree, 0), "seed " + seed);
 			assertFalse(hasRole(tree, "root"), "seed " + seed);
-			for (Block branch : tree.blocks()) {
-				assertTrue(!branch.role().equals("branch") || tree.blocks().stream().anyMatch(b -> b.role().equals(
-						"foliage") && b.x() == branch.x() && b.z() == branch.z() && b.y() > branch.y()),
-						"bare branch " + branch + ", seed " + seed);
-			}
-			int top = tree.measures().get("height") - 2;
-			if (tree.blocks().stream().anyMatch(b -> b.y() == top && b.role().equals("wood") && b.x() != 0
-					|| b.y() == top && b.role().equals("wood") && b.z() != 0)) {
-				leaning++;
+			for (Block wood : tree.blocks()) {
+				assertTrue(wood.role().equals("foliage") || wood.role().equals("root") || tree.blocks().stream()
+						.anyMatch(b -> b.role().equals("foliage") && b.x() == wood.x() && b.z() == wood.z()
+								&& b.y() > wood.y()), "bare wood " + wood + ", seed " + seed);
 			}
 		}
-		assertTrue(leaning >= SEEDS.length / 2, "leaning trees " + leaning);
 	}
 
 	@Test
 	void parametersAreCheckedWithTheirPaths() {
-		JsonObject json = jungle();
+		JsonObject json = kapok();
 		json.getAsJsonObject("parameters").getAsJsonObject("crown").getAsJsonObject("stands").remove("open");
 		ObjectException e = assertThrows(ObjectException.class, () -> DefinitionReader.read(json, ""));
 		assertEquals("parameters.crown.stands.open", e.path());
 
-		JsonObject extra = jungle();
+		JsonObject extra = kapok();
 		extra.getAsJsonObject("parameters").getAsJsonObject("limbs").addProperty("spin", 1);
 		e = assertThrows(ObjectException.class, () -> DefinitionReader.read(extra, ""));
 		assertEquals(ObjectException.INVALID_DEFINITION, e.code());
 
-		JsonObject reach = jungle();
+		JsonObject reach = kapok();
 		reach.getAsJsonObject("parameters").getAsJsonObject("limbs").add("reach", JsonParser.parseString("[1, 0.5]"));
 		e = assertThrows(ObjectException.class, () -> DefinitionReader.read(reach, ""));
 		assertEquals("parameters.limbs.reach", e.path());
@@ -209,17 +212,21 @@ class RainforestTest {
 
 	@Test
 	void theFallenFormWorks() {
-		GeneratedObject log = BUNDLED.generate(new GenerationRequest(JUNGLE, SEED, null, Map.of(), Form.FALLEN, null));
+		GeneratedObject log = BUNDLED.generate(new GenerationRequest(KAPOK, SEED, null, Map.of(), Form.FALLEN, null));
 		assertFalse(log.blocks().isEmpty());
 	}
 
 	private static GeneratedObject tree(long seed, double age, Map<String, String> environment) {
-		return BUNDLED.generate(new GenerationRequest(JUNGLE, seed, age, environment, Form.STANDING, null));
+		return BUNDLED.generate(new GenerationRequest(KAPOK, seed, age, environment, Form.STANDING, null));
 	}
 
-	private static JsonObject jungle() {
-		var stream = RainforestTest.class.getResourceAsStream("/brutalvanilla/objects/definitions/jungle_tree.json");
+	private static JsonObject kapok() {
+		var stream = RainforestTest.class.getResourceAsStream("/brutalvanilla/objects/definitions/kapok.json");
 		return JsonParser.parseReader(new InputStreamReader(stream, StandardCharsets.UTF_8)).getAsJsonObject();
+	}
+
+	private static long fins(GeneratedObject tree) {
+		return tree.tree().branches().stream().filter(b -> b.id().startsWith("root")).count();
 	}
 
 	private static boolean between(int value, int min, int max) {

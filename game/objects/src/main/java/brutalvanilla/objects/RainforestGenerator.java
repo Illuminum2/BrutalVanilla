@@ -44,6 +44,8 @@ final class RainforestGenerator {
 	/** The chance a column near the rim hangs one or two blocks lower, and how near the rim it must be. */
 	private static final double HANG = 0.3;
 	private static final double HANG_FILL = 0.25;
+	/** No leaf hangs lower than this, so a low crown's rim stops short of the ground. */
+	private static final int LOWEST_LEAF = 1;
 	/** The trunk's sides in turn around the compass, for fins that point different ways. */
 	private static final Face[] AROUND = {Face.NORTH, Face.EAST, Face.SOUTH, Face.WEST};
 	/** A fin's size when it first shows, as a share of its full size. */
@@ -74,13 +76,14 @@ final class RainforestGenerator {
 		int oldHeight = (int) Math.max(1, Math.round(p.height().at(1) * heightScale));
 		int oldCrownBase = (int) Math.max(p.limbStart(),
 				Math.round(oldHeight * (1 - p.crownDepth().at(1) * depthFactor)));
-		boolean thick = p.thickFrom() != null && age >= p.thickFrom();
+		boolean thick = p.thickFrom() != null && age >= p.thickFrom()
+				&& Rng.of(seed, "thick").nextDouble() < p.thickChance();
 		Builder b = new Builder(definition, seed, trunk(seed, p, top),
 				thick ? Math.min(top - THICK_BELOW_TOP, oldCrownBase + THICK_INTO_CROWN) : -1);
 		b.trunk(top, height);
 		if (p.buttresses() != null && age >= p.buttresses().fromAge()) {
 			RainforestParameters.Buttresses fins = p.buttresses();
-			double t = fins.fromAge() >= 1 ? 1 : (age - fins.fromAge()) / (1 - fins.fromAge());
+			double t = fins.fullAge() <= fins.fromAge() ? 1 : (age - fins.fromAge()) / (fins.fullAge() - fins.fromAge());
 			b.buttresses(fins, Math.clamp(t, 0.0, 1.0));
 		}
 
@@ -301,8 +304,8 @@ final class RainforestGenerator {
 
 		/**
 		 * Root fins: plates one block thick, each running straight out from the foot to its own side of the
-		 * compass, falling from their height at the trunk to one block at the tip. The first two show small, on
-		 * opposite sides; as {@code grown} goes from 0 to 1 they reach full size and the others join them.
+		 * compass, falling in steps from their height at the trunk to one block at the tip. The first two show
+		 * small, on neighbouring sides; as {@code grown} goes from 0 to 1 they reach full size and the others join them.
 		 */
 		void buttresses(RainforestParameters.Buttresses fins, double grown) {
 			Rng rng = Rng.of(seed, "buttresses");
@@ -505,7 +508,7 @@ final class RainforestGenerator {
 							bottom = Math.min(bottom, tops[ni][nk]);
 						}
 					}
-					for (int y = bottom; y <= tops[i][k]; y++) {
+					for (int y = Math.max(bottom, LOWEST_LEAF); y <= tops[i][k]; y++) {
 						cells.add(new Cell(minX + i, y, minZ + k, owners[i][k]));
 						volume.add(Geometry.key(minX + i, y, minZ + k));
 					}
