@@ -86,11 +86,13 @@ SLAM = Pose(
     ear_right=rot(-20), ear_left=rot(-20),
 )
 # Eating: the front low and the forepaws forward, pinning the food between them; the head down
-# to it. The paws reach the ground through the legs' sockets (Timeline ground=True).
+# to it. The paws reach the ground through the legs' sockets (Timeline ground=True). The reach comes
+# from the front dipping; the head turns about its top back edge, kept inside the chest, so no
+# notch opens between neck and body, not at the tears' turns to the side either (#385).
 EATING = Pose(
-    body=rot(-3, about=HIND_HIPS),
-    head=rot(-40) + pos(0, -1.5, -2.5),
-    front_leg_right=rot(8), front_leg_left=rot(8),
+    body=rot(-12, about=HIND_HIPS),
+    head=rot(-20, about=(0, 17, -11)) + pos(0, -0.7, -0.5),
+    front_leg_right=rot(12) + pos(0, 0, 0.5), front_leg_left=rot(12) + pos(0, 0, 0.5),   # clear of the skull
     ear_right=rot(-6), ear_left=rot(-6), ruff=rot(20),
 )
 # Sleep (behaviour.md): on the belly, the forelegs folded forward and the hind legs stretched
