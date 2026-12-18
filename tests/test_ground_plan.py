@@ -111,10 +111,36 @@ class GroundPlanTests(unittest.TestCase):
                     self.assertRaisesRegex(ValueError, f"european_rabbit/behaviour.toml behaviours.{key}: "):
                 self.compiled_with("european_rabbit", behaviour, changes)
 
-    def test_competing_feeds_still_reject_the_plan(self):
-        """Nobody has decided which of two feeds wins, so a moose is not run on the first one alone."""
-        with self.assertRaisesRegex(ValueError, "moose/behaviour.toml behaviours.graze_low.template: only one feed"):
-            ground_plan.compile_plan(ROOT, "moose")
+    def test_several_plain_feeds_compile_in_plan_order(self):
+        """Owner, #375: the routine picks the highest passed threshold, the first in plan order on ties."""
+        routines, deferred = ground_plan.compile_plan(ROOT, "moose")
+        self.assertEqual(
+            'List.of(new Feed(new Action("graze", "browse", new Duration(80, 400)), 0.3, 1.1F, '
+            'new GroundFood.Source("browse", Set.of("ground", "tree")), '
+            'new GroundFood(List.of(new GroundFood.Diet("browse", null)))), '
+            'new Feed(new Action("graze_low", "graze", new Duration(80, 400)), 0.5, 0F, '
+            'new GroundFood.Source("grass", Set.of("ground")), '
+            'new GroundFood(List.of(new GroundFood.Diet("grass", null)))))', routines["feed"])
+        self.assertIn("wade_feed (starts.season: only plain hunger feeds run)", deferred)
+        # Equal thresholds keep the plan's order, which then decides.
+        routines, _ = self.compiled_with("moose", "graze_low", {"starts": {"hunger_above": 0.3}})
+        self.assertLess(routines["feed"].index('"graze", "browse"'), routines["feed"].index('"graze_low", "graze"'))
+
+    def test_one_feed_is_a_list_of_one(self):
+        routines, _ = ground_plan.compile_plan(ROOT, "cattle")
+        self.assertTrue(routines["feed"].startswith("List.of(new Feed("))
+        self.assertEqual(1, routines["feed"].count("new Feed("))
+
+    def test_every_feed_must_run_or_the_plan_is_refused(self):
+        """A second feed is never dropped in silence: its own key names why it cannot run."""
+        for mob, behaviour, changes, text in [
+            ("moose", "graze_low", {"starts": {"all": [{"hunger_above": 0.5}, {"now_and_then": 2}]}},
+             "graze_low.starts: expected hunger_above"),
+            ("moose", "graze_low", {"source": "water_plants"}, "graze_low.source: water_plants only in shallows"),
+            ("moose", "graze_low", {"range": -1}, "graze_low.range: expected a positive number"),
+        ]:
+            with self.subTest(text=text), self.assertRaisesRegex(ValueError, f"{mob}/behaviour.toml behaviours.{text}"):
+                self.compiled_with(mob, behaviour, changes)
 
     def test_a_gated_feed_is_deferred_while_a_plain_feed_runs(self):
         """Owner, #375: a feed waiting for a season, a time or another behaviour does not hold back the plain one."""

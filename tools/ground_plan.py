@@ -230,7 +230,7 @@ def compile_plan(root, mob):
             runs = "only plain hunger feeds run" if kind == "feed" else f"only the basic {kind} runs"
             deferred.append(f"{name} (starts.{gates[0]}: {runs})")
             continue
-        require(kind not in routines, "template", f"only one {kind} supported")
+        require(kind == "feed" or kind not in routines, "template", f"only one {kind} supported")
         defaults = vocab.templates[kind]["numbers"]
         common = ["template", "starts"]
         if kind == "wander":
@@ -303,7 +303,11 @@ def compile_plan(root, mob):
                 # A pastime is optional: one that cannot run is named, and does not hold back feeding and rest.
                 deferred.append(f"{name} ({str(error).split(f'{key}.', 1)[1]})")
                 continue
-        routines[kind] = value
+        if kind == "feed":
+            # In plan order, which breaks ties between equal thresholds (GroundPlan.feedFor).
+            routines.setdefault(kind, []).append(value)
+        else:
+            routines[kind] = value
 
     for kind in ("wander", "feed", "rest"):
         if kind not in routines and kind in gated:
@@ -311,6 +315,7 @@ def compile_plan(root, mob):
             raise ValueError(f"mobs/{mob}/behaviour.toml {gated[kind]}: no {basic} runs while it waits")
         if kind not in routines:
             raise ValueError(f"mobs/{mob}/behaviour.toml: missing {kind} routine")
+    routines["feed"] = f"List.of({', '.join(routines['feed'])})"
     if threat:
         key = "behaviours"
         require("alert" in threat, "alert", "warn and defend need an alert")
