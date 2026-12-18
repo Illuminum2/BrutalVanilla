@@ -1,13 +1,557 @@
 package brutalvanilla.objects;
 
-/** Rainforest trees ({@code tree}, {@code rainforest}): a placeholder until the shape is built. */
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * Rainforest trees ({@code tree}, {@code rainforest}): a tall bare bole under a high, flat crown. Limb tiers are
+ * anchored to trunk heights from the base and drawn once per seed and tier, like the conifer's; the crown base rises
+ * with age, so the old tree has shed its lowest limbs. Each limb climbs out from the trunk, flattens at an elbow and
+ * ends near the crown top; long limbs may fork. The leaf pads at the limb tips, the elbows of long limbs and the trunk
+ * top fuse into one canopy, deep where they overlap and thin at a ragged rim. Old trees grow root fins and, for
+ * giants, a flared 2x2 foot.
+ */
 final class RainforestGenerator {
+	/** Turn between successive tiers: the golden angle, so limbs spiral without lining up. */
+	private static final double GOLDEN = Math.PI * (3 - 2.23606797749979);
+	/** How far a tier strays from the golden turn, in radians. */
+	private static final double STAGGER = 0.35;
+	/** How far a limb strays from its slot's angle, in slots. */
+	private static final double JITTER = 0.12;
+	/** Where a limb flattens: its share of the reach and of the rise. */
+	private static final double ELBOW_OUT = 0.45;
+	private static final double ELBOW_UP = 0.7;
+	/** Limbs at least this long may fork or carry an elbow pad. */
+	private static final double LONG = 4;
+	/** The angle between a fork's tips, in radians. */
+	private static final double FORK = 0.65;
+	/** The radius of the pad on the trunk top as a share of the crown radius, so the limbs' pads fuse around it. */
+	private static final double CORE = 0.5;
+	/** How far a pad's leaves reach, as a share of its radius, so that neighbouring pads fuse. */
+	private static final double FUSE = 1.5;
+	/** The pads' summed weight at the canopy's rim and where it is at its full depth. */
+	private static final double EDGE = 0.12;
+	private static final double FULL = 0.7;
+	/** How many blocks the canopy's top rises over its pads where it is at its full depth. */
+	private static final double LIFT = 1;
+	/** The chance a canopy column rises one block above its neighbours. */
+	private static final double BUMP = 0.15;
+	/** The chance a column near the rim hangs one or two blocks lower, and how near the rim it must be. */
+	private static final double HANG = 0.3;
+	private static final double HANG_FILL = 0.25;
+	/** The trunk's sides in turn around the compass, for fins that point different ways. */
+	private static final Face[] AROUND = {Face.NORTH, Face.EAST, Face.SOUTH, Face.WEST};
+
 	private RainforestGenerator() {
 	}
 
 	static GeneratedObject generate(Definition definition, RainforestParameters p, GenerationRequest request,
 			double age) {
-		throw new ObjectException(ObjectException.UNSUPPORTED_SHAPE, "shape not built yet: tree/rainforest",
-				"definition");
+		long seed = request.seed();
+		double depthFactor = p.stands().get(stand(p, request));
+		Rng proportions = Rng.of(seed, "proportions");
+		double heightScale = proportions.range(0.9, 1.1);
+		double radiusScale = proportions.range(0.9, 1.1);
+		int height = (int) Math.max(1, Math.round(p.height().at(age) * heightScale));
+		double radius = p.radius().at(age) * radiusScale;
+		double grown = Math.clamp(radius / Math.max(0.5, p.radius().at(1) * radiusScale), 0.0, 1.0);
+		double padRadius = p.padRadius().min() + (p.padRadius().max() - p.padRadius().min()) * grown;
+		int top = height - 2;
+		int crownBase = (int) Math.max(p.limbStart(), Math.round(height * (1 - p.crownDepth().at(age) * depthFactor)));
+
+		Builder b = new Builder(definition, seed, trunk(seed, p, top));
+		b.trunk(top, height);
+		if (p.bole() != null && age >= p.bole().fromAge()) {
+			b.bole(Rng.of(seed, "bole").range(p.bole().height()));
+		}
+		if (p.buttresses() != null && age >= p.buttresses().fromAge()) {
+			RainforestParameters.Buttresses fins = p.buttresses();
+			double t = fins.fromAge() >= 1 ? 1 : (age - fins.fromAge()) / (1 - fins.fromAge());
+			b.buttresses(fins, Math.clamp(t, 0.0, 1.0));
+		}
+
+		Rng crown = Rng.of(seed, "crown");
+		double asymmetry = crown.range(p.asymmetry());
+		double heavySide = crown.nextDouble() * TreeGenerator.TAU;
+		double rotation = crown.nextDouble() * TreeGenerator.TAU;
+		List<Limb> limbs = new ArrayList<>();
+		int y = p.limbStart();
+		for (int tier = 0; y < top; tier++) {
+			Rng tierRng = Rng.of(seed, "tier", tier);
+			int count = tierRng.range(p.perTier());
+			int spacing = tierRng.range(p.tierSpacing());
+			rotation += GOLDEN + tierRng.range(-STAGGER, STAGGER);
+			if (y >= crownBase) {
+				double level = (double) (y - crownBase) / Math.max(1, top - crownBase);
+				for (int slot = 0; slot < count; slot++) {
+					Rng limbRng = Rng.of(seed, "limb", tier, slot);
+					double angle = rotation + (slot + limbRng.range(-JITTER, JITTER)) * TreeGenerator.TAU / count;
+					double reach = radius * limbRng.range(p.reach()) * p.profile().at(level)
+							* (1 + asymmetry * StrictMath.cos(angle - heavySide));
+					boolean lower = limbRng.chance(0.5);
+					boolean fork = limbRng.chance(p.forkChance());
+					double forkSide = limbRng.chance(0.5) ? 1 : -1;
+					double padJitter = limbRng.range(-0.3, 0.3);
+					int tipY = Math.max(y, top - (int) Math.round(p.dome() * reach) - (lower ? 1 : 0));
+					limbs.add(new Limb("b" + tier + "." + slot, y, angle, reach, tipY,
+							fork ? angle + forkSide * FORK : Double.NaN, padRadius + padJitter));
+				}
+			}
+			y += spacing;
+		}
+
+		List<Branch> branches = new ArrayList<>();
+		for (Limb limb : limbs) {
+			b.limbStart(limb);
+		}
+		for (Limb limb : limbs) {
+			b.limbWood(limb);
+		}
+		List<Pad> pads = new ArrayList<>();
+		if (top >= 0) {
+			int[] cell = b.trunkAt(top);
+			pads.add(new Pad(cell[0] + 0.5, top + 0.5, cell[1] + 0.5, Math.max(padRadius * 0.9, radius * CORE),
+					TreeGenerator.TRUNK, b.trunkBlocks));
+		}
+		for (Limb limb : limbs) {
+			pads.addAll(limb.pads(p.innerPad()));
+		}
+		b.canopy(pads, p);
+		branches.add(new Branch(TreeGenerator.TRUNK, null, List.copyOf(b.trunkBlocks)));
+		branches.addAll(b.roots);
+		for (Limb limb : limbs) {
+			branches.add(new Branch(limb.id, TreeGenerator.TRUNK, List.copyOf(limb.blocks)));
+		}
+
+		Map<String, Integer> measures = b.geometry.measures();
+		measures.put("crown_base", crownBase);
+		return new GeneratedObject(request, b.geometry.blocks(), new TreeStructure(branches, b.foliage.stream()
+				.sorted().toList()), b.geometry.attachments(), null, Geometry.frozen(measures));
+	}
+
+	/** The stand the environment names, {@code open} if none. */
+	private static String stand(RainforestParameters p, GenerationRequest request) {
+		for (String key : request.environment().keySet()) {
+			if (!key.equals(TreeGenerator.STAND)) {
+				throw new ObjectException(ObjectException.INVALID_ENVIRONMENT, "a rainforest tree reads only "
+						+ TreeGenerator.STAND + " from the environment", Fields.at("environment", key));
+			}
+		}
+		String stand = request.environment().getOrDefault(TreeGenerator.STAND, RainforestParameters.OPEN);
+		if (!p.stands().containsKey(stand)) {
+			throw new ObjectException(ObjectException.INVALID_ENVIRONMENT, "unknown stand " + stand + "; stands: "
+					+ p.stands().keySet().stream().sorted().toList(), Fields.at("environment", TreeGenerator.STAND));
+		}
+		return stand;
+	}
+
+	/** The trunk's column at each height: a seed's lean drifts it sideways with height, never with age. */
+	private static int[][] trunk(long seed, RainforestParameters p, int top) {
+		Rng lean = Rng.of(seed, "lean");
+		double amount = lean.range(p.lean());
+		double direction = lean.nextDouble() * TreeGenerator.TAU;
+		int[][] cells = new int[Math.max(1, top + 1)][];
+		for (int y = 0; y < cells.length; y++) {
+			cells[y] = new int[] {(int) Math.round(StrictMath.cos(direction) * amount * y),
+					(int) Math.round(StrictMath.sin(direction) * amount * y)};
+		}
+		return cells;
+	}
+
+	/** A main limb: where it leaves the trunk, where it reaches, and its blocks as they are placed. */
+	private static final class Limb {
+		final String id;
+		final int y;
+		final double angle;
+		final double reach;
+		final int tipY;
+		/** The fork's second direction, NaN for none. */
+		final double forkAngle;
+		final double padRadius;
+		final List<Integer> blocks = new ArrayList<>();
+		/** The points of its path: its first log, elbow, tip and, for a fork, its second tip; null if it has no room. */
+		double[][] points;
+
+		Limb(String id, int y, double angle, double reach, int tipY, double forkAngle, double padRadius) {
+			this.id = id;
+			this.y = y;
+			this.angle = angle;
+			this.reach = reach;
+			this.tipY = tipY;
+			this.forkAngle = reach >= LONG ? forkAngle : Double.NaN;
+			this.padRadius = padRadius;
+		}
+
+		boolean shows() {
+			return reach >= 1 && points != null;
+		}
+
+		/** The pads it carries: at the tips and, for a long limb, at the elbow. */
+		List<Pad> pads(double innerPad) {
+			List<Pad> pads = new ArrayList<>();
+			if (!shows()) {
+				return pads;
+			}
+			pads.add(pad(points[2], padRadius));
+			if (points.length > 3) {
+				pads.add(pad(points[3], padRadius * 0.85));
+			}
+			if (innerPad > 0 && reach >= LONG + 1 && points[1][1] <= tipY - 2) {
+				pads.add(pad(points[1], padRadius * innerPad));
+			}
+			return pads;
+		}
+
+		private Pad pad(double[] point, double radius) {
+			return new Pad(point[0], point[1], point[2], radius, id, blocks);
+		}
+	}
+
+	/** A leaf pad: its centre, its radius, and the branch whose leaves it holds. */
+	private record Pad(double x, double y, double z, double radius, String branch, List<Integer> blocks) {
+	}
+
+	/** A canopy cell before it is placed, with the pad that holds it. */
+	private record Cell(int x, int y, int z, Pad pad) {
+	}
+
+	/** Places the blocks of one tree. */
+	private static final class Builder {
+		final Geometry geometry = new Geometry();
+		final List<Integer> trunkBlocks = new ArrayList<>();
+		final List<Integer> foliage = new ArrayList<>();
+		final List<Branch> roots = new ArrayList<>();
+		private final Definition definition;
+		private final long seed;
+		private final int[][] column;
+		/** The trunk's footprint at the ground, for the root fins. */
+		private final List<int[]> base = new ArrayList<>();
+
+		Builder(Definition definition, long seed, int[][] column) {
+			this.definition = definition;
+			this.seed = seed;
+			this.column = column;
+		}
+
+		int[] trunkAt(int y) {
+			return column[Math.clamp(y, 0, column.length - 1)];
+		}
+
+		void trunk(int top, int height) {
+			if (top < 0) {
+				// A shoot: leaves only.
+				for (int y = 0; y < height; y++) {
+					leaf(TreeGenerator.TRUNK, 0, y, 0, trunkBlocks);
+				}
+				return;
+			}
+			base.add(trunkAt(0));
+			for (int y = 0; y <= top; y++) {
+				int[] cell = trunkAt(y);
+				int[] below = trunkAt(y - 1);
+				if (y > 0 && (cell[0] != below[0] || cell[1] != below[1])) {
+					// A lean step: the log above the old cell, then sideways one axis at a time.
+					log(TreeGenerator.TRUNK, below[0], y, below[1], Orientation.Y, trunkBlocks);
+					log(TreeGenerator.TRUNK, cell[0], y, below[1], Orientation.Y, trunkBlocks);
+				}
+				log(TreeGenerator.TRUNK, cell[0], y, cell[1], Orientation.Y, trunkBlocks);
+			}
+		}
+
+		/**
+		 * Flares the foot to 2x2 towards a quadrant the seed picks: the two columns beside the trunk rise
+		 * {@code rise} blocks and one less, the diagonal one two, so the foot falls away outwards like the fins.
+		 */
+		void bole(int rise) {
+			Rng rng = Rng.of(seed, "bole_side");
+			int sx = rng.chance(0.5) ? 1 : -1;
+			int sz = rng.chance(0.5) ? 1 : -1;
+			boolean xTaller = rng.chance(0.5);
+			int[][] columns = {{sx, 0, xTaller ? rise : rise - 1}, {0, sz, xTaller ? rise - 1 : rise}, {sx, sz, 2}};
+			int[] foot = trunkAt(0);
+			for (int[] d : columns) {
+				base.add(new int[] {foot[0] + d[0], foot[1] + d[1]});
+				for (int y = 0; y < Math.min(Math.max(2, d[2]), column.length); y++) {
+					int[] cell = trunkAt(y);
+					log(TreeGenerator.TRUNK, cell[0] + d[0], y, cell[1] + d[1], Orientation.Y, trunkBlocks);
+				}
+			}
+		}
+
+		/**
+		 * Root fins: plates one block thick, each running straight out from the foot to its own side of the
+		 * compass, falling from their height at the trunk to one block at the tip.
+		 */
+		void buttresses(RainforestParameters.Buttresses fins, double grown) {
+			Rng rng = Rng.of(seed, "buttresses");
+			int count = rng.range(fins.count());
+			int turn = (int) (rng.nextDouble() * AROUND.length);
+			Set<Long> foot = new HashSet<>();
+			for (int[] cell : base) {
+				foot.add(Geometry.key(cell[0], 0, cell[1]));
+			}
+			for (int i = 0; i < count; i++) {
+				Rng fin = Rng.of(seed, "fin", i);
+				Face side = AROUND[(turn + (int) Math.round((double) i * AROUND.length / count)) % AROUND.length];
+				int length = (int) Math.max(1, Math.round(fin.range(fins.length()) * grown));
+				int rise = (int) Math.max(1, Math.round(fin.range(fins.height()) * grown));
+				// The foot cells that face this side; the seed picks one.
+				List<int[]> starts = new ArrayList<>();
+				for (int[] cell : base) {
+					if (!foot.contains(Geometry.key(cell[0] + side.dx, 0, cell[1] + side.dz))) {
+						starts.add(cell);
+					}
+				}
+				int[] start = starts.get((int) (fin.nextDouble() * starts.size()));
+				String id = "root" + i;
+				List<Integer> blocks = new ArrayList<>();
+				Orientation axis = side.dx != 0 ? Orientation.X : Orientation.Z;
+				for (int k = 0; k < length; k++) {
+					int x = start[0] + side.dx * (k + 1);
+					int z = start[1] + side.dz * (k + 1);
+					int h = (int) Math.max(1, Math.round(rise * (1 - (double) k / length)));
+					for (int y = 0; y < h; y++) {
+						int index = geometry.add(x, y, z, definition.role("root"), axis, id,
+								definition.role("surface"));
+						if (index >= 0) {
+							blocks.add(index);
+						}
+					}
+				}
+				roots.add(new Branch(id, TreeGenerator.TRUNK, List.copyOf(blocks)));
+			}
+		}
+
+		/**
+		 * A limb's first log and the points of its path. The first log leaves the trunk sideways at the tier's height
+		 * whatever the limb's slope, and every limb's is placed before any path, so a limb keeps its start as the
+		 * crown above it rises.
+		 */
+		void limbStart(Limb limb) {
+			int[] cell = trunkAt(limb.y);
+			double ox = cell[0] + 0.5;
+			double oz = cell[1] + 0.5;
+			double ux = StrictMath.cos(limb.angle);
+			double uz = StrictMath.sin(limb.angle);
+			// The trunk face nearest the limb's direction that a lean step or the base has not taken.
+			Face side = null;
+			for (Face face : Face.HORIZONTAL) {
+				if (!geometry.occupied(cell[0] + face.dx, limb.y, cell[1] + face.dz) && (side == null
+						|| face.dx * ux + face.dz * uz > side.dx * ux + side.dz * uz)) {
+					side = face;
+				}
+			}
+			if (side == null) {
+				// Boxed in by the trunk: the limb keeps its ID and shows nothing.
+				return;
+			}
+			int fx = cell[0] + side.dx;
+			int fz = cell[1] + side.dz;
+			double[] start = {fx + 0.5, limb.y + 0.5, fz + 0.5};
+			double[] elbow = {ox + ux * limb.reach * ELBOW_OUT, limb.y + 0.5 + (limb.tipY - limb.y) * ELBOW_UP,
+					oz + uz * limb.reach * ELBOW_OUT};
+			double[] tip = {ox + ux * limb.reach, limb.tipY + 0.5, oz + uz * limb.reach};
+			if (Double.isNaN(limb.forkAngle)) {
+				limb.points = new double[][] {start, elbow, tip};
+			} else {
+				double rest = limb.reach * (1 - ELBOW_OUT) * 0.8;
+				double[] second = {elbow[0] + StrictMath.cos(limb.forkAngle) * rest, Math.max(elbow[1], tip[1] - 1),
+						elbow[2] + StrictMath.sin(limb.forkAngle) * rest};
+				limb.points = new double[][] {start, elbow, tip, second};
+			}
+			if (limb.shows()) {
+				log(limb.id, fx, limb.y, fz, side.dx != 0 ? Orientation.X : Orientation.Z, limb.blocks,
+						definition.role("branch"));
+			}
+		}
+
+		/** A limb's logs: up and out to the elbow, then flatter to the tip, and from the elbow to a fork's tip. */
+		void limbWood(Limb limb) {
+			if (!limb.shows()) {
+				return;
+			}
+			double[][] points = limb.points;
+			segment(limb, points[0], points[1]);
+			segment(limb, points[1], points[2]);
+			if (points.length > 3) {
+				segment(limb, points[1], points[3]);
+			}
+		}
+
+		private void segment(Limb limb, double[] from, double[] to) {
+			double dx = Math.abs(to[0] - from[0]);
+			double dy = Math.abs(to[1] - from[1]);
+			double dz = Math.abs(to[2] - from[2]);
+			Orientation axis = dy >= Math.max(dx, dz) ? Orientation.Y : dx >= dz ? Orientation.X : Orientation.Z;
+			for (int[] c : line(from[0], from[1], from[2], to[0], to[1], to[2])) {
+				log(limb.id, c[0], c[1], c[2], axis, limb.blocks, definition.role("branch"));
+			}
+		}
+
+		/**
+		 * The crown's leaves: the pads fuse into one canopy. Each column under the pads is as deep as they overlap
+		 * there, thick in the middle and one leaf at the rim; its top follows the pads' heights and domes where they
+		 * overlap. The rim is ragged and hangs a block or two in places, and the thick of it has a few holes. Only
+		 * the shell is placed, and the leaves around the wood inside it, so the canopy is hollow. Every choice is
+		 * made by position, so the canopy keeps its outline as it grows.
+		 */
+		void canopy(List<Pad> pads, RainforestParameters p) {
+			int minX = Integer.MAX_VALUE;
+			int maxX = Integer.MIN_VALUE;
+			int minZ = Integer.MAX_VALUE;
+			int maxZ = Integer.MIN_VALUE;
+			for (Pad pad : pads) {
+				int reach = (int) Math.ceil(pad.radius() * FUSE);
+				minX = Math.min(minX, (int) Math.floor(pad.x()) - reach);
+				maxX = Math.max(maxX, (int) Math.floor(pad.x()) + reach);
+				minZ = Math.min(minZ, (int) Math.floor(pad.z()) - reach);
+				maxZ = Math.max(maxZ, (int) Math.floor(pad.z()) + reach);
+			}
+			int width = maxX - minX + 1;
+			int depth = maxZ - minZ + 1;
+			int[][] tops = new int[width][depth];
+			int[][] bottoms = new int[width][depth];
+			Pad[][] owners = new Pad[width][depth];
+			for (int x = minX; x <= maxX; x++) {
+				for (int z = minZ; z <= maxZ; z++) {
+					double weight = 0;
+					double height = 0;
+					double best = 0;
+					Pad owner = null;
+					for (Pad pad : pads) {
+						double share = 1 - StrictMath.hypot(x + 0.5 - pad.x(), z + 0.5 - pad.z()) / (pad.radius() * FUSE);
+						if (share <= 0) {
+							continue;
+						}
+						double w = share * share;
+						weight += w;
+						height += w * pad.y();
+						if (w > best) {
+							best = w;
+							owner = pad;
+						}
+					}
+					Rng rng = Rng.of(seed, "canopy", x, z);
+					if (owner == null || weight < EDGE * (1 + rng.range(-p.ragged(), p.ragged()))) {
+						continue;
+					}
+					double fill = Math.clamp((weight - EDGE) / (FULL - EDGE), 0.0, 1.0);
+					if (fill >= 1 && rng.chance(p.holes())) {
+						continue;
+					}
+					// The column always takes in its pads' level, where their wood ends.
+					int level = (int) Math.floor(height / weight);
+					int top = (int) Math.floor(height / weight + LIFT * fill) + (rng.chance(BUMP) ? 1 : 0);
+					int bottom = Math.min(level, top + 1 - (int) Math.max(1, Math.round(p.depth() * fill * fill)));
+					if (fill < HANG_FILL && rng.chance(HANG)) {
+						bottom -= rng.chance(0.5) ? 2 : 1;
+					}
+					tops[x - minX][z - minZ] = top;
+					bottoms[x - minX][z - minZ] = bottom;
+					owners[x - minX][z - minZ] = owner;
+				}
+			}
+			List<Cell> cells = new ArrayList<>();
+			Set<Long> volume = new HashSet<>();
+			for (int i = 0; i < width; i++) {
+				for (int k = 0; k < depth; k++) {
+					if (owners[i][k] == null) {
+						continue;
+					}
+					// Down to the top of each lower neighbour, so the columns meet face to face at a step.
+					int bottom = bottoms[i][k];
+					for (Face face : Face.HORIZONTAL) {
+						int ni = i + face.dx;
+						int nk = k + face.dz;
+						if (ni >= 0 && ni < width && nk >= 0 && nk < depth && owners[ni][nk] != null) {
+							bottom = Math.min(bottom, tops[ni][nk]);
+						}
+					}
+					for (int y = bottom; y <= tops[i][k]; y++) {
+						cells.add(new Cell(minX + i, y, minZ + k, owners[i][k]));
+						volume.add(Geometry.key(minX + i, y, minZ + k));
+					}
+				}
+			}
+			List<Cell> shell = new ArrayList<>();
+			for (Cell cell : cells) {
+				if (onShell(cell, volume)) {
+					shell.add(cell);
+				}
+			}
+			for (Cell cell : shell) {
+				leaf(cell.pad().branch(), cell.x(), cell.y(), cell.z(), cell.pad().blocks());
+			}
+		}
+
+		/** Whether a canopy cell shows: it touches the outside by a face or an edge, or touches wood by a face. */
+		private boolean onShell(Cell cell, Set<Long> volume) {
+			for (int dx = -1; dx <= 1; dx++) {
+				for (int dy = -1; dy <= 1; dy++) {
+					for (int dz = -1; dz <= 1; dz++) {
+						int steps = Math.abs(dx) + Math.abs(dy) + Math.abs(dz);
+						if (steps == 3) {
+							continue;
+						}
+						int x = cell.x() + dx;
+						int y = cell.y() + dy;
+						int z = cell.z() + dz;
+						if (!volume.contains(Geometry.key(x, y, z)) || steps == 1 && geometry.occupied(x, y, z)) {
+							return true;
+						}
+					}
+				}
+			}
+			return false;
+		}
+
+		private void leaf(String branch, int x, int y, int z, List<Integer> blocks) {
+			int index = geometry.add(x, y, z, definition.role("leaves"), Orientation.NONE, branch, null);
+			if (index >= 0) {
+				blocks.add(index);
+				foliage.add(index);
+			}
+		}
+
+		private void log(String branch, int x, int y, int z, Orientation axis, List<Integer> blocks) {
+			log(branch, x, y, z, axis, blocks, definition.role("trunk"));
+		}
+
+		private void log(String branch, int x, int y, int z, Orientation axis, List<Integer> blocks, String role) {
+			int index = geometry.add(x, y, z, role, axis, branch, definition.role("surface"));
+			if (index >= 0) {
+				blocks.add(index);
+			}
+		}
+	}
+
+	/** The cells a straight line passes through, face to face, from the cell of {@code a} to that of {@code b}. */
+	static List<int[]> line(double ax, double ay, double az, double bx, double by, double bz) {
+		double[] from = {ax, ay, az};
+		double[] delta = {bx - ax, by - ay, bz - az};
+		int[] cell = {(int) Math.floor(ax), (int) Math.floor(ay), (int) Math.floor(az)};
+		int[] step = new int[3];
+		double[] next = new double[3];
+		double[] across = new double[3];
+		for (int i = 0; i < 3; i++) {
+			step[i] = delta[i] > 0 ? 1 : -1;
+			across[i] = delta[i] == 0 ? Double.POSITIVE_INFINITY : 1 / Math.abs(delta[i]);
+			double toEdge = delta[i] > 0 ? cell[i] + 1 - from[i] : from[i] - cell[i];
+			next[i] = delta[i] == 0 ? Double.POSITIVE_INFINITY : toEdge * across[i];
+		}
+		List<int[]> cells = new ArrayList<>();
+		cells.add(cell.clone());
+		while (true) {
+			int axis = next[0] <= next[1] && next[0] <= next[2] ? 0 : next[2] <= next[1] ? 2 : 1;
+			if (next[axis] > 1) {
+				return cells;
+			}
+			cell[axis] += step[axis];
+			next[axis] += across[axis];
+			cells.add(cell.clone());
+		}
 	}
 }

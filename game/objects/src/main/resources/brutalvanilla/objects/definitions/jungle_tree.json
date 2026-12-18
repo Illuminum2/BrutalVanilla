@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "id": "aoa:jungle_tree",
+  "family": "tree",
+  "shape": "rainforest",
+  "parameters": {
+    "growth": [
+      { "age": 0.00, "height": 1,  "radius": 0 },
+      { "age": 0.25, "height": 8,  "radius": 1.5 },
+      { "age": 0.65, "height": 21, "radius": 6 },
+      { "age": 1.00, "height": 30, "radius": 9.5 }
+    ],
+    "trunk": {
+      "lean": [0, 0.05],
+      "bole": { "from_age": 0.85, "height": [3, 4] }
+    },
+    "buttresses": { "from_age": 0.7, "count": [3, 4], "length": [2, 4], "height": [2, 3] },
+    "crown": {
+      "depth": [[0, 0.6], [0.25, 0.5], [0.65, 0.42], [1, 0.4]],
+      "stands": { "open": 1.0, "sheltered_stand": 0.8 },
+      "profile": [[0, 1], [0.6, 0.8], [1, 0.4]],
+      "dome": 0.25,
+      "asymmetry": [0, 0.3]
+    },
+    "limbs": {
+      "start": 3,
+      "tier_spacing": [2, 2],
+      "per_tier": [1, 2],
+      "reach": [0.75, 1.0],
+      "fork_chance": 0.5
+    },
+    "foliage": { "pad_radius": [1.5, 3.4], "inner_pad": 0.6, "depth": 3, "ragged": 0.3, "holes": 0.025 }
+  },
+  "materials": {
+    "trunk": "wood",
+    "surface": "bark",
+    "leaves": "foliage",
+    "branch": "branch",
+    "root": "root",
+    "exposed": "exposed_wood",
+    "rotten": "rotten_wood"
+  },
+  "fallen": {
+    "length": [6, 14],
+    "branches": "broken",
+    "variants": { "fresh": 0.3, "weathered": 0.45, "decayed": 0.25 },
+    "attachments": ["moss", "vines", "shelf_mushrooms"]
+  }
+}
