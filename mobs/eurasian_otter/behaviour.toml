@@ -8,7 +8,7 @@ archetype = "water_hunter"
 mass = 8                        # estimate (7 to 10 kg)
 sex = "any"                     # the male is larger only
 kinds = ["mammal", "carnivore"]
-zones = ["shallows"]
+zones = ["shallows", "burrow"]  # its den is a holt
 social = { form = "alone" }     # a mother with her cubs
 active = "dusk"                 # estimate: mostly at dusk and by night
 bold = 0.3

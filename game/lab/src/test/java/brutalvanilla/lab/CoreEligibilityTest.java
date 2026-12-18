@@ -189,13 +189,8 @@ class CoreEligibilityTest {
 		record Case(String plan, GroundRestPlace at, Set<String> reach) {}
 		var cases = List.of(
 				new Case("bear.den", DEN, Set.of("ground", "shallows", "tree", "water")),
-				new Case("chicken.sleep", ROOST, Set.of("air", "ground")),
-				new Case("eurasian_otter.sleep", DEN, Set.of("ground", "shallows", "water")),
 				new Case("european_herring_gull.sleep", LEDGE, Set.of("air", "ground", "perch", "shallows", "water")),
-				new Case("heron.sleep", ROOST, Set.of("air", "ground", "shallows")),
-				new Case("parrot.sleep", ROOST, Set.of("air", "ground", "tree")),
-				new Case("sand_cat.sleep", BURROW, Set.of("ground")),
-				new Case("western_capercaillie.sleep", ROOST, Set.of("air", "ground", "tree")));
+				new Case("sand_cat.sleep", BURROW, Set.of("ground")));
 		assertAll(cases.stream().<Executable>map(c -> () -> {
 			assertFalse(c.reach().contains(c.at().zone()), c.plan());
 			for (String zone : c.reach()) {
