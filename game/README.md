@@ -7,6 +7,7 @@ The game side of BrutalVanilla, as source: what a mob needs to run in Minecraft
 | Folder | What it is |
 |---|---|
 | `anim/` | The animation player: plays a mob's clips in layers (gait, action, gestures, ambients), the same on server and client, and `PlayData`, the form the generator writes play data in. Plain Java, package `brutalvanilla.anim` |
+| `objects/` | The procedural object library: trees, fallen trees and boulders as blocks with abstract roles, from a species definition, a seed and an age, and the review process that serves them as JSON. Plain Java, package `brutalvanilla.objects`; see [its README](objects/README.md) |
 | `kit/` | Fabric mod `brutalvanilla-kit`, the generic game side of an animated mob. Server: `MobAnimation` (a move and an action: start, play, release, hurry, cut; marks as events; the `with` rule) on `AnimatedMob`, which syncs the action, keeps one waiting, travels and saves a held action, and its `BodyShape` (below). Client: `AnimatedMobRenderer` and `AnimatedModel` over the generated classes, with head look, ear lock and blinking, and the hit shapes drawn as outlines when the mod turns them on. Carries `anim` in its jar |
 | `lab/` | Dev-only Fabric mod `brutalvanilla-lab` with the [reference bison](../docs/behaviour/working.md), server GameTests and an in-game [review](#review). Use `/lab auto` for live autonomous behaviour and `/lab manual` to take back control within 32 blocks. |
 
@@ -21,7 +22,8 @@ JAVA_HOME=$(/usr/libexec/java_home -v 25) ./gradlew test
 
 | Command | Does |
 |---|---|
-| `./gradlew test` | JUnit: the player's timing (`anim`), the bison's play data and the scene files (`lab`) |
+| `./gradlew test` | JUnit: the player's timing (`anim`), the object library (`objects`), the bison's play data and the scene files (`lab`) |
+| `./gradlew :objects:reviewJar` | The object review process, `objects/build/libs/objects-0.1.0-review.jar` ([objects](objects/README.md)) |
 | `./gradlew :lab:runGameTest` | The kit's server GameTests on the bison, and the review's (scenes, stage, records) |
 | `./gradlew :lab:runClientGameTest` | Renders the bison grazing, and opens the lab's world with no input (the review panel's shot); shots go to `lab/build/run/clientGameTest/screenshots/` |
 | `./gradlew :lab:runClient` | The game, straight into the lab's world with its review ([Review](#review)) |
