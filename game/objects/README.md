@@ -9,15 +9,16 @@ through a JSON process. Nothing here places anything in a world.
 - `Definitions` loads definitions (`bundled()`, or `load(dir)`); `Generator` turns a
   `GenerationRequest` into a `GeneratedObject`. Errors are `ObjectException`s with
   a code and a path.
-- Shapes: `TreeGenerator` (tree / conifer, standing), `FallenTreeGenerator` (the
-  fallen form of a tree with a `fallen` block), `BoulderGenerator` (boulder / rounded).
-  The tree shapes `broadleaf`, `rainforest`, `stilt`, `umbrella` and `shrub` are
-  registered with placeholders that are not built yet ([Adding a shape](#adding-a-shape)).
+- Shapes: `TreeGenerator` (tree / conifer, standing), `RainforestGenerator` (tree /
+  rainforest, standing), `FallenTreeGenerator` (the fallen form of a tree with a
+  `fallen` block), `BoulderGenerator` (boulder / rounded). The tree shapes
+  `broadleaf`, `stilt`, `umbrella` and `shrub` are registered with placeholders that
+  are not built yet ([Adding a shape](#adding-a-shape)).
 - `review/` is the only JSON boundary: `ReviewJson` (request and object encoding)
   and `ReviewProcess` (the NDJSON process).
 - Resources in `src/main/resources/brutalvanilla/objects/`: `roles.json` (the slots
-  of each family and their default roles), `definitions/` (`fir.json`,
-  `mixed_boulder.json`). The build generates `definitions/index.json`, the list of
+  of each family and their default roles), `definitions/` (one file per
+  species: the conifers, `jungle_tree.json`, `mixed_boulder.json`). The build generates `definitions/index.json`, the list of
   the folder's files that `bundled()` reads from the classpath (also inside a jar).
 
 ## Determinism
@@ -68,7 +69,7 @@ A request:
 | `definition` | required | a loaded or inline definition ID |
 | `seed` | required | decimal string, signed 64-bit |
 | `age` | standing trees: required, in [0, 1]; boulders and fallen trees: absent | 0 is a shoot, 0.25 young, 0.65 mature, 1 old |
-| `environment` | optional, string values | trees: `stand` = a key of `crown.clearance` (`open`, `sheltered_stand`); boulders and fallen trees: empty |
+| `environment` | optional, string values | trees: `stand` = a key of `crown.clearance` (conifer) or `crown.stands` (rainforest), e.g. `open`, `sheltered_stand`; boulders and fallen trees: empty |
 | `form` | optional, `standing` (default) or `fallen` | `fallen` needs a definition with a `fallen` block |
 | `condition` | optional, fallen only: `fresh`, `weathered`, `decayed` | without it the seed draws one by the definition's weights |
 
@@ -159,6 +160,33 @@ stubs; `none`), `variants` (weights of `fresh`, `weathered`, `decayed`), and
 keeps bark, stubs and a few needles; a weathered one has patches of exposed wood
 and fewer stubs; a decayed one is rotten, without stubs, and broken into
 fragments.
+
+### tree / rainforest
+
+| Parameter | |
+|---|---|
+| `growth` | as for the conifer: `[{age, height, radius}]`, height including the top pad, radius of the crown |
+| `trunk.lean` | range: sideways drift per block of height, drawn per seed |
+| `trunk.bole` | optional: `from_age` and `height` (integer range) of the flared 2x2 foot of old giants; without it the trunk stays 1x1 |
+| `buttresses` | optional: root fins from `from_age`, `count`, `length` and `height` (integer ranges), at most one per side |
+| `crown.depth` | the crown's share of the height over age, `[[age, share], ...]`; the bole below is bare |
+| `crown.stands` | crown depth factor per stand; `open` is required |
+| `crown.profile` | limb reach factor over where it leaves the trunk, `[[h, factor], ...]` from crown base 0 to top 1 |
+| `crown.dome` | blocks the outer pads sit lower than the top, per block of reach |
+| `crown.asymmetry` | range: how much longer the limbs on one side are, drawn per seed |
+| `limbs.start` | trunk height of the lowest limb tier |
+| `limbs.tier_spacing`, `limbs.per_tier` | integer ranges: blocks between tiers, limbs per tier |
+| `limbs.reach` | range: limb reach as a share of the crown radius |
+| `limbs.fork_chance` | chance a long limb forks into two tips |
+| `foliage.pad_radius` | range: leaf pad radius from the youngest crown to the widest |
+| `foliage.inner_pad` | elbow pad of a long limb as a share of its tip pad; 0 for none |
+| `foliage.depth` | leaf layers where the pads overlap most; one at the rim |
+| `foliage.ragged`, `foliage.holes` | how far the rim strays (share of a pad's reach); chance a thick canopy column stays open |
+
+The jungle tree has a tall bare bole under a high, flat crown. Limbs climb
+out, flatten at an elbow and end near the crown top; the pads at their tips,
+at long limbs' elbows and on the trunk top fuse into one canopy. Old trees
+grow root fins and a flared 2x2 foot. `fallen` works as for the conifer.
 
 ### boulder / rounded
 
