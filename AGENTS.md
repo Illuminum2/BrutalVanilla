@@ -120,6 +120,7 @@ anything else, then read that pipeline's agent guide.
 |---|---|---|---|---|---|
 | Mobs | "continue with the next mob", make, continue or change a mob | [mobs/AGENTS.md](mobs/AGENTS.md) | `docs/mobs/` | `mob-*` | `mobs/<id>/` |
 | Items | make, continue or change an item, when the owner asks (the pipeline is not open yet; blocks do not exist in it) | [items/AGENTS.md](items/AGENTS.md) | `docs/items/` | `item-*` | `items/<id>/` |
+| Objects | add or change a tree species or tree shape in the object library | [game/objects/README.md](game/objects/README.md) | `docs/objects/` | `object-*` ([object-tree](.agents/skills/object-tree/SKILL.md)) | `game/objects/` |
 
 **Stay in your pipeline.** A guide under `docs/<pipeline>/` and a skill
 named `<pipeline>-...` hold for that pipeline only. Never apply a mob
