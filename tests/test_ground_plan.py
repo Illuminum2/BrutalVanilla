@@ -50,8 +50,8 @@ class GroundPlanTests(unittest.TestCase):
             ("moose", "graze", {"source": "water_plants"}, "graze.source: water_plants only in shallows"),
             ("cattle", "sleep", {"at": "den"}, "sleep.at: den is in burrow, not one of its zones"),
             ("cattle", "sleep", {"at": "burrow"}, "sleep.at: burrow is in burrow, not one of its zones"),
-            ("cattle", "sleep", {"at": "roost"}, "sleep.at: roost is in perch, where the ground routine never goes"),
-            ("alpine_marmot", "sleep", {"at": "roost"}, "sleep.at: roost is in perch, where the ground routine never goes"),
+            ("cattle", "sleep", {"at": "roost"}, "sleep.at: roost is in perch, not one of its zones"),
+            ("alpine_marmot", "sleep", {"at": "roost"}, "sleep.at: roost is in perch, not one of its zones"),
             ("cattle", "sleep", {"at": "ledge"}, "sleep.at: ledge is in cliff, not one of its zones"),   # cliff is walked
         ]:
             with self.subTest(text=text), self.assertRaisesRegex(ValueError, f"{mob}/behaviour.toml behaviours.{text}"):
@@ -75,6 +75,22 @@ class GroundPlanTests(unittest.TestCase):
                 self.assertIn(f'new GroundRestPlace("{place}", "burrow")', routines["rest"])
                 self.assertIn(f"sleep.at (sleeps visibly at the entrance of a {place} it stands at; "
                               "going to it and inside waits)", deferred)
+
+    def test_a_bird_sleeps_at_its_roost_tired_or_at_night(self):
+        """Owner, #375: the lab shows it asleep at a marked roost off the ground, in the perch zone."""
+        routines, deferred = ground_plan.compile_plan(ROOT, "parrot")
+        self.assertIn('0.6, Time.NIGHT, true, ', routines["rest"])
+        self.assertIn('new GroundRestPlace("roost", "perch")', routines["rest"])
+        self.assertIn("sleep.at (rests at a roost it stands at; going to it waits)", deferred)
+        self.assertNotIn("Time.NIGHT, true, true", ground_plan.compile_plan(ROOT, "cattle")[0]["rest"])    # tired and night
+
+    def test_only_tired_or_one_time_of_day_is_either(self):
+        tired, night = {"tired_above": 0.6}, {"time_is": "night"}
+        for starts in ([tired], [night], [tired, night, {"idle": True}], [tired, {"time_is": "dusk"}], [tired, tired],
+                       [tired, {"all": [{"time_is": "day"}, {"tired_above": 0.3}]}], [{**tired, **night}]):
+            with self.subTest(starts=starts):
+                self.assertIsNone(ground_plan.rest_tests({"any": starts}))
+        self.assertEqual({**tired, **night}, ground_plan.rest_tests({"any": [night, tired]}))
 
     def test_food_in_a_burrow_stays_refused(self):
         plan = ROOT / "mobs/alpine_marmot/behaviour.toml"

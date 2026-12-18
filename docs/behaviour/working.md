@@ -54,7 +54,8 @@ starts only at that place (`GroundRestPlace`). Both judge what
 only. The lab adds marks: a green carpet stands for browse, a red one
 for fruit, a yellow one for roots, a black one for insects, an orange
 one for seeds, a gray one for a ledge, a blue one for cover, a brown one
-for a burrow and a white one for a den. They are stand-ins and settle
+for a burrow, a white one for a den and a purple one, on logs one block
+above the grass, for a roost. They are stand-ins and settle
 nothing about the game's blocks. A marked place also gives its zone, so
 an ibex on a ledge is in the cliff zone and finds no grass there. A
 burrow or den is only its entrance: the animal sleeps visibly on the
@@ -68,8 +69,11 @@ bring it home. A ledge lost before the sleep starts gets the animal up.
 Lost later it sleeps on, as no plan says otherwise. An animal that falls
 or is pushed more than a step below where it lay down gets up as its
 plan's `wake` says, so `hurry` cuts the sleep clip short (#385). A
-source or place only in a zone the routine never walks (`tree`, `water`,
-`perch`) is refused, and so is food in a burrow or a place outside the
+bird starts on its roost and sleeps there off the ground; it never flies
+to one. A rest starts tired at the plan's time of day or, when the plan
+says `any`, tired or at that time; it then ends when neither holds (#385).
+A source or place only in a zone the routine never goes to (`tree`,
+`water`) is refused, and so is food in a burrow or a place outside the
 mob's own zones. Of several feeds the routine takes, among those whose
 hunger threshold is passed and whose source is here, the one with the
 highest threshold, the first in plan order among equals; with none it

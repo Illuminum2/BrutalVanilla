@@ -18,7 +18,8 @@ import org.jspecify.annotations.Nullable;
  * pieces; keep the two in step.
  *
  * <p>A burrow or den is only its entrance (the owner's decision on #375): the animal sleeps visibly on the mark, while
- * the observation reports the {@code burrow} zone, as if it were inside.
+ * the observation reports the {@code burrow} zone, as if it were inside. A roost lies on a block, as it is off the
+ * ground ({@link Stage}).
  */
 final class Marks implements GroundSite {
 	static final GroundSite SITE = new Marks();
@@ -26,10 +27,10 @@ final class Marks implements GroundSite {
 	static final Map<String, Block> BLOCKS = Map.of("browse", Blocks.CARPET.green(), "fruit", Blocks.CARPET.red(),
 			"roots", Blocks.CARPET.yellow(), "insects", Blocks.CARPET.black(), "seeds", Blocks.CARPET.orange(),
 			"ledge", Blocks.CARPET.gray(), "cover", Blocks.CARPET.blue(), "burrow", Blocks.CARPET.brown(),
-			"den", Blocks.CARPET.white());
+			"den", Blocks.CARPET.white(), "roost", Blocks.CARPET.purple());
 	/** The zone of each marked place, as style/places.toml gives it. */
 	private static final Map<String, String> PLACES = Map.of("ledge", "cliff", "cover", "ground", "burrow", "burrow",
-			"den", "burrow");
+			"den", "burrow", "roost", "perch");
 
 	private Marks() {
 	}

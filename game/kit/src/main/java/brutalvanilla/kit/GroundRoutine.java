@@ -240,7 +240,7 @@ public final class GroundRoutine {
 			} else if (choice == plan.rest().action()) {
 				restY = mob.getY();
 				restTick = mob.tickCount;
-				reason = "tired at rest time";
+				reason = tired > plan.rest().tiredAbove() ? "tired at rest time" : "rest time";
 			} else {
 				reason = "pastime due while idle";
 				pastimeDue = false;
@@ -249,7 +249,7 @@ public final class GroundRoutine {
 		} else if (!walking() && nextWalk <= 0) {
 			wander();
 			if (noRest != null && plan.wantsRest(tired, night)) {
-				reason += ", tired but " + noRest;
+				reason += (tired > plan.rest().tiredAbove() ? ", tired but " : ", rest time but ") + noRest;
 			}
 			if (meal == null && hunger > plan.feeds().stream().mapToDouble(GroundPlan.Feed::hungerAbove).min().orElseThrow()) {
 				reason += ", hungry but " + plan.feeds().stream().filter(f -> hunger > f.hungerAbove())
@@ -273,7 +273,7 @@ public final class GroundRoutine {
 		String noRest = noRestHere();
 		GroundPlan.Feed meal = feeding && hunger > feed.hungerAbove() ? feed : null;
 		boolean rest = plan.choose(hunger, tired, night, meal, noRest == null, false) == plan.rest().action();
-		if (mob.isInWater() || (sleeping ? !plan.rest().allowed(night) : rest)) {
+		if (mob.isInWater() || (sleeping ? !plan.rest().lasts(tired, night) : rest)) {
 			reason = mob.isInWater() ? "water" : sleeping ? "rest time ended" : "time to rest";
 			mob.stopMove();
 			mob.release();
@@ -671,7 +671,8 @@ public final class GroundRoutine {
 
 	/**
 	 * At most one path request per walk. Give up blocked walks and pause between them. It walks to any grass block near
-	 * its home, whatever it eats: it is not looking for food.
+	 * its home, whatever it eats: it is not looking for food. The grass may lie one block lower, as it does beside a
+	 * roost.
 	 */
 	private void wander() {
 		nextWalk = random.nextInt(3, 7) * SECOND;
@@ -679,6 +680,10 @@ public final class GroundRoutine {
 		BlockPos feet = mob.blockPosition();
 		for (int i = 0; i < 6; i++) {
 			BlockPos target = feet.offset(random.nextInt(-5, 6), 0, random.nextInt(-5, 6));
+			BlockPos lower = target.below();
+			if (!grassAt(target) && !mob.level().getBlockState(lower).isCollisionShapeFullBlock(mob.level(), lower)) {
+				target = lower;
+			}
 			if (target.distSqr(feet) < 4 || target.distSqr(home) > walk.radius() * walk.radius()
 					|| !grassAt(target)) {
 				continue;

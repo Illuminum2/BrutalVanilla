@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -16,6 +17,7 @@ import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
  * The stage a scene plays on: a square pad of flat grass, {@value #HALF} blocks each way from its centre, with
@@ -33,9 +35,9 @@ import net.minecraft.world.phys.AABB;
  * <li>{@code trees}: {@code count} placeholder oaks at the pad's corners;
  * <li>{@code slope}: a hill ahead of the bison, from two blocks ahead, rising {@code rise} over {@code length};
  * <li>{@code browse}, {@code fruit}, {@code roots}, {@code insects}, {@code seeds}, {@code ledge},
- *     {@code cover}, {@code burrow}, {@code den}: a square
+ *     {@code cover}, {@code burrow}, {@code den}, {@code roost}: a square
  *     of {@link Marks} on the grass, {@code size} wide, its middle {@code distance} ahead, that stands for this food or
- *     place.
+ *     place. A {@code roost} lies on logs, one block above the grass.
  * </ul>
  */
 final class Stage {
@@ -50,7 +52,7 @@ final class Stage {
 			{TREE_SPOT, -TREE_SPOT}, {-TREE_SPOT, -TREE_SPOT}};
 	/** The pieces {@link Marks} has a block for; named here, as scenes are also read without the game. */
 	private static final List<String> MARKS = List.of("browse", "fruit", "roots", "insects", "seeds", "ledge", "cover",
-			"burrow", "den");
+			"burrow", "den", "roost");
 	private static final Map<String, Map<String, Param>> PIECES = pieces();
 	private static final int TRUNK = 4;
 	private static final int SLOPE_WIDTH = 7;
@@ -126,6 +128,16 @@ final class Stage {
 				centre.getY() + HEIGHT + 1, centre.getZ() + HALF + 1);
 	}
 
+	/** Where an animal stands at the centre: on top of what is built up there from the grass, a mark or a roost. */
+	static double floor(ServerLevel level, BlockPos centre) {
+		BlockPos free = centre.above();
+		while (!level.getBlockState(free).getCollisionShape(level, free).isEmpty()) {
+			free = free.above();
+		}
+		VoxelShape under = level.getBlockState(free.below()).getCollisionShape(level, free.below());
+		return under.isEmpty() ? free.getY() : free.getY() - 1 + under.max(Direction.Axis.Y);
+	}
+
 	/** Server: clears the pad around the grass block at {@code centre} and builds the pieces on it. */
 	static void build(ServerLevel level, BlockPos centre, List<Piece> pieces) {
 		for (int x = -HALF; x <= HALF; x++) {
@@ -176,8 +188,16 @@ final class Stage {
 						}
 					}
 				}
-				default -> square(piece.get("size"), (x, z) -> set(level, centre, piece.get("distance") + x, 1, z,
-						Marks.BLOCKS.get(piece.name).defaultBlockState()));
+				default -> {
+					int up = piece.name.equals("roost") ? 1 : 0;
+					square(piece.get("size"), (x, z) -> {
+						int ahead = piece.get("distance") + x;
+						if (up > 0) {
+							set(level, centre, ahead, up, z, Blocks.OAK_LOG.defaultBlockState());
+						}
+						set(level, centre, ahead, 1 + up, z, Marks.BLOCKS.get(piece.name).defaultBlockState());
+					});
+				}
 			}
 		}
 	}

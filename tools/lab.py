@@ -44,8 +44,9 @@ PIECES = {
     "wall": {"distance": (4, 2, 11, 1), "length": (7, 1, 21, 1), "height": (2, 1, 6, 1)},
     "trees": {"count": (4, 1, 4, 1)},
     "slope": {"rise": (2, 1, 6, 1), "length": (6, 2, 9, 1)},
-    # Marks.BLOCKS: carpets that stand for a food or a place
-    **dict.fromkeys(["browse", "fruit", "roots", "insects", "seeds", "ledge", "cover", "burrow", "den"],
+    # Marks.BLOCKS: carpets that stand for a food or a place; a roost lies one block up, on logs
+    **dict.fromkeys(["browse", "fruit", "roots", "insects", "seeds", "ledge", "cover", "burrow", "den",
+                     "roost"],
                     {"size": (5, 1, 9, 1), "distance": (0, 0, 8, 1)}),
 }
 
@@ -101,7 +102,7 @@ def routine(mob: str, wake: bool) -> list[str]:
     vocab = bc.Vocab(ROOT)
     feed, rest = basics(mob)
     starts = rest["starts"]
-    hours = next((t["time_is"] for t in starts.get("all", [starts]) if "time_is" in t), None)
+    hours = next((t["time_is"] for t in starts.get("all", starts.get("any", [starts])) if "time_is" in t), None)
     tired = "auto tired" if hours == "day" else "auto night"
     eat = ["auto day", f"expect {feed['feed']['action']}"]
     setup = [tired, f"expect {rest['lie']['action']}"]

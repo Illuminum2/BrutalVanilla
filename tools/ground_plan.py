@@ -15,7 +15,8 @@ THREAT = ("alert", "warn", "defend", "flee")
 # The zones a ground gait walks in (style/places.toml); the routine waits out water and never climbs, digs or flies.
 WALKED = {"ground", "cliff"}
 # Where it may rest: in the lab it sleeps visibly at a marked burrow or den entrance, for the burrow zone (owner, #375).
-RESTED = WALKED | {"burrow"}
+# At a roost it starts on it and sleeps off the ground, in the perch zone (owner, #375); it never flies there.
+RESTED = WALKED | {"burrow", "perch"}
 FLEE_KEYS = {"template", "starts", "move", "distance", "time", "sends"}
 FLEE_STARTS = {"threat_within", "hurt"}
 # A feed, or a second rest or wander, that waits for one of these is deferred while a basic one runs (owner, #375).
@@ -41,13 +42,16 @@ def tests_in(condition):
 
 
 def rest_tests(starts):
-    """The tests of a basic rest's starts, tired_above with an optional day or night; None if it needs anything else."""
+    """The tests of a basic rest's starts: tired_above, with a day or night it also needs (all) or that is enough by
+    itself (any); None if it needs anything else."""
+    either = set(starts) == {"any"}
     if "all" in starts and set(starts) != {"all"}:
         return None
-    tests = starts.get("all", [starts])
+    tests = starts["any"] if either else starts.get("all", [starts])
     found = {k: v for t in tests for k, v in t.items()}
     basic = ("tired_above" in found and set(found) <= {"tired_above", "time_is"}
-             and found.get("time_is", "night") in ("day", "night") and len(found) == sum(map(len, tests)))
+             and found.get("time_is", "night") in ("day", "night") and len(found) == sum(map(len, tests))
+             and (not either or len(tests) == len(found) == 2))
     return found if basic else None
 
 
@@ -274,11 +278,12 @@ def compile_plan(root, mob):
                                 if vocab.places[b["at"]]["zone"] == "burrow" else
                                 f"{name}.at (rests at a {b['at']} it stands at; going to it waits)")
             conditions = rest_tests(starts)
-            require(conditions, "starts", "expected tired_above and optional day or night")
+            require(conditions, "starts", "expected tired_above, alone or with (all) or instead of (any) day or night")
             time = conditions.get("time_is", "any").upper()
             # Without wake_above only a hit wakes it (fear 1).
             hurry = str(b.get("wake", "release") == "hurry").lower()
-            value = (f"new Rest({action('lie', 'hold')}, {conditions['tired_above']}, Time.{time}, "
+            either = "true, " if "any" in starts else ""
+            value = (f"new Rest({action('lie', 'hold')}, {conditions['tired_above']}, Time.{time}, {either}"
                      f"{hurry}, {b.get('wake_above', 1.0)}, {place})")
         elif kind == "follow_group":
             only(b, common + ["move", "hurry", "keep_within"])

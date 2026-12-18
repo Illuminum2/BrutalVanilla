@@ -12,7 +12,7 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * Feeding on a plan's own source and resting at its place (#385), on the lab's carpet marks: green for browse, red for
- * fruit, gray for a ledge. The grass lies under every mark, so a wrong choice would find it.
+ * fruit, gray for a ledge, purple for a roost. The grass lies under every mark, so a wrong choice would find it.
  */
 public final class FoodAndPlaceGameTest {
 	private static final String PAD = "brutalvanilla-lab-test:pad";
@@ -22,6 +22,7 @@ public final class FoodAndPlaceGameTest {
 	private static final Block BROWSE = Blocks.CARPET.green();
 	private static final Block FRUIT = Blocks.CARPET.red();
 	private static final Block LEDGE = Blocks.CARPET.gray();
+	private static final Block ROOST = Blocks.CARPET.purple();
 
 	@GameTest(structure = PAD, maxTicks = 1200, padding = 32)
 	public void giraffeBrowsesThenReleases(GameTestHelper helper) {
@@ -167,6 +168,58 @@ public final class FoodAndPlaceGameTest {
 				})
 				.thenExecute(() -> helper.assertTrue(lifted[0] && ibex.onGround(), "never knocked up and back"))
 				.thenSucceed();
+	}
+
+	/** The parrot sleeps at its roost off the ground, at night and by day when tired, then comes down and wanders. */
+	@GameTest(structure = PAD, maxTicks = 1200, padding = 32)
+	public void parrotSleepsAtItsRoostThenComesDown(GameTestHelper helper) {
+		Grazer parrot = spawn(helper, Species.PARROT, Blocks.AIR, "tired");
+		for (int x = 11; x <= 13; x++) {
+			for (int z = 11; z <= 13; z++) {
+				helper.setBlock(x, FLOOR_Y + 1, z, Blocks.OAK_LOG);
+				helper.setBlock(x, FLOOR_Y + 2, z, ROOST);
+			}
+		}
+		double grass = parrot.getY();
+		parrot.snapTo(parrot.getX(), grass + 1 + 1 / 16.0, parrot.getZ());
+		helper.startSequence()
+				.thenWaitUntil(() -> asleepOnIts(helper, parrot, grass))
+				.thenExecute(() -> parrot.automatic("morning"))
+				.thenWaitUntil(() -> helper.assertFalse(plays(parrot, "sleep"), "still asleep by day, not tired"))
+				.thenExecute(() -> parrot.automatic("night"))
+				.thenWaitUntil(() -> asleepOnIts(helper, parrot, grass))
+				.thenExecute(() -> parrot.automatic("morning"))
+				.thenWaitUntil(() -> helper.assertTrue(parrot.getY() < grass + 0.5 && parrot.onGround(),
+						"not down: " + parrot.reason()))
+				.thenSucceed();
+	}
+
+	private static void asleepOnIts(GameTestHelper helper, Grazer parrot, double grass) {
+		helper.assertTrue(plays(parrot, "sleep") && parrot.phase() == Phase.HOLD, "not asleep: " + parrot.reason());
+		helper.assertTrue(parrot.getY() > grass + 1, "asleep on the ground");
+	}
+
+	@GameTest(structure = PAD, maxTicks = 400, padding = 32)
+	public void parrotDoesNotSleepOnOrdinaryGround(GameTestHelper helper) {
+		staysUp(helper, Blocks.AIR, "tired but no roost seen");
+	}
+
+	@GameTest(structure = PAD, maxTicks = 400, padding = 32)
+	public void parrotDoesNotSleepOnALedge(GameTestHelper helper) {
+		staysUp(helper, LEDGE, "tired but at ledge, needs roost");
+	}
+
+	private static void staysUp(GameTestHelper helper, Block mark, String why) {
+		Grazer parrot = spawn(helper, Species.PARROT, mark, "night");
+		boolean[] said = {false};
+		helper.onEachTick(() -> {
+			helper.assertFalse(plays(parrot, "sleep"), "slept without a roost");
+			said[0] |= parrot.reason().contains(why);
+		});
+		helper.runAfterDelay(300, () -> {
+			helper.assertTrue(said[0], "never said what it lacks: " + parrot.reason());
+			helper.succeed();
+		});
 	}
 
 	/** Ticks for a fall of {@link #ROCK_TOP} blocks and the hurry after it; the sleep clip released takes far longer. */

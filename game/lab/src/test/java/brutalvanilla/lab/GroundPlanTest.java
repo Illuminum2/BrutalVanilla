@@ -13,6 +13,7 @@ import brutalvanilla.kit.GroundPlan.Response;
 import brutalvanilla.kit.GroundRestPlace;
 import brutalvanilla.lab.gen.AlpineIbexPlan;
 import brutalvanilla.lab.gen.BisonPlan;
+import brutalvanilla.lab.gen.ParrotPlan;
 import brutalvanilla.lab.gen.ReticulatedGiraffePlan;
 import java.util.List;
 import java.util.Set;
@@ -102,6 +103,18 @@ class GroundPlanTest {
 		assertSame(ibex.feed().action(), ibex.choose(0.5, 0.9, true, true, false, false));
 		assertNull(ibex.choose(0.5, 0.9, true, false, false, false));
 		assertEquals(GroundRestPlace.ANYWHERE, PLAN.rest().at());
+	}
+
+	/** The parrot's plan says {@code any}: tired or at night. The bison's and every other one needs both (#385). */
+	@Test
+	void aRestMayStartTiredOrAtItsTime() {
+		var parrot = ParrotPlan.PLAN;
+		assertEquals(new GroundRestPlace("roost", "perch"), parrot.rest().at());
+		assertSame(parrot.rest().action(), parrot.choose(0, 0, true, false, false), "at night, not tired");
+		assertSame(parrot.rest().action(), parrot.choose(0, 0.7, false, false, false), "tired by day");
+		assertNull(parrot.choose(0, 0.5, false, false, false), "neither");
+		assertNull(PLAN.choose(0, 0, true, false, false), "the bison at night, not tired");
+		assertNull(PLAN.choose(0, 0.9, false, false, false), "the bison tired by day");
 	}
 
 	/** The giraffe's own source and diet reach the game: browse feeds it, grass under its feet does not. */

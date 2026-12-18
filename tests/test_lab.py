@@ -195,14 +195,15 @@ class LabTest(unittest.TestCase):
         source = (java / "Marks.java").read_text(encoding="utf-8")
         blocks = dict(re.findall(r'"(\w+)", Blocks\.CARPET\.(\w+)\(\)', source))
         self.assertEqual({"browse": "green", "fruit": "red", "roots": "yellow", "insects": "black",
-                          "seeds": "orange", "ledge": "gray", "cover": "blue", "burrow": "brown", "den": "white"}, blocks)
+                          "seeds": "orange", "ledge": "gray", "cover": "blue", "burrow": "brown", "den": "white",
+                          "roost": "purple"}, blocks)
         stage = re.search(r"MARKS = List\.of\((.*?)\);", (java / "Stage.java").read_text(encoding="utf-8"), re.S)
         self.assertEqual(set(blocks), set(re.findall(r'"(\w+)"', stage[1])))
         pieces = {name for name, params in lab.PIECES.items() if set(params) == {"size", "distance"}}
         self.assertEqual(set(blocks), pieces)
         zones = re.search(r"PLACES = Map\.of\((.*?)\);", source, re.S)
         zones = dict(re.findall(r'"(\w+)", "(\w+)"', zones[1]))
-        self.assertEqual({"ledge", "cover", "burrow", "den"}, set(zones))
+        self.assertEqual({"ledge", "cover", "burrow", "den", "roost"}, set(zones))
         places = lab.bc.load_toml(helpers.ROOT / "style/places.toml")["place"]
         self.assertEqual({name: places[name]["zone"] for name in zones}, zones)
         for food in set(blocks) - set(zones):

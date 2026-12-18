@@ -42,9 +42,25 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 	public record Feed(Action action, double hungerAbove, float stepSpeed, GroundFood.Source source, GroundFood diet) {}
 	public enum Time { ANY, DAY, NIGHT }
 
-	/** {@code hurry}: how it gets up when fear passes {@code wakeAbove} (a hit is fear 1). {@code at}: only there. */
-	public record Rest(Action action, double tiredAbove, Time time, boolean hurry, double wakeAbove,
+	/**
+	 * {@code either}: tired or at that time, whichever comes first; without it both. {@code hurry}: how it gets up when
+	 * fear passes {@code wakeAbove} (a hit is fear 1). {@code at}: only there.
+	 */
+	public record Rest(Action action, double tiredAbove, Time time, boolean either, boolean hurry, double wakeAbove,
 			GroundRestPlace at) {
+		public Rest(Action action, double tiredAbove, Time time, boolean hurry, double wakeAbove, GroundRestPlace at) {
+			this(action, tiredAbove, time, false, hurry, wakeAbove, at);
+		}
+
+		boolean wanted(double tired, boolean night) {
+			return either ? tired > tiredAbove || allowed(night) : tired > tiredAbove && allowed(night);
+		}
+
+		/** Whether a rest under way may go on; its time ends it, unless it is tired enough to rest at any time. */
+		boolean lasts(double tired, boolean night) {
+			return allowed(night) || either && tired > tiredAbove;
+		}
+
 		boolean allowed(boolean night) {
 			return time == Time.ANY || time == (night ? Time.NIGHT : Time.DAY);
 		}
@@ -124,9 +140,9 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 		return pastimeDue && pastime != null ? pastime.action : null;
 	}
 
-	/** Tired enough at an hour it rests, wherever it stands. */
+	/** It would rest now, wherever it stands. */
 	boolean wantsRest(double tired, boolean night) {
-		return tired > rest.tiredAbove && rest.allowed(night);
+		return rest.wanted(tired, night);
 	}
 
 	/**
