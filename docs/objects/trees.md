@@ -115,7 +115,7 @@ inspiration."
 | `rainforest` | kapok, cacao | Kapok: tall bole, emergent crown with its main limbs showing below it, a root collar with fins, rare 2×2. Cacao: low, spreading understory tree |
 | `umbrella` | acacia | A flat-topped, near-round disc on visible limbs |
 | `stilt` | mangrove | A crown on a trunk raised on separate arched roots |
-| `broadleaf` | oak, birch, tall birch, poplar | In progress |
+| `broadleaf` | oak, birch, tall birch, poplar | A continuous dome (oak) or narrow crown (birch, poplar) on stem-like limbs; no logs on top |
 | `shrub` | | Not built |
 
 What the owner said per species, in their words:
