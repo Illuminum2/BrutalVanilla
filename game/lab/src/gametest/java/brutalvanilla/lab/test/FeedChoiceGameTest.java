@@ -58,15 +58,33 @@ public final class FeedChoiceGameTest {
 				.thenSucceed();
 	}
 
-	/** With neither here it does not feed, and names each food it is hungry for. */
+	/** With neither here it does not feed. It names each food it is hungry for and that it only wanders. */
 	@GameTest(structure = PAD, maxTicks = 400, padding = 32)
 	public void withNeitherItSaysWhatItLacks(GameTestHelper helper) {
 		var cow = new Cow(helper, Set.of("fruit"));
 		cow.routine.drives(0.8, 0, false);
 		helper.onEachTick(() -> helper.assertTrue(cow.mob.action() == null, "fed: " + cow.routine.reason()));
 		helper.startSequence()
-				.thenWaitUntil(() -> helper.assertTrue(
-						cow.routine.reason().endsWith("hungry but no browse here and no grass here"), cow.routine.reason()))
+				.thenWaitUntil(() -> helper.assertTrue(cow.routine.reason().equals(
+						"wandering to a grass block, hungry but no browse here and no grass here"), cow.routine.reason()))
+				.thenSucceed();
+	}
+
+	/** A hop on its way is no wait for the ground: the walk goes on, and so does its reason. */
+	@GameTest(structure = PAD, maxTicks = 400, padding = 32)
+	public void aHopKeepsTheWalksReason(GameTestHelper helper) {
+		var cow = new Cow(helper, Set.of());
+		cow.routine.drives(0, 0, false);
+		boolean[] hopped = {false};
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(cow.routine.reason().equals("wandering to a grass block"),
+						cow.routine.reason()))
+				.thenExecute(() -> cow.mob.setDeltaMovement(cow.mob.getDeltaMovement().add(0, 0.6, 0)))
+				.thenExecuteFor(12, () -> {
+					hopped[0] |= !cow.mob.onGround();
+					helper.assertTrue(cow.routine.reason().equals("wandering to a grass block"), cow.routine.reason());
+				})
+				.thenExecute(() -> helper.assertTrue(hopped[0], "never left the ground"))
 				.thenSucceed();
 	}
 

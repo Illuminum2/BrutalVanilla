@@ -208,7 +208,12 @@ public final class GroundRoutine {
 		nextChoice = THINK;
 		nextWalk -= THINK;
 		if (!mob.onGround() || mob.isInWater()) {
-			reason = "waiting for dry ground";
+			// A hop on its way does not end a walk, so the walk's reason stands.
+			if (mob.isInWater()) {
+				reason = "waiting to leave the water";
+			} else if (!walking()) {
+				reason = "waiting to land";
+			}
 			return;
 		}
 		if (regroup()) {
@@ -630,7 +635,10 @@ public final class GroundRoutine {
 		return mob.level().getBlockState(feet.below()).is(Blocks.GRASS_BLOCK);
 	}
 
-	/** At most one path request per walk. Give up blocked walks and pause between them. */
+	/**
+	 * At most one path request per walk. Give up blocked walks and pause between them. It walks to any grass block near
+	 * its home, whatever it eats: it is not looking for food.
+	 */
 	private void wander() {
 		nextWalk = random.nextInt(3, 7) * SECOND;
 		GroundPlan.Wander walk = plan.wander();
@@ -644,12 +652,12 @@ public final class GroundRoutine {
 			if (mob.getNavigation().moveTo(target.getX() + 0.5, target.getY(), target.getZ() + 0.5,
 					mob.speedModifier(walk.speed()))) {
 				walkLeft = 15 * SECOND;
-				reason = "walking to grass";
+				reason = "wandering to a grass block";
 			} else {
-				reason = "no path to grass";
+				reason = "no path to wander to a grass block";
 			}
 			return;
 		}
-		reason = "no nearby grass";
+		reason = "no grass block near to wander to";
 	}
 }
