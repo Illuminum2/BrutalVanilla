@@ -45,9 +45,9 @@ class RainforestTest {
 			GeneratedObject old = tree(seed, 1.0, Map.of());
 			assertTrue(between(young.measures().get("height"), 6, 10), "young height, seed " + seed);
 			assertTrue(young.measures().get("width") <= 7, "young width, seed " + seed);
-			assertTrue(between(mature.measures().get("height"), 18, 24), "mature height, seed " + seed);
+			assertTrue(between(mature.measures().get("height"), 16, 24), "mature height, seed " + seed);
 			assertTrue(between(mature.measures().get("width"), 11, 22), "mature width, seed " + seed);
-			assertTrue(between(old.measures().get("height"), 28, 34), "old height, seed " + seed);
+			assertTrue(between(old.measures().get("height"), 24, 34), "old height, seed " + seed);
 			assertTrue(between(old.measures().get("width"), 17, 28), "old width, seed " + seed);
 			assertTrue(old.blocks().size() < 1200, "old block count " + old.blocks().size() + ", seed " + seed);
 		}
@@ -97,6 +97,108 @@ class RainforestTest {
 		}
 		assertTrue(between(thick + giant, 70, 130), "thick or giant " + (thick + giant) + " of 200");
 		assertTrue(between(giant, 6, 30), "giant " + giant + " of 200");
+	}
+
+	@Test
+	void aboutAThirdOfTheSlimTreesHaveASmallFootAndAThirdAMediumOneWhileThickTreesKeepAFullOne() {
+		int[] slim = new int[3];
+		for (long seed = 0; seed < 300; seed++) {
+			GeneratedObject tree = tree(seed, 1.0, Map.of());
+			int reach = 0;
+			int high = 0;
+			for (Block block : tree.blocks()) {
+				if (block.role().equals("root")) {
+					reach = Math.max(reach, Math.max(Math.abs(block.x()), Math.abs(block.z())));
+					high = Math.max(high, block.y() + 1);
+				}
+			}
+			if (logsAt(tree, 1) > 1) {
+				assertTrue(reach >= 4, "a thick tree's full foot, seed " + seed);
+				continue;
+			}
+			int size = reach <= 2 ? 0 : reach == 3 ? 1 : 2;
+			slim[size]++;
+			if (size == 0) {
+				assertTrue(high <= 2 && fins(tree) <= 2, "a small foot: a low collar and two stubs, seed " + seed);
+			}
+		}
+		int total = slim[0] + slim[1] + slim[2];
+		for (int size = 0; size < 3; size++) {
+			assertTrue(slim[size] > total / 5 && slim[size] < total / 2, "foot size " + size + ": " + slim[size]
+					+ " of " + total);
+		}
+	}
+
+	@Test
+	void halfASlimTreesLimbsShowUnderTheCanopyAndAThickTreeHasAFewThickOnes() {
+		for (long seed = 0; seed < 40; seed++) {
+			for (double age : new double[] {0.85, 1.0}) {
+				GeneratedObject tree = tree(seed, age, Map.of());
+				Map<Long, Integer> bottom = new HashMap<>();
+				for (Block block : tree.blocks()) {
+					if (block.role().equals("foliage")) {
+						bottom.merge(Geometry.key(block.x(), 0, block.z()), block.y(), Math::min);
+					}
+				}
+				int limbs = 0;
+				int shown = 0;
+				for (Branch branch : tree.tree().branches()) {
+					if (!branch.id().startsWith("b") || branch.blocks().isEmpty()) {
+						continue;
+					}
+					limbs++;
+					int bare = 0;
+					for (int index : branch.blocks()) {
+						Block log = tree.blocks().get(index);
+						boolean under = false;
+						for (int dx = -1; dx <= 1; dx++) {
+							for (int dz = -1; dz <= 1; dz++) {
+								under |= bottom.getOrDefault(Geometry.key(log.x() + dx, 0, log.z() + dz),
+										Integer.MAX_VALUE) <= log.y();
+							}
+						}
+						bare += under ? 0 : 1;
+					}
+					shown += bare >= 3 ? 1 : 0;
+				}
+				if (logsAt(tree, 1) == 1) {
+					assertTrue(between(limbs, 3, 10), limbs + " limbs, seed " + seed + " at " + age);
+					assertTrue(shown * 2 >= limbs, shown + " of " + limbs + " limbs show three logs, seed " + seed + " at " + age);
+				} else {
+					assertTrue(between(limbs, 3, 4), limbs + " thick limbs, seed " + seed + " at " + age);
+				}
+			}
+		}
+	}
+
+	@Test
+	void aYoungCacaoIsAStemInACompactTuft() {
+		for (long seed : SEEDS) {
+			for (double age : new double[] {0.25, 0.35}) {
+				GeneratedObject tree = BUNDLED.generate(new GenerationRequest(CACAO, seed, age, Map.of(),
+						Form.STANDING, null));
+				Set<Long> cells = new HashSet<>();
+				int logs = 0;
+				for (Block block : tree.blocks()) {
+					cells.add(Geometry.key(block.x(), block.y(), block.z()));
+					assertTrue(Math.abs(block.x()) <= 1 && Math.abs(block.z()) <= 1, "3 wide, seed " + seed);
+					if (!block.role().equals("foliage")) {
+						assertTrue(block.x() == 0 && block.z() == 0, "the stem, seed " + seed);
+						logs++;
+					}
+				}
+				assertTrue(between(logs, 1, 2), logs + " stem logs, seed " + seed);
+				assertTrue(between(tree.measures().get("height"), 3, 4), "height, seed " + seed);
+				for (Block block : tree.blocks()) {
+					boolean touches = false;
+					for (Face face : Face.values()) {
+						touches |= cells.contains(Geometry.key(block.x() + face.dx, block.y() + face.dy,
+								block.z() + face.dz));
+					}
+					assertTrue(touches, "every block touches another by a face: " + block + ", seed " + seed);
+				}
+			}
+		}
 	}
 
 	@Test

@@ -58,6 +58,16 @@ final class RainforestGenerator {
 	private static final int GIANT_FOOT = 4;
 	/** How much further a giant's limbs reach than another tree's of its age. */
 	private static final double GIANT_SPREAD = 1.15;
+	/** A thick tree's height as a share of a slim one's, at every age: the stoutest trees are the lower ones. */
+	private static final double THICK_HEIGHT = 0.88;
+	/** A thick crown's limbs: this many tiers from its crown base, with this many limbs each. */
+	private static final int THICK_TIERS = 2;
+	private static final int THICK_PER_TIER = 2;
+	/** The size of a small and a medium foot's fins as a share of a full foot's. */
+	private static final double SMALL_FOOT = 0.35;
+	private static final double MEDIUM_FOOT = 0.65;
+	/** How grown the root foot is when the collar's sides against the trunk rise to two high. */
+	private static final double COLLAR_HIGH = 0.75;
 
 	private RainforestGenerator() {
 	}
@@ -66,10 +76,16 @@ final class RainforestGenerator {
 			double age) {
 		long seed = request.seed();
 		double depthFactor = p.stands().get(stand(p, request));
+		// A seed whose trunk thickens when old is lower at every age, so its trunk keeps its logs as it grows.
+		double stout = Rng.of(seed, "thick").nextDouble();
+		boolean stoutSeed = p.thickFrom() != null && stout < p.thickChance();
 		Rng proportions = Rng.of(seed, "proportions");
-		double heightScale = proportions.range(1 - p.spread(), 1 + p.spread());
+		double heightScale = proportions.range(1 - p.spread(), 1 + p.spread()) * (stoutSeed ? THICK_HEIGHT : 1);
 		double radiusScale = proportions.range(1 - p.spread(), 1 + p.spread());
 		int height = (int) Math.max(1, Math.round(p.height().at(age) * heightScale));
+		if (age < p.saplingUntil() && height > 1) {
+			return sapling(definition, request, height);
+		}
 		double radius = p.radius().at(age) * radiusScale;
 		double grown = Math.clamp(radius / Math.max(0.5, p.radius().at(1) * radiusScale), 0.0, 1.0);
 		double padRadius = p.padRadius().min() + (p.padRadius().max() - p.padRadius().min()) * grown;
@@ -84,8 +100,7 @@ final class RainforestGenerator {
 		int oldHeight = (int) Math.max(1, Math.round(p.height().at(1) * heightScale));
 		int oldCrownBase = (int) Math.max(p.limbStart(),
 				Math.round(oldHeight * (1 - p.crownDepth().at(1) * depthFactor)));
-		double stout = Rng.of(seed, "thick").nextDouble();
-		boolean thick = p.thickFrom() != null && age >= p.thickFrom() && stout < p.thickChance();
+		boolean thick = stoutSeed && age >= p.thickFrom();
 		boolean giant = thick && p.giantFrom() != null && age >= p.giantFrom() && stout < p.giantChance();
 		int thickTop = thick ? Math.min(top - THICK_BELOW_TOP, oldCrownBase + THICK_INTO_CROWN) : -1;
 		Builder b = new Builder(definition, seed, trunk(seed, p, top), thickTop, giant ? GIANT_FOOT : -1);
@@ -93,7 +108,7 @@ final class RainforestGenerator {
 		if (p.buttresses() != null && age >= p.buttresses().fromAge()) {
 			RainforestParameters.Buttresses fins = p.buttresses();
 			double t = fins.fullAge() <= fins.fromAge() ? 1 : (age - fins.fromAge()) / (fins.fullAge() - fins.fromAge());
-			b.roots(fins, Math.clamp(t, 0.0, 1.0));
+			b.roots(fins, Math.clamp(t, 0.0, 1.0), stoutSeed ? 1 : foot(seed, fins));
 		}
 
 		Rng crown = Rng.of(seed, "crown");
@@ -102,12 +117,14 @@ final class RainforestGenerator {
 		double rotation = crown.nextDouble() * TreeGenerator.TAU;
 		List<Limb> limbs = new ArrayList<>();
 		int y = p.limbStart();
+		// A thick crown has a few thick limbs from its lowest tiers; the trunk-top pad fills between them.
+		int tiers = 0;
 		for (int tier = 0; y < top; tier++) {
 			Rng tierRng = Rng.of(seed, "tier", tier);
-			int count = tierRng.range(p.perTier());
+			int count = thick ? THICK_PER_TIER : tierRng.range(p.perTier());
 			int spacing = tierRng.range(p.tierSpacing());
 			rotation += GOLDEN + tierRng.range(-STAGGER, STAGGER);
-			if (y >= crownBase) {
+			if (y >= crownBase && (!thick || tiers++ < THICK_TIERS)) {
 				double level = (double) (y - crownBase) / Math.max(1, top - crownBase);
 				for (int slot = 0; slot < count; slot++) {
 					Rng limbRng = Rng.of(seed, "limb", tier, slot);
@@ -121,7 +138,7 @@ final class RainforestGenerator {
 					int tipY = Math.max(Math.max(y, lowestTip),
 							top - (int) Math.round(p.dome() * reach) - (lower ? 1 : 0));
 					limbs.add(new Limb("b" + tier + "." + slot, y, angle, reach, tipY,
-							fork ? angle + forkSide * FORK : Double.NaN, padRadius + padJitter));
+							fork ? angle + forkSide * FORK : Double.NaN, padRadius + padJitter, thick));
 				}
 			}
 			y += spacing;
@@ -155,6 +172,36 @@ final class RainforestGenerator {
 		measures.put("crown_base", crownBase);
 		return new GeneratedObject(request, b.geometry.blocks(), new TreeStructure(branches, b.foliage.stream()
 				.sorted().toList()), b.geometry.attachments(), null, Geometry.frozen(measures));
+	}
+
+	/**
+	 * The size of a slim tree's root foot, drawn per seed: small, medium or full by the shares of the buttresses.
+	 */
+	private static double foot(long seed, RainforestParameters.Buttresses fins) {
+		double draw = Rng.of(seed, "foot").nextDouble();
+		return draw < fins.small() ? SMALL_FOOT : draw < fins.small() + fins.medium() ? MEDIUM_FOOT : 1;
+	}
+
+	/**
+	 * A sapling: a bare stem of one or two logs carrying a tuft of leaves, a plus on the stem's top and a cap, so
+	 * every leaf touches the stem or another leaf by a face.
+	 */
+	private static GeneratedObject sapling(Definition definition, GenerationRequest request, int height) {
+		Builder b = new Builder(definition, request.seed(), new int[][] {{0, 0}}, -1, -1);
+		int stem = Math.clamp(height - 2, 1, 2);
+		for (int y = 0; y < stem; y++) {
+			b.log(TreeGenerator.TRUNK, 0, y, 0, Orientation.Y, b.trunkBlocks);
+		}
+		b.leaf(TreeGenerator.TRUNK, 0, stem, 0, b.trunkBlocks);
+		for (Face face : Face.HORIZONTAL) {
+			b.leaf(TreeGenerator.TRUNK, face.dx, stem, face.dz, b.trunkBlocks);
+		}
+		b.leaf(TreeGenerator.TRUNK, 0, stem + 1, 0, b.trunkBlocks);
+		Map<String, Integer> measures = b.geometry.measures();
+		measures.put("crown_base", stem);
+		return new GeneratedObject(request, b.geometry.blocks(), new TreeStructure(
+				List.of(new Branch(TreeGenerator.TRUNK, null, List.copyOf(b.trunkBlocks))), b.foliage.stream().sorted()
+						.toList()), b.geometry.attachments(), null, Geometry.frozen(measures));
 	}
 
 	/** The stand the environment names, {@code open} if none. */
@@ -196,11 +243,14 @@ final class RainforestGenerator {
 		/** The fork's second direction, NaN for none. */
 		final double forkAngle;
 		final double padRadius;
+		/** Whether it is two logs high from the trunk to its elbow. */
+		final boolean thick;
 		final List<Integer> blocks = new ArrayList<>();
 		/** The points of its path: its first log, elbow, tip and, for a fork, its second tip; null if it has no room. */
 		double[][] points;
 
-		Limb(String id, int y, double angle, double reach, int tipY, double forkAngle, double padRadius) {
+		Limb(String id, int y, double angle, double reach, int tipY, double forkAngle, double padRadius,
+				boolean thick) {
 			this.id = id;
 			this.y = y;
 			this.angle = angle;
@@ -208,6 +258,7 @@ final class RainforestGenerator {
 			this.tipY = tipY;
 			this.forkAngle = reach >= LONG ? forkAngle : Double.NaN;
 			this.padRadius = padRadius;
+			this.thick = thick;
 		}
 
 		boolean shows() {
@@ -306,7 +357,9 @@ final class RainforestGenerator {
 
 		/**
 		 * The trunk's cells at a height: the leaning column and, up to its top, the thick trunk's three more, or up to
-		 * a giant's foot top the eight around it.
+		 * a giant's foot top the eight around it. The giant's foot steps down away from the thick trunk above it: the
+		 * cells beside the thick trunk reach the foot top, those at the ends of the step a block lower and the far
+		 * corner two lower, so it shows no flat ledge.
 		 */
 		private List<int[]> trunkCells(int y) {
 			int[] cell = trunkAt(y);
@@ -315,7 +368,7 @@ final class RainforestGenerator {
 			if (y <= giantTop) {
 				for (int dx = -1; dx <= 1; dx++) {
 					for (int dz = -1; dz <= 1; dz++) {
-						if (dx != 0 || dz != 0) {
+						if ((dx != 0 || dz != 0) && y <= giantTop - footStep(dx, dz)) {
 							cells.add(new int[] {cell[0] + dx, cell[1] + dz});
 						}
 					}
@@ -328,15 +381,26 @@ final class RainforestGenerator {
 			return cells;
 		}
 
+		/** How many blocks below the giant's foot top the cell at an offset from the column ends. */
+		private int footStep(int dx, int dz) {
+			int sx = thickening[2][0];
+			int sz = thickening[2][1];
+			int away = (dx == -sx ? 1 : 0) + (dz == -sz ? 1 : 0);
+			int along = (dx == sx ? 1 : 0) + (dz == sz ? 1 : 0);
+			return away == 2 ? 2 : away == 1 && along == 1 ? 1 : 0;
+		}
+
 		/**
 		 * The root foot: a collar of root around the trunk at the ground, and fins growing out of it. The collar first
-		 * shows on the trunk's sides, then closes into a ring, and on old trees rises to two high in places. Each fin
+		 * shows on the trunk's sides, then closes into a ring, and on old trees its sides against the trunk rise to
+		 * two high, tapering to one at the corners and further out. Each fin
 		 * runs straight out to its own side of the compass, as wide as the trunk at the stem and one block at the tip,
 		 * falling in steps from its height at the trunk to one block; flanks that fall away to either side merge it
 		 * into the collar, so the foot reads as one swollen cone. As {@code grown} goes from 0 to 1 the first two fins
-		 * show small, grow to full size, and the others join them.
+		 * show small, grow to full size, and the others join them. A {@code scale} below 1 makes the foot smaller: a
+		 * small foot keeps a one-high collar and at most two stubs.
 		 */
-		void roots(RainforestParameters.Buttresses fins, double grown) {
+		void roots(RainforestParameters.Buttresses fins, double grown, double scale) {
 			int minX = Integer.MAX_VALUE;
 			int maxX = Integer.MIN_VALUE;
 			int minZ = Integer.MAX_VALUE;
@@ -358,7 +422,7 @@ final class RainforestGenerator {
 					if (out <= 0 || !beside && grown < COLLAR_RING) {
 						continue;
 					}
-					int h = out == 1 && Rng.of(seed, "collar", x, z).chance(grown - COLLAR_RING) ? 2 : 1;
+					int h = out == 1 && beside && grown >= COLLAR_HIGH && scale > SMALL_FOOT ? 2 : 1;
 					raise(foot, x, z, h, -1);
 				}
 			}
@@ -366,12 +430,14 @@ final class RainforestGenerator {
 			int count = rng.range(fins.count());
 			int turn = (int) (rng.nextDouble() * AROUND.length);
 			double finGrown = (grown - FIN_FROM) / (1 - FIN_FROM);
-			int shown = finGrown < 0 ? 0 : Math.min(count, 2 + (int) Math.floor(finGrown * (count - 1)));
-			double size = FIN_START + (1 - FIN_START) * finGrown;
+			int shown = finGrown < 0 ? 0 : Math.min(scale > SMALL_FOOT ? count : 2,
+					2 + (int) Math.floor(finGrown * (count - 1)));
+			double size = (FIN_START + (1 - FIN_START) * finGrown) * scale;
+			int shortest = scale < 1 ? 1 : 2;
 			for (int i = 0; i < shown; i++) {
 				Rng fin = Rng.of(seed, "fin", i);
 				Face side = AROUND[(turn + i) % AROUND.length];
-				int length = (int) Math.max(2, Math.round(fin.range(fins.length()) * size));
+				int length = (int) Math.max(shortest, Math.round(fin.range(fins.length()) * size));
 				int rise = (int) Math.max(2, Math.round(fin.range(fins.height()) * size));
 				// Along the fin from the trunk's edge on its side; across it over the trunk's span, the tip on the
 				// young trunk's line.
@@ -379,7 +445,7 @@ final class RainforestGenerator {
 				int low = side.dx != 0 ? minZ : minX;
 				int line = side.dx != 0 ? column[0][1] : column[0][0];
 				for (int k = 1; k <= length; k++) {
-					int h = (int) Math.round(rise - (rise - 1) * (double) (k - 1) / (length - 1));
+					int h = length == 1 ? rise : (int) Math.round(rise - (rise - 1) * (double) (k - 1) / (length - 1));
 					int core = Math.max(1, width - (k - 1) * width / length);
 					int from = Math.clamp(line - (core - 1) / 2, low, low + width - core);
 					for (int across = from - FLANK; across < from + core + FLANK; across++) {
@@ -487,6 +553,10 @@ final class RainforestGenerator {
 			}
 			double[][] points = limb.points;
 			segment(limb, points[0], points[1]);
+			if (limb.thick) {
+				segment(limb, new double[] {points[0][0], points[0][1] + 1, points[0][2]},
+						new double[] {points[1][0], points[1][1] + 1, points[1][2]});
+			}
 			segment(limb, points[1], points[2]);
 			if (points.length > 3) {
 				segment(limb, points[1], points[3]);
