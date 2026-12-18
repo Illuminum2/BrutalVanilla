@@ -59,6 +59,7 @@ CHICK = dict(leg=(1, 1, 1), foot=(2, 1, 2), torso=(4, 3, 4), skull=(4, 3, 3), si
 # peck: the body's tip forward that brings the bill to the ground; sit: how far the body sinks to sit
 
 WALK_SWING = 32       # degrees each way: with the 0.44 s cycle a 0.38 block stride, the plan's 0.86 blocks/s (#253)
+STROKE = 0.47         # seconds a paddle cycle: the 0.405 block stroke at the plan's 0.86 blocks/s (#253)
 TUCK = -80            # legs swung back under the tail in flight
 STRIDE = {"left": (0.0, 0.6), "right": (0.5, 0.6)}   # behaviour.md, Gait: alternating, each foot down 60 %
 WAKE = 9.0            # sleep: the way out begins
@@ -149,8 +150,9 @@ def breathe(mob):
 
 def swim(mob):
     """Floating high on the water and paddling: the feet push back in turn under the body, one stroke
-    each in 0.9 s; the body bobs with each push, the tail held up."""
-    length = 0.9
+    each per STROKE; the body bobs with each push, the tail held up. The feet push back past the body
+    as fast as the game moves it (#253)."""
+    length = STROKE
     anim = mob.animation("swim", length, "loop")
     curve(anim, "body", "rotation", x=-PERCH + 3 + wave(1.5, length / 2))   # FLOAT's body
     curve(anim, "body", "position", y=wave(0.15, length / 2))
