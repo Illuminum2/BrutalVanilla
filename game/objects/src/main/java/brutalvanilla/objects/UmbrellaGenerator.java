@@ -12,6 +12,14 @@ import java.util.Map;
 final class UmbrellaGenerator {
 	/** How far a limb strays from its slot's angle, in slots. */
 	private static final double JITTER = 0.15;
+	/** How far along its limb a spur leaves it. */
+	private static final double SPUR_AT = 0.55;
+	/** A spur's turn away from its limb, in radians. */
+	private static final double SPUR_TURN = 0.9;
+	/** A spur's reach and plate as fractions of its limb's. */
+	private static final double SPUR_SCALE = 0.45;
+	/** Blocks a spur climbs. */
+	private static final int SPUR_RISE = 2;
 
 	private UmbrellaGenerator() {
 	}
@@ -48,12 +56,14 @@ final class UmbrellaGenerator {
 		List<int[]> trunkPath = trunk(lean, leanAngle, fork);
 		int[] forkCell = trunkPath.getLast();
 
-		List<Limb> limbs = limbs(p, seed, forkCell, oldHeight - 2, radiusScale * p.radius().at(1) * standReach);
+		List<Limb> limbs = limbs(p, seed, forkCell, oldHeight - 2, radiusScale * p.radius().at(1) * standReach,
+				age >= p.spurAge());
 
 		List<Integer> trunkBlocks = new ArrayList<>();
 		int[] trunkTip = null;
 		for (int[] cell : trunkPath) {
-			if (cell[1] <= front) {
+			// A sideways step shows once the trunk rises above it, so no knee sits right under a young plate.
+			if (cell[1] < front || cell[1] == front && cell[3] == 0) {
 				trunkBlocks.add(geometry.add(cell[0], cell[1], cell[2], wood, Orientation.Y, TreeGenerator.TRUNK,
 						surface));
 				trunkTip = cell;
@@ -61,7 +71,7 @@ final class UmbrellaGenerator {
 		}
 		List<Tip> tips = new ArrayList<>();
 		if (front < fork) {
-			tips.add(new Tip(TreeGenerator.TRUNK, trunkTip, trunkBlocks, Rng.of(seed, "plate", -1)));
+			tips.add(new Tip(TreeGenerator.TRUNK, trunkTip, trunkBlocks, 1, Rng.of(seed, "plate", -1)));
 		}
 		for (Limb limb : limbs) {
 			int[] tip = null;
@@ -76,7 +86,7 @@ final class UmbrellaGenerator {
 				tip = cell;
 			}
 			if (tip != null) {
-				tips.add(new Tip(limb.id, tip, limb.blocks, Rng.of(seed, "plate", limb.slot)));
+				tips.add(new Tip(limb.id, tip, limb.blocks, limb.plateScale, Rng.of(seed, "plate " + limb.id)));
 			}
 		}
 		for (Tip tip : tips) {
@@ -85,7 +95,7 @@ final class UmbrellaGenerator {
 
 		branches.add(new Branch(TreeGenerator.TRUNK, null, List.copyOf(trunkBlocks)));
 		for (Limb limb : limbs) {
-			branches.add(new Branch(limb.id, TreeGenerator.TRUNK, List.copyOf(limb.blocks)));
+			branches.add(new Branch(limb.id, limb.parent, List.copyOf(limb.blocks)));
 		}
 		return result(request, geometry, branches, foliage);
 	}
@@ -116,36 +126,38 @@ final class UmbrellaGenerator {
 
 	/**
 	 * The leaning trunk from the ground to the fork, face to face: where the lean moves the column over, it steps
-	 * sideways before it rises. It stands upright at the foot and bends over towards the fork. Each cell depends only
+	 * sideways before it rises (cells {@code [x, y, z, step]}, step 1 for a sideways step). It stands upright at the foot and bends over towards the fork. Each cell depends only
 	 * on its height and the fork, so a taller tree keeps the shorter one's trunk.
 	 */
 	private static List<int[]> trunk(double lean, double angle, int fork) {
 		List<int[]> path = new ArrayList<>();
 		int x = 0;
 		int z = 0;
-		path.add(new int[] {0, 0, 0});
+		path.add(new int[] {0, 0, 0, 0});
 		for (int y = 1; y <= fork; y++) {
 			double offset = lean * y * y / fork;
 			int nx = (int) Math.round(offset * StrictMath.cos(angle));
 			int nz = (int) Math.round(offset * StrictMath.sin(angle));
 			if (nx != x) {
 				x = nx;
-				path.add(new int[] {x, y - 1, z});
+				path.add(new int[] {x, y - 1, z, 1});
 			}
 			if (nz != z) {
 				z = nz;
-				path.add(new int[] {x, y - 1, z});
+				path.add(new int[] {x, y - 1, z, 1});
 			}
-			path.add(new int[] {x, y, z});
+			path.add(new int[] {x, y, z, 0});
 		}
 		return path;
 	}
 
 	/**
 	 * The old tree's limbs: each leaves the fork sideways through its own trunk face and climbs in a face-connected
-	 * stair to its end under the canopy top.
+	 * stair to its end under the canopy top. A leader climbs from the top of the fork to the canopy's centre, and an
+	 * old limb may send a spur sideways from its middle to a small plate of its own.
 	 */
-	private static List<Limb> limbs(UmbrellaParameters p, long seed, int[] fork, int top, double oldRadius) {
+	private static List<Limb> limbs(UmbrellaParameters p, long seed, int[] fork, int top, double oldRadius,
+			boolean spurs) {
 		int count = Rng.of(seed, "limbs").range(p.limbs());
 		double rotation = Rng.of(seed, "rotation").nextDouble() * TreeGenerator.TAU;
 		List<Face> free = new ArrayList<>(List.of(Face.HORIZONTAL));
@@ -166,7 +178,24 @@ final class UmbrellaGenerator {
 			int[] from = {fork[0] + start.dx, fork[1], fork[2] + start.dz};
 			int[] to = {(int) Math.round(fork[0] + reach * StrictMath.cos(angle)), endY,
 					(int) Math.round(fork[2] + reach * StrictMath.sin(angle))};
-			limbs.add(new Limb("b0." + slot, slot, stair(from, to), orientation(from, to)));
+			List<int[]> path = stair(from, to);
+			String id = "b0." + slot;
+			limbs.add(new Limb(id, TreeGenerator.TRUNK, path, orientation(from, to), 1));
+			if (spurs && rng.chance(p.spurChance())) {
+				double turn = rng.chance(0.5) ? SPUR_TURN : -SPUR_TURN;
+				int[] base = path.get((int) Math.round(SPUR_AT * (path.size() - 1)));
+				int[] spurTo = {(int) Math.round(base[0] + SPUR_SCALE * reach * StrictMath.cos(angle + turn)),
+						base[1] + SPUR_RISE,
+						(int) Math.round(base[2] + SPUR_SCALE * reach * StrictMath.sin(angle + turn))};
+				List<int[]> spur = stair(base, spurTo);
+				limbs.add(new Limb("b1." + slot, id, spur.subList(1, spur.size()), orientation(base, spurTo),
+						SPUR_SCALE));
+			}
+		}
+		if (p.leader()) {
+			int[] from = {fork[0], fork[1] + 1, fork[2]};
+			int[] to = {fork[0], Math.max(from[1], top), fork[2]};
+			limbs.add(new Limb("b0." + count, TreeGenerator.TRUNK, stair(from, to), Orientation.Y, 1));
 		}
 		return limbs;
 	}
@@ -209,14 +238,14 @@ final class UmbrellaGenerator {
 	}
 
 	/**
-	 * A flat plate of leaves on a tip: its top layer one block above the tip, each lower layer one block wider, no more
-	 * layers than the plate's radius allows. The edge draws in and out in a few broad lobes, so the plate reads as one
-	 * mass with a ragged outline.
+	 * A flat plate of leaves on a tip: its top layer one block above the tip, each lower layer wider by the dome, no
+	 * more layers than the plate's radius allows. The widest layer's edge draws in and out in a few broad lobes, so the
+	 * plate reads as one mass with a ragged outline.
 	 */
 	private static void plate(Geometry geometry, UmbrellaParameters p, Tip tip, double radius,
 			String leaves, List<Integer> foliage) {
 		int drawn = tip.rng.range(p.thickness());
-		double plateRadius = Math.max(0.5, radius * tip.rng.range(p.size()));
+		double plateRadius = Math.max(0.5, radius * tip.scale * tip.rng.range(p.size()));
 		// A small plate stays one layer thin rather than piling up into a knob.
 		int thickness = Math.min(drawn, Math.max(1, (int) (plateRadius - 0.5)));
 		int reach = (int) Math.ceil(plateRadius);
@@ -224,12 +253,14 @@ final class UmbrellaGenerator {
 		double phase3 = tip.rng.nextDouble() * TreeGenerator.TAU;
 		for (int layer = 0; layer < thickness; layer++) {
 			int y = tip.cell[1] + 1 - layer;
-			double r = Math.max(0.5, plateRadius - (thickness - 1 - layer));
+			double r = Math.max(0.5, plateRadius - (thickness - 1 - layer) * p.dome());
 			for (int dx = -reach; dx <= reach; dx++) {
 				for (int dz = -reach; dz <= reach; dz++) {
 					double angle = StrictMath.atan2(dz, dx);
 					double lobes = (StrictMath.cos(2 * angle + phase2) + StrictMath.cos(3 * angle + phase3)) / 2;
-					double edge = Math.max(0.5, r * (1 - p.ragged() * (0.5 + 0.5 * lobes)));
+					// Only the widest layer is lobed; the layers above stay round so the dome does not break up.
+					double cut = layer == thickness - 1 ? p.ragged() * (0.5 + 0.5 * lobes) : 0;
+					double edge = Math.max(0.5, r * (1 - cut));
 					if (dx * dx + dz * dz > edge * edge) {
 						continue;
 					}
@@ -246,20 +277,23 @@ final class UmbrellaGenerator {
 
 	private static final class Limb {
 		final String id;
-		final int slot;
+		final String parent;
 		final List<int[]> path;
 		final Orientation orientation;
+		/** Its plate's size as a fraction of a full plate. */
+		final double plateScale;
 		final List<Integer> blocks = new ArrayList<>();
 
-		Limb(String id, int slot, List<int[]> path, Orientation orientation) {
+		Limb(String id, String parent, List<int[]> path, Orientation orientation, double plateScale) {
 			this.id = id;
-			this.slot = slot;
+			this.parent = parent;
 			this.path = path;
 			this.orientation = orientation;
+			this.plateScale = plateScale;
 		}
 	}
 
 	/** A grown end that carries a plate, with the block list of the branch the plate's leaves join. */
-	private record Tip(String branch, int[] cell, List<Integer> blocks, Rng rng) {
+	private record Tip(String branch, int[] cell, List<Integer> blocks, double scale, Rng rng) {
 	}
 }

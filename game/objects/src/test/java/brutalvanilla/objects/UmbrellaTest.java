@@ -59,7 +59,7 @@ class UmbrellaTest {
 						wood.add(Geometry.key(block.x(), block.y(), block.z()));
 					}
 				}
-				assertEquals(wood, reach(wood, Geometry.key(0, 0, 0)), "wood connected, seed " + seed + " at " + age);
+				assertEquals(wood, reach(wood, 0, 0, 0), "wood connected, seed " + seed + " at " + age);
 				for (int index : acacia.tree().foliage()) {
 					Block leaf = acacia.blocks().get(index);
 					assertEquals("foliage", leaf.role());
@@ -100,6 +100,23 @@ class UmbrellaTest {
 	}
 
 	@Test
+	void fromAboveTheOldCanopyIsOnePiece() {
+		for (long seed : SEEDS) {
+			for (double age : new double[] {0.75, 0.85, 1.0}) {
+				GeneratedObject acacia = acacia(seed, age, Map.of());
+				Set<Long> shade = new HashSet<>();
+				for (int index : acacia.tree().foliage()) {
+					Block leaf = acacia.blocks().get(index);
+					shade.add(Geometry.key(leaf.x(), 0, leaf.z()));
+				}
+				Block first = acacia.blocks().get(acacia.tree().foliage().getFirst());
+				assertEquals(shade, reach(shade, first.x(), 0, first.z()), "one canopy, seed " + seed
+						+ " at " + age);
+			}
+		}
+	}
+
+	@Test
 	void invalidParametersNameTheirPath() {
 		expect(json -> limbs(json).add("count", JsonParser.parseString("[2, 5]")), "parameters.limbs.count[1]");
 		expect(json -> json.getAsJsonObject("parameters").getAsJsonObject("stands").remove("open"),
@@ -107,6 +124,7 @@ class UmbrellaTest {
 		expect(json -> limbs(json).addProperty("spread", 1), "parameters.limbs.spread");
 		expect(json -> json.getAsJsonObject("parameters").getAsJsonObject("plates").addProperty("ragged", 2),
 				"parameters.plates.ragged");
+		expect(json -> limbs(json).addProperty("spur_chance", -0.1), "parameters.limbs.spur_chance");
 	}
 
 	private static JsonObject limbs(JsonObject json) {
@@ -153,12 +171,13 @@ class UmbrellaTest {
 	}
 
 	/** The cells face-connected to {@code start} within {@code cells}. */
-	private static Set<Long> reach(Set<Long> cells, long start) {
+	private static Set<Long> reach(Set<Long> cells, int x, int y, int z) {
 		Set<Long> reached = new HashSet<>();
 		ArrayDeque<int[]> open = new ArrayDeque<>();
+		long start = Geometry.key(x, y, z);
 		if (cells.contains(start)) {
 			reached.add(start);
-			open.add(new int[] {0, 0, 0});
+			open.add(new int[] {x, y, z});
 		}
 		while (!open.isEmpty()) {
 			int[] cell = open.poll();
