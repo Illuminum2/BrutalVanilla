@@ -1,14 +1,17 @@
 package brutalvanilla.objects;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Broadleaf trees: a trunk of logs up to a leader height, with tiers of limbs anchored to trunk heights from the
- * base. Each limb walks out from a trunk face along a fixed path that levels out as it goes, may fork once, and
- * carries a leaf mass at each end; leaf masses merge where they meet. A limb's path depends only on the seed and its
+ * base. Each limb walks out from a trunk face along a fixed path that levels out as it goes and may fork once; one
+ * leaf crown ({@link BroadleafCrown}) covers the leader's top and every living limb's end. A limb's path depends only on the seed and its
  * tier, and grows longer with age, so an older tree keeps the trunk and every surviving limb; limbs below the rising
  * clearance are shed.
  */
@@ -27,22 +30,11 @@ final class BroadleafGenerator {
 	private static final double FORK_TURN = 0.35;
 	/** A dead limb is one of the main limbs this many tiers above the lowest living one. */
 	private static final int DEAD_TIERS = 2;
-	/** How much of the bottom of a leaf mass the noise may eat into, as a share of the roughness. */
-	private static final double RAGGED = 0.5;
-	/** How far above the top log a lobe's centre, or a limb, may rise: no lobe stands out above the dome. */
+	/** How far above the top log a limb may rise: no limb stands out above the crown. */
 	private static final int LOBE_RISE = 1;
-	/** Blocks a lobe near the trunk sits above one at the crown's rim, and how far its centre may stray up or down. */
-	private static final double LOBE_STEP = 2.0;
-	private static final double LOBE_JITTER = 0.7;
 	/** Once a crown is high enough to walk under, its leaves keep this many blocks above the lowest limbs. */
 	private static final int WALK_HEIGHT = 3;
 	private static final int LEAF_GAP = 1;
-	/** How much a leaf mass narrows above its centre, so its top is domed rather than flat. */
-	private static final double DOME = 0.6;
-	/** Where along a limb its inner leaf mass sits. */
-	private static final double INNER_AT = 0.6;
-	/** How much smaller a leaf mass is when it is pushed up off a limb low in the crown. */
-	private static final double LOW_SCALE = 0.75;
 	/** Fewest face neighbours a leaf block needs: lone leaves read as noise. */
 	private static final int LEAF_NEIGHBOURS = 2;
 
@@ -183,7 +175,8 @@ final class BroadleafGenerator {
 			}
 
 			List<Limb> limbs = limbs(age, top, clearance);
-			Limb dead = age >= p.deadAge() ? deadLimb(limbs) : null;
+			int floor = clearance >= WALK_HEIGHT ? clearance + LEAF_GAP : clearance;
+			Limb dead = age >= p.deadAge() ? deadLimb(limbs, floor) : null;
 			for (Limb limb : limbs) {
 				// A dead limb is bare weathered wood; its fork has broken off and keeps only its ID.
 				limb.bare = dead != null && (limb == dead || limb.parentLimb == dead);
@@ -197,48 +190,22 @@ final class BroadleafGenerator {
 				}
 			}
 
-			// Leaf masses: one at the leader's top and one at each living limb's end; the first to claim a cell owns it.
+			// One crown around the leader's top and the living limbs' ends.
 			double leafRadius = p.leafRadius().at(age);
-			Map<Long, Leaf> candidates = new LinkedHashMap<>();
-			double crownTop = top + LOBE_RISE;
-			int floor = clearance >= WALK_HEIGHT ? clearance + LEAF_GAP : clearance;
-			// The limbs carry the crown's top: the leader's mass sits no higher than the highest limb's end.
-			int centre = top;
-			int highest = Integer.MIN_VALUE;
-			for (Limb limb : limbs) {
-				if (!limb.bare && !limb.cells.isEmpty()) {
-					highest = Math.max(highest, limb.cells.getLast().y);
-				}
-			}
-			if (highest != Integer.MIN_VALUE) {
-				centre = Math.min(top, highest);
-			}
-			mass(geometry, candidates, TreeGenerator.TRUNK, trunkX(centre), centre, trunkZ(centre), leafRadius, floor,
-					crownTop);
-			double farthest = 1;
-			for (Limb limb : limbs) {
-				if (!limb.bare && !limb.cells.isEmpty()) {
-					farthest = Math.max(farthest, spread(limb.cells.getLast()));
-				}
-			}
+			List<BroadleafCrown.Tip> tips = new ArrayList<>();
 			for (Limb limb : limbs) {
 				if (!limb.bare && !limb.cells.isEmpty()) {
 					Cell tip = limb.cells.getLast();
-					// Lobes step up toward the trunk and stray a little, so the crown is one lumpy, stepped canopy
-					// rather than a flat layer of plates.
-					double step = LOBE_STEP * (1 - spread(tip) / farthest)
-							+ Rng.of(seed, "lobe", limb.id.hashCode()).range(-LOBE_JITTER, LOBE_JITTER);
-					mass(geometry, candidates, limb.id, tip.x, tip.y + (int) Math.round(step), tip.z,
-							leafRadius * limb.massScale, floor, crownTop);
+					tips.add(new BroadleafCrown.Tip(tip.x, tip.y, tip.z, limb.id, leafRadius * limb.massScale));
 				}
 			}
-			// An inner mass part-way along each main limb joins its end's mass to the core, so the crown reads as
-			// one lobed dome rather than separate clumps.
-			for (Limb limb : limbs) {
-				if (p.inner() > 0 && !limb.bare && limb.parentLimb == null && limb.cells.size() >= 4) {
-					Cell inner = limb.cells.get((int) (limb.cells.size() * INNER_AT));
-					mass(geometry, candidates, limb.id, inner.x, inner.y, inner.z,
-							leafRadius * limb.massScale * p.inner(), floor, crownTop);
+			BroadleafCrown crown = new BroadleafCrown(p, seed, tips,
+					new BroadleafCrown.Tip(trunkX(top), top, trunkZ(top), TreeGenerator.TRUNK, leafRadius), floor);
+			Map<Long, Leaf> candidates = new LinkedHashMap<>();
+			for (BroadleafCrown.Leaf leaf : crown.leaves()) {
+				if (!geometry.occupied(leaf.x(), leaf.y(), leaf.z())) {
+					candidates.put(Geometry.key(leaf.x(), leaf.y(), leaf.z()),
+							new Leaf(leaf.x(), leaf.y(), leaf.z(), leaf.branch()));
 				}
 			}
 			Map<String, List<Integer>> owned = new LinkedHashMap<>();
@@ -246,13 +213,45 @@ final class BroadleafGenerator {
 			for (Limb limb : limbs) {
 				owned.put(limb.id, limb.blocks);
 			}
-			List<Integer> foliage = new ArrayList<>();
-			for (Leaf leaf : candidates.values()) {
-				if (neighbours(geometry, candidates, leaf) >= LEAF_NEIGHBOURS) {
-					int index = geometry.add(leaf.x, leaf.y, leaf.z, leaves, Orientation.NONE, leaf.branch, null);
-					owned.get(leaf.branch).add(index);
-					foliage.add(index);
+			Set<Long> stub = new HashSet<>();
+			if (dead != null) {
+				for (Cell cell : stub(dead)) {
+					stub.add(Geometry.key(cell.x, cell.y, cell.z));
 				}
+			}
+			Map<Long, Leaf> kept = new LinkedHashMap<>();
+			for (Map.Entry<Long, Leaf> entry : candidates.entrySet()) {
+				Leaf leaf = entry.getValue();
+				// A dead stub stays bare: no leaf rests on it.
+				if (neighbours(geometry, candidates, leaf) >= LEAF_NEIGHBOURS
+						&& !stub.contains(Geometry.key(leaf.x, leaf.y - 1, leaf.z))) {
+					kept.put(entry.getKey(), leaf);
+				}
+			}
+			List<Integer> foliage = new ArrayList<>();
+			for (Leaf leaf : attached(geometry, kept)) {
+				int index = geometry.add(leaf.x, leaf.y, leaf.z, leaves, Orientation.NONE, leaf.branch, null);
+				owned.get(leaf.branch).add(index);
+				foliage.add(index);
+			}
+			// No living log shows from straight above: one whose column is open gets a leaf on top. Flare roots lie on
+			// the ground and stay as they are.
+			List<Integer> living = new ArrayList<>(trunk);
+			for (Limb limb : limbs) {
+				if (!limb.bare) {
+					living.addAll(limb.blocks);
+				}
+			}
+			int crownHeight = geometry.measures().get("height");
+			for (int i : living) {
+				Block log = geometry.block(i);
+				if (log.y() == 0 || !open(geometry, log.x(), log.y() + 1, log.z(), crownHeight)) {
+					continue;
+				}
+				String branch = branchOf(owned, i);
+				int index = geometry.add(log.x(), log.y() + 1, log.z(), leaves, Orientation.NONE, branch, null);
+				owned.get(branch).add(index);
+				foliage.add(index);
 			}
 
 			List<Branch> branches = new ArrayList<>();
@@ -364,16 +363,16 @@ final class BroadleafGenerator {
 		}
 
 		/** The limb an old tree has lost, if the seed gives it one. */
-		private Limb deadLimb(List<Limb> limbs) {
+		private Limb deadLimb(List<Limb> limbs, int floor) {
 			if (!Rng.of(seed, "dead").chance(p.deadChance())) {
 				return null;
 			}
-			// A low limb, in the shade of the crown above it.
+			// A low limb, in the shade of the crown above it, leaving the trunk below the crown.
 			int lowestTier = limbs.stream().mapToInt(limb -> limb.tier).min().orElse(0);
 			Limb dead = null;
 			double best = -1;
 			for (Limb limb : limbs) {
-				if (limb.parentLimb != null || limb.tier > lowestTier + DEAD_TIERS) {
+				if (limb.parentLimb != null || limb.tier > lowestTier + DEAD_TIERS || limb.cells.getFirst().y >= floor) {
 					continue;
 				}
 				double draw = Rng.of(seed, "dead", limb.tier, limb.slot).nextDouble();
@@ -385,51 +384,50 @@ final class BroadleafGenerator {
 			return dead;
 		}
 
-		/**
-		 * Adds a leaf mass's cells around a point of a limb to {@code candidates}, keeping cells already claimed. Its
-		 * centre sits no higher than {@code crownTop}. A mass that would hang below the clearance is smaller and sits
-		 * higher, as far as its limb's tip stays inside it, so the crown stays clear to walk under.
-		 */
-		private void mass(Geometry geometry, Map<Long, Leaf> candidates, String branch, int tx, int ty, int tz,
-				double radius, int clearance, double crownTop) {
-			double vertical = Math.max(0.6, radius * p.flatness());
-			double cy = Math.min(ty + p.lift(), crownTop);
-			if (cy - p.underside() * vertical < clearance) {
-				radius *= LOW_SCALE;
-				vertical = Math.max(0.6, radius * p.flatness());
-				double reach = p.underside() * vertical;
-				cy = Math.max(cy, Math.min(clearance + reach, ty + reach));
-			}
-			if (radius < 0.5) {
-				return;
-			}
-			int reach = (int) Math.ceil(radius);
-			int reachY = (int) Math.ceil(vertical);
-			for (int y = (int) Math.floor(cy) - reachY; y <= (int) Math.ceil(cy) + reachY; y++) {
-				double dy = (y - cy) / vertical;
-				if (y < clearance) {
-					continue;
+		/** Whether nothing stands in the column at or above {@code y}, up to the object's height. */
+		private static boolean open(Geometry geometry, int x, int y, int z, int height) {
+			for (int above = y; above <= height; above++) {
+				if (geometry.occupied(x, above, z)) {
+					return false;
 				}
-				for (int x = tx - reach; x <= tx + reach; x++) {
-					for (int z = tz - reach; z <= tz + reach; z++) {
-						double dx = (x - tx) / radius;
-						double dz = (z - tz) / radius;
-						// The noise only eats into the ellipsoid's outer shell, so corners are always cut, the top
-						// stays domed and even a small mass keeps its core.
-						double noise = p.roughness() * Rng.of(seed, "leaf", x, y, z).nextDouble();
-						double across = (dx * dx + dz * dz) * (1 + DOME * Math.max(0, dy));
-						boolean inside = (across + dy * dy) * (1 + noise) <= 1;
-						if (inside && dy >= -p.underside() - noise * RAGGED && !geometry.occupied(x, y, z)) {
-							candidates.putIfAbsent(Geometry.key(x, y, z), new Leaf(x, y, z, branch));
-						}
+			}
+			return true;
+		}
+
+		private static String branchOf(Map<String, List<Integer>> owned, int index) {
+			for (Map.Entry<String, List<Integer>> entry : owned.entrySet()) {
+				if (entry.getValue().contains(index)) {
+					return entry.getKey();
+				}
+			}
+			throw new IllegalStateException("block " + index + " has no branch");
+		}
+
+		/** The leaves of {@code kept} that touch the wood, directly or through other leaves, in their order. */
+		private static List<Leaf> attached(Geometry geometry, Map<Long, Leaf> kept) {
+			Set<Long> reached = new HashSet<>();
+			ArrayDeque<Leaf> open = new ArrayDeque<>();
+			for (Map.Entry<Long, Leaf> entry : kept.entrySet()) {
+				Leaf leaf = entry.getValue();
+				for (Face face : Face.values()) {
+					if (geometry.occupied(leaf.x + face.dx, leaf.y + face.dy, leaf.z + face.dz)) {
+						reached.add(entry.getKey());
+						open.add(leaf);
+						break;
 					}
 				}
 			}
-		}
-
-		/** A cell's horizontal distance from the trunk at its height. */
-		private double spread(Cell cell) {
-			return Math.hypot(cell.x - trunkX(cell.y), cell.z - trunkZ(cell.y));
+			while (!open.isEmpty()) {
+				Leaf leaf = open.poll();
+				for (Face face : Face.values()) {
+					long next = Geometry.key(leaf.x + face.dx, leaf.y + face.dy, leaf.z + face.dz);
+					if (kept.containsKey(next) && reached.add(next)) {
+						open.add(kept.get(next));
+					}
+				}
+			}
+			return kept.entrySet().stream().filter(entry -> reached.contains(entry.getKey())).map(Map.Entry::getValue)
+					.toList();
 		}
 
 		private static int neighbours(Geometry geometry, Map<Long, Leaf> candidates, Leaf leaf) {

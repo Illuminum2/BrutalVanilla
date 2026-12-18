@@ -100,7 +100,31 @@
           1,
           0.3
         ]
-      ]
+      ],
+      "envelope": [
+        [
+          0,
+          0.5
+        ],
+        [
+          0.3,
+          0.9
+        ],
+        [
+          0.55,
+          1
+        ],
+        [
+          0.8,
+          0.75
+        ],
+        [
+          1,
+          0.3
+        ]
+      ],
+      "proportion": 1.4,
+      "fusion": 0.65
     },
     "limbs": {
       "lowest": 1,
@@ -158,11 +182,7 @@
           2.0
         ]
       ],
-      "flatness": 1.0,
-      "underside": 0.7,
-      "lift": 0,
-      "roughness": 0.6,
-      "inner": 0
+      "roughness": 0.5
     }
   },
   "materials": {

@@ -140,6 +140,82 @@ class BroadleafTest {
 	}
 
 	@Test
+	void noLivingWoodShowsFromAbove() {
+		for (String species : List.of(OAK, "aoa:birch", "aoa:tall_birch", "aoa:poplar")) {
+			for (int i = 0; i < 20; i++) {
+				for (double age : AGES) {
+					GeneratedObject object = generate(species, SEED + i, age);
+					Map<Long, Block> tops = new HashMap<>();
+					for (Block block : object.blocks()) {
+						tops.merge(Geometry.key(block.x(), 0, block.z()), block, (a, b) -> a.y() >= b.y() ? a : b);
+					}
+					for (Block top : tops.values()) {
+						// Dead wood may stick out, and flare roots lie on the ground beside the trunk.
+						assertTrue(Set.of("foliage", "exposed_wood", "root").contains(top.role()),
+								species + " seed " + (SEED + i) + " at " + age + ": " + top + " shows from above");
+					}
+				}
+			}
+		}
+	}
+
+	@Test
+	void anOaksCrownSeenFromAboveIsOneBlobWithFewHoles() {
+		for (int i = 0; i < 20; i++) {
+			for (double age : new double[] {0.65, 0.85, 1.0}) {
+				Set<Long> columns = new HashSet<>();
+				for (Block block : generate(OAK, SEED + i, age).blocks()) {
+					if (block.role().equals("foliage")) {
+						columns.add(Geometry.key(block.x(), 0, block.z()));
+					}
+				}
+				int[] box = {Integer.MAX_VALUE, Integer.MIN_VALUE, Integer.MAX_VALUE, Integer.MIN_VALUE};
+				for (long key : columns) {
+					box[0] = Math.min(box[0], unpack(key, 42) - 1);
+					box[1] = Math.max(box[1], unpack(key, 42) + 1);
+					box[2] = Math.min(box[2], unpack(key, 0) - 1);
+					box[3] = Math.max(box[3], unpack(key, 0) + 1);
+				}
+				Set<Long> empty = new HashSet<>();
+				for (int x = box[0]; x <= box[1]; x++) {
+					for (int z = box[2]; z <= box[3]; z++) {
+						long key = Geometry.key(x, 0, z);
+						if (!columns.contains(key)) {
+							empty.add(key);
+						}
+					}
+				}
+				String where = "seed " + (SEED + i) + " at " + age;
+				assertEquals(columns, reach(Set.of(columns.iterator().next()), columns), where + ": crown in pieces");
+				int holes = empty.size() - reach(Set.of(Geometry.key(box[0], 0, box[2])), empty).size();
+				assertTrue(holes <= 2, where + ": " + holes + " holes");
+			}
+		}
+	}
+
+	@Test
+	void anOaksLeavesAreOneMassWithoutAFloatingTier() {
+		for (int i = 0; i < 20; i++) {
+			for (double age : AGES) {
+				Set<Long> leaves = new HashSet<>();
+				for (Block block : generate(OAK, SEED + i, age).blocks()) {
+					if (block.role().equals("foliage")) {
+						leaves.add(Geometry.key(block.x(), block.y(), block.z()));
+					}
+				}
+				// A few leaves may sit apart on a limb under the crown; a tier would be dozens.
+				Set<Long> rest = new HashSet<>(leaves);
+				while (!rest.isEmpty()) {
+					Set<Long> mass = reach(Set.of(rest.iterator().next()), leaves);
+					rest.removeAll(mass);
+					assertTrue(mass.size() < 10 || mass.size() >= leaves.size() * 0.98,
+							"seed " + (SEED + i) + " at " + age + ": a separate mass of " + mass.size() + " leaves");
+				}
+			}
+		}
+	}
+
+	@Test
 	void aStandRaisesTheCrownAndUnknownEnvironmentsFail() {
 		GeneratedObject stand = oak(SEED, 0.65, Map.of("stand", "sheltered_stand"));
 		assertTrue(stand.measures().get("clearance") > oak(SEED, 0.65, Map.of()).measures().get("clearance"));
@@ -160,6 +236,10 @@ class BroadleafTest {
 
 	private static GeneratedObject oak(long seed, double age, Map<String, String> environment) {
 		return Examples.BUNDLED.generate(new GenerationRequest(OAK, seed, age, environment, Form.STANDING, null));
+	}
+
+	private static GeneratedObject generate(String species, long seed, double age) {
+		return Examples.BUNDLED.generate(new GenerationRequest(species, seed, age, Map.of(), Form.STANDING, null));
 	}
 
 	private static JsonObject bundledOak() {
