@@ -1,11 +1,35 @@
 package brutalvanilla.kit;
 
+import java.util.List;
 import java.util.Random;
+import java.util.function.Predicate;
 import org.jspecify.annotations.Nullable;
 
-/** Compiled once per species. Only the routine's changing drives and timers belong on each animal. */
-public record GroundPlan(Wander wander, Feed feed, Rest rest, @Nullable Pastime pastime, @Nullable Threats threats,
+/**
+ * Compiled once per species. Only the routine's changing drives and timers belong on each animal.
+ *
+ * @param feeds at least one, in plan order
+ */
+public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable Pastime pastime, @Nullable Threats threats,
 		@Nullable Follow follow) {
+	public GroundPlan {
+		feeds = List.copyOf(feeds);
+		if (feeds.isEmpty()) {
+			throw new IllegalArgumentException("a ground plan needs a feed");
+		}
+	}
+
+	/** A plan with one feed. */
+	public GroundPlan(Wander wander, Feed feed, Rest rest, @Nullable Pastime pastime, @Nullable Threats threats,
+			@Nullable Follow follow) {
+		this(wander, List.of(feed), rest, pastime, threats, follow);
+	}
+
+	/** The first feed in plan order: the only one of most plans. {@link #feedFor} chooses among several. */
+	public Feed feed() {
+		return feeds.getFirst();
+	}
+
 	public record Duration(int minTicks, int maxTicks) {
 		public int sample(Random random) {
 			return random.nextInt(minTicks, maxTicks + 1);
@@ -58,24 +82,43 @@ public record GroundPlan(Wander wander, Feed feed, Rest rest, @Nullable Pastime 
 	public record Threats(Alert alert, @Nullable Warn warn, @Nullable Defend defend, @Nullable Flee flee) {}
 	public enum Response { ALERT, WARN, DEFEND, FLEE }
 
+	/**
+	 * The feed for this hunger: of those whose threshold it passes and whose source may be eaten {@code here}, the one
+	 * with the highest threshold, the first in plan order among equals (#375). Null when none qualifies.
+	 */
+	public @Nullable Feed feedFor(double hunger, Predicate<Feed> here) {
+		Feed best = null;
+		for (Feed feed : feeds) {
+			if (hunger > feed.hungerAbove && (best == null || feed.hungerAbove > best.hungerAbove) && here.test(feed)) {
+				best = feed;
+			}
+		}
+		return best;
+	}
+
 	/** The choice of an animal that stands where it may rest. */
 	public @Nullable Action choose(double hunger, double tired, boolean night, boolean food, boolean pastimeDue) {
 		return choose(hunger, tired, night, food, true, pastimeDue);
 	}
 
+	/** The choice where every feed's source may be eaten, or none. */
+	public @Nullable Action choose(double hunger, double tired, boolean night, boolean food, boolean restPlace,
+			boolean pastimeDue) {
+		return choose(hunger, tired, night, feedFor(hunger, feed -> food), restPlace, pastimeDue);
+	}
+
 	/**
 	 * Score only eligible drives. Once feeding or resting, finish the bout before scoring again.
 	 *
-	 * @param food      its source may be eaten here ({@link GroundFood})
+	 * @param feed      the one it is hungry for here ({@link #feedFor}), null with none
 	 * @param restPlace it stands where its rest needs it to ({@link GroundRestPlace})
 	 */
-	public @Nullable Action choose(double hunger, double tired, boolean night, boolean food, boolean restPlace,
+	public @Nullable Action choose(double hunger, double tired, boolean night, @Nullable Feed feed, boolean restPlace,
 			boolean pastimeDue) {
-		boolean hungry = food && hunger > feed.hungerAbove;
-		if (restPlace && wantsRest(tired, night) && (!hungry || tired >= hunger)) {
+		if (restPlace && wantsRest(tired, night) && (feed == null || tired >= hunger)) {
 			return rest.action;
 		}
-		if (hungry) {
+		if (feed != null) {
 			return feed.action;
 		}
 		return pastimeDue && pastime != null ? pastime.action : null;
