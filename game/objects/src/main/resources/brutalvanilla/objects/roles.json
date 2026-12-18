@@ -1,0 +1,16 @@
+{
+  "slots": {
+    "tree": {
+      "trunk": "wood",
+      "surface": "bark",
+      "needles": "foliage",
+      "exposed": "exposed_wood",
+      "rotten": "rotten_wood"
+    },
+    "boulder": {
+      "mass": "bed",
+      "vein": "vein",
+      "inclusion": "inclusion"
+    }
+  }
+}
