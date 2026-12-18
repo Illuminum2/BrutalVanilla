@@ -75,8 +75,12 @@ What the idea leaves open:
   not measured). The game sets its own speeds. The gallop is a 0.305 s
   stride of 2.4 blocks (swing 30), so it matches the plan's 7.9 blocks per
   second at about 3.3 strides a second (#253).
-- Climbing is played by time: each 0.9 s cycle has two pulls of about 5
-  texels, so the feet match the trunk at about 0.7 blocks per second.
+- Climbing is played by time: each 1.0 s cycle has two pulls, the walk's
+  footfall order and duty (0.65). A gripping leg swings down 26 degrees
+  from the shoulder or hip and slides a little down along the body, so
+  its paw holds still on the bark at 0.43 blocks per second, the plan's
+  climb (#253). The game plays the climb by time, so the paws match the
+  bark only at that speed.
 - Swimming: a paddle at about 1 m/s, the legs in walk order, 1.2 s a
   cycle; played by time.
 
