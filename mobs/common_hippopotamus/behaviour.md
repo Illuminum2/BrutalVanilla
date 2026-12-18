@@ -74,7 +74,12 @@ from 0.42 so the stride (2.66 blocks in 0.42 s) plays near the plan's
 
 `swim`: the same diagonal order as the walk, slower and with long
 suspended phases after each push, as in footage of hippos on a river bed
-(not measured; the duty factor will be lower than the walk's).
+(not measured; the duty factor will be lower than the walk's). The
+game plays it by time, 0.88 s a cycle with swing 22 and duty 0.35: at
+the plan's 1.9 blocks/s the pushing feet move back past the body as
+fast as the game moves it (#253). That cycle is quicker than the walk's
+1.2 s because the plan swims faster than it walks; a longer swing to
+slow it pushes the legs deeper into the body.
 
 With the step: the barrel body rolls onto each supporting diagonal, the
 head nods a little after the forefoot, the tail swings late and small.
