@@ -7,14 +7,14 @@
     "growth": [
       { "age": 0.00, "height": 1,  "radius": 0 },
       { "age": 0.25, "height": 8,  "radius": 1.5 },
-      { "age": 0.65, "height": 21, "radius": 7 },
-      { "age": 1.00, "height": 31, "radius": 10 }
+      { "age": 0.65, "height": 21, "radius": 6 },
+      { "age": 1.00, "height": 30, "radius": 9.5 }
     ],
     "trunk": {
       "lean": [0, 0.05],
-      "bole": { "from_age": 0.85, "height": [0.6, 0.8] }
+      "bole": { "from_age": 0.85, "height": [3, 4] }
     },
-    "buttresses": { "from_age": 0.7, "count": [3, 5], "length": [1, 3], "height": [2, 4] },
+    "buttresses": { "from_age": 0.7, "count": [3, 4], "length": [2, 4], "height": [2, 3] },
     "crown": {
       "depth": [[0, 0.6], [0.25, 0.5], [0.65, 0.42], [1, 0.4]],
       "stands": { "open": 1.0, "sheltered_stand": 0.8 },
@@ -29,7 +29,7 @@
       "reach": [0.75, 1.0],
       "fork_chance": 0.5
     },
-    "foliage": { "pad_radius": [1.5, 3.4], "inner_pad": 0.6, "ragged": 0.5 }
+    "foliage": { "pad_radius": [1.5, 3.4], "inner_pad": 0.6, "depth": 3, "ragged": 0.3, "holes": 0.025 }
   },
   "materials": {
     "trunk": "wood",

@@ -42,7 +42,7 @@ class RainforestTest {
 			assertTrue(between(mature.measures().get("width"), 11, 22), "mature width, seed " + seed);
 			assertTrue(between(old.measures().get("height"), 28, 34), "old height, seed " + seed);
 			assertTrue(between(old.measures().get("width"), 17, 28), "old width, seed " + seed);
-			assertTrue(old.blocks().size() < 800, "old block count " + old.blocks().size() + ", seed " + seed);
+			assertTrue(old.blocks().size() < 900, "old block count " + old.blocks().size() + ", seed " + seed);
 		}
 		GeneratedObject shoot = tree(SEED, 0.0, Map.of());
 		assertEquals(List.of(new Block(0, 0, 0, "foliage", Orientation.NONE)), shoot.blocks());
@@ -115,8 +115,8 @@ class RainforestTest {
 				assertEquals(all.size(), reach(foot, all).size(), "leaves connected at " + age + ", seed " + seed);
 				for (int index : tree.tree().foliage()) {
 					Block leaf = tree.blocks().get(index);
-					boolean near = wood.values().stream().anyMatch(log -> Math.abs(log.x() - leaf.x()) <= 4
-							&& Math.abs(log.z() - leaf.z()) <= 4 && Math.abs(log.y() - leaf.y()) <= 2);
+					boolean near = wood.values().stream().anyMatch(log -> Math.abs(log.x() - leaf.x()) <= 6
+							&& Math.abs(log.z() - leaf.z()) <= 6 && Math.abs(log.y() - leaf.y()) <= 4);
 					assertTrue(near, "leaf " + leaf + " far from wood at " + age + ", seed " + seed);
 				}
 			}
