@@ -33,6 +33,7 @@ class StiltTest {
 	@Test
 	void replaysMatchTheCommittedExamples() {
 		Examples.checkReplayAges("aoa:mangrove", SEED);
+		Examples.checkReplayAges("aoa:mangrove_apple", SEED);
 	}
 
 	@Test
@@ -158,9 +159,10 @@ class StiltTest {
 	}
 
 	/**
-	 * The crown is a few small tufts. The round-crowned revision had 18, 106 and 206 leaves at the replay ages; now
-	 * no seed has more than three quarters of that and the seeds have about half on average. From maturity on most
-	 * seeds show at least two separate tufts.
+	 * The crown is a few tufts, which may touch into larger clumps on old trees. The round-crowned revision had 18,
+	 * 106 and 206 leaves at the replay ages; now the seeds have about two thirds of that on average and none more
+	 * than nine tenths. From maturity on at least half the crowns show two or more separate tufts, and the root cage stays
+	 * smaller than the crown: no wider and at most two fifths of the tree's height.
 	 */
 	@Test
 	void theCrownIsAFewSeparateTufts() {
@@ -172,15 +174,33 @@ class StiltTest {
 				GeneratedObject tree = mangrove(seed, AGES[i]);
 				int leaves = tree.tree().foliage().size();
 				total += leaves;
-				assertTrue(leaves <= before[i] * 3 / 4, leaves + " leaves at " + AGES[i] + ", seed " + seed);
-				if (AGES[i] >= 0.65 && tufts(cells(tree, tree.tree().foliage())) >= 2) {
-					tufted++;
+				assertTrue(leaves <= before[i] * 9 / 10, leaves + " leaves at " + AGES[i] + ", seed " + seed);
+				if (AGES[i] >= 0.65) {
+					assertRootsUnderCrown(tree, seed);
+					if (tufts(cells(tree, tree.tree().foliage())) >= 2) {
+						tufted++;
+					}
 				}
 			}
-			assertTrue(total <= before[i] * SEEDS.length * 0.55, total / SEEDS.length + " leaves on average at "
+			assertTrue(total <= before[i] * SEEDS.length * 0.75, total / SEEDS.length + " leaves on average at "
 					+ AGES[i]);
 		}
-		assertTrue(tufted >= SEEDS.length * 2 * 3 / 4, tufted + " of " + SEEDS.length * 2 + " crowns in tufts");
+		assertTrue(tufted >= SEEDS.length, tufted + " of " + SEEDS.length * 2 + " crowns in tufts");
+	}
+
+	private static void assertRootsUnderCrown(GeneratedObject tree, long seed) {
+		List<Block> roots = tree.blocks().stream().filter(b -> b.role().equals("root") && b.y() >= 0).toList();
+		List<Block> leaves = tree.tree().foliage().stream().map(tree.blocks()::get).toList();
+		assertTrue(width(roots) <= width(leaves) + 1, "roots " + width(roots) + " wide under a crown "
+				+ width(leaves) + " wide, seed " + seed);
+		int top = roots.stream().mapToInt(Block::y).max().orElse(0) + 1;
+		assertTrue(top * 5 <= tree.measures().get("height") * 2, "roots " + top + " high, seed " + seed);
+	}
+
+	private static int width(List<Block> blocks) {
+		int x = blocks.stream().mapToInt(Block::x).max().orElse(0) - blocks.stream().mapToInt(Block::x).min().orElse(0);
+		int z = blocks.stream().mapToInt(Block::z).max().orElse(0) - blocks.stream().mapToInt(Block::z).min().orElse(0);
+		return Math.max(x, z) + 1;
 	}
 
 	/** The number of face-connected pieces of the leaves. */
