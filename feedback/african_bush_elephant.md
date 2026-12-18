@@ -6,6 +6,7 @@
 
 ## What worked well
 
+- Gait update: swing 22 -> 24 and cycle 0.66 -> 0.63 s took the run from 4.56 to 5.20 blocks/s (#253, plan 5.2); stride 3.01 -> 3.28 blocks; duty kept at 0.45, so a foot is always down; slide 0.17, sink 0.08 texel at most in all forms.
 - Asking the concept's open points as one `--questions-file` set
   (feeding name, a new gesture, extras now or later, forms) settled the
   whole concept in one round, with the recommended options marked.

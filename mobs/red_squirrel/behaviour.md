@@ -39,9 +39,11 @@ What the idea leaves open, or the real animal does differently:
   waking it stretches long before it moves off.
 - Climbing: the game moves it up the trunk; the animation turns it head
   up, body flat to the bark, legs spread and gripping in short bursts,
-  tail hanging down as a counterweight. The legs grip in place rather
-  than step, so the clip matches no speed of its own; the game may move
-  it up the trunk at any speed, about 1 block per second (a guess).
+  tail hanging down as a counterweight. Five quick strides a second
+  (duty 0.5, the old footfall order); a gripping paw slides 2.7 texels
+  down along the body, so it holds still on the bark at 1.7 blocks per
+  second, the plan's climb (#253). The game plays the climb by time, so
+  the paws match the bark only at that speed.
 
 ## Animations
 

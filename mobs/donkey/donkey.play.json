@@ -44,14 +44,18 @@
         "body",
         "front_leg_left",
         "front_leg_right",
+        "front_shin_left",
+        "front_shin_right",
         "hind_leg_left",
-        "hind_leg_right"
+        "hind_leg_right",
+        "hind_shin_left",
+        "hind_shin_right"
       ],
       "stride": 0.91
     },
     "run": {
       "play": "gait",
-      "length": 0.6,
+      "length": 0.48,
       "loops": true,
       "parts": [
         "body",
@@ -70,10 +74,14 @@
         "body",
         "front_leg_left",
         "front_leg_right",
+        "front_shin_left",
+        "front_shin_right",
         "hind_leg_left",
-        "hind_leg_right"
+        "hind_leg_right",
+        "hind_shin_left",
+        "hind_shin_right"
       ],
-      "stride": 2.444
+      "stride": 3.626
     },
     "breathe": {
       "play": "ambient",
@@ -231,9 +239,13 @@
         "ear_right",
         "front_leg_left",
         "front_leg_right",
+        "front_shin_left",
+        "front_shin_right",
         "head",
         "hind_leg_left",
         "hind_leg_right",
+        "hind_shin_left",
+        "hind_shin_right",
         "neck",
         "tail",
         "tail_tuft"
@@ -246,7 +258,12 @@
         "front_leg_left",
         "hind_leg_right",
         "hind_leg_left",
+        "front_shin_right",
+        "front_shin_left",
+        "hind_shin_right",
+        "hind_shin_left",
         "tail",
+        "tail_tuft",
         "ear_right",
         "ear_left"
       ],

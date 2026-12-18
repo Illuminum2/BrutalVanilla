@@ -1,19 +1,27 @@
 package brutalvanilla.lab;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import brutalvanilla.kit.GroundFlee;
 import brutalvanilla.kit.GroundPlan.Duration;
 import brutalvanilla.kit.HerdEscape;
 import brutalvanilla.kit.HerdEscape.Decision;
+import brutalvanilla.kit.HerdEscape.Flight;
 import brutalvanilla.kit.HerdEscape.Rule;
+import brutalvanilla.kit.HerdEscape.Seen;
 import brutalvanilla.kit.HerdEscape.Start;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.Test;
 
 /**
- * Group escape (#381), without a world: who may start a flight when a companion flees. {@code groupSeen} stands for
- * {@code stateSeen} of #380's observation, which already leaves out hidden, dead, unrelated and out-of-sight animals.
+ * Group escape (#381), without a world: who may start a flight when a companion flees, and away from what. The owner's
+ * decision: flee away from the last known danger position of a visible member fleeing a directly sensed threat, never
+ * relay second-hand flight, defer when the position is unknown, never refresh a stale observation into a new threat.
+ * {@code group} stands for the members #380's observation counts as eligible that show the plan's group_state.
  */
 class HerdEscapeTest {
 	/**
@@ -29,108 +37,180 @@ class HerdEscapeTest {
 	static final Rule DONKEY = new Rule(GroundFleeTest.DONKEY, null);
 	private static final int NEVER = Integer.MAX_VALUE / 2;
 	private static final double NONE = Double.POSITIVE_INFINITY;
+	private static final long FRESH = Long.MIN_VALUE;
+	private static final Vec3 WOLF = new Vec3(10, 64, 0);
+	private static final Vec3 LION = new Vec3(-20, 64, 5);
 
-	private static Start start(Rule rule, boolean fleeing, double threat, int sinceHurt, boolean groupSeen) {
-		return HerdEscape.decide(rule, fleeing, threat, sinceHurt, groupSeen).start();
+	private static Start start(Rule rule, Flight flight, double threat, int sinceHurt, List<Seen> group) {
+		return HerdEscape.decide(rule, flight, threat, sinceHurt, group, FRESH).start();
+	}
+
+	private static Seen direct(Vec3 danger, long at) {
+		return new Seen(Flight.DIRECT, danger, at);
 	}
 
 	/** The direct triggers stay GroundFlee's, with or without a group start in the plan. */
 	@Test
 	void directThreatAndHitStillStartTheFlight() {
-		assertEquals(Start.FLEE, start(ZEBRA, false, 10, NEVER, false), "threat at 10");
-		assertEquals(Start.NONE, start(ZEBRA, false, 10.01, NEVER, false), "just outside");
-		assertEquals(Start.FLEE, start(ZEBRA, false, NONE, 0, false), "just hit");
-		assertEquals(Start.NONE, start(ZEBRA, false, NONE, 100, false), "hit 5 s ago");
-		assertEquals(Start.FLEE, start(DONKEY, false, 2, NEVER, false), "donkey");
+		assertEquals(Start.FLEE, start(ZEBRA, Flight.NONE, 10, NEVER, List.of()), "threat at 10");
+		assertEquals(Start.NONE, start(ZEBRA, Flight.NONE, 10.01, NEVER, List.of()), "just outside");
+		assertEquals(Start.FLEE, start(ZEBRA, Flight.NONE, NONE, 0, List.of()), "just hit");
+		assertEquals(Start.NONE, start(ZEBRA, Flight.NONE, NONE, 100, List.of()), "hit 5 s ago");
+		assertEquals(Start.FLEE, start(DONKEY, Flight.NONE, 2, NEVER, List.of()), "donkey");
+	}
+
+	/** Two animals: B sees A fleeing a wolf it sensed itself and runs away from where A last sensed it. */
+	@Test
+	void aMemberFleeingADirectThreatStartsAGroupFlightAwayFromItsDanger() {
+		Seen a = direct(WOLF, 100);
+		Decision b = HerdEscape.decide(RED_DEER, Flight.NONE, NONE, NEVER, List.of(a), FRESH);
+		assertEquals(Start.GROUP, b.start());
+		assertEquals(a, b.source());
+		assertEquals(WOLF, b.source().danger());
+	}
+
+	/** Three in a chain: C sees only B, whose flight is second-hand; it is never relayed. */
+	@Test
+	void secondHandFlightIsNeverRelayed() {
+		Seen b = new Seen(Flight.GROUP, WOLF, 100);
+		Decision c = HerdEscape.decide(RED_DEER, Flight.NONE, NONE, NEVER, List.of(b), FRESH);
+		assertEquals(Start.NONE, c.start(), c.reason());
+		assertNull(c.source());
+		assertEquals(Start.GROUP, start(RED_DEER, Flight.NONE, NONE, NEVER, List.of(b, direct(WOLF, 100))),
+				"C also sees A");
+	}
+
+	/** A member that sensed the danger but whose position is unknown: eligible, but no movement. */
+	@Test
+	void anUnknownDangerPositionDefersGroupOnlyMovement() {
+		Decision deferred = HerdEscape.decide(RED_DEER, Flight.NONE, NONE, NEVER,
+				List.of(new Seen(Flight.DIRECT, null, 100)), FRESH);
+		assertEquals(Start.DEFERRED, deferred.start());
+		assertTrue(deferred.reason().contains(HerdEscape.MISSING), deferred.reason());
+		assertEquals(Start.GROUP, start(RED_DEER, Flight.NONE, NONE, NEVER,
+				List.of(new Seen(Flight.DIRECT, null, 120), direct(WOLF, 100))), "a known position wins");
+	}
+
+	/** With several members it runs from the freshest known observation. */
+	@Test
+	void theFreshestKnownObservationIsTheSource() {
+		Decision d = HerdEscape.decide(ZEBRA, Flight.NONE, NONE, NEVER,
+				List.of(direct(WOLF, 100), direct(LION, 140), direct(WOLF, 120)), FRESH);
+		assertEquals(LION, d.source().danger());
 	}
 
 	/**
-	 * The owner's example on #381: red deer A sees calm B at 3 blocks and fleeing C at 8, both in sight, so #380 gives
-	 * stateSeen. A is eligible, but nothing says where the danger is: the movement is deferred, no predator is made.
-	 * Hide C and the group start clears on the next observation.
+	 * An observation it has already fled from (its own last sense or an earlier group flight's source) is stale: it
+	 * starts nothing until the member senses the danger again.
 	 */
 	@Test
-	void aVisibleFleeingCompanionMakesItEligibleButMovesNothing() {
-		Decision seen = HerdEscape.decide(RED_DEER, false, NONE, NEVER, true);
-		assertEquals(Start.DEFERRED, seen.start());
-		assertTrue(seen.reason().contains(HerdEscape.MISSING), seen.reason());
-		assertEquals(Start.NONE, start(RED_DEER, false, NONE, NEVER, false), "C hidden");
+	void aStaleObservationIsNeverRefreshedIntoANewThreat() {
+		List<Seen> a = List.of(direct(WOLF, 100));
+		assertEquals(Start.NONE, HerdEscape.decide(RED_DEER, Flight.NONE, NONE, NEVER, a, 100).start(), "answered");
+		assertEquals(Start.NONE, HerdEscape.decide(RED_DEER, Flight.NONE, NONE, NEVER, a, 130).start(), "older");
+		assertEquals(Start.GROUP, HerdEscape.decide(RED_DEER, Flight.NONE, NONE, NEVER, List.of(direct(WOLF, 101)),
+				100).start(), "sensed again");
+		assertEquals(Start.NONE, HerdEscape.decide(RED_DEER, Flight.NONE, NONE, NEVER,
+				List.of(new Seen(Flight.DIRECT, null, 100)), 100).start(), "stale and unknown");
 	}
 
-	/** A hidden or unrelated fleeing animal is not in stateSeen (#380); a plan without group_state ignores it anyway. */
+	/** A real threat or hit wins over the group, and takes over a flight that only the group started. */
 	@Test
-	void anUnrelatedOrHiddenAnimalOrAPlanWithoutGroupStartDoesNothing() {
-		assertEquals(Start.NONE, start(ZEBRA, false, NONE, NEVER, false), "hidden or unrelated");
-		assertEquals(Start.NONE, start(DONKEY, false, NONE, NEVER, true), "donkey has no group_state");
+	void aDirectThreatOverridesGroupFlight() {
+		List<Seen> a = List.of(direct(WOLF, 100));
+		Decision threat = HerdEscape.decide(ZEBRA, Flight.NONE, 6, NEVER, a, FRESH);
+		assertEquals(new Decision(Start.FLEE, "threat at 6.0, within 10.0", null), threat);
+		assertEquals(Start.FLEE, start(ZEBRA, Flight.NONE, NONE, 0, a), "hit");
+		assertEquals(Start.FLEE, start(ZEBRA, Flight.GROUP, 6, NEVER, a), "group flight, then a lion at 6");
+		assertEquals(Start.FLEE, start(ZEBRA, Flight.GROUP, NONE, 0, a), "group flight, then hit");
+		assertEquals(Start.RUNNING, start(ZEBRA, Flight.GROUP, NONE, NEVER, a), "group flight runs on");
+		assertEquals(Start.RUNNING, start(ZEBRA, Flight.DIRECT, 6, 0, a), "a direct flight is not restarted");
 	}
 
-	/** A real threat or hit wins over the group: GroundFlee runs from the threat, never from the companion. */
+	/** A plan without group_state ignores the group. */
 	@Test
-	void aSimultaneousDirectThreatFleesFromTheThreat() {
-		Decision threat = HerdEscape.decide(ZEBRA, false, 6, NEVER, true);
-		assertEquals(Start.FLEE, threat.start());
-		assertEquals("threat at 6.0, within 10.0", threat.reason());
-		assertEquals(new Decision(Start.FLEE, "hit"), HerdEscape.decide(ZEBRA, false, NONE, 0, true));
-	}
-
-	/** The last fleeing companion calms: eligibility clears, but a flight underway is not cancelled. */
-	@Test
-	void theLastCompanionCalming() {
-		assertEquals(Start.DEFERRED, start(ZEBRA, false, NONE, NEVER, true));
-		assertEquals(Start.NONE, start(ZEBRA, false, NONE, NEVER, false), "next observation");
-		assertEquals(Start.RUNNING, start(ZEBRA, true, NONE, NEVER, false), "own flight runs on");
-		assertEquals(Start.RUNNING, start(ZEBRA, true, NONE, NEVER, true), "and is not started twice");
+	void aPlanWithoutGroupStartDoesNothing() {
+		assertEquals(Start.NONE, start(DONKEY, Flight.NONE, NONE, NEVER, List.of(direct(WOLF, 100))));
 	}
 
 	/**
-	 * Interrupted (GroundFlee.stop), it recovers into a flight only from a direct trigger still there; an answered hit
-	 * (the caller passes NEVER) and the group alone do not start it again.
+	 * The two- and three-animal cases over time. The wolf is sensed by animal 0 on the first thinks only, each flight
+	 * lasts a few thinks (a stand-in for GroundFlee's end), animal 0's own flight runs longer than the others', and each
+	 * animal sees the others' states from the think before. Everyone sees everyone, or a chain where animal i sees only
+	 * i - 1. Each observation starts at most one group flight per animal, everything is calm once animal 0's flight
+	 * ends, and in the chain nobody beyond animal 1 runs.
 	 */
 	@Test
-	void interruptionAndRecovery() {
-		assertEquals(Start.FLEE, start(ZEBRA, false, 5, NEVER, true), "threat still at 5");
-		assertEquals(Start.NONE, start(ZEBRA, false, NONE, NEVER, false), "hit already answered");
-		assertEquals(Start.DEFERRED, start(ZEBRA, false, NONE, NEVER, true), "only the group");
-	}
-
-	/**
-	 * Why a stale observation must not start a flight. The danger is near animal 0 for the first thinks only; each
-	 * flight lasts a few thinks (a stand-in for GroundFlee's end); each animal sees the others' states from the think
-	 * before. If group_state started a flight, the animals would keep restarting each other after the danger is
-	 * gone, with two and with three. Deferred, the last flight starts while the danger is there.
-	 */
-	@Test
-	void aStaleObservationCannotRestartFlightForever() {
+	void twoAndThreeAnimalsNeverKeepEachOtherRunning() {
 		for (int animals = 2; animals <= 3; animals++) {
-			assertEquals(0, startsAfterDangerGone(animals, false), animals + " animals, deferred");
-			int literal = startsAfterDangerGone(animals, true);
-			assertTrue(literal >= THINKS / (FLIGHT + 1), animals + " animals, group starts: " + literal);
+			for (boolean chain : new boolean[] {false, true}) {
+				String name = animals + (chain ? " in a chain" : " all in sight");
+				List<String> starts = run(animals, chain);
+				assertEquals(1, starts.stream().filter(s -> s.endsWith("direct 0")).count(), name + ": " + starts);
+				for (int i = 1; i < animals; i++) {
+					String group = "group " + i;
+					long n = starts.stream().filter(s -> s.endsWith(group)).count();
+					assertTrue(n <= DANGER, name + ": " + starts);
+					assertEquals(!chain || i == 1, n > 0, name + ": " + starts);
+				}
+				assertTrue(starts.stream().allMatch(s -> Integer.parseInt(s.split(":")[0]) < LONG_FLIGHT),
+						name + ": " + starts);
+			}
 		}
 	}
 
 	private static final int THINKS = 1000;
 	private static final int DANGER = 2;
 	private static final int FLIGHT = 3;
+	private static final int LONG_FLIGHT = 10;
 
-	/** @param groupStarts what the plan's literal reading would do: a deferred group start runs as a flight */
-	private static int startsAfterDangerGone(int animals, boolean groupStarts) {
+	/** The starts, as "think: direct i" or "think: group i". */
+	private static List<String> run(int animals, boolean chain) {
 		int[] left = new int[animals];
-		int starts = 0;
+		Seen[] shows = new Seen[animals];
+		long[] answered = new long[animals];
+		java.util.Arrays.fill(answered, FRESH);
+		java.util.Arrays.fill(shows, new Seen(Flight.NONE, null, 0));
+		List<String> starts = new ArrayList<>();
 		for (int think = 0; think < THINKS; think++) {
-			boolean[] seen = new boolean[animals];
+			Seen[] before = shows.clone();
 			for (int i = 0; i < animals; i++) {
+				List<Seen> group = new ArrayList<>();
 				for (int j = 0; j < animals; j++) {
-					seen[i] |= i != j && left[j] > 0;
+					boolean inSight = chain ? j == i - 1 : j != i;
+					if (inSight && before[j].flight() != Flight.NONE) {
+						group.add(before[j]);
+					}
 				}
-			}
-			for (int i = 0; i < animals; i++) {
-				double threat = i == 0 && think < DANGER ? 5 : NONE;
-				Start start = start(ZEBRA, left[i] > 0, threat, NEVER, seen[i]);
-				if (start == Start.RUNNING) {
-					left[i]--;
-				} else if (start == Start.FLEE || groupStarts && start == Start.DEFERRED) {
-					left[i] = FLIGHT;
-					starts += think >= DANGER ? 1 : 0;
+				boolean senses = i == 0 && think < DANGER;
+				if (senses) {
+					answered[i] = think;
+				}
+				Decision d = HerdEscape.decide(ZEBRA, shows[i].flight(), senses ? 5 : NONE, NEVER, group,
+						answered[i]);
+				String at = think + ": ";
+				switch (d.start()) {
+					case RUNNING -> {
+						if (senses) {
+							shows[i] = new Seen(Flight.DIRECT, WOLF, think);
+						}
+						if (--left[i] == 0) {
+							shows[i] = new Seen(Flight.NONE, null, 0);
+						}
+					}
+					case FLEE -> {
+						left[i] = i == 0 ? LONG_FLIGHT : FLIGHT;
+						shows[i] = new Seen(Flight.DIRECT, WOLF, think);
+						starts.add(at + "direct " + i);
+					}
+					case GROUP -> {
+						left[i] = FLIGHT;
+						answered[i] = d.source().sensedAt();
+						shows[i] = new Seen(Flight.GROUP, d.source().danger(), d.source().sensedAt());
+						starts.add(at + "group " + i);
+					}
+					default -> {
+					}
 				}
 			}
 		}

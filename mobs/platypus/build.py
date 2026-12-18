@@ -77,6 +77,8 @@ POSES = {"swimming": SWIMMING, "foraging": FORAGING, "floating": FLOATING, "digg
 
 # The walk: a sprawled lateral-sequence walk, three feet down most of the time (behaviour.md, Gait).
 SPRAWL_WALK = {"hind_left": (0.0, 0.7), "fore_left": (0.25, 0.7), "hind_right": (0.5, 0.7), "fore_right": (0.75, 0.7)}
+STROKE, STROKE_SWING = 0.5, 45   # seconds a paddle stroke, degrees each way: the plan's 0.86 blocks/s (#253)
+RUN, RUN_SWING = 0.33, 30   # seconds a trot stride: a 0.31 block stride, the plan's 0.95 blocks/s (#253)
 
 
 def build(form=None):
@@ -132,10 +134,10 @@ def walk(mob):
 
 def run(mob):
     """The running trot to the water, on the diagonals; the tail bounces late."""
-    anim = mob.animation("run", 0.4, "loop")
-    gait.walk(mob, anim, gait.TROT, swing=24, body=gait.body_motion(heave=0.15))
-    curve(anim, "head", "rotation", x=2 + wave(-2, 0.2, -0.05))
-    curve(anim, "tail", "rotation", x=-6 + wave(6, 0.2, -0.2))
+    anim = mob.animation("run", RUN, "loop")
+    gait.walk(mob, anim, gait.TROT, swing=RUN_SWING, body=gait.body_motion(heave=0.15))
+    curve(anim, "head", "rotation", x=2 + wave(-2, RUN / 2, -0.05))
+    curve(anim, "tail", "rotation", x=-6 + wave(6, RUN / 2, -0.2))
 
 
 def breathe(mob):
@@ -146,19 +148,20 @@ def breathe(mob):
 
 
 def swim(mob):
-    """Rows with the front paddles in turn, a stroke each in 0.8 s; the hind feet trail splayed and the
-    tail steers with small slow beats; the body yaws a little with each stroke."""
-    anim = mob.animation("swim", 0.8, "loop")
+    """Rows with the front paddles in turn, one stroke each per STROKE; the hind feet trail splayed and the
+    tail steers with small slow beats; the body yaws a little with each stroke. The paddles push back past
+    the body as fast as the game moves it (#253)."""
+    anim = mob.animation("swim", STROKE, "loop")
     base = SWIMMING
     for leg, phase in (("front_leg_right", 0.0), ("front_leg_left", 0.5)):
         rx, _, rz = base.parts[leg].rotation
-        curve(anim, leg, "rotation", x=rx + wave(40, 0.8, phase), z=rz + wave(8, 0.8, phase + 0.25))
+        curve(anim, leg, "rotation", x=rx + wave(STROKE_SWING, STROKE, phase), z=rz + wave(8, STROKE, phase + 0.25))
     for leg in ("hind_leg_right", "hind_leg_left"):
         rx, ry, rz = base.parts[leg].rotation
-        curve(anim, leg, "rotation", x=rx + wave(4, 0.8, 0.1), z=rz)
-    curve(anim, "body", "rotation", y=wave(2, 0.8, 0.25))
-    curve(anim, "head", "rotation", y=wave(-1.5, 0.8, 0.25))
-    curve(anim, "tail", "rotation", x=-11 + wave(3, 0.8, -0.1), y=wave(6, 0.8, 0.1))
+        curve(anim, leg, "rotation", x=rx + wave(4, STROKE, 0.1), z=rz)
+    curve(anim, "body", "rotation", y=wave(2, STROKE, 0.25))
+    curve(anim, "head", "rotation", y=wave(-1.5, STROKE, 0.25))
+    curve(anim, "tail", "rotation", x=-11 + wave(3, STROKE, -0.1), y=wave(6, STROKE, 0.1))
 
 
 def graze(mob):

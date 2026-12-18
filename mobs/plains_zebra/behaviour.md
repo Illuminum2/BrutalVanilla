@@ -43,7 +43,9 @@ Only what the idea leaves open, or the real animal does differently:
 - Run: a transverse gallop from about 4 blocks per second, up to about
   15 blocks per second in a burst (a real plains zebra reaches 55 to
   65 km/h), the left hind leading as in the walk. Speeds are general
-  knowledge, not measurements; the game sets its own.
+  knowledge, not measurements; the game sets its own. The bolt: each
+  foot down 25 % of the cycle, a stride of 3.6 blocks in 0.4 s, 2.5
+  strides a second at the plan's 9 blocks/s (#253).
 
 | leg | touch-down (0-1) | duty factor |
 |---|---|---|

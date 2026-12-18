@@ -138,8 +138,10 @@ def build(form=None):
 # Gaits (behaviour.md, Gait). Every gait's cycle begins with the left hind foot landing.
 WALK = {"hind_left": (0.0, 0.65), "fore_left": (0.25, 0.65), "hind_right": (0.5, 0.65), "fore_right": (0.75, 0.65)}
 TROT = {"hind_left": (0.0, 0.45), "fore_right": (0.0, 0.45), "hind_right": (0.5, 0.45), "fore_left": (0.5, 0.45)}
-GALLOP = {"hind_left": (0.0, 0.35), "hind_right": (0.1, 0.35), "fore_left": (0.45, 0.35), "fore_right": (0.55, 0.35)}
-TROT_LENGTH, RUN_LENGTH = 0.7, 0.4
+RUN_DUTY, RUN_SWING = 0.25, 24
+GALLOP = {"hind_left": (0.0, RUN_DUTY), "hind_right": (0.1, RUN_DUTY), "fore_left": (0.45, RUN_DUTY),
+          "fore_right": (0.55, RUN_DUTY)}
+TROT_LENGTH, RUN_LENGTH = 0.7, 0.333   # run: stride 2.3 blocks, the plan's 6.9 blocks/s (#253)
 
 # Poses (offsets from rest). On head, neck and body +x lifts the nose; on a leg +x swings the foot
 # forward. Turning the body about a hip and the legs there back by the same angle keeps those feet put.
@@ -222,7 +224,7 @@ def trot(mob):
 def run(mob):
     """Fleeing at a gallop: neck stretched forward, ears back, tail up."""
     anim = mob.animation("run", RUN_LENGTH, "loop")
-    result = gait.walk(mob, anim, GALLOP, swing=21,
+    result = gait.walk(mob, anim, GALLOP, swing=RUN_SWING,
                        body=gait.body_motion(heave=0.3, pitch=lambda t: 2 * np.sin(2 * np.pi * (t / RUN_LENGTH + 0.1))))
     curve(anim, "neck", "rotation", x=-12 + wave(3, RUN_LENGTH, -0.3))
     curve(anim, "head", "rotation", x=6 + wave(3, RUN_LENGTH, -0.45))
