@@ -133,10 +133,65 @@ class StiltTest {
 				assertEquals(all, reach(all, wood), "leaves carried, seed " + seed);
 				for (int index : tree.tree().foliage()) {
 					Block leaf = tree.blocks().get(index);
-					assertTrue(near(leaf, wood, 4), "leaf " + leaf + " near wood, seed " + seed);
+					assertTrue(near(leaf, wood, 2), "leaf " + leaf + " near wood, seed " + seed);
 				}
 			}
 		}
+	}
+
+	/** By default no leaf hangs: each one is level with or above some wood within two blocks. */
+	@Test
+	void leavesSitOnTheirWood() {
+		for (long seed : SEEDS) {
+			for (double age : AGES) {
+				GeneratedObject tree = mangrove(seed, age);
+				Set<Long> foliage = cells(tree, tree.tree().foliage());
+				List<Block> wood = tree.blocks().stream().filter(block -> !foliage.contains(key(block))).toList();
+				for (int index : tree.tree().foliage()) {
+					Block leaf = tree.blocks().get(index);
+					assertTrue(wood.stream().anyMatch(w -> w.y() <= leaf.y() && Math.abs(w.x() - leaf.x()) <= 2
+							&& Math.abs(w.y() - leaf.y()) <= 2 && Math.abs(w.z() - leaf.z()) <= 2),
+							"leaf " + leaf + " hangs, seed " + seed + " age " + age);
+				}
+			}
+		}
+	}
+
+	/**
+	 * The crown is a few small tufts. The round-crowned revision had 18, 106 and 206 leaves at the replay ages; now
+	 * no seed has more than three quarters of that and the seeds have about half on average. From maturity on most
+	 * seeds show at least two separate tufts.
+	 */
+	@Test
+	void theCrownIsAFewSeparateTufts() {
+		int[] before = {18, 106, 206};
+		int tufted = 0;
+		for (int i = 0; i < AGES.length; i++) {
+			int total = 0;
+			for (long seed : SEEDS) {
+				GeneratedObject tree = mangrove(seed, AGES[i]);
+				int leaves = tree.tree().foliage().size();
+				total += leaves;
+				assertTrue(leaves <= before[i] * 3 / 4, leaves + " leaves at " + AGES[i] + ", seed " + seed);
+				if (AGES[i] >= 0.65 && tufts(cells(tree, tree.tree().foliage())) >= 2) {
+					tufted++;
+				}
+			}
+			assertTrue(total <= before[i] * SEEDS.length * 0.55, total / SEEDS.length + " leaves on average at "
+					+ AGES[i]);
+		}
+		assertTrue(tufted >= SEEDS.length * 2 * 3 / 4, tufted + " of " + SEEDS.length * 2 + " crowns in tufts");
+	}
+
+	/** The number of face-connected pieces of the leaves. */
+	private static int tufts(Set<Long> leaves) {
+		Set<Long> left = new HashSet<>(leaves);
+		int pieces = 0;
+		while (!left.isEmpty()) {
+			left.removeAll(reach(leaves, Set.of(left.iterator().next())));
+			pieces++;
+		}
+		return pieces;
 	}
 
 	@Test

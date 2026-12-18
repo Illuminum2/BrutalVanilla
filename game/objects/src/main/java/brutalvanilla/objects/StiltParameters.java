@@ -15,6 +15,8 @@ import java.util.Set;
  * @param base the trunk's lowest log, in blocks above the ground; drawn once per seed
  * @param crook the chance per log that the trunk steps one block sideways
  * @param wander how far the trunk may step away from the column above its base, in blocks
+ * @param fork the chance that the trunk forks into a second, rising leader
+ * @param forkHeight blocks from the trunk's base to the fork
  * @param rootDepth blocks a root continues below the ground, into the bed
  * @param arch how a root bends: 1 a straight strut, 2 leaves the trunk level and drops steeply to the ground
  * @param buttress whether the space under each root is filled, making a flared base instead of free stilts
@@ -28,16 +30,19 @@ import java.util.Set;
  * @param asymmetry how much longer the limbs on the leaning side reach, as a share
  * @param shed by age: the fraction of the trunk, from its base, whose limbs are lost
  * @param padRadius by age: the horizontal radius of the leaf clump at a limb's tip
+ * @param crown the clump over the trunk's top, as a share of the crown radius; never smaller than a limb's clump
  * @param padHeight the most a clump rises above or sinks below its centre, which flattens the larger clumps
+ * @param lift blocks a clump's centre sits above the wood that carries it
  * @param lumps how much the crown's surface bulges and dents, as a share of its radius
  * @param ragged the chance that a leaf on the crown's underside is left out
  * @param hangChance the chance that leaves hang below a leaf on the underside
  * @param hangLength how many leaves hang there
  */
-public record StiltParameters(Curve height, Curve radius, IntRange base, double crook, int wander, int rootDepth,
+public record StiltParameters(Curve height, Curve radius, IntRange base, double crook, int wander, double fork,
+		IntRange forkHeight, int rootDepth,
 		double arch, boolean buttress, List<RootGeneration> generations, IntRange firstLimb, IntRange limbSpacing,
 		Range limbReach, Range limbTip, double droop, Curve profile, double asymmetry, Curve shed, Curve padRadius,
-		double padHeight, double lumps, double ragged, double hangChance, IntRange hangLength) implements ShapeParameters {
+		double crown, double padHeight, double lift, double lumps, double ragged, double hangChance, IntRange hangLength) implements ShapeParameters {
 
 	public StiltParameters {
 		generations = List.copyOf(generations);
@@ -61,10 +66,13 @@ public record StiltParameters(Curve height, Curve radius, IntRange base, double 
 
 		String trunkPath = Fields.at(path, "trunk");
 		JsonObject trunk = f.object(f.required(json, "trunk", path), trunkPath);
-		f.only(trunk, trunkPath, Set.of("base", "crook", "wander"));
+		f.only(trunk, trunkPath, Set.of("base", "crook", "wander", "fork", "fork_height"));
 		IntRange base = f.intRange(f.required(trunk, "base", trunkPath), Fields.at(trunkPath, "base"), 0, 16);
 		double crook = f.number(f.required(trunk, "crook", trunkPath), Fields.at(trunkPath, "crook"), 0, 1);
 		int wander = f.integer(f.required(trunk, "wander", trunkPath), Fields.at(trunkPath, "wander"), 0, 4);
+		double fork = f.number(f.required(trunk, "fork", trunkPath), Fields.at(trunkPath, "fork"), 0, 1);
+		IntRange forkHeight = f.intRange(f.required(trunk, "fork_height", trunkPath),
+				Fields.at(trunkPath, "fork_height"), 1, 32);
 
 		String rootsPath = Fields.at(path, "roots");
 		JsonObject roots = f.object(f.required(json, "roots", path), rootsPath);
@@ -97,10 +105,13 @@ public record StiltParameters(Curve height, Curve radius, IntRange base, double 
 
 		String leavesPath = Fields.at(path, "leaves");
 		JsonObject leaves = f.object(f.required(json, "leaves", path), leavesPath);
-		f.only(leaves, leavesPath, Set.of("radius", "height", "lumps", "ragged", "hang_chance", "hang_length"));
+		f.only(leaves, leavesPath, Set.of("radius", "crown", "height", "lift", "lumps", "ragged", "hang_chance",
+				"hang_length"));
 		Curve padRadius = byAge(f, f.required(leaves, "radius", leavesPath), Fields.at(leavesPath, "radius"), 0, 8);
+		double crown = f.number(f.required(leaves, "crown", leavesPath), Fields.at(leavesPath, "crown"), 0, 1);
 		double padHeight = f.number(f.required(leaves, "height", leavesPath), Fields.at(leavesPath, "height"), 0.5,
 				6);
+		double lift = f.number(f.required(leaves, "lift", leavesPath), Fields.at(leavesPath, "lift"), 0, 3);
 		double lumps = f.number(f.required(leaves, "lumps", leavesPath), Fields.at(leavesPath, "lumps"), 0, 1);
 		double ragged = f.number(f.required(leaves, "ragged", leavesPath), Fields.at(leavesPath, "ragged"), 0, 1);
 		double hangChance = f.number(f.required(leaves, "hang_chance", leavesPath),
@@ -108,9 +119,9 @@ public record StiltParameters(Curve height, Curve radius, IntRange base, double 
 		IntRange hangLength = f.intRange(f.required(leaves, "hang_length", leavesPath),
 				Fields.at(leavesPath, "hang_length"), 1, 8);
 
-		return new StiltParameters(growth.height(), growth.radius(), base, crook, wander, rootDepth, arch, buttress,
-				generations, firstLimb, limbSpacing, limbReach, limbTip, droop, profile, asymmetry, shed, padRadius,
-				padHeight, lumps, ragged, hangChance, hangLength);
+		return new StiltParameters(growth.height(), growth.radius(), base, crook, wander, fork, forkHeight, rootDepth,
+				arch, buttress, generations, firstLimb, limbSpacing, limbReach, limbTip, droop, profile, asymmetry, shed,
+				padRadius, crown, padHeight, lift, lumps, ragged, hangChance, hangLength);
 	}
 
 	private static RootGeneration generation(Fields f, JsonElement json, String path) {
