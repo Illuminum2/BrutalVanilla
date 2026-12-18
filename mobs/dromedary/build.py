@@ -10,7 +10,7 @@ lower, narrower rump with the hump one box on top; the long neck two boxes, a lo
 forward and a little down from the chest and an upper one rising almost upright, so the
 camel's S-curve comes from two angled boxes; the head a skull, a muzzle and a jaw (the jaw grinds
 sideways when it chews). Every leg has a knee (a shin part below it), because the dromedary
-kneels on all four folded legs; the broad pads are thin boxes under the shins. Eyes, nostrils,
+kneels on all four folded legs; the broad pads are the shins' bottom rows, painted grey. Eyes, nostrils,
 the chest pad and knee calluses are painted.
 
 Part list (texels, w x h x l):
@@ -23,11 +23,11 @@ Part list (texels, w x h x l):
           jaw       4x2x6 under the muzzle, its own part: chews (sideways), browses
           ear_right/left   2x3x1 small, on the skull's back top corners
     front_leg_right/left   forearm 3x14x4, pivot at the shoulder (y 24)
-      front_shin_right/left  3x11x2 below the knee (y 10), pad 5x1x4
+      front_shin_right/left  3x11x2 below the knee (y 10), its bottom row the grey pad
     hind_leg_right/left    thigh 3x13x4, pivot at the hip (y 23)
-      hind_shin_right/left   3x11x2 below the hock (y 11), pad 5x1x4
+      hind_shin_right/left   3x11x2 below the hock (y 11), its bottom row the grey pad
     tail            2x12x2, its top inside the rump
-  23 boxes (moose 38 with 18 antler boxes, red deer 31, bison 23).
+  19 boxes (moose 38 with 18 antler boxes, red deer 31, bison 23).
 
 Closest mobs (measure): moose (38 boxes; legs 2x3 columns plus a shoulder 3x6x4 and a thigh 3x7x7,
   withers 33.9, head/body length 0.37); red deer (31 boxes); bison (23 boxes, legs 6x6 and 4x6).
@@ -65,7 +65,7 @@ NECK_LEAN = 20     # the upper neck against the lower: net -5, its top a little 
 HEAD_TIP = 5       # the head's nose up against the upper neck: net 0, the head level
 
 # The body of each form, in texels: (size, corner) per box, pivots, and per leg: name, upper box
-# (size, corner), pivot, knee height, shin box (size, corner), pad corner. `k` scales the poses'
+# (size, corner), pivot, knee height, shin box (size, corner). `k` scales the poses'
 # texel amounts (the leg's length against the adult's).
 SHAPES = {
     None: dict(
@@ -76,9 +76,9 @@ SHAPES = {
         head_pivot=(0, 37, -22), skull=((6, 6, 7), (-3, 36, -27)), muzzle=((4, 4, 6), (-2, 37, -33)),
         jaw_pivot=(0, 37, -27), jaw=((4, 2, 6), (-2, 35, -33)),
         ear_pivot=(2, 42, -21), ear=((2, 3, 1), (2, 41, -21)),
-        legs=(("front", (3, 14, 4), (3, 10, -10), (4, 24, -8), 10, (3, 11, 2), (3, 0, -9), (2, 0, -10)),
-              ("hind", (3, 13, 4), (2, 10, 6), (3, 23, 8), 11, (3, 12, 2), (2, 0, 7), (1, 0, 6))),
-        pad=(5, 1, 4), tail_pivot=(0, 28, 12), tail=((2, 12, 2), (-1, 16, 11))),
+        legs=(("front", (3, 14, 4), (3, 10, -10), (4, 24, -8), 10, (3, 11, 2), (3, 0, -9)),
+              ("hind", (3, 13, 4), (2, 10, 6), (3, 23, 8), 11, (3, 12, 2), (2, 0, 7))),
+        tail_pivot=(0, 28, 12), tail=((2, 12, 2), (-1, 16, 11))),
     # The calf: a short body high on very long thin legs, a large head on a thin neck, a small hump
     # only 2 above the back; shoulder about 1.2 m (back at y 19).
     "young": dict(
@@ -89,10 +89,11 @@ SHAPES = {
         head_pivot=(0, 23, -13), skull=((4, 4, 5), (-2, 22, -17)), muzzle=((2, 3, 4), (-1, 23, -21)),
         jaw_pivot=(0, 23, -17), jaw=((2, 1, 4), (-1, 22, -21)),
         ear_pivot=(2, 26, -13), ear=((1, 2, 1), (1, 25, -13)),
-        legs=(("front", (2, 9, 2), (1, 6, -6), (2, 15, -5), 6, (2, 7, 2), (1, 0, -6), (0, 0, -7)),
-              ("hind", (2, 8, 2), (1, 6, 3), (2, 14, 4), 7, (2, 8, 2), (1, 0, 3), (0, 0, 2))),
-        pad=None, tail_pivot=(0, 18, 7), tail=((2, 6, 2), (-1, 12, 6))),   # no pads: the shin's foot is painted (contributor)
+        legs=(("front", (2, 9, 2), (1, 6, -6), (2, 15, -5), 6, (2, 7, 2), (1, 0, -6)),
+              ("hind", (2, 8, 2), (1, 6, 3), (2, 14, 4), 7, (2, 8, 2), (1, 0, 3))),
+        tail_pivot=(0, 18, 7), tail=((2, 6, 2), (-1, 12, 6))),
 }
+# No pad boxes: the shin's bottom row is the foot, painted grey (contributor).
 COATS = (None, "pale", "dark")
 
 
@@ -127,13 +128,11 @@ def build(form=None):
     box(ear, "ear_right", s["ear"])                    # its bottom row inside the skull
     head.add(mirror(ear))
 
-    for name, upper_size, upper_corner, pivot, knee, shin_size, shin_corner, pad_corner in s["legs"]:
+    for name, upper_size, upper_corner, pivot, knee, shin_size, shin_corner in s["legs"]:
         leg = Part(f"{name}_leg_right", pivot=pivot)
         leg.add(Box(f"{name}_leg_right", upper_size)).at(upper_corner)
         shin = leg.add(Part(f"{name}_shin_right", pivot=(pivot[0], knee, pivot[2])))
         shin.add(Box(f"{name}_shin_right", shin_size)).at(shin_corner)   # 1 into the column above
-        if s["pad"]:
-            shin.add(Box(f"{name}_pad_right", s["pad"])).at(pad_corner)
         body.add(leg)
         body.add(mirror(leg))
 
@@ -156,7 +155,7 @@ def build(form=None):
 # foot; the run is the pace proper, same-side pairs together with a short flight.
 WALK = {"hind_left": (0.0, 0.65), "fore_left": (0.12, 0.65), "hind_right": (0.5, 0.65), "fore_right": (0.62, 0.65)}
 PACE = gait.PACE
-WALK_LENGTH, RUN_LENGTH = 1.3, 0.75
+WALK_LENGTH, RUN_LENGTH = 1.3, 0.397   # run: stride 2.74 blocks, the plan's 6.9 blocks/s (#253)
 WALK_KNEE, RUN_KNEE = -16, -30     # the front knee's fold while the foot is in the air
 ALL_LEGS = ("front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left")
 LATE = {"ear_right": 0.08, "ear_left": 0.08, "tail": 0.12}

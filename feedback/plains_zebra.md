@@ -8,6 +8,7 @@
 
 ## What worked well
 
+- Gait update (#253): duty 0.3 -> 0.25, swing 26 -> 30 and cycle 0.6 -> 0.4 s took the run from 4.37 to 9.0 blocks/s (plan 9); stride 2.62 -> 3.6 blocks, 2.5 strides a second; body motion unchanged.
 - `measure --animation <name>` prints slide, sink, hover and socket
   travel per leg next to the gait warnings, so the walk was fixed in two
   numbers-sized steps (swing 20 -> 24 took the stride from 0.84 to 1.17
@@ -60,6 +61,7 @@
 
 ## Tips and tricks
 
+- Gait update (#253): the stride does not depend on the cycle (it is the stance sweep over the duty), so set duty and swing first, build once, then set the cycle to stride / plan speed.
 - The young form of a striped animal is mostly a proportion change, not a
   colour change: the foal here is a barrel of 20 instead of 22 texels and
   a head of 14 instead of 12 on the same legs (head/body 0.48 against

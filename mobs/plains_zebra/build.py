@@ -19,7 +19,7 @@ Part list (texels, w x h x l):
           jaw       4x1x4 under the muzzle; only it opens
         ear_right/left      2x4x1 each, standing up from the skull's top, splayed 10 degrees out
     front_leg_right/left   3x13x3 columns, pivot at the shoulder (y 13)
-    hind_leg_right/left    3x14x3 columns, pivot at the hip (y 14); thigh 4x7x6 on top
+    hind_leg_right/left    3x14x3 columns, pivot at the hip (y 14); thigh 4x6x5 on the flank (y 13..19)
     tail            2x8x1 column with a tuft plane 4x5x0 at its end
   17 boxes in 14 groups (bison 23, red deer 31); the tail tuft is the one flat plane.
 
@@ -104,7 +104,7 @@ def build(form=None):
 
     hind = Part("hind_leg_right", pivot=(3, 14, 7))
     hind.add(Box("hind_leg_right", (3, 15, 3))).at((1, 0, 6))   # the top texel inside the rump
-    hind.add(Box("thigh_right", (4, 7, 6))).at((1, 7, 3))
+    hind.add(Box("thigh_right", (4, 6, 5))).at((1, 13, 4))   # high on the flank, as the red deer's (notes 14, 15)
     body.add(hind)
     body.add(mirror(hind))
 
@@ -132,7 +132,9 @@ from brutalvanilla.animate import REST, Pose, Timeline, between, curve, own_scal
 WALK = {"hind_left": (0.0, 0.62), "fore_left": (0.25, 0.62), "hind_right": (0.5, 0.62), "fore_right": (0.75, 0.62)}
 # Gallop: the hind pair lands close together, then the fore pair, then a moment off the ground; the
 # left hind first, as in the walk, so the legs agree while the game fades from one gait to the next.
-GALLOP = {"hind_left": (0.0, 0.3), "hind_right": (0.1, 0.3), "fore_left": (0.35, 0.3), "fore_right": (0.45, 0.3)}
+RUN, RUN_DUTY, RUN_SWING = 0.4, 0.25, 30   # the bolt at the plan's 9 blocks/s (#253)
+GALLOP = {"hind_left": (0.0, RUN_DUTY), "hind_right": (0.1, RUN_DUTY), "fore_left": (0.35, RUN_DUTY),
+          "fore_right": (0.45, RUN_DUTY)}
 ALL_LEGS = ("front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left")
 
 # Poses (offsets from rest). On head and neck +x lifts the nose; on a leg +x swings the foot forward;
@@ -178,14 +180,14 @@ def walk(mob):
 
 def run(mob):
     """The herd's bolt: a gallop, head stretched forward and low, tail up, ears back."""
-    anim = mob.animation("run", 0.6, "loop")
-    result = gait.walk(mob, anim, GALLOP, swing=26, lift=1.5,
-                       body=gait.body_motion(pitch=wave(2.5, 0.6, 0.1), heave=wave(0.3, 0.6, 0.35)))
-    curve(anim, "neck", "rotation", x=-16 + wave(4, 0.6, 0.2))
-    curve(anim, "head", "rotation", x=-4 + wave(3, 0.6, 0.3))
-    curve(anim, "tail", "rotation", x=-50 + wave(8, 0.6, 0.4))
-    curve(anim, "ear_right", "rotation", x=18 + wave(3, 0.6, 0.4), y=-30, z=-8)
-    curve(anim, "ear_left", "rotation", x=18 + wave(3, 0.6, 0.4), y=30, z=8)
+    anim = mob.animation("run", RUN, "loop")
+    result = gait.walk(mob, anim, GALLOP, swing=RUN_SWING, lift=1.5,
+                       body=gait.body_motion(pitch=wave(2.5, RUN, 0.1), heave=wave(0.3, RUN, 0.35)))
+    curve(anim, "neck", "rotation", x=-16 + wave(4, RUN, 0.2))
+    curve(anim, "head", "rotation", x=-4 + wave(3, RUN, 0.3))
+    curve(anim, "tail", "rotation", x=-50 + wave(8, RUN, 0.4))
+    curve(anim, "ear_right", "rotation", x=18 + wave(3, RUN, 0.4), y=-30, z=-8)
+    curve(anim, "ear_left", "rotation", x=18 + wave(3, RUN, 0.4), y=30, z=8)
     print("\n".join(result.lines()))
 
 

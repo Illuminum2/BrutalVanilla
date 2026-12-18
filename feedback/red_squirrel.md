@@ -13,6 +13,7 @@
 - Update 1: `check`'s warnings were a complete checklist for the move to layers and coats; with them gone the card, the clips and the play file agreed.
 - Update 1: one shared pose per far position paid off again: joining fall_asleep, sleep and wake_up into one `sleep` was a matter of offsetting times, and putting the way out at 9.0 s (a whole number of every period) kept the old formulas' phases without touching them.
 - Update 1: `bbmodel.look` plus `render.turnaround` compared the new coats with the old variant models pixel for pixel (0 pixels differ) in a few seconds.
+- #253 climb: the sloth's stance slide (#296) fitted as it was: a 2.7-texel slide at five strides a second gives 1.70 blocks/s on every paw, with no leg-body `joints` CHECK; the contributor took it at the first look.
 
 ## What did not work
 
@@ -22,6 +23,7 @@
 - Update 1: the brief asks for the animations and the coats as two parts in that order, but both live in the same `build()`; the animation commit needed a temporary state with the old variant code put back and the variant models rebuilt.
 - Update 1: the squirrel's tail flick is no sideways swish, yet `tail_swish` is the gesture it had to become ([red_squirrel-tail-flick-is-no-swish.md](red_squirrel-tail-flick-is-no-swish.md)).
 - Update 1: a climb whose legs grip in place has no speed to write into `behaviour.md` ([red_squirrel-climb-speed-without-stride.md](red_squirrel-climb-speed-without-stride.md)).
+- #253 climb: the body's roll moved the gripping paws, so it was dropped.
 
 ## Tips and tricks
 
@@ -41,3 +43,4 @@
 - Update 1: `measure --animation run` measures no slide or sink against the `[run]` table, only the walk's.
 - Update 1: in the approved `idle`, the stamping front foot goes 0.16 texel into the ground for a moment; left as it was.
 - Update 1: `joints --animation sleep` shows CHECK lines that the approved sleep poses had before the move (hind legs 1.6 texel apart under the ball, the ears 1.2 texel into the folded tail tip, the head 1.5 texel into the front legs 0.4 s into waking); left as they were.
+- #253 climb: still no tool measures a climb's speed (`speeds` keeps showing `-`); checked with the throwaway script described in [the sloth's problem file](brown_throated_sloth-climb-speed-unmeasured.md). The legs part from each other a little more than on main (hind legs 1.66 vs 1.09 texel), left as it is.

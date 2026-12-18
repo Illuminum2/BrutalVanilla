@@ -1,9 +1,11 @@
 package brutalvanilla.lab;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import brutalvanilla.kit.SignalDelivery;
 import brutalvanilla.kit.SignalDelivery.Channel;
@@ -133,6 +135,33 @@ class SignalDeliveryTest {
 		delivered(BOTH, Relation.IT_CAN_TAKE_ME, "ignore",
 				SignalDelivery.deliver(ALARM, planned(own, Relation.GROUP, Relation.IT_CAN_TAKE_ME)));
 		delivered(BOTH, Relation.OTHER, "look", SignalDelivery.deliver(ALARM, planned(own, Relation.KIN)));
+	}
+
+	/**
+	 * Owner on #383: an ignored alarm does not satisfy a behaviour's {@code signal} trigger, whether the plan or the
+	 * default ignores it. Any other reaction does.
+	 */
+	@Test
+	void anIgnoredSignalTriggersNothing() {
+		assertFalse(SignalDelivery.deliver(ALARM, receiver("elephant", 10, true)).triggers());
+		assertFalse(SignalDelivery.deliver(ALARM, planned(Map.of(Relation.GROUP, "ignore"), Relation.GROUP)).triggers());
+		assertTrue(SignalDelivery.deliver(ALARM, receiver("ewe", 10, false, Relation.GROUP)).triggers());
+	}
+
+	/**
+	 * Owner on #383: noise is about nobody, so its predator/prey relations are against the sender. mobs/red_deer:
+	 * [reactions.noise] it_can_take_me = "alert" for a wolf's noise; a wolf looks at a marmot digging.
+	 */
+	@Test
+	void noiseRelationsAreAgainstTheSender() {
+		Map<Relation, String> look = Map.of(Relation.IT_CAN_TAKE_ME, "look", Relation.I_CAN_TAKE_IT, "look");
+		Signal<String> wolfNoise = new Signal<>("wolf", null, HEARD, 8, look);
+		Signal<String> marmotNoise = new Signal<>("marmot", null, HEARD, 8, look);
+		delivered(HEARD, Relation.IT_CAN_TAKE_ME, "alert", SignalDelivery.deliver(wolfNoise,
+				new Receiver<>("red deer", 6, false, Set.of(Relation.IT_CAN_TAKE_ME), Map.of(Relation.IT_CAN_TAKE_ME, "alert"))));
+		delivered(HEARD, Relation.I_CAN_TAKE_IT, "look",
+				SignalDelivery.deliver(marmotNoise, receiver("wolf", 6, false, Relation.I_CAN_TAKE_IT)));
+		assertNull(SignalDelivery.deliver(wolfNoise, receiver("red deer", 9, true, Relation.IT_CAN_TAKE_ME)));
 	}
 
 	/** Whether a signal is about the receiver follows from its subject, so a caller cannot claim otherwise. */

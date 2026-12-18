@@ -39,7 +39,7 @@
     },
     "run": {
       "play": "gait",
-      "length": 0.7,
+      "length": 0.88,
       "loops": true,
       "parts": [
         "body",
@@ -65,7 +65,7 @@
         "hind_tilt_left",
         "hind_tilt_right"
       ],
-      "stride": 1.5,
+      "stride": 1.497,
       "marks": {
         "sound": 0.0
       }

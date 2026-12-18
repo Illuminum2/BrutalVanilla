@@ -6,7 +6,7 @@
 - On land it does not walk but galumphs: the body humps like a caterpillar, the fore flippers pull, the hind flippers stay off the ground.
 - In water the hind flippers sweep side to side and drive it; the fore flippers lie against the body.
 - Its own motion is the banana pose on a rock (`bask`): on its side, head and hind flippers raised for hours.
-- Walk: a slow galumph, the seal hitching forward in heaves, about 0.5 blocks per second; run: longer heaves, about 1.1; swim about 2.
+- Walk: a slow galumph, the seal hitching forward in heaves, about 0.5 blocks per second; run: longer heaves, about 1.3; swim about 2.
 
 ## Behaviour
 
@@ -61,7 +61,8 @@ What the idea leaves open, or the real animal does differently:
   run's (note 9).
 - Speeds are estimates: galumphing about 0.5 m/s, dashes faster. As
   built: walk 6.5 texels a cycle of 0.8 s (0.51 blocks per second, 1.25
-  heaves a second), run 10 texels in 0.55 s (1.14, 1.8 heaves).
+  heaves a second), run 11 texels in 0.53 s (1.3, 1.9 heaves), the
+  plan's run speed (#253).
 - The gait tool assumes legs standing on the ground, so the walk is
   keyed from poses, solved so the planted parts move back exactly with
   the ground; `measure` reads it back.

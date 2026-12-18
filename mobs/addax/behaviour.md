@@ -45,7 +45,9 @@ What the idea leaves open, or the real animal does differently:
   same side), up to about 1 block per second.
 - Trot: diagonal pairs together, about 1.5-3 blocks per second; its
   usual way to get away.
-- Run: a gallop above about 3.5 blocks per second, used rarely.
+- Run: a gallop above about 3.5 blocks per second, used rarely. Each
+  foot down 25 % of the cycle, a stride of 2.3 blocks in 0.333 s, 3
+  strides a second at the plan's 6.9 blocks/s (#253).
 - Speeds and duty factors are estimates: no measured speeds exist; the
   literature only calls its movements slow.
 

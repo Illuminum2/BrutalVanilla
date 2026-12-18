@@ -64,7 +64,8 @@ pivoting at its root so it can curl.
   fast amble in the same order, the duty factor falling below 0.5 but
   never with all four feet off the ground; `run` is that, up to about
   6 blocks per second. There is no sharp switch; from about 2.5 blocks
-  per second the run is used.
+  per second the run is used. As built: a stride of 3.28 blocks in
+  0.63 s, the plan's 5.2 blocks per second (#253).
 - Speeds and duty factors are estimates from published elephant gait
   studies, not exact.
 
