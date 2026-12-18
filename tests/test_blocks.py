@@ -12,7 +12,7 @@ from unittest import mock
 from PIL import Image
 
 import helpers  # noqa: F401  (puts the tools on sys.path)
-from brutalvanilla import blocks, cli, review
+from brutalvanilla import blocks, cli, review, vanilla
 from brutalvanilla.blockreview import BlockApp
 
 RAMPS = {"test_bark": "2b2424\n4b3c33\n71604d\n", "test_wood": "71522f\n9b7a46\nc1a46f\n",
@@ -79,7 +79,7 @@ class BlockTest(unittest.TestCase):
         self.write(Path("blocks") / "test_leaves" / "block.toml", LEAVES)
         self.write(Path("blocks") / "test_leaves" / "texture.py", LEAVES_SCRIPT)
         # no vanilla jar: the neighbours show the missing-texture checker
-        patcher = mock.patch.dict(os.environ, {blocks.JAR_ENV: str(self.root / "no.jar")})
+        patcher = mock.patch.dict(os.environ, {vanilla.JAR_ENV: str(self.root / "no.jar")})
         patcher.start()
         self.addCleanup(patcher.stop)
 
@@ -162,7 +162,7 @@ class ViewsTest(BlockTest):
         self.assertEqual(list(views.glob("*.bbmodel")), [])
 
     def test_no_vanilla_jar_degrades_to_the_checker(self):
-        self.assertIsNone(blocks.vanilla_jar())
+        self.assertIsNone(vanilla.source(self.root))
         faces, jar = blocks.neighbour_faces(self.root, blocks.read_card(self.root, "test_log"))
         self.assertIsNone(jar)
         self.assertEqual(len(faces), 1)                                   # the neighbour is still placed
@@ -197,6 +197,24 @@ class PageTest(BlockTest):
         self.assertEqual(block["missing"], ["spruce_log"])
         self.assertIn({"block": "test_log", "face": "up", "texture": "test_log_top", "rect": [16, 0, 32, 16]},
                       block["regions"])
+
+    def test_textures_listed_and_served(self):
+        block = json.loads(self.get("/api/block").body)
+        self.assertEqual([(t["name"], t["faces"]) for t in block["textures"]],
+                         [("test_log", ["north", "east", "south", "west"]), ("test_log_top", ["up", "down"])])
+        self.assertTrue(self.get("/textures/test_log_top.png").body.startswith(b"\x89PNG"))
+        self.assertEqual(self.app.handle("GET", "/textures/stone.png", {}).status, 404)
+
+    def test_texel_note_keeps_texels_and_sketch(self):
+        paint = [{"x": 3, "y": 4, "colour": "1d1a1c", "ramp": "fir_bark", "step": 0}]
+        target = {"kind": "texel", "item": "test_log", "texels": [[3, 4], [4, 4]], "paint": paint}
+        reply = self.app.handle("POST", "/api/notes", {}, json.dumps({"text": "darker", "stage": "texture", "target": target}).encode())
+        self.assertEqual(reply.status, 201, reply.body)
+        note = json.loads((self.folder("test_log") / "review" / "notes.json").read_text())["notes"][-1]
+        self.assertEqual((note["target"]["item"], note["target"]["texels"], note["target"]["paint"]), ("test_log", [[3, 4], [4, 4]], paint))
+        for bad in ({**target, "item": "stone"}, {**target, "texels": [[16, 0]]}):
+            reply = self.app.handle("POST", "/api/notes", {}, json.dumps({"text": "x", "target": bad}).encode())
+            self.assertEqual(reply.status, 400, bad)
 
     def test_notes_and_ship(self):
         reply = self.app.handle("POST", "/api/notes", {}, json.dumps({"text": "lighter rings", "camera": {"yaw": 45, "pitch": 30}}).encode())

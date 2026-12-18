@@ -64,7 +64,30 @@
       </details>
     </div>
   </section>
+  <section id="facepane" class="facepane" hidden>
+    <div id="noface" class="nomodel" hidden><p><span class="spinner"></span> <span data-i18n="no_face">No textures yet. This page shows them as soon as the agent builds them.</span></p></div>
+    <div id="facearea" class="facearea">
+      <div class="facebig">
+        <div class="toggles facetoggles">
+          <button type="button" id="facegrid" class="toggle" aria-pressed="true" data-i18n="grid">Texel grid</button>
+        </div>
+        <div id="facestage" class="flatpaint">
+          <canvas id="facecanvas" class="facecanvas" width="512" height="512"></canvas>
+        </div>
+        <p id="facecaption" class="facecaption"></p>
+        <p class="muted" data-i18n="face_hint">Click a texel to write a note on it; Shift+click adds more texels. Select, paint and erase sketch a change to go with a note.</p>
+      </div>
+      <div class="faceside">
+        <h3 data-i18n="face_textures">The block's textures</h3>
+        <div id="faceall" class="faceall"></div>
+        <h3 data-i18n="face_tiled">Tiled three by three</h3>
+        <canvas id="facetiled" class="facetiled" width="288" height="288"></canvas>
+        <p class="muted" data-i18n="face_tiled_hint">The texture as a wall of the block shows it, with the sketch on every copy.</p>
+      </div>
+    </div>
+  </section>
   <section id="modelpane" class="modelpane" hidden>
+    <p id="nowebgl" class="nowebgl" hidden data-i18n="no_webgl">This browser has no WebGL: the views are drawn by the server, and the 3D sketch tools are missing here. The texture tab's tools work without it.</p>
     <div id="nomodel" class="nomodel" hidden>
       <p><span class="spinner"></span> <span data-i18n="no_model">No model yet. This page shows it as soon as the agent builds</span> <code id="nomodelfile"></code>.</p>
     </div>

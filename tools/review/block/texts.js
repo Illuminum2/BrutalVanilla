@@ -3,6 +3,14 @@
 
 export const TEXTS = {
   en: {
+    no_face: "No textures yet. This page shows them as soon as the agent builds them.",
+    face_hint: "Click a texel to write a note on it; Shift+click adds more texels. Select, paint and erase sketch a change to go with a note.",
+    face_textures: "The block's textures", face_tiled: "Tiled three by three",
+    face_tiled_hint: "The texture as a wall of the block shows it, with the sketch on every copy.",
+    face_caption: "{0} · on the faces: {1}",
+    face_up: "top", face_down: "bottom", face_north: "north", face_east: "east", face_south: "south", face_west: "west",
+    where_texel: "{0} ({1}), texel {2}, {3}", where_texels: "{0} ({1}), {4} texels from {2}, {3}",
+    no_webgl: "This browser has no WebGL: the views are drawn by the server, and the 3D sketch tools are missing here. The texture tab's tools work without it.",
     tab_concept: "Concept", tab_texture: "Texture", tab_placed: "Placed",
     kind: "Model", tint: "Tint", palettes: "Palettes", neighbours_title: "Beside", roles: "Colour roles",
     faces: "Texture sheet", add_note: "Note", details: "Details: concept.md in full",
@@ -36,6 +44,14 @@ export const TEXTS = {
     busy: "The agent is working. Approve and reopen come back when it waits for you; notes are welcome any time.",
   },
   de: {
+    no_face: "Noch keine Texturen. Diese Seite zeigt sie, sobald der Agent sie baut.",
+    face_hint: "Klick auf einen Texel schreibt eine Notiz dazu; Umschalt+Klick nimmt Texel dazu. Auswählen, Malen und Radieren skizzieren eine Änderung zur Notiz.",
+    face_textures: "Die Texturen des Blocks", face_tiled: "Drei mal drei gekachelt",
+    face_tiled_hint: "Die Textur, wie eine Wand aus dem Block sie zeigt, mit der Skizze auf jeder Kopie.",
+    face_caption: "{0} · auf den Seiten: {1}",
+    face_up: "oben", face_down: "unten", face_north: "Norden", face_east: "Osten", face_south: "Süden", face_west: "Westen",
+    where_texel: "{0} ({1}), Texel {2}, {3}", where_texels: "{0} ({1}), {4} Texel ab {2}, {3}",
+    no_webgl: "Dieser Browser hat kein WebGL: Die Ansichten zeichnet der Server, und die 3D-Skizzenwerkzeuge fehlen hier. Die Werkzeuge im Textur-Tab gehen auch ohne.",
     tab_concept: "Konzept", tab_texture: "Textur", tab_placed: "Platziert",
     kind: "Modell", tint: "Färbung", palettes: "Paletten", neighbours_title: "Daneben", roles: "Farbrollen",
     faces: "Texturbogen", add_note: "Notiz", details: "Details: concept.md vollständig",

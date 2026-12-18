@@ -59,16 +59,19 @@ python tools/assets.py review fir_log    # the review page
 ## The review page
 
 Three tabs: **Concept** (the card, the colour roles, what each part of the
-texture sheet is, concept.md), **Texture** (the block alone, with the texture
-sheet and the same paint, select and note tools as a mob's) and **Placed**
+texture sheet is, concept.md), **Texture** (each of the block's textures flat
+and large, with the same note, select, paint and erase tools as an item's
+sprite, and the texture tiled three by three; it needs no WebGL) and **Placed**
 (the chosen built view; the view picker is in the header, and any other view
-can be shown beside it). The placed tab opens as soon as the textures are
+can be shown beside it, with the 3D sketch tools where the browser has WebGL;
+without it the placed tab shows the server's render and says so). The placed tab opens as soon as the textures are
 built, so the block can be judged in place while its texture is in work.
 
 ## Vanilla textures
 
 Vanilla textures are never committed. The page reads the neighbours from a
-local Minecraft client jar at run time: `$AOA_MINECRAFT_JAR`, else the newest
-jar in Loom's Gradle cache or the launcher's `versions/`. They are kept in the
-ignored `.cache/vanilla/`. Without a jar the neighbours show a magenta and
+local Minecraft client jar at run time through `vanilla.py`, for the version
+pinned in `game/gradle.properties`: `$BRUTALVANILLA_MINECRAFT_JAR`, else that
+version's jar in Loom's Gradle cache or the launcher's `versions/`. They are
+kept in the ignored `.cache/vanilla/<version>/`. Without a jar the neighbours show a magenta and
 black checker and the concept tab says "Vanilla jar not found".

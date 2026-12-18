@@ -1,6 +1,6 @@
 // The block's built views (blocks.py: the block alone, a wall, a floor, a 3×3×3 cube, a column, a leaf cluster,
-// beside vanilla blocks), each a model the server writes to views/<name>.bbmodel. The texture tab shows the block
-// alone; the placed tab the view chosen in the view picker; any other view can be shown beside it.
+// beside vanilla blocks), each a model the server writes to views/<name>.bbmodel. The placed tab shows the view chosen
+// in the view picker; any other view can be shown beside it. (The texture tab shows the textures flat: faces.js.)
 
 import { state, pipeline } from "../core/state.js";
 import { t } from "../core/i18n.js";
@@ -34,7 +34,7 @@ export function fillModels() {
   }
   if (!state.info.models.includes(state.compare) || state.compare === state.model) state.compare = "";
   compare.value = state.compare;
-  const modelTab = state.tab !== "concept";
+  const modelTab = state.tab === "placed";
   $("comparepick").hidden = !modelTab || state.info.models.length < 2;
   const pick = $("blockview");
   pick.length = 0;

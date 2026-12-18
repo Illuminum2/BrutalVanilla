@@ -3,19 +3,16 @@ vanilla blocks it is seen beside, and the check against docs/blocks/layout.md.
 
 Every problem is one line: the file, what is wrong, how to fix it.
 """
-import glob
 import io
 import json
-import os
 import re
 import tomllib
-import zipfile
 from pathlib import Path
 
 import numpy as np
 from PIL import Image
 
-from . import bbwrite, build, preview, sprite, texture
+from . import bbwrite, build, preview, sprite, texture, vanilla
 from .check import SNAKE, Report
 
 FOLDER = "blocks"
@@ -81,12 +78,7 @@ KIND_VIEWS = {
 }
 BESIDE = "beside"                                # our block beside each neighbour, two by two
 
-# Vanilla: the client jar is read at run time and never committed; what is read is kept in .cache/vanilla/.
-JAR_ENV = "AOA_MINECRAFT_JAR"
-JAR_GLOBS = ("~/.gradle/caches/fabric-loom/*/minecraft-client.jar",
-             "~/.minecraft/versions/*/*.jar",
-             "~/Library/Application Support/minecraft/versions/*/*.jar")
-CACHE = Path(".cache") / "vanilla"
+# Vanilla: read at run time from the game version's client jar (vanilla.py) and never committed.
 VANILLA_TINT = {"spruce_leaves": "619961", "birch_leaves": "80a755"}   # the game's fixed leaf colours
 FOLIAGE = "77ab2f"                               # plains foliage and grass, for other tinted vanilla faces
 MISSING = ((248, 0, 248, 255), (0, 0, 0, 255))   # the game's missing-texture checker
@@ -211,82 +203,50 @@ def _write_text(path: Path, text: str) -> bool:
 # ---- vanilla blocks, read from the local client jar
 
 
-def vanilla_jar() -> Path | None:
-    """The Minecraft client jar to read vanilla textures from: $AOA_MINECRAFT_JAR, else the newest one of the usual
-    places (Loom's cache, the launcher's versions); None if there is none."""
-    named = os.environ.get(JAR_ENV)
-    if named:
-        return Path(named) if Path(named).is_file() else None
-    found = [Path(p) for pattern in JAR_GLOBS for p in glob.glob(os.path.expanduser(pattern)) if Path(p).is_file()]
-    return max(found, key=lambda p: p.stat().st_mtime) if found else None
+def vanilla_model(root: Path, block_id: str) -> dict | None:
+    """A vanilla block's model with its parents merged: the textures (variables resolved) and the elements of the
+    nearest model that has them. None if the jar has no such block or there is no jar."""
+    name, textures, elements = f"block/{block_id}", {}, None
+    for _ in range(8):                        # vanilla chains are short; a loop would be a broken jar
+        data = vanilla.read(root, f"models/{name}.json")
+        if data is None:
+            return None if not textures and elements is None else {"textures": textures, "elements": elements or []}
+        model = json.loads(data)
+        for key, value in model.get("textures", {}).items():
+            textures.setdefault(key, value)
+        if elements is None and "elements" in model:
+            elements = model["elements"]
+        parent = model.get("parent")
+        if not parent:
+            break
+        name = parent.removeprefix(vanilla.NAMESPACE)
+    return {"textures": textures, "elements": elements or []}
 
 
-class Vanilla:
-    """The vanilla assets of one jar, each file read once and kept in <root>/.cache/vanilla/<jar>/."""
-
-    def __init__(self, root: Path, jar: Path | None):
-        self.jar = jar
-        self.cache = Path(root) / CACHE / (f"{jar.parent.name}-{jar.stem}" if jar else "none")
-
-    def read(self, name: str) -> bytes | None:
-        """assets/minecraft/<name> from the cache or the jar; None if there is no jar or no such file."""
-        cached = self.cache / name
-        if cached.is_file():
-            return cached.read_bytes()
-        if self.jar is None:
-            return None
-        try:
-            with zipfile.ZipFile(self.jar) as jar:
-                data = jar.read(f"assets/minecraft/{name}")
-        except (KeyError, OSError, zipfile.BadZipFile):
-            return None
-        cached.parent.mkdir(parents=True, exist_ok=True)
-        cached.write_bytes(data)
-        return data
-
-    def model(self, block_id: str) -> dict | None:
-        """The block's model with its parents merged: the textures (variables resolved) and the elements of the
-        nearest model that has them. None if the jar has no such block."""
-        name, textures, elements = f"block/{block_id}", {}, None
-        for _ in range(8):                        # vanilla chains are short; a loop would be a broken jar
-            data = self.read(f"models/{name}.json")
-            if data is None:
-                return None if not textures and elements is None else {"textures": textures, "elements": elements or []}
-            model = json.loads(data)
-            for key, value in model.get("textures", {}).items():
-                textures.setdefault(key, value)
-            if elements is None and "elements" in model:
-                elements = model["elements"]
-            parent = model.get("parent")
-            if not parent:
+def vanilla_faces(root: Path, block_id: str) -> dict | None:
+    """{Blockbench face: RGBA image} of a full-cube vanilla block, tinted as the game shows it in a plains biome;
+    None if there is no jar, the jar has no such block or its first element is not a full cube."""
+    model = vanilla_model(root, block_id)
+    if not model or not model["elements"]:
+        return None
+    element = model["elements"][0]
+    if element.get("from") != [0, 0, 0] or element.get("to") != [16, 16, 16]:
+        return None
+    out = {}
+    for face, spec in element.get("faces", {}).items():
+        ref = spec.get("texture", "")
+        for _ in range(8):
+            if not ref.startswith("#"):
                 break
-            name = parent.removeprefix("minecraft:")
-        return {"textures": textures, "elements": elements or []}
-
-    def faces(self, block_id: str) -> dict | None:
-        """{Blockbench face: RGBA image} of a full-cube vanilla block, tinted as the game shows it in a plains
-        biome; None if the jar has no such block or its first element is not a full cube."""
-        model = self.model(block_id)
-        if not model or not model["elements"]:
+            ref = model["textures"].get(ref[1:], "")
+        data = vanilla.texture(root, ref) if ref else None
+        if data is None:
             return None
-        element = model["elements"][0]
-        if element.get("from") != [0, 0, 0] or element.get("to") != [16, 16, 16]:
-            return None
-        out = {}
-        for face, spec in element.get("faces", {}).items():
-            ref = spec.get("texture", "")
-            for _ in range(8):
-                if not ref.startswith("#"):
-                    break
-                ref = model["textures"].get(ref[1:], "")
-            data = self.read(f"textures/{ref.removeprefix('minecraft:')}.png") if ref else None
-            if data is None:
-                return None
-            image = Image.open(io.BytesIO(data)).convert("RGBA").crop((0, 0, 16, 16))     # an animation's first frame
-            if "tintindex" in spec:
-                image = tint(image, VANILLA_TINT.get(block_id, FOLIAGE))
-            out[face] = image
-        return out if set(out) == set(FACES) else None
+        image = Image.open(io.BytesIO(data)).convert("RGBA").crop((0, 0, 16, 16))     # an animation's first frame
+        if "tintindex" in spec:
+            image = tint(image, VANILLA_TINT.get(block_id, FOLIAGE))
+        out[face] = image
+    return out if set(out) == set(FACES) else None
 
 
 def tint(image: Image.Image, colour: str) -> Image.Image:
@@ -419,12 +379,25 @@ def built_textures(root: Path, block_id: str, card: dict) -> dict | None:
     return images
 
 
+def texture_files(root: Path, block_id: str, card: dict) -> list:
+    """The block's textures as the review page's texture tab shows them: each key with its file name (no .png),
+    the faces that show it and the file's time (null: not built yet)."""
+    kind = card["model"]
+    folder = Path(root) / FOLDER / block_id / "game"
+    found = []
+    for key in KINDS[kind]["keys"]:
+        path = folder / game_paths(block_id, kind)[key]
+        found.append({"key": key, "name": texture_name(block_id, kind, key),
+                      "faces": [f for f, k in KINDS[kind]["faces"].items() if k == key],
+                      "stamp": path.stat().st_mtime_ns if path.is_file() else None})
+    return found
+
+
 def neighbour_faces(root: Path, card: dict) -> tuple:
     """({vanilla id: faces}, the jar or None): each neighbour as the jar shows it, the missing-texture checker for
     one it does not have or when there is no jar."""
-    jar = vanilla_jar()
-    source = Vanilla(root, jar)
-    return {name: source.faces(name) or missing_faces() for name in card.get("neighbours", [])}, jar
+    return ({name: vanilla_faces(root, name) or missing_faces() for name in card.get("neighbours", [])},
+            vanilla.source(root))
 
 
 def write_views(root: Path, block_id: str) -> None:

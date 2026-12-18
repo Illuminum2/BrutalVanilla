@@ -19,6 +19,7 @@ import { TEXTS } from "./texts.js";
 import { TABS, STAGES, LAST_STAGE, reached, renderTabs, showTab, tabOfStage, showStage, restore } from "./stages.js";
 import { MAIN, viewLabel, fillModels } from "./views.js";
 import { renderConcept, loadConcept, describeTarget } from "./concept.js";
+import { renderFaces, texelTarget, whereTexel } from "./faces.js";
 
 start({
   texts: TEXTS,
@@ -28,6 +29,7 @@ start({
     $("reopennote").placeholder = t("reopen_note");
     if (state.info) { showStage(); fillModels(); }
     if (state.concept) renderConcept();
+    if (state.tab === "texture") renderFaces();
   },
   loadInfo,
   renderTabs,
@@ -38,12 +40,14 @@ start({
   hasVariants: () => false,
   reached,
   showTab,
-  // a note on a view belongs to the stage of the tab it was written on; one on the concept to the concept
-  noteStage: (p) => (p.kind !== "model" ? "concept" : state.tab),
+  // a note on a view belongs to the stage of the tab it was written on, one on texels to the texture, one on the
+  // concept to the concept
+  noteStage: (p) => (p.kind === "texel" ? "texture" : p.kind !== "model" ? "concept" : state.tab),
   modelLabel: viewLabel,
   noteTags: (note) => (state.info && note.model && note.model !== MAIN
     ? [el("span", { class: "stagetag", textContent: t("view_tag", viewLabel(note.model)) })] : []),
-  describeTarget,
+  noteFields: (p) => (p.kind === "texel" ? { target: texelTarget(p) } : {}),
+  describeTarget: (target) => (target.kind === "texel" ? whereTexel(target) : describeTarget(target)),
 });
 
 async function fetchInfo() {
@@ -98,6 +102,7 @@ async function watch() {
       await loadScenes();
     }
     await Promise.all([loadNotes(), loadRefs(), loadConcept(), loadGerman(), loadAgent()]);
+    if (state.tab === "texture") renderFaces();          // a texture built again shows at once
   } catch (err) {
     setStatus(t("err_server", err.message));
   }

@@ -1,17 +1,18 @@
-// The block's stages: concept, texture and placed, each a tab. The texture tab shows the block alone with its
-// texture sheet and the paint tools; the placed tab the chosen built view (a wall, a floor, beside vanilla
-// blocks ...), with the sheet of that view. The placed tab opens as soon as the textures are built, as the mob's
+// The block's stages: concept, texture and placed, each a tab. The texture tab shows the block's textures flat
+// with the flat painter (faces.js), which needs no WebGL; the placed tab the chosen built view (a wall, a floor,
+// beside vanilla blocks ...), with the sheet of that view and the 3D sketch tools where there is WebGL. The placed tab opens as soon as the textures are built, as the mob's
 // model tab does, so the reviewer can look at the block in place while the texture is in work.
 
 import { state } from "../core/state.js";
 import { t, stageName } from "../core/i18n.js";
 import { $, setStatus, flash } from "../core/helpers.js";
-import { loadScenes, setCamera, requestDraw } from "../core/models.js";
+import { loadScenes, setCamera, requestDraw, WEBGL } from "../core/models.js";
 import { progress } from "../core/agent.js";
 import { renderChoice } from "../core/choice.js";
 import { showSheet, drawSheet, drawMarks, sheetTab, showRefsBeside, showLightbox, caption, refOf, refUrl } from "../core/pictures.js";
 import { Editor } from "../core/editor.js";
 import { MAIN, placedView, fillModels, selectModel } from "./views.js";
+import { renderFaces, showFace } from "./faces.js";
 import { renderSign } from "../core/signoff.js";
 
 export const STAGES = ["concept", "texture", "placed"];
@@ -19,7 +20,7 @@ export const LAST_STAGE = "placed";
 
 export const TABS = {
   concept: {},
-  texture: { model: true, texture: true },
+  texture: {},
   placed: { model: true, texture: true },
 };
 
@@ -48,18 +49,21 @@ export function renderTabs() {
 export function showTab(tab) {
   if (!reached(tab)) tab = "concept";
   state.tab = tab;
-  const modelTab = tab !== "concept";
-  $("conceptpane").hidden = modelTab;
+  const modelTab = tab === "placed";
+  $("conceptpane").hidden = tab !== "concept";
+  $("facepane").hidden = tab !== "texture";
   $("modelpane").hidden = !modelTab;
-  $("refsection").hidden = !modelTab;
+  $("nowebgl").hidden = WEBGL;
+  $("refsection").hidden = tab === "concept";
   renderTabs();
   if (!sheetTab(tab)) state.sheet = false;
   fillModels();
   showSheet();
   renderChoice();
   renderSign();
+  if (tab === "texture") renderFaces();
   if (!modelTab || !state.info.model) return Promise.resolve();
-  const want = tab === "placed" ? placedView() : MAIN;
+  const want = placedView();
   return (want !== state.model ? selectModel(want) : loadScenes()).catch((err) => setStatus(err.message));
 }
 
@@ -84,6 +88,11 @@ export function restore(note) {
     flash($(target.kind === "card" ? "block-" + target.table : "details"));
     return;
   }
+  if (target && target.kind === "texel") {
+    if (state.tab !== "texture") showTab("texture");
+    showFace(target.item);
+    return;
+  }
   if (target && target.kind === "ref") {
     if (state.tab !== "concept") showRefsBeside(note);
     else showLightbox(refUrl(target.file), caption(refOf(target.file)), refOf(target.file));
@@ -93,8 +102,8 @@ export function restore(note) {
   const c = note.camera;
   if (!c || !state.info.model) return;
   const want = state.info.models.includes(note.model) ? note.model : MAIN;
-  const tab = want === MAIN && note.stage !== "placed" ? "texture" : "placed";
-  if (tab === "placed") state.view = want;
+  const tab = "placed";                                  // the views are drawn on the placed tab only
+  state.view = want;
   if (state.tab !== tab || state.model !== want) {
     showTab(tab).then(() => { if (state.tab === tab && state.model === want) restore(note); });
     return;

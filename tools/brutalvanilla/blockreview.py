@@ -1,7 +1,10 @@
 """The review page's endpoints for a block: the mob's App (review.py) with the block's page, its views as the
-models, and /api/block for what is the block's own (the card, the views, the sheet's regions, the vanilla jar)."""
-from . import blocks, render
-from .review import App, _json, _page_file, card_stage, model_folder, stages_of
+models, /api/block for what is the block's own (the card, the views, its textures, the sheet's regions, the
+vanilla jar), /textures/<name>.png for its built textures and notes on their texels."""
+from http import HTTPStatus
+
+from . import blocks, render, sprite, vanilla
+from .review import App, Reply, _error, _json, _page_file, _paint, card_stage, model_folder, stages_of
 
 PAGE = "/block/index.html"
 
@@ -16,6 +19,8 @@ class BlockApp(App):
             return _page_file(PAGE)
         if method == "GET" and path == "/api/block":
             return self.block_info(query, body)
+        if method == "GET" and path.startswith("/textures/"):
+            return self.texture_image(path.removeprefix("/textures/"))
         return super().handle(method, path, query, body)
 
     def info(self, query, body):
@@ -37,12 +42,45 @@ class BlockApp(App):
         """The card, the views the card asks for, what each part of the texture sheet is, and the vanilla jar the
         neighbours come from (null: none found, so they show the missing-texture checker)."""
         card = blocks.read_card(self.root, self.mob_id)
-        jar = blocks.vanilla_jar()
+        jar = vanilla.source(self.root)
         neighbours = card.get("neighbours", [])
-        source = blocks.Vanilla(self.root, jar)
         return _json({
             "card": card, "views": blocks.views(card),
+            "textures": blocks.texture_files(self.root, self.mob_id, card) if card.get("model") in blocks.KINDS else [],
             "regions": blocks.sheet_regions(card, self.mob_id, neighbours) if card.get("model") in blocks.KINDS else [],
-            "jar": str(jar) if jar else None, "env": blocks.JAR_ENV,
-            "missing": [n for n in neighbours if jar is None or source.faces(n) is None],
+            "jar": str(jar) if jar else None, "env": vanilla.JAR_ENV,
+            "missing": [n for n in neighbours if blocks.vanilla_faces(self.root, n) is None],
         }, sort=False)
+
+    def _names(self) -> dict:
+        """{texture name: its file} of the block's built textures."""
+        card = blocks.read_card(self.root, self.mob_id)
+        if card.get("model") not in blocks.KINDS:
+            return {}
+        paths = blocks.game_paths(self.mob_id, card["model"])
+        return {blocks.texture_name(self.mob_id, card["model"], key): self.folder / "game" / paths[key]
+                for key in blocks.KINDS[card["model"]]["keys"]}
+
+    def texture_image(self, name: str):
+        """/textures/<name>.png: one of the block's built textures."""
+        path = self._names().get(name.removesuffix(".png"))
+        if path is None or not path.is_file():
+            return _error(HTTPStatus.NOT_FOUND, "no such texture")
+        return Reply(HTTPStatus.OK, "image/png", path.read_bytes())
+
+    def _target(self, target) -> dict:
+        """A note on texels of one of the block's textures ({kind: texel, item: the texture's name, texels, paint}),
+        as an item's on its sprite; anything else as the mob's."""
+        if not (isinstance(target, dict) and target.get("kind") == "texel"):
+            return super()._target(target)
+        name = target.get("item")
+        if name not in self._names():
+            raise ValueError(f"the block has no texture {name!r}")
+        texels = target.get("texels")
+        if not (isinstance(texels, list) and 0 < len(texels) <= sprite.SIZE * sprite.SIZE and all(
+                isinstance(c, list) and len(c) == 2 and all(isinstance(v, int) and 0 <= v < sprite.SIZE for v in c)
+                for c in texels)):
+            raise ValueError(f"texels must be 1 to {sprite.SIZE * sprite.SIZE} [x, y] of the texture")
+        found = {"kind": "texel", "item": name, "texels": [list(c) for c in dict.fromkeys(map(tuple, texels))]}
+        paint = _paint(target.get("paint"))
+        return {**found, "paint": paint} if paint else found
