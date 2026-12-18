@@ -38,7 +38,7 @@ java -jar objects/build/libs/objects-0.1.0-review.jar [--definitions <dir>]
 ```
 
 One JSON message per line on stdin, one response per line on stdout, in order;
-blank lines are skipped. stderr gets a start line (`objects: revision 1,
+blank lines are skipped. stderr gets a start line (`objects: revision 2,
 definitions [...]`) and the stack trace of any internal error. Without
 `--definitions` the bundled definitions are used; with it, every `*.json` in the
 directory (a bad file or argument exits with status 2 before serving). The framing
@@ -79,7 +79,7 @@ The object:
 | Field | |
 |---|---|
 | `blocks` | `[x, y, z, role, orientation]`; y = 0 is the ground layer, the trunk or boulder centre at x = z = 0. Orientation is `x`, `y`, `z` (log axis) or `none` |
-| `branches` | trees: `[{id, parent, blocks}]`, `blocks` are indices into `blocks`. `trunk` (parent `null`) comes first and holds the logs and the leader; standing boughs are `b<tier>.<slot>` (tiers counted from the lowest, parent `trunk`); fallen stubs `stub<i>.<side>` (side 0 left, 1 right, 2 up). Every block is in exactly one branch. A bough can be empty (see open points); boulders: `[]` |
+| `branches` | trees: `[{id, parent, blocks}]`, `blocks` are indices into `blocks`. `trunk` (parent `null`) comes first and holds the logs and the leader; standing boughs are `b<tier>.<slot>` (tiers counted from the lowest, parent `trunk`); fallen stubs `stub<i>.<side>` (side 0 left, 1 right, 2 up). Every block is in exactly one branch. A bough whose trunk face is taken keeps its ID with no blocks; boulders: `[]` |
 | `foliage` | indices of the needle blocks |
 | `attachments` | `[{pos, face, role, branch}]`: exposed faces where something may grow. `role` is the surface role (`bark` on wood, the block's own role on exposed or rotten wood and on stone); `branch` is the branch ID or `null`. Foliage has none; down faces at y = 0 are left out |
 | `meta` | `definition`, `seed` (string), `age` (or `null`), `revision` (the generator revision, an integer; a change to any output raises it), `form`, `environment` (sorted), `condition` (fallen only, else `null`), `measures` |
@@ -123,12 +123,16 @@ Missing slots take the default:
 | `needles.max_width` | odd: widest fan, in blocks |
 | `needles.tip_lift`, `needles.lift_chance` | blocks a long fan's tip turns up, and how often |
 
-A standing conifer is one straight log column with the leader above. From the
-`open` clearance up, a tier every 1–2 blocks carries 3–5 boughs, each a flat
-needle fan out from the trunk: one block across at the base (a stair on a
-diagonal), wider in the middle of long fans and a single block at the tip. Each
-tier is turned about half a slot against the one below, and fans of one tier keep
-a gap of air between them. No separate branch blocks: the fan is the bough.
+The fir has a straight log column and a two-block needle leader. From
+the skirt up, each log carries four flat fans. Each seed keeps its height
+and radius scales (86–114% and 90–108%) as it grows. The first two broad
+tiers are two blocks apart, then the spacing varies between two and three
+blocks. A three-block interval starts with an intermediate fan at 80%
+reach. The short fans just below a broad tier reach 55–65%. Each tier
+turns roughly half a slot past the one below.
+The fans meet around the trunk and separate toward the edges. Only the
+four face neighbours of the last log carry needles, leaving the corners
+open under the leader. The fir has no separate branch blocks or raised tips.
 
 `fallen` (084): `length` (integer range of the log), `branches` (`broken`: short
 stubs; `none`), `variants` (weights of `fresh`, `weathered`, `decayed`), and
@@ -150,15 +154,56 @@ fragments.
 The boulder is a squashed, rough ellipsoid partly sunk below y = 0, so it rests
 on its flat underside; the largest connected piece is kept.
 
+## Reviewing tree shape
+
+Before tuning a species, describe what should identify it at a distance
+and where a player should be able to walk. Pick a reference seed and
+young, mature and old ages. The fir below illustrates the checks. Its
+dimensions and branch pattern belong to that species.
+
+Vary the whole tree first, then groups of branches, then individual tips.
+Keep proportions and branch identities stable across ages. If a grove
+looks too regular, vary height, spread and the distance between large
+boughs. If it looks scattered, reduce angle jitter and fill short fans
+before narrowing the range of tree sizes. Change one thing per comparison.
+
+Use the [objects viewer](../../tools/review/README.md) with the review jar.
+Keep the same seeds and camera scale between passes. Rebuild the jar and
+restart the viewer after Java changes. Check the revision on a replay.
+
+1. Start with the reference at all three ages. View each from
+   a side and a diagonal in plain colours. Trace the outline from the tip
+   down to the widest fans. Look for an exposed pole, a blunt cap or a
+   straight wall down the sides. Textures can wait until the outline works.
+2. Turn the tree. Daylight should move between boughs. If a gap runs all
+   the way around the trunk, check which faces start a fan at each height.
+   Skipping whole levels makes stacked shelves. Check each long tip from
+   above too. A lone block with a hole beside it can look like noise even
+   when a face-connected path reaches the trunk. Vary groups of needles
+   together and keep the gaps at the edges. If the tip looks square,
+   check the corners of the last tier from a diagonal. Compare a change
+   to that tier alone before changing fan spacing or rotation.
+3. Compare consecutive seeds at one age, angle and scale before sweeping
+   the age slider. Check variation in height, width and fan spacing. Watch
+   for straight columns when two short tiers meet. Share matched stills
+   with seed labels so reviewers can compare without the viewer. Replay
+   the weakest seed as well as the reference. Watch for repeated gaps,
+   floating tips and branches that vanish and return. Check branch
+   IDs and connections with the growth tests.
+4. Compare the same mature seeds in open ground and a sheltered stand
+   using the jar's environment input. Check passage at eye level in game.
+   Report the seeds, angles, ages and any views still unchecked. Ask the
+   owner to choose from matched views before settling the shape.
+
 ## Tested examples
 
-`./gradlew :objects:test` (20 tests). `examples/` holds the inputs and committed
+`./gradlew :objects:test` (21 tests). `examples/` holds the inputs and committed
 outputs; `./gradlew :objects:test -PupdateExamples` rewrites the outputs (review
 the diff).
 
 | File | |
 |---|---|
-| `replay.jsonl` → `replay/*.json` | the four Wave 1 replay cases (AOA `requests.jsonl`): fir 482917362 at 0.25 (6 high, 3 wide, 28 blocks), 0.65 (13 × 6, 82 blocks), 1.0 (16 × 7, 104 blocks); mixed boulder 9007199254740993 (5 × 3, 30 blocks) |
+| `replay.jsonl` → `replay/*.json` | the four Wave 1 replay cases (AOA `requests.jsonl`): fir 482917362 at 0.25 (6 high, 3 wide, 18 blocks), 0.65 (13 × 7, 129 blocks), 1.0 (16 × 7, 160 blocks); mixed boulder 9007199254740993 (5 × 3, 30 blocks) |
 | `batch.jsonl` → `batch.responses.jsonl` | three ages in one batch; a sheltered stand, a fallen log, a decayed one; an inline definition |
 | `errors.jsonl` → `errors.responses.jsonl` | one error per request field, a bad inline definition, a missing field, a non-string id and a truncated line |
 

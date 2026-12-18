@@ -36,6 +36,23 @@ class TreeGrowthTest {
 	}
 
 	@Test
+	void fansCoverTheTrunkAndLeaveTheTopCornersOpen() {
+		for (long seed : SEEDS) {
+			for (double age : AGES) {
+				GeneratedObject fir = fir(seed, age, Map.of());
+				Set<Long> needles = cells(fir, fir.tree().foliage());
+				int top = fir.measures().get("height") - 3;
+				for (int y = fir.measures().get("clearance"); y <= top; y++) {
+					for (Face face : Face.HORIZONTAL) {
+						assertTrue(needles.contains(Geometry.key(face.dx, y, face.dz)));
+					}
+				}
+				assertEquals(5, fir.blocks().stream().filter(block -> block.y() == top).count());
+			}
+		}
+	}
+
+	@Test
 	void olderTreesKeepTheTrunk() {
 		for (long seed : SEEDS) {
 			for (Map<String, String> stand : List.of(Map.<String, String>of(), SHELTERED)) {
