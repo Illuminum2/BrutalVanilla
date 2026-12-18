@@ -49,7 +49,7 @@
     }
   ],
   "mob": "eurasian_beaver",
-  "next": 5,
+  "next": 6,
   "notes": [
     {
       "camera": {
@@ -197,7 +197,51 @@
         "text": "Shipping as shown: 10 animations, run stride 0.187 blocks in 0.5 s, walk slide at most 0.01 texel, neck gap in fell 0.57 texel kept, dark is a coat in the main model."
       },
       "stage": "animated",
-      "status": "resolved",
+      "status": "accepted",
+      "text": ""
+    },
+    {
+      "camera": null,
+      "created": "2026-12-18T08:13:40Z",
+      "model": null,
+      "number": 5,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-18T08:13:32Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Yes, it fits"
+              ],
+              "text": ""
+            },
+            "header": "Swim",
+            "kind": "single",
+            "options": [
+              {
+                "description": "Keep the swim as it is now",
+                "label": "Yes, it fits",
+                "recommended": true
+              },
+              {
+                "description": "Tell me what looks wrong",
+                "label": "Not yet",
+                "recommended": false
+              }
+            ],
+            "question": "The swim now paddles at the game's speed of 1.7 blocks/s (it was 0.42): each hind foot sweeps 44 degrees either way, 2.5 strokes a second, in turn, front paws tucked, the tail steering. Only the swim changed (Animations tab, swim). Does it look right?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-18T08:14:01Z",
+        "change": null,
+        "text": "Kept: the swim at 1.7 blocks/s, hind feet 44 degrees either way, 2.5 strokes a second (#253, PR #416)."
+      },
+      "stage": "animated",
+      "status": "accepted",
       "text": ""
     }
   ]

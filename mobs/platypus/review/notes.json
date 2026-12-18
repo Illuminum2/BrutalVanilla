@@ -53,7 +53,7 @@
     }
   ],
   "mob": "platypus",
-  "next": 10,
+  "next": 11,
   "notes": [
     {
       "camera": null,
@@ -101,7 +101,7 @@
         "text": "Young form set to a real juvenile: adult proportions, a slightly shorter bill, softer fur (card [forms] and behaviour.md)."
       },
       "stage": "concept",
-      "status": "resolved",
+      "status": "accepted",
       "text": ""
     },
     {
@@ -145,7 +145,7 @@
         "text": "Card size updated: 0.6 x 0.2 x 0.3 -> 0.87 x 0.25 x 0.5 blocks; measured 0.87 x 0.25 x 0.5 (13.9 x 4 x 8 texels), so measured minus card is 0."
       },
       "stage": "model",
-      "status": "resolved",
+      "status": "accepted",
       "text": ""
     },
     {
@@ -187,7 +187,7 @@
         "text": "Body one texel longer: torso 6x3x6 -> 6x3x7, back 4x1x5 -> 4x1x6, tail and hind feet moved back with it. Overall 13.9 x 5 x 6 texels (was 12.9), 0.87 x 0.31 x 0.38 blocks; card size updated. Texture repainted to fit (hind feet and tail by their new place)."
       },
       "stage": "texture",
-      "status": "resolved",
+      "status": "accepted",
       "text": ""
     },
     {
@@ -221,7 +221,7 @@
         "text": "The chewing nods were too quick: head nod 3 degrees every 0.4 s -> 2 degrees every 0.8 s (three slow nods in the 2.4 s loop instead of six), seam jump 0.05 degrees."
       },
       "stage": "animated",
-      "status": "resolved",
+      "status": "accepted",
       "text": "Why is the head weirdly shaking during float?",
       "version": {
         "built": "2026-12-11T22:16:50Z",
@@ -266,7 +266,7 @@
         "text": "Yes: graze is the underwater forage, the only way a platypus feeds (it finds prey with the bill's electroreceptors, eyes shut, on the bottom). Pose: body nose-down 15 degrees, head down 15 more, bill sweeping 16 degrees each way in 0.6 s, hind feet trailing, front paddles holding place. It eats nothing on land, so there is no land version; the name is 'graze' because the vocabulary files rooting over the ground under it. Nothing changed."
       },
       "stage": "animated",
-      "status": "resolved",
+      "status": "accepted",
       "text": "Is graze an underwater graze, because it does not fit above ground grazing",
       "version": {
         "built": "2026-12-11T22:18:30Z",
@@ -311,7 +311,7 @@
         "text": "Why: a platypus brings its food up in cheek pouches and grinds it at the surface, lying flat, so float is when it eats (Wikipedia). Toned down: head nod 2 degrees every 0.8 s -> 1 degree every 1.2 s, two nods in the 2.4 s loop, barely visible. If you want no chewing at all, say so and float becomes plain resting."
       },
       "stage": "animated",
-      "status": "resolved",
+      "status": "accepted",
       "text": "Why is it even chewing during float? Chewing is still too fast/intense",
       "version": {
         "built": "2026-12-11T22:18:30Z",
@@ -369,7 +369,7 @@
         "text": "Added platypus_glow (7 shades, hue 200 to 160 degrees, lightness 0.14 to 0.64) and painted the shiny coat with it in both models: see the Variants tab. If you don't like it, say so and I remove the shiny coat and the ramp."
       },
       "stage": "animated",
-      "status": "resolved",
+      "status": "accepted",
       "text": ""
     },
     {
@@ -404,7 +404,7 @@
         "text": "Shiny removed: the coat is gone from the card and from both models, the platypus_glow ramp and the 'shiny' vocabulary entry are deleted. Young a bit smaller: torso 6x3x7 -> 6x3x6 (back 4x1x6 -> 4x1x5) on top of the bill 3 -> 2; young 11.9 texels long against the adult's 13.9 (0.74 vs 0.87 blocks). The game may scale it further; its walk slides 0.02 texel at most."
       },
       "stage": "animated",
-      "status": "resolved",
+      "status": "accepted",
       "text": "Yeah no remove shiny again. Btw young should be just a bit smaller",
       "version": {
         "built": "2026-12-11T22:21:29Z",
@@ -451,7 +451,7 @@
         "text": "Tail longer: 4x1x3 (2 texels free) -> 4x1x5 (4 free), resting 15 -> 11 degrees down so its tip stays just off the ground (lowest point y 0). Young: 4x1x4 (3 free). Adult now 15.9 texels long (0.99 blocks, card updated), young 13.9. Walk slide still 0.01 texel; no joint over the limits in any clip of either model."
       },
       "stage": "animated",
-      "status": "resolved",
+      "status": "accepted",
       "text": "I feel like the tail is generally wayy too short. Should be 4-5 voxels long imo",
       "version": {
         "built": "2026-12-11T22:24:25Z",
@@ -465,6 +465,50 @@
         "sheet": false,
         "tab": "variants"
       }
+    },
+    {
+      "camera": null,
+      "created": "2026-12-18T08:13:54Z",
+      "model": null,
+      "number": 10,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-18T08:13:32Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Yes, it fits"
+              ],
+              "text": ""
+            },
+            "header": "Swim",
+            "kind": "single",
+            "options": [
+              {
+                "description": "Keep the swim as it is now",
+                "label": "Yes, it fits",
+                "recommended": true
+              },
+              {
+                "description": "Tell me what looks wrong",
+                "label": "Not yet",
+                "recommended": false
+              }
+            ],
+            "question": "The swim now rows at the game's speed of 0.86 blocks/s (it was 0.47): each front foot sweeps 45 degrees either way (was 40), two strokes a second (was 1.25), in turn; hind feet and tail trail and steer. Only the swim changed (Animations tab, swim). Does it look right?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-18T08:14:07Z",
+        "change": null,
+        "text": "Kept: the swim at 0.86 blocks/s, front feet 45 degrees either way, two strokes a second (#253, PR #416)."
+      },
+      "stage": "animated",
+      "status": "accepted",
+      "text": ""
     }
   ]
 }

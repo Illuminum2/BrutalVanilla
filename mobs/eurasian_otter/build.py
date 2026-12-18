@@ -62,6 +62,8 @@ LEGS = ("front_leg_right", "front_leg_left") + HIND
 BOUND = {"hind_left": (0.0, 0.25), "hind_right": (0.05, 0.25), "fore_left": (0.45, 0.23), "fore_right": (0.58, 0.23)}
 RUN, RUN_SWING = 0.385, 37   # seconds a bound, degrees of leg swing: the plan's 2.6 blocks/s (#253)
 WALK = 0.65  # seconds a walk cycle
+STROKE, STROKE_SWING = 0.2, 41   # seconds a paddle stroke, degrees each way: the plan's 2.6 blocks/s (#253)
+SWIM = 2 * STROKE                # the body's wave runs at half the paddle's rate
 
 # Poses (offsets from rest). On the head, which reaches forward from its pivot, -x tips the muzzle down; on the
 # tail, which reaches back, -x lifts it.
@@ -168,15 +170,16 @@ def run(mob):
 
 def swim(mob):
     """Swimming: the hind feet paddle in turn, the front paws tucked back to the chest; body and tail undulate up
-    and down, a wave running back from the body to the tail; the head held up, level, against it."""
-    anim = mob.animation("swim", 1.0, "loop")
-    curve(anim, "body", "rotation", x=wave(2, 1.0))
-    curve(anim, "head", "rotation", x=8 + wave(-2, 1.0, 0.05))
-    curve(anim, "hind_leg_right", "rotation", x=-30 + wave(25, 1.0))
-    curve(anim, "hind_leg_left", "rotation", x=-30 + wave(25, 1.0, 0.5))
+    and down, a wave running back from the body to the tail; the head held up, level, against it.
+    The hind feet push back past the body as fast as the game moves it (#253)."""
+    anim = mob.animation("swim", SWIM, "loop")
+    curve(anim, "body", "rotation", x=wave(2, SWIM))
+    curve(anim, "head", "rotation", x=8 + wave(-2, SWIM, 0.05))
+    curve(anim, "hind_leg_right", "rotation", x=-30 + wave(STROKE_SWING, STROKE))
+    curve(anim, "hind_leg_left", "rotation", x=-30 + wave(STROKE_SWING, STROKE, 0.5))
     for paw in ("front_leg_right", "front_leg_left"):
-        curve(anim, paw, "rotation", x=-60 + wave(3, 1.0))
-    curve(anim, "tail", "rotation", x=-12 + wave(12, 1.0, -0.2))
+        curve(anim, paw, "rotation", x=-60 + wave(3, SWIM))
+    curve(anim, "tail", "rotation", x=-12 + wave(12, SWIM, -0.2))
 
 
 def breathe(mob):

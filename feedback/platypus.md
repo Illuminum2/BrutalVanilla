@@ -6,6 +6,7 @@
 
 ## What worked well
 
+- #253 swim: front feet 40 -> 45 degrees either way and one stroke in 0.8 -> 0.5 s took the row from 0.47 to 0.85 blocks/s (plan 0.86), with `joints` at main's level. The contributor took it at the first look.
 - `measure` and `joints --sweep` made every model change a matter of numbers; answering notes with "13.9 -> 15.9 texels, slide 0.01" was quick and nothing had to be judged from pictures.
 - `joints --animation` caught the one real fault before the owner saw it: in `dig`, `ground=True` lifted the whole mob when the long bill dipped, pulling the planted hind legs out of their sockets (gap 1.1 texel). Without it this would have been a review round.
 - `check` caught the loop seams (the `dig` seam by 0.05 texel) and the tail tip 0.02 texel under the ground that `ground=True` turned into a lifted rest pose in `sleep`; both messages named the part and the number.
@@ -23,6 +24,7 @@
 
 ## Tips and tricks
 
+- #253 swim: a swim has no stride in `play.json` (the vocabulary gives `swim` no `by_distance`), so `speeds` keeps showing `-`; `gait.read_stride(model, 'animation.<id>.swim', driving_legs) / length` gives the paddle speed, the backward speed of the foot's lowest corner during the power stroke.
 - Gait update (#253): the run's head and tail bob at half the stride, so their `wave` periods follow `RUN / 2`; a re-timed trot needs both changed, or they drift against the feet.
 - For a low animal, give the body a back box over the torso and compare the section (width over height) and height over length with the closest mob; "flat" in an idea means low on the legs, only a bill or tail is flat.
 - A long bill or snout and `Timeline(ground=True)`: name the head in `loose`, or the bill dipping below y 0 lifts the whole mob and pulls planted legs out of their sockets.
@@ -32,5 +34,6 @@
 
 ## Problems found
 
+- #253 swim: none found; not seen in game (the swim is not in the lab).
 - The Commons rate limit, as above (`refs --add` says "is this machine offline?" on a 429).
 - The harness moving long foreground waits to the background is not mentioned in the workflow; a note that one wait per call is safest would help agents running under it.
