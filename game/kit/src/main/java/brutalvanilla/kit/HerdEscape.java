@@ -1,30 +1,54 @@
 package brutalvanilla.kit;
 
+import java.util.List;
 import java.util.Locale;
+import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Who may start a flight on a think, with a group (#381): eligibility only, never steering. A direct trigger (a
- * threat within {@code threat_within} or an unanswered hit) goes to {@link GroundFlee}, which owns the one flight's
- * movement and end. A companion seen in the plan's {@code group_state} makes the animal eligible but moves nothing:
- * the state says neither where the danger is nor how long a seen flight may pass on, so that movement stays deferred
- * until those rules exist. A flight already underway is neither started again nor cancelled by what the group shows.
+ * Who may start a flight on a think, with a group (#381), and away from what. A direct trigger (a threat within
+ * {@code threat_within} or an unanswered hit) goes to {@link GroundFlee}, which owns the one flight's movement and end.
+ * By the owner's decision on #381, a visible member in the plan's {@code group_state} that flees a threat it sensed
+ * itself starts a group flight away from that member's last known danger position. A second-hand flight is never
+ * relayed, an unknown position defers the movement, and an observation the animal has already fled from is stale and
+ * starts nothing. A direct flight is neither started again nor cancelled by what the group shows.
  */
 public final class HerdEscape {
 	/** What the caller does on this think. */
 	public enum Start {
 		/** Nothing to answer. */
 		NONE,
-		/** A direct trigger: call {@link GroundFlee#consider} with the real threat. */
+		/** A direct trigger: call {@link GroundFlee#consider} with the real threat, stopping a group flight first. */
 		FLEE,
 		/** Already fleeing: keep calling {@link GroundFlee#tick}. */
 		RUNNING,
-		/** Eligible by {@code group_state} alone; no movement until the missing rules are given. */
+		/** Flee second-hand away from {@code source.danger()}; store {@code source.sensedAt()} as answered. */
+		GROUP,
+		/** A member fled a sensed threat whose position is unknown; no movement. */
 		DEFERRED
 	}
 
-	/** {@code reason} is for the decision log. */
-	public record Decision(Start start, String reason) {
+	/** The animal's own flight, and what a member shows of its flight. */
+	public enum Flight {
+		NONE,
+		/** Started by a threat or hit the animal sensed itself. */
+		DIRECT,
+		/** Started by the group; never relayed. */
+		GROUP
+	}
+
+	/**
+	 * A visible member in {@code group_state}, as #380 counts it eligible. A group flight shows its source's
+	 * {@code danger} and {@code sensedAt} unchanged, so passing it on never makes an observation newer.
+	 *
+	 * @param danger   the last known position of what a direct flight fled, null if unknown
+	 * @param sensedAt the game tick the member last sensed it itself
+	 */
+	public record Seen(Flight flight, @Nullable Vec3 danger, long sensedAt) {
+	}
+
+	/** {@code reason} is for the decision log; {@code source} is the member a group start runs from. */
+	public record Decision(Start start, String reason, @Nullable Seen source) {
 	}
 
 	/**
@@ -35,30 +59,56 @@ public final class HerdEscape {
 	public record Rule(GroundFlee.Plan run, @Nullable String groupState) {
 	}
 
-	/** Why a group start cannot move the animal yet; the questions are on #381. */
-	public static final String MISSING = "no danger location and no propagation lifetime (#381)";
+	/** Why a group start cannot move the animal. */
+	public static final String MISSING = "danger position unknown (#381)";
 
 	private HerdEscape() {
 	}
 
 	/**
-	 * @param fleeing   a flight is underway ({@link GroundFlee#fleeing})
+	 * @param flight    the animal's own flight
 	 * @param threat    blocks to the nearest threat the animal itself sensed, infinite with none
 	 * @param sinceHurt ticks since a hit no flight has answered yet
-	 * @param groupSeen a visible member shows {@code rule.groupState()} in this think's observation (#380)
+	 * @param group     the eligible members (#380) that show {@code rule.groupState()} in this think's observation
+	 * @param answered  the newest {@code sensedAt} the animal already fled from: its own last direct sense or a group
+	 *                  flight's source; {@link Long#MIN_VALUE} with none
 	 */
-	public static Decision decide(Rule rule, boolean fleeing, double threat, int sinceHurt, boolean groupSeen) {
-		if (fleeing) {
-			return new Decision(Start.RUNNING, "already fleeing");
+	public static Decision decide(Rule rule, Flight flight, double threat, int sinceHurt, List<Seen> group,
+			long answered) {
+		if (flight == Flight.DIRECT) {
+			return new Decision(Start.RUNNING, "already fleeing", null);
 		}
 		if (rule.run().starts(threat, sinceHurt)) {
 			return new Decision(Start.FLEE, threat <= rule.run().threatWithin()
 					? String.format(Locale.ROOT, "threat at %.1f, within %s", threat, rule.run().threatWithin())
-					: "hit");
+					: "hit", null);
 		}
-		if (rule.groupState() != null && groupSeen) {
-			return new Decision(Start.DEFERRED, "member " + rule.groupState() + " in sight; " + MISSING);
+		if (flight == Flight.GROUP) {
+			return new Decision(Start.RUNNING, "already fleeing with the group", null);
 		}
-		return new Decision(Start.NONE, "calm");
+		if (rule.groupState() == null) {
+			return new Decision(Start.NONE, "calm", null);
+		}
+		Seen known = null;
+		boolean unknown = false;
+		for (Seen seen : group) {
+			if (seen.flight() != Flight.DIRECT || seen.sensedAt() <= answered) {
+				continue;
+			}
+			if (seen.danger() == null) {
+				unknown = true;
+			} else if (known == null || seen.sensedAt() > known.sensedAt()) {
+				known = seen;
+			}
+		}
+		if (known != null) {
+			Vec3 at = known.danger();
+			return new Decision(Start.GROUP, String.format(Locale.ROOT, "member %s from danger at %.1f %.1f %.1f",
+					rule.groupState(), at.x, at.y, at.z), known);
+		}
+		if (unknown) {
+			return new Decision(Start.DEFERRED, "member " + rule.groupState() + " in sight; " + MISSING, null);
+		}
+		return new Decision(Start.NONE, group.isEmpty() ? "calm" : "no fresh first-hand flight in sight", null);
 	}
 }

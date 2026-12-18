@@ -882,6 +882,9 @@ def relations(signal, s, sender, r, about, by_species, plans, vocab, archetypes)
         found.append("about_me")
     elif about and can_take(rows[about], rows[r], vocab, archetypes):
         found.append("it_can_take_me")
+    # noise is about nobody: its predator/prey relations are against the sender (owner, #383)
+    elif signal == "noise" and r != s and can_take(sender, rows[r], vocab, archetypes):
+        found.append("it_can_take_me")
     if signal == "food":
         if eats_carrion(plans.get(r, {})) or can_take(rows[r], sender, vocab, archetypes):
             found.append("eats_it")

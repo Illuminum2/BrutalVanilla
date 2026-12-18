@@ -258,10 +258,10 @@ def walk(mob):
 
 
 def run(mob):
-    """A fast galumph, 1.8 heaves a second: 10 texels a cycle of 0.55 s (1.14 blocks per second).
+    """A fast galumph, 1.9 heaves a second: 11 texels a cycle of 0.53 s (1.3 blocks per second, #253).
     Planted 0.5 of the cycle: a short rest (0.1), the arch 0.1 to 0.7, the chest rising from 0.4 and
     lunging from 0.5, 2.5 texels and 10 degrees up."""
-    _galumph(mob, "run", 0.55, stride=10, duty=0.5, hump=2, lift=2.5, pitch=10, reach=20, flipper_lift=2,
+    _galumph(mob, "run", 0.53, stride=11, duty=0.5, hump=2, lift=2.5, pitch=10, reach=20, flipper_lift=2,
              hind_up=15, nod=5, dip=4, arch_at=(0.1, 0.7), rise_at=(0.4, 1.0))
 
 

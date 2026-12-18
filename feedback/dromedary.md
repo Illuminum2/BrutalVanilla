@@ -6,6 +6,7 @@
 
 ## What worked well
 
+- Gait update (#253): only the cycle changed, 0.75 -> 0.397 s, taking the run from 3.68 to 6.90 blocks/s (plan 6.9); stride 2.74 blocks (2.76 before the pads went), 2.5 strides a second; swing, duty and body motion unchanged.
 - `claim` followed by `review` and the `mob-concept` skill: the mob was claimed, the page up and the concept started in one turn with nothing to decide twice.
 - `notes --questions-file`: the run gait, the dash and the forms and coats were settled in one round of three questions.
 - `gait.PACE` was already in the gait tool, so the camel's real fast gait needed no table of my own; the walk's own pace-like table (fore foot 0.12 after the hind) went straight into `gait.walk`, and `measure --animation` showed slide under 0.1 texel on the first try.
@@ -23,6 +24,7 @@
 
 ## Tips and tricks
 
+- Gait update (#253): a longer stride from a lower duty opened the neck - front leg gap that `joints` already flags (0.55 texel at duty 0.45, 0.91 at 0.4, 1.28 at 0.3; swing 28 at duty 0.35 gave 1.53), so the pace kept its table and only the cycle changed.
 - For a form with a body of its own, put every box, pivot and leg of each form in one table (`SHAPES[form]`) and compute the poses from it (`poses(shape)`): the front-kneeling tilt from the knee height and the hip-to-shoulder distance (`asin((knee - 1.5) / distance)`), the kneeling drop from the chest's bottom, texel offsets scaled by the leg length. One set of animation functions then fits the adult and the calf.
 - A function default like `p=POSES` is evaluated at definition time; with the poses computed below the functions, use `p=None` and pass the poses in from `build()`.
 - A chewing loop: the chew's period must divide the loop section, and the `between()` window must reach 0.3 s beyond both ends of the section, or the seam jumps or fades.
