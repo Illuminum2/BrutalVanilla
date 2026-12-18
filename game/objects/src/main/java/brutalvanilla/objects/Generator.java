@@ -1,0 +1,67 @@
+package brutalvanilla.objects;
+
+/**
+ * Generates objects: the same definition and request give the same local geometry in the game, in review and in
+ * tests. The game calls it in memory; only review and tests serialize the result.
+ */
+public final class Generator {
+	/** The generation revision: raised whenever the same inputs give different geometry. */
+	public static final int REVISION = 1;
+
+	private final Definitions definitions;
+
+	public Generator(Definitions definitions) {
+		this.definitions = definitions;
+	}
+
+	/** The object of {@code request}; invalid input is an {@link ObjectException} with the request field's path. */
+	public GeneratedObject generate(GenerationRequest request) {
+		Definition definition = definitions.get(request.definition());
+		if (request.form() == Form.FALLEN) {
+			FallenParameters fallen = definition.fallen();
+			if (fallen == null) {
+				throw new ObjectException(ObjectException.INVALID_REQUEST, definition.id() + " has no fallen form",
+						"form");
+			}
+			requireNoAge(request, "a fallen tree");
+			requireEmptyEnvironment(request, "a fallen tree");
+			return FallenTreeGenerator.generate(definition, fallen, request);
+		}
+		if (request.condition() != null) {
+			throw new ObjectException(ObjectException.INVALID_REQUEST, "condition applies only to the fallen form",
+					"condition");
+		}
+		return switch (definition.parameters()) {
+			case ConiferParameters conifer -> TreeGenerator.generate(definition, conifer, request, requireAge(request));
+			case BoulderParameters boulder -> {
+				requireNoAge(request, "a boulder");
+				requireEmptyEnvironment(request, "a boulder");
+				yield BoulderGenerator.generate(definition, boulder, request);
+			}
+		};
+	}
+
+	private static double requireAge(GenerationRequest request) {
+		Double age = request.age();
+		if (age == null) {
+			throw new ObjectException(ObjectException.INVALID_AGE, "a standing tree needs an age in [0, 1]", "age");
+		}
+		if (!(age >= 0 && age <= 1)) {
+			throw new ObjectException(ObjectException.INVALID_AGE, "age must be in [0, 1], got " + age, "age");
+		}
+		return age;
+	}
+
+	private static void requireNoAge(GenerationRequest request, String what) {
+		if (request.age() != null) {
+			throw new ObjectException(ObjectException.INVALID_AGE, what + " has no age", "age");
+		}
+	}
+
+	private static void requireEmptyEnvironment(GenerationRequest request, String what) {
+		request.environment().keySet().stream().sorted().findFirst().ifPresent(key -> {
+			throw new ObjectException(ObjectException.INVALID_ENVIRONMENT, what + " reads no environment",
+					Fields.at("environment", key));
+		});
+	}
+}

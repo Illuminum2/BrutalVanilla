@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "id": "aoa:fir",
+  "family": "tree",
+  "shape": "conifer",
+  "parameters": {
+    "growth": [
+      { "age": 0.00, "height": 1,  "radius": 0 },
+      { "age": 0.25, "height": 6,  "radius": 1 },
+      { "age": 0.65, "height": 13, "radius": 3 },
+      { "age": 1.00, "height": 16, "radius": 3 }
+    ],
+    "crown": {
+      "leader": 1,
+      "clearance": { "open": 1, "sheltered_stand": 3 },
+      "skirt_rise": [0.25, 0.65],
+      "profile": [[0, 0.7], [0.2, 1], [0.7, 0.5], [1, 0]]
+    },
+    "boughs": {
+      "tier_spacing": [1, 2],
+      "per_tier": [3, 5],
+      "reach": [0.65, 1]
+    },
+    "needles": { "shape": "fan", "max_width": 3, "tip_lift": 1, "lift_chance": 0.3 }
+  },
+  "materials": {
+    "trunk": "wood",
+    "surface": "bark",
+    "needles": "foliage",
+    "exposed": "exposed_wood",
+    "rotten": "rotten_wood"
+  },
+  "fallen": {
+    "length": [4, 10],
+    "branches": "broken",
+    "variants": {
+      "fresh": 0.25,
+      "weathered": 0.50,
+      "decayed": 0.25
+    },
+    "attachments": ["moss", "shelf_mushrooms", "lichen"]
+  }
+}

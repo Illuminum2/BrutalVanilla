@@ -1,0 +1,170 @@
+# objects — procedural object library
+
+Plain Java (package `brutalvanilla.objects`, Java 25, Gson only), no Minecraft or
+Fabric. It turns a species definition, a seed and an age into blocks with abstract
+roles, a branch structure and attachment candidates (AOA decision 078). The game
+maps roles to blocks and places the result; the review tools talk to the same code
+through a JSON process. Nothing here places anything in a world.
+
+- `Definitions` loads definitions (`bundled()`, or `load(dir)`); `Generator` turns a
+  `GenerationRequest` into a `GeneratedObject`. Errors are `ObjectException`s with
+  a code and a path.
+- Shapes: `TreeGenerator` (tree / conifer, standing), `FallenTreeGenerator` (the
+  fallen form of a tree with a `fallen` block), `BoulderGenerator` (boulder / rounded).
+- `review/` is the only JSON boundary: `ReviewJson` (request and object encoding)
+  and `ReviewProcess` (the NDJSON process).
+- Resources in `src/main/resources/brutalvanilla/objects/`: `roles.json` (the slots
+  of each family and their default roles), `definitions/` (`index.json`, `fir.json`,
+  `mixed_boulder.json`).
+
+## Determinism
+
+Every random choice draws from its own keyed SplitMix64 stream,
+`Rng.of(seed, name, keys...)` (for example the bough `"bough", tier, slot`), never
+from a shared sequence. Growing a tree therefore keeps every earlier draw: the
+same seed at a higher age keeps the trunk and every surviving bough with its ID
+and height. Trigonometry is `StrictMath`. The same seed, definition and revision
+give the same object on every machine.
+
+Seeds are signed 64-bit integers. In JSON they travel as decimal strings
+(`"9007199254740993"`), because JavaScript numbers lose integers above 2^53. A
+whole JSON number is accepted too; anything else is `invalid_seed`.
+
+## The process
+
+```sh
+./gradlew :objects:reviewJar        # writes objects/build/libs/objects-0.1.0-review.jar
+java -jar objects/build/libs/objects-0.1.0-review.jar [--definitions <dir>]
+```
+
+One JSON message per line on stdin, one response per line on stdout, in order;
+blank lines are skipped. stderr gets a start line (`objects: revision 1,
+definitions [...]`) and the stack trace of any internal error. Without
+`--definitions` the bundled definitions are used; with it, every `*.json` in the
+directory (a bad file or argument exits with status 2 before serving). The framing
+is fixed; later versions only add fields.
+
+Request line:
+
+```json
+{"id": "r1", "requests": [{"definition": "aoa:fir", "seed": "482917362", "age": 0.65}],
+ "definitions": {"aoa:fir": {...}}}
+```
+
+- `id` (string, required) is echoed.
+- `requests` (array, required) is answered result by result, in order; one failing
+  request does not stop the others. A batch gives exactly what each request gives
+  alone.
+- `definitions` (optional) maps an ID to a definition that overrides or adds to the
+  loaded ones for this line only. The key must equal the definition's `id`.
+
+A request:
+
+| Field | | |
+|---|---|---|
+| `definition` | required | a loaded or inline definition ID |
+| `seed` | required | decimal string, signed 64-bit |
+| `age` | standing trees: required, in [0, 1]; boulders and fallen trees: absent | 0 is a shoot, 0.25 young, 0.65 mature, 1 old |
+| `environment` | optional, string values | trees: `stand` = a key of `crown.clearance` (`open`, `sheltered_stand`); boulders and fallen trees: empty |
+| `form` | optional, `standing` (default) or `fallen` | `fallen` needs a definition with a `fallen` block |
+| `condition` | optional, fallen only: `fresh`, `weathered`, `decayed` | without it the seed draws one by the definition's weights |
+
+Response line: `{"id", "results": [...]}` where each result is
+`{"ok": true, "object": {...}}` or `{"ok": false, "error": {"code", "message", "path"}}`.
+A line that cannot be used as a whole gets `{"id": <id or null>, "error": {...}}` and
+the process carries on.
+
+The object:
+
+| Field | |
+|---|---|
+| `blocks` | `[x, y, z, role, orientation]`; y = 0 is the ground layer, the trunk or boulder centre at x = z = 0. Orientation is `x`, `y`, `z` (log axis) or `none` |
+| `branches` | trees: `[{id, parent, blocks}]`, `blocks` are indices into `blocks`. `trunk` (parent `null`) comes first and holds the logs and the leader; standing boughs are `b<tier>.<slot>` (tiers counted from the lowest, parent `trunk`); fallen stubs `stub<i>.<side>` (side 0 left, 1 right, 2 up). Every block is in exactly one branch. A bough can be empty (see open points); boulders: `[]` |
+| `foliage` | indices of the needle blocks |
+| `attachments` | `[{pos, face, role, branch}]`: exposed faces where something may grow. `role` is the surface role (`bark` on wood, the block's own role on exposed or rotten wood and on stone); `branch` is the branch ID or `null`. Foliage has none; down faces at y = 0 are left out |
+| `meta` | `definition`, `seed` (string), `age` (or `null`), `revision` (the generator revision, an integer; a change to any output raises it), `form`, `environment` (sorted), `condition` (fallen only, else `null`), `measures` |
+
+`measures`: `height` and `width` (the larger horizontal extent) always; trees also
+`clearance` (the lowest needle tier allowed), fallen trees `length`.
+
+Error codes: `malformed_json`, `invalid_request`, `invalid_definition`,
+`unsupported_shape`, `unknown_definition`, `invalid_seed`, `invalid_age`,
+`invalid_environment`, `internal_error` (a bug here). Paths name the field:
+`requests[0].age`, `definitions.aoa:fir.parameters.boughs.reach[1]`, and for
+`--definitions` files `fir.json: parameters...`.
+
+## Definitions
+
+Every definition has `version` (1), `id` (`namespace:path`), `family`, `shape`,
+`parameters`, optional `materials` and, for trees, optional `fallen`. Every field
+listed is required unless marked; unknown fields are errors.
+
+`materials` maps the family's slots to roles. Slots are fixed per family in
+`roles.json`; a role is any `[a-z][a-z0-9_]*`, so a definition may introduce one.
+Missing slots take the default:
+
+| Family | Slot → default role |
+|---|---|
+| tree | `trunk` → `wood`, `surface` → `bark`, `needles` → `foliage`, `exposed` → `exposed_wood`, `rotten` → `rotten_wood` |
+| boulder | `mass` → `bed`, `vein` → `vein`, `inclusion` → `inclusion` |
+
+### tree / conifer (083)
+
+| Parameter | |
+|---|---|
+| `growth` | `[{age, height, radius}]` from age 0 to 1; heights never fall. Height and radius are interpolated at the request's age |
+| `crown.leader` | needle blocks on top of the logs |
+| `crown.clearance` | lowest needle tier per stand; `open` is required |
+| `crown.skirt_rise` | age range over which a stand's clearance rises from `open` to its own value (boughs below are shed) |
+| `crown.profile` | crown radius factor over relative crown height, `[[h, factor], ...]` from 0 to 1 |
+| `boughs.tier_spacing`, `boughs.per_tier` | integer ranges: blocks between tiers, boughs per tier |
+| `boughs.reach` | bough length as a share of the local crown radius |
+| `needles.shape` | `fan` (the only one) |
+| `needles.max_width` | odd: widest fan, in blocks |
+| `needles.tip_lift`, `needles.lift_chance` | blocks a long fan's tip turns up, and how often |
+
+A standing conifer is one straight log column with the leader above. From the
+`open` clearance up, a tier every 1–2 blocks carries 3–5 boughs, each a flat
+needle fan out from the trunk: one block across at the base (a stair on a
+diagonal), wider in the middle of long fans and a single block at the tip. Each
+tier is turned about half a slot against the one below, and fans of one tier keep
+a gap of air between them. No separate branch blocks: the fan is the bough.
+
+`fallen` (084): `length` (integer range of the log), `branches` (`broken`: short
+stubs; `none`), `variants` (weights of `fresh`, `weathered`, `decayed`), and
+`attachments` (what may grow on it, passed through for the game). A fresh log
+keeps bark, stubs and a few needles; a weathered one has patches of exposed wood
+and fewer stubs; a decayed one is rotten, without stubs, and broken into
+fragments.
+
+### boulder / rounded
+
+| Parameter | |
+|---|---|
+| `radius`, `squash` | ranges: horizontal radius, height as a share of it |
+| `roughness` | surface noise, 0–1 |
+| `fractured` | a cut facet and a crack |
+| `vein_width` | vein thickness in blocks (one plane through the boulder) |
+| `inclusions` | chance per bed block of becoming an inclusion |
+
+The boulder is a squashed, rough ellipsoid partly sunk below y = 0, so it rests
+on its flat underside; the largest connected piece is kept.
+
+## Tested examples
+
+`./gradlew :objects:test` (20 tests). `examples/` holds the inputs and committed
+outputs; `./gradlew :objects:test -PupdateExamples` rewrites the outputs (review
+the diff).
+
+| File | |
+|---|---|
+| `replay.jsonl` → `replay/*.json` | the four Wave 1 replay cases (AOA `requests.jsonl`): fir 482917362 at 0.25 (6 high, 3 wide, 28 blocks), 0.65 (13 × 6, 82 blocks), 1.0 (16 × 7, 104 blocks); mixed boulder 9007199254740993 (5 × 3, 30 blocks) |
+| `batch.jsonl` → `batch.responses.jsonl` | three ages in one batch; a sheltered stand, a fallen log, a decayed one; an inline definition |
+| `errors.jsonl` → `errors.responses.jsonl` | one error per request field, a bad inline definition, a missing field, a non-string id and a truncated line |
+
+The tests also check: the trunk kept and every bough kept on its tier across
+ages, for nine seeds including the extremes; stands shed only below the skirt;
+every bough face-connected to the trunk through its own blocks; role resolution
+and invalid parameters with their paths; fallen lengths 4–10 and conditions near
+25/50/25 over 4000 seeds; 2^53 + 1 exact and distinct from 2^53; and a real
+process round trip with malformed lines between good ones.
