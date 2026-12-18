@@ -122,6 +122,7 @@ Missing slots take the default:
 | `crown.leader` | needle blocks on top of the logs |
 | `crown.clearance` | lowest needle tier per stand; `open` is required |
 | `crown.skirt_rise` | age range over which a stand's clearance rises from `open` to its own value (boughs below are shed) |
+| `crown.gap` | 0–8: blocks between the clearance and the lowest leaf, so low limbs show under the crown; a short tree keeps two leaf layers above it |
 | `crown.profile` | crown radius factor over relative crown height, `[[h, factor], ...]` from 0 to 1 |
 | `boughs.tier_spacing`, `boughs.per_tier` | integer ranges: blocks between tiers, boughs per tier |
 | `boughs.reach` | bough length as a share of the local crown radius |
@@ -174,6 +175,7 @@ fragments.
 | `buttresses` | optional: the root foot from `from_age`, full from `full_age` (1 unless given), `count`, `length` and `height` (integer ranges), fins at most one per side. A collar of root rings the trunk at the ground, its corners from mid-way and a second layer against the trunk as it grows; the fins grow out of it, as wide as the trunk at the stem with a sloping flank on each side, narrowing and falling in steps to a 1-wide plate at the tip. They start as two short fins and grow to the full set |
 | `crown.depth` | the crown's share of the height over age, `[[age, share], ...]`; the bole below is bare |
 | `crown.stands` | crown depth factor per stand; `open` is required |
+| `crown.gap` | 0–8: blocks between the clearance and the lowest leaf, so low limbs show under the crown; a short tree keeps two leaf layers above it |
 | `crown.profile` | limb reach factor over where it leaves the trunk, `[[h, factor], ...]` from crown base 0 to top 1 |
 | `crown.dome` | blocks the outer pads sit lower than the top, per block of reach |
 | `crown.bare` | optional integer, 0 unless given: blocks of bare limb between the crown base and the canopy's underside; the limb tips end above it |
@@ -273,13 +275,16 @@ Neither has a `fallen` block.
 |---|---|
 | `growth` | `[{age, height, radius}]` from age 0 to 1, as for the conifer; `radius` is the limbs' crown radius |
 | `trunk.leader` | the trunk's height as a share of the tree's, `[[age, share], ...]` |
-| `trunk.lean` | the most the trunk steps sideways per block up |
+| `trunk.height_spread` | 0–0.4: each seed's height lies within this share either side of the growth height |
+| `trunk.lean` | the most the trunk steps sideways per block up, inside the crown only |
 | `trunk.flare_age`, `trunk.flare_roots` | the age from which root flares show, and how many of the four sides get one |
 | `crown.clearance` | `[[age, blocks], ...]` per stand, never falling: no limb leaves the trunk and no leaf hangs below it (limbs below are shed). Once 3 or more, leaves keep one more block clear so the tree can be walked under; `open` is required |
+| `crown.gap` | 0–8: blocks between the clearance and the lowest leaf, so low limbs show under the crown; a short tree keeps two leaf layers above it |
 | `crown.profile` | a limb's reach as a share of the crown radius, over its fraction up the live crown |
 | `crown.envelope` | the leaf crown's radius as a share of its widest, over its fraction up the leaf crown (a dome, an ovoid, a spindle) |
 | `crown.proportion` | the leaf crown's height as a share of its width, 0.2–4 |
 | `crown.fusion` | 0–1: 1 is one closed leaf shell, lower loses two-block clumps of it so the crown reads as loose masses |
+| `crown.clefts` | `[min, max]`, 0–6: clefts between the outer lobes from age 0.5 |
 | `limbs.lowest`, `limbs.tier_spacing`, `limbs.per_tier` | height of the lowest tier, blocks between tiers, limbs per tier |
 | `limbs.reach` | a limb's length as a share of the local crown radius |
 | `limbs.rise`, `limbs.rise_jitter`, `limbs.bend` | degrees above level where a limb leaves the trunk (at the crown's base and its top), how far that strays, and degrees it levels out per block |
@@ -292,14 +297,22 @@ Each limb walks out from a trunk face along a fixed path that levels out as it
 goes and may fork once. One leaf crown covers the leader's top and every living
 limb's end: an envelope centred a little off the trunk toward the limb ends,
 whose outline bulges at each limb end and sinks in the bays between, and whose
-top rises 1–2 blocks over each limb end. Its leaves are a shell two blocks thick
+top rises 1–3 blocks over each limb end. From age 0.5 a crown may have a few
+clefts: slots 2–3 blocks wide, in the widest gaps between its outer lobes and at
+least 60° apart, running 3–5 blocks (at most 0.4 of the crown's radius) in from
+the rim and up from the bottom to 0.8 of the crown's height, so the limbs show
+inside them from the side while the top stays closed. Leaves a cleft cuts off
+from the crown are dropped. Its leaves are a shell two blocks thick
 on the top and sides and open underneath, so the limbs show from below. Every
 living log is covered from straight above, every limb end and the leader's top
 by at least two leaves; leaves not touching the wood through other leaves are
 dropped. A young crown has at least three layers. The bundled species differ by
-parameters only: `oak` (a broad dome about half as high as wide, fusion 1),
-`birch` and `tall_birch` (a small airy ovoid high on the trunk, fusion 0.65) and
-`poplar` (a narrow spindle, fusion 0.75).
+parameters only: `white_oak` (*Quercus alba*, a broad ball about 0.8 as high as
+wide, 3–4 clefts), `english_oak` (*Quercus robur*, a dome about half as high as
+wide over low near-level limbs, 3–4 clefts), `silver_birch` (*Betula pendula*,
+an upright ellipse about twice as high as wide from a third of the height, 2–3
+slits), `aspen` (*Populus tremuloides*, a compact ovoid on a bare trunk for about
+60% of the height) and `poplar` (a narrow spindle, fusion 0.75).
 
 ### boulder / rounded
 

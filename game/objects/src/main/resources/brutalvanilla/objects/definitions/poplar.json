@@ -27,6 +27,7 @@
       }
     ],
     "trunk": {
+      "height_spread": 0.1,
       "leader": [
         [
           0,
@@ -83,6 +84,7 @@
           ]
         ]
       },
+      "gap": 1,
       "profile": [
         [
           0,
@@ -120,7 +122,8 @@
         ]
       ],
       "proportion": 3.0,
-      "fusion": 0.75
+      "fusion": 0.75,
+      "clefts": [0, 0]
     },
     "limbs": {
       "lowest": 1,

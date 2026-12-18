@@ -2,6 +2,8 @@ package brutalvanilla.objects;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -32,9 +34,12 @@ final class BroadleafGenerator {
 	private static final int DEAD_TIERS = 2;
 	/** How far above the top log a limb may rise: no limb stands out above the crown. */
 	private static final int LOBE_RISE = 1;
-	/** Once a crown is high enough to walk under, its leaves keep this many blocks above the lowest limbs. */
+	/** Once a crown is high enough to walk under, its leaves keep the species' gap above the lowest limbs. */
 	private static final int WALK_HEIGHT = 3;
-	private static final int LEAF_GAP = 1;
+	/** The fewest layers of leaves left at and below the top log once the gap is kept. */
+	private static final int GAP_LAYERS = 2;
+	/** The age from which a crown has clefts between its lobes; a younger crown is one compact ball. */
+	private static final double CLEFT_AGE = 0.5;
 	/** Fewest face neighbours a leaf block needs: lone leaves read as noise. */
 	private static final int LEAF_NEIGHBOURS = 2;
 
@@ -73,13 +78,15 @@ final class BroadleafGenerator {
 		final double leaderScale;
 		final double leanX;
 		final double leanZ;
+		/** The height the lean starts from: the old tree's clearance, so a trunk's step hides in the crown. */
+		final int leanFrom;
 
 		Tree(BroadleafParameters p, long seed, Curve clearanceCurve) {
 			this.p = p;
 			this.seed = seed;
 			this.clearanceCurve = clearanceCurve;
 			Rng proportions = Rng.of(seed, "proportions");
-			heightScale = proportions.range(0.9, 1.1);
+			heightScale = proportions.range(1 - p.heightSpread(), 1 + p.heightSpread());
 			radiusScale = proportions.range(0.88, 1.1);
 			leaderScale = proportions.range(0.9, 1.1);
 			Rng lean = Rng.of(seed, "lean");
@@ -87,6 +94,7 @@ final class BroadleafGenerator {
 			double slope = lean.nextDouble() * p.lean();
 			leanX = slope * StrictMath.cos(direction);
 			leanZ = slope * StrictMath.sin(direction);
+			leanFrom = (int) Math.round(clearanceCurve.at(1));
 		}
 
 		int height(double age) {
@@ -113,11 +121,11 @@ final class BroadleafGenerator {
 		}
 
 		int trunkX(int y) {
-			return (int) Math.round(leanX * y);
+			return (int) Math.round(leanX * Math.max(0, y - leanFrom));
 		}
 
 		int trunkZ(int y) {
-			return (int) Math.round(leanZ * y);
+			return (int) Math.round(leanZ * Math.max(0, y - leanFrom));
 		}
 
 		/**
@@ -175,7 +183,9 @@ final class BroadleafGenerator {
 			}
 
 			List<Limb> limbs = limbs(age, top, clearance);
-			int floor = clearance >= WALK_HEIGHT ? clearance + LEAF_GAP : clearance;
+			// The gap never squeezes the crown below its fewest layers on a short tree.
+			int floor = clearance >= WALK_HEIGHT ? Math.max(clearance, Math.min(clearance + p.gap(), top - GAP_LAYERS))
+					: clearance;
 			Limb dead = age >= p.deadAge() ? deadLimb(limbs, floor) : null;
 			for (Limb limb : limbs) {
 				// A dead limb is bare weathered wood; its fork has broken off and keeps only its ID.
@@ -200,7 +210,8 @@ final class BroadleafGenerator {
 				}
 			}
 			BroadleafCrown crown = new BroadleafCrown(p, seed, tips,
-					new BroadleafCrown.Tip(trunkX(top), top, trunkZ(top), TreeGenerator.TRUNK, leafRadius), floor);
+					new BroadleafCrown.Tip(trunkX(top), top, trunkZ(top), TreeGenerator.TRUNK, leafRadius), floor,
+					age >= CLEFT_AGE);
 			Map<Long, Leaf> candidates = new LinkedHashMap<>();
 			for (BroadleafCrown.Leaf leaf : crown.leaves()) {
 				if (!geometry.occupied(leaf.x(), leaf.y(), leaf.z())) {
@@ -229,7 +240,7 @@ final class BroadleafGenerator {
 				}
 			}
 			List<Integer> foliage = new ArrayList<>();
-			for (Leaf leaf : attached(geometry, kept)) {
+			for (Leaf leaf : withoutCutOff(attached(geometry, kept), crown)) {
 				int index = geometry.add(leaf.x, leaf.y, leaf.z, leaves, Orientation.NONE, leaf.branch, null);
 				owned.get(leaf.branch).add(index);
 				foliage.add(index);
@@ -428,6 +439,42 @@ final class BroadleafGenerator {
 			}
 			return kept.entrySet().stream().filter(entry -> reached.contains(entry.getKey())).map(Map.Entry::getValue)
 					.toList();
+		}
+
+		/** The leaves without the pieces a cleft cut off from the crown's main mass. */
+		private static List<Leaf> withoutCutOff(List<Leaf> leaves, BroadleafCrown crown) {
+			Map<Long, Leaf> cells = new HashMap<>();
+			for (Leaf leaf : leaves) {
+				cells.put(Geometry.key(leaf.x, leaf.y, leaf.z), leaf);
+			}
+			List<List<Leaf>> pieces = new ArrayList<>();
+			Set<Leaf> seen = new HashSet<>();
+			for (Leaf leaf : leaves) {
+				if (!seen.add(leaf)) {
+					continue;
+				}
+				List<Leaf> piece = new ArrayList<>(List.of(leaf));
+				for (int i = 0; i < piece.size(); i++) {
+					Leaf at = piece.get(i);
+					for (Face face : Face.values()) {
+						Leaf next = cells.get(Geometry.key(at.x + face.dx, at.y + face.dy, at.z + face.dz));
+						if (next != null && seen.add(next)) {
+							piece.add(next);
+						}
+					}
+				}
+				pieces.add(piece);
+			}
+			List<Leaf> main = pieces.stream().max(Comparator.comparingInt(List::size)).orElseThrow();
+			Set<Leaf> cutOff = new HashSet<>();
+			for (List<Leaf> piece : pieces) {
+				if (piece != main && piece.stream().anyMatch(leaf -> crown.nearCleft(leaf.x, leaf.y, leaf.z))) {
+					cutOff.addAll(piece);
+				}
+			}
+			List<Leaf> kept = new ArrayList<>(leaves);
+			kept.removeAll(cutOff);
+			return kept;
 		}
 
 		private static int neighbours(Geometry geometry, Map<Long, Leaf> candidates, Leaf leaf) {

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "id": "aoa:birch",
+  "id": "aoa:silver_birch",
   "family": "tree",
   "shape": "broadleaf",
   "parameters": {
@@ -12,21 +12,22 @@
       },
       {
         "age": 0.25,
-        "height": 7,
+        "height": 8,
         "radius": 1.2
       },
       {
         "age": 0.65,
-        "height": 14,
-        "radius": 3
+        "height": 17,
+        "radius": 2.7
       },
       {
         "age": 1,
-        "height": 17,
-        "radius": 4
+        "height": 21,
+        "radius": 3.2
       }
     ],
     "trunk": {
+      "height_spread": 0.15,
       "leader": [
         [
           0,
@@ -57,7 +58,7 @@
           ],
           [
             0.65,
-            5
+            6
           ],
           [
             1,
@@ -75,14 +76,15 @@
           ],
           [
             0.65,
-            7
+            8
           ],
           [
             1,
-            9
+            10
           ]
         ]
       },
+      "gap": 1,
       "profile": [
         [
           0,
@@ -104,27 +106,31 @@
       "envelope": [
         [
           0,
-          0.5
+          0.55
         ],
         [
           0.3,
-          0.9
+          0.95
         ],
         [
-          0.55,
+          0.5,
           1
         ],
         [
-          0.8,
-          0.75
+          0.75,
+          0.8
         ],
         [
           1,
           0.3
         ]
       ],
-      "proportion": 1.4,
-      "fusion": 0.65
+      "proportion": 2.2,
+      "fusion": 1,
+      "clefts": [
+        2,
+        3
+      ]
     },
     "limbs": {
       "lowest": 1,
