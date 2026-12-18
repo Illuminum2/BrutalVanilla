@@ -18,8 +18,8 @@ WALKED = {"ground", "cliff"}
 RESTED = WALKED | {"burrow"}
 FLEE_KEYS = {"template", "starts", "move", "distance", "time", "sends"}
 FLEE_STARTS = {"threat_within", "hurt"}
-# A feed that waits for one of these is deferred while a plain hunger feed runs (owner, #375).
-FEED_GATES = {"season", "time_is", "after"}
+# A feed, or a second rest or wander, that waits for one of these is deferred while a basic one runs (owner, #375).
+GATES = {"season", "time_is", "after"}
 
 
 def tests_in(condition):
@@ -32,6 +32,17 @@ def tests_in(condition):
             yield from tests_in(v)
         else:
             yield k
+
+
+def rest_tests(starts):
+    """The tests of a basic rest's starts, tired_above with an optional day or night; None if it needs anything else."""
+    if "all" in starts and set(starts) != {"all"}:
+        return None
+    tests = starts.get("all", [starts])
+    found = {k: v for t in tests for k, v in t.items()}
+    basic = ("tired_above" in found and set(found) <= {"tired_above", "time_is"}
+             and found.get("time_is", "night") in ("day", "night") and len(found) == sum(map(len, tests)))
+    return found if basic else None
 
 
 def flee_blockers(behaviours):
@@ -62,7 +73,7 @@ def compile_plan(root, mob):
     plan = bc.load_toml(folder / "behaviour.toml")
     vocab = bc.Vocab(root)
     clips = bc.Card(folder).clips
-    routines, deferred, gated = {}, [], []
+    routines, deferred, gated = {}, [], {}
     quote = json.dumps
     behaviours = bc.merged_behaviours(plan, vocab)
     # Threat responses run together or not at all: a flee the routine cannot run defers the alert that hands over to it.
@@ -210,14 +221,17 @@ def compile_plan(root, mob):
         if kind not in ("wander", "feed", "rest", "pastime", "follow_group"):
             deferred.append(name)
             continue
-        gates = sorted(FEED_GATES & set(tests_in(b.get("starts", {})))) if kind == "feed" else []
-        if gates:
-            gated.append(f"{key}.starts.{gates[0]}")
-            deferred.append(f"{name} (starts.{gates[0]}: only plain hunger feeds run)")
+        starts = b.get("starts", {})
+        second = kind in ("rest", "wander") and sum(o.get("template") == kind for o in behaviours.values()) > 1
+        gates = sorted(GATES & set(tests_in(starts))) if kind == "feed" or second else []
+        # The day or night of a basic rest runs, so it is no gate.
+        if gates and not (kind == "rest" and rest_tests(starts)):
+            gated.setdefault(kind, f"{key}.starts.{gates[0]}")
+            runs = "only plain hunger feeds run" if kind == "feed" else f"only the basic {kind} runs"
+            deferred.append(f"{name} (starts.{gates[0]}: {runs})")
             continue
         require(kind not in routines, "template", f"only one {kind} supported")
         defaults = vocab.templates[kind]["numbers"]
-        starts = b.get("starts", {})
         common = ["template", "starts"]
         if kind == "wander":
             only(b, common + ["move", "home", "range"])
@@ -252,12 +266,8 @@ def compile_plan(root, mob):
                 deferred.append(f"{name}.at (sleeps visibly at the entrance of a {b['at']} it stands at; going to it and inside waits)"
                                 if vocab.places[b["at"]]["zone"] == "burrow" else
                                 f"{name}.at (rests at a {b['at']} it stands at; going to it waits)")
-            tests = starts.get("all", [starts])
-            require("all" not in starts or set(starts) == {"all"}, "starts", "expected a single all group")
-            conditions = {k: v for t in tests for k, v in t.items()}
-            require("tired_above" in conditions and set(conditions) <= {"tired_above", "time_is"}
-                    and conditions.get("time_is", "night") in ("day", "night")
-                    and len(conditions) == sum(map(len, tests)), "starts", "expected tired_above and optional day or night")
+            conditions = rest_tests(starts)
+            require(conditions, "starts", "expected tired_above and optional day or night")
             time = conditions.get("time_is", "any").upper()
             # Without wake_above only a hit wakes it (fear 1).
             hurry = str(b.get("wake", "release") == "hurry").lower()
@@ -295,9 +305,10 @@ def compile_plan(root, mob):
                 continue
         routines[kind] = value
 
-    if "feed" not in routines and gated:
-        raise ValueError(f"mobs/{mob}/behaviour.toml {gated[0]}: no plain hunger feed runs while it waits")
     for kind in ("wander", "feed", "rest"):
+        if kind not in routines and kind in gated:
+            basic = "plain hunger feed" if kind == "feed" else f"basic {kind}"
+            raise ValueError(f"mobs/{mob}/behaviour.toml {gated[kind]}: no {basic} runs while it waits")
         if kind not in routines:
             raise ValueError(f"mobs/{mob}/behaviour.toml: missing {kind} routine")
     if threat:
