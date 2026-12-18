@@ -214,6 +214,28 @@ class StiltTest {
 		return pieces;
 	}
 
+	/** The mangrove apple stands on a low flare hugging its trunk, not on stilts; a young one has almost none. */
+	@Test
+	void theMangroveAppleFlaresLowAtItsFoot() {
+		for (long seed : SEEDS) {
+			for (double age : AGES) {
+				GeneratedObject tree = Examples.BUNDLED.generate(GenerationRequest.of("aoa:mangrove_apple", seed, age));
+				List<Block> trunk = blocks(tree, "trunk").stream().filter(b -> b.role().equals("wood")).toList();
+				List<Block> flare = tree.blocks().stream().filter(b -> b.role().equals("root") && b.y() >= 0).toList();
+				for (Block b : flare) {
+					assertTrue(b.y() <= 2, "flare " + b + " above 3 blocks at " + age + ", seed " + seed);
+					assertTrue(trunk.stream().anyMatch(t -> Math.max(Math.abs(t.x() - b.x()), Math.abs(t.z() - b.z()))
+							<= 2), "flare " + b + " more than 2 out from the trunk at " + age + ", seed " + seed);
+				}
+				assertTrue(trunk.stream().anyMatch(b -> b.y() == 0) || flare.stream().anyMatch(b -> b.y() == 0),
+						"the trunk stands on the ground at " + age + ", seed " + seed);
+				if (age < 0.5) {
+					assertTrue(flare.size() <= 8, flare.size() + " flare blocks at " + age + ", seed " + seed);
+				}
+			}
+		}
+	}
+
 	@Test
 	void everyBlockIsInOneBranch() {
 		for (long seed : SEEDS) {

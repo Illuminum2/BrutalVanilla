@@ -263,8 +263,8 @@ separate tufts (3–4 wide, 2–3 high) that sit on their tips, so wood shows
 between them and nothing hangs: 1–2 tufts when young, 3–6 when mature, touching
 into a few larger clumps on old trees. Its root cage stays inside the crown's
 width and below two fifths of its height. The mangrove apple (*Sonneratia*) is
-the leafy canopy mangrove to mix with it: 16–19 high, a flared, buttressed base
-on short roots, a slender trunk and a full rounded crown of large clumps.
+the leafy canopy mangrove to mix with it: 16–19 high, a low, compact flare
+of buttressed roots hugging the foot, a slender trunk and a full rounded crown of large clumps.
 Neither has a `fallen` block.
 
 ### tree / broadleaf
