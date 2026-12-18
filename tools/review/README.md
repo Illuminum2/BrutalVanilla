@@ -106,3 +106,49 @@ In the browser's console, `review` holds the page's state and a few
 functions: `review.state`, `review.note(13)`,
 `review.openCompare(review.note(13))`, `review.restore(note)`,
 `review.showTab("texture")`, `review.loadNotes()`.
+
+## The objects page
+
+`objects/` is a page of its own for the procedural objects of the
+library in `game/` (trees, boulders): a grid of objects generated from
+fresh seeds, Regenerate for a new batch, a click to replay one object
+from its retained inputs (definition, seed, age, environment) and see
+whether the replay equals its grid entry, its seed, age and revision,
+and a blocks panel with one cube per material role. Blocks are coloured
+by role (`objects/roles.js`, which has room for a texture path per role).
+It shares no module with the core: its own entry (`main.js`), texts
+(`texts.js`, English and German, the same remembered language) and
+WebGL view (`view.js`, one canvas behind a grid of cells).
+
+The server is `tools/objects_review.py`. It keeps the library's Java
+process running through `tools/objects_bridge.py`: one JSON request per
+stdin line, one response line per request on stdout, diagnostics on
+stderr. It numbers the requests, waits `--timeout` seconds for an
+answer, restarts the process after a crash or a hang and sends the
+batch once more, and stops it on exit. Each request carries the chosen
+definition inline, read from its file at that moment, so an edited
+definition shows on the next Regenerate without a restart. Seeds are
+64-bit decimal strings end to end.
+
+Without Java, the stand-in the tests use draws a stick-and-cone tree
+and a lump boulder:
+
+```sh
+.venv/bin/python tools/objects_review.py \
+  --java-cmd ".venv/bin/python tests/fixture/objects/fake_library.py" \
+  --definitions tests/fixture/objects/definitions
+```
+
+and open <http://127.0.0.1:8790/>. With the library built, point the
+command at its jar and the definitions at its folder (or set
+`AOA_OBJECTS_JAVA` and `AOA_OBJECTS_DEFINITIONS`):
+
+```sh
+.venv/bin/python tools/objects_review.py \
+  --java-cmd "java -jar <path to the library jar>" \
+  --definitions <folder of definition JSON> --log /tmp/objects-java.log
+```
+
+`--port` changes the port, `--log` keeps the process's stderr. In the
+browser's console, `objectsReview.state` holds the batch and the replay.
+The tests: `python -m unittest discover -s tests -p test_objects_review.py`.

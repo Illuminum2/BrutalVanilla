@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "id": "aoa:mixed_boulder",
+  "family": "boulder",
+  "shape": "rounded",
+  "parameters": {
+    "radius": [2.0, 3.0],
+    "squash": [0.6, 0.85],
+    "roughness": 0.2,
+    "fractured": true,
+    "vein_width": 1,
+    "inclusions": 0.05
+  },
+  "materials": { "mass": "bed", "vein": "vein", "inclusion": "inclusion" }
+}
