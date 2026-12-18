@@ -60,3 +60,21 @@
 .partrow .parteye:hover { color: var(--accent); }
 .partrow .parteye.off { color: var(--line-strong); }
 .partrow .parteye.some { opacity: .55; }         /* some of what is under it hidden */
+
+/* The flat painter (flatpaint.js): the same toolbar and boxes beside a flat texture's canvas (an item's sprite),
+   laid out in a row instead of floating over a viewer. */
+.flatpaint { display: grid; grid-template-columns: auto minmax(0, 1fr) 248px; gap: var(--s3); align-items: start; }
+.flatpaint .flatbar, .flatpaint .flatboxes { position: static; max-height: none; width: auto; }
+.flatpaint .flatbar { grid-column: 1; grid-row: 1; }
+.flatpaint canvas { grid-column: 2; grid-row: 1; }
+.flatpaint .flatboxes { grid-column: 3; grid-row: 1; }
+.flatpaint canvas[data-tool="select"] { cursor: cell; }
+.flatpaint canvas[data-tool="paint"], .flatpaint canvas[data-tool="erase"] { cursor: crosshair; }
+.flatboxes .boxbody { display: flex; flex-direction: column; gap: var(--s2); align-items: flex-start; }
+.flatboxes .sketchpalette { width: 100%; }
+.flatboxes .moreramps summary { cursor: pointer; font-size: 12px; color: var(--muted); }
+.flatboxes .moreramps[open] { display: flex; flex-direction: column; gap: 4px; max-height: 220px; overflow-y: auto; }
+@media (max-width: 900px) {
+  .flatpaint { grid-template-columns: auto minmax(0, 1fr); }
+  .flatpaint .flatboxes { grid-column: 1 / -1; grid-row: 2; }
+}

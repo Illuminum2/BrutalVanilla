@@ -1,17 +1,20 @@
 """The item base: the sprite builder, an item's build into sprites and game files, and its check."""
 import io
 import json
+import os
 import tempfile
 import unittest
 from contextlib import redirect_stdout
 from pathlib import Path
+from unittest import mock
 
 import numpy as np
 from PIL import Image
 
 import helpers  # noqa: F401  (puts the tools on sys.path)
-from brutalvanilla import bbmodel, cli, held, items, review, sheets, sprite
+from brutalvanilla import bbmodel, cli, held, items, review, sheets, sprite, vanilla
 from brutalvanilla.build import BuildError
+from test_vanilla import fake_jar
 
 RAMPS = {"test_wood": "3b2a1a\n5c4326\n7d5c34\n", "test_flint": "22252b\n3a3f48\n565c68\n7b8290\n",
          "test_bone": "8a8068\nb8ae93\nd9d1b8\nf0ead6\n", "test_gold": "8a6a12\nd9b02a\n"}
@@ -166,6 +169,12 @@ class Steak(Knife):
 
 
 class ItemCase(unittest.TestCase):
+    def setUp(self):
+        # no vanilla client jar unless a test names one (test_vanilla.fake_jar): the results do not depend on the computer
+        env = mock.patch.dict(os.environ, {vanilla.JAR_ENV: str(Path(tempfile.gettempdir()) / "no-client.jar")})
+        env.start()
+        self.addCleanup(env.stop)
+
     def knife(self, **kwargs) -> Knife:
         knife = Knife(**kwargs)
         self.addCleanup(knife.close)
@@ -478,11 +487,15 @@ class Compare(ItemCase):
         knife = items.captions(steak.root, items.read_card(steak.root, "knife"), "knife")["bone_knife"]
         self.assertEqual((knife["values"], [r["role"] for r in knife["ramps"]]), ({}, ["handle", "blade"]))
 
-    def test_the_neighbours_are_placeholders_with_their_anchor_ramp(self):
+    def test_the_neighbours_have_their_anchor_ramp_and_say_if_vanillas_sprite_is_there(self):
         steak = self.steak()
         steak.write(Path("style") / "palettes" / "beef.hex", "4a0a06\nad1d17\n")
-        self.assertEqual(items.neighbours(steak.root, items.read_card(steak.root, "meat_steak")),
-                         [{"id": "beef", "colours": ["4a0a06", "ad1d17"]}, {"id": "cooked_beef", "colours": []}])
+        card = items.read_card(steak.root, "meat_steak")
+        self.assertEqual(items.neighbours(steak.root, card),
+                         [{"id": "beef", "colours": ["4a0a06", "ad1d17"], "sprite": False},
+                          {"id": "cooked_beef", "colours": [], "sprite": False}])
+        with mock.patch.dict(os.environ, {vanilla.JAR_ENV: str(fake_jar(steak.root / "client.jar"))}):
+            self.assertEqual([n["sprite"] for n in items.neighbours(steak.root, card)], [True, False])
 
     def slots(self, image) -> list:
         """The top-left corners of the slots on a sheet, row by row: where a slot-grey square of a sprite's size
@@ -654,6 +667,45 @@ class ReviewPage(ItemCase):
         review.resolve(knife.folder, 1, "lightened by one step")
         self.assertEqual(review.load_notes(knife.folder)["notes"][0]["status"], "resolved")
 
+    def test_paint_goes_with_a_note_on_texels(self):
+        knife, app = self.app()
+        status, note = self.call(app, "POST", "/api/notes", {"text": "lighter", "stage": "icon", "target": {
+            "kind": "texel", "item": "bone_knife", "texels": [[5, 10], [6, 9]], "paint": [
+                {"x": 5, "y": 10, "colour": "d9d1b8", "ramp": "test_bone", "step": 2},
+                {"x": 6, "y": 9, "colour": None}, {"x": 7, "y": 9, "colour": "123456", "ramp": None, "step": None}]}})
+        self.assertEqual(status, 201)
+        self.assertEqual(note["target"]["paint"][1], {"x": 6, "y": 9, "colour": None, "ramp": None, "step": None})
+        text = "\n".join(review.note_text(review.load_notes(knife.folder)["notes"][0], "knife"))
+        self.assertIn("painted by the reviewer as a sketch: (5, 10) test_bone step 2 #d9d1b8, (6, 9) transparent, "
+                      "(7, 9) off the ramps #123456", text)
+        texels = [[x, y] for x in range(16) for y in range(4)]   # a selection may be larger than a note's points
+        status, note = self.call(app, "POST", "/api/notes", {"text": "x", "stage": "icon", "target": {
+            "kind": "texel", "item": "bone_knife", "texels": texels}})
+        self.assertEqual((status, len(note["target"]["texels"])), (201, 64))
+        text = "\n".join(review.note_text(review.load_notes(knife.folder)["notes"][1], "knife"))
+        self.assertIn("texels 64 within (0, 0) to (15, 3)", text)
+        for paint, problem in (([{"x": 16, "y": 0, "colour": None}], "a painted texel needs x and y on the sprite"),
+                               ([{"x": 0, "y": 0, "colour": "FFF"}], "a painted texel's colour is RRGGBB in lower case, or null for transparent"),
+                               ([{"x": 0, "y": 0, "colour": "ffffff", "ramp": "bone"}], "a painted texel's ramp is a ramp's name with its step")):
+            status, reply = self.call(app, "POST", "/api/notes", {"text": "x", "stage": "icon", "target": {
+                "kind": "texel", "item": "bone_knife", "texels": [[0, 0]], "paint": paint}})
+            self.assertEqual((status, reply["error"]), (400, problem))
+
+    def test_vanillas_sprites_on_the_page(self):
+        steak = self.steak()
+        app = review.App(steak.root, "meat_steak")
+        _, item = self.call(app, "GET", "/api/item")
+        self.assertIsNone(item["vanilla"])                       # no jar: the page says so
+        self.assertEqual(self.call(app, "GET", "/sprites/minecraft/beef.png")[0], 404)
+        jar = fake_jar(steak.root / "client.jar")
+        with mock.patch.dict(os.environ, {vanilla.JAR_ENV: str(jar)}):
+            _, item = self.call(app, "GET", "/api/item")
+            self.assertEqual(item["vanilla"], str(jar))
+            self.assertEqual([n["sprite"] for n in item["neighbours"]], [True, False])
+            status, data = self.call(app, "GET", "/sprites/minecraft/beef.png")
+            self.assertEqual((status, data[:4]), (200, b"\x89PNG"))
+            self.assertEqual(self.call(app, "GET", "/sprites/minecraft/bison_steak.png")[0], 404)
+
     def test_notes_that_do_not_fit_are_refused(self):
         _, app = self.app()
         for body, problem in (
@@ -661,7 +713,7 @@ class ReviewPage(ItemCase):
                 ({"text": "x", "stage": "icon", "target": {"kind": "texel", "item": "iron_knife", "texels": [[0, 0]]}},
                  "the item has no member 'iron_knife'"),
                 ({"text": "x", "stage": "icon", "target": {"kind": "texel", "item": "bone_knife", "texels": [[16, 0]]}},
-                 "texels must be 1 to 20 [x, y] of the sprite")):
+                 "texels must be 1 to 256 [x, y] of the sprite")):
             with self.subTest(problem):
                 status, reply = self.call(app, "POST", "/api/notes", body)
                 self.assertEqual((status, reply["error"]), (400, problem))

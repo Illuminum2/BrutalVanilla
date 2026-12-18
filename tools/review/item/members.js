@@ -2,7 +2,7 @@
 // its sprite large and the held tab its model, with another member beside it if wanted.
 
 import { state, pipeline } from "../core/state.js";
-import { $, api, query, setStatus } from "../core/helpers.js";
+import { $, el, api, query, setStatus } from "../core/helpers.js";
 import { loadScenes } from "../core/models.js";
 import { showAnimationRow } from "../core/animation.js";
 
@@ -37,7 +37,9 @@ export function fillModels() {
   if (!state.info || !state.item) return;
   const pick = $("member");
   pick.replaceChildren(...members().map((m) => new Option(m.id, m.id, false, m.id === state.member)));
-  $("memberpick").hidden = state.tab === "concept" || members().length < 2;
+  const byAxes = fillAxisPicks();
+  $("memberpick").hidden = state.tab === "concept" || members().length < 2 || byAxes;
+  $("axispicks").hidden = state.tab === "concept" || !byAxes;
   const compare = $("compare");
   compare.length = 1;
   for (const file of state.info.models) {
@@ -52,6 +54,39 @@ export function fillModels() {
   $("viewerarea").hidden = !shown;
   showAnimationRow();
   $("pane2").hidden = !state.compare;
+}
+
+// A family along axes is picked by one select per axis (source, state ...), each value with the member it
+// leads to; true if the family has axes and every member a value on each.
+function fillAxisPicks() {
+  const axes = Object.entries(state.item.axes || {});
+  const all = members();
+  if (axes.length === 0 || all.length < 2 || !all.every((m) => axes.every(([a]) => a in m.values))) return false;
+  const current = all.find((m) => m.id === state.member) || all[0];
+  $("axispicks").replaceChildren(...axes.map(([axis, values]) => {
+    const select = el("select");
+    select.setAttribute("aria-label", axis);
+    for (const value of values) {
+      const lands = nearest(axis, value, current);
+      const keeps = lands && Object.entries(current.values).every(([a, v]) => a === axis || lands.values[a] === v);
+      const option = new Option(keeps || !lands ? value : `${value} (${lands.id})`, value, false, current.values[axis] === value);
+      option.disabled = !lands;
+      option.title = lands ? lands.id : "";
+      select.append(option);
+    }
+    select.addEventListener("change", () => {
+      const lands = nearest(axis, select.value, current);
+      if (lands) selectMember(lands.id).catch((err) => setStatus(err.message));
+    });
+    return el("label", { class: "field" }, el("span", { textContent: axis }), select);
+  }));
+  return true;
+}
+
+// The member with this value on the axis that keeps the most of the current one's other values.
+function nearest(axis, value, current) {
+  const others = (m) => Object.entries(current.values).filter(([a, v]) => a !== axis && m.values[a] === v).length;
+  return members().filter((m) => m.values[axis] === value).sort((a, b) => others(b) - others(a))[0] || null;
 }
 
 // Choose a member: its sprite on the icon tab, its held model on the held tab.

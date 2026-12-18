@@ -76,20 +76,38 @@ Object.assign(TEXT.de, {
 export let Editor = null;
 export function initEditor() { Editor = buildEditor(); }
 
+// The sketch tools' icons (16x16 paths), their svg and a palette swatch: shared with the flat painter (flatpaint.js).
+export const SKETCH_ICONS = {
+  note: "M2 2h12v9H7l-3.5 3v-3H2z",
+  select: "M3 1.5l10 6.5-4.6 1 2.4 4.6-1.8.9-2.4-4.6L3 13z",
+  voxel: "M8 1l6 3.4v7.2L8 15l-6-3.4V4.4z",
+  outline: "M8 1l6 3.4v7.2L8 15l-6-3.4V4.4zM8 2.7L3.5 5.2v5.6L8 13.3l4.5-2.5V5.2z",
+  paint: "M10.5 1.5l4 4-5.5 5.5-4-4zM4.3 7.8l3.9 3.9C7.4 13.6 5.4 15 2 15c0-3.4 1.2-5.6 2.3-7.2z",
+  erase: "M9.5 1.5l5 5-7.5 7.5H3.5L1 11.5zM3.5 9l-1 1 2.5 2.5h1.5l1-1z",
+  undo: "M5.5 2.5L1.5 6.5l4 4V8H10a2.75 2.75 0 010 5.5H7.5V15H10a4.25 4.25 0 000-8.5H5.5z",
+  clear: "M5.5 1h5v1.5H14V4H2V2.5h3.5zM3.2 5h9.6l-.8 10H4z",
+};
+export function sketchIcon(name) {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 16 16");
+  svg.setAttribute("aria-hidden", "true");
+  const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  path.setAttribute("d", SKETCH_ICONS[name]);
+  if (name === "outline") path.setAttribute("fill-rule", "evenodd");
+  svg.append(path);
+  return svg;
+}
+export function swatch(colour, title, chosen, onClick) {
+  const b = el("button", { type: "button", class: "swatch" + (chosen ? " chosen" : ""), title });
+  b.style.background = "#" + colour;
+  b.addEventListener("click", onClick);
+  return b;
+}
+
 function buildEditor() {
   // the face a voxel grows out of, by the axis (0 x, 1 y, 2 z) and sign of its outward normal in the cube's frame
   const FACE_OF = { "0,1": "east", "0,-1": "west", "1,1": "up", "1,-1": "down", "2,1": "south", "2,-1": "north" };
   const AXIS_OF = Object.fromEntries(Object.entries(FACE_OF).map(([k, face]) => [face, k.split(",").map(Number)]));
-  const ICONS = {
-    note: "M2 2h12v9H7l-3.5 3v-3H2z",
-    select: "M3 1.5l10 6.5-4.6 1 2.4 4.6-1.8.9-2.4-4.6L3 13z",
-    voxel: "M8 1l6 3.4v7.2L8 15l-6-3.4V4.4z",
-    outline: "M8 1l6 3.4v7.2L8 15l-6-3.4V4.4zM8 2.7L3.5 5.2v5.6L8 13.3l4.5-2.5V5.2z",
-    paint: "M10.5 1.5l4 4-5.5 5.5-4-4zM4.3 7.8l3.9 3.9C7.4 13.6 5.4 15 2 15c0-3.4 1.2-5.6 2.3-7.2z",
-    erase: "M9.5 1.5l5 5-7.5 7.5H3.5L1 11.5zM3.5 9l-1 1 2.5 2.5h1.5l1-1z",
-    undo: "M5.5 2.5L1.5 6.5l4 4V8H10a2.75 2.75 0 010 5.5H7.5V15H10a4.25 4.25 0 000-8.5H5.5z",
-    clear: "M5.5 1h5v1.5H14V4H2V2.5h3.5zM3.2 5h9.6l-.8 10H4z",
-  };
   // Each tool and what a tab must show for it to work there (pipeline.tabs): geometry where the model is shown, paint
   // where it has its texture; for the mob that is from the Model tab on and from the Texture tab on.
   const TOOLS = [["note", null], ["select", null], ["voxel", "model"], ["outline", "model"],
@@ -699,16 +717,7 @@ void main() {
 
   // --- the toolbar and its panel -------------------------------------------------------------------------
 
-  const icon = (name) => {
-    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-    svg.setAttribute("viewBox", "0 0 16 16");
-    svg.setAttribute("aria-hidden", "true");
-    const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
-    path.setAttribute("d", ICONS[name]);
-    if (name === "outline") path.setAttribute("fill-rule", "evenodd");
-    svg.append(path);
-    return svg;
-  };
+  const icon = sketchIcon;
   const bar = el("div", { class: "sketchbar", role: "toolbar" });
   bar.setAttribute("aria-orientation", "vertical");
   const toolButtons = TOOLS.map(([id, feature]) => {
@@ -748,13 +757,6 @@ void main() {
   document.querySelector(".modelpanes").append(bar, panel);
 
   const MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
-
-  function swatch(colour, title, chosen, onClick) {
-    const b = el("button", { type: "button", class: "swatch" + (chosen ? " chosen" : ""), title });
-    b.style.background = "#" + colour;
-    b.addEventListener("click", onClick);
-    return b;
-  }
 
   function renderPalette() {
     palette.hidden = sk.tool !== "paint";

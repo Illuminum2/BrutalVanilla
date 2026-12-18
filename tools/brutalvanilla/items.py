@@ -13,7 +13,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-from . import build, held, preview, sheets, sprite, texture
+from . import build, held, preview, sheets, sprite, texture, vanilla
 from .check import SNAKE, Report
 
 FOLDER = "items"
@@ -230,10 +230,11 @@ def captions(root: Path, card: dict, item_id: str) -> dict:
 
 
 def neighbours(root: Path, card: dict) -> list:
-    """The card's vanilla neighbours as placeholders, [{"id", "colours"}]: the colours of the ramp of the same
-    name in style/palettes/ (the anchor of a vanilla meat), [] where there is none. Vanilla's own sprites are
-    never in the repository."""
-    return [{"id": name, "colours": ramp_colours(root, name)} for name in card.get("neighbours", [])]
+    """The card's vanilla neighbours, [{"id", "colours", "sprite"}]: the colours of the ramp of the same name in
+    style/palettes/ (the anchor of a vanilla meat), [] where there is none, and whether vanilla's own sprite can
+    be shown (vanilla.item_sprite: read from the game's jar on this computer, never from the repository)."""
+    return [{"id": name, "colours": ramp_colours(root, name), "sprite": vanilla.item_texture(root, name) is not None}
+            for name in card.get("neighbours", [])]
 
 
 def set_groups(root: Path, axis: str, value: str) -> list:

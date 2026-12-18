@@ -70,7 +70,7 @@ from urllib.parse import parse_qs, urlsplit
 import numpy as np
 from PIL import Image
 
-from . import bbmodel, camera, check, geometry, items, play, preview, render, sketch, sprite
+from . import bbmodel, camera, check, geometry, items, play, preview, render, sketch, sprite, vanilla
 
 MOB_ID = re.compile(r"^[a-z][a-z0-9]*(_[a-z0-9]+)*$")
 MODEL_FILE = re.compile(r"^[a-z0-9_]+\.bbmodel$")
@@ -1152,6 +1152,50 @@ def ref_points(note: dict) -> list:
     return ([target] if target and target["kind"] == "ref" else []) + (note.get("refs") or [])
 
 
+def _texel_text(target: dict) -> str:
+    """A note on texels of an item's sprite: the texels (their bounds past MAX_POINTS) and what the reviewer
+    painted on them, a ramp's step or a colour off the ramps, or cleared to transparent."""
+    texels = target["texels"]
+    if len(texels) <= MAX_POINTS:
+        where = ", ".join(f"({x}, {y})" for x, y in texels)
+    else:
+        xs, ys = [x for x, _ in texels], [y for _, y in texels]
+        where = f"{len(texels)} within ({min(xs)}, {min(ys)}) to ({max(xs)}, {max(ys)})"
+    text = (f"the sprite of {target['item']}, texel" + ("s " if len(texels) > 1 else " ") + where
+            + " (x from the left, y from the top)")
+    paint = target.get("paint") or []
+    if paint:
+        def one(p):
+            if p["colour"] is None:
+                return f"({p['x']}, {p['y']}) transparent"
+            return (f"({p['x']}, {p['y']}) " + (f"{p['ramp']} step {p['step']} " if p["ramp"] else "off the ramps ")
+                    + f"#{p['colour']}")
+        text += "; painted by the reviewer as a sketch: " + ", ".join(map(one, paint))
+    return text
+
+
+def _paint(paint) -> list:
+    """The texels a reviewer painted on a sprite with a texel note: [{x, y, colour, ramp, step}], colour RRGGBB
+    or null for cleared to transparent, ramp and step null for a colour off the ramps."""
+    if paint is None:
+        return []
+    if not isinstance(paint, list) or len(paint) > sprite.SIZE * sprite.SIZE:
+        raise ValueError("paint must be a list of painted texels")
+    seen = {}
+    for p in paint:
+        if not (isinstance(p, dict) and all(isinstance(p.get(k), int) and 0 <= p[k] < sprite.SIZE for k in "xy")):
+            raise ValueError("a painted texel needs x and y on the sprite")
+        colour, ramp, step = p.get("colour"), p.get("ramp"), p.get("step")
+        if colour is not None and not (isinstance(colour, str) and re.fullmatch(r"[0-9a-f]{6}", colour)):
+            raise ValueError("a painted texel's colour is RRGGBB in lower case, or null for transparent")
+        if ramp is not None and not (isinstance(ramp, str) and VARIANT.match(ramp) and isinstance(step, int) and step >= 0):
+            raise ValueError("a painted texel's ramp is a ramp's name with its step")
+        seen[(p["x"], p["y"])] = {"x": p["x"], "y": p["y"], "colour": colour,
+                                  "ramp": ramp if colour is not None else None,
+                                  "step": step if colour is not None and ramp is not None else None}
+    return list(seen.values())
+
+
 def _point_text(note: dict) -> str:
     """Where a note is: a heading or card table, or every point it is on (the model's, the texture sheet's and
     the reference images'), all meant together."""
@@ -1161,8 +1205,7 @@ def _point_text(note: dict) -> str:
     if target and target["kind"] == "card":
         return f"mob.toml, [{target['table']}]"
     if target and target["kind"] == "texel":
-        return (f"the sprite of {target['item']}, texel" + ("s " if len(target["texels"]) > 1 else " ")
-                + ", ".join(f"({x}, {y})" for x, y in target["texels"]) + " (x from the left, y from the top)")
+        return _texel_text(target)
     places = [_one_point(p) for p in note_points(note)] + [sketch.sheet_place(p) for p in note.get("sheet") or []]
     places += [f"reference image refs/{r['file']}, pixel ({r['pixel'][0]}, {r['pixel'][1]})" for r in ref_points(note)]
     if not places:
@@ -1716,23 +1759,27 @@ class App:
     def item_info(self, query) -> Reply:
         """An item's card; its members, each with its sprite's file time (null: not built yet) and its caption
         (items.captions); their grid by the axes down and across of the query (items.grid); the vanilla
-        neighbours as placeholders (items.neighbours); and every axis value a set can be chosen by
-        (items.all_values). An axis the card does not have is left to the default."""
+        neighbours (items.neighbours); every axis value a set can be chosen by (items.all_values); and the game
+        jar vanilla's sprites are read from (vanilla.source), null if there is none on this computer. An axis
+        the card does not have is left to the default."""
         card = read_card(self.folder)
         named = items.axes(card)
         down, across = (query.get(key) if query.get(key) in named else None for key in ("down", "across"))
         return _json({"card": card, "members": self._captioned(self.mob_id, card), "axes": named,
                       "grid": items.grid(card, self.mob_id, down, across if across != down else None),
-                      "neighbours": items.neighbours(self.root, card), "sets": items.all_values(self.root)}, sort=False)
+                      "neighbours": items.neighbours(self.root, card), "sets": items.all_values(self.root),
+                      "vanilla": str(vanilla.source(self.root) or "") or None}, sort=False)
 
     def _captioned(self, item_id: str, card: dict, only=None) -> list:
-        """The folder's members (those in `only` if given) with their sprites' file times and their captions."""
+        """The folder's members (those in `only` if given) with their sprites' file times, their captions and
+        whether vanilla has an item of the same id (the member retextures it: its sprite is shown beside)."""
         folder = self.root / items.FOLDER / item_id
         found = []
         for member, caption in items.captions(self.root, card, item_id).items():
             path = folder / "game" / items.game_paths(member)["texture"]
             if only is None or member in only:
-                found.append({"id": member, "stamp": path.stat().st_mtime_ns if path.is_file() else None, **caption})
+                found.append({"id": member, "stamp": path.stat().st_mtime_ns if path.is_file() else None,
+                              "vanilla": vanilla.item_texture(self.root, member) is not None, **caption})
         return found
 
     def item_set(self, query) -> Reply:
@@ -1748,8 +1795,11 @@ class App:
 
     def sprite_image(self, name: str) -> Reply:
         """/sprites/<member>.png, a member of this item; /sprites/<item>/<member>.png, of another item folder's (a
-        set across folders)."""
+        set across folders); /sprites/minecraft/<id>.png, vanilla's sprite of an item (vanilla.item_sprite)."""
         item_id, _, member = name.removesuffix(".png").rpartition("/")
+        if item_id == vanilla.NAMESPACE.rstrip(":"):
+            data = vanilla.item_sprite(self.root, member)
+            return Reply(HTTPStatus.OK, "image/png", data) if data else _error(HTTPStatus.NOT_FOUND, "no vanilla sprite")
         item_id = item_id or self.mob_id
         try:
             known = item_id in items.item_ids(self.root) and member in items.members(items.read_card(self.root, item_id), item_id)
@@ -1946,11 +1996,13 @@ class App:
             if member not in items.members(read_card(self.folder), self.mob_id):
                 raise ValueError(f"the item has no member {member!r}")
             texels = target.get("texels")
-            if not (isinstance(texels, list) and 0 < len(texels) <= MAX_POINTS and all(
+            if not (isinstance(texels, list) and 0 < len(texels) <= sprite.SIZE * sprite.SIZE and all(
                     isinstance(c, list) and len(c) == 2 and all(isinstance(v, int) and 0 <= v < sprite.SIZE for v in c)
                     for c in texels)):
-                raise ValueError(f"texels must be 1 to {MAX_POINTS} [x, y] of the sprite")
-            return {"kind": "texel", "item": member, "texels": [list(c) for c in dict.fromkeys(map(tuple, texels))]}
+                raise ValueError(f"texels must be 1 to {sprite.SIZE * sprite.SIZE} [x, y] of the sprite")
+            found = {"kind": "texel", "item": member, "texels": [list(c) for c in dict.fromkeys(map(tuple, texels))]}
+            paint = _paint(target.get("paint"))
+            return {**found, "paint": paint} if paint else found
         if not isinstance(target, dict) or target.get("kind") not in ("ref", "heading", "card"):
             raise ValueError("target must have kind ref, heading or card")
         if target["kind"] == "card":

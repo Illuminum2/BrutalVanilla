@@ -18,7 +18,7 @@ import { renderSign } from "../core/signoff.js";
 import { TEXTS } from "./texts.js";
 import { TABS, stages, lastStage, reached, renderTabs, showTab, showStage, restore } from "./stages.js";
 import { loadItem, fillModels, memberOf } from "./members.js";
-import { renderIcon, whereTexel, loadSet } from "./icon.js";
+import { renderIcon, whereTexel, loadSet, texelTarget } from "./icon.js";
 import { renderConcept, loadConcept } from "./concept.js";
 
 start({
@@ -43,7 +43,7 @@ start({
   modelLabel: memberOf,
   noteTags: (note) => (note.model && state.info && state.info.models.length > 1
     ? [el("span", { class: "stagetag", textContent: memberOf(note.model) })] : []),
-  noteFields: (p) => (p.kind === "texel" ? { target: { kind: "texel", item: p.item, texels: p.cells } } : {}),
+  noteFields: (p) => (p.kind === "texel" ? { target: texelTarget(p) } : {}),
   describeTarget: (target) => (target.kind === "texel" ? whereTexel(target) : null),
 });
 

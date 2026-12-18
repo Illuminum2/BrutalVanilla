@@ -20,6 +20,7 @@
     <button type="button" data-tab="held"><span data-i18n="tab_held">Held</span></button>
   </nav>
   <label id="memberpick" class="field" hidden><span data-i18n="member">Item</span> <select id="member"></select></label>
+  <span id="axispicks" class="axispicks" hidden></span>
   <label id="comparepick" class="field" hidden><span data-i18n="beside">Beside it</span> <select id="compare"><option value="" data-i18n="nothing">(nothing)</option></select></label>
   <span class="spacer"></span>
   <span id="updated" class="updated" hidden></span>
@@ -57,12 +58,16 @@
     <div id="noicon" class="nomodel" hidden><p><span class="spinner"></span> <span data-i18n="no_icon">No sprite yet. This page shows it as soon as the agent builds it.</span></p></div>
     <div id="iconarea" class="iconarea">
       <div class="iconbig">
-        <canvas id="iconcanvas" class="iconcanvas" width="512" height="512"></canvas>
-        <div class="toggles">
+        <div class="toggles icontoggles">
           <button type="button" id="icongrid" class="toggle" aria-pressed="true" data-i18n="grid">Texel grid</button>
           <button type="button" id="iconlight" class="toggle" aria-pressed="false" data-i18n="light_ground">Light ground</button>
+          <button type="button" id="iconvanilla" class="toggle" aria-pressed="false" hidden data-i18n="show_vanilla" data-i18n-title="show_vanilla_title">Vanilla's original</button>
         </div>
-        <p class="muted" data-i18n="icon_hint">Click a texel to write a note on it; Shift+click adds more texels.</p>
+        <div id="iconstage" class="flatpaint">
+          <canvas id="iconcanvas" class="iconcanvas" width="512" height="512"></canvas>
+        </div>
+        <div id="iconcaption" class="iconcaption"></div>
+        <p class="muted" data-i18n="icon_hint">Click a texel to write a note on it; Shift+click adds more texels. Select, paint and erase sketch a change to go with a note.</p>
       </div>
       <div class="iconside">
         <h3 data-i18n="in_slots">In the inventory</h3>
@@ -71,6 +76,7 @@
           <label id="acrosspick" class="field" hidden><span data-i18n="across">Across</span> <select id="across"></select></label>
           <label id="setpick" class="field" hidden><span data-i18n="set">Set</span> <select id="set"></select></label>
         </div>
+        <p id="nojar" class="nojar" hidden data-i18n="no_jar">No Minecraft client jar found on this computer, so vanilla's sprites cannot be shown. Build the game kit once (game/: ./gradlew build) or set BRUTALVANILLA_MINECRAFT_JAR to a client jar.</p>
         <div id="slots" class="slots"></div>
         <p class="muted" data-i18n="slots_hint">Each item at the size of an inventory slot and twice that, with its values and ramps. Click one to show it large.</p>
       </div>
