@@ -53,6 +53,8 @@ public final class GroundRoutine {
 	private final Random random;
 	/** The feed it chose last. */
 	private GroundPlan.Feed feed;
+	/** The height it lay down at. */
+	private double restY;
 	private double hunger;
 	private double tired;
 	private int nextChoice;
@@ -235,6 +237,7 @@ public final class GroundRoutine {
 				feed = meal;
 				reason = "hungry on " + feed.source().name();
 			} else if (choice == plan.rest().action()) {
+				restY = mob.getY();
 				reason = "tired at rest time";
 			} else {
 				reason = "pastime due while idle";
@@ -256,6 +259,11 @@ public final class GroundRoutine {
 	private void continueAction(boolean night) {
 		boolean feeding = current == feed.action();
 		boolean sleeping = current == plan.rest().action();
+		if (sleeping && fell() && (mob.isHeld() || plan.rest().hurry())) {
+			reason = "fell from its rest";
+			leave(plan.rest().hurry(), MobAnimation.DEFAULT_HURRY);
+			return;
+		}
 		if (!mob.isHeld()) {
 			return;
 		}
@@ -624,6 +632,14 @@ public final class GroundRoutine {
 		List<GroundFood.Observation> seen = site.food(mob.level(), feet).stream()
 				.map(source -> new GroundFood.Observation(source, zone)).toList();
 		return feed.diet().decide(feed.source(), zone, seen);
+	}
+
+	/**
+	 * Whether it is further below where it lay down than it could step: it fell or was pushed off. A knock that ends
+	 * where it lay is no fall, and neither is a place that goes while the ground under it stays (#385).
+	 */
+	private boolean fell() {
+		return mob.getY() < restY - mob.maxUpStep();
 	}
 
 	/** Why it may not rest where it stands, null where it may. */

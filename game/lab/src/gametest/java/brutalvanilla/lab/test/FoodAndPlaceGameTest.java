@@ -127,6 +127,77 @@ public final class FoodAndPlaceGameTest {
 				.thenSucceed();
 	}
 
+	/** The rock goes from under it while it lies down: it is up by its plan's quick wake, not by the whole sleep clip. */
+	@GameTest(structure = PAD, maxTicks = 400, padding = 32)
+	public void fallingWhileLyingDownGetsTheIbexUpQuickly(GameTestHelper helper) {
+		Grazer ibex = spawnOnARock(helper);
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(plays(ibex, "sleep") && ibex.phase() == Phase.IN, "not lying down"))
+				.thenExecute(() -> rock(helper, Blocks.AIR, Blocks.AIR))
+				.thenExecuteAfter(QUICK, () -> assertUpAfterItsFall(helper, ibex))
+				.thenSucceed();
+	}
+
+	@GameTest(structure = PAD, maxTicks = 400, padding = 32)
+	public void pushedOffItsLedgeAsleepTheIbexGetsUpQuickly(GameTestHelper helper) {
+		Grazer ibex = spawnOnARock(helper);
+		double[] lay = {0};
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(plays(ibex, "sleep") && ibex.phase() == Phase.HOLD, "not asleep"))
+				.thenExecute(() -> lay[0] = ibex.getY())
+				.thenWaitUntil(() -> {
+					ibex.setDeltaMovement(0.4, ibex.getDeltaMovement().y, 0);
+					helper.assertTrue(ibex.getY() < lay[0] - 0.1, "still on its ledge");
+				})
+				.thenExecuteAfter(QUICK, () -> assertUpAfterItsFall(helper, ibex))
+				.thenSucceed();
+	}
+
+	/** Knocked up a little and back onto its ledge, it has not fallen off and sleeps on. */
+	@GameTest(structure = PAD, maxTicks = 400, padding = 32)
+	public void aKnockThatEndsOnTheLedgeDoesNotWakeTheIbex(GameTestHelper helper) {
+		Grazer ibex = spawnOnARock(helper);
+		boolean[] lifted = {false};
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(plays(ibex, "sleep") && ibex.phase() == Phase.HOLD, "not asleep"))
+				.thenExecute(() -> ibex.setDeltaMovement(0, 0.4, 0))
+				.thenExecuteFor(40, () -> {
+					lifted[0] |= !ibex.onGround();
+					helper.assertTrue(plays(ibex, "sleep") && ibex.isHeld(), "woke: " + ibex.reason());
+				})
+				.thenExecute(() -> helper.assertTrue(lifted[0] && ibex.onGround(), "never knocked up and back"))
+				.thenSucceed();
+	}
+
+	/** Ticks for a fall of {@link #ROCK_TOP} blocks and the hurry after it; the sleep clip released takes far longer. */
+	private static final int QUICK = 30;
+	private static final int ROCK_TOP = 3;
+
+	private static void assertUpAfterItsFall(GameTestHelper helper, Grazer ibex) {
+		helper.assertFalse(plays(ibex, "sleep"), "still in its sleep clip, " + ibex.phase() + ", "
+				+ ibex.secondsLeftIfReleased() + " s left: " + ibex.reason());
+		helper.assertTrue(ibex.onGround(), "still falling");
+	}
+
+	/** A tired ibex on the ledge on top of a rock, the grass below it. */
+	private static Grazer spawnOnARock(GameTestHelper helper) {
+		Grazer ibex = spawn(helper, Species.ALPINE_IBEX, Blocks.AIR, "night");
+		rock(helper, Blocks.STONE, LEDGE);
+		ibex.snapTo(ibex.getX(), ibex.getY() + ROCK_TOP, ibex.getZ());
+		return ibex;
+	}
+
+	private static void rock(GameTestHelper helper, Block stone, Block top) {
+		for (int x = 11; x <= 13; x++) {
+			for (int z = 11; z <= 13; z++) {
+				for (int y = 1; y <= ROCK_TOP; y++) {
+					helper.setBlock(x, FLOOR_Y + y, z, stone);
+				}
+				helper.setBlock(x, FLOOR_Y + ROCK_TOP + 1, z, top);
+			}
+		}
+	}
+
 	private static void feedsThenReleases(GameTestHelper helper, EntityType<Grazer> type, Block food, String clip) {
 		Grazer mob = spawn(helper, type, food, "day");
 		helper.startSequence()

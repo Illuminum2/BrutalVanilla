@@ -65,20 +65,22 @@ this under deferred (`sleep.at`, `graze.source`). A `home` is deferred
 by its key too. `wander.range` only keeps the animal near where it
 spawned and does not bring it home. A ledge lost before the sleep starts
 gets the animal up. Lost later it sleeps on, as no plan says otherwise.
-A source or place only in a zone the routine never walks (`tree`,
-`water`, `perch`) is refused, and so is food in a burrow or a place
-outside the mob's own zones. Of several feeds the routine takes, among
-those whose hunger threshold is passed and whose source is here, the one
-with the highest threshold, the first in plan order among equals; with
-none it does not feed (#375). Only the food of the feed it chose ends
-its bout. The compiler emits every basic feed in plan order and refuses
-the plan by the key of one that cannot run. A feed, or a second rest or
-wander, that waits for `season`, `time_is` or `after` is deferred by its
-key while a basic one runs; with only such ones the plan is refused. A
-pastime that cannot run is deferred by its key and does not hold back
-the rest of the plan. To run a new source or place in the lab, add its
-mark to `Marks`, `Stage` and `tools/lab.py`; `tests/test_lab.py` fails
-for a compiled plan without one.
+An animal that falls or is pushed more than a step below where it lay
+down gets up as its plan's `wake` says, so `hurry` cuts the sleep clip
+short (#385). A source or place only in a zone the routine never walks
+(`tree`, `water`, `perch`) is refused, and so is food in a burrow or a
+place outside the mob's own zones. Of several feeds the routine takes,
+among those whose hunger threshold is passed and whose source is here,
+the one with the highest threshold, the first in plan order among
+equals; with none it does not feed (#375). Only the food of the feed it
+chose ends its bout. The compiler emits every basic feed in plan order
+and refuses the plan by the key of one that cannot run. A feed, or a
+second rest or wander, that waits for `season`, `time_is` or `after` is
+deferred by its key while a basic one runs; with only such ones the plan
+is refused. A pastime that cannot run is deferred by its key and does
+not hold back the rest of the plan. To run a new source or place in the
+lab, add its mark to `Marks`, `Stage` and `tools/lab.py`;
+`tests/test_lab.py` fails for a compiled plan without one.
 
 A plan's `follow_group` regroups it. Once idle, before choosing a new
 feed, rest or wander, it walks in the `move` gait towards the nearest
