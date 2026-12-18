@@ -157,7 +157,7 @@ def paint(model, blink=False, form=None, coat=None):
     else:
         sheet.shade(WOOL, break_up(wool_rule(m), shift=0.5, scale=3, speckle=0.015), cubes=wool)
     face = [c for c in bare if c in ("skull", "muzzle")]
-    legs = [c for c in bare if "_leg_" in c]
+    legs = [c for c in bare if "_leg_" in c or "_shin_" in c]
     ears = [c for c in bare if c.startswith("ear_")]
     # coat dark: face, ears and legs black; the rest of the bare skin as always
     black = face + ears + legs if coat == "dark" else []

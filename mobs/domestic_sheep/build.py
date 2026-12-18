@@ -113,6 +113,8 @@ LAMB = dict(EWE, torso=(6, 4, 8), wool=(1, 1, 1, 1, 1), neck=(2, 3, 3), skull=(4
 
 BODY = {None: EWE, "male": RAM, "young": LAMB}
 
+KNEE = 4    # height of the knee and hock joints, at the wool sleeves' lower edge (#346)
+
 # The ram's horn on the right side, a curl of three boxes, each 2 texels thick across its run: out
 # and back from the head's top, down behind the ear, forward under it beside the cheek. (size,
 # corner) in texels relative to the skull's top back right edge (x the skull's side, y its top, z
@@ -218,11 +220,16 @@ def build(form=None):
     tail = body.add(Part("tail", pivot=(0, lh + th, z1 + back)))
     tail.add(Box("tail", m["tail"])).at((-aw // 2, lh + th - ah + 1, z1 + back))
 
-    # legs: thin columns under the torso's corners, a wool sleeve on each upper part
+    # legs: thin columns under the torso's corners, a wool sleeve on each upper part. Each splits at
+    # the knee (front) or hock (hind), KNEE texels up, at the sleeve's lower edge, into the leg above
+    # and a shin below that bends for lying down and getting up (#346). The shin reaches a texel up
+    # into the leg, so the joint shows no gap when it bends.
     inset = m["leg_in"]
     for name, z in (("front", z0 + inset), ("hind", z1 - inset - ld)):
         part = Part(f"{name}_leg_right", pivot=(tw // 2 - lw // 2, lh, z + ld // 2))
-        part.add(Box(f"{name}_leg_right", m["leg"])).at((tw // 2 - lw, 0, z))
+        part.add(Box(f"{name}_leg_right", (lw, lh - KNEE, ld))).at((tw // 2 - lw, KNEE, z))
+        shin = part.add(Part(f"{name}_shin_right", pivot=(tw // 2 - lw // 2, KNEE, z + ld // 2)))
+        shin.add(Box(f"{name}_shin_right", (lw, KNEE + 1, ld))).at((tw // 2 - lw, 0, z))
         if m["sleeve"]:
             sleeve = part.add(Part(f"wool_{name}_leg_right", pivot=part.pivot))
             sleeve.add(Box(f"wool_{name}_leg_right", (lw + 2, m["sleeve"], ld + 2))).at(
@@ -264,26 +271,66 @@ def ears(forward=0.0, up=0.0):
     return Pose(ear_right=rot(0, forward, up), ear_left=rot(0, -forward, -up))
 
 
-def poses(hips=(0, 8, 4), drop=6.0, turn=-55, hood=True):
+# The bent legs (#346): (leg, shin) pitch in degrees, +x swinging the lower end forward; the shin's
+# is relative to the leg above it. *_AT moves both legs' pivots (x outward, y, z) in texels.
+KNEEL_TIP = 22                  # the body's tip about the hind hips that brings the knees down
+LIE_FRONT, LIE_FRONT_AT = (80, -165), (0, 1.7, 0)
+LIE_HIND, LIE_HIND_AT = (-70, 160), (0, 2.3, 0)
+LIE_BARE = (-0.65, -0.9, 0)     # front and hind legs lower without wool sleeves (the lamb)
+
+
+def legs(front=None, hind=None, front_at=(0, 0, 0), hind_at=(0, 0, 0)):
+    """Both legs of a pair, mirrored: each pair (leg, shin) pitches, *_at moves the pivots."""
+    pose = Pose()
+    for name, angles, (x, y, z) in (("front", front, front_at), ("hind", hind, hind_at)):
+        if angles is None:
+            continue
+        leg, shin = angles
+        for side, sign in (("right", 1), ("left", -1)):
+            pose = pose | Pose(**{f"{name}_leg_{side}": rot(leg) + pos(sign * x, y, z),
+                                  f"{name}_shin_{side}": rot(shin)})
+    return pose
+
+
+def poses(hips=(0, 8, 4), drop=7.0, turn=-55, hood=True, span=8, sleeves=True):
     """The poses for a model with its hind hips at `hips` (the body kneels about them), lying
     `drop` texels lower (the folded legs or their wool sleeves on the ground), the head turned
     `turn` degrees back along the flank asleep; hood: the model has the winter coat's hood and neck
-    wool. Every form has the ewe's legs, 8 long, so the other offsets fit them all."""
-    folded = Pose(front_leg_right=rot(-85), front_leg_left=rot(-85))
-    # the winter coat's hanging wool is lifted into the fleece as the body goes down, so it never
-    # goes through the ground
-    kneel = folded | Pose(body=rot(-18, about=hips), hind_leg_right=rot(18), hind_leg_left=rot(18),
-                          neck=rot(14), head=rot(4), coat_winter_skirt=pos(0, 5, 0))
-    lying = Pose(body=pos(0, -drop, 0), front_leg_right=rot(-85), front_leg_left=rot(-85),
-                 hind_leg_right=rot(85), hind_leg_left=rot(85), neck=rot(6), coat_winter_skirt=pos(0, 6, 0))
+    wool; span: from the front legs' pivots back to the hind legs'; sleeves: the legs have wool
+    sleeves. Every form has the ewe's legs, 8 long, so the other offsets fit them all."""
+    # Kneeling (#346): the body tips about the hind hips until the knees reach the ground; the
+    # forearms stand upright on them and the shins lie back along the ground, the hind legs stay
+    # upright. A short body (the lamb's) cannot tip far enough: it sinks the rest of the way, the
+    # hocks bending to let it down.
+    tip = KNEEL_TIP
+    sink = max(0.0, KNEE - 1 - span * np.sin(np.radians(tip)))      # the knee's centre a texel up
+    hock = np.degrees(np.arccos((hips[1] - sink) / hips[1]))
+    # Bending the knees: the body tips 8 degrees, the forearms 10 forward, and the shins fold back
+    # just so far that the hooves stay on the ground (each box 2 thick, so its corner counts).
+    room = hips[1] - span * np.sin(np.radians(8)) - (hips[1] - KNEE) * np.cos(np.radians(10))
+    fold = np.linspace(0, 90, 901)
+    bend = -10 - fold[np.argmin(abs(KNEE * np.cos(np.radians(fold)) + np.sin(np.radians(fold)) - room))]
+    kneel = legs(front=(tip, -90), hind=(tip - hock, 2 * hock)) | Pose(
+        body=rot(-tip, about=hips) + pos(0, -sink, 0), neck=rot(14), head=rot(4), coat_winter_skirt=pos(0, 5, 0))
+    # Lying: the belly's wool on the ground; the forearms reach forward from the shoulders, the
+    # knees just ahead of the chest and the shins folded back under them; the hind legs fold at the
+    # hock, the cannons lying forward under the flank.
+    # Without sleeves the folded legs lie a little lower, on the ground themselves.
+    bare = (0, 0, 0) if sleeves else LIE_BARE
+    lying = legs(front=LIE_FRONT, hind=LIE_HIND, front_at=np.add(LIE_FRONT_AT, (0, bare[0], 0)),
+                 hind_at=np.add(LIE_HIND_AT, (0, bare[1], 0))) | Pose(
+        body=pos(0, -drop, 0), neck=rot(6), coat_winter_skirt=pos(0, 6, 0),
+        coat_winter_fleece=pos(0, 1, 0))    # the winter fleece pressed up a texel by the ground
     return {
         # Graze: the neck swings down from deep in the chest, the head tips further so the muzzle
         # crops at the ground (behaviour.md); the ears hang a little.
         "grazing": Pose(neck=rot(-55) + pos(0, -2, -1.5), head=rot(-32), wool_scruff=rot(-42) + pos(0, -1, -1)) | ears(0, -12),
         "look_down": Pose(neck=rot(-12), head=rot(-8), wool_scruff=rot(-6)),
-        "knees_bend": Pose(neck=rot(-12), head=rot(-8), wool_scruff=rot(-6), front_leg_right=rot(-40), front_leg_left=rot(-40)),
+        "knees_bend": Pose(neck=rot(-12), head=rot(-8), wool_scruff=rot(-6), body=rot(-8, about=hips), coat_winter_skirt=pos(0, 2.5, 0))
+                      | legs(front=(8 + 10, bend), hind=(8, 0)),
         "kneel": kneel,
-        "hocks": Pose(hind_leg_right=rot(60), hind_leg_left=rot(60)),
+        # the hind end on the way down: the hocks bend, the body still tipped, a little lower
+        "hocks": Pose(body=rot(-12, about=hips) + pos(0, -2.5, 0)) | legs(front=(30, -110), hind=(-30, 75)),
         "lying": lying,
         # Asleep: the head low and turned back along the right flank, the ears drooping. In the
         # winter coat the head goes into the fleece: the neck's wool and the hood shrink into it,
@@ -291,7 +338,10 @@ def poses(hips=(0, 8, 4), drop=6.0, turn=-55, hood=True):
         "sleeping": lying | Pose(neck=rot(-10, -70, 0), head=rot(-12, turn, 0), wool_scruff=rot(-5, -35, 0))
                     | (Pose(coat_winter_neck=scale(0.6), coat_winter_hood=scale(0.3)) if hood else Pose())
                     | ears(-10, -25),
-        "front_up": Pose(front_leg_right=rot(-25), front_leg_left=rot(-45), neck=rot(8)),
+        # getting up, the hind end already up: the right foreleg steps forward onto its foot,
+        # the left still on its knee
+        "front_up": Pose(body=rot(-11, about=hips), neck=rot(8), front_leg_right=rot(16), front_shin_right=rot(-5),
+                         front_leg_left=rot(24), front_shin_left=rot(-60), coat_winter_skirt=pos(0, 3, 0)) | legs(hind=(11, 0)),
         # Alert: head high, ears swung forward; the stamp lifts the right forefoot and drops it.
         "alert": Pose(neck=rot(14), head=rot(10)) | ears(35, 8),
         "stamp_up": Pose(neck=rot(14), head=rot(10), front_leg_right=rot(22) + pos(0, 1, 0)) | ears(35, 8),
@@ -302,14 +352,17 @@ POSES = poses()   # the ewe's, for preview --pose and measure --pose
 
 
 def fit(mob):
-    """The poses for the model being built: its own hind hips; the lamb, without wool sleeves,
-    lies 0.3 lower on its bare folded legs; the ram turns his head less far back asleep, so the
+    """The poses for the model being built: its own hind hips, leg span and belly; the lamb, without
+    wool sleeves, folds its bare legs lower; the ram turns his head less far back asleep, so the
     horns rest against the fleece instead of in it, and has no winter hood."""
     _, y, z = mob.part("hind_leg_right").pivot
+    span = z - mob.part("front_leg_right").pivot[2]
     names = {p.name for top in mob.parts for p in top.parts()}
-    drop = 6.0 if "wool_front_leg_right" in names else 6.3
+    # lying, the belly's wool rests on the ground (#346)
+    drop = min(c.from_[1] for c in mob.part("wool_body").children if isinstance(c, Box))
     turn = -15 if "horn_right" in names else -55
-    return poses((0, y, z), drop, turn, hood="coat_winter_hood" in names)
+    return poses((0, y, z), drop, turn, hood="coat_winter_hood" in names, span=span,
+                 sleeves="wool_front_leg_right" in names)
 
 
 def walk(mob):
