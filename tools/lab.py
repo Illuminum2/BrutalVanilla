@@ -45,7 +45,8 @@ PIECES = {
     "trees": {"count": (4, 1, 4, 1)},
     "slope": {"rise": (2, 1, 6, 1), "length": (6, 2, 9, 1)},
     # Marks.BLOCKS: carpets that stand for a food or a place
-    **dict.fromkeys(["browse", "fruit", "ledge"], {"size": (5, 1, 9, 1), "distance": (0, 0, 8, 1)}),
+    **dict.fromkeys(["browse", "fruit", "roots", "ledge", "cover", "burrow", "den"],
+                    {"size": (5, 1, 9, 1), "distance": (0, 0, 8, 1)}),
 }
 
 
@@ -77,11 +78,16 @@ def basics(mob: str) -> tuple[dict, dict]:
     return tuple(next(b for b in behaviours if b.get("template") == kind) for kind in ("feed", "rest"))
 
 
+def food(mob: str) -> list[dict]:
+    """The stage it needs to feed: its food around it unless that is grass."""
+    source = basics(mob)[0]["source"]
+    return [] if source == "grass" else [{"piece": source, "size": 9}]
+
+
 def marks(mob: str) -> list[dict]:
-    """The stage its routine needs: its food around it unless that is grass, and the place it rests at under it."""
-    feed, rest = basics(mob)
-    food = [] if feed["source"] == "grass" else [{"piece": feed["source"], "size": 9}]
-    return food + ([{"piece": rest["at"], "size": 3}] if "at" in rest else [])
+    """The stage its routine needs: its food, and the place it rests at under it."""
+    rest = basics(mob)[1]
+    return food(mob) + ([{"piece": rest["at"], "size": 3}] if "at" in rest else [])
 
 
 def routine(mob: str, wake: bool) -> list[str]:
@@ -122,6 +128,8 @@ def own_scenes(of_kind: str | None, mob: str) -> tuple[list[dict], list[str]]:
             if scene["setup"][0] != "auto day":       # it does not feed before it lies down
                 scene["questions"] = [q for q in scene["questions"] if q["id"] != "settle"]
             scene["what"] = "Watch it feed, sleep at its rest time and wake. Replay to start again."
+        elif "auto day" in scene.get("setup", []) and food(mob):
+            scene["stage"] = scene.get("stage", []) + food(mob)
         if "threats" not in plan and any(step.split()[0] == "threat" for step in scene.get("setup", [])):
             left_out.append(f"{scene['id']}: the lab runs no threat response of {mob}")
             continue

@@ -16,14 +16,19 @@ import org.jspecify.annotations.Nullable;
  * The lab's stand-ins for food and places: a carpet on the grass marks it, as the wolf stands in for a threat. They say
  * nothing about which blocks will be browse, fruit or a ledge in the game. {@code tools/lab.py} knows them as stage
  * pieces; keep the two in step.
+ *
+ * <p>A burrow or den is only its entrance (the owner's decision on #375): the animal sleeps visibly on the mark, while
+ * the observation reports the {@code burrow} zone, as if it were inside.
  */
 final class Marks implements GroundSite {
 	static final GroundSite SITE = new Marks();
 	/** By source (style/sources.toml) or place (style/places.toml). */
 	static final Map<String, Block> BLOCKS = Map.of("browse", Blocks.CARPET.green(), "fruit", Blocks.CARPET.red(),
-			"ledge", Blocks.CARPET.gray());
+			"roots", Blocks.CARPET.yellow(), "ledge", Blocks.CARPET.gray(), "cover", Blocks.CARPET.blue(),
+			"burrow", Blocks.CARPET.brown(), "den", Blocks.CARPET.white());
 	/** The zone of each marked place, as style/places.toml gives it. */
-	private static final Map<String, String> PLACES = Map.of("ledge", "cliff");
+	private static final Map<String, String> PLACES = Map.of("ledge", "cliff", "cover", "ground", "burrow", "burrow",
+			"den", "burrow");
 
 	private Marks() {
 	}
