@@ -22,6 +22,12 @@ FLEE_STARTS = {"threat_within", "hurt"}
 GATES = {"season", "time_is", "after"}
 
 
+def feed_gates(starts):
+    """What only a feed may wait for (owner, #385 and #375): now_and_then, or being in the water; no other zone."""
+    out = {"now_and_then"} & set(tests_in(starts))
+    return out | {"in_zone"} if {"in_zone": "water"} in starts.get("all", [starts]) else out
+
+
 def tests_in(condition):
     """Every test name in a condition, through any, all and not."""
     for k, v in condition.items():
@@ -223,7 +229,8 @@ def compile_plan(root, mob):
             continue
         starts = b.get("starts", {})
         second = kind in ("rest", "wander") and sum(o.get("template") == kind for o in behaviours.values()) > 1
-        gates = sorted(GATES & set(tests_in(starts))) if kind == "feed" or second else []
+        gates = GATES & set(tests_in(starts)) if kind == "feed" or second else set()
+        gates = sorted(gates | feed_gates(starts) if kind == "feed" else gates)
         # The day or night of a basic rest runs, so it is no gate.
         if gates and not (kind == "rest" and rest_tests(starts)):
             gated.setdefault(kind, f"{key}.starts.{gates[0]}")

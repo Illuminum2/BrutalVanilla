@@ -134,7 +134,7 @@ class GroundPlanTests(unittest.TestCase):
     def test_every_feed_must_run_or_the_plan_is_refused(self):
         """A second feed is never dropped in silence: its own key names why it cannot run."""
         for mob, behaviour, changes, text in [
-            ("moose", "graze_low", {"starts": {"all": [{"hunger_above": 0.5}, {"now_and_then": 2}]}},
+            ("moose", "graze_low", {"starts": {"all": [{"hunger_above": 0.5}, {"idle": True}]}},
              "graze_low.starts: expected hunger_above"),
             ("moose", "graze_low", {"source": "water_plants"}, "graze_low.source: water_plants only in shallows"),
             ("moose", "graze_low", {"range": -1}, "graze_low.range: expected a positive number"),
@@ -151,6 +151,8 @@ class GroundPlanTests(unittest.TestCase):
             ("season", {"all": [{"hunger_above": 0.3}, {"season": "summer"}]}),
             ("time_is", {"all": [{"hunger_above": 0.3}, {"not": {"time_is": "day"}}]}),
             ("after", {"after": "graze"}),
+            ("now_and_then", {"all": [{"hunger_above": 0.3}, {"now_and_then": 2}]}),
+            ("in_zone", {"all": [{"hunger_above": 0.3}, {"in_zone": "water"}]}),
         ]:
             with self.subTest(gate=gate):
                 routines, deferred = self.compiled_with(
@@ -159,6 +161,30 @@ class GroundPlanTests(unittest.TestCase):
                 self.assertIn(f"browse (starts.{gate}: only plain hunger feeds run)", deferred)
                 with self.assertRaisesRegex(ValueError, f"cattle/behaviour.toml behaviours.graze.starts.{gate}: no plain"):
                     self.compiled_with("cattle", "graze", {"starts": starts})
+
+    def test_the_ordinary_feed_runs_beside_an_occasional_or_water_feed(self):
+        """Owner, #385 and #375: now_and_then for these four, in_zone = "water" for the capybara."""
+        for mob, source, waits in [
+            ("badger", "insects", "root_out (starts.now_and_then"),
+            ("fennec_fox", "insects", "forage (starts.now_and_then"),
+            ("striped_skunk", "insects", "forage (starts.now_and_then"),
+            ("three_banded_armadillo", "insects", "dig (starts.now_and_then"),
+            ("capybara", "grass", "feed_in_water (starts.in_zone"),
+        ]:
+            with self.subTest(mob=mob):
+                routines, deferred = ground_plan.compile_plan(ROOT, mob)
+                self.assertEqual(1, routines["feed"].count("new Feed("))
+                self.assertIn(f'new GroundFood.Source("{source}"', routines["feed"])
+                self.assertIn(f"{waits}: only plain hunger feeds run)", deferred)
+
+    def test_only_being_in_the_water_gates_a_feed_by_zone(self):
+        hungry, water = {"hunger_above": 0.3}, {"in_zone": "water"}
+        for starts in [{"all": [hungry, {"in_zone": "shallows"}]}, {"all": [hungry, {"in_zone": "ground"}]},
+                       {"all": [hungry, {"not": water}]}, {"any": [hungry, water]}]:
+            with self.subTest(starts=starts), \
+                    self.assertRaisesRegex(ValueError, "cattle/behaviour.toml behaviours.extra.starts: expected hunger_above"):
+                self.compiled_with("cattle", "extra", {"template": "feed", "source": "grass",
+                                                       "feed": {"action": "graze"}, "starts": starts})
 
     def test_a_gated_second_rest_or_wander_is_deferred_while_the_basic_one_runs(self):
         """Owner, #375: the rule for gated feeds holds for a second rest or wander too."""
@@ -192,6 +218,8 @@ class GroundPlanTests(unittest.TestCase):
             ("rest", {"tired_above": 0.8}),
             ("rest", {"all": [{"tired_above": 0.8}, {"time_is": "day"}]}),   # basic: the routine runs these hours
             ("rest", {"hunger_below": 0.5}),                                # waits for nothing the rule names
+            ("wander", {"all": [{"idle": True}, {"now_and_then": 2}]}),     # these two gate a feed only
+            ("rest", {"all": [{"tired_above": 0.8}, {"in_zone": "water"}]}),
         ]:
             with self.subTest(kind=kind, starts=starts), \
                     self.assertRaisesRegex(ValueError, f"cattle/behaviour.toml behaviours.extra.template: only one {kind}"):
