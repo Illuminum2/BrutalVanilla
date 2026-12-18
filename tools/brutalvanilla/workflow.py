@@ -130,14 +130,16 @@ def unmerged(root: Path, remote: str, base: str, branch: str) -> bool:
     counts as unmerged."""
     if not git(root, "rev-list", "--max-count=1", f"{remote}/{base}..{remote}/{branch}").stdout.strip():
         return False
-    return not merged_as_it_stands(root, remote, branch)
+    return not merged_as_it_stands(root, remote, base, branch)
 
 
-def merged_as_it_stands(root: Path, remote: str, branch: str) -> bool:
-    """Whether a merged pull request on GitHub had the remote branch's current tip as its head. A commit pushed
-    after the merge is not merged, so the branch is still in work then."""
+def merged_as_it_stands(root: Path, remote: str, base: str, branch: str) -> bool:
+    """Whether a pull request merged into the base on GitHub had the remote branch's current tip as its head. A
+    commit pushed after the merge is not merged, so the branch is still in work then; nor does a merge into any
+    other branch count, as the base may never receive it."""
     tip = git(root, "rev-parse", f"{remote}/{branch}").stdout.strip()
-    pulls = gh_json(root, "pr", "list", "--head", branch, "--state", "merged", "--json", "headRefOid", "--limit", "20")
+    pulls = gh_json(root, "pr", "list", "--head", branch, "--base", base, "--state", "merged", "--json", "headRefOid",
+                    "--limit", "20")
     return any(isinstance(p, dict) and p.get("headRefOid") == tip for p in pulls or [])
 
 

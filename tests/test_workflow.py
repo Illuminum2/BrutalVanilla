@@ -377,12 +377,14 @@ class Update(Repos):
         run(self.a, "commit", "-m", f"{branch} (squashed)")
         run(self.a, "push", "origin", "main")
 
-    def merged_pull(self, branch):
-        """gh as it answers once a pull request of the branch, at its current tip, was merged."""
+    def merged_pull(self, branch, into="main"):
+        """gh as it answers once a pull request of the branch, at its current tip, was merged into a branch. Like gh,
+        it lists the pull requests into every branch unless --base names one."""
         tip = workflow.git(self.remote, "rev-parse", branch).stdout.strip()
 
         def gh_json(root, *args):
-            if args[:2] == ("pr", "list") and args[args.index("--head") + 1] == branch:
+            if args[:2] == ("pr", "list") and args[args.index("--head") + 1] == branch \
+                    and ("--base" not in args or args[args.index("--base") + 1] == into):
                 return [{"headRefOid": tip}]
             return []
         return mock.patch.object(workflow, "gh_json", gh_json)
@@ -400,6 +402,15 @@ class Update(Repos):
         run(self.b, "pull", "origin", "main")
         with self.merged_pull("update/red_fox-1"):
             self.assertEqual(workflow.update(self.b, "red_fox", "Darker fur"), "update/red_fox-2")
+
+    def test_an_update_merged_only_into_another_branch_stays_open(self):
+        # The same tip, but main never received it.
+        self.shipped_update("A longer tail")
+        run(self.b, "switch", "main")
+        run(self.b, "pull", "origin", "main")
+        with self.merged_pull("update/red_fox-1", into="staging"):
+            with self.assertRaisesRegex(workflow.WorkflowError, "open on update/red_fox-1; continue it"):
+                workflow.update(self.b, "red_fox", "Darker fur")
 
     def test_a_squash_merged_update_counts_as_open_without_gh(self):
         self.shipped_update("A longer tail")
