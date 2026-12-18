@@ -23,3 +23,10 @@ shipped mob bring back a "Looks good, ship the change" button, or say in
 the workflow that the agent asks for the go-ahead with a `--question`.
 The conversion notes should say which of the two paths a not yet merged
 mob takes.
+
+Also hit by capybara update 1 (PR #281, 2026-12-18): the contributor
+pressed Ship on 2026-12-15 before the run reached the plan speed; after
+the re-time (`notes --ask`) the page stayed "shipped" with no button, the
+contributor wrote "no ship button on the page" and gave the go-ahead in
+the conversation instead. `ship_refusals` accepted the older Ship event,
+so nothing tied the shipped run to what the contributor saw.
