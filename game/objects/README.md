@@ -11,11 +11,14 @@ through a JSON process. Nothing here places anything in a world.
   a code and a path.
 - Shapes: `TreeGenerator` (tree / conifer, standing), `FallenTreeGenerator` (the
   fallen form of a tree with a `fallen` block), `BoulderGenerator` (boulder / rounded).
+  The tree shapes `broadleaf`, `rainforest`, `stilt`, `umbrella` and `shrub` are
+  registered with placeholders that are not built yet ([Adding a shape](#adding-a-shape)).
 - `review/` is the only JSON boundary: `ReviewJson` (request and object encoding)
   and `ReviewProcess` (the NDJSON process).
 - Resources in `src/main/resources/brutalvanilla/objects/`: `roles.json` (the slots
-  of each family and their default roles), `definitions/` (`index.json`, `fir.json`,
-  `mixed_boulder.json`).
+  of each family and their default roles), `definitions/` (`fir.json`,
+  `mixed_boulder.json`). The build generates `definitions/index.json`, the list of
+  the folder's files that `bundled()` reads from the classpath (also inside a jar).
 
 ## Determinism
 
@@ -105,7 +108,7 @@ Missing slots take the default:
 
 | Family | Slot → default role |
 |---|---|
-| tree | `trunk` → `wood`, `surface` → `bark`, `needles` → `foliage`, `exposed` → `exposed_wood`, `rotten` → `rotten_wood` |
+| tree | `trunk` → `wood`, `surface` → `bark`, `needles` → `foliage`, `leaves` → `foliage`, `branch` → `branch`, `root` → `root`, `exposed` → `exposed_wood`, `rotten` → `rotten_wood` |
 | boulder | `mass` → `bed`, `vein` → `vein`, `inclusion` → `inclusion` |
 
 ### tree / conifer (083)
@@ -154,6 +157,72 @@ fragments.
 The boulder is a squashed, rough ellipsoid partly sunk below y = 0, so it rests
 on its flat underside; the largest connected piece is kept.
 
+## Adding a shape
+
+Each new tree shape is built in its own files, so several shapes can be built at
+once without touching a shared file. The dispatch (`Generator`, `ShapeParameters`,
+`DefinitionReader`), the generated definition index and the `tree` slots in
+`roles.json` already cover `broadleaf`, `rainforest`, `stilt`, `umbrella` and
+`shrub`. A shape worker owns, and replaces the placeholder in:
+
+| File | |
+|---|---|
+| `src/main/java/brutalvanilla/objects/<Shape>Parameters.java` | the record and its `read(Fields, JsonObject, String path)`; every field required unless marked, unknown fields are errors (`f.only`) |
+| `src/main/java/brutalvanilla/objects/<Shape>Generator.java` | `static GeneratedObject generate(Definition, <Shape>Parameters, GenerationRequest, double age)`, plus any classes of its own named `<Shape>...` |
+| `src/main/resources/brutalvanilla/objects/definitions/<species>.json` | the species; it is bundled without further edits |
+| `src/test/java/brutalvanilla/objects/<Shape>Test.java` | the shape's tests, including `Examples.checkReplayAges("aoa:<species>", seed)` |
+| `examples/replay/<species>-0.25.json`, `-0.65.json`, `-1.0.json` | the committed replays that test writes with `-PupdateExamples` |
+
+Everything else is shared: do not edit `Generator.java`, `ShapeParameters.java`,
+`DefinitionReader.java`, `Definitions.java`, `roles.json`, `TreeGenerator.java`,
+`Geometry.java`, `Growth.java`, `Rng.java`, `Curve.java`, `Fields.java`,
+`examples/*.jsonl`, the other replays or `Generator.REVISION`. If a shape needs a
+change there, name it in the report instead. Material slots are fixed; a
+definition may still map one to a new role.
+
+What a shape may call (package `brutalvanilla.objects`):
+
+- `Geometry`: `add(x, y, z, role, orientation, branch, surface)` places a block and
+  returns its index, or -1 when the position is taken (the first block placed
+  wins); `occupied`, `block(index)`, `blocks()`, `attachments()` (every exposed face
+  of a block with a surface), `measures()` (`height`, `width`), `frozen(measures)`,
+  `key(x, y, z)`.
+- `Rng.of(seed, name, keys...)` keyed streams with `nextDouble`, `range`, `chance`;
+  `Curve.at`; `Growth.read` for a `growth` parameter of `[{age, height, radius}]`;
+  `ConiferParameters.profile` for `[[h, factor], ...]`; `Fields` for reading JSON
+  with paths.
+- `Branch(id, parent, blocks)`, `TreeStructure(branches, foliage)`,
+  `GeneratedObject(request, blocks, tree, attachments, null, measures)`;
+  `TreeGenerator.TRUNK`, `TreeGenerator.STAND`, `TreeGenerator.TAU` and
+  `TreeGenerator.angleBetween(a, b)`.
+
+Every tree keeps these invariants:
+
+- The same seed, definition and age give the same object. Every random choice
+  draws from its own keyed `Rng` stream, never a shared sequence.
+- Growing keeps the past: at a higher age the same seed keeps the trunk and every
+  surviving branch with its ID and position. A branch that loses its space keeps
+  its ID with no blocks.
+- `StrictMath` for every transcendental function (`sin`, `cos`, `atan2`, `log`,
+  `pow`, `hypot`), never `Math`.
+- Blocks have integer coordinates, a role from the definition's slots
+  (`definition.role(slot)`) and an orientation (log axis or `none`). y = 0 is the
+  ground layer, the trunk at x = z = 0.
+- `branches` (trunk first, every block in exactly one branch), `foliage` indices,
+  attachment faces (give wood blocks the `surface` role) and `meta.measures`
+  (`height`, `width` and any shape measure) are filled.
+- The environment is read only through documented keys; others are
+  `invalid_environment`.
+- The fallen form keeps working through the definition's `fallen` block: it uses
+  the `trunk`, `surface`, `exposed`, `rotten` and `needles` slots, whatever the
+  standing shape.
+- The replay points are ages 0.25, 0.65 and 1.0.
+
+Test with `./gradlew :objects:test` (from `game/`), or one shape with
+`--tests '*BroadleafTest'`; write new replays with `-PupdateExamples` and check
+that only your files changed. The fir and boulder replays must stay
+byte-identical.
+
 ## Reviewing tree shape
 
 Before tuning a species, describe what should identify it at a distance
@@ -197,7 +266,7 @@ restart the viewer after Java changes. Check the revision on a replay.
 
 ## Tested examples
 
-`./gradlew :objects:test` (21 tests). `examples/` holds the inputs and committed
+`./gradlew :objects:test` (26 tests). `examples/` holds the inputs and committed
 outputs; `./gradlew :objects:test -PupdateExamples` rewrites the outputs (review
 the diff).
 

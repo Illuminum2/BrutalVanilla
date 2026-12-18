@@ -4,6 +4,9 @@
       "trunk": "wood",
       "surface": "bark",
       "needles": "foliage",
+      "leaves": "foliage",
+      "branch": "branch",
+      "root": "root",
       "exposed": "exposed_wood",
       "rotten": "rotten_wood"
     },

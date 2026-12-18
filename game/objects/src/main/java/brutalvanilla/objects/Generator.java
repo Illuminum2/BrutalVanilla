@@ -33,6 +33,14 @@ public final class Generator {
 		}
 		return switch (definition.parameters()) {
 			case ConiferParameters conifer -> TreeGenerator.generate(definition, conifer, request, requireAge(request));
+			case BroadleafParameters broadleaf -> BroadleafGenerator.generate(definition, broadleaf, request,
+					requireAge(request));
+			case RainforestParameters rainforest -> RainforestGenerator.generate(definition, rainforest, request,
+					requireAge(request));
+			case StiltParameters stilt -> StiltGenerator.generate(definition, stilt, request, requireAge(request));
+			case UmbrellaParameters umbrella -> UmbrellaGenerator.generate(definition, umbrella, request,
+					requireAge(request));
+			case ShrubParameters shrub -> ShrubGenerator.generate(definition, shrub, request, requireAge(request));
 			case BoulderParameters boulder -> {
 				requireNoAge(request, "a boulder");
 				requireEmptyEnvironment(request, "a boulder");

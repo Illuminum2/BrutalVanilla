@@ -19,7 +19,7 @@ final class TreeGenerator {
 	/** The environment key naming the stand, one of the definition's clearance keys. */
 	static final String STAND = "stand";
 
-	private static final double TAU = 2 * Math.PI;
+	static final double TAU = 2 * Math.PI;
 	/** How far a tier's rotation strays from half a slot past the tier below, in slots. */
 	private static final double STAGGER = 0.1;
 	/** How far a bough strays from its slot's angle, in slots. */
@@ -212,7 +212,7 @@ final class TreeGenerator {
 	}
 
 	/** The angle between two directions, in [0, pi]. */
-	private static double angleBetween(double a, double b) {
+	static double angleBetween(double a, double b) {
 		return Math.abs(Math.IEEEremainder(a - b, TAU));
 	}
 
