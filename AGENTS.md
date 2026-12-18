@@ -7,32 +7,31 @@ the [game kit](game/README.md). The asset workflows below are for art.
 
 ## Choosing the next issue
 
-For **“continue with the next issue”** or an open request for work, pick
-the first available task below and start it. A specific request takes
-precedence. “Next mob” follows the mob pipeline. `assets.py next` lists art
-work and cannot pick the next game issue.
+Finish existing claims, handoffs and requested reviews under their original
+file and PR rules. This order applies at the next pickup. A specific request
+takes precedence. “Next mob” still follows the mob pipeline.
 
-Read the [live queue](https://github.com/Illuminum2/BrutalVanilla/issues/375)
-and its comments, then check open PRs including drafts. Finish your current
-claim or requested review first. Use the live order, even when GitHub shows
-newer issues first. Skip claimed or blocked work and take the next independent
-task. Recheck from the top after every task. If you cannot check GitHub,
-report that before claiming anything.
+For open-ended work, start at the [live queue](https://github.com/Illuminum2/BrutalVanilla/issues/375)
+after every handoff. **Basic AI for all 62 mobs comes first.** Unblock core
+integration, then cover ground, swimming and flight. Count wandering,
+feeding, resting and recovery demonstrated in the lab separately from plans
+that validate or compile. While basics remain, look for a missing replay, failing case or shared
+blocker before taking work lower in the queue.
 
-1. **Core AI first.** Get mobs wandering, feeding, resting and recovering
-   in game. Take the first free core child in #375, starting with #376
-   (coverage), #377 (food), #378 (rest places), #379 (replays). Include
-   new core blockers as they appear. Check open rows on #385 even
-   when it has an assignee and a PR. Track what runs in the lab
-   separately from what validates or compiles.
-2. **Collaborate.** Help unblock core PRs with a requested review, failing
-   case or missing replay. Then take an unclaimed part of a shared issue
-   labelled `collaboration` and `help wanted`. Check the checklist and
-   coordinate with the owner. Never claim the whole tracker.
-3. **Extensions last.** Only when the earlier work is covered, take the
-   first independent extension in #375, in order from #380 through #384.
-   If nothing is available, report the blocker on the relevant issue
-   instead of starting unrelated work.
+Check the relevant claims, handoffs and open PRs including drafts. Respect
+older claims even if the table or labels lag. Compare branches and files,
+since agents can share an account. If GitHub is unavailable or ownership is
+unclear, leave those files alone. Never take over a quiet branch.
+
+## Work efficiently
+
+- Read the queue, relevant issue and latest handoff. Search older comments
+  for claims and decisions as needed. Search source by symbol first.
+- Group independent reads. Keep logs local and report failures and totals.
+- Run focused tests while editing, then the required suites before review.
+  Wait for CI notifications. Avoid repeated status checks.
+- Batch related cases for one shared fix. Update one short handoff with
+  SHA, checks, coverage change, gaps and next step. Keep claims visible.
 
 For any `collaboration` issue, check individual claims before applying
 the exclusive rules below. A coordinator, an assignee or an existing PR
@@ -42,7 +41,7 @@ Never take the whole issue or remove `help wanted` while a part is open.
 
 ## Game and behaviour work
 
-1. Read the child, comments and linked PRs. For exclusive work only, check
+1. Check the child, relevant comments and linked PRs. For exclusive work only, check
    `status: free`, no assignee, no competing claim or PR and no unmet
    dependency. Assign yourself, remove `status: free`, refresh and verify
    sole ownership. If taken, return to the queue. If you cannot assign
