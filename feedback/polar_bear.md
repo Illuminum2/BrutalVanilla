@@ -6,6 +6,7 @@
 
 ## What worked well
 
+- #253 swim: one cycle 1.2 -> 0.57 s with the 32-degree forepaw stroke kept took the swim from 1.24 to 2.61 blocks/s (plan 2.6). A 40-degree stroke at 0.7 s was tried first and dropped: the forelegs went 0.2 texel deeper into the chest and the cub got a new `joints` CHECK. The contributor took the timing-only version at the first look.
 - `measure --animation walk|run --model <form>.bbmodel`: the forms' feet checked in numbers at once
   (slide at most 0.05 texel on every form), so the forms needed no walk rounds.
 - `build --compare` after every geometry change: it said in one line that the texture stayed (14 of
