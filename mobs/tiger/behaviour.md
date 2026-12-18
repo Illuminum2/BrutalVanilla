@@ -67,6 +67,9 @@ What the idea leaves open:
   (right) and 0.57 (left), each down 25 % of the cycle, swing 30; 2.384
   blocks per 0.28 s (8.5 blocks per second, the plan speed; re-timed in
   #253).
+- Swimming: the four legs paddle as before, 0.63 s a cycle, played by
+  time. At the plan's 1.7 blocks/s the paddling feet push back past the
+  body as fast as the game moves it (#253).
 
 | leg | touch-down (0-1) | duty factor |
 |---|---|---|

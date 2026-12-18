@@ -52,7 +52,7 @@
     }
   ],
   "mob": "polar_bear",
-  "next": 25,
+  "next": 26,
   "notes": [
     {
       "camera": null,
@@ -1461,6 +1461,49 @@
         "sheet": false,
         "tab": "variants"
       }
+    },
+    {
+      "camera": null,
+      "created": "2026-12-18T12:49:17Z",
+      "model": null,
+      "number": 25,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-18T12:44:22Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Yes, it fits"
+              ],
+              "text": ""
+            },
+            "header": "Swim",
+            "kind": "single",
+            "options": [
+              {
+                "description": "Keep the swim as it is now",
+                "label": "Yes, it fits",
+                "recommended": true
+              },
+              {
+                "description": "Tell me what looks wrong",
+                "label": "Not yet",
+                "recommended": false
+              }
+            ],
+            "question": "The swim now strokes at the game's speed of 2.6 blocks/s (it was 1.24): the forepaws in turn, 32 degrees either way as before, but 0.57 s for both strokes (was 1.2), hind legs trailing. Only the swim changed (Animations tab, swim). Does it look right?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-18T12:49:47Z",
+        "text": "Kept: the swim at 2.6 blocks/s, forepaws in turn at 32 degrees either way, 0.57 s for both strokes (#253, PR #419)."
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": ""
     }
   ]
 }

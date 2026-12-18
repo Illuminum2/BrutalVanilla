@@ -38,7 +38,7 @@
     }
   ],
   "mob": "tiger",
-  "next": 12,
+  "next": 13,
   "notes": [
     {
       "camera": null,
@@ -659,6 +659,50 @@
         "sheet": false,
         "tab": "texture"
       }
+    },
+    {
+      "camera": null,
+      "created": "2026-12-18T12:50:37Z",
+      "model": null,
+      "number": 12,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-18T12:44:22Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Yes, it fits"
+              ],
+              "text": ""
+            },
+            "header": "Swim",
+            "kind": "single",
+            "options": [
+              {
+                "description": "Keep the swim as it is now",
+                "label": "Yes, it fits",
+                "recommended": true
+              },
+              {
+                "description": "Tell me what looks wrong",
+                "label": "Not yet",
+                "recommended": false
+              }
+            ],
+            "question": "The swim now paddles at the game's speed of 1.7 blocks/s (it was 0.90): all four legs as before, but 0.63 s a cycle (was 1.2). Only the swim changed (Animations tab, swim). Does it look right?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-18T12:50:43Z",
+        "change": null,
+        "text": "Kept: the swim at 1.7 blocks/s, all four legs paddling, 0.63 s a cycle (#253, PR #419)."
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": ""
     }
   ]
 }

@@ -78,7 +78,7 @@
     }
   ],
   "mob": "bear",
-  "next": 18,
+  "next": 19,
   "notes": [
     {
       "camera": {
@@ -534,6 +534,50 @@
       "stage": "animated",
       "status": "accepted",
       "text": "Can you go back to the texture and give everything a bit more? It feels a bit flat otherwise. No huge patterns, just slight colour shifts consistent with the palette, and some single dots or tiny patterns to break up larger bleak areas."
+    },
+    {
+      "camera": null,
+      "created": "2026-12-18T12:49:10Z",
+      "model": null,
+      "number": 18,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-18T12:44:22Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Yes, it fits"
+              ],
+              "text": ""
+            },
+            "header": "Swim",
+            "kind": "single",
+            "options": [
+              {
+                "description": "Keep the swim as it is now",
+                "label": "Yes, it fits",
+                "recommended": true
+              },
+              {
+                "description": "Tell me what looks wrong",
+                "label": "Not yet",
+                "recommended": false
+              }
+            ],
+            "question": "The swim now paddles at the game's speed of 0.86 blocks/s (it was 1.07, too fast): the same dog paddle in walk order, only slower, 1.5 s a cycle (was 1.2). Only the swim changed (Animations tab, swim). Does it look right?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-18T12:49:47Z",
+        "change": null,
+        "text": "Kept: the swim at 0.86 blocks/s, the dog paddle in walk order, 1.5 s a cycle (#253, PR #419)."
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": ""
     }
   ]
 }

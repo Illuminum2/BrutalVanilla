@@ -298,7 +298,7 @@ def sniff(mob):
     curve(anim, "neck", "rotation", x=lambda s: lift(s) + nods(s))
 
 
-SWIM_PERIOD = 1.2
+SWIM_PERIOD = 0.57   # seconds a stroke cycle (both forepaws): the plan's 2.6 blocks/s (#253)
 
 
 def swim(mob):
