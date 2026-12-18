@@ -1,13 +1,501 @@
 package brutalvanilla.objects;
 
-/** Broadleaf trees ({@code tree}, {@code broadleaf}): a placeholder until the shape is built. */
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Broadleaf trees: a trunk of logs up to a leader height, with tiers of limbs anchored to trunk heights from the
+ * base. Each limb walks out from a trunk face along a fixed path that levels out as it goes, may fork once, and
+ * carries a leaf mass at each end; leaf masses merge where they meet. A limb's path depends only on the seed and its
+ * tier, and grows longer with age, so an older tree keeps the trunk and every surviving limb; limbs below the rising
+ * clearance are shed.
+ */
 final class BroadleafGenerator {
+	/** The golden angle: limb tiers turn by it so the limbs spread around the trunk. */
+	private static final double GOLDEN = TreeGenerator.TAU * (1 - 1 / 1.618033988749895);
+	/** How far a tier strays from the golden turn, and a limb from its slot, in slots. */
+	private static final double JITTER = 0.12;
+	/** Blocks a limb's walk advances per step. */
+	private static final double STEP = 0.5;
+	/** The age resolution at which a limb's longest past length is found. */
+	private static final double AGE_STEP = 0.05;
+	/** A fork's length as a share of the limb past the fork. */
+	private static final double FORK_LENGTH = 0.8;
+	/** The limb past a fork turns away from it by this share of the fork's angle. */
+	private static final double FORK_TURN = 0.35;
+	/** A dead limb is one of the main limbs this many tiers above the lowest living one. */
+	private static final int DEAD_TIERS = 2;
+	/** Fewest face neighbours a leaf block needs: lone leaves read as noise. */
+	private static final int LEAF_NEIGHBOURS = 2;
+
 	private BroadleafGenerator() {
 	}
 
 	static GeneratedObject generate(Definition definition, BroadleafParameters p, GenerationRequest request,
 			double age) {
-		throw new ObjectException(ObjectException.UNSUPPORTED_SHAPE, "shape not built yet: tree/broadleaf",
-				"definition");
+		Tree tree = new Tree(p, request.seed(), p.clearance().get(stand(p, request)));
+		return tree.build(definition, request, age);
+	}
+
+	/** The stand the environment names, {@code open} if none. */
+	private static String stand(BroadleafParameters p, GenerationRequest request) {
+		for (String key : request.environment().keySet()) {
+			if (!key.equals(TreeGenerator.STAND)) {
+				throw new ObjectException(ObjectException.INVALID_ENVIRONMENT, "a broadleaf tree reads only "
+						+ TreeGenerator.STAND + " from the environment", Fields.at("environment", key));
+			}
+		}
+		String stand = request.environment().getOrDefault(TreeGenerator.STAND, BroadleafParameters.OPEN);
+		if (!p.clearance().containsKey(stand)) {
+			throw new ObjectException(ObjectException.INVALID_ENVIRONMENT, "unknown stand " + stand + "; stands: "
+					+ p.clearance().keySet().stream().sorted().toList(), Fields.at("environment", TreeGenerator.STAND));
+		}
+		return stand;
+	}
+
+	/** One seed's tree: its proportions by age, independent of the age asked for. */
+	private static final class Tree {
+		final BroadleafParameters p;
+		final long seed;
+		final Curve clearanceCurve;
+		final double heightScale;
+		final double radiusScale;
+		final double leaderScale;
+		final double leanX;
+		final double leanZ;
+
+		Tree(BroadleafParameters p, long seed, Curve clearanceCurve) {
+			this.p = p;
+			this.seed = seed;
+			this.clearanceCurve = clearanceCurve;
+			Rng proportions = Rng.of(seed, "proportions");
+			heightScale = proportions.range(0.9, 1.1);
+			radiusScale = proportions.range(0.88, 1.1);
+			leaderScale = proportions.range(0.9, 1.1);
+			Rng lean = Rng.of(seed, "lean");
+			double direction = lean.nextDouble() * TreeGenerator.TAU;
+			double slope = lean.nextDouble() * p.lean();
+			leanX = slope * StrictMath.cos(direction);
+			leanZ = slope * StrictMath.sin(direction);
+		}
+
+		int height(double age) {
+			return (int) Math.max(1, Math.round(p.height().at(age) * heightScale));
+		}
+
+		double radius(double age) {
+			return p.radius().at(age) * radiusScale;
+		}
+
+		int clearance(double age) {
+			return (int) Math.round(clearanceCurve.at(age));
+		}
+
+		/** The top log: the highest the leader reached at any age so far, so the trunk never shrinks. */
+		int top(double age) {
+			int top = 0;
+			for (double a : agesUpTo(age)) {
+				int height = height(a);
+				int leader = (int) Math.round(height * Math.min(1, p.leader().at(a) * leaderScale)) - 1;
+				top = Math.max(top, Math.clamp(leader, 0, Math.max(0, height - 2)));
+			}
+			return top;
+		}
+
+		int trunkX(int y) {
+			return (int) Math.round(leanX * y);
+		}
+
+		int trunkZ(int y) {
+			return (int) Math.round(leanZ * y);
+		}
+
+		/**
+		 * A limb's length at {@code age}: its reach of the local crown radius, never less than it was at a younger
+		 * age, so a limb only grows.
+		 */
+		double limbLength(int y, double reach, double age) {
+			double length = 0;
+			for (double a : agesUpTo(age)) {
+				if (y > top(a)) {
+					continue;
+				}
+				int clearance = clearance(a);
+				double crown = Math.clamp((double) (y - clearance) / Math.max(1, height(a) - clearance), 0, 1);
+				length = Math.max(length, reach * radius(a) * p.profile().at(crown));
+			}
+			return length;
+		}
+
+		GeneratedObject build(Definition definition, GenerationRequest request, double age) {
+			Geometry geometry = new Geometry();
+			String leaves = definition.role("leaves");
+			int height = height(age);
+			if (height <= 1) {
+				int shoot = geometry.add(0, 0, 0, leaves, Orientation.NONE, TreeGenerator.TRUNK, null);
+				return result(request, geometry, List.of(new Branch(TreeGenerator.TRUNK, null, List.of(shoot))),
+						List.of(shoot), 0);
+			}
+			int top = top(age);
+			int clearance = clearance(age);
+			String surface = definition.role("surface");
+
+			List<Integer> trunk = new ArrayList<>();
+			int px = 0;
+			int pz = 0;
+			for (int y = 0; y <= top; y++) {
+				int x = trunkX(y);
+				int z = trunkZ(y);
+				// A lean steps sideways through face-connected logs.
+				if (x != px || z != pz) {
+					addTo(trunk, geometry.add(px, y, pz, definition.role("trunk"), Orientation.Y, TreeGenerator.TRUNK,
+							surface));
+					if (x != px && z != pz) {
+						addTo(trunk, geometry.add(x, y, pz, definition.role("trunk"), Orientation.Y,
+								TreeGenerator.TRUNK, surface));
+					}
+				}
+				addTo(trunk, geometry.add(x, y, z, definition.role("trunk"), Orientation.Y, TreeGenerator.TRUNK,
+						surface));
+				px = x;
+				pz = z;
+			}
+			if (age >= p.flareAge()) {
+				addFlare(definition, geometry, trunk, surface);
+			}
+
+			List<Limb> limbs = limbs(age, top, clearance);
+			Limb dead = age >= p.deadAge() ? deadLimb(limbs) : null;
+			for (Limb limb : limbs) {
+				// A dead limb is bare weathered wood; its fork has broken off and keeps only its ID.
+				limb.bare = dead != null && (limb == dead || limb.parentLimb == dead);
+				if (limb.parentLimb == dead && dead != null) {
+					continue;
+				}
+				String role = definition.role(limb.bare ? "exposed" : "branch");
+				for (Cell cell : limb.cells) {
+					addTo(limb.blocks, geometry.add(cell.x, cell.y, cell.z, role, cell.axis, limb.id,
+							limb.bare ? role : surface));
+				}
+			}
+
+			// Leaf masses: one at the leader's top and one at each living limb's end; the first to claim a cell owns it.
+			double leafRadius = p.leafRadius().at(age);
+			Map<Long, Leaf> candidates = new LinkedHashMap<>();
+			mass(geometry, candidates, TreeGenerator.TRUNK, trunkX(top), top, trunkZ(top), leafRadius, clearance);
+			for (Limb limb : limbs) {
+				if (!limb.bare && !limb.cells.isEmpty()) {
+					Cell tip = limb.cells.getLast();
+					mass(geometry, candidates, limb.id, tip.x, tip.y, tip.z, leafRadius * limb.massScale, clearance);
+				}
+			}
+			Map<String, List<Integer>> owned = new LinkedHashMap<>();
+			owned.put(TreeGenerator.TRUNK, trunk);
+			for (Limb limb : limbs) {
+				owned.put(limb.id, limb.blocks);
+			}
+			List<Integer> foliage = new ArrayList<>();
+			for (Leaf leaf : candidates.values()) {
+				if (neighbours(geometry, candidates, leaf) >= LEAF_NEIGHBOURS) {
+					int index = geometry.add(leaf.x, leaf.y, leaf.z, leaves, Orientation.NONE, leaf.branch, null);
+					owned.get(leaf.branch).add(index);
+					foliage.add(index);
+				}
+			}
+
+			List<Branch> branches = new ArrayList<>();
+			branches.add(new Branch(TreeGenerator.TRUNK, null, List.copyOf(trunk)));
+			for (Limb limb : limbs) {
+				branches.add(new Branch(limb.id, limb.parent, List.copyOf(limb.blocks)));
+			}
+			return result(request, geometry, branches, foliage, clearance);
+		}
+
+		/** Root flares on a few sides of the base, drawn once per seed. */
+		private void addFlare(Definition definition, Geometry geometry, List<Integer> trunk, String surface) {
+			Rng rng = Rng.of(seed, "flare");
+			int roots = rng.range(p.flareRoots());
+			List<Face> faces = new ArrayList<>(List.of(Face.HORIZONTAL));
+			for (int i = 0; i < roots; i++) {
+				Face face = faces.remove(rng.range(0, faces.size() - 1));
+				addTo(trunk, geometry.add(face.dx, 0, face.dz, definition.role("root"),
+						face.dx != 0 ? Orientation.X : Orientation.Z, TreeGenerator.TRUNK, surface));
+			}
+		}
+
+		/** The limbs alive at {@code age}, tier by tier from the lowest, each fork after its limb. */
+		private List<Limb> limbs(double age, int top, int clearance) {
+			List<Limb> limbs = new ArrayList<>();
+			double rotation = Rng.of(seed, "rotation").nextDouble() * TreeGenerator.TAU;
+			int finalClearance = clearance(1);
+			int finalTop = Math.max(finalClearance + 1, top(1));
+			int y = p.lowest();
+			for (int tier = 0; y <= top; tier++) {
+				Rng tierRng = Rng.of(seed, "tier", tier);
+				int count = tierRng.range(p.perTier());
+				int spacing = tierRng.range(p.tierSpacing());
+				double turn = rotation + tier * GOLDEN + tierRng.range(-JITTER, JITTER) * TreeGenerator.TAU / count;
+				if (y >= clearance) {
+					// Where the limb sits in the old tree's crown sets how steeply it rises, for good.
+					double crown = Math.clamp((double) (y - finalClearance) / (finalTop - finalClearance), 0, 1);
+					List<Face> free = new ArrayList<>(List.of(Face.HORIZONTAL));
+					for (int slot = 0; slot < count; slot++) {
+						Rng rng = Rng.of(seed, "limb", tier, slot);
+						double theta = turn + (slot + rng.range(-JITTER, JITTER)) * TreeGenerator.TAU / count;
+						double rise = p.rise().min() + (p.rise().max() - p.rise().min()) * crown
+								+ rng.range(-p.riseJitter(), p.riseJitter());
+						double length = limbLength(y, rng.range(p.reach()), age);
+						double splitAt = rng.range(p.splitAt());
+						double splitAngle = StrictMath.toRadians(rng.range(p.splitAngle()))
+								* (rng.chance(0.5) ? 1 : -1);
+						double massScale = rng.range(0.85, 1.15);
+						Face face = nearest(free, theta);
+						if (length < 1 || face == null) {
+							continue;
+						}
+						free.remove(face);
+						String id = "b" + tier + "." + slot;
+						Walker walker = new Walker(trunkX(y) + face.dx, y, trunkZ(y) + face.dz, theta,
+								StrictMath.toRadians(Math.clamp(rise, 0, 80)), StrictMath.toRadians(p.bend()));
+						walker.to(Math.min(length, splitAt));
+						Limb limb = new Limb(id, TreeGenerator.TRUNK, null, tier, slot, walker.cells, massScale);
+						limbs.add(limb);
+						if (length > splitAt) {
+							Walker fork = walker.fork(theta + splitAngle);
+							walker.theta -= splitAngle * FORK_TURN;
+							walker.to(length);
+							fork.to(splitAt + (length - splitAt) * FORK_LENGTH);
+							if (!fork.cells.isEmpty()) {
+								limbs.add(new Limb(id + ".1", id, limb, tier, slot, fork.cells, massScale));
+							}
+						}
+					}
+				}
+				y += spacing;
+			}
+			return limbs;
+		}
+
+		/** The face nearest in angle to {@code theta} among those left, or null if none. */
+		private static Face nearest(List<Face> faces, double theta) {
+			Face nearest = null;
+			double best = Double.MAX_VALUE;
+			for (Face face : faces) {
+				double gap = TreeGenerator.angleBetween(StrictMath.atan2(face.dz, face.dx), theta);
+				if (gap < best) {
+					nearest = face;
+					best = gap;
+				}
+			}
+			return nearest;
+		}
+
+		/** The limb an old tree has lost, if the seed gives it one. */
+		private Limb deadLimb(List<Limb> limbs) {
+			if (!Rng.of(seed, "dead").chance(p.deadChance())) {
+				return null;
+			}
+			// A low limb, in the shade of the crown above it.
+			int lowestTier = limbs.stream().mapToInt(limb -> limb.tier).min().orElse(0);
+			Limb dead = null;
+			double best = -1;
+			for (Limb limb : limbs) {
+				if (limb.parentLimb != null || limb.tier > lowestTier + DEAD_TIERS) {
+					continue;
+				}
+				double draw = Rng.of(seed, "dead", limb.tier, limb.slot).nextDouble();
+				if (draw > best) {
+					dead = limb;
+					best = draw;
+				}
+			}
+			return dead;
+		}
+
+		/** Adds a leaf mass's cells around a limb end to {@code candidates}, keeping cells already claimed. */
+		private void mass(Geometry geometry, Map<Long, Leaf> candidates, String branch, int tx, int ty, int tz,
+				double radius, int clearance) {
+			if (radius < 0.5) {
+				return;
+			}
+			double cy = ty + p.lift();
+			double vertical = Math.max(0.6, radius * p.flatness());
+			int reach = (int) Math.ceil(radius * (1 + p.roughness()));
+			int reachY = (int) Math.ceil(vertical * (1 + p.roughness()));
+			for (int y = (int) Math.floor(cy) - reachY; y <= (int) Math.ceil(cy) + reachY; y++) {
+				double dy = (y - cy) / vertical;
+				if (y < clearance || dy < -p.underside()) {
+					continue;
+				}
+				for (int x = tx - reach; x <= tx + reach; x++) {
+					for (int z = tz - reach; z <= tz + reach; z++) {
+						double dx = (x - tx) / radius;
+						double dz = (z - tz) / radius;
+						double edge = 1 + p.roughness() * (2 * Rng.of(seed, "leaf", x, y, z).nextDouble() - 1);
+						if (dx * dx + dy * dy + dz * dz <= edge && !geometry.occupied(x, y, z)) {
+							candidates.putIfAbsent(Geometry.key(x, y, z), new Leaf(x, y, z, branch));
+						}
+					}
+				}
+			}
+		}
+
+		private static int neighbours(Geometry geometry, Map<Long, Leaf> candidates, Leaf leaf) {
+			int count = 0;
+			for (Face face : Face.values()) {
+				int x = leaf.x + face.dx;
+				int y = leaf.y + face.dy;
+				int z = leaf.z + face.dz;
+				if (geometry.occupied(x, y, z) || candidates.containsKey(Geometry.key(x, y, z))) {
+					count++;
+				}
+			}
+			return count;
+		}
+
+		private static GeneratedObject result(GenerationRequest request, Geometry geometry, List<Branch> branches,
+				List<Integer> foliage, int clearance) {
+			Map<String, Integer> measures = geometry.measures();
+			measures.put("clearance", clearance);
+			return new GeneratedObject(request, geometry.blocks(), new TreeStructure(branches, foliage.stream()
+					.sorted().toList()), geometry.attachments(), null, Geometry.frozen(measures));
+		}
+
+		/** Ages from 0 in steps up to {@code age}, ending with {@code age} itself. */
+		private static List<Double> agesUpTo(double age) {
+			List<Double> ages = new ArrayList<>();
+			for (int k = 0; k * AGE_STEP < age; k++) {
+				ages.add(k * AGE_STEP);
+			}
+			ages.add(age);
+			return ages;
+		}
+	}
+
+	private static void addTo(List<Integer> blocks, int index) {
+		if (index >= 0) {
+			blocks.add(index);
+		}
+	}
+
+	/** A limb or a limb's fork: its path, and its blocks as they are placed. */
+	private static final class Limb {
+		final String id;
+		final String parent;
+		final Limb parentLimb;
+		final int tier;
+		final int slot;
+		final List<Cell> cells;
+		final double massScale;
+		final List<Integer> blocks = new ArrayList<>();
+		boolean bare;
+
+		Limb(String id, String parent, Limb parentLimb, int tier, int slot, List<Cell> cells, double massScale) {
+			this.id = id;
+			this.parent = parent;
+			this.parentLimb = parentLimb;
+			this.tier = tier;
+			this.slot = slot;
+			this.cells = cells;
+			this.massScale = massScale;
+		}
+	}
+
+	private record Cell(int x, int y, int z, Orientation axis) {
+	}
+
+	private record Leaf(int x, int y, int z, String branch) {
+	}
+
+	/**
+	 * Walks a limb out in half-block steps from a trunk face, levelling out by {@code bend} per block, and lays a
+	 * face-connected path of log cells. The path depends only on where it starts and its angles, so a longer walk
+	 * extends a shorter one.
+	 */
+	private static final class Walker {
+		double x;
+		double y;
+		double z;
+		double theta;
+		double phi;
+		double length;
+		final double bend;
+		int cx;
+		int cy;
+		int cz;
+		final List<Cell> cells;
+
+		Walker(int x, int y, int z, double theta, double phi, double bend) {
+			this.x = x;
+			this.y = y;
+			this.z = z;
+			this.theta = theta;
+			this.phi = phi;
+			this.bend = bend;
+			this.cx = x;
+			this.cy = y;
+			this.cz = z;
+			this.length = 1;
+			this.cells = new ArrayList<>(List.of(new Cell(x, y, z, axis())));
+		}
+
+		private Walker(Walker from, double theta) {
+			x = from.x;
+			y = from.y;
+			z = from.z;
+			this.theta = theta;
+			phi = from.phi;
+			length = from.length;
+			bend = from.bend;
+			cx = from.cx;
+			cy = from.cy;
+			cz = from.cz;
+			cells = new ArrayList<>();
+		}
+
+		/** A walker leaving this one's position in direction {@code theta}, with no cells yet. */
+		Walker fork(double theta) {
+			return new Walker(this, theta);
+		}
+
+		/** Walks on until the limb is {@code length} long. */
+		void to(double target) {
+			while (length + STEP <= target + 1e-9) {
+				double level = StrictMath.cos(phi);
+				x += STEP * level * StrictMath.cos(theta);
+				y += STEP * StrictMath.sin(phi);
+				z += STEP * level * StrictMath.sin(theta);
+				length += STEP;
+				phi = Math.max(0, phi - bend * STEP);
+				connect((int) Math.round(x), (int) Math.round(y), (int) Math.round(z));
+			}
+		}
+
+		/** Steps to the cell one axis at a time, the axis furthest off first. */
+		private void connect(int nx, int ny, int nz) {
+			while (cx != nx || cy != ny || cz != nz) {
+				int ax = Math.abs(nx - cx);
+				int ay = Math.abs(ny - cy);
+				int az = Math.abs(nz - cz);
+				if (ax >= ay && ax >= az) {
+					cx += Integer.signum(nx - cx);
+				} else if (az >= ay) {
+					cz += Integer.signum(nz - cz);
+				} else {
+					cy += Integer.signum(ny - cy);
+				}
+				cells.add(new Cell(cx, cy, cz, axis()));
+			}
+		}
+
+		/** The log axis along the limb's present direction. */
+		private Orientation axis() {
+			if (phi > Math.PI / 4) {
+				return Orientation.Y;
+			}
+			return Math.abs(StrictMath.cos(theta)) >= Math.abs(StrictMath.sin(theta)) ? Orientation.X : Orientation.Z;
+		}
 	}
 }
