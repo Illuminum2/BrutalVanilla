@@ -134,9 +134,9 @@ whichever comes first, sends its signal as it starts, and then watches as
 the alert does. Deferred are `group_state`, a refuge or water, the `leave`
 and `arrive` actions, a second flee, and a flee beside a `warn` or
 `defend`: the format does not say which of those wins. An alert's `hold`
-is checked but not played: `ends.threat_gone` decides, and the format does
-not say what `hold` adds. A flight is not saved; after a reload the animal
-senses the threat afresh.
+is checked but not played: watching ends with `ends.threat_gone`, and a
+nearer threat is answered at once, however short the alert was. A flight is
+not saved; after a reload the animal senses the threat afresh.
 
 The profile's `bold` and `defence` do not change the response yet (design
 §14 leaves `bold` open). Sight angles, hearing, dulled senses while asleep,
