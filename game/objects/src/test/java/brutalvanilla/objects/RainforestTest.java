@@ -61,6 +61,8 @@ class RainforestTest {
 			assertEquals(1, logsAt(mature, 1), "mature trunk at y = 1, seed " + seed);
 			assertEquals(2, mature.tree().branches().stream().filter(b -> b.id().startsWith("root")).count(),
 					"mature fins, seed " + seed);
+			assertTrue(mature.blocks().stream().anyMatch(b -> b.role().equals("root") && b.y() == 1),
+					"mature fins rise against the trunk, seed " + seed);
 			GeneratedObject old = tree(seed, 1.0, Map.of());
 			assertEquals(4, logsAt(old, 1), "old trunk at y = 1, seed " + seed);
 			assertEquals(4, logsAt(old, old.measures().get("crown_base")), "old trunk at the crown base, seed "
@@ -173,6 +175,11 @@ class RainforestTest {
 			assertTrue(between(tree.measures().get("width"), 4, 8), "width, seed " + seed);
 			assertEquals(1, logsAt(tree, 0), "seed " + seed);
 			assertFalse(hasRole(tree, "root"), "seed " + seed);
+			for (Block branch : tree.blocks()) {
+				assertTrue(!branch.role().equals("branch") || tree.blocks().stream().anyMatch(b -> b.role().equals(
+						"foliage") && b.x() == branch.x() && b.z() == branch.z() && b.y() > branch.y()),
+						"bare branch " + branch + ", seed " + seed);
+			}
 			int top = tree.measures().get("height") - 2;
 			if (tree.blocks().stream().anyMatch(b -> b.y() == top && b.role().equals("wood") && b.x() != 0
 					|| b.y() == top && b.role().equals("wood") && b.z() != 0)) {

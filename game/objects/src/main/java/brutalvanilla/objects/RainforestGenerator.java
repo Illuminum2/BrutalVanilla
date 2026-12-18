@@ -1,6 +1,7 @@
 package brutalvanilla.objects;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -45,8 +46,6 @@ final class RainforestGenerator {
 	private static final double HANG_FILL = 0.25;
 	/** The trunk's sides in turn around the compass, for fins that point different ways. */
 	private static final Face[] AROUND = {Face.NORTH, Face.EAST, Face.SOUTH, Face.WEST};
-	/** Which of those sides the fins take in turn: the second opposite the first, then the two between. */
-	private static final int[] FIN_ORDER = {0, 2, 1, 3};
 	/** A fin's size when it first shows, as a share of its full size. */
 	private static final double FIN_START = 0.4;
 	/** How far a thick trunk reaches above the old tree's crown base, and how near the top it may come. */
@@ -132,6 +131,7 @@ final class RainforestGenerator {
 			pads.addAll(limb.pads(p.innerPad()));
 		}
 		b.canopy(pads, p);
+		b.cover(limbs);
 		branches.add(new Branch(TreeGenerator.TRUNK, null, List.copyOf(b.trunkBlocks)));
 		branches.addAll(b.roots);
 		for (Limb limb : limbs) {
@@ -313,12 +313,13 @@ final class RainforestGenerator {
 				foot.add(Geometry.key(cell[0], 0, cell[1]));
 			}
 			int shown = Math.min(count, 2 + (int) Math.floor(grown * (count - 1)));
+			// Young fins stand against the trunk: at least two high there and one at the tip, two long.
 			double size = FIN_START + (1 - FIN_START) * grown;
 			for (int i = 0; i < shown; i++) {
 				Rng fin = Rng.of(seed, "fin", i);
-				Face side = AROUND[(turn + FIN_ORDER[i]) % AROUND.length];
-				int length = (int) Math.max(1, Math.round(fin.range(fins.length()) * size));
-				int rise = (int) Math.max(1, Math.round(fin.range(fins.height()) * size));
+				Face side = AROUND[(turn + i) % AROUND.length];
+				int length = (int) Math.max(2, Math.round(fin.range(fins.length()) * size));
+				int rise = (int) Math.max(2, Math.round(fin.range(fins.height()) * size));
 				// The foot cells that face this side; the seed picks one.
 				List<int[]> starts = new ArrayList<>();
 				for (int[] cell : base) {
@@ -333,7 +334,7 @@ final class RainforestGenerator {
 				for (int k = 0; k < length; k++) {
 					int x = start[0] + side.dx * (k + 1);
 					int z = start[1] + side.dz * (k + 1);
-					int h = (int) Math.max(1, Math.round(rise * (1 - (double) k / length)));
+					int h = (int) Math.round(rise - (rise - 1) * (double) k / (length - 1));
 					for (int y = 0; y < h; y++) {
 						int index = geometry.add(x, y, z, definition.role("root"), axis, id,
 								definition.role("surface"));
@@ -540,6 +541,35 @@ final class RainforestGenerator {
 				}
 			}
 			return false;
+		}
+
+		/** A leaf over every branch log with no leaf above it, so no bare limb shows from above. */
+		void cover(List<Limb> limbs) {
+			Map<Long, Integer> highestLeaf = new HashMap<>();
+			for (Block block : geometry.blocks()) {
+				if (block.role().equals(definition.role("leaves"))) {
+					highestLeaf.merge(Geometry.key(block.x(), 0, block.z()), block.y(), Math::max);
+				}
+			}
+			for (Limb limb : limbs) {
+				coverLimb(limb, highestLeaf);
+			}
+		}
+
+		private void coverLimb(Limb limb, Map<Long, Integer> highestLeaf) {
+			for (int index : List.copyOf(limb.blocks)) {
+				Block block = geometry.blocks().get(index);
+				if (block.role().equals(definition.role("branch"))
+						&& highestLeaf.getOrDefault(Geometry.key(block.x(), 0, block.z()), Integer.MIN_VALUE)
+								< block.y()) {
+					int y = block.y() + 1;
+					while (geometry.occupied(block.x(), y, block.z())) {
+						y++;
+					}
+					leaf(limb.id, block.x(), y, block.z(), limb.blocks);
+					highestLeaf.put(Geometry.key(block.x(), 0, block.z()), y);
+				}
+			}
 		}
 
 		private void leaf(String branch, int x, int y, int z, List<Integer> blocks) {
