@@ -12,9 +12,9 @@
     ],
     "trunk": {
       "lean": [0, 0.05],
-      "bole": { "from_age": 0.85, "height": [3, 4] }
+      "thick_from": 0.8
     },
-    "buttresses": { "from_age": 0.7, "count": [3, 4], "length": [2, 4], "height": [2, 3] },
+    "buttresses": { "from_age": 0.5, "count": [3, 4], "length": [2, 4], "height": [2, 3] },
     "crown": {
       "depth": [[0, 0.6], [0.25, 0.5], [0.65, 0.42], [1, 0.4]],
       "stands": { "open": 1.0, "sheltered_stand": 0.8 },

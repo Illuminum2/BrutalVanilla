@@ -9,15 +9,16 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * The parameters of a rainforest tree ({@code tree}, {@code rainforest}). In the definition they are grouped as
- * {@code growth}, {@code trunk} (lean, optional bole), optional {@code buttresses}, {@code crown} (depth, stands,
+ * {@code growth}, {@code trunk} (lean, optional thick_from), optional {@code buttresses}, {@code crown} (depth, stands,
  * profile, dome, asymmetry), {@code limbs} (start, tier_spacing, per_tier, reach, fork_chance) and {@code foliage}
  * (pad_radius, inner_pad, depth, ragged, holes).
  *
  * @param height height in blocks by age, including the top pad
  * @param radius crown radius in blocks by age
  * @param lean how far the trunk drifts sideways per block of height, drawn per seed
- * @param bole the flared 2x2 foot of old giants, or null for a 1x1 trunk at every age
- * @param buttresses the root fins of old trees, at most one per side, or null for none
+ * @param thickFrom the age from which the trunk is 2x2 up into the crown, or null for a 1x1 trunk at every age
+ * @param buttresses the root fins, from two small ones to the full set at age 1, at most one per side, or null for
+ *        none
  * @param crownDepth the crown's share of the height by age; the bole below it is bare
  * @param stands the crown depth factor of each stand; {@code open} is the default
  * @param profile a limb's reach factor by where it leaves the trunk, from the crown base (0) to the top (1)
@@ -35,7 +36,7 @@ import org.jspecify.annotations.Nullable;
  * @param ragged how far the canopy's rim strays in and out, as a share of a pad's reach
  * @param holes the chance a column in the thick of the canopy stays open to the sky
  */
-public record RainforestParameters(Curve height, Curve radius, Range lean, @Nullable Bole bole,
+public record RainforestParameters(Curve height, Curve radius, Range lean, @Nullable Double thickFrom,
 		@Nullable Buttresses buttresses, Curve crownDepth, Map<String, Double> stands, Curve profile, double dome,
 		Range asymmetry, int limbStart, IntRange tierSpacing, IntRange perTier, Range reach, double forkChance,
 		Range padRadius, double innerPad, int depth, double ragged, double holes) implements ShapeParameters {
@@ -48,19 +49,10 @@ public record RainforestParameters(Curve height, Curve radius, Range lean, @Null
 	}
 
 	/**
-	 * A 2x2 foot for old giants: three short columns beside the trunk, lower outwards, like a flare.
-	 *
-	 * @param fromAge the age at which the foot thickens
-	 * @param height blocks the tallest added column rises, drawn per seed
-	 */
-	public record Bole(double fromAge, IntRange height) {
-	}
-
-	/**
 	 * Root fins at the foot of the trunk, growing from {@code fromAge} to their full size at age 1.
 	 *
 	 * @param fromAge the age at which the first fins show
-	 * @param count fins per tree
+	 * @param count fins of an old tree; the first fins show two
 	 * @param length blocks a full fin reaches out from the trunk
 	 * @param height blocks a full fin rises against the trunk
 	 */
@@ -74,16 +66,10 @@ public record RainforestParameters(Curve height, Curve radius, Range lean, @Null
 
 		String trunkPath = Fields.at(path, "trunk");
 		JsonObject trunk = f.object(f.required(json, "trunk", path), trunkPath);
-		f.only(trunk, trunkPath, Set.of("lean", "bole"));
+		f.only(trunk, trunkPath, Set.of("lean", "thick_from"));
 		Range lean = f.range(f.required(trunk, "lean", trunkPath), Fields.at(trunkPath, "lean"), 0, 0.5);
-		Bole bole = null;
-		if (trunk.has("bole")) {
-			String bolePath = Fields.at(trunkPath, "bole");
-			JsonObject boleJson = f.object(trunk.get("bole"), bolePath);
-			f.only(boleJson, bolePath, Set.of("from_age", "height"));
-			bole = new Bole(f.number(f.required(boleJson, "from_age", bolePath), Fields.at(bolePath, "from_age"), 0, 1),
-					f.intRange(f.required(boleJson, "height", bolePath), Fields.at(bolePath, "height"), 2, 12));
-		}
+		Double thickFrom = trunk.has("thick_from")
+				? f.number(trunk.get("thick_from"), Fields.at(trunkPath, "thick_from"), 0, 1) : null;
 
 		Buttresses buttresses = null;
 		if (json.has("buttresses")) {
@@ -133,7 +119,7 @@ public record RainforestParameters(Curve height, Curve radius, Range lean, @Null
 		double ragged = f.number(f.required(foliage, "ragged", foliagePath), Fields.at(foliagePath, "ragged"), 0, 1);
 		double holes = f.number(f.required(foliage, "holes", foliagePath), Fields.at(foliagePath, "holes"), 0, 0.5);
 
-		return new RainforestParameters(growth.height(), growth.radius(), lean, bole, buttresses, crownDepth, stands,
+		return new RainforestParameters(growth.height(), growth.radius(), lean, thickFrom, buttresses, crownDepth, stands,
 				profile, dome, asymmetry, limbStart, tierSpacing, perTier, reach, forkChance, padRadius, innerPad,
 				depth, ragged, holes);
 	}

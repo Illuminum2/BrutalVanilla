@@ -11,8 +11,9 @@ import java.util.Set;
  * anchored to trunk heights from the base and drawn once per seed and tier, like the conifer's; the crown base rises
  * with age, so the old tree has shed its lowest limbs. Each limb climbs out from the trunk, flattens at an elbow and
  * ends near the crown top; long limbs may fork. The leaf pads at the limb tips, the elbows of long limbs and the trunk
- * top fuse into one canopy, deep where they overlap and thin at a ragged rim. Old trees grow root fins and, for
- * giants, a flared 2x2 foot.
+ * top fuse into one canopy, deep where they overlap and thin at a ragged rim. From the middle of its life the tree
+ * grows root fins, two small ones that grow and multiply; old trees can have a 2x2 trunk up into the crown, the
+ * limbs leaving from it.
  */
 final class RainforestGenerator {
 	/** Turn between successive tiers: the golden angle, so limbs spiral without lining up. */
@@ -44,6 +45,13 @@ final class RainforestGenerator {
 	private static final double HANG_FILL = 0.25;
 	/** The trunk's sides in turn around the compass, for fins that point different ways. */
 	private static final Face[] AROUND = {Face.NORTH, Face.EAST, Face.SOUTH, Face.WEST};
+	/** Which of those sides the fins take in turn: the second opposite the first, then the two between. */
+	private static final int[] FIN_ORDER = {0, 2, 1, 3};
+	/** A fin's size when it first shows, as a share of its full size. */
+	private static final double FIN_START = 0.4;
+	/** How far a thick trunk reaches above the old tree's crown base, and how near the top it may come. */
+	private static final int THICK_INTO_CROWN = 2;
+	private static final int THICK_BELOW_TOP = 3;
 
 	private RainforestGenerator() {
 	}
@@ -62,11 +70,15 @@ final class RainforestGenerator {
 		int top = height - 2;
 		int crownBase = (int) Math.max(p.limbStart(), Math.round(height * (1 - p.crownDepth().at(age) * depthFactor)));
 
-		Builder b = new Builder(definition, seed, trunk(seed, p, top));
+		// A thick trunk ends a little above the old tree's crown base, so its lowest limbs leave from it at every
+		// age it is thick.
+		int oldHeight = (int) Math.max(1, Math.round(p.height().at(1) * heightScale));
+		int oldCrownBase = (int) Math.max(p.limbStart(),
+				Math.round(oldHeight * (1 - p.crownDepth().at(1) * depthFactor)));
+		boolean thick = p.thickFrom() != null && age >= p.thickFrom();
+		Builder b = new Builder(definition, seed, trunk(seed, p, top),
+				thick ? Math.min(top - THICK_BELOW_TOP, oldCrownBase + THICK_INTO_CROWN) : -1);
 		b.trunk(top, height);
-		if (p.bole() != null && age >= p.bole().fromAge()) {
-			b.bole(Rng.of(seed, "bole").range(p.bole().height()));
-		}
 		if (p.buttresses() != null && age >= p.buttresses().fromAge()) {
 			RainforestParameters.Buttresses fins = p.buttresses();
 			double t = fins.fromAge() >= 1 ? 1 : (age - fins.fromAge()) / (1 - fins.fromAge());
@@ -227,13 +239,22 @@ final class RainforestGenerator {
 		private final Definition definition;
 		private final long seed;
 		private final int[][] column;
+		/** The columns a thick trunk adds beside the leaning one, toward a quadrant the seed picks. */
+		private final int[][] thickening;
+		/** The last height of the thick trunk, -1 for a 1x1 trunk. */
+		private final int thickTop;
 		/** The trunk's footprint at the ground, for the root fins. */
 		private final List<int[]> base = new ArrayList<>();
 
-		Builder(Definition definition, long seed, int[][] column) {
+		Builder(Definition definition, long seed, int[][] column, int thickTop) {
 			this.definition = definition;
 			this.seed = seed;
 			this.column = column;
+			this.thickTop = thickTop;
+			Rng side = Rng.of(seed, "thick_side");
+			int sx = side.chance(0.5) ? 1 : -1;
+			int sz = side.chance(0.5) ? 1 : -1;
+			this.thickening = new int[][] {{sx, 0}, {0, sz}, {sx, sz}};
 		}
 
 		int[] trunkAt(int y) {
@@ -248,42 +269,40 @@ final class RainforestGenerator {
 				}
 				return;
 			}
-			base.add(trunkAt(0));
+			base.addAll(trunkCells(0));
 			for (int y = 0; y <= top; y++) {
-				int[] cell = trunkAt(y);
-				int[] below = trunkAt(y - 1);
-				if (y > 0 && (cell[0] != below[0] || cell[1] != below[1])) {
-					// A lean step: the log above the old cell, then sideways one axis at a time.
-					log(TreeGenerator.TRUNK, below[0], y, below[1], Orientation.Y, trunkBlocks);
-					log(TreeGenerator.TRUNK, cell[0], y, below[1], Orientation.Y, trunkBlocks);
+				int[] lean = trunkAt(y);
+				int[] leanBelow = trunkAt(y - 1);
+				for (int[] cell : trunkCells(y)) {
+					int bx = cell[0] - lean[0] + leanBelow[0];
+					int bz = cell[1] - lean[1] + leanBelow[1];
+					if (y > 0 && (cell[0] != bx || cell[1] != bz)) {
+						// A lean step: the log above the old cell, then sideways one axis at a time.
+						log(TreeGenerator.TRUNK, bx, y, bz, Orientation.Y, trunkBlocks);
+						log(TreeGenerator.TRUNK, cell[0], y, bz, Orientation.Y, trunkBlocks);
+					}
+					log(TreeGenerator.TRUNK, cell[0], y, cell[1], Orientation.Y, trunkBlocks);
 				}
-				log(TreeGenerator.TRUNK, cell[0], y, cell[1], Orientation.Y, trunkBlocks);
 			}
 		}
 
-		/**
-		 * Flares the foot to 2x2 towards a quadrant the seed picks: the two columns beside the trunk rise
-		 * {@code rise} blocks and one less, the diagonal one two, so the foot falls away outwards like the fins.
-		 */
-		void bole(int rise) {
-			Rng rng = Rng.of(seed, "bole_side");
-			int sx = rng.chance(0.5) ? 1 : -1;
-			int sz = rng.chance(0.5) ? 1 : -1;
-			boolean xTaller = rng.chance(0.5);
-			int[][] columns = {{sx, 0, xTaller ? rise : rise - 1}, {0, sz, xTaller ? rise - 1 : rise}, {sx, sz, 2}};
-			int[] foot = trunkAt(0);
-			for (int[] d : columns) {
-				base.add(new int[] {foot[0] + d[0], foot[1] + d[1]});
-				for (int y = 0; y < Math.min(Math.max(2, d[2]), column.length); y++) {
-					int[] cell = trunkAt(y);
-					log(TreeGenerator.TRUNK, cell[0] + d[0], y, cell[1] + d[1], Orientation.Y, trunkBlocks);
+		/** The trunk's cells at a height: the leaning column and, up to its top, the thick trunk's three more. */
+		private List<int[]> trunkCells(int y) {
+			int[] cell = trunkAt(y);
+			List<int[]> cells = new ArrayList<>();
+			cells.add(cell);
+			if (y <= thickTop) {
+				for (int[] d : thickening) {
+					cells.add(new int[] {cell[0] + d[0], cell[1] + d[1]});
 				}
 			}
+			return cells;
 		}
 
 		/**
 		 * Root fins: plates one block thick, each running straight out from the foot to its own side of the
-		 * compass, falling from their height at the trunk to one block at the tip.
+		 * compass, falling from their height at the trunk to one block at the tip. The first two show small, on
+		 * opposite sides; as {@code grown} goes from 0 to 1 they reach full size and the others join them.
 		 */
 		void buttresses(RainforestParameters.Buttresses fins, double grown) {
 			Rng rng = Rng.of(seed, "buttresses");
@@ -293,11 +312,13 @@ final class RainforestGenerator {
 			for (int[] cell : base) {
 				foot.add(Geometry.key(cell[0], 0, cell[1]));
 			}
-			for (int i = 0; i < count; i++) {
+			int shown = Math.min(count, 2 + (int) Math.floor(grown * (count - 1)));
+			double size = FIN_START + (1 - FIN_START) * grown;
+			for (int i = 0; i < shown; i++) {
 				Rng fin = Rng.of(seed, "fin", i);
-				Face side = AROUND[(turn + (int) Math.round((double) i * AROUND.length / count)) % AROUND.length];
-				int length = (int) Math.max(1, Math.round(fin.range(fins.length()) * grown));
-				int rise = (int) Math.max(1, Math.round(fin.range(fins.height()) * grown));
+				Face side = AROUND[(turn + FIN_ORDER[i]) % AROUND.length];
+				int length = (int) Math.max(1, Math.round(fin.range(fins.length()) * size));
+				int rise = (int) Math.max(1, Math.round(fin.range(fins.height()) * size));
 				// The foot cells that face this side; the seed picks one.
 				List<int[]> starts = new ArrayList<>();
 				for (int[] cell : base) {
@@ -328,28 +349,41 @@ final class RainforestGenerator {
 		/**
 		 * A limb's first log and the points of its path. The first log leaves the trunk sideways at the tier's height
 		 * whatever the limb's slope, and every limb's is placed before any path, so a limb keeps its start as the
-		 * crown above it rises.
+		 * crown above it rises (until the trunk thickens).
 		 */
 		void limbStart(Limb limb) {
-			int[] cell = trunkAt(limb.y);
-			double ox = cell[0] + 0.5;
-			double oz = cell[1] + 0.5;
+			List<int[]> cells = trunkCells(limb.y);
+			double ox = 0;
+			double oz = 0;
+			for (int[] cell : cells) {
+				ox += cell[0] + 0.5;
+				oz += cell[1] + 0.5;
+			}
+			ox /= cells.size();
+			oz /= cells.size();
 			double ux = StrictMath.cos(limb.angle);
 			double uz = StrictMath.sin(limb.angle);
-			// The trunk face nearest the limb's direction that a lean step or the base has not taken.
-			Face side = null;
-			for (Face face : Face.HORIZONTAL) {
-				if (!geometry.occupied(cell[0] + face.dx, limb.y, cell[1] + face.dz) && (side == null
-						|| face.dx * ux + face.dz * uz > side.dx * ux + side.dz * uz)) {
-					side = face;
+			// The free cell beside the trunk furthest along the limb's direction; a lean step or another limb may
+			// have taken some.
+			int[] first = null;
+			double best = Double.NEGATIVE_INFINITY;
+			for (int[] cell : cells) {
+				for (Face face : Face.HORIZONTAL) {
+					int x = cell[0] + face.dx;
+					int z = cell[1] + face.dz;
+					double along = (x + 0.5 - ox) * ux + (z + 0.5 - oz) * uz;
+					if (!geometry.occupied(x, limb.y, z) && along > best) {
+						best = along;
+						first = new int[] {x, z, face.dx};
+					}
 				}
 			}
-			if (side == null) {
+			if (first == null) {
 				// Boxed in by the trunk: the limb keeps its ID and shows nothing.
 				return;
 			}
-			int fx = cell[0] + side.dx;
-			int fz = cell[1] + side.dz;
+			int fx = first[0];
+			int fz = first[1];
 			double[] start = {fx + 0.5, limb.y + 0.5, fz + 0.5};
 			double[] elbow = {ox + ux * limb.reach * ELBOW_OUT, limb.y + 0.5 + (limb.tipY - limb.y) * ELBOW_UP,
 					oz + uz * limb.reach * ELBOW_OUT};
@@ -363,7 +397,7 @@ final class RainforestGenerator {
 				limb.points = new double[][] {start, elbow, tip, second};
 			}
 			if (limb.shows()) {
-				log(limb.id, fx, limb.y, fz, side.dx != 0 ? Orientation.X : Orientation.Z, limb.blocks,
+				log(limb.id, fx, limb.y, fz, first[2] != 0 ? Orientation.X : Orientation.Z, limb.blocks,
 						definition.role("branch"));
 			}
 		}

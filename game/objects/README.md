@@ -20,7 +20,7 @@ through a JSON process. Nothing here places anything in a world.
   and `ReviewProcess` (the NDJSON process).
 - Resources in `src/main/resources/brutalvanilla/objects/`: `roles.json` (the slots
   of each family and their default roles), `definitions/` (one file per
-  species: the conifers, `jungle_tree.json`, `acacia.json`, `mangrove.json`, `mixed_boulder.json`). The build generates `definitions/index.json`, the list of
+  species: the conifers, `jungle_tree.json`, `jungle_understory.json`, `acacia.json`, `mangrove.json`, `mixed_boulder.json`). The build generates `definitions/index.json`, the list of
   the folder's files that `bundled()` reads from the classpath (also inside a jar).
 
 ## Determinism
@@ -169,8 +169,8 @@ fragments.
 |---|---|
 | `growth` | as for the conifer: `[{age, height, radius}]`, height including the top pad, radius of the crown |
 | `trunk.lean` | range: sideways drift per block of height, drawn per seed |
-| `trunk.bole` | optional: `from_age` and `height` (integer range) of the flared 2x2 foot of old giants; without it the trunk stays 1x1 |
-| `buttresses` | optional: root fins from `from_age`, `count`, `length` and `height` (integer ranges), at most one per side |
+| `trunk.thick_from` | optional: the age from which the trunk is 2x2 from the ground to just above the old crown base, where limbs and fins leave from it; without it the trunk stays 1x1 |
+| `buttresses` | optional: root fins from `from_age`, `count`, `length` and `height` (integer ranges), at most one per side; they start as two small fins and grow to the full set at age 1 |
 | `crown.depth` | the crown's share of the height over age, `[[age, share], ...]`; the bole below is bare |
 | `crown.stands` | crown depth factor per stand; `open` is required |
 | `crown.profile` | limb reach factor over where it leaves the trunk, `[[h, factor], ...]` from crown base 0 to top 1 |
@@ -188,7 +188,8 @@ fragments.
 The jungle tree has a tall bare bole under a high, flat crown. Limbs climb
 out, flatten at an elbow and end near the crown top; the pads at their tips,
 at long limbs' elbows and on the trunk top fuse into one canopy. Old trees
-grow root fins and a flared 2x2 foot. `fallen` works as for the conifer.
+grow root fins from mid-life and a 2x2 trunk when old. `jungle_understory.json` is the same shape as data: a slender,
+often leaning 1x1 tree about 10 high with a small loose crown and no fins. `fallen` works as for the conifer.
 
 ### tree / umbrella
 
