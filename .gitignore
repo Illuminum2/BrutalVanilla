@@ -23,6 +23,10 @@ items/*/preview/work/
 items/*/refs/
 items/*/review/*
 !items/*/review/notes.json
+blocks/*/views/
+blocks/*/refs/
+blocks/*/review/*
+!blocks/*/review/notes.json
 game/.gradle/
 game/**/build/
 game/**/run/

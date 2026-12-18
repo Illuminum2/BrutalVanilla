@@ -188,3 +188,6 @@ uses ([palette rule](../style-guide.md#textures)).
 | `parrot_blue.hex` | New | Scarlet macaw flight feathers and tail tip, 5 shades: hue 232° (deep, violet-blue) to 203° (light sky blue), saturation 0.52 to 0.70, lightness 0.16 to 0.60; deeper than `cat_eye_blue` |
 | `parrot_green.hex` | New | Military macaw green (parrot's green coat, the blue-and-yellow macaw's crown), 5 shades: hue 160° (cool, blue-green) to 86° (warm, yellow-green), saturation 0.48 to 0.55, lightness 0.14 to 0.51 |
 | `pig_skin.hex` | New | Domestic pig skin, pink, 7 shades: hue 338° (cool mauve) to 14° (warm), saturation 0.16 to 0.64, lightness 0.22 to 0.80 |
+| `fir_bark.hex` | New | Silver fir bark, grey with a little brown, 6 shades: hue 320° (cool, darkest) to 32° (warm), saturation 0.05 to 0.20, lightness 0.11 to 0.37; greyer than vanilla's spruce bark |
+| `fir_wood.hex` | New | Fir end grain, pale yellow-brown, 6 shades: hue 28° to 39°, saturation 0.34 to 0.41, lightness 0.26 to 0.60 |
+| `fir_needles.hex` | New | Fir needles, deep blue-green to yellow-green, 6 shades: hue 166° (cool) to 94° (warm), saturation 0.26 to 0.32, lightness 0.10 to 0.37 |

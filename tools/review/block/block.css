@@ -1,0 +1,5 @@
+/* The block pipeline's parts of the review page (block/*.js). Loaded after the core's styles (core/review.css,
+   core/editor.css). A block has no animations and no rotation rings: their controls stay hidden. */
+#animrow, #rotation, #inset, #insetshow, #variantpick { display: none !important; }
+.warn { color: var(--danger, #b3261e); font-weight: 600; }
+#faces code { font-size: 12px; }

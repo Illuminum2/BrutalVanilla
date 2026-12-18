@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/leaves",
+  "textures": {
+    "all": "brutalvanilla:block/fir_needles"
+  }
+}

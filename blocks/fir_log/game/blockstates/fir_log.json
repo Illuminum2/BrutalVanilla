@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=x": {
+      "model": "brutalvanilla:block/fir_log",
+      "x": 90,
+      "y": 90
+    },
+    "axis=y": {
+      "model": "brutalvanilla:block/fir_log"
+    },
+    "axis=z": {
+      "model": "brutalvanilla:block/fir_log",
+      "x": 90
+    }
+  }
+}

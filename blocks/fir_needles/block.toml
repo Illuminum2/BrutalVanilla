@@ -1,0 +1,12 @@
+id = "fir_needles"
+name = "Fir needles"
+what = "The leaves of the subalpine fir: dense, dark blue-green needle sprays"
+model = "leaves"
+stage = "texture"
+palettes = ["fir_needles"]
+neighbours = ["spruce_leaves", "spruce_log"]
+authors = ["claude"]
+tools = "texture.py with a coding agent"
+
+[roles]
+needles = "fir_needles"

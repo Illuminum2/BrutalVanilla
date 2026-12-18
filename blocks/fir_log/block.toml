@@ -1,0 +1,13 @@
+id = "fir_log"
+name = "Fir log"
+what = "The trunk of the subalpine fir: grey bark in narrow plates, pale end grain"
+model = "cube_column"
+stage = "texture"
+palettes = ["fir_bark", "fir_wood"]
+neighbours = ["spruce_log", "stone"]
+authors = ["claude"]
+tools = "texture.py with a coding agent"
+
+[roles]
+bark = "fir_bark"   # the side and the rim of the end
+wood = "fir_wood"   # the end grain

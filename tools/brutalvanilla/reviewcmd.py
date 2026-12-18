@@ -8,6 +8,7 @@ from urllib.parse import urlencode
 from PIL import Image
 
 from . import animate, bbmodel, camera, check, gait, items, measure, play, preview, review
+from .blockreview import BlockApp
 from .build import BuildError
 
 WAIT_MINUTES = 1.5            # under the two minutes after which agent shells (Claude Code's) stop a command
@@ -205,7 +206,7 @@ def cmd_review(args) -> int:
             sys.exit(str(e))
         return 0
     try:
-        app = review.App(args.root, args.mob, args.model)
+        app = (BlockApp if review.is_block(_folder(args.root, args.mob)) else review.App)(args.root, args.mob, args.model)
     except ValueError as e:
         sys.exit(str(e))
     server = review.serve(app, args.port) if args.port is not None else review.serve_free(app)

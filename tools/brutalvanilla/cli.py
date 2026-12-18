@@ -8,7 +8,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-from . import bbmodel, bbwrite, build, check, drops, geometry, items, joints, meat, play, preview, refs, render, review, reviewcmd, sprite, texture, workflow
+from . import bbmodel, blocks, bbwrite, build, check, drops, geometry, items, joints, meat, play, preview, refs, render, review, reviewcmd, sprite, texture, workflow
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -27,12 +27,13 @@ def _load(root: Path, mob_id: str):
 def cmd_check(args) -> int:
     if sum((args.all, args.drops, bool(args.mob))) != 1:
         sys.exit("give one id, --all, or --drops")
-    ids, item_ids = [], []
+    ids, item_ids, block_ids = [], [], []
     if args.all:
         ids = check.mob_ids(args.root)
         item_ids = items.item_ids(args.root)
+        block_ids = blocks.block_ids(args.root)
     elif args.mob:
-        (item_ids if _is_item(args.root, args.mob) else ids).append(args.mob)
+        (block_ids if _is_block(args.root, args.mob) else item_ids if _is_item(args.root, args.mob) else ids).append(args.mob)
     problems, warnings = [], []
     for mob_id in ids:
         if args.all:
@@ -42,11 +43,15 @@ def cmd_check(args) -> int:
         if args.all:
             print(f"Checking item {item_id}", flush=True)
         problems += items.check_item(args.root, item_id, warnings)
+    for block_id in block_ids:
+        if args.all:
+            print(f"Checking block {block_id}", flush=True)
+        problems += blocks.check_block(args.root, block_id, warnings)
     if args.all or args.drops:
         problems += drops.check_drops(args.root, warnings)
     for line in problems + [f"warning: {w}" for w in dict.fromkeys(warnings)]:
         print(line)
-    checked = " and ".join(f"{len(n)} {what}(s)" for n, what in ((ids, "mob"), (item_ids, "item")) if n) or ("drop table" if args.drops else "0 mob(s)")
+    checked = " and ".join(f"{len(n)} {what}(s)" for n, what in ((ids, "mob"), (item_ids, "item"), (block_ids, "block")) if n) or ("drop table" if args.drops else "0 mob(s)")
     print(f"{len(problems)} problem(s) in {checked}" + (f"; {len(set(warnings))} warning(s)" if warnings else ""))
     return 1 if problems else 0
 
@@ -54,6 +59,24 @@ def cmd_check(args) -> int:
 def _is_item(root: Path, asset_id: str) -> bool:
     """Whether the id is an item's (a folder in items/) and not a mob's."""
     return (root / items.FOLDER / asset_id).is_dir() and not (root / "mobs" / asset_id).is_dir()
+
+
+def _is_block(root: Path, asset_id: str) -> bool:
+    """Whether the id is a block's (a folder in blocks/) and neither a mob's nor an item's."""
+    return (root / blocks.FOLDER / asset_id).is_dir() and not (root / "mobs" / asset_id).is_dir() \
+        and not (root / items.FOLDER / asset_id).is_dir()
+
+
+def _build_block(args) -> int:
+    if args.form or args.variant or args.out or args.compare or args.set:
+        sys.exit("a block's build takes no options")
+    try:
+        done = blocks.build_block(args.root, args.mob)
+    except (build.BuildError, sprite.SpriteError, ValueError) as e:
+        sys.exit(str(e))
+    for path, written in done:
+        print(f"{'wrote' if written else 'unchanged'} {path.relative_to(args.root).as_posix()}")
+    return 0
 
 
 def _build_item(args) -> int:
@@ -165,6 +188,8 @@ def cmd_joints(args) -> int:
 
 
 def cmd_build(args) -> int:
+    if _is_block(args.root, args.mob):
+        return _build_block(args)
     if _is_item(args.root, args.mob):
         return _build_item(args)
     if args.set:

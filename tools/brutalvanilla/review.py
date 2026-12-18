@@ -70,7 +70,7 @@ from urllib.parse import parse_qs, urlsplit
 import numpy as np
 from PIL import Image
 
-from . import bbmodel, camera, check, geometry, items, play, preview, render, sketch, sprite, vanilla
+from . import bbmodel, blocks, camera, check, geometry, items, play, preview, render, sketch, sprite, vanilla
 
 MOB_ID = re.compile(r"^[a-z][a-z0-9]*(_[a-z0-9]+)*$")
 MODEL_FILE = re.compile(r"^[a-z0-9_]+\.bbmodel$")
@@ -128,28 +128,43 @@ def is_item(folder: Path) -> bool:
     return Path(folder).parent.name == items.FOLDER
 
 
+def is_block(folder: Path) -> bool:
+    """Whether the folder is a block's (blocks/<id>/)."""
+    return Path(folder).parent.name == blocks.FOLDER
+
+
+def card_file(folder: Path) -> str:
+    return blocks.CARD if is_block(folder) else items.CARD if is_item(folder) else "mob.toml"
+
+
 def asset_folder(root: Path, asset_id: str) -> Path:
-    """The folder of a mob or, if there is no such mob, of an item; ValueError if the id is neither."""
+    """The folder of a mob or, if there is no such mob, of an item or a block; ValueError if the id is none."""
     try:
         return mob_folder(root, asset_id)
     except ValueError:
-        folder = Path(root) / items.FOLDER / str(asset_id)
-        if isinstance(asset_id, str) and MOB_ID.match(asset_id) and folder.is_dir():
-            return folder
+        for kind in (items.FOLDER, blocks.FOLDER):
+            folder = Path(root) / kind / str(asset_id)
+            if isinstance(asset_id, str) and MOB_ID.match(asset_id) and folder.is_dir():
+                return folder
         raise
 
 
 def stages_of(folder: Path) -> tuple:
-    """The stages the asset goes through: a mob's four, an item's concept and its parts."""
+    """The stages the asset goes through: a mob's four, an item's concept and its parts, a block's three."""
+    if is_block(folder):
+        return blocks.STAGES
     return tuple(items.stages(read_card(folder))) if is_item(folder) else STAGES
 
 
 def concept_files(folder: Path) -> tuple:
-    return ("concept.md", "idea.md") if is_item(folder) else CONCEPT_FILES
+    return ("concept.md", "idea.md") if is_item(folder) or is_block(folder) else CONCEPT_FILES
 
 
 def model_folder(folder: Path) -> Path:
-    """Where the asset's models lie: a mob's in its folder, an item's held models in held/ (items.HELD_FOLDER)."""
+    """Where the asset's models lie: a mob's in its folder, an item's held models in held/ (items.HELD_FOLDER), a
+    block's views in views/ (blocks.VIEWS_FOLDER)."""
+    if is_block(folder):
+        return folder / blocks.VIEWS_FOLDER
     return folder / items.HELD_FOLDER if is_item(folder) else folder
 
 
@@ -166,7 +181,7 @@ def mob_folder(root: Path, mob_id: str) -> Path:
 def read_card(folder: Path) -> dict:
     """The card, or {} if it is missing or cannot be read."""
     try:
-        return tomllib.loads((folder / (items.CARD if is_item(folder) else "mob.toml")).read_text(encoding="utf-8"))
+        return tomllib.loads((folder / card_file(folder)).read_text(encoding="utf-8"))
     except (OSError, tomllib.TOMLDecodeError):
         return {}
 
@@ -199,6 +214,8 @@ def coat_names(folder: Path) -> list:
 def model_names(folder: Path) -> list:
     """Every model file the card asks for: <id>.bbmodel, then <id>_<form>.bbmodel per form and
     <id>_<variant>.bbmodel per old variant."""
+    if is_block(folder):                                 # a block's views (blocks.views)
+        return [f"{view}.bbmodel" for view in blocks.views(read_card(folder))]
     if is_item(folder):                                  # an item's held models, one per member
         return [f"{member}.bbmodel" for member in items.members(read_card(folder), folder.name)]
     return [f"{folder.name}.bbmodel"] + [f"{folder.name}_{v}.bbmodel" for v in form_names(folder) + variant_names(folder)]
@@ -1632,7 +1649,7 @@ class App:
         self.mob_id = mob_id
         self.folder = asset_folder(self.root, mob_id)
         self.item = is_item(self.folder)
-        card = items.CARD if self.item else "mob.toml"
+        card = card_file(self.folder)
         if not (self.folder / card).is_file():
             raise ValueError(f"{self.folder.parent.name}/{mob_id}/ has no {card}; claim it first")
         if self.item:
@@ -2255,7 +2272,7 @@ class App:
                 stage = done["detour"]["stage"]
             if kind in ("stage_ok", "ship") and done["detour"] is not None:
                 raise ValueError(f"stage {done['detour']['stage']!r} is reopened; confirm it first")
-            variants = [] if self.item else wanted_looks(self.folder)[1:]
+            variants = [] if self.item or is_block(self.folder) else wanted_looks(self.folder)[1:]
             if kind == "ship" and variants and not done["shipped"]:
                 # with forms or coats, the animated stage is approved first; Ship then approves them with it
                 if STAGES[-1] not in done["approved"]:
