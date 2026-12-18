@@ -53,8 +53,9 @@ public final class GroundRoutine {
 	private final Random random;
 	/** The feed it chose last. */
 	private GroundPlan.Feed feed;
-	/** The height it lay down at. */
+	/** The height it lay down at, and its age then. */
 	private double restY;
+	private int restTick;
 	private double hunger;
 	private double tired;
 	private int nextChoice;
@@ -238,6 +239,7 @@ public final class GroundRoutine {
 				reason = "hungry on " + feed.source().name();
 			} else if (choice == plan.rest().action()) {
 				restY = mob.getY();
+				restTick = mob.tickCount;
 				reason = "tired at rest time";
 			} else {
 				reason = "pastime due while idle";
@@ -259,8 +261,9 @@ public final class GroundRoutine {
 	private void continueAction(boolean night) {
 		boolean feeding = current == feed.action();
 		boolean sleeping = current == plan.rest().action();
-		if (sleeping && fell() && (mob.isHeld() || plan.rest().hurry())) {
-			reason = "fell from its rest";
+		String disturbed = sleeping ? disturbed() : null;
+		if (disturbed != null && (mob.isHeld() || plan.rest().hurry())) {
+			reason = disturbed;
 			leave(plan.rest().hurry(), MobAnimation.DEFAULT_HURRY);
 			return;
 		}
@@ -642,6 +645,19 @@ public final class GroundRoutine {
 	 */
 	private boolean fell() {
 		return mob.getY() < restY - mob.maxUpStep();
+	}
+
+	/**
+	 * What gets it up from its rest by its plan's {@code wake}, null for nothing: a fall, or a hit since it lay down
+	 * while its plan's threat responses are deferred (#385). With them {@link #think} wakes it, as it then answers.
+	 */
+	private @Nullable String disturbed() {
+		if (fell()) {
+			return "fell from its rest";
+		}
+		LivingEntity attacker = mob.getLastHurtByMob();
+		return plan.threats() == null && attacker != null && mob.getLastHurtByMobTimestamp() >= restTick
+				? "woken: hit by " + EntityType.getKey(attacker.getType()).getPath() : null;
 	}
 
 	/** Why it may not rest where it stands, null where it may. */

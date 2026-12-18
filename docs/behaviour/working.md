@@ -117,7 +117,9 @@ in 10 seconds. A sleeper gets up by its `wake` once fear passes
 `wake_above`, or when it is hit. `behaviour` and `reason` in the review
 state say which response runs and why. A mob whose plan has a threat
 behaviour the routine cannot run keeps all of them deferred, and
-`tools/ground_plan.py` names the keys they wait for.
+`tools/ground_plan.py` names the keys they wait for. A hit still gets it
+up from its sleep by its `wake` (#385), but it answers the hit with
+nothing else and lies down again while it is tired.
 
 A response hurries out the action it interrupts. An alert gives it 0.6 s,
 so a grazer that only starts to watch does not snap its head up. This
