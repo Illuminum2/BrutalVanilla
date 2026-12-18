@@ -44,8 +44,10 @@ class GroundPlanTests(unittest.TestCase):
         for mob, behaviour, changes, text in [
             ("cattle", "graze", {"source": "browse"}, "graze.source: browse needs one"),                # not in its diet
             ("moose", "graze", {"source": "water_plants"}, "graze.source: water_plants only in shallows"),
-            ("cattle", "sleep", {"at": "den"}, "sleep.at: den is in burrow"),
-            ("cattle", "sleep", {"at": "roost"}, "sleep.at: roost is in perch"),
+            ("cattle", "sleep", {"at": "den"}, "sleep.at: den is in burrow, not one of its zones"),
+            ("cattle", "sleep", {"at": "burrow"}, "sleep.at: burrow is in burrow, not one of its zones"),
+            ("cattle", "sleep", {"at": "roost"}, "sleep.at: roost is in perch, where the ground routine never goes"),
+            ("alpine_marmot", "sleep", {"at": "roost"}, "sleep.at: roost is in perch, where the ground routine never goes"),
             ("cattle", "sleep", {"at": "ledge"}, "sleep.at: ledge is in cliff, not one of its zones"),   # cliff is walked
         ]:
             with self.subTest(text=text), self.assertRaisesRegex(ValueError, f"{mob}/behaviour.toml behaviours.{text}"):
@@ -60,6 +62,50 @@ class GroundPlanTests(unittest.TestCase):
         with patch.object(bc, "load_toml", lambda p: changed if p == plan else load(p)), \
                 self.assertRaisesRegex(ValueError, "cattle/behaviour.toml behaviours.graze.source: lichen only in cliff, none"):
             ground_plan.compile_plan(ROOT, "cattle")
+
+    def test_a_burrow_or_den_is_slept_at_in_view_of_its_entrance(self):
+        """Owner, #375: the lab animal sleeps visibly at the marked entrance, and that stands for the burrow zone."""
+        for place in ("burrow", "den"):
+            with self.subTest(place=place):
+                routines, deferred = self.compiled_with("alpine_marmot", "sleep", {"at": place})
+                self.assertIn(f'new GroundRestPlace("{place}", "burrow")', routines["rest"])
+                self.assertIn(f"sleep.at (sleeps visibly at the entrance of a {place} it stands at; "
+                              "going to it and inside waits)", deferred)
+
+    def test_food_in_a_burrow_stays_refused(self):
+        plan = ROOT / "mobs/alpine_marmot/behaviour.toml"
+        load = bc.load_toml
+        changed = load(plan)
+        changed["diet"][0]["where"] = ["burrow"]
+        vocab = bc.Vocab(ROOT)
+        vocab.sources["grass"]["where"] = ["ground", "burrow"]
+        with patch.object(bc, "load_toml", lambda p: changed if p == plan else load(p)), \
+                patch.object(bc, "Vocab", lambda root: vocab), \
+                self.assertRaisesRegex(ValueError, "behaviours.feed.source: grass only in burrow, where the ground"):
+            ground_plan.compile_plan(ROOT, "alpine_marmot")
+
+    def test_home_and_the_feeding_range_are_deferred_by_their_keys(self):
+        """wander.range runs round the spawn point, which is no return to the burrow; a feed has no radius at all."""
+        routines, deferred = ground_plan.compile_plan(ROOT, "european_rabbit")
+        self.assertEqual('new Wander("wander", "walk", 0.4F, 20)', routines["wander"])
+        self.assertIn("wander.home (going back to its burrow waits; wander only keeps near its spawn point)", deferred)
+        self.assertIn("feed.home (going back to its burrow waits; wander only keeps near its spawn point)", deferred)
+        self.assertIn("feed.range (feeds where it stands; keeping within 16 blocks of home waits)", deferred)
+        _, deferred = ground_plan.compile_plan(ROOT, "cattle")
+        self.assertFalse([d for d in deferred if ".home" in d or ".range" in d])
+
+    def test_broken_home_or_range_names_the_key(self):
+        for behaviour, changes, key in [
+            ("feed", {"range": -1}, "feed.range"),
+            ("feed", {"range": [8, 16]}, "feed.range"),
+            ("feed", {"range": "far"}, "feed.range"),
+            ("wander", {"range": 0}, "wander.range"),
+            ("feed", {"home": "nowhere"}, "feed.home"),
+            ("wander", {"home": "nowhere"}, "wander.home"),
+        ]:
+            with self.subTest(key=key, changes=changes), \
+                    self.assertRaisesRegex(ValueError, f"european_rabbit/behaviour.toml behaviours.{key}: "):
+                self.compiled_with("european_rabbit", behaviour, changes)
 
     def test_competing_feeds_still_reject_the_plan(self):
         """Nobody has decided which of two feeds wins, so a moose is not run on the first one alone."""

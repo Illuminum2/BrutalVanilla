@@ -14,6 +14,8 @@ import behaviour_check as bc
 THREAT = ("alert", "warn", "defend", "flee")
 # The zones a ground gait walks in (style/places.toml); the routine waits out water and never climbs, digs or flies.
 WALKED = {"ground", "cliff"}
+# Where it may rest: in the lab it sleeps visibly at a marked burrow or den entrance, for the burrow zone (owner, #375).
+RESTED = WALKED | {"burrow"}
 FLEE_KEYS = {"template", "starts", "move", "distance", "time", "sends"}
 FLEE_STARTS = {"threat_within", "hurt"}
 # A feed that waits for one of these is deferred while a plain hunger feed runs (owner, #375).
@@ -124,9 +126,13 @@ def compile_plan(root, mob):
 
     def rest_place(place):
         zone = vocab.places[place]["zone"]
-        require(zone in WALKED, "at", f"{place} is in {zone}, where the ground routine never goes")
+        require(zone in RESTED, "at", f"{place} is in {zone}, where the ground routine never goes")
         require(zone in reach, "at", f"{place} is in {zone}, not one of its zones (profile.zones)")
         return f"new GroundRestPlace({quote(place)}, {quote(zone)})"
+
+    def defer_home():
+        if "home" in b:
+            deferred.append(f"{name}.home (going back to its {b['home']} waits; wander only keeps near its spawn point)")
 
     def speed(gait, field):
         value = plan["profile"]["moves"].get("ground", {}).get(gait, 0)
@@ -214,15 +220,16 @@ def compile_plan(root, mob):
         starts = b.get("starts", {})
         common = ["template", "starts"]
         if kind == "wander":
-            only(b, common + ["move", "range"])
+            only(b, common + ["move", "home", "range"])
             only(b["move"], ["gait"], "move.")
             require(starts == {"idle": True}, "starts", "expected idle")
             gait = b["move"]["gait"]
             radius = b.get("range", defaults["range"])
             require(isinstance(radius, (int, float)) and 0 < radius < math.inf, "range", "expected a positive radius")
             value = f"new Wander({quote(name)}, {quote(gait)}, {speed(gait, 'move.gait')}, {radius})"
+            defer_home()
         elif kind == "feed":
-            only(b, common + ["source", "feed", "move", "hold"])
+            only(b, common + ["source", "feed", "move", "hold", "home", "range"])
             eaten = food(b["source"])
             require(set(starts) == {"hunger_above"}, "starts", "expected hunger_above")
             only(b.get("move", {}), ["gait"], "move.")
@@ -234,11 +241,17 @@ def compile_plan(root, mob):
             value = f"new Feed({action('feed', 'hold', ['gait'])}, {starts['hunger_above']}, {step}, {eaten})"
             if b["source"] != "grass":
                 deferred.append(f"{name}.source (eats {b['source']} it stands at; going to it waits)")
+            defer_home()
+            if "range" in b:
+                blocks = positive(b["range"], "range")
+                deferred.append(f"{name}.range (feeds where it stands; keeping within {blocks} blocks of home waits)")
         elif kind == "rest":
             only(b, common + ["lie", "hold", "wake", "wake_above", "at"])
             place = rest_place(b["at"]) if "at" in b else "GroundRestPlace.ANYWHERE"
             if "at" in b:
-                deferred.append(f"{name}.at (rests at a {b['at']} it stands at; going to it waits)")
+                deferred.append(f"{name}.at (sleeps visibly at the entrance of a {b['at']} it stands at; going to it and inside waits)"
+                                if vocab.places[b["at"]]["zone"] == "burrow" else
+                                f"{name}.at (rests at a {b['at']} it stands at; going to it waits)")
             tests = starts.get("all", [starts])
             require("all" not in starts or set(starts) == {"all"}, "starts", "expected a single all group")
             conditions = {k: v for t in tests for k, v in t.items()}
