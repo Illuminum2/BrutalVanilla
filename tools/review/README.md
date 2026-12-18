@@ -114,8 +114,15 @@ library in `game/` (trees, boulders): a grid of objects generated from
 fresh seeds, Regenerate for a new batch, a click to replay one object
 from its retained inputs (definition, seed, age, environment) and see
 whether the replay equals its grid entry, its seed, age and revision,
-and a blocks panel with one cube per material role. Blocks are coloured
+and a blocks panel with one cube per material role, its name and colour
+beside it. The age slider runs from 0 to 1 with the named ages (shoot,
+young, mature, old) under it; once it rests it asks for the same seeds
+at the new age (`/api/batch` with `seeds` in place of `count`), so the
+same trees grow, and `?age=0.25` opens the page at an age. Each object
+stands on a plate at y = 0 with a line per block and an arrow to the
+north, and a corner gizmo shows north, east and up. Blocks are coloured
 by role (`objects/roles.js`, which has room for a texture path per role).
+Without WebGL 2 the grid says so in place of the objects.
 It shares no module with the core: its own entry (`main.js`), texts
 (`texts.js`, English and German, the same remembered language) and
 WebGL view (`view.js`, one canvas behind a grid of cells).
