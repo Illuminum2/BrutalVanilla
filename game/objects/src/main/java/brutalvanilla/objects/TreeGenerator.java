@@ -21,13 +21,13 @@ final class TreeGenerator {
 
 	private static final double TAU = 2 * Math.PI;
 	/** How far a tier's rotation strays from half a slot past the tier below, in slots. */
-	private static final double STAGGER = 0.2;
+	private static final double STAGGER = 0.1;
 	/** How far a bough strays from its slot's angle, in slots. */
-	private static final double JITTER = 0.15;
+	private static final double JITTER = 0.05;
 	/** Half a fan's width where it is narrow: one block straight out, a stair of two on a diagonal. */
 	private static final double NARROW = 0.75;
-	/** Fans at least this long widen in the middle and may lift their tip. */
-	private static final int LONG = 3;
+	/** Fans at least this long may lift their tip. */
+	private static final double LONG = 2.5;
 
 	private TreeGenerator() {
 	}
@@ -35,8 +35,10 @@ final class TreeGenerator {
 	static GeneratedObject generate(Definition definition, ConiferParameters p, GenerationRequest request,
 			double age) {
 		long seed = request.seed();
-		int height = (int) Math.max(1, Math.round(p.height().at(age)));
-		double radius = p.radius().at(age);
+		Rng proportions = Rng.of(seed, "proportions");
+		double radius = p.radius().at(age) * proportions.range(0.9, 1.08);
+		double heightScale = proportions.range(0.86, 1.14);
+		int height = (int) Math.max(1, Math.round(p.height().at(age) * heightScale));
 		int clearance = clearance(p, stand(p, request), age);
 		String needles = definition.role("needles");
 
@@ -57,22 +59,34 @@ final class TreeGenerator {
 		branches.add(new Branch(TRUNK, null, List.copyOf(trunk)));
 
 		double rotation = Rng.of(seed, "rotation").nextDouble() * TAU;
+		int nextWide = 1;
 		int y = p.clearance().get(ConiferParameters.OPEN);
 		for (int tier = 0; y <= trunkTop; tier++) {
 			Rng tierRng = Rng.of(seed, "tier", tier);
 			int boughs = tierRng.range(p.perTier());
 			int spacing = tierRng.range(p.tierSpacing());
 			rotation += (0.5 + tierRng.range(-STAGGER, STAGGER)) * TAU / boughs;
+			boolean wide = tier == nextWide;
+			if (wide) {
+				nextWide += tier == 1 ? 2 : tierRng.range(2, 3);
+			}
 			if (y >= clearance) {
 				double crown = (double) (y - clearance) / Math.max(1, height - 1 - clearance);
 				double local = radius * p.profile().at(crown);
+				// Short fans between the broad ones keep the trunk covered without closing the outer gaps.
+				if (y == trunkTop) {
+					// Only the four roots touch the leader, leaving its corners open.
+					local = 0;
+				} else if (!wide) {
+					local *= nextWide - tier == 2 ? 0.8 : tierRng.range(0.55, 0.65);
+				}
 				List<Bough> tierBoughs = new ArrayList<>();
 				for (int slot = 0; slot < boughs; slot++) {
 					Rng boughRng = Rng.of(seed, "bough", tier, slot);
 					double reach = boughRng.range(p.reach());
 					double angle = rotation + (slot + boughRng.range(-JITTER, JITTER)) * TAU / boughs;
 					boolean lift = boughRng.chance(p.liftChance());
-					int length = radius < 0.5 ? 0 : (int) Math.max(1, Math.round(reach * local));
+					double length = radius < 0.5 ? 0 : reach * local + 0.5;
 					tierBoughs.add(new Bough("b" + tier + "." + slot, angle, length, lift,
 							(p.maxWidth() - 1) / 2.0 + 0.25));
 				}
@@ -116,14 +130,11 @@ final class TreeGenerator {
 	}
 
 	/**
-	 * One tier's flat needle fans at height {@code y}, each out from the trunk along its bough's angle: first every
-	 * bough's spine, one block across (a stair of two on a diagonal) and a single block at the tip, then the widening
-	 * in the middle of long fans, which keeps a gap to the other fans of the tier so wedges of air stay between them.
+	 * Grow all spines before widening the fans so a neighbour cannot take a bough's centre line.
 	 * Each of the four blocks beside the trunk starts the bough nearest in angle, so every block has a face-connected
 	 * path through its own fan to the trunk. A bough that gets none of them keeps its identity but shows nothing.
 	 */
 	private static void addTier(Geometry geometry, ConiferParameters p, int y, List<Bough> boughs, String role) {
-		Map<Long, Bough> owners = new HashMap<>();
 		Map<Bough, List<int[]>> roots = new HashMap<>();
 		for (Face face : Face.HORIZONTAL) {
 			Bough nearest = null;
@@ -140,7 +151,7 @@ final class TreeGenerator {
 			}
 		}
 		for (Bough bough : boughs) {
-			grow(geometry, owners, bough, roots.getOrDefault(bough, List.of()), y, role, false);
+			grow(geometry, bough, roots.getOrDefault(bough, List.of()), y, role, false);
 		}
 		for (Bough bough : boughs) {
 			List<int[]> cells = new ArrayList<>();
@@ -148,7 +159,7 @@ final class TreeGenerator {
 				Block block = geometry.block(index);
 				cells.add(new int[] {block.x(), block.z()});
 			}
-			grow(geometry, owners, bough, cells, y, role, true);
+			grow(geometry, bough, cells, y, role, true);
 		}
 		for (Bough bough : boughs) {
 			if (bough.lift && bough.length >= LONG && !bough.blocks.isEmpty()) {
@@ -168,11 +179,8 @@ final class TreeGenerator {
 	}
 
 	/**
-	 * Grows {@code bough} from {@code starts} through free cells of its spine or, when {@code widening}, of its wide
-	 * part, where a cell beside another bough's fan stays empty.
-	 */
-	private static void grow(Geometry geometry, Map<Long, Bough> owners, Bough bough, List<int[]> starts, int y,
-			String role, boolean widening) {
+	 * Grow from the trunk faces first, then from the spine through the rest of the fan. */
+	private static void grow(Geometry geometry, Bough bough, List<int[]> starts, int y, String role, boolean widening) {
 		ArrayDeque<int[]> open = new ArrayDeque<>();
 		Set<Long> seen = new HashSet<>();
 		for (int[] start : starts) {
@@ -180,7 +188,7 @@ final class TreeGenerator {
 			if (widening) {
 				open.add(start);
 			} else if (!geometry.occupied(start[0], y, start[1])) {
-				place(geometry, owners, bough, start, y, role);
+				place(geometry, bough, start, y, role);
 				open.add(start);
 			}
 		}
@@ -191,29 +199,16 @@ final class TreeGenerator {
 				if (!seen.add(Geometry.key(next[0], 0, next[1])) || geometry.occupied(next[0], y, next[1])) {
 					continue;
 				}
-				boolean fits = widening ? bough.wide(next[0], next[1]) && !besideOther(owners, bough, next)
-						: bough.spine(next[0], next[1]);
-				if (fits) {
-					place(geometry, owners, bough, next, y, role);
+				if (bough.fits(next[0], next[1], widening ? bough.wide : NARROW)) {
+					place(geometry, bough, next, y, role);
 					open.add(next);
 				}
 			}
 		}
 	}
 
-	private static void place(Geometry geometry, Map<Long, Bough> owners, Bough bough, int[] cell, int y, String role) {
+	private static void place(Geometry geometry, Bough bough, int[] cell, int y, String role) {
 		bough.blocks.add(geometry.add(cell[0], y, cell[1], role, Orientation.NONE, bough.id, null));
-		owners.put(Geometry.key(cell[0], 0, cell[1]), bough);
-	}
-
-	private static boolean besideOther(Map<Long, Bough> owners, Bough bough, int[] cell) {
-		for (Face face : Face.HORIZONTAL) {
-			Bough other = owners.get(Geometry.key(cell[0] + face.dx, 0, cell[1] + face.dz));
-			if (other != null && other != bough) {
-				return true;
-			}
-		}
-		return false;
 	}
 
 	/** The angle between two directions, in [0, pi]. */
@@ -221,15 +216,10 @@ final class TreeGenerator {
 		return Math.abs(Math.IEEEremainder(a - b, TAU));
 	}
 
-	/**
-	 * One bough of a tier and the cells its fan may fill, by their distance along the bough and across it: the spine is
-	 * one block across ({@link #NARROW}) and a single block at the tip; a long fan widens to {@code wide} on either side
-	 * in the middle.
-	 */
 	private static final class Bough {
 		final String id;
 		final double angle;
-		final int length;
+		final double length;
 		final boolean lift;
 		final double wide;
 		/** Its block indices as they are placed. */
@@ -237,7 +227,7 @@ final class TreeGenerator {
 		private final double ux;
 		private final double uz;
 
-		Bough(String id, double angle, int length, boolean lift, double wide) {
+		Bough(String id, double angle, double length, boolean lift, double wide) {
 			this.id = id;
 			this.angle = angle;
 			this.length = length;
@@ -255,18 +245,10 @@ final class TreeGenerator {
 			return Math.abs(z * ux - x * uz);
 		}
 
-		boolean spine(int x, int z) {
-			double along = along(x, z);
-			if (along <= 0.5 || along > length + 0.5) {
-				return false;
-			}
-			boolean tip = along > 1.5 && along > length - 0.5;
-			return across(x, z) <= (tip ? 0.5 : NARROW);
-		}
-
-		boolean wide(int x, int z) {
-			double along = along(x, z);
-			return length >= LONG && along >= 1.5 && along <= length - 0.5 && across(x, z) <= wide;
+		boolean fits(int x, int z, double halfWidth) {
+			// Leave all four trunk faces to their assigned boughs.
+			return Math.abs(x) + Math.abs(z) > 1 && x * x + z * z <= length * length
+					&& along(x, z) > 0 && across(x, z) <= halfWidth;
 		}
 	}
 }

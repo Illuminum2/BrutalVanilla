@@ -6,7 +6,7 @@ package brutalvanilla.objects;
  */
 public final class Generator {
 	/** The generation revision: raised whenever the same inputs give different geometry. */
-	public static final int REVISION = 1;
+	public static final int REVISION = 2;
 
 	private final Definitions definitions;
 
