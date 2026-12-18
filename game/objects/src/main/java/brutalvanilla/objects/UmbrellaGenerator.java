@@ -5,21 +5,27 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Umbrella trees ({@code tree}, {@code umbrella}): a leaning trunk that forks into a few limbs, each carrying a flat
- * plate of leaves at its end. The old tree's skeleton is drawn once per seed, and a younger tree shows the part of it
- * below its height, so growing keeps the trunk and every limb; the plates sit on the grown tips.
+ * Umbrella trees ({@code tree}, {@code umbrella}): a short leaning trunk forks low into limbs that fan up and out
+ * under one thin, nearly round disc of leaves. The old tree's skeleton is drawn once per seed, and a younger tree shows
+ * the part of it below its height, so growing keeps the trunk and every limb; the disc is laid over the grown tips.
  */
 final class UmbrellaGenerator {
 	/** How far a limb strays from its slot's angle, in slots. */
 	private static final double JITTER = 0.15;
-	/** How far along its limb a spur leaves it. */
-	private static final double SPUR_AT = 0.55;
-	/** A spur's turn away from its limb, in radians. */
-	private static final double SPUR_TURN = 0.9;
-	/** A spur's reach and plate as fractions of its limb's. */
-	private static final double SPUR_SCALE = 0.45;
-	/** Blocks a spur climbs. */
-	private static final int SPUR_RISE = 2;
+	/** Where a twig ends, as a share of the old disc radius from the fork. */
+	private static final double TWIG_REACH = 0.7;
+	/** A twig's turn from its limb towards the next limb, as a share of half the gap between them. */
+	private static final double TWIG_TURN = 0.75;
+	/** Blocks the disc reaches past the mean distance of the grown tips from its centre. */
+	private static final double MARGIN = 1.5;
+	/** The disc radius from which the disc is two layers thick. */
+	private static final double TWO_LAYERS_FROM = 2.5;
+	/** The disc radius from which the disc rises by a block towards the middle. */
+	private static final double RISE_FROM = 4;
+	/** The share of the disc radius that rises in an untilted disc. */
+	private static final double RISE = 0.45;
+	/** The disc radius at which its bays reach their full depth and leaves begin to hang from its rim. */
+	private static final double FULL_BAYS_FROM = 6;
 
 	private UmbrellaGenerator() {
 	}
@@ -32,10 +38,12 @@ final class UmbrellaGenerator {
 		double heightScale = proportions.range(0.9, 1.12);
 		double radiusScale = proportions.range(0.9, 1.1);
 		int height = (int) Math.max(1, Math.round(p.height().at(age) * heightScale));
-		int oldHeight = (int) Math.max(3, Math.round(p.height().at(1) * heightScale));
-		double radius = p.radius().at(age) * radiusScale;
-		// The highest log; the plate on it reaches one block higher.
-		int front = height - 2;
+		int oldHeight = (int) Math.max(4, Math.round(p.height().at(1) * heightScale));
+		double radius = p.radius().at(age) * radiusScale * standReach;
+		double oldRadius = p.radius().at(1) * radiusScale * standReach;
+		// The disc's underside rests on the highest log, and its middle reaches the top of the tree.
+		int front = height - layers(radius) - 1;
+		int oldFront = oldHeight - layers(oldRadius) - 1;
 
 		Geometry geometry = new Geometry();
 		String wood = definition.role("trunk");
@@ -52,17 +60,15 @@ final class UmbrellaGenerator {
 		Rng trunkRng = Rng.of(seed, "trunk");
 		double leanAngle = trunkRng.nextDouble() * TreeGenerator.TAU;
 		double lean = trunkRng.range(p.lean());
-		int fork = (int) Math.clamp(Math.round(oldHeight * trunkRng.range(p.fork())), 1, oldHeight - 3);
+		int fork = (int) Math.clamp(Math.round(oldHeight * trunkRng.range(p.fork())), 1, Math.max(1, oldFront - 2));
 		List<int[]> trunkPath = trunk(lean, leanAngle, fork);
 		int[] forkCell = trunkPath.getLast();
-
-		List<Limb> limbs = limbs(p, seed, forkCell, oldHeight - 2, radiusScale * p.radius().at(1) * standReach,
-				age >= p.spurAge());
+		List<Limb> limbs = limbs(p, seed, forkCell, oldFront, oldRadius);
 
 		List<Integer> trunkBlocks = new ArrayList<>();
 		int[] trunkTip = null;
 		for (int[] cell : trunkPath) {
-			// A sideways step shows once the trunk rises above it, so no knee sits right under a young plate.
+			// A sideways step shows once the trunk rises above it, so no knee sits right under a young disc.
 			if (cell[1] < front || cell[1] == front && cell[3] == 0) {
 				trunkBlocks.add(geometry.add(cell[0], cell[1], cell[2], wood, Orientation.Y, TreeGenerator.TRUNK,
 						surface));
@@ -70,9 +76,7 @@ final class UmbrellaGenerator {
 			}
 		}
 		List<Tip> tips = new ArrayList<>();
-		if (front < fork) {
-			tips.add(new Tip(TreeGenerator.TRUNK, trunkTip, trunkBlocks, 1, Rng.of(seed, "plate", -1)));
-		}
+		List<Tip> twigTips = new ArrayList<>();
 		for (Limb limb : limbs) {
 			int[] tip = null;
 			for (int[] cell : limb.path) {
@@ -86,18 +90,24 @@ final class UmbrellaGenerator {
 				tip = cell;
 			}
 			if (tip != null) {
-				tips.add(new Tip(limb.id, tip, limb.blocks, limb.plateScale, Rng.of(seed, "plate " + limb.id)));
+				(limb.twig ? twigTips : tips).add(new Tip(limb.id, tip, limb.blocks));
 			}
 		}
-		for (Tip tip : tips) {
-			plate(geometry, p, tip, radius, leaves, foliage);
+		if (tips.isEmpty()) {
+			tips.add(new Tip(TreeGenerator.TRUNK, trunkTip, trunkBlocks));
 		}
+		disc(geometry, p, seed, forkCell, tips, twigTips, radius, front + 1, leaves, foliage);
 
 		branches.add(new Branch(TreeGenerator.TRUNK, null, List.copyOf(trunkBlocks)));
 		for (Limb limb : limbs) {
 			branches.add(new Branch(limb.id, limb.parent, List.copyOf(limb.blocks)));
 		}
 		return result(request, geometry, branches, foliage);
+	}
+
+	/** The disc's layers at its middle: one for a small tuft, two from a moderate radius, three where it rises. */
+	private static int layers(double radius) {
+		return (radius >= TWO_LAYERS_FROM ? 2 : 1) + (radius >= RISE_FROM ? 1 : 0);
 	}
 
 	private static GeneratedObject result(GenerationRequest request, Geometry geometry, List<Branch> branches,
@@ -108,7 +118,6 @@ final class UmbrellaGenerator {
 				.toList()), geometry.attachments(), null, Geometry.frozen(measures));
 	}
 
-	/** The stand the environment names, {@code open} if none. */
 	private static String stand(UmbrellaParameters p, GenerationRequest request) {
 		for (String key : request.environment().keySet()) {
 			if (!key.equals(TreeGenerator.STAND)) {
@@ -126,8 +135,9 @@ final class UmbrellaGenerator {
 
 	/**
 	 * The leaning trunk from the ground to the fork, face to face: where the lean moves the column over, it steps
-	 * sideways before it rises (cells {@code [x, y, z, step]}, step 1 for a sideways step). It stands upright at the foot and bends over towards the fork. Each cell depends only
-	 * on its height and the fork, so a taller tree keeps the shorter one's trunk.
+	 * sideways before it rises (cells {@code [x, y, z, step]}, step 1 for a sideways step). It stands upright at the
+	 * foot and bends over towards the fork. Each cell depends only on its height and the fork, so a taller tree keeps
+	 * the shorter one's trunk.
 	 */
 	private static List<int[]> trunk(double lean, double angle, int fork) {
 		List<int[]> path = new ArrayList<>();
@@ -152,52 +162,45 @@ final class UmbrellaGenerator {
 	}
 
 	/**
-	 * The old tree's limbs: each leaves the fork sideways through its own trunk face and climbs in a face-connected
-	 * stair to its end under the canopy top. A leader climbs from the top of the fork to the canopy's centre, and an
-	 * old limb may send a spur sideways from its middle to a small plate of its own.
+	 * The old tree's limbs, spread evenly around the fork: each climbs in a face-connected stair to its end under the
+	 * disc, and two twigs run from its end under the disc towards its neighbours, so the limbs carry the whole disc.
 	 */
-	private static List<Limb> limbs(UmbrellaParameters p, long seed, int[] fork, int top, double oldRadius,
-			boolean spurs) {
+	private static List<Limb> limbs(UmbrellaParameters p, long seed, int[] fork, int top, double oldRadius) {
 		int count = Rng.of(seed, "limbs").range(p.limbs());
 		double rotation = Rng.of(seed, "rotation").nextDouble() * TreeGenerator.TAU;
-		List<Face> free = new ArrayList<>(List.of(Face.HORIZONTAL));
+		double turn = TWIG_TURN * Math.PI / count;
 		List<Limb> limbs = new ArrayList<>();
+		List<Limb> twigs = new ArrayList<>();
 		for (int slot = 0; slot < count; slot++) {
 			Rng rng = Rng.of(seed, "limb", slot);
 			double angle = rotation + (slot + rng.range(-JITTER, JITTER)) * TreeGenerator.TAU / count;
 			double reach = Math.max(1, rng.range(p.reach()) * oldRadius);
-			int endY = Math.max(fork[1] + 1, top - rng.range(p.drop()));
-			Face start = free.getFirst();
-			for (Face face : free) {
-				if (TreeGenerator.angleBetween(StrictMath.atan2(face.dz, face.dx), angle) < TreeGenerator
-						.angleBetween(StrictMath.atan2(start.dz, start.dx), angle)) {
-					start = face;
-				}
-			}
-			free.remove(start);
-			int[] from = {fork[0] + start.dx, fork[1], fork[2] + start.dz};
-			int[] to = {(int) Math.round(fork[0] + reach * StrictMath.cos(angle)), endY,
-					(int) Math.round(fork[2] + reach * StrictMath.sin(angle))};
-			List<int[]> path = stair(from, to);
+			int[] end = toward(fork, angle, reach, Math.max(fork[1] + 2, top));
 			String id = "b0." + slot;
-			limbs.add(new Limb(id, TreeGenerator.TRUNK, path, orientation(from, to), 1));
-			if (spurs && rng.chance(p.spurChance())) {
-				double turn = rng.chance(0.5) ? SPUR_TURN : -SPUR_TURN;
-				int[] base = path.get((int) Math.round(SPUR_AT * (path.size() - 1)));
-				int[] spurTo = {(int) Math.round(base[0] + SPUR_SCALE * reach * StrictMath.cos(angle + turn)),
-						base[1] + SPUR_RISE,
-						(int) Math.round(base[2] + SPUR_SCALE * reach * StrictMath.sin(angle + turn))};
-				List<int[]> spur = stair(base, spurTo);
-				limbs.add(new Limb("b1." + slot, id, spur.subList(1, spur.size()), orientation(base, spurTo),
-						SPUR_SCALE));
+			// Every limb rises a block off the fork before it leans out, so the limbs fan from one crotch.
+			int[] crotch = {fork[0], fork[1] + 1, fork[2]};
+			List<int[]> path = new ArrayList<>(List.of(crotch));
+			path.addAll(path(crotch, end));
+			limbs.add(new Limb(id, TreeGenerator.TRUNK, path, orientation(fork, end), false));
+			for (int side = 0; side < 2; side++) {
+				int[] twigEnd = toward(fork, angle + (side == 0 ? -turn : turn), TWIG_REACH * oldRadius, end[1]);
+				twigs.add(new Limb("b1." + (2 * slot + side), id, path(end, twigEnd), orientation(end, twigEnd),
+						true));
 			}
 		}
-		if (p.leader()) {
-			int[] from = {fork[0], fork[1] + 1, fork[2]};
-			int[] to = {fork[0], Math.max(from[1], top), fork[2]};
-			limbs.add(new Limb("b0." + count, TreeGenerator.TRUNK, stair(from, to), Orientation.Y, 1));
-		}
+		limbs.addAll(twigs);
 		return limbs;
+	}
+
+	private static int[] toward(int[] from, double angle, double distance, int y) {
+		return new int[] {(int) Math.round(from[0] + distance * StrictMath.cos(angle)), y,
+				(int) Math.round(from[2] + distance * StrictMath.sin(angle))};
+	}
+
+	/** The stair from one cell to another without its first cell, which belongs to the branch it leaves. */
+	private static List<int[]> path(int[] from, int[] to) {
+		List<int[]> stair = stair(from, to);
+		return stair.subList(1, stair.size());
 	}
 
 	/** A face-connected path from one cell to another, each step along the axis furthest behind the straight line. */
@@ -238,40 +241,95 @@ final class UmbrellaGenerator {
 	}
 
 	/**
-	 * A flat plate of leaves on a tip: its top layer one block above the tip, each lower layer wider by the dome, no
-	 * more layers than the plate's radius allows. The widest layer's edge draws in and out in a few broad lobes, so the
-	 * plate reads as one mass with a ragged outline.
+	 * One disc of leaves over the grown tips, its underside flat on {@code underside}. It is centred on the tips,
+	 * pulled towards the fork, and reaches a little past them, at least to the radius by age. The rim is round with
+	 * a few shallow bays, thins to one layer on a broad disc and has, here and there, a single hanging leaf; the top
+	 * rises by a block towards the middle, or across one side when the disc is tilted. Each leaf joins the branch of the nearest tip.
 	 */
-	private static void plate(Geometry geometry, UmbrellaParameters p, Tip tip, double radius,
-			String leaves, List<Integer> foliage) {
-		int drawn = tip.rng.range(p.thickness());
-		double plateRadius = Math.max(0.5, radius * tip.scale * tip.rng.range(p.size()));
-		// A small plate stays one layer thin rather than piling up into a knob.
-		int thickness = Math.min(drawn, Math.max(1, (int) (plateRadius - 0.5)));
-		int reach = (int) Math.ceil(plateRadius);
-		double phase2 = tip.rng.nextDouble() * TreeGenerator.TAU;
-		double phase3 = tip.rng.nextDouble() * TreeGenerator.TAU;
-		for (int layer = 0; layer < thickness; layer++) {
-			int y = tip.cell[1] + 1 - layer;
-			double r = Math.max(0.5, plateRadius - (thickness - 1 - layer) * p.dome());
-			for (int dx = -reach; dx <= reach; dx++) {
-				for (int dz = -reach; dz <= reach; dz++) {
-					double angle = StrictMath.atan2(dz, dx);
-					double lobes = (StrictMath.cos(2 * angle + phase2) + StrictMath.cos(3 * angle + phase3)) / 2;
-					// Only the widest layer is lobed; the layers above stay round so the dome does not break up.
-					double cut = layer == thickness - 1 ? p.ragged() * (0.5 + 0.5 * lobes) : 0;
-					double edge = Math.max(0.5, r * (1 - cut));
-					if (dx * dx + dz * dz > edge * edge) {
-						continue;
-					}
-					int index = geometry.add(tip.cell[0] + dx, y, tip.cell[2] + dz, leaves, Orientation.NONE,
-							tip.branch, null);
-					if (index >= 0) {
-						tip.blocks.add(index);
-						foliage.add(index);
-					}
+	private static void disc(Geometry geometry, UmbrellaParameters p, long seed, int[] fork, List<Tip> tips,
+			List<Tip> twigTips, double radius, int underside, String leaves, List<Integer> foliage) {
+		double sumX = 0;
+		double sumZ = 0;
+		for (Tip tip : tips) {
+			sumX += tip.cell[0];
+			sumZ += tip.cell[2];
+		}
+		double anchorX = tips.size() == 1 ? tips.getFirst().cell[0] : fork[0];
+		double anchorZ = tips.size() == 1 ? tips.getFirst().cell[2] : fork[2];
+		double centreX = anchorX + (sumX / tips.size() - anchorX) * (1 - p.pull());
+		double centreZ = anchorZ + (sumZ / tips.size() - anchorZ) * (1 - p.pull());
+		double reach = 0;
+		for (Tip tip : tips) {
+			reach += Math.hypot(tip.cell[0] - centreX, tip.cell[2] - centreZ) / tips.size();
+		}
+		double discRadius = Math.max(radius, tips.size() == 1 ? 0 : reach + MARGIN);
+
+		Rng rng = Rng.of(seed, "disc");
+		double[] phases = {rng.nextDouble() * TreeGenerator.TAU, rng.nextDouble() * TreeGenerator.TAU,
+				rng.nextDouble() * TreeGenerator.TAU};
+		boolean tilted = rng.chance(p.tilt());
+		double tiltAngle = rng.nextDouble() * TreeGenerator.TAU;
+		double bays = p.bays() * Math.min(1, discRadius / FULL_BAYS_FROM);
+		int base = discRadius >= TWO_LAYERS_FROM ? 2 : 1;
+		boolean rises = discRadius >= RISE_FROM;
+
+		List<Tip> all = new ArrayList<>(tips);
+		all.addAll(twigTips);
+		int span = (int) Math.ceil(discRadius) + 1;
+		int originX = (int) Math.round(centreX);
+		int originZ = (int) Math.round(centreZ);
+		for (int x = originX - span; x <= originX + span; x++) {
+			for (int z = originZ - span; z <= originZ + span; z++) {
+				double dx = x - centreX;
+				double dz = z - centreZ;
+				double distance = Math.hypot(dx, dz);
+				double angle = StrictMath.atan2(dz, dx);
+				double wave = (StrictMath.cos(5 * angle + phases[0]) + StrictMath.cos(7 * angle + phases[1])
+						+ StrictMath.cos(11 * angle + phases[2])) / 3;
+				// Only the crests of the wave cut in, so the rim stays round between a few shallow bays.
+				double edge = discRadius - bays * Math.max(0, (wave - 0.2) / 0.8);
+				if (distance > edge) {
+					continue;
+				}
+				boolean raised = rises && (tilted
+						? dx * StrictMath.cos(tiltAngle) + dz * StrictMath.sin(tiltAngle) > -0.1 * discRadius
+								&& distance < edge - 1
+						: distance < RISE * discRadius * (1 + 0.25 * wave));
+				Tip owner = nearest(all, x, z);
+				// The outermost ring of a broad disc is a single layer, so the rim reads thin.
+				boolean rim = rises && distance > edge - 1;
+				int layers = base + (raised ? 1 : 0) - (rim ? 1 : 0);
+				for (int y = underside; y < underside + layers; y++) {
+					leaf(geometry, owner, x, y, z, leaves, foliage);
+				}
+				if (discRadius >= FULL_BAYS_FROM && distance > edge - 1
+						&& Rng.of(seed, "hang", x, z).chance(p.hang())) {
+					leaf(geometry, owner, x, underside - 1, z, leaves, foliage);
 				}
 			}
+		}
+	}
+
+	private static Tip nearest(List<Tip> tips, int x, int z) {
+		Tip best = tips.getFirst();
+		long bestDistance = Long.MAX_VALUE;
+		for (Tip tip : tips) {
+			long dx = tip.cell[0] - x;
+			long dz = tip.cell[2] - z;
+			if (dx * dx + dz * dz < bestDistance) {
+				bestDistance = dx * dx + dz * dz;
+				best = tip;
+			}
+		}
+		return best;
+	}
+
+	private static void leaf(Geometry geometry, Tip owner, int x, int y, int z, String leaves,
+			List<Integer> foliage) {
+		int index = geometry.add(x, y, z, leaves, Orientation.NONE, owner.branch, null);
+		if (index >= 0) {
+			owner.blocks.add(index);
+			foliage.add(index);
 		}
 	}
 
@@ -280,20 +338,20 @@ final class UmbrellaGenerator {
 		final String parent;
 		final List<int[]> path;
 		final Orientation orientation;
-		/** Its plate's size as a fraction of a full plate. */
-		final double plateScale;
+		/** Whether this is a twig under the disc rather than a limb from the fork. */
+		final boolean twig;
 		final List<Integer> blocks = new ArrayList<>();
 
-		Limb(String id, String parent, List<int[]> path, Orientation orientation, double plateScale) {
+		Limb(String id, String parent, List<int[]> path, Orientation orientation, boolean twig) {
 			this.id = id;
 			this.parent = parent;
 			this.path = path;
 			this.orientation = orientation;
-			this.plateScale = plateScale;
+			this.twig = twig;
 		}
 	}
 
-	/** A grown end that carries a plate, with the block list of the branch the plate's leaves join. */
-	private record Tip(String branch, int[] cell, List<Integer> blocks, double scale, Rng rng) {
+	/** A grown end under the disc, with the block list of the branch its leaves join. */
+	private record Tip(String branch, int[] cell, List<Integer> blocks) {
 	}
 }
