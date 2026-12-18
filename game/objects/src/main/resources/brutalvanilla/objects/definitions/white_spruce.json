@@ -8,20 +8,31 @@
       { "age": 0.00, "height": 1,  "radius": 0 },
       { "age": 0.25, "height": 6,  "radius": 1.4 },
       { "age": 0.65, "height": 14, "radius": 3 },
-      { "age": 1.00, "height": 18, "radius": 3.5 }
+      { "age": 1.00, "height": 18, "radius": 3.6 }
     ],
     "crown": {
       "leader": 2,
-      "clearance": { "open": 1, "sheltered_stand": 4 },
+      "clearance": {"open": 0, "sheltered_stand": 3},
       "skirt_rise": [0.25, 0.65],
-      "profile": [[0, 1], [0.5, 0.64], [0.8, 0.34], [1, 0]]
+      "profile": [[0, 1], [0.5, 0.6], [0.85, 0.25], [1, 0]],
+      "collar": true
     },
     "boughs": {
       "tier_spacing": [1, 1],
       "per_tier": [4, 4],
-      "reach": [0.9, 1]
+      "reach": [0.95, 1],
+      "broad_gap": [1, 2],
+      "short_reach": [0.75, 0.85],
+      "between_reach": 0.85
     },
-    "needles": { "shape": "fan", "max_width": 3, "tip_lift": 0, "lift_chance": 0.0 }
+    "needles": {
+      "shape": "fan",
+      "max_width": 3,
+      "tip_lift": 0,
+      "lift_chance": 0.0,
+      "width": [[0, 5], [0.35, 3]]
+    },
+    "variation": { "height": [0.93, 1.07], "radius": [0.95, 1.05] }
   },
   "materials": {
     "trunk": "wood",
