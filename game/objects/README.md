@@ -10,15 +10,16 @@ through a JSON process. Nothing here places anything in a world.
   `GenerationRequest` into a `GeneratedObject`. Errors are `ObjectException`s with
   a code and a path.
 - Shapes: `TreeGenerator` (tree / conifer, standing), `RainforestGenerator` (tree /
-  rainforest, standing), `FallenTreeGenerator` (the fallen form of a tree with a
+  rainforest, standing), `UmbrellaGenerator` (tree / umbrella, standing),
+  `FallenTreeGenerator` (the fallen form of a tree with a
   `fallen` block), `BoulderGenerator` (boulder / rounded). The tree shapes
-  `broadleaf`, `stilt`, `umbrella` and `shrub` are registered with placeholders that
+  `broadleaf`, `stilt` and `shrub` are registered with placeholders that
   are not built yet ([Adding a shape](#adding-a-shape)).
 - `review/` is the only JSON boundary: `ReviewJson` (request and object encoding)
   and `ReviewProcess` (the NDJSON process).
 - Resources in `src/main/resources/brutalvanilla/objects/`: `roles.json` (the slots
   of each family and their default roles), `definitions/` (one file per
-  species: the conifers, `jungle_tree.json`, `mixed_boulder.json`). The build generates `definitions/index.json`, the list of
+  species: the conifers, `jungle_tree.json`, `acacia.json`, `mixed_boulder.json`). The build generates `definitions/index.json`, the list of
   the folder's files that `bundled()` reads from the classpath (also inside a jar).
 
 ## Determinism
@@ -69,7 +70,7 @@ A request:
 | `definition` | required | a loaded or inline definition ID |
 | `seed` | required | decimal string, signed 64-bit |
 | `age` | standing trees: required, in [0, 1]; boulders and fallen trees: absent | 0 is a shoot, 0.25 young, 0.65 mature, 1 old |
-| `environment` | optional, string values | trees: `stand` = a key of `crown.clearance` (conifer) or `crown.stands` (rainforest), e.g. `open`, `sheltered_stand`; boulders and fallen trees: empty |
+| `environment` | optional, string values | trees: `stand` = a key of `crown.clearance` (conifer) or `crown.stands` (rainforest) or `stands` (umbrella), e.g. `open`, `sheltered_stand`; boulders and fallen trees: empty |
 | `form` | optional, `standing` (default) or `fallen` | `fallen` needs a definition with a `fallen` block |
 | `condition` | optional, fallen only: `fresh`, `weathered`, `decayed` | without it the seed draws one by the definition's weights |
 
@@ -187,6 +188,29 @@ The jungle tree has a tall bare bole under a high, flat crown. Limbs climb
 out, flatten at an elbow and end near the crown top; the pads at their tips,
 at long limbs' elbows and on the trunk top fuse into one canopy. Old trees
 grow root fins and a flared 2x2 foot. `fallen` works as for the conifer.
+
+### tree / umbrella
+
+| Parameter | |
+|---|---|
+| `growth` | as for the conifer: `[{age, height, radius}]`, height to the top of the highest plate, radius of a plate |
+| `stands` | limb reach factor per stand; `open` is required |
+| `trunk.lean` | range: the trunk's sideways offset at the fork per block of its height |
+| `trunk.fork` | range: where the trunk forks, as a share of the old height |
+| `limbs.count` | integer range, at most 4: limbs from the fork, one per trunk face |
+| `limbs.reach` | range: a limb end's distance from the fork, as a share of the old plate radius |
+| `limbs.drop` | integer range: blocks a limb's end sits below the highest one |
+| `limbs.leader` | whether a leader climbs from the fork to a plate at the canopy's centre |
+| `limbs.spur_age`, `limbs.spur_chance` | from which age, and how often, a limb carries a spur to a second, smaller plate |
+| `plates.thickness` | integer range, 1–3: a plate's layers |
+| `plates.size` | range: a plate's radius as a share of the radius by age |
+| `plates.dome` | blocks each layer draws in from the layer below |
+| `plates.ragged` | how far a plate's edge draws in between its lobes, as a share of its radius |
+
+The acacia has a leaning trunk that forks into a few limbs, each ending in a
+flat plate of leaves. The old tree's skeleton is drawn once per seed and a
+younger tree shows the part below its height, so it keeps its trunk and limbs
+as it grows. `fallen` works as for the conifer.
 
 ### boulder / rounded
 
