@@ -52,7 +52,8 @@ public final class SignalDelivery {
 	 * @param distance  blocks from the sender
 	 * @param visible   it has a line of sight to the sender, not to the subject
 	 * @param relations what the food web and the group say. {@code ABOUT_ME} and {@code OTHER} are worked out here and
-	 *                  may not be given
+	 *                  may not be given. For {@code noise}, which is about nobody, {@code IT_CAN_TAKE_ME} and
+	 *                  {@code I_CAN_TAKE_IT} are against the sender (owner, #383)
 	 * @param own       the plan's {@code [reactions.<signal>]} for this signal
 	 */
 	public record Receiver<T>(T who, double distance, boolean visible, Set<Relation> relations,
@@ -73,7 +74,12 @@ public final class SignalDelivery {
 	 * @param relation the relation the reaction was chosen by
 	 * @param reaction a name of {@code style/signals.toml}; {@link #IGNORE} when it arrived but nothing follows
 	 */
-	public record Delivery(Set<Channel> via, Relation relation, String reaction) {}
+	public record Delivery(Set<Channel> via, Relation relation, String reaction) {
+		/** Whether it satisfies a behaviour's {@code signal} trigger: an ignored signal does not (owner, #383). */
+		public boolean triggers() {
+			return !reaction.equals(IGNORE);
+		}
+	}
 
 	private SignalDelivery() {
 	}
