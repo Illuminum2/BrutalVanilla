@@ -53,7 +53,8 @@ What the idea leaves open, or the real animal does differently:
 - Speeds (general knowledge, not measured): walks at about 0.5 to 1 m/s,
   bounds at up to about 3 m/s on land; swims at about 1 m/s, faster in
   short bursts. So walk below about 1 block/s, `run` above. The game sets
-  its own speeds.
+  its own speeds: the plan's run is 2.6 blocks/s, so a bound is 1.0 block
+  in 0.385 s, 2.6 bounds a second (#253).
 
 | leg | touch-down (0-1) | duty factor |
 |---|---|---|

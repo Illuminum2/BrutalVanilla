@@ -67,7 +67,8 @@ TAIL_DROOP = 25
 WALK = {"hind_left": (0.0, 0.65), "fore_left": (0.25, 0.65), "hind_right": (0.5, 0.65), "fore_right": (0.75, 0.65)}
 # The run: a fast trot on diagonal pairs, beginning with the left hind foot like the walk.
 TROT = {"hind_left": (0.0, 0.45), "fore_right": (0.0, 0.45), "hind_right": (0.5, 0.45), "fore_left": (0.5, 0.45)}
-RUN = 0.36   # seconds a trot cycle: short steps at a high rate
+RUN = 0.225   # seconds a trot cycle: short steps at a high rate (#253: 0.36 -> 0.225 for the plan speed)
+RUN_SWING = 40   # degrees each leg swings in the trot (#253: 30 -> 40, a longer stride)
 
 LEGS = ("front_leg_right", "front_leg_left", "hind_leg_right", "hind_leg_left")
 FRONT = ("front_leg_right", "front_leg_left")
@@ -165,7 +166,7 @@ def run(mob):
     """The scurry when fleeing: a fast trot on diagonals, the shell bobbing twice a cycle, the head held level and
     a little low, the tail out behind."""
     anim = mob.animation("run", RUN, "loop")
-    gait.walk(mob, anim, TROT, swing=30, body=gait.body_motion(pitch=wave(1.5, RUN / 2), heave=wave(0.2, RUN / 2, -0.1)))
+    gait.walk(mob, anim, TROT, swing=RUN_SWING, body=gait.body_motion(pitch=wave(1.5, RUN / 2), heave=wave(0.2, RUN / 2, -0.1)))
     curve(anim, "head", "rotation", x=-4 + wave(-2, RUN / 2, -0.1))
     curve(anim, "tail", "rotation", x=-10 + wave(4, RUN / 2, -0.3))
 

@@ -30,3 +30,4 @@
 
 - `refs` 429 message, above.
 - `measure --model` takes a bare file name (`green_sea_turtle_young.bbmodel`), not a path; the error "is not a model file name" does not say so.
+- #253 (PR #405): the haul was 1.8 times too slow for its plan. A longer flipper stroke made the stance slide grow with it (hind 1.30 -> 1.64 texels), so only the cycle changed: 2.0 -> 1.15 s at the same 0.19 block stride, 0.17 blocks/s. Slide and sink stay at main's level, which is already above the aims (front sink 0.32, hind slide 1.30 texels): the drooped flipper tips press in and the tip line does not follow the ground. Not seen in game.
