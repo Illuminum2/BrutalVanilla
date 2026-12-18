@@ -27,6 +27,16 @@ final class BroadleafGenerator {
 	private static final double FORK_TURN = 0.35;
 	/** A dead limb is one of the main limbs this many tiers above the lowest living one. */
 	private static final int DEAD_TIERS = 2;
+	/** Shortest and longest stub a dead limb keeps once its outer part has broken off. */
+	private static final int DEAD_MIN = 2;
+	private static final int DEAD_MAX = 4;
+	/** How much of the bottom of a leaf mass the noise may eat into, as a share of the roughness. */
+	private static final double RAGGED = 0.5;
+	/** How far above the top log a lobe's centre, or a limb, may rise: no lobe stands out above the dome. */
+	private static final int LOBE_RISE = 2;
+	/** Where along a limb its inner leaf mass sits, and how big it is against the mass at its end. */
+	private static final double INNER_AT = 0.6;
+	private static final double INNER_SCALE = 0.8;
 	/** Fewest face neighbours a leaf block needs: lone leaves read as noise. */
 	private static final int LEAF_NEIGHBOURS = 2;
 
@@ -175,7 +185,7 @@ final class BroadleafGenerator {
 					continue;
 				}
 				String role = definition.role(limb.bare ? "exposed" : "branch");
-				for (Cell cell : limb.cells) {
+				for (Cell cell : limb == dead ? stub(dead) : limb.cells) {
 					addTo(limb.blocks, geometry.add(cell.x, cell.y, cell.z, role, cell.axis, limb.id,
 							limb.bare ? role : surface));
 				}
@@ -184,11 +194,23 @@ final class BroadleafGenerator {
 			// Leaf masses: one at the leader's top and one at each living limb's end; the first to claim a cell owns it.
 			double leafRadius = p.leafRadius().at(age);
 			Map<Long, Leaf> candidates = new LinkedHashMap<>();
-			mass(geometry, candidates, TreeGenerator.TRUNK, trunkX(top), top, trunkZ(top), leafRadius, clearance);
+			double crownTop = top + LOBE_RISE;
+			mass(geometry, candidates, TreeGenerator.TRUNK, trunkX(top), top, trunkZ(top), leafRadius, clearance,
+					crownTop);
 			for (Limb limb : limbs) {
 				if (!limb.bare && !limb.cells.isEmpty()) {
 					Cell tip = limb.cells.getLast();
-					mass(geometry, candidates, limb.id, tip.x, tip.y, tip.z, leafRadius * limb.massScale, clearance);
+					mass(geometry, candidates, limb.id, tip.x, tip.y, tip.z, leafRadius * limb.massScale, clearance,
+							crownTop);
+				}
+			}
+			// An inner mass part-way along each main limb joins its end's mass to the core, so the crown reads as
+			// one lobed dome rather than separate clumps.
+			for (Limb limb : limbs) {
+				if (!limb.bare && limb.parentLimb == null && limb.cells.size() >= 4) {
+					Cell inner = limb.cells.get((int) (limb.cells.size() * INNER_AT));
+					mass(geometry, candidates, limb.id, inner.x, inner.y, inner.z,
+							leafRadius * limb.massScale * INNER_SCALE, clearance, crownTop);
 				}
 			}
 			Map<String, List<Integer>> owned = new LinkedHashMap<>();
@@ -213,6 +235,22 @@ final class BroadleafGenerator {
 			return result(request, geometry, branches, foliage, clearance);
 		}
 
+		/**
+		 * What is left of a dead limb: a straight stub of a few logs out from the trunk face it grew from. Its
+		 * crooked outer part has broken off.
+		 */
+		private List<Cell> stub(Limb dead) {
+			Cell base = dead.cells.getFirst();
+			int dx = base.x - trunkX(base.y);
+			int dz = base.z - trunkZ(base.y);
+			int length = Rng.of(seed, "stub").range(DEAD_MIN, DEAD_MAX);
+			List<Cell> cells = new ArrayList<>();
+			for (int i = 0; i < length; i++) {
+				cells.add(new Cell(base.x + i * dx, base.y, base.z + i * dz, dx != 0 ? Orientation.X : Orientation.Z));
+			}
+			return cells;
+		}
+
 		/** Root flares on a few sides of the base, drawn once per seed. */
 		private void addFlare(Definition definition, Geometry geometry, List<Integer> trunk, String surface) {
 			Rng rng = Rng.of(seed, "flare");
@@ -231,19 +269,23 @@ final class BroadleafGenerator {
 			double rotation = Rng.of(seed, "rotation").nextDouble() * TreeGenerator.TAU;
 			int finalClearance = clearance(1);
 			int finalTop = Math.max(finalClearance + 1, top(1));
+			// Limbs level out just above the old tree's top log; the old tree's figure keeps a limb's path the same at
+			// every age.
+			double ceiling = top(1) + LOBE_RISE;
 			int y = p.lowest();
+			int index = 0;
 			for (int tier = 0; y <= top; tier++) {
 				Rng tierRng = Rng.of(seed, "tier", tier);
 				int count = tierRng.range(p.perTier());
 				int spacing = tierRng.range(p.tierSpacing());
-				double turn = rotation + tier * GOLDEN + tierRng.range(-JITTER, JITTER) * TreeGenerator.TAU / count;
 				if (y >= clearance) {
 					// Where the limb sits in the old tree's crown sets how steeply it rises, for good.
 					double crown = Math.clamp((double) (y - finalClearance) / (finalTop - finalClearance), 0, 1);
 					List<Face> free = new ArrayList<>(List.of(Face.HORIZONTAL));
 					for (int slot = 0; slot < count; slot++) {
 						Rng rng = Rng.of(seed, "limb", tier, slot);
-						double theta = turn + (slot + rng.range(-JITTER, JITTER)) * TreeGenerator.TAU / count;
+						// Each limb turns a golden angle on from the one before, so no limb stands over another.
+						double theta = rotation + (index + slot + rng.range(-JITTER, JITTER)) * GOLDEN;
 						double rise = p.rise().min() + (p.rise().max() - p.rise().min()) * crown
 								+ rng.range(-p.riseJitter(), p.riseJitter());
 						double length = limbLength(y, rng.range(p.reach()), age);
@@ -258,7 +300,7 @@ final class BroadleafGenerator {
 						free.remove(face);
 						String id = "b" + tier + "." + slot;
 						Walker walker = new Walker(trunkX(y) + face.dx, y, trunkZ(y) + face.dz, theta,
-								StrictMath.toRadians(Math.clamp(rise, 0, 80)), StrictMath.toRadians(p.bend()));
+								StrictMath.toRadians(Math.clamp(rise, 0, 80)), StrictMath.toRadians(p.bend()), ceiling);
 						walker.to(Math.min(length, splitAt));
 						Limb limb = new Limb(id, TreeGenerator.TRUNK, null, tier, slot, walker.cells, massScale);
 						limbs.add(limb);
@@ -274,6 +316,7 @@ final class BroadleafGenerator {
 					}
 				}
 				y += spacing;
+				index += count;
 			}
 			return limbs;
 		}
@@ -314,27 +357,33 @@ final class BroadleafGenerator {
 			return dead;
 		}
 
-		/** Adds a leaf mass's cells around a limb end to {@code candidates}, keeping cells already claimed. */
+		/**
+		 * Adds a leaf mass's cells around a point of a limb to {@code candidates}, keeping cells already claimed. Its
+		 * centre sits no higher than {@code crownTop}.
+		 */
 		private void mass(Geometry geometry, Map<Long, Leaf> candidates, String branch, int tx, int ty, int tz,
-				double radius, int clearance) {
+				double radius, int clearance, double crownTop) {
 			if (radius < 0.5) {
 				return;
 			}
-			double cy = ty + p.lift();
 			double vertical = Math.max(0.6, radius * p.flatness());
-			int reach = (int) Math.ceil(radius * (1 + p.roughness()));
-			int reachY = (int) Math.ceil(vertical * (1 + p.roughness()));
+			double cy = Math.min(ty + p.lift(), crownTop);
+			int reach = (int) Math.ceil(radius);
+			int reachY = (int) Math.ceil(vertical);
 			for (int y = (int) Math.floor(cy) - reachY; y <= (int) Math.ceil(cy) + reachY; y++) {
 				double dy = (y - cy) / vertical;
-				if (y < clearance || dy < -p.underside()) {
+				if (y < clearance) {
 					continue;
 				}
 				for (int x = tx - reach; x <= tx + reach; x++) {
 					for (int z = tz - reach; z <= tz + reach; z++) {
 						double dx = (x - tx) / radius;
 						double dz = (z - tz) / radius;
-						double edge = 1 + p.roughness() * (2 * Rng.of(seed, "leaf", x, y, z).nextDouble() - 1);
-						if (dx * dx + dy * dy + dz * dz <= edge && !geometry.occupied(x, y, z)) {
+						// The noise only eats into the ellipsoid's outer shell, so corners are always cut, the top
+						// stays domed and even a small mass keeps its core.
+						double noise = p.roughness() * Rng.of(seed, "leaf", x, y, z).nextDouble();
+						boolean inside = (dx * dx + dy * dy + dz * dz) * (1 + noise) <= 1;
+						if (inside && dy >= -p.underside() - noise * RAGGED && !geometry.occupied(x, y, z)) {
 							candidates.putIfAbsent(Geometry.key(x, y, z), new Leaf(x, y, z, branch));
 						}
 					}
@@ -410,8 +459,8 @@ final class BroadleafGenerator {
 	}
 
 	/**
-	 * Walks a limb out in half-block steps from a trunk face, levelling out by {@code bend} per block, and lays a
-	 * face-connected path of log cells. The path depends only on where it starts and its angles, so a longer walk
+	 * Walks a limb out in half-block steps from a trunk face, levelling out by {@code bend} per block and flat at
+	 * the ceiling, and lays a face-connected path of log cells. The path depends only on where it starts and its angles, so a longer walk
 	 * extends a shorter one.
 	 */
 	private static final class Walker {
@@ -422,18 +471,20 @@ final class BroadleafGenerator {
 		double phi;
 		double length;
 		final double bend;
+		final double ceiling;
 		int cx;
 		int cy;
 		int cz;
 		final List<Cell> cells;
 
-		Walker(int x, int y, int z, double theta, double phi, double bend) {
+		Walker(int x, int y, int z, double theta, double phi, double bend, double ceiling) {
 			this.x = x;
 			this.y = y;
 			this.z = z;
 			this.theta = theta;
 			this.phi = phi;
 			this.bend = bend;
+			this.ceiling = ceiling;
 			this.cx = x;
 			this.cy = y;
 			this.cz = z;
@@ -449,6 +500,7 @@ final class BroadleafGenerator {
 			phi = from.phi;
 			length = from.length;
 			bend = from.bend;
+			ceiling = from.ceiling;
 			cx = from.cx;
 			cy = from.cy;
 			cz = from.cz;
@@ -463,6 +515,9 @@ final class BroadleafGenerator {
 		/** Walks on until the limb is {@code length} long. */
 		void to(double target) {
 			while (length + STEP <= target + 1e-9) {
+				if (y + STEP * StrictMath.sin(phi) > ceiling) {
+					phi = 0;
+				}
 				double level = StrictMath.cos(phi);
 				x += STEP * level * StrictMath.cos(theta);
 				y += STEP * StrictMath.sin(phi);

@@ -30,6 +30,8 @@ class BroadleafTest {
 	void replaysMatch() {
 		Examples.checkReplayAges(OAK, SEED);
 		Examples.checkReplayAges("aoa:birch", SEED);
+		Examples.checkReplayAges("aoa:tall_birch", SEED);
+		Examples.checkReplayAges("aoa:poplar", SEED);
 	}
 
 	@Test
@@ -51,7 +53,8 @@ class BroadleafTest {
 				Set<Long> oldWood = wood(old, all(old));
 				Map<String, Branch> oldBranches = byId(old);
 				for (Branch limb : byId(young).values()) {
-					if (limb.id().equals("trunk") || limb.blocks().isEmpty() || base(young, mainLimb(young, limb)) < clearance) {
+					if (limb.id().equals("trunk") || limb.blocks().isEmpty()
+							|| base(young, mainLimb(young, limb)) < clearance) {
 						continue;
 					}
 					assertTrue(oldBranches.containsKey(limb.id()), limb.id() + " kept" + at);
@@ -60,6 +63,9 @@ class BroadleafTest {
 						assertEquals("exposed_wood", old.blocks().get(parent.blocks().getFirst()).role(),
 								"only the fork of a dead limb breaks off" + at);
 						continue;
+					}
+					if (old.blocks().get(oldBranches.get(limb.id()).blocks().getFirst()).role().equals("exposed_wood")) {
+						continue; // a dead limb has broken off to a stub
 					}
 					// A cell may pass to another limb when a lower limb is shed, so the positions are checked as a whole.
 					assertTrue(oldWood.containsAll(wood(young, limb.blocks())), limb.id() + " grows on" + at);
