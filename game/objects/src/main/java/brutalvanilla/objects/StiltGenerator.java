@@ -33,8 +33,10 @@ final class StiltGenerator {
 	private static final double ROOT_GAP = TreeGenerator.TAU / 10;
 	/** How often a crook steps towards the tree's lean rather than any side. */
 	private static final double LEAN_STEP = 0.65;
-	/** The main crown's radius over the trunk, as a share of the crown's radius. */
-	private static final double CROWN = 0.55;
+	/** The shortest limb in radii of its clump, so the clump stands apart from the one over the trunk. */
+	private static final double APART = 2;
+	/** How far the second leader of a forked trunk reaches out, as a share of the crown's radius. */
+	private static final double FORK_REACH = 0.6;
 	/** The share of a clump's radius inside which no leaf is left out. */
 	private static final double SOLID = 0.6;
 	/** How much less often a leaf is left out on the crown's upper side than on its underside. */
@@ -55,7 +57,7 @@ final class StiltGenerator {
 		double radius = p.radius().at(age) * proportions.range(0.9, 1.1);
 		double heightScale = proportions.range(0.9, 1.1);
 		int base = Rng.of(seed, "base").range(p.base());
-		int crown = (int) Math.ceil(p.padHeight());
+		int crown = (int) Math.ceil(p.padHeight() + p.lift() - 0.5);
 		int height = Math.max(base + 2, (int) Math.round(p.height().at(age) * heightScale));
 		int trunkTop = Math.max(base, height - 1 - crown);
 		int highestRoot = base;
@@ -70,7 +72,9 @@ final class StiltGenerator {
 		double padRadius = p.padRadius().at(age);
 		int[] top = column.get(trunkTop - base);
 		List<Pad> pads = new ArrayList<>();
-		pads.add(new Pad(TreeGenerator.TRUNK, top[0], trunkTop + 0.5, top[1], Math.max(padRadius, CROWN * radius)));
+		pads.add(new Pad(TreeGenerator.TRUNK, top[0], trunkTop + p.lift(), top[1],
+				Math.max(padRadius, p.crown() * radius)));
+		tree.fork(p, radius, padRadius, base, trunkTop, lean, column, pads);
 		tree.limbs(p, age, radius, base, trunkTop, height, lean, column, pads);
 		tree.leaves(p, pads);
 
@@ -239,16 +243,41 @@ final class StiltGenerator {
 		}
 
 		/**
+		 * A forked trunk sends a second leader up and away from the lean, from a height drawn once per seed, to the
+		 * trunk's top, where it carries its own clump. The fork shows once the trunk has grown past it.
+		 */
+		void fork(StiltParameters p, double radius, double padRadius, int base, int trunkTop, double lean, List<int[]> column,
+				List<Pad> pads) {
+			Rng rng = Rng.of(seed, "fork");
+			if (!rng.chance(p.fork())) {
+				return;
+			}
+			int y0 = base + rng.range(p.forkHeight());
+			double angle = lean + TreeGenerator.TAU / 2 + rng.range(-LIMB_JITTER, LIMB_JITTER);
+			branches.put("fork", new ArrayList<>());
+			if (y0 >= trunkTop - 1) {
+				return;
+			}
+			int[] start = column.get(y0 - base);
+			double length = FORK_REACH * radius;
+			int rise = trunkTop - y0;
+			List<Step> steps = trace(new int[] {start[0], y0, start[1]}, t -> new double[] {
+					start[0] + StrictMath.cos(angle) * length * t, y0 + rise * t,
+					start[1] + StrictMath.sin(angle) * length * t}, length + rise);
+			place("fork", "branch", steps);
+			Step tip = steps.getLast();
+			pads.add(new Pad("fork", tip.x(), tip.y() + p.lift(), tip.z(), padRadius));
+		}
+
+		/**
 		 * Limbs from the lowest up, one per height, turning by the golden angle. A limb rises as it reaches out and
-		 * levels off, or sinks at its tip by the droop; its clump sits at the tip. A limb reaches no further than its
-		 * clump can fuse with the crown over the trunk.
+		 * levels off, or sinks at its tip by the droop; its clump sits on the tip, clear of the one over the trunk.
 		 */
 		void limbs(StiltParameters p, double age, double radius, int base, int trunkTop, int height, double lean,
 				List<int[]> column, List<Pad> pads) {
 			double rotation = Rng.of(seed, "limbs").nextDouble() * TreeGenerator.TAU;
 			double shed = base + p.shed().at(age) * (trunkTop - base);
 			double padRadius = p.padRadius().at(age);
-			double crown = pads.getFirst().radius();
 			int y = base + Rng.of(seed, "first limb").range(p.firstLimb());
 			for (int i = 0; y < trunkTop; i++) {
 				Rng rng = Rng.of(seed, "limb", i);
@@ -260,12 +289,12 @@ final class StiltGenerator {
 				String id = "b" + i;
 				branches.put(id, new ArrayList<>());
 				double pad = padRadius * padScale;
-				double length = Math.min(crown + 0.7 * pad,
+				double length = Math.max(APART * pad,
 						reach * radius * p.profile().at((double) (y - base) / Math.max(1, trunkTop - base)));
-				if (y >= shed && length >= 1) {
+				if (y >= shed) {
 					int[] start = column.get(y - base);
 					int y0 = y;
-					double gain = Math.clamp(tipY - y0, 0, height - 2 - y0);
+					double gain = Math.clamp(tipY - y0, 0, trunkTop - y0);
 					List<Step> steps = trace(new int[] {start[0], y0, start[1]}, t -> {
 						double out = length * t;
 						return new double[] {start[0] + StrictMath.cos(angle) * out,
@@ -274,7 +303,7 @@ final class StiltGenerator {
 					}, length + gain + p.droop());
 					place(id, "branch", steps);
 					Step tip = steps.getLast();
-					pads.add(new Pad(id, tip.x(), tip.y() + 0.5, tip.z(), pad));
+					pads.add(new Pad(id, tip.x(), tip.y() + p.lift(), tip.z(), pad));
 				}
 				y += spacing;
 			}
