@@ -6,6 +6,7 @@
 
 ## What worked well
 
+- #253 swim: one cycle 1.2 -> 0.63 s with the four-leg paddle and its swing kept took the swim from 0.90 to 1.71 blocks/s (plan 1.7); `joints` stayed at main's values. The contributor took it at the first look.
 - `measure <id> --pose <name>` and its "lowest point" line: every ground fault in the action poses
   (sit −9.5, up −4.7, feeding −2.9, side −0.6 texels) was found and fixed in numbers before the
   contributor saw an animation. The animation stage went through without a note.
