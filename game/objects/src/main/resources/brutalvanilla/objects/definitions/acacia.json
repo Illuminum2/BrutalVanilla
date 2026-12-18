@@ -7,14 +7,14 @@
     "growth": [
       { "age": 0.00, "height": 1,    "radius": 0 },
       { "age": 0.25, "height": 4,    "radius": 1.5 },
-      { "age": 0.45, "height": 6,    "radius": 3.2 },
-      { "age": 0.65, "height": 8.5,  "radius": 5.5 },
-      { "age": 1.00, "height": 10.5, "radius": 8 }
+      { "age": 0.45, "height": 7.5,  "radius": 4 },
+      { "age": 0.65, "height": 10.5, "radius": 5.5 },
+      { "age": 1.00, "height": 13.5, "radius": 8 }
     ],
     "stands": { "open": 1.0, "sheltered_stand": 0.75 },
-    "trunk": { "lean": [0.2, 0.5], "fork": [0.24, 0.32] },
-    "limbs": { "count": [3, 5], "reach": [0.68, 0.8] },
-    "disc": { "pull": 0.3, "bays": 1.6, "tilt": 0.4, "hang": 0.04 }
+    "trunk": { "lean": [0.2, 0.5], "fork": [0.25, 0.3] },
+    "limbs": { "count": [3, 5], "reach": [0.72, 0.85] },
+    "disc": { "pull": 0.3, "bays": 1.6, "bumps": [2, 4], "hang": 0.04 }
   },
   "materials": {
     "trunk": "wood",

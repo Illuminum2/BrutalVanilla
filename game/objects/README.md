@@ -215,18 +215,20 @@ conifer.
 | `limbs.reach` | range, 0–1: a limb end's distance from the fork, as a share of the old disc radius |
 | `disc.pull` | 0–1: how far the disc's centre moves from the limb ends' centroid towards the fork |
 | `disc.bays` | 0–3: the deepest bay in the disc's rim, in blocks |
-| `disc.tilt` | 0–1: the chance that the disc's top steps up across one side instead of rising in the middle |
+| `disc.bumps` | integer range, at most 8: low bumps of a third layer on top of an old disc, each over a limb end |
 | `disc.hang` | 0–1: the chance that a rim block of a broad disc has a single leaf hanging under it |
 
-The acacia is an umbrella thorn: a short leaning trunk forks low into limbs
-that fan up and out under one thin, nearly round disc of leaves, much wider
-than the tree is tall. Each limb ends just under the disc and sends two twigs
-along its underside towards its neighbours. The disc is flat underneath, two
-layers thick with a one-layer rim, and rises by a block towards the middle
-(or across one side when tilted). The old tree's skeleton is drawn once per
-seed and a younger tree shows the part below its height, so it keeps its
-trunk and limbs as it grows; a young tree is a small flat-topped tuft on one
-stem. `fallen` works as for the conifer.
+The acacia is an umbrella thorn: a short leaning trunk forks low, at about a
+quarter to a third of the height, into limbs that fan up and out in a V under
+one thin, nearly round disc of leaves, as wide as the tree is tall or wider.
+The limbs end just under the disc and span several blocks between the fork and
+the disc, so the fan shows from the side. Where two neighbouring limbs leave a
+wide gap, the first forks halfway up and a twig climbs into the gap. The disc
+is flat underneath, one layer at the rim and two inside, with a few low bumps
+of a third over the limb ends. The old tree's skeleton is drawn once per seed
+and a younger tree shows the part below its height, so it keeps its trunk and
+limbs as it grows; a young tree is a small flat tuft on one stem. `fallen`
+works as for the conifer.
 
 ### tree / stilt
 
