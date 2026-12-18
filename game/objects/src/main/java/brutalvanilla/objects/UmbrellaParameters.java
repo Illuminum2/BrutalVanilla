@@ -17,11 +17,11 @@ import java.util.Set;
  * @param reach how far a limb's end lies from the fork, as a fraction of the old disc radius
  * @param pull how far the disc's centre moves from the limb ends' centroid towards the fork, 0 to 1
  * @param bays the deepest bay in the disc's rim, in blocks
- * @param tilt the chance that the disc's top steps up across one side instead of rising in the middle
+ * @param bumps how many low bumps of a third layer rise on top of an old disc
  * @param hang the chance that a rim block has a single leaf hanging under it
  */
 public record UmbrellaParameters(Curve height, Curve radius, Map<String, Double> stands, Range lean, Range fork,
-		IntRange limbs, Range reach, double pull, double bays, double tilt, double hang) implements ShapeParameters {
+		IntRange limbs, Range reach, double pull, double bays, IntRange bumps, double hang) implements ShapeParameters {
 
 	/** The stand of the open form, used for an empty environment. */
 	public static final String OPEN = "open";
@@ -59,13 +59,13 @@ public record UmbrellaParameters(Curve height, Curve radius, Map<String, Double>
 
 		String discPath = Fields.at(path, "disc");
 		JsonObject disc = f.object(f.required(json, "disc", path), discPath);
-		f.only(disc, discPath, Set.of("pull", "bays", "tilt", "hang"));
+		f.only(disc, discPath, Set.of("pull", "bays", "bumps", "hang"));
 		double pull = f.number(f.required(disc, "pull", discPath), Fields.at(discPath, "pull"), 0, 1);
 		double bays = f.number(f.required(disc, "bays", discPath), Fields.at(discPath, "bays"), 0, 3);
-		double tilt = f.number(f.required(disc, "tilt", discPath), Fields.at(discPath, "tilt"), 0, 1);
+		IntRange bumps = f.intRange(f.required(disc, "bumps", discPath), Fields.at(discPath, "bumps"), 0, 8);
 		double hang = f.number(f.required(disc, "hang", discPath), Fields.at(discPath, "hang"), 0, 1);
 
 		return new UmbrellaParameters(growth.height(), growth.radius(), stands, lean, fork, count, reach, pull, bays,
-				tilt, hang);
+				bumps, hang);
 	}
 }

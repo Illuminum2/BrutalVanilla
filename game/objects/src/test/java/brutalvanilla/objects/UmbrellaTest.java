@@ -80,8 +80,8 @@ class UmbrellaTest {
 			}
 			GeneratedObject old = acacia(seed, 1.0, Map.of());
 			int height = old.measures().get("height");
-			assertTrue(height >= 9 && height <= 12, "old height " + height + ", seed " + seed);
-			assertTrue(old.measures().get("width") > height, "wider than tall, seed " + seed);
+			assertTrue(height >= 13 && height <= 16, "old height " + height + ", seed " + seed);
+			assertTrue(old.measures().get("width") >= height, "at least as wide as tall, seed " + seed);
 			assertTrue(old.measures().get("clearance") >= 5, "walkable under the disc, seed " + seed);
 		}
 		GeneratedObject shoot = acacia(SEED, 0.0, Map.of());
@@ -172,13 +172,51 @@ class UmbrellaTest {
 			GeneratedObject old = acacia(seed, 1.0, Map.of());
 			int clearance = old.measures().get("clearance");
 			long limbs = old.tree().branches().stream().filter(branch -> branch.id().startsWith("b0.")).count();
-			assertTrue(limbs >= 3 && limbs <= 5, limbs + " limbs, seed " + seed);
+			assertTrue(limbs >= 4 && limbs <= 6, limbs + " limbs, seed " + seed);
 			for (Branch branch : old.tree().branches()) {
 				if (branch.id().startsWith("b0.")) {
 					long below = branch.blocks().stream().filter(index -> old.blocks().get(index).y() < clearance)
 							.count();
 					assertTrue(below >= 2, branch.id() + " shows under the disc, seed " + seed);
 				}
+			}
+		}
+	}
+
+	@Test
+	void aFanOfLimbsShowsUnderAThinCanopy() {
+		for (long seed : SEEDS) {
+			for (double age : new double[] {0.85, 1.0}) {
+				GeneratedObject acacia = acacia(seed, age, Map.of());
+				String where = ", seed " + seed + " at " + age;
+				int fork = acacia.tree().branches().getFirst().blocks().stream()
+						.mapToInt(index -> acacia.blocks().get(index).y()).max().orElseThrow();
+				Map<Long, Integer> bottom = new HashMap<>();
+				for (int index : acacia.tree().foliage()) {
+					Block leaf = acacia.blocks().get(index);
+					bottom.merge(Geometry.key(leaf.x(), 0, leaf.z()), leaf.y(), Math::min);
+				}
+				Map<Integer, Integer> undersides = new HashMap<>();
+				bottom.values().forEach(y -> undersides.merge(y, 1, Integer::sum));
+				int underside = undersides.entrySet().stream().max(Map.Entry.comparingByValue()).orElseThrow()
+						.getKey();
+				assertTrue(underside - fork - 1 >= 4, "blocks of limb fan between fork " + fork + " and canopy "
+						+ underside + where);
+				// The outer half of the crown, past the pads that hang along the limbs towards the fork.
+				Map<Long, int[]> columns = new HashMap<>();
+				for (int index : acacia.tree().foliage()) {
+					Block leaf = acacia.blocks().get(index);
+					columns.computeIfAbsent(Geometry.key(leaf.x(), 0, leaf.z()),
+							key -> new int[] {leaf.x(), leaf.z(), 0})[2]++;
+				}
+				double centreX = columns.values().stream().mapToInt(column -> column[0]).average().orElseThrow();
+				double centreZ = columns.values().stream().mapToInt(column -> column[1]).average().orElseThrow();
+				double reach = columns.values().stream()
+						.mapToDouble(column -> Math.hypot(column[0] - centreX, column[1] - centreZ)).max().orElseThrow();
+				List<int[]> outer = columns.values().stream()
+						.filter(column -> Math.hypot(column[0] - centreX, column[1] - centreZ) > reach / 2).toList();
+				double thickness = outer.stream().mapToInt(column -> column[2]).average().orElseThrow();
+				assertTrue(thickness <= 2.2, "mean thickness of the outer crown " + thickness + where);
 			}
 		}
 	}
@@ -193,6 +231,8 @@ class UmbrellaTest {
 				"parameters.disc.bays");
 		expect(json -> json.getAsJsonObject("parameters").getAsJsonObject("disc").remove("pull"),
 				"parameters.disc.pull");
+		expect(json -> json.getAsJsonObject("parameters").getAsJsonObject("disc").add("bumps",
+				JsonParser.parseString("[2, 9]")), "parameters.disc.bumps[1]");
 	}
 
 	private static JsonObject limbs(JsonObject json) {
