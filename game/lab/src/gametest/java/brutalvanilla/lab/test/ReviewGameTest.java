@@ -490,6 +490,27 @@ public final class ReviewGameTest {
 				.thenSucceed();
 	}
 
+	/** On a mark it stands on top of the carpet, so its first step off it is no jump (#385). */
+	@GameTest(structure = PAD, maxTicks = 1200)
+	public void walksOffItsMarkWithoutAJump(GameTestHelper helper) {
+		Path folder = folder("mark");
+		write(folder.resolve("scenes.json"), """
+				[{"id":"den", "title":"Den", "what":"On a den", "mob":"badger", "stage":[{"piece":"den"}],
+				  "setup":["auto morning", "behaves wander", "wait 60"],
+				  "questions":[{"id":"q", "text":"Fine?"}]}]
+				""");
+		Review review = new Review(helper.getLevel(), helper.absolutePos(CENTRE), folder);
+		LabAnimal badger = helper.getLevel().getEntitiesOfClass(LabAnimal.class,
+				new AABB(helper.absolutePos(CENTRE.above())).inflate(1)).getFirst();
+		double carpet = helper.absolutePos(CENTRE).getY() + 1 + 1 / 16.0;
+		helper.onEachTick(() -> helper.assertTrue(badger.getY() <= carpet + 0.001, "jumped to "
+				+ (badger.getY() - carpet) + " above the carpet: " + badger.reason()));
+		helper.startSequence()
+				.thenWaitUntil(() -> awaitRoutine(helper, review))
+				.thenExecute(review::close)
+				.thenSucceed();
+	}
+
 	/** An impossible expectation stops the setup and leaves a diagnostic until replay. */
 	@GameTest(structure = PAD)
 	public void failedExpectation(GameTestHelper helper) {
