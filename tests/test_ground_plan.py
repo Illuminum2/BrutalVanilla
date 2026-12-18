@@ -9,6 +9,10 @@ import ground_plan
 
 
 class GroundPlanTests(unittest.TestCase):
+    # A second rest and wander for cattle, to give a starts.
+    SECOND = {"rest": {"template": "rest", "lie": {"action": "sleep"}},
+              "wander": {"template": "wander", "move": {"gait": "walk"}}}
+
     def test_inherited_and_overridden_threshold(self):
         plan = ROOT / "mobs/bison/behaviour.toml"
         changed = bc.load_toml(plan)
@@ -130,6 +134,43 @@ class GroundPlanTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, f"cattle/behaviour.toml behaviours.graze.starts.{gate}: no plain"):
                     self.compiled_with("cattle", "graze", {"starts": starts})
 
+    def test_a_gated_second_rest_or_wander_is_deferred_while_the_basic_one_runs(self):
+        """Owner, #375: the rule for gated feeds holds for a second rest or wander too."""
+        routines, deferred = ground_plan.compile_plan(ROOT, "addax")
+        self.assertIn("0.6, Time.NIGHT", routines["rest"])                  # sleep, not shade
+        self.assertIn("shade (starts.time_is: only the basic rest runs)", deferred)
+        routines, deferred = ground_plan.compile_plan(ROOT, "saiga_antelope")
+        self.assertIn('new Wander("wander", ', routines["wander"])
+        self.assertIn("migrate (starts.season: only the basic wander runs)", deferred)
+        for kind, extra in self.SECOND.items():
+            for gate, test in [("season", {"season": "summer"}), ("time_is", {"not": {"time_is": "day"}}),
+                               ("after", {"after": "graze"})]:
+                with self.subTest(kind=kind, gate=gate):
+                    _, deferred = self.compiled_with("cattle", "extra", {**extra, "starts": {"all": [{"idle": True}, test]}})
+                    self.assertIn(f"extra (starts.{gate}: only the basic {kind} runs)", deferred)
+
+    def test_a_gated_rest_or_wander_never_stands_in_for_the_basic_one(self):
+        gated = {"starts": {"season": "summer"}}
+        for kind, basic in (("rest", "sleep"), ("wander", "wander")):
+            with self.subTest(kind=kind, alone=True), \
+                    self.assertRaisesRegex(ValueError, f"cattle/behaviour.toml behaviours.{basic}.starts: expected"):
+                self.compiled_with("cattle", basic, gated)
+            # Two of them, both gated: deferring both would leave none.
+            with self.subTest(kind=kind, alone=False), \
+                    self.assertRaisesRegex(ValueError, f"cattle/behaviour.toml behaviours.{basic}.starts.season: no basic {kind}"):
+                self.compiled_with("cattle", basic, gated, extra={**self.SECOND[kind], **gated})
+
+    def test_competing_basic_rests_and_wanders_still_reject_the_plan(self):
+        for kind, starts in [
+            ("wander", {"idle": True}),
+            ("rest", {"tired_above": 0.8}),
+            ("rest", {"all": [{"tired_above": 0.8}, {"time_is": "day"}]}),   # basic: the routine runs these hours
+            ("rest", {"hunger_below": 0.5}),                                # waits for nothing the rule names
+        ]:
+            with self.subTest(kind=kind, starts=starts), \
+                    self.assertRaisesRegex(ValueError, f"cattle/behaviour.toml behaviours.extra.template: only one {kind}"):
+                self.compiled_with("cattle", "extra", {**self.SECOND[kind], "starts": starts})
+
     def test_a_pastime_that_cannot_run_is_deferred_by_its_key(self):
         routines, deferred = ground_plan.compile_plan(ROOT, "bear")
         self.assertNotIn("pastime", routines)
@@ -155,11 +196,12 @@ class GroundPlanTests(unittest.TestCase):
                          'new GroundFlee.Plan("flee", "run", 7.6F, 3, 100, 12, new Duration(80, 160)), true))',
                          routines["threats"])
 
-    def compiled_with(self, mob, behaviour, changes):
+    def compiled_with(self, mob, behaviour, changes, **more):
         plan = ROOT / "mobs" / mob / "behaviour.toml"
         load = bc.load_toml
         changed = load(plan)
-        changed["behaviours"].setdefault(behaviour, {}).update(changes)
+        for name, keys in {behaviour: changes, **more}.items():
+            changed["behaviours"].setdefault(name, {}).update(keys)
         with patch.object(bc, "load_toml", lambda p: changed if p == plan else load(p)):
             return ground_plan.compile_plan(ROOT, mob)
 
