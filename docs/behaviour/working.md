@@ -130,8 +130,9 @@ sheep, donkey, horse, musk ox, plains zebra, red deer and woolly rhinoceros
 [#277](https://github.com/Illuminum2/BrutalVanilla/issues/277)). After
 adding a template, run `cd game && ./gradlew :lab:generateSpecies --rerun-tasks`.
 Compare the compiled routines and deferred names with existing game issues.
-Open one issue per newly supported species and routine set. Leave the
-other behaviours deferred until their templates run.
+Report newly supported species together in the existing handoff. Keep
+unsupported behaviours deferred until their templates run. Follow the
+[issue rules](../../AGENTS.md#questions-and-new-issues).
 
 ## Reproduce a decision
 
