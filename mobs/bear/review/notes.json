@@ -81,6 +81,14 @@
       "kind": "update",
       "stage": "animated",
       "text": "Close the gap between neck and body in eat_ground, seen in the game lab (#385)"
+    },
+    {
+      "at": "2026-12-18T13:33:09Z",
+      "committed": "2026-12-18T13:35:25Z",
+      "kind": "ship",
+      "open_notes": [],
+      "page_lang": "en",
+      "stage": "animated"
     }
   ],
   "mob": "bear",
@@ -587,7 +595,7 @@
         "text": "Fixed in pounce, only the pin pose. The notch was 4.0 texels; from the moment the paws land (2.72 s) it is now 0, through the tugs and on the way back up, in both forms. The front dips 11 degrees (was 3) and the head turns 20 (was 40), with its top back edge kept inside the chest. The mouth stays as low: 1.8 to 2.9 texels above the ground in the pin (was 2.0 to 2.9). What remains is at most 0.5 texel during the leap (up to 2.6 s), from the leap pose, which I did not touch. What it costs: the forelegs draw up to 3.5 texels into the chest beyond rest (was 1.8), hidden inside it, and the paws land about 2 texels further back, the mouth 1.4. The watching loop and the leap are as before (within 0.1), the card's values still fit, and apart from eat_ground every other clip is identical."
       },
       "stage": "animated",
-      "status": "resolved",
+      "status": "accepted",
       "text": ""
     }
   ]
