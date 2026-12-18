@@ -11,15 +11,16 @@ through a JSON process. Nothing here places anything in a world.
   a code and a path.
 - Shapes: `TreeGenerator` (tree / conifer, standing), `RainforestGenerator` (tree /
   rainforest, standing), `UmbrellaGenerator` (tree / umbrella, standing),
+  `StiltGenerator` (tree / stilt, standing),
   `FallenTreeGenerator` (the fallen form of a tree with a
   `fallen` block), `BoulderGenerator` (boulder / rounded). The tree shapes
-  `broadleaf`, `stilt` and `shrub` are registered with placeholders that
+  `broadleaf` and `shrub` are registered with placeholders that
   are not built yet ([Adding a shape](#adding-a-shape)).
 - `review/` is the only JSON boundary: `ReviewJson` (request and object encoding)
   and `ReviewProcess` (the NDJSON process).
 - Resources in `src/main/resources/brutalvanilla/objects/`: `roles.json` (the slots
   of each family and their default roles), `definitions/` (one file per
-  species: the conifers, `jungle_tree.json`, `acacia.json`, `mixed_boulder.json`). The build generates `definitions/index.json`, the list of
+  species: the conifers, `jungle_tree.json`, `acacia.json`, `mangrove.json`, `mixed_boulder.json`). The build generates `definitions/index.json`, the list of
   the folder's files that `bundled()` reads from the classpath (also inside a jar).
 
 ## Determinism
@@ -70,7 +71,7 @@ A request:
 | `definition` | required | a loaded or inline definition ID |
 | `seed` | required | decimal string, signed 64-bit |
 | `age` | standing trees: required, in [0, 1]; boulders and fallen trees: absent | 0 is a shoot, 0.25 young, 0.65 mature, 1 old |
-| `environment` | optional, string values | trees: `stand` = a key of `crown.clearance` (conifer) or `crown.stands` (rainforest) or `stands` (umbrella), e.g. `open`, `sheltered_stand`; boulders and fallen trees: empty |
+| `environment` | optional, string values | trees: `stand` = a key of `crown.clearance` (conifer), `crown.stands` (rainforest) or `stands` (umbrella), e.g. `open`, `sheltered_stand`; stilt takes either and grows the same in both; boulders and fallen trees: empty |
 | `form` | optional, `standing` (default) or `fallen` | `fallen` needs a definition with a `fallen` block |
 | `condition` | optional, fallen only: `fresh`, `weathered`, `decayed` | without it the seed draws one by the definition's weights |
 
@@ -211,6 +212,32 @@ The acacia has a leaning trunk that forks into a few limbs, each ending in a
 flat plate of leaves. The old tree's skeleton is drawn once per seed and a
 younger tree shows the part below its height, so it keeps its trunk and limbs
 as it grows. `fallen` works as for the conifer.
+
+### tree / stilt
+
+| Parameter | |
+|---|---|
+| `growth` | as for the conifer: `[{age, height, radius}]`, height including the crown, radius of the crown |
+| `trunk.base` | integer range: the trunk's lowest log, in blocks above the ground, drawn per seed |
+| `trunk.crook`, `trunk.wander` | chance per log of a one-block sideways step; the most blocks the trunk strays from its base column |
+| `roots.depth` | blocks a root continues below the ground, into the bed |
+| `roots.arch` | 1–4: how a root bends, 1 a straight strut, 2 leaves level and drops steeply |
+| `roots.buttress` | whether the space under each root is filled (a flared base instead of free stilts) |
+| `roots.generations` | `[{age, count, emerge, spread}]`: ages over which the roots appear, how many, where they leave the trunk (blocks above its base) and how far out they reach the ground |
+| `limbs.first`, `limbs.spacing` | integer ranges: blocks from the trunk's base to the lowest limb, and between limbs |
+| `limbs.reach`, `limbs.tip` | ranges: a limb's length as a share of the crown radius, its tip's height as a share of the tree's |
+| `limbs.droop` | blocks a limb's tip sinks below its highest point |
+| `limbs.profile` | limb length factor over the share of the trunk, `[[h, factor], ...]` |
+| `limbs.asymmetry` | how much longer the limbs on the leaning side reach |
+| `limbs.shed` | `[[age, share], ...]`: the share of the trunk, from its base, whose limbs are lost |
+| `leaves.radius` | `[[age, blocks], ...]`: horizontal radius of the leaf clump at a limb's tip |
+| `leaves.height` | the most a clump rises or sinks from its centre, which flattens large clumps |
+| `leaves.lumps`, `leaves.ragged` | how much the crown's surface bulges and dents; chance a leaf on the underside is left out |
+| `leaves.hang_chance`, `leaves.hang_length` | how often leaves hang below the underside, and how many (integer range) |
+
+The mangrove has a short, crooked trunk raised on arching roots; later root
+generations leave the trunk higher up and reach further out. Its limbs end in
+leaf clumps that join into one crown. It has no `fallen` block.
 
 ### boulder / rounded
 

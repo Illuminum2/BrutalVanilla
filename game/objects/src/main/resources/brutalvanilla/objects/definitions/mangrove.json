@@ -1,0 +1,52 @@
+{
+  "version": 1,
+  "id": "aoa:mangrove",
+  "family": "tree",
+  "shape": "stilt",
+  "parameters": {
+    "growth": [
+      { "age": 0.00, "height": 3,  "radius": 0.5 },
+      { "age": 0.25, "height": 7,  "radius": 2.5 },
+      { "age": 0.65, "height": 11, "radius": 5 },
+      { "age": 1.00, "height": 14, "radius": 6.5 }
+    ],
+    "trunk": { "base": [1, 2], "crook": 0.3, "wander": 1 },
+    "roots": {
+      "depth": 1,
+      "arch": 1.6,
+      "buttress": false,
+      "generations": [
+        { "age": [0.0, 0.2], "count": [2, 3], "emerge": [1, 2], "spread": [1.5, 2.5] },
+        { "age": [0.3, 0.6], "count": [2, 2], "emerge": [2, 4], "spread": [2.5, 3.5] },
+        { "age": [0.65, 0.95], "count": [2, 3], "emerge": [3, 5], "spread": [3.5, 4.5] }
+      ]
+    },
+    "limbs": {
+      "first": [1, 2],
+      "spacing": [1, 2],
+      "reach": [0.6, 0.9],
+      "tip": [0.6, 0.85],
+      "droop": 0,
+      "profile": [[0, 1], [0.6, 0.9], [1, 0.5]],
+      "asymmetry": 0.25,
+      "shed": [[0, 0], [0.7, 0], [1, 0.25]]
+    },
+    "leaves": {
+      "radius": [[0, 1], [0.25, 1.5], [0.65, 2.2], [1, 2.6]],
+      "height": 1.5,
+      "lumps": 0.15,
+      "ragged": 0.6,
+      "hang_chance": 0.1,
+      "hang_length": [1, 2]
+    }
+  },
+  "materials": {
+    "trunk": "wood",
+    "surface": "bark",
+    "leaves": "foliage",
+    "branch": "wood",
+    "root": "root",
+    "exposed": "exposed_wood",
+    "rotten": "rotten_wood"
+  }
+}
