@@ -2,8 +2,26 @@
 // object. Blocks are unit cubes coloured by material role (roles.js), each face shaded by its direction; only
 // faces between a block and air are drawn. All cells share one camera and one scale, so objects compare in
 // size: drag turns them all, the wheel zooms. Orientation is not drawn until blocks have textures.
+//
+// With `ground`, each object stands on a translucent plate at y = 0 (objects.md: y = 0 is the ground layer)
+// with a line per block and an arrow pointing north (-z), as the mob review's ground. The plate is drawn after
+// the blocks, tested against their depth but not writing it, so what is sunk below y = 0 shows through it; a
+// polygon offset puts it behind faces in its plane seen from above and in front of them seen from below. With
+// `compass`, a corner gizmo shows north, east and up for the camera all cells share.
 
 import { roleRgb } from "./roles.js";
+import { t } from "./texts.js";
+
+const BACKGROUND = [0.93, 0.94, 0.95];
+const DRAG_PIXELS = 4;          // a press that moves less is a click
+const GROUND_PAD = 2;           // blocks of plate beyond the object on each side
+const PAD_NORTH = 3;            // on the north side, room for the arrow
+const ARROW = 1.5;              // the north arrow's length in blocks
+const DEPTH_SPAN = 6;           // depth clipping in unzoomed framing radii, so zooming in does not cut objects
+const PLATE = [0.36, 0.42, 0.33, 0.18];
+const LINE = [0.2, 0.24, 0.2, 0.55];
+const NORTH = "#c23a3a";        // the gizmo's and the arrow's north, the mob review's front colour
+const COMPASS = [["north", [0, 0, -1], NORTH], ["east", [1, 0, 0], "#2b8148"], ["up", [0, 1, 0], "#3352c9"]];
 
 const VERTEX = `#version 300 es
 in vec3 position; in vec3 colour; uniform mat4 matrix; out vec3 tint;
@@ -11,6 +29,30 @@ void main() { gl_Position = matrix * vec4(position, 1.0); tint = colour; }`;
 const FRAGMENT = `#version 300 es
 precision mediump float; in vec3 tint; out vec4 outColour;
 void main() { outColour = vec4(tint, 1.0); }`;
+const GROUND_VERTEX = `#version 300 es
+in vec2 xz; uniform mat4 matrix; out vec2 at;
+void main() { at = xz; gl_Position = matrix * vec4(xz.x, 0.0, xz.y, 1.0); }`;
+// The plate, a line on every block edge, the north arrow (base at z = box.y, tip ARROW further north, centred
+// on x = north), all fading out towards the plate's edge; premultiplied alpha.
+const GROUND_FRAGMENT = `#version 300 es
+precision highp float;
+in vec2 at; uniform vec4 box; uniform float north; uniform vec4 plate; uniform vec4 line; uniform vec4 arrow;
+out vec4 outColour;
+float lineAt(float v, float w) { return 1.0 - smoothstep(0.0, w, abs(fract(v + 0.5) - 0.5)); }
+void main() {
+  vec2 w = fwidth(at);
+  float edges = max(lineAt(at.x, w.x), lineAt(at.y, w.y));
+  vec2 inside = min(at - box.xy, box.zw - at);
+  float fade = smoothstep(0.0, 1.5, min(inside.x, inside.y));
+  float ahead = box.y + ${PAD_NORTH.toFixed(1)} - at.y;
+  float tip = (ahead >= 0.0 && ahead <= ${ARROW.toFixed(1)} && abs(at.x - north) <= (${ARROW.toFixed(1)} - ahead) * 0.6) ? 1.0 : 0.0;
+  vec4 c = vec4(plate.rgb * plate.a, plate.a);
+  float la = edges * line.a;
+  c = vec4(line.rgb * la, la) + c * (1.0 - la);
+  float aa = tip * arrow.a;
+  c = vec4(arrow.rgb * aa, aa) + c * (1.0 - aa);
+  outColour = c * fade;
+}`;
 
 // Each face: the neighbour's offset, its shade and its corners on the unit cube.
 const FACES = [
@@ -21,8 +63,6 @@ const FACES = [
   [[0, 0, 1], 0.88, [[0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1]]],
   [[0, 0, -1], 0.88, [[1, 0, 0], [0, 0, 0], [0, 1, 0], [1, 1, 0]]],
 ];
-const BACKGROUND = [0.93, 0.94, 0.95];
-const DRAG_PIXELS = 4;          // a press that moves less is a click
 
 // Interleaved position and colour of the visible faces' triangles, and the blocks' bounds.
 function buildMesh(blocks) {
@@ -43,11 +83,16 @@ function buildMesh(blocks) {
   return { data: new Float32Array(data), min, max };
 }
 
-// Column-major matrix: orthographic, turned by yaw about y then pitch about x, centre to the middle.
-function viewMatrix(centre, radius, yaw, pitch, aspect) {
+// The camera's right, up and toward-the-viewer directions: turned by yaw about y, then pitch about x.
+function basis(yaw, pitch) {
   const [cy, sy, cp, sp] = [Math.cos(yaw), Math.sin(yaw), Math.cos(pitch), Math.sin(pitch)];
-  const rows = [[cy, 0, sy], [sp * sy, cp, -sp * cy], [-cp * sy, sp, cp * cy]];
-  const scale = [1 / radius / Math.max(aspect, 1), Math.min(aspect, 1) / radius, -0.99 / radius];
+  return [[cy, 0, sy], [sp * sy, cp, -sp * cy], [-cp * sy, sp, cp * cy]];
+}
+
+// Column-major matrix: orthographic along basis(yaw, pitch), centre to the middle, depth over ±depth.
+function viewMatrix(centre, radius, depth, yaw, pitch, aspect) {
+  const rows = basis(yaw, pitch);
+  const scale = [1 / radius / Math.max(aspect, 1), Math.min(aspect, 1) / radius, -1 / depth];
   const m = new Float32Array(16);
   for (let r = 0; r < 3; r++) {
     for (let c = 0; c < 3; c++) m[c * 4 + r] = rows[r][c] * scale[r];
@@ -57,32 +102,72 @@ function viewMatrix(centre, radius, yaw, pitch, aspect) {
   return m;
 }
 
+function program(gl, vertex, fragment) {
+  const linked = gl.createProgram();
+  for (const [type, source] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]]) {
+    const shader = gl.createShader(type);
+    gl.shaderSource(shader, source);
+    gl.compileShader(shader);
+    gl.attachShader(linked, shader);
+  }
+  gl.linkProgram(linked);
+  return linked;
+}
+
+// The plate under an object: its bounds widened by GROUND_PAD, more to the north; two triangles in x, z.
+function plateOf(min, max) {
+  const box = [Math.floor(min[0]) - GROUND_PAD, Math.floor(min[2]) - GROUND_PAD - PAD_NORTH,
+    Math.ceil(max[0]) + GROUND_PAD, Math.ceil(max[2]) + GROUND_PAD];
+  const [x0, z0, x1, z1] = box;
+  return { box, data: new Float32Array([x0, z0, x1, z0, x1, z1, x0, z0, x1, z1, x0, z1]) };
+}
+
+// The compass gizmo as SVG: an arrow per direction from the centre, labelled; those pointing away are faded.
+function compassSvg(rows) {
+  const L = 28;
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const parts = COMPASS.map(([key, d, colour]) => ({
+    label: t("compass_" + key), colour, dx: dot(d, rows[0]) * L, dy: -dot(d, rows[1]) * L, at: dot(d, rows[2]),
+  })).sort((a, b) => a.at - b.at);
+  let out = "";
+  for (const p of parts) {
+    const len = Math.max(Math.hypot(p.dx, p.dy), 0.001), ux = p.dx / len, uy = p.dy / len;
+    const fade = p.at < -0.2 ? ' opacity=".5"' : "";
+    out += `<g${fade}><line x1="0" y1="0" x2="${p.dx}" y2="${p.dy}" stroke="${p.colour}" stroke-width="2.5" `
+      + `stroke-linecap="round"/><text x="${p.dx + ux * 10}" y="${p.dy + uy * 10 + 4}" text-anchor="middle" `
+      + `fill="${p.colour}">${p.label}</text></g>`;
+  }
+  return out + '<circle class="hub" r="3"/>';
+}
+
 export class BlockView {
-  constructor(container) {
+  // options: ground (a plate under each object), compass (the direction gizmo in the corner), notice (says so
+  // in the container when the browser has no WebGL 2).
+  constructor(container, { ground = false, compass = false, notice = false } = {}) {
     this.container = container;
     this.canvas = document.createElement("canvas");
     container.prepend(this.canvas);
     this.gl = this.canvas.getContext("webgl2");
+    this.ground = ground;
     this.items = [];
     this.yaw = Math.PI / 5;
     this.pitch = 0.45;
     this.zoom = 1;
-    if (this.gl) this.program = this.compile();
+    if (this.gl) {
+      this.program = program(this.gl, VERTEX, FRAGMENT);
+      if (ground) this.groundProgram = program(this.gl, GROUND_VERTEX, GROUND_FRAGMENT);
+    } else if (notice) {
+      container.append(Object.assign(document.createElement("p"), { className: "nogl", textContent: t("no_webgl") }));
+      container.lastChild.dataset.t = "no_webgl";
+    }
+    if (compass && this.gl) {
+      this.compass = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      this.compass.classList.add("compass");
+      this.compass.setAttribute("viewBox", "-40 -40 80 80");
+      container.append(this.compass);
+    }
     new ResizeObserver(() => this.draw()).observe(container);
     this.listen();
-  }
-
-  compile() {
-    const gl = this.gl;
-    const program = gl.createProgram();
-    for (const [type, source] of [[gl.VERTEX_SHADER, VERTEX], [gl.FRAGMENT_SHADER, FRAGMENT]]) {
-      const shader = gl.createShader(type);
-      gl.shaderSource(shader, source);
-      gl.compileShader(shader);
-      gl.attachShader(program, shader);
-    }
-    gl.linkProgram(program);
-    return program;
   }
 
   // Drag turns, the wheel zooms; a click after a drag is swallowed so it does not select.
@@ -111,14 +196,22 @@ export class BlockView {
   // items: [{cell, blocks}], blocks null for a cell that shows nothing (a failed object).
   show(items) {
     const gl = this.gl;
-    for (const item of this.items) if (item.buffer) gl.deleteBuffer(item.buffer);
+    for (const item of this.items) for (const buffer of [item.buffer, item.plate]) if (buffer) gl.deleteBuffer(buffer);
+    const upload = (data) => {
+      const buffer = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+      gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+      return buffer;
+    };
     this.items = items.map(({ cell, blocks }) => {
       if (!gl || !blocks || !blocks.length) return { cell };
       const mesh = buildMesh(blocks);
-      const buffer = gl.createBuffer();
-      gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-      gl.bufferData(gl.ARRAY_BUFFER, mesh.data, gl.STATIC_DRAW);
-      return { cell, buffer, count: mesh.data.length / 6, min: mesh.min, max: mesh.max };
+      const item = { cell, buffer: upload(mesh.data), count: mesh.data.length / 6, min: mesh.min, max: mesh.max };
+      if (this.ground) {
+        const plate = plateOf(mesh.min, mesh.max);
+        Object.assign(item, { plate: upload(plate.data), box: plate.box });
+      }
+      return item;
     });
     this.draw();
   }
@@ -135,15 +228,13 @@ export class BlockView {
     gl.clearColor(...BACKGROUND, 1);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     const drawn = this.items.filter((item) => item.buffer);
+    if (this.compass) this.compass.innerHTML = drawn.length ? compassSvg(basis(this.yaw, this.pitch)) : "";
     if (!drawn.length) return;
     // One scale for all: half the largest diagonal, so the same size reads the same in every cell.
-    const radius = Math.max(...drawn.map((i) => Math.hypot(...i.max.map((v, k) => v - i.min[k])) / 2)) / this.zoom;
-    gl.useProgram(this.program);
+    const reach = Math.max(...drawn.map((i) => Math.hypot(...i.max.map((v, k) => v - i.min[k])) / 2));
+    const radius = reach / this.zoom;
     gl.enable(gl.DEPTH_TEST);
     gl.enable(gl.SCISSOR_TEST);
-    const position = gl.getAttribLocation(this.program, "position");
-    const colour = gl.getAttribLocation(this.program, "colour");
-    const matrix = gl.getUniformLocation(this.program, "matrix");
     for (const item of drawn) {
       const r = item.cell.getBoundingClientRect();
       const [x, y, w, h] = [r.left - box.left, box.bottom - r.bottom, r.width, r.height].map((v) => Math.round(v * ratio));
@@ -151,13 +242,51 @@ export class BlockView {
       gl.scissor(x, y, w, h);
       gl.clear(gl.DEPTH_BUFFER_BIT);
       const centre = item.min.map((v, k) => (v + item.max[k]) / 2);
-      gl.uniformMatrix4fv(matrix, false, viewMatrix(centre, radius, this.yaw, this.pitch, w / h));
-      gl.bindBuffer(gl.ARRAY_BUFFER, item.buffer);
-      gl.enableVertexAttribArray(position);
-      gl.vertexAttribPointer(position, 3, gl.FLOAT, false, 24, 0);
-      gl.enableVertexAttribArray(colour);
-      gl.vertexAttribPointer(colour, 3, gl.FLOAT, false, 24, 12);
-      gl.drawArrays(gl.TRIANGLES, 0, item.count);
+      const matrix = viewMatrix(centre, radius, reach * DEPTH_SPAN, this.yaw, this.pitch, w / h);
+      this.drawBlocks(item, matrix);
+      if (item.plate) this.drawPlate(item, matrix);
     }
+  }
+
+  drawBlocks(item, matrix) {
+    const gl = this.gl, p = this.program;
+    gl.useProgram(p);
+    gl.uniformMatrix4fv(gl.getUniformLocation(p, "matrix"), false, matrix);
+    gl.bindBuffer(gl.ARRAY_BUFFER, item.buffer);
+    const position = gl.getAttribLocation(p, "position"), colour = gl.getAttribLocation(p, "colour");
+    gl.enableVertexAttribArray(position);
+    gl.vertexAttribPointer(position, 3, gl.FLOAT, false, 24, 0);
+    gl.enableVertexAttribArray(colour);
+    gl.vertexAttribPointer(colour, 3, gl.FLOAT, false, 24, 12);
+    gl.drawArrays(gl.TRIANGLES, 0, item.count);
+    gl.disableVertexAttribArray(position);
+    gl.disableVertexAttribArray(colour);
+  }
+
+  // After the blocks: blended, depth-tested, writing no depth; behind faces in its plane from above.
+  drawPlate(item, matrix) {
+    const gl = this.gl, p = this.groundProgram;
+    const above = this.pitch >= 0 ? 1 : -1;
+    gl.useProgram(p);
+    gl.uniformMatrix4fv(gl.getUniformLocation(p, "matrix"), false, matrix);
+    gl.uniform4fv(gl.getUniformLocation(p, "box"), item.box);
+    gl.uniform1f(gl.getUniformLocation(p, "north"), (item.min[0] + item.max[0]) / 2);
+    gl.uniform4fv(gl.getUniformLocation(p, "plate"), PLATE);
+    gl.uniform4fv(gl.getUniformLocation(p, "line"), LINE);
+    gl.uniform4fv(gl.getUniformLocation(p, "arrow"), [...[1, 3, 5].map((i) => parseInt(NORTH.slice(i, i + 2), 16) / 255), 0.85]);
+    gl.depthMask(false);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    gl.enable(gl.POLYGON_OFFSET_FILL);
+    gl.polygonOffset(above, above * 4);
+    gl.bindBuffer(gl.ARRAY_BUFFER, item.plate);
+    const xz = gl.getAttribLocation(p, "xz");
+    gl.enableVertexAttribArray(xz);
+    gl.vertexAttribPointer(xz, 2, gl.FLOAT, false, 0, 0);
+    gl.drawArrays(gl.TRIANGLES, 0, 6);
+    gl.disableVertexAttribArray(xz);
+    gl.disable(gl.POLYGON_OFFSET_FILL);
+    gl.disable(gl.BLEND);
+    gl.depthMask(true);
   }
 }

@@ -92,8 +92,9 @@ class ServerTests(unittest.TestCase):
         with urllib.request.urlopen(self.url + "/api/definitions") as reply:
             listing = json.load(reply)
         self.assertIn({"id": "aoa:fir", "family": "tree"}, listing["definitions"])
-        with urllib.request.urlopen(self.url + "/") as reply:
-            self.assertIn(b"main.js", reply.read())
+        for page in ("/", "/?age=0.25"):
+            with urllib.request.urlopen(self.url + page) as reply:
+                self.assertIn(b"main.js", reply.read())
         with self.assertRaises(urllib.error.HTTPError):
             urllib.request.urlopen(self.url + "/../objects_review.py")
 
@@ -104,6 +105,15 @@ class ServerTests(unittest.TestCase):
         chosen = batch["results"][4]
         _, replay = self.post("/api/replay", {"input": chosen["input"]})
         self.assertEqual(replay["results"][0]["object"], chosen["object"])
+
+    def test_batch_with_given_seeds_keeps_them_at_another_age(self):
+        _, first = self.post("/api/batch", {"definition": "aoa:fir", "age": 0.25, "count": 3})
+        seeds = [r["input"]["seed"] for r in first["results"]] + [BIG_SEED]
+        _, again = self.post("/api/batch", {"definition": "aoa:fir", "age": 1.0, "seeds": seeds})
+        self.assertEqual([r["input"]["seed"] for r in again["results"]], seeds)
+        self.assertEqual({r["input"]["age"] for r in again["results"]}, {1.0})
+        with self.assertRaises(urllib.error.HTTPError):
+            self.post("/api/batch", {"definition": "aoa:fir", "age": 1.0, "seeds": [12]})
 
     def test_boulder_has_no_age(self):
         _, batch = self.post("/api/batch", {"definition": "aoa:mixed_boulder", "age": 0.65, "count": 2})

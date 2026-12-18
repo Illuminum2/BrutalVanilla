@@ -3,13 +3,13 @@
     python tools/objects_review.py --java-cmd "java -jar game/objects/build/libs/objects.jar" \\
         --definitions <folder of definition JSON>
 
-The page (tools/review/objects/) asks for a batch of fresh seeds of one definition at one age, shows the
+The page (tools/review/objects/) asks for a batch of seeds of one definition at one age, shows the
 objects in a WebGL grid and replays a chosen one from its inputs. The objects come from the object library's
 Java process through tools/objects_bridge.py; reviewing needs no Minecraft. Each request carries the chosen
 definition inline, read from its file at that moment, so an edited definition shows on the next Regenerate.
 
 Routes: GET /api/definitions (id and family of each definition), POST /api/batch {definition, age, count}
-(fresh seeds), POST /api/replay {input} (one object from its retained inputs); any .html, .js, .css or .json
+(fresh seeds) or {definition, age, seeds} (these seeds, to see the same objects at another age), POST /api/replay {input} (one object from its retained inputs); any .html, .js, .css or .json
 file under tools/review/objects/ by its path, / as index.html.
 """
 import argparse
@@ -65,8 +65,8 @@ class Review:
     def listing(self) -> dict:
         return {"definitions": [{"id": d["id"], "family": d.get("family")} for d in self.definitions.all().values()]}
 
-    def batch(self, definition: str, age, count: int) -> dict:
-        inputs = [self._input(definition, fresh_seed(), age) for _ in range(count)]
+    def batch(self, definition: str, age, count: int, seeds: list[str] | None = None) -> dict:
+        inputs = [self._input(definition, seed, age) for seed in seeds or [fresh_seed() for _ in range(count)]]
         return self._generate(inputs)
 
     def replay(self, given: dict) -> dict:
@@ -96,7 +96,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path == "/api/definitions":
             return self._send(HTTPStatus.OK, self.review.listing())
-        name = "index.html" if self.path == "/" else self.path.split("?")[0].lstrip("/")
+        name = self.path.split("?")[0].lstrip("/") or "index.html"
         file = (PAGE / name).resolve()
         ctype = PAGE_TYPES.get(file.suffix)
         if ctype is None or ".." in name.split("/") or not file.is_relative_to(PAGE) or not file.is_file():
@@ -107,10 +107,14 @@ class Handler(BaseHTTPRequestHandler):
         try:
             body = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or b"{}")
             if self.path == "/api/batch":
-                count = int(body.get("count", 9))
+                seeds = body.get("seeds")
+                if seeds is not None and not all(isinstance(s, str) for s in seeds):
+                    raise ValueError("seeds must be decimal strings")
+                count = len(seeds) if seeds is not None else int(body.get("count", 9))
                 if not 1 <= count <= MAX_BATCH:
                     raise ValueError(f"count must be 1 to {MAX_BATCH}")
-                return self._send(HTTPStatus.OK, self.review.batch(body.get("definition"), body.get("age"), count))
+                return self._send(HTTPStatus.OK, self.review.batch(body.get("definition"), body.get("age"), count,
+                                                                   seeds))
             if self.path == "/api/replay":
                 return self._send(HTTPStatus.OK, self.review.replay(body.get("input") or {}))
             self._send(HTTPStatus.NOT_FOUND, {"error": {"code": "not_found", "message": self.path}})

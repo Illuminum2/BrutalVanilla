@@ -1,6 +1,7 @@
 // The objects review page: Regenerate asks the server for a batch of fresh seeds of the chosen definition and
 // age and shows them in the grid; a click replays that object from its retained inputs (definition, seed, age,
 // environment) and shows it beside the grid with its metadata and whether the replay equals the grid's entry.
+// Moving the age slider asks again for the same seeds at the new age, so the same trees grow.
 // Seeds stay the decimal strings the server sends; the page never turns them into numbers.
 
 import { BlockView } from "./view.js";
@@ -8,8 +9,13 @@ import { roleColour } from "./roles.js";
 import { t, applyLanguage, setLanguage } from "./texts.js";
 
 const $ = (id) => document.getElementById(id);
-const state = { definitions: [], results: [], selected: -1, replayed: null };
-const views = { grid: new BlockView($("grid")), detail: new BlockView($("detail")), blocks: new BlockView($("blocks")) };
+const AGE_WAIT_MS = 250;        // the slider asks for a batch once it has rested this long
+const state = { definitions: [], results: [], selected: -1, replayed: null, request: 0 };
+const views = {
+  grid: new BlockView($("grid"), { ground: true, compass: true, notice: true }),
+  detail: new BlockView($("detail"), { ground: true, compass: true }),
+  blocks: new BlockView($("blocks")),
+};
 
 async function api(path, body) {
   const reply = await fetch(path, body ? { method: "POST", body: JSON.stringify(body) } : {});
@@ -36,7 +42,7 @@ function cell(container, label, onClick) {
 }
 
 function clearCells(container) {
-  for (const old of container.querySelectorAll(".cell")) old.remove();
+  for (const old of container.querySelectorAll(":scope > .cell, :scope > .role")) old.remove();
 }
 
 function family() {
@@ -44,20 +50,46 @@ function family() {
   return chosen ? chosen.family : null;
 }
 
-async function regenerate() {
+// A batch of fresh seeds, or with `seeds` the same objects again at the slider's age (the selection is kept
+// and replayed). An answer overtaken by a later request is dropped.
+async function regenerate(seeds = null) {
+  const request = ++state.request;
   status(t("working"));
   try {
     const count = Math.max(1, Math.min(64, Number($("count").value) || 9));
-    const data = await api("/api/batch", { definition: $("definition").value, age: Number($("age").value), count });
+    const data = await api("/api/batch", { definition: $("definition").value, age: Number($("age").value),
+      ...(seeds ? { seeds } : { count }) });
+    if (request !== state.request) return;
     state.results = data.results;
-    state.selected = -1;
+    if (!seeds) state.selected = -1;
     state.replayed = null;
     showGrid();
-    showSelected();
+    if (state.selected >= 0) await select(state.selected); else showSelected();
     status(t("generated", data.results.length));
   } catch (e) {
-    status(t("failed", e.message), true);
+    if (request === state.request) status(t("failed", e.message), true);
   }
+}
+
+// The same seeds at the slider's age; a fresh batch when there are none yet.
+function regrow() {
+  const seeds = state.results.map((r) => r.input.seed);
+  regenerate(seeds.length ? seeds : null);
+}
+
+function showAge() {
+  const age = Number($("age").value);
+  $("age-value").textContent = age.toFixed(2);
+  for (const b of document.querySelectorAll(".age .marks button")) {
+    b.style.setProperty("--at", b.dataset.age);
+    b.classList.toggle("on", Math.abs(Number(b.dataset.age) - age) < 0.005);
+  }
+}
+
+function enableAge() {
+  const aged = family() === "tree";
+  document.querySelector(".age").classList.toggle("off", !aged);
+  for (const el of document.querySelectorAll(".age input, .age button")) el.disabled = !aged;
 }
 
 function showGrid() {
@@ -77,15 +109,21 @@ function showGrid() {
   showRoles();
 }
 
-// The blocks panel: one cube per role in the batch, in its colour.
+// The blocks panel: a row per role in the batch, its cube in its colour and beside it its name and colour.
 function showRoles() {
   const container = $("blocks");
   clearCells(container);
   const roles = new Set();
   for (const r of state.results) if (r.ok) for (const b of r.object.blocks) roles.add(b[3]);
-  views.blocks.show([...roles].sort().map((role) => ({
-    cell: cell(container, `${role} ${roleColour(role)}`), blocks: [[0, 0, 0, role, "none"]],
-  })));
+  views.blocks.show([...roles].sort().map((role) => {
+    const row = Object.assign(document.createElement("div"), { className: "role" });
+    container.append(row);
+    const swatch = cell(row, "");
+    const name = Object.assign(document.createElement("span"), { className: "name", textContent: role });
+    name.append(Object.assign(document.createElement("span"), { className: "colour", textContent: roleColour(role) }));
+    row.append(name);
+    return { cell: swatch, blocks: [[0, 0, 0, role, "none"]] };
+  }));
 }
 
 async function select(i) {
@@ -135,11 +173,28 @@ function showSelected() {
 
 async function start() {
   applyLanguage();
-  $("lang-en").addEventListener("click", () => { setLanguage("en"); showSelected(); });
-  $("lang-de").addEventListener("click", () => { setLanguage("de"); showSelected(); });
-  $("regenerate").addEventListener("click", regenerate);
-  $("definition").addEventListener("change", () => { $("age").disabled = family() !== "tree"; regenerate(); });
-  $("age").addEventListener("change", regenerate);
+  for (const code of ["en", "de"]) {
+    $("lang-" + code).addEventListener("click", () => {
+      setLanguage(code);
+      showSelected();
+      for (const view of Object.values(views)) view.draw();
+    });
+  }
+  $("regenerate").addEventListener("click", () => regenerate());
+  $("definition").addEventListener("change", () => { enableAge(); regenerate(); });
+  let waiting = null;
+  const ageChanged = () => {
+    showAge();
+    clearTimeout(waiting);
+    waiting = setTimeout(regrow, AGE_WAIT_MS);
+  };
+  $("age").addEventListener("input", ageChanged);
+  for (const b of document.querySelectorAll(".age .marks button")) {
+    b.addEventListener("click", () => { $("age").value = b.dataset.age; ageChanged(); });
+  }
+  const linked = new URLSearchParams(location.search).get("age");     // ?age=0.25 opens at that age
+  if (linked !== null) $("age").value = linked;
+  showAge();
   try {
     state.definitions = (await api("/api/definitions")).definitions;
   } catch (e) {
@@ -147,7 +202,7 @@ async function start() {
   }
   if (!state.definitions.length) return status(t("no_definitions"), true);
   for (const d of state.definitions) $("definition").append(new Option(`${d.id} (${d.family})`, d.id));
-  $("age").disabled = family() !== "tree";
+  enableAge();
   await regenerate();
 }
 
