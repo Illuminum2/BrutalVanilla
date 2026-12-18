@@ -1,0 +1,213 @@
+{
+  "version": 1,
+  "id": "aoa:tall_birch",
+  "family": "tree",
+  "shape": "broadleaf",
+  "parameters": {
+    "growth": [
+      {
+        "age": 0,
+        "height": 1,
+        "radius": 0
+      },
+      {
+        "age": 0.25,
+        "height": 8,
+        "radius": 1.2
+      },
+      {
+        "age": 0.65,
+        "height": 17,
+        "radius": 3.2
+      },
+      {
+        "age": 1,
+        "height": 22,
+        "radius": 4
+      }
+    ],
+    "trunk": {
+      "leader": [
+        [
+          0,
+          0.9
+        ],
+        [
+          1,
+          0.9
+        ]
+      ],
+      "lean": 0.12,
+      "flare_age": 1,
+      "flare_roots": [
+        0,
+        0
+      ]
+    },
+    "crown": {
+      "clearance": {
+        "open": [
+          [
+            0,
+            0
+          ],
+          [
+            0.25,
+            2
+          ],
+          [
+            0.65,
+            7
+          ],
+          [
+            1,
+            10
+          ]
+        ],
+        "sheltered_stand": [
+          [
+            0,
+            0
+          ],
+          [
+            0.25,
+            3
+          ],
+          [
+            0.65,
+            9
+          ],
+          [
+            1,
+            12
+          ]
+        ]
+      },
+      "profile": [
+        [
+          0,
+          0.6
+        ],
+        [
+          0.35,
+          1
+        ],
+        [
+          0.7,
+          0.8
+        ],
+        [
+          1,
+          0.3
+        ]
+      ],
+      "envelope": [
+        [
+          0,
+          0.5
+        ],
+        [
+          0.3,
+          0.9
+        ],
+        [
+          0.55,
+          1
+        ],
+        [
+          0.8,
+          0.75
+        ],
+        [
+          1,
+          0.3
+        ]
+      ],
+      "proportion": 1.4,
+      "fusion": 0.65
+    },
+    "limbs": {
+      "lowest": 1,
+      "tier_spacing": [
+        2,
+        3
+      ],
+      "per_tier": [
+        1,
+        1
+      ],
+      "reach": [
+        0.9,
+        1.2
+      ],
+      "rise": [
+        45,
+        65
+      ],
+      "rise_jitter": 8,
+      "bend": 3,
+      "split_at": [
+        4,
+        6
+      ],
+      "split_angle": [
+        25,
+        40
+      ]
+    },
+    "dead": {
+      "age": 0.9,
+      "chance": 0.3,
+      "stub": [
+        1,
+        2
+      ]
+    },
+    "leaves": {
+      "radius": [
+        [
+          0,
+          1
+        ],
+        [
+          0.25,
+          1.6
+        ],
+        [
+          0.65,
+          1.8
+        ],
+        [
+          1,
+          2.0
+        ]
+      ],
+      "roughness": 0.5
+    }
+  },
+  "materials": {
+    "trunk": "wood",
+    "surface": "bark",
+    "leaves": "foliage",
+    "branch": "branch",
+    "exposed": "exposed_wood",
+    "rotten": "rotten_wood"
+  },
+  "fallen": {
+    "length": [
+      7,
+      14
+    ],
+    "branches": "broken",
+    "variants": {
+      "fresh": 0.25,
+      "weathered": 0.45,
+      "decayed": 0.3
+    },
+    "attachments": [
+      "moss",
+      "shelf_mushrooms",
+      "lichen"
+    ]
+  }
+}
