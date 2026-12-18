@@ -159,3 +159,8 @@ command at its jar and the definitions at its folder (or set
 `--port` changes the port, `--log` keeps the process's stderr. In the
 browser's console, `objectsReview.state` holds the batch and the replay.
 The tests: `python -m unittest discover -s tests -p test_objects_review.py`.
+
+Without a browser, `tools/objects_collage.py <id>` writes one PNG of a
+definition: ages across, seeds down, at one scale with a player and a
+ruler, through the same bridge (it uses the built review jar and the
+bundled definitions; see its `--help`).
