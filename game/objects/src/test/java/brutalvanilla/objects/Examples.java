@@ -52,6 +52,22 @@ public final class Examples {
 		}
 	}
 
+	/** The ages every standing tree is replayed at: young, mature and old. */
+	public static final List<Double> REPLAY_AGES = List.of(0.25, 0.65, 1.0);
+
+	/**
+	 * Checks {@code definition} at {@code seed} (open stand) against {@code replay/<name>-<age>.json} at each replay
+	 * age, where the name is the ID's path; a shape's own test calls it for its species.
+	 */
+	public static void checkReplayAges(String definition, long seed) {
+		String name = definition.substring(definition.indexOf(':') + 1);
+		for (double age : REPLAY_AGES) {
+			String line = "{\"definition\":\"" + definition + "\",\"seed\":\"" + seed + "\",\"age\":" + age
+					+ ",\"environment\":{}}";
+			check("replay/" + name + "-" + age + ".json", generate(line) + "\n");
+		}
+	}
+
 	/** The object of one generation input line, as compact JSON. */
 	public static String generate(String requestLine) {
 		return GSON.toJson(ReviewJson.object(BUNDLED.generate(ReviewJson.request(JsonParser.parseString(requestLine)))));

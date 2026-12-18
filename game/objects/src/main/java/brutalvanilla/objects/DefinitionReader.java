@@ -39,9 +39,15 @@ public final class DefinitionReader {
 		JsonObject parameters = FIELDS.object(FIELDS.required(object, "parameters", path), parametersPath);
 		ShapeParameters shapeParameters = switch (family + "/" + shape) {
 			case "tree/conifer" -> ConiferParameters.read(FIELDS, parameters, parametersPath);
+			case "tree/broadleaf" -> BroadleafParameters.read(FIELDS, parameters, parametersPath);
+			case "tree/rainforest" -> RainforestParameters.read(FIELDS, parameters, parametersPath);
+			case "tree/stilt" -> StiltParameters.read(FIELDS, parameters, parametersPath);
+			case "tree/umbrella" -> UmbrellaParameters.read(FIELDS, parameters, parametersPath);
+			case "tree/shrub" -> ShrubParameters.read(FIELDS, parameters, parametersPath);
 			case "boulder/rounded" -> BoulderParameters.read(FIELDS, parameters, parametersPath);
 			default -> throw new ObjectException(ObjectException.UNSUPPORTED_SHAPE, "no generator for family "
-					+ family + " and shape " + shape + "; supported: tree/conifer, boulder/rounded",
+					+ family + " and shape " + shape + "; supported: tree/conifer, tree/broadleaf, tree/rainforest, "
+					+ "tree/stilt, tree/umbrella, tree/shrub, boulder/rounded",
 					Fields.at(path, "shape"));
 		};
 		String materialsPath = Fields.at(path, "materials");

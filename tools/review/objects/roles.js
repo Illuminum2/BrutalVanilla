@@ -6,6 +6,8 @@ export const ROLES = {
   wood: { colour: "#b08850", texture: null },
   bark: { colour: "#5a4128", texture: null },
   branch: { colour: "#7a5a36", texture: null },
+  exposed_wood: { colour: "#a89878", texture: null },
+  rotten_wood: { colour: "#4a3c2c", texture: null },
   foliage: { colour: "#3f6b3a", texture: null },
   root: { colour: "#6e5638", texture: null },
   bed: { colour: "#8a8a86", texture: null },

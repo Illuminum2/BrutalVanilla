@@ -37,31 +37,7 @@ public record ConiferParameters(Curve height, Curve radius, int leader, Map<Stri
 	static ConiferParameters read(Fields f, JsonObject json, String path) {
 		f.only(json, path, Set.of("growth", "crown", "boughs", "needles"));
 
-		String growthPath = Fields.at(path, "growth");
-		JsonArray growth = f.array(f.required(json, "growth", path), growthPath);
-		if (growth.size() < 2) {
-			throw f.error(growthPath, "expected at least two growth points");
-		}
-		double[] ages = new double[growth.size()];
-		double[] heights = new double[growth.size()];
-		double[] radii = new double[growth.size()];
-		for (int i = 0; i < growth.size(); i++) {
-			String pointPath = Fields.at(growthPath, i);
-			JsonObject point = f.object(growth.get(i), pointPath);
-			f.only(point, pointPath, Set.of("age", "height", "radius"));
-			ages[i] = f.number(f.required(point, "age", pointPath), Fields.at(pointPath, "age"), 0, 1);
-			heights[i] = f.number(f.required(point, "height", pointPath), Fields.at(pointPath, "height"), 1, 256);
-			radii[i] = f.number(f.required(point, "radius", pointPath), Fields.at(pointPath, "radius"), 0, 32);
-			if (i > 0 && ages[i] <= ages[i - 1]) {
-				throw f.error(Fields.at(pointPath, "age"), "growth ages must rise");
-			}
-			if (i > 0 && heights[i] < heights[i - 1]) {
-				throw f.error(Fields.at(pointPath, "height"), "height may not fall with age: the trunk is kept");
-			}
-		}
-		if (ages[0] != 0 || ages[ages.length - 1] != 1) {
-			throw f.error(growthPath, "growth must run from age 0 to age 1");
-		}
+		Growth growth = Growth.read(f, f.required(json, "growth", path), Fields.at(path, "growth"));
 
 		String crownPath = Fields.at(path, "crown");
 		JsonObject crown = f.object(f.required(json, "crown", path), crownPath);
@@ -110,12 +86,12 @@ public record ConiferParameters(Curve height, Curve radius, int leader, Map<Stri
 		double liftChance = f.number(f.required(needles, "lift_chance", needlesPath),
 				Fields.at(needlesPath, "lift_chance"), 0, 1);
 
-		return new ConiferParameters(new Curve(ages, heights), new Curve(ages, radii), leader, clearance, skirtRise,
+		return new ConiferParameters(growth.height(), growth.radius(), leader, clearance, skirtRise,
 				profile, tierSpacing, perTier, reach, maxWidth, tipLift, liftChance);
 	}
 
 	/** Pairs {@code [crown fraction, radius fraction]} from crown fraction 0 to 1. */
-	private static Curve profile(Fields f, JsonElement json, String path) {
+	static Curve profile(Fields f, JsonElement json, String path) {
 		JsonArray pairs = f.array(json, path);
 		if (pairs.size() < 2) {
 			throw f.error(path, "expected at least two [crown fraction, radius fraction] pairs");
