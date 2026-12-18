@@ -81,8 +81,9 @@ What the idea leaves open:
   its paw holds still on the bark at 0.43 blocks per second, the plan's
   climb (#253). The game plays the climb by time, so the paws match the
   bark only at that speed.
-- Swimming: a paddle at about 1 m/s, the legs in walk order, 1.2 s a
-  cycle; played by time.
+- Swimming: a paddle at about 1 m/s, the legs in walk order, 1.5 s a
+  cycle; played by time. At the plan's 0.86 blocks/s the paddling feet
+  push back past the body as fast as the game moves it (#253).
 
 | leg | walk touch-down (0-1) | walk duty | run touch-down | run duty |
 |---|---|---|---|---|
