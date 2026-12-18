@@ -13,12 +13,12 @@
     "trunk": { "base": [1, 1], "crook": 0.15, "wander": 1, "fork": 0.3, "fork_height": [6, 9] },
     "roots": {
       "depth": 1,
-      "arch": 1.4,
+      "arch": 1,
       "buttress": true,
       "generations": [
-        { "age": [0.0, 0.3], "count": [3, 4], "emerge": [2, 3], "spread": [1.5, 2.5] },
-        { "age": [0.4, 0.7], "count": [2, 3], "emerge": [3, 4], "spread": [2.5, 3.5] },
-        { "age": [0.75, 0.95], "count": [1, 2], "emerge": [3, 4], "spread": [2.5, 3.5] }
+        { "age": [0.0, 0.2], "count": [1, 2], "emerge": [1, 1], "spread": [1, 1.2] },
+        { "age": [0.4, 0.6], "count": [2, 3], "emerge": [1, 2], "spread": [1.5, 2] },
+        { "age": [0.75, 0.95], "count": [1, 2], "emerge": [1, 2], "spread": [1.5, 2.5] }
       ]
     },
     "limbs": {
