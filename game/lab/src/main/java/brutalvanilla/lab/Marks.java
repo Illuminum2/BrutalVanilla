@@ -24,8 +24,9 @@ final class Marks implements GroundSite {
 	static final GroundSite SITE = new Marks();
 	/** By source (style/sources.toml) or place (style/places.toml). */
 	static final Map<String, Block> BLOCKS = Map.of("browse", Blocks.CARPET.green(), "fruit", Blocks.CARPET.red(),
-			"roots", Blocks.CARPET.yellow(), "ledge", Blocks.CARPET.gray(), "cover", Blocks.CARPET.blue(),
-			"burrow", Blocks.CARPET.brown(), "den", Blocks.CARPET.white());
+			"roots", Blocks.CARPET.yellow(), "insects", Blocks.CARPET.black(), "seeds", Blocks.CARPET.orange(),
+			"ledge", Blocks.CARPET.gray(), "cover", Blocks.CARPET.blue(), "burrow", Blocks.CARPET.brown(),
+			"den", Blocks.CARPET.white());
 	/** The zone of each marked place, as style/places.toml gives it. */
 	private static final Map<String, String> PLACES = Map.of("ledge", "cliff", "cover", "ground", "burrow", "burrow",
 			"den", "burrow");

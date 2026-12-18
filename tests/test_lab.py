@@ -182,15 +182,20 @@ class LabTest(unittest.TestCase):
         feed, _ = lab.basics("moose")       # browse above 0.3, grass above 0.5, water plants in summer
         self.assertEqual(("grass", 0.5), (feed["source"], feed["starts"]["hunger_above"]))
         self.assertEqual([], lab.marks("moose"))
-        self.assertEqual("grass", lab.basics("common_ostrich")[0]["source"])    # no piece for seeds or insects
+        self.assertEqual("insects", lab.basics("common_ostrich")[0]["source"])   # grass 0.3, seeds 0.4, insects 0.5
+        self.assertEqual([{"piece": "insects", "size": 9}], lab.marks("common_ostrich"))
+        for missing, source in ((("insects",), "seeds"), (("insects", "seeds"), "grass")):
+            pieces = {name: params for name, params in lab.PIECES.items() if name not in missing}
+            with self.subTest(missing=missing), mock.patch.object(lab, "PIECES", pieces):
+                self.assertEqual(source, lab.basics("common_ostrich")[0]["source"])    # a food with no piece is left out
 
     def test_marks_agree_with_the_lab_and_the_vocabulary(self):
         """tools/lab.py, Stage and Marks know the same marks, each a carpet of its own, in the zone of its place."""
         java = helpers.ROOT / "game/lab/src/main/java/brutalvanilla/lab"
         source = (java / "Marks.java").read_text(encoding="utf-8")
         blocks = dict(re.findall(r'"(\w+)", Blocks\.CARPET\.(\w+)\(\)', source))
-        self.assertEqual({"browse": "green", "fruit": "red", "roots": "yellow", "ledge": "gray", "cover": "blue",
-                          "burrow": "brown", "den": "white"}, blocks)
+        self.assertEqual({"browse": "green", "fruit": "red", "roots": "yellow", "insects": "black",
+                          "seeds": "orange", "ledge": "gray", "cover": "blue", "burrow": "brown", "den": "white"}, blocks)
         stage = re.search(r"MARKS = List\.of\((.*?)\);", (java / "Stage.java").read_text(encoding="utf-8"), re.S)
         self.assertEqual(set(blocks), set(re.findall(r'"(\w+)"', stage[1])))
         pieces = {name for name, params in lab.PIECES.items() if set(params) == {"size", "distance"}}
