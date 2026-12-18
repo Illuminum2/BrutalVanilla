@@ -6,6 +6,7 @@
 
 ## What worked well
 
+- #253 swim: the arm stroke 22 -> 75 degrees and one cycle 2.4 -> 1.2 s took the swim from 0.05 to 0.43 blocks/s (plan 0.43); timing alone would have needed 3.6 strokes a second. No `joints` CHECK (arm-torso 0.14 -> 0.33 texel). `read_stride` rises unevenly with the swing (45 degrees: 0.083, 60: 0.144 blocks/s at 2.4 s), so try angles in a loop rather than scale. The contributor took it at the first look.
 - Asking the concept's open decisions (hanging as a new action, no run, which forms and coats) in one
   `--questions-file` card: all three came back in one answer within a minute.
 - `measure --pose` before timing anything: every pose was fixed in numbers (feet below the ground,
