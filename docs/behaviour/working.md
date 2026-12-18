@@ -48,26 +48,37 @@ night restriction, hold ranges in seconds and pastime interval in minutes.
 A step while grazing must be allowed by the clip. Timings for entering and
 leaving poses come from play data. Drive rates are provisional.
 
-A feed eats its plan's `source` (`GroundFood`), and a rest with `at` starts
-only at that place (`GroundRestPlace`). Both judge what `GroundSite` reports
-at the animal's feet. The kit knows the grass block only. The lab adds marks:
-a green carpet stands for browse, a red one for fruit and a gray one for a
-ledge. They are stand-ins and settle nothing about the game's blocks. A
-marked place also gives its zone, so an ibex on a ledge is in the cliff zone
-and finds no grass there. When the food or place is missing the animal wanders
-on and its `reason` says what it lacks. It never looks for either, only comes
-by them. The compiler names this under deferred (`sleep.at`, `graze.source`).
-A ledge lost before the sleep starts gets the animal up. Lost later it sleeps
-on, as no plan says otherwise. A source or place only in a zone the routine
-never walks (`tree`, `water`, `burrow`, `perch`) is refused. Of several
-feeds the routine takes, among those whose hunger threshold is passed and
-whose source is here, the one with the highest threshold, the first in plan
-order among equals; with none it does not feed (#375). Only the food of the
-feed it chose ends its bout. The compiler still refuses a plan with two
-feeds until it emits them. A pastime that cannot run
-is deferred by its key and does not hold back the rest of the plan. To run a
-new source or place in the lab, add its mark to `Marks`, `Stage` and
-`tools/lab.py`; `tests/test_lab.py` fails for a compiled plan without one.
+A feed eats its plan's `source` (`GroundFood`), and a rest with `at`
+starts only at that place (`GroundRestPlace`). Both judge what
+`GroundSite` reports at the animal's feet. The kit knows the grass block
+only. The lab adds marks: a green carpet stands for browse, a red one
+for fruit, a yellow one for roots, a gray one for a ledge, a blue one
+for cover, a brown one for a burrow and a white one for a den. They are
+stand-ins and settle nothing about the game's blocks. A marked place
+also gives its zone, so an ibex on a ledge is in the cliff zone and
+finds no grass there. A burrow or den is only its entrance: the animal
+sleeps visibly on the mark, which reports the burrow zone (#375). When
+the food or place is missing the animal wanders on and its `reason` says
+what it lacks. It never looks for either, only comes by them: "wandering
+to a grass block" is a walk, not a search for food. The compiler names
+this under deferred (`sleep.at`, `graze.source`). A `home` is deferred
+by its key too. `wander.range` only keeps the animal near where it
+spawned and does not bring it home. A ledge lost before the sleep starts
+gets the animal up. Lost later it sleeps on, as no plan says otherwise.
+A source or place only in a zone the routine never walks (`tree`,
+`water`, `perch`) is refused, and so is food in a burrow or a place
+outside the mob's own zones. Of several feeds the routine takes, among
+those whose hunger threshold is passed and whose source is here, the one
+with the highest threshold, the first in plan order among equals; with
+none it does not feed (#375). Only the food of the feed it chose ends
+its bout. The compiler still refuses a plan with two basic feeds until
+it emits them. A feed, or a second rest or wander, that waits for
+`season`, `time_is` or `after` is deferred by its key while a basic one
+runs; with only such ones the plan is refused. A pastime that cannot run
+is deferred by its key and does not hold back the rest of the plan. To
+run a new source or place in the lab, add its mark to `Marks`, `Stage`
+and `tools/lab.py`; `tests/test_lab.py` fails for a compiled plan
+without one.
 
 A plan's `follow_group` regroups it. Once idle, before choosing a new
 feed, rest or wander, it walks in the `move` gait towards the nearest
