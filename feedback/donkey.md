@@ -23,6 +23,7 @@
   a `measures()` dict also kept the approved adult byte-identical:
   elements, outliner, animations and the first texture compared equal
   after the refactor.
+- Update 1: `behaviour_check.py speeds` and `measure --animation run` together settled the retime in two builds: one for the stride, one for the cycle.
 
 ## What did not work
 
@@ -46,6 +47,7 @@
   definition for ([donkey-saddle-chest-layers](donkey-saddle-chest-layers.md)).
   It also points to a horse build script that does not exist
   ([donkey-rework-idea-gaps](donkey-rework-idea-gaps.md)).
+- Update 1: the lying-down change (#346) and the run retime (#253) went to the page in one handover. Ship followed 27 s later, so the page does not show which of the two was looked at; one handover per change would.
 
 ## Tips and tricks
 
@@ -71,6 +73,7 @@
 - For a form, compute the poses from a function of the form, `poses(form)`,
   with every `pos()` scaled by the leg-length ratio. `POSES` stays the main
   model's, for `preview --pose`.
+- Update 1: retime a gallop by its duty and swing before its cycle. Duty 0.32 -> 0.25 and swing 24 -> 28 took the stride 2.44 -> 3.63 blocks; then the cycle 0.6 -> 0.48 s hit the plan's 7.6 blocks/s. Tie every wave period in the clip to the cycle constant, or the head and tail drift off the stride.
 
 ## Problems found
 
@@ -82,3 +85,4 @@
   the graze (1.35 texels out, reported as penetration 0.36). It is a clip the contributor sees at once from
   above. A check for points of a child part exposed on the far side of
   its parent's box, not only penetration depth, would catch it.
+- Update 1: `measure` and `joints` take a form as `--model donkey_young.bbmodel`, not `--form young` (which `build` takes). The two spellings for one thing cost a retry.
