@@ -467,7 +467,7 @@ def sleep(mob):
     t.write()
 
 
-SWIM_PERIOD = 1.2
+SWIM_PERIOD = 1.5   # seconds a paddle cycle: the plan's 0.86 blocks/s (#253)
 
 
 def swim(mob):

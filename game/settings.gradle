@@ -1,5 +1,5 @@
-// The game side of BrutalVanilla: the animation player (anim, plain Java), the game kit (kit, a Fabric mod) and the
-// dev-only test game (lab, a Fabric mod). See README.md.
+// The game side of BrutalVanilla: the animation player (anim, plain Java), the object library (objects, plain Java),
+// the game kit (kit, a Fabric mod) and the dev-only test game (lab, a Fabric mod). See README.md.
 
 pluginManagement {
 	repositories {
@@ -17,4 +17,4 @@ pluginManagement {
 
 rootProject.name = 'brutalvanilla-game'
 
-include 'anim', 'kit', 'lab'
+include 'anim', 'objects', 'kit', 'lab'

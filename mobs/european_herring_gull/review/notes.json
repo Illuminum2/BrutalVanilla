@@ -52,7 +52,7 @@
     }
   ],
   "mob": "european_herring_gull",
-  "next": 8,
+  "next": 9,
   "notes": [
     {
       "camera": null,
@@ -643,6 +643,50 @@
         "at": "2026-12-10T14:03:05Z",
         "change": "df4e01110466",
         "text": "Took A: the feet stay 2x1x3 boxes; the flat-feet switch is removed from build.py, so the model is the same as before note 6."
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": ""
+    },
+    {
+      "camera": null,
+      "created": "2026-12-18T13:19:50Z",
+      "model": null,
+      "number": 8,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-18T13:19:37Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Yes, it fits"
+              ],
+              "text": ""
+            },
+            "header": "Swim speed",
+            "kind": "single",
+            "options": [
+              {
+                "description": "",
+                "label": "Yes, it fits",
+                "recommended": true
+              },
+              {
+                "description": "",
+                "label": "No, see my note",
+                "recommended": false
+              }
+            ],
+            "question": "Swim re-timed for #253: the feet still paddle in turn, 28 degrees either way, wings folded; one cycle 0.9 -> 0.47 s, about two strokes a second per foot. The feet now push back past the body as fast as the game moves it: 0.45 -> 0.86 blocks/s (plan 0.86). Nothing else changed. Watch 'swim' on the Animations tab (the chick on Forms). Does the faster paddle fit?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-18T13:19:58Z",
+        "change": null,
+        "text": "Thanks: the re-timed swim stays (0.47 s cycle, 0.86 blocks/s). It goes into the pull request for maintainer review."
       },
       "stage": "animated",
       "status": "resolved",

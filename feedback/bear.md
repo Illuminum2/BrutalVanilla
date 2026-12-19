@@ -6,6 +6,7 @@
 
 ## What worked well
 
+- #253 swim: one cycle 1.2 -> 1.5 s with the paddle and its swing kept took the swim from 1.07 (too fast) to 0.85 blocks/s (plan 0.86); `joints` stayed at main's values. The contributor took it at the first look.
 Update 1: `measure --pose` with its "through each other" and lowest-point lines settled every new pose (lying, front up, stretch, eating, rubbing, clinging) before any timing; `Timeline(ground=True)` kept the sleep's feet within 0.09 texel with no hand-made in-between poses; the mountain bear's and bison's scripts gave sizes to start from (gallop table, lying angles, the shake).
 
 Update 2: folding the coastal bear in was mostly a port of its texture.py and build.py: the coat is

@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "id": "aoa:mangrove_apple",
+  "family": "tree",
+  "shape": "stilt",
+  "parameters": {
+    "growth": [
+      { "age": 0.00, "height": 3,  "radius": 0.5 },
+      { "age": 0.25, "height": 8,  "radius": 2.5 },
+      { "age": 0.65, "height": 16, "radius": 4.5 },
+      { "age": 1.00, "height": 19, "radius": 5.5 }
+    ],
+    "trunk": { "base": [1, 1], "crook": 0.15, "wander": 1, "fork": 0.3, "fork_height": [6, 9] },
+    "roots": {
+      "depth": 1,
+      "arch": 1,
+      "buttress": true,
+      "generations": [
+        { "age": [0.0, 0.2], "count": [1, 2], "emerge": [1, 1], "spread": [1, 1.2] },
+        { "age": [0.4, 0.6], "count": [2, 3], "emerge": [1, 2], "spread": [1.5, 2] },
+        { "age": [0.75, 0.95], "count": [1, 2], "emerge": [1, 2], "spread": [1.5, 2.5] }
+      ]
+    },
+    "limbs": {
+      "first": [3, 5],
+      "spacing": [1, 2],
+      "reach": [0.6, 0.9],
+      "tip": [0.6, 0.95],
+      "droop": 0,
+      "profile": [[0, 0.8], [0.4, 1], [1, 0.6]],
+      "asymmetry": 0.2,
+      "shed": [[0, 0], [0.6, 0.1], [1, 0.3]]
+    },
+    "leaves": {
+      "radius": [[0, 1], [0.25, 2], [0.65, 2.4], [1, 2.7]],
+      "crown": 0.55,
+      "height": 2.5,
+      "lift": 0.5,
+      "lumps": 0.2,
+      "ragged": 0.5,
+      "hang_chance": 0,
+      "hang_length": [1, 2]
+    }
+  },
+  "materials": {
+    "trunk": "wood",
+    "surface": "bark",
+    "leaves": "foliage",
+    "branch": "wood",
+    "root": "root",
+    "exposed": "exposed_wood",
+    "rotten": "rotten_wood"
+  }
+}
