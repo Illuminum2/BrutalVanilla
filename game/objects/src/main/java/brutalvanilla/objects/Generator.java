@@ -58,6 +58,7 @@ public final class Generator {
 			case ConiferParameters conifer -> Optional.of(new ConiferProportions(conifer, request, requireAge(request)));
 			case RainforestParameters rainforest -> Optional.of(new RainforestProportions(rainforest, request,
 					requireAge(request)));
+			case StiltParameters stilt -> Optional.of(new StiltProportions(stilt, request, requireAge(request)));
 			default -> Optional.empty();
 		};
 	}

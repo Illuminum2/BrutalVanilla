@@ -14,9 +14,9 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.IntSummaryStatistics;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -27,8 +27,9 @@ import org.junit.jupiter.api.Test;
 class TreeProportionsTest {
 	private static final List<String> CONIFERS = List.of("aoa:fir", "aoa:white_spruce", "aoa:spruce",
 			"aoa:black_spruce", "aoa:balsam_fir");
-	private static final List<String> SPECIES = Stream.concat(CONIFERS.stream(), Stream.of("aoa:kapok", "aoa:cacao"))
-			.toList();
+	private static final List<String> STILTS = List.of("aoa:mangrove", "aoa:mangrove_apple");
+	private static final List<String> SPECIES = Stream.of(CONIFERS, List.of("aoa:kapok", "aoa:cacao"), STILTS)
+			.flatMap(List::stream).toList();
 	private static final List<Long> SEEDS = List.of(482917362L, -7L, 1L, 2L, 3L, 20L);
 
 	@Test
@@ -38,7 +39,7 @@ class TreeProportionsTest {
 				TreeProportions tree = Examples.BUNDLED.proportions(request).orElseThrow();
 				GeneratedObject object = Examples.BUNDLED.generate(request);
 				assertEquals(foot(object), tree.foot(), () -> "foot, " + request);
-				assertEquals(measure(object, "clearance", "crown_base"), tree.crownBase(),
+				assertEquals(crownBase(object), tree.crownBase(), STILTS.contains(species) ? 1 : 0,
 						() -> "crown base, " + request);
 				int slack = CONIFERS.contains(species) ? 0 : 2;
 				assertEquals(object.measures().get("height"), tree.height(), slack, () -> "height, " + request);
@@ -173,9 +174,26 @@ class TreeProportionsTest {
 		return Trees.STANDS.stream().flatMap(stand -> Trees.standing(species, stand, SEEDS).stream()).toList();
 	}
 
-	/** The measure a shape records under one of several names. */
-	private static int measure(GeneratedObject object, String... names) {
-		return Stream.of(names).map(object.measures()::get).filter(Objects::nonNull).findFirst().orElseThrow();
+	/** The crown base a shape measures, or else the lowest limb's first block; without limbs, the trunk's top. */
+	private static int crownBase(GeneratedObject object) {
+		for (String measure : List.of("clearance", "crown_base")) {
+			if (object.measures().containsKey(measure)) {
+				return object.measures().get(measure);
+			}
+		}
+		Set<Integer> foliage = new HashSet<>(object.tree().foliage());
+		int trunkTop = 0;
+		int lowest = Integer.MAX_VALUE;
+		for (Branch branch : object.tree().branches()) {
+			IntSummaryStatistics wood = branch.blocks().stream().filter(index -> !foliage.contains(index))
+					.mapToInt(index -> object.blocks().get(index).y()).summaryStatistics();
+			if (branch.id().equals(TreeGenerator.TRUNK)) {
+				trunkTop = wood.getMax();
+			} else if (!branch.id().startsWith("r")) {
+				lowest = Math.min(lowest, wood.getMin());
+			}
+		}
+		return Math.min(lowest, trunkTop);
 	}
 
 	private static double beside(Block leaf, Clump clump) {

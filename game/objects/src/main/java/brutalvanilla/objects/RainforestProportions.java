@@ -167,9 +167,9 @@ final class RainforestProportions implements TreeProportions {
 	}
 
 	/**
-	 * The canopy's pads; its leaves reach past their radii by up to half where pads overlap. Whether a limb finds a free
-	 * cell beside the trunk is known only while building: the pads of one that does not are listed though it grows
-	 * nothing. No bundled tree has been seen with one.
+	 * The canopy's pads; its leaves reach past their radii by up to half where pads overlap. Whether a limb finds a
+	 * free cell beside the trunk is known only while building: the pads of one that does not are listed though it
+	 * grows nothing. No bundled tree has been seen with one.
 	 */
 	@Override
 	public List<Clump> crown() {
