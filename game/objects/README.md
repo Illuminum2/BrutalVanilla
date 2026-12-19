@@ -177,6 +177,7 @@ Optional keys; each default reproduces the fir's output:
 | `crown.prune` | none | open-ground self-pruning: `[[age, blocks], ...]`, extra bare trunk above `open` by age |
 | `crown.collar` | `false` | needles on the faces of the last log that no tier reached (no bare log under the leader) |
 | `crown.tip_cover` | `0` | blocks of the leader, from below, with needles on their four faces, so the tip is no bare spike |
+| `crown.broken_top` | none | `{from, chance}`: this share of seeds loses its top at some age from `from` to 1; the tree grows no higher and its leader stands beside the last log, a side shoot that took over |
 | `boughs.spacing` | none | factor on the tier spacing over the share of the seed's grown height, `[[h, factor], ...]` |
 | `boughs.broad_gap` | `[2, 3]` | integer range: tiers between broad tiers (the first gap takes the minimum) |
 | `boughs.short_reach` | `[0.55, 0.65]` | reach of the short fans just below a broad tier |

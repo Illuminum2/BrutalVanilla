@@ -26,7 +26,7 @@ import org.junit.jupiter.api.Test;
 /** A tree's proportions, asked for on their own, are those of the object generated from the same request. */
 class TreeProportionsTest {
 	private static final List<String> CONIFERS = List.of("aoa:fir", "aoa:white_spruce", "aoa:spruce",
-			"aoa:black_spruce", "aoa:balsam_fir");
+			"aoa:black_spruce", "aoa:balsam_fir", "aoa:larch");
 	private static final List<String> STILTS = List.of("aoa:mangrove", "aoa:mangrove_apple");
 	private static final String ACACIA = "aoa:acacia";
 	private static final List<String> BROADLEAVES = List.of("aoa:aspen", "aoa:english_oak", "aoa:poplar",
