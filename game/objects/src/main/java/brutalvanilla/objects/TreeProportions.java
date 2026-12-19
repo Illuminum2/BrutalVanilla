@@ -15,7 +15,7 @@ public interface TreeProportions {
 	 */
 	int height();
 
-	/** The height above the ground at which the crown starts: where a conifer's boughs, or another tree's limbs, begin. */
+	/** The height above the ground at which the crown starts: the lowest boughs or limbs, or an umbrella's disc. */
 	int crownBase();
 
 	/**

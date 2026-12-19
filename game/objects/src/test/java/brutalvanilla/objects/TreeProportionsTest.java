@@ -28,7 +28,8 @@ class TreeProportionsTest {
 	private static final List<String> CONIFERS = List.of("aoa:fir", "aoa:white_spruce", "aoa:spruce",
 			"aoa:black_spruce", "aoa:balsam_fir");
 	private static final List<String> STILTS = List.of("aoa:mangrove", "aoa:mangrove_apple");
-	private static final List<String> SPECIES = Stream.of(CONIFERS, List.of("aoa:kapok", "aoa:cacao"), STILTS)
+	private static final String ACACIA = "aoa:acacia";
+	private static final List<String> SPECIES = Stream.of(CONIFERS, List.of("aoa:kapok", "aoa:cacao", ACACIA), STILTS)
 			.flatMap(List::stream).toList();
 	private static final List<Long> SEEDS = List.of(482917362L, -7L, 1L, 2L, 3L, 20L);
 
@@ -39,8 +40,9 @@ class TreeProportionsTest {
 				TreeProportions tree = Examples.BUNDLED.proportions(request).orElseThrow();
 				GeneratedObject object = Examples.BUNDLED.generate(request);
 				assertEquals(foot(object), tree.foot(), () -> "foot, " + request);
-				assertEquals(crownBase(object), tree.crownBase(), STILTS.contains(species) ? 1 : 0,
-						() -> "crown base, " + request);
+				// A stilt tree's lowest limb may start inside the trunk; pads hang under an acacia's disc.
+				int limbSlack = STILTS.contains(species) ? 1 : species.equals(ACACIA) ? 2 : 0;
+				assertEquals(crownBase(object), tree.crownBase(), limbSlack, () -> "crown base, " + request);
 				int slack = CONIFERS.contains(species) ? 0 : 2;
 				assertEquals(object.measures().get("height"), tree.height(), slack, () -> "height, " + request);
 			}
