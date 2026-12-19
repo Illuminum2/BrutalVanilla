@@ -61,6 +61,11 @@ public final class Generator {
 				requireEmptyEnvironment(request, "a boulder");
 				yield BoulderGenerator.generate(definition, boulder, request);
 			}
+			case FieldstoneParameters fieldstone -> {
+				requireNoAge(request, "a boulder");
+				requireEmptyEnvironment(request, "a boulder");
+				yield FieldstoneGenerator.generate(definition, fieldstone, request);
+			}
 		};
 	}
 

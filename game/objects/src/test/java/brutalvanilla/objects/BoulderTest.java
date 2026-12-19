@@ -49,7 +49,7 @@ class BoulderTest {
 				"{\"definition\":\"aoa:mixed_boulder\",\"seed\":\"-9223372036854775808\"}")).seed());
 	}
 
-	private static int piece(List<Block> blocks) {
+	static int piece(List<Block> blocks) {
 		Set<Block> reached = new HashSet<>();
 		List<Block> open = new java.util.ArrayList<>(List.of(blocks.getFirst()));
 		reached.add(blocks.getFirst());

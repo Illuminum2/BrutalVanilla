@@ -14,14 +14,15 @@ through a JSON process. Nothing here places anything in a world.
   `UmbrellaGenerator` (tree / umbrella, standing), `StiltGenerator` (tree / stilt,
   standing), `BrokenTreeGenerator` (the stump and the broken trunk of every
   tree), `FallenTreeGenerator` (the fallen form of a tree with a `fallen`
-  block), `BoulderGenerator` (boulder / rounded). The tree shape `shrub` is
+  block), `BoulderGenerator` (boulder / rounded), `FieldstoneGenerator` (boulder /
+  fieldstone). The tree shape `shrub` is
   registered with a placeholder that is not built yet
   ([Adding a shape](#adding-a-shape)).
 - `review/` is the only JSON boundary: `ReviewJson` (request and object encoding)
   and `ReviewProcess` (the NDJSON process).
 - Resources in `src/main/resources/brutalvanilla/objects/`: `roles.json` (the slots
   of each family and their default roles), `definitions/` (one file per
-  species: the conifers, `kapok.json`, `cacao.json`, `acacia.json`, `mangrove.json`, `mixed_boulder.json`). The build generates `definitions/index.json`, the list of
+  species: the conifers, `kapok.json`, `cacao.json`, `acacia.json`, `mangrove.json`, `mixed_boulder.json`, `fieldstone.json`). The build generates `definitions/index.json`, the list of
   the folder's files that `bundled()` reads from the classpath (also inside a jar).
 
 ## Determinism
@@ -85,11 +86,11 @@ The object:
 
 | Field | |
 |---|---|
-| `blocks` | `[x, y, z, role, orientation]`; y = 0 is the ground layer, the trunk or boulder centre at x = z = 0. Orientation is `x`, `y`, `z` (log axis) or `none` |
+| `blocks` | `[x, y, z, role, orientation]`; y = 0 is the ground layer (stilt roots and sunk fieldstones reach below it), the trunk or boulder centre at x = z = 0. Orientation is `x`, `y`, `z` (log axis) or `none` |
 | `branches` | trees: `[{id, parent, blocks}]`, `blocks` are indices into `blocks`. `trunk` (parent `null`) comes first and holds the logs and the leader; standing boughs are `b<tier>.<slot>` (tiers counted from the lowest, parent `trunk`); fallen stubs `stub<i>.<side>` (side 0 left, 1 right, 2 up), a broken trunk's `stub<y>.<side>` (north, south, west, east). Every block is in exactly one branch. A bough whose trunk face is taken keeps its ID with no blocks; boulders: `[]` |
 | `foliage` | indices of the needle blocks |
 | `attachments` | `[{pos, face, role, branch}]`: exposed faces where something may grow. `role` is the surface role (`bark` on wood, the block's own role on exposed or rotten wood and on stone); `branch` is the branch ID or `null`. Foliage has none; down faces at y = 0 are left out |
-| `meta` | `definition`, `seed` (string), `age` (or `null`), `revision` (the generator revision, an integer; a change to any output raises it), `form`, `environment` (sorted), `condition` (not for standing trees and boulders, else `null`), `measures` |
+| `meta` | `definition`, `seed` (string), `age` (or `null`), `revision` (the generator revision, an integer; a change to any output raises it), `form`, `environment` (sorted), `condition` (`null` for standing trees and boulders), `measures` |
 
 `measures`: `height` and `width` (the larger horizontal extent) always; trees also
 `clearance` (the lowest needle tier allowed), fallen trees `length`.
@@ -341,6 +342,21 @@ slits), `aspen` (*Populus tremuloides*, a compact ovoid on a bare trunk for abou
 
 The boulder is a squashed, rough ellipsoid partly sunk below y = 0, so it rests
 on its flat underside; the largest connected piece is kept.
+
+### boulder / fieldstone
+
+| Parameter | |
+|---|---|
+| `size` | range, 1–16: the longest side in blocks; short ones are the more common |
+| `outlines` | weights of `rounded`, `slab` (flat, tilted), `wedge` (rising from a low edge) and `split` (a gap down to the ground; under 3.5 blocks it is a rounded stone) |
+| `sunk` | range, 0–0.6: the share of the height below ground |
+| `roughness` | surface noise, 0–0.5 |
+| `vein`, `inclusion` | ranges: the shares of the second and the third stone |
+
+`fieldstone.json` gives stones of 1 to about 6 blocks. Stones of 3 blocks and more lie partly at
+y below 0, where they replace the ground. The
+second and the third stone lie in patches; a stone of under 6 blocks is all `mass`, one of under 16 has no
+`inclusion`.
 
 ## Adding a shape
 
