@@ -22,20 +22,19 @@ final class UmbrellaGenerator {
 	private static final double MARGIN = 1.5;
 	/** The disc radius from which the disc is two layers thick inside a one-layer rim. */
 	private static final double TWO_LAYERS_FROM = 2.5;
-	/** The disc radius from which bumps of a third layer rise on top; their number grows until {@link #FULL_BAYS_FROM}. */
-	private static final double BUMPS_FROM = 5;
+	/** The disc radius from which a smaller third layer lies on top. */
+	private static final double CREST_FROM = 6;
+	/** How far the third layer's centre lies from the disc's, as a share of the disc's radius. */
+	private static final Range CREST_OFFSET = new Range(0.2, 0.35);
+	/** How far the third layer's edge strays in and out, as a share of its radius. */
+	private static final double CREST_UNEVEN = 0.35;
 	/** The disc radius from which leaf pads hang along the limbs' upper ends, below the disc. */
 	private static final double PADS_FROM = 5;
 	/** The reach of a pad around its limb in the layer just under the disc, and in the layer below that. */
 	private static final double[] PAD_REACH = {1.5, 1};
 	/** How far the pads stay inside the rim, in blocks. */
 	private static final double PAD_CLEAR = 2.5;
-	/** The radius of a bump, so it covers a cell and its four neighbours. */
-	private static final double BUMP_RADIUS = 1.2;
-	/** The farthest a bump's centre lies from the grown end it sits over, in blocks. */
-	private static final double BUMP_REACH = 1.5;
-	/** The disc radius at which its bays reach their full depth, its bumps their full number, and leaves begin to hang
-	 * from its rim. */
+	/** The disc radius at which its bays reach their full depth and leaves begin to hang from its rim. */
 	private static final double FULL_BAYS_FROM = 6;
 
 	private UmbrellaGenerator() {
@@ -53,7 +52,7 @@ final class UmbrellaGenerator {
 		double radius = p.radius().at(age) * radiusScale * standReach;
 		double oldRadius = p.radius().at(1) * radiusScale * standReach;
 		// The disc's underside rests on the highest log, and its two layers (or a small tuft and its cap) reach the top
-		// of the tree; a bump may rise a block above it.
+		// of the tree; the third layer of a broad disc rises a block above it.
 		int front = height - 3;
 		int oldFront = oldHeight - 3;
 
@@ -258,7 +257,7 @@ final class UmbrellaGenerator {
 	 * One disc of leaves over the grown tips, its underside flat on {@code underside}. It is centred on the tips,
 	 * pulled towards the fork, and reaches a little past them, at least to the radius by age. The rim is round with
 	 * a few shallow bays, thins to one layer and has, here and there, a single hanging leaf; inside it the disc is two
-	 * layers thick, with a few low bumps of a third. A small tuft is one layer with a cap. Under a broad disc, pads of
+	 * layers thick, and a broad one has a smaller, uneven third layer off its centre. A small tuft is one layer with a cap. Under a broad disc, pads of
 	 * leaves hang along the limbs' upper ends, narrower lower down and clear of the rim, so the crown's underside
 	 * steps down towards the fork. Each leaf joins the branch of the nearest tip.
 	 */
@@ -286,19 +285,9 @@ final class UmbrellaGenerator {
 				rng.nextDouble() * TreeGenerator.TAU};
 		double bays = p.bays() * Math.min(1, discRadius / FULL_BAYS_FROM);
 		int base = layers(discRadius);
-		int bumpCount = discRadius < BUMPS_FROM ? 0 : (int) Math.round(rng.range(p.bumps())
-				* Math.min(1, (discRadius - BUMPS_FROM + 1) / (FULL_BAYS_FROM - BUMPS_FROM + 1)));
+		Crest crest = discRadius < CREST_FROM ? null : Crest.of(p, seed, centreX, centreZ, discRadius);
 		List<Tip> all = new ArrayList<>(tips);
 		all.addAll(twigTips);
-		// Each bump sits over a grown end, where the leaves crowd thickest.
-		double[][] bumps = new double[bumpCount][];
-		for (int i = 0; i < bumpCount; i++) {
-			int[] over = all.get(rng.range(0, all.size() - 1)).cell;
-			double angle = rng.nextDouble() * TreeGenerator.TAU;
-			double distance = rng.nextDouble() * BUMP_REACH;
-			bumps[i] = new double[] {over[0] + distance * StrictMath.cos(angle),
-					over[2] + distance * StrictMath.sin(angle)};
-		}
 		int span = (int) Math.ceil(discRadius) + 1;
 		int originX = (int) Math.round(centreX);
 		int originZ = (int) Math.round(centreZ);
@@ -319,7 +308,7 @@ final class UmbrellaGenerator {
 				Tip owner = nearest(all, x, z);
 				// The outermost ring is a single layer, so the rim reads thin.
 				boolean rim = base > 1 && distance > edge - 1;
-				int layers = rim ? 1 : base + (bumped(bumps, x, z) ? 1 : 0);
+				int layers = rim ? 1 : base + (crest != null && crest.covers(x, z) ? 1 : 0);
 				for (int y = underside; y < underside + layers; y++) {
 					leaf(geometry, owner, x, y, z, leaves, foliage);
 				}
@@ -357,13 +346,22 @@ final class UmbrellaGenerator {
 		return false;
 	}
 
-	private static boolean bumped(double[][] bumps, int x, int z) {
-		for (double[] bump : bumps) {
-			if (Math.hypot(x - bump[0], z - bump[1]) <= BUMP_RADIUS) {
-				return true;
-			}
+	/** The third layer on a broad disc: one patch with an edge of two and three uneven waves. */
+	private record Crest(double x, double z, double radius, double two, double three) {
+		static Crest of(UmbrellaParameters p, long seed, double centreX, double centreZ, double discRadius) {
+			Rng rng = Rng.of(seed, "crest");
+			double radius = discRadius * rng.range(p.crest());
+			double offset = discRadius * rng.range(CREST_OFFSET);
+			double angle = rng.nextDouble() * TreeGenerator.TAU;
+			return new Crest(centreX + offset * StrictMath.cos(angle), centreZ + offset * StrictMath.sin(angle), radius,
+					rng.nextDouble() * TreeGenerator.TAU, rng.nextDouble() * TreeGenerator.TAU);
 		}
-		return false;
+
+		boolean covers(int cellX, int cellZ) {
+			double angle = StrictMath.atan2(cellZ - z, cellX - x);
+			double wave = (StrictMath.cos(2 * angle + two) + StrictMath.cos(3 * angle + three)) / 2;
+			return Math.hypot(cellX - x, cellZ - z) <= radius * (1 + CREST_UNEVEN * wave);
+		}
 	}
 
 	private static Tip nearest(List<Tip> tips, int x, int z) {

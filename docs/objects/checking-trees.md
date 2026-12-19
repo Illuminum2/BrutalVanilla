@@ -22,7 +22,7 @@ scale, each cell a side view with the crown seen from above under it, a
 a rebuild; a Java change needs the jar rebuilt. Write the PNG outside the
 repository under a name of its own: other agents may be writing
 collages and logs at the same time. `--stand sheltered_stand` shows the
-sheltered form, `--form fallen` the fallen one.
+sheltered form, `--form fallen`, `stump` or `broken` the dead forms.
 
 ## What to look at
 

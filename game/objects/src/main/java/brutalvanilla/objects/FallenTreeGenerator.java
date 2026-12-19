@@ -30,7 +30,7 @@ final class FallenTreeGenerator {
 		long seed = request.seed();
 		Rng rng = Rng.of(seed, "fallen");
 		double draw = rng.nextDouble();
-		Condition condition = request.condition() != null ? request.condition() : condition(f, draw);
+		Condition condition = request.condition() != null ? request.condition() : Condition.draw(f.conditions(), draw);
 		int length = rng.range(f.length());
 		boolean alongX = rng.chance(0.5);
 		Set<Integer> gaps = condition == Condition.DECAYED ? gaps(rng, length) : Set.of();
@@ -109,27 +109,6 @@ final class FallenTreeGenerator {
 			}
 		}
 		return blocks;
-	}
-
-	/** The condition {@code draw} in [0, 1) falls on, conditions in order with the species' weights. */
-	private static Condition condition(FallenParameters f, double draw) {
-		double total = 0;
-		for (Condition condition : Condition.values()) {
-			total += f.weight(condition);
-		}
-		double position = draw * total;
-		Condition last = null;
-		for (Condition condition : Condition.values()) {
-			if (f.weight(condition) <= 0) {
-				continue;
-			}
-			last = condition;
-			position -= f.weight(condition);
-			if (position < 0) {
-				return condition;
-			}
-		}
-		return last;
 	}
 
 	/** One or two missing fragments inside a decayed log, never at its ends. */

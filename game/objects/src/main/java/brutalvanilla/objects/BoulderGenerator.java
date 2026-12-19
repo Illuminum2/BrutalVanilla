@@ -48,7 +48,8 @@ final class BoulderGenerator {
 				for (int x = -reach; x <= reach; x++) {
 					double lx = x * cos + z * sin, ly = y - centre, lz = -x * sin + z * cos;
 					double distance = Math.sqrt(sq(lx / rx) + sq(ly / ry) + sq(lz / rz));
-					if (distance > 1 + p.roughness() * noise(seed, x / NOISE_SCALE, y / NOISE_SCALE, z / NOISE_SCALE)) {
+					if (distance > 1 + p.roughness() * noise(seed, "rough", x / NOISE_SCALE, y / NOISE_SCALE,
+							z / NOISE_SCALE)) {
 						continue;
 					}
 					if (p.fractured() && (dot(facet, lx / rx, ly / ry, lz / rz) > facetCut
@@ -80,7 +81,7 @@ final class BoulderGenerator {
 	}
 
 	/** The largest face-connected piece, the first found on a tie, in scan order. */
-	private static List<int[]> largestPiece(List<int[]> cells, Map<Long, String> filled) {
+	static List<int[]> largestPiece(List<int[]> cells, Map<Long, String> filled) {
 		Map<Long, Integer> piece = new HashMap<>();
 		List<Integer> sizes = new ArrayList<>();
 		for (int[] start : cells) {
@@ -123,15 +124,15 @@ final class BoulderGenerator {
 		return new double[] {horizontal * StrictMath.cos(bearing), y, horizontal * StrictMath.sin(bearing)};
 	}
 
-	/** Smooth value noise in [-1, 1] over a unit lattice. */
-	private static double noise(long seed, double x, double y, double z) {
+	/** Smooth value noise in [-1, 1] over a unit lattice, one field per {@code name}. */
+	static double noise(long seed, String name, double x, double y, double z) {
 		int ix = (int) Math.floor(x), iy = (int) Math.floor(y), iz = (int) Math.floor(z);
 		double fx = smooth(x - ix), fy = smooth(y - iy), fz = smooth(z - iz);
 		double sum = 0;
 		for (int corner = 0; corner < 8; corner++) {
 			int cx = corner & 1, cy = (corner >> 1) & 1, cz = (corner >> 2) & 1;
 			double weight = (cx == 1 ? fx : 1 - fx) * (cy == 1 ? fy : 1 - fy) * (cz == 1 ? fz : 1 - fz);
-			sum += weight * (Rng.of(seed, "rough", ix + cx, iy + cy, iz + cz).nextDouble() * 2 - 1);
+			sum += weight * (Rng.of(seed, name, ix + cx, iy + cy, iz + cz).nextDouble() * 2 - 1);
 		}
 		return sum;
 	}

@@ -231,8 +231,8 @@ class UmbrellaTest {
 				"parameters.disc.bays");
 		expect(json -> json.getAsJsonObject("parameters").getAsJsonObject("disc").remove("pull"),
 				"parameters.disc.pull");
-		expect(json -> json.getAsJsonObject("parameters").getAsJsonObject("disc").add("bumps",
-				JsonParser.parseString("[2, 9]")), "parameters.disc.bumps[1]");
+		expect(json -> json.getAsJsonObject("parameters").getAsJsonObject("disc").add("crest",
+				JsonParser.parseString("[0.4, 0.9]")), "parameters.disc.crest[1]");
 	}
 
 	private static JsonObject limbs(JsonObject json) {

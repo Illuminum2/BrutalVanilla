@@ -32,6 +32,8 @@ final class BroadleafGenerator {
 	private static final double FORK_TURN = 0.35;
 	/** A dead limb is one of the main limbs this many tiers above the lowest living one. */
 	private static final int DEAD_TIERS = 2;
+	/** The fewest limbs from the trunk a tree has when it loses one, so that the crown does not shrink to a side. */
+	private static final int DEAD_FEWEST_LIMBS = 4;
 	/** How far above the top log a limb may rise: no limb stands out above the crown. */
 	private static final int LOBE_RISE = 1;
 	/** Once a crown is high enough to walk under, its leaves keep the species' gap above the lowest limbs. */
@@ -373,9 +375,10 @@ final class BroadleafGenerator {
 			return nearest;
 		}
 
-		/** The limb an old tree has lost, if the seed gives it one. */
+		/** The limb an old tree has lost, if the seed gives it one and the crown has limbs to spare. */
 		private Limb deadLimb(List<Limb> limbs, int floor) {
-			if (!Rng.of(seed, "dead").chance(p.deadChance())) {
+			long main = limbs.stream().filter(limb -> limb.parentLimb == null).count();
+			if (main < DEAD_FEWEST_LIMBS || !Rng.of(seed, "dead").chance(p.deadChance())) {
 				return null;
 			}
 			// A low limb, in the shade of the crown above it, leaving the trunk below the crown.

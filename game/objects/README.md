@@ -12,15 +12,17 @@ through a JSON process. Nothing here places anything in a world.
 - Shapes: `TreeGenerator` (tree / conifer, standing), `BroadleafGenerator` (tree /
   broadleaf, standing), `RainforestGenerator` (tree / rainforest, standing),
   `UmbrellaGenerator` (tree / umbrella, standing), `StiltGenerator` (tree / stilt,
-  standing), `FallenTreeGenerator` (the fallen form of a tree with a `fallen`
-  block), `BoulderGenerator` (boulder / rounded). The tree shape `shrub` is
+  standing), `BrokenTreeGenerator` (the stump and the broken trunk of every
+  tree), `FallenTreeGenerator` (the fallen form of a tree with a `fallen`
+  block), `BoulderGenerator` (boulder / rounded), `FieldstoneGenerator` (boulder /
+  fieldstone). The tree shape `shrub` is
   registered with a placeholder that is not built yet
   ([Adding a shape](#adding-a-shape)).
 - `review/` is the only JSON boundary: `ReviewJson` (request and object encoding)
   and `ReviewProcess` (the NDJSON process).
 - Resources in `src/main/resources/brutalvanilla/objects/`: `roles.json` (the slots
   of each family and their default roles), `definitions/` (one file per
-  species: the conifers, `kapok.json`, `cacao.json`, `acacia.json`, `mangrove.json`, `mixed_boulder.json`). The build generates `definitions/index.json`, the list of
+  species: the conifers, `kapok.json`, `cacao.json`, `acacia.json`, `mangrove.json`, `mixed_boulder.json`, `fieldstone.json`). The build generates `definitions/index.json`, the list of
   the folder's files that `bundled()` reads from the classpath (also inside a jar).
 
 ## Determinism
@@ -44,7 +46,7 @@ java -jar objects/build/libs/objects-0.1.0-review.jar [--definitions <dir>]
 ```
 
 One JSON message per line on stdin, one response per line on stdout, in order;
-blank lines are skipped. stderr gets a start line (`objects: revision 2,
+blank lines are skipped. stderr gets a start line (`objects: revision 3,
 definitions [...]`) and the stack trace of any internal error. Without
 `--definitions` the bundled definitions are used; with it, every `*.json` in the
 directory (a bad file or argument exits with status 2 before serving). The framing
@@ -70,10 +72,10 @@ A request:
 |---|---|---|
 | `definition` | required | a loaded or inline definition ID |
 | `seed` | required | decimal string, signed 64-bit |
-| `age` | standing trees: required, in [0, 1]; boulders and fallen trees: absent | 0 is a shoot, 0.25 young, 0.65 mature, 1 old |
-| `environment` | optional, string values | trees: `stand` = a key of `crown.clearance` (conifer), `crown.stands` (rainforest) or `stands` (umbrella), e.g. `open`, `sheltered_stand`; stilt takes either and grows the same in both; boulders and fallen trees: empty |
-| `form` | optional, `standing` (default) or `fallen` | `fallen` needs a definition with a `fallen` block |
-| `condition` | optional, fallen only: `fresh`, `weathered`, `decayed` | without it the seed draws one by the definition's weights |
+| `age` | standing trees: required, in [0, 1]; boulders and the other tree forms: absent | 0 is a shoot, 0.25 young, 0.65 mature, 1 old |
+| `environment` | optional, string values | trees: `stand` = a key of `crown.clearance` (conifer), `crown.stands` (rainforest) or `stands` (umbrella), e.g. `open`, `sheltered_stand`; stilt takes either and grows the same in both; boulders and the other tree forms: empty |
+| `form` | optional, `standing` (default), `fallen`, `stump` or `broken` | `fallen` needs a definition with a `fallen` block; `stump` and `broken` work for every tree |
+| `condition` | optional, fallen, stump and broken only: `fresh`, `weathered`, `decayed` | without it the seed draws one by the weights in the definition's `fallen` block (0.25, 0.5, 0.25 without one) |
 
 Response line: `{"id", "results": [...]}` where each result is
 `{"ok": true, "object": {...}}` or `{"ok": false, "error": {"code", "message", "path"}}`.
@@ -84,11 +86,11 @@ The object:
 
 | Field | |
 |---|---|
-| `blocks` | `[x, y, z, role, orientation]`; y = 0 is the ground layer, the trunk or boulder centre at x = z = 0. Orientation is `x`, `y`, `z` (log axis) or `none` |
-| `branches` | trees: `[{id, parent, blocks}]`, `blocks` are indices into `blocks`. `trunk` (parent `null`) comes first and holds the logs and the leader; standing boughs are `b<tier>.<slot>` (tiers counted from the lowest, parent `trunk`); fallen stubs `stub<i>.<side>` (side 0 left, 1 right, 2 up). Every block is in exactly one branch. A bough whose trunk face is taken keeps its ID with no blocks; boulders: `[]` |
+| `blocks` | `[x, y, z, role, orientation]`; y = 0 is the ground layer (stilt roots and sunk fieldstones reach below it), the trunk or boulder centre at x = z = 0. Orientation is `x`, `y`, `z` (log axis) or `none` |
+| `branches` | trees: `[{id, parent, blocks}]`, `blocks` are indices into `blocks`. `trunk` (parent `null`) comes first and holds the logs and the leader; standing boughs are `b<tier>.<slot>` (tiers counted from the lowest, parent `trunk`); fallen stubs `stub<i>.<side>` (side 0 left, 1 right, 2 up), a broken trunk's `stub<y>.<side>` (north, south, west, east). Every block is in exactly one branch. A bough whose trunk face is taken keeps its ID with no blocks; boulders: `[]` |
 | `foliage` | indices of the needle blocks |
 | `attachments` | `[{pos, face, role, branch}]`: exposed faces where something may grow. `role` is the surface role (`bark` on wood, the block's own role on exposed or rotten wood and on stone); `branch` is the branch ID or `null`. Foliage has none; down faces at y = 0 are left out |
-| `meta` | `definition`, `seed` (string), `age` (or `null`), `revision` (the generator revision, an integer; a change to any output raises it), `form`, `environment` (sorted), `condition` (fallen only, else `null`), `measures` |
+| `meta` | `definition`, `seed` (string), `age` (or `null`), `revision` (the generator revision, an integer; a change to any output raises it), `form`, `environment` (sorted), `condition` (`null` for standing trees and boulders), `measures` |
 
 `measures`: `height` and `width` (the larger horizontal extent) always; trees also
 `clearance` (the lowest needle tier allowed), fallen trees `length`.
@@ -113,6 +115,16 @@ Missing slots take the default:
 |---|---|
 | tree | `trunk` → `wood`, `surface` → `bark`, `needles` → `foliage`, `leaves` → `foliage`, `branch` → `branch`, `root` → `root`, `exposed` → `exposed_wood`, `rotten` → `rotten_wood` |
 | boulder | `mass` → `bed`, `vein` → `vein`, `inclusion` → `inclusion` |
+
+### Stumps and broken trunks
+
+`stump` and `broken` need nothing in the definition. `BrokenTreeGenerator` grows the species' tree from the same seed at
+an age from 0.65 to 1, keeps its trunk and roots and breaks them: a stump 1 to 3 blocks up (2 to 4 for a thick trunk or
+one on buttresses or stilts, more where stilts start higher), a broken trunk from 3 blocks up to half the tree's height.
+One column reaches the break, the others end lower, so a thick trunk thins to a jagged top; a tree without a root foot
+gets a small flare (`root`). They reach no further than the standing tree. The wood is bare (`exposed`) at the break;
+weathered wood also loses bark, more towards the top; decayed wood is all `rotten`, and half the decayed stumps are
+hollow, except on stilts. Broken trunks keep a few bare branch stubs until they decay.
 
 ### tree / conifer (083)
 
@@ -221,7 +233,7 @@ conifer.
 | `limbs.reach` | range, 0–1: a limb end's distance from the fork, as a share of the old disc radius |
 | `disc.pull` | 0–1: how far the disc's centre moves from the limb ends' centroid towards the fork |
 | `disc.bays` | 0–3: the deepest bay in the disc's rim, in blocks |
-| `disc.bumps` | integer range, at most 8: low bumps of a third layer on top of an old disc, each over a limb end |
+| `disc.crest` | range, 0–0.8: the radius of the third layer on a broad disc, as a share of the disc's; 0 leaves it out |
 | `disc.hang` | 0–1: the chance that a rim block of a broad disc has a single leaf hanging under it |
 
 The acacia is an umbrella thorn: a short leaning trunk forks low, at about a
@@ -230,8 +242,8 @@ one thin, nearly round disc of leaves, as wide as the tree is tall or wider.
 The limbs end just under the disc and span several blocks between the fork and
 the disc, so the fan shows from the side; each forks once in its outer half,
 where a twig turns off to one side and climbs to the disc too. The disc is
-flat on top apart from a few low bumps over the limb ends, one layer at the
-rim and two inside; under a broad disc, small pads of leaves hang along the
+one layer at the rim and two inside, and a broad one has one smaller, uneven
+third layer off its centre; under a broad disc, small pads of leaves hang along the
 limbs' upper ends, clear of the rim, so the crown's underside steps down
 towards the fork. The old tree's skeleton is drawn once per seed and a younger
 tree shows the part below its height, so it keeps its trunk and limbs as it
@@ -293,7 +305,7 @@ Neither has a `fallen` block.
 | `limbs.reach` | a limb's length as a share of the local crown radius |
 | `limbs.rise`, `limbs.rise_jitter`, `limbs.bend` | degrees above level where a limb leaves the trunk (at the crown's base and its top), how far that strays, and degrees it levels out per block |
 | `limbs.split_at`, `limbs.split_angle` | where along a limb it forks once, in blocks, and the angle of the fork |
-| `dead.age`, `dead.chance`, `dead.stub` | from which age, and how likely, one low limb below the leaf crown is dead: a bare stub of `stub` logs |
+| `dead.age`, `dead.chance`, `dead.stub` | from which age, and how likely, one low limb below the leaf crown is dead: a bare stub of `stub` logs; a tree with fewer than four limbs from the trunk loses none |
 | `leaves.radius` | blocks the leaf crown reaches past a limb's end, by age |
 | `leaves.roughness` | 0–0.8: half this share of the crown's outermost leaves is missing |
 
@@ -330,6 +342,21 @@ slits), `aspen` (*Populus tremuloides*, a compact ovoid on a bare trunk for abou
 
 The boulder is a squashed, rough ellipsoid partly sunk below y = 0, so it rests
 on its flat underside; the largest connected piece is kept.
+
+### boulder / fieldstone
+
+| Parameter | |
+|---|---|
+| `size` | range, 1–16: the longest side in blocks; short ones are the more common |
+| `outlines` | weights of `rounded`, `slab` (flat, tilted), `wedge` (rising from a low edge) and `split` (a gap down to the ground; under 3.5 blocks it is a rounded stone) |
+| `sunk` | range, 0–0.6: the share of the height below ground |
+| `roughness` | surface noise, 0–0.5 |
+| `vein`, `inclusion` | ranges: the shares of the second and the third stone |
+
+`fieldstone.json` gives stones of 1 to about 6 blocks. Stones of 3 blocks and more lie partly at
+y below 0, where they replace the ground. The
+second and the third stone lie in patches; a stone of under 6 blocks is all `mass`, one of under 16 has no
+`inclusion`.
 
 ## Adding a shape
 
