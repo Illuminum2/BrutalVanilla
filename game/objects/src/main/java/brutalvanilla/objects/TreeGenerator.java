@@ -30,7 +30,15 @@ final class TreeGenerator {
 
 	static GeneratedObject generate(Definition definition, ConiferParameters p, GenerationRequest request,
 			double age) {
-		ConiferProportions tree = new ConiferProportions(p, request, age);
+		return switch (ConiferProportions.of(p, request, age)) {
+			case KrummholzProportions krummholz -> KrummholzGenerator.generate(definition, krummholz, request);
+			case ConiferProportions upright -> upright(definition, p, upright, request);
+			default -> throw new IllegalStateException("a conifer has two habits");
+		};
+	}
+
+	private static GeneratedObject upright(Definition definition, ConiferParameters p, ConiferProportions tree,
+			GenerationRequest request) {
 		int trunkTop = tree.trunkTop;
 		String needles = definition.role("needles");
 

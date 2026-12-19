@@ -21,7 +21,21 @@
       "per_tier": [4, 4],
       "reach": [0.9, 1]
     },
-    "needles": { "shape": "fan", "max_width": 3, "tip_lift": 1, "lift_chance": 0.0 }
+    "needles": { "shape": "fan", "max_width": 3, "tip_lift": 1, "lift_chance": 0.0 },
+    "krummholz": {
+      "growth": [
+        { "age": 0.00, "height": 1, "radius": 0 },
+        { "age": 0.25, "height": 1.9, "radius": 1.2 },
+        { "age": 0.65, "height": 2.1, "radius": 2.0 },
+        { "age": 1.00, "height": 2.9, "radius": 2.4 }
+      ],
+      "spread": 0.1,
+      "tear": 0.12,
+      "lee": [0.2, 0.4],
+      "breadth": 0.85,
+      "stems": [3, 5],
+      "leader": { "from": 0.7, "chance": 0.15, "height": [2, 2] }
+    }
   },
   "materials": {
     "trunk": "wood",

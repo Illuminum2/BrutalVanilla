@@ -15,7 +15,8 @@ through a JSON process. Nothing here places anything in a world.
   `<Shape>Proportions` works them out, and its generator builds the tree from the
   same figures. It is empty for what only the built object tells: the fallen, stump
   and broken forms, and boulders.
-- Shapes: `TreeGenerator` (tree / conifer, standing), `BroadleafGenerator` (tree /
+- Shapes: `TreeGenerator` (tree / conifer, standing; `KrummholzGenerator` in a
+  wind-beaten stand), `BroadleafGenerator` (tree /
   broadleaf, standing), `RainforestGenerator` (tree / rainforest, standing),
   `UmbrellaGenerator` (tree / umbrella, standing), `StiltGenerator` (tree / stilt,
   standing), `BrokenTreeGenerator` (the stump and the broken trunk of every
@@ -79,7 +80,7 @@ A request:
 | `definition` | required | a loaded or inline definition ID |
 | `seed` | required | decimal string, signed 64-bit |
 | `age` | standing trees: required, in [0, 1]; the other tree forms: optional, the age the tree had; boulders: absent | 0 is a shoot, 0.25 young, 0.65 mature, 1 old. Without it a stump, broken or fallen tree draws one, see [below](#stumps-broken-and-fallen-trees); `meta.age` stays `null` |
-| `environment` | optional, string values | trees: `stand` = a key of `crown.clearance` (conifer), `crown.stands` (rainforest) or `stands` (umbrella), e.g. `open`, `sheltered_stand`; stilt takes either and grows the same in both; boulders and the other tree forms: empty |
+| `environment` | optional, string values | trees: `stand` = a key of `crown.clearance` or, with a `krummholz` block, [`wind_beaten`](#krummholz) (conifer), `crown.stands` (rainforest) or `stands` (umbrella), e.g. `open`, `sheltered_stand`; stilt takes either and grows the same in both; boulders and the other tree forms: empty |
 | `form` | optional, `standing` (default), `fallen`, `stump` or `broken` | `fallen` needs a definition with a `fallen` block; `stump` and `broken` work for every tree |
 | `condition` | optional, fallen, stump and broken only: `fresh`, `weathered`, `decayed` | without it the seed draws one by the weights in the definition's `fallen` block (0.25, 0.5, 0.25 without one) |
 
@@ -203,6 +204,30 @@ open under the leader. The fir has no separate branch blocks or raised tips.
 stubs of the limbs; `none`), `variants` (weights of `fresh`, `weathered`, `decayed`), and
 `attachments` (what may grow on it, passed through for the game). What it makes
 of them: [stumps, broken and fallen trees](#stumps-broken-and-fallen-trees).
+
+#### Krummholz
+
+`"environment": {"stand": "wind_beaten"}` asks a conifer for its habit where the
+wind beats it down: a low, ragged mat of needles on the ground, mostly one or two
+blocks high and nowhere flat for more than about 2×2, over bent stems that creep out
+from the trunk and show bare here and there, mostly upwind. Any conifer offers it with a `krummholz`
+block (fir and spruce do); without one the request fails with
+`invalid_environment`. The other stands and the dead forms ignore the block.
+
+The wind comes from the west: the mat is short at -x and trails towards +x, and a
+leader keeps needles on its +x side. Turn the object to fit the place, or leave it.
+The mat's underside is flat, so it belongs on nearly level ground. A mat one
+block high is needles alone, with an empty `foot`.
+
+| Parameter | |
+|---|---|
+| `growth` | `[{age, height, radius}]`, as above, for the mat: the most layers it may have (a third only in single columns) and half its length along the wind, without the tongues that trail past its lee edge |
+| `spread` | 0–0.5: how far a seed's height and radius each stray from `growth`, as a share |
+| `tear` | 0–0.5: the share of the mat's columns the wind has torn out |
+| `lee` | range in 0–0.8: how far the mat's middle lies downwind of the trunk, as a share of its radius |
+| `breadth` | 0.5–1: width across the wind as a share of the length |
+| `stems` | integer range in 1–6: stems creeping out downwind |
+| `leader.from`, `leader.chance`, `leader.height` | the age from which a thin leader rises out of the mat, the share of seeds with one, and the blocks (integer range in 2–8) it stands over the mat's second layer at age 1 |
 
 ### tree / rainforest
 
@@ -509,7 +534,7 @@ the diff).
 |---|---|
 | `replay.jsonl` → `replay/*.json` | the four Wave 1 replay cases (AOA `requests.jsonl`): fir 482917362 at 0.25 (6 high, 3 wide, 18 blocks), 0.65 (13 × 7, 129 blocks), 1.0 (16 × 7, 160 blocks); mixed boulder 9007199254740993 (5 × 3, 30 blocks) |
 | `batch.jsonl` → `batch.responses.jsonl` | three ages in one batch; a sheltered stand, a fallen log, a decayed one; an inline definition |
-| `digests.txt` | a digest of the whole objects of every bundled definition, per stand and form, over eight seeds and the ages around every step of 0.05; a change that must not alter any object leaves it as it is |
+| `digests.txt` | a digest of the whole objects of every bundled definition, per stand (with `wind_beaten` where offered) and form, over eight seeds and the ages around every step of 0.05; a change that must not alter any object leaves it as it is |
 | `errors.jsonl` → `errors.responses.jsonl` | one error per request field, a bad inline definition, a missing field, a non-string id and a truncated line |
 
 The tests also check: the trunk kept and every bough kept on its tier across

@@ -52,7 +52,7 @@ public final class Generator {
 		}
 		requireNoCondition(request);
 		return switch (definition.parameters()) {
-			case ConiferParameters conifer -> Optional.of(new ConiferProportions(conifer, request,
+			case ConiferParameters conifer -> Optional.of(ConiferProportions.of(conifer, request,
 					requireAge(request)));
 			case BroadleafParameters broadleaf -> Optional.of(new BroadleafProportions(broadleaf, request,
 					requireAge(request)));
