@@ -85,14 +85,14 @@ class FeedSelectionTest {
 				.reason());
 	}
 
-	/** Rest wins when it is allowed here and now and tired is at least hunger; otherwise the eligible feed runs. */
+	/** Rest wins when it is allowed here and tired enough at its time of day; otherwise the eligible feed runs. */
 	@Test
 	void restKeepsItsPriority() {
 		var moose = with(GRAZE_LOW);
 		var sleep = moose.rest().action();
 		assertSame(sleep, moose.choose(0.8, 0.9, true, true, true, false), "more tired than hungry");
 		assertSame(sleep, moose.choose(0.8, 0.8, true, true, true, false), "a tie goes to rest");
-		assertSame(GRAZE_LOW.action(), moose.choose(0.9, 0.8, true, true, true, false), "hungrier than tired");
+		assertSame(sleep, moose.choose(0.9, 0.8, true, true, true, false), "hungrier than tired, but at its sleep time");
 		assertSame(sleep, moose.choose(1, 0.7, true, false, true, false), "hungry with no food: rest");
 		assertSame(GRAZE_LOW.action(), moose.choose(0.6, 0.9, false, true, true, false), "rests at night only");
 		assertSame(GRAZE_LOW.action(), moose.choose(0.6, 0.9, true, true, false, false), "not at its rest place");

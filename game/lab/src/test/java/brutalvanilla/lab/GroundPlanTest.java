@@ -13,6 +13,7 @@ import brutalvanilla.kit.GroundPlan.Response;
 import brutalvanilla.kit.GroundRestPlace;
 import brutalvanilla.lab.gen.AlpineIbexPlan;
 import brutalvanilla.lab.gen.BisonPlan;
+import brutalvanilla.lab.gen.HorsePlan;
 import brutalvanilla.lab.gen.ParrotPlan;
 import brutalvanilla.lab.gen.ReticulatedGiraffePlan;
 import java.util.List;
@@ -27,7 +28,7 @@ class GroundPlanTest {
 		assertNull(PLAN.choose(1, 0, false, false, false));
 		assertNull(PLAN.choose(0, 1, false, true, false));
 		assertSame(PLAN.rest().action(), PLAN.choose(0.5, 0.9, true, true, true));
-		assertSame(PLAN.feed().action(), PLAN.choose(0.9, 0.7, true, true, true));
+		assertSame(PLAN.feed().action(), PLAN.choose(0.9, 0.7, false, true, true));
 		assertSame(PLAN.pastime().action(), PLAN.choose(0, 0, false, true, true));
 	}
 
@@ -79,12 +80,13 @@ class GroundPlanTest {
 		assertEquals("fruit", eats(1, "fruit", "browse"));
 	}
 
-	/** Rest keeps its priority over whichever feed is chosen: it wins once as tired as hungry. */
+	/** Rest keeps its priority over whichever feed is chosen: at its time of day it comes before any hunger. */
 	@Test
 	void severalFeedsKeepTheRestPriority() {
 		var grass = SEVERAL.feeds().get(1);
-		assertSame(grass.action(), SEVERAL.choose(0.9, 0.8, true, grass, true, false));
-		assertSame(SEVERAL.rest().action(), SEVERAL.choose(0.9, 0.9, true, grass, true, false));
+		assertSame(SEVERAL.rest().action(), SEVERAL.choose(0.9, 0.8, true, grass, true, false));
+		assertSame(grass.action(), SEVERAL.choose(0.9, 0.5, true, grass, true, false), "not tired, so no rest is due");
+		assertSame(grass.action(), SEVERAL.choose(0.9, 0.8, false, grass, true, false), "not at its time");
 		assertSame(SEVERAL.rest().action(), SEVERAL.choose(0.9, 0.8, true, null, true, false));
 	}
 
@@ -115,6 +117,22 @@ class GroundPlanTest {
 		assertNull(parrot.choose(0, 0.5, false, false, false), "neither");
 		assertNull(PLAN.choose(0, 0, true, false, false), "the bison at night, not tired");
 		assertNull(PLAN.choose(0, 0.9, false, false, false), "the bison tired by day");
+	}
+
+	/**
+	 * While the plan's sleep time lasts, rest comes before hunger with food right there (the owner on #385); outside
+	 * it, and for a rest with no time of day, the stronger drive wins.
+	 */
+	@Test
+	void restComesBeforeHungerAtItsTime() {
+		var parrot = ParrotPlan.PLAN;
+		assertSame(parrot.rest().action(), parrot.choose(1, 0, true, true, false), "at night, rested and starving");
+		assertSame(parrot.feed().action(), parrot.choose(1, 0.7, false, true, false), "tired by day, but hungrier");
+		assertSame(parrot.rest().action(), parrot.choose(0.7, 0.7, false, true, false), "by day, as tired as hungry");
+		var horse = HorsePlan.PLAN;
+		assertEquals(GroundPlan.Time.ANY, horse.rest().time());
+		assertSame(horse.feed().action(), horse.choose(1, 0.9, true, true, false), "no sleep time: hungrier than tired");
+		assertSame(horse.rest().action(), horse.choose(0.9, 0.9, true, true, false), "no sleep time: a tie goes to rest");
 	}
 
 	/** The giraffe's own source and diet reach the game: browse feeds it, grass under its feet does not. */

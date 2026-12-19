@@ -271,8 +271,9 @@ public final class GroundRoutine {
 			return;
 		}
 		String noRest = noRestHere();
-		GroundPlan.Feed meal = feeding && hunger > feed.hungerAbove() ? feed : null;
-		boolean rest = plan.choose(hunger, tired, night, meal, noRest == null, false) == plan.rest().action();
+		// A meal under way ends early only for the stronger drive: its sleep time decides between bouts, not within one.
+		boolean eats = feeding && hunger > feed.hungerAbove();
+		boolean rest = noRest == null && plan.wantsRest(tired, night) && (!eats || tired >= hunger);
 		if (mob.isInWater() || (sleeping ? !plan.rest().lasts(tired, night) : rest)) {
 			reason = mob.isInWater() ? "water" : sleeping ? "rest time ended" : "time to rest";
 			mob.stopMove();

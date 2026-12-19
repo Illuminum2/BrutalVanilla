@@ -64,6 +64,11 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 		boolean allowed(boolean night) {
 			return time == Time.ANY || time == (night ? Time.NIGHT : Time.DAY);
 		}
+
+		/** Its plan's own sleep time holds now; never for a rest at any hour. */
+		boolean scheduled(boolean night) {
+			return time != Time.ANY && allowed(night);
+		}
 	}
 	public record Pastime(Action action, double minutes) {}
 
@@ -124,14 +129,15 @@ public record GroundPlan(Wander wander, List<Feed> feeds, Rest rest, @Nullable P
 	}
 
 	/**
-	 * Score only eligible drives. Once feeding or resting, finish the bout before scoring again.
+	 * Score only eligible drives. Once feeding or resting, finish the bout before scoring again. While the plan's sleep
+	 * time lasts, a wanted rest comes before any hunger (the owner on #385); otherwise the stronger drive wins.
 	 *
 	 * @param feed      the one it is hungry for here ({@link #feedFor}), null with none
 	 * @param restPlace it stands where its rest needs it to ({@link GroundRestPlace})
 	 */
 	public @Nullable Action choose(double hunger, double tired, boolean night, @Nullable Feed feed, boolean restPlace,
 			boolean pastimeDue) {
-		if (restPlace && wantsRest(tired, night) && (feed == null || tired >= hunger)) {
+		if (restPlace && wantsRest(tired, night) && (feed == null || rest.scheduled(night) || tired >= hunger)) {
 			return rest.action;
 		}
 		if (feed != null) {
