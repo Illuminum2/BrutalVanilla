@@ -52,7 +52,7 @@
     }
   ],
   "mob": "capybara",
-  "next": 5,
+  "next": 6,
   "notes": [
     {
       "camera": null,
@@ -323,6 +323,50 @@
         "sheet": false,
         "tab": "texture"
       }
+    },
+    {
+      "camera": null,
+      "created": "2026-12-18T13:16:49Z",
+      "model": null,
+      "number": 5,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-18T13:15:28Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Yes, it fits"
+              ],
+              "text": ""
+            },
+            "header": "Swim",
+            "kind": "single",
+            "options": [
+              {
+                "description": "Keep the swim as it is now",
+                "label": "Yes, it fits",
+                "recommended": true
+              },
+              {
+                "description": "Tell me what looks wrong",
+                "label": "Not yet",
+                "recommended": false
+              }
+            ],
+            "question": "The swim now paddles at the game's speed of 1.3 blocks/s (it was 0.54): the same dog paddle in diagonal pairs and the same 30-degree stroke, but 0.42 s a cycle (was 1.0), about 2.4 strokes a second. Only the swim changed (Animations tab, swim). Does it look right?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-18T13:16:57Z",
+        "change": null,
+        "text": "Kept: the swim at 1.3 blocks/s, the dog paddle in diagonal pairs, 0.42 s a cycle (#253, PR #420)."
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": ""
     }
   ]
 }

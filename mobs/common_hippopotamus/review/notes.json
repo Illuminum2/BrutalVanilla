@@ -52,7 +52,7 @@
     }
   ],
   "mob": "common_hippopotamus",
-  "next": 10,
+  "next": 11,
   "notes": [
     {
       "camera": null,
@@ -591,6 +591,50 @@
         "at": "2026-12-10T13:24:59Z",
         "change": null,
         "text": "Merged: main is in the branch. walk.md and swim.md now live in docs/mobs/clips/ (their links fixed for the deeper folder), the eight other notes kept their hippo lines (10 notes mention the hippo). Build and check after the merge: all three models unchanged, 0 problems."
+      },
+      "stage": "animated",
+      "status": "resolved",
+      "text": ""
+    },
+    {
+      "camera": null,
+      "created": "2026-12-18T13:16:58Z",
+      "model": null,
+      "number": 10,
+      "page_lang": "en",
+      "point": null,
+      "questions": {
+        "asked": "2026-12-18T13:15:28Z",
+        "items": [
+          {
+            "answer": {
+              "picked": [
+                "Yes, it fits"
+              ],
+              "text": ""
+            },
+            "header": "Swim",
+            "kind": "single",
+            "options": [
+              {
+                "description": "Keep the swim as it is now",
+                "label": "Yes, it fits",
+                "recommended": true
+              },
+              {
+                "description": "Tell me what looks wrong",
+                "label": "Not yet",
+                "recommended": false
+              }
+            ],
+            "question": "The swim, the bounce along the bottom, now moves at the game's speed of 1.9 blocks/s (it was 0.93): the same diagonal order, steps and float, but 0.88 s a cycle (was 1.8). That is now a bit quicker than the walk's 1.2 s, because the game swims it faster than it walks; longer steps to slow it would push the legs about half a texel deeper into the body. Only the swim changed (Animations tab, swim). Does it look right?"
+          }
+        ]
+      },
+      "reply": {
+        "at": "2026-12-18T13:17:09Z",
+        "change": null,
+        "text": "Kept: the swim at 1.9 blocks/s, the diagonal bounce along the bottom, 0.88 s a cycle (#253, PR #420)."
       },
       "stage": "animated",
       "status": "resolved",

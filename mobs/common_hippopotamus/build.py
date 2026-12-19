@@ -209,6 +209,7 @@ RUN_DUTY, RUN_SWING = 0.3, 30   # a short duty and a long reach: a longer stride
 TROT = {"hind_left": (0.0, RUN_DUTY), "fore_right": (0.02, RUN_DUTY), "hind_right": (0.5, RUN_DUTY), "fore_left": (0.52, RUN_DUTY)}
 RUN = 0.42   # seconds a trot stride: near the plan's 6.3 blocks/s (#253)
 # Under water: the walk's order, slow, long suspended phases between the pushes.
+SWIM = 0.88   # seconds a bounce cycle on the bottom: the plan's 1.9 blocks/s (#253)
 BOUNCE = {"hind_left": (0.0, 0.35), "fore_right": (0.08, 0.35), "hind_right": (0.5, 0.35), "fore_left": (0.58, 0.35)}
 EARS = ("ear_right", "ear_left")
 
@@ -226,13 +227,14 @@ def walk(mob):
 
 def swim(mob):
     """Walking and bouncing along the bottom: a push off, a long float with the legs reaching,
-    the body rising and sinking; the head level, the ears flat. Played by time."""
-    anim = mob.animation("swim", 1.8, "loop")
+    the body rising and sinking; the head level, the ears flat. Played by time; the pushing feet move back past
+    the body as fast as the game moves it (#253)."""
+    anim = mob.animation("swim", SWIM, "loop")
     gait.walk(mob, anim, BOUNCE, swing=22, body=gait.body_motion(pitch=2, heave=1.2, surge=0.4))
-    curve(anim, "head", "rotation", x=wave(3, 0.9, 0.15))
-    curve(anim, "tail", "rotation", z=wave(6, 1.8, -0.2))
+    curve(anim, "head", "rotation", x=wave(3, SWIM / 2, 0.15))
+    curve(anim, "tail", "rotation", z=wave(6, SWIM, -0.2))
     for ear in EARS:
-        curve(anim, ear, "rotation", x=20 + wave(3, 0.9, -0.2))
+        curve(anim, ear, "rotation", x=20 + wave(3, SWIM / 2, -0.2))
 
 
 def run(mob):
