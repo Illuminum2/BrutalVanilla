@@ -25,19 +25,16 @@ public final class Generator {
 				throw new ObjectException(ObjectException.INVALID_REQUEST, definition.id() + " has no fallen form",
 						"form");
 			}
-			requireNoAge(request, "a fallen tree");
 			requireEmptyEnvironment(request, "a fallen tree");
-			return FallenTreeGenerator.generate(definition, fallen, request);
+			return FallenTreeGenerator.generate(definition, fallen, former(definition, request), request);
 		}
 		if (request.form() == Form.STUMP || request.form() == Form.BROKEN) {
 			if (!definition.family().equals("tree")) {
 				throw new ObjectException(ObjectException.INVALID_REQUEST, definition.id() + " has no "
 						+ request.form().id() + " form", "form");
 			}
-			requireNoAge(request, "a broken tree");
 			requireEmptyEnvironment(request, "a broken tree");
-			return BrokenTreeGenerator.generate(definition,
-					standing(definition, BrokenTreeGenerator.standing(request)), request);
+			return BrokenTreeGenerator.generate(definition, former(definition, request), request);
 		}
 		requireNoCondition(request);
 		return standing(definition, request);
@@ -66,6 +63,14 @@ public final class Generator {
 					requireAge(request)));
 			default -> Optional.empty();
 		};
+	}
+
+	/** The standing tree that the dead form {@code request} asks for is cut out of. */
+	private static FormerTree former(Definition definition, GenerationRequest request) {
+		if (request.age() != null) {
+			requireAge(request);
+		}
+		return new FormerTree(definition, standing(definition, FormerTree.standing(request)));
 	}
 
 	/** The definition's own shape. */
