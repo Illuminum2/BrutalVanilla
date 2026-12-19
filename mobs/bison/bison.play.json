@@ -9,7 +9,7 @@
   "hit": {
     "head": {
       "along": 1.05,
-      "bottom": 0.0,
+      "bottom": 0.8,
       "top": 1.5,
       "width": 0.9,
       "length": 1.2
@@ -216,7 +216,7 @@
       "hit": {
         "head": {
           "along": 1.05,
-          "bottom": 0.0,
+          "bottom": 0.05,
           "top": 1.0,
           "width": 0.9,
           "length": 1.2
@@ -280,7 +280,7 @@
       "hit": {
         "head": {
           "along": 1.05,
-          "bottom": 0.0,
+          "bottom": 0.55,
           "top": 1.35,
           "width": 0.9,
           "length": 1.2
