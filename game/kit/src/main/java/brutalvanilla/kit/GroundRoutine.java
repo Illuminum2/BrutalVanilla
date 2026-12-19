@@ -672,17 +672,19 @@ public final class GroundRoutine {
 
 	/**
 	 * At most one path request per walk. Give up blocked walks and pause between them. It walks to any grass block near
-	 * its home, whatever it eats: it is not looking for food. The grass may lie one block lower, as it does beside a
-	 * roost.
+	 * its home, whatever it eats: it is not looking for food. Standing off the grass, as on a roost, it may also walk to
+	 * grass one block lower; on grass it keeps its height, or it would drift downhill and never come back up (#385).
 	 */
 	private void wander() {
 		nextWalk = random.nextInt(3, 7) * SECOND;
 		GroundPlan.Wander walk = plan.wander();
 		BlockPos feet = mob.blockPosition();
+		boolean mayStepDown = !grassAt(feet);
 		for (int i = 0; i < 6; i++) {
 			BlockPos target = feet.offset(random.nextInt(-5, 6), 0, random.nextInt(-5, 6));
 			BlockPos lower = target.below();
-			if (!grassAt(target) && !mob.level().getBlockState(lower).isCollisionShapeFullBlock(mob.level(), lower)) {
+			if (mayStepDown && !grassAt(target)
+					&& !mob.level().getBlockState(lower).isCollisionShapeFullBlock(mob.level(), lower)) {
 				target = lower;
 			}
 			if (target.distSqr(feet) < 4 || target.distSqr(home) > walk.radius() * walk.radius()

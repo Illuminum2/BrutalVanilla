@@ -75,6 +75,8 @@ says `any`, tired or at that time; it then ends when neither holds (#385).
 While that time lasts, a rest it wants comes before hunger, even on its food.
 A meal under way is not cut short for it; that takes being as tired as
 hungry. A rest with no time of day always goes by the stronger drive.
+A walk keeps to grass at the animal's own height. Only one that stands off
+the grass, as on a roost, may step one block down to it.
 A source or place only in a zone the routine never goes to (`tree`,
 `water`) is refused, and so is food in a burrow or a place outside the
 mob's own zones. Of several feeds the routine takes, among those whose
