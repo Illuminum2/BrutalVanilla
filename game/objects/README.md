@@ -153,7 +153,8 @@ Optional keys; each default reproduces the fir's output:
 | Parameter | Default | |
 |---|---|---|
 | `crown.prune` | none | open-ground self-pruning: `[[age, blocks], ...]`, extra bare trunk above `open` by age |
-| `crown.collar` | `false` | needles on the four faces of the last log when no tier reached it (no bare log under the leader) |
+| `crown.collar` | `false` | needles on the faces of the last log that no tier reached (no bare log under the leader) |
+| `crown.tip_cover` | `0` | blocks of the leader, from below, with needles on their four faces, so the tip is no bare spike |
 | `boughs.spacing` | none | factor on the tier spacing over the share of the seed's grown height, `[[h, factor], ...]` |
 | `boughs.broad_gap` | `[2, 3]` | integer range: tiers between broad tiers (the first gap takes the minimum) |
 | `boughs.short_reach` | `[0.55, 0.65]` | reach of the short fans just below a broad tier |
@@ -307,9 +308,12 @@ Neither has a `fallen` block.
 | `crown.proportion` | the leaf crown's height as a share of its width, 0.2–4 |
 | `crown.fusion` | 0–1: 1 is one closed leaf shell, lower loses two-block clumps of it so the crown reads as loose masses |
 | `crown.clefts` | `[min, max]`, 0–6: clefts between the outer lobes from age 0.5 |
+| `crown.round` | optional, `false`: a closed crown, round from above and centred on the leader, without lobes or hollow; its radius is `leaves.radius` scaled per seed |
+| `crown.under` | optional, none: `{chance, depth}`, small leaf masses in the hollow: how likely one is right under the shell, and how many blocks below it the chance reaches 0. One also wraps each living limb's end |
 | `limbs.lowest`, `limbs.tier_spacing`, `limbs.per_tier` | height of the lowest tier, blocks between tiers, limbs per tier |
 | `limbs.reach` | a limb's length as a share of the local crown radius |
 | `limbs.rise`, `limbs.rise_jitter`, `limbs.bend` | degrees above level where a limb leaves the trunk (at the crown's base and its top), how far that strays, and degrees it levels out per block |
+| `limbs.climb` | optional, 0–80, 0: degrees at which a limb that leaves the trunk below the leaves climbs at least until it is among them; it reaches as far out as without |
 | `limbs.split_at`, `limbs.split_angle` | where along a limb it forks once, in blocks, and the angle of the fork |
 | `dead.age`, `dead.chance`, `dead.stub` | from which age, and how likely, one low limb below the leaf crown is dead: a bare stub of `stub` logs; a tree with fewer than four limbs from the trunk loses none |
 | `leaves.radius` | blocks the leaf crown reaches past a limb's end, by age |
@@ -334,7 +338,8 @@ wide, 3–4 clefts), `english_oak` (*Quercus robur*, a dome about half as high a
 wide over low near-level limbs, 3–4 clefts), `silver_birch` (*Betula pendula*,
 an upright ellipse about twice as high as wide from a third of the height, 2–3
 slits), `aspen` (*Populus tremuloides*, a compact ovoid on a bare trunk for about
-60% of the height) and `poplar` (a narrow spindle, fusion 0.75).
+60% of the height) and `poplar` (Lombardy poplar, a closed `round` column). The oaks' limbs
+climb into the leaves, and a few leaf masses hang in their hollow.
 
 ### boulder / rounded
 

@@ -32,6 +32,10 @@ final class BroadleafProportions implements TreeProportions {
 	private static final double MAX_CLEARANCE = 0.8;
 	/** The fewest layers of leaves left at and below the top log once the gap is kept. */
 	private static final int GAP_LAYERS = 2;
+	/** Blocks of leaves a round crown has past a limb's end at least. */
+	private static final double LIMB_COVER = 1;
+	/** Blocks above the lowest leaves that a climbing limb reaches before it turns to its own rise. */
+	private static final int AMONG_LEAVES = 2;
 	/** The age from which a crown has clefts between its lobes; a younger crown is one compact ball. */
 	private static final double CLEFT_AGE = 0.5;
 
@@ -75,8 +79,7 @@ final class BroadleafProportions implements TreeProportions {
 		grown = heightAt(age);
 		top = topAt(age);
 		clearance = clearanceAt(age, top);
-		floor = clearance >= WALK_HEIGHT ? Math.max(clearance, Math.min(clearance + p.gap(), top - GAP_LAYERS))
-				: clearance;
+		floor = floorOver(clearance, top);
 	}
 
 	/** A block of wood along a path. */
@@ -186,12 +189,14 @@ final class BroadleafProportions implements TreeProportions {
 
 	/** The one crown around the leader's top and the living limbs' ends. */
 	BroadleafCrown crown(List<Limb> limbs) {
-		double leafRadius = p.leafRadius().at(age);
+		// A round crown is one mass, so it is the whole crown that is wider or narrower from seed to seed.
+		double leafRadius = p.leafRadius().at(age) * (p.round() ? radiusScale : 1);
 		List<BroadleafCrown.Tip> tips = new ArrayList<>();
 		for (Limb limb : limbs) {
 			if (!limb.bare) {
 				Cell tip = limb.cells.getLast();
-				tips.add(new BroadleafCrown.Tip(tip.x, tip.y, tip.z, limb.id, leafRadius * limb.massScale));
+				tips.add(new BroadleafCrown.Tip(tip.x, tip.y, tip.z, limb.id,
+						p.round() ? LIMB_COVER : leafRadius * limb.massScale));
 			}
 		}
 		BroadleafCrown.Tip leader = new BroadleafCrown.Tip(trunkX(top), top, trunkZ(top), TreeGenerator.TRUNK,
@@ -213,6 +218,12 @@ final class BroadleafProportions implements TreeProportions {
 					+ p.clearance().keySet().stream().sorted().toList(), Fields.at("environment", TreeGenerator.STAND));
 		}
 		return stand;
+	}
+
+	/** The lowest height a leaf may have on a tree with this clearance and top log. */
+	private int floorOver(int clearance, int top) {
+		return clearance >= WALK_HEIGHT ? Math.max(clearance, Math.min(clearance + p.gap(), top - GAP_LAYERS))
+				: clearance;
 	}
 
 	private int heightAt(double age) {
@@ -293,6 +304,8 @@ final class BroadleafProportions implements TreeProportions {
 		// Limbs level out just above the old tree's top log; the old tree's figure keeps a limb's path the same at
 		// every age.
 		double ceiling = topAt(1) + LOBE_RISE;
+		// The old tree's figure here too.
+		double climbTo = p.climb() > 0 ? floorOver(finalClearance, topAt(1)) + AMONG_LEAVES : 0;
 		List<Stage> stages = stages();
 		int y = p.lowest();
 		int index = 0;
@@ -322,7 +335,8 @@ final class BroadleafProportions implements TreeProportions {
 					free.remove(face);
 					String id = "b" + tier + "." + slot;
 					Walker walker = new Walker(trunkX(y) + face.dx, y, trunkZ(y) + face.dz, theta,
-							StrictMath.toRadians(Math.clamp(rise, 0, 80)), StrictMath.toRadians(p.bend()), ceiling);
+							StrictMath.toRadians(Math.clamp(rise, 0, 80)), StrictMath.toRadians(p.bend()), ceiling,
+							StrictMath.toRadians(p.climb()), climbTo);
 					walker.to(Math.min(length, splitAt));
 					limbs.add(new Limb(id, TreeGenerator.TRUNK, tier, slot, walker.cells, massScale, false));
 					if (length > splitAt) {
@@ -407,8 +421,8 @@ final class BroadleafProportions implements TreeProportions {
 
 	/**
 	 * Walks a limb out in half-block steps from a trunk face, levelling out by {@code bend} per block and flat at
-	 * the ceiling, and lays a face-connected path of log cells. The path depends only on where it starts and
-	 * its angles, so a longer walk extends a shorter one.
+	 * the ceiling, and lays a face-connected path of log cells. Below {@code climbTo} it climbs at {@code climb} at
+	 * least. The path depends only on where it starts and its angles, so a longer walk extends a shorter one.
 	 */
 	private static final class Walker {
 		double x;
@@ -419,12 +433,15 @@ final class BroadleafProportions implements TreeProportions {
 		double length;
 		final double bend;
 		final double ceiling;
+		final double climb;
+		final double climbTo;
 		int cx;
 		int cy;
 		int cz;
 		final List<Cell> cells;
 
-		Walker(int x, int y, int z, double theta, double phi, double bend, double ceiling) {
+		Walker(int x, int y, int z, double theta, double phi, double bend, double ceiling, double climb,
+				double climbTo) {
 			this.x = x;
 			this.y = y;
 			this.z = z;
@@ -432,6 +449,8 @@ final class BroadleafProportions implements TreeProportions {
 			this.phi = phi;
 			this.bend = bend;
 			this.ceiling = ceiling;
+			this.climb = climb;
+			this.climbTo = climbTo;
 			this.cx = x;
 			this.cy = y;
 			this.cz = z;
@@ -448,6 +467,8 @@ final class BroadleafProportions implements TreeProportions {
 			length = from.length;
 			bend = from.bend;
 			ceiling = from.ceiling;
+			climb = from.climb;
+			climbTo = from.climbTo;
 			cx = from.cx;
 			cy = from.cy;
 			cz = from.cz;
@@ -465,11 +486,13 @@ final class BroadleafProportions implements TreeProportions {
 				if (y + STEP * StrictMath.sin(phi) > ceiling) {
 					phi = 0;
 				}
-				double level = StrictMath.cos(phi);
+				double slope = slope();
+				double level = StrictMath.cos(slope);
 				x += STEP * level * StrictMath.cos(theta);
-				y += STEP * StrictMath.sin(phi);
+				y += STEP * StrictMath.sin(slope);
 				z += STEP * level * StrictMath.sin(theta);
-				length += STEP;
+				// A climb costs no reach: the limb gets as far out as its own rise would take it.
+				length += STEP * level / StrictMath.cos(phi);
 				phi = Math.max(0, phi - bend * STEP);
 				connect((int) Math.round(x), (int) Math.round(y), (int) Math.round(z));
 			}
@@ -492,9 +515,14 @@ final class BroadleafProportions implements TreeProportions {
 			}
 		}
 
+		/** The angle above level at which the limb goes on from where it is. */
+		private double slope() {
+			return y < climbTo ? Math.max(phi, climb) : phi;
+		}
+
 		/** The log axis along the limb's present direction. */
 		private Orientation axis() {
-			if (phi > Math.PI / 4) {
+			if (slope() > Math.PI / 4) {
 				return Orientation.Y;
 			}
 			return Math.abs(StrictMath.cos(theta)) >= Math.abs(StrictMath.sin(theta)) ? Orientation.X : Orientation.Z;

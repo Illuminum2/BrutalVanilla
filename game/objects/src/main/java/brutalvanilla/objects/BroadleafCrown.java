@@ -10,6 +10,8 @@ import java.util.List;
  * few blocks thick on the top and sides and open underneath, so the limbs show from below. An old crown has a few
  * deep clefts in from the rim between its lobes, lined with leaves and roofed over near the top, so it reads as
  * several rounded masses. A crown of low fusion loses clumps of its shell and reads as loose masses with sky between.
+ * A few smaller leaf masses can hang in the hollow, more of them the nearer the shell. A round crown has no lobes and
+ * no hollow: it is the same closed shape all round the trunk.
  */
 final class BroadleafCrown {
 	/** How far the outline sinks between limb ends: the share it loses facing directly away from a limb end. */
@@ -41,6 +43,16 @@ final class BroadleafCrown {
 	/** The least angle between two clefts, so that two never close a wedge of leaves off between them. */
 	private static final double CLEFT_APART = Math.PI / 3;
 	private static final int NEAR_CLEFT = 2;
+	/** The grid of places under the shell, each with at most one leaf mass, in blocks across and up. */
+	private static final int MASS_ACROSS = 4;
+	private static final int MASS_UP = 3;
+	/** A leaf mass's radius in blocks, and its height as a share of its width. */
+	private static final Range MASS_RADIUS = new Range(1.5, 2.4);
+	private static final double MASS_FLAT = 0.75;
+	/** Blocks of open air at least between the crown's lowest layer and a mass's middle. */
+	private static final int MASS_ABOVE = 2;
+	/** The radius of the mass that wraps a limb's end. */
+	private static final double WRAP_RADIUS = 1.7;
 	/** A limb end at least this share of the widest lobe out forms a lobe of the outline that clefts lie between. */
 	private static final double OUTER_LOBE = 0.5;
 
@@ -66,6 +78,8 @@ final class BroadleafCrown {
 	private final double[] towardZ;
 	private final double[] lobes;
 	private final double[] rises;
+	/** {@link #BAY}, or 0 for a round crown. */
+	private final double bay;
 	private final List<Cleft> clefts;
 	private final int bottom;
 	private final int top;
@@ -91,8 +105,10 @@ final class BroadleafCrown {
 			lowest = Math.min(lowest, tip.y());
 			highest = Math.max(highest, tip.y());
 		}
-		cx = tips.isEmpty() ? leader.x() : leader.x() + OFFSET * (mx / tips.size() - leader.x());
-		cz = tips.isEmpty() ? leader.z() : leader.z() + OFFSET * (mz / tips.size() - leader.z());
+		// A round crown stands on the leader's own column, so that it is as wide on every side.
+		boolean onLeader = tips.isEmpty() || p.round();
+		cx = onLeader ? leader.x() : leader.x() + OFFSET * (mx / tips.size() - leader.x());
+		cz = onLeader ? leader.z() : leader.z() + OFFSET * (mz / tips.size() - leader.z());
 		lobes = new double[this.tips.size()];
 		towardX = new double[this.tips.size()];
 		towardZ = new double[this.tips.size()];
@@ -107,6 +123,7 @@ final class BroadleafCrown {
 			lobes[i] = out + tip.reach();
 			widest = Math.max(widest, lobes[i]);
 		}
+		bay = p.round() ? 0 : BAY;
 		// The crown hangs from just over its highest tip down to its proportion's depth, no lower than the lowest
 		// limb end and the floor.
 		top = highest + COVER;
@@ -115,6 +132,9 @@ final class BroadleafCrown {
 		rises = new double[this.tips.size()];
 		for (int i = 0; i < this.tips.size(); i++) {
 			Tip tip = this.tips.get(i);
+			if (p.round()) {
+				continue;
+			}
 			rises[i] = tip == leader ? 0 : Rng.of(seed, "lobe", tip.branch().hashCode()).range(LOBE_UP);
 			while (!inside(tip.x(), tip.y() + COVER, tip.z()) && rises[i] < MOST_RISE) {
 				rises[i]++;
@@ -175,7 +195,7 @@ final class BroadleafCrown {
 	 */
 	List<TreeProportions.Clump> clumps() {
 		List<TreeProportions.Clump> clumps = new ArrayList<>();
-		clumps.add(new TreeProportions.Clump(cx, (bottom + top) / 2.0, cz, (1 - BAY) * max(lobes)));
+		clumps.add(new TreeProportions.Clump(cx, (bottom + top) / 2.0, cz, (1 - bay) * max(lobes)));
 		for (Tip tip : tips) {
 			clumps.add(new TreeProportions.Clump(tip.x(), tip.y(), tip.z(), tip.reach()));
 		}
@@ -229,6 +249,8 @@ final class BroadleafCrown {
 			}
 		}
 
+		boolean[] masses = p.under() == null ? new boolean[margins.length]
+				: masses(margins, minX, minZ, width, depth, layers);
 		double gaps = (1 - p.fusion()) * GAPS;
 		List<Leaf> leaves = new ArrayList<>();
 		for (int layer = 0; layer < layers; layer++) {
@@ -237,9 +259,14 @@ final class BroadleafCrown {
 				int cell = layer * width * depth + column;
 				double margin = margins[cell];
 				// The crown is hollow, but a cleft is lined with leaves, so that it shows neither the hollow nor the trunk.
-				boolean hollow = margin >= SHELL && margins[cell + SHELL * width * depth] >= 0
+				boolean hollow = !p.round() && margin >= SHELL && margins[cell + SHELL * width * depth] >= 0
 						&& !(lining[column] && belowRoof(y, rise[column]));
 				if (!(margin >= 0) || hollow) {
+					if (masses[cell]) {
+						int x = minX + column / depth;
+						int z = minZ + column % depth;
+						leaves.add(new Leaf(x, y, z, nearest(x, y, z)));
+					}
 					continue;
 				}
 				int x = minX + column / depth;
@@ -261,6 +288,67 @@ final class BroadleafCrown {
 			}
 		}
 		return leaves;
+	}
+
+	/**
+	 * The cells of the leaf masses under the shell, on the grid of {@link #leaves}: one around each living limb's end,
+	 * so that no limb ends bare, and others by chance, from the species' own right under the shell down to none at its
+	 * depth below it.
+	 */
+	private boolean[] masses(double[] margins, int minX, int minZ, int width, int depth, int layers) {
+		int floor = width * depth;
+		boolean[] masses = new boolean[margins.length];
+		for (Tip tip : tips) {
+			if (!tip.branch().equals(TreeGenerator.TRUNK)) {
+				mass(masses, tip.x() - minX, tip.y() - bottom, tip.z() - minZ, WRAP_RADIUS, width, depth, layers);
+			}
+		}
+		for (int gx = Math.floorDiv(minX, MASS_ACROSS); gx * MASS_ACROSS < minX + width; gx++) {
+			for (int gz = Math.floorDiv(minZ, MASS_ACROSS); gz * MASS_ACROSS < minZ + depth; gz++) {
+				for (int gy = Math.floorDiv(bottom, MASS_UP); gy * MASS_UP < bottom + layers; gy++) {
+					Rng rng = Rng.of(seed, "mass", gx, gy, gz);
+					int x = gx * MASS_ACROSS + rng.range(0, MASS_ACROSS - 1) - minX;
+					int y = gy * MASS_UP + rng.range(0, MASS_UP - 1) - bottom;
+					int z = gz * MASS_ACROSS + rng.range(0, MASS_ACROSS - 1) - minZ;
+					double radius = rng.range(MASS_RADIUS);
+					double draw = rng.nextDouble();
+					if (x < 0 || x >= width || z < 0 || z >= depth || y < MASS_ABOVE || y >= layers) {
+						continue;
+					}
+					int column = x * depth + z;
+					double margin = margins[y * floor + column];
+					if (!(margin >= SHELL)) {
+						continue;
+					}
+					// The way to the shell, straight up or out to the side.
+					int up = 0;
+					while (margins[(y + up + SHELL) * floor + column] >= 0) {
+						up++;
+					}
+					double below = Math.min(up, margin - SHELL);
+					if (up > 0 && draw < p.under().chance() * (1 - below / p.under().depth())) {
+						mass(masses, x, y, z, radius, width, depth, layers);
+					}
+				}
+			}
+		}
+		return masses;
+	}
+
+	/** Marks the cells of one flattened ball of leaves, in the grid's own coordinates. */
+	private static void mass(boolean[] masses, int x, int y, int z, double radius, int width, int depth, int layers) {
+		int across = (int) radius;
+		for (int dy = -across; dy <= across; dy++) {
+			for (int dx = -across; dx <= across; dx++) {
+				for (int dz = -across; dz <= across; dz++) {
+					double up = dy / MASS_FLAT;
+					if (dx * dx + dz * dz + up * up <= radius * radius && y + dy >= 0 && y + dy < layers && x + dx >= 0
+							&& x + dx < width && z + dz >= 0 && z + dz < depth) {
+						masses[((y + dy) * width + x + dx) * depth + z + dz] = true;
+					}
+				}
+			}
+		}
 	}
 
 	/** Whether a cell lies in the envelope. */
@@ -290,7 +378,7 @@ final class BroadleafCrown {
 		for (int i = 0; i < lobes.length; i++) {
 			boolean centred = towardX[i] == 0 && towardZ[i] == 0;
 			double facing = centred ? 1 : ux * towardX[i] + uz * towardZ[i];
-			radius = Math.max(radius, lobes[i] * (1 - BAY * (1 - facing)));
+			radius = Math.max(radius, lobes[i] * (1 - bay * (1 - facing)));
 		}
 		return radius;
 	}

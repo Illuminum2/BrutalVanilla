@@ -6,6 +6,7 @@ import com.google.gson.JsonObject;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
+import org.jspecify.annotations.Nullable;
 
 /**
  * The parameters of a broadleaf tree ({@code tree}, {@code broadleaf}); see the README for each field. Curves "by age"
@@ -25,6 +26,8 @@ import java.util.Set;
  * @param proportion the leaf crown's height as a share of its width
  * @param fusion how closed the leaf crown is: 1 one closed shell, 0 loose clumps with sky between
  * @param clefts deep clefts between the leaf crown's lobes on a wide crown
+ * @param round whether the leaf crown is round from above and closed, instead of lobed at its limb ends and hollow
+ * @param under the leaf masses in the hollow under the leaf crown's shell, or null for an empty hollow
  * @param lowest the height of the lowest limb tier
  * @param tierSpacing blocks between limb tiers
  * @param perTier limbs per tier
@@ -32,6 +35,8 @@ import java.util.Set;
  * @param rise a limb's angle above level where it leaves the trunk, in degrees: at the crown's base and at its top
  * @param riseJitter how far a limb's rise strays, in degrees
  * @param bend degrees a limb levels out per block of its length
+ * @param climb the angle in degrees at which a limb that leaves the trunk below the leaves climbs until it is among
+ *        them, or 0 for a limb that keeps its own rise
  * @param splitAt the length along a limb at which it forks, in blocks
  * @param splitAngle degrees between a limb and its fork
  * @param deadAge the age from which a limb may have died
@@ -42,12 +47,22 @@ import java.util.Set;
  */
 public record BroadleafParameters(Curve height, Curve radius, Curve leader, double heightSpread, double lean,
 		double flareAge, IntRange flareRoots, Map<String, Curve> clearance, int gap, Curve profile, Curve envelope,
-		double proportion, double fusion, IntRange clefts, int lowest, IntRange tierSpacing, IntRange perTier,
-		Range reach, Range rise, double riseJitter, double bend, Range splitAt, Range splitAngle, double deadAge,
-		double deadChance, IntRange stub, Curve leafRadius, double roughness) implements ShapeParameters {
+		double proportion, double fusion, IntRange clefts, boolean round, @Nullable Under under, int lowest,
+		IntRange tierSpacing, IntRange perTier, Range reach, Range rise, double riseJitter, double bend, double climb,
+		Range splitAt, Range splitAngle, double deadAge, double deadChance, IntRange stub, Curve leafRadius,
+		double roughness) implements ShapeParameters {
 
 	/** The stand of the open form, used for an empty environment. */
 	public static final String OPEN = "open";
+
+	/**
+	 * Leaf masses under the shell, where one also wraps every living limb's end.
+	 *
+	 * @param chance the chance of a mass at a place right under the shell
+	 * @param depth blocks below the shell at which the chance has fallen to nothing
+	 */
+	public record Under(double chance, double depth) {
+	}
 
 	public BroadleafParameters {
 		clearance = Map.copyOf(clearance);
@@ -75,7 +90,7 @@ public record BroadleafParameters(Curve height, Curve radius, Curve leader, doub
 		String crownPath = Fields.at(path, "crown");
 		JsonObject crown = f.object(f.required(json, "crown", path), crownPath);
 		f.only(crown, crownPath, Set.of("clearance", "gap", "profile", "envelope", "proportion", "fusion",
-				"clefts"));
+				"clefts", "round", "under"));
 		String clearancePath = Fields.at(crownPath, "clearance");
 		JsonObject stands = f.object(f.required(crown, "clearance", crownPath), clearancePath);
 		Map<String, Curve> clearance = new LinkedHashMap<>();
@@ -94,11 +109,20 @@ public record BroadleafParameters(Curve height, Curve radius, Curve leader, doub
 				0.2, 4);
 		double fusion = f.number(f.required(crown, "fusion", crownPath), Fields.at(crownPath, "fusion"), 0, 1);
 		IntRange clefts = f.intRange(f.required(crown, "clefts", crownPath), Fields.at(crownPath, "clefts"), 0, 6);
+		boolean round = crown.has("round") && f.bool(crown.get("round"), Fields.at(crownPath, "round"));
+		Under under = null;
+		if (crown.has("under")) {
+			String underPath = Fields.at(crownPath, "under");
+			JsonObject masses = f.object(crown.get("under"), underPath);
+			f.only(masses, underPath, Set.of("chance", "depth"));
+			under = new Under(f.number(f.required(masses, "chance", underPath), Fields.at(underPath, "chance"), 0, 1),
+					f.number(f.required(masses, "depth", underPath), Fields.at(underPath, "depth"), 1, 16));
+		}
 
 		String limbsPath = Fields.at(path, "limbs");
 		JsonObject limbs = f.object(f.required(json, "limbs", path), limbsPath);
 		f.only(limbs, limbsPath, Set.of("lowest", "tier_spacing", "per_tier", "reach", "rise", "rise_jitter", "bend",
-				"split_at", "split_angle"));
+				"climb", "split_at", "split_angle"));
 		int lowest = f.integer(f.required(limbs, "lowest", limbsPath), Fields.at(limbsPath, "lowest"), 1, 32);
 		IntRange tierSpacing = f.intRange(f.required(limbs, "tier_spacing", limbsPath),
 				Fields.at(limbsPath, "tier_spacing"), 1, 16);
@@ -109,6 +133,7 @@ public record BroadleafParameters(Curve height, Curve radius, Curve leader, doub
 		double riseJitter = f.number(f.required(limbs, "rise_jitter", limbsPath), Fields.at(limbsPath, "rise_jitter"),
 				0, 45);
 		double bend = f.number(f.required(limbs, "bend", limbsPath), Fields.at(limbsPath, "bend"), 0, 30);
+		double climb = limbs.has("climb") ? f.number(limbs.get("climb"), Fields.at(limbsPath, "climb"), 0, 80) : 0;
 		Range splitAt = f.range(f.required(limbs, "split_at", limbsPath), Fields.at(limbsPath, "split_at"), 1, 64);
 		Range splitAngle = f.range(f.required(limbs, "split_angle", limbsPath), Fields.at(limbsPath, "split_angle"),
 				0, 90);
@@ -129,8 +154,9 @@ public record BroadleafParameters(Curve height, Curve radius, Curve leader, doub
 				0, 0.8);
 
 		return new BroadleafParameters(growth.height(), growth.radius(), leader, heightSpread, lean, flareAge,
-				flareRoots, clearance, gap, profile, envelope, proportion, fusion, clefts, lowest, tierSpacing, perTier,
-				reach, rise, riseJitter, bend, splitAt, splitAngle, deadAge, deadChance, stub, leafRadius, roughness);
+				flareRoots, clearance, gap, profile, envelope, proportion, fusion, clefts, round, under, lowest,
+				tierSpacing, perTier, reach, rise, riseJitter, bend, climb, splitAt, splitAngle, deadAge, deadChance,
+				stub, leafRadius, roughness);
 	}
 
 	/** Pairs {@code [age, value]} from age 0 to 1, values in [{@code min}, {@code max}], never falling if asked. */

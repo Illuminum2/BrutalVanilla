@@ -310,6 +310,89 @@ class BroadleafTest {
 	}
 
 	@Test
+	void noLivingOakLimbReachesOutUnderTheCrown() {
+		for (String species : OAKS) {
+			for (int i = 0; i < 50; i++) {
+				for (double age : AGES) {
+					GeneratedObject object = generate(species, SEED + i, age);
+					int lowest = object.blocks().stream().filter(block -> block.role().equals("foliage"))
+							.mapToInt(Block::y).min().orElseThrow();
+					for (Block block : object.blocks()) {
+						assertTrue(!block.role().equals("branch") || block.y() >= lowest
+								|| Math.max(Math.abs(block.x()), Math.abs(block.z())) <= 2, species + " seed "
+								+ (SEED + i) + " at " + age + ": bare limb at " + block);
+					}
+				}
+			}
+		}
+	}
+
+	@Test
+	void aFewLeafMassesHangInAnOaksHollow() {
+		for (String species : OAKS) {
+			JsonObject json = bundled(species);
+			json.getAsJsonObject("parameters").getAsJsonObject("crown").remove("under");
+			Generator empty = new Generator(Definitions.of(List.of(DefinitionReader.read(json, ""))));
+			int hollow = 0;
+			int filled = 0;
+			for (int i = 0; i < 20; i++) {
+				GenerationRequest request = GenerationRequest.of(species, SEED + i, 1.0);
+				GeneratedObject bare = empty.generate(request);
+				Set<Long> shell = leaves(bare);
+				Set<Long> wood = wood(bare, all(bare));
+				Set<Long> leaves = leaves(Examples.BUNDLED.generate(request));
+				int lowest = shell.stream().mapToInt(key -> unpack(key, 21)).min().orElseThrow();
+				for (long key : shell) {
+					for (int y = unpack(key, 21) - 1; y >= lowest; y--) {
+						long under = Geometry.key(unpack(key, 42), y, unpack(key, 0));
+						if (shell.contains(under)) {
+							break;
+						}
+						if (!wood.contains(under)) {
+							hollow++;
+							filled += leaves.contains(under) ? 1 : 0;
+						}
+					}
+				}
+			}
+			double share = (double) filled / hollow;
+			assertTrue(share > 0.1 && share < 0.35, species + ": " + share + " of the hollow is filled");
+		}
+	}
+
+	@Test
+	void aPoplarIsAClosedRoundColumn() {
+		for (int i = 0; i < 50; i++) {
+			for (double age : AGES) {
+				GeneratedObject object = generate("aoa:poplar", SEED + i, age);
+				String where = "seed " + (SEED + i) + " at " + age;
+				Set<Long> leaves = leaves(object);
+				Set<Long> wood = wood(object, all(object));
+				for (long key : leaves) {
+					// The same a quarter turn round the trunk, unless a limb stands there.
+					long turned = Geometry.key(-unpack(key, 0), unpack(key, 21), unpack(key, 42));
+					assertTrue(leaves.contains(turned) || wood.contains(turned), where + ": uneven at y "
+							+ unpack(key, 21));
+				}
+				int lowest = leaves.stream().mapToInt(key -> unpack(key, 21)).min().orElseThrow();
+				for (Block log : object.blocks()) {
+					if (!WOOD.contains(log.role()) || log.y() < lowest) {
+						continue;
+					}
+					for (Face face : Face.HORIZONTAL) {
+						boolean covered = false;
+						for (int out = 1; out <= 4; out++) {
+							covered |= leaves.contains(Geometry.key(log.x() + out * face.dx, log.y(),
+									log.z() + out * face.dz));
+						}
+						assertTrue(covered, where + ": " + log + " shows");
+					}
+				}
+			}
+		}
+	}
+
+	@Test
 	void aStandRaisesTheCrownAndUnknownEnvironmentsFail() {
 		GeneratedObject stand = oak(SEED, 0.65, Map.of("stand", "sheltered_stand"));
 		assertTrue(stand.measures().get("clearance") > oak(SEED, 0.65, Map.of()).measures().get("clearance"));
