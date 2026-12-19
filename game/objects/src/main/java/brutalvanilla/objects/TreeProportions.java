@@ -4,23 +4,23 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * The proportions of one standing tree, worked out from its request before any block is placed. Its generator builds the
- * tree from the same figures. {@link Generator#proportions} gives them; the crown and the foot are worked out at each
- * call, so a caller pays only for what it asks.
+ * The proportions of one standing tree, worked out from its request before any block is placed; its generator builds
+ * the tree from the same figures. {@link Generator#proportions} gives them. The crown and the foot are worked out at
+ * each call, so a caller pays only for what it asks.
  */
 public interface TreeProportions {
 	/**
-	 * The height the tree grows to, in blocks. Conifers and stilt trees reach it exactly or not quite; the leaves of
-	 * the others close up to two blocks above it.
+	 * The height the tree grows to, in blocks. A conifer is exactly as high; the top leaves of another shape can end
+	 * a block or two above or below it.
 	 */
 	int height();
 
-	/** The height below which no limb leaves the trunk; leaves may hang lower. */
+	/** The height above the ground at which the crown starts: a conifer's lowest boughs, another tree's lowest limbs. */
 	int crownBase();
 
 	/**
 	 * The clumps that make up the crown, at the figures the leaves are grown around. Ragged rims, bays and holes are
-	 * left to the leaves, and so is a limb that finds no free face of the trunk: its clump is listed all the same.
+	 * left to the leaves.
 	 */
 	List<Clump> crown();
 

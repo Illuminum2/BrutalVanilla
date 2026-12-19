@@ -56,6 +56,8 @@ public final class Generator {
 		requireNoCondition(request);
 		return switch (definition.parameters()) {
 			case ConiferParameters conifer -> Optional.of(new ConiferProportions(conifer, request, requireAge(request)));
+			case RainforestParameters rainforest -> Optional.of(new RainforestProportions(rainforest, request,
+					requireAge(request)));
 			default -> Optional.empty();
 		};
 	}

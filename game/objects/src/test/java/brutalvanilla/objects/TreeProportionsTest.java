@@ -16,16 +16,19 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
 /** A tree's proportions, asked for on their own, are those of the object generated from the same request. */
 class TreeProportionsTest {
 	private static final List<String> CONIFERS = List.of("aoa:fir", "aoa:white_spruce", "aoa:spruce",
 			"aoa:black_spruce", "aoa:balsam_fir");
-	private static final List<String> SPECIES = CONIFERS;
+	private static final List<String> SPECIES = Stream.concat(CONIFERS.stream(), Stream.of("aoa:kapok", "aoa:cacao"))
+			.toList();
 	private static final List<Long> SEEDS = List.of(482917362L, -7L, 1L, 2L, 3L, 20L);
 
 	@Test
@@ -34,10 +37,35 @@ class TreeProportionsTest {
 			for (GenerationRequest request : requests(species)) {
 				TreeProportions tree = Examples.BUNDLED.proportions(request).orElseThrow();
 				GeneratedObject object = Examples.BUNDLED.generate(request);
-				Map<String, Integer> measures = object.measures();
 				assertEquals(foot(object), tree.foot(), () -> "foot, " + request);
-				assertEquals(measures.get("height"), tree.height(), () -> "height, " + request);
-				assertEquals(measures.get("clearance"), tree.crownBase(), () -> "crown base, " + request);
+				assertEquals(measure(object, "clearance", "crown_base"), tree.crownBase(),
+						() -> "crown base, " + request);
+				int slack = CONIFERS.contains(species) ? 0 : 2;
+				assertEquals(object.measures().get("height"), tree.height(), slack, () -> "height, " + request);
+			}
+		}
+	}
+
+	/** Every clump has its leaves, no leaf lies far from all of them, and the crown spreads as far as they do. */
+	@Test
+	void theLeavesGrowAroundTheClumps() {
+		for (String species : SPECIES) {
+			for (GenerationRequest request : requests(species)) {
+				List<Clump> crown = Examples.BUNDLED.proportions(request).orElseThrow().crown();
+				GeneratedObject object = Examples.BUNDLED.generate(request);
+				List<Block> leaves = object.tree().foliage().stream().map(object.blocks()::get).toList();
+				for (Clump clump : crown) {
+					assertTrue(leaves.stream().anyMatch(leaf -> Math.hypot(beside(leaf, clump), leaf.y() - clump.y())
+							< 2), () -> clump + " has no leaves, " + request);
+				}
+				if (!crown.isEmpty()) {
+					assertTrue(leaves.stream().allMatch(leaf -> crown.stream().anyMatch(clump -> beside(leaf, clump)
+							<= clump.radius() + 2)), () -> "a leaf lies outside the crown, " + request);
+					double spread = leaves.stream().mapToDouble(leaf -> Math.hypot(leaf.x(), leaf.z())).max()
+							.orElseThrow();
+					assertEquals(crown.stream().mapToDouble(clump -> Math.hypot(clump.x(), clump.z())
+							+ clump.radius()).max().orElseThrow(), spread, 1.5, () -> "spread, " + request);
+				}
 			}
 		}
 	}
@@ -145,6 +173,15 @@ class TreeProportionsTest {
 		return Trees.STANDS.stream().flatMap(stand -> Trees.standing(species, stand, SEEDS).stream()).toList();
 	}
 
+	/** The measure a shape records under one of several names. */
+	private static int measure(GeneratedObject object, String... names) {
+		return Stream.of(names).map(object.measures()::get).filter(Objects::nonNull).findFirst().orElseThrow();
+	}
+
+	private static double beside(Block leaf, Clump clump) {
+		return Math.hypot(leaf.x() - clump.x(), leaf.z() - clump.z());
+	}
+
 	/** How far from the trunk's middle each tier's boughs reach in the layer they leave the trunk at. */
 	private static Map<Integer, Double> tierReaches(GeneratedObject object) {
 		Map<String, List<Block>> tiers = new HashMap<>();
@@ -168,7 +205,7 @@ class TreeProportionsTest {
 	}
 
 	/** The columns of the wood in the object's lowest layer. */
-	private static Set<Column> foot(GeneratedObject object) {
+	static Set<Column> foot(GeneratedObject object) {
 		Set<Integer> foliage = new HashSet<>(object.tree().foliage());
 		Set<Column> foot = new HashSet<>();
 		for (int i = 0; i < object.blocks().size(); i++) {
