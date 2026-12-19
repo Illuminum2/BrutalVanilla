@@ -78,7 +78,7 @@ A request:
 |---|---|---|
 | `definition` | required | a loaded or inline definition ID |
 | `seed` | required | decimal string, signed 64-bit |
-| `age` | standing trees: required, in [0, 1]; boulders and the other tree forms: absent | 0 is a shoot, 0.25 young, 0.65 mature, 1 old |
+| `age` | standing trees: required, in [0, 1]; the other tree forms: optional, the age the tree had; boulders: absent | 0 is a shoot, 0.25 young, 0.65 mature, 1 old. Without it a stump, broken or fallen tree draws one, see [below](#stumps-broken-and-fallen-trees); `meta.age` stays `null` |
 | `environment` | optional, string values | trees: `stand` = a key of `crown.clearance` (conifer), `crown.stands` (rainforest) or `stands` (umbrella), e.g. `open`, `sheltered_stand`; stilt takes either and grows the same in both; boulders and the other tree forms: empty |
 | `form` | optional, `standing` (default), `fallen`, `stump` or `broken` | `fallen` needs a definition with a `fallen` block; `stump` and `broken` work for every tree |
 | `condition` | optional, fallen, stump and broken only: `fresh`, `weathered`, `decayed` | without it the seed draws one by the weights in the definition's `fallen` block (0.25, 0.5, 0.25 without one) |
@@ -93,7 +93,7 @@ The object:
 | Field | |
 |---|---|
 | `blocks` | `[x, y, z, role, orientation]`; y = 0 is the ground layer (stilt roots and sunk fieldstones reach below it), the trunk or boulder centre at x = z = 0. Orientation is `x`, `y`, `z` (log axis) or `none` |
-| `branches` | trees: `[{id, parent, blocks}]`, `blocks` are indices into `blocks`. `trunk` (parent `null`) comes first and holds the logs and the leader; standing boughs are `b<tier>.<slot>` (tiers counted from the lowest, parent `trunk`); fallen stubs `stub<i>.<side>` (side 0 left, 1 right, 2 up), a broken trunk's `stub<y>.<side>` (north, south, west, east). Every block is in exactly one branch. A bough whose trunk face is taken keeps its ID with no blocks; boulders: `[]` |
+| `branches` | trees: `[{id, parent, blocks}]`, `blocks` are indices into `blocks`. `trunk` (parent `null`) comes first and holds the logs and the leader; standing boughs are `b<tier>.<slot>` (tiers counted from the lowest, parent `trunk`); the limb stubs of fallen and broken trees `stub<n>` (the tree's n-th limb), the root plate of a fallen tree `roots`, a side shoot on a stump `shoot`. Every block is in exactly one branch. A bough whose trunk face is taken keeps its ID with no blocks; boulders: `[]` |
 | `foliage` | indices of the needle blocks |
 | `attachments` | `[{pos, face, role, branch}]`: exposed faces where something may grow. `role` is the surface role (`bark` on wood, the block's own role on exposed or rotten wood and on stone); `branch` is the branch ID or `null`. Foliage has none; down faces at y = 0 are left out |
 | `meta` | `definition`, `seed` (string), `age` (or `null`), `revision` (the generator revision, an integer; a change to any output raises it), `form`, `environment` (sorted), `condition` (`null` for standing trees and boulders), `measures` |
@@ -122,15 +122,33 @@ Missing slots take the default:
 | tree | `trunk` → `wood`, `surface` → `bark`, `needles` → `foliage`, `leaves` → `foliage`, `branch` → `branch`, `root` → `root`, `exposed` → `exposed_wood`, `rotten` → `rotten_wood` |
 | boulder | `mass` → `bed`, `vein` → `vein`, `inclusion` → `inclusion` |
 
-### Stumps and broken trunks
+### Stumps, broken and fallen trees
 
-`stump` and `broken` need nothing in the definition. `BrokenTreeGenerator` grows the species' tree from the same seed at
-an age from 0.65 to 1, keeps its trunk and roots and breaks them: a stump 1 to 3 blocks up (2 to 4 for a thick trunk or
-one on buttresses or stilts, more where stilts start higher), a broken trunk from 3 blocks up to half the tree's height.
-One column reaches the break, the others end lower, so a thick trunk thins to a jagged top; a tree without a root foot
-gets a small flare (`root`). They reach no further than the standing tree. The wood is bare (`exposed`) at the break;
-weathered wood also loses bark, more towards the top; decayed wood is all `rotten`, and half the decayed stumps are
-hollow, except on stilts. Broken trunks keep a few bare branch stubs until they decay.
+These forms are what is left of one tree. `FormerTree` grows the species' standing tree and takes it apart into its
+trunk, roots and limbs; `BrokenTreeGenerator` and `FallenTreeGenerator` keep some of them, so every form follows its
+species and changes with it. `stump` and `broken` need nothing in the definition, `fallen` its `fallen` block.
+
+- **Age.** A request may give the age the tree had; below 0.25 it counts as 0.25. Without one the seed draws an age
+  from 0.6 to 1, more often a high one (half of them above 0.86), because mostly old trees are felled, snap or fall.
+  The seed is mixed with the species, so the same seed gives different remains for different species.
+- **Stumps** are 1 to 4 blocks high, mostly 1 or 2 for a slim trunk, higher where stilts carry the trunk. They stand
+  on the tree's own foot: a trunk with buttresses, stilts or a 2x2 base keeps it, and the few roots beside a slim
+  trunk may be gone. A tree without roots leaves one column, with one or two root spurs on about a quarter of the
+  stumps; a quarter of those from 0.85 on is wider than the trunk. A thick one ends slanted or jagged. Some have a
+  small leafy shoot.
+- **Broken trunks** keep the foot and 3 blocks up to 0.6 of the tree's height (0.35 once decayed), with one to three
+  bare blocks at the break. Stubs stand only where the tree had limbs, and not on decayed ones.
+- **Fallen trees** are a section of the trunk, from the ground or from higher up, with its thickness, rolled to any
+  side. The length lies in `fallen.length` and within the trunk with the leading limb of a fork, so a short tree
+  leaves less than the least. Some keep a root plate, some lie in two pieces offset by a block, and the stubs are what is left of the tree's limbs, so a conifer has short ones and an oak long ones.
+  A few fresh ones keep leaves near the crown.
+- **Conditions.** Fresh wood is bare (`exposed`) only at its breaks; weathered wood has also lost bark elsewhere, has
+  shorter stubs and no leaves, and a weathered stump may have a rotten heart; decayed wood is all `rotten`, without
+  stubs, half the decayed stumps on a wide foot are hollow, and a decayed log has gaps.
+
+Stumps and broken trunks reach no further than the standing tree, and fallen ones no further than half the longest
+`fallen.length` plus one block from the origin. The origin lies in the trunk at y = 0, except under a trunk on stilts and
+in the gap of a decayed log.
 
 ### tree / conifer (083)
 
@@ -175,12 +193,10 @@ The fans meet around the trunk and separate toward the edges. Only the
 four face neighbours of the last log carry needles, leaving the corners
 open under the leader. The fir has no separate branch blocks or raised tips.
 
-`fallen` (084): `length` (integer range of the log), `branches` (`broken`: short
-stubs; `none`), `variants` (weights of `fresh`, `weathered`, `decayed`), and
-`attachments` (what may grow on it, passed through for the game). A fresh log
-keeps bark, stubs and a few needles; a weathered one has patches of exposed wood
-and fewer stubs; a decayed one is rotten, without stubs, and broken into
-fragments.
+`fallen` (084): `length` (integer range of the log), `branches` (`broken`:
+stubs of the limbs; `none`), `variants` (weights of `fresh`, `weathered`, `decayed`), and
+`attachments` (what may grow on it, passed through for the game). What it makes
+of them: [stumps, broken and fallen trees](#stumps-broken-and-fallen-trees).
 
 ### tree / rainforest
 
@@ -421,9 +437,10 @@ Every tree keeps these invariants:
   (`height`, `width` and any shape measure) are filled.
 - The environment is read only through documented keys; others are
   `invalid_environment`.
-- The fallen form keeps working through the definition's `fallen` block: it uses
-  the `trunk`, `surface`, `exposed`, `rotten` and `needles` slots, whatever the
-  standing shape.
+- The stump, broken and fallen forms keep working: they read the standing tree's
+  blocks and branches (`trunk` first, its upright blocks the trunk, the limbs
+  with it as their parent) and use the `trunk`, `root`, `branch`, `surface`,
+  `exposed`, `rotten` and `needles` or `leaves` slots, whatever the shape.
 - The replay points are ages 0.25, 0.65 and 1.0.
 
 Test with `./gradlew :objects:test` (from `game/`), or one shape with
@@ -489,5 +506,6 @@ The tests also check: the trunk kept and every bough kept on its tier across
 ages, for nine seeds including the extremes; stands shed only below the skirt;
 every bough face-connected to the trunk through its own blocks; role resolution
 and invalid parameters with their paths; fallen lengths 4–10 and conditions near
-25/50/25 over 4000 seeds; 2^53 + 1 exact and distinct from 2^53; and a real
+25/50/25 over 4000 seeds; stumps no wider than the tree's own foot, or three
+blocks more on a slim trunk; stubs only where the tree had limbs; 2^53 + 1 exact and distinct from 2^53; and a real
 process round trip with malformed lines between good ones.
