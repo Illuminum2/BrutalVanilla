@@ -316,7 +316,8 @@ final class BroadleafCrown {
 				int x = tip.x() - minX;
 				int y = tip.y() - bottom;
 				int z = tip.z() - minZ;
-				double radius = belowShell(margins, y, x * depth + z, floor) < 1 ? WRAP_RADIUS : DEEP_WRAP_RADIUS;
+				// A limb that ends under the lowest leaves has no cell of its own to measure from.
+				double radius = y < 0 || belowShell(margins, y, x * depth + z, floor) < 1 ? WRAP_RADIUS : DEEP_WRAP_RADIUS;
 				mass(masses, x, y, z, radius, width, depth, layers);
 			}
 		}
