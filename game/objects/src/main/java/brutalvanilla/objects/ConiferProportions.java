@@ -18,6 +18,8 @@ final class ConiferProportions implements TreeProportions {
 
 	/** The highest log, under the needle leader; negative for a shoot of needles alone. */
 	final int trunkTop;
+	/** The side of the last log on which the leader of a broken top stands, or null for an unbroken one. */
+	final @Nullable Face shoot;
 	private final ConiferParameters p;
 	private final long seed;
 	private final double radius;
@@ -32,10 +34,20 @@ final class ConiferProportions implements TreeProportions {
 		Rng proportions = Rng.of(seed, "proportions");
 		radius = p.radius().at(age) * proportions.range(p.radiusSpread());
 		double heightScale = proportions.range(p.heightSpread());
-		height = (int) Math.max(1, Math.round(p.height().at(age) * heightScale));
+		double broken = brokenAt(p, seed);
+		height = (int) Math.max(1, Math.round(p.height().at(Math.min(age, broken)) * heightScale));
 		grown = p.height().at(1) * heightScale;
 		clearance = clearance(p, stand(p, request), age);
 		trunkTop = height - 1 - p.leader();
+		shoot = trunkTop >= 0 && age >= broken ? Face.HORIZONTAL[Rng.of(seed, "shoot").range(new IntRange(0, 3))] : null;
+	}
+
+	/** The age at which the seed's top breaks, infinite if it never does. */
+	private static double brokenAt(ConiferParameters p, long seed) {
+		ConiferParameters.BrokenTop top = p.brokenTop();
+		Rng rng = Rng.of(seed, "broken top");
+		return top != null && rng.chance(top.chance()) ? rng.range(new Range(top.from(), 1))
+				: Double.POSITIVE_INFINITY;
 	}
 
 	/** A bough as drawn: its direction, how far its fan reaches, half the fan's width and what its tip does. */

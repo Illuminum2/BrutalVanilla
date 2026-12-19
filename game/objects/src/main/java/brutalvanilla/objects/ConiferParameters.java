@@ -26,6 +26,7 @@ import org.jspecify.annotations.Nullable;
  * @param prune blocks of open-ground clearance added by age, or null for none
  * @param collar whether the sides of the top log that no tier reaches get needles
  * @param tipCover blocks of the leader, from below, that get four needles too
+ * @param brokenTop how old trees lose their top, or null where none do
  * @param spacing a factor on the tier spacing by fraction of the grown tree's height, or null for none
  * @param broadGap tiers between broad tiers; the first gap is the shortest
  * @param shortReach reach of the short fans between broad tiers
@@ -40,13 +41,22 @@ import org.jspecify.annotations.Nullable;
  */
 public record ConiferParameters(Curve height, Curve radius, int leader, Map<String, Integer> clearance,
 		Range skirtRise, Curve profile, IntRange tierSpacing, IntRange perTier, Range reach, int maxWidth,
-		int tipLift, double liftChance, @Nullable Curve prune, boolean collar, int tipCover, @Nullable Curve spacing,
-		IntRange broadGap, Range shortReach, double betweenReach, boolean ownRoots, @Nullable Curve width,
+		int tipLift, double liftChance, @Nullable Curve prune, boolean collar, int tipCover,
+		@Nullable BrokenTop brokenTop, @Nullable Curve spacing, IntRange broadGap, Range shortReach, double betweenReach, boolean ownRoots, @Nullable Curve width,
 		int droop, double droopChance, Range heightSpread, Range radiusSpread, Range asymmetry)
 		implements ShapeParameters {
 
 	/** The stand of the open form, used for an empty environment. */
 	public static final String OPEN = "open";
+
+	/**
+	 * The top of an old tree breaks off: it grows no higher, and a side shoot becomes its leader.
+	 *
+	 * @param from the youngest age at which a top breaks
+	 * @param chance the share of trees whose top has broken by age 1
+	 */
+	public record BrokenTop(double from, double chance) {
+	}
 
 	public ConiferParameters {
 		clearance = Map.copyOf(clearance);
@@ -60,7 +70,7 @@ public record ConiferParameters(Curve height, Curve radius, int leader, Map<Stri
 		String crownPath = Fields.at(path, "crown");
 		JsonObject crown = f.object(f.required(json, "crown", path), crownPath);
 		f.only(crown, crownPath, Set.of("leader", "clearance", "skirt_rise", "profile", "prune", "collar",
-				"tip_cover"));
+				"tip_cover", "broken_top"));
 		int leader = f.integer(f.required(crown, "leader", crownPath), Fields.at(crownPath, "leader"), 1, 8);
 		String clearancePath = Fields.at(crownPath, "clearance");
 		JsonObject stands = f.object(f.required(crown, "clearance", crownPath), clearancePath);
@@ -81,6 +91,14 @@ public record ConiferParameters(Curve height, Curve radius, int leader, Map<Stri
 		boolean collar = crown.has("collar") && f.bool(crown.get("collar"), Fields.at(crownPath, "collar"));
 		int tipCover = crown.has("tip_cover") ? f.integer(crown.get("tip_cover"), Fields.at(crownPath, "tip_cover"), 0,
 				leader) : 0;
+		BrokenTop brokenTop = null;
+		if (crown.has("broken_top")) {
+			String brokenPath = Fields.at(crownPath, "broken_top");
+			JsonObject broken = f.object(crown.get("broken_top"), brokenPath);
+			f.only(broken, brokenPath, Set.of("from", "chance"));
+			brokenTop = new BrokenTop(f.number(f.required(broken, "from", brokenPath), Fields.at(brokenPath, "from"),
+					0, 1), f.number(f.required(broken, "chance", brokenPath), Fields.at(brokenPath, "chance"), 0, 1));
+		}
 
 		String boughsPath = Fields.at(path, "boughs");
 		JsonObject boughs = f.object(f.required(json, "boughs", path), boughsPath);
@@ -153,8 +171,8 @@ public record ConiferParameters(Curve height, Curve radius, int leader, Map<Stri
 		}
 
 		return new ConiferParameters(growth.height(), growth.radius(), leader, clearance, skirtRise,
-				profile, tierSpacing, perTier, reach, maxWidth, tipLift, liftChance, prune, collar, tipCover, spacing,
-				broadGap, shortReach, betweenReach, ownRoots, width, droop, droopChance, heightSpread, radiusSpread,
+				profile, tierSpacing, perTier, reach, maxWidth, tipLift, liftChance, prune, collar, tipCover, brokenTop,
+				spacing, broadGap, shortReach, betweenReach, ownRoots, width, droop, droopChance, heightSpread, radiusSpread,
 				asymmetry);
 	}
 

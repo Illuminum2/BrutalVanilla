@@ -111,7 +111,7 @@ inspiration."
 
 | Shape | Species | Notes |
 |---|---|---|
-| `conifer` | fir, spruce, white spruce, balsam fir, black spruce | Needle fans on tiers, no branch logs. A narrow spindle (black spruce) still needs irregular tiers |
+| `conifer` | fir, spruce, white spruce, balsam fir, black spruce, larch | Needle fans on tiers, no branch logs. A narrow spindle (black spruce) still needs irregular tiers. Larch (Larix): one-block boughs with upturned tips and one or two blocks of bare trunk between the tiers; many old ones have lost their top |
 | `rainforest` | kapok, cacao | Kapok: tall bole, emergent crown with its main limbs showing below it, a root collar with fins, rare 2×2. Cacao: low, spreading understory tree |
 | `umbrella` | acacia | A near-round disc, one layer at the rim and two inside, with one smaller, off-centre, uneven third layer when broad, on a visible fan of limbs that fork low; taller than a table, underside stepping down towards the fork |
 | `bottle` | baobab | A barrel of a trunk, five to six blocks across, that ends abruptly in a few thick limbs; a wide, flat crown of separate tufts with gaps between them, each at least three blocks wide. Young: a slim stem with one tuft |
